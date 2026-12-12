@@ -408,6 +408,7 @@ select,.txt-in{background:var(--surface-2);color:var(--text-1);border:1px solid 
   .wire-flow{animation:none;stroke-dasharray:2 8}
 }
 .search-field:focus-within{outline:2px solid var(--accent-bright);outline-offset:1px}
+label.btn:focus-within{outline:2px solid var(--accent-bright);outline-offset:2px}
 .sketch-editor:focus-within{outline:2px solid var(--accent-bright);outline-offset:2px}
 .palette:focus-within{outline:2px solid var(--accent-bright);outline-offset:-2px}
 .wire-hit:focus-visible{stroke:var(--accent-bright);stroke-width:4}

@@ -118,6 +118,30 @@ function subcatOf(c) {
   return 'Power modules';
 }
 CATALOG.forEach((c) => { c._sub = subcatOf(c); });
+/* CL: second-level facet for the two mega-buckets, by slug prefix (never name — generated names rotate templates). */
+const FACET_LABELS = {
+  ceramic: 'Ceramic capacitors', electrolytic: 'Electrolytic capacitors', tantalum: 'Tantalum capacitors', film: 'Film capacitors',
+  standard: 'Standard resistors', e96: 'E96 precision resistors', power: 'Power resistors', potentiometer: 'Potentiometers', fuse: 'Fuses'
+};
+function facetOf(c) {
+  if (c._sub === 'Capacitors') {
+    if (c.slug.startsWith('ceramic-cap-')) return 'ceramic';
+    if (c.slug.startsWith('electrolytic-cap-')) return 'electrolytic';
+    if (c.slug.startsWith('tantalum-cap-')) return 'tantalum';
+    if (c.slug.startsWith('film-cap-')) return 'film';
+    return '';
+  }
+  if (c._sub === 'Resistors & fuses') {
+    if (c.slug.startsWith('resistor-e96-')) return 'e96';
+    if (c.slug.startsWith('power-resistor-')) return 'power';
+    if (c.slug === 'potentiometer' || c.slug.startsWith('potentiometer-')) return 'potentiometer';
+    if (c.slug.startsWith('fuse-')) return 'fuse';
+    if (c.slug === 'resistor' || c.slug.startsWith('resistor-')) return 'standard';
+    return '';
+  }
+  return '';
+}
+CATALOG.forEach((c) => { c._facet = facetOf(c); });
 function topSubcats(cat, n) {
   const m = {};
   CATALOG.forEach((c) => { if (!cat || c.cat === cat) m[c._sub] = (m[c._sub] || 0) + 1; });
@@ -371,6 +395,7 @@ function Explore({ initialCat }) {
   const [q, setQ] = useState('');
   const [cat, setCat] = useState(initialCat || '');
   const [sub, setSub] = useState('');
+  const [facet, setFacet] = useState('');
   const [proto, setProto] = useState('');
   const [sort, setSort] = useState('relevance');
   const [coreOnly, setCoreOnly] = useState(false);
@@ -381,6 +406,12 @@ function Explore({ initialCat }) {
     CATALOG.forEach((c) => { if (!cat || c.cat === cat) m[c._sub] = (m[c._sub] || 0) + 1; });
     return Object.entries(m).sort((a, b) => b[1] - a[1]);
   }, [cat]);
+  const facetCounts = useMemo(() => {
+    if (sub !== 'Capacitors' && sub !== 'Resistors & fuses') return [];
+    const m = {};
+    CATALOG.forEach((c) => { if ((!cat || c.cat === cat) && c._sub === sub && c._facet) m[c._facet] = (m[c._facet] || 0) + 1; });
+    return Object.entries(m).sort((a, b) => b[1] - a[1]);
+  }, [cat, sub]);
   const dq = useDeferredValue(q);
   const list = useMemo(() => {
     let out = CATALOG;
@@ -389,14 +420,15 @@ function Explore({ initialCat }) {
     if (toks) out = out.filter((c) => toks.every((t) => c._hay.indexOf(t) !== -1));
     if (cat) out = out.filter((c) => c.cat === cat);
     if (sub) out = out.filter((c) => c._sub === sub);
+    if (facet) out = out.filter((c) => c._facet === facet);
     if (proto) out = out.filter((c) => c._proto.indexOf(proto) !== -1);
     if (coreOnly) out = out.filter((c) => c.core);
     if (sort === 'az') out = out.slice().sort((a, b) => a.name.localeCompare(b.name));
     else if (sort === 'core') out = out.slice().sort((a, b) => (b.core ? 1 : 0) - (a.core ? 1 : 0) || a.name.localeCompare(b.name));
     return out;
-  }, [q, cat, sub, proto, coreOnly, sort]);
-  useEffect(() => { if (vpRef.current) vpRef.current.scrollTop = 0; setSt(0); }, [q, cat, sub, proto, coreOnly, sort]);
-  const clearAll = () => { setQ(''); setCat(''); setSub(''); setProto(''); setCoreOnly(false); };
+  }, [q, cat, sub, facet, proto, coreOnly, sort]);
+  useEffect(() => { if (vpRef.current) vpRef.current.scrollTop = 0; setSt(0); }, [q, cat, sub, facet, proto, coreOnly, sort]);
+  const clearAll = () => { setQ(''); setCat(''); setSub(''); setFacet(''); setProto(''); setCoreOnly(false); };
   const start = Math.max(0, Math.floor(st / ROW_H) - OVERSCAN);
   const count = Math.ceil(560 / ROW_H) + OVERSCAN * 2;
   const end = Math.min(list.length, start + count);
@@ -406,7 +438,7 @@ function Explore({ initialCat }) {
       <div className="explore-tools">
         <label className="search-field"><span aria-hidden="true">⌕</span>
           <input type="search" placeholder="Search by name, value, alias… e.g. 4.7 kohm, dht, servo" value={q} aria-label="Search components" onChange={(e) => setQ(e.target.value)} /></label>
-        <select aria-label="Category" value={cat} onChange={(e) => { setCat(e.target.value); setSub(''); }}>
+        <select aria-label="Category" value={cat} onChange={(e) => { setCat(e.target.value); setSub(''); setFacet(''); }}>
           <option value="">All categories</option>
           {D.CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
@@ -414,7 +446,7 @@ function Explore({ initialCat }) {
           <option value="">Any interface</option>
           {[['i2c', 'I2C'], ['spi', 'SPI'], ['uart', 'UART'], ['analog-in', 'Analog in'], ['pwm', 'PWM'], ['power', 'Power']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
-        <select aria-label="Subcategory" value={sub} onChange={(e) => setSub(e.target.value)}>
+        <select aria-label="Subcategory" value={sub} onChange={(e) => { setSub(e.target.value); setFacet(''); }}>
           <option value="">All subcategories</option>
           {subCounts.map(([s, n]) => <option key={s} value={s}>{s} ({n.toLocaleString()})</option>)}
         </select>
@@ -425,9 +457,16 @@ function Explore({ initialCat }) {
       </div>
       <div className="fam-counts" style={{ margin: '0 0 12px' }} role="group" aria-label="Subcategories">
         {subCounts.slice(0, 10).map(([s, n]) => (
-          <button key={s} className={'chip' + (sub === s ? ' blue' : '')} style={{ cursor: 'pointer' }} aria-pressed={sub === s} onClick={() => setSub(sub === s ? '' : s)}>{s} · {n.toLocaleString()}</button>))}
-        {(q || cat || sub || proto || coreOnly) && <button className="chip" style={{ cursor: 'pointer' }} onClick={clearAll}>✕ Clear filters</button>}
+          <button key={s} className={'chip' + (sub === s ? ' blue' : '')} style={{ cursor: 'pointer' }} aria-pressed={sub === s} onClick={() => { setSub(sub === s ? '' : s); setFacet(''); }}>{s} · {n.toLocaleString()}</button>))}
+        {(q || cat || sub || facet || proto || coreOnly) && <button className="chip" style={{ cursor: 'pointer' }} onClick={clearAll}>✕ Clear filters</button>}
       </div>
+      {facetCounts.length > 0 && (
+        <div className="fam-counts" style={{ margin: '0 0 12px' }} role="group" aria-label={sub + ' type'}>
+          <span className="small muted" style={{ alignSelf: 'center' }}>Type:</span>
+          {facetCounts.map(([key, n]) => (
+            <button key={key} className={'chip' + (facet === key ? ' blue' : '')} style={{ cursor: 'pointer' }} aria-pressed={facet === key} onClick={() => setFacet(facet === key ? '' : key)}>
+              {FACET_LABELS[key] || key} · {n.toLocaleString()}</button>))}
+        </div>)}
       <div className="vp-wrap">
         <div className="vp-head"><span>{list.length ? `Rows ${start + 1}–${end} of ${list.length.toLocaleString()}` : '0 results'}</span><span>Virtualized list · scroll keeps 60fps at 10k+</span></div>
         <div className="vp" ref={vpRef} tabIndex={0} role="listbox" aria-label="Components — showing windowed results" aria-rowcount={list.length}

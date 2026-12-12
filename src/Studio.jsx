@@ -122,6 +122,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [runningUi, setRunningUi] = useState(false);
   const [dockTab, setDockTab] = useState('serial');
   const [tutorStep, setTutorStep] = useState(0);
+  const tutorRef = useRef({ step: 0, tcId: null, armedKey: null, baseline: null, done: new Set() });
   const [code, setCode] = useState('');
   const [codeTitle, setCodeTitle] = useState('main.ino');
   const [bump, setBump] = useState(0);
@@ -194,6 +195,92 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     tick(false); onToast('Rotated to ' + inst.rot + '°');
   }
   function instById(id) { return S.current.instances.find((i) => i.id === id); }
+
+  /* ---- CJ: tutor step verification (transition-based; baseline armed per step) ---- */
+  function tutorCheckList(tc, idx) {
+    const ch = tc && tc.checks && tc.checks[idx];
+    if (!ch) return [];
+    return Array.isArray(ch) ? ch : [ch];
+  }
+  function resolveTutorConcept() {
+    if (!tutor || !LEARN) return null;
+    if (concept) { const c = LEARN.byId(concept); if (c) return c; }
+    const tr = tutorRef.current;
+    if (tr.tcId) { const c2 = LEARN.byId(tr.tcId); if (c2) return c2; }
+    return LEARN.forPreset(S.current.presetId || presetId);
+  }
+  function tutorInstByK(k) { return S.current.instances.find((i) => i.k === k) || null; }
+  function tutorParseEp(ep) { const ix = String(ep).indexOf(':'); return ix < 0 ? null : { k: String(ep).slice(0, ix), pin: String(ep).slice(ix + 1) }; }
+  function tutorWirePresent(aEp, bEp) {
+    const st = S.current;
+    const A = tutorParseEp(aEp), B = tutorParseEp(bEp);
+    if (!A || !B) return false;
+    const ia = tutorInstByK(A.k), ib = tutorInstByK(B.k);
+    if (!ia || !ib) return false;
+    const direct = st.wires.some((w) => (w.a.inst === ia.id && w.a.pin === A.pin && w.b.inst === ib.id && w.b.pin === B.pin) || (w.b.inst === ia.id && w.b.pin === A.pin && w.a.inst === ib.id && w.a.pin === B.pin));
+    if (direct) return true;
+    if (st.nets) { const na = st.nets.netOf(ia.id, A.pin), nb = st.nets.netOf(ib.id, B.pin); if (na >= 0 && na === nb) return true; }
+    return false;
+  }
+  function tutorParamNow(partK, id) { const inst = tutorInstByK(partK); return inst ? inst.params[id] : undefined; }
+  function tutorSnapshot(check) {
+    if (!check) return null;
+    if (check.type === 'wire') return { present: tutorWirePresent(check.a, check.b) };
+    if (check.type === 'param') return { v: tutorParamNow(check.part, check.id) };
+    if (check.type === 'running') return { t: S.current.simMs };
+    return null;
+  }
+  function tutorEvalOne(check, base) {
+    if (!check) return false;
+    if (check.type === 'wire') {
+      const now = tutorWirePresent(check.a, check.b);
+      return check.mode === 'present' ? now : (now && !!base && !base.present);
+    }
+    if (check.type === 'param') {
+      const v = tutorParamNow(check.part, check.id);
+      if (v === undefined) return false;
+      let ok = true;
+      if (check.changed) ok = ok && !!base && typeof v === 'number' && typeof base.v === 'number' && Math.abs(v - base.v) > 1e-9;
+      if (check.eq !== undefined) ok = ok && v === check.eq;
+      if (check.gt !== undefined) ok = ok && v > check.gt;
+      if (check.gte !== undefined) ok = ok && v >= check.gte;
+      if (check.lt !== undefined) ok = ok && v < check.lt;
+      if (check.lte !== undefined) ok = ok && v <= check.lte;
+      return ok;
+    }
+    if (check.type === 'running') return S.current.running && S.current.simMs > (base ? base.t : 0) + (check.minMs || 0);
+    return false;
+  }
+  function armTutorStep(tc, idx) {
+    const tr = tutorRef.current;
+    tr.tcId = tc.id; tr.step = idx;
+    tr.armedKey = tc.id + ':' + idx;
+    tr.baseline = tutorCheckList(tc, idx).map(tutorSnapshot);
+  }
+  function gotoTutorStep(n) {
+    const tc = resolveTutorConcept(); if (!tc) return;
+    const steps = tc.steps || [];
+    const clamped = Math.max(0, Math.min(Math.max(0, steps.length - 1), n));
+    setTutorStep(clamped);
+    armTutorStep(tc, clamped);
+  }
+  function evaluateTutor() {
+    if (!tutor || !LEARN) return;
+    const tc = resolveTutorConcept();
+    if (!tc) return;
+    const tr = tutorRef.current;
+    const key = tc.id + ':' + tr.step;
+    if (tr.armedKey !== key) { armTutorStep(tc, tr.step); return; }
+    const checks = tutorCheckList(tc, tr.step);
+    if (!checks.length) return;
+    const satisfied = checks.every((chk, i) => tutorEvalOne(chk, tr.baseline && tr.baseline[i]));
+    if (!satisfied) return;
+    tr.done.add(key);
+    onToast('✓ Step done — ' + tc.title);
+    const steps = tc.steps || [];
+    if (tr.step < steps.length - 1) gotoTutorStep(tr.step + 1);
+    else setBump((b) => b + 1);
+  }
   function rolePin(inst, role) { const m = ROLES[inst.slug]; return m ? m[role] : null; }
 
   function newInstance(slug, x, y, params, k, rot) {
@@ -214,11 +301,25 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const st = S.current;
     st.instances = []; st.wires = []; st.selected = null; st.selWire = null; st.pendingPin = null;
     st.serial = []; st.plot = []; st.simMs = 0; st.presetId = preset.id; st.short = false;
-    st._runner = null; st._runnerSrc = undefined; st._sketchErrShown = false; st._serBuf = ''; st.sketchStopped = false; st._sketchT0 = 0;
+    st._runner = null; st._runnerSrc = undefined; st._sketchErrShown = false; st._serBuf = ''; st.sketchStopped = false; st._sketchT0 = 0; st._prevPinVolts = null; // CH §8.7: no snapshot bleed across preset loads
     const idmap = {};
     preset.build.forEach((b) => { const inst = newInstance(b.slug, b.x, b.y, b.params, b.k, b.rot || 0); if (inst) idmap[b.k] = inst.id; });
+    // CJ: in tutor mode, strip wires the learner must add themselves (mode:'added' checks).
+    let tutorStrip = null;
+    if (tutor && LEARN) {
+      const tc = (concept && LEARN.byId(concept)) || LEARN.forPreset(preset.id);
+      if (tc && tc.checks) {
+        tutorStrip = new Set();
+        tc.checks.forEach((ch) => {
+          const list = Array.isArray(ch) ? ch : (ch ? [ch] : []);
+          list.forEach((c1) => { if (c1.type === 'wire' && c1.mode !== 'present') tutorStrip.add([c1.a, c1.b].sort().join('|')); });
+        });
+        if (tutorStrip.size) tutorRef.current.tcId = tc.id;
+      }
+    }
     preset.wires.forEach((w) => {
       if (!w || w.length < 4 || !idmap[w[0]] || !idmap[w[2]]) return;
+      if (tutorStrip && tutorStrip.has([w[0] + ':' + w[1], w[2] + ':' + w[3]].sort().join('|'))) return;
       st.wires.push({ a: { inst: idmap[w[0]], pin: w[1] }, b: { inst: idmap[w[2]], pin: w[3] } });
     });
     let savedSketch = null;
@@ -498,15 +599,16 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (advance !== false) st.simMs += 100;
     const nets = buildNets(); st.nets = nets;
     const conflicts = new Set();
-    function makeSetter(map) {
+    function makeSetter(map, conflictSet) {
+      const cs = conflictSet || conflicts;
       return (instId, pin, v) => {
         if (v == null) return;
         const ni = nets.netOf(instId, pin); if (ni < 0) return;
-        if (map[ni] != null && Math.abs(map[ni] - v) > 0.01) { conflicts.add(ni); return; } // BQ P1-5: first writer wins, never silent overwrite
+        if (map[ni] != null && Math.abs(map[ni] - v) > 0.01) { cs.add(ni); return; } // BQ P1-5: first writer wins, never silent overwrite
         map[ni] = v;
       };
     }
-    const fixed = {};
+    let fixed = {};
     const setFixed = makeSetter(fixed);
     st.instances.forEach((inst) => {
       const def = compDef(inst.slug), beh = def.c.sim.behavior;
@@ -549,16 +651,57 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         if (hasPin('DO')) setFixed(inst.id, 'DO', ao < railV * 0.5 ? railV : 0); // BQ P2-16: comparator DO follows AO threshold
       }
     });
+    // CH: phase-1 fixed-point for stateless drivers (555, LM7805, comparator/TL431 dyn edges) so
+    // cascades (rail→7805→555→comparator) resolve the same tick. Controllers/sketch stay phase-2
+    // (never re-run per round — would double-run delay segments and Serial output).
+    const baseFixed = Object.assign({}, fixed);
+    let p1DynEdges = [];
+    let p1Fixed = Object.assign({}, fixed);
+    const p1DrivenNets = new Set();
+    function sameFixedMap(a, b) {
+      const ka = Object.keys(a), kb = Object.keys(b);
+      if (ka.length !== kb.length) return false;
+      return ka.every((k) => Math.abs((a[k] || 0) - (b[k] || 0)) <= 1e-6);
+    }
+    if (!conflicts.size) {
+      for (let round = 0; round < 3; round++) {
+        solvePass(p1Fixed, p1DynEdges);
+        const workFixed = Object.assign({}, baseFixed);
+        const roundConflicts = new Set();
+        const setWork = makeSetter(workFixed, roundConflicts);
+        st.instances.forEach((inst) => {
+          const beh = compDef(inst.slug).c.sim.behavior;
+          if (beh === 'ne555') eval555(inst, setWork);
+          if (inst.slug === 'lm7805') eval7805(inst, setWork);
+        });
+        const nd = evalDynEdges(round === 2);
+        if (roundConflicts.size) { conflicts.add(Array.from(roundConflicts)[0]); break; }
+        const changed = !sameFixedMap(workFixed, p1Fixed) || !sameEdges(nd, p1DynEdges);
+        p1Fixed = workFixed; p1DynEdges = nd;
+        if (!changed) break;
+      }
+    }
     st.short = conflicts.size > 0;
-    if (!st.short) solvePass(fixed);
-    else { nets.list.forEach((n) => { n.volts = null; }); st.warnings = ['⚠ Short circuit: two different supply voltages are wired together (e.g. 5 V ↔ GND or 5 V ↔ 3.3 V). Separate the nets.']; paintDynamic(); return; }
+    if (st.short) { nets.list.forEach((n) => { n.volts = null; }); st.warnings = ['⚠ Short circuit: two different supply voltages are wired together (e.g. 5 V ↔ GND or 5 V ↔ 3.3 V). Separate the nets.']; paintDynamic(); return; }
+    fixed = p1Fixed;
+    solvePass(fixed, p1DynEdges);
+    Object.keys(fixed).forEach((k) => { if (baseFixed[k] !== fixed[k]) p1DrivenNets.add(+k); });
+    p1DynEdges.forEach((e) => { p1DrivenNets.add(e.a); p1DrivenNets.add(e.b); });
     const fixed2 = Object.assign({}, fixed);
     const setFixed2 = makeSetter(fixed2);
     function netVolts(instId, pin) { const ni = nets.netOf(instId, pin); return ni >= 0 ? nets.list[ni].volts : null; }
     // BQ P0-1(b): phase-2 reads that must see phase-2 drivers (555/7805/op-amp/comparator/sketch outputs)
     // use the previous tick's final solved volts — 1-tick latency, converges over ticks.
     function snapVolts(instId, pin) { const m = st._prevPinVolts; if (!m) return undefined; const k = instId + ':' + pin; return Object.prototype.hasOwnProperty.call(m, k) ? m[k] : undefined; }
-    function roleVolts(inst, role) { const pin = rolePin(inst, role); if (!pin) return null; const sv = snapVolts(inst.id, pin); return sv !== undefined ? sv : netVolts(inst.id, pin); }
+    // CH: phase-1-driven nets (555/7805/comparator/TL431) read LIVE same-tick; everything else
+    // (op-amp outputs, sketch outputs) keeps snapshot-first 1-tick latency — no algebraic loop.
+    function phase2Volts(instId, pin) {
+      const ni = nets.netOf(instId, pin);
+      if (ni >= 0 && p1DrivenNets.has(ni)) return netVolts(instId, pin);
+      const sv = snapVolts(instId, pin);
+      return sv !== undefined ? sv : netVolts(instId, pin);
+    }
+    function roleVolts(inst, role) { const pin = rolePin(inst, role); return pin ? phase2Volts(inst.id, pin) : null; }
     function setRole(inst, role, v) { const pin = rolePin(inst, role); if (pin) setFixed2(inst.id, pin, v); }
     function powered(inst, vccPin = 'VCC') { const v = netVolts(inst.id, vccPin); return v != null && v > 1.5; }
     function sensorWired(sen) {
@@ -567,6 +710,44 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       const dn = nets.netOf(sen.id, dataPin.id);
       return st.instances.some((ci) => compDef(ci.slug).c.sim.behavior === 'controller' && ['d2', 'sda'].some((r) => { const rp = rolePin(ci, r); return rp && nets.netOf(ci.id, rp) === dn && dn >= 0; }));
     }
+    // CH: stateless phase-1 driver evaluators (hoisted; called by the fixed-point loop above and,
+    // for dyn edges, again by op-amp probing via updateDyn).
+    function eval555(inst, setFn) {
+      const vccR = netVolts(inst.id, '8');
+      const rst = netVolts(inst.id, '4');
+      if (vccR == null || vccR < 3) { inst.state.freq = null; inst.state.duty = null; return; }
+      const calc = L.ic555Astable(inst.params.raOhms || 1000, inst.params.rbOhms || 47000, inst.params.cFarad || 1e-5);
+      inst.state.freq = calc.fHz; inst.state.duty = calc.duty;
+      if (rst != null && rst < 1) { setFn(inst.id, '3', 0); return; }
+      if (calc.periodS < 0.2) setFn(inst.id, '3', vccR * calc.duty);
+      else { const phase = (st.simMs / 1000) % calc.periodS; setFn(inst.id, '3', phase < calc.tHigh ? vccR : 0); }
+    }
+    function eval7805(inst, setFn) {
+      const inV = netVolts(inst.id, '1');
+      if (inV != null) setFn(inst.id, '3', inV >= 7 ? 5 : Math.max(0, inV - 2));
+      inst.state.outV = inV == null ? null : (inV >= 7 ? 5 : Math.max(0, inV - 2));
+    }
+    function evalDynEdges(commitState) {
+      const nd = [];
+      st.instances.forEach((inst2) => {
+        const b2 = compDef(inst2.slug).c.sim.behavior;
+        if (b2 === 'comparator') {
+          [['3', '2', '1'], ['5', '6', '7']].forEach(([inp, inm, out]) => {
+            const s = L.lm393Sink(netVolts(inst2.id, inp), netVolts(inst2.id, inm), inst2.params);
+            if (s.on) { const a = nets.netOf(inst2.id, out), bb = nets.netOf(inst2.id, '4'); if (a >= 0 && bb >= 0 && a !== bb) nd.push({ a, b: bb, ohms: s.ohms }); }
+          });
+        } else if (b2 === 'shunt-regulator') {
+          const tg = L.tl431Target(netVolts(inst2.id, 'REF'), netVolts(inst2.id, 'K'));
+          if (commitState) inst2.state.target = tg.target;
+          const vk = netVolts(inst2.id, 'K');
+          const on = tg.target != null && vk != null && vk > tg.target * (inst2.state._tlOn ? 0.98 : 1);
+          if (commitState) inst2.state._tlOn = on;
+          if (on) { const a = nets.netOf(inst2.id, 'K'), bb = nets.netOf(inst2.id, 'A'); if (a >= 0 && bb >= 0 && a !== bb) nd.push({ a, b: bb, ohms: inst2.params.shuntOhms || 8 }); }
+        }
+      });
+      return nd;
+    }
+    function updateDyn() { return evalDynEdges(true); }
     st.instances.forEach((inst) => {
       const beh = compDef(inst.slug).c.sim.behavior;
       const rail = inst._rail || 5;
@@ -575,7 +756,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         const a0v = roleVolts(inst, 'a0');
         inst.state.a0v = a0v;
         if (mode === 'sketch') {
-          st._sketchCtx = { inst, setFixed2, netVolts: (iid, pin) => { const sv = snapVolts(iid, pin); return sv !== undefined ? sv : netVolts(iid, pin); }, rail };
+          st._sketchCtx = { inst, setFixed2, netVolts: (iid, pin) => phase2Volts(iid, pin), rail };
           try {
             const srcNow = inst.params.sketchSource || '';
             let createdNow = false;
@@ -642,48 +823,11 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           if (advance !== false && t % 500 === 0) logSerial('A0 ' + (a0v == null ? 'floating' : a0v.toFixed(2) + 'V (' + L.voltageToAdc(a0v, 10, rail) + ')'));
         }
       }
-      if (beh === 'ne555') {
-        // BQ P1-6: gate on real supply + RESET; no invented 5 V.
-        const vccNi2 = nets.netOf(inst.id, '8'); const vccR = vccNi2 >= 0 ? nets.list[vccNi2].volts : null;
-        const rst = netVolts(inst.id, '4');
-        if (vccR == null || vccR < 3) { inst.state.freq = null; inst.state.duty = null; }
-        else if (rst != null && rst < 1) { const calcR = L.ic555Astable(inst.params.raOhms || 1000, inst.params.rbOhms || 47000, inst.params.cFarad || 1e-5); inst.state.freq = calcR.fHz; inst.state.duty = calcR.duty; setFixed2(inst.id, '3', 0); }
-        else {
-          const calc = L.ic555Astable(inst.params.raOhms || 1000, inst.params.rbOhms || 47000, inst.params.cFarad || 1e-5);
-          inst.state.freq = calc.fHz; inst.state.duty = calc.duty;
-          if (calc.periodS < 0.2) setFixed2(inst.id, '3', vccR * calc.duty); // sampled at 100 ms: drive duty-averaged level, no aliasing
-          else { const phase = (st.simMs / 1000) % calc.periodS; setFixed2(inst.id, '3', phase < calc.tHigh ? vccR : 0); }
-        }
-      }
-      if (inst.slug === 'lm7805') {
-        const inV = netVolts(inst.id, '1');
-        if (inV != null) setFixed2(inst.id, '3', inV >= 7 ? 5 : Math.max(0, inV - 2));
-        inst.state.outV = inV == null ? null : (inV >= 7 ? 5 : Math.max(0, inV - 2));
-      }
+      // CH: NE555 + LM7805 now evaluate in the phase-1 fixed-point loop (eval555/eval7805 above).
     });
     // --- Op-amp probing (bisection over solver) + comparator/TL431 dynamic edges (Cluster AL) ---
-    let dynEdges = [];
+    let dynEdges = p1DynEdges.slice(); // CH: seed probing with phase-1 sinks
     const probe = Object.assign({}, fixed2);
-    function updateDyn() {
-      const nd = [];
-      st.instances.forEach((inst2) => {
-        const b2 = compDef(inst2.slug).c.sim.behavior;
-        if (b2 === 'comparator') {
-          [['3', '2', '1'], ['5', '6', '7']].forEach(([inp, inm, out]) => {
-            const s = L.lm393Sink(netVolts(inst2.id, inp), netVolts(inst2.id, inm), inst2.params);
-            if (s.on) { const a = nets.netOf(inst2.id, out), bb = nets.netOf(inst2.id, '4'); if (a >= 0 && bb >= 0 && a !== bb) nd.push({ a, b: bb, ohms: s.ohms }); }
-          });
-        } else if (b2 === 'shunt-regulator') {
-          const tg = L.tl431Target(netVolts(inst2.id, 'REF'), netVolts(inst2.id, 'K'));
-          inst2.state.target = tg.target;
-          const vk = netVolts(inst2.id, 'K');
-          const on = tg.target != null && vk != null && vk > tg.target * (inst2.state._tlOn ? 0.98 : 1);
-          inst2.state._tlOn = on;
-          if (on) { const a = nets.netOf(inst2.id, 'K'), bb = nets.netOf(inst2.id, 'A'); if (a >= 0 && bb >= 0 && a !== bb) nd.push({ a, b: bb, ohms: inst2.params.shuntOhms || 8 }); }
-        }
-      });
-      return nd;
-    }
     function sameEdges(x, y) { return x.length === y.length && x.every((e, i) => e.a === y[i].a && e.b === y[i].b && Math.abs(e.ohms - y[i].ohms) < 1e-9); }
     solvePass(probe, dynEdges); dynEdges = updateDyn();
     for (let outer = 0; outer < 3; outer++) {
@@ -774,6 +918,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (advance !== false && ctrl && ctrl.state.a0v != null) { st.plot.push(ctrl.state.a0v); if (st.plot.length > 140) st.plot.shift(); }
     st.warnings = [];
     paintDynamic();
+    try { evaluateTutor(); } catch (e) {} // CJ: every tick funnels here (interval, Step, all edits)
   }
   function logSerial(line) {
     const st = S.current;
@@ -1178,7 +1323,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     tick(false);
     applyCam();
     let autoTimer = null;
-    if (presetId && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (presetId && !tutor && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) { // CJ: tutor waits for the learner to press Run
       autoTimer = setTimeout(() => { if (mountedRef.current) startSim(); }, 350);
     }
     return () => { mountedRef.current = false; if (autoTimer) clearTimeout(autoTimer); stopSim(); };
@@ -1249,6 +1394,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (dup) return 'Those two are already wired.';
     pushUndo();
     st.wires.push({ a: A, b: B });
+    try { evaluateTutor(); } catch (e) {}
     return null;
   }
   function togglePin(instId, pinId) {
@@ -1558,14 +1704,17 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         const tc = (concept && LEARN.byId(concept)) || LEARN.forPreset(presetId);
         if (!tc) return null;
         const steps = tc.steps && tc.steps.length ? tc.steps : [tc.blurb];
+        const curStep = Math.min(tutorStep, steps.length - 1);
+        const stepDone = tutorRef.current.done.has(tc.id + ':' + curStep);
+        const curChecks = tutorCheckList(tc, curStep);
         return (
           <div className="wire-hint" role="status" style={{ background: 'rgba(191,90,242,.13)', color: 'var(--purple)', borderBottomColor: 'rgba(191,90,242,.35)' }}>
-            <span>🎓 <b>{tc.title}</b> — step {tutorStep + 1}/{steps.length}: {steps[Math.min(tutorStep, steps.length - 1)]}</span>
+            <span>🎓 <b>{tc.title}</b> — step {curStep + 1}/{steps.length}{stepDone ? ' ✓' : ''}: {steps[curStep]}{curChecks.length > 0 && !stepDone ? ' (auto-advances when done)' : ''}</span>
             <span style={{ marginLeft: 'auto', display: 'flex', gap: 6, alignItems: 'center' }}>
-              <button className="btn btn-sm" disabled={tutorStep === 0} onClick={() => setTutorStep((s) => Math.max(0, s - 1))}>← Prev</button>
+              <button className="btn btn-sm" disabled={tutorStep === 0} onClick={() => gotoTutorStep(tutorRef.current.step - 1)}>← Prev</button>
               <button className="btn btn-sm btn-green" onClick={() => { startSim(); }}>▶ Run</button>
               {tutorStep < steps.length - 1
-                ? <button className="btn btn-sm btn-primary" onClick={() => setTutorStep((s) => Math.min(steps.length - 1, s + 1))}>Next →</button>
+                ? <button className="btn btn-sm btn-primary" onClick={() => gotoTutorStep(tutorRef.current.step + 1)}>Next →</button>
                 : <><a className="btn btn-sm btn-primary" href={'#/quiz?concept=' + tc.id}>Take the quiz</a><button className="btn btn-sm" onClick={() => { try { const p = JSON.parse(localStorage.getItem('schemarick:learn:v1') || '{}'); p.done = p.done || {}; p.done[tc.id] = true; localStorage.setItem('schemarick:learn:v1', JSON.stringify(p)); } catch (e) {} onToast('Concept marked done — see Learn.'); }}>Mark done ✓</button></>}
               <a className="btn btn-sm" href={'#/concepts/' + tc.id}>Lesson</a>
             </span>
