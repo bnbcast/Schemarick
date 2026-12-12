@@ -799,6 +799,32 @@ function Article({ slug }) {
                     <circle cx={dotX} cy={dotY} r="6" fill={col0} stroke="#0b0d10" strokeWidth="1.2" pointerEvents="none" />
                   </g>);
               };
+              const boardFeatures = (bx, by, bw, bh) => {
+                const beh2 = (c.sim && c.sim.behavior) || '';
+                const cx = bx + bw / 2, cy = by + bh / 2;
+                const chipLabel = { 'esp32-devkit': 'ESP32', 'arduino-uno': 'ATmega328P', 'arduino-nano': '328P', 'pi-pico': 'RP2040', 'nodemcu-esp8266': 'ESP-12E', 'stm32-bluepill': 'STM32' }[c.slug] || 'MCU';
+                if (c.slug === 'esp32-devkit' || c.slug === 'nodemcu-esp8266')
+                  return (<><rect x={cx - 27} y={by + 10} width="54" height="40" rx="4" fill="#C7CDD6" stroke="#7D8590" pointerEvents="none" /><text x={cx} y={by + 34} textAnchor="middle" fontSize="9" fill="#22262B" fontWeight="bold" pointerEvents="none">{chipLabel}</text><rect x={cx - 13} y={by + bh - 14} width="26" height="11" rx="2" fill="#C7CDD6" pointerEvents="none" /></>);
+                if (beh2 === 'controller')
+                  return (<><rect x={cx - 26} y={cy - 22} width="52" height="44" rx="4" fill="#15171A" stroke="#3A3A42" pointerEvents="none" /><text x={cx} y={cy + 3} textAnchor="middle" fontSize="8.5" fill="#E8EAF0" fontWeight="bold" pointerEvents="none">{chipLabel}</text><rect x={cx - 13} y={by + 2} width="26" height="11" rx="2" fill="#C7CDD6" pointerEvents="none" /></>);
+                if (beh2 === 'sensor-distance')
+                  return (<><circle cx={bx + bw * 0.28} cy={by + bh * 0.42} r={Math.min(bw, bh) * 0.2} fill="#C7CDD6" stroke="#7D8590" pointerEvents="none" /><circle cx={bx + bw * 0.72} cy={by + bh * 0.42} r={Math.min(bw, bh) * 0.2} fill="#C7CDD6" stroke="#7D8590" pointerEvents="none" /></>);
+                if (c.slug === 'dht22' || c.slug === 'dht11')
+                  return (<>{[0, 1, 2, 3, 4].map((i2) => <rect key={i2} x={cx - 28 + i2 * 13} y={by + bh * 0.18} width="7" height={bh * 0.34} rx="3" fill={c.slug === 'dht22' ? '#4A463C' : '#163B78'} opacity="0.8" pointerEvents="none" />)}</>);
+                if (beh2 === 'ne555')
+                  return (<><path d={`M ${cx - 14} ${by} a14 10 0 0 0 28 0`} fill="var(--surface-1)" stroke="#45454F" pointerEvents="none" /><circle cx={cx - bw * 0.3} cy={by + 16} r="3" fill="#8A8F98" pointerEvents="none" /></>);
+                if (beh2 === 'oled')
+                  return (<rect x={bx + bw * 0.12} y={by + bh * 0.16} width={bw * 0.76} height={bh * 0.62} rx="5" fill="#05080F" stroke="#2A3550" pointerEvents="none" />);
+                if (beh2 === 'relay')
+                  return (<rect x={cx - 30} y={by + bh * 0.18} width="60" height={bh * 0.55} rx="5" fill="#2B6CB0" stroke="#17457E" pointerEvents="none" />);
+                if (beh2 === 'gps')
+                  return (<rect x={bx + bw * 0.14} y={by + bh * 0.14} width={bw * 0.44} height={bh * 0.55} rx="4" fill="#EDE8DA" stroke="#A8A294" pointerEvents="none" />);
+                if (beh2 === 'sensor-motion' && c.slug === 'pir-hc-sr501')
+                  return (<circle cx={cx} cy={by + bh * 0.4} r={Math.min(bw, bh) * 0.22} fill="#EDE6D4" stroke="#C9BFA5" pointerEvents="none" />);
+                if (beh2 === 'servo')
+                  return (<><circle cx={cx} cy={cy} r="11" fill="#D8DEE8" pointerEvents="none" /><rect x={cx - 5} y={cy - 30} width="10" height="32" rx="4" fill="#F2F4F8" pointerEvents="none" /></>);
+                return (<rect x={bx + 7} y={by + 7} width={bw - 14} height={bh - 14} rx="7" fill="none" stroke={boardTextOn(boardFill)} strokeOpacity="0.35" pointerEvents="none" />);
+              };
               const legendTags = [];
               ['Power', 'GND', 'EN', 'ADC', 'DAC', 'Touch', 'UART', 'SPI', 'I2C', 'GPIO', 'PWM', 'CTRL', 'ANALOG', 'Signal'].forEach((t) => {
                 if (pinPos.some((r) => L.pinTagOf(r.p).includes(t))) legendTags.push(t);
@@ -840,6 +866,7 @@ function Article({ slug }) {
                 return (<>
                   <svg viewBox={`0 0 ${VW} ${VH}`} width="100%" style={{ maxWidth: 780 }} role="img" aria-label={'Pinout diagram for ' + c.name}>
                     <rect x="0" y={BY} width={BW} height={BH} rx="10" fill={boardFill} stroke="var(--stroke-strong)" strokeWidth="1.5" />
+                    {boardFeatures(0, BY, BW, BH)}
                     <text x={BW / 2} y={BY + BH / 2 - 4} textAnchor="middle" fill={boardTextOn(boardFill)} fontSize="13" fontWeight="bold" pointerEvents="none">{centerLabel.slice(0, 26)}</text>
                     <text x={BW / 2} y={BY + BH / 2 + 14} textAnchor="middle" fill={boardTextOn(boardFill)} opacity="0.75" fontSize="10" pointerEvents="none">{n} pins</text>
                     {sorted.map((r, i2) => {
@@ -867,6 +894,7 @@ function Article({ slug }) {
               return (<>
                 <svg viewBox={`0 0 ${VW} ${VH}`} width="100%" style={{ maxWidth: Math.min(780, Math.round(VW * 1.55)), margin: '0 auto', display: 'block' }} role="img" aria-label={'Pinout diagram for ' + c.name}>
                   <rect x={BX} y={BY} width={BW} height={BH} rx="10" fill={boardFill} stroke="var(--stroke-strong)" strokeWidth="1.5" />
+                  {boardFeatures(BX, BY, BW, BH)}
                   <text x={BX + BW / 2} y={BY + BH / 2 - 4} textAnchor="middle" fill={boardTextOn(boardFill)} fontSize="12" fontWeight="bold" pointerEvents="none">{centerLabel.slice(0, 26)}</text>
                   <text x={BX + BW / 2} y={BY + BH / 2 + 13} textAnchor="middle" fill={boardTextOn(boardFill)} opacity="0.75" fontSize="10" pointerEvents="none">{n} pins</text>
                   {leftRows.map((r, i2) => <rect key={'padL' + r.p.id} x={BX - 7} y={rowY(i2) - 3.5} width="14" height="7" fill="#C7CDD6" pointerEvents="none" />)}
