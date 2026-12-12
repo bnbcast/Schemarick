@@ -580,10 +580,22 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       }
     } else if (beh === 'sensor-distance') {
       const cm = inst.state.cm != null ? inst.state.cm : inst.params.distanceCm;
-      const c1x = def.w * 0.25, c2x = def.w * 0.75, cyy = def.h * 0.38, rr = Math.min(def.w, def.h) * 0.27;
-      const can = (ccx) => `<circle cx="${ccx}" cy="${cyy}" r="${rr}" fill="url(#s-canTop)" stroke="#7D8590"/><circle cx="${ccx}" cy="${cyy}" r="${rr * 0.78}" fill="none" stroke="#9AA3B2"/><circle cx="${ccx}" cy="${cyy}" r="${rr * 0.55}" fill="none" stroke="#565E68" stroke-dasharray="2 3"/><circle cx="${ccx}" cy="${cyy}" r="${rr * 0.34}" fill="#6F7784"/><circle cx="${ccx}" cy="${cyy}" r="${rr * 0.16}" fill="#3C424C"/>`;
-      inner = can(c1x) + can(c2x) +
-        `<rect x="${def.w / 2 - 34}" y="${def.h - 22}" width="68" height="17" rx="4" fill="#10151B" opacity=".88"/><text x="${def.w / 2}" y="${def.h - 10}" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">${cm == null ? 'no echo' : Math.round(cm) + ' cm'}</text>`;
+      const readChip = `<rect x="${def.w / 2 - 34}" y="${def.h - 22}" width="68" height="17" rx="4" fill="#10151B" opacity=".88"/><text x="${def.w / 2}" y="${def.h - 10}" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">${cm == null ? 'no echo' : Math.round(cm) + ' cm'}</text>`;
+      if (inst.slug === 'vl53l0x') {
+        // Real VL53L0X: small dark breakout, square black lens window (VCSEL + SPAD) — NOT ultrasonic cans.
+        inner = `<rect x="${def.w * 0.3}" y="${def.h * 0.14}" width="${def.w * 0.4}" height="${def.h * 0.5}" rx="5" fill="#05070C" stroke="#3A3F46"/>` +
+          `<circle cx="${def.w * 0.43}" cy="${def.h * 0.34}" r="5" fill="#3A3F46"/><circle cx="${def.w * 0.57}" cy="${def.h * 0.5}" r="3.5" fill="#565E68"/>` +
+          `<text x="${def.w / 2}" y="${def.h * 0.78}" text-anchor="middle" fill="var(--text-3)" font-size="10">VL53L0X ToF</text>` + readChip;
+      } else if (inst.slug === 'tfmini-s' || inst.slug === 'tfmini') {
+        // Real TFmini-S: rounded-square light housing, single center lens.
+        inner = `<rect x="${def.w * 0.24}" y="${def.h * 0.1}" width="${def.w * 0.52}" height="${def.h * 0.58}" rx="14" fill="#2B2F36" stroke="#45454F"/>` +
+          `<circle cx="${def.w / 2}" cy="${def.h * 0.39}" r="${Math.min(def.w, def.h) * 0.17}" fill="#05070C" stroke="#565E68"/><circle cx="${def.w / 2}" cy="${def.h * 0.39}" r="${Math.min(def.w, def.h) * 0.07}" fill="#171A21"/>` +
+          `<text x="${def.w / 2}" y="${def.h * 0.8}" text-anchor="middle" fill="var(--text-3)" font-size="10">TFmini-S LiDAR</text>` + readChip;
+      } else {
+        const c1x = def.w * 0.25, c2x = def.w * 0.75, cyy = def.h * 0.38, rr = Math.min(def.w, def.h) * 0.27;
+        const can = (ccx) => `<circle cx="${ccx}" cy="${cyy}" r="${rr}" fill="url(#s-canTop)" stroke="#7D8590"/><circle cx="${ccx}" cy="${cyy}" r="${rr * 0.78}" fill="none" stroke="#9AA3B2"/><circle cx="${ccx}" cy="${cyy}" r="${rr * 0.55}" fill="none" stroke="#565E68" stroke-dasharray="2 3"/><circle cx="${ccx}" cy="${cyy}" r="${rr * 0.34}" fill="#6F7784"/><circle cx="${ccx}" cy="${cyy}" r="${rr * 0.16}" fill="#3C424C"/>`;
+        inner = can(c1x) + can(c2x) + readChip;
+      }
     } else if (beh === 'buzzer') {
       const on = inst.state.on;
       inner = `<circle cx="${def.w / 2}" cy="${def.h / 2}" r="17" fill="#26262B" stroke="#3A3A42"/><circle cx="${def.w / 2}" cy="${def.h / 2}" r="9" fill="${on ? '#FFD60A' : '#3A3A42'}"/>` +
