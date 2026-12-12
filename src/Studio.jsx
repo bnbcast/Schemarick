@@ -1123,7 +1123,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       const edgeL = xy[0] === 0, edgeR = xy[0] === def.w;
       const lx = edgeL ? 11 : edgeR ? def.w - 11 : xy[0];
       const anchor = edgeL ? 'start' : edgeR ? 'end' : 'middle';
-      const pinFill = /^GND/i.test(p.id) ? PIN_COLORS.gnd : (PIN_COLORS[p.type] || '#888'); // BS F1: GND is ground, not power
+      const pinFill = /^GND/i.test(p.id) ? PIN_COLORS.gnd : ((L.pinTagOf && L.PIN_TAG_COLORS[L.pinTagOf(p)[0]]) || PIN_COLORS[p.type] || '#888'); // PA5: poster tag colors, GND≠power
       return `<g class="pin${pend}" data-pin-inst="${inst.id}" data-pin-id="${esc(p.id)}" tabindex="0" role="button" aria-pressed="${pend ? 'true' : 'false'}" aria-label="Pin ${esc(p.id)} ${esc(p.name)} on ${esc(inst.k)}. Press Enter to start or finish a wire."><title>${esc(p.id)} · ${esc(p.name)}${p.desc ? ' — ' + esc(p.desc) : ''}</title><circle cx="${xy[0]}" cy="${xy[1]}" r="10" fill="transparent" pointer-events="all"/><circle cx="${xy[0]}" cy="${xy[1]}" r="6" fill="${pinFill}" stroke="#0b0d10" stroke-width="1.5"/><text x="${lx}" y="${xy[1] + 3}" text-anchor="${anchor}" fill="${pinLabelColor}" paint-order="stroke" stroke="${pinHalo}" stroke-width="2.5" stroke-linejoin="round" font-size="10" font-weight="bold">${esc(p.id)}</text></g>`;
     }).join('');
     return `<g class="comp-body${sel}" data-inst="${inst.id}" transform="${compTransform(inst)}" tabindex="0" role="group" aria-roledescription="part" aria-label="${esc(c.name)}, reference ${esc(inst.k)}${sel ? ', selected' : ''}"${shadowAttr}>${body}${inner}${pinsHtml}</g>`;
@@ -1278,7 +1278,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       let x0 = cam.x, y0 = cam.y, x1 = cam.x + VIEW_W / cam.k, y1 = cam.y + VIEW_H / cam.k;
       st2.instances.forEach((i) => { const d = effDims(i); x0 = Math.min(x0, i.x); y0 = Math.min(y0, i.y); x1 = Math.max(x1, i.x + d.w); y1 = Math.max(y1, i.y + d.h); });
       const padX = (x1 - x0) * 0.08 + 20, padY = (y1 - y0) * 0.08 + 20;
-      mm.setAttribute('viewBox', `${(x0 - padX).toFixed(1)} ${(y0 - padY).toFixed(1)} ${(x1 - x0 + padX * 2).toFixed(1)} ${(y1 - y0 + padY * 2).toFixed(1)}`);
+      if (!mmDragRef.current) mm.setAttribute('viewBox', `${(x0 - padX).toFixed(1)} ${(y0 - padY).toFixed(1)} ${(x1 - x0 + padX * 2).toFixed(1)} ${(y1 - y0 + padY * 2).toFixed(1)}`); // PB4: freeze frame during minimap drag
     } catch (e) {}
     const comps = mm.querySelector('#mm-comps'); const wires = mm.querySelector('#mm-wires');
     if (comps) comps.innerHTML = st2.instances.map((i) => { const d = effDims(i); const sel = st2.selected === i.id; const fill = PCB_BODY[i.slug] || 'var(--surface-2)'; return `<rect x="${i.x}" y="${i.y}" width="${d.w}" height="${d.h}" rx="18" fill="${fill}" stroke="${sel ? '#fff' : 'rgba(128,128,128,.5)'}" stroke-width="1.5" vector-effect="non-scaling-stroke" opacity="0.9" pointer-events="none"/>`; }).join('');
@@ -1372,10 +1372,13 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     };
     const onKeyUp = (e) => { if (e.code === 'Space') spaceRef.current = false; };
     const onBlur = () => { spaceRef.current = false; pointersRef.current.clear(); pinchRef.current = null; panRef.current = null; dragRef.current = null; };
+    const onWinPointerEnd = (e) => { pointersRef.current.delete(e.pointerId); if (mmDragRef.current === e.pointerId) mmDragRef.current = null; }; // PB4 P0: prune leaked pointers even when up lands outside the SVG
     document.addEventListener('keydown', onKey);
     document.addEventListener('keyup', onKeyUp);
     window.addEventListener('blur', onBlur);
-    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('keyup', onKeyUp); window.removeEventListener('blur', onBlur); };
+    window.addEventListener('pointerup', onWinPointerEnd);
+    window.addEventListener('pointercancel', onWinPointerEnd);
+    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('keyup', onKeyUp); window.removeEventListener('blur', onBlur); window.removeEventListener('pointerup', onWinPointerEnd); window.removeEventListener('pointercancel', onWinPointerEnd); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -1416,9 +1419,12 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   }
   function onSvgPointerDown(e) {
     const st = S.current;
+    if (e.pointerType === 'mouse' && e.button > 1 && e.button !== 1) return; // PB4: right-click never starts gestures
     pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try { svgRef.current.setPointerCapture(e.pointerId); } catch (err) {} // PB4 P0: capture EVERY pointer (pin/wire/hole branches leak → phantom pinch)
     const pts = [...pointersRef.current.values()];
     if (pts.length === 2) {
+      if (dragRef.current && dragRef.current.moved && dragRef.current.snapshot) pushUndo(dragRef.current.snapshot); // PB4: drag→pinch commits its undo
       dragRef.current = null; panRef.current = null;
       pinchRef.current = { prevD: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1, prevMidX: (pts[0].x + pts[1].x) / 2, prevMidY: (pts[0].y + pts[1].y) / 2 };
       try { svgRef.current.setPointerCapture(e.pointerId); } catch (err) {}
@@ -1426,7 +1432,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     }
     if (pts.length > 2) return;
     if (spaceRef.current || e.button === 1) {
-      panRef.current = { pointerId: e.pointerId, lastX: e.clientX, lastY: e.clientY, moved: true, bg: false };
+      panRef.current = { pointerId: e.pointerId, lastX: e.clientX, lastY: e.clientY, sx: e.clientX, sy: e.clientY, moved: true, bg: false };
       try { svgRef.current.setPointerCapture(e.pointerId); } catch (err) {}
       return;
     }
@@ -1450,7 +1456,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       return;
     }
     // background: pan candidate — deselect deferred to pointerup if it was really a click
-    panRef.current = { pointerId: e.pointerId, lastX: e.clientX, lastY: e.clientY, moved: false, bg: true };
+    panRef.current = { pointerId: e.pointerId, lastX: e.clientX, lastY: e.clientY, sx: e.clientX, sy: e.clientY, moved: false, bg: true };
     try { svgRef.current.setPointerCapture(e.pointerId); } catch (err) {}
   }
   function onSvgPointerMove(e) {
@@ -1472,7 +1478,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (pan && e.pointerId === pan.pointerId) {
       const wpp = worldPerPx();
       st.cam.x -= (e.clientX - pan.lastX) / wpp; st.cam.y -= (e.clientY - pan.lastY) / wpp;
-      if (Math.abs(e.clientX - pan.lastX) + Math.abs(e.clientY - pan.lastY) > 2) pan.moved = true;
+      if (Math.hypot(e.clientX - (pan.sx != null ? pan.sx : pan.lastX), e.clientY - (pan.sy != null ? pan.sy : pan.lastY)) > 3) pan.moved = true; // PB4: cumulative, not per-event
       pan.lastX = e.clientX; pan.lastY = e.clientY; applyCam();
       if (st.pendingPin) paintWires();
       return;
@@ -1493,7 +1499,13 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   function endDrag(e) {
     const st = S.current;
     if (e && e.pointerId != null) pointersRef.current.delete(e.pointerId);
-    if (pinchRef.current && pointersRef.current.size < 2) { pinchRef.current = null; dragRef.current = null; panRef.current = null; paintWires(); return; }
+    if (pinchRef.current && pointersRef.current.size < 2) {
+      pinchRef.current = null; dragRef.current = null;
+      // PB4: surviving finger continues as a pan instead of going dead.
+      const survivor = [...pointersRef.current.entries()][0];
+      panRef.current = survivor ? { pointerId: survivor[0], lastX: survivor[1].x, lastY: survivor[1].y, sx: survivor[1].x, sy: survivor[1].y, moved: true, bg: false } : null;
+      paintWires(); return;
+    }
     const pan = panRef.current;
     if (pan && (!e || e.pointerId == null || e.pointerId === pan.pointerId)) {
       if (pan.bg && !pan.moved) { st.selected = null; st.selWire = null; setSelectedId(null); paintDynamic(); }
@@ -1596,12 +1608,12 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             tick(false); setBump((b) => b + 1);
           };
           if (ctl.kind === 'toggle') return <div className="ctl-row" key={ctl.id}><label><input type="checkbox" checked={(val || 0) > 0.5} onChange={onParam} /> {ctl.label}</label></div>;
-          if (ctl.kind === 'text') return <div className="ctl-row" key={ctl.id}><label>{ctl.label}</label><input className="txt-in" type="text" value={val || ''} onChange={onParam} /></div>;
+          if (ctl.kind === 'text') return <div className="ctl-row" key={ctl.id}><label>{ctl.label}</label><input className="txt-in" type="text" aria-label={ctl.label} value={val || ''} onChange={onParam} /></div>;
           if (ctl.kind === 'logselect') {
             const idx = Math.round(Math.log(Math.max(val || ctl.def, ctl.min) / ctl.min) / Math.log(ctl.max / ctl.min) * 1000);
-            return <div className="ctl-row" key={ctl.id}><label>{ctl.label}</label><input type="range" min="0" max="1000" step="1" value={idx} style={{ '--fill': (idx / 10) + '%' }} onChange={onParam} /><output>{fmtCtlValue(ctl, val)}</output></div>;
+            return <div className="ctl-row" key={ctl.id}><label>{ctl.label}</label><input type="range" aria-label={ctl.label} min="0" max="1000" step="1" value={idx} style={{ '--fill': (idx / 10) + '%' }} onChange={onParam} /><output aria-live="polite">{fmtCtlValue(ctl, val)}</output></div>;
           }
-          return <div className="ctl-row" key={ctl.id}><label>{ctl.label}</label><input type="range" min={ctl.min} max={ctl.max} step={ctl.step || (ctl.max - ctl.min) / 100} value={val} style={{ '--fill': ((val - ctl.min) / (ctl.max - ctl.min) * 100) + '%' }} onChange={onParam} /><output>{fmtCtlValue(ctl, val)}</output></div>;
+          return <div className="ctl-row" key={ctl.id}><label>{ctl.label}</label><input type="range" aria-label={ctl.label} min={ctl.min} max={ctl.max} step={ctl.step || (ctl.max - ctl.min) / 100} value={val} style={{ '--fill': ((val - ctl.min) / (ctl.max - ctl.min) * 100) + '%' }} onChange={onParam} /><output aria-live="polite">{fmtCtlValue(ctl, val)}</output></div>;
         })}
         <div style={{ display: 'flex', gap: 7, margin: '10px 0' }}>
           <button className="btn btn-sm" onClick={() => {
@@ -1793,9 +1805,17 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             <svg id="studio-svg" ref={svgRef} viewBox="0 0 980 620" tabIndex={0} role="group" aria-label="Circuit canvas — drag parts, click pins to wire, space-drag to pan, wheel to zoom"
               dangerouslySetInnerHTML={{ __html: SVG_DEFS }}
               onPointerDown={onSvgPointerDown} onPointerMove={onSvgPointerMove}
-              onPointerUp={endDrag} onPointerCancel={endDrag} onLostPointerCapture={endDrag} onKeyDown={onSvgKeyDown} />
-            <svg ref={minimapRef} className="minimap" viewBox="-160 -100 1360 860" role="img" aria-label="Minimap — click or drag to centre the view"
-              onPointerDown={onMmDown} onPointerMove={onMmMove} onPointerUp={endMm} onPointerCancel={endMm}>
+              onPointerUp={endDrag} onPointerCancel={endDrag} onLostPointerCapture={endDrag} onKeyDown={onSvgKeyDown} onContextMenu={(e) => e.preventDefault()} />
+            <svg ref={minimapRef} className="minimap" viewBox="-160 -100 1360 860" role="img" tabIndex={0} aria-label="Minimap — click or drag to centre the view; arrow keys pan"
+              onPointerDown={onMmDown} onPointerMove={onMmMove} onPointerUp={endMm} onPointerCancel={endMm} onLostPointerCapture={endMm}
+              onKeyDown={(e) => {
+                const cam = S.current.cam;
+                const step = VIEW_W / cam.k * 0.15;
+                if (e.key === 'ArrowLeft') { cam.x -= step; applyCam(); e.preventDefault(); }
+                else if (e.key === 'ArrowRight') { cam.x += step; applyCam(); e.preventDefault(); }
+                else if (e.key === 'ArrowUp') { cam.y -= step; applyCam(); e.preventDefault(); }
+                else if (e.key === 'ArrowDown') { cam.y += step; applyCam(); e.preventDefault(); }
+              }}>
               <g id="mm-wires" /><g id="mm-comps" /><rect id="mm-viewport" fill="rgba(10,132,255,.14)" stroke="#0a84ff" stroke-width="1.5" vector-effect="non-scaling-stroke" pointer-events="none" />
             </svg>
             {st.instances.length === 0 && <div className="canvas-empty" aria-live="polite">Canvas is empty — click a part in the palette (left) to add it, then click two pins to wire.</div>}
@@ -1911,7 +1931,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 </div>
                 <div className="small muted" style={{ marginTop: 4 }}>{codeTitle} · editable — runs live on the selected controller. Pins: 0–13 = D0–D13, 14–19 = A0–A5. Serial output goes to the Serial tab.</div>
               </>)}
-              {dockTab === 'serial' && <pre className="serial-view" ref={serialRef} style={{ maxHeight: '100%', overflow: 'auto', margin: 0 }}>— waiting for output —</pre>}
+              {dockTab === 'serial' && <pre className="serial-view" ref={serialRef} role="log" aria-live="polite" aria-label="Serial monitor output" tabIndex={0} style={{ maxHeight: '100%', overflow: 'auto', margin: 0 }}>— waiting for output —</pre>}
               {dockTab === 'plot' && <canvas ref={plotRef} width="900" height="150" style={{ width: '100%', height: 150 }} role="img" aria-label="Analog input plot" />}
             </div>
           </div>

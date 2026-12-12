@@ -155,6 +155,58 @@
     return first2 + zeros + ' (' + fmtFarad(farad) + ')';
   }
 
+  /* ---- Pin function tags for pinout diagrams (poster color system, PA1) ----
+     Returns up to 3 tags per pin, priority order: GND/Power exclusive, then bus, ADC/DAC/Touch,
+     PWM, EN, GPIO. Colors match the chips on reference pinout posters. */
+  var PIN_TAG_COLORS = {
+    Power: '#D92D20', GND: '#3A4048', EN: '#38BDF8', ADC: '#F79009', DAC: '#FDE047',
+    Touch: '#2DD4BF', UART: '#15803D', SPI: '#64748B', I2C: '#2F6FED', GPIO: '#7C3AED',
+    PWM: '#DB2777', CTRL: '#6B7280', ANALOG: '#DC6803', Signal: '#565D66'
+  };
+  var PIN_CTRL_TOKENS = { RST: 1, RESET: 1, INT: 1, INTA: 1, INTB: 1, INT1: 1, INT2: 1, IRQ: 1, DIO0: 1, DIO1: 1, DIO2: 1, WP: 1, OE: 1, STBY: 1, XSHUT: 1, WAK: 1, WAKE: 1, SET: 1, KEY: 1, SRCLK: 1, RCLK: 1, 'SH/LD': 1 };
+  function pinTagOf(pin) {
+    if (!pin) return ['Signal'];
+    var id = String(pin.id || ''), nm = String(pin.name || ''), ds = String(pin.desc || '');
+    var idU = id.toUpperCase();
+    var idNameU = (id + ' ' + nm).toUpperCase();
+    var dsClean = ds.replace(/\([^)]*\)/g, ' ').toUpperCase(); // PA1: parenthetical alt-modes must not fire
+    var ty = pin.type || '';
+    if (/^GND/i.test(id) || /\b(GND|VSS)\b/i.test(nm)) return ['GND'];
+    if (ty === 'power' || /\b(VCC\d*|VDD|VIN|VBUS|VSYS|3V3|3\.3V|5V|12V|VM)\b/i.test(id + ' ' + nm) || /BAT\+|OUT\+/.test(idNameU)) return ['Power'];
+    var out = [];
+    var push = function (t) { if (out.indexOf(t) === -1) out.push(t); };
+    if (/\b\d?EN[AB]?\b/i.test(id + ' ' + nm)) push('EN');
+    var spiPresent = ty === 'spi' || /\b(MOSI|MISO|SCK|SDI|NSS|SS)\b/.test(idNameU) || /\bSPI\d*\b/.test(idNameU + ' ' + dsClean);
+    var i2cPresent = /\b(SDA|SCL)\b/.test(idNameU) || (/\bI2C\d*\b/.test(dsClean) && !/\bNOT\s+I2C\b/.test(dsClean));
+    if (ty === 'i2c') push('I2C'); else if (ty === 'spi') push('SPI'); else if (ty === 'uart') push('UART');
+    if (ty !== 'i2c' && i2cPresent) push('I2C');
+    if (ty !== 'spi' && spiPresent) push('SPI');
+    if (ty !== 'uart' && (/\b(USART|UART)\d*\b/.test(idNameU + ' ' + dsClean) || (((/\bTXD\b|\bRXD\b/.test(idNameU)) || /\bTX\b/.test(idNameU) || /\bRX\b/.test(idNameU)) && !spiPresent))) push('UART');
+    if (/\bDAC\d?\b/i.test(id + ' ' + nm + ' ' + dsClean)) push('DAC');
+    if (/touch|sens_?vp/i.test(id + ' ' + nm + ' ' + ds)) push('Touch');
+    var adcStrong = /\bADC\d*(?:_CH\d+)?\b/i.test(id + ' ' + nm + ' ' + dsClean);
+    var adcShape = ty === 'analog-in' && /^(A\d+|GP\d+|GPIO\d+|P[ABCD]\d+)$/i.test(id);
+    if (adcStrong || adcShape) push('ADC');
+    if ((ty === 'analog-in' || ty === 'analog-out') && out.indexOf('ADC') === -1 && out.indexOf('DAC') === -1) push('ANALOG');
+    var toks = idNameU.match(/[A-Z0-9]+\/[A-Z0-9]+|[A-Z0-9]+/g) || [];
+    var ctrlDedicated = toks.some(function (t) { return PIN_CTRL_TOKENS[t]; })
+      || (/\b(INT|IRQ)\b/.test(idNameU) && /interrupt/i.test(ds))
+      || (toks.indexOf('CLK') !== -1 && /shift clock/i.test(ds))
+      || /address strap/i.test(ds);
+    var ctrlSecondary = !ctrlDedicated && (/strap/i.test(ds) || /boot mode/i.test(ds) || /\bINT\d+\b/.test(idNameU + ' ' + dsClean));
+    var gpioPat = /(?:^|[^A-Z0-9])(?:GPIO|GP|PA|PB|PC|PD|PE|D|A)\d+(?:[^A-Z0-9]|$)/.test(idNameU);
+    var hasFamily = out.length > 0;
+    if (ctrlDedicated) push('CTRL');
+    if (!hasFamily && !ctrlDedicated) push(ty !== 'signal' && (gpioPat || ty === 'digital') ? 'GPIO' : 'Signal');
+    if (ctrlSecondary && out.indexOf('CTRL') === -1) out.push('CTRL');
+    var pwm = ty === 'pwm' || /\bPWM[AB]?\b/i.test(id + ' ' + nm) || /\bPWM\b/.test(dsClean);
+    if (pwm && !/no pwm|without pwm/i.test(ds)) out.push('PWM');
+    var ORDER = ['GND', 'Power', 'Touch', 'DAC', 'ADC', 'I2C', 'SPI', 'UART', 'EN', 'ANALOG', 'CTRL', 'GPIO', 'Signal', 'PWM'];
+    out.sort(function (a, b) { return ORDER.indexOf(a) - ORDER.indexOf(b); });
+    return out;
+  }
+  function pinColorOf(pin) { var t = pinTagOf(pin); return PIN_TAG_COLORS[t[0]] || '#888'; }
+
   /* Datasheet link classification (BO spec): curated status wins; else derive from URL. */
   var EMBED_BLOCKED_HOSTS = { 'www.digikey.com': 1, 'digikey.com': 1 };
   function datasheetStatus(ds) {
@@ -290,6 +342,7 @@
     BAND_COLORS: BAND_COLORS, resistorColorBands: resistorColorBands, ceramicCode: ceramicCode,
     BB_COL_Y: BB_COL_Y, BB_RAIL_Y: BB_RAIL_Y, BB_W: BB_W, BB_H: BB_H,
     bbParseHole: bbParseHole, bbStripKey: bbStripKey, bbHolePos: bbHolePos, bbLegacyPin: bbLegacyPin, bbAllHoles: bbAllHoles, bbNearestHole: bbNearestHole,
-    solveNodal: solveNodal
+    solveNodal: solveNodal,
+    PIN_TAG_COLORS: PIN_TAG_COLORS, pinTagOf: pinTagOf, pinColorOf: pinColorOf
   };
 });

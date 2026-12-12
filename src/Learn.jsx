@@ -64,8 +64,8 @@ function ConceptsIndex() {
     <div className="view">
       <div className="sec-head" style={{ marginTop: 0 }}><h2>Concepts</h2><span className="sub">all 12, flat</span></div>
       <div className="segmented" role="group" aria-label="Filter by track" style={{ marginBottom: 14, display: 'inline-flex' }}>
-        <button aria-pressed={track === ''} className={track === '' ? 'on' : ''} onClick={() => setTrack('')}>All tracks</button>
-        {LEARN.TRACKS.map((tr) => <button key={tr.id} aria-pressed={track === tr.id} className={track === tr.id ? 'on' : ''} onClick={() => setTrack(tr.id)}>{tr.title}</button>)}
+        <button aria-pressed={track === ''} className={track === '' ? 'active' : ''} onClick={() => setTrack('')}>All tracks</button>
+        {LEARN.TRACKS.map((tr) => <button key={tr.id} aria-pressed={track === tr.id} className={track === tr.id ? 'active' : ''} onClick={() => setTrack(tr.id)}>{tr.title}</button>)}
       </div>
       <div className="card-grid">
         {list.map((c) => <ConceptCard key={c.id} c={c} done={!!done[c.id]} />)}
@@ -90,7 +90,7 @@ function ConceptDetail({ id }) {
       <div style={{ maxWidth: 720 }}>
         {c.body.map((para, i) => <p key={i}>{mdLite(para)}</p>)}
       </div>
-      <div className="calc" style={{ maxWidth: 720 }}>
+      <div className="glass calc" style={{ maxWidth: 720 }}>
         <div className="formula">{c.formula}</div>
       </div>
       {c.steps && c.steps.length > 0 && (
@@ -149,13 +149,13 @@ function QuizView({ params }) {
               const revealed = answers[qi] != null;
               const style = revealed && isAnswer ? { borderColor: 'var(--green)', background: 'rgba(48,209,88,.14)' } : revealed && picked ? { borderColor: 'var(--red)', background: 'rgba(255,69,58,.12)' } : undefined;
               return (
-                <button key={ci} className="btn" style={style} disabled={revealed} onClick={() => setAnswers((a) => Object.assign({}, a, { [qi]: ci }))}>
-                  {choice}
+                <button key={ci} className="btn" style={style} disabled={revealed} aria-pressed={picked} aria-label={choice + (revealed && isAnswer ? ' (correct answer)' : revealed && picked ? ' (your answer)' : '')} onClick={() => setAnswers((a) => Object.assign({}, a, { [qi]: ci }))}>
+                  {choice}{revealed && isAnswer ? ' ✓' : ''}
                 </button>
               );
             })}
           </div>
-          {answers[qi] != null && <p className="small" style={{ marginBottom: 0 }} aria-live="polite">{answers[qi] === q.answerIndex ? '✓ Correct. ' : '✗ Not quite — correct is ' + q.choices[q.answerIndex] + '. '}{q.explain}</p>}
+          <p className="small" style={{ marginBottom: 0 }} aria-live="polite">{answers[qi] != null ? (answers[qi] === q.answerIndex ? '✓ Correct. ' : '✗ Not quite — correct is ' + q.choices[q.answerIndex] + '. ') + q.explain : ''}</p>
         </section>
       ))}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>

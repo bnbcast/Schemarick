@@ -241,6 +241,23 @@ t('breadboard model: parse rejects + positions + nearest', () => {
   assert.equal(L.bbNearestHole(e17[0], (e17[1] + f17[1]) / 2), null); // centre gap
 });
 
+t('pinTagOf: poster function tags', () => {
+  const T = (id, name, type, desc) => L.pinTagOf({ id, name, type, desc: desc || '' });
+  assert.deepEqual(T('GND', 'Ground', 'power'), ['GND']);
+  assert.deepEqual(T('GND2', 'Ground', 'power'), ['GND']);
+  assert.deepEqual(T('5V', '5V', 'power'), ['Power']);
+  assert.deepEqual(T('3V3', '3.3V output', 'power'), ['Power']);
+  assert.deepEqual(T('A0', 'Analog input', 'analog-in'), ['ADC']);
+  assert.deepEqual(T('SDA', 'I2C data', 'i2c'), ['I2C']);
+  assert.deepEqual(T('GPIO36', 'ADC1_0 SensVP', 'analog-in'), ['Touch', 'ADC']); // PA1: SensVP → Touch, family suppresses GPIO basis
+  assert.deepEqual(T('GPIO18', 'GPIO18', 'digital', 'SPI2 SCK'), ['SPI']); // PA1: family tag suppresses GPIO basis
+  assert.deepEqual(T('A0', 'Address', 'digital', 'address strap'), ['CTRL']);
+  assert.deepEqual(T('1', 'GND', 'power', 'Ground'), ['GND']);
+  assert.ok(T('D9', 'Digital 9', 'pwm').includes('PWM'));
+  assert.ok(T('EN', 'Enable', 'digital').includes('EN'));
+  assert.ok(T('TX2', 'UART2 TX', 'uart').includes('UART'));
+  Object.values(L.PIN_TAG_COLORS).forEach((hex) => assert.match(hex, /^#[0-9A-F]{6}$/i));
+});
 t('solveNodal: dead-net compression keeps voltages, floats stay null', () => {
   const edges = [{ a: 0, b: 2, ohms: 1000 }, { a: 2, b: 1, ohms: 1000 }];
   const fixed = new Map([[0, 5], [1, 0]]);

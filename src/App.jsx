@@ -455,13 +455,13 @@ function Explore({ initialCat }) {
         </select>
         <label className="small muted" style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={coreOnly} onChange={(e) => setCoreOnly(e.target.checked)} /> Deep articles only</label>
       </div>
-      <div className="fam-counts" style={{ margin: '0 0 12px' }} role="group" aria-label="Subcategories">
+      <div className="fam-counts" role="group" aria-label="Subcategories">
         {subCounts.slice(0, 10).map(([s, n]) => (
           <button key={s} className={'chip' + (sub === s ? ' blue' : '')} style={{ cursor: 'pointer' }} aria-pressed={sub === s} onClick={() => { setSub(sub === s ? '' : s); setFacet(''); }}>{s} · {n.toLocaleString()}</button>))}
         {(q || cat || sub || facet || proto || coreOnly) && <button className="chip" style={{ cursor: 'pointer' }} onClick={clearAll}>✕ Clear filters</button>}
       </div>
       {facetCounts.length > 0 && (
-        <div className="fam-counts" style={{ margin: '0 0 12px' }} role="group" aria-label={sub + ' type'}>
+        <div className="fam-counts" role="group" aria-label={sub + ' type'}>
           <span className="small muted" style={{ alignSelf: 'center' }}>Type:</span>
           {facetCounts.map(([key, n]) => (
             <button key={key} className={'chip' + (facet === key ? ' blue' : '')} style={{ cursor: 'pointer' }} aria-pressed={facet === key} onClick={() => setFacet(facet === key ? '' : key)}>
@@ -692,16 +692,49 @@ function Article({ slug }) {
   };
   const pw = c.sim && c.sim.w ? Math.max(200, c.sim.w) : 240;
   const ph = c.sim && c.sim.h ? Math.max(120, c.sim.h) : 160;
+  // Poster-style pinout (PA): realistic board body + color-coded function chips per pin + legend.
+  const BOARD_FILL = { 'arduino-uno': '#00979D', 'arduino-nano': '#00979D', 'esp32-devkit': '#17181C', 'nodemcu-esp8266': '#20242E', 'pi-pico': '#009444', 'stm32-bluepill': '#1663B8', 'hc-sr04': '#1D5FBF', 'oled-ssd1306': '#10151B', 'gps-neo6m': '#23262B', 'relay-1ch': '#1E5AA8', 'pir-hc-sr501': '#B3272D', 'dht22': '#F0EBDD', 'dht11': '#2E6FD8', 'ne555': '#26262B', 'breadboard-830': '#E9EBEF' };
+  const boardFill = BOARD_FILL[c.slug] || (fam && BOARD_FILL[fam.slug]) || 'var(--surface-2)';
+  const boardTextOn = (fill) => {
+    if (!fill || fill[0] !== '#') return 'var(--text-1)';
+    let h = fill.slice(1); if (h.length === 3) h = h.split('').map((ch) => ch + ch).join('');
+    const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+    return (0.299 * r + 0.587 * g + 0.114 * b) > 150 ? '#1A1D22' : '#E9EDF3';
+  };
+  const tagColor = (t) => L.PIN_TAG_COLORS[t] || '#888';
+  const chipTextOn = (hex) => {
+    if (!hex || hex[0] !== '#') return '#fff';
+    let h = hex.slice(1); if (h.length === 3) h = h.split('').map((ch) => ch + ch).join('');
+    const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+    return (0.299 * r + 0.587 * g + 0.114 * b) > 165 ? '#1A1D22' : '#fff';
+  };
+  const chipW = (txt) => Math.ceil(String(txt).length * 6.6 + 14);
+  const simW = (c.sim && c.sim.w) || pw;
+  const simH = (c.sim && c.sim.h) || ph;
+  const hasPos = (c.pins || []).length > 0 && (c.pins || []).every((p) => p.pos);
   const pinPos = (c.pins || []).map((p, i) => {
     let pos = p.pos;
     if (!pos) {
-      // SAME sequential split as Studio pinPosOf (audit AZ-5: one geometry, three surfaces)
+      // SAME sequential split as Studio pinPosOf (audit AZ-5), computed in sim space (PA4 R5)
       const leftCount = Math.ceil((c.pins || []).length / 2);
-      if (i < leftCount) pos = [0, (i + 1) * ph / (leftCount + 1)];
-      else pos = [pw, (i - leftCount + 1) * ph / ((c.pins || []).length - leftCount + 1)];
+      if (i < leftCount) pos = [0, (i + 1) * simH / (leftCount + 1)];
+      else pos = [simW, (i - leftCount + 1) * simH / ((c.pins || []).length - leftCount + 1)];
     }
-    return { p, x: pos[0], y: pos[1] };
+    return { p, rx: pos[0], ry: pos[1], ix: i };
   });
+  // PA4: pinout tier for generated variants (own / family / rotating-template / override)
+  const isBB = c.slug === 'breadboard-830';
+  let pinTier = 'own';
+  if (c.generated) {
+    if (/^(board|sensor-module|actuator-module|display-module|motor-module)-/.test(c.slug)) pinTier = 'rotating';
+    else {
+      const famPins = (fam && fam.pins) || [];
+      const same = famPins.length === (c.pins || []).length && famPins.every((fp, i2) => fp.id === (c.pins || [])[i2].id && fp.name === (c.pins || [])[i2].name);
+      pinTier = same ? 'family' : 'override';
+    }
+  }
+  const subgroupLabel = /crystal/i.test(c.slug) ? 'Crystal (XTAL)' : /fuse/i.test(c.slug) ? 'Fuse' : /74hc|74ls|logic|cd40/i.test(c.slug) ? 'DIP Logic IC' : /connector|header|usb|jst/i.test(c.slug) ? 'Connector' : (fam ? fam.name : c.name);
+  const centerLabel = pinTier === 'rotating' && fam ? fam.name : pinTier === 'override' ? subgroupLabel : c.name;
   return (
     <div className="view">
       <div className="crumb"><a href="#/">Home</a> › <a href={'#/explore?cat=' + encodeURIComponent(c.cat)}>{c.cat}</a> › <span>{c.name}</span></div>
@@ -720,28 +753,136 @@ function Article({ slug }) {
           <p>{mdNodes(how)}</p>
           <h2 id="pinout">Pinout</h2>
           <p>Hover, tap, or tab to a pin to see its function. Voltage matters: a 5 V output wired into a 3.3 V-only input is the #1 beginner board-killer.</p>
+          {c.generated && (c.specs || []).length > 0 && (
+            <p className="small" style={{ margin: '0 0 8px' }} aria-label="Variant specifications">
+              {c.specs.map(([k, v], i2) => <span key={i2} className="chip" style={{ marginRight: 4, marginBottom: 4 }}><b>{k}</b>&nbsp;{v}</span>)}
+            </p>)}
           <div className="pinout-wrap"><div className="glass pinout-card">
-            <svg viewBox={`-46 -14 ${pw + 130} ${ph + 30}`} width="100%" style={{ maxWidth: 560 }} role="img" aria-label={'Pinout diagram for ' + c.name}>
-              <rect x="0" y="0" width={pw} height={ph} rx="10" fill="var(--surface-2)" stroke="var(--stroke-strong)" />
-              <text x={pw / 2} y={ph / 2} textAnchor="middle" fill="var(--text-2)" fontSize="12" fontWeight="bold">{c.name.slice(0, 26)}</text>
-              {pinPos.map(({ p, x, y }) => {
-                const left = x <= pw / 2;
+            {(() => {
+              const nameSegs = (p) => {
+                const raw = String(p.name || '').replace(/\(([^)]*)\)/g, '/ $1');
+                const segs = raw.split('/').map((s) => s.trim()).filter(Boolean);
+                const out = [];
+                segs.forEach((s) => { if (!out.some((o) => o.toLowerCase() === s.toLowerCase())) out.push(s); });
+                if (!out.some((o) => o.toLowerCase() === String(p.id).toLowerCase())) out.unshift(p.id);
+                return out;
+              };
+              const mkRow = (r) => {
+                const tags = L.pinTagOf(r.p);
+                const segs = nameSegs(r.p).filter((s) => s.toLowerCase() !== String(r.p.id).toLowerCase()).slice(0, 2);
+                const idW = chipW(r.p.id);
+                const rowW = idW + (tags.includes('PWM') ? 12 : 0) + segs.reduce((a, s) => a + chipW(s) + 4, 0);
+                return Object.assign({}, r, { tags, segs, idW, rowW });
+              };
+              const chipEl = (x0, cy, label, color) => (
+                <g key={label + '@' + Math.round(x0)} pointerEvents="none">
+                  <rect x={x0} y={cy - 9} width={chipW(label)} height="18" rx="4" fill={color || 'var(--surface-3)'} stroke="rgba(0,0,0,.35)" strokeWidth="0.7" />
+                  <text x={x0 + chipW(label) / 2} y={cy + 4} textAnchor="middle" fill={color ? chipTextOn(color) : 'var(--text-1)'} fontSize="10.5" fontWeight="bold">{label}</text>
+                </g>
+              );
+              const rowGroup = (r, dotX, dotY, chipStartX, side) => {
+                const col0 = tagColor(r.tags[0]);
+                const seq = side === 'left'
+                  ? r.segs.map((s) => ({ label: s, color: null })).concat([{ label: r.p.id, color: col0, primary: true }])
+                  : [{ label: r.p.id, color: col0, primary: true }].concat(r.segs.map((s) => ({ label: s, color: null })));
+                let cx = chipStartX;
+                const els = seq.map((ch) => { const el = chipEl(cx, dotY, ch.label, ch.color); cx += chipW(ch.label) + 4; return el; });
+                const idX = side === 'left' ? chipStartX + r.rowW - r.idW - (r.tags.includes('PWM') ? 12 : 0) : chipStartX;
                 return (
-                  <g key={p.id} className={'pin-hit' + (tipId === p.id ? ' hl' : '')} tabIndex={0} role="button" aria-label={`Pin ${p.name}: ${p.desc}`}
-                    onMouseEnter={() => setTipId(p.id)} onFocus={() => setTipId(p.id)} onClick={() => setTipId(p.id)}
-                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { setTipId(p.id); e.preventDefault(); } }}>
-                    <circle cx={x} cy={y} r="16" fill="transparent" />
-                    <circle cx={x} cy={y} r="7" fill={pinFillOf(p)} stroke="#0b0d10" strokeWidth="1.5" />
-                    <text x={left ? x - 8 : x + 8} y={y + 4} textAnchor={left ? 'end' : 'start'} fill="var(--text-1)" fontSize="11" fontWeight="bold">{p.id}</text>
+                  <g key={r.p.id} className={'pin-hit' + (tipId === r.p.id ? ' hl' : '')} tabIndex={0} role="button" aria-label={`Pin ${r.p.name} (${r.tags.join(', ')}): ${r.p.desc}`}
+                    onMouseEnter={() => setTipId(r.p.id)} onFocus={() => setTipId(r.p.id)} onClick={() => setTipId(r.p.id)}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { setTipId(r.p.id); e.preventDefault(); } }}>
+                    <title>{`Pin ${r.p.id} — ${r.p.name} · ${r.tags.join(' + ')}: ${r.p.desc}`}</title>
+                    <rect x={side === 'left' ? chipStartX - 8 : chipStartX - 8} y={dotY - 14} width={r.rowW + 20} height="28" fill="transparent" />
+                    {els}
+                    {r.tags.includes('PWM') && <text x={idX + r.idW + 1} y={dotY + 4} fill="var(--text-1)" fontSize="12" fontWeight="bold" pointerEvents="none">{'\u223C'}</text>}
+                    <circle cx={dotX} cy={dotY} r="6" fill={col0} stroke="#0b0d10" strokeWidth="1.2" pointerEvents="none" />
                   </g>);
-              })}
-            </svg>
-            <div className="pin-tip">{tip ? <><b>Pin {tip.id} — {tip.name}</b> · {tip.type}<br />{tip.desc}</> : 'Pinout diagram — hover / tap / tab to a pin.'}</div>
+              };
+              const legendTags = [];
+              ['Power', 'GND', 'EN', 'ADC', 'DAC', 'Touch', 'UART', 'SPI', 'I2C', 'GPIO', 'PWM', 'CTRL', 'ANALOG', 'Signal'].forEach((t) => {
+                if (pinPos.some((r) => L.pinTagOf(r.p).includes(t))) legendTags.push(t);
+              });
+              const legend = (
+                <div className="pin-legend" aria-label="Pin colour legend" style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', justifyContent: 'center', padding: '2px 8px 4px' }}>
+                  {legendTags.map((t) => (
+                    <span key={t} className="small" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                      <span aria-hidden="true" style={{ width: 12, height: 12, borderRadius: 3, background: tagColor(t), display: 'inline-block', border: '1px solid rgba(0,0,0,.35)' }} />{t}{t === 'PWM' ? ' ∿' : ''}
+                    </span>))}
+                </div>
+              );
+              const disclaimer = (
+                <>
+                  {pinTier === 'family' && <p className="small muted" style={{ textAlign: 'center', margin: '2px 0 0' }}>Family pinout — {fam.name}. Same terminals for this variant; value/package/rating differ.</p>}
+                  {pinTier === 'rotating' && <p className="small" style={{ textAlign: 'center', margin: '2px 0 0', color: 'var(--orange)' }}>Template pinout — pins shown are {fam.name}&rsquo;s, used as a rendering template and <b>not verified for this part</b>. Check the datasheet before wiring.</p>}
+                  {pinTier === 'override' && <p className="small muted" style={{ textAlign: 'center', margin: '2px 0 0' }}>Subgroup template pinout — geometry is specific to this subgroup, not {fam.name}&rsquo;s pins.</p>}
+                  {!hasPos && <p className="small muted" style={{ textAlign: 'center', margin: '2px 0 0' }}>Auto-layout positions (shared with Studio): pin order/type are curated; left/right placement is schematic.</p>}
+                </>
+              );
+              if (isBB) return (<div className="callout blue" style={{ margin: 0 }}>This is a solderless breadboard — 830 tie points instead of pins. <a href="#/studio?preset=blink">Open it in the Studio</a> and use <b>⚡ Hole wiring</b>: rows a–e and f–j are separate strips, and the power rails split in the middle.</div>);
+              const n = pinPos.length;
+              if (!n) return <p className="muted small">No pin data for this part.</p>;
+              const withPos = pinPos.filter((r) => r.p.pos);
+              let horiz = false, axial = false;
+              if (withPos.length) {
+                const xs = withPos.map((r) => r.rx), ys = withPos.map((r) => r.ry);
+                const rangeX = Math.max(...xs) - Math.min(...xs), rangeY = Math.max(...ys) - Math.min(...ys);
+                const centreCount = withPos.filter((r) => r.rx > 0.25 * simW && r.rx < 0.75 * simW).length;
+                horiz = centreCount >= Math.ceil(withPos.length / 2) || (rangeY <= Math.max(24, 0.25 * simH) && rangeX >= 0.3 * simW);
+                axial = horiz && n === 2 && Math.min(...xs) < 0.15 * simW && Math.max(...xs) > 0.85 * simW;
+              } else horiz = n <= 4;
+              if (horiz) {
+                const BH = 150, BY = 14;
+                const BW = axial ? Math.max(360, Math.min(...pinPos.map((r) => r.rowW)) + 300) : Math.max(320, (n - 1) * 118 + 72);
+                const VW = BW, VH = BH + 34 + 28;
+                const sorted = pinPos.slice().sort((a, b) => a.rx - b.rx || a.ix - b.ix).map(mkRow);
+                const dotXOf = (r, i2) => axial ? (i2 === 0 ? 14 : BW - 14) : 36 + i2 * (BW - 72) / Math.max(1, n - 1);
+                return (<>
+                  <svg viewBox={`0 0 ${VW} ${VH}`} width="100%" style={{ maxWidth: 780 }} role="img" aria-label={'Pinout diagram for ' + c.name}>
+                    <rect x="0" y={BY} width={BW} height={BH} rx="10" fill={boardFill} stroke="var(--stroke-strong)" strokeWidth="1.5" />
+                    <text x={BW / 2} y={BY + BH / 2 - 4} textAnchor="middle" fill={boardTextOn(boardFill)} fontSize="13" fontWeight="bold" pointerEvents="none">{centerLabel.slice(0, 26)}</text>
+                    <text x={BW / 2} y={BY + BH / 2 + 14} textAnchor="middle" fill={boardTextOn(boardFill)} opacity="0.75" fontSize="10" pointerEvents="none">{n} pins</text>
+                    {sorted.map((r, i2) => {
+                      const dx = dotXOf(r, i2);
+                      const dy = axial ? BY + BH / 2 : BY + BH;
+                      const startX = axial ? (i2 === 0 ? 4 : Math.max(4, VW - r.rowW - 4)) : Math.max(4, Math.min(VW - r.rowW - 4, dx - r.rowW / 2));
+                      return rowGroup(r, dx, dy, startX, 'down');
+                    })}
+                  </svg>
+                  {legend}{disclaimer}
+                </>);
+              }
+              const leftRows = pinPos.filter((r) => r.rx <= simW / 2).sort((a, b) => a.ry - b.ry || a.rx - b.rx || a.ix - b.ix).map(mkRow);
+              const rightRows = pinPos.filter((r) => r.rx > simW / 2).sort((a, b) => a.ry - b.ry || a.rx - b.rx || a.ix - b.ix).map(mkRow);
+              const rowsMax = Math.max(leftRows.length, rightRows.length, 1);
+              const pitch = rowsMax <= 8 ? 30 : rowsMax <= 12 ? 28 : rowsMax <= 15 ? 27 : rowsMax <= 19 ? 24 : Math.max(20, Math.min(24, Math.floor(480 / Math.max(1, rowsMax - 1))));
+              const BH = Math.max(150, 40 + (rowsMax - 1) * pitch);
+              const EDGE = (BH - (rowsMax - 1) * pitch) / 2;
+              const BW = Math.max(132, Math.min(224, Math.round(0.46 * BH)));
+              const LC = leftRows.length ? Math.max(...leftRows.map((r) => r.rowW)) + 22 : 16;
+              const RC = rightRows.length ? Math.max(...rightRows.map((r) => r.rowW)) + 22 : 16;
+              const BX = LC, BY = 14;
+              const VW = LC + BW + RC, VH = BH + 28;
+              const rowY = (i2) => BY + EDGE + i2 * pitch;
+              return (<>
+                <svg viewBox={`0 0 ${VW} ${VH}`} width="100%" style={{ maxWidth: Math.min(780, Math.round(VW * 1.55)), margin: '0 auto', display: 'block' }} role="img" aria-label={'Pinout diagram for ' + c.name}>
+                  <rect x={BX} y={BY} width={BW} height={BH} rx="10" fill={boardFill} stroke="var(--stroke-strong)" strokeWidth="1.5" />
+                  <text x={BX + BW / 2} y={BY + BH / 2 - 4} textAnchor="middle" fill={boardTextOn(boardFill)} fontSize="12" fontWeight="bold" pointerEvents="none">{centerLabel.slice(0, 26)}</text>
+                  <text x={BX + BW / 2} y={BY + BH / 2 + 13} textAnchor="middle" fill={boardTextOn(boardFill)} opacity="0.75" fontSize="10" pointerEvents="none">{n} pins</text>
+                  {leftRows.map((r, i2) => <rect key={'padL' + r.p.id} x={BX - 7} y={rowY(i2) - 3.5} width="14" height="7" fill="#C7CDD6" pointerEvents="none" />)}
+                  {rightRows.map((r, i2) => <rect key={'padR' + r.p.id} x={BX + BW - 7} y={rowY(i2) - 3.5} width="14" height="7" fill="#C7CDD6" pointerEvents="none" />)}
+                  {leftRows.map((r, i2) => rowGroup(r, BX, rowY(i2), BX - 22 - r.rowW, 'left'))}
+                  {rightRows.map((r, i2) => rowGroup(r, BX + BW, rowY(i2), BX + BW + 22, 'right'))}
+                </svg>
+                {legend}{disclaimer}
+              </>);
+            })()}
+            <div className="pin-tip">{tip ? <><b>Pin {tip.id} — {tip.name}</b> · {tip.type} · {L.pinTagOf(tip).join(' ')}{tip.tags ? '' : ''}<br />{tip.desc}</> : 'Pinout diagram — hover / tap / tab to a pin.'}</div>
           </div></div>
-          <div className="pin-scroll"><table className="pin-table" aria-label="Pin list">
+          {!isBB && <div className="pin-scroll"><table className="pin-table" aria-label="Pin list">
             <thead><tr><th>Pin</th><th>Name</th><th>Type</th><th>Function</th></tr></thead>
-            <tbody>{(c.pins || []).map((p) => <tr key={p.id} style={tipId === p.id ? { background: 'rgba(10,132,255,.13)' } : undefined}><td>{p.id}</td><td>{p.name}</td><td><span className="chip" style={{ color: PIN_COLORS[p.type] || '#888' }}>{p.type}</span></td><td>{p.desc}</td></tr>)}</tbody>
-          </table></div>
+            <tbody>{(c.pins || []).map((p) => <tr key={p.id} style={tipId === p.id ? { background: 'rgba(10,132,255,.13)' } : undefined}><td>{p.id}</td><td>{p.name}</td><td><span className="chip" style={{ color: L.PIN_TAG_COLORS[L.pinTagOf(p)[0]] || PIN_COLORS[p.type] || '#888' }}>{p.type}</span></td><td>{p.desc} <span className="muted">· {L.pinTagOf(p).join(' + ')}</span></td></tr>)}</tbody>
+          </table></div>}
           <h2 id="specifications">Specifications</h2>
           <table className="spec-table">{specs.map(([k, v], i) => <tr key={i}><td>{k}</td><td>{v}</td></tr>)}</table>
           <h2 id="wiring">Wiring</h2>
@@ -816,7 +957,7 @@ function Tools() {
   const hours = n('pl', 2.5) > 0 ? (n('cap', 2.6) * 3.7 * 0.9 * L.clamp(n('eff', 85) / 100, 0.05, 1)) / n('pl', 2.5) : 0;
   const Card = ({ title, formula, fields, children }) => (
     <section className="glass calc"><h3>{title}</h3><div className="formula">{formula}</div>
-      {fields.map(([k, label]) => <div className="ctl-row" key={k}><label htmlFor={'t-' + k}>{label}</label><input id={'t-' + k} type="number" step="any" value={f[k]} onChange={set(k)} /></div>)}
+      {fields.map(([k, label]) => <div className="ctl-row" key={k}><label htmlFor={'t-' + k}>{label}</label><input id={'t-' + k} className="txt-in" type="number" inputMode="decimal" step="any" value={f[k]} onChange={set(k)} /></div>)}
       {children}</section>);
   return (
     <div className="view">
