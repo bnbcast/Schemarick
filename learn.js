@@ -8,7 +8,8 @@
   root.SCHEMARICK_LEARN = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (root) {
   'use strict';
-  var L = (typeof module !== 'undefined' && module.exports) ? require('./logic.js') : root.SchemarickLogic;
+  var L = root.SchemarickLogic;
+  if (!L && typeof module !== 'undefined' && module.exports) { try { L = require('./logic.js'); } catch (e) {} } // root-first: never evaluates require() in browsers (bundlers may rewrite typeof module)
 
   var TRACKS = [
     { id: 'foundations', title: 'Foundations', blurb: 'Voltage, current and the resistor arithmetic underneath everything else.', conceptIds: ['voltage-current', 'ohms-law', 'voltage-divider', 'led-current-limiting'] },
