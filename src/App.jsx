@@ -21,7 +21,15 @@ const CAT_ICON = {
 };
 const PIN_COLORS = { power: '#FF9F0A', gnd: '#8A8F98', digital: '#30D158', 'analog-in': '#64D2FF', 'analog-out': '#7D7AFF', pwm: '#BF5AF2', i2c: '#409CFF', spi: '#FF6482', uart: '#FFD60A', signal: '#A7ADB8' };
 const pinFillOf = (p) => (/^GND/i.test(p.id) ? PIN_COLORS.gnd : (PIN_COLORS[p.type] || '#888'));
-const go = (h) => { location.hash = h; };
+const BASE_URL = import.meta.env.BASE_URL || '/';
+const BASE_NOSLASH = BASE_URL.replace(/\/$/, '');
+const go = (h) => {
+  let p = String(h || '/');
+  if (p.startsWith('#')) p = p.slice(1);
+  if (!p.startsWith('/')) p = '/' + p;
+  try { history.pushState(null, '', BASE_NOSLASH + p); } catch (e) { location.hash = p; return; }
+  window.dispatchEvent(new PopStateEvent('popstate'));
+};
 const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 function catIcon(cat) { return CAT_ICON[cat] || ['▪', '#8A8F98']; }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -246,14 +254,24 @@ function useCommonsImage(queryName, directUrl) {
   return info;
 }
 function safeDecode(s) { try { return decodeURIComponent(s); } catch (e) { return s; } }
-function parseHash() {
-  let h = (location.hash || '#/').slice(1);
-  let q = ''; const qi = h.indexOf('?');
-  if (qi >= 0) { q = h.slice(qi + 1); h = h.slice(0, qi); }
+function parseLocation() {
+  // Legacy hash bridge (CI §5): #/c/x?y → /c/x?y via replaceState before parsing.
+  try {
+    if (location.hash && location.hash.startsWith('#/')) {
+      history.replaceState(null, '', BASE_NOSLASH + location.hash.slice(1));
+    }
+  } catch (e) {}
+  let p = location.pathname || '/';
+  if (BASE_NOSLASH && (p === BASE_NOSLASH || p.startsWith(BASE_NOSLASH + '/'))) p = p.slice(BASE_NOSLASH.length) || '/';
   const params = {};
-  q.split('&').forEach((kv) => { if (!kv) return; const p = kv.split('='); params[safeDecode(p[0])] = safeDecode(p.slice(1).join('=')); });
-  return { parts: h.split('/').filter(Boolean), params };
+  (location.search || '').slice(1).split('&').forEach((kv) => {
+    if (!kv) return;
+    const eq = kv.indexOf('=');
+    params[safeDecode(eq < 0 ? kv : kv.slice(0, eq))] = safeDecode(eq < 0 ? '' : kv.slice(eq + 1));
+  });
+  return { parts: p.split('/').filter(Boolean).map(safeDecode), params };
 }
+const parseHash = parseLocation;
 
 function svgArt(c) {
   const col = catIcon(c.cat)[1], beh = (c.sim && c.sim.behavior) || '';
@@ -336,7 +354,7 @@ function svgArt(c) {
 function Tile({ c }) {
   const [ic, col] = [catIcon(c.cat)[0], catIcon(c.cat)[1]];
   return (
-    <a className="glass tile" style={{ textDecoration: 'none' }} href={'#/c/' + c.slug}>
+    <a className="glass tile" style={{ textDecoration: 'none' }} href={BASE_NOSLASH + '/c/' + c.slug}>
       <span className="tile-ic" style={{ background: col }}>{ic}</span>
       <span><h4>{c.name}</h4><p>{c.summary}</p></span>
     </a>
@@ -352,8 +370,8 @@ function Home() {
         <h2>Every component.<br /><span className="grad">Every pin. Every circuit.</span></h2>
         <p>Schemarick is an electronics encyclopedia you can <b style={{ color: 'var(--text-1)' }}>wire up</b>. Read the article, study the pinout, grab the official datasheet PDF — then run it in the simulator.</p>
         <div className="hero-cta">
-          <a className="btn btn-primary" href="#/studio" style={{ textDecoration: 'none' }}>▶ Open Circuit Studio</a>
-          <a className="btn" href="#/explore" style={{ textDecoration: 'none' }}>Browse {CATALOG.length.toLocaleString()} components</a>
+          <a className="btn btn-primary" href={BASE_NOSLASH + '/studio'} style={{ textDecoration: 'none' }}>▶ Open Circuit Studio</a>
+          <a className="btn" href={BASE_NOSLASH + '/explore'} style={{ textDecoration: 'none' }}>Browse {CATALOG.length.toLocaleString()} components</a>
         </div>
         <div className="stat-row">
           <div className="stat"><b>{CATALOG.length.toLocaleString()}</b><span>catalog entries</span></div>
@@ -371,12 +389,12 @@ function Home() {
             <p style={{ marginTop: 8, display: 'flex', gap: 5, flexWrap: 'wrap' }}>{topSubcats(cat, 3).map(([s, n]) => <span key={s} className="chip">{s} · {n.toLocaleString()}</span>)}</p>
           </button>); })}
       </div>
-      <div className="sec-head"><h2>Featured articles</h2><a href="#/explore">All components →</a></div>
+      <div className="sec-head"><h2>Featured articles</h2><a href={BASE_NOSLASH + '/explore'}>All components →</a></div>
       <div className="card-grid">{featured.map((c) => <Tile key={c.slug} c={c} />)}</div>
-      <div className="sec-head"><h2>Start building</h2><span className="sub">pre-wired starter circuits — hit Run</span><a href="#/projects">All 12 projects →</a></div>
+      <div className="sec-head"><h2>Start building</h2><span className="sub">pre-wired starter circuits — hit Run</span><a href={BASE_NOSLASH + '/projects'}>All 12 projects →</a></div>
       <div className="card-grid">
         {D.PRESETS.slice(0, 4).map((p) => (
-          <a key={p.id} className="glass tile" style={{ textDecoration: 'none' }} href={'#/studio?preset=' + p.id}>
+          <a key={p.id} className="glass tile" style={{ textDecoration: 'none' }} href={BASE_NOSLASH + '/studio?preset=' + p.id}>
             <span className="tile-ic" style={{ background: 'linear-gradient(135deg,#0A84FF,#BF5AF2)' }}>∿</span>
             <span><h4>{(p.title.split('·')[1] || p.title).trim()}</h4><p>{p.desc.slice(0, 120)}…</p></span>
           </a>))}
@@ -625,7 +643,7 @@ function MiniSim({ c }) {
             <output>{vs.toFixed(1)} V</output></div>)}
         {stage}{bandHtml}
         <div className="mini-readout" aria-live="polite">{readout}</div>
-      </>) : <p className="muted small">This part is simulated in the full <a href="#/studio">Circuit Studio</a> — add it from the palette, wire its pins, and press Run.</p>}
+      </>) : <p className="muted small">This part is simulated in the full <a href={BASE_NOSLASH + '/studio'}>Circuit Studio</a> — add it from the palette, wire its pins, and press Run.</p>}
     </div>
   );
 }
@@ -662,7 +680,7 @@ function Article({ slug }) {
   const c = bySlug.get(slug);
   const [tipId, setTipId] = useState(null);
   const [activeToc, setActiveToc] = useState('overview');
-  if (!c) return <div className="view"><h2>Article not found</h2><p className="muted">No component with slug “{slug}”.</p><a className="btn" href="#/explore">Browse catalog</a></div>;
+  if (!c) return <div className="view"><h2>Article not found</h2><p className="muted">No component with slug “{slug}”.</p><a className="btn" href={BASE_NOSLASH + '/explore'}>Browse catalog</a></div>;
   const fam = c.generated && c.familySlug ? bySlug.get(c.familySlug) : c;
   const lead = (fam && fam.lead) || c.summary;
   const how = (fam && fam.how) || c.summary;
@@ -737,7 +755,7 @@ function Article({ slug }) {
   const centerLabel = pinTier === 'rotating' && fam ? fam.name : pinTier === 'override' ? subgroupLabel : c.name;
   return (
     <div className="view">
-      <div className="crumb"><a href="#/">Home</a> › <a href={'#/explore?cat=' + encodeURIComponent(c.cat)}>{c.cat}</a> › <span>{c.name}</span></div>
+      <div className="crumb"><a href={BASE_NOSLASH + '/'}>Home</a> › <a href={BASE_NOSLASH + '/explore?cat=' + encodeURIComponent(c.cat)}>{c.cat}</a> › <span>{c.name}</span></div>
       <details className="toc-mobile"><summary>Contents</summary>
         {toc.map(([id, label], i) => <a key={id} href="javascript:void(0)" onClick={() => scrollTo(id)}>{i + 1} {label}</a>)}
       </details>
@@ -749,7 +767,7 @@ function Article({ slug }) {
           <h1 tabIndex={-1} id="art-h1">{c.name}</h1>
           {hat && <p className="hatnote">{hat}</p>}
           <p className="lead">{mdNodes(lead.split('\n')[0])}</p>
-          {c.generated && <div className="callout blue"><b>Catalog variant.</b> This entry is one of {CATALOG.length.toLocaleString()} generated permutations of the <a href={'#/c/' + fam.slug}>{fam.name}</a> family — pins, behaviour and datasheet are inherited; value, tolerance, rating and package are specific to this variant (see infobox).</div>}
+          {c.generated && <div className="callout blue"><b>Catalog variant.</b> This entry is one of {CATALOG.length.toLocaleString()} generated permutations of the <a href={BASE_NOSLASH + '/c/' + fam.slug}>{fam.name}</a> family — pins, behaviour and datasheet are inherited; value, tolerance, rating and package are specific to this variant (see infobox).</div>}
           <p>{mdNodes(how)}</p>
           <h2 id="pinout">Pinout</h2>
           <p>Hover, tap, or tab to a pin to see its function. Voltage matters: a 5 V output wired into a 3.3 V-only input is the #1 beginner board-killer.</p>
@@ -845,7 +863,7 @@ function Article({ slug }) {
                   {!hasPos && <p className="small muted" style={{ textAlign: 'center', margin: '2px 0 0' }}>Auto-layout positions (shared with Studio): pin order/type are curated; left/right placement is schematic.</p>}
                 </>
               );
-              if (isBB) return (<div className="callout blue" style={{ margin: 0 }}>This is a solderless breadboard — 830 tie points instead of pins. <a href="#/studio?preset=blink">Open it in the Studio</a> and use <b>⚡ Hole wiring</b>: rows a–e and f–j are separate strips, and the power rails split in the middle.</div>);
+              if (isBB) return (<div className="callout blue" style={{ margin: 0 }}>This is a solderless breadboard — 830 tie points instead of pins. <a href={BASE_NOSLASH + '/studio?preset=blink'}>Open it in the Studio</a> and use <b>⚡ Hole wiring</b>: rows a–e and f–j are separate strips, and the power rails split in the middle.</div>);
               const n = pinPos.length;
               if (!n) return <p className="muted small">No pin data for this part.</p>;
               const withPos = pinPos.filter((r) => r.p.pos);
@@ -917,7 +935,7 @@ function Article({ slug }) {
           {wiring && <p>{mdNodes(wiring)}</p>}
           <ol>{wiringStepsFor(c).map((s, i) => <li key={i}>{mdNodes(s)}</li>)}</ol>
           <div className="callout">⚡ In the Studio, wire colors follow net voltage — orange ≈ 5 V, blue ≈ 3.3 V, green = mid signal, <b>dashed red = floating / short</b>. Press <b>Run</b> and watch.{' '}
-            {preset ? <a href={'#/studio?preset=' + preset}>Open the pre-wired circuit →</a> : <a href={'#/studio?add=' + c.slug}>Open in Studio →</a>}</div>
+            {preset ? <a href={BASE_NOSLASH + '/studio?preset=' + preset}>Open the pre-wired circuit →</a> : <a href={BASE_NOSLASH + '/studio?add=' + c.slug}>Open in Studio →</a>}</div>
           <h2 id="simulation">Simulation</h2>
           <MiniSim c={c} />
           <h2 id="datasheet">Datasheet &amp; references</h2>
@@ -946,13 +964,13 @@ function Article({ slug }) {
             {specs.slice(0, 7).map(([k, v], i) => <tr key={i}><td>{k}</td><td>{v}</td></tr>)}
             <tr><td>Supply / logic</td><td>{c.voltage || (fam && fam.voltage) || '—'}</td></tr>
             <tr><td>Category</td><td>{c.cat}</td></tr>
-            {c.generated && <tr><td>Family</td><td><a href={'#/c/' + fam.slug}>{fam.name}</a></td></tr>}
+            {c.generated && <tr><td>Family</td><td><a href={BASE_NOSLASH + '/c/' + fam.slug}>{fam.name}</a></td></tr>}
           </table>
           <div className="ib-actions">
             {(dsStatus === 'pdf' || dsStatus === 'blocked')
               ? <a className="btn btn-primary" style={{ textDecoration: 'none', textAlign: 'center' }} href={ds.url || '#'} target="_blank" rel="noopener noreferrer">{dsStatus === 'pdf' ? '⬇ Datasheet PDF' : 'Open datasheet ↗'}</a>
               : <a className="btn btn-primary" style={{ textDecoration: 'none', textAlign: 'center' }} href={'https://www.digikey.com/en/products/result?keywords=' + encodeURIComponent(c.name)} target="_blank" rel="noopener noreferrer">Find datasheet ↗</a>}
-            {preset ? <a className="btn btn-green" style={{ textDecoration: 'none', textAlign: 'center' }} href={'#/studio?preset=' + preset}>▶ Run in Studio</a> : <a className="btn" style={{ textDecoration: 'none', textAlign: 'center' }} href={'#/studio?add=' + c.slug}>Open in Studio</a>}
+            {preset ? <a className="btn btn-green" style={{ textDecoration: 'none', textAlign: 'center' }} href={BASE_NOSLASH + '/studio?preset=' + preset}>▶ Run in Studio</a> : <a className="btn" style={{ textDecoration: 'none', textAlign: 'center' }} href={BASE_NOSLASH + '/studio?add=' + c.slug}>Open in Studio</a>}
           </div>
         </aside>
       </div>
@@ -1028,8 +1046,8 @@ function Projects() {
         {D.PROJECTS.map((p, i) => (
           <article key={p.t} className="glass proj">
             <div className="small muted">{i + 1} · {p.d} · {p.time}</div><h3>{p.t}</h3><p>{p.blurb}</p>
-            <div className="parts">{p.parts.map((s) => { const c = bySlug.get(s); return c ? <a key={s} className="chip" href={'#/c/' + s} style={{ textDecoration: 'none' }}>{c.name}</a> : null; })}</div>
-            {p.preset ? <a className="btn btn-primary btn-sm" style={{ textDecoration: 'none' }} href={'#/studio?preset=' + p.preset}>▶ Open in Studio</a> : <a className="btn btn-sm" style={{ textDecoration: 'none' }} href="#/studio">Open Studio</a>}
+            <div className="parts">{p.parts.map((s) => { const c = bySlug.get(s); return c ? <a key={s} className="chip" href={BASE_NOSLASH + '/c/' + s} style={{ textDecoration: 'none' }}>{c.name}</a> : null; })}</div>
+            {p.preset ? <a className="btn btn-primary btn-sm" style={{ textDecoration: 'none' }} href={BASE_NOSLASH + '/studio?preset=' + p.preset}>▶ Open in Studio</a> : <a className="btn btn-sm" style={{ textDecoration: 'none' }} href={BASE_NOSLASH + '/studio'}>Open Studio</a>}
           </article>))}
       </div>
       <div className="callout blue" style={{ marginTop: 22 }}><b>Pedagogy notes.</b> 555 timers teach MCU-free timing; the DHT22 teaches sample-period discipline; servo and pump projects warn never to draw actuator current from an MCU 5 V pin on real hardware.</div>
@@ -1050,7 +1068,7 @@ function About() {
           <h3 style={{ marginTop: 0 }}>Scaling to 10,000+ — permutations, not prose</h3>
           <p className="small muted">42 hand-written core articles define family templates (pins, specs, behaviour, datasheet). A deterministic generator expands them by E-series values × tolerance × power × package (resistors), capacitance × voltage × dielectric × package (capacitors), colors × packages (LEDs), board/sensor variants, and more — <b style={{ color: 'var(--text-1)' }}>{CATALOG.length.toLocaleString()} entries, all addressable, all unique slugs</b>. The Explore list is virtualized (only ~30 DOM rows exist at any scroll position), so searching 10k parts feels instant.</p>
           <table className="kv"><thead><tr><th>Family</th><th>Entries</th></tr></thead><tbody>
-            {rows.map((k) => { const c = bySlug.get(k); return <tr key={k}><td>{c ? <a href={'#/c/' + k}>{c.name}</a> : k}</td><td>{fc[k].toLocaleString()}</td></tr>; })}
+            {rows.map((k) => { const c = bySlug.get(k); return <tr key={k}><td>{c ? <a href={BASE_NOSLASH + '/c/' + k}>{c.name}</a> : k}</td><td>{fc[k].toLocaleString()}</td></tr>; })}
           </tbody></table>
         </div>
         <div>
@@ -1083,7 +1101,7 @@ class ErrorBoundary extends React.Component {
       <div className="view"><h2>Something went wrong</h2>
         <p className="muted">{String((this.state.err && this.state.err.message) || this.state.err)}</p>
         <button className="btn btn-primary" onClick={() => this.setState({ err: null })}>Try again</button>{' '}
-        <a className="btn" href="#/explore">Back to catalog</a>
+        <a className="btn" href={BASE_NOSLASH + '/explore'}>Back to catalog</a>
       </div>);
     return this.props.children;
   }
@@ -1104,9 +1122,10 @@ export default function App() {
 
   useEffect(() => { document.documentElement.setAttribute('data-theme', theme); try { localStorage.setItem('schemarick:theme', theme); } catch (e) {} }, [theme]);
   useEffect(() => {
-    const onHash = () => setRoute(parseHash());
-    window.addEventListener('hashchange', onHash);
-    return () => window.removeEventListener('hashchange', onHash);
+    const onPop = () => setRoute(parseLocation());
+    window.addEventListener('popstate', onPop);
+    window.addEventListener('hashchange', onPop); // legacy hash bridge paste-while-open
+    return () => { window.removeEventListener('popstate', onPop); window.removeEventListener('hashchange', onPop); };
   }, []);
   useEffect(() => {
     const { parts } = route;
@@ -1161,7 +1180,7 @@ export default function App() {
   else if (route.parts[0] === 'tools') view = <Tools />;
   else if (route.parts[0] === 'projects') view = <Projects />;
   else if (route.parts[0] === 'about') view = <About />;
-  else view = <div className="view"><h2>Page not found</h2><p className="muted">“{routeKey}” doesn’t exist in the encyclopedia.</p><a className="btn" href="#/explore">Browse the catalog</a></div>;
+  else view = <div className="view"><h2>Page not found</h2><p className="muted">“{routeKey}” doesn’t exist in the encyclopedia.</p><a className="btn" href={BASE_NOSLASH + '/explore'}>Browse the catalog</a></div>;
 
   return (
     <>
@@ -1179,7 +1198,7 @@ export default function App() {
             <span aria-hidden="true">⌕</span><span className="tb-search-text" style={{ flex: 1, textAlign: 'left' }}>Search {CATALOG.length.toLocaleString()} components…</span><kbd>{(navigator.platform && navigator.platform.indexOf('Mac') !== -1) ? '⌘K' : 'Ctrl K'}</kbd>
           </button>
           <button className="icon-btn" aria-label="Toggle light or dark appearance" title="Appearance" onClick={() => { const t = theme === 'dark' ? 'light' : 'dark'; setTheme(t); toast('Appearance: ' + t); }}>◐</button>
-          <a className="btn btn-primary btn-sm" href="#/studio" style={{ textDecoration: 'none' }}>▶ Open Studio</a>
+          <a className="btn btn-primary btn-sm" href={BASE_NOSLASH + '/studio'} style={{ textDecoration: 'none' }}>▶ Open Studio</a>
         </header>
         <div className="shell">
           <aside className={'sidebar' + (sidebarOpen ? ' open' : ' closed')} id="sidebar" aria-label="Primary">

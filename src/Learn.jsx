@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import '../learn.js';
 
+const BASE_NOSLASH = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 const LEARN = (typeof window !== 'undefined' && window.SCHEMARICK_LEARN) || null;
 
 function mdLite(text) {
@@ -26,7 +27,7 @@ function markDone(conceptId) {
 
 function ConceptCard({ c, done }) {
   return (
-    <a className="glass" href={'#/concepts/' + c.id} style={{ display: 'block', padding: 16, textDecoration: 'none' }}>
+    <a className="glass" href={BASE_NOSLASH + '/concepts/' + c.id} style={{ display: 'block', padding: 16, textDecoration: 'none' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
         <b style={{ fontSize: 16 }}>{c.title}</b>
         {done && <span className="chip green" aria-label="completed">✓ done</span>}
@@ -49,7 +50,7 @@ function LearnHome() {
           <div className="card-grid">
             {tr.conceptIds.map((cid) => { const c = LEARN.byId(cid); return c ? <ConceptCard key={cid} c={c} done={!!done[cid]} /> : null; })}
           </div>
-          <p style={{ marginTop: 10 }}><a className="btn btn-sm" href={'#/quiz?track=' + tr.id}>Quiz this track</a></p>
+          <p style={{ marginTop: 10 }}><a className="btn btn-sm" href={BASE_NOSLASH + '/quiz?track=' + tr.id}>Quiz this track</a></p>
         </section>
       ))}
     </div>
@@ -76,7 +77,7 @@ function ConceptsIndex() {
 
 function ConceptDetail({ id }) {
   const c = LEARN.byId(id);
-  if (!c) return <div className="view"><h2>Concept not found</h2><p className="muted">“{id}” isn’t one of the 12 lessons.</p><a className="btn" href="#/learn">Back to Learn</a></div>;
+  if (!c) return <div className="view"><h2>Concept not found</h2><p className="muted">“{id}” isn’t one of the 12 lessons.</p><a className="btn" href={BASE_NOSLASH + '/learn'}>Back to Learn</a></div>;
   const track = LEARN.TRACKS.find((t) => t.id === c.track);
   const siblings = track ? track.conceptIds.map((x) => LEARN.byId(x)).filter(Boolean) : [];
   const ix = siblings.findIndex((x) => x.id === c.id);
@@ -84,7 +85,7 @@ function ConceptDetail({ id }) {
   const next = ix >= 0 && ix < siblings.length - 1 ? siblings[ix + 1] : null;
   return (
     <div className="view">
-      <p className="small muted" style={{ marginTop: 0 }}><a href="#/learn">Learn</a> · {track ? track.title : ''}</p>
+      <p className="small muted" style={{ marginTop: 0 }}><a href={BASE_NOSLASH + '/learn'}>Learn</a> · {track ? track.title : ''}</p>
       <h2 style={{ marginTop: 0 }}>{c.title}</h2>
       <p className="muted" style={{ maxWidth: 720 }}>{c.blurb}</p>
       <div style={{ maxWidth: 720 }}>
@@ -100,17 +101,17 @@ function ConceptDetail({ id }) {
         </section>
       )}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 14 }}>
-        {c.preset && <a className="btn btn-primary" href={'#/studio?preset=' + c.preset + '&tutor=1&concept=' + c.id}>Open in Studio with tutor →</a>}
-        {!c.preset && <a className="btn btn-primary" href={'#/studio?tutor=1&concept=' + c.id}>Open Studio with tutor →</a>}
-        <a className="btn" href={'#/quiz?concept=' + c.id}>Quiz this concept</a>
-        <a className="btn" href="#/tools">Open calculators</a>
+        {c.preset && <a className="btn btn-primary" href={BASE_NOSLASH + '/studio?preset=' + c.preset + '&tutor=1&concept=' + c.id}>Open in Studio with tutor →</a>}
+        {!c.preset && <a className="btn btn-primary" href={BASE_NOSLASH + '/studio?tutor=1&concept=' + c.id}>Open Studio with tutor →</a>}
+        <a className="btn" href={BASE_NOSLASH + '/quiz?concept=' + c.id}>Quiz this concept</a>
+        <a className="btn" href={BASE_NOSLASH + '/tools'}>Open calculators</a>
       </div>
       <p style={{ marginTop: 10 }}>
-        {c.slugs.map((slug) => <a key={slug} className="chip blue" href={'#/c/' + slug} style={{ marginRight: 6 }}>{slug}</a>)}
+        {c.slugs.map((slug) => <a key={slug} className="chip blue" href={BASE_NOSLASH + '/c/' + slug} style={{ marginRight: 6 }}>{slug}</a>)}
       </p>
       <nav aria-label="Concept navigation" style={{ display: 'flex', gap: 8, marginTop: 18 }}>
-        {prev && <a className="btn btn-sm" href={'#/concepts/' + prev.id}>← {prev.title}</a>}
-        {next && <a className="btn btn-sm" href={'#/concepts/' + next.id}>{next.title} →</a>}
+        {prev && <a className="btn btn-sm" href={BASE_NOSLASH + '/concepts/' + prev.id}>← {prev.title}</a>}
+        {next && <a className="btn btn-sm" href={BASE_NOSLASH + '/concepts/' + next.id}>{next.title} →</a>}
       </nav>
     </div>
   );
@@ -140,7 +141,7 @@ function QuizView({ params }) {
       <p className="muted" style={{ maxWidth: 720 }}>Every answer is recomputed with the same formulas as the Tools calculators. The seed makes the quiz shareable: anyone opening this link gets identical questions.</p>
       {qs.map((q, qi) => (
         <section key={q.id} className="glass" style={{ padding: 16, marginBottom: 12, maxWidth: 760 }} aria-label={'Question ' + (qi + 1)}>
-          <p className="small muted" style={{ marginTop: 0 }}>Q{qi + 1} · {q.conceptTitle} · <a href={'#/concepts/' + q.conceptId}>review the concept</a></p>
+          <p className="small muted" style={{ marginTop: 0 }}>Q{qi + 1} · {q.conceptTitle} · <a href={BASE_NOSLASH + '/concepts/' + q.conceptId}>review the concept</a></p>
           <p style={{ fontWeight: 600 }}>{q.prompt}</p>
           <div style={{ display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))' }}>
             {q.choices.map((choice, ci) => {
@@ -160,7 +161,7 @@ function QuizView({ params }) {
       ))}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
         <button className="btn btn-primary" onClick={() => { setAttempt((a) => a + 1); setAnswers({}); }}>New quiz (next seed)</button>
-        <a className="btn" href="#/learn">Back to Learn</a>
+        <a className="btn" href={BASE_NOSLASH + '/learn'}>Back to Learn</a>
         {complete && <span aria-live="polite"><b>{score}/{qs.length}</b> — {score === qs.length ? 'perfect. The concepts are marked done on the Learn page.' : 'review the misses above, then try the next seed.'}</span>}
       </div>
     </div>

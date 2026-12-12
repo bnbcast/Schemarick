@@ -9,8 +9,11 @@ function walk(d) {
 let files;
 try { files = walk('dist'); } catch (e) { console.error('FAIL no dist/ — run build first'); process.exit(1); }
 if (!files.some((f) => f.endsWith('.html'))) { console.error('FAIL no dist/index.html — run build first'); process.exit(1); }
-let js = 0, css = 0, total = 0, fail = false;
+let js = 0, css = 0, total = 0, fail = false, shellCount = 0;
 for (const f of files) {
+  const norm = f.replace(/\\/g, '/');
+  // Generated per-route shells (gen-path-shells.mjs) are copies of index.html — count once, via index.
+  if (/dist\/(c|concepts|studio|explore|learn|quiz|tools|projects|about)(\/.+)?\/index\.html$/.test(norm) || /dist\/404\.html$/.test(norm)) { shellCount++; continue; }
   const b = readFileSync(f); const g = gzipSync(b).length; total += b.length;
   let bad = false;
   if (/\.js$/.test(f)) { js += g; bad = g > FAIL.jsGzip; }
@@ -18,6 +21,7 @@ for (const f of files) {
   console.log((bad ? 'OVER ' : '    ') + f + ' raw=' + b.length + ' gzip=' + g);
   fail = fail || bad;
 }
+console.log(`route shells excluded: ${shellCount}`);
 console.log(`JS gzip=${js} CSS gzip=${css} total raw=${total}`);
 if (js > FAIL.jsGzip || css > FAIL.cssGzip || total > FAIL.totalRaw) fail = true;
 console.log(fail ? 'BUNDLE FAIL' : 'BUNDLE PASS');

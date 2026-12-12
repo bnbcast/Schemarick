@@ -1,5 +1,5 @@
 /* Schemarick service worker — bump SCHEMARICK_VERSION on every JS/CSS-changing release. */
-const SCHEMARICK_VERSION = '1.1.0'; // keep in sync with package.json
+const SCHEMARICK_VERSION = '1.2.0'; // keep in sync with package.json
 const STATIC = `schemarick-static-v${SCHEMARICK_VERSION}`;
 const RUNTIME = `schemarick-runtime-v${SCHEMARICK_VERSION}`;
 // Scope-relative paths so the SW works at '/' and under a '/Schemarick/' subpath (GitHub Pages).
@@ -25,8 +25,14 @@ self.addEventListener('fetch', (e) => {
   if (request.headers.has('range')) return;
   if (request.mode === 'navigate') {
     e.respondWith(fetch(request).then((r) => {
-      if (r.ok) { const c = r.clone(); caches.open(STATIC).then((cs) => cs.put(SHELL_PAGE, c)); }
-      return r.ok ? r : caches.match(SHELL_PAGE).then((hit) => hit || r);
+      if (r.ok) { const c = r.clone(); caches.open(STATIC).then((cs) => cs.put(SHELL_PAGE, c)); return r; }
+      // CI §7.1: GH Pages serves the app shell as 404.html body for deep paths — boot from the fresh body.
+      if (r.status === 404 && url.pathname.startsWith(BASE)) {
+        const c = r.clone();
+        caches.open(STATIC).then((cs) => cs.put(SHELL_PAGE, c));
+        return r;
+      }
+      return caches.match(SHELL_PAGE).then((hit) => hit || r);
     }).catch(() => caches.match(SHELL_PAGE)));
     return;
   }

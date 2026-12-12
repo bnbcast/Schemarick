@@ -4,6 +4,7 @@ import '../learn.js';
 import './sketch.js';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 
+const BASE_NOSLASH = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 const L = window.SchemarickLogic;
 const D = window.SCHEMARICK_DATA;
 const SK = window.SchemarickSketch;
@@ -1580,7 +1581,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         <p className="small muted">Click a part to inspect it, or press Esc to clear this selection.</p>
       </>) : selInst ? (<>
         <h3 style={{ margin: '0 0 2px', fontSize: 15 }}>{compDef(selInst.slug).c.name}</h3>
-        <p className="small muted" style={{ margin: '0 0 8px' }}>ref <span className="mono">{selInst.k}</span> · <a href={'#/c/' + selInst.slug}>article ↗</a></p>
+        <p className="small muted" style={{ margin: '0 0 8px' }}>ref <span className="mono">{selInst.k}</span> · <a href={BASE_NOSLASH + '/c/' + selInst.slug}>article ↗</a></p>
         {compDef(selInst.slug).c.sim.behavior === 'controller' && (
           <div className="ctl-row"><label>Sketch mode</label>
             <select value={selInst.params.mode || 'blink'} onChange={(e) => {
@@ -1727,8 +1728,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               <button className="btn btn-sm btn-green" onClick={() => { startSim(); }}>▶ Run</button>
               {tutorStep < steps.length - 1
                 ? <button className="btn btn-sm btn-primary" onClick={() => gotoTutorStep(tutorRef.current.step + 1)}>Next →</button>
-                : <><a className="btn btn-sm btn-primary" href={'#/quiz?concept=' + tc.id}>Take the quiz</a><button className="btn btn-sm" onClick={() => { try { const p = JSON.parse(localStorage.getItem('schemarick:learn:v1') || '{}'); p.done = p.done || {}; p.done[tc.id] = true; localStorage.setItem('schemarick:learn:v1', JSON.stringify(p)); } catch (e) {} onToast('Concept marked done — see Learn.'); }}>Mark done ✓</button></>}
-              <a className="btn btn-sm" href={'#/concepts/' + tc.id}>Lesson</a>
+                : <><a className="btn btn-sm btn-primary" href={BASE_NOSLASH + '/quiz?concept=' + tc.id}>Take the quiz</a><button className="btn btn-sm" onClick={() => { try { const p = JSON.parse(localStorage.getItem('schemarick:learn:v1') || '{}'); p.done = p.done || {}; p.done[tc.id] = true; localStorage.setItem('schemarick:learn:v1', JSON.stringify(p)); } catch (e) {} onToast('Concept marked done — see Learn.'); }}>Mark done ✓</button></>}
+              <a className="btn btn-sm" href={BASE_NOSLASH + '/concepts/' + tc.id}>Lesson</a>
             </span>
           </div>
         );
@@ -1775,9 +1776,10 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               const payload = serializeCircuit();
               const json = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
               const enc = json.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-              const url = location.origin + location.pathname + '#/studio?s=' + enc;
-              if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => onToast('Share link copied (' + Math.round(url.length / 1024 * 10) / 10 + ' KB)'), () => { location.hash = '/studio?s=' + enc; });
-              else location.hash = '/studio?s=' + enc;
+              const url = location.origin + BASE_NOSLASH + '/studio?s=' + enc;
+              const navFallback = () => { try { history.pushState(null, '', BASE_NOSLASH + '/studio?s=' + enc); window.dispatchEvent(new PopStateEvent('popstate')); } catch (e) { location.hash = '/studio?s=' + enc; } };
+              if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => onToast('Share link copied (' + Math.round(url.length / 1024 * 10) / 10 + ' KB)'), navFallback);
+              else navFallback();
             }}>Copy share link</button>
             <button className="btn btn-sm" onClick={() => {
               const rows = [['Ref', 'Type', 'Value', 'Family'].join(',')];
