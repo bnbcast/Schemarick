@@ -50,8 +50,9 @@ External datasheet links are never intercepted. Manifest + icons in `public/`.
 
 ## Production notes
 
-- Set the real domain: `SITEMAP_BASE_URL=https://your-domain npm run sitemap` regenerates
-  `public/sitemap-core.xml`; replace `schemarick.example` in `public/robots.txt`/`index.html`.
+- Production origin is the GitHub Pages URL (`https://bnbcast.github.io/Schemarick`), single-sourced
+  in `scripts/apply-domain.mjs`. For a custom domain: `SCHEMARICK_BASE_URL=https://your-domain npm run build`
+  rewrites canonical/OG/`robots.txt` and regenerates `public/sitemap-core.xml` accordingly.
 - Hash routing (`#/c/dht22`) is intentional for zero-server deployment; crawlers collapse
   fragments to `/`. For per-article indexing, see PLAN.md roadmap (prerendered shells).
 - Always verify pinouts against the exact vendor datasheet revision before PCB layout.

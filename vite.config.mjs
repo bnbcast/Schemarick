@@ -2,8 +2,8 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 export default defineConfig({
-  // GitHub Pages project site: CI sets VITE_BASE=/Schemarick/ (repo name). Local dev/preview: '/'.
-  base: process.env.VITE_BASE || '/',
+  // GitHub Pages project site subpath is the production default (CM D1); override with VITE_BASE=/ for root deploys.
+  base: process.env.VITE_BASE || '/Schemarick/',
   plugins: [react()],
   // logic.js / data.js at repo root are the tested pure core (UMD); imported as side effects.
   server: { port: 5173 },

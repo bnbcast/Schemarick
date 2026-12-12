@@ -1,8 +1,8 @@
 /* Single source of truth for the production origin (CF P0-1 / CC P0).
    Rewrites canonical + og:url/og:image in index.html and the Sitemap line in public/robots.txt
-   from SCHEMARICK_BASE_URL (default: the https://schemarick.example placeholder, so a plain
-   build is a no-op). The sitemap generator reads the same env var.
-   Usage:  SCHEMARICK_BASE_URL=https://schemarick.com npm run build */
+   from SCHEMARICK_BASE_URL (default: the GitHub Pages origin, so a plain build is a no-op).
+   The sitemap generator reads the same env var.
+   Usage:  SCHEMARICK_BASE_URL=https://your-domain npm run build */
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const base = (process.env.SCHEMARICK_BASE_URL || process.env.SITEMAP_BASE_URL || 'https://bnbcast.github.io/Schemarick').replace(/\/+$/, '');

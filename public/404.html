@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Schemarick</title>
+<script>
+  // GitHub Pages SPA fallback: /Schemarick/c/arduino-uno -> /Schemarick/#/c/arduino-uno
+  (function () {
+    var p = location.pathname;
+    var base = '/Schemarick/';
+    var rest = p.indexOf(base) === 0 ? p.slice(base.length) : p.replace(/^\/+/, '');
+    location.replace(location.origin + base + '#/' + rest + location.search + location.hash);
+  })();
+</script>
+</head>
+<body>
+<p>Redirecting… <a href="/Schemarick/#/">Schemarick home</a></p>
+</body>
+</html>
