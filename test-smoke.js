@@ -258,6 +258,79 @@ t('pinTagOf: poster function tags', () => {
   assert.ok(T('TX2', 'UART2 TX', 'uart').includes('UART'));
   Object.values(L.PIN_TAG_COLORS).forEach((hex) => assert.match(hex, /^#[0-9A-F]{6}$/i));
 });
+/* --- Studio sim core (src/studio-sim.js, CK extraction) --- */
+const SIM = require('./src/studio-sim.js');
+function simWire(st, a, pin, b, pin2) { st.wires.push({ a: { inst: a.id, pin }, b: { inst: b.id, pin: pin2 } }); }
+t('studio-sim CK1: blink LED voltages', () => {
+  const st = SIM.createState();
+  const uno = SIM.newInstance(st, 'arduino-uno', 40, 70, { mode: 'blink' }, 'uno', 0);
+  const r1 = SIM.newInstance(st, 'resistor', 360, 60, { ohms: 220 }, 'r1', 0);
+  const led = SIM.newInstance(st, 'led-5mm', 540, 50, { vf: 2.2, colorHex: '#30d158' }, 'led1', 0);
+  simWire(st, uno, 'D9', r1, '1'); simWire(st, r1, '2', led, 'A'); simWire(st, led, 'K', uno, 'GND');
+  SIM.tick(st, false, {});
+  assert.equal(SIM.voltsOf(st, 'uno', 'D9'), 5);
+  assert.ok(Math.abs(SIM.voltsOf(st, 'led1', 'A') - 2.61) < 0.01, 'anode ' + SIM.voltsOf(st, 'led1', 'A'));
+  assert.ok(led.state.brightness > 0.5);
+  for (let i = 0; i < 6; i++) SIM.tick(st, true, {});
+  assert.equal(SIM.voltsOf(st, 'uno', 'D9'), 0);
+  assert.equal(led.state.brightness, 0);
+});
+t('studio-sim CK2: INPUT_PULLUP button template', () => {
+  const st = SIM.createState();
+  const code = 'void setup(){ pinMode(2, INPUT_PULLUP); pinMode(9, OUTPUT); } void loop(){ int pressed = digitalRead(2) == LOW; digitalWrite(9, pressed); delay(20); }';
+  const uno = SIM.newInstance(st, 'arduino-uno', 40, 70, { mode: 'sketch', sketchSource: code }, 'uno', 0);
+  const btn = SIM.newInstance(st, 'pushbutton', 300, 60, { pressed: 0 }, 'btn', 0);
+  const r1 = SIM.newInstance(st, 'resistor', 420, 60, { ohms: 220 }, 'r1', 0);
+  const led = SIM.newInstance(st, 'led-5mm', 540, 50, { vf: 2.0 }, 'led1', 0);
+  simWire(st, uno, 'D2', btn, 'A1'); simWire(st, btn, 'B1', uno, 'GND');
+  simWire(st, uno, 'D9', r1, '1'); simWire(st, r1, '2', led, 'A'); simWire(st, led, 'K', uno, 'GND');
+  for (let i = 0; i < 4; i++) SIM.tick(st, true, {});
+  assert.equal(uno._pinModes && uno._pinModes[2], 2, 'pinMode recorded');
+  assert.equal(led.state.brightness, 0, 'unpressed LED off, D2 volts=' + SIM.voltsOf(st, 'uno', 'D2'));
+  btn.params.pressed = 1;
+  for (let i = 0; i < 4; i++) SIM.tick(st, true, {});
+  assert.ok(led.state.brightness > 0.5, 'pressed LED on, got ' + led.state.brightness);
+});
+t('studio-sim CK4: breadboard strip conduction + centre gap', () => {
+  const st = SIM.createState();
+  const uno = SIM.newInstance(st, 'arduino-uno', 30, 60, { mode: 'blink' }, 'uno', 0);
+  const bb = SIM.newInstance(st, 'breadboard-830', 330, 60, {}, 'bb', 0);
+  const r1 = SIM.newInstance(st, 'resistor', 420, 300, { ohms: 220 }, 'r1', 0);
+  const led = SIM.newInstance(st, 'led-5mm', 540, 300, { vf: 2.0 }, 'led1', 0);
+  simWire(st, uno, '5V', bb, 'a17'); simWire(st, bb, 'e17', r1, '1'); simWire(st, r1, '2', led, 'A'); simWire(st, led, 'K', uno, 'GND');
+  SIM.tick(st, false, {});
+  assert.equal(st.nets.netOf(bb.id, 'a17'), st.nets.netOf(bb.id, 'e17'), 'a17-e17 same strip');
+  assert.ok(Math.abs(SIM.voltsOf(st, 'led1', 'A') - 2.61) < 0.01, 'LED anode via strip ' + SIM.voltsOf(st, 'led1', 'A'));
+  st.wires[1] = { a: { inst: bb.id, pin: 'f17' }, b: { inst: r1.id, pin: '1' } }; // across centre gap
+  SIM.tick(st, false, {});
+  assert.notEqual(st.nets.netOf(bb.id, 'e17'), st.nets.netOf(bb.id, 'f17'));
+  assert.equal(SIM.voltsOf(st, 'led1', 'A'), 0, 'across gap: LED branch pulls A to GND, no longer 2.61');
+  assert.equal(led.state.brightness, 0);
+});
+t('studio-sim CK5: short circuit warning', () => {
+  const st = SIM.createState();
+  const uno = SIM.newInstance(st, 'arduino-uno', 40, 70, {}, 'uno', 0);
+  simWire(st, uno, '5V', uno, 'GND');
+  SIM.tick(st, false, {});
+  assert.equal(st.short, true);
+  assert.match(st.warnings.join(' '), /Short circuit/);
+  assert.equal(SIM.voltsOf(st, 'uno', '5V'), null);
+});
+t('studio-sim CK3: 7805 cascade resolves same-tick (CH fixed-point)', () => {
+  const st = SIM.createState();
+  const uno = SIM.newInstance(st, 'arduino-uno', 30, 60, {}, 'uno', 0);
+  const a = SIM.newInstance(st, 'lm7805', 300, 60, {}, 'rega', 0);
+  const b = SIM.newInstance(st, 'lm7805', 460, 60, {}, 'regb', 0);
+  const r1 = SIM.newInstance(st, 'resistor', 620, 60, { ohms: 220 }, 'r1', 0);
+  const led = SIM.newInstance(st, 'led-5mm', 740, 60, { vf: 2.0 }, 'led1', 0);
+  simWire(st, uno, '5V', a, '1'); simWire(st, a, '2', uno, 'GND');
+  simWire(st, a, '3', b, '1'); simWire(st, b, '2', uno, 'GND');
+  simWire(st, b, '3', r1, '1'); simWire(st, r1, '2', led, 'A'); simWire(st, led, 'K', uno, 'GND');
+  SIM.tick(st, false, {});
+  assert.equal(a.state.outV, 3, 'A dropout 5-2');
+  assert.equal(b.state.outV, 1, 'B cascade same tick (CH loop), got ' + b.state.outV);
+  assert.ok(Math.abs(SIM.voltsOf(st, 'led1', 'A') - 0.52) < 0.02, 'LED anode ≈0.52, got ' + SIM.voltsOf(st, 'led1', 'A'));
+});
 t('solveNodal: dead-net compression keeps voltages, floats stay null', () => {
   const edges = [{ a: 0, b: 2, ohms: 1000 }, { a: 2, b: 1, ohms: 1000 }];
   const fixed = new Map([[0, 5], [1, 0]]);
