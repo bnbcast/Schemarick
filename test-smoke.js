@@ -1,0 +1,300 @@
+/* Schemarick smoke + golden-value tests. Run: node test-smoke.js */
+'use strict';
+const assert = require('node:assert/strict');
+const L = require('./logic.js');
+const D = require('./data.js');
+
+let failures = 0;
+function t(name, fn) {
+  try { fn(); console.log('PASS  ' + name); }
+  catch (e) { failures++; console.log('FAIL  ' + name + ' :: ' + e.message); }
+}
+function approx(a, b, eps) { assert.ok(Math.abs(a - b) <= (eps == null ? 1e-6 : eps), a + ' !~= ' + b); }
+
+/* --- Catalog scale & integrity (objective: >= 10000 components, unique slugs) --- */
+const cat = D.generateCatalog();
+t('catalog >= 10000 entries', () => assert.ok(cat.length >= 10000, 'got ' + cat.length));
+t('all slugs unique', () => assert.equal(new Set(cat.map(c => c.slug)).size, cat.length));
+t('all slugs well-formed', () => cat.forEach(c => assert.match(c.slug, /^[a-z0-9]+(-[a-z0-9]+)*$/, c.slug)));
+t('deterministic regeneration', () => assert.deepEqual(D.generateCatalog().map(c => c.slug), cat.map(c => c.slug)));
+t('every entry has name/cat/pins/datasheet', () => cat.forEach(c => {
+  assert.ok(c.name && c.cat, c.slug);
+  assert.ok(Array.isArray(c.pins) && c.pins.length >= 2, c.slug + ' pins');
+  assert.ok(c.datasheet && /^https:\/\//.test(c.datasheet.url), c.slug + ' datasheet');
+}));
+t('core articles >= 40 with deep fields', () => {
+  assert.ok(D.CORE.length >= 40, 'core=' + D.CORE.length);
+  D.CORE.forEach(c => {
+    assert.ok(c.lead && c.how, c.slug + ' lead/how');
+    assert.ok(c.specs.length >= 3, c.slug + ' specs');
+    assert.ok(c.sim && c.sim.behavior, c.slug + ' sim behavior');
+  });
+});
+t('family counts per category sane', () => {
+  const counts = {};
+  cat.forEach(c => counts[c.cat] = (counts[c.cat] || 0) + 1);
+  D.CATEGORIES.forEach(k => assert.ok(counts[k] > 0, k));
+  console.log('      counts:', counts);
+});
+
+/* --- Golden calculator values (Clusters M/R) --- */
+t('LED resistor 5V/Vf2.0/20mA = 150 ohm, 60 mW', () => {
+  const r = L.ledResistor(5, 2.0, 20); approx(r.ohms, 150, 1e-9); approx(r.powerW, 0.06, 1e-9);
+});
+t('voltage divider 12V 10k/10k = 6V', () => approx(L.voltageDivider(12, 10000, 10000), 6, 1e-9));
+t('voltage divider 3.3V 1k/2k = 2.2V', () => approx(L.voltageDivider(3.3, 1000, 2000), 2.2, 1e-9));
+t('RC tau 1k*10uF = 10ms; charge at tau = 3.16V', () => {
+  approx(L.rcTau(1000, 10e-6), 0.01, 1e-12);
+  approx(L.rcChargeAt(1000, 10e-6, 0.01, 5), 3.1606, 1e-3);
+});
+t('555 astable RA1k RB47k C10uF ~1.52Hz duty~52%', () => {
+  const r = L.ic555Astable(1000, 47000, 10e-6);
+  approx(r.fHz, 1.5158, 0.01); approx(r.duty, 0.5046, 0.01);
+});
+t('555 golden RA1k RB10k C100nF = 687Hz-ish', () => {
+  const r = L.ic555Astable(1000, 10000, 100e-9);
+  assert.ok(Math.abs(r.fHz - 687) < 3, r.fHz);
+});
+t('ohm law 9V/100ohm via v+r', () => {
+  const o = L.ohmLaw({ v: 9, r: 100 }); approx(o.i, 0.09, 1e-9); approx(o.power, 0.81, 1e-9);
+});
+t('ADC 10-bit 2.5V/5V = 512', () => assert.equal(L.voltageToAdc(2.5, 10, 5), 512));
+t('ultrasonic round-trip 100cm', () => approx(L.ultrasonicCm(L.ultrasonicUs(100)), 100, 1e-6));
+t('thermistor 10k(B3950) = 25C', () => approx(L.thermistorC(10000, 10000, 3950), 25, 1e-9));
+t('resistor bands 4700 = Y/V/Blk/Brn/Gold', () => {
+  const b = L.resistorColorBands(4700, 5).map(x => x.name);
+  assert.ok(b[0].startsWith('Yellow') && b[1].startsWith('Violet') && b[2].startsWith('Black') && b[3].startsWith('Brown') && b[4].startsWith('Gold'), b.join(','));
+});
+t('ceramic code 100nF = 104', () => assert.match(L.ceramicCode(100e-9), /^104/));
+
+/* --- Nodal solver (Cluster N/M cases) --- */
+t('nodal divider 10V-1k-1k-0V mid=5V', () => {
+  const fixed = new Map([[0, 10], [2, 0]]);
+  const sol = L.solveNodal(3, [{ a: 0, b: 1, ohms: 1000 }, { a: 1, b: 2, ohms: 1000 }], fixed);
+  approx(sol.volts[1], 5, 1e-9);
+});
+t('nodal floating net stays null (no NaN)', () => {
+  const fixed = new Map([[0, 5]]);
+  const sol = L.solveNodal(2, [], fixed);
+  assert.equal(sol.volts[1], null);
+  assert.ok(sol.volts.every(v => v === null || Number.isFinite(v)));
+});
+t('nodal loaded divider 12V 10k/10k||10k = 4V', () => {
+  const fixed = new Map([[0, 12], [2, 0]]);
+  const sol = L.solveNodal(3, [{ a: 0, b: 1, ohms: 10000 }, { a: 1, b: 2, ohms: 5000 }], fixed);
+  approx(sol.volts[1], 4, 1e-9);
+});
+
+/* --- Presets: wiring references resolve --- */
+const pinSets = {};
+D.CORE.forEach(c => pinSets[c.slug] = new Set(c.pins.map(p => p.id)));
+t('all preset wire pins exist', () => {
+  D.PRESETS.forEach(p => {
+    const byK = {};
+    p.build.forEach(b => byK[b.k] = b.slug);
+    p.wires.forEach(w => {
+      if (!w || w.length < 4) throw new Error(p.id + ' malformed wire ' + JSON.stringify(w));
+      assert.ok(byK[w[0]] && pinSets[byK[w[0]]].has(w[1]), p.id + ' ' + w[0] + ':' + w[1]);
+      assert.ok(byK[w[2]] && pinSets[byK[w[2]]].has(w[3]), p.id + ' ' + w[2] + ':' + w[3]);
+    });
+  });
+});
+t('8 studio presets defined with code', () => {
+  assert.ok(D.PRESETS.length >= 8);
+  D.PRESETS.forEach(p => assert.ok(p.code && p.code.length > 20, p.id + ' code'));
+});
+t('12 projects defined', () => assert.equal(D.PROJECTS.length, 12));
+t('opAmpSolve rails + null', () => {
+  assert.deepEqual((({ out, sat }) => ({ out, sat }))(L.opAmpSolve(2, 1, 5, 0)), { out: 3.5, sat: 'hi' });
+  assert.deepEqual((({ out, sat }) => ({ out, sat }))(L.opAmpSolve(1, 2, 5, 0)), { out: 0, sat: 'lo' });
+  assert.equal(L.opAmpSolve(null, 1, 5, 0).out, null);
+});
+t('lm393Sink sink/float/null', () => {
+  assert.equal(L.lm393Sink(3, 2).on, true); approx(L.lm393Sink(3, 2).ohms, 150);
+  assert.equal(L.lm393Sink(2, 3).on, false);
+  assert.equal(L.lm393Sink(null, 1).on, false);
+});
+t('tl431Target fixed + ratio', () => {
+  approx(L.tl431Target(2.495, 2.495).target, 2.495, 1e-9);
+  approx(L.tl431Target(1.2475, 4.99).target, 9.98, 1e-9);
+  assert.equal(L.tl431Target(null, 5).target, null);
+});
+t('wave-6 core articles present', () => {
+  ['lm358', 'lm393', 'tl431', 'ds18b20', 'vl53l0x', 'ky040-rotary-encoder', 'adxl345', 'thermistor-ntc'].forEach((s) => {
+    const c = D.CORE.find((x) => x.slug === s);
+    assert.ok(c, s); assert.ok(c.pins.length >= 2 && c.specs.length >= 3, s);
+  });
+});
+t('pin positions in bounds (AZ-5 audit)', () => {
+  D.CORE.forEach((c) => {
+    const w = (c.sim && c.sim.w) || 140, h = (c.sim && c.sim.h) || 90;
+    (c.pins || []).forEach((p) => {
+      if (!p.pos) return;
+      assert.ok(p.pos[0] >= -2 && p.pos[0] <= w + 2 && p.pos[1] >= -2 && p.pos[1] <= h + 2, c.slug + ':' + p.id + ' @ ' + p.pos + ' in ' + w + 'x' + h);
+    });
+  });
+});
+
+/* --- Sketch interpreter (src/sketch.js) --- */
+const SK = require('./src/sketch.js');
+t('sketch interpreter: blink + delay + serial', () => {
+  const outs = [], logs = [];
+  const api = { millis: () => 0, log: (t2, nl) => logs.push(t2 + (nl ? '\n' : '')), setDigital: (p, v) => outs.push([p, v]), setPwm: () => {}, pinMode: () => {}, digitalRead: () => 0, analogRead: () => 512, pulseIn: () => 0, dhtTemperature: () => 24, dhtHumidity: () => 45 };
+  const r = SK.createRunner('void setup(){ pinMode(9, OUTPUT); Serial.begin(9600); } void loop(){ digitalWrite(9, HIGH); Serial.println(analogRead(A0)); delay(500); digitalWrite(9, LOW); delay(500); }', api);
+  r.compile(); r.begin();
+  r.tick(100);
+  assert.deepEqual(outs[0], [9, 1]);
+  assert.ok(logs.join('').includes('512'), logs.join('|'));
+  for (let i = 0; i < 5; i++) r.tick(100);
+  assert.ok(outs.some((o) => o[0] === 9 && o[1] === 0), JSON.stringify(outs));
+});
+t('sketch interpreter: user function + delay inside helper', () => {
+  const outs = [];
+  const api = { millis: () => 0, log: () => {}, setDigital: (p, v) => outs.push([p, v]), setPwm: () => {}, pinMode: () => {}, digitalRead: () => 0, analogRead: () => 0, pulseIn: () => 0 };
+  const src = 'void blip(int pin, int ms){ digitalWrite(pin, HIGH); delay(ms); digitalWrite(pin, LOW); } void setup(){ pinMode(9, OUTPUT); } void loop(){ blip(9, 300); delay(700); }';
+  const r = SK.createRunner(src, api);
+  r.compile(); r.begin();
+  r.tick(100);
+  assert.deepEqual(outs[0], [9, 1]);
+  r.tick(100); r.tick(100); r.tick(100);
+  assert.ok(outs.some((o) => o[0] === 9 && o[1] === 0), JSON.stringify(outs));
+});
+t('sketch interpreter: compile error carries line', () => {
+  const r = SK.createRunner('void setup(){\n int x = ;\n}', {});
+  assert.throws(() => r.compile(), (e) => e.line >= 2);
+});
+function sketchOut(src, apiExtra) {
+  const logs = [];
+  const api = Object.assign({ millis: () => 0, log: (t2) => logs.push(t2), setDigital: () => {}, setPwm: () => {}, pinMode: () => {}, digitalRead: () => 0, analogRead: () => 0, pulseIn: () => 0 }, apiExtra || {});
+  const r = SK.createRunner(src, api);
+  r.compile(); r.begin(); r.tick(100);
+  return logs.join('');
+}
+t('sketch BZ-1/7: int division truncates, div-by-zero throws', () => {
+  assert.equal(sketchOut('void setup(){int x=-5/2; Serial.println(x);} void loop(){}'), '2\n'.replace('2', '-2'));
+  assert.equal(sketchOut('void setup(){int x=512*5/1023; Serial.println(x);} void loop(){}'), '2\n');
+  assert.throws(() => sketchOut('void setup(){Serial.println(5/0);} void loop(){}'), /Division by zero/);
+});
+t('sketch BZ-2/3: char prints as char, HEX/BIN bases', () => {
+  assert.equal(sketchOut("void setup(){char c='A'; Serial.println(c);} void loop(){}"), 'A\n');
+  assert.equal(sketchOut('void setup(){Serial.println(255,HEX); Serial.println(5,BIN);} void loop(){}'), 'ff\n101\n');
+});
+t('sketch BZ-4: parenthesised #define expands', () => {
+  assert.equal(sketchOut('#define THRESH (500)\nvoid setup(){Serial.println(THRESH);} void loop(){}'), '500\n');
+});
+t('sketch BZ-5: switch/break/continue', () => {
+  const out = sketchOut('void setup(){int x=2; switch(x){case 1: Serial.println(1); break; case 2: Serial.println(2); break; default: Serial.println(9);} for(int i=0;i<4;i++){if(i==1)continue; if(i==3)break; Serial.println(i);}} void loop(){}');
+  assert.equal(out, '2\n0\n2\n');
+});
+t('sketch BZ-6: sized arrays zero-init, OOB throws', () => {
+  assert.equal(sketchOut('void setup(){int a[5]; Serial.println(a[0]+a[4]);} void loop(){}'), '0\n');
+  assert.throws(() => sketchOut('void setup(){int a[2]; Serial.println(a[5]);} void loop(){}'), /out of bounds/);
+});
+t('sketch BZ-8/9: top-level statements run, prototypes accepted', () => {
+  assert.equal(sketchOut('int g=0; if(1){g=1;} for(int i=0;i<3;i++){g++;} void setup(){Serial.println(g);} void loop(){}'), '4\n');
+  assert.equal(sketchOut('void f(int); void setup(){f(3);} void f(int x){Serial.println(x);} void loop(){}'), '3\n');
+});
+
+t('datasheetStatus derivation', () => {
+  const S = (ds) => L.datasheetStatus(ds);
+  assert.equal(S(null), 'none'); assert.equal(S({ url: '#' }), 'none');
+  assert.equal(S({ url: 'http://x.pdf' }), 'none');
+  assert.equal(S({ url: 'https://www.digikey.com/en/products/result?keywords=x' }), 'blocked');
+  assert.equal(S({ url: 'https://www.ti.com/lit/ds/symlink/ne555.pdf' }), 'pdf');
+  assert.equal(S({ url: 'https://datasheet.lcsc.com/datasheet/pdf/0.pdf?productCode=C1' }), 'pdf');
+  assert.equal(S({ url: 'https://www.ti.com/lit/ds/symlink/ne555.pdf', status: 'dead' }), 'dead');
+  assert.equal(S({ url: 'not a url' }), 'none');
+});
+t('catalog datasheet status sane', () => {
+  let pdf = 0;
+  cat.forEach((c) => {
+    const s = L.datasheetStatus(c.datasheet);
+    assert.ok(['pdf', 'blocked', 'dead', 'none'].includes(s), c.slug);
+    if (s === 'pdf') pdf++;
+    assert.ok(c.datasheet.verified === null || /^\d{4}-\d{2}-\d{2}$/.test(c.datasheet.verified), c.slug);
+  });
+  assert.ok(pdf >= 800, 'pdf=' + pdf);
+});
+
+t('breadboard model: census + strips', () => {
+  const holes = L.bbAllHoles();
+  assert.equal(holes.length, 830);
+  assert.equal(new Set(holes).size, 830);
+  const strips = new Set(holes.map((h) => L.bbStripKey(h)));
+  assert.equal(strips.size, 134);
+  assert.equal(L.bbStripKey('a17'), L.bbStripKey('e17'));
+  assert.notEqual(L.bbStripKey('a17'), L.bbStripKey('f17'));
+  assert.equal(L.bbStripKey('tpa1'), L.bbStripKey('tpa25'));
+  assert.notEqual(L.bbStripKey('tpa25'), L.bbStripKey('tpb1'));
+});
+t('breadboard model: parse rejects + positions + nearest', () => {
+  ['a0', 'a64', 'k1', 'tpb26', 'tpa0', '+', 'a01'].forEach((h) => assert.equal(L.bbParseHole(h), null, h));
+  assert.deepEqual(L.bbHolePos('a1'), [40, 62]);
+  assert.deepEqual(L.bbHolePos('a2'), [53, 62]);
+  assert.deepEqual(L.bbHolePos('f17'), [40 + 16 * 13, 153]);
+  assert.deepEqual(L.bbHolePos('tpa1'), [40, 33]);
+  assert.deepEqual(L.bbHolePos('tpb1'), [40 + 25 * 13, 33]);
+  assert.equal(L.bbLegacyPin('+'), 'tpa1');
+  const c17 = L.bbHolePos('c17');
+  assert.equal(L.bbNearestHole(c17[0], c17[1]), 'c17');
+  const e17 = L.bbHolePos('e17'), f17 = L.bbHolePos('f17');
+  assert.equal(L.bbNearestHole(e17[0], (e17[1] + f17[1]) / 2), null); // centre gap
+});
+
+t('solveNodal: dead-net compression keeps voltages, floats stay null', () => {
+  const edges = [{ a: 0, b: 2, ohms: 1000 }, { a: 2, b: 1, ohms: 1000 }];
+  const fixed = new Map([[0, 5], [1, 0]]);
+  const small = L.solveNodal(3, edges, fixed);
+  assert.ok(Math.abs(small.volts[2] - 2.5) < 1e-9, 'divider midpoint ' + small.volts[2]);
+  const padded = L.solveNodal(380, edges.concat([{ a: 5, b: 6, ohms: 100 }]), fixed);
+  assert.ok(Math.abs(padded.volts[2] - 2.5) < 1e-9, 'padded midpoint');
+  assert.equal(padded.volts[3], null, 'isolated net floats');
+  assert.equal(padded.volts[5], null, 'disconnected island floats');
+  assert.equal(padded.volts.length, 380);
+});
+
+/* --- Learn layer (learn.js) --- */
+const LEARN = require('./learn.js');
+t('learn: 12 concepts partition 3 tracks exactly once', () => {
+  assert.equal(LEARN.CONCEPTS.length, 12);
+  assert.equal(LEARN.TRACKS.length, 3);
+  const seen = [];
+  LEARN.TRACKS.forEach((tr) => tr.conceptIds.forEach((cid) => seen.push(cid)));
+  assert.equal(new Set(seen).size, 12);
+  LEARN.CONCEPTS.forEach((c) => assert.ok(seen.includes(c.id), c.id));
+});
+t('learn: concept slugs and presets resolve in catalog', () => {
+  const slugs = new Set(cat.map((c) => c.slug));
+  const presetIds = new Set(D.PRESETS.map((p) => p.id));
+  LEARN.CONCEPTS.forEach((c) => {
+    c.slugs.forEach((s) => assert.ok(slugs.has(s), c.id + ' slug ' + s));
+    if (c.preset) assert.ok(presetIds.has(c.preset), c.id + ' preset ' + c.preset);
+    assert.ok(c.body && c.body.length >= 1 && c.steps && c.steps.length >= 1, c.id + ' content');
+  });
+});
+t('learn quiz: deterministic per seed, seed-sensitive', () => {
+  const a = LEARN.generateQuiz({ seed: 'demo', n: 5 });
+  const b = LEARN.generateQuiz({ seed: 'demo', n: 5 });
+  assert.deepEqual(a, b);
+  const c = LEARN.generateQuiz({ seed: 'demo-2', n: 5 });
+  assert.notDeepEqual(a.questions.map((q) => q.prompt), c.questions.map((q) => q.prompt));
+});
+t('learn quiz: every question has 4 unique choices and a valid answer', () => {
+  ['voltage-current', 'ohms-law', 'voltage-divider', 'led-current-limiting', 'resistor-bands', 'rc-time-constant', 'capacitor-energy', 'timer-555', 'analog-adc', 'ldr-thermistor-sensing', 'pwm-actuation', 'ultrasonic-timing'].forEach((cid) => {
+    const quiz = LEARN.generateQuiz({ seed: 'schemarick-1', conceptId: cid, n: 3 });
+    assert.equal(quiz.questions.length, 3, cid);
+    quiz.questions.forEach((q) => {
+      assert.equal(q.choices.length, 4, cid + ' choices');
+      assert.equal(new Set(q.choices).size, 4, cid + ' unique: ' + q.choices.join('|'));
+      assert.ok(q.answerIndex >= 0 && q.answerIndex < 4, cid + ' answerIndex');
+      assert.ok(q.prompt.length > 0 && q.explain.length > 0, cid + ' text');
+    });
+  });
+  const trackQuiz = LEARN.generateQuiz({ seed: 't1', trackId: 'foundations', n: 12 });
+  assert.equal(trackQuiz.questions.length, 12);
+  trackQuiz.questions.forEach((q) => assert.ok(LEARN.byId(q.conceptId).track === 'foundations'));
+});
+
+console.log('\nCatalog total:', cat.length, '| core:', D.CORE.length, '| failures:', failures);
+if (failures) { console.log('SMOKE FAIL'); process.exit(1); }
+console.log('SMOKE PASS failures=0');

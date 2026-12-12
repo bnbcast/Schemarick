@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#0A84FF"/><stop offset=".55" stop-color="#BF5AF2"/><stop offset="1" stop-color="#FF9F0A"/>
+  </linearGradient></defs>
+  <rect width="1200" height="630" fill="#16181D"/>
+  <rect x="90" y="90" width="180" height="180" rx="40" fill="url(#g)"/>
+  <path d="M115 205 L165 145 L200 225 L235 120 L265 180" stroke="#fff" stroke-width="14" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="310" y="185" font-family="-apple-system,'Segoe UI',Arial,sans-serif" font-size="84" font-weight="700" fill="#F5F6F8">Schemarick</text>
+  <text x="312" y="245" font-family="-apple-system,'Segoe UI',Arial,sans-serif" font-size="34" fill="#A7ADB8">Electronics encyclopedia &amp; circuit simulator</text>
+  <text x="90" y="520" font-family="-apple-system,'Segoe UI',Arial,sans-serif" font-size="36" fill="#409CFF">13,362 components · 78 deep articles · live simulations</text>
+</svg>

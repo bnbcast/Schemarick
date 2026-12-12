@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+
+# Fragment routes (#/c/..., #/studio?preset=...) share path "/" and cannot be
+# filtered here. Replace the placeholder host with the production domain.
+Sitemap: https://bnbcast.github.io/Schemarick/sitemap-core.xml

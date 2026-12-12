@@ -1,0 +1,25 @@
+{
+  "name": "Schemarick — Electronics encyclopedia & circuit simulator",
+  "short_name": "Schemarick",
+  "description": "10,000+ components with pinouts, datasheets and a live circuit simulator.",
+  "id": "./#/",
+  "start_url": "./#/",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": ["education", "reference"],
+  "background_color": "#16181D",
+  "theme_color": "#16181D",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Circuit Studio", "url": "./#/studio" },
+    { "name": "Explore catalog", "url": "./#/explore" },
+    { "name": "Calculators", "url": "./#/tools" }
+  ]
+}

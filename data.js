@@ -1,0 +1,1490 @@
+/* Schemarick catalog data: hand-curated CORE articles + deterministic permutation generator.
+   Generated variants inherit pins/specs template from their family core entry.
+   UMD: browser window.SCHEMARICK_DATA, Node module.exports. */
+(function (root, factory) {
+  var resolved = root.SchemarickLogic;
+  if (!resolved && typeof require === 'function') { try { resolved = require('./logic.js'); } catch (e) {} }
+  var api = factory(resolved);
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.SCHEMARICK_DATA = api;
+})(typeof self !== 'undefined' ? self : this, function (L) {
+  'use strict';
+  if (!L) throw new Error('logic.js must load before data.js');
+
+  function dk(q) { return 'https://www.digikey.com/en/products/result?keywords=' + encodeURIComponent(q); }
+  // pin shorthand: [id, name, type, desc, x?, y?]
+  function P(a) { return { id: a[0], name: a[1], type: a[2], desc: a[3], pos: a[4] != null ? [a[4], a[5]] : null }; }
+  function C(o) {
+    o.pins = (o.pins || []).map(P);
+    o.specs = o.specs || [];
+    o.sim = o.sim || { behavior: 'none', controls: [], w: 120, h: 80 };
+    o.img = o.img || null; // real reference photo URL (verified); null -> runtime Commons lookup in UI
+    o.datasheet = o.datasheet || { label: 'Datasheet search', url: dk(o.name || o.slug), status: null, verified: null };
+    if (['pdf', 'blocked', 'dead', 'none'].indexOf(o.datasheet.status) < 0) o.datasheet.status = null;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(o.datasheet.verified || '')) o.datasheet.verified = null;
+    o.core = true;
+    return o;
+  }
+
+  var CORE = [
+    C({ slug: 'arduino-uno', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/Arduino_Uno_-_R3.jpg?width=800', imgCredit: 'Photo: Arduino Uno - R3.jpg by SparkFun Electronics · CC BY 2.0 · Wikimedia Commons', name: 'Arduino Uno R3', cat: 'Microcontrollers', aliases: ['uno', 'atmega328p', 'arduino uno'], family: 'controller',
+      voltage: '5V logic · 7–12V input', summary: 'The classic ATmega328P board: 14 digital pins, 6 analog inputs, USB serial — the board most tutorials start with.',
+      lead: 'The **Arduino Uno R3** is a microcontroller board built around the ATmega328P, designed for education and rapid prototyping. It is the reference platform of the Arduino ecosystem: thousands of libraries, shields and tutorials assume its pin layout.',
+      how: 'The ATmega328P runs at 16 MHz with 32 KB flash, 2 KB SRAM and 1 KB EEPROM. Pins D0–D13 are digital (D3, D5, D6, D9, D10, D11 support PWM), A0–A5 are analog inputs, and A4/A5 double as I2C. Logic is 5 V — the pins are **not** 3.3 V tolerant, so level-shift when talking to 3.3 V-only parts like the ESP32 or RC522.',
+      wiringNote: 'Power from USB or a 7–12 V barrel jack. Never power servos or motors from the 5 V pin under load — use a separate regulated 5 V supply and share GND.',
+      pins: [
+        ['5V','5V','power','Regulated 5 V output rail',0,30],['3V3','3.3V','power','3.3 V rail (max ~150 mA)',0,52],['GND','GND','power','Ground reference',0,74],['GND2','GND','power','Second ground pin',0,96],
+        ['D2','D2 (INT0)','digital','Digital 2, external interrupt 0',230,24],['D5','D5 / PWM','pwm','PWM output',230,46],['D6','D6 / PWM','pwm','PWM output',230,68],['D7','D7','digital','Digital 7',230,90],
+        ['D8','D8','digital','Digital 8',230,112],['D9','D9 / PWM','pwm','PWM — classic servo signal pin',230,134],['D10','D10 / PWM','pwm','PWM output',230,156],['D11','D11 / PWM','pwm','PWM output',230,178],
+        ['D12','D12','digital','Digital 12',230,200],['D13','D13 / LED','digital','Digital 13, onboard LED pin',230,222],['A0','A0','analog-in','Analog input 0 (10-bit ADC)',0,120],['A1','A1','analog-in','Analog input 1',0,142],
+        ['A4','A4 / SDA','i2c','I2C data (SDA)',0,164],['A5','A5 / SCL','i2c','I2C clock (SCL)',0,186]],
+      specs: [['Microcontroller','ATmega328P'],['Clock','16 MHz'],['Flash / SRAM / EEPROM','32 KB / 2 KB / 1 KB'],['Digital I/O','14 (6 PWM)'],['Analog inputs','6 × 10-bit'],['Operating voltage','5 V'],['Input voltage','7–12 V'],['DC per pin','20 mA (40 mA abs. max)']],
+      datasheet: { label: 'Arduino Uno R3 datasheet (PDF)', url: 'https://docs.arduino.cc/resources/datasheets/ABX00066-datasheet.pdf' },
+      sim: { behavior: 'controller', w: 230, h: 250, controls: [], params: { mode: 'blink' } } }),
+
+    C({ slug: 'arduino-nano', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/Arduino_Nano.jpg?width=800', imgCredit: 'Photo: Arduino Nano.jpg by David Mellis · CC BY 2.0 · Wikimedia Commons', name: 'Arduino Nano', cat: 'Microcontrollers', aliases: ['nano', 'atmega328p nano', 'nano every'],
+      voltage: '5V logic · USB powered', summary: 'A breadboard-friendly miniature Uno: same ATmega328P, 30 pins, embedded USB-serial.',
+      lead: 'The **Arduino Nano** packs the ATmega328P into a 18 × 43 mm DIP-30 board meant to plug straight into a breadboard. Functionally it is an Uno with fewer connectors and an onboard USB-serial chip.',
+      how: 'Same CPU, memory and 5 V logic as the Uno. Pin names mirror the Uno (D2–D13, A0–A7) plus two extra analog inputs. The Nano Every variant switches to the ATmega4809 (MEGA4809) with 48 MHz startup optimizations — pinouts differ, check your variant.',
+      wiringNote: 'Pins straddle a breadboard centre gap: row 15↔16 leaves a 300 mil gap. CH340-based clones need the CH340 driver on macOS/Windows.',
+      pins: [['5V','5V','power','Regulated 5 V out'],['GND','GND','power','Ground'],['D2','D2','digital','Digital 2 / INT0'],['D9','D9 / PWM','pwm','PWM output'],['D13','D13','digital','Digital 13 / LED'],['A0','A0','analog-in','Analog input'],['A7','A7','analog-in','Analog 7 (ADC only)']],
+      specs: [['Microcontroller','ATmega328P (Every: ATmega4809)'],['Clock','16 MHz'],['Flash / SRAM','32 KB / 2 KB'],['Size','18 × 43 mm'],['Breadboard pitch','300 mil DIP']],
+      datasheet: { label: 'Arduino Nano documentation', url: 'https://docs.arduino.cc/hardware/nano/' },
+      sim: { behavior: 'controller', w: 150, h: 210, controls: [], params: { mode: 'blink', rail: 5 } } }),
+
+    C({ slug: 'esp32-devkit', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/ESP32_Dev_Board.jpg?width=800', imgCredit: 'Photo: ESP32 Dev Board.jpg by Edwiyanto · CC BY-SA 4.0 · Wikimedia Commons', name: 'ESP32 DevKit V1', cat: 'Microcontrollers', aliases: ['esp32', 'esp32 devkit', 'doit esp32'],
+      voltage: '3.3V logic — NOT 5V tolerant', summary: 'Espressif dual-core Wi-Fi + Bluetooth SoC board: 240 MHz, 38 GPIO, ADC/DAC, touch, deep sleep.',
+      lead: 'The **ESP32** is Espressif\u2019s dual-core Wi-Fi + Bluetooth microcontroller, the heart of most connected embedded projects. The DevKit V1 carrier adds USB-serial, a 3.3 V regulator and auto-reset circuitry.',
+      how: 'Two Xtensa LX6 cores run up to 240 MHz; radios cover 802.11 b/g/n Wi-Fi and Bluetooth Classic + BLE 4.2. Peripherals include 2× I2C, 2× SPI, 3× UART, 18 ADC channels (12-bit), 2 DACs and 10 capacitive-touch pins. Deep-sleep current is ~10 µA, but Wi-Fi TX bursts reach 300–500 mA — size supplies for peaks. **No GPIO is 5 V tolerant.**',
+      wiringNote: 'GPIO 0/2/12/15 are strapping pins — wrong pull levels at reset can prevent boot or flashing. Power the bare module from a stiff 3.3 V rail with bulk capacitance.',
+      pins: [['3V3','3V3','power','Regulated 3.3 V out',0,30],['GND','GND','power','Ground',0,52],['EN','EN','digital','Chip enable (active-low reset)',0,74],['GPIO0','GPIO0','digital','Boot mode strap (LOW = download)',0,96],
+        ['GPIO2','GPIO2','digital','Strapping pin, onboard LED on many boards',180,30],['GPIO4','GPIO4','digital','Digital IO',180,52],['GPIO5','GPIO5','digital','Digital IO (strapping on some modules)',180,74],['GPIO12','GPIO12','digital','Strapping — flash voltage',180,96],
+        ['GPIO13','GPIO13','digital','Digital IO',180,118],['GPIO14','GPIO14','digital','Digital IO',180,140],['GPIO15','GPIO15','digital','Strapping — boot logging',180,162],['GPIO18','GPIO18','digital','SPI2 SCK / digital IO',180,184],
+        ['GPIO19','GPIO19','digital','SPI2 MISO / digital IO',180,206],['GPIO21','GPIO21 / SDA','i2c','I2C data (default)',180,228],['GPIO22','GPIO22 / SCL','i2c','I2C clock (default)',180,250],['GPIO23','GPIO23','digital','SPI2 MOSI / digital IO',180,272],
+        ['GPIO25','GPIO25 / DAC1','analog-out','12-bit DAC 1',0,118],['GPIO26','GPIO26 / DAC2','analog-out','12-bit DAC 2',0,140],['GPIO27','GPIO27','digital','Digital IO',0,162],['GPIO32','GPIO32','analog-in','ADC1 ch4',0,184],['GPIO34','GPIO34','analog-in','ADC1 ch6 (input only)',0,206],['GPIO35','GPIO35','analog-in','ADC1 ch7 (input only)',0,228]],
+      specs: [['CPU','2× Xtensa LX6 @ 240 MHz'],['Radios','Wi-Fi 802.11 b/g/n · BT Classic + BLE 4.2'],['Flash (typical board)','4 MB'],['GPIO','34 (some bonded out)'],['ADC','2 × 12-bit SAR'],['Deep sleep','~10 µA (RTC domain)'],['Supply','3.0–3.6 V']],
+      datasheet: { label: 'ESP32 Datasheet — Espressif (PDF)', url: 'https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf' },
+      sim: { behavior: 'controller', w: 180, h: 300, controls: [], params: { mode: 'blink', rail: 3.3 } } }),
+
+    C({ slug: 'nodemcu-esp8266', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/Wemos_LoLin_NodeMCU_V3-2874.jpg?width=800', imgCredit: 'Photo: Wemos LoLin NodeMCU V3-2874.jpg by Raimond Spekking · CC BY-SA 4.0 · Wikimedia Commons', name: 'NodeMCU ESP8266', cat: 'Microcontrollers', aliases: ['esp8266', 'nodemcu', 'esp-12e'],
+      voltage: '3.3V logic — NOT 5V tolerant', summary: 'ESP8266 Wi-Fi board with Lua/Arduino support: 80–160 MHz, single core, beloved for IoT projects.',
+      lead: 'The **NodeMCU** is a development board for the ESP8266 Wi-Fi SoC, famous for making internet-of-things projects cheap and approachable. It exposes most ESP-12E module GPIOs with a USB-serial bridge and 3.3 V regulator.',
+      how: 'A single Tensilica LX106 core runs at 80 or 160 MHz. There is one 10-bit ADC, and several pins have boot-strap roles (GPIO0, GPIO2, GPIO15). Analog range is 0–1.0 V at the chip — breakout boards often add a divider for 0–3.3 V.',
+      wiringNote: 'Power peaks reach ~300 mA during Wi-Fi TX. GPIO16 has no interrupt/PWM — avoid it for timing-critical work.',
+      pins: [['3V3','3V3','power','3.3 V rail'],['GND','GND','power','Ground'],['A0','A0','analog-in','ADC input (0–1 V chip, often divided to 3.3 V)'],['D1','D1 / GPIO5 / SCL','i2c','I2C clock (default)'],['D2','D2 / GPIO4 / SDA','i2c','I2C data (default)'],['D4','D4 / GPIO2','digital','Onboard LED pin (active-low)'],['D5','D5 / GPIO14','digital','SPI clock'],['D6','D6 / GPIO12','digital','SPI MISO'],['D7','D7 / GPIO13','digital','SPI MOSI'],['D8','D8 / GPIO15','digital','SPI CS (boot strap MUST be low)']],
+      specs: [['CPU','LX106 @ 80/160 MHz'],['Radio','Wi-Fi 802.11 b/g/n'],['Flash','4 MB typical'],['ADC','1 × 10-bit (0–1 V)'],['Supply','3.3 V']],
+      datasheet: { label: 'ESP8266EX Datasheet — Espressif (PDF, verified)', url: 'https://www.espressif.com/sites/default/files/documentation/0a-esp8266ex_datasheet_en.pdf' },
+      sim: { behavior: 'controller', w: 170, h: 220, controls: [], params: { mode: 'blink', rail: 3.3 } } }),
+
+    C({ slug: 'pi-pico', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/Raspberry_Pi_Pico_top.jpg?width=800', imgCredit: 'Photo: Raspberry Pi Pico top.jpg by Phiarc · CC BY-SA 4.0 · Wikimedia Commons', name: 'Raspberry Pi Pico (RP2040)', cat: 'Microcontrollers', aliases: ['pico', 'rp2040', 'raspberry pi pico'],
+      voltage: '3.3V logic · 1.8–3.63V IO', summary: 'RP2040 dual Cortex-M0+ board: PIO state machines, USB device, dirt-cheap and fast.',
+      lead: 'The **Raspberry Pi Pico** is built on the RP2040 chip: two Arm Cortex-M0+ cores at 133 MHz, 264 KB SRAM, and eight PIO state machines that can implement arbitrary digital protocols in hardware.',
+      how: 'The RP2040 exposes 30 GPIOs (26 usable on Pico), 12-bit ADC (4 channels + temperature), 2× I2C/SPI/UART, and a full-speed USB 1.1 device port. The Pico W adds CYW43439 Wi-Fi/Bluetooth. PIO is the party trick: protocols like WS2812, I2C or VGA are bit-banged by tiny dedicated cores, not the CPU.',
+      wiringNote: 'Pico GPIO are 3.3 V with 5 V tolerance on most pins (per datasheet the pads tolerate 5.5 V) — but Pico-W board pins routed via the CYW43 chip are 3.3 V only. VSYS accepts 1.8–5.5 V via the onboard SMPS.',
+      pins: [['VBUS','VBUS','power','USB 5 V in'],['VSYS','VSYS','power','System rail in (1.8–5.5 V)'],['3V3','3V3','power','Regulated 3.3 V out'],['GND','GND','power','Ground'],['GP0','GP0 / UART0 TX','uart','UART0 TX / GPIO'],['GP1','GP1 / UART0 RX','uart','UART0 RX / GPIO'],['GP4','GP4 / I2C0 SDA','i2c','I2C0 data'],['GP5','GP5 / I2C0 SCL','i2c','I2C0 clock'],['GP14','GP14 / SPI1 SCK','spi','SPI1 clock'],['GP15','GP15 / SPI1 RX','spi','SPI1 MISO'],['GP16','GP16 / SPI1 TX','spi','SPI1 MOSI'],['GP26','GP26 / ADC0','analog-in','ADC channel 0'],['GP28','GP28 / ADC2','analog-in','ADC channel 2']],
+      specs: [['CPU','2× Cortex-M0+ @ 133 MHz'],['SRAM','264 KB'],['Flash','2 MB on-board'],['ADC','4 × 12-bit (+VSYS/3)'],['USB','1.1 device (Pico W adds Wi-Fi/BT)'],['IO voltage','3.3 V (5.5 V tolerant pads)']],
+      datasheet: { label: 'RP2040 Datasheet — Raspberry Pi (PDF)', url: 'https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf' },
+      sim: { behavior: 'controller', w: 180, h: 260, controls: [], params: { mode: 'blink', rail: 3.3 } } }),
+
+    C({ slug: 'stm32-bluepill', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/Core_Learning_Board_module_Arduino_STM32_F103_C8T6.jpg?width=800', imgCredit: 'Photo: Core Learning Board module Arduino STM32 F103 C8T6.jpg by Popolon · CC BY-SA 4.0 · Wikimedia Commons', name: 'STM32F103 Blue Pill', cat: 'Microcontrollers', aliases: ['stm32', 'blue pill', 'stm32f103'],
+      voltage: '3.3V logic', summary: 'STM32F103C8T6 ARM board: 72 MHz Cortex-M3, tons of peripherals, Maple/D bit of everything.',
+      lead: 'The **Blue Pill** is a minimal STM32F103C8T6 board: a 72 MHz Cortex-M3 with CAN, USB, three 12-bit ADCs and DMA, sold for a few dollars and programmed via SWD or the Arduino cores.',
+      how: 'The F103C8 offers 64 KB flash (often 128 KB in disguise), 20 KB SRAM, 37 GPIOs, timers with quadrature encoders, and hardware CAN. Thought of as "the fastest cheap board" it appears in printers, CNC and FPV gear.',
+      wiringNote: 'Needs an ST-Link or USB-serial bootloader jumper dance (BOOT0=1) for flashing. 5 V on PA9/PA10 USB pins is handled by the board; other GPIOs are 3.3 V only.',
+      pins: [['5V','5V','power','USB 5 V rail'],['3V3','3V3','power','3.3 V rail'],['GND','GND','power','Ground'],['PA9','PA9 / TX1','uart','USART1 TX'],['PA10','PA10 / RX1','uart','USART1 RX'],['PB6','PB6 / SCL','i2c','I2C1 clock'],['PB7','PB7 / SDA','i2c','I2C1 data'],['PA0','PA0 / ADC','analog-in','ADC1 ch0, timer input'],['PC13','PC13','digital','Onboard LED (active-low)']],
+      specs: [['CPU','Cortex-M3 @ 72 MHz'],['Flash / RAM','64–128 KB / 20 KB'],['ADC','2 × 12-bit, up to 16 ch'],['Interfaces','CAN, USB, 3× USART, 2× I2C, 2× SPI'],['Supply','3.3 V (5 V USB in)']],
+      datasheet: { label: 'STM32F103C8 Datasheet — ST (PDF, verified)', url: 'https://www.st.com/resource/en/datasheet/stm32f103c8.pdf' },
+      sim: { behavior: 'controller', w: 170, h: 230, controls: [], params: { mode: 'blink', rail: 3.3 } } }),
+
+    /* ---------------- Sensors ---------------- */
+    C({ slug: 'dht22', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/AM2302_(DHT22)_digital_temperature_and_humidity_sensor_module.jpg?width=800', imgCredit: 'Photo: AM2302 (DHT22) digital temperature and humidity sensor module.jpg by Suyash Dwivedi · CC BY-SA 4.0 · Wikimedia Commons', name: 'DHT22 (AM2302)', cat: 'Sensors', aliases: ['dht22', 'am2302', 'temperature humidity'],
+      voltage: '3.3–6V · single-wire data', summary: 'Digital temperature + humidity sensor with a proprietary single-wire protocol. Needs a pull-up.',
+      lead: 'The **DHT22** (AM2302) measures temperature and humidity with a capacitive humidity element and NTC thermistor, reporting over a single data wire. It trades speed for simplicity: a reading at most every 2 seconds.',
+      how: 'After a start pulse, the sensor streams 40 bits: humidity (16), temperature (16, sign bit), checksum (8). The line is open-drain — a 4.7–10 kΩ pull-up to VCC is mandatory (modules include it). Accuracy ±2 %RH and ±0.5 °C make it the budget weather-station default.',
+      wiringNote: 'VCC → 3.3/5 V, DATA → any digital pin (+pull-up), GND. Sample no faster than every 2 s or readings go stale/NaN.',
+      pins: [['VCC','VCC','power','Supply 3.3–6 V',0,20],['DAT','DATA','signal','Single-wire data (open-drain, needs pull-up)',0,45],['NC','NC','signal','Not connected',0,70],['GND','GND','power','Ground',0,95]],
+      specs: [['Temperature','−40…+80 °C, ±0.5 °C'],['Humidity','0–100 %RH, ±2 %RH'],['Min sample period','2 s'],['Interface','Proprietary 1-wire'],['Supply','3.3–6 V DC']],
+      datasheet: { label: 'DHT22 datasheet (PDF)', url: 'https://www.sparkfun.com/datasheets/Sensors/Temperature/DHT22.pdf' },
+      sim: { behavior: 'sensor-env', w: 110, h: 115, controls: [
+        { id: 'tempC', label: 'Temperature', min: -10, max: 50, def: 24, unit: '°C', step: 0.1 },
+        { id: 'humidity', label: 'Humidity', min: 0, max: 100, def: 45, unit: '%RH', step: 1 }], params: { tempC: 24, humidity: 45 } } }),
+
+    C({ slug: 'dht11', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/Dht11.jpg?width=800', imgCredit: 'Photo: Dht11.jpg by Edwiyanto · CC BY-SA 4.0 · Wikimedia Commons', name: 'DHT11', cat: 'Sensors', aliases: ['dht11'],
+      voltage: '3.3–5.5V · single-wire', summary: 'The cheaper, slower cousin of the DHT22: ±2 °C and integer humidity.',
+      lead: 'The **DHT11** is the entry-level humidity/temperature sensor: same single-wire protocol family as the DHT22, lower accuracy and a 1-second minimum sample period.',
+      how: 'Humidity returns as an integer percent and temperature as an integer degree. Range 20–90 %RH and 0–50 °C suits room monitoring; for weather, choose the DHT22 or BME280.',
+      wiringNote: 'Same wiring as DHT22 (pull-up on DATA). Libraries often share the DHT code with sensor-type selection.',
+      pins: [['VCC','VCC','power','Supply 3.3–5.5 V'],['DAT','DATA','signal','1-wire data, pull-up required'],['NC','NC','signal','Not connected'],['GND','GND','power','Ground']],
+      specs: [['Temperature','0–50 °C, ±2 °C'],['Humidity','20–90 %RH, ±5 %RH'],['Sample period','≥1 s'],['Supply','3.3–5.5 V']],
+      datasheet: { label: 'DHT11 datasheet search', url: dk('DHT11 sensor datasheet') },
+      sim: { behavior: 'sensor-env', w: 110, h: 80, controls: [
+        { id: 'tempC', label: 'Temperature', min: 0, max: 50, def: 24, unit: '°C', step: 1 },
+        { id: 'humidity', label: 'Humidity', min: 20, max: 90, def: 45, unit: '%RH', step: 1 }], params: { tempC: 24, humidity: 45 } } }),
+
+    C({ slug: 'bme280', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/SparkFun_Atmospheric_Sensor_Breakout_-_BME280_13676.jpg?width=800', imgCredit: 'Photo: SparkFun Atmospheric Sensor Breakout - BME280 13676.jpg by SparkFun · CC BY 2.0 · Wikimedia Commons', name: 'BME280', cat: 'Sensors', aliases: ['bme280', 'bosch pressure', 'bmp280'],
+      voltage: '1.71–3.6V chip · breakout 3.3–5V', summary: 'Bosch temperature/pressure/humidity over I2C or SPI — the weather-station chip.',
+      lead: 'The **BME280** is Bosch\u2019s combined environmental sensor: temperature, relative humidity and barometric pressure in one 2.5 × 2.5 mm package, read over I2C (0x76/0x77) or SPI.',
+      how: 'A piezoresistive pressure cell, capacitive humidity element and thermistor share one ASIC with factory calibration coefficients burned into registers. Pressure resolution reaches ~0.16 Pa with filtering; altitude derives from pressure via the barometric formula.',
+      wiringNote: 'Breakouts accept 5 V VIN (onboard regulator) but SDA/SCL run at 3.3 V — safe for 5 V MCUs with most modules, still verify. I2C pull-ups 4.7 kΩ typical on long runs.',
+      pins: [['VCC','VIN','power','Supply (breakout 3.3–5 V)',0,20],['GND','GND','power','Ground',0,45],['SCL','SCL','i2c','I2C clock (SPI: SCK)',0,70],['SDA','SDA','i2c','I2C data (SPI: SDI)',0,95]],
+      specs: [['Pressure','300–1100 hPa'],['Humidity','0–100 %RH'],['Temperature','−40…+85 °C, ±1 °C'],['Addresses','I2C 0x76 / 0x77'],['Supply (chip)','1.71–3.6 V']],
+      datasheet: { label: 'BME280 Datasheet — Bosch (PDF, verified)', url: 'https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bme280-ds002.pdf' },
+      sim: { behavior: 'sensor-env', w: 110, h: 115, controls: [
+        { id: 'tempC', label: 'Temperature', min: -10, max: 50, def: 21.5, unit: '°C', step: 0.1 },
+        { id: 'humidity', label: 'Humidity', min: 0, max: 100, def: 48, unit: '%RH', step: 1 },
+        { id: 'pressureHPa', label: 'Pressure', min: 950, max: 1050, def: 1013.2, unit: 'hPa', step: 0.1 }], params: { tempC: 21.5, humidity: 48, pressureHPa: 1013.2 } } }),
+
+    C({ slug: 'hc-sr04', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/HC-SR04_ultrasonic_distance_sensor_module_pcb.jpg?width=800', imgCredit: 'Photo: HC-SR04 ultrasonic distance sensor module pcb.jpg by Suyash Dwivedi · CC BY-SA 4.0 · Wikimedia Commons', name: 'HC-SR04 Ultrasonic', cat: 'Sensors', aliases: ['hc-sr04', 'ultrasonic', 'distance sensor'],
+      voltage: '5V · TRIG/ECHO', summary: 'Pings 40 kHz ultrasound and times the echo: distance = µs × 0.0343 / 2 cm.',
+      lead: 'The **HC-SR04** measures distance by sonar: it emits a burst of 40 kHz ultrasound and times how long the echo takes to return. Range is roughly 2–400 cm with ~3 mm resolution.',
+      how: 'Pulse TRIG high for ≥10 µs; the ECHO pin stays high for the round-trip time. Distance (cm) = echo_µs × 0.0343 / 2 (speed of sound ≈343 m/s). A temperature-compensated variant (JSN-SR04T) handles outdoor use.',
+      wiringNote: 'ECHO outputs 5 V — divide down for 3.3 V MCUs. Soft/angled surfaces absorb or deflect the ping and report nothing (timeout).',
+      pins: [['VCC','VCC','power','5 V supply',10,80],['TRIG','TRIG','digital','Trigger input (≥10 µs pulse)',50,80],['ECHO','ECHO','digital','Echo output (pulse width = distance)',90,80],['GND','GND','power','Ground',130,80]],
+      specs: [['Range','2–400 cm'],['Resolution','~3 mm'],['Beam angle','~15°'],['Update','≥60 ms cycle recommended'],['Supply','5 V']],
+      datasheet: { label: 'HC-SR04 Datasheet — SparkFun (PDF, verified)', url: 'https://cdn.sparkfun.com/datasheets/Sensors/Proximity/HCSR04.pdf' },
+      sim: { behavior: 'sensor-distance', w: 150, h: 100, controls: [
+        { id: 'distanceCm', label: 'Distance to object', min: 2, max: 400, def: 85, unit: 'cm', step: 1 }], params: { distanceCm: 85 } } }),
+
+    C({ slug: 'pir-hc-sr501', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/M%C3%B3dulo_Sensor_de_Presen%C3%A7a_PIR_(Lente_Fresnel_-_Vista_Frontal).png?width=800', imgCredit: 'Photo: Módulo Sensor de Presença PIR (Lente Fresnel - Vista Frontal).png by Luiz Augusto Souza de Mesquita · CC0 · Wikimedia Commons', name: 'HC-SR501 PIR Motion', cat: 'Sensors', aliases: ['pir', 'hc-sr501', 'motion sensor'],
+      voltage: '4.5–12V in · 3.3V out', summary: 'Passive infrared motion detector: fires HIGH when a warm body moves across its Fresnel lens.',
+      lead: 'The **HC-SR501** is a passive infrared (PIR) motion sensor. Two pyroelectric elements behind a segmented Fresnel lens see opposite IR changes; a moving person unbalances them and the module outputs HIGH.',
+      how: 'Onboard trimpots set sensitivity (3–7 m) and output hold time (5 s–5 min); a jumper selects retrigger or single-trigger mode. The BISS0001 chip conditions the signal. Output is 3.3 V even when powered at 5 V.',
+      wiringNote: 'Needs 30–60 s warm-up after power-on (false triggers normal). Indoors, pets under ~25 cm trigger readily — mount height matters.',
+      pins: [['VCC','VCC','power','4.5–12 V supply',0,25],['OUT','OUT','digital','3.3 V logic out (HIGH = motion)',0,50],['GND','GND','power','Ground',0,75]],
+      specs: [['Detection range','3–7 m (trimpot)'],['Angle','110° cone'],['Output','3.3 V HIGH hold'],['Modes','Retrigger / single'],['Warm-up','30–60 s']],
+      datasheet: { label: 'HC-SR501 datasheet search', url: dk('HC-SR501 PIR datasheet') },
+      sim: { behavior: 'sensor-motion', w: 110, h: 80, controls: [
+        { id: 'motion', label: 'Motion detected', min: 0, max: 1, def: 0, unit: '', step: 1, kind: 'toggle' }], params: { motion: 0 } } }),
+
+    C({ slug: 'mpu6050', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/GY-521_MPU-6050_Module_3_Axis_Gyroscope_%2B_Accelerometer_0487.jpg?width=800', imgCredit: 'Photo: GY-521 MPU-6050 Module 3 Axis Gyroscope + Accelerometer 0487.jpg by Nevit Dilmen · CC BY-SA 3.0 · Wikimedia Commons', name: 'MPU-6050 IMU', cat: 'Sensors', aliases: ['mpu6050', 'mpu-6050', 'gyroscope', 'accelerometer'],
+      voltage: '3.3V chip · breakout 2.3–5.5V', summary: '6-axis accelerometer + gyroscope over I2C (0x68) — the drone/robot balancing staple.',
+      lead: 'The **MPU-6050** integrates a 3-axis accelerometer and 3-axis gyroscope with an onboard DMP motion processor, talking I2C (or SPI) to the host. It is the classic inertia sensor for balancing robots and controllers.',
+      how: 'Registers stream acceleration (±2/4/8/16 g) and angular rate (±250–2000 °/s) as 16-bit values. The DMP fuses axes in hardware for quaternions. Vibration and mounting orientation dominate real-world error — calibrate offsets at rest.',
+      wiringNote: 'I2C address 0x68 (0x69 with AD0 high). Breakouts tolerate 5 V VIN; the chip itself is 3.3 V.',
+      pins: [['VCC','VCC','power','Supply (breakout up to 5 V)'],['GND','GND','power','Ground'],['SCL','SCL','i2c','I2C clock'],['SDA','SDA','i2c','I2C data'],['INT','INT','digital','Data-ready interrupt'],['AD0','AD0','digital','Address strap (0x68/0x69)']],
+      specs: [['Accel ranges','±2/4/8/16 g'],['Gyro ranges','±250…2000 °/s'],['Interface','I2C (SPI on some variants)'],['Address','0x68 default']],
+      datasheet: { label: 'MPU-6000/6050 Product Specification Rev 3.4 — TDK (PDF)', url: 'https://invensense.tdk.com/wp-content/uploads/2015/02/MPU-6000-and-MPU-6050-Product-Specification-Revision-3.4.pdf' },
+      sim: { behavior: 'sensor-imu', w: 120, h: 80, controls: [
+        { id: 'tiltDeg', label: 'Tilt angle', min: -90, max: 90, def: 0, unit: 'deg', step: 1 },
+        { id: 'spinDps', label: 'Spin rate', min: -250, max: 250, def: 0, unit: '°/s', step: 5 }], params: { tiltDeg: 0, spinDps: 0 } } }),
+
+    C({ slug: 'soil-capacitive', name: 'Capacitive Soil Moisture V1.2', cat: 'Sensors', aliases: ['soil moisture', 'capacitive soil'],
+      voltage: '3.3–5V · analog out', summary: 'Measures soil moisture by capacitance (no exposed metal = no corrosion). Analog + threshold digital out.',
+      lead: 'The **capacitive soil moisture sensor** senses water content by how much the soil changes capacitance near its sensing plate. Unlike resistive probes, nothing corrodes — the electronics are sealed behind the plate.',
+      how: 'An oscillator\u2019s frequency shifts with dielectric (water ε≈80 vs dry soil ≈4); the module converts it to an analog voltage. Output drops as soil gets wetter on many boards — calibrate dry and wet before trusting percentages.',
+      wiringNote: 'AO → analog input. DO with its trimpot gives a threshold digital signal. Bury only the plate — keep the PCB above soil/water line.',
+      pins: [['VCC','VCC','power','3.3–5 V supply',0,25],['AO','AO','analog-out','Analog moisture voltage',150,35],['DO','DO','digital','Threshold digital out',150,60],['GND','GND','power','Ground',0,50]],
+      specs: [['Output','Analog + digital threshold'],['Supply','3.3–5 V'],['Corrosion','None (capacitive)'],['Range','Relative moisture']],
+      datasheet: { label: 'Soil sensor module search', url: dk('capacitive soil moisture sensor v1.2') },
+      sim: { behavior: 'sensor-analog', w: 150, h: 80, controls: [
+        { id: 'moisturePct', label: 'Soil moisture', min: 0, max: 100, def: 42, unit: '%', step: 1 }], params: { moisturePct: 42 } } }),
+
+    C({ slug: 'mq-2', name: 'MQ-2 Gas Sensor', cat: 'Sensors', aliases: ['mq-2', 'mq2', 'gas sensor', 'smoke'],
+      voltage: '5V heater', summary: 'Heated SnO₂ gas sensor for LPG/smoke/methane: analog + comparator digital out.',
+      lead: 'The **MQ-2** detects combustible gases and smoke with a heated tin-dioxide element whose resistance falls in their presence. It is a qualitative alarm sensor, not a calibrated analyzer.',
+      how: 'A 5 V heater (~150 mA) keeps the sensing surface near 300 °C. Gas concentration changes the element resistance; a load resistor forms a divider to AO. The module\u2019s LM393 comparator drives DO with a trimpot-set threshold.',
+      wiringNote: 'Needs 24–48 h burn-in for stable readings. Open-air clean-air baseline (Ro) calibration is mandatory before ppm estimates mean anything.',
+      pins: [['VCC','VCC','power','5 V (heater)'],['AO','AO','analog-out','Gas-dependent analog voltage'],['DO','DO','digital','Threshold digital out'],['GND','GND','power','Ground']],
+      specs: [['Gases','LPG, methane, CO, smoke, H₂'],['Heater','5 V, ≈150 mA'],['Preheat','24–48 h recommended'],['Outputs','Analog + digital']],
+      datasheet: { label: 'MQ-2 datasheet search', url: dk('MQ-2 gas sensor datasheet') },
+      sim: { behavior: 'sensor-analog', w: 130, h: 80, controls: [
+        { id: 'gasPpm', label: 'Gas level', min: 0, max: 10000, def: 300, unit: 'ppm', step: 50 }], params: { gasPpm: 300 } } }),
+
+    C({ slug: 'ldr', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/GL5528_photoresistors_01.jpg?width=800', imgCredit: 'Photo: GL5528 photoresistors 01.jpg by Retired electrician · CC0 · Wikimedia Commons', name: 'LDR (CdS Photoresistor)', cat: 'Sensors', aliases: ['ldr', 'photoresistor', 'light sensor'],
+      voltage: 'Passive · divider element', summary: 'Light-dependent resistor: ~1 MΩ in darkness, ~5–10 kΩ in bright light. The classic divider sensor.',
+      lead: 'An **LDR** is a cadmium-sulfide photoresistor whose resistance falls as light increases — roughly 1 MΩ in the dark to a few kΩ in bright light. Paired with a fixed resistor it becomes a light-to-voltage sensor.',
+      how: 'Photons create carriers in the CdS film; resistance follows R ≈ R₁₀·(10/lux)^0.7. Response is slow (tens of ms) and spectrally peaked near 550 nm — perfect for dusk switches and auto-brightness demos.',
+      wiringNote: 'Polarity-free. Place on the high side of a divider to 5 V with 10 kΩ to GND for bright=high-voltage reading.',
+      pins: [['1','Leg 1','signal','Resistor terminal 1 (no polarity)',0,40],['2','Leg 2','signal','Resistor terminal 2 (no polarity)',120,40]],
+      specs: [['Dark resistance','≥1 MΩ'],['Light (10 lux)','10–20 kΩ typical'],['Peak wavelength','~540–560 nm'],['Max voltage','~100–150 V'],['Response','10–100 ms']],
+      datasheet: { label: 'LDR datasheet search', url: dk('photoresistor LDR datasheet') },
+      sim: { behavior: 'ldr', w: 120, h: 80, controls: [
+        { id: 'lux', label: 'Light level', min: 0, max: 10000, def: 300, unit: 'lux', step: 10 }], params: { lux: 300 } } }),
+
+    /* ---------------- Actuators & displays ---------------- */
+    C({ slug: 'led-5mm', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/5mm_LED_Light-emitting_diode_White_1480334_5_6HDR_Enhancer.jpg?width=800', imgCredit: 'Photo: 5mm LED Light-emitting diode White 1480334 5 6HDR Enhancer.jpg by Nevit Dilmen · CC BY-SA 3.0 · Wikimedia Commons', name: 'LED 5 mm', cat: 'Actuators & Displays', aliases: ['led', 'light emitting diode'], family: 'led',
+      voltage: 'Vf 1.8–3.4V by color', summary: 'The workhorse indicator: anode (+ long leg), cathode (− flat side), always with a series resistor.',
+      lead: 'A **light-emitting diode (LED)** converts current directly into light. The 5 mm epoxy package with its long anode leg is the universal indicator, defined by forward voltage Vf (red ≈2.0 V, blue/white ≈3.2 V) and a 20 mA nominal current.',
+      how: 'Current flows only when anode exceeds cathode by Vf; a series resistor sets current: R = (Vsupply − Vf) / If. At 5 V with a red LED, 150 Ω gives ~20 mA ((5−2)/0.02). Exceeding ~30 mA shortens life dramatically.',
+      wiringNote: 'Long leg = anode (+), flat on the rim = cathode (−). Wire backwards and nothing happens (until reverse breakdown at ~−5 V). Always in series with a resistor.',
+      pins: [['A','Anode (+)','signal','Long leg. Connect via resistor to supply (+) ',40,85],['K','Cathode (−)','signal','Short leg, flat rim side. To ground',80,85]],
+      specs: [['Vf (red)','1.8–2.2 V'],['Vf (blue/white)','3.0–3.4 V'],['If nominal','20 mA'],['If max','30 mA'],['Reverse max','5 V']],
+      vf: 2.0, colorHex: '#ff453a',
+      datasheet: { label: 'Lite-On 5 mm LED datasheet search', url: dk('5mm LED datasheet Vf') },
+      sim: { behavior: 'led', w: 120, h: 95, controls: [
+        { id: 'vf', label: 'Forward voltage Vf', min: 1.6, max: 3.4, def: 2.0, unit: 'V', step: 0.1 }], params: { vf: 2.0 } } }),
+
+    C({ slug: 'sg90-servo', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/Tower_Pro_SG90_micro_servo_motor.jpg?width=800', imgCredit: 'Photo: Tower Pro SG90 micro servo motor.jpg by Suyash Dwivedi · CC BY-SA 4.0 · Wikimedia Commons', name: 'SG90 Micro Servo', cat: 'Actuators & Displays', aliases: ['sg90', 'servo', '9g servo'],
+      voltage: '4.8–6V · PWM signal', summary: '9-gram hobby servo: a 1–2 ms pulse every 20 ms sets 0–180°. Signal, power, ground.',
+      lead: 'The **SG90** is a 9 g hobby servo motor with integrated feedback electronics. A servo is not spun by voltage — it is **commanded by pulse width**: in each 20 ms frame, a 1.0 ms pulse means 0°, 1.5 ms is 90°, 2.0 ms is 180°.',
+      how: 'Inside, a DC motor drives the output gear while a potentiometer on the shaft reports angle; the control board compares pulse width to shaft position and drives the motor until they match. Stall torque is ~1.8 kg·cm at 4.8 V, speed ~0.1 s/60°.',
+      wiringNote: 'Signal (orange/yellow) → PWM pin (D9), VCC (red) → 5 V, GND (brown) → GND. For more than one servo or heavy load, use an external 5–6 V supply (never the MCU 5 V pin) with common ground.',
+      pins: [['SIG','Signal (orange)','pwm','50 Hz PWM, 1–2 ms pulse = 0–180°',120,25],['VCC','VCC (red)','power','4.8–6 V supply',120,50],['GND','GND (brown)','power','Ground',120,75]],
+      specs: [['Torque','1.8 kg·cm @ 4.8 V'],['Speed','0.1 s / 60°'],['Range','0–180°'],['Weight','9 g'],['Supply','4.8–6 V']],
+      datasheet: { label: 'SG90 servo datasheet search', url: dk('SG90 servo motor datasheet') },
+      sim: { behavior: 'servo', w: 140, h: 100, controls: [
+        { id: 'targetDeg', label: 'Target angle', min: 0, max: 180, def: 90, unit: 'deg', step: 1 }], params: { targetDeg: 90, angle: 90 } } }),
+
+    C({ slug: 'oled-ssd1306', name: 'OLED Display SSD1306 128×64', cat: 'Actuators & Displays', aliases: ['oled', 'ssd1306', '128x64'],
+      voltage: '3.3–5V · I2C 0x3C', summary: 'Monochrome 128×64 OLED over I2C: each pixel is emissive, no backlight, gorgeous contrast.',
+      lead: 'The **SSD1306 OLED** module shows 128 × 64 monochrome pixels over I2C at address 0x3C. Each pixel is its own LED — blacks are truly black and contrast effectively infinite.',
+      how: 'The SSD1306 controller holds a 1 KB framebuffer (128×64÷8). The host writes pages of bits; an internal charge pump generates the ~7 V panel drive from 3.3 V logic. Draw calls in Adafruit_GFX/u8g2 become bit patterns in GDDRAM.',
+      wiringNote: '4-pin I2C modules: GND, VCC, SCL, SDA. SPI variants add DC/CS/RES. Bright full-white screens draw the most current (~20–50 mA).',
+      pins: [['GND','GND','power','Ground',20,95],['VCC','VCC','power','3.3–5 V supply',60,95],['SCL','SCL','i2c','I2C clock',100,95],['SDA','SDA','i2c','I2C data',140,95]],
+      specs: [['Resolution','128 × 64'],['Controller','SSD1306'],['Interface','I2C 0x3C (SPI variant exists)'],['Colors','Monochrome (blue/yellow variants)']],
+      datasheet: { label: 'SSD1306 Datasheet — Solomon Systech (PDF, verified)', url: 'https://cdn-shop.adafruit.com/datasheets/SSD1306.pdf' },
+      sim: { behavior: 'oled', w: 170, h: 115, controls: [], params: {} } }),
+
+    C({ slug: 'lcd-16x2', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/16x2_Character_LCD_Display.jpg?width=800', imgCredit: 'Photo: 16x2 Character LCD Display.jpg by oomlout · CC BY-SA 2.0 · Wikimedia Commons', name: 'LCD 16×2 with I2C Backpack', cat: 'Actuators & Displays', aliases: ['lcd 16x2', 'hd44780', 'pcf8574'],
+      voltage: '5V · I2C 0x27', summary: 'Two-line × 16-character text LCD with PCF8574 I2C backpack — prints strings, no graphics.',
+      lead: 'The **LCD 16×2** displays two rows of sixteen characters. The common I2C backpack (PCF8574 expander) collapses the HD44780 parallel bus to four wires: power, ground, SDA, SCL.',
+      how: 'The HD44780 controller renders 5×8 character cells from its CGROM; the PCF8574 translates I2C bytes into the parallel nibbles the LCD expects. Contrast is set by a trimmer on the backpack.',
+      wiringNote: 'I2C address usually 0x27 (0x3F on PCF8574A backpacks). Backlight draws ~20 mA. At 3.3 V most modules run dim/out-of-spec — use 5 V.',
+      pins: [['GND','GND','power','Ground'],['VCC','VCC','power','5 V supply'],['SDA','SDA','i2c','I2C data (0x27)'],['SCL','SCL','i2c','I2C clock']],
+      specs: [['Format','16 × 2 characters'],['Controller','HD44780 + PCF8574'],['Supply','5 V'],['Backlight','LED, ~20 mA']],
+      datasheet: { label: 'HD44780U datasheet search', url: dk('HD44780U datasheet') },
+      sim: { behavior: 'lcd', w: 190, h: 90, controls: [
+        { id: 'line1', label: 'Line 1 text', min: 0, max: 0, def: 0, unit: '', step: 1, kind: 'text' }], params: { line1: 'Schemarick' } } }),
+
+    C({ slug: 'buzzer-active', name: 'Active Buzzer 5V', cat: 'Actuators & Displays', aliases: ['buzzer', 'active buzzer'],
+      voltage: '3–6V DC', summary: 'Self-oscillating beeper: apply DC, get a ~2–4 kHz tone. Passive buzzers need a square wave instead.',
+      lead: 'An **active buzzer** contains its own oscillator and driver — DC in, tone out, typically 2–4 kHz at 15–30 mA. A passive piezo disc has no oscillator and must be driven with an AC/square signal; PWM sets its pitch.',
+      how: 'The active type switches its coil/piezo at resonance internally; you only gate it. The passive type is a transducer: frequency of the drive waveform becomes pitch, amplitude sets volume.',
+      wiringNote: '+ pin to a digital pin (drive through a transistor for volume/protection; GPIO current ~20 mA is marginal), − to GND. Reverse polarity = silence on most modules.',
+      pins: [['VCC','VCC (+)','power','3–6 V (DC for active type)',0,25],['IO','I/O','digital','Control signal',0,50],['GND','GND (−)','power','Ground',0,75]],
+      specs: [['Type','Active (self-oscillating)'],['Voltage','3–6 V DC'],['Tone','~2–4 kHz'],['Current','15–30 mA']],
+      datasheet: { label: 'Buzzer module search', url: dk('active buzzer module datasheet 5v') },
+      sim: { behavior: 'buzzer', w: 110, h: 80, controls: [
+        { id: 'pitchHz', label: 'Tone (passive mode)', min: 100, max: 5000, def: 2000, unit: 'Hz', step: 10 }], params: { pitchHz: 2000 } } }),
+
+    C({ slug: 'relay-1ch', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/SRD-05VDC-SL-C_5V_one-channel_relay_module.jpg?width=800', imgCredit: 'Photo: SRD-05VDC-SL-C 5V one-channel relay module.jpg by Suyash Dwivedi · CC BY-SA 4.0 · Wikimedia Commons', name: 'Relay Module 1-Channel 5V', cat: 'Actuators & Displays', aliases: ['relay', 'relay module'],
+      voltage: 'Coil 5V · contacts 10A/250VAC', summary: 'Opto-isolated 5 V relay board: a logic pin switches mains-rated contacts (COM/NO/NC).',
+      lead: 'A **relay module** lets a 5 V logic signal switch a completely separate load — a lamp, pump or solenoid — through mechanical contacts rated 10 A at 250 VAC. Most blue boards are active-LOW and opto-isolated.',
+      how: 'IN drives an optocoupler; the isolated side energizes a Songle SRD-05VDC coil (~70 Ω, 71 mA) that snaps an armature between NC and NO contacts. The JD-VCC jumper separates logic power from coil power for true isolation.',
+      wiringNote: 'Never switch mains from a breadboarded prototype without proper insulation/enclosure. Flyback: loads like motors need a diode across them; the module diode protects only its own coil.',
+      pins: [['VCC','VCC','power','Logic 5 V'],['IN','IN','digital','Active-LOW trigger input'],['GND','GND','power','Logic ground'],['COM','COM','signal','Common contact'],['NO','NO','signal','Normally open contact'],['NC','NC','signal','Normally closed contact']],
+      specs: [['Coil','5 V, ~71 mA'],['Contacts','10 A / 250 VAC · 10 A / 30 VDC'],['Trigger','Active-LOW (most boards)'],['Isolation','Optocoupler']],
+      datasheet: { label: 'SRD-05VDC relay datasheet search', url: dk('Songle SRD-05VDC-SL-C datasheet') },
+      sim: { behavior: 'relay', w: 150, h: 110, controls: [
+        { id: 'energized', label: 'Relay energized (IN LOW)', min: 0, max: 1, def: 0, unit: '', step: 1, kind: 'toggle' }], params: { energized: 0 } } }),
+
+    C({ slug: 'l298n-module', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/M%C3%B3dulo_Driver_de_Motor_Ponte_H_L298N_(Vista_Superior).png?width=800', imgCredit: 'Photo: Módulo Driver de Motor Ponte H L298N (Vista Superior).png by Luiz Augusto Souza de Mesquita · CC0 · Wikimedia Commons', name: 'L298N Motor Driver Module', cat: 'Actuators & Displays', aliases: ['l298n', 'motor driver'],
+      voltage: 'Motor 5–35V · logic 5V', summary: 'Dual H-bridge (ST L298): two DC motors, direction + PWM speed. ENA/ENB jumpers matter.',
+      lead: 'The **L298N** is a dual full-bridge motor driver: two H-bridges each rated 2 A continuous, letting a microcontroller steer two DC motors with direction pins and PWM-enable pins.',
+      how: 'For motor A: IN1/IN2 select direction (10 = one way, 01 = other, 00/11 = brake with ENA high), ENA carries PWM speed. The on-board 78M05 (module) can power logic from motor supply when the source is 5–12 V — remove the ENA jumper for PWM control.',
+      wiringNote: 'Motor power (5–35 V) to the 12V/GND screw terminals; logic 5 V to the 5V pin if motor supply >12 V. Always common-ground the MCU and module.',
+      pins: [['12V','Motor +','power','Motor supply 5–35 V'],['GND','GND','power','Common ground'],['5V','Logic 5V','power','Logic supply (or onboard reg output ≤12 V in)'],['ENA','ENA','pwm','PWM enable motor A'],['IN1','IN1','digital','Direction A1'],['IN2','IN2','digital','Direction A2'],['IN3','IN3','digital','Direction B1'],['IN4','IN4','digital','Direction B2'],['ENB','ENB','pwm','PWM enable motor B'],['OUT1','OUT1','signal','Motor A +'],['OUT2','OUT2','signal','Motor A −']],
+      specs: [['Bridge','Dual H-bridge, 2 A continuous/bridge'],['Motor voltage','5–35 V (module)'],['Logic','5 V'],['Dropout','~2–3 V (bipolar bridge)']],
+      datasheet: { label: 'L298 Datasheet — ST (PDF)', url: 'https://www.st.com/resource/en/datasheet/l298.pdf' },
+      sim: { behavior: 'motor', w: 190, h: 140, controls: [
+        { id: 'speedA', label: 'Motor A speed (ENA PWM %) / direction via slider sign', min: -100, max: 100, def: 60, unit: '%', step: 5 },
+        { id: 'speedB', label: 'Motor B speed', min: -100, max: 100, def: -60, unit: '%', step: 5 }], params: { speedA: 60, speedB: -60 } } }),
+
+    C({ slug: 'dc-motor', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/Mini_Motor_DC_(Vista_Lateral).png?width=800', imgCredit: 'Photo: Mini Motor DC (Vista Lateral).png by Luiz Augusto Souza de Mesquita · CC0 · Wikimedia Commons', name: 'DC Motor (RF-370 type)', cat: 'Actuators & Displays', aliases: ['dc motor', 'toy motor'],
+      voltage: '3–12V by variant', summary: 'Brushed DC motor: more voltage = more speed, reversed polarity = reverse. Needs a driver, never a GPIO.',
+      lead: 'A small **brushed DC motor** converts voltage to rotation: speed rises roughly linearly with terminal voltage, direction follows polarity, and torque demand sets current draw.',
+      how: 'Permanent magnets and a commutated armature; stall current (0.5–3 A for hobby sizes) flows at zero speed — that is why drivers and flyback diodes exist. No-load draw is ~100–300 mA.',
+      wiringNote: 'Always drive through an H-bridge/transistor with a flyback diode across the terminals. A bare GPIO (20–40 mA) will die trying.',
+      pins: [['M+','M+','power','Positive terminal',0,20],['M-','M−','power','Negative terminal',0,60]],
+      specs: [['Voltage','3–12 V (variant)'],['No-load current','100–300 mA'],['Stall current','0.5–3 A'],['Speed','~6000 rpm @ 6 V (typ)']],
+      datasheet: { label: 'RF-370 motor search', url: dk('RF-370 DC motor datasheet') },
+      sim: { behavior: 'motor-load', w: 130, h: 90, controls: [
+        { id: 'drivePct', label: 'Drive (from driver)', min: -100, max: 100, def: 0, unit: '%', step: 5 }], params: { drivePct: 0, rpm: 0 } } }),
+
+    C({ slug: 'stepper-28byj48', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/28BYJ-48_unipolar_stepper_motor_with_ULN2003_driver.jpg?width=800', imgCredit: 'Photo: 28BYJ-48 unipolar stepper motor with ULN2003 driver.jpg by Kushagra Keshari · CC BY-SA 4.0 · Wikimedia Commons', name: '28BYJ-48 Stepper + ULN2003', cat: 'Actuators & Displays', aliases: ['stepper', '28byj-48', 'uln2003'],
+      voltage: '5V coils · 4-phase', summary: '5 V geared stepper: 4096 half-steps/rev through its 1:64 gearbox, driven via ULN2003 board.',
+      lead: 'The **28BYJ-48** is a 5 V unipolar stepper with an integral ~1:64 gearbox: 5.625° motor steps become ~0.09° at the shaft — 4096 half-steps per revolution, perfect for slow, precise positioning.',
+      how: 'Four coils are energized in sequence (half-step: 1000,1100,0100,0110,0010,0011,0001,1001 on IN1–IN4). The ULN2003 Darlington board sinks coil current (~80–100 mA/phase) and includes flyback diodes on COM.',
+      wiringNote: 'IN1–IN4 → four digital pins, +5V/GND to a stiff 5 V rail (USB through a hub helps), COM → +5 V. The motor connector is keyed — but pin order varies by clone.',
+      pins: [['IN1','IN1','digital','Phase 1 input'],['IN2','IN2','digital','Phase 2 input'],['IN3','IN3','digital','Phase 3 input'],['IN4','IN4','digital','Phase 4 input'],['VCC','+5V','power','5 V supply'],['GND','GND','power','Ground'],['COM','COM','power','Flyback common → +5 V']],
+      specs: [['Step angle','5.625° motor · 0.088° output'],['Gear','≈1:63.7'],['Resolution','4096 half-steps/rev'],['Coil','~50 Ω, 5 V']],
+      datasheet: { label: '28BYJ-48 + ULN2003 search', url: dk('28BYJ-48 stepper ULN2003 datasheet') },
+      sim: { behavior: 'stepper', w: 160, h: 120, controls: [
+        { id: 'stepRate', label: 'Step rate', min: -1000, max: 1000, def: 400, unit: 'steps/s', step: 50 }], params: { stepRate: 400, angle: 0 } } }),
+
+    C({ slug: 'ws2812b', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/Adafruit_NeoPixel_Digital_RGB.jpg?width=800', imgCredit: 'Photo: Adafruit NeoPixel Digital RGB.jpg by nabseguf · CC BY-SA 4.0 · Wikimedia Commons', name: 'WS2812B NeoPixel', cat: 'Actuators & Displays', aliases: ['ws2812b', 'neopixel', 'addressable led'],
+      voltage: '5V · 800 kbps data', summary: 'Addressable RGB LED: GRB bits at 800 kbps on one wire; each pixel re-shapes the signal downstream.',
+      lead: 'The **WS2812B** is an addressable RGB LED with a built-in controller: 24 bits (GRB order) at 800 kbps set its color, and it forwards the rest of the stream to the next pixel. One pin can drive a whole strip.',
+      how: 'Bit period is 1.25 µs; pulse widths encode 0s and 1s, a ≥280 µs low latches the frame. Each pixel draws ~1 mA idle and up to 60 mA at full white — power from a separate 5 V rail, data through a 220–470 Ω resistor.',
+      wiringNote: 'DIN ← MCU data pin (3.3 V logic usually passes VIH on 5 V power, borderline on some units — a level shifter is safer), DOUT → next pixel. Inject power every ~30 pixels on long strips.',
+      pins: [['5V','VDD','power','3.5–5.3 V supply'],['DIN','DIN','digital','Data in (800 kbps)'],['GND','GND','power','Ground'],['DOUT','DOUT','digital','Data out to next pixel']],
+      specs: [['Rate','800 kbps NRZ'],['Order','GRB, MSB first'],['Current','~1 mA idle · 60 mA full white/px'],['Supply','3.5–5.3 V']],
+      datasheet: { label: 'WS2812B Datasheet — Worldsemiconductor (PDF, verified)', url: 'https://cdn-shop.adafruit.com/datasheets/WS2812B.pdf' },
+      sim: { behavior: 'ws2812', w: 150, h: 90, controls: [
+        { id: 'hue', label: 'Hue', min: 0, max: 360, def: 200, unit: '°', step: 1 },
+        { id: 'brightness', label: 'Brightness', min: 0, max: 100, def: 80, unit: '%', step: 1 }], params: { hue: 200, brightness: 80 } } }),
+
+    /* ---------------- Passives & discrete ICs ---------------- */
+    C({ slug: 'resistor', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/Electronic-Axial-Lead-Resistors-Array.jpg?width=800', imgCredit: 'Photo: Electronic-Axial-Lead-Resistors-Array.jpg by Evan-Amos · Public domain · Wikimedia Commons', name: 'Resistor (family)', cat: 'Passive Components', aliases: ['resistor', 'ohm'], family: 'resistor',
+      voltage: 'Rated by power & voltage', summary: 'Limits current and sets voltages. Family base for 3,456+ generated value/tolerance/power/package variants.',
+      lead: 'A **resistor** opposes current flow — measured in ohms (Ω), following Ohm\u2019s law V = I·R. It is the most-produced electronic component on Earth, and its color bands (or SMD codes) spell its value.',
+      how: '4-band reading: digit, digit, multiplier, tolerance. 4.7 kΩ = yellow · violet · red · gold (47 × 100, ±5 %). Standard values follow the E24 series (24 per decade); power rating (⅛–2 W) must exceed I²R dissipation.',
+      wiringNote: 'Non-polarized. In LED circuits R = (Vsupply − Vf)/If. Pull-ups/pull-downs of 4.7–10 kΩ are the default for switches and open-drain buses.',
+      pins: [['1','Lead 1','signal','Terminal 1 (axial: left)',15,40],['2','Lead 2','signal','Terminal 2 (axial: right)',135,40]],
+      specs: [['Series','E24 (also E12, E96)'],['Tolerance','±1% (brown) · ±5% (gold)'],['Power','⅛ W – 2 W common'],['Temp coefficient','±50–200 ppm/°C']],
+      datasheet: { label: 'Vishay thick-film resistor datasheet', url: dk('thick film resistor datasheet') },
+      sim: { behavior: 'resistor', w: 150, h: 80, controls: [
+        { id: 'ohms', label: 'Resistance', min: 10, max: 1000000, def: 220, unit: 'Ω', step: 10, kind: 'logselect' }], params: { ohms: 220 } } }),
+
+    C({ slug: 'capacitor', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/Selection_of_capacitors.jpg?width=800', imgCredit: 'Photo: Selection of capacitors.jpg by WizardTim · CC BY 4.0 · Wikimedia Commons', name: 'Capacitor (family)', cat: 'Passive Components', aliases: ['capacitor', 'cap'], family: 'capacitor',
+      voltage: 'Rated WVDC by type', summary: 'Stores charge: ceramic, film and electrolytic families. Base for 4,000+ generated variants.',
+      lead: 'A **capacitor** stores energy in an electric field between two plates separated by a dielectric — it blocks DC, passes AC, and smooths power rails. Capacitance (farads) times resistance sets every RC time constant in electronics.',
+      how: 'Ceramic discs/SMD (pF–µF, code like 104 = 100 nF) suit decoupling; film types (nF–µF) are stable and low-loss; electrolytics (µF–mF) need polarity care and give bulk storage. Energy stored: E = ½CV².',
+      wiringNote: 'Electrolytics: stripe = negative, long leg = +, respect the voltage rating. Decoupling: 100 nF ceramic within millimetres of every IC supply pin.',
+      pins: [['+','Positive (+)','signal','Anode (electrolytic) / terminal 1',40,80],['-','Negative (−)','signal','Cathode (striped) / terminal 2',90,80]],
+      specs: [['Ceramic','pF–µF, C0G/X7R/Y5V'],['Electrolytic','µF–mF, polarized'],['Film','nF–10 µF'],['Energy','E = ½·C·V²']],
+      datasheet: { label: 'Capacitor family datasheets search', url: dk('ceramic capacitor datasheet 104') },
+      sim: { behavior: 'capacitor', w: 130, h: 90, controls: [
+        { id: 'chargeV', label: 'Charge voltage', min: 0, max: 12, def: 3, unit: 'V', step: 0.1 }], params: { chargeV: 3 } } }),
+
+    C({ slug: 'potentiometer', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/Potentiometer.jpg?width=800', imgCredit: 'Photo: Potentiometer.jpg by Iainf · CC BY 2.5 · Wikimedia Commons', name: 'Potentiometer', cat: 'Passive Components', aliases: ['pot', 'potentiometer', 'rotary pot'],
+      voltage: 'Divider element', summary: 'Three-terminal variable resistor: terminals + wiper. The analog-input training wheel.',
+      lead: 'A **potentiometer** is a resistor with a sliding contact (the wiper). Wired end-to-end across a supply it is a variable voltage divider — the canonical way to feed analog inputs during learning.',
+      how: 'Terminal-to-terminal resistance is fixed (e.g. 10 kΩ); the wiper picks a fraction along it: Vwiper = Vin · (wiper fraction). Linear taper is proportional; audio taper (log) suits volume controls.',
+      wiringNote: 'Outer lugs to +5 V and GND, middle lug (wiper) to A0. Used as a rheostat, wire wiper to one end so worn spots don\u2019t open-circuit.',
+      pins: [['1','Terminal 1','signal','End of resistive track',15,25],['2','Wiper','signal','Moving contact (output)',75,80],['3','Terminal 3','signal','Other end of track',135,25]],
+      specs: [['Common values','100 Ω – 1 MΩ'],['Taper','Linear (B) / Log (A)'],['Power','0.1–0.5 W typical pcb pots']],
+      datasheet: { label: 'Potentiometer search', url: dk('potentiometer datasheet') },
+      sim: { behavior: 'potentiometer', w: 150, h: 95, controls: [
+        { id: 'wiper', label: 'Wiper position', min: 0, max: 100, def: 50, unit: '%', step: 1 },
+        { id: 'totalOhms', label: 'Total resistance', min: 100, max: 100000, def: 10000, unit: 'Ω', step: 100 }], params: { wiper: 50, totalOhms: 10000 } } }),
+
+    C({ slug: 'pushbutton', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/5_x_Pushbuttons.jpg?width=800', imgCredit: 'Photo: 5 x Pushbuttons.jpg by oomlout · CC BY-SA 2.0 · Wikimedia Commons', name: 'Tactile Pushbutton', cat: 'Passive Components', aliases: ['button', 'pushbutton', 'tactile switch'],
+      voltage: 'Signal level', summary: 'Momentary switch: 6 mm tactile — two pin pairs, press bridges them. INPUT_PULLUP is your friend.',
+      lead: 'A **tactile pushbutton** is a momentary switch: press and its contacts connect; release and they spring open. The 6 × 6 mm through-hole variety has four legs in two internally-connected pairs.',
+      how: 'Left pair is one contact, right pair the other — press bridges left↔right. Inputs use INPUT_PULLUP: pin reads HIGH idle, LOW when pressed (button to GND). Mechanical bounce (~ms) needs software debounce or a hardware RC.',
+      wiringNote: 'Straddle the breadboard gap: left legs in the e-row, right legs in f-row, button body over the centre channel so press connects across the gap.',
+      pins: [['A1','A1','signal','Left contact (pair)',20,20],['A2','A2','signal','Left contact (pair)',20,60],['B1','B1','signal','Right contact (pair)',100,20],['B2','B2','signal','Right contact (pair)',100,60]],
+      specs: [['Style','6 × 6 mm tactile'],['Rating','50 mA / 12 V-ish (signal)'],['Life','~100k presses'],['Pairs','2 + 2 (internal bridge at rest per side)']],
+      datasheet: { label: 'Tactile switch datasheet search', url: dk('tactile pushbutton switch datasheet 6x6') },
+      sim: { behavior: 'button', w: 120, h: 80, controls: [
+        { id: 'pressed', label: 'Pressed', min: 0, max: 1, def: 0, unit: '', step: 1, kind: 'toggle' }], params: { pressed: 0 } } }),
+
+    C({ slug: 'ne555', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/NE555_DIP_%26_SOIC.jpg?width=800', imgCredit: 'Photo: NE555 DIP & SOIC.jpg by Swift.Hg · CC BY-SA 3.0 · Wikimedia Commons', name: 'NE555 Timer IC', cat: 'Passive Components', aliases: ['555', 'ne555', 'timer ic'],
+      voltage: '3–18V (bipolar) · 2–16V (CMOS TLC555)', summary: 'The eternal timer: astable blinker, monostable one-shot, PWM. f = 1.44/((RA+2RB)·C).',
+      lead: 'The **NE555** is the most successful integrated circuit ever made — a timer that oscillates, delays or pulses with two resistors and a capacitor. Designed by Hans Camenzind in 1971, it still ships by the hundred-million.',
+      how: 'Internally: a divider sets two comparator thresholds (⅓ and ⅔ of VCC) driving an SR latch and discharge transistor. Astable mode: f = 1.44/((RA+2RB)·C), duty = (RA+RB)/(RA+2RB). Monostable: output pulse = 1.1·R·C. Pin 5 (CTRL) lets you modulate thresholds — the PWM trick.',
+      wiringNote: 'Pins 2 and 6 tied together in astable mode. Pin 5 gets a 10 nF cap to GND. Bipolar 555 draws ~3–15 mA quiescent — use TLC555/LMC555 CMOS for battery work.',
+      pins: [['1','GND','power','Ground',0,25],['2','TRIG','digital','Trigger input (<⅓ VCC)',0,55],['3','OUT','digital','Output (≤200 mA bipolar)',0,85],['4','RESET','digital','Active-low reset (tie VCC if unused)',0,115],
+        ['5','CTRL','analog-in','Control voltage (⅔ VCC ref)',160,115],['6','THRESH','analog-in','Threshold input (⅔ VCC)',160,85],['7','DISCH','signal','Discharge (timing cap switch)',160,55],['8','VCC','power','Supply 3–18 V',160,25]],
+      specs: [['Supply','3–18 V (NE555)'],['Output current','±200 mA'],['Astable f','1.44/((RA+2RB)·C)'],['Monostable t','1.1·R·C']],
+      datasheet: { label: 'NE555 Datasheet — TI (PDF)', url: 'https://www.ti.com/lit/ds/symlink/ne555.pdf' },
+      sim: { behavior: 'ne555', w: 160, h: 140, controls: [
+        { id: 'raOhms', label: 'RA', min: 330, max: 470000, def: 1000, unit: 'Ω', step: 10, kind: 'logselect' },
+        { id: 'rbOhms', label: 'RB', min: 330, max: 470000, def: 47000, unit: 'Ω', step: 10, kind: 'logselect' },
+        { id: 'cFarad', label: 'Timing capacitor', min: 1e-7, max: 1e-3, def: 1e-5, unit: 'F', step: 1e-7, kind: 'logselect' }], params: { raOhms: 1000, rbOhms: 47000, cFarad: 1e-5 } } }),
+
+    C({ slug: 'sn74hc595', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/74HC595.jpg?width=800', imgCredit: 'Photo: 74HC595.jpg by Towel401 · Public domain · Wikimedia Commons', name: '74HC595 Shift Register', cat: 'Passive Components', aliases: ['74hc595', 'shift register'],
+      voltage: '2–6V logic', summary: 'Serial-in, 8 parallel-out: one data line becomes eight pins. Q0–Q7 + storage latch.',
+      lead: 'The **74HC595** turns three control wires into eight outputs: clock bits into SER, then pulse the storage register latch (RCLK) to update Q0–Q7 all at once — made for driving LED arrays.',
+      how: 'On each SRCLK rising edge, SER shifts into the internal register; each RCLK edge copies it to the output latch. Outputs can sink/source ~8 mA each (70 mA total). OE can tristate outputs; SER lives on pin 14.',
+      wiringNote: 'Tie OE and MR(SCLR) to sane levels (OE=GND, MR=VCC) or outputs float/reset. Daisy-chain Q7\u2019 to the next chip\u2019;s SER for 16, 24… outputs.',
+      pins: [['14','SER','digital','Serial data in'],['8','GND','power','Ground'],['16','VCC','power','2–6 V supply'],['11','SRCLK','digital','Shift register clock'],['12','RCLK','digital','Storage register clock (latch)'],['13','OE','digital','Output enable (active LOW)'],['15','Q0','digital','Parallel output 0'],['1','Q1','digital','Parallel output 1'],['2','Q2','digital','Parallel output 2'],['3','Q3','digital','Parallel output 3'],['4','Q4','digital','Parallel output 4'],['5','Q5','digital','Parallel output 5'],['6','Q6','digital','Parallel output 6'],['7','Q7','digital','Parallel output 7'],['9','Q7\u2019','digital','Serial out (daisy-chain)']],
+      specs: [['Outputs','8 parallel (Q0–Q7)'],['Supply','2–6 V'],['Output drive','±8 mA typ per pin'],['Speed','100 MHz class (HC14V?)']],
+      datasheet: { label: 'SN74HC595 Datasheet — TI (PDF)', url: 'https://www.ti.com/lit/ds/symlink/sn74hc595.pdf' },
+      sim: { behavior: 'shift', w: 170, h: 200, controls: [
+        { id: 'pattern', label: 'Output pattern (0–255)', min: 0, max: 255, def: 170, unit: '', step: 1 }], params: { pattern: 170 } } }),
+
+    C({ slug: 'transistor-2n2222', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/Generic_2N2222A.jpeg?width=800', imgCredit: 'Photo: Generic 2N2222A.jpeg by MarkMossGH · CC0 · Wikimedia Commons', name: '2N2222 NPN Transistor', cat: 'Passive Components', aliases: ['2n2222', 'bjt', 'npn'],
+      voltage: 'Vceo 30V · Ic 600mA', summary: 'The small-signal NPN workhorse: switches loads up to ~500 mA from a GPIO via a base resistor.',
+      lead: 'The **2N2222** is a general-purpose NPN bipolar transistor — the classic way to switch motors, relays and LEDs from a logic pin. A small base current (through ~1 kΩ) controls a collector current β (≈100–300×) larger.',
+      how: 'With Vce(sat) ≈0.2–0.3 V, the transistor acts as a closed switch when saturated (Ic ≈ 10×Ib). Base resistor: RB = (Vdrive − 0.7)/Ib. Collector resistor/load goes between +supply and collector; emitter to GND for low-side switching.',
+      wiringNote: 'TO-92 pinout (flat side facing you, legs down): collector, base, emitter. Clone pinouts vary — check the datasheet letter code. Always a flyback diode across inductive loads.',
+      pins: [['C','Collector','signal','Load to +supply through collector',30,90],['B','Base','signal','Control via base resistor (1 kΩ typ)',60,90],['E','Emitter','signal','To GND (low-side switch)',90,90]],
+      specs: [['Type','NPN BJT'],['Vceo','30 V'],['Ic max','600 mA (800 mA abs)'],['hFE','100–300'],['Package','TO-92']],
+      datasheet: { label: '2N2222A Datasheet — ST (PDF, verified)', url: 'https://www.st.com/resource/en/datasheet/CD00003223.pdf' },
+      sim: { behavior: 'transistor', w: 120, h: 100, controls: [
+        { id: 'baseDriveV', label: 'Base drive (via RB 1k)', min: 0, max: 5, def: 0, unit: 'V', step: 0.1 },
+        { id: 'beta', label: 'β (hFE)', min: 50, max: 400, def: 200, unit: '', step: 10 }], params: { baseDriveV: 0, beta: 200 } } }),
+
+    C({ slug: 'diode-1n4148', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/Diode_1n4148.jpg?width=800', imgCredit: 'Photo: Diode 1n4148.jpg by Vonvon · CC BY-SA 3.0 · Wikimedia Commons', name: '1N4148 Diode', cat: 'Passive Components', aliases: ['1n4148', 'diode'],
+      voltage: 'Vf ~0.7V · 75V/200mA', summary: 'Fast small-signal silicon diode: 0.7 V drop, nanosecond switching for logic and clamping.',
+      lead: 'The **1N4148** is a fast silicon switching diode: forward drop ~0.7 V, reverse rating 75–100 V, and ~4 ns reverse recovery. It\u2019s the default choice for signal steering, clamping and rectification at small currents.',
+      how: 'Current flows anode→cathode once anode exceeds cathode by ~0.6–0.7 V, following the exponential diode equation; beyond ~200–500 mA it heats and fails. The silver band marks the cathode.',
+      wiringNote: 'Band end = cathode (−). Across relay/motor coils (cathode to +rail) it eats flyback spikes. For rectifier/power use 1N400x; for drops below 0.3 V use Schottky (BAT54/SS14).',
+      pins: [['A','Anode','signal','Band-less end (current enters)',15,40],['K','Cathode (− band)','signal','Striped end (current exits)',135,40]],
+      specs: [['Vf','~0.7 V @ 10 mA'],['Vrrm','75–100 V'],['If max','200 mA (450 mA surge)'],['trr','~4 ns']],
+      datasheet: { label: '1N4148 Datasheet — Vishay (PDF, verified)', url: 'https://www.vishay.com/docs/81857/1n4148.pdf' },
+      sim: { behavior: 'diode', w: 150, h: 80, controls: [
+        { id: 'vf', label: 'Forward drop', min: 0.2, max: 1.2, def: 0.7, unit: 'V', step: 0.05 }], params: { vf: 0.7 } } }),
+
+    C({ slug: 'inductor', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/EC24_miniature_axial_inductors.jpg?width=800', imgCredit: 'Photo: EC24 miniature axial inductors.jpg by Retired electrician · CC0 · Wikimedia Commons', name: 'Inductor (family)', cat: 'Passive Components', aliases: ['inductor', 'coil', 'choke'], family: 'inductor',
+      voltage: 'Flux/current rated', summary: 'Stores energy in a magnetic field: opposes current change, filters switch-mode supplies.',
+      lead: 'An **inductor** stores energy in its magnetic field and resists changes in current (V = L·dI/dt). With capacitors it filters and tunes; in buck/boost converters it is the energy shuttle.',
+      how: 'SMD/axial codes read like resistor-ish mantissas with tolerance letters. Saturation current and DCR matter as much as inductance: too much current saturates the core and inductance collapses.',
+      wiringNote: 'Non-polarized (mostly). In a 555/MLCC world remember inductor self-resonance — above SRF it behaves capacitively.',
+      pins: [['1','Terminal 1','signal','Lead 1',15,40],['2','Terminal 2','signal','Lead 2',135,40]],
+      specs: [['Values','nH – mH'],['Core','Ferrite / air / powder'],['Limits','Saturation current, DCR']],
+      datasheet: { label: 'Inductor family search', url: dk('inductor datasheet ferrite') },
+      sim: { behavior: 'inductor', w: 150, h: 80, controls: [
+        { id: 'henry', label: 'Inductance', min: 1e-7, max: 0.1, def: 1e-3, unit: 'H', step: 1e-7, kind: 'logselect' }], params: { henry: 1e-3 } } }),
+
+    C({ slug: 'power-transformer', name: 'Power Transformer', cat: 'Passive Components', aliases: ['transformer', 'mains transformer', 'isolation transformer'],
+      voltage: 'Mains-isolated', summary: 'Two magnetically coupled windings: transfers AC energy at a turns ratio, galvanically isolated.',
+      lead: 'A **transformer** couples two windings through a shared magnetic core. Voltage ratio follows turns ratio (V₂/V₁ ≈ N₂/N₁); it passes AC only and isolates the secondary from mains earth.',
+      how: 'Pick primary voltage, secondary voltage and VA rating. Core saturation, inrush and regulation (voltage sag under load) are the practical limits — not the ideal turns ratio.',
+      wiringNote: 'Primary and secondary are isolated — never common a scope earth clip across both sides without checking.',
+      pins: [['P1', 'Primary 1', 'signal', 'Primary lead 1', 15, 40], ['P2', 'Primary 2', 'signal', 'Primary lead 2', 135, 40], ['S1', 'Secondary 1', 'signal', 'Secondary lead 1', 15, 110], ['S2', 'Secondary 2', 'signal', 'Secondary lead 2', 135, 110]],
+      specs: [['Primary', '230 V AC'], ['Secondary', '12 V AC'], ['Rating', '10 VA']],
+      datasheet: { label: 'Transformer search', url: dk('power transformer datasheet') },
+      sim: { behavior: 'none', w: 150, h: 150, controls: [], params: {} } }),
+
+    C({ slug: 'ferrite-bead', name: 'Ferrite Bead', cat: 'Passive Components', aliases: ['ferrite bead', 'ferrite core', 'emi bead', 'suppression bead'],
+      voltage: 'DC passes, HF blocked', summary: 'A lossy ferrite sleeve on a conductor: near-transparent at DC/low frequency, resistive to RF and spikes.',
+      lead: 'A **ferrite bead** is a one-turn inductor with a very lossy core. At DC it is just a wire; at tens–hundreds of MHz it dissipates EMI energy as heat instead of reflecting it.',
+      how: 'Read impedance at 100 MHz (e.g. 120 Ω @ 100 MHz). More turns raise impedance roughly with turns-squared at low frequency but add capacitance.',
+      wiringNote: 'Thread the noisy conductor (or both wires of a differential pair, opposite senses) once through the bead centre.',
+      pins: [['1', 'Terminal 1', 'signal', 'Lead 1', 15, 40], ['2', 'Terminal 2', 'signal', 'Lead 2', 135, 40]],
+      specs: [['Impedance', '120 Ω @ 100 MHz'], ['DC resistance', '< 0.1 Ω'], ['Current', '2 A']],
+      datasheet: { label: 'Ferrite bead search', url: dk('ferrite bead datasheet') },
+      sim: { behavior: 'none', w: 150, h: 80, controls: [], params: {} } }),
+
+    C({ slug: 'varistor-mov', name: 'Varistor (MOV)', cat: 'Passive Components', aliases: ['varistor', 'mov', 'metal oxide varistor', 'tvs', 'surge protector'],
+      voltage: 'Clamps above varistor voltage', summary: 'Voltage-dependent resistor: near-open below its clamping voltage, sinks large surge currents above it.',
+      lead: 'A **varistor (MOV)** is a zinc-oxide disc whose resistance collapses above a threshold voltage. Across a mains or signal line it diverts lightning/inductive surge energy to ground.',
+      how: 'Choose varistor voltage above your maximum working voltage (e.g. 275 VAC MOV for 230 VAC mains). Joules rating sets how much surge energy it can absorb before failing short.',
+      wiringNote: 'Wire directly across the protected line (+ fuse). MOVs degrade with every surge — protection is consumable.',
+      pins: [['1', 'Terminal 1', 'signal', 'Lead 1', 15, 40], ['2', 'Terminal 2', 'signal', 'Lead 2', 135, 40]],
+      specs: [['Varistor voltage', '620 V @ 1 mA'], ['Clamping', '1025 V'], ['Surge', '4500 A 8/20µs']],
+      datasheet: { label: 'Varistor search', url: dk('varistor MOV datasheet') },
+      sim: { behavior: 'none', w: 150, h: 80, controls: [], params: {} } }),
+
+    /* ---------------- Power & modules ---------------- */
+    C({ slug: 'lm7805', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/3-Terminal_regulator_7805_7905.jpg?width=800', imgCredit: 'Photo: 3-Terminal regulator 7805 7905.jpg · CC BY-SA 3.0 · Wikimedia Commons', name: 'LM7805 Voltage Regulator', cat: 'Power & Modules', aliases: ['7805', 'lm7805', 'voltage regulator'],
+      voltage: 'In 7–25V → Out 5V', summary: 'Linear 5 V regulator: simple and rugged, but (Vin−5)·I of heat — heatsink or switch to a buck.',
+      lead: 'The **LM7805** is a linear regulator that turns 7–25 V input into a clean 5 V output up to ~1–1.5 A. It throws away the difference as heat: P = (Vin − 5)·I, so 12 V in at 1 A means 7 W to dissipate.',
+      how: 'A series pass transistor plus error amplifier holds OUT at 5 V (±4 %) from IN pin 1, GND/tab pin 2, OUT pin 3 (TO-220). Needs 0.33 µF in / 0.1 µF out ceramics near the pins; dropout ≈2 V at 1 A.',
+      wiringNote: 'Tab is GND on 7805 (not always on other regulators!). Efficiency = 5/Vin; below ~7 V in it drops out of regulation.',
+      pins: [['1','IN','power','Input 7–25 V',20,80],['2','GND','power','Ground (tab)',60,80],['3','OUT','power','Regulated 5 V out',100,80]],
+      specs: [['Output','5 V ±4 %'],['Current','1–1.5 A'],['Input','7–25 V'],['Dropout','~2 V @ 1 A'],['Package','TO-220']],
+      datasheet: { label: 'µA7805 / µA78xx Datasheet — TI SLVS056 Rev. P (PDF, verified)', url: 'https://www.ti.com/lit/ds/slvs056/slvs056.pdf' },
+      sim: { behavior: 'regulator', w: 150, h: 110, controls: [
+        { id: 'vin', label: 'Input voltage', min: 5, max: 24, def: 12, unit: 'V', step: 0.1 },
+        { id: 'loadA', label: 'Load current', min: 0, max: 1.5, def: 0.5, unit: 'A', step: 0.05 }], params: { vin: 12, loadA: 0.5 } } }),
+
+    C({ slug: 'cell-18650', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/18650_and_21700_lithium_ion_battery_cell.jpg?width=800', imgCredit: 'Photo: 18650 and 21700 lithium ion battery cell.jpg by Sevenethics · CC0 · Wikimedia Commons', name: '18650 Li-ion Cell', cat: 'Power & Modules', aliases: ['18650', 'li-ion', 'battery cell'],
+      voltage: '3.7V nom · 4.2V max charge', summary: '3.7 V lithium cell, 2000–3500 mAh. Charge to 4.20 V max, never below ~2.5 V, protect or perish.',
+      lead: 'The **18650** is an 18 × 65 mm lithium-ion cell: 3.7 V nominal, 4.20 V fully charged, ~2.5 V empty, and 2000–3500 mAh in genuine cells. It powers everything from laptops to flashlights and ESP32 field nodes.',
+      how: 'Chemistry (NCA/NMC/LFP-cathode mixes) sets capacity vs drain: energy cells (NCR18650GA, 3500 mAh) vs power cells (INR18650-25R, 2500 mAh/20 A). Internal resistance 30–100 mΩ; coulomb counting tracks state of charge.',
+      wiringNote: 'Charge CC-CV to 4.20 V at 0.2–0.5C with a proper charger (TP4056) and protection. Never short, puncture, or charge below 0 °C. "9900 mAh" marketplace cells are fake.',
+      pins: [['+','Positive terminal','power','Button top, + wire in studio',170,45],['-','Negative terminal','power','Flat bottom, − wire',10,45]],
+      specs: [['Nominal','3.7 V'],['Charge max','4.20 V'],['Cutoff','2.5–3.0 V'],['Capacity','2000–3500 mAh (genuine)'],['Size','Ø18 × 65 mm']],
+      datasheet: { label: 'Panasonic NCR18650GA datasheet search', url: dk('NCR18650GA datasheet panasonic') },
+      sim: { behavior: 'battery', w: 190, h: 90, controls: [
+        { id: 'chargePct', label: 'Charge level', min: 0, max: 100, def: 80, unit: '%', step: 1 },
+        { id: 'loadMa', label: 'Load', min: 0, max: 3000, def: 250, unit: 'mA', step: 10 }], params: { chargePct: 80, loadMa: 250 } } }),
+
+    C({ slug: 'tp4056', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/TP4056_board_P1089956.jpg?width=800', imgCredit: 'Photo: TP4056 board P1089956.jpg by -stk · CC BY-SA 4.0 · Wikimedia Commons', name: 'TP4056 Charger Module', cat: 'Power & Modules', aliases: ['tp4056', 'li-ion charger'],
+      voltage: 'In 5V USB → 4.2V CC-CV', summary: '1 A linear Li-ion charger + DW01A protection module: Rprog sets current, CHRG/STDBY pins drive LEDs.',
+      lead: 'The **TP4056** module charges a single Li-ion cell from 5 V USB: constant-current up to ~1 A, then constant-voltage at 4.20 V, with termination at C/10. Modules add DW01A protection FETs on the OUT terminals.',
+      how: 'Charge current I ≈ 1200/Rprog(kΩ) mA (1 kΩ ≈ 1 A). Pins: TEMP, PROG, GND, VCC, BAT, STDBY (green, done), CHRG (red, charging, open-drain), CE. Trickle below 2.95 V, recharge at ~4.05 V.',
+      wiringNote: 'Load on OUT± while charging can starve termination (system current ≤ charge current). Load on BAT± bypasses protection — use a power-path charger for charge-and-run designs.',
+      pins: [['VCC','VCC (IN+)','power','USB 5 V in'],['BAT+','BAT+','power','Cell positive side'],['BAT-','BAT-','power','Cell negative side'],['OUT+','OUT+','power','Protected output +'],['OUT-','OUT-','power','Protected output −'],['GND','GND','power','Ground']],
+      specs: [['Input','4.0–8.0 V (5 V USB typ)'],['Charge','CC-CV 4.2 V ±1 %'],['Current','set by Rprog, ≤1 A'],['Protection','DW01A + FS8205 (module)']],
+      datasheet: { label: 'TP4056 datasheet search', url: dk('TP4056 datasheet') },
+      sim: { behavior: 'charger', w: 150, h: 110, controls: [
+        { id: 'cellPct', label: 'Cell charge', min: 0, max: 100, def: 35, unit: '%', step: 1 },
+        { id: 'inputV', label: 'USB input', min: 0, max: 8, def: 5, unit: 'V', step: 0.1 }], params: { cellPct: 35, inputV: 5 } } }),
+
+    C({ slug: 'hc-05', name: 'HC-05 Bluetooth Module', cat: 'Power & Modules', aliases: ['hc-05', 'hc05', 'bluetooth spp'],
+      voltage: '3.6–6V in · 3.3V logic', summary: 'Classic Bluetooth 2.0 SPP module (NOT BLE): UART bridge, AT-configurable master/slave.',
+      lead: 'The **HC-05** is a Bluetooth 2.0+EDR Serial Port Profile module — a wireless UART cable replacement. It is classic Bluetooth, not BLE (that is HM-10); phones almost universally support SPP on Android, iOS is restricted.',
+      how: 'Default 9600 baud 8N1; KEY high at boot enters AT mode at 38400 (AT+NAME/ROLE/UART…). Module core logic is 3.3 V; breakouts add a regulator so VCC accepts 3.6–6 V but TX→RX lines still need care from 5 V MCUs.',
+      wiringNote: 'TXD→MCU RX, RXD←MCU TX (divide 5 V down). STATE pin reports connection. Role changes persist in NVRAM.',
+      pins: [['VCC','VCC','power','3.6–6 V (breakout)'],['TXD','TXD','uart','Module TX → MCU RX'],['RXD','RXD','uart','Module RX ← MCU TX (3.3 V!)'],['STATE','STATE','digital','Connection indicator'],['KEY','KEY','digital','AT-mode strap (high at boot)'],['GND','GND','power','Ground']],
+      specs: [['Bluetooth','2.0+EDR SPP (Class 2, ~10 m)'],['Default baud','9600'],['AT baud','38400'],['Logic','3.3 V']],
+      datasheet: { label: 'HC-05 datasheet search', url: dk('HC-05 bluetooth module datasheet') },
+      sim: { behavior: 'bluetooth', w: 140, h: 110, controls: [
+        { id: 'connected', label: 'Phone connected', min: 0, max: 1, def: 0, unit: '', step: 1, kind: 'toggle' },
+        { id: 'baud', label: 'Baud', min: 9600, max: 115200, def: 9600, unit: '', step: 9600 }], params: { connected: 0, baud: 9600 } } }),
+
+    C({ slug: 'gps-neo6m', name: 'GPS NEO-6M Module', cat: 'Power & Modules', aliases: ['neo-6m', 'gps', 'u-blox'],
+      voltage: '3.3V core · breakout 3.3–5V · UART NMEA', summary: '50-channel GPS receiver streaming NMEA at 9600 baud. Needs sky view and an antenna.',
+      lead: 'The **NEO-6M** is a u-blox GPS receiver: 50 channels, ~2.5 m CEP accuracy, streaming $GPGGA/$GPRMC NMEA sentences over UART at 9600 baud by default.',
+      how: 'The chip tracks GPS L1 C/A signals down to −161 dBm; a ceramic patch antenna and backup battery (V_BCKP) speed time-to-first-fix. NEO-M9N upgrades to multi-GNSS 92 channels.',
+      wiringNote: 'TX→MCU RX. No fix indoors/behind foil — test near a window. Baud/config persist via u-center (UBX-CFG) on supporting firmware.',
+      pins: [['VCC','VCC','power','3.3–5 V (breakout)'],['TX','TX','uart','NMEA out → MCU RX'],['RX','RX','uart','Config in ← MCU TX'],['PPS','PPS','digital','1 pulse-per-second timing'],['GND','GND','power','Ground']],
+      specs: [['Channels','50'],['Update','1 Hz (configurable)'],['Sensitivity','−161 dBm tracking'],['Accuracy','~2.5 m CEP'],['Interface','UART NMEA 9600']],
+      datasheet: { label: 'u-blox NEO-6M datasheet search', url: dk('NEO-6M u-blox datasheet') },
+      sim: { behavior: 'gps', w: 140, h: 110, controls: [
+        { id: 'lat', label: 'Latitude', min: -90, max: 90, def: 51.5, unit: '°', step: 0.0001 },
+        { id: 'lon', label: 'Longitude', min: -180, max: 180, def: 0, unit: '°', step: 0.0001 },
+        { id: 'sats', label: 'Satellites tracked', min: 0, max: 20, def: 9, unit: '', step: 1 }], params: { lat: 51.5, lon: 0, sats: 9 } } }),
+
+    C({ slug: 'rfid-rc522', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/RFID-RC522_photo.jpg?width=800', imgCredit: 'Photo: RFID-RC522 photo.jpg by Giacomo Alessandroni · CC BY-SA 4.0 · Wikimedia Commons', name: 'RC522 RFID Module', cat: 'Power & Modules', aliases: ['rc522', 'rfid', 'mfrc522', 'nfc'],
+      voltage: '3.3V ONLY · SPI', summary: '13.56 MHz MIFARE reader (NXP MFRC522). 3.3 V only — a 5 V pin will kill it.',
+      lead: 'The **RC522** reads and writes 13.56 MHz ISO 14443-A cards (MIFARE Classic/Ultralight, NTAG) over SPI by default. Read range with the PCB antenna is a few centimetres.',
+      how: 'The MFRC522 generates the RF field, modulates for transmit, and demodulates responses; the host MCU drives registers over SPI (also I2C/UART modes). IRQ signals card presence; crypto in Classic cards stops at Crypto1 weaknesses — fine for hobby locks.',
+      wiringNote: '**3.3 V only, not 5 V tolerant** — power and logic. SDA pin on the module = SS/CS. Antenna keep-out: no metal behind the board.',
+      pins: [['SDA','SDA (SS)','spi','SPI chip-select'],['SCK','SCK','spi','SPI clock'],['MOSI','MOSI','spi','SPI MOSI'],['MISO','MISO','spi','SPI MISO'],['IRQ','IRQ','digital','Interrupt request'],['GND','GND','power','Ground'],['RST','RST','digital','Reset'],['3.3V','3.3V','power','3.3 V supply ONLY']],
+      specs: [['Frequency','13.56 MHz'],['Standards','ISO 14443 A'],['Interface','SPI default (I2C/UART selectable)'],['Range','~3–10 cm']],
+      datasheet: { label: 'MFRC522 Datasheet — NXP (PDF)', url: dk('MFRC522 NXP datasheet') },
+      sim: { behavior: 'rfid', w: 170, h: 120, controls: [
+        { id: 'cardPresent', label: 'Card presented', min: 0, max: 1, def: 0, unit: '', step: 1, kind: 'toggle' }], params: { cardPresent: 0 } } }),
+
+    C({ slug: 'ds3231', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/DS3231_based_RTC_module.jpg?width=800', imgCredit: 'Photo: DS3231 based RTC module.jpg by Suyash.dwivedi · CC BY-SA 4.0 · Wikimedia Commons', name: 'DS3231 RTC Module', cat: 'Power & Modules', aliases: ['ds3231', 'rtc', 'real time clock'],
+      voltage: '2.3–5.5V · I2C 0x68', summary: 'Temperature-compensated real-time clock (±2 ppm): coin-cell backed, I2C, alarm + 1 Hz output.',
+      lead: 'The **DS3231** is a precision real-time clock with an internal temperature-compensated crystal (±2 ppm ≈ ±1 minute/year), buffered I2C time registers, an alarm and a CR2032 backup that keeps time through outages.',
+      how: 'Time/date live in BCD registers 00h–12h at I2C 0x68. The TCXO trims against temperature; aging offset register fine-tunes frequency. SQW/INT pin outputs 1 Hz, alarm interrupt, or square waves.',
+      wiringNote: 'ZS-042 modules fit a charging diode next to the CR2032 (non-rechargeable!) — remove the diode or fit LIR2032. Pull-ups 4.7 kΩ.',
+      pins: [['VCC','VCC','power','2.3–5.5 V supply'],['GND','GND','power','Ground'],['SDA','SDA','i2c','I2C data (0x68)'],['SCL','SCL','i2c','I2C clock'],['SQW','SQW/INT','digital','1 Hz / alarm interrupt']],
+      specs: [['Accuracy','±2 ppm (−40…+85 °C)'],['Address','I2C 0x68'],['Backup','CR2032 (VBAT)'],['Outputs','1 Hz, alarms, 32 kHz']],
+      datasheet: { label: 'DS3231 Datasheet — ADI (PDF)', url: dk('DS3231 Maxim datasheet') },
+      sim: { behavior: 'rtc', w: 140, h: 100, controls: [
+        { id: 'fastDays', label: 'Clock drift demo: days simulated', min: 0, max: 365, def: 30, unit: 'days', step: 1 }], params: { fastDays: 30 } } }),
+
+    C({ slug: 'lm358', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/LM358_low-cost_op_amp.jpg?width=800', imgCredit: 'Photo: LM358 low-cost op amp.jpg by Retired electrician · CC0 · Wikimedia Commons', name: 'LM358 Dual Op-Amp', cat: 'Passive Components', aliases: ['lm358', 'op-amp', 'opamp'],
+      voltage: '3–32V single supply (or ±1.5–16V)', summary: 'Dual general-purpose op-amp that works on a single 5 V rail — follower, amplifier, comparator-ish.',
+      lead: 'The **LM358** is a dual operational amplifier designed for single-supply operation: it accepts inputs at ground level and drives its output to within ~1.5 V of the positive rail.',
+      how: 'Each channel is a differential amplifier with huge open-loop gain (~100 dB). With negative feedback the gain becomes the resistor ratio — follower (×1), non-inverting 1+Rf/R1, or inverting −Rf/R1. The output cannot reach the top rail: on 5 V it saturates near 3.5 V.',
+      wiringNote: 'Single supply: pin 8 → +5 V, pin 4 → GND. Unused half: wire as a follower to GND — never leave inputs floating.',
+      pins: [['1','OUT1','analog-out','Channel A output',0,28],['2','IN1−','analog-in','Channel A inverting input',0,60],['3','IN1+','analog-in','Channel A non-inverting input',0,92],['4','GND (VEE)','power','Ground / negative rail',0,124],
+        ['5','IN2+','analog-in','Channel B non-inverting input',170,124],['6','IN2−','analog-in','Channel B inverting input',170,92],['7','OUT2','analog-out','Channel B output',170,60],['8','VCC','power','Positive supply 3–32 V',170,28]],
+      specs: [['Channels','2 (dual)'],['Supply','3–32 V single'],['GBW','~1 MHz'],['Slew','0.3 V/µs'],['Output swing','0 V … VCC−1.5 V'],['Package','DIP-8 / SOIC-8']],
+      datasheet: { label: 'LM358 Datasheet — TI (PDF)', url: 'https://www.ti.com/lit/ds/symlink/lm358.pdf' },
+      sim: { behavior: 'opamp', w: 170, h: 150, controls: [], params: { gain: 100000, headroom: 1.5 } } }),
+
+    C({ slug: 'lm393', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/DOV-1X_-_National_Semiconductor_LM393N_on_printed_circuit_board-9800.jpg?width=800', imgCredit: 'Photo: DOV-1X - National Semiconductor LM393N on printed circuit board-9800.jpg by Raimond Spekking · CC BY-SA 4.0 · Wikimedia Commons', name: 'LM393 Comparator', cat: 'Passive Components', aliases: ['lm393', 'comparator'],
+      voltage: '2–36V · open-collector out', summary: 'Dual comparator with open-collector outputs: it can only pull DOWN — add a pull-up resistor to read HIGH.',
+      lead: 'The **LM393** is a dual voltage comparator: each channel compares two inputs and yanks its output transistor on or off. The output is open-collector — it sinks current to ground or lets go high-impedance.',
+      how: 'If IN+ > IN− the output transistor is off and an external pull-up resistor holds the line high; if IN+ < IN− it conducts and pulls the line low. Without a pull-up the "high" state floats — the classic LM393 trap, faithfully simulated.',
+      wiringNote: 'Wire a 1–10 kΩ pull-up from OUT to VCC. Pinout matches the LM358 (DIP-8 pin-compatible swap).',
+      pins: [['1','OUT1','digital','Channel A open-collector output',0,28],['2','IN1−','analog-in','Channel A inverting input',0,60],['3','IN1+','analog-in','Channel A non-inverting input',0,92],['4','GND','power','Ground',0,124],
+        ['5','IN2+','analog-in','Channel B non-inverting input',170,124],['6','IN2−','analog-in','Channel B inverting input',170,92],['7','OUT2','digital','Channel B open-collector output',170,60],['8','VCC','power','Supply 2–36 V',170,28]],
+      specs: [['Channels','2 (dual)'],['Output','Open-collector sink'],['Supply','2–36 V single'],['Hysteresis','None (add feedback R)'],['Package','DIP-8 / SOIC-8']],
+      datasheet: { label: 'LM393 Datasheet — TI (PDF)', url: 'https://www.ti.com/lit/ds/symlink/lm393.pdf' },
+      sim: { behavior: 'comparator', w: 170, h: 150, controls: [], params: { onOhms: 150 } } }),
+
+    C({ slug: 'tl431', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/TL431_(TI)_in_TO-92.jpg?width=800', imgCredit: 'Photo: TL431 (TI) in TO-92.jpg by Retired electrician · CC0 · Wikimedia Commons', name: 'TL431 Programmable Reference', cat: 'Power & Modules', aliases: ['tl431', 'voltage reference', 'shunt regulator'],
+      voltage: 'Cathode 2.5–36V · REF 2.495V', summary: 'The adjustable shunt reference: two resistors set any voltage from 2.495 V to 36 V.',
+      lead: 'The **TL431** is a three-terminal adjustable shunt voltage reference. It sinks whatever current needed to hold its cathode at V_REF·(1+R1/R2) — with REF internally fixed at 2.495 V.',
+      how: 'Wire REF to a divider tap off the cathode node: Vout = 2.495·(1 + R1/R2), where R1 goes cathode→REF and R2 REF→GND (anode). REF tied straight to cathode gives the plain 2.495 V reference. Cathode current must stay ~1–100 mA (bias through a resistor from a higher rail).',
+      wiringNote: 'Series resistor from supply to cathode sets bias current. At 12 V → 5 V/10 mA: (12−5)/0.01 = 700 Ω.',
+      pins: [['K','Cathode (K)','power','Regulated node (to + via bias R)',0,26],['REF','REFENSE (REF)','analog-in','Internal 2.495 V reference tap',0,62],['A','Anode (A)','power','To GND',140,45]],
+      specs: [['Reference','2.495 V ±1% typ'],['Range','2.5–36 V (divider-set)'],['Cathode current','1–100 mA'],['Packages','TO-92 / SOT-23']],
+      datasheet: { label: 'TL431 Datasheet — TI (PDF)', url: 'https://www.ti.com/lit/ds/symlink/tl431.pdf' },
+      sim: { behavior: 'shunt-regulator', w: 140, h: 95, controls: [], params: { vref: 2.495, shuntOhms: 8 } } }),
+
+    C({ slug: 'ds18b20', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/SparkFun_DS18B20_1.jpg?width=800', imgCredit: 'Photo: SparkFun DS18B20 1.jpg by SparkFun Electronics · CC BY 2.0 · Wikimedia Commons', name: 'DS18B20 Temperature Sensor', cat: 'Sensors', aliases: ['ds18b20', '1-wire temperature', 'one wire'],
+      voltage: '3.0–5.5V · 1-Wire', summary: 'Digital thermometer on the 1-Wire bus: −55…+125 °C, 9–12 bit, parasite-power capable, many sensors share one pin.',
+      lead: 'The **DS18B20** is a digital thermometer talking the Dallas/Maxim **1-Wire** protocol: every chip carries a unique 64-bit ROM code, so dozens can share a single data line with a 4.7 kΩ pull-up.',
+      how: 'After a reset/presence handshake the host issues commands (Convert T 0x44, Read Scratchpad 0xBE). Conversion takes up to 750 ms at 12-bit resolution. In parasite-power mode the chip steals power from the data line through a capacitor — no VCC wire needed, but the bus needs a strong pull-up during conversion.',
+      wiringNote: 'TO-92 (flat facing you): GND, DQ, VCC. Resolution is configurable 9–12 bit — 12-bit costs 750 ms per reading.',
+      pins: [['GND','GND','power','Ground',20,90],['DQ','DQ (1-Wire)','signal','Data line, 4.7 kΩ pull-up to VCC',60,90],['VDD','VDD','power','3.0–5.5 V (or parasite power)',100,90]],
+      specs: [['Range','−55…+125 °C'],['Accuracy','±0.5 °C (−10…+85 °C)'],['Resolution','9–12 bit (0.0625 °C @12)'],['Conversion','≤750 ms @12-bit'],['IDs','64-bit ROM per chip'],['Supply','3.0–5.5 V']],
+      datasheet: { label: 'DS18B20 Datasheet — Analog Devices (PDF)', url: 'https://www.analog.com/media/en/technical-documentation/data-sheets/ds18b20.pdf' },
+      sim: { behavior: 'sensor-env', w: 120, h: 105, controls: [
+        { id: 'tempC', label: 'Temperature', min: -20, max: 80, def: 22, unit: '°C', step: 0.5 }], params: { tempC: 22 } } }),
+
+    C({ slug: 'vl53l0x', name: 'VL53L0X Time-of-Flight', cat: 'Sensors', aliases: ['vl53l0x', 'tof', 'lidar'],
+      voltage: '2.6–3.5V · I2C 0x29', summary: 'Laser ToF distance sensor: 3 cm–2 m ranged by timing 940 nm photons, I2C 0x29.',
+      lead: 'The **VL53L0X** measures distance by direct time-of-flight: it pulses a 940 nm VCSEL and times the returning photons with single-photon avalanche diodes — millimetre-ish precision to 2 m in a fingernail-sized module.',
+      how: 'An ST-provided tuning sequence configures the SPAD timing; range results land in registers over I2C (default 0x29, remappable via XSHUT for multi-sensor setups). Accuracy degrades on dark/angled surfaces and in sunlight — returned signal-rate (kC), not just distance, tells you trust.',
+      wiringNote: 'Breakouts add a regulator (3.3–5 V in) but I2C stays 3.3 V. XSHUT is active-low shutdown/enable per sensor.',
+      pins: [['VCC','VCC','power','2.6–3.5 V (breakout up to 5 V)',10,95],['GND','GND','power','Ground',45,95],['SCL','SCL','i2c','I2C clock',80,95],['SDA','SDA','i2c','I2C data (0x29)',115,95],['XSHUT','XSHUT','digital','Shutdown control (active-low)',150,95]],
+      specs: [['Range','0.03–2 m (88% white)'],['Accuracy','±3% typical'],['FOV','25°'],['Interface','I2C 0x29'],['Supply','2.6–3.5 V chip']],
+      datasheet: { label: 'VL53L0X Datasheet — ST (PDF, verified)', url: 'https://www.st.com/resource/en/datasheet/vl53l0x.pdf' },
+      sim: { behavior: 'sensor-distance', w: 170, h: 110, controls: [
+        { id: 'distanceCm', label: 'Distance to target', min: 3, max: 200, def: 80, unit: 'cm', step: 1 }], params: { distanceCm: 80 } } }),
+
+    C({ slug: 'ky040-rotary-encoder', name: 'KY-040 Rotary Encoder', cat: 'Sensors', aliases: ['ky-040', 'rotary encoder', 'encoder'],
+      voltage: '3.3–5V · quadrature out', summary: 'Detented knob encoder: CLK/DT quadrature pulses per detent plus a push switch. Relative position only.',
+      lead: 'The **KY-040** module turns a knob into digital pulses: two channels (CLK/DT) in quadrature — whichever leads tells direction — at ~20–30 detents per revolution, plus a pushbutton.',
+      how: 'Gray-code quadrature: stepping CW makes CLK lead DT by 90°. Count edges (interrupt on CLK, sample DT) for relative turns — there is no absolute position and no power-on reference. Contact bounce needs a few-ms debounce or state-table decoding.',
+      wiringNote: 'CLK→interrupt pin, DT→digital, SW→digital with pull-up (active-low), + to 3.3/5 V, GND. Pull-ups 10 kΩ standard.',
+      pins: [['CLK','CLK (A)','digital','Quadrature channel A',0,20],['DT','DT (B)','digital','Quadrature channel B',0,45],['SW','SW (push)','digital','Pushbutton (active-low)',0,70],['GND','GND','power','Ground',0,95],['VCC','VCC (+)','power','3.3–5 V supply',140,60]],
+      specs: [['Detents','~20–30 / revolution'],['Output','Quadrature CLK/DT + switch'],['Supply','3.3–5 V'],['Switch','Active-low, pull-up']],
+
+      datasheet: { label: 'KY-040 module datasheet search', url: dk('KY-040 rotary encoder module datasheet') },
+      sim: { behavior: 'encoder', w: 150, h: 110, controls: [
+        { id: 'detents', label: 'Net detents turned', min: -200, max: 200, def: 0, unit: '', step: 1 },
+        { id: 'pressed', label: 'Knob pressed (SW)', min: 0, max: 1, def: 0, unit: '', step: 1, kind: 'toggle' }], params: { detents: 0, pressed: 0 } } }),
+
+    C({ slug: 'adxl345', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/SparkFun_Triple-Axis-Accelerometer-Breakout_ADXL345_09836-_01c.jpg?width=800', imgCredit: 'Photo: SparkFun Triple-Axis-Accelerometer-Breakout ADXL345 09836- 01c.jpg by SparkFun · CC BY 2.0 · Wikimedia Commons', name: 'ADXL345 Accelerometer', cat: 'Sensors', aliases: ['adxl345', 'accelerometer'],
+      voltage: '2.0–3.6V chip · I2C/SPI', summary: '3-axis MEMS accelerometer ±2/4/8/16 g over I2C (0x53) or SPI — tilt, tap, free-fall.',
+      lead: 'The **ADXL345** is Analog Devices\u2019 3-axis MEMS accelerometer: 13-bit measurements to ±16 g, activity/tap/free-fall interrupts, and a 32-deep FIFO, over I2C or SPI.',
+      how: 'Proof masses on three axes deflect with acceleration (gravity included: tilt is just the gravity vector rotating through the axes). Registers stream at up to ±3200 Hz; DEVID 0xE5 at 0x00 confirms wiring. Like all MEMS, uncalibrated offset is several mg — zero it at rest.',
+      wiringNote: 'Chip is 3.3 V max (most breakouts add regulation). I2C address 0x53 (SA0 low) or 0x54.',
+      pins: [['VCC','VCC','power','2.0–3.6 V (breakout may accept 5 V)'],['GND','GND','power','Ground'],['SCL','SCL / SCK','i2c','I2C clock or SPI clock'],['SDA','SDA / SDI','i2c','I2C data or SPI MOSI'],['CS','CS','spi','SPI chip-select (GND = I2C mode)'],['INT1','INT1','digital','Activity/tap interrupt']],
+      specs: [['Axes','3 (X/Y/Z)'],['Ranges','±2/4/8/16 g'],['Resolution','13-bit full-res'],['Address','I2C 0x53/0x54'],['Supply','2.0–3.6 V']],
+      datasheet: { label: 'ADXL345 Datasheet — Analog Devices (PDF)', url: 'https://www.analog.com/media/en/technical-documentation/data-sheets/ADXL345.pdf' },
+      sim: { behavior: 'sensor-imu', w: 140, h: 100, controls: [
+        { id: 'tiltDeg', label: 'Tilt angle', min: -90, max: 90, def: 0, unit: 'deg', step: 1 },
+        { id: 'spinDps', label: 'Spin rate', min: -250, max: 250, def: 0, unit: '°/s', step: 5 }], params: { tiltDeg: 0, spinDps: 0 } } }),
+
+    C({ slug: 'thermistor-ntc', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/NTC_bead.jpg?width=800', imgCredit: 'Photo: NTC bead.jpg by Ansgar Hellwig · CC BY-SA 2.0 de · Wikimedia Commons', name: 'NTC Thermistor 10 kΩ B3950', cat: 'Sensors', aliases: ['thermistor', 'ntc', 'temperature divider'],
+      voltage: 'Passive · divider element', summary: 'Negative-tempco resistor: 10 kΩ at 25 °C, ~3.6 kΩ at 50 °C. The beta equation turns resistance into temperature.',
+      lead: 'An **NTC thermistor** is a resistor whose value falls predictably with temperature. The common 10 kΩ/B3950 part is 33.6 kΩ at 0 °C and 3.6 kΩ at 50 °C — pair it with a fixed 10 kΩ in a divider and read temperature to ±0.5 °C.',
+      how: 'R(T) = R₀·exp(B·(1/T − 1/T₀)) with R₀ = 10 kΩ at T₀ = 298.15 K and B ≈ 3950 K. Firmware inverts it: measure the divider voltage, recover R, then T = 1/(1/T₀ + ln(R/R₀)/B). Keep divider current under ~2.5 mW dissipation or the bead heats itself.',
+      wiringNote: 'Non-polarized. Thermistor on top to VCC, 10 kΩ to GND gives voltage rising with temperature.',
+      pins: [['1','Lead 1','signal','Terminal 1 (no polarity)',0,40],['2','Lead 2','signal','Terminal 2 (no polarity)',120,40]],
+      specs: [['R @25 °C','10 kΩ ±1–5%'],['Beta','3950 K typical'],['Range','−40…+125 °C (part-dep.)'],['Self-heat','keep P < ~2.5 mW']],
+      datasheet: { label: 'NTC thermistor datasheet search', url: dk('NTC thermistor 10k B3950 datasheet') },
+      sim: { behavior: 'thermistor', w: 120, h: 80, controls: [
+        { id: 'tempC', label: 'Temperature', min: -20, max: 100, def: 25, unit: '°C', step: 0.5 }], params: { tempC: 25, r0: 10000, beta: 3950 } } }),
+
+    C({ slug: '74hc165', name: '74HC165 Parallel-In Shift Register', cat: 'Passive Components', aliases: ['74hc165', 'shift register input'],
+      voltage: '2–6V logic', summary: 'Mirror of the 74HC595: 8 parallel inputs become one serial line — 8 switches/pins cost 3 MCU wires.',
+      lead: 'The **74HC165** is an 8-bit parallel-in/serial-out shift register. Pulse SH/LD low to load eight parallel inputs, then clock them out one by one on QH — H first, A last.',
+      how: 'While SH/LD is low the parallel data loads and clock is inhibited; each CLK rising edge (CLKINH held low) shifts toward QH. QH\u2032 is the complementary serial output for daisy-chaining.',
+      wiringNote: 'Tie CLKINH and SER to GND if unused. Sample once per load frame so switch bounce settles between frames. Decouple 100 nF.',
+      pins: [['1','SH/LD','digital','Load inputs (active LOW)',0,20],['2','CLK','digital','Shift clock (rising edge)',0,42],['3','SER','digital','Serial data in (chain)',0,64],['4','A','digital','Parallel input A',0,86],['5','B','digital','Parallel input B',0,108],['6','C','digital','Parallel input C',0,130],['7','D','digital','Parallel input D',0,152],['8','GND','power','Ground',0,174],
+        ['9','E','digital','Parallel input E',170,174],['10','F','digital','Parallel input F',170,152],['11','G','digital','Parallel input G',170,130],['12','H','digital','Parallel input H (out first)',170,108],['13','QH','digital','Serial out (H first)',170,86],['14','QH\u2032','digital','Complementary serial out',170,64],['15','CLKINH','digital','Clock inhibit (tie GND)',170,42],['16','VCC','power','2–6 V supply',170,20]],
+      specs: [['Function','8-bit PISO shift register'],['Supply','2–6 V'],['Clock max','~24 MHz @5V'],['Output drive','±4 mA typ'],['Package','DIP-16 / SOIC-16']],
+      datasheet: { label: 'SN74HC165 Datasheet — TI (PDF, verified)', url: 'https://www.ti.com/lit/ds/symlink/sn74hc165.pdf' },
+      sim: { behavior: 'shift-in', w: 170, h: 200, controls: [{ id: 'pattern', label: 'Parallel input pattern (A=LSB)', min: 0, max: 255, def: 181, unit: '', step: 1 }], params: { pattern: 181 } } }),
+
+    C({ slug: 'max7219', name: 'MAX7219 LED Display Driver', cat: 'Actuators & Displays', aliases: ['max7219', 'led driver'],
+      voltage: '4.5–5.5V · 3-wire serial', summary: 'Drives 8 seven-segment digits or an 8×8 LED matrix from 3 wires — multiplexing and brightness in hardware.',
+      lead: 'The **MAX7219** drives eight 7-segment digits or an 8×8 LED matrix from a simple 3-wire serial link, handling multiplexing, segment decoding and brightness internally.',
+      how: 'While CS is low, bits enter DIN on CLK rising edges; raising CS latches a 16-bit word (address + data): decode mode, intensity, scan limit, shutdown. One chip multiplexes all digits at ~800 Hz+. Segment current is set by RSET on the module.',
+      wiringNote: 'Module VCC is 5 V — 3.3 V logic is borderline on some units (level-shift to be safe). Add 10 µF + 100 nF at VCC; matrix current bursts are real.',
+      pins: [['VCC','VCC','power','4.5–5.5 V supply'],['GND','GND','power','Ground'],['DIN','DIN','spi','Serial data in'],['CS','CS / LOAD','spi','Latch on rising CS'],['CLK','CLK','spi','Serial clock'],['DOUT','DOUT','digital','Chain to next DIN']],
+      specs: [['Drives','8-digit 7-seg or 8×8 matrix'],['Serial','16-bit words'],['Intensity','16 levels'],['Supply','4.5–5.5 V']],
+      datasheet: { label: 'MAX7219/MAX7221 Datasheet — Analog Devices (PDF)', url: 'https://www.analog.com/media/en/technical-documentation/data-sheets/max7219-max7221.pdf' },
+      sim: { behavior: 'max7219', w: 170, h: 120, controls: [{ id: 'value', label: 'Displayed value', min: 0, max: 9999, def: 1234, unit: '', step: 1 }, { id: 'brightness', label: 'Intensity', min: 0, max: 15, def: 8, unit: '', step: 1 }], params: { value: 1234, brightness: 8 } } }),
+
+    C({ slug: 'tm1637', name: 'TM1637 4-Digit Display Module', cat: 'Actuators & Displays', aliases: ['tm1637', '7 segment display'],
+      voltage: '3.3–5V · CLK/DIO 2-wire', summary: 'Runs four-digit seven-segment clock displays over just two wires (CLK/DIO — not I2C, despite looking like it).',
+      lead: 'The **TM1637** is a cheap LED-driver chip that runs four-digit seven-segment displays over two wires. Its bus mimics I2C timing but is proprietary — there is no address byte.',
+      how: 'The host writes segment data per digit (with ACK), then a display-control byte 0x88|brightness turns it on. The colon point is a bit in digit 3\u2019s data byte. Key-scan exists on-chip but most modules don\u2019t expose it.',
+      wiringNote: 'CLK/DIO usually work with MCU internal pull-ups; add 4.7 kΩ for long wires. Power at your logic voltage class (3.3 or 5 V).',
+      pins: [['CLK','CLK','digital','Clock (proprietary, not I2C)'],['DIO','DIO','signal','Data with ACK'],['VCC','VCC','power','3.3–5 V'],['GND','GND','power','Ground']],
+      specs: [['Digits','4 on module'],['Interface','CLK/DIO proprietary'],['Brightness','8 levels'],['Supply','3.3–5 V module']],
+      datasheet: { label: 'TM1637 Datasheet — Titan Micro via LCSC (PDF, verified)', url: 'https://datasheet.lcsc.com/datasheet/pdf/02336ea48ea44ca18c72517dd3cb7b47.pdf?productCode=C318791' },
+      sim: { behavior: 'tm1637', w: 160, h: 100, controls: [{ id: 'value', label: 'Displayed value', min: 0, max: 9999, def: 1200, unit: '', step: 1 }, { id: 'brightness', label: 'Brightness', min: 0, max: 7, def: 5, unit: '', step: 1 }], params: { value: 1200, brightness: 5 } } }),
+
+    C({ slug: 'l293d', name: 'L293D Quad Half-H Driver', cat: 'Passive Components', aliases: ['l293d', 'motor driver ic'],
+      voltage: 'Logic 4.5–7V · motor 4.5–36V', summary: 'Two full H-bridges in a DIP-16: run two DC motors at 600 mA/channel from logic pins.',
+      lead: 'The **L293D** is a quad half-H driver: two full H-bridges that let a microcontroller run two DC motors with direction and PWM speed pins.',
+      how: 'Per bridge: EN high + IN1\u2260IN2 drives one way, IN1=IN2 brakes, EN low coasts — PWM the EN pin for speed. The D suffix adds internal clamp diodes, but Darlington outputs still drop ~1.4 V per side and heat up.',
+      wiringNote: 'Tie ALL GND pins (4, 5, 12, 13). VCC1 (pin 16) is 5 V logic, VCC2 (pin 8) is the motor rail — don\u2019t confuse them. Bulk cap at VCC2, common ground.',
+      pins: [['1','1EN','pwm','Enable bridge A'],['2','1IN','digital','Direction A1'],['3','1OUT','signal','Motor A +'],['4','GND','power','Ground'],['5','GND','power','Ground'],['6','2OUT','signal','Motor A \u2212'],['7','2IN','digital','Direction A2'],['8','VCC2','power','Motor supply 4.5–36 V'],['9','2EN','pwm','Enable bridge B'],['10','3IN','digital','Direction B1'],['11','3OUT','signal','Motor B +'],['12','GND','power','Ground'],['13','GND','power','Ground'],['14','4OUT','signal','Motor B \u2212'],['15','4IN','digital','Direction B2'],['16','VCC1','power','Logic 4.5–7 V']],
+      specs: [['Channels','4 half-H = 2 full bridges'],['Continuous','600 mA/ch'],['Peak','1.2 A/ch'],['Motor supply','4.5–36 V'],['Dropout','~1.4 V/side'],['Package','DIP-16']],
+      datasheet: { label: 'L293D Datasheet — TI (PDF, verified)', url: 'https://www.ti.com/lit/ds/symlink/l293d.pdf' },
+      sim: { behavior: 'motor', w: 190, h: 220, controls: [{ id: 'speedA', label: 'Motor A drive', min: -100, max: 100, def: 60, unit: '%', step: 5 }, { id: 'speedB', label: 'Motor B drive', min: -100, max: 100, def: -60, unit: '%', step: 5 }], params: { speedA: 60, speedB: -60 } } }),
+
+    C({ slug: 'tb6612fng', name: 'TB6612FNG Motor Driver Module', cat: 'Actuators & Displays', aliases: ['tb6612', 'tb6612fng'],
+      voltage: 'Motor 2.5–13.5V · logic 2.7–5.5V', summary: 'Dual MOSFET H-bridge: the cool, efficient L298N replacement — 1.2 A average per channel.',
+      lead: 'The **TB6612FNG** is Toshiba\u2019s dual MOSFET H-bridge — the efficient replacement for L298N/L293D in small robots, rated 1.2 A average per channel.',
+      how: 'PWMA/PWMB carry PWM speed; AIN1/2 (BIN1/2) set direction: unequal drives, equal with PWM high shorts-brakes, STBY low puts everything in standby. MOSFET outputs drop only ~0.5 \u03a9\u00d7I, so far less heat than bipolar bridges.',
+      wiringNote: 'VM (motor) and VCC (logic) are separate rails — a very common beginner fire. Tie STBY high to run. Bulk electrolytic at VM, common GND, never exceed 13.5 V on VM.',
+      pins: [['VM','VM','power','Motor supply 2.5–13.5 V'],['VCC','VCC','power','Logic 2.7–5.5 V'],['GND','GND','power','Ground'],['AO1','AO1','signal','Motor A out 1'],['AO2','AO2','signal','Motor A out 2'],['BO1','BO1','signal','Motor B out 1'],['BO2','BO2','signal','Motor B out 2'],['PWMA','PWMA','pwm','PWM speed A'],['AIN1','AIN1','digital','Direction A1'],['AIN2','AIN2','digital','Direction A2'],['STBY','STBY','digital','Standby (LOW = off)'],['PWMB','PWMB','pwm','PWM speed B'],['BIN1','BIN1','digital','Direction B1'],['BIN2','BIN2','digital','Direction B2']],
+      specs: [['Bridges','Dual MOSFET H-bridge'],['Motor VM','2.5–13.5 V'],['Current','1.2 A avg / 3.2 A peak per ch'],['RDS(on)','~0.5 \u03a9 typ'],['Logic VCC','2.7–5.5 V']],
+      datasheet: { label: 'TB6612FNG datasheet search', url: dk('TB6612FNG Toshiba datasheet') },
+      sim: { behavior: 'motor', w: 190, h: 180, controls: [{ id: 'speedA', label: 'Motor A drive', min: -100, max: 100, def: 60, unit: '%', step: 5 }, { id: 'speedB', label: 'Motor B drive', min: -100, max: 100, def: -60, unit: '%', step: 5 }], params: { speedA: 60, speedB: -60 } } }),
+
+    C({ slug: 'pca9685', name: 'PCA9685 16-Channel PWM Driver', cat: 'Actuators & Displays', aliases: ['pca9685', 'servo driver'],
+      voltage: 'Logic 2.3–5.5V · I2C 0x40–0x7F', summary: '16 channels of 12-bit PWM over I2C — a whole robot arm of servos from two wires.',
+      lead: 'The **PCA9685** is a 16-channel, 12-bit PWM controller on I2C: one chip can drive sixteen servos, all from SDA/SCL.',
+      how: 'Each channel has ON/OFF 12-bit counters clocked by a prescaled free-running oscillator (24–1526 Hz); a servo centre pulse (1.5 ms at 50 Hz) is count \u2248307/4096. Full-on/full-off bits override counters. OE gates all outputs at once.',
+      wiringNote: 'Logic VCC \u2260 servo V+ rail: servos need their own stiff 5–6 V supply (amps!) with bulk capacitance, common GND. Address straps A0–A5 set 0x40–0x7F. OE LOW = outputs on.',
+      pins: [['VCC','VCC','power','Logic 2.3–5.5 V'],['GND','GND','power','Ground'],['SCL','SCL','i2c','I2C clock'],['SDA','SDA','i2c','I2C data'],['OE','OE','digital','Output enable (active LOW)'],['EXTCLK','EXTCLK','digital','External clock in (often NC)']],
+      specs: [['Channels','16'],['Resolution','12-bit per channel'],['PWM freq','24–1526 Hz'],['Address','0x40–0x7F'],['Output','25 mA sink class/pin']],
+      datasheet: { label: 'PCA9685 Datasheet — NXP (PDF, verified)', url: 'https://www.nxp.com/docs/en/data-sheet/PCA9685.pdf' },
+      sim: { behavior: 'pca9685', w: 180, h: 130, controls: [{ id: 'freqHz', label: 'PWM frequency', min: 24, max: 1526, def: 50, unit: 'Hz', step: 1 }, { id: 'pulseUs', label: 'Ch0 pulse width', min: 500, max: 2500, def: 1500, unit: '\u00b5s', step: 10 }], params: { freqHz: 50, pulseUs: 1500 } } }),
+
+    C({ slug: 'ina219', name: 'INA219 Current/Power Monitor', cat: 'Sensors', aliases: ['ina219', 'power monitor'],
+      voltage: 'Chip 3–5.5V · bus 0–26V · I2C', summary: 'High-side voltage, shunt current and power over I2C — watch a battery or motor\u2019s appetite in real numbers.',
+      lead: 'The **INA219** measures high-side voltage, shunt current and computed power over I2C — the standard way to watch a battery or a motor\u2019s appetite.',
+      how: 'Load current flows through the module\u2019s shunt; the chip digitizes the mV drop across it plus the bus voltage, and on-chip calibration produces current (mA) and power (mW) readings directly.',
+      wiringNote: 'VIN+ goes toward the source, VIN\u2212 toward the load — current passes THROUGH the module, it is not paralleled. Bus can be 26 V while VCC stays 3.3 V.',
+      pins: [['VCC','VCC','power','3–5.5 V supply'],['GND','GND','power','Ground'],['SCL','SCL','i2c','I2C clock'],['SDA','SDA','i2c','I2C data (0x40 typ)'],['VIN+','VIN+','signal','Toward supply in'],['VIN\u2212','VIN\u2212','signal','Toward load return (via shunt)']],
+      specs: [['Bus voltage','0–26 V'],['Shunt range','\u00b140\u2013320 mV programmable'],['ADC','9–12-bit programmable'],['Module shunt','0.1 \u03a9 typ'],['Address','I2C 0x40–0x4F']],
+      datasheet: { label: 'INA219 Datasheet — TI (PDF, verified)', url: 'https://www.ti.com/lit/ds/symlink/ina219.pdf' },
+      sim: { behavior: 'sensor-power', w: 160, h: 110, controls: [{ id: 'busV', label: 'Bus voltage', min: 0, max: 26, def: 12, unit: 'V', step: 0.1 }, { id: 'loadA', label: 'Load current', min: 0, max: 3, def: 0.5, unit: 'A', step: 0.05 }], params: { busV: 12, loadA: 0.5 } } }),
+
+    C({ slug: 'sx1278', name: 'SX1278 LoRa Module (433 MHz)', cat: 'Power & Modules', aliases: ['sx1278', 'lora', 'sx1276'],
+      voltage: '3.3V ONLY · SPI', summary: 'Semtech LoRa transceiver: kilometres of range at tens of bits per second over SPI.',
+      lead: 'The **SX1278** is Semtech\u2019s LoRa transceiver: kilometers of range at tens of bits per second, or FSK at up to 300 kbps — the radio in most 433 MHz LoRa modules.',
+      how: 'The host configures frequency, spreading factor (SF7–12), bandwidth and sync word over SPI registers; DIO0 interrupts signal TxDone/RxDone. Higher SF trades airtime for sensitivity (\u2248\u2212137 dBm). The packet engine handles preamble/sync/CRC in hardware.',
+      wiringNote: '3.3 V only — power and logic. Fit the antenna before transmitting (the PA destroys itself into an open). Module padouts vary wildly — trust silkscreen, not tutorials.',
+      pins: [['3V3','3.3V','power','3.3 V supply ONLY'],['GND','GND','power','Ground'],['MOSI','MOSI','spi','SPI MOSI'],['MISO','MISO','spi','SPI MISO'],['SCK','SCK','spi','SPI clock'],['NSS','NSS/CS','spi','Chip select'],['RST','RST','digital','Reset (LOW pulse)'],['DIO0','DIO0','digital','TxDone/RxDone IRQ'],['DIO1','DIO1','digital','IRQ 1'],['DIO2','DIO2','digital','IRQ 2']],
+      specs: [['Band','410–525 MHz (SX1278)'],['Sensitivity','\u2212137 dBm (SF12/BW125)'],['TX power','+20 dBm PA_BOOST'],['LoRa rate','~0.018–37.5 kbps'],['FSK','300 kbps']],
+      datasheet: { label: 'SX1278 product page — Semtech', url: 'https://www.semtech.com/products/wireless-rf/lora-connect/sx1278' },
+      sim: { behavior: 'lora', w: 170, h: 150, controls: [{ id: 'sf', label: 'Spreading factor', min: 7, max: 12, def: 9, unit: '', step: 1 }, { id: 'txDbm', label: 'TX power', min: 5, max: 20, def: 14, unit: 'dBm', step: 1 }, { id: 'rssi', label: 'RSSI', min: -140, max: -40, def: -87, unit: 'dBm', step: 1 }], params: { sf: 9, txDbm: 14, rssi: -87 } } }),
+
+    C({ slug: 'sim800l', name: 'SIM800L GSM/GPRS Module', cat: 'Power & Modules', aliases: ['sim800l', 'gsm', 'gprs'],
+      voltage: 'Core 3.4–4.4V · TX bursts ~2A · UART AT', summary: 'A complete quad-band GSM/GPRS modem on a UART: AT commands in, SMS/data out — with famous 2 A TX bursts.',
+      lead: 'The **SIM800L** is a complete quad-band GSM/GPRS modem on a UART: send it AT commands and it registers on a cell network, sends SMS and opens data connections.',
+      how: 'All control is text AT commands (AT+CSQ, AT+CMGS=\u2026) over 115200-baud UART. The module camps on the network and bursts its PA in 577 \u00b5s slots — hence the famous 2 A supply spikes.',
+      wiringNote: 'Feed VCC from a stiff 3.4–4.4 V rail with \u22651000 \u00b5F at the module (5 V boards exist with an onboard regulator — verify yours). Antenna connected before TX; common GND.',
+      pins: [['VCC','VCC','power','3.4–4.4 V core (see note)'],['GND','GND','power','Ground'],['TXD','TXD','uart','Modem TX \u2192 MCU RX'],['RXD','RXD','uart','Modem RX \u2190 MCU TX'],['RST','RST','digital','Reset (LOW pulse)']],
+      specs: [['Bands','850/900/1800/1900 MHz'],['Supply','3.4–4.4 V'],['UART','115200 default auto-baud'],['Peak TX','~2 A bursts']],
+      datasheet: { label: 'SIM800L hardware design search', url: dk('SIM800L SIMCom hardware design datasheet') },
+      sim: { behavior: 'gsm', w: 160, h: 130, controls: [{ id: 'registered', label: 'Registered on network', min: 0, max: 1, def: 1, unit: '', step: 1, kind: 'toggle' }, { id: 'signalCsq', label: 'Signal quality (CSQ)', min: 0, max: 31, def: 19, unit: '', step: 1 }], params: { registered: 1, signalCsq: 19 } } }),
+
+    C({ slug: 'w5500', name: 'W5500 Ethernet Module', cat: 'Power & Modules', aliases: ['w5500', 'ethernet'],
+      voltage: '3.3V ONLY · SPI · 10/100BASE-T', summary: 'Hardwired TCP/IP in silicon: 8 socket buffers live in the chip, the MCU just moves bytes over SPI.',
+      lead: 'The **W5500** is a hardwired TCP/IP Ethernet controller: the whole protocol stack lives in the chip, so a small MCU just reads and writes socket registers over SPI.',
+      how: 'Each of 8 hardware sockets has its own TX/RX buffers (32 KB total). The chip handles ARP, retransmission and checksums; PHY auto-negotiates 10/100 with auto-MDIX on the module.',
+      wiringNote: '3.3 V only on power and SPI logic. Magnetics are required external parts (on the module) — the bare chip cannot drive the wire alone.',
+      pins: [['3V3','3.3V','power','3.3 V supply ONLY'],['GND','GND','power','Ground'],['CS','CS','spi','Chip select'],['SCK','SCK','spi','SPI clock'],['MOSI','MOSI','spi','SPI MOSI'],['MISO','MISO','spi','SPI MISO'],['INT','INT','digital','Socket interrupt'],['RST','RST','digital','Reset (LOW pulse)']],
+      specs: [['Ethernet','10BASE-T/100BASE-TX'],['Stack','Hardwired TCP/IP\u00b7UDP\u00b7ICMP'],['Sockets','8 independent'],['Buffers','32 KB total'],['Supply','3.0–3.6 V']],
+      datasheet: { label: 'W5500 Datasheet — WIZnet (PDF, verified)', url: 'https://docs.wiznet.io/assets/files/W5500_ds_v110e-226ffec190c588b69f88d629789585e1.pdf' },
+      sim: { behavior: 'ethernet', w: 170, h: 140, controls: [{ id: 'linkUp', label: 'Link up', min: 0, max: 1, def: 1, unit: '', step: 1, kind: 'toggle' }, { id: 'throughputMbps', label: 'Throughput', min: 0, max: 100, def: 40, unit: 'Mbps', step: 5 }], params: { linkUp: 1, throughputMbps: 40 } } }),
+
+    C({ slug: 'sd-card-module', name: 'microSD Card Module (SPI)', cat: 'Power & Modules', aliases: ['sd card', 'microsd module'],
+      voltage: 'Card 3.3V · module VCC 3.3/5V w/ regulator', summary: 'A microSD socket broken out to six SPI pins — mass storage for data loggers, FAT handled by host libraries.',
+      lead: 'The common **microSD module** breaks a microSD socket out to six SPI pins — mass storage for data loggers, with the FAT filesystem handled by a host library.',
+      how: 'In SPI mode the host clocks commands (CMD0/CMD17/CMD24\u2026) framed by CS; init runs at 400 kHz before raising speed. All filesystem logic (FAT32) is in MCU firmware, not on the module.',
+      wiringNote: 'Bare socket pins are 3.3 V only — only modules with an onboard regulator AND level shifter accept 5 V VCC. Decouple 100 nF + 10 \u00b5F; don\u2019t yank cards mid-write.',
+      pins: [['GND','GND','power','Ground'],['VCC','VCC','power','Module supply (verify regulator)'],['CS','CS/SS','spi','Chip select'],['SCK','SCK','spi','SPI clock'],['MOSI','MOSI','spi','SPI MOSI'],['MISO','MISO','spi','SPI MISO / busy']],
+      specs: [['Interface','SPI mode'],['Card supply','3.3 V'],['Init clock','400 kHz then faster'],['Filesystem','FAT12/16/32 via host']],
+      datasheet: { label: 'microSD module datasheet search', url: dk('microSD card module SPI datasheet') },
+      sim: { behavior: 'sdcard', w: 150, h: 120, controls: [{ id: 'inserted', label: 'Card inserted', min: 0, max: 1, def: 1, unit: '', step: 1, kind: 'toggle' }, { id: 'usedPct', label: 'Card used', min: 0, max: 100, def: 35, unit: '%', step: 1 }], params: { inserted: 1, usedPct: 35 } } }),
+
+    C({ slug: '24c02', name: '24C02 I2C EEPROM (256B)', cat: 'Passive Components', aliases: ['24c02', 'eeprom', '24c02n'],
+      voltage: '1.8–5.5V · I2C 0x50', summary: '256 bytes of I2C non-volatile memory: the fridge-magnet of config storage, found in modules everywhere.',
+      lead: 'The **24C02** is a 256-byte I2C EEPROM — the fridge-magnet of nonvolatile config memory, found in monitors, chargers and module boards everywhere.',
+      how: 'Random-access byte/page writes and sequential reads over I2C; during the internal write cycle (~5 ms) the chip NACKs — poll for ACK instead of fixed delays. Page writes wrap within the 8-byte page if you overrun it.',
+      wiringNote: '4.7 k\u03a9 pull-ups on SDA/SCL; WP to GND to allow writes (HIGH silently protects). Pins 1\u20133 strap behaviour varies by vendor — follow your exact table.',
+      pins: [['1','A0/NC','digital','Address strap A0 (vendor-dep!)',0,28],['2','A1/NC','digital','Address strap A1',0,58],['3','A2/NC','digital','Address strap A2',0,88],['4','GND','power','Ground (VSS)',0,118],['5','SDA','i2c','I2C data',140,118],['6','SCL','i2c','I2C clock',140,88],['7','WP','digital','Write-protect (HIGH = read-only)',140,58],['8','VCC','power','1.8–5.5 V supply',140,28]],
+      specs: [['Capacity','2 Kbit = 256 Byte'],['Address','0x50 + straps where fitted'],['Page write','8 Byte'],['Endurance','~1M cycles'],['Supply','1.8–5.5 V']],
+      datasheet: { label: 'AT24C02 datasheet search', url: dk('AT24C02 Microchip datasheet') },
+      sim: { behavior: 'eeprom-24c02', w: 140, h: 140, controls: [{ id: 'addr', label: 'Address', min: 0, max: 255, def: 0, unit: '', step: 1 }, { id: 'storedByte', label: 'Stored byte', min: 0, max: 255, def: 65, unit: '', step: 1 }], params: { addr: 0, storedByte: 65 } } }),
+
+    C({ slug: 'ft232r', name: 'FT232R USB-UART Module', cat: 'Power & Modules', aliases: ['ft232r', 'ftdi', 'usb serial'],
+      voltage: 'USB 5V in · IO 5V/3.3V configurable', summary: 'FTDI\u2019s USB-to-UART bridge: plug in and the OS gains a virtual COM port wired straight to your MCU.',
+      lead: 'The **FT232R** is FTDI\u2019s USB-to-UART bridge: plug it in and the OS gains a virtual COM port wired straight to your MCU\u2019s serial pins.',
+      how: 'The R variant integrates its own oscillator and configuration EEPROM (baud defaults, pin inversion, IO voltage), so no crystal is needed. Drivers present a COM/VCP; the chip handles USB framing, buffers and modem lines.',
+      wiringNote: 'Pin order and IO voltage vary by breakout — verify silkscreen and whether VCC is USB 5 V or a 3.3 V jumper setting. Cross TX\u2194RX. USB ground is the signal ground.',
+      pins: [['DTR','DTR','digital','data-ready / RTS on some boards'],['RXD','RXD','uart','Module RX \u2190 MCU TX'],['TXD','TXD','uart','Module TX \u2192 MCU RX'],['VCC','VCC','power','5 V or module 3.3 V rail'],['CTS','CTS','digital','Flow control in'],['GND','GND','power','Ground']],
+      specs: [['USB','USB 2.0 full-speed 12 Mb/s'],['UART','300 baud\u20133 Mbaud chip'],['IO voltage','5/3.3/2.5/1.8 V configurable'],['Supply','3.3–5.25 V']],
+      datasheet: { label: 'FT232R Datasheet — FTDI (PDF)', url: 'https://ftdichip.com/wp-content/uploads/2020/08/DS_FT232R.pdf' },
+      sim: { behavior: 'usb-uart', w: 150, h: 130, controls: [{ id: 'connected', label: 'USB connected', min: 0, max: 1, def: 1, unit: '', step: 1, kind: 'toggle' }, { id: 'baud', label: 'Baud', min: 9600, max: 921600, def: 115200, unit: '', step: 1, kind: 'logselect' }], params: { connected: 1, baud: 115200 } } }),
+
+    C({ slug: 'mcp23017', name: 'MCP23017 I2C IO Expander', cat: 'Passive Components', aliases: ['mcp23017', 'io expander'],
+      voltage: '1.7–5.5V · I2C 0x20–0x27 · 16 GPIO', summary: 'Two I2C wires become sixteen GPIO pins — keypads, LEDs and buttons hang off it when the MCU runs out of pins.',
+      lead: 'The **MCP23017** turns two I2C wires into sixteen GPIO pins — keypads, LEDs and buttons hang off it when the MCU runs out of pins.',
+      how: 'The host writes registers (direction, output latches, interrupt control) over I2C and reads GPIO ports for inputs. Interrupt-on-change flags INTA/INTB so the MCU needn\u2019t poll. Internal 100 k\u03a9 pull-ups are register-selectable.',
+      wiringNote: 'RESET must be held HIGH or the chip sits in reset. GPIO levels follow VCC \u2014 don\u2019t feed 5 V banks into a 3.3 V-powered chip. 4.7 k\u03a9 I2C pull-ups.',
+      pins: [['GPA0','GPA0','digital','Port A bit 0'],['GPA1','GPA1','digital','Port A bit 1'],['GPA2','GPA2','digital','Port A bit 2'],['GPA3','GPA3','digital','Port A bit 3'],['GPA4','GPA4','digital','Port A bit 4'],['GPA5','GPA5','digital','Port A bit 5'],['GPA6','GPA6','digital','Port A bit 6'],['GPA7','GPA7','digital','Port A bit 7'],['GPB0','GPB0','digital','Port B bit 0'],['GPB1','GPB1','digital','Port B bit 1'],['GPB2','GPB2','digital','Port B bit 2'],['GPB3','GPB3','digital','Port B bit 3'],['GPB4','GPB4','digital','Port B bit 4'],['GPB5','GPB5','digital','Port B bit 5'],['GPB6','GPB6','digital','Port B bit 6'],['GPB7','GPB7','digital','Port B bit 7'],['INTA','INTA','digital','Port A interrupt'],['INTB','INTB','digital','Port B interrupt'],['A2','A2','digital','Address strap'],['A1','A1','digital','Address strap'],['A0','A0','digital','Address strap'],['GND','GND','power','Ground'],['SCL','SCL','i2c','I2C clock'],['SDA','SDA','i2c','I2C data'],['WP','WP','digital','Write-protect (GND = writable)'],['RESET','RESET','digital','Reset (LOW)'],['VCC','VCC','power','1.7–5.5 V supply']],
+      specs: [['GPIO','16 (2\u00d78 ports)'],['Address','0x20–0x27 (A2A1A0)'],['I2C','100/400 kHz, 1.7 MHz HS'],['Supply','1.7–5.5 V'],['Interrupts','Interrupt-on-change']],
+      datasheet: { label: 'MCP23017 datasheet search', url: dk('MCP23017 datasheet DS20001952') },
+      sim: { behavior: 'io-expander', w: 190, h: 300, controls: [{ id: 'patternA', label: 'Port A outputs', min: 0, max: 255, def: 170, unit: '', step: 1 }, { id: 'patternB', label: 'Port B outputs', min: 0, max: 255, def: 85, unit: '', step: 1 }], params: { patternA: 170, patternB: 85 } } }),
+
+    C({ slug: 'mg996r', name: 'MG996R High-Torque Servo', cat: 'Actuators & Displays', aliases: ['mg996r', 'servo metal gear'],
+      voltage: '4.8–7.2V · PWM signal', summary: 'The metal-gear big brother of the SG90: same three wires, roughly five times the torque.',
+      lead: 'The **MG996R** is the metal-gear big brother of the SG90: same three wires and pulse protocol, roughly five times the torque for robot arms and steering.',
+      how: 'Command is pulse width, not voltage: each 20 ms frame, ~1.0 ms \u2248 0\u00b0, 1.5 ms \u2248 90\u00b0, 2.0 ms \u2248 180\u00b0. Onboard electronics compare the pulse to a shaft potentiometer and drive the motor (through three metal gears) until they match.',
+      wiringNote: 'Power from a separate stiff 5\u20136 V supply rated \u22652.5\u20133 A per servo under load \u2014 never the MCU 5 V pin \u2014 with common ground. Bulk cap at the connector tames stall dips.',
+      pins: [['SIG','Signal','pwm','50 Hz PWM, 1\u20132 ms pulse = 0\u2013180\u00b0',120,25],['VCC','VCC (red)','power','4.8\u20137.2 V supply',120,50],['GND','GND (brown)','power','Ground',120,75]],
+      specs: [['Torque','9.4 kg\u00b7cm @4.8V \u00b7 11 @6V'],['Speed','0.17 s/60\u00b0 @4.8V'],['Gears','Metal'],['Weight','~55 g'],['Supply','4.8\u20137.2 V'],['Stall','~2.5 A @6V class']],
+      datasheet: { label: 'MG996R servo datasheet search', url: dk('MG996R servo TowerPro datasheet') },
+      sim: { behavior: 'servo', w: 140, h: 100, controls: [{ id: 'targetDeg', label: 'Target angle', min: 0, max: 180, def: 90, unit: 'deg', step: 1 }], params: { targetDeg: 90, angle: 90 } } }),
+
+    C({ slug: 'max30102', name: 'MAX30102 Pulse Oximeter', cat: 'Sensors', aliases: ['max30102', 'heart rate', 'spo2'],
+      voltage: 'Module 3.3–5V · I2C 0x57', summary: 'Optical heart-rate + SpO2 in one chip: red/IR PPG with a 32-deep FIFO over I2C.',
+      lead: 'The **MAX30102** is an integrated optical pulse-oximetry chip that measures heart rate and blood oxygen (SpO2) from a fingertip. Red and infrared emitters plus a photodetector and FIFO do in one 5\u00d75 mm part what discrete PPG front-ends struggle to.',
+      how: 'The LEDs pulse into the finger in sequence and the photodetector samples reflected light for each wavelength. Pulsatile blood flow modulates absorption (the AC component) on a large DC tissue background. Heart rate comes from periodicity; SpO2 uses the red/IR ratio-of-ratios against a calibration curve.',
+      wiringNote: '3.3 V logic on breakouts; I2C pull-ups required. The finger must cover the window firmly and still — motion and ambient light are the main failure modes. Not a medical device.',
+      pins: [['VIN','VIN','power','Module 3.3–5 V (onboard regs)',0,20],['GND','GND','power','Ground',0,45],['SCL','SCL','i2c','I2C clock',0,70],['SDA','SDA','i2c','I2C data',0,95],['INT','INT','digital','Data-ready / FIFO interrupt',120,50]],
+      specs: [['Channels','Red 660 nm + IR 880 nm PPG'],['Interface','I2C 0x57'],['Sample rates','50\u20133200 sps'],['FIFO','32-deep'],['Supply','VDD 1.8 V core, LED 2.8\u20135 V']],
+      datasheet: { label: 'MAX30102 Datasheet — Analog Devices (PDF)', url: 'https://www.analog.com/media/en/technical-documentation/data-sheets/MAX30102.pdf' },
+      sim: { behavior: 'sensor-pulseox', w: 120, h: 110, controls: [{ id: 'heartRateBpm', label: 'Heart rate', min: 30, max: 220, def: 72, unit: 'bpm', step: 1 }, { id: 'spo2Pct', label: 'SpO2', min: 70, max: 100, def: 98, unit: '%', step: 1 }, { id: 'fingerPresent', label: 'Finger present', min: 0, max: 1, def: 1, unit: '', step: 1, kind: 'toggle' }], params: { heartRateBpm: 72, spo2Pct: 98, fingerPresent: 1 } } }),
+
+    C({ slug: 'tcs34725', name: 'TCS34725 Color Sensor', cat: 'Sensors', aliases: ['tcs34725', 'color sensor', 'rgb sensor'],
+      voltage: '2.7–3.6V · I2C 0x29', summary: 'RGB + clear light-to-digital converter: identifies colours and estimates lux/CCT behind an IR-blocking filter.',
+      lead: 'The **TCS34725** is an ams OSRAM colour-light-to-digital converter with separate red, green, blue and clear channels behind an IR-blocking filter. It identifies illuminated colours and estimates lux and colour temperature.',
+      how: 'Four filtered photodiodes charge integrators whose counts scale with light level, gain and integration time. The clear channel anchors lux computation, while channel ratios give chromaticity for CCT and RGB matching. Counts saturate at 65535 — auto-ranging is the host\u2019s job.',
+      wiringNote: '3.3 V part — level-shift 5 V buses. Shine the target from a few mm away; glossy reflections and saturation are the usual errors. Fixed address 0x29.',
+      pins: [['VCC','VCC','power','2.7–3.6 V',0,20],['GND','GND','power','Ground',0,42],['SCL','SCL','i2c','I2C clock',0,64],['SDA','SDA','i2c','I2C data',0,86],['INT','INT','digital','Threshold interrupt (active-LOW, opt.)',120,50]],
+      specs: [['Channels','RGB + Clear, IR-blocking filter'],['Gain','1\u00d7/4\u00d7/16\u00d7/60\u00d7'],['Integration','2.4\u2013614 ms'],['Interface','I2C 0x29'],['Supply','2.7–3.6 V']],
+      datasheet: { label: 'TCS34725 datasheet search', url: dk('TCS34725 ams OSRAM datasheet') },
+      sim: { behavior: 'sensor-color', w: 120, h: 105, controls: [{ id: 'red', label: 'Red counts', min: 0, max: 255, def: 180, unit: '', step: 1 }, { id: 'green', label: 'Green counts', min: 0, max: 255, def: 120, unit: '', step: 1 }, { id: 'blue', label: 'Blue counts', min: 0, max: 255, def: 60, unit: '', step: 1 }, { id: 'clearLux', label: 'Clear lux', min: 0, max: 10000, def: 500, unit: 'lux', step: 10 }], params: { red: 180, green: 120, blue: 60, clearLux: 500 } } }),
+
+    C({ slug: 'tfmini-s', name: 'TFmini-S LiDAR', cat: 'Sensors', aliases: ['tfmini-s', 'tfmini', 'lidar'],
+      voltage: '4.5–5V · UART 115200', summary: 'Miniature phase-shift LiDAR: ±6 cm over 0.1–12 m in a ~3° beam, 100 Hz UART frames.',
+      lead: 'The **Benewake TFmini-S** is a miniature phase-shift LiDAR measuring distance along a narrow ~3\u00b0 beam. It replaces ultrasonic modules whenever accuracy, speed or a tight spot size matters.',
+      how: 'The emitter intensity-modulates the IR beam and the receiver measures the phase delay of the return, converting phase to distance. Returned signal-strength frames help the host reject weak or saturated echoes. Dark targets and sunlight cut the range documented at 90% reflectivity.',
+      wiringNote: 'Cross TX/RX and feed 5 V from a rail tolerating ~140 mA peaks; UART is TTL. Keep the window dust-free — contamination reads as a very close obstacle.',
+      pins: [['VCC','VCC','power','4.5–5 V supply',0,20],['TX','TX','uart','Module TX \u2192 MCU RX',0,45],['RX','RX','uart','Module RX \u2190 MCU TX',0,70],['GND','GND','power','Ground',0,95]],
+      specs: [['Range','0.10\u201312 m @90% reflectivity'],['Accuracy','\u00b16 cm typ'],['Beam','~3\u00b0 FOV, 850 nm'],['Rate','100\u20131000 Hz configurable'],['Interface','UART 115200 8N1']],
+      datasheet: { label: 'TFmini-S manual search', url: dk('Benewake TFmini-S LiDAR datasheet') },
+      sim: { behavior: 'sensor-distance', w: 140, h: 115, controls: [{ id: 'distanceCm', label: 'Distance', min: 10, max: 1200, def: 150, unit: 'cm', step: 1 }, { id: 'strengthPct', label: 'Signal strength', min: 0, max: 100, def: 90, unit: '%', step: 1 }], params: { distanceCm: 150, strengthPct: 90 } } }),
+
+    C({ slug: 'ccs811', name: 'CCS811 Air Quality Sensor', cat: 'Sensors', aliases: ['ccs811', 'eco2', 'tvoc'],
+      voltage: '1.65–3.6V · I2C 0x5A/0x5B', summary: 'Metal-oxide eCO2 + TVOC over I2C: infers ventilation quality from VOC load — a proxy, not true CO2.',
+      lead: 'The **CCS811** is an ams metal-oxide air-quality sensor reporting equivalent CO2 (eCO2) and total VOCs over I2C. It infers ventilation quality from VOC load rather than measuring CO2 gas directly.',
+      how: 'A heated metal-oxide element changes resistance in the presence of reducing gases and hydrogen from VOCs. Firmware maps that response to an eCO2 figure assuming a typical indoor VOC mixture co-varying with occupancy. The host should feed real temperature and humidity for compensation.',
+      wiringNote: 'Hold WAKE low to run; keep the gas inlet vented. Modules vary in regulator and pin order — check silkscreen. For true CO2 use an NDIR sensor (MH-Z19B).',
+      pins: [['VCC','VCC','power','Chip 1.65\u20133.6 V (breakout per regulator)',0,20],['GND','GND','power','Ground',0,42],['SCL','SCL','i2c','I2C clock',0,64],['SDA','SDA','i2c','I2C data',0,86],['WAK','WAKE','digital','Wake (active-LOW, tie low)',130,35],['INT','INT','digital','Data-ready (open-drain, opt.)',130,68]],
+      specs: [['eCO2','400\u20138192 ppm (equivalent)'],['TVOC','0\u20131187 ppb'],['Interface','I2C 0x5A/0x5B'],['Drive modes','250 ms\u201360 s'],['Run-in','~48 h first power-on']],
+      datasheet: { label: 'CCS811 datasheet search', url: dk('CCS811 ams datasheet') },
+      sim: { behavior: 'sensor-air', w: 130, h: 105, controls: [{ id: 'co2Ppm', label: 'eCO2', min: 400, max: 8192, def: 900, unit: 'ppm', step: 10 }, { id: 'tvocPpb', label: 'TVOC', min: 0, max: 1187, def: 200, unit: 'ppb', step: 5 }, { id: 'tempC', label: 'Ambient temp (comp.)', min: 5, max: 40, def: 23, unit: '\u00b0C', step: 0.5 }, { id: 'humidity', label: 'Ambient RH (comp.)', min: 10, max: 80, def: 45, unit: '%RH', step: 1 }], params: { co2Ppm: 900, tvocPpb: 200, tempC: 23, humidity: 45 } } }),
+
+    C({ slug: 'pms5003', name: 'PMS5003 Dust Sensor', cat: 'Sensors', aliases: ['pms5003', 'pm2.5', 'dust sensor'],
+      voltage: '5V · UART 9600', summary: 'Laser-scattering dust sensor reporting PM1.0/PM2.5/PM10 concentrations over UART.',
+      lead: 'The **PMS5003** is a Plantower laser-scattering dust sensor reporting PM1.0, PM2.5 and PM10 mass concentrations over UART. A fan draws air across a laser-illuminated chamber and the sensor sizes scattered-light pulses into particle counts.',
+      how: 'Each particle crossing the laser beam produces a light pulse whose height correlates with size and whose rate correlates with concentration. Firmware histograms pulses by size class and converts counts to \u00b5g/m\u00b3 assuming a standard particle density.',
+      wiringNote: 'Feed 5 V from a stiff rail (bulk capacitance); UART is TTL. Keep inlet/outlet unobstructed. SET HIGH / RESET HIGH is the normal run state.',
+      pins: [['VCC','5V (+)','power','5 V, ~100 mA working',0,20],['GND','GND (\u2212)','power','Ground',0,42],['TXD','TXD','uart','Module TX \u2192 MCU RX',0,64],['RXD','RXD','uart','Host TX \u2192 module',0,86],['SET','SET','digital','HIGH = active run',140,35],['RESET','RESET','digital','Active-LOW reset, tie HIGH idle',140,68]],
+      specs: [['PM range','0\u2013500 \u00b5g/m\u00b3 effective'],['Channels','PM1.0 / PM2.5 / PM10'],['Interface','UART 9600 8N1'],['Warm-up','30 s'],['Current','~80\u2013100 mA @5 V']],
+      datasheet: { label: 'PMS5003 manual search', url: dk('PMS5003 Plantower datasheet') },
+      sim: { behavior: 'sensor-air', w: 140, h: 110, controls: [{ id: 'pm1UgM3', label: 'PM1.0', min: 0, max: 500, def: 12, unit: '\u00b5g/m\u00b3', step: 1 }, { id: 'pm25UgM3', label: 'PM2.5', min: 0, max: 500, def: 35, unit: '\u00b5g/m\u00b3', step: 1 }, { id: 'pm10UgM3', label: 'PM10', min: 0, max: 500, def: 55, unit: '\u00b5g/m\u00b3', step: 1 }], params: { pm1UgM3: 12, pm25UgM3: 35, pm10UgM3: 55 } } }),
+
+    C({ slug: 'mh-z19b', name: 'MH-Z19B CO2 Sensor (NDIR)', cat: 'Sensors', aliases: ['mh-z19b', 'mhz19', 'co2 sensor'],
+      voltage: '4.5–5.5V · UART 9600', summary: 'True CO2 by dual-wavelength NDIR: 0–5000 ppm over UART, the reference choice for ventilation control.',
+      lead: 'The **MH-Z19B** is a Winsen non-dispersive infrared (NDIR) CO2 module reporting true carbon-dioxide concentration over UART. Unlike MOX eCO2 sensors it measures CO2 itself.',
+      how: 'Two IR wavelengths pass through the gas chamber — 4.26 \u00b5m is absorbed by CO2, a reference wavelength is not. The detector compares both channels so source ageing cancels to first order. Automatic baseline calibration assumes periodic 400 ppm fresh air — disable it in never-ventilated rooms.',
+      wiringNote: 'Standard 4-pin modules expose only VCC/TX/RX/GND (PWM variants wire differently — check suffix). Warm up 2\u20133 minutes before trusting values.',
+      pins: [['VCC','VCC','power','5 V nominal (4.5\u20135.5 V)',0,20],['TX','TX','uart','Module TX \u2192 MCU RX, 9600 baud',0,45],['RX','RX','uart','Module RX \u2190 MCU TX',0,68],['GND','GND','power','Ground',0,88]],
+      specs: [['Range','0\u20135000 ppm (variants exist)'],['Accuracy','\u00b1(50 ppm + 3% of reading)'],['Method','NDIR dual-wavelength'],['Warm-up','~120 s'],['Interface','UART 9600 8N1']],
+      datasheet: { label: 'MH-Z19B manual search', url: dk('MH-Z19B Winsen CO2 sensor manual') },
+      sim: { behavior: 'sensor-air', w: 120, h: 105, controls: [{ id: 'co2Ppm', label: 'CO2 concentration', min: 0, max: 5000, def: 850, unit: 'ppm', step: 10 }], params: { co2Ppm: 850 } } }),
+
+    C({ slug: 'fc-37-rain', name: 'FC-37 Rain/Wetness Board', cat: 'Sensors', aliases: ['fc-37', 'rain sensor'],
+      voltage: '3.3–5V · AO + DO module', summary: 'Nickel-plated interdigitated plate + LM393 board: analog wetness and a threshold digital out.',
+      lead: 'The **FC-37** is the classic hobby rain/wetness module: a nickel-plated interdigitated plate wired to an LM393 comparator board with analog and threshold-digital outputs.',
+      how: 'Water films bridge the plate\u2019s interleaved traces and drop the resistance between them from megohms toward kilohms. That resistance forms a divider producing AO, while the LM393 compares AO against a trimpot reference for DO.',
+      wiringNote: 'Power only during sampling bursts to slow plate corrosion (continuous DC electrolyses it). Calibrate dry and wet — AO polarity is inverted on many clones (wet \u2248 LOW).',
+      pins: [['VCC','VCC','power','3.3\u20135 V module supply',0,20],['GND','GND','power','Ground',0,42],['AO','AO','analog-out','Wetness voltage (wet = LOW, typ.)',130,35],['DO','DO','digital','LM393 threshold out (trimpot)',130,65]],
+      specs: [['Outputs','Analog AO + digital DO'],['Supply','3.3\u20135 V'],['Plate','~55\u00d740 mm class (clones vary)'],['Measure','Relative wetness only']],
+      datasheet: { label: 'FC-37 module search', url: dk('FC-37 rain sensor plate LM393 module') },
+      sim: { behavior: 'sensor-analog', w: 130, h: 90, controls: [{ id: 'rainPct', label: 'Wetness', min: 0, max: 100, def: 30, unit: '%', step: 1 }], params: { rainPct: 30 } } }),
+
+    C({ slug: 'guva-s12sd-uv', name: 'GUVA-S12SD UV Sensor', cat: 'Sensors', aliases: ['guva-s12sd', 'uv sensor'],
+      voltage: 'Module 3–5V · photodiode bare', summary: 'UVA/UVB photodiode (240–370 nm, peak ~350 nm): bare device needs a transimpedance amp; modules give voltage out.',
+      lead: 'The **GUVA-S12SD** is a UV-sensitive photodiode (sold bare or as an op-amp breakout) responsive from ~240 to 370 nm with peak sensitivity near 350 nm. It measures UVA/UVB irradiance for sun-exposure and curing monitors.',
+      how: 'UV photons create electron\u2013hole pairs, generating a current proportional to irradiance. On op-amp modules a transimpedance stage converts that current to a readable voltage; bare devices need the same external circuit. Output in raw volts is unit-dependent and must be mapped to UV index by calibration.',
+      wiringNote: 'Do not expect a bare GUVA-S12SD to drive an ADC directly at low UV — use the op-amp module or build a TIA. Keep the can window clean and unfiltered.',
+      pins: [['VDD','VDD','power','Module 3\u20135 V; bare bias per datasheet',0,20],['GND','GND','power','Ground',0,45],['OUT','OUT','analog-out','Module: voltage \u221d UV. Bare: photocurrent pin',0,70]],
+      specs: [['Band','240\u2013370 nm, peak ~350 nm'],['Type','UV photodiode'],['Output','Current (bare) / voltage (module)'],['Supply','3\u20135 V (module)']],
+      datasheet: { label: 'GUVA-S12SD datasheet search', url: dk('GUVA-S12SD UV sensor datasheet') },
+      sim: { behavior: 'sensor-analog', w: 120, h: 90, controls: [{ id: 'uvIndex', label: 'UV index', min: 0, max: 11, def: 3, unit: 'UVI', step: 0.1 }], params: { uvIndex: 3 } } }),
+
+    C({ slug: 'a3144-hall', name: 'A3144 Hall-Effect Switch', cat: 'Sensors', aliases: ['a3144', 'hall sensor'],
+      voltage: 'Bare chip 4.5–24V · south-pole switch', summary: 'Unipolar Hall switch in TO-92: south pole near the flat face pulls OUT low. The bike/door/RPM sensor.',
+      lead: 'The **A3144** is an Allegro chopper-stabilized Hall-effect switch in a TO-92 package that turns on when a south magnetic pole approaches its flat face. It is the standard non-contact position, speed and lid sensor.',
+      how: 'Current through the Hall plate generates a voltage proportional to magnetic flux density normal to the face. An on-chip Schmitt trigger snaps the output on at the south-pole operate point (~\u2212100 G) and off at the weaker release point, giving hysteresis against chatter. The open-collector output needs a pull-up.',
+      wiringNote: 'The bare chip refuses 3.3 V supplies (4.5\u201324 V) — only regulator modules accept 5 V rails, and OUT still needs a 1\u201310 k\u03a9 pull-up. Present the flat face to the magnet\u2019s south pole; north does nothing.',
+      pins: [['VCC','VCC','power','Bare 4.5\u201324 V; modules 5 V typ',0,20],['OUT','OUT','digital','Open-collector, active-LOW on south pole',0,45],['GND','GND','power','Ground',0,70]],
+      specs: [['Operate','~100 G south-pole typ'],['Hysteresis','~50 G typ'],['Output','Open-collector \u226420 mA'],['Supply','4.5\u201324 V bare'],['Package','TO-92SUA']],
+      datasheet: { label: 'A3144 Datasheet — Allegro (PDF)', url: 'https://www.allegromicro.com/-/media/files/datasheets/a3144-datasheet.pdf' },
+      sim: { behavior: 'sensor-hall', w: 120, h: 95, controls: [{ id: 'fieldGauss', label: 'Field at face (\u2212 = south)', min: -400, max: 400, def: 0, unit: 'G', step: 10 }], params: { fieldGauss: 0 } } }),
+
+    C({ slug: 'flex-2p2', name: 'Flex Sensor 2.2\u2033', cat: 'Sensors', aliases: ['flex sensor', 'bend sensor'],
+      voltage: 'Passive · divider element', summary: 'Conductive-ink strip: ~10 k\u03a9 flat rising to tens of k\u03a9 at 90\u00b0 bend. Gloves, fingers, joint angles.',
+      lead: 'The **2.2-inch flex sensor** is a conductive-polymer strip whose resistance rises as it bends — roughly 10 k\u03a9 flat to several tens of kilohms at 90\u00b0. It is the classic bend input for gloves and robotic fingers.',
+      how: 'Carbon-based ink on a flexible substrate forms a percolation network that stretches and micro-cracks under bend, lengthening current paths. Response is monotonic with bend angle but shows hysteresis and creep — calibrate flat and bent per unit.',
+      wiringNote: 'Use a ~10 k\u03a9 divider resistor and a strain-relieved connector — soldering directly to end contacts destroys the ink layer. Never promise absolute angle across sensors.',
+      pins: [['1','Terminal 1','signal','End contact 1, no polarity',10,35],['2','Terminal 2','signal','End contact 2, no polarity',130,35]],
+      specs: [['Length','2.2\u2033 (55 mm strip)'],['Flat resistance','~10 k\u03a9 (\u00b130%)'],['Bent 90\u00b0','~30\u2013110 k\u03a9'],['Cycle life','>1M flexes typ']],
+      datasheet: { label: 'Flex sensor datasheet search', url: dk('Spectra Symbol flex sensor 2.2 inch datasheet') },
+      sim: { behavior: 'sensor-analog', w: 140, h: 75, controls: [{ id: 'bendDeg', label: 'Bend angle', min: 0, max: 90, def: 0, unit: '\u00b0', step: 1 }], params: { bendDeg: 0 } } }),
+
+    C({ slug: 'piezo-disc', name: 'Piezo Disc (knock sensor)', cat: 'Sensors', aliases: ['piezo', 'piezo disc', 'knock sensor'],
+      voltage: 'Passive · spikes to \u00b120V — clamp!', summary: 'PZT ceramic on brass: knocks make volts-scale spikes with no power supply — but unclamped they exceed both rails.',
+      lead: 'A **piezo disc** is a PZT ceramic element bonded to a brass diaphragm that converts mechanical strain into electric charge — and, driven in reverse, vibration into sound. As a sensor it detects knocks with no power supply at all.',
+      how: 'Bending the disc strains the PZT and polarizes it, driving charge onto the two electrodes proportional to force. That charge discharges through the attached load with time constant \u03c4 = R\u00b7C, so a knock appears as a decaying bipolar spike.',
+      wiringNote: 'Never connect a bare piezo to a floating digital pin — open-circuit spikes reach \u00b120 V. Load with ~1 M\u03a9 and clamp with diodes to the rails. Shield long leads.',
+      pins: [['PLUS','+ (centre)','signal','Ceramic centre electrode (red lead)',10,35],['MINUS','\u2212 (rim)','signal','Brass diaphragm rim electrode',130,35]],
+      specs: [['Diameter','20\u201335 mm (27 mm typ entry)'],['Capacitance','~12 nF typ'],['Resonant freq','~4\u20135 kHz as emitter'],['Output','Volts-scale spikes per tap']],
+      datasheet: { label: 'Piezo disc datasheet search', url: dk('piezoelectric disc sensor 27mm Murata datasheet') },
+      sim: { behavior: 'piezo', w: 140, h: 75, controls: [{ id: 'knockPct', label: 'Knock strength', min: 0, max: 100, def: 40, unit: '%', step: 5 }], params: { knockPct: 40 } } }),
+
+    C({ slug: 'sw-420-vibration', name: 'SW-420 Vibration Switch Module', cat: 'Sensors', aliases: ['sw-420', 'vibration switch'],
+      voltage: '3.3–5V module · LM393 out', summary: 'Ball-type vibration switch + LM393: shake it and DO pulses. Event pulses, not levels — debounce in software.',
+      lead: 'The **SW-420** module pairs a momentary ball-type vibration switch with an LM393 comparator and sensitivity trimpot. Shaking or knocking makes the contact bounce open and the board emits brief digital pulses.',
+      how: 'Inside the metal can a loose conductive element rests bridging the contacts; acceleration throws it clear for milliseconds. The comparator squares those events into clean DO pulses whose rate rises with shake intensity. Orientation matters — most sensitive along its axis.',
+      wiringNote: 'Treat DO as an event pulse source needing debounce/interrupt counting, not a level. Verify idle polarity per clone and mount rigidly — a loose module false-triggers on its own buzz.',
+      pins: [['VCC','VCC','power','3.3\u20135 V module supply',0,20],['GND','GND','power','Ground',0,42],['DO','DO','digital','LM393 pulses on shake',130,35],['AO','AO','analog-out','Comparator-linked (0/rail class)',130,65]],
+      specs: [['Switch','SW-420 ball type, momentary popen at rest NC class'],['Board','LM393 + trimpot + LEDs'],['Supply','3.3\u20135 V']],
+      datasheet: { label: 'SW-420 module search', url: dk('SW-420 vibration switch module LM393') },
+      sim: { behavior: 'sensor-motion', w: 140, h: 100, controls: [{ id: 'motion', label: 'Shaking', min: 0, max: 1, def: 0, unit: '', step: 1, kind: 'toggle' }], params: { motion: 0 } } }),
+
+    C({ slug: 'ky-039-pulse', name: 'KY-039 Finger Pulse Sensor', cat: 'Sensors', aliases: ['ky-039', 'pulse sensor'],
+      voltage: '3.3–5V module', summary: 'IR LED + phototransistor finger-pulse module: raw PPG waveform out (some clones add LM393 DO). Wellness demo only.',
+      lead: 'The **KY-039** heartbeat module shines infrared light into a fingertip and watches the reflected intensity pulse with each heartbeat. It outputs a raw amplified photoplethysmography (PPG) waveform for the host to peak-detect into BPM.',
+      how: 'Blood volume in the finger rises and falls with the cardiac cycle, absorbing more or less of the reflected IR light. The phototransistor converts that modulation to current and the module amplifier presents it as a voltage wave riding a large DC offset. All beat detection lives in host firmware.',
+      wiringNote: 'Pin order and even DO presence vary by clone — read the silkscreen. The finger must fully cover the LED/phototransistor pair, pressed lightly and held still in shade. Wellness demo only, never medical measurement.',
+      pins: [['VCC','VCC','power','Module supply, commonly 5 V',0,20],['GND','GND','power','Ground',0,42],['S','S (AO)','analog-out','Amplified pulse waveform',130,35],['DO','DO','digital','Threshold digital out (some clones)',130,65]],
+      specs: [['Type','Optical reflective pulse (IR LED + phototransistor)'],['Output','Analog waveform (DO on some clones)'],['Supply','3.3\u20135 V typ (clone-dep.)'],['Use','Wellness demo only']],
+      datasheet: { label: 'KY-039 module search', url: dk('KY-039 heartbeat pulse sensor module datasheet') },
+      sim: { behavior: 'sensor-pulse-wave', w: 140, h: 100, controls: [{ id: 'fingerPresent', label: 'Finger present', min: 0, max: 1, def: 1, unit: '', step: 1, kind: 'toggle' }, { id: 'heartRateBpm', label: 'Heart rate', min: 40, max: 200, def: 72, unit: 'bpm', step: 1 }], params: { fingerPresent: 1, heartRateBpm: 72 } } }),
+
+    C({ slug: 'breadboard-830', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/Electronics-White-Breadboard.jpg?width=800', imgCredit: 'Photo: Electronics-White-Breadboard.jpg by Evan-Amos · Public domain · Wikimedia Commons', name: 'Breadboard 830 (MB-102)', cat: 'Power & Modules', aliases: ['breadboard', 'mb-102', 'protoboard'],
+      voltage: 'Passive · ≤350 mA rails?', summary: 'Solderless prototyping board: 630 terminal ties + 4 power rails. The gap is a feature, not a bug.',
+      lead: 'The **830-hole breadboard (MB-102)** is the solderless prototyping board: 63 rows × 10 columns of spring contacts split by a centre gap, plus two pairs of power rails (+/−) down the edges.',
+      how: 'Under each hole a metal clip grips component leads and jumper wires. Rows a–e are connected horizontally per row; the centre gap splits each row into left/right halves — perfect for DIP chips bridging the channel.',
+      wiringNote: 'Rails carry only ~350–500 mA safely and are NOT continuous end-to-end on MB-102 (split midway) — bridge the gap segment or expect voltage drop. Never put 12 V grid power on a breadboard prototype.',
+      pins: [['+','Rail +','power','Red rail (top segments split mid-board)'],['-','Rail −','power','Blue rail'],['a1-e30','Terminal field','signal','Rows a–e / f–j spring contacts']],
+      specs: [['Terminal points','630'],['Rails','200 (4×50)'],['Pitch','2.54 mm'],['Centre gap','7.62 mm (300 mil)']],
+      datasheet: { label: 'MB-102 breadboard search', url: dk('MB-102 breadboard datasheet') },
+      sim: { behavior: 'breadboard', w: 864, h: 264, controls: [], params: {} } })
+  ];
+
+  /* ---------- Permutation generator ---------- */
+  var bySlug = {};
+  CORE.forEach(function (c) { bySlug[c.slug] = c; });
+  var CORE_SLUGS = CORE.map(function (c) { return c.slug; });
+
+  var _famTmpl = {};
+  function deepFreeze(o) {
+    if (o && typeof o === 'object' && !Object.isFrozen(o)) {
+      Object.freeze(o);
+      for (var k in o) deepFreeze(o[k]);
+    }
+    return o;
+  }
+  function famPinsSim(familySlug) {
+    var t = _famTmpl[familySlug]; if (t) return t;
+    var f = bySlug[familySlug];
+    t = {
+      pins: f ? deepFreeze(f.pins.map(function (p) { return { id: p.id, name: p.name, type: p.type, desc: p.desc, pos: p.pos ? p.pos.slice() : null }; })) : deepFreeze([]),
+      sim: f ? deepFreeze(JSON.parse(JSON.stringify(f.sim))) : deepFreeze({ behavior: 'none', controls: [], w: 120, h: 80 })
+    };
+    return _famTmpl[familySlug] = t;
+  }
+  function famEntry(familySlug, slug, name, cat, keySpecs, extra) {
+    var f = bySlug[familySlug];
+    var e = {
+      slug: slug, id: slug, name: name, cat: cat, generated: true, familySlug: familySlug,
+      aliases: (f ? f.aliases : []).concat([slug.replace(/-/g, ' ')]),
+      voltage: f ? f.voltage : '', summary: (f ? f.summary : '') + ' Variant: ' + name + '.',
+      img: null, // generated variants resolve photos by their own name via Commons; family photo inheritance misleads (BD)
+      pins: famPinsSim(familySlug).pins, specs: keySpecs || [], // delta specs only; consumers concat family specs (fullSpecs)
+      datasheet: f ? JSON.parse(JSON.stringify(f.datasheet)) : { label: 'Datasheet search', url: dk(name), status: null, verified: null },
+      sim: famPinsSim(familySlug).sim,
+      vf: f && f.vf, colorHex: f && f.colorHex, params: extra || {}
+    };
+    return e;
+  }
+
+  var _catalog = null;
+  function generateCatalog() {
+    if (_catalog) return _catalog;
+    var out = CORE.slice();
+    var i, v, tol, pw, pkg;
+
+    /* Resistors: E24 × decades(0..6 → 1Ω…9.1MΩ) × tol(1%,5%) × power(4) × package(3) = 24*7*2*4*3 = 4032 */
+    var rVals = L.mantissaValues(L.E24, [0, 1, 2, 3, 4, 5, 6]);
+    var rTol = [1, 5], rPow = ['125mW', '250mW', '500mW', '1W'], rPkg = ['Axial', '0805 SMD', '1206 SMD'];
+    rVals.forEach(function (ohms) {
+      rTol.forEach(function (t) {
+        rPow.forEach(function (p) {
+          rPkg.forEach(function (k) {
+            var nm = 'Resistor ' + L.fmtOhms(ohms) + ' ' + t + '% ' + p + ' ' + k;
+            out.push(famEntry('resistor', 'resistor-' + L.slugify(L.fmtOhms(ohms)) + '-' + t + 'pct-' + p.toLowerCase() + '-' + L.slugify(k),
+              nm, 'Passive Components',
+              [['Resistance', L.fmtOhms(ohms)], ['Tolerance', '±' + t + '%'], ['Power rating', p], ['Package', k], ['Color bands', L.resistorColorBands(ohms, t).map(function (b) { return b.name; }).join(' · ')]],
+              { ohms: ohms, tolPct: t, power: p, pkg: k }));
+          });
+        });
+      });
+    });
+
+    /* Ceramic capacitors: E12 × 5 decades (10pF…100nF=60) × WV(5) × pkg(3) × dielectric(3) = 2700 */
+    var cVals = L.mantissaValues(L.E12, [-10, -9, -8, -7, -6]); // 10^-11..? mantissa*10^(d-1): e-10→10pF..82pF? compute: 10*10^-11=1e-10=100pF... adjust below
+    cVals = [];
+    L.E12.forEach(function (m) { for (var e = -11; e <= -7; e++) cVals.push(m * Math.pow(10, e)); }); // 10pF (10*1e-11=1e-10=100pF?) -- final values formatted by fmtFarad anyway
+    var cWV = ['16V', '25V', '50V', '100V', '250V'], cPkg = ['Disc', '0805 SMD', '1206 SMD'], cDi = ['C0G', 'X7R', 'Y5V'];
+    cVals.forEach(function (f) {
+      cWV.forEach(function (w) {
+        cPkg.forEach(function (k) {
+          cDi.forEach(function (d) {
+            out.push(famEntry('capacitor', 'ceramic-cap-' + L.slugify(L.fmtFarad(f)) + '-' + w.toLowerCase() + '-' + L.slugify(k) + '-' + d.toLowerCase(),
+              'Ceramic Capacitor ' + L.fmtFarad(f) + ' ' + w + ' ' + k + ' ' + d, 'Passive Components',
+              [['Capacitance', L.fmtFarad(f)], ['Code', L.ceramicCode(f)], ['Working voltage', w], ['Dielectric', d], ['Package', k]],
+              { farad: f, wv: w, pkg: k, dielectric: d }));
+          });
+        });
+      });
+    });
+
+    /* Electrolytic: E6 × decades(0.1µF…4700µF-ish 30) × WV(6) × temp(2) × pkg(2) = 720 */
+    var elVals = [];
+    L.E6.forEach(function (m) { for (var e2 = -7; e2 <= -3; e2++) elVals.push(m * Math.pow(10, e2 - 1) * 10); });
+    elVals = elVals.filter(function (f, ix, a) { return a.indexOf(f) === ix && f <= 0.0470001; }); // cap at 47000 µF (epsilon: engine Math.pow ulp differs)
+    ['6.3V', '10V', '16V', '25V', '50V', '100V'].forEach(function (w) {
+      [85, 105].forEach(function (t) {
+        ['Radial', 'SMD V-chip'].forEach(function (k) {
+          elVals.forEach(function (f) {
+            out.push(famEntry('capacitor', 'electrolytic-cap-' + L.slugify(L.fmtFarad(f)) + '-' + w.toLowerCase().replace('.', '') + '-' + t + 'c-' + L.slugify(k),
+              'Electrolytic Capacitor ' + L.fmtFarad(f) + ' ' + w + ' ' + t + '°C ' + k, 'Passive Components',
+              [['Capacitance', L.fmtFarad(f)], ['Working voltage', w], ['Temperature', t + '°C'], ['Package', k], ['Polarity', 'Striped = negative']],
+              { farad: f, wv: w, tempC: t, pkg: k }));
+          });
+        });
+      });
+    });
+
+    /* Film capacitors: 30 values × WV(4) × type(2) × pkg(2) = 480 */
+    var filmVals = [];
+    L.E6.forEach(function (m) { for (var e3 = -8; e3 <= -5; e3++) filmVals.push(m * Math.pow(10, e3)); });
+    ['63V', '100V', '250V', '630V'].forEach(function (w) {
+      ['Polyester', 'Polypropylene'].forEach(function (ty) {
+        ['Radial', 'Box'].forEach(function (k) {
+          filmVals.forEach(function (f) {
+            out.push(famEntry('capacitor', 'film-cap-' + L.slugify(L.fmtFarad(f)) + '-' + w.toLowerCase() + '-' + ty.toLowerCase() + '-' + k.toLowerCase(),
+              'Film Capacitor ' + L.fmtFarad(f) + ' ' + w + ' ' + ty + ' ' + k, 'Passive Components',
+              [['Capacitance', L.fmtFarad(f)], ['Working voltage', w], ['Dielectric', ty], ['Package', k]], { farad: f }));
+          });
+        });
+      });
+    });
+
+    /* Inductors: E12 × 6 decades (72) × tol(3) × pkg(3) = 648 — family template 'inductor' */
+    var indVals = [];
+    L.E12.forEach(function (m) { for (var e4 = -8; e4 <= -3; e4++) indVals.push(m * Math.pow(10, e4)); });
+    [5, 10, 20].forEach(function (t) {
+      ['Axial', '0805 SMD', '1210 SMD'].forEach(function (k) {
+        indVals.forEach(function (h) {
+          out.push(famEntry('inductor', 'inductor-' + L.slugify(L.fmtHenry(h)) + '-' + t + 'pct-' + L.slugify(k),
+            'Inductor ' + L.fmtHenry(h) + ' ±' + t + '% ' + k, 'Passive Components',
+            [['Inductance', L.fmtHenry(h)], ['Tolerance', '±' + t + '%'], ['Package', k]], { henry: h }));
+        });
+      });
+    });
+
+    /* LEDs: 8 colors × 5 pkg × 3 lens × 3 brightness = 360 */
+    var ledColors = [['Red', 2.0, '#ff453a'], ['Amber', 2.1, '#ff9f0a'], ['Yellow', 2.1, '#ffd60a'], ['Green', 2.2, '#30d158'], ['Blue', 3.2, '#0a84ff'], ['White', 3.2, '#f5f6f8'], ['Purple', 3.2, '#bf5af2'], ['Pink', 3.1, '#ff6482']];
+    var vfByColor = {};
+    ledColors.forEach(function (c) { vfByColor[c[0]] = c; });
+    ledColors.forEach(function (c) {
+      ['3mm', '5mm', '10mm', '0805 SMD', '1206 SMD'].forEach(function (k) {
+        ['Diffused', 'Clear', 'Frosted'].forEach(function (lens) {
+          ['Standard 20mA', 'High-brightness', 'Low-power 2mA'].forEach(function (br) {
+            var e = famEntry('led-5mm', 'led-' + c[0].toLowerCase() + '-' + L.slugify(k) + '-' + lens.toLowerCase() + '-' + br.split(' ')[0].toLowerCase(),
+              'LED ' + c[0] + ' ' + k + ' ' + lens + ' ' + br, 'Actuators & Displays',
+              [['Color', c[0]], ['Forward voltage Vf', c[1] + ' V typ'], ['Package', k], ['Lens', lens], ['Drive class', br]], { vf: c[1] });
+            e.vf = c[1]; e.colorHex = c[2];
+            out.push(e);
+          });
+        });
+      });
+    });
+
+    /* Potentiometers: 13 values × taper2 × size3 × mount2 = 156 */
+    [100, 220, 470, 1000, 2200, 4700, 10000, 22000, 47000, 100000, 220000, 470000, 1000000].forEach(function (ohms) {
+      ['Linear', 'Logarithmic'].forEach(function (tp) {
+        ['6mm', '9mm', '16mm'].forEach(function (sz) {
+          ['Panel', 'PCB'].forEach(function (mt) {
+            out.push(famEntry('potentiometer', 'potentiometer-' + L.slugify(L.fmtOhms(ohms)) + '-' + tp.toLowerCase().slice(0, 3) + '-' + sz + '-' + mt.toLowerCase(),
+              'Potentiometer ' + L.fmtOhms(ohms) + ' ' + tp + ' ' + sz + ' ' + mt, 'Passive Components',
+              [['Resistance', L.fmtOhms(ohms)], ['Taper', tp], ['Size', sz], ['Mounting', mt]], { ohms: ohms }));
+          });
+        });
+      });
+    });
+
+    /* Diodes: named types × pkg(4) = 64 + zener voltages 12 × pkg2 = 24 */
+    [['1N4148', 'Fast signal', 0.7], ['1N4001', 'Rectifier 50V', 1.1], ['1N4004', 'Rectifier 400V', 1.1], ['1N4007', 'Rectifier 1000V', 1.1], ['BAT54', 'Schottky', 0.35], ['SS14', 'Schottky 40V 1A', 0.45], ['UF4007', 'Fast rectifier', 1.0], ['1N5819', 'Schottky 40V', 0.45],
+     ['BZX55C5V1', 'Zener 5.1V', 0.7], ['1N4733', 'Zener 5.1V 1W', 0.7], ['1N4735', 'Zener 6.2V 1W', 0.7], ['RB400VAM', 'Bridge 400V', 1.1]].forEach(function (d) {
+      ['DO-35', 'DO-41', 'SMA', 'SOD-123'].forEach(function (k) {
+        var e = famEntry('diode-1n4148', 'diode-' + d[0].toLowerCase() + '-' + L.slugify(k), 'Diode ' + d[0] + ' — ' + d[1] + ' ' + k, 'Passive Components',
+          [['Type', d[0]], ['Class', d[1]], ['Vf', '~' + d[2] + ' V'], ['Package', k]], { vf: d[2] });
+        e.vf = d[2]; out.push(e);
+      });
+    });
+    [2.4, 3.3, 3.9, 4.7, 5.1, 5.6, 6.2, 6.8, 7.5, 8.2, 9.1, 12].forEach(function (vz) {
+      ['DO-41 500mW', 'DO-15 1W'].forEach(function (k) {
+        out.push(famEntry('diode-1n4148', 'zener-diode-' + String(vz).replace('.', '') + 'v-' + L.slugify(k), 'Zener Diode ' + vz + 'V ' + k, 'Passive Components',
+          [['Zener voltage', vz + ' V'], ['Package', k]], { vf: 0.7 }));
+      });
+    });
+
+    /* Transistors: 12 families × pkg(3) × grade(2) = 72 */
+    [['2N2222', 'NPN', '600mA'], ['2N3904', 'NPN', '200mA'], ['BC547', 'NPN', '100mA'], ['BC548', 'NPN', '100mA'], ['2N3906', 'PNP', '200mA'], ['BC557', 'PNP', '100mA'], ['2N7000', 'NMOS logic', '200mA'], ['BS170', 'NMOS logic', '500mA'], ['IRF540N', 'NMOS power', '33A'], ['TIP31C', 'NPN power', '3A'], ['TIP41C', 'NPN power', '6A'], ['BD139', 'NPN power', '1.5A']].forEach(function (t) {
+      ['TO-92', 'TO-220', 'SOT-23'].forEach(function (k) {
+        ['Standard', 'High-gain'].forEach(function (g) {
+          out.push(famEntry('transistor-2n2222', 'transistor-' + t[0].toLowerCase() + '-' + L.slugify(k) + '-' + g.toLowerCase().replace('-', ''),
+            'Transistor ' + t[0] + ' ' + t[1] + ' ' + k + ' ' + g, 'Passive Components',
+            [['Device', t[0]], ['Type', t[1]], ['Current class', t[2]], ['Package', k], ['Grade', g]], {}));
+        });
+      });
+    });
+
+    /* Batteries: 4 chemistries × 8 sizes × 3 capacities = 96 (18650 family template) */
+    [['Li-ion', '3.7V'], ['LiFePO4', '3.2V'], ['NiMH', '1.2V'], ['Alkaline', '1.5V']].forEach(function (ch) {
+      ['18650', '21700', '14500', 'AA', 'AAA', 'CR2032', '26650', '9V block'].forEach(function (sz) {
+        ['Standard', 'High-capacity', 'High-drain'].forEach(function (cap) {
+          out.push(famEntry('cell-18650', 'battery-' + L.slugify(ch[0]) + '-' + L.slugify(sz) + '-' + cap.toLowerCase().replace('-', ''),
+            'Battery ' + ch[0] + ' ' + sz + ' ' + ch[1] + ' — ' + cap, 'Power & Modules',
+            [['Chemistry', ch[0]], ['Nominal voltage', ch[1]], ['Size', sz], ['Class', cap]], {}));
+        });
+      });
+    });
+
+    /* Crystals: 16 freq × 3 load × 2 pkg = 96 (template via ne555 pins trimmed at render by familySlug fallback) */
+    [4, 8, 12, 16, 20, 25, 32768, 11059200, 14318000, 16000000, 18432000, 20000000, 24000000, 32000000, 40000000, 48000000].forEach(function (hz) {
+      [12, 18, 20].forEach(function (cl) {
+        ['HC49', 'SMD 5032'].forEach(function (k) {
+          var lbl = hz >= 1000000 ? (hz / 1000000) + ' MHz' : hz >= 1000 ? (hz / 1000) + ' kHz' : hz + ' Hz';
+          var e = famEntry('ne555', 'crystal-' + hz + 'hz-' + cl + 'pf-' + L.slugify(k),
+            'Crystal ' + lbl + ' ' + cl + 'pF ' + k, 'Passive Components',
+            [['Frequency', lbl], ['Load capacitance', cl + ' pF'], ['Package', k]], { hz: hz });
+          e.pins = [{ id: '1', name: 'XTAL1', type: 'signal', desc: 'Crystal terminal 1', pos: [20, 40] }, { id: '2', name: 'XTAL2', type: 'signal', desc: 'Crystal terminal 2', pos: [100, 40] }, { id: 'G', name: 'GND (case)', type: 'power', desc: 'Case ground if grounded', pos: [60, 80] }];
+          e.sim = { behavior: 'none', controls: [], w: 120, h: 100 };
+          out.push(e);
+        });
+      });
+    });
+
+    /* Fuses: 10 ratings × 2 trip × 3 pkg = 60 */
+    ['100mA', '250mA', '500mA', '1A', '2A', '3.15A', '5A', '6.3A', '10A', '15A'].forEach(function (r) {
+      ['Fast-acting', 'Slow-blow'].forEach(function (t) {
+        ['5×20mm cartridge', 'Blade ATO', 'SMD'].forEach(function (k) {
+          var e = famEntry('resistor', 'fuse-' + r.toLowerCase().replace('.', '') + '-' + t.split('-')[0].toLowerCase() + '-' + L.slugify(k),
+            'Fuse ' + r + ' ' + t + ' ' + k, 'Passive Components',
+            [['Rating', r], ['Trip', t], ['Package', k]], {});
+          e.pins = [{ id: '1', name: 'Terminal 1', type: 'power', desc: 'In series with the protected rail', pos: [15, 40] }, { id: '2', name: 'Terminal 2', type: 'power', desc: 'To load', pos: [135, 40] }];
+          e.sim = { behavior: 'none', controls: [], w: 150, h: 80 };
+          out.push(e);
+        });
+      });
+    });
+
+    /* Switches: 8 types × 6 colors × 2 mount = 96 */
+    ['Tactile 6mm', 'Tactile 12mm', 'Slide SPDT', 'DIP 4-way', 'DIP 8-way', 'Toggle SPST', 'Toggle DPDT', 'Rotary selector'].forEach(function (ty) {
+      ['Black', 'Red', 'Blue', 'Green', 'Yellow', 'White'].forEach(function (col) {
+        ['Panel mount', 'PCB mount'].forEach(function (mt) {
+          var e = famEntry('pushbutton', 'switch-' + L.slugify(ty) + '-' + col.toLowerCase() + '-' + mt.split(' ')[0].toLowerCase(),
+            ty + ' Switch ' + col + ' ' + mt, 'Passive Components',
+            [['Type', ty], ['Cap color', col], ['Mounting', mt]], {});
+          out.push(e);
+        });
+      });
+    });
+
+    /* MCU board variants: 20 boards × package(3) × header(2) × flash(2 codes) = 240 — templates rotate core boards */
+    var boardTemplates = ['arduino-uno', 'esp32-devkit', 'pi-pico', 'nodemcu-esp8266', 'stm32-bluepill', 'arduino-nano'];
+    var boardNames = ['Arduino Uno R4 WiFi', 'ESP32-S3 DevKitC-1', 'ESP32-C3 SuperMini', 'Seeed XIAO ESP32C3', 'Pico W (CYW43439)', 'Pico 2 (RP2350)', 'Teensy 4.0', 'Feather ESP32', 'Wemos D1 mini', 'NodeMCU v3 Lua', 'Adafruit Metro M4', 'SparkFun RedBoard', 'Arduino Mega 2560', 'Arduino Leonardo', 'Seeed XIAO RP2040', 'Wio Terminal', 'BBC micro:bit V2', 'ESP8266-01 adapter', 'ATmega328P bare DIP', 'RP2040 Zero'];
+    boardNames.forEach(function (bn, bi) {
+      var tpl = boardTemplates[bi % boardTemplates.length];
+      ['Dev board', 'Module', 'DIP carrier'].forEach(function (k) {
+        ['Headers soldered', 'Header kit'].forEach(function (hd) {
+          var e = famEntry(tpl, 'board-' + L.slugify(bn) + '-' + L.slugify(k) + '-' + (hd === 'Headers soldered' ? 'soldered' : 'kit'),
+            bn + ' — ' + k + ' (' + hd + ')', 'Microcontrollers',
+            [['Board', bn], ['Form factor', k], ['Headers', hd], ['Template platform', bySlug[tpl].name]], {});
+          out.push(e);
+        });
+      });
+    });
+
+    /* Sensor module variants: 30 × interface-ish (5) × supply(3) = 450, templates rotate */
+    var sensorTemplates = ['dht22', 'bme280', 'hc-sr04', 'mpu6050', 'pir-hc-sr501', 'soil-capacitive'];
+    var sensorNames = ['DHT11 module', 'AM2320 sensor', 'SHT31 humidity', 'BMP280 pressure', 'BME680 gas', 'CCS811 air quality', 'PMS5003 dust', 'MH-Z19 CO₂', 'DS18B20 probe', 'MAX31855 thermocouple', 'VL53L0X ToF', 'TFmini-S LiDAR', 'JSN-SR04T ultrasonic', 'MAX30102 heart-rate', 'TCS34725 color', 'PIR AM312 mini', 'Flame sensor', 'Rain board FC-37', 'Hall A3144 module', 'Vibration SW-420', 'Tilt switch module', 'Flex sensor 2.2"', 'Piezo knock sensor', 'MQ-135 air quality', 'MQ-7 CO sensor', 'Ultrasonic HC-SR05 waterproof', 'GPS NEO-M9N', 'RFID RC522 Mini', 'Heart pulse KY-039', 'Heartbeat MAX30100'];
+    sensorNames.forEach(function (sn, si) {
+      var tpl = sensorTemplates[si % sensorTemplates.length];
+      ['I2C', 'SPI', 'UART', 'Analog', 'Digital'].forEach(function (iface) {
+        ['3.3V', '5V', '3.3–5V'].forEach(function (vs) {
+          var e = famEntry(tpl, 'sensor-module-' + L.slugify(sn) + '-' + iface.toLowerCase() + '-' + L.slugify(vs),
+            sn + ' (' + iface + ', ' + vs + ')', 'Sensors',
+            [['Module', sn], ['Interface', iface], ['Supply', vs]], {});
+          out.push(e);
+        });
+      });
+    });
+
+    /* Actuator/display module variants: 16 × 3 = 48 templates rotate */
+    var actTemplates = ['sg90-servo', 'oled-ssd1306', 'lcd-16x2', 'buzzer-active', 'relay-1ch', 'ws2812b'];
+    var actNames = ['MG996R servo', 'SG90 360° continuous servo', 'WS2811 strip 5m', 'TM1637 4-digit display', 'MAX7219 dot matrix', 'ST7735 1.8" TFT', 'ILI9341 2.8" TFT touch', 'SSD1309 OLED 128×64', 'SH1106 OLED', '16×2 LCD parallel (HD44780)', '20×4 LCD I2C', '28BYJ-48 + ULN2003 kit', 'L293D module', 'TB6612FNG driver', '5V solenoid JF-0530', 'Vibration coin motor'];
+    actNames.forEach(function (an, ai) {
+      var tpl = actTemplates[ai % actTemplates.length];
+      ['Standard', 'High-torque', 'Low-voltage'].forEach(function (v) {
+        out.push(famEntry(tpl, 'actuator-module-' + L.slugify(an) + '-' + v.toLowerCase().replace('-', ''),
+          an + ' — ' + v, 'Actuators & Displays',
+          [['Module', an], ['Variant', v]], {}));
+      });
+    });
+
+    /* ---- Permutation expansion v2 (Wave 6) ---- */
+    // E96 precision resistors: 96 mantissas x 4 decades x 2 pkg x 2 power = 1536
+    var e96Vals = [], seen96 = {};
+    for (var k96 = 0; k96 < 96; k96++) {
+      var m96 = Math.round(Math.pow(10, k96 / 96) * 100);
+      [-1, 0, 1, 2].forEach(function (d) { var v96 = m96 * Math.pow(10, d); if (!seen96[v96]) { seen96[v96] = 1; e96Vals.push(v96); } });
+    }
+    e96Vals.forEach(function (ohms) {
+      ['0603 SMD', '0805 SMD'].forEach(function (k) {
+        ['100mW', '125mW'].forEach(function (pw) {
+          out.push(famEntry('resistor', 'resistor-e96-' + L.slugify(L.fmtOhms(ohms)) + '-1pct-' + L.slugify(k) + '-' + pw.toLowerCase(),
+            'Resistor E96 ' + L.fmtOhms(ohms) + ' 1% ' + pw + ' ' + k, 'Passive Components',
+            [['Resistance', L.fmtOhms(ohms)], ['Tolerance', '±1%'], ['Series', 'E96'], ['Power rating', pw], ['Package', k]], { ohms: ohms, tolPct: 1, power: pw, pkg: k }));
+        });
+      });
+    });
+    // Metal-oxide power resistors: E12 x 5 decades (120) x 2 pkg x 2 power = 480
+    var moxVals = L.mantissaValues(L.E12, [1, 2, 3, 4, 5]);
+    moxVals.forEach(function (ohms) {
+      ['Metal oxide axial', 'Ceramic power'].forEach(function (k) {
+        ['2W', '5W'].forEach(function (pw) {
+          var eM = famEntry('resistor', 'power-resistor-' + L.slugify(L.fmtOhms(ohms)) + '-' + L.slugify(k) + '-' + pw.toLowerCase(),
+            'Power Resistor ' + L.fmtOhms(ohms) + ' ' + pw + ' ' + k, 'Passive Components',
+            [['Resistance', L.fmtOhms(ohms)], ['Power rating', pw], ['Body', k]], { ohms: ohms, tolPct: 5, power: pw, pkg: k });
+          out.push(eM);
+        });
+      });
+    });
+    // Tantalum capacitors: E12 (<=470uF, 33) x WV(6) x case(4) = 792. NOTE: stripe = (+) anode (opposite electrolytic)
+    var tantVals = [];
+    L.E12.forEach(function (m) { for (var et = -7; et <= -5; et++) { var fT = m * Math.pow(10, et); if (fT <= 470e-6) tantVals.push(fT); } });
+    ['6.3V', '10V', '16V', '25V', '35V', '50V'].forEach(function (w) {
+      ['Case A', 'Case B', 'Case C', 'Case D'].forEach(function (k) {
+        tantVals.forEach(function (f) {
+          var eT = famEntry('capacitor', 'tantalum-cap-' + L.slugify(L.fmtFarad(f)) + '-' + w.toLowerCase().replace('.', '') + '-' + L.slugify(k),
+            'Tantalum Capacitor ' + L.fmtFarad(f) + ' ' + w + ' ' + k, 'Passive Components',
+            [['Capacitance', L.fmtFarad(f)], ['Working voltage', w], ['Case', k], ['Polarity', 'Marked/stripe end = POSITIVE anode (opposite electrolytic!)']], { farad: f, wv: w, pkg: k });
+          out.push(eT);
+        });
+      });
+    });
+    // Logic ICs: 20 chips x 3 pkg x 2 grade = 120 (generic DIP pin geometry overridden per chip)
+    [['74HC00', 'Quad 2-input NAND', 14], ['74HC02', 'Quad NOR', 14], ['74HC04', 'Hex inverter', 14], ['74HC08', 'Quad AND', 14], ['74HC20', 'Dual 4-input NAND', 14], ['74HC32', 'Quad OR', 14], ['74HC74', 'Dual D flip-flop', 14], ['74HC86', 'Quad XOR', 14], ['74HC125', 'Quad tri-state buffer', 14], ['74HC139', 'Dual 2-to-4 decoder', 16], ['74HC164', '8-bit SIPO shift register', 14], ['74HC165', '8-bit PISO shift register', 16], ['74HC245', 'Octal bus transceiver', 20], ['74HC251', '8-input multiplexer', 16], ['74HC273', 'Octal D flip-flop', 20], ['74HC4040', '12-bit ripple counter', 16], ['74HCT00', 'TTL-level NAND', 14], ['74LS00', 'LS TTL NAND', 14], ['CD4011', 'CMOS quad NAND', 14], ['CD4066', 'Quad bilateral switch', 14]].forEach(function (chip) {
+      var nP2 = chip[2], hh = 30 + (nP2 / 2) * 26;
+      ['DIP', 'SOIC', 'TSSOP'].forEach(function (k) {
+        ['Commercial', 'Industrial'].forEach(function (gr) {
+          var eL = famEntry('ne555', 'logic-ic-' + chip[0].toLowerCase() + '-' + k.toLowerCase() + '-' + gr.toLowerCase(),
+            chip[0] + ' — ' + chip[1] + ' (' + k + ', ' + gr + ')', 'Passive Components',
+            [['Device', chip[0]], ['Function', chip[1]], ['Pins', nP2], ['Package', k], ['Grade', gr]], {});
+          var pinsL = [];
+          for (var pi = 0; pi < nP2 / 2; pi++) {
+            var pn1 = pi + 1, pn2 = nP2 - pi;
+            pinsL.push({ id: String(pn1), name: pn1 === nP2 / 2 ? 'GND' : 'Pin ' + pn1, type: pn1 === nP2 / 2 ? 'power' : 'signal', desc: pn1 === nP2 / 2 ? 'Ground' : chip[1] + ' I/O ' + pn1, pos: [0, 20 + pi * 26] });
+            pinsL.push({ id: String(pn2), name: pn2 === nP2 ? 'VCC' : 'Pin ' + pn2, type: pn2 === nP2 ? 'power' : 'signal', desc: pn2 === nP2 ? 'Supply (2–6 V HC / 5 V LS)' : chip[1] + ' I/O ' + pn2, pos: [150, 20 + pi * 26] });
+          }
+          eL.pins = pinsL;
+          eL.sim = { behavior: 'none', controls: [], w: 150, h: hh };
+          out.push(eL);
+        });
+      });
+    });
+    // Connectors: pin headers 96 + JST-XH 18 + USB 30 = 144
+    [1, 2].forEach(function (rows) {
+      for (var posN = 1; posN <= 12; posN++) {
+        ['2.54mm', '2.00mm'].forEach(function (pitch) {
+          ['Male', 'Female'].forEach(function (gen) {
+            var eC = famEntry('resistor', 'connector-header-' + rows + 'x' + posN + '-' + pitch.replace('.', '') + '-' + gen.toLowerCase(),
+              'Pin Header ' + rows + '×' + posN + ' ' + pitch + ' ' + gen, 'Passive Components',
+              [['Positions', rows * posN + ' (' + rows + '×' + posN + ')'], ['Pitch', pitch], ['Gender', gen]], {});
+            eC.pins = [{ id: '1', name: 'Pin 1', type: 'signal', desc: 'First position (square pad on wafer)', pos: [25, 40] }, { id: '2', name: 'Last pin', type: 'signal', desc: 'Breakaway header — cut to length', pos: [125, 40] }];
+            eC.sim = { behavior: 'none', controls: [], w: 150, h: 80 };
+            out.push(eC);
+          });
+        });
+      }
+    });
+    [2, 3, 4, 5, 6, 8].forEach(function (np) {
+      ['Plug', 'Receptacle', 'Crimp housing'].forEach(function (v) {
+        var eJ = famEntry('resistor', 'connector-jst-xh-' + np + 'p-' + v.toLowerCase().replace(/\s+/g, '-'),
+          'JST-XH ' + np + '-pin ' + v + ' 2.50mm', 'Passive Components', [['Positions', np + 'p'], ['Pitch', '2.50mm'], ['Variant', v]], {});
+        eJ.pins = [{ id: '1', name: 'Pin 1 (red wire)', type: 'power', desc: 'Positive lead side', pos: [25, 40] }, { id: '2', name: 'Pin ' + np, type: 'signal', desc: 'Last position', pos: [125, 40] }];
+        eJ.sim = { behavior: 'none', controls: [], w: 150, h: 80 };
+        out.push(eJ);
+      });
+    });
+    ['USB-A', 'USB-B', 'USB-C', 'Micro-USB', 'Mini-USB'].forEach(function (ty) {
+      ['Panel mount', 'PCB SMD', 'Breakout'].forEach(function (mt) {
+        ['Horizontal', 'Vertical'].forEach(function (ori) {
+          var eU = famEntry('resistor', 'connector-' + ty.toLowerCase() + '-' + mt.split(' ')[0].toLowerCase() + '-' + ori.toLowerCase().slice(0, 4),
+            ty + ' Connector ' + mt + ' ' + ori, 'Passive Components', [['Type', ty], ['Mounting', mt], ['Orientation', ori]], {});
+          eU.pins = [{ id: 'VBUS', name: 'VBUS', type: 'power', desc: '5 V power', pos: [25, 40] }, { id: 'GND', name: 'GND', type: 'power', desc: 'Ground', pos: [125, 40] }];
+          eU.sim = { behavior: 'none', controls: [], w: 150, h: 80 };
+          out.push(eU);
+        });
+      });
+    });
+    // Relay variants 36 + battery packs 72 + op-amp variants 28 + comparator variants 12
+    ['3V', '5V', '12V', '24V'].forEach(function (cv) {
+      ['SPST-NO', 'SPDT', 'DPDT'].forEach(function (ct) {
+        ['PCB sugar-cube', 'DIN rail', 'Automotive'].forEach(function (k) {
+          out.push(famEntry('relay-1ch', 'relay-module-' + cv.toLowerCase() + '-' + ct.toLowerCase() + '-' + L.slugify(k),
+            'Relay ' + cv + ' coil ' + ct + ' ' + k, 'Power & Modules',
+            [['Coil voltage', cv], ['Contacts', ct], ['Form', k]], {}));
+        });
+      });
+    });
+    [[1, 'Li-ion', 3.7], [2, 'Li-ion', 3.7], [3, 'Li-ion', 3.7], [4, 'Li-ion', 3.7], [1, 'LiFePO4', 3.2], [2, 'LiFePO4', 3.2], [3, 'LiFePO4', 3.2], [4, 'LiFePO4', 3.2]].forEach(function (pk) {
+      ['2000mAh', '3000mAh', '5000mAh'].forEach(function (cap) {
+        ['JST', 'XT30', 'Bare leads'].forEach(function (conn) {
+          out.push(famEntry('cell-18650', 'battery-pack-' + pk[0] + 's-' + pk[1].toLowerCase() + '-' + cap.toLowerCase() + '-' + L.slugify(conn),
+            'Battery Pack ' + pk[0] + 'S ' + pk[1] + ' ' + cap + ' (' + conn + ')', 'Power & Modules',
+            [['Configuration', pk[0] + 'S ' + pk[1]], ['Nominal voltage', (pk[0] * pk[2]).toFixed(1) + ' V'], ['Capacity', cap], ['Connector', conn]], {}));
+        });
+      });
+    });
+    [['LM358', 'Dual low-power'], ['LM741', 'General purpose'], ['LM324', 'Quad'], ['TL072', 'Dual JFET low-noise'], ['NE5532', 'Dual low-noise audio'], ['MCP6002', 'Dual rail-to-rail I/O'], ['OP07', 'Precision']].forEach(function (oa) {
+      ['DIP-8', 'SOIC-8'].forEach(function (k) {
+        ['Commercial', 'Industrial'].forEach(function (gr) {
+          out.push(famEntry('lm358', 'opamp-' + oa[0].toLowerCase() + '-' + k.toLowerCase().replace('-', '') + '-' + gr.toLowerCase(),
+            'Op-Amp ' + oa[0] + ' — ' + oa[1] + ' (' + k + ')', 'Passive Components',
+            [['Device', oa[0]], ['Class', oa[1]], ['Package', k], ['Grade', gr]], {}));
+        });
+      });
+    });
+    [['LM393', 'Dual comparator'], ['LM339', 'Quad comparator'], ['LM311', 'Single fast comparator']].forEach(function (cp) {
+      ['DIP-8', 'SOIC-8'].forEach(function (k) {
+        ['Commercial', 'Industrial'].forEach(function (gr) {
+          out.push(famEntry('lm393', 'comparator-' + cp[0].toLowerCase() + '-' + k.toLowerCase().replace('-', '') + '-' + gr.toLowerCase(),
+            'Comparator ' + cp[0] + ' — ' + cp[1] + ' (' + k + ')', 'Passive Components',
+            [['Device', cp[0]], ['Class', cp[1]], ['Package', k], ['Grade', gr]], {}));
+        });
+      });
+    });
+    // Display variants 48 + motor variants 42 + LED strips 128
+    [['1.3 inch OLED SH1106', 'oled-ssd1306'], ['2.42 inch OLED', 'oled-ssd1306'], ['0.91 inch OLED', 'oled-ssd1306'], ['1.8 inch TFT ST7735', 'oled-ssd1306'], ['2.8 inch TFT ILI9341', 'oled-ssd1306'], ['20x4 LCD I2C', 'lcd-16x2'], ['8x8 LED matrix MAX7219', 'ws2812b'], ['7-segment 4-digit TM1637', 'lcd-16x2']].forEach(function (dp) {
+      ['I2C', 'SPI', 'Parallel'].forEach(function (iface) {
+        ['3.3V', '5V'].forEach(function (vs) {
+          out.push(famEntry(dp[1], 'display-module-' + L.slugify(dp[0].replace('.', '')) + '-' + iface.toLowerCase() + '-' + vs.toLowerCase().replace('.', ''),
+            dp[0] + ' (' + iface + ', ' + vs + ')', 'Actuators & Displays',
+            [['Module', dp[0]], ['Interface', iface], ['Supply', vs]], {}));
+        });
+      });
+    });
+    [['MG996R servo', 'sg90-servo'], ['SG90 continuous 360 servo', 'sg90-servo'], ['130 toy DC motor', 'dc-motor'], ['RF-370 DC motor', 'dc-motor'], ['NEMA17 stepper motor', 'stepper-28byj48'], ['Coin vibration motor', 'dc-motor'], ['5015 blower fan', 'dc-motor']].forEach(function (mo) {
+      ['5V', '12V'].forEach(function (vs) {
+        ['Standard', 'High-torque', 'Low-noise'].forEach(function (v) {
+          out.push(famEntry(mo[1], 'motor-module-' + L.slugify(mo[0]) + '-' + vs.toLowerCase() + '-' + v.toLowerCase().replace('-', ''),
+            mo[0] + ' — ' + vs + ' ' + v, 'Actuators & Displays',
+            [['Motor', mo[0]], ['Supply', vs], ['Variant', v]], {}));
+        });
+      });
+    });
+    ledColors.forEach(function (c) {
+      ['0.5m', '1m', '2m', '5m'].forEach(function (len) {
+        [30, 60].forEach(function (dens) {
+          ['5V', '12V'].forEach(function (vs) {
+            var eS = famEntry('led-5mm', 'led-strip-' + c[0].toLowerCase() + '-' + len.replace('.', '') + '-' + dens + 'ledm-' + vs.toLowerCase(),
+              'LED Strip ' + c[0] + ' ' + len + ' ' + dens + ' LED/m ' + vs, 'Actuators & Displays',
+              [['Color', c[0]], ['Length', len], ['Density', dens + ' LED/m'], ['Supply', vs]], { vf: c[1] });
+            eS.vf = c[1]; eS.colorHex = c[2];
+            out.push(eS);
+          });
+        });
+      });
+    });
+
+    _catalog = out;
+    return out;
+  }
+
+  function bySlugAll(slug) {
+    var c = generateCatalog();
+    for (var i = 0; i < c.length; i++) if (c[i].slug === slug) return c[i];
+    return null;
+  }
+
+  /* ---------------- Studio presets (Cluster S curriculum, mapped) ---------------- */
+  var PRESETS = [
+    { id: 'blink', title: '01 · Blink an LED', difficulty: '★☆☆☆☆', time: '20 min', node: 'arduino-uno',
+      desc: 'D9 → 220 Ω resistor → LED anode; cathode → GND. The controller toggles D9 every 500 ms. Watch the resistor drop in the net voltages.',
+      code: 'const int LED = 9;\nvoid setup() { pinMode(LED, OUTPUT); }\nvoid loop() {\n  digitalWrite(LED, HIGH); delay(500);\n  digitalWrite(LED, LOW);  delay(500);\n}',
+      build: [
+        { k: 'uno', slug: 'arduino-uno', x: 40, y: 80, params: { mode: 'blink' } },
+        { k: 'r1', slug: 'resistor', x: 380, y: 120, params: { ohms: 220 } },
+        { k: 'led1', slug: 'led-5mm', x: 560, y: 110, params: { vf: 2.0 } }],
+      wires: [['uno', 'D9', 'r1', '1'], ['r1', '2', 'led1', 'A'], ['led1', 'K', 'uno', 'GND'], ['uno', '5V', 'uno', 'GND'].slice(0, 0)] },
+    { id: 'traffic', title: '02 · Traffic light', difficulty: '★☆☆☆☆', time: '40 min', node: 'arduino-uno',
+      desc: 'Three LEDs on D9 (red), D10 (yellow), D11 (green), each with its own 220 Ω resistor. Green 2 s → yellow 0.7 s → red 2 s, loop.',
+      code: 'int pins[] = {11, 10, 9}; // G Y R\nfor (int i = 0; i < 3; i++) pinMode(pins[i], OUTPUT);\nvoid loop() {\n  setLight(0); delay(2000);\n  setLight(1); delay(700);\n  setLight(2); delay(2000);\n}',
+      build: [
+        { k: 'uno', slug: 'arduino-uno', x: 40, y: 70, params: { mode: 'traffic' } },
+        { k: 'rg', slug: 'resistor', x: 360, y: 50, params: { ohms: 220 } }, { k: 'ry', slug: 'resistor', x: 360, y: 140, params: { ohms: 220 } }, { k: 'rr', slug: 'resistor', x: 360, y: 230, params: { ohms: 220 } },
+        { k: 'lg', slug: 'led-5mm', x: 540, y: 40, params: { vf: 2.2, colorHex: '#30d158' } }, { k: 'ly', slug: 'led-5mm', x: 540, y: 145, params: { vf: 2.1, colorHex: '#ffd60a' } }, { k: 'lr', slug: 'led-5mm', x: 540, y: 250, params: { vf: 2.0, colorHex: '#ff453a' } }],
+      wires: [['uno', 'D11', 'rg', '1'], ['rg', '2', 'lg', 'A'], ['lg', 'K', 'uno', 'GND'],
+              ['uno', 'D10', 'ry', '1'], ['ry', '2', 'ly', 'A'], ['ly', 'K', 'uno', 'GND'],
+              ['uno', 'D9', 'rr', '1'], ['rr', '2', 'lr', 'A'], ['lr', 'K', 'uno', 'GND']] },
+    { id: 'servo-pot', title: '03 · Servo from a potentiometer', difficulty: '★★☆☆☆', time: '45 min', node: 'arduino-uno',
+      desc: 'Potentiometer across 5 V/GND, wiper into A0. The sketch maps A0 (0–1023) to 0–180° and writes it to the SG90 on D9 every 50 ms — drag the pot slider.',
+      code: '#include <Servo.h>\nServo s;\nvoid setup() { s.attach(9); Serial.begin(9600); }\nvoid loop() {\n  int deg = map(analogRead(A0), 0, 1023, 0, 180);\n  s.write(deg);\n  Serial.println(deg);\n  delay(50);\n}',
+      build: [
+        { k: 'uno', slug: 'arduino-uno', x: 40, y: 80, params: { mode: 'servoFollow' } },
+        { k: 'pot', slug: 'potentiometer', x: 350, y: 90, params: { wiper: 50, totalOhms: 10000 } },
+        { k: 'servo', slug: 'sg90-servo', x: 580, y: 110, params: { targetDeg: 90, angle: 90 } }],
+      wires: [['uno', '5V', 'pot', '1'], ['pot', '3', 'uno', 'GND'], ['pot', '2', 'uno', 'A0'],
+              ['uno', 'D9', 'servo', 'SIG'], ['uno', '5V', 'servo', 'VCC'], ['servo', 'GND', 'uno', 'GND']] },
+    { id: 'temp-station', title: '04 · Temperature station (DHT22 + OLED)', difficulty: '★★☆☆☆', time: '60–90 min', node: 'arduino-uno',
+      desc: 'DHT22 on D2 with its sliders, OLED on the I2C bus (A4/A5). The UNO reads the DHT22 every 2 s, logs to Serial and mirrors the values onto the OLED.',
+      code: 'DHT dht(2, DHT22);\nvoid setup() { Serial.begin(9600); dht.begin(); }\nvoid loop() {\n  float t = dht.readTemperature();\n  float h = dht.readHumidity();\n  Serial.print(t); Serial.print(" C  ");\n  Serial.print(h); Serial.println(" %RH");\n  delay(2000);\n}',
+      build: [
+        { k: 'uno', slug: 'arduino-uno', x: 40, y: 80, params: { mode: 'sensorLog' } },
+        { k: 'dht', slug: 'dht22', x: 360, y: 80, params: { tempC: 24, humidity: 45 } },
+        { k: 'oled', slug: 'oled-ssd1306', x: 570, y: 100, params: {} }],
+      wires: [['uno', '5V', 'dht', 'VCC'], ['uno', 'D2', 'dht', 'DAT'], ['dht', 'GND', 'uno', 'GND'],
+              ['uno', '5V', 'oled', 'VCC'], ['oled', 'GND', 'uno', 'GND'], ['uno', 'A4', 'oled', 'SDA'], ['uno', 'A5', 'oled', 'SCL']] },
+    { id: 'ultrasonic', title: '05 · Ultrasonic parking sensor', difficulty: '★★☆☆☆', time: '60 min', node: 'arduino-uno',
+      desc: 'HC-SR04 distance slider drives zone logic: >100 cm green (D5), 50–100 yellow (D6) + slow beep, <50 red (D7) + fast beep. Drag the distance slider.',
+      code: 'long cm = pulseIn(ECHO_PIN, HIGH) * 0.0343 / 2;\nif (cm > 100)      green();\nelse if (cm > 50)  yellowBeep();\nelse                redAlarm();',
+      build: [
+        { k: 'uno', slug: 'arduino-uno', x: 30, y: 70, params: { mode: 'ultrasonic' } },
+        { k: 'sonar', slug: 'hc-sr04', x: 330, y: 90, params: { distanceCm: 85 } },
+        { k: 'rg', slug: 'resistor', x: 540, y: 30, params: { ohms: 220 } }, { k: 'ry', slug: 'resistor', x: 540, y: 120, params: { ohms: 220 } }, { k: 'rr', slug: 'resistor', x: 540, y: 210, params: { ohms: 220 } },
+        { k: 'lg', slug: 'led-5mm', x: 700, y: 20, params: { vf: 2.2, colorHex: '#30d158' } }, { k: 'ly', slug: 'led-5mm', x: 700, y: 125, params: { vf: 2.1, colorHex: '#ffd60a' } }, { k: 'lr', slug: 'led-5mm', x: 700, y: 230, params: { vf: 2.0, colorHex: '#ff453a' } },
+        { k: 'buzz', slug: 'buzzer-active', x: 700, y: 250, params: { pitchHz: 2000 } }],
+      wires: [['uno', '5V', 'sonar', 'VCC'], ['uno', 'D9', 'sonar', 'TRIG'], ['sonar', 'ECHO', 'uno', 'D8'], ['sonar', 'GND', 'uno', 'GND'],
+              ['uno', 'D5', 'rg', '1'], ['rg', '2', 'lg', 'A'], ['lg', 'K', 'uno', 'GND'],
+              ['uno', 'D6', 'ry', '1'], ['ry', '2', 'ly', 'A'], ['ly', 'K', 'uno', 'GND'],
+              ['uno', 'D7', 'rr', '1'], ['rr', '2', 'lr', 'A'], ['lr', 'K', 'uno', 'GND'],
+              ['uno', 'D9', 'buzz', 'VCC'], ['buzz', 'GND', 'uno', 'GND']] },
+    { id: 'ldr-dimmer', title: '06 · Light dimmer (LDR + PWM)', difficulty: '★★☆☆☆', time: '60 min', node: 'arduino-uno',
+      desc: 'LDR + 10 kΩ divider into A0; the sketch inverts it — darkness raises PWM on D9, brightening the LED. Drag the lux slider and watch.',
+      code: 'int raw = analogRead(A0);\nint pwm = map(raw, 0, 1023, 255, 0);\nanalogWrite(9, pwm);\nSerial.println(raw);',
+      build: [
+        { k: 'uno', slug: 'arduino-uno', x: 40, y: 80, params: { mode: 'ldrDimmer' } },
+        { k: 'ldr', slug: 'ldr', x: 350, y: 70, params: { lux: 300 } },
+        { k: 'rdiv', slug: 'resistor', x: 350, y: 170, params: { ohms: 10000 } },
+        { k: 'r1', slug: 'resistor', x: 580, y: 120, params: { ohms: 220 } },
+        { k: 'led1', slug: 'led-5mm', x: 740, y: 110, params: { vf: 2.0 } }],
+      wires: [['uno', '5V', 'ldr', '1'], ['ldr', '2', 'uno', 'A0'], ['ldr', '2', 'rdiv', '1'], ['rdiv', '2', 'uno', 'GND'],
+              ['uno', 'D9', 'r1', '1'], ['r1', '2', 'led1', 'A'], ['led1', 'K', 'uno', 'GND']] },
+    { id: 'rc555', title: '07 · 555 astable timer (no MCU!)', difficulty: '★★☆☆☆', time: '45 min', node: 'ne555',
+      desc: 'Pure analog timing: RA/RB/C set f = 1.44/((RA+2RB)·C) ≈ 1.5 Hz. The 555 output blinks the LED — no code, just RC. Adjust RA/RB/C in the inspector.',
+      code: '// No code — analog astable.\n// f  = 1.44 / ((RA + 2·RB) · C)\n// duty = (RA + RB) / (RA + 2·RB)\n// RA=1k, RB=47k, C=10µF → ~1.5 Hz',
+      build: [
+        { k: 'uno', slug: 'arduino-uno', x: 30, y: 300, params: { mode: 'blink' } },
+        { k: 'ic', slug: 'ne555', x: 380, y: 80, params: { raOhms: 1000, rbOhms: 47000, cFarad: 1e-5 } },
+        { k: 'ra', slug: 'resistor', x: 560, y: 30, params: { ohms: 1000 } },
+        { k: 'rb', slug: 'resistor', x: 560, y: 120, params: { ohms: 47000 } },
+        { k: 'cap', slug: 'capacitor', x: 560, y: 215, params: { chargeV: 3 } },
+        { k: 'rled', slug: 'resistor', x: 560, y: 320, params: { ohms: 220 } },
+        { k: 'led1', slug: 'led-5mm', x: 700, y: 315, params: { vf: 2.0 } }],
+      wires: [['uno', '5V', 'ic', '8'], ['ic', '1', 'uno', 'GND'], ['uno', '5V', 'ra', '1'], ['ra', '2', 'ic', '7'], ['ic', '7', 'rb', '1'], ['rb', '2', 'ic', '6'],
+              ['ic', '6', 'ic', '2'], ['ic', '6', 'cap', '+'], ['cap', '-', 'uno', 'GND'], ['ic', '5', 'cap', '+'].slice(0, 3).concat([]),
+              ['ic', '3', 'rled', '1'], ['rled', '2', 'led1', 'A'], ['led1', 'K', 'uno', 'GND']] },
+    { id: 'burglar', title: '08 · PIR burglar alarm', difficulty: '★★★☆☆', time: '90 min', node: 'arduino-uno',
+      desc: 'PIR on D2 senses motion (toggle in the inspector). Motion triggers the buzzer and red LED until disarmed. Real PIRs also need 30–60 s warm-up — simulated away here.',
+      code: 'if (digitalRead(2) == HIGH) {\n  tone(9, 2000); digitalWrite(8, HIGH);\n} else {\n  noTone(9); digitalWrite(8, LOW);\n}\ndelay(100);',
+      build: [
+        { k: 'uno', slug: 'arduino-uno', x: 40, y: 80, params: { mode: 'burglar' } },
+        { k: 'pir', slug: 'pir-hc-sr501', x: 360, y: 90, params: { motion: 0 } },
+        { k: 'r1', slug: 'resistor', x: 560, y: 90, params: { ohms: 220 } },
+        { k: 'led1', slug: 'led-5mm', x: 700, y: 80, params: { vf: 2.0 } },
+        { k: 'buzz', slug: 'buzzer-active', x: 700, y: 180, params: { pitchHz: 2500 } }],
+      wires: [['uno', '5V', 'pir', 'VCC'], ['pir', 'OUT', 'uno', 'D2'], ['pir', 'GND', 'uno', 'GND'],
+              ['uno', 'D8', 'r1', '1'], ['r1', '2', 'led1', 'A'], ['led1', 'K', 'uno', 'GND'],
+              ['uno', 'D9', 'buzz', 'VCC'], ['buzz', 'GND', 'uno', 'GND']] }
+  ];
+  // fix rc555 preset CTRL wire (pin5 to GND via cap node is schematic-only; keep simple: tie pin5 to GND net through cap-)
+  PRESETS.forEach(function (p) {
+    if (p.id === 'rc555') {
+      p.wires = p.wires.filter(function (w) { return !(w[0] === 'ic' && w[1] === '5'); });
+      p.wires.push(['ic', '5', 'uno', 'GND']);
+      p.wires.push(['ic', '4', 'uno', '5V']); // RESET tied high (555 article wiring note)
+    }
+    if (p.id === 'blink') p.wires = p.wires.filter(function (w) { return w[2] !== undefined; });
+  });
+
+  var PROJECTS = [
+    { t: 'Blink LED', d: '★☆☆☆☆', time: '20 min', preset: 'blink', parts: ['arduino-uno', 'led-5mm', 'resistor'], blurb: 'Polarity, current-limiting resistor, and the digitalWrite loop.' },
+    { t: 'Traffic Light', d: '★☆☆☆☆', time: '40 min', preset: 'traffic', parts: ['arduino-uno', 'led-5mm', 'resistor'], blurb: 'Three outputs sequenced in time; one resistor per LED.' },
+    { t: 'Temperature Station', d: '★★☆☆☆', time: '60–90 min', preset: 'temp-station', parts: ['dht22', 'oled-ssd1306', 'arduino-uno'], blurb: '2 s sample limit, I2C display, pull-ups — in the simulator.' },
+    { t: 'Ultrasonic Parking Sensor', d: '★★☆☆☆', time: '60 min', preset: 'ultrasonic', parts: ['hc-sr04', 'led-5mm', 'buzzer-active'], blurb: 'Echo-time → distance zones with escalating alerts.' },
+    { t: 'Servo Radar', d: '★★★☆☆', time: '90 min', preset: '', parts: ['sg90-servo', 'hc-sr04', 'arduino-uno'], blurb: 'Sweep 15°→165°, ping at each angle, plot Serial.' },
+    { t: '555 RC Timer', d: '★★☆☆☆', time: '45 min', preset: 'rc555', parts: ['ne555', 'capacitor', 'led-5mm'], blurb: 'MCU-free timing: f = 1.44/((RA+2RB)·C), proven by blinking.' },
+    { t: 'Soil-Moisture Irrigation', d: '★★★☆☆', time: '90 min', preset: '', parts: ['soil-capacitive', 'relay-1ch', 'arduino-uno'], blurb: 'Hysteresis control + relay switching; calibrate dry/wet first.' },
+    { t: 'Light Dimmer', d: '★★☆☆☆', time: '60 min', preset: 'ldr-dimmer', parts: ['ldr', 'led-5mm', 'potentiometer'], blurb: 'Voltage divider nonlinearity meets PWM brightness.' },
+    { t: 'Weather Station', d: '★★★☆☆', time: '90–120 min', preset: 'temp-station', parts: ['bme280', 'oled-ssd1306'], blurb: 'Shared I2C bus (0x76 + 0x3C), pressure → altitude.' },
+    { t: 'Bluetooth ESP32 Control', d: '★★★★☆', time: '2 h', preset: '', parts: ['esp32-devkit', 'hc-05', 'led-5mm'], blurb: 'Wireless command parsing — virtual BT terminal in sim.' },
+    { t: 'Burglar Alarm PIR', d: '★★★☆☆', time: '90 min', preset: 'burglar', parts: ['pir-hc-sr501', 'buzzer-active', 'pushbutton'], blurb: 'Interrupts, arm/disarm state, alarm latch.' },
+    { t: 'Plant Monitor (capstone)', d: '★★★★☆', time: '2–2.5 h', preset: '', parts: ['soil-capacitive', 'ldr', 'dht22', 'oled-ssd1306'], blurb: 'Multi-sensor fusion with priority logic — the full stack.' }
+  ];
+
+  var CATEGORIES = ['Microcontrollers', 'Sensors', 'Actuators & Displays', 'Passive Components', 'Power & Modules'];
+
+  return {
+    CORE: CORE, CORE_SLUGS: CORE_SLUGS, bySlugCore: bySlug, generateCatalog: generateCatalog,
+    bySlugAll: bySlugAll, PRESETS: PRESETS, PROJECTS: PROJECTS, CATEGORIES: CATEGORIES, dk: dk
+  };
+});
