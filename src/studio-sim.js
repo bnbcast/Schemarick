@@ -215,12 +215,26 @@ function buildNetsFresh(st) {
       if (inst._ssHigh) { inst._ssHigh = false; const hit = findSpiDevice(); if (hit && !hit.dead) { const s = spiState(hit.dev); s.nbytes = 0; s.phase = 'seek'; s.outBits = []; s.outIdx = 0; } }
     }
     function readVolts(pinNum) { const c = ctx(); if (!c) return null; const r = rolePin(inst, roleOf(pinNum)); return r ? c.netVolts(inst.id, r) : null; }
+    // DS18B20 parasitic power: VDD unwired, chip powered from the DQ line through its internal capacitor.
+    // Requires a real pull-up rail on DQ (>=2.8V solved) with the master wired on DQ and GND actually
+    // returned (both nets shared with another instance) — no pull-up, no power.
+    function dsParasitic(dev) {
+      const c = ctx(); if (!c || !st.nets) return false;
+      const eff = compDef(dev.slug).c.familySlug || dev.slug;
+      if (eff !== 'ds18b20' && eff !== 'ds18b20-waterproof') return false;
+      const vddNow = c.netVolts(dev.id, 'VDD');
+      if (vddNow != null && vddNow > 1.8) return false; // normal power path handles it
+      const dqV = c.netVolts(dev.id, 'DQ');
+      if (dqV == null || dqV < 2.8) return false;
+      const distinctN = (ni) => { if (ni < 0) return false; const ss4 = new Set(); st.nets.list[ni].pins.forEach((pp) => ss4.add(String(pp).split(':')[0])); return ss4.size > 1; };
+      return distinctN(st.nets.netOf(dev.id, 'DQ')) && distinctN(st.nets.netOf(dev.id, 'GND'));
+    }
     function dhtVal(pinNum, key) {
       const c = ctx(); if (!c) return NaN;
       const rp = rolePin(inst, roleOf(pinNum));
       const sen = st.instances.find((i) => compDef(i.slug).c.sim.behavior === 'sensor-env' && rp && ['DAT', 'SDA', 'DQ', 'SO', 'SDO'].some((dp) => st.nets.netOf(i.id, dp) >= 0 && st.nets.netOf(i.id, dp) === st.nets.netOf(inst.id, rp))); // DHT DAT, I2C SDA, DS18B20 DQ, MAX31855 SO, MAX31865 SDO
       if (!sen) return NaN;
-      const pwSen = ['VDD', 'VCC', 'VIN', '5V', '3V3'].some((ppId) => compDef(sen.slug).pins.some((pp) => pp.id === ppId) && (c.netVolts(sen.id, ppId) || 0) > 1.8);
+      const pwSen = ['VDD', 'VCC', 'VIN', '5V', '3V3'].some((ppId) => compDef(sen.slug).pins.some((pp) => pp.id === ppId) && (c.netVolts(sen.id, ppId) || 0) > 1.8) || dsParasitic(sen);
       if (!pwSen) return NaN; // unpowered sensor reads nothing (was: slider value regardless of wiring/power)
       const v = sen.params[key];
       return v == null ? NaN : v;
@@ -658,7 +672,7 @@ function buildNetsFresh(st) {
       i2cSend: (addr, bytes) => { const txt = (bytes || []).filter((b) => b >= 32 && b < 127).map((b) => String.fromCharCode(b)).join(''); if (txt && addr >= 0x20 && addr <= 0x3f) setDisp([txt]); },
       i2cWrite: i2cWriteDev, i2cRead: i2cReadDev,
       spiTransfer, spiTransfer16,
-      tempC: () => { const c = ctx(); const pwOf = (i) => !c || ['VDD', 'VCC', 'VIN', '5V', '3V3'].some((ppId) => compDef(i.slug).pins.some((pp) => pp.id === ppId) && (c.netVolts(i.id, ppId) || 0) > 1.8); const sen = st.instances.find((i) => compDef(i.slug).c.sim.behavior === 'sensor-env' && pwOf(i)) || st.instances.find((i) => compDef(i.slug).c.sim.behavior === 'sensor-env'); return sen && sen.params.tempC != null ? sen.params.tempC : 24; }, // prefer a powered env sensor; ambient 24 fallback only when none
+      tempC: () => { const c = ctx(); const pwOf = (i) => !c || ['VDD', 'VCC', 'VIN', '5V', '3V3'].some((ppId) => compDef(i.slug).pins.some((pp) => pp.id === ppId) && (c.netVolts(i.id, ppId) || 0) > 1.8) || dsParasitic(i); const sen = st.instances.find((i) => compDef(i.slug).c.sim.behavior === 'sensor-env' && pwOf(i)) || st.instances.find((i) => compDef(i.slug).c.sim.behavior === 'sensor-env'); return sen && sen.params.tempC != null ? sen.params.tempC : 24; }, // prefer a powered (incl. parasitic) env sensor; ambient 24 fallback only when none
       stepperStep: (steps) => { const sInst = st.instances.find((i) => compDef(i.slug).c.sim.behavior === 'stepper'); if (!sInst) return; sInst.state = sInst.state || {}; const per = /nema17/.test(sInst.slug) ? 1.8 : 360 / 2048; sInst.state.rot = (((sInst.state.rot || 0) + (+steps || 0) * per) % 360 + 360) % 360; },
       stripShow: (pixels, brightness) => { const sInst = st.instances.find((i) => compDef(i.slug).c.sim.behavior === 'ws2812' || /strip/.test(i.slug)); if (!sInst || !pixels || !pixels.length) return; const c0 = pixels[0] || { r: 255, g: 0, b: 0 }; const mx = Math.max(c0.r, c0.g, c0.b), mn = Math.min(c0.r, c0.g, c0.b), dd = mx - mn; let hh = 0; if (dd) { if (mx === c0.r) hh = ((c0.g - c0.b) / dd) % 6; else if (mx === c0.g) hh = (c0.b - c0.r) / dd + 2; else hh = (c0.r - c0.g) / dd + 4; hh *= 60; if (hh < 0) hh += 360; } sInst.params = sInst.params || {}; sInst.params.hue = Math.round(hh); if (brightness != null) sInst.params.brightness = brightness; }
     };
@@ -1322,9 +1336,19 @@ function buildNetsFresh(st) {
         // Gated env state (was: no tick branch — HUD/art echoed the slider unpowered). VDD-first for DS18B20.
         const hasPinE = (pid) => compDef(inst.slug).pins.some((p) => p.id === pid);
         const pwE = ['VDD', 'VCC', 'VIN', '5V', '3V3'].some((p) => hasPinE(p) && powered(inst, p));
-        inst.state.tempC = pwE ? inst.params.tempC : null;
+        // DS18B20 parasitic power: VDD unwired but DQ pulled up (>=2.8V) with master + GND wired (see dsParasitic).
+        let parasiticE = false;
+        if (!pwE) {
+          const effE = compDef(inst.slug).c.familySlug || inst.slug;
+          if (effE === 'ds18b20' || effE === 'ds18b20-waterproof') {
+            const distinctE = (ni) => { if (ni < 0) return false; const ss5 = new Set(); nets.list[ni].pins.forEach((pp) => ss5.add(String(pp).split(':')[0])); return ss5.size > 1; };
+            parasiticE = distinctE(nets.netOf(inst.id, 'DQ')) && distinctE(nets.netOf(inst.id, 'GND')) && (V('DQ') || 0) >= 2.8;
+          }
+        }
+        inst.state.parasitic = parasiticE;
+        inst.state.tempC = (pwE || parasiticE) ? inst.params.tempC : null;
         inst.state.humidity = pwE ? inst.params.humidity : null;
-        inst.state.powered = pwE;
+        inst.state.powered = pwE || parasiticE;
       } else if (beh === 'sensor-motion') {
         inst.state.powered = powered(inst, 'VCC');
       } else if (beh === 'gps') {
