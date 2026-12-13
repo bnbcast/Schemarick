@@ -339,7 +339,7 @@
       lead: 'A **relay module** lets a 5 V logic signal switch a completely separate load — a lamp, pump or solenoid — through mechanical contacts rated 10 A at 250 VAC. Most blue boards are active-LOW and opto-isolated.',
       how: 'IN drives an optocoupler; the isolated side energizes a Songle SRD-05VDC coil (~70 Ω, 71 mA) that snaps an armature between NC and NO contacts. The JD-VCC jumper separates logic power from coil power for true isolation.',
       wiringNote: 'Never switch mains from a breadboarded prototype without proper insulation/enclosure. Flyback: loads like motors need a diode across them; the module diode protects only its own coil.',
-      pins: [['NO','NO','power','Normally-open contact',0,38],['COM','COM','power','Common contact',0,50],['NC','NC','power','Normally-closed contact',0,63],['GND','GND','power','Logic ground (silk: -)',150,21],['VCC','VCC','power','Logic supply 5 V (silk: +)',150,35],['IN','IN / S','signal','Logic input, active-LOW on blue opto boards (silk: S)',150,50],['JD-VCC','JD-VCC','power','Opto-isolated relay supply jumper (cap installed in art)',118,90]],
+      pins: [['NO','NO','power','Normally-open contact',13,38],['COM','COM','power','Common contact',13,50],['NC','NC','power','Normally-closed contact',13,63],['GND','GND','power','Logic ground (silk: -)',144,32],['VCC','VCC','power','Logic supply 5 V (silk: +)',144,46],['IN','IN / S','signal','Logic input, active-LOW on blue opto boards (silk: S)',144,61],['JD-VCC','JD-VCC','power','Opto-isolated relay supply jumper (cap installed in art)',123,93]],
       specs: [['Coil','5 V, ~71 mA'],['Contacts','10 A / 250 VAC · 10 A / 30 VDC'],['Trigger','Active-LOW (most boards)'],['Isolation','Optocoupler']],
       datasheet: { label: 'SRD-05VDC relay datasheet search', url: dk('Songle SRD-05VDC-SL-C datasheet') },
       sim: { behavior: 'relay', w: 150, h: 110, controls: [
@@ -350,7 +350,7 @@
       lead: 'The **L298N** is a dual full-bridge motor driver: two H-bridges each rated 2 A continuous, letting a microcontroller steer two DC motors with direction pins and PWM-enable pins.',
       how: 'For motor A: IN1/IN2 select direction (10 = one way, 01 = other, 00/11 = brake with ENA high), ENA carries PWM speed. The on-board 78M05 (module) can power logic from motor supply when the source is 5–12 V — remove the ENA jumper for PWM control.',
       wiringNote: 'Motor power (5–35 V) to the 12V/GND screw terminals; logic 5 V to the 5V pin if motor supply >12 V. Always common-ground the MCU and module.',
-      pins: [['12V','+12V','power','Motor supply 5-35 V',33,140],['GND','GND','power','Ground',47,140],['5V','+5V','power','Logic 5 V in (or out if ENA jumper removed)',62,140],['ENA','ENA','pwm','Enable A / PWM speed A',93,140],['IN1','IN1','digital','Input 1',105,140],['IN2','IN2','digital','Input 2',117,140],['IN3','IN3','digital','Input 3',128,140],['IN4','IN4','digital','Input 4',140,140],['ENB','ENB','pwm','Enable B / PWM speed B',152,140],['OUT1','OUT1','power','Motor A output 1',0,52],['OUT2','OUT2','power','Motor A output 2',0,64],['OUT4','OUT4','power','Motor B output 2 (right block TOP)',190,52],['OUT3','OUT3','power','Motor B output 1 (right block bottom)',190,64]],
+      pins: [['12V','+12V','power','Motor supply 5-35 V',33,125],['GND','GND','power','Ground',47,125],['5V','+5V','power','Logic 5 V in (or out if ENA jumper removed)',62,125],['ENA','ENA','pwm','Enable A / PWM speed A',93,125],['IN1','IN1','digital','Input 1',105,125],['IN2','IN2','digital','Input 2',116,125],['IN3','IN3','digital','Input 3',128,125],['IN4','IN4','digital','Input 4',140,125],['ENB','ENB','pwm','Enable B / PWM speed B',152,125],['OUT1','OUT1','power','Motor A output 1',17,51],['OUT2','OUT2','power','Motor A output 2',17,64],['OUT4','OUT4','power','Motor B output 2 (right block TOP)',173,51],['OUT3','OUT3','power','Motor B output 1 (right block bottom)',173,64]],
       specs: [['Bridge','Dual H-bridge, 2 A continuous/bridge'],['Motor voltage','5–35 V (module)'],['Logic','5 V'],['Dropout','~2–3 V (bipolar bridge)']],
       datasheet: { label: 'L298 Datasheet — ST (PDF)', url: 'https://www.st.com/resource/en/datasheet/l298.pdf' },
       sim: { behavior: 'motor', w: 190, h: 140, controls: [
@@ -501,28 +501,28 @@
       lead: 'A **transformer** couples two windings through a shared magnetic core. Voltage ratio follows turns ratio (V₂/V₁ ≈ N₂/N₁); it passes AC only and isolates the secondary from mains earth.',
       how: 'Pick primary voltage, secondary voltage and VA rating. Core saturation, inrush and regulation (voltage sag under load) are the practical limits — not the ideal turns ratio.',
       wiringNote: 'Primary and secondary are isolated — never common a scope earth clip across both sides without checking.',
-      pins: [['P1', 'Primary 1', 'signal', 'Primary lead 1', 15, 40], ['P2', 'Primary 2', 'signal', 'Primary lead 2', 135, 40], ['S1', 'Secondary 1', 'signal', 'Secondary lead 1', 15, 110], ['S2', 'Secondary 2', 'signal', 'Secondary lead 2', 135, 110]],
+      pins: [['P1','P1 (primary)','power','Primary 1 — 230 V AC in',48,9],['P2','P2 (primary)','power','Primary 2 — 230 V AC in',102,9],['S1','S1 (secondary)','power','Secondary 1 — 12 V AC out',48,139],['S2','S2 (secondary)','power','Secondary 2 — 12 V AC out',102,139]],
       specs: [['Primary', '230 V AC'], ['Secondary', '12 V AC'], ['Rating', '10 VA']],
       datasheet: { label: 'Transformer search', url: dk('power transformer datasheet') },
       sim: { behavior: 'none', w: 150, h: 150, controls: [], params: {} } }),
 
-    C({ slug: 'ferrite-bead', name: 'Ferrite Bead', cat: 'Passive Components', aliases: ['ferrite bead', 'ferrite core', 'emi bead', 'suppression bead'],
+    C({ slug: 'ferrite-bead', name: 'Ferrite Bead (Chip)', cat: 'Passive Components', aliases: ['ferrite bead', 'ferrite core', 'emi bead', 'suppression bead'],
       voltage: 'DC passes, HF blocked', summary: 'A lossy ferrite sleeve on a conductor: near-transparent at DC/low frequency, resistive to RF and spikes.',
       lead: 'A **ferrite bead** is a one-turn inductor with a very lossy core. At DC it is just a wire; at tens–hundreds of MHz it dissipates EMI energy as heat instead of reflecting it.',
       how: 'Read impedance at 100 MHz (e.g. 120 Ω @ 100 MHz). More turns raise impedance roughly with turns-squared at low frequency but add capacitance.',
-      wiringNote: 'Thread the noisy conductor (or both wires of a differential pair, opposite senses) once through the bead centre.',
-      pins: [['1', 'Terminal 1', 'signal', 'Lead 1', 15, 40], ['2', 'Terminal 2', 'signal', 'Lead 2', 135, 40]],
-      specs: [['Impedance', '120 Ω @ 100 MHz'], ['DC resistance', '< 0.1 Ω'], ['Current', '2 A']],
+      wiringNote: 'Solder flat like a resistor across the noisy line (chip bead, no leads). For cable suppression use a clamp-on/stat-on ferrite core instead.',
+      pins: [['1','Terminal 1','power','In series with the noisy conductor',32,40],['2','Terminal 2','power','To load side',118,40]],
+      specs: [['Impedance', '120 Ω @ 100 MHz'], ['Package', '1206 chip (BLM21 class)'], ['DC resistance', '< 0.1 Ω'], ['Current', '2 A']],
       datasheet: { label: 'Ferrite bead search', url: dk('ferrite bead datasheet') },
       sim: { behavior: 'none', w: 150, h: 80, controls: [], params: {} } }),
 
-    C({ slug: 'varistor-mov', name: 'Varistor (MOV)', cat: 'Passive Components', aliases: ['varistor', 'mov', 'metal oxide varistor', 'tvs', 'surge protector'],
+    C({ slug: 'varistor-mov', name: 'Varistor (MOV)', cat: 'Passive Components', aliases: ['varistor', 'mov', 'metal oxide varistor', 'surge protector'],
       voltage: 'Clamps above varistor voltage', summary: 'Voltage-dependent resistor: near-open below its clamping voltage, sinks large surge currents above it.',
       lead: 'A **varistor (MOV)** is a zinc-oxide disc whose resistance collapses above a threshold voltage. Across a mains or signal line it diverts lightning/inductive surge energy to ground.',
       how: 'Choose varistor voltage above your maximum working voltage (e.g. 275 VAC MOV for 230 VAC mains). Joules rating sets how much surge energy it can absorb before failing short.',
       wiringNote: 'Wire directly across the protected line (+ fuse). MOVs degrade with every surge — protection is consumable.',
-      pins: [['1', 'Terminal 1', 'signal', 'Lead 1', 15, 40], ['2', 'Terminal 2', 'signal', 'Lead 2', 135, 40]],
-      specs: [['Varistor voltage', '620 V @ 1 mA'], ['Clamping', '1025 V'], ['Surge', '4500 A 8/20µs']],
+      pins: [['1','Lead 1','power','Across the protected line (non-polarized)',56,78],['2','Lead 2','power','Across the protected line (non-polarized)',94,78]],
+      specs: [['Varistor voltage', '430 V @ 1 mA'], ['Clamping', '~710 V'], ['Surge', '4500 A 8/20µs']],
       datasheet: { label: 'Varistor search', url: dk('varistor MOV datasheet') },
       sim: { behavior: 'none', w: 150, h: 80, controls: [], params: {} } }),
 
@@ -960,7 +960,7 @@
       lead: 'The **Benewake TFmini-S** is a miniature phase-shift LiDAR measuring distance along a narrow ~3\u00b0 beam. It replaces ultrasonic modules whenever accuracy, speed or a tight spot size matters.',
       how: 'The emitter intensity-modulates the IR beam and the receiver measures the phase delay of the return, converting phase to distance. Returned signal-strength frames help the host reject weak or saturated echoes. Dark targets and sunlight cut the range documented at 90% reflectivity.',
       wiringNote: 'Cross TX/RX and feed 5 V from a rail tolerating ~140 mA peaks; UART is TTL. Keep the window dust-free — contamination reads as a very close obstacle.',
-      pins: [['GND','GND','power','Ground - JST GH 1.25-4P pin 1 (black wire)',70,80],['VCC','VCC','power','4.5-5 V supply - pin 2 (red wire)',95,80],['RX','RXD / SDA','uart','Module RX (UART) / SDA (I2C mode 0x10) - pin 3 (white wire)',118,80],['TX','TXD / SCL','uart','Module TX (UART) / SCL (I2C mode) - pin 4 (green wire)',141,80]],
+      pins: [['GND','GND','power','Ground - JST GH 1.25-4P pin 1 (black wire)',86,75],['VCC','VCC','power','4.5-5 V supply - pin 2 (red wire)',97,75],['RX','RXD / SDA','uart','Module RX (UART) / SDA (I2C mode 0x10) - pin 3 (white wire)',108,75],['TX','TXD / SCL','uart','Module TX (UART) / SCL (I2C mode) - pin 4 (green wire)',119,75]],
       specs: [['Range','0.10\u201312 m @90% reflectivity'],['Accuracy','\u00b16 cm typ'],['Beam','~3\u00b0 FOV, 850 nm'],['Rate','100\u20131000 Hz configurable'],['Interface','UART 115200 8N1']],
       datasheet: { label: 'TFmini-S manual search', url: dk('Benewake TFmini-S LiDAR datasheet') },
       sim: { behavior: 'sensor-distance', w: 210, h: 80, controls: [{ id: 'distanceCm', label: 'Distance', min: 10, max: 1200, def: 150, unit: 'cm', step: 1 }, { id: 'strengthPct', label: 'Signal strength', min: 0, max: 100, def: 90, unit: '%', step: 1 }], params: { distanceCm: 150, strengthPct: 90 } } }),
@@ -1233,17 +1233,18 @@
     });
 
     /* LEDs: 8 colors × 5 pkg × 3 lens × 3 brightness = 360 */
-    var ledColors = [['Red', 2.0, '#ff453a'], ['Amber', 2.1, '#ff9f0a'], ['Yellow', 2.1, '#ffd60a'], ['Green', 2.2, '#30d158'], ['Blue', 3.2, '#0a84ff'], ['White', 3.2, '#f5f6f8'], ['Purple', 3.2, '#bf5af2'], ['Pink', 3.1, '#ff6482']];
+    var ledColors = [['Red', 2.0, '#ff453a'], ['Amber', 2.1, '#ff9f0a'], ['Yellow', 2.1, '#ffd60a'], ['Green', 2.2, '#30d158'], ['Blue', 3.2, '#0a84ff'], ['White', 3.2, '#f5f6f8'], ['Purple', 3.4, '#bf5af2'], ['Pink', 3.1, '#ff6482']];
     var vfByColor = {};
     ledColors.forEach(function (c) { vfByColor[c[0]] = c; });
     ledColors.forEach(function (c) {
       ['3mm', '5mm', '10mm', '0805 SMD', '1206 SMD'].forEach(function (k) {
-        ['Diffused', 'Clear', 'Frosted'].forEach(function (lens) {
+        ['Diffused', 'Clear'].forEach(function (lens) { // 'Frosted' dropped: synonym of Diffused (was 1/3 duplicates)
           ['Standard 20mA', 'High-brightness', 'Low-power 2mA'].forEach(function (br) {
+            var vfEff = Math.round((c[1] + (br.indexOf('Low') === 0 ? -0.2 : br.indexOf('High') === 0 ? 0.15 : 0)) * 100) / 100;
             var e = famEntry('led-5mm', 'led-' + c[0].toLowerCase() + '-' + L.slugify(k) + '-' + lens.toLowerCase() + '-' + br.split(' ')[0].toLowerCase(),
               'LED ' + c[0] + ' ' + k + ' ' + lens + ' ' + br, 'Actuators & Displays',
-              [['Color', c[0]], ['Forward voltage Vf', c[1] + ' V typ'], ['Package', k], ['Lens', lens], ['Drive class', br]], { vf: c[1] });
-            e.vf = c[1]; e.colorHex = c[2];
+              [['Color', c[0]], ['Forward voltage Vf', vfEff + ' V typ'], ['Package', k], ['Lens', lens], ['Drive class', br]], { vf: vfEff });
+            e.vf = vfEff; e.colorHex = c[2];
             out.push(e);
           });
         });
@@ -1300,20 +1301,55 @@
       ['Alkaline', '1.5V', '1.65V', 0.9, 1.65, ['AA', 'AAA'], ['Standard']],
       ['Primary lithium', '3.0V', '3.3V', 2.0, 3.3, ['CR2032'], ['Standard']]
     ];
+    var BATT_META = {
+      'Li-ion 18650': ['2600', '3400', '2500', 'Ø18 × 65 mm', 'Flat top'],
+      'Li-ion 21700': ['4000', '5000', '4000', 'Ø21 × 70 mm', 'Flat top'],
+      'Li-ion 14500': ['900', '1100', null, 'Ø14 × 50 mm', 'Button top'],
+      'Li-ion 26650': ['4000', '5000', '4000', 'Ø26 × 65 mm', 'Flat top'],
+      'LiFePO4 18650': ['1200', '1800', null, 'Ø18 × 65 mm', 'Flat top'],
+      'LiFePO4 26650': ['2500', '3000', null, 'Ø26 × 65 mm', 'Flat top'],
+      'NiMH AA': ['2000', '2600', null, 'Ø14 × 50 mm', 'Button (nipple) +'],
+      'NiMH AAA': ['800', '1000', null, 'Ø10 × 44 mm', 'Button (nipple) +'],
+      'Alkaline AA': ['2500', null, null, 'Ø14 × 50 mm', 'Button (nipple) +'],
+      'Alkaline AAA': ['1200', null, null, 'Ø10 × 44 mm', 'Button (nipple) +'],
+      'Primary lithium CR2032': ['225', null, null, 'Ø20 × 3.2 mm', 'Face + (top) / − (bottom)']
+    };
     BATT_SINGLES.forEach(function (ch) {
       ch[5].forEach(function (sz) {
         ch[6].forEach(function (cap) {
-          out.push(famEntry('cell-18650', 'battery-' + L.slugify(ch[0]) + '-' + L.slugify(sz) + '-' + cap.toLowerCase().replace('-', ''),
+          var meta = BATT_META[ch[0] + ' ' + sz];
+          var capIdx = cap === 'Standard' ? 0 : cap === 'High-capacity' ? 1 : 2;
+          var capMah = meta ? meta[capIdx] : null;
+          if (!capMah) return; // e.g. 14500 High-drain does not credibly exist (CU battery audit)
+          var rech = ch[0] !== 'Alkaline' && ch[0] !== 'Primary lithium';
+          var eB = famEntry('cell-18650', 'battery-' + L.slugify(ch[0]) + '-' + L.slugify(sz) + '-' + cap.toLowerCase().replace('-', ''),
             'Battery ' + ch[0] + ' ' + sz + ' ' + ch[1] + ' — ' + cap, 'Power & Modules',
-            [['Chemistry', ch[0]], ['Nominal voltage', ch[1]], ['Size', sz], ['Class', cap]], { vNom: ch[3], vMax: ch[4] }));
+            [['Chemistry', ch[0]], ['Nominal voltage', ch[1]], ['Size', sz], ['Class', cap], ['Capacity', capMah + ' mAh'], ['Dimensions', meta[3]], ['Terminals', meta[4]], ['Rechargeable', rech ? 'Yes' : 'No — primary cell']],
+            { vNom: parseFloat(ch[1]), vMax: parseFloat(ch[2]) });
+          eB.summary = ch[0] + ' ' + sz + ' cell (' + ch[1] + ' nominal, ' + capMah + ' mAh' + (rech ? ', rechargeable' : ', primary (not rechargeable)') + ').';
+          eB.aliases = eB.aliases.filter(function (a) { return a !== '18650' && a !== 'li-ion'; }).concat(sz === '18650' ? ['18650'] : []);
+          eB.datasheet = { label: ch[0] + ' ' + sz + ' battery datasheet search', url: dk(ch[0] + ' ' + sz + ' battery'), status: null, verified: null };
+          if (sz === 'CR2032') {
+            eB.pins = [P(['+', '+ (top face)', 'power', 'Positive face (top)', 74, 24]), P(['-', '− (bottom face)', 'power', 'Negative face (bottom)', 74, 124])];
+            eB.sim = { behavior: 'battery', w: 148, h: 148, controls: [{ id: 'chargePct', label: 'Remaining charge', min: 0, max: 100, def: 80, unit: '%', step: 1 }, { id: 'loadMa', label: 'Load', min: 0, max: 30, def: 5, unit: 'mA', step: 1 }], params: { chargePct: 80, loadMa: 5, vNom: 3.0, vMax: 3.0 } };
+          } else {
+            eB.sim = { behavior: 'battery', w: 190, h: 90, controls: [{ id: 'chargePct', label: rech ? 'Charge level' : 'Remaining charge', min: 0, max: 100, def: 80, unit: '%', step: 1 }, { id: 'loadMa', label: 'Load', min: 0, max: cap === 'High-drain' ? 10000 : ch[0] === 'NiMH' ? 3000 : ch[0] === 'Alkaline' ? 1000 : 2500, def: 250, unit: 'mA', step: 10 }], params: { chargePct: 80, loadMa: 250, vNom: parseFloat(ch[1]), vMax: parseFloat(ch[2]) } };
+          }
+          out.push(eB);
         });
       });
     });
-    /* 9V PP3 packs: correct per-chemistry pack nominals (never a single 1.2/1.5V cell). */
-    [['Alkaline', '9V', 9.0, 9.9], ['NiMH', '8.4V', 7.0, 10.0], ['Li-ion', '7.4V', 6.0, 8.4]].forEach(function (nb) {
-      out.push(famEntry('cell-18650', 'battery-' + L.slugify(nb[0]) + '-9v-block-standard',
+    /* 9V PP3 packs: correct per-chemistry pack nominals (never a single 1.2/1.5V cell). Both studs on TOP: small male = +, hex female = −. */
+    [['Alkaline', '9V', 9.0, 9.9, '550', false], ['NiMH', '8.4V', 8.4, 10.0, '250', true], ['Li-ion', '7.4V', 7.4, 8.4, '650', true]].forEach(function (nb) {
+      var e9 = famEntry('cell-18650', 'battery-' + L.slugify(nb[0]) + '-9v-block-standard',
         'Battery ' + nb[0] + ' 9V block ' + nb[1] + ' — Standard', 'Power & Modules',
-        [['Chemistry', nb[0]], ['Nominal voltage', nb[1]], ['Size', '9V block'], ['Class', 'Standard']], { vNom: nb[2], vMax: nb[3] }));
+        [['Chemistry', nb[0]], ['Nominal voltage', nb[1]], ['Size', '9V block'], ['Class', 'Standard'], ['Capacity', nb[4] + ' mAh'], ['Dimensions', 'PP3 26.5 × 17.5 × 48.5 mm'], ['Terminals', 'Top studs: small (+) / hex (−)'], ['Rechargeable', nb[5] ? 'Yes' : 'No — primary cell']], { vNom: nb[2], vMax: nb[3] });
+      e9.summary = nb[0] + ' 9V PP3 block (' + nb[1] + ' nominal, ' + nb[4] + ' mAh' + (nb[5] ? ', rechargeable' : ', primary') + '). Both terminals on top: small stud +, hex −.';
+      e9.aliases = e9.aliases.filter(function (a) { return a !== '18650' && a !== 'li-ion'; });
+      e9.datasheet = { label: nb[0] + ' 9V PP3 battery datasheet search', url: dk(nb[0] + ' 9V PP3 battery'), status: null, verified: null };
+      e9.pins = [P(['+', '+ (small stud)', 'power', 'Positive terminal (small round stud)', 48, 14]), P(['-', '− (hex stud)', 'power', 'Negative terminal (larger hex stud)', 88, 15])];
+      e9.sim = { behavior: 'battery', w: 136, h: 176, controls: [{ id: 'chargePct', label: nb[5] ? 'Charge level' : 'Remaining charge', min: 0, max: 100, def: 80, unit: '%', step: 1 }, { id: 'loadMa', label: 'Load', min: 0, max: 500, def: 100, unit: 'mA', step: 10 }], params: { chargePct: 80, loadMa: 100, vNom: nb[2], vMax: nb[3] } };
+      out.push(e9);
     });
 
     /* Crystals: 16 freq × 3 load × 2 pkg = 96 (template via ne555 pins trimmed at render by familySlug fallback) */
@@ -1417,7 +1453,7 @@
     /* CU5: named sensors get their true core template (JSN-SR04T/VL53/TFmini previously inherited DHT22/BME280 pins+sim) */
     var sensorTplFixed = {
       'VL53L0X ToF': 'vl53l0x', 'TFmini-S LiDAR': 'tfmini-s', 'JSN-SR04T ultrasonic': 'hc-sr04', 'Ultrasonic HC-SR05 waterproof': 'hc-sr04',
-      'MAX30102 heart-rate': 'max30102', 'Heartbeat MAX30100': 'max30102', 'Heart pulse KY-039': 'max30102', 'TCS34725 color': 'tcs34725',
+      'MAX30102 heart-rate': 'max30102', 'Heartbeat MAX30100': 'max30102', 'Heart pulse KY-039': 'ky-039-pulse', 'TCS34725 color': 'tcs34725',
       'CCS811 air quality': 'ccs811', 'PMS5003 dust': 'pms5003', 'MH-Z19 CO₂': 'mh-z19b', 'DS18B20 probe': 'ds18b20',
       'BME680 gas': 'bme280', 'BMP280 pressure': 'bme280', 'SHT31 humidity': 'bme280', 'DHT11 module': 'dht11',
       'Flame sensor': 'flame-sensor', 'DS18B20 probe': 'ds18b20-waterproof', 'Vibration SW-420': 'sw-420-vibration',
@@ -1454,9 +1490,17 @@
     actNames.forEach(function (an, ai) {
       var tpl = actTplFixed[an] || actTemplates[ai % actTemplates.length];
       ['Standard', 'High-torque', 'Low-voltage'].forEach(function (v) {
+        if (/WS2811 strip/.test(an) && v !== 'Standard') return; // servo adjectives on a strip are meaningless (CU LED audit)
         var ea = famEntry(tpl, 'actuator-module-' + L.slugify(an) + '-' + v.toLowerCase().replace('-', ''),
           an + ' — ' + v, 'Actuators & Displays',
           [['Module', an], ['Variant', v]], {});
+        if (/WS2811 strip/.test(an)) {
+          ea.pins = [['5V','+5V','power','Strip input +5 V',12,31],['DIN','DIN','digital','Data in (400 kbps default)',12,45],['GND','GND','power','Ground',12,59]].map(function (a) { return P(a); });
+          ea.familySlug = null;
+          ea.summary = 'WS2811 addressable RGB strip 5 m (external driver per pixel, 400 kbps default). Cut every pixel.';
+          ea.voltage = '5V · 400 kbps';
+          ea.specs = [['Module', an], ['Chip', 'WS2811 (external driver per pixel)'], ['Rate', '400 kbps default (800 kHz mode available)'], ['Supply', '5V'], ['Cut', 'Every pixel']];
+        }
         if (/ST7735/.test(an)) ea.pins = [['LED','LED','power','Backlight enable'],['SCK','SCK','spi','SPI clock'],['SDA','SDA','spi','SPI MOSI data'],['DC','DC','digital','Data/command'],['RST','RST','digital','Reset'],['CS','CS','spi','SPI chip select'],['GND','GND','power','Ground'],['VCC','VCC','power','3.3-5 V supply']].map(function (a) { return P(a); });
         if (/ILI9341/.test(an)) ea.pins = [['VCC','VCC','power','3.3 V supply'],['GND','GND','power','Ground'],['CS','CS','spi','Display SPI CS'],['RST','RST','digital','Reset'],['DC','DC','digital','Data/command'],['MOSI','MOSI','spi','Display MOSI'],['SCK','SCK','spi','Display SCK'],['LED','LED','power','Backlight'],['MISO','MISO','spi','Display MISO'],['T_CLK','T_CLK','spi','Touch SCK'],['T_CS','T_CS','spi','Touch CS'],['T_DI','T_DI','spi','Touch MOSI'],['T_DO','T_DO','spi','Touch MISO'],['PEN','PEN','digital','Touch interrupt']].map(function (a) { return P(a); });
         if (/LCD parallel/.test(an)) ea.pins = ['VSS','VDD','V0','RS','RW','E','D0','D1','D2','D3','D4','D5','D6','D7','A','K'].map(function (id, i2) { return P([id, id, id === 'VSS' || id === 'VDD' || id === 'A' || id === 'K' ? 'power' : 'digital', 'HD44780 parallel pin ' + id, 36 + i2 * 11, 6]); });
@@ -1526,41 +1570,69 @@
         });
       });
     });
-    // Connectors: pin headers 96 + JST-XH 18 + USB 30 = 144
+    // Connectors: pin headers + JST-XH + USB with REAL pin loops, params, and non-resistor identity (CU connector audit)
+    function connIdentity(e, summary, voltage, dkq) {
+      e.summary = summary; e.voltage = voltage;
+      e.aliases = (e.aliases || []).filter(function (a) { return a !== 'resistor' && a !== 'ohm'; });
+      e.datasheet = { label: 'Connector datasheet search', url: dk(dkq), status: null, verified: null };
+      return e;
+    }
     [1, 2].forEach(function (rows) {
       for (var posN = 1; posN <= 12; posN++) {
+        if (rows === 1 && posN === 1) continue; // 1x1 is a cut-to-length artifact, not a product (and has <2 pins)
         ['2.54mm', '2.00mm'].forEach(function (pitch) {
           ['Male', 'Female'].forEach(function (gen) {
-            var eC = famEntry('resistor', 'connector-header-' + rows + 'x' + posN + '-' + pitch.replace('.', '') + '-' + gen.toLowerCase(),
+            var pitchMm = pitch === '2.00mm' ? 2 : 2.54;
+            var eC = famEntry('resistor', 'connector-header-' + rows + 'x' + posN + '-' + (pitch === '2.00mm' ? '200' : '254') + 'mm-' + gen.toLowerCase(),
               'Pin Header ' + rows + '×' + posN + ' ' + pitch + ' ' + gen, 'Passive Components',
-              [['Positions', rows * posN + ' (' + rows + '×' + posN + ')'], ['Pitch', pitch], ['Gender', gen]], {});
-            eC.pins = [{ id: '1', name: 'Pin 1', type: 'signal', desc: 'First position (square pad on wafer)', pos: [25, 40] }, { id: '2', name: 'Last pin', type: 'signal', desc: 'Breakaway header — cut to length', pos: [125, 40] }];
+              [['Positions', rows * posN + ' (' + rows + '×' + posN + ')'], ['Pitch', pitch], ['Gender', gen], ['Current', pitchMm === 2 ? '2 A/pin' : '3 A/pin']],
+              { rows: rows, pos: posN, pitchMm: pitchMm, gender: gen.toLowerCase() });
+            var simPitch = pitchMm === 2 ? 8.85 : 11.25, cpins = [];
+            for (var rr = 0; rr < rows; rr++) for (var cc = 0; cc < posN; cc++) {
+              var pn = rr * posN + cc + 1;
+              cpins.push(P([String(pn), 'Pin ' + pn, 'signal', (pn === 1 ? (gen === 'Male' ? 'Square pin (pin 1 at chamfered wafer end)' : 'Socket (pin 1 at chamfered housing corner)') : (gen === 'Male' ? 'Gold square pin' : 'Socket contact')), Math.round(75 + (cc - (posN - 1) / 2) * simPitch), rows === 1 ? 40 : (rr === 0 ? 28 : 52)]));
+            }
+            eC.pins = cpins;
             eC.sim = { behavior: 'none', controls: [], w: 150, h: 80 };
+            connIdentity(eC, 'Breakaway ' + pitch + ' pin header strip, ' + rows + 'x' + posN + ' ' + gen.toLowerCase() + ' — cut to length. Pin 1 at the chamfered end.', pitchMm === 2 ? '2 A/pin · 125 VAC' : '3 A/pin · 125 VAC', 'pin header ' + pitch + ' breakaway datasheet');
             out.push(eC);
           });
         });
       }
     });
-    [2, 3, 4, 5, 6, 8].forEach(function (np) {
-      ['Plug', 'Receptacle', 'Crimp housing'].forEach(function (v) {
+    [2, 3, 4, 5, 6, 7, 8].forEach(function (np) {
+      ['Plug', 'Top-entry receptacle', 'Side-entry receptacle'].forEach(function (v) {
         var eJ = famEntry('resistor', 'connector-jst-xh-' + np + 'p-' + v.toLowerCase().replace(/\s+/g, '-'),
-          'JST-XH ' + np + '-pin ' + v + ' 2.50mm', 'Passive Components', [['Positions', np + 'p'], ['Pitch', '2.50mm'], ['Variant', v]], {});
-        eJ.pins = [{ id: '1', name: 'Pin 1 (red wire)', type: 'power', desc: 'Positive lead side', pos: [25, 40] }, { id: '2', name: 'Pin ' + np, type: 'signal', desc: 'Last position', pos: [125, 40] }];
+          'JST-XH ' + np + '-pin ' + v + ' 2.50mm', 'Passive Components', [['Positions', np + 'p'], ['Pitch', '2.50mm'], ['Variant', v], ['Rating', '3 A · 250 VAC']],
+          { np: np, variant: v });
+        var jpins = [];
+        for (var ji = 0; ji < np; ji++) jpins.push(P([String(ji + 1), 'Pin ' + (ji + 1), ji === 0 ? 'power' : 'signal', ji === 0 ? 'Pin 1 (red-wire side on plug)' : 'Position ' + (ji + 1), Math.round(75 + (ji - (np - 1) / 2) * 12), 40]));
+        eJ.pins = jpins;
         eJ.sim = { behavior: 'none', controls: [], w: 150, h: 80 };
+        connIdentity(eJ, 'JST-XH wire-to-board connector, ' + np + ' circuits, 2.50 mm pitch, friction lock. ' + v + '.', '3 A · 250 VAC', 'JST XH series datasheet');
         out.push(eJ);
       });
     });
+    var usbPinSets = {
+      'USB-A': [['VBUS','VBUS','power','+5 V',60], ['D-','D-','signal','USB data -',70], ['D+','D+','signal','USB data +',80], ['GND','GND','power','Ground',90]],
+      'USB-B': [['VBUS','VBUS','power','+5 V',60], ['D-','D-','signal','USB data -',70], ['D+','D+','signal','USB data +',80], ['GND','GND','power','Ground',90]],
+      'USB-C': [['VBUS','VBUS','power','5 V bus power',55], ['GND','GND','power','Ground',65], ['D+','D+','signal','USB 2.0 data +',75], ['D-','D-','signal','USB 2.0 data -',85], ['CC1','CC1','signal','Configuration channel 1',95], ['CC2','CC2','signal','Configuration channel 2',105]],
+      'Micro-USB': [['VBUS','VBUS','power','+5 V',56], ['D-','D-','signal','USB data -',66], ['D+','D+','signal','USB data +',76], ['ID','ID','signal','ID (OTG sense)',86], ['GND','GND','power','Ground',96]],
+      'Mini-USB': [['VBUS','VBUS','power','+5 V',56], ['D-','D-','signal','USB data -',66], ['D+','D+','signal','USB data +',76], ['ID','ID','signal','ID (OTG sense)',86], ['GND','GND','power','Ground',96]]
+    };
     ['USB-A', 'USB-B', 'USB-C', 'Micro-USB', 'Mini-USB'].forEach(function (ty) {
       ['Panel mount', 'PCB SMD', 'Breakout'].forEach(function (mt) {
         ['Horizontal', 'Vertical'].forEach(function (ori) {
           var eU = famEntry('resistor', 'connector-' + ty.toLowerCase() + '-' + mt.split(' ')[0].toLowerCase() + '-' + ori.toLowerCase().slice(0, 4),
             ty + ' Connector ' + mt + ' ' + ori, 'Passive Components', [['Type', ty], ['Mounting', mt], ['Orientation', ori]], {});
-          eU.pins = [{ id: 'VBUS', name: 'VBUS', type: 'power', desc: '5 V power', pos: [25, 40] }, { id: 'GND', name: 'GND', type: 'power', desc: 'Ground', pos: [125, 40] }];
+          eU.pins = usbPinSets[ty].map(function (a) { return P([a[0], a[1], a[2], a[3], a[4], 40]); });
           eU.sim = { behavior: 'none', controls: [], w: 150, h: 80 };
+          connIdentity(eU, ty + ' receptacle, ' + mt.toLowerCase() + ', ' + ori.toLowerCase() + ' orientation.', '5 V USB', ty + ' connector datasheet');
           out.push(eU);
         });
       });
     });
+
     // Relay variants 36 + battery packs 72 + op-amp variants 28 + comparator variants 12
     ['3V', '5V', '12V', '24V'].forEach(function (cv) {
       ['SPST-NO', 'SPDT', 'DPDT'].forEach(function (ct) {
@@ -1634,16 +1706,60 @@
         });
       });
     });
-    ledColors.forEach(function (c) {
-      ['0.5m', '1m', '2m', '5m'].forEach(function (len) {
-        [30, 60].forEach(function (dens) {
-          ['5V', '12V'].forEach(function (vs) {
-            var eS = famEntry('led-5mm', 'led-strip-' + c[0].toLowerCase() + '-' + len.replace('.', '') + '-' + dens + 'ledm-' + vs.toLowerCase(),
-              'LED Strip ' + c[0] + ' ' + len + ' ' + dens + ' LED/m ' + vs, 'Actuators & Displays',
-              [['Color', c[0]], ['Length', len], ['Density', dens + ' LED/m'], ['Supply', vs]], { vf: c[1] });
-            eS.vf = c[1]; eS.colorHex = c[2];
-            out.push(eS);
-          });
+    /* Addressable LED strips: allow-list only (CU LED audit). Mono-color addressable SKUs and 12V WS2812B
+       do not exist; pixels are RGB (or RGBW). 3-wire input pins + ws2812 behavior, never discrete A/K LED pins. */
+    function stripPins(supplyName, fourth) {
+      var base = [
+        P(['5V', supplyName, 'power', 'Strip input +' + supplyName.replace('+', '') + ' (pos at connector end)', 12, 31]),
+        P(['DIN', 'DIN', 'digital', 'Data in (far end: DOUT to next strip)', 12, 45]),
+        P(['GND', 'GND', 'power', 'Ground', 12, 59])
+      ];
+      if (fourth) base.push(P(['W', 'W', 'digital', 'White channel / backup data conductor', 12, 31]));
+      return base;
+    }
+    [[30, 60, 144], ].forEach(function (densList) {
+      densList.forEach(function (dens) {
+        ['0.5m', '1m', '2m', '5m'].forEach(function (len) {
+          var eS = famEntry('ws2812b', 'led-strip-ws2812b-rgb-' + len.replace('.', '') + '-' + dens + 'pxm-5v',
+            'LED Strip WS2812B RGB ' + len + ' ' + dens + 'px/m 5V', 'Actuators & Displays',
+            [['Chip', 'WS2812B (addressable RGB)'], ['Length', len], ['Density', dens + ' px/m'], ['Supply', '5V'], ['Cut', 'Every pixel']], {});
+          eS.pins = stripPins('+5V', false);
+          out.push(eS);
+        });
+      });
+    });
+    [[30, 60], ].forEach(function (densList) {
+      densList.forEach(function (dens) {
+        ['1m', '5m'].forEach(function (len) {
+          var e5 = famEntry('ws2812b', 'led-strip-ws2811-rgb-' + len.replace('.', '') + '-' + dens + 'pxm-5v',
+            'LED Strip WS2811 RGB ' + len + ' ' + dens + 'px/m 5V', 'Actuators & Displays',
+            [['Chip', 'WS2811 (external driver per pixel)'], ['Length', len], ['Density', dens + ' px/m'], ['Supply', '5V'], ['Rate', '400 kbps default'], ['Cut', 'Every pixel']], {});
+          e5.pins = stripPins('+5V', false);
+          e5.familySlug = null;
+          e5.summary = 'WS2811 addressable RGB strip (external driver IC per pixel, 400 kbps default). Cut every pixel; 3-wire JST-SM input.';
+          e5.voltage = '5V · 400 kbps';
+          e5.specs = [['Chip', 'WS2811 (external driver per pixel)'], ['Length', len], ['Density', dens + ' px/m'], ['Supply', '5V'], ['Rate', '400 kbps default (800 kHz mode available)'], ['Cut', 'Every pixel']];
+          out.push(e5);
+          var e12 = famEntry('ws2812b', 'led-strip-ws2811-rgb-' + len.replace('.', '') + '-' + dens * 3 + 'ledm-12v',
+            'LED Strip WS2811 RGB ' + len + ' ' + dens * 3 + ' LED/m 12V (grouped-3)', 'Actuators & Displays',
+            [['Chip', 'WS2811 (external driver per 3 LEDs)'], ['Length', len], ['Density', dens * 3 + ' LED/m = ' + dens + ' px/m'], ['Supply', '12V'], ['Rate', '400 kbps default'], ['Cut', 'Every 3 LEDs = 1 pixel']], {});
+          e12.pins = stripPins('+12V', false);
+          e12.familySlug = null;
+          e12.summary = 'WS2811 addressable RGB strip, 12 V grouped-3 form (one driver per 3 LEDs). Cut every 3 LEDs; 400 kbps default.';
+          e12.voltage = '12V · 400 kbps';
+          e12.specs = [['Chip', 'WS2811 (external driver per 3 LEDs)'], ['Length', len], ['Density', dens * 3 + ' LED/m = ' + dens + ' px/m'], ['Supply', '12V'], ['Rate', '400 kbps default (800 kHz mode available)'], ['Cut', 'Every 3 LEDs = 1 pixel']];
+          out.push(e12);
+        });
+      });
+    });
+    [[30, 60], ].forEach(function (densList) {
+      densList.forEach(function (dens) {
+        ['1m', '5m'].forEach(function (len) {
+          var eW = famEntry('ws2812b', 'led-strip-sk6812-rgbw-' + len.replace('.', '') + '-' + dens + 'pxm-5v',
+            'LED Strip SK6812 RGBW ' + len + ' ' + dens + 'px/m 5V', 'Actuators & Displays',
+            [['Chip', 'SK6812 RGBW (addressable, 4-wire)'], ['Length', len], ['Density', dens + ' px/m'], ['Supply', '5V'], ['Cut', 'Every pixel']], {});
+          eW.pins = stripPins('+5V', true);
+          out.push(eW);
         });
       });
     });

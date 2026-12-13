@@ -33,6 +33,7 @@ export const HARDWARE_DEFS =
   '<linearGradient id="hw-sheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff" stop-opacity=".18"/><stop offset="45%" stop-color="#ffffff" stop-opacity="0"/><stop offset="100%" stop-color="#000000" stop-opacity=".22"/></linearGradient>' +
   '<radialGradient id="hw-can-top"><stop offset="0%" stop-color="#F6F8FB"/><stop offset="68%" stop-color="#C8CFD9"/><stop offset="100%" stop-color="#7C8492"/></radialGradient>' +
   '<radialGradient id="hw-fresnel" cx="42%" cy="38%"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="58%" stop-color="#EFEAD8"/><stop offset="100%" stop-color="#CFC6AE"/></radialGradient>' +
+  '<radialGradient id="hw-ground" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#000000" stop-opacity=".34"/><stop offset="70%" stop-color="#000000" stop-opacity=".14"/><stop offset="100%" stop-color="#000000" stop-opacity="0"/></radialGradient>' +
   '<radialGradient id="hw-ceramic" cx="38%" cy="32%"><stop offset="0%" stop-color="#F2C88B"/><stop offset="60%" stop-color="#D99C52"/><stop offset="100%" stop-color="#A66E2D"/></radialGradient>' +
   '<pattern id="hw-mesh" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1.2" fill="#232831" opacity=".78"/></pattern>' +
   '<filter id="hw-shadow" x="-15%" y="-15%" width="130%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-opacity=".35"/></filter>';
@@ -55,6 +56,7 @@ const smdLed = (x, y, col, on = false, lbl = '') =>
   (lbl ? `<text x="${x + 6}" y="${y + 2}" fill="#E6ECF2" font-size="5.5" font-family="monospace" opacity=".85">${lbl}</text>` : '');
 
 const tact = (x, y, w = 14, h = 14, cap = '#1B1E24', lbl = '') =>
+  `<rect x="${x + 2}" y="${y + 3}" width="${w}" height="${h}" rx="2" fill="#000000" opacity=".28"/>` +
   `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="url(#hw-metal-h)" stroke="#5F6775" stroke-width="0.7"/>` +
   `<circle cx="${x + 2.4}" cy="${y + 2.4}" r="1.1" fill="#323740"/><circle cx="${x + w - 2.4}" cy="${y + 2.4}" r="1.1" fill="#323740"/>` +
   `<circle cx="${x + 2.4}" cy="${y + h - 2.4}" r="1.1" fill="#323740"/><circle cx="${x + w - 2.4}" cy="${y + h - 2.4}" r="1.1" fill="#323740"/>` +
@@ -62,11 +64,24 @@ const tact = (x, y, w = 14, h = 14, cap = '#1B1E24', lbl = '') =>
   (lbl ? `<text x="${x + w / 2}" y="${y - 2.5}" text-anchor="middle" fill="#E6ECF2" font-size="6" font-family="monospace" font-weight="700">${lbl}</text>` : '');
 
 const usb = (x, y, w, h, kind = 'micro') => {
+  if (kind === 'usb-a') {
+    // USB-A receptacle front: wide rectangle, centre tongue with 4 gold contacts on top of tongue
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="url(#hw-metal-h)" stroke="#5B6270" stroke-width="0.9"/>` +
+      `<rect x="${x + 5}" y="${y + 4}" width="${w - 10}" height="${h - 8}" rx="2" fill="#8E96A4" opacity=".65"/>` +
+      `<rect x="${x + w * 0.22}" y="${y + h * 0.34}" width="${w * 0.56}" height="${h * 0.4}" rx="2" fill="#2B2F37"/>` +
+      [0, 1, 2, 3].map((i) => `<rect x="${x + w * 0.27 + i * w * 0.13}" y="${y + h * 0.4}" width="${w * 0.07}" height="${h * 0.16}" fill="url(#hw-gold)"/>`).join('');
+  }
   if (kind === 'usb-b') {
-    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="url(#hw-metal-h)" stroke="#5B6270" stroke-width="0.9"/>` +
-      `<rect x="${x + 4}" y="${y + 4}" width="${w - 8}" height="${h - 8}" rx="1.5" fill="#B6BDC8" stroke="#7A8291" stroke-width="0.6"/>` +
-      `<line x1="${x + 6}" y1="${y + h * 0.32}" x2="${x + w - 6}" y2="${y + h * 0.32}" stroke="#68707E" stroke-width="1"/>` +
-      `<line x1="${x + 6}" y1="${y + h * 0.68}" x2="${x + w - 6}" y2="${y + h * 0.68}" stroke="#68707E" stroke-width="1"/>`;
+    // USB-B: near-square shell with chamfered corners + inner cavity
+    const c = Math.min(w, h) * 0.22;
+    return `<path d="M${x + c} ${y} H${x + w - c} L${x + w} ${y + c} V${y + h - c} L${x + w - c} ${y + h} H${x + c} L${x} ${y + h - c} V${y + c} Z" fill="url(#hw-metal-h)" stroke="#5B6270" stroke-width="0.9"/>` +
+      `<path d="M${x + c + 5} ${y + 5} H${x + w - c - 5} L${x + w - 5} ${y + c + 5} V${y + h - c - 5} L${x + w - c - 5} ${y + h - 5} H${x + c + 5} L${x + 5} ${y + h - c - 5} V${y + c + 5} Z" fill="#B6BDC8" stroke="#7A8291" stroke-width="0.6"/>`;
+  }
+  if (kind === 'mini-front') {
+    // Mini-B front view: bevelled trapezoid shell + small tongue
+    return `<path d="M${x + w * 0.18} ${y} H${x + w * 0.82} L${x + w} ${y + h * 0.45} V${y + h} H${x} V${y + h * 0.45} Z" fill="url(#hw-metal-h)" stroke="#5B6270" stroke-width="0.9"/>` +
+      `<path d="M${x + w * 0.26} ${y + h * 0.3} H${x + w * 0.74} L${x + w * 0.8} ${y + h * 0.52} V${y + h - 4} H${x + w * 0.2} V${y + h * 0.52} Z" fill="#2B2F37"/>` +
+      `<rect x="${x + w * 0.42}" y="${y + h * 0.55}" width="${w * 0.16}" height="${h * 0.3}" fill="#454C59"/>`;
   }
   if (kind === 'mini-b') {
     return `<g transform="translate(${x + w / 2} ${y + h / 2}) rotate(-90)"><rect x="${-h / 2}" y="${-w / 2}" width="${h}" height="${w}" rx="3" fill="url(#hw-metal-h)" stroke="#5B6270" stroke-width="0.9"/><rect x="${-h / 2 + 4}" y="${-w / 2 + 5}" width="${h - 8}" height="${w - 10}" rx="2" fill="#2B2F37"/><path d="M${-h / 2 + 4} ${-w / 2 + 8} L${-h / 2 + 4 + (h - 8) * 0.28} ${-w / 2 + 5} H${h / 2 - 4 - (h - 8) * 0.28} L${h / 2 - 4} ${-w / 2 + 8}" fill="none" stroke="#8E96A4" stroke-width="1.2"/></g>`;
@@ -76,9 +91,10 @@ const usb = (x, y, w, h, kind = 'micro') => {
       `<rect x="${x + 3}" y="${y + h * 0.3}" width="${w - 6}" height="${h * 0.4}" rx="2" fill="#8E96A4" opacity=".55"/>` +
       `<line x1="${x + 4}" y1="${y + h * 0.5}" x2="${x + w - 4}" y2="${y + h * 0.5}" stroke="#444A54" stroke-width="1.1"/>`;
   }
-  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="url(#hw-metal-v)" stroke="#5B6270" stroke-width="0.8"/>` +
-    `<rect x="${x + w * 0.2}" y="${y + h * 0.25}" width="${w * 0.22}" height="${h * 0.35}" rx="0.8" fill="#5A616E"/>` +
-    `<rect x="${x + w * 0.58}" y="${y + h * 0.25}" width="${w * 0.22}" height="${h * 0.35}" rx="0.8" fill="#5A616E"/>`;
+  // Micro-B default: trapezoid shell (top corners bevelled) + centre tongue — not two dark windows
+  return `<path d="M${x + w * 0.16} ${y} H${x + w * 0.84} L${x + w} ${y + h * 0.4} V${y + h} H${x} V${y + h * 0.4} Z" fill="url(#hw-metal-v)" stroke="#5B6270" stroke-width="0.8"/>` +
+    `<path d="M${x + w * 0.24} ${y + h * 0.28} H${x + w * 0.76} L${x + w * 0.8} ${y + h * 0.48} V${y + h - 3} H${x + w * 0.2} V${y + h * 0.48} Z" fill="#2B2F37"/>` +
+    `<rect x="${x + w * 0.43}" y="${y + h * 0.52}" width="${w * 0.14}" height="${h * 0.32}" fill="#454C59"/>`;
 };
 
 const hdr = (x, y, count, pitch, vert = true, kind = 'female') => {
@@ -189,6 +205,7 @@ const sevenSeg = (x, y, w, h, ch, litOp = 0.95) => {
 };
 
 const pcbBoard = (w, h, gradId, rx = 8, traces = '') =>
+  `<rect x="5" y="7" width="${w}" height="${h}" rx="${rx}" fill="#000000" opacity=".20"/>` +
   `<rect x="0" y="0" width="${w}" height="${h}" rx="${rx}" fill="url(#${gradId})" stroke="rgba(255,255,255,.22)" stroke-width="1.2"/>` +
   `<rect x="2" y="2" width="${w - 4}" height="${h - 4}" rx="${Math.max(2, rx - 1.5)}" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="0.9"/>` +
   traces +
@@ -528,6 +545,19 @@ function buildHardwareCanvas(c, live = {}) {
         : `<text x="${W / 2}" y="100" text-anchor="middle" fill="#464E5D" font-family="monospace" font-size="6">WiFi CE</text>` +
         `<text x="${W / 2}" y="114" text-anchor="middle" fill="#525B6B" font-family="monospace" font-size="5.3">FCC ID:2AC7Z-ESPWROOM32</text>` +
         `<text x="${W / 2}" y="126" text-anchor="middle" fill="#6A7280" font-family="monospace" font-size="4.8">IC:21098-ESPWROOM32</text>`);
+    if (!isMini) {
+      // Photo-faithful can details (user reference): QR code block bottom-right of the shield + CE mark bottom-left
+      const qrX = 116, qrY = 116, cell = 3;
+      let qr = `<rect x="${qrX - 2}" y="${qrY - 2}" width="28" height="28" fill="none" stroke="#8A93A3" stroke-width="0.7"/>`;
+      const finder = (fx, fy) => `<rect x="${qrX + fx * cell}" y="${qrY + fy * cell}" width="${7 * cell}" height="${7 * cell}" fill="none" stroke="#242933" stroke-width="1.6"/><rect x="${qrX + (fx + 2) * cell}" y="${qrY + (fy + 2) * cell}" width="${3 * cell}" height="${3 * cell}" fill="#242933"/>`;
+      qr += finder(0, 0) + finder(1, 0) + finder(0, 1);
+      for (let qi = 0; qi < 8; qi++) for (let qj = 0; qj < 8; qj++) {
+        const inFinder = (qi < 3 && qj < 3) || (qi > 4 && qj < 3) || (qi < 3 && qj > 4);
+        if (!inFinder && ((qi * 31 + qj * 17 + qi * qj * 3) % 5) < 2) qr += `<rect x="${qrX + qi * cell}" y="${qrY + qj * cell}" width="${cell}" height="${cell}" fill="#242933"/>`;
+      }
+      s += qr + `<text x="48" y="134" fill="#464E5D" font-family="sans-serif" font-size="8" font-weight="800">CE</text>` +
+        `<text x="48" y="143" fill="#6A7280" font-family="monospace" font-size="4.2">CMIIT ID:2018DP2463</text>`;
+    }
     // Dual 15-pin gold header strips
     const pinN = isMini ? 9 : 15;
     const pitch = isMini ? 16 : 15.5;
@@ -541,13 +571,13 @@ function buildHardwareCanvas(c, live = {}) {
         `<text x="61" y="218" text-anchor="middle" fill="#AEB6C4" font-family="monospace" font-size="4.8">AMS1117</text>`;
       s += `<rect x="82" y="188" width="18" height="9" rx="1" fill="#181A20" stroke="#5A616E" stroke-width="0.6"/><text x="91" y="194.5" text-anchor="middle" fill="#AEB6C4" font-family="monospace" font-size="4.8">SS14</text>`;
       s += smd(96, 168, 12, 6, '#C88D48') + smd(116, 168, 12, 6, '#1E2128') + smd(56, 176, 12, 6, '#1B1E24') + smd(112, 176, 12, 6, '#1B1E24');
-      s += xtal(84, 214, 20, 8, '');
+      s += xtal(76, 208, 24, 9, '');
       // DOIT numeric silkscreen along both edges (gated: Uno-pattern labels, absent on mini/ESP-01 branches)
       if (!inStudio && !is01 && !isS3) {
         const silkL2 = ['EN', 'VP', 'VN', 'D34', 'D35', 'D32', 'D33', 'D25', 'D26', 'D27', 'D14', 'D12', 'D13', 'GND', 'VIN'];
         const silkR2 = ['D23', 'D22', 'TX0', 'RX0', 'D21', 'D19', 'D18', 'D5', 'TX2', 'RX2', 'D4', 'D2', 'D15', 'GND', '3V3'];
-        silkL2.forEach((t, i) => { const cy = 46 + (i + 0.5) * 15.5; s += `<text x="19" y="${cy}" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="5" opacity=".85" transform="rotate(-90 19 ${cy})">${t}</text>`; });
-        silkR2.forEach((t, i) => { const cy = 46 + (i + 0.5) * 15.5; s += `<text x="${W - 19}" y="${cy}" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="5" opacity=".85" transform="rotate(90 ${W - 19} ${cy})">${t}</text>`; });
+        silkL2.forEach((t, i) => { const cy = 46 + (i + 0.5) * 15.5; s += `<text x="19" y="${cy}" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="6" font-weight="700" opacity=".92" transform="rotate(-90 19 ${cy})">${t}</text>`; });
+        silkR2.forEach((t, i) => { const cy = 46 + (i + 0.5) * 15.5; s += `<text x="${W - 19}" y="${cy}" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="6" font-weight="700" opacity=".92" transform="rotate(90 ${W - 19} ${cy})">${t}</text>`; });
       }
     }
     // Red PWR + Blue GPIO2 LEDs
@@ -560,7 +590,7 @@ function buildHardwareCanvas(c, live = {}) {
       s += `<text x="56" y="${H - 27}" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="6" font-weight="700" transform="rotate(-90 56 ${H - 27})">EN</text>`;
       s += `<text x="${W - 56}" y="${H - 27}" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="6" font-weight="700" transform="rotate(90 ${W - 56} ${H - 27})">BOOT</text>`;
     }
-    s += usb(W / 2 - 21, H - 24, 42, 28, isS3 || isMini ? 'usb-c' : 'micro');
+    s += usb(W / 2 - 21, H - 19, 42, 28, isS3 || isMini ? 'usb-c' : 'micro');
     s += hole(22, 18, 3.8) + hole(W - 22, 18, 3.8) + hole(22, H - 18, 3.8) + hole(W - 22, H - 18, 3.8);
     return { w: W, h: H, svg: s };
   }
@@ -810,12 +840,16 @@ function buildHardwareCanvas(c, live = {}) {
     let s = pcbBoard(W, H, 'hw-pcb-purple', 7);
     s += hole(16, 16, 5); // GY boards carry ONE corner mounting hole
     // Bosch LGA-8 can: darker lid, pressure port clearly OFF-CENTRE (~20% from left edge, mid-height), pin-1 dot + etch (CU4)
+    const isSht = /sht31/.test(slug);
     s += `<rect x="44" y="42" width="44" height="44" rx="4" fill="url(#hw-rf-can)" stroke="#646C7A" stroke-width="1"/>` +
       `<rect x="44" y="42" width="44" height="44" rx="4" fill="#7A8291" opacity=".38"/>` +
       `<rect x="48" y="46" width="36" height="36" rx="2" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="0.7"/>` +
-      `<circle cx="54" cy="64" r="4.5" fill="#171A20" stroke="#4D5462" stroke-width="0.7"/>` +
-      `<circle cx="76" cy="76" r="2.5" fill="#3B414D"/>` +
-      `<text x="74" y="54" text-anchor="middle" fill="#565E6C" font-family="monospace" font-size="4.5" font-weight="700" opacity=".75">057 UP</text>`;
+      // SHT31-D has a small central membrane opening, no side pressure port or Bosch etch (wave-2 audit)
+      (isSht
+        ? `<circle cx="66" cy="64" r="3" fill="#171A20" stroke="#4D5462" stroke-width="0.7"/><circle cx="78" cy="78" r="2.2" fill="#3B414D"/>`
+        : `<circle cx="54" cy="64" r="4.5" fill="#171A20" stroke="#4D5462" stroke-width="0.7"/>` +
+          `<circle cx="76" cy="76" r="2.5" fill="#3B414D"/>` +
+          `<text x="74" y="54" text-anchor="middle" fill="#565E6C" font-family="monospace" font-size="4.5" font-weight="700" opacity=".75">057 UP</text>`);
     // 3.3V LDO + 4 pull-up SMD resistors
     s += icChip(22, 98, 22, 16, '662K', '', 2, 'soic');
     s += smd(56, 98, 12, 5, '#1D2027') + smd(74, 98, 12, 5, '#1D2027') + smd(92, 98, 12, 5, '#C88D48') + smd(56, 108, 12, 5, '#1D2027');
@@ -883,6 +917,20 @@ function buildHardwareCanvas(c, live = {}) {
       const cm = st.cm != null ? st.cm : p.distanceCm;
       s += `<rect x="82" y="84" width="76" height="20" rx="4" fill="#0F141B" opacity=".92"/><text x="120" y="98" text-anchor="middle" fill="#7DD3FF" font-family="monospace" font-size="11" font-weight="700">${cm == null ? 'no echo' : Math.round(cm) + ' cm'}</text>`;
     }
+    return { w: W, h: H, svg: s };
+  }
+
+  if (/am312/.test(slug)) {
+    // AM312 mini PIR: small lens board — single small dome lens, NO trimpots/jumper/screw holes of the HC-SR501
+    const W = 110, H = 100;
+    let s = pcbBoard(W, H, 'hw-pcb-blue', 7);
+    s += `<circle cx="55" cy="38" r="22" fill="url(#hw-fresnel)" stroke="#B8AF96" stroke-width="1.3"/>` +
+      `<circle cx="55" cy="38" r="13" fill="none" stroke="#C5BC9F" stroke-width="0.9"/><circle cx="55" cy="38" r="6" fill="none" stroke="#C5BC9F" stroke-width="0.8"/>` +
+      icChip(38, 66, 30, 16, 'AM312', '', 4, 'soic') +
+      hdr(28, H - 12, 3, 16, false, 'male');
+    if (!inStudio) ['VCC', 'OUT', 'GND'].forEach((t, i) => {
+      s += `<text x="${36 + i * 16}" y="${H - 16}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="700">${t}</text>`;
+    });
     return { w: W, h: H, svg: s };
   }
 
@@ -1146,7 +1194,7 @@ function buildHardwareCanvas(c, live = {}) {
     } else {
       s += `<rect x="52" y="42" width="32" height="32" rx="5" fill="#ECEFF4" stroke="#8C95A4"/><circle cx="68" cy="58" r="10" fill="#5D3FD3" opacity=".8"/><circle cx="65" cy="55" r="3" fill="#fff" opacity=".5"/>`;
     }
-    const lbl = isKy ? 'KY-039' : isMax ? 'MAX30102' : isTcs ? 'TCS34725' : isCcs ? 'CCS811' : 'GUVA-S12SD';
+    const lbl = isKy ? 'KY-039' : /max30100/.test(slug) ? 'MAX30100' : isMax ? 'MAX30102' : isTcs ? 'TCS34725' : isCcs ? 'CCS811' : 'GUVA-S12SD';
     s += smd(34, 88, 12, 5, '#C88D48') + smd(58, 88, 12, 5, '#1D2027') + smd(82, 88, 12, 5, '#1D2027');
     s += `<text x="68" y="116" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="9.5" font-weight="800">${lbl}</text>`;
     const nHdr = Math.min(6, Math.max(3, (c.pins || []).length || 5));
@@ -1233,11 +1281,24 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
-  if (slug === 'sw-420-vibration' || /sensor-module-(vibration|tilt|max31855)/.test(slug)) {
+  if (slug === 'sw-420-vibration' || slug === 'max31855' || /sensor-module-(vibration|tilt|max31855)/.test(slug)) {
     const W = 190, H = 104;
     const isMaxT = /max31855/.test(slug);
+    const isTilt = /tilt/.test(slug);
     let s = pcbBoard(W, H, 'hw-pcb-blue', 6);
-    if (isMaxT) {
+    if (isTilt) {
+      // KY-020 tilt ball-switch module: vertical gold ball can (not the horizontal SW-420 spring can), LM393, DO only (no AO)
+      s += `<rect x="56" y="24" width="26" height="38" rx="12" fill="url(#hw-gold)" stroke="#825B10"/>` +
+        `<line x1="64" y1="26" x2="64" y2="60" stroke="#8A6112" stroke-width="1.6"/><line x1="74" y1="26" x2="74" y2="60" stroke="#8A6112" stroke-width="1.6"/>` +
+        `<rect x="100" y="26" width="28" height="28" rx="3" fill="#1F6ED4" stroke="#0E3B7A"/><circle cx="114" cy="40" r="8" fill="url(#hw-can-top)"/>` +
+        icChip(140, 30, 26, 22, 'LM393', '', 4, 'soic') +
+        smdLed(104, 74, '#FF453A', true, 'PWR') + smdLed(140, 74, '#30D158', running, 'DO') +
+        hdr(2, 18, 4, 16, true, 'male');
+      if (!inStudio) ['VCC', 'GND', 'DO', 'AO'].forEach((t, i) => {
+        const cy = 18 + (i + 0.5) * 16;
+        if (t !== 'AO') s += `<text x="13" y="${cy}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="4.6" font-weight="700" transform="rotate(90 13 ${cy})">${t}</text>`;
+      });
+    } else if (isMaxT) {
       s += screwBlock(14, 28, 2, true, '#1F8A4C') + icChip(64, 34, 42, 32, '31855', 'K-TYPE', 4, 'soic') + hdr(150, 22, 5, 14, true, 'cast');
     } else {
       // SW-420: SILVER cylindrical switch can (not gold capsule) + blue trimpot + LM393 + red/green LEDs + 4-pin header left edge VCC GND DO AO
@@ -1290,21 +1351,38 @@ function buildHardwareCanvas(c, live = {}) {
   }
 
   /* ================= 3. ACTUATORS & DISPLAYS ================= */
-  if (slug.startsWith('led-strip-')) {
+  if (slug.startsWith('led-strip-') || /ws2811-strip/.test(slug)) {
+    // Addressable strip (CU LED audit): white FPC, RGB 5050 pixels, REPEATED cut marks (per pixel; per-3 for 12V WS2811),
+    // 3-pad solder sites labelled 5V/DIN/GND in and 5V/DO/GND out, JST-SM connector at input end. Density scales pixel spacing.
     const W = 240, H = 90;
-    const lc = /^#[0-9a-fA-F]{6}$/.test(c.colorHex || '') ? c.colorHex : '#ff453a';
     const b = st.brightness != null ? st.brightness : 0.7;
-    let s = `<rect x="8" y="20" width="224" height="44" rx="4" fill="#ECEFF4" stroke="#9AA3B2" stroke-width="1.2"/>` +
-      `<line x1="120" y1="20" x2="120" y2="64" stroke="#5A6270" stroke-width="1" stroke-dasharray="3 2"/>`;
-    [42, 92, 148, 198].forEach((x) => {
-      s += `<rect x="${x - 10}" y="32" width="20" height="20" rx="2" fill="#FFFFFF" stroke="#B4BCC8"/>` +
-        `<circle cx="${x}" cy="42" r="7" fill="${lc}" opacity="${(0.35 + 0.65 * b).toFixed(2)}"/>` +
-        `<circle cx="${x}" cy="42" r="14" fill="${lc}" opacity="${(0.28 * b).toFixed(2)}"/>`;
+    const dens = parseInt(specVal(c, 'density') || '60', 10) || 60;
+    const grouped3 = /12v/i.test(slug) || /grouped-3/i.test(String(specVal(c, 'chip') || ''));
+    const supply = specVal(c, 'supply') || (grouped3 ? '12V' : '5V');
+    const nPx = Math.max(4, Math.min(10, Math.round(dens / 10)));
+    const x0 = 30, x1 = 222, span = (x1 - x0) / nPx;
+    let s = `<rect x="8" y="20" width="224" height="44" rx="4" fill="#ECEFF4" stroke="#9AA3B2" stroke-width="1.2"/>`;
+    for (let i = 0; i < nPx; i++) {
+      const px = x0 + i * span + span / 2;
+      s += `<rect x="${(px - 8).toFixed(1)}" y="32" width="16" height="20" rx="2" fill="#FFFFFF" stroke="#B4BCC8"/>` +
+        `<rect x="${(px - 5).toFixed(1)}" y="38" width="3.4" height="3.4" fill="#FF453A" opacity="${(0.35 + 0.65 * b).toFixed(2)}"/>` +
+        `<rect x="${(px - 1).toFixed(1)}" y="38" width="3.4" height="3.4" fill="#30D158" opacity="${(0.25 + 0.55 * b).toFixed(2)}"/>` +
+        `<rect x="${(px - 3).toFixed(1)}" y="43" width="3.4" height="3.4" fill="#0A84FF" opacity="${(0.25 + 0.55 * b).toFixed(2)}"/>`;
+      if (i > 0) s += `<line x1="${(x0 + i * span).toFixed(1)}" y1="22" x2="${(x0 + i * span).toFixed(1)}" y2="62" stroke="#9AA3B2" stroke-width="1" stroke-dasharray="3 2"/>` +
+        `<text x="${(x0 + i * span).toFixed(1)}" y="18" text-anchor="middle" fill="#6E7685" font-size="7">✂</text>`;
+    }
+    // JST-SM 3P connector at input (left) + wire stubs
+    s += `<rect x="0" y="30" width="18" height="24" rx="2" fill="#F2F4F8" stroke="#9AA3B2"/>` +
+      `<path d="M0 34 H-0" stroke="#D9342B" stroke-width="2.5"/><path d="M2 37 H-2 M2 42 H-2 M2 47 H-2" stroke="#17191E" stroke-width="2"/>`;
+    // Solder pad sites: input (left, labelled) + output (right, DO)
+    [26, 214].forEach((sx, side) => {
+      [31, 42, 53].forEach((py) => { s += `<ellipse cx="${sx}" cy="${py}" rx="5" ry="3" fill="url(#hw-gold)" stroke="#75520D" stroke-width="0.6"/>`; });
+      if (!inStudio) {
+        const labs = side === 0 ? [supply.replace('V', 'V'), 'DIN', 'GND'] : [supply, 'DO', 'GND'];
+        labs.forEach((t, i) => { s += `<text x="${side === 0 ? sx + 8 : sx - 8}" y="${31 + i * 11 + 2}" text-anchor="${side === 0 ? 'start' : 'end'}" fill="#5A616E" font-family="monospace" font-size="6" font-weight="800">${t}</text>`; });
+      }
     });
-    [16, 120, 224].forEach((x) => {
-      s += `<ellipse cx="${x}" cy="31" rx="4" ry="2.5" fill="url(#hw-gold)"/><ellipse cx="${x}" cy="53" rx="4" ry="2.5" fill="url(#hw-gold)"/>`;
-    });
-    s += `<text x="120" y="80" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="9">${esc(specVal(c, 'density') || 'LED Strip')}</text>`;
+    s += `<text x="120" y="82" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="9">${esc(specVal(c, 'density') || '')} · ${esc(supply)} · cut every ${grouped3 ? '3 LEDs' : 'pixel'}</text>`;
     return { w: W, h: H, svg: s };
   }
 
@@ -1337,13 +1415,13 @@ function buildHardwareCanvas(c, live = {}) {
       return { w: W, h: H, svg: s };
     }
     const W = 150, H = 196;
-    const ledScale = /3mm/.test(slug) ? 0.62 : /10mm/.test(slug) ? 1.65 : 1; // 3mm pitch stays 2.54mm; 10mm pitch 5.08mm (leads splay wider below)
+    const ledScale = /3mm/.test(slug) ? 0.62 : /10mm/.test(slug) ? 1.9 : 1; // 3mm pitch stays 2.54mm; 10mm pitch 5.08mm = 2x (leads below Δ64px)
     const isClear = /clear/i.test(slug);
     const internOp = isClear ? 0.85 : 0.18; // diffused/frosted lenses hide the leadframe (CU10)
     let s = `<circle cx="75" cy="66" r="${(38 + b * 20).toFixed(0)}" fill="${lc}" opacity="${(0.42 * b).toFixed(2)}"/>` +
       // Real 2.54mm lead pitch centred under the dome (CU26: pitch ≈0.51×domeW, anode longer)
-      `<rect x="${ledScale > 1 ? 49 : 56}" y="118" width="6" height="62" rx="1.5" fill="url(#hw-metal-v)" stroke="#69717F" stroke-width="0.6"/>` +
-      `<rect x="${ledScale > 1 ? 95 : 88}" y="118" width="6" height="54" rx="1.5" fill="url(#hw-metal-v)" stroke="#69717F" stroke-width="0.6"/>` +
+      `<rect x="${ledScale > 1 ? 40 : 56}" y="118" width="6" height="62" rx="1.5" fill="url(#hw-metal-v)" stroke="#69717F" stroke-width="0.6"/>` +
+      `<rect x="${ledScale > 1 ? 104 : 88}" y="118" width="6" height="54" rx="1.5" fill="url(#hw-metal-v)" stroke="#69717F" stroke-width="0.6"/>` +
       `<g transform="translate(75 110) scale(${ledScale}) translate(-75 -110)">` +
       // Epoxy collar flange, protruding both sides; flat chord on cathode (right) side
       `<path d="M38 110 H112 V120 H102 V118 H38 Z" fill="${lc}" opacity="${isClear ? 0.45 : 0.85}" stroke="rgba(0,0,0,.3)" stroke-width="0.8"/>` +
@@ -1358,52 +1436,72 @@ function buildHardwareCanvas(c, live = {}) {
       `</g></g>` +
       // Specular glass highlight arc
       `<path d="M54 41 A20 20 0 0 1 73 29" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" opacity=".72"/>` +
-      (inStudio ? '' : `<text x="59" y="190" text-anchor="middle" fill="#FF9F0A" font-family="monospace" font-size="11" font-weight="800">+</text><text x="91" y="182" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="12" font-weight="800">−</text>`);
+      (inStudio ? '' : `<text x="${ledScale > 1 ? 43 : 59}" y="190" text-anchor="middle" fill="#FF9F0A" font-family="monospace" font-size="11" font-weight="800">+</text><text x="${ledScale > 1 ? 107 : 91}" y="182" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="12" font-weight="800">−</text>`);
     return { w: W, h: H, svg: s };
   }
 
   if (beh === 'servo' || slug === 'sg90-servo' || slug === 'mg996r' || /servo/.test(slug)) {
-    const W = 200, H = 132;
+    // PHOTO-STYLE 3/4 product view (user reference: MG996R product shot) — extruded body (front/top/side faces),
+    // ears with holes, spline boss on top face, perspective label, tied cable bundle into JR connector, ground shadow.
+    // SG90 is the same view smaller (0.8x group scale) in translucent blue with its white kit horn fitted.
+    const W = 300, H = 210;
     const isMg = /mg996r/i.test(slug);
     const ang = st.angle != null ? st.angle : (p.targetDeg != null ? p.targetDeg : 90);
-    // MG996R is ~1.7x the SG90 in every dimension (55 g vs 9 g) — body/boss/lead gauge differ (CU8).
-    const bx = isMg ? 26 : 34, by = isMg ? 26 : 34, bw = isMg ? 120 : 104, bh = isMg ? 80 : 66;
-    const bossX = isMg ? 56 : 58, bossY = by + bh / 2, bossR = isMg ? 20 : 16;
-    const cableX = bx + bw, cw = isMg ? 6.5 : 5;
-    const earCol = isMg ? '#22262E' : '#1E54A8';
-    let s =
-      // 3-wire ribbon cable aligned to right-edge SIG/VCC/GND (25/50/75%), ending in JR socket squares
-      `<path d="M${cableX} ${by + bh * 0.35} C${cableX + 18} ${by + bh * 0.35} ${cableX + 20} 33 190 33" stroke="#FF7A1A" stroke-width="${cw}" fill="none" stroke-linecap="round"/>` +
-      `<path d="M${cableX} ${bossY} H190" stroke="#D9342B" stroke-width="${cw}" fill="none" stroke-linecap="round"/>` +
-      `<path d="M${cableX} ${by + bh * 0.65} C${cableX + 18} ${by + bh * 0.65} ${cableX + 20} 99 190 99" stroke="#6B4C32" stroke-width="${cw}" fill="none" stroke-linecap="round"/>` +
-      [33, 66, 99].map((cy) => `<rect x="184" y="${cy - 6}" width="13" height="12" rx="2" fill="#17191E" stroke="#3E444F" stroke-width="0.8"/>`).join('') +
-      // Mounting ear tabs protruding N/S at the boss (west) end, holes fully exposed at tab tips (CU8/CU18)
-      `<rect x="${bossX - 12}" y="${by - 14}" width="28" height="16" rx="3" fill="${earCol}" stroke="rgba(255,255,255,.18)"/>` +
-      `<rect x="${bossX - 12}" y="${by + bh - 2}" width="28" height="16" rx="3" fill="${earCol}" stroke="rgba(255,255,255,.18)"/>` +
-      `<circle cx="${bossX + 2}" cy="${by - 6}" r="4" fill="#14171D"/><circle cx="${bossX + 2}" cy="${by + bh + 6}" r="4" fill="#14171D"/>` +
-      // Housing: SG90 translucent blue (faint gears show through) / MG996R all-black plastic (metal is internal + spline)
-      `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="7" fill="${isMg ? 'url(#hw-ic)' : 'url(#hw-servo-blue)'}" ${isMg ? '' : 'opacity=".92"'} stroke="rgba(255,255,255,.28)" stroke-width="1.2"/>` +
-      (isMg ? '' : `<circle cx="${bossX + 24}" cy="${bossY}" r="11" fill="none" stroke="#FFFFFF" stroke-width="1.4" opacity=".22"/><circle cx="${bx + bw - 26}" cy="${bossY}" r="8" fill="none" stroke="#FFFFFF" stroke-width="1.2" opacity=".18"/>`) +
-      // Stickers: SG90 black/gold TowerPro label; MG996R magenta DIGI HI-TORQUE label
+    const ha = ((ang - 90) * Math.PI) / 180;
+    const bossX = 172, bossY = 50;
+    const hornTipX = bossX + 46 * Math.cos(ha), hornTipY = bossY + 24 * Math.sin(ha);
+    const idxDotX = bossX + 11 * Math.cos(ha), idxDotY = bossY + 6 * Math.sin(ha);
+    const frontFill = isMg ? 'url(#hw-ic)' : 'url(#hw-servo-blue)';
+    const topFill = isMg ? '#2E333D' : '#3C84E8';
+    const sideFill = isMg ? '#101216' : '#174285';
+    const teeth = Array.from({ length: 14 }, (_, i) => {
+      const a = (i * 360) / 14 * Math.PI / 180;
+      return `<line x1="${(bossX + 13 * Math.cos(a)).toFixed(1)}" y1="${(bossY + 7.5 * Math.sin(a)).toFixed(1)}" x2="${(bossX + 16.5 * Math.cos(a)).toFixed(1)}" y2="${(bossY + 10 * Math.sin(a)).toFixed(1)}" stroke="${isMg ? '#8A6112' : '#9AA3B2'}" stroke-width="1.6"/>`;
+    }).join('');
+    let inner =
+      `<ellipse cx="150" cy="184" rx="122" ry="16" fill="url(#hw-ground)"/>` +
+      // Cable bundle (behind body): 3 wires exiting right side face, tied, into JR connector
+      `<path d="M224 112 C250 116 258 132 260 154" stroke="#FF7A1A" stroke-width="5.5" fill="none" stroke-linecap="round"/>` +
+      `<path d="M224 121 C252 126 262 142 264 160" stroke="#D9342B" stroke-width="5.5" fill="none" stroke-linecap="round"/>` +
+      `<path d="M224 130 C248 138 256 150 258 164" stroke="#6B4C32" stroke-width="5.5" fill="none" stroke-linecap="round"/>` +
+      `<rect x="238" y="124" width="9" height="22" rx="2" fill="#101216" transform="rotate(24 242 135)"/>` +
+      // JR female connector: angled black housing + end face with 3 gold sockets
+      `<polygon points="248,158 278,146 286,164 256,178" fill="#17191E" stroke="#3A4048"/>` +
+      `<polygon points="278,146 286,164 280,172 270,156" fill="#23262D" stroke="#3A4048"/>` +
+      `<rect x="272" y="154" width="4" height="4" fill="url(#hw-gold)"/><rect x="276" y="160" width="4" height="4" fill="url(#hw-gold)"/><rect x="272" y="166" width="4" height="4" fill="url(#hw-gold)"/>` +
+      // Mounting ears protruding left/right at the top, holes at tips (drawn before body so roots tuck under)
+      `<polygon points="54,58 20,46 16,62 48,76" fill="${sideFill}" stroke="rgba(255,255,255,.14)"/>` +
+      `<polygon points="196,66 232,52 238,66 204,82" fill="${sideFill}" stroke="rgba(255,255,255,.14)"/>` +
+      `<circle cx="32" cy="56" r="4.5" fill="#0B0D12"/><circle cx="222" cy="60" r="4.5" fill="#0B0D12"/>` +
+      // Bottom mounting tab
+      `<polygon points="106,146 150,152 152,166 104,160" fill="${sideFill}" stroke="rgba(255,255,255,.12)"/>` +
+      // Body faces: SIDE (darkest), TOP, FRONT (main)
+      `<polygon points="196,66 224,44 224,136 196,158" fill="${sideFill}"/>` +
+      `<polygon points="52,52 80,30 224,44 196,66" fill="${topFill}"/>` +
+      `<polygon points="52,52 196,66 196,158 52,144" fill="${frontFill}" ${isMg ? '' : 'opacity=".95"'} stroke="rgba(255,255,255,.16)" stroke-width="1"/>` +
+      `<polygon points="52,52 80,30 224,44 196,66" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="1"/>` +
+      // Case seam + corner screws on front face
+      `<path d="M56 100 L192 112" stroke="rgba(255,255,255,.1)" stroke-width="1.5"/>` +
+      [[62, 62], [186, 74], [62, 134], [186, 148]].map(([sx, sy]) => `<circle cx="${sx}" cy="${sy}" r="2.6" fill="#343942" stroke="#565E6C" stroke-width="0.7"/>`).join('') +
+      // Spline boss on TOP face: brass knurled ellipse (MG996R) / white-grey spline (SG90), index dot shows rotation
+      `<ellipse cx="${bossX}" cy="${bossY}" rx="16.5" ry="10" fill="${isMg ? 'url(#hw-gold)' : '#E8ECF2'}" stroke="${isMg ? '#8A6112' : '#9AA3B2'}" stroke-width="1.1"/>` +
+      teeth +
+      `<ellipse cx="${bossX}" cy="${bossY}" rx="7.5" ry="4.5" fill="${isMg ? '#8A6112' : '#C8CFD9'}"/>` +
+      `<circle cx="${bossX}" cy="${bossY}" r="2.2" fill="#2A1E05"/>` +
       (isMg
-        ? `<rect x="${bx + bw - 52}" y="${by + 16}" width="44" height="30" rx="2" fill="#A4136B" stroke="#5E0A3C"/>` +
-          `<text x="${bx + bw - 30}" y="${by + 31}" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="8.5" font-weight="800">MG996R</text>` +
-          `<text x="${bx + bw - 30}" y="${by + 41}" text-anchor="middle" fill="#FFD3EC" font-family="sans-serif" font-size="4.6" font-weight="700">DIGI HI-TORQUE</text>`
-        : `<rect x="${bx + bw - 46}" y="${by + 14}" width="38" height="26" rx="2" fill="#151310" stroke="#C9A227"/>` +
-          `<text x="${bx + bw - 27}" y="${by + 25}" text-anchor="middle" fill="#E8B923" font-family="sans-serif" font-size="5.2" font-weight="800">TOWER PRO</text>` +
-          `<text x="${bx + bw - 27}" y="${by + 36}" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="8" font-weight="800">SG90</text>`) +
-      // Output boss: MG996R bright metal spline with teeth; SG90 smaller with white spline centre
+        ? `<circle cx="${idxDotX.toFixed(1)}" cy="${idxDotY.toFixed(1)}" r="2" fill="#3B2906"/>`
+        : `<path d="M${bossX} ${bossY} L${hornTipX.toFixed(1)} ${hornTipY.toFixed(1)}" stroke="#F2F5FA" stroke-width="7" stroke-linecap="round"/>` +
+          [0.4, 0.65, 0.88].map((f) => `<circle cx="${(bossX + (hornTipX - bossX) * f).toFixed(1)}" cy="${(bossY + (hornTipY - bossY) * f).toFixed(1)}" r="1.8" fill="#9AA3B2"/>`).join('')) +
+      // Perspective label sticker on front face (skewed group follows face tilt)
       (isMg
-        ? `<circle cx="${bossX}" cy="${bossY}" r="${bossR}" fill="url(#hw-metal-h)" stroke="#5F6775" stroke-width="1.1"/>` +
-          Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6; return `<line x1="${(bossX + (bossR - 4) * Math.cos(a)).toFixed(1)}" y1="${(bossY + (bossR - 4) * Math.sin(a)).toFixed(1)}" x2="${(bossX + bossR * Math.cos(a)).toFixed(1)}" y2="${(bossY + bossR * Math.sin(a)).toFixed(1)}" stroke="#5F6775" stroke-width="1.4"/>`; }).join('')
-        : `<circle cx="${bossX}" cy="${bossY}" r="${bossR}" fill="#2C72D8" stroke="rgba(255,255,255,.3)"/>`) +
-      // Rotating horn: white single-arm (SG90 kit arm) / dark Futaba arm (MG996R)
-      `<g transform="rotate(${(ang - 90).toFixed(1)} ${bossX} ${bossY})">` +
-      `<path d="M${bossX - 6} ${bossY} L${bossX - 5} ${bossY - 50} A5 5 0 0 1 ${bossX + 5} ${bossY - 50} L${bossX + 6} ${bossY} Z" fill="${isMg ? '#22262E' : '#F2F5FA'}" stroke="${isMg ? '#4A515C' : '#9AA3B2'}" stroke-width="0.9"/>` +
-      `<circle cx="${bossX}" cy="${bossY - 42}" r="2" fill="#6E7685"/><circle cx="${bossX}" cy="${bossY - 32}" r="2" fill="#6E7685"/><circle cx="${bossX}" cy="${bossY - 22}" r="2" fill="#6E7685"/>` +
-      `<circle cx="${bossX}" cy="${bossY}" r="7.5" fill="url(#hw-can-top)" stroke="#68707E"/>` +
-      `<path d="M${bossX - 3} ${bossY} H${bossX + 3} M${bossX} ${bossY - 3} V${bossY + 3}" stroke="#3B414D" stroke-width="1.2"/></g>` +
-      (inStudio ? '' : `<text x="86" y="124" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="9.5">${Math.round(ang)}° · 50Hz PWM</text>`);
+        ? `<g transform="translate(68 80) skewY(5.5)"><rect x="0" y="0" width="92" height="42" rx="2" fill="#A4136B" stroke="#5E0A3C"/>` +
+          `<text x="8" y="19" fill="#FFFFFF" font-family="sans-serif" font-size="13" font-weight="800">MG996R</text>` +
+          `<text x="8" y="33" fill="#FFD3EC" font-family="sans-serif" font-size="7.5" font-weight="700">DIGI HI-TORQUE</text></g>`
+        : `<g transform="translate(96 84) skewY(5.5)"><rect x="0" y="0" width="80" height="38" rx="2" fill="#151310" stroke="#C9A227"/>` +
+          `<text x="40" y="16" text-anchor="middle" fill="#E8B923" font-family="sans-serif" font-size="7.5" font-weight="800">TOWER PRO</text>` +
+          `<text x="40" y="31" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="11" font-weight="800">SG90</text></g>`);
+    let s = isMg ? inner : `<g transform="translate(150 108) scale(0.8) translate(-150 -108)">${inner}</g>`;
+    s += (inStudio ? '' : `<text x="150" y="204" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="10">${Math.round(ang)}° · 50Hz PWM</text>`);
     return { w: W, h: H, svg: s };
   }
 
@@ -1609,7 +1707,8 @@ function buildHardwareCanvas(c, live = {}) {
     const isPassive = /passive/.test(slug);
     const on = Boolean(st.on);
     const holeR = isPassive ? 9 : 6;
-    let s = `<rect x="46" y="110" width="5" height="24" fill="url(#hw-metal-v)" stroke="#7B8392" stroke-width="0.5"/><rect x="85" y="110" width="5" height="24" fill="url(#hw-metal-v)" stroke="#7B8392" stroke-width="0.5"/>` +
+    let s = `<ellipse cx="68" cy="126" rx="58" ry="9" fill="url(#hw-ground)"/>` +
+      `<rect x="46" y="110" width="5" height="24" fill="url(#hw-metal-v)" stroke="#7B8392" stroke-width="0.5"/><rect x="85" y="110" width="5" height="24" fill="url(#hw-metal-v)" stroke="#7B8392" stroke-width="0.5"/>` +
       `<circle cx="68" cy="62" r="54" fill="${isPassive ? '#7B8392' : 'url(#hw-ic)'}" stroke="${isPassive ? '#565E6C' : '#4C5362'}" stroke-width="1.6"/>` +
       `<circle cx="68" cy="62" r="46" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="1"/>` +
       (isPassive ? `<rect x="16" y="54" width="5" height="16" rx="2" fill="#565E6C"/><rect x="115" y="54" width="5" height="16" rx="2" fill="#565E6C"/>` : '') +
@@ -1631,7 +1730,8 @@ function buildHardwareCanvas(c, live = {}) {
     let s = pcbBoard(W, H, 'hw-pcb-blue', 7);
     s += hole(14, 14, 4) + hole(W - 34, 14, 4) + hole(14, H - 14, 4) + hole(W - 14, H - 14, 4);
     s += screwBlock(6, 38, 3, true, '#2470C8');
-    s += `<rect x="54" y="24" width="96" height="84" rx="5" fill="url(#hw-servo-blue)" stroke="#123A78" stroke-width="1.2"/>` +
+    s += `<rect x="61" y="31" width="96" height="84" rx="5" fill="#123A78" opacity=".55"/>` +
+      `<rect x="54" y="24" width="96" height="84" rx="5" fill="url(#hw-servo-blue)" stroke="#123A78" stroke-width="1.2"/>` +
       `<rect x="54" y="24" width="96" height="14" rx="4" fill="#FFFFFF" opacity=".14"/>` +
       `<circle cx="132" cy="40" r="4" fill="none" stroke="rgba(255,255,255,.4)"/><circle cx="132" cy="54" r="4" fill="none" stroke="rgba(255,255,255,.4)"/>` +
       `<text x="102" y="48" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="10.5" font-weight="800" letter-spacing="0.8">SONGLE®</text>` +
@@ -1809,7 +1909,8 @@ function buildHardwareCanvas(c, live = {}) {
     // RF-370 can motor (CU37): ratio ~1.45, domed endbell, copper slotted lugs, thin shaft — NO paddle fan.
     // Rotation cue is the shaft flat stripe offset (side view spin about horizontal axis).
     const stripeDy = (Math.sin((rot * Math.PI) / 180) * 2).toFixed(1);
-    let s = `<rect x="42" y="26" width="86" height="72" rx="9" fill="url(#hw-metal-h)" stroke="#68707E" stroke-width="1.4"/>` +
+    let s = `<ellipse cx="90" cy="112" rx="84" ry="11" fill="url(#hw-ground)"/>` +
+      `<rect x="42" y="26" width="86" height="72" rx="9" fill="url(#hw-metal-h)" stroke="#68707E" stroke-width="1.4"/>` +
       `<line x1="46" y1="26" x2="46" y2="98" stroke="#7B8392" stroke-width="1.6"/>` +
       `<rect x="40" y="34" width="6" height="7" fill="#9AA3B2"/><rect x="40" y="83" width="6" height="7" fill="#9AA3B2"/>` +
       `<line x1="116" y1="26" x2="116" y2="98" stroke="#7B8392" stroke-width="1.4"/>` +
@@ -1830,37 +1931,73 @@ function buildHardwareCanvas(c, live = {}) {
   if (slug.startsWith('connector-')) {
     const W = 200, H = 104;
     if (/usb/i.test(slug)) {
-      const kind = /usb-c/.test(slug) ? 'usb-c' : /usb-b/.test(slug) ? 'usb-b' : 'micro';
-      let s = usb(54, 18, 92, 58, kind) +
-        `<text x="100" y="94" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="10">${esc(specVal(c, 'type') || 'USB')}</text>`;
+      // Per-type shell aspect + mount/orientation actually drawn (CU connector audit)
+      const ty = specVal(c, 'type') || 'USB';
+      const mount = specVal(c, 'mounting') || '';
+      const ori = specVal(c, 'orientation') || '';
+      const boxes = { 'USB-A': [54, 30, 92, 38, 'usb-a'], 'USB-B': [71, 16, 58, 60, 'usb-b'], 'USB-C': [54, 34, 92, 28, 'usb-c'], 'Micro-USB': [66, 30, 68, 42, 'micro'], 'Mini-USB': [64, 30, 72, 42, 'mini-front'] };
+      const [bx, by, bw2, bh2, kind] = boxes[ty] || [54, 24, 92, 52, 'micro'];
+      let inner = usb(bx, by, bw2, bh2, kind);
+      if (/Panel/i.test(mount)) inner = `<rect x="${bx - 9}" y="${by - 5}" width="${bw2 + 18}" height="${bh2 + 10}" rx="3" fill="#C8CFD9" stroke="#7B8392"/>` + inner +
+        `<circle cx="${bx - 4}" cy="${by + bh2 / 2}" r="3" fill="#171A21"/><circle cx="${bx + bw2 + 4}" cy="${by + bh2 / 2}" r="3" fill="#171A21"/>`;
+      if (/Breakout/i.test(mount)) inner = `<rect x="30" y="${by - 6}" width="140" height="${bh2 + 26}" rx="4" fill="url(#hw-pcb-blue)" stroke="#0E3473"/>` + inner +
+        [0, 1, 2, 3].map((i) => `<rect x="${62 + i * 20}" y="${by + bh2 + 8}" width="8" height="8" fill="url(#hw-gold)"/>`).join('');
+      let s = (/Vertical/i.test(ori) ? `<g transform="rotate(90 100 52)">${inner}</g>` : inner) +
+        `<text x="100" y="98" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="9.5">${esc(ty)} · ${esc(mount)} · ${esc(ori)}</text>`;
       return { w: W, h: H, svg: s };
     }
     if (/jst-xh/.test(slug)) {
+      // Variants drawn distinctly: Plug (populated housing + wire stubs out the back), top-entry receptacle
+      // (exposed pins facing viewer + PCB hint below), side-entry receptacle (pins entering from the side).
       const m = slug.match(/(\d+)p/);
       const np = m ? Math.min(8, Math.max(2, +m[1])) : 4;
+      const variant = specVal(c, 'variant') || (p && p.variant) || '';
       const bw = 24 + np * 16;
       const x0 = (W - bw) / 2;
-      let s = `<rect x="${x0}" y="22" width="${bw}" height="52" rx="4" fill="#F2F4F8" stroke="#9AA3B2" stroke-width="1.4"/>` +
-        `<rect x="${x0 + 6}" y="28" width="${bw - 12}" height="38" rx="2" fill="#DCE1EA"/>`;
-      for (let i = 0; i < np; i++) s += `<rect x="${x0 + 18 + i * 16 - 2}" y="42" width="4" height="10" fill="url(#hw-metal-v)"/>`;
-      s += `<text x="100" y="94" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="9.5">JST-XH ${np}P · 2.50mm</text>`;
+      let s = '';
+      if (/Plug/i.test(variant)) {
+        const wireCols = ['#D9342B', '#23262D', '#E8B923', '#29A84C', '#2B5FD9', '#F2F4F8', '#FF7A1A', '#9B59B6'];
+        for (let i = 0; i < np; i++) s += `<path d="M${x0 + 18 + i * 16} 22 C${x0 + 18 + i * 16} 10 ${x0 + 8 + i * 13} 6 ${x0 + 2 + i * 11} 2" stroke="${wireCols[i % wireCols.length]}" stroke-width="3" fill="none"/>`;
+      }
+      s += `<rect x="${x0}" y="22" width="${bw}" height="52" rx="4" fill="#F2F4F8" stroke="#9AA3B2" stroke-width="1.4"/>` +
+        `<rect x="${x0 + 6}" y="28" width="${bw - 12}" height="38" rx="2" fill="#DCE1EA"/>` +
+        // Friction-lock ramp on top edge + pin-1 marker triangle at left end
+        `<path d="M${x0 + bw / 2 - 10} 22 L${x0 + bw / 2} 15 L${x0 + bw / 2 + 10} 22 Z" fill="#F2F4F8" stroke="#9AA3B2"/>` +
+        `<path d="M${x0 + 6} 30 L${x0 + 12} 34 L${x0 + 6} 38 Z" fill="#E8B923"/>`;
+      if (/Top-entry/i.test(variant)) {
+        s += `<rect x="${x0 - 8}" y="74" width="${bw + 16}" height="8" fill="url(#hw-pcb-green)"/>`;
+        for (let i = 0; i < np; i++) s += `<rect x="${x0 + 18 + i * 16 - 1.5}" y="34" width="3" height="26" fill="url(#hw-gold)"/>`;
+      } else if (/Side-entry/i.test(variant)) {
+        s += `<rect x="${x0 - 8}" y="74" width="${bw + 16}" height="8" fill="url(#hw-pcb-green)"/>`;
+        for (let i = 0; i < np; i++) s += `<rect x="${x0 + 18 + i * 16 - 1.5}" y="60" width="3" height="16" fill="url(#hw-gold)"/>`;
+      } else {
+        for (let i = 0; i < np; i++) s += `<rect x="${x0 + 18 + i * 16 - 2}" y="42" width="4" height="10" fill="url(#hw-metal-v)"/>`;
+      }
+      s += `<text x="100" y="96" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="9.5">JST-XH ${np}P · 2.50mm · ${esc(variant)}</text>`;
       return { w: W, h: H, svg: s };
     }
-    // Pin headers 1xN / 2xN Male/Female
+    // Pin headers: pitch drives BOTH axes (2.54mm->15px, 2.00mm->11.8px), pin-1 marker, female segmentation
     const m = slug.match(/header-(\d)x(\d+)/);
     const rows = m ? +m[1] : 1, cols = m ? Math.min(12, +m[2]) : 6;
     const isFem = /female/.test(slug);
-    const pitch = Math.min(15, 160 / cols);
-    const bw = cols * pitch + 8, bh = rows * 16 + 10;
-    const x0 = (W - bw) / 2, y0 = (80 - bh) / 2;
+    const pitchMm = (p && p.pitchMm) || (parseFloat(specVal(c, 'pitch')) || (/200mm/.test(slug) ? 2 : 2.54));
+    const pitch = pitchMm === 2 ? 11.8 : 15;
+    const bw = cols * pitch + 8, bh = rows * pitch + 10;
+    const x0 = (W - bw) / 2, y0 = (82 - bh) / 2;
+    const cell = pitchMm === 2 ? 4 : 5;
     let s = `<rect x="${x0}" y="${y0}" width="${bw}" height="${bh}" rx="2.5" fill="#17191E" stroke="#454C59" stroke-width="1.2"/>`;
-    for (let r = 0; r < rows; r++) for (let col = 0; col < cols; col++) {
-      const cx = x0 + 4 + (col + 0.5) * pitch, cy = y0 + 5 + (r + 0.5) * 16;
-      s += isFem
-        ? `<rect x="${cx - 3.5}" y="${cy - 3.5}" width="7" height="7" rx="0.8" fill="#06070A" stroke="#5A6372" stroke-width="0.6"/>`
-        : `<rect x="${cx - 2.5}" y="${cy - 2.5}" width="5" height="5" fill="url(#hw-gold)" stroke="#75520D" stroke-width="0.5"/>`;
+    for (let col = 1; col < cols; col++) {
+      if (isFem) s += `<line x1="${(x0 + 4 + col * pitch).toFixed(1)}" y1="${y0 + 2}" x2="${(x0 + 4 + col * pitch).toFixed(1)}" y2="${y0 + bh - 2}" stroke="#2E333D" stroke-width="1"/>`;
     }
-    s += `<text x="100" y="94" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="9.5">${rows}×${cols} ${isFem ? 'Female' : 'Male'} Header</text>`;
+    for (let r = 0; r < rows; r++) for (let col = 0; col < cols; col++) {
+      const cx = x0 + 4 + (col + 0.5) * pitch, cy = y0 + 5 + (r + 0.5) * pitch;
+      const isPin1 = r === 0 && col === 0;
+      s += isFem
+        ? `<rect x="${cx - cell / 2 - 1}" y="${cy - cell / 2 - 1}" width="${cell + 2}" height="${cell + 2}" rx="0.8" fill="#06070A" stroke="${isPin1 ? '#E8B923' : '#5A6372'}" stroke-width="0.8"/>`
+        : `<rect x="${cx - cell / 2}" y="${cy - cell / 2}" width="${cell}" height="${cell}" fill="url(#hw-gold)" stroke="${isPin1 ? '#FFFFFF' : '#75520D'}" stroke-width="${isPin1 ? 1 : 0.5}"/>`;
+      if (isPin1) s += `<path d="M${cx - 4} ${cy - pitch / 2 - 1} L${cx} ${cy - pitch / 2 - 5} L${cx + 4} ${cy - pitch / 2 - 1} Z" fill="#E8B923"/>`;
+    }
+    s += `<text x="100" y="98" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="9.5">${rows}×${cols} ${isFem ? 'Female' : 'Male'} Header · ${pitchMm}mm</text>`;
     return { w: W, h: H, svg: s };
   }
 
@@ -2159,7 +2296,7 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
-  if (slug === 'ds18b20-waterproof') {
+  if (slug === 'ds18b20-waterproof' || /sensor-module-ds18b20/.test(slug)) {
     // Stainless probe tube + black gland + cable with 3 bare coloured wire ends (red VDD, yellow DQ, black GND)
     const W = 220, H = 110;
     let s = `<path d="M114 51 C150 51 162 30 198 30" stroke="#17191E" stroke-width="5" fill="none" stroke-linecap="round"/>` +
@@ -2230,12 +2367,13 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
-  if (slug === 'power-transformer' || slug === 'ferrite-bead' || slug === 'varistor-mov') {
+  if (slug.startsWith('power-transformer') || slug.startsWith('ferrite-bead') || slug.startsWith('varistor-mov')) {
     const W = 180, H = 136;
-    if (slug === 'ferrite-bead') {
-      let s = `<line x1="12" y1="68" x2="168" y2="68" stroke="url(#hw-metal-h)" stroke-width="6"/>` +
-        `<ellipse cx="90" cy="68" rx="48" ry="32" fill="url(#hw-ic)" stroke="#5A6372" stroke-width="1.5"/>` +
-        `<ellipse cx="90" cy="68" rx="14" ry="9" fill="#0D0F14"/>`;
+    if (slug.startsWith('ferrite-bead')) {
+      // Chip bead (specs describe BLM21-class 1206): flat black rectangle + silver wrap terminations, NO leads, unmarked.
+      let s = `<rect x="30" y="44" width="120" height="48" rx="6" fill="#17191E" stroke="#3A4048" stroke-width="1.3"/>` +
+        `<rect x="30" y="44" width="17" height="48" rx="6" fill="url(#hw-metal-h)"/><rect x="133" y="44" width="17" height="48" rx="6" fill="url(#hw-metal-h)"/>` +
+        (inStudio ? '' : `<text x="90" y="112" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="9">120 Ω @100MHz</text>`);
       return { w: W, h: H, svg: s };
     }
     if (slug === 'varistor-mov') {
@@ -2245,10 +2383,18 @@ function buildHardwareCanvas(c, live = {}) {
         `<text x="90" y="72" text-anchor="middle" fill="#DCEBFF" font-family="monospace" font-size="9">275V MOV</text>`;
       return { w: W, h: H, svg: s };
     }
-    let s = `<rect x="34" y="24" width="112" height="86" rx="5" fill="#464E5D" stroke="#6E7785" stroke-width="1.5"/>` +
-      `<rect x="58" y="38" width="64" height="58" rx="3" fill="url(#hw-copper)" stroke="#6B370E"/>` +
-      `<line x1="34" y1="42" x2="146" y2="42" stroke="#232730" stroke-width="2.5"/><line x1="34" y1="92" x2="146" y2="92" stroke="#232730" stroke-width="2.5"/>` +
-      `<path d="M58 24 V8 M122 24 V8" stroke="#D9342B" stroke-width="4"/><path d="M58 110 V126 M122 110 V126" stroke="#1F6ED4" stroke-width="4"/>`;
+    // EI laminated core: stack lines at both ends + black-taped bobbin centre with spec label; primary leads top (red), secondary bottom (blue)
+    let s = `<rect x="34" y="24" width="112" height="86" rx="4" fill="#5A6372" stroke="#3A4048" stroke-width="1.4"/>`;
+    for (let i = 0; i < 5; i++) {
+      s += `<line x1="38" y1="${34 + i * 16}" x2="142" y2="${34 + i * 16}" stroke="#454C59" stroke-width="2"/>`;
+    }
+    s += `<rect x="58" y="36" width="64" height="62" rx="3" fill="#1D2028" stroke="#6B370E"/>` +
+      `<rect x="58" y="44" width="64" height="3" fill="url(#hw-copper)"/><rect x="58" y="52" width="64" height="3" fill="url(#hw-copper)"/><rect x="58" y="60" width="64" height="3" fill="url(#hw-copper)"/><rect x="58" y="68" width="64" height="3" fill="url(#hw-copper)"/><rect x="58" y="76" width="64" height="3" fill="url(#hw-copper)"/><rect x="58" y="84" width="64" height="3" fill="url(#hw-copper)"/>` +
+      `<rect x="66" y="48" width="48" height="26" rx="2" fill="#E8ECF2"/>` +
+      `<text x="90" y="60" text-anchor="middle" fill="#242933" font-family="monospace" font-size="7.5" font-weight="800">230V/12V</text>` +
+      `<text x="90" y="70" text-anchor="middle" fill="#464E5D" font-family="monospace" font-size="6.5">10 VA</text>` +
+      `<path d="M58 24 V8 M122 24 V8" stroke="#D9342B" stroke-width="4"/><path d="M58 110 V126 M122 110 V126" stroke="#1F6ED4" stroke-width="4"/>` +
+      (!inStudio ? `<text x="52" y="7" text-anchor="middle" fill="#FF8A80" font-family="monospace" font-size="7" font-weight="800">P1</text><text x="128" y="7" text-anchor="middle" fill="#FF8A80" font-family="monospace" font-size="7" font-weight="800">P2</text><text x="52" y="135" text-anchor="middle" fill="#82B4FF" font-family="monospace" font-size="7" font-weight="800">S1</text><text x="128" y="135" text-anchor="middle" fill="#82B4FF" font-family="monospace" font-size="7" font-weight="800">S2</text>` : '');
     return { w: W, h: H, svg: s };
   }
 
@@ -2379,7 +2525,8 @@ function buildHardwareCanvas(c, live = {}) {
       `<rect x="84" y="84" width="22" height="8" fill="#242933"/>` +
       `<circle cx="95" cy="162" r="8" fill="#C8CFD9" stroke="#7B8392"/><circle cx="95" cy="162" r="3.2" fill="#171A21"/>` +
       `<circle cx="150" cy="160" r="9" fill="url(#hw-gold)" stroke="#75520D"/>` +
-      (!inStudio ? ['VCC', 'RX', 'TX', 'GND'].forEach((t, i) => { s += `<text x="${57.5 + i * 25}" y="${H - 20}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="6" font-weight="700">${t}</text>`; }).join('') : '');
+      '';
+    if (!inStudio) ['VCC', 'RX', 'TX', 'GND'].forEach((t, i) => { s += `<text x="${57.5 + i * 25}" y="${H - 20}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="6" font-weight="700">${t}</text>`; });
     s += hdr(45, H - 14, 4, 25, false, 'cast');
     return { w: W, h: H, svg: s };
   }

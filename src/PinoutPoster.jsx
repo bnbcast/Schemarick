@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { HARDWARE_DEFS, renderHardwareInner, renderHardwareSvg, hardwareNativeSize } from './hardware-art.js';
+import { HARDWARE_DEFS, renderHardwareInner, renderHardwareLayout, renderHardwareSvg, hardwareNativeSize } from './hardware-art.js';
 import { Icon } from './icons.jsx';
 
 function chipTextOn(hex) {
@@ -219,6 +219,78 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
             const wy = wireYs[i2] != null ? wireYs[i2] : BY + (i2 + 1) * HH / (sorted.length + 1);
             return renderHorizontalRow(r, BX + HW - 8, wy, BX + HW + 28, wy, 'right');
           })}
+        </svg>
+      );
+    }
+
+    /* --- LAYOUT M: Mixed-edge parts (pins on 3+ edges or interior: L298N, relay, TFmini, RC522) ---
+       Dots land on the DRAWN pads via renderHardwareLayout's exact box; tags dispatch by nearest edge. */
+    const edgeOf = (r) => {
+      const d = [['left', r.rx / simW], ['right', 1 - r.rx / simW], ['top', r.ry / simH], ['bottom', 1 - r.ry / simH]];
+      return d.reduce((a, b) => (b[1] < a[1] ? b : a))[0];
+    };
+    const edgesUsed = withPos.length >= 4 ? new Set(withPos.map(edgeOf)) : new Set();
+    const isMixedEdgePart = !axial && !isServoRight && withPos.length >= 4 && (
+      /^(l298n-module|relay-1ch|relay-module-|tfmini-s|rfid-rc522|sensor-module-(tfmini|rfid))/.test(slug) || edgesUsed.size >= 3);
+    if (isMixedEdgePart) {
+      const nat = hardwareNativeSize(c);
+      const scaleH = Math.min(230, Math.max(160, nat.h * 1.18));
+      const HW = Math.min(340, Math.max(176, Math.round(scaleH * (nat.w / nat.h))));
+      const HH = Math.max(120, Math.round(HW * nat.h / nat.w));
+      const groups = { left: [], right: [], top: [], bottom: [] };
+      pinPos.forEach((r) => groups[edgeOf(r)].push(r));
+      Object.values(groups).forEach((g) => g.sort((a, b) => a.rx - b.rx || a.ry - b.ry || a.ix - b.ix));
+      const leaderGap = 30;
+      const LC = groups.left.length ? Math.max(...groups.left.map((r) => r.rowW)) + leaderGap + 14 : 28;
+      const RC = groups.right.length ? Math.max(...groups.right.map((r) => r.rowW)) + leaderGap + 14 : 28;
+      const topStep = groups.top.length ? Math.max(56, Math.max(...groups.top.map((r) => r.rowW)) + 12) : 0;
+      const botStep = groups.bottom.length ? Math.max(56, Math.max(...groups.bottom.map((r) => r.rowW)) + 12) : 0;
+      const VW = Math.max(LC + HW + RC, groups.top.length * topStep + 36, groups.bottom.length * botStep + 36);
+      const BY = groups.top.length ? 66 : 18;
+      const VH = BY + HH + 36 + (groups.bottom.length ? 52 : 0);
+      const BX = Math.max(LC, (VW - HW) / 2);
+      const lay = renderHardwareLayout(c, { x: BX, y: BY, w: HW, h: HH, fit: 'contain' });
+      const padFor = (r) => [lay.dx + (r.rx / simW) * lay.bw, lay.dy + (r.ry / simH) * lay.bh];
+      const renderEdgeGroup = (rows, isTop) => {
+        if (!rows.length) return null;
+        const step = isTop ? topStep : botStep;
+        const tagY = isTop ? BY - 36 : BY + HH + 40;
+        return rows.map((r, i2) => {
+          const [padX, padY] = padFor(r);
+          const col0 = tagColor(r.tags[0]);
+          const dim = !matchesFilter(r);
+          const active = tipId === r.p.id;
+          const colCenterX = (VW - (rows.length - 1) * step) / 2 + i2 * step;
+          const startX = colCenterX - r.rowW / 2;
+          const midY = isTop ? padY - 14 - (i2 % 2) * 8 : padY + 14 + (i2 % 2) * 8;
+          const seq = [{ label: r.disp, color: col0 }].concat(r.segs.map((s) => ({ label: s, color: null })));
+          let cx = startX;
+          const els = seq.map((ch) => { const el = renderTagPill(cx, tagY, ch.label, ch.color, dim); cx += tagW(ch.label) + 4; return el; });
+          return (
+            <g key={r.p.id} className={'pin-hit' + (active ? ' hl' : '')} tabIndex={0} role="button"
+              aria-label={`Pin ${r.p.name} (${r.tags.join(', ')}): ${r.p.desc}`}
+              onMouseEnter={() => setTipId(r.p.id)} onFocus={() => setTipId(r.p.id)} onClick={() => setTipId(r.p.id)}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { setTipId(r.p.id); e.preventDefault(); } }}>
+              <title>{`Pin ${r.p.id} — ${r.p.name} · ${r.tags.join(' + ')}: ${r.p.desc}`}</title>
+              <rect x={startX - 6} y={tagY - 16} width={r.rowW + 12} height="34" fill="transparent" />
+              <path d={`M${padX.toFixed(1)} ${padY.toFixed(1)} V${midY.toFixed(1)} L${colCenterX.toFixed(1)} ${midY.toFixed(1)} V${isTop ? tagY + 11 : tagY - 11}`}
+                fill="none" stroke={active ? '#409CFF' : col0} strokeWidth={active ? 2.4 : 1.5} strokeOpacity={dim ? 0.18 : 0.85} pointerEvents="none" />
+              <circle cx={padX} cy={padY} r={active ? 6.5 : 5.2} fill={col0} stroke="#0B0D12" strokeWidth="1.4" opacity={dim ? 0.25 : 1} pointerEvents="none" />
+              <circle cx={padX} cy={padY} r="2" fill="#FFFFFF" opacity={dim ? 0.15 : 0.75} pointerEvents="none" />
+              {els}
+            </g>
+          );
+        });
+      };
+      return (
+        <svg viewBox={`0 0 ${VW} ${VH}`} width="100%" style={{ maxWidth: isLightbox ? 1080 : Math.min(860, Math.round(VW * 1.4)), margin: '0 auto', display: 'block' }}
+          role="img" aria-label={'Hardware pinout diagram for ' + c.name} xmlns="http://www.w3.org/2000/svg">
+          <defs dangerouslySetInnerHTML={{ __html: HARDWARE_DEFS }} />
+          <g filter="url(#hw-shadow)" dangerouslySetInnerHTML={{ __html: lay.svg }} />
+          {groups.left.map((r) => { const [px, py] = padFor(r); return renderHorizontalRow(r, px, py, px - leaderGap - r.rowW, py, 'left'); })}
+          {groups.right.map((r) => { const [px, py] = padFor(r); return renderHorizontalRow(r, px, py, px + leaderGap, py, 'right'); })}
+          {renderEdgeGroup(groups.top, true)}
+          {renderEdgeGroup(groups.bottom, false)}
         </svg>
       );
     }
