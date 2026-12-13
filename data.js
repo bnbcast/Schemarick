@@ -661,8 +661,8 @@
       lead: 'The **Teensy 4.0** packs an NXP i.MX RT1062 (Arm Cortex-M7 at 600 MHz, with a second Cortex-M4 core) onto a postage-stamp board with 24 breadboard GPIO holes and native USB. It is roughly 8× faster than a Teensy 3.x / 30× an Uno.',
       how: 'IMXRT1062: 1 MB flash, 512 KB tightly-coupled SRAM (+512 KB flex), 31 PWM channels, USB device + host, CAN FD, Ethernet MAC (needs magnetics), I2S audio. Pins are 3.3 V only on 4.x (NOT 5 V tolerant) — Teensy 3.2 was 5 V tolerant, 4.x is not.',
       wiringNote: 'Never put 5 V on any Teensy 4.x pin. The program button at the far end + Teensy Loader software handle flashing; pin 13 has the orange onboard LED.',
-      pins: [['5V','5V','power','USB 5 V rail',0,29],['3V3','3V','power','3.3 V rail',0,42],['22','22','digital','GPIO22',0,56],['21','21','digital','GPIO21',0,69],['20','20','digital','GPIO20',0,83],['19','19','digital','GPIO19',0,96],['18','18 / SDA1','i2c','GPIO18 / I2C1 SDA',0,110],['17','17 / SCL1','i2c','GPIO17 / I2C1 SCL',0,123],['16','16','digital','GPIO16',0,137],['15','15','digital','GPIO15',0,150],['14','14','digital','GPIO14',0,164],['13','13 / LED','digital','GPIO13, onboard orange LED',0,177],['12','12','digital','GPIO12',0,191],['11','11','digital','GPIO11',0,204],
-        ['GND','G','power','Ground',140,29],['0','0','digital','GPIO0',140,42],['1','1','digital','GPIO1',140,56],['2','2','digital','GPIO2',140,69],['3','3','digital','GPIO3',140,83],['4','4','digital','GPIO4',140,96],['5','5','digital','GPIO5',140,110],['6','6','digital','GPIO6',140,123],['7','7','digital','GPIO7',140,137],['8','8','digital','GPIO8',140,150],['9','9','digital','GPIO9',140,164],['10','10','digital','GPIO10',140,177],['23','23','digital','GPIO23',140,191],['VIN','VIN','power','Unregulated input (USB/power jack)',140,204]],
+      pins: [['GND','G','power','Ground',8,29],['0','0','digital','GPIO0',8,42],['1','1','digital','GPIO1',8,56],['2','2','digital','GPIO2',8,69],['3','3','digital','GPIO3',8,83],['4','4','digital','GPIO4',8,96],['5','5','digital','GPIO5',8,110],['6','6','digital','GPIO6',8,123],['7','7','digital','GPIO7',8,137],['8','8','digital','GPIO8',8,150],['9','9','digital','GPIO9',8,164],['10','10','digital','GPIO10',8,177],['23','23','digital','GPIO23',8,191],['VIN','VIN','power','Unregulated input (USB/power jack)',8,204],
+        ['5V','5V','power','USB 5 V rail',132,29],['3V3','3V','power','3.3 V rail',132,42],['22','22','digital','GPIO22',132,56],['21','21','digital','GPIO21',132,69],['20','20','digital','GPIO20',132,83],['19','19','digital','GPIO19',132,96],['18','18 / SDA1','i2c','GPIO18 / I2C1 SDA',132,110],['17','17 / SCL1','i2c','GPIO17 / I2C1 SCL',132,123],['16','16','digital','GPIO16',132,137],['15','15','digital','GPIO15',132,150],['14','14','digital','GPIO14',132,164],['13','13 / LED','digital','GPIO13, onboard orange LED',132,177],['12','12','digital','GPIO12',132,191],['11','11','digital','GPIO11',132,204]],
       specs: [['MCU','NXP i.MX RT1062 (MIMXRT1062)'],['CPU','Arm Cortex-M7 @ 600 MHz'],['Flash / RAM','1 MB / 512 KB ITCM+512 KB Flex'],['GPIO','24 holes (0-23)'],['USB','Micro-B, native USB device + host'],['IO voltage','3.3 V — NOT 5 V tolerant (4.x)']],
       datasheet: { label: 'Teensy 4.0 documentation — PJRC', url: dk('Teensy 4.0 IMXRT1062 datasheet') },
       sim: { behavior: 'controller', w: 140, h: 220, controls: [], params: { mode: 'blink', rail: 3.3 } } }),
@@ -829,7 +829,7 @@
       lead: 'The **MAX7219** drives eight 7-segment digits or an 8×8 LED matrix from a simple 3-wire serial link, handling multiplexing, segment decoding and brightness internally.',
       how: 'While CS is low, bits enter DIN on CLK rising edges; raising CS latches a 16-bit word (address + data): decode mode, intensity, scan limit, shutdown. One chip multiplexes all digits at ~800 Hz+. Segment current is set by RSET on the module.',
       wiringNote: 'Module VCC is 5 V — 3.3 V logic is borderline on some units (level-shift to be safe). Add 10 µF + 100 nF at VCC; matrix current bursts are real.',
-      pins: [['VCC','VCC','power','4.5–5.5 V supply'],['GND','GND','power','Ground'],['DIN','DIN','spi','Serial data in'],['CS','CS / LOAD','spi','Latch on rising CS'],['CLK','CLK','spi','Serial clock'],['DOUT','DOUT','digital','Cascade out (not broken out on the 8-digit module; matrix boards only)']],
+      pins: [['VCC','VCC','power','4.5–5.5 V supply'],['GND','GND','power','Ground'],['DIN','DIN','spi','Serial data in'],['CS','CS / LOAD','spi','Latch on rising CS'],['CLK','CLK','spi','Serial clock'],['DOUT','DOUT','digital','Serial out → next module DIN (OUT header, top pad)']],
       specs: [['Drives','8-digit 7-seg or 8×8 matrix'],['Serial','16-bit words'],['Intensity','16 levels'],['Supply','4.5–5.5 V']],
       datasheet: { label: 'MAX7219/MAX7221 Serially Interfaced LED Display Driver (PDF, verified)', url: 'https://cdn-shop.adafruit.com/datasheets/MAX7219.pdf', status: 'pdf', verified: '2026-12-12' },
       sim: { behavior: 'max7219', w: 170, h: 120, controls: [{ id: 'value', label: 'Displayed value', min: 0, max: 9999, def: 1234, unit: '', step: 1 }, { id: 'brightness', label: 'Intensity', min: 0, max: 15, def: 8, unit: '', step: 1 }], params: { value: 1234, brightness: 8 } } }),
@@ -869,7 +869,7 @@
       lead: 'The **PCA9685** is a 16-channel, 12-bit PWM controller on I2C: one chip can drive sixteen servos, all from SDA/SCL.',
       how: 'Each channel has ON/OFF 12-bit counters clocked by a prescaled free-running oscillator (24–1526 Hz); a servo centre pulse (1.5 ms at 50 Hz) is count \u2248307/4096. Full-on/full-off bits override counters. OE gates all outputs at once.',
       wiringNote: 'Logic VCC \u2260 servo V+ rail: servos need their own stiff 5–6 V supply (amps!) with bulk capacitance, common GND. Address straps A0–A5 set 0x40–0x7F. OE LOW = outputs on.',
-      pins: [['GND','GND','power','Ground',9,26],['VCC','VCC','power','Logic supply 3.3-5 V',9,38],['SCL','SCL','i2c','I2C clock',9,50],['SDA','SDA','i2c','I2C data',9,62],['OE','OE (overline)','digital','Output enable (active-low)',9,74],['V+','V+','power','Servo power rail 5-6 V (to screw terminal)',9,86]],
+      pins: [['GND','GND','power','Ground',9,26],['VCC','VCC','power','Logic supply 3.3-5 V',9,38],['SCL','SCL','i2c','I2C clock',9,50],['SDA','SDA','i2c','I2C data',9,62],['OE','OE (overline)','digital','Output enable (active-low)',9,74],['V+','V+','power','Servo power rail 5-6 V (header pin; also on the green V+ screw terminal)',9,86]],
       specs: [['Channels','16'],['Resolution','12-bit per channel'],['PWM freq','24–1526 Hz'],['Address','0x40–0x7F'],['Output','25 mA sink class/pin']],
       datasheet: { label: 'PCA9685 Datasheet — NXP (PDF, verified)', url: 'https://www.nxp.com/docs/en/data-sheet/PCA9685.pdf' },
       sim: { behavior: 'pca9685', w: 220, h: 96, controls: [{ id: 'freqHz', label: 'PWM frequency', min: 24, max: 1526, def: 50, unit: 'Hz', step: 1 }, { id: 'pulseUs', label: 'Ch0 pulse width', min: 500, max: 2500, def: 1500, unit: '\u00b5s', step: 10 }], params: { freqHz: 50, pulseUs: 1500 } } }),
@@ -1481,7 +1481,7 @@
       lead: 'The **IRF520 module** is a single-N-channel MOSFET switch board: the signal side (IN/VCC/GND, opto-isolated) triggers the power side (VIN+/VIN− screw terminals) for loads to 24V/5A.',
       how: 'The optocoupler drives the IRF520 gate hard on/off; PWM the IN pin for brightness/speed. It is logic-level enough for 3.3V triggers on most clones, but RDS(on) rises sharply below 5V gate drive.',
       wiringNote: 'Common GND between logic and load sides is required unless your clone truly isolates. Add a flyback diode across inductive loads (motors/solenoids) — the module has none fitted reliably.',
-      pins: [['IN','IN','digital','Trigger input (3.3/5V logic)',25,100],['VCC','VCC','power','Logic supply 3.3–5V',55,100],['GND','GND','power','Logic ground',85,100],['VIN+','VIN+','power','Load + (to 24V)',125,100],['VIN-','VIN−','power','Load − (switched)',155,100]],
+      pins: [['IN','IN','digital','Trigger input (3.3/5V logic)',25,100],['VCC','VCC','power','Logic supply 3.3–5V',55,100],['GND','GND','power','Logic ground',85,100],['VIN+','VIN+','power','Load + (to 24V)',125,100],['VIN-','VIN−','power','Module power − (to load return)',155,100],['LOAD+','LOAD+','power','Load + (switched output)',146,20],['LOAD-','LOAD−','power','Load − (switched output)',162,20]],
       specs: [['MOSFET', 'IRF520N · 100V · 33A class'], ['Load', 'to 24V / 5A practical'], ['Trigger', '3.3–5V opto-isolated'], ['Use', 'PWM motors/heaters/LED strips']],
       datasheet: { label: 'IRF520N datasheet — Infineon', url: dk('IRF520N datasheet Infineon') },
       sim: { behavior: 'none', w: 180, h: 110, controls: [], params: {} } }),
@@ -1642,7 +1642,7 @@
       lead: 'The **HC-12** moves raw UART bytes over a 433 MHz link (Si4463 radio inside): both ends see a normal serial port, making it the lazy genius choice for untethered sensor nodes.',
       how: 'Air rates 5–250 kbps trade range for speed; FU modes (transparent, half-duplex, low-power) are set at runtime with AT commands through the SET pin. Typical usable range several hundred metres outdoors.',
       wiringNote: 'The spring antenna is not optional decoration. UART is 3.3 V logic on most units — check before wiring to 5 V TX. Hold SET low at boot to enter AT mode.',
-      pins: [['VCC','VCC','power','Supply 3.3–5.5 V (3.6 V typ)',18,145],['GND','GND','power','Ground',36,145],['RXD','RXD','uart','Module RX ← MCU TX',54,145],['TXD','TXD','uart','Module TX → MCU RX',72,145],['SET','SET','digital','AT-command mode (active LOW)',90,145],['ANT','ANT','signal','Antenna feed — solder spring whip here',108,145]],
+      pins: [['VCC','VCC','power','Supply 3.3–5.5 V (3.6 V typ)',18,145],['GND','GND','power','Ground',36,145],['RXD','RXD','uart','Module RX ← MCU TX',54,145],['TXD','TXD','uart','Module TX → MCU RX',72,145],['SET','SET','digital','AT-command mode (active LOW)',90,145],['ANT','ANT','signal','Antenna feed pad — spring whip soldered at north edge (not a header pin)',60,18]],
       specs: [['Band', '433 MHz (Si4463)'], ['Air rate', '5–250 kbps'], ['Range', '≈600 m open field'], ['TX power', 'up to +20 dBm'], ['Supply', '3.3–5.5 V']],
       datasheet: { label: 'HC-12 module manual', url: dk('HC-12 module manual datasheet') },
       sim: { behavior: 'bluetooth', w: 120, h: 155, controls: [{ id: 'connected', label: 'Paired link', min: 0, max: 1, def: 0, unit: '', step: 1 }, { id: 'baud', label: 'Baud', min: 1200, max: 115200, def: 9600, unit: '', step: 1200 }], params: { connected: 0, baud: 9600 } } }),
@@ -1652,7 +1652,7 @@
       lead: 'The **A4988 carrier** turns STEP/DIR pulses into five microstep phases for a bipolar stepper: set the onboard current limit pot for your motor, feed 8–35 V, and pulse STEP to move.',
       how: 'The Allegro translator plus dual H-bridges chop motor current with internal PWM current control; MS1–MS3 straps pick full/half/1/4/1/8/1/16 microstepping. RESET+SLEEP tied high enables the bridges (jumper them on most carriers).',
       wiringNote: 'Set current limit BEFORE connecting a motor you care about — the pot is live and small. Tie RESET to SLEEP. Never hot-plug VMOT with the motor connected.',
-      pins: [['STEP','STEP','digital','Step pulse input',8,16],['DIR','DIR','digital','Direction input',8,35],['ENABLE','EN̅','digital','Driver enable (active LOW)',8,54],['MS1','MS1','digital','Microstep select 1',8,73],['MS2','MS2','digital','Microstep select 2',8,92],['MS3','MS3','digital','Microstep select 3',8,111],['RESET','RST̅','digital','Reset (tie to SLEEP)',8,130],['SLEEP','SLP̅','digital','Sleep (tie to RESET)',8,149],['VDD','VDD','power','Logic supply 3.3–5 V',142,16],['GND','GND','power','Logic ground',142,35],['VMOT','VMOT','power','Motor supply 8–35 V',142,54],['2B','2B','signal','Coil B−',142,73],['2A','2A','signal','Coil B+',142,92],['1A','1A','signal','Coil A+',142,111],['1B','1B','signal','Coil A−',142,130],['GND2','GND','power','Power ground',142,149]],
+      pins: [['STEP','STEP','digital','Step pulse input',8,16],['DIR','DIR','digital','Direction input',8,35],['MS1','MS1','digital','Microstep select 1',8,54],['MS2','MS2','digital','Microstep select 2',8,73],['MS3','MS3','digital','Microstep select 3',8,92],['RESET','RST̅','digital','Reset (tie to SLEEP)',8,111],['SLEEP','SLP̅','digital','Sleep (tie to RESET)',8,130],['ENABLE','EN̅','digital','Driver enable (active LOW) — bottom pin on Pololu carrier',8,149],['VDD','VDD','power','Logic supply 3.3–5 V',142,16],['GND','GND','power','Logic ground',142,35],['VMOT','VMOT','power','Motor supply 8–35 V',142,54],['2B','2B','signal','Coil B−',142,73],['2A','2A','signal','Coil B+',142,92],['1A','1A','signal','Coil A+',142,111],['1B','1B','signal','Coil A−',142,130],['GND2','GND','power','Power ground',142,149]],
       specs: [['Microsteps', 'full – 1/16'], ['Motor volts', '8–35 V'], ['Current', '±2 A peak, heatsink advised'], ['Logic', 'STEP/DIR, 3.3 V tolerant']],
       datasheet: { label: 'A4988 datasheet — Allegro', url: dk('A4988 datasheet Allegro') },
       sim: { behavior: 'none', w: 150, h: 170, controls: [], params: {} } }),
@@ -1722,7 +1722,7 @@
       lead: 'The **MAX98357A module** is a Class-D amp that eats I2S directly: BCLK/LRC/DIN from your ESP32 (or ESP8266-with-I2S) become speaker drive on screw terminals, up to 3.2 W into 4 Ω.',
       how: 'The chip oversamples I2S internally (no external DAC or reconstruction filters), runs a digital interpolator and drives the output bridge with spread-spectrum modulation to kill EMI whine.',
       wiringNote: 'GAIN and SD pins set volume/shutdown (tie SD high to run). BTL speaker pair must float — neither terminal is ground. 5 V rail with bulk cap for bass peaks.',
-      pins: [['VIN','VIN','power','Supply 5 V',18,100],['GND','GND','power','Ground',35,100],['BCLK','BCLK','signal','Bit clock ← MCU I2S',52,100],['LRC','LRC (WS)','signal','Word select ← MCU I2S',69,100],['DIN','DIN','signal','Serial audio data ← MCU',86,100],['SD','SD','digital','Shutdown (LOW = mute)',103,100],['SPK+','SPK+','signal','Speaker + (BTL — floats)',128,30],['SPK-','SPK−','signal','Speaker − (BTL — floats)',128,54]],
+      pins: [['VIN','VIN','power','Supply 5 V',18,100],['GND','GND','power','Ground',35,100],['BCLK','BCLK','signal','Bit clock ← MCU I2S',52,100],['LRC','LRC (WS)','signal','Word select ← MCU I2S',69,100],['DIN','DIN','signal','Serial audio data ← MCU',86,100],['SD','SD','digital','Shutdown (LOW = mute)',103,100],['SPK+','SPK+','signal','Speaker + (BTL — floats)',124,30],['SPK-','SPK−','signal','Speaker − (BTL — floats)',124,54]],
       specs: [['Output', '3.2 W into 4 Ω @5 V'], ['Input', 'I2S (8–48 kHz)'], ['Class', 'D, filterless'], ['Supply', '2.5–5.5 V']],
       datasheet: { label: 'MAX98357A Datasheet — Analog Devices (PDF)', url: 'https://www.analog.com/media/en/technical-documentation/data-sheets/MAX98357A.pdf' },
       sim: { behavior: 'none', w: 140, h: 110, controls: [], params: {} } }),
@@ -1821,6 +1821,39 @@
     setPos('ft232r', [[38, 123], [53, 123], [68, 123], [83, 123], [98, 123], [113, 123]]); // castellated bottom pads; art160x180→sim150x130
     var inaPos = [[45, 103], [62, 103], [79, 103], [96, 103], [16, 42], [16, 55]]; // bottom header VCC GND SCL SDA + west screw VIN+/VIN−; art160x140→sim160x110
     setPos('ina219', inaPos); setPos('ina226-power-monitor', inaPos);
+    /* Batch 34 audit (sensor/power HIGH): pins were on board edges while art pads are bottom/west rows. */
+    setPos('dht22', [[36, 105], [49, 105], [62, 105], [74, 105]]); // bottom blades (same art as DHT11); art136x200→sim110x115
+    setPos('pir-hc-sr501', [[51, 75], [59, 75], [68, 75]]); // centred bottom header VCC OUT GND; art170x134→sim110x80
+    setPos('max30102', [[27, 103], [40, 103], [52, 103], [64, 103], [77, 103], [89, 103]]); // bottom cast row; art136x148→sim120x110
+    setPos('tcs34725', [[27, 98], [40, 98], [52, 98], [64, 98], [77, 98], [89, 98]]); // art136x148→sim120x105
+    setPos('ccs811', [[30, 98], [43, 98], [56, 98], [70, 98], [83, 98], [97, 98]]); // art136x148→sim130x105
+    setPos('ky-039-pulse', [[36, 93], [59, 93], [81, 93], [104, 93]]); // 4-pad row; art136x148→sim140x100
+    setPos('flame-sensor', [[53, 105], [71, 105], [89, 105], [107, 105]]); // bottom header VCC GND DO AO; art164x114 = sim
+    setPos('pms5003', [[132, 36], [132, 42], [132, 47], [132, 52], [132, 57], [132, 62]]); // east JST contacts 1-6; art200x148→sim140x110
+    setPos('mh-z19b', [[15, 41], [15, 51], [15, 62], [15, 73]]); // west header VCC TX RX GND; art214x96→sim120x105
+    setPos('soil-capacitive', [[47, 5], [75, 5], [103, 5]]); // top JST GND VCC AO (poster fractions; studio JST moved to top edge to match)
+    setPos('ds18b20', [[42, 88], [60, 88], [77, 88]]); // TO-92 legs GND DQ VDD; art148x172→sim120x105
+    setPos('ldr', [[47, 75], [73, 72]]); // both leads exit bottom; art200x150→sim120x80 (was axial opposite edges)
+    setPos('thermistor-ntc', [[5, 34], [5, 48]]); // parallel leads exit west; art180x100→sim120x80
+    setPos('flex-2p2', [[6, 29], [6, 39]]); // west contacts; art240x86→sim140x75
+    setPos('piezo-disc', [[54, 70], [96, 70]]); // both leads exit bottom; art160x148→sim140x75
+    setPos('lm7805', [[48, 88], [75, 88], [101, 88]]); // TO-220 legs IN GND OUT; art148x186→sim150x110
+    setPos('sg90-servo', [[116, 69], [118, 72], [116, 74]]); // JR connector sockets (SIG VCC GND), 0.8-scaled group; art300x210→sim140x100
+    setPos('mg996r', [[155, 88], [157, 91], [155, 94]]); // JR connector sockets; art300x210→sim170x118
+    setPos('stepper-28byj48', [[224, 57], [226, 69], [228, 81], [230, 93], [232, 105], [234, 117], [236, 128]]); // ULN2003 header centres after the art's rotate(-9) group; art=sim 264x168
+    setPos('dc-motor', [[14, 30], [14, 64]]); // rear copper lugs M+ M− (was x=0 edge)
+    setPos('led-5mm', [[52, 87], [68, 83]]); // contain-fit lead centres (was splayed ±12px outside leads)
+    setPos('led-rgb-5mm', [[38, 85], [50, 85], [62, 85], [73, 85]]); // contain-fit lead centres R C− G B
+    setPos('buzzer-active', [[28, 67], [82, 67]]); setPos('buzzer-passive', [[28, 67], [82, 67]]); // can leads fracs .25/.75
+    setPos('ws2812b', [[26, 30], [124, 30], [124, 60], [26, 60]]); // side terminal pads VDD DIN GND DOUT (poster was landing at bottom edge)
+    setPos('ams1117-33-module', [[25, 82], [51, 82], [77, 82], [103, 82]]); // bottom header centres (was drifting +3)
+    /* Batch 34 LOW: pin dots at board edge instead of drawn pad centres. */
+    bySlug['nodemcu-esp8266'].pins.forEach(function (p) { if (p.pos) p.pos[0] = p.pos[0] < 86 ? 10 : 162; });
+    var bp = bySlug['stm32-bluepill']; if (bp) bp.pins.forEach(function (p, i) { if (!p.pos) return; var wSide = p.pos[0] < 76; p.pos[0] = wSide ? 9 : 143; p.pos[1] = Math.round(22 + ((i % 20) + 0.5) * 10.6); });
+    bySlug['pi-pico'].pins.forEach(function (p) { if (p.pos) p.pos[0] = p.pos[0] === 0 ? 4 : 106; });
+    if (bySlug['seeed-xiao-rp2040']) bySlug['seeed-xiao-rp2040'].pins.forEach(function (p) { if (p.pos) p.pos[0] = p.pos[0] === 0 ? 4 : 166; });
+    var e01 = bySlug['esp-01']; if (e01) e01.pins.forEach(function (p) { if (p.pos && p.pos[1] === 162) p.pos[1] = 167; else if (p.pos && p.pos[1] === 178) p.pos[1] = 183; }); // drawn pad centres 166.5/182.5
+    var r1ch = bySlug['relay-1ch']; if (r1ch && r1ch.pins[6]) r1ch.pins[6].pos = [141, 94]; // JD-VCC = 3rd jumper pin (cap bridges VCC↔JD-VCC, matches 2ch/4ch)
     // Bottom-pad-cluster group (cnt=min(8,n), pitch16 on 176 canvas, y-frac .926). Batch 33 gave
     // aht20/veml7700/ch340/as608/pam8403/max485 dedicated art drawn AT these positions.
     ['aht20', 'veml7700', 'ads1115', 'ch340-usb-ttl', 'as608-fingerprint', 'pam8403-amplifier', 'max485-module'].forEach(function (slug) {
@@ -1848,12 +1881,12 @@
   bySlug['arduino-nano-every'].pins = clonePins('arduino-nano');
   bySlug['vl53l4cd'].pins = clonePins('vl53l0x');
   bySlug['arduino-mega-2560'].pins = [
-    P(['5V', '5V', 'power', 'Regulated 5 V out', 10, 101]), P(['3V3', '3.3V', 'power', '3.3 V rail', 10, 130]), P(['GND', 'GND', 'power', 'Ground', 10, 148]), P(['GND2', 'GND', 'power', 'Second ground', 10, 157]), P(['VIN', 'VIN', 'power', 'Unregulated input 7–12 V', 10, 167]),
-    P(['A0', 'A0', 'analog-in', 'Analog input 0', 10, 185]), P(['A1', 'A1', 'analog-in', 'Analog input 1', 10, 194]), P(['A2', 'A2', 'analog-in', 'Analog input 2', 10, 203]), P(['A3', 'A3', 'analog-in', 'Analog input 3', 10, 212]), P(['A4', 'A4', 'analog-in', 'Analog input 4 (analog only on Mega)', 10, 221]), P(['A5', 'A5', 'analog-in', 'Analog input 5 (analog only on Mega)', 10, 230]), P(['A6', 'A6', 'analog-in', 'Analog input 6', 10, 239]), P(['A7', 'A7', 'analog-in', 'Analog input 7', 10, 248]), P(['A8', 'A8', 'analog-in', 'Analog input 8', 10, 257]), P(['A15', 'A15', 'analog-in', 'Analog input 15 (end of 16-channel bank)', 10, 320]),
-    P(['SCL', 'SCL / D21', 'i2c', 'I2C clock — Mega I2C is on D20/D21, NOT A5', 190, 212]), P(['SDA', 'SDA / D20', 'i2c', 'I2C data — Mega I2C is on D20/D21, NOT A4', 190, 221]),
-    P(['D13', 'D13 / LED', 'digital', 'Digital 13, onboard LED', 190, 106]), P(['D10', 'D10 / PWM / SS', 'pwm', 'PWM, SPI SS', 190, 135]), P(['D9', 'D9 / PWM', 'pwm', 'PWM (servo)', 190, 144]), P(['D2', 'D2 / INT0', 'digital', 'Digital 2, interrupt 0, PWM', 190, 258]),
-    P(['D50', 'D50 / MISO', 'spi', 'SPI MISO (Mega SPI is D50–D53)', 190, 290]), P(['D51', 'D51 / MOSI', 'spi', 'SPI MOSI', 190, 299]), P(['D52', 'D52 / SCK', 'spi', 'SPI SCK', 190, 308]), P(['D53', 'D53 / SS', 'spi', 'SPI SS (must be output when master)', 190, 317]),
-    P(['D0', 'D0 / RX0', 'uart', 'UART0 RX', 190, 320]), P(['D1', 'D1 / TX0', 'uart', 'UART0 TX', 190, 311])
+    P(['5V', '5V', 'power', 'Regulated 5 V out', 9, 138]), P(['3V3', '3.3V', 'power', '3.3 V rail', 9, 129]), P(['GND', 'GND', 'power', 'Ground', 9, 148]), P(['GND2', 'GND', 'power', 'Second ground', 9, 157]), P(['VIN', 'VIN', 'power', 'Unregulated input 7–12 V', 9, 167]),
+    P(['A0', 'A0', 'analog-in', 'Analog input 0', 9, 185]), P(['A1', 'A1', 'analog-in', 'Analog input 1', 9, 194]), P(['A2', 'A2', 'analog-in', 'Analog input 2', 9, 203]), P(['A3', 'A3', 'analog-in', 'Analog input 3', 9, 212]), P(['A4', 'A4', 'analog-in', 'Analog input 4 (analog only on Mega)', 9, 221]), P(['A5', 'A5', 'analog-in', 'Analog input 5 (analog only on Mega)', 9, 230]), P(['A6', 'A6', 'analog-in', 'Analog input 6', 9, 239]), P(['A7', 'A7', 'analog-in', 'Analog input 7', 9, 248]), P(['A8', 'A8', 'analog-in', 'Analog input 8', 9, 257]), P(['A15', 'A15', 'analog-in', 'Analog input 15 (end of 16-channel bank)', 9, 320]),
+    P(['SCL', 'SCL / D21', 'i2c', 'I2C clock — Mega I2C is on D20/D21, NOT A5', 191, 67]), P(['SDA', 'SDA / D20', 'i2c', 'I2C data — Mega I2C is on D20/D21, NOT A4', 191, 76]),
+    P(['D13', 'D13 / LED', 'digital', 'Digital 13, onboard LED', 191, 105]), P(['D10', 'D10 / PWM / SS', 'pwm', 'PWM, SPI SS', 191, 134]), P(['D9', 'D9 / PWM', 'pwm', 'PWM (servo)', 191, 144]), P(['D2', 'D2 / INT0', 'digital', 'Digital 2, interrupt 0, PWM', 191, 214]),
+    P(['D50', 'D50 / MISO', 'spi', 'SPI MISO (Mega SPI is D50–D53, on the far-end bank)', 168, 321]), P(['D51', 'D51 / MOSI', 'spi', 'SPI MOSI', 173, 321]), P(['D52', 'D52 / SCK', 'spi', 'SPI SCK', 179, 321]), P(['D53', 'D53 / SS', 'spi', 'SPI SS (must be output when master)', 184, 321]),
+    P(['D0', 'D0 / RX0', 'uart', 'UART0 RX', 191, 233]), P(['D1', 'D1 / TX0', 'uart', 'UART0 TX', 191, 223])
   ];
 
   var _famTmpl = {};
@@ -1993,6 +2026,7 @@
               'LED ' + c[0] + ' ' + k + ' ' + lens + ' ' + br, 'Actuators & Displays',
               [['Color', c[0]], ['Forward voltage Vf', vfEff + ' V typ'], ['Package', k], ['Lens', lens], ['Drive class', br]], { vf: vfEff });
             e.vf = vfEff; e.colorHex = c[2];
+            if (/SMD/.test(k)) e.pins = e.pins.map(function (pp, pi) { return P([pp.id, pp.name, pp.type, pp.desc, pi === 0 ? 89 : 31, 48]); }); // A=right termination, K=left (green cathode dot at left termination in art)
             out.push(e);
           });
         });
@@ -2202,10 +2236,17 @@
     /* Per-board pin overrides (inheritance audit): boards created from a platform template (ESP32/Pico/Uno)
        previously displayed that platform's pinout wholesale. Each named board now gets its OWN pin list. */
     var boardPinType = function (id) { return /^(GND|0V|5V|3V3|3V|VIN|VBUS|BAT|USB|NC|EN)$/.test(id) ? 'power' : 'digital'; };
-    var colPins = function (e, west, east) {
+    var colPins = function (e, west, east, opt) {
+      /* opt.yr = [westY0f, westY1f, eastY0f, eastY1f] and opt.xin = [westXf, eastXf] as fractions of
+         the TEMPLATE sim size, so variant dots land on the dedicated art's drawn pad ranges
+         (batch 34 audit: Feather/XIAO/RP2040-Zero/C3/S3-variant spreads were 20–40px off-pad). */
+      opt = opt || {};
       var W2 = e.sim.w, H2 = e.sim.h, arr = [];
-      west.forEach(function (id, i) { arr.push(P([id, id, boardPinType(id), id + ' pin', 0, Math.round(24 + i * (H2 - 48) / Math.max(1, west.length - 1))])); });
-      east.forEach(function (id, i) { arr.push(P([id, id, boardPinType(id), id + ' pin', W2, Math.round(24 + i * (H2 - 48) / Math.max(1, east.length - 1))])); });
+      var wx = opt.xin ? Math.round(opt.xin[0] * W2) : 0, ex = opt.xin ? Math.round(opt.xin[1] * W2) : W2;
+      var wy0 = opt.yr ? opt.yr[0] * H2 : 24, wy1 = opt.yr ? opt.yr[1] * H2 : H2 - 24;
+      var ey0 = opt.yr ? opt.yr[2] * H2 : 24, ey1 = opt.yr ? opt.yr[3] * H2 : H2 - 24;
+      west.forEach(function (id, i) { arr.push(P([id, id, boardPinType(id), id + ' pin', wx, Math.round(wy0 + i * (wy1 - wy0) / Math.max(1, west.length - 1))])); });
+      east.forEach(function (id, i) { arr.push(P([id, id, boardPinType(id), id + ' pin', ex, Math.round(ey0 + i * (ey1 - ey0) / Math.max(1, east.length - 1))])); });
       return arr;
     };
     /* CU41/CU43: named boards get their TRUE template — never a rotated one. R4/Mega/Pico W pages
@@ -2229,12 +2270,12 @@
             [['Board', bn], ['Form factor', k], ['Headers', hd], ['Template platform', bySlug[tpl].name]], {});
           if (bn === 'BBC micro:bit V2') { var mbIds = ['P0','P1','P2','P3','P4','P5','P6','P7','P8','P9','P10','P11','P12','P13','P14','P15','P16','P19','P20','3V','0V']; e.pins = mbIds.map(function (id, i) { return P([id, id, boardPinType(id), id + ' edge-connector pin', Math.round(e.sim.w * (0.078 + i * 0.844 / (mbIds.length - 1))), Math.round(e.sim.h * 0.929)]); }); e.summary = 'BBC micro:bit V2 (nRF52833): 5×5 LED matrix, accelerometer, compass and Bluetooth. All user I/O is on the bottom edge connector: P0–P16, P19, P20, 3V and 0V.'; e.voltage = '3V · USB or 2×AAA pack'; }
           if (bn === 'Wio Terminal') { e.pins = colPins(e, ['D1','D2','D3','A0','A1','A2','A3'], ['SDA','SCL','TX','RX','5V','GND']); e.summary = 'Seeed Wio Terminal: ATSAMD51P19 (120 MHz Cortex-M4) main MCU with a 2.4″ colour LCD, Wi-Fi/BLE via an ESP32-D0WD coprocessor, Grove connectors and a user header (D1–D3, A0–A3, SDA/SCL, TX/RX, 5V/GND).'; e.voltage = '3.3V logic · USB-C 5V in'; }
-          if (bn === 'ESP32-C3 SuperMini') { e.pins = colPins(e, ['5V','GND','3V3','GPIO0','GPIO1','GPIO2','GPIO3'], ['GPIO10','GPIO9','GPIO8','GPIO7','GPIO6','GPIO5','GPIO4']); e.summary = 'ESP32-C3 SuperMini keychain board: single-core RISC-V ESP32-C3 with Wi-Fi + BLE 5.0 over ~13 castellated pads (GPIO0–GPIO10 + power).'; e.voltage = '3.3V logic — NOT 5V tolerant'; }
-          if (bn === 'Seeed XIAO ESP32C3') { e.pins = colPins(e, ['TX','RX','SDA','SCL','D0','D1','D2'], ['D3','D4','D5','D6','D7','D8','D9']); e.summary = 'Seeed XIAO ESP32C3: thumb-sized ESP32-C3 board, 14 castellated pads (TX/RX, SDA/SCL, D0–D9) plus 5V/3V3/GND test pads. USB-C.'; e.voltage = '3.3V logic — NOT 5V tolerant'; }
-          if (bn === 'Seeed XIAO RP2040') { e.pins = colPins(e, ['TX','RX','SDA','SCL','D0','D1','D2'], ['D3','D4','D5','D6','D7','D8','D9']); e.summary = 'Seeed XIAO RP2040: thumb-sized RP2040 board, 14 castellated pads (TX/RX, SDA/SCL, D0–D9) plus 5V/3V3/GND test pads. USB-C.'; e.voltage = '3.3V logic — NOT 5V tolerant'; }
-          if (bn === 'RP2040 Zero') { e.pins = colPins(e, ['5V','GND','3V3','GP29','GP28','GP27','GP26','GP15','GP14'], ['GP0','GP1','GP2','GP3','GP4','GP5','GP6','GP7','GP8','GP9','GP10','GP11','GP12','GP13']); ['GP17','GP18','GP19','GP20','GP21','GP22','GP23','GP24','GP25','GND'].forEach(function (id, i) { e.pins.push(P([id, id, boardPinType(id), id + ' pin', Math.round(12 + i * (e.sim.w - 24) / 9), e.sim.h])); }); e.summary = 'Waveshare RP2040 Zero: castellated RP2040 module (GP0–GP29 broken out on three edges, plus BOOT/RESET buttons and a WS2812B). Photo shows the blue Zero board, not a Pico.'; e.voltage = '3.3V logic — NOT 5V tolerant'; }
-          if (bn === 'ESP32-S3 DevKitC-1') { e.pins = colPins(e, ['EN','GPIO36','GPIO34','GPIO35','GPIO32','GPIO33','GPIO26','GPIO14','GPIO12','GPIO13','GPIO21','GPIO20','GPIO19','GND','VIN'], ['GPIO43','GPIO44','GPIO38','GPIO37','GPIO42','GPIO18','GPIO17','GPIO16','GPIO15','GPIO10','GPIO9','GPIO8','GPIO7','GPIO6','3V3']); e.summary = 'ESP32-S3-DevKitC-1: official Espressif S3 board with dual USB-C (native USB on GPIO19/20, UART0 on GPIO43/44) and 2×15 breakout headers of ESP32-S3 GPIOs.'; e.voltage = '3.3V logic — NOT 5V tolerant'; }
-          if (bn === 'Feather ESP32') { e.pins = colPins(e, ['BAT','EN','USB','GPIO13','GPIO12','GPIO27','GPIO33','GPIO15','GPIO32','GPIO14','SCL','SDA'], ['RST','3V','NC','GND','A0','A1','A2','A3','A4','A5','SCK','MOSI','MISO','RX','TX','GPIO21']); e.summary = 'Adafruit Feather HUZZAH32: ESP32 Feather-format board — 12 pads west (BAT, EN, USB, GPIO13/12/27/33/15/32/14, SCL, SDA) and 16 east (RST, 3V, NC, GND, A0–A5, SCK, MOSI, MISO, RX, TX, GPIO21), Micro-B USB + JST-PH battery.'; e.voltage = '3.3V logic · USB/LiPo 3.7V in'; }
+          if (bn === 'ESP32-C3 SuperMini') { e.pins = colPins(e, ['5V','GND','3V3','GPIO0','GPIO1','GPIO2','GPIO3'], ['GPIO10','GPIO9','GPIO8','GPIO7','GPIO6','GPIO5','GPIO4'], { yr: [.224, .872, .224, .872], xin: [.042, .958] }); e.summary = 'ESP32-C3 SuperMini keychain board: single-core RISC-V ESP32-C3 with Wi-Fi + BLE 5.0 over ~13 castellated pads (GPIO0–GPIO10 + power).'; e.voltage = '3.3V logic — NOT 5V tolerant'; }
+          if (bn === 'Seeed XIAO ESP32C3') { e.pins = colPins(e, ['TX','RX','SDA','SCL','D0','D1','D2'], ['D3','D4','D5','D6','D7','D8','D9'], { yr: [.25, .724, .25, .724], xin: [.024, .976] }); e.summary = 'Seeed XIAO ESP32C3: thumb-sized ESP32-C3 board, 14 castellated pads (TX/RX, SDA/SCL, D0–D9) plus 5V/3V3/GND test pads. USB-C.'; e.voltage = '3.3V logic — NOT 5V tolerant'; }
+          if (bn === 'Seeed XIAO RP2040') { e.pins = colPins(e, ['TX','RX','SDA','SCL','D0','D1','D2'], ['D3','D4','D5','D6','D7','D8','D9'], { yr: [.25, .724, .25, .724], xin: [.024, .976] }); e.summary = 'Seeed XIAO RP2040: thumb-sized RP2040 board, 14 castellated pads (TX/RX, SDA/SCL, D0–D9) plus 5V/3V3/GND test pads. USB-C.'; e.voltage = '3.3V logic — NOT 5V tolerant'; }
+          if (bn === 'RP2040 Zero') { e.pins = colPins(e, ['5V','GND','3V3','GP29','GP28','GP27','GP26','GP15','GP14'], ['GP0','GP1','GP2','GP3','GP4','GP5','GP6','GP7','GP8','GP9','GP10','GP11','GP12','GP13'], { yr: [.157, .843, .144, .906], xin: [.036, .964] }); ['GP17','GP18','GP19','GP20','GP21','GP22','GP23','GP24','GP25','GND'].forEach(function (id, i) { e.pins.push(P([id, id, boardPinType(id), id + ' pin', Math.round(12 + i * (e.sim.w - 24) / 9), Math.round(0.971 * e.sim.h)])); }); e.summary = 'Waveshare RP2040 Zero: castellated RP2040 module (GP0–GP29 broken out on three edges, plus BOOT/RESET buttons and a WS2812B). Photo shows the blue Zero board, not a Pico.'; e.voltage = '3.3V logic — NOT 5V tolerant'; }
+          if (bn === 'ESP32-S3 DevKitC-1') { e.pins = colPins(e, ['EN','GPIO36','GPIO34','GPIO35','GPIO32','GPIO33','GPIO26','GPIO14','GPIO12','GPIO13','GPIO21','GPIO20','GPIO19','GND','VIN'], ['GPIO43','GPIO44','GPIO38','GPIO37','GPIO42','GPIO18','GPIO17','GPIO16','GPIO15','GPIO10','GPIO9','GPIO8','GPIO7','GPIO6','3V3'], { yr: [.179, .903, .179, .903], xin: [.058, .942] }); e.summary = 'ESP32-S3-DevKitC-1: official Espressif S3 board with dual USB-C (native USB on GPIO19/20, UART0 on GPIO43/44) and 2×15 breakout headers of ESP32-S3 GPIOs.'; e.voltage = '3.3V logic — NOT 5V tolerant'; }
+          if (bn === 'Feather ESP32') { e.pins = colPins(e, ['BAT','EN','USB','GPIO13','GPIO12','GPIO27','GPIO33','GPIO15','GPIO32','GPIO14','SCL','SDA'], ['RST','3V','NC','GND','A0','A1','A2','A3','A4','A5','SCK','MOSI','MISO','RX','TX','GPIO21'], { yr: [.198, .835, .192, .865], xin: [.053, .947] }); e.summary = 'Adafruit Feather HUZZAH32: ESP32 Feather-format board — 12 pads west (BAT, EN, USB, GPIO13/12/27/33/15/32/14, SCL, SDA) and 16 east (RST, 3V, NC, GND, A0–A5, SCK, MOSI, MISO, RX, TX, GPIO21), Micro-B USB + JST-PH battery.'; e.voltage = '3.3V logic · USB/LiPo 3.7V in'; }
           if (bn === 'Wemos D1 mini') { e.pins = colPins(e, ['TX','RX','A0','D0','D1','D2','D3','D4'], ['D5','D6','D7','D8','3V3','GND','5V','RST']); e.summary = 'Wemos/Lolin D1 mini: ESP8266EX on a 16-pin mini board (TX, RX, A0, D0–D8, 5V/3V3/GND/RST). Micro-USB, CH340 USB-serial.'; e.voltage = '3.3V logic · 5V USB in'; }
           if (bn === 'Arduino Leonardo') e.summary = 'Arduino Leonardo (ATmega32U4 @ 16 MHz): Uno-format board with native USB (Micro-B) — appears as keyboard/mouse/CDC. Header labels match the Uno, plus A6–A11 analog aliases on D12/D10/D9/D8/D6/D4 and TX1/RX1 on D1/D0.';
           if (bn === 'Adafruit Metro M4') { e.summary = 'Adafruit Metro M4 Express (SAMD51J19 @ 120 MHz): Uno-format shield-compatible headers but 3.3V logic — NOT 5V tolerant. A0 is a true DAC output; timers/pin functions differ from ATmega boards.'; e.voltage = '3.3V logic · USB-C 5V in'; }
@@ -2309,7 +2350,7 @@
           an + ' — ' + v, 'Actuators & Displays',
           [['Module', an], ['Variant', v]], {});
         if (/WS2811 strip/.test(an)) {
-          ea.pins = [['5V','+5V','power','Strip input +5 V',12,31],['DIN','DIN','digital','Data in (400 kbps default)',12,45],['GND','GND','power','Ground',12,59]].map(function (a) { return P(a); });
+          ea.pins = [['5V','+5V','power','Strip input +5 V',21,54],['DIN','DIN','digital','Data in (400 kbps default)',21,45],['GND','GND','power','Ground',21,36]].map(function (a) { return P(a); }); // art silk top→bottom is GND/DIN/+5V (batch 34: was reversed)
           ea.familySlug = null;
           ea.summary = 'WS2811 addressable RGB strip 5 m (external driver per pixel, 400 kbps default). Cut every pixel.';
           ea.voltage = '5V · 400 kbps';
@@ -2318,8 +2359,9 @@
         if (/ST7735/.test(an)) ea.pins = [['LED','LED','power','Backlight enable'],['SCK','SCK','spi','SPI clock'],['SDA','SDA','spi','SPI MOSI data'],['DC','DC','digital','Data/command'],['RST','RST','digital','Reset'],['CS','CS','spi','SPI chip select'],['GND','GND','power','Ground'],['VCC','VCC','power','3.3-5 V supply']].map(function (a, i) { return P([a[0], a[1], a[2], a[3], Math.round(170 * (22 + i * 14) / 150), 3]); });
         if (/ILI9341/.test(an)) ea.pins = [['VCC','VCC','power','3.3 V supply'],['GND','GND','power','Ground'],['CS','CS','spi','Display SPI CS'],['RST','RST','digital','Reset'],['DC','DC','digital','Data/command'],['MOSI','MOSI','spi','Display MOSI'],['SCK','SCK','spi','Display SCK'],['LED','LED','power','Backlight'],['MISO','MISO','spi','Display MISO'],['T_CLK','T_CLK','spi','Touch SCK'],['T_CS','T_CS','spi','Touch CS'],['T_DI','T_DI','spi','Touch MOSI'],['T_DO','T_DO','spi','Touch MISO'],['PEN','PEN','digital','Touch interrupt']].map(function (a, i) { return P([a[0], a[1], a[2], a[3], 11, Math.round(13 + i * 6.9)]); });
         if (/LCD parallel/.test(an)) ea.pins = ['VSS','VDD','V0','RS','RW','E','D0','D1','D2','D3','D4','D5','D6','D7','A','K'].map(function (id, i2) { return P([id, id, id === 'VSS' || id === 'VDD' || id === 'A' || id === 'K' ? 'power' : 'digital', 'HD44780 parallel pin ' + id, 24 + i2 * 8, 4]); }); // fractions match the 16-pin top header art
-        if (/solenoid|coin/i.test(an)) ea.pins = ea.pins.map(function (pp) { return P([pp.id, pp.id === 'M+' ? '+' : pp.id === 'M-' ? '−' : pp.name, pp.type, pp.desc, pp.pos[0], pp.pos[1]]); }); // coil terminals are +/−, not a motor M+/M−
-        if (/L293D module/.test(an)) ea.pins = [['EN1','EN1','pwm','Enable motor A (jumper/PWM)',30,166],['IN1','IN1','digital','Input 1',48,166],['IN2','IN2','digital','Input 2',66,166],['IN3','IN3','digital','Input 3',84,166],['IN4','IN4','digital','Input 4',102,166],['EN2','EN2','pwm','Enable motor B',120,166],['VCC','VCC','power','Logic 5 V',138,166],['GND','GND','power','Ground',156,166],['M1A','M1A','power','Motor A out 1',8,40],['M1B','M1B','power','Motor A out 2',8,64],['M2A','M2A','power','Motor B out 1',162,40],['M2B','M2B','power','Motor B out 2',162,64]].map(function (a) { return P(a); });
+        if (/solenoid|coin/i.test(an)) ea.pins = ea.pins.map(function (pp, pi) { var pos2 = /coin/i.test(an) ? (pi === 0 ? [123, 33] : [123, 57]) : (pi === 0 ? [4, 38] : [4, 52]); return P([pp.id, pp.id === 'M+' ? '+' : pp.id === 'M-' ? '−' : pp.name, pp.type, pp.desc, pos2[0], pos2[1]]); }); // coil terminals are +/− (coin leads exit east; solenoid wires exit west tips)
+        if (/L293D module/.test(an)) ea.pins = [['EN1','EN1','pwm','Enable motor A (jumper/PWM)',30,166],['IN1','IN1','digital','Input 1',48,166],['IN2','IN2','digital','Input 2',66,166],['IN3','IN3','digital','Input 3',84,166],['IN4','IN4','digital','Input 4',102,166],['EN2','EN2','pwm','Enable motor B',120,166],['VCC','VCC','power','Logic 5 V',138,166],['GND','GND','power','Ground',156,166],['M1A','M1A','power','Motor A out 1',18,32],['M1B','M1B','power','Motor A out 2',18,48],['M2A','M2A','power','Motor B out 1',172,32],['M2B','M2B','power','Motor B out 2',172,48]].map(function (a) { return P(a); });
+        if (/MAX7219 dot matrix/.test(an)) ea.pins = ea.pins.map(function (pp, pi) { var mp = [[7, 32], [7, 45], [7, 59], [7, 73], [7, 87], [163, 32]][pi]; return mp ? P([pp.id, pp.name, pp.type, pp.desc, mp[0], mp[1]]) : pp; }); // matrix header pads (see display generator)
         out.push(ea);
       });
     });
@@ -2587,7 +2629,8 @@
           if (/ST7735/.test(dp[0])) ed.pins = [['LED','LED','power','Backlight enable'],['SCK','SCK','spi','SPI clock'],['SDA','SDA','spi','SPI MOSI data'],['DC','DC','digital','Data/command'],['RST','RST','digital','Reset'],['CS','CS','spi','SPI chip select'],['GND','GND','power','Ground'],['VCC','VCC','power','3.3-5 V supply']].map(function (a, i) { return P([a[0], a[1], a[2], a[3], Math.round(170 * (22 + i * 14) / 150), 3]); });
           if (/ILI9341/.test(dp[0])) ed.pins = [['VCC','VCC','power','3.3 V supply'],['GND','GND','power','Ground'],['CS','CS','spi','Display SPI CS'],['RST','RST','digital','Reset'],['DC','DC','digital','Data/command'],['MOSI','MOSI','spi','Display MOSI'],['SCK','SCK','spi','Display SCK'],['LED','LED','power','Backlight'],['MISO','MISO','spi','Display MISO'],['T_CLK','T_CLK','spi','Touch SCK'],['T_CS','T_CS','spi','Touch CS'],['T_DI','T_DI','spi','Touch MOSI'],['T_DO','T_DO','spi','Touch MISO'],['PEN','PEN','digital','Touch interrupt']].map(function (a, i) { return P([a[0], a[1], a[2], a[3], 11, Math.round(13 + i * 6.9)]); });
           if (iface === 'SPI' && /OLED/.test(dp[0])) ed.pins = [['GND','GND','power','Ground',21,10],['VCC','VCC','power','3.3-5 V supply',43,10],['CS','CS','spi','SPI chip select',64,10],['DC','DC','digital','Data/command',85,10],['RES','RES','digital','Reset',106,10],['SCK','SCK','spi','SPI clock',128,10],['SDA','SDA','spi','SPI MOSI data',149,10]].map(function (a) { return P(a); }); // 7-pin SPI form — never the inherited 4-pin I2C list
-          if (iface === 'Parallel') ed.pins = ['VSS','VDD','V0','RS','RW','E','D0','D1','D2','D3','D4','D5','D6','D7','A','K'].map(function (id, i2) { return P([id, id, id === 'VSS' || id === 'VDD' || id === 'A' || id === 'K' ? 'power' : 'digital', 'HD44780 parallel pin ' + id, 24 + i2 * 8, 4]); }); // bare parallel LCD: 16-pin top header, never the I2C backpack pins
+          if (iface === 'Parallel') ed.pins = ['VSS','VDD','V0','RS','RW','E','D0','D1','D2','D3','D4','D5','D6','D7','A','K'].map(function (id, i2) { return P([id, id, id === 'VSS' || id === 'VDD' || id === 'A' || id === 'K' ? 'power' : 'digital', 'HD44780 parallel pin ' + id, Math.round((0.132 + i2 * (0.668 / 15)) * ed.sim.w), 4]); }); // bare parallel LCD: 16-pin top header at art pitch (was drifting ~1 pitch by pin K)
+          if (/MAX7219/.test(dp[0])) ed.pins = ed.pins.map(function (pp, pi) { var mp = [[7, 32], [7, 45], [7, 59], [7, 73], [7, 87], [163, 32]][pi]; return mp ? P([pp.id, pp.name, pp.type, pp.desc, mp[0], mp[1]]) : pp; }); // matrix art header pads (core template fractions drifted ~1 pitch at CLK)
           out.push(ed);
         });
       });
@@ -2599,8 +2642,10 @@
             mo[0] + ' — ' + vs + ' ' + v, 'Actuators & Displays',
             [['Motor', mo[0]], ['Supply', vs], ['Variant', v]], {});
           // NEMA17 is BIPOLAR (A+/A-/B+/B-) — never the 28BYJ unipolar ULN2003 pin set it inherited by template rotation
-          if (/NEMA17/.test(mo[0])) em.pins = [['A+','A+','power','Coil A +',22,131],['A-','A-','power','Coil A −',18,141],['B+','B+','power','Coil B +',31,150],['B-','B-','power','Coil B −',40,156]].map(function (a) { return P(a); }); // fractions match NEMA17 art wire tips (batch 24)
-          if (/coin/i.test(mo[0])) em.pins = em.pins.map(function (pp) { return P([pp.id, pp.id === 'M+' ? '+' : pp.id === 'M-' ? '−' : pp.name, pp.type, pp.desc, pp.pos[0], pp.pos[1]]); }); // coin motor coil leads are +/−
+          if (/NEMA17/.test(mo[0])) em.pins = [['A+','A+','power','Coil A +',44,131],['A-','A-','power','Coil A −',40,141],['B+','B+','power','Coil B +',51,150],['B-','B-','power','Coil B −',58,156]].map(function (a) { return P(a); }); // contain-fit mapped wire tips (template sim 264x168 vs art 240x190)
+          if (/coin/i.test(mo[0])) em.pins = em.pins.map(function (pp, pi) { return P([pp.id, pp.id === 'M+' ? '+' : pp.id === 'M-' ? '−' : pp.name, pp.type, pp.desc, pi === 0 ? 123 : 123, pi === 0 ? 33 : 57]); }); // coin leads exit EAST
+          if (/5015/.test(mo[0])) em.pins = em.pins.map(function (pp, pi) { return P([pi === 0 ? '+' : '−', pp.name, pp.type, pp.desc, pi === 0 ? 60 : 66, 88]); }); // blower wire tips at south edge
+          if (/130 toy/.test(mo[0])) em.pins = em.pins.map(function (pp, pi) { return P([pp.id, pp.name, pp.type, pp.desc, 14, pi === 0 ? 28 : 62]); }); // 130-motor rear lugs
           out.push(em);
         });
       });
@@ -2614,13 +2659,14 @@
     /* Addressable LED strips: allow-list only (CU LED audit). Mono-color addressable SKUs and 12V WS2812B
        do not exist; pixels are RGB (or RGBW). 3-wire input pins + ws2812 behavior, never discrete A/K LED pins. */
     function stripPins(supplyName, fourth) {
-      // Positions match the redrawn strip art pads (west edge x-frac .142; top→bottom GND/DIN/+5V — batch 26)
+      // Positions match the drawn west end pads under contain-fit (sim150x90): GND(21,36) DIN(21,45) +5V(21,54)
+      // top→bottom per art silk. (Batch 34: was 5V@99 — below the component box — DIN@74, GND@49, all off-pad.)
       var base = [
-        P(['5V', supplyName, 'power', 'Strip input +' + supplyName.replace('+', '') + ' (pos at connector end)', 21, 99]),
-        P(['DIN', 'DIN', 'digital', 'Data in (far end: DOUT to next strip)', 21, 74]),
-        P(['GND', 'GND', 'power', 'Ground', 21, 49])
+        P(['5V', supplyName, 'power', 'Strip input +' + supplyName.replace('+', '') + ' (pos at connector end)', 21, 54]),
+        P(['DIN', 'DIN', 'digital', 'Data in (far end: DOUT to next strip)', 21, 45]),
+        P(['GND', 'GND', 'power', 'Ground', 21, 36])
       ];
-      if (fourth) base.push(P(['W', 'W', 'digital', 'White channel / backup data conductor', 21, 99]));
+      if (fourth) base.push(P(['W', 'W', 'digital', 'White channel / backup data conductor (far-end out pad)', 145, 45]));
       return base;
     }
     [[30, 60, 144], ].forEach(function (densList) {

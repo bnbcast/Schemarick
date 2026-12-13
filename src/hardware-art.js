@@ -423,12 +423,12 @@ function buildHardwareCanvas(c, live = {}) {
       s += icChip(52, 96, 58, 58, 'RA4M1', 'R7FA4M1AB', 12, 'qfp');
       if (isR4Wifi) {
         s += `<rect x="12" y="62" width="46" height="30" rx="3" fill="url(#hw-rf-can)" stroke="#6E7785"/><text x="35" y="80" text-anchor="middle" fill="#242933" font-family="monospace" font-size="6.5" font-weight="700">ESP32-S3</text>`;
-        s += `<rect x="124" y="120" width="68" height="100" rx="4" fill="#17191E" stroke="#3F4552"/>`;
+        s += `<rect x="122" y="118" width="58" height="88" rx="4" fill="#17191E" stroke="#3F4552"/>`;
         for (let r = 0; r < 12; r++) for (let col = 0; col < 8; col++) {
           const lit = (r >= 5 && r <= 6) && (col >= 2 && col <= 5);
-          s += `<circle cx="${131 + col * 8}" cy="${127 + r * 8}" r="2" fill="${lit ? '#FF453A' : '#352224'}"/>`;
+          s += `<circle cx="${129 + col * 6.5}" cy="${125 + r * 6.5}" r="1.7" fill="${lit ? '#FF453A' : '#352224'}"/>`;
         }
-        s += `<rect x="182" y="186" width="14" height="22" rx="2" fill="#E8ECF2" stroke="#8C95A4"/><text x="189" y="200" text-anchor="middle" fill="#242933" font-family="monospace" font-size="4.2" font-weight="800" transform="rotate(90 189 200)">QWIIC</text>`;
+        s += `<rect x="148" y="212" width="26" height="15" rx="2" fill="#E8ECF2" stroke="#8C95A4"/><text x="161" y="222.5" text-anchor="middle" fill="#242933" font-family="monospace" font-size="4.5" font-weight="800">QWIIC</text>`;
       } else {
         s += `<rect x="60" y="170" width="40" height="14" rx="1.5" fill="#17191E" stroke="#3E444F"/>`;
         for (let col = 0; col < 5; col++) for (let r = 0; r < 2; r++)
@@ -738,8 +738,8 @@ function buildHardwareCanvas(c, live = {}) {
     s += `<rect x="42" y="38" width="26" height="18" rx="3" fill="url(#hw-metal-h)" stroke="#5F6775"/>` +
       `<ellipse cx="55" cy="47" rx="10" ry="5.5" fill="#F2E8C9" stroke="#B8A888"/>` +
       (!inStudio ? `<text x="36" y="47" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="6" font-weight="800" transform="rotate(-90 36 47)">BOOTSEL</text>` : '');
-    // SMPS inductor cube + Winbond flash
-    s += `<rect x="80" y="66" width="14" height="14" rx="2" fill="#2A2E38" stroke="#626A78"/><circle cx="87" cy="73" r="4" fill="#1C1F26"/>`;
+    // SMPS inductor west of the Winbond flash (was drawn fully underneath it, invisible)
+    s += `<rect x="18" y="64" width="14" height="14" rx="2" fill="#2A2E38" stroke="#626A78"/><circle cx="25" cy="71" r="4" fill="#1C1F26"/>`;
     s += icChip(74, 68, 20, 16, 'W25Q', '', 4, 'soic');
     // RP2040/RP2350 QFN-56 AXIS-ALIGNED: raspberry logo centre + rotated etch lines at west edge
     s += icChip(33, 104, 44, 44, '', '', 7, 'qfn') +
@@ -759,9 +759,9 @@ function buildHardwareCanvas(c, live = {}) {
         // BLANK wireless can (no text on real can), FCC/IC silkscreen BELOW it, plain dark-green antenna keep-out triangle at tip
         `<rect x="14" y="188" width="82" height="48" rx="4" fill="url(#hw-rf-can)" stroke="#6C7482"/>` +
         `<rect x="8" y="247" width="94" height="20" fill="#0A5C2E" opacity=".9"/><rect x="20" y="256" width="26" height="3" fill="url(#hw-gold)"/><rect x="64" y="256" width="26" height="3" fill="url(#hw-gold)"/>` +
-        (!inStudio ? `<text x="55" y="244" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="5.5" font-weight="700">FCC ID:2ABCB-PICOW</text>` +
-          `<text x="55" y="253" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="5.5" font-weight="700">IC:20953-PICOW</text>` +
-          `<text x="13" y="150" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="7.5" font-weight="800" transform="rotate(-90 13 150)">Raspberry Pi Pico WH © 2022</text>` : '');
+        (!inStudio ? `<text x="55" y="244" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="5.5" font-weight="700">FCC ID:2ABCB-${isP2 ? 'PICO2W' : 'PICOW'}</text>` +
+          `<text x="55" y="253" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="5.5" font-weight="700">IC:20953-${isP2 ? 'PICO2W' : 'PICOW'}</text>` +
+          `<text x="13" y="150" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="7.5" font-weight="800" transform="rotate(-90 13 150)">${isP2 ? 'Raspberry Pi Pico 2 WH © 2024' : 'Raspberry Pi Pico W © 2021'}</text>` : '');
     } else if (!isZeroXiao) {
       // DEBUG non-W: 3 castellated pads on the WEST end of the far SHORT edge + pointer triangle
       s += hdr(6, H - 8, 3, 12, false, 'cast') +
@@ -931,9 +931,9 @@ function buildHardwareCanvas(c, live = {}) {
         `<rect x="26" y="${jy - 2}" width="20" height="11" rx="2" fill="#CE8A5E" stroke="#8C5A34"/>` +
         (!inStudio ? `<text x="52" y="${jy + 9}" fill="#DDEBFF" font-family="sans-serif" font-size="5" font-weight="700">${lbl}</text><text x="49" y="${jy + 2}" fill="#DDEBFF" font-family="sans-serif" font-size="4.5">1</text>` : '');
     });
-    // RESET: silver tact with WHITE plunger on the west edge north end; horizontal RESET silk east of it (photo audit)
-    s += tact(26, 32, 22, 16, '#F2F5FA', '');
-    if (!inStudio) s += `<text x="54" y="44" fill="#DDEBFF" font-family="sans-serif" font-size="5.5" font-weight="700">RESET</text>` +
+    // RESET: silver tact with WHITE plunger on the west edge north end (was drawn over the BOOT0 shunt); horizontal RESET silk east of it (photo audit)
+    s += tact(26, 6, 22, 15, '#F2F5FA', '');
+    if (!inStudio) s += `<text x="54" y="17" fill="#DDEBFF" font-family="sans-serif" font-size="5.5" font-weight="700">RESET</text>` +
       `<text x="112" y="64" fill="#DDEBFF" font-family="sans-serif" font-size="6" font-weight="700" opacity=".85">STM32°</text>`;
     // LQFP-48 (12/side) rotated 225° so pin-1 dot sits at the SWD-side corner as in photos (CU46)
     s += `<g transform="rotate(225 ${W / 2} 118)">` + icChip(W / 2 - 22, 96, 44, 44, 'STM32F103', 'C8T6', 12, 'qfp') + `</g>`;
@@ -1076,23 +1076,27 @@ function buildHardwareCanvas(c, live = {}) {
     s += hole(16, 16, 5); // GY boards carry ONE corner mounting hole
     // Bosch LGA-8 can: darker lid, pressure port clearly OFF-CENTRE (~20% from left edge, mid-height), pin-1 dot + etch (CU4)
     const isSht = /sht31/.test(slug);
+    if (isSht) {
+      // SHT31-D: WHITE DFN sensor package with a small central membrane opening (not a Bosch metal can)
+      s += `<rect x="40" y="38" width="52" height="52" rx="4" fill="#F2F4F8" stroke="#B4BCC9"/>` +
+        `<rect x="44" y="42" width="44" height="44" rx="3" fill="none" stroke="#C8CFD9" stroke-width="0.8"/>` +
+        `<circle cx="66" cy="64" r="5" fill="#171A20"/><circle cx="66" cy="64" r="2.2" fill="#454C59"/>`;
+    } else {
     s += `<rect x="44" y="42" width="44" height="44" rx="4" fill="url(#hw-rf-can)" stroke="#646C7A" stroke-width="1"/>` +
       `<rect x="44" y="42" width="44" height="44" rx="4" fill="#7A8291" opacity=".38"/>` +
       `<rect x="48" y="46" width="36" height="36" rx="2" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="0.7"/>` +
-      // SHT31-D has a small central membrane opening, no side pressure port or Bosch etch (wave-2 audit)
-      (isSht
-        ? `<circle cx="66" cy="64" r="3" fill="#171A20" stroke="#4D5462" stroke-width="0.7"/><circle cx="78" cy="78" r="2.2" fill="#3B414D"/>`
-        : `<circle cx="54" cy="64" r="4.5" fill="#171A20" stroke="#4D5462" stroke-width="0.7"/>` +
-          `<circle cx="76" cy="76" r="2.5" fill="#3B414D"/>` +
-          `<text x="74" y="54" text-anchor="middle" fill="#565E6C" font-family="monospace" font-size="4.5" font-weight="700" opacity=".75">057 UP</text>`);
+      `<circle cx="54" cy="64" r="4.5" fill="#171A20" stroke="#4D5462" stroke-width="0.7"/>` +
+      `<circle cx="76" cy="76" r="2.5" fill="#3B414D"/>` +
+      `<text x="74" y="54" text-anchor="middle" fill="#565E6C" font-family="monospace" font-size="4.5" font-weight="700" opacity=".75">057 UP</text>`;
+    }
     // 3.3V LDO + 4 pull-up SMD resistors
     s += icChip(22, 98, 22, 16, '662K', '', 2, 'soic');
     s += smd(56, 98, 12, 5, '#1D2027') + smd(74, 98, 12, 5, '#1D2027') + smd(92, 98, 12, 5, '#C88D48') + smd(56, 108, 12, 5, '#1D2027');
     const lbl = /bme680/.test(slug) ? 'GY-BME680' : /bmp280/.test(slug) ? 'GY-BMP280' : /sht31/.test(slug) ? 'SHT31-D' : 'GY-BME280';
     s += `<text x="${W / 2}" y="128" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="9.5" font-weight="800">${lbl}</text>`;
     if (!inStudio) {
-      // GY boards carry 6 bottom pads: VIN GND SCL SDA CS SDO (CS/SDO unconnected in I2C use, unlabelled here)
-      ['VIN', 'GND', 'SCL', 'SDA'].forEach((pl, i) => {
+      // GY boards carry 6 bottom pads: VIN GND SCL SDA CS SDO (CS/SDO labelled on BME680 which defines them)
+      (/bme680/.test(slug) ? ['VIN', 'GND', 'SCL', 'SDA', 'CS', 'SDO'] : ['VIN', 'GND', 'SCL', 'SDA']).forEach((pl, i) => {
         s += `<text x="${28.5 + i * 15}" y="${H - 18}" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="5.5" font-weight="700">${pl}</text>`;
       });
     }
@@ -1225,7 +1229,7 @@ function buildHardwareCanvas(c, live = {}) {
         [0, 1, 2, 3, 4].map((i) => `<rect x="58" y="${57 + i * 5}" width="5" height="2.6" fill="url(#hw-metal-h)"/><rect x="117" y="${57 + i * 5}" width="5" height="2.6" fill="url(#hw-metal-h)"/>`).join('') +
         `<text x="90" y="70" text-anchor="middle" fill="#C8CFD9" font-family="monospace" font-size="8" font-weight="700">ADXL345</text>`;
     } else {
-      s += icChip(W / 2 - 20, 44, 40, 40, 'MPU', '6050', 6, 'qfn');
+      s += icChip(W / 2 - 20, 44, 40, 40, slug === 'mpu9250' ? 'MPU9250' : 'MPU', slug === 'mpu9250' ? '' : '6050', 6, 'qfn');
     }
     // Small X/Y axes silk near the bottom-right corner (GY-521 silk position)
     s += `<path d="M146 108 H164 M160 105 L164 108 L160 111 M146 108 V90 M143 94 L146 90 L149 94" stroke="#FFFFFF" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>` +
@@ -1274,7 +1278,7 @@ function buildHardwareCanvas(c, live = {}) {
     if (inStudio) {
       const W = 220, H = 104;
       let s = `<path d="M6 12 Q0 12 0 18 V86 Q0 92 6 92 H168 L216 52 L168 12 Z" fill="url(#hw-pcb-black)" stroke="#484E5A" stroke-width="1.3"/>` +
-        `<rect x="6" y="30" width="16" height="44" rx="2" fill="#ECEFF4" stroke="#9AA3B2"/>` +
+        `<rect x="58" y="2" width="104" height="16" rx="2" fill="#ECEFF4" stroke="#9AA3B2"/><rect x="64" y="6" width="8" height="8" fill="url(#hw-gold)"/><rect x="106" y="6" width="8" height="8" fill="url(#hw-gold)"/><rect x="148" y="6" width="8" height="8" fill="url(#hw-gold)"/>` +
         icChip(30, 38, 22, 18, '555', '', 4, 'soic') +
         `<path d="M88 22 H164 L200 52 L164 82 H88 Z" fill="#1D2027" stroke="#3A404B" stroke-width="1.2"/>` +
         `<text x="128" y="56" text-anchor="middle" fill="#E6ECF2" font-family="sans-serif" font-size="8" font-weight="800" opacity=".85">Capacitive Soil Moisture v1.2</text>`;
@@ -1349,6 +1353,7 @@ function buildHardwareCanvas(c, live = {}) {
       `<rect x="11" y="55" width="3" height="3" fill="#C8CFD9"/><rect x="11" y="64" width="3" height="3" fill="#C8CFD9"/><rect x="156" y="55" width="3" height="3" fill="#C8CFD9"/><rect x="156" y="64" width="3" height="3" fill="#C8CFD9"/>`;
     // Charcoal LGA package with white silk outline box + tiny dark dot near bottom-centre (no window on this side)
     s += `<rect x="56" y="34" width="58" height="44" rx="2" fill="#1C1E24" stroke="#E6ECF2" stroke-width="0.9"/>` +
+      `<rect x="70" y="44" width="30" height="24" rx="2" fill="#05070A" stroke="#3A4048" stroke-width="0.7"/><circle cx="85" cy="56" r="4.5" fill="#101A26"/>` +
       `<circle cx="85" cy="71" r="1.9" fill="#05070A"/>`;
     // Regulator SOT west, beige tantalums + small ICs east, tiny green power LED top-left with 'on' silk
     s += icChip(18, 84, 22, 13, '', '', 2, 'soic');
@@ -1468,7 +1473,10 @@ function buildHardwareCanvas(c, live = {}) {
     if (isKy) {
       // KY-039: two raised domes (clear IR LED + dark phototransistor), finger rest area (CU12)
       s += `<circle cx="48" cy="58" r="17" fill="#EDEFF2" stroke="#9AA3B2" stroke-width="1.2"/><circle cx="48" cy="58" r="7" fill="#C8CFD9"/>` +
-        `<circle cx="88" cy="58" r="17" fill="#171A21" stroke="#3A4048" stroke-width="1.2"/><path d="M78 50 A15 15 0 0 1 90 44" fill="none" stroke="#FFFFFF" stroke-width="2" opacity=".5" stroke-linecap="round"/>`;
+        `<circle cx="88" cy="58" r="17" fill="#171A21" stroke="#3A4048" stroke-width="1.2"/><path d="M78 50 A15 15 0 0 1 90 44" fill="none" stroke="#FFFFFF" stroke-width="2" opacity=".5" stroke-linecap="round"/>` +
+        icChip(98, 82, 24, 16, 'LM393', '', 4, 'soic') +
+        `<rect x="12" y="80" width="16" height="16" rx="2" fill="#1F6ED4" stroke="#0F3C7A"/><circle cx="20" cy="88" r="5" fill="url(#hw-can-top)"/>` +
+        smdLed(126, 88, '#FF453A', running, '');
     } else if (isMax) {
       // MAX30102 optical package: red LED | centre photodiode lens | IR window (CU12)
       s += `<rect x="38" y="40" width="60" height="34" rx="4" fill="#101319" stroke="#5A6372" stroke-width="1.2"/>` +
@@ -1598,6 +1606,7 @@ function buildHardwareCanvas(c, live = {}) {
       // MAX31855 module (photo audit): chunky GREEN 2-pin terminal top-left, SOIC-8 centre, regulator+caps east,
       // 5 castellated pins along the BOTTOM long edge (data pin pos moved to the bottom row to match).
       s += screwBlock(8, 6, 2, false, '#1F8A4C') +
+        (!inStudio ? `<text x="18" y="46" text-anchor="middle" fill="#DFF5E3" font-family="monospace" font-size="8" font-weight="800">+</text><text x="34" y="46" text-anchor="middle" fill="#DFF5E3" font-family="monospace" font-size="8" font-weight="800">−</text>` : '') +
         icChip(66, 34, 44, 32, 'MAX31855', '', 4, 'soic') +
         `<rect x="132" y="36" width="16" height="12" rx="1.5" fill="#1D2027"/><rect x="156" y="34" width="9" height="14" rx="2" fill="#17191E"/><rect x="156" y="54" width="9" height="14" rx="2" fill="#17191E"/>` +
         hdr(36, H - 14, 5, 24, false, 'cast');
@@ -1675,16 +1684,16 @@ function buildHardwareCanvas(c, live = {}) {
         `<rect x="${(px - 2).toFixed(1)}" y="40" width="4" height="4" fill="#FFE9A8" opacity="${(0.35 + 0.65 * b).toFixed(2)}"/>` +
         `<rect x="${(px - bodyW / 2 + 1).toFixed(1)}" y="28" width="5" height="3" fill="url(#hw-metal-v)"/><rect x="${(px + bodyW / 2 - 6).toFixed(1)}" y="28" width="5" height="3" fill="url(#hw-metal-v)"/>` +
         `<rect x="${(px - bodyW / 2 + 1).toFixed(1)}" y="53" width="5" height="3" fill="url(#hw-metal-v)"/><rect x="${(px + bodyW / 2 - 6).toFixed(1)}" y="53" width="5" height="3" fill="url(#hw-metal-v)"/>`;
-      if (i > 0) s += `<line x1="${(x0 + i * span).toFixed(1)}" y1="23" x2="${(x0 + i * span).toFixed(1)}" y2="67" stroke="#9AA3B2" stroke-width="1" stroke-dasharray="3 2"/>` +
+      if (i > 0 && (!grouped3 || i % 3 === 0)) s += `<line x1="${(x0 + i * span).toFixed(1)}" y1="23" x2="${(x0 + i * span).toFixed(1)}" y2="67" stroke="#9AA3B2" stroke-width="1" stroke-dasharray="3 2"/>` +
         `<text x="${(x0 + i * span).toFixed(1)}" y="27" text-anchor="middle" fill="#6E7685" font-size="6">✂</text>`;
     }
     // JST-SM input connector west with 3 COLOURED wires (was clipped zero-length black stubs), large
     // semicircular end pads cut by the strip ends, rotated end labels, and → direction arrows (photo audit)
     s += `<rect x="8" y="28" width="20" height="34" rx="2" fill="#F2F4F8" stroke="#9AA3B2"/>` +
       `<rect x="28" y="40" width="4" height="8" fill="#DCE1EA"/>` +
-      `<path d="M8 36 C4 34 2 32 0 30" stroke="#D9342B" stroke-width="3.5" fill="none" stroke-linecap="round"/>` +
+      `<path d="M8 36 C4 34 2 32 0 30" stroke="#17191E" stroke-width="3.5" fill="none" stroke-linecap="round"/>` +
       `<path d="M8 45 H0" stroke="#30B34A" stroke-width="3.5" stroke-linecap="round"/>` +
-      `<path d="M8 54 C4 56 2 58 0 60" stroke="#17191E" stroke-width="3.5" fill="none" stroke-linecap="round"/>` +
+      `<path d="M8 54 C4 56 2 58 0 60" stroke="#D9342B" stroke-width="3.5" fill="none" stroke-linecap="round"/>` +
       [30, 45, 60].map((py) => `<ellipse cx="34" cy="${py}" rx="7" ry="6" fill="url(#hw-gold)" stroke="#75520D" stroke-width="0.6"/><ellipse cx="232" cy="${py}" rx="7" ry="6" fill="url(#hw-gold)" stroke="#75520D" stroke-width="0.6"/>`).join('') +
       `<text x="54" y="49" text-anchor="middle" fill="#3A4048" font-family="sans-serif" font-size="11" font-weight="800">→</text>` +
       `<text x="196" y="49" text-anchor="middle" fill="#3A4048" font-family="sans-serif" font-size="11" font-weight="800">→</text>`;
@@ -1917,8 +1926,8 @@ function buildHardwareCanvas(c, live = {}) {
       if (!inStudio) {
         pinLabels.forEach((pl, i) => { os += `<text x="${pinCenters[i]}" y="43" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="${isSpiOled ? 5.2 : 6.4}" font-weight="700">${pl}</text>`; });
         os += `<text x="44" y="84" fill="#5ED2FF" font-family="monospace" font-size="10.5" font-weight="700">${esc(lines[0])}</text>` +
-          `<text x="44" y="103" fill="#5ED2FF" font-family="monospace" font-size="8.5">${esc(lines[1] || (isSpiOled ? '128×64 · SPI' : '128×64 · I2C'))}</text>` +
-          `<text x="44" y="128" fill="#5ED2FF" font-family="monospace" font-size="7.5" opacity=".85">${/sh1106/.test(slug) ? 'SH1106 · 128×64' : isSpiOled ? 'SPI · SSD1306' : 'I2C 0x3C · SSD1306'}</text>`;
+          `<text x="44" y="103" fill="#5ED2FF" font-family="monospace" font-size="8.5">${esc(lines[1] || ((/0\.91/.test(slug) ? '128×32' : '128×64') + (isSpiOled ? ' · SPI' : ' · I2C')))}</text>` +
+          `<text x="44" y="128" fill="#5ED2FF" font-family="monospace" font-size="7.5" opacity=".85">${/1309/.test(slug) ? 'SSD1309 · 128×64' : /sh1106/.test(slug) ? 'SH1106 · 128×64' : isSpiOled ? 'SPI · SSD1306' : 'I2C 0x3C · SSD1306'}</text>`;
       }
       return { w: OW, h: OH, svg: os };
     }
@@ -2204,8 +2213,8 @@ function buildHardwareCanvas(c, live = {}) {
     s += smdLed(128, 121, '#FF453A', true, 'PWR') + smdLed(146, 121, '#30D158', on, 'IN');
     // JD-VCC jumper header + cap bridging first two
     s += hdr(158, 114, 3, 12, false, 'male') +
-      `<rect x="158" y="113" width="21" height="11" rx="2" fill="#17191E" stroke="#3E444F"/>` +
-      (!inStudio ? `<text x="176" y="108" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="700">JD-VCC</text>` : '');
+      `<rect x="170" y="113" width="21" height="11" rx="2" fill="#17191E" stroke="#3E444F"/>` +
+      (!inStudio ? ['GND', 'VCC', 'JD-VCC'].map((t, i) => `<text x="${164 + i * 12}" y="134" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5" font-weight="700">${t}</text>`).join('') : '');
     // Right-edge input header − + S top→bottom
     s += hdr(W - 12, 32, 3, 18, true, 'male');
     if (!inStudio) ['−', '+', 'S'].forEach((t, i) => {
@@ -3063,6 +3072,22 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
+  if (/actuator-module-l293d-module/.test(slug)) {
+    // L293D driver MODULE (batch 34): red PCB, DIP-16 chip centre, green screw terminals west (motor A)
+    // and east (motor B), 8-pin logic header south — was rendered as a bare DIP-16 (wrong product photo).
+    const W = 190, H = 220;
+    let s = pcbBoard(W, H, 'hw-pcb-red', 7);
+    s += hole(10, 10, 3.5) + hole(W - 10, 10, 3.5) + hole(10, H - 10, 3.5) + hole(W - 10, H - 10, 3.5) +
+      screwBlock(4, 22, 2, true, '#1F8A4C') + screwBlock(W - 32, 22, 2, true, '#1F8A4C') +
+      icChip(63, 84, 64, 54, 'L293D', '', 8, 'dip') +
+      smd(24, 120, 13, 6, '#C88D48') + smd(152, 120, 13, 6, '#1D2027') + smdLed(95, 66, '#FF453A', true, '') +
+      hdr(21, 160, 8, 18, false, 'male');
+    if (!inStudio) s += `<text x="24" y="36" fill="#FFE3E3" font-family="monospace" font-size="6" font-weight="800">M1A</text><text x="24" y="52" fill="#FFE3E3" font-family="monospace" font-size="6" font-weight="800">M1B</text>` +
+      `<text x="166" y="36" text-anchor="end" fill="#FFE3E3" font-family="monospace" font-size="6" font-weight="800">M2A</text><text x="166" y="52" text-anchor="end" fill="#FFE3E3" font-family="monospace" font-size="6" font-weight="800">M2B</text>` +
+      [['EN1', 30], ['IN1', 48], ['IN2', 66], ['IN3', 84], ['IN4', 102], ['EN2', 120], ['VCC', 138], ['GND', 156]].forEach(([pl, lx]) => { s += `<text x="${lx}" y="156" text-anchor="middle" fill="#FFE3E3" font-family="monospace" font-size="5.5" font-weight="700">${pl}</text>`; });
+    return { w: W, h: H, svg: s };
+  }
+
   // All DIP / SOIC / TSSOP ICs (NE555, LM358, LM393, 24C02, 74HC595, 74HC165, L293D, MCP23017, Logic ICs, Op-Amps, Comparators, bare ATmega328P)
   if (/^(ne555|lm358|lm393|24c02|sn74hc595|74hc165|l293d|mcp23017|mcp3008|logic-ic-|opamp-|comparator-|board-atmega328p)/.test(slug) || /l293d/.test(slug)) { // generated actuator-module-l293d-* variants inherit the DIP-16 art, not the generic fallback
     const nPins = /lm324|lm339/.test(slug) ? 14 : Math.max(8, (c.pins || []).length || 8); // CU31 P0-3: quads are DIP-14
@@ -3150,7 +3175,8 @@ function buildHardwareCanvas(c, live = {}) {
         // + / − wire stubs + balance JST, all at east end
         `<path d="M204 34 H218" stroke="#D9342B" stroke-width="4" stroke-linecap="round"/>` +
         `<path d="M204 70 H218" stroke="#23262D" stroke-width="4" stroke-linecap="round"/>` +
-        (nS >= 2 ? `<rect x="200" y="46" width="20" height="12" rx="2" fill="#F2F4F8" stroke="#9AA3B2"/><path d="M204 52 H220 M204 56 H220" stroke="#E8B923" stroke-width="1.6"/>` : '') +
+        (nS >= 2 && /jst/i.test(specVal(c, 'connector') || '') ? `<rect x="200" y="46" width="20" height="12" rx="2" fill="#F2F4F8" stroke="#9AA3B2"/><path d="M204 52 H220 M204 56 H220" stroke="#E8B923" stroke-width="1.6"/>`
+          : (nS >= 2 && /xt30/i.test(specVal(c, 'connector') || '') ? `<rect x="202" y="46" width="16" height="12" rx="2" fill="#E8B923" stroke="#8C6B08"/>` : '')) +
         `<text x="108" y="50" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="12" font-weight="800">${esc(specVal(c, 'configuration') || '2S Li-ion')} · ${esc(vLbl)}</text>` +
         `<text x="108" y="66" text-anchor="middle" fill="#EAF2FF" font-family="monospace" font-size="8.5">${esc(specVal(c, 'capacity') || '')} · ${esc(specVal(c, 'connector') || '')}</text>`;
       return { w: W, h: H, svg: s };
@@ -3244,7 +3270,7 @@ function buildHardwareCanvas(c, live = {}) {
     let s = pcbBoard(W, H, 'hw-pcb-blue', 6);
     s += hole(8, 24, 3) + hole(W - 8, 24, 3) +
       hdr(6, 4, 8, 17, false, 'solder') +
-      icChip(50, 40, 48, 32, 'PCF8574', '', 4, 'soic') +
+      icChip(50, 40, 48, 32, 'PCF8574', '', 8, 'soic') +
       `<rect x="112" y="44" width="26" height="20" rx="2" fill="none" stroke="#FFFFFF" stroke-opacity=".6"/>` +
       [0, 1, 2].map((i) => `<rect x="${116 + i * 8}" y="48" width="5" height="8" fill="url(#hw-gold)"/>`).join('') +
       hdr(13, 98, 4, 25, false, 'male');
@@ -3396,7 +3422,7 @@ function buildHardwareCanvas(c, live = {}) {
       [30, 48, 66, 84].map((by2) => `<rect x="170" y="${by2}" width="18" height="12" rx="2" fill="#17191E" stroke="#3A4048"/>`).join('') +
       (!inStudio ? ['+', '−', 'OK', 'HOLD'].map((t, i) => `<text x="179" y="${40 + i * 18}" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="6" font-weight="800">${t}</text>`).join('') : '') +
       usb(16, 136, 20, 12, 'mini-top') +
-      hdr(38, 140, 4, 13, false, 'male');
+      hdr(38, 140, 1, 13, false, 'male') + hdr(64, 140, 1, 13, false, 'male'); // only GND (pad1) + TP (pad3) carry pins — no orphan pads 2/4
     return { w: W, h: H, svg: s };
   }
 
@@ -3427,7 +3453,7 @@ function buildHardwareCanvas(c, live = {}) {
       smd(66, 83, 12, 5, '#C88D48') + smd(84, 83, 12, 5, '#1D2027') + smd(48, 24, 12, 5, '#C88D48') + smd(66, 24, 12, 5, '#1D2027') +
       smd(100, 28, 10, 5, '#C88D48') + smd(100, 48, 10, 5, '#1D2027') + smd(100, 68, 10, 5, '#C88D48') + smd(100, 88, 10, 5, '#1D2027');
     // Both clear LEDs north-centre above the 4056 (unpowered pale in photos; CHRG lights while charging in sim)
-    s += smdLed(78, 22, '#FF6B60', running, '') + smdLed(100, 22, '#7FD8A0', false, '');
+    s += smdLed(78, 22, '#FF6B60', running, '') + smdLed(100, 22, '#7FD8A0', (p.cellPct || 0) >= 100, ''); // STDBY green lights when charge complete
     if (!inStudio) s += `<text x="52" y="38" fill="#DDEBFF" font-family="sans-serif" font-size="4.5" opacity=".75">R2</text><text x="88" y="38" fill="#DDEBFF" font-family="sans-serif" font-size="4.5" opacity=".75">R1</text>`;
     s += `<text x="90" y="114" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="6.5" opacity=".7">03962A</text>`;
     return { w: W, h: H, svg: s };
@@ -3557,7 +3583,8 @@ function buildHardwareCanvas(c, live = {}) {
         `<rect x="37" y="11" width="8" height="5" rx="1" fill="#30D158"/><rect x="115" y="11" width="8" height="5" rx="1" fill="#FFD60A"/>` +
         `<text x="80" y="88" text-anchor="middle" fill="#6E7685" font-family="monospace" font-size="9" font-weight="700" transform="rotate(-90 80 88)">HanRun HR961160C</text>` +
         `<text x="22" y="148" fill="#FFFFFF" font-family="sans-serif" font-size="8" font-weight="800">W5500</text>` +
-        `<rect x="18" y="158" width="124" height="10" rx="2" fill="#E8C97A" stroke="#8A6112"/>` +
+        icChip(58, 130, 34, 20, 'W5500', '', 6, 'qfn') + xtal(104, 136, 18, 8) +
+      `<rect x="18" y="158" width="124" height="10" rx="2" fill="#E8C97A" stroke="#8A6112"/>` +
         [0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<rect x="${25 + i * 15}" y="168" width="4" height="10" fill="url(#hw-gold)"/>`).join('');
       if (!inStudio) ['3V3', 'GND', 'CS', 'SCK', 'MOSI', 'MISO', 'INT', 'RST'].forEach((t, i) => {
         s += `<text x="${27 + i * 15}" y="154" text-anchor="middle" fill="#D5F5DF" font-family="monospace" font-size="5.5" font-weight="700">${t}</text>`;
@@ -3683,6 +3710,7 @@ function buildHardwareCanvas(c, live = {}) {
       `<text x="173" y="47" text-anchor="middle" fill="#242933" font-family="sans-serif" font-size="6.5" font-weight="800">220</text>` +
       `<text x="173" y="56" text-anchor="middle" fill="#464E5D" font-family="sans-serif" font-size="4.5" font-weight="700">35V RVT</text>` +
       `<rect x="52" y="35" width="40" height="28" rx="2" fill="#17191E" stroke="#3A4048"/>` +
+      `<text x="72" y="53" text-anchor="middle" fill="#9AA3B2" font-family="monospace" font-size="6" font-weight="700">LM2596S</text>` +
       `<rect x="92" y="38" width="10" height="22" fill="url(#hw-metal-h)"/>` +
       [0, 1, 2, 3, 4].map((i) => `<rect x="${56 + i * 7}" y="63" width="4" height="7" fill="url(#hw-metal-h)"/>`).join('') +
       `<rect x="56" y="80" width="22" height="10" rx="1.5" fill="#17191E"/><text x="67" y="88" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="5.5" font-weight="700">SS34</text>` +
@@ -3699,6 +3727,10 @@ function buildHardwareCanvas(c, live = {}) {
     // the panel length with fine horizontal finger gridlines, red(+)/black(−) leads exiting the bottom edge.
     const W = 220, H = 160;
     let s = `<rect x="6" y="6" width="208" height="132" rx="6" fill="#D8E2EE" stroke="#9AA3B2" stroke-width="1.2"/>`;
+    // Large panels (≥10W / 18V) are aluminium-FRAMED with a junction box — not bare epoxy hobby panels
+    if (parseFloat(specVal(c, 'power') || '0') >= 10 || /18V/.test(specVal(c, 'voltage') || ''))
+      s = `<rect x="2" y="2" width="216" height="156" rx="8" fill="#C8CFD9" stroke="#7B8392"/>` + s +
+        `<rect x="92" y="126" width="36" height="16" rx="2" fill="#17191E" opacity=".85"/>`;
     for (let col = 0; col < 5; col++) {
       const cx = 14 + col * 39;
       s += `<rect x="${cx}" y="14" width="34" height="116" fill="#1B3A8F" stroke="#0E2560" stroke-width="1"/>` +
@@ -3719,7 +3751,7 @@ function buildHardwareCanvas(c, live = {}) {
       `<circle cx="52" cy="35" r="4" fill="#3A4048"/><circle cx="68" cy="35" r="4" fill="#3A4048"/>` +
       `<rect x="44" y="44" width="32" height="3" rx="1.5" fill="#8C94A3"/>` +
       icChip(14, 66, 26, 15, 'SCD41', '', 3, 'soic') +
-      smd(92, 66, 12, 6, '#C88D48') + smdLed(102, 22, '#30D158', true) +
+      smd(92, 66, 12, 6, '#C88D48') +
       hdr(13, 88, 4, 25, false, 'cast');
     if (!inStudio) s += `<text x="60" y="76" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="7" font-weight="800">SCD41 CO₂</text>` +
       [['VCC', 25], ['GND', 50], ['SCL', 75], ['SDA', 100]].map(([pl, lx]) => `<text x="${lx}" y="84" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="700">${pl}</text>`).join('');
@@ -3734,7 +3766,7 @@ function buildHardwareCanvas(c, live = {}) {
       `<rect x="17" y="17" width="26" height="20" rx="2" fill="#D8DEE8"/>` +
       `<rect x="20" y="21" width="20" height="2.4" fill="#8C94A3"/><rect x="20" y="26" width="20" height="2.4" fill="#8C94A3"/><rect x="20" y="31" width="20" height="2.4" fill="#8C94A3"/>` +
       icChip(62, 16, 36, 22, 'BH1750', '', 4, 'soic') +
-      smd(64, 52, 14, 6, '#1D2027') + smdLed(96, 52, '#30D158', true) +
+      smd(64, 52, 14, 6, '#1D2027') +
       hdr(8, 82, 5, 22, false, 'cast');
     if (!inStudio) s += `<text x="30" y="56" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="6.5" font-weight="800">GY-302</text>` +
       [['VCC', 20], ['GND', 42], ['SCL', 64], ['SDA', 86], ['ADDR', 108]].map(([pl, lx]) => `<text x="${lx}" y="78" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5" font-weight="700">${pl}</text>`).join('');
@@ -3749,7 +3781,7 @@ function buildHardwareCanvas(c, live = {}) {
       `<circle cx="62" cy="36" r="15" fill="#C8CFD9" stroke="#7B8392" stroke-width="0.8"/>` +
       `<circle cx="62" cy="36" r="8.5" fill="#101216"/>` +
       `<ellipse cx="56" cy="29" rx="5" ry="3" fill="#FFFFFF" opacity=".35"/>` +
-      icChip(14, 62, 26, 15, '', '', 2, 'soic') + smd(88, 64, 13, 6, '#C88D48') + smdLed(100, 16, '#FF453A', true) +
+      icChip(14, 62, 26, 15, '', '', 2, 'soic') + smd(88, 64, 13, 6, '#C88D48') +
       hdr(13, 88, 4, 25, false, 'cast');
     if (!inStudio) s += `<text x="60" y="68" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="7" font-weight="800">MLX90614</text>` +
       [['VCC', 25], ['GND', 50], ['SCL', 75], ['SDA', 100]].map(([pl, lx]) => `<text x="${lx}" y="84" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="700">${pl}</text>`).join('');
@@ -3803,8 +3835,8 @@ function buildHardwareCanvas(c, live = {}) {
     s += hole(10, 10, 3.5) + hole(W - 10, 10, 3.5) + hole(10, H - 10, 3.5) + hole(W - 10, H - 10, 3.5) +
       `<rect x="104" y="26" width="44" height="44" rx="4" fill="#23262D" stroke="#4A515C"/>` +
       `<circle cx="126" cy="48" r="12" fill="#2A2F3A" stroke="#3A4048"/><text x="126" y="52" text-anchor="middle" fill="#9AA3B2" font-family="monospace" font-size="8" font-weight="700">470</text>` +
-      icChip(52, 38, 30, 20, 'MT3608', '', 3, 'soic') +
-      `<circle cx="28" cy="66" r="11" fill="#C8CFD9" stroke="#7B8392"/><circle cx="28" cy="66" r="7" fill="#E8ECF2"/>` +
+      icChip(54, 40, 24, 16, 'MT3608', '', 3, 'soic') +
+      `<circle cx="38" cy="64" r="10" fill="#C8CFD9" stroke="#7B8392"/><circle cx="38" cy="64" r="6" fill="#E8ECF2"/>` +
       `<rect x="20" y="4" width="20" height="14" rx="2" fill="#1F6ED4" stroke="#0F3C7A"/><circle cx="30" cy="11" r="4" fill="url(#hw-gold)" stroke="#75520D"/>` +
       smd(88, 80, 14, 6, '#1D2027') + smdLed(146, 80, '#30D158', true) +
       `<circle cx="20" cy="32" r="6.5" fill="url(#hw-gold)" stroke="#6E4C0B"/><circle cx="20" cy="68" r="6.5" fill="url(#hw-gold)" stroke="#6E4C0B"/>` +
@@ -3825,7 +3857,7 @@ function buildHardwareCanvas(c, live = {}) {
       `<circle cx="108" cy="42" r="13" fill="#C8CFD9" stroke="#7B8392"/><circle cx="108" cy="42" r="8" fill="#E8ECF2"/>` +
       smdLed(66, 68, '#FF453A', true) +
       hdr(12, 78, 4, 26, false, 'male');
-    if (!inStudio) s += `<text x="66" y="50" text-anchor="middle" fill="#F2F5FA" font-family="monospace" font-size="7" font-weight="700">AMS1117</text>` +
+    if (!inStudio) s += `<text x="66" y="50" text-anchor="middle" fill="#F2F5FA" font-family="monospace" font-size="5.5" font-weight="700">AMS1117-3.3</text>` +
       [['VIN', 25], ['GND', 52], ['VOUT', 79], ['GND', 106]].map(([pl, lx]) => `<text x="${lx}" y="74" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="700">${pl}</text>`).join('');
     return { w: W, h: H, svg: s };
   }
@@ -3868,8 +3900,9 @@ function buildHardwareCanvas(c, live = {}) {
       `<text x="60" y="86" text-anchor="middle" fill="#242933" font-family="sans-serif" font-size="13" font-weight="800">HC-12</text>` +
       `<text x="60" y="102" text-anchor="middle" fill="#464E5D" font-family="sans-serif" font-size="7" font-weight="700">433MHz SERIAL</text>` +
       smdLed(102, 126, '#FF453A', true) +
-      hdr(9, 140, 6, 18, false, 'female');
-    if (!inStudio) s += [['VCC', 18], ['GND', 36], ['RXD', 54], ['TXD', 72], ['SET', 90], ['ANT', 108]].map(([pl, lx]) => `<text x="${lx}" y="136" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="5.5" font-weight="700">${pl}</text>`).join('');
+      hdr(9, 140, 5, 18, false, 'female');
+    if (!inStudio) s += `<text x="84" y="16" fill="#FFFFFF" font-family="monospace" font-size="6" font-weight="700">ANT</text>` +
+      [['VCC', 18], ['GND', 36], ['RXD', 54], ['TXD', 72], ['SET', 90]].map(([pl, lx]) => `<text x="${lx}" y="136" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="5.5" font-weight="700">${pl}</text>`).join(''); // ANT is the north spring pad, not a 6th header pin
     return { w: W, h: H, svg: s };
   }
 
@@ -3892,7 +3925,7 @@ function buildHardwareCanvas(c, live = {}) {
     const W = 170, H = 64;
     let s = `<rect x="30" y="12" width="112" height="40" rx="9" fill="#17191E" stroke="#3A4048" stroke-width="1.2"/>` +
       `<rect x="6" y="19" width="30" height="26" rx="2" fill="url(#hw-metal-h)" stroke="#5B6270"/>` +
-      `<rect x="10" y="24" width="22" height="16" rx="1.5" fill="#454C59"/><rect x="14" y="29" width="14" height="6" rx="1" fill="#E8ECF2"/>` +
+      `<rect x="6" y="24" width="5" height="16" rx="1" fill="#101216"/><rect x="11" y="29" width="10" height="6" rx="1" fill="#E8ECF2"/>` +
       `<rect x="98" y="22" width="68" height="20" rx="3" fill="#0C0E13" stroke="#3A4048"/>` +
       [0, 1, 2, 3, 4, 5].map((i) => `<rect x="${101 + i * 12}" y="29" width="6" height="6" rx="1" fill="#101216" stroke="#565E6C" stroke-width="0.5"/>`).join('') +
       `<circle cx="48" cy="32" r="3" fill="#FF453A"/>`;
@@ -3918,7 +3951,7 @@ function buildHardwareCanvas(c, live = {}) {
     // TP5100 charger: green PCB, SOIC-16 chip, shielded inductor, 1S/2S slide switch, status LEDs.
     const W = 170, H = 100;
     let s = pcbBoard(W, H, 'hw-pcb-green', 7);
-    s += icChip(58, 32, 44, 26, 'TP5100', '', 4, 'soic') +
+    s += icChip(58, 32, 44, 26, 'TP5100', '', 8, 'soic') +
       `<rect x="116" y="28" width="32" height="32" rx="4" fill="#23262D" stroke="#4A515C"/>` +
       `<circle cx="132" cy="44" r="10" fill="#2A2F3A" stroke="#3A4048"/>` +
       `<rect x="70" y="70" width="24" height="13" rx="2" fill="#C8CFD9" stroke="#7B8392"/><rect x="74" y="73" width="8" height="7" fill="#3A4048"/>` +
@@ -3936,12 +3969,12 @@ function buildHardwareCanvas(c, live = {}) {
     const W = 190, H = 190;
     let s = `<rect x="0" y="16" width="24" height="158" rx="4" fill="#17191E" stroke="#3A4048"/>` +
       [0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<circle cx="12" cy="${26 + i * 18}" r="4.6" fill="url(#hw-gold)" stroke="#6E4C0B" stroke-width="0.7"/>`).join('') +
-      `<circle cx="108" cy="95" r="88" fill="#101216" stroke="#3A4048" stroke-width="1.5"/>` +
+      `<g transform="translate(-8 0)"><circle cx="108" cy="95" r="88" fill="#101216" stroke="#3A4048" stroke-width="1.5"/>` +
       `<circle cx="108" cy="95" r="76" fill="url(#hw-pcb-navy)" stroke="#454C59"/>` +
       `<path d="M48 128 A68 68 0 0 1 168 128" fill="none" stroke="#FF9F0A" stroke-width="5" stroke-linecap="round"/>` +
       `<path d="M58 128 A58 58 0 0 1 158 128" fill="none" stroke="#30D158" stroke-width="5" stroke-linecap="round"/>` +
       `<line x1="108" y1="128" x2="140" y2="86" stroke="#FF453A" stroke-width="4" stroke-linecap="round"/><circle cx="108" cy="128" r="6" fill="#E8ECF2"/>` +
-      `<text x="108" y="152" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="11" font-weight="800">240×240</text>`;
+      `<text x="108" y="152" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="11" font-weight="800">240×240</text></g>`;
     if (!inStudio) s += [['VCC', 26], ['GND', 44], ['CS', 62], ['RST', 80], ['DC', 98], ['MOSI', 116], ['SCK', 134], ['LED', 152]].map(([pl, py]) => `<text x="30" y="${py + 3}" fill="#9DA3AD" font-family="monospace" font-size="6" font-weight="700">${pl}</text>`).join('');
     return { w: W, h: H, svg: s };
   }
@@ -3964,7 +3997,7 @@ function buildHardwareCanvas(c, live = {}) {
     const W = 170, H = 120;
     let s = pcbBoard(W, H, 'hw-pcb-blue', 7);
     s += [0, 1, 2, 3].map((i) => `<rect x="${14 + i * 5}" y="${14 + i * 5}" width="${84 - i * 10}" height="${68 - i * 10}" rx="6" fill="none" stroke="#C88D48" stroke-width="2.2" opacity="${0.95 - i * 0.12}"/>`).join('') +
-      icChip(112, 28, 44, 30, 'PN532', '', 5, 'soic') +
+      icChip(112, 28, 44, 30, 'PN532', '', 8, 'qfn') +
       smd(112, 70, 14, 6, '#1D2027') + smdLed(146, 72, '#30D158', true) +
       hdr(12, 106, 6, 21, false, 'cast');
     if (!inStudio) s += `<text x="56" y="94" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="7" font-weight="800">NFC 13.56MHz</text>` +
@@ -3977,7 +4010,7 @@ function buildHardwareCanvas(c, live = {}) {
     const W = 140, H = 110;
     let s = pcbBoard(W, H, 'hw-pcb-purple', 7);
     s += screwBlock(110, 20, 1, true, '#23262D') + screwBlock(110, 44, 1, true, '#23262D') +
-      icChip(16, 22, 44, 28, 'MAX98357A', '', 4, 'soic') +
+      icChip(16, 22, 44, 28, 'MAX98357A', '', 8, 'tssop') +
       `<circle cx="84" cy="36" r="11" fill="#C8CFD9" stroke="#7B8392"/><circle cx="84" cy="36" r="7" fill="#E8ECF2"/>` +
       smd(20, 62, 14, 6, '#C88D48') + smd(84, 62, 14, 6, '#1D2027') + smdLed(120, 66, '#FF453A', true) +
       hdr(9, 96, 6, 17, false, 'cast');
@@ -3990,10 +4023,10 @@ function buildHardwareCanvas(c, live = {}) {
     // INMP441 module: MEMS capsule with gold sound port north, tiny ADC south, 6-pin header bottom.
     const W = 130, H = 105;
     let s = pcbBoard(W, H, 'hw-pcb-blue', 7);
-    s += `<circle cx="65" cy="34" r="18" fill="url(#hw-gold)" stroke="#6E4C0B" stroke-width="1"/>` +
-      `<circle cx="65" cy="34" r="11" fill="#101216"/><circle cx="65" cy="34" r="5" fill="#2B2F37"/>` +
-      icChip(48, 60, 34, 20, 'INMP441', '', 3, 'soic') +
-      smd(16, 64, 12, 6, '#C88D48') + smd(102, 64, 12, 6, '#1D2027') +
+    // Single LGA MEMS+ADC package with centre port hole (was a gold capsule PLUS a second INMP441 SOIC — double-counted)
+    s += `<rect x="41" y="20" width="48" height="34" rx="3" fill="#D8DCE2" stroke="#9AA3B2"/>` +
+      `<circle cx="65" cy="34" r="5" fill="#101216"/><circle cx="65" cy="34" r="2" fill="#454C59"/>` +
+      smd(16, 64, 14, 6, '#17191E') + smd(100, 64, 14, 6, '#17191E') + smd(52, 64, 12, 5, '#C88D48') +
       hdr(9, 91, 6, 19, false, 'cast');
     if (!inStudio) s += `<text x="65" y="88" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="6.5" font-weight="800">I2S MEMS MIC</text>` +
       [['VDD', 18], ['GND', 37], ['SCK', 56], ['WS', 75], ['L/R', 94], ['SD', 113]].map(([pl, lx]) => `<text x="${lx}" y="87" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5" font-weight="700">${pl}</text>`).join('');
@@ -4019,7 +4052,7 @@ function buildHardwareCanvas(c, live = {}) {
     // 2S PCM: DW01A protector + 8205A dual MOSFET, wide nickel pads B west / P east.
     const W = 150, H = 95;
     let s = pcbBoard(W, H, 'hw-pcb-blue', 7);
-    s += icChip(48, 34, 28, 17, 'DW01A', '', 3, 'soic') + icChip(88, 34, 28, 17, '8205A', '', 3, 'soic') +
+    s += icChip(48, 34, 28, 17, 'DW01A', '', 3, 'soic') + icChip(88, 34, 28, 17, '8205A', '', 4, 'tssop') +
       `<rect x="12" y="22" width="16" height="16" rx="2" fill="url(#hw-metal-h)" stroke="#69717F"/><rect x="12" y="57" width="16" height="16" rx="2" fill="url(#hw-metal-h)" stroke="#69717F"/>` +
       `<rect x="122" y="22" width="16" height="16" rx="2" fill="url(#hw-metal-h)" stroke="#69717F"/><rect x="122" y="57" width="16" height="16" rx="2" fill="url(#hw-metal-h)" stroke="#69717F"/>` +
       smd(66, 62, 14, 6, '#C88D48') + smd(84, 62, 14, 6, '#1D2027');
@@ -4032,13 +4065,21 @@ function buildHardwareCanvas(c, live = {}) {
   if (slug === 'xt60-connector') {
     // XT60 pair: keyed yellow housing with ribbed grip, twin gold bullet sockets, red/black wires south.
     const W = 90, H = 115;
-    let s = `<path d="M32 62 C28 84 26 98 28 115" fill="none" stroke="#D92323" stroke-width="8" stroke-linecap="round"/>` +
-      `<path d="M58 62 C62 84 64 98 62 115" fill="none" stroke="#17191E" stroke-width="8" stroke-linecap="round"/>` +
-      `<rect x="14" y="6" width="62" height="60" rx="11" fill="#F2C230" stroke="#B8860B" stroke-width="1.4"/>` +
-      [0, 1, 2, 3, 4].map((i) => `<rect x="${22 + i * 11}" y="10" width="4" height="52" rx="2" fill="#D9A821" opacity=".7"/>`).join('') +
-      `<rect x="24" y="16" width="42" height="32" rx="7" fill="#C79412" stroke="#8F6408"/>` +
-      `<rect x="28" y="20" width="34" height="24" rx="5" fill="#2B2F37"/>` +
-      `<circle cx="38" cy="32" r="5.5" fill="url(#hw-gold)" stroke="#6E4C0B"/><circle cx="52" cy="32" r="5.5" fill="url(#hw-gold)" stroke="#6E4C0B"/>`;
+    let s = `<path d="M20 62 C18 84 20 98 24 115" fill="none" stroke="#D92323" stroke-width="7" stroke-linecap="round"/>` +
+      `<path d="M34 62 C36 84 38 98 40 112" fill="none" stroke="#17191E" stroke-width="7" stroke-linecap="round"/>` +
+      `<path d="M58 62 C56 84 58 98 58 112" fill="none" stroke="#D92323" stroke-width="7" stroke-linecap="round"/>` +
+      `<path d="M72 62 C74 84 74 98 72 115" fill="none" stroke="#17191E" stroke-width="7" stroke-linecap="round"/>` +
+      // Female half (left): keyed housing + hollow socket face
+      `<rect x="4" y="6" width="40" height="60" rx="10" fill="#F2C230" stroke="#B8860B" stroke-width="1.4"/>` +
+      [0, 1].map((i) => `<rect x="${12 + i * 12}" y="10" width="4" height="52" rx="2" fill="#D9A821" opacity=".7"/>`).join('') +
+      `<rect x="10" y="16" width="28" height="32" rx="6" fill="#C79412" stroke="#8F6408"/>` +
+      `<rect x="14" y="20" width="20" height="24" rx="4" fill="#2B2F37"/>` +
+      `<circle cx="19" cy="32" r="4.5" fill="#101216" stroke="#E8B923" stroke-width="1.2"/><circle cx="29" cy="32" r="4.5" fill="#101216" stroke="#E8B923" stroke-width="1.2"/>` +
+      // Male half (right): housing + protruding gold bullet pins
+      `<rect x="48" y="6" width="40" height="60" rx="10" fill="#F2C230" stroke="#B8860B" stroke-width="1.4"/>` +
+      [0, 1].map((i) => `<rect x="${56 + i * 12}" y="10" width="4" height="52" rx="2" fill="#D9A821" opacity=".7"/>`).join('') +
+      `<rect x="54" y="16" width="28" height="32" rx="6" fill="#C79412" stroke="#8F6408"/>` +
+      `<circle cx="63" cy="32" r="5" fill="url(#hw-gold)" stroke="#6E4C0B"/><circle cx="73" cy="32" r="5" fill="url(#hw-gold)" stroke="#6E4C0B"/>`;
     if (!inStudio) s += `<text x="45" y="94" text-anchor="middle" fill="#464E5D" font-family="sans-serif" font-size="8" font-weight="800">XT60</text>` +
       `<text x="28" y="110" text-anchor="middle" fill="#D92323" font-family="monospace" font-size="8" font-weight="800">+</text><text x="62" y="110" text-anchor="middle" fill="#17191E" font-family="monospace" font-size="8" font-weight="800">−</text>`;
     return { w: W, h: H, svg: s };
