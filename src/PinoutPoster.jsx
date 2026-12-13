@@ -124,7 +124,7 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
       /^(resistor|power-resistor-|diode-|zener-diode-|inductor|ldr|thermistor-ntc|ferrite-bead|varistor-mov|fuse-|flex-2p2|cell-18650|battery-)/.test(slug);
     const isServoRight = beh === 'servo' || /^(sg90-servo|mg996r)/.test(slug);
     const isBottomHeaderPart = !isAxialPart && !isServoRight && (
-      /^(dht22|dht11|bme280|hc-sr04|pir-hc-sr501|mpu6050|adxl345|mq-2|vl53l0x|ky040-rotary-encoder|ina219|max30102|tcs34725|ccs811|guva-s12sd-uv|a3144-hall|ds18b20|transistor-|lm7805|tl431|led-|capacitor|ceramic-cap-|electrolytic-cap-|film-cap-|tantalum-cap-|potentiometer|oled-ssd1306|rfid-rc522|sd-card-module|ft232r|hc-05|gps-neo6m|relay-1ch|relay-module-|sw-420-vibration|fc-37-rain|sensor-module-|display-module-)/.test(slug)
+      /^(dht22|dht11|bme280|hc-sr04|pir-hc-sr501|mpu6050|adxl345|mq-2|vl53l0x|ky040-rotary-encoder|ina219|max30102|tcs34725|ccs811|guva-s12sd-uv|a3144-hall|ds18b20|transistor-|lm7805|tl431|led-|capacitor|ceramic-cap-|electrolytic-cap-|film-cap-|tantalum-cap-|potentiometer|oled-ssd1306|rfid-rc522|sd-card-module|ft232r|hc-05|gps-neo6m|sw-420-vibration|fc-37-rain|sensor-module-|display-module-)/.test(slug)
     );
     let horiz = false, axial = isAxialPart && n === 2;
     if (!axial && !isServoRight) {

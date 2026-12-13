@@ -223,7 +223,7 @@ export function pcbFillOf(c) {
   const s = (c && c.slug) || '';
   if (/arduino-uno|arduino-nano|mega-2560|leonardo/.test(s)) return '#008187';
   if (/pi-pico|pico-w|pico-2|teensy|rp2040-zero/.test(s)) return '#0C7B3B';
-  if (/esp32|nodemcu|xiao|feather|metro|microbit|soil-capacitive|vl53l0x|oled|ds3231|rain/.test(s)) return '#1A1D23';
+  if (/esp32|nodemcu|xiao|feather|metro|microbit|soil-capacitive|vl53l0x|oled|rain/.test(s)) return '#1A1D23';
   if (/l298n|sim800l|ft232r|tb6612fng|redboard|max30102|sparkfun/.test(s)) return '#A11C21';
   if (/ina219|tcs34725|ccs811|guva|bme680|sht31|max3010/.test(s)) return '#4D297A';
   if (/stm32|hc-sr04|bme280|bmp280|mpu6050|relay|tp4056|rfid|gps|w5500|sd-card|pca9685|tm1637|hc-05|dht11|sw-420|adxl345|wemos|ina219|pir-hc-sr501/.test(s)) return /^(bme280|bmp280)/.test(s) ? '#4D297A' : '#154BA0';
@@ -406,7 +406,27 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
-  if (slug === 'esp32-devkit' || /^board-(esp32|seeed-xiao-esp|feather-esp32|esp8266-01)/.test(slug)) {
+  if (slug === 'esp-01' || /esp8266-01|esp-01/.test(slug)) {
+    // Bare ESP-01 module (CU radios audit): NO shield can, NO USB/regulator/buttons — exposed ESP8266EX QFN,
+    // SOIC-8 flash, silver crystal, gold monopole at far end, 2x4 DIP header at near end. (Was drawn as a full DevKit.)
+    const W = 150, H = 190;
+    let s = pcbBoard(W, H, 'hw-pcb-black', 6);
+    s += `<path d="M38 ${H - 52} V14 H56 V34 H74 V14 H92 V34 H112" fill="none" stroke="url(#hw-gold)" stroke-width="4" stroke-linecap="square"/>` +
+      (!inStudio ? `<text x="75" y="58" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="6.5" opacity=".8">AI-Cloud inside</text>` : '') +
+      `<rect x="45" y="68" width="60" height="44" rx="3" fill="#101319" stroke="#4D5462"/>` +
+      `<text x="75" y="94" text-anchor="middle" fill="#C8CFD9" font-family="monospace" font-size="8" font-weight="700">ESP8266EX</text>` +
+      icChip(48, 122, 54, 26, '25Q80', '', 4, 'soic') +
+      xtal(102, 84, 24, 9, '26M') +
+      smdLed(28, 124, '#FF453A', running, '') +
+      hdr(39, H - 28, 4, 18, false, 'male') + hdr(39, H - 12, 4, 18, false, 'male');
+    if (!inStudio) {
+      ['GND', 'GPIO2', 'CH_PD', 'RXD'].forEach((t, i) => { s += `<text x="${48 + i * 18}" y="186" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5" font-weight="700">${t}</text>`; });
+      ['GPIO0', 'RST', 'VCC', 'TXD'].forEach((t, i) => { s += `<text x="${48 + i * 18}" y="170" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5" font-weight="700">${t}</text>`; });
+    }
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'esp32-devkit' || /^board-(esp32|seeed-xiao-esp|feather-esp32)/.test(slug)) {
     const isS3 = /s3/.test(slug), isMini = /supermini|xiao/.test(slug), is01 = /esp8266-01/.test(slug);
     const W = 180, H = isMini ? 220 : 300;
     const traces = `<g stroke="#394150" stroke-width="1" fill="none" opacity=".6"><path d="M40 120 V220 M52 120 V236 M128 120 V236 M140 120 V220 M66 170 H114"/></g>`;
@@ -1446,7 +1466,7 @@ function buildHardwareCanvas(c, live = {}) {
     // Blue JD-VCC board, coherent variant (CU7): screw terminal LEFT edge, 3-pin header RIGHT edge (silk − + S),
     // Songle can centre with real print order, PC817 + driver strip along bottom, JD-VCC jumper with cap.
     const W = 200, H = 140;
-    const coilV = (String(specVal(c, 'coil') || '5').match(/\d+/) || ['5'])[0]; // was printing the whole "5 V, ~71 mA" spec string
+    const coilV = (String(specVal(c, 'coil') || '5').match(/\d+/) || ['5'])[0].padStart(2, '0'); // SRD-05VDC... print format (was printing the whole "5 V, ~71 mA" spec string)
     const on = Boolean(st.on);
     let s = pcbBoard(W, H, 'hw-pcb-blue', 7);
     s += hole(14, 14, 4) + hole(W - 34, 14, 4) + hole(14, H - 14, 4) + hole(W - 14, H - 14, 4);
@@ -1482,15 +1502,24 @@ function buildHardwareCanvas(c, live = {}) {
     // Iconic ribbed black/silver aluminum heatsink!
     s += `<rect x="54" y="18" width="102" height="58" rx="3" fill="#232730" stroke="#626A78" stroke-width="1.2"/>`;
     for (let i = 0; i < 8; i++) s += `<rect x="${60 + i * 12}" y="20" width="6" height="54" rx="1" fill="#464E5D"/>`;
-    s += `<text x="105" y="52" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="11" font-weight="800" opacity=".9">L298N</text>`;
-    // Left/Right blue motor output terminals + bottom 3-pin power terminal
+    // Heatsink is BLANK on real boards (no L298N print) — labels go on the terminals/header silkscreen instead
+    // Left/Right blue motor output terminals + bottom-left 3-pin power terminal (+12V GND +5V)
     s += screwBlock(8, 56, 2, true, '#1B68C4') + screwBlock(W - 30, 56, 2, true, '#1B68C4');
     s += screwBlock(26, H - 30, 3, false, '#1B68C4');
+    if (!inStudio) {
+      s += `<text x="32" y="52" text-anchor="middle" fill="#FFE3E3" font-family="monospace" font-size="6" font-weight="800">OUT1</text><text x="32" y="96" text-anchor="middle" fill="#FFE3E3" font-family="monospace" font-size="6" font-weight="800">OUT2</text>` +
+        `<text x="${W - 32}" y="52" text-anchor="middle" fill="#FFE3E3" font-family="monospace" font-size="6" font-weight="800">OUT4</text><text x="${W - 32}" y="96" text-anchor="middle" fill="#FFE3E3" font-family="monospace" font-size="6" font-weight="800">OUT3</text>` +
+        `<text x="34" y="${H - 34}" fill="#FFE3E3" font-family="monospace" font-size="5.5" font-weight="800">+12V</text><text x="52" y="${H - 34}" fill="#FFE3E3" font-family="monospace" font-size="5.5" font-weight="800">GND</text><text x="72" y="${H - 34}" fill="#FFE3E3" font-family="monospace" font-size="5.5" font-weight="800">+5V</text>`;
+    }
     // Two large black 220uF cylindrical electrolytic capacitors
     s += `<circle cx="74" cy="108" r="14" fill="#171A21" stroke="#68707E"/><circle cx="74" cy="108" r="10" fill="url(#hw-can-top)"/>` +
       `<circle cx="136" cy="108" r="14" fill="#171A21" stroke="#68707E"/><circle cx="136" cy="108" r="10" fill="url(#hw-can-top)"/>`;
-    // 6-pin logic header (ENA IN1 IN2 IN3 IN4 ENB)
-    s += hdr(96, H - 24, 6, 13, false, 'male');
+    // 6-pin logic header (ENA IN1 IN2 IN3 IN4 ENB) with jumper caps on ENA/ENB
+    s += hdr(96, H - 24, 6, 13, false, 'male') +
+      `<rect x="96" y="${H - 25}" width="11" height="11" rx="2" fill="#17191E"/><rect x="161" y="${H - 25}" width="11" height="11" rx="2" fill="#17191E"/>`;
+    if (!inStudio) ['ENA', 'IN1', 'IN2', 'IN3', 'IN4', 'ENB'].forEach((t, i) => {
+      s += `<text x="${96 + (i + 0.5) * 13}" y="${H - 28}" text-anchor="middle" fill="#FFE3E3" font-family="monospace" font-size="5" font-weight="800">${t}</text>`;
+    });
     return { w: W, h: H, svg: s };
   }
 
@@ -1500,7 +1529,7 @@ function buildHardwareCanvas(c, live = {}) {
     s += hdr(4, 16, 8, 16, true, 'cast') + hdr(W - 12, 16, 8, 16, true, 'cast');
     s += icChip(42, 42, 52, 68, 'TB6612', 'FNG', 12, 'soic');
     s += smd(56, 124, 24, 9, '#C88D48');
-    s += `<text x="68" y="28" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="8.5" font-weight="800">DUAL H-BRIDGE</text>`;
+    s += `<text x="68" y="28" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="8.5" font-weight="800">MOTOR DRIVER</text>`;
     return { w: W, h: H, svg: s };
   }
 
@@ -2106,16 +2135,35 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
+  if (slug === 'hc-06') {
+    // HC-06: silver shield can, NO KEY button, NO STATE pin, 4-pin header VCC TXD RXD GND
+    const W = 130, H = 190;
+    let s = pcbBoard(W, H, 'hw-pcb-blue', 6);
+    s += `<rect x="26" y="26" width="78" height="92" rx="4" fill="url(#hw-rf-can)" stroke="#68707E"/>` +
+      `<text x="65" y="66" text-anchor="middle" fill="#242933" font-family="monospace" font-size="10" font-weight="800">HC-06</text>` +
+      `<text x="65" y="82" text-anchor="middle" fill="#464E5D" font-family="monospace" font-size="6.5">BT 2.0 SPP SLAVE</text>` +
+      xtal(38, 132, 26, 10, '26M') +
+      smdLed(96, 140, '#FF453A', running, '');
+    if (!inStudio) ['VCC', 'TXD', 'RXD', 'GND'].forEach((t, i) => { s += `<text x="${44 + i * 17}" y="${H - 18}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="6" font-weight="700">${t}</text>`; });
+    s += hdr(36, H - 14, 4, 17, false, 'male');
+    return { w: W, h: H, svg: s };
+  }
+
   if (slug === 'hc-05') {
     const W = 148, H = 224;
     let s = pcbBoard(W, H, 'hw-pcb-blue', 6);
-    // Green HC-05 daughterboard soldered on blue carrier
+    // Green HC-05 daughterboard on blue carrier (ZS-040): antenna fingers at far end, BC417 + flash STACKED vertically,
+    // crystal beside BC417, KEY button + LED cluster just above the 6-pin header, 3.3V regulator on carrier.
     s += `<rect x="18" y="10" width="112" height="148" rx="4" fill="url(#hw-pcb-green)" stroke="#8AE8AE" stroke-width="1"/>` +
-      `<path d="M36 44 V18 H54 V38 H72 V18 H90 V38 H108 V18" fill="none" stroke="url(#hw-gold)" stroke-width="3"/>` +
-      icChip(32, 62, 38, 38, 'BC417', 'BT2.0', 6, 'qfn') +
-      icChip(84, 66, 32, 26, 'FLASH', '', 4, 'soic') +
-      xtal(56, 118, 32, 11, '26.0M');
-    s += tact(24, 172, 16, 16, '#1B1E24', 'KEY') + smdLed(106, 178, '#FF453A', running, 'LED');
+      `<path d="M52 40 V16 H66 V34 H80 V16 H94 V34" fill="none" stroke="url(#hw-gold)" stroke-width="3"/>` +
+      icChip(30, 52, 38, 38, 'BC417', 'BT2.0', 6, 'qfn') +
+      xtal(78, 58, 28, 10, '26.0M') +
+      icChip(34, 100, 32, 26, 'FLASH', '', 4, 'soic') +
+      `<rect x="104" y="148" width="26" height="16" rx="2" fill="url(#hw-ic)" stroke="#484E5A"/><text x="117" y="158" text-anchor="middle" fill="#AEB6C4" font-family="monospace" font-size="5">3.3</text>`;
+    s += tact(52, 170, 16, 16, '#1B1E24', 'KEY') + smdLed(92, 178, '#FF453A', running, '');
+    if (!inStudio) ['STATE', 'RXD', 'TXD', 'GND', 'VCC', 'KEY'].forEach((t, i) => {
+      s += `<text x="${32.5 + i * 17}" y="${H - 18}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="700">${t}</text>`;
+    });
     s += hdr(24, H - 14, 6, 17, false, 'male');
     return { w: W, h: H, svg: s };
   }
@@ -2163,53 +2211,99 @@ function buildHardwareCanvas(c, live = {}) {
   }
 
   if (slug === 'ds3231') {
+    // ZS-042 front (CU GPS audit): coin holder is on the UNDERSIDE — front shows DS3231 + AT24C32 + POWER LED,
+    // 6-pin header on left short edge (32K SQW SCL SDA VCC GND), 4 unpopulated pads on right edge.
     const W = 200, H = 128;
     let s = pcbBoard(W, H, 'hw-pcb-blue', 7);
-    s += hole(14, 14, 4) + hole(W - 14, 14, 4) + hole(14, H - 14, 4) + hole(W - 14, H - 14, 4);
-    // Large brushed-steel CR2032 coin holder on right
-    s += `<circle cx="144" cy="64" r="42" fill="#171A21" stroke="#68707E" stroke-width="1.5"/>` +
-      `<circle cx="144" cy="64" r="34" fill="url(#hw-can-top)" stroke="#7A8291"/>` +
-      `<text x="144" y="68" text-anchor="middle" fill="#2A303B" font-family="monospace" font-size="9.5" font-weight="800">CR2032</text>`;
-    s += icChip(30, 28, 48, 32, 'DS3231', 'SN', 8, 'soic') + icChip(36, 74, 34, 24, '24C32', '', 4, 'soic');
+    s += hole(24, 14, 4) + hole(W - 14, 14, 4) + hole(24, H - 14, 4) + hole(W - 14, H - 14, 4);
+    s += icChip(62, 26, 52, 34, 'DS3231', 'SN', 8, 'soic') + icChip(66, 74, 42, 26, '24C32', '', 4, 'soic');
+    s += smdLed(150, 40, '#FF453A', true, 'POWER');
     s += hdr(4, 24, 6, 13, true, 'male');
+    if (!inStudio) {
+      ['32K', 'SQW', 'SCL', 'SDA', 'VCC', 'GND'].forEach((t, i) => {
+        const cy = 24 + (i + 0.5) * 13;
+        s += `<text x="16" y="${cy}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="4.6" font-weight="700" transform="rotate(90 16 ${cy})">${t}</text>`;
+      });
+      ['SCL', 'SDA', 'VCC', 'GND'].forEach((t, i) => {
+        const cy = 34 + i * 18;
+        s += `<circle cx="188" cy="${cy}" r="3" fill="#C8CFD9" stroke="#6E7785" stroke-width="0.5"/><text x="182" y="${cy + 2}" text-anchor="end" fill="#DDEBFF" font-family="monospace" font-size="4.6" font-weight="700">${t}</text>`;
+      });
+    }
     return { w: W, h: H, svg: s };
   }
 
   if (slug === 'sx1278' || slug === 'sim800l' || slug === 'w5500' || slug === 'sd-card-module' || slug === 'ft232r') {
     const W = 160, H = 180;
     if (slug === 'w5500') {
+      // RJ45 MagJack FRONT face: dark opening + 8 gold contacts + LED lenses at upper corners; W5500 LQFP-48 marked WIZnet.
       let s = pcbBoard(W, H, 'hw-pcb-blue', 6);
       s += `<rect x="34" y="6" width="92" height="72" rx="4" fill="url(#hw-rf-can)" stroke="#626A78" stroke-width="1.4"/>` +
-        `<text x="80" y="44" text-anchor="middle" fill="#2A303B" font-family="monospace" font-size="9.5" font-weight="800">RJ45 MagJack</text>` +
-        `<rect x="44" y="14" width="12" height="8" rx="1" fill="#30D158"/><rect x="104" y="14" width="12" height="8" rx="1" fill="#FFD60A"/>` +
-        icChip(54, 96, 52, 52, 'W5500', 'TCP/IP', 8, 'qfp') + xtal(16, 114, 26, 10, '25M');
+        `<rect x="44" y="16" width="72" height="42" rx="2" fill="#101216"/>` +
+        [0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<rect x="${54 + i * 7.5}" y="20" width="3" height="13" fill="url(#hw-gold)"/>`).join('') +
+        `<rect x="46" y="18" width="9" height="6" rx="1" fill="#30D158"/><rect x="105" y="18" width="9" height="6" rx="1" fill="#FFD60A"/>` +
+        `<text x="80" y="70" text-anchor="middle" fill="#464E5D" font-family="monospace" font-size="6.5" font-weight="700">HR911105A</text>` +
+        icChip(54, 92, 52, 52, 'W5500', 'WIZnet', 12, 'qfp') + xtal(16, 114, 26, 10, '25M');
+      if (!inStudio) ['3V3', 'GND', 'CS', 'SCK', 'MOSI', 'MISO', 'INT', 'RST'].forEach((t, i) => {
+        s += `<text x="${27 + i * 15}" y="${H - 18}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="700">${t}</text>`;
+      });
+      s += hdr(20, H - 14, 8, 15, false, 'male');
       return { w: W, h: H, svg: s };
     }
     if (slug === 'sd-card-module') {
+      // HW-125 style: brushed-steel push-push socket (slot opening + gold contact row, no text on socket),
+      // 74LVC125A + AMS1117 labelled, 6-pin header bottom.
       let s = pcbBoard(W, H, 'hw-pcb-blue', 6);
       s += `<rect x="24" y="12" width="112" height="96" rx="4" fill="url(#hw-rf-can)" stroke="#626A78" stroke-width="1.4"/>` +
-        `<rect x="36" y="24" width="88" height="72" rx="2" fill="none" stroke="#6E7785" stroke-dasharray="5 3"/>` +
-        `<text x="80" y="64" text-anchor="middle" fill="#2A303B" font-family="monospace" font-size="11" font-weight="800">microSD</text>` +
-        icChip(36, 122, 42, 24, 'LVC125', '', 6, 'soic') + `<rect x="96" y="124" width="26" height="18" rx="2" fill="url(#hw-ic)"/>` +
+        `<rect x="124" y="28" width="9" height="64" rx="2" fill="#101216"/>` +
+        [0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<rect x="${38 + i * 11}" y="16" width="5" height="12" fill="url(#hw-gold)"/>`).join('') +
+        icChip(36, 122, 42, 24, 'LVC125', '', 6, 'soic') +
+        `<rect x="96" y="124" width="26" height="18" rx="2" fill="url(#hw-ic)"/><text x="109" y="135" text-anchor="middle" fill="#AEB6C4" font-family="monospace" font-size="6">1117</text>` +
         hdr(32, H - 14, 6, 16, false, 'male');
       return { w: W, h: H, svg: s };
     }
     if (slug === 'ft232r') {
+      // SparkFun FT232R Breakout 12731 (canonical): RED board, Micro-B, BLACK slide switch under USB (VCC/3.3V),
+      // SSOP-28 FT232RL, polyfuse F, castellated bottom pads RX GND RX-I TX-O 3.3V TX, TX/RX LEDs.
       let s = pcbBoard(W, H, 'hw-pcb-red', 6);
       s += usb(W / 2 - 20, -3, 40, 28, 'micro') +
-        icChip(46, 52, 68, 56, 'FT232RL', 'USB-UART', 10, 'soic') +
-        `<rect x="52" y="124" width="56" height="16" rx="2" fill="#E8B923" stroke="#8C6B08"/><text x="80" y="135" text-anchor="middle" fill="#2A2004" font-family="monospace" font-size="7.5" font-weight="800">3.3V / 5V</text>` +
-        smdLed(28, 72, '#FF9F0A', running, 'TX') + smdLed(28, 88, '#30D158', false, 'RX') +
-        hdr(32, H - 14, 6, 16, false, 'male');
+        `<rect x="68" y="28" width="24" height="12" rx="2" fill="#17191E"/><rect x="72" y="30" width="10" height="8" rx="1" fill="#454C59"/>` +
+        (!inStudio ? `<text x="64" y="37" text-anchor="end" fill="#FFE3E3" font-family="monospace" font-size="5.5" font-weight="700">3.3V</text><text x="96" y="37" fill="#FFE3E3" font-family="monospace" font-size="5.5" font-weight="700">VCC</text>` : '') +
+        icChip(48, 58, 64, 48, 'FT232RL', 'FTDI', 14, 'tssop') +
+        `<rect x="26" y="118" width="14" height="8" rx="2" fill="url(#hw-gold)"/><text x="33" y="124.5" text-anchor="middle" fill="#3B2906" font-family="monospace" font-size="5.5" font-weight="800">F</text>` +
+        smdLed(28, 72, '#FF9F0A', running, 'TX') + smdLed(28, 88, '#30D158', false, 'RX');
+      if (!inStudio) ['RX', 'GND', 'RX-I', 'TX-O', '3.3V', 'TX'].forEach((t, i) => {
+        s += `<text x="${40 + i * 16}" y="${H - 18}" text-anchor="middle" fill="#FFE3E3" font-family="monospace" font-size="5" font-weight="700">${t}</text>`;
+      });
+      s += hdr(32, H - 14, 6, 16, false, 'cast');
       return { w: W, h: H, svg: s };
     }
-    const isSim = slug === 'sim800l';
-    let s = pcbBoard(W, H, isSim ? 'hw-pcb-red' : 'hw-pcb-green', 6);
-    s += `<rect x="30" y="34" width="100" height="92" rx="4" fill="url(#hw-rf-can)" stroke="#626A78" stroke-width="1.3"/>` +
-      `<text x="80" y="76" text-anchor="middle" fill="#1C212B" font-family="monospace" font-size="11" font-weight="800">${isSim ? 'SIM800L' : 'Ra-02'}</text>` +
-      `<text x="80" y="94" text-anchor="middle" fill="#464E5D" font-family="monospace" font-size="8">${isSim ? 'GSM / GPRS' : 'SX1278 LoRa'}</text>` +
-      `<circle cx="122" cy="18" r="9" fill="url(#hw-gold)" stroke="#75520D"/><circle cx="122" cy="18" r="3" fill="#171A21"/>` +
-      hdr(4, 34, 6, 18, true, 'cast') + hdr(W - 12, 34, 6, 18, true, 'cast');
+    if (slug === 'sx1278') {
+      // Ra-02: BLACK can Ai-Thinker full etching, u.FL socket bottom edge + pigtail, castellated edge pads.
+      let s = pcbBoard(W, H, 'hw-pcb-black', 6);
+      s += `<rect x="30" y="30" width="100" height="100" rx="4" fill="#17191E" stroke="#3A4048" stroke-width="1.3"/>` +
+        `<text x="80" y="64" text-anchor="middle" fill="#E6ECF2" font-family="sans-serif" font-size="12" font-weight="800">Ra-02</text>` +
+        `<text x="80" y="80" text-anchor="middle" fill="#9DA3AD" font-family="sans-serif" font-size="8">Ai-Thinker</text>` +
+        `<text x="80" y="94" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="6.5">ISM:410-525MHz</text>` +
+        `<text x="80" y="106" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="6.5">PA:+16dBm LoRa/FSK/OOK</text>` +
+        `<circle cx="80" cy="166" r="8" fill="#C8CFD9" stroke="#7B8392"/><circle cx="80" cy="166" r="3.2" fill="#171A21"/>` +
+        `<path d="M87 168 C112 176 128 172 142 158" stroke="#17191E" stroke-width="3" fill="none" stroke-linecap="round"/>` +
+        hdr(4, 34, 6, 18, true, 'cast') + hdr(W - 12, 34, 6, 18, true, 'cast');
+      return { w: W, h: H, svg: s };
+    }
+    // SIM800L: silver SIMCom can (SIM800L + serial/QR, never "GSM/GPRS"), u.FL top corner, SIM holder, NET/PWR LEDs, bulk cap, 5-pin bottom header.
+    let s = pcbBoard(W, H, 'hw-pcb-red', 6);
+    s += `<rect x="26" y="30" width="96" height="88" rx="4" fill="url(#hw-rf-can)" stroke="#626A78" stroke-width="1.3"/>` +
+      `<text x="74" y="66" text-anchor="middle" fill="#1C212B" font-family="sans-serif" font-size="12" font-weight="800">SIM800L</text>` +
+      `<rect x="58" y="76" width="32" height="4" fill="#464E5D"/><rect x="58" y="82" width="22" height="4" fill="#464E5D"/>` +
+      `<rect x="96" y="74" width="16" height="16" fill="#17191E"/><rect x="99" y="77" width="4" height="4" fill="#E6ECF2"/><rect x="105" y="77" width="4" height="4" fill="#E6ECF2"/><rect x="99" y="83" width="4" height="4" fill="#E6ECF2"/>` +
+      `<circle cx="148" cy="16" r="7" fill="#C8CFD9" stroke="#7B8392"/><circle cx="148" cy="16" r="2.8" fill="#171A21"/>` +
+      `<rect x="134" y="64" width="20" height="32" rx="2" fill="#17191E" stroke="#3A4048"/>` +
+      smdLed(36, 132, '#FF453A', running, 'NET') + smdLed(84, 132, '#30D158', true, 'PWR') +
+      `<circle cx="132" cy="132" r="12" fill="#23262D" stroke="#68707E"/><rect x="126" y="122" width="12" height="4" fill="#9AA3B2"/>`;
+    if (!inStudio) ['VCC', 'GND', 'TXD', 'RXD', 'RST'].forEach((t, i) => {
+      s += `<text x="${48 + i * 20}" y="${H - 18}" text-anchor="middle" fill="#FFE3E3" font-family="monospace" font-size="6" font-weight="700">${t}</text>`;
+    });
+    s += hdr(28, H - 14, 5, 20, false, 'male');
     return { w: W, h: H, svg: s };
   }
 
