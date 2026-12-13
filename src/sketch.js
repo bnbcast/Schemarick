@@ -8,7 +8,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  var TYPE_WORDS = { int: 1, float: 1, long: 1, short: 1, unsigned: 1, signed: 1, void: 1, bool: 1, boolean: 1, char: 1, byte: 1, const: 1, static: 1, volatile: 1, uint8_t: 1, uint16_t: 1, uint32_t: 1, int8_t: 1, int16_t: 1, int32_t: 1, size_t: 1, double: 1, String: 1, Servo: 1, Stepper: 1, LiquidCrystal: 1, LiquidCrystal_I2C: 1, Adafruit_SSD1306: 1, U8G2: 1, DHT: 1, SoftwareSerial: 1, OneWire: 1, DallasTemperature: 1, IRrecv: 1, IRsend: 1, MFRC522: 1, Adafruit_NeoPixel: 1, PubSubClient: 1, WiFiClient: 1, EthernetClient: 1, StaticJsonDocument: 1, DynamicJsonDocument: 1, JsonDocument: 1, decode_results: 1, CRGB: 1, HardwareSerial: 1, File: 1, IPAddress: 1, WiFiServer: 1, HTTPClient: 1 };
+  var TYPE_WORDS = { int: 1, float: 1, long: 1, short: 1, unsigned: 1, signed: 1, void: 1, bool: 1, boolean: 1, char: 1, byte: 1, const: 1, static: 1, volatile: 1, uint8_t: 1, uint16_t: 1, uint32_t: 1, int8_t: 1, int16_t: 1, int32_t: 1, size_t: 1, double: 1, String: 1, Servo: 1, Stepper: 1, LiquidCrystal: 1, LiquidCrystal_I2C: 1, Adafruit_SSD1306: 1, Adafruit_BME280: 1, Adafruit_BMP280: 1, Adafruit_MCP23017: 1, Adafruit_PWMServoDriver: 1, U8G2: 1, DHT: 1, SoftwareSerial: 1, OneWire: 1, DallasTemperature: 1, IRrecv: 1, IRsend: 1, MFRC522: 1, Adafruit_NeoPixel: 1, PubSubClient: 1, WiFiClient: 1, EthernetClient: 1, StaticJsonDocument: 1, DynamicJsonDocument: 1, JsonDocument: 1, decode_results: 1, CRGB: 1, HardwareSerial: 1, File: 1, IPAddress: 1, WiFiServer: 1, HTTPClient: 1 };
   var TEMPLATE_NAMES = { StaticJsonDocument: 1, DynamicJsonDocument: 1, JsonDocument: 1 };
   function sketchError(line, msg) { var e = new Error(msg); e.line = line; e.sketch = true; return e; }
 
@@ -509,6 +509,126 @@
       numPixels: function () { return pixels.length; }
     };
   }
+  /* Adafruit_BME280 / Adafruit_BMP280: honest driver over the I2C bus model (chip-id check, calibration
+     readback, datasheet integer compensation — same algorithm the sim inverts to synthesize raw ADCs). */
+  function makeAdafruitBME280(api, isBmp) {
+    var addr = 0x76, cal = null, tfine = 0;
+    var idiv2 = function (a, b) { return Math.trunc(a / b); };
+    function rdRegs(reg, n) { if (!api.i2cWrite || api.i2cWrite(addr, [reg]) !== 0) return null; var b = api.i2cRead(addr, n); return b && b.length >= n ? b : null; }
+    function wrReg(reg, v) { return api.i2cWrite ? api.i2cWrite(addr, [reg, v & 255]) : 2; }
+    function u16le(r) { var b = rdRegs(r, 2); return b ? b[0] | (b[1] << 8) : 0; }
+    function s16le(r) { var v = u16le(r); return v >= 32768 ? v - 65536 : v; }
+    function s8at(r) { var b = rdRegs(r, 1); var v = b ? b[0] : 0; return v >= 128 ? v - 256 : v; }
+    function readTempC() {
+      var b = rdRegs(0xFA, 3); if (!b || !cal) return NaN;
+      var adcT = (b[0] << 12) | (b[1] << 4) | (b[2] >> 4);
+      var v1 = Math.trunc(adcT / 8) - cal.T1 * 2; v1 = idiv2(v1 * cal.T2, 2048);
+      var v2 = Math.trunc(adcT / 16) - cal.T1; v2 = idiv2(idiv2(v2 * v2, 4096) * cal.T3, 16384);
+      tfine = v1 + v2;
+      return idiv2(tfine * 5 + 128, 256) / 100;
+    }
+    return {
+      begin: function (a) {
+        if (a != null) addr = a;
+        var idB = rdRegs(0xD0, 1);
+        if (!idB || idB[0] !== (isBmp ? 0x58 : 0x60)) return false;
+        wrReg(0xE0, 0xB6); // soft reset
+        cal = {
+          T1: u16le(0x88), T2: s16le(0x8A), T3: s16le(0x8C),
+          P1: u16le(0x8E), P2: s16le(0x90), P3: s16le(0x92), P4: s16le(0x94), P5: s16le(0x96), P6: s16le(0x98), P7: s16le(0x9A), P8: s16le(0x9C), P9: s16le(0x9E),
+          H1: (rdRegs(0xA1, 1) || [0])[0], H2: s16le(0xE1), H3: s8at(0xE3),
+          H4: (s8at(0xE4) << 4) | ((rdRegs(0xE5, 1) || [0])[0] & 15),
+          H5: (s8at(0xE6) << 4) | ((rdRegs(0xE5, 1) || [0])[0] >> 4),
+          H6: s8at(0xE7)
+        };
+        wrReg(0xF2, 1); // ctrl_hum: osrs_h x1
+        wrReg(0xF4, 0x27); // ctrl_meas: osrs_t x1, osrs_p x1, normal
+        return true;
+      },
+      readTemperature: function () { return readTempC(); },
+      readPressure: function () {
+        if (!cal) return NaN;
+        readTempC();
+        var b = rdRegs(0xF7, 3); if (!b) return NaN;
+        var adcP = (b[0] << 12) | (b[1] << 4) | (b[2] >> 4);
+        var var1 = tfine - 128000;
+        var var2 = var1 * var1 * cal.P6;
+        var2 = var2 + ((var1 * cal.P5) * 131072);
+        var2 = var2 + (cal.P4 * 34359738368);
+        var1 = idiv2(var1 * var1 * cal.P3, 256) + (var1 * cal.P2 * 4096);
+        var1 = idiv2((140737488355328 + var1) * cal.P1, 8589934592);
+        if (!var1) return 0;
+        var var4 = 1048576 - adcP;
+        var4 = idiv2(((var4 * 2147483648) - var2) * 3125, var1);
+        var1 = idiv2(cal.P9 * idiv2(var4, 8192) * idiv2(var4, 8192), 33554432);
+        var2 = idiv2(cal.P8 * var4, 524288);
+        var4 = idiv2(var4 + var1 + var2, 256) + (cal.P7 * 16);
+        return var4 / 256;
+      },
+      readHumidity: function () {
+        if (!cal || isBmp) return NaN;
+        readTempC();
+        var b = rdRegs(0xFD, 2); if (!b) return NaN;
+        var adcH = (b[0] << 8) | b[1];
+        var var1 = tfine - 76800;
+        var var5 = idiv2(((adcH * 16384) - (cal.H4 * 1048576) - (cal.H5 * var1)) + 16384, 32768);
+        var var2 = idiv2(var1 * cal.H6, 1024);
+        var var3 = idiv2(var1 * cal.H3, 2048);
+        var var4 = idiv2(var2 * (var3 + 32768), 1024) + 2097152;
+        var2 = idiv2((var4 * cal.H2) + 8192, 16384);
+        var3 = var5 * var2;
+        var4 = idiv2(idiv2(var3, 32768) * idiv2(var3, 32768), 128);
+        var5 = var3 - idiv2(var4 * cal.H1, 16);
+        var5 = var5 < 0 ? 0 : var5;
+        var5 = var5 > 419430400 ? 419430400 : var5;
+        return idiv2(var5, 4096) / 1024;
+      },
+      readAltitude: function (seaLevel) {
+        var sl = seaLevel != null ? seaLevel : 1013.25;
+        return 44330 * (1 - Math.pow((this.readPressure() / 100) / sl, 0.1903));
+      }
+    };
+  }
+  /* Adafruit_MCP23017: shadowed IODIR/OLAT over the bus register model. */
+  function makeMCP23017(api) {
+    var addr = 0x20, iodir = [0xFF, 0xFF], olat = [0, 0];
+    function wr(r, v) { return api.i2cWrite ? api.i2cWrite(addr, [r, v & 255]) : 2; }
+    function rd(r) { if (!api.i2cWrite || api.i2cWrite(addr, [r]) !== 0) return 0; var b = api.i2cRead(addr, 1); return b && b.length ? b[0] : 0; }
+    return {
+      begin: function (a) {
+        if (a != null) addr = a;
+        if (wr(0x00, rd(0x00)) !== 0) return false; // probe: NACK when no device on the bus
+        iodir = [rd(0x00), rd(0x01)]; olat = [rd(0x14), rd(0x15)];
+        return true;
+      },
+      pinMode: function (pin, mode) { var bk = pin > 7 ? 1 : 0, bit = pin & 7; if (mode === 0) iodir[bk] |= (1 << bit); else iodir[bk] &= ~(1 << bit); wr(bk ? 0x01 : 0x00, iodir[bk]); },
+      digitalWrite: function (pin, val) { var bk = pin > 7 ? 1 : 0, bit = pin & 7; if (val) olat[bk] |= (1 << bit); else olat[bk] &= ~(1 << bit); wr(bk ? 0x15 : 0x14, olat[bk]); },
+      digitalRead: function (pin) { var bk = pin > 7 ? 1 : 0, bit = pin & 7; return (rd(bk ? 0x13 : 0x12) >> bit) & 1; },
+      readGPIO: function (bank) { return rd(bank ? 0x13 : 0x12); },
+      writeGPIO: function (bank, v) { olat[bank] = v & 255; wr(bank ? 0x15 : 0x14, olat[bank]); }
+    };
+  }
+  /* Adafruit_PWMServoDriver (PCA9685): MODE1 AI-on + PRESCALE programming over the bus model. */
+  function makePWMServo(api) {
+    var addr = 0x40, freqHz = 50;
+    function wr(r, v) { return api.i2cWrite ? api.i2cWrite(addr, [r, v & 255]) : 2; }
+    function rd(r) { if (!api.i2cWrite || api.i2cWrite(addr, [r]) !== 0) return 0; var b = api.i2cRead(addr, 1); return b && b.length ? b[0] : 0; }
+    var self = {
+      begin: function (a) { if (a != null) addr = a; return wr(0x00, 0x20) === 0; }, // MODE1: AI on, awake
+      setPWMFreq: function (f) {
+        freqHz = f;
+        var prescale = Math.round(25000000 / (4096 * f)) - 1;
+        var old = rd(0x00);
+        wr(0x00, (old & 0x7F) | 0x10); // sleep during prescale write
+        wr(0xFE, prescale);
+        wr(0x00, old);
+      },
+      setPWM: function (ch, on, off) { if (api.i2cWrite) api.i2cWrite(addr, [0x06 + 4 * ch, on & 255, (on >> 8) & 255, off & 255, (off >> 8) & 255]); },
+      setPin: function (ch, val, invert) { if (invert) this.setPWM(ch, 4095 - val, 4095); else this.setPWM(ch, 0, val); },
+      writeMicroseconds: function (ch, us) { this.setPWM(ch, 0, Math.round(us * freqHz * 4096 / 1000000)); }
+    };
+    return self;
+  }
   var LIB_FACTORIES = {
     Servo: function (api) {
       var pin = -1, deg = 90;
@@ -575,6 +695,10 @@
       return { begin: function () {}, sendNEC: function (code) { lg('NEC ' + code); }, sendSony: function (code) { lg('SONY ' + code); }, sendRC5: function (code) { lg('RC5 ' + code); }, sendRaw: function () {}, mark: function () {}, space: function () {} };
     },
     MFRC522: function (api, args) { return makeMFRC522Inst(api, args && args[0], args && args[1]); },
+    Adafruit_BME280: function (api) { return makeAdafruitBME280(api, false); },
+    Adafruit_BMP280: function (api) { return makeAdafruitBME280(api, true); },
+    Adafruit_MCP23017: function (api) { return makeMCP23017(api); },
+    Adafruit_PWMServoDriver: function (api) { return makePWMServo(api); },
     Adafruit_NeoPixel: function (api, args) { return makeNeoPixel(api, +args[0] || 0); },
     PubSubClient: function (api) {
       return {
@@ -1206,6 +1330,10 @@
     LiquidCrystal: { header: 'LiquidCrystal.h', desc: 'HD44780 character LCD (parallel wiring). Printed text appears on the LCD in the scene.' },
     LiquidCrystal_I2C: { header: 'LiquidCrystal_I2C.h', desc: 'HD44780 LCD over a PCF8574 I2C backpack. init/begin, setCursor and print work as on hardware.' },
     Adafruit_SSD1306: { header: 'Adafruit_SSD1306.h', desc: 'SSD1306 OLED graphics display. print/setCursor text renders onto the OLED in the scene.' },
+    Adafruit_BME280: { header: 'Adafruit_BME280.h', desc: 'BME280/BMP280 environmental sensor over the I2C bus model: begin() checks chip ID, readTemperature/Pressure/Humidity apply the datasheet compensation to live registers.' },
+    Adafruit_BMP280: { header: 'Adafruit_BMP280.h', desc: 'BMP280 pressure sensor over the I2C bus model (chip ID 0x58 check, temperature/pressure compensation).' },
+    Adafruit_MCP23017: { header: 'Adafruit_MCP23017.h', desc: 'MCP23017 16-bit IO expander over the I2C bus model: pinMode/digitalWrite/digitalRead drive the register file.' },
+    Adafruit_PWMServoDriver: { header: 'Adafruit_PWMServoDriver.h', desc: 'PCA9685 16-channel PWM over the I2C bus model: begin/setPWMFreq/setPWM program MODE1, PRESCALE and LEDn registers.' },
     U8G2: { header: 'U8g2lib.h', desc: 'U8g2 monochrome OLED library. drawStr/print render onto the OLED in the scene.' },
     DHT: { header: 'DHT.h', desc: 'DHT11/DHT22 temperature + humidity. readTemperature/readHumidity return the scene sensor values.' },
     Wire: { header: 'Wire.h', desc: 'I2C master. beginTransmission/write/endTransmission route bytes to scene I2C devices.' },
