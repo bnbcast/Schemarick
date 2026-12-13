@@ -240,13 +240,17 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
     /* --- LAYOUT M: Mixed-edge parts (pins on 3+ edges or interior: L298N, relay, TFmini, RC522) ---
        Dots land on the DRAWN pads via renderHardwareLayout's exact box; tags dispatch by nearest edge. */
     const edgeOf = (r) => {
+      // Two-column DIP parts: end pins are SIDE pins, not top/bottom — nearest-edge misclassifies
+      // rows near the ends and routes their tags across the chip. Classify by column instead.
+      const fx0 = r.rx / simW;
+      if ((fx0 < 0.4 || fx0 > 0.6) && pinPos.every((q) => { const qf = q.rx / simW; return qf < 0.4 || qf > 0.6; })) return fx0 < 0.5 ? 'left' : 'right';
       const d = [['left', r.rx / simW], ['right', 1 - r.rx / simW], ['top', r.ry / simH], ['bottom', 1 - r.ry / simH]];
       return d.reduce((a, b) => (b[1] < a[1] ? b : a))[0];
     };
     const edgesUsed = withPos.length >= 4 ? new Set(withPos.map(edgeOf)) : new Set();
     const isMixedEdgePart = !axial && !isServoRight && ((withPos.length >= 4 && (
-      /^(l298n-module|relay-1ch|relay-2ch|relay-4ch|relay-module-|tfmini-s|rfid-rc522|sensor-module-(tfmini|rfid)|oled-ssd1306|sh1106-oled|display-module-[^/]*oled|actuator-module-[^/]*oled|sensor-module-[^/]*oled|lcd-16x2|display-module-[^/]*lcd|actuator-module-[^/]*lcd|arduino-nano|arduino-nano-every|scd41-co2-sensor|bh1750-lux-sensor|mlx90614-ir-thermometer|as5600-rotary-encoder|vs1838b-ir-receiver|ina3221-power-monitor|mcp3008-adc|mt3608-boost-module|ams1117-33-module|bss138-level-shifter|nrf24l01-module|hc-12-module|a4988-stepper-driver|stlink-v2-programmer|cp2102-usb-ttl|tp5100-charger-module|gc9a01-round-tft|max31865-pt100|pn532-nfc-module|max98357a-amplifier|inmp441-i2s-mic|usb-c-pd-trigger|bms-2s-protection|xt60-connector|vl53l4cd|gps-neo6m|sensor-module-gps|max31855|sensor-module-max31855|mq-135|mq-7|soil-resistive-module|jsn-sr04t|digital-multimeter|logic-analyzer-8ch|pcf8574-expander|mpu9250|ili9341-tft|st7789-tft|aht20|veml7700|ads1115|hx711|acs712|dso138-oscilloscope|xl4015-buck-module|ch340-usb-ttl|ds1302-rtc-module|as608-fingerprint|pam8403-amplifier|max485-module|irf520-mosfet-module)/.test(slug) || edgesUsed.size >= 3))
-      || (withPos.length >= 3 && /^(a3144-hall|sw-420-vibration|sensor-module-(vibration|tilt))/.test(slug)));
+      /^(l298n-module|relay-1ch|relay-2ch|relay-4ch|relay-module-|tfmini-s|rfid-rc522|sensor-module-(tfmini|rfid)|oled-ssd1306|sh1106-oled|display-module-[^/]*oled|actuator-module-[^/]*oled|sensor-module-[^/]*oled|lcd-16x2|display-module-[^/]*lcd|actuator-module-[^/]*lcd|arduino-nano|arduino-nano-every|scd41-co2-sensor|bh1750-lux-sensor|mlx90614-ir-thermometer|as5600-rotary-encoder|vs1838b-ir-receiver|ina3221-power-monitor|mcp3008-adc|mt3608-boost-module|ams1117-33-module|bss138-level-shifter|nrf24l01-module|hc-12-module|a4988-stepper-driver|stlink-v2-programmer|cp2102-usb-ttl|tp5100-charger-module|gc9a01-round-tft|max31865-pt100|pn532-nfc-module|max98357a-amplifier|inmp441-i2s-mic|usb-c-pd-trigger|bms-2s-protection|xt60-connector|vl53l4cd|soil-capacitive|power-transformer|tb6612fng|fc-37-rain|ina219|ina226-power-monitor|gps-neo6m|sensor-module-gps|max31855|sensor-module-max31855|mq-135|mq-7|soil-resistive-module|jsn-sr04t|digital-multimeter|logic-analyzer-8ch|pcf8574-expander|mpu9250|ili9341-tft|st7789-tft|aht20|veml7700|ads1115|hx711|acs712|dso138-oscilloscope|xl4015-buck-module|ch340-usb-ttl|ds1302-rtc-module|as608-fingerprint|pam8403-amplifier|max485-module|irf520-mosfet-module)/.test(slug) || edgesUsed.size >= 3))
+      || (withPos.length >= 3 && /^(a3144-hall|sw-420-vibration|sensor-module-(vibration|tilt)|soil-capacitive|ds18b20-waterproof)/.test(slug)));
     if (isMixedEdgePart) {
       const nat = hardwareNativeSize(c);
       const scaleH = Math.min(230, Math.max(160, nat.h * 1.18));

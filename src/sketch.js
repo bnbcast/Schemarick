@@ -925,5 +925,59 @@
     return { compile: compile, begin: begin, tick: tick, funcNames: function () { return Object.keys(funcs); } };
   }
 
-  return { tokenize: tokenize, parse: parse, createRunner: createRunner, fmtVal: fmtVal };
+  /* Library source viewer (batch 38): Ctrl+click a library/type/global in the editor to see the
+     exact in-app implementation that executes the sketch's calls, plus its method surface. */
+  var LIBRARY_INFO = {
+    Servo: { header: 'Servo.h', desc: 'Positional servo control. attach(pin) binds a PWM output; write(deg) drives the horn to 0–180°.' },
+    Stepper: { header: 'Stepper.h', desc: 'Stepper motor driver. step(n) rotates by n steps; setSpeed sets the rate.' },
+    LiquidCrystal: { header: 'LiquidCrystal.h', desc: 'HD44780 character LCD (parallel wiring). Printed text appears on the LCD in the scene.' },
+    LiquidCrystal_I2C: { header: 'LiquidCrystal_I2C.h', desc: 'HD44780 LCD over a PCF8574 I2C backpack. init/begin, setCursor and print work as on hardware.' },
+    Adafruit_SSD1306: { header: 'Adafruit_SSD1306.h', desc: 'SSD1306 OLED graphics display. print/setCursor text renders onto the OLED in the scene.' },
+    U8G2: { header: 'U8g2lib.h', desc: 'U8g2 monochrome OLED library. drawStr/print render onto the OLED in the scene.' },
+    DHT: { header: 'DHT.h', desc: 'DHT11/DHT22 temperature + humidity. readTemperature/readHumidity return the scene sensor values.' },
+    Wire: { header: 'Wire.h', desc: 'I2C master. beginTransmission/write/endTransmission route bytes to scene I2C devices.' },
+    SPI: { header: 'SPI.h', desc: 'SPI master. transfer() echoes the outgoing byte (loopback model).' },
+    EEPROM: { header: 'EEPROM.h', desc: 'Emulated EEPROM storage (in-memory; resets with the scene).' },
+    SoftwareSerial: { header: 'SoftwareSerial.h', desc: 'Software UART on any pins. Output appears in the Serial monitor.' },
+    OneWire: { header: 'OneWire.h', desc: '1-Wire protocol stub (reset acknowledged, reads return idle bus).' },
+    DallasTemperature: { header: 'DallasTemperature.h', desc: 'DS18B20 thermometer. getTempC returns the scene temperature.' },
+    IRrecv: { header: 'IRremote.h', desc: 'IR receiver stub — no carrier signal in the scene, decode() stays false.' },
+    IRsend: { header: 'IRremote.h', desc: 'IR transmitter. Sends are logged to the Serial monitor.' },
+    MFRC522: { header: 'MFRC522.h', desc: 'RFID reader stub — no card is present in the scene.' },
+    Adafruit_NeoPixel: { header: 'Adafruit_NeoPixel.h', desc: 'WS2812 addressable LEDs. setPixelColor + show() light the strip in the scene.' },
+    FastLED: { header: 'FastLED.h', desc: 'WS2812/SK6812 driver. addLeds(CRGB array) + show() light the strip in the scene.' },
+    CRGB: { header: 'FastLED.h', desc: 'RGB colour value for FastLED (r/g/b fields and named constants).' },
+    WiFi: { header: 'WiFi.h', desc: 'ESP8266/ESP32 WiFi stub — reports connected with a demo IP (no real network).' },
+    PubSubClient: { header: 'PubSubClient.h', desc: 'MQTT client stub — publish/subscribe are logged to the Serial monitor.' },
+    StaticJsonDocument: { header: 'ArduinoJson.h', desc: 'ArduinoJson document. serializeJson(doc, Serial) prints real JSON to the monitor.' },
+    Keyboard: { header: 'Keyboard.h', desc: 'USB HID keyboard stub (Leonardo-class). Keystrokes are logged.' },
+    Mouse: { header: 'Mouse.h', desc: 'USB HID mouse stub. Moves/clicks are logged.' },
+    BLEDevice: { header: 'BLEDevice.h', desc: 'BLE central stub (ESP32) — calls are inert in the scene.' },
+    SD: { header: 'SD.h', desc: 'SD card stub — open() returns an inert file handle.' },
+    Serial: { header: 'HardwareSerial', desc: 'Hardware UART to the Serial monitor (core built-in, shown for reference).' }
+  };
+  var LIBRARY_NAMES = Object.keys(LIB_FACTORIES).concat(['U8G2', 'Wire', 'SPI', 'EEPROM', 'FastLED', 'CRGB', 'WiFi', 'Keyboard', 'Mouse', 'BLEDevice', 'SD', 'SPIFFS', 'LittleFS', 'Serial', 'DynamicJsonDocument', 'JsonDocument']);
+  function librarySource(rawName) {
+    if (!rawName) return null;
+    var name = String(rawName).replace(/\.h$/, '');
+    var factory = LIB_FACTORIES[name] || null;
+    if (!factory && name.indexOf('U8G2') === 0) factory = function (api) { return makeU8g2(api); };
+    var dummyApi = new Proxy({}, { get: function (t, p) { return function () { return 0; }; } });
+    var globals = null;
+    try { globals = buildLibGlobals(dummyApi); } catch (e) { globals = null; }
+    var isGlobal = !!(globals && name in globals);
+    if (!factory && !isGlobal) return null;
+    var inst = null;
+    try { inst = factory ? factory(dummyApi, []) : globals[name]; } catch (e) { inst = null; }
+    var methods = [];
+    if (inst) { try { methods = Object.keys(inst).filter(function (k) { return typeof inst[k] === 'function'; }).sort(); } catch (e) { methods = []; } }
+    var info = LIBRARY_INFO[name] || (name.indexOf('U8G2') === 0 ? LIBRARY_INFO.U8G2 : null) || {};
+    return {
+      name: name, header: info.header || (name + '.h'), desc: info.desc || '',
+      kind: isGlobal && !factory ? 'global' : 'library', methods: methods,
+      source: isGlobal && !factory ? buildLibGlobals.toString() : factory.toString()
+    };
+  }
+
+  return { tokenize: tokenize, parse: parse, createRunner: createRunner, fmtVal: fmtVal, librarySource: librarySource, LIBRARY_NAMES: LIBRARY_NAMES };
 });

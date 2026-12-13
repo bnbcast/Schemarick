@@ -1841,9 +1841,9 @@
     setPos('sg90-servo', [[116, 69], [118, 72], [116, 74]]); // JR connector sockets (SIG VCC GND), 0.8-scaled group; art300x210→sim140x100
     setPos('mg996r', [[155, 88], [157, 91], [155, 94]]); // JR connector sockets; art300x210→sim170x118
     setPos('stepper-28byj48', [[224, 57], [226, 69], [228, 81], [230, 93], [232, 105], [234, 117], [236, 128]]); // ULN2003 header centres after the art's rotate(-9) group; art=sim 264x168
-    setPos('dc-motor', [[14, 30], [14, 64]]); // rear copper lugs M+ M− (was x=0 edge)
-    setPos('led-5mm', [[52, 87], [68, 83]]); // contain-fit lead centres (was splayed ±12px outside leads)
-    setPos('led-rgb-5mm', [[38, 85], [50, 85], [62, 85], [73, 85]]); // contain-fit lead centres R C− G B
+    setPos('dc-motor', [[13, 23], [13, 65]]); // rear copper lugs M+ M− canonical fractions (Studio contain remap applies)
+    setPos('led-5mm', [[47, 87], [73, 83]]); // canonical lead fractions (Studio contain remap applies)
+    setPos('led-rgb-5mm', [[24, 85], [43, 85], [62, 85], [82, 85]]); // canonical lead fractions R C− G B
     setPos('buzzer-active', [[28, 67], [82, 67]]); setPos('buzzer-passive', [[28, 67], [82, 67]]); // can leads fracs .25/.75
     setPos('ws2812b', [[26, 49], [123, 49], [123, 99], [26, 99]]); // side terminal pads VDD DIN GND DOUT; art=sim 148x148
     setPos('ams1117-33-module', [[25, 82], [51, 82], [77, 82], [103, 82]]); // bottom header centres (was drifting +3)
@@ -1871,7 +1871,15 @@
       var east3 = e2.pins.filter(function (p) { return p.pos && p.pos[0] >= e2.sim.w / 2; }).sort(function (a, b) { return a.pos[1] - b.pos[1]; });
       west3.forEach(function (p, i3) { p.pos[0] = Math.round(wFx * e2.sim.w); p.pos[1] = ly3(i3); });
       east3.forEach(function (p, i3) { p.pos[0] = Math.round(eFx * e2.sim.w); p.pos[1] = ly3(i3); }); }
-    dipRows('ne555', 4); dipRows('sn74hc595', 8); dipRows('74hc165', 8); dipRows('l293d', 8); dipRows('24c02', 4); dipRows('mcp23017', 14);
+    dipRows('ne555', 4); dipRows('sn74hc595', 8); dipRows('74hc165', 8); dipRows('l293d', 8); dipRows('24c02', 4); dipRows('mcp23017', 14); dipRows('lm358', 4); dipRows('lm393', 4);
+    /* Batch 39 poster re-audit minors: dots onto drawn pad centres (TFmini JST, HC-SR04 header, VS1838B legs, varistor tips, XT60 wire ends, VL53 holes, OLED pin rects). */
+    setPos('tfmini-s', [[86, 64], [97, 64], [108, 64], [119, 64]]);
+    setPos('hc-sr04', [[58, 97], [70, 97], [82, 97], [94, 97]]);
+    setPos('vs1838b-ir-receiver', [[16, 79], [32, 79], [48, 79]]);
+    setPos('varistor-mov', [[56, 75], [94, 75]]);
+    setPos('xt60-connector', [[28, 112], [62, 112]]);
+    ['vl53l0x', 'vl53l1x', 'vl53l4cd'].forEach(function (s2) { var e2 = bySlug[s2]; if (e2) e2.pins.forEach(function (p) { if (p.pos) p.pos[1] = 106; }); });
+    ['oled-ssd1306', 'sh1106-oled'].forEach(function (s2) { var e2 = bySlug[s2]; if (e2) e2.pins.forEach(function (p) { if (p.pos) p.pos[1] = 9; }); });
     setPos('mcp3008-adc', [[39, 26], [39, 41], [39, 57], [39, 72], [39, 88], [39, 104], [39, 119], [39, 135], [97, 135], [97, 119], [97, 104], [97, 88], [97, 72], [97, 57], [97, 41], [97, 26]]);
     if (bySlug['board-atmega328p']) bySlug['board-atmega328p'].pins.forEach(function (p) { if (p.pos) p.pos[0] = p.pos[0] < 68 ? 44 : 92; }); // DIP lead centres fx .327/.673
     setPos('capacitor', [[50, 86], [83, 80]]);
@@ -2683,7 +2691,7 @@
           if (/NEMA17/.test(mo[0])) em.pins = [['A+','A+','power','Coil A +',44,131],['A-','A-','power','Coil A −',40,141],['B+','B+','power','Coil B +',51,150],['B-','B-','power','Coil B −',58,156]].map(function (a) { return P(a); }); // contain-fit mapped wire tips (template sim 264x168 vs art 240x190)
           if (/coin/i.test(mo[0])) em.pins = em.pins.map(function (pp, pi) { return P([pp.id, pp.id === 'M+' ? '+' : pp.id === 'M-' ? '−' : pp.name, pp.type, pp.desc, pi === 0 ? 123 : 123, pi === 0 ? 33 : 57]); }); // coin leads exit EAST
           if (/5015/.test(mo[0])) em.pins = em.pins.map(function (pp, pi) { return P([pi === 0 ? '+' : '−', pp.name, pp.type, pp.desc, pi === 0 ? 60 : 66, 88]); }); // blower wire tips at south edge
-          if (/130 toy/.test(mo[0])) em.pins = em.pins.map(function (pp, pi) { return P([pp.id, pp.name, pp.type, pp.desc, 14, pi === 0 ? 28 : 62]); }); // 130-motor rear lugs
+          if (/130 toy/.test(mo[0])) em.pins = em.pins.map(function (pp, pi) { return P([pp.id, pp.name, pp.type, pp.desc, 13, pi === 0 ? 28 : 65]); }); // 130-motor rear lugs (canonical fractions)
           out.push(em);
         });
       });

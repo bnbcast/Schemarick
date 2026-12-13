@@ -956,8 +956,9 @@ function DatasheetCard({ ds, status, name, specs }) {
       </header>
       {specs.length > 0 && (
         <div className="ds-summary-line">
-          {specs.slice(0, 4).map(([k, v], i) => (
-            <span key={k}><b>{k}:</b> {v}{i < Math.min(4, specs.length) - 1 ? ' · ' : ''}</span>
+          <span style={{ fontWeight: 700, color: 'var(--text-1)' }}>Full specifications:</span>{' '}
+          {specs.map(([k, v], i) => (
+            <span key={k + i}><b>{k}:</b> {v}{i < specs.length - 1 ? ' · ' : ''}</span>
           ))}
         </div>
       )}
@@ -990,7 +991,17 @@ function DatasheetCard({ ds, status, name, specs }) {
           </div>
         </div>
       )}
-      <p className="ds-print-link">Datasheet: {url}{verifiedTxt ? ' · ' + verifiedTxt : ''}</p>
+      {status === 'pdf' && url && (
+        <div className="ds-unavailable">
+          <span>More sources for this datasheet:</span>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            <a className="btn btn-sm" href={allDatasheetUrl(name)} target="_blank" rel="noopener noreferrer">AllDatasheet <Icon name="external" size={12} /></a>
+            <a className="btn btn-sm" href={octopartUrl(name)} target="_blank" rel="noopener noreferrer">Octopart <Icon name="external" size={12} /></a>
+            <a className="btn btn-sm" href={pdfSearchUrl(name)} target="_blank" rel="noopener noreferrer">PDF Search <Icon name="external" size={12} /></a>
+          </div>
+        </div>
+      )}
+      <p className="ds-print-link2">Datasheet: <a href={url || allDatasheetUrl(name)} target="_blank" rel="noopener noreferrer">{url || allDatasheetUrl(name)}</a>{verifiedTxt ? ' · ' + verifiedTxt : ''} <button type="button" className="btn btn-sm" style={{ marginLeft: 8 }} onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(url || allDatasheetUrl(name)); }}>Copy link</button></p>
     </section>
   );
 }

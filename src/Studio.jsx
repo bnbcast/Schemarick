@@ -4,7 +4,7 @@ import '../learn.js';
 import './sketch.js';
 import './studio-sim.js';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { HARDWARE_DEFS, renderHardwareLayout, renderHardwareSvg, pcbFillOf } from './hardware-art.js';
+import { HARDWARE_DEFS, renderHardwareLayout, renderHardwareSvg, hardwareNativeSize, pcbFillOf } from './hardware-art.js';
 import { Icon } from './icons.jsx';
 
 const BASE_NOSLASH = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
@@ -287,6 +287,43 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [codeTitle, setCodeTitle] = useState('main.ino');
   const [bump, setBump] = useState(0);
   const [sketchErr, setSketchErr] = useState('');
+  const [libView, setLibView] = useState(null);
+  /* Ctrl/Cmd+click a library name in the editor → view its in-app source (batch 38). Resolves
+     #include lines, library types/globals, declared object variables, and member calls (obj.method). */
+  function libWordAt(text, pos) {
+    let a = pos, b = pos;
+    while (a > 0 && /[A-Za-z0-9_]/.test(text[a - 1])) a--;
+    while (b < text.length && /[A-Za-z0-9_]/.test(text[b])) b++;
+    return b > a ? text.slice(a, b) : '';
+  }
+  function resolveLibraryAt(text, pos) {
+    const lineStart = text.lastIndexOf('\n', pos - 1) + 1;
+    const lineEnd = text.indexOf('\n', pos) < 0 ? text.length : text.indexOf('\n', pos);
+    const line = text.slice(lineStart, lineEnd);
+    const inc = line.match(/#\s*include\s*[<"]([^>"]+)[>"]/);
+    if (inc && pos >= lineStart + line.indexOf(inc[1]) && pos <= lineStart + line.indexOf(inc[1]) + inc[1].length + 1) return inc[1].replace(/\.h$/, '');
+    const word = libWordAt(text, pos);
+    if (!word) return null;
+    const varTypes = {};
+    const declRe = /(?:^|\n)[ \t]*([A-Za-z_][A-Za-z0-9_]*)[ \t]+\**[ \t]*([A-Za-z_][A-Za-z0-9_]*)[ \t]*(?=[;(=\[])/g;
+    let m;
+    while ((m = declRe.exec(text))) varTypes[m[2]] = m[1];
+    const before = text.slice(Math.max(0, pos - word.length - 48), pos - word.length);
+    const mm = before.match(/([A-Za-z_][A-Za-z0-9_]*)[ \t]*\.[ \t]*$/);
+    if (mm && varTypes[mm[1]]) return varTypes[mm[1]];
+    if (varTypes[word]) return varTypes[word];
+    if (word.indexOf('U8G2') === 0) return word;
+    if (SK.LIBRARY_NAMES && SK.LIBRARY_NAMES.indexOf(word) !== -1) return word;
+    return null;
+  }
+  function openLibraryAt(text, pos) {
+    const lib = resolveLibraryAt(text, pos);
+    if (!lib || !SK.librarySource) return false;
+    const info = SK.librarySource(lib);
+    if (!info) return false;
+    setLibView(info);
+    return true;
+  }
   const taRef = useRef(null), hlRef = useRef(null);
   const hlCodeRef = useRef(null), numsInnerRef = useRef(null), composingRef = useRef(false);
   const codeHistRef = useRef({ undo: [], redo: [], last: 0 });
@@ -347,9 +384,28 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
 
   /* ---------- geometry / defs ---------- */
   function compDef(slug) { return SIM.compDef(slug); }
+  /* Shared fit decision (batch 39): compVisual stretches board-like parts, contains everything else.
+     pinLocal maps canonical pos fractions through the SAME box so dots + wire endpoints land on pads. */
+  const _natCache = new Map();
+  function natSizeFor(c) { let v = _natCache.get(c.slug); if (!v) { v = hardwareNativeSize(c); _natCache.set(c.slug, v); } return v; }
+  function studioIsStretch(c) {
+    const beh = (c.sim && c.sim.behavior) || '';
+    return beh === 'controller' || beh === 'oled' || beh === 'lcd' || beh === 'relay' || beh === 'gps' ||
+      /^(hc-sr04|pir-hc-sr501|bme280|mpu6050|adxl345|vl53l0x|ina219|max30102|tcs34725|ccs811|pms5003|mh-z19b|fc-37-rain|guva-s12sd-uv|sw-420-vibration|ky040-rotary-encoder|mq-2|l298n-module|tb6612fng|pca9685|max7219|tm1637|tp4056|hc-05|hc-06|tfmini-s|esp-01|rfid-rc522|ds3231|sx1278|sim800l|w5500|sd-card-module|ft232r|board-|sensor-module-|display-module-|relay-module-)/.test(c.slug);
+  }
   function pinLocal(def, pinId) {
     const pin = def.pins.find((p) => p.id === pinId);
-    if (pin && pin.pos) return pin.pos.slice();
+    if (pin && pin.pos) {
+      if (!studioIsStretch(def.c)) {
+        const nat = natSizeFor(def.c);
+        if (nat && nat.w && nat.h) {
+          const sc = Math.min(def.w / nat.w, def.h / nat.h);
+          const bw = nat.w * sc, bh = nat.h * sc;
+          return [(def.w - bw) / 2 + (pin.pos[0] / def.w) * bw, (def.h - bh) / 2 + (pin.pos[1] / def.h) * bh];
+        }
+      }
+      return pin.pos.slice();
+    }
     const idx = Math.max(0, def.pins.findIndex((p) => p.id === pinId));
     const leftCount = Math.ceil(def.pins.length / 2);
     if (idx < leftCount) return [0, (idx + 1) * def.h / (leftCount + 1)];
@@ -881,8 +937,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       return `<g class="comp-body${selCls}" data-inst="${inst.id}" transform="${compTransform(inst)}" tabindex="0" role="group" aria-roledescription="part" aria-label="${esc(c.name)}, reference ${esc(inst.k)}${sel ? ', selected' : ''}"${shadowAttr}>${bbInner}</g>`;
     }
 
-    const isBoardLike = beh === 'controller' || beh === 'oled' || beh === 'lcd' || beh === 'relay' || beh === 'gps' ||
-      /^(hc-sr04|pir-hc-sr501|bme280|mpu6050|adxl345|vl53l0x|ina219|max30102|tcs34725|ccs811|pms5003|mh-z19b|fc-37-rain|guva-s12sd-uv|sw-420-vibration|ky040-rotary-encoder|mq-2|l298n-module|tb6612fng|pca9685|max7219|tm1637|tp4056|hc-05|hc-06|tfmini-s|esp-01|rfid-rc522|ds3231|sx1278|sim800l|w5500|sd-card-module|ft232r|board-|sensor-module-|display-module-|relay-module-)/.test(inst.slug);
+    const isBoardLike = studioIsStretch(c);
     const fitMode = isBoardLike ? 'stretch' : 'contain';
     // CU8: servo/stepper/DC-motor pins sit on cables/board headers in the art — steel lead bridges to edge-default points look broken. Keep contain fit.
     const noBridges = beh === 'servo' || beh === 'stepper' || beh === 'motor-load';
@@ -2407,6 +2462,14 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           <textarea ref={taRef} className="sk-input" value={code} spellCheck={false} aria-label="Arduino sketch editor"
             onCompositionStart={() => { composingRef.current = true; }}
             onCompositionEnd={() => { composingRef.current = false; }}
+            onMouseDown={(e) => {
+              if (!(e.ctrlKey || e.metaKey)) return;
+              const t = e.currentTarget;
+              let opened = false;
+              try { const cp = document.caretPositionFromPoint && document.caretPositionFromPoint(e.clientX, e.clientY); if (cp && cp.offsetNode === t && typeof cp.offset === 'number') opened = openLibraryAt(t.value, cp.offset); } catch (_) { /* fall through to click */ }
+              if (opened) e.preventDefault();
+            }}
+            onClick={(e) => { if (e.ctrlKey || e.metaKey) openLibraryAt(e.currentTarget.value, e.currentTarget.selectionStart); }}
             onChange={(e) => {
               const h = codeHistRef.current;
               h.redo = [];
@@ -2484,9 +2547,23 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             }} />
         </div>
       </div>
+      {libView && (
+        <div className="lib-view-overlay" onClick={() => setLibView(null)}>
+          <div className="lib-view-card" role="dialog" aria-modal="true" aria-label={libView.name + ' library source'} onClick={(e) => e.stopPropagation()}>
+            <div className="lib-view-head">
+              <div><div className="lib-view-title mono">{libView.header}</div><div className="lib-view-sub mono">{libView.name} · {libView.kind === 'global' ? 'core global' : 'library'} · in-app simulator source</div></div>
+              <button className="btn btn-sm" onClick={() => setLibView(null)}>Close</button>
+            </div>
+            {libView.desc && <p className="lib-view-desc">{libView.desc}</p>}
+            {libView.methods.length > 0 && <div className="lib-view-methods mono">{libView.methods.map((mth) => <span key={mth} className="lib-view-method">{mth}</span>)}</div>}
+            <pre className="lib-view-source mono">{libView.source}</pre>
+            <div className="lib-view-foot">This is the exact implementation executing your sketch calls in Circuit Studio.</div>
+          </div>
+        </div>
+      )}
       <div className="code-foot">
         <span className="truncate">{codeTitle}</span>
-        <span>⌘↵ run · Tab indent</span>
+        <span>⌘↵ run · Tab indent · Ctrl+click library to view source</span>
       </div>
     </div>
   );
