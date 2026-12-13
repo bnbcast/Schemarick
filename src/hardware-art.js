@@ -293,7 +293,7 @@ function buildHardwareCanvas(c, live = {}) {
   const inStudio = Boolean(live.studio);
 
   /* ================= 1. MICROCONTROLLERS & DEV BOARDS ================= */
-  if (slug === 'arduino-uno' || slug === 'arduino-uno-r4-wifi' || slug === 'arduino-uno-r4-minima' || slug === 'arduino-mega-2560' || /^board-(arduino-uno|sparkfun-redboard|adafruit-metro|arduino-leonardo|arduino-mega)/.test(slug)) {
+  if (slug === 'arduino-uno' || slug === 'arduino-uno-r4-wifi' || slug === 'arduino-uno-r4-minima' || slug === 'arduino-mega-2560' || slug === 'adafruit-metro-m4' || slug === 'arduino-leonardo' || /^board-(arduino-uno|sparkfun-redboard|adafruit-metro|arduino-leonardo|arduino-mega)/.test(slug)) {
     const isR4Minima = /r4-minima|minima/.test(slug), isR4Wifi = /r4/.test(slug) && !isR4Minima, isR4 = isR4Wifi || isR4Minima;
     const isRed = /redboard/.test(slug), isBlack = /metro/.test(slug), isMega = /mega/.test(slug), isLeo = /leonardo/.test(slug);
     const isR3 = slug === 'arduino-uno';
@@ -709,7 +709,7 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
-  if (/^board-rp2040-zero/.test(slug)) {
+  if (/rp2040-zero/.test(slug)) {
     // Waveshare RP2040 Zero (photo audit): BLUE near-square board, USB-C top edge, castellated pads on THREE
     // edges (west 9 / east 14 / south 10), two white square BOOT/RESET tacts flanking a centre WS2812B LED,
     // RP2040 QFN south-centre, no mounting holes, no BOOTSEL pill (unlike Pico).
@@ -989,7 +989,7 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
-  if (slug === 'teensy-40' || /^board-(teensy|wio-terminal)/.test(slug)) {
+  if (slug === 'teensy-40' || /^board-(teensy|wio-terminal)/.test(slug) || slug === 'seeed-wio-terminal') {
     const isWio = /wio/.test(slug);
     const W = isWio ? 200 : 140, H = isWio ? 150 : 220;
     if (isWio) {

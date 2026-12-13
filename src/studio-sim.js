@@ -36,11 +36,17 @@
     'esp32-s3-devkitc': { a0: 'GPIO1', a1: 'GPIO2', a2: 'GPIO3', a3: 'GPIO4', a4: 'GPIO5', a5: 'GPIO6', d2: 'GPIO21', d5: 'GPIO18', d6: 'GPIO17', d7: 'GPIO16', d8: 'GPIO15', d9: 'GPIO42', d10: 'GPIO38', d11: 'GPIO37', d13: 'GPIO13', sda: 'GPIO8', scl: 'GPIO9' }, // S3 ADC1 = GPIO1-10 (was classic-ESP32 GPIO36/34)
     'bbc-microbit': { a0: 'P0', a1: 'P1', a2: 'P2', d2: 'P2', d5: 'P5', d6: 'P6', d7: 'P7', d8: 'P8', d9: 'P9', d10: 'P10', d11: 'P11', d13: 'P13', sda: 'P19', scl: 'P20' },
     'esp32-c3-supermini': { a0: 'GPIO0', a1: 'GPIO1', a2: 'GPIO2', a3: 'GPIO3', d2: 'GPIO2', d5: 'GPIO5', d6: 'GPIO6', d7: 'GPIO7', d8: 'GPIO8', d10: 'GPIO10', sda: 'GPIO8', scl: 'GPIO9' },
+    'seeed-xiao-esp32c3': { a0: 'D0', a1: 'D1', a2: 'D2', a3: 'D3', a4: 'D4', a5: 'D5', sda: 'SDA', scl: 'SCL' },
+    'seeed-wio-terminal': { sda: 'SDA', scl: 'SCL' },
+    'adafruit-feather-esp32': { sda: 'SDA', scl: 'SCL', sck: 'SCK', miso: 'MISO', mosi: 'MOSI' },
+    'waveshare-rp2040-zero': { sda: 'GP4', scl: 'GP5', sck: 'GP18', miso: 'GP16', mosi: 'GP19', ss: 'GP17' },
+    'adafruit-metro-m4': { sda: 'SDA', scl: 'SCL' },
+    'arduino-leonardo': { sda: 'SDA', scl: 'SCL' },
     'seeed-xiao-rp2040': { a0: 'D0', a1: 'D1', a2: 'D2', a3: 'D3', d2: 'D2', d5: 'D5', d6: 'D6', d7: 'D7', d8: 'D8', d9: 'D9', sda: 'SDA', scl: 'SCL' },
     'esp32-cam': { a0: 'GPIO14', d2: 'GPIO2', d13: 'GPIO13', sda: 'GPIO21' },
     'esp-01': { d1: 'TXD', d0: 'RXD', d2: 'GPIO2' }
   };
-  var ROLE_RAIL = { 'esp32-devkit': 3.3, 'nodemcu-esp8266': 3.3, 'pi-pico': 3.3, 'pi-pico-w': 3.3, 'pi-pico-2': 3.3, 'pi-pico-2-w': 3.3, 'teensy-40': 3.3, 'stm32-bluepill': 3.3, 'esp32-s3-devkitc': 3.3, 'bbc-microbit': 3.3, 'esp32-c3-supermini': 3.3, 'seeed-xiao-rp2040': 3.3, 'esp32-cam': 3.3, 'esp-01': 3.3 };
+  var ROLE_RAIL = { 'esp32-devkit': 3.3, 'nodemcu-esp8266': 3.3, 'pi-pico': 3.3, 'pi-pico-w': 3.3, 'pi-pico-2': 3.3, 'pi-pico-2-w': 3.3, 'teensy-40': 3.3, 'stm32-bluepill': 3.3, 'esp32-s3-devkitc': 3.3, 'bbc-microbit': 3.3, 'esp32-c3-supermini': 3.3, 'seeed-xiao-rp2040': 3.3, 'esp32-cam': 3.3, 'esp-01': 3.3, 'seeed-xiao-esp32c3': 3.3, 'seeed-wio-terminal': 3.3, 'adafruit-feather-esp32': 3.3, 'waveshare-rp2040-zero': 3.3, 'adafruit-metro-m4': 3.3 };
   var MOTOR_DRIVERS = { // hoisted evalMotorDriver maps (was per-call literals + closures)
     'l298n-module': { vs: '12V', rows: [['OUT1', 'IN1', 'ENA'], ['OUT2', 'IN2', 'ENA'], ['OUT3', 'IN3', 'ENB'], ['OUT4', 'IN4', 'ENB']] },
     'tb6612fng': { vs: 'VM', stby: 'STBY', rows: [['AO1', 'AIN1', 'PWMA'], ['AO2', 'AIN2', 'PWMA'], ['BO1', 'BIN1', 'PWMB'], ['BO2', 'BIN2', 'PWMB']] },
@@ -678,7 +684,7 @@ function buildNetsFresh(st) {
       const def = compDef(inst.slug), beh = def.c.sim.behavior;
       def.pins.forEach((p) => {
         if (p.id === '5V' || p.id === 'VBUS') setFixed(inst.id, p.id, 5);
-        else if (p.id === '3V3') setFixed(inst.id, p.id, 3.3);
+        else if (p.id === '3V3' || p.id === '3V') setFixed(inst.id, p.id, 3.3); // Feather/micro:bit label the 3.3V rail pad '3V'
         else if (p.type === 'power' && (p.id === 'GND' || p.id === 'GND2')) setFixed(inst.id, p.id, 0);
       });
       if (beh === 'controller') inst._rail = ROLE_RAIL[inst.slug] || ROLE_RAIL[def.c.familySlug] || 5; // generated board-* variants take their core's rail (3.3V boards ran at 5V)

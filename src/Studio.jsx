@@ -36,7 +36,7 @@ const PIN_COLORS = {
   'analog-in': '#64D2FF', 'analog-out': '#7D7AFF', pwm: '#BF5AF2',
   i2c: '#409CFF', spi: '#FF6482', uart: '#FFD60A', signal: '#A7ADB8'
 };
-const ROLE_RAIL = { 'esp32-devkit': 3.3, 'nodemcu-esp8266': 3.3, 'pi-pico': 3.3, 'pi-pico-w': 3.3, 'pi-pico-2': 3.3, 'stm32-bluepill': 3.3 };
+const ROLE_RAIL = { 'esp32-devkit': 3.3, 'nodemcu-esp8266': 3.3, 'pi-pico': 3.3, 'pi-pico-w': 3.3, 'pi-pico-2': 3.3, 'stm32-bluepill': 3.3, 'seeed-xiao-esp32c3': 3.3, 'seeed-wio-terminal': 3.3, 'adafruit-feather-esp32': 3.3, 'waveshare-rp2040-zero': 3.3, 'adafruit-metro-m4': 3.3, 'seeed-xiao-rp2040': 3.3, 'esp32-c3-supermini': 3.3 };
 
 function catIcon(cat) { return CAT_ICON[cat] || ['▪', '#8A8F98']; }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
