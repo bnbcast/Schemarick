@@ -167,6 +167,25 @@ const icChip = (x, y, w, h, label, sub = '', sidePins = 4, style = 'dip', notchD
     (sub ? `<text x="${x + w / 2}" y="${y + h / 2 + 10}" text-anchor="middle" fill="#8C94A3" font-family="monospace" font-size="${Math.max(5.5, fs * 0.72).toFixed(1)}">${esc(sub)}</text>` : '');
 };
 
+/* Seven-segment digit with real segment polygons: lit segments red (opacity by brightness), unlit pale. */
+const SEG_MAP = { '0': 'abcdef', '1': 'bc', '2': 'abged', '3': 'abcdg', '4': 'fgbc', '5': 'afgcd', '6': 'afedcg', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg', '-': 'g', ' ': '' };
+const sevenSeg = (x, y, w, h, ch, litOp = 0.95) => {
+  const t = Math.max(2.5, w * 0.18), my = y + h / 2;
+  const polys = {
+    a: `${x + 1},${y} ${x + w - 1},${y} ${x + w - t - 1},${y + t} ${x + t + 1},${y + t}`,
+    b: `${x + w},${y + 1} ${x + w - t},${y + t + 1} ${x + w - t},${my - 2} ${x + w - 1},${my - 1}`,
+    c: `${x + w},${y + h - 1} ${x + w - t},${y + h - t - 1} ${x + w - t},${my + 2} ${x + w - 1},${my + 1}`,
+    d: `${x + 1},${y + h} ${x + w - 1},${y + h} ${x + w - t - 1},${y + h - t} ${x + t + 1},${y + h - t}`,
+    e: `${x},${y + h - 1} ${x + t},${y + h - t - 1} ${x + t},${my + 2} ${x + 1},${my + 1}`,
+    f: `${x},${y + 1} ${x + t},${y + t + 1} ${x + t},${my - 2} ${x + 1},${my - 1}`,
+    g: `${x + 1},${my} ${x + t + 1},${my - t * 0.6} ${x + w - t - 1},${my - t * 0.6} ${x + w - 1},${my} ${x + w - t - 1},${my + t * 0.6} ${x + t + 1},${my + t * 0.6}`
+  };
+  const lit = SEG_MAP[String(ch)] || '';
+  return Object.keys(polys).map((k) => lit.includes(k)
+    ? `<polygon points="${polys[k]}" fill="#FF453A" opacity="${litOp}"/>`
+    : `<polygon points="${polys[k]}" fill="#574A4C" opacity=".5"/>`).join('');
+};
+
 const pcbBoard = (w, h, gradId, rx = 8, traces = '') =>
   `<rect x="0" y="0" width="${w}" height="${h}" rx="${rx}" fill="url(#${gradId})" stroke="rgba(255,255,255,.22)" stroke-width="1.2"/>` +
   `<rect x="2" y="2" width="${w - 4}" height="${h - 4}" rx="${Math.max(2, rx - 1.5)}" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="0.9"/>` +
@@ -1127,43 +1146,79 @@ function buildHardwareCanvas(c, live = {}) {
 
   if (beh === 'oled' || slug === 'oled-ssd1306' || /display-module-.*(oled|tft)|actuator-module-.*(oled|tft|st7735|ili9341)/.test(slug)) {
     const W = 190, H = 172;
-    const isTft = /tft|st7735|ili9341/i.test(slug);
+    const isSt7735 = /st7735/.test(slug), isIli9341 = /ili9341/.test(slug), isTft = isSt7735 || isIli9341 || /tft/i.test(slug);
+    const isSpiOled = !isTft && /spi/i.test(slug);
     const lines = st.lines || ['Schemarick', isTft ? 'SPI Color TFT' : '128×64 · I2C 0x3C'];
-    let s = pcbBoard(W, H, isTft ? 'hw-pcb-red' : 'hw-pcb-blue', 7);
-    // Generic blue 4-pin module: no mounting holes (Adafruit variant has them — not the pictured part)
-    // Glossy black glass display panel cleanly above the bottom 4-pin I2C header
-    s += `<rect x="18" y="18" width="154" height="88" rx="4" fill="#06080E" stroke="#363E4D" stroke-width="1.3"/>`;
-    if (isTft) {
-      s += `<rect x="20" y="22" width="${W - 40}" height="88" rx="2" fill="#0B1E38"/>` +
-        `<rect x="26" y="28" width="148" height="20" rx="2" fill="#1A5FB4"/>` +
-        `<text x="100" y="42" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="11" font-weight="700">${esc(lines[0])}</text>` +
-        `<path d="M28 98 L54 76 L82 86 L112 62 L144 78 L170 66" fill="none" stroke="#30D158" stroke-width="2.5"/>`;
-    } else {
-      // Yellow top 16 of 64 rows (25% of active height, full-strength band) + cyan/white below
-      s += `<rect x="26" y="26" width="138" height="17" fill="#FFD60A" opacity=".92"/>` +
-        `<text x="32" y="39" fill="#3D2E00" font-family="monospace" font-size="11" font-weight="700">${esc(lines[0])}</text>` +
-        `<rect x="26" y="43" width="138" height="51" fill="#0B2B4A" opacity=".35"/>` +
-        `<text x="32" y="68" fill="#5ED2FF" font-family="monospace" font-size="11">${esc(lines[1] || '')}</text>` +
-        `<text x="32" y="92" fill="#5ED2FF" font-family="monospace" font-size="9" opacity=".85">${/spi/i.test(slug) ? 'SPI · SSD1306' : 'I2C 0x3C · SSD1306'}</text>`;
+    // --- TFT split (displays audit): ST7735 portrait red module 8-pin edge header; ILI9341 landscape BLACK 4:3 + touch FPC + long pin row ---
+    if (isSt7735) {
+      let s = pcbBoard(W, H, 'hw-pcb-red', 7);
+      s += `<rect x="42" y="16" width="104" height="130" rx="4" fill="#06080E" stroke="#363E4D"/>` +
+        `<rect x="50" y="24" width="88" height="114" rx="2" fill="#0B1E38"/>` +
+        `<rect x="54" y="30" width="80" height="18" rx="2" fill="#1A5FB4"/>` +
+        `<text x="94" y="43" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="10" font-weight="700">${esc(lines[0])}</text>` +
+        `<path d="M58 122 L76 92 L94 104 L112 80 L130 96" fill="none" stroke="#30D158" stroke-width="2.5"/>` +
+        hdr(W - 14, 26, 8, 15, true, 'male');
+      if (!inStudio) ['LED', 'SCK', 'SDA', 'DC', 'RST', 'CS', 'GND', 'VCC'].forEach((t, i) => {
+        const cy = 26 + (i + 0.5) * 15;
+        s += `<text x="${W - 20}" y="${cy}" text-anchor="middle" fill="#FFE3E3" font-family="monospace" font-size="4.6" font-weight="700" transform="rotate(90 ${W - 20} ${cy})">${t}</text>`;
+      });
+      return { w: W, h: H, svg: s };
     }
-    // FPC is hidden under the COG glass on real modules — only a copper peek at the glass edge
-    s += `<rect x="70" y="104" width="50" height="5" rx="1" fill="url(#hw-copper)"/>`;
+    if (isIli9341) {
+      let s = pcbBoard(W, H, 'hw-pcb-black', 7);
+      s += `<rect x="16" y="18" width="158" height="118" rx="4" fill="#06080E" stroke="#363E4D"/>` +
+        `<rect x="22" y="24" width="146" height="106" rx="2" fill="#0B1E38"/>` +
+        `<rect x="28" y="30" width="134" height="20" rx="2" fill="#1A5FB4"/>` +
+        `<text x="95" y="44" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="11" font-weight="700">${esc(lines[0])}</text>` +
+        `<path d="M30 116 L62 84 L92 98 L124 66 L158 88" fill="none" stroke="#30D158" stroke-width="2.5"/>` +
+        `<rect x="174" y="58" width="14" height="24" rx="2" fill="#E8ECF2" stroke="#9AA3B2"/>` +
+        hdr(12, H - 16, 14, 11.8, false, 'male');
+      if (!inStudio) ['VCC', 'GND', 'CS', 'RST', 'DC', 'MOSI', 'SCK', 'LED', 'MISO', 'T_CLK', 'T_CS', 'T_DI', 'T_DO', 'PEN'].forEach((t, i) => {
+        const cx = 12 + (i + 0.5) * 11.8;
+        s += `<text x="${cx}" y="${H - 20}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="4" font-weight="700" transform="rotate(-90 ${cx} ${H - 20})">${t}</text>`;
+      });
+      return { w: W, h: H, svg: s };
+    }
+    let s = pcbBoard(W, H, isTft ? 'hw-pcb-red' : 'hw-pcb-blue', 7);
+    // Generic blue module: glass+COG covers ~80% of face, no dead strip; header protrudes at bottom edge.
+    // SPI variants have their own 7-pin header (GND VCC CS DC RES SCK SDA) — never the I2C 4-pin row.
+    if (isTft) {
+      s += `<rect x="18" y="16" width="154" height="118" rx="4" fill="#06080E" stroke="#363E4D" stroke-width="1.3"/>` +
+        `<rect x="22" y="22" width="${W - 44}" height="106" rx="2" fill="#0B1E38"/>` +
+        `<rect x="28" y="28" width="134" height="20" rx="2" fill="#1A5FB4"/>` +
+        `<text x="95" y="42" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="11" font-weight="700">${esc(lines[0])}</text>` +
+        `<path d="M28 114 L54 84 L82 98 L112 68 L144 88 L164 76" fill="none" stroke="#30D158" stroke-width="2.5"/>`;
+    } else {
+      s += `<rect x="18" y="14" width="154" height="120" rx="4" fill="#06080E" stroke="#363E4D" stroke-width="1.3"/>` +
+        // Yellow top 16 of 64 rows = 25% of active height (full-strength band) + emissive blue below
+        `<rect x="26" y="22" width="138" height="26" fill="#FFD60A" opacity=".95"/>` +
+        `<text x="32" y="40" fill="#3D2E00" font-family="monospace" font-size="11" font-weight="700">${esc(lines[0])}</text>` +
+        `<rect x="26" y="48" width="138" height="78" fill="#1D4ED8" opacity=".4"/>` +
+        `<text x="32" y="78" fill="#5ED2FF" font-family="monospace" font-size="11">${esc(lines[1] || '')}</text>` +
+        `<text x="32" y="118" fill="#5ED2FF" font-family="monospace" font-size="9" opacity=".9">${isSpiOled ? 'SPI · SSD1306' : 'I2C 0x3C · SSD1306'}</text>`;
+    }
+    s += `<rect x="58" y="132" width="74" height="5" rx="1" fill="url(#hw-copper)"/>`;
     if (!inStudio) {
-      ['GND', 'VCC', 'SCL', 'SDA'].forEach((pl, i) => {
+      if (isSpiOled) ['GND', 'VCC', 'CS', 'DC', 'RES', 'SCK', 'SDA'].forEach((pl, i) => {
+        s += `<text x="${28 + (i + 0.5) * 19}" y="${H - 18}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="700">${pl}</text>`;
+      });
+      else if (!isTft) ['GND', 'VCC', 'SCL', 'SDA'].forEach((pl, i) => {
         s += `<text x="${53 + i * 34}" y="${H - 18}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="6" font-weight="700">${pl}</text>`;
       });
     }
-    s += hdr(36, H - 15, 4, 34, false, 'cast');
+    s += isSpiOled ? hdr(28, H - 15, 7, 19, false, 'male') : isTft ? hdr(36, H - 15, 4, 34, false, 'male') : hdr(36, H - 15, 4, 34, false, 'male');
     return { w: W, h: H, svg: s };
   }
 
   if (beh === 'lcd' || slug === 'lcd-16x2' || /lcd/.test(slug)) {
-    const W = 256, H = 112;
+    const is2004 = /20x4/.test(slug) || /20x4/.test(c.name || '');
+    const W = 256, H = is2004 ? 150 : 112;
     const isParallel = /parallel/.test(slug);
-    const isBlue = /blue/.test(slug);
-    const cols = /20x4/.test(slug) ? 20 : 16;
+    const isBlue = /blue/.test(slug) || /blue/i.test(c.name || '');
+    const cols = is2004 ? 20 : 16;
+    const rows = is2004 ? 4 : 2;
     const l1 = p.line1 || 'Schemarick 16x2';
-    const l2 = /20x4/.test(slug) ? '20×4 HD44780 I2C' : 'READY · 0x27';
+    const l2 = is2004 ? '20×4 HD44780 I2C' : 'READY · 0x27';
     let s = pcbBoard(W, H, 'hw-pcb-green', 6);
     // PCF8574 backpack peeking below the module's bottom edge + contrast trimpot (I2C form only)
     if (!isParallel) {
@@ -1172,23 +1227,26 @@ function buildHardwareCanvas(c, live = {}) {
         `<line x1="190" y1="${H - 8}" x2="198" y2="${H - 8}" stroke="#DCE9FA" stroke-width="2"/>` +
         `<text x="96" y="${H - 5}" fill="#DCE9FA" font-family="monospace" font-size="6.5" font-weight="700">PCF8574</text>`;
     }
-    if (isParallel) s += hdr(28, 4, 16, 11.4, false, 'cast');
-    // Folded-metal bezel with corner screw heads + long thin glass window (real active ratio ≈4.0)
-    s += `<rect x="12" y="14" width="232" height="68" rx="4" fill="#181A20" stroke="#454C59" stroke-width="1.4"/>` +
-      `<rect x="28" y="26" width="200" height="44" rx="2.5" fill="${isBlue ? '#2F6FD8' : 'url(#hw-lcd)'}" stroke="${isBlue ? '#1B4F9C' : '#537218'}" stroke-width="1"/>`;
-    [[20, 22], [236, 22], [20, 74], [236, 74]].forEach(([sx, sy]) => {
+    if (isParallel) s += hdr(28, 0, 16, 11.4, false, 'male');
+    // Folded SILVER-tin bezel with corner screw heads + glass window sized by row count (20x4 is really 4 rows)
+    const bezH = rows === 4 ? 106 : 68, glassH = rows === 4 ? 82 : 44;
+    s += `<rect x="12" y="14" width="232" height="${bezH}" rx="4" fill="url(#hw-metal-h)" stroke="#7B8392" stroke-width="1.3"/>` +
+      `<rect x="28" y="26" width="200" height="${glassH}" rx="2.5" fill="${isBlue ? '#2F6FD8' : 'url(#hw-lcd)'}" stroke="${isBlue ? '#1B4F9C' : '#537218'}" stroke-width="1"/>`;
+    [[20, 22], [236, 22], [20, 14 + bezH - 8], [236, 14 + bezH - 8]].forEach(([sx, sy]) => {
       s += `<circle cx="${sx}" cy="${sy}" r="3" fill="#C7CDD6" stroke="#5C6470" stroke-width="0.6"/><path d="M${sx - 1.8} ${sy} H${sx + 1.8} M${sx} ${sy - 1.8} V${sy + 1.8}" stroke="#5C6470" stroke-width="0.7"/>`;
     });
-    const cellW = 188 / cols;
-    for (let r = 0; r < 2; r++) for (let col = 0; col < cols; col++) {
-      s += `<rect x="${(34 + col * cellW).toFixed(1)}" y="${31 + r * 20}" width="${(cellW - 2.5).toFixed(1)}" height="16" rx="1" fill="${isBlue ? '#0B2B5C' : '#1A2C06'}" opacity=".12"/>`;
+    const cellW = 188 / cols, cellH = rows === 4 ? 17 : 16, rowStep = rows === 4 ? 20 : 20;
+    for (let r = 0; r < rows; r++) for (let col = 0; col < cols; col++) {
+      s += `<rect x="${(34 + col * cellW).toFixed(1)}" y="${(31 + r * rowStep).toFixed(1)}" width="${(cellW - 2.5).toFixed(1)}" height="${cellH}" rx="1" fill="${isBlue ? '#0B2B5C' : '#1A2C06'}" opacity=".12"/>`;
     }
     const ink = isBlue ? '#FFFFFF' : '#182605';
-    s += `<text x="34" y="44" fill="${ink}" font-family="monospace" font-size="11.5" font-weight="700" letter-spacing="0.8">${esc(String(l1).slice(0, cols))}</text>` +
-      `<text x="34" y="64" fill="${ink}" font-family="monospace" font-size="10.5" font-weight="700" letter-spacing="0.6">${esc(l2.slice(0, cols))}</text>`;
+    const lcdLines = [String(l1), l2, '', ''];
+    lcdLines.slice(0, rows).forEach((lt, r) => {
+      if (lt) s += `<text x="34" y="${44 + r * rowStep}" fill="${ink}" font-family="monospace" font-size="10.5" font-weight="700" letter-spacing="0.6">${esc(lt.slice(0, cols))}</text>`;
+    });
     if (!isParallel) {
       if (!inStudio) ['GND', 'VCC', 'SDA', 'SCL'].forEach((pl, i) => {
-        s += `<text x="${62 + i * 17}" y="${H - 20}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="6" font-weight="700">${pl}</text>`;
+        s += `<text x="${66.5 + i * 17}" y="${H - 20}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="6" font-weight="700">${pl}</text>`;
       });
       s += hdr(58, H - 14, 4, 17, false, 'male');
     }
@@ -1196,24 +1254,65 @@ function buildHardwareCanvas(c, live = {}) {
   }
 
   if (slug === 'max7219' || /max7219|dot-matrix/.test(slug)) {
+    if (slug === 'max7219') {
+      // Core part is the 8-DIGIT 7-seg module (CU14): long blue board, two 4-digit blocks, 5-pin header left end.
+      // Matrix MAX7219 boards are separate generated variants and keep the matrix art below.
+      const W = 280, H = 84;
+      let s = pcbBoard(W, H, 'hw-pcb-blue', 6);
+      s += hole(262, 14, 3.5) + hole(262, H - 14, 3.5);
+      s += `<rect x="30" y="14" width="222" height="56" rx="4" fill="#F2F4F8" stroke="#9AA3B2" stroke-width="1.2"/>` +
+        `<rect x="34" y="18" width="214" height="48" rx="3" fill="#14161B"/>`;
+      const valStr = String(Math.max(0, Math.floor(p.value != null ? p.value : 1234))).slice(-4).padStart(8, ' ');
+      const litOp = 0.4 + 0.55 * ((p.brightness != null ? p.brightness : 8) / 15);
+      for (let i = 0; i < 8; i++) {
+        const dx = 40 + i * 26;
+        s += sevenSeg(dx, 24, 18, 36, valStr[i], litOp);
+        s += `<circle cx="${dx + 21}" cy="57" r="1.8" fill="#7A3A3A"/>`;
+      }
+      s += hdr(2, 16, 5, 13, true, 'male');
+      if (!inStudio) ['VCC', 'GND', 'DIN', 'CS', 'CLK'].forEach((t, i) => {
+        const cy = 16 + (i + 0.5) * 13;
+        s += `<text x="15" y="${cy}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="4.6" font-weight="700" transform="rotate(90 15 ${cy})">${t}</text>`;
+      });
+      return { w: W, h: H, svg: s };
+    }
     const W = 156, H = 156;
-    let s = pcbBoard(W, H, 'hw-pcb-green', 6);
-    s += `<rect x="16" y="16" width="124" height="124" rx="4" fill="#16181E" stroke="#3E4452" stroke-width="1.2"/>`;
+    let s = pcbBoard(W, H, 'hw-pcb-black', 6);
+    // 4-in-1 1088BS matrix block fills ~90% of face with square cells; 5-pin header left edge + chain pads right (CU displays audit)
+    s += `<rect x="20" y="10" width="116" height="136" rx="3" fill="#16181E" stroke="#3E4452" stroke-width="1.2"/>`;
     const heart = [0x00, 0x66, 0xFF, 0xFF, 0xFF, 0x7E, 0x3C, 0x18];
     for (let r = 0; r < 8; r++) for (let col = 0; col < 8; col++) {
       const lit = (heart[r] >> (7 - col)) & 1;
-      s += `<circle cx="${26 + col * 14.8}" cy="${26 + r * 14.8}" r="5.2" fill="${lit ? '#FF453A' : '#3A2E30'}" stroke="#0B0D12" stroke-width="0.6"/>`;
+      s += `<rect x="${25 + col * 14}" y="${15 + r * 16.4}" width="11" height="13" rx="1.5" fill="${lit ? '#FF453A' : '#3A2E30'}" stroke="#0B0D12" stroke-width="0.6"/>`;
     }
+    s += hdr(2, 32, 5, 18, true, 'male') + hdr(W - 10, 32, 5, 18, true, 'cast');
+    if (!inStudio) ['VCC', 'GND', 'DIN', 'CS', 'CLK'].forEach((t, i) => {
+      const cy = 32 + (i + 0.5) * 18;
+      s += `<text x="13" y="${cy}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="4.6" font-weight="700" transform="rotate(90 13 ${cy})">${t}</text>`;
+    });
     return { w: W, h: H, svg: s };
   }
 
   if (slug === 'tm1637' || /tm1637|7-segment/.test(slug)) {
+    // CU14-verified clone: blue PCB, 4 corner holes, raised WHITE-bodied display block, 4 real 7-seg digits
+    // from p.value, colon dots between digits 2-3, 4-pin header at left short end labelled CLK DIO VCC GND.
     const W = 210, H = 112;
     let s = pcbBoard(W, H, 'hw-pcb-blue', 6);
     s += hole(12, 12, 3.8) + hole(W - 12, 12, 3.8) + hole(12, H - 12, 3.8) + hole(W - 12, H - 12, 3.8);
-    s += `<rect x="24" y="18" width="162" height="76" rx="4" fill="#14161B" stroke="#454C59" stroke-width="1.2"/>` +
-      `<text x="105" y="72" text-anchor="middle" fill="#FF453A" font-family="monospace" font-size="44" font-weight="800" letter-spacing="4">12:34</text>` +
-      `<text x="105" y="106" text-anchor="middle" fill="#D5E4FA" font-family="monospace" font-size="8">TM1637 · 4-DIGIT</text>`;
+    s += `<rect x="38" y="18" width="158" height="76" rx="4" fill="#EDEFF2" stroke="#9AA3B2" stroke-width="1.2"/>` +
+      `<rect x="44" y="24" width="146" height="64" rx="3" fill="#14161B"/>`;
+    const valStr = String(Math.max(0, Math.floor(p.value != null ? p.value : 1200))).padStart(4, '0').slice(-4);
+    const litOp = 0.45 + 0.5 * ((p.brightness != null ? p.brightness : 5) / 7);
+    for (let i = 0; i < 4; i++) {
+      const dx = 56 + i * 34;
+      s += sevenSeg(dx, 34, 24, 44, valStr[i], litOp);
+    }
+    s += `<circle cx="121" cy="46" r="3" fill="#FF453A" opacity="${litOp}"/><circle cx="121" cy="66" r="3" fill="#FF453A" opacity="${litOp}"/>`;
+    s += hdr(12, 22, 4, 17, true, 'male');
+    if (!inStudio) ['CLK', 'DIO', 'VCC', 'GND'].forEach((t, i) => {
+      const cy = 22 + (i + 0.5) * 17;
+      s += `<text x="24" y="${cy}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5" font-weight="700" transform="rotate(90 24 ${cy})">${t}</text>`;
+    });
     return { w: W, h: H, svg: s };
   }
 
@@ -1323,21 +1422,27 @@ function buildHardwareCanvas(c, live = {}) {
   }
 
   if (slug === 'pca9685') {
-    const W = 220, H = 128;
+    // Real board 62.5x25.4mm (2.46:1): V+ screw terminal at SHORT end, ONE 6-pin male header along top long edge,
+    // PCA9685 is TSSOP-28 (14/side), 16x3 black servo pin blocks along bottom (displays audit).
+    const W = 220, H = 96;
     let s = pcbBoard(W, H, 'hw-pcb-blue', 6);
-    s += hole(12, 12, 4) + hole(W - 12, 12, 4) + hole(12, H - 12, 4) + hole(W - 12, H - 12, 4);
-    s += screwBlock(88, 6, 2, false, '#1F8A4C');
-    s += `<circle cx="152" cy="24" r="13" fill="url(#hw-can-top)" stroke="#68707E"/>`;
-    s += icChip(38, 22, 40, 26, 'PCA9685', '', 8, 'soic');
-    // 16-channel color-coded 3-row servo header (Yellow PWM / Red V+ / Black GND)
+    s += hole(12, 12, 3.5) + hole(W - 12, 12, 3.5) + hole(12, H - 10, 3.5) + hole(W - 12, H - 10, 3.5);
+    s += screwBlock(4, 37, 2, false, '#1F8A4C');
+    s += `<circle cx="56" cy="48" r="11" fill="url(#hw-can-top)" stroke="#68707E"/><rect x="50" y="38" width="12" height="5" fill="#9AA3B2"/>`;
+    s += hdr(70, 2, 6, 17, false, 'male');
+    if (!inStudio) (c.pins || []).slice(0, 6).forEach((pp, i) => {
+      s += `<text x="${70 + (i + 0.5) * 17}" y="20" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5" font-weight="700">${esc(pp.id)}</text>`;
+    });
+    s += icChip(118, 36, 54, 16, 'PCA9685', '', 14, 'tssop');
+    // A0-A5 address jumper pads top-right
+    for (let i = 0; i < 6; i++) s += `<circle cx="${182 + i * 6.5}" cy="14" r="2.4" fill="#C8CFD9" stroke="#6E7785" stroke-width="0.5"/>`;
+    // 16x3 servo blocks: black housings, gold pins (PWM/V+/GND rows), channel numbers every 4
     for (let i = 0; i < 16; i++) {
-      const px = 22 + i * 11.2;
-      s += `<rect x="${px}" y="68" width="8" height="10" rx="1" fill="#FFD60A"/>` +
-        `<rect x="${px}" y="80" width="8" height="10" rx="1" fill="#D9342B"/>` +
-        `<rect x="${px}" y="92" width="8" height="10" rx="1" fill="#1C1F26"/>` +
-        `<circle cx="${px + 4}" cy="73" r="1.5" fill="#111"/><circle cx="${px + 4}" cy="85" r="1.5" fill="#111"/><circle cx="${px + 4}" cy="97" r="1.5" fill="#D9A441"/>`;
+      const px = 14 + i * 12.4;
+      s += `<rect x="${px}" y="62" width="9" height="18" rx="1" fill="#17191E"/>` +
+        `<rect x="${px + 3}" y="65" width="3" height="3" fill="url(#hw-gold)"/><rect x="${px + 3}" y="70.5" width="3" height="3" fill="url(#hw-gold)"/><rect x="${px + 3}" y="76" width="3" height="3" fill="url(#hw-gold)"/>` +
+        (i % 4 === 0 && !inStudio ? `<text x="${px + 4.5}" y="92" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5">${i}</text>` : '');
     }
-    s += hdr(4, 32, 6, 11, true, 'cast') + hdr(W - 12, 32, 6, 11, true, 'cast');
     return { w: W, h: H, svg: s };
   }
 

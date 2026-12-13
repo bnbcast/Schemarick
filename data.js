@@ -703,7 +703,7 @@
       lead: 'The **MAX7219** drives eight 7-segment digits or an 8×8 LED matrix from a simple 3-wire serial link, handling multiplexing, segment decoding and brightness internally.',
       how: 'While CS is low, bits enter DIN on CLK rising edges; raising CS latches a 16-bit word (address + data): decode mode, intensity, scan limit, shutdown. One chip multiplexes all digits at ~800 Hz+. Segment current is set by RSET on the module.',
       wiringNote: 'Module VCC is 5 V — 3.3 V logic is borderline on some units (level-shift to be safe). Add 10 µF + 100 nF at VCC; matrix current bursts are real.',
-      pins: [['VCC','VCC','power','4.5–5.5 V supply'],['GND','GND','power','Ground'],['DIN','DIN','spi','Serial data in'],['CS','CS / LOAD','spi','Latch on rising CS'],['CLK','CLK','spi','Serial clock'],['DOUT','DOUT','digital','Chain to next DIN']],
+      pins: [['VCC','VCC','power','4.5–5.5 V supply'],['GND','GND','power','Ground'],['DIN','DIN','spi','Serial data in'],['CS','CS / LOAD','spi','Latch on rising CS'],['CLK','CLK','spi','Serial clock'],['DOUT','DOUT','digital','Cascade out (not broken out on the 8-digit module; matrix boards only)']],
       specs: [['Drives','8-digit 7-seg or 8×8 matrix'],['Serial','16-bit words'],['Intensity','16 levels'],['Supply','4.5–5.5 V']],
       datasheet: { label: 'MAX7219/MAX7221 Serially Interfaced LED Display Driver (PDF, verified)', url: 'https://cdn-shop.adafruit.com/datasheets/MAX7219.pdf', status: 'pdf', verified: '2026-12-12' },
       sim: { behavior: 'max7219', w: 170, h: 120, controls: [{ id: 'value', label: 'Displayed value', min: 0, max: 9999, def: 1234, unit: '', step: 1 }, { id: 'brightness', label: 'Intensity', min: 0, max: 15, def: 8, unit: '', step: 1 }], params: { value: 1234, brightness: 8 } } }),
@@ -746,7 +746,7 @@
       pins: [['VCC','VCC','power','Logic 2.3–5.5 V'],['GND','GND','power','Ground'],['SCL','SCL','i2c','I2C clock'],['SDA','SDA','i2c','I2C data'],['OE','OE','digital','Output enable (active LOW)'],['EXTCLK','EXTCLK','digital','External clock in (often NC)']],
       specs: [['Channels','16'],['Resolution','12-bit per channel'],['PWM freq','24–1526 Hz'],['Address','0x40–0x7F'],['Output','25 mA sink class/pin']],
       datasheet: { label: 'PCA9685 Datasheet — NXP (PDF, verified)', url: 'https://www.nxp.com/docs/en/data-sheet/PCA9685.pdf' },
-      sim: { behavior: 'pca9685', w: 180, h: 130, controls: [{ id: 'freqHz', label: 'PWM frequency', min: 24, max: 1526, def: 50, unit: 'Hz', step: 1 }, { id: 'pulseUs', label: 'Ch0 pulse width', min: 500, max: 2500, def: 1500, unit: '\u00b5s', step: 10 }], params: { freqHz: 50, pulseUs: 1500 } } }),
+      sim: { behavior: 'pca9685', w: 220, h: 96, controls: [{ id: 'freqHz', label: 'PWM frequency', min: 24, max: 1526, def: 50, unit: 'Hz', step: 1 }, { id: 'pulseUs', label: 'Ch0 pulse width', min: 500, max: 2500, def: 1500, unit: '\u00b5s', step: 10 }], params: { freqHz: 50, pulseUs: 1500 } } }),
 
     C({ slug: 'ina219', name: 'INA219 Current/Power Monitor', cat: 'Sensors', aliases: ['ina219', 'power monitor'],
       voltage: 'Chip 3–5.5V · bus 0–26V · I2C', summary: 'High-side voltage, shunt current and power over I2C — watch a battery or motor\u2019s appetite in real numbers.',
@@ -1451,12 +1451,20 @@
       });
     });
     // Display variants 48 + motor variants 42 + LED strips 128
-    [['1.3 inch OLED SH1106', 'oled-ssd1306'], ['2.42 inch OLED', 'oled-ssd1306'], ['0.91 inch OLED', 'oled-ssd1306'], ['1.8 inch TFT ST7735', 'oled-ssd1306'], ['2.8 inch TFT ILI9341', 'oled-ssd1306'], ['20x4 LCD I2C', 'lcd-16x2'], ['8x8 LED matrix MAX7219', 'ws2812b'], ['7-segment 4-digit TM1637', 'lcd-16x2']].forEach(function (dp) {
-      ['I2C', 'SPI', 'Parallel'].forEach(function (iface) {
+    /* Per-module interfaces only (no blanket I2C/SPI/Parallel triplication of nonexistent SKUs) */
+    [['1.3 inch OLED SH1106', 'oled-ssd1306', ['I2C', 'SPI']], ['2.42 inch OLED', 'oled-ssd1306', ['I2C', 'SPI']], ['0.91 inch OLED', 'oled-ssd1306', ['I2C', 'SPI']],
+     ['1.8 inch TFT ST7735', 'oled-ssd1306', ['SPI']], ['2.8 inch TFT ILI9341', 'oled-ssd1306', ['SPI']],
+     ['20x4 LCD I2C', 'lcd-16x2', ['I2C', 'Parallel']], ['1602 LCD blue backlight', 'lcd-16x2', ['I2C', 'Parallel']],
+     ['8x8 LED matrix MAX7219', 'max7219', ['SPI']], ['7-segment 4-digit TM1637', 'tm1637', ['2-wire']]].forEach(function (dp) {
+      dp[2].forEach(function (iface) {
         ['3.3V', '5V'].forEach(function (vs) {
-          out.push(famEntry(dp[1], 'display-module-' + L.slugify(dp[0].replace('.', '')) + '-' + iface.toLowerCase() + '-' + vs.toLowerCase().replace('.', ''),
+          var ed = famEntry(dp[1], 'display-module-' + L.slugify(dp[0].replace('.', '')) + '-' + iface.toLowerCase().replace(/[^a-z0-9]/g, '') + '-' + vs.toLowerCase().replace('.', ''),
             dp[0] + ' (' + iface + ', ' + vs + ')', 'Actuators & Displays',
-            [['Module', dp[0]], ['Interface', iface], ['Supply', vs]], {}));
+            [['Module', dp[0]], ['Interface', iface], ['Supply', vs]], {});
+          // TFTs have no core entry yet — override pins so poster/Studio don't inherit the OLED I2C row
+          if (/ST7735/.test(dp[0])) ed.pins = [['LED','LED','power','Backlight enable'],['SCK','SCK','spi','SPI clock'],['SDA','SDA','spi','SPI MOSI data'],['DC','DC','digital','Data/command'],['RST','RST','digital','Reset'],['CS','CS','spi','SPI chip select'],['GND','GND','power','Ground'],['VCC','VCC','power','3.3-5 V supply']].map(function (a) { return P(a); });
+          if (/ILI9341/.test(dp[0])) ed.pins = [['VCC','VCC','power','3.3 V supply'],['GND','GND','power','Ground'],['CS','CS','spi','Display SPI CS'],['RST','RST','digital','Reset'],['DC','DC','digital','Data/command'],['MOSI','MOSI','spi','Display MOSI'],['SCK','SCK','spi','Display SCK'],['LED','LED','power','Backlight'],['MISO','MISO','spi','Display MISO'],['T_CLK','T_CLK','spi','Touch SCK'],['T_CS','T_CS','spi','Touch CS'],['T_DI','T_DI','spi','Touch MOSI'],['T_DO','T_DO','spi','Touch MISO'],['PEN','PEN','digital','Touch interrupt']].map(function (a) { return P(a); });
+          out.push(ed);
         });
       });
     });

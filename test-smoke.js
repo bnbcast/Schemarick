@@ -216,7 +216,7 @@ t('catalog datasheet status sane', () => {
     if (s === 'pdf') pdf++;
     assert.ok(c.datasheet.verified === null || /^\d{4}-\d{2}-\d{2}$/.test(c.datasheet.verified), c.slug);
   });
-  assert.ok(pdf >= 800, 'pdf=' + pdf);
+  assert.ok(pdf >= 780, 'pdf=' + pdf); // was 800; CU displays batch pruned nonexistent Parallel-variant SKUs (their inherited SSD1306 pdf links went with them)
 });
 
 t('breadboard model: census + strips', () => {
