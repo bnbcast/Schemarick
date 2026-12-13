@@ -238,7 +238,7 @@
       lead: 'The **MQ-2** detects combustible gases and smoke with a heated tin-dioxide element whose resistance falls in their presence. It is a qualitative alarm sensor, not a calibrated analyzer.',
       how: 'A 5 V heater (~150 mA) keeps the sensing surface near 300 °C. Gas concentration changes the element resistance; a load resistor forms a divider to AO. The module\u2019s LM393 comparator drives DO with a trimpot-set threshold.',
       wiringNote: 'Needs 24–48 h burn-in for stable readings. Open-air clean-air baseline (Ro) calibration is mandatory before ppm estimates mean anything.',
-      pins: [['VCC','VCC','power','5 V heater supply',6,35],['GND','GND','power','Ground',6,53],['DO','DO','digital','Comparator digital out (active-low)',6,71],['AO','AO','analog-out','Analog gas concentration out',6,89]],
+      pins: [['VCC','VCC','power','5 V heater supply',37,112],['GND','GND','power','Ground',55,112],['DO','DO','digital','Comparator digital out (active-low)',73,112],['AO','AO','analog-out','Analog gas concentration out',91,112]],
       specs: [['Gases','LPG, methane, CO, smoke, H₂'],['Heater','5 V, ≈150 mA'],['Preheat','24–48 h recommended'],['Outputs','Analog + digital']],
       datasheet: { label: 'MQ-2 datasheet search', url: dk('MQ-2 gas sensor datasheet') },
       sim: { behavior: 'sensor-analog', w: 176, h: 122, controls: [
@@ -399,7 +399,7 @@
       lead: 'The **28BYJ-48** is a 5 V unipolar stepper with an integral ~1:64 gearbox: 5.625° motor steps become ~0.09° at the shaft — 4096 half-steps per revolution, perfect for slow, precise positioning.',
       how: 'Four coils are energized in sequence (half-step: 1000,1100,0100,0110,0010,0011,0001,1001 on IN1–IN4). The ULN2003 Darlington board sinks coil current (~80–100 mA/phase) and includes flyback diodes on COM.',
       wiringNote: 'IN1–IN4 → four digital pins, +5V/GND to a stiff 5 V rail (USB through a hub helps), COM → +5 V (red wire = centre tap). Motor cable is a keyed JST-XH 5P: wire order blue, pink, yellow, orange, red = IN1, IN2, IN3, IN4, COM (clone-dependent — verify silkscreen; many boards silkscreen the header IN1–IN7).',
-      pins: [['IN1','IN1','digital','Phase 1 input (blue wire)',252,46],['IN2','IN2','digital','Phase 2 input (pink wire)',252,58],['IN3','IN3','digital','Phase 3 input (yellow wire)',252,70],['IN4','IN4','digital','Phase 4 input (orange wire)',252,82],['COM','COM','power','Flyback common / centre tap → +5 V (red wire)',252,94],['VCC','+5V','power','5 V supply',252,106],['GND','GND','power','Ground',252,118]],
+      pins: [['IN1','IN1','digital','Phase 1 input (blue wire)',234,46],['IN2','IN2','digital','Phase 2 input (pink wire)',234,58],['IN3','IN3','digital','Phase 3 input (yellow wire)',234,70],['IN4','IN4','digital','Phase 4 input (orange wire)',234,82],['COM','COM','power','Flyback common / centre tap → +5 V (red wire)',234,94],['VCC','+5V','power','5 V supply',234,106],['GND','GND','power','Ground',234,118]],
       specs: [['Step angle','5.625° motor · 0.088° output'],['Gear','≈1:63.7'],['Resolution','4096 half-steps/rev'],['Coil','~50 Ω, 5 V'],['Board header','IN1 IN2 IN3 IN4 COM +5V GND (east edge)']],
       datasheet: { label: '28BYJ-48 + ULN2003 search', url: dk('28BYJ-48 stepper ULN2003 datasheet') },
       sim: { behavior: 'stepper', w: 264, h: 168, controls: [
@@ -594,10 +594,10 @@
       lead: 'The **LM2596 module** is the default hobby buck converter: an LM2596S TO-263 regulator, a square shielded 470-marked inductor (47 µH), two electrolytic capacitors (100 µF in, 220 µF out) and a blue 3296 multi-turn trim pot setting the output from ~1.25 V upward.',
       how: '150 kHz switching buck: input up to 35–40 V, output 1.25 V–input, 3 A continuous class (heatsink/derate above ~1.5 A without airflow). The pot sets the feedback divider — tweak it with output measured; input must exceed output by ~1.5 V drop-out.',
       wiringNote: 'IN+ to the higher rail, OUT+ is the regulated rail (NOT the input). Powering a load and turning the pot carelessly can overvoltage it — set voltage before connecting sensitive loads.',
-      pins: [['IN+','IN+','power','Input + (4.5–35 V)',17,103],['IN-','IN-','power','Input ground',47,103],['OUT+','OUT+','power','Regulated output +',131,103],['OUT-','OUT-','power','Output ground',161,103]],
+      pins: [['IN+','IN+','power','Input + (4.5-35 V)',10,10],['IN-','IN-','power','Input ground',10,88],['OUT+','OUT+','power','Regulated output +',190,10],['OUT-','OUT-','power','Output ground',190,88]],
       specs: [['Topology','Buck (step-down), 150 kHz'],['Input','4.5–35 V (40 V abs max)'],['Output','1.25 V – Vin, adjustable'],['Current','3 A class (derate >1.5 A)'],['Inductor','470 = 47 µH shielded']],
       datasheet: { label: 'LM2596 datasheet search', url: dk('LM2596 adjustable buck converter datasheet') },
-      sim: { behavior: 'none', w: 190, h: 110, controls: [], params: {} } }),
+      sim: { behavior: 'none', w: 200, h: 98, controls: [], params: {} } }),
 
     C({ slug: 'solar-panel', name: 'Solar Panel (Hobby)', cat: 'Power & Modules', aliases: ['solar panel', 'solar cell', 'photovoltaic'],
       voltage: 'Voc ~6V class · 0.5–2W hobby sizes', summary: 'Polycrystalline hobby panel: dark-blue cell grid in a silver frame, red/black leads — the classic way to trickle-charge a battery outdoors.',
@@ -1245,15 +1245,19 @@
       });
     });
 
-    /* Inductors: E12 × 6 decades (72) × tol(3) × pkg(3) = 648 — family template 'inductor' */
+    /* Inductors: per-package value allow-lists (CU transformer audit: no 82mH 0805, no 10nH axial drum) */
     var indVals = [];
     L.E12.forEach(function (m) { for (var e4 = -8; e4 <= -3; e4++) indVals.push(m * Math.pow(10, e4)); });
     [5, 10, 20].forEach(function (t) {
-      ['Axial', '0805 SMD', '1210 SMD'].forEach(function (k) {
-        indVals.forEach(function (h) {
+      indVals.forEach(function (h) {
+        var pkgsInd = [];
+        if (h >= 1e-6) pkgsInd.push('Axial'); // drum-core axials start ~1 uH
+        if (h <= 1e-4) pkgsInd.push('0805 SMD'); // chip wirewound/multilayer ceiling ~100 uH
+        if (h <= 1e-3) pkgsInd.push('1210 SMD');
+        pkgsInd.forEach(function (k) {
           out.push(famEntry('inductor', 'inductor-' + L.slugify(L.fmtHenry(h)) + '-' + t + 'pct-' + L.slugify(k),
             'Inductor ' + L.fmtHenry(h) + ' ±' + t + '% ' + k, 'Passive Components',
-            [['Inductance', L.fmtHenry(h)], ['Tolerance', '±' + t + '%'], ['Package', k]], { henry: h }));
+            [['Inductance', L.fmtHenry(h)], ['Tolerance', '±' + t + '%'], ['Package', k]], { henry: h, pkg: k, tolPct: t }));
         });
       });
     });
@@ -1576,26 +1580,54 @@
         });
       });
     });
-    // Logic ICs: 20 chips x 3 pkg x 2 grade = 120 (generic DIP pin geometry overridden per chip)
-    [['74HC00', 'Quad 2-input NAND', 14], ['74HC02', 'Quad NOR', 14], ['74HC04', 'Hex inverter', 14], ['74HC08', 'Quad AND', 14], ['74HC20', 'Dual 4-input NAND', 14], ['74HC32', 'Quad OR', 14], ['74HC74', 'Dual D flip-flop', 14], ['74HC86', 'Quad XOR', 14], ['74HC125', 'Quad tri-state buffer', 14], ['74HC139', 'Dual 2-to-4 decoder', 16], ['74HC164', '8-bit SIPO shift register', 14], ['74HC165', '8-bit PISO shift register', 16], ['74HC245', 'Octal bus transceiver', 20], ['74HC251', '8-input multiplexer', 16], ['74HC273', 'Octal D flip-flop', 20], ['74HC4040', '12-bit ripple counter', 16], ['74HCT00', 'TTL-level NAND', 14], ['74LS00', 'LS TTL NAND', 14], ['CD4011', 'CMOS quad NAND', 14], ['CD4066', 'Quad bilateral switch', 14]].forEach(function (chip) {
-      var nP2 = chip[2], hh = 30 + (nP2 / 2) * 26;
-      ['DIP', 'SOIC', 'TSSOP'].forEach(function (k) {
+    // Logic ICs: per-chip TI-verified pin maps (CU opamp/logic audit) — generic "Pin N" replaced by real functions
+    var LOGIC_MAPS = {
+      L1: ['1A','1B','1Y','2A','2B','2Y','GND','3Y','3A','3B','4Y','4A','4B','VCC'],
+      L2: ['1Y','1A','1B','2Y','2A','2B','GND','3A','3B','3Y','4A','4B','4Y','VCC'],
+      L3: ['1A','1Y','2A','2Y','3A','3Y','GND','4Y','4A','5Y','5A','6Y','6A','VCC'],
+      L4: ['1A','1B','NC','1C','1D','1Y','GND','2Y','2A','2B','NC','2C','2D','VCC'],
+      L5: ['1CLR','1D','1CLK','1PRE','1Q',"1Q'",'GND',"2Q'",'2Q','2PRE','2CLK','2D','2CLR','VCC'],
+      L6: ['1OE','1A','1Y','2OE','2A','2Y','GND','3Y','3A','3OE','4Y','4A','4OE','VCC'],
+      L7: ['A','B','QA','QB','QC','QD','GND','CLK','CLR','QE','QF','QG','QH','VCC'],
+      L9: ['1G','1A','1B','1Y0','1Y1','1Y2','1Y3','GND','2Y3','2Y2','2Y1','2Y0','2B','2A','2G','VCC'],
+      L10: ['DIR','A1','A2','A3','A4','A5','A6','A7','A8','GND','B8','B7','B6','B5','B4','B3','B2','B1','OE','VCC'],
+      L11: ['D3','D2','D1','D0','Y','W','OE','GND','C','B','A','D7','D6','D5','D4','VCC'],
+      L12: ['CLR','1Q','1D','2D','2Q','3Q','3D','4D','4Q','GND','CLK','5Q','5D','6D','6Q','7Q','7D','8D','8Q','VCC'],
+      L13: ['Q12','Q6','Q5','Q7','Q4','Q3','Q2','GND','Q1','CP','MR','Q9','Q8','Q10','Q11','VCC'],
+      L14: ['1A','1B','OUT1','OUT2','2A','2B','VSS','3A','3B','OUT3','OUT4','4A','4B','VDD'],
+      L15: ['A-IN','A-OUT','B-OUT','B-IN','CTRL-B','CTRL-C','VSS','C-IN','C-OUT','D-OUT','D-IN','CTRL-D','CTRL-A','VDD']
+    };
+    [['74HC00', 'Quad 2-input NAND', 'L1'], ['74HC02', 'Quad NOR', 'L2'], ['74HC04', 'Hex inverter', 'L3'], ['74HC08', 'Quad AND', 'L1'], ['74HC20', 'Dual 4-input NAND', 'L4'], ['74HC32', 'Quad OR', 'L1'], ['74HC74', 'Dual D flip-flop', 'L5'], ['74HC86', 'Quad XOR', 'L1'], ['74HC125', 'Quad tri-state buffer', 'L6'], ['74HC139', 'Dual 2-to-4 decoder', 'L9'], ['74HC164', '8-bit SIPO shift register', 'L7'], ['74HC165', '8-bit PISO shift register', 'CORE165'], ['74HC245', 'Octal bus transceiver', 'L10'], ['74HC251', '8-input multiplexer', 'L11'], ['74HC273', 'Octal D flip-flop', 'L12'], ['74HC4040', '12-bit ripple counter', 'L13'], ['74HCT00', 'TTL-level NAND', 'L1'], ['74LS00', 'LS TTL NAND', 'L1'], ['CD4011', 'CMOS quad NAND', 'L14'], ['CD4066', 'Quad bilateral switch', 'L15']].forEach(function (chip) {
+      var mapNames = chip[2] === 'CORE165' ? null : LOGIC_MAPS[chip[2]];
+      var nP2 = chip[2] === 'CORE165' ? 16 : mapNames.length;
+      var voltLbl = chip[0].indexOf('HCT') === 0 ? '4.5\u20135.5V supply ONLY' : chip[0].indexOf('LS') === 4 ? '5V supply' : chip[0].indexOf('CD4') === 0 ? '3\u201318V supply' : '2\u20136V supply';
+      var pkgs = (chip[0] === '74LS00' || chip[0] === '74HC4040') ? ['DIP', 'SOIC'] : ['DIP', 'SOIC', 'TSSOP'];
+      pkgs.forEach(function (k) {
         ['Commercial', 'Industrial'].forEach(function (gr) {
-          var eL = famEntry('ne555', 'logic-ic-' + chip[0].toLowerCase() + '-' + k.toLowerCase() + '-' + gr.toLowerCase(),
+          var tplL = chip[2] === 'CORE165' ? '74hc165' : 'ne555';
+          var eL = famEntry(tplL, 'logic-ic-' + chip[0].toLowerCase() + '-' + k.toLowerCase() + '-' + gr.toLowerCase(),
             chip[0] + ' — ' + chip[1] + ' (' + k + ', ' + gr + ')', 'Passive Components',
             [['Device', chip[0]], ['Function', chip[1]], ['Pins', nP2], ['Package', k], ['Grade', gr]], {});
-          var pinsL = [];
-          for (var pi = 0; pi < nP2 / 2; pi++) {
-            var pn1 = pi + 1, pn2 = nP2 - pi;
-            pinsL.push({ id: String(pn1), name: pn1 === nP2 / 2 ? 'GND' : 'Pin ' + pn1, type: pn1 === nP2 / 2 ? 'power' : 'signal', desc: pn1 === nP2 / 2 ? 'Ground' : chip[1] + ' I/O ' + pn1, pos: [0, 20 + pi * 26] });
-            pinsL.push({ id: String(pn2), name: pn2 === nP2 ? 'VCC' : 'Pin ' + pn2, type: pn2 === nP2 ? 'power' : 'signal', desc: pn2 === nP2 ? 'Supply (2–6 V HC / 5 V LS)' : chip[1] + ' I/O ' + pn2, pos: [150, 20 + pi * 26] });
+          if (mapNames) {
+            var halfL = nP2 / 2, pinsL2 = [];
+            for (var pi2 = 0; pi2 < halfL; pi2++) {
+              var leftName = mapNames[pi2], rightName = mapNames[nP2 - 1 - pi2];
+              var isPwrL = /^(GND|VCC|VDD|VSS)$/.test(leftName), isPwrR = /^(GND|VCC|VDD|VSS)$/.test(rightName);
+              pinsL2.push({ id: String(pi2 + 1), name: leftName, type: isPwrL ? 'power' : 'digital', desc: leftName === 'NC' ? 'No connect' : 'Pin ' + (pi2 + 1) + ' \u2014 ' + leftName, pos: [0, 20 + pi2 * 26] });
+              pinsL2.push({ id: String(nP2 - pi2), name: rightName, type: isPwrR ? 'power' : 'digital', desc: rightName === 'NC' ? 'No connect' : 'Pin ' + (nP2 - pi2) + ' \u2014 ' + rightName, pos: [150, 20 + pi2 * 26] });
+            }
+            pinsL2.sort(function (a, b) { return (+a.id) - (+b.id); });
+            eL.pins = pinsL2;
           }
-          eL.pins = pinsL;
-          eL.sim = { behavior: 'none', controls: [], w: 150, h: hh };
+          eL.voltage = voltLbl;
+          eL.summary = chip[0] + ': ' + chip[1] + '. ' + voltLbl + '.';
+          eL.datasheet = { label: chip[0] + ' datasheet search', url: dk(chip[0] + ' datasheet'), status: null, verified: null };
+          eL.sim = { behavior: 'none', controls: [], w: 150, h: 30 + (nP2 / 2) * 26 };
           out.push(eL);
         });
       });
     });
+
     // Connectors: pin headers + JST-XH + USB with REAL pin loops, params, and non-resistor identity (CU connector audit)
     function connIdentity(e, summary, voltage, dkq) {
       e.summary = summary; e.voltage = voltage;
@@ -1686,24 +1718,73 @@
         });
       });
     });
-    [['LM358', 'Dual low-power'], ['LM741', 'General purpose'], ['LM324', 'Quad'], ['TL072', 'Dual JFET low-noise'], ['NE5532', 'Dual low-noise audio'], ['MCP6002', 'Dual rail-to-rail I/O'], ['OP07', 'Precision']].forEach(function (oa) {
-      ['DIP-8', 'SOIC-8'].forEach(function (k) {
+    /* Op-amps/comparators: per-device pinouts + sim channel params (CU opamp audit — LM741/OP07 single,
+       LM324/LM339 quad-14 with power pins 4/11 and 3/12, LM311 single comparator; duals share LM358 numbering) */
+    function dipPinSet(names, simW, simH, typeFn) {
+      var half2 = names.length / 2, out2 = [];
+      names.forEach(function (nm, i) {
+        var left = i < half2;
+        var rowIdx = left ? i : names.length - 1 - i;
+        var y = Math.round(16 + rowIdx * ((simH - 32) / Math.max(1, half2 - 1)));
+        out2.push(P([String(i + 1), nm, typeFn(nm), nm + ' (pin ' + (i + 1) + ')', left ? 0 : simW, y]));
+      });
+      return out2;
+    }
+    function opType(nm) { return /^(VCC|VDD|VSS|V\+|V-|GND)/.test(nm) ? 'power' : /^IN\+/.test(nm) ? 'analog-in' : /^IN-/.test(nm) ? 'analog-in' : 'signal'; }
+    function setIdentity(e, summary, voltage, dkq) {
+      e.summary = summary; e.voltage = voltage;
+      e.datasheet = { label: 'Datasheet search', url: dk(dkq), status: null, verified: null };
+      return e;
+    }
+    function cloneSim(tplSlug, w2, h2, params2) {
+      var base = JSON.parse(JSON.stringify(bySlug[tplSlug].sim));
+      base.w = w2; base.h = h2;
+      base.params = Object.assign({}, base.params || {}, params2 || {});
+      return base;
+    }
+    [['LM358', 'Dual low-power', 'DUAL8', '3\u201332V single supply (or \u00b11.5\u201316V)', {}],
+     ['TL072', 'Dual JFET low-noise', 'DUAL8', '\u00b118V (4.5\u201340V total)', { headroom: 1.5 }],
+     ['NE5532', 'Dual low-noise audio', 'DUAL8', '\u00b118V max', { headroom: 1.5 }],
+     ['MCP6002', 'Dual rail-to-rail I/O', 'DUAL8', '1.8\u20135.5V supply ONLY', { headroom: 0.1 }],
+     ['LM741', 'General purpose single', 'SINGLE8', '\u00b122V dual (5\u201330V single)', { channels: [['6', '3', '2']], vccPin: '7', gndPin: '4', headroom: 2 }],
+     ['OP07', 'Precision single', 'SINGLE8', '\u00b118V dual supply', { channels: [['6', '3', '2']], vccPin: '7', gndPin: '4', headroom: 2 }],
+     ['LM324', 'Quad', 'QUAD14', '3\u201332V single supply', { channels: [['1', '3', '2'], ['7', '5', '6'], ['8', '10', '9'], ['14', '12', '13']], vccPin: '4', gndPin: '11' }]].forEach(function (oa) {
+      var isQuad = oa[2] === 'QUAD14', isSingle = oa[2] === 'SINGLE8';
+      var pkgs2 = isQuad ? ['DIP-14', 'SOIC-14'] : ['DIP-8', 'SOIC-8'];
+      var simH2 = isQuad ? 144 : 126;
+      pkgs2.forEach(function (k) {
         ['Commercial', 'Industrial'].forEach(function (gr) {
-          out.push(famEntry('lm358', 'opamp-' + oa[0].toLowerCase() + '-' + k.toLowerCase().replace('-', '') + '-' + gr.toLowerCase(),
-            'Op-Amp ' + oa[0] + ' — ' + oa[1] + ' (' + k + ')', 'Passive Components',
-            [['Device', oa[0]], ['Class', oa[1]], ['Package', k], ['Grade', gr]], {}));
+          var eO = famEntry('lm358', 'opamp-' + oa[0].toLowerCase() + '-' + k.toLowerCase().replace('-', '') + '-' + gr.toLowerCase(),
+            'Op-Amp ' + oa[0] + ' \u2014 ' + oa[1] + ' (' + k + ')', 'Passive Components',
+            [['Device', oa[0]], ['Class', oa[1]], ['Package', k], ['Grade', gr]], {});
+          if (isSingle) eO.pins = dipPinSet(['OFFSET NULL', 'IN-', 'IN+', 'V-', oa[0] === 'OP07' ? 'NC' : 'OFFSET NULL', 'OUT', 'V+', oa[0] === 'OP07' ? 'OFFSET NULL' : 'NC'], 136, simH2, opType);
+          else if (isQuad) eO.pins = dipPinSet(['OUT1', 'IN1-', 'IN1+', 'VCC+', 'IN2+', 'IN2-', 'OUT2', 'OUT3', 'IN3-', 'IN3+', 'VCC-', 'IN4+', 'IN4-', 'OUT4'], 136, simH2, opType);
+          eO.sim = cloneSim('lm358', 136, simH2, oa[4]);
+          setIdentity(eO, oa[0] + ' op-amp (' + oa[1] + ').', oa[3], oa[0] + ' op amp datasheet');
+          out.push(eO);
         });
       });
     });
-    [['LM393', 'Dual comparator'], ['LM339', 'Quad comparator'], ['LM311', 'Single fast comparator']].forEach(function (cp) {
-      ['DIP-8', 'SOIC-8'].forEach(function (k) {
+    [['LM393', 'Dual comparator', 'DUAL8C', '2\u201336V supply', {}],
+     ['LM339', 'Quad comparator', 'QUAD14C', '2\u201336V supply', { channels: [['7', '6', '1'], ['5', '4', '2'], ['9', '8', '14'], ['11', '10', '13']], gndPin: '12' }],
+     ['LM311', 'Single fast comparator', 'SINGLE8C', '3.5\u201330V total supply', { channels: [['2', '3', '7']], gndPin: '4' }]].forEach(function (cp) {
+      var isQuadC = cp[2] === 'QUAD14C', isSingleC = cp[2] === 'SINGLE8C';
+      var pkgs3 = isQuadC ? ['DIP-14', 'SOIC-14'] : ['DIP-8', 'SOIC-8'];
+      var simHC = isQuadC ? 144 : 126;
+      pkgs3.forEach(function (k) {
         ['Commercial', 'Industrial'].forEach(function (gr) {
-          out.push(famEntry('lm393', 'comparator-' + cp[0].toLowerCase() + '-' + k.toLowerCase().replace('-', '') + '-' + gr.toLowerCase(),
-            'Comparator ' + cp[0] + ' — ' + cp[1] + ' (' + k + ')', 'Passive Components',
-            [['Device', cp[0]], ['Class', cp[1]], ['Package', k], ['Grade', gr]], {}));
+          var eC2 = famEntry('lm393', 'comparator-' + cp[0].toLowerCase() + '-' + k.toLowerCase().replace('-', '') + '-' + gr.toLowerCase(),
+            'Comparator ' + cp[0] + ' \u2014 ' + cp[1] + ' (' + k + ')', 'Passive Components',
+            [['Device', cp[0]], ['Class', cp[1]], ['Package', k], ['Grade', gr]], {});
+          if (isQuadC) eC2.pins = dipPinSet(['OUT-A', 'OUT-B', 'VCC', 'IN-B-', 'IN-B+', 'IN-A-', 'IN-A+', 'IN3-', 'IN3+', 'IN4-', 'IN4+', 'GND', 'OUT4', 'OUT3'], 136, simHC, opType);
+          else if (isSingleC) eC2.pins = dipPinSet(['EMIT OUT', 'IN+', 'IN-', 'VCC-', 'BALANCE', 'BAL/STROBE', 'COL OUT', 'VCC+'], 136, simHC, opType);
+          eC2.sim = cloneSim('lm393', 136, simHC, cp[4]);
+          setIdentity(eC2, cp[0] + ' comparator (' + cp[1] + ', open-collector outputs).', cp[3], cp[0] + ' comparator datasheet');
+          out.push(eC2);
         });
       });
     });
+
     // Display variants 48 + motor variants 42 + LED strips 128
     /* Per-module interfaces only (no blanket I2C/SPI/Parallel triplication of nonexistent SKUs) */
     [['1.3 inch OLED SH1106', 'oled-ssd1306', ['I2C', 'SPI']], ['2.42 inch OLED', 'oled-ssd1306', ['I2C', 'SPI']], ['0.91 inch OLED', 'oled-ssd1306', ['I2C', 'SPI']],

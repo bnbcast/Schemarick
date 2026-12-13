@@ -315,9 +315,11 @@ function buildNets(st) {
       st.instances.forEach((inst2) => {
         const b2 = compDef(inst2.slug).c.sim.behavior;
         if (b2 === 'comparator') {
-          [['3', '2', '1'], ['5', '6', '7']].forEach(([inp, inm, out]) => {
+          const cchans = inst2.params.channels || [['3', '2', '1'], ['5', '6', '7']];
+          const cgnd = inst2.params.gndPin || '4';
+          cchans.forEach(([inp, inm, out]) => {
             const s = L.lm393Sink(netVolts(inst2.id, inp), netVolts(inst2.id, inm), inst2.params);
-            if (s.on) { const a = nets.netOf(inst2.id, out), bb = nets.netOf(inst2.id, '4'); if (a >= 0 && bb >= 0 && a !== bb) nd.push({ a, b: bb, ohms: s.ohms }); }
+            if (s.on) { const a = nets.netOf(inst2.id, out), bb = nets.netOf(inst2.id, cgnd); if (a >= 0 && bb >= 0 && a !== bb) nd.push({ a, b: bb, ohms: s.ohms }); }
           });
         } else if (b2 === 'shunt-regulator') {
           const tg = L.tl431Target(netVolts(inst2.id, 'REF'), netVolts(inst2.id, 'K'));
@@ -415,8 +417,8 @@ function buildNets(st) {
     solvePass(st, probe, dynEdges); dynEdges = updateDyn();
     for (let outer = 0; outer < 3; outer++) {
       st.instances.filter((i) => compDef(i.slug).c.sim.behavior === 'opamp').forEach((inst2) => {
-        const vcc = netVolts(inst2.id, '8'); const gnd = netVolts(inst2.id, '4') || 0;
-        [['1', '3', '2'], ['7', '5', '6']].forEach(([out, inp, inm], ci) => {
+        const vcc = netVolts(inst2.id, inst2.params.vccPin || '8'); const gnd = netVolts(inst2.id, inst2.params.gndPin || '4') || 0;
+        (inst2.params.channels || [['1', '3', '2'], ['7', '5', '6']]).forEach(([out, inp, inm], ci) => {
           const outNi = nets.netOf(inst2.id, out);
           if (vcc == null || outNi < 0) { inst2.state['out' + (ci + 1)] = null; inst2.state['sat' + (ci + 1)] = null; return; }
           let lo = gnd, hi = Math.max(gnd, vcc - (inst2.params.headroom != null ? inst2.params.headroom : 1.5));
@@ -495,9 +497,12 @@ function buildNets(st) {
         if (inst.state.cm !== undefined) { /* set by ultrasonic mode */ }
         else inst.state.cm = inst.params.distanceCm;
       } else if (beh === 'comparator') {
-        inst.state.on1 = L.lm393Sink(V('3'), V('2'), inst.params).on;
-        inst.state.on2 = L.lm393Sink(V('5'), V('6'), inst.params).on;
-        inst.state.out1V = V('1'); inst.state.out2V = V('7');
+        const cchans2 = inst.params.channels || [['3', '2', '1'], ['5', '6', '7']];
+        cchans2.forEach((ch, ci) => {
+          inst.state['on' + (ci + 1)] = L.lm393Sink(V(ch[0]), V(ch[1]), inst.params).on;
+          inst.state['out' + (ci + 1) + 'V'] = V(ch[2]);
+        });
+        inst.state.out1V = V(cchans2[0][2]); inst.state.out2V = cchans2[1] ? V(cchans2[1][2]) : inst.state.out2V;
       } else if (beh === 'shunt-regulator') {
         inst.state.vk = V('K');
       } else if (beh === 'encoder') {
