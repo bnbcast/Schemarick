@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import '../logic.js'; // must load before learn.js captures root.SchemarickLogic at module init
 import '../learn.js';
 import { renderHardwareSvg } from './hardware-art.js';
 import { Icon, catMeta } from './icons.jsx';
@@ -295,8 +296,8 @@ function ConceptsIndex() {
       </div>
 
       <div className="learn-grid">
-        {list.map((c, idx) => (
-          <ConceptCard key={c.id} c={c} done={!!done[c.id]} index={idx} accent={(TRACK_META[c.track] || {}).color} onToggleDone={toggleDone} />
+        {list.map((c) => (
+          <ConceptCard key={c.id} c={c} done={!!done[c.id]} index={LEARN.CONCEPTS.findIndex((x) => x.id === c.id)} accent={(TRACK_META[c.track] || {}).color} onToggleDone={toggleDone} />
         ))}
       </div>
       {!list.length && <p className="muted small" style={{ marginTop: 18 }}>No concepts match these filters.</p>}
@@ -485,10 +486,16 @@ function QuizView({ params }) {
   const score = qs.reduce((acc, q, i) => acc + (answers[i] === q.answerIndex ? 1 : 0), 0);
   const complete = qs.length > 0 && answeredCount >= qs.length;
 
-  if (complete) {
-    const seen = {};
-    qs.forEach((q) => { if (!seen[q.conceptId]) { seen[q.conceptId] = true; markDone(q.conceptId); } });
-  }
+  // Reset answers when scope/size changes via URL (hash nav reuses the mounted component)
+  useEffect(() => { setAnswers({}); }, [params.concept, params.track, qCount]);
+  // Mark Mastered only concepts answered fully correctly — in an effect, not during render
+  useEffect(() => {
+    if (!complete) return;
+    const byConcept = {};
+    qs.forEach((q, qi) => { byConcept[q.conceptId] = byConcept[q.conceptId] !== false && answers[qi] === q.answerIndex; });
+    Object.keys(byConcept).forEach((id) => { if (byConcept[id]) markDone(id); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [complete]);
 
   const scopeConcept = params.concept ? LEARN.byId(params.concept) : null;
   const scopeTrack = params.track ? LEARN.TRACKS.find((t) => t.id === params.track) : null;
@@ -603,7 +610,7 @@ function QuizView({ params }) {
           <div className="quiz-summary-body">
             <h3>{score === qs.length ? 'Perfect Score!' : score >= Math.ceil(qs.length * 0.7) ? 'Strong Work!' : 'Good Practice Run'}</h3>
             <p className="small muted">
-              You scored <b>{score} / {qs.length}</b> ({Math.round((score / qs.length) * 100)}%). Tested concepts have been marked completed on your Learn dashboard.
+              You scored <b>{score} / {qs.length}</b> ({Math.round((score / qs.length) * 100)}%). Concepts you answered fully correctly have been marked Mastered on your Learn dashboard.
             </p>
           </div>
           <div className="quiz-summary-actions">

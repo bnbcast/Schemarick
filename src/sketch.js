@@ -8,7 +8,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  var TYPE_WORDS = { int: 1, float: 1, long: 1, short: 1, unsigned: 1, signed: 1, void: 1, bool: 1, boolean: 1, char: 1, byte: 1, const: 1, static: 1, volatile: 1, uint8_t: 1, uint16_t: 1, uint32_t: 1, int16_t: 1, int32_t: 1, size_t: 1, double: 1, String: 1, Servo: 1, Stepper: 1, LiquidCrystal: 1, LiquidCrystal_I2C: 1, Adafruit_SSD1306: 1, U8G2: 1, DHT: 1, SoftwareSerial: 1, OneWire: 1, DallasTemperature: 1, IRrecv: 1, IRsend: 1, MFRC522: 1, Adafruit_NeoPixel: 1, PubSubClient: 1, WiFiClient: 1, EthernetClient: 1, StaticJsonDocument: 1, DynamicJsonDocument: 1, JsonDocument: 1, decode_results: 1, CRGB: 1, HardwareSerial: 1, File: 1 };
+  var TYPE_WORDS = { int: 1, float: 1, long: 1, short: 1, unsigned: 1, signed: 1, void: 1, bool: 1, boolean: 1, char: 1, byte: 1, const: 1, static: 1, volatile: 1, uint8_t: 1, uint16_t: 1, uint32_t: 1, int16_t: 1, int32_t: 1, size_t: 1, double: 1, String: 1, Servo: 1, Stepper: 1, LiquidCrystal: 1, LiquidCrystal_I2C: 1, Adafruit_SSD1306: 1, U8G2: 1, DHT: 1, SoftwareSerial: 1, OneWire: 1, DallasTemperature: 1, IRrecv: 1, IRsend: 1, MFRC522: 1, Adafruit_NeoPixel: 1, PubSubClient: 1, WiFiClient: 1, EthernetClient: 1, StaticJsonDocument: 1, DynamicJsonDocument: 1, JsonDocument: 1, decode_results: 1, CRGB: 1, HardwareSerial: 1, File: 1, IPAddress: 1, WiFiServer: 1, HTTPClient: 1 };
   var TEMPLATE_NAMES = { StaticJsonDocument: 1, DynamicJsonDocument: 1, JsonDocument: 1 };
   function sketchError(line, msg) { var e = new Error(msg); e.line = line; e.sketch = true; return e; }
 
@@ -511,6 +511,28 @@
         loop: function () { return true; }, connected: function () { return true; }, disconnect: function () {}
       };
     },
+    WiFiClient: function (api) {
+      return {
+        connect: function (h, p) { if (api.log) api.log('[WiFiClient] connect ' + h + ':' + p); return 1; },
+        stop: function () {}, connected: function () { return 1; },
+        available: function () { return 0; }, read: function () { return -1; },
+        print: function () { return 1; }, println: function () { return 1; }, write: function () { return 1; }, flush: function () {}
+      };
+    },
+    WiFiServer: function () { return { begin: function () {}, available: function () { return null; } }; },
+    HTTPClient: function (api) {
+      return {
+        begin: function () { return 1; },
+        GET: function () { if (api.log) api.log('[HTTP] GET (stub -> 200)'); return 200; },
+        end: function () {}, getString: function () { return ''; }
+      };
+    },
+    IPAddress: function (api, args) {
+      var a = args || [];
+      if (a.length === 1 && typeof a[0] === 'string') return { toString: function () { return String(a[0]); } };
+      var oct = [0, 1, 2, 3].map(function (i) { return Math.trunc(+a[i] || 0) & 255; });
+      return { toString: function () { return oct.join('.'); } };
+    },
     StaticJsonDocument: function () { return makeJsonDoc(); },
     DynamicJsonDocument: function () { return makeJsonDoc(); },
     JsonDocument: function () { return makeJsonDoc(); },
@@ -590,7 +612,7 @@
   }
 
   function createRunner(source, api) {
-    var prog = null, funcs = {}, globals = null, loopGen = null, libGlobals = null;
+    var prog = null, funcs = {}, globals = null, loopGen = null, libGlobals = null, ledcMap = {};
     var steps = 0, STEP_CAP = 50000;
     var delayLeft = 0;
     var rngState = 1, callDepth = 0;
@@ -639,6 +661,11 @@
           if (ex.kind === 'call' && ex.callee.kind === 'id' && ex.callee.name === 'delay') {
             var ms = Math.max(0, +evalExpr(ex.args[0], env) || 0);
             yield { delay: ms };
+            return null;
+          }
+          if (ex.kind === 'call' && ex.callee.kind === 'id' && ex.callee.name === 'delayMicroseconds') {
+            var us0 = Math.max(0, +evalExpr(ex.args[0], env) || 0);
+            if (us0 >= 1000) yield { delay: us0 / 1000 };
             return null;
           }
           if (ex.kind === 'call' && ex.callee.kind === 'id' && funcs[ex.callee.name]) {
@@ -729,13 +756,13 @@
         case 'id': {
           if (env.has(node.name)) return env.get(node.name);
           if (node.name === 'LED_BUILTIN' && api.ledBuiltin) return api.ledBuiltin();
-          if (node.name === 'Serial') return { __serialMember: 'Serial' };
+          if (/^Serial/.test(node.name)) return { __serialMember: node.name }; // Serial/Serial1/Serial2/SerialUSB share the monitor queue
           if (libGlobals && libGlobals[node.name] !== undefined) return libGlobals[node.name];
           if (CONSTANTS.hasOwnProperty(node.name)) return CONSTANTS[node.name];
           throw sketchError(node.line, 'Unknown variable "' + node.name + '"');
         }
         case 'member': {
-          if (node.obj.kind === 'id' && node.obj.name === 'Serial') return { __serialMember: node.name };
+          if (node.obj.kind === 'id' && /^Serial/.test(node.obj.name)) return { __serialMember: node.name };
           var ov = evalExpr(node.obj, env);
           if (ov && (typeof ov === 'object' || typeof ov === 'function') && node.name in ov) return ov[node.name];
           throw sketchError(node.line, 'Unknown member "' + node.name + '"');
@@ -801,20 +828,26 @@
     }
     function evalCall(node, env) {
       var callee = node.callee;
-      // Serial.print / println / begin
-      if (callee.kind === 'member' && callee.obj.kind === 'id' && callee.obj.name === 'Serial') {
-        if (['begin', 'print', 'println', 'write', 'read', 'available', 'flush', 'setTimeout'].indexOf(callee.name) === -1) throw sketchError(node.line, 'Serial.' + callee.name + ' is not supported in the simulator (use print/println/begin/write)');
+      // Serial.print / println / begin (Serial1/Serial2/SerialUSB share the same monitor + input queue)
+      if (callee.kind === 'member' && callee.obj.kind === 'id' && /^Serial/.test(callee.obj.name)) {
+        if (['begin', 'print', 'println', 'write', 'read', 'available', 'flush', 'setTimeout', 'peek', 'readString', 'readStringUntil', 'parseInt', 'parseFloat', 'find', 'readBytes', 'readBytesUntil'].indexOf(callee.name) === -1) throw sketchError(node.line, 'Serial.' + callee.name + ' is not supported in the simulator (use print/println/begin/write)');
         var sargs = node.args.map(function (a) { return evalExpr(a, env); });
         if (callee.name === 'begin') { api.log('[Serial ' + fmtVal(sargs[0]) + ' baud]'); return 0; }
-        if (callee.name === 'write') { api.log(fmtVal(sargs[0])); return 1; }
-        if (callee.name === 'read') return -1;
-        if (callee.name === 'available') return 0;
+        if (callee.name === 'write') { var wtxt = sargs.map(function (a) { return typeof a === 'number' ? String.fromCharCode(Math.trunc(a) & 255) : String(a); }).join(''); api.log(wtxt); return wtxt.length; }
+        if (callee.name === 'read') return api.serialRead ? api.serialRead() : -1;
+        if (callee.name === 'available') return api.serialAvailable ? api.serialAvailable() : 0;
+        if (callee.name === 'peek') return api.serialPeek ? api.serialPeek() : -1;
         if (callee.name === 'flush' || callee.name === 'setTimeout') return 0;
+        if (callee.name === 'readString' || callee.name === 'readStringUntil') { var delim = callee.name === 'readStringUntil' ? String(sargs[0] || '') : ''; var sout = ''; var ch2; while (api.serialRead && (ch2 = api.serialRead()) >= 0) { var cch = String.fromCharCode(ch2); if (delim && cch === delim.charAt(0)) break; sout += cch; } return sout; }
+        if (callee.name === 'parseInt' || callee.name === 'parseFloat') { var sin = ''; var ch3; while (api.serialRead && (ch3 = api.serialRead()) >= 0) sin += String.fromCharCode(ch3); var m2 = sin.match(/-?\d+(\.\d+)?/); return m2 ? (callee.name === 'parseInt' ? Math.trunc(parseFloat(m2[0])) : parseFloat(m2[0])) : 0; }
+        if (callee.name === 'find') { var tgt = String(sargs[0] || ''); var hay = ''; var ch4; while (api.serialRead && (ch4 = api.serialRead()) >= 0) { hay += String.fromCharCode(ch4); if (tgt && hay.indexOf(tgt) !== -1) return true; } return tgt === ''; }
+        if (callee.name === 'readBytes' || callee.name === 'readBytesUntil') { var buf = sargs[0]; var lim = Math.max(0, Math.trunc(+sargs[1] || 0)); var cnt = 0; var ch5; var delimB = callee.name === 'readBytesUntil' ? Math.trunc(+sargs[2] || 0) : -1; while (cnt < lim && api.serialRead && (ch5 = api.serialRead()) >= 0) { if (delimB >= 0 && ch5 === delimB) break; if (buf && typeof buf === 'object') buf[cnt] = ch5; cnt++; } return cnt; }
         var arg0 = node.args[0];
         var char0 = !!(arg0 && ((arg0.kind === 'num' && arg0.char) || (arg0.kind === 'id' && env.typeOf && env.typeOf(arg0.name) === 'char')));
         var baseArg = sargs.length >= 2 ? sargs[1] : null;
         var txt;
-        if (baseArg != null && (baseArg === 2 || baseArg === 8 || baseArg === 10 || baseArg === 16)) txt = fmtVal(sargs[0], { base: baseArg, char: char0 });
+        if (typeof sargs[0] === 'number' && !Number.isInteger(sargs[0]) && baseArg != null && baseArg >= 0 && baseArg <= 6) txt = sargs[0].toFixed(baseArg); // float + digits (real Arduino semantics)
+        else if (baseArg != null && (baseArg === 2 || baseArg === 8 || baseArg === 10 || baseArg === 16)) txt = fmtVal(sargs[0], { base: baseArg, char: char0 });
         else txt = sargs.map(function (a, i2) { return (i2 === 0 && char0) ? fmtVal(a, { char: true }) : fmtVal(a); }).join('');
         if (callee.name === 'println') txt += '\n';
         api.log(txt, callee.name === 'println');
@@ -828,6 +861,7 @@
       }
       if (callee.kind !== 'id') throw sketchError(node.line, 'Only named functions can be called');
       var name = callee.name;
+      if (name === 'attachInterrupt' || name === 'detachInterrupt') return 0; // inert in-sim; handler NAME arg must never be evaluated as a variable
       var args = node.args.map(function (a) { return evalExpr(a, env); });
       switch (name) {
         case 'delay': return 0; // statement-level handled by yielding; in expression position counts as no-op
@@ -839,7 +873,7 @@
         case 'millis': return api.millis ? api.millis() : 0;
         case 'micros': return (api.millis ? api.millis() : 0) * 1000;
         case 'pulseIn': return api.pulseIn ? api.pulseIn(args[0], args[1], args[2]) : 0;
-        case 'tone': api.tone && api.tone(args[0], args[1]); return 0;
+        case 'tone': api.tone && api.tone(args[0], args[1], args[2]); return 0;
         case 'noTone': api.noTone && api.noTone(args[0]); return 0;
         case 'dhtTemperature': return api.dhtTemperature ? api.dhtTemperature(args[0]) : NaN;
         case 'dhtHumidity': return api.dhtHumidity ? api.dhtHumidity(args[0]) : NaN;
@@ -857,9 +891,36 @@
         case 'delayMicroseconds': return 0;
         case 'yield': return 0;
         case 'analogReference': return 0;
-        case 'attachInterrupt': case 'detachInterrupt': return 0;
-        case 'shiftOut': { var soVal = Math.trunc(+args[2] || 0); for (var sbi = 7; sbi >= 0; sbi--) { if (api.setDigital) api.setDigital(args[1], (soVal >> sbi) & 1); if (api.setDigital) api.setDigital(args[0], 1); if (api.setDigital) api.setDigital(args[0], 0); } return 0; }
-        case 'shiftIn': { var siAcc = 0; for (var sii = 0; sii < 8; sii++) { if (api.setDigital) api.setDigital(args[1], 1); var bit = api.digitalRead ? api.digitalRead(args[0]) : 0; siAcc = (siAcc << 1) | (bit ? 1 : 0); if (api.setDigital) api.setDigital(args[1], 0); } return siAcc; }
+        case 'attachInterrupt': case 'detachInterrupt': case 'interrupts': case 'noInterrupts': return 0;
+        case 'digitalPinToInterrupt': return args[0] === 2 ? 0 : args[0] === 3 ? 1 : args[0] === 18 ? 4 : args[0] === 19 ? 5 : args[0] === 20 ? 2 : args[0] === 21 ? 3 : -1;
+        case 'degrees': return +args[0] * 180 / Math.PI;
+        case 'radians': return +args[0] * Math.PI / 180;
+        case 'sin': return Math.sin(+args[0]);
+        case 'cos': return Math.cos(+args[0]);
+        case 'tan': return Math.tan(+args[0]);
+        case 'asin': return Math.asin(+args[0]);
+        case 'acos': return Math.acos(+args[0]);
+        case 'atan': return Math.atan(+args[0]);
+        case 'atan2': return Math.atan2(+args[0], +args[1]);
+        case 'log': return Math.log(+args[0]);
+        case 'exp': return Math.exp(+args[0]);
+        case 'log10': return Math.log10(+args[0]);
+        case 'ledcSetup': return 0;
+        case 'ledcAttachPin': ledcMap[+args[1]] = +args[0]; return 0;
+        case 'ledcAttach': ledcMap[+args[0]] = +args[0]; return 1;
+        case 'ledcWrite': { var lp2 = Object.prototype.hasOwnProperty.call(ledcMap, args[0]) ? ledcMap[args[0]] : +args[0]; if (api.setPwm) api.setPwm(lp2, Math.max(0, Math.min(255, Math.round(+args[1] || 0)))); return 0; }
+        case 'ledcWriteTone': if (+args[1] > 0) { api.tone && api.tone(args[0], args[1]); } else { api.noTone && api.noTone(args[0]); } return 0;
+        case 'ledcDetach': case 'ledcDetachPin': return 0;
+        case 'analogWriteResolution': case 'analogReadResolution': return 0;
+        case 'dacWrite': if (api.setPwm) api.setPwm(args[0], args[1]); return 0;
+        case 'touchRead': return 25;
+        case 'pulseInLong': return api.pulseIn ? api.pulseIn(args[0], args[1], args[2]) : 0;
+        case 'gpio_put': if (api.setDigital) api.setDigital(args[0], args[1] ? 1 : 0); return 0;
+        case 'gpio_get': return api.digitalRead ? api.digitalRead(args[0]) : 0;
+        case 'gpio_init': case 'gpio_set_function': case 'gpio_pull_up': case 'gpio_pull_down': case 'gpio_disable_pulls': return 0;
+        case 'gpio_set_dir': if (api.pinMode) api.pinMode(args[0], +args[1] === 1 ? 1 : 0); return 0;
+        case 'shiftOut': { var soVal = Math.trunc(+args[3] || 0); var lastBit = (+args[2] === 0) ? ((soVal >> 7) & 1) : (soVal & 1); if (api.setDigital) api.setDigital(args[0], lastBit); if (api.setDigital) api.setDigital(args[1], 0); return 0; }
+        case 'shiftIn': return (api.digitalRead && api.digitalRead(args[0])) ? 255 : 0;
         case 'lowByte': return Math.trunc(+args[0]) & 255;
         case 'highByte': return (Math.trunc(+args[0]) >> 8) & 255;
         case 'bitRead': return (Math.trunc(+args[0]) >> Math.trunc(+args[1])) & 1;
@@ -877,7 +938,7 @@
       throw sketchError(node.line, 'Unknown function "' + name + '" (built-ins: pinMode, digitalWrite, analogWrite, digitalRead, analogRead, delay, millis, Serial.print/println, map, tone, pulseIn, dhtTemperature, dhtHumidity)');
     }
 
-    var CONSTANTS = { HIGH: 1, LOW: 0, INPUT: 0, OUTPUT: 1, INPUT_PULLUP: 2, LED_BUILTIN: 13, A0: 14, A1: 15, A2: 16, A3: 17, A4: 18, A5: 19, DEC: 10, BIN: 2, OCT: 8, HEX: 16, LSBFIRST: 0, MSBFIRST: 1, NEO_RGB: 6, NEO_GRB: 82, NEO_BGR: 34, NEO_KHZ800: 2, NEO_KHZ400: 1, DHT11: 0, DHT22: 1, true: 1, false: 0 };
+    var CONSTANTS = { HIGH: 1, LOW: 0, INPUT: 0, OUTPUT: 1, INPUT_PULLUP: 2, INPUT_PULLDOWN: 3, CHANGE: 1, RISING: 2, FALLING: 3, LED_BUILTIN: 13, A0: 14, A1: 15, A2: 16, A3: 17, A4: 18, A5: 19, A6: 20, A7: 21, A8: 22, A9: 23, A10: 24, A11: 25, A12: 26, A13: 27, A14: 28, A15: 29, SDA: 18, SCL: 19, SS: 10, MOSI: 11, MISO: 12, SCK: 13, PI: Math.PI, HALF_PI: Math.PI / 2, TWO_PI: 2 * Math.PI, WL_CONNECTED: 3, WL_IDLE_STATUS: 0, WL_CONNECT_FAILED: 4, WL_DISCONNECTED: 6, WIFI_STA: 1, WIFI_AP: 2, WIFI_OFF: 0, DEC: 10, BIN: 2, OCT: 8, HEX: 16, LSBFIRST: 0, MSBFIRST: 1, NEO_RGB: 6, NEO_GRB: 82, NEO_BGR: 34, NEO_KHZ800: 2, NEO_KHZ400: 1, DHT11: 0, DHT22: 1, true: 1, false: 0 };
 
     function instantiateLib(name, args, line) {
       if (LIB_FACTORIES[name]) return LIB_FACTORIES[name](api, args || []);
@@ -889,6 +950,7 @@
     function compile() {
       prog = parse(source);
       funcs = {}; globals = new Env(null);
+      ledcMap = {};
       libGlobals = buildLibGlobals(api);
       Object.keys(libGlobals).forEach(function (k) { globals.declare(k, libGlobals[k]); });
       prog.body.forEach(function (s) { if (s.kind === 'func') funcs[s.name] = s; });
@@ -948,6 +1010,10 @@
     FastLED: { header: 'FastLED.h', desc: 'WS2812/SK6812 driver. addLeds(CRGB array) + show() light the strip in the scene.' },
     CRGB: { header: 'FastLED.h', desc: 'RGB colour value for FastLED (r/g/b fields and named constants).' },
     WiFi: { header: 'WiFi.h', desc: 'ESP8266/ESP32 WiFi stub — reports connected with a demo IP (no real network).' },
+    WiFiClient: { header: 'WiFiClient.h', desc: 'TCP client stub — connect() succeeds virtually and logs to Serial.' },
+    WiFiServer: { header: 'WiFiServer.h', desc: 'TCP server stub — begin() is inert in the scene.' },
+    HTTPClient: { header: 'HTTPClient.h', desc: 'HTTP client stub — GET() returns 200 and logs to Serial.' },
+    IPAddress: { header: 'IPAddress.h', desc: 'IPv4 address value (dotted-quad constructor or from WiFi.localIP()).' },
     PubSubClient: { header: 'PubSubClient.h', desc: 'MQTT client stub — publish/subscribe are logged to the Serial monitor.' },
     StaticJsonDocument: { header: 'ArduinoJson.h', desc: 'ArduinoJson document. serializeJson(doc, Serial) prints real JSON to the monitor.' },
     Keyboard: { header: 'Keyboard.h', desc: 'USB HID keyboard stub (Leonardo-class). Keystrokes are logged.' },

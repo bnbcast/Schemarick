@@ -2583,6 +2583,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         e.preventDefault();
         const msg = serialInput.trim(); if (!msg) return;
         logSerial('> ' + msg);
+        S.current._serialIn = (S.current._serialIn || '') + msg + '\n'; // queued for Serial.read/available in sketches
         setSerialInput('');
       }}>
         <input className="txt-in mono" type="text" placeholder="Send line to Serial…" aria-label="Serial transmit input" value={serialInput} onChange={(e) => setSerialInput(e.target.value)} />

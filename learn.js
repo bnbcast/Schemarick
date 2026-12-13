@@ -27,7 +27,7 @@
     { id: 'ohms-law', title: "Ohm's law", track: 'foundations', blurb: 'V = I·R and P = V·I — the only equation you truly need.',
       body: ["**Ohm's law** links voltage, current and resistance: `V = I·R`. Rearranged: `I = V/R` and `R = V/I`. Power follows as `P = V·I`.",
         'Every calculator in the Tools tab is this law (or its divider cousin) in disguise. When a number looks surprising, reduce it to V, I, R, P before reaching for a bigger part.'],
-      formula: 'V = I·R · P = V·I', slugs: ['resistor'], preset: 'blink', explain: 'Multiply current by resistance to get the voltage dropped across the part.',
+      formula: 'V = I × R · P = V × I', slugs: ['resistor'], preset: 'blink', explain: 'Multiply current by resistance to get the voltage dropped across the part.',
       steps: ['Wire resistor r1 pin 2 → LED anode.', 'Drag r1\'s Resistance away from 220 Ω — predict the new current I = V/R first.', 'Press ▶ Run and check the LED brightness changed.', 'Take the quiz: predict V from I and R.'],
       checks: [{ type: 'wire', a: 'r1:2', b: 'led1:A' }, { type: 'param', part: 'r1', id: 'ohms', changed: true }, { type: 'running' }, null] },
     { id: 'voltage-divider', title: 'Voltage divider', track: 'foundations', blurb: 'Two resistors split a voltage in proportion to their values.',
@@ -37,14 +37,14 @@
       steps: ['Wire the divider midpoint: LDR pin 2 → rdiv pin 1.', 'Press ▶ Run.', 'Drag the LDR lux slider and watch A0 follow the divider ratio.', 'Quiz yourself: compute Vout for equal and 10:1 resistor pairs.'],
       checks: [{ type: 'wire', a: 'ldr:2', b: 'rdiv:1' }, { type: 'running' }, { type: 'param', part: 'ldr', id: 'lux', changed: true }, null] },
     { id: 'led-current-limiting', title: 'LED current limiting', track: 'foundations', blurb: 'Why every LED needs its resistor, sized from Vf and supply.',
-      body: ['An LED is not a resistor: once forward voltage `Vf` is reached, current rises steeply with tiny extra volts. Left alone on 5 V it burns out in milliseconds.',
+      body: ['An LED is not a resistor: once forward voltage `Vf` is reached, current rises steeply with tiny extra volts. Left alone on 5 V it overheats and burns out in seconds.',
         'A series resistor absorbs the leftover voltage: `R = (Vsupply − Vf)/I`. For a 2.2 V LED, 5 V supply and 20 mA that is 140 Ω — nearest E24 value 150 Ω is what you actually solder.'],
       formula: 'R = (Vsupply − Vf) / I', slugs: ['led-5mm', 'resistor'], preset: 'blink', explain: 'The resistor drops (supply − Vf) at the target current; then pick the nearest E24 value.',
-      steps: ['Wire resistor r1 pin 2 → LED anode.', 'Compute (5 − Vf)/0.015 by hand, then drag r1 Resistance toward your answer.', 'Press ▶ Run — is the LED alive but not blinding?', 'Quiz: size the resistor for a different Vf and current.'],
+      steps: ['Wire resistor r1 pin 2 → LED anode.', 'Compute (5 − Vf)/0.015 with Vf ≈ 2 V (≈200 Ω), then drag r1 Resistance toward your answer.', 'Press ▶ Run — is the LED alive but not blinding?', 'Quiz: size the resistor for a different Vf and current.'],
       checks: [{ type: 'wire', a: 'r1:2', b: 'led1:A' }, { type: 'param', part: 'r1', id: 'ohms', changed: true }, { type: 'running' }, null] },
     { id: 'resistor-bands', title: 'Resistor colour bands', track: 'components-timing', blurb: 'Reading 4-band codes: digits, multiplier, tolerance.',
       body: ['Four-band resistors print two digit bands, a multiplier band and a tolerance band. **Brown = 1, black = 0, red = ×100, gold = ±5%**: brown-black-red-gold is 1.0 kΩ ±5%.',
-        'Mnemonic: *Black Boys Rape Our Young Girls But Violet Generally Wins* — black 0 through white 9. E24 mantissas (10, 11, 12 … 91) tell you which standard values exist at all.'],
+        '**Mnemonic:** Black Boys Race Our Young Girls But Violet Goes Without — black 0 through white 9. E24 mantissas (10, 11, 12 … 91) tell you which standard values exist at all.'],
       formula: 'digits × multiplier ± tolerance', slugs: ['resistor'], preset: 'blink', explain: 'First two bands are digits, third is the power-of-ten multiplier, fourth is tolerance.',
       steps: ['Wire Uno D9 → resistor r1 pin 1.', 'Drag r1 Resistance and read the colour bands against the value label.', 'Quiz: decode bands into ohms without looking.'],
       checks: [{ type: 'wire', a: 'uno:D9', b: 'r1:1' }, { type: 'param', part: 'r1', id: 'ohms', changed: true }, null] },
@@ -52,13 +52,13 @@
       body: ['A resistor feeding a capacitor charges it exponentially with time constant **τ = R·C** (seconds, with R in Ω and C in farads). After 1τ the capacitor reaches ~63% of the supply; after 5τ it is effectively full.',
         'RC pairs set filter cutoffs, debounce buttons, and — with the 555 — blink timers. Doubling either R or C doubles the wait.'],
       formula: 'τ = R · C', slugs: ['capacitor', 'resistor'], preset: 'rc555', explain: 'τ is resistance times capacitance; 63% charged after one τ.',
-      steps: ['Wire ic pin 6 → cap + (the timing node).', 'Change ic\'s Capacitance (cFarad) in the Inspector — estimate τ = R·C first.', 'Press ▶ Run and watch the LED blink rate follow.', 'Quiz: compute τ from R and C.'],
+      steps: ['Wire ic pin 6 → cap + (the timing node).', 'Change ic\'s Capacitance (cFarad) in the Inspector — estimate τ = (RA+RB)·C first.', 'Press ▶ Run and watch the LED blink rate follow.', 'Quiz: compute τ from R and C.'],
       checks: [{ type: 'wire', a: 'ic:6', b: 'cap:+' }, { type: 'param', part: 'ic', id: 'cFarad', changed: true }, { type: 'running', minMs: 1000 }, null] },
     { id: 'capacitor-energy', title: 'Capacitor energy', track: 'components-timing', blurb: 'E = ½CV² — why voltage squared dominates storage.',
       body: ['A charged capacitor stores energy `E = ½·C·V²` joules. Voltage is squared, so doubling the charge voltage quadruples stored energy — why high-voltage banks are compact and dangerous.',
         'Supercapacitors trade voltage for enormous capacitance (farads instead of microfarads) to store joules at logic-safe voltages.'],
       formula: 'E = ½ · C · V²', slugs: ['capacitor'], preset: 'rc555', explain: 'Energy scales with capacitance and with the square of voltage.',
-      steps: ['Pick a charge voltage for cap (chargeV) and compute ½CV² by hand.', 'Change ic\'s Capacitance — how does stored energy scale?', 'Press ▶ Run and watch the 555 LED.', 'Notice: 10× voltage = 100× energy — then take the quiz.'],
+      steps: ['Pick a charge voltage for the cap part (chargeV) and compute ½CV² for a 100 µF cap by hand.', 'Change ic\'s Capacitance (cFarad, the 555 timing cap) — stored energy scales with C; the physical cap part itself only sets chargeV.', 'Press ▶ Run and watch the 555 LED.', 'Notice: 10× voltage = 100× energy — then take the quiz.'],
       checks: [{ type: 'param', part: 'cap', id: 'chargeV', changed: true }, { type: 'param', part: 'ic', id: 'cFarad', changed: true }, { type: 'running' }, null] },
     { id: 'timer-555', title: 'The 555 timer', track: 'components-timing', blurb: 'Astable math: f = 1.44/((RA+2RB)·C).',
       body: ['The NE555 astable circuit blinks with no code at all: frequency `f = 1.44/((RA+2RB)·C)`, duty cycle `(RA+RB)/(RA+2RB)`. RB sets both halves of the cycle, RA only the high phase.',
@@ -66,23 +66,23 @@
       formula: 'f = 1.44 / ((RA + 2·RB) · C)', slugs: ['ne555'], preset: 'rc555', explain: 'The 555\'s thresholds at ⅓ and ⅔ of supply produce the 1.44 constant.',
       steps: ['Wire ic pin 3 (OUT) → rled pin 1.', 'Change ic\'s RB (rbOhms) in the Inspector — compute f = 1.44/((RA+2RB)·C) first.', 'Press ▶ Run — the LED blinks with no MCU at ~1.5 Hz.', 'Quiz: predict frequency for new component values.'],
       checks: [{ type: 'wire', a: 'ic:3', b: 'rled:1' }, { type: 'param', part: 'ic', id: 'rbOhms', changed: true }, { type: 'running', minMs: 1000 }, null] },
-    { id: 'analog-adc', title: 'Analog inputs & ADC', track: 'sensing-systems', blurb: 'Counts = round(V/Vref · 2^bits): reading the analog world.',
-      body: ['An ADC turns voltage into a count: `counts = round(V/Vref · 2^bits)`. A 10-bit ADC on a 5 V reference yields 0–1023, so 2.5 V reads ~512 and each count is ~4.9 mV.',
+    { id: 'analog-adc', title: 'Analog inputs & ADC', track: 'sensing-systems', blurb: 'Counts = round(V/Vref · (2^bits − 1)): reading the analog world.',
+      body: ['An ADC turns voltage into a count: `counts = round(V/Vref · (2^bits − 1))`. A 10-bit ADC on a 5 V reference yields 0–1023, so 2.5 V reads ~512 and each count is ~4.9 mV.',
         'Resolution is not accuracy: pick Vref near your signal swing, average noisy readings, and remember Uno-class ADCs are 10-bit while ESP32-class parts are 12-bit.'],
-      formula: 'counts = V / Vref · 2^bits', slugs: ['arduino-uno', 'esp32-devkit'], preset: 'servo-pot', explain: 'Divide by the reference, scale by the full count range, round.',
-      steps: ['Wire pot wiper (pin 2) → Uno A0.', 'Press ▶ Run and watch A0 counts in Serial.', 'Drag pot Wiper to mid — should read ≈512 on the 5 V Uno.', 'Quiz: convert volts to counts the other way too.'],
+      formula: 'counts = V / Vref · (2^bits − 1)', slugs: ['arduino-uno', 'esp32-devkit'], preset: 'servo-pot', explain: 'Divide by the reference, scale by the full count range, round.',
+      steps: ['Wire pot wiper (pin 2) → Uno A0.', 'Press ▶ Run and watch Serial: A0 volts and servo degrees follow the wiper.', 'Drag pot Wiper to mid — A0 ≈ 2.5 V (≈512 counts) → servo ≈90°.', 'Quiz: convert volts to counts the other way too.'],
       checks: [{ type: 'wire', a: 'pot:2', b: 'uno:A0' }, { type: 'running' }, { type: 'param', part: 'pot', id: 'wiper', changed: true }, null] },
-    { id: 'ldr-thermistor-sensing', title: 'Light & temperature sensing', track: 'sensing-systems', blurb: 'Resistive sensors in dividers: lux and Steinhart–Hart.',
+    { id: 'ldr-thermistor-sensing', title: 'Light sensing (LDR divider)', track: 'sensing-systems', blurb: 'Resistive sensors in dividers: lux → resistance → volts.',
       body: ['An **LDR** resistance falls as light rises (roughly `R ∝ lux^-0.7`); an **NTC thermistor** follows Steinhart–Hart/Beta equations. Neither outputs volts directly — both become voltage through a divider.',
         'In the Light dimmer preset the LDR + 10 kΩ divider feeds A0: darkness raises LDR resistance, A0 falls, and the sketch brightens the LED. Swap the divider resistor to move the switching point.'],
       formula: 'Vout = Vin · Rfixed / (Rsensor + Rfixed)', slugs: ['ldr', 'thermistor-ntc'], preset: 'ldr-dimmer', explain: 'Sensor resistance sets the divider ratio; darker/raising R pulls Vout down (this topology).',
-      steps: ['Wire the divider midpoint: LDR pin 2 → rdiv pin 1.', 'Drag the LDR lux slider — watch A0 move opposite to lux. Why?', 'Press ▶ Run and confirm the LED follows.', 'Quiz: predict A0 volts from lux.'],
+      steps: ['Wire the divider midpoint: LDR pin 2 → rdiv pin 1.', 'Drag the LDR lux slider — watch A0 rise as lux rises (brighter → lower LDR resistance → higher divider output). Why?', 'Press ▶ Run and confirm the LED follows.', 'Quiz: predict A0 volts from lux.'],
       checks: [{ type: 'wire', a: 'ldr:2', b: 'rdiv:1' }, { type: 'param', part: 'ldr', id: 'lux', changed: true }, { type: 'running' }, null] },
     { id: 'pwm-actuation', title: 'PWM actuation', track: 'sensing-systems', blurb: 'Duty cycle as a dimmer, a servo commander, a motor throttle.',
       body: ['**PWM** switches a pin between 0 and rail at fixed frequency; the average is `duty × rail`. `analogWrite(pin, 0–255)` on Arduino sets duty directly: 255 is fully on.',
         'Servos decode pulse width (1–2 ms per 20 ms frame ≈ 0–180°), LEDs average duty into brightness, motors average duty into torque. One mechanism, three actuators.'],
-      formula: 'Vavg = duty · Vrail', slugs: ['sg90-servo', 'led-5mm'], preset: 'ldr-dimmer', explain: 'Average voltage (or servo angle) scales linearly with duty fraction.',
-      steps: ['Press ▶ Run and note the PWM duty in Serial.', 'Drag LDR lux — duty follows inversely. Why?', 'Open Servo-pot in a new tab and compare duty→angle mapping.', 'Quiz: convert duty values to servo degrees.'],
+      formula: 'Vavg = duty · Vrail', slugs: ['sg90-servo', 'led-5mm'], preset: 'ldr-dimmer', explain: 'LED/motor average scales with duty; servo angle is pulse width (1–2 ms per 20 ms frame), not duty.',
+      steps: ['Press ▶ Run — LED brightness follows the LDR-driven analogWrite duty.', 'Drag LDR lux — duty follows inversely via analogRead. Why?', 'Servos differ: angle is a 1–2 ms pulse width, not duty — compare with the Servo-pot preset (Servo.write).', 'Quiz: convert servo pulse widths to angles.'],
       checks: [{ type: 'running' }, { type: 'param', part: 'ldr', id: 'lux', changed: true }, null, null] },
     { id: 'ultrasonic-timing', title: 'Ultrasonic timing', track: 'sensing-systems', blurb: 'Echo microseconds → centimetres: d = t·343/2.',
       body: ['An HC-SR04 pings 40 kHz and times the echo: `distance = echoTime · 343 m/s / 2` (divide by 2 for the round trip). In convenient units, `cm ≈ µs · 0.0343 / 2`.',
@@ -131,7 +131,7 @@
       return { prompt: 'A ' + L.fmtOhms(R) + ' resistor sits across ' + V + ' V. How much current flows?', correct: I, extra: [V * R / (R * 10), I * 10], fmt: function (v) { return trimNum(v * 1000, 1) + ' mA'; }, explain: 'I = V/R = ' + V + '/' + R + ' ≈ ' + trimNum(I * 1000, 1) + ' mA.' };
     },
     'ohms-law': function (rng) {
-      var I = pick(rng, [0.02, 0.05, 0.1, 0.25]), R = pick(rng, [220, 470, 1000, 10000]);
+      var I = pick(rng, [0.02, 0.05, 0.1, 0.25]), R = pick(rng, I >= 0.25 ? [220, 470, 1000] : [220, 470, 1000, 10000]);
       var V = L.ohmLaw({ i: I, r: R }).v;
       return { prompt: I + ' A flows through a ' + L.fmtOhms(R) + ' resistor. What voltage drops across it?', correct: V, extra: [I * R * 10], fmt: function (v) { return trimNum(v, 2) + ' V'; }, explain: 'V = I·R = ' + I + ' × ' + R + ' = ' + trimNum(V, 2) + ' V.' };
     },
@@ -139,7 +139,7 @@
       var vin = pick(rng, [5, 12]), r1 = pick(rng, [1000, 2200, 4700, 10000]), r2 = pick(rng, [1000, 2200, 4700, 10000]);
       if (r1 === r2) { r2 = r2 === 10000 ? 1000 : r2 * 2.2; }
       var vout = L.voltageDivider(vin, r1, r2), swapped = L.voltageDivider(vin, r2, r1);
-      return { prompt: vin + ' V feeds a divider: R1 = ' + L.fmtOhms(r1) + ' (top), R2 = ' + L.fmtOhms(r2) + ' (bottom). What is Vout at the midpoint?', correct: vout, extra: [swapped], fmt: function (v) { return trimNum(v, 2) + ' V'; }, explain: 'Vout = ' + vin + ' · ' + r2 + '/(' + r1 + '+' + r2 + ') = ' + trimNum(vout, 2) + ' V.' };
+      return { prompt: vin + ' V feeds a divider: R1 = ' + L.fmtOhms(r1) + ' (top), R2 = ' + L.fmtOhms(r2) + ' (bottom). What is Vout at the midpoint?', correct: vout, extra: [swapped], maxv: vin, fmt: function (v) { return trimNum(v, 2) + ' V'; }, explain: 'Vout = ' + vin + ' · ' + r2 + '/(' + r1 + '+' + r2 + ') = ' + trimNum(vout, 2) + ' V.' };
     },
     'led-current-limiting': function (rng) {
       var vf = pick(rng, [2.0, 2.2, 3.2]), ima = pick(rng, [10, 15, 20]);
@@ -149,19 +149,19 @@
     'resistor-bands': function (rng) {
       var ohms = pick(rng, [220, 470, 1000, 4700, 10000, 330]);
       var bands = L.resistorColorBands(ohms, 5);
-      var names = bands ? bands.map(function (b) { return b.name; }).join(', ') : '';
+      var names = bands ? bands.map(function (b, bi) { return bi === 2 ? b.name.replace(/\s*\(.*\)$/, '') : b.name; }).join(', ') : '';
       return { prompt: 'A resistor\'s colour bands read: ' + names + '. What is its resistance?', correct: ohms, extra: [ohms * 10, ohms / 10], fmt: function (v) { return L.fmtOhms(v); }, explain: 'Digit bands give the mantissa, the multiplier band scales it, the last band is tolerance (gold = ±5%).' };
     },
     'rc-time-constant': function (rng) {
       var R = pick(rng, [1000, 4700, 10000, 2200]), C = pick(rng, [1e-5, 1e-4, 4.7e-6, 1e-6]);
       var tau = L.rcTau(R, C);
       var fmt = function (v) { return v < 1 ? trimNum(v * 1000, 1) + ' ms' : trimNum(v, 2) + ' s'; };
-      return { prompt: 'R = ' + L.fmtOhms(R) + ', C = ' + L.fmtFarad(C) + '. What is the RC time constant τ?', correct: tau, extra: [R / C], fmt: fmt, explain: 'τ = R·C = ' + R + ' × ' + C + ' = ' + fmt(tau) + ' (63% charged after 1τ).' };
+      return { prompt: 'R = ' + L.fmtOhms(R) + ', C = ' + L.fmtFarad(C) + '. What is the RC time constant τ?', correct: tau, extra: [], fmt: fmt, explain: 'τ = R·C = ' + R + ' × ' + C + ' = ' + fmt(tau) + ' (63% charged after 1τ).' };
     },
     'capacitor-energy': function (rng) {
       var C = pick(rng, [1e-5, 1e-4, 4.7e-4, 1e-6]), V = pick(rng, [3.3, 5, 9, 12]);
       var E = L.capEnergy(C, V);
-      var fmt = function (v) { return v < 1 ? trimNum(v * 1000, 1) + ' mJ' : trimNum(v, 2) + ' J'; };
+      var fmt = function (v) { return v < 1e-3 ? trimNum(v * 1e6, 1) + ' µJ' : v < 1 ? trimNum(v * 1000, 1) + ' mJ' : trimNum(v, 2) + ' J'; };
       return { prompt: 'A ' + L.fmtFarad(C) + ' capacitor charged to ' + V + ' V stores how much energy?', correct: E, extra: [C * V * V], fmt: fmt, explain: 'E = ½CV² shows the missing ½ is the classic trap.' };
     },
     'timer-555': function (rng) {
@@ -172,23 +172,23 @@
     'analog-adc': function (rng) {
       var v = pick(rng, [0.5, 1.25, 2.5, 3.75, 4.9]);
       var counts = L.voltageToAdc(v, 10, 5);
-      return { prompt: 'A 10-bit ADC with a 5 V reference reads ' + v + ' V. What count does it report?', correct: counts, extra: [counts + 128, Math.max(0, counts - 128)], fmt: function (x) { return String(Math.round(x)); }, explain: 'counts = round(' + v + '/5 × 1024) = ' + counts + ' (each count ≈ 4.9 mV).' };
+      return { prompt: 'A 10-bit ADC with a 5 V reference reads ' + v + ' V. What count does it report?', correct: counts, extra: [counts + 128, Math.max(0, counts - 128)], maxv: 1023, fmt: function (x) { return String(Math.round(x)); }, explain: 'counts = round(' + v + '/5 × 1023) = ' + counts + ' (each count ≈ 4.9 mV).' };
     },
     'ldr-thermistor-sensing': function (rng) {
       var lux = pick(rng, [10, 100, 300, 1000]);
       var rLdr = L.ldrOhms(lux);
       var vout = L.voltageDivider(5, rLdr, 10000); // LDR top, fixed 10k to GND
-      return { prompt: 'LDR (top) + 10 kΩ (bottom) divider from 5 V. At ' + lux + ' lux the LDR is ' + L.fmtOhms(Math.round(rLdr)) + '. A0 voltage?', correct: vout, extra: [L.voltageDivider(5, 10000, rLdr)], fmt: function (v) { return trimNum(v, 2) + ' V'; }, explain: 'Vout (across the fixed 10 kΩ) = 5 × 10k/(RLDR + 10k). Brighter light lowers RLDR, so Vout rises.' };
+      return { prompt: 'LDR (top) + 10 kΩ (bottom) divider from 5 V. At ' + lux + ' lux the LDR is ' + L.fmtOhms(Math.round(rLdr)) + '. A0 voltage?', correct: vout, extra: [L.voltageDivider(5, 10000, rLdr)], maxv: 5, fmt: function (v) { return trimNum(v, 3) + ' V'; }, explain: 'Vout (across the fixed 10 kΩ) = 5 × 10k/(RLDR + 10k). Brighter light lowers RLDR, so Vout rises.' };
     },
     'pwm-actuation': function (rng) {
-      var duty = pick(rng, [64, 128, 192, 255]);
-      var deg = L.mapRange(duty, 0, 255, 0, 180);
-      return { prompt: 'A servo is commanded with analogWrite duty ' + duty + ' (of 255). Target angle (0–180° map)?', correct: deg, extra: [180 - deg], fmt: function (v) { return trimNum(v, 0) + '°'; }, explain: 'angle = duty/255 × 180°.' };
+      var deg = pick(rng, [0, 45, 90, 135, 180]);
+      var pulse = 1 + deg / 180; // ms: Servo.write encodes angle as 1–2 ms pulse in a 20 ms frame (NOT analogWrite duty)
+      return { prompt: 'A hobby servo receives a ' + trimNum(pulse, 2) + ' ms pulse every 20 ms frame (Servo.write). What angle does it take?', correct: deg, extra: [Math.max(0, deg - 45), Math.min(180, deg + 45)], minv: 0, maxv: 180, fmt: function (v) { return trimNum(v, 0) + '°'; }, explain: 'Servo angle is pulse width: 1.0 ms = 0°, 1.5 ms = 90°, 2.0 ms = 180° — not analogWrite duty.' };
     },
     'ultrasonic-timing': function (rng) {
       var cm = pick(rng, [25, 85, 150, 300]);
       var us = L.ultrasonicUs(cm);
-      return { prompt: 'HC-SR04 echo pulse measures ' + Math.round(us) + ' µs. Distance?', correct: L.ultrasonicCm(us), extra: [L.ultrasonicCm(us) * 2], fmt: function (v) { return trimNum(v, 1) + ' cm'; }, explain: 'cm = µs × 0.0343 / 2 — the /2 is the round trip.' };
+      return { prompt: 'HC-SR04 echo pulse measures ' + Math.round(us) + ' µs. Distance?', correct: L.ultrasonicCm(us), extra: [L.ultrasonicCm(us) * 2], maxv: 400, fmt: function (v) { return trimNum(v, 1) + ' cm'; }, explain: 'cm = µs × 0.0343 / 2 — the /2 is the round trip.' };
     }
   };
 
@@ -203,6 +203,8 @@
       var seen = {}, uniq = [];
       cand.forEach(function (v) {
         if (!isFinite(v)) return;
+        if (t.maxv != null && v > t.maxv) return; // keep distractors inside the physical domain
+        if (t.minv != null && v < t.minv) return;
         var s = t.fmt(v);
         if (!seen[s]) { seen[s] = 1; uniq.push({ v: v, s: s }); }
       });
@@ -239,10 +241,16 @@
     var n = Math.max(1, Math.min(12, Math.round(+opts.n || 5)));
     var scope = opts.conceptId || opts.trackId || 'all';
     var rng = mulberry32(hashSeed(seed + '|' + scope));
-    var questions = [];
+    var order = shuffle(rng, pool.slice()); // seeded shuffle: every concept reachable at any n
+    var questions = [], seenPrompts = {};
     for (var i = 0; i < n; i++) {
-      var q = buildQuestion(rng, pool[i % pool.length], i);
-      if (q) questions.push(q);
+      var q = null;
+      for (var tries = 0; tries < pool.length * 2 && !q; tries++) {
+        var candQ = buildQuestion(rng, order[(i + tries) % order.length], i);
+        if (candQ && !seenPrompts[candQ.prompt]) q = candQ;
+      }
+      if (!q) q = buildQuestion(rng, order[i % order.length], i); // universe exhausted: accept a repeat
+      if (q) { seenPrompts[q.prompt] = 1; questions.push(q); }
     }
     return { seed: seed, scope: scope, questions: questions };
   }

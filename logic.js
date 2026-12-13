@@ -77,7 +77,7 @@
   function rcChargeAt(r, c, t, vs) { return vs * (1 - Math.exp(-t / (r * c))); }
   function capEnergy(c, v) { return 0.5 * c * v * v; }
   function adcVoltage(counts, bits, vref) { return counts * vref / Math.pow(2, bits); }
-  function voltageToAdc(v, bits, vref) { return Math.max(0, Math.min(Math.pow(2, bits) - 1, Math.round(v / vref * Math.pow(2, bits)))); }
+  function voltageToAdc(v, bits, vref) { return Math.max(0, Math.min(Math.pow(2, bits) - 1, Math.round(v / vref * (Math.pow(2, bits) - 1)))); }
   function mapRange(x, a, b, c, d) { return c + (x - a) * (d - c) / (b - a); }
   function clamp(x, lo, hi) { return Math.max(lo, Math.min(hi, x)); }
   /* 555 astable: f = 1.44 / ((RA + 2 RB) * C); duty = (RA+RB)/(RA+2RB) */

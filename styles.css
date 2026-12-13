@@ -841,6 +841,7 @@ main:has(.studio-shell){overflow:hidden;background-image:none}
 .proj-hero,.learn-hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(260px,.75fr);gap:22px;padding:24px 26px;margin-bottom:16px;align-items:center;background:radial-gradient(500px 260px at 4% -10%,rgba(10,132,255,.16),transparent 60%),var(--bg-window)}
 .proj-hero h1,.learn-hero h1{margin:0 0 8px;font-size:clamp(24px,3vw,34px);letter-spacing:-.8px;line-height:1.12}
 .proj-hero-actions,.learn-hero-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.learn-hero-main{display:flex;flex-direction:column;gap:4px;min-width:0}
 .proj-progress-box{padding:16px;border-radius:14px;background:var(--surface-1);border:1px solid var(--stroke);display:flex;flex-direction:column;gap:10px}
 .proj-prog-top{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:var(--text-2);font-weight:600}
 .proj-prog-top b{font-size:15px;color:var(--text-1)}

@@ -22,12 +22,12 @@
     'arduino-uno': { a0: 'A0', a1: 'A1', d2: 'D2', d5: 'D5', d6: 'D6', d7: 'D7', d8: 'D8', d9: 'D9', d10: 'D10', d11: 'D11', d13: 'D13', sda: 'A4', scl: 'A5' },
     'arduino-nano': { a0: 'A0', a1: 'A1', d2: 'D2', d3: 'D3', d5: 'D5', d6: 'D6', d9: 'D9', d10: 'D10', d11: 'D11', d13: 'D13', sda: 'A4', scl: 'A5' },
     'arduino-nano-every': { a0: 'A0', a1: 'A1', d2: 'D2', d3: 'D3', d5: 'D5', d6: 'D6', d9: 'D9', d10: 'D10', d11: 'D11', d13: 'D13', sda: 'A4', scl: 'A5' },
-    'esp32-devkit': { a0: 'GPIO32', d2: 'GPIO4', d5: 'GPIO18', d6: 'GPIO19', d7: 'GPIO21', d8: 'GPIO22', d9: 'GPIO23', d10: 'GPIO13', d11: 'GPIO14', d13: 'GPIO2', sda: 'GPIO21', scl: 'GPIO22' },
+    'esp32-devkit': { a0: 'GPIO36', a1: 'GPIO39', a2: 'GPIO34', a3: 'GPIO35', a4: 'GPIO32', a5: 'GPIO33', d2: 'GPIO4', d5: 'GPIO18', d6: 'GPIO19', d7: 'GPIO21', d8: 'GPIO22', d9: 'GPIO23', d10: 'GPIO13', d11: 'GPIO14', d13: 'GPIO2', sda: 'GPIO21', scl: 'GPIO22' },
     'nodemcu-esp8266': { a0: 'A0', d2: 'D2', d5: 'D5', d6: 'D6', d7: 'D7', d8: 'D8', d13: 'D4', sda: 'D2', scl: 'D1' },
-    'pi-pico': { a0: 'GP26', d2: 'GP0', d5: 'GP14', d6: 'GP15', d7: 'GP16', sda: 'GP4', scl: 'GP5' },
-    'pi-pico-w': { a0: 'GP26', d2: 'GP0', d5: 'GP14', d6: 'GP15', d7: 'GP16', sda: 'GP4', scl: 'GP5' },
-    'pi-pico-2': { a0: 'GP26', d2: 'GP0', d5: 'GP14', d6: 'GP15', d7: 'GP16', sda: 'GP4', scl: 'GP5' },
-    'pi-pico-2-w': { a0: 'GP26', d2: 'GP0', d5: 'GP14', d6: 'GP15', d7: 'GP16', sda: 'GP4', scl: 'GP5' },
+    'pi-pico': { a0: 'GP26', a1: 'GP27', a2: 'GP28', d2: 'GP0', d5: 'GP14', d6: 'GP15', d7: 'GP16', sda: 'GP4', scl: 'GP5' },
+    'pi-pico-w': { a0: 'GP26', a1: 'GP27', a2: 'GP28', d2: 'GP0', d5: 'GP14', d6: 'GP15', d7: 'GP16', sda: 'GP4', scl: 'GP5' },
+    'pi-pico-2': { a0: 'GP26', a1: 'GP27', a2: 'GP28', d2: 'GP0', d5: 'GP14', d6: 'GP15', d7: 'GP16', sda: 'GP4', scl: 'GP5' },
+    'pi-pico-2-w': { a0: 'GP26', a1: 'GP27', a2: 'GP28', d2: 'GP0', d5: 'GP14', d6: 'GP15', d7: 'GP16', sda: 'GP4', scl: 'GP5' },
     'arduino-uno-r4-wifi': { a0: 'A0', a1: 'A1', d2: 'D2', d5: 'D5', d6: 'D6', d7: 'D7', d8: 'D8', d9: 'D9', d10: 'D10', d11: 'D11', d13: 'D13', sda: 'A4', scl: 'A5' },
     'arduino-uno-r4-minima': { a0: 'A0', a1: 'A1', d2: 'D2', d5: 'D5', d6: 'D6', d7: 'D7', d8: 'D8', d9: 'D9', d10: 'D10', d11: 'D11', d13: 'D13', sda: 'A4', scl: 'A5' },
     'arduino-mega-2560': { a0: 'A0', a1: 'A1', d2: 'D2', d9: 'D9', d10: 'D10', d13: 'D13', sda: 'SDA', scl: 'SCL' },
@@ -59,6 +59,15 @@
   function rolePin(inst, role) {
     var def0 = compDef(inst.slug);
     var coreSlug = (def0 && def0.c && def0.c.familySlug) || inst.slug;
+    // Native-numbered boards (ESP32/Pico): digitalWrite(N) means GPIO N / GP N directly —
+    // resolve before ROLES so NodeMCU-style D-label maps cannot misroute ESP32/Pico sketches.
+    var dm = /^d(\d+)$/.exec(role);
+    if (dm && def0) {
+      var gids0 = def0.pins.map(function (p) { return p.id; });
+      var gc0 = ['GPIO' + dm[1], 'GP' + dm[1]];
+      for (var gi = 0; gi < gc0.length; gi++) if (gids0.indexOf(gc0[gi]) !== -1 && !/^esp32-c3-supermini$/.test(coreSlug)) return gc0[gi];
+      if (coreSlug === 'esp32-c3-supermini') { /* C3 Arduino numbering is D-labels (D2=GPIO2 in ROLES) — fall through */ }
+    }
     var m = ROLES[inst.slug] || ROLES[coreSlug];
     if (m && m[role]) return m[role];
     // Fallback for boards without an explicit map (incl. generated variants): match pin ids directly.
@@ -137,12 +146,15 @@ function buildNets(st) {
       else if (beh === 'controller' && inst._pinModes) {
         // BQ P0-2: INPUT_PULLUP as a 35 kΩ edge to the board rail net — read in phase 1, never a short.
         const railPin = def.pins.find((p) => p.id === '5V' || p.id === 'VBUS' || p.id === '3V3');
-        if (railPin) Object.keys(inst._pinModes).forEach((pn) => {
-          if (inst._pinModes[pn] !== 2) return;
+        const gndPin2 = def.pins.find((p) => /^GND/.test(p.id));
+        if (railPin || gndPin2) Object.keys(inst._pinModes).forEach((pn) => {
+          const mode2 = inst._pinModes[pn];
+          if (mode2 !== 2 && mode2 !== 3) return;
           const n2 = +pn;
           const role = n2 >= 14 && n2 <= 19 ? 'a' + (n2 - 14) : 'd' + n2;
           const rp = rolePin(inst, role);
-          if (rp) E(rp, railPin.id, 35000);
+          if (rp && mode2 === 2 && railPin) E(rp, railPin.id, 35000);
+          if (rp && mode2 === 3 && gndPin2) E(rp, gndPin2.id, 35000); // INPUT_PULLDOWN (ESP32)
         });
       }
     });
@@ -180,8 +192,11 @@ function buildNets(st) {
         return L.voltageToAdc(v, c.rail === 3.3 ? 12 : 10, c.rail);
       },
       millis: () => Math.max(0, st.simMs - (st._sketchT0 || 0)),
-      tone: (pin) => writePin(pin, ctx() ? ctx().rail : 5),
-      noTone: (pin) => writePin(pin, 0),
+      tone: (pin, freq, dur) => { writePin(pin, ctx() ? ctx().rail : 5); if (+dur > 0) { st._toneOff = st._toneOff || {}; st._toneOff[Math.round(+pin || 0)] = st.simMs + (+dur); } },
+      noTone: (pin) => { if (st._toneOff) delete st._toneOff[Math.round(+pin || 0)]; writePin(pin, 0); },
+      serialAvailable: () => (st._serialIn || '').length,
+      serialRead: () => { const q = st._serialIn || ''; if (!q.length) return -1; st._serialIn = q.slice(1); return q.charCodeAt(0); },
+      serialPeek: () => { const q = st._serialIn || ''; return q.length ? q.charCodeAt(0) : -1; },
       pulseIn: (pin) => {
         const c = ctx(); if (!c) return 0;
         const rp = rolePin(inst, roleOf(pin));
@@ -194,7 +209,7 @@ function buildNets(st) {
         if (nl) { logLine(st, (st._serBuf || '') + txt, hooks); st._serBuf = ''; }
         else st._serBuf = (st._serBuf || '') + txt;
       },
-      ledBuiltin: () => ({ 'esp32-devkit': 2, 'esp32-s3-devkitc': 2, 'esp32-c3-supermini': 8, 'seeed-xiao-rp2040': 25, 'esp32-cam': 4 }[inst.slug] || 13),
+      ledBuiltin: () => { var lbm = { 'esp32-devkit': 2, 'esp32-s3-devkitc': 2, 'esp32-c3-supermini': 8, 'seeed-xiao-rp2040': 25, 'esp32-cam': 4, 'pi-pico': 25, 'pi-pico-2': 25 }; var lbs = (compDef(inst.slug).c.familySlug) || inst.slug; return lbm[inst.slug] != null ? lbm[inst.slug] : (lbm[lbs] != null ? lbm[lbs] : 13); },
       setDisplayLines: (lines) => setDisp(lines),
       i2cSend: (addr, bytes) => { const txt = (bytes || []).filter((b) => b >= 32 && b < 127).map((b) => String.fromCharCode(b)).join(''); if (txt && addr >= 0x20 && addr <= 0x3f) setDisp([txt]); },
       tempC: () => { const sen = st.instances.find((i) => compDef(i.slug).c.sim.behavior === 'sensor-env'); return sen && sen.params.tempC != null ? sen.params.tempC : 24; },
@@ -398,6 +413,7 @@ function buildNets(st) {
               createdNow = true;
             }
             if (!createdNow && st._runner) st._runner.tick(advance === false ? 0 : 100);
+            if (st._toneOff) Object.keys(st._toneOff).forEach(function (pn) { if (st.simMs >= st._toneOff[pn]) { var tn = +pn; var tr = tn >= 14 && tn <= 19 ? 'a' + (tn - 14) : 'd' + tn; var trp = rolePin(inst, tr); if (trp) setFixed2(inst.id, trp, 0); delete st._toneOff[pn]; } });
             // BQ P0-2: INPUT_PULLUP is a 35 kΩ phase-1 edge (solvePass) — reads see it the same tick.
           } catch (err) {
             st._runner = null; st.sketchStopped = true; st._serBuf = '';
