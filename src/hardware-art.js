@@ -3207,39 +3207,38 @@ function buildHardwareCanvas(c, live = {}) {
   }
 
   if (slug === 'digital-multimeter') {
-    // DT-830 class (photo audit, all-yellow HAOYUE/UNI-T form): yellow slab = body/face/dial (NO dark face or
-    // boot), wide LCD at top (right-aligned digits, no unit text), dial with FULL range silk in correct clockwise
-    // sector order (OFF → V~ → A⎓ red → hFE → diode → Ω → V⎓), raised diametral pointer bar, hFE transistor
-    // socket bottom-left, brand plate, and THREE jacks down the east edge (10A⎓ / VΩmA / COM).
+    // DT-830 class (real form): yellow rubber holster over a DARK body, LCD top, black rotary dial with light silk
+    // (OFF at NW, single pointer line parked there), hFE socket west, THREE jacks along the BOTTOM edge
+    // L-to-R COM (black) / VΩmA (red) / 10ADC (red). Canvas/sim stay 200x280; jack centres = data pin pos.
     const W = 200, H = 280;
-    const detents = [[0, 'OFF', '#1A1D24'], [24, '750', '#1A1D24'], [44, '200', '#1A1D24'], [62, '2000µ', '#B02A24'], [78, '20m', '#B02A24'], [94, '200m', '#B02A24'], [110, '10A', '#B02A24'], [128, 'hFE', '#1A1D24'], [146, '▶|', '#1A1D24'], [168, '2000k', '#1A1D24'], [188, '200k', '#1A1D24'], [208, '20k', '#1A1D24'], [228, '2000', '#1A1D24'], [248, '200', '#1A1D24'], [268, '1000V', '#1A1D24'], [286, '200', '#1A1D24'], [304, '20', '#1A1D24'], [322, '2000m', '#1A1D24'], [340, '200m', '#1A1D24']];
-    const dPos = (deg, r) => { const a = deg * Math.PI / 180; return [100 + r * Math.sin(a), 140 - r * Math.cos(a)]; };
-    const dialSilk = detents.map(([deg, t, col]) => { const [lx, ly] = dPos(deg, 67); const [dx2, dy2] = dPos(deg, 55); return `<circle cx="${dx2.toFixed(1)}" cy="${dy2.toFixed(1)}" r="1.6" fill="${col}"/><text x="${lx.toFixed(1)}" y="${(ly + 2.5).toFixed(1)}" text-anchor="middle" fill="${col}" font-family="sans-serif" font-size="6.5" font-weight="700">${t}</text>`; }).join('');
-    const sector = (deg, t, col) => { const [lx, ly] = dPos(deg, 81); return `<text x="${lx.toFixed(1)}" y="${(ly + 3).toFixed(1)}" text-anchor="middle" fill="${col}" font-family="sans-serif" font-size="8" font-weight="800">${t}</text>`; };
-    const jack = (cy) => `<circle cx="166" cy="${cy}" r="10" fill="#F2C230" stroke="#A67C08" stroke-width="1.2"/><circle cx="166" cy="${cy}" r="5.5" fill="#14171D"/><path d="M162 ${cy - 2} A5.5 5.5 0 0 1 171 ${cy - 1}" fill="none" stroke="#8A6112" stroke-width="1.4"/>`;
-    const hfeHoles = Array.from({ length: 8 }, (_, i) => { const a = i * Math.PI / 4 + 0.4; return `<circle cx="${(48 + 8.5 * Math.cos(a)).toFixed(1)}" cy="${(222 + 8.5 * Math.sin(a)).toFixed(1)}" r="1.9" fill="#0B0D12"/>`; }).join('');
-    let s = `<rect x="15" y="10" width="170" height="260" rx="10" fill="#F2C230" stroke="#A67C08" stroke-width="1.5"/>` +
-      `<rect x="35" y="22" width="130" height="44" rx="4" fill="#2E333D"/>` +
-      `<rect x="40" y="27" width="120" height="34" rx="2" fill="#B9C6B4"/>` +
-      `<text x="48" y="51" fill="#14181A" font-family="monospace" font-size="12" font-weight="700">-</text>` +
-      `<text x="152" y="52" text-anchor="end" fill="#14181A" font-family="monospace" font-size="16" font-weight="700">00.0</text>` +
-      `<circle cx="100" cy="140" r="52" fill="#E5AE0D" stroke="#A67C08"/>` +
-      `<circle cx="100" cy="140" r="46" fill="#F2C230" stroke="#A67C08"/>` +
-      `<g transform="rotate(-45 100 140)"><rect x="56" y="134" width="88" height="12" rx="6" fill="#E8B923" stroke="#A67C08"/><polygon points="56,140 65,133 65,147" fill="#5E430C"/></g>` +
+    const detents = [[315, 'OFF', '#E8ECF2'], [339, '750', '#E8ECF2'], [359, '200', '#E8ECF2'], [17, '2000µ', '#FF6B60'], [33, '20m', '#FF6B60'], [49, '200m', '#FF6B60'], [65, '10A', '#FF6B60'], [83, 'hFE', '#E8ECF2'], [101, '▶|', '#E8ECF2'], [123, '2000k', '#E8ECF2'], [143, '200k', '#E8ECF2'], [163, '20k', '#E8ECF2'], [183, '2000', '#E8ECF2'], [203, '200', '#E8ECF2'], [223, '1000V', '#E8ECF2'], [241, '200', '#E8ECF2'], [259, '20', '#E8ECF2'], [277, '2000m', '#E8ECF2'], [295, '200m', '#E8ECF2']];
+    const dPos = (deg, r) => { const a = deg * Math.PI / 180; return [100 + r * Math.sin(a), 138 - r * Math.cos(a)]; };
+    const dialSilk = detents.map(([deg, t, col]) => { const [lx, ly] = dPos(deg, 57); const [dx2, dy2] = dPos(deg, 49); return `<circle cx="${dx2.toFixed(1)}" cy="${dy2.toFixed(1)}" r="1.5" fill="${col}"/><text x="${lx.toFixed(1)}" y="${(ly + 2.5).toFixed(1)}" text-anchor="middle" fill="${col}" font-family="sans-serif" font-size="6.5" font-weight="700">${t}</text>`; }).join('');
+    const sector = (deg, t, col) => { const [lx, ly] = dPos(deg, 66); return `<text x="${lx.toFixed(1)}" y="${(ly + 3).toFixed(1)}" text-anchor="middle" fill="${col}" font-family="sans-serif" font-size="7.5" font-weight="800">${t}</text>`; };
+    const jack = (cx, fill, stroke) => `<circle cx="${cx}" cy="240" r="11" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/><circle cx="${cx}" cy="240" r="6" fill="#0B0D12" stroke="rgba(255,255,255,.28)" stroke-width="0.8"/><path d="M${cx - 4.5} 237.5 A6 6 0 0 1 ${cx + 2.5} 235.5" fill="none" stroke="#FFFFFF" stroke-opacity=".5" stroke-width="1.3"/>`;
+    const hfeHoles = Array.from({ length: 8 }, (_, i) => { const a = i * Math.PI / 4 + 0.4; return `<circle cx="${(44 + 7 * Math.cos(a)).toFixed(1)}" cy="${(203 + 7 * Math.sin(a)).toFixed(1)}" r="1.6" fill="#0B0D12"/>`; }).join('');
+    const ribs = [0, 1, 2, 3, 4].map((i) => `<rect x="12" y="${104 + i * 18}" width="6" height="10" rx="3" fill="#E5AE0D" stroke="#A67C08" stroke-width="0.7"/><rect x="182" y="${104 + i * 18}" width="6" height="10" rx="3" fill="#E5AE0D" stroke="#A67C08" stroke-width="0.7"/>`).join('');
+    let s = `<rect x="8" y="6" width="184" height="268" rx="18" fill="#F2C230" stroke="#A67C08" stroke-width="1.5"/>` + ribs +
+      `<rect x="20" y="18" width="160" height="244" rx="12" fill="#23262D" stroke="#0F1115" stroke-width="1.2"/>` +
+      `<rect x="8" y="6" width="184" height="268" rx="18" fill="url(#hw-sheen)" pointer-events="none"/>` +
+      `<rect x="40" y="24" width="120" height="32" rx="3" fill="#14171D" stroke="#4A515C"/>` +
+      `<rect x="44" y="28" width="112" height="24" rx="2" fill="#B9C6B4"/>` +
+      `<text x="50" y="46" fill="#14181A" font-family="monospace" font-size="11" font-weight="700">-</text>` +
+      `<text x="148" y="47" text-anchor="end" fill="#14181A" font-family="monospace" font-size="15" font-weight="700">00.0</text>` +
+      `<circle cx="100" cy="138" r="46" fill="#14171D" stroke="#8A93A3" stroke-width="1.2"/>` +
+      `<circle cx="100" cy="138" r="43" fill="none" stroke="#454C59" stroke-width="2.5" stroke-dasharray="3 3"/>` +
+      `<circle cx="100" cy="138" r="40" fill="#2E333D" stroke="#4A515C"/>` +
       dialSilk +
-      sector(315, 'V⎓', '#1A1D24') + sector(34, 'V~', '#1A1D24') + sector(96, 'A⎓', '#B02A24') + sector(215, 'Ω', '#1A1D24') +
-      `<circle cx="48" cy="222" r="15" fill="#1F6ED4" stroke="#113875"/>` + hfeHoles + `<circle cx="48" cy="222" r="2.4" fill="#0B0D12"/>` +
-      `<text x="48" y="202" text-anchor="middle" fill="#1A1D24" font-family="monospace" font-size="5.5" font-weight="700">E B C  E B C</text>` +
-      `<text x="48" y="242" text-anchor="middle" fill="#1A1D24" font-family="sans-serif" font-size="5.5" font-weight="700">NPN | PNP</text>` +
-      `<rect x="22" y="246" width="56" height="22" rx="3" fill="#B02A24"/>` +
-      `<text x="50" y="256" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="8" font-weight="800">DT830D</text>` +
-      `<text x="50" y="264" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="3.8" font-weight="700">DIGITAL MULTIMETER</text>` +
-      jack(176) + jack(214) + jack(252) +
-      `<text x="152" y="180" text-anchor="end" fill="#B02A24" font-family="sans-serif" font-size="7" font-weight="800">10A⎓</text>` +
-      `<text x="152" y="218" text-anchor="end" fill="#1A1D24" font-family="sans-serif" font-size="7" font-weight="800">VΩmA</text>` +
-      `<text x="152" y="256" text-anchor="end" fill="#1A1D24" font-family="sans-serif" font-size="7" font-weight="800">COM ⏚</text>` +
-      (!inStudio ? `<text x="152" y="195" text-anchor="end" fill="#8F1D1D" font-family="sans-serif" font-size="4.2" font-weight="700">⚠ UNFUSED 10A MAX 10sec</text>` +
-        `<text x="152" y="233" text-anchor="end" fill="#8F1D1D" font-family="sans-serif" font-size="4.2" font-weight="700">⚠ 750V~ 1000V⎓ 200mA MAX</text>` : '');
+      sector(270, 'V⎓', '#E8ECF2') + sector(349, 'V~', '#E8ECF2') + sector(51, 'A⎓', '#FF6B60') + sector(170, 'Ω', '#E8ECF2') +
+      `<path d="M100 138 L73 111" stroke="#E8ECF2" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="138" r="6" fill="#14171D" stroke="#8A93A3"/>` +
+      `<circle cx="44" cy="203" r="11" fill="#2E333D" stroke="#4A515C"/>` + hfeHoles + `<circle cx="44" cy="203" r="2" fill="#0B0D12"/>` +
+      `<text x="44" y="190" text-anchor="middle" fill="#E8ECF2" font-family="monospace" font-size="5" font-weight="700">E B C E B C</text>` +
+      jack(54, '#14171D', '#8A93A3') + jack(100, '#B02A24', '#8F1D1D') + jack(146, '#B02A24', '#8F1D1D') +
+      `<text x="54" y="224" text-anchor="middle" fill="#E8ECF2" font-family="sans-serif" font-size="7.5" font-weight="800">COM ⏚</text>` +
+      `<text x="100" y="224" text-anchor="middle" fill="#FF6B60" font-family="sans-serif" font-size="7.5" font-weight="800">VΩmA</text>` +
+      `<text x="146" y="224" text-anchor="middle" fill="#FF6B60" font-family="sans-serif" font-size="7.5" font-weight="800">10ADC</text>` +
+      `<text x="100" y="269" text-anchor="middle" fill="#5E430C" font-family="sans-serif" font-size="6.5" font-weight="800">DT830D · DIGITAL MULTIMETER</text>` +
+      (!inStudio ? `<text x="100" y="259" text-anchor="middle" fill="#F2C230" font-family="sans-serif" font-size="4.2" font-weight="700">⚠ UNFUSED 10A MAX 10sec · 750V~ 1000V⎓ 200mA MAX</text>` : '');
     return { w: W, h: H, svg: s };
   }
 

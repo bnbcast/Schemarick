@@ -1378,11 +1378,11 @@
       sim: { behavior: 'motor-load', w: 180, h: 128, controls: [{ id: 'drivePct', label: 'Drive', min: 0, max: 100, def: 0, unit: '%', step: 5 }], params: { drivePct: 0 } } }),
 
     C({ slug: 'digital-multimeter', name: 'Digital Multimeter (DT-830 Class)', cat: 'Power & Modules', aliases: ['multimeter', 'dmm', 'dt830', 'voltmeter'],
-      voltage: '9V battery · bench tool', summary: 'The all-yellow DT-830-class DMM: DC/AC volts, DC current, resistance, diode/beeper and hFE — the first instrument on every electronics bench.',
-      lead: 'A **handheld digital multimeter** (DT-830 class) measures DC/AC voltage, DC current, resistance and diode drop with a rotary mode dial, a 3½-digit LCD and three banana jacks down the right edge: 10A⎓, VΩmA and COM.',
-      how: 'The dial selects the range network; the meter auto-switches nothing (manual ranging on this class). The combined VΩmA jack measures volts/Ω/diode/continuity and ≤200 mA (fused); the separate 10A⎓ jack is an UNFUSED shunt — 10 A max for 10 s, every 15 min. Voltage mode draws 10 MΩ input impedance.',
-      wiringNote: 'Red lead in VΩmA for volts/Ω (fused 200 mA max); move it to 10A⎓ ONLY for load current — that jack has no fuse. Black lead always in COM (bottom). Never volts across a current jack.',
-      pins: [['10A','10A⎓','power','10A DC current jack — UNFUSED shunt, 10 s max',166,176],['VΩmA','VΩmA','signal','Volts / Ω / diode / continuity / ≤200 mA jack (fused)',166,214],['COM','COM','power','Common / black lead jack',166,252]],
+      voltage: '9V battery · bench tool', summary: 'The yellow-holstered, dark-bodied DT-830-class DMM: DC/AC volts, DC current, resistance, diode/beeper and hFE — the first instrument on every electronics bench.',
+      lead: 'A **handheld digital multimeter** (DT-830 class) measures DC/AC voltage, DC current, resistance and diode drop with a rotary mode dial, a 3½-digit LCD and three banana jacks along the bottom edge: COM (black, left), VΩmA (red) and 10ADC (red).',
+      how: 'The dial selects the range network; the meter auto-switches nothing (manual ranging on this class). The combined VΩmA jack measures volts/Ω/diode/continuity and ≤200 mA (fused); the separate 10ADC jack is an UNFUSED shunt — 10 A max for 10 s, every 15 min. Voltage mode draws 10 MΩ input impedance.',
+      wiringNote: 'Red lead in VΩmA for volts/Ω (fused 200 mA max); move it to 10ADC ONLY for load current — that jack has no fuse. Black lead always in COM (bottom-left). Never volts across a current jack.',
+      pins: [['10A','10ADC','power','10A DC current jack — UNFUSED shunt, 10 s max',146,240],['VΩmA','VΩmA','signal','Volts / Ω / diode / continuity / ≤200 mA jack (fused)',100,240],['COM','COM','power','Common / black lead jack',54,240]], // bottom jack row centres (was east-edge column x166)
       specs: [['Display', '3½-digit LCD (1999 count)'], ['DCV', '200 mV–1000 V'], ['DCA', '200 µA–10 A'], ['Resistance', '200 Ω–2 MΩ']],
       datasheet: { label: 'DT-830D user manual', url: dk('DT-830D multimeter manual') },
       sim: { behavior: 'none', w: 200, h: 280, controls: [], params: {} } }),
