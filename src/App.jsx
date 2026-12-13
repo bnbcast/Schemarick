@@ -927,8 +927,7 @@ function pdfSearchUrl(name) {
   return 'https://www.google.com/search?q=' + encodeURIComponent(cleanPartQuery(name) + ' datasheet filetype:pdf');
 }
 
-function DatasheetCard({ ds, status, name, specs }) {
-  const [preview, setPreview] = useState(false);
+function DatasheetCard({ ds, status, name, specs, voltage, pinCount, buses }) {
   const url = (ds && ds.url) || '';
   const host = (() => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch (e) { return ''; } })();
   const isSearch = /(alldatasheet|octopart|google|digikey)\.com$/.test(host);
@@ -948,23 +947,24 @@ function DatasheetCard({ ds, status, name, specs }) {
           </p>
         </div>
         {status === 'pdf' && (
-          <div style={{ display: 'flex', gap: 6 }}>
-            <button className="btn btn-sm" onClick={() => setPreview((v) => !v)}>{preview ? 'Hide Preview' : 'Preview PDF'}</button>
-            <a className="btn btn-sm btn-primary" href={url} target="_blank" rel="noopener noreferrer">Open PDF <Icon name="external" size={12} /></a>
-          </div>
+          <a className="btn btn-sm btn-primary" href={url} target="_blank" rel="noopener noreferrer">Open PDF <Icon name="external" size={12} /></a>
         )}
       </header>
-      {specs.length > 0 && (
-        <div className="ds-summary-line">
-          <span style={{ fontWeight: 700, color: 'var(--text-1)' }}>Full specifications:</span>{' '}
-          {specs.map(([k, v], i) => (
-            <span key={k + i}><b>{k}:</b> {v}{i < specs.length - 1 ? ' · ' : ''}</span>
-          ))}
-        </div>
-      )}
-      {status === 'pdf' && preview && (
-        <iframe className="ds-frame" src={url} title={name + ' datasheet PDF'} loading="lazy" sandbox="allow-same-origin allow-downloads" referrerPolicy="strict-origin-when-cross-origin" />
-      )}
+      {/* Datasheet data presented directly on the page: document facts + every specification */}
+      <div className="ds-data">
+        <table className="spec-table" aria-label="Datasheet data">
+          <tbody>
+            <tr><td>Document</td><td>{(ds && ds.label) || 'Official Datasheet'} — {statusLabel}{verifiedTxt ? ' · ' + verifiedTxt : ''}</td></tr>
+            <tr><td>Publisher</td><td>{host || (isSearch ? 'Datasheet directory (AllDatasheet / Octopart)' : '—')}</td></tr>
+            {voltage && voltage !== '—' && <tr><td>Supply voltage</td><td>{voltage}</td></tr>}
+            {buses && <tr><td>Interfaces</td><td>{buses}</td></tr>}
+            {pinCount > 0 && <tr><td>Terminals</td><td>{pinCount} pins</td></tr>}
+            {(specs || []).map(([k, v], i) => (
+              <tr key={k + i}><td>{k}</td><td>{v}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {status === 'blocked' && (
         <div className="ds-unavailable">
           <span>
@@ -1364,7 +1364,7 @@ function Article({ slug, onToast }) {
           <div className="prod-sec-head">
             <h2>Datasheet &amp; Documentation</h2>
           </div>
-          <DatasheetCard ds={ds} status={dsStatus} name={c.name} specs={specs} />
+          <DatasheetCard ds={ds} status={dsStatus} name={c.name} specs={specs} voltage={voltageTxt} pinCount={pins.length} buses={busList.length ? busList.join(' · ') : ''} />
           <div className="mac-group prod-refs">
             <ol>
               <li>Manufacturer reference: <a href={(c.datasheet || {}).url || '#'} target="_blank" rel="noopener noreferrer">{(c.datasheet || {}).label || 'Datasheet search'} <Icon name="external" size={12} /></a></li>
