@@ -814,7 +814,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     }
 
     const isBoardLike = beh === 'controller' || beh === 'oled' || beh === 'lcd' || beh === 'relay' || beh === 'gps' ||
-      /^(hc-sr04|pir-hc-sr501|bme280|mpu6050|adxl345|vl53l0x|ina219|max30102|tcs34725|ccs811|pms5003|mh-z19b|fc-37-rain|guva-s12sd-uv|sw-420-vibration|ky040-rotary-encoder|mq-2|l298n-module|tb6612fng|pca9685|max7219|tm1637|tp4056|hc-05|rfid-rc522|ds3231|sx1278|sim800l|w5500|sd-card-module|ft232r|board-|sensor-module-|display-module-|relay-module-)/.test(inst.slug);
+      /^(hc-sr04|pir-hc-sr501|bme280|mpu6050|adxl345|vl53l0x|ina219|max30102|tcs34725|ccs811|pms5003|mh-z19b|fc-37-rain|guva-s12sd-uv|sw-420-vibration|ky040-rotary-encoder|mq-2|l298n-module|tb6612fng|pca9685|max7219|tm1637|tp4056|hc-05|hc-06|tfmini-s|esp-01|rfid-rc522|ds3231|sx1278|sim800l|w5500|sd-card-module|ft232r|board-|sensor-module-|display-module-|relay-module-)/.test(inst.slug);
     const fitMode = isBoardLike ? 'stretch' : 'contain';
     // CU8: servo/stepper/DC-motor pins sit on cables/board headers in the art — steel lead bridges to edge-default points look broken. Keep contain fit.
     const noBridges = beh === 'servo' || beh === 'stepper' || beh === 'motor-load';

@@ -29,9 +29,10 @@
     'arduino-uno-r4-wifi': { a0: 'A0', a1: 'A1', d2: 'D2', d5: 'D5', d6: 'D6', d7: 'D7', d8: 'D8', d9: 'D9', d10: 'D10', d11: 'D11', d13: 'D13', sda: 'A4', scl: 'A5' },
     'arduino-uno-r4-minima': { a0: 'A0', a1: 'A1', d2: 'D2', d5: 'D5', d6: 'D6', d7: 'D7', d8: 'D8', d9: 'D9', d10: 'D10', d11: 'D11', d13: 'D13', sda: 'A4', scl: 'A5' },
     'arduino-mega-2560': { a0: 'A0', a1: 'A1', d2: 'D2', d9: 'D9', d10: 'D10', d13: 'D13', sda: 'SDA', scl: 'SCL' },
+    'teensy-40': { a0: '14', a1: '15', d13: '13', sda: '18', scl: '17' },
     'stm32-bluepill': { a0: 'PA0', d13: 'PC13', sda: 'PB7', scl: 'PB6' }
   };
-  var ROLE_RAIL = { 'esp32-devkit': 3.3, 'nodemcu-esp8266': 3.3, 'pi-pico': 3.3, 'pi-pico-w': 3.3, 'pi-pico-2': 3.3, 'stm32-bluepill': 3.3 };
+  var ROLE_RAIL = { 'esp32-devkit': 3.3, 'nodemcu-esp8266': 3.3, 'pi-pico': 3.3, 'pi-pico-w': 3.3, 'pi-pico-2': 3.3, 'teensy-40': 3.3, 'stm32-bluepill': 3.3 };
 
   var _defCache = new Map();
   function compDef(slug) {

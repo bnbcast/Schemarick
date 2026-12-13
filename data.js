@@ -268,6 +268,18 @@
       sim: { behavior: 'led', w: 120, h: 95, controls: [
         { id: 'vf', label: 'Forward voltage Vf', min: 1.6, max: 3.4, def: 2.0, unit: 'V', step: 0.1 }], params: { vf: 2.0 } } }),
 
+    C({ slug: 'led-rgb-5mm', name: 'RGB LED 5 mm (4-pin)', cat: 'Actuators & Displays', aliases: ['rgb led', 'rgb led 5mm', 'three color led'], family: 'led',
+      voltage: 'Vf R~2.0V G/B~3.2V · 20mA/die', summary: 'One 5 mm dome, three dies (R/G/B), four leads: common-cathode (flat = common side) or common-anode variants — mix colours with three PWM pins + resistors.',
+      lead: 'A **5 mm RGB LED** packs red, green and blue dies in one epoxy dome on four leads in a line at 2.54 mm pitch. The flat on the rim marks the common lead: common-cathode parts (flat = −) tie it to GND; common-anode parts tie it to +Vf.',
+      how: 'Each die needs its own series resistor (Vf differs: red ≈2.0 V, green/blue ≈3.2 V). Drive the three channels with PWM for millions of colours — or use a WS2812B if you want one-wire control instead.',
+      wiringNote: 'Check whether yours is common-cathode or common-anode before wiring (datasheet/flat side) — they are mirror images. Never drive a die without its resistor.',
+      pins: [['R','R (red)','signal','Red die anode (CC) / cathode (CA)',30,85],['C','Common (−)','power','Common cathode (flat side) — or + for CA parts',54,85],['G','G (green)','signal','Green die',78,85],['B','B (blue)','signal','Blue die',102,85]],
+      specs: [['Package','5 mm epoxy dome, 4 leads @2.54 mm'],['Common','Cathode (flat = common) — CA variants exist'],['Vf','R 1.8–2.2 V · G/B 3.0–3.4 V'],['If','20 mA per die max']],
+      vf: 2.0, colorHex: '#ffffff',
+      datasheet: { label: '5 mm RGB LED datasheet search', url: dk('5mm RGB common cathode LED datasheet') },
+      sim: { behavior: 'led', w: 120, h: 95, controls: [
+        { id: 'vf', label: 'Forward voltage Vf', min: 1.6, max: 3.4, def: 2.0, unit: 'V', step: 0.1 }], params: { vf: 2.0 } } }),
+
     C({ slug: 'sg90-servo', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/Tower_Pro_SG90_micro_servo_motor.jpg?width=800', imgCredit: 'Photo: Tower Pro SG90 micro servo motor.jpg by Suyash Dwivedi · CC BY-SA 4.0 · Wikimedia Commons', name: 'SG90 Micro Servo', cat: 'Actuators & Displays', aliases: ['sg90', 'servo', '9g servo'],
       voltage: '4.8–6V · PWM signal', summary: '9-gram hobby servo: a 1–2 ms pulse every 20 ms sets 0–180°. Signal, power, ground.',
       lead: 'The **SG90** is a 9 g hobby servo motor with integrated feedback electronics. A servo is not spun by voltage — it is **commanded by pulse width**: in each 20 ms frame, a 1.0 ms pulse means 0°, 1.5 ms is 90°, 2.0 ms is 180°.',
@@ -551,6 +563,26 @@
         { id: 'cellPct', label: 'Cell charge', min: 0, max: 100, def: 35, unit: '%', step: 1 },
         { id: 'inputV', label: 'USB input', min: 0, max: 8, def: 5, unit: 'V', step: 0.1 }], params: { cellPct: 35, inputV: 5 } } }),
 
+    C({ slug: 'lm2596-module', name: 'LM2596 Buck Converter Module', cat: 'Power & Modules', aliases: ['lm2596', 'buck converter', 'step down'],
+      voltage: 'In 4.5–35V → Out 1.25–30V adj', summary: 'The ubiquitous adjustable buck module: LM2596S + shielded 470 inductor + blue multi-turn pot — 3 A class step-down for pennies.',
+      lead: 'The **LM2596 module** is the default hobby buck converter: an LM2596S TO-263 regulator, a square shielded 470-marked inductor (47 µH), two electrolytic capacitors (100 µF in, 220 µF out) and a blue 3296 multi-turn trim pot setting the output from ~1.25 V upward.',
+      how: '150 kHz switching buck: input up to 35–40 V, output 1.25 V–input, 3 A continuous class (heatsink/derate above ~1.5 A without airflow). The pot sets the feedback divider — tweak it with output measured; input must exceed output by ~1.5 V drop-out.',
+      wiringNote: 'IN+ to the higher rail, OUT+ is the regulated rail (NOT the input). Powering a load and turning the pot carelessly can overvoltage it — set voltage before connecting sensitive loads.',
+      pins: [['IN+','IN+','power','Input + (4.5–35 V)',17,103],['IN-','IN-','power','Input ground',47,103],['OUT+','OUT+','power','Regulated output +',131,103],['OUT-','OUT-','power','Output ground',161,103]],
+      specs: [['Topology','Buck (step-down), 150 kHz'],['Input','4.5–35 V (40 V abs max)'],['Output','1.25 V – Vin, adjustable'],['Current','3 A class (derate >1.5 A)'],['Inductor','470 = 47 µH shielded']],
+      datasheet: { label: 'LM2596 datasheet search', url: dk('LM2596 adjustable buck converter datasheet') },
+      sim: { behavior: 'none', w: 190, h: 110, controls: [], params: {} } }),
+
+    C({ slug: 'solar-panel', name: 'Solar Panel (Hobby)', cat: 'Power & Modules', aliases: ['solar panel', 'solar cell', 'photovoltaic'],
+      voltage: 'Voc ~6V class · 0.5–2W hobby sizes', summary: 'Polycrystalline hobby panel: dark-blue cell grid in a silver frame, red/black leads — the classic way to trickle-charge a battery outdoors.',
+      lead: 'A hobby **solar panel** strings polycrystalline cells in series behind epoxy/glass: a 5–6 V nominal panel delivers roughly its rated watts at full sun into a matching load, less everywhere else. Output is unregulated — always pair with a charge controller (e.g. TP4056-class) for batteries.',
+      how: 'Each cell makes ~0.5 V; series strings set the panel voltage (6 V, 12 V, 18 V classes). Current scales with irradiance: rated watts are at 1000 W/m² STC. Partial shade kills a whole substring — bypass diodes matter on big panels.',
+      wiringNote: 'Red lead = +, black = −. Never short through a thin wire in sun (it still delivers its Isc). For Li-ion charging use a proper solar charge controller, not a bare TP4056 unless Vin is clamped.',
+      pins: [['+','+ (red)','power','Positive lead',84,152],['-','− (black)','power','Negative lead',136,152]],
+      specs: [['Cells','Polycrystalline, series string'],['Output','~5–18 V class by size'],['Power','0.5–2 W hobby sizes'],['Frame','Epoxy/silver border, red/black leads']],
+      datasheet: { label: 'Solar panel module search', url: dk('hobby solar panel module specification') },
+      sim: { behavior: 'none', w: 220, h: 160, controls: [], params: {} } }),
+
     C({ slug: 'hc-05', name: 'HC-05 Bluetooth Module', cat: 'Power & Modules', aliases: ['hc-05', 'hc05', 'bluetooth spp'],
       voltage: '3.6–6V in · 3.3V logic', summary: 'Classic Bluetooth 2.0 SPP module (NOT BLE): UART bridge, AT-configurable master/slave.',
       lead: 'The **HC-05** is a Bluetooth 2.0+EDR Serial Port Profile module — a wireless UART cable replacement. It is classic Bluetooth, not BLE (that is HM-10); phones almost universally support SPP on Android, iOS is restricted.',
@@ -584,6 +616,17 @@
       specs: [['SoC','ESP8266EX LX106 @ 80/160 MHz'],['Flash','1 MB typical (512 KB–4 MB variants)'],['GPIO broken out','8 pins (2×4 DIP)'],['Radio','Wi-Fi 802.11 b/g/n, PCB monopole antenna'],['Supply','3.0–3.6 V (3.3 V nominal)']],
       datasheet: { label: 'ESP8266EX Datasheet — Espressif (PDF, verified)', url: 'https://www.espressif.com/sites/default/files/documentation/0a-esp8266ex_datasheet_en.pdf' },
       sim: { behavior: 'controller', w: 150, h: 190, controls: [], params: { mode: 'blink', rail: 3.3 } } }),
+
+    C({ slug: 'teensy-40', name: 'Teensy 4.0', cat: 'Microcontrollers', aliases: ['teensy', 'teensy 4', 'imxrt1062'],
+      voltage: '3.3V logic — NOT 5V tolerant', summary: 'NXP i.MX RT1062 @ 600 MHz (Cortex-M7) on a 35×18 mm board: 24 GPIO holes, Micro-B native USB, extreme speed for its size.',
+      lead: 'The **Teensy 4.0** packs an NXP i.MX RT1062 (Arm Cortex-M7 at 600 MHz, with a second Cortex-M4 core) onto a postage-stamp board with 24 breadboard GPIO holes and native USB. It is roughly 8× faster than a Teensy 3.x / 30× an Uno.',
+      how: 'IMXRT1062: 1 MB flash, 512 KB tightly-coupled SRAM (+512 KB flex), 31 PWM channels, USB device + host, CAN FD, Ethernet MAC (needs magnetics), I2S audio. Pins are 3.3 V only on 4.x (NOT 5 V tolerant) — Teensy 3.2 was 5 V tolerant, 4.x is not.',
+      wiringNote: 'Never put 5 V on any Teensy 4.x pin. The program button at the far end + Teensy Loader software handle flashing; pin 13 has the orange onboard LED.',
+      pins: [['5V','5V','power','USB 5 V rail',0,29],['3V3','3V','power','3.3 V rail',0,42],['22','22','digital','GPIO22',0,56],['21','21','digital','GPIO21',0,69],['20','20','digital','GPIO20',0,83],['19','19','digital','GPIO19',0,96],['18','18 / SDA1','i2c','GPIO18 / I2C1 SDA',0,110],['17','17 / SCL1','i2c','GPIO17 / I2C1 SCL',0,123],['16','16','digital','GPIO16',0,137],['15','15','digital','GPIO15',0,150],['14','14','digital','GPIO14',0,164],['13','13 / LED','digital','GPIO13, onboard orange LED',0,177],['12','12','digital','GPIO12',0,191],['11','11','digital','GPIO11',0,204],
+        ['GND','G','power','Ground',140,29],['0','0','digital','GPIO0',140,42],['1','1','digital','GPIO1',140,56],['2','2','digital','GPIO2',140,69],['3','3','digital','GPIO3',140,83],['4','4','digital','GPIO4',140,96],['5','5','digital','GPIO5',140,110],['6','6','digital','GPIO6',140,123],['7','7','digital','GPIO7',140,137],['8','8','digital','GPIO8',140,150],['9','9','digital','GPIO9',140,164],['10','10','digital','GPIO10',140,177],['23','23','digital','GPIO23',140,191],['VIN','VIN','power','Unregulated input (USB/power jack)',140,204]],
+      specs: [['MCU','NXP i.MX RT1062 (MIMXRT1062)'],['CPU','Arm Cortex-M7 @ 600 MHz'],['Flash / RAM','1 MB / 512 KB ITCM+512 KB Flex'],['GPIO','24 holes (0-23)'],['USB','Micro-B, native USB device + host'],['IO voltage','3.3 V — NOT 5 V tolerant (4.x)']],
+      datasheet: { label: 'Teensy 4.0 documentation — PJRC', url: dk('Teensy 4.0 IMXRT1062 datasheet') },
+      sim: { behavior: 'controller', w: 140, h: 220, controls: [], params: { mode: 'blink', rail: 3.3 } } }),
 
     C({ slug: 'gps-neo6m', name: 'GPS NEO-6M Module', cat: 'Power & Modules', aliases: ['neo-6m', 'gps', 'u-blox'],
       voltage: '3.3V core · breakout 3.3–5V · UART NMEA', summary: '50-channel GPS receiver streaming NMEA at 9600 baud. Needs sky view and an antenna.',
@@ -830,6 +873,16 @@
       specs: [['Interface','SPI mode'],['Card supply','3.3 V'],['Init clock','400 kHz then faster'],['Filesystem','FAT12/16/32 via host']],
       datasheet: { label: 'microSD module datasheet search', url: dk('microSD card module SPI datasheet') },
       sim: { behavior: 'sdcard', w: 160, h: 180, controls: [{ id: 'inserted', label: 'Card inserted', min: 0, max: 1, def: 1, unit: '', step: 1, kind: 'toggle' }, { id: 'usedPct', label: 'Card used', min: 0, max: 100, def: 35, unit: '%', step: 1 }], params: { inserted: 1, usedPct: 35 } } }),
+
+    C({ slug: 'dfplayer-mini', name: 'DFPlayer Mini MP3 Module', cat: 'Actuators & Displays', aliases: ['dfplayer', 'dfplayer mini', 'mp3 module', 'yx5300'],
+      voltage: '3.2–5V · UART 9600 + IO trigger', summary: 'Tiny MP3 player module: microSD on board, 3 W speaker amp, UART commands or IO-triggered tracks — the hobby-project sound board.',
+      lead: 'The **DFPlayer Mini** is a complete MP3/WAV player on a 20×20 mm board: microSD slot covering most of the face, a 3 W mono speaker amplifier, and either serial commands (9600 baud) or simple IO pins that play numbered tracks.',
+      how: 'Tracks live on microSD (FAT16/32, ≤32 GB) as 0001.mp3… style names. UART protocol: 0x7E frame, CMD byte (play 0x03, volume 0x06…), checksum. IO_1/IO_2 trigger tracks without a library at reduced volume; BUSY goes LOW while playing.',
+      wiringNote: 'Power from a stiff 5 V rail (TX bursts + amp peaks); speaker 3–8 Ω on SPK_1/SPK_2 (floating outputs — never ground either). TTL UART is 3.3 V.',
+      pins: [['VCC','VCC','power','3.2–5 V supply',4,32],['RX','RX','uart','UART RX (9600 baud)',4,48],['TX','TX','uart','UART TX / BUSY status',4,64],['DAC_R','DAC_R','signal','Line out right',4,80],['DAC_L','DAC_L','signal','Line out left',4,96],['SPK_1','SPK_1 (+SPK)','power','Speaker + (floating)',4,112],['GND','GND','power','Ground',4,128],['SPK_2','SPK_2 (-SPK)','power','Speaker - (floating, never GND)',4,144],['BUSY','BUSY','digital','Busy output (LOW while playing)',156,32],['USB-','USB-','signal','USB data -',156,48],['USB+','USB+','signal','USB data +',156,64],['ADKEY2','ADKEY_2','analog-in','AD key 2',156,80],['ADKEY1','ADKEY_1','analog-in','AD key 1',156,96],['IO_2','IO_2','digital','IO trigger track 2',156,112],['GND2','GND','power','Ground',156,128],['IO_1','IO_1','digital','IO trigger track 1',156,144]],
+      specs: [['Audio','MP3/WAV (folder/track naming)'],['Storage','microSD FAT16/32 ≤32 GB'],['Amplifier','3 W mono, 3–8 Ω speaker'],['Control','UART 9600 baud + IO triggers'],['Supply','3.2–5 V']],
+      datasheet: { label: 'DFPlayer Mini documentation — DFRobot', url: dk('DFPlayer Mini DFR0299 datasheet') },
+      sim: { behavior: 'none', w: 160, h: 160, controls: [], params: {} } }),
 
     C({ slug: '24c02', name: '24C02 I2C EEPROM (256B)', cat: 'Passive Components', aliases: ['24c02', 'eeprom', '24c02n'],
       voltage: '1.8–5.5V · I2C 0x50', summary: '256 bytes of I2C non-volatile memory: the fridge-magnet of config storage, found in modules everywhere.',
@@ -1287,13 +1340,34 @@
       });
     });
 
-    /* Switches: 8 types × 6 colors × 2 mount = 96 */
-    ['Tactile 6mm', 'Tactile 12mm', 'Slide SPDT', 'DIP 4-way', 'DIP 8-way', 'Toggle SPST', 'Toggle DPDT', 'Rotary selector'].forEach(function (ty) {
-      ['Black', 'Red', 'Blue', 'Green', 'Yellow', 'White'].forEach(function (col) {
-        ['Panel mount', 'PCB mount'].forEach(function (mt) {
-          var e = famEntry('pushbutton', 'switch-' + L.slugify(ty) + '-' + col.toLowerCase() + '-' + mt.split(' ')[0].toLowerCase(),
-            ty + ' Switch ' + col + ' ' + mt, 'Passive Components',
-            [['Type', ty], ['Cap color', col], ['Mounting', mt]], {});
+    /* Switches: per-type colours/mounts/pins (CU audio audit: no blue slide knobs, no panel-mount DIP/tactile nonsense,
+       no phantom pushbutton pins on toggles/DIPs). Tactile 24 + Slide 3 + DIP 4+8-way 4 + Toggle 4 + Rotary 12 = 47 */
+    var switchDefs = [
+      ['Tactile 6mm', ['Black', 'Red', 'Blue', 'Green', 'Yellow', 'White'], ['Panel mount', 'PCB mount'], null],
+      ['Tactile 12mm', ['Black', 'Red', 'Blue', 'Green', 'Yellow', 'White'], ['Panel mount', 'PCB mount'], null],
+      ['Slide SPDT', ['Black', 'White', 'Red'], ['PCB mount'], [['1', 'COM', 'signal', 'Common pole', 66, 100], ['2', 'NO', 'signal', 'Normally open', 80, 100], ['3', 'NC', 'signal', 'Normally closed', 94, 100]]],
+      ['DIP 4-way', ['Red', 'Black'], ['PCB mount'], 'dip4'],
+      ['DIP 8-way', ['Red', 'Black'], ['PCB mount'], 'dip8'],
+      ['Toggle SPST', ['Black'], ['Panel mount', 'PCB mount'], [['1', 'Terminal 1', 'signal', 'Switch terminal 1', 68, 130], ['2', 'Terminal 2', 'signal', 'Switch terminal 2', 88, 130]]],
+      ['Toggle DPDT', ['Black'], ['Panel mount', 'PCB mount'], [['1A', 'Pole A1', 'signal', 'Pole A terminal 1', 52, 130], ['2A', 'Pole A2', 'signal', 'Pole A terminal 2', 72, 130], ['3A', 'Pole A3', 'signal', 'Pole A common', 92, 130], ['1B', 'Pole B1', 'signal', 'Pole B terminal 1', 52, 143], ['2B', 'Pole B2', 'signal', 'Pole B terminal 2', 72, 143], ['3B', 'Pole B3', 'signal', 'Pole B common', 92, 143]]],
+      ['Rotary selector', ['Black', 'Red', 'Blue', 'Green', 'Yellow', 'White'], ['Panel mount', 'PCB mount'], [['COM', 'COM', 'signal', 'Common pole', 54, 128], ['1', 'Position 1', 'signal', 'Switched contact 1', 74, 128], ['2', 'Position 2', 'signal', 'Switched contact 2', 94, 128]]]
+    ];
+    switchDefs.forEach(function (sd) {
+      sd[1].forEach(function (col) {
+        sd[2].forEach(function (mt) {
+          var e = famEntry('pushbutton', 'switch-' + L.slugify(sd[0]) + '-' + col.toLowerCase() + '-' + mt.split(' ')[0].toLowerCase(),
+            sd[0] + ' Switch ' + col + ' ' + mt, 'Passive Components',
+            [['Type', sd[0]], ['Cap color', col], ['Mounting', mt]], {});
+          if (sd[3] === 'dip4' || sd[3] === 'dip8') {
+            var nw = sd[3] === 'dip8' ? 8 : 4, dp = [];
+            for (var i2 = 0; i2 < nw; i2++) {
+              dp.push(P([String(i2 + 1) + 'A', 'SW' + (i2 + 1) + ' in', 'signal', 'Switch ' + (i2 + 1) + ' terminal A', 20 + i2 * 12, 96]));
+              dp.push(P([String(i2 + 1) + 'B', 'SW' + (i2 + 1) + ' out', 'signal', 'Switch ' + (i2 + 1) + ' terminal B', 20 + i2 * 12, 108]));
+            }
+            e.pins = dp;
+          } else if (sd[3]) {
+            e.pins = sd[3].map(function (a) { return P(a); });
+          }
           out.push(e);
         });
       });
@@ -1309,7 +1383,7 @@
       'Arduino Mega 2560': 'arduino-mega-2560', 'Pico W (CYW43439)': 'pi-pico-w', 'Pico 2 (RP2350)': 'pi-pico-2',
       'NodeMCU v3 Lua': 'nodemcu-esp8266', 'Wemos D1 mini': 'nodemcu-esp8266', 'ESP8266-01 adapter': 'esp-01',
       'ESP32-S3 DevKitC-1': 'esp32-devkit', 'ESP32-C3 SuperMini': 'esp32-devkit', 'Seeed XIAO ESP32C3': 'esp32-devkit', 'Feather ESP32': 'esp32-devkit',
-      'Seeed XIAO RP2040': 'pi-pico', 'RP2040 Zero': 'pi-pico', 'Teensy 4.0': 'pi-pico',
+      'Seeed XIAO RP2040': 'pi-pico', 'RP2040 Zero': 'pi-pico', 'Teensy 4.0': 'teensy-40',
       'Adafruit Metro M4': 'arduino-uno', 'SparkFun RedBoard': 'arduino-uno', 'Arduino Leonardo': 'arduino-uno', 'ATmega328P bare DIP': 'arduino-uno',
       'Wio Terminal': 'esp32-devkit', 'BBC micro:bit V2': 'pi-pico'
     };
