@@ -1021,6 +1021,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     else if (inst.slug === 'lm7805' || inst.slug === 'ams1117-33-module') hud = inst.state.outV == null ? 'in: flt' : `out ${inst.state.outV.toFixed(1)}V`;
     else if (beh === 'buck' || beh === 'boost') hud = inst.state.vin == null ? 'in: flt' : (!inst.state.powered ? `${(+inst.state.vin).toFixed(1)}V · standby` : `${(+inst.state.vin).toFixed(1)}→${(+inst.state.vout).toFixed(1)}V`); // gated converter state (vin/vout from evalConverter, never the trim slider alone)
     else if (beh === 'motor') hud = inst.state.out1V == null ? 'driver: flt' : `OUT1 ${inst.state.out1V.toFixed(1)}V`;
+    else if (beh === 'a4988') hud = !inst.state.powered ? (inst.state.disabled ? 'outputs off' : (inst.state.vmLow ? 'VMOT < 7.5V' : 'no power')) : `${Math.round(inst.state.angle || 0)}° · ${inst.state.micro || 1}× micro`;
     else if (beh === 'shift' || beh === 'shift-in') hud = 'pattern ' + (inst.state.pattern != null ? String(inst.state.pattern) : 'flt');
     else if (beh === 'battery') hud = inst.state.v != null ? `${inst.state.pct}% · ${inst.state.v.toFixed(1)}V` : ''; // state.v = actual injected rail per chemistry (was hardcoded 3.0-4.2V for 9V/CR2032/AA/packs too)
     else if (beh === 'thermistor') hud = `${inst.params.tempC || 25}°C`;

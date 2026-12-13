@@ -1656,7 +1656,7 @@
       pins: [['STEP','STEP','digital','Step pulse input',8,16],['DIR','DIR','digital','Direction input',8,35],['MS1','MS1','digital','Microstep select 1',8,54],['MS2','MS2','digital','Microstep select 2',8,73],['MS3','MS3','digital','Microstep select 3',8,92],['RESET','RST̅','digital','Reset (tie to SLEEP)',8,111],['SLEEP','SLP̅','digital','Sleep (tie to RESET)',8,130],['ENABLE','EN̅','digital','Driver enable (active LOW) — bottom pin on Pololu carrier',8,149],['VDD','VDD','power','Logic supply 3.3–5 V',142,16],['GND','GND','power','Logic ground',142,35],['VMOT','VMOT','power','Motor supply 8–35 V',142,54],['2B','2B','signal','Coil B−',142,73],['2A','2A','signal','Coil B+',142,92],['1A','1A','signal','Coil A+',142,111],['1B','1B','signal','Coil A−',142,130],['GND2','GND','power','Power ground',142,149]],
       specs: [['Microsteps', 'full – 1/16'], ['Motor volts', '8–35 V'], ['Current', '±2 A peak, heatsink advised'], ['Logic', 'STEP/DIR, 3.3 V tolerant']],
       datasheet: { label: 'A4988 datasheet — Allegro', url: dk('A4988 datasheet Allegro') },
-      sim: { behavior: 'none', w: 150, h: 170, controls: [], params: {} } }),
+      sim: { behavior: 'a4988', w: 150, h: 170, controls: [], params: {} } }),
 
     C({ slug: 'stlink-v2-programmer', name: 'ST-LINK/V2 SWD Programmer', cat: 'Power & Modules', aliases: ['stlink', 'st-link v2', 'swd programmer', 'stm32 debugger'],
       voltage: 'USB 5V · SWD 3.3V target', summary: 'ST-LINK/V2 dongle: USB to SWD/JTAG for STM32 — flash and single-step Blue Pills and Nucleo boards from OpenOCD or STM32CubeProgrammer.',

@@ -566,6 +566,48 @@ function buildNetsFresh(st) {
           const on = tg.target != null && vk != null && vk > tg.target * (inst2.state._tlOn ? 0.98 : 1);
           if (commitState) inst2.state._tlOn = on;
           if (on) { const a = nets.netOf(inst2.id, 'K'), bb = nets.netOf(inst2.id, 'A'); if (a >= 0 && bb >= 0 && a !== bb) nd.push({ a, b: bb, ohms: inst2.params.shuntOhms || 8 }); }
+        } else if (b2 === 'a4988') {
+          // A4988 chopper driver: VDD logic + VMOT>=7.5V (real UVLO) + RST/SLP not asserted (active-low;
+          // floating = demo-asserted, as modules tie them to VDD) + EN not high (active-low, floating = on).
+          // MS1/MS2/MS3 select 1/2/4/8/16 microsteps (floating = 0 = full step, as on bare modules).
+          // STEP rising edges (counted once per tick on commit calls) advance the signed step count;
+          // coil currents follow sin/cos of the electrical phase and steer dyn edges between VMOT and GND2.
+          const S = inst2.state;
+          const vdd = netVolts(inst2.id, 'VDD'), vmot = netVolts(inst2.id, 'VMOT');
+          const enV = netVolts(inst2.id, 'ENABLE'), rstV = netVolts(inst2.id, 'RESET'), slpV = netVolts(inst2.id, 'SLEEP');
+          const msBit = (pid) => { const v = netVolts(inst2.id, pid); return v != null && v > 1.5 ? 1 : 0; };
+          const micro = ({ 0: 1, 1: 2, 2: 4, 3: 8, 7: 16 })[msBit('MS1') + 2 * msBit('MS2') + 4 * msBit('MS3')] || 1;
+          const logicOk = vdd != null && vdd > 1.8;
+          const vmOk = vmot != null && vmot >= 7.5;
+          const disabled = (rstV != null && rstV <= 1.5) || (slpV != null && slpV <= 1.5) || (enV != null && enV > 1.5);
+          const on = logicOk && vmOk && !disabled;
+          const stpV = netVolts(inst2.id, 'STEP'), hi = stpV != null && stpV > 1.5;
+          if (commitState) {
+            S.micro = micro; S.vdd = vdd; S.vmot = vmot; S.powered = on;
+            S.vmLow = vmot != null && vmot < 7.5 && logicOk; S.disabled = logicOk && vmOk && disabled;
+            if (on && inst2._a4988Tick !== st.simMs) {
+              inst2._a4988Tick = st.simMs;
+              if (hi && !inst2._stepHi) {
+                const dirV = netVolts(inst2.id, 'DIR'), sgn = dirV != null && dirV > 1.5 ? 1 : -1;
+                S.steps = (S.steps || 0) + sgn;
+                const dAng = sgn * 360 / (200 * micro); // 1.8deg full step / microsteps
+                S.angle = (((S.angle || 0) + dAng) % 360 + 360) % 360;
+                const coilPins = ['1A', '1B', '2A', '2B'], wired = new Set();
+                st.wires.forEach((w) => { [['a', 'b'], ['b', 'a']].forEach(([x, y]) => { if (w[x].inst === inst2.id && coilPins.includes(w[x].pin)) wired.add(w[y].inst); }); });
+                wired.forEach((oid) => { const oi = st.instances.find((i) => i.id === oid); if (oi && compDef(oi.slug).c.sim.behavior === 'stepper' && /nema17/.test(oi.slug)) oi.state.rot = (((oi.state.rot || 0) + dAng) % 360 + 360) % 360; });
+              }
+            }
+            inst2._stepHi = hi;
+          }
+          if (on) {
+            const phi = (S.steps || 0) * (Math.PI / 2) / micro + Math.PI / 4;
+            const iA = Math.sin(phi), iB = Math.cos(phi);
+            if (commitState) { S.iA = +iA.toFixed(2); S.iB = +iB.toFixed(2); }
+            const vmNi = nets.netOf(inst2.id, 'VMOT'), gNi = nets.netOf(inst2.id, 'GND2');
+            const eadd = (pid, nb, ohms) => { const a = nets.netOf(inst2.id, pid); if (a >= 0 && nb >= 0 && a !== nb) nd.push({ a, b: nb, ohms }); };
+            const drive = (cur, pA, pB) => { if (cur > 0.08) { eadd(pA, vmNi, L.clamp(2.5 / cur, 2, 50)); eadd(pB, gNi, L.clamp(2.5 / cur, 2, 50)); } else if (cur < -0.08) { eadd(pA, gNi, L.clamp(-2.5 / cur, 2, 50)); eadd(pB, vmNi, L.clamp(-2.5 / cur, 2, 50)); } };
+            drive(iA, '1A', '1B'); drive(iB, '2A', '2B');
+          }
         }
       });
       return nd;
@@ -787,7 +829,8 @@ function buildNetsFresh(st) {
           inst.state.rot = ((inst.state.rot || 0) + inst.state.rpm * 0.36) % 360;
         }
       } else if (beh === 'stepper') {
-        if (advance !== false) inst.state.rot = ((inst.state.rot || 0) + (inst.params.stepRate || 0) * 0.1 * 0.088) % 360;
+        // Slider demo-advance only when no A4988 driver is wired to the coils (the driver owns rotation then)
+        if (advance !== false && !st.wires.some((w) => (w.a.inst === inst.id || w.b.inst === inst.id) && st.instances.some((i) => i.id === (w.a.inst === inst.id ? w.b.inst : w.a.inst) && compDef(i.slug).c.sim.behavior === 'a4988'))) inst.state.rot = ((inst.state.rot || 0) + (inst.params.stepRate || 0) * 0.1 * 0.088) % 360;
       } else if (beh === 'sensor-distance') {
         // Power-gated for every ranging family (HC-SR04 VCC, VL53 VIN, TFmini VCC, JSN VCC): unpowered → cm null (HUD 'no echo/no return', pulseIn 0). Ultrasonic-mode cm is recomputed identically here.
         const hasPinD = (pid) => compDef(inst.slug).pins.some((p) => p.id === pid);
