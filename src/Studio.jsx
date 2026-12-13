@@ -1037,6 +1037,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     else if (beh === 'rtc') hud = inst.state.time || '—';
     else if (beh === 'eeprom-24c02') hud = `mem[${Math.trunc(+inst.params.addr || 0) & 255}] = 0x${(inst.state.byte || 0).toString(16).toUpperCase().padStart(2, '0')}${inst.state.writes ? ` · ${inst.state.writes}B written` : ''}`;
     else if (inst.slug === 'mcp3008-adc') hud = !inst.state.poweredSpi ? 'no power' : (inst.state.code == null ? 'no sample' : `CH${inst.state.ch || 0} = ${inst.state.code}/1023`);
+    else if (beh === 'rfid') hud = inst.state.poweredDown ? 'power-down' : (!inst.state.antennaOn ? 'antenna off' : (inst.state.uidHex ? 'UID ' + inst.state.uidHex : 'no card'));
 
     if (hud || beh === 'led') {
       // beh==='led' always renders the HUD group (hidden when off) so blinking LEDs can update via

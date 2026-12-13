@@ -435,15 +435,64 @@
     doc.clear = function () { Object.keys(doc).forEach(function (k) { if (typeof doc[k] !== 'function') delete doc[k]; }); };
     return doc;
   }
-  function makeMFRC522Inst() {
-    return {
-      PCD_Init: function () {}, PCD_DumpVersionToSerial: function () {}, PICC_DumpToSerial: function () {},
-      PICC_IsNewCardPresent: function () { return false; },
-      PICC_ReadCardSerial: function () { return false; },
-      PCD_GetVersion: function () { return 0; },
-      PICC_GetType: function () { return 0; },
-      PCD_StopCrypto1: function () {}
+  function makeMFRC522Inst(api, ssPin, rstPin) {
+    // Honest MFRC522 library surface over the SPI bus model (register file + FIFO + card engine in studio-sim).
+    var ss = ssPin != null ? +ssPin : 10;
+    var inst = {
+      uid: { uidByte: [], size: 0 }, sak: 0, type: 0,
+      PCD_Init: function () {
+        if (!api || !api.spiTransfer) return;
+        wr(0x01, 0x0F); // soft reset
+        wr(0x2A, 0x8D); wr(0x2B, 0x3E); wr(0x2D, 30); wr(0x2C, 0); // TMode/TPre/TReload
+        wr(0x15, 0x40); // TxASKReg 100% ASK
+        wr(0x11, 0x3D); // ModeReg
+        this.PCD_AntennaOn();
+      },
+      PCD_AntennaOn: function () { var v = rd(0x14); if ((v & 3) !== 3) wr(0x14, v | 3); },
+      PCD_AntennaOff: function () { wr(0x14, rd(0x14) & ~3); },
+      PCD_GetVersion: function () { return api && api.spiTransfer ? rd(0x37) : 0; },
+      PCD_DumpVersionToSerial: function () { if (api && api.log) api.log('MFRC522 version 0x' + ('0' + rd(0x37).toString(16)).slice(-2).toUpperCase()); },
+      PICC_IsNewCardPresent: function () {
+        if (!api || !api.spiTransfer) return false;
+        var ver = rd(0x37);
+        if (ver !== 0x91 && ver !== 0x92) return false; // dead/absent chip reads 0xFF everywhere - real lib init rejects it too
+        var irq = transceive([0x26], 0x87); // REQA
+        return !!(irq & 0x20) && rd(0x0A) >= 2;
+      },
+      PICC_ReadCardSerial: function () {
+        if (!api || !api.spiTransfer) return false;
+        var ver2 = rd(0x37);
+        if (ver2 !== 0x91 && ver2 !== 0x92) return false;
+        var irq = transceive([0x93, 0x20], 0x00); // anticollision + select
+        if (!(irq & 0x20) || rd(0x0A) < 6) return false;
+        var bytes = []; for (var i = 0; i < 6; i++) bytes.push(rd(0x09));
+        this.uid.uidByte = bytes.slice(0, 4); this.uid.size = 4; this.sak = bytes[5];
+        return true;
+      },
+      PICC_GetType: function () { return this.sak || 0; },
+      PICC_HaltA: function () { if (api && api.spiTransfer) transceive([0x50, 0x00], 0x00); },
+      PCD_StopCrypto1: function () { if (api && api.spiTransfer) wr(0x08, rd(0x08) & ~8); },
+      PICC_DumpToSerial: function () {
+        if (this.uid.size && api && api.log) api.log('UID: ' + this.uid.uidByte.map(function (b) { return ('0' + b.toString(16)).slice(-2).toUpperCase(); }).join(' '));
+      }
     };
+    function xf(bytes) {
+      if (api.setDigital) api.setDigital(ss, 0);
+      var o = bytes.map(function (b) { return api.spiTransfer(b) & 255; });
+      if (api.setDigital) api.setDigital(ss, 1);
+      return o;
+    }
+    function rd(r) { return xf([0x80 | ((r << 1) & 0x7E), 0])[1]; }
+    function wr(r, v) { xf([(r << 1) & 0x7E, v & 255]); }
+    function transceive(bytes, framing) {
+      wr(0x0A, 0x80); // FlushFIFO
+      bytes.forEach(function (b) { wr(0x09, b); });
+      wr(0x0D, framing);
+      wr(0x01, 0x0C); // Transceive
+      return rd(0x04); // ComIrqReg
+    }
+    void rstPin;
+    return inst;
   }
   function makeNeoPixel(api, n) {
     var pixels = [], brightness = 255;
@@ -525,7 +574,7 @@
       function lg(m) { if (api.log) api.log('[IR] ' + m); }
       return { begin: function () {}, sendNEC: function (code) { lg('NEC ' + code); }, sendSony: function (code) { lg('SONY ' + code); }, sendRC5: function (code) { lg('RC5 ' + code); }, sendRaw: function () {}, mark: function () {}, space: function () {} };
     },
-    MFRC522: function () { return makeMFRC522Inst(); },
+    MFRC522: function (api, args) { return makeMFRC522Inst(api, args && args[0], args && args[1]); },
     Adafruit_NeoPixel: function (api, args) { return makeNeoPixel(api, +args[0] || 0); },
     PubSubClient: function (api) {
       return {
@@ -628,7 +677,7 @@
         exists: function () { return false; }, mkdir: function () { return true; }, remove: function () { return true; }, rename: function () { return true; }
       };
     }
-    function mfrc522Fn() { return makeMFRC522Inst(); }
+    function mfrc522Fn(ssP2, rstP2) { return makeMFRC522Inst(api, ssP2, rstP2); }
     mfrc522Fn.MI_OK = 0; mfrc522Fn.MI_NOTAGERR = 1; mfrc522Fn.MI_ERR = 2;
     mfrc522Fn.StatusCode = { STATUS_OK: 0, STATUS_ERROR: 1, STATUS_TIMEOUT: 2, STATUS_NO_ROOM: 3, STATUS_CRC_WRONG: 6 };
     mfrc522Fn.PICC_TypeA = { ATQA: 0 };

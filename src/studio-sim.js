@@ -200,7 +200,14 @@ function buildNetsFresh(st) {
   function sketchApi(st, inst, hooks) {
     function roleOf(pinNum) { const nn = Math.round(+pinNum || 0); return nn >= 14 && nn <= 19 ? 'a' + (nn - 14) : 'd' + nn; }
     function ctx() { return st._sketchCtx; }
-    function writePin(pinNum, volts) { (inst._sketchOut = inst._sketchOut || {})[Math.round(+pinNum || 0)] = volts; const c = ctx(); if (!c) return; const r = rolePin(inst, roleOf(pinNum)); if (r) c.setFixed2(inst.id, r, volts); }
+    function writePin(pinNum, volts) { (inst._sketchOut = inst._sketchOut || {})[Math.round(+pinNum || 0)] = volts; const c = ctx(); if (!c) return; const r = rolePin(inst, roleOf(pinNum)); if (r) c.setFixed2(inst.id, r, volts); spiCsEdge(Math.round(+pinNum || 0), volts); }
+    // CS falling edge (tracked at latch-write time, so multiple transactions within one tick each reset
+    // their frame state — the per-tick phase-1 detector in evalSpiFrameReset cannot see intra-tick edges).
+    function spiCsEdge(pinNum, volts) {
+      const ssP = rolePin(inst, 'ss'); if (!ssP || rolePin(inst, roleOf(pinNum)) !== ssP) return;
+      if (volts > 1.0) { inst._ssHigh = true; return; }
+      if (inst._ssHigh) { inst._ssHigh = false; const hit = findSpiDevice(); if (hit && !hit.dead) { const s = spiState(hit.dev); s.nbytes = 0; s.phase = 'seek'; s.outBits = []; s.outIdx = 0; } }
+    }
     function readVolts(pinNum) { const c = ctx(); if (!c) return null; const r = rolePin(inst, roleOf(pinNum)); return r ? c.netVolts(inst.id, r) : null; }
     function dhtVal(pinNum, key) {
       const c = ctx(); if (!c) return NaN;
@@ -470,13 +477,18 @@ function buildNetsFresh(st) {
         if (eff === 'max31855') { kind = eff; sckPin = 'SCK'; misoPin = 'SO'; }
         else if (eff === 'mcp3008-adc') { kind = eff; sckPin = 'CLK'; misoPin = 'DOUT'; mosiPin = 'DIN'; }
         else if (eff === 'max31865-pt100') { kind = eff; sckPin = 'SCLK'; misoPin = 'SDO'; mosiPin = 'SDI'; }
+        else if (eff === 'rfid-rc522') { kind = eff; csPin = 'SDA'; sckPin = 'SCK'; misoPin = 'MISO'; mosiPin = 'MOSI'; } // module labels SS as SDA
         else continue;
         if (st.nets.netOf(i.id, sckPin) !== sckN || st.nets.netOf(i.id, misoPin) !== misoN) continue;
         if (mosiPin && mosiN >= 0 && st.nets.netOf(i.id, mosiPin) !== mosiN) continue;
         if (ssN2 >= 0 && st.nets.netOf(i.id, csPin) !== ssN2) continue;
-        const pw = ['VDD', 'VCC', 'VIN', '5V', '3V3'].some((ppId) => compDef(i.slug).pins.some((pp) => pp.id === ppId) && (c.netVolts(i.id, ppId) || 0) > 1.8);
-        if (!pw) return { dev: i, kind, csPin, dead: true }; // bus-matched but unpowered: MISO floats high (0xFF), distinct from no-slave echo below
-        return { dev: i, kind, csPin };
+        const pw = ['VDD', 'VCC', 'VIN', '5V', '3V3'].some((ppId) => {
+          if (!compDef(i.slug).pins.some((pp) => pp.id === ppId)) return false;
+          if (ppId === '5V' || ppId === '3V3') { const ni2 = st.nets.netOf(i.id, ppId); if (ni2 < 0 || st.nets.list[ni2].pins.length <= 1) return false; } // auto-fixed ids: require actual wiring
+          return (c.netVolts(i.id, ppId) || 0) > 1.8;
+        });
+        if (!pw) return { dev: i, kind, csPin, dead: true, ssPinId: ssP || null }; // bus-matched but unpowered: MISO floats high (0xFF), distinct from no-slave echo below
+        return { dev: i, kind, csPin, ssPinId: ssP || null };
       }
       return null;
     }
@@ -485,7 +497,10 @@ function buildNetsFresh(st) {
       const hit = findSpiDevice(); if (!hit) return b & 255; // no slave on the bus: echo (stub contract CK8 relies on; MOSI-only displays write through it)
       if (hit.dead) return 0xFF;
       const dev = hit.dev, s = spiState(dev), c = ctx();
-      const csV = c ? c.netVolts(dev.id, hit.csPin) : null;
+      let csV = c ? c.netVolts(dev.id, hit.csPin) : null;
+      // Same-tick CS: the controlling sketch's latched outputs this tick override the solved volts
+      // (otherwise CS toggles inside one setup()/loop iteration would be invisible until next tick).
+      if (hit.ssPinId && inst._sketchOut) { for (const kk2 in inst._sketchOut) { if (rolePin(inst, roleOf(+kk2)) === hit.ssPinId) { csV = inst._sketchOut[kk2]; break; } } }
       const selected = csV == null || csV < 1.0;
       if (!selected) { s.nbytes = 0; s.phase = 'seek'; s.outBits = []; s.outIdx = 0; return 0xFF; }
       b &= 255;
@@ -517,6 +532,31 @@ function buildNetsFresh(st) {
         if (!wasAddr) s.regsPtr = (s.regsPtr & 0x80) ? (0x80 | (((s.regsPtr & 0x7F) + 1) & 127)) : ((s.regsPtr + 1) & 127); // pointer advances after DATA bytes, not the address byte
         return resp & 255;
       }
+      if (hit.kind === 'rfid-rc522') {
+        // MFRC522 SPI framing: byte0 = address ((addr<<1) | R/W<<7), then data bytes; address
+        // auto-increments except FIFODataReg (0x09). RST low holds the chip in reset (MISO 0xFF).
+        const R = s.rc522 || (s.rc522 = { regs: {}, fifo: [], halted: false });
+        let rstV = c ? c.netVolts(dev.id, 'RST') : null;
+        if (rstV == null || rstV >= 1.0) { // same-tick latch override (sketch drove RST this tick; solved volts lag)
+          if (inst._sketchOut) { const rstNi = st.nets.netOf(dev.id, 'RST'); for (const kk3 in inst._sketchOut) { const rp3 = rolePin(inst, roleOf(+kk3)); if (rp3 && st.nets.netOf(inst.id, rp3) === rstNi) { rstV = inst._sketchOut[kk3]; break; } } }
+        }
+        if (rstV != null && rstV < 1.0) return 0xFF;
+        if (s.nbytes === 0) { s.rcAddr = (b >> 1) & 0x3F; s.rcRd = (b & 0x80) !== 0; s.nbytes = 1; return 0; }
+        s.nbytes++;
+        const a = s.rcAddr;
+        if (s.rcRd) {
+          let v;
+          if (a === 0x37) v = 0x91; // VersionReg
+          else if (a === 0x0A) v = R.fifo.length & 127; // FIFOLevelReg
+          else if (a === 0x09) v = R.fifo.length ? R.fifo.shift() : 0;
+          else v = R.regs[a] || 0;
+          if (a !== 0x09) s.rcAddr = (a + 1) & 0x3F;
+          return v & 255;
+        }
+        rc522Write(R, dev, a, b);
+        if (a !== 0x09) s.rcAddr = (a + 1) & 0x3F;
+        return 0;
+      }
       // MCP3008 bit stream: seek start bit, SGL/DIFF, D2..D0, then null + B9..B0 on MISO
       let respB = 0;
       for (let k = 7; k >= 0; k--) {
@@ -543,6 +583,35 @@ function buildNetsFresh(st) {
       return respB;
     }
     function spiTransfer16(v) { const hi = spiTransfer((+v >> 8) & 255); const lo = spiTransfer(+v & 255); return ((hi & 255) << 8) | (lo & 255); }
+    // MFRC522 register writes + transceive card engine (REQA/WAKEUP -> ATQA, anticollision select -> UID+SAK,
+    // HALT parks the card until WAKEUP). Antenna must be on (TxControlReg bits1:0) and a card presented.
+    function rc522Write(R, dev, a, v) {
+      if (a === 0x09) { if (R.fifo.length < 64) R.fifo.push(v & 255); return; }
+      if (a === 0x0A && (v & 0x80)) { R.fifo = []; return; } // FlushFIFO
+      R.regs[a] = v & 255;
+      if (a === 0x01) {
+        if (v === 0x0F) { R.regs = {}; R.fifo = []; R.halted = false; dev.state.rc522card = null; return; } // soft reset
+        if ((v & 0x0F) === 0x0C) { rc522Transceive(R, dev); R.regs[0x01] = 0; } // Transceive -> back to Idle
+      }
+    }
+    function rc522Transceive(R, dev) {
+      R.regs[0x04] = (R.regs[0x04] || 0) & ~0x60; // clear RxIRq/TxIRq
+      const sent = R.fifo.slice();
+      const antOn = (R.regs[0x14] & 3) === 3;
+      const card = (+dev.params.cardPresent || 0) > 0;
+      const timeout = () => { R.regs[0x04] |= 0x01; }; // TimerIRq
+      const respond = (resp) => { R.fifo = resp; R.regs[0x04] |= 0x20; dev.state.rc522card = { uid: [0x04, 0xA3, 0x12, 0x5F], sak: 0x08 }; };
+      if (!antOn || !card) { timeout(); return; }
+      if (sent.includes(0x50)) { R.halted = true; timeout(); return; }
+      if (sent.includes(0x26) || sent.includes(0x52)) {
+        if (R.halted && sent.includes(0x26) && !sent.includes(0x52)) { timeout(); return; }
+        R.halted = false;
+        respond([0x04, 0x00]); // ATQA: MIFARE Classic
+        return;
+      }
+      if (sent.includes(0x93)) { respond([0x04, 0xA3, 0x12, 0x5F, 0x04 ^ 0xA3 ^ 0x12 ^ 0x5F, 0x08]); return; }
+      timeout();
+    }
     function setDisp(lines) { st.instances.forEach((i) => { const b = compDef(i.slug).c.sim.behavior; if (b === 'oled' || b === 'lcd') { i._sketchLines = (lines || []).slice(0, 8).map(String); i.state = i.state || {}; i.state.lines = i._sketchLines; if (b === 'lcd') i.params.line1 = i._sketchLines[0] || ''; } }); }
     return {
       pinMode: (pin, mode) => { (inst._pinModes = inst._pinModes || {})[Math.round(+pin || 0)] = +mode || 0; },
@@ -700,7 +769,7 @@ function buildNetsFresh(st) {
           if (beh === 'boost') evalConverter(inst, setWork, true);
           if (beh === 'pcf8574') evalPCF8574(inst, setWork);
           if (beh === 'io-expander') evalMCP23017(inst, setWork);
-          { const effSpi = compDef(inst.slug).c.familySlug || inst.slug; if (effSpi === 'max31855' || effSpi === 'max31865-pt100' || effSpi === 'mcp3008-adc') evalSpiFrameReset(inst); }
+          { const effSpi = compDef(inst.slug).c.familySlug || inst.slug; if (effSpi === 'max31855' || effSpi === 'max31865-pt100' || effSpi === 'mcp3008-adc' || effSpi === 'rfid-rc522') evalSpiFrameReset(inst); }
           if (beh === 'motor') evalMotorDriver(inst, setWork);
           if (beh === 'shift') evalShift595(inst, setWork);
           if (beh === 'shift-in') evalShift165(inst, setWork);
@@ -793,7 +862,8 @@ function buildNetsFresh(st) {
     // a transfer while CS is high is not required for the reset to happen.
     function evalSpiFrameReset(inst) {
       const s = inst.state._spi; if (!s) return;
-      const cs = netVolts(inst.id, 'CS');
+      const csPinR = ['CS', 'SDA', 'SS'].find((pp) => compDef(inst.slug).pinIdSet.has(pp)) || 'CS'; // RC522 module labels SS as SDA
+      const cs = netVolts(inst.id, csPinR);
       const hi = cs != null && cs > 1.8;
       if (inst._csHi && !hi) { s.nbytes = 0; s.phase = 'seek'; s.outBits = []; s.outIdx = 0; }
       inst._csHi = hi;
@@ -1229,6 +1299,13 @@ function buildNetsFresh(st) {
       } else if (inst.slug === 'mcp3008-adc') {
         // state.ch/code are latched at sample time by spiTransfer; power flag for HUD honesty
         inst.state.poweredSpi = (V('VDD') || 0) > 1.8;
+      } else if (beh === 'rfid') {
+        const R522 = inst.state._spi && inst.state._spi.rc522;
+        inst.state.antennaOn = !!(R522 && (R522.regs[0x14] & 3) === 3);
+        inst.state.poweredDown = !!(R522 && (R522.regs[0x01] & 0x10));
+        inst.state.version = (V('3V3') || 0) > 1.8 ? 0x91 : null;
+        const card522 = inst.state.rc522card;
+        inst.state.uidHex = card522 ? card522.uid.map((x) => x.toString(16).toUpperCase().padStart(2, '0')).join(' ') : null;
       } else if (beh === 'sensor-distance') {
         // Power-gated for every ranging family (HC-SR04 VCC, VL53 VIN, TFmini VCC, JSN VCC): unpowered → cm null (HUD 'no echo/no return', pulseIn 0). Ultrasonic-mode cm is recomputed identically here.
         const hasPinD = (pid) => compDef(inst.slug).pins.some((p) => p.id === pid);
