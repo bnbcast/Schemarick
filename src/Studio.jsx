@@ -113,24 +113,31 @@ const SVG_DEFS = '<defs>' + BB_SYMBOL + HARDWARE_DEFS +
   '</defs><g id="cam-world"><rect x="-4000" y="-4000" width="9000" height="8000" fill="url(#studio-grid-major)"/><g id="wires-layer"></g><g id="comps-layer"></g><g id="holes-layer"></g><g id="wire-ui-layer"></g></g>';
 
 const _studioArtCache = new Map();
-/* Quantized state fingerprint for art/DOM caches: servo angles to 1°, brightness/voltages to 0.05 —
-   animated values still update, but float noise no longer busts the cache every tick. */
+/* Quantized state fingerprint for art/DOM caches (perf audit R1): non-visual telemetry (a0v, va/vk, rpm,
+   op-amp saturation) is EXCLUDED so analog sweeps don't rebuild board art; visual continuous values are
+   bucketed coarsely (servo angle 3°, rotation 3°, others 0.05) — animated parts still update, float noise
+   no longer busts the cache every tick. */
+const _QSKIP = new Set(['a0v', 'va', 'vk', 'rpm', 'sat', 'sata', 'satb', 'simMs']);
 function quantizeStateKey(state) {
   if (!state) return '';
   const parts = [];
   for (const k of Object.keys(state)) {
+    if (_QSKIP.has(k)) continue;
     const v = state[k];
-    if (typeof v === 'number') parts.push(k + '=' + (Math.abs(v) > 10 ? Math.round(v) : Math.round(v * 20) / 20));
+    if (typeof v === 'number') {
+      const bucket = (k === 'angle' || k === 'rot') ? 3 : Math.abs(v) > 10 ? 1 : 0.05;
+      parts.push(k + '=' + Math.round(v / bucket) * bucket);
+    }
     else if (typeof v === 'boolean' || v == null || typeof v === 'string') parts.push(k + '=' + v);
     else { try { parts.push(k + '=' + JSON.stringify(v)); } catch (e) { parts.push(k + '=?'); } }
   }
   return parts.join(',');
 }
-const _compNodeCache = new Map(); // instId -> {key, html} for per-instance DOM reuse in paintDynamic
+const _compNodeCache = new Map(); // instId -> {key} for per-instance DOM reuse in paintDynamic
 function getStudioHardware(c, w, h, fit, live) {
   const key = `${c.slug}|${w}|${h}|${fit}|${live.running ? 1 : 0}|${JSON.stringify(live.params || {})}|${quantizeStateKey(live.state)}`;
   let hit = _studioArtCache.get(key);
-  if (hit) return hit;
+  if (hit) { _studioArtCache.delete(key); _studioArtCache.set(key, hit); return hit; } // LRU refresh: static boards survive animated-part churn
   hit = renderHardwareLayout(c, { x: 0, y: 0, w, h, fit, live });
   if (_studioArtCache.size > 260) _studioArtCache.delete(_studioArtCache.keys().next().value);
   _studioArtCache.set(key, hit);
@@ -579,11 +586,12 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (a.timer) clearTimeout(a.timer);
     const delay = force ? 250 : Math.max(250, 900 - (now - a.last));
     a.timer = setTimeout(() => {
+      a.timer = null; // audit R8: without this the pending-guard above blocked all future autosaves
       a.last = Date.now();
       try {
         const payload = JSON.stringify(serializeCircuit());
         if (S.current._loadSig && payload === S.current._loadSig) return;
-        if (payload.length < 900000) localStorage.setItem('schemarick:autosave', payload);
+        if (payload.length < 900000) { localStorage.setItem('schemarick:autosave', payload); S.current._loadSig = payload; }
       } catch (e) {}
     }, delay);
   }
@@ -990,13 +998,13 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           const holder = doc.createElementNS(SVGNS, 'g');
           holder.innerHTML = html;
           const node = holder.firstElementChild;
-          if (!node) continue;
+          if (!node) { if (el && el === cursor) cursor = cursor.nextElementSibling; continue; }
           const wasCursor = el && el === cursor;
           if (el) el.replaceWith(node); else comps.appendChild(node);
           _compNodeCache.set(inst.id, { key });
           existing.set(inst.id, node);
           el = node;
-          if (wasCursor) cursor = el.nextElementSibling;
+          if (wasCursor) { cursor = el.nextElementSibling; continue; }
         }
         if (el === cursor) cursor = cursor.nextElementSibling;
         else comps.insertBefore(el, cursor);
@@ -1320,7 +1328,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       let x0 = cam.x, y0 = cam.y, x1 = cam.x + VIEW_W / cam.k, y1 = cam.y + VIEW_H / cam.k;
       st2.instances.forEach((i) => { const d = effDims(i); x0 = Math.min(x0, i.x); y0 = Math.min(y0, i.y); x1 = Math.max(x1, i.x + d.w); y1 = Math.max(y1, i.y + d.h); });
       const padX = (x1 - x0) * 0.08 + 20, padY = (y1 - y0) * 0.08 + 20;
-      if (!mmDragRef.current) mm.setAttribute('viewBox', `${(x0 - padX).toFixed(1)} ${(y0 - padY).toFixed(1)} ${(x1 - x0 + padX * 2).toFixed(1)} ${(y1 - y0 + padY * 2).toFixed(1)}`);
+      const vb = `${(x0 - padX).toFixed(1)} ${(y0 - padY).toFixed(1)} ${(x1 - x0 + padX * 2).toFixed(1)} ${(y1 - y0 + padY * 2).toFixed(1)}`;
+      if (!mmDragRef.current && mm._vb !== vb) { mm.setAttribute('viewBox', vb); mm._vb = vb; }
     } catch (e) {}
     const comps = mm.querySelector('#mm-comps'); const wires = mm.querySelector('#mm-wires');
     // PERF: minimap geometry only changes with layout/selection — skip DOM rebuilds on plain sim ticks.
@@ -1946,16 +1955,20 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     }
     const toks = q.split(/\s+/);
     const coreHits = [], varHits = [];
+    let matchTotal = 0;
     for (let i = 0; i < CATALOG.length; i++) {
       const c = CATALOG[i];
       if (palCat && c.cat !== palCat) continue;
-      const hay = norm(c.name + ' ' + c.slug + ' ' + (c.aliases || []).join(' '));
+      // PERF (audit R5): reuse the shared precomputed haystack (App/catalog build c._hay on these same
+      // objects); build once and cache on the entry instead of NFD-normalizing 12k entries per keystroke.
+      const hay = c._hay || (c._hay = norm(c.name + ' ' + c.slug + ' ' + (c.aliases || []).join(' ')));
       if (toks.every((t) => hay.includes(t))) {
-        if (c.core) coreHits.push(c); else varHits.push(c);
+        matchTotal++;
+        if (c.core) coreHits.push(c); else if (varHits.length < 80) varHits.push(c);
       }
     }
     const all = coreHits.concat(varHits);
-    return { items: all.slice(0, 80), total: all.length, isSearch: true };
+    return { items: all.slice(0, 80), total: matchTotal, isSearch: true };
   }, [deferredPalQ, palCat]);
 
   function addPartAtViewportCenter(c) {

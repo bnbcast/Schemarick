@@ -1479,6 +1479,45 @@
   CORE.forEach(function (c) { bySlug[c.slug] = c; });
   var CORE_SLUGS = CORE.map(function (c) { return c.slug; });
 
+  /* Batch 24 pin-position alignment (audit): poster/Studio dots are placed by pos/sim fractions, so pos
+     must equal the DRAWN pad centres in hardware-art.js. Several cores (batch 23 hand-written spreads,
+     west-column BME data vs bottom-pad art, pos:null displays) landed dots off-pad — reset pos here,
+     centrally, before famEntry cloning propagates them to generated variants. */
+  (function () {
+    function setPos(slug, arr) { var e = bySlug[slug]; if (!e) return; e.pins.forEach(function (p, i) { if (arr[i]) p.pos = [arr[i][0], arr[i][1]]; }); }
+    function bottomRow(n, w, h, x0f, xf, yf) { var a = []; for (var i = 0; i < n; i++) a.push([Math.round(w * (x0f + (xf - x0f) * (n === 1 ? 0 : i / (n - 1)))), Math.round(h * yf)]); return a; }
+    // GY-BME/BMP/SHT boards: 6 bottom castellated pads (art centres x-frac .216-.784, y .938); sim 110x115
+    var bme4 = [[24, 108], [36, 108], [49, 108], [61, 108]];
+    setPos('bme280', bme4); setPos('sht31', bme4); setPos('bmp280', bme4);
+    setPos('bme680', bme4.concat([[74, 108], [86, 108]]));
+    // GY-9250 bottom pads: VCC GND SCL SDA [XDA XCL] AD0 INT (sim 120x80) — INT/AD0 are pads 8/7
+    setPos('mpu9250', [[18, 74], [30, 74], [42, 74], [54, 74], [102, 74], [90, 74]]);
+    // Displays with pos:null in batch 23: bottom headers (sim 190x172)
+    setPos('ili9341-tft', bottomRow(14, 190, 172, 0.094, 0.902, 0.933));
+    setPos('st7789-tft', [[36, 162], [53, 162], [70, 162], [87, 162], [104, 162], [121, 162], [138, 162], [155, 162]]);
+    // ESP32-C3 SuperMini: 7 cast pads/side, centres y40+i*19 (sim 120x176)
+    var c3ys = [40, 59, 78, 97, 116, 135, 154];
+    setPos('esp32-c3-supermini', c3ys.map(function (y) { return [5, y]; }).concat(c3ys.map(function (y) { return [115, y]; })));
+    // ESP32 DevKit / ESP32-S3-DevKitC: header centres x10/170, y54+i*15.5 (sim 180x300)
+    var dkYs = []; for (var di = 0; di < 15; di++) dkYs.push(Math.round(54 + di * 15.5));
+    var dkPos = dkYs.map(function (y) { return [10, y]; }).concat(dkYs.map(function (y) { return [170, y]; }));
+    setPos('esp32-devkit', dkPos); setPos('esp32-s3-devkitc', dkPos);
+    // ESP32-CAM: 8 cast pads/side x5/172, y18+i*14 (sim 176x136)
+    var camYs = []; for (var ci = 0; ci < 8; ci++) camYs.push(18 + ci * 14);
+    setPos('esp32-cam', camYs.map(function (y) { return [5, y]; }).concat(camYs.map(function (y) { return [172, y]; })));
+    // micro:bit core: 21 edge fingers, centres 16.4+i*8.86, holes y158 (sim 210x170)
+    var mb = []; for (var mi = 0; mi < 21; mi++) mb.push([Math.round(16.4 + mi * 8.86), 158]);
+    setPos('bbc-microbit', mb);
+    // NEMA17 core: wire-tip ends in art order (red/yellow/green/grey)
+    setPos('nema17-stepper', [[20, 148], [16, 160], [28, 170], [36, 176]]);
+    // Generic-fallback art group: centred bottom pad cluster (cnt=min(8,n), pitch16 on 176 canvas, y-frac .926)
+    ['aht20', 'veml7700', 'ads1115', 'hx711', 'acs712', 'dso138-oscilloscope', 'xl4015-buck-module', 'ch340-usb-ttl', 'ds1302-rtc-module', 'as608-fingerprint', 'pam8403-amplifier', 'max485-module', 'irf520-mosfet-module'].forEach(function (slug) {
+      var e = bySlug[slug]; if (!e) return;
+      var cnt = Math.min(8, e.pins.length), x0 = Math.max(18, (176 - 16 * cnt) / 2);
+      e.pins.forEach(function (p, i) { if (i < cnt) p.pos = [Math.round((x0 + (i + 0.5) * 16) / 176 * e.sim.w), Math.round(0.926 * e.sim.h)]; });
+    });
+  })();
+
   /* CU41/CU43: R4 boards share Uno physical headers (pins cloned from Uno R3, A0 desc corrected);
      Pico W / Pico 2 share the Pico 40-pin pinout. Mega gets its own correct key-pin set (I2C on D20/D21). */
   function clonePins(srcSlug) {
@@ -1871,7 +1910,7 @@
           var e = famEntry(tpl, 'board-' + L.slugify(bn) + '-' + L.slugify(k) + '-' + (hd === 'Headers soldered' ? 'soldered' : 'kit'),
             bn + ' — ' + k + ' (' + hd + ')', 'Microcontrollers',
             [['Board', bn], ['Form factor', k], ['Headers', hd], ['Template platform', bySlug[tpl].name]], {});
-          if (bn === 'BBC micro:bit V2') { var mbIds = ['P0','P1','P2','P3','P4','P5','P6','P7','P8','P9','P10','P11','P12','P13','P14','P15','P16','P19','P20','3V','0V']; e.pins = mbIds.map(function (id, i) { return P([id, id, boardPinType(id), id + ' edge-connector pin', Math.round(6 + i * (e.sim.w - 12) / (mbIds.length - 1)), e.sim.h - 4]); }); e.summary = 'BBC micro:bit V2 (nRF52833): 5×5 LED matrix, accelerometer, compass and Bluetooth. All user I/O is on the bottom edge connector: P0–P16, P19, P20, 3V and 0V.'; e.voltage = '3V · USB or 2×AAA pack'; }
+          if (bn === 'BBC micro:bit V2') { var mbIds = ['P0','P1','P2','P3','P4','P5','P6','P7','P8','P9','P10','P11','P12','P13','P14','P15','P16','P19','P20','3V','0V']; e.pins = mbIds.map(function (id, i) { return P([id, id, boardPinType(id), id + ' edge-connector pin', Math.round(e.sim.w * (0.078 + i * 0.844 / (mbIds.length - 1))), Math.round(e.sim.h * 0.929)]); }); e.summary = 'BBC micro:bit V2 (nRF52833): 5×5 LED matrix, accelerometer, compass and Bluetooth. All user I/O is on the bottom edge connector: P0–P16, P19, P20, 3V and 0V.'; e.voltage = '3V · USB or 2×AAA pack'; }
           if (bn === 'Wio Terminal') { e.pins = colPins(e, ['D1','D2','D3','A0','A1','A2','A3'], ['SDA','SCL','TX','RX','5V','GND']); e.summary = 'Seeed Wio Terminal: ATSAMD51P19 (120 MHz Cortex-M4) main MCU with a 2.4″ colour LCD, Wi-Fi/BLE via an ESP32-D0WD coprocessor, Grove connectors and a user header (D1–D3, A0–A3, SDA/SCL, TX/RX, 5V/GND).'; e.voltage = '3.3V logic · USB-C 5V in'; }
           if (bn === 'ESP32-C3 SuperMini') { e.pins = colPins(e, ['5V','GND','3V3','GPIO0','GPIO1','GPIO2','GPIO3'], ['GPIO10','GPIO9','GPIO8','GPIO7','GPIO6','GPIO5','GPIO4']); e.summary = 'ESP32-C3 SuperMini keychain board: single-core RISC-V ESP32-C3 with Wi-Fi + BLE 5.0 over ~13 castellated pads (GPIO0–GPIO10 + power).'; e.voltage = '3.3V logic — NOT 5V tolerant'; }
           if (bn === 'Seeed XIAO ESP32C3') { e.pins = colPins(e, ['TX','RX','SDA','SCL','D0','D1','D2'], ['D3','D4','D5','D6','D7','D8','D9']); e.summary = 'Seeed XIAO ESP32C3: thumb-sized ESP32-C3 board, 14 castellated pads (TX/RX, SDA/SCL, D0–D9) plus 5V/3V3/GND test pads. USB-C.'; e.voltage = '3.3V logic — NOT 5V tolerant'; }
@@ -2241,7 +2280,7 @@
             mo[0] + ' — ' + vs + ' ' + v, 'Actuators & Displays',
             [['Motor', mo[0]], ['Supply', vs], ['Variant', v]], {});
           // NEMA17 is BIPOLAR (A+/A-/B+/B-) — never the 28BYJ unipolar ULN2003 pin set it inherited by template rotation
-          if (/NEMA17/.test(mo[0])) em.pins = [['A+','A+','power','Coil A +',70,162],['A-','A-','power','Coil A −',78,162],['B+','B+','power','Coil B +',86,162],['B-','B-','power','Coil B −',94,162]].map(function (a) { return P(a); });
+          if (/NEMA17/.test(mo[0])) em.pins = [['A+','A+','power','Coil A +',22,131],['A-','A-','power','Coil A −',18,141],['B+','B+','power','Coil B +',31,150],['B-','B-','power','Coil B −',40,156]].map(function (a) { return P(a); }); // fractions match NEMA17 art wire tips (batch 24)
           if (/coin/i.test(mo[0])) em.pins = em.pins.map(function (pp) { return P([pp.id, pp.id === 'M+' ? '+' : pp.id === 'M-' ? '−' : pp.name, pp.type, pp.desc, pp.pos[0], pp.pos[1]]); }); // coin motor coil leads are +/−
           out.push(em);
         });
