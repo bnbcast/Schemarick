@@ -672,7 +672,7 @@
       lead: 'The **RC522** reads and writes 13.56 MHz ISO 14443-A cards (MIFARE Classic/Ultralight, NTAG) over SPI by default. Read range with the PCB antenna is a few centimetres.',
       how: 'The MFRC522 generates the RF field, modulates for transmit, and demodulates responses; the host MCU drives registers over SPI (also I2C/UART modes). IRQ signals card presence; crypto in Classic cards stops at Crypto1 weaknesses — fine for hobby locks.',
       wiringNote: '**3.3 V only, not 5 V tolerant** — power and logic. SDA pin on the module = SS/CS. Antenna keep-out: no metal behind the board.',
-      pins: [['SDA','SDA (SS)','spi','SPI chip select',128,9],['SCK','SCK','spi','SPI clock',113,9],['MOSI','MOSI','spi','SPI MOSI',98,9],['MISO','MISO','spi','SPI MISO',83,9],['IRQ','IRQ','digital','Interrupt (optional)',68,9],['GND','GND','power','Ground',53,9],['RST','RST','digital','Reset (active-low)',38,9],['3V3','3.3V','power','3.3 V supply ONLY',23,9]],
+      pins: [['SDA','SDA (SS)','spi','SPI chip select',23,9],['SCK','SCK','spi','SPI clock',38,9],['MOSI','MOSI','spi','SPI MOSI',53,9],['MISO','MISO','spi','SPI MISO',68,9],['IRQ','IRQ','digital','Interrupt (optional)',83,9],['GND','GND','power','Ground',98,9],['RST','RST','digital','Reset (active-low)',113,9],['3V3','3.3V','power','3.3 V supply ONLY',128,9]],
       specs: [['Frequency','13.56 MHz'],['Standards','ISO 14443 A'],['Interface','SPI default (I2C/UART selectable)'],['Range','~3–10 cm']],
       datasheet: { label: 'MFRC522 Datasheet — NXP (PDF)', url: dk('MFRC522 NXP datasheet') },
       sim: { behavior: 'rfid', w: 150, h: 220, controls: [
@@ -748,7 +748,7 @@
       lead: 'The **MAX31855** module reads a K-type thermocouple over SPI: the screw terminal takes the chromel/alumel wires, the SOIC-8 chip measures the hot junction and compensates using its own die temperature, and the host clocks out 14-bit temperature plus fault flags.',
       how: 'Thermocouple voltage is ~41 µV/°C — the MAX31855 amplifies it, digitises at 0.25 °C resolution and adds cold-junction compensation internally. Open-circuit, short-to-GND/VCC faults surface as status bits (and the module DO/FAULT pin on some boards).',
       wiringNote: 'Twist the thermocouple pair to the terminal (+ to +, − to −); keep the junction itself in the measured medium. SPI is 3.3 V logic (module VCC 3.3–5 V but level-shift SCK/MOSI from 5 V MCUs).',
-      pins: [['VCC','VCC','power','3.3–5 V supply',155,29],['GND','GND','power','Ground',155,43],['SCK','SCK','spi','SPI clock',155,57],['CS','CS','spi','SPI chip select',155,71],['SO','SO','spi','SPI data out (temperature)',155,85]],
+      pins: [['VCC','VCC','power','3.3–5 V supply',48,96],['GND','GND','power','Ground',72,96],['SCK','SCK','spi','SPI clock',96,96],['CS','CS','spi','SPI chip select',120,96],['SO','SO','spi','SPI data out (temperature)',146,96]],
       specs: [['Thermocouple','K-type (other types via chip variants)'],['Range','−200…+1350 °C (K-type)'],['Resolution','0.25 °C (14-bit)'],['Interface','SPI']],
       datasheet: { label: 'MAX31855 datasheet search', url: dk('MAX31855 thermocouple converter datasheet') },
       sim: { behavior: 'sensor-env', w: 190, h: 104, controls: [
@@ -1046,7 +1046,7 @@
       lead: 'The **A3144** is an Allegro chopper-stabilized Hall-effect switch in a TO-92 package that turns on when a south magnetic pole approaches its flat face. It is the standard non-contact position, speed and lid sensor.',
       how: 'Current through the Hall plate generates a voltage proportional to magnetic flux density normal to the face. An on-chip Schmitt trigger snaps the output on at the south-pole operate point (~\u2212100 G) and off at the weaker release point, giving hysteresis against chatter. The open-collector output needs a pull-up.',
       wiringNote: 'The bare chip refuses 3.3 V supplies (4.5\u201324 V) — only regulator modules accept 5 V rails, and OUT still needs a 1\u201310 k\u03a9 pull-up. Present the flat face to the magnet\u2019s south pole; north does nothing.',
-      pins: [['VCC','VCC','power','Bare 4.5\u201324 V; modules 5 V typ',0,20],['OUT','OUT','digital','Open-collector, active-LOW on south pole',0,45],['GND','GND','power','Ground',0,70]],
+      pins: [['VCC','VCC','power','Bare 4.5\u201324 V; modules 5 V typ',0,20],['GND','GND','power','Ground',0,45],['OUT','OUT','digital','Open-collector, active-LOW on south pole',0,70]],
       specs: [['Operate','~100 G south-pole typ'],['Hysteresis','~50 G typ'],['Output','Open-collector \u226420 mA'],['Supply','4.5\u201324 V bare'],['Package','TO-92SUA']],
       datasheet: { label: 'A3144 Datasheet — Allegro (PDF)', url: 'https://www.allegromicro.com/-/media/files/datasheets/a3144-datasheet.pdf' },
       sim: { behavior: 'sensor-hall', w: 120, h: 95, controls: [{ id: 'fieldGauss', label: 'Field at face (\u2212 = south)', min: -400, max: 400, def: 0, unit: 'G', step: 10 }], params: { fieldGauss: 0 } } }),
@@ -1086,7 +1086,7 @@
       lead: 'The **SW-420** module pairs a momentary ball-type vibration switch with an LM393 comparator and sensitivity trimpot. Shaking or knocking makes the contact bounce open and the board emits brief digital pulses.',
       how: 'Inside the metal can a loose conductive element rests bridging the contacts; acceleration throws it clear for milliseconds. The comparator squares those events into clean DO pulses whose rate rises with shake intensity. Orientation matters — most sensitive along its axis.',
       wiringNote: 'Treat DO as an event pulse source needing debounce/interrupt counting, not a level. Verify idle polarity per clone and mount rigidly — a loose module false-triggers on its own buzz.',
-      pins: [['VCC','VCC','power','3.3\u20135 V module supply',0,20],['GND','GND','power','Ground',0,42],['DO','DO','digital','LM393 pulses on shake',130,35],['AO','AO','analog-out','Comparator-linked (0/rail class)',130,65]],
+      pins: [['VCC','VCC','power','3.3\u20135 V module supply',0,20],['GND','GND','power','Ground',0,42],['DO','DO','digital','LM393 pulses on shake',0,64]],
       specs: [['Switch','SW-420 ball type, momentary-open at rest (NC class)'],['Board','LM393 + trimpot + LEDs'],['Supply','3.3\u20135 V']],
       datasheet: { label: 'SW-420 module search', url: dk('SW-420 vibration switch module LM393') },
       sim: { behavior: 'sensor-motion', w: 140, h: 100, controls: [{ id: 'motion', label: 'Shaking', min: 0, max: 1, def: 0, unit: '', step: 1, kind: 'toggle' }], params: { motion: 0 } } }),
@@ -1499,6 +1499,7 @@
           var e = famEntry(tpl, 'sensor-module-' + L.slugify(sn) + '-' + iface.toLowerCase() + '-' + L.slugify(vs),
             sn + ' (' + iface + ', ' + vs + ')', 'Sensors',
             [['Module', sn], ['Interface', iface], ['Supply', vs]], {});
+          if (sn === 'Hall A3144 module') e.pins = [['VCC','VCC','power','Module 3.3-5 V supply',30,88],['GND','GND','power','Ground',52,88],['DO','DO','digital','LM393 comparator output (active-LOW)',74,88],['AO','AO','analog-out','A3144 raw analogue output',96,88]].map(function (a) { return P(a); }); // KY-024 module form, not the bare TO-92S pinout
           out.push(e);
         });
       });
