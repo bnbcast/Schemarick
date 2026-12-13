@@ -223,12 +223,12 @@
         { id: 'spinDps', label: 'Spin rate', min: -250, max: 250, def: 0, unit: '°/s', step: 5 }], params: { tiltDeg: 0, spinDps: 0 } } }),
 
     C({ slug: 'soil-capacitive', name: 'Capacitive Soil Moisture V1.2', cat: 'Sensors', aliases: ['soil moisture', 'capacitive soil'],
-      voltage: '3.3–5V · analog out', summary: 'Measures soil moisture by capacitance (no exposed metal = no corrosion). Analog + threshold digital out.',
+      voltage: '3.3–5V · analog out', summary: 'Measures soil moisture by capacitance (no exposed metal = no corrosion). Analog out only (3-pin JST-PH: GND/VCC/AOUT).',
       lead: 'The **capacitive soil moisture sensor** senses water content by how much the soil changes capacitance near its sensing plate. Unlike resistive probes, nothing corrodes — the electronics are sealed behind the plate.',
       how: 'An oscillator\u2019s frequency shifts with dielectric (water ε≈80 vs dry soil ≈4); the module converts it to an analog voltage. Output drops as soil gets wetter on many boards — calibrate dry and wet before trusting percentages.',
-      wiringNote: 'AO → analog input. DO with its trimpot gives a threshold digital signal. Bury only the plate — keep the PCB above soil/water line.',
-      pins: [['VCC','VCC','power','3.3–5 V supply',0,25],['AO','AO','analog-out','Analog moisture voltage',150,35],['DO','DO','digital','Threshold digital out',150,60],['GND','GND','power','Ground',0,50]],
-      specs: [['Output','Analog + digital threshold'],['Supply','3.3–5 V'],['Corrosion','None (capacitive)'],['Range','Relative moisture']],
+      wiringNote: 'AOUT → analog input (inverse: wetter = lower voltage). No digital output on v1.2 boards. Bury only the plate — keep the PCB above soil/water line.',
+      pins: [['GND','GND','power','Ground',10,30],['VCC','VCC','power','3.3-5 V supply',10,44],['AO','AOUT','analog-out','Analog output (wet soil = LOW, inverse)',10,58]],
+      specs: [['Output','Analog (AOUT) only'],['Supply','3.3–5 V'],['Corrosion','None (capacitive)'],['Range','Relative moisture']],
       datasheet: { label: 'Soil sensor module search', url: dk('capacitive soil moisture sensor v1.2') },
       sim: { behavior: 'sensor-analog', w: 150, h: 80, controls: [
         { id: 'moisturePct', label: 'Soil moisture', min: 0, max: 100, def: 42, unit: '%', step: 1 }], params: { moisturePct: 42 } } }),
@@ -238,10 +238,10 @@
       lead: 'The **MQ-2** detects combustible gases and smoke with a heated tin-dioxide element whose resistance falls in their presence. It is a qualitative alarm sensor, not a calibrated analyzer.',
       how: 'A 5 V heater (~150 mA) keeps the sensing surface near 300 °C. Gas concentration changes the element resistance; a load resistor forms a divider to AO. The module\u2019s LM393 comparator drives DO with a trimpot-set threshold.',
       wiringNote: 'Needs 24–48 h burn-in for stable readings. Open-air clean-air baseline (Ro) calibration is mandatory before ppm estimates mean anything.',
-      pins: [['VCC','VCC','power','5 V (heater)'],['AO','AO','analog-out','Gas-dependent analog voltage'],['DO','DO','digital','Threshold digital out'],['GND','GND','power','Ground']],
+      pins: [['VCC','VCC','power','5 V heater supply',6,35],['GND','GND','power','Ground',6,53],['DO','DO','digital','Comparator digital out (active-low)',6,71],['AO','AO','analog-out','Analog gas concentration out',6,89]],
       specs: [['Gases','LPG, methane, CO, smoke, H₂'],['Heater','5 V, ≈150 mA'],['Preheat','24–48 h recommended'],['Outputs','Analog + digital']],
       datasheet: { label: 'MQ-2 datasheet search', url: dk('MQ-2 gas sensor datasheet') },
-      sim: { behavior: 'sensor-analog', w: 130, h: 80, controls: [
+      sim: { behavior: 'sensor-analog', w: 176, h: 122, controls: [
         { id: 'gasPpm', label: 'Gas level', min: 0, max: 10000, def: 300, unit: 'ppm', step: 50 }], params: { gasPpm: 300 } } }),
 
     C({ slug: 'ldr', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/GL5528_photoresistors_01.jpg?width=800', imgCredit: 'Photo: GL5528 photoresistors 01.jpg by Retired electrician · CC0 · Wikimedia Commons', name: 'LDR (CdS Photoresistor)', cat: 'Sensors', aliases: ['ldr', 'photoresistor', 'light sensor'],
@@ -568,10 +568,10 @@
       lead: 'The **NEO-6M** is a u-blox GPS receiver: 50 channels, ~2.5 m CEP accuracy, streaming $GPGGA/$GPRMC NMEA sentences over UART at 9600 baud by default.',
       how: 'The chip tracks GPS L1 C/A signals down to −161 dBm; a ceramic patch antenna and backup battery (V_BCKP) speed time-to-first-fix. NEO-M9N upgrades to multi-GNSS 92 channels.',
       wiringNote: 'TX→MCU RX. No fix indoors/behind foil — test near a window. Baud/config persist via u-center (UBX-CFG) on supporting firmware.',
-      pins: [['VCC','VCC','power','3.3–5 V (breakout)'],['TX','TX','uart','NMEA out → MCU RX'],['RX','RX','uart','Config in ← MCU TX'],['PPS','PPS','digital','1 pulse-per-second timing'],['GND','GND','power','Ground']],
+      pins: [['VCC','VCC','power','3.3-5 V supply',57,183],['RX','RX','uart','Module RX (connect to MCU TX)',82,183],['TX','TX','uart','Module TX (connect to MCU RX)',107,183],['GND','GND','power','Ground',132,183]],
       specs: [['Channels','50'],['Update','1 Hz (configurable)'],['Sensitivity','−161 dBm tracking'],['Accuracy','~2.5 m CEP'],['Interface','UART NMEA 9600']],
       datasheet: { label: 'u-blox NEO-6M datasheet search', url: dk('NEO-6M u-blox datasheet') },
-      sim: { behavior: 'gps', w: 140, h: 110, controls: [
+      sim: { behavior: 'gps', w: 190, h: 190, controls: [
         { id: 'lat', label: 'Latitude', min: -90, max: 90, def: 51.5, unit: '°', step: 0.0001 },
         { id: 'lon', label: 'Longitude', min: -180, max: 180, def: 0, unit: '°', step: 0.0001 },
         { id: 'sats', label: 'Satellites tracked', min: 0, max: 20, def: 9, unit: '', step: 1 }], params: { lat: 51.5, lon: 0, sats: 9 } } }),
@@ -641,6 +641,17 @@
       sim: { behavior: 'sensor-env', w: 120, h: 105, controls: [
         { id: 'tempC', label: 'Temperature', min: -20, max: 80, def: 22, unit: '°C', step: 0.5 }], params: { tempC: 22 } } }),
 
+    C({ slug: 'ds18b20-waterproof', name: 'DS18B20 Waterproof Probe', cat: 'Sensors', aliases: ['ds18b20 waterproof', 'ds18b20 probe', 'temperature probe'],
+      voltage: '3.0–5.5V · 1-Wire', summary: 'DS18B20 in a sealed stainless-steel tube on a 1 m cable: same 1-Wire digital thermometer for wet/outdoor sensing.',
+      lead: 'The **DS18B20 waterproof probe** is the same Maxim 1-Wire thermometer sealed in a stainless tube with a black cable gland. Three bare wire ends come out: red = VDD, yellow = DQ data, black = GND.',
+      how: 'Identical silicon to the TO-92 DS18B20: 64-bit ROM ID, 9–12 bit conversion up to 750 ms, 4.7 kΩ pull-up on DQ. The tube adds thermal mass — readings lag air temperature changes by minutes.',
+      wiringNote: 'Red → 3.3/5 V, Yellow → data pin (+4.7 kΩ pull-up to VDD), Black → GND. Submersible; keep the bare wire ends dry.',
+      pins: [['VDD','VDD (red)','power','3.0–5.5 V supply',216,12],['DQ','DQ (yellow)','signal','1-Wire data, 4.7 kΩ pull-up',218,30],['GND','GND (black)','power','Ground',216,48]],
+      specs: [['Range', '−55…+125 °C'], ['Accuracy', '±0.5 °C (−10…+85 °C)'], ['Probe', 'Ø6 × 50 mm stainless tube, ~1 m cable'], ['Interface', '1-Wire digital']],
+      datasheet: { label: 'DS18B20 Programmable Resolution 1-Wire Thermometer (PDF, verified)', url: 'https://cdn-shop.adafruit.com/datasheets/DS18B20.pdf', status: 'pdf', verified: '2026-12-12' },
+      sim: { behavior: 'sensor-env', w: 220, h: 110, controls: [
+        { id: 'tempC', label: 'Temperature', min: -20, max: 80, def: 22, unit: '°C', step: 0.5 }], params: { tempC: 22 } } }),
+
     C({ slug: 'vl53l0x', name: 'VL53L0X Time-of-Flight', cat: 'Sensors', aliases: ['vl53l0x', 'tof', 'lidar'],
       voltage: '2.6–3.5V · I2C 0x29', summary: 'Laser ToF distance sensor: 3 cm–2 m ranged by timing 940 nm photons, I2C 0x29.',
       lead: 'The **VL53L0X** measures distance by direct time-of-flight: it pulses a 940 nm VCSEL and times the returning photons with single-photon avalanche diodes — millimetre-ish precision to 2 m in a fingernail-sized module.',
@@ -657,11 +668,11 @@
       lead: 'The **KY-040** module turns a knob into digital pulses: two channels (CLK/DT) in quadrature — whichever leads tells direction — at ~20–30 detents per revolution, plus a pushbutton.',
       how: 'Gray-code quadrature: stepping CW makes CLK lead DT by 90°. Count edges (interrupt on CLK, sample DT) for relative turns — there is no absolute position and no power-on reference. Contact bounce needs a few-ms debounce or state-table decoding.',
       wiringNote: 'CLK→interrupt pin, DT→digital, SW→digital with pull-up (active-low), + to 3.3/5 V, GND. Pull-ups 10 kΩ standard.',
-      pins: [['CLK','CLK (A)','digital','Quadrature channel A',0,20],['DT','DT (B)','digital','Quadrature channel B',0,45],['SW','SW (push)','digital','Pushbutton (active-low)',0,70],['GND','GND','power','Ground',0,95],['VCC','VCC (+)','power','3.3–5 V supply',140,60]],
+      pins: [['CLK','CLK (A)','digital','Quadrature channel A',36,152],['DT','DT (B)','digital','Quadrature channel B',52,152],['SW','SW (push)','digital','Pushbutton (active-low)',68,152],['VCC','VCC (+)','power','3.3-5 V supply',84,152],['GND','GND','power','Ground',100,152]],
       specs: [['Detents','~20–30 / revolution'],['Output','Quadrature CLK/DT + switch'],['Supply','3.3–5 V'],['Switch','Active-low, pull-up']],
 
       datasheet: { label: 'KY-040 module datasheet search', url: dk('KY-040 rotary encoder module datasheet') },
-      sim: { behavior: 'encoder', w: 150, h: 110, controls: [
+      sim: { behavior: 'encoder', w: 136, h: 160, controls: [
         { id: 'detents', label: 'Net detents turned', min: -200, max: 200, def: 0, unit: '', step: 1 },
         { id: 'pressed', label: 'Knob pressed (SW)', min: 0, max: 1, def: 0, unit: '', step: 1, kind: 'toggle' }], params: { detents: 0, pressed: 0 } } }),
 
@@ -670,7 +681,7 @@
       lead: 'The **ADXL345** is Analog Devices\u2019 3-axis MEMS accelerometer: 13-bit measurements to ±16 g, activity/tap/free-fall interrupts, and a 32-deep FIFO, over I2C or SPI.',
       how: 'Proof masses on three axes deflect with acceleration (gravity included: tilt is just the gravity vector rotating through the axes). Registers stream at up to ±3200 Hz; DEVID 0xE5 at 0x00 confirms wiring. Like all MEMS, uncalibrated offset is several mg — zero it at rest.',
       wiringNote: 'Chip is 3.3 V max (most breakouts add regulation). I2C address 0x53 (SA0 low) or 0x54.',
-      pins: [['VCC','VCC','power','2.0–3.6 V (breakout may accept 5 V)'],['GND','GND','power','Ground'],['SCL','SCL / SCK','i2c','I2C clock or SPI clock'],['SDA','SDA / SDI','i2c','I2C data or SPI MOSI'],['CS','CS','spi','SPI chip-select (GND = I2C mode)'],['INT1','INT1','digital','Activity/tap interrupt']],
+      pins: [['GND','GND','power','Ground'],['VCC','VCC','power','2.0-3.6 V (breakout may accept 5 V)'],['CS','CS','spi','SPI chip-select (GND = I2C mode)'],['INT1','INT1','digital','Activity/tap interrupt 1'],['INT2','INT2','digital','Activity/tap interrupt 2'],['SDO','SDO','spi','SPI data out / I2C address select'],['SDA','SDA / SDI','i2c','I2C data or SPI MOSI'],['SCL','SCL / SCK','i2c','I2C clock or SPI clock']],
       specs: [['Axes','3 (X/Y/Z)'],['Ranges','±2/4/8/16 g'],['Resolution','13-bit full-res'],['Address','I2C 0x53/0x54'],['Supply','2.0–3.6 V']],
       datasheet: { label: 'ADXL345 3-Axis Digital Accelerometer Datasheet (PDF, verified)', url: 'https://www.sparkfun.com/datasheets/Sensors/Accelerometer/ADXL345.pdf', status: 'pdf', verified: '2026-12-12' },
       sim: { behavior: 'sensor-imu', w: 140, h: 100, controls: [
@@ -743,7 +754,7 @@
       lead: 'The **PCA9685** is a 16-channel, 12-bit PWM controller on I2C: one chip can drive sixteen servos, all from SDA/SCL.',
       how: 'Each channel has ON/OFF 12-bit counters clocked by a prescaled free-running oscillator (24–1526 Hz); a servo centre pulse (1.5 ms at 50 Hz) is count \u2248307/4096. Full-on/full-off bits override counters. OE gates all outputs at once.',
       wiringNote: 'Logic VCC \u2260 servo V+ rail: servos need their own stiff 5–6 V supply (amps!) with bulk capacitance, common GND. Address straps A0–A5 set 0x40–0x7F. OE LOW = outputs on.',
-      pins: [['VCC','VCC','power','Logic 2.3–5.5 V'],['GND','GND','power','Ground'],['SCL','SCL','i2c','I2C clock'],['SDA','SDA','i2c','I2C data'],['OE','OE','digital','Output enable (active LOW)'],['EXTCLK','EXTCLK','digital','External clock in (often NC)']],
+      pins: [['GND','GND','power','Ground',9,26],['VCC','VCC','power','Logic supply 3.3-5 V',9,38],['SCL','SCL','i2c','I2C clock',9,50],['SDA','SDA','i2c','I2C data',9,62],['OE','OE (overline)','digital','Output enable (active-low)',9,74],['V+','V+','power','Servo power rail 5-6 V (to screw terminal)',9,86]],
       specs: [['Channels','16'],['Resolution','12-bit per channel'],['PWM freq','24–1526 Hz'],['Address','0x40–0x7F'],['Output','25 mA sink class/pin']],
       datasheet: { label: 'PCA9685 Datasheet — NXP (PDF, verified)', url: 'https://www.nxp.com/docs/en/data-sheet/PCA9685.pdf' },
       sim: { behavior: 'pca9685', w: 220, h: 96, controls: [{ id: 'freqHz', label: 'PWM frequency', min: 24, max: 1526, def: 50, unit: 'Hz', step: 1 }, { id: 'pulseUs', label: 'Ch0 pulse width', min: 500, max: 2500, def: 1500, unit: '\u00b5s', step: 10 }], params: { freqHz: 50, pulseUs: 1500 } } }),
@@ -903,20 +914,20 @@
       lead: 'The **FC-37** is the classic hobby rain/wetness module: a nickel-plated interdigitated plate wired to an LM393 comparator board with analog and threshold-digital outputs.',
       how: 'Water films bridge the plate\u2019s interleaved traces and drop the resistance between them from megohms toward kilohms. That resistance forms a divider producing AO, while the LM393 compares AO against a trimpot reference for DO.',
       wiringNote: 'Power only during sampling bursts to slow plate corrosion (continuous DC electrolyses it). Calibrate dry and wet — AO polarity is inverted on many clones (wet \u2248 LOW).',
-      pins: [['VCC','VCC','power','3.3\u20135 V module supply',0,20],['GND','GND','power','Ground',0,42],['AO','AO','analog-out','Wetness voltage (wet = LOW, typ.)',130,35],['DO','DO','digital','LM393 threshold out (trimpot)',130,65]],
+      pins: [['VCC','VCC','power','3.3-5 V supply',234,52],['GND','GND','power','Ground',234,68],['DO','DO','digital','Digital rain detect (LM393, active-low)',234,84],['AO','AO','analog-out','Analog wetness out (inverted on many clones)',234,100]],
       specs: [['Outputs','Analog AO + digital DO'],['Supply','3.3\u20135 V'],['Plate','~55\u00d740 mm class (clones vary)'],['Measure','Relative wetness only']],
       datasheet: { label: 'FC-37 module search', url: dk('FC-37 rain sensor plate LM393 module') },
-      sim: { behavior: 'sensor-analog', w: 130, h: 90, controls: [{ id: 'rainPct', label: 'Wetness', min: 0, max: 100, def: 30, unit: '%', step: 1 }], params: { rainPct: 30 } } }),
+      sim: { behavior: 'sensor-analog', w: 240, h: 150, controls: [{ id: 'rainPct', label: 'Wetness', min: 0, max: 100, def: 30, unit: '%', step: 1 }], params: { rainPct: 30 } } }),
 
     C({ slug: 'guva-s12sd-uv', name: 'GUVA-S12SD UV Sensor', cat: 'Sensors', aliases: ['guva-s12sd', 'uv sensor'],
       voltage: 'Module 3–5V · photodiode bare', summary: 'UVA/UVB photodiode (240–370 nm, peak ~350 nm): bare device needs a transimpedance amp; modules give voltage out.',
       lead: 'The **GUVA-S12SD** is a UV-sensitive photodiode (sold bare or as an op-amp breakout) responsive from ~240 to 370 nm with peak sensitivity near 350 nm. It measures UVA/UVB irradiance for sun-exposure and curing monitors.',
       how: 'UV photons create electron\u2013hole pairs, generating a current proportional to irradiance. On op-amp modules a transimpedance stage converts that current to a readable voltage; bare devices need the same external circuit. Output in raw volts is unit-dependent and must be mapped to UV index by calibration.',
       wiringNote: 'Do not expect a bare GUVA-S12SD to drive an ADC directly at low UV — use the op-amp module or build a TIA. Keep the can window clean and unfiltered.',
-      pins: [['VDD','VDD','power','Module 3\u20135 V; bare bias per datasheet',0,20],['GND','GND','power','Ground',0,45],['OUT','OUT','analog-out','Module: voltage \u221d UV. Bare: photocurrent pin',0,70]],
+      pins: [['SIG','SIG (OUT)','analog-out','Signal voltage out (LM358 TIA)',20,158],['GND','GND','power','Ground',42,158],['VCC','VCC','power','2.7-5.5 V supply (module)',63,158]],
       specs: [['Band','240\u2013370 nm, peak ~350 nm'],['Type','UV photodiode'],['Output','Current (bare) / voltage (module)'],['Supply','3\u20135 V (module)']],
       datasheet: { label: 'GUVA-S12SD datasheet search', url: dk('GUVA-S12SD UV sensor datasheet') },
-      sim: { behavior: 'sensor-analog', w: 120, h: 90, controls: [{ id: 'uvIndex', label: 'UV index', min: 0, max: 11, def: 3, unit: 'UVI', step: 0.1 }], params: { uvIndex: 3 } } }),
+      sim: { behavior: 'sensor-analog', w: 84, h: 168, controls: [{ id: 'uvIndex', label: 'UV index', min: 0, max: 11, def: 3, unit: 'UVI', step: 0.1 }], params: { uvIndex: 3 } } }),
 
     C({ slug: 'a3144-hall', name: 'A3144 Hall-Effect Switch', cat: 'Sensors', aliases: ['a3144', 'hall sensor'],
       voltage: 'Bare chip 4.5–24V · south-pole switch', summary: 'Unipolar Hall switch in TO-92: south pole near the flat face pulls OUT low. The bike/door/RPM sensor.',
@@ -948,13 +959,23 @@
       datasheet: { label: 'Piezo disc datasheet search', url: dk('piezoelectric disc sensor 27mm Murata datasheet') },
       sim: { behavior: 'piezo', w: 140, h: 75, controls: [{ id: 'knockPct', label: 'Knock strength', min: 0, max: 100, def: 40, unit: '%', step: 5 }], params: { knockPct: 40 } } }),
 
+    C({ slug: 'flame-sensor', name: 'Flame Sensor Module (KY-026)', cat: 'Sensors', aliases: ['flame sensor', 'ky-026', 'fire detector'],
+      voltage: '3.3–5V module · LM393 out', summary: 'IR photodiode sees flame flicker (760–1100 nm): LM393 board gives analog AO plus threshold digital DO with red/green LEDs.',
+      lead: 'The **flame sensor module** watches for fire with an infrared photodiode tuned to the 760–1100 nm flicker of flames. An LM393 comparator turns the photodiode signal into a digital alarm (DO), and AO exposes the raw level.',
+      how: 'The photodiode converts IR intensity to current; the op-amp/comparator stage squares it against the trimpot threshold. Sunlight and incandescent lamps also emit in band — false alarms come free.',
+      wiringNote: 'VCC/GND power the board; DO goes LOW when flame is detected (within threshold range); AO rises with IR intensity. Aim the black dome at the protected area.',
+      pins: [['VCC','VCC','power','3.3–5 V module supply',0,20],['GND','GND','power','Ground',0,42],['DO','DO','digital','Digital flame detect (active-low)',130,35],['AO','AO','analog-out','Analog IR intensity out',130,65]],
+      specs: [['Sensor','IR photodiode, 760–1100 nm'],['Board','LM393 + trimpot + LEDs'],['Outputs','AO analog + DO digital'],['Supply','3.3–5 V']],
+      datasheet: { label: 'Flame sensor module search', url: dk('flame sensor module KY-026 datasheet') },
+      sim: { behavior: 'sensor-motion', w: 164, h: 114, controls: [{ id: 'motion', label: 'Flame detected', min: 0, max: 1, def: 0, unit: '', step: 1, kind: 'toggle' }], params: { motion: 0 } } }),
+
     C({ slug: 'sw-420-vibration', name: 'SW-420 Vibration Switch Module', cat: 'Sensors', aliases: ['sw-420', 'vibration switch'],
       voltage: '3.3–5V module · LM393 out', summary: 'Ball-type vibration switch + LM393: shake it and DO pulses. Event pulses, not levels — debounce in software.',
       lead: 'The **SW-420** module pairs a momentary ball-type vibration switch with an LM393 comparator and sensitivity trimpot. Shaking or knocking makes the contact bounce open and the board emits brief digital pulses.',
       how: 'Inside the metal can a loose conductive element rests bridging the contacts; acceleration throws it clear for milliseconds. The comparator squares those events into clean DO pulses whose rate rises with shake intensity. Orientation matters — most sensitive along its axis.',
       wiringNote: 'Treat DO as an event pulse source needing debounce/interrupt counting, not a level. Verify idle polarity per clone and mount rigidly — a loose module false-triggers on its own buzz.',
       pins: [['VCC','VCC','power','3.3\u20135 V module supply',0,20],['GND','GND','power','Ground',0,42],['DO','DO','digital','LM393 pulses on shake',130,35],['AO','AO','analog-out','Comparator-linked (0/rail class)',130,65]],
-      specs: [['Switch','SW-420 ball type, momentary popen at rest NC class'],['Board','LM393 + trimpot + LEDs'],['Supply','3.3\u20135 V']],
+      specs: [['Switch','SW-420 ball type, momentary-open at rest (NC class)'],['Board','LM393 + trimpot + LEDs'],['Supply','3.3\u20135 V']],
       datasheet: { label: 'SW-420 module search', url: dk('SW-420 vibration switch module LM393') },
       sim: { behavior: 'sensor-motion', w: 140, h: 100, controls: [{ id: 'motion', label: 'Shaking', min: 0, max: 1, def: 0, unit: '', step: 1, kind: 'toggle' }], params: { motion: 0 } } }),
 
@@ -1285,7 +1306,10 @@
       'VL53L0X ToF': 'vl53l0x', 'TFmini-S LiDAR': 'tfmini-s', 'JSN-SR04T ultrasonic': 'hc-sr04', 'Ultrasonic HC-SR05 waterproof': 'hc-sr04',
       'MAX30102 heart-rate': 'max30102', 'Heartbeat MAX30100': 'max30102', 'Heart pulse KY-039': 'max30102', 'TCS34725 color': 'tcs34725',
       'CCS811 air quality': 'ccs811', 'PMS5003 dust': 'pms5003', 'MH-Z19 CO₂': 'mh-z19b', 'DS18B20 probe': 'ds18b20',
-      'BME680 gas': 'bme280', 'BMP280 pressure': 'bme280', 'SHT31 humidity': 'bme280', 'DHT11 module': 'dht11'
+      'BME680 gas': 'bme280', 'BMP280 pressure': 'bme280', 'SHT31 humidity': 'bme280', 'DHT11 module': 'dht11',
+      'Flame sensor': 'flame-sensor', 'DS18B20 probe': 'ds18b20-waterproof', 'Vibration SW-420': 'sw-420-vibration',
+      'Rain board FC-37': 'fc-37-rain', 'MQ-135 air quality': 'mq-2', 'MQ-7 CO sensor': 'mq-2',
+      'GPS NEO-M9N': 'gps-neo6m', 'RFID RC522 Mini': 'rfid-rc522', 'PIR AM312 mini': 'pir-hc-sr501'
     };
     sensorNames.forEach(function (sn, si) {
       var tpl = sensorTplFixed[sn] || sensorTemplates[si % sensorTemplates.length];

@@ -217,7 +217,7 @@ function buildNets(st) {
         if (fam === 'flex-2p2') return; // resistive edge in solvePass
         const hasPin = (pid) => defS.pins.some((p) => p.id === pid);
         const vccPin = hasPin('VDD') ? 'VDD' : 'VCC';
-        const outPin = hasPin('OUT') ? 'OUT' : 'AO';
+        const outPin = hasPin('OUT') ? 'OUT' : hasPin('SIG') ? 'SIG' : 'AO';
         const vccNi = nets.netOf(inst.id, vccPin);
         let railV = vccNi >= 0 ? fixed[vccNi] : null;
         if (railV == null && st._prevPinVolts) { const sv = st._prevPinVolts[inst.id + ':' + vccPin]; if (sv != null) railV = sv; }
