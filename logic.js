@@ -208,7 +208,7 @@
   function pinColorOf(pin) { var t = pinTagOf(pin); return PIN_TAG_COLORS[t[0]] || '#888'; }
 
   /* Datasheet link classification (BO spec): curated status wins; else derive from URL. */
-  var EMBED_BLOCKED_HOSTS = { 'www.digikey.com': 1, 'digikey.com': 1 };
+  var EMBED_BLOCKED_HOSTS = { 'www.digikey.com': 1, 'digikey.com': 1, 'www.alldatasheet.com': 1, 'alldatasheet.com': 1, 'octopart.com': 1, 'www.octopart.com': 1, 'www.google.com': 1 };
   function datasheetStatus(ds) {
     if (!ds || !ds.url || ds.url === '#') return 'none';
     if (['pdf', 'blocked', 'dead', 'none'].indexOf(ds.status) >= 0) return ds.status;

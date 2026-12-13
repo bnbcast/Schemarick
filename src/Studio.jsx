@@ -4,6 +4,8 @@ import '../learn.js';
 import './sketch.js';
 import './studio-sim.js';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { HARDWARE_DEFS, renderHardwareLayout, renderHardwareSvg, pcbFillOf } from './hardware-art.js';
+import { Icon } from './icons.jsx';
 
 const BASE_NOSLASH = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 const L = window.SchemarickLogic;
@@ -13,9 +15,29 @@ const SIM = window.SchemarickStudioSim;
 const LEARN = window.SCHEMARICK_LEARN || null;
 const CATALOG = D.generateCatalog();
 const bySlug = new Map(CATALOG.map((c) => [c.slug, c]));
-const CAT_ICON = { 'Microcontrollers': ['⬢', '#0A84FF'], 'Sensors': ['◎', '#30D158'], 'Actuators & Displays': ['✦', '#BF5AF2'], 'Passive Components': ['∿', '#FF9F0A'], 'Power & Modules': ['⚡', '#FFD60A'] };
-const PIN_COLORS = { power: '#FF9F0A', gnd: '#8A8F98', digital: '#30D158', 'analog-in': '#64D2FF', 'analog-out': '#7D7AFF', pwm: '#BF5AF2', i2c: '#409CFF', spi: '#FF6482', uart: '#FFD60A', signal: '#A7ADB8' };
-const PCB_BODY = { 'arduino-uno': '#00979D', 'arduino-nano': '#00979D', 'esp32-devkit': '#17181C', 'nodemcu-esp8266': '#20242E', 'pi-pico': '#009444', 'stm32-bluepill': '#1663B8', 'hc-sr04': '#1D5FBF', 'pir-hc-sr501': '#B3272D', 'relay-1ch': '#1E5AA8', 'gps-neo6m': '#23262B', 'dht22': '#F0EBDD', 'dht11': '#2E6FD8', 'bme280': '#1B4F9C', 'mpu6050': '#B4232A', 'ds3231': '#14161A', 'l298n-module': '#B3272D', 'thermistor-ntc': '#2E5F8A', 'tb6612fng': '#B3272D' };
+
+const CAT_ICON = {
+  'Microcontrollers': ['⬢', '#0A84FF'],
+  'Sensors': ['◎', '#30D158'],
+  'Actuators & Displays': ['✦', '#BF5AF2'],
+  'Passive Components': ['∿', '#FF9F0A'],
+  'Power & Modules': ['⚡', '#FFD60A']
+};
+const CAT_SHORT = [
+  ['', 'All'],
+  ['Microcontrollers', 'MCU'],
+  ['Sensors', 'Sens'],
+  ['Actuators & Displays', 'Act'],
+  ['Passive Components', 'Pass'],
+  ['Power & Modules', 'Pwr']
+];
+const PIN_COLORS = {
+  power: '#FF9F0A', gnd: '#8A8F98', digital: '#30D158',
+  'analog-in': '#64D2FF', 'analog-out': '#7D7AFF', pwm: '#BF5AF2',
+  i2c: '#409CFF', spi: '#FF6482', uart: '#FFD60A', signal: '#A7ADB8'
+};
+const ROLE_RAIL = { 'esp32-devkit': 3.3, 'nodemcu-esp8266': 3.3, 'pi-pico': 3.3, 'stm32-bluepill': 3.3 };
+
 function catIcon(cat) { return CAT_ICON[cat] || ['▪', '#8A8F98']; }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function norm(s) { return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
@@ -37,23 +59,12 @@ function csvCell(v) {
   return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 }
 
-/* Per-board pin-role map: controller sketch modes use roles, not Uno pin names (audit P1-5) */
-const ROLES = {
-  'arduino-uno': { a0: 'A0', a1: 'A1', d2: 'D2', d5: 'D5', d6: 'D6', d7: 'D7', d8: 'D8', d9: 'D9', d10: 'D10', d11: 'D11', d13: 'D13', sda: 'A4', scl: 'A5' },
-  'arduino-nano': { a0: 'A0', d2: 'D2', d9: 'D9', d13: 'D13' },
-  'esp32-devkit': { a0: 'GPIO32', d2: 'GPIO4', d5: 'GPIO18', d6: 'GPIO19', d7: 'GPIO21', d8: 'GPIO22', d9: 'GPIO23', d10: 'GPIO13', d11: 'GPIO14', d13: 'GPIO2', sda: 'GPIO21', scl: 'GPIO22' },
-  'nodemcu-esp8266': { a0: 'A0', d2: 'D2', d5: 'D5', d6: 'D6', d7: 'D7', d8: 'D8', d13: 'D4', sda: 'D2', scl: 'D1' },
-  'pi-pico': { a0: 'GP26', d2: 'GP0', d5: 'GP14', d6: 'GP15', d7: 'GP16', sda: 'GP4', scl: 'GP5' },
-  'stm32-bluepill': { a0: 'PA0', d13: 'PC13', sda: 'PB7', scl: 'PB6' }
-};
-const ROLE_RAIL = { 'esp32-devkit': 3.3, 'nodemcu-esp8266': 3.3, 'pi-pico': 3.3, 'stm32-bluepill': 3.3 };
-
 const SKETCH_TEMPLATES = [
   { id: 'blink', name: 'Blink LED', code: 'const int LED = 9;\nvoid setup() {\n  pinMode(LED, OUTPUT);\n}\nvoid loop() {\n  digitalWrite(LED, HIGH);\n  delay(500);\n  digitalWrite(LED, LOW);\n  delay(500);\n}' },
   { id: 'analog', name: 'Analog in → Serial', code: 'void setup() {\n  Serial.begin(9600);\n}\nvoid loop() {\n  int raw = analogRead(A0);\n  float volt = raw * (5.0 / 1023.0);\n  Serial.print("A0=");\n  Serial.print(raw);\n  Serial.print("  ");\n  Serial.println(volt);\n  delay(500);\n}' },
-  { id: 'servo', name: 'Potentiometer → Servo (analogWrite duty)', code: '// Wire: pot across 5V/GND, wiper to A0. Servo SIG to D9.\n// In this simulator analogWrite duty 0-255 maps to servo 0-180 degrees.\nconst int SERVO = 9;\nconst int POT = A0;\nvoid setup() {\n  pinMode(SERVO, OUTPUT);\n  Serial.begin(9600);\n}\nvoid loop() {\n  int raw = analogRead(POT);\n  int duty = map(raw, 0, 1023, 0, 255);\n  analogWrite(SERVO, duty);\n  Serial.println(map(raw, 0, 1023, 0, 180));\n  delay(50);\n}' },
-  { id: 'dht', name: 'DHT22 monitor', code: '// Wire DHT22 DATA to D2 (module pull-up included).\nvoid setup() {\n  Serial.begin(9600);\n}\nvoid loop() {\n  float t = dhtTemperature(2);\n  float h = dhtHumidity(2);\n  Serial.print("Temp: ");\n  Serial.print(t);\n  Serial.print(" C   Humidity: ");\n  Serial.println(h);\n  delay(2000);\n}' },
-  { id: 'ultrasonic', name: 'Ultrasonic parking sensor', code: '// HC-SR04: TRIG to D9, ECHO to D8. LEDs via 220 ohm on D5/D6/D7.\nvoid setup() {\n  pinMode(9, OUTPUT);\n  Serial.begin(9600);\n}\nvoid loop() {\n  long us = pulseIn(8, HIGH);\n  long cm = us * 0.0343 / 2;\n  digitalWrite(5, cm > 100);\n  digitalWrite(6, cm <= 100 && cm > 50);\n  digitalWrite(7, cm <= 50);\n  Serial.println(cm);\n  delay(200);\n}' },
+  { id: 'servo', name: 'Potentiometer → Servo', code: '// Pot across 5V/GND, wiper to A0. Servo SIG to D9.\nconst int SERVO = 9;\nconst int POT = A0;\nvoid setup() {\n  pinMode(SERVO, OUTPUT);\n  Serial.begin(9600);\n}\nvoid loop() {\n  int raw = analogRead(POT);\n  int duty = map(raw, 0, 1023, 0, 255);\n  analogWrite(SERVO, duty);\n  Serial.println(map(raw, 0, 1023, 0, 180));\n  delay(50);\n}' },
+  { id: 'dht', name: 'DHT22 monitor', code: '// Wire DHT22 DATA to D2.\nvoid setup() {\n  Serial.begin(9600);\n}\nvoid loop() {\n  float t = dhtTemperature(2);\n  float h = dhtHumidity(2);\n  Serial.print("Temp: ");\n  Serial.print(t);\n  Serial.print(" C   Humidity: ");\n  Serial.println(h);\n  delay(2000);\n}' },
+  { id: 'ultrasonic', name: 'Ultrasonic parking sensor', code: '// HC-SR04: TRIG D9, ECHO D8. LEDs via 220 ohm on D5/D6/D7.\nvoid setup() {\n  pinMode(9, OUTPUT);\n  Serial.begin(9600);\n}\nvoid loop() {\n  long us = pulseIn(8, HIGH);\n  long cm = us * 0.0343 / 2;\n  digitalWrite(5, cm > 100);\n  digitalWrite(6, cm <= 100 && cm > 50);\n  digitalWrite(7, cm <= 50);\n  Serial.println(cm);\n  delay(200);\n}' },
   { id: 'button', name: 'Button → LED', code: '// Button from D2 to GND, LED (with 220 ohm) on D9.\nvoid setup() {\n  pinMode(2, INPUT_PULLUP);\n  pinMode(9, OUTPUT);\n}\nvoid loop() {\n  int pressed = digitalRead(2) == LOW;\n  digitalWrite(9, pressed);\n  delay(20);\n}' }
 ];
 const CODE_BY_MODE = {
@@ -67,7 +78,6 @@ const CODE_BY_MODE = {
   analogLog: 'void setup(){ Serial.begin(9600); }\nvoid loop(){\n  int raw = analogRead(A0);\n  Serial.println(raw); delay(500);\n}'
 };
 function codeHTML(code) {
-  // tokenize RAW code first, escape per-slice (BF spec — strings/preprocessor actually highlight)
   const re = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|(#[^\n]*)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|\b(0[xX][0-9a-fA-F]+|\d+(?:\.\d+)?(?:[eE][+-]?\d+)?[uUlLfF]*)\b|\b(void|bool|boolean|char|byte|short|int|long|float|double|unsigned|signed|const|static|volatile|if|else|for|while|do|switch|case|break|continue|return|sizeof|true|false)\b|\b(HIGH|LOW|INPUT|INPUT_PULLUP|OUTPUT|LED_BUILTIN|A[0-5]|Serial)\b|([A-Za-z_]\w*)(?=\s*\()/g;
   let out = '', last = 0, m;
   while ((m = re.exec(code))) {
@@ -79,38 +89,78 @@ function codeHTML(code) {
   out += esc(code.slice(last));
   return out;
 }
+
 const BB_HOLE_D = L.bbAllHoles().map((id) => { const p = L.bbHolePos(id); return `M${p[0] - 3} ${p[1] - 3}h6v6h-6Z`; }).join('');
 const BB_LETTERS = 'abcdefghij'.split('').map((ch) => `<text x="20" y="${L.BB_COL_Y[ch] + 3}" text-anchor="middle" font-size="9" font-weight="700" fill="#55555A">${ch}</text>`).join('');
 const BB_NUMBERS = [1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 63].map((n) => `<text x="${40 + (n - 1) * 13}" y="138" text-anchor="middle" font-size="8" fill="#55555A">${n}</text>`).join('');
 const BB_SYMBOL = `<symbol id="bb102-static" viewBox="0 0 864 264"><rect x="2" y="2" width="860" height="260" rx="14" fill="#E9EBEF" stroke="#C7CAD1"/><rect x="18" y="8" width="828" height="10" rx="5" fill="#DEE1E7"/><rect x="18" y="21" width="828" height="10" rx="5" fill="#DEE1E7"/><rect x="18" y="228" width="828" height="10" rx="5" fill="#DEE1E7"/><rect x="18" y="241" width="828" height="10" rx="5" fill="#DEE1E7"/><rect x="30" y="120" width="816" height="22" rx="6" fill="#DFE2E8"/>${BB_LETTERS}${BB_NUMBERS}<text x="24" y="36" font-size="11" font-weight="800" fill="#C2241F">+</text><text x="24" y="23" font-size="11" font-weight="800" fill="#1D4FB8">−</text><text x="24" y="237" font-size="11" font-weight="800" fill="#C2241F">+</text><text x="24" y="250" font-size="11" font-weight="800" fill="#1D4FB8">−</text><text x="840" y="14" text-anchor="end" font-size="8" fill="#9A9EA8">MB-102 · 830</text><line x1="358.5" y1="42" x2="358.5" y2="222" stroke="#C9CDD4" stroke-width="1" stroke-dasharray="3 4"/><line x1="358.5" y1="14" x2="358.5" y2="39" stroke="#C2241F" stroke-width="1.6" stroke-dasharray="2.5 2"/><line x1="358.5" y1="228" x2="358.5" y2="253" stroke="#C2241F" stroke-width="1.6" stroke-dasharray="2.5 2"/><text x="358.5" y="11" text-anchor="middle" font-size="7" font-weight="700" letter-spacing="1.2" fill="#C2241F">SPLIT</text><path d="${BB_HOLE_D}" fill="#26282E" pointer-events="none"/></symbol>`;
-const SVG_DEFS = '<defs>' + BB_SYMBOL +
+const SVG_DEFS = '<defs>' + BB_SYMBOL + HARDWARE_DEFS +
   [['Red', '#ff453a'], ['Green', '#30d158'], ['Blue', '#0a84ff'], ['Amber', '#ff9f0a'], ['Purple', '#bf5af2'], ['White', '#ffffff']].map(([n, c]) =>
     `<radialGradient id="glow${n}"><stop offset="0%" stop-color="${c}" stop-opacity=".9"/><stop offset="100%" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join('') +
-  '<filter id="part-shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2" stdDeviation="2.4" flood-opacity=".28"/></filter>' +
-  '<linearGradient id="s-metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F2F4F8"/><stop offset=".48" stop-color="#C7CDD6"/><stop offset="1" stop-color="#8F98A5"/></linearGradient>' +
-  '<linearGradient id="s-can" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9AA3B2"/><stop offset=".35" stop-color="#EEF1F5"/><stop offset=".72" stop-color="#C7CDD6"/><stop offset="1" stop-color="#7D8590"/></linearGradient>' +
-  '<radialGradient id="s-canTop"><stop offset="0" stop-color="#F4F6F9"/><stop offset=".7" stop-color="#C7CDD6"/><stop offset="1" stop-color="#8F98A5"/></radialGradient>' +
-  '<radialGradient id="s-gpsPatch"><stop offset="0" stop-color="#F7F4EA"/><stop offset="1" stop-color="#D6D0BE"/></radialGradient>' +
-  '<linearGradient id="s-sheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".14"/></linearGradient>' +
-  '<pattern id="s-ant" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="2" y="2" fill="#000" opacity=".28"/></pattern>' +
-  '<pattern id="studio-grid" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="var(--surface-1)"/><circle cx="1.5" cy="1.5" r="1.3" fill="var(--text-3)" opacity=".35"/></pattern></defs><rect x="-3000" y="-3000" width="7000" height="5000" fill="url(#studio-grid)"/><g id="wires-layer"></g><g id="comps-layer"></g><g id="holes-layer"></g>';
-function bodyTextColor(body) {
-  if (!body || body[0] !== '#') return 'var(--text-1)';
-  let h = body.slice(1);
-  if (h.length === 3) h = h.split('').map((ch) => ch + ch).join('');
-  const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
-  return (0.299 * r + 0.587 * g + 0.114 * b) > 150 ? '#1A1D22' : '#E9EDF3';
+  '<filter id="part-shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2.5" stdDeviation="3" flood-opacity=".28"/></filter>' +
+  '<filter id="sel-glow" x="-25%" y="-25%" width="150%" height="150%"><feDropShadow dx="0" dy="0" stdDeviation="3.4" flood-color="#0A84FF" flood-opacity=".95"/><feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity=".28"/></filter>' +
+  '<pattern id="studio-grid" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="var(--surface-1)"/><circle cx="1.5" cy="1.5" r="1.15" fill="var(--text-3)" opacity=".28"/></pattern>' +
+  '<pattern id="studio-grid-major" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#studio-grid)"/><path d="M 100 0 L 0 0 0 100" fill="none" stroke="var(--text-3)" stroke-opacity=".08" stroke-width="1"/></pattern>' +
+  '</defs><g id="cam-world"><rect x="-4000" y="-4000" width="9000" height="8000" fill="url(#studio-grid-major)"/><g id="wires-layer"></g><g id="comps-layer"></g><g id="holes-layer"></g><g id="wire-ui-layer"></g></g>';
+
+const _studioArtCache = new Map();
+function getStudioHardware(c, w, h, fit, live) {
+  const key = `${c.slug}|${w}|${h}|${fit}|${live.running ? 1 : 0}|${JSON.stringify(live.params || {})}|${JSON.stringify(live.state || {})}`;
+  let hit = _studioArtCache.get(key);
+  if (hit) return hit;
+  hit = renderHardwareLayout(c, { x: 0, y: 0, w, h, fit, live });
+  if (_studioArtCache.size > 260) _studioArtCache.delete(_studioArtCache.keys().next().value);
+  _studioArtCache.set(key, hit);
+  return hit;
+}
+const _thumbCache = new Map();
+function getPartThumb(c) {
+  if (!c) return '';
+  let hit = _thumbCache.get(c.slug);
+  if (hit) return hit;
+  hit = renderHardwareSvg(c, { width: 64, height: 38, pad: 2 });
+  if (_thumbCache.size > 160) _thumbCache.delete(_thumbCache.keys().next().value);
+  _thumbCache.set(c.slug, hit);
+  return hit;
+}
+const QUICK_SLUGS = ['arduino-uno', 'esp32-devkit', 'led-5mm', 'resistor', 'pushbutton', 'potentiometer', 'sg90-servo', 'oled-ssd1306'];
+const CTX_QUICK_SLUGS = ['resistor', 'led-5mm', 'pushbutton', 'potentiometer', 'arduino-uno', 'breadboard-830'];
+const WIRE_SWATCHES = [
+  { id: '#30D158', label: 'Green' },
+  { id: '#0A84FF', label: 'Blue' },
+  { id: '#FF453A', label: 'Red' },
+  { id: '#FF9F0A', label: 'Orange' },
+  { id: '#FFD60A', label: 'Yellow' },
+  { id: '#BF5AF2', label: 'Purple' },
+  { id: '#64D2FF', label: 'Cyan' },
+  { id: '#47505E', label: 'Graphite' },
+  { id: '#E5E7EB', label: 'White' }
+];
+const PRESET_SIGNAL_PALETTE = ['#30D158', '#0A84FF', '#FFD60A', '#BF5AF2', '#64D2FF', '#FF9F0A'];
+function defaultPresetWireColor(pinA, pinB, idx) {
+  const s = String(pinA || '') + ' ' + String(pinB || '');
+  if (/\bGND\b|\bNEG\b|^-$/i.test(s)) return '#47505E';
+  if (/\b(5V|VCC|VIN|VBUS|VDD|\+)\b/i.test(s)) return '#FF453A';
+  if (/\b3V3|3\.3V\b/i.test(s)) return '#FF9F0A';
+  return PRESET_SIGNAL_PALETTE[idx % PRESET_SIGNAL_PALETTE.length];
 }
 
 export default function Studio({ presetId, addSlug, shareState, tutor, concept, onToast }) {
-  const S = useRef({ instances: [], wires: [], selected: null, selWire: null, pendingPin: null, running: false, simMs: 0, serial: [], plot: [], counter: 0, autoscroll: true, timer: null, code: '', codeTitle: '', warnings: [], presetId: '', short: false, nets: null, mouseXY: null, cam: { x: 0, y: 0, k: 1 }, snap: true });
+  const S = useRef({
+    instances: [], wires: [], selected: null, selWire: null, pendingPin: null, pendingWaypoints: [],
+    running: false, simMs: 0, serial: [], plot: [], counter: 0, autoscroll: true,
+    timer: null, code: '', codeTitle: '', warnings: [], presetId: '', short: false,
+    nets: null, mouseXY: null, cam: { x: 0, y: 0, k: 1 }, snap: true, toolMode: 'select'
+  });
   const svgRef = useRef(null);
+  const canvasWrapRef = useRef(null);
   const serialRef = useRef(null);
   const plotRef = useRef(null);
   const clockRef = useRef(null);
   const warnRef = useRef(null);
   const pinsRef = useRef(null);
   const dragRef = useRef(null);
+  const cpDragRef = useRef(null);
   const pointersRef = useRef(new Map());
   const panRef = useRef(null);
   const pinchRef = useRef(null);
@@ -118,31 +168,121 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const zoomLabelRef = useRef(null);
   const minimapRef = useRef(null);
   const mmDragRef = useRef(null);
-  const [snapUi, setSnapUi] = useState(true);
+  const camAnimRef = useRef(null);
+  const worldRef = useRef(null);
+  const wheelTargetRef = useRef(null);
+  const wheelRafRef = useRef(null);
+  const wheelLastTsRef = useRef(0);
+  const camIdleTimerRef = useRef(null);
+  const svgRectRef = useRef(null);
+  const partsResizeRef = useRef(null);
+  const rightResizeRef = useRef(null);
+  const mountedRef = useRef(true);
+  const probeRef = useRef(null);
+  const plotStatsRef = useRef(null);
+
   const VIEW_W = 980, VIEW_H = 620, K_MIN = 0.25, K_MAX = 4;
+  const WORLD_MIN_X = -1400, WORLD_MAX_X = 2400, WORLD_MIN_Y = -1000, WORLD_MAX_Y = 1800;
+
+  const [snapUi, setSnapUi] = useState(true);
+  const [showLabels, setShowLabels] = useState(true);
+  const [simSpeed, setSimSpeed] = useState(1); // 0.5 | 1 | 2
+  const [partsTab, setPartsTab] = useState('lib'); // 'lib' | 'bom'
+  const [activeWireColor, setActiveWireColor] = useState('#30D158');
+  const activeWireColorRef = useRef('#30D158');
+  const pickActiveWireColor = (hex) => {
+    activeWireColorRef.current = hex;
+    setActiveWireColor(hex);
+    if (S.current.pendingPin) paintWires();
+  };
   const [selectedId, setSelectedId] = useState(null);
   const [runningUi, setRunningUi] = useState(false);
-  const [dockTab, setDockTab] = useState('serial');
+  const [rightTab, setRightTab] = useState('inspect'); // 'inspect' | 'code' | 'serial' | 'plot'
+  const [partsOpen, setPartsOpen] = useState(() => typeof window === 'undefined' || window.innerWidth > 1060);
+  const [partsWidth, setPartsWidth] = useState(() => {
+    try { const v = parseInt(localStorage.getItem('schemarick:parts-w') || '', 10); if (isFinite(v) && v >= 190 && v <= 460) return v; } catch (e) {}
+    return 252;
+  });
+  const [rightOpen, setRightOpen] = useState(true);
+  const [rightWidth, setRightWidth] = useState(() => {
+    try { const v = parseInt(localStorage.getItem('schemarick:right-w') || '', 10); if (isFinite(v) && v >= 270 && v <= 680) return v; } catch (e) {}
+    return 384;
+  });
+  const [minimapOpen, setMinimapOpen] = useState(true);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [toolMode, setToolMode] = useState('select'); // 'select' | 'pan' | 'hole'
+  const [fileMenuOpen, setFileMenuOpen] = useState(false);
+  const [zoomMenuOpen, setZoomMenuOpen] = useState(false);
+  const [ctxMenu, setCtxMenu] = useState(null);
+  const [serialInput, setSerialInput] = useState('');
+  const [plotPaused, setPlotPaused] = useState(false);
+  const plotPausedRef = useRef(false);
+  const showLabelsRef = useRef(true);
+  const simSpeedRef = useRef(1);
   const [tutorStep, setTutorStep] = useState(0);
   const tutorRef = useRef({ step: 0, tcId: null, armedKey: null, baseline: null, done: new Set() });
+
   const [code, setCode] = useState('');
   const [codeTitle, setCodeTitle] = useState('main.ino');
   const [bump, setBump] = useState(0);
   const [sketchErr, setSketchErr] = useState('');
-  const taRef = useRef(null), hlRef = useRef(null), numsRef = useRef(null);
+  const taRef = useRef(null), hlRef = useRef(null);
   const hlCodeRef = useRef(null), numsInnerRef = useRef(null), composingRef = useRef(false);
   const codeHistRef = useRef({ undo: [], redo: [], last: 0 });
   const deferredCode = useDeferredValue(code);
   const hlHTML = useMemo(() => codeHTML(deferredCode) + '\n', [deferredCode]);
   const codeLineCount = useMemo(() => code.split('\n').length, [code]);
+
   const [palFilter, setPalFilter] = useState('');
+  const [palCat, setPalCat] = useState('');
+  const deferredPalQ = useDeferredValue(palFilter);
   const [wireFrom, setWireFrom] = useState('');
   const [wireTo, setWireTo] = useState('');
-  const [holeMode, setHoleMode] = useState(false);
   const [holeFrom, setHoleFrom] = useState('a17');
   const [holeTo, setHoleTo] = useState('b17');
-  const wireHintRef = useRef(null);
-  const mountedRef = useRef(true);
+  const fileInputRef = useRef(null);
+
+  const rightTabRef = useRef('inspect');
+  useEffect(() => {
+    rightTabRef.current = rightTab;
+    if (rightTab === 'plot' && plotRef.current) drawPlot(plotRef.current);
+    if (rightTab === 'serial' && serialRef.current) {
+      serialRef.current.textContent = S.current.serial.join('\n') || '— waiting for output —\nPress ▶ Run. Sensor and controller events stream here.';
+    }
+    if (rightTab === 'inspect') paintInspectorPins();
+  }, [rightTab, selectedId, bump]);
+
+  /* ---------- sketch editor undo/redo helpers ---------- */
+  function resetCodeHist() {
+    codeHistRef.current = { undo: [], redo: [], last: 0 };
+  }
+  function applyCodeHist(entry) {
+    if (!entry) return;
+    setCode(entry.v);
+    S.current.code = entry.v;
+    requestAnimationFrame(() => {
+      const ta = taRef.current;
+      if (ta) {
+        ta.focus();
+        try { ta.setSelectionRange(entry.s, entry.e); } catch (e) {}
+      }
+    });
+  }
+  function commitCode(nextVal, selStart, selEnd) {
+    const h = codeHistRef.current;
+    const ta = taRef.current;
+    h.undo.push({ v: S.current.code, s: ta ? ta.selectionStart : 0, e: ta ? ta.selectionEnd : 0 });
+    if (h.undo.length > 100) h.undo.shift();
+    h.redo = [];
+    h.last = Date.now();
+    setCode(nextVal);
+    S.current.code = nextVal;
+    requestAnimationFrame(() => {
+      if (taRef.current) {
+        try { taRef.current.setSelectionRange(selStart, selEnd); } catch (e) {}
+      }
+    });
+  }
 
   /* ---------- geometry / defs ---------- */
   function compDef(slug) { return SIM.compDef(slug); }
@@ -177,20 +317,20 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const { w, h, dw, dh } = effDims(inst);
     return `translate(${inst.x + w / 2} ${inst.y + h / 2}) rotate(${inst.rot || 0}) translate(${-dw / 2} ${-dh / 2})`;
   }
+  function instById(id) { return S.current.instances.find((i) => i.id === id); }
   function rotateInstance(id, dir) {
     const inst = instById(id); if (!inst || dragRef.current) return;
-    if (inst.slug === 'breadboard-830') { onToast('The breadboard stays put — drag it instead.'); return; }
+    if (inst.slug === 'breadboard-830') { onToast('The breadboard stays horizontal — drag it to reposition.'); return; }
     pushUndo();
     const o = effDims(inst), cx = inst.x + o.w / 2, cy = inst.y + o.h / 2;
     inst.rot = (((inst.rot || 0) + dir * 90) % 360 + 360) % 360;
     const n = effDims(inst);
-    inst.x = L.clamp(Math.round(cx - n.w / 2), -60, 920);
-    inst.y = L.clamp(Math.round(cy - n.h / 2), -30, 580);
+    inst.x = L.clamp(Math.round(cx - n.w / 2), WORLD_MIN_X, WORLD_MAX_X);
+    inst.y = L.clamp(Math.round(cy - n.h / 2), WORLD_MIN_Y, WORLD_MAX_Y);
     tick(false); onToast('Rotated to ' + inst.rot + '°');
   }
-  function instById(id) { return S.current.instances.find((i) => i.id === id); }
 
-  /* ---- CJ: tutor step verification (transition-based; baseline armed per step) ---- */
+  /* ---------- tutor step verification ---------- */
   function tutorCheckList(tc, idx) {
     const ch = tc && tc.checks && tc.checks[idx];
     if (!ch) return [];
@@ -260,22 +400,19 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   }
   function evaluateTutor() {
     if (!tutor || !LEARN) return;
-    const tc = resolveTutorConcept();
-    if (!tc) return;
+    const tc = resolveTutorConcept(); if (!tc) return;
     const tr = tutorRef.current;
     const key = tc.id + ':' + tr.step;
     if (tr.armedKey !== key) { armTutorStep(tc, tr.step); return; }
     const checks = tutorCheckList(tc, tr.step);
     if (!checks.length) return;
-    const satisfied = checks.every((chk, i) => tutorEvalOne(chk, tr.baseline && tr.baseline[i]));
-    if (!satisfied) return;
+    if (!checks.every((chk, i) => tutorEvalOne(chk, tr.baseline && tr.baseline[i]))) return;
     tr.done.add(key);
     onToast('✓ Step done — ' + tc.title);
     const steps = tc.steps || [];
     if (tr.step < steps.length - 1) gotoTutorStep(tr.step + 1);
     else setBump((b) => b + 1);
   }
-  function rolePin(inst, role) { return SIM.rolePin(inst, role); }
 
   function newInstance(slug, x, y, params, k, rot) {
     const def = compDef(slug);
@@ -284,7 +421,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const p = {};
     const simParams = (def.c.sim && def.c.sim.params) || {};
     Object.keys(simParams).forEach((key) => { p[key] = simParams[key]; });
-    if (def.c.params) Object.keys(def.c.params).forEach((key) => { p[key] = def.c.params[key]; }); // variant identity BEFORE control defaults (audit P1-6)
+    if (def.c.params) Object.keys(def.c.params).forEach((key) => { p[key] = def.c.params[key]; });
     (def.c.sim.controls || []).forEach((ctl) => { if (p[ctl.id] == null) p[ctl.id] = ctl.def; });
     if (params) Object.keys(params).forEach((key) => { p[key] = params[key]; });
     const inst = { id: 'i' + S.current.counter, k: k || ('part' + S.current.counter), slug, x, y, rot: [0, 90, 180, 270].includes(rot) ? rot : 0, params: p, state: {} };
@@ -293,12 +430,11 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   }
   function loadPreset(preset) {
     const st = S.current;
-    st.instances = []; st.wires = []; st.selected = null; st.selWire = null; st.pendingPin = null;
+    st.instances = []; st.wires = []; st.selected = null; st.selWire = null; st.pendingPin = null; st.pendingWaypoints = [];
     st.serial = []; st.plot = []; st.simMs = 0; st.presetId = preset.id; st.short = false;
-    st._runner = null; st._runnerSrc = undefined; st._sketchErrShown = false; st._serBuf = ''; st.sketchStopped = false; st._sketchT0 = 0; st._prevPinVolts = null; // CH §8.7: no snapshot bleed across preset loads
+    st._runner = null; st._runnerSrc = undefined; st._sketchErrShown = false; st._serBuf = ''; st.sketchStopped = false; st._sketchT0 = 0; st._prevPinVolts = null;
     const idmap = {};
     preset.build.forEach((b) => { const inst = newInstance(b.slug, b.x, b.y, b.params, b.k, b.rot || 0); if (inst) idmap[b.k] = inst.id; });
-    // CJ: in tutor mode, strip wires the learner must add themselves (mode:'added' checks).
     let tutorStrip = null;
     if (tutor && LEARN) {
       const tc = (concept && LEARN.byId(concept)) || LEARN.forPreset(preset.id);
@@ -311,21 +447,21 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         if (tutorStrip.size) tutorRef.current.tcId = tc.id;
       }
     }
-    preset.wires.forEach((w) => {
+    preset.wires.forEach((w, wi) => {
       if (!w || w.length < 4 || !idmap[w[0]] || !idmap[w[2]]) return;
       if (tutorStrip && tutorStrip.has([w[0] + ':' + w[1], w[2] + ':' + w[3]].sort().join('|'))) return;
-      st.wires.push({ a: { inst: idmap[w[0]], pin: w[1] }, b: { inst: idmap[w[2]], pin: w[3] } });
+      st.wires.push({ a: { inst: idmap[w[0]], pin: w[1] }, b: { inst: idmap[w[2]], pin: w[3] }, color: defaultPresetWireColor(w[1], w[3], wi) });
     });
     let savedSketch = null;
     try { savedSketch = localStorage.getItem('schemarick:sketch:' + preset.id); } catch (e) {}
-    st.code = savedSketch || preset.code; st.codeTitle = 'main.ino — ' + preset.title + (savedSketch ? ' (your saved sketch)' : '');
-    setCode(st.code); setCodeTitle(st.codeTitle); setSketchErr('');
+    st.code = savedSketch || preset.code;
+    st.codeTitle = 'main.ino — ' + preset.title + (savedSketch ? ' (saved)' : '');
+    setCode(st.code); setCodeTitle(st.codeTitle); setSketchErr(''); resetCodeHist();
     setSelectedId(null);
-    resetCam();
+    fitView(50, false);
     markLoaded();
   }
   function sanitizeParams(params) {
-    // BW P0-1/P0-2: imported params must never reach innerHTML paint raw or poison the solver.
     if (!params || typeof params !== 'object') return {};
     const out = {};
     Object.keys(params).forEach((key) => {
@@ -342,35 +478,44 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const st = S.current;
     if (!data || !Array.isArray(data.instances)) { onToast('Not a Schemarick circuit (' + sourceLabel + ').'); return false; }
     if (data.instances.length > 500 || (data.wires != null && !Array.isArray(data.wires)) || (Array.isArray(data.wires) && data.wires.length > 5000) || (typeof data.code === 'string' && data.code.length > 200000)) {
-      onToast('That circuit file is too large or malformed (' + sourceLabel + '). Nothing was changed.');
+      onToast('Circuit file is too large or malformed (' + sourceLabel + ').');
       return false;
     }
-    st.instances = []; st.wires = []; st.counter = 0; st.simMs = 0; st.serial = []; st.plot = []; st.selWire = null; st.pendingPin = null;
+    st.instances = []; st.wires = []; st.counter = 0; st.simMs = 0; st.serial = []; st.plot = []; st.selWire = null; st.pendingPin = null; st.pendingWaypoints = [];
     st.selected = null; st.nets = null; st.warnings = []; st.short = false;
     st._runner = null; st._runnerSrc = undefined; st._sketchErrShown = false; st._serBuf = ''; st.sketchStopped = false; st._sketchT0 = 0; st._prevPinVolts = null;
     setSketchErr('');
     const byK = Object.create(null); let skipped = 0;
     data.instances.forEach((it) => {
       if (!it || !bySlug.has(it.slug) || !isFinite(it.x) || !isFinite(it.y)) { skipped++; return; }
-      const inst = newInstance(it.slug, L.clamp(+it.x, -100, 1100), L.clamp(+it.y, -60, 700), sanitizeParams(it.params), (typeof it.k === 'string' && it.k && !byK[it.k]) ? it.k : undefined, it.slug === 'breadboard-830' ? 0 : (it.rot || 0)); // BU P2-1: board rot forced 0
+      const inst = newInstance(it.slug, L.clamp(+it.x, WORLD_MIN_X, WORLD_MAX_X), L.clamp(+it.y, WORLD_MIN_Y, WORLD_MAX_Y), sanitizeParams(it.params), (typeof it.k === 'string' && it.k && !byK[it.k]) ? it.k : undefined, it.slug === 'breadboard-830' ? 0 : (it.rot || 0));
       if (inst) byK[inst.k] = inst.id;
     });
-    (data.wires || []).forEach((w) => {
+    (data.wires || []).forEach((w, wi) => {
       const a = w && w.a, b = w && w.b;
       if (!a || !b || !byK[a.k] || !byK[b.k]) return;
       const ia = instById(byK[a.k]), ib = instById(byK[b.k]);
       if (!ia || !ib) return;
       const pinOK = (inst2, pid) => compDef(inst2.slug).pins.some((p) => p.id === pid) || (inst2.slug === 'breadboard-830' && (L.bbParseHole(pid) || L.bbLegacyPin(pid)));
-      if (pinOK(ia, a.pin) && pinOK(ib, b.pin)) st.wires.push({ a: { inst: ia.id, pin: a.pin }, b: { inst: ib.id, pin: b.pin } });
+      const wCol = (typeof w.color === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(w.color)) ? w.color : defaultPresetWireColor(a.pin, b.pin, wi);
+      const wps = Array.isArray(w.waypoints)
+        ? w.waypoints.filter((p) => Array.isArray(p) && p.length >= 2 && isFinite(p[0]) && isFinite(p[1])).slice(0, 32)
+            .map((p) => [Math.round(L.clamp(+p[0], WORLD_MIN_X, WORLD_MAX_X)), Math.round(L.clamp(+p[1], WORLD_MIN_Y, WORLD_MAX_Y))])
+        : [];
+      if (pinOK(ia, a.pin) && pinOK(ib, b.pin)) {
+        const wireObj = { a: { inst: ia.id, pin: a.pin }, b: { inst: ib.id, pin: b.pin }, color: wCol };
+        if (wps.length) wireObj.waypoints = wps;
+        st.wires.push(wireObj);
+      }
     });
     let restoredSketch = null;
     try { restoredSketch = localStorage.getItem('schemarick:sketch:custom'); } catch (e) {}
     st.code = (typeof data.code === 'string' && data.code) ? data.code : (restoredSketch || CODE_BY_MODE.blink);
     st.codeTitle = 'main.ino — ' + sourceLabel;
     st.presetId = '';
-    setCode(st.code); setCodeTitle(st.codeTitle);
+    setCode(st.code); setCodeTitle(st.codeTitle); resetCodeHist();
     setSelectedId(null);
-    fitView();
+    fitView(50, false);
     markLoaded();
     if (skipped) onToast('Imported with ' + skipped + ' invalid part(s) skipped.');
     return true;
@@ -378,16 +523,21 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   function serializeCircuit() {
     const st = S.current;
     return {
-      schema: 'schemarick/circuit', version: 2, // v2: breadboard hole endpoints are wires with pin=holeId
+      schema: 'schemarick/circuit', version: 2,
       instances: st.instances.map((i) => {
         const isSketchCtrl = compDef(i.slug) && compDef(i.slug).c.sim.behavior === 'controller' && i.params.mode === 'sketch';
         return { k: i.k, slug: i.slug, x: i.x, y: i.y, rot: i.rot || 0, params: isSketchCtrl ? Object.assign({}, i.params, { sketchSource: st.code }) : i.params };
       }),
-      wires: st.wires.map((w) => ({ a: { k: (instById(w.a.inst) || {}).k, pin: w.a.pin }, b: { k: (instById(w.b.inst) || {}).k, pin: w.b.pin } })),
+      wires: st.wires.map((w) => {
+        const out = { a: { k: (instById(w.a.inst) || {}).k, pin: w.a.pin }, b: { k: (instById(w.b.inst) || {}).k, pin: w.b.pin }, color: w.color };
+        if (w.waypoints && w.waypoints.length) out.waypoints = w.waypoints.map((p) => [Math.round(p[0]), Math.round(p[1])]);
+        return out;
+      }),
       code: st.code
     };
   }
-  /* ---- undo/redo + autosave (BP P0-2/P0-3) ---- */
+
+  /* ---------- undo/redo + autosave ---------- */
   const undoRef = useRef([]);
   const redoRef = useRef([]);
   const autosaveRef = useRef({ last: 0, timer: null });
@@ -403,17 +553,14 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   function scheduleAutosave(force) {
     const now = Date.now(), a = autosaveRef.current;
     if (a.timer) clearTimeout(a.timer);
-    // BW P0-3: always leave a trailing timer so the last edit is never dropped by the throttle.
     const delay = force ? 250 : Math.max(250, 900 - (now - a.last));
     a.timer = setTimeout(() => {
       a.last = Date.now();
       try {
         const payload = JSON.stringify(serializeCircuit());
-        // Don't clobber the resume point with an untouched explicit-route mount.
         if (S.current._loadSig && payload === S.current._loadSig) return;
         if (payload.length < 900000) localStorage.setItem('schemarick:autosave', payload);
-        else if (!a._warned) { a._warned = true; onToast('Circuit too large to autosave — use Export JSON.'); }
-      } catch (e) { if (!a._warned) { a._warned = true; onToast('Autosave unavailable (storage full or blocked).'); } }
+      } catch (e) {}
     }, delay);
   }
   function markLoaded() {
@@ -422,7 +569,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   function applySnapshot(snap) {
     if (!snap) return false;
     stopSim();
-    try { if (!loadCircuitData(snap, 'undo snapshot')) return false; } catch (e) { onToast('Could not restore that snapshot.'); return false; }
+    try { if (!loadCircuitData(snap, 'undo snapshot')) return false; } catch (e) { onToast('Could not restore snapshot.'); return false; }
     tick(false); scheduleAutosave(true); setBump((b) => b + 1);
     return true;
   }
@@ -430,7 +577,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const snap = undoRef.current.pop();
     if (!snap) { onToast('Nothing to undo.'); return; }
     redoRef.current.push(snapshotCircuit());
-    if (applySnapshot(snap)) onToast('Undone — ' + (redoRef.current.length ? redoRef.current.length + ' redo step(s) available.' : 'back to the previous state.'));
+    if (applySnapshot(snap)) onToast('Undone.');
   }
   function redo() {
     const snap = redoRef.current.pop();
@@ -442,10 +589,15 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   /* ---------- nets + solver ---------- */
   function compileAndRunSketch() {
     const ctrl = S.current.instances.find((i) => compDef(i.slug).c.sim.behavior === 'controller');
-    if (!ctrl) { onToast('Add a controller (Uno / ESP32 / Pico…) to the canvas first, then run your sketch.'); return; }
+    if (!ctrl) { onToast('Add a microcontroller (Uno / ESP32 / Pico…) to the canvas first.'); return; }
     S.current._sketchCtx = { inst: ctrl, setFixed2: () => {}, netVolts: () => null, rail: ctrl._rail || ROLE_RAIL[ctrl.slug] || 5 };
     try { const r = SK.createRunner(code, SIM.sketchApi(S.current, ctrl, studioHooks())); r.compile(); }
-    catch (e) { setSketchErr((e.line ? 'Line ' + e.line + ': ' : '') + e.message); setDockTab('code'); onToast('Sketch does not compile — see the Code tab.'); return; }
+    catch (e) {
+      setSketchErr((e.line ? 'Line ' + e.line + ': ' : '') + e.message);
+      setRightOpen(true); setRightTab('code');
+      onToast('Sketch compile error — see the Code tab.');
+      return;
+    }
     setSketchErr('');
     ctrl.params.mode = 'sketch'; ctrl.params.sketchSource = code;
     S.current._runner = null; S.current._runnerSrc = undefined; S.current._sketchErrShown = false; S.current._serBuf = ''; S.current.code = code; S.current.sketchStopped = false; S.current._sketchT0 = S.current.simMs;
@@ -455,20 +607,19 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     tick(false);
     if (!S.current.running) startSim();
     setBump((b) => b + 1);
-    onToast('Sketch running on ' + ctrl.k + ' — edit the code, then ⌘↵ recompiles.');
+    onToast('Sketch running on ' + ctrl.k + ' · ⌘↵ recompiles.');
   }
   function stopSketch() {
     S.current._runner = null; S.current._runnerSrc = undefined; S.current._serBuf = ''; S.current.sketchStopped = true;
     tick(false);
-    onToast('Sketch stopped. Choose a built-in mode in the Inspector, or press Run sketch to start it again.');
+    onToast('Sketch stopped.');
   }
 
   function tick(advance) {
-    // BW P1-6: every synchronous tick call site is guarded; a throw stops the sim instead of wedging handlers.
     try { SIM.tick(S.current, advance, studioHooks()); } catch (e) {
       stopSim();
       logSerial('⚠ Simulation error: ' + (e && e.message ? e.message : e));
-      onToast('Simulation error — see Serial monitor.');
+      onToast('Simulation error — see Serial tab.');
       try { paintDynamic(); } catch (e2) {}
     }
   }
@@ -476,7 +627,13 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   function studioHooks() {
     return {
       paint: () => paintDynamic(),
-      onLog: (text) => { const el = serialRef.current; if (el) { el.textContent = text || '— waiting for output —'; if (S.current.autoscroll !== false) el.scrollTop = el.scrollHeight; } },
+      onLog: (text) => {
+        const el = serialRef.current;
+        if (el) {
+          el.textContent = text || '— waiting for output —';
+          if (S.current.autoscroll !== false) el.scrollTop = el.scrollHeight;
+        }
+      },
       onSketchError: (m) => setSketchErr(m),
       evaluateTutor: () => { try { evaluateTutor(); } catch (e) {} }
     };
@@ -490,210 +647,281 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (volts > 0.3) return '#30D158';
     return '#A7ADB8';
   }
-  function manhattan(x1, y1, x2, y2) {
-    const mx = Math.round((x1 + x2) / 2 / 10) * 10;
+  function manhattan(x1, y1, x2, y2, wi = 0) {
+    if (Math.abs(x1 - x2) < 4) return `M ${x1} ${y1} V ${y2}`;
+    if (Math.abs(y1 - y2) < 4) return `M ${x1} ${y1} H ${x2}`;
+    const baseMx = Math.round((x1 + x2) / 2 / 10) * 10;
+    const lane = ((wi % 5) - 2) * 6;
+    const mx = Math.abs(x2 - x1) > 48 ? Math.round((baseMx + lane) / 2) * 2 : baseMx;
     return `M ${x1} ${y1} H ${mx} V ${y2} H ${x2}`;
+  }
+  function orthoPoints(pts, startDir = null) {
+    if (!pts || pts.length < 2) return { d: '', lastDir: startDir };
+    let d = `M ${pts[0][0]} ${pts[0][1]}`;
+    let lastDir = startDir;
+    for (let i = 1; i < pts.length; i++) {
+      const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
+      const dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0);
+      if (dx < 2 && dy < 2) continue;
+      if (dx < 2) { d += ` V ${y1}`; lastDir = 'V'; }
+      else if (dy < 2) { d += ` H ${x1}`; lastDir = 'H'; }
+      else if (lastDir === 'H') { d += ` V ${y1} H ${x1}`; lastDir = 'H'; }
+      else if (lastDir === 'V') { d += ` H ${x1} V ${y1}`; lastDir = 'V'; }
+      else if (dx >= dy) { d += ` H ${x1} V ${y1}`; lastDir = 'V'; }
+      else { d += ` V ${y1} H ${x1}`; lastDir = 'H'; }
+    }
+    return { d, lastDir };
+  }
+  function wirePath(pa, pb, waypoints, wi = 0) {
+    if (!waypoints || !waypoints.length) return manhattan(pa[0], pa[1], pb[0], pb[1], wi);
+    return orthoPoints([pa, ...waypoints, pb]).d;
+  }
+  function snapCheckpoint(rawPt, anchorA, anchorB) {
+    const snap = S.current.snap;
+    let x = snap ? Math.round(rawPt[0] / 10) * 10 : Math.round(rawPt[0]);
+    let y = snap ? Math.round(rawPt[1] / 10) * 10 : Math.round(rawPt[1]);
+    let alignedX = null, alignedY = null;
+    const anchors = [anchorA, anchorB].filter(Boolean);
+    for (let i = 0; i < anchors.length; i++) {
+      const a = anchors[i];
+      if (alignedX == null && Math.abs(rawPt[0] - a[0]) <= 12) { x = Math.round(a[0]); alignedX = a; }
+      if (alignedY == null && Math.abs(rawPt[1] - a[1]) <= 12) { y = Math.round(a[1]); alignedY = a; }
+    }
+    return { pt: [L.clamp(x, WORLD_MIN_X, WORLD_MAX_X), L.clamp(y, WORLD_MIN_Y, WORLD_MAX_Y)], alignedX, alignedY };
   }
   function paintWires() {
     const svg = svgRef.current; if (!svg) return;
     const layer = svg.querySelector('#wires-layer'); if (!layer) return;
+    const uiLayer = svg.querySelector('#wire-ui-layer');
     const st = S.current; const nets = st.nets;
+    const activeNet = st.selWire != null && st.wires[st.selWire] && nets
+      ? nets.netOf(st.wires[st.selWire].a.inst, st.wires[st.selWire].a.pin)
+      : (st.pendingPin && nets ? nets.netOf(st.pendingPin.inst, st.pendingPin.pin) : -1);
+    let uiHtml = '';
     let html = st.wires.map((w, wi) => {
       const a = instById(w.a.inst), b = instById(w.b.inst); if (!a || !b) return '';
       const pa = pinPosOf(a, w.a.pin), pb = pinPosOf(b, w.b.pin);
       const ni = nets ? nets.netOf(w.a.inst, w.a.pin) : -1;
       const volts = ni >= 0 && nets.list[ni] ? nets.list[ni].volts : null;
-      const d = manhattan(pa[0], pa[1], pb[0], pb[1]);
-      const flow = (volts != null && volts > 0.3 && !st.running) ? '' : (volts != null && volts > 0.3 ? `<path class="wire-flow" d="${d}"/>` : '');
-      const dash = volts == null ? ' stroke-dasharray="6 5"' : '';
-      return `<path class="wire-hit" data-wire="${wi}" d="${d}" stroke="transparent" stroke-width="22" fill="none" pointer-events="stroke" tabindex="0" role="button" aria-label="Wire ${esc(a.k)} pin ${esc(w.a.pin)} to ${esc(b.k)} pin ${esc(w.b.pin)}. Press Enter to select, Delete to remove."/><path class="wire${st.selWire === wi ? ' sel' : ''}" data-wire="${wi}" d="${d}" stroke="${wireColor(volts, st.short)}"${dash}/>` + flow;
+      const wps = w.waypoints && w.waypoints.length ? w.waypoints : null;
+      const d = wirePath(pa, pb, wps, wi);
+      const col = w.color || '#30D158';
+      const isSel = st.selWire === wi;
+      const sameNet = activeNet >= 0 && ni === activeNet;
+      const flow = (volts != null && volts > 0.3 && st.running) ? `<path class="wire-flow" d="${d}"/>` : '';
+      let cpStatic = '';
+      if (wps) {
+        if (isSel) {
+          wps.forEach((pt, ci) => {
+            uiHtml += `<g class="wire-cp-handle" data-cp-wire="${wi}" data-cp-idx="${ci}">` +
+              `<circle class="wire-cp-hit" cx="${pt[0]}" cy="${pt[1]}" r="12" fill="transparent"/>` +
+              `<circle class="wire-cp-halo" cx="${pt[0]}" cy="${pt[1]}" r="8.2" fill="${col}"/>` +
+              `<circle class="wire-cp-ring" cx="${pt[0]}" cy="${pt[1]}" r="4.8" stroke="${col}"/>` +
+              `<circle class="wire-cp-core" cx="${pt[0]}" cy="${pt[1]}" r="1.9" fill="${col}"/>` +
+              `</g>`;
+          });
+        } else {
+          wps.forEach((pt) => {
+            cpStatic += `<circle class="wire-cp-dot" cx="${pt[0]}" cy="${pt[1]}" r="2.6" fill="${col}" pointer-events="none"/>`;
+          });
+        }
+      }
+      return `<path class="wire-hit" data-wire="${wi}" d="${d}" stroke="transparent" stroke-width="20" fill="none" pointer-events="stroke" tabindex="0" role="button" aria-label="Wire ${esc(a.k)}:${esc(w.a.pin)} to ${esc(b.k)}:${esc(w.b.pin)}"/>` +
+        `<path class="wire-case${isSel ? ' sel' : ''}${sameNet ? ' net-hi' : ''}" d="${d}" pointer-events="none"/>` +
+        `<path class="wire${isSel ? ' sel' : ''}${sameNet ? ' net-hi' : ''}" data-wire="${wi}" d="${d}" stroke="${col}"/>` +
+        `<path class="wire-sheen" d="${d}" pointer-events="none"/>` +
+        `<circle class="wire-term" cx="${pa[0]}" cy="${pa[1]}" r="3.2" fill="${col}" pointer-events="none"/>` +
+        `<circle class="wire-term" cx="${pb[0]}" cy="${pb[1]}" r="3.2" fill="${col}" pointer-events="none"/>` + cpStatic + flow;
     }).join('');
-    // BU P1-1: occupied-hole dots paint in the top holes-layer (wires-layer sits under the opaque board).
     let dotsHtml = '';
     st.wires.forEach((w) => {
+      const col = w.color || '#30D158';
       [w.a, w.b].forEach((ep) => {
         const inst2 = instById(ep.inst);
         if (inst2 && inst2.slug === 'breadboard-830' && (L.bbParseHole(ep.pin) || L.bbLegacyPin(ep.pin))) {
           const pp = pinPosOf(inst2, ep.pin);
-          const ni = nets ? nets.netOf(ep.inst, ep.pin) : -1;
-          const vv = ni >= 0 && nets.list[ni] ? nets.list[ni].volts : null;
-          dotsHtml += `<circle cx="${pp[0]}" cy="${pp[1]}" r="4.5" fill="#17181C" stroke="${wireColor(vv, st.short)}" stroke-width="2" pointer-events="none"/>`;
+          dotsHtml += `<circle cx="${pp[0]}" cy="${pp[1]}" r="4.4" fill="#17181C" stroke="${col}" stroke-width="2.1" pointer-events="none"/>`;
         }
       });
     });
     const holesLayer = svg.querySelector('#holes-layer');
     if (holesLayer) holesLayer.innerHTML = dotsHtml;
-    if (st.pendingPin && st.mouseXY) {
+    if (st.pendingPin) {
       const inst = instById(st.pendingPin.inst);
-      if (inst) { const p0 = pinPosOf(inst, st.pendingPin.pin); html += `<path d="${manhattan(p0[0], p0[1], Math.round(st.mouseXY[0]), Math.round(st.mouseXY[1]))}" style="stroke:var(--accent-bright)" stroke-width="2.5" fill="none" stroke-dasharray="4 4"/>`; }
+      if (inst) {
+        const p0 = pinPosOf(inst, st.pendingPin.pin);
+        const wps = st.pendingWaypoints || [];
+        const pCol = activeWireColorRef.current || '#30D158';
+        let lastDir = null;
+        if (wps.length) {
+          const locked = orthoPoints([p0, ...wps]);
+          lastDir = locked.lastDir;
+          html += `<path class="wire-case" d="${locked.d}" pointer-events="none"/>` +
+            `<path class="wire" d="${locked.d}" stroke="${pCol}" pointer-events="none"/>` +
+            `<path class="wire-sheen" d="${locked.d}" pointer-events="none"/>` +
+            `<circle class="wire-term" cx="${p0[0]}" cy="${p0[1]}" r="3.4" fill="${pCol}" pointer-events="none"/>`;
+          wps.forEach((pt, idx) => {
+            const isLast = idx === wps.length - 1;
+            uiHtml += `<g class="wire-cp-live${isLast ? ' last' : ''}" pointer-events="none">` +
+              `<circle class="wire-cp-live-halo" cx="${pt[0]}" cy="${pt[1]}" r="${isLast ? 10.5 : 8}" fill="${pCol}"/>` +
+              `<circle class="wire-cp-ring" cx="${pt[0]}" cy="${pt[1]}" r="${isLast ? 5.2 : 4.4}" stroke="${pCol}"/>` +
+              `<circle cx="${pt[0]}" cy="${pt[1]}" r="2.1" fill="${pCol}"/>` +
+              `</g>`;
+          });
+        }
+        if (st.mouseXY) {
+          const anchor = wps.length ? wps[wps.length - 1] : p0;
+          const snapped = snapCheckpoint(st.mouseXY, anchor);
+          const [mx, my] = snapped.pt;
+          const dPrev = wps.length ? orthoPoints([anchor, [mx, my]], lastDir).d : manhattan(p0[0], p0[1], mx, my, st.wires.length);
+          if (snapped.alignedX) uiHtml += `<line class="wire-align-guide" x1="${mx}" y1="${snapped.alignedX[1]}" x2="${mx}" y2="${my}" stroke="${pCol}" pointer-events="none"/>`;
+          if (snapped.alignedY) uiHtml += `<line class="wire-align-guide" x1="${snapped.alignedY[0]}" y1="${my}" x2="${mx}" y2="${my}" stroke="${pCol}" pointer-events="none"/>`;
+          uiHtml += `<path class="wire-case" d="${dPrev}" opacity="0.58" pointer-events="none"/>` +
+            `<path d="${dPrev}" stroke="${pCol}" stroke-width="2.7" fill="none" stroke-dasharray="6 4" stroke-linejoin="miter" pointer-events="none"/>` +
+            `<circle cx="${mx}" cy="${my}" r="7.5" fill="${pCol}" opacity="0.2" pointer-events="none"/>` +
+            `<circle cx="${mx}" cy="${my}" r="4.2" fill="${pCol}" stroke="#fff" stroke-width="1.4" pointer-events="none"/>`;
+        }
+      }
     }
     layer.innerHTML = html;
+    if (uiLayer) uiLayer.innerHTML = uiHtml;
   }
+
   function compVisual(inst) {
     const st = S.current;
     const def = compDef(inst.slug), c = def.c, beh = c.sim.behavior;
-    const sel = st.selected === inst.id ? ' selected' : '';
-    const bodyFill = PCB_BODY[inst.slug] || 'var(--surface-2)';
-    const bodyStroke = bodyFill[0] === '#' ? (bodyTextColor(bodyFill) === '#1A1D22' ? 'rgba(0,0,0,.38)' : 'rgba(255,255,255,.45)') : 'var(--stroke-strong)';
-    const bodyRx = Math.max(3, Math.min(8, Math.min(def.w, def.h) * 0.05));
-    const body = (beh === 'breadboard' || beh === 'ne555') ? '' : `<rect class="body-rect" x="0" y="0" width="${def.w}" height="${def.h}" rx="${bodyRx.toFixed(1)}" fill="${bodyFill}" stroke="${bodyStroke}" stroke-width="1.5"/>`;
-    const shadowAttr = (beh === 'breadboard' || st.instances.length > 25) ? '' : ' filter="url(#part-shadow)"';
-    let inner = '';
-    if (beh === 'led') {
-      const lcRaw = inst.params.colorHex || c.colorHex || '#ff453a';
-      const lc = /^#[0-9a-fA-F]{6}$/.test(lcRaw) ? lcRaw : '#ff453a'; // BW P0-2: never interpolate raw params into SVG
-      const grad = lc === '#30d158' ? 'glowGreen' : lc === '#0a84ff' ? 'glowBlue' : lc === '#ff9f0a' || lc === '#ffd60a' ? 'glowAmber' : lc === '#bf5af2' ? 'glowPurple' : lc === '#f5f6f8' ? 'glowWhite' : 'glowRed';
-      const b = inst.state.brightness || 0;
-      inner = `<circle fill="url(#${grad})" cx="${def.w / 2}" cy="${def.h / 2 - 6}" r="36" opacity="${(b * 0.95).toFixed(2)}"/>` +
-        `<circle cx="${def.w / 2}" cy="${def.h / 2 - 6}" r="15" fill="${lc}" opacity="${(0.25 + 0.75 * b).toFixed(2)}"/>` +
-        `<text x="${def.w / 2}" y="${def.h - 6}" text-anchor="middle" fill="var(--text-3)" font-size="10">${b > 0.05 ? 'ON' : 'LED'}</text>`;
-    } else if (beh === 'servo') {
-      const ang = inst.state.angle != null ? inst.state.angle : (inst.params.targetDeg || 90);
-      inner = `<circle cx="${def.w / 2}" cy="${def.h / 2}" r="11" fill="#D8DEE8"/><g transform="rotate(${(ang - 90).toFixed(1)} ${def.w / 2} ${def.h / 2})"><rect x="${def.w / 2 - 5}" y="${def.h / 2 - 34}" width="10" height="38" rx="4" fill="#F2F4F8"/></g>` +
-        `<text x="${def.w / 2}" y="${def.h - 6}" text-anchor="middle" fill="var(--text-2)" font-size="10">${Math.round(ang)}°</text>`;
-    } else if (beh === 'oled') {
-      const lines = inst.state.lines || ['—', '—'];
-      inner = `<rect x="10" y="10" width="${def.w - 20}" height="${def.h - 34}" rx="5" fill="#05080F"/>` +
-        `<text x="16" y="30" fill="#7DD3FF" font-family="monospace" font-size="11">${esc(lines[0])}</text><text x="16" y="48" fill="#7DD3FF" font-family="monospace" font-size="10" opacity="0.8">${esc(lines[1] || '')}</text>` +
-        `<text x="${def.w / 2}" y="${def.h - 6}" text-anchor="middle" fill="var(--text-3)" font-size="10">SSD1306 · 0x3C</text>`;
-    } else if (beh === 'lcd') {
-      inner = `<rect x="10" y="12" width="${def.w - 20}" height="${def.h - 36}" rx="5" fill="#9BC53D"/><text x="16" y="38" fill="#1A2A05" font-family="monospace" font-size="12">${esc(inst.params.line1 || 'Schemarick')}</text><text x="16" y="56" fill="#1A2A05" font-family="monospace" font-size="12">16×2 · 0x27</text>`;
-    } else if (beh === 'resistor') {
-      const bands = L.resistorColorBands(inst.params.ohms || 220, inst.params.tolPct || 5);
-      inner = `<rect x="14" y="${def.h / 2 - 11}" width="${def.w - 28}" height="22" rx="11" fill="#C9A227"/>`;
-      if (bands) bands.slice(0, 5).forEach((b, i) => { inner += `<rect x="${34 + i * (def.w - 80) / 4}" y="${def.h / 2 - 11}" width="9" height="22" fill="${b.hex}"/>`; });
-      inner += `<text x="${def.w / 2}" y="${def.h - 8}" text-anchor="middle" fill="var(--text-2)" font-size="11">${L.fmtOhms(inst.params.ohms || 220)}</text>`;
-    } else if (beh === 'potentiometer') {
-      const rot = -90 + (inst.params.wiper || 50) / 100 * 270;
-      inner = `<circle cx="${def.w / 2}" cy="${def.h / 2 - 4}" r="24" fill="none" stroke="var(--surface-3)" stroke-width="7"/><g transform="rotate(${rot} ${def.w / 2} ${def.h / 2 - 4})"><line x1="${def.w / 2}" y1="${def.h / 2 - 4}" x2="${def.w / 2}" y2="${def.h / 2 - 24}" stroke="#FF9F0A" stroke-width="5" stroke-linecap="round"/></g>` +
-        `<text x="${def.w / 2}" y="${def.h - 6}" text-anchor="middle" fill="var(--text-2)" font-size="10">POT ${Math.round(inst.params.wiper || 50)}%</text>`;
-    } else if (beh === 'sensor-env') {
-      const humTxt = inst.params.humidity != null ? ' ' + Math.round(inst.params.humidity) + '%' : '';
-      if (inst.slug === 'dht22' || inst.slug === 'dht11') {
-        const slotFill = inst.slug === 'dht22' ? '#4A463C' : '#163B78';
-        const grille = Array.from({ length: 5 }, (_, i) => `<rect x="${34 + i * 12}" y="16" width="6" height="34" rx="3" fill="${slotFill}" opacity=".8"/>`).join('');
-        inner = grille +
-          `<text x="${def.w / 2}" y="${def.h - 31}" text-anchor="middle" fill="${inst.slug === 'dht22' ? '#6B6656' : '#EAF2FA'}" font-size="11" font-weight="bold">${inst.slug.toUpperCase()}</text>` +
-          `<rect x="14" y="${def.h - 24}" width="${def.w - 28}" height="18" rx="4" fill="#10151B" opacity=".9"/><text x="${def.w / 2}" y="${def.h - 11}" text-anchor="middle" fill="#7DD3FF" font-family="monospace" font-size="11">${(+inst.params.tempC).toFixed(1)}°C${humTxt}</text>`;
-      } else {
-        inner = `<rect x="14" y="${def.h / 2 - 14}" width="${def.w - 28}" height="24" rx="5" fill="#10151B" opacity=".88"/><text x="${def.w / 2}" y="${def.h / 2 + 2}" text-anchor="middle" fill="#7DD3FF" font-family="monospace" font-size="12" font-weight="bold">${(+inst.params.tempC).toFixed(1)}°C${humTxt}</text><text x="${def.w / 2}" y="${def.h - 8}" text-anchor="middle" fill="var(--text-2)" font-size="10">${esc(c.name.split(' ')[0])}</text>`;
-      }
-    } else if (beh === 'sensor-distance') {
-      const cm = inst.state.cm != null ? inst.state.cm : inst.params.distanceCm;
-      const readChip = `<rect x="${def.w / 2 - 34}" y="${def.h - 22}" width="68" height="17" rx="4" fill="#10151B" opacity=".88"/><text x="${def.w / 2}" y="${def.h - 10}" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">${cm == null ? 'no echo' : Math.round(cm) + ' cm'}</text>`;
-      if (inst.slug === 'vl53l0x') {
-        // Real VL53L0X: small dark breakout, square black lens window (VCSEL + SPAD) — NOT ultrasonic cans.
-        inner = `<rect x="${def.w * 0.3}" y="${def.h * 0.14}" width="${def.w * 0.4}" height="${def.h * 0.5}" rx="5" fill="#05070C" stroke="#3A3F46"/>` +
-          `<circle cx="${def.w * 0.43}" cy="${def.h * 0.34}" r="5" fill="#3A3F46"/><circle cx="${def.w * 0.57}" cy="${def.h * 0.5}" r="3.5" fill="#565E68"/>` +
-          `<text x="${def.w / 2}" y="${def.h * 0.78}" text-anchor="middle" fill="var(--text-3)" font-size="10">VL53L0X ToF</text>` + readChip;
-      } else if (inst.slug === 'tfmini-s' || inst.slug === 'tfmini') {
-        // Real TFmini-S: rounded-square light housing, single center lens.
-        inner = `<rect x="${def.w * 0.24}" y="${def.h * 0.1}" width="${def.w * 0.52}" height="${def.h * 0.58}" rx="14" fill="#2B2F36" stroke="#45454F"/>` +
-          `<circle cx="${def.w / 2}" cy="${def.h * 0.39}" r="${Math.min(def.w, def.h) * 0.17}" fill="#05070C" stroke="#565E68"/><circle cx="${def.w / 2}" cy="${def.h * 0.39}" r="${Math.min(def.w, def.h) * 0.07}" fill="#171A21"/>` +
-          `<text x="${def.w / 2}" y="${def.h * 0.8}" text-anchor="middle" fill="var(--text-3)" font-size="10">TFmini-S LiDAR</text>` + readChip;
-      } else {
-        const c1x = def.w * 0.25, c2x = def.w * 0.75, cyy = def.h * 0.38, rr = Math.min(def.w, def.h) * 0.27;
-        const can = (ccx) => `<circle cx="${ccx}" cy="${cyy}" r="${rr}" fill="url(#s-canTop)" stroke="#7D8590"/><circle cx="${ccx}" cy="${cyy}" r="${rr * 0.78}" fill="none" stroke="#9AA3B2"/><circle cx="${ccx}" cy="${cyy}" r="${rr * 0.55}" fill="none" stroke="#565E68" stroke-dasharray="2 3"/><circle cx="${ccx}" cy="${cyy}" r="${rr * 0.34}" fill="#6F7784"/><circle cx="${ccx}" cy="${cyy}" r="${rr * 0.16}" fill="#3C424C"/>`;
-        inner = can(c1x) + can(c2x) + readChip;
-      }
-    } else if (beh === 'buzzer') {
-      const on = inst.state.on;
-      inner = `<circle cx="${def.w / 2}" cy="${def.h / 2}" r="17" fill="#26262B" stroke="#3A3A42"/><circle cx="${def.w / 2}" cy="${def.h / 2}" r="9" fill="${on ? '#FFD60A' : '#3A3A42'}"/>` +
-        (on ? `<circle cx="${def.w / 2}" cy="${def.h / 2}" r="24" fill="none" stroke="#FFD60A" stroke-width="2" opacity="0.5"/>` : '') +
-        `<text x="${def.w / 2}" y="${def.h - 8}" text-anchor="middle" fill="var(--text-3)" font-size="10">${on ? '♪ ON' : 'BUZZER'}</text>`;
-    } else if (beh === 'relay') {
-      inner = `<rect x="16" y="22" width="64" height="56" rx="5" fill="#2B6CB0" stroke="#17457E"/><rect x="16" y="22" width="64" height="10" rx="5" fill="#fff" opacity=".18"/><rect x="24" y="36" width="48" height="4" rx="2" fill="#17457E"/>` +
-        `<text x="48" y="56" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">SRD-05V</text><text x="48" y="68" text-anchor="middle" fill="#fff" font-size="8">DC-SL-C</text>` +
-        [18, 40, 62].map((yy) => `<rect x="${def.w - 44}" y="${yy}" width="34" height="18" rx="3" fill="#2FA84F" stroke="#1E7A38"/><circle cx="${def.w - 27}" cy="${yy + 9}" r="4" fill="url(#s-metal)" stroke="#7D8590"/>`).join('') +
-        `<circle cx="${def.w - 16}" cy="16" r="5" fill="${inst.state.on ? '#30D158' : '#3A3A42'}"/><text x="${def.w / 2}" y="${def.h - 8}" text-anchor="middle" fill="var(--text-3)" font-size="10">${inst.state.on ? 'NO closed' : 'RELAY'}</text>`;
-    } else if (beh === 'motor-load') {
-      inner = `<circle cx="${def.w / 2}" cy="${def.h / 2}" r="20" fill="#3A3A42"/><g transform="rotate(${(inst.state.rot || 0).toFixed(0)} ${def.w / 2} ${def.h / 2})"><line x1="${def.w / 2 - 16}" y1="${def.h / 2}" x2="${def.w / 2 + 16}" y2="${def.h / 2}" stroke="#C7CDD6" stroke-width="4"/><line x1="${def.w / 2}" y1="${def.h / 2 - 16}" x2="${def.w / 2}" y2="${def.h / 2 + 16}" stroke="#8A8F98" stroke-width="4"/></g>`;
-    } else if (beh === 'ws2812') {
-      const hue = L.clamp(+inst.params.hue || 200, 0, 360), br = (inst.params.brightness || 80) / 100;
-      inner = `<circle cx="${def.w / 2}" cy="${def.h / 2}" r="20" fill="hsl(${hue},100%,${35 + br * 25}%)" opacity="${0.4 + br * 0.6}"/><text x="${def.w / 2}" y="${def.h - 8}" text-anchor="middle" fill="var(--text-3)" font-size="10">WS2812B</text>`;
-    } else if (beh === 'ne555') {
-      inner = `<path class="body-rect" d="M12 10 H72 a10 10 0 0 0 20 0 H${def.w - 12} V${def.h - 10} H12 Z" fill="#26262B" stroke="#45454F" stroke-width="1.5"/><circle cx="24" cy="22" r="3" fill="#8A8F98"/>${[25, 55, 85, 115].map((yy) => `<rect x="0" y="${yy - 3}" width="12" height="6" fill="url(#s-metal)"/><rect x="${def.w - 12}" y="${yy - 3}" width="12" height="6" fill="url(#s-metal)"/>`).join('')}<text x="${def.w / 2}" y="68" text-anchor="middle" fill="#E8EAF0" font-size="15" font-weight="bold">NE555</text><text x="${def.w / 2}" y="${def.h / 2 + 15}" text-anchor="middle" fill="var(--accent-bright)" font-size="11" font-family="monospace">${inst.state.freq ? inst.state.freq.toFixed(2) + ' Hz' : '—'}</text>`;
-    } else if (beh === 'stepper') {
-      inner = `<circle cx="${def.w / 2}" cy="${def.h / 2}" r="22" fill="#2E6FD8"/><g transform="rotate(${(inst.state.rot || 0).toFixed(0)} ${def.w / 2} ${def.h / 2})"><line x1="${def.w / 2}" y1="${def.h / 2}" x2="${def.w / 2}" y2="${def.h / 2 - 18}" stroke="#F2F4F8" stroke-width="5" stroke-linecap="round"/></g><text x="${def.w / 2}" y="${def.h - 8}" text-anchor="middle" fill="var(--text-3)" font-size="10">STEPPER</text>`;
-    } else if (beh === 'controller') {
-      const padsF = (fill) => def.pins.map((p) => { const [x, y] = pinLocal(def, p.id); if (x === 0) return `<rect x="0" y="${y - 5}" width="13" height="10" fill="${fill}"/>`; if (x === def.w) return `<rect x="${def.w - 13}" y="${y - 5}" width="13" height="10" fill="${fill}"/>`; return `<rect x="${x - 6}" y="${y - 5}" width="12" height="10" fill="${fill}"/>`; }).join('');
-      const cx2 = def.w / 2, cy2 = def.h / 2;
-      const chipLabel = inst.slug === 'esp32-devkit' ? 'ESP32' : inst.slug === 'pi-pico' ? 'RP2040' : inst.slug === 'nodemcu-esp8266' ? 'ESP-12E' : inst.slug === 'stm32-bluepill' ? 'STM32' : inst.slug === 'arduino-nano' ? '328P' : 'ATmega328P';
-      const padFill = inst.slug === 'pi-pico' ? '#D9A441' : '#15171A';
-      inner = padsF(padFill) +
-        `<rect x="${cx2 - 27}" y="-2" width="54" height="22" rx="3" fill="url(#s-metal)" stroke="#7D8590"/>` +
-        `<rect x="${cx2 - 30}" y="${cy2 - 36}" width="60" height="72" rx="4" fill="url(#s-can)" stroke="#7D8590"/>` +
-        `<circle cx="${cx2 - 20}" cy="${cy2 - 26}" r="3" fill="#555"/>` +
-        `<text x="${cx2}" y="${cy2 + 2}" text-anchor="middle" fill="#22262B" font-size="10" font-weight="bold">${chipLabel}</text>` +
-        `<circle cx="14" cy="14" r="3.5" fill="#30D158"/>` +
-        `<rect x="${cx2 - 40}" y="${def.h - 24}" width="80" height="17" rx="4" fill="#10151B" opacity=".88"/><text x="${cx2}" y="${def.h - 12}" text-anchor="middle" fill="#fff" font-family="monospace" font-size="10">mode: ${esc(inst.params.mode || 'blink')}</text>`;
-    } else if (beh === 'capacitor') {
-      const pkgC = String(inst.params.pkg || ((c.specs.find((s) => s[0] === 'Package') || [])[1] || ''));
-      const valTxt = inst.params.farad ? L.fmtFarad(inst.params.farad) : '';
-      if (inst.slug.startsWith('tantalum')) {
-        inner = `<rect x="38" y="30" width="54" height="30" rx="9" fill="#D97B29"/><rect x="38" y="30" width="10" height="30" fill="#F2C078"/><text x="43" y="50" text-anchor="middle" fill="#3A2410" font-size="12" font-weight="bold">+</text><text x="70" y="50" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">${esc(valTxt)}</text>`;
-      } else if (pkgC.includes('SMD V')) {
-        inner = `<rect x="30" y="58" width="70" height="10" fill="#C7CDD6"/><rect x="48" y="22" width="34" height="38" rx="5" fill="#22262B"/><ellipse cx="65" cy="22" rx="17" ry="5" fill="url(#s-metal)"/><text x="65" y="46" text-anchor="middle" fill="#fff" font-size="9">${esc(valTxt)}</text>`;
-      } else if (pkgC.includes('0805') || pkgC.includes('1206')) {
-        inner = `<rect x="30" y="32" width="70" height="28" rx="7" fill="#C99A5B"/><rect x="30" y="32" width="18" height="28" fill="url(#s-metal)"/><rect x="82" y="32" width="18" height="28" fill="url(#s-metal)"/><text x="65" y="50" text-anchor="middle" fill="#4A3418" font-size="10" font-weight="bold">${esc(valTxt)}</text>`;
-      } else if (inst.slug.startsWith('film')) {
-        inner = `<rect x="28" y="24" width="74" height="44" rx="4" fill="#C23B22"/><text x="65" y="44" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">FILM</text><text x="65" y="59" text-anchor="middle" fill="#fff" font-size="9">${esc(valTxt)}</text>`;
-      } else if (inst.slug.startsWith('electrolytic')) {
-        inner = `<rect x="42" y="14" width="46" height="52" rx="6" fill="#1F2440"/><ellipse cx="65" cy="14" rx="23" ry="7" fill="url(#s-metal)"/><rect x="80" y="18" width="8" height="44" fill="#D8DEE8"/><text x="84" y="40" text-anchor="middle" fill="#333" font-size="8">−</text><text x="60" y="44" text-anchor="middle" fill="#fff" font-size="9" transform="rotate(-90 60 40)">${esc(valTxt)}</text><path d="M52 66 L46 80 M78 66 L84 80" stroke="#C7CDD6" stroke-width="3"/>`;
-      } else {
-        inner = `<circle cx="65" cy="42" r="27" fill="#D9B380" stroke="#A87F4F"/><circle cx="65" cy="42" r="20" fill="none" stroke="#A87F4F" opacity=".5"/><path d="M55 66 V80 M75 66 V80" stroke="#C7CDD6" stroke-width="4"/><text x="65" y="47" text-anchor="middle" fill="#6E4F26" font-size="11" font-weight="bold">${esc(inst.params.farad ? L.ceramicCode(inst.params.farad).split(' ')[0] : 'CAP')}</text>`;
-      }
-    } else if (beh === 'sensor-motion' && inst.slug === 'pir-hc-sr501') {
-      const mot = (inst.params.motion || 0) > 0.5;
-      const domeR = Math.min(def.w, def.h) * 0.3;
-      inner = `<circle cx="${def.w * 0.58}" cy="${def.h * 0.4}" r="${domeR}" fill="${mot ? '#F5C16C' : '#EDE6D4'}" stroke="#C9BFA5"/>` +
-        `<circle cx="${def.w * 0.58}" cy="${def.h * 0.4}" r="${domeR * 0.7}" fill="none" stroke="#C9BFA5"/>` +
-        `<circle cx="${def.w * 0.58}" cy="${def.h * 0.4}" r="${domeR * 0.4}" fill="none" stroke="#C9BFA5"/>` +
-        `<rect x="${def.w - 30}" y="${def.h - 22}" width="13" height="14" fill="#D8DEE8" stroke="#9AA3B2"/><rect x="${def.w - 14}" y="${def.h - 22}" width="13" height="14" fill="#D8DEE8" stroke="#9AA3B2"/>` +
-        `<rect x="18" y="${def.h - 20}" width="52" height="15" rx="4" fill="#10151B" opacity=".88"/><text x="44" y="${def.h - 9}" text-anchor="middle" fill="#fff" font-size="9" font-weight="bold">${mot ? 'MOTION' : 'PIR'}</text>`;
-    } else if (beh === 'gps') {
-      inner = `<rect x="14" y="10" width="72" height="60" rx="4" fill="url(#s-gpsPatch)" stroke="#A8A294"/><path d="M14 40 H86 M50 10 V70" stroke="#B9B4A8"/><circle cx="50" cy="40" r="4" fill="#C99700"/>` +
-        `<rect x="96" y="14" width="30" height="26" rx="2" fill="#101215"/><text x="111" y="31" text-anchor="middle" fill="#CFD3DA" font-size="8">NEO</text>` +
-        `<circle cx="112" cy="60" r="13" fill="url(#s-metal)" stroke="#7D8590"/>` +
-        `<rect x="10" y="${def.h - 20}" width="110" height="16" rx="4" fill="#10151B" opacity=".88"/><text x="65" y="${def.h - 8}" text-anchor="middle" fill="#fff" font-size="10">${Math.round(inst.params.sats || 0)} sats${(inst.params.sats || 0) > 0 ? ' · fix' : ''}</text>`;
-    } else if (beh === 'breadboard') {
-      inner = `<rect class="body-rect" x="2" y="2" width="860" height="260" rx="14" fill="none"/><use href="#bb102-static" width="864" height="264"/>`;
-    } else if (beh === 'opamp') {
-      const f2 = (v) => v == null ? '—' : v.toFixed(2) + 'V';
-      inner = `<text x="${def.w / 2}" y="${def.h / 2 - 14}" text-anchor="middle" fill="var(--text-1)" font-size="12" font-weight="bold">LM358</text>` +
-        `<text x="${def.w / 2}" y="${def.h / 2 + 2}" text-anchor="middle" fill="var(--accent-bright)" font-family="monospace" font-size="11">A ${f2(inst.state.out1)}${inst.state.sat1 === 'hi' ? ' SAT↑' : inst.state.sat1 === 'lo' ? ' SAT↓' : ''}</text>` +
-        `<text x="${def.w / 2}" y="${def.h / 2 + 18}" text-anchor="middle" fill="var(--accent-bright)" font-family="monospace" font-size="11">B ${f2(inst.state.out2)}${inst.state.sat2 === 'hi' ? ' SAT↑' : inst.state.sat2 === 'lo' ? ' SAT↓' : ''}</text>`;
-    } else if (beh === 'comparator') {
-      const line = (on, v, tag) => `${tag}: ${on ? '▼ sink' : 'float'}${v != null ? ' ' + v.toFixed(1) + 'V' : ''}`;
-      inner = `<text x="${def.w / 2}" y="${def.h / 2 - 14}" text-anchor="middle" fill="var(--text-1)" font-size="12" font-weight="bold">LM393</text>` +
-        `<text x="${def.w / 2}" y="${def.h / 2 + 2}" text-anchor="middle" fill="var(--accent-bright)" font-family="monospace" font-size="11">${line(inst.state.on1, inst.state.out1V, 'OUT1')}</text>` +
-        `<text x="${def.w / 2}" y="${def.h / 2 + 18}" text-anchor="middle" fill="var(--accent-bright)" font-family="monospace" font-size="11">${line(inst.state.on2, inst.state.out2V, 'OUT2')}</text>`;
-    } else if (beh === 'shunt-regulator') {
-      inner = `<text x="${def.w / 2}" y="${def.h / 2 - 10}" text-anchor="middle" fill="var(--text-1)" font-size="12" font-weight="bold">TL431</text>` +
-        `<text x="${def.w / 2}" y="${def.h / 2 + 8}" text-anchor="middle" fill="var(--accent-bright)" font-family="monospace" font-size="11">K ${inst.state.vk == null ? 'float' : inst.state.vk.toFixed(2) + 'V'} → ${inst.state.target == null ? '—' : inst.state.target.toFixed(2) + 'V'}</text>`;
-    } else {
-      let sub = inst.state.label || '';
-      if (beh === 'battery') sub = (inst.params.chargePct || 80) + '% · ' + (3.0 + (inst.params.chargePct || 80) / 100 * 1.2).toFixed(1) + 'V';
-      else if (inst.slug === 'lm7805') sub = inst.state.outV == null ? 'floating in' : 'out ' + inst.state.outV.toFixed(1) + 'V';
-      else if (beh === 'sensor-motion') sub = (inst.params.motion || 0) > 0.5 ? 'MOTION' : 'PIR';
-      else if (beh === 'thermistor') { const tk2 = (inst.params.tempC || 25) + 273.15; sub = (inst.params.tempC || 25) + '°C · ' + L.fmtOhms(Math.round((inst.params.r0 || 10000) * Math.exp((inst.params.beta || 3950) * (1 / tk2 - 1 / 298.15)))); }
-      else if (beh === 'controller') sub = 'mode: ' + (inst.params.mode || 'blink');
-      inner = `<text x="${def.w / 2}" y="${def.h / 2 - 2}" text-anchor="middle" fill="var(--text-1)" font-size="12" font-weight="bold">${esc(c.name.slice(0, 22))}</text>` +
-        (sub ? `<text x="${def.w / 2}" y="${def.h / 2 + 15}" text-anchor="middle" fill="var(--text-3)" font-size="10">${esc(sub)}</text>` : '');
+    const sel = st.selected === inst.id;
+    const selCls = sel ? ' selected' : '';
+    const bodyRx = Math.max(5, Math.min(10, Math.min(def.w, def.h) * 0.06));
+    const shadowAttr = beh === 'breadboard'
+      ? (sel ? ' filter="url(#sel-glow)"' : '')
+      : sel
+        ? ' filter="url(#sel-glow)"'
+        : (st.instances.length > 25 ? '' : ' filter="url(#part-shadow)"');
+
+    if (beh === 'breadboard') {
+      const bbInner = `<rect class="body-hit" x="2" y="2" width="860" height="260" rx="14" fill="transparent"/><use href="#bb102-static" width="864" height="264"/>`;
+      return `<g class="comp-body${selCls}" data-inst="${inst.id}" transform="${compTransform(inst)}" tabindex="0" role="group" aria-roledescription="part" aria-label="${esc(c.name)}, reference ${esc(inst.k)}${sel ? ', selected' : ''}"${shadowAttr}>${bbInner}</g>`;
     }
-    const pinLabelColor = bodyTextColor(bodyFill);
-    const pinHalo = bodyFill[0] === '#' ? bodyFill : 'var(--surface-2)';
-    const pinsHtml = beh === 'breadboard' ? '' : def.pins.map((p) => {
-      const xy = pinLocal(def, p.id);
+
+    const isBoardLike = beh === 'controller' || beh === 'oled' || beh === 'lcd' || beh === 'relay' || beh === 'gps' ||
+      /^(hc-sr04|pir-hc-sr501|bme280|mpu6050|adxl345|vl53l0x|ina219|max30102|tcs34725|ccs811|pms5003|mh-z19b|fc-37-rain|guva-s12sd-uv|sw-420-vibration|ky040-rotary-encoder|mq-2|l298n-module|tb6612fng|pca9685|max7219|tm1637|tp4056|hc-05|rfid-rc522|ds3231|sx1278|sim800l|w5500|sd-card-module|ft232r|board-|sensor-module-|display-module-|relay-module-)/.test(inst.slug);
+    const fitMode = isBoardLike ? 'stretch' : 'contain';
+
+    // Invisible drag hit area — NEVER draw a rectangular card or border over resistors, pins, or wires!
+    // Selected components highlight cleanly via their real hardware silhouette (#sel-glow filter).
+    const hitBody = `<rect class="body-hit" x="0" y="0" width="${def.w}" height="${def.h}" rx="${bodyRx.toFixed(1)}" fill="transparent" stroke="none"/>`;
+
+    const hw = getStudioHardware(c, def.w, def.h, fitMode, {
+      params: inst.params, state: inst.state, running: st.running, showReadout: false, studio: true
+    });
+
+    const pinCoords = def.pins.map((p) => ({ p, xy: pinLocal(def, p.id) }));
+    const isAxial2 = pinCoords.length === 2 &&
+      Math.abs(pinCoords[0].xy[1] - pinCoords[1].xy[1]) <= 6 &&
+      Math.abs(pinCoords[0].xy[0] - pinCoords[1].xy[0]) >= def.w * 0.5;
+    const hasBottomPins = pinCoords.some(({ xy }) => xy[1] >= def.h * 0.74);
+
+    // Draw realistic tinned metallic lead bridges UNDER the hardware art whenever a pin sits outside/offset from the scaled art body
+    // (guarantees zero floating or disconnected pins on resistors, caps, pots, pushbuttons, sensors, LEDs, transistors, etc.)
+    const cxBody = hw.dx + hw.bw / 2;
+    const cyBody = hw.dy + hw.bh / 2;
+    const insetX = Math.min(10, hw.bw * 0.14);
+    const insetY = Math.min(10, hw.bh * 0.14);
+    const bx0 = hw.dx + insetX, bx1 = hw.dx + hw.bw - insetX;
+    const by0 = hw.dy + insetY, by1 = hw.dy + hw.bh - insetY;
+    let leadBridges = '';
+    if (!isBoardLike) {
+      pinCoords.forEach(({ xy }) => {
+        const [px, py] = xy;
+        const tx = L.clamp(px, bx0, bx1);
+        const ty = L.clamp(py, by0, by1);
+        const dist = Math.hypot(px - tx, py - ty);
+        if (dist > 3) {
+          // Crisp dual-stroke metallic lead connecting body cleanly to the exact pin solder pad
+          const bendX = Math.abs(px - tx) > 6 && Math.abs(py - ty) > 6 ? px : tx;
+          const bendY = Math.abs(px - tx) > 6 && Math.abs(py - ty) > 6 ? ty : py;
+          const d = (bendX !== tx || bendY !== ty)
+            ? `M${tx.toFixed(1)} ${ty.toFixed(1)} L${bendX.toFixed(1)} ${bendY.toFixed(1)} L${px.toFixed(1)} ${py.toFixed(1)}`
+            : `M${tx.toFixed(1)} ${ty.toFixed(1)} L${px.toFixed(1)} ${py.toFixed(1)}`;
+          leadBridges += `<path d="${d}" fill="none" stroke="#363D49" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>` +
+            `<path d="${d}" fill="none" stroke="#CFD6E0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`;
+        } else if (isAxial2) {
+          // Ensure axial parts always show solid metallic lead straight into pin center
+          leadBridges += `<line x1="${cxBody.toFixed(1)}" y1="${cyBody.toFixed(1)}" x2="${px.toFixed(1)}" y2="${py.toFixed(1)}" stroke="#CFD6E0" stroke-width="2.8" stroke-linecap="round" pointer-events="none"/>`;
+        }
+      });
+    }
+
+    let inner = leadBridges + hw.svg;
+
+    // Live simulation telemetry pill tucked cleanly OUTSIDE component body so hardware art is 100% unobstructed
+    let hud = '';
+    if (beh === 'controller') hud = `mode: ${inst.params.mode || 'blink'}`;
+    else if (beh === 'sensor-env' && inst.params.tempC != null) hud = `${(+inst.params.tempC).toFixed(1)}°C${inst.params.humidity != null ? ' ' + Math.round(inst.params.humidity) + '%' : ''}`;
+    else if (beh === 'sensor-distance') { const cm = inst.state.cm != null ? inst.state.cm : inst.params.distanceCm; hud = cm == null ? 'no echo' : `${Math.round(cm)} cm`; }
+    else if (beh === 'sensor-motion') hud = (inst.params.motion || 0) > 0.5 ? 'MOTION' : 'IDLE';
+    else if (beh === 'relay') hud = inst.state.on ? 'NO CLOSED' : 'OPEN';
+    else if (beh === 'buzzer') hud = inst.state.on ? '♪ ON' : '';
+    else if (beh === 'gps') hud = `${Math.round(inst.params.sats || 0)} sats`;
+    else if (beh === 'ne555' && inst.state.freq) hud = `${inst.state.freq.toFixed(2)} Hz`;
+    else if (beh === 'opamp') { const f2 = (v) => v == null ? '—' : v.toFixed(1) + 'V'; hud = `A:${f2(inst.state.out1)} B:${f2(inst.state.out2)}`; }
+    else if (beh === 'comparator') hud = `O1:${inst.state.on1 ? '▼' : '—'} O2:${inst.state.on2 ? '▼' : '—'}`;
+    else if (beh === 'shunt-regulator') hud = `K ${inst.state.vk == null ? 'flt' : inst.state.vk.toFixed(2) + 'V'}`;
+    else if (inst.slug === 'lm7805') hud = inst.state.outV == null ? 'in: flt' : `out ${inst.state.outV.toFixed(1)}V`;
+    else if (beh === 'battery') hud = `${inst.params.chargePct || 80}% · ${(3.0 + (inst.params.chargePct || 80) / 100 * 1.2).toFixed(1)}V`;
+    else if (beh === 'thermistor') hud = `${inst.params.tempC || 25}°C`;
+    else if (beh === 'potentiometer') hud = `${Math.round(inst.params.wiper || 50)}%`;
+    else if (beh === 'led' && (inst.state.brightness || 0) > 0.05) hud = `${Math.round((inst.state.brightness || 0) * 100)}%`;
+
+    if (hud) {
+      const hwW = Math.max(46, Math.min(def.w + 24, hud.length * 6.2 + 14));
+      const hy = hasBottomPins ? -21 : def.h + 6;
+      inner += `<g pointer-events="none"><rect x="${((def.w - hwW) / 2).toFixed(1)}" y="${hy}" width="${hwW.toFixed(1)}" height="16" rx="5" fill="#0B0E14" fill-opacity="0.9" stroke="rgba(255,255,255,.18)" stroke-width="0.7"/>` +
+        `<text x="${(def.w / 2).toFixed(1)}" y="${hy + 11.2}" text-anchor="middle" fill="#8CD6FF" font-family="monospace" font-size="9" font-weight="700">${esc(hud)}</text></g>`;
+    }
+
+    const pinsHtml = pinCoords.map(({ p, xy }) => {
       const pend = st.pendingPin && st.pendingPin.inst === inst.id && st.pendingPin.pin === p.id ? ' pending' : '';
-      const edgeL = xy[0] === 0, edgeR = xy[0] === def.w;
-      const lx = edgeL ? 11 : edgeR ? def.w - 11 : xy[0];
-      const anchor = edgeL ? 'start' : edgeR ? 'end' : 'middle';
-      const pinFill = /^GND/i.test(p.id) ? PIN_COLORS.gnd : ((L.pinTagOf && L.PIN_TAG_COLORS[L.pinTagOf(p)[0]]) || PIN_COLORS[p.type] || '#888'); // PA5: poster tag colors, GND≠power
-      return `<g class="pin${pend}" data-pin-inst="${inst.id}" data-pin-id="${esc(p.id)}" tabindex="0" role="button" aria-pressed="${pend ? 'true' : 'false'}" aria-label="Pin ${esc(p.id)} ${esc(p.name)} on ${esc(inst.k)}. Press Enter to start or finish a wire."><title>${esc(p.id)} · ${esc(p.name)}${p.desc ? ' — ' + esc(p.desc) : ''}</title><circle cx="${xy[0]}" cy="${xy[1]}" r="10" fill="transparent" pointer-events="all"/><circle cx="${xy[0]}" cy="${xy[1]}" r="6" fill="${pinFill}" stroke="#0b0d10" stroke-width="1.5"/><text x="${lx}" y="${xy[1] + 3}" text-anchor="${anchor}" fill="${pinLabelColor}" paint-order="stroke" stroke="${pinHalo}" stroke-width="2.5" stroke-linejoin="round" font-size="10" font-weight="bold">${esc(p.id)}</text></g>`;
+      const nearL = xy[0] <= def.w * 0.22;
+      const nearR = xy[0] >= def.w * 0.78;
+      const nearT = xy[1] <= def.h * 0.24;
+      const nearB = xy[1] >= def.h * 0.74;
+      let lx = xy[0], ly = xy[1] - 10, anchor = 'middle';
+      if (isAxial2) {
+        lx = xy[0]; ly = xy[1] + 15.5; anchor = 'middle';
+      } else if (nearB && !nearL && !nearR) {
+        lx = xy[0]; ly = xy[1] + 15; anchor = 'middle';
+      } else if (nearT && !nearL && !nearR) {
+        lx = xy[0]; ly = xy[1] - 10; anchor = 'middle';
+      } else if (nearL) {
+        lx = xy[0] + (isBoardLike ? 10 : -9);
+        ly = xy[1] + 3;
+        anchor = isBoardLike ? 'start' : 'end';
+      } else if (nearR) {
+        lx = xy[0] + (isBoardLike ? -10 : 9);
+        ly = xy[1] + 3;
+        anchor = isBoardLike ? 'end' : 'start';
+      } else if (nearB) {
+        lx = xy[0]; ly = xy[1] + 15; anchor = 'middle';
+      } else {
+        lx = xy[0]; ly = xy[1] - 10; anchor = 'middle';
+      }
+      const pinFill = /^GND/i.test(p.id) ? PIN_COLORS.gnd : ((L.pinTagOf && L.PIN_TAG_COLORS[L.pinTagOf(p)[0]]) || PIN_COLORS[p.type] || '#888');
+      const lblSvg = (showLabelsRef.current || sel || pend)
+        ? `<text x="${lx}" y="${ly}" text-anchor="${anchor}" fill="#F5F7FA" paint-order="stroke" stroke="#0B0E14" stroke-width="3.2" stroke-linejoin="round" font-family="monospace" font-size="8.5" font-weight="700" pointer-events="none">${esc(p.id)}</text>`
+        : '';
+      return `<g class="pin${pend}" data-pin-inst="${inst.id}" data-pin-id="${esc(p.id)}" tabindex="0" role="button" aria-pressed="${pend ? 'true' : 'false'}" aria-label="Pin ${esc(p.id)} ${esc(p.name)} on ${esc(inst.k)}">` +
+        `<title>${esc(p.id)} · ${esc(p.name)}${p.desc ? ' — ' + esc(p.desc) : ''}</title>` +
+        `<circle cx="${xy[0]}" cy="${xy[1]}" r="11" fill="transparent" pointer-events="all"/>` +
+        `<circle class="pin-pad" cx="${xy[0]}" cy="${xy[1]}" r="4.6" fill="${pinFill}" stroke="#0B0D12" stroke-width="1.4"/>` +
+        `<circle cx="${xy[0]}" cy="${xy[1]}" r="1.5" fill="#FFF" fill-opacity="0.88" pointer-events="none"/>` +
+        lblSvg + `</g>`;
     }).join('');
-    return `<g class="comp-body${sel}" data-inst="${inst.id}" transform="${compTransform(inst)}" tabindex="0" role="group" aria-roledescription="part" aria-label="${esc(c.name)}, reference ${esc(inst.k)}${sel ? ', selected' : ''}"${shadowAttr}>${body}${inner}${pinsHtml}</g>`;
+
+    return `<g class="comp-body${selCls}" data-inst="${inst.id}" transform="${compTransform(inst)}" tabindex="0" role="group" aria-roledescription="part" aria-label="${esc(c.name)}, reference ${esc(inst.k)}${sel ? ', selected' : ''}"${shadowAttr}>${hitBody}${inner}${pinsHtml}</g>`;
   }
+
   function paintDynamic() {
     const svg = svgRef.current; if (!svg) return;
     const st = S.current;
@@ -705,9 +933,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       else if (ae0.dataset.inst) focusComp = ae0.dataset.inst;
       else if (ae0.dataset.wire != null) focusWire = +ae0.dataset.wire;
     }
-    // BS D5: selected part paints last (on top) so drags never slide under neighbours.
     if (comps) comps.innerHTML = st.instances.slice().sort((a2, b2) => (a2.id === st.selected ? 1 : 0) - (b2.id === st.selected ? 1 : 0)).map(compVisual).join('');
-    svg.dataset.wiring = (st.pendingPin || st.holeMode) ? '1' : '';
+    svg.dataset.wiring = (st.pendingPin || st.toolMode === 'hole') ? '1' : '';
+    svg.dataset.tool = st.toolMode || 'select';
     paintWires();
     if (focusPin && comps) { const el = Array.from(comps.querySelectorAll('.pin')).find((n) => n.getAttribute('data-pin-inst') === focusPin.inst && n.getAttribute('data-pin-id') === focusPin.pin); if (el) el.focus({ preventScroll: true }); }
     else if (focusComp && comps) { const el = comps.querySelector('.comp-body[data-inst="' + focusComp + '"]'); if (el) el.focus({ preventScroll: true }); }
@@ -718,12 +946,11 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       else warnRef.current.classList.remove('show');
     }
     paintInspectorPins();
-    if (clockRef.current) clockRef.current.textContent = 't = ' + (st.simMs / 1000).toFixed(1) + ' s' + (st.short ? ' · SHORT!' : '');
-    if (plotRef.current && dockTabRef.current === 'plot') drawPlot(plotRef.current);
+    if (clockRef.current) clockRef.current.textContent = (st.simMs / 1000).toFixed(1) + ' s' + (st.short ? ' · SHORT' : '');
+    if (plotRef.current && rightTabRef.current === 'plot') drawPlot(plotRef.current);
     if (st.instances.length) scheduleAutosave(false);
   }
-  const dockTabRef = useRef('serial');
-  useEffect(() => { dockTabRef.current = dockTab; if (dockTab === 'plot' && plotRef.current) drawPlot(plotRef.current); if (dockTab === 'serial' && serialRef.current) { serialRef.current.textContent = S.current.serial.join('\n') || '— waiting for output —\nPress ▶ Run. Sensor and controller events stream here.'; } }, [dockTab]);
+
   function paintInspectorPins() {
     const el = pinsRef.current; if (!el) return;
     const st = S.current;
@@ -733,29 +960,77 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (inst.slug === 'breadboard-830') {
       const seen = [], rows = [];
       S.current.wires.forEach((w) => { [w.a, w.b].forEach((ep) => { if (ep.inst === inst.id && L.bbParseHole(ep.pin) && !seen.includes(ep.pin)) { seen.push(ep.pin); rows.push(ep.pin); } }); });
-      el.innerHTML = rows.length ? rows.map((h) => { const ni = S.current.nets.netOf(inst.id, h); const v = ni >= 0 ? S.current.nets.list[ni].volts : null; return `<div class="insp-pin"><span><b>${esc(h)}</b> strip ${esc(L.bbStripKey(h))}</span><span class="mono" style="color:${wireColor(v, false)}">${v == null ? 'float' : v.toFixed(2) + ' V'}</span></div>`; }).join('') : '<p class="small muted">No holes wired yet — click a hole, then a pin (or use hole wiring below).</p>';
+      el.innerHTML = rows.length ? rows.map((h) => { const ni = S.current.nets.netOf(inst.id, h); const v = ni >= 0 ? S.current.nets.list[ni].volts : null; return `<div class="insp-pin"><span><b>${esc(h)}</b> strip ${esc(L.bbStripKey(h))}</span><span class="mono" style="color:${wireColor(v, false)}">${v == null ? 'float' : v.toFixed(2) + ' V'}</span></div>`; }).join('') : '<p class="small muted">No holes wired yet — use Breadboard tool [B] or Alt-click holes.</p>';
       return;
     }
     el.innerHTML = def.pins.map((p) => {
       const ni = st.nets.netOf(inst.id, p.id);
       const v = ni >= 0 ? st.nets.list[ni].volts : null;
-      return `<div class="insp-pin"><span><b>${esc(p.id)}</b> ${esc(p.name)}</span><span class="mono" style="color:${wireColor(v, false)}">${v == null ? 'float' : v.toFixed(2) + ' V'}</span></div>`;
+      const pct = v == null ? 0 : Math.max(0, Math.min(100, (v / 5) * 100));
+      const col = wireColor(v, false);
+      return `<button type="button" class="insp-pin insp-pin-btn" data-insp-pin="${esc(p.id)}" title="Click to start wiring from ${esc(inst.k)}:${esc(p.id)}">` +
+        `<span class="insp-pin-l"><b>${esc(p.id)}</b> <span class="muted">${esc(p.name)}</span></span>` +
+        `<span class="insp-pin-r"><span class="insp-vbar"><i style="width:${pct.toFixed(0)}%;background:${col}"></i></span>` +
+        `<span class="mono" style="color:${col}">${v == null ? 'float' : v.toFixed(2) + ' V'}</span></span></button>`;
     }).join('');
   }
+
   function drawPlot(pc) {
+    if (plotPausedRef.current) return;
     const ctx = pc.getContext('2d'); const W = pc.width, H = pc.height;
     ctx.clearRect(0, 0, W, H);
-    ctx.strokeStyle = 'rgba(128,128,128,.25)'; ctx.lineWidth = 1;
-    for (let i = 1; i < 5; i++) { ctx.beginPath(); ctx.moveTo(0, H * i / 5); ctx.lineTo(W, H * i / 5); ctx.stroke(); }
-    if (!S.current.plot.length) { ctx.fillStyle = '#888'; ctx.font = '12px sans-serif'; ctx.fillText('No signal yet — run a circuit with an analog input (A0).', 12, 26); return; }
-    ctx.strokeStyle = '#30D158'; ctx.lineWidth = 2; ctx.beginPath();
-    S.current.plot.forEach((v, i) => {
-      const x = i / 139 * W, y = H - 8 - (Math.max(0, v) / 5.2) * (H - 20);
+    const padL = 34, padR = 12, padT = 18, padB = 18;
+    const gW = W - padL - padR, gH = H - padT - padB;
+    // Vertical time divisions
+    ctx.strokeStyle = 'rgba(128,128,128,.12)'; ctx.lineWidth = 1;
+    for (let x = 0; x <= 7; x++) {
+      const px = padL + (x / 7) * gW;
+      ctx.beginPath(); ctx.moveTo(px, padT); ctx.lineTo(px, H - padB); ctx.stroke();
+    }
+    // Horizontal voltage divisions (0V..5V)
+    ctx.fillStyle = 'rgba(160,168,180,.82)'; ctx.font = '10px ui-monospace, monospace';
+    for (let i = 0; i <= 5; i++) {
+      const y = H - padB - (i / 5) * gH;
+      ctx.strokeStyle = i === 0 ? 'rgba(160,168,180,.35)' : 'rgba(128,128,128,.18)';
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+      ctx.fillText(i + 'V', 5, y + 3);
+    }
+    const pts = S.current.plot;
+    if (!pts.length) {
+      ctx.fillStyle = '#8A8F98'; ctx.font = '12px sans-serif';
+      ctx.fillText('Press ▶ Run on a circuit with an analog signal (A0) to stream live trace.', padL + 10, H / 2);
+      if (plotStatsRef.current) plotStatsRef.current.innerHTML = '<span>NOW <b>—</b></span><span>MIN <b>—</b></span><span>MAX <b>—</b></span><span>AVG <b>—</b></span>';
+      return;
+    }
+    let minV = 99, maxV = -99, sumV = 0;
+    for (let i = 0; i < pts.length; i++) { const v = pts[i]; if (v < minV) minV = v; if (v > maxV) maxV = v; sumV += v; }
+    const nowV = pts[pts.length - 1], avgV = sumV / pts.length;
+    if (plotStatsRef.current) {
+      plotStatsRef.current.innerHTML =
+        `<span>NOW <b style="color:#30D158">${nowV.toFixed(2)}V</b></span>` +
+        `<span>MIN <b>${minV.toFixed(2)}V</b></span>` +
+        `<span>MAX <b>${maxV.toFixed(2)}V</b></span>` +
+        `<span>AVG <b>${avgV.toFixed(2)}V</b></span>`;
+    }
+    // Phosphor area gradient + crisp trace
+    const grad = ctx.createLinearGradient(0, padT, 0, H - padB);
+    grad.addColorStop(0, 'rgba(48,209,88,.32)');
+    grad.addColorStop(1, 'rgba(48,209,88,.01)');
+    ctx.beginPath();
+    let lastX = padL, lastY = H - padB;
+    pts.forEach((v, i) => {
+      const x = padL + (i / 139) * gW;
+      const y = H - padB - (Math.max(0, Math.min(5.2, v)) / 5.2) * gH;
       if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      lastX = x; lastY = y;
     });
-    ctx.stroke();
-    ctx.fillStyle = '#7DD3FF'; ctx.font = '12px monospace';
-    ctx.fillText('A0 = ' + S.current.plot[S.current.plot.length - 1].toFixed(2) + ' V', 10, 16);
+    ctx.strokeStyle = '#30D158'; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.lineTo(lastX, H - padB); ctx.lineTo(padL, H - padB); ctx.closePath();
+    ctx.fillStyle = grad; ctx.fill();
+    // Live sample dot
+    ctx.beginPath(); ctx.arc(lastX, lastY, 3.6, 0, Math.PI * 2);
+    ctx.fillStyle = '#30D158'; ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.stroke();
   }
 
   /* ---------- run controls ---------- */
@@ -766,50 +1041,195 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     setRunningUi(false);
     scheduleAutosave(true);
   }
-  function startSim() {
+  function startSim(speedOverride) {
     const st = S.current;
-    if (st.running) return;
+    const spd = speedOverride || simSpeedRef.current || 1;
+    if (st.timer) { clearInterval(st.timer); st.timer = null; }
     st.running = true; setRunningUi(true);
-    if (!st.serial.length) logSerial('Schemarick sim boot · 100 ms tick · nodal solver on');
-    st.timer = setInterval(() => { try { tick(true); } catch (e) { stopSim(); logSerial('⚠ Simulation error: ' + (e && e.message ? e.message : e)); onToast('Simulation error — see Serial monitor.'); } }, 100);
+    if (!st.serial.length) logSerial('Schemarick sim boot · nodal solver active · ' + spd + 'x');
+    st.timer = setInterval(() => {
+      try { tick(true); } catch (e) { stopSim(); logSerial('⚠ Simulation error: ' + (e && e.message ? e.message : e)); onToast('Simulation error — see Serial tab.'); }
+    }, Math.round(100 / spd));
+  }
+  function cycleSimSpeed() {
+    const next = simSpeedRef.current === 1 ? 2 : simSpeedRef.current === 2 ? 0.5 : 1;
+    simSpeedRef.current = next; setSimSpeed(next);
+    if (S.current.running) startSim(next);
+    onToast('Simulation speed: ' + next + '×');
   }
   function selectInstance(id) {
     S.current.selected = id;
+    if (id) S.current.selWire = null;
     setSelectedId(id);
     paintDynamic();
   }
 
-  /* ---------- camera (viewBox-based: pan/zoom need zero repaint) ---------- */
+  /* ---------- silky 120fps GPU-composited camera ---------- */
+  function markCamMoving() {
+    const svg = svgRef.current; if (!svg) return;
+    if (!svg.classList.contains('cam-moving')) svg.classList.add('cam-moving');
+    if (camIdleTimerRef.current) clearTimeout(camIdleTimerRef.current);
+    camIdleTimerRef.current = setTimeout(() => {
+      if (svgRef.current) svgRef.current.classList.remove('cam-moving');
+      svgRectRef.current = null;
+      camIdleTimerRef.current = null;
+    }, 140);
+  }
+  function cancelCamAnim() {
+    if (camAnimRef.current) { cancelAnimationFrame(camAnimRef.current); camAnimRef.current = null; }
+    if (wheelRafRef.current) { cancelAnimationFrame(wheelRafRef.current); wheelRafRef.current = null; }
+    wheelTargetRef.current = null;
+  }
+  function clampCam(c) {
+    c.k = L.clamp(c.k, K_MIN, K_MAX);
+    const vw = VIEW_W / c.k, vh = VIEW_H / c.k;
+    c.x = L.clamp(c.x, WORLD_MIN_X - vw * 0.5, WORLD_MAX_X);
+    c.y = L.clamp(c.y, WORLD_MIN_Y - vh * 0.5, WORLD_MAX_Y);
+    return { vw, vh };
+  }
   function applyCam() {
     const cam = S.current.cam; const svg = svgRef.current; if (!svg) return;
-    cam.k = L.clamp(cam.k, K_MIN, K_MAX);
-    const vw = VIEW_W / cam.k, vh = VIEW_H / cam.k;
-    cam.x = L.clamp(cam.x, -vw + 120, VIEW_W - 120);
-    cam.y = L.clamp(cam.y, -vh + 120, VIEW_H - 120);
-    svg.setAttribute('viewBox', `${cam.x} ${cam.y} ${vw} ${vh}`);
+    const { vw, vh } = clampCam(cam);
+    let world = worldRef.current;
+    if (!world || !svg.contains(world)) { world = svg.querySelector('#cam-world'); worldRef.current = world; }
+    if (world) {
+      const tx = (-cam.x * cam.k).toFixed(2);
+      const ty = (-cam.y * cam.k).toFixed(2);
+      world.setAttribute('transform', `translate(${tx} ${ty}) scale(${cam.k.toFixed(5)})`);
+    }
     const vp = minimapRef.current && minimapRef.current.querySelector('#mm-viewport');
-    if (vp) { vp.setAttribute('x', cam.x); vp.setAttribute('y', cam.y); vp.setAttribute('width', vw); vp.setAttribute('height', vh); }
+    if (vp) { vp.setAttribute('x', cam.x.toFixed(1)); vp.setAttribute('y', cam.y.toFixed(1)); vp.setAttribute('width', vw.toFixed(1)); vp.setAttribute('height', vh.toFixed(1)); }
     if (zoomLabelRef.current) zoomLabelRef.current.textContent = Math.round(cam.k * 100) + '%';
   }
+  function animateCamTo(target, animate = true) {
+    cancelCamAnim();
+    const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!animate || reduced) {
+      S.current.cam = { x: target.x, y: target.y, k: L.clamp(target.k, K_MIN, K_MAX) };
+      applyCam();
+      return;
+    }
+    const start = { ...S.current.cam };
+    const end = { x: target.x, y: target.y, k: L.clamp(target.k, K_MIN, K_MAX) };
+    clampCam(end);
+    const t0 = performance.now();
+    const dur = 180;
+    const step = (now) => {
+      markCamMoving();
+      const p = Math.min(1, (now - t0) / dur);
+      const e = 1 - Math.pow(1 - p, 3);
+      S.current.cam = {
+        x: start.x + (end.x - start.x) * e,
+        y: start.y + (end.y - start.y) * e,
+        k: start.k + (end.k - start.k) * e
+      };
+      applyCam();
+      if (p < 1) camAnimRef.current = requestAnimationFrame(step);
+      else camAnimRef.current = null;
+    };
+    camAnimRef.current = requestAnimationFrame(step);
+  }
+  function getSvgRect(cached) {
+    const el = svgRef.current; if (!el) return null;
+    if (cached && svgRectRef.current) return svgRectRef.current;
+    const r = el.getBoundingClientRect();
+    svgRectRef.current = r;
+    return r;
+  }
+  function clientToWorldWithCam(cx, cy, cam, r) {
+    if (!r || !r.width || !r.height) return [0, 0];
+    const s = Math.min(r.width / VIEW_W, r.height / VIEW_H) || 1;
+    const vx = (cx - r.left - (r.width - VIEW_W * s) / 2) / s;
+    const vy = (cy - r.top - (r.height - VIEW_H * s) / 2) / s;
+    return [cam.x + vx / cam.k, cam.y + vy / cam.k];
+  }
+  function pointToWorld(cx, cy, el) {
+    if (el && el !== svgRef.current) {
+      try { const m = el.getScreenCTM(); if (m) { const p = new DOMPoint(cx, cy).matrixTransform(m.inverse()); return [p.x, p.y]; } } catch (e) {}
+    }
+    const r = getSvgRect(false);
+    return clientToWorldWithCam(cx, cy, S.current.cam, r);
+  }
   function zoomAtWorld(wx, wy, factor) {
+    cancelCamAnim();
+    markCamMoving();
     const cam = S.current.cam, k2 = L.clamp(cam.k * factor, K_MIN, K_MAX), r = cam.k / k2;
     cam.x = wx - (wx - cam.x) * r; cam.y = wy - (wy - cam.y) * r; cam.k = k2; applyCam();
   }
-  function pointToWorld(cx, cy, el) {
-    const target = el || svgRef.current; if (!target) return [0, 0];
-    try { const m = target.getScreenCTM(); if (m) { const p = new DOMPoint(cx, cy).matrixTransform(m.inverse()); return [p.x, p.y]; } } catch (e) {}
-    const r = target.getBoundingClientRect(), cam = S.current.cam;
-    const vw = VIEW_W / cam.k, vh = VIEW_H / cam.k;
-    const s = Math.min(r.width / vw, r.height / vh);
-    return [cam.x + (cx - r.left - (r.width - vw * s) / 2) / s, cam.y + (cy - r.top - (r.height - vh * s) / 2) / s];
-  }
   function zoomAtClient(cx, cy, f) { const [wx, wy] = pointToWorld(cx, cy); zoomAtWorld(wx, wy, f); }
-  function worldPerPx() {
-    const el = svgRef.current; if (!el) return 1;
-    const r = el.getBoundingClientRect(), cam = S.current.cam;
-    return Math.min(r.width / (VIEW_W / cam.k), r.height / (VIEW_H / cam.k)) || 1;
+  function smoothWheelZoom(cx, cy, factor) {
+    if (camAnimRef.current) { cancelAnimationFrame(camAnimRef.current); camAnimRef.current = null; }
+    const r = getSvgRect(true);
+    const tgt = wheelTargetRef.current || { ...S.current.cam };
+    const [wx, wy] = clientToWorldWithCam(cx, cy, tgt, r);
+    const k2 = L.clamp(tgt.k * factor, K_MIN, K_MAX);
+    const ratio = tgt.k / k2;
+    tgt.x = wx - (wx - tgt.x) * ratio;
+    tgt.y = wy - (wy - tgt.y) * ratio;
+    tgt.k = k2;
+    clampCam(tgt);
+    wheelTargetRef.current = tgt;
+    if (!wheelRafRef.current) {
+      wheelLastTsRef.current = performance.now();
+      const loop = (now) => {
+        const target = wheelTargetRef.current;
+        if (!target) { wheelRafRef.current = null; return; }
+        markCamMoving();
+        const dt = Math.min(0.05, Math.max(0.004, (now - wheelLastTsRef.current) / 1000));
+        wheelLastTsRef.current = now;
+        const alpha = 1 - Math.exp(-dt * 26);
+        const cam = S.current.cam;
+        cam.x += (target.x - cam.x) * alpha;
+        cam.y += (target.y - cam.y) * alpha;
+        cam.k += (target.k - cam.k) * alpha;
+        const done = Math.abs(target.k - cam.k) < 0.0005 && Math.abs(target.x - cam.x) < 0.15 && Math.abs(target.y - cam.y) < 0.15;
+        if (done) {
+          cam.x = target.x; cam.y = target.y; cam.k = target.k;
+          applyCam();
+          wheelTargetRef.current = null;
+          wheelRafRef.current = null;
+          return;
+        }
+        applyCam();
+        wheelRafRef.current = requestAnimationFrame(loop);
+      };
+      wheelRafRef.current = requestAnimationFrame(loop);
+    }
   }
-  function toggleSnap() { S.current.snap = !S.current.snap; setSnapUi(S.current.snap); onToast('Grid snap ' + (S.current.snap ? 'on (5 units)' : 'off')); }
+  function worldPerPx() {
+    const r = getSvgRect(true); if (!r) return 1;
+    const cam = S.current.cam;
+    return (Math.min(r.width / VIEW_W, r.height / VIEW_H) * cam.k) || 1;
+  }
+  function toggleSnap() { S.current.snap = !S.current.snap; setSnapUi(S.current.snap); onToast('Grid snap ' + (S.current.snap ? 'on' : 'off')); }
+  function zoomCentre(f) {
+    const cam = wheelTargetRef.current || S.current.cam;
+    const cx = cam.x + VIEW_W / cam.k / 2, cy = cam.y + VIEW_H / cam.k / 2;
+    const k2 = L.clamp(cam.k * f, K_MIN, K_MAX);
+    animateCamTo({ k: k2, x: cx - VIEW_W / k2 / 2, y: cy - VIEW_H / k2 / 2 }, true);
+  }
+  function setZoomExact(k2) {
+    const cam = S.current.cam;
+    const cx = cam.x + VIEW_W / cam.k / 2, cy = cam.y + VIEW_H / cam.k / 2;
+    animateCamTo({ k: k2, x: cx - VIEW_W / k2 / 2, y: cy - VIEW_H / k2 / 2 }, true);
+  }
+  function resetCam() { animateCamTo({ x: 0, y: 0, k: 1 }, true); }
+  function fitView(pad = 50, animate = true) {
+    const insts = S.current.instances;
+    if (!insts.length) { animateCamTo({ x: 0, y: 0, k: 1 }, animate); return; }
+    let minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+    insts.forEach((i) => { const d = effDims(i); minX = Math.min(minX, i.x); minY = Math.min(minY, i.y); maxX = Math.max(maxX, i.x + d.w); maxY = Math.max(maxY, i.y + d.h); });
+    const bw = Math.max(60, maxX - minX), bh = Math.max(60, maxY - minY);
+    const k = L.clamp(Math.min(VIEW_W / (bw + 2 * pad), VIEW_H / (bh + 2 * pad)), K_MIN, 1.8);
+    animateCamTo({ k, x: (minX + maxX) / 2 - VIEW_W / k / 2, y: (minY + maxY) / 2 - VIEW_H / k / 2 }, animate);
+  }
+  function centerOnInstance(inst) {
+    if (!inst) { fitView(); return; }
+    const d = effDims(inst);
+    const k = Math.max(S.current.cam.k, 1.0);
+    animateCamTo({ k, x: inst.x + d.w / 2 - VIEW_W / k / 2, y: inst.y + d.h / 2 - VIEW_H / k / 2 }, true);
+  }
+  function centreCamAt(wx, wy) { cancelCamAnim(); markCamMoving(); const cam = S.current.cam; cam.x = wx - VIEW_W / cam.k / 2; cam.y = wy - VIEW_H / cam.k / 2; applyCam(); }
   function onMmDown(e) {
     const [wx, wy] = pointToWorld(e.clientX, e.clientY, minimapRef.current);
     centreCamAt(wx, wy);
@@ -822,40 +1242,97 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     centreCamAt(wx, wy);
   }
   function endMm(e) { if (mmDragRef.current === e.pointerId) mmDragRef.current = null; }
-  function zoomCentre(f) { const cam = S.current.cam; zoomAtWorld(cam.x + VIEW_W / cam.k / 2, cam.y + VIEW_H / cam.k / 2, f); }
-  function resetCam() { S.current.cam = { x: 0, y: 0, k: 1 }; applyCam(); }
-  function reset100Centre() { const cam = S.current.cam; zoomAtWorld(cam.x + VIEW_W / cam.k / 2, cam.y + VIEW_H / cam.k / 2, 1 / cam.k); }
-  function fitView(pad = 40) {
-    const insts = S.current.instances;
-    if (!insts.length) { resetCam(); return; }
-    let minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
-    insts.forEach((i) => { const d = effDims(i); minX = Math.min(minX, i.x); minY = Math.min(minY, i.y); maxX = Math.max(maxX, i.x + d.w); maxY = Math.max(maxY, i.y + d.h); });
-    const bw = Math.max(50, maxX - minX), bh = Math.max(50, maxY - minY);
-    const k = L.clamp(Math.min(VIEW_W / (bw + 2 * pad), VIEW_H / (bh + 2 * pad)), K_MIN, K_MAX);
-    S.current.cam = { k, x: (minX + maxX) / 2 - VIEW_W / k / 2, y: (minY + maxY) / 2 - VIEW_H / k / 2 };
-    applyCam();
-  }
   function paintMinimap() {
     const mm = minimapRef.current; if (!mm) return;
     const st2 = S.current;
-    // BS H1: frame the minimap on content ∪ current viewport so low zoom stays usable.
     try {
       const cam = st2.cam;
       let x0 = cam.x, y0 = cam.y, x1 = cam.x + VIEW_W / cam.k, y1 = cam.y + VIEW_H / cam.k;
       st2.instances.forEach((i) => { const d = effDims(i); x0 = Math.min(x0, i.x); y0 = Math.min(y0, i.y); x1 = Math.max(x1, i.x + d.w); y1 = Math.max(y1, i.y + d.h); });
       const padX = (x1 - x0) * 0.08 + 20, padY = (y1 - y0) * 0.08 + 20;
-      if (!mmDragRef.current) mm.setAttribute('viewBox', `${(x0 - padX).toFixed(1)} ${(y0 - padY).toFixed(1)} ${(x1 - x0 + padX * 2).toFixed(1)} ${(y1 - y0 + padY * 2).toFixed(1)}`); // PB4: freeze frame during minimap drag
+      if (!mmDragRef.current) mm.setAttribute('viewBox', `${(x0 - padX).toFixed(1)} ${(y0 - padY).toFixed(1)} ${(x1 - x0 + padX * 2).toFixed(1)} ${(y1 - y0 + padY * 2).toFixed(1)}`);
     } catch (e) {}
     const comps = mm.querySelector('#mm-comps'); const wires = mm.querySelector('#mm-wires');
-    if (comps) comps.innerHTML = st2.instances.map((i) => { const d = effDims(i); const sel = st2.selected === i.id; const fill = PCB_BODY[i.slug] || 'var(--surface-2)'; return `<rect x="${i.x}" y="${i.y}" width="${d.w}" height="${d.h}" rx="18" fill="${fill}" stroke="${sel ? '#fff' : 'rgba(128,128,128,.5)'}" stroke-width="1.5" vector-effect="non-scaling-stroke" opacity="0.9" pointer-events="none"/>`; }).join('');
-    if (wires) wires.innerHTML = st2.wires.map((w) => { const a = instById(w.a.inst), b = instById(w.b.inst); if (!a || !b) return ''; const pa = pinPosOf(a, w.a.pin), pb = pinPosOf(b, w.b.pin); const ni = st2.nets ? st2.nets.netOf(w.a.inst, w.a.pin) : -1; const vv = ni >= 0 && st2.nets.list[ni] ? st2.nets.list[ni].volts : null; return `<line x1="${pa[0]}" y1="${pa[1]}" x2="${pb[0]}" y2="${pb[1]}" stroke="${wireColor(vv, st2.short)}" stroke-width="1.25" vector-effect="non-scaling-stroke" opacity="0.75" pointer-events="none"/>`; }).join('');
+    if (comps) comps.innerHTML = st2.instances.map((i) => {
+      const d = effDims(i); const sel = st2.selected === i.id;
+      const fill = pcbFillOf(bySlug.get(i.slug)) || 'var(--surface-2)';
+      return `<rect x="${i.x}" y="${i.y}" width="${d.w}" height="${d.h}" rx="12" fill="${fill}" stroke="${sel ? '#fff' : 'rgba(255,255,255,.35)'}" stroke-width="1.5" vector-effect="non-scaling-stroke" opacity="0.92" pointer-events="none"/>`;
+    }).join('');
+    if (wires) wires.innerHTML = st2.wires.map((w) => {
+      const a = instById(w.a.inst), b = instById(w.b.inst); if (!a || !b) return '';
+      const pa = pinPosOf(a, w.a.pin), pb = pinPosOf(b, w.b.pin);
+      if (w.waypoints && w.waypoints.length) {
+        const pts = [pa, ...w.waypoints, pb].map((p) => `${p[0]},${p[1]}`).join(' ');
+        return `<polyline points="${pts}" fill="none" stroke="${w.color || '#30D158'}" stroke-width="1.35" vector-effect="non-scaling-stroke" opacity="0.88" pointer-events="none"/>`;
+      }
+      return `<line x1="${pa[0]}" y1="${pa[1]}" x2="${pb[0]}" y2="${pb[1]}" stroke="${w.color || '#30D158'}" stroke-width="1.35" vector-effect="non-scaling-stroke" opacity="0.88" pointer-events="none"/>`;
+    }).join('');
   }
-  function centreCamAt(wx, wy) { const cam = S.current.cam; cam.x = wx - VIEW_W / cam.k / 2; cam.y = wy - VIEW_H / cam.k / 2; applyCam(); }
+
+  function switchTool(next) {
+    setToolMode(next);
+    S.current.toolMode = next;
+    S.current.holeMode = next === 'hole';
+    paintDynamic();
+  }
+
+  /* ---------- resizable left & right studio sidebars ---------- */
+  function startPartsResize(e) {
+    e.preventDefault();
+    const handle = e.currentTarget;
+    handle.classList.add('dragging');
+    document.body.style.cursor = 'col-resize';
+    partsResizeRef.current = { startX: e.clientX, startW: partsWidth };
+    const onMove = (ev) => {
+      if (!partsResizeRef.current) return;
+      const next = Math.round(L.clamp(partsResizeRef.current.startW + (ev.clientX - partsResizeRef.current.startX), 190, 460));
+      setPartsWidth(next);
+      svgRectRef.current = null;
+    };
+    const onUp = () => {
+      handle.classList.remove('dragging');
+      document.body.style.cursor = '';
+      if (partsResizeRef.current) {
+        setPartsWidth((w) => { try { localStorage.setItem('schemarick:parts-w', String(w)); } catch (err) {} return w; });
+      }
+      partsResizeRef.current = null;
+      svgRectRef.current = null;
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  }
+  function startRightResize(e) {
+    e.preventDefault();
+    const handle = e.currentTarget;
+    handle.classList.add('dragging');
+    document.body.style.cursor = 'col-resize';
+    rightResizeRef.current = { startX: e.clientX, startW: rightWidth };
+    const onMove = (ev) => {
+      if (!rightResizeRef.current) return;
+      const next = Math.round(L.clamp(rightResizeRef.current.startW + (rightResizeRef.current.startX - ev.clientX), 270, 680));
+      setRightWidth(next);
+      svgRectRef.current = null;
+    };
+    const onUp = () => {
+      handle.classList.remove('dragging');
+      document.body.style.cursor = '';
+      if (rightResizeRef.current) {
+        setRightWidth((w) => { try { localStorage.setItem('schemarick:right-w', String(w)); } catch (err) {} return w; });
+      }
+      rightResizeRef.current = null;
+      svgRectRef.current = null;
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  }
 
   /* ---------- init ---------- */
   useEffect(() => {
     mountedRef.current = true;
-    const st = S.current;
     let ok = false;
     if (shareState) {
       try {
@@ -870,8 +1347,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     }
     if (!ok && addSlug && bySlug.has(addSlug)) {
       loadPreset(D.PRESETS[0]); ok = true;
-      const inst = newInstance(addSlug, 620, 300, {});
-      if (inst) { selectInstance(inst.id); onToast('Added ' + bySlug.get(addSlug).name + ' — click a pin, then another pin to wire.'); }
+      const inst = newInstance(addSlug, 620, 260, {});
+      if (inst) { selectInstance(inst.id); onToast('Added ' + bySlug.get(addSlug).name + ' — click two pins to wire.'); }
     }
     if (!ok && !addSlug && !presetId) {
       try {
@@ -880,7 +1357,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           const saved = JSON.parse(raw);
           if (saved && Array.isArray(saved.instances) && saved.instances.length) {
             ok = loadCircuitData(saved, 'autosaved circuit');
-            if (ok) onToast('Restored your last circuit — Reset for a starter preset.');
+            if (ok) onToast('Restored your last circuit.');
           }
         }
       } catch (e) {}
@@ -889,28 +1366,45 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     tick(false);
     applyCam();
     let autoTimer = null;
-    if (presetId && !tutor && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) { // CJ: tutor waits for the learner to press Run
+    if (presetId && !tutor && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       autoTimer = setTimeout(() => { if (mountedRef.current) startSim(); }, 350);
     }
-    return () => { mountedRef.current = false; if (autoTimer) clearTimeout(autoTimer); stopSim(); };
+    return () => { mountedRef.current = false; cancelCamAnim(); if (camIdleTimerRef.current) clearTimeout(camIdleTimerRef.current); if (autoTimer) clearTimeout(autoTimer); stopSim(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /* wheel zoom (native non-passive so the page doesn't zoom) */
+  /* silky wheel zoom & trackpad pinch */
   useEffect(() => {
     const svg = svgRef.current; if (!svg) return;
-    const h = (e) => { e.preventDefault(); const normF = e.deltaMode === 1 ? 0.05 : e.deltaMode === 2 ? 0.5 : 0.0015; zoomAtClient(e.clientX, e.clientY, Math.exp(-e.deltaY * normF)); };
+    const onResize = () => { svgRectRef.current = null; };
+    const h = (e) => {
+      e.preventDefault();
+      setCtxMenu(null);
+      // Trackpad pinch sets ctrlKey=true with smaller deltaY; normalize smoothly
+      const normF = e.ctrlKey ? 0.0085 : (e.deltaMode === 1 ? 0.045 : e.deltaMode === 2 ? 0.45 : 0.0018);
+      const clampedDy = L.clamp(e.deltaY, -240, 240);
+      smoothWheelZoom(e.clientX, e.clientY, Math.exp(-clampedDy * normF));
+    };
     svg.addEventListener('wheel', h, { passive: false });
-    return () => svg.removeEventListener('wheel', h);
+    window.addEventListener('resize', onResize);
+    let ro = null;
+    if (typeof ResizeObserver === 'function') {
+      ro = new ResizeObserver(onResize);
+      ro.observe(svg);
+    }
+    return () => { svg.removeEventListener('wheel', h); window.removeEventListener('resize', onResize); if (ro) ro.disconnect(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /* delete key + camera keys (component-mounted only) */
+  /* keyboard shortcuts */
   useEffect(() => {
     const onKey = (e) => {
       const ae = document.activeElement; const tag = (ae && ae.tagName) || '';
       const typing = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || (ae && ae.isContentEditable);
-      if (e.key === 'Escape' && S.current.pendingPin) { S.current.pendingPin = null; paintDynamic(); setBump((b) => b + 1); onToast('Wiring cancelled.'); return; }
+      if (e.key === 'Escape') {
+        setFileMenuOpen(false); setZoomMenuOpen(false); setCtxMenu(null);
+        if (S.current.pendingPin) { cancelWiring(); return; }
+      }
       if (e.code === 'Space' && !typing && tag !== 'BUTTON' && !(ae && ae.classList && ae.classList.contains && (ae.classList.contains('pin') || ae.classList.contains('comp-body')))) {
         if (!e.repeat) { spaceRef.current = true; e.preventDefault(); }
         return;
@@ -918,51 +1412,193 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       if (typing) return;
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
+      if (e.key === 'v' || e.key === 'V') { switchTool('select'); return; }
+      if (e.key === 'h' || e.key === 'H') { switchTool('pan'); return; }
+      if (e.key === 'b' || e.key === 'B') { switchTool(S.current.toolMode === 'hole' ? 'select' : 'hole'); return; }
       if (e.key === 'r' || e.key === 'R') { if (S.current.selected) rotateInstance(S.current.selected, e.shiftKey ? -1 : 1); return; }
       if (e.key === 'g' || e.key === 'G') { toggleSnap(); return; }
       if (e.key === '+' || e.key === '=') { zoomCentre(1.25); return; }
       if (e.key === '-' || e.key === '_') { zoomCentre(1 / 1.25); return; }
-      if (e.key === '0') { reset100Centre(); return; }
+      if (e.key === '0') { setZoomExact(1); return; }
       if (e.key === 'f' || e.key === 'F') { fitView(); return; }
+      if (e.key === 'c' || e.key === 'C') { centerOnInstance(instById(S.current.selected)); return; }
       if (e.key !== 'Delete' && e.key !== 'Backspace') return;
       const st = S.current;
-      if (st.selWire != null && st.wires[st.selWire]) { pushUndo(); st.wires.splice(st.selWire, 1); st.selWire = null; tick(false); onToast('Wire deleted — Ctrl+Z to undo.'); }
-      else if (st.selected) {
-        const id = st.selected;
-        pushUndo();
-        st.instances = st.instances.filter((i) => i.id !== id);
-        st.wires = st.wires.filter((w) => w.a.inst !== id && w.b.inst !== id);
-        st.selected = null; setSelectedId(null);
-        tick(false); onToast('Part deleted — Ctrl+Z to undo.');
+      if (st.pendingPin && e.key === 'Backspace') {
+        e.preventDefault();
+        if (st.pendingWaypoints.length) undoLastCheckpoint();
+        else cancelWiring();
+        return;
+      }
+      if (st.selWire != null && st.wires[st.selWire]) {
+        deleteWireByIdx(st.selWire);
+      } else if (st.selected) {
+        deleteInstanceById(st.selected);
       }
     };
     const onKeyUp = (e) => { if (e.code === 'Space') spaceRef.current = false; };
-    const onBlur = () => { spaceRef.current = false; pointersRef.current.clear(); pinchRef.current = null; panRef.current = null; dragRef.current = null; };
-    const onWinPointerEnd = (e) => { pointersRef.current.delete(e.pointerId); if (mmDragRef.current === e.pointerId) mmDragRef.current = null; }; // PB4 P0: prune leaked pointers even when up lands outside the SVG
+    const onBlur = () => { spaceRef.current = false; pointersRef.current.clear(); pinchRef.current = null; panRef.current = null; dragRef.current = null; cpDragRef.current = null; setCtxMenu(null); };
+    const onWinPointerEnd = (e) => { pointersRef.current.delete(e.pointerId); if (mmDragRef.current === e.pointerId) mmDragRef.current = null; };
     document.addEventListener('keydown', onKey);
     document.addEventListener('keyup', onKeyUp);
     window.addEventListener('blur', onBlur);
     window.addEventListener('pointerup', onWinPointerEnd);
     window.addEventListener('pointercancel', onWinPointerEnd);
-    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('keyup', onKeyUp); window.removeEventListener('blur', onBlur); window.removeEventListener('pointerup', onWinPointerEnd); window.removeEventListener('pointercancel', onWinPointerEnd); };
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+      window.removeEventListener('pointerup', onWinPointerEnd);
+      window.removeEventListener('pointercancel', onWinPointerEnd);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /* ---------- wire checkpoint & studio action helpers ---------- */
+  function cancelWiring(silent) {
+    S.current.pendingPin = null;
+    S.current.pendingWaypoints = [];
+    paintDynamic();
+    setBump((b) => b + 1);
+    if (!silent) onToast('Wiring cancelled.');
+  }
+  function placePendingCheckpoint(rawPt) {
+    const st = S.current;
+    if (!st.pendingPin) return;
+    const inst = instById(st.pendingPin.inst);
+    if (!inst) return;
+    const p0 = pinPosOf(inst, st.pendingPin.pin);
+    const anchor = st.pendingWaypoints.length ? st.pendingWaypoints[st.pendingWaypoints.length - 1] : p0;
+    const { pt } = snapCheckpoint(rawPt, anchor);
+    if (Math.hypot(pt[0] - anchor[0], pt[1] - anchor[1]) < 6) return;
+    if (st.pendingWaypoints.length >= 24) { onToast('Max 24 checkpoints per wire.'); return; }
+    st.pendingWaypoints.push(pt);
+    paintWires();
+    setBump((b) => b + 1);
+  }
+  function undoLastCheckpoint() {
+    const st = S.current;
+    if (!st.pendingWaypoints.length) return;
+    st.pendingWaypoints.pop();
+    paintWires();
+    setBump((b) => b + 1);
+  }
+  function addCheckpointToWire(wi, wx, wy) {
+    const st = S.current;
+    const w = st.wires[wi]; if (!w) return;
+    const a = instById(w.a.inst), b = instById(w.b.inst); if (!a || !b) return;
+    const pa = pinPosOf(a, w.a.pin), pb = pinPosOf(b, w.b.pin);
+    const wps = w.waypoints ? w.waypoints.slice() : [];
+    if (wps.length >= 24) { onToast('Max 24 checkpoints per wire.'); return; }
+    const chain = [pa, ...wps, pb];
+    let bestIdx = wps.length, bestDist = Infinity;
+    for (let i = 0; i < chain.length - 1; i++) {
+      const [x1, y1] = chain[i], [x2, y2] = chain[i + 1];
+      const dx = x2 - x1, dy = y2 - y1, len2 = dx * dx + dy * dy || 1;
+      const t = L.clamp(((wx - x1) * dx + (wy - y1) * dy) / len2, 0, 1);
+      const dist = Math.hypot(wx - (x1 + t * dx), wy - (y1 + t * dy));
+      if (dist < bestDist) { bestDist = dist; bestIdx = i; }
+    }
+    const { pt } = snapCheckpoint([wx, wy], chain[bestIdx], chain[bestIdx + 1]);
+    pushUndo();
+    wps.splice(bestIdx, 0, pt);
+    w.waypoints = wps;
+    st.selWire = wi; st.selected = null; setSelectedId(null);
+    paintDynamic(); paintMinimap(); scheduleAutosave(false); setBump((b) => b + 1);
+    onToast('Checkpoint added — drag handle to adjust.');
+  }
+  function removeWireCheckpoint(wi, ci) {
+    const st = S.current;
+    const w = st.wires[wi];
+    if (!w || !w.waypoints || ci < 0 || ci >= w.waypoints.length) return;
+    pushUndo();
+    w.waypoints.splice(ci, 1);
+    if (!w.waypoints.length) delete w.waypoints;
+    paintDynamic(); paintMinimap(); scheduleAutosave(false); setBump((b) => b + 1);
+    onToast('Checkpoint removed.');
+  }
+  function resetWireRoute(wi) {
+    const st = S.current;
+    const w = st.wires[wi];
+    if (!w || !w.waypoints || !w.waypoints.length) return;
+    pushUndo();
+    delete w.waypoints;
+    paintDynamic(); paintMinimap(); scheduleAutosave(false); setBump((b) => b + 1);
+    onToast('Wire route reset to straight auto-path.');
+  }
+  function deleteWireByIdx(wi) {
+    const st = S.current;
+    if (wi == null || !st.wires[wi]) return;
+    pushUndo();
+    st.wires.splice(wi, 1);
+    if (st.selWire === wi) st.selWire = null;
+    else if (st.selWire != null && st.selWire > wi) st.selWire--;
+    tick(false); setBump((b) => b + 1); onToast('Wire deleted — ⌘Z to undo.');
+  }
+  function deleteInstanceById(id) {
+    const st = S.current;
+    if (!instById(id)) return;
+    pushUndo();
+    st.instances = st.instances.filter((i) => i.id !== id);
+    st.wires = st.wires.filter((w) => w.a.inst !== id && w.b.inst !== id);
+    if (st.selected === id) { st.selected = null; setSelectedId(null); }
+    if (st.pendingPin && st.pendingPin.inst === id) { st.pendingPin = null; st.pendingWaypoints = []; }
+    st.selWire = null;
+    tick(false); setBump((b) => b + 1); onToast('Part deleted — ⌘Z to undo.');
+  }
+  function duplicateInstanceById(id) {
+    const inst = instById(id); if (!inst) return;
+    pushUndo();
+    const copy = newInstance(inst.slug, inst.x + 36, inst.y + 36, JSON.parse(JSON.stringify(inst.params)), inst.k + '_' + S.current.counter, inst.rot || 0);
+    if (copy) { selectInstance(copy.id); tick(false); onToast('Duplicated ' + inst.k + '.'); }
+  }
+  function disconnectPartWires(id) {
+    const st = S.current;
+    const before = st.wires.length;
+    const next = st.wires.filter((w) => w.a.inst !== id && w.b.inst !== id);
+    if (next.length === before) { onToast('No wires attached to this part.'); return; }
+    pushUndo();
+    st.wires = next; st.selWire = null;
+    tick(false); setBump((b) => b + 1);
+    onToast(`Disconnected ${before - next.length} wire${before - next.length === 1 ? '' : 's'}.`);
+  }
+  function disconnectPinWires(instId, pinId) {
+    const st = S.current;
+    const before = st.wires.length;
+    const next = st.wires.filter((w) => !((w.a.inst === instId && w.a.pin === pinId) || (w.b.inst === instId && w.b.pin === pinId)));
+    if (next.length === before) return;
+    pushUndo();
+    st.wires = next; st.selWire = null;
+    tick(false); setBump((b) => b + 1);
+    onToast(`Removed ${before - next.length} wire${before - next.length === 1 ? '' : 's'} from pin.`);
+  }
+  function openContextMenuAt(clientX, clientY, hit) {
+    const wrap = canvasWrapRef.current;
+    const r = wrap ? wrap.getBoundingClientRect() : { left: 0, top: 0, width: 960, height: 600 };
+    const menuW = hit.kind === 'canvas' ? 242 : 228;
+    const menuH = hit.kind === 'canvas' ? 350 : hit.kind === 'comp' ? 310 : hit.kind === 'wire' ? 248 : 190;
+    const x = L.clamp(Math.round(clientX - r.left), 8, Math.max(8, Math.round(r.width - menuW - 8)));
+    const y = L.clamp(Math.round(clientY - r.top), 8, Math.max(8, Math.round(r.height - menuH - 8)));
+    setFileMenuOpen(false); setZoomMenuOpen(false); setShortcutsOpen(false);
+    setCtxMenu({ ...hit, x, y });
+  }
+
   /* ---------- pointer interaction ---------- */
   function svgPoint(e) { return pointToWorld(e.clientX, e.clientY); }
-  // BU P2-2: one validator for every wiring entry point. Returns a reason string, or null on success.
-  function tryAddWire(A, B) {
+  function tryAddWire(A, B, waypoints) {
     const st = S.current;
     if (A.inst === B.inst && A.pin === B.pin) return 'Pick two different pins.';
     const ia = instById(A.inst), ib = instById(B.inst);
     if (ia && ib && ia.id === ib.id && ia.slug === 'breadboard-830') {
       const sa = L.bbStripKey(A.pin), sb = L.bbStripKey(B.pin);
-      if (sa && sa === sb) return 'Those holes are already the same strip — no wire needed.';
+      if (sa && sa === sb) return 'Those holes share the same strip — no wire needed.';
     }
     const dup = st.wires.some((w) => (w.a.inst === A.inst && w.a.pin === A.pin && w.b.inst === B.inst && w.b.pin === B.pin) || (w.b.inst === A.inst && w.b.pin === A.pin && w.a.inst === B.inst && w.a.pin === B.pin));
-    if (dup) return 'Those two are already wired.';
+    if (dup) return 'Those pins are already wired.';
     pushUndo();
-    st.wires.push({ a: A, b: B });
+    const wireObj = { a: A, b: B, color: activeWireColorRef.current || '#30D158' };
+    if (waypoints && waypoints.length) wireObj.waypoints = waypoints.map((p) => [Math.round(p[0]), Math.round(p[1])]);
+    st.wires.push(wireObj);
     try { evaluateTutor(); } catch (e) {}
     return null;
   }
@@ -970,14 +1606,15 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const st = S.current;
     if (!st.pendingPin) {
       st.pendingPin = { inst: instId, pin: pinId };
-      const inst = instById(instId);
-      onToast('Wiring from ' + (inst ? inst.k : instId) + ':' + pinId + ' — click a target pin (Esc cancels)');
+      st.pendingWaypoints = [];
+      st.selWire = null;
     } else {
       if (!(st.pendingPin.inst === instId && st.pendingPin.pin === pinId)) {
-        const reason = tryAddWire(st.pendingPin, { inst: instId, pin: pinId });
+        const reason = tryAddWire(st.pendingPin, { inst: instId, pin: pinId }, st.pendingWaypoints);
         if (reason) onToast(reason);
       }
       st.pendingPin = null;
+      st.pendingWaypoints = [];
       tick(false);
     }
     paintDynamic();
@@ -985,45 +1622,82 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   }
   function onSvgPointerDown(e) {
     const st = S.current;
-    if (e.pointerType === 'mouse' && e.button > 1 && e.button !== 1) return; // PB4: right-click never starts gestures
+    setFileMenuOpen(false); setZoomMenuOpen(false); setCtxMenu(null);
+    cancelCamAnim();
     pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    try { svgRef.current.setPointerCapture(e.pointerId); } catch (err) {} // PB4 P0: capture EVERY pointer (pin/wire/hole branches leak → phantom pinch)
+    try { svgRef.current.setPointerCapture(e.pointerId); } catch (err) {}
     const pts = [...pointersRef.current.values()];
     if (pts.length === 2) {
-      if (dragRef.current && dragRef.current.moved && dragRef.current.snapshot) pushUndo(dragRef.current.snapshot); // PB4: drag→pinch commits its undo
-      dragRef.current = null; panRef.current = null;
+      if (dragRef.current && dragRef.current.moved && dragRef.current.snapshot) pushUndo(dragRef.current.snapshot);
+      dragRef.current = null; cpDragRef.current = null; panRef.current = null;
       pinchRef.current = { prevD: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1, prevMidX: (pts[0].x + pts[1].x) / 2, prevMidY: (pts[0].y + pts[1].y) / 2 };
-      try { svgRef.current.setPointerCapture(e.pointerId); } catch (err) {}
       return;
     }
     if (pts.length > 2) return;
-    if (spaceRef.current || e.button === 1) {
-      panRef.current = { pointerId: e.pointerId, lastX: e.clientX, lastY: e.clientY, sx: e.clientX, sy: e.clientY, moved: true, bg: false };
-      try { svgRef.current.setPointerCapture(e.pointerId); } catch (err) {}
+    // Right-click: open smart Studio context menu on tap, or pan smoothly on drag (>4px)
+    if (e.button === 2) {
+      const [wx, wy] = svgPoint(e);
+      const cpEl = e.target.closest('.wire-cp-handle');
+      const pinEl = !cpEl && e.target.closest('.pin');
+      const wireEl = !cpEl && !pinEl && e.target.closest('.wire-hit, .wire');
+      const compEl = !cpEl && !pinEl && !wireEl && e.target.closest('.comp-body');
+      let hit;
+      if (cpEl) hit = { kind: 'cp', wireIdx: +cpEl.getAttribute('data-cp-wire'), cpIdx: +cpEl.getAttribute('data-cp-idx'), wx, wy };
+      else if (pinEl) hit = { kind: 'pin', instId: pinEl.getAttribute('data-pin-inst'), pinId: pinEl.getAttribute('data-pin-id'), wx, wy };
+      else if (st.pendingPin) hit = { kind: 'wiring', wx, wy };
+      else if (wireEl) hit = { kind: 'wire', wireIdx: +wireEl.getAttribute('data-wire'), wx, wy };
+      else if (compEl) hit = { kind: 'comp', instId: compEl.getAttribute('data-inst'), wx, wy };
+      else hit = { kind: 'canvas', wx, wy };
+      panRef.current = { pointerId: e.pointerId, lastX: e.clientX, lastY: e.clientY, sx: e.clientX, sy: e.clientY, moved: false, bg: false, rightClick: true, hit };
       return;
+    }
+    // Pan via Space-drag, middle-mouse, or Hand tool
+    if (spaceRef.current || e.button === 1 || st.toolMode === 'pan') {
+      panRef.current = { pointerId: e.pointerId, lastX: e.clientX, lastY: e.clientY, sx: e.clientX, sy: e.clientY, moved: true, bg: false };
+      return;
+    }
+    // Drag existing wire checkpoint handle
+    const cpEl = e.target.closest('.wire-cp-handle');
+    if (cpEl) {
+      const wi = +cpEl.getAttribute('data-cp-wire');
+      const ci = +cpEl.getAttribute('data-cp-idx');
+      if (st.wires[wi] && st.wires[wi].waypoints && st.wires[wi].waypoints[ci]) {
+        cpDragRef.current = { wi, ci, pointerId: e.pointerId, moved: false, snapshot: snapshotCircuit() };
+        return;
+      }
     }
     const pinEl = e.target.closest('.pin');
     if (pinEl) { togglePin(pinEl.getAttribute('data-pin-inst'), pinEl.getAttribute('data-pin-id')); return; }
+    // While wiring: allow breadboard hole completion, otherwise drop a clean midway checkpoint anywhere
+    if (st.pendingPin) {
+      const compElW = e.target.closest('.comp-body');
+      if (compElW) {
+        const id = compElW.getAttribute('data-inst'); const inst = instById(id);
+        if (inst && inst.slug === 'breadboard-830' && !inst.rot) {
+          const pt0 = svgPoint(e);
+          const hole = L.bbNearestHole(pt0[0] - inst.x, pt0[1] - inst.y, Math.max(8, 12 / worldPerPx()));
+          if (hole) { selectInstance(id); togglePin(id, hole); return; }
+        }
+      }
+      placePendingCheckpoint(svgPoint(e));
+      return;
+    }
     const wireEl = e.target.closest('.wire-hit, .wire');
-    if (wireEl) { st.selWire = +wireEl.getAttribute('data-wire'); st.selected = null; setSelectedId(null); paintDynamic(); return; }
+    if (wireEl) { st.selWire = +wireEl.getAttribute('data-wire'); st.selected = null; setSelectedId(null); paintDynamic(); setBump((b) => b + 1); return; }
     const compEl = e.target.closest('.comp-body');
     if (compEl) {
       const id = compEl.getAttribute('data-inst'); const inst = instById(id);
       if (inst.slug === 'breadboard-830' && !inst.rot) {
         const pt0 = svgPoint(e);
-        const hole = L.bbNearestHole(pt0[0] - inst.x, pt0[1] - inst.y, Math.max(8, 12 / worldPerPx())); // BU P1-2: ~12px screen tolerance at any zoom
-        // Hole wiring is explicit: hole mode, a pending wire, or Alt-click. Normal drag selects/moves.
-        if (hole && (holeMode || st.pendingPin || e.altKey)) { selectInstance(id); togglePin(id, hole); return; }
+        const hole = L.bbNearestHole(pt0[0] - inst.x, pt0[1] - inst.y, Math.max(8, 12 / worldPerPx()));
+        if (hole && (st.toolMode === 'hole' || e.altKey)) { selectInstance(id); togglePin(id, hole); return; }
       }
       selectInstance(id);
       const pt = svgPoint(e);
       dragRef.current = { id, dx: pt[0] - inst.x, dy: pt[1] - inst.y, pointerId: e.pointerId, moved: false, startX: pt[0], startY: pt[1], snapshot: snapshotCircuit() };
-      try { svgRef.current.setPointerCapture(e.pointerId); } catch (err) {}
       return;
     }
-    // background: pan candidate — deselect deferred to pointerup if it was really a click
     panRef.current = { pointerId: e.pointerId, lastX: e.clientX, lastY: e.clientY, sx: e.clientX, sy: e.clientY, moved: false, bg: true };
-    try { svgRef.current.setPointerCapture(e.pointerId); } catch (err) {}
   }
   function onSvgPointerMove(e) {
     const st = S.current;
@@ -1042,11 +1716,32 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     st.mouseXY = svgPoint(e);
     const pan = panRef.current;
     if (pan && e.pointerId === pan.pointerId) {
+      if (pan.rightClick && !pan.moved) {
+        if (Math.hypot(e.clientX - pan.sx, e.clientY - pan.sy) <= 4) return;
+        pan.moved = true;
+        pan.lastX = e.clientX; pan.lastY = e.clientY;
+      }
+      markCamMoving();
       const wpp = worldPerPx();
       st.cam.x -= (e.clientX - pan.lastX) / wpp; st.cam.y -= (e.clientY - pan.lastY) / wpp;
-      if (Math.hypot(e.clientX - (pan.sx != null ? pan.sx : pan.lastX), e.clientY - (pan.sy != null ? pan.sy : pan.lastY)) > 3) pan.moved = true; // PB4: cumulative, not per-event
+      if (Math.hypot(e.clientX - pan.sx, e.clientY - pan.sy) > 3) pan.moved = true;
       pan.lastX = e.clientX; pan.lastY = e.clientY; applyCam();
       if (st.pendingPin) paintWires();
+      return;
+    }
+    const cpd = cpDragRef.current;
+    if (cpd && e.pointerId === cpd.pointerId) {
+      const w = st.wires[cpd.wi];
+      if (!w || !w.waypoints || !w.waypoints[cpd.ci]) return;
+      const a = instById(w.a.inst), b = instById(w.b.inst);
+      const prevPt = cpd.ci > 0 ? w.waypoints[cpd.ci - 1] : (a ? pinPosOf(a, w.a.pin) : null);
+      const nextPt = cpd.ci < w.waypoints.length - 1 ? w.waypoints[cpd.ci + 1] : (b ? pinPosOf(b, w.b.pin) : null);
+      const { pt } = snapCheckpoint(st.mouseXY, prevPt, nextPt);
+      if (pt[0] !== w.waypoints[cpd.ci][0] || pt[1] !== w.waypoints[cpd.ci][1]) {
+        cpd.moved = true;
+        w.waypoints[cpd.ci] = pt;
+        paintWires();
+      }
       return;
     }
     const drag = dragRef.current;
@@ -1054,27 +1749,71 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       const inst = instById(drag.id); if (!inst) return;
       if (!drag.moved && Math.hypot(st.mouseXY[0] - drag.startX, st.mouseXY[1] - drag.startY) > 2) drag.moved = true;
       const snapF = st.snap ? (v) => Math.round(v / 5) * 5 : (v) => Math.round(v);
-      const ed = effDims(inst);
-      inst.x = L.clamp(snapF(st.mouseXY[0] - drag.dx), -60, 980 - ed.w);
-      inst.y = L.clamp(snapF(st.mouseXY[1] - drag.dy), -30, 620 - ed.h);
+      inst.x = L.clamp(snapF(st.mouseXY[0] - drag.dx), WORLD_MIN_X, WORLD_MAX_X);
+      inst.y = L.clamp(snapF(st.mouseXY[1] - drag.dy), WORLD_MIN_Y, WORLD_MAX_Y);
       const g = svgRef.current.querySelector(`[data-inst="${drag.id}"]`);
       if (g) g.setAttribute('transform', compTransform(inst));
       paintWires();
-    } else if (st.pendingPin) paintWires();
+      return;
+    }
+    if (st.pendingPin) paintWires();
+    // Live zero-rerender voltage probe readout on pin or wire hover
+    const pr = probeRef.current;
+    if (pr) {
+      const pinEl = e.target && e.target.closest ? e.target.closest('.pin') : null;
+      const wireEl = !pinEl && e.target && e.target.closest ? e.target.closest('.wire-hit, .wire') : null;
+      if (pinEl) {
+        const iid = pinEl.getAttribute('data-pin-inst'), pid = pinEl.getAttribute('data-pin-id');
+        const inst = instById(iid);
+        const def = inst && compDef(inst.slug);
+        const pObj = def && def.pins.find((p) => p.id === pid);
+        const ni = st.nets ? st.nets.netOf(iid, pid) : -1;
+        const v = ni >= 0 && st.nets.list[ni] ? st.nets.list[ni].volts : null;
+        const col = wireColor(v, st.short);
+        pr.innerHTML = `<span class="probe-dot" style="background:${col}"></span><b>${esc(inst ? inst.k : iid)}:${esc(pid)}</b>` +
+          (pObj && pObj.name && pObj.name !== pid ? ` <span class="probe-nm">${esc(pObj.name)}</span>` : '') +
+          ` <span class="probe-v mono" style="color:${col}">${v == null ? 'float' : v.toFixed(2) + ' V'}</span>`;
+        pr.classList.add('show');
+      } else if (wireEl) {
+        const wi = +wireEl.getAttribute('data-wire');
+        const w = st.wires[wi];
+        if (w) {
+          const ia = instById(w.a.inst), ib = instById(w.b.inst);
+          const ni = st.nets ? st.nets.netOf(w.a.inst, w.a.pin) : -1;
+          const v = ni >= 0 && st.nets.list[ni] ? st.nets.list[ni].volts : null;
+          const col = wireColor(v, st.short);
+          pr.innerHTML = `<span class="probe-dot" style="background:${col}"></span><b>${esc(ia ? ia.k : '?')}:${esc(w.a.pin)} → ${esc(ib ? ib.k : '?')}:${esc(w.b.pin)}</b> <span class="probe-v mono" style="color:${col}">${v == null ? 'float' : v.toFixed(2) + ' V'}</span>`;
+          pr.classList.add('show');
+        }
+      } else if (pr.classList.contains('show')) {
+        pr.classList.remove('show');
+      }
+    }
   }
   function endDrag(e) {
     const st = S.current;
     if (e && e.pointerId != null) pointersRef.current.delete(e.pointerId);
     if (pinchRef.current && pointersRef.current.size < 2) {
-      pinchRef.current = null; dragRef.current = null;
-      // PB4: surviving finger continues as a pan instead of going dead.
+      pinchRef.current = null; dragRef.current = null; cpDragRef.current = null;
       const survivor = [...pointersRef.current.entries()][0];
       panRef.current = survivor ? { pointerId: survivor[0], lastX: survivor[1].x, lastY: survivor[1].y, sx: survivor[1].x, sy: survivor[1].y, moved: true, bg: false } : null;
       paintWires(); return;
     }
+    const cpd = cpDragRef.current;
+    if (cpd && (!e || e.pointerId == null || e.pointerId === cpd.pointerId)) {
+      if (cpd.moved && cpd.snapshot) { pushUndo(cpd.snapshot); paintMinimap(); scheduleAutosave(false); }
+      cpDragRef.current = null; return;
+    }
     const pan = panRef.current;
     if (pan && (!e || e.pointerId == null || e.pointerId === pan.pointerId)) {
-      if (pan.bg && !pan.moved) { st.selected = null; st.selWire = null; setSelectedId(null); paintDynamic(); }
+      if (pan.rightClick && !pan.moved) {
+        const hit = pan.hit;
+        if (hit.kind === 'comp') selectInstance(hit.instId);
+        else if (hit.kind === 'wire' || hit.kind === 'cp') { st.selWire = hit.wireIdx; st.selected = null; setSelectedId(null); paintDynamic(); setBump((b) => b + 1); }
+        openContextMenuAt(pan.sx, pan.sy, hit);
+      } else if (pan.bg && !pan.moved) {
+        st.selected = null; st.selWire = null; setSelectedId(null); paintDynamic(); setBump((b) => b + 1);
+      }
       panRef.current = null; return;
     }
     if (dragRef.current && (!e || e.pointerId == null || e.pointerId === dragRef.current.pointerId)) {
@@ -1083,6 +1822,17 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       dragRef.current = null; tick(false);
     }
   }
+  function onSvgDoubleClick(e) {
+    const cpEl = e.target.closest('.wire-cp-handle');
+    if (cpEl) { removeWireCheckpoint(+cpEl.getAttribute('data-cp-wire'), +cpEl.getAttribute('data-cp-idx')); return; }
+    const wireEl = e.target.closest('.wire-hit, .wire');
+    if (wireEl && !S.current.pendingPin) {
+      const [wx, wy] = svgPoint(e);
+      addCheckpointToWire(+wireEl.getAttribute('data-wire'), wx, wy);
+      return;
+    }
+    if (!S.current.pendingPin && !e.target.closest('.comp-body') && !e.target.closest('.pin')) fitView();
+  }
   function onSvgKeyDown(e) {
     const cam = S.current.cam;
     const pinEl = e.target.closest && e.target.closest('.pin');
@@ -1090,10 +1840,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const compEl = e.target.closest && e.target.closest('.comp-body');
     if (e.key === 'Enter' || e.key === ' ') {
       if (pinEl) { togglePin(pinEl.getAttribute('data-pin-inst'), pinEl.getAttribute('data-pin-id')); e.preventDefault(); return; }
-      if (wireEl) { S.current.selWire = +wireEl.getAttribute('data-wire'); S.current.selected = null; setSelectedId(null); paintWires(); e.preventDefault(); return; }
+      if (wireEl) { S.current.selWire = +wireEl.getAttribute('data-wire'); S.current.selected = null; setSelectedId(null); paintWires(); setBump((b) => b + 1); e.preventDefault(); return; }
       if (compEl) { selectInstance(compEl.getAttribute('data-inst')); e.preventDefault(); return; }
     }
-    // Arrows nudge the focused/selected part; pan camera only when the SVG itself has focus.
     const partId = pinEl ? pinEl.getAttribute('data-pin-inst') : compEl ? compEl.getAttribute('data-inst') : null;
     if (partId && e.key.indexOf('Arrow') === 0) {
       const inst = instById(S.current.selected || partId); if (!inst) return;
@@ -1114,9 +1863,75 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     else if (e.key === 'ArrowDown') { cam.y += step; applyCam(); e.preventDefault(); }
   }
 
-  /* ---------- inspector ---------- */
+  /* ---------- parts drawer search across ALL 13,365 components ---------- */
+  const partsResults = useMemo(() => {
+    const q = norm(deferredPalQ).trim();
+    if (!q) {
+      const list = palCat ? D.CORE.filter((c) => c.cat === palCat) : D.CORE;
+      return { items: list, total: list.length, isSearch: false };
+    }
+    const toks = q.split(/\s+/);
+    const coreHits = [], varHits = [];
+    for (let i = 0; i < CATALOG.length; i++) {
+      const c = CATALOG[i];
+      if (palCat && c.cat !== palCat) continue;
+      const hay = norm(c.name + ' ' + c.slug + ' ' + (c.aliases || []).join(' '));
+      if (toks.every((t) => hay.includes(t))) {
+        if (c.core) coreHits.push(c); else varHits.push(c);
+      }
+    }
+    const all = coreHits.concat(varHits);
+    return { items: all.slice(0, 80), total: all.length, isSearch: true };
+  }, [deferredPalQ, palCat]);
+
+  function addPartAtViewportCenter(c) {
+    const cam = S.current.cam;
+    const def = compDef(c.slug);
+    const n2 = S.current.instances.length;
+    const cx = cam.x + VIEW_W / cam.k / 2;
+    const cy = cam.y + VIEW_H / cam.k / 2;
+    const ox = ((n2 % 5) - 2) * 24;
+    const oy = (Math.floor(n2 / 5) % 3 - 1) * 24;
+    const x = c.slug === 'breadboard-830' ? Math.round(cx - 432) : Math.round(cx - (def ? def.w / 2 : 70) + ox);
+    const y = c.slug === 'breadboard-830' ? Math.round(cy - 132) : Math.round(cy - (def ? def.h / 2 : 50) + oy);
+    pushUndo();
+    const inst = newInstance(c.slug, L.clamp(x, WORLD_MIN_X, WORLD_MAX_X), L.clamp(y, WORLD_MIN_Y, WORLD_MAX_Y), {});
+    if (inst) {
+      selectInstance(inst.id);
+      tick(false);
+      onToast('Added ' + c.name + ' — click pins to wire.');
+    }
+  }
+  function addPartAtWorld(slug, wx, wy) {
+    const c = bySlug.get(slug); if (!c) return;
+    const def = compDef(slug);
+    const snapF = S.current.snap ? (v) => Math.round(v / 5) * 5 : (v) => Math.round(v);
+    const x = L.clamp(snapF(wx - (def ? def.w / 2 : 60)), WORLD_MIN_X, WORLD_MAX_X);
+    const y = L.clamp(snapF(wy - (def ? def.h / 2 : 40)), WORLD_MIN_Y, WORLD_MAX_Y);
+    pushUndo();
+    const inst = newInstance(slug, x, y, {});
+    if (inst) { selectInstance(inst.id); tick(false); onToast('Placed ' + c.name + '.'); }
+  }
+  function exportSvgSnapshot() {
+    const svg = svgRef.current; if (!svg) return;
+    const clone = svg.cloneNode(true);
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    download('schemarick-circuit.svg', new XMLSerializer().serializeToString(clone), 'image/svg+xml');
+    onToast('Exported SVG snapshot.');
+  }
+  function clearBlankCanvas() {
+    pushUndo(); stopSim();
+    const st2 = S.current;
+    st2.instances = []; st2.wires = []; st2.selected = null; st2.selWire = null; st2.pendingPin = null; st2.pendingWaypoints = [];
+    st2.serial = []; st2.plot = []; st2.simMs = 0; st2.warnings = []; st2.short = false;
+    setSelectedId(null); tick(false); setBump((b) => b + 1);
+    onToast('New blank canvas ready — drag parts from Library.');
+  }
+
+  /* ---------- derived selection state ---------- */
   const st = S.current;
   const selInst = selectedId ? instById(selectedId) : null;
+  const selDef = selInst ? compDef(selInst.slug) : null;
   const selWireObj = st.selWire != null ? st.wires[st.selWire] : null;
   const selWireA = selWireObj ? instById(selWireObj.a.inst) : null;
   const selWireB = selWireObj ? instById(selWireObj.b.inst) : null;
@@ -1124,386 +1939,1000 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const selWireV = selWireNet >= 0 && st.nets.list[selWireNet] ? st.nets.list[selWireNet].volts : null;
   const pinOpts = [];
   st.instances.forEach((i2) => compDef(i2.slug).pins.forEach((p) => pinOpts.push({ inst: i2, pin: p })));
-  // Keyboard-accessible breadboard holes: only the selected board, to keep the menus small.
   st.instances.forEach((i2) => {
     if (i2.slug === 'breadboard-830' && i2.id === selectedId)
       L.bbAllHoles().forEach((h) => pinOpts.push({ inst: i2, pin: { id: h, name: 'hole · ' + L.bbStripKey(h), type: 'signal' } }));
   });
   void bump;
-  const inspector = (
-    <>
-      {selWireObj ? (<>
-        <h3 style={{ margin: '0 0 2px', fontSize: 15 }}>Wire</h3>
-        <p className="small muted" style={{ margin: '0 0 8px' }}><span className="mono">{selWireA ? selWireA.k : '?'}:{selWireObj.a.pin}</span> → <span className="mono">{selWireB ? selWireB.k : '?'}:{selWireObj.b.pin}</span></p>
-        <div className="insp-pin"><span>Net voltage</span><span className="mono" style={{ color: wireColor(selWireV, st.short) }}>{selWireV == null ? 'floating' : selWireV.toFixed(2) + ' V'}</span></div>
-        <div style={{ display: 'flex', gap: 7, margin: '10px 0' }}>
-          <button className="btn btn-sm btn-danger" onClick={() => {
-            pushUndo();
-            S.current.wires.splice(st.selWire, 1); st.selWire = null;
-            tick(false); setBump((b) => b + 1); onToast('Wire deleted — Ctrl+Z to undo.');
-          }}>Delete wire</button>
-        </div>
-        <p className="small muted">Click a part to inspect it, or press Esc to clear this selection.</p>
-      </>) : selInst ? (<>
-        <h3 style={{ margin: '0 0 2px', fontSize: 15 }}>{compDef(selInst.slug).c.name}</h3>
-        <p className="small muted" style={{ margin: '0 0 8px' }}>ref <span className="mono">{selInst.k}</span> · <a href={BASE_NOSLASH + '/c/' + selInst.slug}>article ↗</a></p>
-        {compDef(selInst.slug).c.sim.behavior === 'controller' && (
-          <div className="ctl-row"><label>Sketch mode</label>
-            <select value={selInst.params.mode || 'blink'} onChange={(e) => {
-              selInst.params.mode = e.target.value;
-              S.current.sketchStopped = false;
-              // BQ P1-9: single lifecycle reset — used by both Run and mode switch.
-              S.current._runner = null; S.current._runnerSrc = undefined; S.current._serBuf = ''; S.current._sketchT0 = S.current.simMs;
-              selInst._pinModes = {};
-              if (e.target.value === 'sketch') selInst.params.sketchSource = S.current.code || code;
-              const nc = CODE_BY_MODE[e.target.value] || code;
-              S.current.code = nc; S.current.codeTitle = 'main.ino — ' + e.target.value;
-              setCode(nc); setCodeTitle(S.current.codeTitle);
-              tick(false); setBump((b) => b + 1);
-              onToast('Sketch mode: ' + e.target.options[e.target.selectedIndex].text);
-            }}>
-              {[['sketch', 'My sketch (code editor)'], ['blink', 'Blink LED (D9/D13)'], ['traffic', 'Traffic light (D9/D10/D11)'], ['servoFollow', 'Servo from A0'], ['sensorLog', 'Env sensor → Serial + OLED'], ['ultrasonic', 'Ultrasonic zones (D5/D6/D7)'], ['ldrDimmer', 'LDR → PWM dimmer'], ['burglar', 'PIR alarm (D2 in)'], ['analogLog', 'Analog logger (A0)']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-            </select></div>)}
-        {((compDef(selInst.slug).c.sim.controls) || []).map((ctl) => {
-          const val = selInst.params[ctl.id];
-          const onParam = (e) => {
-            if (ctl.kind === 'toggle') selInst.params[ctl.id] = e.target.checked ? 1 : 0;
-            else if (ctl.kind === 'text') selInst.params[ctl.id] = e.target.value;
-            else if (ctl.kind === 'logselect') selInst.params[ctl.id] = ctl.min * Math.pow(ctl.max / ctl.min, parseFloat(e.target.value) / 1000);
-            else selInst.params[ctl.id] = parseFloat(e.target.value);
-            tick(false); setBump((b) => b + 1);
-          };
-          if (ctl.kind === 'toggle') return <div className="ctl-row" key={ctl.id}><label><input type="checkbox" checked={(val || 0) > 0.5} onChange={onParam} /> {ctl.label}</label></div>;
-          if (ctl.kind === 'text') return <div className="ctl-row" key={ctl.id}><label>{ctl.label}</label><input className="txt-in" type="text" aria-label={ctl.label} value={val || ''} onChange={onParam} /></div>;
-          if (ctl.kind === 'logselect') {
-            const idx = Math.round(Math.log(Math.max(val || ctl.def, ctl.min) / ctl.min) / Math.log(ctl.max / ctl.min) * 1000);
-            return <div className="ctl-row" key={ctl.id}><label>{ctl.label}</label><input type="range" aria-label={ctl.label} min="0" max="1000" step="1" value={idx} style={{ '--fill': (idx / 10) + '%' }} onChange={onParam} /><output aria-live="polite">{fmtCtlValue(ctl, val)}</output></div>;
-          }
-          return <div className="ctl-row" key={ctl.id}><label>{ctl.label}</label><input type="range" aria-label={ctl.label} min={ctl.min} max={ctl.max} step={ctl.step || (ctl.max - ctl.min) / 100} value={val} style={{ '--fill': ((val - ctl.min) / (ctl.max - ctl.min) * 100) + '%' }} onChange={onParam} /><output aria-live="polite">{fmtCtlValue(ctl, val)}</output></div>;
-        })}
-        <div style={{ display: 'flex', gap: 7, margin: '10px 0' }}>
-          <button className="btn btn-sm" onClick={() => {
-            pushUndo();
-            const copy = newInstance(selInst.slug, selInst.x + 40, selInst.y + 40, JSON.parse(JSON.stringify(selInst.params)), selInst.k + '_' + S.current.counter, selInst.rot || 0);
-            if (copy) { selectInstance(copy.id); tick(false); onToast('Duplicated — Ctrl+Z to undo.'); }
-          }}>Duplicate</button>
-          <button className="btn btn-sm btn-danger" onClick={() => {
-            const id = selInst.id;
-            pushUndo();
-            S.current.instances = S.current.instances.filter((i) => i.id !== id);
-            S.current.wires = S.current.wires.filter((w) => w.a.inst !== id && w.b.inst !== id);
-            S.current.selected = null; setSelectedId(null);
-            tick(false); onToast('Part deleted — Ctrl+Z to undo.');
-          }}>Delete</button>
-        </div>
-        {selInst.slug === 'breadboard-830' && (<>
-          <h4 style={{ margin: '12px 0 4px' }}>Wire holes</h4>
-          <div style={{ display: 'grid', gap: 7 }}>
-            <input className="txt-in mono" list="bb-hole-list" aria-label="Hole A" placeholder="a17" value={holeFrom} onChange={(e) => setHoleFrom(e.target.value.trim().toLowerCase())} />
-            <input className="txt-in mono" list="bb-hole-list" aria-label="Hole B" placeholder="e17" value={holeTo} onChange={(e) => setHoleTo(e.target.value.trim().toLowerCase())} />
-            <button className="btn btn-sm btn-primary" onClick={() => {
-              if (!L.bbParseHole(holeFrom) || !L.bbParseHole(holeTo)) { onToast('Hole names look like a17, e17, tpa1 (rail).'); return; }
-              const reason = tryAddWire({ inst: selInst.id, pin: holeFrom }, { inst: selInst.id, pin: holeTo });
-              if (reason) { onToast(reason); return; }
-              tick(false); setBump((b) => b + 1); onToast('Hole ' + holeFrom + ' → ' + holeTo + ' wired.');
-            }}>Connect holes</button>
+
+  function deleteSelectedPart() {
+    if (!selInst) return;
+    const id = selInst.id;
+    pushUndo();
+    S.current.instances = S.current.instances.filter((i) => i.id !== id);
+    S.current.wires = S.current.wires.filter((w) => w.a.inst !== id && w.b.inst !== id);
+    S.current.selected = null; setSelectedId(null);
+    tick(false); onToast('Part deleted — ⌘Z to undo.');
+  }
+  function duplicateSelectedPart() {
+    if (!selInst) return;
+    pushUndo();
+    const copy = newInstance(selInst.slug, selInst.x + 36, selInst.y + 36, JSON.parse(JSON.stringify(selInst.params)), selInst.k + '_' + S.current.counter, selInst.rot || 0);
+    if (copy) { selectInstance(copy.id); tick(false); onToast('Duplicated ' + selInst.k + '.'); }
+  }
+  function deleteSelectedWire() {
+    if (st.selWire == null || !st.wires[st.selWire]) return;
+    pushUndo();
+    S.current.wires.splice(st.selWire, 1); st.selWire = null;
+    tick(false); setBump((b) => b + 1); onToast('Wire deleted — ⌘Z to undo.');
+  }
+
+  /* ---------- right sidebar tab contents ---------- */
+  const inspectorBody = (
+    <div className="right-pane inspector">
+      {selWireObj ? (
+        <div className="mac-insp-card">
+          <div className="insp-title-row">
+            <h3>Selected Wire</h3>
+            <span className="mono small" style={{ color: wireColor(selWireV, st.short), fontWeight: 700 }}>{selWireV == null ? 'floating' : selWireV.toFixed(2) + ' V'}</span>
           </div>
-          <p className="small muted" style={{ margin: '5px 0 0' }}>a–e are one strip, f–j another; rails run <span className="mono">tpa1…tpa25</span>. Click a hole, then a pin, to wire off-board.</p>
-        </>)}
-        <h4 style={{ margin: '12px 0 4px' }}>Pin voltages</h4><div ref={pinsRef} />
-      </>) : <p className="small muted" style={{ marginTop: 4 }}>Nothing selected. Click a part to edit its sliders (sensor values, servo target, resistances…).</p>}
-      <h4 style={{ margin: '16px 0 6px' }}>Connect pins (keyboard)</h4>
-      <div style={{ display: 'grid', gap: 7 }}>
-        <select aria-label="From pin" value={wireFrom} onChange={(e) => setWireFrom(e.target.value)}>
-          <option value="">From pin…</option>
-          {pinOpts.map((o) => { const key = o.inst.id + '::' + o.pin.id; return <option key={key} value={key}>{o.inst.k} · {o.pin.id} ({o.pin.name})</option>; })}
-        </select>
-        <select aria-label="To pin" value={wireTo} onChange={(e) => setWireTo(e.target.value)}>
-          <option value="">To pin…</option>
-          {pinOpts.map((o) => { const key = o.inst.id + '::' + o.pin.id; return <option key={key} value={key}>{o.inst.k} · {o.pin.id} ({o.pin.name})</option>; })}
-        </select>
-        <button className="btn btn-sm btn-primary" onClick={() => {
-          const a = pinOpts.find((o) => o.inst.id + '::' + o.pin.id === wireFrom);
-          const b = pinOpts.find((o) => o.inst.id + '::' + o.pin.id === wireTo);
-          if (!a || !b) { onToast('Pick two different pins.'); return; }
-          const reason = tryAddWire({ inst: a.inst.id, pin: a.pin.id }, { inst: b.inst.id, pin: b.pin.id });
-          if (reason) { onToast(reason); return; }
-          tick(false); onToast('Wired ' + a.inst.k + ':' + a.pin.id + ' → ' + b.inst.k + ':' + b.pin.id);
-        }}>Connect</button>
+          <p className="small muted" style={{ margin: '4px 0 10px' }}>
+            <span className="mono">{selWireA ? selWireA.k : '?'}:{selWireObj.a.pin}</span> → <span className="mono">{selWireB ? selWireB.k : '?'}:{selWireObj.b.pin}</span>
+          </p>
+          <div className="wire-swatch-label">Wire color (freely customizable)</div>
+          <div className="wire-swatches" role="group" aria-label="Wire color">
+            {WIRE_SWATCHES.map((sw) => (
+              <button key={sw.id} type="button" title={sw.label} aria-label={sw.label}
+                className={'wire-swatch' + ((selWireObj.color || '#30D158').toLowerCase() === sw.id.toLowerCase() ? ' on' : '')}
+                style={{ background: sw.id }}
+                onClick={() => { pushUndo(); selWireObj.color = sw.id; pickActiveWireColor(sw.id); paintWires(); paintMinimap(); scheduleAutosave(false); setBump((b) => b + 1); }} />
+            ))}
+            <label className="wire-swatch wire-swatch-custom" title="Pick any custom wire color" style={{ background: selWireObj.color || '#30D158' }}>
+              <input type="color" aria-label="Custom wire color" value={selWireObj.color || '#30D158'}
+                onChange={(e) => { selWireObj.color = e.target.value; pickActiveWireColor(e.target.value); paintWires(); paintMinimap(); scheduleAutosave(false); setBump((b) => b + 1); }} />
+            </label>
+          </div>
+          <div className="insp-btn-row" style={{ marginTop: 10 }}>
+            {selWireObj.waypoints && selWireObj.waypoints.length > 0 && (
+              <button className="btn btn-sm" onClick={() => resetWireRoute(st.selWire)}><Icon name="reset" size={12} /> Reset route ({selWireObj.waypoints.length})</button>
+            )}
+            <button className="btn btn-sm btn-danger" onClick={deleteSelectedWire}><Icon name="trash" size={12} /> Delete wire</button>
+          </div>
+          <p className="small muted" style={{ margin: '8px 0 0' }}>Double-click wire to add a checkpoint, drag glowing nodes to reshape, or double-click a node to remove it.</p>
+        </div>
+      ) : selInst && selDef ? (
+        <>
+          <div className="mac-insp-card">
+            <div className="insp-part-head">
+              <div className="insp-thumb" dangerouslySetInnerHTML={{ __html: getPartThumb(selDef.c) }} />
+              <div className="insp-part-meta">
+                <div className="insp-title-row">
+                  <h3>{selDef.c.name}</h3>
+                  <a className="small" href={BASE_NOSLASH + '/c/' + selInst.slug}>Article ↗</a>
+                </div>
+                <div className="small muted">
+                  Ref <span className="mono">{selInst.k}</span> · {selDef.c.cat} · {selDef.pins.length} pins
+                </div>
+              </div>
+            </div>
+            {selDef.c.sim.behavior === 'controller' && (
+              <div className="ctl-row">
+                <label>Firmware mode</label>
+                <select value={selInst.params.mode || 'blink'} onChange={(e) => {
+                  selInst.params.mode = e.target.value;
+                  S.current.sketchStopped = false;
+                  S.current._runner = null; S.current._runnerSrc = undefined; S.current._serBuf = ''; S.current._sketchT0 = S.current.simMs;
+                  selInst._pinModes = {};
+                  if (e.target.value === 'sketch') selInst.params.sketchSource = S.current.code || code;
+                  const nc = CODE_BY_MODE[e.target.value] || code;
+                  S.current.code = nc; S.current.codeTitle = 'main.ino — ' + e.target.value;
+                  setCode(nc); setCodeTitle(S.current.codeTitle);
+                  tick(false); setBump((b) => b + 1);
+                  onToast('Firmware mode: ' + e.target.options[e.target.selectedIndex].text);
+                }}>
+                  {[['sketch', 'Custom Sketch (Code tab)'], ['blink', 'Blink LED (D9/D13)'], ['traffic', 'Traffic light (D9/D10/D11)'], ['servoFollow', 'Servo from A0'], ['sensorLog', 'Env sensor → Serial + OLED'], ['ultrasonic', 'Ultrasonic zones (D5/D6/D7)'], ['ldrDimmer', 'LDR → PWM dimmer'], ['burglar', 'PIR alarm (D2 in)'], ['analogLog', 'Analog logger (A0)']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                </select>
+                <button className="btn btn-sm btn-primary" style={{ marginTop: 6 }} onClick={() => setRightTab('code')}>Open Code Editor →</button>
+              </div>
+            )}
+            {(selDef.c.sim.controls || []).map((ctl) => {
+              const val = selInst.params[ctl.id];
+              const onParam = (e) => {
+                if (ctl.kind === 'toggle') selInst.params[ctl.id] = e.target.checked ? 1 : 0;
+                else if (ctl.kind === 'text') selInst.params[ctl.id] = e.target.value;
+                else if (ctl.kind === 'logselect') selInst.params[ctl.id] = ctl.min * Math.pow(ctl.max / ctl.min, parseFloat(e.target.value) / 1000);
+                else selInst.params[ctl.id] = parseFloat(e.target.value);
+                tick(false); setBump((b) => b + 1);
+              };
+              if (ctl.kind === 'toggle') return <div className="ctl-row" key={ctl.id}><label><input type="checkbox" checked={(val || 0) > 0.5} onChange={onParam} /> {ctl.label}</label></div>;
+              if (ctl.kind === 'text') return <div className="ctl-row" key={ctl.id}><label>{ctl.label}</label><input className="txt-in" type="text" aria-label={ctl.label} value={val || ''} onChange={onParam} /></div>;
+              if (ctl.kind === 'logselect') {
+                const idx = Math.round(Math.log(Math.max(val || ctl.def, ctl.min) / ctl.min) / Math.log(ctl.max / ctl.min) * 1000);
+                return (
+                  <div className="ctl-row" key={ctl.id}>
+                    <div className="ctl-head"><label>{ctl.label}</label><output aria-live="polite">{fmtCtlValue(ctl, val)}</output></div>
+                    <input type="range" aria-label={ctl.label} min="0" max="1000" step="1" value={idx} style={{ '--fill': (idx / 10) + '%' }} onChange={onParam} />
+                    {ctl.id === 'ohms' && (
+                      <div className="quick-val-row">
+                        {[220, 330, 1000, 4700, 10000, 100000].map((oh) => (
+                          <button key={oh} type="button" className={'qv-btn' + (Math.abs((val || 0) - oh) < oh * 0.08 ? ' on' : '')}
+                            onClick={() => { selInst.params.ohms = oh; tick(false); setBump((b) => b + 1); }}>{L.fmtOhms(oh)}</button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              }
+              return (
+                <div className="ctl-row" key={ctl.id}>
+                  <div className="ctl-head"><label>{ctl.label}</label><output aria-live="polite">{fmtCtlValue(ctl, val)}</output></div>
+                  <input type="range" aria-label={ctl.label} min={ctl.min} max={ctl.max} step={ctl.step || (ctl.max - ctl.min) / 100} value={val} style={{ '--fill': ((val - ctl.min) / (ctl.max - ctl.min) * 100) + '%' }} onChange={onParam} />
+                </div>
+              );
+            })}
+            <div className="insp-btn-row">
+              <button className="btn btn-sm" onClick={() => rotateInstance(selInst.id, 1)}><Icon name="rotate" size={13} /> Rotate</button>
+              <button className="btn btn-sm" onClick={duplicateSelectedPart}><Icon name="copy" size={13} /> Duplicate</button>
+              <button className="btn btn-sm btn-danger" onClick={deleteSelectedPart}><Icon name="trash" size={13} /> Delete</button>
+            </div>
+          </div>
+          {selInst.slug === 'breadboard-830' && (
+            <div className="mac-insp-card">
+              <h4>Breadboard Jumper</h4>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 6 }}>
+                <input className="txt-in mono" list="bb-hole-list" aria-label="Hole A" placeholder="a17" value={holeFrom} onChange={(e) => setHoleFrom(e.target.value.trim().toLowerCase())} />
+                <input className="txt-in mono" list="bb-hole-list" aria-label="Hole B" placeholder="e17" value={holeTo} onChange={(e) => setHoleTo(e.target.value.trim().toLowerCase())} />
+              </div>
+              <button className="btn btn-sm btn-primary" style={{ width: '100%' }} onClick={() => {
+                if (!L.bbParseHole(holeFrom) || !L.bbParseHole(holeTo)) { onToast('Hole names look like a17, e17, tpa1.'); return; }
+                const reason = tryAddWire({ inst: selInst.id, pin: holeFrom }, { inst: selInst.id, pin: holeTo });
+                if (reason) { onToast(reason); return; }
+                tick(false); setBump((b) => b + 1); onToast('Wired ' + holeFrom + ' → ' + holeTo);
+              }}>Connect Holes</button>
+            </div>
+          )}
+          <div className="mac-insp-card">
+            <div className="insp-title-row">
+              <h4>Live Pin Voltages</h4>
+              <span className="small muted">Click pin to wire</span>
+            </div>
+            <div ref={pinsRef} onClick={(e) => {
+              const btn = e.target.closest && e.target.closest('[data-insp-pin]');
+              if (btn && selInst) togglePin(selInst.id, btn.getAttribute('data-insp-pin'));
+            }} />
+          </div>
+        </>
+      ) : (
+        <div className="mac-insp-card insp-overview">
+          <div className="insp-title-row">
+            <h3>Circuit Overview</h3>
+            <span className={'insp-status' + (st.short ? ' err' : runningUi ? ' live' : '')}>
+              {st.short ? 'Short Detected' : runningUi ? 'Running' : 'Ready'}
+            </span>
+          </div>
+          <div className="insp-kpi-grid">
+            <div><b>{st.instances.length}</b><span>Parts</span></div>
+            <div><b>{st.wires.length}</b><span>Wires</span></div>
+            <div><b>{st.nets ? st.nets.list.length : 0}</b><span>Nets</span></div>
+          </div>
+          <div className="wire-swatch-label" style={{ marginTop: 10 }}>New wire color</div>
+          <div className="wire-swatches" role="group" aria-label="Default wire color">
+            {WIRE_SWATCHES.map((sw) => (
+              <button key={sw.id} type="button" title={sw.label} aria-label={sw.label}
+                className={'wire-swatch' + (activeWireColor.toLowerCase() === sw.id.toLowerCase() ? ' on' : '')}
+                style={{ background: sw.id }}
+                onClick={() => pickActiveWireColor(sw.id)} />
+            ))}
+            <label className="wire-swatch wire-swatch-custom" title="Pick any custom wire color" style={{ background: activeWireColor }}>
+              <input type="color" aria-label="Custom wire color" value={activeWireColor} onChange={(e) => pickActiveWireColor(e.target.value)} />
+            </label>
+          </div>
+          <p className="small muted" style={{ margin: '10px 0' }}>Wire colors are purely for your organization — hover any pin or wire to probe live voltage.</p>
+          <div className="insp-btn-row">
+            <button className="btn btn-sm btn-primary" onClick={() => setRightTab('code')}>Code Editor →</button>
+            <button className="btn btn-sm" onClick={() => fitView()}>Fit Canvas</button>
+          </div>
+        </div>
+      )}
+
+      <div className="mac-insp-card">
+        <h4>Quick Wire Connection</h4>
+        <div style={{ display: 'grid', gap: 6 }}>
+          <select aria-label="From pin" value={wireFrom} onChange={(e) => setWireFrom(e.target.value)}>
+            <option value="">From pin…</option>
+            {pinOpts.map((o) => { const key = o.inst.id + '::' + o.pin.id; return <option key={key} value={key}>{o.inst.k} · {o.pin.id} ({o.pin.name})</option>; })}
+          </select>
+          <select aria-label="To pin" value={wireTo} onChange={(e) => setWireTo(e.target.value)}>
+            <option value="">To pin…</option>
+            {pinOpts.map((o) => { const key = o.inst.id + '::' + o.pin.id; return <option key={key} value={key}>{o.inst.k} · {o.pin.id} ({o.pin.name})</option>; })}
+          </select>
+          <button className="btn btn-sm" onClick={() => {
+            const a = pinOpts.find((o) => o.inst.id + '::' + o.pin.id === wireFrom);
+            const b = pinOpts.find((o) => o.inst.id + '::' + o.pin.id === wireTo);
+            if (!a || !b) { onToast('Pick two different pins.'); return; }
+            const reason = tryAddWire({ inst: a.inst.id, pin: a.pin.id }, { inst: b.inst.id, pin: b.pin.id });
+            if (reason) { onToast(reason); return; }
+            tick(false); onToast('Wired ' + a.inst.k + ':' + a.pin.id + ' → ' + b.inst.k + ':' + b.pin.id);
+          }}>Connect Pins</button>
+        </div>
       </div>
-      <p className="small muted">Or click two pins on the canvas. Mouse users: drag parts by their body.</p>
-    </>
+    </div>
   );
 
-  const paletteItems = D.CATEGORIES.map((cat) => {
-    const items = D.CORE.filter((c) => c.cat === cat && (!palFilter || norm(c.name + ' ' + c.slug).indexOf(norm(palFilter)) !== -1));
-    const ic = catIcon(cat);
-    return (
-      <div key={cat}>
-        {items.length > 0 && <div className="nav-sec" style={{ margin: '10px 4px 4px' }}>{cat}</div>}
-        {items.map((c) => (
-          <button key={c.slug} className="pal-item" onClick={() => {
-            const n2 = S.current.instances.length;
-            pushUndo();
-            const inst = c.slug === 'breadboard-830'
-              ? newInstance(c.slug, 30, 330, {})
-              : newInstance(c.slug, 70 + (n2 * 37) % 560, 60 + (n2 * 53) % 380, {});
-            if (inst) { selectInstance(inst.id); tick(false); onToast('Added ' + c.name + ' — click a pin, then a target pin.'); }
-          }}>
-            <span className="dot" style={{ background: ic[1] }} />{c.name}<small>{(c.pins || []).length}p</small>
-          </button>))}
-      </div>);
-  });
+  const codeBody = (
+    <div className="right-pane right-pane-code">
+      <div className="code-toolbar">
+        <button className="btn btn-sm btn-green" onClick={compileAndRunSketch}><Icon name="play" size={12} /> Run</button>
+        <button className="btn btn-sm" onClick={stopSketch}><Icon name="stop" size={12} /> Stop</button>
+        <select aria-label="Sketch template" value="" onChange={(e) => {
+          const t = SKETCH_TEMPLATES.find((x) => x.id === e.target.value);
+          if (t) { setCode(t.code); S.current.code = t.code; resetCodeHist(); setSketchErr(''); onToast('Loaded template: ' + t.name); }
+        }}>
+          <option value="" disabled>Templates…</option>
+          {SKETCH_TEMPLATES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+        </select>
+        <button className="btn btn-sm" title="Copy sketch" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(S.current.code || code).then(() => onToast('Sketch copied.')); }}><Icon name="copy" size={13} /> Copy</button>
+        <button className="btn btn-sm" title="Download .ino" onClick={() => download('main.ino', S.current.code || code, 'text/plain')}><Icon name="download" size={13} /> .ino</button>
+        <label className="btn btn-sm" style={{ cursor: 'pointer' }}><Icon name="upload" size={13} /> Open<input type="file" accept=".ino,.cpp,.txt" hidden onChange={(e) => {
+          const f = e.target.files[0]; if (!f) return;
+          f.text().then((txt) => { setCode(txt); S.current.code = txt; resetCodeHist(); setSketchErr(''); onToast('Loaded ' + f.name); }, () => onToast('Could not read file.'));
+          e.target.value = '';
+        }} /></label>
+      </div>
+      {sketchErr && <div className="warn-bar show" style={{ borderRadius: 8, marginBottom: 8 }} role="alert"><Icon name="alert" size={14} /> {sketchErr}</div>}
+      <div className="sketch-editor sketch-editor-full">
+        <div className="sk-nums" aria-hidden="true"><div className="sk-nums-inner" ref={numsInnerRef}>{Array.from({ length: codeLineCount }, (_, i) => <div key={i}>{i + 1}</div>)}</div></div>
+        <div className="sk-wrap">
+          <pre ref={hlRef} className="sk-hl" aria-hidden="true"><code ref={hlCodeRef} dangerouslySetInnerHTML={{ __html: hlHTML }} /></pre>
+          <textarea ref={taRef} className="sk-input" value={code} spellCheck={false} aria-label="Arduino sketch editor"
+            onCompositionStart={() => { composingRef.current = true; }}
+            onCompositionEnd={() => { composingRef.current = false; }}
+            onChange={(e) => {
+              const h = codeHistRef.current;
+              h.redo = [];
+              if (Date.now() - h.last > 800) { h.undo.push({ v: S.current.code, s: e.target.selectionStart, e: e.target.selectionEnd }); if (h.undo.length > 100) h.undo.shift(); h.last = Date.now(); }
+              setCode(e.target.value); S.current.code = e.target.value;
+            }}
+            onScroll={(e) => { const t = e.currentTarget; if (hlCodeRef.current) hlCodeRef.current.style.transform = 'translate(' + (-t.scrollLeft) + 'px,' + (-t.scrollTop) + 'px)'; if (numsInnerRef.current) numsInnerRef.current.style.transform = 'translateY(' + (-t.scrollTop) + 'px)'; }}
+            onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing || e.keyCode === 229 || composingRef.current) return;
+              const t = e.currentTarget, v = t.value, s = t.selectionStart, en = t.selectionEnd;
+              const mod = e.metaKey || e.ctrlKey;
+              if (mod && !e.altKey && e.key.toLowerCase() === 'z') {
+                e.preventDefault();
+                const h = codeHistRef.current;
+                if (e.shiftKey) { const nx = h.redo.pop(); if (nx) { h.undo.push({ v: S.current.code, s, e: en }); applyCodeHist(nx); } }
+                else { const pv = h.undo.pop(); if (pv) { h.redo.push({ v: S.current.code, s, e: en }); applyCodeHist(pv); } }
+                return;
+              }
+              if (mod && !e.altKey && e.key.toLowerCase() === 'y') {
+                e.preventDefault();
+                const h = codeHistRef.current;
+                const nx = h.redo.pop(); if (nx) { h.undo.push({ v: S.current.code, s, e: en }); applyCodeHist(nx); }
+                return;
+              }
+              if (mod && e.key === 'Enter') { e.preventDefault(); compileAndRunSketch(); }
+              else if (e.key === 'Escape') { e.stopPropagation(); t.blur(); }
+              else if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                const before = v.slice(0, s);
+                const ls = before.lastIndexOf('\n') + 1;
+                const indent = (before.slice(ls).match(/^\s*/) || [''])[0];
+                const after = v.slice(s);
+                let ins, caretOff;
+                if (before.trimEnd().endsWith('{') && after.trimStart().startsWith('}')) { ins = '\n' + indent + '  \n' + indent; caretOff = ins.length - indent.length; }
+                else if (after.trimStart().startsWith('}')) { const ded = indent.endsWith('\t') ? indent.slice(0, -1) : indent.replace(/ {1,2}$/, ''); ins = '\n' + ded; caretOff = ins.length; }
+                else { const extra = before.trimEnd().endsWith('{') ? '  ' : ''; ins = '\n' + indent + extra; caretOff = ins.length; }
+                commitCode(v.slice(0, s) + ins + v.slice(en), s + caretOff, s + caretOff);
+              }
+              else if (e.key === '}' && !mod && s === en) {
+                const ls2 = v.lastIndexOf('\n', s - 1) + 1;
+                const pre = v.slice(ls2, s);
+                if (/^[ \t]+$/.test(pre)) {
+                  e.preventDefault();
+                  const cut = pre.endsWith('\t') ? 1 : Math.min(2, pre.length);
+                  commitCode(v.slice(0, s - cut) + '}' + v.slice(s), s - cut + 1, s - cut + 1);
+                }
+              }
+              else if (e.key === 'Tab') {
+                e.preventDefault();
+                const ls3 = v.lastIndexOf('\n', s - 1) + 1;
+                const aEnd = (en > s && v[en - 1] === '\n') ? en - 1 : en;
+                const nlIdx = v.indexOf('\n', aEnd); const segEnd = nlIdx < 0 ? v.length : nlIdx;
+                const lines = v.slice(ls3, segEnd).split('\n');
+                if (e.shiftKey) {
+                  const removed = lines.map((l) => (l.match(/^\t|^ {1,2}/) || [''])[0].length);
+                  const newLines = lines.map((l, li) => l.slice(removed[li]));
+                  const removedBefore = (pos2) => {
+                    const upto = v.slice(ls3, pos2).split('\n');
+                    let acc = 0;
+                    for (let li = 0; li < upto.length - 1; li++) acc += removed[li] || 0;
+                    acc += Math.min(removed[upto.length - 1] || 0, upto[upto.length - 1].length);
+                    return acc;
+                  };
+                  const ns = Math.max(ls3, s - removedBefore(s));
+                  const ne2 = Math.max(ns, en - removedBefore(en));
+                  commitCode(v.slice(0, ls3) + newLines.join('\n') + v.slice(segEnd), ns, ne2);
+                } else if (s === en) {
+                  commitCode(v.slice(0, s) + '  ' + v.slice(en), s + 2, s + 2);
+                } else {
+                  const newLines2 = lines.map((l) => '  ' + l);
+                  const ns2 = s === ls3 ? ls3 : s + 2;
+                  commitCode(v.slice(0, ls3) + newLines2.join('\n') + v.slice(segEnd), ns2, en + 2 * lines.length);
+                }
+              }
+            }} />
+        </div>
+      </div>
+      <div className="code-foot">
+        <span className="truncate">{codeTitle}</span>
+        <span>⌘↵ run · Tab indent</span>
+      </div>
+    </div>
+  );
+
+  const serialBody = (
+    <div className="right-pane right-pane-serial">
+      <div className="code-toolbar">
+        <label className="small muted" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+          <input type="checkbox" checked={st.autoscroll !== false} onChange={(e) => { S.current.autoscroll = e.target.checked; setBump((b) => b + 1); }} /> Autoscroll
+        </label>
+        <span className="small muted mono" style={{ marginLeft: 'auto' }}>9600 baud</span>
+        <button className="btn btn-sm" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(S.current.serial.join('\n')).then(() => onToast('Serial log copied.')); }}>Copy</button>
+        <button className="btn btn-sm" onClick={() => { S.current.serial = []; if (serialRef.current) serialRef.current.textContent = '— cleared —'; }}>Clear</button>
+      </div>
+      <pre className="serial-view serial-pane-box" ref={serialRef} role="log" aria-live="polite" aria-label="Serial monitor" tabIndex={0}>— waiting for output —</pre>
+      <form className="serial-send-row" onSubmit={(e) => {
+        e.preventDefault();
+        const msg = serialInput.trim(); if (!msg) return;
+        logSerial('> ' + msg);
+        setSerialInput('');
+      }}>
+        <input className="txt-in mono" type="text" placeholder="Send line to Serial…" aria-label="Serial transmit input" value={serialInput} onChange={(e) => setSerialInput(e.target.value)} />
+        <button type="submit" className="btn btn-sm btn-primary"><Icon name="send" size={12} /> Send</button>
+      </form>
+    </div>
+  );
+
+  const plotBody = (
+    <div className="right-pane">
+      <div className="mac-insp-card">
+        <div className="insp-title-row">
+          <h3>Oscilloscope · A0</h3>
+          <div style={{ display: 'flex', gap: 5 }}>
+            <button type="button" className={'btn btn-sm' + (plotPaused ? ' btn-active-soft' : '')} onClick={() => { plotPausedRef.current = !plotPaused; setPlotPaused((p) => !p); }}>
+              {plotPaused ? 'Resume' : 'Hold'}
+            </button>
+            <button type="button" className="btn btn-sm" onClick={() => { S.current.plot = []; if (plotRef.current) drawPlot(plotRef.current); }}>Clear</button>
+          </div>
+        </div>
+        <div className="scope-stats mono" ref={plotStatsRef}>
+          <span>NOW <b>—</b></span><span>MIN <b>—</b></span><span>MAX <b>—</b></span><span>AVG <b>—</b></span>
+        </div>
+        <canvas ref={plotRef} width="640" height="260" className="plot-canvas" role="img" aria-label="Analog input oscilloscope" />
+        <p className="small muted" style={{ marginTop: 8 }}>Samples analog pin A0 on the first controller every simulation tick (0–5 V full scale).</p>
+      </div>
+    </div>
+  );
 
   return (
-    <div className="view-wide">
+    <div className="studio-shell">
       <datalist id="bb-hole-list">{L.bbAllHoles().map((h) => <option key={h} value={h} />)}</datalist>
-      <div className="studio-head">
-        <h2>Circuit Studio</h2><span className="muted small">Click pin → click pin to wire · drag parts · Esc cancels</span>
-        <span style={{ marginLeft: 'auto', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          <select id="preset-sel" aria-label="Starter circuit" value={st.presetId || D.PRESETS[0].id} onChange={(e) => {
+      <input ref={fileInputRef} type="file" accept=".json" hidden onChange={(e) => {
+        const f = e.target.files[0]; if (!f) return;
+        f.text().then((txt) => {
+          try {
+            const data = JSON.parse(txt);
+            pushUndo();
+            if (loadCircuitData(data, 'imported file')) { stopSim(); tick(false); setBump((b) => b + 1); onToast('Imported circuit — ⌘Z to undo.'); }
+          } catch (err) { onToast('Import failed: invalid circuit JSON.'); }
+        });
+        e.target.value = '';
+      }} />
+
+      {/* ---------- Unified Single-Row macOS Studio Toolbar ---------- */}
+      <header className="studio-topbar">
+        <div className="stb-group">
+          <button className={'btn btn-sm' + (partsOpen ? ' btn-active-soft' : '')} aria-pressed={partsOpen} title="Toggle Parts Library" onClick={() => setPartsOpen((o) => !o)}><Icon name="panelLeft" size={14} /> Parts</button>
+          <select id="preset-sel" className="stb-preset" aria-label="Starter circuit" value={st.presetId || D.PRESETS[0].id} onChange={(e) => {
             const p = D.PRESETS.find((x) => x.id === e.target.value);
             if (!p) return;
-            if (S.current.instances.length && !window.confirm('Load “' + p.title + '”? This replaces the current circuit — Ctrl+Z undoes it.')) { e.target.value = S.current.presetId || D.PRESETS[0].id; return; }
-            pushUndo(); stopSim(); loadPreset(p); tick(false); markLoaded(); onToast(p.title + ' loaded — press ▶ Run sim');
+            pushUndo(); stopSim(); loadPreset(p); tick(false); markLoaded(); onToast(p.title + ' loaded (⌘Z undoes)');
           }}>
             {D.PRESETS.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
           </select>
-          <button className="btn btn-sm" title="Reset to the starter preset (undo with Ctrl+Z)" onClick={() => { if (!window.confirm('Reset to the starter circuit? Current wiring is replaced — Ctrl+Z undoes it.')) return; pushUndo(); const p = D.PRESETS.find((x) => x.id === S.current.presetId) || D.PRESETS[0]; stopSim(); loadPreset(p); tick(false); onToast('Starter circuit loaded — Ctrl+Z to undo.'); }}>↺ Reset</button>
-          <button className={'btn btn-sm ' + (runningUi ? '' : 'btn-green')} onClick={() => {
-            if (runningUi) { stopSim(); onToast('Simulation paused at t=' + (S.current.simMs / 1000).toFixed(1) + 's'); }
-            else { startSim(); onToast('Running — drag sensor sliders in the Inspector while it runs.'); }
-          }}>{runningUi ? '❚❚ Pause sim' : '▶ Run sim'}</button>
-          <button className="btn btn-sm" onClick={() => { tick(true); setBump((b) => b + 1); }}>Step</button>
-          <span className="mono small" id="sim-clock" ref={clockRef}>t = 0.0 s</span>
-        </span>
-      </div>
+          <button className="btn btn-sm btn-ic-only" title="Reset circuit (⌘Z undoes)" aria-label="Reset circuit" onClick={() => {
+            pushUndo(); const p = D.PRESETS.find((x) => x.id === S.current.presetId) || D.PRESETS[0];
+            stopSim(); loadPreset(p); tick(false); onToast('Reset to starter circuit (⌘Z undoes)');
+          }}><Icon name="reset" size={14} /></button>
+        </div>
+
+        <div className="stb-group stb-transport">
+          <button className={'btn btn-sm ' + (runningUi ? 'btn-pause' : 'btn-green')} onClick={() => {
+            if (runningUi) { stopSim(); onToast('Paused at ' + (S.current.simMs / 1000).toFixed(1) + ' s'); }
+            else { startSim(); onToast('Simulation running'); }
+          }}><Icon name={runningUi ? 'pause' : 'play'} size={12} /> {runningUi ? 'Pause' : 'Run'}</button>
+          <button className="btn btn-sm" title="Advance one simulation tick" onClick={() => { tick(true); setBump((b) => b + 1); }}><Icon name="step" size={13} /> Step</button>
+          <button className="btn btn-sm mono" title="Cycle simulation speed (0.5× / 1× / 2×)" onClick={cycleSimSpeed}>{simSpeed}×</button>
+          <span className={'stb-clock' + (runningUi ? ' live' : '')} ref={clockRef}>0.0 s</span>
+          <div className="stb-sep" aria-hidden="true" />
+          <div className="segmented stb-tools" role="group" aria-label="Canvas tool">
+            <button type="button" className={toolMode === 'select' ? 'active' : ''} title="Select & wire (V)" onClick={() => switchTool('select')}><Icon name="pointer" size={13} /> Select</button>
+            <button type="button" className={toolMode === 'pan' ? 'active' : ''} title="Hand / Pan camera (H or Space-drag)" onClick={() => switchTool('pan')}><Icon name="hand" size={13} /> Pan</button>
+            <button type="button" className={toolMode === 'hole' ? 'active' : ''} title="Breadboard hole wiring (B)" onClick={() => switchTool(toolMode === 'hole' ? 'select' : 'hole')}><Icon name="holes" size={13} /> Holes</button>
+          </div>
+          <div className="stb-sep" aria-hidden="true" />
+          <button className="btn btn-sm btn-ic-only" disabled={!undoRef.current.length} title="Undo (⌘Z)" aria-label="Undo" onClick={undo}><Icon name="undo" size={14} /></button>
+          <button className="btn btn-sm btn-ic-only" disabled={!redoRef.current.length} title="Redo (⌘⇧Z)" aria-label="Redo" onClick={redo}><Icon name="redo" size={14} /></button>
+        </div>
+
+        <div className="stb-group stb-right">
+          <div className="stb-menu-wrap">
+            <button className="btn btn-sm" aria-expanded={fileMenuOpen} onClick={() => setFileMenuOpen((o) => !o)}><Icon name="file" size={13} /> File <Icon name="chevronDown" size={12} /></button>
+            {fileMenuOpen && (
+              <div className="studio-file-menu" role="menu">
+                <button role="menuitem" onClick={() => { setFileMenuOpen(false); clearBlankCanvas(); }}><Icon name="plus" size={13} /> New Blank Circuit</button>
+                <div className="menu-div" />
+                <button role="menuitem" onClick={() => { setFileMenuOpen(false); const payload = serializeCircuit(); download('schemarick-circuit.json', JSON.stringify(payload, null, 2), 'application/json'); onToast('Exported JSON (' + payload.instances.length + ' parts)'); }}><Icon name="download" size={13} /> Export Circuit JSON</button>
+                <button role="menuitem" onClick={() => { setFileMenuOpen(false); if (fileInputRef.current) fileInputRef.current.click(); }}><Icon name="upload" size={13} /> Import Circuit JSON…</button>
+                <button role="menuitem" onClick={() => { setFileMenuOpen(false); exportSvgSnapshot(); }}><Icon name="file" size={13} /> Export SVG Snapshot</button>
+                <button role="menuitem" onClick={() => {
+                  setFileMenuOpen(false);
+                  const payload = serializeCircuit();
+                  const json = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+                  const enc = json.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+                  const url = location.origin + BASE_NOSLASH + '/studio?s=' + enc;
+                  if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => onToast('Share link copied!'), () => onToast('Link ready in address bar.'));
+                }}><Icon name="share" size={13} /> Copy Share Link</button>
+                <button role="menuitem" onClick={() => {
+                  setFileMenuOpen(false);
+                  const rows = [['Ref', 'Type', 'Value', 'Family'].join(',')];
+                  S.current.instances.forEach((i) => {
+                    const c = bySlug.get(i.slug);
+                    let val = '';
+                    if (i.params.ohms) val = L.fmtOhms(Math.round(i.params.ohms));
+                    else if (i.params.cFarad) val = L.fmtFarad(i.params.cFarad);
+                    rows.push([i.k, c.name, val, c.cat].map(csvCell).join(','));
+                  });
+                  download('bom.csv', rows.join('\n'), 'text/csv');
+                  onToast('BOM CSV downloaded.');
+                }}><Icon name="layers" size={13} /> Export BOM (CSV)</button>
+                <div className="menu-div" />
+                <button role="menuitem" className="danger" onClick={() => {
+                  setFileMenuOpen(false);
+                  if (!S.current.wires.length) { onToast('No wires to clear.'); return; }
+                  pushUndo(); S.current.wires = []; S.current.selWire = null; S.current.pendingPin = null; S.current.pendingWaypoints = [];
+                  tick(false); setBump((b) => b + 1); onToast('All wires cleared — ⌘Z to undo.');
+                }}><Icon name="trash" size={13} /> Clear All Wires</button>
+              </div>
+            )}
+          </div>
+          <button className={'btn btn-sm' + (rightOpen ? ' btn-active-soft' : '')} aria-pressed={rightOpen} title="Toggle Workbench Panel" onClick={() => setRightOpen((o) => !o)}>
+            <Icon name="panelRight" size={14} /> {rightOpen ? 'Panel' : 'Workbench'}
+          </button>
+        </div>
+      </header>
+
+      {/* ---------- Guided Tutor Banner (if active) ---------- */}
       {tutor && LEARN && (() => {
         const tc = (concept && LEARN.byId(concept)) || LEARN.forPreset(presetId);
         if (!tc) return null;
         const steps = tc.steps && tc.steps.length ? tc.steps : [tc.blurb];
         const curStep = Math.min(tutorStep, steps.length - 1);
         const stepDone = tutorRef.current.done.has(tc.id + ':' + curStep);
-        const curChecks = tutorCheckList(tc, curStep);
         return (
           <div className="wire-hint" role="status" style={{ background: 'rgba(191,90,242,.13)', color: 'var(--purple)', borderBottomColor: 'rgba(191,90,242,.35)' }}>
-            <span>🎓 <b>{tc.title}</b> — step {curStep + 1}/{steps.length}{stepDone ? ' ✓' : ''}: {steps[curStep]}{curChecks.length > 0 && !stepDone ? ' (auto-advances when done)' : ''}</span>
-            <span style={{ marginLeft: 'auto', display: 'flex', gap: 6, alignItems: 'center' }}>
-              <button className="btn btn-sm" disabled={tutorStep === 0} onClick={() => gotoTutorStep(tutorRef.current.step - 1)}>← Prev</button>
-              <button className="btn btn-sm btn-green" onClick={() => { startSim(); }}>▶ Run</button>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Icon name="learn" size={15} /> <b>{tc.title}</b> — step {curStep + 1}/{steps.length}{stepDone && <Icon name="check" size={13} />}: {steps[curStep]}</span>
+            <span style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
+              <button className="btn btn-sm" disabled={tutorStep === 0} onClick={() => gotoTutorStep(tutorRef.current.step - 1)}><Icon name="arrowLeft" size={13} /> Prev</button>
+              <button className="btn btn-sm btn-green" onClick={() => startSim()}><Icon name="play" size={12} /> Run</button>
               {tutorStep < steps.length - 1
-                ? <button className="btn btn-sm btn-primary" onClick={() => gotoTutorStep(tutorRef.current.step + 1)}>Next →</button>
-                : <><a className="btn btn-sm btn-primary" href={BASE_NOSLASH + '/quiz?concept=' + tc.id}>Take the quiz</a><button className="btn btn-sm" onClick={() => { try { const p = JSON.parse(localStorage.getItem('schemarick:learn:v1') || '{}'); p.done = p.done || {}; p.done[tc.id] = true; localStorage.setItem('schemarick:learn:v1', JSON.stringify(p)); } catch (e) {} onToast('Concept marked done — see Learn.'); }}>Mark done ✓</button></>}
-              <a className="btn btn-sm" href={BASE_NOSLASH + '/concepts/' + tc.id}>Lesson</a>
+                ? <button className="btn btn-sm btn-primary" onClick={() => gotoTutorStep(tutorRef.current.step + 1)}>Next <Icon name="arrowRight" size={13} /></button>
+                : <a className="btn btn-sm btn-primary" href={BASE_NOSLASH + '/quiz?concept=' + tc.id}>Take Quiz</a>}
             </span>
           </div>
         );
       })()}
+
       <div className="warn-bar" ref={warnRef} role="alert" />
-      {st.pendingPin ? (() => {
-        const pi = instById(st.pendingPin.inst);
-        return (
-          <div className="wire-hint" role="status">
-            <span>⏚ Wiring from <b className="mono">{pi ? pi.k : st.pendingPin.inst}:{st.pendingPin.pin}</b> — click a target pin or breadboard hole</span>
-            <button className="btn btn-sm" onClick={() => { S.current.pendingPin = null; paintDynamic(); setBump((b) => b + 1); }}>Cancel (Esc)</button>
-          </div>
-        );
-      })() : <div className="wire-hint wire-hint-empty" aria-hidden="true"><span>&nbsp;</span></div>}
-      <div className="studio-grid">
-        <aside className="panel" aria-label="Component palette">
-          <div className="panel-head">Parts <span className="muted" style={{ textTransform: 'none', letterSpacing: 0 }}>(click to add)</span></div>
-          <div style={{ padding: '8px 10px 0' }}><label className="search-field" style={{ flex: 'none', display: 'flex' }}><span>⌕</span><input type="search" placeholder="Filter parts…" aria-label="Filter palette" value={palFilter} onChange={(e) => setPalFilter(e.target.value)} /></label></div>
-          <div className="panel-body">{paletteItems}</div>
-        </aside>
-        <section className="panel studio-canvas-panel" aria-label="Canvas">
-          <div className="toolbar-row">
-            <button className="btn btn-sm" disabled={!undoRef.current.length} title="Undo (Ctrl+Z)" onClick={undo}>↶ Undo</button>
-            <button className="btn btn-sm" disabled={!redoRef.current.length} title="Redo (Ctrl+Shift+Z)" onClick={redo}>↷ Redo</button>
-            <button className={'btn btn-sm' + (holeMode ? ' btn-primary' : '')} aria-pressed={holeMode} title="When on, clicking a breadboard hole starts/finishes a wire. When off, drag the board normally." onClick={() => {
-              const v = !holeMode; setHoleMode(v); S.current.holeMode = v; setBump((b) => b + 1);
-              onToast(v ? 'Hole wiring on — click a hole, then another hole or a pin.' : 'Hole wiring off — the breadboard can be selected and dragged.');
-            }}>⚡ Hole wiring</button>
-            <button className="btn btn-sm" onClick={() => {
-              const st0 = S.current;
-              if (!st0.wires.length) { onToast('No wires to clear.'); return; }
-              if (!window.confirm('Clear all ' + st0.wires.length + ' wires? You can undo with Ctrl+Z.')) return;
-              pushUndo();
-              st0.wires = []; st0.selWire = null; st0.pendingPin = null;
-              tick(false); setBump((b) => b + 1); onToast('Wires cleared — Ctrl+Z to undo.');
-            }}>Clear wires</button>
-            <button className="btn btn-sm" onClick={() => { const payload = serializeCircuit(); download('schemarick-circuit.json', JSON.stringify(payload, null, 2), 'application/json'); onToast('Circuit JSON exported (' + payload.instances.length + ' parts, ' + payload.wires.length + ' wires)'); }}>⬇ Export JSON</button>
-            <label className="btn btn-sm" style={{ cursor: 'pointer' }}>⬆ Import<input type="file" accept=".json" hidden onChange={(e) => {
-              const f = e.target.files[0]; if (!f) return;
-              f.text().then((txt) => { try { const data = JSON.parse(txt); if (!window.confirm('Replace the current circuit with this file? Undo is available with Ctrl+Z.')) return; pushUndo(); if (loadCircuitData(data, 'imported file')) { stopSim(); tick(false); setBump((b) => b + 1); } } catch (err) { onToast('Import failed: not a Schemarick circuit JSON.'); } });
-              e.target.value = '';
-            }} /></label>
-            <button className="btn btn-sm" onClick={() => {
-              const payload = serializeCircuit();
-              const json = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
-              const enc = json.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-              const url = location.origin + BASE_NOSLASH + '/studio?s=' + enc;
-              const navFallback = () => { try { history.pushState(null, '', BASE_NOSLASH + '/studio?s=' + enc); window.dispatchEvent(new PopStateEvent('popstate')); } catch (e) { location.hash = '/studio?s=' + enc; } };
-              if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => onToast('Share link copied (' + Math.round(url.length / 1024 * 10) / 10 + ' KB)'), navFallback);
-              else navFallback();
-            }}>Copy share link</button>
-            <button className="btn btn-sm" onClick={() => {
-              const rows = [['Ref', 'Type', 'Value', 'Family'].join(',')];
-              S.current.instances.forEach((i) => {
-                const c = bySlug.get(i.slug);
-                let val = '';
-                if (i.params.ohms) val = L.fmtOhms(Math.round(i.params.ohms));
-                else if (i.params.cFarad) val = L.fmtFarad(i.params.cFarad);
-                rows.push([i.k, c.name, val, c.cat].map(csvCell).join(','));
-              });
-              download('bom.csv', rows.join('\n'), 'text/csv');
-              onToast('BOM downloaded (' + S.current.instances.length + ' parts)');
-            }}>BOM ↓</button>
-            <span role="group" aria-label="Canvas zoom" style={{ marginLeft: 'auto', display: 'flex', gap: 6, alignItems: 'center' }}>
-              <button className="btn btn-sm" aria-label="Zoom out" onClick={() => zoomCentre(1 / 1.25)}>−</button>
-              <button ref={zoomLabelRef} className="btn btn-sm mono" aria-label="Reset zoom to 100%" onClick={() => reset100Centre()}>100%</button>
-              <button className="btn btn-sm" aria-label="Zoom in" onClick={() => zoomCentre(1.25)}>+</button>
-              <button className="btn btn-sm" onClick={() => fitView()}>Fit</button>
-              <button className="btn btn-sm" aria-pressed={snapUi} onClick={() => toggleSnap()}>Snap {snapUi ? 'on' : 'off'}</button>
-              <button className="btn btn-sm" disabled={!selInst} onClick={() => selInst && rotateInstance(selInst.id, 1)}>Rotate ⟳</button>
-            </span>
-            <span className="kbd-hint">Space-drag pan · wheel zoom · R rotate · G snap · F fit · Del removes · ⌘K searches all {CATALOG.length.toLocaleString()}</span>
-          </div>
-          <div className="canvas-wrap">
-            <svg id="studio-svg" ref={svgRef} viewBox="0 0 980 620" tabIndex={0} role="group" aria-label="Circuit canvas — drag parts, click pins to wire, space-drag to pan, wheel to zoom"
-              dangerouslySetInnerHTML={{ __html: SVG_DEFS }}
-              onPointerDown={onSvgPointerDown} onPointerMove={onSvgPointerMove}
-              onPointerUp={endDrag} onPointerCancel={endDrag} onLostPointerCapture={endDrag} onKeyDown={onSvgKeyDown} onContextMenu={(e) => e.preventDefault()} />
-            <svg ref={minimapRef} className="minimap" viewBox="-160 -100 1360 860" role="img" tabIndex={0} aria-label="Minimap — click or drag to centre the view; arrow keys pan"
-              onPointerDown={onMmDown} onPointerMove={onMmMove} onPointerUp={endMm} onPointerCancel={endMm} onLostPointerCapture={endMm}
-              onKeyDown={(e) => {
-                const cam = S.current.cam;
-                const step = VIEW_W / cam.k * 0.15;
-                if (e.key === 'ArrowLeft') { cam.x -= step; applyCam(); e.preventDefault(); }
-                else if (e.key === 'ArrowRight') { cam.x += step; applyCam(); e.preventDefault(); }
-                else if (e.key === 'ArrowUp') { cam.y -= step; applyCam(); e.preventDefault(); }
-                else if (e.key === 'ArrowDown') { cam.y += step; applyCam(); e.preventDefault(); }
-              }}>
-              <g id="mm-wires" /><g id="mm-comps" /><rect id="mm-viewport" fill="rgba(10,132,255,.14)" stroke="#0a84ff" stroke-width="1.5" vector-effect="non-scaling-stroke" pointer-events="none" />
-            </svg>
-            {st.instances.length === 0 && <div className="canvas-empty" aria-live="polite">Canvas is empty — click a part in the palette (left) to add it, then click two pins to wire.</div>}
-          </div>
-          <div className="dock">
-            <div className="dock-tabs">
-              <div className="segmented" role="tablist" aria-label="Bottom dock">
-                {[['code', 'Code'], ['serial', 'Serial'], ['plot', 'Plotter']].map(([t, l]) => (
-                  <button key={t} role="tab" data-dock={t} aria-selected={dockTab === t} className={dockTab === t ? 'active' : ''} onClick={() => setDockTab(t)}>{l}</button>))}
+
+      {/* ---------- Main Full-Viewport 3-Zone Workbench ---------- */}
+      <div className="studio-workbench">
+        {partsOpen && (
+          <>
+            <aside className="studio-parts" style={{ width: partsWidth, flexBasis: partsWidth }} aria-label="Component Library">
+            <div className="parts-top-tabs">
+              <div className="segmented parts-mode-seg" role="tablist" aria-label="Parts view">
+                <button type="button" role="tab" aria-selected={partsTab === 'lib'} className={partsTab === 'lib' ? 'active' : ''} onClick={() => setPartsTab('lib')}>Library</button>
+                <button type="button" role="tab" aria-selected={partsTab === 'bom'} className={partsTab === 'bom' ? 'active' : ''} onClick={() => setPartsTab('bom')}>In Circuit ({st.instances.length})</button>
               </div>
-              <span style={{ marginLeft: 'auto', display: 'flex', gap: 7, alignItems: 'center' }}>
-                {dockTab === 'code' && <><button className="btn btn-sm" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(S.current.code || code).then(() => onToast('Copied sketch')); }}>Copy .ino</button><button className="btn btn-sm" onClick={() => download('main.ino', S.current.code || code, 'text/plain')}>Download .ino</button></>}
-                {dockTab === 'serial' && <><label className="small muted"><input type="checkbox" checked={st.autoscroll !== false} onChange={(e) => { S.current.autoscroll = e.target.checked; }} /> autoscroll</label><button className="btn btn-sm" onClick={() => { S.current.serial = []; if (serialRef.current) serialRef.current.textContent = '— cleared —'; }}>Clear</button><span className="small muted">9600 baud · sim only</span></>}
-                {dockTab === 'plot' && <span className="small muted">First controller A0 · 0–5 V window</span>}
-              </span>
             </div>
-            <div className={'dock-body' + (dockTab === 'code' ? ' dock-body-code' : '')}>
-              {dockTab === 'code' && (<>
-                <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', marginBottom: 6 }}>
-                  <select aria-label="Sketch template" value="" onChange={(e) => { const t = SKETCH_TEMPLATES.find((x) => x.id === e.target.value); if (t) { setCode(t.code); S.current.code = t.code; resetCodeHist(); setSketchErr(''); onToast('Template loaded: ' + t.name + ' — press ⌘↵ or ▶ Run sketch'); } }}>
-                    <option value="" disabled>Templates…</option>
-                    {SKETCH_TEMPLATES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-                  </select>
-                  <button className="btn btn-sm btn-green" onClick={compileAndRunSketch}>▶ Run sketch</button>
-                  <button className="btn btn-sm" onClick={stopSketch}>Stop</button>
-                  <label className="btn btn-sm" style={{ cursor: 'pointer' }}>Open .ino<input type="file" accept=".ino,.cpp,.txt" hidden onChange={(e) => { const f = e.target.files[0]; if (!f) return; f.text().then((txt) => { setCode(txt); S.current.code = txt; resetCodeHist(); setSketchErr(''); onToast('Loaded ' + f.name + ' — press ▶ Run sketch'); }, () => onToast('Could not read that file.')); e.target.value = ''; }} /></label>
-                  <span className="small muted">Tab indent · Shift+Tab outdent · Esc exit · ⌘↵ run</span>
-                </div>
-                {sketchErr && <div className="warn-bar show" style={{ borderRadius: 8, marginBottom: 6 }} role="alert">⚠ {sketchErr}</div>}
-                <div className="sketch-editor">
-                  <div className="sk-nums" aria-hidden="true"><div className="sk-nums-inner" ref={numsInnerRef}>{Array.from({ length: codeLineCount }, (_, i) => <div key={i}>{i + 1}</div>)}</div></div>
-                  <div className="sk-wrap">
-                    <pre ref={hlRef} className="sk-hl" aria-hidden="true"><code ref={hlCodeRef} dangerouslySetInnerHTML={{ __html: hlHTML }} /></pre>
-                    <textarea ref={taRef} className="sk-input" value={code} spellCheck={false} aria-label="Sketch editor — write Arduino code. Control Enter runs the sketch, Tab indents, Shift Tab outdents, Escape leaves the editor"
-                      onCompositionStart={() => { composingRef.current = true; }}
-                      onCompositionEnd={() => { composingRef.current = false; }}
-                      onChange={(e) => {
-                        const h = codeHistRef.current;
-                        h.redo = [];
-                        if (Date.now() - h.last > 800) { h.undo.push({ v: S.current.code, s: e.target.selectionStart, e: e.target.selectionEnd }); if (h.undo.length > 100) h.undo.shift(); h.last = Date.now(); }
-                        setCode(e.target.value); S.current.code = e.target.value;
-                      }}
-                      onScroll={(e) => { const t = e.currentTarget; if (hlCodeRef.current) hlCodeRef.current.style.transform = 'translate(' + (-t.scrollLeft) + 'px,' + (-t.scrollTop) + 'px)'; if (numsInnerRef.current) numsInnerRef.current.style.transform = 'translateY(' + (-t.scrollTop) + 'px)'; }}
-                      onKeyDown={(e) => {
-                        if (e.nativeEvent.isComposing || e.keyCode === 229 || composingRef.current) return; // BY #3: IME candidate confirm must pass through
-                        const t = e.currentTarget, v = t.value, s = t.selectionStart, en = t.selectionEnd;
-                        const mod = e.metaKey || e.ctrlKey;
-                        if (mod && !e.altKey && e.key.toLowerCase() === 'z') {
-                          e.preventDefault();
-                          const h = codeHistRef.current;
-                          if (e.shiftKey) { const nx = h.redo.pop(); if (nx) { h.undo.push({ v: S.current.code, s, e: en }); applyCodeHist(nx); } }
-                          else { const pv = h.undo.pop(); if (pv) { h.redo.push({ v: S.current.code, s, e: en }); applyCodeHist(pv); } }
-                          return;
-                        }
-                        if (mod && !e.altKey && e.key.toLowerCase() === 'y') {
-                          e.preventDefault();
-                          const h = codeHistRef.current;
-                          const nx = h.redo.pop(); if (nx) { h.undo.push({ v: S.current.code, s, e: en }); applyCodeHist(nx); }
-                          return;
-                        }
-                        if (mod && e.key === 'Enter') { e.preventDefault(); compileAndRunSketch(); }
-                        else if (e.key === 'Escape') { e.stopPropagation(); t.blur(); }
-                        else if (e.key === 'Enter' && !e.shiftKey) {
-                          e.preventDefault();
-                          const before = v.slice(0, s);
-                          const ls = before.lastIndexOf('\n') + 1;
-                          const indent = (before.slice(ls).match(/^\s*/) || [''])[0];
-                          const after = v.slice(s);
-                          let ins, caretOff;
-                          if (before.trimEnd().endsWith('{') && after.trimStart().startsWith('}')) { ins = '\n' + indent + '  \n' + indent; caretOff = ins.length - indent.length; }
-                          else if (after.trimStart().startsWith('}')) { const ded = indent.endsWith('\t') ? indent.slice(0, -1) : indent.replace(/ {1,2}$/, ''); ins = '\n' + ded; caretOff = ins.length; }
-                          else { const extra = before.trimEnd().endsWith('{') ? '  ' : ''; ins = '\n' + indent + extra; caretOff = ins.length; }
-                          commitCode(v.slice(0, s) + ins + v.slice(en), s + caretOff, s + caretOff);
-                        }
-                        else if (e.key === '}' && !mod && s === en) {
-                          const ls2 = v.lastIndexOf('\n', s - 1) + 1;
-                          const pre = v.slice(ls2, s);
-                          if (/^[ \t]+$/.test(pre)) {
-                            e.preventDefault();
-                            const cut = pre.endsWith('\t') ? 1 : Math.min(2, pre.length);
-                            commitCode(v.slice(0, s - cut) + '}' + v.slice(s), s - cut + 1, s - cut + 1);
-                          }
-                        }
-                        else if (e.key === 'Tab') {
-                          e.preventDefault();
-                          const ls3 = v.lastIndexOf('\n', s - 1) + 1;
-                          const aEnd = (en > s && v[en - 1] === '\n') ? en - 1 : en;
-                          const nlIdx = v.indexOf('\n', aEnd); const segEnd = nlIdx < 0 ? v.length : nlIdx;
-                          const lines = v.slice(ls3, segEnd).split('\n');
-                          if (e.shiftKey) {
-                            const removed = lines.map((l) => (l.match(/^\t|^ {1,2}/) || [''])[0].length);
-                            const newLines = lines.map((l, li) => l.slice(removed[li]));
-                            const removedBefore = (pos2) => {
-                              const upto = v.slice(ls3, pos2).split('\n');
-                              let acc = 0;
-                              for (let li = 0; li < upto.length - 1; li++) acc += removed[li] || 0;
-                              acc += Math.min(removed[upto.length - 1] || 0, upto[upto.length - 1].length);
-                              return acc;
-                            };
-                            const ns = Math.max(ls3, s - removedBefore(s));
-                            const ne2 = Math.max(ns, en - removedBefore(en));
-                            commitCode(v.slice(0, ls3) + newLines.join('\n') + v.slice(segEnd), ns, ne2);
-                          } else if (s === en) {
-                            commitCode(v.slice(0, s) + '  ' + v.slice(en), s + 2, s + 2);
-                          } else {
-                            const newLines2 = lines.map((l) => '  ' + l);
-                            const ns2 = s === ls3 ? ls3 : s + 2;
-                            commitCode(v.slice(0, ls3) + newLines2.join('\n') + v.slice(segEnd), ns2, en + 2 * lines.length);
-                          }
-                        }
-                      }} />
+            {partsTab === 'lib' ? (
+              <>
+                <div className="parts-search-box">
+                  <label className="search-field" style={{ flex: 'none', display: 'flex', padding: '6px 10px' }}>
+                    <Icon name="search" size={14} />
+                    <input type="search" placeholder={`Search ${CATALOG.length.toLocaleString()} parts…`} aria-label="Search parts" value={palFilter} onChange={(e) => setPalFilter(e.target.value)} />
+                  </label>
+                  <div className="parts-cats" role="tablist" aria-label="Filter category">
+                    {CAT_SHORT.map(([val, lbl]) => (
+                      <button key={lbl} type="button" role="tab" aria-selected={palCat === val} className={palCat === val ? 'on' : ''} onClick={() => setPalCat(val)}>{lbl}</button>
+                    ))}
+                  </div>
+                  <div className="parts-meta">
+                    {partsResults.isSearch
+                      ? `${partsResults.total.toLocaleString()} matches · drag or click to place`
+                      : `Drag onto canvas or click to add`}
                   </div>
                 </div>
-                <div className="small muted" style={{ marginTop: 4 }}>{codeTitle} · editable — runs live on the selected controller. Pins: 0–13 = D0–D13, 14–19 = A0–A5. Serial output goes to the Serial tab.</div>
-              </>)}
-              {dockTab === 'serial' && <pre className="serial-view" ref={serialRef} role="log" aria-live="polite" aria-label="Serial monitor output" tabIndex={0} style={{ maxHeight: '100%', overflow: 'auto', margin: 0 }}>— waiting for output —</pre>}
-              {dockTab === 'plot' && <canvas ref={plotRef} width="900" height="150" style={{ width: '100%', height: 150 }} role="img" aria-label="Analog input plot" />}
+                <div className="parts-list">
+                  {!palFilter && !palCat && (
+                    <div className="parts-quick">
+                      <div className="parts-sec-lbl">Quick Essentials</div>
+                      <div className="parts-grid">
+                        {QUICK_SLUGS.map((s) => bySlug.get(s)).filter(Boolean).map((c) => (
+                          <button key={'q-' + c.slug} type="button" className="part-tile" draggable
+                            onDragStart={(e) => { e.dataTransfer.setData('text/plain', c.slug); e.dataTransfer.effectAllowed = 'copy'; }}
+                            onClick={() => addPartAtViewportCenter(c)} title={'Add or drag ' + c.name}>
+                            <div className="part-tile-svg" dangerouslySetInnerHTML={{ __html: getPartThumb(c) }} />
+                            <span className="part-tile-nm">{c.name.split('(')[0].trim()}</span>
+                          </button>
+                        ))}
+                      </div>
+                      <div className="parts-sec-lbl" style={{ marginTop: 10 }}>All Core Parts</div>
+                    </div>
+                  )}
+                  <div className="parts-grid">
+                    {partsResults.items.map((c) => (
+                      <button key={c.slug} type="button" className="part-tile" draggable
+                        onDragStart={(e) => { e.dataTransfer.setData('text/plain', c.slug); e.dataTransfer.effectAllowed = 'copy'; }}
+                        onClick={() => addPartAtViewportCenter(c)} title={'Add or drag ' + c.name}>
+                        <div className="part-tile-svg" dangerouslySetInnerHTML={{ __html: getPartThumb(c) }} />
+                        <span className="part-tile-nm">{c.name.split('(')[0].trim()}</span>
+                        <span className="part-tile-pins">{(c.pins || []).length}p</span>
+                      </button>
+                    ))}
+                  </div>
+                  {!partsResults.items.length && <p className="small muted" style={{ padding: 14, textAlign: 'center' }}>No matching parts.</p>}
+                </div>
+              </>
+            ) : (
+              <div className="parts-list">
+                {st.instances.map((inst) => {
+                  const c = bySlug.get(inst.slug);
+                  const active = selectedId === inst.id;
+                  return (
+                    <button key={inst.id} type="button" className={'bom-row' + (active ? ' active' : '')}
+                      onClick={() => { selectInstance(inst.id); centerOnInstance(inst); }}>
+                      <div className="bom-thumb" dangerouslySetInnerHTML={{ __html: getPartThumb(c) }} />
+                      <div className="bom-info">
+                        <b>{c ? c.name.split('(')[0].trim() : inst.slug}</b>
+                        <span className="mono">{inst.k} · {compDef(inst.slug).pins.length} pins</span>
+                      </div>
+                    </button>
+                  );
+                })}
+                {!st.instances.length && <p className="small muted" style={{ padding: 14, textAlign: 'center' }}>Canvas is empty — switch to Library to add components.</p>}
+              </div>
+            )}
+            </aside>
+            <div className="studio-resizer studio-resizer-left" role="separator" aria-orientation="vertical" aria-label="Resize parts sidebar" onPointerDown={startPartsResize} />
+          </>
+        )}
+
+        {/* ---------- Interactive Canvas Stage ---------- */}
+        <section className="studio-stage" aria-label="Circuit Canvas">
+          <div className="canvas-wrap" ref={canvasWrapRef}
+            onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; }}
+            onDrop={(e) => {
+              e.preventDefault();
+              const slug = e.dataTransfer.getData('text/plain');
+              if (slug && bySlug.has(slug)) {
+                const [wx, wy] = pointToWorld(e.clientX, e.clientY);
+                addPartAtWorld(slug, wx, wy);
+              }
+            }}>
+            <svg id="studio-svg" ref={svgRef} viewBox="0 0 980 620" tabIndex={0} role="group"
+              aria-label="Circuit canvas — drag parts, click pins to wire, click canvas for checkpoints, right-click for menu, scroll to zoom"
+              dangerouslySetInnerHTML={{ __html: SVG_DEFS }}
+              onPointerDown={onSvgPointerDown} onPointerMove={onSvgPointerMove}
+              onPointerLeave={() => { if (probeRef.current) probeRef.current.classList.remove('show'); }}
+              onPointerUp={endDrag} onPointerCancel={endDrag} onLostPointerCapture={endDrag}
+              onDoubleClick={onSvgDoubleClick} onKeyDown={onSvgKeyDown} onContextMenu={(e) => e.preventDefault()} />
+
+            {/* Live Hover Voltage Probe HUD */}
+            <div className="studio-probe" ref={probeRef} aria-hidden="true" />
+
+            {/* Floating Top-Center Context Action Bar */}
+            {st.pendingPin ? (() => {
+              const pi = instById(st.pendingPin.inst);
+              const cpCount = st.pendingWaypoints.length;
+              return (
+                <div className="studio-ctx-bar wiring" role="status">
+                  <span className="ctx-wire-msg">
+                    Wiring <b className="mono">{pi ? pi.k : st.pendingPin.inst}:{st.pendingPin.pin}</b>
+                    {cpCount > 0
+                      ? <span className="ctx-cp-meta mono"> · {cpCount} {cpCount === 1 ? 'checkpoint' : 'checkpoints'}</span>
+                      : <span className="ctx-cp-hint"> · Click canvas for checkpoint</span>}
+                  </span>
+                  {cpCount > 0 && (
+                    <>
+                      <span className="ctx-div" aria-hidden="true" />
+                      <button className="ctx-btn" title="Undo last checkpoint (Backspace)" onClick={undoLastCheckpoint}><Icon name="undo" size={12} /> Undo Point</button>
+                    </>
+                  )}
+                  <span className="ctx-div" aria-hidden="true" />
+                  <div className="ctx-swatches" role="group" aria-label="Wire color">
+                    {WIRE_SWATCHES.slice(0, 7).map((sw) => (
+                      <button key={sw.id} type="button" title={sw.label} aria-label={sw.label}
+                        className={'wire-swatch sm' + (activeWireColor.toLowerCase() === sw.id.toLowerCase() ? ' on' : '')}
+                        style={{ background: sw.id }}
+                        onClick={() => pickActiveWireColor(sw.id)} />
+                    ))}
+                    <label className="wire-swatch sm wire-swatch-custom" title="Custom color" style={{ background: activeWireColor }}>
+                      <input type="color" aria-label="Custom wire color" value={activeWireColor} onChange={(e) => pickActiveWireColor(e.target.value)} />
+                    </label>
+                  </div>
+                  <span className="ctx-div" aria-hidden="true" />
+                  <button className="ctx-btn danger" onClick={() => cancelWiring(true)}>Cancel</button>
+                </div>
+              );
+            })() : selInst && selDef ? (
+              <div className="studio-ctx-bar" role="toolbar" aria-label="Selected part actions">
+                <span className="ctx-title">{selDef.c.name}</span>
+                <span className="ctx-ref mono">{selInst.k}</span>
+                <span className="ctx-div" aria-hidden="true" />
+                <button className="ctx-btn" title="Rotate 90° (R)" onClick={() => rotateInstance(selInst.id, 1)}><Icon name="rotate" size={12} /> Rotate</button>
+                <button className="ctx-btn" onClick={duplicateSelectedPart}><Icon name="copy" size={12} /> Duplicate</button>
+                <button className="ctx-btn" title="Center camera (C)" onClick={() => centerOnInstance(selInst)}><Icon name="target" size={12} /> Center</button>
+                {selDef.c.sim.behavior === 'controller' && (
+                  <button className="ctx-btn accent" onClick={() => { setRightOpen(true); setRightTab('code'); }}><Icon name="code" size={12} /> Code</button>
+                )}
+                <span className="ctx-div" aria-hidden="true" />
+                <button className="ctx-btn danger" title="Delete (Del)" onClick={deleteSelectedPart}><Icon name="trash" size={12} /> Delete</button>
+              </div>
+            ) : selWireObj ? (
+              <div className="studio-ctx-bar" role="toolbar" aria-label="Selected wire actions">
+                <span className="ctx-title mono">{selWireA ? selWireA.k : '?'}:{selWireObj.a.pin} → {selWireB ? selWireB.k : '?'}:{selWireObj.b.pin}</span>
+                <span className="ctx-volt mono" style={{ color: wireColor(selWireV, st.short) }}>{selWireV == null ? 'float' : selWireV.toFixed(2) + ' V'}</span>
+                <span className="ctx-div" aria-hidden="true" />
+                <div className="ctx-swatches" role="group" aria-label="Change wire color">
+                  {WIRE_SWATCHES.slice(0, 7).map((sw) => (
+                    <button key={sw.id} type="button" title={sw.label} aria-label={sw.label}
+                      className={'wire-swatch sm' + ((selWireObj.color || '#30D158').toLowerCase() === sw.id.toLowerCase() ? ' on' : '')}
+                      style={{ background: sw.id }}
+                      onClick={() => { pushUndo(); selWireObj.color = sw.id; pickActiveWireColor(sw.id); paintWires(); paintMinimap(); scheduleAutosave(false); setBump((b) => b + 1); }} />
+                  ))}
+                  <label className="wire-swatch sm wire-swatch-custom" title="Custom wire color" style={{ background: selWireObj.color || '#30D158' }}>
+                    <input type="color" aria-label="Custom wire color" value={selWireObj.color || '#30D158'}
+                      onChange={(e) => { selWireObj.color = e.target.value; pickActiveWireColor(e.target.value); paintWires(); paintMinimap(); scheduleAutosave(false); setBump((b) => b + 1); }} />
+                  </label>
+                </div>
+                {selWireObj.waypoints && selWireObj.waypoints.length > 0 && (
+                  <>
+                    <span className="ctx-div" aria-hidden="true" />
+                    <button className="ctx-btn" title="Reset wire to straight auto-route" onClick={() => resetWireRoute(st.selWire)}><Icon name="reset" size={12} /> Reset Route</button>
+                  </>
+                )}
+                <span className="ctx-div" aria-hidden="true" />
+                <button className="ctx-btn danger" onClick={deleteSelectedWire}><Icon name="trash" size={12} /> Delete</button>
+              </div>
+            ) : null}
+
+            {/* Context-Aware Right-Click Menu */}
+            {ctxMenu && (() => {
+              const closeCtx = () => setCtxMenu(null);
+              const runCtx = (fn) => { closeCtx(); fn(); };
+              if (ctxMenu.kind === 'comp') {
+                const inst = instById(ctxMenu.instId);
+                const def = inst && compDef(inst.slug);
+                if (!inst || !def) return null;
+                const wireCnt = st.wires.filter((w) => w.a.inst === inst.id || w.b.inst === inst.id).length;
+                return (
+                  <div className="studio-ctx-menu" role="menu" style={{ left: ctxMenu.x, top: ctxMenu.y }} onContextMenu={(e) => e.preventDefault()}>
+                    <div className="ctx-menu-head">
+                      <span>{def.c.name.split('(')[0].trim()}</span>
+                      <span className="mono">{inst.k}</span>
+                    </div>
+                    <button type="button" role="menuitem" className="ctx-menu-item" onClick={() => runCtx(() => rotateInstance(inst.id, 1))}>
+                      <Icon name="rotate" size={13} /><span>Rotate 90° CW</span><kbd>R</kbd>
+                    </button>
+                    <button type="button" role="menuitem" className="ctx-menu-item" onClick={() => runCtx(() => rotateInstance(inst.id, -1))}>
+                      <Icon name="reset" size={13} /><span>Rotate 90° CCW</span><kbd>⇧R</kbd>
+                    </button>
+                    <button type="button" role="menuitem" className="ctx-menu-item" onClick={() => runCtx(() => duplicateInstanceById(inst.id))}>
+                      <Icon name="copy" size={13} /><span>Duplicate Part</span>
+                    </button>
+                    <button type="button" role="menuitem" className="ctx-menu-item" onClick={() => runCtx(() => { selectInstance(inst.id); setRightOpen(true); setRightTab('inspect'); })}>
+                      <Icon name="sliders" size={13} /><span>Inspect Parameters</span>
+                    </button>
+                    {def.c.sim.behavior === 'controller' && (
+                      <button type="button" role="menuitem" className="ctx-menu-item" onClick={() => runCtx(() => { selectInstance(inst.id); setRightOpen(true); setRightTab('code'); })}>
+                        <Icon name="code" size={13} /><span>Open Code Editor</span>
+                      </button>
+                    )}
+                    <button type="button" role="menuitem" className="ctx-menu-item" onClick={() => runCtx(() => centerOnInstance(inst))}>
+                      <Icon name="target" size={13} /><span>Center in View</span><kbd>C</kbd>
+                    </button>
+                    <a role="menuitem" className="ctx-menu-item" href={BASE_NOSLASH + '/c/' + inst.slug} onClick={closeCtx}>
+                      <Icon name="external" size={13} /><span>Open Reference Page</span>
+                    </a>
+                    <div className="ctx-menu-div" />
+                    {wireCnt > 0 && (
+                      <button type="button" role="menuitem" className="ctx-menu-item" onClick={() => runCtx(() => disconnectPartWires(inst.id))}>
+                        <Icon name="x" size={13} /><span>Disconnect {wireCnt} Wire{wireCnt === 1 ? '' : 's'}</span>
+                      </button>
+                    )}
+                    <button type="button" role="menuitem" className="ctx-menu-item danger" onClick={() => runCtx(() => deleteInstanceById(inst.id))}>
+                      <Icon name="trash" size={13} /><span>Delete Part</span><kbd>Del</kbd>
+                    </button>
+                  </div>
+                );
+              }
+              if (ctxMenu.kind === 'wire') {
+                const w = st.wires[ctxMenu.wireIdx];
+                if (!w) return null;
+                const ia = instById(w.a.inst), ib = instById(w.b.inst);
+                const ni = st.nets ? st.nets.netOf(w.a.inst, w.a.pin) : -1;
+                const v = ni >= 0 && st.nets.list[ni] ? st.nets.list[ni].volts : null;
+                const wpCnt = (w.waypoints && w.waypoints.length) || 0;
+                return (
+                  <div className="studio-ctx-menu" role="menu" style={{ left: ctxMenu.x, top: ctxMenu.y }} onContextMenu={(e) => e.preventDefault()}>
+                    <div className="ctx-menu-head">
+                      <span className="mono">{ia ? ia.k : '?'}:{w.a.pin} → {ib ? ib.k : '?'}:{w.b.pin}</span>
+                      <span className="mono" style={{ color: wireColor(v, st.short) }}>{v == null ? 'float' : v.toFixed(1) + 'V'}</span>
+                    </div>
+                    <div className="ctx-menu-swatches" role="group" aria-label="Wire color">
+                      {WIRE_SWATCHES.slice(0, 7).map((sw) => (
+                        <button key={sw.id} type="button" title={sw.label} aria-label={sw.label}
+                          className={'wire-swatch sm' + ((w.color || '#30D158').toLowerCase() === sw.id.toLowerCase() ? ' on' : '')}
+                          style={{ background: sw.id }}
+                          onClick={() => runCtx(() => { pushUndo(); w.color = sw.id; pickActiveWireColor(sw.id); paintWires(); paintMinimap(); scheduleAutosave(false); setBump((b) => b + 1); })} />
+                      ))}
+                      <label className="wire-swatch sm wire-swatch-custom" title="Custom color" style={{ background: w.color || '#30D158' }}>
+                        <input type="color" aria-label="Custom wire color" value={w.color || '#30D158'}
+                          onChange={(e) => { w.color = e.target.value; pickActiveWireColor(e.target.value); paintWires(); paintMinimap(); scheduleAutosave(false); setBump((b) => b + 1); }} />
+                      </label>
+                    </div>
+                    <div className="ctx-menu-div" />
+                    <button type="button" role="menuitem" className="ctx-menu-item" onClick={() => runCtx(() => addCheckpointToWire(ctxMenu.wireIdx, ctxMenu.wx, ctxMenu.wy))}>
+                      <Icon name="plus" size={13} /><span>Add Checkpoint Here</span>
+                    </button>
+                    {wpCnt > 0 && (
+                      <button type="button" role="menuitem" className="ctx-menu-item" onClick={() => runCtx(() => resetWireRoute(ctxMenu.wireIdx))}>
+                        <Icon name="reset" size={13} /><span>Reset Route ({wpCnt})</span>
+                      </button>
+                    )}
+                    <button type="button" role="menuitem" className="ctx-menu-item" onClick={() => runCtx(() => { st.selWire = ctxMenu.wireIdx; st.selected = null; setSelectedId(null); setRightOpen(true); setRightTab('inspect'); paintDynamic(); setBump((b) => b + 1); })}>
+                      <Icon name="sliders" size={13} /><span>Inspect Wire</span>
+                    </button>
+                    <div className="ctx-menu-div" />
+                    <button type="button" role="menuitem" className="ctx-menu-item danger" onClick={() => runCtx(() => deleteWireByIdx(ctxMenu.wireIdx))}>
+                      <Icon name="trash" size={13} /><span>Delete Wire</span><kbd>Del</kbd>
+                    </button>
+                  </div>
+                );
+              }
+              if (ctxMenu.kind === 'cp') {
+                return (
+                  <div className="studio-ctx-menu" role="menu" style={{ left: ctxMenu.x, top: ctxMenu.y }} onContextMenu={(e) => e.preventDefault()}>
+                    <div className="ctx-menu-head">
+                      <span>Wire Checkpoint</span>
+                      <span className="mono">#{ctxMenu.cpIdx + 1}</span>
+                    </div>
+                    <button type="button" role="menuitem" className="ctx-menu-item" onClick={() => runCtx(() => removeWireCheckpoint(ctxMenu.wireIdx, ctxMenu.cpIdx))}>
+                      <Icon name="x" size={13} /><span>Remove Checkpoint</span><kbd>2×Click</kbd>
+                    </button>
+                    <button type="button" role="menuitem" className="ctx-menu-item" onClick={() => runCtx(() => resetWireRoute(ctxMenu.wireIdx))}>
+                      <Icon name="reset" size={13} /><span>Reset Wire Route</span>
+                    </button>
+                    <div className="ctx-menu-div" />
+                    <button type="button" role="menuitem" className="ctx-menu-item danger" onClick={() => runCtx(() => deleteWireByIdx(ctxMenu.wireIdx))}>
+                      <Icon name="trash" size={13} /><span>Delete Wire</span><kbd>Del</kbd>
+                    </button>
+                  </div>
+                );
+              }
+              if (ctxMenu.kind === 'pin') {
+                const inst = instById(ctxMenu.instId);
+                if (!inst) return null;
+                const pinTag = `${inst.k}:${ctxMenu.pinId}`;
+                const ni = st.nets ? st.nets.netOf(ctxMenu.instId, ctxMenu.pinId) : -1;
+                const v = ni >= 0 && st.nets.list[ni] ? st.nets.list[ni].volts : null;
+                const pinWireCnt = st.wires.filter((w) => (w.a.inst === ctxMenu.instId && w.a.pin === ctxMenu.pinId) || (w.b.inst === ctxMenu.instId && w.b.pin === ctxMenu.pinId)).length;
+                const isSamePending = st.pendingPin && st.pendingPin.inst === ctxMenu.instId && st.pendingPin.pin === ctxMenu.pinId;
+                return (
+                  <div className="studio-ctx-menu" role="menu" style={{ left: ctxMenu.x, top: ctxMenu.y }} onContextMenu={(e) => e.preventDefault()}>
+                    <div className="ctx-menu-head">
+                      <span className="mono">{pinTag}</span>
+                      <span className="mono" style={{ color: wireColor(v, st.short) }}>{v == null ? 'float' : v.toFixed(2) + 'V'}</span>
+                    </div>
+                    <button type="button" role="menuitem" className="ctx-menu-item" onClick={() => runCtx(() => togglePin(ctxMenu.instId, ctxMenu.pinId))}>
+                      <Icon name="studio" size={13} /><span>{st.pendingPin ? (isSamePending ? 'Cancel Wiring' : 'Connect Wire Here') : 'Start Wire From Pin'}</span>
+                    </button>
+                    <button type="button" role="menuitem" className="ctx-menu-item" onClick={() => runCtx(() => {
+                      if (navigator.clipboard) navigator.clipboard.writeText(pinTag).then(() => onToast('Copied ' + pinTag), () => onToast(pinTag));
+                      else onToast(pinTag);
+                    })}>
+                      <Icon name="copy" size={13} /><span>Copy Pin Reference</span>
+                    </button>
+                    {pinWireCnt > 0 && (
+                      <>
+                        <div className="ctx-menu-div" />
+                        <button type="button" role="menuitem" className="ctx-menu-item danger" onClick={() => runCtx(() => disconnectPinWires(ctxMenu.instId, ctxMenu.pinId))}>
+                          <Icon name="trash" size={13} /><span>Remove Pin Wires ({pinWireCnt})</span>
+                        </button>
+                      </>
+                    )}
+                  </div>
+                );
+              }
+              if (ctxMenu.kind === 'wiring') {
+                const pi = st.pendingPin ? instById(st.pendingPin.inst) : null;
+                const cpCnt = st.pendingWaypoints.length;
+                return (
+                  <div className="studio-ctx-menu" role="menu" style={{ left: ctxMenu.x, top: ctxMenu.y }} onContextMenu={(e) => e.preventDefault()}>
+                    <div className="ctx-menu-head">
+                      <span className="mono">Wiring {pi ? pi.k : '?'}:{st.pendingPin ? st.pendingPin.pin : ''}</span>
+                      <span className="mono">{cpCnt} pt{cpCnt === 1 ? '' : 's'}</span>
+                    </div>
+                    <button type="button" role="menuitem" className="ctx-menu-item" onClick={() => runCtx(() => placePendingCheckpoint([ctxMenu.wx, ctxMenu.wy]))}>
+                      <Icon name="plus" size={13} /><span>Place Checkpoint Here</span>
+                    </button>
+                    {cpCnt > 0 && (
+                      <button type="button" role="menuitem" className="ctx-menu-item" onClick={() => runCtx(undoLastCheckpoint)}>
+                        <Icon name="undo" size={13} /><span>Undo Last Checkpoint</span><kbd>⌫</kbd>
+                      </button>
+                    )}
+                    <div className="ctx-menu-div" />
+                    <div className="ctx-menu-swatches" role="group" aria-label="Wire color">
+                      {WIRE_SWATCHES.slice(0, 7).map((sw) => (
+                        <button key={sw.id} type="button" title={sw.label} aria-label={sw.label}
+                          className={'wire-swatch sm' + (activeWireColor.toLowerCase() === sw.id.toLowerCase() ? ' on' : '')}
+                          style={{ background: sw.id }}
+                          onClick={() => runCtx(() => pickActiveWireColor(sw.id))} />
+                      ))}
+                      <label className="wire-swatch sm wire-swatch-custom" title="Custom color" style={{ background: activeWireColor }}>
+                        <input type="color" aria-label="Custom wire color" value={activeWireColor} onChange={(e) => pickActiveWireColor(e.target.value)} />
+                      </label>
+                    </div>
+                    <div className="ctx-menu-div" />
+                    <button type="button" role="menuitem" className="ctx-menu-item danger" onClick={() => runCtx(() => cancelWiring())}>
+                      <Icon name="x" size={13} /><span>Cancel Wiring</span><kbd>Esc</kbd>
+                    </button>
+                  </div>
+                );
+              }
+              return (
+                <div className="studio-ctx-menu" role="menu" style={{ left: ctxMenu.x, top: ctxMenu.y }} onContextMenu={(e) => e.preventDefault()}>
+                  <div className="ctx-menu-head">
+                    <span>Quick Add Here</span>
+                    <span className="mono">{Math.round(ctxMenu.wx)}, {Math.round(ctxMenu.wy)}</span>
+                  </div>
+                  <div className="ctx-menu-quick">
+                    {CTX_QUICK_SLUGS.map((slug) => bySlug.get(slug)).filter(Boolean).map((c) => (
+                      <button key={c.slug} type="button" role="menuitem" className="ctx-quick-btn"
+                        onClick={() => runCtx(() => addPartAtWorld(c.slug, ctxMenu.wx, ctxMenu.wy))}>
+                        {c.name.split('(')[0].replace('Arduino Uno R3', 'Uno R3').replace('Solderless Breadboard', 'Breadboard').trim()}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="ctx-menu-div" />
+                  <button type="button" role="menuitem" className="ctx-menu-item" onClick={() => runCtx(() => { if (runningUi) stopSim(); else startSim(); })}>
+                    <Icon name={runningUi ? 'pause' : 'play'} size={13} /><span>{runningUi ? 'Pause Simulation' : 'Run Simulation'}</span>
+                  </button>
+                  <button type="button" role="menuitem" className="ctx-menu-item" onClick={() => runCtx(() => fitView())}>
+                    <Icon name="maximize" size={13} /><span>Fit All Parts</span><kbd>F</kbd>
+                  </button>
+                  <button type="button" role="menuitem" className="ctx-menu-item" onClick={() => runCtx(() => setZoomExact(1))}>
+                    <Icon name="target" size={13} /><span>Reset Zoom (100%)</span><kbd>0</kbd>
+                  </button>
+                  <button type="button" role="menuitem" className="ctx-menu-item" onClick={() => runCtx(toggleSnap)}>
+                    <Icon name="grid" size={13} /><span>Grid Snap</span>{snapUi && <Icon name="check" size={12} />}
+                  </button>
+                  <button type="button" role="menuitem" className="ctx-menu-item" onClick={() => runCtx(() => { showLabelsRef.current = !showLabels; setShowLabels((v) => !v); paintDynamic(); })}>
+                    <Icon name="tag" size={13} /><span>Pin Labels</span>{showLabels && <Icon name="check" size={12} />}
+                  </button>
+                  <div className="ctx-menu-div" />
+                  <button type="button" role="menuitem" className="ctx-menu-item" disabled={!undoRef.current.length} onClick={() => runCtx(undo)}>
+                    <Icon name="undo" size={13} /><span>Undo</span><kbd>⌘Z</kbd>
+                  </button>
+                  <button type="button" role="menuitem" className="ctx-menu-item" disabled={!redoRef.current.length} onClick={() => runCtx(redo)}>
+                    <Icon name="redo" size={13} /><span>Redo</span><kbd>⌘⇧Z</kbd>
+                  </button>
+                  {st.wires.length > 0 && (
+                    <>
+                      <div className="ctx-menu-div" />
+                      <button type="button" role="menuitem" className="ctx-menu-item danger" onClick={() => runCtx(() => {
+                        pushUndo(); S.current.wires = []; S.current.selWire = null; S.current.pendingPin = null; S.current.pendingWaypoints = [];
+                        tick(false); setBump((b) => b + 1); onToast('All wires cleared — ⌘Z to undo.');
+                      })}>
+                        <Icon name="trash" size={13} /><span>Clear All Wires ({st.wires.length})</span>
+                      </button>
+                    </>
+                  )}
+                </div>
+              );
+            })()}
+
+            {/* Floating Bottom-Left Collapsible Minimap */}
+            {minimapOpen && (
+              <svg ref={minimapRef} className="minimap" viewBox="-160 -100 1360 860" role="img" tabIndex={0} aria-label="Circuit overview minimap"
+                onPointerDown={onMmDown} onPointerMove={onMmMove} onPointerUp={endMm} onPointerCancel={endMm} onLostPointerCapture={endMm}>
+                <g id="mm-wires" /><g id="mm-comps" />
+                <rect id="mm-viewport" fill="rgba(10,132,255,.16)" stroke="#0a84ff" strokeWidth="1.5" vectorEffect="non-scaling-stroke" pointerEvents="none" />
+              </svg>
+            )}
+
+            {/* Floating Bottom-Right Modern macOS Camera HUD */}
+            <div className="studio-cam-hud" role="group" aria-label="Camera controls">
+              <button className="cam-btn cam-step" aria-label="Zoom out (-)" title="Zoom out (-)" onClick={() => zoomCentre(1 / 1.25)}><Icon name="minus" size={13} /></button>
+              <div className="cam-zoom-wrap">
+                <button ref={zoomLabelRef} className="cam-btn cam-pct mono" title="Zoom presets (0 = 100%)" onClick={() => setZoomMenuOpen((o) => !o)}>100%</button>
+                {zoomMenuOpen && (
+                  <div className="cam-zoom-menu" role="menu">
+                    {[0.5, 0.75, 1, 1.5, 2].map((z) => (
+                      <button key={z} role="menuitem" onClick={() => { setZoomMenuOpen(false); setZoomExact(z); }}>{Math.round(z * 100)}%</button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <button className="cam-btn cam-step" aria-label="Zoom in (+)" title="Zoom in (+)" onClick={() => zoomCentre(1.25)}><Icon name="plus" size={13} /></button>
+              <span className="cam-div" aria-hidden="true" />
+              <button className="cam-btn" title="Fit all parts (F)" onClick={() => fitView()}><Icon name="maximize" size={12} /> Fit</button>
+              <button className={'cam-btn' + (snapUi ? ' on' : '')} aria-pressed={snapUi} title="Grid snap (G)" onClick={toggleSnap}><Icon name="grid" size={12} /> Snap</button>
+              <button className={'cam-btn' + (showLabels ? ' on' : '')} aria-pressed={showLabels} title="Toggle pin labels" onClick={() => { showLabelsRef.current = !showLabels; setShowLabels((v) => !v); paintDynamic(); }}><Icon name="tag" size={12} /> Pins</button>
+              <button className={'cam-btn' + (minimapOpen ? ' on' : '')} aria-pressed={minimapOpen} title="Toggle Minimap" onClick={() => setMinimapOpen((o) => !o)}><Icon name="map" size={12} /> Map</button>
+              <div className="cam-zoom-wrap">
+                <button className={'cam-btn cam-step' + (shortcutsOpen ? ' on' : '')} aria-expanded={shortcutsOpen} title="Keyboard shortcuts" aria-label="Keyboard shortcuts" onClick={() => setShortcutsOpen((o) => !o)}><Icon name="help" size={13} /></button>
+                {shortcutsOpen && (
+                  <div className="studio-shortcuts-pop" role="dialog" aria-label="Keyboard shortcuts">
+                    <h4>Studio Shortcuts</h4>
+                    <div><span>Context menu</span><kbd>Right-Click</kbd></div>
+                    <div><span>Wire checkpoint</span><kbd>Click Canvas</kbd></div>
+                    <div><span>Undo checkpoint</span><kbd>Backspace</kbd></div>
+                    <div><span>Pan canvas</span><kbd>Space + Drag</kbd></div>
+                    <div><span>Rotate selected part</span><kbd>R / ⇧R</kbd></div>
+                    <div><span>Fit all / Center part</span><kbd>F / C</kbd></div>
+                    <div><span>Zoom in / out / 100%</span><kbd>+ / − / 0</kbd></div>
+                    <div><span>Undo / Redo</span><kbd>⌘Z / ⌘⇧Z</kbd></div>
+                    <div><span>Delete part or wire</span><kbd>Del</kbd></div>
+                  </div>
+                )}
+              </div>
             </div>
+
+            {st.instances.length === 0 && (
+              <div className="canvas-empty" aria-live="polite">
+                Drag any component from the Parts Library, right-click the canvas to quick-add, or pick a starter circuit above.
+              </div>
+            )}
           </div>
         </section>
-        <aside className="panel inspector" aria-label="Inspector"><div className="panel-head">Inspector</div><div className="panel-body">{inspector}</div></aside>
+
+        {/* ---------- Resizable Right Tabbed Workbench (Inspect | Code | Serial | Plot) ---------- */}
+        {rightOpen && (
+          <>
+            <div className="studio-resizer studio-resizer-right" role="separator" aria-orientation="vertical" aria-label="Resize workbench sidebar" onPointerDown={startRightResize} />
+            <aside className="studio-right" style={{ width: rightWidth, flexBasis: rightWidth }} aria-label="Studio Workbench Panel">
+              <div className="right-tabs-bar">
+                <div className="segmented right-tabs" role="tablist" aria-label="Workbench tabs">
+                  {[['inspect', 'sliders', 'Inspect'], ['code', 'code', 'Code'], ['serial', 'terminal', 'Serial'], ['plot', 'activity', 'Plot']].map(([id, icName, label]) => (
+                    <button key={id} type="button" role="tab" aria-selected={rightTab === id} className={rightTab === id ? 'active' : ''} onClick={() => setRightTab(id)}>
+                      <Icon name={icName} size={12} /> {label}{id === 'code' && sketchErr ? ' !' : ''}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="right-body">
+                {rightTab === 'inspect' && inspectorBody}
+                {rightTab === 'code' && codeBody}
+                {rightTab === 'serial' && serialBody}
+                {rightTab === 'plot' && plotBody}
+              </div>
+            </aside>
+          </>
+        )}
       </div>
     </div>
   );

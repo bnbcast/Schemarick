@@ -34,8 +34,7 @@ const FIXed = [
   { route: 'concepts/', title: 'Concepts | Schemarick' },
   { route: 'quiz/', title: 'Quiz | Schemarick' },
   { route: 'tools/', title: 'Calculators | Schemarick' },
-  { route: 'projects/', title: 'Projects | Schemarick' },
-  { route: 'about/', title: 'About | Schemarick' }
+  { route: 'projects/', title: 'Projects | Schemarick' }
 ];
 const routes = FIXed.slice();
 D.CORE.forEach((c) => routes.push({ route: 'c/' + c.slug + '/', title: c.name + ' | Schemarick' }));

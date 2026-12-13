@@ -14,7 +14,6 @@ const urls = [
   { loc: BASE + '/learn/', p: '0.8' },
   { loc: BASE + '/tools/', p: '0.6' },
   { loc: BASE + '/projects/', p: '0.6' },
-  { loc: BASE + '/about/', p: '0.5' },
   ...D.CATEGORIES.map((c) => ({ loc: BASE + '/explore/?cat=' + encodeURIComponent(c), p: '0.7' })),
   ...D.CORE.map((c) => ({ loc: BASE + '/c/' + c.slug + '/', p: '0.9' }))
 ];

@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { join } from 'node:path';
-const FAIL = { jsGzip: 205000, cssGzip: 15000, totalRaw: 750000 }; // raised 2026-12: lazy Learn chunk + Studio tutor/editor work
+const FAIL = { jsGzip: 245000, cssGzip: 19500, totalRaw: 920000 }; // raised 2026-12: Studio checkpoints & context menu + Projects Workbench + Learn Curriculum redesign
 function walk(d) {
   return readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]);
 }
@@ -13,7 +13,7 @@ let js = 0, css = 0, total = 0, fail = false, shellCount = 0;
 for (const f of files) {
   const norm = f.replace(/\\/g, '/');
   // Generated per-route shells (gen-path-shells.mjs) are copies of index.html — count once, via index.
-  if (/dist\/(c|concepts|studio|explore|learn|quiz|tools|projects|about)(\/.+)?\/index\.html$/.test(norm) || /dist\/404\.html$/.test(norm)) { shellCount++; continue; }
+  if (/dist\/(c|concepts|studio|explore|learn|quiz|tools|projects)(\/.+)?\/index\.html$/.test(norm) || /dist\/404\.html$/.test(norm)) { shellCount++; continue; }
   const b = readFileSync(f); const g = gzipSync(b).length; total += b.length;
   let bad = false;
   if (/\.js$/.test(f)) { js += g; bad = g > FAIL.jsGzip; }

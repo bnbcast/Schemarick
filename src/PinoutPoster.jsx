@@ -1,0 +1,400 @@
+import { useMemo, useRef, useState } from 'react';
+import { HARDWARE_DEFS, renderHardwareInner, renderHardwareSvg, hardwareNativeSize } from './hardware-art.js';
+import { Icon } from './icons.jsx';
+
+function chipTextOn(hex) {
+  if (!hex || hex[0] !== '#') return '#fff';
+  let h = hex.slice(1);
+  if (h.length === 3) h = h.split('').map((ch) => ch + ch).join('');
+  const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+  return (0.299 * r + 0.587 * g + 0.114 * b) > 165 ? '#14171D' : '#FFFFFF';
+}
+
+function tagW(txt) {
+  return Math.max(28, Math.ceil(String(txt).length * 6.7 + 14));
+}
+
+function nameSegs(p) {
+  const raw = String(p.name || '').replace(/\(([^)]*)\)/g, '/ $1');
+  const segs = raw.split('/').map((s) => s.trim()).filter(Boolean);
+  const out = [];
+  segs.forEach((s) => { if (!out.some((o) => o.toLowerCase() === s.toLowerCase())) out.push(s); });
+  if (!out.some((o) => o.toLowerCase() === String(p.id).toLowerCase())) out.unshift(p.id);
+  return out;
+}
+
+export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseNoslash, logic: L }) {
+  const [busFilter, setBusFilter] = useState('All');
+  const [viewMode, setViewMode] = useState('diagram'); // 'diagram' | 'compare'
+  const [zoomOpen, setZoomOpen] = useState(false);
+  const [photoErr, setPhotoErr] = useState(false);
+  const svgWrapRef = useRef(null);
+
+  const isBB = c.slug === 'breadboard-830';
+  const pins = c.pins || [];
+  const simW = (c.sim && c.sim.w) || 220;
+  const simH = (c.sim && c.sim.h) || 150;
+  const hasPos = pins.length > 0 && pins.every((p) => p.pos);
+
+  const tagColor = (t) => (L && L.PIN_TAG_COLORS && L.PIN_TAG_COLORS[t]) || '#6E7685';
+
+  const pinPos = useMemo(() => pins.map((p, i) => {
+    let pos = p.pos;
+    if (!pos) {
+      const leftCount = Math.ceil(pins.length / 2);
+      if (i < leftCount) pos = [0, (i + 1) * simH / (leftCount + 1)];
+      else pos = [simW, (i - leftCount + 1) * simH / (pins.length - leftCount + 1)];
+    }
+    const tags = L && L.pinTagOf ? L.pinTagOf(p) : ['Signal'];
+    const segs = nameSegs(p).filter((s) => s.toLowerCase() !== String(p.id).toLowerCase()).slice(0, 2);
+    const idW = tagW(p.id);
+    const rowW = idW + (tags.includes('PWM') ? 14 : 0) + segs.reduce((a, s) => a + tagW(s) + 4, 0);
+    return { p, rx: pos[0], ry: pos[1], ix: i, tags, segs, idW, rowW };
+  }), [pins, simW, simH, L]);
+
+  const legendTags = useMemo(() => {
+    const order = ['Power', 'GND', 'EN', 'I2C', 'SPI', 'UART', 'ADC', 'DAC', 'Touch', 'PWM', 'GPIO', 'CTRL', 'ANALOG', 'Signal'];
+    return order.filter((t) => pinPos.some((r) => r.tags.includes(t)));
+  }, [pinPos]);
+
+  let pinTier = 'own';
+  if (c.generated) {
+    if (/^(board|sensor-module|actuator-module|display-module|motor-module)-/.test(c.slug)) pinTier = 'rotating';
+    else {
+      const famPins = (fam && fam.pins) || [];
+      const same = famPins.length === pins.length && famPins.every((fp, i2) => fp.id === pins[i2].id && fp.name === pins[i2].name);
+      pinTier = same ? 'family' : 'override';
+    }
+  }
+
+  const tip = pins.find((p) => p.id === tipId) || null;
+  const hasRealPhoto = Boolean(photoInfo && photoInfo.src && !photoErr);
+
+  const exportSvg = () => {
+    const svgEl = svgWrapRef.current && svgWrapRef.current.querySelector('svg');
+    if (!svgEl) return;
+    const xml = new XMLSerializer().serializeToString(svgEl);
+    const blob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${c.slug}-pinout.svg`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+
+  if (isBB) {
+    return (
+      <div className="pinout-wrap">
+        <div className="glass pinout-poster">
+          <div className="pinout-stage" style={{ padding: 18 }}>
+            <div dangerouslySetInnerHTML={{ __html: renderHardwareSvg(c, { width: 520, height: 220, pad: 10 }) }} />
+          </div>
+          <div className="callout blue" style={{ margin: '0 14px 14px' }}>
+            This is an 830-tie-point solderless breadboard. <a href={baseNoslash + '/studio?preset=blink'}>Open it in the Studio</a> and use <b>Hole wiring</b>: rows a–e and f–j are separate 5-hole terminal strips, and the red/blue power rails split at the center.
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!pins.length) {
+    return <p className="muted small">No pin data for this part.</p>;
+  }
+
+  const matchesFilter = (r) => busFilter === 'All' || r.tags.includes(busFilter);
+
+  const renderPosterSvg = (isLightbox = false) => {
+    const n = pinPos.length;
+    const withPos = pinPos.filter((r) => r.p.pos);
+    const slug = String(c.slug || '');
+    const beh = (c.sim && c.sim.behavior) || '';
+    const isAxialPart = beh === 'resistor' || beh === 'battery' ||
+      /^(resistor|power-resistor-|diode-|zener-diode-|inductor|ldr|thermistor-ntc|ferrite-bead|varistor-mov|fuse-|flex-2p2|cell-18650|battery-)/.test(slug);
+    const isServoRight = beh === 'servo' || /^(sg90-servo|mg996r)/.test(slug);
+    const isBottomHeaderPart = !isAxialPart && !isServoRight && (
+      /^(dht22|dht11|bme280|hc-sr04|pir-hc-sr501|mpu6050|adxl345|mq-2|vl53l0x|ky040-rotary-encoder|ina219|max30102|tcs34725|ccs811|guva-s12sd-uv|a3144-hall|ds18b20|transistor-|lm7805|led-|capacitor|ceramic-cap-|electrolytic-cap-|film-cap-|tantalum-cap-|potentiometer|oled-ssd1306|rfid-rc522|sd-card-module|ft232r|hc-05|gps-neo6m|relay-1ch|relay-module-|sw-420-vibration|fc-37-rain|sensor-module-|display-module-)/.test(slug)
+    );
+    let horiz = false, axial = isAxialPart && n === 2;
+    if (!axial && !isServoRight) {
+      if (isBottomHeaderPart && n <= 8) {
+        horiz = true;
+      } else if (withPos.length) {
+        const xs = withPos.map((r) => r.rx), ys = withPos.map((r) => r.ry);
+        const rangeX = Math.max(...xs) - Math.min(...xs), rangeY = Math.max(...ys) - Math.min(...ys);
+        const centreCount = withPos.filter((r) => r.rx > 0.25 * simW && r.rx < 0.75 * simW).length;
+        horiz = centreCount >= Math.ceil(withPos.length / 2) || (rangeY <= Math.max(24, 0.25 * simH) && rangeX >= 0.3 * simW);
+        if (horiz && n === 2 && Math.min(...xs) < 0.15 * simW && Math.max(...xs) > 0.85 * simW) axial = true;
+      } else {
+        horiz = n <= 4;
+      }
+    }
+
+    const renderTagPill = (x0, cy, label, color, dimmed) => {
+      const w = tagW(label);
+      return (
+        <g key={label + '@' + Math.round(x0)} opacity={dimmed ? 0.24 : 1} pointerEvents="none">
+          <rect x={x0} y={cy - 10} width={w} height="20" rx="4" fill={color || 'var(--surface-3)'} stroke="rgba(0,0,0,.38)" strokeWidth="0.8" />
+          <text x={x0 + w / 2} y={cy + 4} textAnchor="middle" fill={color ? chipTextOn(color) : 'var(--text-1)'} fontSize="10.5" fontFamily="var(--mono)" fontWeight="700">{label}</text>
+        </g>
+      );
+    };
+
+    const renderHorizontalRow = (r, padX, padY, tagStartX, tagY, side) => {
+      const col0 = tagColor(r.tags[0]);
+      const dim = !matchesFilter(r);
+      const active = tipId === r.p.id;
+      const seq = side === 'left'
+        ? r.segs.map((s) => ({ label: s, color: null })).concat([{ label: r.p.id, color: col0 }])
+        : [{ label: r.p.id, color: col0 }].concat(r.segs.map((s) => ({ label: s, color: null })));
+      let cx = tagStartX;
+      const els = seq.map((ch) => { const el = renderTagPill(cx, tagY, ch.label, ch.color, dim); cx += tagW(ch.label) + 4; return el; });
+      const idX = side === 'left' ? tagStartX + r.rowW - r.idW - (r.tags.includes('PWM') ? 14 : 0) : tagStartX;
+      const leaderEndX = side === 'left' ? tagStartX + r.rowW + 2 : tagStartX - 2;
+      return (
+        <g key={r.p.id} className={'pin-hit' + (active ? ' hl' : '')} tabIndex={0} role="button"
+          aria-label={`Pin ${r.p.name} (${r.tags.join(', ')}): ${r.p.desc}`}
+          onMouseEnter={() => setTipId(r.p.id)} onFocus={() => setTipId(r.p.id)} onClick={() => setTipId(r.p.id)}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { setTipId(r.p.id); e.preventDefault(); } }}>
+          <title>{`Pin ${r.p.id} — ${r.p.name} · ${r.tags.join(' + ')}: ${r.p.desc}`}</title>
+          <rect x={Math.min(padX, tagStartX) - 6} y={tagY - 14} width={Math.abs(padX - tagStartX) + r.rowW + 14} height="28" fill="transparent" />
+          <line x1={padX} y1={padY} x2={leaderEndX} y2={tagY} stroke={active ? '#409CFF' : col0} strokeWidth={active ? 2.4 : 1.5} strokeOpacity={dim ? 0.18 : 0.85} pointerEvents="none" />
+          <circle cx={padX} cy={padY} r={active ? 6.5 : 5.2} fill={col0} stroke="#0B0D12" strokeWidth="1.4" opacity={dim ? 0.25 : 1} pointerEvents="none" />
+          <circle cx={padX} cy={padY} r="2" fill="#FFFFFF" opacity={dim ? 0.15 : 0.75} pointerEvents="none" />
+          {els}
+          {r.tags.includes('PWM') && <text x={idX + r.idW + 2} y={tagY + 4} fill="var(--text-1)" opacity={dim ? 0.24 : 0.9} fontSize="12" fontWeight="800" pointerEvents="none">~</text>}
+        </g>
+      );
+    };
+
+    /* --- LAYOUT A: Axial 2-terminal components (Resistors, Diodes, Inductors, Fuses, LDR, NTC, Batteries) --- */
+    if (axial) {
+      const sorted = pinPos.slice().sort((a, b) => a.rx - b.rx || a.ix - b.ix);
+      const nat = hardwareNativeSize(c);
+      const HW = 270;
+      const HH = Math.round(HW * (nat.h / nat.w));
+      const LC = sorted[0].rowW + 42;
+      const RC = sorted[1].rowW + 42;
+      const VW = Math.max(560, LC + HW + RC), VH = HH + 44;
+      const BX = (VW - HW) / 2, BY = 20;
+      const leadY = BY + HH / 2;
+      const artHtml = renderHardwareInner(c, { x: BX, y: BY, w: HW, h: HH, fit: 'contain' });
+      return (
+        <svg viewBox={`0 0 ${VW} ${VH}`} width="100%" style={{ maxWidth: isLightbox ? 1040 : 780, margin: '0 auto', display: 'block' }}
+          role="img" aria-label={'Hardware pinout diagram for ' + c.name} xmlns="http://www.w3.org/2000/svg">
+          <defs dangerouslySetInnerHTML={{ __html: HARDWARE_DEFS }} />
+          <g filter="url(#hw-shadow)" dangerouslySetInnerHTML={{ __html: artHtml }} />
+          {renderHorizontalRow(sorted[0], BX + 14, leadY, BX - 30 - sorted[0].rowW, leadY, 'left')}
+          {renderHorizontalRow(sorted[1], BX + HW - 14, leadY, BX + HW + 30, leadY, 'right')}
+        </svg>
+      );
+    }
+
+    /* --- LAYOUT S: Right-Harness Servo (SG90 / MG996R: Orange SIG, Red VCC, Brown GND on right wires) --- */
+    if (isServoRight) {
+      const sorted = pinPos.slice().sort((a, b) => a.ry - b.ry || a.ix - b.ix);
+      const HW = 250, HH = 165;
+      const RC = Math.max(...sorted.map((r) => r.rowW)) + 44;
+      const BX = 28, BY = 18;
+      const VW = BX + HW + RC, VH = HH + 36;
+      const artHtml = renderHardwareInner(c, { x: BX, y: BY, w: HW, h: HH, fit: 'contain' });
+      const wireYs = [BY + HH * 0.25, BY + HH * 0.5, BY + HH * 0.75];
+      return (
+        <svg viewBox={`0 0 ${VW} ${VH}`} width="100%" style={{ maxWidth: isLightbox ? 1020 : 760, margin: '0 auto', display: 'block' }}
+          role="img" aria-label={'Hardware pinout diagram for ' + c.name} xmlns="http://www.w3.org/2000/svg">
+          <defs dangerouslySetInnerHTML={{ __html: HARDWARE_DEFS }} />
+          <g filter="url(#hw-shadow)" dangerouslySetInnerHTML={{ __html: artHtml }} />
+          {sorted.map((r, i2) => {
+            const wy = wireYs[i2] != null ? wireYs[i2] : BY + (i2 + 1) * HH / (sorted.length + 1);
+            return renderHorizontalRow(r, BX + HW - 8, wy, BX + HW + 28, wy, 'right');
+          })}
+        </svg>
+      );
+    }
+
+    /* --- LAYOUT B: Horizontal / Bottom-Header Modules (HC-SR04, DHT22, BME280, OLED, LCD, PIR, Transistors, Pots, LED, Caps) --- */
+    if (horiz) {
+      const sorted = pinPos.slice().sort((a, b) => a.ix - b.ix);
+      const nat = hardwareNativeSize(c);
+      const scaleH = Math.min(204, Math.max(156, nat.h * 1.18));
+      const HW = Math.min(340, Math.max(176, Math.round(scaleH * (nat.w / nat.h))));
+      const HH = Math.round(scaleH);
+      const colStep = Math.max(112, Math.max(...sorted.map((r) => r.rowW)) + 16);
+      const VW = Math.max(HW + 88, n * colStep + 36);
+      const BY = 18;
+      const padY = BY + HH - 6;
+      const tagY = BY + HH + 56;
+      const VH = tagY + 34;
+      const BX = (VW - HW) / 2;
+      const artHtml = renderHardwareInner(c, { x: BX, y: BY, w: HW, h: HH, fit: 'contain' });
+      return (
+        <svg viewBox={`0 0 ${VW} ${VH}`} width="100%" style={{ maxWidth: isLightbox ? 1040 : 780, margin: '0 auto', display: 'block' }}
+          role="img" aria-label={'Hardware pinout diagram for ' + c.name} xmlns="http://www.w3.org/2000/svg">
+          <defs dangerouslySetInnerHTML={{ __html: HARDWARE_DEFS }} />
+          <g filter="url(#hw-shadow)" dangerouslySetInnerHTML={{ __html: artHtml }} />
+          {sorted.map((r, i2) => {
+            const col0 = tagColor(r.tags[0]);
+            const dim = !matchesFilter(r);
+            const active = tipId === r.p.id;
+            const spanRatio = n <= 2 ? 0.34 : n <= 4 ? 0.56 : 0.68;
+            const padX = n === 1 ? BX + HW / 2 : BX + HW * (0.5 - spanRatio / 2) + (i2 / (n - 1)) * (HW * spanRatio);
+            const colCenterX = (VW - (n - 1) * colStep) / 2 + i2 * colStep;
+            const startX = colCenterX - r.rowW / 2;
+            const midY = padY + 20 + (i2 % 2) * 8;
+            const seq = [{ label: r.p.id, color: col0 }].concat(r.segs.map((s) => ({ label: s, color: null })));
+            let cx = startX;
+            const els = seq.map((ch) => { const el = renderTagPill(cx, tagY, ch.label, ch.color, dim); cx += tagW(ch.label) + 4; return el; });
+            return (
+              <g key={r.p.id} className={'pin-hit' + (active ? ' hl' : '')} tabIndex={0} role="button"
+                aria-label={`Pin ${r.p.name} (${r.tags.join(', ')}): ${r.p.desc}`}
+                onMouseEnter={() => setTipId(r.p.id)} onFocus={() => setTipId(r.p.id)} onClick={() => setTipId(r.p.id)}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { setTipId(r.p.id); e.preventDefault(); } }}>
+                <title>{`Pin ${r.p.id} — ${r.p.name} · ${r.tags.join(' + ')}: ${r.p.desc}`}</title>
+                <rect x={startX - 6} y={tagY - 16} width={r.rowW + 12} height="34" fill="transparent" />
+                <path d={`M${padX.toFixed(1)} ${padY} V${midY} L${colCenterX.toFixed(1)} ${midY} V${tagY - 11}`}
+                  fill="none" stroke={active ? '#409CFF' : col0} strokeWidth={active ? 2.4 : 1.5} strokeOpacity={dim ? 0.18 : 0.85} pointerEvents="none" />
+                <circle cx={padX} cy={padY} r={active ? 6.5 : 5.2} fill={col0} stroke="#0B0D12" strokeWidth="1.4" opacity={dim ? 0.25 : 1} pointerEvents="none" />
+                <circle cx={padX} cy={padY} r="2" fill="#FFFFFF" opacity={dim ? 0.15 : 0.75} pointerEvents="none" />
+                {els}
+              </g>
+            );
+          })}
+        </svg>
+      );
+    }
+
+    /* --- LAYOUT C: Dual-Edge Vertical Boards & DIP/SOIC ICs (Uno, ESP32, Pico, Nano, NodeMCU, Blue Pill, NE555, Logic ICs...) --- */
+    const leftRows = pinPos.filter((r) => r.rx <= simW / 2).sort((a, b) => a.ry - b.ry || a.rx - b.rx || a.ix - b.ix);
+    const rightRows = pinPos.filter((r) => r.rx > simW / 2).sort((a, b) => a.ry - b.ry || a.rx - b.rx || a.ix - b.ix);
+    const rowsMax = Math.max(leftRows.length, rightRows.length, 1);
+    const pitch = rowsMax <= 8 ? 30 : rowsMax <= 12 ? 27 : rowsMax <= 16 ? 25 : 23;
+    const BH = Math.max(204, 58 + (rowsMax - 1) * pitch);
+    const nat = hardwareNativeSize(c);
+    const BW = Math.max(152, Math.min(242, Math.round(BH * (nat.w / nat.h))));
+    const leaderGap = 30;
+    const LC = leftRows.length ? Math.max(...leftRows.map((r) => r.rowW)) + leaderGap + 14 : 28;
+    const RC = rightRows.length ? Math.max(...rightRows.map((r) => r.rowW)) + leaderGap + 14 : 28;
+    const BX = LC, BY = 18;
+    const VW = LC + BW + RC, VH = BH + 36;
+    const rowY = (i2, count) => {
+      if (count <= 1) return BY + BH / 2;
+      const span = Math.min(BH - 50, (count - 1) * pitch);
+      const start = BY + (BH - span) / 2;
+      return start + (i2 / (count - 1)) * span;
+    };
+    const artHtml = renderHardwareInner(c, { x: BX, y: BY, w: BW, h: BH, fit: 'stretch' });
+
+    return (
+      <svg viewBox={`0 0 ${VW} ${VH}`} width="100%" style={{ maxWidth: isLightbox ? 1080 : Math.min(820, Math.round(VW * 1.45)), margin: '0 auto', display: 'block' }}
+        role="img" aria-label={'Hardware pinout diagram for ' + c.name} xmlns="http://www.w3.org/2000/svg">
+        <defs dangerouslySetInnerHTML={{ __html: HARDWARE_DEFS }} />
+        <g filter="url(#hw-shadow)" dangerouslySetInnerHTML={{ __html: artHtml }} />
+        {leftRows.map((r, i2) => {
+          const y = rowY(i2, leftRows.length);
+          return renderHorizontalRow(r, BX + 4, y, BX - leaderGap - r.rowW, y, 'left');
+        })}
+        {rightRows.map((r, i2) => {
+          const y = rowY(i2, rightRows.length);
+          return renderHorizontalRow(r, BX + BW - 4, y, BX + BW + leaderGap, y, 'right');
+        })}
+      </svg>
+    );
+  };
+
+  return (
+    <div className="pinout-wrap">
+      <div className="glass pinout-poster">
+        <div className="pinout-toolbar">
+          <div className="pinout-seg" role="tablist" aria-label="Pinout view mode">
+            <button role="tab" aria-selected={viewMode === 'diagram'} className={viewMode === 'diagram' ? 'on' : ''} onClick={() => setViewMode('diagram')}>
+              Pinout Diagram
+            </button>
+            {hasRealPhoto && (
+              <button role="tab" aria-selected={viewMode === 'compare'} className={viewMode === 'compare' ? 'on' : ''} onClick={() => setViewMode('compare')}>
+                Compare Real Photo
+              </button>
+            )}
+          </div>
+          <div className="pinout-tools-right">
+            <button className="btn btn-sm" type="button" onClick={() => setZoomOpen(true)} title="Open fullscreen pinout inspector">
+              <Icon name="maximize" size={13} /> Expand
+            </button>
+            <button className="btn btn-sm" type="button" onClick={exportSvg} title="Download standalone SVG pinout poster">
+              <Icon name="download" size={13} /> SVG
+            </button>
+          </div>
+        </div>
+
+        {legendTags.length > 1 && (
+          <div className="pinout-filters" role="group" aria-label="Highlight pins by bus or function">
+            <button type="button" className={'pf-btn' + (busFilter === 'All' ? ' on' : '')} aria-pressed={busFilter === 'All'} onClick={() => setBusFilter('All')}>
+              All ({pins.length})
+            </button>
+            {legendTags.map((t) => (
+              <button key={t} type="button" className={'pf-btn' + (busFilter === t ? ' on' : '')} aria-pressed={busFilter === t}
+                onClick={() => setBusFilter(busFilter === t ? 'All' : t)}>
+                <span className="pf-dot" style={{ background: tagColor(t) }} aria-hidden="true" />
+                {t}{t === 'PWM' ? ' ~' : ''}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className={'pinout-stage' + (viewMode === 'compare' && hasRealPhoto ? ' compare' : '')} ref={svgWrapRef}>
+          <div className="pinout-svg-pane">
+            {renderPosterSvg(false)}
+          </div>
+          {viewMode === 'compare' && hasRealPhoto && (
+            <figure className="pinout-photo-pane">
+              <img src={photoInfo.src} alt={`${c.name} — reference hardware photograph`} referrerPolicy="no-referrer" loading="lazy"
+                onError={() => setPhotoErr(true)} />
+              <figcaption className="small muted">
+                Real reference hardware{c.imgCredit ? ` · ${c.imgCredit.replace(/^Photo:\s*/i, '')}` : photoInfo.artist ? ` · ${photoInfo.artist}` : ''}
+              </figcaption>
+            </figure>
+          )}
+        </div>
+
+        <div className="pinout-inspector" aria-live="polite">
+          {tip ? (
+            <>
+              <div className="pin-insp-head">
+                <span className="pin-insp-id" style={{ background: tagColor((L.pinTagOf(tip) || [])[0]), color: chipTextOn(tagColor((L.pinTagOf(tip) || [])[0])) }}>{tip.id}</span>
+                <strong>{tip.name}</strong>
+                <span className="muted small">{L.pinTagOf(tip).join(' · ')}</span>
+              </div>
+              <p className="pin-insp-desc">{tip.desc}</p>
+            </>
+          ) : (
+            <span className="muted small">Hover, tap, or press Tab on any pin pad to inspect voltage tolerance, bus role, and wiring notes. Use the function filters above to isolate Power, I2C, SPI, UART, or PWM pins.</span>
+          )}
+        </div>
+
+        {(pinTier !== 'own' || !hasPos) && (
+          <div className="pinout-foot">
+            {pinTier === 'family' && <p className="small muted">Family pinout — {fam.name}. Identical physical terminals; value, tolerance, or package differs for this variant.</p>}
+            {pinTier === 'rotating' && <p className="small" style={{ color: 'var(--orange)' }}>Template pinout — pins shown are from {fam.name} as a structural template; verify against the vendor datasheet before PCB layout.</p>}
+            {pinTier === 'override' && <p className="small muted">Subgroup package pinout — geometry matches this component package class.</p>}
+            {!hasPos && <p className="small muted">Schematic pin ordering matches Circuit Studio placement.</p>}
+          </div>
+        )}
+      </div>
+
+      {zoomOpen && (
+        <div className="pinout-lightbox" role="dialog" aria-modal="true" aria-label={`${c.name} fullscreen pinout`} onClick={(e) => { if (e.target === e.currentTarget) setZoomOpen(false); }}>
+          <div className="pinout-lightbox-card glass">
+            <div className="pinout-lightbox-head">
+              <strong>{c.name} — Hardware Pinout Reference</strong>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button className="btn btn-sm" type="button" onClick={exportSvg}><Icon name="download" size={13} /> Download SVG</button>
+                <button className="btn btn-sm btn-primary" type="button" onClick={() => setZoomOpen(false)}><Icon name="x" size={13} /> Close</button>
+              </div>
+            </div>
+            <div className="pinout-lightbox-body">
+              {renderPosterSvg(true)}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

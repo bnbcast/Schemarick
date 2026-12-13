@@ -170,21 +170,6 @@ function buildNets(st) {
       }
     };
   }
-  // BY #2: editor-local undo (synthetic Enter/Tab edits would truncate the native undo stack).
-  function commitCode(next, ns, ne) {
-    const h = codeHistRef.current;
-    const t = taRef.current;
-    h.undo.push({ v: st.code, s: t ? t.selectionStart : ns, e: t ? t.selectionEnd : ne });
-    if (h.undo.length > 100) h.undo.shift();
-    h.redo = [];
-    st.code = next; setCode(next);
-    requestAnimationFrame(() => { const t2 = taRef.current; if (t2) { t2.selectionStart = ns; t2.selectionEnd = ne; } });
-  }
-  function applyCodeHist(entry) {
-    st.code = entry.v; setCode(entry.v);
-    requestAnimationFrame(() => { const t2 = taRef.current; if (t2) { t2.selectionStart = entry.s; t2.selectionEnd = entry.e; } });
-  }
-  function resetCodeHist() { codeHistRef.current = { undo: [], redo: [], last: 0 }; }
   function tick(st, advance, hooks) {
     function logSerial(line) { logLine(st, line, hooks); }
     function paintDynamic() { if (hooks && hooks.paint) hooks.paint(); }

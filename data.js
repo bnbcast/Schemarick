@@ -11,7 +11,10 @@
   'use strict';
   if (!L) throw new Error('logic.js must load before data.js');
 
-  function dk(q) { return 'https://www.digikey.com/en/products/result?keywords=' + encodeURIComponent(q); }
+  function dk(q) {
+    var clean = String(q || '').replace(/\([^)]*\)/g, ' ').replace(/\b(datasheet|search)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+    return 'https://www.alldatasheet.com/view.jsp?Searchword=' + encodeURIComponent(clean || q);
+  }
   // pin shorthand: [id, name, type, desc, x?, y?]
   function P(a) { return { id: a[0], name: a[1], type: a[2], desc: a[3], pos: a[4] != null ? [a[4], a[5]] : null }; }
   function C(o) {

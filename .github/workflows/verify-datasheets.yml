@@ -1,0 +1,95 @@
+name: Daily Datasheet Verification & Security Audit
+
+on:
+  schedule:
+    # Runs daily at 03:00 UTC
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  verify-datasheets:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run datasheet security & availability verifier
+        id: verify
+        continue-on-error: true
+        run: |
+          node scripts/verify-datasheets.mjs --strict --write-report --markdown datasheet-audit.md
+
+      - name: Publish job summary
+        if: always()
+        run: |
+          if [ -f datasheet-audit.md ]; then
+            cat datasheet-audit.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload datasheet audit artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: datasheet-audit-report
+          path: |
+            datasheet-audit.json
+            datasheet-audit.md
+          retention-days: 30
+
+      - name: Open or update alert issue on failure
+        if: steps.verify.outcome == 'failure'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('node:fs');
+            const body = fs.existsSync('datasheet-audit.md')
+              ? fs.readFileSync('datasheet-audit.md', 'utf8')
+              : 'Daily datasheet verification failed. Inspect workflow logs for details.';
+            const { owner, repo } = context.repo;
+            const label = 'datasheet-alert';
+            try {
+              await github.rest.issues.getLabel({ owner, repo, name: label });
+            } catch {
+              await github.rest.issues.createLabel({
+                owner,
+                repo,
+                name: label,
+                color: 'd93f0b',
+                description: 'Automated daily datasheet link & security alerts'
+              });
+            }
+            const { data: existing } = await github.rest.issues.listForRepo({
+              owner,
+              repo,
+              state: 'open',
+              labels: label
+            });
+            if (existing.length > 0) {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: existing[0].number,
+                body
+              });
+            } else {
+              await github.rest.issues.create({
+                owner,
+                repo,
+                title: 'Datasheet Verification Alert: Broken or Unsafe Link Detected',
+                body,
+                labels: [label]
+              });
+            }
+
+      - name: Enforce strict check status
+        if: steps.verify.outcome == 'failure'
+        run: exit 1

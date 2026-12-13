@@ -1,8 +1,16 @@
 import '../logic.js';
 import '../data.js';
 import React, { Suspense, lazy, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-const Studio = lazy(() => import('./Studio.jsx'));
-const Learn = lazy(() => import('./Learn.jsx'));
+import PinoutPoster from './PinoutPoster.jsx';
+import { renderHardwareSvg } from './hardware-art.js';
+import { Icon, BrandLogo, catMeta } from './icons.jsx';
+
+const loadStudio = () => import('./Studio.jsx');
+const loadLearn = () => import('./Learn.jsx');
+const loadTools = () => import('./Tools.jsx');
+const Studio = lazy(loadStudio);
+const Learn = lazy(loadLearn);
+const Tools = lazy(loadTools);
 
 const L = window.SchemarickLogic;
 const D = window.SCHEMARICK_DATA;
@@ -15,10 +23,6 @@ function fullSpecs(c) {
   return f ? f.specs.concat(c.specs || []) : (c.specs || []);
 }
 
-const CAT_ICON = {
-  'Microcontrollers': ['⬢', '#0A84FF'], 'Sensors': ['◎', '#30D158'],
-  'Actuators & Displays': ['✦', '#BF5AF2'], 'Passive Components': ['∿', '#FF9F0A'], 'Power & Modules': ['⚡', '#FFD60A']
-};
 const PIN_COLORS = { power: '#FF9F0A', gnd: '#8A8F98', digital: '#30D158', 'analog-in': '#64D2FF', 'analog-out': '#7D7AFF', pwm: '#BF5AF2', i2c: '#409CFF', spi: '#FF6482', uart: '#FFD60A', signal: '#A7ADB8' };
 const pinFillOf = (p) => (/^GND/i.test(p.id) ? PIN_COLORS.gnd : (PIN_COLORS[p.type] || '#888'));
 const BASE_URL = import.meta.env.BASE_URL || '/';
@@ -31,7 +35,6 @@ const go = (h) => {
   window.dispatchEvent(new PopStateEvent('popstate'));
 };
 const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-function catIcon(cat) { return CAT_ICON[cat] || ['▪', '#8A8F98']; }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function norm(s) { return String(s).toLowerCase().replace(/₂/g, '2').replace(/₃/g, '3').normalize('NFD').replace(/[̀-ͯ]/g, ''); }
 function mdNodes(text) {
@@ -150,6 +153,12 @@ function facetOf(c) {
   return '';
 }
 CATALOG.forEach((c) => { c._facet = facetOf(c); });
+const CATALOG_CORE_SORTED = CATALOG.slice().sort((a, b) => (b.core ? 1 : 0) - (a.core ? 1 : 0) || a.name.localeCompare(b.name));
+let _catalogAzSorted = null;
+function getCatalogAz() {
+  if (!_catalogAzSorted) _catalogAzSorted = CATALOG.slice().sort((a, b) => a.name.localeCompare(b.name));
+  return _catalogAzSorted;
+}
 function topSubcats(cat, n) {
   const m = {};
   CATALOG.forEach((c) => { if (!cat || c.cat === cat) m[c._sub] = (m[c._sub] || 0) + 1; });
@@ -273,303 +282,459 @@ function parseLocation() {
 }
 const parseHash = parseLocation;
 
-function svgArt(c) {
-  const col = catIcon(c.cat)[1], beh = (c.sim && c.sim.behavior) || '';
-  const W = 280, H = 150;
-  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="150" role="img" aria-label="${esc(c.name)} illustration">`;
-  if (beh === 'led') {
-    const lc = c.colorHex || '#ff453a';
-    s += `<circle cx="140" cy="62" r="40" fill="${lc}" opacity="0.25"/><circle cx="140" cy="62" r="27" fill="${lc}" opacity="0.85"/><circle cx="131" cy="52" r="8" fill="#fff" opacity="0.55"/><rect x="118" y="88" width="7" height="42" fill="#C7CDD6"/><rect x="155" y="94" width="7" height="36" fill="#C7CDD6"/><text x="121" y="145" fill="var(--text-2)" font-size="11">+</text><text x="158" y="145" fill="var(--text-2)" font-size="11">−</text>`;
-  } else if (beh === 'resistor' && ((c.params && c.params.ohms) || (c.sim && c.sim.params && c.sim.params.ohms))) {
-    const ro = (c.params && c.params.ohms) || (c.sim && c.sim.params && c.sim.params.ohms);
-    const bands = L.resistorColorBands(ro, (c.params && c.params.tolPct) || 5);
-    s += `<rect x="8" y="72" width="52" height="5" fill="#C7CDD6"/><rect x="220" y="72" width="52" height="5" fill="#C7CDD6"/><rect x="60" y="58" width="160" height="32" rx="15" fill="#C9A227"/>`;
-    if (bands) bands.slice(0, 5).forEach((b, i) => { s += `<rect x="${82 + i * 26}" y="58" width="13" height="32" fill="${b.hex}"/>`; });
-    s += `<text x="140" y="118" text-anchor="middle" fill="var(--text-2)" font-size="12">${esc(L.fmtOhms(ro))}</text>`;
-  } else if (beh === 'servo') {
-    s += `<rect x="95" y="48" width="90" height="62" rx="8" fill="#2E6FD8"/><rect x="72" y="66" width="136" height="14" rx="4" fill="#2456AD"/><circle cx="140" cy="79" r="17" fill="#D8DEE8"/><g transform="rotate(-38 140 79)"><rect x="134" y="34" width="12" height="48" rx="5" fill="#F2F4F8"/><circle cx="140" cy="38" r="5" fill="#9AA3B2"/></g><path d="M185 62 C 215 58, 225 84, 252 86" stroke="#FF7A1A" stroke-width="5" fill="none"/><path d="M185 79 C 215 79, 228 96, 252 98" stroke="#E0342B" stroke-width="5" fill="none"/><path d="M185 96 C 215 100, 228 108, 252 110" stroke="#5A4632" stroke-width="5" fill="none"/>`;
-  } else if (beh === 'oled' || c.slug === 'oled-ssd1306') {
-    s += `<rect x="55" y="30" width="170" height="95" rx="8" fill="#1B2A4A"/><rect x="66" y="42" width="148" height="66" rx="4" fill="#05080F"/><text x="76" y="66" fill="#7DD3FF" font-family="monospace" font-size="13">SSD1306</text><text x="76" y="86" fill="#7DD3FF" font-family="monospace" font-size="11">128×64 · I2C 0x3C</text>` +
-      [78, 103, 128, 153].map((x) => `<circle cx="${x}" cy="133" r="3" fill="#C7CDD6"/>`).join('');
-  } else if (beh === 'ne555') {
-    s += `<rect x="105" y="30" width="70" height="95" rx="7" fill="#26262B" stroke="#3A3A42"/><path d="M124 30 a16 10 0 0 0 32 0" fill="#26262B" stroke="#3A3A42"/><text x="140" y="82" text-anchor="middle" fill="#E8EAF0" font-size="13" font-weight="bold">555</text>` +
-      [44, 66, 88, 110].map((y) => `<rect x="92" y="${y - 3}" width="14" height="6" fill="#C7CDD6"/><rect x="174" y="${y - 3}" width="14" height="6" fill="#C7CDD6"/>`).join('');
-  } else if (beh === 'battery') {
-    s += `<rect x="45" y="52" width="190" height="46" rx="23" fill="#3E7CB1"/><rect x="45" y="52" width="60" height="46" rx="23" fill="#2B5C85"/><rect x="233" y="66" width="12" height="18" rx="3" fill="#C7CDD6"/><text x="140" y="82" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold">18650 · 3.7V</text><text x="52" y="72" fill="#fff" font-size="16">−</text><text x="222" y="72" fill="#fff" font-size="16">+</text>`;
-  } else if (c.slug === 'hc-sr04') {
-    s += `<rect x="32" y="16" width="216" height="112" rx="8" fill="#1D5FBF"/><circle cx="92" cy="58" r="40" fill="#C7CDD6" stroke="#7D8590"/><circle cx="92" cy="58" r="24" fill="#9AA3B2"/><circle cx="188" cy="58" r="40" fill="#C7CDD6" stroke="#7D8590"/><circle cx="188" cy="58" r="24" fill="#9AA3B2"/><rect x="52" y="120" width="176" height="6" fill="#D9A441"/>`;
-  } else if (c.slug === 'dht22' || c.slug === 'dht11') {
-    const fill = c.slug === 'dht22' ? '#F0EBDD' : '#2E6FD8';
-    const slot = c.slug === 'dht22' ? '#4A463C' : '#163B78';
-    s += `<rect x="85" y="16" width="110" height="118" rx="12" fill="${fill}" stroke="#A9A28E"/>` +
-      Array.from({ length: 5 }, (_, i) => `<rect x="${108 + i * 16}" y="34" width="8" height="52" rx="4" fill="${slot}" opacity=".75"/>`).join('') +
-      `<text x="140" y="112" text-anchor="middle" fill="${c.slug === 'dht22' ? '#6B6656' : '#EAF2FA'}" font-size="14" font-weight="bold">${c.slug.toUpperCase()}</text>`;
-  } else if (c.slug === 'pir-hc-sr501') {
-    s += `<rect x="55" y="24" width="170" height="102" rx="8" fill="#B3272D"/><circle cx="140" cy="62" r="38" fill="#EDE6D4" stroke="#C9BFA5"/><circle cx="140" cy="62" r="26" fill="none" stroke="#C9BFA5"/><circle cx="140" cy="62" r="14" fill="none" stroke="#C9BFA5"/><text x="140" y="122" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">HC-SR501</text>`;
-  } else if (c.slug === 'relay-1ch') {
-    s += `<rect x="30" y="24" width="220" height="102" rx="8" fill="#1E5AA8"/><rect x="44" y="40" width="84" height="64" rx="5" fill="#2B6CB0"/><text x="86" y="76" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">SRD-05V</text>` +
-      [40, 66, 92].map((y) => `<rect x="185" y="${y}" width="52" height="20" rx="3" fill="#2FA84F"/>`).join('');
-  } else if (c.slug === 'gps-neo6m') {
-    s += `<rect x="45" y="22" width="190" height="106" rx="8" fill="#23262B"/><rect x="60" y="32" width="84" height="84" rx="5" fill="#EDE8DA" stroke="#A8A294"/><path d="M60 74 H144 M102 32 V116" stroke="#B9B4A8"/><rect x="160" y="36" width="52" height="34" rx="3" fill="#101215"/><text x="186" y="57" text-anchor="middle" fill="#CFD3DA" font-size="11" font-weight="bold">NEO-6M</text>`;
-  } else if (beh === 'capacitor') {
-    const pkgA = String((c.params && c.params.pkg) || '');
-    const fA = (c.params && c.params.farad) || (c.sim && c.sim.params && c.sim.params.farad) || 0;
-    if (c.slug.startsWith('tantalum')) {
-      s += `<rect x="70" y="55" width="140" height="52" rx="20" fill="#D97B29"/><rect x="70" y="55" width="26" height="52" fill="#F2C078"/><text x="83" y="88" text-anchor="middle" fill="#3A2410" font-size="18" font-weight="bold">+</text><text x="150" y="88" text-anchor="middle" fill="#fff" font-size="15" font-weight="bold">${esc(fA ? L.fmtFarad(fA) : 'TANTALUM')}</text>`;
-    } else if (pkgA.includes('0805') || pkgA.includes('1206')) {
-      s += `<rect x="60" y="58" width="160" height="44" rx="10" fill="#C99A5B"/><rect x="60" y="58" width="36" height="44" fill="#C7CDD6"/><rect x="184" y="58" width="36" height="44" fill="#C7CDD6"/><text x="140" y="87" text-anchor="middle" fill="#4A3418" font-size="14" font-weight="bold">${esc(fA ? L.fmtFarad(fA) : 'MLCC')}</text>`;
-    } else if (c.slug.startsWith('electrolytic')) {
-      s += `<rect x="105" y="22" width="70" height="92" rx="8" fill="#1F2440"/><ellipse cx="140" cy="22" rx="35" ry="10" fill="#C7CDD6"/><rect x="162" y="28" width="12" height="80" fill="#D8DEE8"/><text x="140" y="76" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold">${esc(fA ? L.fmtFarad(fA) : '')}</text><path d="M125 114 L118 136 M155 114 L162 136" stroke="#C7CDD6" stroke-width="5"/>`;
-    } else if (c.slug.startsWith('film')) {
-      s += `<rect x="70" y="38" width="140" height="74" rx="5" fill="#C23B22"/><text x="140" y="72" text-anchor="middle" fill="#fff" font-size="15" font-weight="bold">FILM</text><text x="140" y="94" text-anchor="middle" fill="#fff" font-size="13">${esc(fA ? L.fmtFarad(fA) : '')}</text>`;
-    } else {
-      s += `<circle cx="140" cy="68" r="42" fill="#D9B380" stroke="#A87F4F"/><circle cx="140" cy="68" r="31" fill="none" stroke="#A87F4F" opacity=".5"/><path d="M122 106 V132 M158 106 V132" stroke="#C7CDD6" stroke-width="6"/><text x="140" y="77" text-anchor="middle" fill="#6E4F26" font-size="16" font-weight="bold">${esc(fA ? L.ceramicCode(fA).split(' ')[0] : 'CERAMIC')}</text>`;
-    }
-  } else if (c.cat === 'Microcontrollers') {
-    if (c.slug === 'arduino-uno') {
-      s += `<rect x="30" y="24" width="220" height="102" rx="8" fill="#00979D"/><rect x="40" y="34" width="38" height="26" rx="3" fill="#C7CDD6"/><circle cx="216" cy="46" r="15" fill="#22262B"/><circle cx="216" cy="46" r="6" fill="#3A3F46"/><rect x="100" y="55" width="70" height="34" rx="4" fill="#191B1E"/><circle cx="108" cy="63" r="2.5" fill="#666"/><text x="138" y="76" text-anchor="middle" fill="#CFD3DA" font-size="9">ATmega328P</text><text x="140" y="116" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">ARDUINO UNO</text>`;
-    } else if (c.slug === 'esp32-devkit') {
-      s += `<rect x="75" y="20" width="130" height="110" rx="8" fill="#17181C"/><rect x="75" y="20" width="130" height="18" fill="none" stroke="#555" stroke-dasharray="4 3"/><rect x="105" y="28" width="70" height="44" rx="4" fill="#C7CDD6"/><text x="140" y="48" text-anchor="middle" fill="#22262B" font-size="10" font-weight="bold">ESP32</text><text x="140" y="62" text-anchor="middle" fill="#22262B" font-size="8">WROOM-32</text><text x="140" y="105" text-anchor="middle" fill="#9AA3B2" font-size="9">DEVKIT</text>`;
-    } else if (c.slug === 'pi-pico') {
-      const dashes = Array.from({ length: 9 }, (_, i) => `<rect x="103" y="${24 + i * 12}" width="6" height="7" fill="#D9A441"/><rect x="171" y="${24 + i * 12}" width="6" height="7" fill="#D9A441"/>`).join('');
-      s += `<rect x="105" y="14" width="70" height="122" rx="8" fill="#009444"/>${dashes}<rect x="118" y="18" width="44" height="18" rx="3" fill="#C7CDD6"/><rect x="122" y="58" width="36" height="36" rx="3" fill="#17191C"/><text x="140" y="80" text-anchor="middle" fill="#CFD3DA" font-size="9">PICO</text>`;
-    } else if (c.slug === 'arduino-nano') {
-      s += `<rect x="100" y="16" width="80" height="118" rx="8" fill="#00979D"/><rect x="118" y="52" width="44" height="44" rx="3" fill="#17191C"/><circle cx="126" cy="60" r="2.5" fill="#666"/><text x="140" y="78" text-anchor="middle" fill="#CFD3DA" font-size="9">328P</text><rect x="118" y="112" width="44" height="16" rx="3" fill="#C7CDD6"/>`;
-    } else if (c.slug === 'nodemcu-esp8266') {
-      s += `<rect x="70" y="18" width="140" height="114" rx="8" fill="#20242E"/><rect x="108" y="26" width="64" height="40" rx="4" fill="#C7CDD6"/><text x="140" y="50" text-anchor="middle" fill="#22262B" font-size="10" font-weight="bold">ESP-12E</text><rect x="118" y="82" width="44" height="28" rx="3" fill="#101215"/><text x="140" y="100" text-anchor="middle" fill="#9AA3B2" font-size="8">CH340G</text>`;
-    } else if (c.slug === 'stm32-bluepill') {
-      s += `<rect x="75" y="18" width="130" height="114" rx="8" fill="#1663B8"/><rect x="122" y="52" width="36" height="36" rx="3" fill="#17191C"/><circle cx="130" cy="60" r="2.5" fill="#666"/><text x="140" y="74" text-anchor="middle" fill="#CFD3DA" font-size="8">STM32</text><ellipse cx="172" cy="70" rx="13" ry="8" fill="#C7CDD6"/><circle cx="92" cy="36" r="4" fill="#FF453A"/>`;
-    } else {
-    s += `<rect x="40" y="28" width="200" height="96" rx="10" fill="#0E7A5F"/><rect x="52" y="44" width="58" height="34" rx="4" fill="#D8DEE8"/><rect x="120" y="48" width="86" height="26" rx="4" fill="#20242B"/><text x="163" y="65" text-anchor="middle" fill="#E8EAF0" font-size="11">MCU</text><rect x="150" y="92" width="44" height="16" rx="3" fill="#9AA3B2"/>` +
-      Array.from({ length: 7 }, (_, i) => `<rect x="${52 + i * 24}" y="20" width="10" height="9" fill="#C7CDD6"/><rect x="${52 + i * 24}" y="124" width="10" height="9" fill="#C7CDD6"/>`).join('');
-    }
-  } else if (c.slug === 'bme280') {
-    s += `<rect x="95" y="14" width="90" height="122" rx="6" fill="#1B4F9C"/><rect x="118" y="30" width="44" height="44" rx="4" fill="#C7CDD6" stroke="#7D8590"/><rect x="132" y="44" width="16" height="10" rx="2" fill="#3A3F46"/><rect x="108" y="86" width="64" height="8" rx="2" fill="#0F2E5C"/><text x="140" y="116" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">BME280</text>` + [0, 1, 2, 3].map((i) => `<rect x="${104 + i * 19}" y="136" width="10" height="8" fill="#D9A441"/>`).join('');
-  } else if (c.slug === 'ldr') {
-    s += `<path d="M20 75 H84 M196 75 H260" stroke="#C7CDD6" stroke-width="5"/><circle cx="140" cy="75" r="42" fill="#E8E3A8" stroke="#B9B46A"/><path d="M112 60 L128 90 L144 60 L160 90 L168 72" stroke="#8A8438" stroke-width="4" fill="none"/><text x="140" y="132" text-anchor="middle" fill="var(--text-2)" font-size="11">GL5528 CdS</text>`;
-  } else if (c.slug === 'potentiometer') {
-    s += `<circle cx="140" cy="62" r="44" fill="#26262B" stroke="#45454F"/><circle cx="140" cy="62" r="14" fill="#C7CDD6"/><path d="M140 62 L140 26" stroke="#FF9F0A" stroke-width="5" stroke-linecap="round"/>` + [86, 128, 170].map((x) => `<rect x="${x}" y="106" width="14" height="26" fill="#C7CDD6"/>`).join('') + `<text x="140" y="142" text-anchor="middle" fill="var(--text-2)" font-size="11">10K</text>`;
-  } else if (c.slug === 'buzzer-active' || c.slug === 'buzzer-passive') {
-    s += `<rect x="60" y="34" width="52" height="82" rx="5" fill="#1E5AA8"/><circle cx="176" cy="75" r="40" fill="#17181C" stroke="#33333B"/><circle cx="176" cy="75" r="9" fill="#3A3A42"/><text x="176" y="128" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">BUZZER +</text>`;
-  } else if (c.slug === 'lcd-16x2') {
-    s += `<rect x="30" y="34" width="220" height="82" rx="6" fill="#C7CDD6" stroke="#7D8590"/><rect x="42" y="46" width="196" height="58" rx="3" fill="#9BC53D"/><text x="140" y="72" text-anchor="middle" fill="#1A2A05" font-size="13" font-weight="bold">Schemarick</text><text x="140" y="92" text-anchor="middle" fill="#1A2A05" font-size="10">16x2 LCD</text><rect x="96" y="116" width="88" height="14" rx="2" fill="#101215"/><circle cx="34" cy="38" r="4" fill="#8A8F98"/><circle cx="246" cy="38" r="4" fill="#8A8F98"/><circle cx="34" cy="112" r="4" fill="#8A8F98"/><circle cx="246" cy="112" r="4" fill="#8A8F98"/>`;
-  } else if (c.slug === 'mpu6050') {
-    s += `<rect x="55" y="30" width="170" height="90" rx="7" fill="#B3272D"/><rect x="128" y="48" width="52" height="52" rx="4" fill="#17181C"/><circle cx="138" cy="58" r="3" fill="#C7CDD6"/><rect x="84" y="62" width="26" height="16" rx="2" fill="#C7CDD6"/><text x="140" y="112" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">GY-521 MPU-6050</text>`;
-  } else if (c.slug === 'ds3231') {
-    s += `<rect x="35" y="30" width="210" height="90" rx="7" fill="#171A21"/><circle cx="196" cy="75" r="34" fill="#C7CDD6" stroke="#7D8590"/><circle cx="196" cy="75" r="24" fill="#EEF1F5"/><rect x="58" y="52" width="56" height="26" rx="3" fill="#26262B"/><ellipse cx="86" cy="98" rx="13" ry="7" fill="#C7CDD6"/><text x="140" y="116" text-anchor="middle" fill="#fff" font-size="10">DS3231 RTC</text>`;
-  } else if (c.slug === 'l298n-module') {
-    s += `<rect x="25" y="26" width="230" height="98" rx="7" fill="#B3272D"/><rect x="105" y="38" width="70" height="62" rx="4" fill="#C7CDD6" stroke="#7D8590"/>` + [0, 1, 2, 3, 4].map((i) => `<line x1="${112 + i * 14}" y1="42" x2="${112 + i * 14}" y2="96" stroke="#8F98A5" stroke-width="3"/>`).join('') + `<rect x="32" y="44" width="34" height="44" rx="4" fill="#1E7A38"/><rect x="214" y="44" width="34" height="44" rx="4" fill="#1E7A38"/><text x="140" y="118" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">L298N</text>`;
-  } else if (c.slug === 'lm7805') {
-    s += `<rect x="118" y="14" width="44" height="34" rx="8" fill="#C7CDD6" stroke="#7D8590"/><circle cx="140" cy="28" r="6" fill="#26262B"/><rect x="104" y="48" width="72" height="58" rx="6" fill="#26262B"/><text x="140" y="84" text-anchor="middle" fill="#E8EAF0" font-size="13" font-weight="bold">7805</text>` + [114, 134, 154].map((x) => `<rect x="${x}" y="106" width="8" height="30" fill="#C7CDD6"/>`).join('');
-  } else if (c.slug === 'tp4056') {
-    s += `<rect x="55" y="28" width="170" height="94" rx="7" fill="#1B4F9C"/><rect x="122" y="10" width="36" height="20" rx="3" fill="#C7CDD6" stroke="#7D8590"/><rect x="118" y="52" width="44" height="30" rx="3" fill="#17181C"/><circle cx="104" cy="44" r="4" fill="#FF453A"/><circle cx="176" cy="44" r="4" fill="#30D158"/><text x="140" y="106" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">TP4056</text>`;
-  } else if (c.slug === 'vl53l0x') {
-    s += `<rect x="70" y="26" width="140" height="98" rx="7" fill="#171A21"/><rect x="116" y="44" width="48" height="48" rx="5" fill="#05070C" stroke="#3A3F46"/><circle cx="132" cy="62" r="6" fill="#3A3F46"/><circle cx="150" cy="74" r="4" fill="#565E68"/><text x="140" y="112" text-anchor="middle" fill="#9AA3B2" font-size="10">VL53L0X ToF</text>`;
-  } else if (c.slug === 'tfmini-s') {
-    s += `<rect x="78" y="28" width="124" height="94" rx="18" fill="#26262B"/><circle cx="140" cy="70" r="27" fill="#05070C" stroke="#45454F"/><circle cx="140" cy="70" r="13" fill="#171A21"/><circle cx="164" cy="52" r="3" fill="#565E68"/><text x="140" y="116" text-anchor="middle" fill="#9AA3B2" font-size="10">TFmini-S LiDAR</text>`;
-  } else if (c.slug === 'ds18b20' || c.slug === 'transistor-2n2222') {
-    const lab = c.slug === 'ds18b20' ? 'DS18B20' : '2222';
-    s += `<path d="M104 108 L104 74 a36 30 0 0 1 72 0 L176 108 Z" fill="#17181C" stroke="#33333B"/><text x="140" y="88" text-anchor="middle" fill="#C7CDD6" font-size="11" font-weight="bold">${lab}</text>` + [116, 136, 156].map((x) => `<rect x="${x}" y="108" width="7" height="26" fill="#C7CDD6"/>`).join('');
-  } else if (c.slug === 'ws2812b') {
-    s += `<rect x="98" y="34" width="84" height="82" rx="6" fill="#F2F4F8" stroke="#C7CDD6"/><circle cx="140" cy="68" r="24" fill="#FF6482" opacity="0.85"/><circle cx="140" cy="68" r="12" fill="#FFD60A"/><rect x="82" y="48" width="16" height="10" fill="#D9A441"/><rect x="82" y="92" width="16" height="10" fill="#D9A441"/><rect x="182" y="48" width="16" height="10" fill="#D9A441"/><rect x="182" y="92" width="16" height="10" fill="#D9A441"/><text x="140" y="134" text-anchor="middle" fill="var(--text-2)" font-size="11">WS2812B</text>`;
-  } else if (c.slug === 'pushbutton') {
-    s += `<rect x="102" y="38" width="76" height="74" rx="8" fill="#26262B"/><circle cx="140" cy="75" r="20" fill="#17181C" stroke="#45454F"/><circle cx="140" cy="75" r="11" fill="#3A3A42"/><path d="M102 52 L84 52 M102 98 L84 98 M178 52 L196 52 M178 98 L196 98" stroke="#C7CDD6" stroke-width="5"/><text x="140" y="132" text-anchor="middle" fill="var(--text-2)" font-size="11">Tactile 6x6</text>`;
-  } else if (c.slug === 'diode-1n4148') {
-    s += `<path d="M30 75 H92 M188 75 H250" stroke="#C7CDD6" stroke-width="5"/><rect x="92" y="58" width="96" height="34" rx="17" fill="#E8935A" opacity="0.85"/><rect x="168" y="58" width="12" height="34" fill="#17181C"/><text x="140" y="118" text-anchor="middle" fill="var(--text-2)" font-size="11">1N4148</text>`;
-  } else if (c.slug === 'inductor') {
-    s += `<path d="M24 75 H96 M184 75 H256" stroke="#8A5A2B" stroke-width="6"/><rect x="96" y="48" width="88" height="54" rx="10" fill="#8A5A2B"/><path d="M110 52 V98 M128 52 V98 M146 52 V98 M164 52 V98" stroke="#5E3D1C" stroke-width="5"/><text x="140" y="126" text-anchor="middle" fill="var(--text-2)" font-size="11">Inductor</text>`;
-  } else if (c.slug === 'power-transformer') {
-    s += `<rect x="88" y="34" width="104" height="82" rx="6" fill="#3A3F46"/><rect x="112" y="52" width="56" height="46" rx="4" fill="#8A5A2B"/><path d="M88 52 H192 M88 98 H192" stroke="#565E68" stroke-width="4"/><path d="M112 34 V20 M168 34 V20 M112 116 V130 M168 116 V130" stroke="#C23B22" stroke-width="4"/><text x="140" y="142" text-anchor="middle" fill="var(--text-2)" font-size="11">Transformer</text>`;
-  } else if (c.slug === 'ferrite-bead') {
-    s += `<path d="M24 75 H256" stroke="#C7CDD6" stroke-width="6"/><ellipse cx="140" cy="75" rx="52" ry="34" fill="#26262B" stroke="#45454F"/><ellipse cx="140" cy="75" rx="14" ry="9" fill="#0E1013"/><text x="140" y="128" text-anchor="middle" fill="var(--text-2)" font-size="11">Ferrite bead</text>`;
-  } else if (c.slug === 'varistor-mov') {
-    s += `<rect x="104" y="40" width="72" height="70" rx="10" fill="#2E6FD8"/><text x="140" y="72" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold">275V</text><text x="140" y="92" text-anchor="middle" fill="#DCE9FA" font-size="9">MOV</text><path d="M122 110 L116 132 M158 110 L164 132" stroke="#C7CDD6" stroke-width="5"/>`;
-  } else if (c.slug === 'flex-2p2') {
-    s += `<rect x="36" y="58" width="208" height="34" rx="8" fill="#3A3F46"/><path d="M52 75 H228" stroke="#565E68" stroke-width="3"/><rect x="36" y="58" width="18" height="34" fill="#C7CDD6"/><rect x="226" y="58" width="18" height="34" fill="#C7CDD6"/><text x="140" y="116" text-anchor="middle" fill="var(--text-2)" font-size="11">Flex sensor</text>`;
-  } else if (c.slug === 'piezo-disc') {
-    s += `<circle cx="140" cy="75" r="44" fill="#C9A227" stroke="#8F6E14"/><circle cx="140" cy="75" r="22" fill="#F2F4F8" stroke="#C7CDD6"/><path d="M140 97 L140 130" stroke="#C23B22" stroke-width="4"/><path d="M152 90 L176 122" stroke="#17181C" stroke-width="4"/><text x="140" y="142" text-anchor="middle" fill="var(--text-2)" font-size="11">Piezo disc</text>`;
-  } else if (c.slug === 'thermistor-ntc') {
-    s += `<path d="M36 75 H104 M176 75 H244" stroke="#C7CDD6" stroke-width="4"/><ellipse cx="140" cy="75" rx="36" ry="27" fill="#2E4A6B"/><text x="140" y="122" text-anchor="middle" fill="var(--text-2)" font-size="11">NTC 10k</text>`;
-  } else if (c.slug === 'breadboard-830') {
-    s += `<rect x="18" y="26" width="244" height="98" rx="10" fill="#E9EBEF" stroke="#C7CAD1"/>` + Array.from({ length: 10 }, (_, i) => `<text x="34" y="${42 + (i % 5) * 15 + Math.floor(i / 5) * 34}" fill="#6E6E73" font-size="9" font-weight="bold">${'abcde' [i % 5]}${i < 5 ? '' : ''}</text>`).join('') + `<rect x="120" y="34" width="110" height="82" rx="6" fill="none" stroke="#C9CDD4" stroke-dasharray="3 4"/><text x="140" y="134" text-anchor="middle" fill="#6E6E73" font-size="9">MB-102 · 830 tie points</text>`;
-  } else {
-    const onCol = ['#FFD60A', '#FF9F0A', '#30D158'].includes(col) ? '#14161A' : '#fff';
-    s += `<rect x="78" y="30" width="124" height="92" rx="10" fill="${col}" opacity="0.9"/><circle cx="140" cy="68" r="17" fill="rgba(255,255,255,.85)"/><text x="140" y="112" text-anchor="middle" fill="${onCol}" font-size="12" font-weight="bold">${esc(c.name.split(' ')[0].slice(0, 14))}</text>` +
-      Array.from({ length: Math.min(6, (c.pins || []).length) }, (_, j) => `<rect x="${92 + j * 18}" y="122" width="8" height="12" fill="#C7CDD6"/>`).join('');
+const _svgArtCache = new Map();
+function svgArt(c, opts) {
+  const o = opts || {};
+  const w = o.width || 280, h = o.height || 168, pad = o.pad != null ? o.pad : 10;
+  if (!o.live) {
+    const key = `${c.slug}|${w}|${h}|${pad}`;
+    let hit = _svgArtCache.get(key);
+    if (hit) return hit;
+    hit = renderHardwareSvg(c, { width: w, height: h, pad });
+    if (_svgArtCache.size > 320) _svgArtCache.delete(_svgArtCache.keys().next().value);
+    _svgArtCache.set(key, hit);
+    return hit;
   }
-  return s + '</svg>';
+  return renderHardwareSvg(c, Object.assign({ width: 280, height: 168, pad: 10 }, o));
 }
 
-function Tile({ c }) {
-  const [ic, col] = [catIcon(c.cat)[0], catIcon(c.cat)[1]];
+const HardwareTile = React.memo(function HardwareTile({ c }) {
+  const artHtml = useMemo(() => svgArt(c, { width: 240, height: 124, pad: 8 }), [c]);
+  const pinCnt = (c.pins || []).length;
   return (
-    <a className="glass tile" style={{ textDecoration: 'none' }} href={BASE_NOSLASH + '/c/' + c.slug}>
-      <span className="tile-ic" style={{ background: col }}>{ic}</span>
+    <a className="glass hw-card" href={BASE_NOSLASH + '/c/' + c.slug}>
+      <div className="hw-card-stage" dangerouslySetInnerHTML={{ __html: artHtml }} />
+      <div className="hw-card-body">
+        <div className="hw-card-meta">
+          <span>{c._sub || c.cat}</span>
+          {pinCnt > 0 && <span>{pinCnt} pins</span>}
+        </div>
+        <h4>{c.name}</h4>
+        <p>{c.summary}</p>
+      </div>
+    </a>
+  );
+});
+
+const Tile = React.memo(function Tile({ c }) {
+  const cm = catMeta(c.cat);
+  return (
+    <a className="glass tile" href={BASE_NOSLASH + '/c/' + c.slug}>
+      <span className="tile-ic" style={{ background: cm.color }}><Icon name={cm.icon} size={17} /></span>
       <span><h4>{c.name}</h4><p>{c.summary}</p></span>
     </a>
   );
-}
+});
 
-function Home() {
-  const featured = ['arduino-uno', 'esp32-devkit', 'dht22', 'bme280', 'ne555', 'sg90-servo', 'oled-ssd1306', 'hc-sr04'].map((s) => bySlug.get(s)).filter(Boolean);
+const FAMILY_THUMB = {
+  'Microcontrollers': 'arduino-uno',
+  'Sensors': 'hc-sr04',
+  'Actuators & Displays': 'oled-ssd1306',
+  'Passive Components': 'resistor',
+  'Power & Modules': 'lm7805'
+};
+
+function Home({ onOpenSearch }) {
+  const heroParts = useMemo(
+    () => ['arduino-uno', 'esp32-devkit', 'oled-ssd1306', 'bme280', 'sg90-servo', 'resistor'].map((s) => bySlug.get(s)).filter(Boolean),
+    []
+  );
+  const featured = useMemo(
+    () => ['arduino-uno', 'esp32-devkit', 'dht22', 'bme280', 'ne555', 'sg90-servo', 'oled-ssd1306', 'hc-sr04'].map((s) => bySlug.get(s)).filter(Boolean),
+    []
+  );
+  const isMac = typeof navigator !== 'undefined' && navigator.platform && navigator.platform.indexOf('Mac') !== -1;
+
   return (
-    <div className="view">
-      <section className="hero">
-        <span className="hero-badge">● Wikipedia × Wokwi/Tinkercad · live simulations</span>
-        <h2>Every component.<br /><span className="grad">Every pin. Every circuit.</span></h2>
-        <p>Schemarick is an electronics encyclopedia you can <b style={{ color: 'var(--text-1)' }}>wire up</b>. Read the article, study the pinout, grab the official datasheet PDF — then run it in the simulator.</p>
-        <div className="hero-cta">
-          <a className="btn btn-primary" href={BASE_NOSLASH + '/studio'} style={{ textDecoration: 'none' }}>▶ Open Circuit Studio</a>
-          <a className="btn" href={BASE_NOSLASH + '/explore'} style={{ textDecoration: 'none' }}>Browse {CATALOG.length.toLocaleString()} components</a>
+    <div className="view home-view">
+      <section className="home-hero">
+        <div className="home-hero-copy">
+          <div className="hero-kicker">Electronics encyclopedia · live circuit simulator</div>
+          <h1>Every component.<br /><span className="grad">Every pin. Every circuit.</span></h1>
+          <p className="home-lead">
+            Inspect photorealistic hardware pinouts, verify official datasheets, and wire live circuits with real nodal physics — all in one fast workspace.
+          </p>
+          <div className="hero-cta">
+            <a className="btn btn-primary hero-btn-lg" href={BASE_NOSLASH + '/studio'} onPointerEnter={loadStudio}><Icon name="play" size={13} /> Open Circuit Studio</a>
+            <a className="btn hero-btn-lg" href={BASE_NOSLASH + '/explore'}>Explore {CATALOG.length.toLocaleString()} Parts</a>
+          </div>
+          <button type="button" className="hero-search-trigger" onClick={onOpenSearch}>
+            <span className="hs-ic" aria-hidden="true"><Icon name="search" size={15} /></span>
+            <span className="hs-txt">Jump to Arduino Uno, BME280, 220 Ω, Servo…</span>
+            <kbd>{isMac ? '⌘K' : 'Ctrl K'}</kbd>
+          </button>
         </div>
-        <div className="stat-row">
-          <div className="stat"><b>{CATALOG.length.toLocaleString()}</b><span>catalog entries</span></div>
-          <div className="stat"><b>{D.CORE.length}</b><span>deep articles</span></div>
-          <div className="stat"><b>{D.PRESETS.length}</b><span>runnable circuits</span></div>
-          <div className="stat"><b>12</b><span>projects</span></div>
+
+        <div className="home-bench glass" aria-label="Interactive hardware showcase">
+          <div className="bench-bar">
+            <span className="bench-title">Real Hardware Reference</span>
+            <span className="bench-sub">Click any part for pinout &amp; live sim</span>
+          </div>
+          <div className="bench-grid">
+            {heroParts.map((p) => (
+              <a key={p.slug} className="bench-cell" href={BASE_NOSLASH + '/c/' + p.slug}>
+                <div className="bench-svg" dangerouslySetInnerHTML={{ __html: svgArt(p, { width: 176, height: 96, pad: 6 }) }} />
+                <span className="bench-lbl">{p.name.split('(')[0].trim()}</span>
+              </a>
+            ))}
+          </div>
         </div>
       </section>
-      <div className="sec-head"><h2>Browse by family</h2><span className="sub">counts include every generated variant</span></div>
-      <div className="card-grid">
-        {D.CATEGORIES.map((cat) => { const ic = catIcon(cat); return (
-          <button key={cat} className="glass cat-card" onClick={() => go('#/explore?cat=' + encodeURIComponent(cat))}>
-            <div className="big-ic" style={{ color: ic[1] }}>{ic[0]}</div><h3>{cat}</h3>
-            <p>{(COUNTS[cat] || 0).toLocaleString()} entries · pinouts, specs &amp; sims</p>
-            <p style={{ marginTop: 8, display: 'flex', gap: 5, flexWrap: 'wrap' }}>{topSubcats(cat, 3).map(([s, n]) => <span key={s} className="chip">{s} · {n.toLocaleString()}</span>)}</p>
-          </button>); })}
+
+      <div className="home-stats mac-group" role="list" aria-label="Catalog highlights">
+        <div className="home-stat" role="listitem"><b>{CATALOG.length.toLocaleString()}</b><span>Catalog Parts</span></div>
+        <div className="home-stat" role="listitem"><b>{D.CORE.length}</b><span>Deep Reference Guides</span></div>
+        <div className="home-stat" role="listitem"><b>{D.PRESETS.length}</b><span>Runnable Circuits</span></div>
+        <div className="home-stat" role="listitem"><b>{D.PROJECTS.length}</b><span>Guided Builds</span></div>
       </div>
-      <div className="sec-head"><h2>Featured articles</h2><a href={BASE_NOSLASH + '/explore'}>All components →</a></div>
-      <div className="card-grid">{featured.map((c) => <Tile key={c.slug} c={c} />)}</div>
-      <div className="sec-head"><h2>Start building</h2><span className="sub">pre-wired starter circuits — hit Run</span><a href={BASE_NOSLASH + '/projects'}>All 12 projects →</a></div>
-      <div className="card-grid">
-        {D.PRESETS.slice(0, 4).map((p) => (
-          <a key={p.id} className="glass tile" style={{ textDecoration: 'none' }} href={BASE_NOSLASH + '/studio?preset=' + p.id}>
-            <span className="tile-ic" style={{ background: 'linear-gradient(135deg,#0A84FF,#BF5AF2)' }}>∿</span>
-            <span><h4>{(p.title.split('·')[1] || p.title).trim()}</h4><p>{p.desc.slice(0, 120)}…</p></span>
-          </a>))}
+
+      <div className="sec-head">
+        <h2>Browse by Hardware Family</h2>
+        <span className="sub">Organized by real-world electronics taxonomy</span>
+        <a href={BASE_NOSLASH + '/explore'}>Open full catalog <Icon name="arrowRight" size={13} /></a>
       </div>
-      <div className="sec-head"><h2>How Schemarick works</h2></div>
-      <div className="grid2">
-        <div className="glass" style={{ padding: 18 }}><h3 style={{ marginTop: 0 }}>📖 Read like Wikipedia</h3><p className="muted small">Lead definition, infobox, table of contents, pinout diagrams, specification tables, citations and official datasheet PDFs — for every part.</p></div>
-        <div className="glass" style={{ padding: 18 }}><h3 style={{ marginTop: 0 }}>∿ Simulate like Wokwi</h3><p className="muted small">Drag parts on the schematic, click pins to wire, press Run. Sensor sliders feed real nodal-analysis voltages into LEDs, servos, OLEDs and the serial monitor.</p></div>
+      <div className="fam-grid">
+        {D.CATEGORIES.map((cat) => {
+          const cm = catMeta(cat);
+          const rep = bySlug.get(FAMILY_THUMB[cat]);
+          const subs = topSubcats(cat, 3);
+          return (
+            <button key={cat} type="button" className="glass fam-card" onClick={() => go('#/explore?cat=' + encodeURIComponent(cat))}>
+              <div className="fam-card-top">
+                <div className="fam-thumb" dangerouslySetInnerHTML={{ __html: rep ? svgArt(rep, { width: 140, height: 74, pad: 6 }) : '' }} />
+                <div className="fam-head-meta">
+                  <span className="fam-dot" style={{ color: cm.color }}><Icon name={cm.icon} size={17} /></span>
+                  <span className="fam-cnt">{(COUNTS[cat] || 0).toLocaleString()}</span>
+                </div>
+              </div>
+              <h3>{cat}</h3>
+              <p className="fam-subs">{subs.map(([s]) => s).join(' · ')}</p>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="sec-head">
+        <h2>Flagship Components</h2>
+        <span className="sub">Pin-accurate hardware diagrams &amp; live interactive models</span>
+        <a href={BASE_NOSLASH + '/explore'}>All {CATALOG.length.toLocaleString()} parts <Icon name="arrowRight" size={13} /></a>
+      </div>
+      <div className="hw-grid">
+        {featured.map((c) => <HardwareTile key={c.slug} c={c} />)}
+      </div>
+
+      <div className="sec-head">
+        <h2>Runnable Starter Circuits</h2>
+        <span className="sub">Pre-wired in Circuit Studio — press Run to inspect live voltages</span>
+        <a href={BASE_NOSLASH + '/projects'}>All {D.PROJECTS.length} projects <Icon name="arrowRight" size={13} /></a>
+      </div>
+      <div className="circuit-grid">
+        {D.PRESETS.slice(0, 4).map((p) => {
+          const title = (p.title.split('·')[1] || p.title).trim();
+          const tag = (p.title.split('·')[0] || 'Circuit').trim();
+          return (
+            <a key={p.id} className="glass circuit-card" href={BASE_NOSLASH + '/studio?preset=' + p.id} onPointerEnter={loadStudio}>
+              <div className="circuit-card-top">
+                <span className="circuit-tag">{tag}</span>
+                <span className="circuit-parts">{p.build.length} parts</span>
+              </div>
+              <h4>{title}</h4>
+              <p>{p.desc.slice(0, 115)}…</p>
+              <span className="circuit-go"><Icon name="play" size={11} /> Launch in Studio</span>
+            </a>
+          );
+        })}
       </div>
     </div>
   );
 }
 
-const ROW_H = 56, OVERSCAN = 6;
+const EXPLORE_GUIDES = [
+  { id: 'boards', label: 'Starter Boards', desc: 'Uno, ESP32, Pico, Nano', cat: 'Microcontrollers', sub: '', proto: '', core: true },
+  { id: 'i2c', label: 'I2C Sensors', desc: 'BME280, MPU6050, OLED', cat: 'Sensors', sub: '', proto: 'i2c', core: false },
+  { id: 'passives', label: 'Resistors & Caps', desc: 'E24, E96, Ceramic, Electrolytic', cat: 'Passive Components', sub: 'Resistors & fuses', proto: '', core: false },
+  { id: 'motion', label: 'Motors & Servos', desc: 'SG90, Steppers, Drivers', cat: 'Actuators & Displays', sub: 'Motors & motion', proto: '', core: false },
+  { id: 'power', label: 'Power & Regs', desc: 'LM7805, TP4056, 18650', cat: 'Power & Modules', sub: '', proto: '', core: true }
+];
+
+const ROW_H = 58, OVERSCAN = 6;
 function Explore({ initialCat }) {
   const [q, setQ] = useState('');
   const [cat, setCat] = useState(initialCat || '');
   const [sub, setSub] = useState('');
   const [facet, setFacet] = useState('');
   const [proto, setProto] = useState('');
-  const [sort, setSort] = useState('relevance');
+  const [sort, setSort] = useState('core');
   const [coreOnly, setCoreOnly] = useState(false);
   const [st, setSt] = useState(0);
+  const [previewSlug, setPreviewSlug] = useState('');
   const vpRef = useRef(null);
+  const scrollRaf = useRef(0);
+
   const subCounts = useMemo(() => {
     const m = {};
-    CATALOG.forEach((c) => { if (!cat || c.cat === cat) m[c._sub] = (m[c._sub] || 0) + 1; });
+    for (let i = 0; i < CATALOG.length; i++) {
+      const c = CATALOG[i];
+      if (!cat || c.cat === cat) m[c._sub] = (m[c._sub] || 0) + 1;
+    }
     return Object.entries(m).sort((a, b) => b[1] - a[1]);
   }, [cat]);
+
   const facetCounts = useMemo(() => {
     if (sub !== 'Capacitors' && sub !== 'Resistors & fuses') return [];
     const m = {};
-    CATALOG.forEach((c) => { if ((!cat || c.cat === cat) && c._sub === sub && c._facet) m[c._facet] = (m[c._facet] || 0) + 1; });
+    for (let i = 0; i < CATALOG.length; i++) {
+      const c = CATALOG[i];
+      if ((!cat || c.cat === cat) && c._sub === sub && c._facet) m[c._facet] = (m[c._facet] || 0) + 1;
+    }
     return Object.entries(m).sort((a, b) => b[1] - a[1]);
   }, [cat, sub]);
+
   const dq = useDeferredValue(q);
   const list = useMemo(() => {
-    let out = CATALOG;
+    const base = sort === 'core' ? CATALOG_CORE_SORTED : sort === 'az' ? getCatalogAz() : CATALOG;
     const nq = norm(dq).trim();
     const toks = nq ? nq.split(/\s+/) : null;
+    if (!toks && !cat && !sub && !facet && !proto && !coreOnly) return base;
+    let out = base;
     if (toks) out = out.filter((c) => toks.every((t) => c._hay.indexOf(t) !== -1));
     if (cat) out = out.filter((c) => c.cat === cat);
     if (sub) out = out.filter((c) => c._sub === sub);
     if (facet) out = out.filter((c) => c._facet === facet);
     if (proto) out = out.filter((c) => c._proto.indexOf(proto) !== -1);
     if (coreOnly) out = out.filter((c) => c.core);
-    if (sort === 'az') out = out.slice().sort((a, b) => a.name.localeCompare(b.name));
-    else if (sort === 'core') out = out.slice().sort((a, b) => (b.core ? 1 : 0) - (a.core ? 1 : 0) || a.name.localeCompare(b.name));
     return out;
-  }, [q, cat, sub, facet, proto, coreOnly, sort]);
-  useEffect(() => { if (vpRef.current) vpRef.current.scrollTop = 0; setSt(0); }, [q, cat, sub, facet, proto, coreOnly, sort]);
-  const clearAll = () => { setQ(''); setCat(''); setSub(''); setFacet(''); setProto(''); setCoreOnly(false); };
+  }, [dq, cat, sub, facet, proto, coreOnly, sort]);
+
+  useEffect(() => {
+    if (vpRef.current) vpRef.current.scrollTop = 0;
+    setSt(0);
+  }, [dq, cat, sub, facet, proto, coreOnly, sort]);
+
+  const activePreview = useMemo(() => {
+    if (previewSlug) {
+      const found = bySlug.get(previewSlug);
+      if (found) return found;
+    }
+    return list[0] || CATALOG[0];
+  }, [previewSlug, list]);
+
+  const previewSvg = useMemo(
+    () => (activePreview ? svgArt(activePreview, { width: 300, height: 170, pad: 10 }) : ''),
+    [activePreview]
+  );
+  const previewSpecs = useMemo(() => (activePreview ? fullSpecs(activePreview).slice(0, 5) : []), [activePreview]);
+
+  const clearAll = () => { setQ(''); setCat(''); setSub(''); setFacet(''); setProto(''); setCoreOnly(false); setSort('core'); };
+  const hasFilters = Boolean(q || cat || sub || facet || proto || coreOnly);
+  const applyGuide = (g) => {
+    setQ('');
+    setCat(g.cat);
+    setSub(g.sub);
+    setFacet('');
+    setProto(g.proto);
+    setCoreOnly(g.core);
+    setSort('core');
+  };
+
+  const onVpScroll = (e) => {
+    const top = e.currentTarget.scrollTop;
+    if (scrollRaf.current) return;
+    scrollRaf.current = requestAnimationFrame(() => {
+      scrollRaf.current = 0;
+      setSt(top);
+    });
+  };
+
   const start = Math.max(0, Math.floor(st / ROW_H) - OVERSCAN);
-  const count = Math.ceil(560 / ROW_H) + OVERSCAN * 2;
+  const count = Math.ceil(580 / ROW_H) + OVERSCAN * 2;
   const end = Math.min(list.length, start + count);
+  const previewPreset = activePreview && (PRESET_BY_SLUG[activePreview.slug] || (activePreview.familySlug && PRESET_BY_SLUG[activePreview.familySlug]));
+  const previewStudioHref = activePreview
+    ? (previewPreset ? BASE_NOSLASH + '/studio?preset=' + previewPreset : BASE_NOSLASH + '/studio?add=' + activePreview.slug)
+    : BASE_NOSLASH + '/studio';
+
   return (
-    <div className="view">
-      <div className="sec-head" style={{ marginTop: 0 }}><h2>Explore the catalog</h2><span className="sub">{list.length.toLocaleString()} components</span></div>
-      <div className="explore-tools">
-        <label className="search-field"><span aria-hidden="true">⌕</span>
-          <input type="search" placeholder="Search by name, value, alias… e.g. 4.7 kohm, dht, servo" value={q} aria-label="Search components" onChange={(e) => setQ(e.target.value)} /></label>
-        <select aria-label="Category" value={cat} onChange={(e) => { setCat(e.target.value); setSub(''); setFacet(''); }}>
-          <option value="">All categories</option>
-          {D.CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+    <div className="view exp-view">
+      <header className="exp-header">
+        <div>
+          <h1>Component Catalog</h1>
+          <p className="exp-sub">Browse {CATALOG.length.toLocaleString()} real-world parts by family, bus interface, or electrical value.</p>
+        </div>
+        <div className="exp-count-badge">
+          <b>{list.length.toLocaleString()}</b>
+          <span>matching</span>
+        </div>
+      </header>
+
+      {/* macOS Guided Category Strip */}
+      <nav className="exp-cat-bar" aria-label="Hardware families">
+        <button type="button" className={'exp-cat-btn' + (!cat ? ' on' : '')} onClick={() => { setCat(''); setSub(''); setFacet(''); }}>
+          <span>All Parts</span>
+          <span className="exp-cat-cnt">{CATALOG.length.toLocaleString()}</span>
+        </button>
+        {D.CATEGORIES.map((cName) => {
+          const cm = catMeta(cName);
+          return (
+            <button key={cName} type="button" className={'exp-cat-btn' + (cat === cName ? ' on' : '')}
+              onClick={() => { setCat(cat === cName ? '' : cName); setSub(''); setFacet(''); }}>
+              <span style={{ color: cm.color, display: 'inline-flex' }} aria-hidden="true"><Icon name={cm.icon} size={15} /></span>
+              <span>{cName.replace(' Components', '').replace(' & Displays', '')}</span>
+              <span className="exp-cat-cnt">{(COUNTS[cName] || 0).toLocaleString()}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Quick-Start Guided Collections when browsing without active query */}
+      {!q && !sub && (
+        <div className="exp-guides" aria-label="Guided starting points">
+          {EXPLORE_GUIDES.map((g) => {
+            const isOn = cat === g.cat && sub === g.sub && proto === g.proto && coreOnly === g.core;
+            return (
+              <button key={g.id} type="button" className={'exp-guide-card' + (isOn ? ' on' : '')} onClick={() => isOn ? clearAll() : applyGuide(g)}>
+                <strong>{g.label}</strong>
+                <span>{g.desc}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Unified macOS Search + Protocol + Sort Toolbar */}
+      <div className="exp-toolbar">
+        <label className="search-field exp-search">
+          <Icon name="search" size={14} />
+          <input type="search" placeholder="Filter by part name, value, or alias… (e.g. 4.7 kohm, BME280, servo)" value={q} aria-label="Search components" onChange={(e) => setQ(e.target.value)} />
+          {q && <button type="button" className="exp-clear-x" aria-label="Clear search" onClick={() => setQ('')}><Icon name="x" size={12} /></button>}
+        </label>
+
+        <div className="exp-proto-seg" role="group" aria-label="Filter by interface">
+          {[['', 'Any Bus'], ['i2c', 'I2C'], ['spi', 'SPI'], ['uart', 'UART'], ['pwm', 'PWM'], ['analog-in', 'Analog']].map(([v, lbl]) => (
+            <button key={v} type="button" className={proto === v ? 'on' : ''} onClick={() => setProto(proto === v ? '' : v)}>{lbl}</button>
+          ))}
+        </div>
+
+        <select aria-label="Sort order" value={sort} onChange={(e) => setSort(e.target.value)}>
+          <option value="core">Deep guides first</option>
+          <option value="relevance">Relevance</option>
+          <option value="az">Name A–Z</option>
         </select>
-        <select aria-label="Protocol" value={proto} onChange={(e) => setProto(e.target.value)}>
-          <option value="">Any interface</option>
-          {[['i2c', 'I2C'], ['spi', 'SPI'], ['uart', 'UART'], ['analog-in', 'Analog in'], ['pwm', 'PWM'], ['power', 'Power']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-        </select>
-        <select aria-label="Subcategory" value={sub} onChange={(e) => { setSub(e.target.value); setFacet(''); }}>
-          <option value="">All subcategories</option>
-          {subCounts.map(([s, n]) => <option key={s} value={s}>{s} ({n.toLocaleString()})</option>)}
-        </select>
-        <select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value)}>
-          <option value="relevance">Sort: relevance</option><option value="core">Deep articles first</option><option value="az">Name A–Z</option>
-        </select>
-        <label className="small muted" style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={coreOnly} onChange={(e) => setCoreOnly(e.target.checked)} /> Deep articles only</label>
+
+        <button type="button" className={'exp-toggle-btn' + (coreOnly ? ' on' : '')} aria-pressed={coreOnly} onClick={() => setCoreOnly((v) => !v)}>
+          <Icon name="star" size={13} /> Deep guides ({D.CORE.length})
+        </button>
+
+        {hasFilters && (
+          <button type="button" className="btn btn-sm" onClick={clearAll}>Reset</button>
+        )}
       </div>
-      <div className="fam-counts" role="group" aria-label="Subcategories">
-        {subCounts.slice(0, 10).map(([s, n]) => (
-          <button key={s} className={'chip' + (sub === s ? ' blue' : '')} style={{ cursor: 'pointer' }} aria-pressed={sub === s} onClick={() => { setSub(sub === s ? '' : s); setFacet(''); }}>{s} · {n.toLocaleString()}</button>))}
-        {(q || cat || sub || facet || proto || coreOnly) && <button className="chip" style={{ cursor: 'pointer' }} onClick={clearAll}>✕ Clear filters</button>}
+
+      {/* Subcategory & Facet Refined Strip */}
+      <div className="exp-sub-strip" role="group" aria-label="Subcategories">
+        {subCounts.slice(0, 12).map(([s, n]) => (
+          <button key={s} type="button" className={'exp-sub-btn' + (sub === s ? ' on' : '')} aria-pressed={sub === s}
+            onClick={() => { setSub(sub === s ? '' : s); setFacet(''); }}>
+            {s} <span>{n.toLocaleString()}</span>
+          </button>
+        ))}
       </div>
+
       {facetCounts.length > 0 && (
-        <div className="fam-counts" role="group" aria-label={sub + ' type'}>
-          <span className="small muted" style={{ alignSelf: 'center' }}>Type:</span>
+        <div className="exp-sub-strip exp-facet-strip" role="group" aria-label={sub + ' type'}>
+          <span className="exp-strip-lbl">Type:</span>
           {facetCounts.map(([key, n]) => (
-            <button key={key} className={'chip' + (facet === key ? ' blue' : '')} style={{ cursor: 'pointer' }} aria-pressed={facet === key} onClick={() => setFacet(facet === key ? '' : key)}>
-              {FACET_LABELS[key] || key} · {n.toLocaleString()}</button>))}
-        </div>)}
-      <div className="vp-wrap">
-        <div className="vp-head"><span>{list.length ? `Rows ${start + 1}–${end} of ${list.length.toLocaleString()}` : '0 results'}</span><span>Virtualized list · scroll keeps 60fps at 10k+</span></div>
-        <div className="vp" ref={vpRef} tabIndex={0} role="listbox" aria-label="Components — showing windowed results" aria-rowcount={list.length}
-          onScroll={(e) => setSt(e.currentTarget.scrollTop)}
-          onKeyDown={(e) => {
-            const el = vpRef.current; if (!el) return;
-            if (e.key === 'ArrowDown') { el.scrollTop += ROW_H * 3; e.preventDefault(); }
-            if (e.key === 'ArrowUp') { el.scrollTop -= ROW_H * 3; e.preventDefault(); }
-            if (e.key === 'PageDown') { el.scrollTop += el.clientHeight; e.preventDefault(); }
-            if (e.key === 'PageUp') { el.scrollTop -= el.clientHeight; e.preventDefault(); }
-          }}>
-          <div className="vp-spacer" style={{ height: list.length * ROW_H }}>
-            <div className="vp-window" style={{ transform: `translateY(${start * ROW_H}px)` }}>
-              {list.slice(start, end).map((c, i) => {
-                const ic = catIcon(c.cat);
-                const specLine = c._specLine || '';
-                return (
-                  <button key={c.slug} className="vrow" role="option" aria-rowindex={start + i + 1} aria-selected="false" onClick={() => go('#/c/' + c.slug)}>
-                    <span className="dot" style={{ background: ic[1] }} /><span className="nm">{hlNodes(c.name, dq)}</span><span className="spec">{specLine}</span>
-                    <span className="meta">{c._sub}{c.core ? ' · ★' : ''}</span>
-                  </button>);
-              })}
-              {!list.length && (
-                <div style={{ padding: 26, textAlign: 'center' }}>
-                  <div style={{ fontSize: 28 }} aria-hidden="true">⌕</div>
-                  <p className="muted" style={{ margin: '6px 0 12px' }}>No components match those filters.</p>
-                  <button className="btn btn-sm btn-primary" onClick={clearAll}>Clear search &amp; filters</button>
-                  <div style={{ marginTop: 12, display: 'flex', gap: 6, justifyContent: 'center', flexWrap: 'wrap' }}>
-                    {['dht', 'servo', 'esp32', 'resistor 4.7k'].map((sug) => <button key={sug} className="chip" style={{ cursor: 'pointer' }} onClick={() => { clearAll(); setQ(sug); }}>{sug}</button>)}
+            <button key={key} type="button" className={'exp-sub-btn' + (facet === key ? ' on' : '')} aria-pressed={facet === key}
+              onClick={() => setFacet(facet === key ? '' : key)}>
+              {FACET_LABELS[key] || key} <span>{n.toLocaleString()}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Finder-style Master-Detail Split View */}
+      <div className="exp-split">
+        <div className="vp-wrap exp-list-pane">
+          <div className="vp-head">
+            <span>{list.length ? `Showing ${start + 1}–${end} of ${list.length.toLocaleString()}` : '0 results'}</span>
+            <span className="exp-hint-desktop">Hover or select to Quick Look · click to open</span>
+          </div>
+          <div className="vp" ref={vpRef} tabIndex={0} role="listbox" aria-label="Components — showing windowed results" aria-rowcount={list.length}
+            onScroll={onVpScroll}
+            onKeyDown={(e) => {
+              const el = vpRef.current; if (!el) return;
+              if (e.key === 'ArrowDown') { el.scrollTop += ROW_H * 3; e.preventDefault(); }
+              if (e.key === 'ArrowUp') { el.scrollTop -= ROW_H * 3; e.preventDefault(); }
+              if (e.key === 'PageDown') { el.scrollTop += el.clientHeight; e.preventDefault(); }
+              if (e.key === 'PageUp') { el.scrollTop -= el.clientHeight; e.preventDefault(); }
+            }}>
+            <div className="vp-spacer" style={{ height: list.length * ROW_H }}>
+              <div className="vp-window" style={{ transform: `translateY(${start * ROW_H}px)` }}>
+                {list.slice(start, end).map((c, i) => {
+                  const cm = catMeta(c.cat);
+                  const isPrev = activePreview && activePreview.slug === c.slug;
+                  return (
+                    <button key={c.slug} type="button" className={'vrow' + (isPrev ? ' vrow-active' : '')} role="option"
+                      aria-rowindex={start + i + 1} aria-selected={isPrev}
+                      onMouseEnter={() => setPreviewSlug(c.slug)}
+                      onFocus={() => setPreviewSlug(c.slug)}
+                      onClick={() => go('#/c/' + c.slug)}>
+                      <span className="vrow-ic" style={{ color: cm.color }}><Icon name={cm.icon} size={14} /></span>
+                      <span className="vrow-main">
+                        <span className="nm">{hlNodes(c.name, dq)}</span>
+                        {c._specLine && <span className="vrow-sub">{c._specLine}</span>}
+                      </span>
+                      <span className="meta">{c._sub}{c.core && <Icon name="star" size={11} style={{ color: 'var(--accent-bright)', marginLeft: 4 }} />}</span>
+                      <span className="vrow-chev" aria-hidden="true"><Icon name="chevronRight" size={13} /></span>
+                    </button>
+                  );
+                })}
+                {!list.length && (
+                  <div className="exp-empty">
+                    <div className="exp-empty-ic" aria-hidden="true"><Icon name="search" size={28} /></div>
+                    <h3>No components match those filters</h3>
+                    <p className="muted">Try broadening your search or clearing the active bus filter.</p>
+                    <button type="button" className="btn btn-sm btn-primary" onClick={clearAll}>Reset all filters</button>
+                    <div className="exp-empty-sugs">
+                      {['dht22', 'sg90 servo', 'esp32', 'resistor 4.7k', 'oled'].map((sug) => (
+                        <button key={sug} type="button" className="exp-sub-btn" onClick={() => { clearAll(); setQ(sug); }}>{sug}</button>
+                      ))}
+                    </div>
                   </div>
-                </div>)}
+                )}
+              </div>
             </div>
           </div>
         </div>
+
+        {/* Sticky macOS Quick Look Preview Inspector */}
+        {activePreview && (
+          <aside className="glass exp-preview" aria-label="Component Quick Look">
+            <div className="exp-prev-stage" dangerouslySetInnerHTML={{ __html: previewSvg }} />
+            <div className="exp-prev-body">
+              <div className="exp-prev-meta">
+                <span>{activePreview.cat}</span>
+                <span aria-hidden="true">·</span>
+                <span>{(activePreview.pins || []).length} pins</span>
+                {activePreview.core && <><span aria-hidden="true">·</span><span style={{ color: 'var(--accent-bright)', display: 'inline-flex', alignItems: 'center', gap: 3 }}><Icon name="star" size={11} /> Deep Guide</span></>}
+              </div>
+              <h3>{activePreview.name}</h3>
+              <p className="exp-prev-desc">{activePreview.summary}</p>
+              {previewSpecs.length > 0 && (
+                <dl className="ib-list exp-prev-specs">
+                  {previewSpecs.map(([k, v], idx) => (
+                    <div className="ib-row" key={idx}><dt>{k}</dt><dd>{v}</dd></div>
+                  ))}
+                </dl>
+              )}
+              <div className="exp-prev-actions">
+                <a className="btn btn-primary" href={BASE_NOSLASH + '/c/' + activePreview.slug}>Open Pinout &amp; Specs</a>
+                <a className="btn" href={previewStudioHref} onPointerEnter={loadStudio}><Icon name="play" size={12} /> {previewPreset ? 'Run in Studio' : 'Add to Studio'}</a>
+              </div>
+            </div>
+          </aside>
+        )}
       </div>
-      <div className="fam-counts">{D.CATEGORIES.map((c) => <span key={c} className="chip">{c}: {(COUNTS[c] || 0).toLocaleString()}</span>)}</div>
     </div>
   );
 }
@@ -606,7 +771,7 @@ function wiringStepsFor(c) {
 const PRESET_BY_SLUG = {};
 D.PRESETS.forEach((p) => p.build.forEach((b) => { if (!PRESET_BY_SLUG[b.slug]) PRESET_BY_SLUG[b.slug] = p.id; }));
 
-function MiniSim({ c }) {
+function MiniSim({ c, studioHref }) {
   const controls = (c.sim.controls || []).filter((x) => x.kind !== 'text');
   const initVals = {};
   controls.forEach((ctl) => { initVals[ctl.id] = ctl.kind === 'logselect' ? ctl.min * Math.pow(ctl.max / ctl.min, 0.5) : ctl.def; });
@@ -619,29 +784,29 @@ function MiniSim({ c }) {
     if (ctl.kind === 'logselect') { setLogIdx((s) => ({ ...s, [ctl.id]: v })); v = ctl.min * Math.pow(ctl.max / ctl.min, v / 1000); }
     setVals((s) => ({ ...s, [ctl.id]: v }));
   };
-  let readout = '', bandHtml = null;
+  let readout = '', bandHtml = null, warnTxt = '';
   if (beh === 'led') {
     const vf = vals.vf != null ? vals.vf : (c.vf || 2.0);
     const iMa = Math.max(0, (vs - vf) / 220 * 1000);
     const b = L.clamp(iMa / 20, 0, 1);
-    readout = `Vs ${vs.toFixed(1)}V · Vf ${vf.toFixed(1)}V · via 220 Ω → ${iMa.toFixed(1)} mA → ${Math.round(b * 100)}% brightness` + (iMa > 30 ? '  ⚠ overcurrent!' : '');
-    var ledStyle = { width: 84, height: 84, borderRadius: '50%', background: `radial-gradient(circle at 35% 35%, rgba(255,255,255,.25), transparent 40%), ${c.colorHex || '#ff453a'}`, opacity: 0.18 + 0.82 * b, boxShadow: `0 0 ${10 + 44 * b}px ${c.colorHex || '#ff453a'}`, transition: 'opacity .15s' };
+    readout = `Vs ${vs.toFixed(1)} V · Vf ${vf.toFixed(1)} V · 220 Ω → ${iMa.toFixed(1)} mA · ${Math.round(b * 100)}% brightness`;
+    if (iMa > 30) warnTxt = 'Overcurrent (>30 mA) — raise series resistance';
   } else if (beh === 'servo') {
     const deg = vals.targetDeg != null ? vals.targetDeg : 90;
-    readout = `pulse ${(1 + deg / 180).toFixed(2)} ms every 20 ms → ${Math.round(deg)}°`;
+    readout = `PWM ${(1 + deg / 180).toFixed(2)} ms / 20 ms · target ${Math.round(deg)}°`;
   } else if (beh === 'sensor-env') {
-    readout = `Temperature ${(+vals.tempC).toFixed(1)} °C` + (vals.humidity != null ? ` · Humidity ${Math.round(vals.humidity)} %RH` : '') + (vals.pressureHPa != null ? ` · Pressure ${(+vals.pressureHPa).toFixed(1)} hPa · altitude ≈ ${Math.round(44330 * (1 - Math.pow(vals.pressureHPa / 1013.25, 0.1903)))} m` : '') + '  (update ≥ every 2 s)';
+    readout = `Temp ${(+vals.tempC).toFixed(1)} °C` + (vals.humidity != null ? ` · RH ${Math.round(vals.humidity)}%` : '') + (vals.pressureHPa != null ? ` · ${(+vals.pressureHPa).toFixed(1)} hPa (~${Math.round(44330 * (1 - Math.pow(vals.pressureHPa / 1013.25, 0.1903)))} m)` : '');
   } else if (beh === 'sensor-distance') {
     const cm = vals.distanceCm || 85;
-    readout = `echo ${Math.round(L.ultrasonicUs(cm)).toLocaleString()} µs → ${cm.toFixed(0)} cm` + (cm < 50 ? ' · 🔴 RED zone' : cm < 100 ? ' · 🟡 YELLOW zone' : ' · 🟢 CLEAR zone');
+    readout = `Echo ${Math.round(L.ultrasonicUs(cm)).toLocaleString()} µs → ${cm.toFixed(0)} cm · ${cm < 50 ? 'CLOSE ZONE' : cm < 100 ? 'CAUTION ZONE' : 'CLEAR ZONE'}`;
   } else if (beh === 'resistor') {
     const ohms = vals.ohms || 220;
     const bands = L.resistorColorBands(ohms, (c.params && c.params.tolPct) || 5);
-    bandHtml = bands ? (<span className="band-row">{bands.map((b, i) => <span key={i}><span className="band" style={{ display: 'block', background: b.hex }} /><span className="band-lab">{b.name.split(' ')[0]}</span></span>)}<b style={{ marginLeft: 8 }}>{L.fmtOhms(ohms)}</b></span>) : null;
-    readout = `${L.fmtOhms(ohms)} · at 5 V → ${(5 / ohms * 1000).toFixed(1)} mA · P = ${(25 / ohms).toFixed(3)} W`;
+    bandHtml = bands ? (<div className="band-row">{bands.map((b, i) => <span key={i}><span className="band" style={{ display: 'block', background: b.hex }} /><span className="band-lab">{b.name.split(' ')[0]}</span></span>)}<b className="mono" style={{ marginLeft: 8 }}>{L.fmtOhms(ohms)}</b></div>) : null;
+    readout = `${L.fmtOhms(ohms)} · @ 5 V → ${(5 / ohms * 1000).toFixed(1)} mA · P = ${(25 / ohms).toFixed(3)} W`;
   } else if (beh === 'potentiometer') {
     const w = (vals.wiper != null ? vals.wiper : 50) / 100;
-    readout = `wiper ${Math.round(w * 100)}% → ${(5 * w).toFixed(2)} V (of 5 V) · ADC ≈ ${Math.round(1023 * w)}`;
+    readout = `Wiper ${Math.round(w * 100)}% → ${(5 * w).toFixed(2)} V (of 5 V) · 10-bit ADC ≈ ${Math.round(1023 * w)}`;
   } else if (beh === 'ne555') {
     const r = L.ic555Astable(vals.raOhms || 1000, vals.rbOhms || 47000, vals.cFarad || 1e-5);
     readout = `f = ${r.fHz.toFixed(2)} Hz · duty ${Math.round(r.duty * 100)}% · T = ${(r.periodS * 1000).toFixed(1)} ms`;
@@ -649,88 +814,186 @@ function MiniSim({ c }) {
     const ohms2 = L.ldrOhms(vals.lux || 300), vout = L.voltageDivider(5, ohms2, 10000);
     readout = `${vals.lux} lux → R ≈ ${L.fmtOhms(Math.round(ohms2))} → divider (10 kΩ) = ${vout.toFixed(2)} V · ADC ≈ ${L.voltageToAdc(vout, 10, 5)}`;
   } else if (beh === 'sensor-motion') {
-    readout = vals.motion > 0.5 ? 'MOTION — OUT = HIGH (3.3 V)' : 'no motion — OUT = LOW';
+    readout = vals.motion > 0.5 ? 'MOTION DETECTED — OUT = HIGH (3.3 V)' : 'Idle — OUT = LOW (0.0 V)';
   } else if (beh === 'capacitor') {
     const cv = vals.chargeV || 3;
-    readout = `example 470 µF at ${cv.toFixed(1)} V → E = ½CV² = ${(L.capEnergy(470e-6, cv) * 1000).toFixed(2)} mJ`;
+    readout = `470 µF @ ${cv.toFixed(1)} V → E = ½CV² = ${(L.capEnergy(470e-6, cv) * 1000).toFixed(2)} mJ`;
   } else if (beh === 'ws2812') {
     const hue = vals.hue || 200, br = (vals.brightness || 80) / 100;
-    readout = `GRB frame @800 kbps · hue ${hue}° · ${Math.round(br * 100)}% · ≈ ${(1 + br * 59).toFixed(0)} mA at full white`;
+    readout = `GRB @ 800 kbps · hue ${hue}° · ${Math.round(br * 100)}% · ≈ ${(1 + br * 59).toFixed(0)} mA peak`;
   } else if (beh === 'regulator') {
     const vin = vals.vin || 12, il = vals.loadA || 0.5, vout = vin >= 7 ? 5 : Math.max(0, vin - 2);
-    readout = `Vin ${vin.toFixed(1)}V → Vout ${vout.toFixed(1)}V${vin < 7 ? ' (dropout!)' : ''} · dissipation ${Math.max(0, (vin - vout) * il).toFixed(2)} W`;
+    readout = `Vin ${vin.toFixed(1)} V → Vout ${vout.toFixed(1)} V · Pd = ${Math.max(0, (vin - vout) * il).toFixed(2)} W`;
+    if (vin < 7) warnTxt = 'Below dropout voltage (7 V min for 5 V regulation)';
   } else {
-    readout = Object.keys(vals).map((k) => `${k}=${(+vals[k]).toFixed(1)}`).join(' · ') || 'Add this part in the Studio to simulate it wired into a circuit.';
+    readout = Object.keys(vals).map((k) => `${k}=${(+vals[k]).toFixed(1)}`).join(' · ') || 'Wire this part in Circuit Studio to inspect live nodal behavior.';
   }
-  const stage = beh === 'led' ? <div className="sim-stage"><div style={ledStyle} /></div>
-    : beh === 'servo' ? (<div className="sim-stage"><svg viewBox="0 0 200 150" width="210"><rect x="58" y="55" width="84" height="58" rx="8" fill="#2E6FD8" /><circle cx="100" cy="84" r="15" fill="#D8DEE8" /><g transform={`rotate(${(vals.targetDeg || 90) - 90} 100 84)`}><rect x="94" y="34" width="12" height="54" rx="5" fill="#F2F4F8" /><circle cx="100" cy="40" r="5" fill="#9AA3B2" /></g></svg></div>)
-    : (beh === 'oled' || beh === 'lcd') ? <div className="sim-stage"><div style={{ width: 240, height: 104, borderRadius: 8, background: '#05080F', border: '3px solid #1B2A4A', padding: '12px 14px', fontFamily: 'var(--mono)', fontSize: 13, color: '#7DD3FF', boxSizing: 'border-box' }}>Schemarick<br /><span style={{ opacity: 0.75 }}>128 × 64 · I2C 0x3C</span></div></div>
-    : beh === 'resistor' ? (<div className="sim-stage"><div style={{ width: 240, height: 54, borderRadius: 27, background: '#C9A227', position: 'relative', boxShadow: 'inset 0 -8px 14px rgba(0,0,0,.25)', overflow: 'hidden' }}>{(L.resistorColorBands(vals.ohms || 220, (c.params && c.params.tolPct) || 5) || []).slice(0, 5).map((b, i) => <span key={i} style={{ position: 'absolute', left: 52 + i * 34, top: 0, width: 16, height: '100%', background: b.hex }} />)}</div></div>)
-    : beh === 'ws2812' ? (<div className="sim-stage"><div style={{ width: 84, height: 84, borderRadius: 18, background: `hsl(${vals.hue || 200},100%,${30 + (vals.brightness || 80) / 100 * 30}%)`, boxShadow: `0 0 ${20 + (vals.brightness || 80) / 100 * 36}px hsl(${vals.hue || 200},100%,55%)` }} /></div>)
-    : beh === 'potentiometer' ? (<div className="sim-stage"><svg viewBox="0 0 200 120" width="200"><circle cx="100" cy="62" r="40" fill="none" stroke="var(--surface-3)" strokeWidth="10" /><g transform={`rotate(${-90 + (vals.wiper || 50) / 100 * 270} 100 62)`}><line x1="100" y1="62" x2="100" y2="30" stroke="#FF9F0A" strokeWidth="6" strokeLinecap="round" /></g><text x="100" y="118" textAnchor="middle" fill="var(--text-3)" fontSize="11">wiper</text></svg></div>)
-    : null;
+  let liveState = {};
+  if (beh === 'led') {
+    const vf = vals.vf != null ? vals.vf : (c.vf || 2.0);
+    liveState = { brightness: L.clamp(Math.max(0, (vs - vf) / 220 * 1000) / 20, 0, 1) };
+  } else if (beh === 'servo') {
+    liveState = { angle: vals.targetDeg != null ? vals.targetDeg : 90 };
+  } else if (beh === 'ne555') {
+    liveState = { freq: L.ic555Astable(vals.raOhms || 1000, vals.rbOhms || 47000, vals.cFarad || 1e-5).fHz };
+  }
+  const hasStage = ['led', 'servo', 'oled', 'lcd', 'resistor', 'ws2812', 'potentiometer', 'sensor-env', 'sensor-distance', 'sensor-motion', 'capacitor', 'ne555'].includes(beh);
+  const stage = hasStage ? (
+    <div className="sim-stage" dangerouslySetInnerHTML={{ __html: renderHardwareSvg(c, { width: 290, height: 164, pad: 8, live: { params: vals, state: liveState, showReadout: true, running: true } }) }} />
+  ) : null;
+  const hasControls = controls.length > 0 || beh === 'led';
   return (
-    <div className="glass mini-sim">
-      <h3 style={{ margin: '0 0 6px' }}>▶ Live simulation</h3>
-      {(controls.length || beh === 'led') ? (<>
-        <p className="muted small" style={{ margin: '0 0 8px' }}>Drag the controls — this model runs the same equations as the Studio physics.</p>
-        {controls.map((ctl) => {
-          const isLog = ctl.kind === 'logselect';
-          const sliderVal = isLog ? (logIdx[ctl.id] != null ? logIdx[ctl.id] : 500) : vals[ctl.id];
-          const pct = isLog ? sliderVal / 10 : ((vals[ctl.id] - ctl.min) / (ctl.max - ctl.min) * 100);
-          return (
-            <div className="ctl-row" key={ctl.id}>
-              <label htmlFor={'ms-' + ctl.id}>{ctl.label}</label>
-              <input type="range" id={'ms-' + ctl.id} min={isLog ? 0 : ctl.min} max={isLog ? 1000 : ctl.max} step={isLog ? 1 : (ctl.step || (ctl.max - ctl.min) / 100)} value={sliderVal}
-                style={{ '--fill': pct + '%' }} onChange={(e) => setCtl(ctl, e.target.value)} />
-              <output>{fmtCtlValue(ctl, vals[ctl.id])}</output>
-            </div>);
-        })}
-        {beh === 'led' && (
-          <div className="ctl-row"><label htmlFor="ms-vs">Supply voltage</label>
-            <input type="range" id="ms-vs" min="0" max="12" step="0.1" value={vs} style={{ '--fill': (vs / 12 * 100) + '%' }} onChange={(e) => setVs(parseFloat(e.target.value))} />
-            <output>{vs.toFixed(1)} V</output></div>)}
-        {stage}{bandHtml}
-        <div className="mini-readout" aria-live="polite">{readout}</div>
-      </>) : <p className="muted small">This part is simulated in the full <a href={BASE_NOSLASH + '/studio'}>Circuit Studio</a> — add it from the palette, wire its pins, and press Run.</p>}
+    <div className="glass mini-sim-v2">
+      <div className="ms-head">
+        <div>
+          <h3><Icon name="activity" size={15} style={{ color: 'var(--green)' }} /> Interactive Bench</h3>
+          <span className="muted small">Runs the same electrical equations as Circuit Studio</span>
+        </div>
+        <a className="btn btn-sm btn-primary" href={studioHref} onPointerEnter={loadStudio}><Icon name="play" size={11} /> Full Circuit in Studio</a>
+      </div>
+      {hasControls ? (
+        <div className={'ms-grid' + (stage ? ' has-stage' : '')}>
+          <div className="ms-controls">
+            {controls.map((ctl) => {
+              const isLog = ctl.kind === 'logselect';
+              const sliderVal = isLog ? (logIdx[ctl.id] != null ? logIdx[ctl.id] : 500) : vals[ctl.id];
+              const pct = isLog ? sliderVal / 10 : ((vals[ctl.id] - ctl.min) / (ctl.max - ctl.min) * 100);
+              return (
+                <div className="ctl-row" key={ctl.id}>
+                  <label htmlFor={'ms-' + ctl.id}>{ctl.label}</label>
+                  <input type="range" id={'ms-' + ctl.id} min={isLog ? 0 : ctl.min} max={isLog ? 1000 : ctl.max} step={isLog ? 1 : (ctl.step || (ctl.max - ctl.min) / 100)} value={sliderVal}
+                    style={{ '--fill': pct + '%' }} onChange={(e) => setCtl(ctl, e.target.value)} />
+                  <output>{fmtCtlValue(ctl, vals[ctl.id])}</output>
+                </div>
+              );
+            })}
+            {beh === 'led' && (
+              <div className="ctl-row">
+                <label htmlFor="ms-vs">Supply voltage</label>
+                <input type="range" id="ms-vs" min="0" max="12" step="0.1" value={vs} style={{ '--fill': (vs / 12 * 100) + '%' }} onChange={(e) => setVs(parseFloat(e.target.value))} />
+                <output>{vs.toFixed(1)} V</output>
+              </div>
+            )}
+            {bandHtml}
+            <div className="mini-readout mono" aria-live="polite">{readout}</div>
+            {warnTxt && <div className="ms-warn"><Icon name="alert" size={13} /> {warnTxt}</div>}
+          </div>
+          {stage && <div className="ms-stage-col">{stage}</div>}
+        </div>
+      ) : (
+        <div className="ms-empty">
+          <p className="muted small">Wire <b>{c.name}</b> into a complete circuit in Circuit Studio to inspect live pin voltages, waveforms, and firmware execution.</p>
+          <a className="btn btn-sm btn-primary" href={studioHref} onPointerEnter={loadStudio}><Icon name="play" size={11} /> Open in Studio</a>
+        </div>
+      )}
     </div>
   );
+}
+
+function cleanPartQuery(name) {
+  return String(name || '').replace(/[—–].*$/, '').replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim() || String(name || '');
+}
+function allDatasheetUrl(name) {
+  return 'https://www.alldatasheet.com/view.jsp?Searchword=' + encodeURIComponent(cleanPartQuery(name));
+}
+function octopartUrl(name) {
+  return 'https://octopart.com/search?q=' + encodeURIComponent(cleanPartQuery(name));
+}
+function pdfSearchUrl(name) {
+  return 'https://www.google.com/search?q=' + encodeURIComponent(cleanPartQuery(name) + ' datasheet filetype:pdf');
 }
 
 function DatasheetCard({ ds, status, name, specs }) {
   const [preview, setPreview] = useState(false);
   const url = (ds && ds.url) || '';
   const host = (() => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch (e) { return ''; } })();
-  const isSearch = /digikey\.com$/.test(host);
-  const verifiedTxt = ds && ds.verified ? ' · ✓ Verified ' + ds.verified : '';
-  const chipTxt = status === 'pdf' ? 'PDF' : status === 'blocked' ? (isSearch ? 'Search link' : 'External') : status === 'dead' ? 'Link dead' : 'No datasheet';
+  const isSearch = /(alldatasheet|octopart|google|digikey)\.com$/.test(host);
+  const verifiedTxt = ds && ds.verified ? 'Verified ' + ds.verified : '';
+  const statusLabel = status === 'pdf' ? 'Direct PDF' : status === 'blocked' ? (isSearch ? 'Datasheet Directory' : 'Publisher Page') : status === 'dead' ? 'Link Unreachable' : 'Datasheet Lookup';
+  const statusCol = status === 'pdf' ? 'var(--green)' : status === 'blocked' ? 'var(--accent-bright)' : 'var(--orange)';
   return (
     <section className="glass ds-card" aria-label="Datasheet">
       <header className="ds-head">
-        <div><h3>{(ds && ds.label) || 'Datasheet'}</h3><p className="ds-meta">{host}{status === 'pdf' ? ' · PDF' : ''}{verifiedTxt}</p></div>
-        <span className={'chip ds-status' + (status === 'pdf' ? ' green' : status === 'blocked' ? ' blue' : '')}>{chipTxt}</span>
+        <div>
+          <h3><Icon name="file" size={15} style={{ color: statusCol }} /> {(ds && ds.label) || 'Official Datasheet'}</h3>
+          <p className="ds-meta">
+            <span>{host || 'AllDatasheet / Octopart'}</span>
+            <span> · </span>
+            <span style={{ color: statusCol, fontWeight: 600 }}>{statusLabel}</span>
+            {verifiedTxt && <><span> · </span><Icon name="check" size={12} style={{ color: 'var(--green)' }} /> <span>{verifiedTxt}</span></>}
+          </p>
+        </div>
+        {status === 'pdf' && (
+          <div style={{ display: 'flex', gap: 6 }}>
+            <button className="btn btn-sm" onClick={() => setPreview((v) => !v)}>{preview ? 'Hide Preview' : 'Preview PDF'}</button>
+            <a className="btn btn-sm btn-primary" href={url} target="_blank" rel="noopener noreferrer">Open PDF <Icon name="external" size={12} /></a>
+          </div>
+        )}
       </header>
-      <ul className="ds-chips" aria-label="Key specifications">{specs.slice(0, 4).map(([k, v]) => <li key={k} className="chip ds-spec" title={k + ': ' + v}>{k}: {v}</li>)}</ul>
-      {status === 'pdf' && (preview ? (
+      {specs.length > 0 && (
+        <div className="ds-summary-line">
+          {specs.slice(0, 4).map(([k, v], i) => (
+            <span key={k}><b>{k}:</b> {v}{i < Math.min(4, specs.length) - 1 ? ' · ' : ''}</span>
+          ))}
+        </div>
+      )}
+      {status === 'pdf' && preview && (
         <iframe className="ds-frame" src={url} title={name + ' datasheet PDF'} loading="lazy" sandbox="allow-same-origin allow-downloads" referrerPolicy="strict-origin-when-cross-origin" />
-      ) : (
-        <div className="ds-placeholder"><button className="btn btn-sm" onClick={() => setPreview(true)}>Preview PDF</button><a className="btn btn-sm btn-primary" style={{ textDecoration: 'none' }} href={url} target="_blank" rel="noopener noreferrer">Open PDF ↗</a></div>
-      ))}
-      {status === 'blocked' && <p className="ds-unavailable">{isSearch ? <>No direct manufacturer PDF is linked for “{name}” yet — use the distributor search in references [2] below.</> : <>This publisher’s page can’t be embedded here. <a href={url} target="_blank" rel="noopener noreferrer">Open at publisher ↗</a></>}</p>}
-      {status === 'dead' && <p className="ds-unavailable">The stored manufacturer link failed when last checked. <a href={'https://www.digikey.com/en/products/result?keywords=' + encodeURIComponent(name)} target="_blank" rel="noopener noreferrer">Find it on DigiKey ↗</a></p>}
-      {status === 'none' && <p className="ds-unavailable">No datasheet linked yet. <a href={'https://www.digikey.com/en/products/result?keywords=' + encodeURIComponent(name)} target="_blank" rel="noopener noreferrer">Search DigiKey ↗</a></p>}
-      {status === 'pdf' && <div className="ds-actions"><a className="btn btn-sm" href={url} target="_blank" rel="noopener noreferrer">Open PDF ↗</a></div>}
-      <p className="ds-print-link">Datasheet: {url}{verifiedTxt}</p>
+      )}
+      {status === 'blocked' && (
+        <div className="ds-unavailable">
+          <span>
+            {isSearch
+              ? 'Open instant datasheet lookup on AllDatasheet, Octopart, or direct PDF search.'
+              : 'This publisher disables inline PDF embedding — open directly in a new tab.'}
+          </span>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            <a className="btn btn-sm btn-primary" href={isSearch ? allDatasheetUrl(name) : url} target="_blank" rel="noopener noreferrer">
+              {isSearch ? 'AllDatasheet' : 'Open at Publisher'} <Icon name="external" size={12} />
+            </a>
+            <a className="btn btn-sm" href={octopartUrl(name)} target="_blank" rel="noopener noreferrer">Octopart <Icon name="external" size={12} /></a>
+            <a className="btn btn-sm" href={pdfSearchUrl(name)} target="_blank" rel="noopener noreferrer">PDF Search <Icon name="external" size={12} /></a>
+          </div>
+        </div>
+      )}
+      {(status === 'dead' || status === 'none') && (
+        <div className="ds-unavailable">
+          <span>{status === 'dead' ? 'The stored PDF link is unreachable — use instant datasheet lookup below.' : 'Search instant datasheet mirrors for this component.'}</span>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            <a className="btn btn-sm btn-primary" href={allDatasheetUrl(name)} target="_blank" rel="noopener noreferrer">AllDatasheet <Icon name="external" size={12} /></a>
+            <a className="btn btn-sm" href={octopartUrl(name)} target="_blank" rel="noopener noreferrer">Octopart <Icon name="external" size={12} /></a>
+            <a className="btn btn-sm" href={pdfSearchUrl(name)} target="_blank" rel="noopener noreferrer">PDF Search <Icon name="external" size={12} /></a>
+          </div>
+        </div>
+      )}
+      <p className="ds-print-link">Datasheet: {url}{verifiedTxt ? ' · ' + verifiedTxt : ''}</p>
     </section>
   );
 }
 
-function Article({ slug }) {
+function Article({ slug, onToast }) {
   const c = bySlug.get(slug);
   const [tipId, setTipId] = useState(null);
-  const [activeToc, setActiveToc] = useState('overview');
-  if (!c) return <div className="view"><h2>Article not found</h2><p className="muted">No component with slug “{slug}”.</p><a className="btn" href={BASE_NOSLASH + '/explore'}>Browse catalog</a></div>;
+  const [activeToc, setActiveToc] = useState('pinout');
+  const [ibMode, setIbMode] = useState('hardware');
+  const [ibPhotoErr, setIbPhotoErr] = useState(false);
+  const [pinQ, setPinQ] = useState('');
+  const [pinBus, setPinBus] = useState('All');
+
+  useEffect(() => { setIbPhotoErr(false); setTipId(null); setIbMode('hardware'); setPinQ(''); setPinBus('All'); }, [slug]);
+
+  if (!c) {
+    return (
+      <div className="view">
+        <h2>Component not found</h2>
+        <p className="muted">No component with slug “{slug}”.</p>
+        <a className="btn btn-primary" href={BASE_NOSLASH + '/explore'}>Browse catalog</a>
+      </div>
+    );
+  }
+
   const fam = c.generated && c.familySlug ? bySlug.get(c.familySlug) : c;
+  const cm = catMeta(c.cat);
   const lead = (fam && fam.lead) || c.summary;
   const how = (fam && fam.how) || c.summary;
   const wiring = (fam && fam.wiringNote) || '';
@@ -738,405 +1001,548 @@ function Article({ slug }) {
   const specs = (fam && c.generated) ? fam.specs.concat(c.specs || []) : (c.specs || []);
   const ds = c.datasheet || (fam && fam.datasheet) || {};
   const dsStatus = L.datasheetStatus(ds);
-  const related = D.CORE.filter((x) => x.cat === c.cat && x.slug !== c.slug).slice(0, 6);
-  const toc = [['overview', 'Overview'], ['pinout', 'Pinout'], ['specifications', 'Specifications'], ['wiring', 'Wiring'], ['simulation', 'Simulation'], ['datasheet', 'Datasheet & references']];
+  const related = useMemo(() => D.CORE.filter((x) => x.cat === c.cat && x.slug !== c.slug).slice(0, 4), [c.cat, c.slug]);
+  const siblings = useMemo(() => {
+    const famSlug = c.familySlug || (c.core ? c.slug : '');
+    if (!famSlug) return [];
+    const out = [];
+    for (let i = 0; i < CATALOG.length && out.length < 9; i++) {
+      const x = CATALOG[i];
+      if ((x.familySlug === famSlug || x.slug === famSlug) && x.slug !== c.slug) out.push(x);
+    }
+    return out;
+  }, [c.slug, c.familySlug, c.core]);
+
+  const pins = c.pins || [];
+  const pinBuses = useMemo(() => {
+    const set = new Set();
+    pins.forEach((p) => (L.pinTagOf ? L.pinTagOf(p) : [p.type]).forEach((t) => set.add(t)));
+    return ['All', ...['Power', 'GND', 'I2C', 'SPI', 'UART', 'PWM', 'ADC', 'GPIO', 'Signal'].filter((b) => set.has(b))];
+  }, [pins]);
+
+  const filteredPins = useMemo(() => {
+    const nq = norm(pinQ).trim();
+    return pins.filter((p) => {
+      const tags = L.pinTagOf ? L.pinTagOf(p) : [p.type];
+      if (pinBus !== 'All' && !tags.includes(pinBus)) return false;
+      if (nq && !norm(p.id + ' ' + p.name + ' ' + p.desc + ' ' + tags.join(' ')).includes(nq)) return false;
+      return true;
+    });
+  }, [pins, pinQ, pinBus]);
+
+  const toc = [
+    ['pinout', 'Pinout', 'chip'],
+    ['simulation', 'Live Bench', 'activity'],
+    ['specifications', 'Specs', 'sliders'],
+    ['wiring', 'Wiring', 'studio'],
+    ['datasheet', 'Datasheet', 'file']
+  ];
   const preset = PRESET_BY_SLUG[c.slug] || (fam && PRESET_BY_SLUG[fam.slug]);
   const photoInfo = useCommonsImage(c.name, c.img || null);
-  const tip = (c.pins || []).find((p) => p.id === tipId);
+
   useEffect(() => {
     const main = document.getElementById('main'); if (!main) return;
     const onScroll = () => {
-      let cur = 'overview';
-      toc.forEach(([id]) => { const el = document.getElementById(id === 'overview' ? 'art-h1' : id); if (el && el.getBoundingClientRect().top - main.getBoundingClientRect().top <= 140) cur = id; });
+      let cur = 'pinout';
+      toc.forEach(([id]) => {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top - main.getBoundingClientRect().top <= 180) cur = id;
+      });
       setActiveToc(cur);
     };
     main.addEventListener('scroll', onScroll, { passive: true });
     return () => main.removeEventListener('scroll', onScroll);
-  }, []);
+  }, [slug]);
+
   const scrollTo = (id) => {
-    const el = document.getElementById(id === 'overview' ? 'art-h1' : id);
+    setActiveToc(id);
+    const el = document.getElementById(id);
     if (el) el.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
   };
-  const pw = c.sim && c.sim.w ? Math.max(200, c.sim.w) : 240;
-  const ph = c.sim && c.sim.h ? Math.max(120, c.sim.h) : 160;
-  // Poster-style pinout (PA): realistic board body + color-coded function chips per pin + legend.
-  const BOARD_FILL = { 'arduino-uno': '#00979D', 'arduino-nano': '#00979D', 'esp32-devkit': '#17181C', 'nodemcu-esp8266': '#20242E', 'pi-pico': '#009444', 'stm32-bluepill': '#1663B8', 'hc-sr04': '#1D5FBF', 'oled-ssd1306': '#10151B', 'gps-neo6m': '#23262B', 'relay-1ch': '#1E5AA8', 'pir-hc-sr501': '#B3272D', 'dht22': '#F0EBDD', 'dht11': '#2E6FD8', 'ne555': '#26262B', 'breadboard-830': '#E9EBEF' };
-  const boardFill = BOARD_FILL[c.slug] || (fam && BOARD_FILL[fam.slug]) || 'var(--surface-2)';
-  const boardTextOn = (fill) => {
-    if (!fill || fill[0] !== '#') return 'var(--text-1)';
-    let h = fill.slice(1); if (h.length === 3) h = h.split('').map((ch) => ch + ch).join('');
-    const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
-    return (0.299 * r + 0.587 * g + 0.114 * b) > 150 ? '#1A1D22' : '#E9EDF3';
-  };
-  const tagColor = (t) => L.PIN_TAG_COLORS[t] || '#888';
-  const chipTextOn = (hex) => {
-    if (!hex || hex[0] !== '#') return '#fff';
-    let h = hex.slice(1); if (h.length === 3) h = h.split('').map((ch) => ch + ch).join('');
-    const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
-    return (0.299 * r + 0.587 * g + 0.114 * b) > 165 ? '#1A1D22' : '#fff';
-  };
-  const chipW = (txt) => Math.ceil(String(txt).length * 6.6 + 14);
-  const simW = (c.sim && c.sim.w) || pw;
-  const simH = (c.sim && c.sim.h) || ph;
-  const hasPos = (c.pins || []).length > 0 && (c.pins || []).every((p) => p.pos);
-  const pinPos = (c.pins || []).map((p, i) => {
-    let pos = p.pos;
-    if (!pos) {
-      // SAME sequential split as Studio pinPosOf (audit AZ-5), computed in sim space (PA4 R5)
-      const leftCount = Math.ceil((c.pins || []).length / 2);
-      if (i < leftCount) pos = [0, (i + 1) * simH / (leftCount + 1)];
-      else pos = [simW, (i - leftCount + 1) * simH / ((c.pins || []).length - leftCount + 1)];
-    }
-    return { p, rx: pos[0], ry: pos[1], ix: i };
-  });
-  // PA4: pinout tier for generated variants (own / family / rotating-template / override)
+
   const isBB = c.slug === 'breadboard-830';
-  let pinTier = 'own';
-  if (c.generated) {
-    if (/^(board|sensor-module|actuator-module|display-module|motor-module)-/.test(c.slug)) pinTier = 'rotating';
-    else {
-      const famPins = (fam && fam.pins) || [];
-      const same = famPins.length === (c.pins || []).length && famPins.every((fp, i2) => fp.id === (c.pins || [])[i2].id && fp.name === (c.pins || [])[i2].name);
-      pinTier = same ? 'family' : 'override';
-    }
-  }
-  const subgroupLabel = /crystal/i.test(c.slug) ? 'Crystal (XTAL)' : /fuse/i.test(c.slug) ? 'Fuse' : /74hc|74ls|logic|cd40/i.test(c.slug) ? 'DIP Logic IC' : /connector|header|usb|jst/i.test(c.slug) ? 'Connector' : (fam ? fam.name : c.name);
-  const centerLabel = pinTier === 'rotating' && fam ? fam.name : pinTier === 'override' ? subgroupLabel : c.name;
+  const voltageTxt = c.voltage || (fam && fam.voltage) || (specs.find(([k]) => /volt|supply|vcc/i.test(k)) || [])[1] || '—';
+  const busList = [...new Set(pins.flatMap((p) => (L.pinTagOf ? L.pinTagOf(p) : [])).filter((t) => ['I2C', 'SPI', 'UART', 'PWM', 'ADC', 'DAC'].includes(t)))];
+  const busTxt = busList.length ? busList.slice(0, 3).join(' · ') : (c._sub || c.cat);
+  const studioHref = preset ? (BASE_NOSLASH + '/studio?preset=' + preset) : (BASE_NOSLASH + '/studio?add=' + c.slug);
+  const dsHref = (dsStatus === 'pdf' || dsStatus === 'blocked')
+    ? (ds.url || allDatasheetUrl(c.name))
+    : allDatasheetUrl(c.name);
+  const dsLabel = dsStatus === 'pdf' ? 'Datasheet PDF' : dsStatus === 'blocked' ? 'Open Datasheet' : 'Find Datasheet';
+
+  const copySummary = () => {
+    const text = `${c.name} (${c.cat})\n${lead.split('\n')[0]}\n` + specs.slice(0, 6).map(([k, v]) => `- ${k}: ${v}`).join('\n');
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => onToast && onToast('Copied part summary & specs'));
+  };
+  const copySpec = (k, v) => {
+    if (navigator.clipboard) navigator.clipboard.writeText(`${k}: ${v}`).then(() => onToast && onToast(`Copied ${k}`));
+  };
+
   return (
-    <div className="view">
-      <div className="crumb"><a href={BASE_NOSLASH + '/'}>Home</a> › <a href={BASE_NOSLASH + '/explore?cat=' + encodeURIComponent(c.cat)}>{c.cat}</a> › <span>{c.name}</span></div>
-      <details className="toc-mobile"><summary>Contents</summary>
-        {toc.map(([id, label], i) => <a key={id} href="javascript:void(0)" onClick={() => scrollTo(id)}>{i + 1} {label}</a>)}
-      </details>
-      <div className="article-grid">
-        <nav className="toc" aria-label="Table of contents"><h4>Contents</h4>
-          {toc.map(([id, label], i) => <a key={id} href="javascript:void(0)" className={activeToc === id ? 'on' : ''} onClick={() => scrollTo(id)}>{i + 1} {label}</a>)}
-        </nav>
-        <article className="article">
-          <h1 tabIndex={-1} id="art-h1">{c.name}</h1>
+    <div className="view prod-view">
+      {/* Crisp macOS Breadcrumb */}
+      <nav className="crumb prod-crumb" aria-label="Breadcrumb">
+        <a href={BASE_NOSLASH + '/'}>Home</a>
+        <Icon name="chevronRight" size={12} />
+        <a href={BASE_NOSLASH + '/explore?cat=' + encodeURIComponent(c.cat)}>{c.cat}</a>
+        {c._sub && <><Icon name="chevronRight" size={12} /><span>{c._sub}</span></>}
+        <Icon name="chevronRight" size={12} />
+        <span className="crumb-cur">{c.name}</span>
+      </nav>
+
+      {/* Commanding Above-the-Fold Split Hardware Showcase Hero */}
+      <header className="prod-hero-v2 glass" id="art-h1" tabIndex={-1}>
+        <div className="prod-hero-left">
+          <div className="prod-meta">
+            <span className="prod-cat-ic" style={{ color: cm.color }}><Icon name={cm.icon} size={14} /></span>
+            <span>{c.cat}</span>
+            {c._sub && <><span aria-hidden="true">·</span><span>{c._sub}</span></>}
+            {c.core && <><span aria-hidden="true">·</span><span style={{ color: 'var(--accent-bright)' }}>Deep Reference</span></>}
+          </div>
+          <h1>{c.name}</h1>
           {hat && <p className="hatnote">{hat}</p>}
-          <p className="lead">{mdNodes(lead.split('\n')[0])}</p>
-          {c.generated && <div className="callout blue"><b>Catalog variant.</b> This entry is one of {CATALOG.length.toLocaleString()} generated permutations of the <a href={BASE_NOSLASH + '/c/' + fam.slug}>{fam.name}</a> family — pins, behaviour and datasheet are inherited; value, tolerance, rating and package are specific to this variant (see infobox).</div>}
-          <p>{mdNodes(how)}</p>
-          <h2 id="pinout">Pinout</h2>
-          <p>Hover, tap, or tab to a pin to see its function. Voltage matters: a 5 V output wired into a 3.3 V-only input is the #1 beginner board-killer.</p>
-          {c.generated && (c.specs || []).length > 0 && (
-            <p className="small" style={{ margin: '0 0 8px' }} aria-label="Variant specifications">
-              {c.specs.map(([k, v], i2) => <span key={i2} className="chip" style={{ marginRight: 4, marginBottom: 4 }}><b>{k}</b>&nbsp;{v}</span>)}
-            </p>)}
-          <div className="pinout-wrap"><div className="glass pinout-card">
-            {(() => {
-              const nameSegs = (p) => {
-                const raw = String(p.name || '').replace(/\(([^)]*)\)/g, '/ $1');
-                const segs = raw.split('/').map((s) => s.trim()).filter(Boolean);
-                const out = [];
-                segs.forEach((s) => { if (!out.some((o) => o.toLowerCase() === s.toLowerCase())) out.push(s); });
-                if (!out.some((o) => o.toLowerCase() === String(p.id).toLowerCase())) out.unshift(p.id);
-                return out;
-              };
-              const mkRow = (r) => {
-                const tags = L.pinTagOf(r.p);
-                const segs = nameSegs(r.p).filter((s) => s.toLowerCase() !== String(r.p.id).toLowerCase()).slice(0, 2);
-                const idW = chipW(r.p.id);
-                const rowW = idW + (tags.includes('PWM') ? 12 : 0) + segs.reduce((a, s) => a + chipW(s) + 4, 0);
-                return Object.assign({}, r, { tags, segs, idW, rowW });
-              };
-              const chipEl = (x0, cy, label, color) => (
-                <g key={label + '@' + Math.round(x0)} pointerEvents="none">
-                  <rect x={x0} y={cy - 9} width={chipW(label)} height="18" rx="4" fill={color || 'var(--surface-3)'} stroke="rgba(0,0,0,.35)" strokeWidth="0.7" />
-                  <text x={x0 + chipW(label) / 2} y={cy + 4} textAnchor="middle" fill={color ? chipTextOn(color) : 'var(--text-1)'} fontSize="10.5" fontWeight="bold">{label}</text>
-                </g>
-              );
-              const rowGroup = (r, dotX, dotY, chipStartX, side) => {
-                const col0 = tagColor(r.tags[0]);
-                const seq = side === 'left'
-                  ? r.segs.map((s) => ({ label: s, color: null })).concat([{ label: r.p.id, color: col0, primary: true }])
-                  : [{ label: r.p.id, color: col0, primary: true }].concat(r.segs.map((s) => ({ label: s, color: null })));
-                let cx = chipStartX;
-                const els = seq.map((ch) => { const el = chipEl(cx, dotY, ch.label, ch.color); cx += chipW(ch.label) + 4; return el; });
-                const idX = side === 'left' ? chipStartX + r.rowW - r.idW - (r.tags.includes('PWM') ? 12 : 0) : chipStartX;
-                return (
-                  <g key={r.p.id} className={'pin-hit' + (tipId === r.p.id ? ' hl' : '')} tabIndex={0} role="button" aria-label={`Pin ${r.p.name} (${r.tags.join(', ')}): ${r.p.desc}`}
-                    onMouseEnter={() => setTipId(r.p.id)} onFocus={() => setTipId(r.p.id)} onClick={() => setTipId(r.p.id)}
-                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { setTipId(r.p.id); e.preventDefault(); } }}>
-                    <title>{`Pin ${r.p.id} — ${r.p.name} · ${r.tags.join(' + ')}: ${r.p.desc}`}</title>
-                    <rect x={side === 'left' ? chipStartX - 8 : chipStartX - 8} y={dotY - 14} width={r.rowW + 20} height="28" fill="transparent" />
-                    {els}
-                    {r.tags.includes('PWM') && <text x={idX + r.idW + 1} y={dotY + 4} fill="var(--text-1)" fontSize="12" fontWeight="bold" pointerEvents="none">{'\u223C'}</text>}
-                    <circle cx={dotX} cy={dotY} r="6" fill={col0} stroke="#0b0d10" strokeWidth="1.2" pointerEvents="none" />
-                  </g>);
-              };
-              const boardFeatures = (bx, by, bw, bh) => {
-                const beh2 = (c.sim && c.sim.behavior) || '';
-                const cx = bx + bw / 2, cy = by + bh / 2;
-                const chipLabel = { 'esp32-devkit': 'ESP32', 'arduino-uno': 'ATmega328P', 'arduino-nano': '328P', 'pi-pico': 'RP2040', 'nodemcu-esp8266': 'ESP-12E', 'stm32-bluepill': 'STM32' }[c.slug] || 'MCU';
-                if (c.slug === 'esp32-devkit' || c.slug === 'nodemcu-esp8266')
-                  return (<><rect x={cx - 27} y={by + 10} width="54" height="40" rx="4" fill="#C7CDD6" stroke="#7D8590" pointerEvents="none" /><text x={cx} y={by + 34} textAnchor="middle" fontSize="9" fill="#22262B" fontWeight="bold" pointerEvents="none">{chipLabel}</text><rect x={cx - 13} y={by + bh - 14} width="26" height="11" rx="2" fill="#C7CDD6" pointerEvents="none" /></>);
-                if (beh2 === 'controller')
-                  return (<><rect x={cx - 26} y={cy - 22} width="52" height="44" rx="4" fill="#15171A" stroke="#3A3A42" pointerEvents="none" /><text x={cx} y={cy + 3} textAnchor="middle" fontSize="8.5" fill="#E8EAF0" fontWeight="bold" pointerEvents="none">{chipLabel}</text><rect x={cx - 13} y={by + 2} width="26" height="11" rx="2" fill="#C7CDD6" pointerEvents="none" /></>);
-                if (beh2 === 'sensor-distance')
-                  return (<><circle cx={bx + bw * 0.28} cy={by + bh * 0.42} r={Math.min(bw, bh) * 0.2} fill="#C7CDD6" stroke="#7D8590" pointerEvents="none" /><circle cx={bx + bw * 0.72} cy={by + bh * 0.42} r={Math.min(bw, bh) * 0.2} fill="#C7CDD6" stroke="#7D8590" pointerEvents="none" /></>);
-                if (c.slug === 'dht22' || c.slug === 'dht11')
-                  return (<>{[0, 1, 2, 3, 4].map((i2) => <rect key={i2} x={cx - 28 + i2 * 13} y={by + bh * 0.18} width="7" height={bh * 0.34} rx="3" fill={c.slug === 'dht22' ? '#4A463C' : '#163B78'} opacity="0.8" pointerEvents="none" />)}</>);
-                if (beh2 === 'ne555')
-                  return (<><path d={`M ${cx - 14} ${by} a14 10 0 0 0 28 0`} fill="var(--surface-1)" stroke="#45454F" pointerEvents="none" /><circle cx={cx - bw * 0.3} cy={by + 16} r="3" fill="#8A8F98" pointerEvents="none" /></>);
-                if (beh2 === 'oled')
-                  return (<rect x={bx + bw * 0.12} y={by + bh * 0.16} width={bw * 0.76} height={bh * 0.62} rx="5" fill="#05080F" stroke="#2A3550" pointerEvents="none" />);
-                if (beh2 === 'relay')
-                  return (<rect x={cx - 30} y={by + bh * 0.18} width="60" height={bh * 0.55} rx="5" fill="#2B6CB0" stroke="#17457E" pointerEvents="none" />);
-                if (beh2 === 'gps')
-                  return (<rect x={bx + bw * 0.14} y={by + bh * 0.14} width={bw * 0.44} height={bh * 0.55} rx="4" fill="#EDE8DA" stroke="#A8A294" pointerEvents="none" />);
-                if (beh2 === 'sensor-motion' && c.slug === 'pir-hc-sr501')
-                  return (<circle cx={cx} cy={by + bh * 0.4} r={Math.min(bw, bh) * 0.22} fill="#EDE6D4" stroke="#C9BFA5" pointerEvents="none" />);
-                if (beh2 === 'servo')
-                  return (<><circle cx={cx} cy={cy} r="11" fill="#D8DEE8" pointerEvents="none" /><rect x={cx - 5} y={cy - 30} width="10" height="32" rx="4" fill="#F2F4F8" pointerEvents="none" /></>);
-                return (<rect x={bx + 7} y={by + 7} width={bw - 14} height={bh - 14} rx="7" fill="none" stroke={boardTextOn(boardFill)} strokeOpacity="0.35" pointerEvents="none" />);
-              };
-              const legendTags = [];
-              ['Power', 'GND', 'EN', 'ADC', 'DAC', 'Touch', 'UART', 'SPI', 'I2C', 'GPIO', 'PWM', 'CTRL', 'ANALOG', 'Signal'].forEach((t) => {
-                if (pinPos.some((r) => L.pinTagOf(r.p).includes(t))) legendTags.push(t);
+          <p className="prod-lead">{mdNodes(lead.split('\n')[0])}</p>
+
+          {/* 4-Cell Quick-Glance Telemetry Strip */}
+          <div className="prod-kpi-strip" role="list" aria-label="Key hardware metrics">
+            <div role="listitem"><span>Voltage</span><b className="mono">{voltageTxt}</b></div>
+            <div role="listitem"><span>Terminals</span><b className="mono">{pins.length} {pins.length === 1 ? 'pin' : 'pins'}</b></div>
+            <div role="listitem"><span>Interface</span><b>{busTxt}</b></div>
+            <div role="listitem"><span>Datasheet</span><b style={{ color: dsStatus === 'pdf' ? 'var(--green)' : 'var(--text-1)' }}>{dsStatus === 'pdf' ? 'Verified PDF' : dsStatus === 'blocked' ? 'Publisher' : 'Search'}</b></div>
+          </div>
+
+          <div className="prod-hero-actions">
+            <a className="btn btn-primary prod-cta" href={studioHref} onPointerEnter={loadStudio}><Icon name="play" size={13} /> {preset ? 'Run Pre-Wired Circuit' : 'Open in Circuit Studio'}</a>
+            <a className="btn prod-cta-sec" href={dsHref} target="_blank" rel="noopener noreferrer"><Icon name="file" size={14} /> {dsLabel} <Icon name="external" size={12} /></a>
+            <button type="button" className="btn btn-sm prod-copy-btn" onClick={copySummary} title="Copy part summary & key specs"><Icon name="copy" size={13} /> Copy Specs</button>
+          </div>
+        </div>
+
+        {/* High-Impact Interactive Hardware Stage */}
+        <div className="prod-hero-stage">
+          {photoInfo && photoInfo.src && !ibPhotoErr && (
+            <div className="ib-toggle prod-stage-seg" role="tablist" aria-label="Visual mode">
+              <button type="button" role="tab" aria-selected={ibMode === 'hardware'} className={ibMode === 'hardware' ? 'on' : ''} onClick={() => setIbMode('hardware')}>Hardware</button>
+              <button type="button" role="tab" aria-selected={ibMode === 'photo'} className={ibMode === 'photo' ? 'on' : ''} onClick={() => setIbMode('photo')}>Real Photo</button>
+            </div>
+          )}
+          {photoInfo && photoInfo.src && !ibPhotoErr && ibMode === 'photo' ? (
+            <div className="prod-stage-visual prod-stage-photo">
+              <img src={photoInfo.src} alt={c.name + ' — real photograph'} referrerPolicy="no-referrer" loading="lazy" onError={() => setIbPhotoErr(true)} />
+              {(photoInfo.page || c.imgCredit) && (
+                <div className="ib-credit">
+                  {photoInfo.page ? <>Photo: <a href={photoInfo.page} target="_blank" rel="noopener noreferrer">{photoInfo.title.replace(/^File:/, '')}</a>{photoInfo.license ? ` · ${photoInfo.license}` : ''}</> : c.imgCredit}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="prod-stage-visual" onClick={() => scrollTo('pinout')} title="Jump to interactive pinout diagram" role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') scrollTo('pinout'); }}>
+              <div className="prod-stage-art" dangerouslySetInnerHTML={{ __html: svgArt(c, { width: 400, height: 244, pad: 12 }) }} />
+              <span className="prod-stage-hint"><Icon name="zoomIn" size={12} /> Inspect Interactive Pinout</span>
+            </div>
+          )}
+        </div>
+      </header>
+
+      {c.generated && (
+        <div className="mac-notice">
+          <b>Catalog variant</b> — Permutation of the <a href={BASE_NOSLASH + '/c/' + fam.slug}>{fam.name}</a> family. Electrical model and datasheet are inherited; value, rating, and package are specific to this entry.
+        </div>
+      )}
+
+      {/* Sticky Frosted Section Jump Bar */}
+      <nav className="prod-nav" aria-label="Section navigation">
+        <div className="prod-seg" role="tablist">
+          {toc.map(([id, label, ic]) => (
+            <button key={id} type="button" role="tab" aria-selected={activeToc === id}
+              className={activeToc === id ? 'on' : ''} onClick={() => scrollTo(id)}>
+              <Icon name={ic} size={13} /> {label}
+            </button>
+          ))}
+        </div>
+        <a className="btn btn-sm btn-primary prod-nav-cta" href={studioHref} onPointerEnter={loadStudio}><Icon name="play" size={11} /> Studio</a>
+      </nav>
+
+      {/* Main Content Flow */}
+      <div className="prod-body-v2">
+        {how && how !== lead.split('\n')[0] && (
+          <section className="prod-overview-copy">
+            <p className="prod-prose">{mdNodes(how)}</p>
+          </section>
+        )}
+
+        {/* 1. Interactive Pinout & Searchable Pin Matrix */}
+        <section className="prod-section" id="pinout">
+          <div className="prod-sec-head">
+            <h2>Pinout &amp; Terminal Reference</h2>
+            <span className="prod-sec-sub">Hover or click any pad or table row to highlight its bus and voltage role</span>
+          </div>
+          <PinoutPoster c={c} fam={fam} tipId={tipId} setTipId={setTipId} photoInfo={photoInfo} baseNoslash={BASE_NOSLASH} logic={L} />
+
+          {!isBB && pins.length > 0 && (
+            <div className="mac-group pin-matrix-card">
+              <div className="pin-matrix-bar">
+                <label className="search-field pin-search">
+                  <Icon name="search" size={13} />
+                  <input type="search" placeholder={`Filter ${pins.length} pins (e.g. SDA, PWM, GND, A0)…`} value={pinQ} onChange={(e) => setPinQ(e.target.value)} aria-label="Filter pins" />
+                  {pinQ && <button type="button" className="exp-clear-x" onClick={() => setPinQ('')} aria-label="Clear pin filter"><Icon name="x" size={11} /></button>}
+                </label>
+                {pinBuses.length > 2 && (
+                  <div className="pin-bus-bar" role="group" aria-label="Filter pins by bus">
+                    {pinBuses.map((b) => (
+                      <button key={b} type="button" className={pinBus === b ? 'on' : ''} onClick={() => setPinBus(b)}>{b}</button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div className="pin-scroll">
+                <table className="pin-table" aria-label="Pin list">
+                  <thead>
+                    <tr><th>Pin</th><th>Name</th><th>Signal</th><th>Function &amp; Bus</th></tr>
+                  </thead>
+                  <tbody>
+                    {filteredPins.map((p) => {
+                      const col = (L.PIN_TAG_COLORS && L.PIN_TAG_COLORS[L.pinTagOf(p)[0]]) || PIN_COLORS[p.type] || '#888';
+                      const active = tipId === p.id;
+                      return (
+                        <tr key={p.id} className={active ? 'pin-row-on' : ''} onMouseEnter={() => setTipId(p.id)} onClick={() => setTipId(active ? null : p.id)}>
+                          <td>{p.id}</td>
+                          <td>{p.name}</td>
+                          <td><span className="pin-sig-txt" style={{ color: col }}>{p.type}</span></td>
+                          <td>{p.desc} <span className="muted">· {L.pinTagOf(p).join(' / ')}</span></td>
+                        </tr>
+                      );
+                    })}
+                    {!filteredPins.length && (
+                      <tr><td colSpan={4} className="muted small" style={{ textAlign: 'center', padding: 18 }}>No pins match “{pinQ}”.</td></tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* 2. Live Interactive Bench */}
+        <section className="prod-section" id="simulation">
+          <div className="prod-sec-head">
+            <h2>Live Simulation Bench</h2>
+            <span className="prod-sec-sub">Real-time electrical model</span>
+          </div>
+          <MiniSim c={c} studioHref={studioHref} />
+        </section>
+
+        {/* 3. Side-by-Side Technical Specifications & Wiring Guide */}
+        <div className="prod-two-col">
+          <section className="prod-section" id="specifications">
+            <div className="prod-sec-head">
+              <h2>Technical Specifications</h2>
+              <span className="prod-sec-sub">{specs.length} params · click any row to copy</span>
+            </div>
+            <div className="mac-group">
+              <table className="spec-table spec-table-copy">
+                <tbody>
+                  {specs.map(([k, v], i) => (
+                    <tr key={i} onClick={() => copySpec(k, v)} title="Click to copy specification">
+                      <td>{k}</td>
+                      <td>{v}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {!isBB && pins.length > 0 && (() => {
+              const roleMap = {};
+              pins.forEach((p) => {
+                const key = /^GND/i.test(p.id) ? 'GND' : (p.type || 'signal');
+                roleMap[key] = (roleMap[key] || 0) + 1;
               });
-              const legend = (
-                <div className="pin-legend" aria-label="Pin colour legend" style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', justifyContent: 'center', padding: '2px 8px 4px' }}>
-                  {legendTags.map((t) => (
-                    <span key={t} className="small" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                      <span aria-hidden="true" style={{ width: 12, height: 12, borderRadius: 3, background: tagColor(t), display: 'inline-block', border: '1px solid rgba(0,0,0,.35)' }} />{t}{t === 'PWM' ? ' ∿' : ''}
-                    </span>))}
+              const entries = Object.entries(roleMap).sort((a, b) => b[1] - a[1]);
+              return (
+                <div className="mac-group prod-pin-summary">
+                  <div className="prod-ps-head">
+                    <span>Interface &amp; Pin Breakdown</span>
+                    <span className="mono">{pins.length} terminals</span>
+                  </div>
+                  <div className="prod-ps-grid">
+                    {entries.map(([role, count]) => {
+                      const col = role === 'GND' ? PIN_COLORS.gnd : (PIN_COLORS[role] || '#8A8F98');
+                      return (
+                        <div key={role} className="prod-ps-item">
+                          <span className="prod-ps-dot" style={{ background: col }} />
+                          <span className="prod-ps-lbl">{role}</span>
+                          <b className="mono">{count}</b>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               );
-              const disclaimer = (
-                <>
-                  {pinTier === 'family' && <p className="small muted" style={{ textAlign: 'center', margin: '2px 0 0' }}>Family pinout — {fam.name}. Same terminals for this variant; value/package/rating differ.</p>}
-                  {pinTier === 'rotating' && <p className="small" style={{ textAlign: 'center', margin: '2px 0 0', color: 'var(--orange)' }}>Template pinout — pins shown are {fam.name}&rsquo;s, used as a rendering template and <b>not verified for this part</b>. Check the datasheet before wiring.</p>}
-                  {pinTier === 'override' && <p className="small muted" style={{ textAlign: 'center', margin: '2px 0 0' }}>Subgroup template pinout — geometry is specific to this subgroup, not {fam.name}&rsquo;s pins.</p>}
-                  {!hasPos && <p className="small muted" style={{ textAlign: 'center', margin: '2px 0 0' }}>Auto-layout positions (shared with Studio): pin order/type are curated; left/right placement is schematic.</p>}
-                </>
-              );
-              if (isBB) return (<div className="callout blue" style={{ margin: 0 }}>This is a solderless breadboard — 830 tie points instead of pins. <a href={BASE_NOSLASH + '/studio?preset=blink'}>Open it in the Studio</a> and use <b>⚡ Hole wiring</b>: rows a–e and f–j are separate strips, and the power rails split in the middle.</div>);
-              const n = pinPos.length;
-              if (!n) return <p className="muted small">No pin data for this part.</p>;
-              const withPos = pinPos.filter((r) => r.p.pos);
-              let horiz = false, axial = false;
-              if (withPos.length) {
-                const xs = withPos.map((r) => r.rx), ys = withPos.map((r) => r.ry);
-                const rangeX = Math.max(...xs) - Math.min(...xs), rangeY = Math.max(...ys) - Math.min(...ys);
-                const centreCount = withPos.filter((r) => r.rx > 0.25 * simW && r.rx < 0.75 * simW).length;
-                horiz = centreCount >= Math.ceil(withPos.length / 2) || (rangeY <= Math.max(24, 0.25 * simH) && rangeX >= 0.3 * simW);
-                axial = horiz && n === 2 && Math.min(...xs) < 0.15 * simW && Math.max(...xs) > 0.85 * simW;
-              } else horiz = n <= 4;
-              if (horiz) {
-                const BH = 150, BY = 14;
-                const BW = axial ? Math.max(360, Math.min(...pinPos.map((r) => r.rowW)) + 300) : Math.max(320, (n - 1) * 118 + 72);
-                const VW = BW, VH = BH + 34 + 28;
-                const sorted = pinPos.slice().sort((a, b) => a.rx - b.rx || a.ix - b.ix).map(mkRow);
-                const dotXOf = (r, i2) => axial ? (i2 === 0 ? 14 : BW - 14) : 36 + i2 * (BW - 72) / Math.max(1, n - 1);
-                return (<>
-                  <svg viewBox={`0 0 ${VW} ${VH}`} width="100%" style={{ maxWidth: 780 }} role="img" aria-label={'Pinout diagram for ' + c.name}>
-                    <rect x="0" y={BY} width={BW} height={BH} rx="10" fill={boardFill} stroke="var(--stroke-strong)" strokeWidth="1.5" />
-                    {boardFeatures(0, BY, BW, BH)}
-                    <text x={BW / 2} y={BY + BH / 2 - 4} textAnchor="middle" fill={boardTextOn(boardFill)} fontSize="13" fontWeight="bold" pointerEvents="none">{centerLabel.slice(0, 26)}</text>
-                    <text x={BW / 2} y={BY + BH / 2 + 14} textAnchor="middle" fill={boardTextOn(boardFill)} opacity="0.75" fontSize="10" pointerEvents="none">{n} pins</text>
-                    {sorted.map((r, i2) => {
-                      const dx = dotXOf(r, i2);
-                      const dy = axial ? BY + BH / 2 : BY + BH;
-                      const startX = axial ? (i2 === 0 ? 4 : Math.max(4, VW - r.rowW - 4)) : Math.max(4, Math.min(VW - r.rowW - 4, dx - r.rowW / 2));
-                      return rowGroup(r, dx, dy, startX, 'down');
-                    })}
-                  </svg>
-                  {legend}{disclaimer}
-                </>);
-              }
-              const leftRows = pinPos.filter((r) => r.rx <= simW / 2).sort((a, b) => a.ry - b.ry || a.rx - b.rx || a.ix - b.ix).map(mkRow);
-              const rightRows = pinPos.filter((r) => r.rx > simW / 2).sort((a, b) => a.ry - b.ry || a.rx - b.rx || a.ix - b.ix).map(mkRow);
-              const rowsMax = Math.max(leftRows.length, rightRows.length, 1);
-              const pitch = rowsMax <= 8 ? 30 : rowsMax <= 12 ? 28 : rowsMax <= 15 ? 27 : rowsMax <= 19 ? 24 : Math.max(20, Math.min(24, Math.floor(480 / Math.max(1, rowsMax - 1))));
-              const BH = Math.max(150, 40 + (rowsMax - 1) * pitch);
-              const EDGE = (BH - (rowsMax - 1) * pitch) / 2;
-              const BW = Math.max(132, Math.min(224, Math.round(0.46 * BH)));
-              const LC = leftRows.length ? Math.max(...leftRows.map((r) => r.rowW)) + 22 : 16;
-              const RC = rightRows.length ? Math.max(...rightRows.map((r) => r.rowW)) + 22 : 16;
-              const BX = LC, BY = 14;
-              const VW = LC + BW + RC, VH = BH + 28;
-              const rowY = (i2) => BY + EDGE + i2 * pitch;
-              return (<>
-                <svg viewBox={`0 0 ${VW} ${VH}`} width="100%" style={{ maxWidth: Math.min(780, Math.round(VW * 1.55)), margin: '0 auto', display: 'block' }} role="img" aria-label={'Pinout diagram for ' + c.name}>
-                  <rect x={BX} y={BY} width={BW} height={BH} rx="10" fill={boardFill} stroke="var(--stroke-strong)" strokeWidth="1.5" />
-                  {boardFeatures(BX, BY, BW, BH)}
-                  <text x={BX + BW / 2} y={BY + BH / 2 - 4} textAnchor="middle" fill={boardTextOn(boardFill)} fontSize="12" fontWeight="bold" pointerEvents="none">{centerLabel.slice(0, 26)}</text>
-                  <text x={BX + BW / 2} y={BY + BH / 2 + 13} textAnchor="middle" fill={boardTextOn(boardFill)} opacity="0.75" fontSize="10" pointerEvents="none">{n} pins</text>
-                  {leftRows.map((r, i2) => <rect key={'padL' + r.p.id} x={BX - 7} y={rowY(i2) - 3.5} width="14" height="7" fill="#C7CDD6" pointerEvents="none" />)}
-                  {rightRows.map((r, i2) => <rect key={'padR' + r.p.id} x={BX + BW - 7} y={rowY(i2) - 3.5} width="14" height="7" fill="#C7CDD6" pointerEvents="none" />)}
-                  {leftRows.map((r, i2) => rowGroup(r, BX, rowY(i2), BX - 22 - r.rowW, 'left'))}
-                  {rightRows.map((r, i2) => rowGroup(r, BX + BW, rowY(i2), BX + BW + 22, 'right'))}
-                </svg>
-                {legend}{disclaimer}
-              </>);
             })()}
-            <div className="pin-tip">{tip ? <><b>Pin {tip.id} — {tip.name}</b> · {tip.type} · {L.pinTagOf(tip).join(' ')}{tip.tags ? '' : ''}<br />{tip.desc}</> : 'Pinout diagram — hover / tap / tab to a pin.'}</div>
-          </div></div>
-          {!isBB && <div className="pin-scroll"><table className="pin-table" aria-label="Pin list">
-            <thead><tr><th>Pin</th><th>Name</th><th>Type</th><th>Function</th></tr></thead>
-            <tbody>{(c.pins || []).map((p) => <tr key={p.id} style={tipId === p.id ? { background: 'rgba(10,132,255,.13)' } : undefined}><td>{p.id}</td><td>{p.name}</td><td><span className="chip" style={{ color: L.PIN_TAG_COLORS[L.pinTagOf(p)[0]] || PIN_COLORS[p.type] || '#888' }}>{p.type}</span></td><td>{p.desc} <span className="muted">· {L.pinTagOf(p).join(' + ')}</span></td></tr>)}</tbody>
-          </table></div>}
-          <h2 id="specifications">Specifications</h2>
-          <table className="spec-table">{specs.map(([k, v], i) => <tr key={i}><td>{k}</td><td>{v}</td></tr>)}</table>
-          <h2 id="wiring">Wiring</h2>
-          {wiring && <p>{mdNodes(wiring)}</p>}
-          <ol>{wiringStepsFor(c).map((s, i) => <li key={i}>{mdNodes(s)}</li>)}</ol>
-          <div className="callout">⚡ In the Studio, wire colors follow net voltage — orange ≈ 5 V, blue ≈ 3.3 V, green = mid signal, <b>dashed red = floating / short</b>. Press <b>Run</b> and watch.{' '}
-            {preset ? <a href={BASE_NOSLASH + '/studio?preset=' + preset}>Open the pre-wired circuit →</a> : <a href={BASE_NOSLASH + '/studio?add=' + c.slug}>Open in Studio →</a>}</div>
-          <h2 id="simulation">Simulation</h2>
-          <MiniSim c={c} />
-          <h2 id="datasheet">Datasheet &amp; references</h2>
-          <DatasheetCard ds={ds} status={dsStatus} name={c.name} specs={specs} />
-          <div className="refs"><ol>
-            <li>Manufacturer datasheet: <a href={(c.datasheet || {}).url || '#'} target="_blank" rel="noopener">{(c.datasheet || {}).label || 'Datasheet search'} ↗</a> <sup className="cite"><a href="javascript:void(0)" onClick={() => scrollTo('datasheet')}>[1]</a></sup></li>
-            <li>Distributor datasheet library search for “{c.name}”: <a href={'https://www.digikey.com/en/products/result?keywords=' + encodeURIComponent(c.name)} target="_blank" rel="noopener">DigiKey ↗</a> <sup className="cite"><a href="javascript:void(0)" onClick={() => scrollTo('datasheet')}>[2]</a></sup></li>
-            <li>Wokwi component model &amp; Tinkercad circuit references (studied for the Schemarick simulator patterns). <sup className="cite"><a href="javascript:void(0)" onClick={() => scrollTo('datasheet')}>[3]</a></sup></li>
-          </ol><p className="small muted">Always verify pinouts against the exact vendor revision before PCB layout — packages and clones differ.</p></div>
-          <div className="cat-foot"><span className="chip blue">{c.cat}</span>{c.core ? <span className="chip green">Deep article ★</span> : <span className="chip">Generated variant</span>}<span className="chip">{(c.pins || []).length} pins</span></div>
-          <div className="sec-head"><h2 style={{ fontSize: 17 }}>Related components</h2></div>
-          <div className="card-grid">{related.map((r) => <Tile key={r.slug} c={r} />)}</div>
-        </article>
-        <aside className="glass infobox" aria-label="Infobox">
-          {photoInfo && photoInfo.src ? (
-            <>
-              <div className="ib-art"><img src={photoInfo.src} alt={c.name + ' — real photograph'} loading="lazy" style={{ width: '100%', height: 150, objectFit: 'cover', display: 'block' }} onError={(e) => { e.currentTarget.style.display = 'none'; }} /></div>
-              {photoInfo.page && <div className="small muted" style={{ padding: '6px 16px 0' }}>Photo: <a href={photoInfo.page} target="_blank" rel="noopener">{photoInfo.title.replace(/^File:/, '')}</a>{photoInfo.artist ? ` · ${photoInfo.artist}` : ''}{photoInfo.license ? ` · ${photoInfo.license}` : ''} (Wikimedia Commons)</div>}
-              {!photoInfo.page && c.imgCredit && <div className="small muted" style={{ padding: '6px 16px 0' }}>{c.imgCredit}</div>}
-            </>
-          ) : (
-            <div className="ib-art" dangerouslySetInnerHTML={{ __html: svgArt(c) }} />
-          )}
-          <div className="ib-head"><h3>{c.name}</h3><div className="rating" aria-label="Community rating">{c.core ? '★★★★★' : '★★★★☆'} <span style={{ color: 'var(--text-3)', fontSize: 12 }}>4.8</span></div></div>
-          <table>
-            {specs.slice(0, 7).map(([k, v], i) => <tr key={i}><td>{k}</td><td>{v}</td></tr>)}
-            <tr><td>Supply / logic</td><td>{c.voltage || (fam && fam.voltage) || '—'}</td></tr>
-            <tr><td>Category</td><td>{c.cat}</td></tr>
-            {c.generated && <tr><td>Family</td><td><a href={BASE_NOSLASH + '/c/' + fam.slug}>{fam.name}</a></td></tr>}
-          </table>
-          <div className="ib-actions">
-            {(dsStatus === 'pdf' || dsStatus === 'blocked')
-              ? <a className="btn btn-primary" style={{ textDecoration: 'none', textAlign: 'center' }} href={ds.url || '#'} target="_blank" rel="noopener noreferrer">{dsStatus === 'pdf' ? '⬇ Datasheet PDF' : 'Open datasheet ↗'}</a>
-              : <a className="btn btn-primary" style={{ textDecoration: 'none', textAlign: 'center' }} href={'https://www.digikey.com/en/products/result?keywords=' + encodeURIComponent(c.name)} target="_blank" rel="noopener noreferrer">Find datasheet ↗</a>}
-            {preset ? <a className="btn btn-green" style={{ textDecoration: 'none', textAlign: 'center' }} href={BASE_NOSLASH + '/studio?preset=' + preset}>▶ Run in Studio</a> : <a className="btn" style={{ textDecoration: 'none', textAlign: 'center' }} href={BASE_NOSLASH + '/studio?add=' + c.slug}>Open in Studio</a>}
+          </section>
+
+          <section className="prod-section" id="wiring">
+            <div className="prod-sec-head">
+              <h2>Wiring &amp; Hookup Guide</h2>
+              <span className="prod-sec-sub">Voltage-safe checklist</span>
+            </div>
+            {wiring && <p className="prod-prose" style={{ marginBottom: 10 }}>{mdNodes(wiring)}</p>}
+            <div className="mac-group mac-steps">
+              <ol>
+                {wiringStepsFor(c).map((s, i) => (
+                  <li key={i}><span className="step-num">{i + 1}</span><span>{mdNodes(s)}</span></li>
+                ))}
+              </ol>
+            </div>
+            <div className="mac-notice mac-notice-warm">
+              <b>Studio wiring:</b> Choose any wire color freely for your own circuit organization, and hover any pin or wire to probe live voltage.{' '}
+              <a href={studioHref} onPointerEnter={loadStudio}>{preset ? 'Open pre-wired circuit' : 'Wire in Studio'} <Icon name="arrowRight" size={12} /></a>
+            </div>
+          </section>
+        </div>
+
+        {siblings.length > 0 && (
+          <section className="prod-section">
+            <div className="prod-sec-head">
+              <h2>Other Values &amp; Variants in {fam.name}</h2>
+              <span className="prod-sec-sub">{siblings.length} related variants</span>
+            </div>
+            <div className="prod-siblings prod-siblings-wide">
+              <div className="prod-sib-list">
+                {siblings.map((s) => (
+                  <a key={s.slug} href={BASE_NOSLASH + '/c/' + s.slug} className="prod-sib-link">
+                    {s.name.replace(fam.name, '').trim() || s.name}
+                  </a>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* 4. Datasheet & Verification */}
+        <section className="prod-section" id="datasheet">
+          <div className="prod-sec-head">
+            <h2>Datasheet &amp; Documentation</h2>
           </div>
-        </aside>
+          <DatasheetCard ds={ds} status={dsStatus} name={c.name} specs={specs} />
+          <div className="mac-group prod-refs">
+            <ol>
+              <li>Manufacturer reference: <a href={(c.datasheet || {}).url || '#'} target="_blank" rel="noopener noreferrer">{(c.datasheet || {}).label || 'Datasheet search'} <Icon name="external" size={12} /></a></li>
+              <li>Datasheet mirrors for “{c.name}”: <a href={allDatasheetUrl(c.name)} target="_blank" rel="noopener noreferrer">AllDatasheet <Icon name="external" size={12} /></a> · <a href={octopartUrl(c.name)} target="_blank" rel="noopener noreferrer">Octopart <Icon name="external" size={12} /></a> · <a href={pdfSearchUrl(c.name)} target="_blank" rel="noopener noreferrer">Direct PDF Search <Icon name="external" size={12} /></a></li>
+              <li>Schemarick hardware pinout &amp; nodal model — verify against your exact module revision before PCB fabrication.</li>
+            </ol>
+          </div>
+        </section>
+
+        {/* 5. Visual Related Hardware Grid */}
+        {related.length > 0 && (
+          <section className="prod-section">
+            <div className="prod-sec-head">
+              <h2>Related {c.cat}</h2>
+              <a href={BASE_NOSLASH + '/explore?cat=' + encodeURIComponent(c.cat)}>Browse all {c.cat} <Icon name="arrowRight" size={13} /></a>
+            </div>
+            <div className="hw-grid">{related.map((r) => <HardwareTile key={r.slug} c={r} />)}</div>
+          </section>
+        )}
       </div>
     </div>
   );
 }
 
-function Tools() {
-  const [f, setF] = useState({ v: '9', i: '0.09', r: '100', vin: '12', r1: '10000', r2: '10000', vs: '5', vf: '2.0', ifm: '20', ra: '1000', rb: '47000', cc: '10', rr: '10000', cf: '10', tt: '100', vin2: '2.5', bits: '10', vref: '5', ohms: '4700', cap: '2.6', pl: '2.5', eff: '85' });
-  const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
-  const n = (k, d) => { const v = parseFloat(f[k]); return isNaN(v) ? d : v; };
-  let ohmTxt = 'Enter any two of V, I, R (clear one to switch pairs).';
-  {
-    const V = f.v === '' ? null : parseFloat(f.v), I = f.i === '' ? null : parseFloat(f.i), R = f.r === '' ? null : parseFloat(f.r);
-    let o = null;
-    if (V != null && I != null) o = L.ohmLaw({ v: V, i: I });
-    else if (V != null && R != null) o = L.ohmLaw({ v: V, r: R });
-    else if (I != null && R != null) o = L.ohmLaw({ i: I, r: R });
-    if (o) ohmTxt = `I = ${(o.i * 1000).toFixed(1)} mA · V = ${o.v.toFixed(2)} V · P = ${o.power.toFixed(3)} W` + (o.power > 0.125 ? ' ⚠ use a bigger resistor' : '');
-  }
-  const vin = n('vin', 12), r1v = n('r1', 10000), r2v = n('r2', 10000);
-  const vd = L.voltageDivider(vin, r1v, r2v);
-  const vsN = n('vs', 5), vfN = n('vf', 2), ifN = n('ifm', 20);
-  const lr = vsN > vfN && ifN > 0 ? L.ledResistor(vsN, vfN, ifN) : null;
-  const t555 = (n('ra', 1000) + 2 * n('rb', 47000)) > 0 && n('cc', 10) > 0 ? L.ic555Astable(n('ra', 1000), n('rb', 47000), n('cc', 10) * 1e-6) : null;
-  const tau = n('rr', 10000) * n('cf', 10) * 1e-6;
-  const bitsN = Math.max(2, Math.min(16, Math.round(n('bits', 10))));
-  const code = L.voltageToAdc(n('vin2', 2.5), bitsN, n('vref', 5));
-  const bands = L.resistorColorBands(n('ohms', 4700), 5);
-  const hours = n('pl', 2.5) > 0 ? (n('cap', 2.6) * 3.7 * 0.9 * L.clamp(n('eff', 85) / 100, 0.05, 1)) / n('pl', 2.5) : 0;
-  const Card = ({ title, formula, fields, children }) => (
-    <section className="glass calc"><h3>{title}</h3><div className="formula">{formula}</div>
-      {fields.map(([k, label]) => <div className="ctl-row" key={k}><label htmlFor={'t-' + k}>{label}</label><input id={'t-' + k} className="txt-in" type="number" inputMode="decimal" step="any" value={f[k]} onChange={set(k)} /></div>)}
-      {children}</section>);
-  return (
-    <div className="view">
-      <div className="sec-head" style={{ marginTop: 0 }}><h2>Calculators</h2><span className="sub">Same equations as the simulator — golden-value tested</span></div>
-      <div className="calc-grid">
-        <Card title="Ohm’s law" formula="V = I·R · P = V·I" fields={[['v', 'Voltage V'], ['i', 'Current A'], ['r', 'Resistance Ω']]}>
-          <div className="result">{ohmTxt}</div><p className="note">Provide any two; the third is solved. Power warns above 50% of a ¼ W rating.</p></Card>
-        <Card title="Voltage divider" formula="Vout = Vin · R2/(R1+R2)" fields={[['vin', 'Vin (V)'], ['r1', 'R1 top (Ω)'], ['r2', 'R2 bottom (Ω)']]}>
-          <div className="result">{vd == null ? 'Short — R1+R2 = 0' : `Vout = ${vd.toFixed(2)} V · Idiv = ${(vin / (r1v + r2v) * 1000).toFixed(2)} mA`}</div>
-          <p className="note">Loading matters: a load RL across R2 pulls Vout down — R_eq = R2‖RL.</p></Card>
-        <Card title="LED series resistor" formula="R = (Vs − Vf) / If" fields={[['vs', 'Supply Vs (V)'], ['vf', 'Vf (V)'], ['ifm', 'Target current (mA)']]}>
-          <div className="result">{lr ? `R = ${Math.round(lr.ohms)} Ω (E24: ${L.fmtOhms(lr.nearestE24)} · ${(lr.nearestE24 || 0) >= lr.ohms ? 'safe' : 'undershoots — LED overdriven'}) · P = ${(lr.powerW * 1000).toFixed(0)} mW → pick ≥ ${lr.powerW * 2 >= 0.25 ? '0.5' : '0.25'} W` : '⚠ No headroom: Vs must exceed Vf.'}</div>
-          <p className="note">Red Vf≈2.0 · amber/yellow≈2.1 · green 2.2 · blue/white 3.2. Pick ≥2× the power.</p></Card>
-        <Card title="555 astable timer" formula="f = 1.44 / ((RA+2RB)·C)" fields={[['ra', 'RA (Ω)'], ['rb', 'RB (Ω)'], ['cc', 'C (µF)']]}>
-          <div className="result">{t555 ? `f = ${t555.fHz.toFixed(2)} Hz · duty ${Math.round(t555.duty * 100)}% · T = ${(t555.periodS * 1000).toFixed(1)} ms` : 'Check RA/RB/C.'}</div>
-          <p className="note">Duty is always &gt;50% in the standard topology (unless a diode bypasses RB).</p></Card>
-        <Card title="RC time constant" formula="τ = R·C · Vc = Vs(1−e^(−t/τ))" fields={[['rr', 'R (Ω)'], ['cf', 'C (µF)'], ['tt', 't (ms)']]}>
-          <div className="result">{tau > 0 ? `τ = ${(tau * 1000).toFixed(1)} ms · Vc(${n('tt', 100)} ms) = ${L.rcChargeAt(n('rr', 10000), n('cf', 10) * 1e-6, n('tt', 100) / 1000, 5).toFixed(2)} V (of 5 V)` : 'Check R/C.'}</div>
-          <p className="note">63.2% at 1τ, 95% at 3τ, 99% at ~4.6τ. Vs assumed 5 V.</p></Card>
-        <Card title="ADC converter" formula="code = round(Vin/Vref · 2^bits), clamped" fields={[['vin2', 'Vin (V)'], ['bits', 'Bits (10 or 12)'], ['vref', 'Vref (V)']]}>
-          <div className="result">{n('vref', 5) > 0 ? `code = ${code} · recon = ${L.adcVoltage(code, bitsN, n('vref', 5)).toFixed(3)} V · LSB = ${(n('vref', 5) / Math.pow(2, bitsN) * 1000).toFixed(2)} mV` + (n('vin2', 2.5) > n('vref', 5) ? ' ⚠ overrange — clamps at max' : '') : 'Vref must be > 0.'}</div>
-          <p className="note">Convention: LSB = Vref/2^bits (matches logic.js). ±½ LSB quantization.</p></Card>
-        <Card title="Resistor color-band encoder" formula="digit · digit · digit · multiplier · tolerance" fields={[['ohms', 'Resistance (Ω)']]}>
-          {bands && <div className="band-row">{bands.map((b, i) => <span key={i}><span className="band" style={{ display: 'block', background: b.hex }} /><span className="band-lab">{b.name}</span></span>)}</div>}
-          <div className="result">{bands ? `${L.fmtOhms(n('ohms', 4700))} ±5%` : 'Out of band range (0.1 Ω – 1 GΩ with ×0.01–×10⁹ multiplier).'}</div>
-          <p className="note">Yellow-violet-brown-gold = 470 Ω ±5% is the classic example.</p></Card>
-        <Card title="Battery runtime estimator" formula="t = Ah · DoD · η · Vbat / Pload" fields={[['cap', 'Capacity (Ah)'], ['pl', 'Load (W)'], ['eff', 'Efficiency %']]}>
-          <div className="result">{n('pl', 2.5) > 0 ? `Runtime ≈ ${hours.toFixed(2)} h (${(hours * 60).toFixed(0)} min) · battery draw ≈ ${(n('pl', 2.5) / L.clamp(n('eff', 85) / 100, 0.05, 1) / 3.7).toFixed(2)} A @ 3.7 V` : 'Enter a load.'}</div>
-          <p className="note">1S Li-ion (3.7 V avg, 90% depth of discharge). Size supplies for peaks, not averages — SIM800L bursts hit 2 A.</p></Card>
-      </div>
-    </div>
-  );
-}
+const PROJ_META = {
+  'Blink LED': { concept: 'voltage-current', tip: 'Size the series resistor from (Vsupply − Vf) / I — 220 Ω keeps a red 5 mm LED safely under 15 mA.' },
+  'Traffic Light': { concept: 'led-current-limiting', tip: 'Give every LED its own current-limiting resistor so brightness never shifts when multiple outputs turn on.' },
+  'Temperature Station': { concept: 'ldr-thermistor-sensing', tip: 'Respect the DHT22 2-second minimum polling interval and keep I2C pull-ups between 4.7 kΩ and 10 kΩ.' },
+  'Ultrasonic Parking Sensor': { concept: 'ultrasonic-timing', tip: 'Divide echo round-trip time by 2 (cm ≈ µs × 0.0343 / 2) and filter out stray reflections.' },
+  'Servo Radar': { concept: 'pwm-actuation', tip: 'Power servos from a dedicated 5 V rail with shared GND — never pull stall current from the MCU 5 V pin.' },
+  '555 RC Timer': { concept: 'timer-555', tip: 'Astable frequency depends only on RA, RB, and C: f = 1.44 / ((RA + 2·RB) · C) — zero firmware needed.' },
+  'Soil-Moisture Irrigation': { concept: 'analog-adc', tip: 'Add hysteresis (separate dry-on and wet-off thresholds) so the relay never chatters at the switching point.' },
+  'Light Dimmer': { concept: 'voltage-divider', tip: 'Pair the LDR with a 10 kΩ fixed resistor so the midpoint spans the ADC sweet spot across room light levels.' },
+  'Weather Station': { concept: 'analog-adc', tip: 'BME280 (0x76) and SSD1306 OLED (0x3C) share SDA/SCL cleanly on one I2C bus with zero pin conflict.' },
+  'Bluetooth ESP32 Control': { concept: 'pwm-actuation', tip: 'Match baud rates on both ends and use 3.3 V logic-level shifting when wiring 5 V UART modules to ESP32.' },
+  'Burglar Alarm PIR': { concept: 'voltage-current', tip: 'Allow 30–60 s for a real HC-SR501 PIR to stabilize on power-up and debounce the arm/disarm button.' },
+  'Plant Monitor (capstone)': { concept: 'ldr-thermistor-sensing', tip: 'Sample slow sensors on a non-blocking millis() scheduler so UI updates and alerts stay responsive.' }
+};
 
 function Projects() {
-  return (
-    <div className="view">
-      <div className="sec-head" style={{ marginTop: 0 }}><h2>Projects curriculum</h2><span className="sub">12 builds · ★ difficulty · mapped straight into the Studio</span></div>
-      <div className="card-grid">
-        {D.PROJECTS.map((p, i) => (
-          <article key={p.t} className="glass proj">
-            <div className="small muted">{i + 1} · {p.d} · {p.time}</div><h3>{p.t}</h3><p>{p.blurb}</p>
-            <div className="parts">{p.parts.map((s) => { const c = bySlug.get(s); return c ? <a key={s} className="chip" href={BASE_NOSLASH + '/c/' + s} style={{ textDecoration: 'none' }}>{c.name}</a> : null; })}</div>
-            {p.preset ? <a className="btn btn-primary btn-sm" style={{ textDecoration: 'none' }} href={BASE_NOSLASH + '/studio?preset=' + p.preset}>▶ Open in Studio</a> : <a className="btn btn-sm" style={{ textDecoration: 'none' }} href={BASE_NOSLASH + '/studio'}>Open Studio</a>}
-          </article>))}
-      </div>
-      <div className="callout blue" style={{ marginTop: 22 }}><b>Pedagogy notes.</b> 555 timers teach MCU-free timing; the DHT22 teaches sample-period discipline; servo and pump projects warn never to draw actuator current from an MCU 5 V pin on real hardware.</div>
-    </div>
-  );
-}
+  const [q, setQ] = useState('');
+  const [diff, setDiff] = useState('all'); // 'all' | '1' | '2' | '3'
+  const [onlyPreset, setOnlyPreset] = useState(false);
+  const [built, setBuilt] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('schemarick:projects:done') || '{}') || {}; } catch (e) { return {}; }
+  });
 
-function About() {
-  const fc = {};
-  CATALOG.forEach((c) => { const k = c.generated ? (c.familySlug || 'generated') : 'core-deep-article'; fc[k] = (fc[k] || 0) + 1; });
-  const rows = Object.keys(fc).sort((a, b) => fc[b] - fc[a]);
+  const toggleBuilt = (title) => {
+    setBuilt((prev) => {
+      const next = Object.assign({}, prev, { [title]: !prev[title] });
+      try { localStorage.setItem('schemarick:projects:done', JSON.stringify(next)); } catch (e) {}
+      return next;
+    });
+  };
+
+  const levelOf = (d) => (String(d).match(/★/g) || []).length || 1;
+  const levelLabel = (lvl) => (lvl <= 1 ? 'Beginner' : lvl === 2 ? 'Intermediate' : lvl === 3 ? 'Upper-Int' : 'Advanced');
+  const levelTone = (lvl) => (lvl <= 1 ? 'var(--green)' : lvl === 2 ? 'var(--accent-bright)' : lvl === 3 ? 'var(--orange)' : 'var(--purple)');
+
+  const doneCount = D.PROJECTS.filter((p) => built[p.t]).length;
+  const presetCount = D.PROJECTS.filter((p) => p.preset).length;
+  const pct = Math.round((doneCount / Math.max(1, D.PROJECTS.length)) * 100);
+
+  const filtered = useMemo(() => {
+    const nq = norm(q).trim();
+    return D.PROJECTS.map((p, idx) => ({ p, idx, lvl: levelOf(p.d) })).filter(({ p, lvl }) => {
+      if (onlyPreset && !p.preset) return false;
+      if (diff === '1' && lvl !== 1) return false;
+      if (diff === '2' && lvl !== 2) return false;
+      if (diff === '3' && lvl < 3) return false;
+      if (!nq) return true;
+      const partNames = p.parts.map((s) => (bySlug.get(s) || {}).name || s).join(' ');
+      return norm(p.t + ' ' + p.blurb + ' ' + partNames + ' ' + p.time).includes(nq);
+    });
+  }, [q, diff, onlyPreset]);
+
   return (
-    <div className="view">
-      <div className="sec-head" style={{ marginTop: 0 }}><h2>About Schemarick</h2></div>
-      <p style={{ maxWidth: 760 }} className="muted">Schemarick is a <b style={{ color: 'var(--text-1)' }}>React + Vite</b> single-page app that fuses three proven patterns: <b style={{ color: 'var(--text-1)' }}>Wikipedia</b> articles (lead, infobox, table of contents, citations, categories), <b style={{ color: 'var(--text-1)' }}>Wokwi/Tinkercad</b> circuit simulation (palette, click-to-wire, live sensor sliders, serial monitor &amp; plotter), and <b style={{ color: 'var(--text-1)' }}>Apple macOS</b> interface principles (vibrancy sidebar, traffic lights, grouped inset lists, segmented controls, spring motion, ⌘K palette).</p>
-      <div className="grid2">
-        <div className="glass" style={{ padding: 18 }}>
-          <h3 style={{ marginTop: 0 }}>Scaling to 10,000+ — permutations, not prose</h3>
-          <p className="small muted">42 hand-written core articles define family templates (pins, specs, behaviour, datasheet). A deterministic generator expands them by E-series values × tolerance × power × package (resistors), capacitance × voltage × dielectric × package (capacitors), colors × packages (LEDs), board/sensor variants, and more — <b style={{ color: 'var(--text-1)' }}>{CATALOG.length.toLocaleString()} entries, all addressable, all unique slugs</b>. The Explore list is virtualized (only ~30 DOM rows exist at any scroll position), so searching 10k parts feels instant.</p>
-          <table className="kv"><thead><tr><th>Family</th><th>Entries</th></tr></thead><tbody>
-            {rows.map((k) => { const c = bySlug.get(k); return <tr key={k}><td>{c ? <a href={BASE_NOSLASH + '/c/' + k}>{c.name}</a> : k}</td><td>{fc[k].toLocaleString()}</td></tr>; })}
-          </tbody></table>
-        </div>
-        <div>
-          <div className="glass" style={{ padding: 18, marginBottom: 16 }}>
-            <h3 style={{ marginTop: 0 }}>The 100-agent plan</h3>
-            <p className="small muted">The site was planned by a 100-role specialist swarm executed as parallel agent clusters (see <span className="mono">PLAN.md</span> / <span className="mono">agents.json</span> in the repo): microcontrollers, sensors, actuators, passives, power/comms, simulation engine, Wikipedia IA, macOS HIG design, datasheet verification, data architecture, virtualization, physics, accessibility, QA goldens, curriculum, motion design and more. Waves keep refining — audit clusters re-test the shipped site and file P0/P1 fixes.</p>
-          </div>
-          <div className="glass" style={{ padding: 18 }}>
-            <h3 style={{ marginTop: 0 }}>Shortcuts</h3>
-            <table className="kv"><tbody>
-              <tr><td><kbd>⌘K</kbd> / <kbd>Ctrl K</kbd></td><td>Command palette — search all components</td></tr>
-              <tr><td><kbd>↵</kbd> / <kbd>⌘↵</kbd></td><td>Open article / open in Studio (in palette)</td></tr>
-              <tr><td><kbd>Esc</kbd></td><td>Cancel wiring · close palette</td></tr>
-              <tr><td><kbd>Del</kbd></td><td>Delete selected wire/part (Studio)</td></tr>
-              <tr><td><kbd>↑↓</kbd> <kbd>PgUp</kbd> <kbd>PgDn</kbd></td><td>Scroll the virtual catalog (Studio has select-based wiring for keyboards)</td></tr>
-            </tbody></table>
+    <div className="view proj-view">
+      <section className="proj-hero glass">
+        <div className="proj-hero-main">
+          <div className="calc-kicker"><Icon name="projects" size={13} /> Hands-On Curriculum</div>
+          <h1>Projects Workbench</h1>
+          <p className="calc-sub">12 real electronics builds from first LED blink to multi-sensor capstone — every component links to its pinout &amp; datasheet, and {presetCount} projects open pre-wired inside Circuit Studio.</p>
+          <div className="proj-hero-actions">
+            <a className="btn btn-primary" href={BASE_NOSLASH + '/studio?preset=blink'} onPointerEnter={loadStudio}><Icon name="play" size={12} /> Start First Build</a>
+            <a className="btn" href={BASE_NOSLASH + '/learn'} onPointerEnter={loadLearn}><Icon name="learn" size={14} /> Open Learn Tracks</a>
           </div>
         </div>
+        <div className="proj-progress-box">
+          <div className="proj-prog-top">
+            <span>Build Progress</span>
+            <b className="mono">{doneCount} / {D.PROJECTS.length}</b>
+          </div>
+          <div className="proj-prog-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Projects completed">
+            <div className="proj-prog-fill" style={{ width: pct + '%' }} />
+          </div>
+          <div className="proj-kpi-row">
+            <div><b className="mono">{presetCount}</b><span>Live Studio Presets</span></div>
+            <div><b className="mono">4</b><span>Skill Tiers</span></div>
+            <div><b className="mono">{pct}%</b><span>Completed</span></div>
+          </div>
+        </div>
+      </section>
+
+      <div className="proj-toolbar">
+        <label className="search-field proj-search">
+          <Icon name="search" size={14} />
+          <input type="search" placeholder="Search builds, sensors, Arduino, 555…" aria-label="Search projects" value={q} onChange={(e) => setQ(e.target.value)} />
+          {q && <button type="button" className="exp-clear-x" aria-label="Clear search" onClick={() => setQ('')}><Icon name="x" size={12} /></button>}
+        </label>
+        <div className="calc-filter-bar proj-seg" role="tablist" aria-label="Filter by difficulty">
+          {[['all', 'All (12)'], ['1', 'Beginner'], ['2', 'Intermediate'], ['3', 'Advanced']].map(([id, lbl]) => (
+            <button key={id} type="button" role="tab" aria-selected={diff === id} className={diff === id ? 'on' : ''} onClick={() => setDiff(id)}>{lbl}</button>
+          ))}
+        </div>
+        <button type="button" className={'exp-toggle-btn' + (onlyPreset ? ' on' : '')} aria-pressed={onlyPreset} onClick={() => setOnlyPreset((v) => !v)}>
+          <Icon name="studio" size={13} /> Live Preset Ready ({presetCount})
+        </button>
       </div>
+
+      {filtered.length === 0 ? (
+        <div className="glass exp-empty">
+          <h3>No matching builds</h3>
+          <p className="muted small">Try clearing the search query or switching difficulty filters.</p>
+          <button type="button" className="btn btn-sm" style={{ marginTop: 10 }} onClick={() => { setQ(''); setDiff('all'); setOnlyPreset(false); }}>Reset Filters</button>
+        </div>
+      ) : (
+        <div className="proj-grid">
+          {filtered.map(({ p, idx, lvl }) => {
+            const isDone = !!built[p.t];
+            const meta = PROJ_META[p.t] || {};
+            const partObjs = p.parts.map((s) => bySlug.get(s)).filter(Boolean);
+            const primarySlug = p.parts[0] || '';
+            const studioHref = p.preset
+              ? BASE_NOSLASH + '/studio?preset=' + p.preset
+              : BASE_NOSLASH + '/studio' + (primarySlug ? '?add=' + primarySlug : '');
+            return (
+              <article key={p.t} className={'glass proj-card' + (isDone ? ' done' : '')}>
+                <div className="proj-stage">
+                  <span className="proj-num mono">{String(idx + 1).padStart(2, '0')}</span>
+                  <div className="proj-stage-parts">
+                    {partObjs.slice(0, 3).map((c) => (
+                      <div key={c.slug} className="proj-thumb" title={c.name}
+                        dangerouslySetInnerHTML={{ __html: svgArt(c, { width: 88, height: 54, pad: 4 }) }} />
+                    ))}
+                  </div>
+                  <button type="button" className={'proj-done-btn' + (isDone ? ' on' : '')} aria-pressed={isDone}
+                    title={isDone ? 'Mark as not built' : 'Mark build completed'}
+                    onClick={() => toggleBuilt(p.t)}>
+                    <Icon name="check" size={12} /> {isDone ? 'Built' : 'Mark built'}
+                  </button>
+                </div>
+
+                <div className="proj-body">
+                  <div className="proj-meta-row">
+                    <span className="proj-tier" style={{ color: levelTone(lvl) }}>
+                      <span className="proj-stars" aria-label={lvl + ' of 4 difficulty'}>
+                        {[1, 2, 3, 4].map((n) => <Icon key={n} name="star" size={11} className={n <= lvl ? 'on' : 'off'} />)}
+                      </span>
+                      {levelLabel(lvl)}
+                    </span>
+                    <span className="proj-time mono"><Icon name="clock" size={11} /> {p.time}</span>
+                    {p.preset && <span className="proj-ready"><Icon name="studio" size={11} /> Pre-wired</span>}
+                  </div>
+
+                  <h3>{p.t}</h3>
+                  <p className="proj-blurb">{p.blurb}</p>
+
+                  {meta.tip && (
+                    <div className="proj-tip">
+                      <Icon name="spark" size={12} />
+                      <span>{meta.tip}</span>
+                    </div>
+                  )}
+
+                  <div className="proj-bom">
+                    <span className="proj-bom-lbl">Bill of Materials ({partObjs.length})</span>
+                    <div className="proj-bom-list">
+                      {partObjs.map((c) => (
+                        <a key={c.slug} className="proj-part-link" href={BASE_NOSLASH + '/c/' + c.slug}>
+                          <span className="proj-part-dot" style={{ background: catMeta(c.cat).color }} />
+                          <span>{c.name.split('(')[0].trim()}</span>
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="proj-actions">
+                    <a className={'btn btn-sm ' + (p.preset ? 'btn-primary' : '')} href={studioHref} onPointerEnter={loadStudio}>
+                      <Icon name="play" size={11} /> {p.preset ? 'Open Preset in Studio' : 'Build in Studio'}
+                    </a>
+                    {meta.concept && (
+                      <a className="btn btn-sm" href={BASE_NOSLASH + '/concepts/' + meta.concept} onPointerEnter={loadLearn}>
+                        <Icon name="learn" size={12} /> Concept
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      <section className="proj-bench-notes" aria-label="Bench engineering notes">
+        <div className="glass proj-note-card">
+          <div className="proj-note-head"><Icon name="clock" size={15} style={{ color: 'var(--orange)' }} /><h4>Timing Without MCUs</h4></div>
+          <p>The 555 timer build proves you don’t need a microcontroller for crisp oscillators, debounce pulses, or PWM — just R, C, and two comparator thresholds.</p>
+        </div>
+        <div className="glass proj-note-card">
+          <div className="proj-note-head"><Icon name="sensor" size={15} style={{ color: 'var(--accent-bright)' }} /><h4>Sensor Bus Discipline</h4></div>
+          <p>DHT22 sensors need ≥ 2 s between reads, while shared I2C buses (BME280 + OLED) stay rock-solid with clean 4.7 kΩ pull-ups and distinct addresses.</p>
+        </div>
+        <div className="glass proj-note-card">
+          <div className="proj-note-head"><Icon name="power" size={15} style={{ color: 'var(--red)' }} /><h4>Actuator Power Safety</h4></div>
+          <p>Never pull servo, relay-coil, or pump current from an MCU 5 V regulator pin on real hardware — supply actuators separately and tie grounds together.</p>
+        </div>
+      </section>
     </div>
   );
 }
@@ -1159,26 +1565,109 @@ class ErrorBoundary extends React.Component {
 export default function App() {
   const [route, setRoute] = useState(() => parseHash());
   const [theme, setTheme] = useState(() => { try { return localStorage.getItem('schemarick:theme') || ((matchMedia && matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark'); } catch (e) { return 'dark'; } });
-  const [sidebarOpen, setSidebarOpen] = useState(() => typeof window === 'undefined' || window.innerWidth > 760);
+  const [sidebarOpen, setSidebarOpen] = useState(() => {
+    const r = parseHash();
+    if (r.parts[0] === 'studio') return false;
+    return typeof window === 'undefined' || window.innerWidth > 760;
+  });
+  const [sidebarWidth, setSidebarWidth] = useState(() => {
+    try { const v = parseInt(localStorage.getItem('schemarick:sidebar-w') || '', 10); if (isFinite(v) && v >= 190 && v <= 420) return v; } catch (e) {}
+    return 262;
+  });
+  const wasStudioRef = useRef(route.parts[0] === 'studio');
+  const sidebarBeforeStudioRef = useRef(typeof window === 'undefined' || window.innerWidth > 760);
+  const sidebarResizeRef = useRef(null);
   const [toastMsg, setToastMsg] = useState('');
   const [palOpen, setPalOpen] = useState(false);
   const [palQ, setPalQ] = useState('');
+  const [palScope, setPalScope] = useState('all'); // 'all' | 'core' | 'circuits' | 'nav'
   const [palIdx, setPalIdx] = useState(0);
+  const [recentQ, setRecentQ] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('schemarick:recent-search') || '[]').slice(0, 5); } catch (e) { return []; }
+  });
+  const deferredPalQ = useDeferredValue(palQ);
   const mainRef = useRef(null);
   const palInputRef = useRef(null);
   const palReturnFocus = useRef(null);
   const toastTimer = useRef(null);
 
+  function startSidebarResize(e) {
+    e.preventDefault();
+    const handle = e.currentTarget;
+    handle.classList.add('dragging');
+    document.body.style.cursor = 'col-resize';
+    sidebarResizeRef.current = { startX: e.clientX, startW: sidebarWidth };
+    const onMove = (ev) => {
+      if (!sidebarResizeRef.current) return;
+      const next = Math.round(L.clamp(sidebarResizeRef.current.startW + (ev.clientX - sidebarResizeRef.current.startX), 190, 420));
+      setSidebarWidth(next);
+    };
+    const onUp = () => {
+      handle.classList.remove('dragging');
+      document.body.style.cursor = '';
+      if (sidebarResizeRef.current) {
+        setSidebarWidth((w) => { try { localStorage.setItem('schemarick:sidebar-w', String(w)); } catch (err) {} return w; });
+      }
+      sidebarResizeRef.current = null;
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  }
+
   useEffect(() => { document.documentElement.setAttribute('data-theme', theme); try { localStorage.setItem('schemarick:theme', theme); } catch (e) {} }, [theme]);
+
+  /* Instant 0ms SPA routing: intercept ALL internal <a href> clicks so no link ever triggers a full page reload */
   useEffect(() => {
     const onPop = () => setRoute(parseLocation());
+    const onDocClick = (e) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+      if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
+      const href = a.getAttribute('href');
+      if (!href || href.startsWith('#') || /^(mailto:|tel:|javascript:|data:)/i.test(href)) return;
+      let url;
+      try { url = new URL(a.href, location.origin); } catch (err) { return; }
+      if (url.origin !== location.origin) return;
+      let path = url.pathname + url.search;
+      if (BASE_NOSLASH && (path === BASE_NOSLASH || path.startsWith(BASE_NOSLASH + '/'))) path = path.slice(BASE_NOSLASH.length) || '/';
+      e.preventDefault();
+      go(path);
+      if (window.innerWidth <= 760) setSidebarOpen(false);
+    };
     window.addEventListener('popstate', onPop);
-    window.addEventListener('hashchange', onPop); // legacy hash bridge paste-while-open
-    return () => { window.removeEventListener('popstate', onPop); window.removeEventListener('hashchange', onPop); };
+    window.addEventListener('hashchange', onPop);
+    document.addEventListener('click', onDocClick);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      window.removeEventListener('hashchange', onPop);
+      document.removeEventListener('click', onDocClick);
+    };
   }, []);
+
+  /* Idle-preload lazy Studio, Learn & Tools chunks immediately after first paint so opening them is 0ms instant */
+  useEffect(() => {
+    const prefetch = () => { loadStudio().catch(() => {}); loadLearn().catch(() => {}); loadTools().catch(() => {}); };
+    if (typeof requestIdleCallback === 'function') {
+      const id = requestIdleCallback(prefetch, { timeout: 1200 });
+      return () => cancelIdleCallback(id);
+    }
+    const t = setTimeout(prefetch, 250);
+    return () => clearTimeout(t);
+  }, []);
+
   useEffect(() => {
     const { parts } = route;
-    const titles = { '': 'Schemarick — Electronics encyclopedia & circuit simulator', explore: `Explore ${CATALOG.length.toLocaleString()} components | Schemarick`, studio: 'Circuit Studio | Schemarick', learn: 'Learn electronics | Schemarick', concepts: 'Concepts | Schemarick', quiz: 'Quiz | Schemarick', tools: 'Calculators | Schemarick', projects: 'Projects | Schemarick', about: 'About | Schemarick' };
+    const isStudio = parts[0] === 'studio';
+    if (isStudio && !wasStudioRef.current) {
+      sidebarBeforeStudioRef.current = sidebarOpen;
+      setSidebarOpen(false);
+    } else if (!isStudio && wasStudioRef.current) {
+      if (window.innerWidth > 760) setSidebarOpen(sidebarBeforeStudioRef.current);
+    }
+    wasStudioRef.current = isStudio;
+    const titles = { '': 'Schemarick — Electronics encyclopedia & circuit simulator', explore: `Explore ${CATALOG.length.toLocaleString()} components | Schemarick`, studio: 'Circuit Studio | Schemarick', learn: 'Learn electronics | Schemarick', concepts: 'Concepts | Schemarick', quiz: 'Quiz | Schemarick', tools: 'Calculators | Schemarick', projects: 'Projects | Schemarick' };
     if (parts[0] === 'c') { const c = bySlug.get(parts[1]); document.title = c ? c.name + ' | Schemarick' : 'Not found | Schemarick'; }
     else document.title = titles[parts[0] || ''] || 'Schemarick';
     if (parts[0] !== 'studio' && mainRef.current) mainRef.current.focus({ preventScroll: true });
@@ -1199,37 +1688,112 @@ export default function App() {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [palOpen]);
+
   function openPalette() {
     palReturnFocus.current = document.activeElement;
-    setPalOpen(true); setPalQ(''); setPalIdx(0);
-    setTimeout(() => { if (palInputRef.current) palInputRef.current.focus(); }, 30);
+    setPalOpen(true); setPalQ(''); setPalScope('all'); setPalIdx(0);
+    setTimeout(() => { if (palInputRef.current) palInputRef.current.focus(); }, 25);
   }
   function closePalette() {
     setPalOpen(false);
     if (palReturnFocus.current && palReturnFocus.current.focus) palReturnFocus.current.focus();
   }
-  const palResults = useMemo(() => {
-    if (!palQ.trim()) return ['arduino-uno', 'esp32-devkit', 'dht22', 'ne555', 'sg90-servo'].map((s) => bySlug.get(s)).filter(Boolean);
-    return searchCatalog(palQ).slice(0, 40);
-  }, [palQ]);
-  const openPalResult = (i, toStudio) => {
-    const c = palResults[i]; if (!c) return;
+  function saveRecent(term) {
+    const t = String(term || '').trim();
+    if (!t || t.length < 2) return;
+    setRecentQ((prev) => {
+      const next = [t].concat(prev.filter((x) => x.toLowerCase() !== t.toLowerCase())).slice(0, 5);
+      try { localStorage.setItem('schemarick:recent-search', JSON.stringify(next)); } catch (e) {}
+      return next;
+    });
+  }
+
+  const QUICK_NAV = useMemo(() => [
+    { kind: 'nav', id: 'nav-studio', title: 'Open Circuit Studio', sub: 'Interactive schematic & Arduino simulator', ic: 'studio', col: '#0A84FF', href: '#/studio' },
+    { kind: 'nav', id: 'nav-explore', title: 'Explore Component Catalog', sub: `${CATALOG.length.toLocaleString()} parts with pinouts & datasheets`, ic: 'search', col: '#30D158', href: '#/explore' },
+    { kind: 'nav', id: 'nav-learn', title: 'Learn Electronics', sub: '12 interactive lessons & quizzes', ic: 'learn', col: '#BF5AF2', href: '#/learn' },
+    { kind: 'nav', id: 'nav-projects', title: 'Projects Curriculum', sub: '12 guided circuits mapped into Studio', ic: 'projects', col: '#FF9F0A', href: '#/projects' },
+    { kind: 'nav', id: 'nav-tools', title: 'Electronics Calculators', sub: 'Ohm’s law, LED resistor, 555 timer, RC, ADC', ic: 'calc', col: '#64D2FF', href: '#/tools' }
+  ], []);
+
+  const palItems = useMemo(() => {
+    const q = deferredPalQ.trim();
+    const nq = norm(q);
+    const out = [];
+    if (palScope === 'nav') {
+      return QUICK_NAV.filter((x) => !nq || norm(x.title + ' ' + x.sub).includes(nq));
+    }
+    if (palScope === 'circuits') {
+      return D.PRESETS
+        .filter((p) => !nq || norm(p.title + ' ' + p.desc).includes(nq))
+        .map((p) => ({ kind: 'circuit', id: 'cir-' + p.id, title: (p.title.split('·')[1] || p.title).trim(), sub: (p.title.split('·')[0] || 'Circuit').trim() + ' · ' + p.build.length + ' parts', desc: p.desc, ic: 'play', col: '#0A84FF', href: '#/studio?preset=' + p.id, preset: p }));
+    }
+    if (!q) {
+      ['arduino-uno', 'esp32-devkit', 'bme280', 'oled-ssd1306', 'sg90-servo', 'ne555', 'resistor'].forEach((s) => {
+        const c = bySlug.get(s);
+        if (c) out.push({ kind: 'comp', id: c.slug, title: c.name, sub: c._sub || c.cat, comp: c });
+      });
+      if (palScope === 'all') {
+        QUICK_NAV.slice(0, 3).forEach((n) => out.push(n));
+      }
+      return out;
+    }
+    const matches = searchCatalog(q);
+    const filtered = palScope === 'core' ? matches.filter((c) => c.core) : matches;
+    filtered.slice(0, 32).forEach((c) => out.push({ kind: 'comp', id: c.slug, title: c.name, sub: c._sub || c.cat, comp: c }));
+    if (palScope === 'all') {
+      D.PRESETS.filter((p) => norm(p.title + ' ' + p.desc).includes(nq)).slice(0, 4).forEach((p) => {
+        out.push({ kind: 'circuit', id: 'cir-' + p.id, title: (p.title.split('·')[1] || p.title).trim(), sub: 'Runnable circuit · ' + p.build.length + ' parts', desc: p.desc, ic: 'play', col: '#0A84FF', href: '#/studio?preset=' + p.id, preset: p });
+      });
+      QUICK_NAV.filter((x) => norm(x.title + ' ' + x.sub).includes(nq)).slice(0, 3).forEach((n) => out.push(n));
+    }
+    return out;
+  }, [deferredPalQ, palScope, QUICK_NAV]);
+
+  useEffect(() => {
+    if (!palOpen) return;
+    const el = document.getElementById('pal-opt-' + palIdx);
+    if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+  }, [palIdx, palOpen]);
+
+  const activePalItem = palItems[Math.min(palIdx, Math.max(0, palItems.length - 1))] || null;
+  const activePalSvg = useMemo(
+    () => (activePalItem && activePalItem.comp ? svgArt(activePalItem.comp, { width: 250, height: 146, pad: 8 }) : ''),
+    [activePalItem]
+  );
+
+  const openPalItem = (item, toStudio) => {
+    if (!item) return;
+    if (palQ.trim()) saveRecent(palQ.trim());
     closePalette();
-    go(toStudio ? '#/studio?add=' + c.slug : '#/c/' + c.slug);
+    if (item.kind === 'comp') {
+      go(toStudio ? '#/studio?add=' + item.comp.slug : '#/c/' + item.comp.slug);
+    } else if (item.href) {
+      go(item.href);
+    }
   };
+
   const routeKey = '/' + route.parts.join('/');
-  const navMain = [['#/', '⌂', 'Home', ''], ['#/explore', '⌕', 'Explore catalog', CATALOG.length.toLocaleString()], ['#/studio', '∿', 'Circuit Studio', ''], ['#/learn', '🎓', 'Learn', '12'], ['#/projects', '✦', 'Projects', '12'], ['#/tools', '⚙', 'Calculators', ''], ['#/about', 'ⓘ', 'About & agents', '']];
+  const navMain = [
+    ['#/', 'home', 'Home', ''],
+    ['#/explore', 'search', 'Explore catalog', CATALOG.length.toLocaleString()],
+    ['#/studio', 'studio', 'Circuit Studio', ''],
+    ['#/learn', 'learn', 'Learn', '12'],
+    ['#/projects', 'projects', 'Projects', '12'],
+    ['#/tools', 'calc', 'Calculators', '8']
+  ];
   const featured = ['arduino-uno', 'esp32-devkit', 'dht22', 'ne555', 'oled-ssd1306', 'sg90-servo', 'nodemcu-esp8266'].map((s) => bySlug.get(s)).filter(Boolean);
   let view;
-  if (route.parts.length === 0) view = <Home />;
+  if (route.parts.length === 0) view = <Home onOpenSearch={openPalette} />;
   else if (route.parts[0] === 'explore') view = <Explore key={'exp' + (route.params.cat || '')} initialCat={route.params.cat || ''} />;
-  else if (route.parts[0] === 'c' && route.parts[1]) view = <Article key={route.parts[1]} slug={route.parts[1]} />;
-  else if (route.parts[0] === 'studio') view = <Suspense fallback={<div className="view"><h2>Loading Circuit Studio…</h2></div>}><Studio key={'studio:' + (route.params.preset || route.params.add || route.params.s || 'def').slice(0, 40) + ':' + (route.params.tutor || '')} presetId={route.params.preset || ''} addSlug={route.params.add || ''} shareState={route.params.s || ''} tutor={route.params.tutor === '1'} concept={route.params.concept || ''} onToast={toast} /></Suspense>;
-  else if (route.parts[0] === 'learn' || route.parts[0] === 'concepts' || route.parts[0] === 'quiz') view = <Suspense fallback={<div className="view"><h2>Loading lessons…</h2></div>}><Learn key={routeKey + ':' + (route.params.seed || '') + ':' + (route.params.concept || '')} parts={route.parts} params={route.params} /></Suspense>;
-  else if (route.parts[0] === 'tools') view = <Tools />;
+  else if (route.parts[0] === 'c' && route.parts[1]) view = <Article key={route.parts[1]} slug={route.parts[1]} onToast={toast} />;
+  else if (route.parts[0] === 'studio') view = <Suspense fallback={<div className="view" />}><Studio key={'studio:' + (route.params.preset || route.params.add || route.params.s || 'def').slice(0, 40) + ':' + (route.params.tutor || '')} presetId={route.params.preset || ''} addSlug={route.params.add || ''} shareState={route.params.s || ''} tutor={route.params.tutor === '1'} concept={route.params.concept || ''} onToast={toast} /></Suspense>;
+  else if (route.parts[0] === 'learn' || route.parts[0] === 'concepts' || route.parts[0] === 'quiz') view = <Suspense fallback={<div className="view" />}><Learn key={routeKey + ':' + (route.params.seed || '') + ':' + (route.params.concept || '')} parts={route.parts} params={route.params} /></Suspense>;
+  else if (route.parts[0] === 'tools') view = <Suspense fallback={<div className="view" />}><Tools onToast={toast} /></Suspense>;
   else if (route.parts[0] === 'projects') view = <Projects />;
-  else if (route.parts[0] === 'about') view = <About />;
   else view = <div className="view"><h2>Page not found</h2><p className="muted">“{routeKey}” doesn’t exist in the encyclopedia.</p><a className="btn" href={BASE_NOSLASH + '/explore'}>Browse the catalog</a></div>;
+
+  const isMac = typeof navigator !== 'undefined' && navigator.platform && navigator.platform.indexOf('Mac') !== -1;
 
   return (
     <>
@@ -1241,58 +1805,181 @@ export default function App() {
             <button className="tl tl-y" aria-label="Toggle sidebar" onClick={() => setSidebarOpen((o) => !o)}><span>−</span></button>
             <button className="tl tl-g" aria-label="Zoom fullscreen" onClick={() => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); }}><span>+</span></button>
           </div>
-          <button className="icon-btn" aria-label="Toggle sidebar" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen((o) => !o)}>☰</button>
+          <button className="icon-btn" aria-label="Toggle sidebar" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen((o) => !o)}><Icon name="sidebar" size={16} /></button>
           <div className="window-title"><b>Schemarick</b> · Electronics, explained &amp; simulated</div>
-          <button className="tb-search" id="open-palette" aria-haspopup="dialog" aria-label="Search components" onClick={openPalette}>
-            <span aria-hidden="true">⌕</span><span className="tb-search-text" style={{ flex: 1, textAlign: 'left' }}>Search {CATALOG.length.toLocaleString()} components…</span><kbd>{(navigator.platform && navigator.platform.indexOf('Mac') !== -1) ? '⌘K' : 'Ctrl K'}</kbd>
+          <button className="tb-search" id="open-palette" aria-haspopup="dialog" aria-label="Spotlight search components" onClick={openPalette}>
+            <span className="tb-search-ic" aria-hidden="true"><Icon name="search" size={14} /></span>
+            <span className="tb-search-text">Search {CATALOG.length.toLocaleString()} parts, pins, circuits…</span>
+            <kbd>{isMac ? '⌘K' : 'Ctrl K'}</kbd>
           </button>
-          <button className="icon-btn" aria-label="Toggle light or dark appearance" title="Appearance" onClick={() => { const t = theme === 'dark' ? 'light' : 'dark'; setTheme(t); toast('Appearance: ' + t); }}>◐</button>
-          <a className="btn btn-primary btn-sm" href={BASE_NOSLASH + '/studio'} style={{ textDecoration: 'none' }}>▶ Open Studio</a>
+          <button className="icon-btn" aria-label="Toggle light or dark appearance" title="Appearance" onClick={() => { const t = theme === 'dark' ? 'light' : 'dark'; setTheme(t); toast('Appearance: ' + t); }}>
+            <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={15} />
+          </button>
+          <a className="btn btn-primary btn-sm" href={BASE_NOSLASH + '/studio'} onPointerEnter={loadStudio}><Icon name="play" size={11} /> Studio</a>
         </header>
         <div className="shell">
-          <aside className={'sidebar' + (sidebarOpen ? ' open' : ' closed')} id="sidebar" aria-label="Primary">
+          <aside className={'sidebar' + (sidebarOpen ? ' open' : ' closed')} id="sidebar" style={sidebarOpen ? { width: sidebarWidth, flexBasis: sidebarWidth } : undefined} aria-label="Primary">
             <div className="sidebar-scroll">
-              <div className="brand"><div className="brand-mark" aria-hidden="true">∿</div><div><div className="brand-title">Schemarick</div><small>Wikipedia × Wokwi</small></div></div>
+              <div className="brand" role="button" tabIndex={0} onClick={() => go('#/')} onKeyDown={(e) => { if (e.key === 'Enter') go('#/'); }} style={{ cursor: 'pointer' }}>
+                <div className="brand-mark" aria-hidden="true"><BrandLogo size={18} /></div>
+                <div><div className="brand-title">Schemarick</div><small>Encyclopedia &amp; Studio</small></div>
+              </div>
               <nav aria-label="Main navigation">
-                {navMain.map(([href, ic, label, cnt]) => {
+                {navMain.map(([href, icName, label, cnt]) => {
                   const active = href.slice(1) === (routeKey || '/');
-                  return <button key={href} className={'nav-item' + (active ? ' active' : '')} aria-current={active ? 'page' : undefined} onClick={() => { go(href); if (window.innerWidth <= 760) setSidebarOpen(false); }}><span className="ic">{ic}</span>{label}{cnt ? <span className="cnt">{cnt}</span> : null}</button>;
+                  const isCalc = href === '#/tools';
+                  return (
+                    <button key={href} className={'nav-item' + (isCalc ? ' nav-item-calc' : '') + (active ? ' active' : '')} aria-current={active ? 'page' : undefined}
+                      onPointerEnter={() => { if (href === '#/studio') loadStudio(); if (href === '#/learn') loadLearn(); if (href === '#/tools') loadTools(); }}
+                      onClick={() => { go(href); if (window.innerWidth <= 760) setSidebarOpen(false); }}>
+                      <span className="ic" aria-hidden="true"><Icon name={icName} size={15} /></span>
+                      <span className="nav-lbl">{label}</span>
+                      {cnt ? <span className="cnt">{cnt}</span> : null}
+                    </button>
+                  );
                 })}
               </nav>
               <div className="nav-sec">Catalog</div>
               <nav aria-label="Component categories">
-                {D.CATEGORIES.map((cat) => { const ic = catIcon(cat); const activeCat = route.parts[0] === 'explore' && route.params.cat === cat; return <button key={cat} className={'nav-item' + (activeCat ? ' active' : '')} aria-current={activeCat ? 'true' : undefined} onClick={() => { go('#/explore?cat=' + encodeURIComponent(cat)); if (window.innerWidth <= 760) setSidebarOpen(false); }}><span className="ic" style={{ color: ic[1] }}>{ic[0]}</span>{cat}<span className="cnt">{(COUNTS[cat] || 0).toLocaleString()}</span></button>; })}
+                {D.CATEGORIES.map((cat) => {
+                  const cm = catMeta(cat);
+                  const activeCat = route.parts[0] === 'explore' && route.params.cat === cat;
+                  return (
+                    <button key={cat} className={'nav-item' + (activeCat ? ' active' : '')} aria-current={activeCat ? 'true' : undefined} onClick={() => { go('#/explore?cat=' + encodeURIComponent(cat)); if (window.innerWidth <= 760) setSidebarOpen(false); }}>
+                      <span className="ic" style={{ color: activeCat ? '#fff' : cm.color }}><Icon name={cm.icon} size={15} /></span>
+                      <span className="nav-lbl">{cat}</span>
+                      <span className="cnt">{(COUNTS[cat] || 0).toLocaleString()}</span>
+                    </button>
+                  );
+                })}
               </nav>
               <div className="nav-sec">Featured articles</div>
               <nav aria-label="Featured components">
-                {featured.map((c) => { const ic = catIcon(c.cat); return <button key={c.slug} className="nav-item" onClick={() => { go('#/c/' + c.slug); if (window.innerWidth <= 760) setSidebarOpen(false); }}><span className="ic" style={{ color: ic[1] }}>{ic[0]}</span><span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.name}</span></button>; })}
+                {featured.map((c) => {
+                  const cm = catMeta(c.cat);
+                  const activeArt = route.parts[0] === 'c' && route.parts[1] === c.slug;
+                  return (
+                    <button key={c.slug} className={'nav-item' + (activeArt ? ' active' : '')} onClick={() => { go('#/c/' + c.slug); if (window.innerWidth <= 760) setSidebarOpen(false); }}>
+                      <span className="ic" style={{ color: activeArt ? '#fff' : cm.color }}><Icon name={cm.icon} size={14} /></span>
+                      <span className="nav-lbl">{c.name}</span>
+                    </button>
+                  );
+                })}
               </nav>
             </div>
             <div className="side-foot">{CATALOG.length.toLocaleString()} parts · {D.CORE.length} deep articles<br />Datasheets link to official PDFs</div>
           </aside>
+          {sidebarOpen && <div className="sidebar-resizer" role="separator" aria-orientation="vertical" aria-label="Resize navigation sidebar" onPointerDown={startSidebarResize} />}
           <main id="main" tabIndex={-1} ref={mainRef}><div id="view"><ErrorBoundary key={routeKey}>{view}</ErrorBoundary></div></main>
         </div>
       </div>
+
+      {/* macOS Spotlight 2-Pane Search Palette */}
       {palOpen && (
-        <div className="palette-back open" role="dialog" aria-modal="true" aria-label="Search components" onClick={(e) => { if (e.target === e.currentTarget) closePalette(); }}>
-          <div className="palette">
-            <input ref={palInputRef} type="text" placeholder="Search components, pins, boards…  (e.g. dht22, servo, 4k7)" autoComplete="off" aria-label="Search components"
-              role="combobox" aria-expanded="true" aria-controls="pal-list" aria-activedescendant={palResults.length ? 'pal-opt-' + palIdx : undefined}
-              value={palQ} onChange={(e) => { setPalQ(e.target.value); setPalIdx(0); }}
-              onKeyDown={(e) => {
-                if (e.key === 'ArrowDown') { setPalIdx((i) => Math.min(palResults.length - 1, i + 1)); e.preventDefault(); }
-                else if (e.key === 'ArrowUp') { setPalIdx((i) => Math.max(0, i - 1)); e.preventDefault(); }
-                else if (e.key === 'Enter') openPalResult(palIdx, e.metaKey || e.ctrlKey);
-                else if (e.key === 'Escape') closePalette();
-              }} />
-            <div className="pal-results" id="pal-list" role="listbox" aria-label="Search results">
-              {palResults.length ? palResults.map((c, i) => { const ic = catIcon(c.cat); return (
-                <button key={c.slug} id={'pal-opt-' + i} className={'pal-row' + (i === palIdx ? ' active' : '')} role="option" aria-selected={i === palIdx}
-                  onMouseEnter={() => setPalIdx(i)} onClick={() => openPalResult(i, false)}>
-                  <span style={{ color: ic[1] }}>{ic[0]}</span><span>{hlNodes(c.name, palQ)}</span><span className="sub">{c.cat}{c.core ? ' · ★ article' : ''}</span>
-                </button>); }) : <div style={{ padding: 18 }} className="muted">No results for “{palQ}”.</div>}
+        <div className="palette-back open" role="dialog" aria-modal="true" aria-label="Spotlight search" onClick={(e) => { if (e.target === e.currentTarget) closePalette(); }}>
+          <div className="palette spotlight">
+            <div className="spot-head">
+              <span className="spot-ic" aria-hidden="true"><Icon name="search" size={17} /></span>
+              <input ref={palInputRef} type="text" placeholder="Search 13,365 parts, pinouts, circuits, or tools… (e.g. BME280, 4k7, servo)" autoComplete="off" aria-label="Spotlight search"
+                role="combobox" aria-expanded="true" aria-controls="pal-list" aria-activedescendant={palItems.length ? 'pal-opt-' + palIdx : undefined}
+                value={palQ} onChange={(e) => { setPalQ(e.target.value); setPalIdx(0); }}
+                onKeyDown={(e) => {
+                  if (e.key === 'ArrowDown') { setPalIdx((i) => Math.min(Math.max(0, palItems.length - 1), i + 1)); e.preventDefault(); }
+                  else if (e.key === 'ArrowUp') { setPalIdx((i) => Math.max(0, i - 1)); e.preventDefault(); }
+                  else if (e.key === 'Tab') {
+                    e.preventDefault();
+                    const scopes = ['all', 'core', 'circuits', 'nav'];
+                    setPalScope(scopes[(scopes.indexOf(palScope) + 1) % scopes.length]);
+                    setPalIdx(0);
+                  }
+                  else if (e.key === 'Enter') openPalItem(activePalItem, e.metaKey || e.ctrlKey);
+                  else if (e.key === 'Escape') closePalette();
+                }} />
+              {palQ && <button type="button" className="spot-clear" aria-label="Clear search" onClick={() => { setPalQ(''); setPalIdx(0); if (palInputRef.current) palInputRef.current.focus(); }}>Clear</button>}
+              <span className="spot-cnt">{palItems.length}</span>
+              <button type="button" className="spot-close" aria-label="Close search" title="Close (Esc)" onClick={closePalette}><Icon name="x" size={14} /></button>
             </div>
-            <div className="pal-foot"><span><kbd>↑↓</kbd> navigate</span><span><kbd>↵</kbd> article</span><span><kbd>⌘↵</kbd> open in Studio</span><span><kbd>esc</kbd> close</span></div>
+
+            <div className="spot-scopes" role="tablist" aria-label="Search scope">
+              {[['all', 'All'], ['core', 'Deep Guides'], ['circuits', 'Circuits'], ['nav', 'Pages & Tools']].map(([k, lbl]) => (
+                <button key={k} type="button" role="tab" aria-selected={palScope === k} className={palScope === k ? 'on' : ''}
+                  onClick={() => { setPalScope(k); setPalIdx(0); if (palInputRef.current) palInputRef.current.focus(); }}>
+                  {lbl}
+                </button>
+              ))}
+              {!palQ && recentQ.length > 0 && (
+                <div className="spot-recents">
+                  <span>Recent:</span>
+                  {recentQ.map((rq) => (
+                    <button key={rq} type="button" className="spot-rec-btn" onClick={() => { setPalQ(rq); setPalIdx(0); }}>{rq}</button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="spot-body">
+              <div className="pal-results" id="pal-list" role="listbox" aria-label="Search results">
+                {!palQ && palScope === 'all' && <div className="spot-sec-lbl">Popular &amp; Quick Actions</div>}
+                {palItems.length ? palItems.map((item, i) => {
+                  const cm = item.comp ? catMeta(item.comp.cat) : { icon: item.ic, color: item.col };
+                  const active = i === Math.min(palIdx, palItems.length - 1);
+                  return (
+                    <button key={item.id} type="button" id={'pal-opt-' + i} className={'pal-row' + (active ? ' active' : '')} role="option" aria-selected={active}
+                      onMouseEnter={() => setPalIdx(i)} onClick={() => openPalItem(item, false)}>
+                      <span className="spot-row-ic" style={{ color: active ? '#fff' : cm.color }}><Icon name={cm.icon} size={15} /></span>
+                      <span className="spot-row-txt">
+                        <span className="spot-row-title">{hlNodes(item.title, palQ)}</span>
+                        <span className="spot-row-sub">{item.sub}{item.comp && item.comp.core ? ' · Deep Guide' : ''}</span>
+                      </span>
+                    </button>
+                  );
+                }) : (
+                  <div className="spot-empty">
+                    <div>No matches for “{palQ}”.</div>
+                    <div className="spot-empty-sugs">
+                      {['Arduino Uno', 'BME280', '220 ohm', 'SG90'].map((s) => (
+                        <button key={s} type="button" className="spot-rec-btn" onClick={() => { setPalQ(s); setPalIdx(0); }}>{s}</button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="spot-preview" aria-label="Quick Look preview">
+                {activePalItem && activePalItem.comp ? (
+                  <>
+                    <div className="spot-prev-stage" dangerouslySetInnerHTML={{ __html: activePalSvg }} />
+                    <div className="spot-prev-meta">{activePalItem.comp.cat} · {(activePalItem.comp.pins || []).length} pins</div>
+                    <h4>{activePalItem.comp.name}</h4>
+                    <p>{activePalItem.comp.summary}</p>
+                    <div className="spot-prev-specs">
+                      {fullSpecs(activePalItem.comp).slice(0, 3).map(([k, v], idx) => (
+                        <div key={idx}><span>{k}</span><b>{v}</b></div>
+                      ))}
+                    </div>
+                    <div className="spot-prev-actions">
+                      <button type="button" className="btn btn-primary btn-sm" onClick={() => openPalItem(activePalItem, false)}>Open Article <Icon name="arrowRight" size={12} /></button>
+                      <button type="button" className="btn btn-sm" onClick={() => openPalItem(activePalItem, true)}><Icon name="play" size={11} /> In Studio</button>
+                    </div>
+                  </>
+                ) : activePalItem ? (
+                  <div className="spot-prev-generic">
+                    <div className="spot-prev-big-ic" style={{ color: activePalItem.col }}><Icon name={activePalItem.ic} size={34} /></div>
+                    <h4>{activePalItem.title}</h4>
+                    <p>{activePalItem.desc || activePalItem.sub}</p>
+                    <button type="button" className="btn btn-primary btn-sm" onClick={() => openPalItem(activePalItem, false)}>Open <Icon name="arrowRight" size={12} /></button>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+
+            <div className="pal-foot">
+              <span><kbd>↑↓</kbd> navigate</span>
+              <span><kbd>Tab</kbd> scope</span>
+              <span><kbd>↵</kbd> open</span>
+              <span><kbd>{isMac ? '⌘↵' : 'Ctrl↵'}</kbd> open in Studio</span>
+              <span><kbd>esc</kbd> close</span>
+            </div>
           </div>
         </div>
       )}

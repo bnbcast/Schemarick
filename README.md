@@ -1,8 +1,8 @@
 # Schemarick
 
-**Electronics encyclopedia & circuit simulator** — Wikipedia-grade component articles
+**Electronics encyclopedia & circuit simulator** — reference-grade component articles
 (lead, infobox, TOC, pinouts, specs, official datasheet PDFs) fused with a
-Wokwi/Tinkercad-style live circuit studio, in a macOS-principled UI (vibrancy sidebar,
+real-time interactive circuit studio, in a macOS-principled UI (vibrancy sidebar,
 traffic lights, ⌘K palette, light/dark themes).
 
 - **10,128 components**: 42 hand-written core articles (Uno, ESP32, Pico, DHT22, BME280,
