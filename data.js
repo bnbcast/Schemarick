@@ -2328,7 +2328,9 @@
     });
     // Tantalum capacitors: E12 (<=470uF, 33) x WV(6) x case(4) = 792. NOTE: stripe = (+) anode (opposite electrolytic)
     var tantVals = [];
-    L.E12.forEach(function (m) { for (var et = -7; et <= -5; et++) { var fT = m * Math.pow(10, et); if (fT <= 470e-6) tantVals.push(fT); } });
+    /* Epsilon on the 470uF boundary: 47*10^-5 vs the 470e-6 literal differs by 1 ulp between
+       Node and browser Math.pow, which silently dropped all 24x 470uF tantalums in-browser. */
+    L.E12.forEach(function (m) { for (var et = -7; et <= -5; et++) { var fT = m * Math.pow(10, et); if (fT <= 470e-6 * 1.0000001) tantVals.push(fT); } });
     ['6.3V', '10V', '16V', '25V', '35V', '50V'].forEach(function (w) {
       ['Case A', 'Case B', 'Case C', 'Case D'].forEach(function (k) {
         tantVals.forEach(function (f) {
