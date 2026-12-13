@@ -1292,7 +1292,7 @@
       lead: 'The **HL-69 resistive soil module** is a forked FR4 probe wired to an LM393 comparator board: AO falls as soil conductivity rises, DO flips when drier than the trimpot threshold.',
       how: 'Two exposed tracks form a resistor through the soil; wetter soil = lower resistance. Continuous DC excitation electrolyses the tracks away — power the probe only during readings if it must live a season.',
       wiringNote: 'Prefer the capacitive v1.2 probe for permanent installs. DO blue fleet: trimpot sets dry threshold clockwise = drier trigger. AO reads ~0–4V in wet soil at 5V supply.',
-      pins: [['AO','AO','analog-out','Moisture analog voltage',158,128],['DO','DO','digital','LM393 digital out',174,128],['GND','GND','power','Ground',190,128],['VCC','VCC','power','3.3–5 V supply',206,128]],
+      pins: [['AO','AO','analog-out','Moisture analog voltage',158,107],['DO','DO','digital','LM393 digital out',174,107],['GND','GND','power','Ground',190,107],['VCC','VCC','power','3.3–5 V supply',206,107]], // header centres on-board at y107 (was y128 floating below the board)
       specs: [['Probe', 'Resistive fork (FR4)'], ['Board', 'LM393 + trimpot + LEDs'], ['Outputs', 'AO analog + DO digital'], ['Weakness', 'Probe corrodes under DC']],
       datasheet: { label: 'HL-69 soil module tutorial', url: dk('HL-69 soil moisture sensor module') },
       sim: { behavior: 'sensor-analog', w: 240, h: 140, controls: [{ id: 'moisturePct', label: 'Soil moisture', min: 0, max: 100, def: 40, unit: '%', step: 1 }], params: { moisturePct: 40 } } }),
@@ -1834,7 +1834,7 @@
     setPos('flame-sensor', [[53, 105], [71, 105], [89, 105], [107, 105]]); // bottom header VCC GND DO AO; art164x114 = sim
     setPos('pms5003', [[132, 36], [132, 42], [132, 47], [132, 52], [132, 57], [132, 62]]); // east JST contacts 1-6; art200x148→sim140x110
     setPos('mh-z19b', [[27, 37], [27, 47], [27, 57], [27, 67]]); // west header VCC TX RX GND on the 214x96 art canvas (sim resized to match; was 120x105 stretch-distorted)
-    setPos('soil-capacitive', [[47, 3], [75, 3], [103, 3]]); // top JST gold contacts GND VCC AO: poster-art y=12/290 → sim y=12/290*80≈3.3 (was 12: 79px south of contacts)
+    setPos('soil-capacitive', [[22, 12], [35, 12], [48, 12]]); // gold contact centres on the 70x290 blade (sim resized to match; fractions unchanged so poster dots don't move)
     setPos('ds18b20', [[42, 90], [60, 90], [77, 90]]); // TO-92 legs GND DQ VDD (tips y=150/172); art148x172→sim120x105
     setPos('ldr', [[47, 75], [73, 72]]); // both leads exit bottom; art200x150→sim120x80 (was axial opposite edges)
     setPos('thermistor-ntc', [[5, 34], [5, 48]]); // parallel leads exit west; art180x100→sim120x80
@@ -1863,7 +1863,7 @@
     setSim('ina219', 160, 140); setSim('ina226-power-monitor', 160, 140); setSim('ws2812b', 148, 148);
     setSim('power-transformer', 180, 136); setSim('ferrite-bead', 180, 136); setSim('ky-039-pulse', 136, 148);
     setSim('potentiometer', 152, 162); setSim('lm7805', 148, 186); setSim('piezo-disc', 160, 148);
-    setSim('dht11', 136, 200); setSim('dht22', 136, 200); setSim('mh-z19b', 214, 96); setSim('flex-2p2', 240, 86); setSim('oled-ssd1306', 190, 190); setSim('sh1106-oled', 190, 190); setSim('led-5mm', 150, 196); setSim('led-rgb-5mm', 150, 196); // aspect wave: sim = art canvas (was contain-letterboxed/stretch-distorted)
+    setSim('dht11', 136, 200); setSim('dht22', 136, 200); setSim('soil-capacitive', 70, 290); setSim('mh-z19b', 214, 96); setSim('flex-2p2', 240, 86); setSim('oled-ssd1306', 190, 190); setSim('sh1106-oled', 190, 190); setSim('led-5mm', 150, 196); setSim('led-rgb-5mm', 150, 196); // aspect wave: sim = art canvas (was contain-letterboxed/stretch-distorted)
     setPos('ferrite-bead', [[39, 68], [141, 68]]);
     setPos('potentiometer', [[48, 149], [76, 149], [104, 149]]);
     setPos('power-transformer', [[58, 8], [122, 8], [58, 126], [122, 126]]); // lead tips (art y=8/126)

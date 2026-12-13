@@ -1264,36 +1264,31 @@ function buildHardwareCanvas(c, live = {}) {
   }
 
   if (slug === 'soil-resistive-module') {
-    // HL-69 resistive soil module: exposed fork probe (interdigitated fingers) wired to a blue LM393 control
-    // board (pot + PWR/DO LEDs), 4-pin header AO/DO/GND/VCC along the board's bottom edge.
+    // HL-69 resistive probe: two-tine fork (open slot ~62% of length, interdigitated comb traces) wired to a blue
+    // LM393 control board (pot + PWR/DO LEDs), 4-pin header soldered flush on the board's bottom edge.
     const W = 240, H = 140;
-    let s = `<path d="M74 60 C100 56 118 56 140 58" stroke="#D9342B" stroke-width="3" fill="none"/>` +
-      `<path d="M74 82 C100 86 118 86 140 84" stroke="#23262D" stroke-width="3" fill="none"/>` +
-      `<polygon points="8,42 76,52 76,88 8,98" fill="#145A34" stroke="#0C3D23" stroke-width="1.2"/>` +
-      [0, 1, 2, 3, 4].map((i) => `<rect x="${10 + i * 4}" y="${52 + i * 2}" width="2.6" height="34" fill="#C8CFD9"/>`).join('') +
+    let s = `<path d="M70 52 C100 52 120 54 140 58" stroke="#D9342B" stroke-width="3" fill="none"/>` +
+      `<path d="M70 90 C100 90 120 86 140 84" stroke="#23262D" stroke-width="3" fill="none"/>` +
+      `<path d="M76 44 H14 L8 50 V60 H46 Q50 60 50 64 V76 Q50 80 46 80 H8 V90 L14 96 H76 Z" fill="#145A34" stroke="#0C3D23" stroke-width="1.2"/>` +
+      `<rect x="14" y="47" width="34" height="3" fill="#D7DEE8"/>` + [16, 24, 32, 40].map((tx) => `<rect x="${tx}" y="50" width="3" height="8" fill="#D7DEE8"/>`).join('') +
+      `<rect x="48" y="47" width="20" height="3" fill="#D7DEE8"/>` +
+      `<rect x="14" y="90" width="34" height="3" fill="#D7DEE8"/>` + [20, 28, 36, 44].map((tx) => `<rect x="${tx}" y="82" width="3" height="8" fill="#D7DEE8"/>`).join('') +
+      `<rect x="48" y="90" width="20" height="3" fill="#D7DEE8"/>` +
+      `<rect x="66" y="48" width="8" height="8" fill="#D7DEE8"/><rect x="66" y="86" width="8" height="8" fill="#D7DEE8"/>` +
       `<rect x="140" y="30" width="88" height="86" rx="5" fill="url(#hw-pcb-blue)" stroke="rgba(255,255,255,.22)" stroke-width="1.1"/>` +
       icChip(150, 42, 30, 22, 'LM393', '', 4, 'soic') +
       `<rect x="196" y="40" width="20" height="20" rx="2" fill="#1F6ED4" stroke="#0F3C7A"/><circle cx="206" cy="50" r="6" fill="url(#hw-can-top)"/>` +
       smdLed(158, 84, '#30D158', running, 'DO') + smdLed(196, 84, '#FF453A', true, 'PWR') +
-      hdr(150, 122, 4, 16, false, 'male');
+      hdr(150, 102, 4, 16, false, 'male');
     if (!inStudio) ['AO', 'DO', 'GND', 'VCC'].forEach((t, i) => {
-      s += `<text x="${158 + i * 16}" y="119" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="700">${t}</text>`;
+      s += `<text x="${158 + i * 16}" y="99" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="700">${t}</text>`;
     });
     return { w: W, h: H, svg: s };
   }
 
   if (slug === 'soil-capacitive') {
-    if (inStudio) {
-      const W = 220, H = 104;
-      let s = `<path d="M6 12 Q0 12 0 18 V86 Q0 92 6 92 H168 L216 52 L168 12 Z" fill="url(#hw-pcb-black)" stroke="#484E5A" stroke-width="1.3"/>` +
-        `<rect x="58" y="2" width="104" height="16" rx="2" fill="#ECEFF4" stroke="#9AA3B2"/><rect x="64" y="6" width="8" height="8" fill="url(#hw-gold)"/><rect x="106" y="6" width="8" height="8" fill="url(#hw-gold)"/><rect x="148" y="6" width="8" height="8" fill="url(#hw-gold)"/>` +
-        icChip(30, 38, 22, 18, '555', '', 4, 'soic') +
-        `<path d="M88 22 H164 L200 52 L164 82 H88 Z" fill="#1D2027" stroke="#3A404B" stroke-width="1.2"/>` +
-        `<text x="128" y="56" text-anchor="middle" fill="#E6ECF2" font-family="sans-serif" font-size="8" font-weight="800" opacity=".85">Capacitive Soil Moisture v1.2</text>`;
-      return { w: W, h: H, svg: s };
-    }
-    // Poster: long thin sealed blade (~4.3:1), NO exposed electrode/gold plane, JST on top edge labelled GND VCC AOUT,
-    // large white vertical text down the blade (CU11).
+    // Single long thin sealed blade (~4.3:1) in poster AND Studio (was a squat 220x104 Studio variant with JST on the
+    // long edge + fake electrode plane, where dots landed ~25px off the contacts). JST on top edge labelled GND VCC AOUT.
     const W = 70, H = 290;
     let s = `<path d="M6 24 H64 V248 L35 284 L6 248 Z" fill="url(#hw-pcb-black)" stroke="#484E5A" stroke-width="1.2"/>` +
       `<rect x="13" y="2" width="44" height="20" rx="2" fill="#ECEFF4" stroke="#9AA3B2"/>` +
