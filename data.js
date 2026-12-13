@@ -1364,11 +1364,11 @@
       sim: { behavior: 'motor-load', w: 180, h: 128, controls: [{ id: 'drivePct', label: 'Drive', min: 0, max: 100, def: 0, unit: '%', step: 5 }], params: { drivePct: 0 } } }),
 
     C({ slug: 'digital-multimeter', name: 'Digital Multimeter (DT-830 Class)', cat: 'Power & Modules', aliases: ['multimeter', 'dmm', 'dt830', 'voltmeter'],
-      voltage: '9V battery · bench tool', summary: 'The yellow-holster DT-830-class DMM: DC/AC volts, DC current, resistance, diode + continuity — the first instrument on every electronics bench.',
-      lead: 'A **handheld digital multimeter** (DT-830 class) measures DC/AC voltage, DC current, resistance and diode drop with a rotary mode dial, a 3½-digit LCD and four banana jacks: COM (black), VΩ, mA and 10A.',
-      how: 'The dial selects the range network; the meter auto-switches nothing (manual ranging on this class). VΩ jack measures volts/Ω/diode/continuity, mA measures ≤200 mA, the unfused 10A jack takes load currents. Voltage mode draws 10 MΩ input impedance.',
-      wiringNote: 'Black lead always in COM. Current jacks are fused (mA) or a shunt (10A) — never volts across a current jack. CAT II 600V class max on these cheap meters really means handle with care.',
-      pins: [['COM','COM','power','Common / black lead jack',58,240],['VΩ','VΩ','signal','Volts / Ω / diode / continuity jack',90,240],['mA','mA','power','≤200 mA current jack',122,240],['10A','10A','power','10A current jack (unfused shunt)',154,240]],
+      voltage: '9V battery · bench tool', summary: 'The all-yellow DT-830-class DMM: DC/AC volts, DC current, resistance, diode/beeper and hFE — the first instrument on every electronics bench.',
+      lead: 'A **handheld digital multimeter** (DT-830 class) measures DC/AC voltage, DC current, resistance and diode drop with a rotary mode dial, a 3½-digit LCD and three banana jacks down the right edge: 10A⎓, VΩmA and COM.',
+      how: 'The dial selects the range network; the meter auto-switches nothing (manual ranging on this class). The combined VΩmA jack measures volts/Ω/diode/continuity and ≤200 mA (fused); the separate 10A⎓ jack is an UNFUSED shunt — 10 A max for 10 s, every 15 min. Voltage mode draws 10 MΩ input impedance.',
+      wiringNote: 'Red lead in VΩmA for volts/Ω (fused 200 mA max); move it to 10A⎓ ONLY for load current — that jack has no fuse. Black lead always in COM (bottom). Never volts across a current jack.',
+      pins: [['10A','10A⎓','power','10A DC current jack — UNFUSED shunt, 10 s max',166,176],['VΩmA','VΩmA','signal','Volts / Ω / diode / continuity / ≤200 mA jack (fused)',166,214],['COM','COM','power','Common / black lead jack',166,252]],
       specs: [['Display', '3½-digit LCD (1999 count)'], ['DCV', '200 mV–1000 V'], ['DCA', '200 µA–10 A'], ['Resistance', '200 Ω–2 MΩ']],
       datasheet: { label: 'DT-830D user manual', url: dk('DT-830D multimeter manual') },
       sim: { behavior: 'none', w: 200, h: 280, controls: [], params: {} } }),
@@ -1510,8 +1510,15 @@
     setPos('bbc-microbit', mb);
     // NEMA17 core: wire-tip ends in art order (red/yellow/green/grey)
     setPos('nema17-stepper', [[20, 148], [16, 160], [28, 170], [36, 176]]);
+    // Batch 25 dedicated-art parts: pos = dedicated branch pad centres
+    setPos('hx711', [[132, 30], [132, 45], [132, 60], [132, 75]]); // right-edge header, top→bottom VCC GND DT SCK
+    setPos('acs712', [[7, 30], [7, 60], [7, 45], [144, 44], [144, 60]]); // west header VCC/OUT/GND + east screw terminal
+    setPos('ds1302-rtc-module', [[7, 61], [7, 78], [7, 95], [7, 27], [7, 44]]); // CLK IO RST VCC GND on west header
+    setPos('xl4015-buck-module', [[20, 42], [20, 58], [172, 42], [172, 58]]); // IN pair west, OUT pair east screw terminals
+    setPos('irf520-mosfet-module', [[27, 101], [45, 101], [63, 101], [102, 20], [118, 20]]); // bottom signal header + top load terminal
+    setPos('dso138-oscilloscope', [[129, 8], [44, 145], [15, 72], [70, 145]]); // 5V=barrel, GND=south hdr, IN=BNC, TP=south hdr
     // Generic-fallback art group: centred bottom pad cluster (cnt=min(8,n), pitch16 on 176 canvas, y-frac .926)
-    ['aht20', 'veml7700', 'ads1115', 'hx711', 'acs712', 'dso138-oscilloscope', 'xl4015-buck-module', 'ch340-usb-ttl', 'ds1302-rtc-module', 'as608-fingerprint', 'pam8403-amplifier', 'max485-module', 'irf520-mosfet-module'].forEach(function (slug) {
+    ['aht20', 'veml7700', 'ads1115', 'ch340-usb-ttl', 'as608-fingerprint', 'pam8403-amplifier', 'max485-module'].forEach(function (slug) {
       var e = bySlug[slug]; if (!e) return;
       var cnt = Math.min(8, e.pins.length), x0 = Math.max(18, (176 - 16 * cnt) / 2);
       e.pins.forEach(function (p, i) { if (i < cnt) p.pos = [Math.round((x0 + (i + 0.5) * 16) / 176 * e.sim.w), Math.round(0.926 * e.sim.h)]; });
