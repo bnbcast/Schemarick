@@ -832,26 +832,43 @@ function buildHardwareCanvas(c, live = {}) {
   }
 
   if (slug === 'vl53l0x' || /sensor-module-vl53l0x/.test(slug)) {
-    const W = 134, H = 152;
-    let s = pcbBoard(W, H, 'hw-pcb-purple', 7);
-    s += hole(20, 20, 5) + hole(W - 20, 20, 5);
-    // Optical LGA-12 laser ToF module with VCSEL + SPAD optical windows
-    s += `<rect x="44" y="44" width="46" height="32" rx="3" fill="#0B0D12" stroke="#4D5462" stroke-width="1.1"/>` +
-      `<circle cx="58" cy="60" r="5.5" fill="#2B3240" stroke="#7A8496" stroke-width="0.9"/><circle cx="58" cy="60" r="2.2" fill="#9E2A3B"/>` +
-      `<rect x="70" y="54" width="12" height="12" rx="2" fill="#212733" stroke="#7A8496" stroke-width="0.8"/>`;
-    s += icChip(22, 88, 20, 14, '2V8', '', 2, 'soic');
-    s += smd(56, 90, 12, 5, '#C88D48') + smd(76, 90, 12, 5, '#1D2027') + smd(96, 90, 12, 5, '#1D2027');
-    s += `<text x="${W / 2}" y="120" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="9.5" font-weight="800">VL53L0X ToF</text>`;
-    s += hdr(22, H - 14, 6, 15, false, 'cast');
+    // Adafruit-style breakout (CU5): BLACK horizontal board, 4 holes, amber SPAD window + dark VCSEL
+    // (940 nm emitter is invisible — no red dot), STEMMA-QT sockets on short edges, silkscreened 6-pin row.
+    const W = 170, H = 122;
+    let s = pcbBoard(W, H, 'hw-pcb-black', 7);
+    s += hole(14, 14, 4) + hole(W - 14, 14, 4) + hole(14, H - 24, 4) + hole(W - 14, H - 24, 4);
+    s += `<rect x="1" y="52" width="11" height="18" rx="2" fill="#DCE1EA" stroke="#9AA3B2"/><rect x="158" y="52" width="11" height="18" rx="2" fill="#DCE1EA" stroke="#9AA3B2"/>`;
+    s += `<rect x="48" y="28" width="74" height="46" rx="3" fill="#0B0D12" stroke="#4D5462" stroke-width="1.1"/>` +
+      `<rect x="58" y="38" width="34" height="26" rx="2" fill="#8A5A2B"/>` +
+      `<circle cx="104" cy="51" r="6" fill="#14171D" stroke="#565E6C" stroke-width="0.9"/>`;
+    s += icChip(18, 82, 22, 14, '2V8', '', 2, 'soic');
+    s += smd(128, 84, 12, 5, '#C88D48') + smd(146, 84, 12, 5, '#1D2027');
+    if (!inStudio) {
+      s += `<text x="85" y="90" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="8" font-weight="700" opacity=".85">VL53L0X</text>`;
+      ['VIN', 'GND', 'SCL', 'SDA', 'GPIO1', 'XSHUT'].forEach((pl, i) => {
+        s += `<text x="${15 + i * 30}" y="${H - 18}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="700">${pl}</text>`;
+      });
+      s += `<rect x="27" y="${H - 20}" width="7" height="4" fill="#C8CFD9" opacity=".65"/>`;
+    }
+    s += hdr(0, H - 14, 6, 30, false, 'cast');
     return { w: W, h: H, svg: s };
   }
 
   if (slug === 'tfmini-s' || /sensor-module-tfmini/.test(slug)) {
-    const W = 180, H = 122;
-    let s = `<rect x="8" y="10" width="164" height="96" rx="18" fill="url(#hw-ic)" stroke="#555C69" stroke-width="1.4"/>` +
-      `<circle cx="62" cy="54" r="26" fill="#07090D" stroke="#646C7A" stroke-width="2"/><circle cx="62" cy="54" r="14" fill="#17243D"/><circle cx="56" cy="48" r="4" fill="#ffffff" opacity=".25"/>` +
-      `<circle cx="124" cy="54" r="20" fill="#07090D" stroke="#646C7A" stroke-width="2"/><circle cx="124" cy="54" r="10" fill="#241524"/><circle cx="120" cy="50" r="3" fill="#ffffff" opacity=".25"/>` +
-      `<text x="90" y="96" text-anchor="middle" fill="#D5DBE4" font-family="monospace" font-size="9" font-weight="700">TFmini-S LiDAR</text>`;
+    // Benewake TFmini-S front (CU5): 42x15mm plate, pointed mounting ears, two TOUCHING lens barrels
+    // (centres 10mm apart), JST GH1.25-4P socket on bottom (rear) edge with colour wires GND/VCC/RX/TX.
+    const W = 210, H = 80;
+    let s = `<polygon points="18,36 4,24 4,48" fill="url(#hw-ic)" stroke="#555C69"/>` +
+      `<polygon points="192,36 206,24 206,48" fill="url(#hw-ic)" stroke="#555C69"/>` +
+      `<rect x="16" y="8" width="178" height="56" rx="6" fill="url(#hw-ic)" stroke="#555C69" stroke-width="1.4"/>` +
+      `<circle cx="10" cy="36" r="3" fill="#0B0D12"/><circle cx="200" cy="36" r="3" fill="#0B0D12"/>` +
+      `<rect x="28" y="16" width="154" height="40" rx="3" fill="#101216" stroke="#3A4048"/>` +
+      `<circle cx="80" cy="36" r="23" fill="#07090D" stroke="#646C7A" stroke-width="2"/><circle cx="80" cy="36" r="12" fill="#131A26"/>` +
+      `<circle cx="130" cy="36" r="26" fill="#07090D" stroke="#646C7A" stroke-width="2"/><circle cx="130" cy="36" r="14" fill="#131A26"/>` +
+      `<circle cx="130" cy="36" r="4" fill="${running ? '#FF453A' : '#3A1410'}" opacity="${running ? '.85' : '1'}"/>` +
+      `<circle cx="34" cy="22" r="2" fill="#9AA3B2"/><circle cx="176" cy="22" r="2" fill="#9AA3B2"/><circle cx="34" cy="50" r="2" fill="#9AA3B2"/><circle cx="176" cy="50" r="2" fill="#9AA3B2"/>` +
+      `<rect x="78" y="60" width="54" height="10" rx="2" fill="#2B2F37" stroke="#565E6C"/>` +
+      `<path d="M86 70 V79" stroke="#171A20" stroke-width="3" stroke-linecap="round"/><path d="M97 70 V79" stroke="#D9342B" stroke-width="3" stroke-linecap="round"/><path d="M108 70 V79" stroke="#E8ECF2" stroke-width="3" stroke-linecap="round"/><path d="M119 70 V79" stroke="#29A84C" stroke-width="3" stroke-linecap="round"/>`;
     return { w: W, h: H, svg: s };
   }
 
@@ -1244,22 +1261,35 @@ function buildHardwareCanvas(c, live = {}) {
   }
 
   if (beh === 'relay' || slug === 'relay-1ch' || slug.startsWith('relay-module-')) {
-    const W = 220, H = 134;
-    const coilV = specVal(c, 'coil') || '5V';
+    // Blue JD-VCC board, coherent variant (CU7): screw terminal LEFT edge, 3-pin header RIGHT edge (silk − + S),
+    // Songle can centre with real print order, PC817 + driver strip along bottom, JD-VCC jumper with cap.
+    const W = 200, H = 140;
+    const coilV = (String(specVal(c, 'coil') || '5').match(/\d+/) || ['5'])[0]; // was printing the whole "5 V, ~71 mA" spec string
     const on = Boolean(st.on);
     let s = pcbBoard(W, H, 'hw-pcb-blue', 7);
-    s += hole(14, 14, 4) + hole(W - 14, 14, 4) + hole(14, H - 14, 4) + hole(W - 14, H - 14, 4);
-    // Iconic Songle sky-blue sugar-cube relay housing
-    s += `<rect x="26" y="24" width="96" height="84" rx="5" fill="url(#hw-servo-blue)" stroke="#123A78" stroke-width="1.2"/>` +
-      `<rect x="26" y="24" width="96" height="14" rx="4" fill="#FFFFFF" opacity=".14"/>` +
-      `<text x="74" y="54" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="11" font-weight="800" letter-spacing="0.8">SONGLE</text>` +
-      `<text x="74" y="70" text-anchor="middle" fill="#DCEBFF" font-family="monospace" font-size="8.5">SRD-${esc(coilV)}DC-SL-C</text>` +
-      `<text x="74" y="86" text-anchor="middle" fill="#B8D4FA" font-family="monospace" font-size="7.5">10A 250VAC</text>`;
-    // Optocoupler PC817 + status LEDs + 3-way green screw terminal block (NO/COM/NC)
-    s += icChip(134, 34, 22, 16, '817C', '', 2, 'dip');
-    s += smdLed(142, 66, '#FF453A', true, 'PWR') + smdLed(142, 82, '#30D158', on, 'IN');
-    s += screwBlock(178, 22, 3, true, '#1F8A4C');
-    s += hdr(60, H - 14, 3, 18, false, 'male');
+    s += hole(14, 14, 4) + hole(W - 34, 14, 4) + hole(14, H - 14, 4) + hole(W - 14, H - 14, 4);
+    s += screwBlock(6, 38, 3, true, '#2470C8');
+    s += `<rect x="54" y="24" width="96" height="84" rx="5" fill="url(#hw-servo-blue)" stroke="#123A78" stroke-width="1.2"/>` +
+      `<rect x="54" y="24" width="96" height="14" rx="4" fill="#FFFFFF" opacity=".14"/>` +
+      `<circle cx="132" cy="40" r="4" fill="none" stroke="rgba(255,255,255,.4)"/><circle cx="132" cy="54" r="4" fill="none" stroke="rgba(255,255,255,.4)"/>` +
+      `<text x="102" y="48" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="10.5" font-weight="800" letter-spacing="0.8">SONGLE®</text>` +
+      `<text x="102" y="60" text-anchor="middle" fill="#B8D4FA" font-family="monospace" font-size="6">CQC △ UL US</text>` +
+      `<text x="102" y="72" text-anchor="middle" fill="#DCEBFF" font-family="monospace" font-size="6.5">10A 250VAC 125VAC</text>` +
+      `<text x="102" y="83" text-anchor="middle" fill="#DCEBFF" font-family="monospace" font-size="6.5">10A 30VDC 28VDC</text>` +
+      `<text x="102" y="99" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="8" font-weight="700">SRD-${esc(coilV)}DC-SL-C</text>`;
+    // Bottom strip: PC817 optocoupler + driver transistor + 152 resistor
+    s += icChip(36, 116, 20, 12, 'PC817', '', 2, 'dip');
+    s += smd(62, 120, 12, 5, '#1D2027') + `<rect x="80" y="118" width="14" height="6" rx="1" fill="#1D2027"/><text x="87" y="122.5" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="4">152</text>`;
+    s += smdLed(128, 121, '#FF453A', true, 'PWR') + smdLed(146, 121, '#30D158', on, 'IN');
+    // JD-VCC jumper header + cap bridging first two
+    s += hdr(158, 114, 3, 12, false, 'male') +
+      `<rect x="158" y="113" width="21" height="11" rx="2" fill="#17191E" stroke="#3E444F"/>` +
+      (!inStudio ? `<text x="176" y="108" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="700">JD-VCC</text>` : '');
+    // Right-edge input header − + S top→bottom
+    s += hdr(W - 12, 32, 3, 18, true, 'male');
+    if (!inStudio) ['−', '+', 'S'].forEach((t, i) => {
+      s += `<text x="${W - 19}" y="${32 + (i + 0.5) * 18 + 2}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="7" font-weight="800">${t}</text>`;
+    });
     return { w: W, h: H, svg: s };
   }
 
@@ -1748,7 +1778,7 @@ function buildHardwareCanvas(c, live = {}) {
       return { w: W, h: H, svg: s };
     }
     const W = 148, H = 172;
-    const legLbl = slug === 'a3144-hall' ? ['VCC', 'OUT', 'GND'] : slug === 'ds18b20' ? ['GND', 'DQ', 'VDD'] : /^transistor-2n/.test(slug) ? ['E', 'B', 'C'] : null;
+    const legLbl = slug === 'a3144-hall' ? ['VCC', 'OUT', 'GND'] : slug === 'ds18b20' ? ['GND', 'DQ', 'VDD'] : slug === 'tl431' ? ['K', 'A', 'REF'] : /^transistor-2n/.test(slug) ? ['E', 'B', 'C'] : null;
     const isSlab = slug === 'a3144-hall';
     let s = `<rect x="46" y="102" width="6" height="48" fill="url(#hw-metal-v)"/><rect x="71" y="102" width="6" height="48" fill="url(#hw-metal-v)"/><rect x="96" y="102" width="6" height="48" fill="url(#hw-metal-v)"/>` +
       (isSlab
@@ -1884,34 +1914,44 @@ function buildHardwareCanvas(c, live = {}) {
   }
 
   if (slug === 'gps-neo6m' || /sensor-module-gps/.test(slug)) {
-    const W = 210, H = 136;
+    // GY-NEO6MV2 FRONT view only (CU7: previously patch+shield+coin in one impossible plane):
+    // square board, ceramic patch on yellow housing with green ring feed, 5-pin header bottom.
+    const W = 190, H = 190;
     let s = pcbBoard(W, H, 'hw-pcb-blue', 7);
     s += hole(14, 14, 4) + hole(W - 14, 14, 4) + hole(14, H - 14, 4) + hole(W - 14, H - 14, 4);
-    // Square ceramic GPS patch antenna with centered gold feed point
-    s += `<rect x="20" y="20" width="84" height="84" rx="5" fill="#F0EBE0" stroke="#A69F8F" stroke-width="1.4"/>` +
-      `<path d="M20 62 H104 M62 20 V104" stroke="#CCC4B2" stroke-width="1"/><circle cx="62" cy="62" r="5" fill="url(#hw-gold)"/>`;
-    // Silver u-blox NEO-6M RF shield + coin backup cell
-    s += `<rect x="118" y="24" width="66" height="50" rx="3" fill="url(#hw-rf-can)" stroke="#68707E"/>` +
-      `<text x="151" y="47" text-anchor="middle" fill="#1C212B" font-family="sans-serif" font-size="8.5" font-weight="800">u-blox</text>` +
-      `<text x="151" y="61" text-anchor="middle" fill="#323845" font-family="monospace" font-size="8.5" font-weight="700">NEO-6M</text>` +
-      `<circle cx="151" cy="96" r="14" fill="url(#hw-can-top)" stroke="#68707E"/>`;
-    s += hdr(44, H - 14, 4, 18, false, 'male');
+    s += `<rect x="24" y="16" width="142" height="142" rx="10" fill="#D9A91E" stroke="#8A6D08" stroke-width="1.3"/>` +
+      `<rect x="36" y="28" width="118" height="118" rx="6" fill="#F0EBE0" stroke="#A69F8F" stroke-width="1.3"/>` +
+      `<circle cx="95" cy="87" r="10" fill="none" stroke="#2E7D32" stroke-width="3"/>` +
+      `<circle cx="95" cy="87" r="4.5" fill="url(#hw-gold)" stroke="#8A6112"/>` +
+      `<text x="95" y="136" text-anchor="middle" fill="#2E7D32" font-family="monospace" font-size="7.5" font-weight="700">1575R-A</text>`;
+    const gpsPins = (c.pins || []).slice(0, 5);
+    if (!inStudio && gpsPins.length) gpsPins.forEach((pp, i) => {
+      s += `<text x="${45 + i * 25}" y="${H - 20}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="6" font-weight="700">${esc(pp.id)}</text>`;
+    });
+    s += hdr(45, H - 14, Math.max(4, gpsPins.length), Math.floor(100 / Math.max(4, gpsPins.length)), false, 'male');
     return { w: W, h: H, svg: s };
   }
 
   if (slug === 'rfid-rc522' || /sensor-module-rfid/.test(slug)) {
-    const W = 160, H = 220;
+    // Real orientation (CU7, photo-verified): header along TOP edge (male in black housing),
+    // electronics strip top ~35%, 3-turn loop antenna occupies lower 65%, holes inside loop field at bottom.
+    const W = 150, H = 220;
     let s = pcbBoard(W, H, 'hw-pcb-blue', 7);
-    s += hole(16, 16, 4.5) + hole(W - 16, 16, 4.5) + hole(16, H - 16, 4.5) + hole(W - 16, H - 16, 4.5);
-    // Iconic concentric PCB copper loop antenna traces!
-    for (let i = 0; i < 4; i++) {
-      s += `<rect x="${14 + i * 6}" y="${16 + i * 6}" width="${132 - i * 12}" height="${124 - i * 12}" rx="${10 - i}" fill="none" stroke="#64B5FF" stroke-opacity=".5" stroke-width="2.2"/>`;
+    s += `<rect x="12" y="5" width="126" height="11" rx="2" fill="#17191E"/>` +
+      hdr(16, 3, 8, 15, false, 'male') +
+      (!inStudio ? ['3.3V', 'RST', 'GND', 'IRQ', 'MISO', 'MOSI', 'SCK', 'SDA'].map((t, i) => `<text x="${23.5 + i * 15}" y="24" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5" font-weight="700">${t}</text>`).join('') : '');
+    s += icChip(56, 34, 22, 22, 'RC522', '', 6, 'qfn');
+    s += xtal(118, 28, 26, 12, '27.120', true);
+    s += smd(24, 36, 12, 5, '#C88D48') + smd(24, 48, 12, 5, '#1D2027') + smd(100, 62, 12, 5, '#1D2027') + smd(84, 68, 12, 5, '#C88D48');
+    // Antenna loop field lower 65%: single spiral impression, top-centre feed break + cap row
+    for (let i = 0; i < 3; i++) {
+      s += `<rect x="${14 + i * 8}" y="${96 + i * 8}" width="${122 - i * 16}" height="${104 - i * 16}" rx="${14 - i * 3}" fill="none" stroke="#4FA3FF" stroke-opacity=".85" stroke-width="2.2"/>`;
     }
-    // Contactless wave icon + MFRC522 QFN
-    s += `<path d="M68 62 A18 18 0 0 1 92 62 M73 70 A11 11 0 0 1 87 70 M78 78 A4 4 0 0 1 82 78" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>`;
-    s += icChip(64, 148, 32, 32, 'RC522', '', 6, 'qfn');
-    s += xtal(24, 160, 26, 9, '27.12') + smdLed(124, 164, '#FF453A', true, 'PWR');
-    s += hdr(24, H - 14, 8, 14, false, 'cast');
+    s += `<rect x="68" y="94" width="14" height="6" fill="url(#hw-pcb-blue)"/>` +
+      [0, 1, 2, 3, 4, 5].map((i) => `<rect x="${52 + i * 9}" y="100" width="6" height="4" rx="1" fill="#C88D48"/>`).join('');
+    s += `<path d="M56 140 A24 24 0 0 1 94 140 M63 150 A15 15 0 0 1 87 150 M70 159 A6 6 0 0 1 80 159" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>`;
+    s += hole(24, 190, 4.5) + hole(W - 24, 190, 4.5);
+    s += `<text x="${W / 2}" y="198" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="8" font-weight="800" opacity=".9">RFID-RC522</text>`;
     return { w: W, h: H, svg: s };
   }
 
