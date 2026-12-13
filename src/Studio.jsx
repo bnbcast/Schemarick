@@ -113,8 +113,22 @@ const SVG_DEFS = '<defs>' + BB_SYMBOL + HARDWARE_DEFS +
   '</defs><g id="cam-world"><rect x="-4000" y="-4000" width="9000" height="8000" fill="url(#studio-grid-major)"/><g id="wires-layer"></g><g id="comps-layer"></g><g id="holes-layer"></g><g id="wire-ui-layer"></g></g>';
 
 const _studioArtCache = new Map();
+/* Quantized state fingerprint for art/DOM caches: servo angles to 1°, brightness/voltages to 0.05 —
+   animated values still update, but float noise no longer busts the cache every tick. */
+function quantizeStateKey(state) {
+  if (!state) return '';
+  const parts = [];
+  for (const k of Object.keys(state)) {
+    const v = state[k];
+    if (typeof v === 'number') parts.push(k + '=' + (Math.abs(v) > 10 ? Math.round(v) : Math.round(v * 20) / 20));
+    else if (typeof v === 'boolean' || v == null || typeof v === 'string') parts.push(k + '=' + v);
+    else { try { parts.push(k + '=' + JSON.stringify(v)); } catch (e) { parts.push(k + '=?'); } }
+  }
+  return parts.join(',');
+}
+const _compNodeCache = new Map(); // instId -> {key, html} for per-instance DOM reuse in paintDynamic
 function getStudioHardware(c, w, h, fit, live) {
-  const key = `${c.slug}|${w}|${h}|${fit}|${live.running ? 1 : 0}|${JSON.stringify(live.params || {})}|${JSON.stringify(live.state || {})}`;
+  const key = `${c.slug}|${w}|${h}|${fit}|${live.running ? 1 : 0}|${JSON.stringify(live.params || {})}|${quantizeStateKey(live.state)}`;
   let hit = _studioArtCache.get(key);
   if (hit) return hit;
   hit = renderHardwareLayout(c, { x: 0, y: 0, w, h, fit, live });
@@ -561,6 +575,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   }
   function scheduleAutosave(force) {
     const now = Date.now(), a = autosaveRef.current;
+    if (!force && a.timer) return; // PERF: a write is already pending (it serializes latest state when it fires)
     if (a.timer) clearTimeout(a.timer);
     const delay = force ? 250 : Math.max(250, 900 - (now - a.last));
     a.timer = setTimeout(() => {
@@ -706,6 +721,15 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const activeNet = st.selWire != null && st.wires[st.selWire] && nets
       ? nets.netOf(st.wires[st.selWire].a.inst, st.wires[st.selWire].a.pin)
       : (st.pendingPin && nets ? nets.netOf(st.pendingPin.inst, st.pendingPin.pin) : -1);
+    // PERF: skip the whole string build when geometry/selection/flow state is unchanged since last paint.
+    const wireSig = [st.running ? 1 : 0, st.selWire == null ? '' : st.selWire, activeNet,
+      st.pendingPin ? st.pendingPin.inst + ':' + st.pendingPin.pin : '', st.mouseXY ? st.mouseXY.join(',') : '',
+      (st.pendingWaypoints || []).map((p) => p[0] + ',' + p[1]).join(';'),
+      activeWireColorRef.current || '',
+      st.instances.map((i) => i.id + ',' + i.slug + ',' + i.x + ',' + i.y + ',' + (i.rot || 0)).join(';'),
+      st.wires.map((w) => { const ni2 = nets ? nets.netOf(w.a.inst, w.a.pin) : -1; const vv = ni2 >= 0 && nets.list[ni2] ? nets.list[ni2].volts : null; return w.a.inst + ':' + w.a.pin + '>' + w.b.inst + ':' + w.b.pin + ':' + (w.color || '') + ':' + (w.waypoints ? w.waypoints.map((p) => p[0] + ',' + p[1]).join('/') : '') + ':' + (vv != null && vv > 0.3 && st.running ? 1 : 0); }).join(';')].join('|');
+    if (layer._sig === wireSig && layer._lastHtml != null) return;
+    layer._sig = wireSig;
     let uiHtml = '';
     let html = st.wires.map((w, wi) => {
       const a = instById(w.a.inst), b = instById(w.b.inst); if (!a || !b) return '';
@@ -754,7 +778,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       });
     });
     const holesLayer = svg.querySelector('#holes-layer');
-    if (holesLayer) holesLayer.innerHTML = dotsHtml;
+    if (holesLayer && holesLayer._lastHtml !== dotsHtml) { holesLayer.innerHTML = dotsHtml; holesLayer._lastHtml = dotsHtml; }
     if (st.pendingPin) {
       const inst = instById(st.pendingPin.inst);
       if (inst) {
@@ -792,8 +816,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         }
       }
     }
-    layer.innerHTML = html;
-    if (uiLayer) uiLayer.innerHTML = uiHtml;
+    if (layer._lastHtml !== html) { layer.innerHTML = html; layer._lastHtml = html; }
+    if (uiLayer && uiLayer._lastHtml !== uiHtml) { uiLayer.innerHTML = uiHtml; uiLayer._lastHtml = uiHtml; }
   }
 
   function compVisual(inst) {
@@ -946,7 +970,39 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       else if (ae0.dataset.inst) focusComp = ae0.dataset.inst;
       else if (ae0.dataset.wire != null) focusWire = +ae0.dataset.wire;
     }
-    if (comps) comps.innerHTML = st.instances.slice().sort((a2, b2) => (a2.id === st.selected ? 1 : 0) - (b2.id === st.selected ? 1 : 0)).map(compVisual).join('');
+    if (comps) {
+      // PERF: reuse DOM nodes per instance — only changed parts get rebuilt/replaced; unchanged SVG subtrees
+      // are never torn down (the old full-layer innerHTML rebuild at 10-20 Hz was the main Studio lag).
+      const sortedInst = st.instances.slice().sort((a2, b2) => (a2.id === st.selected ? 1 : 0) - (b2.id === st.selected ? 1 : 0));
+      const existing = new Map();
+      comps.querySelectorAll('.comp-body').forEach((el) => existing.set(el.getAttribute('data-inst'), el));
+      const seen = new Set();
+      let cursor = comps.firstElementChild;
+      const doc = comps.ownerDocument;
+      const SVGNS = 'http://www.w3.org/2000/svg';
+      for (const inst of sortedInst) {
+        seen.add(inst.id);
+        const key = [inst.slug, inst.k, compTransform(inst), JSON.stringify(inst.params || {}), quantizeStateKey(inst.state), st.running ? 1 : 0, st.selected === inst.id ? 1 : 0, st.instances.length > 25 ? 1 : 0, showLabelsRef.current ? 1 : 0, st.pendingPin && st.pendingPin.inst === inst.id ? st.pendingPin.pin : ''].join('|');
+        const cached = _compNodeCache.get(inst.id);
+        let el = existing.get(inst.id);
+        if (!el || !cached || cached.key !== key) {
+          const html = compVisual(inst);
+          const holder = doc.createElementNS(SVGNS, 'g');
+          holder.innerHTML = html;
+          const node = holder.firstElementChild;
+          if (!node) continue;
+          const wasCursor = el && el === cursor;
+          if (el) el.replaceWith(node); else comps.appendChild(node);
+          _compNodeCache.set(inst.id, { key });
+          existing.set(inst.id, node);
+          el = node;
+          if (wasCursor) cursor = el.nextElementSibling;
+        }
+        if (el === cursor) cursor = cursor.nextElementSibling;
+        else comps.insertBefore(el, cursor);
+      }
+      existing.forEach((el, id) => { if (!seen.has(id)) { el.remove(); _compNodeCache.delete(id); } });
+    }
     svg.dataset.wiring = (st.pendingPin || st.toolMode === 'hole') ? '1' : '';
     svg.dataset.tool = st.toolMode || 'select';
     paintWires();
@@ -966,17 +1022,18 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
 
   function paintInspectorPins() {
     const el = pinsRef.current; if (!el) return;
+    const setHtml = (h) => { if (el._lastHtml !== h) { el.innerHTML = h; el._lastHtml = h; } };
     const st = S.current;
     const inst = instById(st.selected);
-    if (!inst || !st.nets) { el.innerHTML = ''; return; }
+    if (!inst || !st.nets) { setHtml(''); return; }
     const def = compDef(inst.slug);
     if (inst.slug === 'breadboard-830') {
       const seen = [], rows = [];
       S.current.wires.forEach((w) => { [w.a, w.b].forEach((ep) => { if (ep.inst === inst.id && L.bbParseHole(ep.pin) && !seen.includes(ep.pin)) { seen.push(ep.pin); rows.push(ep.pin); } }); });
-      el.innerHTML = rows.length ? rows.map((h) => { const ni = S.current.nets.netOf(inst.id, h); const v = ni >= 0 ? S.current.nets.list[ni].volts : null; return `<div class="insp-pin"><span><b>${esc(h)}</b> strip ${esc(L.bbStripKey(h))}</span><span class="mono" style="color:${wireColor(v, false)}">${v == null ? 'float' : v.toFixed(2) + ' V'}</span></div>`; }).join('') : '<p class="small muted">No holes wired yet — use Breadboard tool [B] or Alt-click holes.</p>';
+      setHtml(rows.length ? rows.map((h) => { const ni = S.current.nets.netOf(inst.id, h); const v = ni >= 0 ? S.current.nets.list[ni].volts : null; return `<div class="insp-pin"><span><b>${esc(h)}</b> strip ${esc(L.bbStripKey(h))}</span><span class="mono" style="color:${wireColor(v, false)}">${v == null ? 'float' : v.toFixed(2) + ' V'}</span></div>`; }).join('') : '<p class="small muted">No holes wired yet — use Breadboard tool [B] or Alt-click holes.</p>');
       return;
     }
-    el.innerHTML = def.pins.map((p) => {
+    setHtml(def.pins.map((p) => {
       const ni = st.nets.netOf(inst.id, p.id);
       const v = ni >= 0 ? st.nets.list[ni].volts : null;
       const pct = v == null ? 0 : Math.max(0, Math.min(100, (v / 5) * 100));
@@ -985,7 +1042,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         `<span class="insp-pin-l"><b>${esc(p.id)}</b> <span class="muted">${esc(p.name)}</span></span>` +
         `<span class="insp-pin-r"><span class="insp-vbar"><i style="width:${pct.toFixed(0)}%;background:${col}"></i></span>` +
         `<span class="mono" style="color:${col}">${v == null ? 'float' : v.toFixed(2) + ' V'}</span></span></button>`;
-    }).join('');
+    }).join(''));
   }
 
   function drawPlot(pc) {
@@ -1266,6 +1323,10 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       if (!mmDragRef.current) mm.setAttribute('viewBox', `${(x0 - padX).toFixed(1)} ${(y0 - padY).toFixed(1)} ${(x1 - x0 + padX * 2).toFixed(1)} ${(y1 - y0 + padY * 2).toFixed(1)}`);
     } catch (e) {}
     const comps = mm.querySelector('#mm-comps'); const wires = mm.querySelector('#mm-wires');
+    // PERF: minimap geometry only changes with layout/selection — skip DOM rebuilds on plain sim ticks.
+    const mmSig = st2.selected + '|' + st2.instances.map((i) => i.id + ',' + i.slug + ',' + i.x + ',' + i.y + ',' + (i.rot || 0)).join(';') + '||' + st2.wires.map((w) => w.a.inst + ':' + w.a.pin + '>' + w.b.inst + ':' + w.b.pin + ':' + (w.color || '') + ':' + (w.waypoints ? w.waypoints.map((p) => p[0] + ',' + p[1]).join('/') : '')).join(';');
+    if (mm._sig === mmSig && comps && wires) return;
+    mm._sig = mmSig;
     if (comps) comps.innerHTML = st2.instances.map((i) => {
       const d = effDims(i); const sel = st2.selected === i.id;
       const fill = pcbFillOf(bySlug.get(i.slug)) || 'var(--surface-2)';

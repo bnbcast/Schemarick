@@ -112,4 +112,40 @@
   <url><loc>https://bnbcast.github.io/Schemarick/c/sw-420-vibration/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/ky-039-pulse/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/breadboard-830/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/esp32-s3-devkitc/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/bbc-microbit/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/esp32-c3-supermini/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/seeed-xiao-rp2040/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/esp32-cam/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/sht31/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/bme680/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/bmp280/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/vl53l1x/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/aht20/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/ads1115/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/hx711/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/acs712/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/veml7700/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/mq-135/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/mq-7/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/soil-resistive-module/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/mpu9250/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/jsn-sr04t/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/ili9341-tft/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/st7789-tft/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/sh1106-oled/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/nema17-stepper/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/solenoid-jf0530/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/blower-5015/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/digital-multimeter/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/dso138-oscilloscope/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/logic-analyzer-8ch/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/xl4015-buck-module/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/ch340-usb-ttl/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/ds1302-rtc-module/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/as608-fingerprint/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/pam8403-amplifier/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/max485-module/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/pcf8574-expander/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/irf520-mosfet-module/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
 </urlset>
