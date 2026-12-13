@@ -836,12 +836,13 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       activeWireColorRef.current || '',
       st.instances.map((i) => i.id + ',' + i.slug + ',' + i.x + ',' + i.y + ',' + (i.rot || 0)).join(';'),
       st.wires.map((w) => { const ni2 = nets ? nets.netOf(w.a.inst, w.a.pin) : -1; const vv = ni2 >= 0 && nets.list[ni2] ? nets.list[ni2].volts : null; return w.a.inst + ':' + w.a.pin + '>' + w.b.inst + ':' + w.b.pin + ':' + (w.color || '') + ':' + (w.waypoints ? w.waypoints.map((p) => p[0] + ',' + p[1]).join('/') : '') + ':' + (vv != null && vv > 0.3 && st.running ? 1 : 0); }).join(';')].join('|');
-    if (layer._sig === wireSig && layer._lastHtml != null) return;
+    if (layer._sig === wireSig && (layer._lastHtml != null || layer._wireNodes)) return;
     layer._sig = wireSig;
     let uiHtml = '';
-    let hitHtml = '';
-    let html = st.wires.map((w, wi) => {
-      const a = instById(w.a.inst), b = instById(w.b.inst); if (!a || !b) return '';
+    // Per-wire fragments cached on reused <g> nodes (perf step 2): a drag/repaint only re-parses the
+    // subtrees whose fragment actually changed, instead of rebuilding every wire node every frame.
+    const frags = st.wires.map((w, wi) => {
+      const a = instById(w.a.inst), b = instById(w.b.inst); if (!a || !b) return { frag: '', hitD: '', hitAl: '', hitFrag: '' };
       const pa = pinPosOf(a, w.a.pin), pb = pinPosOf(b, w.b.pin);
       const ni = nets ? nets.netOf(w.a.inst, w.a.pin) : -1;
       const volts = ni >= 0 && nets.list[ni] ? nets.list[ni].volts : null;
@@ -868,13 +869,15 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           });
         }
       }
-      hitHtml += `<path class="wire-hit" data-wire="${wi}" d="${d}" stroke="transparent" stroke-width="20" fill="none" pointer-events="stroke" tabindex="0" role="button" aria-label="Wire ${esc(a.k)}:${esc(w.a.pin)} to ${esc(b.k)}:${esc(w.b.pin)}"/>`;
-      return `<path class="wire-case${isSel ? ' sel' : ''}${sameNet ? ' net-hi' : ''}" d="${d}" pointer-events="none"/>` +
+      const hitAl = 'Wire ' + a.k + ':' + w.a.pin + ' to ' + b.k + ':' + w.b.pin;
+      const hitFrag = `<path class="wire-hit" data-wire="${wi}" d="${d}" stroke="transparent" stroke-width="20" fill="none" pointer-events="stroke" tabindex="0" role="button" aria-label="Wire ${esc(a.k)}:${esc(w.a.pin)} to ${esc(b.k)}:${esc(w.b.pin)}"/>`;
+      const frag = `<path class="wire-case${isSel ? ' sel' : ''}${sameNet ? ' net-hi' : ''}" d="${d}" pointer-events="none"/>` +
         `<path class="wire${isSel ? ' sel' : ''}${sameNet ? ' net-hi' : ''}" data-wire="${wi}" d="${d}" stroke="${col}"/>` +
         `<path class="wire-sheen" d="${d}" pointer-events="none"/>` +
         `<circle class="wire-term" cx="${pa[0]}" cy="${pa[1]}" r="3.2" fill="${col}" pointer-events="none"/>` +
         `<circle class="wire-term" cx="${pb[0]}" cy="${pb[1]}" r="3.2" fill="${col}" pointer-events="none"/>` + cpStatic + flow;
-    }).join('');
+      return { frag: frag, hitD: d, hitAl: hitAl, hitFrag: hitFrag };
+    });
     let dotsHtml = '';
     st.wires.forEach((w) => {
       const col = w.color || '#30D158';
@@ -888,6 +891,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     });
     const holesLayer = svg.querySelector('#holes-layer');
     if (holesLayer && holesLayer._lastHtml !== dotsHtml) { holesLayer.innerHTML = dotsHtml; holesLayer._lastHtml = dotsHtml; }
+    let pfrag = ''; // pending-preview fragment in its own reused <g> (fast path: mouse moves only rewrite this subtree)
     if (st.pendingPin) {
       const inst = instById(st.pendingPin.inst);
       if (inst) {
@@ -898,7 +902,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         if (wps.length) {
           const locked = orthoPoints([p0, ...wps]);
           lastDir = locked.lastDir;
-          html += `<path class="wire-case" d="${locked.d}" pointer-events="none"/>` +
+          pfrag += `<path class="wire-case" d="${locked.d}" pointer-events="none"/>` +
             `<path class="wire" d="${locked.d}" stroke="${pCol}" pointer-events="none"/>` +
             `<path class="wire-sheen" d="${locked.d}" pointer-events="none"/>` +
             `<circle class="wire-term" cx="${p0[0]}" cy="${p0[1]}" r="3.4" fill="${pCol}" pointer-events="none"/>`;
@@ -925,9 +929,35 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         }
       }
     }
-    if (hitLayer) { if (hitLayer._lastHtml !== hitHtml) { hitLayer.innerHTML = hitHtml; hitLayer._lastHtml = hitHtml; } }
-    else html = hitHtml + html;
-    if (layer._lastHtml !== html) { layer.innerHTML = html; layer._lastHtml = html; }
+    // Node reuse: per-wire <g> subtrees + attribute-only hit-path updates; only changed fragments re-parse.
+    const SVGNS = 'http://www.w3.org/2000/svg';
+    if (hitLayer) {
+      if (!layer._wireNodes) { layer._wireNodes = new Map(); layer._hitNodes = new Map(); }
+      frags.forEach((fr, wi) => {
+        let rec = layer._wireNodes.get(wi);
+        if (!rec) { const g2 = document.createElementNS(SVGNS, 'g'); rec = { el: g2, frag: null }; layer._wireNodes.set(wi, rec); layer.appendChild(g2); }
+        if (rec.frag !== fr.frag) { rec.el.innerHTML = fr.frag; rec.frag = fr.frag; }
+        let hr = layer._hitNodes.get(wi);
+        if (!hr) {
+          const hp = document.createElementNS(SVGNS, 'path');
+          hp.setAttribute('class', 'wire-hit'); hp.setAttribute('stroke', 'transparent'); hp.setAttribute('stroke-width', '20'); hp.setAttribute('fill', 'none'); hp.setAttribute('pointer-events', 'stroke'); hp.setAttribute('tabindex', '0'); hp.setAttribute('role', 'button');
+          hr = { el: hp, d: null, al: null }; layer._hitNodes.set(wi, hr); hitLayer.appendChild(hr.el);
+        }
+        if (hr.d !== fr.hitD) { hr.el.setAttribute('d', fr.hitD); hr.d = fr.hitD; }
+        if (hr.al !== fr.hitAl) { hr.el.setAttribute('aria-label', fr.hitAl); hr.el.setAttribute('data-wire', wi); hr.al = fr.hitAl; }
+      });
+      layer._wireNodes.forEach((rec, wi) => { if (wi >= frags.length) { rec.el.remove(); layer._wireNodes.delete(wi); } });
+      layer._hitNodes.forEach((hr, wi) => { if (wi >= frags.length) { hr.el.remove(); layer._hitNodes.delete(wi); } });
+      if (st.pendingPin) {
+        if (!layer._pendEl) { const pg = document.createElementNS(SVGNS, 'g'); pg.setAttribute('class', 'wire-pending'); layer._pendEl = pg; }
+        layer.appendChild(layer._pendEl); // keep preview on top of committed wires
+        if (layer._pendEl._frag !== pfrag) { layer._pendEl.innerHTML = pfrag; layer._pendEl._frag = pfrag; }
+      } else if (layer._pendEl) { layer._pendEl.remove(); layer._pendEl = null; }
+      layer._lastHtml = 'reused'; // sig-guard sentinel for the node-reuse path (fallback path compares real strings)
+    } else {
+      const html = frags.map((f) => f.hitFrag || '').join('') + frags.map((f) => f.frag).join('') + pfrag;
+      if (layer._lastHtml !== html) { layer.innerHTML = html; layer._lastHtml = html; }
+    }
     if (uiLayer && uiLayer._lastHtml !== uiHtml) { uiLayer.innerHTML = uiHtml; uiLayer._lastHtml = uiHtml; }
   }
 
