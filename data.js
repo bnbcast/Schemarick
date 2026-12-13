@@ -2182,13 +2182,15 @@
           var et = famEntry('transistor-2n2222', 'transistor-' + t[0].toLowerCase() + '-' + L.slugify(k) + '-' + g.toLowerCase().replace('-', ''),
             'Transistor ' + t[0] + ' ' + t[1] + ' ' + k + ' ' + g, 'Passive Components',
             [['Device', t[0]], ['Type', t[1]], ['Current class', t[2]], ['Package', k], ['Grade', g]], {});
-          // Display names per device family (ids stay E/B/C for the sim): MOSFETs G/D/S, BC547-family E/C/B
-          var dispNames = /NMOS/.test(t[1]) ? ['G', 'D', 'S'] : /^BC5/.test(t[0]) ? ['E', 'C', 'B'] : null;
+          // Display names per device family (ids stay E/B/C for the sim), datasheet pin-number order L->R (TO-92 flat face):
+          // BC547/548: 1=C 2=B 3=E (Wikipedia/Motorola databook); BC557 PNP mirror: 1=E 2=B 3=C;
+          // 2N7000: 1=S 2=G 3=D and BS170 swapped S/D: 1=D 2=G 3=S (Wikipedia/Vishay). 2N2222/3904/3906: E B C (unchanged).
+          var dispNames = /NMOS/.test(t[1]) ? (t[0] === 'BS170' ? ['D', 'G', 'S'] : ['S', 'G', 'D']) : (t[0] === 'BC547' || t[0] === 'BC548') ? ['C', 'B', 'E'] : t[0] === 'BC557' ? ['E', 'B', 'C'] : null;
           if (dispNames) et.pins = et.pins.map(function (pp, i2) { return P([pp.id, dispNames[i2] || pp.name, pp.type, pp.desc, pp.pos[0], pp.pos[1]]); });
           // Package pin geometry (batch 36 audit): TO-92 legs, SOT-23 top-centre lead, TO-220 B-C-E order
           if (k === 'TO-92') et.pins = et.pins.map(function (pp, i2) { return P([pp.id, pp.name, pp.type, pp.desc, [42, 60, 77][i2], 87]); });
-          else if (k === 'SOT-23') { var sotPos = { B: [37, 84], E: [60, 15], C: [83, 84] }; et.pins = et.pins.map(function (pp) { var sp = sotPos[pp.id] || pp.pos; return P([pp.id, pp.name, pp.type, pp.desc, sp[0], sp[1]]); }); }
-          else if (k === 'TO-220') { et.sim = Object.assign({}, et.sim, { w: 148, h: 186 }); if (/NMOS/.test(t[1])) et.pins = et.pins.map(function (pp, i2) { return P([pp.id, pp.name, pp.type, pp.desc, [48, 74, 100][i2], 176]); }); else { var byId = {}; et.pins.forEach(function (pp) { byId[pp.id] = pp; }); et.pins = ['B', 'C', 'E'].map(function (id2, i2) { var src = byId[id2]; return P([id2, id2, src ? src.type : 'signal', src ? src.desc : id2, [48, 74, 100][i2], 176]); }); } } // TO-220 art canvas 148x186 leg tips (was 120x100 sim at y95)
+          else if (k === 'SOT-23') { var sotPos = { B: [60, 15], E: [37, 84], C: [83, 84] }; et.pins = et.pins.map(function (pp) { var fnL = pp.name === 'Emitter' ? 'E' : pp.name === 'Base' ? 'B' : pp.name === 'Collector' ? 'C' : pp.name; var sp = sotPos[fnL] || pp.pos; return P([pp.id, pp.name, pp.type, pp.desc, sp[0], sp[1]]); }); } // keyed by DISPLAYED function: all catalog SOT-23 BJTs are pin1=B (top-centre slot) pin2=E (bottom-left) pin3=C (bottom-right) in this art orientation
+          else if (k === 'TO-220') { et.sim = Object.assign({}, et.sim, { w: 148, h: 186 }); if (/NMOS/.test(t[1])) et.pins = et.pins.map(function (pp, i2) { return P([pp.id, ['G', 'D', 'S'][i2], pp.type, pp.desc, [48, 74, 100][i2], 176]); }); else { var byId = {}; et.pins.forEach(function (pp) { byId[pp.id] = pp; }); et.pins = ['B', 'C', 'E'].map(function (id2, i2) { var src = byId[id2]; return P([id2, id2, src ? src.type : 'signal', src ? src.desc : id2, [48, 74, 100][i2], 176]); }); } } // TO-220 art canvas 148x186 leg tips; TO-220 MOSFETs are G-D-S L->R (unlike TO-92 2N7000 S-G-D)
           // Page text must describe THIS device, not the 2N2222 template it was cloned from (batch 22)
           var TR_TXT = {
             '2N7000': ['N-channel logic-level MOSFET (60V, 200mA) — threshold ~2.1V, driven from any 3.3V/5V logic pin.', 'VDS 60V · logic-level'],

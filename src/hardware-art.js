@@ -3070,7 +3070,7 @@ function buildHardwareCanvas(c, live = {}) {
       return { w: W, h: H, svg: s };
     }
     const W = 148, H = 172;
-    const legLbl = /2n7000|bs170/.test(slug) ? ['G', 'D', 'S'] : /bc5(47|48|56|57)/.test(slug) ? ['E', 'C', 'B'] : (slug === 'a3144-hall' || /hall/.test(slug)) ? ['VCC', 'GND', 'OUT'] : slug === 'ds18b20' ? ['GND', 'DQ', 'VDD'] : slug === 'tl431' ? ['K', 'A', 'REF'] : /^transistor-2n/.test(slug) ? ['E', 'B', 'C'] : null; // per-family TO-92 pin order (flat face, L→R)
+    const legLbl = /2n7000/.test(slug) ? ['S', 'G', 'D'] : /bs170/.test(slug) ? ['D', 'G', 'S'] : /bc5(47|48)/.test(slug) ? ['C', 'B', 'E'] : /bc5(56|57)/.test(slug) ? ['E', 'B', 'C'] : (slug === 'a3144-hall' || /hall/.test(slug)) ? ['VCC', 'GND', 'OUT'] : slug === 'ds18b20' ? ['GND', 'DQ', 'VDD'] : slug === 'tl431' ? ['K', 'A', 'REF'] : /^transistor-2n/.test(slug) ? ['E', 'B', 'C'] : null; // per-family TO-92 pin order (flat face L->R = datasheet pin numbers: BC547 C-B-E, BC557 E-B-C, 2N7000 S-G-D, BS170 D-G-S)
     // ALL TO-92 front elevations are FLAT slabs (2N2222A photo) — the old domed "tombstone" was the side profile.
     const slabY = slug === 'ds18b20' ? 26 : 36, slabH = slug === 'ds18b20' ? 58 : 66;
     const legY = slug === 'ds18b20' ? 84 : 102, legH = slug === 'ds18b20' ? 66 : 48;
