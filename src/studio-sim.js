@@ -230,6 +230,7 @@ function buildNetsFresh(st) {
         else if (eff === 'pca9685') devAddr = 0x40;
         else if (eff === 'ds3231') devAddr = 0x68;
         else if (eff === '24c02') { const bb4 = (pp) => { const vv = c.netVolts(i.id, pp); return vv != null && vv > 1.8 ? 1 : 0; }; devAddr = 0x50 | (bb4('3') << 2) | (bb4('2') << 1) | bb4('1'); } // DIP8 straps: pin1=A0 pin2=A1 pin3=A2
+        else if (eff === 'bme280' || eff === 'bmp280') devAddr = 0x76; // module SDO grounded (0x77 with SDO high not modeled: module has no strap pin)
         else continue;
         if (devAddr !== addr) continue;
         if (st.nets.netOf(i.id, 'SDA') !== sdaNet || st.nets.netOf(i.id, 'SCL') !== sclNet) continue;
@@ -248,6 +249,7 @@ function buildNetsFresh(st) {
         kind === 'mcp23017' ? { ptr: 0, regs: { 0x00: 0xFF, 0x01: 0xFF } } : // IODIRA/B power-on = inputs
         kind === 'pca9685' ? { ptr: 0, regs: { 0x00: 0x11 } } : // MODE1 power-on SLEEP|AI-off
         kind === 'ds3231' ? { ptr: 0, regs: {}, snap: Math.floor(Date.UTC(2026, 0, 1) / 1000), t0: 0 } :
+        kind === 'bme280' || kind === 'bmp280' ? { ptr: 0, regs: {} } :
         kind === '24c02' ? { ptr: 0, mem: new Array(256).fill(0) } :
         { ptr: 0, cfg: 0x8583, lo: 0, hi: 0x7FFF };
       return dev.state._i2c;
@@ -266,6 +268,92 @@ function buildNetsFresh(st) {
       var d = new Date(dsNowEpoch(s) * 1000);
       var wd = d.getUTCDay() + 1; // 1=Sun..7=Sat (DS3231 numbering is user-defined; this matches common libs)
       return [dec2bcd(d.getUTCSeconds()), dec2bcd(d.getUTCMinutes()), dec2bcd(d.getUTCHours()), dec2bcd(wd), dec2bcd(d.getUTCDate()), dec2bcd(d.getUTCMonth() + 1), dec2bcd(d.getUTCFullYear() - 2000)];
+    }
+    // BME280/BMP280: real published calibration coefficients of a typical sensor. Raw ADCs are synthesized
+    // by inverting the Bosch compensation (binary search on the monotonic transfer), so a library applying
+    // the datasheet formulas to our registers recovers the slider temp/pressure/humidity exactly.
+    var BME_CAL = { T1: 27504, T2: 26435, T3: -1000, P1: 36477, P2: -10685, P3: 3024, P4: 2855, P5: 140, P6: -7, P7: 15500, P8: -14600, P9: 6000, H1: 75, H2: 361, H3: 0, H4: 320, H5: 50, H6: 30 };
+    // Compensation = Adafruit_BME280 integer algorithm (datasheet reference implementation), C truncating division via idiv.
+    var idiv = (a, b) => Math.trunc(a / b);
+    function bmeTfInt(adcT) {
+      var c = BME_CAL;
+      var v1 = Math.trunc(adcT / 8) - c.T1 * 2;
+      v1 = idiv(v1 * c.T2, 2048);
+      var v2 = Math.trunc(adcT / 16) - c.T1;
+      v2 = idiv(idiv(v2 * v2, 4096) * c.T3, 16384);
+      return v1 + v2;
+    }
+    function bmeTC(adcT) { var tf = bmeTfInt(adcT); return idiv(tf * 5 + 128, 256) / 100; }
+    function bmePressPaInt(adcP, tf) {
+      var c = BME_CAL;
+      var var1 = tf - 128000;
+      var var2 = var1 * var1 * c.P6;
+      var2 = var2 + ((var1 * c.P5) * 131072);
+      var2 = var2 + (c.P4 * 34359738368);
+      var1 = idiv(var1 * var1 * c.P3, 256) + (var1 * c.P2 * 4096);
+      var var3 = 140737488355328;
+      var1 = idiv((var3 + var1) * c.P1, 8589934592);
+      if (!var1) return 0;
+      var var4 = 1048576 - adcP;
+      var4 = idiv(((var4 * 2147483648) - var2) * 3125, var1);
+      var1 = idiv(c.P9 * idiv(var4, 8192) * idiv(var4, 8192), 33554432);
+      var2 = idiv(c.P8 * var4, 524288);
+      var4 = idiv(var4 + var1 + var2, 256) + (c.P7 * 16);
+      return var4 / 256;
+    }
+    function bmeHumInt(adcH, tf) {
+      var c = BME_CAL;
+      var var1 = tf - 76800;
+      var var2 = adcH * 16384;
+      var var5 = idiv(((var2 - (c.H4 * 1048576) - (c.H5 * var1)) + 16384), 32768);
+      var2 = idiv(var1 * c.H6, 1024);
+      var var3 = idiv(var1 * c.H3, 2048);
+      var var4 = idiv(var2 * (var3 + 32768), 1024) + 2097152;
+      var2 = idiv((var4 * c.H2) + 8192, 16384);
+      var3 = var5 * var2;
+      var4 = idiv(idiv(var3, 32768) * idiv(var3, 32768), 128);
+      var5 = var3 - idiv(var4 * c.H1, 16);
+      var5 = var5 < 0 ? 0 : var5;
+      var5 = var5 > 419430400 ? 419430400 : var5;
+      return idiv(var5, 4096) / 1024;
+    }
+    function invertMonotonic(fn, target, max, decreasing, loBound) {
+      var lo = loBound || 0, hi = max, best = lo, bd = Infinity;
+      for (var it = 0; it < 30; it++) { var mid = (lo + hi) >> 1; var v = fn(mid); var dd = Math.abs(v - target); if (dd < bd) { bd = dd; best = mid; } if (decreasing ? v > target : v < target) lo = mid + 1; else hi = mid - 1; }
+      return best;
+    }
+    function bmeRawAdcs(dev, kind) {
+      var adcT = invertMonotonic(function (a) { return bmeTC(a); }, +dev.params.tempC || 21.5, 1048575, false);
+      var tf = bmeTfInt(adcT);
+      var adcP = invertMonotonic(function (a) { return bmePressPaInt(a, tf); }, (+dev.params.pressureHPa || 1013.2) * 100, 1048575, true, 200000);
+      var adcH = kind === 'bmp280' ? 0 : invertMonotonic(function (a) { return bmeHumInt(a, tf); }, +dev.params.humidity || 0, 65535, false);
+      return { t: adcT, p: adcP, h: adcH };
+    }
+    function bmeCalByte(r) {
+      var c = BME_CAL;
+      function le16(v, hi) { return (v >> (hi ? 8 : 0)) & 255; }
+      switch (r) {
+        case 0x88: return le16(c.T1); case 0x89: return le16(c.T1, 1);
+        case 0x8A: return le16(c.T2); case 0x8B: return le16(c.T2, 1);
+        case 0x8C: return le16(c.T3); case 0x8D: return le16(c.T3, 1);
+        case 0x8E: return le16(c.P1); case 0x8F: return le16(c.P1, 1);
+        case 0x90: return le16(c.P2); case 0x91: return le16(c.P2, 1);
+        case 0x92: return le16(c.P3); case 0x93: return le16(c.P3, 1);
+        case 0x94: return le16(c.P4); case 0x95: return le16(c.P4, 1);
+        case 0x96: return le16(c.P5); case 0x97: return le16(c.P5, 1);
+        case 0x98: return le16(c.P6); case 0x99: return le16(c.P6, 1);
+        case 0x9A: return le16(c.P7); case 0x9B: return le16(c.P7, 1);
+        case 0x9C: return le16(c.P8); case 0x9D: return le16(c.P8, 1);
+        case 0x9E: return le16(c.P9); case 0x9F: return le16(c.P9, 1);
+        case 0xA1: return c.H1 & 255;
+        case 0xE1: return le16(c.H2); case 0xE2: return le16(c.H2, 1);
+        case 0xE3: return c.H3 & 255;
+        case 0xE4: return (c.H4 >> 4) & 255;
+        case 0xE5: return ((c.H5 & 15) << 4) | (c.H4 & 15);
+        case 0xE6: return (c.H5 >> 4) & 255;
+        case 0xE7: return c.H6 & 255;
+      }
+      return null;
     }
     function be16(v) { v &= 0xffff; return [(v >> 8) & 255, v & 255]; }
     function i2cWriteDev(addr, bytes) {
@@ -287,6 +375,11 @@ function buildNetsFresh(st) {
         s.ptr = bs[0] & 255; let touched = false;
         for (let i = 1; i < bs.length; i++) { s.regs[s.ptr] = bs[i] & 255; if (s.ptr <= 6) touched = true; s.ptr = s.ptr >= 0x12 ? 0 : s.ptr + 1; }
         if (touched) { s.snap = dsEpochFromRegs(s.regs); s.t0 = st.simMs; }
+      }
+      else if (hit.kind === 'bme280' || hit.kind === 'bmp280') {
+        s.ptr = bs[0] & 255;
+        for (let i = 1; i < bs.length; i++) { s.regs[s.ptr] = bs[i] & 255; s.ptr = (s.ptr + 1) & 255; }
+        if (s.regs[0xE0] === 0xB6) s.regs = {}; // soft reset clears config regs (calibration is fuse-trim, unaffected)
       }
       else {
         s.ptr = bs[0] & 255;
@@ -329,6 +422,26 @@ function buildNetsFresh(st) {
         for (let i = 0; i < n; i++) { const r = s.ptr; out.push(r <= 6 ? tb[r] : r === 0x0F ? 0x00 : r === 0x11 ? (Math.floor(tv / 4) & 255) : r === 0x12 ? ((tv & 3) << 6) : (s.regs[r] || 0)); s.ptr = r >= 0x12 ? 0 : r + 1; }
       } else if (hit.kind === '24c02') {
         for (let i = 0; i < n; i++) { out.push(s.mem[s.ptr] & 255); s.ptr = (s.ptr + 1) & 255; }
+      } else if (hit.kind === 'bme280' || hit.kind === 'bmp280') {
+        const adcs = bmeRawAdcs(dev, hit.kind);
+        const regByte = (r) => {
+          if (r === 0xD0) return hit.kind === 'bmp280' ? 0x58 : 0x60;
+          if (r >= 0xF7 && r <= 0xFE) {
+            if (hit.kind === 'bmp280' && r >= 0xFD) return 0;
+            if (r === 0xF7) return (adcs.p >> 12) & 255;
+            if (r === 0xF8) return (adcs.p >> 4) & 255;
+            if (r === 0xF9) return (adcs.p << 4) & 255;
+            if (r === 0xFA) return (adcs.t >> 12) & 255;
+            if (r === 0xFB) return (adcs.t >> 4) & 255;
+            if (r === 0xFC) return (adcs.t << 4) & 255;
+            if (r === 0xFD) return (adcs.h >> 8) & 255;
+            return adcs.h & 255;
+          }
+          if (r === 0xF3) return 0;
+          const cb = bmeCalByte(r); if (cb != null) return cb;
+          return s.regs[r] || 0;
+        };
+        for (let i = 0; i < n; i++) { out.push(regByte(s.ptr) & 255); s.ptr = (s.ptr + 1) & 255; }
       } else {
         const c2 = ctx();
         const chan = (cn) => { const w = c2 ? c2.netVolts(dev.id, 'A' + cn) : null; return w != null ? w : (cn === 0 ? (+dev.params.inputV || 0) : 0); };

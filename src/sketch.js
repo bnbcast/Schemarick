@@ -8,7 +8,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  var TYPE_WORDS = { int: 1, float: 1, long: 1, short: 1, unsigned: 1, signed: 1, void: 1, bool: 1, boolean: 1, char: 1, byte: 1, const: 1, static: 1, volatile: 1, uint8_t: 1, uint16_t: 1, uint32_t: 1, int16_t: 1, int32_t: 1, size_t: 1, double: 1, String: 1, Servo: 1, Stepper: 1, LiquidCrystal: 1, LiquidCrystal_I2C: 1, Adafruit_SSD1306: 1, U8G2: 1, DHT: 1, SoftwareSerial: 1, OneWire: 1, DallasTemperature: 1, IRrecv: 1, IRsend: 1, MFRC522: 1, Adafruit_NeoPixel: 1, PubSubClient: 1, WiFiClient: 1, EthernetClient: 1, StaticJsonDocument: 1, DynamicJsonDocument: 1, JsonDocument: 1, decode_results: 1, CRGB: 1, HardwareSerial: 1, File: 1, IPAddress: 1, WiFiServer: 1, HTTPClient: 1 };
+  var TYPE_WORDS = { int: 1, float: 1, long: 1, short: 1, unsigned: 1, signed: 1, void: 1, bool: 1, boolean: 1, char: 1, byte: 1, const: 1, static: 1, volatile: 1, uint8_t: 1, uint16_t: 1, uint32_t: 1, int8_t: 1, int16_t: 1, int32_t: 1, size_t: 1, double: 1, String: 1, Servo: 1, Stepper: 1, LiquidCrystal: 1, LiquidCrystal_I2C: 1, Adafruit_SSD1306: 1, U8G2: 1, DHT: 1, SoftwareSerial: 1, OneWire: 1, DallasTemperature: 1, IRrecv: 1, IRsend: 1, MFRC522: 1, Adafruit_NeoPixel: 1, PubSubClient: 1, WiFiClient: 1, EthernetClient: 1, StaticJsonDocument: 1, DynamicJsonDocument: 1, JsonDocument: 1, decode_results: 1, CRGB: 1, HardwareSerial: 1, File: 1, IPAddress: 1, WiFiServer: 1, HTTPClient: 1 };
   var TEMPLATE_NAMES = { StaticJsonDocument: 1, DynamicJsonDocument: 1, JsonDocument: 1 };
   function sketchError(line, msg) { var e = new Error(msg); e.line = line; e.sketch = true; return e; }
 
@@ -116,7 +116,7 @@
       if (words.indexOf('char') !== -1) return 'char';
       if (words.indexOf('bool') !== -1 || words.indexOf('boolean') !== -1) return 'bool';
       var coreWords = words.filter(function (w) { return ['const', 'static', 'volatile'].indexOf(w) === -1; });
-      var BUILTIN = { int: 1, long: 1, short: 1, unsigned: 1, signed: 1, byte: 1, uint8_t: 1, uint16_t: 1, uint32_t: 1, int16_t: 1, int32_t: 1, size_t: 1, void: 1 };
+      var BUILTIN = { int: 1, long: 1, short: 1, unsigned: 1, signed: 1, byte: 1, uint8_t: 1, uint16_t: 1, uint32_t: 1, int8_t: 1, int16_t: 1, int32_t: 1, size_t: 1, void: 1 };
       if (coreWords.length === 1 && !BUILTIN[coreWords[0]]) return coreWords[0]; // library class type (Servo, LiquidCrystal_I2C, ...)
       return 'int';
     }
@@ -912,6 +912,7 @@
       if (/\bbool\b|\bboolean\b/.test(w)) return t ? 1 : 0;
       if (/\bbyte\b|\buint8_t\b/.test(w) || (/\bunsigned\b/.test(w) && /\bchar\b/.test(w))) return t & 255;
       if (/\bchar\b/.test(w)) return (t << 24) >> 24; // AVR signed char
+      if (/\bint8_t\b/.test(w)) return ((t + 128) & 255) - 128;
       if (/\buint16_t\b/.test(w) || (/\bunsigned\b/.test(w) && /\bshort\b/.test(w))) return t & 65535;
       if (/\bint16_t\b/.test(w) || /\bshort\b/.test(w)) return ((t + 32768) & 65535) - 32768;
       if (/\buint32_t\b/.test(w) || (/\bunsigned\b/.test(w) && /\blong\b/.test(w))) return t >>> 0;
