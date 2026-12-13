@@ -953,14 +953,16 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     else if (beh === 'battery') hud = `${inst.params.chargePct || 80}% · ${(3.0 + (inst.params.chargePct || 80) / 100 * 1.2).toFixed(1)}V`;
     else if (beh === 'thermistor') hud = `${inst.params.tempC || 25}°C`;
     else if (beh === 'potentiometer') hud = `${Math.round(inst.params.wiper || 50)}%`;
-    else if (beh === 'led' && (inst.state.brightness || 0) > 0.05) hud = `${Math.round((inst.state.brightness || 0) * 100)}%`;
+    else if (beh === 'led') hud = (inst.state.brightness || 0) > 0.05 ? `${Math.round((inst.state.brightness || 0) * 100)}%` : '';
 
-    if (hud) {
+    if (hud || beh === 'led') {
+      // beh==='led' always renders the HUD group (hidden when off) so blinking LEDs can update via
+      // attribute mutation (batch 31) instead of rebuilding the node on every on/off toggle.
       const hudFs = Math.min(lblFs, 12);
       const hwW = Math.max(46, Math.min(def.w + 24, hud.length * hudFs * 0.62 + 14));
       const hudH = hudFs + 7;
       const hy = hasBottomPins ? -(hudH + 2) : def.h + 6;
-      inner += `<g pointer-events="none"><rect class="comp-hud-rect" x="${((def.w - hwW) / 2).toFixed(1)}" y="${hy}" width="${hwW.toFixed(1)}" height="${hudH}" rx="5" fill="#0B0E14" fill-opacity="0.9" stroke="rgba(255,255,255,.18)" stroke-width="0.7"/>` +
+      inner += `<g class="comp-hud" pointer-events="none"${hud ? '' : ' display="none"'}><rect class="comp-hud-rect" x="${((def.w - hwW) / 2).toFixed(1)}" y="${hy}" width="${hwW.toFixed(1)}" height="${hudH}" rx="5" fill="#0B0E14" fill-opacity="0.9" stroke="rgba(255,255,255,.18)" stroke-width="0.7"/>` +
         `<text class="comp-hud-text" x="${(def.w / 2).toFixed(1)}" y="${hy + hudFs + 2.2}" text-anchor="middle" fill="#8CD6FF" font-family="monospace" font-size="${hudFs}" font-weight="700">${esc(hud)}</text></g>`;
     }
 
@@ -1018,7 +1020,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       rotor: q('.hw-servo-rotor'), facet: q('.hw-anim-facet'), facet28: q('.hw-anim-facet28'),
       stripe: q('.hw-anim-stripe'), phaseLeds: qa('.hw-phase-led'), phaseHalos: qa('.hw-phase-halo'),
       glows: qa('.hw-led-glow'), ledFade: qa('[data-ledbase]'),
-      hudText: q('.comp-hud-text'), hudRect: q('.comp-hud-rect')
+      hudText: q('.comp-hud-text'), hudRect: q('.comp-hud-rect'), hudGroup: q('.comp-hud')
     };
   }
   function mutateAnimated(refs, inst, st) {
@@ -1064,14 +1066,13 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         el.setAttribute('opacity', (base + slope * b).toFixed(2));
       });
       const hud = b > 0.05 ? `${Math.round(b * 100)}%` : '';
-      if (hud && !refs.hudText) return false;
-      if (!hud && refs.hudText) return false;
-      if (hud) {
+      if (refs.hudText && refs.hudGroup) {
         const hudFs = Math.min(labelFontSize(st.cam && st.cam.k), 12);
         const hwW = Math.max(46, Math.min(def.w + 24, hud.length * hudFs * 0.62 + 14));
         refs.hudText.textContent = hud;
         if (refs.hudRect) { refs.hudRect.setAttribute('x', ((def.w - hwW) / 2).toFixed(1)); refs.hudRect.setAttribute('width', hwW.toFixed(1)); }
-      }
+        if (hud) refs.hudGroup.removeAttribute('display'); else refs.hudGroup.setAttribute('display', 'none');
+      } else if (hud || refs.hudText) return false;
       return true;
     }
     return false;
