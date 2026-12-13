@@ -451,8 +451,8 @@
       var stepsPerRev = (+args[0] || 200), angle = 0;
       return {
         setSpeed: function () {},
-        step: function (n) { angle += (+n || 0) * 360 / stepsPerRev; },
-        rotate: function (d) { angle += +d || 0; },
+        step: function (n) { angle += (+n || 0) * 360 / stepsPerRev; if (api.stepperStep) api.stepperStep(+n || 0); }, // drive the scene stepper
+        rotate: function (d) { angle += +d || 0; if (api.stepperStep) api.stepperStep((+d || 0) * stepsPerRev / 360); },
         getStepsPerRev: function () { return stepsPerRev; }
       };
     },

@@ -141,7 +141,7 @@ function buildNets(st) {
       else if (beh === 'potentiometer') { const tot = inst.params.totalOhms || 10000, w = (inst.params.wiper || 50) / 100; E('1', '2', Math.max(1, (1 - w) * tot)); E('2', '3', Math.max(1, w * tot)); }
       else if (beh === 'ldr') E('1', '2', L.clamp(L.ldrOhms(inst.params.lux || 300), 50, 1e7));
       else if (beh === 'thermistor') { const tk = (inst.params.tempC || 25) + 273.15; const rr2 = (inst.params.r0 || 10000) * Math.exp((inst.params.beta || 3950) * (1 / tk - 1 / 298.15)); E('1', '2', Math.max(10, rr2)); }
-      else if (beh === 'led') E('A', 'K', 240);
+      else if (beh === 'led') { if (def.pins.some((p) => p.id === 'R')) { E('C', 'R', 240); E('C', 'G', 240); E('C', 'B', 240); } else E('A', 'K', 240); } // RGB: common pin C to each die
       else if (beh === 'button') { const closed = inst.params.pressed > 0.5; if (closed) { E('A1', 'B1', 1); E('A2', 'B2', 1); } } // BQ P2-12: open button is an open circuit, not 10 MΩ leakage
       else if (beh === 'diode') E('A', 'K', 120);
       else if (beh === 'sensor-analog' && (def.c.familySlug === 'flex-2p2' || inst.slug === 'flex-2p2')) E('1', '2', Math.max(100, 10000 * (1 + (inst.params.bendDeg || 0) / 90 * 5))); // BQ P0-3: flex is a resistor
@@ -168,12 +168,12 @@ function buildNets(st) {
   function sketchApi(st, inst, hooks) {
     function roleOf(pinNum) { const nn = Math.round(+pinNum || 0); return nn >= 14 && nn <= 19 ? 'a' + (nn - 14) : 'd' + nn; }
     function ctx() { return st._sketchCtx; }
-    function writePin(pinNum, volts) { const c = ctx(); if (!c) return; const r = rolePin(inst, roleOf(pinNum)); if (r) c.setFixed2(inst.id, r, volts); }
+    function writePin(pinNum, volts) { (inst._sketchOut = inst._sketchOut || {})[Math.round(+pinNum || 0)] = volts; const c = ctx(); if (!c) return; const r = rolePin(inst, roleOf(pinNum)); if (r) c.setFixed2(inst.id, r, volts); }
     function readVolts(pinNum) { const c = ctx(); if (!c) return null; const r = rolePin(inst, roleOf(pinNum)); return r ? c.netVolts(inst.id, r) : null; }
     function dhtVal(pinNum, key) {
       const c = ctx(); if (!c) return NaN;
       const rp = rolePin(inst, roleOf(pinNum));
-      const sen = st.instances.find((i) => compDef(i.slug).c.sim.behavior === 'sensor-env' && rp && (st.nets.netOf(i.id, 'DAT') === st.nets.netOf(inst.id, rp) || st.nets.netOf(i.id, 'SDA') === st.nets.netOf(inst.id, rp)));
+      const sen = st.instances.find((i) => compDef(i.slug).c.sim.behavior === 'sensor-env' && rp && ['DAT', 'SDA', 'DQ', 'SO', 'SDO'].some((dp) => st.nets.netOf(i.id, dp) >= 0 && st.nets.netOf(i.id, dp) === st.nets.netOf(inst.id, rp))); // DHT DAT, I2C SDA, DS18B20 DQ, MAX31855 SO, MAX31865 SDO
       if (!sen) return NaN;
       const v = sen.params[key];
       return v == null ? NaN : v;
@@ -202,8 +202,8 @@ function buildNets(st) {
       pulseIn: (pin) => {
         const c = ctx(); if (!c) return 0;
         const rp = rolePin(inst, roleOf(pin));
-        const sonar = st.instances.find((i) => i.slug === 'hc-sr04' && rp && st.nets.netOf(i.id, 'ECHO') === st.nets.netOf(inst.id, rp));
-        return sonar ? Math.round(L.ultrasonicUs(sonar.params.distanceCm || 0)) : 0;
+        const sonar = st.instances.find((i) => compDef(i.slug).c.sim.behavior === 'sensor-distance' && rp && compDef(i.slug).pins.some((p) => st.nets.netOf(i.id, p.id) >= 0 && st.nets.netOf(i.id, p.id) === st.nets.netOf(inst.id, rp)));
+        return sonar ? Math.round(L.ultrasonicUs(sonar.params.distanceCm || 0)) : 0; // HC-SR04 ECHO and ToF/UART distance parts alike
       },
       dhtTemperature: (pin) => dhtVal(pin, 'tempC'),
       dhtHumidity: (pin) => dhtVal(pin, 'humidity'),
@@ -215,6 +215,7 @@ function buildNets(st) {
       setDisplayLines: (lines) => setDisp(lines),
       i2cSend: (addr, bytes) => { const txt = (bytes || []).filter((b) => b >= 32 && b < 127).map((b) => String.fromCharCode(b)).join(''); if (txt && addr >= 0x20 && addr <= 0x3f) setDisp([txt]); },
       tempC: () => { const sen = st.instances.find((i) => compDef(i.slug).c.sim.behavior === 'sensor-env'); return sen && sen.params.tempC != null ? sen.params.tempC : 24; },
+      stepperStep: (steps) => { const sInst = st.instances.find((i) => compDef(i.slug).c.sim.behavior === 'stepper'); if (!sInst) return; sInst.state = sInst.state || {}; const per = /nema17/.test(sInst.slug) ? 1.8 : 360 / 2048; sInst.state.rot = (((sInst.state.rot || 0) + (+steps || 0) * per) % 360 + 360) % 360; },
       stripShow: (pixels, brightness) => { const sInst = st.instances.find((i) => compDef(i.slug).c.sim.behavior === 'ws2812' || /strip/.test(i.slug)); if (!sInst || !pixels || !pixels.length) return; const c0 = pixels[0] || { r: 255, g: 0, b: 0 }; const mx = Math.max(c0.r, c0.g, c0.b), mn = Math.min(c0.r, c0.g, c0.b), dd = mx - mn; let hh = 0; if (dd) { if (mx === c0.r) hh = ((c0.g - c0.b) / dd) % 6; else if (mx === c0.g) hh = (c0.b - c0.r) / dd + 2; else hh = (c0.r - c0.g) / dd + 4; hh *= 60; if (hh < 0) hh += 360; } sInst.params = sInst.params || {}; sInst.params.hue = Math.round(hh); if (brightness != null) sInst.params.brightness = brightness; }
     };
   }
@@ -271,7 +272,7 @@ function buildNets(st) {
       if (beh === 'sensor-analog' || beh === 'sensor-pulse-wave') {
         if (fam === 'flex-2p2') return; // resistive edge in solvePass
         const hasPin = (pid) => defS.pins.some((p) => p.id === pid);
-        const vccPin = hasPin('VDD') ? 'VDD' : 'VCC';
+        const vccPin = hasPin('VDD') ? 'VDD' : hasPin('VCC') ? 'VCC' : hasPin('VIN') ? 'VIN' : 'VCC'; // VEML7700 powers from VIN
         const outPin = hasPin('OUT') ? 'OUT' : hasPin('SIG') ? 'SIG' : 'AO';
         const vccNi = nets.netOf(inst.id, vccPin);
         let railV = vccNi >= 0 ? fixed[vccNi] : null;
@@ -283,12 +284,19 @@ function buildNets(st) {
         else if (fam === 'guva-s12sd-uv') ao = railV * L.clamp((inst.params.uvIndex || 3) / 11, 0, 1) * 0.9;
         else if (fam === 'ky-039-pulse') ao = railV * ((inst.params.fingerPresent || 0) > 0.5 ? 0.45 + 0.1 * Math.sin(st.simMs / 1000 * 2 * Math.PI * (inst.params.heartRateBpm || 72) / 60) : 0.5);
         else if (fam === 'vs1838b-ir-receiver') ao = railV; // IR receiver idles HIGH (no carrier burst in sim)
+        else if (fam === 'acs712') ao = L.clamp(railV * 0.5 + (inst.params.currentA || 0) * 0.185, 0, railV); // ratiometric mid-rail ±185 mV/A (5 A variant)
+        else if (fam === 'soil-resistive-module') ao = railV * L.clamp((inst.params.moisturePct != null ? inst.params.moisturePct : 40) / 100, 0, 1) * 0.9;
+        else if (fam === 'hx711') ao = railV * L.clamp(0.5 + (inst.params.weightG || 0) / 5000 * 0.4, 0.05, 0.95);
         else ao = railV * L.clamp((inst.params.gasPpm || 300) / 10000, 0, 1);
         setFixed(inst.id, outPin, ao);
+        if (hasPin('DT') && fam === 'hx711') setFixed(inst.id, 'DT', ao);
         if (hasPin('S')) setFixed(inst.id, 'S', ao);
         if (hasPin('DO')) setFixed(inst.id, 'DO', ao < railV * 0.5 ? railV : 0); // BQ P2-16: comparator DO follows AO threshold
       }
     });
+    // Latched sketch outputs seed phase 1 so stateless drivers (motor drivers, 595) see this tick's
+    // IN levels even though sketch code runs in phase 2 (setup()-latched pins would otherwise lag forever).
+    st.instances.forEach((inst) => { if (inst._sketchOut) Object.keys(inst._sketchOut).forEach((pn0) => { const nn0 = +pn0; const rr0 = rolePin(inst, nn0 >= 14 && nn0 <= 19 ? 'a' + (nn0 - 14) : 'd' + nn0); if (rr0) setFixed(inst.id, rr0, inst._sketchOut[pn0]); }); });
     // CH: phase-1 fixed-point for stateless drivers (555, LM7805, comparator/TL431 dyn edges) so
     // cascades (rail→7805→555→comparator) resolve the same tick. Controllers/sketch stay phase-2
     // (never re-run per round — would double-run delay segments and Serial output).
@@ -313,6 +321,10 @@ function buildNets(st) {
           if (beh === 'ne555') eval555(inst, setWork);
           if (inst.slug === 'lm7805') eval7805(inst, setWork);
           if (inst.slug === 'ams1117-33-module') evalAMS1117(inst, setWork);
+          if (beh === 'motor') evalMotorDriver(inst, setWork);
+          if (beh === 'shift') evalShift595(inst, setWork);
+          if (beh === 'shift-in') evalShift165(inst, setWork);
+          if (beh === 'encoder' && inst.slug === 'ky040-rotary-encoder') { const rv = netVolts(inst.id, 'VCC'); if (rv != null && rv > 1.8) { const ph = (((Math.floor(inst.params.detents || 0)) % 2) + 2) % 2 === 0; setWork(inst.id, 'CLK', ph ? rv : 0); setWork(inst.id, 'DT', ph ? 0 : rv); } }
         });
         const nd = evalDynEdges(round === 2);
         if (roundConflicts.size) { conflicts.add(Array.from(roundConflicts)[0]); break; }
@@ -367,6 +379,33 @@ function buildNets(st) {
       if (inV != null) setFn(inst.id, '3', inV >= 7 ? 5 : Math.max(0, inV - 2));
       inst.state.outV = inV == null ? null : (inV >= 7 ? 5 : Math.max(0, inV - 2));
     }
+    function evalMotorDriver(inst, setFn) {
+      const V0 = (p) => netVolts(inst.id, p);
+      const hi = (p) => { const v = V0(p); return v != null && v > 1.5; };
+      const enOk = (p) => V0(p) == null || V0(p) > 1.5; // unconnected enable = programmatic on (demo)
+      let vs = null, map = null;
+      if (inst.slug === 'l298n-module') { vs = V0('12V'); map = [['OUT1', 'IN1', 'ENA'], ['OUT2', 'IN2', 'ENA'], ['OUT3', 'IN3', 'ENB'], ['OUT4', 'IN4', 'ENB']]; }
+      else if (inst.slug === 'tb6612fng') { vs = V0('VM'); if (V0('STBY') != null && !hi('STBY')) vs = null; map = [['AO1', 'AIN1', 'PWMA'], ['AO2', 'AIN2', 'PWMA'], ['BO1', 'BIN1', 'PWMB'], ['BO2', 'BIN2', 'PWMB']]; }
+      else if (inst.slug === 'l293d') { vs = V0('8'); map = [['3', '2', '1'], ['6', '7', '1'], ['11', '10', '9'], ['14', '15', '9']]; }
+      if (!map) return;
+      map.forEach(([out, inp, en]) => { if (vs != null && enOk(en) && hi(inp)) setFn(inst.id, out, vs); else if (vs != null) setFn(inst.id, out, 0); });
+      inst.state.out1V = V0(map[0][0]); inst.state.out2V = V0(map[1][0]);
+    }
+    function evalShift595(inst, setFn) {
+      const vcc = netVolts(inst.id, '16'); const gnd = netVolts(inst.id, '8');
+      if (vcc == null || vcc < 2 || gnd == null || gnd > 0.5) return;
+      const pat = Math.trunc(inst.params.pattern || 0) & 255;
+      const qPins = ['1', '2', '3', '4', '5', '6', '7', '15']; // Q0..Q7 (pin 15 = Q7)
+      qPins.forEach((p, qi) => setFn(inst.id, p, ((pat >> qi) & 1) ? vcc : 0));
+      inst.state.pattern = pat;
+    }
+    function evalShift165(inst, setFn) {
+      const vcc = netVolts(inst.id, '16'); const gnd = netVolts(inst.id, '8');
+      if (vcc == null || vcc < 2 || gnd == null || gnd > 0.5) return;
+      const pat = Math.trunc(inst.params.pattern || 0) & 255;
+      setFn(inst.id, '9', ((pat >> 7) & 1) ? vcc : 0); // QH serial out = MSB of parallel pattern
+      inst.state.pattern = pat;
+    }
     function evalAMS1117(inst, setFn) {
       const inV = netVolts(inst.id, 'VIN');
       if (inV != null) setFn(inst.id, 'VOUT', inV >= 4.4 ? 3.3 : Math.max(0, inV - 1.1));
@@ -383,6 +422,10 @@ function buildNets(st) {
             const s = L.lm393Sink(netVolts(inst2.id, inp), netVolts(inst2.id, inm), inst2.params);
             if (s.on) { const a = nets.netOf(inst2.id, out), bb = nets.netOf(inst2.id, cgnd); if (a >= 0 && bb >= 0 && a !== bb) nd.push({ a, b: bb, ohms: s.ohms }); }
           });
+        } else if (b2 === 'transistor') {
+          const vb = netVolts(inst2.id, 'B'), vc = netVolts(inst2.id, 'C'), ve = netVolts(inst2.id, 'E');
+          if (vb != null && vc != null && ve != null && vb - ve > 0.7) { const a = nets.netOf(inst2.id, 'C'), bb = nets.netOf(inst2.id, 'E'); if (a >= 0 && bb >= 0 && a !== bb) nd.push({ a, b: bb, ohms: 60 }); } // NPN saturation switch
+          if (commitState) inst2.state.on = vb != null && ve != null && vb - ve > 0.7;
         } else if (b2 === 'shunt-regulator') {
           const tg = L.tl431Target(netVolts(inst2.id, 'REF'), netVolts(inst2.id, 'K'));
           if (commitState) inst2.state.target = tg.target;
@@ -408,6 +451,7 @@ function buildNets(st) {
             const srcNow = inst.params.sketchSource || '';
             let createdNow = false;
             if (!st.sketchStopped && (!st._runner || st._runnerSrc !== srcNow)) {
+              inst._sketchOut = {}; // new sketch: clear latched pin outputs (setup() re-writes them)
               st._runner = SK.createRunner(srcNow, sketchApi(st, inst, hooks));
               st._runner.compile(); st._runner.begin(); st._runnerSrc = srcNow; st._sketchErrShown = false;
               st._sketchT0 = st.simMs;
@@ -415,6 +459,10 @@ function buildNets(st) {
               createdNow = true;
             }
             if (!createdNow && st._runner) st._runner.tick(advance === false ? 0 : 100);
+            // Latch sketch pin outputs: a setup()-only digitalWrite(HIGH) must hold its level on
+            // later ticks (sketch is suspended in delay() and doesn't re-write). Fresh writes this
+            // tick already set fixed2; latch fills only pins not written this tick.
+            if (inst._sketchOut) Object.keys(inst._sketchOut).forEach((pn0) => { const nn0 = +pn0; const rr0 = rolePin(inst, nn0 >= 14 && nn0 <= 19 ? 'a' + (nn0 - 14) : 'd' + nn0); if (rr0) setFixed2(inst.id, rr0, inst._sketchOut[pn0]); });
             if (st._toneOff) Object.keys(st._toneOff).forEach(function (pn) { if (st.simMs >= st._toneOff[pn]) { var tn = +pn; var tr = tn >= 14 && tn <= 19 ? 'a' + (tn - 14) : 'd' + tn; var trp = rolePin(inst, tr); if (trp) setFixed2(inst.id, trp, 0); delete st._toneOff[pn]; } });
             // BQ P0-2: INPUT_PULLUP is a 35 kΩ phase-1 edge (solvePass) — reads see it the same tick.
           } catch (err) {
@@ -555,9 +603,18 @@ function buildNets(st) {
       const beh = compDef(inst.slug).c.sim.behavior;
       function V(pin) { return netVolts(inst.id, pin); }
       if (beh === 'led') {
-        const va = V('A'), vk = V('K'); const vf = (inst.params && inst.params.vf) || compDef(inst.slug).c.vf || 2.0;
-        inst.state.brightness = (va != null && vk != null && va - vk > vf * 0.75) ? L.clamp((va - vk) / (vf + 1.6), 0, 1) : 0;
-        inst.state.va = va; inst.state.vk = vk;
+        if (V('R') != null || V('C') != null) { // RGB 4-lead (was dead: A/K pins don't exist)
+          const com = V('C');
+          const ch = (p) => { const v = V(p); return (com != null && v != null) ? L.clamp(Math.abs(v - com) / 3.6, 0, 1) : 0; };
+          inst.state.r = ch('R'); inst.state.g = ch('G'); inst.state.b = ch('B');
+          inst.state.brightness = Math.max(inst.state.r, inst.state.g, inst.state.b);
+        } else {
+          const va = V('A'), vk = V('K'); const vf = (inst.params && inst.params.vf) || compDef(inst.slug).c.vf || 2.0;
+          inst.state.brightness = (va != null && vk != null && va - vk > vf * 0.75) ? L.clamp((va - vk) / (vf + 1.6), 0, 1) : 0;
+          inst.state.va = va; inst.state.vk = vk;
+        }
+      } else if (beh === 'capacitor') {
+        inst.state.volts = L.clamp(inst.params.chargeV != null ? inst.params.chargeV : 0, 0, 50);
       } else if (beh === 'servo') {
         const vs = V('SIG');
         // BQ P1-8: actuators only integrate on real time advances, not every edit tick.
@@ -579,7 +636,12 @@ function buildNets(st) {
         if (!anyCh) inst.state.on = (V('VCC') || 0) > 2 && V('IN') != null && V('IN') < 1.2;
         else inst.state.on = !!inst.state.on1;
       } else if (beh === 'motor-load') {
-        if (advance !== false) { inst.state.rpm = (inst.state.rpm || 0) * 0.9 + (inst.params.drivePct || 0) * 6; inst.state.rot = ((inst.state.rot || 0) + inst.state.rpm * 0.36) % 360; }
+        if (advance !== false) {
+          const vm = V('M+'), vn = V('M-');
+          if (vm != null && vn != null) { const tgt = L.clamp((vm - vn) / 5, -1, 1) * 3000; inst.state.rpm = (inst.state.rpm || 0) * 0.85 + tgt * 0.15; } // real pin voltage drives the motor
+          else inst.state.rpm = (inst.state.rpm || 0) * 0.9 + (inst.params.drivePct || 0) * 6;
+          inst.state.rot = ((inst.state.rot || 0) + inst.state.rpm * 0.36) % 360;
+        }
       } else if (beh === 'stepper') {
         if (advance !== false) inst.state.rot = ((inst.state.rot || 0) + (inst.params.stepRate || 0) * 0.1 * 0.088) % 360;
       } else if (beh === 'sensor-distance') {

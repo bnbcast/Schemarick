@@ -761,7 +761,7 @@
       lead: 'The **MAX31855** module reads a K-type thermocouple over SPI: the screw terminal takes the chromel/alumel wires, the SOIC-8 chip measures the hot junction and compensates using its own die temperature, and the host clocks out 14-bit temperature plus fault flags.',
       how: 'Thermocouple voltage is ~41 µV/°C — the MAX31855 amplifies it, digitises at 0.25 °C resolution and adds cold-junction compensation internally. Open-circuit, short-to-GND/VCC faults surface as status bits (and the module DO/FAULT pin on some boards).',
       wiringNote: 'Twist the thermocouple pair to the terminal (+ to +, − to −); keep the junction itself in the measured medium. SPI is 3.3 V logic (module VCC 3.3–5 V but level-shift SCK/MOSI from 5 V MCUs).',
-      pins: [['VCC','VCC','power','3.3–5 V supply',48,96],['GND','GND','power','Ground',72,96],['SCK','SCK','spi','SPI clock',96,96],['CS','CS','spi','SPI chip select',120,96],['SO','SO','spi','SPI data out (temperature)',146,96]],
+      pins: [['VCC','VCC','power','3.3–5 V supply',48,96],['GND','GND','power','Ground',72,96],['SCK','SCK','spi','SPI clock',96,96],['CS','CS','spi','SPI chip select',120,96],['SO','SO','spi','SPI data out (temperature)',144,94]],
       specs: [['Thermocouple','K-type (other types via chip variants)'],['Range','−200…+1350 °C (K-type)'],['Resolution','0.25 °C (14-bit)'],['Interface','SPI']],
       datasheet: { label: 'MAX31855 datasheet search', url: dk('MAX31855 thermocouple converter datasheet') },
       sim: { behavior: 'sensor-env', w: 190, h: 104, controls: [
@@ -869,7 +869,7 @@
       lead: 'The **PCA9685** is a 16-channel, 12-bit PWM controller on I2C: one chip can drive sixteen servos, all from SDA/SCL.',
       how: 'Each channel has ON/OFF 12-bit counters clocked by a prescaled free-running oscillator (24–1526 Hz); a servo centre pulse (1.5 ms at 50 Hz) is count \u2248307/4096. Full-on/full-off bits override counters. OE gates all outputs at once.',
       wiringNote: 'Logic VCC \u2260 servo V+ rail: servos need their own stiff 5–6 V supply (amps!) with bulk capacitance, common GND. Address straps A0–A5 set 0x40–0x7F. OE LOW = outputs on.',
-      pins: [['GND','GND','power','Ground',9,26],['VCC','VCC','power','Logic supply 3.3-5 V',9,38],['SCL','SCL','i2c','I2C clock',9,50],['SDA','SDA','i2c','I2C data',9,62],['OE','OE (overline)','digital','Output enable (active-low)',9,74],['V+','V+','power','Servo power rail 5-6 V (header pin; also on the green V+ screw terminal)',9,86]],
+      pins: [['GND','GND','power','Ground',7,24],['VCC','VCC','power','Logic supply 3.3-5 V',7,36],['SCL','SCL','i2c','I2C clock',7,48],['SDA','SDA','i2c','I2C data',7,60],['OE','OE (overline)','digital','Output enable (active-low)',7,72],['V+','V+','power','Servo power rail 5-6 V (header pin; also on the green V+ screw terminal)',7,84]],
       specs: [['Channels','16'],['Resolution','12-bit per channel'],['PWM freq','24–1526 Hz'],['Address','0x40–0x7F'],['Output','25 mA sink class/pin']],
       datasheet: { label: 'PCA9685 Datasheet — NXP (PDF, verified)', url: 'https://www.nxp.com/docs/en/data-sheet/PCA9685.pdf' },
       sim: { behavior: 'pca9685', w: 220, h: 96, controls: [{ id: 'freqHz', label: 'PWM frequency', min: 24, max: 1526, def: 50, unit: 'Hz', step: 1 }, { id: 'pulseUs', label: 'Ch0 pulse width', min: 500, max: 2500, def: 1500, unit: '\u00b5s', step: 10 }], params: { freqHz: 50, pulseUs: 1500 } } }),
@@ -1642,7 +1642,7 @@
       lead: 'The **HC-12** moves raw UART bytes over a 433 MHz link (Si4463 radio inside): both ends see a normal serial port, making it the lazy genius choice for untethered sensor nodes.',
       how: 'Air rates 5–250 kbps trade range for speed; FU modes (transparent, half-duplex, low-power) are set at runtime with AT commands through the SET pin. Typical usable range several hundred metres outdoors.',
       wiringNote: 'The spring antenna is not optional decoration. UART is 3.3 V logic on most units — check before wiring to 5 V TX. Hold SET low at boot to enter AT mode.',
-      pins: [['VCC','VCC','power','Supply 3.3–5.5 V (3.6 V typ)',18,145],['GND','GND','power','Ground',36,145],['RXD','RXD','uart','Module RX ← MCU TX',54,145],['TXD','TXD','uart','Module TX → MCU RX',72,145],['SET','SET','digital','AT-command mode (active LOW)',90,145],['ANT','ANT','signal','Antenna feed pad — spring whip soldered at north edge (not a header pin)',60,18]],
+      pins: [['VCC','VCC','power','Supply 3.3–5.5 V (3.6 V typ)',18,145],['GND','GND','power','Ground',36,145],['RXD','RXD','uart','Module RX ← MCU TX',54,145],['TXD','TXD','uart','Module TX → MCU RX',72,145],['SET','SET','digital','AT-command mode (active LOW)',90,145],['ANT','ANT','signal','Antenna feed pad — spring whip soldered at north edge (not a header pin)',60,56]],
       specs: [['Band', '433 MHz (Si4463)'], ['Air rate', '5–250 kbps'], ['Range', '≈600 m open field'], ['TX power', 'up to +20 dBm'], ['Supply', '3.3–5.5 V']],
       datasheet: { label: 'HC-12 module manual', url: dk('HC-12 module manual datasheet') },
       sim: { behavior: 'bluetooth', w: 120, h: 155, controls: [{ id: 'connected', label: 'Paired link', min: 0, max: 1, def: 0, unit: '', step: 1 }, { id: 'baud', label: 'Baud', min: 1200, max: 115200, def: 9600, unit: '', step: 1200 }], params: { connected: 0, baud: 9600 } } }),
@@ -1831,8 +1831,8 @@
     setPos('flame-sensor', [[53, 105], [71, 105], [89, 105], [107, 105]]); // bottom header VCC GND DO AO; art164x114 = sim
     setPos('pms5003', [[132, 36], [132, 42], [132, 47], [132, 52], [132, 57], [132, 62]]); // east JST contacts 1-6; art200x148→sim140x110
     setPos('mh-z19b', [[15, 41], [15, 51], [15, 62], [15, 73]]); // west header VCC TX RX GND; art214x96→sim120x105
-    setPos('soil-capacitive', [[47, 5], [75, 5], [103, 5]]); // top JST GND VCC AO (poster fractions; studio JST moved to top edge to match)
-    setPos('ds18b20', [[42, 88], [60, 88], [77, 88]]); // TO-92 legs GND DQ VDD; art148x172→sim120x105
+    setPos('soil-capacitive', [[47, 12], [75, 12], [103, 12]]); // top JST gold contacts GND VCC AO (art contacts y=12/290)
+    setPos('ds18b20', [[42, 90], [60, 90], [77, 90]]); // TO-92 legs GND DQ VDD (tips y=150/172); art148x172→sim120x105
     setPos('ldr', [[47, 75], [73, 72]]); // both leads exit bottom; art200x150→sim120x80 (was axial opposite edges)
     setPos('thermistor-ntc', [[5, 34], [5, 48]]); // parallel leads exit west; art180x100→sim120x80
     setPos('flex-2p2', [[6, 29], [6, 39]]); // west contacts; art240x86→sim140x75
@@ -1843,7 +1843,7 @@
     setPos('stepper-28byj48', [[224, 57], [226, 69], [228, 81], [230, 93], [232, 105], [234, 117], [236, 128]]); // ULN2003 header centres after the art's rotate(-9) group; art=sim 264x168
     setPos('dc-motor', [[13, 23], [13, 65]]); // rear copper lugs M+ M− canonical fractions (Studio contain remap applies)
     setPos('led-5mm', [[47, 87], [73, 83]]); // canonical lead fractions (Studio contain remap applies)
-    setPos('led-rgb-5mm', [[24, 85], [43, 85], [62, 85], [82, 85]]); // canonical lead fractions R C− G B
+    setPos('led-rgb-5mm', [[24, 85], [43, 89], [62, 85], [82, 85]]); // canonical lead fractions R C- G B (common lead is longer: tip 184/196)
     setPos('buzzer-active', [[28, 67], [82, 67]]); setPos('buzzer-passive', [[28, 67], [82, 67]]); // can leads fracs .25/.75
     setPos('ws2812b', [[26, 49], [123, 49], [123, 99], [26, 99]]); // side terminal pads VDD DIN GND DOUT; art=sim 148x148
     setPos('ams1117-33-module', [[25, 82], [51, 82], [77, 82], [103, 82]]); // bottom header centres (was drifting +3)
@@ -1862,7 +1862,7 @@
     setSim('potentiometer', 152, 162); setSim('lm7805', 148, 186); setSim('piezo-disc', 160, 148);
     setPos('ferrite-bead', [[39, 68], [141, 68]]);
     setPos('potentiometer', [[48, 149], [76, 149], [104, 149]]);
-    setPos('power-transformer', [[58, 16], [122, 16], [58, 118], [122, 118]]);
+    setPos('power-transformer', [[58, 8], [122, 8], [58, 126], [122, 126]]); // lead tips (art y=8/126)
     /* Batch 36 passives audit: core DIP lead rows + x-fractions to the drawn icChip leads, and
        core capacitor/transistor/pushbutton pins onto their drawn leads/feet. */
     function dipRows(slug2, side2) { var e2 = bySlug[slug2]; if (!e2) return; var H3 = Math.max(126, 32 + side2 * 16); var icW3 = side2 <= 4 ? 84 : side2 <= 7 ? 56 : side2 <= 10 ? 48 : 40; var leadW3 = Math.round(Math.max(6, Math.min(10, icW3 * 0.18))); var chipX3 = (136 - icW3) / 2; var wFx = (chipX3 - leadW3 / 2) / 136, eFx = 1 - wFx;
@@ -1877,11 +1877,12 @@
     setPos('hc-sr04', [[58, 97], [70, 97], [82, 97], [94, 97]]);
     setPos('vs1838b-ir-receiver', [[16, 79], [32, 79], [48, 79]]);
     setPos('varistor-mov', [[56, 75], [94, 75]]);
-    setPos('xt60-connector', [[28, 112], [62, 112]]);
-    ['vl53l0x', 'vl53l1x', 'vl53l4cd'].forEach(function (s2) { var e2 = bySlug[s2]; if (e2) e2.pins.forEach(function (p) { if (p.pos) p.pos[1] = 106; }); });
+    setPos('xt60-connector', [[24, 115], [72, 115]]); // '+' = female red wire tip, '-' = male black wire tip
+    ['vl53l0x', 'vl53l1x', 'vl53l4cd'].forEach(function (s2) { var e2 = bySlug[s2]; if (e2) e2.pins.forEach(function (p, pi) { if (p.pos) { p.pos[1] = 106; p.pos[0] = [15, 44, 73, 103, 132, 161][pi]; } }); }); // hdr pitch 29.2: pad centres 15,44.2,73.4,102.6,131.8,161
     ['oled-ssd1306', 'sh1106-oled'].forEach(function (s2) { var e2 = bySlug[s2]; if (e2) e2.pins.forEach(function (p) { if (p.pos) p.pos[1] = 9; }); });
     setPos('mcp3008-adc', [[39, 26], [39, 41], [39, 57], [39, 72], [39, 88], [39, 104], [39, 119], [39, 135], [97, 135], [97, 119], [97, 104], [97, 88], [97, 72], [97, 57], [97, 41], [97, 26]]);
     if (bySlug['board-atmega328p']) bySlug['board-atmega328p'].pins.forEach(function (p) { if (p.pos) p.pos[0] = p.pos[0] < 68 ? 44 : 92; }); // DIP lead centres fx .327/.673
+    setPos('resistor', [[10, 40], [140, 40]]); setPos('diode-1n4148', [[10, 40], [140, 40]]); setPos('inductor', [[10, 40], [140, 40]]); // axial lead tips fx .065/.935 (was .1/.9: dots ~9px inside tips)
     setPos('capacitor', [[50, 86], [83, 80]]);
     setPos('transistor-2n2222', [[42, 87], [60, 87], [77, 87]]);
     setPos('pushbutton', [[26, 23], [26, 53], [94, 23], [94, 53]]);

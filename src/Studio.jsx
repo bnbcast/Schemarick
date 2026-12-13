@@ -1004,7 +1004,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     else if (beh === 'opamp') { const f2 = (v) => v == null ? '—' : v.toFixed(1) + 'V'; hud = `A:${f2(inst.state.out1)} B:${f2(inst.state.out2)}`; }
     else if (beh === 'comparator') hud = `O1:${inst.state.on1 ? '▼' : '—'} O2:${inst.state.on2 ? '▼' : '—'}`;
     else if (beh === 'shunt-regulator') hud = `K ${inst.state.vk == null ? 'flt' : inst.state.vk.toFixed(2) + 'V'}`;
-    else if (inst.slug === 'lm7805') hud = inst.state.outV == null ? 'in: flt' : `out ${inst.state.outV.toFixed(1)}V`;
+    else if (inst.slug === 'lm7805' || inst.slug === 'ams1117-33-module') hud = inst.state.outV == null ? 'in: flt' : `out ${inst.state.outV.toFixed(1)}V`;
+    else if (beh === 'motor') hud = inst.state.out1V == null ? 'driver: flt' : `OUT1 ${inst.state.out1V.toFixed(1)}V`;
+    else if (beh === 'shift' || beh === 'shift-in') hud = 'pattern ' + (inst.state.pattern != null ? String(inst.state.pattern) : 'flt');
     else if (beh === 'battery') hud = `${inst.params.chargePct || 80}% · ${(3.0 + (inst.params.chargePct || 80) / 100 * 1.2).toFixed(1)}V`;
     else if (beh === 'thermistor') hud = `${inst.params.tempC || 25}°C`;
     else if (beh === 'potentiometer') hud = `${Math.round(inst.params.wiper || 50)}%`;
