@@ -2481,19 +2481,20 @@
           var eL = famEntry(tplL, 'logic-ic-' + chip[0].toLowerCase() + '-' + k.toLowerCase() + '-' + gr.toLowerCase(),
             chip[0] + ' — ' + chip[1] + ' (' + k + ', ' + gr + ')', 'Passive Components',
             [['Device', chip[0]], ['Function', chip[1]], ['Pins', nP2], ['Package', k], ['Grade', gr]], {});
+          var pxL = /SOIC/.test(k) ? [37, 113] : /TSSOP/.test(k) ? [41, 109] : nP2 >= 20 ? [49, 101] : nP2 >= 16 ? [44, 107] : [39, 111]; // drawn icChip lead centres on the 150-wide sim (was fx 0/1 at canvas edges, up to 44px off)
           if (mapNames) {
             var halfL = nP2 / 2, pinsL2 = [], simHL = 30 + halfL * 26, artHL = Math.max(126, 32 + halfL * 16);
             for (var pi2 = 0; pi2 < halfL; pi2++) {
               var leftName = mapNames[pi2], rightName = mapNames[nP2 - 1 - pi2];
               var isPwrL = /^(GND|VCC|VDD|VSS)$/.test(leftName), isPwrR = /^(GND|VCC|VDD|VSS)$/.test(rightName);
-              pinsL2.push({ id: String(pi2 + 1), name: leftName, type: isPwrL ? 'power' : 'digital', desc: leftName === 'NC' ? 'No connect' : 'Pin ' + (pi2 + 1) + ' \u2014 ' + leftName, pos: [0, Math.round((18 + (pi2 + 0.5) * (artHL - 36) / halfL) / artHL * simHL)] });
-              pinsL2.push({ id: String(nP2 - pi2), name: rightName, type: isPwrR ? 'power' : 'digital', desc: rightName === 'NC' ? 'No connect' : 'Pin ' + (nP2 - pi2) + ' \u2014 ' + rightName, pos: [150, Math.round((18 + (pi2 + 0.5) * (artHL - 36) / halfL) / artHL * simHL)] });
+              pinsL2.push({ id: String(pi2 + 1), name: leftName, type: isPwrL ? 'power' : 'digital', desc: leftName === 'NC' ? 'No connect' : 'Pin ' + (pi2 + 1) + ' \u2014 ' + leftName, pos: [pxL[0], Math.round((18 + (pi2 + 0.5) * (artHL - 36) / halfL) / artHL * simHL)] });
+              pinsL2.push({ id: String(nP2 - pi2), name: rightName, type: isPwrR ? 'power' : 'digital', desc: rightName === 'NC' ? 'No connect' : 'Pin ' + (nP2 - pi2) + ' \u2014 ' + rightName, pos: [pxL[1], Math.round((18 + (pi2 + 0.5) * (artHL - 36) / halfL) / artHL * simHL)] });
             }
             pinsL2.sort(function (a, b) { return (+a.id) - (+b.id); });
             eL.pins = pinsL2;
           } else { // CORE165: remap inherited 74HC165 pins onto the resized 150-wide sim at drawn lead rows
             var half6 = eL.pins.length / 2, simH6 = 30 + half6 * 26, artH6 = Math.max(126, 32 + half6 * 16);
-            eL.pins = eL.pins.map(function (pp, i2) { var left6 = pp.pos && pp.pos[0] < 85; var row6 = left6 ? i2 : eL.pins.length - 1 - i2; return P([pp.id, pp.name, pp.type, pp.desc, left6 ? 0 : 150, Math.round((18 + (row6 + 0.5) * (artH6 - 36) / half6) / artH6 * simH6)]); });
+            eL.pins = eL.pins.map(function (pp, i2) { var left6 = pp.pos && pp.pos[0] < 85; var row6 = left6 ? i2 : eL.pins.length - 1 - i2; return P([pp.id, pp.name, pp.type, pp.desc, left6 ? pxL[0] : pxL[1], Math.round((18 + (row6 + 0.5) * (artH6 - 36) / half6) / artH6 * simH6)]); });
           }
           eL.voltage = voltLbl;
           eL.summary = chip[0] + ': ' + chip[1] + '. ' + voltLbl + '.';
@@ -2596,13 +2597,13 @@
     });
     /* Op-amps/comparators: per-device pinouts + sim channel params (CU opamp audit — LM741/OP07 single,
        LM324/LM339 quad-14 with power pins 4/11 and 3/12, LM311 single comparator; duals share LM358 numbering) */
-    function dipPinSet(names, simW, simH, typeFn) {
+    function dipPinSet(names, simW, simH, typeFn, px) {
       var half2 = names.length / 2, out2 = [];
       names.forEach(function (nm, i) {
         var left = i < half2;
         var rowIdx = left ? i : names.length - 1 - i;
         var y = Math.round(18 + (rowIdx + 0.5) * (simH - 36) / half2); // icChip drawn lead rows (pitch-26 drift fixed)
-        out2.push(P([String(i + 1), nm, typeFn(nm), nm + ' (pin ' + (i + 1) + ')', left ? 0 : simW, y]));
+        out2.push(P([String(i + 1), nm, typeFn(nm), nm + ' (pin ' + (i + 1) + ')', left ? px[0] : px[1], y])); // px = drawn lead centres (was 0/simW canvas edges)
       });
       return out2;
     }
@@ -2629,13 +2630,14 @@
       var pkgs2 = isQuad ? ['DIP-14', 'SOIC-14'] : ['DIP-8', 'SOIC-8'];
       var simH2 = isQuad ? 144 : 126;
       pkgs2.forEach(function (k) {
+        var pxD = isQuad ? (/SOIC/.test(k) ? [34, 103] : [35, 101]) : (/SOIC/.test(k) ? [34, 103] : [21, 115]); // drawn lead centres on the 136-wide sim
         ['Commercial', 'Industrial'].forEach(function (gr) {
           var eO = famEntry('lm358', 'opamp-' + oa[0].toLowerCase() + '-' + k.toLowerCase().replace('-', '') + '-' + gr.toLowerCase(),
             'Op-Amp ' + oa[0] + ' \u2014 ' + oa[1] + ' (' + k + ')', 'Passive Components',
             [['Device', oa[0]], ['Class', oa[1]], ['Package', k], ['Grade', gr]], {});
-          if (isSingle) eO.pins = dipPinSet(['OFFSET NULL', 'IN-', 'IN+', 'V-', oa[0] === 'OP07' ? 'NC' : 'OFFSET NULL', 'OUT', 'V+', oa[0] === 'OP07' ? 'OFFSET NULL' : 'NC'], 136, simH2, opType);
-          else if (isQuad) eO.pins = dipPinSet(['OUT1', 'IN1-', 'IN1+', 'VCC+', 'IN2+', 'IN2-', 'OUT2', 'OUT3', 'IN3-', 'IN3+', 'VCC-', 'IN4+', 'IN4-', 'OUT4'], 136, simH2, opType);
-          else eO.pins = dipPinSet(['OUT1', 'IN1-', 'IN1+', 'GND', 'IN2+', 'IN2-', 'OUT2', 'VCC'], 136, simH2, opType); // duals were inheriting LM358-core pins at x170 on a 136 sim
+          if (isSingle) eO.pins = dipPinSet(['OFFSET NULL', 'IN-', 'IN+', 'V-', oa[0] === 'OP07' ? 'NC' : 'OFFSET NULL', 'OUT', 'V+', oa[0] === 'OP07' ? 'OFFSET NULL' : 'NC'], 136, simH2, opType, pxD);
+          else if (isQuad) eO.pins = dipPinSet(['OUT1', 'IN1-', 'IN1+', 'VCC+', 'IN2+', 'IN2-', 'OUT2', 'OUT3', 'IN3-', 'IN3+', 'VCC-', 'IN4+', 'IN4-', 'OUT4'], 136, simH2, opType, pxD);
+          else eO.pins = dipPinSet(['OUT1', 'IN1-', 'IN1+', 'GND', 'IN2+', 'IN2-', 'OUT2', 'VCC'], 136, simH2, opType, pxD); // duals were inheriting LM358-core pins at x170 on a 136 sim
           eO.sim = cloneSim('lm358', 136, simH2, oa[4]);
           setIdentity(eO, oa[0] + ' op-amp (' + oa[1] + ').', oa[3], oa[0] + ' op amp datasheet');
           out.push(eO);
@@ -2649,13 +2651,14 @@
       var pkgs3 = isQuadC ? ['DIP-14', 'SOIC-14'] : ['DIP-8', 'SOIC-8'];
       var simHC = isQuadC ? 144 : 126;
       pkgs3.forEach(function (k) {
+        var pxD = isQuadC ? (/SOIC/.test(k) ? [34, 103] : [35, 101]) : (/SOIC/.test(k) ? [34, 103] : [21, 115]); // drawn lead centres on the 136-wide sim
         ['Commercial', 'Industrial'].forEach(function (gr) {
           var eC2 = famEntry('lm393', 'comparator-' + cp[0].toLowerCase() + '-' + k.toLowerCase().replace('-', '') + '-' + gr.toLowerCase(),
             'Comparator ' + cp[0] + ' \u2014 ' + cp[1] + ' (' + k + ')', 'Passive Components',
             [['Device', cp[0]], ['Class', cp[1]], ['Package', k], ['Grade', gr]], {});
-          if (isQuadC) eC2.pins = dipPinSet(['OUT-A', 'OUT-B', 'VCC', 'IN-B-', 'IN-B+', 'IN-A-', 'IN-A+', 'IN3-', 'IN3+', 'IN4-', 'IN4+', 'GND', 'OUT4', 'OUT3'], 136, simHC, opType);
-          else if (isSingleC) eC2.pins = dipPinSet(['EMIT OUT', 'IN+', 'IN-', 'VCC-', 'BALANCE', 'BAL/STROBE', 'COL OUT', 'VCC+'], 136, simHC, opType);
-          else eC2.pins = dipPinSet(['OUT1', 'IN1-', 'IN1+', 'GND', 'IN2+', 'IN2-', 'OUT2', 'VCC'], 136, simHC, opType);
+          if (isQuadC) eC2.pins = dipPinSet(['OUT-A', 'OUT-B', 'VCC', 'IN-B-', 'IN-B+', 'IN-A-', 'IN-A+', 'IN3-', 'IN3+', 'IN4-', 'IN4+', 'GND', 'OUT4', 'OUT3'], 136, simHC, opType, pxD);
+          else if (isSingleC) eC2.pins = dipPinSet(['EMIT OUT', 'IN+', 'IN-', 'VCC-', 'BALANCE', 'BAL/STROBE', 'COL OUT', 'VCC+'], 136, simHC, opType, pxD);
+          else eC2.pins = dipPinSet(['OUT1', 'IN1-', 'IN1+', 'GND', 'IN2+', 'IN2-', 'OUT2', 'VCC'], 136, simHC, opType, pxD);
           eC2.sim = cloneSim('lm393', 136, simHC, cp[4]);
           setIdentity(eC2, cp[0] + ' comparator (' + cp[1] + ', open-collector outputs).', cp[3], cp[0] + ' comparator datasheet');
           out.push(eC2);
