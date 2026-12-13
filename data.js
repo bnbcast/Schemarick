@@ -575,7 +575,7 @@
       wiringNote: 'TO-92 (flat facing you): GND, DQ, VCC. Resolution is configurable 9–12 bit — 12-bit costs 750 ms per reading.',
       pins: [['GND','GND','power','Ground',20,90],['DQ','DQ (1-Wire)','signal','Data line, 4.7 kΩ pull-up to VCC',60,90],['VDD','VDD','power','3.0–5.5 V (or parasite power)',100,90]],
       specs: [['Range','−55…+125 °C'],['Accuracy','±0.5 °C (−10…+85 °C)'],['Resolution','9–12 bit (0.0625 °C @12)'],['Conversion','≤750 ms @12-bit'],['IDs','64-bit ROM per chip'],['Supply','3.0–5.5 V']],
-      datasheet: { label: 'DS18B20 Datasheet — Analog Devices (PDF)', url: 'https://www.analog.com/media/en/technical-documentation/data-sheets/ds18b20.pdf' },
+      datasheet: { label: 'DS18B20 Programmable Resolution 1-Wire Thermometer (PDF, verified)', url: 'https://cdn-shop.adafruit.com/datasheets/DS18B20.pdf', status: 'pdf', verified: '2026-12-12' },
       sim: { behavior: 'sensor-env', w: 120, h: 105, controls: [
         { id: 'tempC', label: 'Temperature', min: -20, max: 80, def: 22, unit: '°C', step: 0.5 }], params: { tempC: 22 } } }),
 
@@ -610,7 +610,7 @@
       wiringNote: 'Chip is 3.3 V max (most breakouts add regulation). I2C address 0x53 (SA0 low) or 0x54.',
       pins: [['VCC','VCC','power','2.0–3.6 V (breakout may accept 5 V)'],['GND','GND','power','Ground'],['SCL','SCL / SCK','i2c','I2C clock or SPI clock'],['SDA','SDA / SDI','i2c','I2C data or SPI MOSI'],['CS','CS','spi','SPI chip-select (GND = I2C mode)'],['INT1','INT1','digital','Activity/tap interrupt']],
       specs: [['Axes','3 (X/Y/Z)'],['Ranges','±2/4/8/16 g'],['Resolution','13-bit full-res'],['Address','I2C 0x53/0x54'],['Supply','2.0–3.6 V']],
-      datasheet: { label: 'ADXL345 Datasheet — Analog Devices (PDF)', url: 'https://www.analog.com/media/en/technical-documentation/data-sheets/ADXL345.pdf' },
+      datasheet: { label: 'ADXL345 3-Axis Digital Accelerometer Datasheet (PDF, verified)', url: 'https://www.sparkfun.com/datasheets/Sensors/Accelerometer/ADXL345.pdf', status: 'pdf', verified: '2026-12-12' },
       sim: { behavior: 'sensor-imu', w: 140, h: 100, controls: [
         { id: 'tiltDeg', label: 'Tilt angle', min: -90, max: 90, def: 0, unit: 'deg', step: 1 },
         { id: 'spinDps', label: 'Spin rate', min: -250, max: 250, def: 0, unit: '°/s', step: 5 }], params: { tiltDeg: 0, spinDps: 0 } } }),
@@ -644,7 +644,7 @@
       wiringNote: 'Module VCC is 5 V — 3.3 V logic is borderline on some units (level-shift to be safe). Add 10 µF + 100 nF at VCC; matrix current bursts are real.',
       pins: [['VCC','VCC','power','4.5–5.5 V supply'],['GND','GND','power','Ground'],['DIN','DIN','spi','Serial data in'],['CS','CS / LOAD','spi','Latch on rising CS'],['CLK','CLK','spi','Serial clock'],['DOUT','DOUT','digital','Chain to next DIN']],
       specs: [['Drives','8-digit 7-seg or 8×8 matrix'],['Serial','16-bit words'],['Intensity','16 levels'],['Supply','4.5–5.5 V']],
-      datasheet: { label: 'MAX7219/MAX7221 Datasheet — Analog Devices (PDF)', url: 'https://www.analog.com/media/en/technical-documentation/data-sheets/max7219-max7221.pdf' },
+      datasheet: { label: 'MAX7219/MAX7221 Serially Interfaced LED Display Driver (PDF, verified)', url: 'https://cdn-shop.adafruit.com/datasheets/MAX7219.pdf', status: 'pdf', verified: '2026-12-12' },
       sim: { behavior: 'max7219', w: 170, h: 120, controls: [{ id: 'value', label: 'Displayed value', min: 0, max: 9999, def: 1234, unit: '', step: 1 }, { id: 'brightness', label: 'Intensity', min: 0, max: 15, def: 8, unit: '', step: 1 }], params: { value: 1234, brightness: 8 } } }),
 
     C({ slug: 'tm1637', name: 'TM1637 4-Digit Display Module', cat: 'Actuators & Displays', aliases: ['tm1637', '7 segment display'],
@@ -784,7 +784,7 @@
       wiringNote: '3.3 V logic on breakouts; I2C pull-ups required. The finger must cover the window firmly and still — motion and ambient light are the main failure modes. Not a medical device.',
       pins: [['VIN','VIN','power','Module 3.3–5 V (onboard regs)',0,20],['GND','GND','power','Ground',0,45],['SCL','SCL','i2c','I2C clock',0,70],['SDA','SDA','i2c','I2C data',0,95],['INT','INT','digital','Data-ready / FIFO interrupt',120,50]],
       specs: [['Channels','Red 660 nm + IR 880 nm PPG'],['Interface','I2C 0x57'],['Sample rates','50\u20133200 sps'],['FIFO','32-deep'],['Supply','VDD 1.8 V core, LED 2.8\u20135 V']],
-      datasheet: { label: 'MAX30102 Datasheet — Analog Devices (PDF)', url: 'https://www.analog.com/media/en/technical-documentation/data-sheets/MAX30102.pdf' },
+      datasheet: { label: 'MAX30102 Pulse Oximeter & Heart-Rate Sensor Datasheet (PDF, verified)', url: 'https://www.analog.com/media/en/technical-documentation/data-sheets/MAX30102.pdf', status: 'pdf', verified: '2026-12-12' },
       sim: { behavior: 'sensor-pulseox', w: 120, h: 110, controls: [{ id: 'heartRateBpm', label: 'Heart rate', min: 30, max: 220, def: 72, unit: 'bpm', step: 1 }, { id: 'spo2Pct', label: 'SpO2', min: 70, max: 100, def: 98, unit: '%', step: 1 }, { id: 'fingerPresent', label: 'Finger present', min: 0, max: 1, def: 1, unit: '', step: 1, kind: 'toggle' }], params: { heartRateBpm: 72, spo2Pct: 98, fingerPresent: 1 } } }),
 
     C({ slug: 'tcs34725', name: 'TCS34725 Color Sensor', cat: 'Sensors', aliases: ['tcs34725', 'color sensor', 'rgb sensor'],
