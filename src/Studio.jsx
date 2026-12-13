@@ -134,7 +134,7 @@ const SVG_DEFS = '<defs>' + BB_SYMBOL + HARDWARE_DEFS +
   '<filter id="sel-glow" x="-25%" y="-25%" width="150%" height="150%"><feDropShadow dx="0" dy="0" stdDeviation="3.4" flood-color="#0A84FF" flood-opacity=".95"/><feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity=".28"/></filter>' +
   '<pattern id="studio-grid" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="var(--surface-1)"/><circle cx="1.5" cy="1.5" r="1.15" fill="var(--text-3)" opacity=".28"/></pattern>' +
   '<pattern id="studio-grid-major" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#studio-grid)"/><path d="M 100 0 L 0 0 0 100" fill="none" stroke="var(--text-3)" stroke-opacity=".08" stroke-width="1"/></pattern>' +
-  '</defs><g id="cam-world"><rect x="-4000" y="-4000" width="9000" height="8000" fill="url(#studio-grid-major)"/><g id="wires-hit-layer"></g><g id="comps-layer"></g><g id="wires-layer"></g><g id="holes-layer"></g><g id="wire-ui-layer"></g></g>';
+  '</defs><g id="cam-world"><rect x="-4000" y="-4000" width="9000" height="8000" fill="url(#studio-grid-major)"/><g id="wires-hit-layer"></g><g id="comps-layer"></g><g id="wires-layer"></g><g id="holes-layer"></g><g id="wire-ui-layer"></g><g id="sel-rect-layer" pointer-events="none"></g></g>';
 
 const _studioArtCache = new Map();
 /* Quantized state fingerprint for art/DOM caches (perf audit R1): non-visual telemetry (a0v, va/vk, rpm,
@@ -207,7 +207,7 @@ function defaultPresetWireColor(pinA, pinB, idx) {
 
 export default function Studio({ presetId, addSlug, shareState, tutor, concept, onToast }) {
   const S = useRef({
-    instances: [], wires: [], selected: null, selWire: null, pendingPin: null, pendingWaypoints: [],
+    instances: [], wires: [], selected: null, selIds: new Set(), selWire: null, pendingPin: null, pendingWaypoints: [], // selIds = multi-selection set (selected mirrors it when size===1)
     running: false, simMs: 0, serial: [], plot: [], counter: 0, autoscroll: true,
     timer: null, code: '', codeTitle: '', warnings: [], presetId: '', short: false,
     nets: null, mouseXY: null, cam: { x: 0, y: 0, k: 1 }, snap: true, toolMode: 'select'
@@ -224,6 +224,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const pointersRef = useRef(new Map());
   const panRef = useRef(null);
   const pinchRef = useRef(null);
+  const selRectRef = useRef(null); // drag-select rectangle gesture state
+  const selRectElRef = useRef(null); // its <rect> DOM node
   const spaceRef = useRef(false);
   const zoomLabelRef = useRef(null);
   const labelFsRef = useRef(null);
@@ -258,6 +260,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (S.current.pendingPin) paintWires();
   };
   const [selectedId, setSelectedId] = useState(null);
+  const [selectedIds, setSelectedIds] = useState([]); // React mirror of S.selIds (re-render trigger; render derives count from S.current)
   const [runningUi, setRunningUi] = useState(false);
   const [rightTab, setRightTab] = useState('inspect'); // 'inspect' | 'code' | 'serial' | 'plot'
   const [partsOpen, setPartsOpen] = useState(() => typeof window === 'undefined' || window.innerWidth > 1060);
@@ -548,7 +551,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   }
   function loadPreset(preset) {
     const st = S.current;
-    st.instances = []; st.wires = []; st.selected = null; st.selWire = null; st.pendingPin = null; st.pendingWaypoints = [];
+    st.instances = []; st.wires = []; st.selected = null; st.selWire = null; st.selIds = new Set(); st.pendingPin = null; st.pendingWaypoints = [];
     st.serial = []; st.plot = []; st.simMs = 0; st.presetId = preset.id; st.short = false;
     st._runner = null; st._runnerSrc = undefined; st._sketchErrShown = false; st._serBuf = ''; st.sketchStopped = false; st._sketchT0 = 0; st._prevPinVolts = null;
     const idmap = {};
@@ -599,7 +602,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       onToast('Circuit file is too large or malformed (' + sourceLabel + ').');
       return false;
     }
-    st.instances = []; st.wires = []; st.counter = 0; st.simMs = 0; st.serial = []; st.plot = []; st.selWire = null; st.pendingPin = null; st.pendingWaypoints = [];
+    st.instances = []; st.wires = []; st.counter = 0; st.simMs = 0; st.serial = []; st.plot = []; st.selWire = null; st.selIds = new Set(); st.pendingPin = null; st.pendingWaypoints = [];
     st.selected = null; st.nets = null; st.warnings = []; st.short = false;
     st._runner = null; st._runnerSrc = undefined; st._sketchErrShown = false; st._serBuf = ''; st.sketchStopped = false; st._sketchT0 = 0; st._prevPinVolts = null;
     setSketchErr('');
@@ -923,7 +926,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   function compVisual(inst) {
     const st = S.current;
     const def = compDef(inst.slug), c = def.c, beh = c.sim.behavior;
-    const sel = st.selected === inst.id;
+    const sel = st.selIds ? st.selIds.has(inst.id) : st.selected === inst.id;
     const selCls = sel ? ' selected' : '';
     const bodyRx = Math.max(5, Math.min(10, Math.min(def.w, def.h) * 0.06));
     const shadowAttr = beh === 'breadboard'
@@ -1152,7 +1155,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (comps) {
       // PERF: reuse DOM nodes per instance — only changed parts get rebuilt/replaced; unchanged SVG subtrees
       // are never torn down (the old full-layer innerHTML rebuild at 10-20 Hz was the main Studio lag).
-      const sortedInst = st.instances.slice().sort((a2, b2) => (a2.id === st.selected ? 1 : 0) - (b2.id === st.selected ? 1 : 0));
+      const sortedInst = st.instances.slice().sort((a2, b2) => ((st.selIds && st.selIds.has(a2.id)) ? 1 : 0) - ((st.selIds && st.selIds.has(b2.id)) ? 1 : 0));
       const existing = new Map();
       comps.querySelectorAll('.comp-body').forEach((el) => existing.set(el.getAttribute('data-inst'), el));
       const seen = new Set();
@@ -1162,7 +1165,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       for (const inst of sortedInst) {
         seen.add(inst.id);
         const akey = quantizeStateKey(inst.state);
-        const skey = [inst.slug, inst.k, compTransform(inst), JSON.stringify(inst.params || {}), st.running ? 1 : 0, st.selected === inst.id ? 1 : 0, st.instances.length > 25 ? 1 : 0, showLabelsRef.current ? 1 : 0, labelFontSize(st.cam && st.cam.k), st.pendingPin && st.pendingPin.inst === inst.id ? st.pendingPin.pin : ''].join('|');
+        const skey = [inst.slug, inst.k, compTransform(inst), JSON.stringify(inst.params || {}), st.running ? 1 : 0, (st.selIds && st.selIds.has(inst.id)) ? 1 : 0, st.instances.length > 25 ? 1 : 0, showLabelsRef.current ? 1 : 0, labelFontSize(st.cam && st.cam.k), st.pendingPin && st.pendingPin.inst === inst.id ? st.pendingPin.pin : ''].join('|');
         const key = skey + '|' + akey;
         const cached = _compNodeCache.get(inst.id);
         let el = existing.get(inst.id);
@@ -1212,7 +1215,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const setHtml = (h) => { if (el._lastHtml !== h) { el.innerHTML = h; el._lastHtml = h; } };
     const st = S.current;
     const inst = instById(st.selected);
-    if (!inst || !st.nets) { setHtml(''); return; }
+    if (!inst || !st.nets || (st.selIds && st.selIds.size > 1)) { setHtml(''); return; } // pin volts are single-part only
     const def = compDef(inst.slug);
     if (inst.slug === 'breadboard-830') {
       const seen = [], rows = [];
@@ -1314,12 +1317,28 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (S.current.running) startSim(next);
     onToast('Simulation speed: ' + next + '×');
   }
-  function selectInstance(id) {
-    S.current.selected = id;
-    if (id) S.current.selWire = null;
-    setSelectedId(id);
+  function setSelection(ids) {
+    const st = S.current;
+    const u = [...new Set((ids || []).filter((id) => instById(id)))];
+    st.selIds = new Set(u);
+    st.selected = u.length === 1 ? u[0] : null; // legacy single readers no-op safely in multi mode
+    if (u.length) st.selWire = null;
+    setSelectedIds(u); setSelectedId(st.selected);
     paintDynamic();
   }
+  function toggleSelection(id) { const s = new Set(S.current.selIds || []); if (s.has(id)) s.delete(id); else s.add(id); setSelection([...s]); }
+  function clearSelection() { setSelection([]); }
+  function selectInstance(id) { setSelection(id ? [id] : []); }
+  function showSelRect(r) {
+    const svg = svgRef.current; if (!svg) return;
+    const layer = svg.querySelector('#sel-rect-layer'); if (!layer) return;
+    let el = selRectElRef.current;
+    if (!el || !layer.contains(el)) { el = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); el.setAttribute('class', 'sel-rect'); selRectElRef.current = el; }
+    el.setAttribute('x', r.x0); el.setAttribute('y', r.y0); el.setAttribute('width', Math.max(0, r.x1 - r.x0)); el.setAttribute('height', Math.max(0, r.y1 - r.y0));
+    if (el.parentNode !== layer) layer.appendChild(el);
+    el.style.display = '';
+  }
+  function hideSelRect() { if (selRectElRef.current) selRectElRef.current.style.display = 'none'; }
 
   /* ---------- silky 120fps GPU-composited camera ---------- */
   function markCamMoving() {
@@ -1518,11 +1537,11 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     } catch (e) {}
     const comps = mm.querySelector('#mm-comps'); const wires = mm.querySelector('#mm-wires');
     // PERF: minimap geometry only changes with layout/selection — skip DOM rebuilds on plain sim ticks.
-    const mmSig = st2.selected + '|' + st2.instances.map((i) => i.id + ',' + i.slug + ',' + i.x + ',' + i.y + ',' + (i.rot || 0)).join(';') + '||' + st2.wires.map((w) => w.a.inst + ':' + w.a.pin + '>' + w.b.inst + ':' + w.b.pin + ':' + (w.color || '') + ':' + (w.waypoints ? w.waypoints.map((p) => p[0] + ',' + p[1]).join('/') : '')).join(';');
+    const mmSig = (st2.selIds ? [...st2.selIds].sort().join(',') : st2.selected) + '|' + st2.instances.map((i) => i.id + ',' + i.slug + ',' + i.x + ',' + i.y + ',' + (i.rot || 0)).join(';') + '||' + st2.wires.map((w) => w.a.inst + ':' + w.a.pin + '>' + w.b.inst + ':' + w.b.pin + ':' + (w.color || '') + ':' + (w.waypoints ? w.waypoints.map((p) => p[0] + ',' + p[1]).join('/') : '')).join(';');
     if (mm._sig === mmSig && comps && wires) return;
     mm._sig = mmSig;
     if (comps) comps.innerHTML = st2.instances.map((i) => {
-      const d = effDims(i); const sel = st2.selected === i.id;
+      const d = effDims(i); const sel = st2.selIds ? st2.selIds.has(i.id) : st2.selected === i.id;
       const fill = pcbFillOf(bySlug.get(i.slug)) || 'var(--surface-2)';
       return `<rect x="${i.x}" y="${i.y}" width="${d.w}" height="${d.h}" rx="12" fill="${fill}" stroke="${sel ? '#fff' : 'rgba(255,255,255,.35)'}" stroke-width="1.5" vector-effect="non-scaling-stroke" opacity="0.92" pointer-events="none"/>`;
     }).join('');
@@ -1672,6 +1691,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       const typing = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || (ae && ae.isContentEditable);
       if (e.key === 'Escape') {
         setFileMenuOpen(false); setZoomMenuOpen(false); setCtxMenu(null);
+        if (selRectRef.current) { selRectRef.current = null; hideSelRect(); return; } // cancel drag-select (selection untouched)
         if (S.current.pendingPin) { cancelWiring(); return; }
       }
       if (e.code === 'Space' && !typing && tag !== 'BUTTON' && !(ae && ae.classList && ae.classList.contains && (ae.classList.contains('pin') || ae.classList.contains('comp-body')))) {
@@ -1681,6 +1701,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       if (typing) return;
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'a') { e.preventDefault(); setSelection(S.current.instances.map((i) => i.id)); return; } // select all parts (typing guard above keeps editor Ctrl+A native)
       if (e.key === 'v' || e.key === 'V') { switchTool('select'); return; }
       if (e.key === 'h' || e.key === 'H') { switchTool('pan'); return; }
       if (e.key === 'b' || e.key === 'B') { switchTool(S.current.toolMode === 'hole' ? 'select' : 'hole'); return; }
@@ -1699,14 +1720,16 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         else cancelWiring();
         return;
       }
-      if (st.selWire != null && st.wires[st.selWire]) {
+      if (st.selIds && st.selIds.size > 1) {
+        deleteInstances([...st.selIds]);
+      } else if (st.selWire != null && st.wires[st.selWire]) {
         deleteWireByIdx(st.selWire);
       } else if (st.selected) {
         deleteInstanceById(st.selected);
       }
     };
     const onKeyUp = (e) => { if (e.code === 'Space') spaceRef.current = false; };
-    const onBlur = () => { spaceRef.current = false; pointersRef.current.clear(); pinchRef.current = null; panRef.current = null; dragRef.current = null; cpDragRef.current = null; setCtxMenu(null); };
+    const onBlur = () => { spaceRef.current = false; pointersRef.current.clear(); pinchRef.current = null; panRef.current = null; dragRef.current = null; cpDragRef.current = null; selRectRef.current = null; hideSelRect(); setCtxMenu(null); };
     const onWinPointerEnd = (e) => { pointersRef.current.delete(e.pointerId); if (mmDragRef.current === e.pointerId) mmDragRef.current = null; };
     document.addEventListener('keydown', onKey);
     document.addEventListener('keyup', onKeyUp);
@@ -1772,7 +1795,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     pushUndo();
     wps.splice(bestIdx, 0, pt);
     w.waypoints = wps;
-    st.selWire = wi; st.selected = null; setSelectedId(null);
+    st.selWire = wi; st.selected = null; st.selIds = new Set(); setSelectedId(null); setSelectedIds([]);
     paintDynamic(); paintMinimap(); scheduleAutosave(false); setBump((b) => b + 1);
     onToast('Checkpoint added — drag handle to adjust.');
   }
@@ -1810,10 +1833,24 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     pushUndo();
     st.instances = st.instances.filter((i) => i.id !== id);
     st.wires = st.wires.filter((w) => w.a.inst !== id && w.b.inst !== id);
-    if (st.selected === id) { st.selected = null; setSelectedId(null); }
+    if (st.selected === id) { st.selected = null; st.selIds = new Set(); setSelectedId(null); setSelectedIds([]); }
     if (st.pendingPin && st.pendingPin.inst === id) { st.pendingPin = null; st.pendingWaypoints = []; }
     st.selWire = null;
     tick(false); setBump((b) => b + 1); onToast('Part deleted — ⌘Z to undo.');
+  }
+  function deleteInstances(ids) {
+    const st = S.current;
+    const set = new Set((ids || []).filter((id) => instById(id)));
+    if (!set.size) return;
+    pushUndo(); // exactly ONE snapshot — one Ctrl+Z restores everything
+    const wBefore = st.wires.length;
+    st.instances = st.instances.filter((i) => !set.has(i.id));
+    st.wires = st.wires.filter((w) => !set.has(w.a.inst) && !set.has(w.b.inst));
+    if (st.pendingPin && set.has(st.pendingPin.inst)) { st.pendingPin = null; st.pendingWaypoints = []; }
+    st.selWire = null;
+    clearSelection();
+    tick(false); scheduleAutosave(true); setBump((b) => b + 1);
+    onToast('Deleted ' + set.size + ' parts (' + (wBefore - st.wires.length) + ' wires) — ⌘Z to undo.');
   }
   function duplicateInstanceById(id) {
     const inst = instById(id); if (!inst) return;
@@ -1952,7 +1989,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       return;
     }
     const wireEl = e.target.closest('.wire-hit, .wire');
-    if (wireEl) { st.selWire = +wireEl.getAttribute('data-wire'); st.selected = null; setSelectedId(null); paintDynamic(); setBump((b) => b + 1); return; }
+    if (wireEl) { st.selWire = +wireEl.getAttribute('data-wire'); st.selected = null; st.selIds = new Set(); setSelectedId(null); setSelectedIds([]); paintDynamic(); setBump((b) => b + 1); return; }
     const compEl = e.target.closest('.comp-body');
     if (compEl) {
       const id = compEl.getAttribute('data-inst'); const inst = instById(id);
@@ -1961,9 +1998,16 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         const hole = L.bbNearestHole(pt0[0] - inst.x, pt0[1] - inst.y, Math.max(8, 12 / worldPerPx()));
         if (hole && (st.toolMode === 'hole' || e.altKey)) { selectInstance(id); togglePin(id, hole); return; }
       }
+      if (e.shiftKey) { toggleSelection(id); return; } // shift-click toggles membership, no drag
       selectInstance(id);
       const pt = svgPoint(e);
       dragRef.current = { id, dx: pt[0] - inst.x, dy: pt[1] - inst.y, pointerId: e.pointerId, moved: false, startX: pt[0], startY: pt[1], snapshot: snapshotCircuit(), el: compEl }; // cache node: was querySelector per move
+      return;
+    }
+    if (st.toolMode === 'select') { // drag on empty canvas = rubber-band select (pan still via space/middle/hand tool)
+      const wp0 = svgPoint(e);
+      selRectRef.current = { pointerId: e.pointerId, x0: wp0[0], y0: wp0[1], sx: e.clientX, sy: e.clientY, additive: !!e.shiftKey, base: [...(st.selIds || [])], moved: false };
+      showSelRect({ x0: wp0[0], y0: wp0[1], x1: wp0[0], y1: wp0[1] });
       return;
     }
     panRef.current = { pointerId: e.pointerId, lastX: e.clientX, lastY: e.clientY, sx: e.clientX, sy: e.clientY, moved: false, bg: true };
@@ -1983,6 +2027,12 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       return;
     }
     st.mouseXY = svgPoint(e);
+    const sr = selRectRef.current;
+    if (sr && e.pointerId === sr.pointerId) {
+      if (!sr.moved && Math.hypot(e.clientX - sr.sx, e.clientY - sr.sy) > 4) sr.moved = true;
+      if (sr.moved) showSelRect({ x0: Math.min(sr.x0, st.mouseXY[0]), y0: Math.min(sr.y0, st.mouseXY[1]), x1: Math.max(sr.x0, st.mouseXY[0]), y1: Math.max(sr.y0, st.mouseXY[1]) });
+      return;
+    }
     const pan = panRef.current;
     if (pan && e.pointerId === pan.pointerId) {
       if (pan.rightClick && !pan.moved) {
@@ -2066,7 +2116,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const st = S.current;
     if (e && e.pointerId != null) pointersRef.current.delete(e.pointerId);
     if (pinchRef.current && pointersRef.current.size < 2) {
-      pinchRef.current = null; dragRef.current = null; cpDragRef.current = null;
+      pinchRef.current = null; dragRef.current = null; cpDragRef.current = null; selRectRef.current = null; hideSelRect();
       const survivor = [...pointersRef.current.entries()][0];
       panRef.current = survivor ? { pointerId: survivor[0], lastX: survivor[1].x, lastY: survivor[1].y, sx: survivor[1].x, sy: survivor[1].y, moved: true, bg: false } : null;
       maybeRepaintLabels(); paintWires(); return; // pinch ended: counter-scale labels once
@@ -2076,15 +2126,26 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       if (cpd.moved && cpd.snapshot) { pushUndo(cpd.snapshot); paintMinimap(); scheduleAutosave(false); }
       cpDragRef.current = null; return;
     }
+    const sr2 = selRectRef.current;
+    if (sr2 && (!e || e.pointerId == null || e.pointerId === sr2.pointerId)) {
+      selRectRef.current = null; hideSelRect();
+      if (sr2.moved) {
+        const cur = st.mouseXY || [sr2.x0, sr2.y0];
+        const rx0 = Math.min(sr2.x0, cur[0]), ry0 = Math.min(sr2.y0, cur[1]), rx1 = Math.max(sr2.x0, cur[0]), ry1 = Math.max(sr2.y0, cur[1]);
+        const inRect = st.instances.filter((i) => { const d = effDims(i); return i.x < rx1 && i.x + d.w > rx0 && i.y < ry1 && i.y + d.h > ry0; }).map((i) => i.id);
+        setSelection(sr2.additive ? [...new Set([...sr2.base, ...inRect])] : inRect);
+      } else if (!sr2.additive) clearSelection();
+      return;
+    }
     const pan = panRef.current;
     if (pan && (!e || e.pointerId == null || e.pointerId === pan.pointerId)) {
       if (pan.rightClick && !pan.moved) {
         const hit = pan.hit;
         if (hit.kind === 'comp') selectInstance(hit.instId);
-        else if (hit.kind === 'wire' || hit.kind === 'cp') { st.selWire = hit.wireIdx; st.selected = null; setSelectedId(null); paintDynamic(); setBump((b) => b + 1); }
+        else if (hit.kind === 'wire' || hit.kind === 'cp') { st.selWire = hit.wireIdx; st.selected = null; st.selIds = new Set(); setSelectedId(null); setSelectedIds([]); paintDynamic(); setBump((b) => b + 1); }
         openContextMenuAt(pan.sx, pan.sy, hit);
       } else if (pan.bg && !pan.moved) {
-        st.selected = null; st.selWire = null; setSelectedId(null); paintDynamic(); setBump((b) => b + 1);
+        st.selected = null; st.selIds = new Set(); st.selWire = null; setSelectedId(null); setSelectedIds([]); paintDynamic(); setBump((b) => b + 1);
       }
       panRef.current = null; return;
     }
@@ -2112,7 +2173,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const compEl = e.target.closest && e.target.closest('.comp-body');
     if (e.key === 'Enter' || e.key === ' ') {
       if (pinEl) { togglePin(pinEl.getAttribute('data-pin-inst'), pinEl.getAttribute('data-pin-id')); e.preventDefault(); return; }
-      if (wireEl) { S.current.selWire = +wireEl.getAttribute('data-wire'); S.current.selected = null; setSelectedId(null); paintWires(); setBump((b) => b + 1); e.preventDefault(); return; }
+      if (wireEl) { S.current.selWire = +wireEl.getAttribute('data-wire'); S.current.selected = null; S.current.selIds = new Set(); setSelectedId(null); setSelectedIds([]); paintWires(); setBump((b) => b + 1); e.preventDefault(); return; }
       if (compEl) { selectInstance(compEl.getAttribute('data-inst')); e.preventDefault(); return; }
     }
     const partId = pinEl ? pinEl.getAttribute('data-pin-inst') : compEl ? compEl.getAttribute('data-inst') : null;
@@ -2198,7 +2259,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   function clearBlankCanvas() {
     pushUndo(); stopSim();
     const st2 = S.current;
-    st2.instances = []; st2.wires = []; st2.selected = null; st2.selWire = null; st2.pendingPin = null; st2.pendingWaypoints = [];
+    st2.instances = []; st2.wires = []; st2.selected = null; st2.selIds = new Set(); st2.selWire = null; st2.pendingPin = null; st2.pendingWaypoints = [];
     st2.serial = []; st2.plot = []; st2.simMs = 0; st2.warnings = []; st2.short = false;
     setSelectedId(null); tick(false); setBump((b) => b + 1);
     onToast('New blank canvas ready — drag parts from Library.');
@@ -2207,6 +2268,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   /* ---------- derived selection state ---------- */
   const st = S.current;
   const selInst = selectedId ? instById(selectedId) : null;
+  const selCount = st.selIds ? st.selIds.size : 0; const isMulti = selCount > 1;
   const selDef = selInst ? compDef(selInst.slug) : null;
   const selWireObj = st.selWire != null ? st.wires[st.selWire] : null;
   const selWireA = selWireObj ? instById(selWireObj.a.inst) : null;
@@ -2222,12 +2284,13 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   void bump;
 
   function deleteSelectedPart() {
+    if (S.current.selIds && S.current.selIds.size > 1) { deleteInstances([...S.current.selIds]); return; }
     if (!selInst) return;
     const id = selInst.id;
     pushUndo();
     S.current.instances = S.current.instances.filter((i) => i.id !== id);
     S.current.wires = S.current.wires.filter((w) => w.a.inst !== id && w.b.inst !== id);
-    S.current.selected = null; setSelectedId(null);
+    S.current.selected = null; S.current.selIds = new Set(); setSelectedId(null); setSelectedIds([]);
     tick(false); onToast('Part deleted — ⌘Z to undo.');
   }
   function duplicateSelectedPart() {
@@ -2246,7 +2309,16 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   /* ---------- right sidebar tab contents ---------- */
   const inspectorBody = (
     <div className="right-pane inspector">
-      {selWireObj ? (
+      {isMulti ? (
+        <div className="mac-insp-card">
+          <h3>{selCount} parts selected</h3>
+          <p className="small muted" style={{ margin: '4px 0 10px' }}>{st.instances.filter((i) => st.selIds.has(i.id)).map((i) => i.k).join(', ')}</p>
+          <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+            <button className="btn btn-sm btn-danger" onClick={() => deleteInstances([...st.selIds])}><Icon name="trash" size={13} /> Delete all</button>
+            <button className="btn btn-sm" onClick={clearSelection}>Clear</button>
+          </div>
+        </div>
+      ) : selWireObj ? (
         <div className="mac-insp-card">
           <div className="insp-title-row">
             <h3>Selected Wire</h3>
@@ -2884,7 +2956,14 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                   <button className="ctx-btn danger" onClick={() => cancelWiring(true)}>Cancel</button>
                 </div>
               );
-            })() : selInst && selDef ? (
+            })() : isMulti ? (
+              <div className="studio-ctx-bar" role="toolbar" aria-label="Multiple parts selected">
+                <span className="ctx-title">{selCount} parts</span>
+                <span className="ctx-div" aria-hidden="true" />
+                <button className="ctx-btn danger" title="Delete all selected (Del)" onClick={() => deleteInstances([...st.selIds])}><Icon name="trash" size={12} /> Delete all</button>
+                <button className="ctx-btn" onClick={clearSelection}>Clear</button>
+              </div>
+            ) : selInst && selDef ? (
               <div className="studio-ctx-bar" role="toolbar" aria-label="Selected part actions">
                 <span className="ctx-title">{selDef.c.name}</span>
                 <span className="ctx-ref mono">{selInst.k}</span>
@@ -3010,7 +3089,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                         <Icon name="reset" size={13} /><span>Reset Route ({wpCnt})</span>
                       </button>
                     )}
-                    <button type="button" role="menuitem" className="ctx-menu-item" onClick={() => runCtx(() => { st.selWire = ctxMenu.wireIdx; st.selected = null; setSelectedId(null); setRightOpen(true); setRightTab('inspect'); paintDynamic(); setBump((b) => b + 1); })}>
+                    <button type="button" role="menuitem" className="ctx-menu-item" onClick={() => runCtx(() => { st.selWire = ctxMenu.wireIdx; st.selected = null; st.selIds = new Set(); setSelectedId(null); setSelectedIds([]); setRightOpen(true); setRightTab('inspect'); paintDynamic(); setBump((b) => b + 1); })}>
                       <Icon name="sliders" size={13} /><span>Inspect Wire</span>
                     </button>
                     <div className="ctx-menu-div" />

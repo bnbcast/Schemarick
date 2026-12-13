@@ -176,6 +176,7 @@ main{flex:1;min-width:0;overflow-y:auto;scroll-behavior:smooth;position:relative
 .pinout-wrap{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
 .pin-scroll{overflow-x:auto;max-width:100%}
 .pin-hit{cursor:pointer}
+.sel-rect{fill:rgba(10,132,255,.13);stroke:#0A84FF;stroke-width:1.5}
 .pin-hit:hover circle,.pin-hit.hl circle{stroke:var(--accent-bright);stroke-width:2.5}
 /* mini sim widget */
 .ctl-row{display:grid;grid-template-columns:170px 1fr 110px;gap:12px;align-items:center;margin:10px 0;font-size:13px}
