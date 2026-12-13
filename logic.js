@@ -233,9 +233,9 @@
 
   /* ---- MB-102 breadboard model (AK spec): 630 terminal + 200 rail holes, 134 strips ---- */
   var BB_COL_Y = { a: 62, b: 75, c: 88, d: 101, e: 114, f: 153, g: 166, h: 179, i: 192, j: 205 };
-  var BB_RAIL_Y = { t: { p: 33, m: 20 }, b: { p: 234, m: 247 } };
+  var BB_RAIL_Y = { t: { p: 20, m: 33 }, b: { p: 234, m: 247 } }; // CU18: red/+ is OUTER on top (blue/- inner, adjacent a-e); bottom mirrored (+ inner/red adjacent f-j)
   var BB_W = 864, BB_H = 264;
-  function bbX(n) { return 40 + (n - 1) * 13; }
+  function bbX(n) { return 26 + (n - 1) * 13; } // symmetric margins: col63 at x832, ~26-32px both ends
   function bbParseHole(id) {
     if (typeof id !== 'string') return null;
     var m = id.match(/^([a-j])(\d{1,2})$/);

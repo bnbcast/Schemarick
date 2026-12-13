@@ -544,10 +544,10 @@
       lead: 'The **TP4056** module charges a single Li-ion cell from 5 V USB: constant-current up to ~1 A, then constant-voltage at 4.20 V, with termination at C/10. Modules add DW01A protection FETs on the OUT terminals.',
       how: 'Charge current I ≈ 1200/Rprog(kΩ) mA (1 kΩ ≈ 1 A). Pins: TEMP, PROG, GND, VCC, BAT, STDBY (green, done), CHRG (red, charging, open-drain), CE. Trickle below 2.95 V, recharge at ~4.05 V.',
       wiringNote: 'Load on OUT± while charging can starve termination (system current ≤ charge current). Load on BAT± bypasses protection — use a power-path charger for charge-and-run designs.',
-      pins: [['VCC','VCC (IN+)','power','USB 5 V in'],['BAT+','BAT+','power','Cell positive side'],['BAT-','BAT-','power','Cell negative side'],['OUT+','OUT+','power','Protected output +'],['OUT-','OUT-','power','Protected output −'],['GND','GND','power','Ground']],
+      pins: [['IN+','IN+','power','USB input + (5 V)',23,25],['IN-','IN-','power','USB input ground',23,97],['B+','B+','power','Battery + (protected side)',167,49],['B-','B-','power','Battery -',167,73],['OUT+','OUT+','power','Protected output +',167,25],['OUT-','OUT-','power','Protected output ground',167,97]],
       specs: [['Input','4.0–8.0 V (5 V USB typ)'],['Charge','CC-CV 4.2 V ±1 %'],['Current','set by Rprog, ≤1 A'],['Protection','DW01A + FS8205 (module)']],
       datasheet: { label: 'TP4056 datasheet search', url: dk('TP4056 datasheet') },
-      sim: { behavior: 'charger', w: 150, h: 110, controls: [
+      sim: { behavior: 'charger', w: 180, h: 122, controls: [
         { id: 'cellPct', label: 'Cell charge', min: 0, max: 100, def: 35, unit: '%', step: 1 },
         { id: 'inputV', label: 'USB input', min: 0, max: 8, def: 5, unit: 'V', step: 0.1 }], params: { cellPct: 35, inputV: 5 } } }),
 
@@ -1254,27 +1254,33 @@
 
     /* Crystals: 16 freq × 3 load × 2 pkg = 96 (template via ne555 pins trimmed at render by familySlug fallback) */
     [4000000, 8000000, 12000000, 16000000, 20000000, 25000000, 32768, 11059200, 14318000, 18432000, 24000000, 32000000, 40000000, 48000000].forEach(function (hz) {
+      if (hz === 32768) return; // 32.768kHz tuning-fork crystals are not HC49/5032 parts
       [12, 18, 20].forEach(function (cl) {
         ['HC49', 'SMD 5032'].forEach(function (k) {
           var lbl = hz >= 1000000 ? (hz / 1000000) + ' MHz' : hz >= 1000 ? (hz / 1000) + ' kHz' : hz + ' Hz';
           var e = famEntry('ne555', 'crystal-' + hz + 'hz-' + cl + 'pf-' + L.slugify(k),
             'Crystal ' + lbl + ' ' + cl + 'pF ' + k, 'Passive Components',
             [['Frequency', lbl], ['Load capacitance', cl + ' pF'], ['Package', k]], { hz: hz });
-          e.pins = [{ id: '1', name: 'XTAL1', type: 'signal', desc: 'Crystal terminal 1', pos: [20, 40] }, { id: '2', name: 'XTAL2', type: 'signal', desc: 'Crystal terminal 2', pos: [100, 40] }, { id: 'G', name: 'GND (case)', type: 'power', desc: 'Case ground if grounded', pos: [60, 80] }];
+          e.pins = [{ id: '1', name: 'XTAL1', type: 'signal', desc: 'Crystal terminal 1', pos: [20, 40] }, { id: '2', name: 'XTAL2', type: 'signal', desc: 'Crystal terminal 2', pos: [100, 40] }];
           e.sim = { behavior: 'none', controls: [], w: 120, h: 100 };
           out.push(e);
         });
       });
     });
 
-    /* Fuses: 10 ratings × 2 trip × 3 pkg = 60 */
-    ['100mA', '250mA', '500mA', '1A', '2A', '3.15A', '5A', '6.3A', '10A', '15A'].forEach(function (r) {
-      ['Fast-acting', 'Slow-blow'].forEach(function (t) {
-        ['5×20mm cartridge', 'Blade ATO', 'SMD'].forEach(function (k) {
+    /* Fuses: per-package allow-lists — cartridge IEC ratings fast+slow, blade ATO whole-amps fast only, SMD chip fuses */
+    [['5×20mm cartridge', ['100mA','250mA','500mA','1A','2A','3.15A','5A','6.3A','10A','15A'], ['Fast-acting','Slow-blow']],
+     ['Blade ATO', ['1A','2A','3A','4A','5A','7.5A','10A','15A','20A','25A','30A','40A'], ['Fast-acting']],
+     ['SMD', ['100mA','250mA','500mA','1A','2A','3.15A','5A','6.3A'], ['Fast-acting','Slow-blow']]].forEach(function (fp) {
+      fp[1].forEach(function (r) {
+        fp[2].forEach(function (t) {
+          var k = fp[0];
           var e = famEntry('resistor', 'fuse-' + r.toLowerCase().replace('.', '') + '-' + t.split('-')[0].toLowerCase() + '-' + L.slugify(k),
             'Fuse ' + r + ' ' + t + ' ' + k, 'Passive Components',
             [['Rating', r], ['Trip', t], ['Package', k]], {});
-          e.pins = [{ id: '1', name: 'Terminal 1', type: 'power', desc: 'In series with the protected rail', pos: [15, 40] }, { id: '2', name: 'Terminal 2', type: 'power', desc: 'To load', pos: [135, 40] }];
+          e.pins = k === 'Blade ATO'
+            ? [{ id: '1', name: 'Blade 1', type: 'power', desc: 'In series with the protected rail', pos: [70, 75] }, { id: '2', name: 'Blade 2', type: 'power', desc: 'To load', pos: [140, 75] }]
+            : [{ id: '1', name: 'Terminal 1', type: 'power', desc: 'In series with the protected rail', pos: [15, 40] }, { id: '2', name: 'Terminal 2', type: 'power', desc: 'To load', pos: [135, 40] }];
           e.sim = { behavior: 'none', controls: [], w: 150, h: 80 };
           out.push(e);
         });

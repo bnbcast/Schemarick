@@ -90,10 +90,19 @@ function codeHTML(code) {
   return out;
 }
 
-const BB_HOLE_D = L.bbAllHoles().map((id) => { const p = L.bbHolePos(id); return `M${p[0] - 3} ${p[1] - 3}h6v6h-6Z`; }).join('');
-const BB_LETTERS = 'abcdefghij'.split('').map((ch) => `<text x="20" y="${L.BB_COL_Y[ch] + 3}" text-anchor="middle" font-size="9" font-weight="700" fill="#55555A">${ch}</text>`).join('');
-const BB_NUMBERS = [1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 63].map((n) => `<text x="${40 + (n - 1) * 13}" y="138" text-anchor="middle" font-size="8" fill="#55555A">${n}</text>`).join('');
-const BB_SYMBOL = `<symbol id="bb102-static" viewBox="0 0 864 264"><rect x="2" y="2" width="860" height="260" rx="14" fill="#E9EBEF" stroke="#C7CAD1"/><rect x="18" y="8" width="828" height="10" rx="5" fill="#DEE1E7"/><rect x="18" y="21" width="828" height="10" rx="5" fill="#DEE1E7"/><rect x="18" y="228" width="828" height="10" rx="5" fill="#DEE1E7"/><rect x="18" y="241" width="828" height="10" rx="5" fill="#DEE1E7"/><rect x="30" y="120" width="816" height="22" rx="6" fill="#DFE2E8"/>${BB_LETTERS}${BB_NUMBERS}<text x="24" y="36" font-size="11" font-weight="800" fill="#C2241F">+</text><text x="24" y="23" font-size="11" font-weight="800" fill="#1D4FB8">−</text><text x="24" y="237" font-size="11" font-weight="800" fill="#C2241F">+</text><text x="24" y="250" font-size="11" font-weight="800" fill="#1D4FB8">−</text><text x="840" y="14" text-anchor="end" font-size="8" fill="#9A9EA8">MB-102 · 830</text><line x1="358.5" y1="42" x2="358.5" y2="222" stroke="#C9CDD4" stroke-width="1" stroke-dasharray="3 4"/><line x1="358.5" y1="14" x2="358.5" y2="39" stroke="#C2241F" stroke-width="1.6" stroke-dasharray="2.5 2"/><line x1="358.5" y1="228" x2="358.5" y2="253" stroke="#C2241F" stroke-width="1.6" stroke-dasharray="2.5 2"/><text x="358.5" y="11" text-anchor="middle" font-size="7" font-weight="700" letter-spacing="1.2" fill="#C2241F">SPLIT</text><path d="${BB_HOLE_D}" fill="#26282E" pointer-events="none"/></symbol>`;
+const BB_HOLE_D = L.bbAllHoles().map((id) => { const p = L.bbHolePos(id); return `M${p[0] - 3} ${p[1]}a3 3 0 1 1 6 0a3 3 0 1 1 -6 0`; }).join('');
+const BB_LETTER_COL = (x) => 'abcdefghij'.split('').map((ch) => `<text x="${x}" y="${L.BB_COL_Y[ch] + 3}" text-anchor="middle" font-size="9" font-weight="700" fill="#55555A">${ch}</text>`).join('');
+const BB_LETTERS = BB_LETTER_COL(13) + BB_LETTER_COL(851);
+// Numbers in OUTER margins of each terminal half, printed twice (CU18) — top set between blue line and row a, bottom set between row j and red line
+const BB_NUMBER_SET = (y) => [1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 63].map((n) => `<text x="${L.bbHolePos('a' + n)[0]}" y="${y}" text-anchor="middle" font-size="8" fill="#55555A">${n}</text>`).join('');
+const BB_NUMBERS = BB_NUMBER_SET(54) + BB_NUMBER_SET(220);
+// Red/blue rail lines framing the row pairs, broken at the split (hole25 x338 | hole26 x351), ending before the +/- signs at both ends
+const BB_RAIL_LINES = [[11, '#C2241F'], [42, '#1D6FD1'], [225, '#C2241F'], [256, '#1D6FD1']].map(([y, col]) =>
+  `<line x1="32" y1="${y}" x2="336" y2="${y}" stroke="${col}" stroke-width="2"/><line x1="353" y1="${y}" x2="688" y2="${y}" stroke="${col}" stroke-width="2"/>`).join('');
+const BB_SIGNS = [18, 696].map((x) =>
+  `<text x="${x}" y="23" font-size="11" font-weight="800" fill="#C2241F">+</text><text x="${x}" y="36" font-size="11" font-weight="800" fill="#1D6FD1">−</text>` +
+  `<text x="${x}" y="237" font-size="11" font-weight="800" fill="#C2241F">+</text><text x="${x}" y="250" font-size="11" font-weight="800" fill="#1D6FD1">−</text>`).join('');
+const BB_SYMBOL = `<symbol id="bb102-static" viewBox="0 0 864 264"><rect x="2" y="2" width="860" height="260" rx="14" fill="#E9EBEF" stroke="#C7CAD1"/><rect x="30" y="120" width="816" height="22" rx="6" fill="#DFE2E8"/>${BB_RAIL_LINES}${BB_LETTERS}${BB_NUMBERS}${BB_SIGNS}<text x="856" y="14" text-anchor="end" font-size="8" fill="#9A9EA8">MB-102 · 830</text><path d="${BB_HOLE_D}" fill="#26282E" pointer-events="none"/></symbol>`;
 const SVG_DEFS = '<defs>' + BB_SYMBOL + HARDWARE_DEFS +
   [['Red', '#ff453a'], ['Green', '#30d158'], ['Blue', '#0a84ff'], ['Amber', '#ff9f0a'], ['Purple', '#bf5af2'], ['White', '#ffffff']].map(([n, c]) =>
     `<radialGradient id="glow${n}"><stop offset="0%" stop-color="${c}" stop-opacity=".9"/><stop offset="100%" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join('') +

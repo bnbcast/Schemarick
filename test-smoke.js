@@ -232,11 +232,11 @@ t('breadboard model: census + strips', () => {
 });
 t('breadboard model: parse rejects + positions + nearest', () => {
   ['a0', 'a64', 'k1', 'tpb26', 'tpa0', '+', 'a01'].forEach((h) => assert.equal(L.bbParseHole(h), null, h));
-  assert.deepEqual(L.bbHolePos('a1'), [40, 62]);
-  assert.deepEqual(L.bbHolePos('a2'), [53, 62]);
-  assert.deepEqual(L.bbHolePos('f17'), [40 + 16 * 13, 153]);
-  assert.deepEqual(L.bbHolePos('tpa1'), [40, 33]);
-  assert.deepEqual(L.bbHolePos('tpb1'), [40 + 25 * 13, 33]);
+  assert.deepEqual(L.bbHolePos('a1'), [26, 62]);
+  assert.deepEqual(L.bbHolePos('a2'), [39, 62]);
+  assert.deepEqual(L.bbHolePos('f17'), [26 + 16 * 13, 153]);
+  assert.deepEqual(L.bbHolePos('tpa1'), [26, 20]); // CU18: top + rail is OUTER row (y20), - inner (y33)
+  assert.deepEqual(L.bbHolePos('tpb1'), [26 + 25 * 13, 20]);
   assert.equal(L.bbLegacyPin('+'), 'tpa1');
   const c17 = L.bbHolePos('c17');
   assert.equal(L.bbNearestHole(c17[0], c17[1]), 'c17');
