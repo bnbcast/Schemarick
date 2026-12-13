@@ -64,6 +64,19 @@ const tact = (x, y, w = 14, h = 14, cap = '#1B1E24', lbl = '') =>
   (lbl ? `<text x="${x + w / 2}" y="${y - 2.5}" text-anchor="middle" fill="#E6ECF2" font-size="6" font-family="monospace" font-weight="700">${lbl}</text>` : '');
 
 const usb = (x, y, w, h, kind = 'micro') => {
+  if (kind === 'micro-top') {
+    // TOP face of Micro-B shell (board photos): flat brushed rect + two punched retaining slots + tongue hint at tip edge
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2.5" fill="url(#hw-metal-h)" stroke="#5B6270" stroke-width="0.8"/>` +
+      `<rect x="${x + w * 0.18}" y="${y + h * 0.28}" width="${w * 0.18}" height="${h * 0.42}" rx="1" fill="#454C59"/>` +
+      `<rect x="${x + w * 0.64}" y="${y + h * 0.28}" width="${w * 0.18}" height="${h * 0.42}" rx="1" fill="#454C59"/>` +
+      `<rect x="${x + w * 0.4}" y="${y + h - 4}" width="${w * 0.2}" height="3.5" fill="#2B2F37"/>`;
+  }
+  if (kind === 'mini-top') {
+    // TOP face of Mini-B: silver shell + U-shaped spring-tongue cutout + side solder tabs at base edge
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="url(#hw-metal-h)" stroke="#5B6270" stroke-width="0.8"/>` +
+      `<path d="M${x + w * 0.34} ${y + h * 0.72} V${y + h * 0.3} Q${x + w * 0.34} ${y + h * 0.18} ${x + w * 0.5} ${y + h * 0.18} Q${x + w * 0.66} ${y + h * 0.18} ${x + w * 0.66} ${y + h * 0.3} V${y + h * 0.72}" fill="none" stroke="#6E7685" stroke-width="1.6"/>` +
+      `<rect x="${x - 2}" y="${y + h - 5}" width="${w * 0.24}" height="4" fill="url(#hw-metal-v)"/><rect x="${x + w * 0.78}" y="${y + h - 5}" width="${w * 0.24}" height="4" fill="url(#hw-metal-v)"/>`;
+  }
   if (kind === 'usb-a') {
     // USB-A receptacle front: wide rectangle, centre tongue with 4 gold contacts on top of tongue
     return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="url(#hw-metal-h)" stroke="#5B6270" stroke-width="0.9"/>` +
@@ -290,8 +303,8 @@ function buildHardwareCanvas(c, live = {}) {
         `<rect x="16" y="6" width="26" height="30" rx="2.5" fill="#252932"/><circle cx="29" cy="10" r="6" fill="#0B0D11" stroke="#6B7380" stroke-width="0.8"/>`;
     } else {
       // Leonardo/Metro: Micro-B; RedBoard: Mini-B (CU small-boards audit — none of them is USB-B or USB-C)
-      if (isLeo || isBlack) s += usb(128, 2, 32, 28, 'micro');
-      else if (isRed) s += usb(126, 0, 38, 34, 'mini-b');
+      if (isLeo || isBlack) s += usb(128, 2, 32, 28, 'micro-top');
+      else if (isRed) s += usb(126, 0, 38, 34, 'mini-top');
       else s += usb(24, -4, 34, 42, 'usb-b');
       s += `<rect x="132" y="-3" width="32" height="40" rx="2.5" fill="#17191E" stroke="#3B414D" stroke-width="0.9"/>` +
         `<rect x="138" y="4" width="20" height="24" rx="2" fill="#252932"/><circle cx="148" cy="14" r="5" fill="#0B0D11" stroke="#6B7380" stroke-width="0.8"/>`;
@@ -306,7 +319,9 @@ function buildHardwareCanvas(c, live = {}) {
           `<rect x="59" y="15" width="13" height="6" fill="url(#hw-metal-h)"/>` +
           smd(96, 27, 10, 5.5, '#1A1D24');
         s += `<circle cx="34" cy="67" r="11.5" fill="url(#hw-can-top)" stroke="#6C7482" stroke-width="0.8"/>` +
-          `<circle cx="34" cy="93" r="11.5" fill="url(#hw-can-top)" stroke="#6C7482" stroke-width="0.8"/>`;
+          `<circle cx="34" cy="93" r="11.5" fill="url(#hw-can-top)" stroke="#6C7482" stroke-width="0.8"/>` +
+          `<text x="34" y="70" text-anchor="middle" fill="#6E7685" font-family="monospace" font-size="5.5" font-weight="700">47</text>` +
+          `<text x="34" y="96" text-anchor="middle" fill="#6E7685" font-family="monospace" font-size="5.5" font-weight="700">47</text>`;
         s += icChip(121, 63, 19, 19, '16U2', '', 4, 'qfp');
         s += xtal(90, 52, 42, 17, '16.000', true);
         s += `<rect x="163" y="53" width="18" height="27" rx="1.2" fill="#17191E" stroke="#3E444F"/>`;
@@ -339,7 +354,7 @@ function buildHardwareCanvas(c, live = {}) {
       }
     }
     // Reset: R3 grey button at NE corner, no "RST" caption printed on the button (CU1)
-    s += (isR3 || isR4) ? tact(176, 12, 22, 22, '#1B1E24', '') : tact(15, 48, 16, 16, '#E03E32', 'RST');
+    s += (isR3 || isR4) ? tact(176, 12, 22, 22, '#C2241F', '') : tact(15, 48, 16, 16, '#E03E32', 'RST'); // genuine R3 reset plunger is RED (photo-verified)
     // Header banks. R3 uses the real 2.54mm pitch + real start offsets (CU1 §2):
     // W: NC..VIN centres 101..167, gap, A0..A5 185..232. E: SCL..D8 67..154, gap, D7..D0 167..232.
     if (isR3 || isR4) {
@@ -363,11 +378,16 @@ function buildHardwareCanvas(c, live = {}) {
       const silkW1 = ['NC', 'IOREF', 'RESET', '3V3', '5V', 'GND', 'GND', 'VIN'];
       const silkW2 = ['A0', 'A1', 'A2', 'A3', 'A4', 'A5'];
       const silkE1 = ['SCL', 'SDA', 'AREF', 'GND', 'D13', 'D12', '~D11', '~D10', '~D9', 'D8'];
-      const silkE2 = ['D7', '~D6', '~D5', 'D4', '~D3', 'D2', 'D1', 'D0'];
+      const silkE2 = ['D7', '~D6', '~D5', 'D4', '~D3', 'D2', 'TX→', 'RX←'];
       silkW1.forEach((t, i) => { const cy = 96 + (i + 0.5) * 9.4; s += `<text x="19" y="${cy}" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="4.4" opacity=".85" transform="rotate(90 19 ${cy})">${t}</text>`; });
       silkW2.forEach((t, i) => { const cy = 180 + (i + 0.5) * 9.4; s += `<text x="19" y="${cy}" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="4.4" opacity=".85" transform="rotate(90 19 ${cy})">${t}</text>`; });
       silkE1.forEach((t, i) => { const cy = 62 + (i + 0.5) * 9.6; s += `<text x="${W - 19}" y="${cy}" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="4.4" opacity=".85" transform="rotate(90 ${W - 19} ${cy})">${t}</text>`; });
       silkE2.forEach((t, i) => { const cy = 162 + (i + 0.5) * 9.4; s += `<text x="${W - 19}" y="${cy}" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="4.4" opacity=".85" transform="rotate(90 ${W - 19} ${cy})">${t}</text>`; });
+      // Banner rules + microtext as on genuine boards (photo audit)
+      s += `<text x="12" y="132" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="5.5" font-weight="800" opacity=".75" transform="rotate(90 12 132)">POWER</text>` +
+        `<text x="12" y="206" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="5.5" font-weight="800" opacity=".75" transform="rotate(90 12 206)">ANALOG IN</text>` +
+        `<text x="${W - 12}" y="140" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="5.5" font-weight="800" opacity=".75" transform="rotate(90 ${W - 12} 140)">DIGITAL (PWM~)</text>` +
+        (isR3 ? `<text x="86" y="172" text-anchor="middle" fill="#D4F2F4" font-family="sans-serif" font-size="4.5" font-weight="700" opacity=".7" transform="rotate(90 86 172)">WWW.ARDUINO.CC - MADE IN ITALY</text>` : '');
     } else if (!inStudio) {
       s += `<text x="17" y="114" fill="#FFFFFF" font-family="monospace" font-size="5" opacity=".78" transform="rotate(-90 17 114)">POWER</text>` +
         `<text x="17" y="200" fill="#FFFFFF" font-family="monospace" font-size="5" opacity=".78" transform="rotate(-90 17 200)">ANALOG IN</text>` +
@@ -408,7 +428,7 @@ function buildHardwareCanvas(c, live = {}) {
       // DIP-28 socket west-of-centre, notch on SOUTH edge (pin1 = SW corner), resonator EAST of DIP (CU1)
       s += `<rect x="45" y="100" width="34" height="137" rx="3" fill="#121419" stroke="#3E444F" stroke-width="0.9"/>`;
       s += icChip(50, 106, 24, 125, 'ATMEGA', '328P-PU', 14, 'dip', 'south');
-      s += `<rect x="85" y="141" width="12" height="18" rx="2" fill="#D9A441" stroke="#7A5A10" stroke-width="0.6"/>`;
+      // No tan resonator on genuine R3 — the HC49 crystal (north, vertical oval) is the timing part (board-photo audit)
     } else {
       // Classic DIP-28 socket + ATMEGA328P-PU + ceramic 16MHz resonator beside it
       s += `<rect x="74" y="90" width="44" height="122" rx="3" fill="#121419" stroke="#3E444F" stroke-width="0.9"/>`;
@@ -420,7 +440,7 @@ function buildHardwareCanvas(c, live = {}) {
       s += smdLed(127, 102, '#FFD60A', false, 'RX');
       s += smdLed(141, 102, '#FFD60A', running, 'TX');
       s += smdLed(163, 102, '#FF9F0A', running || st.led13, 'L');
-      s += smdLed(137, 213, '#30D158', true, 'ON');
+      s += smdLed(170, 56, '#30D158', true, 'ON'); // ON LED at the DIGITAL end, west of the NE mounting hole (photo)
     } else if (!isR4) {
       s += smdLed(156, 86, '#30D158', true, 'ON');
       s += smdLed(156, 100, '#FF9F0A', running || st.led13, 'L');
@@ -435,8 +455,13 @@ function buildHardwareCanvas(c, live = {}) {
         `<text x="141" y="169" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="8" font-weight="800" opacity=".92">sparkfun</text>` +
         `<text x="141" y="179" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="5.5" font-weight="700" opacity=".8">LEARN · GRADE · HACK</text>`;
     } else {
-      s += `<path d="M132 162 c0-4 6-4 8 0 c2 4 8 4 8 0 c0-4-6-4-8 0 c-2 4-8 4-8 0" fill="none" stroke="#FFFFFF" stroke-width="1.7" opacity=".88"/>` +
-        `<text x="140" y="176" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="6.8" font-weight="800" letter-spacing="0.6" opacity=".92">ARDUINO</text>`;
+      // Filled ∞ logo as on genuine boards: two white discs (− and +) + UNO pill + ARDUINO bold sans beneath
+      s += `<circle cx="112" cy="160" r="10" fill="#FFFFFF"/><circle cx="136" cy="160" r="10" fill="#FFFFFF"/>` +
+        `<rect x="107" y="158.5" width="10" height="3" fill="#008187"/>` +
+        `<path d="M141 155 V165 M136 160 H146" stroke="#008187" stroke-width="3"/>` +
+        `<rect x="152" y="151" width="36" height="18" rx="9" fill="none" stroke="#FFFFFF" stroke-width="1.6"/>` +
+        `<text x="170" y="164" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="9" font-weight="800">UNO</text>` +
+        `<text x="140" y="184" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="9" font-weight="800" letter-spacing="1.5" opacity=".95">ARDUINO</text>`;
     }
     // 2x3 ATmega328P ICSP header at bottom
     s += `<rect x="86" y="${H - 28}" width="26" height="18" rx="1.5" fill="#17191E" stroke="#3E444F"/>`;
@@ -445,7 +470,6 @@ function buildHardwareCanvas(c, live = {}) {
     // Mounting holes & silkscreen. R3: 4 real holes (NW/NE/SW/SE, SE west of chamfer).
     if (isR3 && !isMega) {
       s += hole(10, 51, 4) + hole(190, 54, 4) + hole(29, 240, 4) + hole(133, 240, 4);
-      s += `<path d="M104 148 c0-7 11-7 14 0 c3 7 14 7 14 0 c0-7-11-7-14 0 c-3 7-14 7-14 0" fill="none" stroke="#FFFFFF" stroke-width="2.6" opacity=".88"/>`;
     } else {
       s += hole(22, 232, 4.5) + hole(172, 232, 4.5) + hole(172, 26, 4.5);
     }
@@ -503,7 +527,7 @@ function buildHardwareCanvas(c, live = {}) {
       `<text x="${W / 2}" y="104" text-anchor="middle" fill="#181C24" font-family="monospace" font-size="9.5" font-weight="800">${isS3F ? 'ESP32-S3' : 'ESP-WROOM-32'}</text>` +
       `<rect x="38" y="8" width="74" height="24" rx="3" fill="#101216"/>` +
       hdr(4, 56, 16, 15, true, 'cast') + hdr(W - 12, 56, 12, 19, true, 'cast') +
-      usb(14, H - 28, 36, 24, isS3F ? 'usb-c' : 'micro') +
+      usb(14, H - 28, 36, 24, isS3F ? 'usb-c' : 'micro-top') +
       tact(58, H - 28, 16, 16, '#C8CFD9', '') +
       `<rect x="92" y="${H - 30}" width="40" height="22" rx="3" fill="#E8D9B8" stroke="#A68F5E"/>`;
     if (!inStudio) s += `<text x="${W / 2}" y="272" text-anchor="middle" fill="#E6ECF2" font-family="sans-serif" font-size="10" font-weight="800" opacity=".85">adafruit feather</text>`;
@@ -590,46 +614,67 @@ function buildHardwareCanvas(c, live = {}) {
       s += `<text x="56" y="${H - 27}" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="6" font-weight="700" transform="rotate(-90 56 ${H - 27})">EN</text>`;
       s += `<text x="${W - 56}" y="${H - 27}" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="6" font-weight="700" transform="rotate(90 ${W - 56} ${H - 27})">BOOT</text>`;
     }
-    s += usb(W / 2 - 21, H - 19, 42, 28, isS3 || isMini ? 'usb-c' : 'micro');
+    s += usb(W / 2 - 21, H - 19, 42, 28, isS3 || isMini ? 'usb-c' : 'micro-top');
     s += hole(22, 18, 3.8) + hole(W - 22, 18, 3.8) + hole(22, H - 18, 3.8) + hole(W - 22, H - 18, 3.8);
     return { w: W, h: H, svg: s };
   }
 
   if (slug === 'pi-pico' || slug === 'pi-pico-w' || slug === 'pi-pico-2' || /^board-(pico|rp2040-zero)/.test(slug)) {
-    const isW = /pico(-2)?-w/.test(slug), isP2 = /pico-2/.test(slug), isZeroXiao = /zero|xiao/.test(slug);
-    const W = 154, H = 266;
-    const traces = `<g stroke="#5EE28B" stroke-opacity=".16" stroke-width="1" fill="none"><path d="M22 60 H54 L66 78 M132 60 H100 L88 78 M22 150 H52 L66 132 M132 150 H102 L88 132"/></g>`;
+    // Photo-faithful Pico (CU board audit): TRUE 51x21 aspect (110x267), RP2040 AXIS-ALIGNED (not diamond),
+    // rectangular crystal west of SoC, cream oval BOOTSEL pill, topside 'LED' silk, blank CYW can + FCC silk below it,
+    // plain green antenna keep-out, raspberry logo + hand-lettered name on non-W.
+    const isW = /pico(-2)?-w/.test(slug), isP2 = /pico-2/.test(slug), isZeroXiao = /zero/.test(slug);
+    const W = 110, H = 267;
+    const traces = `<g stroke="#5EE28B" stroke-opacity=".14" stroke-width="1" fill="none"><path d="M16 60 H38 L47 78 M94 60 H72 L63 78 M16 150 H37 L47 132 M94 150 H73 L63 132"/></g>`;
     let s = pcbBoard(W, H, 'hw-pcb-green', 6, traces);
-    // 20 gold castellated edge pads per side
-    s += hdr(0, 18, 20, 11.4, true, 'cast');
-    s += hdr(W - 8, 18, 20, 11.4, true, 'cast');
-    // Top Micro-USB
-    s += usb(W / 2 - 19, -3, 38, 25, /zero|xiao/.test(slug) ? 'usb-c' : 'micro');
-    // Onboard LED: GP25 on Pico, WL_GPIO0 (CYW43439) on Pico W — GP25 is the CYW SPI CS on W (CU43)
-    s += smdLed(38, 32, '#30D158', running, isW ? 'WL_GPIO0' : 'GP25');
-    s += tact(W / 2 - 11, 44, 22, 16, '#F2F5FA', 'BOOTSEL');
-    // RT6150 SMPS + Shielded inductor + Winbond flash
-    s += `<rect x="30" y="68" width="18" height="18" rx="2" fill="#2A2E38" stroke="#626A78" stroke-width="0.7"/><circle cx="39" cy="77" r="5" fill="#1C1F26"/>`;
-    s += icChip(102, 70, 20, 16, 'W25Q', '', 4, 'soic');
-    // Iconic 45°-rotated RP2040 / RP2350 QFN-56 in center!
-    s += `<g transform="rotate(45 ${W / 2} 138)">` +
-      icChip(W / 2 - 22, 116, 44, 44, isP2 ? 'RP2350' : 'RP2040', isP2 ? 'Cortex-M33' : 'ARM M0+', 7, 'qfn') + `</g>`;
-    s += xtal(W / 2 - 12, 178, 24, 9, '12M');
-    // 3-pad DEBUG/SWD block sits between SoC/xtal and the wireless module on BOTH boards (CU43: was at bottom tip, W missing)
-    s += hdr(W / 2 - 18, 190, 3, 12, false, 'cast');
-    if (!inStudio) s += `<text x="${W / 2 + 24}" y="198" fill="#C9F5D8" font-family="monospace" font-size="5" opacity=".8">DEBUG</text>`;
-    // Pico W: enlarged CYW43439 can (~85% width) + labelled onboard PCB antenna keep-out at bottom edge. NO external antenna/U.FL.
+    s += hdr(0, 14, 20, 12, true, 'cast');
+    s += hdr(W - 8, 14, 20, 12, true, 'cast');
+    s += usb(W / 2 - 19, -3, 38, 25, isZeroXiao ? 'usb-c' : 'micro-top');
+    if (!inStudio) s += `<text x="24" y="35" text-anchor="end" fill="#FFFFFF" font-family="sans-serif" font-size="6" font-weight="800">LED</text><text x="${W / 2}" y="12" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="6" font-weight="800">USB</text>`;
+    s += smdLed(30, 32, '#EDE3C2', running, '');
+    // BOOTSEL: silver rect tact with large CREAM OVAL pill (long axis across board), silk west vertical
+    s += `<rect x="42" y="38" width="26" height="18" rx="3" fill="url(#hw-metal-h)" stroke="#5F6775"/>` +
+      `<ellipse cx="55" cy="47" rx="10" ry="5.5" fill="#F2E8C9" stroke="#B8A888"/>` +
+      (!inStudio ? `<text x="36" y="47" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="6" font-weight="800" transform="rotate(-90 36 47)">BOOTSEL</text>` : '');
+    // SMPS inductor cube + Winbond flash
+    s += `<rect x="16" y="66" width="16" height="16" rx="2" fill="#2A2E38" stroke="#626A78"/><circle cx="24" cy="74" r="4.5" fill="#1C1F26"/>`;
+    s += icChip(74, 68, 20, 16, 'W25Q', '', 4, 'soic');
+    // RP2040/RP2350 QFN-56 AXIS-ALIGNED: raspberry logo centre + rotated etch lines at west edge
+    s += icChip(33, 104, 44, 44, '', '', 7, 'qfn') +
+      `<circle cx="55" cy="126" r="7" fill="none" stroke="#C8CFD9" stroke-width="1.4"/>` +
+      [[51, 122], [59, 122], [55, 128], [51, 130], [59, 130]].map(([dx, dy]) => `<circle cx="${dx}" cy="${dy}" r="1.3" fill="none" stroke="#C8CFD9" stroke-width="0.9"/>`).join('') +
+      `<text x="39" y="126" text-anchor="middle" fill="#8C94A3" font-family="monospace" font-size="4.5" transform="rotate(-90 39 126)">${isP2 ? 'RP2350' : 'RP2-B2 21/24'}</text>` +
+      `<text x="45" y="126" text-anchor="middle" fill="#6E7685" font-family="monospace" font-size="4" transform="rotate(-90 45 126)">P65W87.00</text>`;
+    // Rectangular SMD crystal west of SoC, gold end caps, long axis along board
+    s += `<rect x="16" y="112" width="10" height="20" rx="2" fill="#C8CFD9" stroke="#7B8392"/>` +
+      `<rect x="16" y="112" width="10" height="4" fill="#C9A86A"/><rect x="16" y="128" width="10" height="4" fill="#C9A86A"/>` +
+      (!inStudio ? `<text x="21" y="122" text-anchor="middle" fill="#565E6C" font-family="monospace" font-size="4.2" transform="rotate(-90 21 122)">AEL12.0</text>` : '');
     if (isW) {
-      s += `<rect x="18" y="204" width="118" height="40" rx="3" fill="url(#hw-rf-can)" stroke="#6C7482"/><text x="${W / 2}" y="228" text-anchor="middle" fill="#242933" font-family="monospace" font-size="8" font-weight="800">CYW43439</text>` +
-        `<polygon points="28,262 77,242 126,262" fill="rgba(201,245,216,.08)" stroke="url(#hw-gold)" stroke-width="2.4"/>` +
-        (!inStudio ? `<text x="${W / 2}" y="258" text-anchor="middle" fill="#C9F5D8" font-family="monospace" font-size="5" opacity=".85">PCB ANT 2.4G</text>` : '');
-      if (!inStudio) s += `<text x="15" y="140" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="7.5" font-weight="800" transform="rotate(-90 15 140)">Raspberry Pi Pico W</text>`;
+      // DEBUG on W: cream JST-style socket SE of SoC
+      s += `<rect x="64" y="168" width="26" height="14" rx="2" fill="#E8ECF2" stroke="#9AA3B2"/>` +
+        `<rect x="68" y="173" width="4" height="4" fill="#171A21"/><rect x="75" y="173" width="4" height="4" fill="#171A21"/><rect x="82" y="173" width="4" height="4" fill="#171A21"/>` +
+        (!inStudio ? `<text x="94" y="178" fill="#C9F5D8" font-family="sans-serif" font-size="5" font-weight="800">DEBUG</text>` : '') +
+        // BLANK wireless can (no text on real can), FCC/IC silkscreen BELOW it, plain dark-green antenna keep-out triangle at tip
+        `<rect x="14" y="188" width="82" height="48" rx="4" fill="url(#hw-rf-can)" stroke="#6C7482"/>` +
+        `<polygon points="38,267 55,250 72,267" fill="#0A5C2E" opacity=".9"/>` +
+        (!inStudio ? `<text x="55" y="244" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="5.5" font-weight="700">FCC ID:2ABCB-PICOW</text>` +
+          `<text x="55" y="253" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="5.5" font-weight="700">IC:20953-PICOW</text>` +
+          `<text x="13" y="150" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="7.5" font-weight="800" transform="rotate(-90 13 150)">Raspberry Pi Pico WH © 2022</text>` : '');
+    } else if (!isZeroXiao) {
+      // DEBUG non-W: 3 castellated pads on WEST edge far end + pointer triangle
+      s += hdr(0, 208, 3, 12, true, 'cast') +
+        `<path d="M10 220 L18 226 L10 232 Z" fill="#FFFFFF"/>` +
+        (!inStudio ? `<text x="13" y="226" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="5.5" font-weight="800" transform="rotate(-90 13 226)">DEBUG</text>` : '');
+      // White raspberry outline logo (berry + holes + leaves) in the blank far half
+      s += `<circle cx="55" cy="224" r="13" fill="none" stroke="#FFFFFF" stroke-width="2"/>` +
+        [[48, 218], [62, 218], [55, 224], [48, 230], [62, 230], [55, 214], [55, 234]].map(([dx, dy]) => `<circle cx="${dx}" cy="${dy}" r="2.2" fill="none" stroke="#FFFFFF" stroke-width="1.1"/>`).join('') +
+        `<ellipse cx="47" cy="208" rx="4.5" ry="8" fill="none" stroke="#FFFFFF" stroke-width="1.6" transform="rotate(-28 47 208)"/>` +
+        `<ellipse cx="63" cy="208" rx="4.5" ry="8" fill="none" stroke="#FFFFFF" stroke-width="1.6" transform="rotate(28 63 208)"/>` +
+        (!inStudio ? `<text x="14" y="200" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="7.5" font-weight="800" transform="rotate(-90 14 200)">${isP2 ? 'Raspberry Pi Pico 2 © 2024' : 'Raspberry Pi Pico © 2020'}</text>` : '');
     } else {
-      const picoName = isZeroXiao ? (isP2 ? 'RP2350 board' : 'RP2040 board') : (isP2 ? 'Raspberry Pi Pico 2' : 'Raspberry Pi Pico');
-      s += `<text x="${W / 2}" y="222" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="9.5" font-weight="800" letter-spacing="0.4">${picoName}</text>` +
-        `<text x="${W / 2}" y="234" text-anchor="middle" fill="#C9F5D8" font-family="monospace" font-size="6.5">${isP2 ? '520KB SRAM · PIO ×12' : '264KB SRAM · PIO ×8'}</text>`;
+      s += `<text x="${W / 2}" y="222" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="9" font-weight="800">RP2040 Zero</text>`;
     }
-    s += hole(24, 16, 3.6) + hole(W - 24, 16, 3.6) + hole(24, H - 16, 3.6) + hole(W - 24, H - 16, 3.6);
+    s += hole(18, 16, 3.4) + hole(W - 18, 16, 3.4) + hole(18, H - 16, 3.4) + hole(W - 18, H - 16, 3.4);
     return { w: W, h: H, svg: s };
   }
 
@@ -637,23 +682,22 @@ function buildHardwareCanvas(c, live = {}) {
     // Real classic Nano: 18x45mm = 0.40 aspect (was 136/240=0.57, 42% too wide — CU1). USB is Mini-B, not Micro-B.
     const W = 96, H = 240;
     let s = pcbBoard(W, H, 'hw-pcb-teal', 6);
-    s += usb(W / 2 - 20, -2, 40, 38, 'mini-b');
+    s += usb(W / 2 - 20, -2, 40, 38, 'mini-top');
     s += hdr(3, 18, 15, 13.6, true, 'dip') + hdr(W - 12, 18, 15, 13.6, true, 'dip');
     if (!inStudio) {
       const nanoW = ['D13', '3V3', 'AREF', 'A0', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', '5V', 'RST', 'GND', 'VIN'];
       const nanoE = ['D12', 'D11', 'D10', 'D9', 'D8', 'D7', 'D6', 'D5', 'D4', 'D3', 'D2', 'GND', 'RST', 'D0', 'D1'];
-      nanoW.forEach((t, i) => { const cy = 18 + (i + 0.5) * 13.6; s += `<text x="13" y="${cy}" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="4.2" opacity=".85" transform="rotate(90 13 ${cy})">${t}</text>`; });
-      nanoE.forEach((t, i) => { const cy = 18 + (i + 0.5) * 13.6; s += `<text x="${W - 13}" y="${cy}" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="4.2" opacity=".85" transform="rotate(90 ${W - 13} ${cy})">${t}</text>`; });
-      s += `<text x="${W / 2}" y="30" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="6" font-weight="800" opacity=".9">∞ NANO</text>`;
+      nanoW.forEach((t, i) => { const cy = 18 + (i + 0.5) * 13.6; s += `<text x="13" y="${cy}" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="4.6" font-weight="700" opacity=".9" transform="rotate(90 13 ${cy})">${t}</text>`; });
+      nanoE.forEach((t, i) => { const cy = 18 + (i + 0.5) * 13.6; s += `<text x="${W - 13}" y="${cy}" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="4.6" font-weight="700" opacity=".9" transform="rotate(90 ${W - 13} ${cy})">${t}</text>`; });
     }
     // Single E-W LED row south of reset, west→east L, PWR(red), RX, TX (CU1 traced from A000005 PDF leaders)
     s += smdLed(24, 161, '#FF9F0A', running, 'L') + smdLed(40, 161, '#FF453A', true, 'PWR') + smdLed(56, 161, '#FF9F0A', false, 'RX') + smdLed(72, 161, '#FF9F0A', running, 'TX');
     // 45°-rotated TQFP-32 ATmega328P-AU, centre (47,88)
     s += `<g transform="rotate(45 47 88)">` + icChip(28.5, 69.5, 37, 37, 'ATMEGA328P', 'AU', 8, 'qfp') + `</g>`;
-    // Small crystal SE of MCU (was absent)
-    s += `<g transform="rotate(45 69 106)"><rect x="61" y="102" width="16" height="8" rx="4" fill="url(#hw-metal-h)" stroke="#69717F" stroke-width="0.6"/></g>`;
-    s += `<text x="${W / 2}" y="124" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="7" font-weight="800" opacity=".9">NANO</text>`;
-    s += tact(38, 129, 20, 14, '#F2F5FA', '');
+    // Clone-population crystal: larger silver HC49 oval NORTH of MCU stamped 16.000 (photo audit; no invented NANO brand text on clones)
+    s += xtal(14, 42, 34, 11, '16.000');
+    s += tact(38, 129, 20, 14, '#F2F5FA', '') +
+      (!inStudio ? `<text x="30" y="136" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="5" font-weight="800" transform="rotate(90 30 136)">RESET</text>` : '');
     // 2x3 ICSP header at bottom, centre (48,226)
     s += `<rect x="33" y="216" width="30" height="20" rx="1.5" fill="#17191E" stroke="#3E444F"/>`;
     for (let r = 0; r < 2; r++) for (let col = 0; col < 3; col++)
@@ -666,31 +710,38 @@ function buildHardwareCanvas(c, live = {}) {
     const isD1 = /wemos-d1/.test(slug);
     const W = 172, H = isD1 ? 210 : 254;
     let s = pcbBoard(W, H, isD1 ? 'hw-pcb-blue' : 'hw-pcb-black', 7);
-    // Antenna substrate flush with module + 3-bar folded gold meander on right 2/3 (CU2 LoLin V3)
+    // Antenna: E-shaped folded meander — spine on east edge with 3 horizontal prongs pointing west, feed from can (photo audit)
     s += `<rect x="32" y="8" width="108" height="36" rx="2" fill="#0C0E13"/>` +
-      `<path d="M56 40 V16 H104 V32 H128 V16 H140" fill="none" stroke="url(#hw-gold)" stroke-width="2.6" opacity=".9"/>`;
+      `<path d="M86 44 V38 H124 V14 M124 23 H98 M124 32 H98" fill="none" stroke="url(#hw-gold)" stroke-width="3.4" stroke-linecap="square" opacity=".95"/>` +
+      `<rect x="120" y="12" width="20" height="32" fill="none" stroke="url(#hw-gold)" stroke-width="1" opacity=".35"/>`;
+    // Ai-Thinker can etch, TWO-COLUMN layout as etched: Ai roundel + WiFi pill logos, label column left, values right
     s += `<rect x="32" y="44" width="108" height="88" rx="3.5" fill="url(#hw-rf-can)" stroke="#68707E"/>` +
-      `<text x="${W / 2}" y="64" text-anchor="middle" fill="#1C212B" font-family="monospace" font-size="7" font-weight="800">AI WiFi</text>` +
-      `<text x="${W / 2}" y="78" text-anchor="middle" fill="#242933" font-family="monospace" font-size="6.5" font-weight="700">MODEL ESP8266MOD</text>` +
-      `<text x="${W / 2}" y="92" text-anchor="middle" fill="#464E5D" font-family="monospace" font-size="6">VENDOR AI-THINKER</text>` +
-      `<text x="${W / 2}" y="106" text-anchor="middle" fill="#464E5D" font-family="monospace" font-size="6">FC ISM 2.4GHZ</text>` +
-      `<text x="${W / 2}" y="120" text-anchor="middle" fill="#6A7280" font-family="monospace" font-size="5.5">PA +25dBm 802.11b/g/n</text>`;
+      `<circle cx="48" cy="62" r="8" fill="none" stroke="#242933" stroke-width="1.4"/><text x="48" y="65.5" text-anchor="middle" fill="#242933" font-family="sans-serif" font-size="7" font-weight="800">Ai</text>` +
+      `<rect x="104" y="54" width="26" height="13" rx="6" fill="none" stroke="#242933" stroke-width="1.3"/><text x="117" y="63.5" text-anchor="middle" fill="#242933" font-family="sans-serif" font-size="6.5" font-weight="800">WiFi</text>` +
+      `<text x="42" y="86" fill="#242933" font-family="sans-serif" font-size="6.5" font-weight="700">MODEL</text><text x="122" y="86" text-anchor="end" fill="#1C212B" font-family="sans-serif" font-size="7" font-weight="800">ESP8266MOD</text>` +
+      `<text x="42" y="100" fill="#242933" font-family="sans-serif" font-size="6.5" font-weight="700">VENDOR</text><text x="122" y="100" text-anchor="end" fill="#1C212B" font-family="sans-serif" font-size="7" font-weight="800">AI-THINKER</text>` +
+      `<text x="42" y="114" fill="#242933" font-family="sans-serif" font-size="9" font-weight="800">FC</text><text x="122" y="114" text-anchor="end" fill="#464E5D" font-family="sans-serif" font-size="6.5" font-weight="700">ISM 2.4GHZ</text>` +
+      `<text x="122" y="126" text-anchor="end" fill="#6A7280" font-family="sans-serif" font-size="5.5">PA +25dBm 802.11b/g/n</text>`;
     s += hdr(6, 34, isD1 ? 8 : 15, isD1 ? 18 : 13.6, true, 'male') + hdr(W - 15, 34, isD1 ? 8 : 15, isD1 ? 18 : 13.6, true, 'male');
     if (!inStudio && !isD1) {
       const nmL = ['A0', 'G', 'VU', 'S3', 'S2', 'S1', 'SC', 'S0', 'SK', 'G', '3V', 'EN', 'RST', 'G', 'VIN'];
       const nmR = ['D0', 'D1', 'D2', 'D3', 'D4', '3V', 'G', 'D5', 'D6', 'D7', 'D8', 'RX', 'TX', 'G', '3V'];
-      nmL.forEach((t, i) => { const cy = 34 + (i + 0.5) * 13.6; s += `<text x="19" y="${cy}" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="4.8" opacity=".85" transform="rotate(-90 19 ${cy})">${t}</text>`; });
-      nmR.forEach((t, i) => { const cy = 34 + (i + 0.5) * 13.6; s += `<text x="${W - 19}" y="${cy}" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="4.8" opacity=".85" transform="rotate(90 ${W - 19} ${cy})">${t}</text>`; });
+      nmL.forEach((t, i) => { const cy = 34 + (i + 0.5) * 13.6; s += `<text x="19" y="${cy}" text-anchor="middle" fill="#E6ECF2" font-family="sans-serif" font-size="5" font-weight="700" opacity=".9" transform="rotate(-90 19 ${cy})">${t}</text>`; });
+      nmR.forEach((t, i) => { const cy = 34 + (i + 0.5) * 13.6; s += `<text x="${W - 19}" y="${cy}" text-anchor="middle" fill="#E6ECF2" font-family="sans-serif" font-size="5" font-weight="700" opacity=".9" transform="rotate(90 ${W - 19} ${cy})">${t}</text>`; });
     }
     // CH340G portrait SOIC-16 in USB half; AMS1117 centre with silver tab; crystal + tantalum between (CU2)
     s += icChip(30, 162, 26, 42, 'CH340G', '', 8, 'soic');
     s += `<rect x="92" y="158" width="26" height="18" rx="1.5" fill="url(#hw-ic)" stroke="#484E5A"/><rect x="98" y="152" width="14" height="6" fill="url(#hw-metal-h)"/><text x="105" y="170" text-anchor="middle" fill="#AEB6C4" font-family="monospace" font-size="4.6">AMS1117 3.3</text>`;
     s += xtal(62, 166, 20, 8, '') + smd(64, 182, 12, 6, '#8A6D1F');
+    // White silkscreen component outlines (defining LoLin V3 feature)
+    s += `<rect x="30" y="42" width="112" height="92" rx="3" fill="none" stroke="#FFFFFF" stroke-opacity=".4"/>` +
+      `<rect x="28" y="160" width="30" height="46" rx="2" fill="none" stroke="#FFFFFF" stroke-opacity=".35"/>` +
+      `<rect x="90" y="156" width="30" height="22" rx="2" fill="none" stroke="#FFFFFF" stroke-opacity=".35"/>`;
     if (isD1) s += `<text x="${W / 2}" y="176" text-anchor="middle" fill="#E8EEF7" font-family="sans-serif" font-size="9.5" font-weight="800">WEMOS D1 MINI</text>`;
     else s += `<text x="24" y="196" text-anchor="middle" fill="#E6ECF2" font-family="sans-serif" font-size="7" font-weight="800" opacity=".85" transform="rotate(-90 24 196)">LoLin</text>` +
-      `<text x="150" y="28" fill="#E6ECF2" font-family="monospace" font-size="5.5" opacity=".7">Ver 0.1</text>`;
+      `<text x="160" y="24" text-anchor="middle" fill="#E6ECF2" font-family="sans-serif" font-size="5.5" font-weight="700" opacity=".75" transform="rotate(90 160 24)">Ver 0.1</text>`;
     s += tact(32, H - 38, 16, 16, '#1B1E24', 'RST') + tact(W - 48, H - 38, 16, 16, '#1B1E24', 'FLASH');
-    s += usb(W / 2 - 21, H - 24, 42, 28, 'micro');
+    s += usb(W / 2 - 21, H - 24, 42, 28, 'micro-top');
     s += hole(20, 16, 3.6) + hole(W - 20, 16, 3.6) + hole(20, H - 16, 3.6) + hole(W - 20, H - 16, 3.6);
     return { w: W, h: H, svg: s };
   }
@@ -699,36 +750,44 @@ function buildHardwareCanvas(c, live = {}) {
     // Real order USB->BOOT jumpers+RESET->MCU->crystals->LEDs->SWD (CU46). USB is Micro-B (verified stm32-base/Commons).
     const W = 152, H = 250;
     let s = pcbBoard(W, H, 'hw-pcb-blue', 6);
-    s += usb(W / 2 - 18, -3, 36, 24, 'micro');
+    s += usb(W / 2 - 18, -3, 36, 24, 'micro-top');
     s += hdr(5, 22, 20, 10.6, true, 'male') + hdr(W - 14, 22, 20, 10.6, true, 'male');
     if (!inStudio) {
       const bpL = ['B12', 'B13', 'B14', 'B15', 'A8', 'A9', 'A10', 'A11', 'A12', 'A15', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8', 'B9', '5V', 'G', '3.3'];
       const bpR = ['G', 'G', '3.3', 'R', 'B11', 'B10', 'B1', 'B0', 'A7', 'A6', 'A5', 'A4', 'A3', 'A2', 'A1', 'A0', 'C15', 'C14', 'C13', 'VB'];
-      bpL.forEach((t, i) => { const cy = 22 + (i + 0.5) * 10.6; s += `<text x="18" y="${cy}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="4.4" opacity=".9" transform="rotate(90 18 ${cy})">${t}</text>`; });
-      bpR.forEach((t, i) => { const cy = 22 + (i + 0.5) * 10.6; s += `<text x="${W - 18}" y="${cy}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="4.4" opacity=".9" transform="rotate(90 ${W - 18} ${cy})">${t}</text>`; });
+      bpL.forEach((t, i) => { const cy = 22 + (i + 0.5) * 10.6; s += `<text x="18" y="${cy}" text-anchor="middle" fill="#DDEBFF" font-family="sans-serif" font-size="4.6" font-weight="700" opacity=".9" transform="rotate(90 18 ${cy})">${t}</text>`; });
+      bpR.forEach((t, i) => { const cy = 22 + (i + 0.5) * 10.6; s += `<text x="${W - 18}" y="${cy}" text-anchor="middle" fill="#DDEBFF" font-family="sans-serif" font-size="4.6" font-weight="700" opacity=".9" transform="rotate(90 ${W - 18} ${cy})">${t}</text>`; });
     }
-    // BOOT0/BOOT1: two 1x2 headers stacked vertically beside RESET near USB, beige cap on pin 0, '1' pin-1 marks
+    // BOOT0/BOOT1: 1x2 headers side-by-side horizontal pairs with YELLOW shunts bridging pin 0-1, '1' marks east (photo audit)
     [[32, 'BOOT0'], [52, 'BOOT1']].forEach(([jy, lbl]) => {
-      s += `<rect x="27" y="${jy}" width="12" height="8" rx="1" fill="#D8C9A3" stroke="#8C7A4A"/>` +
-        `<circle cx="47" cy="${jy + 4}" r="1.6" fill="#E6ECF2"/><circle cx="47" cy="${jy + 12}" r="1.6" fill="#E6ECF2"/>` +
-        (!inStudio ? `<text x="52" y="${jy + 9}" fill="#DDEBFF" font-family="monospace" font-size="5" font-weight="700">${lbl}</text><text x="44" y="${jy + 2}" fill="#DDEBFF" font-family="monospace" font-size="4.5">1</text>` : '');
+      s += `<rect x="28" y="${jy}" width="7" height="7" fill="url(#hw-gold)"/><rect x="38" y="${jy}" width="7" height="7" fill="url(#hw-gold)"/>` +
+        `<rect x="26" y="${jy - 2}" width="20" height="11" rx="2" fill="#E8B923" stroke="#8C6B08"/>` +
+        (!inStudio ? `<text x="52" y="${jy + 9}" fill="#DDEBFF" font-family="sans-serif" font-size="5" font-weight="700">${lbl}</text><text x="49" y="${jy + 2}" fill="#DDEBFF" font-family="sans-serif" font-size="4.5">1</text>` : '');
     });
-    s += tact(88, 36, 20, 16, '#C8CFD9', '');
-    if (!inStudio) s += `<text x="98" y="62" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="700">RST</text>`;
+    // RESET: silver tact with dull BRASS plunger; silk RESET vertical east + STM32° mark below-right (photo audit)
+    s += tact(88, 36, 20, 16, '#C9A227', '');
+    if (!inStudio) s += `<text x="114" y="44" text-anchor="middle" fill="#DDEBFF" font-family="sans-serif" font-size="5.5" font-weight="700" transform="rotate(90 114 44)">RESET</text>` +
+      `<text x="112" y="64" fill="#DDEBFF" font-family="sans-serif" font-size="6" font-weight="700" opacity=".85">STM32°</text>`;
     // LQFP-48 (12/side) rotated 225° so pin-1 dot sits at the SWD-side corner as in photos (CU46)
     s += `<g transform="rotate(225 ${W / 2} 118)">` + icChip(W / 2 - 22, 96, 44, 44, 'STM32F103', 'C8T6', 12, 'qfp') + `</g>`;
-    // Crystals south of MCU, vertical: silver HC49SMD 8.000 + black 32.768K RTC can
+    // Crystals south of MCU, vertical: silver HC49SMD 8.000 (Y2) + black RECTANGULAR RTC can with 32.768K etched ON its face (Y1)
     s += xtal(34, 156, 26, 12, '8.000', true) +
-      `<rect x="88" y="158" width="11" height="24" rx="5" fill="#17191E" stroke="#3A4048"/>` +
-      (!inStudio ? `<text x="94" y="192" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5">32.768K</text>` : '');
-    // LEDs at far (SWD) end next to PWR — both clear 0805, PC13 commonly red lit
-    s += smdLed(38, 208, '#FF453A', true, 'PWR') + smdLed(104, 208, '#FF453A', running, 'PC13');
-    s += hdr(W / 2 - 20, H - 14, 4, 10, false, 'male');
+      `<rect x="88" y="158" width="11" height="24" rx="2" fill="#17191E" stroke="#3A4048"/>` +
+      (!inStudio ? `<text x="93.5" y="170" text-anchor="middle" fill="#C8CFD9" font-family="monospace" font-size="4.2" transform="rotate(-90 93.5 170)">32.768K</text>` +
+        `<text x="26" y="166" fill="#DDEBFF" font-family="sans-serif" font-size="5" font-weight="700">Y2</text>` +
+        `<text x="102" y="164" fill="#DDEBFF" font-family="sans-serif" font-size="5" font-weight="700">Y1</text>` : '');
+    // LEDs at far end: clear/cream 0805s (PWR west-labelled, PC13 SW-labelled in photos); PC13 red-lit when powered
+    s += smdLed(38, 208, '#EDE3C2', true, '') + smdLed(104, 208, '#FF453A', running, '');
+    if (!inStudio) s += `<text x="30" y="212" text-anchor="end" fill="#DDEBFF" font-family="sans-serif" font-size="5.5" font-weight="700">PWR</text>` +
+      `<text x="112" y="212" fill="#DDEBFF" font-family="sans-serif" font-size="5.5" font-weight="700">PC13</text>`;
+    // SWD: 1x4 header on EAST short edge, pins protruding PAST the board edge (photo audit)
+    s += hdr(W - 9, 112, 4, 12, true, 'male');
     if (!inStudio) {
       ['3V3', 'DIO', 'CLK', 'GND'].forEach((t, i) => {
-        s += `<text x="${W / 2 - 20 + (i + 0.5) * 10}" y="${H - 18}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="4.6" font-weight="700">${t}</text>`;
+        const cy = 112 + (i + 0.5) * 12;
+        s += `<text x="${W - 15}" y="${cy}" text-anchor="middle" fill="#DDEBFF" font-family="sans-serif" font-size="4.6" font-weight="700" transform="rotate(90 ${W - 15} ${cy})">${t}</text>`;
       });
-      s += `<text x="${W / 2}" y="${H - 26}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5" font-weight="700" opacity=".8">SWD</text>`;
+      s += `<text x="${W - 15}" y="104" text-anchor="middle" fill="#DDEBFF" font-family="sans-serif" font-size="5" font-weight="700" opacity=".8" transform="rotate(90 ${W - 15} 104)">SWD</text>`;
     }
     return { w: W, h: H, svg: s };
   }
@@ -766,7 +825,7 @@ function buildHardwareCanvas(c, live = {}) {
     // Teensy 4.0 (CU small-boards audit): Micro-B top, IMXRT1062 QFN, 24MHz crystal, MKL02 bootloader chip,
     // orange pin-13 LED, red PGM LED + far-end program button, gold plated holes with pin NUMBERS silkscreened.
     let s = pcbBoard(W, H, 'hw-pcb-green', 5);
-    s += usb(W / 2 - 18, -3, 36, 24, 'micro');
+    s += usb(W / 2 - 18, -3, 36, 24, 'micro-top');
     s += hdr(4, 22, 14, 13.5, true, 'cast') + hdr(W - 12, 22, 14, 13.5, true, 'cast');
     if (!inStudio) {
       const tL = ['5V', '3V', '22', '21', '20', '19', '18', '17', '16', '15', '14', '13', '12', '11'];
@@ -1488,18 +1547,21 @@ function buildHardwareCanvas(c, live = {}) {
       teeth +
       `<ellipse cx="${bossX}" cy="${bossY}" rx="7.5" ry="4.5" fill="${isMg ? '#8A6112' : '#C8CFD9'}"/>` +
       `<circle cx="${bossX}" cy="${bossY}" r="2.2" fill="#2A1E05"/>` +
-      (isMg
+      (isMg || !(inStudio || running)
         ? `<circle cx="${idxDotX.toFixed(1)}" cy="${idxDotY.toFixed(1)}" r="2" fill="#3B2906"/>`
         : `<path d="M${bossX} ${bossY} L${hornTipX.toFixed(1)} ${hornTipY.toFixed(1)}" stroke="#F2F5FA" stroke-width="7" stroke-linecap="round"/>` +
           [0.4, 0.65, 0.88].map((f) => `<circle cx="${(bossX + (hornTipX - bossX) * f).toFixed(1)}" cy="${(bossY + (hornTipY - bossY) * f).toFixed(1)}" r="1.8" fill="#9AA3B2"/>`).join('')) +
       // Perspective label sticker on front face (skewed group follows face tilt)
       (isMg
-        ? `<g transform="translate(68 80) skewY(5.5)"><rect x="0" y="0" width="92" height="42" rx="2" fill="#A4136B" stroke="#5E0A3C"/>` +
-          `<text x="8" y="19" fill="#FFFFFF" font-family="sans-serif" font-size="13" font-weight="800">MG996R</text>` +
-          `<text x="8" y="33" fill="#FFD3EC" font-family="sans-serif" font-size="7.5" font-weight="700">DIGI HI-TORQUE</text></g>`
-        : `<g transform="translate(96 84) skewY(5.5)"><rect x="0" y="0" width="80" height="38" rx="2" fill="#151310" stroke="#C9A227"/>` +
-          `<text x="40" y="16" text-anchor="middle" fill="#E8B923" font-family="sans-serif" font-size="7.5" font-weight="800">TOWER PRO</text>` +
-          `<text x="40" y="31" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="11" font-weight="800">SG90</text></g>`);
+        ? `<g transform="translate(68 80) skewY(5.5)"><rect x="0" y="0" width="92" height="42" rx="2" fill="#8E24AA" stroke="#FFFFFF" stroke-width="0.8"/>` +
+          `<text x="8" y="14" fill="#FFFFFF" font-family="sans-serif" font-size="7" font-weight="700">Tower Pro</text>` +
+          `<text x="8" y="28" fill="#FFFFFF" font-family="sans-serif" font-size="12" font-weight="800">MG996R</text>` +
+          `<text x="8" y="38" fill="#FFD3EC" font-family="sans-serif" font-size="6.5" font-weight="700">DIGI HI-TORQUE</text></g>` +
+          `<circle cx="211" cy="122" r="6" fill="#E8ECF2" opacity=".9"/>`
+        : `<g transform="translate(96 84) skewY(5.5)"><rect x="0" y="0" width="84" height="40" rx="2" fill="#E8D88A" stroke="#151310" stroke-width="1.2"/>` +
+          `<text x="42" y="13" text-anchor="middle" fill="#151310" font-family="sans-serif" font-size="7.5" font-weight="800">Tower Pro™</text>` +
+          `<text x="42" y="24" text-anchor="middle" fill="#151310" font-family="sans-serif" font-size="7" font-weight="700">Micro Servo 9g</text>` +
+          `<text x="42" y="35" text-anchor="middle" fill="#151310" font-family="sans-serif" font-size="10" font-weight="800">SG90</text></g>`);
     let s = isMg ? inner : `<g transform="translate(150 108) scale(0.8) translate(-150 -108)">${inner}</g>`;
     s += (inStudio ? '' : `<text x="150" y="204" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="10">${Math.round(ang)}° · 50Hz PWM</text>`);
     return { w: W, h: H, svg: s };
@@ -1718,6 +1780,50 @@ function buildHardwareCanvas(c, live = {}) {
       (isPassive
         ? `<text x="68" y="100" text-anchor="middle" fill="#3B414D" font-family="monospace" font-size="6" font-weight="700" opacity=".7">PS1240</text>`
         : `<text x="34" y="92" fill="#FFFFFF" font-family="monospace" font-size="11" font-weight="800">+</text>`);
+    return { w: W, h: H, svg: s };
+  }
+
+  if (/relay-[24]ch/.test(slug)) {
+    // Multi-channel boards (audit-verified): terminals TOP edge (NO-COM-NC per block), Songle cubes row below,
+    // PC817+LED strip, input header + JD-VCC jumper (cap on VCC-JD-VCC) along bottom. 2ch = black board, 4ch = blue.
+    const nCh = /4ch/.test(slug) ? 4 : 2;
+    const W = nCh === 4 ? 380 : 260, H = 150;
+    const isBlackBoard = nCh === 2;
+    const blkX = (i) => (nCh === 4 ? 24 + 90 * i : 30 + 120 * i);
+    const cubeW = nCh === 4 ? 78 : 88;
+    let s = pcbBoard(W, H, isBlackBoard ? 'hw-pcb-black' : 'hw-pcb-blue', 7);
+    s += hole(14, 14, 4) + hole(W - 14, 14, 4) + hole(14, H - 14, 4) + hole(W - 14, H - 14, 4);
+    for (let i = 0; i < nCh; i++) {
+      const bx0 = blkX(i), cx0 = bx0 - 6;
+      const onCh = st['on' + (i + 1)] != null ? st['on' + (i + 1)] : (p['energized' + (i + 1)] > 0.5 || (i === 0 && st.on));
+      s += screwBlock(bx0, 8, 3, false, '#2470C8') +
+        `<rect x="${cx0 + 5}" y="43" width="${cubeW}" height="56" rx="5" fill="#123A78" opacity=".55"/>` +
+        `<rect x="${cx0}" y="38" width="${cubeW}" height="56" rx="5" fill="url(#hw-servo-blue)" stroke="#123A78" stroke-width="1.2"/>` +
+        `<circle cx="${cx0 + cubeW - 12}" cy="50" r="3.5" fill="none" stroke="rgba(255,255,255,.4)"/><circle cx="${cx0 + cubeW - 12}" cy="62" r="3.5" fill="none" stroke="rgba(255,255,255,.4)"/>` +
+        `<text x="${cx0 + cubeW / 2 - 8}" y="56" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="9" font-weight="800">SONGLE®</text>` +
+        `<text x="${cx0 + cubeW / 2 - 8}" y="68" text-anchor="middle" fill="#B8D4FA" font-family="monospace" font-size="5.5">10A 250VAC 125VAC</text>` +
+        `<text x="${cx0 + cubeW / 2 - 8}" y="78" text-anchor="middle" fill="#DCEBFF" font-family="monospace" font-size="5.5">10A 30VDC 28VDC</text>` +
+        `<text x="${cx0 + cubeW / 2 - 8}" y="90" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="6.5" font-weight="700">SRD-05VDC-SL-C</text>` +
+        icChip(bx0 + 2, 102, 20, 12, 'PC817', '', 2, 'dip') +
+        smdLed(bx0 + 30, 108, '#30D158', onCh, 'IN' + (i + 1));
+      if (i === 0) s += smdLed(bx0 + 52, 108, '#FF453A', true, 'PWR');
+      if (!inStudio) {
+        const cy = 21;
+        s += `<text x="${bx0 + 10}" y="36" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="800">NO</text>` +
+          `<text x="${bx0 + 26}" y="36" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="800">COM</text>` +
+          `<text x="${bx0 + 42}" y="36" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="800">NC</text>`;
+      }
+    }
+    const hdrX = nCh === 4 ? 120 : 30;
+    const hdrLabels = nCh === 4 ? ['GND', 'IN1', 'IN2', 'IN3', 'IN4', 'VCC'] : ['GND', 'IN1', 'IN2', 'VCC'];
+    s += hdr(hdrX, 124, hdrLabels.length, 14, false, 'male');
+    if (!inStudio) hdrLabels.forEach((t, i) => {
+      s += `<text x="${hdrX + (i + 0.5) * 14}" y="120" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="6" font-weight="800">${t}</text>`;
+    });
+    const jdX = nCh === 4 ? 306 : 186;
+    s += hdr(jdX, 124, 3, 12, false, 'male') +
+      `<rect x="${jdX + 12}" y="123" width="21" height="11" rx="2" fill="#E8B923" stroke="#8C6B08"/>` +
+      (!inStudio ? ['GND', 'VCC', 'JD-VCC'].map((t, i) => `<text x="${jdX + (i + 0.5) * 12}" y="120" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="800">${t}</text>`).join('') : '');
     return { w: W, h: H, svg: s };
   }
 
@@ -2463,7 +2569,7 @@ function buildHardwareCanvas(c, live = {}) {
     // DW01A small top-right, FS8205A larger below it, Rprog + passives cluster around TP4056.
     const W = 180, H = 122;
     let s = pcbBoard(W, H, 'hw-pcb-blue', 6);
-    s += usb(-3, 40, 26, 42, 'micro');
+    s += `<g transform="rotate(-90 10 61)">${usb(-3, 40, 26, 42, 'micro-top')}</g>`;
     const pad = (x, y) => `<rect x="${x}" y="${y}" width="14" height="14" rx="2" fill="#C8CFD9" stroke="#7B8392"/><circle cx="${x + 7}" cy="${y + 7}" r="3" fill="#171A20"/>`;
     s += pad(16, 18) + pad(16, 90) + pad(160, 18) + pad(160, 42) + pad(160, 66) + pad(160, 90);
     if (!inStudio) {
@@ -2628,7 +2734,7 @@ function buildHardwareCanvas(c, live = {}) {
       // SparkFun FT232R Breakout 12731 (canonical): RED board, Micro-B, BLACK slide switch under USB (VCC/3.3V),
       // SSOP-28 FT232RL, polyfuse F, castellated bottom pads RX GND RX-I TX-O 3.3V TX, TX/RX LEDs.
       let s = pcbBoard(W, H, 'hw-pcb-red', 6);
-      s += usb(W / 2 - 20, -3, 40, 28, 'micro') +
+      s += usb(W / 2 - 20, -3, 40, 28, 'micro-top') +
         `<rect x="68" y="28" width="24" height="12" rx="2" fill="#17191E"/><rect x="72" y="30" width="10" height="8" rx="1" fill="#454C59"/>` +
         (!inStudio ? `<text x="64" y="37" text-anchor="end" fill="#FFE3E3" font-family="monospace" font-size="5.5" font-weight="700">3.3V</text><text x="96" y="37" fill="#FFE3E3" font-family="monospace" font-size="5.5" font-weight="700">VCC</text>` : '') +
         icChip(48, 58, 64, 48, 'FT232RL', 'FTDI', 14, 'tssop') +

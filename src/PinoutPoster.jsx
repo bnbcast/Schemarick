@@ -231,7 +231,7 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
     };
     const edgesUsed = withPos.length >= 4 ? new Set(withPos.map(edgeOf)) : new Set();
     const isMixedEdgePart = !axial && !isServoRight && withPos.length >= 4 && (
-      /^(l298n-module|relay-1ch|relay-module-|tfmini-s|rfid-rc522|sensor-module-(tfmini|rfid))/.test(slug) || edgesUsed.size >= 3);
+      /^(l298n-module|relay-1ch|relay-2ch|relay-4ch|relay-module-|tfmini-s|rfid-rc522|sensor-module-(tfmini|rfid))/.test(slug) || edgesUsed.size >= 3);
     if (isMixedEdgePart) {
       const nat = hardwareNativeSize(c);
       const scaleH = Math.min(230, Math.max(160, nat.h * 1.18));

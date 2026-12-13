@@ -872,7 +872,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     else if (beh === 'sensor-env' && inst.params.tempC != null) hud = `${(+inst.params.tempC).toFixed(1)}°C${inst.params.humidity != null ? ' ' + Math.round(inst.params.humidity) + '%' : ''}`;
     else if (beh === 'sensor-distance') { const cm = inst.state.cm != null ? inst.state.cm : inst.params.distanceCm; const isToF = /vl53|tfmini|lidar/i.test(inst.slug); hud = cm == null ? (isToF ? 'no return' : 'no echo') : `${Math.round(cm)} cm${/tfmini/i.test(inst.slug) && inst.params.strengthPct != null ? ` · ${inst.params.strengthPct}%` : ''}`; }
     else if (beh === 'sensor-motion') hud = (inst.params.motion || 0) > 0.5 ? 'MOTION' : 'IDLE';
-    else if (beh === 'relay') hud = inst.state.on ? 'NO CLOSED' : 'OPEN';
+    else if (beh === 'relay') hud = inst.state.on2 != null || inst.state.on3 != null || inst.state.on4 != null
+      ? [1, 2, 3, 4].filter((i) => inst.state['on' + i] != null).map((i) => `CH${i}:${inst.state['on' + i] ? 'CLOSED' : 'OPEN'}`).join(' ')
+      : (inst.state.on ? 'NO CLOSED' : 'OPEN');
     else if (beh === 'buzzer') hud = inst.state.on ? '♪ ON' : '';
     else if (beh === 'gps') hud = `${Math.round(inst.params.sats || 0)} sats`;
     else if (beh === 'ne555' && inst.state.freq) hud = `${inst.state.freq.toFixed(2)} Hz`;

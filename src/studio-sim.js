@@ -479,7 +479,14 @@ function buildNets(st) {
         if (!st.instances.some((ci) => compDef(ci.slug).c.sim.behavior === 'controller' && ci.params.mode === 'sensorLog'))
           inst.state.lines = powered(inst) ? ['I2C ready', 'waiting for sensor…'] : ['NO POWER', ''];
       } else if (beh === 'relay') {
-        inst.state.on = (V('VCC') || 0) > 2 && V('IN') != null && V('IN') < 1.2;
+        // Per-channel for 2ch/4ch (IN1..INn active-LOW); 1ch compat: state.on mirrors IN/IN1
+        let anyCh = false;
+        for (let ci = 1; ci <= 4; ci++) {
+          const v = V('IN' + ci);
+          if (v != null) { anyCh = true; inst.state['on' + ci] = (V('VCC') || 0) > 2 && v < 1.2; }
+        }
+        if (!anyCh) inst.state.on = (V('VCC') || 0) > 2 && V('IN') != null && V('IN') < 1.2;
+        else inst.state.on = !!inst.state.on1;
       } else if (beh === 'motor-load') {
         if (advance !== false) { inst.state.rpm = (inst.state.rpm || 0) * 0.9 + (inst.params.drivePct || 0) * 6; inst.state.rot = ((inst.state.rot || 0) + inst.state.rpm * 0.36) % 360; }
       } else if (beh === 'stepper') {

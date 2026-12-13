@@ -84,7 +84,7 @@
       pins: [],
       specs: [['CPU', '2× Cortex-M0+ @ 133 MHz (RP2040)'], ['Radio', 'CYW43439: Wi-Fi 802.11n 2.4 GHz · BT 5.2 LE/Classic'], ['Antenna', 'Onboard PCB antenna (no external connector)'], ['SRAM', '264 KB'], ['Flash', '2 MB on-board'], ['ADC', '4 × 12-bit (+VSYS/3)'], ['USB', '1.1 device'], ['IO voltage', '3.3 V fixed — NOT 5 V tolerant'], ['Onboard LED', 'WL_GPIO0 (CYW43), not GP25']],
       datasheet: { label: 'Raspberry Pi Pico W Datasheet (RP-008312-DS)', url: 'https://datasheets.raspberrypi.com/picow/pico-w-datasheet.pdf' },
-      sim: { behavior: 'controller', w: 154, h: 266, controls: [], params: { mode: 'blink', rail: 3.3 } } }),
+      sim: { behavior: 'controller', w: 110, h: 267, controls: [], params: { mode: 'blink', rail: 3.3 } } }),
 
     C({ slug: 'pi-pico-2', name: 'Raspberry Pi Pico 2', cat: 'Microcontrollers', aliases: ['pico 2', 'rp2350', 'raspberry pi pico 2'], family: 'controller',
       voltage: '3.3V logic · 1.8–3.63V IO', summary: 'Pico 2: RP2350 with dual Cortex-M33 @ 150 MHz (or RISC-V Hazard3), 520 KB SRAM, 4 MB flash — same Pico pinout.',
@@ -93,7 +93,7 @@
       wiringNote: 'Fixed 3.3 V IO, not 5 V tolerant. RP2350 SDK/bootloader differs from RP2040 — use Pico 2 (RP2350) board definitions, not Pico.',
       pins: [],
       specs: [['CPU', '2× Cortex-M33 @ 150 MHz (RP2350, or 2× Hazard3 RISC-V)'], ['SRAM', '520 KB'], ['Flash', '4 MB on-board'], ['ADC', '4 × 12-bit (+VSYS/3)'], ['USB', '1.1 device'], ['IO voltage', '3.3 V fixed — NOT 5 V tolerant'], ['PIO', '2 blocks · 12 state machines']],
-      sim: { behavior: 'controller', w: 154, h: 266, controls: [], params: { mode: 'blink', rail: 3.3 } } }),
+      sim: { behavior: 'controller', w: 110, h: 267, controls: [], params: { mode: 'blink', rail: 3.3 } } }),
 
     C({ slug: 'arduino-nano', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/Arduino_Nano.jpg?width=800', imgCredit: 'Photo: Arduino Nano.jpg by David Mellis · CC BY 2.0 · Wikimedia Commons', name: 'Arduino Nano', cat: 'Microcontrollers', aliases: ['nano', 'atmega328p nano', 'nano every'],
       voltage: '5V logic · USB powered', summary: 'A breadboard-friendly miniature Uno: same ATmega328P, 30 pins, embedded USB-serial.',
@@ -133,11 +133,11 @@
       lead: 'The **Raspberry Pi Pico** is built on the RP2040 chip: two Arm Cortex-M0+ cores at 133 MHz, 264 KB SRAM, and eight PIO state machines that can implement arbitrary digital protocols in hardware.',
       how: 'The RP2040 exposes 30 GPIOs (26 broken out on Pico headers), 12-bit ADC (4 channels + temperature), 2× I2C/SPI/UART, and a full-speed USB 1.1 device port. The Pico W adds CYW43439 Wi-Fi/Bluetooth with the SAME external 40-pin pinout — only internally GP23–29 are consumed by the wireless SPI link, and the onboard LED moves from GP25 (Pico) to WL_GPIO0 on the CYW43 (Pico W). PIO is the party trick: protocols like WS2812, I2C or VGA are bit-banged by tiny dedicated cores, not the CPU.',
       wiringNote: 'Pico GPIO are fixed 3.3 V IO (1.8–3.3 V range) on BOTH Pico and Pico W — NOT 5 V tolerant. The 5.5 V figure is the VSYS supply input max via the onboard SMPS, not pad tolerance. Never put 5 V logic on any GP pin.',
-      pins: [['GP0','GP0 / UART0 TX','uart','UART0 TX / GPIO',0,24],['GP1','GP1 / UART0 RX','uart','UART0 RX / GPIO',0,35],['GND','GND','power','Ground',0,47],['GP2','GP2 / I2C1 SDA','i2c','I2C1 data',0,58],['GP3','GP3 / I2C1 SCL','i2c','I2C1 clock',0,70],['GP4','GP4 / I2C0 SDA','i2c','I2C0 data',0,81],['GP5','GP5 / I2C0 SCL','i2c','I2C0 clock',0,93],['GND2','GND','power','Ground',0,104],['GP6','GP6 / SPI0 RX','spi','SPI0 MISO',0,116],['GP7','GP7 / SPI0 CSn','spi','SPI0 chip select',0,127],['GP8','GP8 / SPI0 SCK','spi','SPI0 clock',0,139],['GP9','GP9 / SPI0 TX','spi','SPI0 MOSI',0,150],['GND3','GND','power','Ground',0,162],['GP10','GP10 / SPI1 RX','spi','SPI1 MISO',0,173],['GP11','GP11 / SPI1 CSn','spi','SPI1 chip select',0,185],['GP12','GP12 / SPI1 SCK','spi','SPI1 clock',0,196],['GP13','GP13 / SPI1 TX','spi','SPI1 MOSI',0,208],['GND4','GND','power','Ground',0,219],['GP14','GP14 / UART1 TX','uart','UART1 TX',0,231],['GP15','GP15 / UART1 RX','uart','UART1 RX',0,242],
-        ['VBUS','VBUS','power','USB 5 V in',154,24],['VSYS','VSYS','power','System rail in/out (1.8–5.5 V via SMPS; 5 V out when USB-powered)',154,35],['GND5','GND','power','Ground',154,47],['3V3EN','3V3_EN','power','3V3 regulator enable (active-high)',154,58],['3V3','3V3','power','Regulated 3.3 V out (3V3_OUT)',154,70],['ADCVREF','ADC_VREF','power','ADC reference (tie to 3V3)',154,81],['GP28','GP28 / ADC2','analog-in','ADC channel 2',154,93],['AGND','AGND','power','Analog ground',154,104],['GP27','GP27 / ADC1','analog-in','ADC channel 1',154,116],['GP26','GP26 / ADC0','analog-in','ADC channel 0',154,127],['RUN','RUN','digital','Chip reset (active-low)',154,139],['GP22','GP22 / UART1 RX','uart','UART1 RX',154,150],['GND6','GND','power','Ground',154,162],['GP21','GP21 / I2C0 SCL','i2c','I2C0 clock',154,173],['GP20','GP20 / I2C0 SDA','i2c','I2C0 data',154,185],['GP19','GP19 / UART1 RTS','uart','UART1 RTS',154,196],['GP18','GP18 / UART1 CTS','uart','UART1 CTS',154,208],['GND7','GND','power','Ground',154,219],['GP17','GP17 / UART0 RTS','uart','UART0 RTS',154,231],['GP16','GP16 / UART0 CTS','uart','UART0 CTS',154,242]],
+      pins: [['GP0','GP0 / UART0 TX','uart','UART0 TX / GPIO',0,20],['GP1','GP1 / UART0 RX','uart','UART0 RX / GPIO',0,32],['GND','GND','power','Ground',0,44],['GP2','GP2 / I2C1 SDA','i2c','I2C1 data',0,56],['GP3','GP3 / I2C1 SCL','i2c','I2C1 clock',0,68],['GP4','GP4 / I2C0 SDA','i2c','I2C0 data',0,80],['GP5','GP5 / I2C0 SCL','i2c','I2C0 clock',0,92],['GND2','GND','power','Ground',0,104],['GP6','GP6 / SPI0 RX','spi','SPI0 MISO',0,116],['GP7','GP7 / SPI0 CSn','spi','SPI0 chip select',0,128],['GP8','GP8 / SPI0 SCK','spi','SPI0 clock',0,140],['GP9','GP9 / SPI0 TX','spi','SPI0 MOSI',0,152],['GND3','GND','power','Ground',0,164],['GP10','GP10 / SPI1 RX','spi','SPI1 MISO',0,176],['GP11','GP11 / SPI1 CSn','spi','SPI1 chip select',0,188],['GP12','GP12 / SPI1 SCK','spi','SPI1 clock',0,200],['GP13','GP13 / SPI1 TX','spi','SPI1 MOSI',0,212],['GND4','GND','power','Ground',0,224],['GP14','GP14 / UART1 TX','uart','UART1 TX',0,236],['GP15','GP15 / UART1 RX','uart','UART1 RX',0,248],
+        ['VBUS','VBUS','power','USB 5 V in',110,20],['VSYS','VSYS','power','System rail in/out (1.8–5.5 V via SMPS; 5 V out when USB-powered)',110,32],['GND5','GND','power','Ground',110,44],['3V3EN','3V3_EN','power','3V3 regulator enable (active-high)',110,56],['3V3','3V3','power','Regulated 3.3 V out (3V3_OUT)',110,68],['ADCVREF','ADC_VREF','power','ADC reference (tie to 3V3)',110,80],['GP28','GP28 / ADC2','analog-in','ADC channel 2',110,92],['AGND','AGND','power','Analog ground',110,104],['GP27','GP27 / ADC1','analog-in','ADC channel 1',110,116],['GP26','GP26 / ADC0','analog-in','ADC channel 0',110,128],['RUN','RUN','digital','Chip reset (active-low)',110,140],['GP22','GP22 / UART1 RX','uart','UART1 RX',110,152],['GND6','GND','power','Ground',110,164],['GP21','GP21 / I2C0 SCL','i2c','I2C0 clock',110,176],['GP20','GP20 / I2C0 SDA','i2c','I2C0 data',110,188],['GP19','GP19 / UART1 RTS','uart','UART1 RTS',110,200],['GP18','GP18 / UART1 CTS','uart','UART1 CTS',110,212],['GND7','GND','power','Ground',110,224],['GP17','GP17 / UART0 RTS','uart','UART0 RTS',110,236],['GP16','GP16 / UART0 CTS','uart','UART0 CTS',110,248]],
       specs: [['CPU','2× Cortex-M0+ @ 133 MHz'],['SRAM','264 KB'],['Flash','2 MB on-board'],['ADC','4 × 12-bit (+VSYS/3)'],['USB','1.1 device (Pico W adds Wi-Fi/BT)'],['IO voltage','3.3 V fixed — NOT 5 V tolerant']],
       datasheet: { label: 'RP2040 Datasheet — Raspberry Pi (PDF)', url: 'https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf' },
-      sim: { behavior: 'controller', w: 154, h: 266, controls: [], params: { mode: 'blink', rail: 3.3 } } }),
+      sim: { behavior: 'controller', w: 110, h: 267, controls: [], params: { mode: 'blink', rail: 3.3 } } }),
 
     C({ slug: 'stm32-bluepill', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/Core_Learning_Board_module_Arduino_STM32_F103_C8T6.jpg?width=800', imgCredit: 'Photo: Core Learning Board module Arduino STM32 F103 C8T6.jpg by Popolon · CC BY-SA 4.0 · Wikimedia Commons', name: 'STM32F103 Blue Pill', cat: 'Microcontrollers', aliases: ['stm32', 'blue pill', 'stm32f103'],
       voltage: '3.3V logic', summary: 'STM32F103C8T6 ARM board: 72 MHz Cortex-M3, tons of peripherals, Maple/D bit of everything.',
@@ -340,10 +340,36 @@
       how: 'IN drives an optocoupler; the isolated side energizes a Songle SRD-05VDC coil (~70 Ω, 71 mA) that snaps an armature between NC and NO contacts. The JD-VCC jumper separates logic power from coil power for true isolation.',
       wiringNote: 'Never switch mains from a breadboarded prototype without proper insulation/enclosure. Flyback: loads like motors need a diode across them; the module diode protects only its own coil.',
       pins: [['NO','NO','power','Normally-open contact',13,38],['COM','COM','power','Common contact',13,50],['NC','NC','power','Normally-closed contact',13,63],['GND','GND','power','Logic ground (silk: -)',144,32],['VCC','VCC','power','Logic supply 5 V (silk: +)',144,46],['IN','IN / S','signal','Logic input, active-LOW on blue opto boards (silk: S)',144,61],['JD-VCC','JD-VCC','power','Opto-isolated relay supply jumper (cap installed in art)',123,93]],
-      specs: [['Coil','5 V, ~71 mA'],['Contacts','10 A / 250 VAC · 10 A / 30 VDC'],['Trigger','Active-LOW (most boards)'],['Isolation','Optocoupler']],
+      specs: [['Coil','5 V, ~71 mA'],['Contacts','NO 10 A / 250 VAC · NC 5 A'],['Trigger','Active-LOW (most boards)'],['Isolation','Optocoupler']],
       datasheet: { label: 'SRD-05VDC relay datasheet search', url: dk('Songle SRD-05VDC-SL-C datasheet') },
       sim: { behavior: 'relay', w: 150, h: 110, controls: [
         { id: 'energized', label: 'Relay energized (IN LOW)', min: 0, max: 1, def: 0, unit: '', step: 1, kind: 'toggle' }], params: { energized: 0 } } }),
+
+    C({ slug: 'relay-2ch', name: 'Relay Module 2-Channel 5V', cat: 'Actuators & Displays', aliases: ['2 channel relay', 'dual relay module', 'hl-52s'],
+      voltage: 'Coil 5V · contacts 10A/250VAC (NO)', summary: 'Black 2-channel opto-isolated relay board (HL-52S class): two Songle cubes, JD-VCC isolation jumper, active-LOW IN1/IN2.',
+      lead: 'The **2-channel relay module** duplicates the 1-channel board twice: two blue Songle SRD-05VDC cubes, per-channel blue screw terminals (NO-COM-NC, COM in the middle), PC817 optocouplers and a JD-VCC jumper to separate logic power from coil power.',
+      how: 'IN1/IN2 are active-LOW opto inputs (silk: GND IN1 IN2 VCC). With the JD-VCC cap fitted, logic and coils share 5 V; remove it and feed JD-VCC+GND from a separate 5 V supply for true galvanic isolation. Each channel: NO 10 A/250 VAC, NC 5 A.',
+      wiringNote: 'COM is the MIDDLE screw of each terminal block — wiring NO/NC swapped is the classic mistake. Coil draw ~142 mA total; mains work needs an enclosure.',
+      pins: [['NO1','NO · CH1','power','CH1 normally-open contact',40,21],['COM1','COM · CH1','power','CH1 common contact (middle screw)',56,21],['NC1','NC · CH1','power','CH1 normally-closed contact',72,21],['NO2','NO · CH2','power','CH2 normally-open contact',160,21],['COM2','COM · CH2','power','CH2 common contact (middle screw)',176,21],['NC2','NC · CH2','power','CH2 normally-closed contact',192,21],['GND','GND','power','Logic ground (silk GND)',37,123],['IN1','IN1','signal','CH1 logic input, active-LOW',51,123],['IN2','IN2','signal','CH2 logic input, active-LOW',65,123],['VCC','VCC','power','Logic supply 5 V (silk VCC)',79,123],['JD-VCC','JD-VCC','power','Isolated coil supply — cap to VCC = common 5 V; cap off + external 5 V/GND = isolated',210,123]],
+      specs: [['Coil','2× SRD-05VDC-SL-C · 5 V, ~71 mA each'],['Contacts','NO 10 A / 250 VAC · NC 5 A, per channel'],['Trigger','Active-LOW (opto-isolated)'],['Isolation','PC817 + JD-VCC jumper'],['Board','Black PCB (HL-52S class)']],
+      datasheet: { label: 'SRD-05VDC relay datasheet search', url: dk('Songle SRD-05VDC-SL-C datasheet') },
+      sim: { behavior: 'relay', w: 260, h: 150, controls: [
+        { id: 'energized1', label: 'CH1 energized (IN1 LOW)', min: 0, max: 1, def: 0, unit: '', step: 1, kind: 'toggle' },
+        { id: 'energized2', label: 'CH2 energized (IN2 LOW)', min: 0, max: 1, def: 0, unit: '', step: 1, kind: 'toggle' }], params: { energized1: 0, energized2: 0 } } }),
+
+    C({ slug: 'relay-4ch', name: 'Relay Module 4-Channel 5V', cat: 'Actuators & Displays', aliases: ['4 channel relay', 'quad relay module'],
+      voltage: 'Coil 5V · contacts 10A/250VAC (NO)', summary: 'Blue 4-channel opto-isolated relay board: four Songle cubes with per-channel terminals, JD-VCC isolation jumper, active-LOW IN1–IN4.',
+      lead: 'The **4-channel relay module** is the blue JD-VCC family board: four Songle SRD cubes in a row, one blue 3-screw terminal per channel (NO-COM-NC), PC817 optocouplers along the bottom and a GND IN1 IN2 IN3 IN4 VCC header with JD-VCC jumper at the far end.',
+      how: 'Each IN pin is active-LOW through its own PC817. Remove the JD-VCC cap and feed JD-VCC+GND separately for galvanic isolation between logic and coils. Per channel: NO 10 A/250 VAC, NC 5 A; coils draw ~284 mA total.',
+      wiringNote: 'COM is the middle screw of every block. Mind the total coil current (~0.3 A) and mains insulation. Clone variance exists (Keyestudio black 4ch has no JD-VCC) — follow your board silk.',
+      pins: [['NO1','NO · CH1','power','CH1 normally-open contact',34,21],['COM1','COM · CH1','power','CH1 common contact (middle screw)',50,21],['NC1','NC · CH1','power','CH1 normally-closed contact',66,21],['NO2','NO · CH2','power','CH2 normally-open contact',124,21],['COM2','COM · CH2','power','CH2 common contact (middle screw)',140,21],['NC2','NC · CH2','power','CH2 normally-closed contact',156,21],['NO3','NO · CH3','power','CH3 normally-open contact',214,21],['COM3','COM · CH3','power','CH3 common contact (middle screw)',230,21],['NC3','NC · CH3','power','CH3 normally-closed contact',246,21],['NO4','NO · CH4','power','CH4 normally-open contact',304,21],['COM4','COM · CH4','power','CH4 common contact (middle screw)',320,21],['NC4','NC · CH4','power','CH4 normally-closed contact',336,21],['GND','GND','power','Logic ground (silk GND)',127,123],['IN1','IN1','signal','CH1 logic input, active-LOW',141,123],['IN2','IN2','signal','CH2 logic input, active-LOW',155,123],['IN3','IN3','signal','CH3 logic input, active-LOW',169,123],['IN4','IN4','signal','CH4 logic input, active-LOW',183,123],['VCC','VCC','power','Logic supply 5 V (silk VCC)',197,123],['JD-VCC','JD-VCC','power','Isolated coil supply — cap to VCC = common 5 V; cap off + external 5 V/GND = isolated',330,123]],
+      specs: [['Coil','4× SRD-05VDC-SL-C · 5 V, ~71 mA each'],['Contacts','NO 10 A / 250 VAC · NC 5 A, per channel'],['Trigger','Active-LOW (opto-isolated)'],['Isolation','PC817 + JD-VCC jumper'],['Board','Blue PCB (generic JD-VCC family)']],
+      datasheet: { label: 'SRD-05VDC relay datasheet search', url: dk('Songle SRD-05VDC-SL-C datasheet') },
+      sim: { behavior: 'relay', w: 380, h: 150, controls: [
+        { id: 'energized1', label: 'CH1 energized (IN1 LOW)', min: 0, max: 1, def: 0, unit: '', step: 1, kind: 'toggle' },
+        { id: 'energized2', label: 'CH2 energized (IN2 LOW)', min: 0, max: 1, def: 0, unit: '', step: 1, kind: 'toggle' },
+        { id: 'energized3', label: 'CH3 energized (IN3 LOW)', min: 0, max: 1, def: 0, unit: '', step: 1, kind: 'toggle' },
+        { id: 'energized4', label: 'CH4 energized (IN4 LOW)', min: 0, max: 1, def: 0, unit: '', step: 1, kind: 'toggle' }], params: { energized1: 0, energized2: 0, energized3: 0, energized4: 0 } } }),
 
     C({ slug: 'l298n-module', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/M%C3%B3dulo_Driver_de_Motor_Ponte_H_L298N_(Vista_Superior).png?width=800', imgCredit: 'Photo: Módulo Driver de Motor Ponte H L298N (Vista Superior).png by Luiz Augusto Souza de Mesquita · CC0 · Wikimedia Commons', name: 'L298N Motor Driver Module', cat: 'Actuators & Displays', aliases: ['l298n', 'motor driver'],
       voltage: 'Motor 5–35V · logic 5V', summary: 'Dual H-bridge (ST L298): two DC motors, direction + PWM speed. ENA/ENB jumpers matter.',
@@ -1633,15 +1659,17 @@
       });
     });
 
-    // Relay variants 36 + battery packs 72 + op-amp variants 28 + comparator variants 12
+    // Relay variants: SPDT PCB sugar-cube modules only, by coil voltage (CU relay audit: DPDT/DIN/automotive
+    // forms have different pins/art/ratings and must not inherit the 1ch module identity)
     ['3V', '5V', '12V', '24V'].forEach(function (cv) {
-      ['SPST-NO', 'SPDT', 'DPDT'].forEach(function (ct) {
-        ['PCB sugar-cube', 'DIN rail', 'Automotive'].forEach(function (k) {
-          out.push(famEntry('relay-1ch', 'relay-module-' + cv.toLowerCase() + '-' + ct.toLowerCase() + '-' + L.slugify(k),
-            'Relay ' + cv + ' coil ' + ct + ' ' + k, 'Power & Modules',
-            [['Coil voltage', cv], ['Contacts', ct], ['Form', k]], {}));
-        });
-      });
+      var eR = famEntry('relay-1ch', 'relay-module-' + cv.toLowerCase() + '-spdt-pcb-sugar-cube',
+        'Relay module ' + cv + ' coil SPDT', 'Power & Modules',
+        [['Coil voltage', cv], ['Contacts', 'SPDT (Form C)'], ['Form', 'PCB sugar-cube module']], {});
+      eR.specs = [['Coil voltage', cv], ['Contacts', 'SPDT · NO 10A/250VAC, NC 5A'], ['Form', 'PCB sugar-cube module'], ['Coil', cv + ' (71 mA at 5 V; scales with voltage)']];
+      eR.familySlug = null;
+      eR.summary = 'SPDT sugar-cube relay module with ' + cv + ' coil (Form C: COM/NO/NC), opto-isolated input, JD-VCC jumper.';
+      eR.voltage = 'Coil ' + cv + ' · contacts 10A/250VAC (NO)';
+      out.push(eR);
     });
     [[1, 'Li-ion', 3.7, 4.2], [2, 'Li-ion', 3.7, 4.2], [3, 'Li-ion', 3.7, 4.2], [4, 'Li-ion', 3.7, 4.2], [1, 'LiFePO4', 3.2, 3.65], [2, 'LiFePO4', 3.2, 3.65], [3, 'LiFePO4', 3.2, 3.65], [4, 'LiFePO4', 3.2, 3.65]].forEach(function (pk) {
       ['2000mAh', '2600mAh', '3400mAh'].forEach(function (cap) { // realistic 18650 capacities (5000mAh 1P does not exist)
