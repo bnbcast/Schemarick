@@ -159,7 +159,7 @@ const _compNodeCache = new Map(); // instId -> {key} for per-instance DOM reuse 
    node cache only rebuilds on bucket changes) — readable at 100% without zooming to 200%. */
 function labelFontSize(camK) {
   const k = camK && camK > 0 ? camK : 1;
-  return Math.max(9, Math.min(22, Math.round((12 / k) * 2) / 2));
+  return Math.max(8, Math.min(22, Math.round((12 / k) * 2) / 2));
 }
 function getStudioHardware(c, w, h, fit, live) {
   const key = `${c.slug}|${w}|${h}|${fit}|${live.running ? 1 : 0}|${JSON.stringify(live.params || {})}|${quantizeStateKey(live.state)}`;
@@ -990,7 +990,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       const pinFill = /^GND/i.test(p.id) ? PIN_COLORS.gnd : ((L.pinTagOf && L.PIN_TAG_COLORS[L.pinTagOf(p)[0]]) || PIN_COLORS[p.type] || '#888');
       const padR = Math.max(4.6, Math.min(7.5, 4.6 * lo));
       const lblSvg = (showLabelsRef.current || sel || pend)
-        ? `<text x="${lx}" y="${ly}" text-anchor="${anchor}" fill="#F5F7FA" paint-order="stroke" stroke="#0B0E14" stroke-width="${(lblFs * 0.38).toFixed(1)}" stroke-linejoin="round" font-family="monospace" font-size="${lblFs}" font-weight="700" pointer-events="none">${esc(p.id)}</text>`
+        ? `<text x="${lx}" y="${ly}" text-anchor="${anchor}" fill="#F5F7FA" paint-order="stroke" stroke="#0B0E14" stroke-width="${Math.max(2, lblFs * 0.3).toFixed(1)}" stroke-linejoin="round" font-family="monospace" font-size="${lblFs}" font-weight="700" pointer-events="none">${esc(p.id)}</text>`
         : '';
       return `<g class="pin${pend}" data-pin-inst="${inst.id}" data-pin-id="${esc(p.id)}" tabindex="0" role="button" aria-pressed="${pend ? 'true' : 'false'}" aria-label="Pin ${esc(p.id)} ${esc(p.name)} on ${esc(inst.k)}">` +
         `<title>${esc(p.id)} · ${esc(p.name)}${p.desc ? ' — ' + esc(p.desc) : ''}</title>` +

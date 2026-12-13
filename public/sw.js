@@ -1,5 +1,5 @@
 /* Schemarick service worker — bump SCHEMARICK_VERSION on every JS/CSS-changing release. */
-const SCHEMARICK_VERSION = '1.2.0'; // keep in sync with package.json
+const SCHEMARICK_VERSION = '1.3.0'; // keep in sync with package.json
 const STATIC = `schemarick-static-v${SCHEMARICK_VERSION}`;
 const RUNTIME = `schemarick-runtime-v${SCHEMARICK_VERSION}`;
 // Scope-relative paths so the SW works at '/' and under a '/Schemarick/' subpath (GitHub Pages).
