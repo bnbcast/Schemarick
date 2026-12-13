@@ -20,13 +20,18 @@
   /* Per-board pin-role map (mirrors Studio.jsx) */
   var ROLES = {
     'arduino-uno': { a0: 'A0', a1: 'A1', d2: 'D2', d5: 'D5', d6: 'D6', d7: 'D7', d8: 'D8', d9: 'D9', d10: 'D10', d11: 'D11', d13: 'D13', sda: 'A4', scl: 'A5' },
-    'arduino-nano': { a0: 'A0', d2: 'D2', d9: 'D9', d13: 'D13' },
+    'arduino-nano': { a0: 'A0', a1: 'A1', d2: 'D2', d3: 'D3', d5: 'D5', d6: 'D6', d9: 'D9', d10: 'D10', d11: 'D11', d13: 'D13', sda: 'A4', scl: 'A5' },
     'esp32-devkit': { a0: 'GPIO32', d2: 'GPIO4', d5: 'GPIO18', d6: 'GPIO19', d7: 'GPIO21', d8: 'GPIO22', d9: 'GPIO23', d10: 'GPIO13', d11: 'GPIO14', d13: 'GPIO2', sda: 'GPIO21', scl: 'GPIO22' },
     'nodemcu-esp8266': { a0: 'A0', d2: 'D2', d5: 'D5', d6: 'D6', d7: 'D7', d8: 'D8', d13: 'D4', sda: 'D2', scl: 'D1' },
     'pi-pico': { a0: 'GP26', d2: 'GP0', d5: 'GP14', d6: 'GP15', d7: 'GP16', sda: 'GP4', scl: 'GP5' },
+    'pi-pico-w': { a0: 'GP26', d2: 'GP0', d5: 'GP14', d6: 'GP15', d7: 'GP16', sda: 'GP4', scl: 'GP5' },
+    'pi-pico-2': { a0: 'GP26', d2: 'GP0', d5: 'GP14', d6: 'GP15', d7: 'GP16', sda: 'GP4', scl: 'GP5' },
+    'arduino-uno-r4-wifi': { a0: 'A0', a1: 'A1', d2: 'D2', d5: 'D5', d6: 'D6', d7: 'D7', d8: 'D8', d9: 'D9', d10: 'D10', d11: 'D11', d13: 'D13', sda: 'A4', scl: 'A5' },
+    'arduino-uno-r4-minima': { a0: 'A0', a1: 'A1', d2: 'D2', d5: 'D5', d6: 'D6', d7: 'D7', d8: 'D8', d9: 'D9', d10: 'D10', d11: 'D11', d13: 'D13', sda: 'A4', scl: 'A5' },
+    'arduino-mega-2560': { a0: 'A0', a1: 'A1', d2: 'D2', d9: 'D9', d10: 'D10', d13: 'D13', sda: 'SDA', scl: 'SCL' },
     'stm32-bluepill': { a0: 'PA0', d13: 'PC13', sda: 'PB7', scl: 'PB6' }
   };
-  var ROLE_RAIL = { 'esp32-devkit': 3.3, 'nodemcu-esp8266': 3.3, 'pi-pico': 3.3, 'stm32-bluepill': 3.3 };
+  var ROLE_RAIL = { 'esp32-devkit': 3.3, 'nodemcu-esp8266': 3.3, 'pi-pico': 3.3, 'pi-pico-w': 3.3, 'pi-pico-2': 3.3, 'stm32-bluepill': 3.3 };
 
   var _defCache = new Map();
   function compDef(slug) {
@@ -195,7 +200,7 @@ function buildNets(st) {
         else if (p.type === 'power' && (p.id === 'GND' || p.id === 'GND2')) setFixed(inst.id, p.id, 0);
       });
       if (beh === 'controller') inst._rail = ROLE_RAIL[inst.slug] || 5;
-      if (beh === 'battery') { const pct = L.clamp(inst.params.chargePct || 80, 0, 100); setFixed(inst.id, '+', 3.0 + pct / 100 * 1.2); setFixed(inst.id, '-', 0); }
+      if (beh === 'battery') { const pct = L.clamp(inst.params.chargePct != null ? inst.params.chargePct : 80, 0, 100); const vLo = inst.params.vNom != null ? inst.params.vNom * 0.82 : 3.0; const vHi = inst.params.vMax != null ? inst.params.vMax : vLo + 1.2; setFixed(inst.id, '+', vLo + pct / 100 * (vHi - vLo)); setFixed(inst.id, '-', 0); }
       if (beh === 'sensor-motion') {
         // BQ P0-3: unpowered PIR/SW-420 must not drive its output.
         const vccNiM = nets.netOf(inst.id, 'VCC');

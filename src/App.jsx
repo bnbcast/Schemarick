@@ -183,7 +183,7 @@ function schedulePhoto(task) {
 function photoCacheGet(key) {
   if (commonsMem.has(key)) return commonsMem.get(key);
   try {
-    const raw = localStorage.getItem('schemarick:photos:v1');
+    const raw = localStorage.getItem('schemarick:photos:v2');
     const store = raw ? JSON.parse(raw) : {};
     const ent = store[key];
     if (ent && ent.exp > Date.now()) { commonsMem.set(key, ent.info); return ent.info; }
@@ -193,16 +193,16 @@ function photoCacheGet(key) {
 function photoCacheSet(key, info, ttlMs) {
   commonsMem.set(key, info);
   try {
-    const raw = localStorage.getItem('schemarick:photos:v1');
+    const raw = localStorage.getItem('schemarick:photos:v2');
     const store = raw ? JSON.parse(raw) : {};
     store[key] = { info, exp: Date.now() + ttlMs };
     const keys = Object.keys(store);
     if (keys.length > 300) keys.slice(0, keys.length - 300).forEach((k) => delete store[k]);
-    localStorage.setItem('schemarick:photos:v1', JSON.stringify(store));
+    localStorage.setItem('schemarick:photos:v2', JSON.stringify(store));
   } catch (e) {}
 }
 function stripMeta(v) { return String(v || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80); }
-function commonsAccept(p) {
+function commonsAccept(p, queryCore) {
   const ii = p.imageinfo && p.imageinfo[0];
   if (!ii || !ii.thumburl) return null;
   if (ii.mime && ii.mime !== 'image/jpeg' && ii.mime !== 'image/png') return null;
@@ -213,6 +213,21 @@ function commonsAccept(p) {
   if (lic && !/^(CC0|Public domain|CC BY(-SA)? \d\.\d)$/.test(lic)) return null;
   const title = p.title || '';
   if (/pinout|schematic|block diagram|datasheet|logo|poster|cutaway|diagram/i.test(title)) return null;
+  /* CU28 relevance gate: the photo title must share a distinctive token with the queried name.
+     Without this, generated variants matched peacocks (relay?? no — "serpent"?), micrographs and
+     other same-word-different-subject Commons hits. Require 1 match, or 2 when the name has 3+
+     distinctive tokens (e.g. "Arduino Uno R4 WiFi" must match wifi + one more, never the R3 photo). */
+  if (/peacock|lymph|micrograph|histolog|butterfly|insect|spider|frog|snake/i.test(title)) return null;
+  if (queryCore) {
+    const titleNorm = title.toLowerCase().replace(/[^a-z0-9]/g, ' ');
+    const toks = queryCore.toLowerCase().match(/[a-z0-9][a-z0-9\-]*/g) || [];
+    const distinctive = [...new Set(toks)].filter((t) => t.length >= 4 || /\d/.test(t));
+    if (distinctive.length) {
+      const matches = distinctive.filter((t) => titleNorm.split(' ').includes(t) || titleNorm.includes(t));
+      if (!matches.length) return null;
+      if (distinctive.length >= 3 && matches.length < 2) return null;
+    }
+  }
   const artist = stripMeta(em.Artist && em.Artist.value) || stripMeta(em.Credit && em.Credit.value);
   const attrReq = em.AttributionRequired && em.AttributionRequired.value === 'true';
   if (attrReq && !artist) return null;
@@ -241,21 +256,25 @@ function useCommonsImage(queryName, directUrl) {
     const hit = photoCacheGet(queryName);
     if (hit !== undefined) { setInfo(hit); return; }
     let alive = true;
-    const core = queryName.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+    // Strip " — Dev board (Headers soldered)"-style generator suffixes before searching (CU28)
+    const core = queryName.replace(/\([^)]*\)/g, ' ').replace(/\s[—–-]\s.*$/, '').replace(/\s+/g, ' ').trim();
     const bare = (core.match(/[A-Za-z0-9][A-Za-z0-9\-]*/g) || []).sort((a, b) => b.length - a.length)[0] || core;
     const ladder = [...new Set([core, bare].filter(Boolean))];
     schedulePhoto(async () => {
+      let sawResponse = false;
       for (const q of ladder) {
         try {
           const j = await commonsSearch(q);
+          if (j && j.query) sawResponse = true;
           const pages = ((j && j.query && j.query.pages) || []).slice().sort((a, b) => (a.index || 99) - (b.index || 99));
           for (const p of pages) {
-            const acc = commonsAccept(p);
+            const acc = commonsAccept(p, core);
             if (acc) { photoCacheSet(queryName, acc, 30 * 864e5); if (alive) setInfo(acc); return; }
           }
         } catch (e) { /* next rung / negative cache below */ }
       }
-      photoCacheSet(queryName, null, 7 * 864e5);
+      // Never negative-cache transient/network failures for 7 days — only genuine empty results.
+      photoCacheSet(queryName, null, sawResponse ? 7 * 864e5 : 12 * 36e5);
       if (alive) setInfo(null);
     }).catch(() => {});
     return () => { alive = false; };
@@ -740,7 +759,12 @@ function Explore({ initialCat }) {
 }
 
 const HATNOTES = {
-  'arduino-uno': 'Not to be confused with the Uno R4 WiFi (Renesas RA4M1) or the larger Mega 2560.',
+  'arduino-uno': 'Not to be confused with the Uno R4 WiFi or R4 Minima (Renesas RA4M1, USB-C) or the larger Mega 2560.',
+  'arduino-uno-r4-wifi': 'This is the Uno R4 WiFi (RA4M1 + ESP32-S3, USB-C, 12×8 LED matrix) — not the ATmega328P Uno R3 (USB-B), nor the R4 Minima (same RA4M1/USB-C, no WiFi or matrix).',
+  'arduino-uno-r4-minima': 'This is the Uno R4 Minima (RA4M1, USB-C, SWD header) — not the R4 WiFi (adds ESP32-S3, LED matrix, Qwiic) or the Uno R3 (ATmega328P, USB-B).',
+  'arduino-mega-2560': 'This is the Mega 2560 (ATmega2560, 54 digital + 16 analog) — not the Uno R3/R4 (14 + 6). Its I2C pins are D20/D21, not A4/A5.',
+  'pi-pico-w': 'This is the wireless Pico W (CYW43439) — same external pinout as the Pico, but the onboard LED is WL_GPIO0, not GP25.',
+  'pi-pico-2': 'Not the original Pico (RP2040) — Pico 2 uses the RP2350 (Cortex-M33) with the same header layout.',
   'dht22': 'Not to be confused with the lower-range DHT11.',
   'bme280': 'Not to be confused with the BMP280, which has no humidity channel.',
   'esp32-devkit': 'Not to be confused with the single-core ESP8266.',
@@ -997,7 +1021,12 @@ function Article({ slug, onToast }) {
   const lead = (fam && fam.lead) || c.summary;
   const how = (fam && fam.how) || c.summary;
   const wiring = (fam && fam.wiringNote) || '';
-  const hat = HATNOTES[c.slug] || (fam && HATNOTES[fam.slug]) || '';
+  const boardHat = /^board-arduino-uno-r4-wifi/.test(c.slug) ? HATNOTES['arduino-uno-r4-wifi']
+    : /^board-arduino-uno-r4-minima/.test(c.slug) ? HATNOTES['arduino-uno-r4-minima']
+    : /^board-arduino-mega-2560/.test(c.slug) ? HATNOTES['arduino-mega-2560']
+    : /^board-pico-w/.test(c.slug) ? HATNOTES['pi-pico-w']
+    : /^board-pico-2(?!-w)/.test(c.slug) ? HATNOTES['pi-pico-2'] : '';
+  const hat = HATNOTES[c.slug] || boardHat || (fam && !String(c.slug).startsWith('board-') && HATNOTES[fam.slug]) || '';
   const specs = (fam && c.generated) ? fam.specs.concat(c.specs || []) : (c.specs || []);
   const ds = c.datasheet || (fam && fam.datasheet) || {};
   const dsStatus = L.datasheetStatus(ds);

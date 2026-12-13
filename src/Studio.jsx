@@ -36,7 +36,7 @@ const PIN_COLORS = {
   'analog-in': '#64D2FF', 'analog-out': '#7D7AFF', pwm: '#BF5AF2',
   i2c: '#409CFF', spi: '#FF6482', uart: '#FFD60A', signal: '#A7ADB8'
 };
-const ROLE_RAIL = { 'esp32-devkit': 3.3, 'nodemcu-esp8266': 3.3, 'pi-pico': 3.3, 'stm32-bluepill': 3.3 };
+const ROLE_RAIL = { 'esp32-devkit': 3.3, 'nodemcu-esp8266': 3.3, 'pi-pico': 3.3, 'pi-pico-w': 3.3, 'pi-pico-2': 3.3, 'stm32-bluepill': 3.3 };
 
 function catIcon(cat) { return CAT_ICON[cat] || ['▪', '#8A8F98']; }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -807,6 +807,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const isBoardLike = beh === 'controller' || beh === 'oled' || beh === 'lcd' || beh === 'relay' || beh === 'gps' ||
       /^(hc-sr04|pir-hc-sr501|bme280|mpu6050|adxl345|vl53l0x|ina219|max30102|tcs34725|ccs811|pms5003|mh-z19b|fc-37-rain|guva-s12sd-uv|sw-420-vibration|ky040-rotary-encoder|mq-2|l298n-module|tb6612fng|pca9685|max7219|tm1637|tp4056|hc-05|rfid-rc522|ds3231|sx1278|sim800l|w5500|sd-card-module|ft232r|board-|sensor-module-|display-module-|relay-module-)/.test(inst.slug);
     const fitMode = isBoardLike ? 'stretch' : 'contain';
+    // CU8: servo/stepper/DC-motor pins sit on cables/board headers in the art — steel lead bridges to edge-default points look broken. Keep contain fit.
+    const noBridges = beh === 'servo' || beh === 'stepper' || beh === 'motor-load';
 
     // Invisible drag hit area — NEVER draw a rectangular card or border over resistors, pins, or wires!
     // Selected components highlight cleanly via their real hardware silhouette (#sel-glow filter).
@@ -831,7 +833,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const bx0 = hw.dx + insetX, bx1 = hw.dx + hw.bw - insetX;
     const by0 = hw.dy + insetY, by1 = hw.dy + hw.bh - insetY;
     let leadBridges = '';
-    if (!isBoardLike) {
+    if (!isBoardLike && !noBridges) {
       pinCoords.forEach(({ xy }) => {
         const [px, py] = xy;
         const tx = L.clamp(px, bx0, bx1);

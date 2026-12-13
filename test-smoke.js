@@ -61,9 +61,12 @@ t('ohm law 9V/100ohm via v+r', () => {
 t('ADC 10-bit 2.5V/5V = 512', () => assert.equal(L.voltageToAdc(2.5, 10, 5), 512));
 t('ultrasonic round-trip 100cm', () => approx(L.ultrasonicCm(L.ultrasonicUs(100)), 100, 1e-6));
 t('thermistor 10k(B3950) = 25C', () => approx(L.thermistorC(10000, 10000, 3950), 25, 1e-9));
-t('resistor bands 4700 = Y/V/Blk/Brn/Gold', () => {
+t('resistor bands 4700 5% = Y/V/Red/Gold (4-band IEC)', () => {
   const b = L.resistorColorBands(4700, 5).map(x => x.name);
-  assert.ok(b[0].startsWith('Yellow') && b[1].startsWith('Violet') && b[2].startsWith('Black') && b[3].startsWith('Brown') && b[4].startsWith('Gold'), b.join(','));
+  assert.equal(b.length, 4, b.join(','));
+  assert.ok(b[0].startsWith('Yellow') && b[1].startsWith('Violet') && b[2].startsWith('Red') && b[3].startsWith('Gold'), b.join(','));
+  const b1 = L.resistorColorBands(4700, 1).map(x => x.name); // 1% precision stays 5-band
+  assert.equal(b1.length, 5, b1.join(','));
 });
 t('ceramic code 100nF = 104', () => assert.match(L.ceramicCode(100e-9), /^104/));
 

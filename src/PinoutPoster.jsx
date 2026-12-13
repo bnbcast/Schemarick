@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { HARDWARE_DEFS, renderHardwareInner, renderHardwareSvg, hardwareNativeSize } from './hardware-art.js';
 import { Icon } from './icons.jsx';
 
@@ -14,12 +14,22 @@ function tagW(txt) {
   return Math.max(28, Math.ceil(String(txt).length * 6.7 + 14));
 }
 
+const normSeg = (s) => String(s || '').toLowerCase().replace(/\./g, '').trim();
+
+/* CU19 G1: display the silkscreen label, not the internal duplicate id (GND2, 3V3L, GNDR2, RST2...).
+   Ids stay untouched for Studio wiring/keys; only the printed pill uses the silk name. */
+function dispOf(p) {
+  const rawFirst = String(p.name || '').split('/')[0].replace(/\(([^)]*)\)/g, '$1').trim();
+  if (rawFirst && normSeg(rawFirst) !== normSeg(p.id) && /^(GND|3V3|RST|EN)/i.test(String(p.id))) return rawFirst;
+  return String(p.id);
+}
+
 function nameSegs(p) {
   const raw = String(p.name || '').replace(/\(([^)]*)\)/g, '/ $1');
   const segs = raw.split('/').map((s) => s.trim()).filter(Boolean);
   const out = [];
-  segs.forEach((s) => { if (!out.some((o) => o.toLowerCase() === s.toLowerCase())) out.push(s); });
-  if (!out.some((o) => o.toLowerCase() === String(p.id).toLowerCase())) out.unshift(p.id);
+  segs.forEach((s) => { if (!out.some((o) => normSeg(o) === normSeg(s))) out.push(s); });
+  if (!out.some((o) => normSeg(o) === normSeg(p.id))) out.unshift(p.id);
   return out;
 }
 
@@ -29,6 +39,7 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
   const [zoomOpen, setZoomOpen] = useState(false);
   const [photoErr, setPhotoErr] = useState(false);
   const svgWrapRef = useRef(null);
+  useEffect(() => { setPhotoErr(false); }, [photoInfo && photoInfo.src]);
 
   const isBB = c.slug === 'breadboard-830';
   const pins = c.pins || [];
@@ -46,10 +57,11 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
       else pos = [simW, (i - leftCount + 1) * simH / (pins.length - leftCount + 1)];
     }
     const tags = L && L.pinTagOf ? L.pinTagOf(p) : ['Signal'];
-    const segs = nameSegs(p).filter((s) => s.toLowerCase() !== String(p.id).toLowerCase()).slice(0, 2);
-    const idW = tagW(p.id);
+    const disp = dispOf(p);
+    const segs = nameSegs(p).filter((s) => normSeg(s) !== normSeg(p.id) && normSeg(s) !== normSeg(disp)).slice(0, 2);
+    const idW = tagW(disp);
     const rowW = idW + (tags.includes('PWM') ? 14 : 0) + segs.reduce((a, s) => a + tagW(s) + 4, 0);
-    return { p, rx: pos[0], ry: pos[1], ix: i, tags, segs, idW, rowW };
+    return { p, rx: pos[0], ry: pos[1], ix: i, tags, segs, idW, rowW, disp };
   }), [pins, simW, simH, L]);
 
   const legendTags = useMemo(() => {
@@ -112,7 +124,7 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
       /^(resistor|power-resistor-|diode-|zener-diode-|inductor|ldr|thermistor-ntc|ferrite-bead|varistor-mov|fuse-|flex-2p2|cell-18650|battery-)/.test(slug);
     const isServoRight = beh === 'servo' || /^(sg90-servo|mg996r)/.test(slug);
     const isBottomHeaderPart = !isAxialPart && !isServoRight && (
-      /^(dht22|dht11|bme280|hc-sr04|pir-hc-sr501|mpu6050|adxl345|mq-2|vl53l0x|ky040-rotary-encoder|ina219|max30102|tcs34725|ccs811|guva-s12sd-uv|a3144-hall|ds18b20|transistor-|lm7805|led-|capacitor|ceramic-cap-|electrolytic-cap-|film-cap-|tantalum-cap-|potentiometer|oled-ssd1306|rfid-rc522|sd-card-module|ft232r|hc-05|gps-neo6m|relay-1ch|relay-module-|sw-420-vibration|fc-37-rain|sensor-module-|display-module-)/.test(slug)
+      /^(dht22|dht11|bme280|hc-sr04|pir-hc-sr501|mpu6050|adxl345|mq-2|vl53l0x|ky040-rotary-encoder|ina219|max30102|tcs34725|ccs811|guva-s12sd-uv|a3144-hall|ds18b20|transistor-|lm7805|tl431|led-|capacitor|ceramic-cap-|electrolytic-cap-|film-cap-|tantalum-cap-|potentiometer|oled-ssd1306|rfid-rc522|sd-card-module|ft232r|hc-05|gps-neo6m|relay-1ch|relay-module-|sw-420-vibration|fc-37-rain|sensor-module-|display-module-)/.test(slug)
     );
     let horiz = false, axial = isAxialPart && n === 2;
     if (!axial && !isServoRight) {
@@ -144,8 +156,8 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
       const dim = !matchesFilter(r);
       const active = tipId === r.p.id;
       const seq = side === 'left'
-        ? r.segs.map((s) => ({ label: s, color: null })).concat([{ label: r.p.id, color: col0 }])
-        : [{ label: r.p.id, color: col0 }].concat(r.segs.map((s) => ({ label: s, color: null })));
+        ? r.segs.map((s) => ({ label: s, color: null })).concat([{ label: r.disp, color: col0 }])
+        : [{ label: r.disp, color: col0 }].concat(r.segs.map((s) => ({ label: s, color: null })));
       let cx = tagStartX;
       const els = seq.map((ch) => { const el = renderTagPill(cx, tagY, ch.label, ch.color, dim); cx += tagW(ch.label) + 4; return el; });
       const idX = side === 'left' ? tagStartX + r.rowW - r.idW - (r.tags.includes('PWM') ? 14 : 0) : tagStartX;
@@ -236,11 +248,14 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
             const dim = !matchesFilter(r);
             const active = tipId === r.p.id;
             const spanRatio = n <= 2 ? 0.34 : n <= 4 ? 0.56 : 0.68;
-            const padX = n === 1 ? BX + HW / 2 : BX + HW * (0.5 - spanRatio / 2) + (i2 / (n - 1)) * (HW * spanRatio);
+            // CU4/CU19: when pins carry real pos, land the dot on the drawn header cluster (rx proportion),
+            // not on an evenly-spread span that points at empty board (e.g. PIR centred 3-pin header).
+            const padX = r.p.pos ? Math.min(BX + HW - 6, Math.max(BX + 6, BX + (r.rx / simW) * HW))
+              : (n === 1 ? BX + HW / 2 : BX + HW * (0.5 - spanRatio / 2) + (i2 / (n - 1)) * (HW * spanRatio));
             const colCenterX = (VW - (n - 1) * colStep) / 2 + i2 * colStep;
             const startX = colCenterX - r.rowW / 2;
             const midY = padY + 20 + (i2 % 2) * 8;
-            const seq = [{ label: r.p.id, color: col0 }].concat(r.segs.map((s) => ({ label: s, color: null })));
+            const seq = [{ label: r.disp, color: col0 }].concat(r.segs.map((s) => ({ label: s, color: null })));
             let cx = startX;
             const els = seq.map((ch) => { const el = renderTagPill(cx, tagY, ch.label, ch.color, dim); cx += tagW(ch.label) + 4; return el; });
             return (
@@ -275,12 +290,9 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
     const RC = rightRows.length ? Math.max(...rightRows.map((r) => r.rowW)) + leaderGap + 14 : 28;
     const BX = LC, BY = 18;
     const VW = LC + BW + RC, VH = BH + 36;
-    const rowY = (i2, count) => {
-      if (count <= 1) return BY + BH / 2;
-      const span = Math.min(BH - 50, (count - 1) * pitch);
-      const start = BY + (BH - span) / 2;
-      return start + (i2 / (count - 1)) * span;
-    };
+    // CU19 G3: dots land at ry/simH proportion of board height — real gaps (Uno power|analog, D8|D7)
+    // and cross-side row alignment survive, instead of each side being re-spaced evenly by count.
+    const propsY = (r) => Math.min(BY + BH - 10, Math.max(BY + 10, BY + (r.ry / Math.max(1, simH)) * BH));
     const artHtml = renderHardwareInner(c, { x: BX, y: BY, w: BW, h: BH, fit: 'stretch' });
 
     return (
@@ -288,12 +300,12 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
         role="img" aria-label={'Hardware pinout diagram for ' + c.name} xmlns="http://www.w3.org/2000/svg">
         <defs dangerouslySetInnerHTML={{ __html: HARDWARE_DEFS }} />
         <g filter="url(#hw-shadow)" dangerouslySetInnerHTML={{ __html: artHtml }} />
-        {leftRows.map((r, i2) => {
-          const y = rowY(i2, leftRows.length);
+        {leftRows.map((r) => {
+          const y = propsY(r);
           return renderHorizontalRow(r, BX + 4, y, BX - leaderGap - r.rowW, y, 'left');
         })}
-        {rightRows.map((r, i2) => {
-          const y = rowY(i2, rightRows.length);
+        {rightRows.map((r) => {
+          const y = propsY(r);
           return renderHorizontalRow(r, BX + BW - 4, y, BX + BW + leaderGap, y, 'right');
         })}
       </svg>
@@ -358,7 +370,7 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
           {tip ? (
             <>
               <div className="pin-insp-head">
-                <span className="pin-insp-id" style={{ background: tagColor((L.pinTagOf(tip) || [])[0]), color: chipTextOn(tagColor((L.pinTagOf(tip) || [])[0])) }}>{tip.id}</span>
+                <span className="pin-insp-id" style={{ background: tagColor((L.pinTagOf(tip) || [])[0]), color: chipTextOn(tagColor((L.pinTagOf(tip) || [])[0])) }}>{dispOf(tip)}</span>
                 <strong>{tip.name}</strong>
                 <span className="muted small">{L.pinTagOf(tip).join(' · ')}</span>
               </div>
@@ -374,7 +386,7 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
             {pinTier === 'family' && <p className="small muted">Family pinout — {fam.name}. Identical physical terminals; value, tolerance, or package differs for this variant.</p>}
             {pinTier === 'rotating' && <p className="small" style={{ color: 'var(--orange)' }}>Template pinout — pins shown are from {fam.name} as a structural template; verify against the vendor datasheet before PCB layout.</p>}
             {pinTier === 'override' && <p className="small muted">Subgroup package pinout — geometry matches this component package class.</p>}
-            {!hasPos && <p className="small muted">Schematic pin ordering matches Circuit Studio placement.</p>}
+            {!hasPos && <p className="small muted">Pin order is schematic, not board order — verify against the vendor datasheet before wiring.</p>}
           </div>
         )}
       </div>

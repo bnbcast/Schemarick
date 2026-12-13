@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { join } from 'node:path';
-const FAIL = { jsGzip: 245000, cssGzip: 19500, totalRaw: 920000 }; // raised 2026-12: Studio checkpoints & context menu + Projects Workbench + Learn Curriculum redesign
+const FAIL = { jsGzip: 250000, cssGzip: 19500, totalRaw: 940000 }; // raised 2026-12: Studio checkpoints & context menu + Projects Workbench + Learn Curriculum redesign; +CU wave: 5 new core boards (R4 WiFi/Minima, Mega, Pico W/2) with full correct pin arrays + poster proportional-dot rendering
 function walk(d) {
   return readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]);
 }

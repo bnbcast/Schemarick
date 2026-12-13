@@ -135,14 +135,25 @@
     if (!(ohms > 0) || !isFinite(ohms)) return null;
     var rawExp = Math.floor(Math.log10(ohms)) - 2;
     if (rawExp < -2 || rawExp > 9) return null; // outside gold/silver..white multiplier range
-    var exp = Math.floor(Math.log10(ohms));
-    var sig = Math.round(ohms / Math.pow(10, exp - 2)); // 3 sig figs, 100..999
-    if (sig >= 1000) { sig = 100; exp += 1; }
-    var d = String(sig).padStart(3, '0');
     var tol = tolerancePct === 1 ? { name: 'Brown ±1%', hex: '#8a4b21' }
       : tolerancePct === 2 ? { name: 'Red ±2%', hex: '#d0342c' }
       : tolerancePct === 0.5 ? { name: 'Green ±0.5%', hex: '#2e9e4f' }
       : { name: 'Gold ±5%', hex: '#d4af37' };
+    // IEC 60062: 5% parts use 4 bands (2 sig. figs); ≤2% precision parts use 5 bands (3 sig. figs) — CU10.
+    if (tolerancePct >= 5 || tolerancePct == null) {
+      var exp4 = Math.floor(Math.log10(ohms));
+      var sig4 = Math.round(ohms / Math.pow(10, exp4 - 1)); // 2 sig figs, 10..99
+      if (sig4 >= 100) { sig4 = 10; exp4 += 1; }
+      var d4 = String(sig4).padStart(2, '0');
+      return [
+        BAND_COLORS[Number(d4[0])], BAND_COLORS[Number(d4[1])],
+        multiplierBand(exp4 - 1), tol
+      ].map(function (b) { return { name: b.name, hex: b.hex }; });
+    }
+    var exp = Math.floor(Math.log10(ohms));
+    var sig = Math.round(ohms / Math.pow(10, exp - 2)); // 3 sig figs, 100..999
+    if (sig >= 1000) { sig = 100; exp += 1; }
+    var d = String(sig).padStart(3, '0');
     return [
       BAND_COLORS[Number(d[0])], BAND_COLORS[Number(d[1])], BAND_COLORS[Number(d[2])],
       multiplierBand(exp - 2), tol

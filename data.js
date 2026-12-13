@@ -36,35 +36,83 @@
       how: 'The ATmega328P runs at 16 MHz with 32 KB flash, 2 KB SRAM and 1 KB EEPROM. Pins D0–D13 are digital (D3, D5, D6, D9, D10, D11 support PWM), A0–A5 are analog inputs, and A4/A5 double as I2C. Logic is 5 V — the pins are **not** 3.3 V tolerant, so level-shift when talking to 3.3 V-only parts like the ESP32 or RC522.',
       wiringNote: 'Power from USB or a 7–12 V barrel jack. Never power servos or motors from the 5 V pin under load — use a separate regulated 5 V supply and share GND.',
       pins: [
-        ['5V','5V','power','Regulated 5 V output rail',0,30],['3V3','3.3V','power','3.3 V rail (max ~150 mA)',0,52],['GND','GND','power','Ground reference',0,74],['GND2','GND','power','Second ground pin',0,96],
-        ['D2','D2 (INT0)','digital','Digital 2, external interrupt 0',230,24],['D5','D5 / PWM','pwm','PWM output',230,46],['D6','D6 / PWM','pwm','PWM output',230,68],['D7','D7','digital','Digital 7',230,90],
-        ['D8','D8','digital','Digital 8',230,112],['D9','D9 / PWM','pwm','PWM — classic servo signal pin',230,134],['D10','D10 / PWM','pwm','PWM output',230,156],['D11','D11 / PWM','pwm','PWM output',230,178],
-        ['D12','D12','digital','Digital 12',230,200],['D13','D13 / LED','digital','Digital 13, onboard LED pin',230,222],['A0','A0','analog-in','Analog input 0 (10-bit ADC)',0,120],['A1','A1','analog-in','Analog input 1',0,142],
-        ['A4','A4 / SDA','i2c','I2C data (SDA)',0,164],['A5','A5 / SCL','i2c','I2C clock (SCL)',0,186]],
-      specs: [['Microcontroller','ATmega328P'],['Clock','16 MHz'],['Flash / SRAM / EEPROM','32 KB / 2 KB / 1 KB'],['Digital I/O','14 (6 PWM)'],['Analog inputs','6 × 10-bit'],['Operating voltage','5 V'],['Input voltage','7–12 V'],['DC per pin','20 mA (40 mA abs. max)']],
+        ['NC','NC','signal','Not connected (power header pin 1)',10,101],['IOREF','IOREF','power','I/O reference voltage',10,111],['RESET','RESET','power','Board reset (power header)',10,120],['3V3','3.3V','power','3.3 V rail (max ~150 mA)',10,130],['5V','5V','power','Regulated 5 V output rail',10,139],['GND','GND','power','Ground reference',10,148],['GND2','GND','power','Second ground pin',10,157],['VIN','VIN','power','Unregulated input 7–12 V',10,167],
+        ['A0','A0','analog-in','Analog input 0 (10-bit ADC)',10,185],['A1','A1','analog-in','Analog input 1',10,195],['A2','A2','analog-in','Analog input 2',10,204],['A3','A3','analog-in','Analog input 3',10,213],['A4','A4 / SDA','i2c','I2C data (SDA)',10,222],['A5','A5 / SCL','i2c','I2C clock (SCL)',10,232],
+        ['SCL','SCL / D19','i2c','I2C clock (dedicated header pin)',190,67],['SDA','SDA / D18','i2c','I2C data (dedicated header pin)',190,77],['AREF','AREF','power','Analog reference',190,87],['GND3','GND','power','Ground',190,96],['D13','D13 / LED','digital','Digital 13, onboard LED pin',190,106],['D12','D12','digital','Digital 12',190,116],['D11','D11 / PWM','pwm','PWM output',190,125],['D10','D10 / PWM / SS','pwm','PWM output, SPI SS',190,135],['D9','D9 / PWM','pwm','PWM — classic servo signal pin',190,144],['D8','D8','digital','Digital 8',190,154],
+        ['D7','D7','digital','Digital 7',190,167],['D6','D6 / PWM','pwm','PWM output',190,176],['D5','D5 / PWM','pwm','PWM output',190,185],['D4','D4','digital','Digital 4',190,195],['D3','D3 / PWM / INT1','pwm','PWM output, external interrupt 1',190,204],['D2','D2 (INT0)','digital','Digital 2, external interrupt 0',190,213],['D1','D1 / TX','uart','UART0 TX (USB-serial shares this pin)',190,222],['D0','D0 / RX','uart','UART0 RX (USB-serial shares this pin)',190,232]],
+      specs: [['Microcontroller','ATmega328P'],['Clock','16 MHz'],['Flash / SRAM / EEPROM','32 KB / 2 KB / 1 KB'],['Digital I/O','14 (6 PWM)'],['Analog inputs','6 × 10-bit'],['Operating voltage','5 V'],['Input voltage','7–12 V'],['DC per pin','20 mA (40 mA abs. max)'],['Size','68.6 × 53.4 mm'],['USB','USB-B via ATmega16U2']],
       datasheet: { label: 'Arduino Uno R3 datasheet (PDF)', url: 'https://docs.arduino.cc/resources/datasheets/ABX00066-datasheet.pdf' },
-      sim: { behavior: 'controller', w: 230, h: 250, controls: [], params: { mode: 'blink' } } }),
+      sim: { behavior: 'controller', w: 200, h: 250, controls: [], params: { mode: 'blink' } } }),
+
+    /* Uno R4 family (CU41): RA4M1 boards share the Uno header layout but are NOT ATmega328P boards.
+       Pins are cloned from arduino-uno post-init below (same physical headers); specs/datasheet here are their own. */
+    C({ slug: 'arduino-uno-r4-wifi', name: 'Arduino Uno R4 WiFi', cat: 'Microcontrollers', aliases: ['uno r4 wifi', 'ra4m1', 'r7fa4m1ab', 'uno r4', 'arduino uno r4 wifi'], family: 'controller',
+      voltage: '5V logic · 6–24V input', summary: 'Uno R4 WiFi: Renesas RA4M1 (Arm Cortex-M4) + ESP32-S3 Wi-Fi/BT, USB-C native USB, 12×8 LED matrix — same Uno pin headers, completely different chip.',
+      lead: 'The **Arduino Uno R4 WiFi** replaces the ATmega328P with a 48 MHz Renesas RA4M1 and adds an ESP32-S3 wireless companion, a 12×8 red LED matrix, Qwiic I2C connector and USB-C. It keeps the Uno R3 header positions and 5 V logic, so R3 shields fit — but peripherals, memory and limits are all different.',
+      how: 'RA4M1: 256 KB flash, 32 KB SRAM, 8 KB data flash, up to 14-bit ADC (A0–A5 usable as analog inputs; A0 also a 12-bit DAC output). 14 digital pins (6 PWM), I2C on A4/A5 plus the Qwiic connector, SPI on D10–D13. No ATmega16U2 — the RA4M1 speaks USB natively over USB-C. Input 6–24 V via barrel/Vin.',
+      wiringNote: 'Not an ATmega328P board: AVR-specific code/libraries will not work. The LED matrix and ESP32-S3 are driven over internal buses — see the R4 docs. A0 can output analog (DAC); A1–A5 cannot.',
+      pins: [],
+      specs: [['Microcontroller', 'Renesas RA4M1 (R7FA4M1AB)'], ['CPU', 'Arm Cortex-M4F @ 48 MHz'], ['Flash / SRAM / Data flash', '256 KB / 32 KB / 8 KB'], ['Wireless', 'ESP32-S3 Wi-Fi + Bluetooth 5 (via ESP32-S3-MINI-1)'], ['Digital I/O', '14 (6 PWM)'], ['Analog inputs', '6 × up to 14-bit (A0 also 12-bit DAC out)'], ['Operating voltage', '5 V'], ['Input voltage', '6–24 V'], ['USB', 'USB-C, RA4M1 native USB/HID'], ['Display', '12×8 (96) red LED matrix'], ['Size', '68.6 × 53.3 mm']],
+      datasheet: { label: 'Arduino Uno R4 WiFi documentation', url: 'https://docs.arduino.cc/hardware/uno-r4-wifi/' },
+      sim: { behavior: 'controller', w: 200, h: 250, controls: [], params: { mode: 'blink', rail: 5 } } }),
+
+    C({ slug: 'arduino-uno-r4-minima', name: 'Arduino Uno R4 Minima', cat: 'Microcontrollers', aliases: ['uno r4 minima', 'ra4m1 minima', 'uno r4 minimal'], family: 'controller',
+      voltage: '5V logic · 6–24V input', summary: 'Uno R4 Minima: the RA4M1 Uno without wireless — no ESP32-S3, no LED matrix, USB-C native USB, plus a SWD debug header.',
+      lead: 'The **Arduino Uno R4 Minima** is the lean sibling of the R4 WiFi: same Renesas RA4M1 and Uno headers, but no ESP32-S3 radio companion and no LED matrix. It adds a 10-pin SWD debug header for J-Link/OpenOCD workflows.',
+      how: 'RA4M1 @ 48 MHz, 256 KB flash / 32 KB SRAM / 8 KB data flash, 14 digital (6 PWM), 6 analog (≤14-bit, A0 = 12-bit DAC). USB-C with native USB. Same 6–24 V input range as the WiFi version.',
+      wiringNote: 'Choose Minima for wired projects and SWD debugging; choose R4 WiFi when you need Wi-Fi/BT or the LED matrix. Pin headers are identical between the two.',
+      pins: [],
+      specs: [['Microcontroller', 'Renesas RA4M1 (R7FA4M1AB)'], ['CPU', 'Arm Cortex-M4F @ 48 MHz'], ['Flash / SRAM / Data flash', '256 KB / 32 KB / 8 KB'], ['Digital I/O', '14 (6 PWM)'], ['Analog inputs', '6 × up to 14-bit (A0 also 12-bit DAC out)'], ['Operating voltage', '5 V'], ['Input voltage', '6–24 V'], ['USB', 'USB-C, RA4M1 native USB/HID'], ['Debug', 'SWD 10-pin header'], ['Size', '68.6 × 53.3 mm']],
+      datasheet: { label: 'Arduino Uno R4 Minima documentation', url: 'https://docs.arduino.cc/hardware/uno-r4-minima/' },
+      sim: { behavior: 'controller', w: 200, h: 250, controls: [], params: { mode: 'blink', rail: 5 } } }),
+
+    C({ slug: 'arduino-mega-2560', name: 'Arduino Mega 2560', cat: 'Microcontrollers', aliases: ['mega 2560', 'atmega2560', 'mega', 'arduino mega'], family: 'controller',
+      voltage: '5V logic · 7–12V input', summary: 'The big Uno: ATmega2560 with 54 digital pins (15 PWM), 16 analog inputs, 4 UARTs and 256 KB flash.',
+      lead: 'The **Arduino Mega 2560** stretches the Uno layout to ~102 mm: an ATmega2560 (100-pin TQFP) with 54 digital I/O, 16 analog inputs and four hardware UARTs. Same 5 V logic and USB-B + ATmega16U2 as the Uno R3, but I2C moves to D20/D21 and SPI to D50–D53.',
+      how: 'ATmega2560 @ 16 MHz, 256 KB flash (8 KB used by bootloader), 8 KB SRAM, 4 KB EEPROM. Digital D0–D53 (PWM on D2–D13 and D44–D46), analog A0–A15, I2C on SDA=D20/SCL=D21, SPI on D50–D53. A4/A5 are analog-only here — do not wire I2C there.',
+      wiringNote: 'Mega shields must match the longer board. Never power the board and a shield from two sources at once. The far-edge D22–D53 bank needs its own header row.',
+      pins: [],
+      specs: [['Microcontroller', 'ATmega2560'], ['Clock', '16 MHz'], ['Flash / SRAM / EEPROM', '256 KB / 8 KB / 4 KB'], ['Digital I/O', '54 (15 PWM)'], ['Analog inputs', '16 × 10-bit'], ['UARTs', '4 hardware serial'], ['Operating voltage', '5 V'], ['Input voltage', '7–12 V'], ['USB', 'USB-B via ATmega16U2'], ['Size', '101.6 × 53.3 mm']],
+      datasheet: { label: 'Arduino Mega 2560 documentation', url: 'https://docs.arduino.cc/hardware/mega-2560/' },
+      sim: { behavior: 'controller', w: 200, h: 330, controls: [], params: { mode: 'blink', rail: 5 } } }),
+
+    C({ slug: 'pi-pico-w', name: 'Raspberry Pi Pico W', cat: 'Microcontrollers', aliases: ['pico w', 'pico wireless', 'rp2040 wifi', 'cyw43439'], family: 'controller',
+      voltage: '3.3V logic · 1.8–3.63V IO', summary: 'Pico W: RP2040 plus CYW43439 Wi-Fi + Bluetooth 5.2 — identical 40-pin pinout to Pico, onboard PCB antenna, LED on WL_GPIO0.',
+      lead: 'The **Raspberry Pi Pico W** adds an Infineon CYW43439 wireless module (2.4 GHz Wi-Fi 802.11n + Bluetooth 5.2) to the RP2040 Pico. External pinout is identical to the non-wireless Pico; internally RP2040 GP23–29 talk SPI to the CYW43, and the user LED is driven by WL_GPIO0 on the wireless chip, not GP25.',
+      how: 'Same RP2040 dual Cortex-M0+ @ 133 MHz, 264 KB SRAM, 2 MB flash. GP29/ADC3 reads VSYS/3 only on non-W boards (consumed by wireless PSU sensing on W — verify in SDK). Antenna is a PCB trace in a bottom-edge keep-out — no external antenna or U.FL connector exists.',
+      wiringNote: 'Fixed 3.3 V IO, not 5 V tolerant (same as Pico). LED code must use the CYW43 driver (WL_GPIO0) on W — blinking GP25 does nothing useful. Keep metal away from the PCB antenna keep-out.',
+      pins: [],
+      specs: [['CPU', '2× Cortex-M0+ @ 133 MHz (RP2040)'], ['Radio', 'CYW43439: Wi-Fi 802.11n 2.4 GHz · BT 5.2 LE/Classic'], ['Antenna', 'Onboard PCB antenna (no external connector)'], ['SRAM', '264 KB'], ['Flash', '2 MB on-board'], ['ADC', '4 × 12-bit (+VSYS/3)'], ['USB', '1.1 device'], ['IO voltage', '3.3 V fixed — NOT 5 V tolerant'], ['Onboard LED', 'WL_GPIO0 (CYW43), not GP25']],
+      datasheet: { label: 'Raspberry Pi Pico W Datasheet (RP-008312-DS)', url: 'https://datasheets.raspberrypi.com/picow/pico-w-datasheet.pdf' },
+      sim: { behavior: 'controller', w: 154, h: 266, controls: [], params: { mode: 'blink', rail: 3.3 } } }),
+
+    C({ slug: 'pi-pico-2', name: 'Raspberry Pi Pico 2', cat: 'Microcontrollers', aliases: ['pico 2', 'rp2350', 'raspberry pi pico 2'], family: 'controller',
+      voltage: '3.3V logic · 1.8–3.63V IO', summary: 'Pico 2: RP2350 with dual Cortex-M33 @ 150 MHz (or RISC-V Hazard3), 520 KB SRAM, 4 MB flash — same Pico pinout.',
+      lead: 'The **Raspberry Pi Pico 2** upgrades the Pico to the RP2350: dual Arm Cortex-M33 cores at 150 MHz (dual Hazard3 RISC-V cores are selectable), 520 KB SRAM and 4 MB flash, keeping the exact Pico 40-pin header layout and GP25 onboard LED.',
+      how: 'RP2350 adds a second PIO block (12 state machines total), more DMA/PWM resources and improved ADC/PMP security features. Pin-for-pin compatible headers with Pico/Pico W (non-W), fixed 3.3 V IO.',
+      wiringNote: 'Fixed 3.3 V IO, not 5 V tolerant. RP2350 SDK/bootloader differs from RP2040 — use Pico 2 (RP2350) board definitions, not Pico.',
+      pins: [],
+      specs: [['CPU', '2× Cortex-M33 @ 150 MHz (RP2350, or 2× Hazard3 RISC-V)'], ['SRAM', '520 KB'], ['Flash', '4 MB on-board'], ['ADC', '4 × 12-bit (+VSYS/3)'], ['USB', '1.1 device'], ['IO voltage', '3.3 V fixed — NOT 5 V tolerant'], ['PIO', '2 blocks · 12 state machines']],
+      sim: { behavior: 'controller', w: 154, h: 266, controls: [], params: { mode: 'blink', rail: 3.3 } } }),
 
     C({ slug: 'arduino-nano', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/Arduino_Nano.jpg?width=800', imgCredit: 'Photo: Arduino Nano.jpg by David Mellis · CC BY 2.0 · Wikimedia Commons', name: 'Arduino Nano', cat: 'Microcontrollers', aliases: ['nano', 'atmega328p nano', 'nano every'],
       voltage: '5V logic · USB powered', summary: 'A breadboard-friendly miniature Uno: same ATmega328P, 30 pins, embedded USB-serial.',
       lead: 'The **Arduino Nano** packs the ATmega328P into a 18 × 43 mm DIP-30 board meant to plug straight into a breadboard. Functionally it is an Uno with fewer connectors and an onboard USB-serial chip.',
-      how: 'Same CPU, memory and 5 V logic as the Uno. Pin names mirror the Uno (D2–D13, A0–A7) plus two extra analog inputs. The Nano Every variant switches to the ATmega4809 (MEGA4809) with 48 MHz startup optimizations — pinouts differ, check your variant.',
+      how: 'Same CPU, memory and 5 V logic as the Uno. Pin names mirror the Uno (D0–D13, A0–A7 with A6/A7 analog-only) on a 15+15 DIP-30 layout. The Nano Every variant (ATmega4809, 20 MHz, 48 KB flash) shares the same exact pinout and positions — only its internal peripherals, USB-serial (ATSAMD11, Micro-B) and clock differ. Official classic Nano uses an FT232RL USB-serial chip (Mini-B); clones often use CH340/CH9102.',
       wiringNote: 'Pins straddle a breadboard centre gap: row 15↔16 leaves a 300 mil gap. CH340-based clones need the CH340 driver on macOS/Windows.',
-      pins: [['5V','5V','power','Regulated 5 V out'],['GND','GND','power','Ground'],['D2','D2','digital','Digital 2 / INT0'],['D9','D9 / PWM','pwm','PWM output'],['D13','D13','digital','Digital 13 / LED'],['A0','A0','analog-in','Analog input'],['A7','A7','analog-in','Analog 7 (ADC only)']],
-      specs: [['Microcontroller','ATmega328P (Every: ATmega4809)'],['Clock','16 MHz'],['Flash / SRAM','32 KB / 2 KB'],['Size','18 × 43 mm'],['Breadboard pitch','300 mil DIP']],
+      pins: [['D13','D13 / SCK','digital','Digital 13, SPI SCK, onboard LED',0,25],['3V3','3.3V','power','3.3 V rail (~50 mA)',0,39],['AREF','AREF','power','Analog reference',0,52],['A0','A0','analog-in','Analog input 0',0,66],['A1','A1','analog-in','Analog input 1',0,79],['A2','A2','analog-in','Analog input 2',0,93],['A3','A3','analog-in','Analog input 3',0,106],['A4','A4 / SDA','i2c','I2C data (SDA)',0,120],['A5','A5 / SCL','i2c','I2C clock (SCL)',0,133],['A6','A6','analog-in','Analog input 6 (ADC only, no digital)',0,147],['A7','A7','analog-in','Analog input 7 (ADC only, no digital)',0,160],['5V','5V','power','Regulated 5 V out',0,174],['RST','RST','digital','Reset',0,187],['GND','GND','power','Ground',0,201],['VIN','VIN','power','Unregulated input 7–12 V',0,214],
+        ['D12','D12 / MISO','digital','Digital 12, SPI MISO',96,25],['D11','D11 / PWM / MOSI','pwm','PWM output, SPI MOSI',96,39],['D10','D10 / PWM / SS','pwm','PWM output, SPI SS',96,52],['D9','D9 / PWM','pwm','PWM output',96,66],['D8','D8','digital','Digital 8',96,79],['D7','D7','digital','Digital 7',96,93],['D6','D6 / PWM','pwm','PWM output',96,106],['D5','D5 / PWM','pwm','PWM output',96,120],['D4','D4','digital','Digital 4',96,133],['D3','D3 / PWM / INT1','pwm','PWM output, external interrupt 1',96,147],['D2','D2 / INT0','digital','Digital 2, external interrupt 0',96,160],['GND2','GND','power','Ground',96,174],['RST2','RST','digital','Reset',96,187],['D0','D0 / RX','uart','UART0 RX',96,201],['D1','D1 / TX','uart','UART0 TX',96,214]],
+      specs: [['Microcontroller','ATmega328P'],['Clock','16 MHz'],['Flash / SRAM','32 KB / 2 KB'],['Size','18 × 45 mm'],['USB-serial','FT232RL (clones: CH340)'],['Breadboard pitch','300 mil DIP']],
       datasheet: { label: 'Arduino Nano documentation', url: 'https://docs.arduino.cc/hardware/nano/' },
-      sim: { behavior: 'controller', w: 150, h: 210, controls: [], params: { mode: 'blink', rail: 5 } } }),
+      sim: { behavior: 'controller', w: 96, h: 240, controls: [], params: { mode: 'blink', rail: 5 } } }),
 
     C({ slug: 'esp32-devkit', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/ESP32_Dev_Board.jpg?width=800', imgCredit: 'Photo: ESP32 Dev Board.jpg by Edwiyanto · CC BY-SA 4.0 · Wikimedia Commons', name: 'ESP32 DevKit V1', cat: 'Microcontrollers', aliases: ['esp32', 'esp32 devkit', 'doit esp32'],
-      voltage: '3.3V logic — NOT 5V tolerant', summary: 'Espressif dual-core Wi-Fi + Bluetooth SoC board: 240 MHz, 38 GPIO, ADC/DAC, touch, deep sleep.',
+      voltage: '3.3V logic — NOT 5V tolerant', summary: 'Espressif dual-core Wi-Fi + Bluetooth SoC board: 240 MHz, 26 GPIO broken out on the 30-pin DevKit, ADC/DAC, touch, deep sleep.',
       lead: 'The **ESP32** is Espressif\u2019s dual-core Wi-Fi + Bluetooth microcontroller, the heart of most connected embedded projects. The DevKit V1 carrier adds USB-serial, a 3.3 V regulator and auto-reset circuitry.',
       how: 'Two Xtensa LX6 cores run up to 240 MHz; radios cover 802.11 b/g/n Wi-Fi and Bluetooth Classic + BLE 4.2. Peripherals include 2× I2C, 2× SPI, 3× UART, 18 ADC channels (12-bit), 2 DACs and 10 capacitive-touch pins. Deep-sleep current is ~10 µA, but Wi-Fi TX bursts reach 300–500 mA — size supplies for peaks. **No GPIO is 5 V tolerant.**',
       wiringNote: 'GPIO 0/2/12/15 are strapping pins — wrong pull levels at reset can prevent boot or flashing. Power the bare module from a stiff 3.3 V rail with bulk capacitance.',
-      pins: [['3V3','3V3','power','Regulated 3.3 V out',0,30],['GND','GND','power','Ground',0,52],['EN','EN','digital','Chip enable (active-low reset)',0,74],['GPIO0','GPIO0','digital','Boot mode strap (LOW = download)',0,96],
-        ['GPIO2','GPIO2','digital','Strapping pin, onboard LED on many boards',180,30],['GPIO4','GPIO4','digital','Digital IO',180,52],['GPIO5','GPIO5','digital','Digital IO (strapping on some modules)',180,74],['GPIO12','GPIO12','digital','Strapping — flash voltage',180,96],
-        ['GPIO13','GPIO13','digital','Digital IO',180,118],['GPIO14','GPIO14','digital','Digital IO',180,140],['GPIO15','GPIO15','digital','Strapping — boot logging',180,162],['GPIO18','GPIO18','digital','SPI2 SCK / digital IO',180,184],
-        ['GPIO19','GPIO19','digital','SPI2 MISO / digital IO',180,206],['GPIO21','GPIO21 / SDA','i2c','I2C data (default)',180,228],['GPIO22','GPIO22 / SCL','i2c','I2C clock (default)',180,250],['GPIO23','GPIO23','digital','SPI2 MOSI / digital IO',180,272],
-        ['GPIO25','GPIO25 / DAC1','analog-out','12-bit DAC 1',0,118],['GPIO26','GPIO26 / DAC2','analog-out','12-bit DAC 2',0,140],['GPIO27','GPIO27','digital','Digital IO',0,162],['GPIO32','GPIO32','analog-in','ADC1 ch4',0,184],['GPIO34','GPIO34','analog-in','ADC1 ch6 (input only)',0,206],['GPIO35','GPIO35','analog-in','ADC1 ch7 (input only)',0,228]],
+      pins: [['EN','EN','digital','Chip enable (active-low reset)',0,24],['GPIO36','VP / GPIO36','analog-in','ADC1 CH0 (input only)',0,42],['GPIO39','VN / GPIO39','analog-in','ADC1 CH3 (input only)',0,60],['GPIO34','GPIO34','analog-in','ADC1 CH6 (input only)',0,78],['GPIO35','GPIO35','analog-in','ADC1 CH7 (input only)',0,96],['GPIO32','GPIO32','analog-in','ADC1 CH4',0,114],['GPIO33','GPIO33','analog-in','ADC1 CH5',0,132],['GPIO25','GPIO25 / DAC1','analog-out','8-bit DAC 1',0,150],['GPIO26','GPIO26 / DAC2','analog-out','8-bit DAC 2',0,168],['GPIO27','GPIO27','digital','Digital IO',0,186],['GPIO14','GPIO14','digital','Digital IO (SPI2 CLK)',0,204],['GPIO12','GPIO12','digital','Strapping — flash voltage',0,222],['GPIO13','GPIO13','digital','Digital IO (SPI2 MOSI)',0,240],['GND','GND','power','Ground',0,258],['VIN','VIN','power','5 V USB input',0,276],
+        ['GPIO23','GPIO23','digital','Digital IO (SPI2 MOSI)',180,24],['GPIO22','GPIO22 / SCL','i2c','I2C clock (default)',180,42],['GPIO1','TX0 / GPIO1','uart','UART0 TX (serial console)',180,60],['GPIO3','RX0 / GPIO3','uart','UART0 RX (serial console)',180,78],['GPIO21','GPIO21 / SDA','i2c','I2C data (default)',180,96],['GPIO19','GPIO19','digital','Digital IO (SPI2 MISO)',180,114],['GPIO18','GPIO18','digital','Digital IO (SPI2 SCK)',180,132],['GPIO5','GPIO5','digital','Digital IO (strapping on some modules)',180,150],['GPIO17','TX2 / GPIO17','uart','UART2 TX',180,168],['GPIO16','RX2 / GPIO16','uart','UART2 RX',180,186],['GPIO4','GPIO4','digital','Digital IO',180,204],['GPIO2','GPIO2','digital','Strapping pin, onboard LED on many boards',180,222],['GPIO15','GPIO15','digital','Strapping — boot logging',180,240],['GPIO0','GPIO0','digital','Boot mode strap (LOW = download)',180,258],['3V3','3V3','power','Regulated 3.3 V out',180,276]],
       specs: [['CPU','2× Xtensa LX6 @ 240 MHz'],['Radios','Wi-Fi 802.11 b/g/n · BT Classic + BLE 4.2'],['Flash (typical board)','4 MB'],['GPIO','34 (some bonded out)'],['ADC','2 × 12-bit SAR'],['Deep sleep','~10 µA (RTC domain)'],['Supply','3.0–3.6 V']],
       datasheet: { label: 'ESP32 Datasheet — Espressif (PDF)', url: 'https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf' },
       sim: { behavior: 'controller', w: 180, h: 300, controls: [], params: { mode: 'blink', rail: 3.3 } } }),
@@ -74,30 +122,33 @@
       lead: 'The **NodeMCU** is a development board for the ESP8266 Wi-Fi SoC, famous for making internet-of-things projects cheap and approachable. It exposes most ESP-12E module GPIOs with a USB-serial bridge and 3.3 V regulator.',
       how: 'A single Tensilica LX106 core runs at 80 or 160 MHz. There is one 10-bit ADC, and several pins have boot-strap roles (GPIO0, GPIO2, GPIO15). Analog range is 0–1.0 V at the chip — breakout boards often add a divider for 0–3.3 V.',
       wiringNote: 'Power peaks reach ~300 mA during Wi-Fi TX. GPIO16 has no interrupt/PWM — avoid it for timing-critical work.',
-      pins: [['3V3','3V3','power','3.3 V rail'],['GND','GND','power','Ground'],['A0','A0','analog-in','ADC input (0–1 V chip, often divided to 3.3 V)'],['D1','D1 / GPIO5 / SCL','i2c','I2C clock (default)'],['D2','D2 / GPIO4 / SDA','i2c','I2C data (default)'],['D4','D4 / GPIO2','digital','Onboard LED pin (active-low)'],['D5','D5 / GPIO14','digital','SPI clock'],['D6','D6 / GPIO12','digital','SPI MISO'],['D7','D7 / GPIO13','digital','SPI MOSI'],['D8','D8 / GPIO15','digital','SPI CS (boot strap MUST be low)']],
-      specs: [['CPU','LX106 @ 80/160 MHz'],['Radio','Wi-Fi 802.11 b/g/n'],['Flash','4 MB typical'],['ADC','1 × 10-bit (0–1 V)'],['Supply','3.3 V']],
+      pins: [['A0','A0','analog-in','ADC input (0–1 V chip, divided to 0–3.3 V on board)',0,41],['RSV1','RSV','signal','Reserved — not connected',0,55],['RSV2','RSV','signal','Reserved — not connected',0,68],['SD3','SD3 / GPIO10','spi','Flash SPI SD3 — do not use',0,82],['SD2','SD2 / GPIO9','spi','Flash SPI SD2 — do not use',0,96],['SD1','SD1 / GPIO8','spi','Flash SPI SD1 — do not use',0,109],['CMD','CMD / GPIO11','spi','Flash SPI CMD — do not use',0,123],['SD0','SD0 / GPIO7','spi','Flash SPI SD0 — do not use',0,137],['CLK','CLK / GPIO6','spi','Flash SPI CLK — do not use',0,150],['GND','GND','power','Ground',0,164],['3V3L','3V3','power','3.3 V rail',0,178],['EN','EN','digital','Chip enable (CHIP_PU)',0,192],['RST','RST','digital','Reset (active-low)',0,205],['GND2','GND','power','Ground',0,219],['VIN','Vin','power','5 V input (USB/VU)',0,233],
+        ['D0','D0 / GPIO16','digital','Deep-sleep wake; no PWM/interrupt/I2C',172,41],['D1','D1 / GPIO5 / SCL','i2c','I2C clock (default)',172,55],['D2','D2 / GPIO4 / SDA','i2c','I2C data (default)',172,68],['D3','D3 / GPIO0','digital','Strapping: LOW at reset = download; FLASH button',172,82],['D4','D4 / GPIO2','digital','Onboard LED pin (active-low)',172,96],['3V3','3V3','power','3.3 V rail',172,109],['GND3','GND','power','Ground',172,123],['D5','D5 / GPIO14 / SCLK','spi','HSPI clock',172,137],['D6','D6 / GPIO12 / MISO','spi','HSPI MISO',172,150],['D7','D7 / GPIO13 / MOSI','spi','HSPI MOSI',172,164],['D8','D8 / GPIO15 / CS','spi','HSPI CS (boot strap MUST be low)',172,178],['RX','RX / GPIO3 / RXD0','uart','UART0 RX',172,192],['TX','TX / GPIO1 / TXD0','uart','UART0 TX (debug out)',172,205],['GND4','GND','power','Ground',172,219],['3V3B','3V3','power','3.3 V rail',172,233]],
+      specs: [['CPU','LX106 @ 80/160 MHz'],['Radio','Wi-Fi 802.11 b/g/n'],['Flash','4 MB typical'],['ADC','1 × 10-bit (0–1 V chip; 0–3.3 V at A0 via divider)'],['Supply','5 V USB/Vin → 3.3 V onboard (AMS1117)']],
       datasheet: { label: 'ESP8266EX Datasheet — Espressif (PDF, verified)', url: 'https://www.espressif.com/sites/default/files/documentation/0a-esp8266ex_datasheet_en.pdf' },
-      sim: { behavior: 'controller', w: 170, h: 220, controls: [], params: { mode: 'blink', rail: 3.3 } } }),
+      sim: { behavior: 'controller', w: 172, h: 254, controls: [], params: { mode: 'blink', rail: 3.3 } } }),
 
     C({ slug: 'pi-pico', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/Raspberry_Pi_Pico_top.jpg?width=800', imgCredit: 'Photo: Raspberry Pi Pico top.jpg by Phiarc · CC BY-SA 4.0 · Wikimedia Commons', name: 'Raspberry Pi Pico (RP2040)', cat: 'Microcontrollers', aliases: ['pico', 'rp2040', 'raspberry pi pico'],
       voltage: '3.3V logic · 1.8–3.63V IO', summary: 'RP2040 dual Cortex-M0+ board: PIO state machines, USB device, dirt-cheap and fast.',
       lead: 'The **Raspberry Pi Pico** is built on the RP2040 chip: two Arm Cortex-M0+ cores at 133 MHz, 264 KB SRAM, and eight PIO state machines that can implement arbitrary digital protocols in hardware.',
-      how: 'The RP2040 exposes 30 GPIOs (26 usable on Pico), 12-bit ADC (4 channels + temperature), 2× I2C/SPI/UART, and a full-speed USB 1.1 device port. The Pico W adds CYW43439 Wi-Fi/Bluetooth. PIO is the party trick: protocols like WS2812, I2C or VGA are bit-banged by tiny dedicated cores, not the CPU.',
-      wiringNote: 'Pico GPIO are 3.3 V with 5 V tolerance on most pins (per datasheet the pads tolerate 5.5 V) — but Pico-W board pins routed via the CYW43 chip are 3.3 V only. VSYS accepts 1.8–5.5 V via the onboard SMPS.',
-      pins: [['VBUS','VBUS','power','USB 5 V in'],['VSYS','VSYS','power','System rail in (1.8–5.5 V)'],['3V3','3V3','power','Regulated 3.3 V out'],['GND','GND','power','Ground'],['GP0','GP0 / UART0 TX','uart','UART0 TX / GPIO'],['GP1','GP1 / UART0 RX','uart','UART0 RX / GPIO'],['GP4','GP4 / I2C0 SDA','i2c','I2C0 data'],['GP5','GP5 / I2C0 SCL','i2c','I2C0 clock'],['GP14','GP14 / SPI1 SCK','spi','SPI1 clock'],['GP15','GP15 / SPI1 RX','spi','SPI1 MISO'],['GP16','GP16 / SPI1 TX','spi','SPI1 MOSI'],['GP26','GP26 / ADC0','analog-in','ADC channel 0'],['GP28','GP28 / ADC2','analog-in','ADC channel 2']],
-      specs: [['CPU','2× Cortex-M0+ @ 133 MHz'],['SRAM','264 KB'],['Flash','2 MB on-board'],['ADC','4 × 12-bit (+VSYS/3)'],['USB','1.1 device (Pico W adds Wi-Fi/BT)'],['IO voltage','3.3 V (5.5 V tolerant pads)']],
+      how: 'The RP2040 exposes 30 GPIOs (26 broken out on Pico headers), 12-bit ADC (4 channels + temperature), 2× I2C/SPI/UART, and a full-speed USB 1.1 device port. The Pico W adds CYW43439 Wi-Fi/Bluetooth with the SAME external 40-pin pinout — only internally GP23–29 are consumed by the wireless SPI link, and the onboard LED moves from GP25 (Pico) to WL_GPIO0 on the CYW43 (Pico W). PIO is the party trick: protocols like WS2812, I2C or VGA are bit-banged by tiny dedicated cores, not the CPU.',
+      wiringNote: 'Pico GPIO are fixed 3.3 V IO (1.8–3.3 V range) on BOTH Pico and Pico W — NOT 5 V tolerant. The 5.5 V figure is the VSYS supply input max via the onboard SMPS, not pad tolerance. Never put 5 V logic on any GP pin.',
+      pins: [['GP0','GP0 / UART0 TX','uart','UART0 TX / GPIO',0,24],['GP1','GP1 / UART0 RX','uart','UART0 RX / GPIO',0,35],['GND','GND','power','Ground',0,47],['GP2','GP2 / I2C1 SDA','i2c','I2C1 data',0,58],['GP3','GP3 / I2C1 SCL','i2c','I2C1 clock',0,70],['GP4','GP4 / I2C0 SDA','i2c','I2C0 data',0,81],['GP5','GP5 / I2C0 SCL','i2c','I2C0 clock',0,93],['GND2','GND','power','Ground',0,104],['GP6','GP6 / SPI0 RX','spi','SPI0 MISO',0,116],['GP7','GP7 / SPI0 CSn','spi','SPI0 chip select',0,127],['GP8','GP8 / SPI0 SCK','spi','SPI0 clock',0,139],['GP9','GP9 / SPI0 TX','spi','SPI0 MOSI',0,150],['GND3','GND','power','Ground',0,162],['GP10','GP10 / SPI1 RX','spi','SPI1 MISO',0,173],['GP11','GP11 / SPI1 CSn','spi','SPI1 chip select',0,185],['GP12','GP12 / SPI1 SCK','spi','SPI1 clock',0,196],['GP13','GP13 / SPI1 TX','spi','SPI1 MOSI',0,208],['GND4','GND','power','Ground',0,219],['GP14','GP14 / UART1 TX','uart','UART1 TX',0,231],['GP15','GP15 / UART1 RX','uart','UART1 RX',0,242],
+        ['VBUS','VBUS','power','USB 5 V in',154,24],['VSYS','VSYS','power','System rail in/out (1.8–5.5 V via SMPS; 5 V out when USB-powered)',154,35],['GND5','GND','power','Ground',154,47],['3V3EN','3V3_EN','power','3V3 regulator enable (active-high)',154,58],['3V3','3V3','power','Regulated 3.3 V out (3V3_OUT)',154,70],['ADCVREF','ADC_VREF','power','ADC reference (tie to 3V3)',154,81],['GP28','GP28 / ADC2','analog-in','ADC channel 2',154,93],['AGND','AGND','power','Analog ground',154,104],['GP27','GP27 / ADC1','analog-in','ADC channel 1',154,116],['GP26','GP26 / ADC0','analog-in','ADC channel 0',154,127],['RUN','RUN','digital','Chip reset (active-low)',154,139],['GP22','GP22 / UART1 RX','uart','UART1 RX',154,150],['GND6','GND','power','Ground',154,162],['GP21','GP21 / I2C0 SCL','i2c','I2C0 clock',154,173],['GP20','GP20 / I2C0 SDA','i2c','I2C0 data',154,185],['GP19','GP19 / UART1 RTS','uart','UART1 RTS',154,196],['GP18','GP18 / UART1 CTS','uart','UART1 CTS',154,208],['GND7','GND','power','Ground',154,219],['GP17','GP17 / UART0 RTS','uart','UART0 RTS',154,231],['GP16','GP16 / UART0 CTS','uart','UART0 CTS',154,242]],
+      specs: [['CPU','2× Cortex-M0+ @ 133 MHz'],['SRAM','264 KB'],['Flash','2 MB on-board'],['ADC','4 × 12-bit (+VSYS/3)'],['USB','1.1 device (Pico W adds Wi-Fi/BT)'],['IO voltage','3.3 V fixed — NOT 5 V tolerant']],
       datasheet: { label: 'RP2040 Datasheet — Raspberry Pi (PDF)', url: 'https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf' },
-      sim: { behavior: 'controller', w: 180, h: 260, controls: [], params: { mode: 'blink', rail: 3.3 } } }),
+      sim: { behavior: 'controller', w: 154, h: 266, controls: [], params: { mode: 'blink', rail: 3.3 } } }),
 
     C({ slug: 'stm32-bluepill', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/Core_Learning_Board_module_Arduino_STM32_F103_C8T6.jpg?width=800', imgCredit: 'Photo: Core Learning Board module Arduino STM32 F103 C8T6.jpg by Popolon · CC BY-SA 4.0 · Wikimedia Commons', name: 'STM32F103 Blue Pill', cat: 'Microcontrollers', aliases: ['stm32', 'blue pill', 'stm32f103'],
       voltage: '3.3V logic', summary: 'STM32F103C8T6 ARM board: 72 MHz Cortex-M3, tons of peripherals, Maple/D bit of everything.',
-      lead: 'The **Blue Pill** is a minimal STM32F103C8T6 board: a 72 MHz Cortex-M3 with CAN, USB, three 12-bit ADCs and DMA, sold for a few dollars and programmed via SWD or the Arduino cores.',
-      how: 'The F103C8 offers 64 KB flash (often 128 KB in disguise), 20 KB SRAM, 37 GPIOs, timers with quadrature encoders, and hardware CAN. Thought of as "the fastest cheap board" it appears in printers, CNC and FPV gear.',
-      wiringNote: 'Needs an ST-Link or USB-serial bootloader jumper dance (BOOT0=1) for flashing. 5 V on PA9/PA10 USB pins is handled by the board; other GPIOs are 3.3 V only.',
-      pins: [['5V','5V','power','USB 5 V rail'],['3V3','3V3','power','3.3 V rail'],['GND','GND','power','Ground'],['PA9','PA9 / TX1','uart','USART1 TX'],['PA10','PA10 / RX1','uart','USART1 RX'],['PB6','PB6 / SCL','i2c','I2C1 clock'],['PB7','PB7 / SDA','i2c','I2C1 data'],['PA0','PA0 / ADC','analog-in','ADC1 ch0, timer input'],['PC13','PC13','digital','Onboard LED (active-low)']],
+      lead: 'The **Blue Pill** is a minimal STM32F103C8T6 board: a 72 MHz Cortex-M3 with CAN, USB, two 12-bit ADCs and DMA, sold for a few dollars and programmed via SWD or the Arduino cores.',
+      how: 'The F103C8 offers 64 KB flash (often 128 KB in disguise), 20 KB SRAM, 37 GPIOs, timers with quadrature encoders, and hardware CAN. Thought of as "the fastest cheap board" it appears in printers, CNC and FPV gear. Many boards ship a CKS32F103C8T6 clone chip instead of genuine ST — check the top marking; clones need patched OpenOCD configuration (different SWD DP ID).',
+      wiringNote: 'Needs an ST-Link or USB-serial bootloader jumper dance (BOOT0=1) for flashing; return BOOT0 to 0 and reset afterwards. PA9/PA10 are USART1 (not USB — USB is PA11/PA12). The 5V header pin is raw USB VBUS with no protection — never connect USB and external 5 V together. GPIOs are 3.3 V only (a few FT pins excepted).',
+      pins: [['PB12','B12','digital','GPIO PB12',0,27],['PB13','B13','digital','GPIO PB13',0,38],['PB14','B14','digital','GPIO PB14',0,49],['PB15','B15','digital','GPIO PB15',0,60],['PA8','A8','digital','GPIO PA8',0,71],['PA9','PA9 / TX1','uart','USART1 TX',0,82],['PA10','PA10 / RX1','uart','USART1 RX',0,93],['PA11','A11 / USBDM','digital','USB device DM',0,104],['PA12','A12 / USBDP','digital','USB device DP',0,115],['PA15','A15','digital','GPIO PA15 (JTDI)',0,126],['PB3','B3','digital','GPIO PB3 (JTDO)',0,137],['PB4','B4','digital','GPIO PB4 (JNTRST)',0,148],['PB5','B5','digital','GPIO PB5',0,159],['PB6','PB6 / SCL','i2c','I2C1 clock',0,170],['PB7','PB7 / SDA','i2c','I2C1 data',0,181],['PB8','B8','digital','GPIO PB8',0,192],['PB9','B9','digital','GPIO PB9',0,203],['5V','5V','power','USB 5 V rail (raw VBUS, unprotected)',0,214],['GND','GND','power','Ground',0,225],['3V3','3.3V','power','3.3 V rail',0,236],
+        ['GND2','GND','power','Ground',152,27],['GND3','GND','power','Ground',152,38],['3V3B','3.3V','power','3.3 V rail',152,49],['NRST','R (NRST)','digital','Reset (active-low)',152,60],['PB11','B11','digital','GPIO PB11',152,71],['PB10','B10','digital','GPIO PB10',152,82],['PB1','B1','analog-in','GPIO PB1 / ADC1 ch9',152,93],['PB0','B0','analog-in','GPIO PB0 / ADC1 ch8',152,104],['PA7','A7','analog-in','ADC1 ch7',152,115],['PA6','A6','analog-in','ADC1 ch6',152,126],['PA5','A5','analog-in','ADC1 ch5',152,137],['PA4','A4','analog-in','ADC1 ch4',152,148],['PA3','A3','analog-in','ADC1 ch3',152,159],['PA2','A2','analog-in','ADC1 ch2',152,170],['PA1','A1','analog-in','ADC1 ch1',152,181],['PA0','PA0 / ADC','analog-in','ADC1 ch0, timer input',152,192],['PC15','C15','digital','GPIO PC15 (RTC)',152,203],['PC14','C14','digital','GPIO PC14 (RTC)',152,214],['PC13','PC13','digital','Onboard LED (active-low)',152,225],['VBAT','VB (VBAT)','power','RTC battery backup',152,236]],
       specs: [['CPU','Cortex-M3 @ 72 MHz'],['Flash / RAM','64–128 KB / 20 KB'],['ADC','2 × 12-bit, up to 16 ch'],['Interfaces','CAN, USB, 3× USART, 2× I2C, 2× SPI'],['Supply','3.3 V (5 V USB in)']],
       datasheet: { label: 'STM32F103C8 Datasheet — ST (PDF, verified)', url: 'https://www.st.com/resource/en/datasheet/stm32f103c8.pdf' },
-      sim: { behavior: 'controller', w: 170, h: 230, controls: [], params: { mode: 'blink', rail: 3.3 } } }),
+      sim: { behavior: 'controller', w: 152, h: 250, controls: [], params: { mode: 'blink', rail: 3.3 } } }),
 
     /* ---------------- Sensors ---------------- */
     C({ slug: 'dht22', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/AM2302_(DHT22)_digital_temperature_and_humidity_sensor_module.jpg?width=800', imgCredit: 'Photo: AM2302 (DHT22) digital temperature and humidity sensor module.jpg by Suyash Dwivedi · CC BY-SA 4.0 · Wikimedia Commons', name: 'DHT22 (AM2302)', cat: 'Sensors', aliases: ['dht22', 'am2302', 'temperature humidity'],
@@ -222,7 +273,7 @@
       lead: 'The **SG90** is a 9 g hobby servo motor with integrated feedback electronics. A servo is not spun by voltage — it is **commanded by pulse width**: in each 20 ms frame, a 1.0 ms pulse means 0°, 1.5 ms is 90°, 2.0 ms is 180°.',
       how: 'Inside, a DC motor drives the output gear while a potentiometer on the shaft reports angle; the control board compares pulse width to shaft position and drives the motor until they match. Stall torque is ~1.8 kg·cm at 4.8 V, speed ~0.1 s/60°.',
       wiringNote: 'Signal (orange/yellow) → PWM pin (D9), VCC (red) → 5 V, GND (brown) → GND. For more than one servo or heavy load, use an external 5–6 V supply (never the MCU 5 V pin) with common ground.',
-      pins: [['SIG','Signal (orange)','pwm','50 Hz PWM, 1–2 ms pulse = 0–180°',120,25],['VCC','VCC (red)','power','4.8–6 V supply',120,50],['GND','GND (brown)','power','Ground',120,75]],
+      pins: [['SIG','Signal (orange)','pwm','50 Hz PWM, 1–2 ms pulse = 0–180°',134,25],['VCC','VCC (red)','power','4.8–6 V supply',134,50],['GND','GND (brown)','power','Ground',134,75]],
       specs: [['Torque','1.8 kg·cm @ 4.8 V'],['Speed','0.1 s / 60°'],['Range','0–180°'],['Weight','9 g'],['Supply','4.8–6 V']],
       datasheet: { label: 'SG90 servo datasheet search', url: dk('SG90 servo motor datasheet') },
       sim: { behavior: 'servo', w: 140, h: 100, controls: [
@@ -243,7 +294,7 @@
       lead: 'The **LCD 16×2** displays two rows of sixteen characters. The common I2C backpack (PCF8574 expander) collapses the HD44780 parallel bus to four wires: power, ground, SDA, SCL.',
       how: 'The HD44780 controller renders 5×8 character cells from its CGROM; the PCF8574 translates I2C bytes into the parallel nibbles the LCD expects. Contrast is set by a trimmer on the backpack.',
       wiringNote: 'I2C address usually 0x27 (0x3F on PCF8574A backpacks). Backlight draws ~20 mA. At 3.3 V most modules run dim/out-of-spec — use 5 V.',
-      pins: [['GND','GND','power','Ground'],['VCC','VCC','power','5 V supply'],['SDA','SDA','i2c','I2C data (0x27)'],['SCL','SCL','i2c','I2C clock']],
+      pins: [['GND','GND','power','Ground',35,84],['VCC','VCC','power','5 V supply',75,84],['SDA','SDA','i2c','I2C data (0x27)',115,84],['SCL','SCL','i2c','I2C clock',155,84]],
       specs: [['Format','16 × 2 characters'],['Controller','HD44780 + PCF8574'],['Supply','5 V'],['Backlight','LED, ~20 mA']],
       datasheet: { label: 'HD44780U datasheet search', url: dk('HD44780U datasheet') },
       sim: { behavior: 'lcd', w: 190, h: 90, controls: [
@@ -254,11 +305,22 @@
       lead: 'An **active buzzer** contains its own oscillator and driver — DC in, tone out, typically 2–4 kHz at 15–30 mA. A passive piezo disc has no oscillator and must be driven with an AC/square signal; PWM sets its pitch.',
       how: 'The active type switches its coil/piezo at resonance internally; you only gate it. The passive type is a transducer: frequency of the drive waveform becomes pitch, amplitude sets volume.',
       wiringNote: '+ pin to a digital pin (drive through a transistor for volume/protection; GPIO current ~20 mA is marginal), − to GND. Reverse polarity = silence on most modules.',
-      pins: [['VCC','VCC (+)','power','3–6 V (DC for active type)',0,25],['IO','I/O','digital','Control signal',0,50],['GND','GND (−)','power','Ground',0,75]],
-      specs: [['Type','Active (self-oscillating)'],['Voltage','3–6 V DC'],['Tone','~2–4 kHz'],['Current','15–30 mA']],
+      pins: [['VCC','VCC (+)','power','3–6 V DC — longer lead, + marked at rim',40,80],['GND','GND (−)','power','Ground',70,80]],
+      specs: [['Type','Active (self-oscillating)'],['Voltage','3–6 V DC'],['Tone','~2–4 kHz fixed'],['Current','15–30 mA'],['Pins','2 leads at 7.62 mm pitch (bare can, no module)']],
       datasheet: { label: 'Buzzer module search', url: dk('active buzzer module datasheet 5v') },
       sim: { behavior: 'buzzer', w: 110, h: 80, controls: [
         { id: 'pitchHz', label: 'Tone (passive mode)', min: 100, max: 5000, def: 2000, unit: 'Hz', step: 10 }], params: { pitchHz: 2000 } } }),
+
+    C({ slug: 'buzzer-passive', name: 'Passive Buzzer (Piezo)', cat: 'Actuators & Displays', aliases: ['passive buzzer', 'piezo buzzer', 'ps1240'],
+      voltage: '3–30Vpp AC/square', summary: 'Non-polarised piezo transducer (PS1240 class): no oscillator — drive it with a square wave and frequency becomes pitch.',
+      lead: 'A **passive buzzer** is just a piezo disc in a can: apply a square wave (100 Hz–10 kHz) and it sings at that frequency. DC does nothing but click once. Neither lead is marked +/− — polarity does not matter.',
+      how: 'The piezo ceramic flexes with applied voltage; at resonance (~2–4 kHz for 12 mm cans) it is loudest. Drive from a GPIO square wave (or PWM at 50% duty); volume follows amplitude, pitch follows frequency.',
+      wiringNote: 'Either lead to the square-wave pin, other to GND. Series resistor ~100 Ω tames harshness. Not interchangeable with the active buzzer (DC in).',
+      pins: [['VCC','Lead A','signal','Square-wave drive (either lead)',40,80],['GND','Lead B','signal','Ground (either lead)',70,80]],
+      specs: [['Type','Passive (transducer, non-polarised)'],['Voltage','3–30 Vpp square wave'],['Resonance','~2–4 kHz'],['Pins','2 leads at 7.62 mm pitch (bare can)']],
+      datasheet: { label: 'PS1240 passive buzzer search', url: dk('PS1240 passive buzzer datasheet') },
+      sim: { behavior: 'buzzer', w: 110, h: 80, controls: [
+        { id: 'pitchHz', label: 'Drive frequency', min: 100, max: 5000, def: 2000, unit: 'Hz', step: 10 }], params: { pitchHz: 2000, passive: true } } }),
 
     C({ slug: 'relay-1ch', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/SRD-05VDC-SL-C_5V_one-channel_relay_module.jpg?width=800', imgCredit: 'Photo: SRD-05VDC-SL-C 5V one-channel relay module.jpg by Suyash Dwivedi · CC BY-SA 4.0 · Wikimedia Commons', name: 'Relay Module 1-Channel 5V', cat: 'Actuators & Displays', aliases: ['relay', 'relay module'],
       voltage: 'Coil 5V · contacts 10A/250VAC', summary: 'Opto-isolated 5 V relay board: a logic pin switches mains-rated contacts (COM/NO/NC).',
@@ -288,7 +350,7 @@
       lead: 'A small **brushed DC motor** converts voltage to rotation: speed rises roughly linearly with terminal voltage, direction follows polarity, and torque demand sets current draw.',
       how: 'Permanent magnets and a commutated armature; stall current (0.5–3 A for hobby sizes) flows at zero speed — that is why drivers and flyback diodes exist. No-load draw is ~100–300 mA.',
       wiringNote: 'Always drive through an H-bridge/transistor with a flyback diode across the terminals. A bare GPIO (20–40 mA) will die trying.',
-      pins: [['M+','M+','power','Positive terminal',0,20],['M-','M−','power','Negative terminal',0,60]],
+      pins: [['M+','M+','power','Positive terminal — rear copper solder lug (slotted)',0,21],['M-','M−','power','Negative terminal — rear copper solder lug (slotted)',0,63]],
       specs: [['Voltage','3–12 V (variant)'],['No-load current','100–300 mA'],['Stall current','0.5–3 A'],['Speed','~6000 rpm @ 6 V (typ)']],
       datasheet: { label: 'RF-370 motor search', url: dk('RF-370 DC motor datasheet') },
       sim: { behavior: 'motor-load', w: 130, h: 90, controls: [
@@ -298,11 +360,11 @@
       voltage: '5V coils · 4-phase', summary: '5 V geared stepper: 4096 half-steps/rev through its 1:64 gearbox, driven via ULN2003 board.',
       lead: 'The **28BYJ-48** is a 5 V unipolar stepper with an integral ~1:64 gearbox: 5.625° motor steps become ~0.09° at the shaft — 4096 half-steps per revolution, perfect for slow, precise positioning.',
       how: 'Four coils are energized in sequence (half-step: 1000,1100,0100,0110,0010,0011,0001,1001 on IN1–IN4). The ULN2003 Darlington board sinks coil current (~80–100 mA/phase) and includes flyback diodes on COM.',
-      wiringNote: 'IN1–IN4 → four digital pins, +5V/GND to a stiff 5 V rail (USB through a hub helps), COM → +5 V. The motor connector is keyed — but pin order varies by clone.',
-      pins: [['IN1','IN1','digital','Phase 1 input'],['IN2','IN2','digital','Phase 2 input'],['IN3','IN3','digital','Phase 3 input'],['IN4','IN4','digital','Phase 4 input'],['VCC','+5V','power','5 V supply'],['GND','GND','power','Ground'],['COM','COM','power','Flyback common → +5 V']],
-      specs: [['Step angle','5.625° motor · 0.088° output'],['Gear','≈1:63.7'],['Resolution','4096 half-steps/rev'],['Coil','~50 Ω, 5 V']],
+      wiringNote: 'IN1–IN4 → four digital pins, +5V/GND to a stiff 5 V rail (USB through a hub helps), COM → +5 V (red wire = centre tap). Motor cable is a keyed JST-XH 5P: wire order blue, pink, yellow, orange, red = IN1, IN2, IN3, IN4, COM (clone-dependent — verify silkscreen; many boards silkscreen the header IN1–IN7).',
+      pins: [['IN1','IN1','digital','Phase 1 input (blue wire)',252,46],['IN2','IN2','digital','Phase 2 input (pink wire)',252,58],['IN3','IN3','digital','Phase 3 input (yellow wire)',252,70],['IN4','IN4','digital','Phase 4 input (orange wire)',252,82],['COM','COM','power','Flyback common / centre tap → +5 V (red wire)',252,94],['VCC','+5V','power','5 V supply',252,106],['GND','GND','power','Ground',252,118]],
+      specs: [['Step angle','5.625° motor · 0.088° output'],['Gear','≈1:63.7'],['Resolution','4096 half-steps/rev'],['Coil','~50 Ω, 5 V'],['Board header','IN1 IN2 IN3 IN4 COM +5V GND (east edge)']],
       datasheet: { label: '28BYJ-48 + ULN2003 search', url: dk('28BYJ-48 stepper ULN2003 datasheet') },
-      sim: { behavior: 'stepper', w: 160, h: 120, controls: [
+      sim: { behavior: 'stepper', w: 264, h: 168, controls: [
         { id: 'stepRate', label: 'Step rate', min: -1000, max: 1000, def: 400, unit: 'steps/s', step: 50 }], params: { stepRate: 400, angle: 0 } } }),
 
     C({ slug: 'ws2812b', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/Adafruit_NeoPixel_Digital_RGB.jpg?width=800', imgCredit: 'Photo: Adafruit NeoPixel Digital RGB.jpg by nabseguf · CC BY-SA 4.0 · Wikimedia Commons', name: 'WS2812B NeoPixel', cat: 'Actuators & Displays', aliases: ['ws2812b', 'neopixel', 'addressable led'],
@@ -310,7 +372,7 @@
       lead: 'The **WS2812B** is an addressable RGB LED with a built-in controller: 24 bits (GRB order) at 800 kbps set its color, and it forwards the rest of the stream to the next pixel. One pin can drive a whole strip.',
       how: 'Bit period is 1.25 µs; pulse widths encode 0s and 1s, a ≥280 µs low latches the frame. Each pixel draws ~1 mA idle and up to 60 mA at full white — power from a separate 5 V rail, data through a 220–470 Ω resistor.',
       wiringNote: 'DIN ← MCU data pin (3.3 V logic usually passes VIH on 5 V power, borderline on some units — a level shifter is safer), DOUT → next pixel. Inject power every ~30 pixels on long strips.',
-      pins: [['5V','VDD','power','3.5–5.3 V supply'],['DIN','DIN','digital','Data in (800 kbps)'],['GND','GND','power','Ground'],['DOUT','DOUT','digital','Data out to next pixel']],
+      pins: [['5V','VDD','power','3.5–5.3 V supply (pin 1, NW corner)',45,27],['DIN','DIN','digital','Data in (800 kbps) (pin 4, NE)',105,27],['GND','GND','power','Ground (pin 3, SE by chamfer)',105,63],['DOUT','DOUT','digital','Data out to next pixel (pin 2, SW)',45,63]],
       specs: [['Rate','800 kbps NRZ'],['Order','GRB, MSB first'],['Current','~1 mA idle · 60 mA full white/px'],['Supply','3.5–5.3 V']],
       datasheet: { label: 'WS2812B Datasheet — Worldsemiconductor (PDF, verified)', url: 'https://cdn-shop.adafruit.com/datasheets/WS2812B.pdf' },
       sim: { behavior: 'ws2812', w: 150, h: 90, controls: [
@@ -392,8 +454,8 @@
       voltage: 'Vceo 30V · Ic 600mA', summary: 'The small-signal NPN workhorse: switches loads up to ~500 mA from a GPIO via a base resistor.',
       lead: 'The **2N2222** is a general-purpose NPN bipolar transistor — the classic way to switch motors, relays and LEDs from a logic pin. A small base current (through ~1 kΩ) controls a collector current β (≈100–300×) larger.',
       how: 'With Vce(sat) ≈0.2–0.3 V, the transistor acts as a closed switch when saturated (Ic ≈ 10×Ib). Base resistor: RB = (Vdrive − 0.7)/Ib. Collector resistor/load goes between +supply and collector; emitter to GND for low-side switching.',
-      wiringNote: 'TO-92 pinout (flat side facing you, legs down): collector, base, emitter. Clone pinouts vary — check the datasheet letter code. Always a flyback diode across inductive loads.',
-      pins: [['C','Collector','signal','Load to +supply through collector',30,90],['B','Base','signal','Control via base resistor (1 kΩ typ)',60,90],['E','Emitter','signal','To GND (low-side switch)',90,90]],
+      wiringNote: 'TO-92 pinout (flat side facing you, legs down, left→right): emitter, base, collector (ST PN2222A). Clone pinouts vary — check the datasheet letter code. Always a flyback diode across inductive loads.',
+      pins: [['E','Emitter','signal','To GND (low-side switch)',30,90],['B','Base','signal','Control via base resistor (1 kΩ typ)',60,90],['C','Collector','signal','Load to +supply through collector',90,90]],
       specs: [['Type','NPN BJT'],['Vceo','30 V'],['Ic max','600 mA (800 mA abs)'],['hFE','100–300'],['Package','TO-92']],
       datasheet: { label: '2N2222A Datasheet — ST (PDF, verified)', url: 'https://www.st.com/resource/en/datasheet/CD00003223.pdf' },
       sim: { behavior: 'transistor', w: 120, h: 100, controls: [
@@ -470,7 +532,7 @@
       lead: 'The **18650** is an 18 × 65 mm lithium-ion cell: 3.7 V nominal, 4.20 V fully charged, ~2.5 V empty, and 2000–3500 mAh in genuine cells. It powers everything from laptops to flashlights and ESP32 field nodes.',
       how: 'Chemistry (NCA/NMC/LFP-cathode mixes) sets capacity vs drain: energy cells (NCR18650GA, 3500 mAh) vs power cells (INR18650-25R, 2500 mAh/20 A). Internal resistance 30–100 mΩ; coulomb counting tracks state of charge.',
       wiringNote: 'Charge CC-CV to 4.20 V at 0.2–0.5C with a proper charger (TP4056) and protection. Never short, puncture, or charge below 0 °C. "9900 mAh" marketplace cells are fake.',
-      pins: [['+','Positive terminal','power','Button top, + wire in studio',170,45],['-','Negative terminal','power','Flat bottom, − wire',10,45]],
+      pins: [['+','Positive terminal','power','Flat top (button-top variants: raised nub)',170,45],['-','Negative terminal','power','Flat bottom, − wire',22,45]],
       specs: [['Nominal','3.7 V'],['Charge max','4.20 V'],['Cutoff','2.5–3.0 V'],['Capacity','2000–3500 mAh (genuine)'],['Size','Ø18 × 65 mm']],
       datasheet: { label: 'Panasonic NCR18650GA datasheet search', url: dk('NCR18650GA datasheet panasonic') },
       sim: { behavior: 'battery', w: 190, h: 90, controls: [
@@ -584,10 +646,10 @@
       lead: 'The **VL53L0X** measures distance by direct time-of-flight: it pulses a 940 nm VCSEL and times the returning photons with single-photon avalanche diodes — millimetre-ish precision to 2 m in a fingernail-sized module.',
       how: 'An ST-provided tuning sequence configures the SPAD timing; range results land in registers over I2C (default 0x29, remappable via XSHUT for multi-sensor setups). Accuracy degrades on dark/angled surfaces and in sunlight — returned signal-rate (kC), not just distance, tells you trust.',
       wiringNote: 'Breakouts add a regulator (3.3–5 V in) but I2C stays 3.3 V. XSHUT is active-low shutdown/enable per sensor.',
-      pins: [['VCC','VCC','power','2.6–3.5 V (breakout up to 5 V)',10,95],['GND','GND','power','Ground',45,95],['SCL','SCL','i2c','I2C clock',80,95],['SDA','SDA','i2c','I2C data (0x29)',115,95],['XSHUT','XSHUT','digital','Shutdown control (active-low)',150,95]],
-      specs: [['Range','0.03–2 m (88% white)'],['Accuracy','±3% typical'],['FOV','25°'],['Interface','I2C 0x29'],['Supply','2.6–3.5 V chip']],
+      pins: [['VIN','VIN','power','Breakout input 3.3–5 V (chip 2.6–3.5 V via onboard regulator)',15,108],['GND','GND','power','Ground',45,108],['SCL','SCL','i2c','I2C clock',75,108],['SDA','SDA','i2c','I2C data (0x29)',105,108],['GPIO1','GPIO1','digital','Interrupt output (threshold crossing)',135,108],['XSHUT','XSHUT','digital','Shutdown control (active-low)',160,108]],
+      specs: [['Range','0.03–2 m (88% white)'],['Accuracy','±3% typical'],['FOV','25°'],['Interface','I2C 0x29'],['Supply','2.6–3.5 V chip; breakout 3.3–5 V in']],
       datasheet: { label: 'VL53L0X Datasheet — ST (PDF, verified)', url: 'https://www.st.com/resource/en/datasheet/vl53l0x.pdf' },
-      sim: { behavior: 'sensor-distance', w: 170, h: 110, controls: [
+      sim: { behavior: 'sensor-distance', w: 170, h: 122, controls: [
         { id: 'distanceCm', label: 'Distance to target', min: 3, max: 200, def: 80, unit: 'cm', step: 1 }], params: { distanceCm: 80 } } }),
 
     C({ slug: 'ky040-rotary-encoder', name: 'KY-040 Rotary Encoder', cat: 'Sensors', aliases: ['ky-040', 'rotary encoder', 'encoder'],
@@ -772,17 +834,17 @@
       lead: 'The **MG996R** is the metal-gear big brother of the SG90: same three wires and pulse protocol, roughly five times the torque for robot arms and steering.',
       how: 'Command is pulse width, not voltage: each 20 ms frame, ~1.0 ms \u2248 0\u00b0, 1.5 ms \u2248 90\u00b0, 2.0 ms \u2248 180\u00b0. Onboard electronics compare the pulse to a shaft potentiometer and drive the motor (through three metal gears) until they match.',
       wiringNote: 'Power from a separate stiff 5\u20136 V supply rated \u22652.5\u20133 A per servo under load \u2014 never the MCU 5 V pin \u2014 with common ground. Bulk cap at the connector tames stall dips.',
-      pins: [['SIG','Signal','pwm','50 Hz PWM, 1\u20132 ms pulse = 0\u2013180\u00b0',120,25],['VCC','VCC (red)','power','4.8\u20137.2 V supply',120,50],['GND','GND (brown)','power','Ground',120,75]],
+      pins: [['SIG','Signal','pwm','50 Hz PWM, 1\u20132 ms pulse = 0\u2013180\u00b0',163,25],['VCC','VCC (red)','power','4.8\u20137.2 V supply',163,50],['GND','GND (brown)','power','Ground',163,75]],
       specs: [['Torque','9.4 kg\u00b7cm @4.8V \u00b7 11 @6V'],['Speed','0.17 s/60\u00b0 @4.8V'],['Gears','Metal'],['Weight','~55 g'],['Supply','4.8\u20137.2 V'],['Stall','~2.5 A @6V class']],
       datasheet: { label: 'MG996R servo datasheet search', url: dk('MG996R servo TowerPro datasheet') },
-      sim: { behavior: 'servo', w: 140, h: 100, controls: [{ id: 'targetDeg', label: 'Target angle', min: 0, max: 180, def: 90, unit: 'deg', step: 1 }], params: { targetDeg: 90, angle: 90 } } }),
+      sim: { behavior: 'servo', w: 170, h: 118, controls: [{ id: 'targetDeg', label: 'Target angle', min: 0, max: 180, def: 90, unit: 'deg', step: 1 }], params: { targetDeg: 90, angle: 90 } } }),
 
     C({ slug: 'max30102', name: 'MAX30102 Pulse Oximeter', cat: 'Sensors', aliases: ['max30102', 'heart rate', 'spo2'],
       voltage: 'Module 3.3–5V · I2C 0x57', summary: 'Optical heart-rate + SpO2 in one chip: red/IR PPG with a 32-deep FIFO over I2C.',
       lead: 'The **MAX30102** is an integrated optical pulse-oximetry chip that measures heart rate and blood oxygen (SpO2) from a fingertip. Red and infrared emitters plus a photodetector and FIFO do in one 5\u00d75 mm part what discrete PPG front-ends struggle to.',
       how: 'The LEDs pulse into the finger in sequence and the photodetector samples reflected light for each wavelength. Pulsatile blood flow modulates absorption (the AC component) on a large DC tissue background. Heart rate comes from periodicity; SpO2 uses the red/IR ratio-of-ratios against a calibration curve.',
       wiringNote: '3.3 V logic on breakouts; I2C pull-ups required. The finger must cover the window firmly and still — motion and ambient light are the main failure modes. Not a medical device.',
-      pins: [['VIN','VIN','power','Module 3.3–5 V (onboard regs)',0,20],['GND','GND','power','Ground',0,45],['SCL','SCL','i2c','I2C clock',0,70],['SDA','SDA','i2c','I2C data',0,95],['INT','INT','digital','Data-ready / FIFO interrupt',120,50]],
+      pins: [['VIN','VIN','power','Module 3.3–5 V (onboard regs)',0,20],['GND','GND','power','Ground',0,45],['SCL','SCL','i2c','I2C clock',0,70],['SDA','SDA','i2c','I2C data',0,95],['INT','INT','digital','Data-ready / FIFO interrupt',120,50],['RD','RD','digital','Data-ready input (clone breakout pin; often unconnected)',120,74]],
       specs: [['Channels','Red 660 nm + IR 880 nm PPG'],['Interface','I2C 0x57'],['Sample rates','50\u20133200 sps'],['FIFO','32-deep'],['Supply','VDD 1.8 V core, LED 2.8\u20135 V']],
       datasheet: { label: 'MAX30102 Pulse Oximeter & Heart-Rate Sensor Datasheet (PDF, verified)', url: 'https://www.analog.com/media/en/technical-documentation/data-sheets/MAX30102.pdf', status: 'pdf', verified: '2026-12-12' },
       sim: { behavior: 'sensor-pulseox', w: 120, h: 110, controls: [{ id: 'heartRateBpm', label: 'Heart rate', min: 30, max: 220, def: 72, unit: 'bpm', step: 1 }, { id: 'spo2Pct', label: 'SpO2', min: 70, max: 100, def: 98, unit: '%', step: 1 }, { id: 'fingerPresent', label: 'Finger present', min: 0, max: 1, def: 1, unit: '', step: 1, kind: 'toggle' }], params: { heartRateBpm: 72, spo2Pct: 98, fingerPresent: 1 } } }),
@@ -792,7 +854,7 @@
       lead: 'The **TCS34725** is an ams OSRAM colour-light-to-digital converter with separate red, green, blue and clear channels behind an IR-blocking filter. It identifies illuminated colours and estimates lux and colour temperature.',
       how: 'Four filtered photodiodes charge integrators whose counts scale with light level, gain and integration time. The clear channel anchors lux computation, while channel ratios give chromaticity for CCT and RGB matching. Counts saturate at 65535 — auto-ranging is the host\u2019s job.',
       wiringNote: '3.3 V part — level-shift 5 V buses. Shine the target from a few mm away; glossy reflections and saturation are the usual errors. Fixed address 0x29.',
-      pins: [['VCC','VCC','power','2.7–3.6 V',0,20],['GND','GND','power','Ground',0,42],['SCL','SCL','i2c','I2C clock',0,64],['SDA','SDA','i2c','I2C data',0,86],['INT','INT','digital','Threshold interrupt (active-LOW, opt.)',120,50]],
+      pins: [['VCC','VCC','power','Breakout 3–5 V (regulator+level-shift on Adafruit; bare chip 2.7–3.6 V)',0,20],['GND','GND','power','Ground',0,42],['SCL','SCL','i2c','I2C clock',0,64],['SDA','SDA','i2c','I2C data',0,86],['INT','INT','digital','Threshold interrupt (active-LOW, opt.)',120,50],['LED','LED','digital','White illuminator LED control (active-LOW, opt.)',120,74]],
       specs: [['Channels','RGB + Clear, IR-blocking filter'],['Gain','1\u00d7/4\u00d7/16\u00d7/60\u00d7'],['Integration','2.4\u2013614 ms'],['Interface','I2C 0x29'],['Supply','2.7–3.6 V']],
       datasheet: { label: 'TCS34725 datasheet search', url: dk('TCS34725 ams OSRAM datasheet') },
       sim: { behavior: 'sensor-color', w: 120, h: 105, controls: [{ id: 'red', label: 'Red counts', min: 0, max: 255, def: 180, unit: '', step: 1 }, { id: 'green', label: 'Green counts', min: 0, max: 255, def: 120, unit: '', step: 1 }, { id: 'blue', label: 'Blue counts', min: 0, max: 255, def: 60, unit: '', step: 1 }, { id: 'clearLux', label: 'Clear lux', min: 0, max: 10000, def: 500, unit: 'lux', step: 10 }], params: { red: 180, green: 120, blue: 60, clearLux: 500 } } }),
@@ -802,10 +864,10 @@
       lead: 'The **Benewake TFmini-S** is a miniature phase-shift LiDAR measuring distance along a narrow ~3\u00b0 beam. It replaces ultrasonic modules whenever accuracy, speed or a tight spot size matters.',
       how: 'The emitter intensity-modulates the IR beam and the receiver measures the phase delay of the return, converting phase to distance. Returned signal-strength frames help the host reject weak or saturated echoes. Dark targets and sunlight cut the range documented at 90% reflectivity.',
       wiringNote: 'Cross TX/RX and feed 5 V from a rail tolerating ~140 mA peaks; UART is TTL. Keep the window dust-free — contamination reads as a very close obstacle.',
-      pins: [['VCC','VCC','power','4.5–5 V supply',0,20],['TX','TX','uart','Module TX \u2192 MCU RX',0,45],['RX','RX','uart','Module RX \u2190 MCU TX',0,70],['GND','GND','power','Ground',0,95]],
+      pins: [['GND','GND','power','Ground - JST GH 1.25-4P pin 1 (black wire)',70,80],['VCC','VCC','power','4.5-5 V supply - pin 2 (red wire)',95,80],['RX','RXD / SDA','uart','Module RX (UART) / SDA (I2C mode 0x10) - pin 3 (white wire)',118,80],['TX','TXD / SCL','uart','Module TX (UART) / SCL (I2C mode) - pin 4 (green wire)',141,80]],
       specs: [['Range','0.10\u201312 m @90% reflectivity'],['Accuracy','\u00b16 cm typ'],['Beam','~3\u00b0 FOV, 850 nm'],['Rate','100\u20131000 Hz configurable'],['Interface','UART 115200 8N1']],
       datasheet: { label: 'TFmini-S manual search', url: dk('Benewake TFmini-S LiDAR datasheet') },
-      sim: { behavior: 'sensor-distance', w: 140, h: 115, controls: [{ id: 'distanceCm', label: 'Distance', min: 10, max: 1200, def: 150, unit: 'cm', step: 1 }, { id: 'strengthPct', label: 'Signal strength', min: 0, max: 100, def: 90, unit: '%', step: 1 }], params: { distanceCm: 150, strengthPct: 90 } } }),
+      sim: { behavior: 'sensor-distance', w: 210, h: 80, controls: [{ id: 'distanceCm', label: 'Distance', min: 10, max: 1200, def: 150, unit: 'cm', step: 1 }, { id: 'strengthPct', label: 'Signal strength', min: 0, max: 100, def: 90, unit: '%', step: 1 }], params: { distanceCm: 150, strengthPct: 90 } } }),
 
     C({ slug: 'ccs811', name: 'CCS811 Air Quality Sensor', cat: 'Sensors', aliases: ['ccs811', 'eco2', 'tvoc'],
       voltage: '1.65–3.6V · I2C 0x5A/0x5B', summary: 'Metal-oxide eCO2 + TVOC over I2C: infers ventilation quality from VOC load — a proxy, not true CO2.',
@@ -923,6 +985,27 @@
   CORE.forEach(function (c) { bySlug[c.slug] = c; });
   var CORE_SLUGS = CORE.map(function (c) { return c.slug; });
 
+  /* CU41/CU43: R4 boards share Uno physical headers (pins cloned from Uno R3, A0 desc corrected);
+     Pico W / Pico 2 share the Pico 40-pin pinout. Mega gets its own correct key-pin set (I2C on D20/D21). */
+  function clonePins(srcSlug) {
+    return (bySlug[srcSlug].pins || []).map(function (p) {
+      return { id: p.id, name: p.name, type: p.type, desc: p.desc, pos: p.pos ? p.pos.slice() : null };
+    });
+  }
+  ['arduino-uno-r4-wifi', 'arduino-uno-r4-minima'].forEach(function (s) {
+    bySlug[s].pins = clonePins('arduino-uno');
+    bySlug[s].pins.forEach(function (p) { if (p.id === 'A0') p.desc = 'Analog input 0 — also 12-bit DAC output on RA4M1'; });
+  });
+  ['pi-pico-w', 'pi-pico-2'].forEach(function (s) { bySlug[s].pins = clonePins('pi-pico'); });
+  bySlug['arduino-mega-2560'].pins = [
+    P(['5V', '5V', 'power', 'Regulated 5 V out', 10, 101]), P(['3V3', '3.3V', 'power', '3.3 V rail', 10, 130]), P(['GND', 'GND', 'power', 'Ground', 10, 148]), P(['GND2', 'GND', 'power', 'Second ground', 10, 157]), P(['VIN', 'VIN', 'power', 'Unregulated input 7–12 V', 10, 167]),
+    P(['A0', 'A0', 'analog-in', 'Analog input 0', 10, 185]), P(['A1', 'A1', 'analog-in', 'Analog input 1', 10, 194]), P(['A2', 'A2', 'analog-in', 'Analog input 2', 10, 203]), P(['A3', 'A3', 'analog-in', 'Analog input 3', 10, 212]), P(['A4', 'A4', 'analog-in', 'Analog input 4 (analog only on Mega)', 10, 221]), P(['A5', 'A5', 'analog-in', 'Analog input 5 (analog only on Mega)', 10, 230]), P(['A6', 'A6', 'analog-in', 'Analog input 6', 10, 239]), P(['A7', 'A7', 'analog-in', 'Analog input 7', 10, 248]), P(['A8', 'A8', 'analog-in', 'Analog input 8', 10, 257]), P(['A15', 'A15', 'analog-in', 'Analog input 15 (end of 16-channel bank)', 10, 320]),
+    P(['SCL', 'SCL / D21', 'i2c', 'I2C clock — Mega I2C is on D20/D21, NOT A5', 190, 212]), P(['SDA', 'SDA / D20', 'i2c', 'I2C data — Mega I2C is on D20/D21, NOT A4', 190, 221]),
+    P(['D13', 'D13 / LED', 'digital', 'Digital 13, onboard LED', 190, 106]), P(['D10', 'D10 / PWM / SS', 'pwm', 'PWM, SPI SS', 190, 135]), P(['D9', 'D9 / PWM', 'pwm', 'PWM (servo)', 190, 144]), P(['D2', 'D2 / INT0', 'digital', 'Digital 2, interrupt 0, PWM', 190, 258]),
+    P(['D50', 'D50 / MISO', 'spi', 'SPI MISO (Mega SPI is D50–D53)', 190, 290]), P(['D51', 'D51 / MOSI', 'spi', 'SPI MOSI', 190, 299]), P(['D52', 'D52 / SCK', 'spi', 'SPI SCK', 190, 308]), P(['D53', 'D53 / SS', 'spi', 'SPI SS (must be output when master)', 190, 317]),
+    P(['D0', 'D0 / RX0', 'uart', 'UART0 RX', 190, 320]), P(['D1', 'D1 / TX0', 'uart', 'UART0 TX', 190, 311])
+  ];
+
   var _famTmpl = {};
   function deepFreeze(o) {
     if (o && typeof o === 'object' && !Object.isFrozen(o)) {
@@ -952,6 +1035,8 @@
       sim: famPinsSim(familySlug).sim,
       vf: f && f.vf, colorHex: f && f.colorHex, params: extra || {}
     };
+    var nvSpec = (keySpecs || []).find(function (s) { return s[0] === 'Nominal voltage'; });
+    if (nvSpec) e.voltage = nvSpec[1] + ' nom'; // CU49: variant voltage wins over family 3.7V
     return e;
   }
 
@@ -1022,7 +1107,7 @@
           filmVals.forEach(function (f) {
             out.push(famEntry('capacitor', 'film-cap-' + L.slugify(L.fmtFarad(f)) + '-' + w.toLowerCase() + '-' + ty.toLowerCase() + '-' + k.toLowerCase(),
               'Film Capacitor ' + L.fmtFarad(f) + ' ' + w + ' ' + ty + ' ' + k, 'Passive Components',
-              [['Capacitance', L.fmtFarad(f)], ['Working voltage', w], ['Dielectric', ty], ['Package', k]], { farad: f }));
+              [['Capacitance', L.fmtFarad(f)], ['Working voltage', w], ['Dielectric', ty], ['Package', k]], { farad: f, wv: w, pkg: k, dielectric: ty }));
           });
         });
       });
@@ -1099,19 +1184,34 @@
       });
     });
 
-    /* Batteries: 4 chemistries × 8 sizes × 3 capacities = 96 (18650 family template) */
-    [['Li-ion', '3.7V'], ['LiFePO4', '3.2V'], ['NiMH', '1.2V'], ['Alkaline', '1.5V']].forEach(function (ch) {
-      ['18650', '21700', '14500', 'AA', 'AAA', 'CR2032', '26650', '9V block'].forEach(function (sz) {
-        ['Standard', 'High-capacity', 'High-drain'].forEach(function (cap) {
+    /* Batteries: ALLOW-LIST only (CU49/CU34 — impossible chemistry×size combos were drawn as real products).
+       Li-ion codes are form factors (14500 IS the AA-size li-ion); CR2032 is primary lithium only;
+       9V block is a multi-cell PP3 pack with its own nominal voltage. */
+    var BATT_SINGLES = [
+      ['Li-ion', '3.7V', '4.2V', 3.0, 4.2, ['18650', '21700', '14500', '26650'], ['Standard', 'High-capacity', 'High-drain']],
+      ['LiFePO4', '3.2V', '3.65V', 2.6, 3.65, ['18650', '26650'], ['Standard', 'High-capacity']],
+      ['NiMH', '1.2V', '1.5V', 1.0, 1.5, ['AA', 'AAA'], ['Standard', 'High-capacity']],
+      ['Alkaline', '1.5V', '1.65V', 0.9, 1.65, ['AA', 'AAA'], ['Standard']],
+      ['Primary lithium', '3.0V', '3.3V', 2.0, 3.3, ['CR2032'], ['Standard']]
+    ];
+    BATT_SINGLES.forEach(function (ch) {
+      ch[5].forEach(function (sz) {
+        ch[6].forEach(function (cap) {
           out.push(famEntry('cell-18650', 'battery-' + L.slugify(ch[0]) + '-' + L.slugify(sz) + '-' + cap.toLowerCase().replace('-', ''),
             'Battery ' + ch[0] + ' ' + sz + ' ' + ch[1] + ' — ' + cap, 'Power & Modules',
-            [['Chemistry', ch[0]], ['Nominal voltage', ch[1]], ['Size', sz], ['Class', cap]], {}));
+            [['Chemistry', ch[0]], ['Nominal voltage', ch[1]], ['Size', sz], ['Class', cap]], { vNom: ch[3], vMax: ch[4] }));
         });
       });
     });
+    /* 9V PP3 packs: correct per-chemistry pack nominals (never a single 1.2/1.5V cell). */
+    [['Alkaline', '9V', 9.0, 9.9], ['NiMH', '8.4V', 7.0, 10.0], ['Li-ion', '7.4V', 6.0, 8.4]].forEach(function (nb) {
+      out.push(famEntry('cell-18650', 'battery-' + L.slugify(nb[0]) + '-9v-block-standard',
+        'Battery ' + nb[0] + ' 9V block ' + nb[1] + ' — Standard', 'Power & Modules',
+        [['Chemistry', nb[0]], ['Nominal voltage', nb[1]], ['Size', '9V block'], ['Class', 'Standard']], { vNom: nb[2], vMax: nb[3] }));
+    });
 
     /* Crystals: 16 freq × 3 load × 2 pkg = 96 (template via ne555 pins trimmed at render by familySlug fallback) */
-    [4, 8, 12, 16, 20, 25, 32768, 11059200, 14318000, 16000000, 18432000, 20000000, 24000000, 32000000, 40000000, 48000000].forEach(function (hz) {
+    [4000000, 8000000, 12000000, 16000000, 20000000, 25000000, 32768, 11059200, 14318000, 18432000, 24000000, 32000000, 40000000, 48000000].forEach(function (hz) {
       [12, 18, 20].forEach(function (cl) {
         ['HC49', 'SMD 5032'].forEach(function (k) {
           var lbl = hz >= 1000000 ? (hz / 1000000) + ' MHz' : hz >= 1000 ? (hz / 1000) + ' kHz' : hz + ' Hz';
@@ -1153,10 +1253,22 @@
 
     /* MCU board variants: 20 boards × package(3) × header(2) × flash(2 codes) = 240 — templates rotate core boards */
     var boardTemplates = ['arduino-uno', 'esp32-devkit', 'pi-pico', 'nodemcu-esp8266', 'stm32-bluepill', 'arduino-nano'];
-    var boardNames = ['Arduino Uno R4 WiFi', 'ESP32-S3 DevKitC-1', 'ESP32-C3 SuperMini', 'Seeed XIAO ESP32C3', 'Pico W (CYW43439)', 'Pico 2 (RP2350)', 'Teensy 4.0', 'Feather ESP32', 'Wemos D1 mini', 'NodeMCU v3 Lua', 'Adafruit Metro M4', 'SparkFun RedBoard', 'Arduino Mega 2560', 'Arduino Leonardo', 'Seeed XIAO RP2040', 'Wio Terminal', 'BBC micro:bit V2', 'ESP8266-01 adapter', 'ATmega328P bare DIP', 'RP2040 Zero'];
+    var boardNames = ['Arduino Uno R4 WiFi', 'Arduino Uno R4 Minima', 'ESP32-S3 DevKitC-1', 'ESP32-C3 SuperMini', 'Seeed XIAO ESP32C3', 'Pico W (CYW43439)', 'Pico 2 (RP2350)', 'Teensy 4.0', 'Feather ESP32', 'Wemos D1 mini', 'NodeMCU v3 Lua', 'Adafruit Metro M4', 'SparkFun RedBoard', 'Arduino Mega 2560', 'Arduino Leonardo', 'Seeed XIAO RP2040', 'Wio Terminal', 'BBC micro:bit V2', 'ESP8266-01 adapter', 'ATmega328P bare DIP', 'RP2040 Zero'];
+    /* CU41/CU43: named boards get their TRUE template — never a rotated one. R4/Mega/Pico W pages
+       previously displayed another board's specs/pins/datasheet wholesale via famEntry. */
+    var boardTplFixed = {
+      'Arduino Uno R4 WiFi': 'arduino-uno-r4-wifi', 'Arduino Uno R4 Minima': 'arduino-uno-r4-minima',
+      'Arduino Mega 2560': 'arduino-mega-2560', 'Pico W (CYW43439)': 'pi-pico-w', 'Pico 2 (RP2350)': 'pi-pico-2',
+      'NodeMCU v3 Lua': 'nodemcu-esp8266', 'Wemos D1 mini': 'nodemcu-esp8266', 'ESP8266-01 adapter': 'nodemcu-esp8266',
+      'ESP32-S3 DevKitC-1': 'esp32-devkit', 'ESP32-C3 SuperMini': 'esp32-devkit', 'Seeed XIAO ESP32C3': 'esp32-devkit', 'Feather ESP32': 'esp32-devkit',
+      'Seeed XIAO RP2040': 'pi-pico', 'RP2040 Zero': 'pi-pico', 'Teensy 4.0': 'pi-pico',
+      'Adafruit Metro M4': 'arduino-uno', 'SparkFun RedBoard': 'arduino-uno', 'Arduino Leonardo': 'arduino-uno', 'ATmega328P bare DIP': 'arduino-uno',
+      'Wio Terminal': 'esp32-devkit', 'BBC micro:bit V2': 'pi-pico'
+    };
     boardNames.forEach(function (bn, bi) {
-      var tpl = boardTemplates[bi % boardTemplates.length];
-      ['Dev board', 'Module', 'DIP carrier'].forEach(function (k) {
+      var tpl = boardTplFixed[bn] || boardTemplates[bi % boardTemplates.length];
+      var fixedBoard = !!boardTplFixed[bn];
+      (fixedBoard ? ['Dev board'] : ['Dev board', 'Module', 'DIP carrier']).forEach(function (k) {
         ['Headers soldered', 'Header kit'].forEach(function (hd) {
           var e = famEntry(tpl, 'board-' + L.slugify(bn) + '-' + L.slugify(k) + '-' + (hd === 'Headers soldered' ? 'soldered' : 'kit'),
             bn + ' — ' + k + ' (' + hd + ')', 'Microcontrollers',
@@ -1169,8 +1281,15 @@
     /* Sensor module variants: 30 × interface-ish (5) × supply(3) = 450, templates rotate */
     var sensorTemplates = ['dht22', 'bme280', 'hc-sr04', 'mpu6050', 'pir-hc-sr501', 'soil-capacitive'];
     var sensorNames = ['DHT11 module', 'AM2320 sensor', 'SHT31 humidity', 'BMP280 pressure', 'BME680 gas', 'CCS811 air quality', 'PMS5003 dust', 'MH-Z19 CO₂', 'DS18B20 probe', 'MAX31855 thermocouple', 'VL53L0X ToF', 'TFmini-S LiDAR', 'JSN-SR04T ultrasonic', 'MAX30102 heart-rate', 'TCS34725 color', 'PIR AM312 mini', 'Flame sensor', 'Rain board FC-37', 'Hall A3144 module', 'Vibration SW-420', 'Tilt switch module', 'Flex sensor 2.2"', 'Piezo knock sensor', 'MQ-135 air quality', 'MQ-7 CO sensor', 'Ultrasonic HC-SR05 waterproof', 'GPS NEO-M9N', 'RFID RC522 Mini', 'Heart pulse KY-039', 'Heartbeat MAX30100'];
+    /* CU5: named sensors get their true core template (JSN-SR04T/VL53/TFmini previously inherited DHT22/BME280 pins+sim) */
+    var sensorTplFixed = {
+      'VL53L0X ToF': 'vl53l0x', 'TFmini-S LiDAR': 'tfmini-s', 'JSN-SR04T ultrasonic': 'hc-sr04', 'Ultrasonic HC-SR05 waterproof': 'hc-sr04',
+      'MAX30102 heart-rate': 'max30102', 'Heartbeat MAX30100': 'max30102', 'Heart pulse KY-039': 'max30102', 'TCS34725 color': 'tcs34725',
+      'CCS811 air quality': 'ccs811', 'PMS5003 dust': 'pms5003', 'MH-Z19 CO₂': 'mh-z19b', 'DS18B20 probe': 'ds18b20',
+      'BME680 gas': 'bme280', 'BMP280 pressure': 'bme280', 'SHT31 humidity': 'bme280', 'DHT11 module': 'dht11'
+    };
     sensorNames.forEach(function (sn, si) {
-      var tpl = sensorTemplates[si % sensorTemplates.length];
+      var tpl = sensorTplFixed[sn] || sensorTemplates[si % sensorTemplates.length];
       ['I2C', 'SPI', 'UART', 'Analog', 'Digital'].forEach(function (iface) {
         ['3.3V', '5V', '3.3–5V'].forEach(function (vs) {
           var e = famEntry(tpl, 'sensor-module-' + L.slugify(sn) + '-' + iface.toLowerCase() + '-' + L.slugify(vs),
@@ -1299,12 +1418,18 @@
         });
       });
     });
-    [[1, 'Li-ion', 3.7], [2, 'Li-ion', 3.7], [3, 'Li-ion', 3.7], [4, 'Li-ion', 3.7], [1, 'LiFePO4', 3.2], [2, 'LiFePO4', 3.2], [3, 'LiFePO4', 3.2], [4, 'LiFePO4', 3.2]].forEach(function (pk) {
-      ['2000mAh', '3000mAh', '5000mAh'].forEach(function (cap) {
+    [[1, 'Li-ion', 3.7, 4.2], [2, 'Li-ion', 3.7, 4.2], [3, 'Li-ion', 3.7, 4.2], [4, 'Li-ion', 3.7, 4.2], [1, 'LiFePO4', 3.2, 3.65], [2, 'LiFePO4', 3.2, 3.65], [3, 'LiFePO4', 3.2, 3.65], [4, 'LiFePO4', 3.2, 3.65]].forEach(function (pk) {
+      ['2000mAh', '2600mAh', '3400mAh'].forEach(function (cap) { // realistic 18650 capacities (5000mAh 1P does not exist)
         ['JST', 'XT30', 'Bare leads'].forEach(function (conn) {
-          out.push(famEntry('cell-18650', 'battery-pack-' + pk[0] + 's-' + pk[1].toLowerCase() + '-' + cap.toLowerCase() + '-' + L.slugify(conn),
+          var connName = conn === 'JST' ? (pk[0] === 1 ? 'JST-PH' : 'JST-XH balance') : conn;
+          var ep = famEntry('cell-18650', 'battery-pack-' + pk[0] + 's-' + pk[1].toLowerCase() + '-' + cap.toLowerCase() + '-' + L.slugify(conn),
             'Battery Pack ' + pk[0] + 'S ' + pk[1] + ' ' + cap + ' (' + conn + ')', 'Power & Modules',
-            [['Configuration', pk[0] + 'S ' + pk[1]], ['Nominal voltage', (pk[0] * pk[2]).toFixed(1) + ' V'], ['Capacity', cap], ['Connector', conn]], {}));
+            [['Configuration', pk[0] + 'S ' + pk[1]], ['Nominal voltage', (pk[0] * pk[2]).toFixed(1) + ' V'], ['Capacity', cap], ['Cell', '18650'], ['Parallel', '1P'], ['Connector', connName]],
+            { vNom: pk[0] * pk[2] * 0.82, vMax: pk[0] * pk[3] });
+          // Pack terminals: BOTH output leads exit the same (east) end; + balance tap for >=2S. Never single-cell +/- at opposite ends.
+          ep.pins = [P(['+', '+', 'power', 'Pack output + (east-end lead)', 182, 30]), P(['-', '−', 'power', 'Pack output − (east-end lead)', 182, 66])];
+          if (pk[0] >= 2) ep.pins.push(P(['BAL', 'BAL', 'signal', 'Balance tap (JST-XH middle wire)', 182, 48]));
+          out.push(ep);
         });
       });
     });
