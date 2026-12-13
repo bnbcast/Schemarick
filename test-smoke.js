@@ -278,6 +278,21 @@ t('studio-sim CK1: blink LED voltages', () => {
   assert.equal(SIM.voltsOf(st, 'uno', 'D9'), 0);
   assert.equal(led.state.brightness, 0);
 });
+t('studio-sim CK6: Hall A3144 active-LOW south-pole drive (bare OUT + module DO/AO)', () => {
+  const st = SIM.createState();
+  const uno = SIM.newInstance(st, 'arduino-uno', 40, 70, { mode: 'blink' }, 'uno', 0);
+  const hall = SIM.newInstance(st, 'a3144-hall', 360, 60, { fieldGauss: 0 }, 'hall1', 0);
+  const mod = SIM.newInstance(st, 'sensor-module-hall-a3144-module-i2c-5v', 360, 200, { fieldGauss: -300 }, 'hallm', 0);
+  simWire(st, uno, '5V', hall, 'VCC'); simWire(st, hall, 'GND', uno, 'GND'); simWire(st, hall, 'OUT', uno, 'D2');
+  simWire(st, uno, '5V', mod, 'VCC'); simWire(st, mod, 'GND', uno, 'GND'); simWire(st, mod, 'DO', uno, 'D3');
+  SIM.tick(st, false, {});
+  assert.equal(SIM.voltsOf(st, 'uno', 'D2'), 5, 'no field: OUT pulled high to VCC rail');
+  assert.equal(SIM.voltsOf(st, 'uno', 'D3'), 0, 'south pole -300G: module DO active-LOW');
+  hall.params.fieldGauss = -300; SIM.tick(st, false, {});
+  assert.equal(SIM.voltsOf(st, 'uno', 'D2'), 0, 'south pole: bare OUT active-LOW');
+  hall.params.fieldGauss = 300; SIM.tick(st, false, {});
+  assert.equal(SIM.voltsOf(st, 'uno', 'D2'), 5, 'north pole does nothing');
+});
 t('studio-sim CK2: INPUT_PULLUP button template', () => {
   const st = SIM.createState();
   const code = 'void setup(){ pinMode(2, INPUT_PULLUP); pinMode(9, OUTPUT); } void loop(){ int pressed = digitalRead(2) == LOW; digitalWrite(9, pressed); delay(20); }';

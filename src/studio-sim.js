@@ -208,6 +208,18 @@ function buildNets(st) {
         const pwr = vccNiM >= 0 && fixed[vccNiM] != null && fixed[vccNiM] > 1.8;
         if (pwr) { const mv = (inst.params.motion != null ? inst.params.motion : (inst.params.vibration || 0)) > 0.5 ? 3.3 : 0; setFixed(inst.id, 'OUT', mv); setFixed(inst.id, 'DO', mv); setFixed(inst.id, 'AO', mv); }
       }
+      if (beh === 'sensor-hall') {
+        // A3144 Hall switch (had NO driver — output floated): open-collector, ACTIVE-LOW on a south pole
+        // (field <= ~-100 G operate point, ~-50 G release). Bare chip = OUT; KY-024 module = DO/AO.
+        const vccNiH = nets.netOf(inst.id, 'VCC');
+        const railH = vccNiH >= 0 ? fixed[vccNiH] : null;
+        if (railH != null && railH > 1.8) {
+          const fg = inst.params.fieldGauss != null ? inst.params.fieldGauss : 0;
+          const south = fg <= -100;
+          const hv = south ? 0 : railH;
+          setFixed(inst.id, 'OUT', hv); setFixed(inst.id, 'DO', hv); setFixed(inst.id, 'AO', hv);
+        }
+      }
     });
     // sensor analog outputs need final rails (two-phase, audit P1-7); BQ P0-3: gate on real power, pin-name aware.
     st.instances.forEach((inst) => {
