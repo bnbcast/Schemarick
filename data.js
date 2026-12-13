@@ -2183,9 +2183,10 @@
             'Transistor ' + t[0] + ' ' + t[1] + ' ' + k + ' ' + g, 'Passive Components',
             [['Device', t[0]], ['Type', t[1]], ['Current class', t[2]], ['Package', k], ['Grade', g]], {});
           // Display names per device family (ids stay E/B/C for the sim), datasheet pin-number order L->R (TO-92 flat face):
-          // BC547/548: 1=C 2=B 3=E (Wikipedia/Motorola databook); BC557 PNP mirror: 1=E 2=B 3=C;
-          // 2N7000: 1=S 2=G 3=D and BS170 swapped S/D: 1=D 2=G 3=S (Wikipedia/Vishay). 2N2222/3904/3906: E B C (unchanged).
-          var dispNames = /NMOS/.test(t[1]) ? (t[0] === 'BS170' ? ['D', 'G', 'S'] : ['S', 'G', 'D']) : (t[0] === 'BC547' || t[0] === 'BC548') ? ['C', 'B', 'E'] : t[0] === 'BC557' ? ['E', 'B', 'C'] : null;
+          // BJTs all 1=E 2=B 3=C incl. Philips BC547/548/557 complementary pairs (Philips BC547 + BC556/557 PINNING tables:
+          // "1 emitter 2 base 3 collector" for BOTH polarities - an earlier C-B-E reading from Wikipedia's photo was the
+          // mirrored/back view). MOSFETs: 2N7000 1=S 2=G 3=D, BS170 swapped S/D: 1=D 2=G 3=S (Wikipedia/Vishay).
+          var dispNames = /NMOS/.test(t[1]) ? (t[0] === 'BS170' ? ['D', 'G', 'S'] : ['S', 'G', 'D']) : null;
           if (dispNames) et.pins = et.pins.map(function (pp, i2) { return P([pp.id, dispNames[i2] || pp.name, pp.type, pp.desc, pp.pos[0], pp.pos[1]]); });
           // Package pin geometry (batch 36 audit): TO-92 legs, SOT-23 top-centre lead, TO-220 B-C-E order
           if (k === 'TO-92') et.pins = et.pins.map(function (pp, i2) { return P([pp.id, pp.name, pp.type, pp.desc, [42, 60, 77][i2], 87]); });
