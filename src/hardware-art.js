@@ -1348,38 +1348,25 @@ function buildHardwareCanvas(c, live = {}) {
   }
 
   if (slug === 'vl53l0x' || slug === 'vl53l1x' || slug === 'vl53l4cd' || /sensor-module-vl53l0x/.test(slug)) {
-    // Adafruit 3317 breakout, COMPONENTS side (photo audit): black 21x18 board, gold-annulus corner holes,
-    // star + VL53L0X/ToF Distance top silk, plain charcoal LGA slab (NO amber window on this face), tan STEMMA-QT
-    // sockets on both short edges, 6 plated holes along the bottom edge with interleaved silk labels.
+    // GY-530 FRONT (real-module audit): small square black board inset in the 170x122 canvas, glossy dark sensor
+    // window upper-centre, 6 plated holes along the bottom edge with single-row silk. No STEMMA sockets/holes/LED.
     const W = 170, H = 122;
-    const goldHole = (hx, hy) => `<circle cx="${hx}" cy="${hy}" r="5" fill="none" stroke="#C9A86A" stroke-width="1.6"/><circle cx="${hx}" cy="${hy}" r="3" fill="#0B0D12" stroke="#FFFFFF" stroke-opacity=".5" stroke-width="0.7"/>`;
-    let s = pcbBoard(W, H, 'hw-pcb-black', 7);
-    s += goldHole(12, 12) + goldHole(W - 12, 12) + goldHole(7, H - 8) + goldHole(W - 4, H - 7);
-    // Tan/cream JST-SH sockets centred on both short edges, latch slot + silver side pins peeking inward
-    s += `<rect x="0" y="52" width="12" height="18" rx="2" fill="#E8D9B8" stroke="#B8A888"/><rect x="158" y="52" width="12" height="18" rx="2" fill="#E8D9B8" stroke="#B8A888"/>` +
-      `<path d="M3 58 H9 M3 64 H9 M161 58 H167 M161 64 H167" stroke="#8A7A52" stroke-width="1.2"/>` +
-      `<rect x="11" y="55" width="3" height="3" fill="#C8CFD9"/><rect x="11" y="64" width="3" height="3" fill="#C8CFD9"/><rect x="156" y="55" width="3" height="3" fill="#C8CFD9"/><rect x="156" y="64" width="3" height="3" fill="#C8CFD9"/>`;
-    // Charcoal LGA package with white silk outline box + tiny dark dot near bottom-centre (no window on this side)
-    s += `<rect x="56" y="34" width="58" height="44" rx="2" fill="#1C1E24" stroke="#E6ECF2" stroke-width="0.9"/>` +
-      `<rect x="70" y="44" width="30" height="24" rx="2" fill="#05070A" stroke="#3A4048" stroke-width="0.7"/><circle cx="85" cy="56" r="4.5" fill="#101A26"/>` +
-      `<circle cx="85" cy="71" r="1.9" fill="#05070A"/>`;
-    // Regulator SOT west, beige tantalums + small ICs east, tiny green power LED top-left with 'on' silk
-    s += icChip(18, 84, 22, 13, '', '', 2, 'soic');
-    s += smd(128, 84, 12, 6, '#C88D48') + smd(146, 84, 12, 6, '#1D2027') + smd(128, 62, 11, 5, '#C88D48');
-    s += `<rect x="17" y="32" width="6" height="4" fill="#30D158"/>`;
+    let s = `<rect x="32" y="10" width="116" height="116" rx="6" fill="#000000" opacity=".20"/>` +
+      `<rect x="27" y="3" width="116" height="116" rx="6" fill="url(#hw-pcb-black)" stroke="rgba(255,255,255,.22)" stroke-width="1.2"/>` +
+      `<rect x="29" y="5" width="112" height="112" rx="5" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="0.9"/>` +
+      `<rect x="27" y="3" width="116" height="116" rx="6" fill="url(#hw-sheen)" pointer-events="none"/>` +
+      `<rect x="54" y="32" width="62" height="48" rx="4" fill="#12141A" stroke="#2B303B" stroke-width="0.8"/>` +
+      `<rect x="61" y="40" width="48" height="32" rx="5" fill="#1C1105" stroke="#4F3714" stroke-width="1"/>` +
+      `<rect x="61" y="40" width="48" height="32" rx="5" fill="url(#hw-sheen)" pointer-events="none"/>` +
+      `<ellipse cx="73" cy="48" rx="11" ry="3.5" fill="#FFFFFF" opacity=".40" transform="rotate(-24 73 48)"/>` +
+      `<ellipse cx="67" cy="54" rx="6" ry="2" fill="#FFFFFF" opacity=".22" transform="rotate(-24 67 54)"/>`;
     if (!inStudio) {
-      // White star logo top-left + two-line top-centre silk
-      s += `<polygon points="16,5 18.2,10.4 24,10.6 19.4,14.2 21,19.8 16,16.6 11,19.8 12.6,14.2 8,10.6 13.8,10.4" fill="#E6ECF2"/>` +
-        `<text x="85" y="18" text-anchor="middle" fill="#E6ECF2" font-family="sans-serif" font-size="8.5" font-weight="800">${/l4cd/.test(slug) ? 'VL53L4CD' : /l1x/.test(slug) ? 'VL53L1X' : 'VL53L0X'}</text>` +
-        `<text x="85" y="28" text-anchor="middle" fill="#AEB6C4" font-family="sans-serif" font-size="6">ToF Distance</text>` +
-        `<text x="27" y="36" fill="#E6ECF2" font-family="sans-serif" font-size="4.5">on</text>`;
-      // Interleaved silk: above holes GND SDA XSHUT, below holes VIN SCL GPIO (hole order VIN GND SCL SDA GPIO1 XSHUT)
-      [['GND', 45, H - 24], ['SDA', 105, H - 24], ['XSHUT', 160, H - 24], ['VIN', 15, H - 4], ['SCL', 75, H - 4], ['GPIO', 135, H - 4]].forEach(([pl, lx, ly]) => {
-        s += `<text x="${lx}" y="${ly}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="700">${pl}</text>`;
+      s += `<text x="85" y="18" text-anchor="middle" fill="#E6ECF2" font-family="sans-serif" font-size="7.5" font-weight="800">${/l4cd/.test(slug) ? 'VL53L4CD' : /l1x/.test(slug) ? 'VL53L1X' : 'VL53L0X'}</text>`;
+      [['VIN', 40], ['GND', 58], ['SCL', 76], ['SDA', 94], ['GPIO1', 112], ['XSHUT', 130]].forEach(([pl, lx]) => {
+        s += `<text x="${lx}" y="95" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="700">${pl}</text>`;
       });
     }
-    // 6 plated through-holes with gold rings along bottom edge (centres match data pin fractions 15,45,…,160)
-    s += hdr(0, H - 20, 6, 29.2, false, 'solder');
+    s += hdr(31, 101.5, 6, 18, false, 'solder'); // hole centres (40..130, 106) = data pin pos
     return { w: W, h: H, svg: s };
   }
 

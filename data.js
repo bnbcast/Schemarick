@@ -1882,7 +1882,7 @@
     setPos('vs1838b-ir-receiver', [[16, 79], [32, 79], [48, 79]]);
     setPos('varistor-mov', [[56, 75], [94, 75]]);
     setPos('xt60-connector', [[24, 115], [72, 115]]); // '+' = female red wire tip, '-' = male black wire tip
-    ['vl53l0x', 'vl53l1x', 'vl53l4cd'].forEach(function (s2) { var e2 = bySlug[s2]; if (e2) e2.pins.forEach(function (p, pi) { if (p.pos) { p.pos[1] = 106; p.pos[0] = [15, 44, 73, 103, 132, 161][pi]; } }); }); // hdr pitch 29.2: pad centres 15,44.2,73.4,102.6,131.8,161
+    ['vl53l0x', 'vl53l1x', 'vl53l4cd'].forEach(function (s2) { var e2 = bySlug[s2]; if (e2) e2.pins.forEach(function (p, pi) { if (p.pos) { p.pos[1] = 106; p.pos[0] = [40, 58, 76, 94, 112, 130][pi]; } }); }); // GY-530 hdr(31,101.5,6,18) centres 40..130 (was Adafruit pitch-29.2 row)
     ['oled-ssd1306', 'sh1106-oled'].forEach(function (s2) { var e2 = bySlug[s2]; if (e2) e2.pins.forEach(function (p, pi) { if (p.pos) { p.pos[0] = [22, 67, 112, 157][pi] || p.pos[0]; p.pos[1] = 15; } }); }); // drawn pin-rect centres on the 190x190 art canvas (sim resized to match; was y=9 on 170x115)
     setPos('mcp3008-adc', [[39, 26], [39, 41], [39, 57], [39, 72], [39, 88], [39, 104], [39, 119], [39, 135], [97, 135], [97, 119], [97, 104], [97, 88], [97, 72], [97, 57], [97, 41], [97, 26]]);
     if (bySlug['board-atmega328p']) bySlug['board-atmega328p'].pins.forEach(function (p) { if (p.pos) p.pos[0] = p.pos[0] < 68 ? 44 : 92; }); // DIP lead centres fx .327/.673
