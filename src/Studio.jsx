@@ -552,7 +552,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   function loadPreset(preset) {
     const st = S.current;
     st.instances = []; st.wires = []; st.selected = null; st.selWire = null; st.selIds = new Set(); st.pendingPin = null; st.pendingWaypoints = []; SIM.invalidateTopology(st);
-    st.serial = []; st.plot = []; st.simMs = 0; st.presetId = preset.id; st.short = false;
+    st.serial = []; st._serDirty = false; st.plot = []; st.simMs = 0; st.presetId = preset.id; st.short = false;
     st._runner = null; st._runnerSrc = undefined; st._sketchErrShown = false; st._serBuf = ''; st.sketchStopped = false; st._sketchT0 = 0; st._prevPinVolts = null;
     const idmap = {};
     preset.build.forEach((b) => { const inst = newInstance(b.slug, b.x, b.y, b.params, b.k, b.rot || 0); if (inst) idmap[b.k] = inst.id; });
@@ -602,7 +602,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       onToast('Circuit file is too large or malformed (' + sourceLabel + ').');
       return false;
     }
-    st.instances = []; st.wires = []; st.counter = 0; st.simMs = 0; st.serial = []; st.plot = []; st.selWire = null; st.selIds = new Set(); st.pendingPin = null; st.pendingWaypoints = []; SIM.invalidateTopology(st);
+    st.instances = []; st.wires = []; st.counter = 0; st.simMs = 0; st.serial = []; st._serDirty = false; st.plot = []; st.selWire = null; st.selIds = new Set(); st.pendingPin = null; st.pendingWaypoints = []; SIM.invalidateTopology(st);
     st.selected = null; st.nets = null; st.warnings = []; st.short = false;
     st._runner = null; st._runnerSrc = undefined; st._sketchErrShown = false; st._serBuf = ''; st.sketchStopped = false; st._sketchT0 = 0; st._prevPinVolts = null;
     setSketchErr('');
@@ -746,7 +746,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       try { paintDynamic(); } catch (e2) {}
     }
   }
-  function logSerial(line) { SIM.logLine(S.current, line, studioHooks()); }
+  function logSerial(line) { const h = studioHooks(); SIM.logLine(S.current, line, h); SIM.flushSerial(S.current, h); } // out-of-tick callers flush immediately; in-tick logs coalesce per tick
   function studioHooks() {
     return {
       paint: () => paintDynamic(),
@@ -2260,7 +2260,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     pushUndo(); stopSim();
     const st2 = S.current;
     st2.instances = []; st2.wires = []; st2.selected = null; st2.selIds = new Set(); st2.selWire = null; st2.pendingPin = null; st2.pendingWaypoints = []; SIM.invalidateTopology(st2);
-    st2.serial = []; st2.plot = []; st2.simMs = 0; st2.warnings = []; st2.short = false;
+    st2.serial = []; st2._serDirty = false; st2.plot = []; st2.simMs = 0; st2.warnings = []; st2.short = false;
     setSelectedId(null); tick(false); setBump((b) => b + 1);
     onToast('New blank canvas ready — drag parts from Library.');
   }
@@ -2657,7 +2657,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         </label>
         <span className="small muted mono" style={{ marginLeft: 'auto' }}>9600 baud</span>
         <button className="btn btn-sm" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(S.current.serial.join('\n')).then(() => onToast('Serial log copied.')); }}>Copy</button>
-        <button className="btn btn-sm" onClick={() => { S.current.serial = []; if (serialRef.current) serialRef.current.textContent = '— cleared —'; }}>Clear</button>
+        <button className="btn btn-sm" onClick={() => { S.current.serial = []; S.current._serDirty = false; if (serialRef.current) serialRef.current.textContent = '- cleared -'; }}>Clear</button>
       </div>
       <pre className="serial-view serial-pane-box" ref={serialRef} role="log" aria-live="polite" aria-label="Serial monitor" tabIndex={0}>— waiting for output —</pre>
       <form className="serial-send-row" onSubmit={(e) => {

@@ -52,7 +52,7 @@
     return def;
   }
   function createState() {
-    return { instances: [], wires: [], selected: null, selWire: null, pendingPin: null, running: false, simMs: 0, serial: [], plot: [], counter: 0, autoscroll: true, timer: null, code: '', codeTitle: '', warnings: [], presetId: '', short: false, nets: null, _topoVer: 0, _netsVer: -1, mouseXY: null, cam: { x: 0, y: 0, k: 1 }, snap: true, sketchError: '', loadWarnings: [], _prevPinVolts: null, _runner: null, _runnerSrc: undefined, _serBuf: '', _sketchErrShown: false, _sketchT0: 0, sketchStopped: false, _sketchCtx: null, _loadSig: null };
+    return { instances: [], wires: [], selected: null, selWire: null, pendingPin: null, running: false, simMs: 0, serial: [], plot: [], counter: 0, autoscroll: true, timer: null, code: '', codeTitle: '', warnings: [], presetId: '', short: false, nets: null, _topoVer: 0, _netsVer: -1, mouseXY: null, cam: { x: 0, y: 0, k: 1 }, snap: true, sketchError: '', loadWarnings: [], _prevPinVolts: null, _runner: null, _runnerSrc: undefined, _serBuf: '', _serDirty: false, _sketchErrShown: false, _sketchT0: 0, sketchStopped: false, _sketchCtx: null, _loadSig: null };
   }
   function findInst(st, id) { return st.instances.find(function (i) { return i.id === id; }); }
   function instByK(st, k) { return st.instances.find(function (i) { return i.k === k; }) || null; }
@@ -82,6 +82,11 @@
   function logLine(st, line, hooks) {
     st.serial.push('[' + (st.simMs / 1000).toFixed(1) + 's] ' + line);
     if (st.serial.length > 300) st.serial.shift();
+    st._serDirty = true; // coalesced: joined + painted once per tick in flushSerial (was join+layout per line)
+  }
+  function flushSerial(st, hooks) {
+    if (!st._serDirty) return;
+    st._serDirty = false; // clear before callback (re-entrancy)
     if (hooks && hooks.onLog) hooks.onLog(st.serial.join('\n'));
   }
   function voltsOf(st, k, pin) {
@@ -421,7 +426,7 @@ function buildNetsFresh(st) {
       }
     }
     st.short = conflicts.size > 0;
-    if (st.short) { nets.list.forEach((n) => { n.volts = null; }); st.warnings = ['⚠ Short circuit: two different supply voltages are wired together (e.g. 5 V ↔ GND or 5 V ↔ 3.3 V). Separate the nets.']; paintDynamic(); return; }
+    if (st.short) { nets.list.forEach((n) => { n.volts = null; }); st.warnings = ['⚠ Short circuit: two different supply voltages are wired together (e.g. 5 V ↔ GND or 5 V ↔ 3.3 V). Separate the nets.']; flushSerial(st, hooks); paintDynamic(); return; }
     fixed = p1Fixed;
     if (!p1Converged) solvePass(st, fixed, p1DynEdges);
     Object.keys(fixed).forEach((k) => { if (baseFixed[k] !== fixed[k]) p1DrivenNets.add(+k); });
@@ -676,7 +681,7 @@ function buildNetsFresh(st) {
       dynEdges = nd2;
     }
     st.short = conflicts.size > 0;
-    if (st.short) { nets.list.forEach((n) => { n.volts = null; }); st.warnings = ['⚠ Short circuit: conflicting fixed voltages on one net. Separate the supplies.']; paintDynamic(); return; }
+    if (st.short) { nets.list.forEach((n) => { n.volts = null; }); st.warnings = ['⚠ Short circuit: conflicting fixed voltages on one net. Separate the supplies.']; flushSerial(st, hooks); paintDynamic(); return; }
     // perf (batch 30): skip the final solve when the last probe solve already used identical inputs
     // (probe still equals fixed2 — only op-amp probing mutates it — and the dyn edges match).
     if (!(sameFixedMap(probe, fixed2) && sameEdges(lastSolveDyn, dynEdges))) solvePass(st, fixed2, dynEdges);
@@ -780,13 +785,13 @@ function buildNetsFresh(st) {
     const ctrl = st.instances.find((i) => compDef(i.slug).c.sim.behavior === 'controller');
     if (advance !== false && ctrl && ctrl.state.a0v != null) { st.plot.push(ctrl.state.a0v); if (st.plot.length > 140) st.plot.shift(); }
     st.warnings = [];
-    paintDynamic();
+    flushSerial(st, hooks); paintDynamic();
     try { if (hooks && hooks.evaluateTutor) hooks.evaluateTutor(); } catch (e) {} // CJ: every tick funnels here (interval, Step, all edits)
   }
   
   return {
     createState: createState, compDef: compDef, instById: findInst, instByK: instByK, rolePin: rolePin,
-    buildNets: buildNets, invalidateTopology: invalidateTopology, solvePass: solvePass, sketchApi: sketchApi, tick: tick, logLine: logLine,
+    buildNets: buildNets, invalidateTopology: invalidateTopology, solvePass: solvePass, sketchApi: sketchApi, tick: tick, logLine: logLine, flushSerial: flushSerial,
     newInstance: newInstance, voltsOf: voltsOf, ROLES: ROLES, ROLE_RAIL: ROLE_RAIL, bySlug: bySlug
   };
 });

@@ -393,6 +393,16 @@ t('studio-sim CK9: sketch ArduinoJson + Adafruit_SSD1306 display', () => {
   assert.ok(lines.includes('T=') && lines.includes('23.5'), 'oled lines: ' + lines);
   assert.ok(st.serial.join('\n').includes('"temp":23.5'), 'json serial: ' + st.serial.join('|'));
 });
+t('studio-sim CK12: serial flush coalescing (dirty flag)', () => {
+  const st = SIM.createState(); let calls = 0, last = '';
+  const hooks = { onLog: (tx) => { calls++; last = tx; } };
+  SIM.logLine(st, 'a', hooks); SIM.logLine(st, 'b', hooks);
+  assert.equal(calls, 0, 'logLine must not paint per line');
+  SIM.flushSerial(st, hooks);
+  assert.equal(calls, 1); assert.ok(last.includes('a') && last.includes('b'), last);
+  SIM.flushSerial(st, hooks);
+  assert.equal(calls, 1, 'clean flush is a no-op');
+});
 t('studio-sim CK10: ESP32-S3 sketch (LED_BUILTIN + bitwise) drives GPIO2 at 3.3V', () => { // Arduino-ESP32 native mapping: pin 2 = GPIO2 (present on J3 now; ROLES d2=GPIO21 applies only where no GPIO2 pad exists)
   const st = SIM.createState();
   const code = [
