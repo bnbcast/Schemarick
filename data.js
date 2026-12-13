@@ -1972,7 +1972,7 @@
             var er1 = famEntry('resistor', 'resistor-' + L.slugify(L.fmtOhms(ohms)) + '-' + t + 'pct-' + p.toLowerCase() + '-' + L.slugify(k),
               nm, 'Passive Components',
               [['Resistance', L.fmtOhms(ohms)], ['Tolerance', '±' + t + '%'], ['Power rating', p], ['Package', k], ['Color bands', L.resistorColorBands(ohms, t).map(function (b) { return b.name; }).join(' · ')]],
-              { ohms: ohms, tolPct: t, power: p, pkg: k }); if (/SMD/.test(k)) er1.pins = er1.pins.map(function (pp, pi) { return P([pp.id, pp.name, pp.type, pp.desc, pi ? 117 : 48, 40]); }); out.push(er1); // SMD terminations, not axial tips
+              { ohms: ohms, tolPct: t, power: p, pkg: k }); if (/SMD/.test(k)) { var sx1 = /1206/.test(k) ? [43, 107] : [48, 103]; er1.pins = er1.pins.map(function (pp, pi) { return P([pp.id, pp.name, pp.type, pp.desc, sx1[pi ? 1 : 0], 40]); }); } out.push(er1); // SMD end-termination centres per package (was x=117 for both: east of the 0805 body)
           });
         });
       });
@@ -2230,6 +2230,11 @@
             ? [{ id: '1', name: 'Blade 1', type: 'power', desc: 'In series with the protected rail', pos: [70, 75] }, { id: '2', name: 'Blade 2', type: 'power', desc: 'To load', pos: [140, 75] }]
             : [{ id: '1', name: 'Terminal 1', type: 'power', desc: 'In series with the protected rail', pos: [15, 40] }, { id: '2', name: 'Terminal 2', type: 'power', desc: 'To load', pos: [135, 40] }];
           e.sim = { behavior: 'none', controls: [], w: 150, h: 80 };
+          e.familySlug = null; // own identity (connIdentity precedent): resistor aliases/specs/datasheet were polluting every fuse page + search
+          e.aliases = e.aliases.filter(function (a) { return a !== 'resistor' && a !== 'ohm'; });
+          e.summary = 'Fuse ' + r + ' ' + t + ' ' + k + ' — sacrificial series protector; opens the circuit on overcurrent.';
+          e.voltage = r + ' · ' + k;
+          e.datasheet = { label: 'Fuse ' + r + ' ' + k + ' datasheet search', url: dk('fuse ' + r + ' ' + k + ' datasheet'), status: null, verified: null };
           out.push(e);
         });
       });
@@ -2420,9 +2425,11 @@
     e96Vals.forEach(function (ohms) {
       ['0603 SMD', '0805 SMD'].forEach(function (k) {
         ['100mW', '125mW'].forEach(function (pw) {
-          out.push(famEntry('resistor', 'resistor-e96-' + L.slugify(L.fmtOhms(ohms)) + '-1pct-' + L.slugify(k) + '-' + pw.toLowerCase(),
+          var e96 = famEntry('resistor', 'resistor-e96-' + L.slugify(L.fmtOhms(ohms)) + '-1pct-' + L.slugify(k) + '-' + pw.toLowerCase(),
             'Resistor E96 ' + L.fmtOhms(ohms) + ' 1% ' + pw + ' ' + k, 'Passive Components',
-            [['Resistance', L.fmtOhms(ohms)], ['Tolerance', '±1%'], ['Series', 'E96'], ['Power rating', pw], ['Package', k]], { ohms: ohms, tolPct: 1, power: pw, pkg: k }));
+            [['Resistance', L.fmtOhms(ohms)], ['Tolerance', '±1%'], ['Series', 'E96'], ['Power rating', pw], ['Package', k]], { ohms: ohms, tolPct: 1, power: pw, pkg: k });
+          e96.pins = e96.pins.map(function (pp, pi) { return P([pp.id, pp.name, pp.type, pp.desc, pi ? 103 : 48, 40]); }); // SMD end terminations (art centres 69.5/150.5 of 220 -> sim 48/103); was axial tips 10/140 floating off-chip
+          out.push(e96);
         });
       });
     });

@@ -1048,7 +1048,7 @@ function Article({ slug, onToast }) {
     : /^board-pico-w/.test(c.slug) ? HATNOTES['pi-pico-w']
     : /^board-pico-2(?!-w)/.test(c.slug) ? HATNOTES['pi-pico-2'] : '';
   const hat = HATNOTES[c.slug] || boardHat || (fam && !String(c.slug).startsWith('board-') && HATNOTES[fam.slug]) || '';
-  const specs = (fam && c.generated) ? fam.specs.concat(c.specs || []) : (c.specs || []);
+  const specs = (fam && fam !== c && c.generated) ? fam.specs.concat(c.specs || []) : (c.specs || []); // fam===c when familySlug null: concat would double own specs
   const ds = c.datasheet || (fam && fam.datasheet) || {};
   const dsStatus = L.datasheetStatus(ds);
   const related = useMemo(() => D.CORE.filter((x) => x.cat === c.cat && x.slug !== c.slug).slice(0, 4), [c.cat, c.slug]);
