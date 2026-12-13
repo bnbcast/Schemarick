@@ -228,6 +228,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const zoomLabelRef = useRef(null);
   const labelFsRef = useRef(null);
   const minimapRef = useRef(null);
+  const mmVpRef = useRef(null); // cached #mm-viewport node (was querySelector per applyCam frame)
   const mmDragRef = useRef(null);
   const camAnimRef = useRef(null);
   const worldRef = useRef(null);
@@ -819,7 +820,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       : (st.pendingPin && nets ? nets.netOf(st.pendingPin.inst, st.pendingPin.pin) : -1);
     // PERF: skip the whole string build when geometry/selection/flow state is unchanged since last paint.
     const wireSig = [st.running ? 1 : 0, st.selWire == null ? '' : st.selWire, activeNet,
-      st.pendingPin ? st.pendingPin.inst + ':' + st.pendingPin.pin : '', st.mouseXY ? st.mouseXY.join(',') : '',
+      st.pendingPin ? st.pendingPin.inst + ':' + st.pendingPin.pin : '', (st.pendingPin && st.mouseXY) ? st.mouseXY.join(',') : '', // mouse only matters for pending preview (was poisoning sig on every move)
       (st.pendingWaypoints || []).map((p) => p[0] + ',' + p[1]).join(';'),
       activeWireColorRef.current || '',
       st.instances.map((i) => i.id + ',' + i.slug + ',' + i.x + ',' + i.y + ',' + (i.rot || 0)).join(';'),
@@ -1327,8 +1328,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (camIdleTimerRef.current) clearTimeout(camIdleTimerRef.current);
     camIdleTimerRef.current = setTimeout(() => {
       if (svgRef.current) svgRef.current.classList.remove('cam-moving');
-      svgRectRef.current = null;
-      camIdleTimerRef.current = null;
+      camIdleTimerRef.current = null; // rect cache kept (invalidated by resize/scroll observers, not idle)
     }, 140);
   }
   function cancelCamAnim() {
@@ -1357,7 +1357,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       const ty = (-cam.y * cam.k).toFixed(2);
       world.setAttribute('transform', `translate(${tx} ${ty}) scale(${cam.k.toFixed(5)})`);
     }
-    const vp = minimapRef.current && minimapRef.current.querySelector('#mm-viewport');
+    let vp = mmVpRef.current;
+    if (minimapRef.current && (!vp || !minimapRef.current.contains(vp))) { vp = minimapRef.current.querySelector('#mm-viewport'); mmVpRef.current = vp; }
     if (vp) { vp.setAttribute('x', cam.x.toFixed(1)); vp.setAttribute('y', cam.y.toFixed(1)); vp.setAttribute('width', vw.toFixed(1)); vp.setAttribute('height', vh.toFixed(1)); }
     if (zoomLabelRef.current) zoomLabelRef.current.textContent = Math.round(cam.k * 100) + '%';
   }
@@ -1408,14 +1409,14 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (el && el !== svgRef.current) {
       try { const m = el.getScreenCTM(); if (m) { const p = new DOMPoint(cx, cy).matrixTransform(m.inverse()); return [p.x, p.y]; } } catch (e) {}
     }
-    const r = getSvgRect(false);
+    const r = getSvgRect(true); // cached rect (was fresh gBCR per pointermove -> forced layout on every move)
     return clientToWorldWithCam(cx, cy, S.current.cam, r);
   }
   function zoomAtWorld(wx, wy, factor) {
     cancelCamAnim();
     markCamMoving();
     const cam = S.current.cam, k2 = L.clamp(cam.k * factor, K_MIN, K_MAX), r = cam.k / k2;
-    cam.x = wx - (wx - cam.x) * r; cam.y = wy - (wy - cam.y) * r; cam.k = k2; applyCam(); maybeRepaintLabels();
+    cam.x = wx - (wx - cam.x) * r; cam.y = wy - (wy - cam.y) * r; cam.k = k2; applyCam(); // label repaint deferred to pinch end (endDrag): per-move full paintDynamic on bucket flips
   }
   function zoomAtClient(cx, cy, f) { const [wx, wy] = pointToWorld(cx, cy); zoomAtWorld(wx, wy, f); }
   function smoothWheelZoom(cx, cy, factor) {
@@ -1654,12 +1655,13 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     };
     svg.addEventListener('wheel', h, { passive: false });
     window.addEventListener('resize', onResize);
+    window.addEventListener('scroll', onResize, { capture: true }); // page scroll invalidates the cached svg rect
     let ro = null;
     if (typeof ResizeObserver === 'function') {
       ro = new ResizeObserver(onResize);
       ro.observe(svg);
     }
-    return () => { svg.removeEventListener('wheel', h); window.removeEventListener('resize', onResize); if (ro) ro.disconnect(); };
+    return () => { svg.removeEventListener('wheel', h); window.removeEventListener('resize', onResize); window.removeEventListener('scroll', onResize, { capture: true }); if (ro) ro.disconnect(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -1961,7 +1963,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       }
       selectInstance(id);
       const pt = svgPoint(e);
-      dragRef.current = { id, dx: pt[0] - inst.x, dy: pt[1] - inst.y, pointerId: e.pointerId, moved: false, startX: pt[0], startY: pt[1], snapshot: snapshotCircuit() };
+      dragRef.current = { id, dx: pt[0] - inst.x, dy: pt[1] - inst.y, pointerId: e.pointerId, moved: false, startX: pt[0], startY: pt[1], snapshot: snapshotCircuit(), el: compEl }; // cache node: was querySelector per move
       return;
     }
     panRef.current = { pointerId: e.pointerId, lastX: e.clientX, lastY: e.clientY, sx: e.clientX, sy: e.clientY, moved: false, bg: true };
@@ -2016,11 +2018,14 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       const inst = instById(drag.id); if (!inst) return;
       if (!drag.moved && Math.hypot(st.mouseXY[0] - drag.startX, st.mouseXY[1] - drag.startY) > 2) drag.moved = true;
       const snapF = st.snap ? (v) => Math.round(v / 5) * 5 : (v) => Math.round(v);
-      inst.x = L.clamp(snapF(st.mouseXY[0] - drag.dx), WORLD_MIN_X, WORLD_MAX_X);
-      inst.y = L.clamp(snapF(st.mouseXY[1] - drag.dy), WORLD_MIN_Y, WORLD_MAX_Y);
-      const g = svgRef.current.querySelector(`[data-inst="${drag.id}"]`);
-      if (g) g.setAttribute('transform', compTransform(inst));
-      paintWires();
+      const nx = L.clamp(snapF(st.mouseXY[0] - drag.dx), WORLD_MIN_X, WORLD_MAX_X), ny = L.clamp(snapF(st.mouseXY[1] - drag.dy), WORLD_MIN_Y, WORLD_MAX_Y);
+      if (nx !== inst.x || ny !== inst.y) { // sub-snap moves are free (was: transform write + full paintWires every move)
+        inst.x = nx; inst.y = ny;
+        let g = drag.el;
+        if (!g || !g.isConnected) { g = svgRef.current.querySelector(`[data-inst="${drag.id}"]`); drag.el = g; }
+        if (g) g.setAttribute('transform', compTransform(inst));
+        paintWires();
+      }
       return;
     }
     if (st.pendingPin) paintWires();
@@ -2064,7 +2069,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       pinchRef.current = null; dragRef.current = null; cpDragRef.current = null;
       const survivor = [...pointersRef.current.entries()][0];
       panRef.current = survivor ? { pointerId: survivor[0], lastX: survivor[1].x, lastY: survivor[1].y, sx: survivor[1].x, sy: survivor[1].y, moved: true, bg: false } : null;
-      paintWires(); return;
+      maybeRepaintLabels(); paintWires(); return; // pinch ended: counter-scale labels once
     }
     const cpd = cpDragRef.current;
     if (cpd && (!e || e.pointerId == null || e.pointerId === cpd.pointerId)) {
