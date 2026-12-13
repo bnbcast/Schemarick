@@ -223,6 +223,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const pinchRef = useRef(null);
   const spaceRef = useRef(false);
   const zoomLabelRef = useRef(null);
+  const labelFsRef = useRef(null);
   const minimapRef = useRef(null);
   const mmDragRef = useRef(null);
   const camAnimRef = useRef(null);
@@ -1200,6 +1201,10 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     c.y = L.clamp(c.y, WORLD_MIN_Y - vh * 0.5, WORLD_MAX_Y);
     return { vw, vh };
   }
+  function maybeRepaintLabels() {
+    const fs = labelFontSize(S.current.cam && S.current.cam.k);
+    if (labelFsRef.current !== fs) { labelFsRef.current = fs; paintDynamic(); }
+  }
   function applyCam() {
     const cam = S.current.cam; const svg = svgRef.current; if (!svg) return;
     const { vw, vh } = clampCam(cam);
@@ -1220,6 +1225,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (!animate || reduced) {
       S.current.cam = { x: target.x, y: target.y, k: L.clamp(target.k, K_MIN, K_MAX) };
       applyCam();
+      maybeRepaintLabels();
       return;
     }
     const start = { ...S.current.cam };
@@ -1238,7 +1244,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       };
       applyCam();
       if (p < 1) camAnimRef.current = requestAnimationFrame(step);
-      else camAnimRef.current = null;
+      else { camAnimRef.current = null; maybeRepaintLabels(); }
     };
     camAnimRef.current = requestAnimationFrame(step);
   }
@@ -1267,7 +1273,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     cancelCamAnim();
     markCamMoving();
     const cam = S.current.cam, k2 = L.clamp(cam.k * factor, K_MIN, K_MAX), r = cam.k / k2;
-    cam.x = wx - (wx - cam.x) * r; cam.y = wy - (wy - cam.y) * r; cam.k = k2; applyCam();
+    cam.x = wx - (wx - cam.x) * r; cam.y = wy - (wy - cam.y) * r; cam.k = k2; applyCam(); maybeRepaintLabels();
   }
   function zoomAtClient(cx, cy, f) { const [wx, wy] = pointToWorld(cx, cy); zoomAtWorld(wx, wy, f); }
   function smoothWheelZoom(cx, cy, factor) {
@@ -1301,6 +1307,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           applyCam();
           wheelTargetRef.current = null;
           wheelRafRef.current = null;
+          maybeRepaintLabels();
           return;
         }
         applyCam();
