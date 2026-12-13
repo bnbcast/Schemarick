@@ -833,7 +833,29 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
-  if (slug === 'hc-sr04' || /sensor-module-(jsn-sr04t|ultrasonic)/.test(slug)) {
+  if (/jsn-sr04t|hc-sr05/.test(slug)) {
+    // JSN-SR04T / HC-SR05 (CU5): SINGLE integrated probe on a cable + small control board with TWO JST sockets
+    // (probe + expansion) and UART-mode jumpers — never the HC-SR04 dual-can board.
+    const W = 260, H = 140;
+    let s = `<path d="M84 66 C112 62 118 78 142 72" stroke="#17191E" stroke-width="5" fill="none"/>` +
+      `<circle cx="48" cy="70" r="34" fill="url(#hw-can-top)" stroke="#68707E" stroke-width="1.4"/>` +
+      `<circle cx="48" cy="70" r="27" fill="#2A303B" stroke="#9AA3B2" stroke-width="1.1"/>` +
+      `<circle cx="48" cy="70" r="25" fill="url(#hw-mesh)"/>` +
+      `<circle cx="48" cy="70" r="10" fill="#8C95A4" stroke="#4D5462" stroke-width="0.9"/>` +
+      `<rect x="142" y="30" width="110" height="82" rx="6" fill="url(#hw-pcb-blue)" stroke="rgba(255,255,255,.22)" stroke-width="1.1"/>` +
+      `<rect x="152" y="20" width="32" height="13" rx="2" fill="#F2F4F8" stroke="#9AA3B2"/><rect x="192" y="20" width="32" height="13" rx="2" fill="#F2F4F8" stroke="#9AA3B2"/>` +
+      `<circle cx="160" cy="26.5" r="1.8" fill="#8A6112"/><circle cx="168" cy="26.5" r="1.8" fill="#8A6112"/><circle cx="200" cy="26.5" r="1.8" fill="#8A6112"/><circle cx="208" cy="26.5" r="1.8" fill="#8A6112"/>` +
+      smdLed(158, 52, '#FF453A', true, '') +
+      `<rect x="196" y="46" width="18" height="10" rx="1.5" fill="#17191E"/>` +
+      (!inStudio ? `<text x="205" y="66" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="700">UART</text><text x="168" y="24" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5" font-weight="700">PROBE</text><text x="208" y="24" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5" font-weight="700">EXP</text>` : '') +
+      hdr(164, H - 14, 4, 18, false, 'male');
+    if (!inStudio) ['VCC', 'TRIG', 'ECHO', 'GND'].forEach((t, i) => {
+      s += `<text x="${173 + i * 18}" y="${H - 18}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="700">${t}</text>`;
+    });
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'hc-sr04' || /sensor-module-ultrasonic/.test(slug)) {
     const W = 240, H = 120;
     let s = pcbBoard(W, H, 'hw-pcb-blue', 7);
     s += hole(14, 14, 4.2) + hole(W - 14, 14, 4.2) + hole(14, H - 14, 4.2) + hole(W - 14, H - 14, 4.2);
@@ -854,8 +876,9 @@ function buildHardwareCanvas(c, live = {}) {
         s += `<text x="${93 + i * 18}" y="${H - 18}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="700">${pl}</text>`;
       });
     }
-    // 4 gold header pins at bottom
-    s += hdr(84, H - 14, 4, 18, false, 'male');
+    // 4 gold header pins protruding from the bottom edge with solder blobs (CU5)
+    s += hdr(84, H - 8, 4, 18, false, 'male') +
+      [93, 111, 129, 147].map((bx) => `<circle cx="${bx}" cy="${H - 12}" r="2.4" fill="#C8CFD9" stroke="#7B8392" stroke-width="0.5"/>`).join('');
     if (live.showReadout) {
       const cm = st.cm != null ? st.cm : p.distanceCm;
       s += `<rect x="82" y="84" width="76" height="20" rx="4" fill="#0F141B" opacity=".92"/><text x="120" y="98" text-anchor="middle" fill="#7DD3FF" font-family="monospace" font-size="11" font-weight="700">${cm == null ? 'no echo' : Math.round(cm) + ' cm'}</text>`;
@@ -2150,10 +2173,10 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
-  if (slug === 'lm7805' || slug === 'ds18b20' || slug === 'transistor-2n2222' || slug === 'tl431' || slug === 'a3144-hall' || slug.startsWith('transistor-')) {
+  if (slug === 'lm7805' || slug === 'ds18b20' || slug === 'transistor-2n2222' || slug === 'tl431' || slug === 'a3144-hall' || /hall-a3144/.test(slug) || slug.startsWith('transistor-')) {
     const isTo220 = slug === 'lm7805' || /to-220/i.test(pkg || slug);
     const isSot23 = /sot-23/i.test(String(pkg || '').split('/')[0]) || (/sot-23/i.test(slug) && !/to-92/i.test(String(pkg || '').split('/')[0]));
-    const lbl = slug === 'lm7805' ? 'L7805CV' : slug === 'ds18b20' ? 'DS18B20' : slug === 'tl431' ? 'TL431' : slug === 'a3144-hall' ? 'A3144' : (specVal(c, 'device') || '2N2222');
+    const lbl = slug === 'lm7805' ? 'L7805CV' : slug === 'ds18b20' ? 'DS18B20' : slug === 'tl431' ? 'TL431' : (slug === 'a3144-hall' || /hall/.test(slug)) ? 'A3144' : (specVal(c, 'device') || '2N2222');
     if (isSot23) {
       const W = 156, H = 122;
       let s = `<rect x="68" y="14" width="20" height="22" fill="url(#hw-metal-h)"/>` +
@@ -2176,9 +2199,9 @@ function buildHardwareCanvas(c, live = {}) {
       return { w: W, h: H, svg: s };
     }
     const W = 148, H = 172;
-    const legLbl = slug === 'a3144-hall' ? ['VCC', 'OUT', 'GND'] : slug === 'ds18b20' ? ['GND', 'DQ', 'VDD'] : slug === 'tl431' ? ['K', 'A', 'REF'] : /^transistor-2n/.test(slug) ? ['E', 'B', 'C'] : null;
+    const legLbl = (slug === 'a3144-hall' || /hall/.test(slug)) ? ['VCC', 'OUT', 'GND'] : slug === 'ds18b20' ? ['GND', 'DQ', 'VDD'] : slug === 'tl431' ? ['K', 'A', 'REF'] : /^transistor-2n/.test(slug) ? ['E', 'B', 'C'] : null;
     // DS18B20 is a FLAT slab with long thin legs (CU air audit) — not the domed TO-92 outline.
-    const isSlab = slug === 'a3144-hall' || slug === 'ds18b20';
+    const isSlab = slug === 'a3144-hall' || /hall/.test(slug) || slug === 'ds18b20';
     const slabY = slug === 'ds18b20' ? 26 : 36, slabH = slug === 'ds18b20' ? 58 : 66;
     const legY = slug === 'ds18b20' ? 84 : 102, legH = slug === 'ds18b20' ? 66 : 48;
     let s = `<rect x="46" y="${legY}" width="6" height="${legH}" fill="url(#hw-metal-v)"/><rect x="71" y="${legY}" width="6" height="${legH}" fill="url(#hw-metal-v)"/><rect x="96" y="${legY}" width="6" height="${legH}" fill="url(#hw-metal-v)"/>` +
@@ -2341,6 +2364,23 @@ function buildHardwareCanvas(c, live = {}) {
       s += `<text x="${32.5 + i * 17}" y="${H - 18}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="700">${t}</text>`;
     });
     s += hdr(24, H - 14, 6, 17, false, 'male');
+    return { w: W, h: H, svg: s };
+  }
+
+  if (/neo-m[89]n|gps.*m[89]n/i.test(slug)) {
+    // GY-GPS6MV2 / M8N-class board: EXPOSED silver shield with white sticker, u.FL for external patch, MS621FE backup disc, 4 pads bottom.
+    const W = 190, H = 190;
+    let s = pcbBoard(W, H, 'hw-pcb-blue', 7);
+    s += hole(16, 16, 5) + hole(W - 16, 16, 5) + hole(16, H - 16, 5) + hole(W - 16, H - 16, 5);
+    s += `<rect x="35" y="30" width="120" height="110" rx="4" fill="url(#hw-rf-can)" stroke="#68707E"/>` +
+      `<rect x="48" y="44" width="94" height="52" rx="2" fill="#F2F4F8"/>` +
+      `<text x="95" y="64" text-anchor="middle" fill="#C2241F" font-family="sans-serif" font-size="9" font-weight="800">u-blox</text>` +
+      `<text x="95" y="78" text-anchor="middle" fill="#242933" font-family="monospace" font-size="8" font-weight="700">NEO-M8N-0-10</text>` +
+      `<rect x="84" y="84" width="22" height="8" fill="#242933"/>` +
+      `<circle cx="95" cy="162" r="8" fill="#C8CFD9" stroke="#7B8392"/><circle cx="95" cy="162" r="3.2" fill="#171A21"/>` +
+      `<circle cx="150" cy="160" r="9" fill="url(#hw-gold)" stroke="#75520D"/>` +
+      (!inStudio ? ['VCC', 'RX', 'TX', 'GND'].forEach((t, i) => { s += `<text x="${57.5 + i * 25}" y="${H - 20}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="6" font-weight="700">${t}</text>`; }).join('') : '');
+    s += hdr(45, H - 14, 4, 25, false, 'cast');
     return { w: W, h: H, svg: s };
   }
 

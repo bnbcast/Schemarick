@@ -34,10 +34,12 @@
   <url><loc>https://bnbcast.github.io/Schemarick/c/mq-2/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/ldr/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/led-5mm/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/led-rgb-5mm/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/sg90-servo/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/oled-ssd1306/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/lcd-16x2/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/buzzer-active/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/buzzer-passive/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/relay-1ch/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/l298n-module/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/dc-motor/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
@@ -58,7 +60,12 @@
   <url><loc>https://bnbcast.github.io/Schemarick/c/lm7805/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/cell-18650/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/tp4056/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/lm2596-module/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/solar-panel/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/hc-05/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/hc-06/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/esp-01/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/teensy-40/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/gps-neo6m/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/rfid-rc522/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/ds3231/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
@@ -66,6 +73,8 @@
   <url><loc>https://bnbcast.github.io/Schemarick/c/lm393/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/tl431/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/ds18b20/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/ds18b20-waterproof/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/max31855/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/vl53l0x/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/ky040-rotary-encoder/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/adxl345/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
@@ -81,6 +90,7 @@
   <url><loc>https://bnbcast.github.io/Schemarick/c/sim800l/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/w5500/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/sd-card-module/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/dfplayer-mini/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/24c02/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/ft232r/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/mcp23017/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
@@ -96,6 +106,7 @@
   <url><loc>https://bnbcast.github.io/Schemarick/c/a3144-hall/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/flex-2p2/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/piezo-disc/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/flame-sensor/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/sw-420-vibration/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/ky-039-pulse/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/breadboard-830/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>

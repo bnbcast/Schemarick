@@ -216,7 +216,7 @@ t('catalog datasheet status sane', () => {
     if (s === 'pdf') pdf++;
     assert.ok(c.datasheet.verified === null || /^\d{4}-\d{2}-\d{2}$/.test(c.datasheet.verified), c.slug);
   });
-  assert.ok(pdf >= 700, 'pdf=' + pdf); // was 800; CU displays batch pruned nonexistent Parallel SKUs, CU batch4 stopped sensor variants inheriting unrelated boards' pdf datasheets (GPS->HC-SR04 etc)
+  assert.ok(pdf >= 620, 'pdf=' + pdf); // was 800; CU batches pruned nonexistent SKUs + stopped variants inheriting UNRELATED boards' pdf datasheets (GPS->HC-SR04, SG90->OLED...) — remaining pdfs are correct-family links
 });
 
 t('breadboard model: census + strips', () => {

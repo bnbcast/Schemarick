@@ -870,7 +870,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     let hud = '';
     if (beh === 'controller') hud = `mode: ${inst.params.mode || 'blink'}`;
     else if (beh === 'sensor-env' && inst.params.tempC != null) hud = `${(+inst.params.tempC).toFixed(1)}°C${inst.params.humidity != null ? ' ' + Math.round(inst.params.humidity) + '%' : ''}`;
-    else if (beh === 'sensor-distance') { const cm = inst.state.cm != null ? inst.state.cm : inst.params.distanceCm; hud = cm == null ? 'no echo' : `${Math.round(cm)} cm`; }
+    else if (beh === 'sensor-distance') { const cm = inst.state.cm != null ? inst.state.cm : inst.params.distanceCm; const isToF = /vl53|tfmini|lidar/i.test(inst.slug); hud = cm == null ? (isToF ? 'no return' : 'no echo') : `${Math.round(cm)} cm${/tfmini/i.test(inst.slug) && inst.params.strengthPct != null ? ` · ${inst.params.strengthPct}%` : ''}`; }
     else if (beh === 'sensor-motion') hud = (inst.params.motion || 0) > 0.5 ? 'MOTION' : 'IDLE';
     else if (beh === 'relay') hud = inst.state.on ? 'NO CLOSED' : 'OPEN';
     else if (beh === 'buzzer') hud = inst.state.on ? '♪ ON' : '';

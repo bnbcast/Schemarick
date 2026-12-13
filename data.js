@@ -717,6 +717,17 @@
       sim: { behavior: 'sensor-env', w: 220, h: 110, controls: [
         { id: 'tempC', label: 'Temperature', min: -20, max: 80, def: 22, unit: '°C', step: 0.5 }], params: { tempC: 22 } } }),
 
+    C({ slug: 'max31855', name: 'MAX31855 Thermocouple Module', cat: 'Sensors', aliases: ['max31855', 'thermocouple', 'k-type'],
+      voltage: '3.3–5V · SPI', summary: 'SPI thermocouple-to-digital converter (K-type): screw terminal for the probe wires, 14-bit temperature −200…+1350 °C with cold-junction compensation on-chip.',
+      lead: 'The **MAX31855** module reads a K-type thermocouple over SPI: the screw terminal takes the chromel/alumel wires, the SOIC-8 chip measures the hot junction and compensates using its own die temperature, and the host clocks out 14-bit temperature plus fault flags.',
+      how: 'Thermocouple voltage is ~41 µV/°C — the MAX31855 amplifies it, digitises at 0.25 °C resolution and adds cold-junction compensation internally. Open-circuit, short-to-GND/VCC faults surface as status bits (and the module DO/FAULT pin on some boards).',
+      wiringNote: 'Twist the thermocouple pair to the terminal (+ to +, − to −); keep the junction itself in the measured medium. SPI is 3.3 V logic (module VCC 3.3–5 V but level-shift SCK/MOSI from 5 V MCUs).',
+      pins: [['VCC','VCC','power','3.3–5 V supply',155,29],['GND','GND','power','Ground',155,43],['SCK','SCK','spi','SPI clock',155,57],['CS','CS','spi','SPI chip select',155,71],['SO','SO','spi','SPI data out (temperature)',155,85]],
+      specs: [['Thermocouple','K-type (other types via chip variants)'],['Range','−200…+1350 °C (K-type)'],['Resolution','0.25 °C (14-bit)'],['Interface','SPI']],
+      datasheet: { label: 'MAX31855 datasheet search', url: dk('MAX31855 thermocouple converter datasheet') },
+      sim: { behavior: 'sensor-env', w: 190, h: 104, controls: [
+        { id: 'tempC', label: 'Temperature', min: -20, max: 300, def: 24, unit: '°C', step: 0.5 }], params: { tempC: 24 } } }),
+
     C({ slug: 'vl53l0x', name: 'VL53L0X Time-of-Flight', cat: 'Sensors', aliases: ['vl53l0x', 'tof', 'lidar'],
       voltage: '2.6–3.5V · I2C 0x29', summary: 'Laser ToF distance sensor: 3 cm–2 m ranged by timing 940 nm photons, I2C 0x29.',
       lead: 'The **VL53L0X** measures distance by direct time-of-flight: it pulses a 940 nm VCSEL and times the returning photons with single-photon avalanche diodes — millimetre-ish precision to 2 m in a fingernail-sized module.',
@@ -1411,7 +1422,9 @@
       'BME680 gas': 'bme280', 'BMP280 pressure': 'bme280', 'SHT31 humidity': 'bme280', 'DHT11 module': 'dht11',
       'Flame sensor': 'flame-sensor', 'DS18B20 probe': 'ds18b20-waterproof', 'Vibration SW-420': 'sw-420-vibration',
       'Rain board FC-37': 'fc-37-rain', 'MQ-135 air quality': 'mq-2', 'MQ-7 CO sensor': 'mq-2',
-      'GPS NEO-M9N': 'gps-neo6m', 'RFID RC522 Mini': 'rfid-rc522', 'PIR AM312 mini': 'pir-hc-sr501'
+      'GPS NEO-M9N': 'gps-neo6m', 'RFID RC522 Mini': 'rfid-rc522', 'PIR AM312 mini': 'pir-hc-sr501',
+      'AM2320 sensor': 'dht11', 'Hall A3144 module': 'a3144-hall', 'Flex sensor 2.2"': 'flex-2p2',
+      'Piezo knock sensor': 'piezo-disc', 'Tilt switch module': 'sw-420-vibration', 'MAX31855 thermocouple': 'max31855'
     };
     sensorNames.forEach(function (sn, si) {
       var tpl = sensorTplFixed[sn] || sensorTemplates[si % sensorTemplates.length];
@@ -1428,12 +1441,27 @@
     /* Actuator/display module variants: 16 × 3 = 48 templates rotate */
     var actTemplates = ['sg90-servo', 'oled-ssd1306', 'lcd-16x2', 'buzzer-active', 'relay-1ch', 'ws2812b'];
     var actNames = ['MG996R servo', 'SG90 360° continuous servo', 'WS2811 strip 5m', 'TM1637 4-digit display', 'MAX7219 dot matrix', 'ST7735 1.8" TFT', 'ILI9341 2.8" TFT touch', 'SSD1309 OLED 128×64', 'SH1106 OLED', '16×2 LCD parallel (HD44780)', '20×4 LCD I2C', '28BYJ-48 + ULN2003 kit', 'L293D module', 'TB6612FNG driver', '5V solenoid JF-0530', 'Vibration coin motor'];
+    /* Explicit templates (CU batch7: rotation gave SG90-360 OLED pins, TM1637 buzzer pins, etc.) */
+    var actTplFixed = {
+      'MG996R servo': 'mg996r', 'SG90 360° continuous servo': 'sg90-servo', 'WS2811 strip 5m': 'ws2812b',
+      'TM1637 4-digit display': 'tm1637', 'MAX7219 dot matrix': 'max7219',
+      'ST7735 1.8" TFT': 'oled-ssd1306', 'ILI9341 2.8" TFT touch': 'oled-ssd1306',
+      'SSD1309 OLED 128×64': 'oled-ssd1306', 'SH1106 OLED': 'oled-ssd1306',
+      '16×2 LCD parallel (HD44780)': 'lcd-16x2', '20×4 LCD I2C': 'lcd-16x2',
+      '28BYJ-48 + ULN2003 kit': 'stepper-28byj48', 'L293D module': 'l293d',
+      'TB6612FNG driver': 'tb6612fng', '5V solenoid JF-0530': 'dc-motor', 'Vibration coin motor': 'dc-motor'
+    };
     actNames.forEach(function (an, ai) {
-      var tpl = actTemplates[ai % actTemplates.length];
+      var tpl = actTplFixed[an] || actTemplates[ai % actTemplates.length];
       ['Standard', 'High-torque', 'Low-voltage'].forEach(function (v) {
-        out.push(famEntry(tpl, 'actuator-module-' + L.slugify(an) + '-' + v.toLowerCase().replace('-', ''),
+        var ea = famEntry(tpl, 'actuator-module-' + L.slugify(an) + '-' + v.toLowerCase().replace('-', ''),
           an + ' — ' + v, 'Actuators & Displays',
-          [['Module', an], ['Variant', v]], {}));
+          [['Module', an], ['Variant', v]], {});
+        if (/ST7735/.test(an)) ea.pins = [['LED','LED','power','Backlight enable'],['SCK','SCK','spi','SPI clock'],['SDA','SDA','spi','SPI MOSI data'],['DC','DC','digital','Data/command'],['RST','RST','digital','Reset'],['CS','CS','spi','SPI chip select'],['GND','GND','power','Ground'],['VCC','VCC','power','3.3-5 V supply']].map(function (a) { return P(a); });
+        if (/ILI9341/.test(an)) ea.pins = [['VCC','VCC','power','3.3 V supply'],['GND','GND','power','Ground'],['CS','CS','spi','Display SPI CS'],['RST','RST','digital','Reset'],['DC','DC','digital','Data/command'],['MOSI','MOSI','spi','Display MOSI'],['SCK','SCK','spi','Display SCK'],['LED','LED','power','Backlight'],['MISO','MISO','spi','Display MISO'],['T_CLK','T_CLK','spi','Touch SCK'],['T_CS','T_CS','spi','Touch CS'],['T_DI','T_DI','spi','Touch MOSI'],['T_DO','T_DO','spi','Touch MISO'],['PEN','PEN','digital','Touch interrupt']].map(function (a) { return P(a); });
+        if (/LCD parallel/.test(an)) ea.pins = ['VSS','VDD','V0','RS','RW','E','D0','D1','D2','D3','D4','D5','D6','D7','A','K'].map(function (id, i2) { return P([id, id, id === 'VSS' || id === 'VDD' || id === 'A' || id === 'K' ? 'power' : 'digital', 'HD44780 parallel pin ' + id, 36 + i2 * 11, 6]); });
+        if (/L293D module/.test(an)) ea.pins = [['EN1','EN1','pwm','Enable motor A (jumper/PWM)',30,166],['IN1','IN1','digital','Input 1',48,166],['IN2','IN2','digital','Input 2',66,166],['IN3','IN3','digital','Input 3',84,166],['IN4','IN4','digital','Input 4',102,166],['EN2','EN2','pwm','Enable motor B',120,166],['VCC','VCC','power','Logic 5 V',138,166],['GND','GND','power','Ground',156,166],['M1A','M1A','power','Motor A out 1',8,40],['M1B','M1B','power','Motor A out 2',8,64],['M2A','M2A','power','Motor B out 1',162,40],['M2B','M2B','power','Motor B out 2',162,64]].map(function (a) { return P(a); });
+        out.push(ea);
       });
     });
 
@@ -1597,9 +1625,12 @@
     [['MG996R servo', 'sg90-servo'], ['SG90 continuous 360 servo', 'sg90-servo'], ['130 toy DC motor', 'dc-motor'], ['RF-370 DC motor', 'dc-motor'], ['NEMA17 stepper motor', 'stepper-28byj48'], ['Coin vibration motor', 'dc-motor'], ['5015 blower fan', 'dc-motor']].forEach(function (mo) {
       ['5V', '12V'].forEach(function (vs) {
         ['Standard', 'High-torque', 'Low-noise'].forEach(function (v) {
-          out.push(famEntry(mo[1], 'motor-module-' + L.slugify(mo[0]) + '-' + vs.toLowerCase() + '-' + v.toLowerCase().replace('-', ''),
+          var em = famEntry(mo[1], 'motor-module-' + L.slugify(mo[0]) + '-' + vs.toLowerCase() + '-' + v.toLowerCase().replace('-', ''),
             mo[0] + ' — ' + vs + ' ' + v, 'Actuators & Displays',
-            [['Motor', mo[0]], ['Supply', vs], ['Variant', v]], {}));
+            [['Motor', mo[0]], ['Supply', vs], ['Variant', v]], {});
+          // NEMA17 is BIPOLAR (A+/A-/B+/B-) — never the 28BYJ unipolar ULN2003 pin set it inherited by template rotation
+          if (/NEMA17/.test(mo[0])) em.pins = [['A+','A+','power','Coil A +',70,162],['A-','A-','power','Coil A −',78,162],['B+','B+','power','Coil B +',86,162],['B-','B-','power','Coil B −',94,162]].map(function (a) { return P(a); });
+          out.push(em);
         });
       });
     });
