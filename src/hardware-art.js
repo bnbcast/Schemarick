@@ -638,9 +638,12 @@ function buildHardwareCanvas(c, live = {}) {
     s += `<rect x="${(W - shW) / 2}" y="${isMini ? 40 : 42}" width="${shW}" height="${shH}" rx="4" fill="url(#hw-rf-can)" stroke="#68707E" stroke-width="1"/>` +
       `<rect x="${(W - shW) / 2 + 3}" y="${isMini ? 43 : 45}" width="${shW - 6}" height="${shH - 6}" rx="2.5" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="0.6"/>` +
       `<text x="${W / 2}" y="68" text-anchor="middle" fill="#2A303B" font-family="sans-serif" font-size="8.5" font-weight="800" letter-spacing="1">ESPRESSIF</text>` +
-      `<text x="${W / 2}" y="86" text-anchor="middle" fill="#181C24" font-family="monospace" font-size="9.5" font-weight="800">${isS3 ? 'ESP32-S3' : isMini ? 'ESP32-C3' : 'ESP32-WROOM-32'}</text>` +
+      `<text x="${W / 2}" y="86" text-anchor="middle" fill="#181C24" font-family="monospace" font-size="9.5" font-weight="800">${isS3 ? 'ESP32-S3-WROOM-1' : isMini ? 'ESP32-C3' : 'ESP32-WROOM-32'}</text>` +
       (isMini ? `<text x="${W / 2}" y="100" text-anchor="middle" fill="#464E5D" font-family="monospace" font-size="6">Wi-Fi · BLE</text>` +
         `<text x="${W / 2}" y="114" text-anchor="middle" fill="#525B6B" font-family="monospace" font-size="5.5">FCC ID: 2AC7Z</text>`
+        : isS3 ? `<text x="${W / 2}" y="100" text-anchor="middle" fill="#464E5D" font-family="monospace" font-size="6">WiFi CE</text>` +
+        `<text x="${W / 2}" y="114" text-anchor="middle" fill="#525B6B" font-family="monospace" font-size="5.3">FCC ID: 2AC7Z-ESP32S3</text>` +
+        `<text x="${W / 2}" y="126" text-anchor="middle" fill="#6A7280" font-family="monospace" font-size="4.8">IC: 21098-ESP32S3</text>`
         : `<text x="${W / 2}" y="100" text-anchor="middle" fill="#464E5D" font-family="monospace" font-size="6">WiFi CE</text>` +
         `<text x="${W / 2}" y="114" text-anchor="middle" fill="#525B6B" font-family="monospace" font-size="5.3">FCC ID:2AC7Z-ESPWROOM32</text>` +
         `<text x="${W / 2}" y="126" text-anchor="middle" fill="#6A7280" font-family="monospace" font-size="4.8">IC:21098-ESPWROOM32</text>`);
@@ -655,7 +658,7 @@ function buildHardwareCanvas(c, live = {}) {
         if (!inFinder && ((qi * 31 + qj * 17 + qi * qj * 3) % 5) < 2) qr += `<rect x="${qrX + qi * cell}" y="${qrY + qj * cell}" width="${cell}" height="${cell}" fill="#242933"/>`;
       }
       s += qr + `<text x="48" y="134" fill="#464E5D" font-family="sans-serif" font-size="8" font-weight="800">CE</text>` +
-        `<text x="48" y="143" fill="#6A7280" font-family="monospace" font-size="4.2">CMIIT ID:2018DP2463</text>`;
+        (isS3 ? '' : `<text x="48" y="143" fill="#6A7280" font-family="monospace" font-size="4.2">CMIIT ID:2018DP2463</text>`);
     }
     // Dual 15-pin gold header strips
     const pinN = isMini ? 9 : 15;
@@ -671,17 +674,22 @@ function buildHardwareCanvas(c, live = {}) {
       s += `<rect x="82" y="188" width="18" height="9" rx="1" fill="#181A20" stroke="#5A616E" stroke-width="0.6"/><text x="91" y="194.5" text-anchor="middle" fill="#AEB6C4" font-family="monospace" font-size="4.8">SS14</text>`;
       s += smd(96, 168, 12, 6, '#C88D48') + smd(116, 168, 12, 6, '#1E2128') + smd(56, 176, 12, 6, '#1B1E24') + smd(112, 176, 12, 6, '#1B1E24');
       // (no discrete crystal on DOIT/DevKitC — the 40MHz crystal is inside the WROOM module)
-      // DOIT numeric silkscreen along both edges (gated: Uno-pattern labels, absent on mini/ESP-01 branches)
-      if (!inStudio && !is01 && !isS3) {
-        const silkL2 = ['EN', 'VP', 'VN', 'D34', 'D35', 'D32', 'D33', 'D25', 'D26', 'D27', 'D14', 'D12', 'D13', 'GND', 'VIN'];
-        const silkR2 = ['D23', 'D22', 'TX0', 'RX0', 'D21', 'D19', 'D18', 'D5', 'TX2', 'RX2', 'D4', 'D2', 'D15', 'GND', '3V3'];
+      // Pin silkscreen along both edges: DOIT numeric labels on DevKit V1; real GPIO-number silk on
+      // ESP32-S3-DevKitC-1 (batch 32 — was blank, inheriting V1 styling). Absent on mini/ESP-01 branches.
+      if (!inStudio && !is01) {
+        const silkL2 = isS3
+          ? ['EN', 'GPIO36', 'GPIO34', 'GPIO35', 'GPIO32', 'GPIO33', 'GPIO26', 'GPIO14', 'GPIO12', 'GPIO13', 'GPIO21', 'GPIO20', 'GPIO19', 'GND', 'VIN']
+          : ['EN', 'VP', 'VN', 'D34', 'D35', 'D32', 'D33', 'D25', 'D26', 'D27', 'D14', 'D12', 'D13', 'GND', 'VIN'];
+        const silkR2 = isS3
+          ? ['GPIO43', 'GPIO44', 'GPIO38', 'GPIO37', 'GPIO42', 'GPIO18', 'GPIO17', 'GPIO16', 'GPIO15', 'GPIO10', 'GPIO9', 'GPIO8', 'GPIO7', 'GPIO6', '3V3']
+          : ['D23', 'D22', 'TX0', 'RX0', 'D21', 'D19', 'D18', 'D5', 'TX2', 'RX2', 'D4', 'D2', 'D15', 'GND', '3V3'];
         silkL2.forEach((t, i) => { const cy = 46 + (i + 0.5) * 15.5; s += `<text x="19" y="${cy}" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="6" font-weight="700" opacity=".92" transform="rotate(-90 19 ${cy})">${t}</text>`; });
         silkR2.forEach((t, i) => { const cy = 46 + (i + 0.5) * 15.5; s += `<text x="${W - 19}" y="${cy}" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="6" font-weight="700" opacity=".92" transform="rotate(90 ${W - 19} ${cy})">${t}</text>`; });
       }
     }
-    // Red PWR + Blue GPIO2 LEDs
+    // Red PWR + Blue user LED (DOIT silk labels it IO2; S3 DevKitC-1 LED is not silk-labelled IO2)
     s += smdLed(64, H - 52, '#FF453A', true, 'PWR');
-    s += smdLed(114, H - 52, '#0A84FF', running, 'IO2');
+    s += smdLed(114, H - 52, '#0A84FF', running, isS3 ? '' : 'IO2');
     // EN & BOOT tactile switches flanking bottom USB port; silk sits BESIDE buttons rotated (CU2)
     s += tact(34, H - 36, 16, 18, '#1B1E24', '');
     s += tact(W - 50, H - 36, 16, 18, '#1B1E24', '');
@@ -2110,47 +2118,49 @@ function buildHardwareCanvas(c, live = {}) {
   }
 
   if (/relay-[24]ch/.test(slug)) {
-    // Multi-channel boards (audit-verified): terminals TOP edge (NO-COM-NC per block), Songle cubes row below,
-    // PC817+LED strip, input header + JD-VCC jumper (cap on VCC-JD-VCC) along bottom. 2ch = black board, 4ch = blue.
+    // Multi-channel boards (batch 32 proportions): real 2ch ≈50×38mm and 4ch ≈72×56mm boards (ratio ~1.35),
+    // replacing the old stretched 260×150 / 380×150 (1.73 / 2.53). Terminals TOP edge (NO-COM-NC per block,
+    // screw centres at blockX+10/26/42, y=22 — data pin pos match exactly), Songle cubes below, PC817+LED
+    // strip, input header + JD-VCC jumper (cap on VCC-JD-VCC) along bottom. 2ch = black board, 4ch = blue.
     const nCh = /4ch/.test(slug) ? 4 : 2;
-    const W = nCh === 4 ? 380 : 260, H = 150;
+    const lay = nCh === 4
+      ? { W: 336, H: 232, off: 12, pitch: 80, cubeW: 66, cubeH: 84, hdrX: 118, jdX: 252 }
+      : { W: 232, H: 168, off: 16, pitch: 112, cubeW: 86, cubeH: 60, hdrX: 18, jdX: 186 };
+    const { W, H, off, pitch, cubeW, cubeH, hdrX, jdX } = lay;
+    const blkX = (i) => off + pitch * i;
     const isBlackBoard = nCh === 2;
-    const blkX = (i) => (nCh === 4 ? 24 + 90 * i : 30 + 120 * i);
-    const cubeW = nCh === 4 ? 78 : 88;
+    const cubeY = 40, stripY = cubeY + cubeH + 10, hdrY = H - 24;
     let s = pcbBoard(W, H, isBlackBoard ? 'hw-pcb-black' : 'hw-pcb-blue', 7);
     s += hole(14, 14, 4) + hole(W - 14, 14, 4) + hole(14, H - 14, 4) + hole(W - 14, H - 14, 4);
     for (let i = 0; i < nCh; i++) {
       const bx0 = blkX(i), cx0 = bx0 - 6;
       const onCh = st['on' + (i + 1)] != null ? st['on' + (i + 1)] : (p['energized' + (i + 1)] > 0.5 || (i === 0 && st.on));
       s += screwBlock(bx0, 8, 3, false, '#2470C8') +
-        `<polygon points="${cx0},38 ${cx0 + 7},31 ${cx0 + cubeW + 7},31 ${cx0 + cubeW},38" fill="#2B5FD9"/>` +
-        `<polygon points="${cx0 + cubeW},38 ${cx0 + cubeW + 7},31 ${cx0 + cubeW + 7},87 ${cx0 + cubeW},94" fill="#0E3473"/>` +
-        `<rect x="${cx0}" y="38" width="${cubeW}" height="56" rx="5" fill="url(#hw-servo-blue)" stroke="#123A78" stroke-width="1.2"/>` +
-        `<circle cx="${cx0 + cubeW - 12}" cy="50" r="3.5" fill="none" stroke="rgba(255,255,255,.4)"/><circle cx="${cx0 + cubeW - 12}" cy="62" r="3.5" fill="none" stroke="rgba(255,255,255,.4)"/>` +
-        `<text x="${cx0 + cubeW / 2 - 8}" y="56" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="9" font-weight="800">SONGLE®</text>` +
-        `<text x="${cx0 + cubeW / 2 - 8}" y="68" text-anchor="middle" fill="#B8D4FA" font-family="monospace" font-size="5.5">10A 250VAC 125VAC</text>` +
-        `<text x="${cx0 + cubeW / 2 - 8}" y="78" text-anchor="middle" fill="#DCEBFF" font-family="monospace" font-size="5.5">10A 30VDC 28VDC</text>` +
-        `<text x="${cx0 + cubeW / 2 - 8}" y="90" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="6.5" font-weight="700">SRD-05VDC-SL-C</text>` +
-        icChip(bx0 + 2, 102, 20, 12, 'PC817', '', 2, 'dip') +
-        smdLed(bx0 + 30, 108, '#30D158', onCh, 'IN' + (i + 1));
-      if (i === 0) s += smdLed(bx0 + 52, 108, '#FF453A', true, 'PWR');
+        `<polygon points="${cx0},${cubeY} ${cx0 + 7},${cubeY - 7} ${cx0 + cubeW + 7},${cubeY - 7} ${cx0 + cubeW},${cubeY}" fill="#2B5FD9"/>` +
+        `<polygon points="${cx0 + cubeW},${cubeY} ${cx0 + cubeW + 7},${cubeY - 7} ${cx0 + cubeW + 7},${cubeY + cubeH - 7} ${cx0 + cubeW},${cubeY + cubeH}" fill="#0E3473"/>` +
+        `<rect x="${cx0}" y="${cubeY}" width="${cubeW}" height="${cubeH}" rx="5" fill="url(#hw-servo-blue)" stroke="#123A78" stroke-width="1.2"/>` +
+        `<circle cx="${cx0 + cubeW - 12}" cy="${cubeY + 12}" r="3.5" fill="none" stroke="rgba(255,255,255,.4)"/><circle cx="${cx0 + cubeW - 12}" cy="${cubeY + 24}" r="3.5" fill="none" stroke="rgba(255,255,255,.4)"/>` +
+        `<text x="${cx0 + cubeW / 2 - 8}" y="${cubeY + 18}" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="9" font-weight="800">SONGLE®</text>` +
+        `<text x="${cx0 + cubeW / 2 - 8}" y="${cubeY + 30}" text-anchor="middle" fill="#B8D4FA" font-family="monospace" font-size="5.5">10A 250VAC 125VAC</text>` +
+        `<text x="${cx0 + cubeW / 2 - 8}" y="${cubeY + 40}" text-anchor="middle" fill="#DCEBFF" font-family="monospace" font-size="5.5">10A 30VDC 28VDC</text>` +
+        `<text x="${cx0 + cubeW / 2 - 8}" y="${cubeY + 52}" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="6.5" font-weight="700">SRD-05VDC-SL-C</text>` +
+        icChip(bx0 + 2, stripY, 20, 12, 'PC817', '', 2, 'dip') +
+        smdLed(bx0 + 30, stripY + 6, '#30D158', onCh, 'IN' + (i + 1));
+      if (i === 0) s += smdLed(bx0 + 52, stripY + 6, '#FF453A', true, 'PWR');
       if (!inStudio) {
-        const cy = 21;
         s += `<text x="${bx0 + 10}" y="36" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="800">NO</text>` +
           `<text x="${bx0 + 26}" y="36" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="800">COM</text>` +
           `<text x="${bx0 + 42}" y="36" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="800">NC</text>`;
       }
     }
-    const hdrX = nCh === 4 ? 120 : 30;
     const hdrLabels = nCh === 4 ? ['GND', 'IN1', 'IN2', 'IN3', 'IN4', 'VCC'] : ['GND', 'IN1', 'IN2', 'VCC'];
-    s += hdr(hdrX, 124, hdrLabels.length, 14, false, 'male');
+    s += hdr(hdrX, hdrY, hdrLabels.length, 14, false, 'male');
     if (!inStudio) hdrLabels.forEach((t, i) => {
-      s += `<text x="${hdrX + (i + 0.5) * 14}" y="120" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="6" font-weight="800">${t}</text>`;
+      s += `<text x="${hdrX + (i + 0.5) * 14}" y="${hdrY - 4}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="6" font-weight="800">${t}</text>`;
     });
-    const jdX = nCh === 4 ? 306 : 186;
-    s += hdr(jdX, 124, 3, 12, false, 'male') +
-      `<rect x="${jdX + 12}" y="123" width="21" height="11" rx="2" fill="#E8B923" stroke="#8C6B08"/>` +
-      (!inStudio ? ['GND', 'VCC', 'JD-VCC'].map((t, i) => `<text x="${jdX + (i + 0.5) * 12}" y="120" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="800">${t}</text>`).join('') : '');
+    s += hdr(jdX, hdrY, 3, 12, false, 'male') +
+      `<rect x="${jdX + 12}" y="${hdrY - 1}" width="21" height="11" rx="2" fill="#E8B923" stroke="#8C6B08"/>` +
+      (!inStudio ? ['GND', 'VCC', 'JD-VCC'].map((t, i) => `<text x="${jdX + (i + 0.5) * 12}" y="${hdrY - 4}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="800">${t}</text>`).join('') : '');
     return { w: W, h: H, svg: s };
   }
 
