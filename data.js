@@ -1819,7 +1819,7 @@
     setPos('max7219', [[4, 22], [4, 33], [4, 44], [4, 55], [4, 66], [280, 22]]); // IN header west rows + DOUT on OUT header top; art=sim 284x78
     setPos('tm1637', [[3, 27], [3, 42], [3, 58], [3, 73]]); // left-edge header CLK DIO VCC GND; art210x112→sim160x100
     setPos('ft232r', [[38, 123], [53, 123], [68, 123], [83, 123], [98, 123], [113, 123]]); // castellated bottom pads; art160x180→sim150x130
-    var inaPos = [[45, 103], [62, 103], [79, 103], [96, 103], [16, 42], [16, 55]]; // bottom header VCC GND SCL SDA + west screw VIN+/VIN−; art160x140→sim160x110
+    var inaPos = [[45, 130], [62, 130], [79, 130], [96, 130], [16, 54], [16, 70]]; // bottom header VCC GND SCL SDA + west screw VIN+/VIN−; art=sim 160x140
     setPos('ina219', inaPos); setPos('ina226-power-monitor', inaPos);
     /* Batch 34 audit (sensor/power HIGH): pins were on board edges while art pads are bottom/west rows. */
     setPos('dht22', [[36, 105], [49, 105], [62, 105], [74, 105]]); // bottom blades (same art as DHT11); art136x200→sim110x115
@@ -1827,7 +1827,7 @@
     setPos('max30102', [[27, 103], [40, 103], [52, 103], [64, 103], [77, 103], [89, 103]]); // bottom cast row; art136x148→sim120x110
     setPos('tcs34725', [[27, 98], [40, 98], [52, 98], [64, 98], [77, 98], [89, 98]]); // art136x148→sim120x105
     setPos('ccs811', [[30, 98], [43, 98], [56, 98], [70, 98], [83, 98], [97, 98]]); // art136x148→sim130x105
-    setPos('ky-039-pulse', [[36, 93], [59, 93], [81, 93], [104, 93]]); // 4-pad row; art136x148→sim140x100
+    setPos('ky-039-pulse', [[35, 138], [57, 138], [79, 138], [101, 138]]); // 4-pad row; art=sim 136x148
     setPos('flame-sensor', [[53, 105], [71, 105], [89, 105], [107, 105]]); // bottom header VCC GND DO AO; art164x114 = sim
     setPos('pms5003', [[132, 36], [132, 42], [132, 47], [132, 52], [132, 57], [132, 62]]); // east JST contacts 1-6; art200x148→sim140x110
     setPos('mh-z19b', [[15, 41], [15, 51], [15, 62], [15, 73]]); // west header VCC TX RX GND; art214x96→sim120x105
@@ -1836,8 +1836,8 @@
     setPos('ldr', [[47, 75], [73, 72]]); // both leads exit bottom; art200x150→sim120x80 (was axial opposite edges)
     setPos('thermistor-ntc', [[5, 34], [5, 48]]); // parallel leads exit west; art180x100→sim120x80
     setPos('flex-2p2', [[6, 29], [6, 39]]); // west contacts; art240x86→sim140x75
-    setPos('piezo-disc', [[54, 70], [96, 70]]); // both leads exit bottom; art160x148→sim140x75
-    setPos('lm7805', [[48, 88], [75, 88], [101, 88]]); // TO-220 legs IN GND OUT; art148x186→sim150x110
+    setPos('piezo-disc', [[62, 138], [110, 138]]); // both leads exit bottom; art=sim 160x148
+    setPos('lm7805', [[48, 153], [74, 153], [100, 153]]); // TO-220 legs IN GND OUT; art=sim 148x186
     setPos('sg90-servo', [[116, 69], [118, 72], [116, 74]]); // JR connector sockets (SIG VCC GND), 0.8-scaled group; art300x210→sim140x100
     setPos('mg996r', [[155, 88], [157, 91], [155, 94]]); // JR connector sockets; art300x210→sim170x118
     setPos('stepper-28byj48', [[224, 57], [226, 69], [228, 81], [230, 93], [232, 105], [234, 117], [236, 128]]); // ULN2003 header centres after the art's rotate(-9) group; art=sim 264x168
@@ -1845,7 +1845,7 @@
     setPos('led-5mm', [[52, 87], [68, 83]]); // contain-fit lead centres (was splayed ±12px outside leads)
     setPos('led-rgb-5mm', [[38, 85], [50, 85], [62, 85], [73, 85]]); // contain-fit lead centres R C− G B
     setPos('buzzer-active', [[28, 67], [82, 67]]); setPos('buzzer-passive', [[28, 67], [82, 67]]); // can leads fracs .25/.75
-    setPos('ws2812b', [[26, 30], [124, 30], [124, 60], [26, 60]]); // side terminal pads VDD DIN GND DOUT (poster was landing at bottom edge)
+    setPos('ws2812b', [[26, 49], [123, 49], [123, 99], [26, 99]]); // side terminal pads VDD DIN GND DOUT; art=sim 148x148
     setPos('ams1117-33-module', [[25, 82], [51, 82], [77, 82], [103, 82]]); // bottom header centres (was drifting +3)
     /* Batch 34 LOW: pin dots at board edge instead of drawn pad centres. */
     bySlug['nodemcu-esp8266'].pins.forEach(function (p) { if (p.pos) p.pos[0] = p.pos[0] < 86 ? 10 : 162; });
@@ -1854,6 +1854,15 @@
     if (bySlug['seeed-xiao-rp2040']) bySlug['seeed-xiao-rp2040'].pins.forEach(function (p) { if (p.pos) p.pos[0] = p.pos[0] === 0 ? 4 : 166; });
     var e01 = bySlug['esp-01']; if (e01) e01.pins.forEach(function (p) { if (p.pos && p.pos[1] === 162) p.pos[1] = 167; else if (p.pos && p.pos[1] === 178) p.pos[1] = 183; }); // drawn pad centres 166.5/182.5
     var r1ch = bySlug['relay-1ch']; if (r1ch && r1ch.pins[6]) r1ch.pins[6].pos = [141, 94]; // JD-VCC = 3rd jumper pin (cap bridges VCC↔JD-VCC, matches 2ch/4ch)
+    /* Batch 38 studio-alignment audit: sim aspect ≠ art aspect made contain-fit dots miss pads by
+       up to 20 units. Resize sims to the art canvas (pos fractions then match in Studio AND poster). */
+    function setSim(slug2, w3, h3) { var e3 = bySlug[slug2]; if (e3) e3.sim = Object.assign({}, e3.sim, { w: w3, h: h3 }); }
+    setSim('ina219', 160, 140); setSim('ina226-power-monitor', 160, 140); setSim('ws2812b', 148, 148);
+    setSim('power-transformer', 180, 136); setSim('ferrite-bead', 180, 136); setSim('ky-039-pulse', 136, 148);
+    setSim('potentiometer', 152, 162); setSim('lm7805', 148, 186); setSim('piezo-disc', 160, 148);
+    setPos('ferrite-bead', [[39, 68], [141, 68]]);
+    setPos('potentiometer', [[48, 149], [76, 149], [104, 149]]);
+    setPos('power-transformer', [[58, 16], [122, 16], [58, 118], [122, 118]]);
     /* Batch 36 passives audit: core DIP lead rows + x-fractions to the drawn icChip leads, and
        core capacitor/transistor/pushbutton pins onto their drawn leads/feet. */
     function dipRows(slug2, side2) { var e2 = bySlug[slug2]; if (!e2) return; var H3 = Math.max(126, 32 + side2 * 16); var icW3 = side2 <= 4 ? 84 : side2 <= 7 ? 56 : side2 <= 10 ? 48 : 40; var leadW3 = Math.round(Math.max(6, Math.min(10, icW3 * 0.18))); var chipX3 = (136 - icW3) / 2; var wFx = (chipX3 - leadW3 / 2) / 136, eFx = 1 - wFx;
@@ -2704,7 +2713,7 @@
           var eS = famEntry('ws2812b', 'led-strip-ws2812b-rgb-' + len.replace('.', '') + '-' + dens + 'pxm-5v',
             'LED Strip WS2812B RGB ' + len + ' ' + dens + 'px/m 5V', 'Actuators & Displays',
             [['Chip', 'WS2812B (addressable RGB)'], ['Length', len], ['Density', dens + ' px/m'], ['Supply', '5V'], ['Cut', 'Every pixel']], {});
-          eS.pins = stripPins('+5V', false);
+          eS.sim = Object.assign({}, eS.sim, { w: 150, h: 90 }); eS.pins = stripPins('+5V', false); // strips stay landscape (core ws2812b sim is now square 148)
           out.push(eS);
         });
       });
@@ -2715,7 +2724,7 @@
           var e5 = famEntry('ws2812b', 'led-strip-ws2811-rgb-' + len.replace('.', '') + '-' + dens + 'pxm-5v',
             'LED Strip WS2811 RGB ' + len + ' ' + dens + 'px/m 5V', 'Actuators & Displays',
             [['Chip', 'WS2811 (external driver per pixel)'], ['Length', len], ['Density', dens + ' px/m'], ['Supply', '5V'], ['Rate', '400 kbps default'], ['Cut', 'Every pixel']], {});
-          e5.pins = stripPins('+5V', false);
+          e5.sim = Object.assign({}, e5.sim, { w: 150, h: 90 }); e5.pins = stripPins('+5V', false);
           e5.familySlug = null;
           e5.summary = 'WS2811 addressable RGB strip (external driver IC per pixel, 400 kbps default). Cut every pixel; 3-wire JST-SM input.';
           e5.voltage = '5V · 400 kbps';
@@ -2724,7 +2733,7 @@
           var e12 = famEntry('ws2812b', 'led-strip-ws2811-rgb-' + len.replace('.', '') + '-' + dens * 3 + 'ledm-12v',
             'LED Strip WS2811 RGB ' + len + ' ' + dens * 3 + ' LED/m 12V (grouped-3)', 'Actuators & Displays',
             [['Chip', 'WS2811 (external driver per 3 LEDs)'], ['Length', len], ['Density', dens * 3 + ' LED/m = ' + dens + ' px/m'], ['Supply', '12V'], ['Rate', '400 kbps default'], ['Cut', 'Every 3 LEDs = 1 pixel']], {});
-          e12.pins = stripPins('+12V', false);
+          e12.sim = Object.assign({}, e12.sim, { w: 150, h: 90 }); e12.pins = stripPins('+12V', false);
           e12.familySlug = null;
           e12.summary = 'WS2811 addressable RGB strip, 12 V grouped-3 form (one driver per 3 LEDs). Cut every 3 LEDs; 400 kbps default.';
           e12.voltage = '12V · 400 kbps';
@@ -2739,7 +2748,7 @@
           var eW = famEntry('ws2812b', 'led-strip-sk6812-rgbw-' + len.replace('.', '') + '-' + dens + 'pxm-5v',
             'LED Strip SK6812 RGBW ' + len + ' ' + dens + 'px/m 5V', 'Actuators & Displays',
             [['Chip', 'SK6812 RGBW (addressable, 4-wire)'], ['Length', len], ['Density', dens + ' px/m'], ['Supply', '5V'], ['Cut', 'Every pixel']], {});
-          eW.pins = stripPins('+5V', true);
+          eW.sim = Object.assign({}, eW.sim, { w: 150, h: 90 }); eW.pins = stripPins('+5V', true);
           out.push(eW);
         });
       });
