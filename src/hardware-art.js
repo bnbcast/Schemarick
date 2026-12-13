@@ -3361,14 +3361,18 @@ function buildHardwareCanvas(c, live = {}) {
         `<text x="34" y="104" fill="#DDEBFF" font-family="sans-serif" font-size="9" font-weight="800">−</text>` +
         [`OUT+`, `B+`, `B−`, `OUT−`].map((t, i) => `<text x="156" y="${29 + i * 24}" text-anchor="end" fill="#DDEBFF" font-family="sans-serif" font-size="6.5" font-weight="800">${t}</text>`).join('');
     }
-    // Faint grey laser etch as on real chips (4056E lot line, DW01B, 8205A) — not white bold part names
+    // Faint grey laser etch as on real chips (4056E lot line, DW01A, 8205A vertical) — not white bold names (batch 27 photo nits)
     s += icChip(46, 42, 34, 30, '4056E', 'F6D4G1', 4, 'soic');
-    s += icChip(116, 26, 22, 16, 'DW01B', '', 3, 'soic') + icChip(110, 52, 34, 24, '8205A', '1614', 4, 'soic');
+    s += icChip(116, 26, 22, 16, 'DW01A', '', 3, 'soic') +
+      `<rect x="116" y="50" width="22" height="34" rx="2" fill="url(#hw-ic)" stroke="#484E5A"/>` +
+      [54, 62, 70, 78].map((ly) => `<rect x="112" y="${ly}" width="4" height="3" fill="url(#hw-metal-v)"/><rect x="138" y="${ly}" width="4" height="3" fill="url(#hw-metal-v)"/>`).join('') +
+      `<text x="127" y="70" text-anchor="middle" fill="#AEB6C4" font-family="monospace" font-size="6" transform="rotate(-90 127 70)">8205A</text>`;
     s += `<rect x="44" y="82" width="17" height="8" rx="1.5" fill="#1D2027"/>` +
-      smd(66, 83, 12, 5, '#C88D48') + smd(84, 83, 12, 5, '#1D2027') + smd(48, 24, 12, 5, '#C88D48') + smd(66, 24, 12, 5, '#1D2027');
-    // Both clear LEDs on the NORTH edge (unpowered pale in photos; CHRG lights while charging in sim)
-    s += smdLed(96, 24, '#FF6B60', running, '') + smdLed(122, 24, '#7FD8A0', false, '');
-    if (!inStudio) s += `<text x="86" y="16" fill="#DDEBFF" font-family="sans-serif" font-size="4.5" opacity=".75">R2</text><text x="112" y="16" fill="#DDEBFF" font-family="sans-serif" font-size="4.5" opacity=".75">R1</text>`;
+      smd(66, 83, 12, 5, '#C88D48') + smd(84, 83, 12, 5, '#1D2027') + smd(48, 24, 12, 5, '#C88D48') + smd(66, 24, 12, 5, '#1D2027') +
+      smd(100, 28, 10, 5, '#C88D48') + smd(100, 48, 10, 5, '#1D2027') + smd(100, 68, 10, 5, '#C88D48') + smd(100, 88, 10, 5, '#1D2027');
+    // Both clear LEDs north-centre above the 4056 (unpowered pale in photos; CHRG lights while charging in sim)
+    s += smdLed(78, 22, '#FF6B60', running, '') + smdLed(100, 22, '#7FD8A0', false, '');
+    if (!inStudio) s += `<text x="52" y="38" fill="#DDEBFF" font-family="sans-serif" font-size="4.5" opacity=".75">R2</text><text x="88" y="38" fill="#DDEBFF" font-family="sans-serif" font-size="4.5" opacity=".75">R1</text>`;
     s += `<text x="90" y="114" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="6.5" opacity=".7">03962A</text>`;
     return { w: W, h: H, svg: s };
   }
@@ -3377,11 +3381,13 @@ function buildHardwareCanvas(c, live = {}) {
     // HC-06: silver shield can, NO KEY button, NO STATE pin, 4-pin header VCC TXD RXD GND
     const W = 130, H = 190;
     let s = pcbBoard(W, H, 'hw-pcb-blue', 6);
-    s += `<rect x="26" y="26" width="78" height="92" rx="4" fill="url(#hw-rf-can)" stroke="#68707E"/>` +
-      `<text x="65" y="66" text-anchor="middle" fill="#242933" font-family="monospace" font-size="10" font-weight="800">HC-06</text>` +
-      `<text x="65" y="82" text-anchor="middle" fill="#464E5D" font-family="monospace" font-size="6.5">BT 2.0 SPP SLAVE</text>` +
-      xtal(38, 132, 26, 10, '26M') +
-      smdLed(96, 140, '#FF453A', running, '');
+    s += `<path d="M10 20 V12 H30 V20 H50 V12 H70 V20 H90 V12 H110 V20 H122" fill="none" stroke="url(#hw-gold)" stroke-width="2.5"/>` +
+      `<rect x="26" y="26" width="78" height="84" rx="4" fill="url(#hw-rf-can)" stroke="#68707E"/>` +
+      `<circle cx="40" cy="38" r="1.8" fill="#6E7685"/><circle cx="48" cy="38" r="1.8" fill="#6E7685"/><circle cx="56" cy="38" r="1.8" fill="#6E7685"/>` +
+      `<text x="65" y="72" text-anchor="middle" fill="#464E5D" font-family="monospace" font-size="8" font-weight="700">HC-06</text>` +
+      xtal(38, 124, 26, 10, '26M') +
+      `<rect x="90" y="120" width="20" height="14" rx="2" fill="#17191E"/><text x="100" y="130" text-anchor="middle" fill="#AEB6C4" font-family="monospace" font-size="5">1117</text>` +
+      smdLed(96, 146, '#FF453A', running, '');
     if (!inStudio) ['VCC', 'TXD', 'RXD', 'GND'].forEach((t, i) => { s += `<text x="${44 + i * 17}" y="${H - 18}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="6" font-weight="700">${t}</text>`; });
     s += hdr(36, H - 14, 4, 17, false, 'male');
     return { w: W, h: H, svg: s };
@@ -3393,12 +3399,14 @@ function buildHardwareCanvas(c, live = {}) {
     // Green HC-05 daughterboard on blue carrier (ZS-040): antenna fingers at far end, BC417 + flash STACKED vertically,
     // crystal beside BC417, KEY button + LED cluster just above the 6-pin header, 3.3V regulator on carrier.
     s += `<rect x="18" y="10" width="112" height="148" rx="4" fill="url(#hw-pcb-green)" stroke="#8AE8AE" stroke-width="1"/>` +
-      `<path d="M52 40 V16 H66 V34 H80 V16 H94 V34" fill="none" stroke="url(#hw-gold)" stroke-width="3"/>` +
+      `<polyline points="26,30 26,16 44,16 44,30 62,30 62,16 80,16 80,30 98,30 98,16 116,16 116,30 122,30" fill="none" stroke="url(#hw-gold)" stroke-width="3"/>` +
       icChip(30, 52, 38, 38, 'BC417', 'BT2.0', 6, 'qfn') +
-      xtal(78, 58, 28, 10, '26.0M') +
-      icChip(34, 100, 32, 26, 'FLASH', '', 4, 'soic') +
-      `<rect x="104" y="148" width="26" height="16" rx="2" fill="url(#hw-ic)" stroke="#484E5A"/><text x="117" y="158" text-anchor="middle" fill="#AEB6C4" font-family="monospace" font-size="5">3.3</text>`;
-    s += tact(52, 170, 16, 16, '#1B1E24', 'KEY') + smdLed(92, 178, '#FF453A', running, '');
+      xtal(16, 58, 22, 14, '26M', true) +
+      icChip(76, 52, 28, 20, 'FLASH', '', 4, 'soic') +
+      `<rect x="118" y="120" width="24" height="18" rx="2" fill="url(#hw-ic)" stroke="#484E5A"/><text x="130" y="131" text-anchor="middle" fill="#AEB6C4" font-family="monospace" font-size="5">3.3</text>`;
+    s += tact(52, 170, 16, 16, '#1B1E24', '') +
+      (!inStudio ? `<text x="60" y="196" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="700">KEY</text>` : '') +
+      smdLed(36, 166, '#FF453A', true, '') + smdLed(100, 166, '#0A84FF', running, '');
     if (!inStudio) ['STATE', 'RXD', 'TXD', 'GND', 'VCC', 'KEY'].forEach((t, i) => {
       s += `<text x="${32.5 + i * 17}" y="${H - 18}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="700">${t}</text>`;
     });
@@ -3543,20 +3551,24 @@ function buildHardwareCanvas(c, live = {}) {
         hdr(4, 34, 6, 18, true, 'cast') + hdr(W - 12, 34, 6, 18, true, 'cast');
       return { w: W, h: H, svg: s };
     }
-    // SIM800L: silver SIMCom can (SIM800L + serial/QR, never "GSM/GPRS"), u.FL top corner, SIM holder, NET/PWR LEDs, bulk cap, 5-pin bottom header.
+    // SIM800L (photo audit): WHITE SIMCom sticker label on the can (red logo block, P/N + IMEI lines, QR square
+    // SE), gold u.FL north of can, SIM holder as flat outline, ONE scored bulk cap, NET/PWR LEDs adjacent SW,
+    // 5-pin header centres x48+i*20 matching data pin dots (was offset 10px west with a fake black QR + dup cap).
     let s = pcbBoard(W, H, 'hw-pcb-red', 6);
-    s += `<rect x="26" y="30" width="96" height="88" rx="4" fill="url(#hw-rf-can)" stroke="#626A78" stroke-width="1.3"/>` +
-      `<text x="74" y="66" text-anchor="middle" fill="#1C212B" font-family="sans-serif" font-size="12" font-weight="800">SIM800L</text>` +
-      `<rect x="58" y="76" width="32" height="4" fill="#464E5D"/><rect x="58" y="82" width="22" height="4" fill="#464E5D"/>` +
-      `<rect x="96" y="74" width="16" height="16" fill="#17191E"/><rect x="99" y="77" width="4" height="4" fill="#E6ECF2"/><rect x="105" y="77" width="4" height="4" fill="#E6ECF2"/><rect x="99" y="83" width="4" height="4" fill="#E6ECF2"/>` +
-      `<circle cx="148" cy="16" r="7" fill="#C8CFD9" stroke="#7B8392"/><circle cx="148" cy="16" r="2.8" fill="#171A21"/>` +
-      `<rect x="134" y="64" width="20" height="32" rx="2" fill="#17191E" stroke="#3A4048"/>` +
-      smdLed(36, 132, '#FF453A', running, 'NET') + smdLed(84, 132, '#30D158', true, 'PWR') +
-      `<circle cx="132" cy="132" r="12" fill="#23262D" stroke="#68707E"/><rect x="126" y="122" width="12" height="4" fill="#9AA3B2"/>`;
+    s += `<rect x="22" y="26" width="100" height="92" rx="4" fill="#E8ECF2" stroke="#626A78" stroke-width="1.3"/>` +
+      `<rect x="30" y="34" width="26" height="12" rx="1" fill="#D9342B"/><circle cx="35" cy="40" r="1.6" fill="#FFFFFF"/><circle cx="41" cy="40" r="1.6" fill="#FFFFFF"/><circle cx="47" cy="40" r="1.6" fill="#FFFFFF"/>` +
+      `<text x="88" y="52" text-anchor="middle" fill="#1C212B" font-family="sans-serif" font-size="11" font-weight="800">SIM800L</text>` +
+      `<rect x="30" y="62" width="44" height="3" fill="#7B8392"/><rect x="30" y="68" width="36" height="3" fill="#7B8392"/><rect x="30" y="74" width="40" height="3" fill="#7B8392"/>` +
+      `<text x="30" y="86" fill="#464E5D" font-family="monospace" font-size="3.5">IMEI: 86xxxxxxxxxxxxxx</text>` +
+      `<rect x="96" y="80" width="20" height="20" fill="#FFFFFF" stroke="#17191E"/><rect x="98" y="82" width="5" height="5" fill="#17191E"/><rect x="108" y="82" width="5" height="5" fill="#17191E"/><rect x="98" y="92" width="5" height="5" fill="#17191E"/><rect x="106" y="90" width="4" height="4" fill="#17191E"/><rect x="111" y="96" width="3" height="3" fill="#17191E"/>` +
+      `<circle cx="140" cy="20" r="6" fill="url(#hw-gold)" stroke="#75520D"/><circle cx="140" cy="20" r="2.4" fill="#171A21"/>` +
+      `<rect x="128" y="52" width="26" height="36" rx="2" fill="none" stroke="#7B8392" stroke-width="1.4"/>` +
+      smdLed(34, 134, '#FF453A', running, 'NET') + smdLed(52, 134, '#30D158', true, 'PWR') +
+      `<circle cx="138" cy="124" r="11" fill="#23262D" stroke="#68707E"/><path d="M132 124 H144 M138 118 V130" stroke="#C8CFD9" stroke-width="1.4"/>`;
     if (!inStudio) ['VCC', 'GND', 'TXD', 'RXD', 'RST'].forEach((t, i) => {
       s += `<text x="${48 + i * 20}" y="${H - 18}" text-anchor="middle" fill="#FFE3E3" font-family="monospace" font-size="6" font-weight="700">${t}</text>`;
     });
-    s += hdr(28, H - 14, 5, 20, false, 'male');
+    s += hdr(38, H - 14, 5, 20, false, 'male');
     return { w: W, h: H, svg: s };
   }
 
