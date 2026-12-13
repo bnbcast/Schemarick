@@ -225,10 +225,15 @@ function buildNetsFresh(st) {
         if (eff === 'ina219') devAddr = 0x40;
         else if (eff === 'ads1115') devAddr = 0x48;
         else if (eff === 'mpu6050') { const ad0 = c.netVolts(i.id, 'AD0'); devAddr = (ad0 != null && ad0 > 1.8) ? 0x69 : 0x68; }
+        else if (eff === 'pcf8574-expander') devAddr = 0x20; // module A-jumpers default (no strap pins on the backpack)
+        else if (eff === 'mcp23017') { const bb3 = (pp) => { const vv = c.netVolts(i.id, pp); return vv != null && vv > 1.8 ? 1 : 0; }; devAddr = 0x20 | (bb3('A2') << 2) | (bb3('A1') << 1) | bb3('A0'); }
+        else if (eff === 'pca9685') devAddr = 0x40;
+        else if (eff === 'ds3231') devAddr = 0x68;
+        else if (eff === '24c02') { const bb4 = (pp) => { const vv = c.netVolts(i.id, pp); return vv != null && vv > 1.8 ? 1 : 0; }; devAddr = 0x50 | (bb4('3') << 2) | (bb4('2') << 1) | bb4('1'); } // DIP8 straps: pin1=A0 pin2=A1 pin3=A2
         else continue;
         if (devAddr !== addr) continue;
         if (st.nets.netOf(i.id, 'SDA') !== sdaNet || st.nets.netOf(i.id, 'SCL') !== sclNet) continue;
-        const pw = ['VDD', 'VCC', 'VIN', '5V', '3V3'].some((ppId) => compDef(i.slug).pins.some((pp) => pp.id === ppId) && (c.netVolts(i.id, ppId) || 0) > 1.8);
+        const pw = ['VDD', 'VCC', 'VIN', '5V', '3V3'].some((ppId) => compDef(i.slug).pins.some((pp) => pp.id === ppId) && (c.netVolts(i.id, ppId) || 0) > 1.8) || (eff === '24c02' && (c.netVolts(i.id, '8') || 0) > 1.8); // 24C02 VCC is DIP pin 8
         if (!pw) continue;
         return { dev: i, kind: eff };
       }
@@ -236,8 +241,31 @@ function buildNetsFresh(st) {
     }
     function devState(dev, kind) {
       dev.state = dev.state || {};
-      if (!dev.state._i2c) dev.state._i2c = kind === 'ina219' ? { ptr: 0, config: 0x399F, cal: 0 } : kind === 'mpu6050' ? { ptr: 0, regs: { 0x6B: 0x40 } } : { ptr: 0, cfg: 0x8583, lo: 0, hi: 0x7FFF };
+      if (!dev.state._i2c) dev.state._i2c =
+        kind === 'ina219' ? { ptr: 0, config: 0x399F, cal: 0 } :
+        kind === 'mpu6050' ? { ptr: 0, regs: { 0x6B: 0x40 } } :
+        kind === 'pcf8574-expander' ? { latch: 0xFF } :
+        kind === 'mcp23017' ? { ptr: 0, regs: { 0x00: 0xFF, 0x01: 0xFF } } : // IODIRA/B power-on = inputs
+        kind === 'pca9685' ? { ptr: 0, regs: { 0x00: 0x11 } } : // MODE1 power-on SLEEP|AI-off
+        kind === 'ds3231' ? { ptr: 0, regs: {}, snap: Math.floor(Date.UTC(2026, 0, 1) / 1000), t0: 0 } :
+        kind === '24c02' ? { ptr: 0, mem: new Array(256).fill(0) } :
+        { ptr: 0, cfg: 0x8583, lo: 0, hi: 0x7FFF };
       return dev.state._i2c;
+    }
+    // DS3231 BCD time helpers (epoch = UTC seconds; snap/t0 re-based on any time-register write)
+    function bcd2dec(x) { x &= 255; return (x >> 4) * 10 + (x & 15); }
+    function dec2bcd(x) { return ((Math.floor(x / 10) & 15) << 4) | (x % 10); }
+    function dsEpochFromRegs(rg) {
+      var ss = bcd2dec(rg[0] || 0), mm = bcd2dec(rg[1] || 0), hh = bcd2dec((rg[2] || 0) & 0x3F);
+      var dd = bcd2dec(rg[4] || 1), mo = bcd2dec((rg[5] || 0) & 0x1F), yy = 2000 + bcd2dec(rg[6] || 0);
+      var ms = Date.UTC(yy, mo - 1, dd, hh, mm, ss);
+      return isFinite(ms) ? Math.floor(ms / 1000) : Math.floor(Date.UTC(2026, 0, 1) / 1000);
+    }
+    function dsNowEpoch(s) { return s.snap + Math.max(0, st.simMs - (s.t0 || 0)) / 1000; }
+    function dsTimeBytes(s) {
+      var d = new Date(dsNowEpoch(s) * 1000);
+      var wd = d.getUTCDay() + 1; // 1=Sun..7=Sat (DS3231 numbering is user-defined; this matches common libs)
+      return [dec2bcd(d.getUTCSeconds()), dec2bcd(d.getUTCMinutes()), dec2bcd(d.getUTCHours()), dec2bcd(wd), dec2bcd(d.getUTCDate()), dec2bcd(d.getUTCMonth() + 1), dec2bcd(d.getUTCFullYear() - 2000)];
     }
     function be16(v) { v &= 0xffff; return [(v >> 8) & 255, v & 255]; }
     function i2cWriteDev(addr, bytes) {
@@ -247,6 +275,19 @@ function buildNetsFresh(st) {
       const s = devState(hit.dev, hit.kind), bs = bytes || [];
       if (!bs.length) return 0;
       if (hit.kind === 'mpu6050') { s.ptr = bs[0] & 255; for (let i = 1; i < bs.length; i++) s.regs[(s.ptr++) & 255] = bs[i] & 255; }
+      else if (hit.kind === 'pcf8574-expander') { s.latch = bs[0] & 255; } // no register pointer: the byte IS the output latch
+      else if (hit.kind === '24c02') {
+        s.ptr = bs[0] & 255;
+        for (let i = 1; i < bs.length; i++) { s.mem[s.ptr] = bs[i] & 255; s.ptr = (s.ptr & 0xF8) | ((s.ptr + 1) & 7); } // 8-byte page write wraps inside the page
+        hit.dev.state._eepromWrites = (hit.dev.state._eepromWrites || 0) + Math.max(0, bs.length - 1);
+      }
+      else if (hit.kind === 'mcp23017') { s.ptr = bs[0] & 255; for (let i = 1; i < bs.length; i++) { s.regs[s.ptr] = bs[i] & 255; s.ptr = (s.ptr + 1) & 31; } }
+      else if (hit.kind === 'pca9685') { s.ptr = bs[0] & 255; const incP = (s.regs[0x00] & 0x20) !== 0; for (let i = 1; i < bs.length; i++) { s.regs[s.ptr] = bs[i] & 255; if (incP) s.ptr = (s.ptr + 1) & 255; } }
+      else if (hit.kind === 'ds3231') {
+        s.ptr = bs[0] & 255; let touched = false;
+        for (let i = 1; i < bs.length; i++) { s.regs[s.ptr] = bs[i] & 255; if (s.ptr <= 6) touched = true; s.ptr = s.ptr >= 0x12 ? 0 : s.ptr + 1; }
+        if (touched) { s.snap = dsEpochFromRegs(s.regs); s.t0 = st.simMs; }
+      }
       else {
         s.ptr = bs[0] & 255;
         if (bs.length >= 3) { const v = ((bs[1] & 255) << 8) | (bs[2] & 255); if (hit.kind === 'ina219') { if (s.ptr === 0) s.config = v; else if (s.ptr === 5) s.cal = v; } else { if (s.ptr === 1) s.cfg = v; else if (s.ptr === 2) s.lo = v; else if (s.ptr === 3) s.hi = v; } }
@@ -270,6 +311,24 @@ function buildNetsFresh(st) {
         const blk = [].concat(be16(Math.round(Math.sin(rad) * 32768 / aFS)), be16(0), be16(Math.round(Math.cos(rad) * 32768 / aFS)), be16(Math.round((24 - 36.53) * 340)), be16(0), be16(0), be16(Math.round(spin * 32768 / gFS)));
         for (let i = 0; i < n; i++) { const r = (s.ptr + i) & 255; out.push(r >= 0x3B && r <= 0x48 ? blk[r - 0x3B] : (r === 0x75 ? 0x68 : (s.regs[r] || 0))); }
         s.ptr = (s.ptr + n) & 255;
+      } else if (hit.kind === 'pcf8574-expander') {
+        // quasi-bidirectional read: latch-0 pins are sunk hard (read 0); latch-1 pins are weak-high, read the external drive
+        const cx = ctx(); let bv = 0;
+        for (let i = 0; i < 8; i++) { const pinV = cx ? cx.netVolts(dev.id, 'P' + i) : null; bv |= (((s.latch >> i) & 1) && pinV != null && pinV > 1.8 ? 1 : 0) << i; }
+        for (let i = 0; i < n; i++) out.push(bv);
+      } else if (hit.kind === 'mcp23017') {
+        const cx2 = ctx();
+        const gpioByte = (bank) => { const iodir = s.regs[bank ? 0x01 : 0x00] ?? 255, olat = s.regs[bank ? 0x15 : 0x14] || 0; let bv = 0; for (let i = 0; i < 8; i++) { const pinV = cx2 ? cx2.netVolts(dev.id, (bank ? 'GPB' : 'GPA') + i) : null; bv |= (((iodir >> i) & 1) ? (pinV != null && pinV > 1.8 ? 1 : 0) : (olat >> i) & 1) << i; } return bv; };
+        for (let i = 0; i < n; i++) { const r = s.ptr; out.push(r === 0x12 ? gpioByte(0) : r === 0x13 ? gpioByte(1) : (s.regs[r] || 0)); s.ptr = (s.ptr + 1) & 31; }
+      } else if (hit.kind === 'pca9685') {
+        const incR = (s.regs[0x00] & 0x20) !== 0;
+        for (let i = 0; i < n; i++) { out.push(s.regs[s.ptr] || 0); if (incR) s.ptr = (s.ptr + 1) & 255; }
+      } else if (hit.kind === 'ds3231') {
+        const tb = dsTimeBytes(s);
+        const tv = Math.round((+dev.params.tempC || 25) * 64);
+        for (let i = 0; i < n; i++) { const r = s.ptr; out.push(r <= 6 ? tb[r] : r === 0x0F ? 0x00 : r === 0x11 ? (Math.floor(tv / 4) & 255) : r === 0x12 ? ((tv & 3) << 6) : (s.regs[r] || 0)); s.ptr = r >= 0x12 ? 0 : r + 1; }
+      } else if (hit.kind === '24c02') {
+        for (let i = 0; i < n; i++) { out.push(s.mem[s.ptr] & 255); s.ptr = (s.ptr + 1) & 255; }
       } else {
         const c2 = ctx();
         const chan = (cn) => { const w = c2 ? c2.netVolts(dev.id, 'A' + cn) : null; return w != null ? w : (cn === 0 ? (+dev.params.inputV || 0) : 0); };
@@ -434,6 +493,8 @@ function buildNetsFresh(st) {
           if (inst.slug === 'ams1117-33-module') evalAMS1117(inst, setWork);
           if (beh === 'buck') evalConverter(inst, setWork, false);
           if (beh === 'boost') evalConverter(inst, setWork, true);
+          if (beh === 'pcf8574') evalPCF8574(inst, setWork);
+          if (beh === 'io-expander') evalMCP23017(inst, setWork);
           if (beh === 'motor') evalMotorDriver(inst, setWork);
           if (beh === 'shift') evalShift595(inst, setWork);
           if (beh === 'shift-in') evalShift165(inst, setWork);
@@ -521,6 +582,21 @@ function buildNetsFresh(st) {
       const inV = netVolts(inst.id, 'VIN');
       if (inV != null) setFn(inst.id, 'VOUT', inV >= 4.4 ? 3.3 : Math.max(0, inV - 1.1));
       inst.state.outV = inV == null ? null : (inV >= 4.4 ? 3.3 : Math.max(0, inV - 1.1));
+    }
+    // PCF8574 quasi-bidirectional pins: latch-0 sinks hard to GND (phase-1 fixed 0); latch-1 is a weak
+    // pull-up (no fixed drive — external drivers win, matching the datasheet read semantics).
+    function evalPCF8574(inst, setFn) {
+      const s = inst.state._i2c; if (!s) return;
+      for (let i = 0; i < 8; i++) if (!((s.latch >> i) & 1)) setFn(inst.id, 'P' + i, 0);
+    }
+    // MCP23017 push-pull outputs drive VDD/0 from OLAT where IODIR says output. Without any bus
+    // configuration yet, the patternA/B demo sliders drive the pins (pre-existing demo controls).
+    function evalMCP23017(inst, setFn) {
+      const s = inst.state._i2c;
+      const vdd = netVolts(inst.id, 'VDD'); if (vdd == null) return;
+      const driveBank = (bank, iodir, olat) => { for (let i = 0; i < 8; i++) if (!((iodir >> i) & 1)) setFn(inst.id, (bank ? 'GPB' : 'GPA') + i, ((olat >> i) & 1) ? vdd : 0); };
+      if (s && s.regs) { driveBank(0, s.regs[0x00] ?? 255, s.regs[0x14] || 0); driveBank(1, s.regs[0x01] ?? 255, s.regs[0x15] || 0); }
+      else { driveBank(0, 0, Math.trunc(+inst.params.patternA || 0) & 255); driveBank(1, 0, Math.trunc(+inst.params.patternB || 0) & 255); }
     }
     // Buck/boost converter modules (LM2596/XL4015/MT3608): common-negative strap — OUT- sits at the IN-
     // potential, OUT+ is driven to IN- + regulated target. Gated: unwired input floats (no drive, state
@@ -895,6 +971,46 @@ function buildNetsFresh(st) {
         inst.state.threshold = thLA;
         if (pwLA) { let bits = 0; for (let i = 0; i < 8; i++) { const v = V('D' + i); if (v != null && v > thLA) bits |= (1 << i); } inst.state.bits = bits; }
         else inst.state.bits = null;
+      } else if (beh === 'pcf8574') {
+        const sP = inst.state._i2c || { latch: 0xFF };
+        let bitsP = 0;
+        for (let i = 0; i < 8; i++) { const pv = V('P' + i); bitsP |= (((sP.latch >> i) & 1) && pv != null && pv > 1.8 ? 1 : 0) << i; }
+        inst.state.bits = bitsP; inst.state.latch = sP.latch;
+      } else if (beh === 'io-expander') {
+        const sM = inst.state._i2c;
+        const vddM = V('VDD');
+        const gpioM = (bank) => {
+          const iodir = sM ? (sM.regs[bank ? 0x01 : 0x00] ?? 255) : 0;
+          const olat = sM ? (sM.regs[bank ? 0x15 : 0x14] || 0) : Math.trunc(+(bank ? inst.params.patternB : inst.params.patternA) || 0) & 255;
+          let bv = 0;
+          for (let i = 0; i < 8; i++) { const pv = V((bank ? 'GPB' : 'GPA') + i); bv |= (((iodir >> i) & 1) ? (pv != null && pv > (vddM != null ? vddM / 2 : 1.8) ? 1 : 0) : (olat >> i) & 1) << i; }
+          return bv;
+        };
+        inst.state.gpioA = gpioM(0); inst.state.gpioB = gpioM(1);
+      } else if (beh === 'pca9685') {
+        const s9 = inst.state._i2c;
+        const rg9 = (s9 && s9.regs) || {};
+        inst.state.mode1 = rg9[0x00] != null ? rg9[0x00] : 0x11;
+        const allOn = ((rg9[0xFB] || 0) << 8) | (rg9[0xFA] || 0), allOff = ((rg9[0xFD] || 0) << 8) | (rg9[0xFC] || 0);
+        const noBus9 = !s9;
+        inst.state.duties = [];
+        for (let ch = 0; ch < 16; ch++) {
+          if (noBus9) { inst.state.duties.push(ch === 0 ? L.clamp((+inst.params.pulseUs || 1500) * (+inst.params.freqHz || 50) / 1e6, 0, 1) : 0); continue; }
+          let on9 = ((rg9[0x07 + 4 * ch] || 0) << 8) | (rg9[0x06 + 4 * ch] || 0);
+          let off9 = ((rg9[0x09 + 4 * ch] || 0) << 8) | (rg9[0x08 + 4 * ch] || 0);
+          if (!on9 && !off9 && (allOn || allOff)) { on9 = allOn; off9 = allOff; }
+          inst.state.duties.push(on9 >= 4096 ? 1 : off9 >= 4096 ? 0 : ((off9 - on9 + 4096) % 4096) / 4096);
+        }
+      } else if (beh === 'rtc') {
+        const sR = inst.state._i2c;
+        const epochR = sR && sR.snap != null ? sR.snap + Math.max(0, st.simMs - (sR.t0 || 0)) / 1000 : Math.floor(Date.UTC(2026, 0, 1) / 1000) + (+inst.params.fastDays || 0) * 86400 + st.simMs / 1000; // bus time wins; else fastDays demo clock
+        const dR = new Date(epochR * 1000); const p2R = (x) => String(x).padStart(2, '0');
+        inst.state.time = `${dR.getUTCFullYear()}-${p2R(dR.getUTCMonth() + 1)}-${p2R(dR.getUTCDate())} ${p2R(dR.getUTCHours())}:${p2R(dR.getUTCMinutes())}:${p2R(dR.getUTCSeconds())}`;
+      } else if (beh === 'eeprom-24c02') {
+        const sE = inst.state._i2c;
+        const aE = Math.trunc(+inst.params.addr || 0) & 255;
+        inst.state.byte = sE ? (sE.mem[aE] & 255) : Math.trunc(+inst.params.storedByte || 0) & 255;
+        inst.state.writes = inst.state._eepromWrites || 0;
       } else if (beh === 'sensor-distance') {
         // Power-gated for every ranging family (HC-SR04 VCC, VL53 VIN, TFmini VCC, JSN VCC): unpowered → cm null (HUD 'no echo/no return', pulseIn 0). Ultrasonic-mode cm is recomputed identically here.
         const hasPinD = (pid) => compDef(inst.slug).pins.some((p) => p.id === pid);

@@ -1475,7 +1475,7 @@
       pins: [['VCC','VCC','power','2.5–5.5 V supply',25,102],['GND','GND','power','Ground',50,102],['SDA','SDA','i2c','I2C data',75,102],['SCL','SCL','i2c','I2C clock',100,102],['P0','P0','digital','IO expander pin 0',15,8],['P1','P1','digital','IO expander pin 1',32,8],['P2','P2','digital','IO expander pin 2',49,8],['P3','P3','digital','IO expander pin 3',66,8],['P4','P4','digital','IO expander pin 4',83,8],['P5','P5','digital','IO expander pin 5',100,8],['P6','P6','digital','IO expander pin 6',117,8],['P7','P7','digital','IO expander pin 7',134,8]],
       specs: [['IO', '8 quasi-bidirectional'], ['Address', '0x20–0x27 (A-jumpers)'], ['Current', '25 mA sink / 300 µA source'], ['Bus', 'I2C 100/400 kHz']],
       datasheet: { label: 'PCF8574 datasheet — TI', url: 'https://www.ti.com/lit/ds/symlink/pcf8574.pdf' },
-      sim: { behavior: 'none', w: 150, h: 110, controls: [], params: {} } }),
+      sim: { behavior: 'pcf8574', w: 150, h: 110, controls: [], params: {} } }),
 
     C({ slug: 'irf520-mosfet-module', name: 'IRF520 MOSFET Switch Module', cat: 'Power & Modules', aliases: ['irf520 module', 'mosfet module'],
       voltage: 'Gate 3.3–5V · load to 24V/5A', summary: 'IRF520 module: one logic-level-gated MOSFET with screw terminals and an opto-isolated 3.3/5V trigger — PWM a motor/heater/strip from any GPIO.',

@@ -1031,6 +1031,11 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     else if (beh === 'multimeter') hud = inst.state.mode === 'OFF' ? 'OFF' : (inst.state.reading == null ? 'OL' : `${(+inst.state.reading).toFixed(2)}V${inst.state.mode === 'diode' ? ' ▶|' : ''}`);
     else if (beh === 'dso138') hud = !inst.state.powered ? 'no power' : (inst.state.vin == null ? 'IN flt' : `IN ${(+inst.state.vin).toFixed(2)}V${inst.state.vpp != null ? ` · Vpp ${(+inst.state.vpp).toFixed(1)}V` : ''}`);
     else if (beh === 'logic-analyzer') hud = !inst.state.powered ? 'no power' : (inst.state.bits || 0).toString(2).padStart(8, '0');
+    else if (beh === 'pcf8574') hud = 'IO ' + (inst.state.bits || 0).toString(2).padStart(8, '0');
+    else if (beh === 'io-expander') hud = `A:${(inst.state.gpioA || 0).toString(2).padStart(8, '0')} B:${(inst.state.gpioB || 0).toString(2).padStart(8, '0')}`;
+    else if (beh === 'pca9685') hud = `CH0 ${Math.round((inst.state.duties && inst.state.duties[0] || 0) * 100)}% · MODE1 0x${(inst.state.mode1 || 0).toString(16).toUpperCase().padStart(2, '0')}`;
+    else if (beh === 'rtc') hud = inst.state.time || '—';
+    else if (beh === 'eeprom-24c02') hud = `mem[${Math.trunc(+inst.params.addr || 0) & 255}] = 0x${(inst.state.byte || 0).toString(16).toUpperCase().padStart(2, '0')}${inst.state.writes ? ` · ${inst.state.writes}B written` : ''}`;
 
     if (hud || beh === 'led') {
       // beh==='led' always renders the HUD group (hidden when off) so blinking LEDs can update via
