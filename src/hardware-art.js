@@ -2524,7 +2524,7 @@ function buildHardwareCanvas(c, live = {}) {
     if (slug.startsWith('ceramic-cap-')) {
       const W = 156, H = 148;
       const code = L && fVal ? L.ceramicCode(fVal).split(' ')[0] : '104';
-      let s = `<path d="M58 92 L58 108 L52 122 L58 138" fill="none" stroke="url(#hw-metal-v)" stroke-width="5"/><path d="M98 92 L98 108 L104 122 L98 138" fill="none" stroke="url(#hw-metal-v)" stroke-width="5"/>` +
+      let s = `<path d="M64 90 L58 140" fill="none" stroke="url(#hw-metal-v)" stroke-width="5" stroke-linecap="round"/><path d="M92 90 L98 140" fill="none" stroke="url(#hw-metal-v)" stroke-width="5" stroke-linecap="round"/>` +
         `<circle cx="78" cy="56" r="42" fill="url(#hw-ceramic)" stroke="#8F5C22" stroke-width="1.4"/>` +
         `<text x="78" y="62" text-anchor="middle" fill="#4A2D0B" font-family="monospace" font-size="11" font-weight="800">${esc(code)} ${esc(wv)}</text>` +
         `<text x="78" y="146" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="9">${esc(fmtF)}</text>`;
@@ -2600,21 +2600,51 @@ function buildHardwareCanvas(c, live = {}) {
   }
 
   if (beh === 'potentiometer' || slug === 'potentiometer' || slug.startsWith('potentiometer-')) {
+    // Per-size bodies (photo audit — ONE drawing for all sizes was wrong): 16mm = round metal panel pot w/
+    // knurled bezel + hex nut; 9mm RV09 = blue square body w/ silver top plate; 6mm = small black square.
+    // Panel mounts get holed solder lugs; PCB mounts get long straight pins + 2 locator pins.
     const W = 152, H = 162;
     const wiper = p.wiper != null ? p.wiper : 50;
     const rot = -135 + (wiper / 100) * 270;
-    const val = L && p.ohms ? L.fmtOhms(p.ohms) : '10 kΩ';
-    let s = // 3 vertical metallic pins
-      `<rect x="44" y="112" width="7" height="38" rx="1.5" fill="url(#hw-metal-v)" stroke="#68707E"/>` +
-      `<rect x="72" y="112" width="7" height="38" rx="1.5" fill="url(#hw-metal-v)" stroke="#68707E"/>` +
-      `<rect x="100" y="112" width="7" height="38" rx="1.5" fill="url(#hw-metal-v)" stroke="#68707E"/>` +
-      // Blue/silver rotary RV09 body + knurled shaft
-      `<circle cx="76" cy="64" r="46" fill="#1F5CB8" stroke="#113875" stroke-width="1.5"/>` +
-      `<circle cx="76" cy="64" r="38" fill="url(#hw-metal-h)" stroke="#68707E" stroke-width="1.2"/>` +
-      `<circle cx="76" cy="64" r="24" fill="url(#hw-gold)" stroke="#8A6112" stroke-width="1"/>` +
-      `<g transform="rotate(${rot.toFixed(1)} 76 64)"><circle cx="76" cy="64" r="18" fill="url(#hw-can-top)" stroke="#4C5462" stroke-width="1.2"/>` +
-      `<line x1="76" y1="64" x2="76" y2="48" stroke="#FF9F0A" stroke-width="4" stroke-linecap="round"/></g>` +
-      `<text x="76" y="100" text-anchor="middle" fill="#1A1D24" font-family="monospace" font-size="8.5" font-weight="800">B${esc(val.replace(/\s+/g, ''))}</text>`;
+    const val = L && p.ohms ? L.fmtOhms(p.ohms) : (p.totalOhms ? L.fmtOhms(p.totalOhms) : '10 kΩ');
+    const taper = /log/i.test(slug) ? 'A' : 'B';
+    const szSrc = slug + ' ' + (specVal(c, 'size') || '');
+    const is16 = /16mm/.test(szSrc), is6 = /6mm/.test(szSrc);
+    const isPcb = /pcb/i.test(slug);
+    const shaftGrp = (cx, cy, r) =>
+      `<circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#hw-metal-v)" stroke="#69717F" stroke-width="0.8"/>` +
+      `<g transform="rotate(${rot.toFixed(1)} ${cx} ${cy})"><path d="M${cx - r * 0.85} ${cy} A${r * 0.85} ${r * 0.85} 0 0 1 ${cx + r * 0.85} ${cy} Z" fill="#F4F6F9" opacity=".9"/></g>` +
+      `<circle cx="${cx}" cy="${cy}" r="${Math.max(1.6, r * 0.22)}" fill="#565E6C"/>`;
+    const termY = isPcb ? 106 : 110, termH = isPcb ? 46 : 36;
+    let terms = [44, 72, 100].map((tx) =>
+      `<rect x="${tx}" y="${termY}" width="7" height="${termH}" rx="1.5" fill="url(#hw-metal-v)" stroke="#68707E"/>` +
+      (isPcb ? '' : `<circle cx="${tx + 3.5}" cy="${termY + termH - 7}" r="2.2" fill="#39404A"/>`)).join('') +
+      (isPcb ? `<rect x="32" y="${termY - 4}" width="5" height="18" fill="url(#hw-metal-v)"/><rect x="115" y="${termY - 4}" width="5" height="18" fill="url(#hw-metal-v)"/>` : '');
+    let s = terms;
+    if (is16) {
+      const knurl = Array.from({ length: 28 }, (_, i) => { const a = i * (360 / 28) * Math.PI / 180; return `<line x1="${(76 + 45 * Math.cos(a)).toFixed(1)}" y1="${(62 + 45 * Math.sin(a)).toFixed(1)}" x2="${(76 + 49 * Math.cos(a)).toFixed(1)}" y2="${(62 + 49 * Math.sin(a)).toFixed(1)}" stroke="#7B8392" stroke-width="1.6"/>`; }).join('');
+      const hex = Array.from({ length: 6 }, (_, i) => { const a = (i * 60 + 30) * Math.PI / 180; return `${(76 + 21 * Math.cos(a)).toFixed(1)},${(62 + 21 * Math.sin(a)).toFixed(1)}`; }).join(' ');
+      s += `<circle cx="76" cy="62" r="49" fill="url(#hw-metal-v)" stroke="#7B8392" stroke-width="1.3"/>` + knurl +
+        `<circle cx="76" cy="62" r="37" fill="#B9BEC4" stroke="#8A93A3"/>` +
+        `<polygon points="${hex}" fill="url(#hw-metal-h)" stroke="#6E7785"/>` +
+        `<circle cx="76" cy="62" r="15" fill="none" stroke="#8A93A3" stroke-width="1.2"/>` +
+        shaftGrp(76, 62, 11) +
+        `<text x="76" y="100" text-anchor="middle" fill="#565E6C" font-family="monospace" font-size="8" font-weight="800">${taper}${esc(val.replace(/\s+/g, ''))}</text>`;
+    } else if (is6) {
+      s += `<rect x="42" y="26" width="68" height="84" rx="7" fill="#23262D" stroke="#3A4048" stroke-width="1.3"/>` +
+        `<rect x="48" y="32" width="56" height="72" rx="5" fill="#2A2F38"/>` +
+        `<circle cx="76" cy="60" r="19" fill="#9AA3B2" stroke="#6E7785"/>` +
+        shaftGrp(76, 60, 8) +
+        `<text x="76" y="98" text-anchor="middle" fill="#C8CFD9" font-family="monospace" font-size="7" font-weight="700">${taper}${esc(val.replace(/\s+/g, ''))}</text>`;
+    } else {
+      // 9mm RV09 (and the generic core pot): blue square body, silver top plate, side mounting lugs (panel)
+      s += (isPcb ? '' : `<rect x="24" y="52" width="14" height="16" rx="2" fill="url(#hw-metal-v)"/><rect x="114" y="52" width="14" height="16" rx="2" fill="url(#hw-metal-v)"/>`) +
+        `<rect x="36" y="20" width="80" height="90" rx="8" fill="#1F5CB8" stroke="#113875" stroke-width="1.4"/>` +
+        `<rect x="36" y="20" width="80" height="14" rx="7" fill="#FFFFFF" opacity=".14"/>` +
+        `<circle cx="76" cy="58" r="27" fill="url(#hw-metal-h)" stroke="#68707E"/>` +
+        shaftGrp(76, 58, 10) +
+        `<text x="76" y="100" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="8" font-weight="800">${taper}${esc(val.replace(/\s+/g, ''))}</text>`;
+    }
     return { w: W, h: H, svg: s };
   }
 
@@ -2656,10 +2686,23 @@ function buildHardwareCanvas(c, live = {}) {
       return { w: W, h: 150, svg: s };
     }
     if (/rotary/.test(slug)) {
-      let s = `<circle cx="78" cy="62" r="34" fill="#26262B" stroke="#454C59"/>` +
-        `<path d="M78 62 L78 34" stroke="#F2F5FA" stroke-width="4" stroke-linecap="round"/>` +
-        `<rect x="50" y="104" width="8" height="24" fill="url(#hw-metal-v)"/><rect x="70" y="104" width="8" height="24" fill="url(#hw-metal-v)"/><rect x="90" y="104" width="8" height="24" fill="url(#hw-metal-v)"/>` +
-        `<text x="78" y="128" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="9.5">ROTARY</text>`;
+      // Panel rotary selector: threaded bushing + knurled nut over a phenolic (black/red) front disc, shaft with
+      // milled flat, contact blades fanned along the bottom arc (PCB type: straight pin row instead).
+      const discCol = /red/i.test(slug) ? '#8F2B20' : /black/i.test(slug) ? '#23262D' : '#3A4048';
+      const isPcbR = /pcb/i.test(slug);
+      const knurl = Array.from({ length: 24 }, (_, i) => { const a = i * 15 * Math.PI / 180; return `<line x1="${(78 + 33 * Math.cos(a)).toFixed(1)}" y1="${(58 + 33 * Math.sin(a)).toFixed(1)}" x2="${(78 + 37 * Math.cos(a)).toFixed(1)}" y2="${(58 + 37 * Math.sin(a)).toFixed(1)}" stroke="#7B8392" stroke-width="1.5"/>`; }).join('');
+      const hexPts = Array.from({ length: 6 }, (_, i) => { const a = (i * 60 + 30) * Math.PI / 180; return `${(78 + 20 * Math.cos(a)).toFixed(1)},${(58 + 20 * Math.sin(a)).toFixed(1)}`; }).join(' ');
+      let s = `<circle cx="82" cy="63" r="40" fill="url(#hw-metal-v)" stroke="#7B8392"/>` + knurl +
+        `<circle cx="78" cy="58" r="38" fill="${discCol}" stroke="#454C59"/>` +
+        `<polygon points="${hexPts}" fill="url(#hw-metal-h)" stroke="#6E7785"/>` +
+        `<circle cx="78" cy="58" r="11" fill="url(#hw-metal-v)" stroke="#69717F" stroke-width="0.8"/>` +
+        `<path d="M71 57 A7 7 0 0 1 85 57 Z" fill="#F4F6F9" opacity=".9"/>` +
+        `<path d="M78 24 V32" stroke="#E6ECF2" stroke-width="2.4" stroke-linecap="round"/>`;
+      if (isPcbR) {
+        s += [40, 58, 76, 94, 112].map((lx) => `<rect x="${lx}" y="100" width="6" height="26" fill="url(#hw-metal-v)"/>`).join('');
+      } else {
+        s += [-55, -33, -11, 11, 33, 55].map((deg) => { const a = deg * Math.PI / 180, bx = 78 + 44 * Math.sin(a), by = 58 + 44 * Math.cos(a); return `<g transform="rotate(${deg} ${bx.toFixed(1)} ${by.toFixed(1)})"><rect x="${(bx - 3).toFixed(1)}" y="${(by - 4).toFixed(1)}" width="6" height="17" rx="1" fill="url(#hw-metal-v)" stroke="#68707E"/></g>`; }).join('');
+      }
       return { w: W, h: H, svg: s };
     }
     if (/slide/.test(slug)) {
@@ -2676,9 +2719,10 @@ function buildHardwareCanvas(c, live = {}) {
       (/smd/i.test(slug)
         ? `<rect x="18" y="36" width="20" height="8" rx="1.5" fill="url(#hw-metal-h)"/><rect x="18" y="86" width="20" height="8" rx="1.5" fill="url(#hw-metal-h)"/><rect x="118" y="36" width="20" height="8" rx="1.5" fill="url(#hw-metal-h)"/><rect x="118" y="86" width="20" height="8" rx="1.5" fill="url(#hw-metal-h)"/>`
         : `<rect x="29" y="36" width="10" height="7" rx="1.5" fill="url(#hw-metal-h)"/><rect x="29" y="86" width="10" height="7" rx="1.5" fill="url(#hw-metal-h)"/><rect x="117" y="36" width="10" height="7" rx="1.5" fill="url(#hw-metal-h)"/><rect x="117" y="86" width="10" height="7" rx="1.5" fill="url(#hw-metal-h)"/>`) +
-      `<rect x="34" y="20" width="88" height="88" rx="8" fill="url(#hw-metal-h)" stroke="#5E6674" stroke-width="1.4"/>` +
-      `<circle cx="46" cy="32" r="2.5" fill="#23262E"/><circle cx="110" cy="32" r="2.5" fill="#23262E"/>` +
-      `<circle cx="46" cy="96" r="2.5" fill="#23262E"/><circle cx="110" cy="96" r="2.5" fill="#23262E"/>` +
+      `<rect x="34" y="20" width="88" height="88" rx="8" fill="#17191E" stroke="#3A4048" stroke-width="1.3"/>` +
+      `<rect x="40" y="26" width="76" height="76" rx="6" fill="url(#hw-metal-h)" stroke="#5E6674" stroke-width="1"/>` +
+      `<circle cx="47" cy="33" r="2.5" fill="#23262E"/><circle cx="109" cy="33" r="2.5" fill="#23262E"/>` +
+      `<circle cx="47" cy="95" r="2.5" fill="#23262E"/><circle cx="109" cy="95" r="2.5" fill="#23262E"/>` +
       `<circle cx="78" cy="64" r="24" fill="${capCol}" stroke="rgba(0,0,0,.45)" stroke-width="1.5"/>` +
       `<circle cx="78" cy="64" r="18" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="1.2"/>`;
     return { w: W, h: H, svg: s };
@@ -2785,7 +2829,7 @@ function buildHardwareCanvas(c, live = {}) {
       (isSlab
         ? `<rect x="34" y="${slabY}" width="80" height="${slabH}" rx="7" fill="url(#hw-ic)" stroke="#4C5362" stroke-width="1.4"/><rect x="40" y="${slabY + 6}" width="68" height="10" rx="3" fill="#FFFFFF" opacity=".07"/>`
         : `<path d="M42 102 V52 Q42 38 58 38 H90 Q106 38 106 52 V102 Z" fill="url(#hw-ic)" stroke="#4C5362" stroke-width="1.4"/>`) +
-      `<text x="74" y="${slabY + Math.round(slabH * 0.62)}" text-anchor="middle" fill="${/hall/.test(slug) ? '#9AA3B2' : '#E6ECF2'}" font-family="monospace" font-size="${/hall/.test(slug) ? 10 : 11.5}" font-weight="800" opacity="${/hall/.test(slug) ? '.6' : '1'}">${esc(lbl)}</text>` +
+      `<text x="74" y="${slabY + Math.round(slabH * 0.62)}" text-anchor="middle" fill="#9AA3B2" font-family="monospace" font-size="10" font-weight="800" opacity=".6">${esc(lbl)}</text>` +
       `<text x="74" y="${slabY + Math.round(slabH * 0.62) + 15}" text-anchor="middle" fill="#8C94A3" font-family="monospace" font-size="8">${slug === 'ds18b20' ? 'TO-92' : isSlab ? 'TO-92SUA' : 'TO-92'}</text>` +
       (legLbl && !inStudio ? legLbl.map((t, i) => `<text x="${49 + i * 25}" y="162" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="8" font-weight="700">${t}</text>`).join('') : '');
     return { w: W, h: H, svg: s };

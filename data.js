@@ -445,7 +445,7 @@
       lead: 'A **potentiometer** is a resistor with a sliding contact (the wiper). Wired end-to-end across a supply it is a variable voltage divider — the canonical way to feed analog inputs during learning.',
       how: 'Terminal-to-terminal resistance is fixed (e.g. 10 kΩ); the wiper picks a fraction along it: Vwiper = Vin · (wiper fraction). Linear taper is proportional; audio taper (log) suits volume controls.',
       wiringNote: 'Outer lugs to +5 V and GND, middle lug (wiper) to A0. Used as a rheostat, wire wiper to one end so worn spots don\u2019t open-circuit.',
-      pins: [['1','Terminal 1','signal','End of resistive track',15,25],['2','Wiper','signal','Moving contact (output)',75,80],['3','Terminal 3','signal','Other end of track',135,25]],
+      pins: [['1','Terminal 1','signal','End of resistive track',47,88],['2','Wiper','signal','Moving contact (output)',75,88],['3','Terminal 3','signal','Other end of track',102,88]],
       specs: [['Common values','100 Ω – 1 MΩ'],['Taper','Linear (B) / Log (A)'],['Power','0.1–0.5 W typical pcb pots']],
       datasheet: { label: 'Potentiometer search', url: dk('potentiometer datasheet') },
       sim: { behavior: 'potentiometer', w: 150, h: 95, controls: [
