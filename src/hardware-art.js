@@ -250,6 +250,7 @@ const eiaSmdCode = (ohms, is1Pct = false) => {
     const exp = Math.floor(Math.log10(ohms)) - 2;
     const mant = Math.round(ohms / Math.pow(10, exp));
     if (exp >= 0 && mant >= 100 && mant <= 999) return `${mant}${exp}`;
+    if (exp === -1 && mant >= 100 && mant <= 999) return `${String(mant).slice(0, 2)}R${String(mant).slice(2)}`; // 10-100Ω 1%: '10R2'/'11R5' (was 3-digit fallthrough printing a wrong value, e.g. 11.5Ω as '120'=12Ω)
   }
   const exp = Math.floor(Math.log10(ohms)) - 1;
   const mant = Math.round(ohms / Math.pow(10, exp));
@@ -437,7 +438,7 @@ function buildHardwareCanvas(c, live = {}) {
       }
     } else if (isMega || isLeo || isBlack || isRed) {
       const mcuLbl = isMega ? 'ATMEGA2560' : isBlack ? 'ATSAMD51' : isRed ? 'ATMEGA328P' : '32U4';
-      const mcuChip = icChip(66, 102, 54, 54, mcuLbl, '16AU', isLeo ? 11 : 8, 'qfp'); // 32U4 TQFP-44 = 11/side
+      const mcuChip = icChip(66, 102, 54, 54, mcuLbl, (isMega ? '16AU' : isBlack ? '' : 'AU'), isLeo ? 11 : 8, 'qfp'); // real markings: ATMEGA2560-16AU / ATMEGA32U4-AU / ATMEGA328P-AU; SAMD51 bare. ('16AU' on every chip was wrong for Leo/Metro/RedBoard)
       // Metro M4: SAMD51 QFN-64 rotated 45° (diamond) + NeoPixel dome LED + QSPI flash + 10-pin SWD header (CU audit)
       s += isBlack ? `<g transform="rotate(45 93 129)">${mcuChip}</g>` : mcuChip;
       if (isBlack) {
@@ -486,8 +487,7 @@ function buildHardwareCanvas(c, live = {}) {
       s += `<circle cx="112" cy="160" r="10" fill="#FFFFFF"/><circle cx="136" cy="160" r="10" fill="#FFFFFF"/>` +
         `<rect x="107" y="158.5" width="10" height="3" fill="#008187"/>` +
         `<path d="M141 155 V165 M136 160 H146" stroke="#008187" stroke-width="3"/>` +
-        `<rect x="152" y="151" width="36" height="18" rx="9" fill="none" stroke="#FFFFFF" stroke-width="1.6"/>` +
-        `<text x="170" y="164" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="9" font-weight="800">${isMega ? 'MEGA' : 'UNO'}</text>` +
+        (isLeo ? `<text x="170" y="163" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="9" font-weight="800">LEONARDO</text>` : `<rect x="152" y="151" width="36" height="18" rx="9" fill="none" stroke="#FFFFFF" stroke-width="1.6"/><text x="170" y="164" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="9" font-weight="800">${isMega ? 'MEGA' : 'UNO'}</text>`) + // Leonardo silk has no UNO pill (was printing UNO under its LEONARDO title)
         `<text x="140" y="184" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="9" font-weight="800" letter-spacing="1.5" opacity=".95">ARDUINO</text>`;
     }
     // ICSP: Mega = small VERTICAL 2x3 just SE of the MCU; others = 2x3 at bottom centre
@@ -934,7 +934,7 @@ function buildHardwareCanvas(c, live = {}) {
     // RESET: silver tact with WHITE plunger on the west edge north end (was drawn over the BOOT0 shunt); horizontal RESET silk east of it (photo audit)
     s += tact(26, 6, 22, 15, '#F2F5FA', '');
     if (!inStudio) s += `<text x="54" y="17" fill="#DDEBFF" font-family="sans-serif" font-size="5.5" font-weight="700">RESET</text>` +
-      `<text x="112" y="64" fill="#DDEBFF" font-family="sans-serif" font-size="6" font-weight="700" opacity=".85">STM32°</text>`;
+      `<text x="112" y="64" fill="#DDEBFF" font-family="sans-serif" font-size="6" font-weight="700" opacity=".85">STM32</text>`;
     // LQFP-48 (12/side) rotated 225° so pin-1 dot sits at the SWD-side corner as in photos (CU46)
     s += `<g transform="rotate(225 ${W / 2} 118)">` + icChip(W / 2 - 22, 96, 44, 44, 'STM32F103', 'C8T6', 12, 'qfp') + `</g>`;
     // Crystals south of MCU, vertical: silver HC49SMD 8.000 (Y2) + black RECTANGULAR RTC can with 32.768K etched ON its face (Y1)
@@ -1113,6 +1113,7 @@ function buildHardwareCanvas(c, live = {}) {
     // JSN-SR04T / HC-SR05 (CU5): SINGLE integrated probe on a cable + small control board with TWO JST sockets
     // (probe + expansion) and UART-mode jumpers — never the HC-SR04 dual-can board.
     const W = 260, H = 140;
+    const isDig = /digital/.test(slug) || /digital/i.test(specVal(c, 'interface')); // Digital SKU = pulse mode (TRIG/ECHO) on the same 4 pins via jumpers
     let s = `<path d="M84 66 C112 62 118 78 142 72" stroke="#17191E" stroke-width="5" fill="none"/>` +
       `<circle cx="48" cy="70" r="34" fill="url(#hw-can-top)" stroke="#68707E" stroke-width="1.4"/>` +
       `<circle cx="48" cy="70" r="27" fill="#2A303B" stroke="#9AA3B2" stroke-width="1.1"/>` +
@@ -1123,9 +1124,9 @@ function buildHardwareCanvas(c, live = {}) {
       `<circle cx="160" cy="26.5" r="1.8" fill="#8A6112"/><circle cx="168" cy="26.5" r="1.8" fill="#8A6112"/><circle cx="200" cy="26.5" r="1.8" fill="#8A6112"/><circle cx="208" cy="26.5" r="1.8" fill="#8A6112"/>` +
       smdLed(158, 52, '#FF453A', true, '') +
       `<rect x="196" y="46" width="18" height="10" rx="1.5" fill="#17191E"/>` +
-      (!inStudio ? `<text x="205" y="66" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="700">UART</text><text x="168" y="24" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5" font-weight="700">PROBE</text><text x="208" y="24" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5" font-weight="700">EXP</text>` : '') +
+      (!inStudio ? `<text x="205" y="66" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="700">${isDig ? 'PULSE' : 'UART'}</text><text x="168" y="24" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5" font-weight="700">PROBE</text><text x="208" y="24" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5" font-weight="700">EXP</text>` : '') +
       hdr(164, H - 14, 4, 18, false, 'male');
-    if (!inStudio) ['VCC', 'TX', 'RX', 'GND'].forEach((t, i) => { // UART mode is the JSN-SR04T default (jumpers select pulse mode)
+    if (!inStudio) (isDig ? ['VCC', 'TRIG', 'ECHO', 'GND'] : ['VCC', 'TX', 'RX', 'GND']).forEach((t, i) => { // mode jumpers select UART or pulse (TRIG/ECHO) on the same 4 pins
       s += `<text x="${173 + i * 18}" y="${H - 18}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="700">${t}</text>`;
     });
     return { w: W, h: H, svg: s };
@@ -1868,7 +1869,7 @@ function buildHardwareCanvas(c, live = {}) {
         [0, 1, 2, 3, 4, 5].map((i) => `<line x1="${38 + i * 13}" y1="187" x2="${38 + i * 13}" y2="195" stroke="#8A5F28" stroke-width="1.2"/>`).join('') +
         gh7735(14, 204) + gh7735(136, 204) +
         (!inStudio ? `<text x="14" y="214" fill="#FFFFFF" font-family="sans-serif" font-size="7" font-weight="700">1.8 inch TFT</text>` +
-          ['LED', 'SCK', 'SDA', 'DC', 'RST', 'CS', 'GND', 'VCC'].map((t, i) => { const cx = 22 + i * 14; return `<text x="${cx}" y="28" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="6" font-weight="700" transform="rotate(90 ${cx} 28)">${t}</text>`; }).join('') : '');
+          ['VCC', 'GND', 'CS', 'RST', 'DC', 'SDA', 'SCK', 'LED'].map((t, i) => { const cx = 22 + i * 14; return `<text x="${cx}" y="28" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="6" font-weight="700" transform="rotate(90 ${cx} 28)">${t}</text>`; }).join('') : ''); // real 1.8" red module order W→E (was reversed)
       return { w: W2, h: H2, svg: s };
     }
     if (isIli9341) {
@@ -3090,9 +3091,11 @@ function buildHardwareCanvas(c, live = {}) {
       icChip(63, 84, 64, 54, 'L293D', '', 8, 'dip') +
       smd(24, 120, 13, 6, '#C88D48') + smd(152, 120, 13, 6, '#1D2027') + smdLed(95, 66, '#FF453A', true, '') +
       hdr(21, 160, 8, 18, false, 'male');
-    if (!inStudio) s += `<text x="24" y="36" fill="#FFE3E3" font-family="monospace" font-size="6" font-weight="800">M1A</text><text x="24" y="52" fill="#FFE3E3" font-family="monospace" font-size="6" font-weight="800">M1B</text>` +
-      `<text x="166" y="36" text-anchor="end" fill="#FFE3E3" font-family="monospace" font-size="6" font-weight="800">M2A</text><text x="166" y="52" text-anchor="end" fill="#FFE3E3" font-family="monospace" font-size="6" font-weight="800">M2B</text>` +
-      [['EN1', 30], ['IN1', 48], ['IN2', 66], ['IN3', 84], ['IN4', 102], ['EN2', 120], ['VCC', 138], ['GND', 156]].forEach(([pl, lx]) => { s += `<text x="${lx}" y="156" text-anchor="middle" fill="#FFE3E3" font-family="monospace" font-size="5.5" font-weight="700">${pl}</text>`; });
+    if (!inStudio) {
+      s += `<text x="24" y="36" fill="#FFE3E3" font-family="monospace" font-size="6" font-weight="800">M1A</text><text x="24" y="52" fill="#FFE3E3" font-family="monospace" font-size="6" font-weight="800">M1B</text>` +
+        `<text x="166" y="36" text-anchor="end" fill="#FFE3E3" font-family="monospace" font-size="6" font-weight="800">M2A</text><text x="166" y="52" text-anchor="end" fill="#FFE3E3" font-family="monospace" font-size="6" font-weight="800">M2B</text>`;
+      [['EN1', 30], ['IN1', 48], ['IN2', 66], ['IN3', 84], ['IN4', 102], ['EN2', 120], ['VCC', 138], ['GND', 156]].forEach(([pl, lx]) => { s += `<text x="${lx}" y="156" text-anchor="middle" fill="#FFE3E3" font-family="monospace" font-size="5.5" font-weight="700">${pl}</text>`; }); // separate statement: mid-chain forEach appended literal 'undefined' text to the board
+    }
     return { w: W, h: H, svg: s };
   }
 
@@ -3402,9 +3405,9 @@ function buildHardwareCanvas(c, live = {}) {
       hdr(18, 96, 3, 18, false, 'male');
     if (!inStudio) {
       s += `<text x="110" y="32" text-anchor="middle" fill="#FFE3E3" font-family="monospace" font-size="4.6" font-weight="700">VIN+ VIN−</text>` +
-        `<text x="154" y="32" text-anchor="middle" fill="#FFE3E3" font-family="monospace" font-size="4.6" font-weight="700">LOAD</text>` +
-        ['IN', 'VCC', 'GND'].forEach((t, i) => { s += `<text x="${27 + i * 18}" y="93" text-anchor="middle" fill="#FFE3E3" font-family="monospace" font-size="5" font-weight="700">${t}</text>`; }) +
-        `<text x="28" y="80" text-anchor="middle" fill="#FFE3E3" font-family="sans-serif" font-size="5" font-weight="800">MOS MODULE</text>`;
+        `<text x="154" y="32" text-anchor="middle" fill="#FFE3E3" font-family="monospace" font-size="4.6" font-weight="700">LOAD</text>`;
+      ['IN', 'VCC', 'GND'].forEach((t, i) => { s += `<text x="${27 + i * 18}" y="93" text-anchor="middle" fill="#FFE3E3" font-family="monospace" font-size="5" font-weight="700">${t}</text>`; }); // separate statement (mid-chain forEach printed literal 'undefined')
+      s += `<text x="28" y="80" text-anchor="middle" fill="#FFE3E3" font-family="sans-serif" font-size="5" font-weight="800">MOS MODULE</text>`;
     }
     return { w: W, h: H, svg: s };
   }
@@ -3636,7 +3639,7 @@ function buildHardwareCanvas(c, live = {}) {
         `<text x="80" y="64" text-anchor="middle" fill="#E6ECF2" font-family="sans-serif" font-size="12" font-weight="800">Ra-02</text>` +
         `<text x="80" y="80" text-anchor="middle" fill="#9DA3AD" font-family="sans-serif" font-size="8">Ai-Thinker</text>` +
         `<text x="80" y="94" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="6.5">ISM:410-525MHz</text>` +
-        `<text x="80" y="106" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="6.5">PA:+16dBm LoRa/FSK/OOK</text>` +
+        `<text x="80" y="106" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="6.5">PA:+20dBm LoRa/FSK/OOK</text>` +
         `<circle cx="80" cy="166" r="8" fill="#C8CFD9" stroke="#7B8392"/><circle cx="80" cy="166" r="3.2" fill="#171A21"/>` +
         `<path d="M87 168 C112 176 128 172 142 158" stroke="#17191E" stroke-width="3" fill="none" stroke-linecap="round"/>` +
         hdr(4, 34, 6, 18, true, 'cast') + hdr(W - 12, 34, 6, 18, true, 'cast');
