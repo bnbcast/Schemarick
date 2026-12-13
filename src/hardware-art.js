@@ -1790,13 +1790,13 @@ function buildHardwareCanvas(c, live = {}) {
     }).join('');
     const F = isMg
       ? { front: '80,54 184,64 184,176 80,166', top: '80,54 184,64 214,40 110,30', side: '184,64 214,40 214,152 184,176', frontF: 'url(#hw-ic)', topF: '#2E333D', sideF: '#101216' }
-      : { front: '92,58 176,64 176,172 92,166', top: '92,58 176,64 194,50 110,44', side: '176,64 194,50 194,158 176,172', frontF: '#9FC0E4', topF: '#B9D2EE', sideF: '#6E97C4' };
+      : { front: '92,58 176,64 176,172 92,166', top: '92,58 176,64 194,50 110,44', side: '176,64 194,50 194,158 176,172', frontF: '#3D85E0', topF: '#5E9BE8', sideF: '#2F6FC4' }; // saturated translucent blue (photo compare: previous pale fills washed out on the white sheet)
     const ears = isMg
       ? `<polygon points="80,80 48,72 44,90 78,98" fill="#101216" stroke="rgba(255,255,255,.14)"/><polygon points="184,84 226,76 232,92 190,102" fill="#101216" stroke="rgba(255,255,255,.14)"/><circle cx="59" cy="84" r="4.2" fill="#0B0D12" stroke="#454C59" stroke-width="0.7"/><circle cx="219" cy="88" r="4.2" fill="#0B0D12" stroke="#454C59" stroke-width="0.7"/>`
-      : `<polygon points="92,84 66,78 63,95 92,101" fill="#6E97C4" stroke="rgba(255,255,255,.14)"/><polygon points="176,88 206,82 212,98 180,105" fill="#6E97C4" stroke="rgba(255,255,255,.14)"/><circle cx="74" cy="89" r="3.8" fill="#0B0D12" stroke="#454C59" stroke-width="0.7"/><circle cx="199" cy="93" r="3.8" fill="#0B0D12" stroke="#454C59" stroke-width="0.7"/>`;
+      : `<polygon points="92,84 66,78 63,95 92,101" fill="#3F74C4" stroke="rgba(255,255,255,.14)"/><polygon points="176,88 206,82 212,98 180,105" fill="#3F74C4" stroke="rgba(255,255,255,.14)"/><circle cx="74" cy="89" r="3.8" fill="#0B0D12" stroke="#454C59" stroke-width="0.7"/><circle cx="199" cy="93" r="3.8" fill="#0B0D12" stroke="#454C59" stroke-width="0.7"/>`;
     const riser = isMg
       ? `<polygon points="88,59 176,68 176,94 88,85" fill="#2A2F38"/><path d="M88 85 L176 94" stroke="rgba(255,255,255,.12)" stroke-width="1.2"/>`
-      : `<polygon points="103,63 165,68 165,93 103,88" fill="#C7DDF5" opacity=".7"/><path d="M103 88 L165 93" stroke="rgba(23,66,133,.25)" stroke-width="1.2"/>`;
+      : `<polygon points="103,63 165,68 165,93 103,88" fill="#5E97DC" opacity=".85"/><path d="M103 88 L165 93" stroke="rgba(23,66,133,.35)" stroke-width="1.2"/>`;
     const screws = (isMg ? [[96, 68], [168, 77], [90, 157], [174, 167]] : [[110, 68], [158, 72], [102, 157], [166, 163]]).map(([sx, sy]) => `<circle cx="${sx}" cy="${sy}" r="${isMg ? 2.6 : 2.2}" fill="#343942" stroke="#565E6C" stroke-width="0.7"/>`).join('');
     const hint = isMg ? '' : `<circle cx="143" cy="76" r="11" fill="none" stroke="rgba(23,66,133,.35)"/><circle cx="143" cy="76" r="4.5" fill="none" stroke="rgba(23,66,133,.35)"/><rect x="116" y="148" width="52" height="18" rx="6" fill="none" stroke="rgba(23,66,133,.35)"/>`;
     const label = isMg
@@ -1818,7 +1818,7 @@ function buildHardwareCanvas(c, live = {}) {
       wires + jr + ears + hint +
       `<polygon points="${F.side}" fill="${F.sideF}"${isMg ? '' : ' fill-opacity=".85"'}/>` +
       `<polygon points="${F.top}" fill="${F.topF}"${isMg ? '' : ' fill-opacity=".80"'}/>` +
-      `<polygon points="${F.front}" fill="${F.frontF}"${isMg ? '' : ' fill-opacity=".60"'} stroke="${isMg ? 'rgba(255,255,255,.16)' : '#6E97C4'}" stroke-width="1"/>` +
+      `<polygon points="${F.front}" fill="${F.frontF}"${isMg ? '' : ' fill-opacity=".82"'} stroke="${isMg ? 'rgba(255,255,255,.16)' : '#2F6FC4'}" stroke-width="1"/>` +
       riser + screws +
       `<ellipse cx="${bossX}" cy="${bossY}" rx="${tRx2}" ry="${tRy2}" fill="${isMg ? 'url(#hw-metal-h)' : '#E8ECF2'}" stroke="${isMg ? '#69717F' : '#9AA3B2'}" stroke-width="1.1"/>` +
       teeth +
