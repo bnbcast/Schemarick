@@ -1897,34 +1897,47 @@ function buildHardwareCanvas(c, live = {}) {
       // Square 0.96" module (photo audit): blue PCB, header pins protruding from the TOP edge (labels under the
       // row), smoked glass centre-lower with black COG bar inside its bottom edge, amber FPC tab exiting a notch
       // in the bottom edge, gold-annulus corner holes. Pin centres at data fractions .118/.353/.588/.824 × 190.
-      const OW = 190, OH = 190;
+      const sz = /091/.test(slug) ? 'strip' : /sh1106|1309|242-inch/.test(slug) ? 'wide' : 'square'; // per-size module forms (real proportions)
+      const OW = 190, OH = sz === 'strip' ? 99 : sz === 'wide' ? 154 : 190;
       const goldHole = (hx, hy) => `<circle cx="${hx}" cy="${hy}" r="4.2" fill="#C9A86A" stroke="#6E4C0B" stroke-width="0.7"/><circle cx="${hx}" cy="${hy}" r="2.1" fill="#14171D"/>`;
       const pinCenters = isSpiOled ? [24, 48, 71, 95, 119, 143, 167] : [22, 67, 112, 157];
-      const pinLabels = isSpiOled ? ['GND', 'VCC', 'CS', 'DC', 'RES', 'SCK', 'SDA'] : ['GND', 'VCC', 'SCL', 'SDA'];
-      let os = `<rect x="9" y="27" width="182" height="158" rx="7" fill="#000000" opacity=".20"/>` +
-        `<rect x="4" y="20" width="182" height="158" rx="7" fill="url(#hw-pcb-blue)" stroke="rgba(255,255,255,.22)" stroke-width="1.2"/>` +
-        `<rect x="6" y="22" width="178" height="154" rx="6" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="0.9"/>` +
-        goldHole(11, 29) + goldHole(179, 29) + goldHole(11, 168) + goldHole(179, 168) +
+      const pinLabels = isSpiOled ? ['GND', 'VCC', 'SCK', 'SDA', 'RES', 'DC', 'CS'] : ['GND', 'VCC', 'SCL', 'SDA']; // generic SPI silk order (was CS/DC/RES first)
+      const bh = sz === 'strip' ? 63 : sz === 'wide' ? 120 : 158; // board height (top y20)
+      const glass = sz === 'strip' ? [30, 44, 130, 36] : sz === 'wide' ? [30, 52, 130, 80] : [30, 52, 130, 100];
+      const active = sz === 'strip' ? [43, 51, 104, 26] : sz === 'wide' ? [37, 62, 116, 58] : [37, 62, 116, 78];
+      const cog = sz === 'strip' ? [61, 76, 68, 4] : sz === 'wide' ? [59, 120, 72, 8] : [59, 140, 72, 8];
+      const fpc = sz === 'strip' ? [70, 78, 50, 12, 74, 80, 42, 6, 84, 90] : sz === 'wide' ? [70, 128, 50, 18, 74, 130, 42, 9, 138, 146] : [70, 148, 50, 36, 74, 150, 42, 18, 172, 181];
+      const holeY2 = sz === 'strip' ? 73 : sz === 'wide' ? 130 : 168;
+      let os = `<rect x="9" y="27" width="182" height="${bh}" rx="7" fill="#000000" opacity=".20"/>` +
+        `<rect x="4" y="20" width="182" height="${bh}" rx="7" fill="url(#hw-pcb-blue)" stroke="rgba(255,255,255,.22)" stroke-width="1.2"/>` +
+        `<rect x="6" y="22" width="178" height="${bh - 4}" rx="6" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="0.9"/>` +
+        goldHole(11, 29) + goldHole(179, 29) + goldHole(11, holeY2) + goldHole(179, holeY2) +
         pinCenters.map((cx) => `<rect x="${cx - 2.5}" y="7" width="5" height="17" fill="url(#hw-metal-v)" stroke="#69717F" stroke-width="0.5"/>`).join('') +
         `<rect x="14" y="22" width="162" height="9" rx="1.5" fill="#17191E" stroke="#363B45" stroke-width="0.6"/>` +
-        `<rect x="30" y="52" width="130" height="100" rx="3" fill="#05070C" stroke="#454C59" stroke-width="1.1"/>` +
-        `<rect x="33" y="55" width="124" height="94" rx="2" fill="none" stroke="#FFFFFF" stroke-opacity=".28" stroke-width="0.8"/>` +
-        `<rect x="37" y="62" width="116" height="78" fill="#0A0A18"/>` +
-        `<rect x="59" y="140" width="72" height="8" fill="#0B0D12"/>` +
-        `<rect x="70" y="148" width="50" height="36" fill="#C88D48" stroke="#8A5F28" stroke-width="0.8"/>` +
-        `<rect x="74" y="150" width="42" height="18" fill="#17191E" opacity=".92"/>` +
-        [76, 82, 88, 94, 100, 106, 112].map((fx) => `<line x1="${fx}" y1="172" x2="${fx}" y2="181" stroke="#E8C97A" stroke-width="2.2"/>`).join('');
+        `<rect x="${glass[0]}" y="${glass[1]}" width="${glass[2]}" height="${glass[3]}" rx="3" fill="#05070C" stroke="#454C59" stroke-width="1.1"/>` +
+        `<rect x="${glass[0] + 3}" y="${glass[1] + 3}" width="${glass[2] - 6}" height="${glass[3] - 6}" rx="2" fill="none" stroke="#FFFFFF" stroke-opacity=".28" stroke-width="0.8"/>` +
+        `<rect x="${active[0]}" y="${active[1]}" width="${active[2]}" height="${active[3]}" fill="#0A0A18"/>` +
+        `<rect x="${cog[0]}" y="${cog[1]}" width="${cog[2]}" height="${cog[3]}" fill="#0B0D12"/>` +
+        `<rect x="${fpc[0]}" y="${fpc[1]}" width="${fpc[2]}" height="${fpc[3]}" fill="#C88D48" stroke="#8A5F28" stroke-width="0.8"/>` +
+        `<rect x="${fpc[4]}" y="${fpc[5]}" width="${fpc[6]}" height="${fpc[7]}" fill="#17191E" opacity=".92"/>` +
+        [76, 82, 88, 94, 100, 106, 112].map((fx) => `<line x1="${fx}" y1="${fpc[8]}" x2="${fx}" y2="${fpc[9]}" stroke="#E8C97A" stroke-width="2.2"/>`).join('');
       if (!inStudio) {
         pinLabels.forEach((pl, i) => { os += `<text x="${pinCenters[i]}" y="43" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="${isSpiOled ? 5.2 : 6.4}" font-weight="700">${pl}</text>`; });
-        os += `<text x="44" y="84" fill="#5ED2FF" font-family="monospace" font-size="10.5" font-weight="700">${esc(lines[0])}</text>` +
-          `<text x="44" y="103" fill="#5ED2FF" font-family="monospace" font-size="8.5">${esc(lines[1] || (oledSize + (isSpiOled ? ' · SPI' : ' · I2C')))}</text>` +
-          `<text x="44" y="128" fill="#5ED2FF" font-family="monospace" font-size="7.5" opacity=".85">${/1309|242-inch/.test(slug) ? 'SSD1309 · 128×64' : /sh1106/.test(slug) ? 'SH1106 · 128×64' : isSpiOled ? 'SPI · SSD1306' : 'I2C 0x3C · SSD1306'}</text>`;
+        if (sz === 'strip') {
+          os += `<text x="50" y="64" fill="#5ED2FF" font-family="monospace" font-size="9.5" font-weight="700">${esc(lines[0])}</text>` +
+            `<text x="50" y="74" fill="#5ED2FF" font-family="monospace" font-size="7.5">${esc(lines[1] || (oledSize + (isSpiOled ? ' · SPI' : ' · I2C')))}</text>`;
+        } else {
+          const ty = sz === 'wide' ? [82, 99, 112] : [84, 103, 128];
+          os += `<text x="44" y="${ty[0]}" fill="#5ED2FF" font-family="monospace" font-size="10.5" font-weight="700">${esc(lines[0])}</text>` +
+            `<text x="44" y="${ty[1]}" fill="#5ED2FF" font-family="monospace" font-size="8.5">${esc(lines[1] || (oledSize + (isSpiOled ? ' · SPI' : ' · I2C')))}</text>` +
+            `<text x="44" y="${ty[2]}" fill="#5ED2FF" font-family="monospace" font-size="7.5" opacity=".85">${/1309|242-inch/.test(slug) ? 'SSD1309 · 128×64' : /sh1106/.test(slug) ? 'SH1106 · 128×64' : isSpiOled ? 'SPI · SSD1306' : 'I2C 0x3C · SSD1306'}</text>`;
+        }
       }
       return { w: OW, h: OH, svg: os };
     }
     s += `<rect x="58" y="132" width="74" height="5" rx="1" fill="url(#hw-copper)"/>`;
     if (!inStudio) {
-      if (isSpiOled) ['GND', 'VCC', 'CS', 'DC', 'RES', 'SCK', 'SDA'].forEach((pl, i) => {
+      if (isSpiOled) ['GND', 'VCC', 'SCK', 'SDA', 'RES', 'DC', 'CS'].forEach((pl, i) => { // generic SPI silk order (dead path for OLED, kept consistent)
         s += `<text x="${28 + (i + 0.5) * 19}" y="${H - 18}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="700">${pl}</text>`;
       });
       else if (isSt7789) ['GND', 'VCC', 'SCL', 'SDA', 'RES', 'DC', 'CS', 'BLK'].forEach((pl, i) => {
