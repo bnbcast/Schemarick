@@ -40,6 +40,9 @@ jobs:
           path: dist
 
   deploy:
+    # The github-pages environment only allows deploys from main; without this gate every
+    # master push fails the run at the deploy job (no runner, 0 steps) even though build passes.
+    if: github.ref_name == 'main'
     needs: build
     runs-on: ubuntu-latest
     environment:
