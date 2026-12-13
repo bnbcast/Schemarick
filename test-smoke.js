@@ -401,6 +401,16 @@ t('studio-sim CK13: VS1838B idles OUT at rail + batch-29 catalog clones', () => 
   assert.equal(bySlug('bss138-level-shifter').pins.length, 12);
   assert.ok(!bySlug('arduino-nano').aliases.includes('nano every'), 'classic nano alias removed');
 });
+t('studio-sim CK14: && || ! logical operators in sketch conditions', () => {
+  const st = SIM.createState();
+  const code = 'void setup() { Serial.begin(9600); } void loop() { int cm = 75; int a = cm <= 100 && cm > 50; int b = a || cm > 200; int c = !a ? 1 : 0; Serial.println(a); Serial.println(b); Serial.println(c); delay(50); }';
+  SIM.newInstance(st, 'arduino-uno', 40, 70, { mode: 'sketch', sketchSource: code }, 'uno', 0);
+  for (let i = 0; i < 3; i++) SIM.tick(st, true, {});
+  const ser = st.serial.join('\n');
+  const vals = ser.split('\n').map((l) => l.replace(/^\[[^\]]*\]\s*/, '').replace(/^\[Serial \d+ baud\]/, '').trim()).filter((x) => /^\d+$/.test(x));
+  assert.equal(vals.slice(0, 3).join(','), '1,1,0', 'logical op results a=1 b=1 c=0: ' + vals.slice(0, 6).join(','));
+  assert.ok(!st.sketchError, 'no sketch error: ' + (st.sketchError || ''));
+});
 t('studio-sim CK2: INPUT_PULLUP button template', () => {
   const st = SIM.createState();
   const code = 'void setup(){ pinMode(2, INPUT_PULLUP); pinMode(9, OUTPUT); } void loop(){ int pressed = digitalRead(2) == LOW; digitalWrite(9, pressed); delay(20); }';

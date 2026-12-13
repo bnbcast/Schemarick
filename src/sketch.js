@@ -219,11 +219,11 @@
       if (match('?')) { var a = parseAssign(); expect(':'); var b = parseAssign(); return { kind: 'ternary', cond: c, a: a, b: b, line: c.line }; }
       return c;
     }
-    function parseOr() { var l = parseBitOr(); while (peek().v === '||') { var op = next(); l = { kind: 'bin', op: '||', l: l, r: parseBitOr(), line: op.line }; } return l; }
+    function parseOr() { var l = parseAnd(); while (peek().v === '||') { var op = next(); l = { kind: 'bin', op: '||', l: l, r: parseAnd(), line: op.line }; } return l; }
     function parseBitOr() { var l = parseBitXor(); while (peek().v === '|') { var op = next(); l = { kind: 'bin', op: '|', l: l, r: parseBitXor(), line: op.line }; } return l; }
     function parseBitXor() { var l = parseBitAnd(); while (peek().v === '^') { var op = next(); l = { kind: 'bin', op: '^', l: l, r: parseBitAnd(), line: op.line }; } return l; }
     function parseBitAnd() { var l = parseEq(); while (peek().v === '&') { var op = next(); l = { kind: 'bin', op: '&', l: l, r: parseEq(), line: op.line }; } return l; }
-    function parseAnd() { var l = parseEq(); while (peek().v === '&&') { var op = next(); l = { kind: 'bin', op: '&&', l: l, r: parseEq(), line: op.line }; } return l; }
+    function parseAnd() { var l = parseBitOr(); while (peek().v === '&&') { var op = next(); l = { kind: 'bin', op: '&&', l: l, r: parseBitOr(), line: op.line }; } return l; }
     function parseEq() { var l = parseRel(); while (['==', '!='].indexOf(peek().v) !== -1) { var op = next(); l = { kind: 'bin', op: op.v, l: l, r: parseRel(), line: op.line }; } return l; }
     function parseRel() { var l = parseShift(); while (['<', '>', '<=', '>='].indexOf(peek().v) !== -1) { var op = next(); l = { kind: 'bin', op: op.v, l: l, r: parseShift(), line: op.line }; } return l; }
     function parseShift() { var l = parseAdd(); while (peek().v === '<<' || peek().v === '>>') { var op = next(); l = { kind: 'bin', op: op.v, l: l, r: parseAdd(), line: op.line }; } return l; }
