@@ -992,7 +992,9 @@ function buildHardwareCanvas(c, live = {}) {
         `<rect x="14" y="14" width="136" height="110" rx="5" fill="#0B111C" stroke="#2D3748" stroke-width="2"/>` +
         `<text x="82" y="64" text-anchor="middle" fill="#409CFF" font-family="monospace" font-size="12" font-weight="700">Wio Terminal</text>` +
         `<text x="82" y="84" text-anchor="middle" fill="#8CCBFF" font-family="monospace" font-size="9">2.4" LCD · ATSAMD51</text>` +
-        `<circle cx="174" cy="108" r="14" fill="#1F6ED4" stroke="#114285" stroke-width="1.2"/><circle cx="174" cy="108" r="7" fill="#3B8BF5"/>`;
+        `<circle cx="174" cy="108" r="14" fill="#1F6ED4" stroke="#114285" stroke-width="1.2"/><circle cx="174" cy="108" r="7" fill="#3B8BF5"/>` +
+        hdr(11, 136, 13, 13.5, false, 'cast');
+      if (!inStudio) ['D1', 'D2', 'D3', 'A0', 'A1', 'A2', 'A3', 'SDA', 'SCL', 'TX', 'RX', '5V', 'GND'].forEach((t, i) => { s += `<text x="${18 + i * 13.5}" y="132" text-anchor="middle" fill="#3A4048" font-family="monospace" font-size="4.6" font-weight="700">${t}</text>`; });
       return { w: W, h: H, svg: s };
     }
     // Teensy 4.0 (CU small-boards audit): Micro-B top, IMXRT1062 QFN, 24MHz crystal, MKL02 bootloader chip,
