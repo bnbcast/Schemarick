@@ -4044,6 +4044,92 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
+  /* ================= 6b. BATCH 33 PARITY-AUDIT BRANCHES (were generic fallback) ================= */
+  if (slug === 'aht20') {
+    // GY-AHT20: black mini board, white AHT20 sensor package (twin vent holes) top-centre, 4 cast pads south.
+    const W = 120, H = 90;
+    let s = pcbBoard(W, H, 'hw-pcb-black', 7);
+    s += `<rect x="38" y="10" width="44" height="34" rx="4" fill="#F2F4F8" stroke="#B4BCC9"/>` +
+      `<rect x="44" y="16" width="32" height="22" rx="2" fill="#D8DEE8"/>` +
+      `<circle cx="53" cy="27" r="3.2" fill="#3A4048"/><circle cx="67" cy="27" r="3.2" fill="#3A4048"/>` +
+      icChip(12, 54, 22, 13, '', '', 2, 'soic') + smd(90, 56, 12, 6, '#C88D48') + smdLed(96, 24, '#30D158', true) +
+      hdr(38, 80, 4, 10.7, false, 'cast');
+    if (!inStudio) s += `<text x="60" y="58" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="7" font-weight="800">AHT20</text>` +
+      [['VCC', 44], ['GND', 55], ['SCL', 65], ['SDA', 76]].map(([pl, lx]) => `<text x="${lx}" y="76" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5" font-weight="700">${pl}</text>`).join('');
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'veml7700') {
+    // GY-VEML7700: black board, VEML7700 chip with pale light window top-centre, 4 cast pads south.
+    const W = 120, H = 90;
+    let s = pcbBoard(W, H, 'hw-pcb-black', 7);
+    s += `<rect x="46" y="14" width="28" height="22" rx="2" fill="#17191E" stroke="#3A4048"/>` +
+      `<rect x="53" y="19" width="14" height="12" rx="1" fill="#BFE3FF" opacity=".85"/>` +
+      icChip(12, 54, 22, 13, '', '', 2, 'soic') + smd(90, 56, 12, 6, '#1D2027') + smdLed(96, 24, '#30D158', true) +
+      hdr(38, 80, 4, 10.7, false, 'cast');
+    if (!inStudio) s += `<text x="60" y="58" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="6.5" font-weight="800">VEML7700</text>` +
+      [['VIN', 44], ['GND', 55], ['SCL', 65], ['SDA', 76]].map(([pl, lx]) => `<text x="${lx}" y="76" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5" font-weight="700">${pl}</text>`).join('');
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'ch340-usb-ttl') {
+    // CH340G USB-TTL dongle (batch 33): red board, USB-C north, SOIC-16 CH340G centre, crystal east, 5-pin header south.
+    const W = 160, H = 100;
+    let s = pcbBoard(W, H, 'hw-pcb-red', 7);
+    s += usb(66, -2, 28, 20, 'usb-c') +
+      icChip(62, 34, 36, 30, 'CH340G', '', 8, 'soic') +
+      xtal(108, 42, 20, 8) + smd(112, 62, 12, 6, '#C88D48') + smd(28, 52, 12, 6, '#1D2027') +
+      smdLed(24, 30, '#30D158', true) +
+      hdr(44, 89, 5, 14.5, false, 'male');
+    if (!inStudio) s += `<text x="80" y="82" text-anchor="middle" fill="#FFE3E3" font-family="sans-serif" font-size="7" font-weight="800">USB-TTL CH340</text>` +
+      [['TXD', 51], ['RXD', 65], ['VCC', 80], ['GND', 95], ['3V3', 109]].map(([pl, lx]) => `<text x="${lx}" y="85" text-anchor="middle" fill="#FFE3E3" font-family="monospace" font-size="5.5" font-weight="700">${pl}</text>`).join('');
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'as608-fingerprint') {
+    // AS608 optical fingerprint module (batch 33): black board, round optical window housing, header south.
+    const W = 160, H = 110;
+    let s = pcbBoard(W, H, 'hw-pcb-black', 7);
+    s += `<circle cx="80" cy="38" r="27" fill="#23262D" stroke="#454C59" stroke-width="1.2"/>` +
+      `<circle cx="80" cy="38" r="18" fill="#101216"/>` +
+      `<circle cx="80" cy="38" r="11" fill="#2B4A6B"/><ellipse cx="76" cy="34" rx="4" ry="2.4" fill="#FFFFFF" opacity=".5"/>` +
+      icChip(16, 72, 24, 14, '', '', 3, 'soic') + smd(122, 74, 12, 6, '#C88D48') +
+      hdr(44, 98, 5, 14.5, false, 'male');
+    if (!inStudio) s += `<text x="80" y="80" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="7.5" font-weight="800">AS608</text>` +
+      [['VCC', 51], ['TXD', 65], ['RXD', 80], ['GND', 95], ['IRQ', 109]].map(([pl, lx]) => `<text x="${lx}" y="94" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="5.5" font-weight="700">${pl}</text>`).join('');
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'pam8403-amplifier') {
+    // PAM8403 breakout (batch 33): red board, PAM8403 SOIC, two electrolytic cans, 8-pin header south (VCC GND LIN RIN L+ L− R+ R−).
+    const W = 220, H = 110;
+    let s = pcbBoard(W, H, 'hw-pcb-red', 7);
+    s += icChip(22, 28, 42, 28, 'PAM8403', '', 5, 'soic') +
+      `<circle cx="118" cy="38" r="12" fill="#C8CFD9" stroke="#7B8392"/><circle cx="118" cy="38" r="7.5" fill="#E8ECF2"/>` +
+      `<circle cx="162" cy="38" r="12" fill="#C8CFD9" stroke="#7B8392"/><circle cx="162" cy="38" r="7.5" fill="#E8ECF2"/>` +
+      `<rect x="192" y="22" width="22" height="14" rx="2" fill="#17191E" stroke="#3A4048"/>` +
+      smd(84, 66, 13, 6, '#C88D48') + smdLed(200, 62, '#FF453A', true) +
+      hdr(30, 98, 8, 20, false, 'male');
+    if (!inStudio) s += `<text x="110" y="20" text-anchor="middle" fill="#FFE3E3" font-family="sans-serif" font-size="8" font-weight="800">PAM8403 3W×2</text>` +
+      [['VCC', 40], ['GND', 60], ['LIN', 80], ['RIN', 100], ['L+', 120], ['L−', 140], ['R+', 160], ['R−', 180]].map(([pl, lx]) => `<text x="${lx}" y="94" text-anchor="middle" fill="#FFE3E3" font-family="monospace" font-size="6" font-weight="700">${pl}</text>`).join('');
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'max485-module') {
+    // MAX485 RS-485 breakout (batch 33): blue board, MAX485 SOIC centre, green A/B screw terminals NE
+    // (pin centres 160/176,38 match data), 6-pin TTL header south (RO RE DE DI VCC GND).
+    const W = 220, H = 110;
+    let s = pcbBoard(W, H, 'hw-pcb-blue', 7);
+    s += screwBlock(150, 24, 2, false, '#1F8A4C') +
+      icChip(88, 26, 44, 28, 'MAX485', '', 4, 'soic') +
+      smd(36, 40, 13, 6, '#C88D48') + smd(36, 56, 13, 6, '#1D2027') + smdLed(204, 66, '#FF453A', true) +
+      hdr(30, 98, 6, 20, false, 'male');
+    if (!inStudio) s += `<text x="110" y="18" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="8" font-weight="800">RS485 MAX485</text>` +
+      `<text x="160" y="20" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="6.5" font-weight="800">A</text><text x="176" y="20" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="6.5" font-weight="800">B</text>` +
+      [['RO', 40], ['RE', 60], ['DE', 80], ['DI', 100], ['VCC', 120], ['GND', 140]].map(([pl, lx]) => `<text x="${lx}" y="94" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="6" font-weight="700">${pl}</text>`).join('');
+    return { w: W, h: H, svg: s };
+  }
+
   /* ================= 6. SMART HARDWARE FALLBACK (never a generic circle-box!) ================= */
   // For any remaining variant, render a realistic breakout PCB matching its pin count & family metadata
   const W = 176, H = 136;

@@ -1811,12 +1811,25 @@
     setPos('xl4015-buck-module', [[20, 42], [20, 58], [172, 42], [172, 58]]); // IN pair west, OUT pair east screw terminals
     setPos('irf520-mosfet-module', [[27, 101], [45, 101], [63, 101], [102, 20], [118, 20]]); // bottom signal header + top load terminal
     setPos('dso138-oscilloscope', [[129, 8], [44, 145], [15, 72], [70, 145]]); // 5V=barrel, GND=south hdr, IN=BNC, TP=south hdr
-    // Generic-fallback art group: centred bottom pad cluster (cnt=min(8,n), pitch16 on 176 canvas, y-frac .926)
+    /* Batch 33 parity audit: entries whose pins had pos=null (poster/Studio dots fell back to generic
+       fractions, off the drawn pads). Coordinates = drawn pad centres mapped art→sim fractions. */
+    setPos('dht11', [[36, 66], [49, 66], [62, 66], [74, 66]]); // 4 blade pins x44/60/76/92 art136, mid-blade y165 art200 → sim110x80
+    setPos('mpu6050', [[18, 74], [30, 74], [42, 74], [54, 74], [102, 74], [90, 74]]); // GY-521 bottom header pads 1-4,7(INT→8),AD0→pad7; art180x136→sim120x80
+    setPos('adxl345', [[21, 93], [35, 93], [49, 93], [63, 93], [77, 93], [91, 93], [105, 93], [119, 93]]); // GY-291 cast pads 1-8; art180x136→sim140x100
+    setPos('max7219', [[2, 33], [2, 50], [2, 67], [2, 84], [2, 101], [168, 33]]); // IN header west rows + DOUT on OUT header top; art284x78→sim170x120
+    setPos('tm1637', [[3, 27], [3, 42], [3, 58], [3, 73]]); // left-edge header CLK DIO VCC GND; art210x112→sim160x100
+    setPos('ft232r', [[38, 123], [53, 123], [68, 123], [83, 123], [98, 123], [113, 123]]); // castellated bottom pads; art160x180→sim150x130
+    var inaPos = [[45, 103], [62, 103], [79, 103], [96, 103], [16, 42], [16, 55]]; // bottom header VCC GND SCL SDA + west screw VIN+/VIN−; art160x140→sim160x110
+    setPos('ina219', inaPos); setPos('ina226-power-monitor', inaPos);
+    // Bottom-pad-cluster group (cnt=min(8,n), pitch16 on 176 canvas, y-frac .926). Batch 33 gave
+    // aht20/veml7700/ch340/as608/pam8403/max485 dedicated art drawn AT these positions.
     ['aht20', 'veml7700', 'ads1115', 'ch340-usb-ttl', 'as608-fingerprint', 'pam8403-amplifier', 'max485-module'].forEach(function (slug) {
       var e = bySlug[slug]; if (!e) return;
       var cnt = Math.min(8, e.pins.length), x0 = Math.max(18, (176 - 16 * cnt) / 2);
       e.pins.forEach(function (p, i) { if (i < cnt) p.pos = [Math.round((x0 + (i + 0.5) * 16) / 176 * e.sim.w), Math.round(0.926 * e.sim.h)]; });
     });
+    // MAX485 A/B sit on the green screw terminals in the batch-33 art, not the TTL header row.
+    setPos('max485-module', [[40, 102], [60, 102], [80, 102], [100, 102], [120, 102], [140, 102], [160, 38], [176, 38]]);
   })();
 
   /* CU41/CU43: R4 boards share Uno physical headers (pins cloned from Uno R3, A0 desc corrected);
