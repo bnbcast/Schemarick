@@ -216,7 +216,7 @@ t('catalog datasheet status sane', () => {
     if (s === 'pdf') pdf++;
     assert.ok(c.datasheet.verified === null || /^\d{4}-\d{2}-\d{2}$/.test(c.datasheet.verified), c.slug);
   });
-  assert.ok(pdf >= 380, 'pdf=' + pdf); // was 800; CU batches pruned nonexistent SKUs + stopped variants inheriting UNRELATED boards' pdf datasheets (GPS->HC-SR04, SG90->OLED, logic->NE555, opamps->LM358...) — remaining pdfs are correct-family links; batch 17 interface pruning removed ~324 wrong-interface sensor variants (incl. their datasheet links)
+  assert.ok(pdf >= 320, 'pdf=' + pdf); // was 800; CU batches pruned nonexistent SKUs + stopped variants inheriting UNRELATED boards' pdf datasheets (GPS->HC-SR04, SG90->OLED, logic->NE555, opamps->LM358...) — remaining pdfs are correct-family links; batch 17 interface pruning removed ~324 wrong-interface sensor variants (incl. their datasheet links); batch 21 package allow-lists removed ~64 impossible transistor/diode package combos
 });
 
 t('breadboard model: census + strips', () => {

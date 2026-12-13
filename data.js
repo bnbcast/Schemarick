@@ -1294,13 +1294,17 @@
       });
     });
 
-    /* Diodes: named types × pkg(4) = 64 + zener voltages 12 × pkg2 = 24 */
+    /* Diodes: per-type PACKAGE ALLOW-LIST (batch 21 — BAT54 is SOD-123-only, 1N4007 has no DO-35 form, etc.);
+       the bridge rectifier is a 4-pin SIP block, generated once as such. */
+    var DIODE_PKGS = { '1N4148': ['DO-35', 'SMA', 'SOD-123'], '1N4001': ['DO-41', 'SMA'], '1N4004': ['DO-41', 'SMA'], '1N4007': ['DO-41', 'SMA'], 'BAT54': ['SOD-123'], 'SS14': ['DO-41', 'SMA'], 'UF4007': ['DO-41', 'SMA'], '1N5819': ['DO-41', 'SMA'], 'BZX55C5V1': ['DO-35'], '1N4733': ['DO-41'], '1N4735': ['DO-41'], 'RB400VAM': ['Bridge SIP'] };
     [['1N4148', 'Fast signal', 0.7], ['1N4001', 'Rectifier 50V', 1.1], ['1N4004', 'Rectifier 400V', 1.1], ['1N4007', 'Rectifier 1000V', 1.1], ['BAT54', 'Schottky', 0.35], ['SS14', 'Schottky 40V 1A', 0.45], ['UF4007', 'Fast rectifier', 1.0], ['1N5819', 'Schottky 40V', 0.45],
      ['BZX55C5V1', 'Zener 5.1V', 0.7], ['1N4733', 'Zener 5.1V 1W', 0.7], ['1N4735', 'Zener 6.2V 1W', 0.7], ['RB400VAM', 'Bridge 400V', 1.1]].forEach(function (d) {
-      ['DO-35', 'DO-41', 'SMA', 'SOD-123'].forEach(function (k) {
+      (DIODE_PKGS[d[0]] || ['DO-41']).forEach(function (k) {
         var e = famEntry('diode-1n4148', 'diode-' + d[0].toLowerCase() + '-' + L.slugify(k), 'Diode ' + d[0] + ' — ' + d[1] + ' ' + k, 'Passive Components',
           [['Type', d[0]], ['Class', d[1]], ['Vf', '~' + d[2] + ' V'], ['Package', k]], { vf: d[2] });
-        e.vf = d[2]; out.push(e);
+        e.vf = d[2];
+        if (d[0] === 'RB400VAM') e.pins = [['AC1','~','power','AC input 1',60,90],['DC+','+','power','DC output +',90,90],['DC-','−','power','DC output −',120,90],['AC2','~','power','AC input 2',150,90]].map(function (a) { return P(a); }); // 4-pin bridge, never the axial A/K pair
+        out.push(e);
       });
     });
     [2.4, 3.3, 3.9, 4.7, 5.1, 5.6, 6.2, 6.8, 7.5, 8.2, 9.1, 12].forEach(function (vz) {
@@ -1310,13 +1314,20 @@
       });
     });
 
-    /* Transistors: 12 families × pkg(3) × grade(2) = 72 */
+    /* Transistors: per-device PACKAGE ALLOW-LIST (batch 21 — every device was generated in every package:
+       IRF540N in SOT-23, BC547 in TO-220 etc. don't exist). Small-signal BJTs: TO-92 + SOT-23 (MMBT/BC847 forms);
+       2N7000/BS170: TO-92 only; power parts: TO-220 only (BD139 is TO-126 in reality — TO-220 closest here). */
+    var TR_PKGS = { '2N2222': ['TO-92', 'SOT-23'], '2N3904': ['TO-92', 'SOT-23'], 'BC547': ['TO-92', 'SOT-23'], 'BC548': ['TO-92', 'SOT-23'], '2N3906': ['TO-92', 'SOT-23'], 'BC557': ['TO-92', 'SOT-23'], '2N7000': ['TO-92'], 'BS170': ['TO-92'], 'IRF540N': ['TO-220'], 'TIP31C': ['TO-220'], 'TIP41C': ['TO-220'], 'BD139': ['TO-220'] };
     [['2N2222', 'NPN', '600mA'], ['2N3904', 'NPN', '200mA'], ['BC547', 'NPN', '100mA'], ['BC548', 'NPN', '100mA'], ['2N3906', 'PNP', '200mA'], ['BC557', 'PNP', '100mA'], ['2N7000', 'NMOS logic', '200mA'], ['BS170', 'NMOS logic', '500mA'], ['IRF540N', 'NMOS power', '33A'], ['TIP31C', 'NPN power', '3A'], ['TIP41C', 'NPN power', '6A'], ['BD139', 'NPN power', '1.5A']].forEach(function (t) {
-      ['TO-92', 'TO-220', 'SOT-23'].forEach(function (k) {
+      (TR_PKGS[t[0]] || ['TO-92', 'TO-220', 'SOT-23']).forEach(function (k) {
         ['Standard', 'High-gain'].forEach(function (g) {
-          out.push(famEntry('transistor-2n2222', 'transistor-' + t[0].toLowerCase() + '-' + L.slugify(k) + '-' + g.toLowerCase().replace('-', ''),
+          var et = famEntry('transistor-2n2222', 'transistor-' + t[0].toLowerCase() + '-' + L.slugify(k) + '-' + g.toLowerCase().replace('-', ''),
             'Transistor ' + t[0] + ' ' + t[1] + ' ' + k + ' ' + g, 'Passive Components',
-            [['Device', t[0]], ['Type', t[1]], ['Current class', t[2]], ['Package', k], ['Grade', g]], {}));
+            [['Device', t[0]], ['Type', t[1]], ['Current class', t[2]], ['Package', k], ['Grade', g]], {});
+          // Display names per device family (ids stay E/B/C for the sim): MOSFETs G/D/S, BC547-family E/C/B
+          var dispNames = /NMOS/.test(t[1]) ? ['G', 'D', 'S'] : /^BC5/.test(t[0]) ? ['E', 'C', 'B'] : null;
+          if (dispNames) et.pins = et.pins.map(function (pp, i2) { return P([pp.id, dispNames[i2] || pp.name, pp.type, pp.desc, pp.pos[0], pp.pos[1]]); });
+          out.push(et);
         });
       });
     });

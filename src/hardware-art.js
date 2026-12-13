@@ -1620,13 +1620,20 @@ function buildHardwareCanvas(c, live = {}) {
       return { w: W, h: H, svg: s };
     }
     if (isSmd) {
+      // SMD LED: white ceramic/plastic body, silver terminations wrapping the short ends, coloured emitter
+      // window centred, tiny green cathode dot at the cathode end; aspect by package (0805 1.6:1, 1206 2:1)
       const W = 160, H = 96;
-      let s = `<rect x="26" y="24" width="108" height="44" rx="5" fill="url(#hw-metal-v)" stroke="#68707E"/>` +
-        `<rect x="44" y="24" width="72" height="44" fill="#F4F6F9" stroke="#C5CCD6"/>` +
-        `<circle cx="80" cy="46" r="26" fill="${lc}" opacity="${(0.35 * b).toFixed(2)}"/>` +
-        `<rect x="60" y="32" width="40" height="28" rx="4" fill="${lc}" opacity="${(0.32 + 0.68 * b).toFixed(2)}" stroke="rgba(0,0,0,.2)"/>` +
-        `<path d="M104 38 L112 46 L104 54" fill="none" stroke="#29A84C" stroke-width="2.5"/>` +
-        `<text x="80" y="86" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="9">${esc(pkg || '0805 SMD')} · ${esc(c.vf || 2.0)}V</text>`;
+      const is1206L = /1206/.test(pkg || slug);
+      const bw = is1206L ? 112 : 98, bh = is1206L ? 54 : 60, bx = (W - bw) / 2, by = (H - bh) / 2 - 4;
+      const eW = Math.round(bw * 0.2);
+      let s = `<rect x="${bx + 3}" y="${by + 4}" width="${bw}" height="${bh}" rx="5" fill="#000000" opacity=".18"/>` +
+        `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="5" fill="#F4F6F9" stroke="#B8C0CC" stroke-width="1.1"/>` +
+        `<rect x="${bx}" y="${by}" width="${eW}" height="${bh}" rx="5" fill="url(#hw-metal-h)"/>` +
+        `<rect x="${bx + bw - eW}" y="${by}" width="${eW}" height="${bh}" rx="5" fill="url(#hw-metal-h)"/>` +
+        `<circle cx="${W / 2}" cy="${by + bh / 2}" r="${Math.round(bh * 0.42)}" fill="${lc}" opacity="${(0.3 * b).toFixed(2)}"/>` +
+        `<rect x="${W / 2 - 20}" y="${by + bh / 2 - 13}" width="40" height="26" rx="4" fill="${lc}" opacity="${(0.32 + 0.68 * b).toFixed(2)}" stroke="rgba(0,0,0,.2)"/>` +
+        `<circle cx="${bx + eW / 2}" cy="${by + bh / 2}" r="2.6" fill="#29A84C"/>` +
+        (inStudio ? '' : `<text x="80" y="90" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="9">${esc(pkg || '0805 SMD')} · ${esc(c.vf || 2.0)}V</text>`);
       return { w: W, h: H, svg: s };
     }
     const W = 150, H = 196;
@@ -1640,17 +1647,20 @@ function buildHardwareCanvas(c, live = {}) {
       `<g transform="translate(75 110) scale(${ledScale}) translate(-75 -110)">` +
       // Epoxy collar flange, protruding both sides; flat chord on cathode (right) side
       `<path d="M38 110 H112 V120 H102 V118 H38 Z" fill="${lc}" opacity="${isClear ? 0.45 : 0.85}" stroke="rgba(0,0,0,.3)" stroke-width="0.8"/>` +
-      // Tall glass epoxy dome: straight barrel + hemispherical top (real ≈1.7× dome width above flange)
-      `<path d="M44 110 V48 A31 31 0 0 1 106 48 V110 Z" fill="${lc}" opacity="${(isClear ? 0.30 + 0.68 * b : 0.48 + 0.52 * b).toFixed(2)}" stroke="rgba(255,255,255,.35)" stroke-width="1"/>` +
-      // Internal leadframe centred ON the external leads: anode post (left), cathode reflector cup + die + gold bond wire
+      // Tall glass epoxy dome: straight barrel + hemispherical top ≈1.63× dome width above the flange (photo)
+      `<path d="M44 110 V40 A31 31 0 0 1 106 40 V110 Z" fill="${lc}" opacity="${(isClear ? 0.30 + 0.68 * b : 0.48 + 0.52 * b).toFixed(2)}" stroke="rgba(255,255,255,.35)" stroke-width="1"/>` +
+      // Internal leadframe centred ON the external leads: narrow anode post w/ bent tip (left), wide STEPPED-FIN
+      // cathode reflector cup + die + gold bond wire (right), as in the macro photo
       `<g opacity="${internOp}">` +
-      `<path d="M56 118 V76 L62 68 V118 Z" fill="#C7CDD6"/>` +
-      `<path d="M84 118 V84 L88 72 H96 L100 84 V118 Z" fill="#D5DBE4"/>` +
-      `<rect x="89" y="66" width="6" height="6" rx="1" fill="#8A1420"/>` +
-      `<path d="M89 68 Q74 54 62 74" fill="none" stroke="#D9A441" stroke-width="1.3"/>` +
+      `<path d="M56 118 V78 L60 70 H64 V118 Z" fill="#C7CDD6"/>` +
+      `<path d="M84 118 V94 L88 90 V82 L92 78 H98 L102 84 V118 Z" fill="#D5DBE4"/>` +
+      `<rect x="90" y="71" width="7" height="6" rx="1" fill="#8A1420"/>` +
+      `<path d="M90 73 Q76 58 63 74" fill="none" stroke="#D9A441" stroke-width="1.3"/>` +
       `</g></g>` +
+      // stamped barb/notch stamped mid-lead (outside the scaled dome group, on the drawn leads)
+      `<rect x="${ledScale > 1 ? 39 : 55}" y="${ledScale > 1 ? 152 : 148}" width="8" height="2.4" fill="#69717F" opacity=".85"/><rect x="${ledScale > 1 ? 103 : 87}" y="${ledScale > 1 ? 152 : 148}" width="8" height="2.4" fill="#69717F" opacity=".85"/>` +
       // Specular glass highlight arc
-      `<path d="M54 41 A20 20 0 0 1 73 29" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" opacity=".72"/>` +
+      `<path d="M54 33 A20 20 0 0 1 73 21" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" opacity=".72"/>` +
       (inStudio ? '' : `<text x="${ledScale > 1 ? 43 : 59}" y="190" text-anchor="middle" fill="#FF9F0A" font-family="monospace" font-size="11" font-weight="800">+</text><text x="${ledScale > 1 ? 107 : 91}" y="182" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="12" font-weight="800">−</text>`);
     return { w: W, h: H, svg: s };
   }
@@ -1966,25 +1976,26 @@ function buildHardwareCanvas(c, live = {}) {
   }
 
   if (beh === 'buzzer' || slug.startsWith('buzzer')) {
-    // Bare can (CU18): flat top with CENTRAL SOUND HOLE (centre disc that turned yellow was wrong),
-    // small + at rim toward + pin (active only), two lead stubs peeking from south edge. No face text.
+    // 3/4 product view (Adafruit angle shot): gloss side WALL with seam groove + top ellipse face. Sound hole
+    // Ø≈3mm on Ø12 can (r13 in this scale), pin spacing 0.63×Ø (7.62mm) with long pins, circled ⊕ embossed at
+    // the rim toward the + pin (active only). Passive = dark grey can w/ side notches + rim text.
     const W = 136, H = 140;
     const isPassive = /passive/.test(slug);
     const on = Boolean(st.on);
-    const holeR = isPassive ? 9 : 6;
-    let s = `<ellipse cx="68" cy="126" rx="58" ry="9" fill="url(#hw-ground)"/>` +
-      `<rect x="46" y="110" width="5" height="24" fill="url(#hw-metal-v)" stroke="#7B8392" stroke-width="0.5"/><rect x="85" y="110" width="5" height="24" fill="url(#hw-metal-v)" stroke="#7B8392" stroke-width="0.5"/>` +
-      `<path d="M14 62 V104 Q68 122 122 104 V62 Z" fill="${isPassive ? '#565E6C' : '#23262D'}"/>` +
-      `<path d="M30 84 V104 M52 92 V112 M84 92 V112 M106 84 V104" stroke="rgba(255,255,255,.16)" stroke-width="2"/>` +
-      `<circle cx="68" cy="62" r="54" fill="${isPassive ? '#7B8392' : 'url(#hw-ic)'}" stroke="${isPassive ? '#565E6C' : '#4C5362'}" stroke-width="1.6"/>` +
-      `<circle cx="68" cy="62" r="46" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="1"/>` +
-      (isPassive ? `<rect x="16" y="54" width="5" height="16" rx="2" fill="#565E6C"/><rect x="115" y="54" width="5" height="16" rx="2" fill="#565E6C"/>` : '') +
-      `<circle cx="68" cy="62" r="${holeR}" fill="#0B0D12" stroke="#565E6C" stroke-width="1.1"/>` +
-      `<path d="M${68 - holeR} ${62 - holeR * 0.4} A${holeR} ${holeR} 0 0 1 ${68 + holeR} ${62 - holeR * 0.4}" fill="none" stroke="#FFFFFF" stroke-width="1" opacity=".45"/>` +
-      (on ? `<circle cx="68" cy="62" r="26" fill="none" stroke="#FFD60A" stroke-width="2" opacity=".55"/><circle cx="68" cy="62" r="40" fill="none" stroke="#FFD60A" stroke-width="1.5" opacity=".3"/>` : '') +
+    const wallCol = isPassive ? '#3A3F45' : '#23262D';
+    let s = `<ellipse cx="68" cy="128" rx="58" ry="9" fill="url(#hw-ground)"/>` +
+      `<rect x="32" y="102" width="5" height="32" fill="url(#hw-metal-v)" stroke="#7B8392" stroke-width="0.5"/><rect x="99" y="102" width="5" height="28" fill="url(#hw-metal-v)" stroke="#7B8392" stroke-width="0.5"/>` +
+      `<path d="M14 52 V102 Q68 120 122 102 V52 Z" fill="${wallCol}"/>` +
+      `<path d="M14 58 H122" stroke="rgba(0,0,0,.5)" stroke-width="2"/>` +
+      `<path d="M34 66 V104 M54 72 V110 M82 72 V110 M102 66 V104" stroke="rgba(255,255,255,.12)" stroke-width="3"/>` +
+      (isPassive ? `<rect x="15" y="74" width="6" height="14" rx="2" fill="#17191E"/><rect x="115" y="74" width="6" height="14" rx="2" fill="#17191E"/>` : '') +
+      `<ellipse cx="68" cy="52" rx="54" ry="17" fill="${isPassive ? '#4A5058' : '#2E333D'}" stroke="${isPassive ? '#23262D' : '#17191E'}" stroke-width="1.4"/>` +
+      `<ellipse cx="68" cy="52" rx="13" ry="5" fill="#05070A"/>` +
+      `<path d="M57 50 A13 5 0 0 1 80 50" fill="none" stroke="#FFFFFF" stroke-width="1" opacity=".4"/>` +
+      (on ? `<ellipse cx="68" cy="52" rx="30" ry="10" fill="none" stroke="#FFD60A" stroke-width="1.8" opacity=".5"/><ellipse cx="68" cy="52" rx="46" ry="14" fill="none" stroke="#FFD60A" stroke-width="1.3" opacity=".28"/>` : '') +
       (isPassive
-        ? `<text x="68" y="100" text-anchor="middle" fill="#3B414D" font-family="monospace" font-size="6" font-weight="700" opacity=".7">PS1240</text>`
-        : `<text x="34" y="92" fill="#FFFFFF" font-family="monospace" font-size="11" font-weight="800">+</text>`);
+        ? `<text x="68" y="64" text-anchor="middle" fill="#C8CFD9" font-family="monospace" font-size="5.5" font-weight="700" opacity=".55">PS1240</text>`
+        : `<circle cx="34" cy="66" r="5.5" fill="none" stroke="#9AA3B2" stroke-width="1.3"/><path d="M34 63.5 V68.5 M31.5 66 H36.5" stroke="#9AA3B2" stroke-width="1.3"/>`);
     return { w: W, h: H, svg: s };
   }
 
@@ -2402,27 +2413,29 @@ function buildHardwareCanvas(c, live = {}) {
       // ISO 8820 ATO colour code is the primary ID (was: everything unmapped rendered purple)
       const isoCol = { '1A': '#23262D', '2A': '#8A8F98', '3A': '#7A4FA3', '4A': '#E88BB0', '5A': '#E68A1E', '7.5A': '#8A5A2B', '10A': '#D9342B', '15A': '#1F6ED4', '20A': '#F2C230', '25A': '#C8CDD6', '30A': '#29A84C', '40A': '#E67E22' };
       const bCol = isoCol[String(rating).toUpperCase().replace(/\s/g, '')] || '#9B59B6';
-      let s = `<rect x="52" y="14" width="106" height="56" rx="8" fill="${bCol}" opacity=".88" stroke="rgba(255,255,255,.35)" stroke-width="1.2"/>` +
-        `<rect x="52" y="14" width="106" height="12" rx="6" fill="#FFFFFF" opacity=".18"/>` +
-        `<path d="M68 38 L84 28 L100 42 L116 28 L132 38" fill="none" stroke="#E8ECF2" stroke-width="2.5" opacity=".85"/>` +
-        `<rect x="64" y="70" width="18" height="24" rx="2" fill="url(#hw-metal-v)"/><rect x="128" y="70" width="18" height="24" rx="2" fill="url(#hw-metal-v)"/>` +
-        `<text x="105" y="62" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="13" font-weight="800">${esc(rating)}</text>`;
+      let s = `<path d="M74 30 L90 44 L106 32 L122 46 L136 34" fill="none" stroke="#C8CFD9" stroke-width="3"/>` +
+        `<rect x="61" y="8" width="88" height="74" rx="5" fill="${bCol}" opacity=".78" stroke="rgba(255,255,255,.35)" stroke-width="1.2"/>` +
+        `<rect x="61" y="8" width="88" height="10" rx="5" fill="#FFFFFF" opacity=".16"/>` +
+        `<rect x="62" y="82" width="24" height="18" rx="2" fill="url(#hw-metal-v)"/><rect x="124" y="82" width="24" height="18" rx="2" fill="url(#hw-metal-v)"/>` +
+        `<text x="105" y="64" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="12" font-weight="800">${esc(rating)}</text>` +
+        `<text x="105" y="76" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="6" font-weight="700" opacity=".8">32V</text>`;
       return { w: W, h: H, svg: s };
     }
     if (isSmd) {
-      // Chip fuse: black ceramic body + SILVER end terminations (was gold — read as a crystal)
-      let s = `<rect x="44" y="28" width="122" height="40" rx="4" fill="#17191E" stroke="#3A4048"/>` +
-        `<rect x="44" y="28" width="18" height="40" rx="4" fill="url(#hw-metal-h)"/><rect x="148" y="28" width="18" height="40" rx="4" fill="url(#hw-metal-h)"/>` +
-        `<text x="105" y="53" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="13" font-weight="800">${esc(rating)}</text>`;
+      // 1206 chip fuse: WHITE ceramic body + silver end terminations, small black print (bare-code style)
+      let s = `<rect x="49" y="22" width="112" height="56" rx="4" fill="#E8E6DF" stroke="#B8B2A0" stroke-width="1.1"/>` +
+        `<rect x="49" y="22" width="20" height="56" rx="4" fill="url(#hw-metal-h)"/><rect x="141" y="22" width="20" height="56" rx="4" fill="url(#hw-metal-h)"/>` +
+        `<rect x="49" y="22" width="112" height="9" fill="#FFFFFF" opacity=".5"/>` +
+        `<text x="105" y="56" text-anchor="middle" fill="#242933" font-family="monospace" font-size="12" font-weight="800">${esc(rating)}</text>`;
       return { w: W, h: H, svg: s };
     }
     const isSlow = /slow/i.test(slug);
-    let s = `<rect x="26" y="26" width="158" height="44" rx="6" fill="rgba(210,230,255,.16)" stroke="#9AA3B2" stroke-width="1.3"/>` +
+    let s = `<rect x="26" y="26" width="158" height="44" rx="6" fill="rgba(232,236,242,.18)" stroke="#9AA3B2" stroke-width="1.3"/>` +
       `<rect x="22" y="26" width="34" height="44" rx="3" fill="url(#hw-metal-h)" stroke="#68707E"/>` +
       `<rect x="154" y="26" width="34" height="44" rx="3" fill="url(#hw-metal-h)" stroke="#68707E"/>` +
       `<line x1="52" y1="26" x2="52" y2="70" stroke="#68707E" stroke-width="1.2"/><line x1="158" y1="26" x2="158" y2="70" stroke="#68707E" stroke-width="1.2"/>` +
       `<text x="39" y="52" text-anchor="middle" fill="#2A303B" font-family="monospace" font-size="8" font-weight="800">${esc(rating)}</text>` +
-      (isSlow ? `<path d="M56 48 Q68 38 80 48 T104 48 T128 48 T154 48" fill="none" stroke="#D5DBE4" stroke-width="2.2"/>`
+      (isSlow ? `<path d="M56 48 Q68 42 80 48 T104 48 T128 48 T154 48" fill="none" stroke="#D5DBE4" stroke-width="2.2"/>`
               : `<line x1="56" y1="48" x2="154" y2="48" stroke="#D5DBE4" stroke-width="1.8"/>`) +
       `<text x="105" y="92" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="9.5">5×20mm</text>`;
     return { w: W, h: H, svg: s };
@@ -2434,16 +2447,19 @@ function buildHardwareCanvas(c, live = {}) {
     const freq = p.hz ? (p.hz >= 1e6 ? (p.hz / 1e6).toFixed(p.hz % 1000000 === 0 ? 3 : 4).replace(/0$/, '') : String(p.hz)) : (specVal(c, 'frequency') || '16.000').replace(/[^0-9.]/g, '');
     const isSmd = /smd/i.test(slug);
     if (isSmd) {
-      // 5032 SMD top view is just the silver lid; terminations hide under the short ends (no gold module frame)
-      let s = `<rect x="36" y="24" width="108" height="54" rx="6" fill="url(#hw-metal-h)" stroke="#69717F" stroke-width="1.1"/>` +
-        `<rect x="44" y="30" width="92" height="42" rx="4" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="0.8"/>` +
-        `<text x="90" y="57" text-anchor="middle" fill="#2B313C" font-family="monospace" font-size="12" font-weight="700">${esc(freq)}</text>`;
+      // 5032 SMD: silver lid at true 5.0×3.2 aspect (96×62), seam step inset, freq + small lot line etched
+      let s = `<rect x="42" y="26" width="96" height="62" rx="8" fill="url(#hw-metal-h)" stroke="#69717F" stroke-width="1.1"/>` +
+        `<rect x="50" y="34" width="80" height="46" rx="6" fill="none" stroke="#69717F" stroke-opacity=".65" stroke-width="1"/>` +
+        `<rect x="50" y="34" width="80" height="8" rx="4" fill="#FFFFFF" opacity=".35"/>` +
+        `<text x="90" y="60" text-anchor="middle" fill="#2B313C" font-family="monospace" font-size="13" font-weight="700">${esc(freq)}</text>` +
+        `<text x="90" y="74" text-anchor="middle" fill="#464E5D" font-family="monospace" font-size="6.5" opacity=".8">${esc(specVal(c, 'lot code') || '2412')}</text>`;
       return { w: W, h: H, svg: s };
     }
     let s = `<rect x="62" y="72" width="5" height="32" fill="url(#hw-metal-v)"/><rect x="112" y="72" width="5" height="32" fill="url(#hw-metal-v)"/>` +
       `<rect x="32" y="24" width="116" height="48" rx="24" fill="url(#hw-metal-h)" stroke="#68707E" stroke-width="1.4"/>` +
-      `<rect x="40" y="30" width="100" height="36" rx="18" fill="none" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="0.9"/>` +
-      `<text x="90" y="53" text-anchor="middle" fill="#2B313C" font-family="monospace" font-size="12" font-weight="800">${esc(freq)}</text>`;
+      `<rect x="38" y="30" width="104" height="36" rx="18" fill="none" stroke="#69717F" stroke-opacity=".7" stroke-width="1.2"/>` +
+      `<rect x="44" y="32" width="92" height="10" rx="5" fill="#FFFFFF" opacity=".3"/>` +
+      `<text x="86" y="55" text-anchor="middle" fill="#2B313C" font-family="monospace" font-size="14" font-weight="800">${esc(freq)}</text>`;
     return { w: W, h: H, svg: s };
   }
 
@@ -2454,38 +2470,59 @@ function buildHardwareCanvas(c, live = {}) {
     const isCeramic = /ceramic/i.test(pkg || slug);
     const fmt = L ? L.fmtOhms(ohms) : (ohms + 'Ω');
     if (isSmd) {
+      // Real chip aspects: 0603/0805 ≈1.6:1, 1206 ≈2:1; silver terminations wrap the short ends ON the top face
       const W = 220, H = 96;
+      const is1206 = /1206/.test(pkg || slug);
+      const bw = is1206 ? 116 : 100, bh = is1206 ? 56 : 62, bx = (W - bw) / 2, by = (H - bh) / 2;
       const code = eiaSmdCode(ohms, tol === 1);
-      let s = `<rect x="18" y="21" width="184" height="54" rx="5" fill="url(#hw-metal-v)" stroke="#5E6674" stroke-width="1.2"/>` +
-        `<rect x="52" y="21" width="116" height="54" fill="#14171D" stroke="#363C47"/>` +
-        `<text x="110" y="56" text-anchor="middle" fill="#F2F5FA" font-family="monospace" font-size="22" font-weight="800" letter-spacing="2">${esc(code)}</text>` +
+      const eW = Math.round(bw * 0.19);
+      let s = `<rect x="${bx + 3}" y="${by + 4}" width="${bw}" height="${bh}" rx="6" fill="#000000" opacity=".2"/>` +
+        `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="6" fill="#14171D" stroke="#363C47"/>` +
+        `<rect x="${bx}" y="${by}" width="${eW}" height="${bh}" rx="6" fill="url(#hw-metal-h)"/>` +
+        `<rect x="${bx + bw - eW}" y="${by}" width="${eW}" height="${bh}" rx="6" fill="url(#hw-metal-h)"/>` +
+        `<rect x="${bx}" y="${by}" width="${bw}" height="${Math.round(bh * 0.22)}" fill="#FFFFFF" opacity=".12"/>` +
+        `<text x="${W / 2}" y="${by + bh / 2 + (code.length >= 4 ? 5 : 7)}" text-anchor="middle" fill="#F2F5FA" font-family="monospace" font-size="${code.length >= 4 ? 15 : 19}" font-weight="800" letter-spacing="1">${esc(code)}</text>` +
         (inStudio ? '' : `<text x="110" y="90" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="9.5">${esc(fmt)} · ${esc(pkg || '0805 SMD')}</text>`);
       return { w: W, h: H, svg: s };
     }
     if (isCeramic) {
+      // Cement/power ceramic block: plain cream chamfered block, leads from end-face centres, 2-line print
+      // (power + valueJ) — no end bands, no ±% line (photo audit)
       const W = 240, H = 96;
-      let s = `<line x1="16" y1="48" x2="46" y2="48" stroke="url(#hw-metal-h)" stroke-width="6" stroke-linecap="round"/>` +
-        `<line x1="194" y1="48" x2="224" y2="48" stroke="url(#hw-metal-h)" stroke-width="6" stroke-linecap="round"/>` +
+      let s = `<line x1="16" y1="48" x2="50" y2="48" stroke="url(#hw-metal-h)" stroke-width="6" stroke-linecap="round"/>` +
+        `<line x1="190" y1="48" x2="224" y2="48" stroke="url(#hw-metal-h)" stroke-width="6" stroke-linecap="round"/>` +
         `<rect x="44" y="20" width="152" height="56" rx="4" fill="#ECEAE2" stroke="#ABA698" stroke-width="1.4"/>` +
-        `<text x="120" y="47" text-anchor="middle" fill="#2A2D33" font-family="monospace" font-size="13" font-weight="800">${esc(p.power || '5W')} ${esc(fmt)} J</text>` +
-        `<rect x="44" y="20" width="7" height="56" fill="#B9B2A0" stroke="#8F8978"/><rect x="189" y="20" width="7" height="56" fill="#B9B2A0" stroke="#8F8978"/>` +
-        `<text x="120" y="64" text-anchor="middle" fill="#5E636E" font-family="monospace" font-size="9">±${tol}%</text>`;
+        `<rect x="44" y="20" width="152" height="10" fill="#FFFFFF" opacity=".45"/>` +
+        `<text x="120" y="50" text-anchor="middle" fill="#2A2D33" font-family="monospace" font-size="13" font-weight="800">${esc(p.power || '5W')} ${esc(fmt)}J</text>` +
+        `<text x="120" y="66" text-anchor="middle" fill="#5E636E" font-family="monospace" font-size="6" opacity=".75">24 15</text>`;
       return { w: W, h: H, svg: s };
     }
-    // Authentic axial dog-bone resistor with exact y=H/2 leads & real EIA 4/5 color bands!
+    if (/metal-oxide|mox/i.test(pkg + ' ' + slug)) {
+      // Metal-oxide axial: matte grey-blue cylinder with PRINTED value, no colour bands (photo audit)
+      const W = 240, H = 96;
+      let s = `<line x1="16" y1="48" x2="52" y2="48" stroke="url(#hw-metal-h)" stroke-width="4" stroke-linecap="round"/>` +
+        `<line x1="188" y1="48" x2="224" y2="48" stroke="url(#hw-metal-h)" stroke-width="4" stroke-linecap="round"/>` +
+        `<rect x="48" y="32" width="144" height="32" rx="14" fill="#7A8694" stroke="#59636F" stroke-width="1.2"/>` +
+        `<rect x="48" y="32" width="144" height="9" rx="4" fill="#FFFFFF" opacity=".22"/>` +
+        `<text x="120" y="53" text-anchor="middle" fill="#1C212B" font-family="monospace" font-size="12" font-weight="800">${esc(p.power || '2W')} ${esc(fmt)}</text>`;
+      return { w: W, h: H, svg: s };
+    }
+    // Axial carbon dog-bone: bulbous shoulders narrowing to a neck at each lead exit; value bands CLUSTERED at
+    // the left shoulder, tolerance band isolated at the right (photo audit); highlight under the bands.
     const W = 240, H = 96;
     const bands = L && L.resistorColorBands ? L.resistorColorBands(ohms, tol) : [];
     const bodyGrad = tol <= 1 ? 'hw-res-blue' : 'hw-res-tan';
     let s = `<line x1="16" y1="48" x2="56" y2="48" stroke="url(#hw-metal-h)" stroke-width="6.5" stroke-linecap="round"/>` +
       `<line x1="184" y1="48" x2="224" y2="48" stroke="url(#hw-metal-h)" stroke-width="6.5" stroke-linecap="round"/>` +
-      `<path d="M52 33 C52 22 68 22 76 28 H164 C172 22 188 22 188 33 V63 C188 74 172 74 164 68 H76 C68 74 52 74 52 63 Z" fill="url(#${bodyGrad})" stroke="rgba(0,0,0,.38)" stroke-width="1.3"/>`;
+      `<path d="M52 40 C52 26 66 20 78 24 H162 C174 20 188 26 188 40 V56 C188 70 174 76 162 72 H78 C66 76 52 70 52 56 Z" fill="url(#${bodyGrad})" stroke="rgba(0,0,0,.38)" stroke-width="1.3"/>` +
+      `<path d="M64 32 H176" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" opacity=".3"/>`;
     if (bands && bands.length) {
-      const xs = bands.length >= 5 ? [72, 92, 112, 134, 158] : [76, 102, 128, 158];
+      const xs = bands.length >= 5 ? [66, 82, 98, 116, 158] : [70, 88, 106, 158];
       bands.slice(0, 5).forEach((b, i) => {
-        s += `<rect x="${xs[i]}" y="28" width="11.5" height="40" fill="${b.hex}" stroke="rgba(0,0,0,.22)" stroke-width="0.5"/>`;
+        s += `<rect x="${xs[i]}" y="25" width="10" height="46" fill="${b.hex}" stroke="rgba(0,0,0,.22)" stroke-width="0.5"/>`;
       });
     }
-    s += `<path d="M62 34 H178" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" opacity=".34"/>` +
+    s +=
       `<text x="120" y="${inStudio ? 16 : 91}" text-anchor="middle" fill="${inStudio ? '#DCE4F0' : '#9DA3AD'}" font-family="monospace" font-size="${inStudio ? 12 : 10.5}" font-weight="700">${esc(fmt)}${inStudio ? '' : ` ±${tol}%`}</text>`;
     return { w: W, h: H, svg: s };
   }
@@ -2495,22 +2532,31 @@ function buildHardwareCanvas(c, live = {}) {
     const fmtF = L && fVal ? L.fmtFarad(fVal) : '100 µF';
     const wv = p.wv || specVal(c, 'working voltage') || '25V';
     if (slug.startsWith('tantalum-cap-')) {
+      // Molded tantalum SMD: ONE darker anode stripe (the stripe IS the polarity mark — no + glyph), terminations
+      // tucked under the ends, bare 2-line code print; body aspect by case letter in pkg/slug (A 3216 … D 7343)
       const W = 200, H = 104;
-      let s = `<rect x="26" y="24" width="148" height="52" rx="6" fill="url(#hw-metal-v)" stroke="#68707E"/>` +
-        `<rect x="42" y="20" width="116" height="60" rx="5" fill="#E39B27" stroke="#99610D" stroke-width="1.3"/>` +
-        `<rect x="42" y="20" width="14" height="60" rx="3" fill="#B5651D"/>` +
-        `<rect x="144" y="20" width="14" height="60" rx="3" fill="#B5651D"/>` +
-        `<text x="49" y="54" text-anchor="middle" fill="#FFF2D6" font-family="monospace" font-size="13" font-weight="800">+</text>` +
-        `<text x="110" y="48" text-anchor="middle" fill="#3D2204" font-family="monospace" font-size="13" font-weight="800">${esc(fmtF)}</text>` +
-        `<text x="110" y="65" text-anchor="middle" fill="#59350A" font-family="monospace" font-size="9.5">${esc(wv)}</text>`;
+      const caseM = (pkg + ' ' + slug).match(/case\s*([a-d])/i) || (pkg + ' ' + slug).match(/(3216|3528|6032|7343)/);
+      const dims = caseM && /3216|case\s*a/i.test(caseM[0]) ? [118, 44] : caseM && /3528|case\s*b/i.test(caseM[0]) ? [132, 52] : caseM && /6032|case\s*c/i.test(caseM[0]) ? [150, 60] : caseM && /7343|case\s*d/i.test(caseM[0]) ? [164, 68] : [148, 52];
+      const bw = dims[0], bh = dims[1], bx = (W - bw) / 2, by = (H - bh) / 2;
+      const tcode = (L && fVal ? L.ceramicCode(fVal).split(' ')[0] : '106');
+      let s = `<rect x="${bx - 3}" y="${by + 4}" width="8" height="${bh - 8}" fill="url(#hw-metal-v)"/>` +
+        `<rect x="${bx + bw - 5}" y="${by + 4}" width="8" height="${bh - 8}" fill="url(#hw-metal-v)"/>` +
+        `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="5" fill="#E39B27" stroke="#99610D" stroke-width="1.3"/>` +
+        `<rect x="${bx}" y="${by}" width="${Math.round(bw * 0.18)}" height="${bh}" rx="4" fill="#B5651D"/>` +
+        `<text x="${bx + bw / 2 + bw * 0.06}" y="${by + bh / 2 - 2}" text-anchor="middle" fill="#3D2204" font-family="monospace" font-size="13" font-weight="800">${esc(tcode)}</text>` +
+        `<text x="${bx + bw / 2 + bw * 0.06}" y="${by + bh / 2 + 15}" text-anchor="middle" fill="#59350A" font-family="monospace" font-size="9.5">${esc(wv)}</text>`;
       return { w: W, h: H, svg: s };
     }
     if (/0805|1206/i.test(pkg || slug)) {
+      // MLCC top-down: plain tan body, silver terminations wrap ONLY the short ends (~20%, on the top face)
       const W = 190, H = 96;
-      let s = `<rect x="26" y="22" width="138" height="48" rx="5" fill="url(#hw-metal-v)" stroke="#68707E"/>` +
-        `<rect x="54" y="22" width="82" height="48" fill="#B88346" stroke="#7A5323"/>` +
-        `<rect x="54" y="24" width="82" height="8" fill="#FFFFFF" opacity=".2"/>` +
-        `<text x="95" y="88" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="9.5">MLCC ${esc(fmtF)} · ${esc(pkg)}</text>`;
+      const bw2 = 112, bh2 = 56, bx2 = (W - bw2) / 2, by2 = (H - bh2) / 2 - 6, eW2 = Math.round(bw2 * 0.2);
+      let s = `<rect x="${bx2 + 3}" y="${by2 + 4}" width="${bw2}" height="${bh2}" rx="5" fill="#000000" opacity=".2"/>` +
+        `<rect x="${bx2}" y="${by2}" width="${bw2}" height="${bh2}" rx="5" fill="#B07A45" stroke="#7A5323" stroke-width="1.1"/>` +
+        `<rect x="${bx2}" y="${by2}" width="${eW2}" height="${bh2}" rx="5" fill="url(#hw-metal-h)"/>` +
+        `<rect x="${bx2 + bw2 - eW2}" y="${by2}" width="${eW2}" height="${bh2}" rx="5" fill="url(#hw-metal-h)"/>` +
+        `<rect x="${bx2 + eW2}" y="${by2 + 4}" width="${bw2 - 2 * eW2}" height="9" fill="#FFFFFF" opacity=".18"/>` +
+        (inStudio ? '' : `<text x="95" y="90" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="9.5">MLCC ${esc(fmtF)} · ${esc(pkg)}</text>`);
       return { w: W, h: H, svg: s };
     }
     if (slug.startsWith('film-cap-')) {
@@ -2522,46 +2568,58 @@ function buildHardwareCanvas(c, live = {}) {
       return { w: W, h: H, svg: s };
     }
     if (slug.startsWith('ceramic-cap-')) {
+      // Loose disc: tan matte disc w/ two bottom lobes, LONG thin radial leads (span ≥2.5× disc Ø),
+      // print = 3-digit code + tolerance letter only (no voltage on small discs; value lives in the caption)
       const W = 156, H = 148;
-      const code = L && fVal ? L.ceramicCode(fVal).split(' ')[0] : '104';
-      let s = `<path d="M64 90 L58 140" fill="none" stroke="url(#hw-metal-v)" stroke-width="5" stroke-linecap="round"/><path d="M92 90 L98 140" fill="none" stroke="url(#hw-metal-v)" stroke-width="5" stroke-linecap="round"/>` +
-        `<circle cx="78" cy="56" r="42" fill="url(#hw-ceramic)" stroke="#8F5C22" stroke-width="1.4"/>` +
-        `<text x="78" y="62" text-anchor="middle" fill="#4A2D0B" font-family="monospace" font-size="11" font-weight="800">${esc(code)} ${esc(wv)}</text>` +
-        `<text x="78" y="146" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="9">${esc(fmtF)}</text>`;
+      const tolL = ({ 0.5: 'D', 1: 'F', 2: 'G', 5: 'J', 10: 'K', 20: 'Z' })[p.tolPct] || 'K';
+      const code = ((L && fVal ? L.ceramicCode(fVal).split(' ')[0] : '104') + tolL);
+      let s = `<path d="M60 84 L54 142" fill="none" stroke="url(#hw-metal-v)" stroke-width="2.6" stroke-linecap="round"/><path d="M96 84 L102 142" fill="none" stroke="url(#hw-metal-v)" stroke-width="2.6" stroke-linecap="round"/>` +
+        `<circle cx="78" cy="50" r="34" fill="#C0853F" stroke="#8A5F22" stroke-width="1.4"/>` +
+        `<circle cx="60" cy="76" r="10" fill="#C0853F" stroke="#8A5F22" stroke-width="1.2"/><circle cx="96" cy="76" r="10" fill="#C0853F" stroke="#8A5F22" stroke-width="1.2"/>` +
+        `<ellipse cx="66" cy="36" rx="12" ry="6" fill="#FFFFFF" opacity=".25"/>` +
+        `<text x="78" y="56" text-anchor="middle" fill="#2E1F08" font-family="monospace" font-size="11" font-weight="800">${esc(code)}</text>` +
+        (inStudio ? '' : `<text x="78" y="82" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="9">${esc(fmtF)} · ${esc(wv)}</text>`);
       return { w: W, h: H, svg: s };
     }
-    // SMD V-chip electrolytic: squat can on plastic base plate, gull feet, no through-hole leads (CU10/CU21)
+    // SMD V-chip electrolytic (photo audit): SILVER can, black chamfered base plate wider than the can,
+    // gull feet at the plate's short ends, +/− moulded on the plate corners, dark print on the sleeve.
     if (/v-chip/i.test(pkg || slug)) {
       const W2 = 170, H2 = 120;
-      let s2 = `<rect x="18" y="80" width="134" height="10" rx="3" fill="#1A1D23"/>` +
-        `<rect x="24" y="88" width="18" height="12" fill="url(#hw-metal-v)"/><rect x="128" y="88" width="18" height="12" fill="url(#hw-metal-v)"/>` +
-        `<rect x="38" y="22" width="94" height="60" rx="6" fill="#101216" stroke="#3A4048" stroke-width="1.3"/>` +
-        `<rect x="48" y="24" width="12" height="56" fill="#FFFFFF" opacity=".14"/>` +
-        `<rect x="112" y="24" width="14" height="56" fill="#D5DBE4"/>` +
-        `<text x="119" y="46" text-anchor="middle" fill="#1C2029" font-family="monospace" font-size="9" font-weight="800">−</text>` +
-        `<text x="119" y="64" text-anchor="middle" fill="#1C2029" font-family="monospace" font-size="9" font-weight="800">−</text>` +
-        `<ellipse cx="85" cy="22" rx="47" ry="9" fill="url(#hw-can-top)" stroke="#6C7482" stroke-width="1"/>` +
-        `<path d="M85 24 L85 16 M85 24 L78 28 M85 24 L92 28" stroke="#6E7685" stroke-width="1.2"/>` +
-        `<text x="72" y="54" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="11" font-weight="800">${esc(wv)} ${esc(fmtF)}</text>` +
-        `<text x="72" y="68" text-anchor="middle" fill="#AEB8CC" font-family="monospace" font-size="8">-40+105°C</text>`;
+      let s2 = `<polygon points="26,78 144,78 138,98 32,98" fill="#101216"/>` +
+        `<rect x="8" y="82" width="20" height="10" fill="url(#hw-metal-v)"/><rect x="142" y="82" width="20" height="10" fill="url(#hw-metal-v)"/>` +
+        `<rect x="42" y="22" width="86" height="58" rx="6" fill="url(#hw-metal-v)" stroke="#7B8392" stroke-width="1.2"/>` +
+        `<rect x="52" y="24" width="10" height="54" fill="#FFFFFF" opacity=".4"/>` +
+        `<rect x="112" y="24" width="12" height="54" fill="#2B2F37"/>` +
+        `<text x="118" y="42" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="8" font-weight="800">−</text>` +
+        `<text x="118" y="58" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="8" font-weight="800">−</text>` +
+        `<ellipse cx="85" cy="22" rx="43" ry="8" fill="url(#hw-can-top)" stroke="#6C7482" stroke-width="1"/>` +
+        `<path d="M85 23 L85 16 M85 23 L79 26 M85 23 L91 26" stroke="#6E7685" stroke-width="1.2"/>` +
+        `<text x="36" y="95" fill="#E6ECF2" font-family="monospace" font-size="8" font-weight="800">+</text>` +
+        `<text x="126" y="95" fill="#E6ECF2" font-family="monospace" font-size="8" font-weight="800">−</text>` +
+        `<text x="76" y="54" text-anchor="middle" fill="#242933" font-family="monospace" font-size="11" font-weight="800">${esc(wv)} ${esc(fmtF)}</text>` +
+        `<text x="76" y="68" text-anchor="middle" fill="#464E5D" font-family="monospace" font-size="8">-40+105°C</text>`;
       return { w: W2, h: H2, svg: s2 };
     }
-    // Radial electrolytic: GLOSS BLACK can, cylindrical shading (highlight left third, dark falloff right),
-    // thin ROUND tinned leads (anode longer), print rotated 90° along the sleeve (photo audit)
+    // Radial electrolytic FRONT elevation: gloss black can sized by capacitance class, rolled-rim top edge
+    // (line + score ticks, not a top-down ellipse), value+voltage printed TWICE along the sleeve, thin round
+    // tinned leads (anode longer), negative stripe with repeated − marks.
     const W = 148, H = 160;
+    const canW = fVal >= 1e-3 ? 96 : fVal >= 1e-4 ? 84 : 68;
+    const canH = fVal >= 1e-3 ? 104 : fVal >= 1e-4 ? 92 : 78;
+    const cx0 = Math.round(74 - canW / 2), cy0 = 114 - canH, stripeX = cx0 + canW - 16;
+    const printTxt = `${esc(fmtF)} ${esc(wv)}`;
     let s = `<rect x="55" y="114" width="2.6" height="38" fill="url(#hw-metal-v)"/><rect x="93" y="114" width="2.6" height="28" fill="url(#hw-metal-v)"/>` +
-      `<rect x="34" y="24" width="80" height="92" rx="4" fill="#101216" stroke="#3A4048" stroke-width="1.2"/>` +
-      `<rect x="44" y="26" width="13" height="88" fill="#FFFFFF" opacity=".16"/>` +
-      `<rect x="98" y="26" width="14" height="88" fill="#000000" opacity=".38"/>` +
-      `<rect x="34" y="106" width="80" height="10" fill="#05070A"/>` +
-      `<rect x="96" y="26" width="16" height="88" fill="#D5DBE4"/>` +
-      `<text x="104" y="42" text-anchor="middle" fill="#1C2029" font-family="monospace" font-size="9" font-weight="800">−</text>` +
-      `<text x="104" y="64" text-anchor="middle" fill="#1C2029" font-family="monospace" font-size="9" font-weight="800">−</text>` +
-      `<text x="104" y="86" text-anchor="middle" fill="#1C2029" font-family="monospace" font-size="9" font-weight="800">−</text>` +
-      `<ellipse cx="74" cy="24" rx="40" ry="12" fill="url(#hw-can-top)" stroke="#6C7482" stroke-width="1"/>` +
-      `<path d="M74 25 L74 16 M74 25 L66 30 M74 25 L82 30" stroke="#6E7685" stroke-width="1.2"/>` +
-      `<g transform="rotate(-90 68 70)"><text x="68" y="66" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="11" font-weight="700">${esc(fmtF)} ${esc(wv)}</text>` +
-      `<text x="68" y="79" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="7">-40+105°C</text></g>`;
+      `<rect x="${cx0}" y="${cy0}" width="${canW}" height="${canH}" rx="4" fill="#101216" stroke="#3A4048" stroke-width="1.2"/>` +
+      `<rect x="${cx0 + 10}" y="${cy0 + 2}" width="13" height="${canH - 4}" fill="#FFFFFF" opacity=".16"/>` +
+      `<rect x="${cx0 + canW - 14}" y="${cy0 + 2}" width="12" height="${canH - 4}" fill="#000000" opacity=".3"/>` +
+      `<rect x="${cx0}" y="${cy0 + canH - 10}" width="${canW}" height="10" fill="#05070A"/>` +
+      `<rect x="${stripeX}" y="${cy0 + 2}" width="14" height="${canH - 4}" fill="#D5DBE4"/>` +
+      [0.22, 0.5, 0.78].map((f) => `<text x="${stripeX + 7}" y="${Math.round(cy0 + canH * f)}" text-anchor="middle" fill="#1C2029" font-family="monospace" font-size="9" font-weight="800">−</text>`).join('') +
+      `<rect x="${cx0}" y="${cy0}" width="${canW}" height="7" fill="url(#hw-can-top)" stroke="#6C7482" stroke-width="0.9"/>` +
+      `<path d="M74 ${cy0 + 1} L74 ${cy0 + 6} M74 ${cy0 + 1} L68 ${cy0 + 5} M74 ${cy0 + 1} L80 ${cy0 + 5}" stroke="#6E7685" stroke-width="1.1"/>` +
+      `<g transform="rotate(-90 ${cx0 + 32} ${cy0 + canH * 0.3})"><text x="${cx0 + 32}" y="${cy0 + canH * 0.3 + 4}" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="10.5" font-weight="700">${printTxt}</text></g>` +
+      `<g transform="rotate(-90 ${cx0 + 32} ${cy0 + canH * 0.68})"><text x="${cx0 + 32}" y="${cy0 + canH * 0.68 + 4}" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="10.5" font-weight="700">${printTxt}</text></g>` +
+      `<g transform="rotate(-90 ${cx0 + 32} ${cy0 + canH * 0.88})"><text x="${cx0 + 32}" y="${cy0 + canH * 0.88 + 3}" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="6.5">-40+105°C</text></g>`;
     return { w: W, h: H, svg: s };
   }
 
@@ -2581,21 +2639,26 @@ function buildHardwareCanvas(c, live = {}) {
       // Chip inductor: black block with SILVER wrap-around end terminations, 3-char EIA code + tol letter (never human units)
       const bw = /1210/.test(pkg || slug) ? 132 : 112, bh = /1210/.test(pkg || slug) ? 68 : 54;
       const bx2 = (W - bw) / 2, by2 = (H - bh) / 2;
+      const ewid = Math.round(bw * 0.15);
       let s = `<rect x="${bx2 + 4}" y="${by2 + 5}" width="${bw}" height="${bh}" rx="7" fill="#000000" opacity=".22"/>` +
         `<rect x="${bx2}" y="${by2}" width="${bw}" height="${bh}" rx="7" fill="#2A2F38" stroke="#454C59" stroke-width="1.1"/>` +
-        `<rect x="${bx2}" y="${by2}" width="20" height="${bh}" rx="7" fill="url(#hw-metal-h)"/>` +
-        `<rect x="${bx2 + bw - 20}" y="${by2}" width="20" height="${bh}" rx="7" fill="url(#hw-metal-h)"/>` +
+        `<rect x="${bx2}" y="${by2}" width="${ewid}" height="${bh}" rx="7" fill="url(#hw-metal-h)"/>` +
+        `<rect x="${bx2 + bw - ewid}" y="${by2}" width="${ewid}" height="${bh}" rx="7" fill="url(#hw-metal-h)"/>` +
         `<text x="${W / 2}" y="${H / 2 + 5}" text-anchor="middle" fill="#C8CFD9" font-family="monospace" font-size="13" font-weight="700">${eiaCode}${tolLetter}</text>`;
       return { w: W, h: H, svg: s };
     }
-    let s = `<line x1="14" y1="48" x2="58" y2="48" stroke="url(#hw-metal-h)" stroke-width="5.5" stroke-linecap="round"/>` +
-      `<line x1="152" y1="48" x2="196" y2="48" stroke="url(#hw-metal-h)" stroke-width="5.5" stroke-linecap="round"/>` +
-      `<rect x="52" y="24" width="14" height="48" rx="3" fill="#2A2E38"/><rect x="144" y="24" width="14" height="48" rx="3" fill="#2A2E38"/>` +
-      `<rect x="64" y="28" width="82" height="40" rx="4" fill="url(#hw-copper)" stroke="#753E10"/>`;
-    for (let i = 0; i < 8; i++) s += `<line x1="${71 + i * 10}" y1="28" x2="${71 + i * 10}" y2="68" stroke="#6B370E" stroke-width="1.8"/>`;
-    // Value marked ON the drum in every view (was a caption only outside Studio)
-    s += `<rect x="88" y="40" width="34" height="16" rx="2" fill="#2A1E08" opacity=".55"/>` +
-      `<text x="105" y="52" text-anchor="middle" fill="#F2E8C9" font-family="monospace" font-size="10" font-weight="700">${esc(fmtH)}</text>`;
+    // EC24-type axial: GREEN painted hourglass drum (bulbous ends, narrow waist), colour stripes clustered
+    // centre-left, very long thin leads. NO label plate / human-units print on the drum (photo audit).
+    const drumPath = 'M44 48 C44 32 56 24 70 28 C84 32 88 40 96 40 H114 C122 40 126 32 140 28 C154 24 166 32 166 48 C166 64 154 72 140 68 C126 64 122 56 114 56 H96 C88 56 84 64 70 68 C56 72 44 64 44 48 Z';
+    const drumBands = L && L.resistorColorBands ? L.resistorColorBands(Math.max(10, hVal * 1e6), 5).slice(0, 4) : [];
+    let s = `<line x1="14" y1="48" x2="52" y2="48" stroke="url(#hw-metal-h)" stroke-width="2.6" stroke-linecap="round"/>` +
+      `<line x1="158" y1="48" x2="196" y2="48" stroke="url(#hw-metal-h)" stroke-width="2.6" stroke-linecap="round"/>` +
+      `<clipPath id="hw-ec24-clip"><path d="${drumPath}"/></clipPath>` +
+      `<path d="${drumPath}" fill="#1E7A4C" stroke="#145A36" stroke-width="1.3"/>` +
+      `<path d="M52 32 C70 26 84 34 96 34" fill="none" stroke="#FFFFFF" stroke-width="3" opacity=".3"/>` +
+      `<g clip-path="url(#hw-ec24-clip)">` +
+      drumBands.map((b, i) => `<rect x="${60 + i * 12}" y="20" width="7" height="56" fill="${b.hex}"/>`).join('') +
+      `</g>`;
     return { w: 210, h: 96, svg: s };
   }
 
@@ -2612,9 +2675,15 @@ function buildHardwareCanvas(c, live = {}) {
     const is16 = /16mm/.test(szSrc), is6 = /6mm/.test(szSrc);
     const isPcb = /pcb/i.test(slug);
     const shaftGrp = (cx, cy, r) =>
+      // Bare shaft end-on: circle with a MILLED FLAT (chord highlight that rotates) — no pointer line/disc
       `<circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#hw-metal-v)" stroke="#69717F" stroke-width="0.8"/>` +
-      `<g transform="rotate(${rot.toFixed(1)} ${cx} ${cy})"><path d="M${cx - r * 0.85} ${cy} A${r * 0.85} ${r * 0.85} 0 0 1 ${cx + r * 0.85} ${cy} Z" fill="#F4F6F9" opacity=".9"/></g>` +
+      `<g transform="rotate(${rot.toFixed(1)} ${cx} ${cy})"><line x1="${(cx - r * 0.8).toFixed(1)}" y1="${(cy - r * 0.42).toFixed(1)}" x2="${(cx + r * 0.8).toFixed(1)}" y2="${(cy - r * 0.42).toFixed(1)}" stroke="#F4F6F9" stroke-width="2.2" opacity=".9"/></g>` +
       `<circle cx="${cx}" cy="${cy}" r="${Math.max(1.6, r * 0.22)}" fill="#565E6C"/>`;
+    const thumbwheel = (cx, cy, r) =>
+      // 9mm RV09 thumbwheel: knurled adjuster disc with screwdriver SLOT + moulded rim arrow (rotates with wiper)
+      Array.from({ length: 18 }, (_, i) => { const a = i * 20 * Math.PI / 180; return `<line x1="${(cx + (r - 2) * Math.cos(a)).toFixed(1)}" y1="${(cy + (r - 2) * Math.sin(a)).toFixed(1)}" x2="${(cx + r * Math.cos(a)).toFixed(1)}" y2="${(cy + r * Math.sin(a)).toFixed(1)}" stroke="#39548A" stroke-width="1.6"/>`; }).join('') +
+      `<circle cx="${cx}" cy="${cy}" r="${r - 2}" fill="#1F5CB8" stroke="#113875"/>` +
+      `<g transform="rotate(${rot.toFixed(1)} ${cx} ${cy})"><line x1="${cx - r * 0.55}" y1="${cy}" x2="${cx + r * 0.55}" y2="${cy}" stroke="#0B0D12" stroke-width="3" stroke-linecap="round"/><polygon points="${cx + r * 0.62},${cy - 3.5} ${cx + r * 0.62},${cy + 3.5} ${cx + r * 0.95},${cy}" fill="#E6ECF2"/></g>`;
     const termY = isPcb ? 106 : 110, termH = isPcb ? 46 : 36;
     let terms = [44, 72, 100].map((tx) =>
       `<rect x="${tx}" y="${termY}" width="7" height="${termH}" rx="1.5" fill="url(#hw-metal-v)" stroke="#68707E"/>` +
@@ -2622,28 +2691,28 @@ function buildHardwareCanvas(c, live = {}) {
       (isPcb ? `<rect x="32" y="${termY - 4}" width="5" height="18" fill="url(#hw-metal-v)"/><rect x="115" y="${termY - 4}" width="5" height="18" fill="url(#hw-metal-v)"/>` : '');
     let s = terms;
     if (is16) {
-      const knurl = Array.from({ length: 28 }, (_, i) => { const a = i * (360 / 28) * Math.PI / 180; return `<line x1="${(76 + 45 * Math.cos(a)).toFixed(1)}" y1="${(62 + 45 * Math.sin(a)).toFixed(1)}" x2="${(76 + 49 * Math.cos(a)).toFixed(1)}" y2="${(62 + 49 * Math.sin(a)).toFixed(1)}" stroke="#7B8392" stroke-width="1.6"/>`; }).join('');
       const hex = Array.from({ length: 6 }, (_, i) => { const a = (i * 60 + 30) * Math.PI / 180; return `${(76 + 21 * Math.cos(a)).toFixed(1)},${(62 + 21 * Math.sin(a)).toFixed(1)}`; }).join(' ');
-      s += `<circle cx="76" cy="62" r="49" fill="url(#hw-metal-v)" stroke="#7B8392" stroke-width="1.3"/>` + knurl +
+      s += `<circle cx="76" cy="62" r="49" fill="url(#hw-metal-v)" stroke="#7B8392" stroke-width="1.3"/>` +
         `<circle cx="76" cy="62" r="37" fill="#B9BEC4" stroke="#8A93A3"/>` +
         `<polygon points="${hex}" fill="url(#hw-metal-h)" stroke="#6E7785"/>` +
         `<circle cx="76" cy="62" r="15" fill="none" stroke="#8A93A3" stroke-width="1.2"/>` +
         shaftGrp(76, 62, 11) +
         `<text x="76" y="100" text-anchor="middle" fill="#565E6C" font-family="monospace" font-size="8" font-weight="800">${taper}${esc(val.replace(/\s+/g, ''))}</text>`;
     } else if (is6) {
+      // 6mm mini: black square body, WHITE plastic adjuster disc with slot, code printed below it
       s += `<rect x="42" y="26" width="68" height="84" rx="7" fill="#23262D" stroke="#3A4048" stroke-width="1.3"/>` +
         `<rect x="48" y="32" width="56" height="72" rx="5" fill="#2A2F38"/>` +
-        `<circle cx="76" cy="60" r="19" fill="#9AA3B2" stroke="#6E7785"/>` +
-        shaftGrp(76, 60, 8) +
-        `<text x="76" y="98" text-anchor="middle" fill="#C8CFD9" font-family="monospace" font-size="7" font-weight="700">${taper}${esc(val.replace(/\s+/g, ''))}</text>`;
+        `<circle cx="76" cy="58" r="17" fill="#E8ECF2" stroke="#9AA3B2"/>` +
+        `<g transform="rotate(${rot.toFixed(1)} 76 58)"><line x1="66" y1="58" x2="86" y2="58" stroke="#39404A" stroke-width="3" stroke-linecap="round"/></g>` +
+        `<text x="76" y="94" text-anchor="middle" fill="#C8CFD9" font-family="monospace" font-size="7.5" font-weight="700">${taper}${esc(val.replace(/\s+/g, ''))}</text>`;
     } else {
-      // 9mm RV09 (and the generic core pot): blue square body, silver top plate, side mounting lugs (panel)
+      // 9mm RV09 (and the generic core pot): blue square body, thumbwheel adjuster on top, code on the side strip
       s += (isPcb ? '' : `<rect x="24" y="52" width="14" height="16" rx="2" fill="url(#hw-metal-v)"/><rect x="114" y="52" width="14" height="16" rx="2" fill="url(#hw-metal-v)"/>`) +
         `<rect x="36" y="20" width="80" height="90" rx="8" fill="#1F5CB8" stroke="#113875" stroke-width="1.4"/>` +
         `<rect x="36" y="20" width="80" height="14" rx="7" fill="#FFFFFF" opacity=".14"/>` +
-        `<circle cx="76" cy="58" r="27" fill="url(#hw-metal-h)" stroke="#68707E"/>` +
-        shaftGrp(76, 58, 10) +
-        `<text x="76" y="100" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="8" font-weight="800">${taper}${esc(val.replace(/\s+/g, ''))}</text>`;
+        thumbwheel(76, 56, 19) +
+        `<rect x="36" y="92" width="80" height="18" rx="4" fill="#174285"/>` +
+        `<text x="76" y="104" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="7.5" font-weight="800">${taper}${esc(val.replace(/\s+/g, ''))}</text>`;
     }
     return { w: W, h: H, svg: s };
   }
@@ -2657,27 +2726,27 @@ function buildHardwareCanvas(c, live = {}) {
       const nSw = /dip-8/.test(slug) ? 8 : 4;
       const bw = 16 + nSw * 12;
       const x0 = (W - bw) / 2, by = 44, bh = 36;
-      let s = `<rect x="${x0}" y="${by}" width="${bw}" height="${bh}" rx="4" fill="url(#hw-pcb-red)" stroke="#751015" stroke-width="1.3"/>`;
+      const dipCol = /black/i.test(capName) ? '#23262D' : /red/i.test(capName) ? '#B02A24' : '#B02A24';
+      let s = `<rect x="${x0}" y="${by}" width="${bw}" height="${bh}" rx="4" fill="${dipCol}" stroke="rgba(0,0,0,.4)" stroke-width="1.3"/>`;
       for (let i = 0; i < nSw; i++) {
         const sx = x0 + 9 + i * 12;
         s += `<rect x="${sx}" y="${by + 9}" width="7" height="18" rx="1.5" fill="#171A21"/>` +
-          `<rect x="${sx + 0.5}" y="${by + (i % 2 === 0 ? 10 : 20)}" width="6" height="7" rx="1" fill="#F2F5FA"/>` +
-          `<rect x="${sx + 1}" y="${by + bh}" width="5" height="5" fill="url(#hw-metal-v)"/>` +
-          `<text x="${sx + 3.5}" y="${by + bh + 22}" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="7">${i + 1}</text>`;
+          `<rect x="${sx + 0.5}" y="${by + 20}" width="6" height="7" rx="1" fill="#F2F5FA"/>` +
+          `<rect x="${sx + 1}" y="${by + bh}" width="5" height="5" fill="url(#hw-metal-v)"/><rect x="${sx + 1}" y="${by - 5}" width="5" height="5" fill="url(#hw-metal-v)"/>` +
+          `<text x="${sx + 10}" y="${by + 15}" fill="#FFFFFF" font-family="monospace" font-size="5.5">${i + 1}</text>`;
       }
       s += `<text x="${x0 + 8}" y="${by + 8}" fill="#FFFFFF" font-family="monospace" font-size="6.5" font-weight="800">ON ↑</text>`;
       return { w: W, h: H, svg: s };
     }
     if (/toggle/.test(slug)) {
-      // MTS mini bat toggle: Ø threaded bushing + hex nut + washer on panel face, bat lever tilts from centre pivot.
-      // Terminals by type: SPST 2 lugs, DPDT 6 (2 rows x 3) — never 3 generic blades (CU audio audit).
+      // MTS mini bat toggle FRONT: thin washer ring + prominent hex nut on the threaded bushing, TAPERED bat
+      // (wide at pivot, flat rounded tip, no ball), body hidden behind the panel. Terminals by type (SPST 2, DPDT 6).
       const isDpdt = /dpdt/.test(slug);
-      const hexPts = Array.from({ length: 6 }, (_, i) => { const a = (i * 60 + 30) * Math.PI / 180; return `${(78 + 19 * Math.cos(a)).toFixed(1)},${(50 + 19 * Math.sin(a)).toFixed(1)}`; }).join(' ');
-      let s = `<rect x="54" y="72" width="48" height="32" rx="4" fill="#17191E" stroke="#454C59"/>` +
-        `<circle cx="78" cy="50" r="26" fill="#C8CFD9" stroke="#7B8392"/>` +
+      const hexPts = Array.from({ length: 6 }, (_, i) => { const a = (i * 60 + 30) * Math.PI / 180; return `${(78 + 18 * Math.cos(a)).toFixed(1)},${(50 + 18 * Math.sin(a)).toFixed(1)}`; }).join(' ');
+      let s = `<circle cx="78" cy="50" r="27" fill="none" stroke="#9AA3B2" stroke-width="2.4"/>` +
         `<polygon points="${hexPts}" fill="url(#hw-metal-h)" stroke="#6E7785"/>` +
-        `<circle cx="78" cy="50" r="10" fill="#565E6C" stroke="#3A4048"/>` +
-        `<path d="M78 50 L102 28" stroke="#9AA3B2" stroke-width="8" stroke-linecap="round"/><circle cx="104" cy="27" r="4.5" fill="#C8CFD9" stroke="#7B8392"/>`;
+        `<circle cx="78" cy="50" r="9" fill="#565E6C" stroke="#3A4048"/>` +
+        `<polygon points="72,57 86,39 101,23 106,27 93,45 83,59" fill="#B9BEC4" stroke="#7B8392" stroke-width="0.8"/>`;
       if (isDpdt) {
         [52, 72, 92].forEach((lx) => { s += `<rect x="${lx}" y="104" width="8" height="16" fill="url(#hw-metal-v)"/><rect x="${lx}" y="124" width="8" height="16" fill="url(#hw-metal-v)"/>`; });
       } else {
@@ -2686,22 +2755,20 @@ function buildHardwareCanvas(c, live = {}) {
       return { w: W, h: 150, svg: s };
     }
     if (/rotary/.test(slug)) {
-      // Panel rotary selector: threaded bushing + knurled nut over a phenolic (black/red) front disc, shaft with
-      // milled flat, contact blades fanned along the bottom arc (PCB type: straight pin row instead).
-      const discCol = /red/i.test(slug) ? '#8F2B20' : /black/i.test(slug) ? '#23262D' : '#3A4048';
+      // Panel rotary selector REUSES the toggle front (audit): washer + hex nut on the threaded bushing, shaft
+      // with milled flat + index tick — no invented knurled ring or fanned blades; PCB type keeps a straight
+      // pin row behind the body. Phenolic colour shows only as the thin disc behind the washer (black/red).
+      const discCol = /red/i.test(slug) ? '#8F2B20' : '#23262D';
       const isPcbR = /pcb/i.test(slug);
-      const knurl = Array.from({ length: 24 }, (_, i) => { const a = i * 15 * Math.PI / 180; return `<line x1="${(78 + 33 * Math.cos(a)).toFixed(1)}" y1="${(58 + 33 * Math.sin(a)).toFixed(1)}" x2="${(78 + 37 * Math.cos(a)).toFixed(1)}" y2="${(58 + 37 * Math.sin(a)).toFixed(1)}" stroke="#7B8392" stroke-width="1.5"/>`; }).join('');
-      const hexPts = Array.from({ length: 6 }, (_, i) => { const a = (i * 60 + 30) * Math.PI / 180; return `${(78 + 20 * Math.cos(a)).toFixed(1)},${(58 + 20 * Math.sin(a)).toFixed(1)}`; }).join(' ');
-      let s = `<circle cx="82" cy="63" r="40" fill="url(#hw-metal-v)" stroke="#7B8392"/>` + knurl +
-        `<circle cx="78" cy="58" r="38" fill="${discCol}" stroke="#454C59"/>` +
+      const hexPts = Array.from({ length: 6 }, (_, i) => { const a = (i * 60 + 30) * Math.PI / 180; return `${(78 + 18 * Math.cos(a)).toFixed(1)},${(58 + 18 * Math.sin(a)).toFixed(1)}`; }).join(' ');
+      let s = `<circle cx="78" cy="58" r="34" fill="${discCol}"/>` +
+        `<circle cx="78" cy="58" r="27" fill="none" stroke="#9AA3B2" stroke-width="2.4"/>` +
         `<polygon points="${hexPts}" fill="url(#hw-metal-h)" stroke="#6E7785"/>` +
         `<circle cx="78" cy="58" r="11" fill="url(#hw-metal-v)" stroke="#69717F" stroke-width="0.8"/>` +
-        `<path d="M71 57 A7 7 0 0 1 85 57 Z" fill="#F4F6F9" opacity=".9"/>` +
-        `<path d="M78 24 V32" stroke="#E6ECF2" stroke-width="2.4" stroke-linecap="round"/>`;
+        `<path d="M70 56 A8 8 0 0 1 86 56 Z" fill="#F4F6F9" opacity=".9"/>` +
+        `<path d="M78 28 V36" stroke="#E6ECF2" stroke-width="2.4" stroke-linecap="round"/>`;
       if (isPcbR) {
-        s += [40, 58, 76, 94, 112].map((lx) => `<rect x="${lx}" y="100" width="6" height="26" fill="url(#hw-metal-v)"/>`).join('');
-      } else {
-        s += [-55, -33, -11, 11, 33, 55].map((deg) => { const a = deg * Math.PI / 180, bx = 78 + 44 * Math.sin(a), by = 58 + 44 * Math.cos(a); return `<g transform="rotate(${deg} ${bx.toFixed(1)} ${by.toFixed(1)})"><rect x="${(bx - 3).toFixed(1)}" y="${(by - 4).toFixed(1)}" width="6" height="17" rx="1" fill="url(#hw-metal-v)" stroke="#68707E"/></g>`; }).join('');
+        s += [40, 58, 76, 94, 112].map((lx) => `<rect x="${lx}" y="98" width="6" height="28" fill="url(#hw-metal-v)"/>`).join('');
       }
       return { w: W, h: H, svg: s };
     }
@@ -2709,10 +2776,12 @@ function buildHardwareCanvas(c, live = {}) {
       // Folded metal shell wrapping the body (fold lines at edges), slot barely wider than the small black knob,
       // 3 terminals in a line along one long side at tight pitch (SS-12D00 class).
       let s = `<rect x="28" y="34" width="100" height="44" rx="4" fill="url(#hw-metal-h)" stroke="#626A78" stroke-width="1.3"/>` +
+        `<rect x="28" y="70" width="100" height="13" rx="3" fill="${capCol}"/>` +
         `<line x1="28" y1="42" x2="128" y2="42" stroke="#7B8392" stroke-width="1.2"/><line x1="28" y1="70" x2="128" y2="70" stroke="#7B8392" stroke-width="1.2"/>` +
         `<rect x="52" y="50" width="52" height="12" rx="2" fill="#171A21"/>` +
-        `<rect x="55" y="48" width="17" height="16" rx="2" fill="${capCol}" stroke="#7A8291"/>` +
-        `<rect x="66" y="78" width="5" height="22" fill="url(#hw-metal-v)"/><rect x="80" y="78" width="5" height="22" fill="url(#hw-metal-v)"/><rect x="94" y="78" width="5" height="22" fill="url(#hw-metal-v)"/>`;
+        `<ellipse cx="63" cy="62" rx="12" ry="3" fill="#000000" opacity=".35"/>` +
+        `<rect x="55" y="44" width="17" height="20" rx="2.5" fill="${capCol}" stroke="#7A8291"/><rect x="57" y="46" width="13" height="5" rx="1.5" fill="#FFFFFF" opacity=".35"/>` +
+        `<rect x="66" y="83" width="6" height="20" fill="url(#hw-gold)"/><rect x="79" y="83" width="6" height="20" fill="url(#hw-gold)"/><rect x="92" y="83" width="6" height="20" fill="url(#hw-gold)"/>`;
       return { w: W, h: H, svg: s };
     }
     let s = // TH tactile: short legs inset at corners (SMT gull-wings only for smd slugs)
@@ -2728,27 +2797,56 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
+  if (/bridge|rb400/.test(slug)) {
+    // RB400VAM bridge rectifier: black square epoxy block, 4 bent flat leads underneath, ~ + − ~ silk on top
+    const W = 220, H = 120;
+    let s = `<ellipse cx="110" cy="104" rx="82" ry="9" fill="url(#hw-ground)"/>` +
+      [56, 86, 116, 146].map((lx) => `<rect x="${lx}" y="72" width="8" height="30" fill="url(#hw-metal-v)"/>`).join('') +
+      `<rect x="40" y="24" width="140" height="52" rx="6" fill="#1D2027" stroke="#363C47" stroke-width="1.3"/>` +
+      `<rect x="48" y="30" width="124" height="10" fill="#FFFFFF" opacity=".07"/>` +
+      `<text x="110" y="58" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="11" font-weight="800">RB400VAM</text>` +
+      (!inStudio ? `<text x="60" y="90" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="10" font-weight="800">~</text><text x="90" y="90" text-anchor="middle" fill="#FF9F0A" font-family="monospace" font-size="10" font-weight="800">+</text><text x="120" y="90" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="10" font-weight="800">−</text><text x="150" y="90" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="10" font-weight="800">~</text>` : '');
+    return { w: W, h: H, svg: s };
+  }
   if (slug === 'diode-1n4148' || slug.startsWith('diode-') || slug.startsWith('zener-diode-')) {
     const W = 220, H = 96;
-    const isGlass = /1n4148|do-35|bzx55/i.test(slug + pkg);
+    const isZener = /zener/.test(slug);
+    const isGlass = /1n4148|do-35|bzx55/i.test(slug + pkg) || isZener; // catalog zeners (BZX55/1N52xx) are glass too
     const isSmd = /sma|sod-123/i.test(pkg || slug);
-    const code = (specVal(c, 'type') || specVal(c, 'zener') || '1N4148').slice(0, 10);
+    let code = (specVal(c, 'type') || specVal(c, 'zener') || '1N4148').slice(0, 10);
+    if (isZener) { // real zener marking is a compact code like C5V1, not '5.1 V'
+      const vv = String(specVal(c, 'zener voltage') || specVal(c, 'voltage') || code).replace(/[^0-9.]/g, '');
+      code = vv ? ('C' + (vv.includes('.') ? vv.replace('.', 'V') : vv + 'V')) : code;
+    }
     if (isSmd) {
-      let s = `<rect x="34" y="24" width="152" height="46" rx="4" fill="url(#hw-metal-v)" stroke="#68707E"/>` +
-        `<rect x="54" y="20" width="112" height="54" rx="4" fill="url(#hw-ic)" stroke="#484E5A"/>` +
-        `<rect x="152" y="21" width="14" height="52" fill="#D5DBE4"/>` +
-        `<text x="98" y="52" text-anchor="middle" fill="#D5DBE4" font-family="monospace" font-size="12" font-weight="700">${esc(code)}</text>`;
+      // SOD-123/SMA: flat black body, short silver GULL leads at the short ends, cathode band across the top
+      // face at the cathode end; marking is a 2-char laser code (omitted here — caption identifies the part)
+      let s = `<path d="M54 42 H34 V56 M166 42 H186 V56" fill="none" stroke="url(#hw-metal-v)" stroke-width="7"/>` +
+        `<rect x="54" y="21" width="112" height="54" rx="4" fill="#1D2027" stroke="#363C47" stroke-width="1.1"/>` +
+        `<rect x="148" y="21" width="12" height="54" fill="#C8CFD9"/>` +
+        `<rect x="54" y="21" width="112" height="10" fill="#FFFFFF" opacity=".1"/>` +
+        (inStudio ? '' : `<text x="110" y="92" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="9.5">${esc(code)}</text>`);
       return { w: W, h: H, svg: s };
     }
-    let s = `<line x1="14" y1="48" x2="64" y2="48" stroke="url(#hw-metal-h)" stroke-width="5.5" stroke-linecap="round"/>` +
-      `<line x1="156" y1="48" x2="206" y2="48" stroke="url(#hw-metal-h)" stroke-width="5.5" stroke-linecap="round"/>` +
-      (isGlass
-        ? `<rect x="62" y="28" width="96" height="40" rx="18" fill="#E87C38" opacity=".88" stroke="#9C4312" stroke-width="1.3"/>` +
-          `<path d="M144 28 H146 a18 18 0 0 1 12 20 a18 18 0 0 1 -12 20 H144 Z" fill="#17191E"/>` +
-          `<path d="M74 35 H144" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity=".38"/>`
-        : `<rect x="62" y="26" width="96" height="44" rx="8" fill="url(#hw-ic)" stroke="#484E5A" stroke-width="1.3"/>` +
-          `<path d="M144 26 H150 a8 8 0 0 1 8 22 a8 8 0 0 1 -8 22 H144 Z" fill="#D5DBE4"/>` +
-          `<text x="100" y="53" text-anchor="middle" fill="#D5DBE4" font-family="monospace" font-size="11" font-weight="700">${esc(code)}</text>`) +
+    if (isGlass) {
+      // DO-35 glass (1N4148/zener): slim capsule ~3.7×Ø with LONG thin leads, black cathode ring ~15% from the
+      // cathode end, faint internal die + bond wire visible through the glass (photo audit)
+      let s = `<line x1="14" y1="48" x2="86" y2="48" stroke="url(#hw-metal-h)" stroke-width="2.5" stroke-linecap="round"/>` +
+        `<line x1="134" y1="48" x2="206" y2="48" stroke="url(#hw-metal-h)" stroke-width="2.5" stroke-linecap="round"/>` +
+        `<rect x="84" y="35" width="52" height="26" rx="13" fill="#D98A4A" opacity=".85" stroke="#9C4312" stroke-width="1.1"/>` +
+        `<rect x="102" y="43" width="14" height="10" rx="2" fill="#8A4A2B" opacity=".55"/>` +
+        `<path d="M102 48 L92 48 M116 48 L128 48" stroke="#B98A5A" stroke-width="1.4"/>` +
+        `<rect x="124" y="35" width="5" height="26" fill="#17191E"/>` +
+        `<path d="M90 41 H128" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" opacity=".45"/>` +
+        (inStudio ? '' : `<text x="110" y="88" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="9">A (+) ──▷|── K (−) · ${esc(code)}</text>`);
+      return { w: W, h: H, svg: s };
+    }
+    // DO-41 black plastic (1N400x/UF): silver cathode band as a full-width rect inside the right end, thinner leads
+    let s = `<line x1="14" y1="48" x2="64" y2="48" stroke="url(#hw-metal-h)" stroke-width="3.5" stroke-linecap="round"/>` +
+      `<line x1="156" y1="48" x2="206" y2="48" stroke="url(#hw-metal-h)" stroke-width="3.5" stroke-linecap="round"/>` +
+      `<rect x="62" y="26" width="96" height="44" rx="8" fill="url(#hw-ic)" stroke="#484E5A" stroke-width="1.3"/>` +
+      `<rect x="140" y="26" width="16" height="44" fill="#C8CFD9"/>` +
+      `<text x="98" y="53" text-anchor="middle" fill="#D5DBE4" font-family="monospace" font-size="11" font-weight="700">${esc(code)}</text>` +
       (inStudio ? '' : `<text x="110" y="88" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="9">A (+) ──▷|── K (−) · ${esc(code)}</text>`);
     return { w: W, h: H, svg: s };
   }
@@ -2796,42 +2894,47 @@ function buildHardwareCanvas(c, live = {}) {
     const isSot23 = /sot-23/i.test(String(pkg || '').split('/')[0]) || (/sot-23/i.test(slug) && !/to-92/i.test(String(pkg || '').split('/')[0]));
     const lbl = slug === 'lm7805' ? 'L7805CV' : slug === 'ds18b20' ? 'DS18B20' : slug === 'tl431' ? 'TL431' : (slug === 'a3144-hall' || /hall/.test(slug)) ? 'A3144' : (specVal(c, 'device') || '2N2222');
     if (isSot23) {
+      // Real SOT-23: short gull leads with bent feet, pin-1 dot, tiny 1-3 char laser code (never the full number in bold)
       const W = 156, H = 122;
-      let s = `<rect x="68" y="14" width="20" height="22" fill="url(#hw-metal-h)"/>` +
-        `<rect x="38" y="82" width="20" height="22" fill="url(#hw-metal-h)"/><rect x="98" y="82" width="20" height="22" fill="url(#hw-metal-h)"/>` +
-        `<rect x="28" y="34" width="100" height="50" rx="5" fill="url(#hw-ic)" stroke="#4D5462" stroke-width="1.3"/>` +
-        `<text x="78" y="64" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="13" font-weight="800">${esc(lbl)}</text>`;
+      const mark = specVal(c, 'marking') || specVal(c, 'code') || '';
+      let s = `<path d="M68 36 V18 H88 V36" fill="none" stroke="url(#hw-metal-v)" stroke-width="7"/>` +
+        `<path d="M38 82 V102 H58 V82 M98 82 V102 H118 V82" fill="none" stroke="url(#hw-metal-v)" stroke-width="7"/>` +
+        `<rect x="28" y="36" width="100" height="48" rx="5" fill="url(#hw-ic)" stroke="#4D5462" stroke-width="1.3"/>` +
+        `<circle cx="38" cy="46" r="2.6" fill="#0B0D12"/>` +
+        (mark ? `<text x="84" y="66" text-anchor="middle" fill="#9AA3B2" font-family="monospace" font-size="10" font-weight="700" opacity=".75">${esc(mark)}</text>` : '') +
+        (!inStudio && !mark ? `<text x="78" y="112" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="9">${esc(lbl)}</text>` : '');
       return { w: W, h: H, svg: s };
     }
     if (isTo220) {
+      // Device-correct etch + leg labels (was hard-coded L7805CV/IN-GND-OUT on EVERY TO-220 part!)
       const W = 148, H = 186;
+      const isReg220 = slug === 'lm7805';
+      const leg220 = isReg220 ? ['IN', 'GND', 'OUT'] : /irf|mosfet|2n7000|bs170/i.test(slug + ' ' + lbl) ? ['G', 'D', 'S'] : ['B', 'C', 'E'];
       let s = `<rect x="36" y="8" width="76" height="44" rx="5" fill="url(#hw-metal-h)" stroke="#626A78" stroke-width="1.3"/>` +
         `<circle cx="74" cy="28" r="11" fill="#171A21" stroke="#626A78" stroke-width="1.2"/>` +
         `<rect x="30" y="50" width="88" height="72" rx="4" fill="url(#hw-ic)" stroke="#484E5A" stroke-width="1.3"/>` +
-        // Laser etch: small LOW-CONTRAST GREY lines left-aligned (never bold white centre text); tab stays blank
-        `<text x="38" y="72" fill="#9AA3B2" font-family="monospace" font-size="8" font-weight="600">L7805ACV</text>` +
-        `<text x="38" y="84" fill="#9AA3B2" font-family="monospace" font-size="6.5">GK1M6 VW</text>` +
-        `<text x="38" y="95" fill="#9AA3B2" font-family="monospace" font-size="6.5">CHN D37</text>` +
-        `<circle cx="42" cy="108" r="4" fill="none" stroke="#9AA3B2" stroke-width="0.9"/><text x="42" y="110.5" text-anchor="middle" fill="#9AA3B2" font-family="monospace" font-size="4.5">e3</text>` +
-        // Wide stamped leg shoulders (top third), then IN/GND/OUT leg labels — GND is the tab (the classic trap)
-        `<rect x="41" y="122" width="13" height="18" fill="url(#hw-metal-v)"/><rect x="67" y="122" width="13" height="18" fill="url(#hw-metal-v)"/><rect x="93" y="122" width="13" height="18" fill="url(#hw-metal-v)"/>` +
-        `<rect x="44" y="138" width="7" height="38" fill="url(#hw-metal-v)"/><rect x="70" y="138" width="7" height="38" fill="url(#hw-metal-v)"/><rect x="96" y="138" width="7" height="38" fill="url(#hw-metal-v)"/>` +
-        (!inStudio ? `<text x="47" y="184" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="8" font-weight="800">IN</text><text x="73" y="184" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="8" font-weight="800">GND</text><text x="99" y="184" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="8" font-weight="800">OUT</text>` : '');
+        `<text x="38" y="72" fill="#9AA3B2" font-family="monospace" font-size="8" font-weight="600">${esc(lbl)}</text>` +
+        `<text x="38" y="84" fill="#9AA3B2" font-family="monospace" font-size="6.5">${esc(specVal(c, 'lot code') || '24C7')}</text>` +
+        (isReg220
+          ? `<text x="38" y="95" fill="#9AA3B2" font-family="monospace" font-size="6.5">CHN D37</text>` +
+            `<circle cx="42" cy="108" r="4" fill="none" stroke="#9AA3B2" stroke-width="0.9"/><text x="42" y="110.5" text-anchor="middle" fill="#9AA3B2" font-family="monospace" font-size="4.5">e3</text>`
+          : '') +
+        `<rect x="41" y="122" width="13" height="11" fill="url(#hw-metal-v)"/><rect x="67" y="122" width="13" height="11" fill="url(#hw-metal-v)"/><rect x="93" y="122" width="13" height="11" fill="url(#hw-metal-v)"/>` +
+        `<rect x="44" y="131" width="7" height="45" fill="url(#hw-metal-v)"/><rect x="70" y="131" width="7" height="45" fill="url(#hw-metal-v)"/><rect x="96" y="131" width="7" height="45" fill="url(#hw-metal-v)"/>` +
+        (!inStudio ? leg220.map((t, i) => `<text x="${47 + i * 26}" y="184" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="8" font-weight="800">${t}</text>`).join('') : '');
       return { w: W, h: H, svg: s };
     }
     const W = 148, H = 172;
-    const legLbl = (slug === 'a3144-hall' || /hall/.test(slug)) ? ['VCC', 'GND', 'OUT'] : slug === 'ds18b20' ? ['GND', 'DQ', 'VDD'] : slug === 'tl431' ? ['K', 'A', 'REF'] : /^transistor-2n/.test(slug) ? ['E', 'B', 'C'] : null; // A3144 TO-92SUA flat-face L→R: VCC GND OUT (Allegro)
-    // DS18B20 is a FLAT slab with long thin legs (CU air audit) — not the domed TO-92 outline.
-    const isSlab = slug === 'a3144-hall' || /hall/.test(slug) || slug === 'ds18b20';
+    const legLbl = /2n7000|bs170/.test(slug) ? ['G', 'D', 'S'] : /bc5(47|48|56|57)/.test(slug) ? ['E', 'C', 'B'] : (slug === 'a3144-hall' || /hall/.test(slug)) ? ['VCC', 'GND', 'OUT'] : slug === 'ds18b20' ? ['GND', 'DQ', 'VDD'] : slug === 'tl431' ? ['K', 'A', 'REF'] : /^transistor-2n/.test(slug) ? ['E', 'B', 'C'] : null; // per-family TO-92 pin order (flat face, L→R)
+    // ALL TO-92 front elevations are FLAT slabs (2N2222A photo) — the old domed "tombstone" was the side profile.
     const slabY = slug === 'ds18b20' ? 26 : 36, slabH = slug === 'ds18b20' ? 58 : 66;
     const legY = slug === 'ds18b20' ? 84 : 102, legH = slug === 'ds18b20' ? 66 : 48;
-    let s = `<rect x="46" y="${legY}" width="6" height="${legH}" fill="url(#hw-metal-v)"/><rect x="71" y="${legY}" width="6" height="${legH}" fill="url(#hw-metal-v)"/><rect x="96" y="${legY}" width="6" height="${legH}" fill="url(#hw-metal-v)"/>` +
-      (isSlab
-        ? `<rect x="34" y="${slabY}" width="80" height="${slabH}" rx="7" fill="url(#hw-ic)" stroke="#4C5362" stroke-width="1.4"/><rect x="40" y="${slabY + 6}" width="68" height="10" rx="3" fill="#FFFFFF" opacity=".07"/>`
-        : `<path d="M42 102 V52 Q42 38 58 38 H90 Q106 38 106 52 V102 Z" fill="url(#hw-ic)" stroke="#4C5362" stroke-width="1.4"/>`) +
-      `<text x="74" y="${slabY + Math.round(slabH * 0.62)}" text-anchor="middle" fill="#9AA3B2" font-family="monospace" font-size="10" font-weight="800" opacity=".6">${esc(lbl)}</text>` +
-      `<text x="74" y="${slabY + Math.round(slabH * 0.62) + 15}" text-anchor="middle" fill="#8C94A3" font-family="monospace" font-size="8">${slug === 'ds18b20' ? 'TO-92' : isSlab ? 'TO-92SUA' : 'TO-92'}</text>` +
-      (legLbl && !inStudio ? legLbl.map((t, i) => `<text x="${49 + i * 25}" y="162" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="8" font-weight="700">${t}</text>`).join('') : '');
+    let s = `<rect x="49" y="${legY}" width="5" height="${legH}" fill="url(#hw-metal-v)"/><rect x="71" y="${legY}" width="5" height="${legH}" fill="url(#hw-metal-v)"/><rect x="93" y="${legY}" width="5" height="${legH}" fill="url(#hw-metal-v)"/>` +
+      `<rect x="34" y="${slabY}" width="80" height="${slabH}" rx="7" fill="url(#hw-ic)" stroke="#4C5362" stroke-width="1.4"/><rect x="40" y="${slabY + 6}" width="68" height="10" rx="3" fill="#FFFFFF" opacity=".07"/>` +
+      `<circle cx="44" cy="${slabY + 10}" r="2.2" fill="#0B0D12"/>` +
+      `<text x="74" y="${slabY + Math.round(slabH * 0.55)}" text-anchor="middle" fill="#9AA3B2" font-family="monospace" font-size="10" font-weight="800" opacity=".6">${esc(lbl)}</text>` +
+      `<text x="74" y="${slabY + Math.round(slabH * 0.55) + 14}" text-anchor="middle" fill="#8C94A3" font-family="monospace" font-size="7.5" opacity=".8">${esc(specVal(c, 'lot code') || 'A2417')}</text>` +
+      (legLbl && !inStudio ? legLbl.map((t, i) => `<text x="${51.5 + i * 22}" y="162" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="8" font-weight="700">${t}</text>`).join('') : '');
     return { w: W, h: H, svg: s };
   }
 
