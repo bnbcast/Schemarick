@@ -19,20 +19,20 @@
 
   /* Per-board pin-role map (mirrors Studio.jsx) */
   var ROLES = {
-    'arduino-uno': { a0: 'A0', a1: 'A1', d2: 'D2', d5: 'D5', d6: 'D6', d7: 'D7', d8: 'D8', d9: 'D9', d10: 'D10', d11: 'D11', d13: 'D13', sda: 'A4', scl: 'A5' },
-    'arduino-nano': { a0: 'A0', a1: 'A1', d2: 'D2', d3: 'D3', d5: 'D5', d6: 'D6', d9: 'D9', d10: 'D10', d11: 'D11', d13: 'D13', sda: 'A4', scl: 'A5' },
-    'arduino-nano-every': { a0: 'A0', a1: 'A1', d2: 'D2', d3: 'D3', d5: 'D5', d6: 'D6', d9: 'D9', d10: 'D10', d11: 'D11', d13: 'D13', sda: 'A4', scl: 'A5' },
-    'esp32-devkit': { a0: 'GPIO36', a1: 'GPIO39', a2: 'GPIO34', a3: 'GPIO35', a4: 'GPIO32', a5: 'GPIO33', d2: 'GPIO4', d5: 'GPIO18', d6: 'GPIO19', d7: 'GPIO21', d8: 'GPIO22', d9: 'GPIO23', d10: 'GPIO13', d11: 'GPIO14', d13: 'GPIO2', sda: 'GPIO21', scl: 'GPIO22' },
-    'nodemcu-esp8266': { a0: 'A0', d2: 'D2', d5: 'D5', d6: 'D6', d7: 'D7', d8: 'D8', d13: 'D4', sda: 'D2', scl: 'D1' },
-    'pi-pico': { a0: 'GP26', a1: 'GP27', a2: 'GP28', d2: 'GP0', d5: 'GP14', d6: 'GP15', d7: 'GP16', sda: 'GP4', scl: 'GP5' },
-    'pi-pico-w': { a0: 'GP26', a1: 'GP27', a2: 'GP28', d2: 'GP0', d5: 'GP14', d6: 'GP15', d7: 'GP16', sda: 'GP4', scl: 'GP5' },
-    'pi-pico-2': { a0: 'GP26', a1: 'GP27', a2: 'GP28', d2: 'GP0', d5: 'GP14', d6: 'GP15', d7: 'GP16', sda: 'GP4', scl: 'GP5' },
-    'pi-pico-2-w': { a0: 'GP26', a1: 'GP27', a2: 'GP28', d2: 'GP0', d5: 'GP14', d6: 'GP15', d7: 'GP16', sda: 'GP4', scl: 'GP5' },
-    'arduino-uno-r4-wifi': { a0: 'A0', a1: 'A1', d2: 'D2', d5: 'D5', d6: 'D6', d7: 'D7', d8: 'D8', d9: 'D9', d10: 'D10', d11: 'D11', d13: 'D13', sda: 'A4', scl: 'A5' },
-    'arduino-uno-r4-minima': { a0: 'A0', a1: 'A1', d2: 'D2', d5: 'D5', d6: 'D6', d7: 'D7', d8: 'D8', d9: 'D9', d10: 'D10', d11: 'D11', d13: 'D13', sda: 'A4', scl: 'A5' },
-    'arduino-mega-2560': { a0: 'A0', a1: 'A1', d2: 'D2', d3: 'D3', d4: 'D4', d5: 'D5', d6: 'D6', d7: 'D7', d8: 'D8', d9: 'D9', d10: 'D10', d11: 'D11', d12: 'D12', d13: 'D13', sda: 'SDA', scl: 'SCL' },
-    'teensy-40': { a0: '14', a1: '15', d13: '13', sda: '18', scl: '17' },
-    'stm32-bluepill': { a0: 'PA0', a1: 'PB1', a2: 'PA2', a3: 'PA3', a4: 'PA4', a5: 'PA5', d13: 'PC13', sda: 'PB7', scl: 'PB6' },
+    'arduino-uno': { a0: 'A0', a1: 'A1', d2: 'D2', d5: 'D5', d6: 'D6', d7: 'D7', d8: 'D8', d9: 'D9', d10: 'D10', d11: 'D11', d13: 'D13', sda: 'A4', scl: 'A5', sck: 'D13', miso: 'D12', mosi: 'D11', ss: 'D10' },
+    'arduino-nano': { a0: 'A0', a1: 'A1', d2: 'D2', d3: 'D3', d5: 'D5', d6: 'D6', d9: 'D9', d10: 'D10', d11: 'D11', d13: 'D13', sda: 'A4', scl: 'A5', sck: 'D13', miso: 'D12', mosi: 'D11', ss: 'D10' },
+    'arduino-nano-every': { a0: 'A0', a1: 'A1', d2: 'D2', d3: 'D3', d5: 'D5', d6: 'D6', d9: 'D9', d10: 'D10', d11: 'D11', d13: 'D13', sda: 'A4', scl: 'A5', sck: 'D13', miso: 'D12', mosi: 'D11', ss: 'D10' },
+    'esp32-devkit': { a0: 'GPIO36', a1: 'GPIO39', a2: 'GPIO34', a3: 'GPIO35', a4: 'GPIO32', a5: 'GPIO33', d2: 'GPIO4', d5: 'GPIO18', d6: 'GPIO19', d7: 'GPIO21', d8: 'GPIO22', d9: 'GPIO23', d10: 'GPIO13', d11: 'GPIO14', d13: 'GPIO2', sda: 'GPIO21', scl: 'GPIO22', sck: 'GPIO18', miso: 'GPIO19', mosi: 'GPIO23', ss: 'GPIO5' },
+    'nodemcu-esp8266': { a0: 'A0', d2: 'D2', d5: 'D5', d6: 'D6', d7: 'D7', d8: 'D8', d13: 'D4', sda: 'D2', scl: 'D1', sck: 'D5', miso: 'D6', mosi: 'D7', ss: 'D8' },
+    'pi-pico': { a0: 'GP26', a1: 'GP27', a2: 'GP28', d2: 'GP0', d5: 'GP14', d6: 'GP15', d7: 'GP16', sda: 'GP4', scl: 'GP5', sck: 'GP18', miso: 'GP16', mosi: 'GP19', ss: 'GP17' },
+    'pi-pico-w': { a0: 'GP26', a1: 'GP27', a2: 'GP28', d2: 'GP0', d5: 'GP14', d6: 'GP15', d7: 'GP16', sda: 'GP4', scl: 'GP5', sck: 'GP18', miso: 'GP16', mosi: 'GP19', ss: 'GP17' },
+    'pi-pico-2': { a0: 'GP26', a1: 'GP27', a2: 'GP28', d2: 'GP0', d5: 'GP14', d6: 'GP15', d7: 'GP16', sda: 'GP4', scl: 'GP5', sck: 'GP18', miso: 'GP16', mosi: 'GP19', ss: 'GP17' },
+    'pi-pico-2-w': { a0: 'GP26', a1: 'GP27', a2: 'GP28', d2: 'GP0', d5: 'GP14', d6: 'GP15', d7: 'GP16', sda: 'GP4', scl: 'GP5', sck: 'GP18', miso: 'GP16', mosi: 'GP19', ss: 'GP17' },
+    'arduino-uno-r4-wifi': { a0: 'A0', a1: 'A1', d2: 'D2', d5: 'D5', d6: 'D6', d7: 'D7', d8: 'D8', d9: 'D9', d10: 'D10', d11: 'D11', d13: 'D13', sda: 'A4', scl: 'A5', sck: 'D13', miso: 'D12', mosi: 'D11', ss: 'D10' },
+    'arduino-uno-r4-minima': { a0: 'A0', a1: 'A1', d2: 'D2', d5: 'D5', d6: 'D6', d7: 'D7', d8: 'D8', d9: 'D9', d10: 'D10', d11: 'D11', d13: 'D13', sda: 'A4', scl: 'A5', sck: 'D13', miso: 'D12', mosi: 'D11', ss: 'D10' },
+    'arduino-mega-2560': { a0: 'A0', a1: 'A1', d2: 'D2', d3: 'D3', d4: 'D4', d5: 'D5', d6: 'D6', d7: 'D7', d8: 'D8', d9: 'D9', d10: 'D10', d11: 'D11', d12: 'D12', d13: 'D13', sda: 'SDA', scl: 'SCL', sck: 'D52', miso: 'D50', mosi: 'D51', ss: 'D53' },
+    'teensy-40': { a0: '14', a1: '15', d13: '13', sda: '18', scl: '17', sck: '13', miso: '12', mosi: '11', ss: '10' },
+    'stm32-bluepill': { a0: 'PA0', a1: 'PB1', a2: 'PA2', a3: 'PA3', a4: 'PA4', a5: 'PA5', d13: 'PC13', sda: 'PB7', scl: 'PB6', sck: 'PA5', miso: 'PA6', mosi: 'PA7', ss: 'PA4' },
     'esp32-s3-devkitc': { a0: 'GPIO1', a1: 'GPIO2', a2: 'GPIO3', a3: 'GPIO4', a4: 'GPIO5', a5: 'GPIO6', d2: 'GPIO21', d5: 'GPIO18', d6: 'GPIO17', d7: 'GPIO16', d8: 'GPIO15', d9: 'GPIO42', d10: 'GPIO38', d11: 'GPIO37', d13: 'GPIO13', sda: 'GPIO8', scl: 'GPIO9' }, // S3 ADC1 = GPIO1-10 (was classic-ESP32 GPIO36/34)
     'bbc-microbit': { a0: 'P0', a1: 'P1', a2: 'P2', d2: 'P2', d5: 'P5', d6: 'P6', d7: 'P7', d8: 'P8', d9: 'P9', d10: 'P10', d11: 'P11', d13: 'P13', sda: 'P19', scl: 'P20' },
     'esp32-c3-supermini': { a0: 'GPIO0', a1: 'GPIO1', a2: 'GPIO2', a3: 'GPIO3', d2: 'GPIO2', d5: 'GPIO5', d6: 'GPIO6', d7: 'GPIO7', d8: 'GPIO8', d10: 'GPIO10', sda: 'GPIO8', scl: 'GPIO9' },
@@ -339,6 +339,97 @@ function buildNetsFresh(st) {
       }
       return out;
     }
+    // SPI slaves (MAX31855 thermocouple / MCP3008 ADC / MAX31865 PT100): matched on SCK+MISO nets
+    // (+MOSI/CS when the controller exposes those role pins), power-gated like the I2C bus. CS level
+    // is read from the device CS net each transfer: high = deselected (frame resets, MISO floats 0xFF),
+    // low or unwired = selected (tying CS to GND is the standard single-slave hookup).
+    function findSpiDevice() {
+      const c = ctx(); if (!c || !st.nets) return null;
+      const sckP = rolePin(inst, 'sck'), misoP = rolePin(inst, 'miso'), mosiP = rolePin(inst, 'mosi'), ssP = rolePin(inst, 'ss');
+      if (!sckP || !misoP) return null;
+      const sckN = st.nets.netOf(inst.id, sckP), misoN = st.nets.netOf(inst.id, misoP);
+      const mosiN = mosiP ? st.nets.netOf(inst.id, mosiP) : -1;
+      const ssN2 = ssP ? st.nets.netOf(inst.id, ssP) : -1;
+      if (sckN < 0 || misoN < 0) return null;
+      for (const i of st.instances) {
+        const eff = compDef(i.slug).c.familySlug || i.slug;
+        let kind = null, csPin = 'CS', sckPin, misoPin, mosiPin = null;
+        if (eff === 'max31855') { kind = eff; sckPin = 'SCK'; misoPin = 'SO'; }
+        else if (eff === 'mcp3008-adc') { kind = eff; sckPin = 'CLK'; misoPin = 'DOUT'; mosiPin = 'DIN'; }
+        else if (eff === 'max31865-pt100') { kind = eff; sckPin = 'SCLK'; misoPin = 'SDO'; mosiPin = 'SDI'; }
+        else continue;
+        if (st.nets.netOf(i.id, sckPin) !== sckN || st.nets.netOf(i.id, misoPin) !== misoN) continue;
+        if (mosiPin && mosiN >= 0 && st.nets.netOf(i.id, mosiPin) !== mosiN) continue;
+        if (ssN2 >= 0 && st.nets.netOf(i.id, csPin) !== ssN2) continue;
+        const pw = ['VDD', 'VCC', 'VIN', '5V', '3V3'].some((ppId) => compDef(i.slug).pins.some((pp) => pp.id === ppId) && (c.netVolts(i.id, ppId) || 0) > 1.8);
+        if (!pw) return { dev: i, kind, csPin, dead: true }; // bus-matched but unpowered: MISO floats high (0xFF), distinct from no-slave echo below
+        return { dev: i, kind, csPin };
+      }
+      return null;
+    }
+    function spiState(dev) { dev.state = dev.state || {}; if (!dev.state._spi) dev.state._spi = { nbytes: 0, phase: 'seek', sgl: 1, ch: 0, chLeft: 0, outBits: [], outIdx: 0, regs: { 0x00: 0x0C }, regsPtr: 0 }; return dev.state._spi; }
+    function spiTransfer(b) {
+      const hit = findSpiDevice(); if (!hit) return b & 255; // no slave on the bus: echo (stub contract CK8 relies on; MOSI-only displays write through it)
+      if (hit.dead) return 0xFF;
+      const dev = hit.dev, s = spiState(dev), c = ctx();
+      const csV = c ? c.netVolts(dev.id, hit.csPin) : null;
+      const selected = csV == null || csV < 1.0;
+      if (!selected) { s.nbytes = 0; s.phase = 'seek'; s.outBits = []; s.outIdx = 0; return 0xFF; }
+      b &= 255;
+      if (hit.kind === 'max31855') {
+        // 32-bit frame: D31..D18 thermocouple (0.25C/LSB signed), D16 fault, D15..D4 internal (0.0625C/LSB)
+        const tc14 = Math.max(-8192, Math.min(8191, Math.round((+dev.params.tempC || 24) * 4))) & 0x3FFF;
+        const int12 = 400 & 0xFFF; // internal junction 25.0C
+        const frame = [(tc14 >> 6) & 255, ((tc14 & 63) << 2), (int12 >> 4) & 255, ((int12 & 15) << 4)];
+        const resp = s.nbytes < 4 ? frame[s.nbytes] : 0xFF;
+        s.nbytes = (s.nbytes + 1) % 4;
+        return resp;
+      }
+      if (hit.kind === 'max31865-pt100') {
+        let resp;
+        if (s.nbytes === 0) { s.regsPtr = b; resp = 0xFF; }
+        else if (s.regsPtr & 0x80) { s.regs[s.regsPtr & 0x7F] = b; resp = 0xFF; }
+        else {
+          const r = s.regsPtr & 0x7F;
+          if (r === 0x01 || r === 0x02) {
+            const T = +dev.params.tempC || 25;
+            const R = 100 * (1 + 0.00385 * T - 5.775e-7 * T * (T - 100)); // Callendar-Van Dyke PT100
+            const code = Math.max(0, Math.min(32767, Math.round(R / 430 * 32768)));
+            const v16 = code << 1;
+            resp = r === 0x01 ? (v16 >> 8) & 255 : v16 & 255;
+          } else resp = s.regs[r] ?? 0;
+        }
+        const wasAddr = s.nbytes === 0;
+        s.nbytes++;
+        if (!wasAddr) s.regsPtr = (s.regsPtr & 0x80) ? (0x80 | (((s.regsPtr & 0x7F) + 1) & 127)) : ((s.regsPtr + 1) & 127); // pointer advances after DATA bytes, not the address byte
+        return resp & 255;
+      }
+      // MCP3008 bit stream: seek start bit, SGL/DIFF, D2..D0, then null + B9..B0 on MISO
+      let respB = 0;
+      for (let k = 7; k >= 0; k--) {
+        const bit = (b >> k) & 1;
+        let mbit = 0;
+        if (s.phase === 'seek') { if (bit) s.phase = 'sgl'; }
+        else if (s.phase === 'sgl') { s.sgl = bit; s.phase = 'ch'; s.chLeft = 3; s.ch = 0; }
+        else if (s.phase === 'ch') {
+          s.ch = (s.ch << 1) | bit;
+          if (--s.chLeft <= 0) {
+            const vrefV = (() => { const vr = c ? c.netVolts(dev.id, 'VREF') : null; const vd = c ? c.netVolts(dev.id, 'VDD') : null; return vr != null && vr > 0.5 ? vr : vd != null && vd > 0.5 ? vd : 5; })();
+            let vin = null;
+            if (s.sgl) vin = c ? c.netVolts(dev.id, 'CH' + s.ch) : null;
+            else { const base = s.ch & 6, vp = c ? c.netVolts(dev.id, 'CH' + base) : null, vn = c ? c.netVolts(dev.id, 'CH' + (base + 1)) : null; vin = vp != null && vn != null ? vp - vn : null; }
+            const code = vin == null ? 0 : Math.max(0, Math.min(1023, Math.round(vin / vrefV * 1023)));
+            s.outBits = [0]; for (let kk = 9; kk >= 0; kk--) s.outBits.push((code >> kk) & 1);
+            s.outIdx = 0; s.phase = 'out';
+            dev.state.ch = s.ch; dev.state.code = code;
+          }
+        } else if (s.phase === 'out') { mbit = s.outIdx < s.outBits.length ? s.outBits[s.outIdx++] : 0; }
+        respB = (respB << 1) | mbit;
+      }
+      s.nbytes++;
+      return respB;
+    }
+    function spiTransfer16(v) { const hi = spiTransfer((+v >> 8) & 255); const lo = spiTransfer(+v & 255); return ((hi & 255) << 8) | (lo & 255); }
     function setDisp(lines) { st.instances.forEach((i) => { const b = compDef(i.slug).c.sim.behavior; if (b === 'oled' || b === 'lcd') { i._sketchLines = (lines || []).slice(0, 8).map(String); i.state = i.state || {}; i.state.lines = i._sketchLines; if (b === 'lcd') i.params.line1 = i._sketchLines[0] || ''; } }); }
     return {
       pinMode: (pin, mode) => { (inst._pinModes = inst._pinModes || {})[Math.round(+pin || 0)] = +mode || 0; },
@@ -378,6 +469,7 @@ function buildNetsFresh(st) {
       setDisplayLines: (lines) => setDisp(lines),
       i2cSend: (addr, bytes) => { const txt = (bytes || []).filter((b) => b >= 32 && b < 127).map((b) => String.fromCharCode(b)).join(''); if (txt && addr >= 0x20 && addr <= 0x3f) setDisp([txt]); },
       i2cWrite: i2cWriteDev, i2cRead: i2cReadDev,
+      spiTransfer, spiTransfer16,
       tempC: () => { const c = ctx(); const pwOf = (i) => !c || ['VDD', 'VCC', 'VIN', '5V', '3V3'].some((ppId) => compDef(i.slug).pins.some((pp) => pp.id === ppId) && (c.netVolts(i.id, ppId) || 0) > 1.8); const sen = st.instances.find((i) => compDef(i.slug).c.sim.behavior === 'sensor-env' && pwOf(i)) || st.instances.find((i) => compDef(i.slug).c.sim.behavior === 'sensor-env'); return sen && sen.params.tempC != null ? sen.params.tempC : 24; }, // prefer a powered env sensor; ambient 24 fallback only when none
       stepperStep: (steps) => { const sInst = st.instances.find((i) => compDef(i.slug).c.sim.behavior === 'stepper'); if (!sInst) return; sInst.state = sInst.state || {}; const per = /nema17/.test(sInst.slug) ? 1.8 : 360 / 2048; sInst.state.rot = (((sInst.state.rot || 0) + (+steps || 0) * per) % 360 + 360) % 360; },
       stripShow: (pixels, brightness) => { const sInst = st.instances.find((i) => compDef(i.slug).c.sim.behavior === 'ws2812' || /strip/.test(i.slug)); if (!sInst || !pixels || !pixels.length) return; const c0 = pixels[0] || { r: 255, g: 0, b: 0 }; const mx = Math.max(c0.r, c0.g, c0.b), mn = Math.min(c0.r, c0.g, c0.b), dd = mx - mn; let hh = 0; if (dd) { if (mx === c0.r) hh = ((c0.g - c0.b) / dd) % 6; else if (mx === c0.g) hh = (c0.b - c0.r) / dd + 2; else hh = (c0.r - c0.g) / dd + 4; hh *= 60; if (hh < 0) hh += 360; } sInst.params = sInst.params || {}; sInst.params.hue = Math.round(hh); if (brightness != null) sInst.params.brightness = brightness; }
@@ -495,6 +587,7 @@ function buildNetsFresh(st) {
           if (beh === 'boost') evalConverter(inst, setWork, true);
           if (beh === 'pcf8574') evalPCF8574(inst, setWork);
           if (beh === 'io-expander') evalMCP23017(inst, setWork);
+          { const effSpi = compDef(inst.slug).c.familySlug || inst.slug; if (effSpi === 'max31855' || effSpi === 'max31865-pt100' || effSpi === 'mcp3008-adc') evalSpiFrameReset(inst); }
           if (beh === 'motor') evalMotorDriver(inst, setWork);
           if (beh === 'shift') evalShift595(inst, setWork);
           if (beh === 'shift-in') evalShift165(inst, setWork);
@@ -582,6 +675,15 @@ function buildNetsFresh(st) {
       const inV = netVolts(inst.id, 'VIN');
       if (inV != null) setFn(inst.id, 'VOUT', inV >= 4.4 ? 3.3 : Math.max(0, inV - 1.1));
       inst.state.outV = inV == null ? null : (inV >= 4.4 ? 3.3 : Math.max(0, inV - 1.1));
+    }
+    // SPI frame state resets on the CS falling edge (hardware behavior), tracked per tick in phase 1 —
+    // a transfer while CS is high is not required for the reset to happen.
+    function evalSpiFrameReset(inst) {
+      const s = inst.state._spi; if (!s) return;
+      const cs = netVolts(inst.id, 'CS');
+      const hi = cs != null && cs > 1.8;
+      if (inst._csHi && !hi) { s.nbytes = 0; s.phase = 'seek'; s.outBits = []; s.outIdx = 0; }
+      inst._csHi = hi;
     }
     // PCF8574 quasi-bidirectional pins: latch-0 sinks hard to GND (phase-1 fixed 0); latch-1 is a weak
     // pull-up (no fixed drive — external drivers win, matching the datasheet read semantics).
@@ -1011,6 +1113,9 @@ function buildNetsFresh(st) {
         const aE = Math.trunc(+inst.params.addr || 0) & 255;
         inst.state.byte = sE ? (sE.mem[aE] & 255) : Math.trunc(+inst.params.storedByte || 0) & 255;
         inst.state.writes = inst.state._eepromWrites || 0;
+      } else if (inst.slug === 'mcp3008-adc') {
+        // state.ch/code are latched at sample time by spiTransfer; power flag for HUD honesty
+        inst.state.poweredSpi = (V('VDD') || 0) > 1.8;
       } else if (beh === 'sensor-distance') {
         // Power-gated for every ranging family (HC-SR04 VCC, VL53 VIN, TFmini VCC, JSN VCC): unpowered → cm null (HUD 'no echo/no return', pulseIn 0). Ultrasonic-mode cm is recomputed identically here.
         const hasPinD = (pid) => compDef(inst.slug).pins.some((p) => p.id === pid);

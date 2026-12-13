@@ -577,8 +577,8 @@
     };
     var spi = {
       begin: function () {}, beginTransaction: function () {}, endTransaction: function () {},
-      transfer: function (v) { if (Array.isArray(v)) return v; return Math.trunc(+v || 0) & 255; },
-      transfer16: function (v) { return Math.trunc(+v || 0); },
+      transfer: function (v) { if (Array.isArray(v)) return v.map(function (x) { return api.spiTransfer ? api.spiTransfer(x) & 255 : Math.trunc(+x || 0) & 255; }); return api.spiTransfer ? api.spiTransfer(v) & 255 : Math.trunc(+v || 0) & 255; },
+      transfer16: function (v) { return api.spiTransfer16 ? api.spiTransfer16(v) : Math.trunc(+v || 0); },
       setBitOrder: function () {}, setClockDivider: function () {}, setDataMode: function () {}
     };
     var eeprom = {
