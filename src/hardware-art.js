@@ -1160,13 +1160,14 @@ function buildHardwareCanvas(c, live = {}) {
       (!inStudio ? `<text x="20" y="106" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="11" font-weight="800">T</text><text x="220" y="106" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="11" font-weight="800">R</text>` : '');
     if (!inStudio) {
       ['VCC', 'TRIG', 'ECHO', 'GND'].forEach((pl, i) => {
-        const lx = 93 + i * 19;
+        const lx = Math.round(101 + i * 14.2);
         s += `<text x="${lx}" y="${H - 20}" text-anchor="middle" fill="#DDEBFF" font-family="sans-serif" font-size="5.5" font-weight="700" transform="rotate(90 ${lx} ${H - 20})">${pl}</text>`;
       });
     }
-    // 4 gold header pins protruding from the bottom edge with solder blobs (centred cluster, matches data pos fractions)
-    s += hdr(84, H - 8, 4, 19, false, 'male') +
-      [93, 112, 131, 150].map((bx) => `<circle cx="${bx}" cy="${H - 12}" r="2.4" fill="#C8CFD9" stroke="#7B8392" stroke-width="0.5"/>`).join('');
+    // 4 gold header pins protruding from the bottom edge with solder blobs (centred cluster, matches data pos
+    // fractions). Real HC-SR04: 2.54mm pitch on a 43mm board = .0591 of width (was pitch 19/240=.079: 34% wide).
+    s += hdr(94, H - 8, 4, 14.2, false, 'male') +
+      [101, 115, 129, 143].map((bx) => `<circle cx="${bx}" cy="${H - 12}" r="2.4" fill="#C8CFD9" stroke="#7B8392" stroke-width="0.5"/>`).join('');
     if (live.showReadout) {
       const cm = st.cm != null ? st.cm : p.distanceCm;
       s += `<rect x="82" y="84" width="76" height="20" rx="4" fill="#0F141B" opacity=".92"/><text x="120" y="98" text-anchor="middle" fill="#7DD3FF" font-family="monospace" font-size="11" font-weight="700">${cm == null ? 'no echo' : Math.round(cm) + ' cm'}</text>`;

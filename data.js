@@ -207,7 +207,7 @@
       lead: 'The **HC-SR04** measures distance by sonar: it emits a burst of 40 kHz ultrasound and times how long the echo takes to return. Range is roughly 2–400 cm with ~3 mm resolution.',
       how: 'Pulse TRIG high for ≥10 µs; the ECHO pin stays high for the round-trip time. Distance (cm) = echo_µs × 0.0343 / 2 (speed of sound ≈343 m/s). A temperature-compensated variant (JSN-SR04T) handles outdoor use.',
       wiringNote: 'ECHO outputs 5 V — divide down for 3.3 V MCUs. Soft/angled surfaces absorb or deflect the ping and report nothing (timeout).',
-      pins: [['VCC','VCC','power','5 V supply',58,90],['TRIG','TRIG','digital','Trigger input (≥10 µs pulse)',70,90],['ECHO','ECHO','digital','Echo output (pulse width = distance)',82,90],['GND','GND','power','Ground',94,90]],
+      pins: [['VCC','VCC','power','5 V supply',63,90],['TRIG','TRIG','digital','Trigger input (≥10 µs pulse)',72,90],['ECHO','ECHO','digital','Echo output (pulse width = distance)',81,90],['GND','GND','power','Ground',90,90]],
       specs: [['Range','2–400 cm'],['Resolution','~3 mm'],['Beam angle','~15°'],['Update','≥60 ms cycle recommended'],['Supply','5 V']],
       datasheet: { label: 'HC-SR04 Datasheet — SparkFun (PDF, verified)', url: 'https://cdn.sparkfun.com/datasheets/Sensors/Proximity/HCSR04.pdf' },
       sim: { behavior: 'sensor-distance', w: 150, h: 100, controls: [
@@ -1938,7 +1938,7 @@
     dipRows('ne555', 4); dipRows('sn74hc595', 8); dipRows('74hc165', 8); dipRows('l293d', 8); dipRows('24c02', 4); dipRows('mcp23017', 14); dipRows('lm358', 4); dipRows('lm393', 4);
     /* Batch 39 poster re-audit minors: dots onto drawn pad centres (TFmini JST, HC-SR04 header, VS1838B legs, varistor tips, XT60 wire ends, VL53 holes, OLED pin rects). */
     setPos('tfmini-s', [[86, 64], [97, 64], [108, 64], [119, 64]]);
-    setPos('hc-sr04', [[58, 97], [70, 97], [82, 97], [94, 97]]);
+    setPos('hc-sr04', [[63, 97], [72, 97], [81, 97], [90, 97]]); // real 2.54mm pitch on 43mm board = .0591 fraction (was .080: 34% too wide, art+data alike)
     setPos('vs1838b-ir-receiver', [[16, 79], [32, 79], [48, 79]]);
     setPos('varistor-mov', [[56, 75], [94, 75]]);
     setPos('xt60-connector', [[24, 115], [72, 115]]); // '+' = female red wire tip, '-' = male black wire tip
