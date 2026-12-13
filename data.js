@@ -1831,7 +1831,7 @@
     setPos('flame-sensor', [[53, 105], [71, 105], [89, 105], [107, 105]]); // bottom header VCC GND DO AO; art164x114 = sim
     setPos('pms5003', [[132, 36], [132, 42], [132, 47], [132, 52], [132, 57], [132, 62]]); // east JST contacts 1-6; art200x148→sim140x110
     setPos('mh-z19b', [[15, 41], [15, 51], [15, 62], [15, 73]]); // west header VCC TX RX GND; art214x96→sim120x105
-    setPos('soil-capacitive', [[47, 12], [75, 12], [103, 12]]); // top JST gold contacts GND VCC AO (art contacts y=12/290)
+    setPos('soil-capacitive', [[47, 3], [75, 3], [103, 3]]); // top JST gold contacts GND VCC AO: poster-art y=12/290 → sim y=12/290*80≈3.3 (was 12: 79px south of contacts)
     setPos('ds18b20', [[42, 90], [60, 90], [77, 90]]); // TO-92 legs GND DQ VDD (tips y=150/172); art148x172→sim120x105
     setPos('ldr', [[47, 75], [73, 72]]); // both leads exit bottom; art200x150→sim120x80 (was axial opposite edges)
     setPos('thermistor-ntc', [[5, 34], [5, 48]]); // parallel leads exit west; art180x100→sim120x80

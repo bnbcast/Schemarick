@@ -175,6 +175,8 @@ function buildNets(st) {
       const rp = rolePin(inst, roleOf(pinNum));
       const sen = st.instances.find((i) => compDef(i.slug).c.sim.behavior === 'sensor-env' && rp && ['DAT', 'SDA', 'DQ', 'SO', 'SDO'].some((dp) => st.nets.netOf(i.id, dp) >= 0 && st.nets.netOf(i.id, dp) === st.nets.netOf(inst.id, rp))); // DHT DAT, I2C SDA, DS18B20 DQ, MAX31855 SO, MAX31865 SDO
       if (!sen) return NaN;
+      const pwSen = ['VDD', 'VCC', 'VIN', '5V', '3V3'].some((ppId) => compDef(sen.slug).pins.some((pp) => pp.id === ppId) && (c.netVolts(sen.id, ppId) || 0) > 1.8);
+      if (!pwSen) return NaN; // unpowered sensor reads nothing (was: slider value regardless of wiring/power)
       const v = sen.params[key];
       return v == null ? NaN : v;
     }
@@ -203,7 +205,9 @@ function buildNets(st) {
         const c = ctx(); if (!c) return 0;
         const rp = rolePin(inst, roleOf(pin));
         const sonar = st.instances.find((i) => compDef(i.slug).c.sim.behavior === 'sensor-distance' && rp && compDef(i.slug).pins.some((p) => st.nets.netOf(i.id, p.id) >= 0 && st.nets.netOf(i.id, p.id) === st.nets.netOf(inst.id, rp)));
-        return sonar ? Math.round(L.ultrasonicUs(sonar.params.distanceCm || 0)) : 0; // HC-SR04 ECHO and ToF/UART distance parts alike
+        if (!sonar) return 0;
+        const pwSon = ['VIN', 'VCC', 'VDD', '5V', '3V3'].some((p) => compDef(sonar.slug).pins.some((pp) => pp.id === p) && (c.netVolts(sonar.id, p) || 0) > 1.8);
+        return pwSon ? Math.round(L.ultrasonicUs(sonar.params.distanceCm || 0)) : 0; // unpowered ranger = no echo (timeout 0), HC-SR04 and ToF/UART parts alike
       },
       dhtTemperature: (pin) => dhtVal(pin, 'tempC'),
       dhtHumidity: (pin) => dhtVal(pin, 'humidity'),
@@ -214,7 +218,7 @@ function buildNets(st) {
       ledBuiltin: () => { var lbm = { 'esp32-devkit': 2, 'esp32-s3-devkitc': 2, 'esp32-c3-supermini': 8, 'seeed-xiao-rp2040': 25, 'esp32-cam': 4, 'pi-pico': 25, 'pi-pico-2': 25 }; var lbs = (compDef(inst.slug).c.familySlug) || inst.slug; return lbm[inst.slug] != null ? lbm[inst.slug] : (lbm[lbs] != null ? lbm[lbs] : 13); },
       setDisplayLines: (lines) => setDisp(lines),
       i2cSend: (addr, bytes) => { const txt = (bytes || []).filter((b) => b >= 32 && b < 127).map((b) => String.fromCharCode(b)).join(''); if (txt && addr >= 0x20 && addr <= 0x3f) setDisp([txt]); },
-      tempC: () => { const sen = st.instances.find((i) => compDef(i.slug).c.sim.behavior === 'sensor-env'); return sen && sen.params.tempC != null ? sen.params.tempC : 24; },
+      tempC: () => { const c = ctx(); const pwOf = (i) => !c || ['VDD', 'VCC', 'VIN', '5V', '3V3'].some((ppId) => compDef(i.slug).pins.some((pp) => pp.id === ppId) && (c.netVolts(i.id, ppId) || 0) > 1.8); const sen = st.instances.find((i) => compDef(i.slug).c.sim.behavior === 'sensor-env' && pwOf(i)) || st.instances.find((i) => compDef(i.slug).c.sim.behavior === 'sensor-env'); return sen && sen.params.tempC != null ? sen.params.tempC : 24; }, // prefer a powered env sensor; ambient 24 fallback only when none
       stepperStep: (steps) => { const sInst = st.instances.find((i) => compDef(i.slug).c.sim.behavior === 'stepper'); if (!sInst) return; sInst.state = sInst.state || {}; const per = /nema17/.test(sInst.slug) ? 1.8 : 360 / 2048; sInst.state.rot = (((sInst.state.rot || 0) + (+steps || 0) * per) % 360 + 360) % 360; },
       stripShow: (pixels, brightness) => { const sInst = st.instances.find((i) => compDef(i.slug).c.sim.behavior === 'ws2812' || /strip/.test(i.slug)); if (!sInst || !pixels || !pixels.length) return; const c0 = pixels[0] || { r: 255, g: 0, b: 0 }; const mx = Math.max(c0.r, c0.g, c0.b), mn = Math.min(c0.r, c0.g, c0.b), dd = mx - mn; let hh = 0; if (dd) { if (mx === c0.r) hh = ((c0.g - c0.b) / dd) % 6; else if (mx === c0.g) hh = (c0.b - c0.r) / dd + 2; else hh = (c0.r - c0.g) / dd + 4; hh *= 60; if (hh < 0) hh += 360; } sInst.params = sInst.params || {}; sInst.params.hue = Math.round(hh); if (brightness != null) sInst.params.brightness = brightness; }
     };
@@ -244,7 +248,7 @@ function buildNets(st) {
         else if (p.type === 'power' && (p.id === 'GND' || p.id === 'GND2')) setFixed(inst.id, p.id, 0);
       });
       if (beh === 'controller') inst._rail = ROLE_RAIL[inst.slug] || 5;
-      if (beh === 'battery') { const pct = L.clamp(inst.params.chargePct != null ? inst.params.chargePct : 80, 0, 100); const vLo = inst.params.vNom != null ? inst.params.vNom * 0.82 : 3.0; const vHi = inst.params.vMax != null ? inst.params.vMax : vLo + 1.2; setFixed(inst.id, '+', vLo + pct / 100 * (vHi - vLo)); setFixed(inst.id, '-', 0); }
+      if (beh === 'battery') { const pct = L.clamp(inst.params.chargePct != null ? inst.params.chargePct : 80, 0, 100); const vLo = inst.params.vNom != null ? inst.params.vNom * 0.82 : 3.0; const vHi = inst.params.vMax != null ? inst.params.vMax : vLo + 1.2; const bv = vLo + pct / 100 * (vHi - vLo); setFixed(inst.id, '+', bv); setFixed(inst.id, '-', 0); inst.state.v = +bv.toFixed(2); inst.state.pct = Math.round(pct); } // HUD renders state.v/pct — the same value injected as the rail (was hardcoded 3.0-4.2V in the pill)
       if (beh === 'sensor-motion') {
         // BQ P0-3: unpowered PIR/SW-420 must not drive its output.
         const vccNiM = nets.netOf(inst.id, 'VCC');
@@ -297,6 +301,12 @@ function buildNets(st) {
     // Latched sketch outputs seed phase 1 so stateless drivers (motor drivers, 595) see this tick's
     // IN levels even though sketch code runs in phase 2 (setup()-latched pins would otherwise lag forever).
     st.instances.forEach((inst) => { if (inst._sketchOut) Object.keys(inst._sketchOut).forEach((pn0) => { const nn0 = +pn0; const rr0 = rolePin(inst, nn0 >= 14 && nn0 <= 19 ? 'a' + (nn0 - 14) : 'd' + nn0); if (rr0) setFixed(inst.id, rr0, inst._sketchOut[pn0]); }); });
+    // Piezo knock source (was slider-dead): MINUS grounded + PLUS wired to an undriven net → PLUS carries knockPct-scaled volts, so analogRead sees the knock. Driven PLUS (MCU output) wins — no fight.
+    st.instances.forEach((inst) => {
+      if (compDef(inst.slug).c.sim.behavior !== 'piezo') return;
+      const pnN = nets.netOf(inst.id, 'PLUS'), mnN = nets.netOf(inst.id, 'MINUS');
+      if (pnN >= 0 && mnN >= 0 && pnN !== mnN && fixed[mnN] === 0 && fixed[pnN] == null) setFixed(inst.id, 'PLUS', L.clamp((inst.params.knockPct || 0) / 100, 0, 1) * 3.3);
+    });
     // CH: phase-1 fixed-point for stateless drivers (555, LM7805, comparator/TL431 dyn edges) so
     // cascades (rail→7805→555→comparator) resolve the same tick. Controllers/sketch stay phase-2
     // (never re-run per round — would double-run delay segments and Serial output).
@@ -616,10 +626,14 @@ function buildNets(st) {
       } else if (beh === 'capacitor') {
         inst.state.volts = L.clamp(inst.params.chargeV != null ? inst.params.chargeV : 0, 0, 50);
       } else if (beh === 'servo') {
-        const vs = V('SIG');
+        const vs = V('SIG'), vc = V('VCC');
+        // Power-gated + rail-scaled (was: SIG/5 even with VCC unwired, and targetDeg fallback posed unwired servos). GND net must be solved (non-null) for continuity.
+        const pw = vc != null && vc > 1.8 && V('GND') != null;
+        inst.state.powered = pw;
+        if (!pw) inst.state.angle = null;
         // BQ P1-8: actuators only integrate on real time advances, not every edit tick.
-        if (vs != null && advance !== false) { const target = L.mapRange(L.clamp(vs / 5, 0, 1), 0, 1, 0, 180); const cur = inst.state.angle == null ? target : inst.state.angle; inst.state.angle = cur + L.clamp(target - cur, -24, 24); }
-        if (inst.state.angle == null) inst.state.angle = inst.params.targetDeg || 90;
+        else if (vs != null && advance !== false) { const target = L.mapRange(L.clamp(vs / vc, 0, 1), 0, 1, 0, 180); const cur = inst.state.angle == null ? target : inst.state.angle; inst.state.angle = cur + L.clamp(target - cur, -24, 24); }
+        else if (vs == null) inst.state.angle = null;
       } else if (beh === 'buzzer') {
         inst.state.on = (V('VCC') || 0) > 2.2;
       } else if (beh === 'oled') {
@@ -627,13 +641,20 @@ function buildNets(st) {
         else if (!st.instances.some((ci) => compDef(ci.slug).c.sim.behavior === 'controller' && ci.params.mode === 'sensorLog'))
           inst.state.lines = powered(inst) ? ['I2C ready', 'waiting for sensor…'] : ['NO POWER', ''];
       } else if (beh === 'relay') {
-        // Per-channel for 2ch/4ch (IN1..INn active-LOW); 1ch compat: state.on mirrors IN/IN1
+        // Per-channel for 2ch/4ch (IN1..INn active-LOW); 1ch compat: state.on mirrors IN/IN1.
+        // Coil supply = JD-VCC (jumpered to VCC on modules) or VCC. energizedN sliders demo-drive channels whose IN floats (wiring wins when driven); onX always assigned for existing channels (no stale CLOSED).
+        const coilPw = (V('JD-VCC') || 0) > 2 || (V('VCC') || 0) > 2;
+        inst.state.powered = coilPw;
+        const pinsOfR = compDef(inst.slug).pins;
         let anyCh = false;
         for (let ci = 1; ci <= 4; ci++) {
+          if (!pinsOfR.some((pp) => pp.id === 'IN' + ci)) continue;
+          anyCh = true;
           const v = V('IN' + ci);
-          if (v != null) { anyCh = true; inst.state['on' + ci] = (V('VCC') || 0) > 2 && v < 1.2; }
+          if (v != null) inst.state['on' + ci] = coilPw && v < 1.2;
+          else { const en = inst.params['energized' + ci] != null ? inst.params['energized' + ci] : inst.params.energized; inst.state['on' + ci] = coilPw && en > 0.5; }
         }
-        if (!anyCh) inst.state.on = (V('VCC') || 0) > 2 && V('IN') != null && V('IN') < 1.2;
+        if (!anyCh) { const v1 = V('IN'); inst.state.on = v1 != null ? (coilPw && v1 < 1.2) : (coilPw && inst.params.energized > 0.5); }
         else inst.state.on = !!inst.state.on1;
       } else if (beh === 'motor-load') {
         if (advance !== false) {
@@ -645,8 +666,26 @@ function buildNets(st) {
       } else if (beh === 'stepper') {
         if (advance !== false) inst.state.rot = ((inst.state.rot || 0) + (inst.params.stepRate || 0) * 0.1 * 0.088) % 360;
       } else if (beh === 'sensor-distance') {
-        if (inst.state.cm !== undefined) { /* set by ultrasonic mode */ }
-        else inst.state.cm = inst.params.distanceCm;
+        // Power-gated for every ranging family (HC-SR04 VCC, VL53 VIN, TFmini VCC, JSN VCC): unpowered → cm null (HUD 'no echo/no return', pulseIn 0). Ultrasonic-mode cm is recomputed identically here.
+        const hasPinD = (pid) => compDef(inst.slug).pins.some((p) => p.id === pid);
+        const pwD = ['VIN', 'VCC', 'VDD', '5V', '3V3'].some((p) => hasPinD(p) && powered(inst, p));
+        inst.state.cm = pwD ? (inst.params.distanceCm != null ? inst.params.distanceCm : 85) : null;
+        inst.state.powered = pwD;
+      } else if (beh === 'sensor-env') {
+        // Gated env state (was: no tick branch — HUD/art echoed the slider unpowered). VDD-first for DS18B20.
+        const hasPinE = (pid) => compDef(inst.slug).pins.some((p) => p.id === pid);
+        const pwE = ['VDD', 'VCC', 'VIN', '5V', '3V3'].some((p) => hasPinE(p) && powered(inst, p));
+        inst.state.tempC = pwE ? inst.params.tempC : null;
+        inst.state.humidity = pwE ? inst.params.humidity : null;
+        inst.state.powered = pwE;
+      } else if (beh === 'sensor-motion') {
+        inst.state.powered = powered(inst, 'VCC');
+      } else if (beh === 'gps') {
+        inst.state.powered = powered(inst, 'VCC') || powered(inst, 'VIN');
+      } else if (beh === 'piezo') {
+        inst.state.v = V('PLUS');
+      } else if (beh === 'max7219' || beh === 'tm1637') {
+        inst.state.powered = powered(inst, 'VCC');
       } else if (beh === 'comparator') {
         const cchans2 = inst.params.channels || [['3', '2', '1'], ['5', '6', '7']];
         cchans2.forEach((ch, ci) => {

@@ -1777,7 +1777,7 @@ function buildHardwareCanvas(c, live = {}) {
     // SG90 is the same view smaller (0.8x group scale) in translucent blue with its white kit horn fitted.
     const W = 300, H = 210;
     const isMg = /mg996r/i.test(slug);
-    const ang = st.angle != null ? st.angle : (p.targetDeg != null ? p.targetDeg : 90);
+    const ang = st.angle != null ? st.angle : (inStudio ? 90 : (p.targetDeg != null ? p.targetDeg : 90)); // Studio parks horn when unpowered/SIG floating (no slider pose); catalog keeps slider pose
     const bossX = 172, bossY = 50;
     // Rotor group (batch 31): horn/index drawn pointing EAST; Studio rotates it via attribute mutation
     // (translate·scale(1,.522)·rotate·scale(1,1/.522)) instead of rebuilding the whole component SVG per tick.
@@ -2012,8 +2012,9 @@ function buildHardwareCanvas(c, live = {}) {
       const W = 284, H = 78;
       let s = pcbBoard(W, H, 'hw-pcb-blue', 6);
       s += hole(12, 10, 3.2) + hole(12, H - 10, 3.2) + hole(W - 12, 10, 3.2) + hole(W - 12, H - 10, 3.2);
-      const valStr = String(Math.max(0, Math.floor(p.value != null ? p.value : 1234))).slice(-4).padStart(8, ' ');
-      const litOp = 0.4 + 0.55 * ((p.brightness != null ? p.brightness : 8) / 15);
+      const pwD = !inStudio || st.powered !== false; // Studio unpowered → blank digits (catalog keeps lit illustration)
+      const valStr = pwD ? String(Math.max(0, Math.floor(p.value != null ? p.value : 1234))).slice(-4).padStart(8, ' ') : '        ';
+      const litOp = pwD ? 0.4 + 0.55 * ((p.brightness != null ? p.brightness : 8) / 15) : 0.06;
       [26, 140].forEach((bx, bi) => {
         s += `<rect x="${bx + 4}" y="17" width="104" height="50" rx="4" fill="#C9CED6"/>` +
           `<rect x="${bx}" y="13" width="104" height="50" rx="4" fill="#F2F4F8" stroke="#9AA3B2" stroke-width="1.1"/>` +
@@ -2021,7 +2022,7 @@ function buildHardwareCanvas(c, live = {}) {
         for (let d = 0; d < 4; d++) {
           const dx = bx + 11 + d * 24, i = bi * 4 + d;
           s += sevenSeg(dx, 24, 17, 32, valStr[i], litOp);
-          s += `<circle cx="${dx + 20}" cy="53" r="1.7" fill="#C9CED6" opacity=".75"/>`;
+          s += `<circle cx="${dx + 20}" cy="53" r="1.7" fill="#C9CED6" opacity="${pwD ? '.75' : '.12'}"/>`;
         }
         if (!inStudio) s += `<text x="${bx + 52}" y="61.5" text-anchor="middle" fill="#8A93A3" font-family="monospace" font-size="4" letter-spacing="1">HSN-3641AS</text>`;
       });
@@ -2040,10 +2041,11 @@ function buildHardwareCanvas(c, live = {}) {
     let s = pcbBoard(W, H, 'hw-pcb-black', 6);
     // 4-in-1 1088BS matrix block fills ~90% of face with square cells; 5-pin header left edge + chain pads right (CU displays audit)
     s += `<rect x="20" y="10" width="116" height="136" rx="3" fill="#16181E" stroke="#3E4452" stroke-width="1.2"/>`;
+    const pwM = !inStudio || st.powered !== false; // unpowered in Studio → dark matrix
     const heart = [0x00, 0x66, 0xFF, 0xFF, 0xFF, 0x7E, 0x3C, 0x18];
     for (let r = 0; r < 8; r++) for (let col = 0; col < 8; col++) {
       const lit = (heart[r] >> (7 - col)) & 1;
-      s += `<rect x="${25 + col * 14}" y="${15 + r * 16.4}" width="11" height="13" rx="1.5" fill="${lit ? '#FF453A' : '#3A2E30'}" stroke="#0B0D12" stroke-width="0.6"/>`;
+      s += `<rect x="${25 + col * 14}" y="${15 + r * 16.4}" width="11" height="13" rx="1.5" fill="${lit && pwM ? '#FF453A' : '#3A2E30'}" stroke="#0B0D12" stroke-width="0.6"/>`;
     }
     s += hdr(2, 32, 5, 18, true, 'male') + hdr(W - 10, 32, 5, 18, true, 'cast');
     if (!inStudio) ['VCC', 'GND', 'DIN', 'CS', 'CLK'].forEach((t, i) => {
@@ -2063,8 +2065,9 @@ function buildHardwareCanvas(c, live = {}) {
     s += `<rect x="43" y="24" width="158" height="76" rx="4" fill="#C9CED6"/>` +
       `<rect x="38" y="18" width="158" height="76" rx="4" fill="#EDEFF2" stroke="#9AA3B2" stroke-width="1.2"/>` +
       `<rect x="44" y="24" width="146" height="64" rx="3" fill="#14161B"/>`;
-    const valStr = String(Math.max(0, Math.floor(p.value != null ? p.value : 1200))).padStart(4, '0').slice(-4);
-    const litOp = 0.45 + 0.5 * ((p.brightness != null ? p.brightness : 5) / 7);
+    const pwD = !inStudio || st.powered !== false; // Studio unpowered → blank digits
+    const valStr = pwD ? String(Math.max(0, Math.floor(p.value != null ? p.value : 1200))).padStart(4, '0').slice(-4) : '    ';
+    const litOp = pwD ? 0.45 + 0.5 * ((p.brightness != null ? p.brightness : 5) / 7) : 0.06;
     for (let i = 0; i < 4; i++) {
       const dx = 56 + i * 34;
       s += sevenSeg(dx, 34, 24, 44, valStr[i], litOp);
@@ -2176,7 +2179,7 @@ function buildHardwareCanvas(c, live = {}) {
     });
     s += hdr(jdX, hdrY, 3, 14, false, 'male') +
       `<rect x="${jdX + 14}" y="${hdrY - 1}" width="28" height="11" rx="2" fill="#E8B923" stroke="#8C6B08"/>` +
-      smdLed(hdrX + hdrLabels.length * 14 + 6, hdrY + 6, '#FF453A', true, 'PWR') +
+      smdLed(hdrX + hdrLabels.length * 14 + 6, hdrY + 6, '#FF453A', st.powered != null ? st.powered : true, 'PWR') + // PWR LED follows coil power in Studio; lit in catalog illustration
       (!inStudio ? ['GND', 'VCC', 'JD-VCC'].map((t, i) => `<text x="${jdX + (i + 0.5) * 14}" y="${hdrY - 4}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="800">${t}</text>`).join('') : '');
     return { w: W, h: H, svg: s };
   }
@@ -2213,7 +2216,7 @@ function buildHardwareCanvas(c, live = {}) {
     s += `<rect x="32" y="116" width="4" height="12" fill="url(#hw-metal-h)"/><rect x="58" y="116" width="4" height="12" fill="url(#hw-metal-h)"/><rect x="36" y="116" width="22" height="12" rx="1.5" fill="#17191E"/>` +
       `<rect x="64" y="118" width="13" height="8" rx="1" fill="#17191E"/>`;
     s += smd(62, 120, 12, 5, '#1D2027') + `<rect x="80" y="118" width="14" height="6" rx="1" fill="#1D2027"/><text x="87" y="122.5" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="4">152</text>`;
-    s += smdLed(128, 121, '#FF453A', true, 'PWR') + smdLed(146, 121, '#30D158', on, 'IN');
+    s += smdLed(128, 121, '#FF453A', st.powered != null ? st.powered : true, 'PWR') + smdLed(146, 121, '#30D158', on, 'IN'); // PWR LED gated on coil power in Studio
     // JD-VCC jumper header + cap bridging first two
     s += hdr(158, 114, 3, 12, false, 'male') +
       `<rect x="170" y="113" width="21" height="11" rx="2" fill="#17191E" stroke="#3E444F"/>` +

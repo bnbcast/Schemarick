@@ -992,14 +992,16 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     // Live simulation telemetry pill tucked cleanly OUTSIDE component body so hardware art is 100% unobstructed
     let hud = '';
     if (beh === 'controller') hud = `mode: ${inst.params.mode || 'blink'}`;
-    else if (beh === 'sensor-env' && inst.params.tempC != null) hud = `${(+inst.params.tempC).toFixed(1)}°C${inst.params.humidity != null ? ' ' + Math.round(inst.params.humidity) + '%' : ''}`;
-    else if (beh === 'sensor-distance') { const cm = inst.state.cm != null ? inst.state.cm : inst.params.distanceCm; const isToF = /vl53|tfmini|lidar/i.test(inst.slug); hud = cm == null ? (isToF ? 'no return' : 'no echo') : `${Math.round(cm)} cm${/tfmini/i.test(inst.slug) && inst.params.strengthPct != null ? ` · ${inst.params.strengthPct}%` : ''}`; }
-    else if (beh === 'sensor-motion') hud = (inst.params.motion || 0) > 0.5 ? 'MOTION' : 'IDLE';
-    else if (beh === 'relay') hud = inst.state.on2 != null || inst.state.on3 != null || inst.state.on4 != null
+    else if (beh === 'sensor-env') hud = inst.state.tempC == null ? 'no power' : `${(+inst.state.tempC).toFixed(1)}°C${inst.state.humidity != null ? ' ' + Math.round(inst.state.humidity) + '%' : ''}`; // gated state (was raw slider echo, lit unpowered)
+    else if (beh === 'sensor-distance') { const cm = inst.state.cm; const isToF = /vl53|tfmini|lidar/i.test(inst.slug); hud = cm == null ? (isToF ? 'no return' : 'no echo') : `${Math.round(cm)} cm${/tfmini/i.test(inst.slug) && inst.params.strengthPct != null ? ` · ${inst.params.strengthPct}%` : ''}`; } // cm is power-gated in tick; no params fallback (was always-lit dead branch)
+    else if (beh === 'sensor-motion') hud = inst.state.powered ? (((inst.params.motion != null ? inst.params.motion : (inst.params.vibration || 0)) > 0.5) ? 'MOTION' : 'IDLE') : 'no power';
+    else if (beh === 'relay') hud = inst.state.powered === false ? 'no power' : (inst.state.on2 != null || inst.state.on3 != null || inst.state.on4 != null
       ? [1, 2, 3, 4].filter((i) => inst.state['on' + i] != null).map((i) => `CH${i}:${inst.state['on' + i] ? 'CLOSED' : 'OPEN'}`).join(' ')
-      : (inst.state.on ? 'NO CLOSED' : 'OPEN');
+      : (inst.state.on ? 'NO CLOSED' : 'OPEN'));
     else if (beh === 'buzzer') hud = inst.state.on ? '♪ ON' : '';
-    else if (beh === 'gps') hud = `${Math.round(inst.params.sats || 0)} sats`;
+    else if (beh === 'servo') hud = inst.state.powered === false ? 'no power' : (inst.state.angle == null ? 'no signal' : Math.round(inst.state.angle) + '°');
+    else if (beh === 'piezo') hud = inst.state.v == null ? 'open' : inst.state.v.toFixed(1) + 'V';
+    else if (beh === 'gps') hud = inst.state.powered ? `${Math.round(inst.params.sats || 0)} sats` : 'no power';
     else if (beh === 'ne555' && inst.state.freq) hud = `${inst.state.freq.toFixed(2)} Hz`;
     else if (beh === 'opamp') { const f2 = (v) => v == null ? '—' : v.toFixed(1) + 'V'; hud = `A:${f2(inst.state.out1)} B:${f2(inst.state.out2)}`; }
     else if (beh === 'comparator') hud = `O1:${inst.state.on1 ? '▼' : '—'} O2:${inst.state.on2 ? '▼' : '—'}`;
@@ -1007,7 +1009,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     else if (inst.slug === 'lm7805' || inst.slug === 'ams1117-33-module') hud = inst.state.outV == null ? 'in: flt' : `out ${inst.state.outV.toFixed(1)}V`;
     else if (beh === 'motor') hud = inst.state.out1V == null ? 'driver: flt' : `OUT1 ${inst.state.out1V.toFixed(1)}V`;
     else if (beh === 'shift' || beh === 'shift-in') hud = 'pattern ' + (inst.state.pattern != null ? String(inst.state.pattern) : 'flt');
-    else if (beh === 'battery') hud = `${inst.params.chargePct || 80}% · ${(3.0 + (inst.params.chargePct || 80) / 100 * 1.2).toFixed(1)}V`;
+    else if (beh === 'battery') hud = inst.state.v != null ? `${inst.state.pct}% · ${inst.state.v.toFixed(1)}V` : ''; // state.v = actual injected rail per chemistry (was hardcoded 3.0-4.2V for 9V/CR2032/AA/packs too)
     else if (beh === 'thermistor') hud = `${inst.params.tempC || 25}°C`;
     else if (beh === 'potentiometer') hud = `${Math.round(inst.params.wiper || 50)}%`;
     else if (beh === 'led') hud = (inst.state.brightness || 0) > 0.05 ? `${Math.round((inst.state.brightness || 0) * 100)}%` : '';
@@ -1088,7 +1090,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       const r = refs.rotor; if (!r) return false;
       const cx = parseFloat(r.getAttribute('data-cx')), cy = parseFloat(r.getAttribute('data-cy'));
       const sy = parseFloat(r.getAttribute('data-sy')) || 0.522;
-      const ang = state.angle != null ? state.angle : (inst.params.targetDeg != null ? inst.params.targetDeg : 90);
+      const ang = state.angle != null ? state.angle : 90; // Studio parks the horn when unpowered/SIG floating (no slider pose)
       r.setAttribute('transform', `translate(${cx} ${cy}) scale(1 ${sy}) rotate(${(ang - 90).toFixed(1)}) scale(1 ${(1 / sy).toFixed(4)}) translate(${-cx} ${-cy})`);
       return true;
     }
