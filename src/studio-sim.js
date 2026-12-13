@@ -801,8 +801,14 @@ function buildNetsFresh(st) {
         inst.state.volts = L.clamp(inst.params.chargeV != null ? inst.params.chargeV : 0, 0, 50);
       } else if (beh === 'servo') {
         const vs = V('SIG'), vc = V('VCC');
-        // Power-gated + rail-scaled (was: SIG/5 even with VCC unwired, and targetDeg fallback posed unwired servos). GND net must be solved (non-null) for continuity.
-        const pw = vc != null && vc > 1.8 && V('GND') != null;
+        // Power-gated + rail-scaled. GND continuity must be WIRING-based: GND/GND2 pins are auto-fixed
+        // 0V in phase 0, so V('GND') solved 0 even for a singleton unwired net and the old != null check
+        // was dead code (unwired-GND servo drove to 180). Require a GND net shared with another instance
+        // (distinct inst ids in "inst:pin" entries) — same wired() pattern as ws2812/instruments gates.
+        const gndNi = nets.netOf(inst.id, 'GND');
+        let gndWired = false;
+        if (gndNi >= 0) { const gids = new Set(); nets.list[gndNi].pins.forEach((pp) => gids.add(String(pp).split(':')[0])); gndWired = gids.size > 1; }
+        const pw = vc != null && vc > 1.8 && gndWired;
         inst.state.powered = pw;
         if (!pw) inst.state.angle = null;
         // BQ P1-8: actuators only integrate on real time advances, not every edit tick.
