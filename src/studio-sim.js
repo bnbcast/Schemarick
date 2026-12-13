@@ -181,6 +181,74 @@ function buildNets(st) {
       const v = sen.params[key];
       return v == null ? NaN : v;
     }
+    // I2C bus devices (v1: INA219/MPU6050/ADS1115 raw-Wire register reads; net+address+power matched like dhtVal)
+    function findBusDevice(addr) {
+      const c = ctx(); if (!c || !st.nets) return null;
+      const sdaP = rolePin(inst, 'sda'), sclP = rolePin(inst, 'scl');
+      if (!sdaP || !sclP) return null;
+      const sdaNet = st.nets.netOf(inst.id, sdaP), sclNet = st.nets.netOf(inst.id, sclP);
+      if (sdaNet < 0 || sclNet < 0) return null;
+      for (const i of st.instances) {
+        const eff = compDef(i.slug).c.familySlug || i.slug;
+        let devAddr = null;
+        if (eff === 'ina219') devAddr = 0x40;
+        else if (eff === 'ads1115') devAddr = 0x48;
+        else if (eff === 'mpu6050') { const ad0 = c.netVolts(i.id, 'AD0'); devAddr = (ad0 != null && ad0 > 1.8) ? 0x69 : 0x68; }
+        else continue;
+        if (devAddr !== addr) continue;
+        if (st.nets.netOf(i.id, 'SDA') !== sdaNet || st.nets.netOf(i.id, 'SCL') !== sclNet) continue;
+        const pw = ['VDD', 'VCC', 'VIN', '5V', '3V3'].some((ppId) => compDef(i.slug).pins.some((pp) => pp.id === ppId) && (c.netVolts(i.id, ppId) || 0) > 1.8);
+        if (!pw) continue;
+        return { dev: i, kind: eff };
+      }
+      return null;
+    }
+    function devState(dev, kind) {
+      dev.state = dev.state || {};
+      if (!dev.state._i2c) dev.state._i2c = kind === 'ina219' ? { ptr: 0, config: 0x399F, cal: 0 } : kind === 'mpu6050' ? { ptr: 0, regs: { 0x6B: 0x40 } } : { ptr: 0, cfg: 0x8583, lo: 0, hi: 0x7FFF };
+      return dev.state._i2c;
+    }
+    function be16(v) { v &= 0xffff; return [(v >> 8) & 255, v & 255]; }
+    function i2cWriteDev(addr, bytes) {
+      const txt = (bytes || []).filter((b) => b >= 32 && b < 127).map((b) => String.fromCharCode(b)).join('');
+      if (txt && addr >= 0x20 && addr <= 0x3f) setDisp([txt]); // legacy LCD/OLED text path
+      const hit = findBusDevice(addr); if (!hit) return 2;
+      const s = devState(hit.dev, hit.kind), bs = bytes || [];
+      if (!bs.length) return 0;
+      if (hit.kind === 'mpu6050') { s.ptr = bs[0] & 255; for (let i = 1; i < bs.length; i++) s.regs[(s.ptr++) & 255] = bs[i] & 255; }
+      else {
+        s.ptr = bs[0] & 255;
+        if (bs.length >= 3) { const v = ((bs[1] & 255) << 8) | (bs[2] & 255); if (hit.kind === 'ina219') { if (s.ptr === 0) s.config = v; else if (s.ptr === 5) s.cal = v; } else { if (s.ptr === 1) s.cfg = v; else if (s.ptr === 2) s.lo = v; else if (s.ptr === 3) s.hi = v; } }
+      }
+      return 0;
+    }
+    function i2cReadDev(addr, n) {
+      const hit = findBusDevice(addr); if (!hit || !(n > 0)) return [];
+      n = Math.min(32, n | 0);
+      const dev = hit.dev, s = devState(dev, hit.kind), out = [];
+      if (hit.kind === 'ina219') {
+        const curLSB = s.cal ? 0.04096 / (s.cal * 0.1) : 0.001;
+        const busV = +dev.params.busV || 0, loadA = +dev.params.loadA || 0;
+        const pgFull = [40, 80, 160, 320][Math.min(3, (s.config >> 11) & 7)];
+        const cl16 = (v) => Math.max(-32768, Math.min(32767, Math.round(v)));
+        const regs = { 0: s.config, 1: Math.max(-pgFull * 100, Math.min(pgFull * 100, cl16(loadA * 10000))), 2: (Math.max(0, Math.min(6500, Math.round(busV / 0.004))) << 3) | 0x2, 3: Math.max(0, Math.min(65535, Math.round(busV * loadA / (20 * curLSB)))), 4: cl16(loadA / curLSB), 5: s.cal, 0xFE: 0x5449 };
+        const bb = be16(regs[s.ptr] != null ? regs[s.ptr] : 0); for (let i = 0; i < n; i++) out.push(i < 2 ? bb[i] : 0);
+      } else if (hit.kind === 'mpu6050') {
+        const aFS = [2, 4, 8, 16][(s.regs[0x1C] >> 3) & 3], gFS = [250, 500, 1000, 2000][(s.regs[0x1B] >> 3) & 3];
+        const rad = (+dev.params.tiltDeg || 0) * Math.PI / 180, spin = +dev.params.spinDps || 0;
+        const blk = [].concat(be16(Math.round(Math.sin(rad) * 32768 / aFS)), be16(0), be16(Math.round(Math.cos(rad) * 32768 / aFS)), be16(Math.round((24 - 36.53) * 340)), be16(0), be16(0), be16(Math.round(spin * 32768 / gFS)));
+        for (let i = 0; i < n; i++) { const r = (s.ptr + i) & 255; out.push(r >= 0x3B && r <= 0x48 ? blk[r - 0x3B] : (r === 0x75 ? 0x68 : (s.regs[r] || 0))); }
+        s.ptr = (s.ptr + n) & 255;
+      } else {
+        const c2 = ctx();
+        const chan = (cn) => { const w = c2 ? c2.netVolts(dev.id, 'A' + cn) : null; return w != null ? w : (cn === 0 ? (+dev.params.inputV || 0) : 0); };
+        const mux = (s.cfg >> 12) & 7, FS = [6.144, 4.096, 2.048, 1.024, 0.512, 0.256, 0.256, 0.256][(s.cfg >> 9) & 7];
+        let vin; if (mux >= 4) vin = chan(mux - 4); else { const pr = [[0, 1], [0, 3], [1, 3], [2, 3]][mux]; vin = chan(pr[0]) - chan(pr[1]); }
+        const raw = Math.max(-32768, Math.min(32767, Math.round(vin / (FS / 32768))));
+        const bb2 = be16([raw, s.cfg | 0x8000, s.lo, s.hi][s.ptr] || 0); for (let i = 0; i < n; i++) out.push(i < 2 ? bb2[i] : 0);
+      }
+      return out;
+    }
     function setDisp(lines) { st.instances.forEach((i) => { const b = compDef(i.slug).c.sim.behavior; if (b === 'oled' || b === 'lcd') { i._sketchLines = (lines || []).slice(0, 8).map(String); i.state = i.state || {}; i.state.lines = i._sketchLines; if (b === 'lcd') i.params.line1 = i._sketchLines[0] || ''; } }); }
     return {
       pinMode: (pin, mode) => { (inst._pinModes = inst._pinModes || {})[Math.round(+pin || 0)] = +mode || 0; },
@@ -219,6 +287,7 @@ function buildNets(st) {
       ledBuiltin: () => { var lbm = { 'esp32-devkit': 2, 'esp32-s3-devkitc': 2, 'esp32-c3-supermini': 8, 'seeed-xiao-rp2040': 25, 'esp32-cam': 4, 'pi-pico': 25, 'pi-pico-2': 25 }; var lbs = (compDef(inst.slug).c.familySlug) || inst.slug; return lbm[inst.slug] != null ? lbm[inst.slug] : (lbm[lbs] != null ? lbm[lbs] : 13); },
       setDisplayLines: (lines) => setDisp(lines),
       i2cSend: (addr, bytes) => { const txt = (bytes || []).filter((b) => b >= 32 && b < 127).map((b) => String.fromCharCode(b)).join(''); if (txt && addr >= 0x20 && addr <= 0x3f) setDisp([txt]); },
+      i2cWrite: i2cWriteDev, i2cRead: i2cReadDev,
       tempC: () => { const c = ctx(); const pwOf = (i) => !c || ['VDD', 'VCC', 'VIN', '5V', '3V3'].some((ppId) => compDef(i.slug).pins.some((pp) => pp.id === ppId) && (c.netVolts(i.id, ppId) || 0) > 1.8); const sen = st.instances.find((i) => compDef(i.slug).c.sim.behavior === 'sensor-env' && pwOf(i)) || st.instances.find((i) => compDef(i.slug).c.sim.behavior === 'sensor-env'); return sen && sen.params.tempC != null ? sen.params.tempC : 24; }, // prefer a powered env sensor; ambient 24 fallback only when none
       stepperStep: (steps) => { const sInst = st.instances.find((i) => compDef(i.slug).c.sim.behavior === 'stepper'); if (!sInst) return; sInst.state = sInst.state || {}; const per = /nema17/.test(sInst.slug) ? 1.8 : 360 / 2048; sInst.state.rot = (((sInst.state.rot || 0) + (+steps || 0) * per) % 360 + 360) % 360; },
       stripShow: (pixels, brightness) => { const sInst = st.instances.find((i) => compDef(i.slug).c.sim.behavior === 'ws2812' || /strip/.test(i.slug)); if (!sInst || !pixels || !pixels.length) return; const c0 = pixels[0] || { r: 255, g: 0, b: 0 }; const mx = Math.max(c0.r, c0.g, c0.b), mn = Math.min(c0.r, c0.g, c0.b), dd = mx - mn; let hh = 0; if (dd) { if (mx === c0.r) hh = ((c0.g - c0.b) / dd) % 6; else if (mx === c0.g) hh = (c0.b - c0.r) / dd + 2; else hh = (c0.r - c0.g) / dd + 4; hh *= 60; if (hh < 0) hh += 360; } sInst.params = sInst.params || {}; sInst.params.hue = Math.round(hh); if (brightness != null) sInst.params.brightness = brightness; }

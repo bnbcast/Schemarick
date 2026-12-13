@@ -334,6 +334,29 @@ t('studio-sim CK7: sketch libraries Servo + LiquidCrystal_I2C + EEPROM + Wire', 
   assert.ok((lcd.state.lines || []).join(' ').includes('Hi'), 'lcd lines ' + JSON.stringify(lcd.state.lines));
   assert.ok(st.serial.join('\n').includes('42'), 'serial eeprom: ' + st.serial.join('|'));
 });
+t('studio-sim CK10: I2C register reads (INA219/MPU6050/ADS1115 raw Wire)', () => {
+  function i2cScene(devSlug, devParams, code, pwr) {
+    const st = SIM.createState();
+    const uno = SIM.newInstance(st, 'arduino-uno', 40, 70, { mode: 'sketch', sketchSource: code }, 'uno', 0);
+    const dev = SIM.newInstance(st, devSlug, 360, 70, devParams, 'dev', 0);
+    simWire(st, uno, 'A4', dev, 'SDA'); simWire(st, uno, 'A5', dev, 'SCL'); simWire(st, uno, 'GND', dev, 'GND');
+    if (pwr !== false) simWire(st, uno, '5V', dev, 'VCC');
+    for (let i = 0; i < 8; i++) SIM.tick(st, true, {});
+    assert.ok(!st.sketchError, st.sketchError || '');
+    return st.serial.join('\n');
+  }
+  const inaCode = 'void wr16(int a,int r,int v){Wire.beginTransmission(a);Wire.write(r);Wire.write((v>>8)&255);Wire.write(v&255);Wire.endTransmission();} int rd16(int a,int r){Wire.beginTransmission(a);Wire.write(r);Wire.endTransmission(false);Wire.requestFrom(a,2);return (Wire.read()<<8)|Wire.read();} int s16(int v){if(v>32767){return v-65536;}return v;} void setup(){Serial.begin(9600);Wire.begin();wr16(64,5,4096);wr16(64,0,16383);} void loop(){Wire.beginTransmission(64);Wire.write(2);Serial.print("TX ");Serial.println(Wire.endTransmission());Serial.print("BUS ");Serial.println(rd16(64,2)>>3);Serial.print("SHUNT ");Serial.println(s16(rd16(64,1)));Serial.print("CUR ");Serial.println(s16(rd16(64,4)));Serial.print("PWR ");Serial.println(rd16(64,3));Serial.print("ID ");Serial.println(rd16(64,254));delay(200);}';
+  const ina = i2cScene('ina219', { busV: 12, loadA: 0.5 }, inaCode);
+  assert.ok(/TX 0/.test(ina) && /BUS 3000/.test(ina) && /SHUNT 5000/.test(ina) && /CUR 5000/.test(ina) && /PWR 3000/.test(ina) && /ID 21577/.test(ina), 'ina219 serial: ' + ina.slice(-300));
+  const inaOff = i2cScene('ina219', { busV: 12, loadA: 0.5 }, inaCode, false);
+  assert.ok(/TX 2/.test(inaOff), 'unpowered INA219 must NACK: ' + inaOff.slice(-200));
+  const mpuCode = 'void setup(){Serial.begin(9600);Wire.begin();Wire.beginTransmission(104);Wire.write(107);Wire.write(0);Wire.endTransmission();} void loop(){Wire.beginTransmission(104);Wire.write(117);Wire.endTransmission(false);Wire.requestFrom(104,1);Serial.print("WHO ");Serial.println(Wire.read());Wire.beginTransmission(104);Wire.write(59);Wire.endTransmission(false);Wire.requestFrom(104,14);byte buf[14];Wire.readBytes(buf,14);Serial.print("AZ ");Serial.println((buf[4]<<8)|buf[5]);Serial.print("GZ ");Serial.println((buf[12]<<8)|buf[13]);delay(200);}';
+  const mpu = i2cScene('mpu6050', { tiltDeg: 0, spinDps: 90 }, mpuCode);
+  assert.ok(/WHO 104/.test(mpu) && /AZ 16384/.test(mpu) && /GZ 11796/.test(mpu), 'mpu6050 serial: ' + mpu.slice(-300));
+  const adsCode = 'void setup(){Serial.begin(9600);Wire.begin();Wire.beginTransmission(72);Wire.write(1);Wire.write(195);Wire.write(131);Serial.println(Wire.endTransmission());} void loop(){Wire.beginTransmission(72);Wire.write(1);Wire.endTransmission(false);Wire.requestFrom(72,2);Serial.print("CFG ");Serial.println((Wire.read()<<8)|Wire.read());Wire.beginTransmission(72);Wire.write(0);Wire.endTransmission(false);Wire.requestFrom(72,2);int v=(Wire.read()<<8)|Wire.read();if(v>32767)v-=65536;Serial.print("ADS ");Serial.println(v);delay(200);}';
+  const ads = i2cScene('ads1115', { inputV: 1.65 }, adsCode);
+  assert.ok(/CFG 50051/.test(ads) && /ADS 13200/.test(ads), 'ads1115 serial: ' + ads.slice(-300));
+});
 t('studio-sim CK8: sketch libraries SoftwareSerial + Stepper + SPI', () => {
   const st = SIM.createState();
   const code = [

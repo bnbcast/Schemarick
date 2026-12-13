@@ -544,12 +544,14 @@
   };
   function buildLibGlobals(api) {
     var eepromStore = {};
-    var wireBuf = [], wireAddr = 0;
+    var wireBuf = [], wireAddr = 0, wireRx = [];
     var wire = {
       begin: function () {}, beginTransmission: function (a) { wireAddr = a; wireBuf = []; },
       write: function () { var n = 0; for (var i = 0; i < arguments.length; i++) { var v = arguments[i]; if (typeof v === 'string') { for (var j = 0; j < v.length; j++) { wireBuf.push(v.charCodeAt(j)); n++; } } else { wireBuf.push(Math.trunc(+v || 0) & 255); n++; } } return n; },
-      endTransmission: function () { if (api.i2cSend) api.i2cSend(wireAddr, wireBuf.slice()); wireBuf = []; return 0; },
-      requestFrom: function () { return 0; }, read: function () { return -1; }, available: function () { return 0; },
+      endTransmission: function () { var bytes = wireBuf.slice(), addr = wireAddr; wireBuf = []; if (api.i2cWrite) return api.i2cWrite(addr, bytes); if (api.i2cSend) api.i2cSend(addr, bytes); return 0; }, // Arduino codes: 0 ok, 2 = address NACK
+      requestFrom: function (addr, qty) { wireRx = []; if (!api.i2cRead) return 0; var bb = api.i2cRead(addr, qty); if (Array.isArray(bb)) for (var i2 = 0; i2 < bb.length; i2++) wireRx.push(bb[i2] & 255); return wireRx.length; }, // Array guard: librarySource dummy Proxy returns 0
+      read: function () { return wireRx.length ? wireRx.shift() : -1; }, available: function () { return wireRx.length; }, peek: function () { return wireRx.length ? wireRx[0] : -1; },
+      readBytes: function (buf, len) { var n2 = Math.min(len == null ? (buf ? buf.length : 0) : len, wireRx.length); for (var i3 = 0; i3 < n2; i3++) buf[i3] = wireRx.shift(); return n2; },
       onReceive: function () {}, onRequest: function () {}, setClock: function () {}, setWireTimeout: function () {}
     };
     var spi = {
