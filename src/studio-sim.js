@@ -101,6 +101,7 @@ function newInstance(st, slug, x, y, params, k, rot) {
     if (def.c.params) Object.keys(def.c.params).forEach((key) => { p[key] = def.c.params[key]; }); // variant identity BEFORE control defaults (audit P1-6)
     (def.c.sim.controls || []).forEach((ctl) => { if (p[ctl.id] == null) p[ctl.id] = ctl.def; });
     if (params) Object.keys(params).forEach((key) => { p[key] = params[key]; });
+    if (p.ohms != null && def.c.sim && def.c.sim.behavior === 'potentiometer') { if (!params || params.totalOhms == null || params.totalOhms === 10000) p.totalOhms = p.ohms; delete p.ohms; } // heal pre-fix ohms-keyed pot saves into canonical totalOhms (genuine slider drags respected)
     const inst = { id: 'i' + st.counter, k: k || ('part' + st.counter), slug, x, y, rot: [0, 90, 180, 270].includes(rot) ? rot : 0, params: p, state: {} };
     st.instances.push(inst);
     return inst;
@@ -138,7 +139,7 @@ function buildNets(st) {
       const def = compDef(inst.slug), beh = def.c.sim && def.c.sim.behavior;
       function E(pinA, pinB, ohms) { const a = nets.netOf(inst.id, pinA), b = nets.netOf(inst.id, pinB); if (a >= 0 && b >= 0 && a !== b && ohms > 0) edges.push({ a, b, ohms }); }
       if (beh === 'resistor') E(def.pins[0] && def.pins[0].id, def.pins[1] && def.pins[1].id, Math.max(1, inst.params.ohms || 220));
-      else if (beh === 'potentiometer') { const tot = inst.params.totalOhms || 10000, w = (inst.params.wiper || 50) / 100; E('1', '2', Math.max(1, (1 - w) * tot)); E('2', '3', Math.max(1, w * tot)); }
+      else if (beh === 'potentiometer') { const tot = inst.params.totalOhms ?? inst.params.ohms ?? 10000, w = (inst.params.wiper != null ? inst.params.wiper : 50) / 100; E('1', '2', Math.max(1, (1 - w) * tot)); E('2', '3', Math.max(1, w * tot)); } // wiper 0% is truly 0 (was ||50)
       else if (beh === 'ldr') E('1', '2', L.clamp(L.ldrOhms(inst.params.lux || 300), 50, 1e7));
       else if (beh === 'thermistor') { const tk = (inst.params.tempC || 25) + 273.15; const rr2 = (inst.params.r0 || 10000) * Math.exp((inst.params.beta || 3950) * (1 / tk - 1 / 298.15)); E('1', '2', Math.max(10, rr2)); }
       else if (beh === 'led') { if (def.pins.some((p) => p.id === 'R')) { E('C', 'R', 240); E('C', 'G', 240); E('C', 'B', 240); } else E('A', 'K', 240); } // RGB: common pin C to each die

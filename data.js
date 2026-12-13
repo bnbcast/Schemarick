@@ -463,7 +463,7 @@
       datasheet: { label: 'Potentiometer search', url: dk('potentiometer datasheet') },
       sim: { behavior: 'potentiometer', w: 150, h: 95, controls: [
         { id: 'wiper', label: 'Wiper position', min: 0, max: 100, def: 50, unit: '%', step: 1 },
-        { id: 'totalOhms', label: 'Total resistance', min: 100, max: 100000, def: 10000, unit: 'Ω', step: 100 }], params: { wiper: 50, totalOhms: 10000 } } }),
+        { id: 'totalOhms', label: 'Total resistance', min: 100, max: 1000000, def: 10000, unit: 'Ω', step: 100 }], params: { wiper: 50, totalOhms: 10000 } } }), // max raised: 220k/470k/1M variants were unrepresentable (36)
 
     C({ slug: 'pushbutton', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/5_x_Pushbuttons.jpg?width=800', imgCredit: 'Photo: 5 x Pushbuttons.jpg by oomlout · CC BY-SA 2.0 · Wikimedia Commons', name: 'Tactile Pushbutton', cat: 'Passive Components', aliases: ['button', 'pushbutton', 'tactile switch'],
       voltage: 'Signal level', summary: 'Momentary switch: 6 mm tactile — two pin pairs, press bridges them. INPUT_PULLUP is your friend.',
@@ -2072,7 +2072,7 @@
           ['Panel', 'PCB'].forEach(function (mt) {
             out.push(famEntry('potentiometer', 'potentiometer-' + L.slugify(L.fmtOhms(ohms)) + '-' + tp.toLowerCase().slice(0, 3) + '-' + sz + '-' + mt.toLowerCase(),
               'Potentiometer ' + L.fmtOhms(ohms) + ' ' + tp + ' ' + sz + ' ' + mt, 'Passive Components',
-              [['Resistance', L.fmtOhms(ohms)], ['Taper', tp], ['Size', sz], ['Mounting', mt]], { ohms: ohms }));
+              [['Resistance', L.fmtOhms(ohms)], ['Taper', tp], ['Size', sz], ['Mounting', mt]], { totalOhms: ohms, taper: tp === 'Logarithmic' ? 'log' : 'linear' })); // canonical totalOhms (was {ohms}: sim reads totalOhms, so all 156 pots simulated as 10k)
           });
         });
       });
@@ -2594,7 +2594,7 @@
           var ep = famEntry('cell-18650', 'battery-pack-' + pk[0] + 's-' + pk[1].toLowerCase() + '-' + cap.toLowerCase() + '-' + L.slugify(conn),
             'Battery Pack ' + pk[0] + 'S ' + pk[1] + ' ' + cap + ' (' + conn + ')', 'Power & Modules',
             [['Configuration', pk[0] + 'S ' + pk[1]], ['Nominal voltage', (pk[0] * pk[2]).toFixed(1) + ' V'], ['Capacity', cap], ['Cell', '18650'], ['Parallel', '1P'], ['Connector', connName]],
-            { vNom: pk[0] * pk[2] * 0.82, vMax: pk[0] * pk[3] });
+            { vNom: pk[0] * pk[2] /* sim applies the 0.82 floor itself; pre-multiplying double-discounted packs (~0.67x nominal at 0%) */, vMax: pk[0] * pk[3] });
           // Pack terminals: BOTH output leads exit the same (east) end; + balance tap for >=2S. Never single-cell +/- at opposite ends.
           ep.pins = [P(['+', '+', 'power', 'Pack output + (east-end lead)', 182, 30]), P(['-', '−', 'power', 'Pack output − (east-end lead)', 182, 66])];
           if (pk[0] >= 2) ep.pins.push(P(['BAL', 'BAL', 'signal', 'Balance tap (JST-XH middle wire)', 182, 48]));

@@ -2810,7 +2810,7 @@ function buildHardwareCanvas(c, live = {}) {
     const W = 152, H = 162;
     const wiper = p.wiper != null ? p.wiper : 50;
     const rot = -135 + (wiper / 100) * 270;
-    const val = L && p.ohms ? L.fmtOhms(p.ohms) : (p.totalOhms ? L.fmtOhms(p.totalOhms) : '10 kΩ');
+    const val = L && p.totalOhms ? L.fmtOhms(p.totalOhms) : (p.ohms ? L.fmtOhms(p.ohms) : '10 kΩ'); // totalOhms first: body print tracks the slider after migration
     const taper = /log/i.test(slug) ? 'A' : 'B';
     const szSrc = slug + ' ' + (specVal(c, 'size') || '');
     const is16 = /16mm/.test(szSrc), is6 = /6mm/.test(szSrc);

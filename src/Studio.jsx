@@ -2692,7 +2692,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                   S.current.instances.forEach((i) => {
                     const c = bySlug.get(i.slug);
                     let val = '';
-                    if (i.params.ohms) val = L.fmtOhms(Math.round(i.params.ohms));
+                    if (i.params.ohms || i.params.totalOhms) val = L.fmtOhms(Math.round(i.params.ohms || i.params.totalOhms)); // pots migrated to totalOhms
                     else if (i.params.cFarad) val = L.fmtFarad(i.params.cFarad);
                     rows.push([i.k, c.name, val, c.cat].map(csvCell).join(','));
                   });
