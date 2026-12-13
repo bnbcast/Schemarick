@@ -2171,6 +2171,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     }
   }
   function onSvgPointerMove(e) {
+    // Pinch needs BOTH pointers' latest positions: update the map immediately (cheap), coalesce only handling.
+    // (Single-slot event coalescing otherwise left the non-last finger stale and pinch zoom/pan froze on touch.)
+    if (pointersRef.current.has(e.pointerId)) pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     moveEvRef.current = e;
     if (moveRafRef.current) return;
     moveRafRef.current = requestAnimationFrame(() => { moveRafRef.current = null; const ev = moveEvRef.current; moveEvRef.current = null; if (ev) handleSvgPointerMove(ev); });

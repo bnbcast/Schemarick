@@ -986,6 +986,20 @@ label.btn:focus-within{outline:2px solid var(--accent-bright);outline-offset:2px
   .studio-stage{min-height:44dvh}
   .studio-resizer{display:none}
   .studio-right{width:100%!important;flex:0 0 38dvh!important;border-top:1px solid var(--stroke)}
+  /* Studio mobile/phone layout: the desktop shell is height-locked with overflow hidden, so on phones
+     panels summed past 100dvh and the bottom (inspector/serial) was unreachable - nothing scrolled.
+     Restore page scroll between panels with fixed dvh heights; topbar groups wrap instead of clipping. */
+  main:has(.studio-shell){overflow:visible}
+  #view:has(.studio-shell){height:auto}
+  .studio-shell{height:auto;min-height:100dvh}
+  .studio-workbench{flex:none;overflow:visible}
+  .studio-stage{flex:none;height:56dvh;min-height:360px}
+  .studio-right{flex:none!important;height:62dvh}
+  .stb-group{flex-wrap:wrap;min-width:0}
+  .stb-transport{flex:1 1 100%;justify-content:flex-start}
+  .stb-preset{flex:1 1 auto;min-width:0;max-width:220px}
+  .segmented.stb-tools{overflow-x:auto;max-width:100%}
+  .studio-topbar{position:sticky;top:0;z-index:30}
 }
 @media(max-width:900px){
   .grid2,.pinout-stage.compare,.proj-bench-notes{grid-template-columns:1fr}

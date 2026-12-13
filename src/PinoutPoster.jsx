@@ -256,9 +256,15 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
       const HW = 250, HH = 165;
       const RC = Math.max(...sorted.map((r) => r.rowW)) + 44;
       const BX = 28, BY = 18 + SHEET_HDR;
-      const VW = BX + HW + RC, VH = HH + 36 + SHEET_HDR + SHEET_FOOT;
+      const VW = BX + HW + RC;
+      let VH = HH + 36 + SHEET_HDR + SHEET_FOOT;
       const layS = renderHardwareLayout(c, { x: BX, y: BY, w: HW, h: HH, fit: 'contain' });
       const wireYs = [BY + HH * 0.25, BY + HH * 0.5, BY + HH * 0.75];
+      // Min-gap sweep: JR connector sockets sit ~7px apart at poster scale (SIG/VCC/GND pills stacked).
+      const wyOf = sorted.map((r, i2) => r.p.pos ? layS.dy + (r.ry / simH) * layS.bh : (wireYs[i2] != null ? wireYs[i2] : BY + (i2 + 1) * HH / (sorted.length + 1)));
+      const tagYS = [];
+      { let prevS = -Infinity; wyOf.forEach((wy) => { const ty = Math.max(wy, prevS + 23); tagYS.push(ty); prevS = ty; }); }
+      if (tagYS.length) { const maxTS = Math.max(...tagYS); if (maxTS + 10 + SHEET_FOOT + 8 > VH) VH = Math.ceil(maxTS + 10 + SHEET_FOOT + 8); }
       return (
         <svg viewBox={`0 0 ${VW} ${VH}`} width="100%" style={{ maxWidth: isLightbox ? 1020 : 760, margin: '0 auto', display: 'block' }}
           role="img" aria-label={'Hardware pinout diagram for ' + c.name} xmlns="http://www.w3.org/2000/svg">
@@ -267,9 +273,9 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
           <g filter="url(#hw-shadow)" dangerouslySetInnerHTML={{ __html: layS.svg }} />
           {sorted.map((r, i2) => {
             // Dots on the drawn JR-connector sockets (pos fractions), not fixed right-edge heights.
-            const wy = r.p.pos ? layS.dy + (r.ry / simH) * layS.bh : (wireYs[i2] != null ? wireYs[i2] : BY + (i2 + 1) * HH / (sorted.length + 1));
+            const wy = wyOf[i2];
             const wx = r.p.pos ? layS.dx + (r.rx / simW) * layS.bw : BX + HW - 8;
-            return renderHorizontalRow(r, wx, wy, BX + HW + 28, wy, 'right');
+            return renderHorizontalRow(r, wx, wy, BX + HW + 28, tagYS[i2], 'right');
           })}
         </svg>
       );
@@ -305,14 +311,29 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
       const botStep = groups.bottom.length ? Math.max(56, Math.max(...groups.bottom.map((r) => r.rowW)) + 12) : 0;
       const VW = Math.max(LC + HW + RC, groups.top.length * topStep + 36, groups.bottom.length * botStep + 36);
       const BY = (groups.top.length ? 66 : 18) + SHEET_HDR;
-      const VH = BY + HH + 36 + (groups.bottom.length ? 52 : 0) + SHEET_FOOT;
+      let VH = BY + HH + 36 + (groups.bottom.length ? 52 : 0) + SHEET_FOOT;
       const BX = Math.max(LC, (VW - HW) / 2);
       const lay = renderHardwareLayout(c, { x: BX, y: BY, w: HW, h: HH, fit: 'contain' });
       const padFor = (r) => [lay.dx + (r.rx / simW) * lay.bw, lay.dy + (r.ry / simH) * lay.bh];
+      // Min-gap sweep for side tags (same dense-cluster collapse as Layout C): pad-proportional Y
+      // can sit ~8px apart under 20px pills; enforce >=23px tag-centre spacing, grow VH if needed.
+      const tagYAdj = new Map();
+      ['left', 'right'].forEach((side) => {
+        let prevY = -Infinity;
+        groups[side].slice().sort((a, b) => a.ry - b.ry || a.ix - b.ix).forEach((r) => {
+          const ty = Math.max(padFor(r)[1], prevY + 23);
+          tagYAdj.set(r, ty);
+          prevY = ty;
+        });
+      });
+      if (tagYAdj.size) { const maxTy = Math.max(...tagYAdj.values()); if (maxTy > VH - 16) VH = Math.ceil(maxTy + 16); }
+      // Bottom-edge tags sit on a fixed row below the art; keep them clear of swept side tags (corner collisions).
+      const botTagY = groups.bottom.length ? Math.max(BY + HH + 40, tagYAdj.size ? Math.max(...tagYAdj.values()) + 23 : 0) : BY + HH + 40;
+      if (groups.bottom.length && botTagY + 10 + SHEET_FOOT + 8 > VH) VH = Math.ceil(botTagY + 10 + SHEET_FOOT + 8);
       const renderEdgeGroup = (rows, isTop) => {
         if (!rows.length) return null;
         const step = isTop ? topStep : botStep;
-        const tagY = isTop ? BY - 36 : BY + HH + 40;
+        const tagY = isTop ? BY - 36 : botTagY;
         return rows.map((r, i2) => {
           const [padX, padY] = padFor(r);
           const col0 = tagColor(r.tags[0]);
@@ -346,8 +367,8 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
           <defs dangerouslySetInnerHTML={{ __html: HARDWARE_DEFS }} />
           {sheetChrome(VW, VH)}
           <g filter="url(#hw-shadow)" dangerouslySetInnerHTML={{ __html: lay.svg }} />
-          {groups.left.map((r) => { const [px, py] = padFor(r); return renderHorizontalRow(r, px, py, px - leaderGap - r.rowW, py, 'left'); })}
-          {groups.right.map((r) => { const [px, py] = padFor(r); return renderHorizontalRow(r, px, py, px + leaderGap, py, 'right'); })}
+          {groups.left.map((r) => { const [px, py] = padFor(r); return renderHorizontalRow(r, px, py, px - leaderGap - r.rowW, tagYAdj.get(r) != null ? tagYAdj.get(r) : py, 'left'); })}
+          {groups.right.map((r) => { const [px, py] = padFor(r); return renderHorizontalRow(r, px, py, px + leaderGap, tagYAdj.get(r) != null ? tagYAdj.get(r) : py, 'right'); })}
           {renderEdgeGroup(groups.top, true)}
           {renderEdgeGroup(groups.bottom, false)}
         </svg>
@@ -425,10 +446,26 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
     const LC = leftRows.length ? Math.max(...leftRows.map((r) => r.rowW)) + leaderGap + 14 : 28;
     const RC = rightRows.length ? Math.max(...rightRows.map((r) => r.rowW)) + leaderGap + 14 : 28;
     const BX = LC, BY = 18 + SHEET_HDR;
-    const VW = LC + BW + RC, VH = BH + 36 + SHEET_HDR + SHEET_FOOT;
     // CU19 G3: dots land at ry/simH proportion of board height — real gaps (Uno power|analog, D8|D7)
     // and cross-side row alignment survive, instead of each side being re-spaced evenly by count.
-    const propsY = (r) => Math.min(BY + BH - 10, Math.max(BY + 10, BY + (r.ry / Math.max(1, simH)) * BH));
+    // BUT dense clusters (Uno power header pins ~9-11 sim units apart) collapsed tag rows to ~8px
+    // spacing under 20px pills (tags stacked unreadably). Min-gap sweep per side: tag centres keep
+    // >=23px separation (leaders slant where a tag moved), canvas grows by the overflow.
+    const padYOf = (r) => Math.min(BY + BH - 10, Math.max(BY + 10, BY + (r.ry / Math.max(1, simH)) * BH));
+    const spacedY = new Map();
+    let tagOverflow = 0;
+    [leftRows, rightRows].forEach((rows) => {
+      let prev = -Infinity;
+      rows.forEach((r) => {
+        const y0 = padYOf(r);
+        const y = Math.max(y0, prev + 23);
+        spacedY.set(r, y);
+        prev = y;
+        if (y > BY + BH - 10) tagOverflow = Math.max(tagOverflow, y - (BY + BH - 10));
+      });
+    });
+    const VW = LC + BW + RC, VH = BH + 36 + SHEET_HDR + SHEET_FOOT + tagOverflow;
+    const propsY = (r) => spacedY.get(r) != null ? spacedY.get(r) : padYOf(r);
     const artHtml = renderHardwareInner(c, { x: BX, y: BY, w: BW, h: BH, fit: 'stretch' });
 
     return (
@@ -440,12 +477,12 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
         {leftRows.map((r) => {
           const y = propsY(r);
           const dotX = Math.min(BX + BW - 4, Math.max(BX + 4, BX + (r.rx / simW) * BW)); // honour pin x-fraction (DIP leads inset from canvas edges)
-          return renderHorizontalRow(r, dotX, y, BX - leaderGap - r.rowW, y, 'left');
+          return renderHorizontalRow(r, dotX, padYOf(r), BX - leaderGap - r.rowW, y, 'left');
         })}
         {rightRows.map((r) => {
           const y = propsY(r);
           const dotX = Math.min(BX + BW - 4, Math.max(BX + 4, BX + (r.rx / simW) * BW));
-          return renderHorizontalRow(r, dotX, y, BX + BW + leaderGap, y, 'right');
+          return renderHorizontalRow(r, dotX, padYOf(r), BX + BW + leaderGap, y, 'right');
         })}
       </svg>
     );
