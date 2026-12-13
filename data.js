@@ -2245,7 +2245,7 @@
           eB.datasheet = { label: ch[0] + ' ' + sz + ' battery datasheet search', url: dk(ch[0] + ' ' + sz + ' battery'), status: null, verified: null };
           if (sz === 'CR2032') {
             eB.pins = [P(['+', '+ (top face)', 'power', 'Positive face (top)', 74, 24]), P(['-', '− (bottom face)', 'power', 'Negative face (bottom)', 74, 124])];
-            eB.sim = { behavior: 'battery', w: 148, h: 148, controls: [{ id: 'chargePct', label: 'Remaining charge', min: 0, max: 100, def: 80, unit: '%', step: 1 }, { id: 'loadMa', label: 'Load', min: 0, max: 30, def: 5, unit: 'mA', step: 1 }], params: { chargePct: 80, loadMa: 5, vNom: 3.0, vMax: 3.0 } };
+            eB.sim = { behavior: 'battery', w: 148, h: 148, controls: [{ id: 'chargePct', label: 'Remaining charge', min: 0, max: 100, def: 80, unit: '%', step: 1 }, { id: 'loadMa', label: 'Load', min: 0, max: 30, def: 5, unit: 'mA', step: 1 }], params: { chargePct: 80, loadMa: 5, vNom: parseFloat(ch[1]), vMax: parseFloat(ch[2]) } }; // was hardcoded vMax 3.0, overriding the tuple's 3.3 (fresh CR2032 OCV) — catalog/sim mismatch
           } else {
             eB.sim = { behavior: 'battery', w: 190, h: 90, controls: [{ id: 'chargePct', label: rech ? 'Charge level' : 'Remaining charge', min: 0, max: 100, def: 80, unit: '%', step: 1 }, { id: 'loadMa', label: 'Load', min: 0, max: cap === 'High-drain' ? 10000 : ch[0] === 'NiMH' ? 3000 : ch[0] === 'Alkaline' ? 1000 : 2500, def: 250, unit: 'mA', step: 10 }], params: { chargePct: 80, loadMa: 250, vNom: parseFloat(ch[1]), vMax: parseFloat(ch[2]) } };
           }

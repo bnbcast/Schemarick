@@ -3518,7 +3518,7 @@ function buildHardwareCanvas(c, live = {}) {
   if (slug === 'gps-neo6m' || /sensor-module-gps/.test(slug) || /neo-m[89]n|gps.*m[89]n/i.test(slug)) {
     // GY-GPS portrait front (photo audit): silver u-blox shield top-LEFT (white sticker, variant-parameterised),
     // cream ceramic PATCH ANTENNA top-right (~45% board width), u.FL socket between them, backup coin disc
-    // bottom-centre, 4 castellated pins along the bottom edge (silk VCC RX TX GND), 4 corner holes.
+    // bottom-centre, 4 castellated pins along the bottom edge (silk VCC RX TX GND; +PPS pad on M9N variants), 4 corner holes.
     const W = 150, H = 210;
     const sticker = /m9n/i.test(slug) ? 'NEO-M9N' : /m8n/i.test(slug) ? 'NEO-M8N-0-10' : 'NEO-6M';
     let s = pcbBoard(W, H, 'hw-pcb-blue', 7);
@@ -3533,12 +3533,15 @@ function buildHardwareCanvas(c, live = {}) {
       `<circle cx="75" cy="30" r="6" fill="url(#hw-can-top)" stroke="#69717F"/><circle cx="75" cy="30" r="2.4" fill="#171A20"/>` +
       `<circle cx="75" cy="150" r="24" fill="url(#hw-can-top)" stroke="#69717F" stroke-width="1.2"/><circle cx="75" cy="150" r="17" fill="url(#hw-rf-can)"/>` +
       smdLed(30, 140, '#FF453A', true, 'PWR') + smd(30, 110, 12, 5, '#1D2027') + smd(108, 130, 12, 5, '#C88D48');
-    const gpsPins = (c.pins || []).slice(0, 4);
-    if (!inStudio && gpsPins.length) gpsPins.forEach((pp, i) => {
-      s += `<text x="${45 + i * 20}" y="${H - 20}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="700">${esc(pp.id)}</text>`;
+    const gpsPins = c.pins || [];
+    const gpsSimW = (c.sim && c.sim.w) || W;
+    const nPads = gpsPins.some((pp) => pp.pos && pp.pos[0] / gpsSimW > 0.75) ? 5 : 4; // M9N variants carry PPS at fraction .83 — draw its pad too (was missing)
+    if (!inStudio && gpsPins.length) gpsPins.forEach((pp) => {
+      if (!pp.pos) return;
+      s += `<text x="${(pp.pos[0] / gpsSimW * W).toFixed(1)}" y="${H - 20}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="700">${esc(pp.id)}</text>`;
     });
-    // Bottom castellated pads at data fractions x .30/.43/.56/.69 of the 150-wide canvas
-    s += hdr(35, H - 14, 4, 20, false, 'cast');
+    // Bottom castellated pads at data fractions x .30/.43/.56/.69 (+ .83 PPS on 5-pad variants) of the 150-wide canvas
+    s += hdr(35, H - 14, nPads, 20, false, 'cast');
     return { w: W, h: H, svg: s };
   }
 
