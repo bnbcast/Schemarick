@@ -944,7 +944,8 @@ function buildHardwareCanvas(c, live = {}) {
       s += `<path d="M14 ${bodyY + 6} L30 8 H106 L122 ${bodyY + 6} Z" fill="${fill}" stroke="${edgeCol}" stroke-width="1.2"/>` +
         `<circle cx="68" cy="19" r="7" fill="#171A20" stroke="${edgeCol}" stroke-width="0.8"/>`;
     }
-    s += `<rect x="21" y="${bodyY + 9}" width="108" height="${bodyH}" rx="8" fill="${isBlue ? '#0B6FA8' : '#8A8578'}" opacity=".45"/>` +
+    s += `<polygon points="122,${bodyY + 8} 129,${bodyY + 15} 129,${bodyY + bodyH + 15} 122,${bodyY + bodyH + 8}" fill="${isBlue ? '#0B6FA8' : '#9A9482'}"/>` +
+      `<polygon points="14,${bodyY + bodyH - 4} 122,${bodyY + bodyH - 4} 129,${bodyY + bodyH + 3} 21,${bodyY + bodyH + 3}" fill="${isBlue ? '#0B6FA8' : '#9A9482'}" opacity=".7"/>` +
       `<rect x="14" y="${bodyY}" width="108" height="${bodyH}" rx="8" fill="${fill}" stroke="${edgeCol}" stroke-width="1.4"/>` +
       `<rect x="14" y="${bodyY}" width="108" height="${bodyH}" rx="8" fill="url(#hw-sheen)"/>`;
     if (isAm) {
@@ -1299,11 +1300,14 @@ function buildHardwareCanvas(c, live = {}) {
     s += hole(18, 18, 4.5); // real board: ONE mounting hole near header corner
     // Silver square encoder can with blue base strip at bottom edge; threaded bushing + HEX NUT + bare D-flat shaft (CU14: no knob, no orange pointer)
     const hexPts = Array.from({ length: 6 }, (_, i) => { const a = (i * 60 + 30) * Math.PI / 180; return `${(68 + 19 * Math.cos(a)).toFixed(1)},${(68 + 19 * Math.sin(a)).toFixed(1)}`; }).join(' ');
-    s += `<rect x="34" y="34" width="68" height="68" rx="6" fill="url(#hw-metal-h)" stroke="#626A78" stroke-width="1.2"/>` +
+    s += `<rect x="41" y="41" width="68" height="68" rx="6" fill="#7B8392"/>` +
+      `<rect x="34" y="34" width="68" height="68" rx="6" fill="url(#hw-metal-h)" stroke="#626A78" stroke-width="1.2"/>` +
       `<rect x="34" y="95" width="68" height="7" fill="#1F6ED4"/>` +
       `<circle cx="68" cy="68" r="24" fill="#C8CFD9" stroke="#7B8392"/>` +
       `<polygon points="${hexPts}" fill="url(#hw-metal-h)" stroke="#6E7785" stroke-width="1"/>` +
-      `<g transform="rotate(${rot} 68 68)"><path d="M62 68 L62 54 H74 V68 Z" fill="#9AA3B2" stroke="#5F6775" stroke-width="0.9"/><line x1="62" y1="60" x2="74" y2="60" stroke="#5F6775" stroke-width="0.8"/></g>`;
+      `<circle cx="68" cy="68" r="11" fill="#787F8C" stroke="#565E6C" stroke-width="0.8"/>` +
+      `<circle cx="68" cy="68" r="8" fill="url(#hw-metal-v)" stroke="#69717F" stroke-width="0.7"/>` +
+      `<g transform="rotate(${rot} 68 68)"><path d="M61 67 A7 7 0 0 1 75 67 Z" fill="#E8ECF2" opacity=".85"/><path d="M61 68 H75" stroke="#5F6775" stroke-width="1"/></g>`;
     s += smd(20, 112, 12, 5, '#1D2027') + smd(38, 112, 12, 5, '#1D2027');
     if (!inStudio) ['CLK', 'DT', 'SW', '+', 'GND'].forEach((t, i) => {
       s += `<text x="${36 + i * 16}" y="${H - 18}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="700">${t}</text>`;
@@ -1953,6 +1957,8 @@ function buildHardwareCanvas(c, live = {}) {
     const holeR = isPassive ? 9 : 6;
     let s = `<ellipse cx="68" cy="126" rx="58" ry="9" fill="url(#hw-ground)"/>` +
       `<rect x="46" y="110" width="5" height="24" fill="url(#hw-metal-v)" stroke="#7B8392" stroke-width="0.5"/><rect x="85" y="110" width="5" height="24" fill="url(#hw-metal-v)" stroke="#7B8392" stroke-width="0.5"/>` +
+      `<path d="M14 62 V104 Q68 122 122 104 V62 Z" fill="${isPassive ? '#565E6C' : '#23262D'}"/>` +
+      `<path d="M30 84 V104 M52 92 V112 M84 92 V112 M106 84 V104" stroke="rgba(255,255,255,.16)" stroke-width="2"/>` +
       `<circle cx="68" cy="62" r="54" fill="${isPassive ? '#7B8392' : 'url(#hw-ic)'}" stroke="${isPassive ? '#565E6C' : '#4C5362'}" stroke-width="1.6"/>` +
       `<circle cx="68" cy="62" r="46" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="1"/>` +
       (isPassive ? `<rect x="16" y="54" width="5" height="16" rx="2" fill="#565E6C"/><rect x="115" y="54" width="5" height="16" rx="2" fill="#565E6C"/>` : '') +
@@ -1979,7 +1985,8 @@ function buildHardwareCanvas(c, live = {}) {
       const bx0 = blkX(i), cx0 = bx0 - 6;
       const onCh = st['on' + (i + 1)] != null ? st['on' + (i + 1)] : (p['energized' + (i + 1)] > 0.5 || (i === 0 && st.on));
       s += screwBlock(bx0, 8, 3, false, '#2470C8') +
-        `<rect x="${cx0 + 5}" y="43" width="${cubeW}" height="56" rx="5" fill="#123A78" opacity=".55"/>` +
+        `<polygon points="${cx0},38 ${cx0 + 7},31 ${cx0 + cubeW + 7},31 ${cx0 + cubeW},38" fill="#2B5FD9"/>` +
+        `<polygon points="${cx0 + cubeW},38 ${cx0 + cubeW + 7},31 ${cx0 + cubeW + 7},87 ${cx0 + cubeW},94" fill="#0E3473"/>` +
         `<rect x="${cx0}" y="38" width="${cubeW}" height="56" rx="5" fill="url(#hw-servo-blue)" stroke="#123A78" stroke-width="1.2"/>` +
         `<circle cx="${cx0 + cubeW - 12}" cy="50" r="3.5" fill="none" stroke="rgba(255,255,255,.4)"/><circle cx="${cx0 + cubeW - 12}" cy="62" r="3.5" fill="none" stroke="rgba(255,255,255,.4)"/>` +
         `<text x="${cx0 + cubeW / 2 - 8}" y="56" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="9" font-weight="800">SONGLE®</text>` +
@@ -2024,7 +2031,8 @@ function buildHardwareCanvas(c, live = {}) {
     });
     // Songle cube ~38%x43% of board (was oversized), print left-aligned as pad-printed: triple-bar logo + SONGLE,
     // CQC oval / △ / cRUus row with mould dimple centre + top-right corner dot, full rating lines (both 10A present)
-    s += `<rect x="67" y="36" width="76" height="60" rx="5" fill="#123A78" opacity=".55"/>` +
+    s += `<polygon points="62,30 70,23 146,23 138,30" fill="#2B5FD9"/>` +
+      `<polygon points="138,30 146,23 146,83 138,90" fill="#0E3473"/>` +
       `<rect x="62" y="30" width="76" height="60" rx="5" fill="url(#hw-servo-blue)" stroke="#123A78" stroke-width="1.2"/>` +
       `<rect x="62" y="30" width="76" height="12" rx="5" fill="#FFFFFF" opacity=".13"/>` +
       `<rect x="68" y="38" width="12" height="2.2" fill="#FFFFFF"/><rect x="68" y="42" width="12" height="2.2" fill="#FFFFFF"/><rect x="68" y="46" width="12" height="2.2" fill="#FFFFFF"/>` +
@@ -2057,8 +2065,11 @@ function buildHardwareCanvas(c, live = {}) {
     const W = 210, H = 180;
     let s = pcbBoard(W, H, 'hw-pcb-red', 7);
     s += hole(14, 14, 4.5) + hole(W - 14, 14, 4.5) + hole(14, H - 14, 4.5) + hole(W - 14, H - 14, 4.5);
-    // Iconic ribbed black/silver aluminum heatsink!
-    s += `<rect x="54" y="18" width="102" height="58" rx="3" fill="#232730" stroke="#626A78" stroke-width="1.2"/>`;
+    // Iconic ribbed black/silver aluminum heatsink with top + side faces (fins continue over the top edge)
+    s += `<polygon points="54,18 62,10 164,10 156,18" fill="#3A4048"/>` +
+      `<polygon points="156,18 164,10 164,68 156,76" fill="#171A20"/>` +
+      `<path d="M68 12 L164 12 M68 16 L160 16" stroke="#565E6C" stroke-width="1"/>` +
+      `<rect x="54" y="18" width="102" height="58" rx="3" fill="#232730" stroke="#626A78" stroke-width="1.2"/>`;
     for (let i = 0; i < 8; i++) s += `<rect x="${60 + i * 12}" y="20" width="6" height="54" rx="1" fill="#464E5D"/>`;
     // Heatsink is BLANK on real boards (no L298N print) — labels go on the terminals/header silkscreen instead
     // Left/Right blue motor output terminals + bottom-left 3-pin power terminal (+12V GND +5V)
@@ -2069,9 +2080,11 @@ function buildHardwareCanvas(c, live = {}) {
         `<text x="${W - 32}" y="52" text-anchor="middle" fill="#FFE3E3" font-family="monospace" font-size="6" font-weight="800">OUT4</text><text x="${W - 32}" y="96" text-anchor="middle" fill="#FFE3E3" font-family="monospace" font-size="6" font-weight="800">OUT3</text>` +
         `<text x="34" y="${H - 34}" fill="#FFE3E3" font-family="monospace" font-size="5.5" font-weight="800">+12V</text><text x="52" y="${H - 34}" fill="#FFE3E3" font-family="monospace" font-size="5.5" font-weight="800">GND</text><text x="72" y="${H - 34}" fill="#FFE3E3" font-family="monospace" font-size="5.5" font-weight="800">+5V</text>`;
     }
-    // Two large black 220uF cylindrical electrolytic capacitors
-    s += `<circle cx="74" cy="108" r="14" fill="#171A21" stroke="#68707E"/><circle cx="74" cy="108" r="10" fill="url(#hw-can-top)"/>` +
-      `<circle cx="136" cy="108" r="14" fill="#171A21" stroke="#68707E"/><circle cx="136" cy="108" r="10" fill="url(#hw-can-top)"/>`;
+    // Two large black 220uF cylindrical electrolytics: side wall + silver scored top ellipse
+    s += [74, 136].map((ccx) =>
+      `<path d="M${ccx - 14} 104 V118 Q${ccx} 128 ${ccx + 14} 118 V104 Z" fill="#171A21"/>` +
+      `<ellipse cx="${ccx}" cy="104" rx="14" ry="5.5" fill="url(#hw-can-top)" stroke="#68707E"/>` +
+      `<path d="M${ccx - 9} 104 H${ccx + 9} M${ccx} 101.5 V106.5" stroke="#69717F" stroke-width="1.1"/>`).join('');
     // 6-pin logic header (ENA IN1 IN2 IN3 IN4 ENB) with jumper caps on ENA/ENB
     s += hdr(96, H - 24, 6, 13, false, 'male') +
       `<rect x="96" y="${H - 25}" width="11" height="11" rx="2" fill="#17191E"/><rect x="161" y="${H - 25}" width="11" height="11" rx="2" fill="#17191E"/>`;
