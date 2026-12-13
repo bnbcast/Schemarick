@@ -193,7 +193,7 @@
       lead: 'The **HC-SR04** measures distance by sonar: it emits a burst of 40 kHz ultrasound and times how long the echo takes to return. Range is roughly 2–400 cm with ~3 mm resolution.',
       how: 'Pulse TRIG high for ≥10 µs; the ECHO pin stays high for the round-trip time. Distance (cm) = echo_µs × 0.0343 / 2 (speed of sound ≈343 m/s). A temperature-compensated variant (JSN-SR04T) handles outdoor use.',
       wiringNote: 'ECHO outputs 5 V — divide down for 3.3 V MCUs. Soft/angled surfaces absorb or deflect the ping and report nothing (timeout).',
-      pins: [['VCC','VCC','power','5 V supply',10,80],['TRIG','TRIG','digital','Trigger input (≥10 µs pulse)',50,80],['ECHO','ECHO','digital','Echo output (pulse width = distance)',90,80],['GND','GND','power','Ground',130,80]],
+      pins: [['VCC','VCC','power','5 V supply',58,90],['TRIG','TRIG','digital','Trigger input (≥10 µs pulse)',70,90],['ECHO','ECHO','digital','Echo output (pulse width = distance)',82,90],['GND','GND','power','Ground',94,90]],
       specs: [['Range','2–400 cm'],['Resolution','~3 mm'],['Beam angle','~15°'],['Update','≥60 ms cycle recommended'],['Supply','5 V']],
       datasheet: { label: 'HC-SR04 Datasheet — SparkFun (PDF, verified)', url: 'https://cdn.sparkfun.com/datasheets/Sensors/Proximity/HCSR04.pdf' },
       sim: { behavior: 'sensor-distance', w: 150, h: 100, controls: [

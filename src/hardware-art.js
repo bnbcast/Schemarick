@@ -857,7 +857,8 @@ function buildHardwareCanvas(c, live = {}) {
       s += `<path d="M14 ${bodyY + 6} L30 8 H106 L122 ${bodyY + 6} Z" fill="${fill}" stroke="${edgeCol}" stroke-width="1.2"/>` +
         `<circle cx="68" cy="19" r="7" fill="#171A20" stroke="${edgeCol}" stroke-width="0.8"/>`;
     }
-    s += `<rect x="14" y="${bodyY}" width="108" height="${bodyH}" rx="8" fill="${fill}" stroke="${edgeCol}" stroke-width="1.4"/>` +
+    s += `<rect x="21" y="${bodyY + 9}" width="108" height="${bodyH}" rx="8" fill="${isBlue ? '#0B6FA8' : '#8A8578'}" opacity=".45"/>` +
+      `<rect x="14" y="${bodyY}" width="108" height="${bodyH}" rx="8" fill="${fill}" stroke="${edgeCol}" stroke-width="1.4"/>` +
       `<rect x="14" y="${bodyY}" width="108" height="${bodyH}" rx="8" fill="url(#hw-sheen)"/>`;
     if (isAm) {
       // AM2320: field of small round air holes, no tab/lattice
@@ -949,16 +950,21 @@ function buildHardwareCanvas(c, live = {}) {
   }
 
   if (slug === 'hc-sr04' || /sensor-module-ultrasonic/.test(slug)) {
+    // 3/4 PRODUCT VIEW (sensor photo audit): cans stand ~12mm proud — side walls with vertical brush streaks,
+    // top rim ellipse, uniform fine mesh face (no centre hub), white base ring at each foot. Board edge strip at bottom.
     const W = 240, H = 120;
     let s = pcbBoard(W, H, 'hw-pcb-blue', 7);
     s += hole(14, 14, 4.2) + hole(W - 14, 14, 4.2) + hole(14, H - 14, 4.2) + hole(W - 14, H - 14, 4.2);
-    // Dual transducer cans: white base ring at foot, bright rim, UNIFORM fine mesh face — no centre hub (photo audit)
+    s += `<rect x="4" y="${H - 10}" width="${W - 8}" height="7" fill="#0E3473"/>`;
     [66, 174].forEach((cx) => {
-      s += `<circle cx="${cx}" cy="58" r="44" fill="none" stroke="#E8ECF2" stroke-width="3.5" opacity=".85"/>` +
-        `<circle cx="${cx}" cy="58" r="42" fill="url(#hw-can-top)" stroke="#68707E" stroke-width="1.3"/>` +
-        `<circle cx="${cx}" cy="58" r="35" fill="#2A303B" stroke="#9AA3B2" stroke-width="1.1"/>` +
-        `<circle cx="${cx}" cy="58" r="34" fill="url(#hw-mesh)"/>` +
-        `<path d="M${cx - 26} 40 A34 34 0 0 1 ${cx - 8} 28" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity=".55"/>`;
+      s += `<rect x="${cx - 38}" y="56" width="76" height="26" fill="#AEB6C2"/>` +
+        `<path d="M${cx - 38} 82 Q${cx} 94 ${cx + 38} 82 L${cx + 38} 56 L${cx - 38} 56 Z" fill="#9AA3B2" opacity=".55"/>` +
+        [0, 1, 2, 3, 4, 5].map((i) => `<line x1="${cx - 28 + i * 11}" y1="60" x2="${cx - 28 + i * 11}" y2="80" stroke="#C8CFD9" stroke-width="1.4" opacity=".6"/>`).join('') +
+        `<ellipse cx="${cx}" cy="84" rx="38" ry="9" fill="#E8ECF2"/>` +
+        `<ellipse cx="${cx}" cy="56" rx="38" ry="17" fill="url(#hw-can-top)" stroke="#68707E" stroke-width="1.2"/>` +
+        `<ellipse cx="${cx}" cy="56" rx="31" ry="13" fill="#2A303B"/>` +
+        `<ellipse cx="${cx}" cy="56" rx="30" ry="12.5" fill="url(#hw-mesh)"/>` +
+        `<path d="M${cx - 24} 48 A31 31 0 0 1 ${cx - 6} 44" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" opacity=".6"/>`;
     });
     // Blank silver oval crystal between cans (unmarked in photos) + HC-SR04 silk below it; T/R at extreme corners
     s += xtal(106, 16, 28, 12, '');
@@ -966,13 +972,13 @@ function buildHardwareCanvas(c, live = {}) {
       (!inStudio ? `<text x="20" y="106" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="11" font-weight="800">T</text><text x="220" y="106" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="11" font-weight="800">R</text>` : '');
     if (!inStudio) {
       ['VCC', 'TRIG', 'ECHO', 'GND'].forEach((pl, i) => {
-        const lx = 93 + i * 18;
+        const lx = 93 + i * 19;
         s += `<text x="${lx}" y="${H - 20}" text-anchor="middle" fill="#DDEBFF" font-family="sans-serif" font-size="5.5" font-weight="700" transform="rotate(90 ${lx} ${H - 20})">${pl}</text>`;
       });
     }
-    // 4 gold header pins protruding from the bottom edge with solder blobs (CU5)
-    s += hdr(84, H - 8, 4, 18, false, 'male') +
-      [93, 111, 129, 147].map((bx) => `<circle cx="${bx}" cy="${H - 12}" r="2.4" fill="#C8CFD9" stroke="#7B8392" stroke-width="0.5"/>`).join('');
+    // 4 gold header pins protruding from the bottom edge with solder blobs (centred cluster, matches data pos fractions)
+    s += hdr(84, H - 8, 4, 19, false, 'male') +
+      [93, 112, 131, 150].map((bx) => `<circle cx="${bx}" cy="${H - 12}" r="2.4" fill="#C8CFD9" stroke="#7B8392" stroke-width="0.5"/>`).join('');
     if (live.showReadout) {
       const cm = st.cm != null ? st.cm : p.distanceCm;
       s += `<rect x="82" y="84" width="76" height="20" rx="4" fill="#0F141B" opacity=".92"/><text x="120" y="98" text-anchor="middle" fill="#7DD3FF" font-family="monospace" font-size="11" font-weight="700">${cm == null ? 'no echo' : Math.round(cm) + ' cm'}</text>`;
@@ -1004,7 +1010,9 @@ function buildHardwareCanvas(c, live = {}) {
     // Mounting holes at midpoints of the two SHORT edges (28mm apart); thick WHITE square base plate under the dome (photo audit)
     s += hole(10, 67, 4) + hole(W - 10, 67, 4);
     s += `<rect x="17" y="10" width="136" height="108" rx="6" fill="#F2F4F8" stroke="#C9C0CC" stroke-width="1.2"/>`;
-    s += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#hw-fresnel)" stroke="#B8AF96" stroke-width="1.4"/>`;
+    s += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#hw-fresnel)" stroke="#B8AF96" stroke-width="1.4"/>` +
+      `<path d="M${cx - R + 4} ${cy + 18} A${R} ${R} 0 0 0 ${cx + R - 4} ${cy + 18}" fill="none" stroke="#B8AF96" stroke-width="7" opacity=".4"/>` +
+      `<path d="M${cx - R + 14} ${cy - R + 14} A${R} ${R} 0 0 1 ${cx + 6} ${cy - R + 3}" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity=".65"/>`;
     // Facet rings: centre octagon + offset arc-segment rings (stroke sectors only)
     const oct = Array.from({ length: 8 }, (_, i) => { const a = (i * 45 + 22) * Math.PI / 180; return `${(cx + 13 * Math.cos(a)).toFixed(1)},${(cy + 13 * Math.sin(a)).toFixed(1)}`; }).join(' ');
     s += `<polygon points="${oct}" fill="none" stroke="#C5BC9F" stroke-width="0.9"/>`;
@@ -1096,7 +1104,8 @@ function buildHardwareCanvas(c, live = {}) {
     const W = 176, H = 122;
     let s = pcbBoard(W, H, 'hw-pcb-blue', 7);
     s += hole(12, 12, 4) + hole(W - 12, 12, 4) + hole(12, H - 12, 4) + hole(W - 12, H - 12, 4);
-    s += `<circle cx="88" cy="58" r="42" fill="#EDE6D6" stroke="#B8AE99" stroke-width="1.4"/>` +
+    s += `<path d="M46 58 V78 Q88 94 130 78 V58 Z" fill="#B9BEC4"/>` +
+      `<circle cx="88" cy="58" r="42" fill="#EDE6D6" stroke="#B8AE99" stroke-width="1.4"/>` +
       `<circle cx="88" cy="58" r="36" fill="url(#hw-metal-h)" stroke="#7B8392" stroke-width="1.2"/>` +
       `<circle cx="88" cy="58" r="29" fill="#9AA3B2"/><circle cx="88" cy="58" r="28" fill="url(#hw-mesh)"/>` +
       `<path d="M64 40 A30 30 0 0 1 84 30" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" opacity=".6"/>`;
