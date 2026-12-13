@@ -393,7 +393,7 @@ t('studio-sim CK9: sketch ArduinoJson + Adafruit_SSD1306 display', () => {
   assert.ok(lines.includes('T=') && lines.includes('23.5'), 'oled lines: ' + lines);
   assert.ok(st.serial.join('\n').includes('"temp":23.5'), 'json serial: ' + st.serial.join('|'));
 });
-t('studio-sim CK10: ESP32-S3 sketch (LED_BUILTIN + bitwise) drives GPIO21 at 3.3V', () => {
+t('studio-sim CK10: ESP32-S3 sketch (LED_BUILTIN + bitwise) drives GPIO2 at 3.3V', () => { // Arduino-ESP32 native mapping: pin 2 = GPIO2 (present on J3 now; ROLES d2=GPIO21 applies only where no GPIO2 pad exists)
   const st = SIM.createState();
   const code = [
     'void setup() { pinMode(2, OUTPUT); pinMode(LED_BUILTIN, OUTPUT); }',
@@ -401,8 +401,8 @@ t('studio-sim CK10: ESP32-S3 sketch (LED_BUILTIN + bitwise) drives GPIO21 at 3.3
   ].join('\n');
   SIM.newInstance(st, 'esp32-s3-devkitc', 40, 70, { mode: 'sketch', sketchSource: code }, 's3', 0);
   for (let i = 0; i < 3; i++) SIM.tick(st, true, {});
-  const v = SIM.voltsOf(st, 's3', 'GPIO21');
-  assert.ok(v != null && v > 3, 'GPIO21 high at 3.3V rail, got ' + v);
+  const v = SIM.voltsOf(st, 's3', 'GPIO2');
+  assert.ok(v != null && v > 3, 'GPIO2 high at 3.3V rail, got ' + v);
   assert.ok(/(^|\n).*31/.test(st.serial.join('\n')), 'bitwise result 31: ' + st.serial.join('|'));
 });
 t('studio-sim CK11: BSS138 level shifter translates Uno 5V logic to battery rail', () => {

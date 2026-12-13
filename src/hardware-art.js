@@ -588,16 +588,22 @@ function buildHardwareCanvas(c, live = {}) {
   }
 
   if (/esp32-c3-supermini|supermini/.test(slug)) {
-    // ESP32-C3 SuperMini keychain board: small black board, ESP32-C3 shield can, castellated edges, USB-C bottom, EN/BOOT tacts.
+    // ESP32-C3 SuperMini: black board, bare ESP32-C3FN4 QFN-32 (no shield can), red/white ceramic antenna at far end, 8 castellated pads/side, USB-C bottom protruding.
     const W = 120, H = 176;
     let s = pcbBoard(W, H, 'hw-pcb-black', 10);
-    s += `<rect x="20" y="26" width="80" height="64" rx="4" fill="url(#hw-rf-can)" stroke="#68707E"/>` +
-      `<text x="60" y="54" text-anchor="middle" fill="#242933" font-family="monospace" font-size="8.5" font-weight="800">ESP32-C3FN4</text>` +
-      `<text x="60" y="70" text-anchor="middle" fill="#464E5D" font-family="monospace" font-size="6">WiFi · BLE 5.0</text>` +
-      hdr(1, 30, 7, 19, true, 'cast') + hdr(W - 9, 30, 7, 19, true, 'cast') +
-      tact(28, H - 30, 14, 14, '#1B1E24', '') + tact(W - 42, H - 30, 14, 14, '#1B1E24', '') +
-      smdLed(102, 44, '#0A84FF', running, '') + smdLed(14, H - 48, '#FF453A', true, '') +
-      usb(W / 2 - 17, H - 24, 34, 22, 'usb-c');
+    s += `<rect x="48" y="5" width="24" height="13" rx="2" fill="#D8DEE6" stroke="#8A93A3"/><text x="60" y="15" text-anchor="middle" fill="#3A4048" font-family="monospace" font-size="6.5" font-weight="800">C3</text>` +
+      `<rect x="38" y="34" width="44" height="44" rx="3" fill="#14171D" stroke="#2E333D"/><circle cx="42" cy="38" r="1.6" fill="#9AA3B2"/>` +
+      `<text x="60" y="54" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="7" font-weight="800">ESP32-C3FN4</text>` +
+      `<text x="60" y="66" text-anchor="middle" fill="#9AA3B2" font-family="monospace" font-size="5">40MHz</text>` +
+      hdr(1, 30, 8, 17, true, 'cast') + hdr(W - 9, 30, 8, 17, true, 'cast') +
+      tact(30, 124, 14, 14, '#1B1E24', 'RST') + tact(W - 44, 124, 14, 14, '#1B1E24', 'BOOT') +
+      smdLed(96, 131, '#0A84FF', running, '') + smdLed(34, 158, '#FF453A', true, '') +
+      usb(W / 2 - 17, H - 20, 34, 22, 'usb-c');
+    if (!inStudio) {
+      const c3L = ['GPIO0', 'GPIO1', 'GPIO2', 'GPIO3', 'GPIO4', '3V3', 'GND', '5V'], c3R = ['GPIO21', 'GPIO20', 'GPIO10', 'GPIO9', 'GPIO8', 'GPIO7', 'GPIO6', 'GPIO5'];
+      c3L.forEach((t, i) => { const cy = 30 + (i + 0.5) * 17; s += `<text x="13" y="${cy}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5" font-weight="700" transform="rotate(-90 13 ${cy})">${t}</text>`; });
+      c3R.forEach((t, i) => { const cy = 30 + (i + 0.5) * 17; s += `<text x="${W - 13}" y="${cy}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5" font-weight="700" transform="rotate(90 ${W - 13} ${cy})">${t}</text>`; });
+    }
     return { w: W, h: H, svg: s };
   }
 
@@ -661,16 +667,16 @@ function buildHardwareCanvas(c, live = {}) {
         (isS3 ? '' : `<text x="48" y="143" fill="#6A7280" font-family="monospace" font-size="4.2">CMIIT ID:2018DP2463</text>`);
     }
     // Dual 15-pin gold header strips
-    const pinN = isMini ? 9 : 15;
-    const pitch = isMini ? 16 : 15.5;
+    const pinN = isS3 ? 22 : isMini ? 9 : 15; // DevKitC-1 is 2x22 (J1/J3), not 2x15
+    const pitch = isS3 ? 11 : isMini ? 16 : 15.5;
     s += hdr(6, 46, pinN, pitch, true, 'male');
     s += hdr(W - 15, 46, pinN, pitch, true, 'male');
     // CP2102 right/BOOT side, AMS1117 left/EN side (CU2: previously mirrored). Crystal + auto-reset pair between can and CP2102.
     if (!isMini) {
-      s += icChip(104, 204, 26, 26, 'CP2102', '', 0, 'qfn');
+      s += icChip(104, 204, 26, 26, 'CP2102N', '', 0, 'qfn'); // DevKitC-1 bridge is CP2102N-A02 (feeds left UART Micro-USB)
       s += `<rect x="48" y="206" width="26" height="18" rx="1.5" fill="url(#hw-ic)" stroke="#484E5A"/>` +
         `<rect x="54" y="200" width="14" height="6" fill="url(#hw-metal-h)"/>` +
-        `<text x="61" y="218" text-anchor="middle" fill="#AEB6C4" font-family="monospace" font-size="4.8">AMS1117</text>`;
+        `<text x="61" y="218" text-anchor="middle" fill="#AEB6C4" font-family="monospace" font-size="4.8">${isS3 ? 'SGM2212' : 'AMS1117'}</text>`; // S3 LDO is SGM2212-3.3, not AMS1117
       s += `<rect x="82" y="188" width="18" height="9" rx="1" fill="#181A20" stroke="#5A616E" stroke-width="0.6"/><text x="91" y="194.5" text-anchor="middle" fill="#AEB6C4" font-family="monospace" font-size="4.8">SS14</text>`;
       s += smd(96, 168, 12, 6, '#C88D48') + smd(116, 168, 12, 6, '#1E2128') + smd(56, 176, 12, 6, '#1B1E24') + smd(112, 176, 12, 6, '#1B1E24');
       // (no discrete crystal on DOIT/DevKitC — the 40MHz crystal is inside the WROOM module)
@@ -678,27 +684,26 @@ function buildHardwareCanvas(c, live = {}) {
       // ESP32-S3-DevKitC-1 (batch 32 — was blank, inheriting V1 styling). Absent on mini/ESP-01 branches.
       if (!inStudio && !is01) {
         const silkL2 = isS3
-          ? ['EN', 'GPIO36', 'GPIO34', 'GPIO35', 'GPIO32', 'GPIO33', 'GPIO26', 'GPIO14', 'GPIO12', 'GPIO13', 'GPIO21', 'GPIO20', 'GPIO19', 'GND', 'VIN']
+          ? ['3V3', '3V3', 'RST', '4', '5', '6', '7', '15', '16', '17', '18', '8', '3', '46', '9', '10', '11', '12', '13', '14', '5V', 'GND'] // J1 top->bottom (official pin layout v1.1)
           : ['EN', 'VP', 'VN', 'D34', 'D35', 'D32', 'D33', 'D25', 'D26', 'D27', 'D14', 'D12', 'D13', 'GND', 'VIN'];
         const silkR2 = isS3
-          ? ['GPIO43', 'GPIO44', 'GPIO38', 'GPIO37', 'GPIO42', 'GPIO18', 'GPIO17', 'GPIO16', 'GPIO15', 'GPIO10', 'GPIO9', 'GPIO8', 'GPIO7', 'GPIO6', '3V3']
+          ? ['GND', 'TX', 'RX', '1', '2', '42', '41', '40', '39', '38', '37', '36', '35', '0', '45', '48', '47', '21', '20', '19', 'GND', 'GND'] // J3 top->bottom
           : ['D23', 'D22', 'TX0', 'RX0', 'D21', 'D19', 'D18', 'D5', 'TX2', 'RX2', 'D4', 'D2', 'D15', 'GND', '3V3'];
-        silkL2.forEach((t, i) => { const cy = 46 + (i + 0.5) * 15.5; s += `<text x="19" y="${cy}" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="6" font-weight="700" opacity=".92" transform="rotate(-90 19 ${cy})">${t}</text>`; });
-        silkR2.forEach((t, i) => { const cy = 46 + (i + 0.5) * 15.5; s += `<text x="${W - 19}" y="${cy}" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="6" font-weight="700" opacity=".92" transform="rotate(90 ${W - 19} ${cy})">${t}</text>`; });
+        silkL2.forEach((t, i) => { const cy = 46 + (i + 0.5) * pitch; s += `<text x="19" y="${cy}" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="6" font-weight="700" opacity=".92" transform="rotate(-90 19 ${cy})">${t}</text>`; });
+        silkR2.forEach((t, i) => { const cy = 46 + (i + 0.5) * pitch; s += `<text x="${W - 19}" y="${cy}" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="6" font-weight="700" opacity=".92" transform="rotate(90 ${W - 19} ${cy})">${t}</text>`; });
       }
     }
-    // Red PWR + Blue user LED (DOIT silk labels it IO2; S3 DevKitC-1 LED is not silk-labelled IO2)
-    s += smdLed(64, H - 52, '#FF453A', true, 'PWR');
-    s += smdLed(114, H - 52, '#0A84FF', running, isS3 ? '' : 'IO2');
+    // Red PWR + user LED (DOIT: blue IO2 east; S3 DevKitC-1: red PWR east + addressable RGB LED west on GPIO38)
+    s += isS3 ? smdLed(114, H - 52, '#FF453A', true, 'PWR') + smdLed(64, H - 52, '#FF9F0A', running, 'RGB') : smdLed(64, H - 52, '#FF453A', true, 'PWR') + smdLed(114, H - 52, '#0A84FF', running, 'IO2');
     // EN & BOOT tactile switches flanking bottom USB port; silk sits BESIDE buttons rotated (CU2)
     s += tact(34, H - 36, 16, 18, '#1B1E24', '');
     s += tact(W - 50, H - 36, 16, 18, '#1B1E24', '');
     if (!inStudio && !isMini) {
-      s += `<text x="56" y="${H - 27}" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="6" font-weight="700" transform="rotate(-90 56 ${H - 27})">EN</text>`;
-      s += `<text x="${W - 56}" y="${H - 27}" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="6" font-weight="700" transform="rotate(90 ${W - 56} ${H - 27})">BOOT</text>`;
+      s += `<text x="56" y="${H - 27}" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="6" font-weight="700" transform="rotate(-90 56 ${H - 27})">${isS3 ? 'BOOT' : 'EN'}</text>`; // S3: BOOT left, RESET right (was swapped)
+      s += `<text x="${W - 56}" y="${H - 27}" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="6" font-weight="700" transform="rotate(90 ${W - 56} ${H - 27})">${isS3 ? 'RESET' : 'BOOT'}</text>`;
     }
-    // ESP32-S3 DevKitC-1 signature: TWO USB-C ports side-by-side on the bottom edge (native USB + UART)
-    s += isS3 ? usb(18, H - 19, 42, 28, 'usb-c') + usb(W - 60, H - 19, 42, 28, 'usb-c') : usb(W / 2 - 21, H - 19, 42, 28, isMini ? 'usb-c' : 'micro-top');
+    // ESP32-S3 DevKitC-1 signature: TWO Micro-USB ports side-by-side on the bottom edge (left=UART bridge, right=native USB)
+    s += isS3 ? usb(18, H - 19, 42, 28, 'micro-top') + usb(W - 60, H - 19, 42, 28, 'micro-top') : usb(W / 2 - 21, H - 19, 42, 28, isMini ? 'usb-c' : 'micro-top');
     // DOIT DevKit V1: only the two antenna-end holes; official DevKitC/S3 boards have NONE
     s += isS3 ? '' : hole(22, 18, 3.8) + hole(W - 22, 18, 3.8) + (isMini ? hole(22, H - 18, 3.8) + hole(W - 22, H - 18, 3.8) : '');
     return { w: W, h: H, svg: s };
