@@ -2118,18 +2118,20 @@ function buildHardwareCanvas(c, live = {}) {
   }
 
   if (/relay-[24]ch/.test(slug)) {
-    // Multi-channel boards (batch 32 proportions): real 2ch ≈50×38mm and 4ch ≈72×56mm boards (ratio ~1.35),
-    // replacing the old stretched 260×150 / 380×150 (1.73 / 2.53). Terminals TOP edge (NO-COM-NC per block,
-    // screw centres at blockX+10/26/42, y=22 — data pin pos match exactly), Songle cubes below, PC817+LED
-    // strip, input header + JD-VCC jumper (cap on VCC-JD-VCC) along bottom. 2ch = black board, 4ch = blue.
+    // Multi-channel boards (batch 32 proportions, agent-verified): real 2ch ≈50×38mm (1.32) and
+    // 4ch ≈76×53mm (1.43) boards, replacing the old stretched 260×150 / 380×150 (1.73 / 2.53).
+    // Terminals TOP edge (NO-COM-NC per block, screw centres at blockX+10/26/42, y=22 — data pin pos
+    // match exactly), Songle cubes below (2ch cubes rotated 19×15mm, 4ch 15×19mm), electronics strip
+    // (SMD PC817 + SOT-23 + 152R + channel LED per channel), input header + JD-VCC jumper at SE corner
+    // (uniform 2.54mm pitch, cap bridging VCC-JD-VCC). 2ch = black board, 4ch = blue.
     const nCh = /4ch/.test(slug) ? 4 : 2;
     const lay = nCh === 4
-      ? { W: 336, H: 232, off: 12, pitch: 80, cubeW: 66, cubeH: 84, hdrX: 118, jdX: 252 }
-      : { W: 232, H: 168, off: 16, pitch: 112, cubeW: 86, cubeH: 60, hdrX: 18, jdX: 186 };
+      ? { W: 336, H: 232, off: 12, pitch: 80, cubeW: 66, cubeH: 84, hdrX: 118, jdX: 286 }
+      : { W: 232, H: 168, off: 16, pitch: 112, cubeW: 84, cubeH: 66, hdrX: 18, jdX: 182 };
     const { W, H, off, pitch, cubeW, cubeH, hdrX, jdX } = lay;
     const blkX = (i) => off + pitch * i;
     const isBlackBoard = nCh === 2;
-    const cubeY = 40, stripY = cubeY + cubeH + 10, hdrY = H - 24;
+    const cubeY = 46, stripY = cubeY + cubeH + 10, hdrY = H - 24;
     let s = pcbBoard(W, H, isBlackBoard ? 'hw-pcb-black' : 'hw-pcb-blue', 7);
     s += hole(14, 14, 4) + hole(W - 14, 14, 4) + hole(14, H - 14, 4) + hole(W - 14, H - 14, 4);
     for (let i = 0; i < nCh; i++) {
@@ -2141,12 +2143,14 @@ function buildHardwareCanvas(c, live = {}) {
         `<rect x="${cx0}" y="${cubeY}" width="${cubeW}" height="${cubeH}" rx="5" fill="url(#hw-servo-blue)" stroke="#123A78" stroke-width="1.2"/>` +
         `<circle cx="${cx0 + cubeW - 12}" cy="${cubeY + 12}" r="3.5" fill="none" stroke="rgba(255,255,255,.4)"/><circle cx="${cx0 + cubeW - 12}" cy="${cubeY + 24}" r="3.5" fill="none" stroke="rgba(255,255,255,.4)"/>` +
         `<text x="${cx0 + cubeW / 2 - 8}" y="${cubeY + 18}" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="9" font-weight="800">SONGLE®</text>` +
-        `<text x="${cx0 + cubeW / 2 - 8}" y="${cubeY + 30}" text-anchor="middle" fill="#B8D4FA" font-family="monospace" font-size="5.5">10A 250VAC 125VAC</text>` +
-        `<text x="${cx0 + cubeW / 2 - 8}" y="${cubeY + 40}" text-anchor="middle" fill="#DCEBFF" font-family="monospace" font-size="5.5">10A 30VDC 28VDC</text>` +
+        `<text x="${cx0 + cubeW / 2 - 8}" y="${cubeY + 30}" text-anchor="middle" fill="#B8D4FA" font-family="monospace" font-size="${nCh === 4 ? 4.6 : 5.5}">10A 250VAC 10A 125VAC</text>` +
+        `<text x="${cx0 + cubeW / 2 - 8}" y="${cubeY + 40}" text-anchor="middle" fill="#DCEBFF" font-family="monospace" font-size="${nCh === 4 ? 4.6 : 5.5}">10A 30VDC 10A 28VDC</text>` +
         `<text x="${cx0 + cubeW / 2 - 8}" y="${cubeY + 52}" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="6.5" font-weight="700">SRD-05VDC-SL-C</text>` +
-        icChip(bx0 + 2, stripY, 20, 12, 'PC817', '', 2, 'dip') +
-        smdLed(bx0 + 30, stripY + 6, '#30D158', onCh, 'IN' + (i + 1));
-      if (i === 0) s += smdLed(bx0 + 52, stripY + 6, '#FF453A', true, 'PWR');
+        // Electronics strip (real boards): SMD PC817 (flat body + E/W gull leads), SOT-23 driver, 152R, channel LED
+        `<rect x="${bx0 + 2}" y="${stripY + 1}" width="3" height="10" fill="url(#hw-metal-h)"/><rect x="${bx0 + 19}" y="${stripY + 1}" width="3" height="10" fill="url(#hw-metal-h)"/><rect x="${bx0 + 5}" y="${stripY}" width="16" height="12" rx="1.5" fill="#17191E"/>` +
+        `<rect x="${bx0 + 26}" y="${stripY + 2}" width="11" height="8" rx="1" fill="#17191E"/><rect x="${bx0 + 27}" y="${stripY + 10}" width="2.4" height="4" fill="url(#hw-metal-h)"/><rect x="${bx0 + 31}" y="${stripY + 10}" width="2.4" height="4" fill="url(#hw-metal-h)"/><rect x="${bx0 + 34}" y="${stripY + 10}" width="2.4" height="4" fill="url(#hw-metal-h)"/>` +
+        `<rect x="${bx0 + 40}" y="${stripY + 3}" width="13" height="6" rx="1" fill="#1D2027"/><text x="${bx0 + 46.5}" y="${stripY + 7.5}" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="4">152</text>` +
+        smdLed(bx0 + 56, stripY + 6, '#30D158', onCh, 'IN' + (i + 1));
       if (!inStudio) {
         s += `<text x="${bx0 + 10}" y="36" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="800">NO</text>` +
           `<text x="${bx0 + 26}" y="36" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="800">COM</text>` +
@@ -2158,9 +2162,10 @@ function buildHardwareCanvas(c, live = {}) {
     if (!inStudio) hdrLabels.forEach((t, i) => {
       s += `<text x="${hdrX + (i + 0.5) * 14}" y="${hdrY - 4}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="6" font-weight="800">${t}</text>`;
     });
-    s += hdr(jdX, hdrY, 3, 12, false, 'male') +
-      `<rect x="${jdX + 12}" y="${hdrY - 1}" width="21" height="11" rx="2" fill="#E8B923" stroke="#8C6B08"/>` +
-      (!inStudio ? ['GND', 'VCC', 'JD-VCC'].map((t, i) => `<text x="${jdX + (i + 0.5) * 12}" y="${hdrY - 4}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="800">${t}</text>`).join('') : '');
+    s += hdr(jdX, hdrY, 3, 14, false, 'male') +
+      `<rect x="${jdX + 14}" y="${hdrY - 1}" width="28" height="11" rx="2" fill="#E8B923" stroke="#8C6B08"/>` +
+      smdLed(hdrX + hdrLabels.length * 14 + 6, hdrY + 6, '#FF453A', true, 'PWR') +
+      (!inStudio ? ['GND', 'VCC', 'JD-VCC'].map((t, i) => `<text x="${jdX + (i + 0.5) * 14}" y="${hdrY - 4}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="800">${t}</text>`).join('') : '');
     return { w: W, h: H, svg: s };
   }
 
