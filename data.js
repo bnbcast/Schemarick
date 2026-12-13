@@ -2008,7 +2008,7 @@
             var ee1 = famEntry('capacitor', 'electrolytic-cap-' + L.slugify(L.fmtFarad(f)) + '-' + w.toLowerCase().replace('.', '') + '-' + t + 'c-' + L.slugify(k),
               'Electrolytic Capacitor ' + L.fmtFarad(f) + ' ' + w + ' ' + t + '°C ' + k, 'Passive Components',
               [['Capacitance', L.fmtFarad(f)], ['Working voltage', w], ['Temperature', t + '°C'], ['Package', k], ['Polarity', 'Striped = negative']],
-              { farad: f, wv: w, tempC: t, pkg: k }); ee1.pins = ee1.pins.map(function (pp, pi) { var ep2 = /V-chip/.test(k) ? (pi ? [116, 65] : [14, 65]) : (pi ? [83, 80] : [50, 86]); return P([pp.id, pp.name, pp.type, pp.desc, ep2[0], ep2[1]]); }); out.push(ee1);
+              { farad: f, wv: w, tempC: t, pkg: k }); if (!/V-chip/.test(k)) ee1.sim = Object.assign({}, ee1.sim, { w: 148, h: 160 }); ee1.pins = ee1.pins.map(function (pp, pi) { var ep2 = /V-chip/.test(k) ? (pi ? [116, 65] : [14, 65]) : (pi ? [94, 142] : [56, 152]); return P([pp.id, pp.name, pp.type, pp.desc, ep2[0], ep2[1]]); }); out.push(ee1); // radial: 148x160 art lead centres (was 130x90 fractions); V-chip keeps inherited sim
           });
         });
       });
@@ -2123,7 +2123,7 @@
           // Package pin geometry (batch 36 audit): TO-92 legs, SOT-23 top-centre lead, TO-220 B-C-E order
           if (k === 'TO-92') et.pins = et.pins.map(function (pp, i2) { return P([pp.id, pp.name, pp.type, pp.desc, [42, 60, 77][i2], 87]); });
           else if (k === 'SOT-23') { var sotPos = { B: [37, 84], E: [60, 15], C: [83, 84] }; et.pins = et.pins.map(function (pp) { var sp = sotPos[pp.id] || pp.pos; return P([pp.id, pp.name, pp.type, pp.desc, sp[0], sp[1]]); }); }
-          else if (k === 'TO-220') { if (/NMOS/.test(t[1])) et.pins = et.pins.map(function (pp, i2) { return P([pp.id, pp.name, pp.type, pp.desc, [39, 60, 81][i2], 95]); }); else { var byId = {}; et.pins.forEach(function (pp) { byId[pp.id] = pp; }); et.pins = ['B', 'C', 'E'].map(function (id2, i2) { var src = byId[id2]; return P([id2, id2, src ? src.type : 'signal', src ? src.desc : id2, [39, 60, 81][i2], 95]); }); } }
+          else if (k === 'TO-220') { et.sim = Object.assign({}, et.sim, { w: 148, h: 186 }); if (/NMOS/.test(t[1])) et.pins = et.pins.map(function (pp, i2) { return P([pp.id, pp.name, pp.type, pp.desc, [48, 74, 100][i2], 176]); }); else { var byId = {}; et.pins.forEach(function (pp) { byId[pp.id] = pp; }); et.pins = ['B', 'C', 'E'].map(function (id2, i2) { var src = byId[id2]; return P([id2, id2, src ? src.type : 'signal', src ? src.desc : id2, [48, 74, 100][i2], 176]); }); } } // TO-220 art canvas 148x186 leg tips (was 120x100 sim at y95)
           // Page text must describe THIS device, not the 2N2222 template it was cloned from (batch 22)
           var TR_TXT = {
             '2N7000': ['N-channel logic-level MOSFET (60V, 200mA) — threshold ~2.1V, driven from any 3.3V/5V logic pin.', 'VDS 60V · logic-level'],
@@ -2400,7 +2400,7 @@
           an + ' — ' + v, 'Actuators & Displays',
           [['Module', an], ['Variant', v]], {});
         if (/WS2811 strip/.test(an)) {
-          ea.pins = [['5V','+5V','power','Strip input +5 V',21,54],['DIN','DIN','digital','Data in (400 kbps default)',21,45],['GND','GND','power','Ground',21,36]].map(function (a) { return P(a); }); // art silk top→bottom is GND/DIN/+5V (batch 34: was reversed)
+          ea.sim = Object.assign({}, ea.sim, { w: 240, h: 90 }); ea.pins = [['5V','+5V','power','Strip input +5 V',34,60],['DIN','DIN','digital','Data in (400 kbps default)',34,45],['GND','GND','power','Ground',34,30]].map(function (a) { return P(a); }); // west-end pads on the 240x90 strip canvas (was inherited square 148 sim, x2.67 distortion)
           ea.familySlug = null;
           ea.summary = 'WS2811 addressable RGB strip 5 m (external driver per pixel, 400 kbps default). Cut every pixel.';
           ea.voltage = '5V · 400 kbps';
@@ -2719,14 +2719,14 @@
     /* Addressable LED strips: allow-list only (CU LED audit). Mono-color addressable SKUs and 12V WS2812B
        do not exist; pixels are RGB (or RGBW). 3-wire input pins + ws2812 behavior, never discrete A/K LED pins. */
     function stripPins(supplyName, fourth) {
-      // Positions match the drawn west end pads under contain-fit (sim150x90): GND(21,36) DIN(21,45) +5V(21,54)
+      // Positions match the drawn west-end pads on the 240x90 strip canvas (sim matched): GND(34,30) DIN(34,45) +5V(34,60)
       // top→bottom per art silk. (Batch 34: was 5V@99 — below the component box — DIN@74, GND@49, all off-pad.)
       var base = [
-        P(['5V', supplyName, 'power', 'Strip input +' + supplyName.replace('+', '') + ' (pos at connector end)', 21, 54]),
-        P(['DIN', 'DIN', 'digital', 'Data in (far end: DOUT to next strip)', 21, 45]),
-        P(['GND', 'GND', 'power', 'Ground', 21, 36])
+        P(['5V', supplyName, 'power', 'Strip input +' + supplyName.replace('+', '') + ' (pos at connector end)', 34, 60]),
+        P(['DIN', 'DIN', 'digital', 'Data in (far end: DOUT to next strip)', 34, 45]),
+        P(['GND', 'GND', 'power', 'Ground', 34, 30])
       ];
-      if (fourth) base.push(P(['W', 'W', 'digital', 'White channel / backup data conductor (far-end out pad)', 145, 45]));
+      if (fourth) base.push(P(['W', 'W', 'digital', 'White channel / backup data conductor (far-end out pad)', 232, 45]));
       return base;
     }
     [[30, 60, 144], ].forEach(function (densList) {
@@ -2735,7 +2735,7 @@
           var eS = famEntry('ws2812b', 'led-strip-ws2812b-rgb-' + len.replace('.', '') + '-' + dens + 'pxm-5v',
             'LED Strip WS2812B RGB ' + len + ' ' + dens + 'px/m 5V', 'Actuators & Displays',
             [['Chip', 'WS2812B (addressable RGB)'], ['Length', len], ['Density', dens + ' px/m'], ['Supply', '5V'], ['Cut', 'Every pixel']], {});
-          eS.sim = Object.assign({}, eS.sim, { w: 150, h: 90 }); eS.pins = stripPins('+5V', false); // strips stay landscape (core ws2812b sim is now square 148)
+          eS.sim = Object.assign({}, eS.sim, { w: 240, h: 90 }); eS.pins = stripPins('+5V', false); // strips stay landscape (core ws2812b sim is now square 148)
           out.push(eS);
         });
       });
@@ -2746,7 +2746,7 @@
           var e5 = famEntry('ws2812b', 'led-strip-ws2811-rgb-' + len.replace('.', '') + '-' + dens + 'pxm-5v',
             'LED Strip WS2811 RGB ' + len + ' ' + dens + 'px/m 5V', 'Actuators & Displays',
             [['Chip', 'WS2811 (external driver per pixel)'], ['Length', len], ['Density', dens + ' px/m'], ['Supply', '5V'], ['Rate', '400 kbps default'], ['Cut', 'Every pixel']], {});
-          e5.sim = Object.assign({}, e5.sim, { w: 150, h: 90 }); e5.pins = stripPins('+5V', false);
+          e5.sim = Object.assign({}, e5.sim, { w: 240, h: 90 }); e5.pins = stripPins('+5V', false);
           e5.familySlug = null;
           e5.summary = 'WS2811 addressable RGB strip (external driver IC per pixel, 400 kbps default). Cut every pixel; 3-wire JST-SM input.';
           e5.voltage = '5V · 400 kbps';
@@ -2755,7 +2755,7 @@
           var e12 = famEntry('ws2812b', 'led-strip-ws2811-rgb-' + len.replace('.', '') + '-' + dens * 3 + 'ledm-12v',
             'LED Strip WS2811 RGB ' + len + ' ' + dens * 3 + ' LED/m 12V (grouped-3)', 'Actuators & Displays',
             [['Chip', 'WS2811 (external driver per 3 LEDs)'], ['Length', len], ['Density', dens * 3 + ' LED/m = ' + dens + ' px/m'], ['Supply', '12V'], ['Rate', '400 kbps default'], ['Cut', 'Every 3 LEDs = 1 pixel']], {});
-          e12.sim = Object.assign({}, e12.sim, { w: 150, h: 90 }); e12.pins = stripPins('+12V', false);
+          e12.sim = Object.assign({}, e12.sim, { w: 240, h: 90 }); e12.pins = stripPins('+12V', false);
           e12.familySlug = null;
           e12.summary = 'WS2811 addressable RGB strip, 12 V grouped-3 form (one driver per 3 LEDs). Cut every 3 LEDs; 400 kbps default.';
           e12.voltage = '12V · 400 kbps';
@@ -2770,7 +2770,7 @@
           var eW = famEntry('ws2812b', 'led-strip-sk6812-rgbw-' + len.replace('.', '') + '-' + dens + 'pxm-5v',
             'LED Strip SK6812 RGBW ' + len + ' ' + dens + 'px/m 5V', 'Actuators & Displays',
             [['Chip', 'SK6812 RGBW (addressable, 4-wire)'], ['Length', len], ['Density', dens + ' px/m'], ['Supply', '5V'], ['Cut', 'Every pixel']], {});
-          eW.sim = Object.assign({}, eW.sim, { w: 150, h: 90 }); eW.pins = stripPins('+5V', true);
+          eW.sim = Object.assign({}, eW.sim, { w: 240, h: 90 }); eW.pins = stripPins('+5V', true);
           out.push(eW);
         });
       });
