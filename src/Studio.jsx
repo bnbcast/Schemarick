@@ -1028,6 +1028,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     else if (beh === 'potentiometer') hud = `${Math.round(inst.params.wiper || 50)}%`;
     else if (beh === 'led') hud = (inst.state.brightness || 0) > 0.05 ? `${Math.round((inst.state.brightness || 0) * 100)}%` : '';
     else if (beh === 'ws2812') hud = !inst.state.powered ? 'no power' : (!inst.state.hasData ? 'no DIN signal' : `${Math.round((inst.state.bright || 0) * 100)}% · hue ${Math.round(inst.state.hue || 0)}`);
+    else if (beh === 'multimeter') hud = inst.state.mode === 'OFF' ? 'OFF' : (inst.state.reading == null ? 'OL' : `${(+inst.state.reading).toFixed(2)}V${inst.state.mode === 'diode' ? ' ▶|' : ''}`);
+    else if (beh === 'dso138') hud = !inst.state.powered ? 'no power' : (inst.state.vin == null ? 'IN flt' : `IN ${(+inst.state.vin).toFixed(2)}V${inst.state.vpp != null ? ` · Vpp ${(+inst.state.vpp).toFixed(1)}V` : ''}`);
+    else if (beh === 'logic-analyzer') hud = !inst.state.powered ? 'no power' : (inst.state.bits || 0).toString(2).padStart(8, '0');
 
     if (hud || beh === 'led') {
       // beh==='led' always renders the HUD group (hidden when off) so blinking LEDs can update via
@@ -2429,6 +2432,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               const numInput = (<input className="txt-in ctl-num" aria-label={ctl.label + ' value'} title="Type a value (e.g. 4k7, 10k, 1M, 100u) and press Enter" key={String(val)} defaultValue={fmtCtlValue(ctl, val)} onBlur={(e) => commitNum(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { commitNum(e.target.value); e.currentTarget.blur(); } }} />);
               if (ctl.kind === 'toggle') return <div className="ctl-row" key={ctl.id}><label><input type="checkbox" checked={(val || 0) > 0.5} onChange={onParam} /> {ctl.label}</label></div>;
               if (ctl.kind === 'text') return <div className="ctl-row" key={ctl.id}><label>{ctl.label}</label><input className="txt-in" type="text" aria-label={ctl.label} value={val || ''} onChange={onParam} /></div>;
+              if (ctl.kind === 'select') return <div className="ctl-row" key={ctl.id}><label>{ctl.label}</label><select className="txt-in" aria-label={ctl.label} value={val || ctl.def} onChange={(e) => { selInst.params[ctl.id] = e.target.value; markDirty(); tick(false); setBump((b) => b + 1); }}>{(ctl.options || []).map((o) => <option key={o} value={o}>{o}</option>)}</select></div>;
               if (ctl.kind === 'logselect') {
                 const idx = Math.round(Math.log(Math.max(val || ctl.def, ctl.min) / ctl.min) / Math.log(ctl.max / ctl.min) * 1000);
                 return (

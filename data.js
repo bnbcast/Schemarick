@@ -1385,7 +1385,7 @@
       pins: [['10A','10ADC','power','10A DC current jack — UNFUSED shunt, 10 s max',146,240],['VΩmA','VΩmA','signal','Volts / Ω / diode / continuity / ≤200 mA jack (fused)',100,240],['COM','COM','power','Common / black lead jack',54,240]], // bottom jack row centres (was east-edge column x166)
       specs: [['Display', '3½-digit LCD (1999 count)'], ['DCV', '200 mV–1000 V'], ['DCA', '200 µA–10 A'], ['Resistance', '200 Ω–2 MΩ']],
       datasheet: { label: 'DT-830D user manual', url: dk('DT-830D multimeter manual') },
-      sim: { behavior: 'none', w: 200, h: 280, controls: [], params: {} } }),
+      sim: { behavior: 'multimeter', w: 200, h: 280, controls: [{ id: 'mode', label: 'Dial mode', kind: 'select', options: ['VDC', 'VAC', 'diode', 'OFF'], def: 'VDC' }], params: { mode: 'VDC' } } }),
 
     C({ slug: 'dso138-oscilloscope', name: 'DSO138 DIY Oscilloscope Kit', cat: 'Power & Modules', aliases: ['dso138', 'oscilloscope kit'],
       voltage: '9V in · 200 kHz bandwidth', summary: 'DSO138: the build-it-yourself 2.4″ TFT oscilloscope kit (STM32F103 + 12-bit ADC) that taught a generation to solder — a bench tool you assemble.',
@@ -1395,7 +1395,7 @@
       pins: [['5V','5V','power','Module 5V power',40,140],['GND','GND','power','Ground',70,140],['IN','IN','signal','Signal input (BNC/probe)',100,140],['TP','TP (1kHz)','signal','1 kHz test output pin',130,140]],
       specs: [['Bandwidth', '200 kHz'], ['ADC', '12-bit · 1 MSPS'], ['Display', '2.4″ TFT 320×240'], ['Power', '9V barrel / USB']],
       datasheet: { label: 'DSO138 oscilloscope kit manual', url: dk('DSO138 oscilloscope kit manual') },
-      sim: { behavior: 'none', w: 200, h: 150, controls: [], params: {} } }),
+      sim: { behavior: 'dso138', w: 200, h: 150, controls: [], params: {} } }),
 
     C({ slug: 'logic-analyzer-8ch', name: '8-Channel USB Logic Analyzer', cat: 'Power & Modules', aliases: ['logic analyzer', 'saleae clone', '8ch analyzer'],
       voltage: 'USB 5V · 3.3V/5V inputs', summary: 'The generic 8-channel USB logic analyzer (Saleae-clone hardware): 24 MSa/s capture decoded into I2C/SPI/UART waveforms in PulseView/sigrok.',
@@ -1405,7 +1405,7 @@
       pins: [['GND','GND','power','Ground (connect first)',20,100],['D0','D0','digital','Channel 0 (also trigger ref)',40,100],['D1','D1','digital','Channel 1',60,100],['D2','D2','digital','Channel 2',80,100],['D3','D3','digital','Channel 3',100,100],['D4','D4','digital','Channel 4',120,100],['D5','D5','digital','Channel 5',140,100],['D6','D6','digital','Channel 6',160,100],['D7','D7','digital','Channel 7',180,100],['VCC','VCC','power','5V USB + threshold reference',200,100]],
       specs: [['Channels', '8 digital'], ['Sample rate', '24 MSa/s max'], ['Voltage', '3.3/5V tolerant inputs'], ['Software', 'PulseView / sigrok']],
       datasheet: { label: 'Generic 8CH USB logic analyzer (sigrok wiki)', url: dk('8 channel USB logic analyzer sigrok') },
-      sim: { behavior: 'none', w: 220, h: 110, controls: [], params: {} } }),
+      sim: { behavior: 'logic-analyzer', w: 220, h: 110, controls: [], params: {} } }),
 
     C({ slug: 'xl4015-buck-module', name: 'XL4015 Buck Converter Module (5A)', cat: 'Power & Modules', aliases: ['xl4015', '5a buck module'],
       voltage: 'In 4–38V · out adjustable', summary: 'XL4015 5A synchronous buck module: the big brother of LM2596 — 4..38V in, 1.25V-to-input out, heatsinked TO-263 switcher for power-hungry loads.',

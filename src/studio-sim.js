@@ -566,6 +566,15 @@ function buildNetsFresh(st) {
           const on = tg.target != null && vk != null && vk > tg.target * (inst2.state._tlOn ? 0.98 : 1);
           if (commitState) inst2.state._tlOn = on;
           if (on) { const a = nets.netOf(inst2.id, 'K'), bb = nets.netOf(inst2.id, 'A'); if (a >= 0 && bb >= 0 && a !== bb) nd.push({ a, b: bb, ohms: inst2.params.shuntOhms || 8 }); }
+        } else if (b2 === 'multimeter') {
+          const a = nets.netOf(inst2.id, 'VΩmA'), bb = nets.netOf(inst2.id, 'COM');
+          if (a >= 0 && bb >= 0 && a !== bb) nd.push({ a, b: bb, ohms: 1e7 }); // 10 MOhm voltage-mode input resistance loads the measured node
+        } else if (b2 === 'dso138') {
+          const a = nets.netOf(inst2.id, 'IN'), bb = nets.netOf(inst2.id, 'GND');
+          if (a >= 0 && bb >= 0 && a !== bb) nd.push({ a, b: bb, ohms: 1e6 }); // 1 MOhm scope input
+        } else if (b2 === 'logic-analyzer') {
+          const g = nets.netOf(inst2.id, 'GND');
+          for (let i = 0; i < 8; i++) { const a = nets.netOf(inst2.id, 'D' + i); if (a >= 0 && g >= 0 && a !== g) nd.push({ a, b: g, ohms: 1e5 }); } // ~100k per-channel input to GND
         } else if (b2 === 'a4988') {
           // A4988 chopper driver: VDD logic + VMOT>=7.5V (real UVLO) + RST/SLP not asserted (active-low;
           // floating = demo-asserted, as modules tie them to VDD) + EN not high (active-low, floating = on).
@@ -842,6 +851,44 @@ function buildNetsFresh(st) {
         inst.state.powered = pw; inst.state.hasData = hasData;
         inst.state.bright = hasData ? L.clamp((inst.params.brightness != null ? inst.params.brightness : 80) / 100, 0, 1) : 0;
         inst.state.hue = inst.params.hue != null ? inst.params.hue : 200;
+      } else if (beh === 'multimeter') {
+        // Sink model: reads V(VΩmA)-V(COM) through the 10MOhm dyn edge. Open leads read ~0 (real DMM
+        // floats near zero); OFF blanks the LCD; diode mode shows the drop only inside its window.
+        const mode = inst.params.mode || 'VDC';
+        const wiredIn = (pid) => { const ni = nets.netOf(inst.id, pid); return ni >= 0 && nets.list[ni].pins.length > 1; };
+        const vp = V('VΩmA'), vc3 = V('COM');
+        inst.state.mode = mode;
+        if (mode === 'OFF') inst.state.reading = null;
+        else if (wiredIn('VΩmA') && wiredIn('COM') && vp != null && vc3 != null) {
+          const diff = vp - vc3;
+          inst.state.reading = mode === 'diode' ? (diff > 0.05 && diff < 1.2 ? +diff.toFixed(3) : null) : +(mode === 'VAC' ? Math.abs(diff) : diff).toFixed(3);
+        } else inst.state.reading = mode === 'diode' ? null : 0;
+      } else if (beh === 'dso138') {
+        // Sink model: needs real 5V+GND wired (>=4.5V; '5V' pin id auto-fixes, so wiring is checked).
+        // Tracks IN level, a 24-sample trace for the screen, and decaying peak-to-peak.
+        const wiredIn2 = (pid) => { const ni = nets.netOf(inst.id, pid); return ni >= 0 && nets.list[ni].pins.length > 1; };
+        const pwD2 = wiredIn2('5V') && wiredIn2('GND') && (V('5V') || 0) >= 4.5;
+        inst.state.powered = pwD2;
+        const vin2 = V('IN');
+        inst.state.vin = pwD2 ? vin2 : null;
+        if (pwD2 && vin2 != null) {
+          const smp = inst.state.samples || (inst.state.samples = []);
+          smp.push(vin2); if (smp.length > 24) smp.shift();
+          inst.state._min = inst.state._min == null ? vin2 : Math.min(inst.state._min + (vin2 - inst.state._min) * 0.03, vin2);
+          inst.state._max = inst.state._max == null ? vin2 : Math.max(inst.state._max + (vin2 - inst.state._max) * 0.03, vin2);
+          inst.state.vpp = +(inst.state._max - inst.state._min).toFixed(2);
+        } else { inst.state.samples = []; inst.state.vpp = null; }
+      } else if (beh === 'logic-analyzer') {
+        // Sniffer: samples D0-D7 against a VCC-relative threshold (VCC/2, min 0.9V). VCC+GND must be
+        // wired (>=1.5V sense rail); unpowered captures nothing (bits null, never a stale pattern).
+        const wiredIn3 = (pid) => { const ni = nets.netOf(inst.id, pid); return ni >= 0 && nets.list[ni].pins.length > 1; };
+        const vccLA = V('VCC');
+        const pwLA = wiredIn3('VCC') && wiredIn3('GND') && vccLA != null && vccLA > 1.5;
+        inst.state.powered = pwLA;
+        const thLA = pwLA ? Math.max(0.9, vccLA / 2) : 1.5;
+        inst.state.threshold = thLA;
+        if (pwLA) { let bits = 0; for (let i = 0; i < 8; i++) { const v = V('D' + i); if (v != null && v > thLA) bits |= (1 << i); } inst.state.bits = bits; }
+        else inst.state.bits = null;
       } else if (beh === 'sensor-distance') {
         // Power-gated for every ranging family (HC-SR04 VCC, VL53 VIN, TFmini VCC, JSN VCC): unpowered → cm null (HUD 'no echo/no return', pulseIn 0). Ultrasonic-mode cm is recomputed identically here.
         const hasPinD = (pid) => compDef(inst.slug).pins.some((p) => p.id === pid);

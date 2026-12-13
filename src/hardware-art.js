@@ -3238,7 +3238,7 @@ function buildHardwareCanvas(c, live = {}) {
       `<rect x="40" y="24" width="120" height="32" rx="3" fill="#14171D" stroke="#4A515C"/>` +
       `<rect x="44" y="28" width="112" height="24" rx="2" fill="#B9C6B4"/>` +
       `<text x="50" y="46" fill="#14181A" font-family="monospace" font-size="11" font-weight="700">-</text>` +
-      `<text x="148" y="47" text-anchor="end" fill="#14181A" font-family="monospace" font-size="15" font-weight="700">00.0</text>` +
+      `<text x="148" y="47" text-anchor="end" fill="#14181A" font-family="monospace" font-size="15" font-weight="700">${st.mode === 'OFF' ? '' : (st.reading != null ? (Math.abs(st.reading) < 10 ? (+st.reading).toFixed(2) : (+st.reading).toFixed(1)) : (st.mode === 'diode' ? 'OL' : '00.0'))}</text>` +
       `<circle cx="100" cy="138" r="46" fill="#14171D" stroke="#8A93A3" stroke-width="1.2"/>` +
       `<circle cx="100" cy="138" r="43" fill="none" stroke="#454C59" stroke-width="2.5" stroke-dasharray="3 3"/>` +
       `<circle cx="100" cy="138" r="40" fill="#2E333D" stroke="#4A515C"/>` +
@@ -3267,7 +3267,9 @@ function buildHardwareCanvas(c, live = {}) {
       smd(36, 34, 14, 7, '#1D2027') + smd(36, 48, 14, 7, '#C88D48') + smd(160, 34, 14, 7, '#1D2027') +
       usb(188, 16, 26, 18, 'mini-top') +
       (!inStudio ? `<text x="110" y="76" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="7" font-weight="800" opacity=".85">8CH LOGIC ANALYZER</text>` : '') +
-      hdr(10, 96, 10, 20, false, 'male');
+      hdr(10, 96, 10, 20, false, 'male') +
+      (inStudio ? `<circle cx="184" cy="14" r="2.5" fill="${st.powered ? '#30D158' : '#23262D'}" stroke="#0F3C22" stroke-width="0.6"/>` +
+        [0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<rect x="${36 + i * 20}" y="82" width="8" height="6" rx="1" fill="${st.bits != null && (st.bits & (1 << i)) ? '#30D158' : '#23262D'}" stroke="#39424F" stroke-width="0.6"/>`).join('') : ''); // Studio channel indicators over D0-D7 (centres x40+i*20)
     if (!inStudio) ['GND', 'D0', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'VCC'].forEach((t, i) => {
       s += `<text x="${20 + i * 20}" y="92" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="700">${t}</text>`;
     });
@@ -3417,13 +3419,18 @@ function buildHardwareCanvas(c, live = {}) {
     // west edge with slide switches + green trim pots below, 4 tactile buttons east column, DC barrel north,
     // mini-USB + pin header south. Pins: 5V=barrel, IN=BNC, GND/TP=south header.
     const W = 200, H = 150;
+    const traceLine = !inStudio
+      ? `<polyline points="44,68 58,68 66,40 74,92 84,58 96,72 108,68 124,68" fill="none" stroke="#30D158" stroke-width="1.8"/>`
+      : (st.powered && st.samples && st.samples.length > 1
+        ? `<polyline points="${st.samples.map((v, i) => `${(44 + i * (80 / (st.samples.length - 1))).toFixed(1)},${(68 - Math.max(-16, Math.min(16, v)) * 2).toFixed(1)}`).join(' ')}" fill="none" stroke="#30D158" stroke-width="1.8"/>`
+        : ''); // Studio: live IN trace (blank screen trace when unpowered); poster keeps the static illustration
     let s = pcbBoard(W, H, 'hw-pcb-red', 6);
     s += hole(8, 8, 3) + hole(W - 8, 8, 3) + hole(8, H - 8, 3) + hole(W - 8, H - 8, 3) +
       `<rect x="118" y="0" width="24" height="12" rx="2" fill="#17191E"/><circle cx="130" cy="6" r="3.5" fill="#0B0D12"/>` +
       `<rect x="36" y="28" width="96" height="80" rx="4" fill="#101216" stroke="#3A4048"/>` +
       `<rect x="41" y="33" width="86" height="70" rx="2" fill="#06121A"/>` +
       `<path d="M41 50 H127 M41 68 H127 M41 86 H127 M58 33 V103 M75 33 V103 M92 33 V103 M109 33 V103" stroke="#1E4A66" stroke-width="0.7"/>` +
-      `<polyline points="44,68 58,68 66,40 74,92 84,58 96,72 108,68 124,68" fill="none" stroke="#30D158" stroke-width="1.8"/>` +
+      traceLine +
       (!inStudio ? `<text x="45" y="42" fill="#7DD3FF" font-family="monospace" font-size="5">CH1 1.00V</text><text x="124" y="100" text-anchor="end" fill="#7DD3FF" font-family="monospace" font-size="5">200us</text>` +
         `<text x="84" y="122" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="5.5" opacity=".85">2.4" TFT LCD</text>` +
         `<text x="122" y="136" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="6.5" font-weight="800">DSO138 DIGITAL OSCILLOSCOPE</text>` : '') +
