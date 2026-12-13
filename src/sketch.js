@@ -188,6 +188,7 @@
       return { kind: 'exprStmt', expr: expr, line: tk.line };
     }
     function parseDecl(inFor) {
+      var rawWords = []; for (var rp0 = pos; isTypeAt(rp0); rp0++) rawWords.push(tokens[rp0].v); // raw type words for sizeof (captureType normalizes long/byte away)
       var declType = captureType();
       skipTypes();
       var decls = [], startLine = peek().line;
@@ -206,7 +207,7 @@
         if (!match(',')) break;
       }
       if (!inFor) expect(';');
-      return { kind: 'decl', decls: decls, type: declType, line: startLine };
+      return { kind: 'decl', decls: decls, type: declType, wordsRaw: rawWords, line: startLine };
     }
     function parseExpr() { return parseAssign(); }
     function parseAssign() {
@@ -235,11 +236,30 @@
     function parseMul() { var l = parseUnary(); while (['*', '/', '%'].indexOf(peek().v) !== -1) { var op = next(); l = { kind: 'bin', op: op.v, l: l, r: parseUnary(), line: op.line }; } return l; }
     function parseUnary() {
       var tk = peek();
-      if (tk.v === '-' || tk.v === '!') { next(); return { kind: 'unary', op: tk.v, e: parseUnary(), line: tk.line }; }
-      if (tk.v === '~') { next(); return { kind: 'unary', op: '~', e: parseUnary(), line: tk.line }; }
-      if (tk.v === '&') { next(); return { kind: 'addrOf', e: parseUnary(), line: tk.line }; }
-      if (tk.v === '*') { next(); return { kind: 'deref', e: parseUnary(), line: tk.line }; }
-      if (tk.v === '++' || tk.v === '--') { next(); var tgt = parseUnary(); return { kind: 'preinc', op: tk.v, target: tgt, line: tk.line }; }
+      /* Operator checks must require t==='op': a string literal whose VALUE is "!" or "(" etc. is an
+         operand, not an operator (pre-existing bug: Serial.println("!") threw Unexpected token ")"). */
+      if (tk.t === 'op' && (tk.v === '-' || tk.v === '!')) { next(); return { kind: 'unary', op: tk.v, e: parseUnary(), line: tk.line }; }
+      if (tk.t === 'op' && tk.v === '~') { next(); return { kind: 'unary', op: '~', e: parseUnary(), line: tk.line }; }
+      if (tk.t === 'op' && tk.v === '&') { next(); return { kind: 'addrOf', e: parseUnary(), line: tk.line }; }
+      if (tk.t === 'op' && tk.v === '*') { next(); return { kind: 'deref', e: parseUnary(), line: tk.line }; }
+      if (tk.t === 'op' && (tk.v === '++' || tk.v === '--')) { next(); var tgt = parseUnary(); return { kind: 'preinc', op: tk.v, target: tgt, line: tk.line }; }
+      if (tk.t === 'op' && tk.v === '(') {
+        // C-style cast: '(' type-words [*]* ')' unary — lookahead only; plain grouping falls through untouched
+        var cw = [], cp = pos + 1;
+        while (isTypeAt(cp)) { cw.push(tokens[cp].v); cp++; }
+        var cstar = 0; while (tokens[cp] && tokens[cp].v === '*') { cp++; cstar++; }
+        if (cw.length && tokens[cp] && tokens[cp].v === ')') { pos = cp + 1; return { kind: 'cast', words: cw, stars: cstar, e: parseUnary(), line: tk.line }; }
+      }
+      if (tk.t === 'id' && tk.v === 'sizeof') {
+        next();
+        if (peek().v === '(') {
+          var sw2 = [], sp3 = pos + 1;
+          while (isTypeAt(sp3)) { sw2.push(tokens[sp3].v); sp3++; }
+          var sstar = 0; while (tokens[sp3] && tokens[sp3].v === '*') { sp3++; sstar++; }
+          if (sw2.length && tokens[sp3] && tokens[sp3].v === ')') { pos = sp3 + 1; return { kind: 'sizeofType', words: sw2, stars: sstar, line: tk.line }; }
+        }
+        return { kind: 'sizeofExpr', e: parseUnary(), line: tk.line };
+      }
       return parsePostfix();
     }
     function parsePostfix() {
@@ -275,10 +295,11 @@
   }
 
   /* ---------------- Runtime ---------------- */
-  function Env(parent) { this.vars = new Map(); this.types = new Map(); this.parent = parent || null; }
+  function Env(parent) { this.vars = new Map(); this.types = new Map(); this.typesRaw = new Map(); this.parent = parent || null; }
   Env.prototype.get = function (name) { var e = this; while (e) { if (e.vars.has(name)) return e.vars.get(name); e = e.parent; } return undefined; };
-  Env.prototype.declare = function (name, v, type) { this.vars.set(name, v); if (type) this.types.set(name, type); };
+  Env.prototype.declare = function (name, v, type, rawWords) { this.vars.set(name, v); if (type) this.types.set(name, type); if (rawWords && rawWords.length) this.typesRaw.set(name, rawWords); };
   Env.prototype.typeOf = function (name) { var e = this; while (e) { if (e.types.has(name)) return e.types.get(name); e = e.parent; } return null; };
+  Env.prototype.typeRawOf = function (name) { var e = this; while (e) { if (e.typesRaw.has(name)) return e.typesRaw.get(name); e = e.parent; } return null; };
   Env.prototype.assign = function (name, v, line) { var e = this; while (e) { if (e.vars.has(name)) { var cv = coerceVal(v, e.types.get(name)); e.vars.set(name, cv); return cv; } e = e.parent; } throw sketchError(line || 0, 'Assignment to undeclared variable "' + name + '" (declare it first, e.g. int ' + name + ' = 0;)'); };
   Env.prototype.has = function (name) { var e = this; while (e) { if (e.vars.has(name)) return true; e = e.parent; } return false; };
 
@@ -657,7 +678,7 @@
             else if (!d.isArr && stmt.type && LIB_FACTORIES[stmt.type]) v = LIB_FACTORIES[stmt.type](api, []);
             else v = 0;
             v = d.isArr ? v : coerceVal(v, stmt.type);
-            env.declare(d.name, v, stmt.type);
+            env.declare(d.name, v, stmt.type, stmt.wordsRaw);
           });
           return null;
         }
@@ -762,6 +783,8 @@
         case 'str': return false;
         case 'id': { var t = env.typeOf(node.name); if (t) return t === 'float' ? true : (t === 'int' || t === 'char' || t === 'bool') ? false : null; return (node.name === 'PI' || node.name === 'HALF_PI' || node.name === 'TWO_PI') ? true : null; }
         case 'index': return exprIsFloat(node.obj, env);
+        case 'cast': return /\bfloat\b|\bdouble\b/.test(' ' + (node.words || []).join(' ') + ' ') ? true : false;
+        case 'sizeofType': case 'sizeofExpr': return false;
         case 'assign': { var t2 = env.typeOf(node.name); return t2 === 'float' ? true : (t2 === 'int' || t2 === 'char' || t2 === 'bool') ? false : null; }
         case 'compound': return exprIsFloat(node.target, env);
         case 'bin': {
@@ -775,6 +798,7 @@
           if (node.callee.kind !== 'id') return null;
           var fn2 = funcs[node.callee.name];
           if (fn2) return fn2.retType === 'float' ? true : (fn2.retType ? false : null);
+          if (node.callee.name === 'String' || node.callee.name === 'F') return false;
           if (['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'log', 'log10', 'exp', 'pow', 'sqrt', 'degrees', 'radians'].indexOf(node.callee.name) !== -1) return true;
           if (['abs', 'min', 'max', 'constrain', 'sq'].indexOf(node.callee.name) !== -1 && node.args.length) return exprIsFloat(node.args[0], env);
           return null;
@@ -854,6 +878,9 @@
           return node.kind === 'preinc' ? nv : cur;
         }
         case 'unary': { var u = evalExpr(node.e, env); return node.op === '-' ? -u : node.op === '~' ? ~Math.trunc(+u || 0) : (truthy(u) ? 0 : 1); }
+        case 'cast': return castValue(evalExpr(node.e, env), node.words);
+        case 'sizeofType': return node.stars > 0 ? 2 : sizeOfWords(node.words); // AVR pointer size 2
+        case 'sizeofExpr': return sizeOfNode(node.e, env);
         case 'addrOf': return evalExpr(node.e, env);
         case 'deref': { var dv = evalExpr(node.e, env); return Array.isArray(dv) ? dv[0] : dv; }
         case 'assignMember': { var mo = evalExpr(node.obj, env); var mv2 = evalExpr(node.value, env); if (mo && (typeof mo === 'object' || typeof mo === 'function')) { try { mo[node.name] = mv2; } catch (e) { throw sketchError(node.line, '"' + node.name + '" is read-only'); } return mv2; } throw sketchError(node.line, 'Member assignment on a non-object'); }
@@ -875,6 +902,88 @@
       else if (target.kind === 'member') { var mo2 = evalExpr(target.obj, env); if (mo2 && (typeof mo2 === 'object' || typeof mo2 === 'function')) { mo2[target.name] = v; return; } throw sketchError(target.line || 0, 'Member assignment on a non-object'); }
       else throw sketchError(target.line || 0, 'Invalid assignment target');
     }
+    /* Casts + sizeof + String() support (AVR sizes: char/byte 1, int/short 2, long/float/double 4, ptr 2) */
+    function castValue(v, words) {
+      var w = ' ' + (words || []).join(' ') + ' ';
+      if (/\bString\b/.test(w)) return arduinoString(v);
+      if (/\bfloat\b|\bdouble\b/.test(w)) return typeof v === 'number' ? v : (parseFloat(v) || 0);
+      if (typeof v !== 'number') { if (typeof v === 'string' && v.length) v = v.charCodeAt(0); else v = +v || 0; }
+      var t = Math.trunc(v);
+      if (/\bbool\b|\bboolean\b/.test(w)) return t ? 1 : 0;
+      if (/\bbyte\b|\buint8_t\b/.test(w) || (/\bunsigned\b/.test(w) && /\bchar\b/.test(w))) return t & 255;
+      if (/\bchar\b/.test(w)) return (t << 24) >> 24; // AVR signed char
+      if (/\buint16_t\b/.test(w) || (/\bunsigned\b/.test(w) && /\bshort\b/.test(w))) return t & 65535;
+      if (/\bint16_t\b/.test(w) || /\bshort\b/.test(w)) return ((t + 32768) & 65535) - 32768;
+      if (/\buint32_t\b/.test(w) || (/\bunsigned\b/.test(w) && /\blong\b/.test(w))) return t >>> 0;
+      return t; // int/long/int32_t/size_t: truncate (JS-safe range)
+    }
+    function sizeOfWords(words) {
+      var w = ' ' + (words || []).join(' ') + ' ';
+      if (/\bfloat\b|\bdouble\b/.test(w)) return 4; // AVR: double == float
+      if (/\bString\b/.test(w)) return 6;
+      if (/\bbyte\b|\buint8_t\b|\bbool\b|\bboolean\b|\bchar\b/.test(w)) return 1;
+      if (/\buint16_t\b|\bint16_t\b|\bshort\b|\bsize_t\b/.test(w)) return 2;
+      if (/\buint32_t\b|\bint32_t\b|\blong\b/.test(w)) return 4;
+      return 2; // int and word combos (unsigned int, signed long handled above)
+    }
+    function sizeOfTypeName(t) { return t === 'float' ? 4 : t === 'char' || t === 'bool' ? 1 : t === 'string' ? 6 : 2; }
+    function sizeOfNode(n, env) {
+      if (!n) return 2;
+      if (n.kind === 'id') {
+        var raw = env.typeRawOf ? env.typeRawOf(n.name) : null;
+        var es = raw ? sizeOfWords(raw) : sizeOfTypeName(env.typeOf ? env.typeOf(n.name) : null);
+        var val = env.has(n.name) ? env.get(n.name) : undefined;
+        return Array.isArray(val) ? es * val.length : es;
+      }
+      if (n.kind === 'index') { var on2 = n.obj; if (on2.kind === 'id') { var raw2 = env.typeRawOf ? env.typeRawOf(on2.name) : null; return raw2 ? sizeOfWords(raw2) : sizeOfTypeName(env.typeOf ? env.typeOf(on2.name) : null); } return sizeOfNode(on2, env); }
+      if (n.kind === 'cast') return n.stars > 0 ? 2 : sizeOfWords(n.words);
+      if (n.kind === 'num') return n.char ? 1 : n.float ? 4 : 2;
+      if (n.kind === 'str') return n.v.length + 1;
+      if (n.kind === 'sizeofType' || n.kind === 'sizeofExpr') return 2;
+      var fl3 = exprIsFloat(n, env); return fl3 === true ? 4 : 2;
+    }
+    function arduinoString(v) {
+      if (v == null) return '';
+      if (typeof v === 'string') return v;
+      if (typeof v === 'number') { if (!isFinite(v)) return String(v); return Number.isInteger(v) ? String(Math.trunc(v)) : v.toFixed(2); }
+      return String(v);
+    }
+    function isCharNode(n, env) {
+      if (!n) return false;
+      if (n.kind === 'num') return !!n.char;
+      if (n.kind === 'id') return !!(env.typeOf && env.typeOf(n.name) === 'char');
+      if (n.kind === 'cast') return /\bchar\b/.test(' ' + (n.words || []).join(' ') + ' ');
+      return false;
+    }
+    function evalStringCall(node, env) {
+      if (!node.args.length) return '';
+      var a0 = node.args[0], v = evalExpr(a0, env);
+      if (node.args.length >= 2) {
+        var base2 = Math.trunc(+evalExpr(node.args[1], env) || 0);
+        if (typeof v === 'number' && (exprIsFloat(a0, env) === true || !Number.isInteger(v)) && base2 >= 0 && base2 <= 6) return (+v).toFixed(base2); // String(float, digits)
+        if (base2 === 2 || base2 === 8 || base2 === 10 || base2 === 16) return fmtVal(v, { base: base2 }); // String(value, HEX/BIN/OCT/DEC)
+      }
+      if (typeof v === 'number' && isCharNode(a0, env)) return String.fromCharCode(Math.trunc(v) & 255);
+      return arduinoString(v);
+    }
+    function stringMethod(s, name, margs, line) {
+      switch (name) {
+        case 'length': return s.length;
+        case 'charAt': { var ci = Math.trunc(+margs[0] || 0); return ci >= 0 && ci < s.length ? s.charAt(ci) : ''; }
+        case 'substring': { var sa = Math.max(0, Math.trunc(+margs[0] || 0)); var sb = margs.length >= 2 ? Math.max(0, Math.trunc(+margs[1])) : s.length; return s.substring(Math.min(sa, sb), Math.max(sa, sb)); }
+        case 'indexOf': return s.indexOf(margs[0] != null ? String(margs[0]) : '');
+        case 'lastIndexOf': return s.lastIndexOf(margs[0] != null ? String(margs[0]) : '');
+        case 'startsWith': return s.indexOf(margs[0] != null ? String(margs[0]) : '') === 0 ? 1 : 0;
+        case 'endsWith': { var ew = margs[0] != null ? String(margs[0]) : ''; return ew === '' || s.slice(-ew.length) === ew ? 1 : 0; }
+        case 'toInt': { var mm2 = s.match(/^\s*-?\d+/); return mm2 ? parseInt(mm2[0], 10) : 0; }
+        case 'toFloat': { var mf2 = s.match(/^\s*-?\d*\.?\d+/); return mf2 ? parseFloat(mf2[0]) : 0; }
+        case 'concat': return s + margs.map(function (x) { return x == null ? '' : String(x); }).join('');
+        case 'equals': return s === (margs[0] != null ? String(margs[0]) : '') ? 1 : 0;
+        case 'toLowerCase': return s.toLowerCase();
+        case 'toUpperCase': return s.toUpperCase();
+      }
+      throw sketchError(line, 'Unknown method "' + name + '" on String');
+    }
     function evalCall(node, env) {
       var callee = node.callee;
       // Serial.print / println / begin (Serial1/Serial2/SerialUSB share the same monitor + input queue)
@@ -892,7 +1001,7 @@
         if (callee.name === 'find') { var tgt = String(sargs[0] || ''); var hay = ''; var ch4; while (api.serialRead && (ch4 = api.serialRead()) >= 0) { hay += String.fromCharCode(ch4); if (tgt && hay.indexOf(tgt) !== -1) return true; } return tgt === ''; }
         if (callee.name === 'readBytes' || callee.name === 'readBytesUntil') { var buf = sargs[0]; var lim = Math.max(0, Math.trunc(+sargs[1] || 0)); var cnt = 0; var ch5; var delimB = callee.name === 'readBytesUntil' ? Math.trunc(+sargs[2] || 0) : -1; while (cnt < lim && api.serialRead && (ch5 = api.serialRead()) >= 0) { if (delimB >= 0 && ch5 === delimB) break; if (buf && typeof buf === 'object') buf[cnt] = ch5; cnt++; } return cnt; }
         var arg0 = node.args[0];
-        var char0 = !!(arg0 && ((arg0.kind === 'num' && arg0.char) || (arg0.kind === 'id' && env.typeOf && env.typeOf(arg0.name) === 'char')));
+        var char0 = isCharNode(arg0, env);
         var baseArg = sargs.length >= 2 ? sargs[1] : null;
         var txt;
         if (typeof sargs[0] === 'number' && (exprIsFloat(arg0, env) === true || !Number.isInteger(sargs[0])) && baseArg != null && baseArg >= 0 && baseArg <= 6) txt = sargs[0].toFixed(baseArg); // float + digits (real Arduino semantics; whole floats included)
@@ -906,11 +1015,13 @@
         var mov = evalExpr(callee.obj, env);
         var margs = node.args.map(function (a) { return evalExpr(a, env); });
         if (mov && (typeof mov === 'object' || typeof mov === 'function') && typeof mov[callee.name] === 'function') return mov[callee.name].apply(mov, margs);
+        if (typeof mov === 'string') return stringMethod(mov, callee.name, margs, node.line);
         throw sketchError(node.line, 'Unknown method "' + callee.name + '" on object');
       }
       if (callee.kind !== 'id') throw sketchError(node.line, 'Only named functions can be called');
       var name = callee.name;
       if (name === 'attachInterrupt' || name === 'detachInterrupt') return 0; // inert in-sim; handler NAME arg must never be evaluated as a variable
+      if (name === 'String') return evalStringCall(node, env); // before arg eval: needs arg node for float/char static typing
       var args = node.args.map(function (a) { return evalExpr(a, env); });
       switch (name) {
         case 'delay': return 0; // statement-level handled by yielding; in expression position counts as no-op
@@ -938,6 +1049,7 @@
         case 'print': api.log(fmtVal(args[0])); return 0;
         case 'println': api.log(fmtVal(args[0]), true); return 0;
         case 'delayMicroseconds': return 0;
+        case 'F': return args[0] != null ? String(args[0]) : ''; // F() flash-string macro: identity in-sim
         case 'yield': return 0;
         case 'analogReference': return 0;
         case 'attachInterrupt': case 'detachInterrupt': case 'interrupts': case 'noInterrupts': return 0;
@@ -992,7 +1104,7 @@
     function instantiateLib(name, args, line) {
       if (LIB_FACTORIES[name]) return LIB_FACTORIES[name](api, args || []);
       if (name && name.indexOf('U8G2') === 0) return makeU8g2(api);
-      if (name === 'String') return args && args[0] != null ? String(args[0]) : '';
+      if (name === 'String') return args && args[0] != null ? arduinoString(args[0]) : '';
       void line;
       return stubObj();
     }
