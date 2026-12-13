@@ -245,6 +245,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const rightResizeRef = useRef(null);
   const mountedRef = useRef(true);
   const probeRef = useRef(null);
+  const moveRafRef = useRef(null); // rAF-coalesced pointermove (was full handler per raw event, up to ~1kHz mice)
+  const moveEvRef = useRef(null);
   const plotStatsRef = useRef(null);
 
   const VIEW_W = 980, VIEW_H = 620, K_MIN = 0.25, K_MAX = 4;
@@ -2017,7 +2019,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     }
     panRef.current = { pointerId: e.pointerId, lastX: e.clientX, lastY: e.clientY, sx: e.clientX, sy: e.clientY, moved: false, bg: true };
   }
-  function onSvgPointerMove(e) {
+  function handleSvgPointerMove(e) {
     const st = S.current;
     if (pointersRef.current.has(e.pointerId)) pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const pinch = pinchRef.current;
@@ -2097,9 +2099,13 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         const ni = st.nets ? st.nets.netOf(iid, pid) : -1;
         const v = ni >= 0 && st.nets.list[ni] ? st.nets.list[ni].volts : null;
         const col = wireColor(v, st.short);
-        pr.innerHTML = `<span class="probe-dot" style="background:${col}"></span><b>${esc(inst ? inst.k : iid)}:${esc(pid)}</b>` +
-          (pObj && pObj.name && pObj.name !== pid ? ` <span class="probe-nm">${esc(pObj.name)}</span>` : '') +
-          ` <span class="probe-v mono" style="color:${col}">${v == null ? 'float' : v.toFixed(2) + ' V'}</span>`;
+        const pkey = 'p:' + iid + ':' + pid + ':' + (v == null ? 'f' : v.toFixed(2));
+        if (pr._pk !== pkey) {
+          pr._pk = pkey;
+          pr.innerHTML = `<span class="probe-dot" style="background:${col}"></span><b>${esc(inst ? inst.k : iid)}:${esc(pid)}</b>` +
+            (pObj && pObj.name && pObj.name !== pid ? ` <span class="probe-nm">${esc(pObj.name)}</span>` : '') +
+            ` <span class="probe-v mono" style="color:${col}">${v == null ? 'float' : v.toFixed(2) + ' V'}</span>`;
+        }
         pr.classList.add('show');
       } else if (wireEl) {
         const wi = +wireEl.getAttribute('data-wire');
@@ -2109,7 +2115,11 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           const ni = st.nets ? st.nets.netOf(w.a.inst, w.a.pin) : -1;
           const v = ni >= 0 && st.nets.list[ni] ? st.nets.list[ni].volts : null;
           const col = wireColor(v, st.short);
-          pr.innerHTML = `<span class="probe-dot" style="background:${col}"></span><b>${esc(ia ? ia.k : '?')}:${esc(w.a.pin)} → ${esc(ib ? ib.k : '?')}:${esc(w.b.pin)}</b> <span class="probe-v mono" style="color:${col}">${v == null ? 'float' : v.toFixed(2) + ' V'}</span>`;
+          const wkey = 'w:' + wi + ':' + (v == null ? 'f' : v.toFixed(2));
+          if (pr._pk !== wkey) {
+            pr._pk = wkey;
+            pr.innerHTML = `<span class="probe-dot" style="background:${col}"></span><b>${esc(ia ? ia.k : '?')}:${esc(w.a.pin)} → ${esc(ib ? ib.k : '?')}:${esc(w.b.pin)}</b> <span class="probe-v mono" style="color:${col}">${v == null ? 'float' : v.toFixed(2) + ' V'}</span>`;
+          }
           pr.classList.add('show');
         }
       } else if (pr.classList.contains('show')) {
@@ -2117,7 +2127,19 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       }
     }
   }
+  function onSvgPointerMove(e) {
+    moveEvRef.current = e;
+    if (moveRafRef.current) return;
+    moveRafRef.current = requestAnimationFrame(() => { moveRafRef.current = null; const ev = moveEvRef.current; moveEvRef.current = null; if (ev) handleSvgPointerMove(ev); });
+  }
+  function flushPendingMove() {
+    if (!moveRafRef.current) return;
+    cancelAnimationFrame(moveRafRef.current); moveRafRef.current = null;
+    const ev = moveEvRef.current; moveEvRef.current = null;
+    if (ev) handleSvgPointerMove(ev);
+  }
   function endDrag(e) {
+    flushPendingMove(); // settle the coalesced move before drop logic reads drag state
     const st = S.current;
     if (e && e.pointerId != null) pointersRef.current.delete(e.pointerId);
     if (pinchRef.current && pointersRef.current.size < 2) {

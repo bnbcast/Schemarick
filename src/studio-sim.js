@@ -41,13 +41,24 @@
     'esp-01': { d1: 'TXD', d0: 'RXD', d2: 'GPIO2' }
   };
   var ROLE_RAIL = { 'esp32-devkit': 3.3, 'nodemcu-esp8266': 3.3, 'pi-pico': 3.3, 'pi-pico-w': 3.3, 'pi-pico-2': 3.3, 'pi-pico-2-w': 3.3, 'teensy-40': 3.3, 'stm32-bluepill': 3.3, 'esp32-s3-devkitc': 3.3, 'bbc-microbit': 3.3, 'esp32-c3-supermini': 3.3, 'seeed-xiao-rp2040': 3.3, 'esp32-cam': 3.3, 'esp-01': 3.3 };
+  var MOTOR_DRIVERS = { // hoisted evalMotorDriver maps (was per-call literals + closures)
+    'l298n-module': { vs: '12V', rows: [['OUT1', 'IN1', 'ENA'], ['OUT2', 'IN2', 'ENA'], ['OUT3', 'IN3', 'ENB'], ['OUT4', 'IN4', 'ENB']] },
+    'tb6612fng': { vs: 'VM', stby: 'STBY', rows: [['AO1', 'AIN1', 'PWMA'], ['AO2', 'AIN2', 'PWMA'], ['BO1', 'BIN1', 'PWMB'], ['BO2', 'BIN2', 'PWMB']] },
+    'l293d': { vs: '8', rows: [['3', '2', '1'], ['6', '7', '1'], ['11', '10', '9'], ['14', '15', '9']] }
+  };
+  var SHIFT595_QPINS = ['1', '2', '3', '4', '5', '6', '7', '15'];
 
   var _defCache = new Map();
   function compDef(slug) {
     var hit = _defCache.get(slug);
     if (hit) return hit;
     var c = bySlug.get(slug); if (!c) return null;
-    var def = { c: c, w: (c.sim && c.sim.w) || 140, h: (c.sim && c.sim.h) || 90, pins: c.pins || [] };
+    var pins0 = c.pins || [];
+    var pinIds0 = pins0.map(function (p) { return p.id; });
+    var pinIdSet0 = new Set(pinIds0);
+    var relayChans0 = [];
+    for (var rk = 1; rk <= 4; rk++) if (pinIdSet0.has('IN' + rk)) relayChans0.push(rk);
+    var def = { c: c, w: (c.sim && c.sim.w) || 140, h: (c.sim && c.sim.h) || 90, pins: pins0, pinIds: pinIds0, pinIdSet: pinIdSet0, relayChans: relayChans0, roleCache: new Map() };
     _defCache.set(slug, def);
     return def;
   }
@@ -58,26 +69,34 @@
   function instByK(st, k) { return st.instances.find(function (i) { return i.k === k; }) || null; }
   function rolePin(inst, role) {
     var def0 = compDef(inst.slug);
-    var coreSlug = (def0 && def0.c && def0.c.familySlug) || inst.slug;
+    if (!def0) return null;
+    var cache = def0.roleCache; // per-slug memo (was regex + 2x pins.map per call, hundreds/tick)
+    if (cache.has(role)) return cache.get(role);
+    var coreSlug = (def0.c && def0.c.familySlug) || inst.slug;
+    var result = null;
     // Native-numbered boards (ESP32/Pico): digitalWrite(N) means GPIO N / GP N directly —
     // resolve before ROLES so NodeMCU-style D-label maps cannot misroute ESP32/Pico sketches.
+    // (C3 excluded: Arduino numbering there is D-labels via ROLES.)
     var dm = /^d(\d+)$/.exec(role);
-    if (dm && def0) {
-      var gids0 = def0.pins.map(function (p) { return p.id; });
-      var gc0 = ['GPIO' + dm[1], 'GP' + dm[1]];
-      for (var gi = 0; gi < gc0.length; gi++) if (gids0.indexOf(gc0[gi]) !== -1 && !/^esp32-c3-supermini$/.test(coreSlug)) return gc0[gi];
-      if (coreSlug === 'esp32-c3-supermini') { /* C3 Arduino numbering is D-labels (D2=GPIO2 in ROLES) — fall through */ }
+    if (dm && coreSlug !== 'esp32-c3-supermini') {
+      var g0 = 'GPIO' + dm[1], g1 = 'GP' + dm[1];
+      if (def0.pinIdSet.has(g0)) result = g0;
+      else if (def0.pinIdSet.has(g1)) result = g1;
     }
-    var m = ROLES[inst.slug] || ROLES[coreSlug];
-    var ids = (def0 && def0.pins || []).map(function (p) { return p.id; });
-    // Existence check: generated variants inherit template ROLES via familySlug, but their own pin
-    // lists differ (Wio/micro:bit/S3/C3 variants) — a ROLES hit that isn't a real pin must fall through.
-    if (m && m[role] && ids.indexOf(m[role]) !== -1) return m[role];
-    // Fallback for boards without an explicit map (incl. generated variants): match pin ids directly.
-    var nn = String(role).slice(1);
-    var cands = role[0] === 'a' ? ['A' + nn, 'GPIO' + nn, 'GP' + (26 + (+nn || 0)), 'P' + nn] : ['D' + nn, 'GPIO' + nn, 'GP' + nn, 'P' + nn, '' + nn];
-    for (var ci = 0; ci < cands.length; ci++) if (ids.indexOf(cands[ci]) !== -1) return cands[ci];
-    return null;
+    if (!result) {
+      var m = ROLES[inst.slug] || ROLES[coreSlug];
+      // Existence check: generated variants inherit template ROLES via familySlug, but their own pin
+      // lists differ (Wio/micro:bit/S3/C3 variants) — a ROLES hit that isn't a real pin must fall through.
+      if (m && m[role] && def0.pinIdSet.has(m[role])) result = m[role];
+    }
+    if (!result) {
+      // Fallback for boards without an explicit map (incl. generated variants): match pin ids directly.
+      var nn = String(role).slice(1);
+      var cands = role[0] === 'a' ? ['A' + nn, 'GPIO' + nn, 'GP' + (26 + (+nn || 0)), 'P' + nn] : ['D' + nn, 'GPIO' + nn, 'GP' + nn, 'P' + nn, '' + nn];
+      for (var ci = 0; ci < cands.length; ci++) if (def0.pinIdSet.has(cands[ci])) { result = cands[ci]; break; }
+    }
+    cache.set(role, result);
+    return result;
   }
   function logLine(st, line, hooks) {
     st.serial.push('[' + (st.simMs / 1000).toFixed(1) + 's] ' + line);
@@ -472,23 +491,21 @@ function buildNetsFresh(st) {
       inst.state.outV = inV == null ? null : (inV >= 7 ? 5 : Math.max(0, inV - 2));
     }
     function evalMotorDriver(inst, setFn) {
-      const V0 = (p) => netVolts(inst.id, p);
-      const hi = (p) => { const v = V0(p); return v != null && v > 1.5; };
-      const enOk = (p) => V0(p) == null || V0(p) > 1.5; // unconnected enable = programmatic on (demo)
-      let vs = null, map = null;
-      if (inst.slug === 'l298n-module') { vs = V0('12V'); map = [['OUT1', 'IN1', 'ENA'], ['OUT2', 'IN2', 'ENA'], ['OUT3', 'IN3', 'ENB'], ['OUT4', 'IN4', 'ENB']]; }
-      else if (inst.slug === 'tb6612fng') { vs = V0('VM'); if (V0('STBY') != null && !hi('STBY')) vs = null; map = [['AO1', 'AIN1', 'PWMA'], ['AO2', 'AIN2', 'PWMA'], ['BO1', 'BIN1', 'PWMB'], ['BO2', 'BIN2', 'PWMB']]; }
-      else if (inst.slug === 'l293d') { vs = V0('8'); map = [['3', '2', '1'], ['6', '7', '1'], ['11', '10', '9'], ['14', '15', '9']]; }
-      if (!map) return;
-      map.forEach(([out, inp, en]) => { if (vs != null && enOk(en) && hi(inp)) setFn(inst.id, out, vs); else if (vs != null) setFn(inst.id, out, 0); });
-      inst.state.out1V = V0(map[0][0]); inst.state.out2V = V0(map[1][0]);
+      const cfg = MOTOR_DRIVERS[inst.slug]; if (!cfg) return;
+      let vs = netVolts(inst.id, cfg.vs);
+      if (cfg.stby) { const sb = netVolts(inst.id, cfg.stby); if (sb != null && sb <= 1.5) vs = null; } // floating STBY = enabled (demo)
+      for (let ri = 0; ri < cfg.rows.length; ri++) {
+        const row = cfg.rows[ri], enV = netVolts(inst.id, row[2]), inV = netVolts(inst.id, row[1]);
+        if (vs != null && (enV == null || enV > 1.5) && inV != null && inV > 1.5) setFn(inst.id, row[0], vs); // unconnected enable = on (demo)
+        else if (vs != null) setFn(inst.id, row[0], 0);
+      }
+      inst.state.out1V = netVolts(inst.id, cfg.rows[0][0]); inst.state.out2V = netVolts(inst.id, cfg.rows[1][0]);
     }
     function evalShift595(inst, setFn) {
       const vcc = netVolts(inst.id, '16'); const gnd = netVolts(inst.id, '8');
       if (vcc == null || vcc < 2 || gnd == null || gnd > 0.5) return;
       const pat = Math.trunc(inst.params.pattern || 0) & 255;
-      const qPins = ['1', '2', '3', '4', '5', '6', '7', '15']; // Q0..Q7 (pin 15 = Q7)
-      qPins.forEach((p, qi) => setFn(inst.id, p, ((pat >> qi) & 1) ? vcc : 0));
+      for (let qi = 0; qi < 8; qi++) setFn(inst.id, SHIFT595_QPINS[qi], ((pat >> qi) & 1) ? vcc : 0); // Q0..Q7 (pin 15 = Q7)
       inst.state.pattern = pat;
     }
     function evalShift165(inst, setFn) {
@@ -727,10 +744,10 @@ function buildNetsFresh(st) {
         // Coil supply = JD-VCC (jumpered to VCC on modules) or VCC. energizedN sliders demo-drive channels whose IN floats (wiring wins when driven); onX always assigned for existing channels (no stale CLOSED).
         const coilPw = (V('JD-VCC') || 0) > 2 || (V('VCC') || 0) > 2;
         inst.state.powered = coilPw;
-        const pinsOfR = compDef(inst.slug).pins;
+        const relayChans = compDef(inst.slug).relayChans; // precomputed INn channels (was pins.some per channel per tick)
         let anyCh = false;
-        for (let ci = 1; ci <= 4; ci++) {
-          if (!pinsOfR.some((pp) => pp.id === 'IN' + ci)) continue;
+        for (let rci = 0; rci < relayChans.length; rci++) {
+          const ci = relayChans[rci];
           anyCh = true;
           const v = V('IN' + ci);
           if (v != null) inst.state['on' + ci] = coilPw && v < 1.2;
