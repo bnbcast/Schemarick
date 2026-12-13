@@ -119,12 +119,14 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
     const n = pinPos.length;
     const withPos = pinPos.filter((r) => r.p.pos);
     const slug = String(c.slug || '');
+    const slugCore = slug.replace(/^(board|sensor-module|actuator-module|display-module|motor-module)-/, ''); // generated variants route like their core (was: anchored core regexes missed prefixed slugs -> wrong layouts)
+    const tSlug = (re) => re.test(slug) || re.test(slugCore);
     const beh = (c.sim && c.sim.behavior) || '';
     const isAxialPart = beh === 'resistor' || beh === 'battery' ||
-      /^(resistor|power-resistor-|diode-|zener-diode-|inductor|ldr|thermistor-ntc|ferrite-bead|varistor-mov|fuse-|flex-2p2|cell-18650|battery-)/.test(slug);
-    const isServoRight = beh === 'servo' || /^(sg90-servo|mg996r)/.test(slug);
+      tSlug(/^(resistor|power-resistor-|diode-|zener-diode-|inductor|ldr|thermistor-ntc|ferrite-bead|varistor-mov|fuse-|flex-2p2|cell-18650|battery-)/);
+    const isServoRight = beh === 'servo' || tSlug(/^(sg90-servo|mg996r)/);
     const isBottomHeaderPart = !isAxialPart && !isServoRight && (
-      /^(dht22|dht11|bme280|hc-sr04|pir-hc-sr501|mpu6050|adxl345|mq-2|vl53l0x|ky040-rotary-encoder|ina219|max30102|tcs34725|ccs811|guva-s12sd-uv|a3144-hall|ds18b20|transistor-|lm7805|tl431|led-|capacitor|ceramic-cap-|electrolytic-cap-|film-cap-|tantalum-cap-|potentiometer|oled-ssd1306|rfid-rc522|sd-card-module|ft232r|hc-05|gps-neo6m|sw-420-vibration|fc-37-rain|sensor-module-|display-module-)/.test(slug)
+      /^(dht22|dht11|bme280|hc-sr04|pir-hc-sr501|mpu6050|adxl345|mq-2|vl53l0x|ky040-rotary-encoder|ina219|max30102|tcs34725|ccs811|guva-s12sd-uv|a3144-hall|ds18b20|transistor-|lm7805|tl431|led-|capacitor|ceramic-cap-|electrolytic-cap-|film-cap-|tantalum-cap-|potentiometer|oled-ssd1306|rfid-rc522|sd-card-module|ft232r|hc-05|gps-neo6m|sw-420-vibration|fc-37-rain)/.test(slugCore) /* core-slug only: the sensor-module-/display-module- blanket forced side/top-header variants into bottom-tag Layout B */
     );
     let horiz = false, axial = isAxialPart && n === 2;
     // Same-edge radial parts (LDR/NTC/flex/varistor leads both exit one edge) are not axial:
@@ -143,6 +145,7 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
         const rangeX = Math.max(...xs) - Math.min(...xs), rangeY = Math.max(...ys) - Math.min(...ys);
         const centreCount = withPos.filter((r) => r.rx > 0.25 * simW && r.rx < 0.75 * simW).length;
         horiz = centreCount >= Math.ceil(withPos.length / 2) || (rangeY <= Math.max(24, 0.25 * simH) && rangeX >= 0.3 * simW);
+        if (horiz) { const tN = withPos.filter((r) => { const fy = r.ry / simH, fx = r.rx / simW; return fy < fx && fy < 1 - fx && fy < 1 - fy; }).length; if (tN > withPos.length / 2) horiz = false; } // top-edge parts (9V studs) must not take bottom-tag Layout B
         if (horiz && n === 2 && Math.min(...xs) < 0.15 * simW && Math.max(...xs) > 0.85 * simW) axial = true;
       } else {
         horiz = n <= 4;
@@ -250,8 +253,8 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
     const edgesUsed = withPos.length >= 4 ? new Set(withPos.map(edgeOf)) : new Set();
     const isDIPTwoColumn = withPos.length >= 8 && pinPos.every((q) => { const qf = q.rx / simW; return qf < 0.4 || qf > 0.6; }); // narrow-DIP lead columns must never take the horiz/B layouts (tags would cross the chip body)
     const isMixedEdgePart = !axial && !isServoRight && ((withPos.length >= 4 && (isDIPTwoColumn ||
-      /^(l298n-module|relay-1ch|relay-2ch|relay-4ch|relay-module-|tfmini-s|rfid-rc522|sensor-module-(tfmini|rfid)|oled-ssd1306|sh1106-oled|display-module-[^/]*oled|actuator-module-[^/]*oled|sensor-module-[^/]*oled|lcd-16x2|display-module-[^/]*lcd|actuator-module-[^/]*lcd|arduino-nano|arduino-nano-every|scd41-co2-sensor|bh1750-lux-sensor|mlx90614-ir-thermometer|as5600-rotary-encoder|vs1838b-ir-receiver|ina3221-power-monitor|mcp3008-adc|mt3608-boost-module|ams1117-33-module|bss138-level-shifter|nrf24l01-module|hc-12-module|a4988-stepper-driver|stlink-v2-programmer|cp2102-usb-ttl|tp5100-charger-module|gc9a01-round-tft|max31865-pt100|pn532-nfc-module|max98357a-amplifier|inmp441-i2s-mic|usb-c-pd-trigger|bms-2s-protection|xt60-connector|vl53l4cd|soil-capacitive|power-transformer|tb6612fng|fc-37-rain|ina219|ina226-power-monitor|gps-neo6m|sensor-module-gps|max31855|sensor-module-max31855|mq-135|mq-7|soil-resistive-module|jsn-sr04t|digital-multimeter|logic-analyzer-8ch|pcf8574-expander|mpu9250|ili9341-tft|st7789-tft|aht20|veml7700|ads1115|hx711|acs712|dso138-oscilloscope|xl4015-buck-module|ch340-usb-ttl|ds1302-rtc-module|as608-fingerprint|pam8403-amplifier|max485-module|irf520-mosfet-module)/.test(slug) || edgesUsed.size >= 3))
-      || (withPos.length >= 3 && /^(a3144-hall|sw-420-vibration|sensor-module-(vibration|tilt)|soil-capacitive|ds18b20-waterproof)/.test(slug)));
+      tSlug(/^(l298n-module|relay-1ch|relay-2ch|relay-4ch|relay-module-|tfmini-s|rfid-rc522|sensor-module-(tfmini|rfid)|oled-ssd1306|sh1106-oled|display-module-[^/]*oled|actuator-module-[^/]*oled|sensor-module-[^/]*oled|lcd-16x2|display-module-[^/]*lcd|actuator-module-[^/]*lcd|arduino-nano|arduino-nano-every|scd41-co2-sensor|bh1750-lux-sensor|mlx90614-ir-thermometer|as5600-rotary-encoder|vs1838b-ir-receiver|ina3221-power-monitor|mcp3008-adc|mt3608-boost-module|ams1117-33-module|bss138-level-shifter|nrf24l01-module|hc-12-module|a4988-stepper-driver|stlink-v2-programmer|cp2102-usb-ttl|tp5100-charger-module|gc9a01-round-tft|max31865-pt100|pn532-nfc-module|max98357a-amplifier|inmp441-i2s-mic|usb-c-pd-trigger|bms-2s-protection|xt60-connector|vl53l4cd|soil-capacitive|power-transformer|tb6612fng|fc-37-rain|ina219|ina226-power-monitor|gps-neo6m|sensor-module-gps|max31855|sensor-module-max31855|mq-135|mq-7|soil-resistive-module|jsn-sr04t|digital-multimeter|logic-analyzer-8ch|pcf8574-expander|mpu9250|ili9341-tft|st7789-tft|st7735|aht20|veml7700|ads1115|hx711|acs712|dso138-oscilloscope|xl4015-buck-module|ch340-usb-ttl|ds1302-rtc-module|as608-fingerprint|pam8403-amplifier|max485-module|irf520-mosfet-module)/) || edgesUsed.size >= 3))
+      || (withPos.length >= 3 && tSlug(/^(a3144-hall|sw-420-vibration|sensor-module-(vibration|tilt)|soil-capacitive|ds18b20-(waterproof|probe))/)));
     if (isMixedEdgePart) {
       const nat = hardwareNativeSize(c);
       const scaleH = Math.min(230, Math.max(160, nat.h * 1.18));
