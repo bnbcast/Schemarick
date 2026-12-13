@@ -8,7 +8,8 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  var TYPE_WORDS = { int: 1, float: 1, long: 1, short: 1, unsigned: 1, signed: 1, void: 1, bool: 1, boolean: 1, char: 1, byte: 1, const: 1, static: 1, volatile: 1, uint8_t: 1, uint16_t: 1, uint32_t: 1, int16_t: 1, int32_t: 1, size_t: 1, double: 1, String: 1 };
+  var TYPE_WORDS = { int: 1, float: 1, long: 1, short: 1, unsigned: 1, signed: 1, void: 1, bool: 1, boolean: 1, char: 1, byte: 1, const: 1, static: 1, volatile: 1, uint8_t: 1, uint16_t: 1, uint32_t: 1, int16_t: 1, int32_t: 1, size_t: 1, double: 1, String: 1, Servo: 1, Stepper: 1, LiquidCrystal: 1, LiquidCrystal_I2C: 1, Adafruit_SSD1306: 1, U8G2: 1, DHT: 1, SoftwareSerial: 1, OneWire: 1, DallasTemperature: 1, IRrecv: 1, IRsend: 1, MFRC522: 1, Adafruit_NeoPixel: 1, PubSubClient: 1, WiFiClient: 1, EthernetClient: 1, StaticJsonDocument: 1, DynamicJsonDocument: 1, JsonDocument: 1, decode_results: 1, CRGB: 1, HardwareSerial: 1, File: 1 };
+  var TEMPLATE_NAMES = { StaticJsonDocument: 1, DynamicJsonDocument: 1, JsonDocument: 1 };
   function sketchError(line, msg) { var e = new Error(msg); e.line = line; e.sketch = true; return e; }
 
   /* ---------------- Tokenizer ---------------- */
@@ -45,9 +46,22 @@
         tokens.push({ t: 'num', v: s2.charCodeAt(0) || 0, char: true, line: line }); i = j2 + 1; continue;
       }
       if (isDigit(c) || (c === '.' && isDigit(src[i + 1]))) {
+        if (c === '0' && (src[i + 1] === 'x' || src[i + 1] === 'X')) {
+          var hx = ''; i += 2;
+          while (i < src.length && /[0-9a-fA-F]/.test(src[i])) { hx += src[i]; i++; }
+          while (i < src.length && /[uUlL]/.test(src[i])) i++;
+          tokens.push({ t: 'num', v: parseInt(hx || '0', 16), line: line }); continue;
+        }
+        if (c === '0' && (src[i + 1] === 'b' || src[i + 1] === 'B')) {
+          var bx = ''; i += 2;
+          while (i < src.length && (src[i] === '0' || src[i] === '1')) { bx += src[i]; i++; }
+          while (i < src.length && /[uUlL]/.test(src[i])) i++;
+          tokens.push({ t: 'num', v: parseInt(bx || '0', 2), line: line }); continue;
+        }
         var num = '', isFloat = false;
         while (i < src.length && (isDigit(src[i]) || src[i] === '.')) { if (src[i] === '.') isFloat = true; num += src[i]; i++; }
         if (src[i] === 'e' || src[i] === 'E') { isFloat = true; num += src[i]; i++; if (src[i] === '+' || src[i] === '-') { num += src[i]; i++; } while (i < src.length && isDigit(src[i])) { num += src[i]; i++; } }
+        while (i < src.length && /[uUlLfF]/.test(src[i]) && (src[i] === 'u' || src[i] === 'U' || src[i] === 'l' || src[i] === 'L' || ((src[i] === 'f' || src[i] === 'F') && isFloat))) i++;
         tokens.push({ t: 'num', v: parseFloat(num), line: line }); continue;
       }
       if (isIdStart(c)) {
@@ -69,8 +83,8 @@
         continue;
       }
       var two = src.substr(i, 2);
-      if (['==', '!=', '<=', '>=', '&&', '||', '++', '--'].indexOf(two) !== -1) { tokens.push({ t: 'op', v: two, line: line }); i += 2; continue; }
-      if ('+-*/%<>=!(){}[],;.:?'.indexOf(c) !== -1) { tokens.push({ t: 'op', v: c, line: line }); i++; continue; }
+      if (['==', '!=', '<=', '>=', '&&', '||', '++', '--', '<<', '>>'].indexOf(two) !== -1) { tokens.push({ t: 'op', v: two, line: line }); i += 2; continue; }
+      if ('+-*/%<>=!(){}[],;.:?&|^~'.indexOf(c) !== -1) { tokens.push({ t: 'op', v: c, line: line }); i++; continue; }
       throw sketchError(line, 'Unexpected character "' + c + '"');
     }
     tokens.push({ t: 'eof', v: '', line: line });
@@ -79,12 +93,17 @@
 
   /* ---------------- Parser ---------------- */
   function parse(src) {
+    // Preprocess Arduino-isms the subset parser can't represent: template args on known JSON
+    // containers, FastLED addLeds<...> calls, and :: scope resolution (MFRC522::MI_OK -> MFRC522.MI_OK).
+    src = src.replace(/([A-Za-z_][A-Za-z0-9_]*)\s*<[A-Za-z0-9_,\s:]+>/g, function (m, p1) { return TEMPLATE_NAMES[p1] ? p1 : m; });
+    src = src.replace(/(\baddLeds2?|\baddLeds3)\s*<[^<>]*>\s*\(/g, '$1(');
+    src = src.replace(/(\w+)::(\w+)/g, '$1.$2');
     var tokens = tokenize(src), pos = 0;
     function peek(k) { return tokens[Math.min(pos + (k || 0), tokens.length - 1)]; }
     function next() { return tokens[pos++]; }
     function expect(v) { var tk = next(); if (tk.v !== v) throw sketchError(tk.line, 'Expected "' + v + '" but found "' + (tk.v || 'end') + '"'); return tk; }
     function match(v) { if (peek().v === v) { pos++; return true; } return false; }
-    function isTypeAt(p) { var tk = tokens[p]; return tk && tk.t === 'id' && TYPE_WORDS[tk.v]; }
+    function isTypeAt(p) { var tk = tokens[p]; return tk && tk.t === 'id' && (TYPE_WORDS[tk.v] || tk.v.indexOf('U8G2') === 0); }
     function skipTypes() { while (isTypeAt(pos)) pos++; }
     function captureType() {
       var words = [], p = pos;
@@ -94,6 +113,9 @@
       if (words.indexOf('String') !== -1) return 'string';
       if (words.indexOf('char') !== -1) return 'char';
       if (words.indexOf('bool') !== -1 || words.indexOf('boolean') !== -1) return 'bool';
+      var coreWords = words.filter(function (w) { return ['const', 'static', 'volatile'].indexOf(w) === -1; });
+      var BUILTIN = { int: 1, long: 1, short: 1, unsigned: 1, signed: 1, byte: 1, uint8_t: 1, uint16_t: 1, uint32_t: 1, int16_t: 1, int32_t: 1, size_t: 1, void: 1 };
+      if (coreWords.length === 1 && !BUILTIN[coreWords[0]]) return coreWords[0]; // library class type (Servo, LiquidCrystal_I2C, ...)
       return 'int';
     }
 
@@ -138,12 +160,14 @@
       if (tk.t === 'id' && tk.v === 'return') { next(); var rv = peek().v === ';' ? null : parseExpr(); expect(';'); return { kind: 'return', expr: rv, line: tk.line }; }
       // function definition: [types] id '(' ...
       var save = pos;
+      var typeGuess = captureType();
+      var isLibType = typeGuess && ['float', 'string', 'char', 'bool', 'int'].indexOf(typeGuess) === -1;
       skipTypes();
       var hadType = pos > save;
       if (peek().t === 'id' && peek(1).v === '(') {
         // lookahead: closing paren followed by '{' => function; ';' with a leading type => prototype
         var scan = pos + 1, depth = 0, isFn = false, isProto = false;
-        while (scan < tokens.length) { if (tokens[scan].v === '(') depth++; else if (tokens[scan].v === ')') { depth--; if (!depth) { isFn = tokens[scan + 1] && tokens[scan + 1].v === '{'; isProto = hadType && tokens[scan + 1] && tokens[scan + 1].v === ';'; break; } } scan++; }
+        while (scan < tokens.length) { if (tokens[scan].v === '(') depth++; else if (tokens[scan].v === ')') { depth--; if (!depth) { isFn = tokens[scan + 1] && tokens[scan + 1].v === '{'; isProto = hadType && !isLibType && tokens[scan + 1] && tokens[scan + 1].v === ';'; break; } } scan++; }
         if (isProto && !isFn) { var protoName = peek().v; pos = scan + 1; expect(';'); return { kind: 'proto', name: protoName, line: tk.line }; }
         if (isFn && topLevel) {
           var fname = next().v; expect('('); var params = [], paramTypes = [];
@@ -166,15 +190,17 @@
       skipTypes();
       var decls = [], startLine = peek().line;
       while (true) {
+        while (match('*')) {}
         var idTk = next();
         if (idTk.t !== 'id') throw sketchError(idTk.line, 'Expected variable name, found "' + idTk.v + '"');
-        var isArr = false, arrInit = null, initE = null, arrSize = null;
+        var isArr = false, arrInit = null, initE = null, arrSize = null, ctorArgs = null;
         if (match('[')) { isArr = true; if (peek().v !== ']') arrSize = parseExpr(); expect(']'); }
+        if (peek().v === '(') { next(); ctorArgs = []; if (peek().v !== ')') { while (true) { ctorArgs.push(parseExpr()); if (!match(',')) break; } } expect(')'); }
         if (match('=')) {
           if (peek().v === '{') { next(); arrInit = []; if (peek().v !== '}') { while (true) { arrInit.push(parseExpr()); if (!match(',')) break; } } expect('}'); }
           else initE = parseExpr();
         }
-        decls.push({ name: idTk.v, isArr: isArr, arrInit: arrInit, arrSize: arrSize, init: initE, line: idTk.line });
+        decls.push({ name: idTk.v, isArr: isArr, arrInit: arrInit, arrSize: arrSize, init: initE, ctorArgs: ctorArgs, line: idTk.line });
         if (!match(',')) break;
       }
       if (!inFor) expect(';');
@@ -185,6 +211,7 @@
       var left = parseTernary();
       if (peek().v === '=' && left.kind === 'id') { next(); var right = parseAssign(); return { kind: 'assign', name: left.name, value: right, line: left.line }; }
       if (peek().v === '=' && left.kind === 'index') { next(); var rv = parseAssign(); return { kind: 'assignIndex', obj: left.obj, index: left.index, value: rv, line: left.line }; }
+      if (peek().v === '=' && left.kind === 'member') { next(); var rm2 = parseAssign(); return { kind: 'assignMember', obj: left.obj, name: left.name, value: rm2, line: left.line }; }
       return left;
     }
     function parseTernary() {
@@ -192,15 +219,22 @@
       if (match('?')) { var a = parseAssign(); expect(':'); var b = parseAssign(); return { kind: 'ternary', cond: c, a: a, b: b, line: c.line }; }
       return c;
     }
-    function parseOr() { var l = parseAnd(); while (peek().v === '||') { var op = next(); l = { kind: 'bin', op: '||', l: l, r: parseAnd(), line: op.line }; } return l; }
+    function parseOr() { var l = parseBitOr(); while (peek().v === '||') { var op = next(); l = { kind: 'bin', op: '||', l: l, r: parseBitOr(), line: op.line }; } return l; }
+    function parseBitOr() { var l = parseBitXor(); while (peek().v === '|') { var op = next(); l = { kind: 'bin', op: '|', l: l, r: parseBitXor(), line: op.line }; } return l; }
+    function parseBitXor() { var l = parseBitAnd(); while (peek().v === '^') { var op = next(); l = { kind: 'bin', op: '^', l: l, r: parseBitAnd(), line: op.line }; } return l; }
+    function parseBitAnd() { var l = parseEq(); while (peek().v === '&') { var op = next(); l = { kind: 'bin', op: '&', l: l, r: parseEq(), line: op.line }; } return l; }
     function parseAnd() { var l = parseEq(); while (peek().v === '&&') { var op = next(); l = { kind: 'bin', op: '&&', l: l, r: parseEq(), line: op.line }; } return l; }
     function parseEq() { var l = parseRel(); while (['==', '!='].indexOf(peek().v) !== -1) { var op = next(); l = { kind: 'bin', op: op.v, l: l, r: parseRel(), line: op.line }; } return l; }
-    function parseRel() { var l = parseAdd(); while (['<', '>', '<=', '>='].indexOf(peek().v) !== -1) { var op = next(); l = { kind: 'bin', op: op.v, l: l, r: parseAdd(), line: op.line }; } return l; }
+    function parseRel() { var l = parseShift(); while (['<', '>', '<=', '>='].indexOf(peek().v) !== -1) { var op = next(); l = { kind: 'bin', op: op.v, l: l, r: parseShift(), line: op.line }; } return l; }
+    function parseShift() { var l = parseAdd(); while (peek().v === '<<' || peek().v === '>>') { var op = next(); l = { kind: 'bin', op: op.v, l: l, r: parseAdd(), line: op.line }; } return l; }
     function parseAdd() { var l = parseMul(); while (peek().v === '+' || peek().v === '-') { var op = next(); l = { kind: 'bin', op: op.v, l: l, r: parseMul(), line: op.line }; } return l; }
     function parseMul() { var l = parseUnary(); while (['*', '/', '%'].indexOf(peek().v) !== -1) { var op = next(); l = { kind: 'bin', op: op.v, l: l, r: parseUnary(), line: op.line }; } return l; }
     function parseUnary() {
       var tk = peek();
       if (tk.v === '-' || tk.v === '!') { next(); return { kind: 'unary', op: tk.v, e: parseUnary(), line: tk.line }; }
+      if (tk.v === '~') { next(); return { kind: 'unary', op: '~', e: parseUnary(), line: tk.line }; }
+      if (tk.v === '&') { next(); return { kind: 'addrOf', e: parseUnary(), line: tk.line }; }
+      if (tk.v === '*') { next(); return { kind: 'deref', e: parseUnary(), line: tk.line }; }
       if (tk.v === '++' || tk.v === '--') { next(); var tgt = parseUnary(); return { kind: 'preinc', op: tk.v, target: tgt, line: tk.line }; }
       return parsePostfix();
     }
@@ -228,6 +262,7 @@
       var tk = next();
       if (tk.t === 'num') return { kind: 'num', v: tk.v, char: !!tk.char, line: tk.line };
       if (tk.t === 'str') return { kind: 'str', v: tk.v, line: tk.line };
+      if (tk.t === 'id' && tk.v === 'new') { var tn2 = next(); if (tn2.t !== 'id') throw sketchError(tn2.line, 'Expected type name after new'); var nargs = []; if (match('(')) { if (peek().v !== ')') { while (true) { nargs.push(parseExpr()); if (!match(',')) break; } } expect(')'); } return { kind: 'newObj', name: tn2.v, args: nargs, line: tk.line }; }
       if (tk.t === 'id') return { kind: 'id', name: tk.v, line: tk.line };
       if (tk.v === '(') { var e = parseExpr(); expect(')'); return e; }
       throw sketchError(tk.line, 'Unexpected token "' + (tk.v || 'end of file') + '"');
@@ -272,8 +307,290 @@
     return String(v);
   }
 
+  /* ---------------- Arduino library shims (batch 28) ----------------
+     Factories receive the runner api and return plain objects whose methods sketches call via
+     member-call evaluation. Display libraries funnel text into api.setDisplayLines; Servo/Stepper/
+     NeoPixel drive sim pins/strip state; Wire bytes route to api.i2cSend. Unknown library types
+     fall back to a permissive stub proxy so sketches keep running instead of erroring. */
+  function stubObj() {
+    var fn = function () { return stub; };
+    var stub = new Proxy(fn, {
+      get: function (t, p) {
+        if (p === Symbol.toPrimitive) return function () { return 0; };
+        if (p === 'then') return undefined;
+        return function () { return stub; };
+      },
+      apply: function () { return stub; }
+    });
+    return stub;
+  }
+  function pixColor(c) {
+    if (c == null) return { r: 0, g: 0, b: 0 };
+    if (typeof c === 'object') return { r: Math.trunc(+c.r || 0), g: Math.trunc(+c.g || 0), b: Math.trunc(+c.b || 0) };
+    var n = Math.trunc(+c || 0);
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  }
+  function makeTextDisplay(api, rowsDef, colsDef) {
+    var rows = rowsDef || 2, cols = colsDef || 16;
+    var buf = [], cur = { x: 0, y: 0 };
+    function reset() { buf = []; for (var i = 0; i < rows; i++) buf.push(''); cur = { x: 0, y: 0 }; }
+    reset();
+    function flush() { if (api.setDisplayLines) api.setDisplayLines(buf.map(function (r) { return String(r).replace(/\s+$/, ''); })); }
+    function putText(txt) {
+      String(txt).split('').forEach(function (ch) {
+        if (ch === '\n') { cur.y = Math.min(rows - 1, cur.y + 1); cur.x = 0; return; }
+        if (cur.y < 0 || cur.y >= rows) return;
+        var line = buf[cur.y] || '';
+        while (line.length < cur.x) line += ' ';
+        buf[cur.y] = line.slice(0, cur.x) + ch + line.slice(cur.x + 1);
+        cur.x++;
+        if (cur.x >= cols) { cur.x = 0; cur.y = Math.min(rows - 1, cur.y + 1); }
+      });
+      flush();
+    }
+    return {
+      _reset: reset, _flush: flush, _put: putText,
+      _cur: function () { return cur; },
+      _setRows: function (r, c) { if (r) rows = r; if (c) cols = c; reset(); },
+      print: function () { putText(Array.prototype.map.call(arguments, function (a) { return fmtVal(a); }).join('')); },
+      println: function () { putText(Array.prototype.map.call(arguments, function (a) { return fmtVal(a); }).join('') + '\n'); },
+      write: function (v) { putText(typeof v === 'number' ? String.fromCharCode(v & 255) : String(v)); return 1; }
+    };
+  }
+  function makeLCD(api, colsDef, rowsDef) {
+    var d = makeTextDisplay(api, rowsDef || 2, colsDef || 16);
+    function noop() {}
+    d.begin = function (cols, rows) { d._setRows(rows || 2, cols || 16); };
+    d.init = d.begin;
+    d.setCursor = function (x, y) { var c = d._cur(); c.x = x | 0; c.y = y | 0; };
+    d.clear = function () { d._reset(); d._flush(); };
+    d.home = function () { var c = d._cur(); c.x = 0; c.y = 0; };
+    d.createChar = noop; d.display = noop; d.noDisplay = noop; d.cursor = noop; d.noCursor = noop;
+    d.blink = noop; d.noBlink = noop; d.autoscroll = noop; d.noAutoscroll = noop;
+    d.setBacklight = noop; d.backlight = noop; d.noBacklight = noop; d.scrollDisplayLeft = noop; d.scrollDisplayRight = noop;
+    return d;
+  }
+  function makeSSD1306(api) {
+    var d = makeTextDisplay(api, 8, 21);
+    var size = 1;
+    function noop() {}
+    d.begin = function () { d._flush(); return true; };
+    d.clearDisplay = function () { d._reset(); };
+    d.display = function () { d._flush(); };
+    d.setCursor = function (x, y) { var c = d._cur(); c.x = Math.round((x | 0) / 6); c.y = Math.max(0, Math.min(7, Math.floor((y | 0) / (8 * size)))); };
+    d.setTextSize = function (s) { size = Math.max(1, s | 0); };
+    d.setTextColor = noop; d.setTextWrap = noop; d.invertDisplay = noop;
+    d.drawPixel = noop; d.drawLine = noop; d.drawRect = noop; d.fillRect = noop; d.drawCircle = noop; d.fillCircle = noop; d.drawBitmap = noop; d.drawRoundRect = noop; d.fillRoundRect = noop; d.drawTriangle = noop; d.fillTriangle = noop; d.drawChar = noop; d.cp437 = noop;
+    d.startScrollRight = noop; d.startScrollLeft = noop; d.stopScroll = noop; d.dim = noop; d.enableDisplay = noop;
+    return d;
+  }
+  function makeU8g2(api) {
+    var d = makeTextDisplay(api, 8, 21);
+    function noop() {}
+    d.begin = function () { return true; };
+    d.clearBuffer = function () { d._reset(); };
+    d.sendBuffer = function () { d._flush(); };
+    d.clear = function () { d._reset(); d._flush(); };
+    d.setFont = noop; d.setFontDirection = noop; d.setColorIndex = noop; d.setDrawColor = noop;
+    d.setCursor = function (x, y) { var c = d._cur(); c.x = Math.round((x | 0) / 6); c.y = Math.max(0, Math.min(7, Math.floor((y | 0) / 10))); };
+    d.drawStr = function (x, y, str) { var c = d._cur(); c.x = Math.round((x | 0) / 6); c.y = Math.max(0, Math.min(7, Math.floor((y | 0) / 10))); d._put(String(str == null ? '' : str)); };
+    d.drawUTF8 = d.drawStr;
+    d.drawFrame = noop; d.drawBox = noop; d.drawHLine = noop; d.drawVLine = noop; d.drawPixel = noop; d.drawCircle = noop; d.drawDisc = noop; d.drawLine = noop;
+    d.setPowerSave = noop; d.enable = noop; d.disable = noop; d.setBusClock = noop;
+    return d;
+  }
+  function makeJsonDoc() {
+    var doc = {};
+    doc.createNestedObject = function () { return {}; };
+    doc.createNestedArray = function () { return []; };
+    doc.toJsonString = function () { return JSON.stringify(doc); };
+    doc.capacity = function () { return 1024; };
+    doc.memoryUsage = function () { return 0; };
+    doc.shouldFlush = function () { return false; };
+    doc.clear = function () { Object.keys(doc).forEach(function (k) { if (typeof doc[k] !== 'function') delete doc[k]; }); };
+    return doc;
+  }
+  function makeMFRC522Inst() {
+    return {
+      PCD_Init: function () {}, PCD_DumpVersionToSerial: function () {}, PICC_DumpToSerial: function () {},
+      PICC_IsNewCardPresent: function () { return false; },
+      PICC_ReadCardSerial: function () { return false; },
+      PCD_GetVersion: function () { return 0; },
+      PICC_GetType: function () { return 0; },
+      PCD_StopCrypto1: function () {}
+    };
+  }
+  function makeNeoPixel(api, n) {
+    var pixels = [], brightness = 255;
+    for (var i = 0; i < n; i++) pixels.push({ r: 0, g: 0, b: 0 });
+    return {
+      begin: function () {},
+      setPixelColor: function (idx, c) { pixels[Math.max(0, Math.min(pixels.length - 1, idx | 0))] = pixColor(c); },
+      getPixelColor: function (idx) { var c = pixels[idx | 0] || { r: 0, g: 0, b: 0 }; return ((c.r & 255) << 16) | ((c.g & 255) << 8) | (c.b & 255); },
+      setBrightness: function (b) { brightness = Math.max(0, Math.min(255, +b || 0)); },
+      getBrightness: function () { return brightness; },
+      show: function () { if (api.stripShow) api.stripShow(pixels, brightness); },
+      clear: function () { for (var j = 0; j < pixels.length; j++) pixels[j] = { r: 0, g: 0, b: 0 }; if (api.stripShow) api.stripShow(pixels, brightness); },
+      Color: function (r, g, b) { return ((Math.trunc(+r || 0) & 255) << 16) | ((Math.trunc(+g || 0) & 255) << 8) | (Math.trunc(+b || 0) & 255); },
+      numPixels: function () { return pixels.length; }
+    };
+  }
+  var LIB_FACTORIES = {
+    Servo: function (api) {
+      var pin = -1, deg = 90;
+      return {
+        attach: function (p) { pin = p; },
+        detach: function () {},
+        write: function (v) { deg = +v || 0; if (pin >= 0 && api.setPwm) api.setPwm(pin, Math.round(Math.max(0, Math.min(180, deg)) / 180 * 255)); },
+        writeMicroseconds: function (us) { var u = +us || 1500; deg = Math.max(0, Math.min(180, (u - 500) / 2000 * 180)); if (pin >= 0 && api.setPwm) api.setPwm(pin, Math.round(Math.max(0, Math.min(255, (u - 500) / 2000 * 255)))); },
+        read: function () { return Math.round(deg); },
+        readMicroseconds: function () { return Math.round(500 + deg / 180 * 2000); }
+      };
+    },
+    Stepper: function (api, args) {
+      var stepsPerRev = (+args[0] || 200), angle = 0;
+      return {
+        setSpeed: function () {},
+        step: function (n) { angle += (+n || 0) * 360 / stepsPerRev; },
+        rotate: function (d) { angle += +d || 0; },
+        getStepsPerRev: function () { return stepsPerRev; }
+      };
+    },
+    LiquidCrystal: function (api) { return makeLCD(api, 16, 2); },
+    LiquidCrystal_I2C: function (api, args) { return makeLCD(api, +args[1] || 16, +args[2] || 2); },
+    Adafruit_SSD1306: function (api) { return makeSSD1306(api); },
+    DHT: function (api, args) {
+      var pin = +args[0] || 0;
+      return {
+        begin: function () {},
+        readTemperature: function (fahrenheit) { var t = api.dhtTemperature ? api.dhtTemperature(pin) : NaN; return fahrenheit ? t * 9 / 5 + 32 : t; },
+        readHumidity: function () { return api.dhtHumidity ? api.dhtHumidity(pin) : NaN; },
+        read: function () { var t = api.dhtTemperature ? api.dhtTemperature(pin) : NaN; return isNaN(t) ? 0 : 1; },
+        readHeatIndex: function (t, h) { return +t + 0.5 * ((+h || 0) - 40) * 0.05; }
+      };
+    },
+    SoftwareSerial: function (api) {
+      return {
+        begin: function () {},
+        print: function () { api.log(Array.prototype.map.call(arguments, function (a) { return fmtVal(a); }).join('')); },
+        println: function () { api.log(Array.prototype.map.call(arguments, function (a) { return fmtVal(a); }).join(''), true); },
+        write: function (v) { api.log(typeof v === 'number' ? String.fromCharCode(v & 255) : String(v)); return 1; },
+        read: function () { return -1; },
+        available: function () { return 0; },
+        listen: function () { return true; },
+        isListening: function () { return true; },
+        flush: function () {}
+      };
+    },
+    OneWire: function () {
+      return { reset: function () { return 1; }, select: function () {}, skip: function () { return 0; }, write: function () {}, read: function () { return 255; }, search: function () { return false; }, crc8: function () { return 0; } };
+    },
+    DallasTemperature: function (api) {
+      return {
+        begin: function () {}, requestTemperatures: function () {}, setResolution: function () {}, setWaitForConversion: function () {},
+        getTempCByIndex: function () { return api.tempC ? api.tempC() : 24; },
+        getTempC: function () { return api.tempC ? api.tempC() : 24; },
+        getTempFByIndex: function () { var t = api.tempC ? api.tempC() : 24; return t * 9 / 5 + 32; }
+      };
+    },
+    IRrecv: function () {
+      return { begin: function () {}, decode: function () { return false; }, resume: function () {}, enableIRIn: function () {}, disableIRIn: function () {}, read: function () { return -1; } };
+    },
+    IRsend: function (api) {
+      function lg(m) { if (api.log) api.log('[IR] ' + m); }
+      return { begin: function () {}, sendNEC: function (code) { lg('NEC ' + code); }, sendSony: function (code) { lg('SONY ' + code); }, sendRC5: function (code) { lg('RC5 ' + code); }, sendRaw: function () {}, mark: function () {}, space: function () {} };
+    },
+    MFRC522: function () { return makeMFRC522Inst(); },
+    Adafruit_NeoPixel: function (api, args) { return makeNeoPixel(api, +args[0] || 0); },
+    PubSubClient: function (api) {
+      return {
+        setServer: function () {}, setCallback: function () {}, setBufferSize: function (n) { return n; },
+        connect: function (id) { if (api.log) api.log('[MQTT] connected as ' + (id || '')); return true; },
+        publish: function (t, m) { if (api.log) api.log('[MQTT] ' + t + ': ' + m); return true; },
+        subscribe: function () { return true; }, unsubscribe: function () { return true; },
+        loop: function () { return true; }, connected: function () { return true; }, disconnect: function () {}
+      };
+    },
+    StaticJsonDocument: function () { return makeJsonDoc(); },
+    DynamicJsonDocument: function () { return makeJsonDoc(); },
+    JsonDocument: function () { return makeJsonDoc(); },
+    decode_results: function () { return { value: 0, bits: 0, decode_type: 0, address: 0, command: 0 }; }
+  };
+  function buildLibGlobals(api) {
+    var eepromStore = {};
+    var wireBuf = [], wireAddr = 0;
+    var wire = {
+      begin: function () {}, beginTransmission: function (a) { wireAddr = a; wireBuf = []; },
+      write: function () { var n = 0; for (var i = 0; i < arguments.length; i++) { var v = arguments[i]; if (typeof v === 'string') { for (var j = 0; j < v.length; j++) { wireBuf.push(v.charCodeAt(j)); n++; } } else { wireBuf.push(Math.trunc(+v || 0) & 255); n++; } } return n; },
+      endTransmission: function () { if (api.i2cSend) api.i2cSend(wireAddr, wireBuf.slice()); wireBuf = []; return 0; },
+      requestFrom: function () { return 0; }, read: function () { return -1; }, available: function () { return 0; },
+      onReceive: function () {}, onRequest: function () {}, setClock: function () {}, setWireTimeout: function () {}
+    };
+    var spi = {
+      begin: function () {}, beginTransaction: function () {}, endTransaction: function () {},
+      transfer: function (v) { if (Array.isArray(v)) return v; return Math.trunc(+v || 0) & 255; },
+      transfer16: function (v) { return Math.trunc(+v || 0); },
+      setBitOrder: function () {}, setClockDivider: function () {}, setDataMode: function () {}
+    };
+    var eeprom = {
+      read: function (a) { var v = eepromStore[a | 0]; return v == null ? 0 : v; },
+      write: function (a, v) { eepromStore[a | 0] = Math.trunc(+v) & 255; },
+      update: function (a, v) { eepromStore[a | 0] = Math.trunc(+v) & 255; },
+      get: function (a) { return eepromStore[a | 0] || 0; },
+      put: function (a, v) { eepromStore[a | 0] = v; },
+      length: function () { return 1024; }
+    };
+    function crgb(r, g, b) {
+      if (arguments.length >= 3) return { r: Math.trunc(+r || 0), g: Math.trunc(+g || 0), b: Math.trunc(+b || 0) };
+      if (typeof r === 'number') return { r: (r >> 16) & 255, g: (r >> 8) & 255, b: r & 255 };
+      return { r: 0, g: 0, b: 0 };
+    }
+    crgb.Black = { r: 0, g: 0, b: 0 }; crgb.Red = { r: 255, g: 0, b: 0 }; crgb.Green = { r: 0, g: 255, b: 0 }; crgb.Blue = { r: 0, g: 0, b: 255 }; crgb.White = { r: 255, g: 255, b: 255 };
+    var fastled = {
+      _leds: [], _b: 255,
+      addLeds: function (leds) { this._leds = leds || []; return this; },
+      setBrightness: function (b) { this._b = Math.max(0, Math.min(255, +b || 0)); },
+      show: function () { if (api.stripShow) api.stripShow((this._leds || []).map(pixColor), this._b); },
+      clear: function () {}
+    };
+    var wifi = {
+      begin: function () { return 3; }, status: function () { return 3; },
+      localIP: function () { return { toString: function () { return '192.168.1.42'; } }; },
+      macAddress: function () { return '24:62:AB:00:00:01'; },
+      disconnect: function () { return 0; }, mode: function () { return 0; }, softAP: function () { return 1; },
+      config: function () { return 1; }, setHostname: function () { return 1; }, hostname: function () { return 'esp32'; },
+      RSSI: function () { return -55; }, autoReconnect: function () {}
+    };
+    function hidObj() {
+      function lg(t) { if (api.log) api.log('[HID] ' + fmtVal(t)); }
+      return {
+        begin: function () {},
+        print: function () { lg(Array.prototype.map.call(arguments, function (a) { return fmtVal(a); }).join('')); },
+        println: function () { lg(Array.prototype.map.call(arguments, function (a) { return fmtVal(a); }).join('')); },
+        write: function () { return 1; }, press: function () { return 1; }, release: function () { return 1; }, releaseAll: function () {},
+        move: function () {}, click: function () {}, buttons: function () { return 0; }, isPressed: function () { return false; }
+      };
+    }
+    var bleDevice = { init: function () { return stubObj(); }, enableDebugging: function () {} };
+    function fsObj() {
+      return {
+        begin: function () { return true; }, init: function () { return true; },
+        open: function () { return { print: function () {}, println: function () {}, write: function () { return 1; }, read: function () { return -1; }, close: function () {}, size: function () { return 0; }, available: function () { return 0; } }; },
+        exists: function () { return false; }, mkdir: function () { return true; }, remove: function () { return true; }, rename: function () { return true; }
+      };
+    }
+    function mfrc522Fn() { return makeMFRC522Inst(); }
+    mfrc522Fn.MI_OK = 0; mfrc522Fn.MI_NOTAGERR = 1; mfrc522Fn.MI_ERR = 2;
+    mfrc522Fn.StatusCode = { STATUS_OK: 0, STATUS_ERROR: 1, STATUS_TIMEOUT: 2, STATUS_NO_ROOM: 3, STATUS_CRC_WRONG: 6 };
+    mfrc522Fn.PICC_TypeA = { ATQA: 0 };
+    mfrc522Fn.PICC_CMD = { REQA: 0x26, WAKEUP: 0x52, AUTHENT1A: 0x60, AUTHENT1B: 0x64, READ: 0x30, WRITE: 0xA0, HALT: 0x50 };
+    function neoFn(n) { return makeNeoPixel(api, +n || 0); }
+    neoFn.Color = function (r, g, b) { return ((Math.trunc(+r || 0) & 255) << 16) | ((Math.trunc(+g || 0) & 255) << 8) | (Math.trunc(+b || 0) & 255); };
+    return { Wire: wire, SPI: spi, EEPROM: eeprom, FastLED: fastled, CRGB: crgb, WiFi: wifi, Keyboard: hidObj(), Mouse: hidObj(), BLEDevice: bleDevice, SD: fsObj(), SPIFFS: fsObj(), LittleFS: fsObj(), MFRC522: mfrc522Fn, Adafruit_NeoPixel: neoFn };
+  }
+
   function createRunner(source, api) {
-    var prog = null, funcs = {}, globals = null, loopGen = null;
+    var prog = null, funcs = {}, globals = null, loopGen = null, libGlobals = null;
     var steps = 0, STEP_CAP = 50000;
     var delayLeft = 0;
     var rngState = 1, callDepth = 0;
@@ -307,7 +624,9 @@
               if (!(nArr >= 0) || nArr > 100000) throw sketchError(d.line, 'Invalid array size');
               v = new Array(nArr).fill(0);
             }
+            else if (d.ctorArgs) v = instantiateLib(stmt.type, d.ctorArgs.map(function (e) { return evalExpr(e, env); }), d.line);
             else if (d.init) v = evalExpr(d.init, env);
+            else if (!d.isArr && stmt.type && LIB_FACTORIES[stmt.type]) v = LIB_FACTORIES[stmt.type](api, []);
             else v = 0;
             v = d.isArr ? v : coerceVal(v, stmt.type);
             env.declare(d.name, v, stmt.type);
@@ -409,25 +728,30 @@
         case 'str': return node.v;
         case 'id': {
           if (env.has(node.name)) return env.get(node.name);
+          if (node.name === 'LED_BUILTIN' && api.ledBuiltin) return api.ledBuiltin();
+          if (node.name === 'Serial') return { __serialMember: 'Serial' };
+          if (libGlobals && libGlobals[node.name] !== undefined) return libGlobals[node.name];
           if (CONSTANTS.hasOwnProperty(node.name)) return CONSTANTS[node.name];
           throw sketchError(node.line, 'Unknown variable "' + node.name + '"');
         }
         case 'member': {
           if (node.obj.kind === 'id' && node.obj.name === 'Serial') return { __serialMember: node.name };
           var ov = evalExpr(node.obj, env);
-          if (ov && typeof ov === 'object' && node.name in ov) return ov[node.name];
+          if (ov && (typeof ov === 'object' || typeof ov === 'function') && node.name in ov) return ov[node.name];
           throw sketchError(node.line, 'Unknown member "' + node.name + '"');
         }
         case 'index': {
-          var arr = evalExpr(node.obj, env); var ix = Math.floor(+evalExpr(node.index, env));
-          if (Array.isArray(arr)) { if (!(ix >= 0) || ix >= arr.length) throw sketchError(node.line, 'Array index out of bounds'); return arr[ix]; }
-          if (typeof arr === 'string') return arr.charCodeAt(ix) || 0;
+          var arr = evalExpr(node.obj, env); var rawIx = evalExpr(node.index, env);
+          if (Array.isArray(arr)) { var ix = Math.floor(+rawIx); if (!(ix >= 0) || ix >= arr.length) throw sketchError(node.line, 'Array index out of bounds'); return arr[ix]; }
+          if (typeof arr === 'string') return arr.charCodeAt(Math.floor(+rawIx)) || 0;
+          if (arr && (typeof arr === 'object' || typeof arr === 'function')) return arr[rawIx];
           throw sketchError(node.line, 'Indexing a non-array value');
         }
         case 'assign': { var v = evalExpr(node.value, env); env.assign(node.name, v, node.line); return v; }
         case 'assignIndex': {
-          var a2 = evalExpr(node.obj, env); var ix2 = Math.floor(+evalExpr(node.index, env)); var v2 = evalExpr(node.value, env);
-          if (Array.isArray(a2)) { if (!(ix2 >= 0) || ix2 >= a2.length) throw sketchError(node.line, 'Array index out of bounds'); a2[ix2] = v2; return v2; }
+          var a2 = evalExpr(node.obj, env); var rawIx2 = evalExpr(node.index, env); var v2 = evalExpr(node.value, env);
+          if (Array.isArray(a2)) { var ix2 = Math.floor(+rawIx2); if (!(ix2 >= 0) || ix2 >= a2.length) throw sketchError(node.line, 'Array index out of bounds'); a2[ix2] = v2; return v2; }
+          if (a2 && (typeof a2 === 'object' || typeof a2 === 'function')) { a2[rawIx2] = v2; return v2; }
           throw sketchError(node.line, 'Index assignment on non-array');
         }
         case 'preinc': case 'postinc': {
@@ -435,7 +759,11 @@
           assignTarget(node.target, nv, env);
           return node.kind === 'preinc' ? nv : cur;
         }
-        case 'unary': { var u = evalExpr(node.e, env); return node.op === '-' ? -u : (truthy(u) ? 0 : 1); }
+        case 'unary': { var u = evalExpr(node.e, env); return node.op === '-' ? -u : node.op === '~' ? ~Math.trunc(+u || 0) : (truthy(u) ? 0 : 1); }
+        case 'addrOf': return evalExpr(node.e, env);
+        case 'deref': { var dv = evalExpr(node.e, env); return Array.isArray(dv) ? dv[0] : dv; }
+        case 'assignMember': { var mo = evalExpr(node.obj, env); var mv2 = evalExpr(node.value, env); if (mo && (typeof mo === 'object' || typeof mo === 'function')) { try { mo[node.name] = mv2; } catch (e) { throw sketchError(node.line, '"' + node.name + '" is read-only'); } return mv2; } throw sketchError(node.line, 'Member assignment on a non-object'); }
+        case 'newObj': return instantiateLib(node.name, node.args.map(function (a) { return evalExpr(a, env); }), node.line);
         case 'ternary': return truthy(evalExpr(node.cond, env)) ? evalExpr(node.a, env) : evalExpr(node.b, env);
         case 'bin': {
           if (node.op === '&&') { var l0 = evalExpr(node.l, env); return truthy(l0) ? (truthy(evalExpr(node.r, env)) ? 1 : 0) : 0; }
@@ -453,6 +781,11 @@
             case '>': return lv > rv ? 1 : 0;
             case '<=': return lv <= rv ? 1 : 0;
             case '>=': return lv >= rv ? 1 : 0;
+            case '|': return Math.trunc(lv) | Math.trunc(rv);
+            case '^': return Math.trunc(lv) ^ Math.trunc(rv);
+            case '&': return Math.trunc(lv) & Math.trunc(rv);
+            case '<<': return Math.trunc(lv) << Math.trunc(rv);
+            case '>>': return Math.trunc(lv) >> Math.trunc(rv);
           }
           return 0;
         }
@@ -463,15 +796,20 @@
     function assignTarget(target, v, env) {
       if (target.kind === 'id') env.assign(target.name, v, target.line);
       else if (target.kind === 'index') { var a = evalExpr(target.obj, env); var ai = Math.floor(+evalExpr(target.index, env)); if (Array.isArray(a) && (!(ai >= 0) || ai >= a.length)) throw sketchError(target.line || 0, 'Array index out of bounds'); a[ai] = v; }
+      else if (target.kind === 'member') { var mo2 = evalExpr(target.obj, env); if (mo2 && (typeof mo2 === 'object' || typeof mo2 === 'function')) { mo2[target.name] = v; return; } throw sketchError(target.line || 0, 'Member assignment on a non-object'); }
       else throw sketchError(target.line || 0, 'Invalid assignment target');
     }
     function evalCall(node, env) {
       var callee = node.callee;
       // Serial.print / println / begin
       if (callee.kind === 'member' && callee.obj.kind === 'id' && callee.obj.name === 'Serial') {
-        if (['begin', 'print', 'println'].indexOf(callee.name) === -1) throw sketchError(node.line, 'Serial.' + callee.name + ' is not supported in the simulator (use print/println/begin)');
+        if (['begin', 'print', 'println', 'write', 'read', 'available', 'flush', 'setTimeout'].indexOf(callee.name) === -1) throw sketchError(node.line, 'Serial.' + callee.name + ' is not supported in the simulator (use print/println/begin/write)');
         var sargs = node.args.map(function (a) { return evalExpr(a, env); });
         if (callee.name === 'begin') { api.log('[Serial ' + fmtVal(sargs[0]) + ' baud]'); return 0; }
+        if (callee.name === 'write') { api.log(fmtVal(sargs[0])); return 1; }
+        if (callee.name === 'read') return -1;
+        if (callee.name === 'available') return 0;
+        if (callee.name === 'flush' || callee.name === 'setTimeout') return 0;
         var arg0 = node.args[0];
         var char0 = !!(arg0 && ((arg0.kind === 'num' && arg0.char) || (arg0.kind === 'id' && env.typeOf && env.typeOf(arg0.name) === 'char')));
         var baseArg = sargs.length >= 2 ? sargs[1] : null;
@@ -481,6 +819,12 @@
         if (callee.name === 'println') txt += '\n';
         api.log(txt, callee.name === 'println');
         return 0;
+      }
+      if (callee.kind === 'member') {
+        var mov = evalExpr(callee.obj, env);
+        var margs = node.args.map(function (a) { return evalExpr(a, env); });
+        if (mov && (typeof mov === 'object' || typeof mov === 'function') && typeof mov[callee.name] === 'function') return mov[callee.name].apply(mov, margs);
+        throw sketchError(node.line, 'Unknown method "' + callee.name + '" on object');
       }
       if (callee.kind !== 'id') throw sketchError(node.line, 'Only named functions can be called');
       var name = callee.name;
@@ -510,16 +854,43 @@
         case 'randomSeed': rngState = (Math.floor(+args[0]) || 1) >>> 0; return 0;
         case 'print': api.log(fmtVal(args[0])); return 0;
         case 'println': api.log(fmtVal(args[0]), true); return 0;
+        case 'delayMicroseconds': return 0;
+        case 'yield': return 0;
+        case 'analogReference': return 0;
+        case 'attachInterrupt': case 'detachInterrupt': return 0;
+        case 'shiftOut': { var soVal = Math.trunc(+args[2] || 0); for (var sbi = 7; sbi >= 0; sbi--) { if (api.setDigital) api.setDigital(args[1], (soVal >> sbi) & 1); if (api.setDigital) api.setDigital(args[0], 1); if (api.setDigital) api.setDigital(args[0], 0); } return 0; }
+        case 'shiftIn': { var siAcc = 0; for (var sii = 0; sii < 8; sii++) { if (api.setDigital) api.setDigital(args[1], 1); var bit = api.digitalRead ? api.digitalRead(args[0]) : 0; siAcc = (siAcc << 1) | (bit ? 1 : 0); if (api.setDigital) api.setDigital(args[1], 0); } return siAcc; }
+        case 'lowByte': return Math.trunc(+args[0]) & 255;
+        case 'highByte': return (Math.trunc(+args[0]) >> 8) & 255;
+        case 'bitRead': return (Math.trunc(+args[0]) >> Math.trunc(+args[1])) & 1;
+        case 'bitWrite': return (+args[2] ? Math.trunc(+args[0]) | (1 << Math.trunc(+args[1])) : Math.trunc(+args[0]) & ~(1 << Math.trunc(+args[1])));
+        case 'bitSet': return Math.trunc(+args[0]) | (1 << Math.trunc(+args[1]));
+        case 'bitClear': return Math.trunc(+args[0]) & ~(1 << Math.trunc(+args[1]));
+        case 'bit': return 1 << Math.trunc(+args[0]);
+        case 'sq': return (+args[0]) * (+args[0]);
+        case 'ceil': return Math.ceil(+args[0]);
+        case 'floor': return Math.floor(+args[0]);
+        case 'serializeJson': { var jdoc = args[0] || {}; var jtxt; try { jtxt = JSON.stringify(jdoc); } catch (e) { jtxt = '{}'; } if (args[1] && args[1].__serialMember) api.log(jtxt, true); return jtxt.length; }
+        case 'deserializeJson': { try { var parsed = JSON.parse(String(args[1] == null ? '' : args[1])); var tgt = args[0] || {}; Object.keys(tgt).forEach(function (k) { delete tgt[k]; }); Object.keys(parsed).forEach(function (k) { tgt[k] = parsed[k]; }); } catch (e) { return 1; } return 0; }
       }
       if (funcs[name]) return callUserFunction(name, args, node.line);
       throw sketchError(node.line, 'Unknown function "' + name + '" (built-ins: pinMode, digitalWrite, analogWrite, digitalRead, analogRead, delay, millis, Serial.print/println, map, tone, pulseIn, dhtTemperature, dhtHumidity)');
     }
 
-    var CONSTANTS = { HIGH: 1, LOW: 0, INPUT: 0, OUTPUT: 1, INPUT_PULLUP: 2, LED_BUILTIN: 13, A0: 14, A1: 15, A2: 16, A3: 17, A4: 18, A5: 19, DEC: 10, BIN: 2, OCT: 8, HEX: 16, true: 1, false: 0 };
+    var CONSTANTS = { HIGH: 1, LOW: 0, INPUT: 0, OUTPUT: 1, INPUT_PULLUP: 2, LED_BUILTIN: 13, A0: 14, A1: 15, A2: 16, A3: 17, A4: 18, A5: 19, DEC: 10, BIN: 2, OCT: 8, HEX: 16, LSBFIRST: 0, MSBFIRST: 1, NEO_RGB: 6, NEO_GRB: 82, NEO_BGR: 34, NEO_KHZ800: 2, NEO_KHZ400: 1, DHT11: 0, DHT22: 1, true: 1, false: 0 };
 
+    function instantiateLib(name, args, line) {
+      if (LIB_FACTORIES[name]) return LIB_FACTORIES[name](api, args || []);
+      if (name && name.indexOf('U8G2') === 0) return makeU8g2(api);
+      if (name === 'String') return args && args[0] != null ? String(args[0]) : '';
+      void line;
+      return stubObj();
+    }
     function compile() {
       prog = parse(source);
       funcs = {}; globals = new Env(null);
+      libGlobals = buildLibGlobals(api);
+      Object.keys(libGlobals).forEach(function (k) { globals.declare(k, libGlobals[k]); });
       prog.body.forEach(function (s) { if (s.kind === 'func') funcs[s.name] = s; });
       // execute top-level statements (globals init), function bodies stay unexecuted (BZ-8: never silently drop)
       prog.body.forEach(function (s) {

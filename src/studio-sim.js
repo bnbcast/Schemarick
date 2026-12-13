@@ -30,9 +30,15 @@
     'arduino-uno-r4-minima': { a0: 'A0', a1: 'A1', d2: 'D2', d5: 'D5', d6: 'D6', d7: 'D7', d8: 'D8', d9: 'D9', d10: 'D10', d11: 'D11', d13: 'D13', sda: 'A4', scl: 'A5' },
     'arduino-mega-2560': { a0: 'A0', a1: 'A1', d2: 'D2', d9: 'D9', d10: 'D10', d13: 'D13', sda: 'SDA', scl: 'SCL' },
     'teensy-40': { a0: '14', a1: '15', d13: '13', sda: '18', scl: '17' },
-    'stm32-bluepill': { a0: 'PA0', d13: 'PC13', sda: 'PB7', scl: 'PB6' }
+    'stm32-bluepill': { a0: 'PA0', d13: 'PC13', sda: 'PB7', scl: 'PB6' },
+    'esp32-s3-devkitc': { a0: 'GPIO36', a1: 'GPIO34', d2: 'GPIO21', d5: 'GPIO18', d6: 'GPIO17', d7: 'GPIO16', d8: 'GPIO15', d9: 'GPIO42', d10: 'GPIO38', d11: 'GPIO37', d13: 'GPIO13', sda: 'GPIO8', scl: 'GPIO9' },
+    'bbc-microbit': { a0: 'P0', a1: 'P1', a2: 'P2', d2: 'P2', d5: 'P5', d6: 'P6', d7: 'P7', d8: 'P8', d9: 'P9', d10: 'P10', d11: 'P11', d13: 'P13', sda: 'P19', scl: 'P20' },
+    'esp32-c3-supermini': { a0: 'GPIO0', a1: 'GPIO1', a2: 'GPIO2', a3: 'GPIO3', d2: 'GPIO2', d5: 'GPIO5', d6: 'GPIO6', d7: 'GPIO7', d8: 'GPIO8', d10: 'GPIO10', sda: 'GPIO8', scl: 'GPIO9' },
+    'seeed-xiao-rp2040': { a0: 'D0', a1: 'D1', a2: 'D2', a3: 'D3', d2: 'D2', d5: 'D5', d6: 'D6', d7: 'D7', d8: 'D8', d9: 'D9', d10: 'D10', sda: 'SDA', scl: 'SCL' },
+    'esp32-cam': { a0: 'GPIO14', d2: 'GPIO2', d13: 'GPIO13', sda: 'GPIO21' },
+    'esp-01': { d1: 'TXD', d0: 'RXD', d2: 'GPIO2' }
   };
-  var ROLE_RAIL = { 'esp32-devkit': 3.3, 'nodemcu-esp8266': 3.3, 'pi-pico': 3.3, 'pi-pico-w': 3.3, 'pi-pico-2': 3.3, 'teensy-40': 3.3, 'stm32-bluepill': 3.3 };
+  var ROLE_RAIL = { 'esp32-devkit': 3.3, 'nodemcu-esp8266': 3.3, 'pi-pico': 3.3, 'pi-pico-w': 3.3, 'pi-pico-2': 3.3, 'teensy-40': 3.3, 'stm32-bluepill': 3.3, 'esp32-s3-devkitc': 3.3, 'bbc-microbit': 3.3, 'esp32-c3-supermini': 3.3, 'seeed-xiao-rp2040': 3.3, 'esp32-cam': 3.3, 'esp-01': 3.3 };
 
   var _defCache = new Map();
   function compDef(slug) {
@@ -48,7 +54,18 @@
   }
   function findInst(st, id) { return st.instances.find(function (i) { return i.id === id; }); }
   function instByK(st, k) { return st.instances.find(function (i) { return i.k === k; }) || null; }
-  function rolePin(inst, role) { var m = ROLES[inst.slug]; return m ? m[role] : null; }
+  function rolePin(inst, role) {
+    var def0 = compDef(inst.slug);
+    var coreSlug = (def0 && def0.c && def0.c.familySlug) || inst.slug;
+    var m = ROLES[inst.slug] || ROLES[coreSlug];
+    if (m && m[role]) return m[role];
+    // Fallback for boards without an explicit map (incl. generated variants): match pin ids directly.
+    var nn = String(role).slice(1);
+    var ids = (def0 && def0.pins || []).map(function (p) { return p.id; });
+    var cands = role[0] === 'a' ? ['A' + nn, 'GPIO' + nn, 'GP' + (26 + (+nn || 0)), 'P' + nn] : ['D' + nn, 'GPIO' + nn, 'GP' + nn, 'P' + nn, '' + nn];
+    for (var ci = 0; ci < cands.length; ci++) if (ids.indexOf(cands[ci]) !== -1) return cands[ci];
+    return null;
+  }
   function logLine(st, line, hooks) {
     st.serial.push('[' + (st.simMs / 1000).toFixed(1) + 's] ' + line);
     if (st.serial.length > 300) st.serial.shift();
@@ -145,6 +162,7 @@ function buildNets(st) {
       const v = sen.params[key];
       return v == null ? NaN : v;
     }
+    function setDisp(lines) { st.instances.forEach((i) => { const b = compDef(i.slug).c.sim.behavior; if (b === 'oled' || b === 'lcd') { i._sketchLines = (lines || []).slice(0, 8).map(String); i.state = i.state || {}; i.state.lines = i._sketchLines; if (b === 'lcd') i.params.line1 = i._sketchLines[0] || ''; } }); }
     return {
       pinMode: (pin, mode) => { (inst._pinModes = inst._pinModes || {})[Math.round(+pin || 0)] = +mode || 0; },
       setDigital: (pin, v) => writePin(pin, v ? (ctx() ? ctx().rail : 5) : 0),
@@ -173,7 +191,12 @@ function buildNets(st) {
       log: (txt, nl) => {
         if (nl) { logLine(st, (st._serBuf || '') + txt, hooks); st._serBuf = ''; }
         else st._serBuf = (st._serBuf || '') + txt;
-      }
+      },
+      ledBuiltin: () => ({ 'esp32-devkit': 2, 'esp32-s3-devkitc': 2, 'esp32-c3-supermini': 8, 'seeed-xiao-rp2040': 25, 'esp32-cam': 4 }[inst.slug] || 13),
+      setDisplayLines: (lines) => setDisp(lines),
+      i2cSend: (addr, bytes) => { const txt = (bytes || []).filter((b) => b >= 32 && b < 127).map((b) => String.fromCharCode(b)).join(''); if (txt && addr >= 0x20 && addr <= 0x3f) setDisp([txt]); },
+      tempC: () => { const sen = st.instances.find((i) => compDef(i.slug).c.sim.behavior === 'sensor-env'); return sen && sen.params.tempC != null ? sen.params.tempC : 24; },
+      stripShow: (pixels, brightness) => { const sInst = st.instances.find((i) => compDef(i.slug).c.sim.behavior === 'ws2812' || /strip/.test(i.slug)); if (!sInst || !pixels || !pixels.length) return; const c0 = pixels[0] || { r: 255, g: 0, b: 0 }; const mx = Math.max(c0.r, c0.g, c0.b), mn = Math.min(c0.r, c0.g, c0.b), dd = mx - mn; let hh = 0; if (dd) { if (mx === c0.r) hh = ((c0.g - c0.b) / dd) % 6; else if (mx === c0.g) hh = (c0.b - c0.r) / dd + 2; else hh = (c0.r - c0.g) / dd + 4; hh *= 60; if (hh < 0) hh += 360; } sInst.params = sInst.params || {}; sInst.params.hue = Math.round(hh); if (brightness != null) sInst.params.brightness = brightness; }
     };
   }
   function tick(st, advance, hooks) {
@@ -490,7 +513,8 @@ function buildNets(st) {
       } else if (beh === 'buzzer') {
         inst.state.on = (V('VCC') || 0) > 2.2;
       } else if (beh === 'oled') {
-        if (!st.instances.some((ci) => compDef(ci.slug).c.sim.behavior === 'controller' && ci.params.mode === 'sensorLog'))
+        if (inst._sketchLines) inst.state.lines = inst._sketchLines;
+        else if (!st.instances.some((ci) => compDef(ci.slug).c.sim.behavior === 'controller' && ci.params.mode === 'sensorLog'))
           inst.state.lines = powered(inst) ? ['I2C ready', 'waiting for sensor…'] : ['NO POWER', ''];
       } else if (beh === 'relay') {
         // Per-channel for 2ch/4ch (IN1..INn active-LOW); 1ch compat: state.on mirrors IN/IN1

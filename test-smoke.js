@@ -293,6 +293,77 @@ t('studio-sim CK6: Hall A3144 active-LOW south-pole drive (bare OUT + module DO/
   hall.params.fieldGauss = 300; SIM.tick(st, false, {});
   assert.equal(SIM.voltsOf(st, 'uno', 'D2'), 5, 'north pole does nothing');
 });
+t('studio-sim CK7: sketch libraries Servo + LiquidCrystal_I2C + EEPROM + Wire', () => {
+  const st = SIM.createState();
+  const code = [
+    '#include <Wire.h>',
+    '#include <Servo.h>',
+    '#include <LiquidCrystal_I2C.h>',
+    '#include <EEPROM.h>',
+    'Servo servo;',
+    'LiquidCrystal_I2C lcd(0x27, 16, 2);',
+    'void setup() { Wire.begin(); servo.attach(9); lcd.init(); lcd.backlight(); EEPROM.write(0, 42); }',
+    'void loop() { servo.write(90); lcd.setCursor(0, 0); lcd.print("Hi"); Serial.println(EEPROM.read(0)); delay(500); }'
+  ].join('\n');
+  const uno = SIM.newInstance(st, 'arduino-uno', 40, 70, { mode: 'sketch', sketchSource: code }, 'uno', 0);
+  const servo = SIM.newInstance(st, 'sg90-servo', 360, 60, {}, 'servo1', 0);
+  const lcd = SIM.newInstance(st, 'lcd-16x2', 360, 200, {}, 'lcd1', 0);
+  simWire(st, uno, 'D9', servo, 'SIG'); simWire(st, uno, '5V', servo, 'VCC'); simWire(st, uno, 'GND', servo, 'GND');
+  simWire(st, uno, 'A4', lcd, 'SDA'); simWire(st, uno, 'A5', lcd, 'SCL'); simWire(st, uno, '5V', lcd, 'VCC'); simWire(st, uno, 'GND', lcd, 'GND');
+  for (let i = 0; i < 6; i++) SIM.tick(st, true, {});
+  const v = SIM.voltsOf(st, 'uno', 'D9');
+  assert.ok(v > 2 && v < 3.5, 'servo PWM ~2.5V at 90deg, got ' + v);
+  assert.ok((lcd.state.lines || []).join(' ').includes('Hi'), 'lcd lines ' + JSON.stringify(lcd.state.lines));
+  assert.ok(st.serial.join('\n').includes('42'), 'serial eeprom: ' + st.serial.join('|'));
+});
+t('studio-sim CK8: sketch libraries SoftwareSerial + Stepper + SPI', () => {
+  const st = SIM.createState();
+  const code = [
+    '#include <SoftwareSerial.h>',
+    '#include <Stepper.h>',
+    '#include <SPI.h>',
+    'SoftwareSerial sw(10, 11);',
+    'Stepper stepper(200, 8, 9, 10, 11);',
+    'void setup() { sw.begin(9600); SPI.begin(); stepper.setSpeed(60); }',
+    'void loop() { sw.println("hello sw"); stepper.step(200); Serial.println(SPI.transfer(65)); delay(100); }'
+  ].join('\n');
+  SIM.newInstance(st, 'arduino-uno', 40, 70, { mode: 'sketch', sketchSource: code }, 'uno', 0);
+  for (let i = 0; i < 4; i++) SIM.tick(st, true, {});
+  const ser = st.serial.join('\n');
+  assert.ok(ser.includes('hello sw'), 'swserial: ' + ser);
+  assert.ok(/(^|\n).*65/.test(ser), 'spi echo 65: ' + ser);
+});
+t('studio-sim CK9: sketch ArduinoJson + Adafruit_SSD1306 display', () => {
+  const st = SIM.createState();
+  const code = [
+    '#include <Wire.h>',
+    '#include <Adafruit_SSD1306.h>',
+    '#include <ArduinoJson.h>',
+    'Adafruit_SSD1306 display(128, 64, &Wire);',
+    'StaticJsonDocument<200> doc;',
+    'void setup() { Serial.begin(115200); display.begin(0x3C); doc["temp"] = 23.5; doc["ok"] = true; }',
+    'void loop() { display.clearDisplay(); display.setCursor(0, 0); display.print("T="); display.print(doc["temp"]); display.display(); serializeJson(doc, Serial); Serial.println(); delay(1000); }'
+  ].join('\n');
+  const uno = SIM.newInstance(st, 'arduino-uno', 40, 70, { mode: 'sketch', sketchSource: code }, 'uno', 0);
+  const oled = SIM.newInstance(st, 'oled-ssd1306', 360, 60, {}, 'oled1', 0);
+  simWire(st, uno, 'A4', oled, 'SDA'); simWire(st, uno, 'A5', oled, 'SCL'); simWire(st, uno, '5V', oled, 'VCC'); simWire(st, uno, 'GND', oled, 'GND');
+  for (let i = 0; i < 3; i++) SIM.tick(st, true, {});
+  const lines = (oled.state.lines || []).join(' ');
+  assert.ok(lines.includes('T=') && lines.includes('23.5'), 'oled lines: ' + lines);
+  assert.ok(st.serial.join('\n').includes('"temp":23.5'), 'json serial: ' + st.serial.join('|'));
+});
+t('studio-sim CK10: ESP32-S3 sketch (LED_BUILTIN + bitwise) drives GPIO21 at 3.3V', () => {
+  const st = SIM.createState();
+  const code = [
+    'void setup() { pinMode(2, OUTPUT); pinMode(LED_BUILTIN, OUTPUT); }',
+    'void loop() { int x = (1 << 4) | (255 & 15); digitalWrite(2, x > 10); digitalWrite(LED_BUILTIN, HIGH); Serial.println(x); delay(100); }'
+  ].join('\n');
+  SIM.newInstance(st, 'esp32-s3-devkitc', 40, 70, { mode: 'sketch', sketchSource: code }, 's3', 0);
+  for (let i = 0; i < 3; i++) SIM.tick(st, true, {});
+  const v = SIM.voltsOf(st, 's3', 'GPIO21');
+  assert.ok(v != null && v > 3, 'GPIO21 high at 3.3V rail, got ' + v);
+  assert.ok(/(^|\n).*31/.test(st.serial.join('\n')), 'bitwise result 31: ' + st.serial.join('|'));
+});
 t('studio-sim CK2: INPUT_PULLUP button template', () => {
   const st = SIM.createState();
   const code = 'void setup(){ pinMode(2, INPUT_PULLUP); pinMode(9, OUTPUT); } void loop(){ int pressed = digitalRead(2) == LOW; digitalWrite(9, pressed); delay(20); }';
