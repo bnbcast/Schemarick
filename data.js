@@ -970,7 +970,7 @@
       lead: 'The **MG996R** is the metal-gear big brother of the SG90: same three wires and pulse protocol, roughly five times the torque for robot arms and steering.',
       how: 'Command is pulse width, not voltage: each 20 ms frame, ~1.0 ms \u2248 0\u00b0, 1.5 ms \u2248 90\u00b0, 2.0 ms \u2248 180\u00b0. Onboard electronics compare the pulse to a shaft potentiometer and drive the motor (through three metal gears) until they match.',
       wiringNote: 'Power from a separate stiff 5\u20136 V supply rated \u22652.5\u20133 A per servo under load \u2014 never the MCU 5 V pin \u2014 with common ground. Bulk cap at the connector tames stall dips.',
-      pins: [['SIG','Signal','pwm','50 Hz PWM, 1\u20132 ms pulse = 0\u2013180\u00b0',163,25],['VCC','VCC (red)','power','4.8\u20137.2 V supply',163,50],['GND','GND (brown)','power','Ground',163,75]],
+      pins: [['SIG','Signal (orange)','pwm','50 Hz PWM, 1\u20132 ms pulse = 0\u2013180\u00b0',163,25],['VCC','VCC (red)','power','4.8\u20137.2 V supply',163,50],['GND','GND (brown)','power','Ground',163,75]],
       specs: [['Torque','9.4 kg\u00b7cm @4.8V \u00b7 11 @6V'],['Speed','0.17 s/60\u00b0 @4.8V'],['Gears','Metal'],['Weight','~55 g'],['Supply','4.8\u20137.2 V'],['Stall','~2.5 A @6V class']],
       datasheet: { label: 'MG996R servo datasheet search', url: dk('MG996R servo TowerPro datasheet') },
       sim: { behavior: 'servo', w: 170, h: 118, controls: [{ id: 'targetDeg', label: 'Target angle', min: 0, max: 180, def: 90, unit: 'deg', step: 1 }], params: { targetDeg: 90, angle: 90 } } }),

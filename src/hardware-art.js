@@ -1760,72 +1760,72 @@ function buildHardwareCanvas(c, live = {}) {
   }
 
   if (beh === 'servo' || slug === 'sg90-servo' || slug === 'mg996r' || /servo/.test(slug)) {
-    // PHOTO-STYLE 3/4 product view (user reference: MG996R product shot) — extruded body (front/top/side faces),
-    // ears with holes, spline boss on top face, perspective label, tied cable bundle into JR connector, ground shadow.
-    // SG90 is the same view smaller (0.8x group scale) in translucent blue with its white kit horn fitted.
+    // PHOTO-STYLE 3/4 views at native proportions (real-object audit): MG996R landscape black/red, silver 25T spline;
+    // SG90 portrait pale-translucent blue (internals hinted through the case), 21T spline, white kit horn.
+    // Rotor group (batch 31): horn/index drawn pointing EAST; Studio rotates via attribute mutation
+    // (translate·scale(1,.522)·rotate·scale(1,1/.522)) — exactly one .hw-servo-rotor; boss/teeth/hub stay static outside it.
     const W = 300, H = 210;
     const isMg = /mg996r/i.test(slug);
     const ang = st.angle != null ? st.angle : (inStudio ? 90 : (p.targetDeg != null ? p.targetDeg : 90)); // Studio parks horn when unpowered/SIG floating (no slider pose); catalog keeps slider pose
-    const bossX = 172, bossY = 50;
-    // Rotor group (batch 31): horn/index drawn pointing EAST; Studio rotates it via attribute mutation
-    // (translate·scale(1,.522)·rotate·scale(1,1/.522)) instead of rebuilding the whole component SVG per tick.
-    const frontFill = isMg ? 'url(#hw-ic)' : 'url(#hw-servo-blue)';
-    const topFill = isMg ? '#2E333D' : '#3C84E8';
-    const sideFill = isMg ? '#101216' : '#174285';
-    const teeth = Array.from({ length: 14 }, (_, i) => {
-      const a = (i * 360) / 14 * Math.PI / 180;
-      return `<line x1="${(bossX + 13 * Math.cos(a)).toFixed(1)}" y1="${(bossY + 7.5 * Math.sin(a)).toFixed(1)}" x2="${(bossX + 16.5 * Math.cos(a)).toFixed(1)}" y2="${(bossY + 10 * Math.sin(a)).toFixed(1)}" stroke="${isMg ? '#8A6112' : '#9AA3B2'}" stroke-width="1.6"/>`;
-    }).join('');
-    let inner =
-      `<ellipse cx="150" cy="184" rx="122" ry="16" fill="url(#hw-ground)"/>` +
-      // Cable bundle (behind body): 3 wires exiting right side face, tied, into JR connector
-      `<path d="M224 112 C250 116 258 132 260 154" stroke="#FF7A1A" stroke-width="5.5" fill="none" stroke-linecap="round"/>` +
-      `<path d="M224 121 C252 126 262 142 264 160" stroke="#D9342B" stroke-width="5.5" fill="none" stroke-linecap="round"/>` +
-      `<path d="M224 130 C248 138 256 150 258 164" stroke="#6B4C32" stroke-width="5.5" fill="none" stroke-linecap="round"/>` +
-      `<rect x="238" y="124" width="9" height="22" rx="2" fill="#101216" transform="rotate(24 242 135)"/>` +
-      // JR female connector: angled black housing + end face with 3 gold sockets
-      `<polygon points="248,158 278,146 286,164 256,178" fill="#17191E" stroke="#3A4048"/>` +
+    const bossX = isMg ? 170 : 143, bossY = isMg ? 49 : 54;
+    const jr = `<polygon points="248,158 278,146 286,164 256,178" fill="#17191E" stroke="#3A4048"/>` +
       `<polygon points="278,146 286,164 280,172 270,156" fill="#23262D" stroke="#3A4048"/>` +
       `<path d="M252 152 L272 144" stroke="#3A4048" stroke-width="2.4"/>` +
-      [[274, 156], [278, 162], [274, 168]].map(([gx, gy]) => `<circle cx="${gx}" cy="${gy}" r="2.7" fill="#06070A" stroke="#454C59" stroke-width="0.7"/><circle cx="${gx}" cy="${gy}" r="1.1" fill="url(#hw-gold)"/>`).join('') +
-      // Mounting ears protruding left/right at the top, holes at tips (drawn before body so roots tuck under)
-      `<polygon points="54,58 20,46 16,62 48,76" fill="${sideFill}" stroke="rgba(255,255,255,.14)"/>` +
-      `<polygon points="196,66 232,52 238,66 204,82" fill="${sideFill}" stroke="rgba(255,255,255,.14)"/>` +
-      `<circle cx="32" cy="56" r="4.5" fill="#0B0D12"/><circle cx="222" cy="60" r="4.5" fill="#0B0D12"/>` +
-      // Bottom mounting tab
-      `<polygon points="106,146 150,152 152,166 104,160" fill="${sideFill}" stroke="rgba(255,255,255,.12)"/>` +
-      // Body faces: SIDE (darkest), TOP, FRONT (main)
-      `<polygon points="196,66 224,44 224,136 196,158" fill="${sideFill}"/>` +
-      `<polygon points="52,52 80,30 224,44 196,66" fill="${topFill}"/>` +
-      `<polygon points="52,52 196,66 196,158 52,144" fill="${frontFill}" ${isMg ? '' : 'opacity=".95"'} stroke="rgba(255,255,255,.16)" stroke-width="1"/>` +
-      `<polygon points="52,52 80,30 224,44 196,66" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="1"/>` +
-      // Case seam + corner screws on front face
-      `<path d="M56 100 L192 112" stroke="rgba(255,255,255,.1)" stroke-width="1.5"/>` +
-      [[62, 62], [186, 74], [62, 134], [186, 148]].map(([sx, sy]) => `<circle cx="${sx}" cy="${sy}" r="2.6" fill="#343942" stroke="#565E6C" stroke-width="0.7"/>`).join('') +
-      // Spline boss on TOP face: brass knurled ellipse (MG996R) / white-grey spline (SG90), index dot shows rotation
-      `<ellipse cx="${bossX}" cy="${bossY}" rx="16.5" ry="10" fill="${isMg ? 'url(#hw-gold)' : '#E8ECF2'}" stroke="${isMg ? '#8A6112' : '#9AA3B2'}" stroke-width="1.1"/>` +
+      [[274, 156], [278, 162], [274, 168]].map(([gx, gy]) => `<circle cx="${gx}" cy="${gy}" r="2.7" fill="#06070A" stroke="#454C59" stroke-width="0.7"/><circle cx="${gx}" cy="${gy}" r="1.1" fill="url(#hw-gold)"/>`).join('');
+    const wires = isMg
+      ? `<path d="M214 132 C236 134 252 142 260 156" stroke="#FF7A1A" stroke-width="5.5" fill="none" stroke-linecap="round"/>` +
+        `<path d="M214 140 C238 142 256 150 264 164" stroke="#D9342B" stroke-width="5.5" fill="none" stroke-linecap="round"/>` +
+        `<path d="M214 148 C234 152 250 158 258 172" stroke="#6B4C32" stroke-width="5.5" fill="none" stroke-linecap="round"/>` +
+        `<rect x="240" y="139" width="9" height="22" rx="2" fill="#101216" transform="rotate(24 244 150)"/>`
+      : `<path d="M194 138 C222 138 248 144 260 156" stroke="#FF7A1A" stroke-width="5.5" fill="none" stroke-linecap="round"/>` +
+        `<path d="M194 146 C224 148 252 152 264 164" stroke="#D9342B" stroke-width="5.5" fill="none" stroke-linecap="round"/>` +
+        `<path d="M194 154 C220 158 246 158 258 172" stroke="#6B4C32" stroke-width="5.5" fill="none" stroke-linecap="round"/>` +
+        `<rect x="240" y="139" width="9" height="22" rx="2" fill="#101216" transform="rotate(24 244 150)"/>`;
+    const tN = isMg ? 25 : 21, tRx1 = isMg ? 14.5 : 10.5, tRy1 = isMg ? 7.6 : 5.5, tRx2 = isMg ? 17.5 : 13.5, tRy2 = isMg ? 9.1 : 7.0;
+    const teeth = Array.from({ length: tN }, (_, i) => {
+      const a = (i * 360) / tN * Math.PI / 180;
+      return `<line x1="${(bossX + tRx1 * Math.cos(a)).toFixed(1)}" y1="${(bossY + tRy1 * Math.sin(a)).toFixed(1)}" x2="${(bossX + tRx2 * Math.cos(a)).toFixed(1)}" y2="${(bossY + tRy2 * Math.sin(a)).toFixed(1)}" stroke="${isMg ? '#757D8C' : '#9AA3B2'}" stroke-width="${isMg ? 1.3 : 1.2}"/>`;
+    }).join('');
+    const F = isMg
+      ? { front: '80,54 184,64 184,176 80,166', top: '80,54 184,64 214,40 110,30', side: '184,64 214,40 214,152 184,176', frontF: 'url(#hw-ic)', topF: '#2E333D', sideF: '#101216' }
+      : { front: '92,58 176,64 176,172 92,166', top: '92,58 176,64 194,50 110,44', side: '176,64 194,50 194,158 176,172', frontF: '#9FC0E4', topF: '#B9D2EE', sideF: '#6E97C4' };
+    const ears = isMg
+      ? `<polygon points="80,80 48,72 44,90 78,98" fill="#101216" stroke="rgba(255,255,255,.14)"/><polygon points="184,84 226,76 232,92 190,102" fill="#101216" stroke="rgba(255,255,255,.14)"/><circle cx="59" cy="84" r="4.2" fill="#0B0D12" stroke="#454C59" stroke-width="0.7"/><circle cx="219" cy="88" r="4.2" fill="#0B0D12" stroke="#454C59" stroke-width="0.7"/>`
+      : `<polygon points="92,84 66,78 63,95 92,101" fill="#6E97C4" stroke="rgba(255,255,255,.14)"/><polygon points="176,88 206,82 212,98 180,105" fill="#6E97C4" stroke="rgba(255,255,255,.14)"/><circle cx="74" cy="89" r="3.8" fill="#0B0D12" stroke="#454C59" stroke-width="0.7"/><circle cx="199" cy="93" r="3.8" fill="#0B0D12" stroke="#454C59" stroke-width="0.7"/>`;
+    const riser = isMg
+      ? `<polygon points="88,59 176,68 176,94 88,85" fill="#2A2F38"/><path d="M88 85 L176 94" stroke="rgba(255,255,255,.12)" stroke-width="1.2"/>`
+      : `<polygon points="103,63 165,68 165,93 103,88" fill="#C7DDF5" opacity=".7"/><path d="M103 88 L165 93" stroke="rgba(23,66,133,.25)" stroke-width="1.2"/>`;
+    const screws = (isMg ? [[96, 68], [168, 77], [90, 157], [174, 167]] : [[110, 68], [158, 72], [102, 157], [166, 163]]).map(([sx, sy]) => `<circle cx="${sx}" cy="${sy}" r="${isMg ? 2.6 : 2.2}" fill="#343942" stroke="#565E6C" stroke-width="0.7"/>`).join('');
+    const hint = isMg ? '' : `<circle cx="143" cy="76" r="11" fill="none" stroke="rgba(23,66,133,.35)"/><circle cx="143" cy="76" r="4.5" fill="none" stroke="rgba(23,66,133,.35)"/><rect x="116" y="148" width="52" height="18" rx="6" fill="none" stroke="rgba(23,66,133,.35)"/>`;
+    const label = isMg
+      ? `<g transform="translate(94 102) skewY(5.5)"><rect x="0" y="0" width="76" height="38" rx="2" fill="#101216" stroke="#454C59"/>` +
+        `<text x="8" y="12" fill="#FFFFFF" font-family="sans-serif" font-size="6.5" font-weight="700">Tower Pro</text>` +
+        `<text x="8" y="25" fill="#E5322D" font-family="sans-serif" font-size="11.5" font-weight="800">MG996R</text>` +
+        `<rect x="2" y="31" width="72" height="6" fill="#C1272D"/>` +
+        `<text x="8" y="36" fill="#FFFFFF" font-family="sans-serif" font-size="5.8" font-weight="700">DIGI HI-TORQUE</text></g>`
+      : `<g transform="translate(108 106) skewY(4.1)"><rect x="0" y="0" width="56" height="36" rx="2" fill="#EEF1F5" stroke="#7B8392" stroke-width="1"/>` +
+        `<text x="30" y="11" text-anchor="middle" fill="#151310" font-family="sans-serif" font-size="6.5" font-weight="800">Tower Pro™</text>` +
+        `<text x="30" y="21" text-anchor="middle" fill="#151310" font-family="sans-serif" font-size="6" font-weight="700">Micro Servo 9g</text>` +
+        `<text x="30" y="32" text-anchor="middle" fill="#151310" font-family="sans-serif" font-size="9.5" font-weight="800">SG90</text></g>`;
+    const rotorInner = isMg
+      ? `<circle cx="${bossX + 13}" cy="${bossY}" r="2" fill="#17191E"/>`
+      : `<path d="M${bossX} ${bossY} L${bossX + 40} ${bossY}" stroke="#F2F5FA" stroke-width="6" stroke-linecap="round"/>` +
+        [0.4, 0.65, 0.88].map((f) => `<circle cx="${bossX + 40 * f}" cy="${bossY}" r="1.6" fill="#9AA3B2"/>`).join('') +
+        `<circle cx="${bossX + 9}" cy="${bossY}" r="1.8" fill="#3A4048"/>`;
+    let s = `<ellipse cx="${isMg ? 150 : 148}" cy="188" rx="${isMg ? 115 : 104}" ry="${isMg ? 15 : 14}" fill="url(#hw-ground)"/>` +
+      wires + jr + ears + hint +
+      `<polygon points="${F.side}" fill="${F.sideF}"${isMg ? '' : ' fill-opacity=".85"'}/>` +
+      `<polygon points="${F.top}" fill="${F.topF}"${isMg ? '' : ' fill-opacity=".80"'}/>` +
+      `<polygon points="${F.front}" fill="${F.frontF}"${isMg ? '' : ' fill-opacity=".60"'} stroke="${isMg ? 'rgba(255,255,255,.16)' : '#6E97C4'}" stroke-width="1"/>` +
+      riser + screws +
+      `<ellipse cx="${bossX}" cy="${bossY}" rx="${tRx2}" ry="${tRy2}" fill="${isMg ? 'url(#hw-metal-h)' : '#E8ECF2'}" stroke="${isMg ? '#69717F' : '#9AA3B2'}" stroke-width="1.1"/>` +
       teeth +
-      `<ellipse cx="${bossX}" cy="${bossY}" rx="7.5" ry="4.5" fill="${isMg ? '#8A6112' : '#C8CFD9'}"/>` +
-      `<circle cx="${bossX}" cy="${bossY}" r="2.2" fill="#2A1E05"/>` +
+      `<ellipse cx="${bossX}" cy="${bossY}" rx="${isMg ? 8 : 6.5}" ry="${isMg ? 4.2 : 3.4}" fill="${isMg ? '#A6AEBC' : '#C8CFD9'}"/>` +
+      `<circle cx="${bossX}" cy="${bossY}" r="${isMg ? 2 : 1.8}" fill="${isMg ? '#17191E' : '#3A4048'}"/>` +
       `<g class="hw-servo-rotor" data-cx="${bossX}" data-cy="${bossY}" data-sy="0.522" transform="translate(${bossX} ${bossY}) scale(1 0.522) rotate(${(ang - 90).toFixed(1)}) scale(1 ${(1 / 0.522).toFixed(4)}) translate(${-bossX} ${-bossY})">` +
-      (isMg
-        ? `<circle cx="${bossX + 11}" cy="${bossY}" r="2" fill="#3B2906"/>`
-        : `<path d="M${bossX} ${bossY} L${bossX + 46} ${bossY}" stroke="#F2F5FA" stroke-width="7" stroke-linecap="round"/>` +
-          [0.4, 0.65, 0.88].map((f) => `<circle cx="${bossX + 46 * f}" cy="${bossY}" r="1.8" fill="#9AA3B2"/>`).join('') +
-          `<circle cx="${bossX + 11}" cy="${bossY}" r="2" fill="#3B2906"/>`) +
+      rotorInner +
       `</g>` +
-      // Perspective label sticker on front face (skewed group follows face tilt)
-      (isMg
-        ? `<g transform="translate(68 80) skewY(5.5)"><rect x="0" y="0" width="92" height="42" rx="2" fill="#8E24AA" stroke="#FFFFFF" stroke-width="0.8"/>` +
-          `<text x="8" y="14" fill="#FFFFFF" font-family="sans-serif" font-size="7" font-weight="700">Tower Pro</text>` +
-          `<text x="8" y="28" fill="#FFFFFF" font-family="sans-serif" font-size="12" font-weight="800">MG996R</text>` +
-          `<text x="8" y="38" fill="#FFD3EC" font-family="sans-serif" font-size="6.5" font-weight="700">DIGI HI-TORQUE</text></g>` +
-          `<circle cx="211" cy="122" r="6" fill="#E8ECF2" opacity=".9"/>`
-        : `<g transform="translate(96 84) skewY(5.5)"><rect x="0" y="0" width="84" height="40" rx="2" fill="#E8D88A" stroke="#151310" stroke-width="1.2"/>` +
-          `<text x="42" y="13" text-anchor="middle" fill="#151310" font-family="sans-serif" font-size="7.5" font-weight="800">Tower Pro™</text>` +
-          `<text x="42" y="24" text-anchor="middle" fill="#151310" font-family="sans-serif" font-size="7" font-weight="700">Micro Servo 9g</text>` +
-          `<text x="42" y="35" text-anchor="middle" fill="#151310" font-family="sans-serif" font-size="10" font-weight="800">SG90</text></g>`);
-    let s = isMg ? inner : `<g transform="translate(150 108) scale(0.8) translate(-150 -108)">${inner}</g>`;
+      label;
     s += (inStudio ? '' : `<text x="150" y="204" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="10">${/360|continuous/.test(slug) ? 'continuous rotation · 50Hz PWM' : Math.round(ang) + '° · 50Hz PWM'}</text>`);
     return { w: W, h: H, svg: s };
   }
