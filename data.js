@@ -1813,7 +1813,7 @@
     setPos('dso138-oscilloscope', [[129, 8], [44, 145], [15, 72], [70, 145]]); // 5V=barrel, GND=south hdr, IN=BNC, TP=south hdr
     /* Batch 33 parity audit: entries whose pins had pos=null (poster/Studio dots fell back to generic
        fractions, off the drawn pads). Coordinates = drawn pad centres mapped art→sim fractions. */
-    setPos('dht11', [[36, 66], [49, 66], [62, 66], [74, 66]]); // 4 blade pins x44/60/76/92 art136, mid-blade y165 art200 → sim110x80
+    setPos('dht11', [[44, 165], [60, 165], [76, 165], [92, 165]]); // blade centres on the 136x200 art canvas (sim resized to match below; was 110x80 letterboxed)
     setPos('mpu6050', [[18, 74], [30, 74], [42, 74], [54, 74], [102, 74], [90, 74]]); // GY-521 bottom header pads 1-4,7(INT→8),AD0→pad7; art180x136→sim120x80
     setPos('adxl345', [[21, 93], [35, 93], [49, 93], [63, 93], [77, 93], [91, 93], [105, 93], [119, 93]]); // GY-291 cast pads 1-8; art180x136→sim140x100
     setPos('max7219', [[4, 22], [4, 33], [4, 44], [4, 55], [4, 66], [280, 22]]); // IN header west rows + DOUT on OUT header top; art=sim 284x78
@@ -1822,7 +1822,7 @@
     var inaPos = [[45, 130], [62, 130], [79, 130], [96, 130], [16, 54], [16, 70]]; // bottom header VCC GND SCL SDA + west screw VIN+/VIN−; art=sim 160x140
     setPos('ina219', inaPos); setPos('ina226-power-monitor', inaPos);
     /* Batch 34 audit (sensor/power HIGH): pins were on board edges while art pads are bottom/west rows. */
-    setPos('dht22', [[36, 105], [49, 105], [62, 105], [74, 105]]); // bottom blades (same art as DHT11); art136x200→sim110x115
+    setPos('dht22', [[44, 165], [60, 165], [76, 165], [92, 165]]); // bottom blades on the 136x200 art canvas (sim resized to match; was 110x115)
     setPos('pir-hc-sr501', [[51, 75], [59, 75], [68, 75]]); // centred bottom header VCC OUT GND; art170x134→sim110x80
     setPos('max30102', [[27, 103], [40, 103], [52, 103], [64, 103], [77, 103], [89, 103]]); // bottom cast row; art136x148→sim120x110
     setPos('tcs34725', [[27, 98], [40, 98], [52, 98], [64, 98], [77, 98], [89, 98]]); // art136x148→sim120x105
@@ -1830,20 +1830,20 @@
     setPos('ky-039-pulse', [[35, 138], [57, 138], [79, 138], [101, 138]]); // 4-pad row; art=sim 136x148
     setPos('flame-sensor', [[53, 105], [71, 105], [89, 105], [107, 105]]); // bottom header VCC GND DO AO; art164x114 = sim
     setPos('pms5003', [[132, 36], [132, 42], [132, 47], [132, 52], [132, 57], [132, 62]]); // east JST contacts 1-6; art200x148→sim140x110
-    setPos('mh-z19b', [[15, 41], [15, 51], [15, 62], [15, 73]]); // west header VCC TX RX GND; art214x96→sim120x105
+    setPos('mh-z19b', [[27, 37], [27, 47], [27, 57], [27, 67]]); // west header VCC TX RX GND on the 214x96 art canvas (sim resized to match; was 120x105 stretch-distorted)
     setPos('soil-capacitive', [[47, 3], [75, 3], [103, 3]]); // top JST gold contacts GND VCC AO: poster-art y=12/290 → sim y=12/290*80≈3.3 (was 12: 79px south of contacts)
     setPos('ds18b20', [[42, 90], [60, 90], [77, 90]]); // TO-92 legs GND DQ VDD (tips y=150/172); art148x172→sim120x105
     setPos('ldr', [[47, 75], [73, 72]]); // both leads exit bottom; art200x150→sim120x80 (was axial opposite edges)
     setPos('thermistor-ntc', [[5, 34], [5, 48]]); // parallel leads exit west; art180x100→sim120x80
-    setPos('flex-2p2', [[6, 29], [6, 39]]); // west contacts; art240x86→sim140x75
+    setPos('flex-2p2', [[11, 36], [11, 45]]); // west contacts on the 240x86 art canvas (sim resized to match; was 140x75)
     setPos('piezo-disc', [[62, 138], [110, 138]]); // both leads exit bottom; art=sim 160x148
     setPos('lm7805', [[48, 153], [74, 153], [100, 153]]); // TO-220 legs IN GND OUT; art=sim 148x186
     setPos('sg90-servo', [[116, 69], [118, 72], [116, 74]]); // JR connector sockets (SIG VCC GND), 0.8-scaled group; art300x210→sim140x100
     setPos('mg996r', [[155, 88], [157, 91], [155, 94]]); // JR connector sockets; art300x210→sim170x118
     setPos('stepper-28byj48', [[224, 57], [226, 69], [228, 81], [230, 93], [232, 105], [234, 117], [236, 128]]); // ULN2003 header centres after the art's rotate(-9) group; art=sim 264x168
     setPos('dc-motor', [[13, 23], [13, 65]]); // rear copper lugs M+ M− canonical fractions (Studio contain remap applies)
-    setPos('led-5mm', [[47, 87], [73, 83]]); // canonical lead fractions (Studio contain remap applies)
-    setPos('led-rgb-5mm', [[24, 85], [43, 89], [62, 85], [82, 85]]); // canonical lead fractions R C- G B (common lead is longer: tip 184/196)
+    setPos('led-5mm', [[59, 180], [91, 172]]); // lead tips on the 150x196 art canvas (anode longer); sim resized to match (was 120x95)
+    setPos('led-rgb-5mm', [[33, 176], [57, 184], [81, 176], [105, 176]]); // lead centres R C G B on the 150x196 art canvas (common lead longer: tip 184); sim resized to match (was 120x95)
     setPos('buzzer-active', [[28, 67], [82, 67]]); setPos('buzzer-passive', [[28, 67], [82, 67]]); // can leads fracs .25/.75
     setPos('ws2812b', [[26, 49], [123, 49], [123, 99], [26, 99]]); // side terminal pads VDD DIN GND DOUT; art=sim 148x148
     setPos('ams1117-33-module', [[25, 82], [51, 82], [77, 82], [103, 82]]); // bottom header centres (was drifting +3)
@@ -1860,6 +1860,7 @@
     setSim('ina219', 160, 140); setSim('ina226-power-monitor', 160, 140); setSim('ws2812b', 148, 148);
     setSim('power-transformer', 180, 136); setSim('ferrite-bead', 180, 136); setSim('ky-039-pulse', 136, 148);
     setSim('potentiometer', 152, 162); setSim('lm7805', 148, 186); setSim('piezo-disc', 160, 148);
+    setSim('dht11', 136, 200); setSim('dht22', 136, 200); setSim('mh-z19b', 214, 96); setSim('flex-2p2', 240, 86); setSim('oled-ssd1306', 190, 190); setSim('sh1106-oled', 190, 190); setSim('led-5mm', 150, 196); setSim('led-rgb-5mm', 150, 196); // aspect wave: sim = art canvas (was contain-letterboxed/stretch-distorted)
     setPos('ferrite-bead', [[39, 68], [141, 68]]);
     setPos('potentiometer', [[48, 149], [76, 149], [104, 149]]);
     setPos('power-transformer', [[58, 8], [122, 8], [58, 126], [122, 126]]); // lead tips (art y=8/126)
@@ -1879,7 +1880,7 @@
     setPos('varistor-mov', [[56, 75], [94, 75]]);
     setPos('xt60-connector', [[24, 115], [72, 115]]); // '+' = female red wire tip, '-' = male black wire tip
     ['vl53l0x', 'vl53l1x', 'vl53l4cd'].forEach(function (s2) { var e2 = bySlug[s2]; if (e2) e2.pins.forEach(function (p, pi) { if (p.pos) { p.pos[1] = 106; p.pos[0] = [15, 44, 73, 103, 132, 161][pi]; } }); }); // hdr pitch 29.2: pad centres 15,44.2,73.4,102.6,131.8,161
-    ['oled-ssd1306', 'sh1106-oled'].forEach(function (s2) { var e2 = bySlug[s2]; if (e2) e2.pins.forEach(function (p) { if (p.pos) p.pos[1] = 9; }); });
+    ['oled-ssd1306', 'sh1106-oled'].forEach(function (s2) { var e2 = bySlug[s2]; if (e2) e2.pins.forEach(function (p, pi) { if (p.pos) { p.pos[0] = [22, 67, 112, 157][pi] || p.pos[0]; p.pos[1] = 15; } }); }); // drawn pin-rect centres on the 190x190 art canvas (sim resized to match; was y=9 on 170x115)
     setPos('mcp3008-adc', [[39, 26], [39, 41], [39, 57], [39, 72], [39, 88], [39, 104], [39, 119], [39, 135], [97, 135], [97, 119], [97, 104], [97, 88], [97, 72], [97, 57], [97, 41], [97, 26]]);
     if (bySlug['board-atmega328p']) bySlug['board-atmega328p'].pins.forEach(function (p) { if (p.pos) p.pos[0] = p.pos[0] < 68 ? 44 : 92; }); // DIP lead centres fx .327/.673
     setPos('resistor', [[10, 40], [140, 40]]); setPos('diode-1n4148', [[10, 40], [140, 40]]); setPos('inductor', [[10, 40], [140, 40]]); // axial lead tips fx .065/.935 (was .1/.9: dots ~9px inside tips)
@@ -2058,7 +2059,7 @@
               'LED ' + c[0] + ' ' + k + ' ' + lens + ' ' + br, 'Actuators & Displays',
               [['Color', c[0]], ['Forward voltage Vf', vfEff + ' V typ'], ['Package', k], ['Lens', lens], ['Drive class', br]], { vf: vfEff });
             e.vf = vfEff; e.colorHex = c[2];
-            if (/SMD/.test(k)) e.pins = e.pins.map(function (pp, pi) { return P([pp.id, pp.name, pp.type, pp.desc, pi === 0 ? 89 : 31, 48]); }); // A=right termination, K=left (green cathode dot at left termination in art)
+            if (/SMD/.test(k)) { e.sim = Object.assign({}, e.sim, { w: 160, h: 96 }); e.pins = e.pins.map(function (pp, pi) { return P([pp.id, pp.name, pp.type, pp.desc, pi === 0 ? 119 : 41, 48]); }); } // A=right termination, K=left on the 160x96 SMD art (sim matched; thru-hole gens keep the 150x196 template sim)
             out.push(e);
           });
         });
@@ -2368,7 +2369,7 @@
             sn + ' (' + iface + ', ' + vs + ')', 'Sensors',
             [['Module', sn], ['Interface', iface], ['Supply', vs]], {});
           if (sn === 'Hall A3144 module') e.pins = [['VCC','VCC','power','Module 3.3-5 V supply',30,88],['GND','GND','power','Ground',52,88],['DO','DO','digital','LM393 comparator output (active-LOW)',74,88],['AO','AO','analog-out','A3144 raw analogue output',96,88]].map(function (a) { return P(a); }); // KY-024 module form, not the bare TO-92S pinout
-          if (sn === 'AM2320 sensor') { e.pins = [['VCC','VCC','power','3.3-5 V supply'],['GND','GND','power','Ground'],['SCL','SCL','i2c','I2C clock (0x5C)'],['SDA','SDA','i2c','I2C data']].map(function (a, i) { return P([a[0], a[1], a[2], a[3], [36, 49, 62, 74][i], 66]); }); e.summary = 'AM2320 humidity/temperature sensor — a true I2C part (address 0x5C, capacitive polymer), not a DHT-style 1-Wire device.'; } // blades x36..74 mid-blade y66 (= DHT11 positions; was .25-.75 fractions, up to 18px off)
+          if (sn === 'AM2320 sensor') { e.pins = [['VCC','VCC','power','3.3-5 V supply'],['GND','GND','power','Ground'],['SCL','SCL','i2c','I2C clock (0x5C)'],['SDA','SDA','i2c','I2C data']].map(function (a, i) { return P([a[0], a[1], a[2], a[3], [44, 60, 76, 92][i], 165]); }); e.summary = 'AM2320 humidity/temperature sensor — a true I2C part (address 0x5C, capacitive polymer), not a DHT-style 1-Wire device.'; } // blades x36..74 mid-blade y66 (= DHT11 positions; was .25-.75 fractions, up to 18px off)
           if (sn === 'PIR AM312 mini') { e.pins = e.pins.map(function (p, i) { return P([p.id, p.name, p.type, p.desc, [36, 52, 68][i], 74]); }); } // AM312 header centres x36/52/68 (was HC-SR501 pos 51/59/68: VCC dot landed on OUT pin)
           if (sn === 'JSN-SR04T ultrasonic' || sn === 'Ultrasonic HC-SR05 waterproof') { var jDig = iface === 'Digital'; e.pins = (jDig ? [['VCC','VCC','power','5 V supply'],['TRIG','TRIG','digital','Trigger pulse input ≥10 µs (pulse mode)'],['ECHO','ECHO','digital','Echo pulse output — width ∝ distance'],['GND','GND','power','Ground']] : [['VCC','VCC','power','5 V supply'],['TX','TX','uart','UART distance output (9600 baud, mm)'],['RX','RX','uart','UART trigger input / mode'],['GND','GND','power','Ground']]).map(function (a, i) { return P([a[0], a[1], a[2], a[3], Math.round(e.sim.w * [0.665, 0.735, 0.803, 0.873][i]), e.sim.h - 8]); }); e.summary = jDig ? 'JSN-SR04T-class waterproof ultrasonic sensor: separate sealed probe + control board. Pulse mode (VCC/TRIG/ECHO/GND): ≥10 µs TRIG pulse, ECHO width ∝ distance. Jumpers also select UART mode.' : 'JSN-SR04T-class waterproof ultrasonic sensor: separate sealed probe + control board. UART mode (VCC/TX/RX/GND, 9600 baud) or pulse mode — not an HC-SR04 board.'; }
           if (sn === 'Tilt switch module') { e.pins = [['VCC','VCC','power','3.3-5 V supply',5,31],['GND','GND','power','Ground',5,44],['AO','AO','analog-out','Ball-switch contact output',5,56],['DO','DO','digital','Comparator output — sustained level while tilted',5,69]].map(function (a) { return P(a); }); e.summary = 'Tilt switch module (KY-020 class, SW-520D ball switch + LM393): DO is a sustained level for as long as the module is tilted past the ball-contact angle — not momentary shake pulses like the SW-420.'; }
@@ -2687,7 +2688,7 @@
           // TFTs have no core entry yet — override pins so poster/Studio don't inherit the OLED I2C row
           if (/ST7735/.test(dp[0])) { ed.sim = Object.assign({}, ed.sim, { w: 150, h: 235 }); ed.pins = [['VCC','VCC','power','3.3-5 V supply'],['GND','GND','power','Ground'],['CS','CS','spi','SPI chip select'],['RST','RST','digital','Reset'],['DC','DC','digital','Data/command'],['SDA','SDA','spi','SPI MOSI data'],['SCK','SCK','spi','SPI clock'],['LED','LED','power','Backlight enable']] /* real 1.8in module order W-E (was reversed, matching wrong silk) */.map(function (a, i) { return P([a[0], a[1], a[2], a[3], Math.round(ed.sim.w * (22 + i * 14) / 150), 7]); }); }
           if (/ILI9341/.test(dp[0])) ed.pins = [['VCC','VCC','power','3.3 V supply'],['GND','GND','power','Ground'],['CS','CS','spi','Display SPI CS'],['RST','RST','digital','Reset'],['DC','DC','digital','Data/command'],['MOSI','MOSI','spi','Display MOSI'],['SCK','SCK','spi','Display SCK'],['LED','LED','power','Backlight'],['MISO','MISO','spi','Display MISO'],['T_CLK','T_CLK','spi','Touch SCK'],['T_CS','T_CS','spi','Touch CS'],['T_DI','T_DI','spi','Touch MOSI'],['T_DO','T_DO','spi','Touch MISO'],['PEN','PEN','digital','Touch interrupt']].map(function (a, i) { return P([a[0], a[1], a[2], a[3], 11, Math.round(13 + i * 6.9)]); });
-          if (iface === 'SPI' && /OLED/.test(dp[0])) ed.pins = [['GND','GND','power','Ground',21,10],['VCC','VCC','power','3.3-5 V supply',43,10],['CS','CS','spi','SPI chip select',64,10],['DC','DC','digital','Data/command',85,10],['RES','RES','digital','Reset',106,10],['SCK','SCK','spi','SPI clock',128,10],['SDA','SDA','spi','SPI MOSI data',149,10]].map(function (a) { return P(a); }); // 7-pin SPI form — never the inherited 4-pin I2C list
+          if (iface === 'SPI' && /OLED/.test(dp[0])) ed.pins = [['GND','GND','power','Ground',23,15],['VCC','VCC','power','3.3-5 V supply',48,15],['CS','CS','spi','SPI chip select',72,15],['DC','DC','digital','Data/command',95,15],['RES','RES','digital','Reset',119,15],['SCK','SCK','spi','SPI clock',143,15],['SDA','SDA','spi','SPI MOSI data',167,15]] /* rescaled to 190-wide OLED sim, pin-rect centres y15 */.map(function (a) { return P(a); }); // 7-pin SPI form — never the inherited 4-pin I2C list
           if (iface === 'Parallel') ed.pins = ['VSS','VDD','V0','RS','RW','E','D0','D1','D2','D3','D4','D5','D6','D7','A','K'].map(function (id, i2) { return P([id, id, id === 'VSS' || id === 'VDD' || id === 'A' || id === 'K' ? 'power' : 'digital', 'HD44780 parallel pin ' + id, 24 + i2 * 8, /20x4/.test(dp[0]) ? 3 : 4]); }); // bare parallel LCD: 16-pin top header at art pitch (was drifting ~1 pitch by pin K)
           if (/MAX7219/.test(dp[0])) { ed.sim = Object.assign({}, ed.sim, { w: 156, h: 156 }); ed.pins = ed.pins.map(function (pp, pi) { var mp = [[7, 41], [7, 59], [7, 77], [7, 95], [7, 113], [150, 41]][pi]; return mp ? P([pp.id, pp.name, pp.type, pp.desc, mp[0], mp[1]]) : pp; }); } // matrix art header pads (core template fractions drifted ~1 pitch at CLK)
           out.push(ed);
