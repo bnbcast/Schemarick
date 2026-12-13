@@ -127,6 +127,14 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
       /^(dht22|dht11|bme280|hc-sr04|pir-hc-sr501|mpu6050|adxl345|mq-2|vl53l0x|ky040-rotary-encoder|ina219|max30102|tcs34725|ccs811|guva-s12sd-uv|a3144-hall|ds18b20|transistor-|lm7805|tl431|led-|capacitor|ceramic-cap-|electrolytic-cap-|film-cap-|tantalum-cap-|potentiometer|oled-ssd1306|rfid-rc522|sd-card-module|ft232r|hc-05|gps-neo6m|sw-420-vibration|fc-37-rain|sensor-module-|display-module-)/.test(slug)
     );
     let horiz = false, axial = isAxialPart && n === 2;
+    // Same-edge radial parts (LDR/NTC/flex/varistor leads both exit one edge) are not axial:
+    // Layout A would force their dots to opposite edges. Let pos-based layouts handle them.
+    if (axial && withPos.length === 2) {
+      const [ra, rb] = [withPos[0], withPos[1]];
+      const sameEdge = (ra.rx < 0.35 * simW && rb.rx < 0.35 * simW) || (ra.rx > 0.65 * simW && rb.rx > 0.65 * simW)
+        || (ra.ry > 0.8 * simH && rb.ry > 0.8 * simH) || (ra.ry < 0.2 * simH && rb.ry < 0.2 * simH);
+      if (sameEdge) axial = false;
+    }
     if (!axial && !isServoRight) {
       if (isBottomHeaderPart && n <= 8) {
         horiz = true;
@@ -190,13 +198,17 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
       const BX = (VW - HW) / 2, BY = 20;
       const leadY = BY + HH / 2;
       const artHtml = renderHardwareInner(c, { x: BX, y: BY, w: HW, h: HH, fit: 'contain' });
+      // Dots at the pins' real pos fractions (lead tips / terminations), not fixed box insets —
+      // ferrite-bead terminations sit at fx .21/.79, not at the canvas edges.
+      const dotFor = (r) => r.p.pos ? [BX + (r.rx / simW) * HW, BY + (r.ry / simH) * HH] : null;
+      const d0 = dotFor(sorted[0]) || [BX + 14, leadY], d1 = dotFor(sorted[1]) || [BX + HW - 14, leadY];
       return (
         <svg viewBox={`0 0 ${VW} ${VH}`} width="100%" style={{ maxWidth: isLightbox ? 1040 : 780, margin: '0 auto', display: 'block' }}
           role="img" aria-label={'Hardware pinout diagram for ' + c.name} xmlns="http://www.w3.org/2000/svg">
           <defs dangerouslySetInnerHTML={{ __html: HARDWARE_DEFS }} />
           <g filter="url(#hw-shadow)" dangerouslySetInnerHTML={{ __html: artHtml }} />
-          {renderHorizontalRow(sorted[0], BX + 14, leadY, BX - 30 - sorted[0].rowW, leadY, 'left')}
-          {renderHorizontalRow(sorted[1], BX + HW - 14, leadY, BX + HW + 30, leadY, 'right')}
+          {renderHorizontalRow(sorted[0], d0[0], d0[1], BX - 30 - sorted[0].rowW, d0[1], 'left')}
+          {renderHorizontalRow(sorted[1], d1[0], d1[1], BX + HW + 30, d1[1], 'right')}
         </svg>
       );
     }
@@ -208,16 +220,18 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
       const RC = Math.max(...sorted.map((r) => r.rowW)) + 44;
       const BX = 28, BY = 18;
       const VW = BX + HW + RC, VH = HH + 36;
-      const artHtml = renderHardwareInner(c, { x: BX, y: BY, w: HW, h: HH, fit: 'contain' });
+      const layS = renderHardwareLayout(c, { x: BX, y: BY, w: HW, h: HH, fit: 'contain' });
       const wireYs = [BY + HH * 0.25, BY + HH * 0.5, BY + HH * 0.75];
       return (
         <svg viewBox={`0 0 ${VW} ${VH}`} width="100%" style={{ maxWidth: isLightbox ? 1020 : 760, margin: '0 auto', display: 'block' }}
           role="img" aria-label={'Hardware pinout diagram for ' + c.name} xmlns="http://www.w3.org/2000/svg">
           <defs dangerouslySetInnerHTML={{ __html: HARDWARE_DEFS }} />
-          <g filter="url(#hw-shadow)" dangerouslySetInnerHTML={{ __html: artHtml }} />
+          <g filter="url(#hw-shadow)" dangerouslySetInnerHTML={{ __html: layS.svg }} />
           {sorted.map((r, i2) => {
-            const wy = wireYs[i2] != null ? wireYs[i2] : BY + (i2 + 1) * HH / (sorted.length + 1);
-            return renderHorizontalRow(r, BX + HW - 8, wy, BX + HW + 28, wy, 'right');
+            // Dots on the drawn JR-connector sockets (pos fractions), not fixed right-edge heights.
+            const wy = r.p.pos ? layS.dy + (r.ry / simH) * layS.bh : (wireYs[i2] != null ? wireYs[i2] : BY + (i2 + 1) * HH / (sorted.length + 1));
+            const wx = r.p.pos ? layS.dx + (r.rx / simW) * layS.bw : BX + HW - 8;
+            return renderHorizontalRow(r, wx, wy, BX + HW + 28, wy, 'right');
           })}
         </svg>
       );
@@ -310,7 +324,10 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
       const tagY = BY + HH + 56;
       const VH = tagY + 34;
       const BX = (VW - HW) / 2;
-      const artHtml = renderHardwareInner(c, { x: BX, y: BY, w: HW, h: HH, fit: 'contain' });
+      // Exact contain-fit box (like Layout M): dots land on drawn pads via pos fractions, instead of
+      // the HW-clamp box + fixed bottom-6 row that shifted dots off pads (batch 36 poster audit).
+      const layB = renderHardwareLayout(c, { x: BX, y: BY, w: HW, h: HH, fit: 'contain' });
+      const artHtml = layB.svg;
       return (
         <svg viewBox={`0 0 ${VW} ${VH}`} width="100%" style={{ maxWidth: isLightbox ? 1040 : 780, margin: '0 auto', display: 'block' }}
           role="img" aria-label={'Hardware pinout diagram for ' + c.name} xmlns="http://www.w3.org/2000/svg">
@@ -323,11 +340,12 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
             const spanRatio = n <= 2 ? 0.34 : n <= 4 ? 0.56 : 0.68;
             // CU4/CU19: when pins carry real pos, land the dot on the drawn header cluster (rx proportion),
             // not on an evenly-spread span that points at empty board (e.g. PIR centred 3-pin header).
-            const padX = r.p.pos ? Math.min(BX + HW - 6, Math.max(BX + 6, BX + (r.rx / simW) * HW))
+            const padX = r.p.pos ? Math.min(layB.dx + layB.bw - 4, Math.max(layB.dx + 4, layB.dx + (r.rx / simW) * layB.bw))
               : (n === 1 ? BX + HW / 2 : BX + HW * (0.5 - spanRatio / 2) + (i2 / (n - 1)) * (HW * spanRatio));
+            const padY2 = r.p.pos ? layB.dy + (r.ry / simH) * layB.bh : padY;
             const colCenterX = (VW - (n - 1) * colStep) / 2 + i2 * colStep;
             const startX = colCenterX - r.rowW / 2;
-            const midY = padY + 20 + (i2 % 2) * 8;
+            const midY = Math.min(tagY - 16, padY2 + 20 + (i2 % 2) * 8);
             const seq = [{ label: r.disp, color: col0 }].concat(r.segs.map((s) => ({ label: s, color: null })));
             let cx = startX;
             const els = seq.map((ch) => { const el = renderTagPill(cx, tagY, ch.label, ch.color, dim); cx += tagW(ch.label) + 4; return el; });
@@ -338,10 +356,10 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { setTipId(r.p.id); e.preventDefault(); } }}>
                 <title>{`Pin ${r.p.id} — ${r.p.name} · ${r.tags.join(' + ')}: ${r.p.desc}`}</title>
                 <rect x={startX - 6} y={tagY - 16} width={r.rowW + 12} height="34" fill="transparent" />
-                <path d={`M${padX.toFixed(1)} ${padY} V${midY} L${colCenterX.toFixed(1)} ${midY} V${tagY - 11}`}
+                <path d={`M${padX.toFixed(1)} ${padY2.toFixed(1)} V${midY} L${colCenterX.toFixed(1)} ${midY} V${tagY - 11}`}
                   fill="none" stroke={active ? '#409CFF' : col0} strokeWidth={active ? 2.4 : 1.5} strokeOpacity={dim ? 0.18 : 0.85} pointerEvents="none" />
-                <circle cx={padX} cy={padY} r={active ? 6.5 : 5.2} fill={col0} stroke="#0B0D12" strokeWidth="1.4" opacity={dim ? 0.25 : 1} pointerEvents="none" />
-                <circle cx={padX} cy={padY} r="2" fill="#FFFFFF" opacity={dim ? 0.15 : 0.75} pointerEvents="none" />
+                <circle cx={padX} cy={padY2} r={active ? 6.5 : 5.2} fill={col0} stroke="#0B0D12" strokeWidth="1.4" opacity={dim ? 0.25 : 1} pointerEvents="none" />
+                <circle cx={padX} cy={padY2} r="2" fill="#FFFFFF" opacity={dim ? 0.15 : 0.75} pointerEvents="none" />
                 {els}
               </g>
             );
@@ -375,11 +393,13 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
         <g filter="url(#hw-shadow)" dangerouslySetInnerHTML={{ __html: artHtml }} />
         {leftRows.map((r) => {
           const y = propsY(r);
-          return renderHorizontalRow(r, BX + 4, y, BX - leaderGap - r.rowW, y, 'left');
+          const dotX = Math.min(BX + BW - 4, Math.max(BX + 4, BX + (r.rx / simW) * BW)); // honour pin x-fraction (DIP leads inset from canvas edges)
+          return renderHorizontalRow(r, dotX, y, BX - leaderGap - r.rowW, y, 'left');
         })}
         {rightRows.map((r) => {
           const y = propsY(r);
-          return renderHorizontalRow(r, BX + BW - 4, y, BX + BW + leaderGap, y, 'right');
+          const dotX = Math.min(BX + BW - 4, Math.max(BX + 4, BX + (r.rx / simW) * BW));
+          return renderHorizontalRow(r, dotX, y, BX + BW + leaderGap, y, 'right');
         })}
       </svg>
     );

@@ -1838,7 +1838,7 @@ function buildHardwareCanvas(c, live = {}) {
           `<text x="42" y="24" text-anchor="middle" fill="#151310" font-family="sans-serif" font-size="7" font-weight="700">Micro Servo 9g</text>` +
           `<text x="42" y="35" text-anchor="middle" fill="#151310" font-family="sans-serif" font-size="10" font-weight="800">SG90</text></g>`);
     let s = isMg ? inner : `<g transform="translate(150 108) scale(0.8) translate(-150 -108)">${inner}</g>`;
-    s += (inStudio ? '' : `<text x="150" y="204" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="10">${Math.round(ang)}° · 50Hz PWM</text>`);
+    s += (inStudio ? '' : `<text x="150" y="204" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="10">${/360|continuous/.test(slug) ? 'continuous rotation · 50Hz PWM' : Math.round(ang) + '° · 50Hz PWM'}</text>`);
     return { w: W, h: H, svg: s };
   }
 
@@ -1929,7 +1929,7 @@ function buildHardwareCanvas(c, live = {}) {
         pinLabels.forEach((pl, i) => { os += `<text x="${pinCenters[i]}" y="43" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="${isSpiOled ? 5.2 : 6.4}" font-weight="700">${pl}</text>`; });
         os += `<text x="44" y="84" fill="#5ED2FF" font-family="monospace" font-size="10.5" font-weight="700">${esc(lines[0])}</text>` +
           `<text x="44" y="103" fill="#5ED2FF" font-family="monospace" font-size="8.5">${esc(lines[1] || ((/0\.91/.test(slug) ? '128×32' : '128×64') + (isSpiOled ? ' · SPI' : ' · I2C')))}</text>` +
-          `<text x="44" y="128" fill="#5ED2FF" font-family="monospace" font-size="7.5" opacity=".85">${/1309/.test(slug) ? 'SSD1309 · 128×64' : /sh1106/.test(slug) ? 'SH1106 · 128×64' : isSpiOled ? 'SPI · SSD1306' : 'I2C 0x3C · SSD1306'}</text>`;
+          `<text x="44" y="128" fill="#5ED2FF" font-family="monospace" font-size="7.5" opacity=".85">${/1309|2\.42/.test(slug) ? 'SSD1309 · 128×64' : /sh1106/.test(slug) ? 'SH1106 · 128×64' : isSpiOled ? 'SPI · SSD1306' : 'I2C 0x3C · SSD1306'}</text>`;
       }
       return { w: OW, h: OH, svg: os };
     }
@@ -1957,7 +1957,7 @@ function buildHardwareCanvas(c, live = {}) {
     const cols = is2004 ? 20 : 16;
     const rows = is2004 ? 4 : 2;
     const l1 = p.line1 || 'Schemarick 16x2';
-    const l2 = is2004 ? '20×4 HD44780 I2C' : 'READY · 0x27';
+    const l2 = isParallel ? (is2004 ? '20×4 HD44780' : 'READY') : (is2004 ? '20×4 HD44780 I2C' : 'READY · 0x27'); // parallel SKUs have no I2C backpack/address
     // Canvas W=256 board + 16px east margin so the backpack's 4 pins can protrude past the short edge (photo audit).
     const CW = 272;
     let s = pcbBoard(W, H, 'hw-pcb-green', 6);
@@ -2436,7 +2436,7 @@ function buildHardwareCanvas(c, live = {}) {
         `<rect x="36" y="6" width="44" height="16" rx="2" fill="#2E333D" stroke="#454C59"/><rect x="41" y="9" width="34" height="9" rx="1.5" fill="#101216"/>` +
         `<circle cx="86" cy="66" r="31" fill="#2B2F37" stroke="#454C59" stroke-width="1.2"/>` +
         `<circle cx="86" cy="66" r="21" fill="#E8ECF2" stroke="#B8C0CC"/>` +
-        `<text x="86" y="64" text-anchor="middle" fill="#242933" font-family="sans-serif" font-size="7" font-weight="800">DC 5V</text>` +
+        `<text x="86" y="64" text-anchor="middle" fill="#242933" font-family="sans-serif" font-size="7" font-weight="800">${esc(specVal(c, 'supply') ? 'DC ' + specVal(c, 'supply') : (/12v/.test(slug) ? 'DC 12V' : 'DC 5V'))}</text>` +
         `<text x="86" y="74" text-anchor="middle" fill="#5A616E" font-family="sans-serif" font-size="4">BRUSHLESS</text>` +
         `<rect x="74" y="108" width="26" height="8" rx="2" fill="#17191E"/>` +
         `<path d="M83 116 V125" stroke="#D9342B" stroke-width="3.2" stroke-linecap="round"/><path d="M92 116 V125" stroke="#23262D" stroke-width="3.2" stroke-linecap="round"/>`;
@@ -2733,7 +2733,7 @@ function buildHardwareCanvas(c, live = {}) {
         `<text x="36" y="95" fill="#E6ECF2" font-family="monospace" font-size="8" font-weight="800">+</text>` +
         `<text x="126" y="95" fill="#E6ECF2" font-family="monospace" font-size="8" font-weight="800">−</text>` +
         `<text x="76" y="54" text-anchor="middle" fill="#242933" font-family="monospace" font-size="11" font-weight="800">${esc(wv)} ${esc(fmtF)}</text>` +
-        `<text x="76" y="68" text-anchor="middle" fill="#464E5D" font-family="monospace" font-size="8">-40+105°C</text>`;
+        `<text x="76" y="68" text-anchor="middle" fill="#464E5D" font-family="monospace" font-size="8">${/85c/i.test(slug) ? '-40+85°C' : '-40+105°C'}</text>`;
       return { w: W2, h: H2, svg: s2 };
     }
     // Radial electrolytic FRONT elevation: gloss black can sized by capacitance class, rolled-rim top edge
@@ -2755,7 +2755,7 @@ function buildHardwareCanvas(c, live = {}) {
       `<path d="M74 ${cy0 + 1} L74 ${cy0 + 6} M74 ${cy0 + 1} L68 ${cy0 + 5} M74 ${cy0 + 1} L80 ${cy0 + 5}" stroke="#6E7685" stroke-width="1.1"/>` +
       `<g transform="rotate(-90 ${cx0 + 32} ${cy0 + canH * 0.3})"><text x="${cx0 + 32}" y="${cy0 + canH * 0.3 + 4}" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="10.5" font-weight="700">${printTxt}</text></g>` +
       `<g transform="rotate(-90 ${cx0 + 32} ${cy0 + canH * 0.68})"><text x="${cx0 + 32}" y="${cy0 + canH * 0.68 + 4}" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="10.5" font-weight="700">${printTxt}</text></g>` +
-      `<g transform="rotate(-90 ${cx0 + 32} ${cy0 + canH * 0.88})"><text x="${cx0 + 32}" y="${cy0 + canH * 0.88 + 3}" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="6.5">-40+105°C</text></g>`;
+      `<g transform="rotate(-90 ${cx0 + 32} ${cy0 + canH * 0.88})"><text x="${cx0 + 32}" y="${cy0 + canH * 0.88 + 3}" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="6.5">${/85c/i.test(slug) ? '-40+85°C' : '-40+105°C'}</text></g>`;
     return { w: W, h: H, svg: s };
   }
 
@@ -2786,7 +2786,7 @@ function buildHardwareCanvas(c, live = {}) {
     // EC24-type axial: GREEN painted hourglass drum (bulbous ends, narrow waist), colour stripes clustered
     // centre-left, very long thin leads. NO label plate / human-units print on the drum (photo audit).
     const drumPath = 'M44 48 C44 32 56 24 70 28 C84 32 88 40 96 40 H114 C122 40 126 32 140 28 C154 24 166 32 166 48 C166 64 154 72 140 68 C126 64 122 56 114 56 H96 C88 56 84 64 70 68 C56 72 44 64 44 48 Z';
-    const drumBands = L && L.resistorColorBands ? L.resistorColorBands(Math.max(10, hVal * 1e6), 5).slice(0, 4) : [];
+    const drumBands = L && L.resistorColorBands ? L.resistorColorBands(Math.max(10, hVal * 1e6), parseFloat(specVal(c, 'tolerance') || '5') || 5).slice(0, 4) : [];
     let s = `<line x1="14" y1="48" x2="52" y2="48" stroke="url(#hw-metal-h)" stroke-width="2.6" stroke-linecap="round"/>` +
       `<line x1="158" y1="48" x2="196" y2="48" stroke="url(#hw-metal-h)" stroke-width="2.6" stroke-linecap="round"/>` +
       `<clipPath id="hw-ec24-clip"><path d="${drumPath}"/></clipPath>` +
@@ -2894,7 +2894,7 @@ function buildHardwareCanvas(c, live = {}) {
       // Panel rotary selector REUSES the toggle front (audit): washer + hex nut on the threaded bushing, shaft
       // with milled flat + index tick — no invented knurled ring or fanned blades; PCB type keeps a straight
       // pin row behind the body. Phenolic colour shows only as the thin disc behind the washer (black/red).
-      const discCol = /red/i.test(slug) ? '#8F2B20' : '#23262D';
+      const discCol = /blue/i.test(slug) ? '#1F6ED4' : /green/i.test(slug) ? '#1B8A4C' : /yellow/i.test(slug) ? '#C9930A' : /white/i.test(slug) ? '#E8ECF2' : /red/i.test(slug) ? '#8F2B20' : '#23262D';
       const isPcbR = /pcb/i.test(slug);
       const hexPts = Array.from({ length: 6 }, (_, i) => { const a = (i * 60 + 30) * Math.PI / 180; return `${(78 + 18 * Math.cos(a)).toFixed(1)},${(58 + 18 * Math.sin(a)).toFixed(1)}`; }).join(' ');
       let s = `<circle cx="78" cy="58" r="34" fill="${discCol}"/>` +
@@ -2904,7 +2904,9 @@ function buildHardwareCanvas(c, live = {}) {
         `<path d="M70 56 A8 8 0 0 1 86 56 Z" fill="#F4F6F9" opacity=".9"/>` +
         `<path d="M78 28 V36" stroke="#E6ECF2" stroke-width="2.4" stroke-linecap="round"/>`;
       if (isPcbR) {
-        s += [40, 58, 76, 94, 112].map((lx) => `<rect x="${lx}" y="98" width="6" height="28" fill="url(#hw-metal-v)"/>`).join('');
+        s += [52, 72, 92].map((lx) => `<rect x="${lx}" y="98" width="6" height="28" fill="url(#hw-metal-v)"/>`).join(''); // 3 pins matching data (COM/1/2)
+      } else {
+        s += [52, 72, 92].map((lx) => `<rect x="${lx}" y="98" width="6" height="24" fill="url(#hw-metal-v)"/>`).join(''); // panel solder lugs (were drawn missing entirely)
       }
       return { w: W, h: H, svg: s };
     }
@@ -2947,7 +2949,7 @@ function buildHardwareCanvas(c, live = {}) {
   if (slug === 'diode-1n4148' || slug.startsWith('diode-') || slug.startsWith('zener-diode-')) {
     const W = 220, H = 96;
     const isZener = /zener/.test(slug);
-    const isGlass = /1n4148|do-35|bzx55/i.test(slug + pkg) || isZener; // catalog zeners (BZX55/1N52xx) are glass too
+    const isGlass = /1n4148|do-35|bzx55/i.test(slug + pkg) || (isZener && /do-41/.test(slug + pkg)); // DO-15 = black epoxy body; glass only DO-35/DO-41
     const isSmd = /sma|sod-123/i.test(pkg || slug);
     let code = (specVal(c, 'type') || specVal(c, 'zener') || '1N4148').slice(0, 10);
     if (isZener) { // real zener marking is a compact code like C5V1, not '5.1 V'
@@ -3020,7 +3022,7 @@ function buildHardwareCanvas(c, live = {}) {
     if (!inStudio) ['VCC', 'GND', 'DO', 'AO'].forEach((t, i) => {
       s += `<text x="${50 + i * 34}" y="${H - 20}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="6" font-weight="700">${t}</text>`;
     });
-    s += `<text x="34" y="22" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="6" font-weight="800">KY-024</text>`;
+    s += `<text x="34" y="22" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="6" font-weight="800">A3144</text>`;
     s += hdr(33, H - 14, 4, 34, false, 'male');
     return { w: W, h: H, svg: s };
   }

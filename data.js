@@ -1854,6 +1854,20 @@
     if (bySlug['seeed-xiao-rp2040']) bySlug['seeed-xiao-rp2040'].pins.forEach(function (p) { if (p.pos) p.pos[0] = p.pos[0] === 0 ? 4 : 166; });
     var e01 = bySlug['esp-01']; if (e01) e01.pins.forEach(function (p) { if (p.pos && p.pos[1] === 162) p.pos[1] = 167; else if (p.pos && p.pos[1] === 178) p.pos[1] = 183; }); // drawn pad centres 166.5/182.5
     var r1ch = bySlug['relay-1ch']; if (r1ch && r1ch.pins[6]) r1ch.pins[6].pos = [141, 94]; // JD-VCC = 3rd jumper pin (cap bridges VCC↔JD-VCC, matches 2ch/4ch)
+    /* Batch 36 passives audit: core DIP lead rows + x-fractions to the drawn icChip leads, and
+       core capacitor/transistor/pushbutton pins onto their drawn leads/feet. */
+    function dipRows(slug2, side2) { var e2 = bySlug[slug2]; if (!e2) return; var H3 = Math.max(126, 32 + side2 * 16); var icW3 = side2 <= 4 ? 84 : side2 <= 7 ? 56 : side2 <= 10 ? 48 : 40; var leadW3 = Math.round(Math.max(6, Math.min(10, icW3 * 0.18))); var chipX3 = (136 - icW3) / 2; var wFx = (chipX3 - leadW3 / 2) / 136, eFx = 1 - wFx;
+      function ly3(r) { return Math.round((18 + (r + 0.5) * (H3 - 36) / side2) / H3 * e2.sim.h); }
+      var west3 = e2.pins.filter(function (p) { return p.pos && p.pos[0] < e2.sim.w / 2; }).sort(function (a, b) { return a.pos[1] - b.pos[1]; });
+      var east3 = e2.pins.filter(function (p) { return p.pos && p.pos[0] >= e2.sim.w / 2; }).sort(function (a, b) { return a.pos[1] - b.pos[1]; });
+      west3.forEach(function (p, i3) { p.pos[0] = Math.round(wFx * e2.sim.w); p.pos[1] = ly3(i3); });
+      east3.forEach(function (p, i3) { p.pos[0] = Math.round(eFx * e2.sim.w); p.pos[1] = ly3(i3); }); }
+    dipRows('ne555', 4); dipRows('sn74hc595', 8); dipRows('74hc165', 8); dipRows('l293d', 8); dipRows('24c02', 4); dipRows('mcp23017', 14);
+    setPos('mcp3008-adc', [[39, 26], [39, 41], [39, 57], [39, 72], [39, 88], [39, 104], [39, 119], [39, 135], [97, 135], [97, 119], [97, 104], [97, 88], [97, 72], [97, 57], [97, 41], [97, 26]]);
+    if (bySlug['board-atmega328p']) bySlug['board-atmega328p'].pins.forEach(function (p) { if (p.pos) p.pos[0] = p.pos[0] < 68 ? 44 : 92; }); // DIP lead centres fx .327/.673
+    setPos('capacitor', [[50, 86], [83, 80]]);
+    setPos('transistor-2n2222', [[42, 87], [60, 87], [77, 87]]);
+    setPos('pushbutton', [[26, 23], [26, 53], [94, 23], [94, 53]]);
     // Bottom-pad-cluster group (cnt=min(8,n), pitch16 on 176 canvas, y-frac .926). Batch 33 gave
     // aht20/veml7700/ch340/as608/pam8403/max485 dedicated art drawn AT these positions.
     ['aht20', 'veml7700', 'ads1115', 'ch340-usb-ttl', 'as608-fingerprint', 'pam8403-amplifier', 'max485-module'].forEach(function (slug) {
@@ -1937,10 +1951,10 @@
         rPow.forEach(function (p) {
           rPkg.forEach(function (k) {
             var nm = 'Resistor ' + L.fmtOhms(ohms) + ' ' + t + '% ' + p + ' ' + k;
-            out.push(famEntry('resistor', 'resistor-' + L.slugify(L.fmtOhms(ohms)) + '-' + t + 'pct-' + p.toLowerCase() + '-' + L.slugify(k),
+            var er1 = famEntry('resistor', 'resistor-' + L.slugify(L.fmtOhms(ohms)) + '-' + t + 'pct-' + p.toLowerCase() + '-' + L.slugify(k),
               nm, 'Passive Components',
               [['Resistance', L.fmtOhms(ohms)], ['Tolerance', '±' + t + '%'], ['Power rating', p], ['Package', k], ['Color bands', L.resistorColorBands(ohms, t).map(function (b) { return b.name; }).join(' · ')]],
-              { ohms: ohms, tolPct: t, power: p, pkg: k }));
+              { ohms: ohms, tolPct: t, power: p, pkg: k }); if (/SMD/.test(k)) er1.pins = er1.pins.map(function (pp, pi) { return P([pp.id, pp.name, pp.type, pp.desc, pi ? 117 : 48, 40]); }); out.push(er1); // SMD terminations, not axial tips
           });
         });
       });
@@ -1955,10 +1969,10 @@
       cWV.forEach(function (w) {
         cPkg.forEach(function (k) {
           cDi.forEach(function (d) {
-            out.push(famEntry('capacitor', 'ceramic-cap-' + L.slugify(L.fmtFarad(f)) + '-' + w.toLowerCase() + '-' + L.slugify(k) + '-' + d.toLowerCase(),
+            var ec1 = famEntry('capacitor', 'ceramic-cap-' + L.slugify(L.fmtFarad(f)) + '-' + w.toLowerCase() + '-' + L.slugify(k) + '-' + d.toLowerCase(),
               'Ceramic Capacitor ' + L.fmtFarad(f) + ' ' + w + ' ' + k + ' ' + d, 'Passive Components',
               [['Capacitance', L.fmtFarad(f)], ['Code', L.ceramicCode(f)], ['Working voltage', w], ['Dielectric', d], ['Package', k]],
-              { farad: f, wv: w, pkg: k, dielectric: d }));
+              { farad: f, wv: w, pkg: k, dielectric: d }); ec1.pins = ec1.pins.map(function (pp, pi) { var cp2 = /SMD/.test(k) ? (pi ? [96, 45] : [34, 45]) : (pi ? [85, 86] : [45, 86]); return P([pp.id, pp.name, pp.type, pp.desc, cp2[0], cp2[1]]); }); out.push(ec1); // pins onto drawn leads/terminations per package
           });
         });
       });
@@ -1972,10 +1986,10 @@
       [85, 105].forEach(function (t) {
         ['Radial', 'SMD V-chip'].forEach(function (k) {
           elVals.forEach(function (f) {
-            out.push(famEntry('capacitor', 'electrolytic-cap-' + L.slugify(L.fmtFarad(f)) + '-' + w.toLowerCase().replace('.', '') + '-' + t + 'c-' + L.slugify(k),
+            var ee1 = famEntry('capacitor', 'electrolytic-cap-' + L.slugify(L.fmtFarad(f)) + '-' + w.toLowerCase().replace('.', '') + '-' + t + 'c-' + L.slugify(k),
               'Electrolytic Capacitor ' + L.fmtFarad(f) + ' ' + w + ' ' + t + '°C ' + k, 'Passive Components',
               [['Capacitance', L.fmtFarad(f)], ['Working voltage', w], ['Temperature', t + '°C'], ['Package', k], ['Polarity', 'Striped = negative']],
-              { farad: f, wv: w, tempC: t, pkg: k }));
+              { farad: f, wv: w, tempC: t, pkg: k }); ee1.pins = ee1.pins.map(function (pp, pi) { var ep2 = /V-chip/.test(k) ? (pi ? [116, 65] : [14, 65]) : (pi ? [83, 80] : [50, 86]); return P([pp.id, pp.name, pp.type, pp.desc, ep2[0], ep2[1]]); }); out.push(ee1);
           });
         });
       });
@@ -1988,9 +2002,9 @@
       ['Polyester', 'Polypropylene'].forEach(function (ty) {
         ['Radial', 'Box'].forEach(function (k) {
           filmVals.forEach(function (f) {
-            out.push(famEntry('capacitor', 'film-cap-' + L.slugify(L.fmtFarad(f)) + '-' + w.toLowerCase() + '-' + ty.toLowerCase() + '-' + k.toLowerCase(),
+            var ef1 = famEntry('capacitor', 'film-cap-' + L.slugify(L.fmtFarad(f)) + '-' + w.toLowerCase() + '-' + ty.toLowerCase() + '-' + k.toLowerCase(),
               'Film Capacitor ' + L.fmtFarad(f) + ' ' + w + ' ' + ty + ' ' + k, 'Passive Components',
-              [['Capacitance', L.fmtFarad(f)], ['Working voltage', w], ['Dielectric', ty], ['Package', k]], { farad: f, wv: w, pkg: k, dielectric: ty }));
+              [['Capacitance', L.fmtFarad(f)], ['Working voltage', w], ['Dielectric', ty], ['Package', k]], { farad: f, wv: w, pkg: k, dielectric: ty }); ef1.pins = ef1.pins.map(function (pp, pi) { return P([pp.id, pp.name, pp.type, pp.desc, pi ? 87 : 43, 85]); }); out.push(ef1);
           });
         });
       });
@@ -2006,9 +2020,9 @@
         if (h <= 1e-4) pkgsInd.push('0805 SMD'); // chip wirewound/multilayer ceiling ~100 uH
         if (h <= 1e-3) pkgsInd.push('1210 SMD');
         pkgsInd.forEach(function (k) {
-          out.push(famEntry('inductor', 'inductor-' + L.slugify(L.fmtHenry(h)) + '-' + t + 'pct-' + L.slugify(k),
+          var ei1 = famEntry('inductor', 'inductor-' + L.slugify(L.fmtHenry(h)) + '-' + t + 'pct-' + L.slugify(k),
             'Inductor ' + L.fmtHenry(h) + ' ±' + t + '% ' + k, 'Passive Components',
-            [['Inductance', L.fmtHenry(h)], ['Tolerance', '±' + t + '%'], ['Package', k]], { henry: h, pkg: k, tolPct: t }));
+            [['Inductance', L.fmtHenry(h)], ['Tolerance', '±' + t + '%'], ['Package', k]], { henry: h, pkg: k, tolPct: t }); if (/SMD/.test(k)) ei1.pins = ei1.pins.map(function (pp, pi) { return P([pp.id, pp.name, pp.type, pp.desc, pi ? 110 : 41, 40]); }); out.push(ei1);
         });
       });
     });
@@ -2058,7 +2072,8 @@
         e.lead = 'The **' + d[0] + '** is a ' + d[1].toLowerCase() + ' diode in ' + k + ' (forward drop ≈ ' + d[2] + ' V). The silver/black band marks the cathode (−).';
         e.voltage = 'Vf ≈ ' + d[2] + ' V';
         e.vf = d[2];
-        if (d[0] === 'RB400VAM') e.pins = [['AC1','~','power','AC input 1',60,90],['DC+','+','power','DC output +',90,90],['DC-','−','power','DC output −',120,90],['AC2','~','power','AC input 2',150,90]].map(function (a) { return P(a); }); // 4-pin bridge, never the axial A/K pair
+        if (d[0] === 'RB400VAM') e.pins = [['AC1','~','power','AC input 1',41,68],['DC+','+','power','DC output +',61,68],['DC-','−','power','DC output -',82,68],['AC2','~','power','AC input 2',102,68]].map(function (a) { return P(a); }); // 4-pin bridge on drawn lead centres (was y90 > simH80, x to edge)
+        if (/SMA|SOD/.test(k)) e.pins = e.pins.map(function (pp, pi) { return P([pp.id, pp.name, pp.type, pp.desc, pi ? 127 : 23, 40]); }); // gull feet, not axial tips
         out.push(e);
       });
     });
@@ -2086,6 +2101,10 @@
           // Display names per device family (ids stay E/B/C for the sim): MOSFETs G/D/S, BC547-family E/C/B
           var dispNames = /NMOS/.test(t[1]) ? ['G', 'D', 'S'] : /^BC5/.test(t[0]) ? ['E', 'C', 'B'] : null;
           if (dispNames) et.pins = et.pins.map(function (pp, i2) { return P([pp.id, dispNames[i2] || pp.name, pp.type, pp.desc, pp.pos[0], pp.pos[1]]); });
+          // Package pin geometry (batch 36 audit): TO-92 legs, SOT-23 top-centre lead, TO-220 B-C-E order
+          if (k === 'TO-92') et.pins = et.pins.map(function (pp, i2) { return P([pp.id, pp.name, pp.type, pp.desc, [42, 60, 77][i2], 87]); });
+          else if (k === 'SOT-23') { var sotPos = { B: [37, 84], E: [60, 15], C: [83, 84] }; et.pins = et.pins.map(function (pp) { var sp = sotPos[pp.id] || pp.pos; return P([pp.id, pp.name, pp.type, pp.desc, sp[0], sp[1]]); }); }
+          else if (k === 'TO-220') { if (/NMOS/.test(t[1])) et.pins = et.pins.map(function (pp, i2) { return P([pp.id, pp.name, pp.type, pp.desc, [39, 60, 81][i2], 95]); }); else { var byId = {}; et.pins.forEach(function (pp) { byId[pp.id] = pp; }); et.pins = ['B', 'C', 'E'].map(function (id2, i2) { var src = byId[id2]; return P([id2, id2, src ? src.type : 'signal', src ? src.desc : id2, [39, 60, 81][i2], 95]); }); } }
           // Page text must describe THIS device, not the 2N2222 template it was cloned from (batch 22)
           var TR_TXT = {
             '2N7000': ['N-channel logic-level MOSFET (60V, 200mA) — threshold ~2.1V, driven from any 3.3V/5V logic pin.', 'VDS 60V · logic-level'],
@@ -2219,13 +2238,18 @@
           if (sd[3] === 'dip4' || sd[3] === 'dip8') {
             var nw = sd[3] === 'dip8' ? 8 : 4, dp = [];
             for (var i2 = 0; i2 < nw; i2++) {
-              dp.push(P([String(i2 + 1) + 'A', 'SW' + (i2 + 1) + ' in', 'signal', 'Switch ' + (i2 + 1) + ' terminal A', 20 + i2 * 12, 96]));
-              dp.push(P([String(i2 + 1) + 'B', 'SW' + (i2 + 1) + ' out', 'signal', 'Switch ' + (i2 + 1) + ' terminal B', 20 + i2 * 12, 108]));
+              var sxc = Math.round((156 - (16 + nw * 12)) / 2 + 12.5 + i2 * 12);
+              dp.push(P([String(i2 + 1) + 'A', 'SW' + (i2 + 1) + ' in', 'signal', 'Switch ' + (i2 + 1) + ' terminal A (bottom)', sxc, 83]));
+              dp.push(P([String(i2 + 1) + 'B', 'SW' + (i2 + 1) + ' out', 'signal', 'Switch ' + (i2 + 1) + ' terminal B (top)', sxc, 42]));
             }
             e.pins = dp;
           } else if (sd[3]) {
             e.pins = sd[3].map(function (a) { return P(a); });
           }
+          e.sim = Object.assign({}, e.sim, { w: 156, h: /toggle/i.test(sd[0]) ? 150 : 136 }); // art canvas (was inheriting pushbutton 120x80, pins off-canvas)
+          if (/slide/i.test(sd[0])) e.pins = e.pins.map(function (pp, pi) { return P([pp.id, pp.name, pp.type, pp.desc, [69, 82, 95][pi], 93]); });
+          else if (/rotary/i.test(sd[0])) e.pins = e.pins.map(function (pp, pi) { return P([pp.id, pp.name, pp.type, pp.desc, [55, 75, 95][pi], 110]); });
+          else if (/toggle/i.test(sd[0])) e.pins = e.pins.map(function (pp, pi) { var tg = /dpdt/i.test(sd[0]) ? [[56, 112], [76, 112], [96, 112], [56, 132], [76, 132], [96, 132]][pi] : [[72, 117], [92, 117]][pi]; return P([pp.id, pp.name, pp.type, pp.desc, tg[0], tg[1]]); });
           out.push(e);
         });
       });
@@ -2404,7 +2428,7 @@
         tantVals.forEach(function (f) {
           var eT = famEntry('capacitor', 'tantalum-cap-' + L.slugify(L.fmtFarad(f)) + '-' + w.toLowerCase().replace('.', '') + '-' + L.slugify(k),
             'Tantalum Capacitor ' + L.fmtFarad(f) + ' ' + w + ' ' + k, 'Passive Components',
-            [['Capacitance', L.fmtFarad(f)], ['Working voltage', w], ['Case', k], ['Polarity', 'Marked/stripe end = POSITIVE anode (opposite electrolytic!)']], { farad: f, wv: w, pkg: k });
+            [['Capacitance', L.fmtFarad(f)], ['Working voltage', w], ['Case', k], ['Polarity', 'Marked/stripe end = POSITIVE anode (opposite electrolytic!)']], { farad: f, wv: w, pkg: k }); eT.pins = eT.pins.map(function (pp, pi) { var tp = { 'Case A': [[34, 45], [103, 45]], 'Case B': [[30, 45], [107, 45]], 'Case C': [[25, 45], [113, 45]], 'Case D': [[21, 45], [118, 45]] }[k]; var tpp = tp[pi]; return P([pp.id, pp.name, pp.type, pp.desc, tpp[0], tpp[1]]); }); // + on the stripe, − on far termination, per case
           out.push(eT);
         });
       });
@@ -2438,15 +2462,18 @@
             chip[0] + ' — ' + chip[1] + ' (' + k + ', ' + gr + ')', 'Passive Components',
             [['Device', chip[0]], ['Function', chip[1]], ['Pins', nP2], ['Package', k], ['Grade', gr]], {});
           if (mapNames) {
-            var halfL = nP2 / 2, pinsL2 = [];
+            var halfL = nP2 / 2, pinsL2 = [], simHL = 30 + halfL * 26, artHL = Math.max(126, 32 + halfL * 16);
             for (var pi2 = 0; pi2 < halfL; pi2++) {
               var leftName = mapNames[pi2], rightName = mapNames[nP2 - 1 - pi2];
               var isPwrL = /^(GND|VCC|VDD|VSS)$/.test(leftName), isPwrR = /^(GND|VCC|VDD|VSS)$/.test(rightName);
-              pinsL2.push({ id: String(pi2 + 1), name: leftName, type: isPwrL ? 'power' : 'digital', desc: leftName === 'NC' ? 'No connect' : 'Pin ' + (pi2 + 1) + ' \u2014 ' + leftName, pos: [0, 20 + pi2 * 26] });
-              pinsL2.push({ id: String(nP2 - pi2), name: rightName, type: isPwrR ? 'power' : 'digital', desc: rightName === 'NC' ? 'No connect' : 'Pin ' + (nP2 - pi2) + ' \u2014 ' + rightName, pos: [150, 20 + pi2 * 26] });
+              pinsL2.push({ id: String(pi2 + 1), name: leftName, type: isPwrL ? 'power' : 'digital', desc: leftName === 'NC' ? 'No connect' : 'Pin ' + (pi2 + 1) + ' \u2014 ' + leftName, pos: [0, Math.round((18 + (pi2 + 0.5) * (artHL - 36) / halfL) / artHL * simHL)] });
+              pinsL2.push({ id: String(nP2 - pi2), name: rightName, type: isPwrR ? 'power' : 'digital', desc: rightName === 'NC' ? 'No connect' : 'Pin ' + (nP2 - pi2) + ' \u2014 ' + rightName, pos: [150, Math.round((18 + (pi2 + 0.5) * (artHL - 36) / halfL) / artHL * simHL)] });
             }
             pinsL2.sort(function (a, b) { return (+a.id) - (+b.id); });
             eL.pins = pinsL2;
+          } else { // CORE165: remap inherited 74HC165 pins onto the resized 150-wide sim at drawn lead rows
+            var half6 = eL.pins.length / 2, simH6 = 30 + half6 * 26, artH6 = Math.max(126, 32 + half6 * 16);
+            eL.pins = eL.pins.map(function (pp, i2) { var left6 = pp.pos && pp.pos[0] < 85; var row6 = left6 ? i2 : eL.pins.length - 1 - i2; return P([pp.id, pp.name, pp.type, pp.desc, left6 ? 0 : 150, Math.round((18 + (row6 + 0.5) * (artH6 - 36) / half6) / artH6 * simH6)]); });
           }
           eL.voltage = voltLbl;
           eL.summary = chip[0] + ': ' + chip[1] + '. ' + voltLbl + '.';
@@ -2554,7 +2581,7 @@
       names.forEach(function (nm, i) {
         var left = i < half2;
         var rowIdx = left ? i : names.length - 1 - i;
-        var y = Math.round(16 + rowIdx * ((simH - 32) / Math.max(1, half2 - 1)));
+        var y = Math.round(18 + (rowIdx + 0.5) * (simH - 36) / half2); // icChip drawn lead rows (pitch-26 drift fixed)
         out2.push(P([String(i + 1), nm, typeFn(nm), nm + ' (pin ' + (i + 1) + ')', left ? 0 : simW, y]));
       });
       return out2;
@@ -2588,6 +2615,7 @@
             [['Device', oa[0]], ['Class', oa[1]], ['Package', k], ['Grade', gr]], {});
           if (isSingle) eO.pins = dipPinSet(['OFFSET NULL', 'IN-', 'IN+', 'V-', oa[0] === 'OP07' ? 'NC' : 'OFFSET NULL', 'OUT', 'V+', oa[0] === 'OP07' ? 'OFFSET NULL' : 'NC'], 136, simH2, opType);
           else if (isQuad) eO.pins = dipPinSet(['OUT1', 'IN1-', 'IN1+', 'VCC+', 'IN2+', 'IN2-', 'OUT2', 'OUT3', 'IN3-', 'IN3+', 'VCC-', 'IN4+', 'IN4-', 'OUT4'], 136, simH2, opType);
+          else eO.pins = dipPinSet(['OUT1', 'IN1-', 'IN1+', 'GND', 'IN2+', 'IN2-', 'OUT2', 'VCC'], 136, simH2, opType); // duals were inheriting LM358-core pins at x170 on a 136 sim
           eO.sim = cloneSim('lm358', 136, simH2, oa[4]);
           setIdentity(eO, oa[0] + ' op-amp (' + oa[1] + ').', oa[3], oa[0] + ' op amp datasheet');
           out.push(eO);
@@ -2607,6 +2635,7 @@
             [['Device', cp[0]], ['Class', cp[1]], ['Package', k], ['Grade', gr]], {});
           if (isQuadC) eC2.pins = dipPinSet(['OUT-A', 'OUT-B', 'VCC', 'IN-B-', 'IN-B+', 'IN-A-', 'IN-A+', 'IN3-', 'IN3+', 'IN4-', 'IN4+', 'GND', 'OUT4', 'OUT3'], 136, simHC, opType);
           else if (isSingleC) eC2.pins = dipPinSet(['EMIT OUT', 'IN+', 'IN-', 'VCC-', 'BALANCE', 'BAL/STROBE', 'COL OUT', 'VCC+'], 136, simHC, opType);
+          else eC2.pins = dipPinSet(['OUT1', 'IN1-', 'IN1+', 'GND', 'IN2+', 'IN2-', 'OUT2', 'VCC'], 136, simHC, opType);
           eC2.sim = cloneSim('lm393', 136, simHC, cp[4]);
           setIdentity(eC2, cp[0] + ' comparator (' + cp[1] + ', open-collector outputs).', cp[3], cp[0] + ' comparator datasheet');
           out.push(eC2);
