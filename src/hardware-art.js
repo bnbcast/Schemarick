@@ -576,7 +576,7 @@ function buildHardwareCanvas(c, live = {}) {
       `<text x="${W / 2}" y="104" text-anchor="middle" fill="#181C24" font-family="monospace" font-size="9.5" font-weight="800">${isS3F ? 'ESP32-S3' : 'ESP-WROOM-32'}</text>` +
       `<rect x="38" y="8" width="74" height="24" rx="3" fill="#101216"/>` +
       `<path d="M46 22 H104 M52 22 V13 H64 V22 M70 22 V13 H82 V22 M88 22 V13 H100 V22" fill="none" stroke="#8A6D1F" stroke-width="1.6"/>` +
-      hdr(4, 56, 16, 15, true, 'cast') + hdr(W - 12, 56, 12, 19, true, 'cast') +
+      hdr(4, 56, 12, 19, true, 'cast') + hdr(W - 12, 56, 16, 15, true, 'cast') +
       // USB centred on the bottom (west) short edge; gold-ring holes at the USB-end corners; JST-PH at bottom-west beside USB
       usb(W / 2 - 18, H - 26, 36, 24, isS3F ? 'usb-c' : 'micro-top') +
       tact(102, H - 28, 16, 16, '#C8CFD9', '') +
@@ -594,7 +594,7 @@ function buildHardwareCanvas(c, live = {}) {
     s += `<rect x="20" y="26" width="80" height="64" rx="4" fill="url(#hw-rf-can)" stroke="#68707E"/>` +
       `<text x="60" y="54" text-anchor="middle" fill="#242933" font-family="monospace" font-size="8.5" font-weight="800">ESP32-C3FN4</text>` +
       `<text x="60" y="70" text-anchor="middle" fill="#464E5D" font-family="monospace" font-size="6">WiFi · BLE 5.0</text>` +
-      hdr(1, 30, 9, 15, true, 'cast') + hdr(W - 9, 30, 9, 15, true, 'cast') +
+      hdr(1, 30, 7, 19, true, 'cast') + hdr(W - 9, 30, 7, 19, true, 'cast') +
       tact(28, H - 30, 14, 14, '#1B1E24', '') + tact(W - 42, H - 30, 14, 14, '#1B1E24', '') +
       smdLed(102, 44, '#0A84FF', running, '') + smdLed(14, H - 48, '#FF453A', true, '') +
       usb(W / 2 - 17, H - 24, 34, 22, 'usb-c');
