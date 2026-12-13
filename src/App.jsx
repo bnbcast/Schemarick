@@ -928,6 +928,7 @@ function pdfSearchUrl(name) {
 }
 
 function DatasheetCard({ ds, status, name, specs, voltage, pinCount, buses }) {
+  const [preview, setPreview] = useState(false);
   const url = (ds && ds.url) || '';
   const host = (() => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch (e) { return ''; } })();
   const isSearch = /(alldatasheet|octopart|google|digikey)\.com$/.test(host);
@@ -947,7 +948,10 @@ function DatasheetCard({ ds, status, name, specs, voltage, pinCount, buses }) {
           </p>
         </div>
         {status === 'pdf' && (
-          <a className="btn btn-sm btn-primary" href={url} target="_blank" rel="noopener noreferrer">Open PDF <Icon name="external" size={12} /></a>
+          <div style={{ display: 'flex', gap: 6 }}>
+            <button className="btn btn-sm" onClick={() => setPreview((v) => !v)}>{preview ? 'Hide Preview' : 'Preview PDF'}</button>
+            <a className="btn btn-sm btn-primary" href={url} target="_blank" rel="noopener noreferrer">Open PDF <Icon name="external" size={12} /></a>
+          </div>
         )}
       </header>
       {/* Datasheet data presented directly on the page: document facts + every specification */}
@@ -965,6 +969,12 @@ function DatasheetCard({ ds, status, name, specs, voltage, pinCount, buses }) {
           </tbody>
         </table>
       </div>
+      {status === 'pdf' && preview && (
+        <>
+          <iframe className="ds-frame" src={url} title={name + ' datasheet PDF'} loading="lazy" sandbox="allow-same-origin allow-downloads" referrerPolicy="strict-origin-when-cross-origin" />
+          <p className="ds-meta" style={{ marginTop: 6 }}>Embedded datasheet preview — if it stays blank, the publisher blocks embedding; use Open PDF above.</p>
+        </>
+      )}
       {status === 'blocked' && (
         <div className="ds-unavailable">
           <span>

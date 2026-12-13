@@ -761,7 +761,7 @@ function buildHardwareCanvas(c, live = {}) {
         `<rect x="8" y="247" width="94" height="20" fill="#0A5C2E" opacity=".9"/><rect x="20" y="256" width="26" height="3" fill="url(#hw-gold)"/><rect x="64" y="256" width="26" height="3" fill="url(#hw-gold)"/>` +
         (!inStudio ? `<text x="55" y="244" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="5.5" font-weight="700">FCC ID:2ABCB-${isP2 ? 'PICO2W' : 'PICOW'}</text>` +
           `<text x="55" y="253" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="5.5" font-weight="700">IC:20953-${isP2 ? 'PICO2W' : 'PICOW'}</text>` +
-          `<text x="13" y="150" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="7.5" font-weight="800" transform="rotate(-90 13 150)">${isP2 ? 'Raspberry Pi Pico 2 WH © 2024' : 'Raspberry Pi Pico W © 2021'}</text>` : '');
+          `<text x="13" y="150" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="7.5" font-weight="800" transform="rotate(-90 13 150)">${isP2 ? 'Raspberry Pi Pico 2 W © 2024' : 'Raspberry Pi Pico W © 2021'}</text>` : '');
     } else if (!isZeroXiao) {
       // DEBUG non-W: 3 castellated pads on the WEST end of the far SHORT edge + pointer triangle
       s += hdr(6, H - 8, 3, 12, false, 'cast') +
@@ -1847,7 +1847,8 @@ function buildHardwareCanvas(c, live = {}) {
     const isSt7735 = /st7735/.test(slug), isIli9341 = /ili9341/.test(slug), isTft = isSt7735 || isIli9341 || /tft/i.test(slug);
     const isSpiOled = !isTft && /spi/i.test(slug);
     const isSt7789 = /st7789/.test(slug); // 8-pin bottom header (generic TFT branch drew only 4 pads)
-    const lines = st.lines || ['Schemarick', isTft ? 'SPI Color TFT' : '128×64 · I2C 0x3C'];
+    const oledSize = /091/.test(slug) ? '128×32' : '128×64'; // 0.91" panels are 128×32; slug token is '091'
+    const lines = st.lines || ['Schemarick', isTft ? 'SPI Color TFT' : isSpiOled ? oledSize + ' · SPI' : oledSize + ' · I2C 0x3C'];
     // --- TFT split (displays audit): ST7735 portrait red module 8-pin edge header; ILI9341 landscape BLACK 4:3 + touch FPC + long pin row ---
     if (isSt7735) {
       // 1.8" module (photo audit): portrait red board, pins on the NORTH short edge (was east long edge),
@@ -1928,8 +1929,8 @@ function buildHardwareCanvas(c, live = {}) {
       if (!inStudio) {
         pinLabels.forEach((pl, i) => { os += `<text x="${pinCenters[i]}" y="43" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="${isSpiOled ? 5.2 : 6.4}" font-weight="700">${pl}</text>`; });
         os += `<text x="44" y="84" fill="#5ED2FF" font-family="monospace" font-size="10.5" font-weight="700">${esc(lines[0])}</text>` +
-          `<text x="44" y="103" fill="#5ED2FF" font-family="monospace" font-size="8.5">${esc(lines[1] || ((/0\.91/.test(slug) ? '128×32' : '128×64') + (isSpiOled ? ' · SPI' : ' · I2C')))}</text>` +
-          `<text x="44" y="128" fill="#5ED2FF" font-family="monospace" font-size="7.5" opacity=".85">${/1309|2\.42/.test(slug) ? 'SSD1309 · 128×64' : /sh1106/.test(slug) ? 'SH1106 · 128×64' : isSpiOled ? 'SPI · SSD1306' : 'I2C 0x3C · SSD1306'}</text>`;
+          `<text x="44" y="103" fill="#5ED2FF" font-family="monospace" font-size="8.5">${esc(lines[1] || (oledSize + (isSpiOled ? ' · SPI' : ' · I2C')))}</text>` +
+          `<text x="44" y="128" fill="#5ED2FF" font-family="monospace" font-size="7.5" opacity=".85">${/1309|242-inch/.test(slug) ? 'SSD1309 · 128×64' : /sh1106/.test(slug) ? 'SH1106 · 128×64' : isSpiOled ? 'SPI · SSD1306' : 'I2C 0x3C · SSD1306'}</text>`;
       }
       return { w: OW, h: OH, svg: os };
     }
@@ -3100,7 +3101,7 @@ function buildHardwareCanvas(c, live = {}) {
     const isTssop = /tssop/i.test(pkgHead || slug);
     const isSoic = !isTssop && /soic/i.test(pkgHead || slug);
     const W = 136, H = Math.max(126, 32 + side * 16);
-    const dev = specVal(c, 'device') || (/l293d/.test(slug) ? 'L293D' : slug === 'ne555' ? 'NE555P' : slug === 'sn74hc595' ? '74HC595' : slug === '74hc165' ? '74HC165' : slug === 'mcp23017' ? 'MCP23017' : slug === 'mcp3008' ? 'MCP3008' : slug === '24c02' ? 'AT24C02' : slug === 'lm358' ? 'LM358N' : slug === 'lm393' ? 'LM393N' : 'ATMEGA328P');
+    const dev = specVal(c, 'device') || (/l293d/.test(slug) ? 'L293D' : slug === 'ne555' ? 'NE555P' : slug === 'sn74hc595' ? '74HC595' : slug === '74hc165' ? '74HC165' : slug === 'mcp23017' ? 'MCP23017' : /mcp3008/.test(slug) ? 'MCP3008' : slug === '24c02' ? 'AT24C02' : slug === 'lm358' ? 'LM358N' : slug === 'lm393' ? 'LM393N' : 'ATMEGA328P');
     let sub = '';
     if (live.showReadout && st.freq) sub = st.freq.toFixed(2) + ' Hz';
     const icW = isTssop ? 56 : isSoic ? 62 : (side <= 4 ? 84 : side <= 7 ? 56 : side <= 10 ? 48 : 40);
