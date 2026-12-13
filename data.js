@@ -1302,6 +1302,9 @@
       (DIODE_PKGS[d[0]] || ['DO-41']).forEach(function (k) {
         var e = famEntry('diode-1n4148', 'diode-' + d[0].toLowerCase() + '-' + L.slugify(k), 'Diode ' + d[0] + ' — ' + d[1] + ' ' + k, 'Passive Components',
           [['Type', d[0]], ['Class', d[1]], ['Vf', '~' + d[2] + ' V'], ['Package', k]], { vf: d[2] });
+        e.summary = d[0] + ' diode (' + d[1] + ', ' + k + ') — Vf ≈ ' + d[2] + ' V. Cathode band marks the K end.';
+        e.lead = 'The **' + d[0] + '** is a ' + d[1].toLowerCase() + ' diode in ' + k + ' (forward drop ≈ ' + d[2] + ' V). The silver/black band marks the cathode (−).';
+        e.voltage = 'Vf ≈ ' + d[2] + ' V';
         e.vf = d[2];
         if (d[0] === 'RB400VAM') e.pins = [['AC1','~','power','AC input 1',60,90],['DC+','+','power','DC output +',90,90],['DC-','−','power','DC output −',120,90],['AC2','~','power','AC input 2',150,90]].map(function (a) { return P(a); }); // 4-pin bridge, never the axial A/K pair
         out.push(e);
@@ -1309,8 +1312,12 @@
     });
     [2.4, 3.3, 3.9, 4.7, 5.1, 5.6, 6.2, 6.8, 7.5, 8.2, 9.1, 12].forEach(function (vz) {
       ['DO-41 500mW', 'DO-15 1W'].forEach(function (k) {
-        out.push(famEntry('diode-1n4148', 'zener-diode-' + String(vz).replace('.', '') + 'v-' + L.slugify(k), 'Zener Diode ' + vz + 'V ' + k, 'Passive Components',
-          [['Zener voltage', vz + ' V'], ['Package', k]], { vf: 0.7 }));
+        var ez = famEntry('diode-1n4148', 'zener-diode-' + String(vz).replace('.', '') + 'v-' + L.slugify(k), 'Zener Diode ' + vz + 'V ' + k, 'Passive Components',
+          [['Zener voltage', vz + ' V'], ['Package', k]], { vf: 0.7 });
+        ez.summary = 'Zener diode, ' + vz + ' V breakdown (' + k + ') — holds a near-constant voltage in reverse breakdown for references and simple regulators.';
+        ez.lead = 'The **' + vz + ' V zener** (' + k + ') breaks down at ' + vz + ' V in reverse and holds that voltage — the classic cheap voltage reference and over-voltage clamp.';
+        ez.voltage = 'VZ ' + vz + ' V';
+        out.push(ez);
       });
     });
 
@@ -1327,6 +1334,17 @@
           // Display names per device family (ids stay E/B/C for the sim): MOSFETs G/D/S, BC547-family E/C/B
           var dispNames = /NMOS/.test(t[1]) ? ['G', 'D', 'S'] : /^BC5/.test(t[0]) ? ['E', 'C', 'B'] : null;
           if (dispNames) et.pins = et.pins.map(function (pp, i2) { return P([pp.id, dispNames[i2] || pp.name, pp.type, pp.desc, pp.pos[0], pp.pos[1]]); });
+          // Page text must describe THIS device, not the 2N2222 template it was cloned from (batch 22)
+          var TR_TXT = {
+            '2N7000': ['N-channel logic-level MOSFET (60V, 200mA) — threshold ~2.1V, driven from any 3.3V/5V logic pin.', 'VDS 60V · logic-level'],
+            'BS170': ['N-channel logic-level MOSFET (60V, 500mA) — the higher-current sibling of the 2N7000 for small loads.', 'VDS 60V · logic-level'],
+            'IRF540N': ['N-channel power MOSFET (100V, 33A) for PWM motor/solenoid drive — needs a gate resistor and a real heatsink at high current.', 'VDS 100V · 33A'],
+            'TIP31C': ['NPN power transistor (100V, 3A Darlington-class) for relay/motor switching with a proper base resistor.', 'VCEO 100V · 3A'],
+            'TIP41C': ['NPN power transistor (100V, 6A) — the higher-current sibling of the TIP31C for power switching.', 'VCEO 100V · 6A'],
+            'BD139': ['NPN medium-power transistor (80V, 1.5A, TO-126) — classic audio-driver and regulator pass device.', 'VCEO 80V · 1.5A']
+          };
+          if (TR_TXT[t[0]]) { et.summary = TR_TXT[t[0]][0]; et.lead = 'The **' + t[0] + '** is a ' + TR_TXT[t[0]][0]; et.voltage = TR_TXT[t[0]][1]; }
+          else { et.summary = t[0] + ' ' + t[1] + ' transistor (' + t[2] + ') in ' + k + ' — a general-purpose small-signal ' + t[1] + ' for amplification and switching.'; et.lead = 'The **' + t[0] + '** is a ' + t[1] + ' small-signal transistor (' + t[2] + ', ' + k + ') for amplification and switching.'; et.voltage = t[1] + ' · ' + t[2]; }
           out.push(et);
         });
       });
