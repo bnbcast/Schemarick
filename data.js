@@ -2070,8 +2070,13 @@
 
   var CATEGORIES = ['Microcontrollers', 'Sensors', 'Actuators & Displays', 'Passive Components', 'Power & Modules'];
 
+  // bySlugCore: callable lookup fn(slug)->entry WITH the slug->entry map attached as properties,
+  // so both DATA.bySlugCore(slug) and DATA.bySlugCore[slug] work (Learn.jsx crashed calling the plain map object).
+  var bySlugCoreFn = function (slug) { return bySlug[slug]; };
+  Object.keys(bySlug).forEach(function (k) { bySlugCoreFn[k] = bySlug[k]; });
+
   return {
-    CORE: CORE, CORE_SLUGS: CORE_SLUGS, bySlugCore: bySlug, generateCatalog: generateCatalog,
+    CORE: CORE, CORE_SLUGS: CORE_SLUGS, bySlugCore: bySlugCoreFn, generateCatalog: generateCatalog,
     bySlugAll: bySlugAll, PRESETS: PRESETS, PROJECTS: PROJECTS, CATEGORIES: CATEGORIES, dk: dk
   };
 });

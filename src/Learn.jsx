@@ -16,7 +16,7 @@ const TRACK_META = {
 const _learnThumbCache = new Map();
 function hwThumb(slug) {
   if (!DATA || !DATA.bySlugCore) return null;
-  const c = DATA.bySlugCore(slug);
+  const c = typeof DATA.bySlugCore === 'function' ? DATA.bySlugCore(slug) : DATA.bySlugCore[slug];
   if (!c) return null;
   let svg = _learnThumbCache.get(slug);
   if (!svg) {
