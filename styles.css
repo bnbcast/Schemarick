@@ -12,8 +12,8 @@
   --shadow-card:0 8px 24px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.06);
   --shadow-pop:0 24px 64px rgba(0,0,0,.55), 0 4px 16px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.08);
   --ease-spring:cubic-bezier(.34,1.45,.64,1); --ease-out:cubic-bezier(.16,1,.3,1);
-  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
-  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+  --font:"SF Pro Text",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono","Cascadia Code",SFMono-Regular,Menlo,Consolas,monospace;
   --wire-gnd:#8A8F98; --wire-5v:#FF9F0A; --wire-3v3:#409CFF; --wire-sig:#30D158; --wire-float:#FF6961;
 }
 [data-theme="light"]{
@@ -30,7 +30,7 @@
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{height:100%}
-body{margin:0;font-family:var(--font);background:var(--bg-canvas);color:var(--text-1);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;overflow:hidden}
+body{margin:0;font-family:var(--font);background:var(--bg-canvas);color:var(--text-1);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow:hidden}
 a{color:var(--accent-bright);text-decoration:none}
 a:hover{text-decoration:underline}
 button{font-family:inherit;cursor:pointer}
@@ -424,6 +424,7 @@ main:has(.studio-shell){overflow:hidden;background-image:none}
 .insp-thumb svg{max-width:100%;max-height:34px}
 .insp-part-meta{flex:1;min-width:0}
 .ctl-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.ctl-num{width:98px;flex:0 0 98px;text-align:right;font-family:var(--mono);font-size:12.5px;padding:3px 7px}
 .quick-val-row{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
 .qv-btn{border:1px solid var(--stroke);background:var(--surface-2);color:var(--text-2);border-radius:6px;padding:2px 7px;font-size:11px;font-family:var(--mono);font-weight:600}
 .qv-btn:hover{border-color:var(--stroke-strong);color:var(--text-1)}

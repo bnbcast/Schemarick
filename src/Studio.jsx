@@ -47,6 +47,27 @@ function fmtCtlValue(ctl, v) {
   if (ctl.id === 'henry') return L.fmtHenry(v);
   return (+v).toFixed(Math.abs(ctl.step) < 1 ? 1 : 0) + (ctl.unit ? ' ' + ctl.unit : '');
 }
+/* Free numeric entry for component values: accepts plain numbers and engineering notation
+   (4700, 4k7, 10k, 1M, 100u, 100µF, 2m2) typed into the inspector number boxes. */
+function parseEngValue(str, ctl) {
+  let s = String(str == null ? '' : str).trim().replace(/\s+/g, '').replace(/[ΩΩ]/g, '').replace(/ohm/i, '').replace(/µ/g, 'u');
+  if (!s) return null;
+  const m = s.match(/^([+-]?[\d.]+)([a-zA-Z]*)([\d.]*)$/);
+  if (!m) { const n = parseFloat(s); return isFinite(n) ? n : null; }
+  const mant = parseFloat(m[1]);
+  if (!isFinite(mant)) return null;
+  let suf = (m[2] || '').toLowerCase();
+  if (suf.length > 1 && 'kmunp'.includes(suf[0])) suf = suf[0];
+  let scale = 1;
+  if (suf === 'k') scale = 1e3;
+  else if (suf === 'm') scale = (ctl && ctl.id === 'ohms') ? 1e6 : 1e-3;
+  else if (suf === 'u') scale = 1e-6;
+  else if (suf === 'n') scale = 1e-9;
+  else if (suf === 'p') scale = 1e-12;
+  else if (suf === 'g') scale = 1e9;
+  const frac = m[3] && suf ? parseFloat('0.' + m[3]) * scale : 0;
+  return mant * scale + frac;
+}
 function download(name, text, type) {
   const blob = new Blob([text], { type });
   const a = document.createElement('a');
@@ -110,7 +131,7 @@ const SVG_DEFS = '<defs>' + BB_SYMBOL + HARDWARE_DEFS +
   '<filter id="sel-glow" x="-25%" y="-25%" width="150%" height="150%"><feDropShadow dx="0" dy="0" stdDeviation="3.4" flood-color="#0A84FF" flood-opacity=".95"/><feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity=".28"/></filter>' +
   '<pattern id="studio-grid" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="var(--surface-1)"/><circle cx="1.5" cy="1.5" r="1.15" fill="var(--text-3)" opacity=".28"/></pattern>' +
   '<pattern id="studio-grid-major" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#studio-grid)"/><path d="M 100 0 L 0 0 0 100" fill="none" stroke="var(--text-3)" stroke-opacity=".08" stroke-width="1"/></pattern>' +
-  '</defs><g id="cam-world"><rect x="-4000" y="-4000" width="9000" height="8000" fill="url(#studio-grid-major)"/><g id="wires-layer"></g><g id="comps-layer"></g><g id="holes-layer"></g><g id="wire-ui-layer"></g></g>';
+  '</defs><g id="cam-world"><rect x="-4000" y="-4000" width="9000" height="8000" fill="url(#studio-grid-major)"/><g id="wires-hit-layer"></g><g id="comps-layer"></g><g id="wires-layer"></g><g id="holes-layer"></g><g id="wire-ui-layer"></g></g>';
 
 const _studioArtCache = new Map();
 /* Quantized state fingerprint for art/DOM caches (perf audit R1): non-visual telemetry (a0v, va/vk, rpm,
@@ -134,6 +155,12 @@ function quantizeStateKey(state) {
   return parts.join(',');
 }
 const _compNodeCache = new Map(); // instId -> {key} for per-instance DOM reuse in paintDynamic
+/* Zoom-proof canvas label size: pin/HUD text counter-scales with camera zoom (bucketed to 0.5px so the
+   node cache only rebuilds on bucket changes) — readable at 100% without zooming to 200%. */
+function labelFontSize(camK) {
+  const k = camK && camK > 0 ? camK : 1;
+  return Math.max(9, Math.min(22, Math.round((12 / k) * 2) / 2));
+}
 function getStudioHardware(c, w, h, fit, live) {
   const key = `${c.slug}|${w}|${h}|${fit}|${live.running ? 1 : 0}|${JSON.stringify(live.params || {})}|${quantizeStateKey(live.state)}`;
   let hit = _studioArtCache.get(key);
@@ -724,6 +751,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   function paintWires() {
     const svg = svgRef.current; if (!svg) return;
     const layer = svg.querySelector('#wires-layer'); if (!layer) return;
+    const hitLayer = svg.querySelector('#wires-hit-layer'); // hit targets stay UNDER components; visual wires render OVER them
     const uiLayer = svg.querySelector('#wire-ui-layer');
     const st = S.current; const nets = st.nets;
     const activeNet = st.selWire != null && st.wires[st.selWire] && nets
@@ -739,6 +767,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (layer._sig === wireSig && layer._lastHtml != null) return;
     layer._sig = wireSig;
     let uiHtml = '';
+    let hitHtml = '';
     let html = st.wires.map((w, wi) => {
       const a = instById(w.a.inst), b = instById(w.b.inst); if (!a || !b) return '';
       const pa = pinPosOf(a, w.a.pin), pb = pinPosOf(b, w.b.pin);
@@ -767,8 +796,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           });
         }
       }
-      return `<path class="wire-hit" data-wire="${wi}" d="${d}" stroke="transparent" stroke-width="20" fill="none" pointer-events="stroke" tabindex="0" role="button" aria-label="Wire ${esc(a.k)}:${esc(w.a.pin)} to ${esc(b.k)}:${esc(w.b.pin)}"/>` +
-        `<path class="wire-case${isSel ? ' sel' : ''}${sameNet ? ' net-hi' : ''}" d="${d}" pointer-events="none"/>` +
+      hitHtml += `<path class="wire-hit" data-wire="${wi}" d="${d}" stroke="transparent" stroke-width="20" fill="none" pointer-events="stroke" tabindex="0" role="button" aria-label="Wire ${esc(a.k)}:${esc(w.a.pin)} to ${esc(b.k)}:${esc(w.b.pin)}"/>`;
+      return `<path class="wire-case${isSel ? ' sel' : ''}${sameNet ? ' net-hi' : ''}" d="${d}" pointer-events="none"/>` +
         `<path class="wire${isSel ? ' sel' : ''}${sameNet ? ' net-hi' : ''}" data-wire="${wi}" d="${d}" stroke="${col}"/>` +
         `<path class="wire-sheen" d="${d}" pointer-events="none"/>` +
         `<circle class="wire-term" cx="${pa[0]}" cy="${pa[1]}" r="3.2" fill="${col}" pointer-events="none"/>` +
@@ -824,6 +853,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         }
       }
     }
+    if (hitLayer) { if (hitLayer._lastHtml !== hitHtml) { hitLayer.innerHTML = hitHtml; hitLayer._lastHtml = hitHtml; } }
+    else html = hitHtml + html;
     if (layer._lastHtml !== html) { layer.innerHTML = html; layer._lastHtml = html; }
     if (uiLayer && uiLayer._lastHtml !== uiHtml) { uiLayer.innerHTML = uiHtml; uiLayer._lastHtml = uiHtml; }
   }
@@ -839,6 +870,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       : sel
         ? ' filter="url(#sel-glow)"'
         : (st.instances.length > 25 ? '' : ' filter="url(#part-shadow)"');
+    const lblFs = labelFontSize(st.cam && st.cam.k); const lo = lblFs / 8.5;
 
     if (beh === 'breadboard') {
       const bbInner = `<rect class="body-hit" x="2" y="2" width="860" height="260" rx="14" fill="transparent"/><use href="#bb102-static" width="864" height="264"/>`;
@@ -920,10 +952,12 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     else if (beh === 'led' && (inst.state.brightness || 0) > 0.05) hud = `${Math.round((inst.state.brightness || 0) * 100)}%`;
 
     if (hud) {
-      const hwW = Math.max(46, Math.min(def.w + 24, hud.length * 6.2 + 14));
-      const hy = hasBottomPins ? -21 : def.h + 6;
-      inner += `<g pointer-events="none"><rect x="${((def.w - hwW) / 2).toFixed(1)}" y="${hy}" width="${hwW.toFixed(1)}" height="16" rx="5" fill="#0B0E14" fill-opacity="0.9" stroke="rgba(255,255,255,.18)" stroke-width="0.7"/>` +
-        `<text x="${(def.w / 2).toFixed(1)}" y="${hy + 11.2}" text-anchor="middle" fill="#8CD6FF" font-family="monospace" font-size="9" font-weight="700">${esc(hud)}</text></g>`;
+      const hudFs = Math.min(lblFs, 12);
+      const hwW = Math.max(46, Math.min(def.w + 24, hud.length * hudFs * 0.62 + 14));
+      const hudH = hudFs + 7;
+      const hy = hasBottomPins ? -(hudH + 2) : def.h + 6;
+      inner += `<g pointer-events="none"><rect x="${((def.w - hwW) / 2).toFixed(1)}" y="${hy}" width="${hwW.toFixed(1)}" height="${hudH}" rx="5" fill="#0B0E14" fill-opacity="0.9" stroke="rgba(255,255,255,.18)" stroke-width="0.7"/>` +
+        `<text x="${(def.w / 2).toFixed(1)}" y="${hy + hudFs + 2.2}" text-anchor="middle" fill="#8CD6FF" font-family="monospace" font-size="${hudFs}" font-weight="700">${esc(hud)}</text></g>`;
     }
 
     const pinsHtml = pinCoords.map(({ p, xy }) => {
@@ -932,35 +966,36 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       const nearR = xy[0] >= def.w * 0.78;
       const nearT = xy[1] <= def.h * 0.24;
       const nearB = xy[1] >= def.h * 0.74;
-      let lx = xy[0], ly = xy[1] - 10, anchor = 'middle';
+      let lx = xy[0], ly = xy[1] - 10 * lo, anchor = 'middle';
       if (isAxial2) {
-        lx = xy[0]; ly = xy[1] + 15.5; anchor = 'middle';
+        lx = xy[0]; ly = xy[1] + 15.5 * lo; anchor = 'middle';
       } else if (nearB && !nearL && !nearR) {
-        lx = xy[0]; ly = xy[1] + 15; anchor = 'middle';
+        lx = xy[0]; ly = xy[1] + 15 * lo; anchor = 'middle';
       } else if (nearT && !nearL && !nearR) {
-        lx = xy[0]; ly = xy[1] - 10; anchor = 'middle';
+        lx = xy[0]; ly = xy[1] - 10 * lo; anchor = 'middle';
       } else if (nearL) {
-        lx = xy[0] + (isBoardLike ? 10 : -9);
-        ly = xy[1] + 3;
+        lx = xy[0] + (isBoardLike ? 10 : -9) * lo;
+        ly = xy[1] + 3 * lo;
         anchor = isBoardLike ? 'start' : 'end';
       } else if (nearR) {
-        lx = xy[0] + (isBoardLike ? -10 : 9);
-        ly = xy[1] + 3;
+        lx = xy[0] + (isBoardLike ? -10 : 9) * lo;
+        ly = xy[1] + 3 * lo;
         anchor = isBoardLike ? 'end' : 'start';
       } else if (nearB) {
-        lx = xy[0]; ly = xy[1] + 15; anchor = 'middle';
+        lx = xy[0]; ly = xy[1] + 15 * lo; anchor = 'middle';
       } else {
-        lx = xy[0]; ly = xy[1] - 10; anchor = 'middle';
+        lx = xy[0]; ly = xy[1] - 10 * lo; anchor = 'middle';
       }
       const pinFill = /^GND/i.test(p.id) ? PIN_COLORS.gnd : ((L.pinTagOf && L.PIN_TAG_COLORS[L.pinTagOf(p)[0]]) || PIN_COLORS[p.type] || '#888');
+      const padR = Math.max(4.6, Math.min(7.5, 4.6 * lo));
       const lblSvg = (showLabelsRef.current || sel || pend)
-        ? `<text x="${lx}" y="${ly}" text-anchor="${anchor}" fill="#F5F7FA" paint-order="stroke" stroke="#0B0E14" stroke-width="3.2" stroke-linejoin="round" font-family="monospace" font-size="8.5" font-weight="700" pointer-events="none">${esc(p.id)}</text>`
+        ? `<text x="${lx}" y="${ly}" text-anchor="${anchor}" fill="#F5F7FA" paint-order="stroke" stroke="#0B0E14" stroke-width="${(lblFs * 0.38).toFixed(1)}" stroke-linejoin="round" font-family="monospace" font-size="${lblFs}" font-weight="700" pointer-events="none">${esc(p.id)}</text>`
         : '';
       return `<g class="pin${pend}" data-pin-inst="${inst.id}" data-pin-id="${esc(p.id)}" tabindex="0" role="button" aria-pressed="${pend ? 'true' : 'false'}" aria-label="Pin ${esc(p.id)} ${esc(p.name)} on ${esc(inst.k)}">` +
         `<title>${esc(p.id)} · ${esc(p.name)}${p.desc ? ' — ' + esc(p.desc) : ''}</title>` +
-        `<circle cx="${xy[0]}" cy="${xy[1]}" r="11" fill="transparent" pointer-events="all"/>` +
-        `<circle class="pin-pad" cx="${xy[0]}" cy="${xy[1]}" r="4.6" fill="${pinFill}" stroke="#0B0D12" stroke-width="1.4"/>` +
-        `<circle cx="${xy[0]}" cy="${xy[1]}" r="1.5" fill="#FFF" fill-opacity="0.88" pointer-events="none"/>` +
+        `<circle cx="${xy[0]}" cy="${xy[1]}" r="${(padR + 6.4).toFixed(1)}" fill="transparent" pointer-events="all"/>` +
+        `<circle class="pin-pad" cx="${xy[0]}" cy="${xy[1]}" r="${padR.toFixed(1)}" fill="${pinFill}" stroke="#0B0D12" stroke-width="1.4"/>` +
+        `<circle cx="${xy[0]}" cy="${xy[1]}" r="${Math.min(3.5, 1.5 * lo).toFixed(1)}" fill="#FFF" fill-opacity="0.88" pointer-events="none"/>` +
         lblSvg + `</g>`;
     }).join('');
 
@@ -990,7 +1025,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       const SVGNS = 'http://www.w3.org/2000/svg';
       for (const inst of sortedInst) {
         seen.add(inst.id);
-        const key = [inst.slug, inst.k, compTransform(inst), JSON.stringify(inst.params || {}), quantizeStateKey(inst.state), st.running ? 1 : 0, st.selected === inst.id ? 1 : 0, st.instances.length > 25 ? 1 : 0, showLabelsRef.current ? 1 : 0, st.pendingPin && st.pendingPin.inst === inst.id ? st.pendingPin.pin : ''].join('|');
+        const key = [inst.slug, inst.k, compTransform(inst), JSON.stringify(inst.params || {}), quantizeStateKey(inst.state), st.running ? 1 : 0, st.selected === inst.id ? 1 : 0, st.instances.length > 25 ? 1 : 0, showLabelsRef.current ? 1 : 0, labelFontSize(st.cam && st.cam.k), st.pendingPin && st.pendingPin.inst === inst.id ? st.pendingPin.pin : ''].join('|');
         const cached = _compNodeCache.get(inst.id);
         let el = existing.get(inst.id);
         if (!el || !cached || cached.key !== key) {
@@ -2131,13 +2166,15 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 else selInst.params[ctl.id] = parseFloat(e.target.value);
                 tick(false); setBump((b) => b + 1);
               };
+              const commitNum = (raw) => { const n = parseEngValue(raw, ctl); if (n == null || !isFinite(n)) { setBump((b) => b + 1); return; } selInst.params[ctl.id] = Math.max(ctl.min, Math.min(ctl.max, n)); tick(false); setBump((b) => b + 1); };
+              const numInput = (<input className="txt-in ctl-num" aria-label={ctl.label + ' value'} title="Type a value (e.g. 4k7, 10k, 1M, 100u) and press Enter" key={String(val)} defaultValue={fmtCtlValue(ctl, val)} onBlur={(e) => commitNum(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { commitNum(e.target.value); e.currentTarget.blur(); } }} />);
               if (ctl.kind === 'toggle') return <div className="ctl-row" key={ctl.id}><label><input type="checkbox" checked={(val || 0) > 0.5} onChange={onParam} /> {ctl.label}</label></div>;
               if (ctl.kind === 'text') return <div className="ctl-row" key={ctl.id}><label>{ctl.label}</label><input className="txt-in" type="text" aria-label={ctl.label} value={val || ''} onChange={onParam} /></div>;
               if (ctl.kind === 'logselect') {
                 const idx = Math.round(Math.log(Math.max(val || ctl.def, ctl.min) / ctl.min) / Math.log(ctl.max / ctl.min) * 1000);
                 return (
                   <div className="ctl-row" key={ctl.id}>
-                    <div className="ctl-head"><label>{ctl.label}</label><output aria-live="polite">{fmtCtlValue(ctl, val)}</output></div>
+                    <div className="ctl-head"><label>{ctl.label}</label><output aria-live="polite">{fmtCtlValue(ctl, val)}</output>{numInput}</div>
                     <input type="range" aria-label={ctl.label} min="0" max="1000" step="1" value={idx} style={{ '--fill': (idx / 10) + '%' }} onChange={onParam} />
                     {ctl.id === 'ohms' && (
                       <div className="quick-val-row">
@@ -2152,11 +2189,17 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               }
               return (
                 <div className="ctl-row" key={ctl.id}>
-                  <div className="ctl-head"><label>{ctl.label}</label><output aria-live="polite">{fmtCtlValue(ctl, val)}</output></div>
+                  <div className="ctl-head"><label>{ctl.label}</label><output aria-live="polite">{fmtCtlValue(ctl, val)}</output>{numInput}</div>
                   <input type="range" aria-label={ctl.label} min={ctl.min} max={ctl.max} step={ctl.step || (ctl.max - ctl.min) / 100} value={val} style={{ '--fill': ((val - ctl.min) / (ctl.max - ctl.min) * 100) + '%' }} onChange={onParam} />
                 </div>
               );
             })}
+            {[{ id: 'farad', label: 'Capacitance', fmt: (v) => L.fmtFarad(v), min: 1e-12, max: 10 },
+              { id: 'r0', label: 'R₀ @25°C', fmt: (v) => L.fmtOhms(Math.round(v)), min: 1, max: 1e6 },
+              { id: 'beta', label: 'Beta (K)', fmt: (v) => String(Math.round(v)), min: 0, max: 10000 }]
+              .filter((f) => selInst.params[f.id] != null && !(selDef.c.sim.controls || []).some((c) => c.id === f.id))
+              .map((f) => { const v = selInst.params[f.id]; const commitExtra = (raw) => { const n = parseEngValue(raw, f); if (n == null || !isFinite(n)) { setBump((b) => b + 1); return; } selInst.params[f.id] = Math.max(f.min, Math.min(f.max, n)); tick(false); setBump((b) => b + 1); };
+                return (<div className="ctl-row" key={f.id}><div className="ctl-head"><label>{f.label}</label><output aria-live="polite">{f.fmt(v)}</output><input className="txt-in ctl-num" aria-label={f.label + ' value'} title="Type a value (e.g. 100u, 4k7) and press Enter" key={String(v)} defaultValue={f.fmt(v)} onBlur={(e) => commitExtra(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { commitExtra(e.target.value); e.currentTarget.blur(); } }} /></div></div>); })}
             <div className="insp-btn-row">
               <button className="btn btn-sm" onClick={() => rotateInstance(selInst.id, 1)}><Icon name="rotate" size={13} /> Rotate</button>
               <button className="btn btn-sm" onClick={duplicateSelectedPart}><Icon name="copy" size={13} /> Duplicate</button>
