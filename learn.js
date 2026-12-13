@@ -142,13 +142,14 @@
       return { prompt: vin + ' V feeds a divider: R1 = ' + L.fmtOhms(r1) + ' (top), R2 = ' + L.fmtOhms(r2) + ' (bottom). What is Vout at the midpoint?', correct: vout, extra: [swapped], maxv: vin, fmt: function (v) { return trimNum(v, 2) + ' V'; }, explain: 'Vout = ' + vin + ' · ' + r2 + '/(' + r1 + '+' + r2 + ') = ' + trimNum(vout, 2) + ' V.' };
     },
     'led-current-limiting': function (rng) {
-      var vf = pick(rng, [2.0, 2.2, 3.2]), ima = pick(rng, [10, 15, 20]);
+      var vf = pick(rng, [1.8, 2.0, 2.1, 2.2, 2.6, 3.0, 3.2, 3.3]), ima = pick(rng, [5, 8, 10, 12, 15, 18, 20, 25]); // 64 combos: single-concept quizzes at n=12 stay duplicate-free
       var res = L.ledResistor(5, vf, ima);
       return { prompt: 'Size the series resistor for a ' + vf + ' V LED on a 5 V supply at ' + ima + ' mA (use the nearest E24 value).', correct: res.nearestE24, extra: [res.ohms * 10, res.ohms / 10], fmt: function (v) { return L.fmtOhms(v); }, explain: 'R = (5 − ' + vf + ')/' + (ima / 1000) + ' ≈ ' + L.fmtOhms(Math.round(res.ohms)) + ' → nearest E24 ' + L.fmtOhms(res.nearestE24) + '.' };
     },
     'resistor-bands': function (rng) {
-      var ohms = pick(rng, [220, 470, 1000, 4700, 10000, 330]);
-      var bands = L.resistorColorBands(ohms, 5);
+      var ohms = pick(rng, [100, 150, 220, 330, 470, 680, 1000, 1500, 2200, 3300, 4700, 6800, 10000, 18000, 47000]);
+      var tol = pick(rng, [1, 2, 5, 10]);
+      var bands = L.resistorColorBands(ohms, tol);
       var names = bands ? bands.map(function (b, bi) { return bi === 2 ? b.name.replace(/\s*\(.*\)$/, '') : b.name; }).join(', ') : '';
       return { prompt: 'A resistor\'s colour bands read: ' + names + '. What is its resistance?', correct: ohms, extra: [ohms * 10, ohms / 10], fmt: function (v) { return L.fmtOhms(v); }, explain: 'Digit bands give the mantissa, the multiplier band scales it, the last band is tolerance (gold = ±5%).' };
     },
@@ -170,23 +171,23 @@
       return { prompt: '555 astable: RA = ' + L.fmtOhms(ra) + ', RB = ' + L.fmtOhms(rb) + ', C = ' + L.fmtFarad(C) + '. Output frequency?', correct: f, extra: [1.44 / ((ra + rb) * C)], fmt: function (v) { return trimNum(v, 2) + ' Hz'; }, explain: 'f = 1.44/((RA+2RB)·C). Forgetting the 2×RB is the classic error.' };
     },
     'analog-adc': function (rng) {
-      var v = pick(rng, [0.5, 1.25, 2.5, 3.75, 4.9]);
+      var v = Math.round((0.2 + rng() * 4.6) * 20) / 20; // seeded 0.05V steps: ~93 distinct prompts (was a 5-value pick — single-concept quizzes duped)
       var counts = L.voltageToAdc(v, 10, 5);
-      return { prompt: 'A 10-bit ADC with a 5 V reference reads ' + v + ' V. What count does it report?', correct: counts, extra: [counts + 128, Math.max(0, counts - 128)], maxv: 1023, fmt: function (x) { return String(Math.round(x)); }, explain: 'counts = round(' + v + '/5 × 1023) = ' + counts + ' (each count ≈ 4.9 mV).' };
+      return { prompt: 'A 10-bit ADC with a 5 V reference reads ' + trimNum(v, 2) + ' V. What count does it report?', correct: counts, extra: [counts + 128, Math.max(0, counts - 128)], maxv: 1023, fmt: function (x) { return String(Math.round(x)); }, explain: 'counts = round(' + trimNum(v, 2) + '/5 × 1023) = ' + counts + ' (each count ≈ 4.9 mV).' };
     },
     'ldr-thermistor-sensing': function (rng) {
-      var lux = pick(rng, [10, 100, 300, 1000]);
+      var lux = pick(rng, [5, 10, 15, 25, 50, 75, 100, 200, 300, 500, 800, 1000, 1500, 2000, 3000, 5000]);
       var rLdr = L.ldrOhms(lux);
       var vout = L.voltageDivider(5, rLdr, 10000); // LDR top, fixed 10k to GND
       return { prompt: 'LDR (top) + 10 kΩ (bottom) divider from 5 V. At ' + lux + ' lux the LDR is ' + L.fmtOhms(Math.round(rLdr)) + '. A0 voltage?', correct: vout, extra: [L.voltageDivider(5, 10000, rLdr)], maxv: 5, fmt: function (v) { return trimNum(v, 3) + ' V'; }, explain: 'Vout (across the fixed 10 kΩ) = 5 × 10k/(RLDR + 10k). Brighter light lowers RLDR, so Vout rises.' };
     },
     'pwm-actuation': function (rng) {
-      var deg = pick(rng, [0, 45, 90, 135, 180]);
+      var deg = pick(rng, [0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180]); // 13 angles: n=12 single-concept quizzes can stay distinct
       var pulse = 1 + deg / 180; // ms: Servo.write encodes angle as 1–2 ms pulse in a 20 ms frame (NOT analogWrite duty)
       return { prompt: 'A hobby servo receives a ' + trimNum(pulse, 2) + ' ms pulse every 20 ms frame (Servo.write). What angle does it take?', correct: deg, extra: [Math.max(0, deg - 45), Math.min(180, deg + 45)], minv: 0, maxv: 180, fmt: function (v) { return trimNum(v, 0) + '°'; }, explain: 'Servo angle is pulse width: 1.0 ms = 0°, 1.5 ms = 90°, 2.0 ms = 180° — not analogWrite duty.' };
     },
     'ultrasonic-timing': function (rng) {
-      var cm = pick(rng, [25, 85, 150, 300]);
+      var cm = pick(rng, [10, 25, 40, 50, 75, 85, 100, 125, 150, 175, 200, 250, 300, 350]);
       var us = L.ultrasonicUs(cm);
       return { prompt: 'HC-SR04 echo pulse measures ' + Math.round(us) + ' µs. Distance?', correct: L.ultrasonicCm(us), extra: [L.ultrasonicCm(us) * 2], maxv: 400, fmt: function (v) { return trimNum(v, 1) + ' cm'; }, explain: 'cm = µs × 0.0343 / 2 — the /2 is the round trip.' };
     }
@@ -200,6 +201,12 @@
       var cand = [t.correct].concat(t.extra || []);
       var mults = shuffle(rng, [10, 0.1, 1.25, 0.8, 2, 0.5, 1.6, 0.625].slice());
       for (var m = 0; m < mults.length && cand.length < 4; m++) cand.push(t.correct * mults[m] * (attempt ? Math.pow(1.35, attempt) : 1));
+      // Additive distractors: multipliers collapse when correct===0 (every product is 0) and when fmt
+      // rounding collides nearby values — offsets scaled to the template's physical domain always
+      // yield fresh candidates inside [minv,maxv] for the uniqueness filter below.
+      var base = (t.maxv != null && t.minv != null) ? (t.maxv - t.minv) : (t.maxv != null ? t.maxv : (t.minv != null ? -t.minv : Math.abs(t.correct) || 1));
+      var offs = [0.18, -0.18, 0.34, -0.34, 0.52, -0.52, 0.09, -0.09];
+      for (var o2 = 0; o2 < offs.length; o2++) cand.push(t.correct + offs[o2] * base * (attempt ? Math.pow(1.31, attempt) : 1));
       var seen = {}, uniq = [];
       cand.forEach(function (v) {
         if (!isFinite(v)) return;
@@ -245,11 +252,11 @@
     var questions = [], seenPrompts = {};
     for (var i = 0; i < n; i++) {
       var q = null;
-      for (var tries = 0; tries < pool.length * 2 && !q; tries++) {
+      for (var tries = 0; tries < Math.max(48, pool.length * 6) && !q; tries++) {
         var candQ = buildQuestion(rng, order[(i + tries) % order.length], i);
         if (candQ && !seenPrompts[candQ.prompt]) q = candQ;
       }
-      if (!q) q = buildQuestion(rng, order[i % order.length], i); // universe exhausted: accept a repeat
+      if (!q) q = buildQuestion(rng, order[i % order.length], i); // universe exhausted: accept a repeat (unreachable with expanded param spaces; kept as termination guard)
       if (q) { seenPrompts[q.prompt] = 1; questions.push(q); }
     }
     return { seed: seed, scope: scope, questions: questions };
