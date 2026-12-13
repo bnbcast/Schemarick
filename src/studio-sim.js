@@ -30,13 +30,13 @@
     'pi-pico-2-w': { a0: 'GP26', a1: 'GP27', a2: 'GP28', d2: 'GP0', d5: 'GP14', d6: 'GP15', d7: 'GP16', sda: 'GP4', scl: 'GP5' },
     'arduino-uno-r4-wifi': { a0: 'A0', a1: 'A1', d2: 'D2', d5: 'D5', d6: 'D6', d7: 'D7', d8: 'D8', d9: 'D9', d10: 'D10', d11: 'D11', d13: 'D13', sda: 'A4', scl: 'A5' },
     'arduino-uno-r4-minima': { a0: 'A0', a1: 'A1', d2: 'D2', d5: 'D5', d6: 'D6', d7: 'D7', d8: 'D8', d9: 'D9', d10: 'D10', d11: 'D11', d13: 'D13', sda: 'A4', scl: 'A5' },
-    'arduino-mega-2560': { a0: 'A0', a1: 'A1', d2: 'D2', d9: 'D9', d10: 'D10', d13: 'D13', sda: 'SDA', scl: 'SCL' },
+    'arduino-mega-2560': { a0: 'A0', a1: 'A1', d2: 'D2', d3: 'D3', d4: 'D4', d5: 'D5', d6: 'D6', d7: 'D7', d8: 'D8', d9: 'D9', d10: 'D10', d11: 'D11', d12: 'D12', d13: 'D13', sda: 'SDA', scl: 'SCL' },
     'teensy-40': { a0: '14', a1: '15', d13: '13', sda: '18', scl: '17' },
-    'stm32-bluepill': { a0: 'PA0', d13: 'PC13', sda: 'PB7', scl: 'PB6' },
+    'stm32-bluepill': { a0: 'PA0', a1: 'PB1', a2: 'PA2', a3: 'PA3', a4: 'PA4', a5: 'PA5', d13: 'PC13', sda: 'PB7', scl: 'PB6' },
     'esp32-s3-devkitc': { a0: 'GPIO36', a1: 'GPIO34', d2: 'GPIO21', d5: 'GPIO18', d6: 'GPIO17', d7: 'GPIO16', d8: 'GPIO15', d9: 'GPIO42', d10: 'GPIO38', d11: 'GPIO37', d13: 'GPIO13', sda: 'GPIO8', scl: 'GPIO9' },
     'bbc-microbit': { a0: 'P0', a1: 'P1', a2: 'P2', d2: 'P2', d5: 'P5', d6: 'P6', d7: 'P7', d8: 'P8', d9: 'P9', d10: 'P10', d11: 'P11', d13: 'P13', sda: 'P19', scl: 'P20' },
     'esp32-c3-supermini': { a0: 'GPIO0', a1: 'GPIO1', a2: 'GPIO2', a3: 'GPIO3', d2: 'GPIO2', d5: 'GPIO5', d6: 'GPIO6', d7: 'GPIO7', d8: 'GPIO8', d10: 'GPIO10', sda: 'GPIO8', scl: 'GPIO9' },
-    'seeed-xiao-rp2040': { a0: 'D0', a1: 'D1', a2: 'D2', a3: 'D3', d2: 'D2', d5: 'D5', d6: 'D6', d7: 'D7', d8: 'D8', d9: 'D9', d10: 'D10', sda: 'SDA', scl: 'SCL' },
+    'seeed-xiao-rp2040': { a0: 'D0', a1: 'D1', a2: 'D2', a3: 'D3', d2: 'D2', d5: 'D5', d6: 'D6', d7: 'D7', d8: 'D8', d9: 'D9', sda: 'SDA', scl: 'SCL' },
     'esp32-cam': { a0: 'GPIO14', d2: 'GPIO2', d13: 'GPIO13', sda: 'GPIO21' },
     'esp-01': { d1: 'TXD', d0: 'RXD', d2: 'GPIO2' }
   };
@@ -69,10 +69,12 @@
       if (coreSlug === 'esp32-c3-supermini') { /* C3 Arduino numbering is D-labels (D2=GPIO2 in ROLES) — fall through */ }
     }
     var m = ROLES[inst.slug] || ROLES[coreSlug];
-    if (m && m[role]) return m[role];
+    var ids = (def0 && def0.pins || []).map(function (p) { return p.id; });
+    // Existence check: generated variants inherit template ROLES via familySlug, but their own pin
+    // lists differ (Wio/micro:bit/S3/C3 variants) — a ROLES hit that isn't a real pin must fall through.
+    if (m && m[role] && ids.indexOf(m[role]) !== -1) return m[role];
     // Fallback for boards without an explicit map (incl. generated variants): match pin ids directly.
     var nn = String(role).slice(1);
-    var ids = (def0 && def0.pins || []).map(function (p) { return p.id; });
     var cands = role[0] === 'a' ? ['A' + nn, 'GPIO' + nn, 'GP' + (26 + (+nn || 0)), 'P' + nn] : ['D' + nn, 'GPIO' + nn, 'GP' + nn, 'P' + nn, '' + nn];
     for (var ci = 0; ci < cands.length; ci++) if (ids.indexOf(cands[ci]) !== -1) return cands[ci];
     return null;
