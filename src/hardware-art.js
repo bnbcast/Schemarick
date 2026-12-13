@@ -72,10 +72,12 @@ const usb = (x, y, w, h, kind = 'micro') => {
       `<rect x="${x + w * 0.4}" y="${y + h - 4}" width="${w * 0.2}" height="3.5" fill="#2B2F37"/>`;
   }
   if (kind === 'mini-top') {
-    // TOP face of Mini-B: silver shell + U-shaped spring-tongue cutout + side solder tabs at base edge
-    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="url(#hw-metal-h)" stroke="#5B6270" stroke-width="0.8"/>` +
-      `<path d="M${x + w * 0.34} ${y + h * 0.72} V${y + h * 0.3} Q${x + w * 0.34} ${y + h * 0.18} ${x + w * 0.5} ${y + h * 0.18} Q${x + w * 0.66} ${y + h * 0.18} ${x + w * 0.66} ${y + h * 0.3} V${y + h * 0.72}" fill="none" stroke="#6E7685" stroke-width="1.6"/>` +
-      `<rect x="${x - 2}" y="${y + h - 5}" width="${w * 0.24}" height="4" fill="url(#hw-metal-v)"/><rect x="${x + w * 0.78}" y="${y + h - 5}" width="${w * 0.24}" height="4" fill="url(#hw-metal-v)"/>`;
+    // TOP face of Mini-B (photo-faithful): bevelled shell protruding past board edge, DARK mouth cavity at the
+    // protruding end with the U-shaped spring tongue INSIDE it (small), side solder tabs at the base corners ON the board.
+    return `<path d="M${x + w * 0.14} ${y} H${x + w * 0.86} L${x + w} ${y + h * 0.3} V${y + h} H${x} V${y + h * 0.3} Z" fill="url(#hw-metal-h)" stroke="#5B6270" stroke-width="0.8"/>` +
+      `<path d="M${x + w * 0.22} ${y + h * 0.12} H${x + w * 0.78} L${x + w * 0.84} ${y + h * 0.32} V${y + h * 0.62} H${x + w * 0.16} V${y + h * 0.32} Z" fill="#171A20"/>` +
+      `<path d="M${x + w * 0.38} ${y + h * 0.58} V${y + h * 0.3} Q${x + w * 0.38} ${y + h * 0.22} ${x + w * 0.5} ${y + h * 0.22} Q${x + w * 0.62} ${y + h * 0.22} ${x + w * 0.62} ${y + h * 0.3} V${y + h * 0.58}" fill="none" stroke="#9AA3B2" stroke-width="1.8"/>` +
+      `<rect x="${x - 3}" y="${y + h - 6}" width="${w * 0.26}" height="5" fill="url(#hw-metal-v)" stroke="#69717F" stroke-width="0.5"/><rect x="${x + w * 0.77}" y="${y + h - 6}" width="${w * 0.26}" height="5" fill="url(#hw-metal-v)" stroke="#69717F" stroke-width="0.5"/>`;
   }
   if (kind === 'usb-a') {
     // USB-A receptacle front: wide rectangle, centre tongue with 4 gold contacts on top of tongue
@@ -131,6 +133,10 @@ const hdr = (x, y, count, pitch, vert = true, kind = 'female') => {
     } else if (kind === 'dip') {
       out += `<circle cx="${px}" cy="${py}" r="3.6" fill="#C8CFD9" stroke="#7B8392" stroke-width="0.5"/>` +
         `<rect x="${px - 1.4}" y="${py - 1.4}" width="2.8" height="2.8" fill="url(#hw-gold)" stroke="#6E4C0B" stroke-width="0.3"/>`;
+    } else if (kind === 'solder') {
+      // Bare-board plated hole with silver solder dome: silver ring + dark centre hole (Nano genuine photo)
+      out += `<circle cx="${px}" cy="${py}" r="3.8" fill="#C8CFD9" stroke="#7B8392" stroke-width="0.5"/>` +
+        `<circle cx="${px}" cy="${py}" r="1.7" fill="#2A2F3A"/>`;
     } else {
       out += `<rect x="${px - 3.3}" y="${py - 3.3}" width="6.6" height="6.6" rx="0.8" fill="#1A1D24" stroke="#323742" stroke-width="0.4"/>` +
         `<rect x="${px - 1.5}" y="${py - 1.5}" width="3" height="3" fill="url(#hw-gold)"/>`;
@@ -214,7 +220,7 @@ const sevenSeg = (x, y, w, h, ch, litOp = 0.95) => {
   const lit = SEG_MAP[String(ch)] || '';
   return Object.keys(polys).map((k) => lit.includes(k)
     ? `<polygon points="${polys[k]}" fill="#FF453A" opacity="${litOp}"/>`
-    : `<polygon points="${polys[k]}" fill="#574A4C" opacity=".5"/>`).join('');
+    : `<polygon points="${polys[k]}" fill="#C9CED6" opacity=".38"/>`).join('');
 };
 
 const pcbBoard = (w, h, gradId, rx = 8, traces = '') =>
@@ -679,30 +685,57 @@ function buildHardwareCanvas(c, live = {}) {
   }
 
   if (slug === 'arduino-nano') {
-    // Real classic Nano: 18x45mm = 0.40 aspect (was 136/240=0.57, 42% too wide — CU1). USB is Mini-B, not Micro-B.
+    // Genuine classic Nano traced from the David Mellis Commons photo, rotated 180° to match pin data
+    // (USB north): royal-blue PCB, bare solder-dome pin holes (no fitted pins), Mini-B shell protruding north
+    // with dark mouth + spring tongue, FT232RL between USB and MCU, 45° TQFP-32, diagonal crystal SE of MCU,
+    // NANO silk, silver reset rect with cream pill, 102 resistors + LED row (L POW TX RX west→east), ICSP pads,
+    // big gold-rimmed corner holes, RX0/TX1 silkscreen at the south-east column.
     const W = 96, H = 240;
-    let s = pcbBoard(W, H, 'hw-pcb-teal', 6);
+    let s = pcbBoard(W, H, 'hw-pcb-blue', 6);
     s += usb(W / 2 - 20, -2, 40, 38, 'mini-top');
-    s += hdr(3, 18, 15, 13.6, true, 'dip') + hdr(W - 12, 18, 15, 13.6, true, 'dip');
+    // FT232RL QFN north of MCU + its small load crystal west of it
+    s += icChip(38, 44, 20, 20, 'FT232', 'RL', 7, 'qfn');
+    s += `<rect x="22" y="50" width="10" height="8" rx="3.5" fill="url(#hw-metal-h)" stroke="#69717F" stroke-width="0.6"/>`;
+    // Solder-dome holes both edges (bare board, as photographed) — centres x=7.5/88.5 align with data pin pos
+    s += hdr(3, 18, 15, 13.6, true, 'solder') + hdr(W - 12, 18, 15, 13.6, true, 'solder');
     if (!inStudio) {
-      const nanoW = ['D13', '3V3', 'AREF', 'A0', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', '5V', 'RST', 'GND', 'VIN'];
-      const nanoE = ['D12', 'D11', 'D10', 'D9', 'D8', 'D7', 'D6', 'D5', 'D4', 'D3', 'D2', 'GND', 'RST', 'D0', 'D1'];
-      nanoW.forEach((t, i) => { const cy = 18 + (i + 0.5) * 13.6; s += `<text x="13" y="${cy}" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="4.6" font-weight="700" opacity=".9" transform="rotate(90 13 ${cy})">${t}</text>`; });
-      nanoE.forEach((t, i) => { const cy = 18 + (i + 0.5) * 13.6; s += `<text x="${W - 13}" y="${cy}" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="4.6" font-weight="700" opacity=".9" transform="rotate(90 ${W - 13} ${cy})">${t}</text>`; });
+      const nanoW = ['D13', '3V3', 'REF', 'A0', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', '5V', 'RST', 'GND', 'VIN'];
+      const nanoE = ['D12', 'D11', 'D10', 'D9', 'D8', 'D7', 'D6', 'D5', 'D4', 'D3', 'D2', 'GND', 'RST', 'RX0', 'TX1'];
+      nanoW.forEach((t, i) => { const cy = 18 + (i + 0.5) * 13.6; s += `<text x="16" y="${cy}" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="4.8" font-weight="700" opacity=".92" transform="rotate(90 16 ${cy})">${t}</text>`; });
+      nanoE.forEach((t, i) => { const cy = 18 + (i + 0.5) * 13.6; s += `<text x="${W - 16}" y="${cy}" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="4.8" font-weight="700" opacity=".92" transform="rotate(90 ${W - 16} ${cy})">${t}</text>`; });
     }
-    // Single E-W LED row south of reset, west→east L, PWR(red), RX, TX (CU1 traced from A000005 PDF leaders)
-    s += smdLed(24, 161, '#FF9F0A', running, 'L') + smdLed(40, 161, '#FF453A', true, 'PWR') + smdLed(56, 161, '#FF9F0A', false, 'RX') + smdLed(72, 161, '#FF9F0A', running, 'TX');
-    // 45°-rotated TQFP-32 ATmega328P-AU, centre (47,88)
-    s += `<g transform="rotate(45 47 88)">` + icChip(28.5, 69.5, 37, 37, 'ATMEGA328P', 'AU', 8, 'qfp') + `</g>`;
-    // Clone-population crystal: larger silver HC49 oval NORTH of MCU stamped 16.000 (photo audit; no invented NANO brand text on clones)
-    s += xtal(14, 42, 34, 11, '16.000');
-    s += tact(38, 129, 20, 14, '#F2F5FA', '') +
-      (!inStudio ? `<text x="30" y="136" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="5" font-weight="800" transform="rotate(90 30 136)">RESET</text>` : '');
-    // 2x3 ICSP header at bottom, centre (48,226)
-    s += `<rect x="33" y="216" width="30" height="20" rx="1.5" fill="#17191E" stroke="#3E444F"/>`;
+    // 45°-rotated TQFP-32 ATmega328P-AU diamond, centre (48,100)
+    s += `<g transform="rotate(45 48 100)">` + icChip(29.5, 81.5, 37, 37, 'ATMEGA328P', 'AU', 8, 'qfp') + `</g>`;
+    // Diagonal silver crystal SE of the diamond (photo NW of MCU, rotated 180°)
+    s += `<g transform="rotate(-45 70 124)"><rect x="57" y="119" width="26" height="10" rx="5" fill="url(#hw-metal-h)" stroke="#69717F" stroke-width="0.7"/><rect x="60" y="121.5" width="20" height="5" rx="2.5" fill="none" stroke="#ffffff" stroke-opacity=".5" stroke-width="0.6"/></g>`;
+    if (!inStudio) s += `<text x="48" y="142" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="10" font-weight="800" letter-spacing="3">NANO</text>`;
+    // Reset: wide silver rect with dark window + cream oval pill, centred (photo)
+    s += `<rect x="30" y="150" width="36" height="21" rx="3" fill="url(#hw-metal-h)" stroke="#69717F" stroke-width="1"/>` +
+      `<rect x="36" y="155" width="24" height="11" rx="2" fill="#3A4048"/>` +
+      `<ellipse cx="48" cy="160.5" rx="9" ry="4" fill="#F2E8C9" stroke="#B8A888" stroke-width="0.7"/>`;
+    // 102 series resistors (dark, north) + LED row with silk labels south — west→east L, POW, TX, RX (photo, rotated)
+    const nanoLeds = [
+      { lbl: 'L', col: '#FF9F0A', on: running },
+      { lbl: 'POW', col: '#FF453A', on: true },
+      { lbl: 'TX', col: '#7ED321', on: running },
+      { lbl: 'RX', col: '#7ED321', on: false }
+    ];
+    nanoLeds.forEach((led, i) => {
+      const lx = 27 + i * 14;
+      s += `<rect x="${lx - 3.5}" y="176" width="7" height="10" rx="1.5" fill="#26292F" stroke="#48505C" stroke-width="0.5"/>` +
+        `<text x="${lx}" y="184" text-anchor="middle" fill="#C8CFD9" font-family="monospace" font-size="3.6">102</text>` +
+        `<rect x="${lx - 3.5}" y="190" width="7" height="12" rx="2" fill="${led.on ? led.col : '#D8E4D8'}" opacity="${led.on ? '.95' : '.55'}" stroke="#9AA3B2" stroke-width="0.5"/>` +
+        (led.on ? `<circle cx="${lx}" cy="196" r="7" fill="${led.col}" opacity=".25"/>` : '') +
+        (!inStudio ? `<text x="${lx}" y="211" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="4.6" font-weight="800">${led.lbl}</text>` : '');
+    });
+    // ICSP: 2x3 bare pads at far south end inside a white silk outline (photo: header unpopulated on genuine board)
+    s += `<rect x="33" y="218" width="30" height="17" rx="1.5" fill="none" stroke="#FFFFFF" stroke-opacity=".7" stroke-width="0.9"/>`;
     for (let r = 0; r < 2; r++) for (let col = 0; col < 3; col++)
-      s += `<circle cx="${40 + col * 8}" cy="${222 + r * 8}" r="2.2" fill="#C8CFD9" stroke="#5F6775" stroke-width="0.4"/>`;
-    s += hole(8, 10, 3) + hole(W - 8, 10, 3) + hole(8, H - 10, 3) + hole(W - 8, H - 10, 3);
+      s += `<rect x="${38 + col * 8}" y="${222 + r * 8}" width="5" height="5" fill="#C8CFD9" stroke="#7B8392" stroke-width="0.4"/><circle cx="${40.5 + col * 8}" cy="${224.5 + r * 8}" r="1.4" fill="#2A2F3A"/>`;
+    // Large gold-rimmed corner mounting holes (all four corners, as photographed)
+    [[9, 9], [W - 9, 9], [9, H - 9], [W - 9, H - 9]].forEach(([hx, hy]) => {
+      s += `<circle cx="${hx}" cy="${hy}" r="5" fill="#C9A86A" stroke="#6E4C0B" stroke-width="0.8"/><circle cx="${hx}" cy="${hy}" r="2.6" fill="#14171D"/>`;
+    });
     return { w: W, h: H, svg: s };
   }
 
@@ -1135,43 +1168,66 @@ function buildHardwareCanvas(c, live = {}) {
   }
 
   if (slug === 'vl53l0x' || /sensor-module-vl53l0x/.test(slug)) {
-    // Adafruit-style breakout (CU5): BLACK horizontal board, 4 holes, amber SPAD window + dark VCSEL
-    // (940 nm emitter is invisible — no red dot), STEMMA-QT sockets on short edges, silkscreened 6-pin row.
+    // Adafruit 3317 breakout, COMPONENTS side (photo audit): black 21x18 board, gold-annulus corner holes,
+    // star + VL53L0X/ToF Distance top silk, plain charcoal LGA slab (NO amber window on this face), tan STEMMA-QT
+    // sockets on both short edges, 6 plated holes along the bottom edge with interleaved silk labels.
     const W = 170, H = 122;
+    const goldHole = (hx, hy) => `<circle cx="${hx}" cy="${hy}" r="5" fill="none" stroke="#C9A86A" stroke-width="1.6"/><circle cx="${hx}" cy="${hy}" r="3" fill="#0B0D12" stroke="#FFFFFF" stroke-opacity=".5" stroke-width="0.7"/>`;
     let s = pcbBoard(W, H, 'hw-pcb-black', 7);
-    s += hole(14, 14, 4) + hole(W - 14, 14, 4) + hole(14, H - 24, 4) + hole(W - 14, H - 24, 4);
-    s += `<rect x="1" y="52" width="11" height="18" rx="2" fill="#DCE1EA" stroke="#9AA3B2"/><rect x="158" y="52" width="11" height="18" rx="2" fill="#DCE1EA" stroke="#9AA3B2"/>`;
-    s += `<rect x="48" y="28" width="74" height="46" rx="3" fill="#0B0D12" stroke="#4D5462" stroke-width="1.1"/>` +
-      `<rect x="58" y="38" width="34" height="26" rx="2" fill="#8A5A2B"/>` +
-      `<circle cx="104" cy="51" r="6" fill="#14171D" stroke="#565E6C" stroke-width="0.9"/>`;
-    s += icChip(18, 82, 22, 14, '2V8', '', 2, 'soic');
-    s += smd(128, 84, 12, 5, '#C88D48') + smd(146, 84, 12, 5, '#1D2027');
+    s += goldHole(12, 12) + goldHole(W - 12, 12) + goldHole(7, H - 8) + goldHole(W - 4, H - 7);
+    // Tan/cream JST-SH sockets centred on both short edges, latch slot + silver side pins peeking inward
+    s += `<rect x="0" y="52" width="12" height="18" rx="2" fill="#E8D9B8" stroke="#B8A888"/><rect x="158" y="52" width="12" height="18" rx="2" fill="#E8D9B8" stroke="#B8A888"/>` +
+      `<path d="M3 58 H9 M3 64 H9 M161 58 H167 M161 64 H167" stroke="#8A7A52" stroke-width="1.2"/>` +
+      `<rect x="11" y="55" width="3" height="3" fill="#C8CFD9"/><rect x="11" y="64" width="3" height="3" fill="#C8CFD9"/><rect x="156" y="55" width="3" height="3" fill="#C8CFD9"/><rect x="156" y="64" width="3" height="3" fill="#C8CFD9"/>`;
+    // Charcoal LGA package with white silk outline box + tiny dark dot near bottom-centre (no window on this side)
+    s += `<rect x="56" y="34" width="58" height="44" rx="2" fill="#1C1E24" stroke="#E6ECF2" stroke-width="0.9"/>` +
+      `<circle cx="85" cy="71" r="1.9" fill="#05070A"/>`;
+    // Regulator SOT west, beige tantalums + small ICs east, tiny green power LED top-left with 'on' silk
+    s += icChip(18, 84, 22, 13, '', '', 2, 'soic');
+    s += smd(128, 84, 12, 6, '#C88D48') + smd(146, 84, 12, 6, '#1D2027') + smd(128, 62, 11, 5, '#C88D48');
+    s += `<rect x="17" y="32" width="6" height="4" fill="#30D158"/>`;
     if (!inStudio) {
-      s += `<text x="85" y="90" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="8" font-weight="700" opacity=".85">VL53L0X</text>`;
-      ['VIN', 'GND', 'SCL', 'SDA', 'GPIO1', 'XSHUT'].forEach((pl, i) => {
-        s += `<text x="${15 + i * 30}" y="${H - 18}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="700">${pl}</text>`;
+      // White star logo top-left + two-line top-centre silk
+      s += `<polygon points="16,5 18.2,10.4 24,10.6 19.4,14.2 21,19.8 16,16.6 11,19.8 12.6,14.2 8,10.6 13.8,10.4" fill="#E6ECF2"/>` +
+        `<text x="85" y="18" text-anchor="middle" fill="#E6ECF2" font-family="sans-serif" font-size="8.5" font-weight="800">VL53L0X</text>` +
+        `<text x="85" y="28" text-anchor="middle" fill="#AEB6C4" font-family="sans-serif" font-size="6">ToF Distance</text>` +
+        `<text x="27" y="36" fill="#E6ECF2" font-family="sans-serif" font-size="4.5">on</text>`;
+      // Interleaved silk: above holes GND SDA XSHUT, below holes VIN SCL GPIO (hole order VIN GND SCL SDA GPIO1 XSHUT)
+      [['GND', 45, H - 24], ['SDA', 105, H - 24], ['XSHUT', 160, H - 24], ['VIN', 15, H - 4], ['SCL', 75, H - 4], ['GPIO', 135, H - 4]].forEach(([pl, lx, ly]) => {
+        s += `<text x="${lx}" y="${ly}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="700">${pl}</text>`;
       });
-      s += `<rect x="27" y="${H - 20}" width="7" height="4" fill="#C8CFD9" opacity=".65"/>`;
     }
-    s += hdr(0, H - 14, 6, 30, false, 'cast');
+    // 6 plated through-holes with gold rings along bottom edge (centres match data pin fractions 15,45,…,160)
+    s += hdr(0, H - 20, 6, 29, false, 'solder');
     return { w: W, h: H, svg: s };
   }
 
   if (slug === 'tfmini-s' || /sensor-module-tfmini/.test(slug)) {
-    // Benewake TFmini-S front (CU5): 42x15mm plate, pointed mounting ears, two TOUCHING lens barrels
-    // (centres 10mm apart), JST GH1.25-4P socket on bottom (rear) edge with colour wires GND/VCC/RX/TX.
+    // Benewake TFmini-S front (photo audit): matte-black ABS body, mid-grey faceplate inset, two RAISED barrel
+    // cylinders right-of-centre with convex dome lenses recessed inside (850nm VCSEL invisible — NO red dot),
+    // pointed triangular mounting ears, cream JST-GH 4P socket recessed in the bottom wall with gold contacts.
     const W = 210, H = 80;
-    let s = `<polygon points="18,36 4,24 4,48" fill="url(#hw-ic)" stroke="#555C69"/>` +
-      `<polygon points="192,36 206,24 206,48" fill="url(#hw-ic)" stroke="#555C69"/>` +
-      `<rect x="16" y="8" width="178" height="56" rx="6" fill="url(#hw-ic)" stroke="#555C69" stroke-width="1.4"/>` +
-      `<circle cx="10" cy="36" r="3" fill="#0B0D12"/><circle cx="200" cy="36" r="3" fill="#0B0D12"/>` +
-      `<rect x="28" y="16" width="154" height="40" rx="3" fill="#101216" stroke="#3A4048"/>` +
-      `<circle cx="80" cy="36" r="23" fill="#07090D" stroke="#646C7A" stroke-width="2"/><circle cx="80" cy="36" r="12" fill="#131A26"/>` +
-      `<circle cx="130" cy="36" r="26" fill="#07090D" stroke="#646C7A" stroke-width="2"/><circle cx="130" cy="36" r="14" fill="#131A26"/>` +
-      `<circle cx="130" cy="36" r="4" fill="${running ? '#FF453A' : '#3A1410'}" opacity="${running ? '.85' : '1'}"/>` +
-      `<circle cx="34" cy="22" r="2" fill="#9AA3B2"/><circle cx="176" cy="22" r="2" fill="#9AA3B2"/><circle cx="34" cy="50" r="2" fill="#9AA3B2"/><circle cx="176" cy="50" r="2" fill="#9AA3B2"/>` +
-      `<rect x="78" y="60" width="54" height="10" rx="2" fill="#2B2F37" stroke="#565E6C"/>` +
-      `<path d="M86 70 V79" stroke="#171A20" stroke-width="3" stroke-linecap="round"/><path d="M97 70 V79" stroke="#D9342B" stroke-width="3" stroke-linecap="round"/><path d="M108 70 V79" stroke="#E8ECF2" stroke-width="3" stroke-linecap="round"/><path d="M119 70 V79" stroke="#29A84C" stroke-width="3" stroke-linecap="round"/>`;
+    const barrel = (cx, cy, r, domeR, bright) => {
+      const hi = bright ? '#7E93AD' : '#3E4C61';
+      return `<circle cx="${cx + 3}" cy="${cy + 4}" r="${r}" fill="#565E6C" stroke="#2C313A" stroke-width="1.2"/>` +
+        `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#23262D" stroke="#454C59" stroke-width="1.4"/>` +
+        `<circle cx="${cx}" cy="${cy}" r="${r - 4}" fill="#0B0D12"/>` +
+        `<circle cx="${cx}" cy="${cy}" r="${domeR}" fill="${bright ? '#16202F' : '#10151F'}" stroke="#2E3949" stroke-width="0.8"/>` +
+        `<path d="M${cx - domeR * 0.62} ${cy - domeR * 0.34} A${domeR} ${domeR} 0 0 1 ${cx + domeR * 0.3} ${cy - domeR * 0.78}" fill="none" stroke="${hi}" stroke-width="2.6" stroke-linecap="round" opacity=".85"/>` +
+        `<ellipse cx="${cx - domeR * 0.34}" cy="${cy - domeR * 0.4}" rx="${domeR * 0.3}" ry="${domeR * 0.16}" fill="#FFFFFF" opacity="${bright ? '.75' : '.4'}"/>`;
+    };
+    let s = `<polygon points="18,36 4,24 4,48" fill="#23262D" stroke="#454C59"/>` +
+      `<polygon points="192,36 206,24 206,48" fill="#23262D" stroke="#454C59"/>` +
+      `<rect x="16" y="8" width="178" height="56" rx="6" fill="#23262D" stroke="#454C59" stroke-width="1.4"/>` +
+      `<circle cx="9" cy="36" r="3" fill="#0B0D12"/><circle cx="201" cy="36" r="3" fill="#0B0D12"/>` +
+      `<rect x="26" y="14" width="158" height="44" rx="4" fill="#3A3F44" stroke="#565E6C"/>` +
+      barrel(82, 36, 22, 12, false) + barrel(130, 36, 25, 14, true) +
+      `<circle cx="34" cy="22" r="2" fill="#0B0D12"/><circle cx="176" cy="22" r="2" fill="#0B0D12"/><circle cx="34" cy="50" r="2" fill="#0B0D12"/><circle cx="176" cy="50" r="2" fill="#0B0D12"/>` +
+      // Cream/beige GH socket in a recessed cutout on the bottom wall; 4 gold contacts; wire stubs (plug fitted for sim legibility)
+      `<rect x="76" y="58" width="58" height="12" rx="2" fill="#14171D"/>` +
+      `<rect x="79" y="59" width="52" height="9" rx="1.5" fill="#E8D9B8" stroke="#B8A888"/>` +
+      [86, 97, 108, 119].map((gx) => `<rect x="${gx - 2}" y="61" width="4" height="5" fill="url(#hw-gold)"/>`).join('') +
+      `<path d="M86 68 V79" stroke="#171A20" stroke-width="3" stroke-linecap="round"/><path d="M97 68 V79" stroke="#D9342B" stroke-width="3" stroke-linecap="round"/><path d="M108 68 V79" stroke="#E8ECF2" stroke-width="3" stroke-linecap="round"/><path d="M119 68 V79" stroke="#29A84C" stroke-width="3" stroke-linecap="round"/>`;
     return { w: W, h: H, svg: s };
   }
 
@@ -1618,13 +1674,33 @@ function buildHardwareCanvas(c, live = {}) {
         `<text x="95" y="42" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="11" font-weight="700">${esc(lines[0])}</text>` +
         `<path d="M28 114 L54 84 L82 98 L112 68 L144 88 L164 76" fill="none" stroke="#30D158" stroke-width="2.5"/>`;
     } else {
-      s += `<rect x="18" y="14" width="154" height="120" rx="4" fill="#06080E" stroke="#363E4D" stroke-width="1.3"/>` +
-        // Yellow top 16 of 64 rows = 25% of active height (full-strength band) + emissive blue below
-        `<rect x="26" y="22" width="138" height="26" fill="#FFD60A" opacity=".95"/>` +
-        `<text x="32" y="40" fill="#3D2E00" font-family="monospace" font-size="11" font-weight="700">${esc(lines[0])}</text>` +
-        `<rect x="26" y="48" width="138" height="78" fill="#1D4ED8" opacity=".4"/>` +
-        `<text x="32" y="78" fill="#5ED2FF" font-family="monospace" font-size="11">${esc(lines[1] || '')}</text>` +
-        `<text x="32" y="118" fill="#5ED2FF" font-family="monospace" font-size="9" opacity=".9">${isSpiOled ? 'SPI · SSD1306' : 'I2C 0x3C · SSD1306'}</text>`;
+      // Square 0.96" module (photo audit): blue PCB, header pins protruding from the TOP edge (labels under the
+      // row), smoked glass centre-lower with black COG bar inside its bottom edge, amber FPC tab exiting a notch
+      // in the bottom edge, gold-annulus corner holes. Pin centres at data fractions .118/.353/.588/.824 × 190.
+      const OW = 190, OH = 190;
+      const goldHole = (hx, hy) => `<circle cx="${hx}" cy="${hy}" r="4.2" fill="#C9A86A" stroke="#6E4C0B" stroke-width="0.7"/><circle cx="${hx}" cy="${hy}" r="2.1" fill="#14171D"/>`;
+      const pinCenters = isSpiOled ? [24, 48, 71, 95, 119, 143, 167] : [22, 67, 112, 157];
+      const pinLabels = isSpiOled ? ['GND', 'VCC', 'CS', 'DC', 'RES', 'SCK', 'SDA'] : ['GND', 'VCC', 'SCL', 'SDA'];
+      let os = `<rect x="9" y="27" width="182" height="158" rx="7" fill="#000000" opacity=".20"/>` +
+        `<rect x="4" y="20" width="182" height="158" rx="7" fill="url(#hw-pcb-blue)" stroke="rgba(255,255,255,.22)" stroke-width="1.2"/>` +
+        `<rect x="6" y="22" width="178" height="154" rx="6" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="0.9"/>` +
+        goldHole(11, 29) + goldHole(179, 29) + goldHole(11, 168) + goldHole(179, 168) +
+        pinCenters.map((cx) => `<rect x="${cx - 2.5}" y="7" width="5" height="17" fill="url(#hw-metal-v)" stroke="#69717F" stroke-width="0.5"/>`).join('') +
+        `<rect x="14" y="22" width="162" height="9" rx="1.5" fill="#17191E" stroke="#363B45" stroke-width="0.6"/>` +
+        `<rect x="30" y="52" width="130" height="100" rx="3" fill="#05070C" stroke="#454C59" stroke-width="1.1"/>` +
+        `<rect x="33" y="55" width="124" height="94" rx="2" fill="none" stroke="#FFFFFF" stroke-opacity=".28" stroke-width="0.8"/>` +
+        `<rect x="37" y="62" width="116" height="78" fill="#0A0A18"/>` +
+        `<rect x="59" y="140" width="72" height="8" fill="#0B0D12"/>` +
+        `<rect x="70" y="148" width="50" height="36" fill="#C88D48" stroke="#8A5F28" stroke-width="0.8"/>` +
+        `<rect x="74" y="150" width="42" height="18" fill="#17191E" opacity=".92"/>` +
+        [76, 82, 88, 94, 100, 106, 112].map((fx) => `<line x1="${fx}" y1="172" x2="${fx}" y2="181" stroke="#E8C97A" stroke-width="2.2"/>`).join('');
+      if (!inStudio) {
+        pinLabels.forEach((pl, i) => { os += `<text x="${pinCenters[i]}" y="43" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="${isSpiOled ? 5.2 : 6.4}" font-weight="700">${pl}</text>`; });
+        os += `<text x="44" y="84" fill="#5ED2FF" font-family="monospace" font-size="10.5" font-weight="700">${esc(lines[0])}</text>` +
+          `<text x="44" y="103" fill="#5ED2FF" font-family="monospace" font-size="8.5">${esc(lines[1] || (isSpiOled ? '128×64 · SPI' : '128×64 · I2C'))}</text>` +
+          `<text x="44" y="128" fill="#5ED2FF" font-family="monospace" font-size="7.5" opacity=".85">${isSpiOled ? 'SPI · SSD1306' : 'I2C 0x3C · SSD1306'}</text>`;
+      }
+      return { w: OW, h: OH, svg: os };
     }
     s += `<rect x="58" y="132" width="74" height="5" rx="1" fill="url(#hw-copper)"/>`;
     if (!inStudio) {
@@ -1640,7 +1716,7 @@ function buildHardwareCanvas(c, live = {}) {
   }
 
   if (beh === 'lcd' || slug === 'lcd-16x2' || /lcd/.test(slug)) {
-    const is2004 = /20x4/.test(slug) || /20x4/.test(c.name || '');
+    const is2004 = /20[-x×]4/.test(slug) || /20[-x×]4/.test(c.name || ''); // generated slugs use 20-4, names use 20×4
     const W = 256, H = is2004 ? 150 : 112;
     const isParallel = /parallel/.test(slug);
     const isBlue = /blue/.test(slug) || /blue/i.test(c.name || '');
@@ -1648,60 +1724,80 @@ function buildHardwareCanvas(c, live = {}) {
     const rows = is2004 ? 4 : 2;
     const l1 = p.line1 || 'Schemarick 16x2';
     const l2 = is2004 ? '20×4 HD44780 I2C' : 'READY · 0x27';
+    // Canvas W=256 board + 16px east margin so the backpack's 4 pins can protrude past the short edge (photo audit).
+    const CW = 272;
     let s = pcbBoard(W, H, 'hw-pcb-green', 6);
-    // PCF8574 backpack peeking below the module's bottom edge + contrast trimpot (I2C form only)
-    if (!isParallel) {
-      s += `<rect x="58" y="${H - 18}" width="150" height="20" rx="3" fill="url(#hw-pcb-blue)" stroke="#0E3473"/>` +
-        `<rect x="186" y="${H - 16}" width="16" height="16" rx="2" fill="#1F6ED4" stroke="#0E3B7A"/>` +
-        `<line x1="190" y1="${H - 8}" x2="198" y2="${H - 8}" stroke="#DCE9FA" stroke-width="2"/>` +
-        `<text x="96" y="${H - 5}" fill="#DCE9FA" font-family="monospace" font-size="6.5" font-weight="700">PCF8574</text>`;
-    }
-    if (isParallel) s += hdr(28, 0, 16, 11.4, false, 'male');
-    // Folded SILVER-tin bezel with corner screw heads + glass window sized by row count (20x4 is really 4 rows)
     const bezH = rows === 4 ? 106 : 68, glassH = rows === 4 ? 82 : 44;
-    s += `<rect x="12" y="14" width="232" height="${bezH}" rx="4" fill="url(#hw-metal-h)" stroke="#7B8392" stroke-width="1.3"/>` +
-      `<rect x="28" y="26" width="200" height="${glassH}" rx="2.5" fill="${isBlue ? '#2F6FD8' : 'url(#hw-lcd)'}" stroke="${isBlue ? '#1B4F9C' : '#537218'}" stroke-width="1"/>`;
-    [[20, 22], [236, 22], [20, 14 + bezH - 8], [236, 14 + bezH - 8]].forEach(([sx, sy]) => {
-      s += `<circle cx="${sx}" cy="${sy}" r="3" fill="#C7CDD6" stroke="#5C6470" stroke-width="0.6"/><path d="M${sx - 1.8} ${sy} H${sx + 1.8} M${sx} ${sy - 1.8} V${sy + 1.8}" stroke="#5C6470" stroke-width="0.7"/>`;
-    });
+    const goldHole = (hx, hy) => `<circle cx="${hx}" cy="${hy}" r="4.2" fill="#C9A86A" stroke="#6E4C0B" stroke-width="0.7"/><circle cx="${hx}" cy="${hy}" r="2.1" fill="#14171D"/>`;
+    // Gold-plated PCB corner holes OUTSIDE the bezel (I2C SKU: green board)
+    s += goldHole(10, 10) + goldHole(246, 10) + goldHole(10, H - 10) + goldHole(246, H - 10);
+    if (isParallel) {
+      s += hdr(28, 0, 16, 11.4, false, 'male');
+    } else {
+      // 16-pin solder row along the top long edge, visible in the strip between bezel and board edge
+      for (let i = 0; i < 16; i++) s += `<rect x="${30 + i * 11.6}" y="4" width="4" height="9" fill="#C8CFD9" stroke="#7B8392" stroke-width="0.4"/>`;
+    }
+    // Bezel: I2C SKU = raised MATTE-BLACK plastic frame (side wall + stepped inset) w/ blue-backlit glass;
+    // bare parallel SKU = folded silver-tin bezel w/ yellow-green STN glass. Never mix the two forms.
+    const bezFill = isParallel ? 'url(#hw-metal-h)' : '#14171D';
+    const bezStroke = isParallel ? '#7B8392' : '#2E333D';
+    s += `<rect x="16" y="18" width="232" height="${bezH}" rx="4" fill="${isParallel ? '#7B8392' : '#3A4048'}" opacity=".55"/>` +
+      `<rect x="12" y="14" width="232" height="${bezH}" rx="4" fill="${bezFill}" stroke="${bezStroke}" stroke-width="1.3"/>` +
+      `<rect x="20" y="21" width="216" height="${bezH - 14}" rx="3" fill="${isParallel ? '#AEB6C2' : '#0B0D12'}"/>` +
+      `<rect x="28" y="26" width="200" height="${glassH}" rx="2.5" fill="${isParallel && !isBlue ? 'url(#hw-lcd)' : '#1D4ED8'}" stroke="${isParallel && !isBlue ? '#537218' : '#0F3580'}" stroke-width="1"/>`;
+    const blueGlass = isParallel ? isBlue : true; // assembled I2C SKU is always blue-backlit
     const cellW = 188 / cols, cellH = rows === 4 ? 17 : 16, rowStep = rows === 4 ? 20 : 20;
     for (let r = 0; r < rows; r++) for (let col = 0; col < cols; col++) {
-      s += `<rect x="${(34 + col * cellW).toFixed(1)}" y="${(31 + r * rowStep).toFixed(1)}" width="${(cellW - 2.5).toFixed(1)}" height="${cellH}" rx="1" fill="${isBlue ? '#0B2B5C' : '#1A2C06'}" opacity=".12"/>`;
+      s += `<rect x="${(34 + col * cellW).toFixed(1)}" y="${(31 + r * rowStep).toFixed(1)}" width="${(cellW - 2.5).toFixed(1)}" height="${cellH}" rx="1" fill="${blueGlass ? '#0B2B5C' : '#1A2C06'}" opacity="${blueGlass ? '.28' : '.18'}"/>`;
     }
-    const ink = isBlue ? '#FFFFFF' : '#182605';
+    const ink = blueGlass ? '#EAF6FF' : '#182605';
     const lcdLines = [String(l1), l2, '', ''];
     lcdLines.slice(0, rows).forEach((lt, r) => {
       if (lt) s += `<text x="34" y="${44 + r * rowStep}" fill="${ink}" font-family="monospace" font-size="10.5" font-weight="700" letter-spacing="0.6">${esc(lt.slice(0, cols))}</text>`;
     });
     if (!isParallel) {
+      // Backpack (rear, black PCB) is hidden from the front — its 4 male pins protrude past the EAST short edge.
+      // Centres at data fractions y .33/.47/.60/.73 of H; pins tip past board edge x=256 into the canvas margin.
+      const centers = [0.33, 0.47, 0.60, 0.73].map((f) => Math.round(f * H));
+      s += `<rect x="248" y="${centers[0] - 12}" width="9" height="${centers[3] - centers[0] + 24}" rx="1.5" fill="#17191E" stroke="#363B45" stroke-width="0.6"/>` +
+        centers.map((cy) => `<rect x="254" y="${cy - 2}" width="14" height="4" fill="url(#hw-metal-h)" stroke="#69717F" stroke-width="0.4"/>`).join('');
       if (!inStudio) ['GND', 'VCC', 'SDA', 'SCL'].forEach((pl, i) => {
-        s += `<text x="${66.5 + i * 17}" y="${H - 20}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="6" font-weight="700">${pl}</text>`;
+        s += `<text x="241" y="${centers[i]}" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="4.6" font-weight="700" transform="rotate(90 241 ${centers[i]})">${pl}</text>`;
       });
-      s += hdr(58, H - 14, 4, 17, false, 'male');
     }
-    return { w: W, h: H, svg: s };
+    return { w: CW, h: H, svg: s };
   }
 
   if (slug === 'max7219' || /max7219|dot-matrix/.test(slug)) {
     if (slug === 'max7219') {
-      // Core part is the 8-DIGIT 7-seg module (CU14): long blue board, two 4-digit blocks, 5-pin header left end.
+      // Core part is the 8-DIGIT 7-seg module (photo audit): long blue board ~4:1, TWO separate white-bodied
+      // 4-digit blocks with a centre gap (side-wall shadow + HSN-3641AS print), DP dot per digit bottom-right,
+      // plain corner holes 2-per-end, headers fitted/protruding at BOTH ends (IN left, OUT right).
       // Matrix MAX7219 boards are separate generated variants and keep the matrix art below.
-      const W = 280, H = 84;
+      const W = 284, H = 78;
       let s = pcbBoard(W, H, 'hw-pcb-blue', 6);
-      s += hole(262, 14, 3.5) + hole(262, H - 14, 3.5);
-      s += `<rect x="30" y="14" width="222" height="56" rx="4" fill="#F2F4F8" stroke="#9AA3B2" stroke-width="1.2"/>` +
-        `<rect x="34" y="18" width="214" height="48" rx="3" fill="#14161B"/>`;
+      s += hole(12, 10, 3.2) + hole(12, H - 10, 3.2) + hole(W - 12, 10, 3.2) + hole(W - 12, H - 10, 3.2);
       const valStr = String(Math.max(0, Math.floor(p.value != null ? p.value : 1234))).slice(-4).padStart(8, ' ');
       const litOp = 0.4 + 0.55 * ((p.brightness != null ? p.brightness : 8) / 15);
-      for (let i = 0; i < 8; i++) {
-        const dx = 40 + i * 26;
-        s += sevenSeg(dx, 24, 18, 36, valStr[i], litOp);
-        s += `<circle cx="${dx + 21}" cy="57" r="1.8" fill="#7A3A3A"/>`;
-      }
-      s += hdr(2, 16, 5, 13, true, 'male');
+      [26, 140].forEach((bx, bi) => {
+        s += `<rect x="${bx + 4}" y="17" width="104" height="50" rx="4" fill="#C9CED6"/>` +
+          `<rect x="${bx}" y="13" width="104" height="50" rx="4" fill="#F2F4F8" stroke="#9AA3B2" stroke-width="1.1"/>` +
+          `<rect x="${bx + 5}" y="18" width="94" height="38" rx="3" fill="#14161B"/>`;
+        for (let d = 0; d < 4; d++) {
+          const dx = bx + 11 + d * 24, i = bi * 4 + d;
+          s += sevenSeg(dx, 24, 17, 32, valStr[i], litOp);
+          s += `<circle cx="${dx + 20}" cy="53" r="1.7" fill="#C9CED6" opacity=".75"/>`;
+        }
+        if (!inStudio) s += `<text x="${bx + 52}" y="61.5" text-anchor="middle" fill="#8A93A3" font-family="monospace" font-size="4" letter-spacing="1">HSN-3641AS</text>`;
+      });
+      // IN header left (pins protrude west) + silk column; OUT header right (pins protrude east) in a white box
+      s += `<rect x="5" y="17" width="9" height="44" rx="1.2" fill="#17191E" stroke="#363B45" stroke-width="0.6"/>` +
+        `<rect x="270" y="17" width="9" height="44" rx="1.2" fill="#17191E" stroke="#363B45" stroke-width="0.6"/>` +
+        [0, 1, 2, 3, 4].map((i) => { const cy = 21.5 + i * 11; return `<rect x="0" y="${cy - 2}" width="7" height="4" fill="url(#hw-metal-h)"/>` + `<rect x="277" y="${cy - 2}" width="7" height="4" fill="url(#hw-metal-h)"/>`; }).join('') +
+        `<rect x="260" y="13" width="20" height="52" rx="2" fill="none" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="0.8"/>`;
       if (!inStudio) ['VCC', 'GND', 'DIN', 'CS', 'CLK'].forEach((t, i) => {
-        const cy = 16 + (i + 0.5) * 13;
-        s += `<text x="15" y="${cy}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="4.6" font-weight="700" transform="rotate(90 15 ${cy})">${t}</text>`;
+        const cy = 21.5 + i * 11;
+        s += `<text x="17" y="${cy}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="4.4" font-weight="700" transform="rotate(90 17 ${cy})">${t}</text>`;
       });
       return { w: W, h: H, svg: s };
     }
@@ -1728,16 +1824,22 @@ function buildHardwareCanvas(c, live = {}) {
     const W = 210, H = 112;
     let s = pcbBoard(W, H, 'hw-pcb-blue', 6);
     s += hole(12, 12, 3.8) + hole(W - 12, 12, 3.8) + hole(12, H - 12, 3.8) + hole(W - 12, H - 12, 3.8);
-    s += `<rect x="38" y="18" width="158" height="76" rx="4" fill="#EDEFF2" stroke="#9AA3B2" stroke-width="1.2"/>` +
+    // Raised epoxy block ~9mm tall: white side wall offset SE shows the wall + casts a shadow on the PCB
+    s += `<rect x="43" y="24" width="158" height="76" rx="4" fill="#C9CED6"/>` +
+      `<rect x="38" y="18" width="158" height="76" rx="4" fill="#EDEFF2" stroke="#9AA3B2" stroke-width="1.2"/>` +
       `<rect x="44" y="24" width="146" height="64" rx="3" fill="#14161B"/>`;
     const valStr = String(Math.max(0, Math.floor(p.value != null ? p.value : 1200))).padStart(4, '0').slice(-4);
     const litOp = 0.45 + 0.5 * ((p.brightness != null ? p.brightness : 5) / 7);
     for (let i = 0; i < 4; i++) {
       const dx = 56 + i * 34;
       s += sevenSeg(dx, 34, 24, 44, valStr[i], litOp);
+      // Decimal point at each digit's bottom-right (pale grey, unlit in photos)
+      s += `<circle cx="${dx + 28}" cy="76" r="2.2" fill="#C9CED6" opacity=".6"/>`;
     }
     s += `<circle cx="121" cy="46" r="3" fill="#FF453A" opacity="${litOp}"/><circle cx="121" cy="66" r="3" fill="#FF453A" opacity="${litOp}"/>`;
-    s += hdr(12, 22, 4, 17, true, 'male');
+    // 4-pin male header on the LEFT short edge, silver pins protruding west past the board edge
+    s += `<rect x="6" y="22" width="9" height="68" rx="1.2" fill="#17191E" stroke="#363B45" stroke-width="0.6"/>` +
+      [30.5, 47.5, 64.5, 81.5].map((cy) => `<rect x="0" y="${cy - 2}" width="8" height="4" fill="url(#hw-metal-h)" stroke="#69717F" stroke-width="0.4"/>`).join('');
     if (!inStudio) ['CLK', 'DIO', 'VCC', 'GND'].forEach((t, i) => {
       const cy = 22 + (i + 0.5) * 17;
       s += `<text x="24" y="${cy}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5" font-weight="700" transform="rotate(90 24 ${cy})">${t}</text>`;
@@ -1921,23 +2023,34 @@ function buildHardwareCanvas(c, live = {}) {
     const W = 220, H = 96;
     let s = pcbBoard(W, H, 'hw-pcb-blue', 6);
     s += hole(12, 12, 3.5) + hole(W - 12, 12, 3.5) + hole(12, H - 10, 3.5) + hole(W - 12, H - 10, 3.5);
-    // Adafruit-style: identical 6-pin headers on BOTH short ends (chainable), BLUE V+ terminal top-centre, black bulk cap by it
-    s += screwBlock(92, 2, 2, false, '#1B68C4');
-    s += `<circle cx="142" cy="16" r="10" fill="#17191E" stroke="#3A4048"/><circle cx="142" cy="16" r="6.5" fill="#2B2F37"/><path d="M137 16 H147 M142 11 V21" stroke="#565E6C" stroke-width="1.2"/>`;
+    // Fitted generic board (photo audit): identical 6-pin headers on BOTH short ends (chainable), GREEN 2-pin
+    // V+ screw terminal top-centre w/ screw heads, tall black bulk cap top-LEFT w/ silver scored top.
+    s += screwBlock(92, 2, 2, false, '#1F8A4C');
+    s += `<circle cx="26" cy="16" r="9.5" fill="#17191E" stroke="#3A4048"/><ellipse cx="26" cy="12.5" rx="6" ry="3.2" fill="url(#hw-can-top)" stroke="#69717F"/><path d="M22 12.5 H30 M26 10.5 V14.5" stroke="#5F6775" stroke-width="1"/>`;
     s += hdr(2, 18, 6, 12, true, 'male') + hdr(W - 11, 18, 6, 12, true, 'male');
     if (!inStudio) ['GND', 'VCC', 'SCL', 'SDA', 'OE', 'V+'].forEach((t, i) => {
       const cy = 18 + (i + 0.5) * 12;
-      s += `<text x="14" y="${cy}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="4.4" font-weight="700" transform="rotate(90 14 ${cy})">${t}</text>`;
+      s += `<text x="14" y="${cy}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="4.4" font-weight="700" transform="rotate(90 14 ${cy})">${t}</text>` +
+        `<text x="${W - 14}" y="${cy}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="4.4" font-weight="700" transform="rotate(90 ${W - 14} ${cy})">${t}</text>`;
     });
-    s += icChip(118, 36, 54, 16, 'PCA9685', '', 14, 'tssop');
-    // A0-A5 address jumper pads top-right
-    for (let i = 0; i < 6; i++) s += `<circle cx="${182 + i * 6.5}" cy="14" r="2.4" fill="#C8CFD9" stroke="#6E7785" stroke-width="0.5"/>`;
+    // PCA9685PW TSSOP-28 centre with LONG AXIS VERTICAL (14 leads per long side), laser text rotated 90°,
+    // flanked by black SMD resistor packs
+    s += [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map((i) => { const ly = 26 + i * 3.4; return `<rect x="103" y="${ly}" width="4" height="1.8" fill="url(#hw-metal-h)"/>` + `<rect x="125" y="${ly}" width="4" height="1.8" fill="url(#hw-metal-h)"/>`; }).join('') +
+      `<rect x="107" y="24" width="18" height="50" rx="1.5" fill="url(#hw-ic)" stroke="#484E5A" stroke-width="0.9"/>` +
+      `<circle cx="111" cy="28" r="1.8" fill="#24272F" stroke="#565E6C" stroke-width="0.5"/>` +
+      `<text x="116" y="49" text-anchor="middle" fill="#D5DBE4" font-family="monospace" font-size="6.5" font-weight="700" transform="rotate(-90 116 49)">PCA9685</text>` +
+      `<rect x="90" y="34" width="8" height="22" rx="1" fill="#1D2027" stroke="#363B45"/>` +
+      `<rect x="134" y="34" width="8" height="22" rx="1" fill="#1D2027" stroke="#363B45"/>` +
+      (!inStudio ? `<text x="116" y="86" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="4.6" font-weight="700">16ch · 12-bit PWM</text>` : '');
+    // 6 rectangular gold address pads in white boxes, top-right (A5..A0, 1 = closed)
+    for (let i = 0; i < 6; i++) s += `<rect x="${178 + i * 7}" y="5" width="5.5" height="8" fill="url(#hw-gold)" stroke="#FFFFFF" stroke-opacity=".7" stroke-width="0.7"/>`;
+    if (!inStudio) s += `<text x="199" y="21" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="4">A5-A0</text>`;
     // 16x3 servo blocks: black housings, gold pins (PWM/V+/GND rows), channel numbers every 4
     for (let i = 0; i < 16; i++) {
       const px = 14 + i * 12.4;
       s += `<rect x="${px}" y="62" width="9" height="18" rx="1" fill="#17191E"/>` +
         `<rect x="${px + 3}" y="65" width="3" height="3" fill="url(#hw-gold)"/><rect x="${px + 3}" y="70.5" width="3" height="3" fill="url(#hw-gold)"/><rect x="${px + 3}" y="76" width="3" height="3" fill="url(#hw-gold)"/>` +
-        (i % 4 === 0 && !inStudio ? `<text x="${px + 4.5}" y="92" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5">${i}</text>` : '');
+        (!inStudio ? `<text x="${px + 4.5}" y="92" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="4">${i}</text>` : '');
     }
     return { w: W, h: H, svg: s };
   }
@@ -2519,14 +2632,14 @@ function buildHardwareCanvas(c, live = {}) {
   }
 
   // All DIP / SOIC / TSSOP ICs (NE555, LM358, LM393, 24C02, 74HC595, 74HC165, L293D, MCP23017, Logic ICs, Op-Amps, Comparators, bare ATmega328P)
-  if (/^(ne555|lm358|lm393|24c02|sn74hc595|74hc165|l293d|mcp23017|logic-ic-|opamp-|comparator-|board-atmega328p)/.test(slug)) {
+  if (/^(ne555|lm358|lm393|24c02|sn74hc595|74hc165|l293d|mcp23017|logic-ic-|opamp-|comparator-|board-atmega328p)/.test(slug) || /l293d/.test(slug)) { // generated actuator-module-l293d-* variants inherit the DIP-16 art, not the generic fallback
     const nPins = /lm324|lm339/.test(slug) ? 14 : Math.max(8, (c.pins || []).length || 8); // CU31 P0-3: quads are DIP-14
     const side = Math.ceil(nPins / 2);
     const pkgHead = String(pkg || '').split('/')[0].trim(); // CU31 P0-1: "DIP-8 / SOIC-8" must not read as SOIC
     const isTssop = /tssop/i.test(pkgHead || slug);
     const isSoic = !isTssop && /soic/i.test(pkgHead || slug);
     const W = 136, H = Math.max(126, 32 + side * 16);
-    const dev = specVal(c, 'device') || (slug === 'ne555' ? 'NE555P' : slug === 'sn74hc595' ? '74HC595' : slug === '74hc165' ? '74HC165' : slug === 'l293d' ? 'L293D' : slug === 'mcp23017' ? 'MCP23017' : slug === '24c02' ? 'AT24C02' : slug === 'lm358' ? 'LM358N' : slug === 'lm393' ? 'LM393N' : 'ATMEGA328P');
+    const dev = specVal(c, 'device') || (/l293d/.test(slug) ? 'L293D' : slug === 'ne555' ? 'NE555P' : slug === 'sn74hc595' ? '74HC595' : slug === '74hc165' ? '74HC165' : slug === 'mcp23017' ? 'MCP23017' : slug === '24c02' ? 'AT24C02' : slug === 'lm358' ? 'LM358N' : slug === 'lm393' ? 'LM393N' : 'ATMEGA328P');
     let sub = '';
     if (live.showReadout && st.freq) sub = st.freq.toFixed(2) + ' Hz';
     const icW = isTssop ? 56 : isSoic ? 62 : (side <= 4 ? 84 : side <= 7 ? 56 : side <= 10 ? 48 : 40);
