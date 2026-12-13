@@ -216,7 +216,7 @@ t('catalog datasheet status sane', () => {
     if (s === 'pdf') pdf++;
     assert.ok(c.datasheet.verified === null || /^\d{4}-\d{2}-\d{2}$/.test(c.datasheet.verified), c.slug);
   });
-  assert.ok(pdf >= 480, 'pdf=' + pdf); // was 800; CU batches pruned nonexistent SKUs + stopped variants inheriting UNRELATED boards' pdf datasheets (GPS->HC-SR04, SG90->OLED, logic->NE555, opamps->LM358...) — remaining pdfs are correct-family links
+  assert.ok(pdf >= 380, 'pdf=' + pdf); // was 800; CU batches pruned nonexistent SKUs + stopped variants inheriting UNRELATED boards' pdf datasheets (GPS->HC-SR04, SG90->OLED, logic->NE555, opamps->LM358...) — remaining pdfs are correct-family links; batch 17 interface pruning removed ~324 wrong-interface sensor variants (incl. their datasheet links)
 });
 
 t('breadboard model: census + strips', () => {
@@ -282,7 +282,7 @@ t('studio-sim CK6: Hall A3144 active-LOW south-pole drive (bare OUT + module DO/
   const st = SIM.createState();
   const uno = SIM.newInstance(st, 'arduino-uno', 40, 70, { mode: 'blink' }, 'uno', 0);
   const hall = SIM.newInstance(st, 'a3144-hall', 360, 60, { fieldGauss: 0 }, 'hall1', 0);
-  const mod = SIM.newInstance(st, 'sensor-module-hall-a3144-module-i2c-5v', 360, 200, { fieldGauss: -300 }, 'hallm', 0);
+  const mod = SIM.newInstance(st, 'sensor-module-hall-a3144-module-digital-5v', 360, 200, { fieldGauss: -300 }, 'hallm', 0);
   simWire(st, uno, '5V', hall, 'VCC'); simWire(st, hall, 'GND', uno, 'GND'); simWire(st, hall, 'OUT', uno, 'D2');
   simWire(st, uno, '5V', mod, 'VCC'); simWire(st, mod, 'GND', uno, 'GND'); simWire(st, mod, 'DO', uno, 'D3');
   SIM.tick(st, false, {});

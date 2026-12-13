@@ -846,10 +846,10 @@
       lead: 'The **TB6612FNG** is Toshiba\u2019s dual MOSFET H-bridge — the efficient replacement for L298N/L293D in small robots, rated 1.2 A average per channel.',
       how: 'PWMA/PWMB carry PWM speed; AIN1/2 (BIN1/2) set direction: unequal drives, equal with PWM high shorts-brakes, STBY low puts everything in standby. MOSFET outputs drop only ~0.5 \u03a9\u00d7I, so far less heat than bipolar bridges.',
       wiringNote: 'VM (motor) and VCC (logic) are separate rails — a very common beginner fire. Tie STBY high to run. Bulk electrolytic at VM, common GND, never exceed 13.5 V on VM.',
-      pins: [['VM','VM','power','Motor supply 2.5-13.5 V',190,27],['VCC','VCC','power','Logic supply 2.7-5.5 V',190,45],['GND','GND','power','Ground',190,63],['AO1','AO1','power','Motor A out 1',190,81],['AO2','AO2','power','Motor A out 2',190,99],['BO1','BO1','power','Motor B out 1',190,135],['BO2','BO2','power','Motor B out 2',190,117],['PWMA','PWMA','pwm','PWM speed A',0,27],['AIN1','AIN1','digital','Input A1',0,63],['AIN2','AIN2','digital','Input A2',0,45],['STBY','STBY','digital','Standby (LOW = off)',0,81],['PWMB','PWMB','pwm','PWM speed B',0,135],['BIN1','BIN1','digital','Input B1',0,99],['BIN2','BIN2','digital','Input B2',0,117]],
+      pins: [['VM','VM','power','Motor supply 2.5-13.5 V',30,6],['VCC','VCC','power','Logic supply 2.7-5.5 V',52,6],['GND','GND','power','Ground',74,6],['AO1','AO1','power','Motor A out 1',96,6],['AO2','AO2','power','Motor A out 2',118,6],['BO2','BO2','power','Motor B out 2',140,6],['BO1','BO1','power','Motor B out 1',162,6],['PWMA','PWMA','pwm','PWM speed A',30,124],['AIN2','AIN2','digital','Input A2',52,124],['AIN1','AIN1','digital','Input A1',74,124],['STBY','STBY','digital','Standby (LOW = off)',96,124],['BIN1','BIN1','digital','Input B1',118,124],['BIN2','BIN2','digital','Input B2',140,124],['PWMB','PWMB','pwm','PWM speed B',162,124]],
       specs: [['Bridges','Dual MOSFET H-bridge'],['Motor VM','2.5–13.5 V'],['Current','1.2 A avg / 3.2 A peak per ch'],['RDS(on)','~0.5 \u03a9 typ'],['Logic VCC','2.7–5.5 V']],
       datasheet: { label: 'TB6612FNG datasheet search', url: dk('TB6612FNG Toshiba datasheet') },
-      sim: { behavior: 'motor', w: 190, h: 180, controls: [{ id: 'speedA', label: 'Motor A drive', min: -100, max: 100, def: 60, unit: '%', step: 5 }, { id: 'speedB', label: 'Motor B drive', min: -100, max: 100, def: -60, unit: '%', step: 5 }], params: { speedA: 60, speedB: -60 } } }),
+      sim: { behavior: 'motor', w: 190, h: 130, controls: [{ id: 'speedA', label: 'Motor A drive', min: -100, max: 100, def: 60, unit: '%', step: 5 }, { id: 'speedB', label: 'Motor B drive', min: -100, max: 100, def: -60, unit: '%', step: 5 }], params: { speedA: 60, speedB: -60 } } }),
 
     C({ slug: 'pca9685', name: 'PCA9685 16-Channel PWM Driver', cat: 'Actuators & Displays', aliases: ['pca9685', 'servo driver'],
       voltage: 'Logic 2.3–5.5V · I2C 0x40–0x7F', summary: '16 channels of 12-bit PWM over I2C — a whole robot arm of servos from two wires.',
@@ -1046,7 +1046,7 @@
       lead: 'The **A3144** is an Allegro chopper-stabilized Hall-effect switch in a TO-92 package that turns on when a south magnetic pole approaches its flat face. It is the standard non-contact position, speed and lid sensor.',
       how: 'Current through the Hall plate generates a voltage proportional to magnetic flux density normal to the face. An on-chip Schmitt trigger snaps the output on at the south-pole operate point (~\u2212100 G) and off at the weaker release point, giving hysteresis against chatter. The open-collector output needs a pull-up.',
       wiringNote: 'The bare chip refuses 3.3 V supplies (4.5\u201324 V) — only regulator modules accept 5 V rails, and OUT still needs a 1\u201310 k\u03a9 pull-up. Present the flat face to the magnet\u2019s south pole; north does nothing.',
-      pins: [['VCC','VCC','power','Bare 4.5\u201324 V; modules 5 V typ',0,20],['GND','GND','power','Ground',0,45],['OUT','OUT','digital','Open-collector, active-LOW on south pole',0,70]],
+      pins: [['VCC','VCC','power','Bare 4.5\u201324 V; modules 5 V typ',40,70],['GND','GND','power','Ground',60,70],['OUT','OUT','digital','Open-collector, active-LOW on south pole',80,70]],
       specs: [['Operate','~100 G south-pole typ'],['Hysteresis','~50 G typ'],['Output','Open-collector \u226420 mA'],['Supply','4.5\u201324 V bare'],['Package','TO-92SUA']],
       datasheet: { label: 'A3144 Datasheet — Allegro (PDF)', url: 'https://www.allegromicro.com/-/media/files/datasheets/a3144-datasheet.pdf' },
       sim: { behavior: 'sensor-hall', w: 120, h: 95, controls: [{ id: 'fieldGauss', label: 'Field at face (\u2212 = south)', min: -400, max: 400, def: 0, unit: 'G', step: 10 }], params: { fieldGauss: 0 } } }),
@@ -1086,7 +1086,7 @@
       lead: 'The **SW-420** module pairs a momentary ball-type vibration switch with an LM393 comparator and sensitivity trimpot. Shaking or knocking makes the contact bounce open and the board emits brief digital pulses.',
       how: 'Inside the metal can a loose conductive element rests bridging the contacts; acceleration throws it clear for milliseconds. The comparator squares those events into clean DO pulses whose rate rises with shake intensity. Orientation matters — most sensitive along its axis.',
       wiringNote: 'Treat DO as an event pulse source needing debounce/interrupt counting, not a level. Verify idle polarity per clone and mount rigidly — a loose module false-triggers on its own buzz.',
-      pins: [['VCC','VCC','power','3.3\u20135 V module supply',0,20],['GND','GND','power','Ground',0,42],['DO','DO','digital','LM393 pulses on shake',0,64]],
+      pins: [['VCC','VCC','power','3.3\u20135 V module supply',5,33],['GND','GND','power','Ground',5,48],['DO','DO','digital','LM393 pulses on shake',5,64]],
       specs: [['Switch','SW-420 ball type, momentary-open at rest (NC class)'],['Board','LM393 + trimpot + LEDs'],['Supply','3.3\u20135 V']],
       datasheet: { label: 'SW-420 module search', url: dk('SW-420 vibration switch module LM393') },
       sim: { behavior: 'sensor-motion', w: 140, h: 100, controls: [{ id: 'motion', label: 'Shaking', min: 0, max: 1, def: 0, unit: '', step: 1, kind: 'toggle' }], params: { motion: 0 } } }),
@@ -1377,7 +1377,7 @@
       e9.summary = nb[0] + ' 9V PP3 block (' + nb[1] + ' nominal, ' + nb[4] + ' mAh' + (nb[5] ? ', rechargeable' : ', primary') + '). Both terminals on top: small stud +, hex −.';
       e9.aliases = e9.aliases.filter(function (a) { return a !== '18650' && a !== 'li-ion'; });
       e9.datasheet = { label: nb[0] + ' 9V PP3 battery datasheet search', url: dk(nb[0] + ' 9V PP3 battery'), status: null, verified: null };
-      e9.pins = [P(['+', '+ (small stud)', 'power', 'Positive terminal (small round stud)', 48, 14]), P(['-', '− (hex stud)', 'power', 'Negative terminal (larger hex stud)', 88, 15])];
+      e9.pins = [P(['-', '− (hex stud)', 'power', 'Negative terminal (larger hex stud, left in front view)', 48, 15]), P(['+', '+ (small stud)', 'power', 'Positive terminal (small round stud, right in front view)', 88, 14])];
       e9.sim = { behavior: 'battery', w: 136, h: 176, controls: [{ id: 'chargePct', label: nb[5] ? 'Charge level' : 'Remaining charge', min: 0, max: 100, def: 80, unit: '%', step: 1 }, { id: 'loadMa', label: 'Load', min: 0, max: 500, def: 100, unit: 'mA', step: 10 }], params: { chargePct: 80, loadMa: 100, vNom: nb[2], vMax: nb[3] } };
       out.push(e9);
     });
@@ -1451,8 +1451,16 @@
     });
 
     /* MCU board variants: 20 boards × package(3) × header(2) × flash(2 codes) = 240 — templates rotate core boards */
-    var boardTemplates = ['arduino-uno', 'esp32-devkit', 'pi-pico', 'nodemcu-esp8266', 'stm32-bluepill', 'arduino-nano'];
     var boardNames = ['Arduino Uno R4 WiFi', 'Arduino Uno R4 Minima', 'ESP32-S3 DevKitC-1', 'ESP32-C3 SuperMini', 'Seeed XIAO ESP32C3', 'Pico W (CYW43439)', 'Pico 2 (RP2350)', 'Teensy 4.0', 'Feather ESP32', 'Wemos D1 mini', 'NodeMCU v3 Lua', 'Adafruit Metro M4', 'SparkFun RedBoard', 'Arduino Mega 2560', 'Arduino Leonardo', 'Seeed XIAO RP2040', 'Wio Terminal', 'BBC micro:bit V2', 'ESP8266-01 adapter', 'ATmega328P bare DIP', 'RP2040 Zero'];
+    /* Per-board pin overrides (inheritance audit): boards created from a platform template (ESP32/Pico/Uno)
+       previously displayed that platform's pinout wholesale. Each named board now gets its OWN pin list. */
+    var boardPinType = function (id) { return /^(GND|0V|5V|3V3|3V|VIN|VBUS|BAT|USB|NC|EN)$/.test(id) ? 'power' : 'digital'; };
+    var colPins = function (e, west, east) {
+      var W2 = e.sim.w, H2 = e.sim.h, arr = [];
+      west.forEach(function (id, i) { arr.push(P([id, id, boardPinType(id), id + ' pin', 0, Math.round(24 + i * (H2 - 48) / Math.max(1, west.length - 1))])); });
+      east.forEach(function (id, i) { arr.push(P([id, id, boardPinType(id), id + ' pin', W2, Math.round(24 + i * (H2 - 48) / Math.max(1, east.length - 1))])); });
+      return arr;
+    };
     /* CU41/CU43: named boards get their TRUE template — never a rotated one. R4/Mega/Pico W pages
        previously displayed another board's specs/pins/datasheet wholesale via famEntry. */
     var boardTplFixed = {
@@ -1465,26 +1473,38 @@
       'Wio Terminal': 'esp32-devkit', 'BBC micro:bit V2': 'pi-pico'
     };
     boardNames.forEach(function (bn, bi) {
-      var tpl = boardTplFixed[bn] || boardTemplates[bi % boardTemplates.length];
+      var tpl = boardTplFixed[bn]; if (!tpl) return; // fail-closed: no rotated-template inheritance
       var fixedBoard = !!boardTplFixed[bn];
       (fixedBoard ? ['Dev board'] : ['Dev board', 'Module', 'DIP carrier']).forEach(function (k) {
         ['Headers soldered', 'Header kit'].forEach(function (hd) {
           var e = famEntry(tpl, 'board-' + L.slugify(bn) + '-' + L.slugify(k) + '-' + (hd === 'Headers soldered' ? 'soldered' : 'kit'),
             bn + ' — ' + k + ' (' + hd + ')', 'Microcontrollers',
             [['Board', bn], ['Form factor', k], ['Headers', hd], ['Template platform', bySlug[tpl].name]], {});
+          if (bn === 'BBC micro:bit V2') { var mbIds = ['P0','P1','P2','P3','P4','P5','P6','P7','P8','P9','P10','P11','P12','P13','P14','P15','P16','P19','P20','3V','0V']; e.pins = mbIds.map(function (id, i) { return P([id, id, boardPinType(id), id + ' edge-connector pin', Math.round(6 + i * (e.sim.w - 12) / (mbIds.length - 1)), e.sim.h - 4]); }); e.summary = 'BBC micro:bit V2 (nRF52833): 5×5 LED matrix, accelerometer, compass and Bluetooth. All user I/O is on the bottom edge connector: P0–P16, P19, P20, 3V and 0V.'; e.voltage = '3V · USB or 2×AAA pack'; }
+          if (bn === 'Wio Terminal') { e.pins = colPins(e, ['D1','D2','D3','A0','A1','A2','A3'], ['SDA','SCL','TX','RX','5V','GND']); e.summary = 'Seeed Wio Terminal: ATSAMD51P19 (120 MHz Cortex-M4) main MCU with a 2.4″ colour LCD, Wi-Fi/BLE via an ESP32-D0WD coprocessor, Grove connectors and a user header (D1–D3, A0–A3, SDA/SCL, TX/RX, 5V/GND).'; e.voltage = '3.3V logic · USB-C 5V in'; }
+          if (bn === 'ESP32-C3 SuperMini') { e.pins = colPins(e, ['5V','GND','3V3','GPIO0','GPIO1','GPIO2','GPIO3'], ['GPIO10','GPIO9','GPIO8','GPIO7','GPIO6','GPIO5','GPIO4']); e.summary = 'ESP32-C3 SuperMini keychain board: single-core RISC-V ESP32-C3 with Wi-Fi + BLE 5.0 over ~13 castellated pads (GPIO0–GPIO10 + power).'; e.voltage = '3.3V logic — NOT 5V tolerant'; }
+          if (bn === 'Seeed XIAO ESP32C3') { e.pins = colPins(e, ['TX','RX','SDA','SCL','D0','D1','D2'], ['D3','D4','D5','D6','D7','D8','D9']); e.summary = 'Seeed XIAO ESP32C3: thumb-sized ESP32-C3 board, 14 castellated pads (TX/RX, SDA/SCL, D0–D9) plus 5V/3V3/GND test pads. USB-C.'; e.voltage = '3.3V logic — NOT 5V tolerant'; }
+          if (bn === 'Seeed XIAO RP2040') { e.pins = colPins(e, ['TX','RX','SDA','SCL','D0','D1','D2'], ['D3','D4','D5','D6','D7','D8','D9','D10']); e.summary = 'Seeed XIAO RP2040: thumb-sized RP2040 board, castellated pads TX/RX, SDA/SCL (D4/D5) and D0–D10, plus 5V/3V3/GND test pads. USB-C.'; e.voltage = '3.3V logic — NOT 5V tolerant'; }
+          if (bn === 'RP2040 Zero') { e.pins = colPins(e, ['5V','GND','3V3','GP29','GP28','GP27','GP26','GP15','GP14'], ['GP0','GP1','GP2','GP3','GP4','GP5','GP6','GP7','GP8','GP9','GP10','GP11','GP12','GP13']); ['GP17','GP18','GP19','GP20','GP21','GP22','GP23','GP24','GP25','GND'].forEach(function (id, i) { e.pins.push(P([id, id, boardPinType(id), id + ' pin', Math.round(12 + i * (e.sim.w - 24) / 9), e.sim.h])); }); e.summary = 'Waveshare RP2040 Zero: castellated RP2040 module (GP0–GP29 broken out on three edges, plus BOOT/RESET buttons and a WS2812B). Photo shows the blue Zero board, not a Pico.'; e.voltage = '3.3V logic — NOT 5V tolerant'; }
+          if (bn === 'ESP32-S3 DevKitC-1') { e.pins = colPins(e, ['EN','GPIO36','GPIO34','GPIO35','GPIO32','GPIO33','GPIO26','GPIO14','GPIO12','GPIO13','GPIO21','GPIO20','GPIO19','GND','VIN'], ['GPIO43','GPIO44','GPIO38','GPIO37','GPIO42','GPIO18','GPIO17','GPIO16','GPIO15','GPIO10','GPIO9','GPIO8','GPIO7','GPIO6','3V3']); e.summary = 'ESP32-S3-DevKitC-1: official Espressif S3 board with dual USB-C (native USB on GPIO19/20, UART0 on GPIO43/44) and 2×15 breakout headers of ESP32-S3 GPIOs.'; e.voltage = '3.3V logic — NOT 5V tolerant'; }
+          if (bn === 'Feather ESP32') { e.pins = colPins(e, ['BAT','EN','USB','GPIO13','GPIO12','GPIO27','GPIO33','GPIO15','GPIO32','GPIO14','SCL','SDA'], ['RST','3V','NC','GND','A0','A1','A2','A3','A4','A5','SCK','MOSI','MISO','RX','TX','GPIO21']); e.summary = 'Adafruit Feather HUZZAH32: ESP32 Feather-format board — 12 pads west (BAT, EN, USB, GPIO13/12/27/33/15/32/14, SCL, SDA) and 16 east (RST, 3V, NC, GND, A0–A5, SCK, MOSI, MISO, RX, TX, GPIO21), Micro-B USB + JST-PH battery.'; e.voltage = '3.3V logic · USB/LiPo 3.7V in'; }
+          if (bn === 'Wemos D1 mini') { e.pins = colPins(e, ['TX','RX','A0','D0','D1','D2','D3','D4'], ['D5','D6','D7','D8','3V3','GND','5V','RST']); e.summary = 'Wemos/Lolin D1 mini: ESP8266EX on a 16-pin mini board (TX, RX, A0, D0–D8, 5V/3V3/GND/RST). Micro-USB, CH340 USB-serial.'; e.voltage = '3.3V logic · 5V USB in'; }
+          if (bn === 'Arduino Leonardo') e.summary = 'Arduino Leonardo (ATmega32U4 @ 16 MHz): Uno-format board with native USB (Micro-B) — appears as keyboard/mouse/CDC. Header labels match the Uno, plus A6–A11 analog aliases on D12/D10/D9/D8/D6/D4 and TX1/RX1 on D1/D0.';
+          if (bn === 'Adafruit Metro M4') { e.summary = 'Adafruit Metro M4 Express (SAMD51J19 @ 120 MHz): Uno-format shield-compatible headers but 3.3V logic — NOT 5V tolerant. A0 is a true DAC output; timers/pin functions differ from ATmega boards.'; e.voltage = '3.3V logic · USB-C 5V in'; }
+          if (bn === 'ATmega328P bare DIP') e.summary = 'ATmega328P in PDIP-28 DIP form — the bare Uno MCU, not a board: RESET, RXD/TXD, XTAL1/XTAL2 crystal pins, ADC0–ADC7 (A6/A7 are analog-only) and PB0–PB5 SPI/PWM pins. Needs an external 16 MHz crystal, reset circuit and 5V supply.';
           out.push(e);
         });
       });
     });
 
-    /* Sensor module variants: 30 × interface-ish (5) × supply(3) = 450, templates rotate */
-    var sensorTemplates = ['dht22', 'bme280', 'hc-sr04', 'mpu6050', 'pir-hc-sr501', 'soil-capacitive'];
+    /* Sensor module variants: per-name interface allow-lists (the blanket 5-interface × 3-supply product
+       of every sensor created ~345 pages claiming buses their pins don't implement — pruned CU batch 17). */
     var sensorNames = ['DHT11 module', 'AM2320 sensor', 'SHT31 humidity', 'BMP280 pressure', 'BME680 gas', 'CCS811 air quality', 'PMS5003 dust', 'MH-Z19 CO₂', 'DS18B20 probe', 'MAX31855 thermocouple', 'VL53L0X ToF', 'TFmini-S LiDAR', 'JSN-SR04T ultrasonic', 'MAX30102 heart-rate', 'TCS34725 color', 'PIR AM312 mini', 'Flame sensor', 'Rain board FC-37', 'Hall A3144 module', 'Vibration SW-420', 'Tilt switch module', 'Flex sensor 2.2"', 'Piezo knock sensor', 'MQ-135 air quality', 'MQ-7 CO sensor', 'Ultrasonic HC-SR05 waterproof', 'GPS NEO-M9N', 'RFID RC522 Mini', 'Heart pulse KY-039', 'Heartbeat MAX30100'];
     /* CU5: named sensors get their true core template (JSN-SR04T/VL53/TFmini previously inherited DHT22/BME280 pins+sim) */
     var sensorTplFixed = {
       'VL53L0X ToF': 'vl53l0x', 'TFmini-S LiDAR': 'tfmini-s', 'JSN-SR04T ultrasonic': 'hc-sr04', 'Ultrasonic HC-SR05 waterproof': 'hc-sr04',
       'MAX30102 heart-rate': 'max30102', 'Heartbeat MAX30100': 'max30102', 'Heart pulse KY-039': 'ky-039-pulse', 'TCS34725 color': 'tcs34725',
-      'CCS811 air quality': 'ccs811', 'PMS5003 dust': 'pms5003', 'MH-Z19 CO₂': 'mh-z19b', 'DS18B20 probe': 'ds18b20',
+      'CCS811 air quality': 'ccs811', 'PMS5003 dust': 'pms5003', 'MH-Z19 CO₂': 'mh-z19b',
       'BME680 gas': 'bme280', 'BMP280 pressure': 'bme280', 'SHT31 humidity': 'bme280', 'DHT11 module': 'dht11',
       'Flame sensor': 'flame-sensor', 'DS18B20 probe': 'ds18b20-waterproof', 'Vibration SW-420': 'sw-420-vibration',
       'Rain board FC-37': 'fc-37-rain', 'MQ-135 air quality': 'mq-2', 'MQ-7 CO sensor': 'mq-2',
@@ -1492,21 +1512,37 @@
       'AM2320 sensor': 'dht11', 'Hall A3144 module': 'a3144-hall', 'Flex sensor 2.2"': 'flex-2p2',
       'Piezo knock sensor': 'piezo-disc', 'Tilt switch module': 'sw-420-vibration', 'MAX31855 thermocouple': 'max31855'
     };
+    var sensorIfaceFixed = {
+      'DHT11 module': ['Digital'], 'AM2320 sensor': ['I2C'], 'SHT31 humidity': ['I2C'], 'BMP280 pressure': ['I2C', 'SPI'],
+      'BME680 gas': ['I2C', 'SPI'], 'CCS811 air quality': ['I2C', 'SPI'], 'PMS5003 dust': ['UART'], 'MH-Z19 CO₂': ['UART'],
+      'DS18B20 probe': ['Digital'], 'MAX31855 thermocouple': ['SPI'], 'VL53L0X ToF': ['I2C'], 'TFmini-S LiDAR': ['UART', 'I2C'],
+      'JSN-SR04T ultrasonic': ['UART', 'Digital'], 'MAX30102 heart-rate': ['I2C'], 'TCS34725 color': ['I2C'],
+      'PIR AM312 mini': ['Digital'], 'Flame sensor': ['Analog', 'Digital'], 'Rain board FC-37': ['Analog', 'Digital'],
+      'Hall A3144 module': ['Digital', 'Analog'], 'Vibration SW-420': ['Digital'], 'Tilt switch module': ['Digital', 'Analog'],
+      'Flex sensor 2.2"': ['Analog'], 'Piezo knock sensor': ['Analog'], 'MQ-135 air quality': ['Analog', 'Digital'],
+      'MQ-7 CO sensor': ['Analog', 'Digital'], 'Ultrasonic HC-SR05 waterproof': ['UART', 'Digital'], 'GPS NEO-M9N': ['UART'],
+      'RFID RC522 Mini': ['SPI'], 'Heart pulse KY-039': ['Analog'], 'Heartbeat MAX30100': ['I2C']
+    };
     sensorNames.forEach(function (sn, si) {
-      var tpl = sensorTplFixed[sn] || sensorTemplates[si % sensorTemplates.length];
+      var tpl = sensorTplFixed[sn]; if (!tpl) return; // fail-closed: no rotated-template inheritance
       ['I2C', 'SPI', 'UART', 'Analog', 'Digital'].forEach(function (iface) {
+        if (sensorIfaceFixed[sn] && sensorIfaceFixed[sn].indexOf(iface) < 0) return; // only interfaces this part really has
         ['3.3V', '5V', '3.3–5V'].forEach(function (vs) {
           var e = famEntry(tpl, 'sensor-module-' + L.slugify(sn) + '-' + iface.toLowerCase() + '-' + L.slugify(vs),
             sn + ' (' + iface + ', ' + vs + ')', 'Sensors',
             [['Module', sn], ['Interface', iface], ['Supply', vs]], {});
           if (sn === 'Hall A3144 module') e.pins = [['VCC','VCC','power','Module 3.3-5 V supply',30,88],['GND','GND','power','Ground',52,88],['DO','DO','digital','LM393 comparator output (active-LOW)',74,88],['AO','AO','analog-out','A3144 raw analogue output',96,88]].map(function (a) { return P(a); }); // KY-024 module form, not the bare TO-92S pinout
+          if (sn === 'AM2320 sensor') { e.pins = [['VCC','VCC','power','3.3-5 V supply'],['GND','GND','power','Ground'],['SCL','SCL','i2c','I2C clock (0x5C)'],['SDA','SDA','i2c','I2C data']].map(function (a, i) { return P([a[0], a[1], a[2], a[3], Math.round(e.sim.w * [0.25, 0.42, 0.58, 0.75][i]), e.sim.h - 8]); }); e.summary = 'AM2320 humidity/temperature sensor — a true I2C part (address 0x5C, capacitive polymer), not a DHT-style 1-Wire device.'; }
+          if (sn === 'JSN-SR04T ultrasonic' || sn === 'Ultrasonic HC-SR05 waterproof') { e.pins = [['VCC','VCC','power','5 V supply'],['TX','TX','uart','UART distance output (9600 baud, mm)'],['RX','RX','uart','UART trigger input / mode'],['GND','GND','power','Ground']].map(function (a, i) { return P([a[0], a[1], a[2], a[3], Math.round(e.sim.w * [0.25, 0.42, 0.58, 0.75][i]), e.sim.h - 8]); }); e.summary = 'JSN-SR04T-class waterproof ultrasonic sensor: separate sealed probe + control board. UART mode (VCC/TX/RX/GND, 9600 baud) or pulse mode — not an HC-SR04 board.'; }
+          if (sn === 'Tilt switch module') { e.pins = [['VCC','VCC','power','3.3-5 V supply',5,31],['GND','GND','power','Ground',5,44],['AO','AO','analog-out','Ball-switch contact output',5,56],['DO','DO','digital','Comparator output — sustained level while tilted',5,69]].map(function (a) { return P(a); }); e.summary = 'Tilt switch module (KY-020 class, SW-520D ball switch + LM393): DO is a sustained level for as long as the module is tilted past the ball-contact angle — not momentary shake pulses like the SW-420.'; }
+          if (sn === 'GPS NEO-M9N') { e.pins = [['VCC','VCC','power','3.3-5 V supply',38,182],['RX','RX','uart','GPS RX (38400 baud default)',62,182],['TX','TX','uart','GPS TX NMEA out',86,182],['PPS','PPS','digital','1PPS timing pulse',110,182],['GND','GND','power','Ground',140,182]].map(function (a) { return P(a); }); e.summary = 'GY-NEO-M9N multi-GNSS breakout: u-blox NEO-M9N receiver, UART at 38400 baud (changeable), PPS timing pin, ceramic patch antenna. 9600-baud NEO-6M settings do not apply.'; }
+          if (sn === 'BME680 gas') { e.pins = [['VCC','VCC','power','3.3-5 V supply via regulator',0,16],['GND','GND','power','Ground',0,36],['SCL','SCL','i2c','I2C clock (0x76/0x77)',0,56],['SDA','SDA','i2c','I2C data',0,76],['CS','CS','spi','SPI chip select (SPI mode)',0,94],['SDO','SDO','spi','SPI data out / I2C address select',0,108]].map(function (a) { return P(a); }); }
           out.push(e);
         });
       });
     });
 
-    /* Actuator/display module variants: 16 × 3 = 48 templates rotate */
-    var actTemplates = ['sg90-servo', 'oled-ssd1306', 'lcd-16x2', 'buzzer-active', 'relay-1ch', 'ws2812b'];
+    /* Actuator/display module variants: explicit templates only (fail-closed, batch 17) */
     var actNames = ['MG996R servo', 'SG90 360° continuous servo', 'WS2811 strip 5m', 'TM1637 4-digit display', 'MAX7219 dot matrix', 'ST7735 1.8" TFT', 'ILI9341 2.8" TFT touch', 'SSD1309 OLED 128×64', 'SH1106 OLED', '16×2 LCD parallel (HD44780)', '20×4 LCD I2C', '28BYJ-48 + ULN2003 kit', 'L293D module', 'TB6612FNG driver', '5V solenoid JF-0530', 'Vibration coin motor'];
     /* Explicit templates (CU batch7: rotation gave SG90-360 OLED pins, TM1637 buzzer pins, etc.) */
     var actTplFixed = {
@@ -1519,7 +1555,7 @@
       'TB6612FNG driver': 'tb6612fng', '5V solenoid JF-0530': 'dc-motor', 'Vibration coin motor': 'dc-motor'
     };
     actNames.forEach(function (an, ai) {
-      var tpl = actTplFixed[an] || actTemplates[ai % actTemplates.length];
+      var tpl = actTplFixed[an]; if (!tpl) return; // fail-closed: no rotated-template inheritance
       ['Standard', 'High-torque', 'Low-voltage'].forEach(function (v) {
         if (/WS2811 strip/.test(an) && v !== 'Standard') return; // servo adjectives on a strip are meaningless (CU LED audit)
         var ea = famEntry(tpl, 'actuator-module-' + L.slugify(an) + '-' + v.toLowerCase().replace('-', ''),
@@ -1534,7 +1570,8 @@
         }
         if (/ST7735/.test(an)) ea.pins = [['LED','LED','power','Backlight enable'],['SCK','SCK','spi','SPI clock'],['SDA','SDA','spi','SPI MOSI data'],['DC','DC','digital','Data/command'],['RST','RST','digital','Reset'],['CS','CS','spi','SPI chip select'],['GND','GND','power','Ground'],['VCC','VCC','power','3.3-5 V supply']].map(function (a) { return P(a); });
         if (/ILI9341/.test(an)) ea.pins = [['VCC','VCC','power','3.3 V supply'],['GND','GND','power','Ground'],['CS','CS','spi','Display SPI CS'],['RST','RST','digital','Reset'],['DC','DC','digital','Data/command'],['MOSI','MOSI','spi','Display MOSI'],['SCK','SCK','spi','Display SCK'],['LED','LED','power','Backlight'],['MISO','MISO','spi','Display MISO'],['T_CLK','T_CLK','spi','Touch SCK'],['T_CS','T_CS','spi','Touch CS'],['T_DI','T_DI','spi','Touch MOSI'],['T_DO','T_DO','spi','Touch MISO'],['PEN','PEN','digital','Touch interrupt']].map(function (a) { return P(a); });
-        if (/LCD parallel/.test(an)) ea.pins = ['VSS','VDD','V0','RS','RW','E','D0','D1','D2','D3','D4','D5','D6','D7','A','K'].map(function (id, i2) { return P([id, id, id === 'VSS' || id === 'VDD' || id === 'A' || id === 'K' ? 'power' : 'digital', 'HD44780 parallel pin ' + id, 36 + i2 * 11, 6]); });
+        if (/LCD parallel/.test(an)) ea.pins = ['VSS','VDD','V0','RS','RW','E','D0','D1','D2','D3','D4','D5','D6','D7','A','K'].map(function (id, i2) { return P([id, id, id === 'VSS' || id === 'VDD' || id === 'A' || id === 'K' ? 'power' : 'digital', 'HD44780 parallel pin ' + id, 24 + i2 * 8, 4]); }); // fractions match the 16-pin top header art
+        if (/solenoid|coin/i.test(an)) ea.pins = ea.pins.map(function (pp) { return P([pp.id, pp.id === 'M+' ? '+' : pp.id === 'M-' ? '−' : pp.name, pp.type, pp.desc, pp.pos[0], pp.pos[1]]); }); // coil terminals are +/−, not a motor M+/M−
         if (/L293D module/.test(an)) ea.pins = [['EN1','EN1','pwm','Enable motor A (jumper/PWM)',30,166],['IN1','IN1','digital','Input 1',48,166],['IN2','IN2','digital','Input 2',66,166],['IN3','IN3','digital','Input 3',84,166],['IN4','IN4','digital','Input 4',102,166],['EN2','EN2','pwm','Enable motor B',120,166],['VCC','VCC','power','Logic 5 V',138,166],['GND','GND','power','Ground',156,166],['M1A','M1A','power','Motor A out 1',8,40],['M1B','M1B','power','Motor A out 2',8,64],['M2A','M2A','power','Motor B out 1',162,40],['M2B','M2B','power','Motor B out 2',162,64]].map(function (a) { return P(a); });
         out.push(ea);
       });
@@ -1800,6 +1837,8 @@
           // TFTs have no core entry yet — override pins so poster/Studio don't inherit the OLED I2C row
           if (/ST7735/.test(dp[0])) ed.pins = [['LED','LED','power','Backlight enable'],['SCK','SCK','spi','SPI clock'],['SDA','SDA','spi','SPI MOSI data'],['DC','DC','digital','Data/command'],['RST','RST','digital','Reset'],['CS','CS','spi','SPI chip select'],['GND','GND','power','Ground'],['VCC','VCC','power','3.3-5 V supply']].map(function (a) { return P(a); });
           if (/ILI9341/.test(dp[0])) ed.pins = [['VCC','VCC','power','3.3 V supply'],['GND','GND','power','Ground'],['CS','CS','spi','Display SPI CS'],['RST','RST','digital','Reset'],['DC','DC','digital','Data/command'],['MOSI','MOSI','spi','Display MOSI'],['SCK','SCK','spi','Display SCK'],['LED','LED','power','Backlight'],['MISO','MISO','spi','Display MISO'],['T_CLK','T_CLK','spi','Touch SCK'],['T_CS','T_CS','spi','Touch CS'],['T_DI','T_DI','spi','Touch MOSI'],['T_DO','T_DO','spi','Touch MISO'],['PEN','PEN','digital','Touch interrupt']].map(function (a) { return P(a); });
+          if (iface === 'SPI' && /OLED/.test(dp[0])) ed.pins = [['GND','GND','power','Ground',21,10],['VCC','VCC','power','3.3-5 V supply',43,10],['CS','CS','spi','SPI chip select',64,10],['DC','DC','digital','Data/command',85,10],['RES','RES','digital','Reset',106,10],['SCK','SCK','spi','SPI clock',128,10],['SDA','SDA','spi','SPI MOSI data',149,10]].map(function (a) { return P(a); }); // 7-pin SPI form — never the inherited 4-pin I2C list
+          if (iface === 'Parallel') ed.pins = ['VSS','VDD','V0','RS','RW','E','D0','D1','D2','D3','D4','D5','D6','D7','A','K'].map(function (id, i2) { return P([id, id, id === 'VSS' || id === 'VDD' || id === 'A' || id === 'K' ? 'power' : 'digital', 'HD44780 parallel pin ' + id, 24 + i2 * 8, 4]); }); // bare parallel LCD: 16-pin top header, never the I2C backpack pins
           out.push(ed);
         });
       });
@@ -1812,6 +1851,7 @@
             [['Motor', mo[0]], ['Supply', vs], ['Variant', v]], {});
           // NEMA17 is BIPOLAR (A+/A-/B+/B-) — never the 28BYJ unipolar ULN2003 pin set it inherited by template rotation
           if (/NEMA17/.test(mo[0])) em.pins = [['A+','A+','power','Coil A +',70,162],['A-','A-','power','Coil A −',78,162],['B+','B+','power','Coil B +',86,162],['B-','B-','power','Coil B −',94,162]].map(function (a) { return P(a); });
+          if (/coin/i.test(mo[0])) em.pins = em.pins.map(function (pp) { return P([pp.id, pp.id === 'M+' ? '+' : pp.id === 'M-' ? '−' : pp.name, pp.type, pp.desc, pp.pos[0], pp.pos[1]]); }); // coin motor coil leads are +/−
           out.push(em);
         });
       });

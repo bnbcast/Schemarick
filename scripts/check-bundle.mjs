@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { join } from 'node:path';
-const FAIL = { jsGzip: 285000, cssGzip: 19500, totalRaw: 1070000 }; // raised 2026-12: Studio checkpoints & context menu + Projects Workbench + Learn Curriculum redesign; +CU wave: 5 new core boards (R4 WiFi/Minima, Mega, Pico W/2) with full correct pin arrays + poster proportional-dot rendering; +CU batches 2-7: dedicated art branches per module family (servo/stepper/relay/radios/displays/power/breadboard) + 12 more core entries (ESP-01, HC-06, Teensy, DFPlayer, LM2596, solar, MAX31855, flame, DS18B20-probe, RGB LED, passive buzzer); +CU batches 8-10: photo-style 3/4 redraws (servo/NEMA17/28BYJ), relay-2ch/4ch cores, per-device opamp/logic pin tables
+const FAIL = { jsGzip: 288000, cssGzip: 19500, totalRaw: 1085000 }; // +CU batches 17-18: per-variant pin overrides (boards/sensors), RP2040-Zero branch, actuator redraws (solenoid/blower/TB6612) // raised 2026-12: Studio checkpoints & context menu + Projects Workbench + Learn Curriculum redesign; +CU wave: 5 new core boards (R4 WiFi/Minima, Mega, Pico W/2) with full correct pin arrays + poster proportional-dot rendering; +CU batches 2-7: dedicated art branches per module family (servo/stepper/relay/radios/displays/power/breadboard) + 12 more core entries (ESP-01, HC-06, Teensy, DFPlayer, LM2596, solar, MAX31855, flame, DS18B20-probe, RGB LED, passive buzzer); +CU batches 8-10: photo-style 3/4 redraws (servo/NEMA17/28BYJ), relay-2ch/4ch cores, per-device opamp/logic pin tables
 function walk(d) {
   return readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]);
 }

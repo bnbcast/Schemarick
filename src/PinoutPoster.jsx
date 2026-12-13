@@ -230,8 +230,9 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
       return d.reduce((a, b) => (b[1] < a[1] ? b : a))[0];
     };
     const edgesUsed = withPos.length >= 4 ? new Set(withPos.map(edgeOf)) : new Set();
-    const isMixedEdgePart = !axial && !isServoRight && withPos.length >= 4 && (
-      /^(l298n-module|relay-1ch|relay-2ch|relay-4ch|relay-module-|tfmini-s|rfid-rc522|sensor-module-(tfmini|rfid))/.test(slug) || edgesUsed.size >= 3);
+    const isMixedEdgePart = !axial && !isServoRight && ((withPos.length >= 4 && (
+      /^(l298n-module|relay-1ch|relay-2ch|relay-4ch|relay-module-|tfmini-s|rfid-rc522|sensor-module-(tfmini|rfid)|oled-ssd1306|display-module-[^/]*oled|actuator-module-[^/]*oled|sensor-module-[^/]*oled|lcd-16x2|display-module-[^/]*lcd|actuator-module-[^/]*lcd|arduino-nano|gps-neo6m|sensor-module-gps|max31855|sensor-module-max31855)/.test(slug) || edgesUsed.size >= 3))
+      || (withPos.length >= 3 && /^(a3144-hall|sw-420-vibration|sensor-module-(vibration|tilt))/.test(slug)));
     if (isMixedEdgePart) {
       const nat = hardwareNativeSize(c);
       const scaleH = Math.min(230, Math.max(160, nat.h * 1.18));
