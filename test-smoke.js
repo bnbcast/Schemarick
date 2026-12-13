@@ -281,7 +281,7 @@ t('pinTagOf: poster function tags', () => {
 });
 /* --- Studio sim core (src/studio-sim.js, CK extraction) --- */
 const SIM = require('./src/studio-sim.js');
-function simWire(st, a, pin, b, pin2) { st.wires.push({ a: { inst: a.id, pin }, b: { inst: b.id, pin: pin2 } }); }
+function simWire(st, a, pin, b, pin2) { st.wires.push({ a: { inst: a.id, pin }, b: { inst: b.id, pin: pin2 } }); SIM.invalidateTopology(st); }
 t('studio-sim CK1: blink LED voltages', () => {
   const st = SIM.createState();
   const uno = SIM.newInstance(st, 'arduino-uno', 40, 70, { mode: 'blink' }, 'uno', 0);
@@ -479,6 +479,7 @@ t('studio-sim CK4: breadboard strip conduction + centre gap', () => {
   assert.equal(st.nets.netOf(bb.id, 'a17'), st.nets.netOf(bb.id, 'e17'), 'a17-e17 same strip');
   assert.ok(Math.abs(SIM.voltsOf(st, 'led1', 'A') - 2.61) < 0.01, 'LED anode via strip ' + SIM.voltsOf(st, 'led1', 'A'));
   st.wires[1] = { a: { inst: bb.id, pin: 'f17' }, b: { inst: r1.id, pin: '1' } }; // across centre gap
+  SIM.invalidateTopology(st); // same-length endpoint edit must bust the nets cache
   SIM.tick(st, false, {});
   assert.notEqual(st.nets.netOf(bb.id, 'e17'), st.nets.netOf(bb.id, 'f17'));
   assert.equal(SIM.voltsOf(st, 'led1', 'A'), 0, 'across gap: LED branch pulls A to GND, no longer 2.61');

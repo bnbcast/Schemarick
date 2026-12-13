@@ -52,7 +52,7 @@
     return def;
   }
   function createState() {
-    return { instances: [], wires: [], selected: null, selWire: null, pendingPin: null, running: false, simMs: 0, serial: [], plot: [], counter: 0, autoscroll: true, timer: null, code: '', codeTitle: '', warnings: [], presetId: '', short: false, nets: null, mouseXY: null, cam: { x: 0, y: 0, k: 1 }, snap: true, sketchError: '', loadWarnings: [], _prevPinVolts: null, _runner: null, _runnerSrc: undefined, _serBuf: '', _sketchErrShown: false, _sketchT0: 0, sketchStopped: false, _sketchCtx: null, _loadSig: null };
+    return { instances: [], wires: [], selected: null, selWire: null, pendingPin: null, running: false, simMs: 0, serial: [], plot: [], counter: 0, autoscroll: true, timer: null, code: '', codeTitle: '', warnings: [], presetId: '', short: false, nets: null, _topoVer: 0, _netsVer: -1, mouseXY: null, cam: { x: 0, y: 0, k: 1 }, snap: true, sketchError: '', loadWarnings: [], _prevPinVolts: null, _runner: null, _runnerSrc: undefined, _serBuf: '', _sketchErrShown: false, _sketchT0: 0, sketchStopped: false, _sketchCtx: null, _loadSig: null };
   }
   function findInst(st, id) { return st.instances.find(function (i) { return i.id === id; }); }
   function instByK(st, k) { return st.instances.find(function (i) { return i.k === k; }) || null; }
@@ -103,11 +103,18 @@ function newInstance(st, slug, x, y, params, k, rot) {
     if (params) Object.keys(params).forEach((key) => { p[key] = params[key]; });
     if (p.ohms != null && def.c.sim && def.c.sim.behavior === 'potentiometer') { if (!params || params.totalOhms == null || params.totalOhms === 10000) p.totalOhms = p.ohms; delete p.ohms; } // heal pre-fix ohms-keyed pot saves into canonical totalOhms (genuine slider drags respected)
     const inst = { id: 'i' + st.counter, k: k || ('part' + st.counter), slug, x, y, rot: [0, 90, 180, 270].includes(rot) ? rot : 0, params: p, state: {} };
-    st.instances.push(inst);
+    st.instances.push(inst); invalidateTopology(st);
     return inst;
   }
   
+function invalidateTopology(st) { st._topoVer = (st._topoVer || 0) + 1; } // bump at every wire/instance topology funnel (Studio.jsx + newInstance)
 function buildNets(st) {
+  if (st.nets && st._netsVer === (st._topoVer || 0)) return st.nets; // cached: topology unchanged since last build
+  const nets = buildNetsFresh(st);
+  st.nets = nets; st._netsVer = st._topoVer || 0;
+  return nets;
+}
+function buildNetsFresh(st) {
     const parent = new Map();
     function find(x) { while (parent.get(x) !== x) { parent.set(x, parent.get(parent.get(x))); x = parent.get(x); } return x; }
     function ensure(x) { if (!parent.has(x)) parent.set(x, x); }
@@ -126,10 +133,10 @@ function buildNets(st) {
     });
     const nets = new Map();
     parent.forEach((v, key) => { const r = find(key); if (!nets.has(r)) nets.set(r, []); nets.get(r).push(key); });
-    const netIndex = new Map(); const list = [];
-    nets.forEach((pins, root) => { netIndex.set(root, list.length); list.push({ pins, volts: null }); });
-    function netOf(instId, pin) { const k = instId + ':' + pin; if (!parent.has(k)) return -1; return netIndex.get(find(k)); }
-    return { list, netOf };
+    const pinIdx = new Map(); const list = [];
+    nets.forEach((pins) => { const idx = list.length; pins.forEach((k) => pinIdx.set(k, idx)); list.push({ pins, volts: null }); });
+    function netOf(instId, pin) { const v = pinIdx.get(instId + ':' + pin); return v === undefined ? -1 : v; } // flat map: one concat + one get (was union-find walk per lookup)
+    return { list, netOf, pinIdx };
   }
   function solvePass(st, fixedByNet, extraEdges) {
     const nets = st.nets;
@@ -676,7 +683,7 @@ function buildNets(st) {
     // BQ P0-1(b): snapshot final volts per pin for next tick's phase-2 reads.
     try {
       const snap = {};
-      st.instances.forEach((inst) => compDef(inst.slug).pins.forEach((p) => { snap[inst.id + ':' + p.id] = netVolts(inst.id, p.id); }));
+      nets.list.forEach((net) => { const v = net.volts; net.pins.forEach((k) => { snap[k] = v; }); }); // iterate grouped nets (was P x netOf)
       st._prevPinVolts = snap;
     } catch (e) {}
     st.instances.forEach((inst) => {
@@ -779,7 +786,7 @@ function buildNets(st) {
   
   return {
     createState: createState, compDef: compDef, instById: findInst, instByK: instByK, rolePin: rolePin,
-    buildNets: buildNets, solvePass: solvePass, sketchApi: sketchApi, tick: tick, logLine: logLine,
+    buildNets: buildNets, invalidateTopology: invalidateTopology, solvePass: solvePass, sketchApi: sketchApi, tick: tick, logLine: logLine,
     newInstance: newInstance, voltsOf: voltsOf, ROLES: ROLES, ROLE_RAIL: ROLE_RAIL, bySlug: bySlug
   };
 });

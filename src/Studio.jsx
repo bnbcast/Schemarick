@@ -210,7 +210,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     instances: [], wires: [], selected: null, selIds: new Set(), selWire: null, pendingPin: null, pendingWaypoints: [], // selIds = multi-selection set (selected mirrors it when size===1)
     running: false, simMs: 0, serial: [], plot: [], counter: 0, autoscroll: true,
     timer: null, code: '', codeTitle: '', warnings: [], presetId: '', short: false,
-    nets: null, mouseXY: null, cam: { x: 0, y: 0, k: 1 }, snap: true, toolMode: 'select'
+    nets: null, _topoVer: 0, _netsVer: -1, mouseXY: null, cam: { x: 0, y: 0, k: 1 }, snap: true, toolMode: 'select'
   });
   const svgRef = useRef(null);
   const canvasWrapRef = useRef(null);
@@ -546,12 +546,12 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     (def.c.sim.controls || []).forEach((ctl) => { if (p[ctl.id] == null) p[ctl.id] = ctl.def; });
     if (params) Object.keys(params).forEach((key) => { p[key] = params[key]; });
     const inst = { id: 'i' + S.current.counter, k: k || ('part' + S.current.counter), slug, x, y, rot: [0, 90, 180, 270].includes(rot) ? rot : 0, params: p, state: {} };
-    S.current.instances.push(inst);
+    S.current.instances.push(inst); SIM.invalidateTopology(S.current);
     return inst;
   }
   function loadPreset(preset) {
     const st = S.current;
-    st.instances = []; st.wires = []; st.selected = null; st.selWire = null; st.selIds = new Set(); st.pendingPin = null; st.pendingWaypoints = [];
+    st.instances = []; st.wires = []; st.selected = null; st.selWire = null; st.selIds = new Set(); st.pendingPin = null; st.pendingWaypoints = []; SIM.invalidateTopology(st);
     st.serial = []; st.plot = []; st.simMs = 0; st.presetId = preset.id; st.short = false;
     st._runner = null; st._runnerSrc = undefined; st._sketchErrShown = false; st._serBuf = ''; st.sketchStopped = false; st._sketchT0 = 0; st._prevPinVolts = null;
     const idmap = {};
@@ -602,7 +602,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       onToast('Circuit file is too large or malformed (' + sourceLabel + ').');
       return false;
     }
-    st.instances = []; st.wires = []; st.counter = 0; st.simMs = 0; st.serial = []; st.plot = []; st.selWire = null; st.selIds = new Set(); st.pendingPin = null; st.pendingWaypoints = [];
+    st.instances = []; st.wires = []; st.counter = 0; st.simMs = 0; st.serial = []; st.plot = []; st.selWire = null; st.selIds = new Set(); st.pendingPin = null; st.pendingWaypoints = []; SIM.invalidateTopology(st);
     st.selected = null; st.nets = null; st.warnings = []; st.short = false;
     st._runner = null; st._runnerSrc = undefined; st._sketchErrShown = false; st._serBuf = ''; st.sketchStopped = false; st._sketchT0 = 0; st._prevPinVolts = null;
     setSketchErr('');
@@ -626,7 +626,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       if (pinOK(ia, a.pin) && pinOK(ib, b.pin)) {
         const wireObj = { a: { inst: ia.id, pin: a.pin }, b: { inst: ib.id, pin: b.pin }, color: wCol };
         if (wps.length) wireObj.waypoints = wps;
-        st.wires.push(wireObj);
+        st.wires.push(wireObj); SIM.invalidateTopology(st);
       }
     });
     let restoredSketch = null;
@@ -1822,7 +1822,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const st = S.current;
     if (wi == null || !st.wires[wi]) return;
     pushUndo();
-    st.wires.splice(wi, 1);
+    st.wires.splice(wi, 1); SIM.invalidateTopology(st);
     if (st.selWire === wi) st.selWire = null;
     else if (st.selWire != null && st.selWire > wi) st.selWire--;
     tick(false); setBump((b) => b + 1); onToast('Wire deleted — ⌘Z to undo.');
@@ -1832,7 +1832,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (!instById(id)) return;
     pushUndo();
     st.instances = st.instances.filter((i) => i.id !== id);
-    st.wires = st.wires.filter((w) => w.a.inst !== id && w.b.inst !== id);
+    st.wires = st.wires.filter((w) => w.a.inst !== id && w.b.inst !== id); SIM.invalidateTopology(st);
     if (st.selected === id) { st.selected = null; st.selIds = new Set(); setSelectedId(null); setSelectedIds([]); }
     if (st.pendingPin && st.pendingPin.inst === id) { st.pendingPin = null; st.pendingWaypoints = []; }
     st.selWire = null;
@@ -1845,7 +1845,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     pushUndo(); // exactly ONE snapshot — one Ctrl+Z restores everything
     const wBefore = st.wires.length;
     st.instances = st.instances.filter((i) => !set.has(i.id));
-    st.wires = st.wires.filter((w) => !set.has(w.a.inst) && !set.has(w.b.inst));
+    st.wires = st.wires.filter((w) => !set.has(w.a.inst) && !set.has(w.b.inst)); SIM.invalidateTopology(st);
     if (st.pendingPin && set.has(st.pendingPin.inst)) { st.pendingPin = null; st.pendingWaypoints = []; }
     st.selWire = null;
     clearSelection();
@@ -1864,7 +1864,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const next = st.wires.filter((w) => w.a.inst !== id && w.b.inst !== id);
     if (next.length === before) { onToast('No wires attached to this part.'); return; }
     pushUndo();
-    st.wires = next; st.selWire = null;
+    st.wires = next; st.selWire = null; SIM.invalidateTopology(st);
     tick(false); setBump((b) => b + 1);
     onToast(`Disconnected ${before - next.length} wire${before - next.length === 1 ? '' : 's'}.`);
   }
@@ -1874,7 +1874,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const next = st.wires.filter((w) => !((w.a.inst === instId && w.a.pin === pinId) || (w.b.inst === instId && w.b.pin === pinId)));
     if (next.length === before) return;
     pushUndo();
-    st.wires = next; st.selWire = null;
+    st.wires = next; st.selWire = null; SIM.invalidateTopology(st);
     tick(false); setBump((b) => b + 1);
     onToast(`Removed ${before - next.length} wire${before - next.length === 1 ? '' : 's'} from pin.`);
   }
@@ -1904,7 +1904,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     pushUndo();
     const wireObj = { a: A, b: B, color: activeWireColorRef.current || '#30D158' };
     if (waypoints && waypoints.length) wireObj.waypoints = waypoints.map((p) => [Math.round(p[0]), Math.round(p[1])]);
-    st.wires.push(wireObj);
+    st.wires.push(wireObj); SIM.invalidateTopology(st);
     try { evaluateTutor(); } catch (e) {}
     return null;
   }
@@ -2259,7 +2259,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   function clearBlankCanvas() {
     pushUndo(); stopSim();
     const st2 = S.current;
-    st2.instances = []; st2.wires = []; st2.selected = null; st2.selIds = new Set(); st2.selWire = null; st2.pendingPin = null; st2.pendingWaypoints = [];
+    st2.instances = []; st2.wires = []; st2.selected = null; st2.selIds = new Set(); st2.selWire = null; st2.pendingPin = null; st2.pendingWaypoints = []; SIM.invalidateTopology(st2);
     st2.serial = []; st2.plot = []; st2.simMs = 0; st2.warnings = []; st2.short = false;
     setSelectedId(null); tick(false); setBump((b) => b + 1);
     onToast('New blank canvas ready — drag parts from Library.');
@@ -2289,7 +2289,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const id = selInst.id;
     pushUndo();
     S.current.instances = S.current.instances.filter((i) => i.id !== id);
-    S.current.wires = S.current.wires.filter((w) => w.a.inst !== id && w.b.inst !== id);
+    S.current.wires = S.current.wires.filter((w) => w.a.inst !== id && w.b.inst !== id); SIM.invalidateTopology(S.current);
     S.current.selected = null; S.current.selIds = new Set(); setSelectedId(null); setSelectedIds([]);
     tick(false); onToast('Part deleted — ⌘Z to undo.');
   }
@@ -2302,7 +2302,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   function deleteSelectedWire() {
     if (st.selWire == null || !st.wires[st.selWire]) return;
     pushUndo();
-    S.current.wires.splice(st.selWire, 1); st.selWire = null;
+    S.current.wires.splice(st.selWire, 1); st.selWire = null; SIM.invalidateTopology(S.current);
     tick(false); setBump((b) => b + 1); onToast('Wire deleted — ⌘Z to undo.');
   }
 
@@ -2780,7 +2780,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 <button role="menuitem" className="danger" onClick={() => {
                   setFileMenuOpen(false);
                   if (!S.current.wires.length) { onToast('No wires to clear.'); return; }
-                  pushUndo(); S.current.wires = []; S.current.selWire = null; S.current.pendingPin = null; S.current.pendingWaypoints = [];
+                  pushUndo(); S.current.wires = []; S.current.selWire = null; SIM.invalidateTopology(S.current); S.current.pendingPin = null; S.current.pendingWaypoints = [];
                   tick(false); setBump((b) => b + 1); onToast('All wires cleared — ⌘Z to undo.');
                 }}><Icon name="trash" size={13} /> Clear All Wires</button>
               </div>
@@ -3230,7 +3230,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                     <>
                       <div className="ctx-menu-div" />
                       <button type="button" role="menuitem" className="ctx-menu-item danger" onClick={() => runCtx(() => {
-                        pushUndo(); S.current.wires = []; S.current.selWire = null; S.current.pendingPin = null; S.current.pendingWaypoints = [];
+                        pushUndo(); S.current.wires = []; S.current.selWire = null; SIM.invalidateTopology(S.current); S.current.pendingPin = null; S.current.pendingWaypoints = [];
                         tick(false); setBump((b) => b + 1); onToast('All wires cleared — ⌘Z to undo.');
                       })}>
                         <Icon name="trash" size={13} /><span>Clear All Wires ({st.wires.length})</span>
