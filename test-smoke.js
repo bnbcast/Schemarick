@@ -364,6 +364,43 @@ t('studio-sim CK10: ESP32-S3 sketch (LED_BUILTIN + bitwise) drives GPIO21 at 3.3
   assert.ok(v != null && v > 3, 'GPIO21 high at 3.3V rail, got ' + v);
   assert.ok(/(^|\n).*31/.test(st.serial.join('\n')), 'bitwise result 31: ' + st.serial.join('|'));
 });
+t('studio-sim CK11: BSS138 level shifter translates Uno 5V logic to battery rail', () => {
+  const st = SIM.createState();
+  const code = 'void setup() { pinMode(9, OUTPUT); } void loop() { digitalWrite(9, HIGH); delay(10); }';
+  const uno = SIM.newInstance(st, 'arduino-uno', 40, 70, { mode: 'sketch', sketchSource: code }, 'uno', 0);
+  const bat = SIM.newInstance(st, 'cell-18650', 420, 70, { chargePct: 100 }, 'bat', 0);
+  const ls = SIM.newInstance(st, 'bss138-level-shifter', 220, 240, {}, 'ls', 0);
+  simWire(st, uno, '5V', ls, 'LVB'); simWire(st, uno, 'GND', ls, 'GNDB');
+  simWire(st, bat, '+', ls, 'HVB'); simWire(st, bat, '-', ls, 'GNDH');
+  simWire(st, uno, 'D9', ls, 'LV1');
+  for (let i = 0; i < 5; i++) SIM.tick(st, true, {});
+  const hv = SIM.voltsOf(st, 'ls', 'HV1');
+  assert.ok(hv != null && hv > 3.9 && hv < 4.4, 'HV1 driven to HV rail ~4.2V, got ' + hv);
+});
+t('studio-sim CK12: AMS1117-3.3 module regulates battery input (dropout below 4.4V in)', () => {
+  const st = SIM.createState();
+  const bat = SIM.newInstance(st, 'cell-18650', 60, 70, { chargePct: 100 }, 'bat', 0);
+  const reg = SIM.newInstance(st, 'ams1117-33-module', 320, 70, {}, 'reg', 0);
+  simWire(st, bat, '+', reg, 'VIN'); simWire(st, bat, '-', reg, 'GND');
+  for (let i = 0; i < 3; i++) SIM.tick(st, true, {});
+  const v = SIM.voltsOf(st, 'reg', 'VOUT');
+  assert.ok(v != null && v > 2.9 && v < 3.35, 'VOUT ~3.1V (4.2V in minus dropout), got ' + v);
+});
+t('studio-sim CK13: VS1838B idles OUT at rail + batch-29 catalog clones', () => {
+  const st = SIM.createState();
+  const bat = SIM.newInstance(st, 'cell-18650', 60, 70, { chargePct: 100 }, 'bat', 0);
+  const ir = SIM.newInstance(st, 'vs1838b-ir-receiver', 320, 70, {}, 'ir', 0);
+  simWire(st, bat, '+', ir, 'VCC'); simWire(st, bat, '-', ir, 'GND');
+  for (let i = 0; i < 3; i++) SIM.tick(st, true, {});
+  const v = SIM.voltsOf(st, 'ir', 'OUT');
+  assert.ok(v != null && v > 3.9, 'OUT idles at rail ~4.2V, got ' + v);
+  const bySlug = (s) => D.CORE.find((c) => c.slug === s);
+  assert.equal(bySlug('pi-pico-2-w').pins.length, 40, 'pico2w pins cloned');
+  assert.equal(bySlug('arduino-nano-every').pins.length, 30, 'nano-every pins cloned');
+  assert.deepEqual(bySlug('vl53l4cd').pins.map((p) => p.id), bySlug('vl53l0x').pins.map((p) => p.id));
+  assert.equal(bySlug('bss138-level-shifter').pins.length, 12);
+  assert.ok(!bySlug('arduino-nano').aliases.includes('nano every'), 'classic nano alias removed');
+});
 t('studio-sim CK2: INPUT_PULLUP button template', () => {
   const st = SIM.createState();
   const code = 'void setup(){ pinMode(2, INPUT_PULLUP); pinMode(9, OUTPUT); } void loop(){ int pressed = digitalRead(2) == LOW; digitalWrite(9, pressed); delay(20); }';

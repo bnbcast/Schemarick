@@ -21,11 +21,13 @@
   var ROLES = {
     'arduino-uno': { a0: 'A0', a1: 'A1', d2: 'D2', d5: 'D5', d6: 'D6', d7: 'D7', d8: 'D8', d9: 'D9', d10: 'D10', d11: 'D11', d13: 'D13', sda: 'A4', scl: 'A5' },
     'arduino-nano': { a0: 'A0', a1: 'A1', d2: 'D2', d3: 'D3', d5: 'D5', d6: 'D6', d9: 'D9', d10: 'D10', d11: 'D11', d13: 'D13', sda: 'A4', scl: 'A5' },
+    'arduino-nano-every': { a0: 'A0', a1: 'A1', d2: 'D2', d3: 'D3', d5: 'D5', d6: 'D6', d9: 'D9', d10: 'D10', d11: 'D11', d13: 'D13', sda: 'A4', scl: 'A5' },
     'esp32-devkit': { a0: 'GPIO32', d2: 'GPIO4', d5: 'GPIO18', d6: 'GPIO19', d7: 'GPIO21', d8: 'GPIO22', d9: 'GPIO23', d10: 'GPIO13', d11: 'GPIO14', d13: 'GPIO2', sda: 'GPIO21', scl: 'GPIO22' },
     'nodemcu-esp8266': { a0: 'A0', d2: 'D2', d5: 'D5', d6: 'D6', d7: 'D7', d8: 'D8', d13: 'D4', sda: 'D2', scl: 'D1' },
     'pi-pico': { a0: 'GP26', d2: 'GP0', d5: 'GP14', d6: 'GP15', d7: 'GP16', sda: 'GP4', scl: 'GP5' },
     'pi-pico-w': { a0: 'GP26', d2: 'GP0', d5: 'GP14', d6: 'GP15', d7: 'GP16', sda: 'GP4', scl: 'GP5' },
     'pi-pico-2': { a0: 'GP26', d2: 'GP0', d5: 'GP14', d6: 'GP15', d7: 'GP16', sda: 'GP4', scl: 'GP5' },
+    'pi-pico-2-w': { a0: 'GP26', d2: 'GP0', d5: 'GP14', d6: 'GP15', d7: 'GP16', sda: 'GP4', scl: 'GP5' },
     'arduino-uno-r4-wifi': { a0: 'A0', a1: 'A1', d2: 'D2', d5: 'D5', d6: 'D6', d7: 'D7', d8: 'D8', d9: 'D9', d10: 'D10', d11: 'D11', d13: 'D13', sda: 'A4', scl: 'A5' },
     'arduino-uno-r4-minima': { a0: 'A0', a1: 'A1', d2: 'D2', d5: 'D5', d6: 'D6', d7: 'D7', d8: 'D8', d9: 'D9', d10: 'D10', d11: 'D11', d13: 'D13', sda: 'A4', scl: 'A5' },
     'arduino-mega-2560': { a0: 'A0', a1: 'A1', d2: 'D2', d9: 'D9', d10: 'D10', d13: 'D13', sda: 'SDA', scl: 'SCL' },
@@ -38,7 +40,7 @@
     'esp32-cam': { a0: 'GPIO14', d2: 'GPIO2', d13: 'GPIO13', sda: 'GPIO21' },
     'esp-01': { d1: 'TXD', d0: 'RXD', d2: 'GPIO2' }
   };
-  var ROLE_RAIL = { 'esp32-devkit': 3.3, 'nodemcu-esp8266': 3.3, 'pi-pico': 3.3, 'pi-pico-w': 3.3, 'pi-pico-2': 3.3, 'teensy-40': 3.3, 'stm32-bluepill': 3.3, 'esp32-s3-devkitc': 3.3, 'bbc-microbit': 3.3, 'esp32-c3-supermini': 3.3, 'seeed-xiao-rp2040': 3.3, 'esp32-cam': 3.3, 'esp-01': 3.3 };
+  var ROLE_RAIL = { 'esp32-devkit': 3.3, 'nodemcu-esp8266': 3.3, 'pi-pico': 3.3, 'pi-pico-w': 3.3, 'pi-pico-2': 3.3, 'pi-pico-2-w': 3.3, 'teensy-40': 3.3, 'stm32-bluepill': 3.3, 'esp32-s3-devkitc': 3.3, 'bbc-microbit': 3.3, 'esp32-c3-supermini': 3.3, 'seeed-xiao-rp2040': 3.3, 'esp32-cam': 3.3, 'esp-01': 3.3 };
 
   var _defCache = new Map();
   function compDef(slug) {
@@ -263,6 +265,7 @@ function buildNets(st) {
         else if (fam === 'fc-37-rain') ao = railV * (1 - (inst.params.rainPct != null ? inst.params.rainPct : 30) / 100) * 0.9;
         else if (fam === 'guva-s12sd-uv') ao = railV * L.clamp((inst.params.uvIndex || 3) / 11, 0, 1) * 0.9;
         else if (fam === 'ky-039-pulse') ao = railV * ((inst.params.fingerPresent || 0) > 0.5 ? 0.45 + 0.1 * Math.sin(st.simMs / 1000 * 2 * Math.PI * (inst.params.heartRateBpm || 72) / 60) : 0.5);
+        else if (fam === 'vs1838b-ir-receiver') ao = railV; // IR receiver idles HIGH (no carrier burst in sim)
         else ao = railV * L.clamp((inst.params.gasPpm || 300) / 10000, 0, 1);
         setFixed(inst.id, outPin, ao);
         if (hasPin('S')) setFixed(inst.id, 'S', ao);
@@ -291,6 +294,7 @@ function buildNets(st) {
           const beh = compDef(inst.slug).c.sim.behavior;
           if (beh === 'ne555') eval555(inst, setWork);
           if (inst.slug === 'lm7805') eval7805(inst, setWork);
+          if (inst.slug === 'ams1117-33-module') evalAMS1117(inst, setWork);
         });
         const nd = evalDynEdges(round === 2);
         if (roundConflicts.size) { conflicts.add(Array.from(roundConflicts)[0]); break; }
@@ -344,6 +348,11 @@ function buildNets(st) {
       const inV = netVolts(inst.id, '1');
       if (inV != null) setFn(inst.id, '3', inV >= 7 ? 5 : Math.max(0, inV - 2));
       inst.state.outV = inV == null ? null : (inV >= 7 ? 5 : Math.max(0, inV - 2));
+    }
+    function evalAMS1117(inst, setFn) {
+      const inV = netVolts(inst.id, 'VIN');
+      if (inV != null) setFn(inst.id, 'VOUT', inV >= 4.4 ? 3.3 : Math.max(0, inV - 1.1));
+      inst.state.outV = inV == null ? null : (inV >= 4.4 ? 3.3 : Math.max(0, inV - 1.1));
     }
     function evalDynEdges(commitState) {
       const nd = [];
@@ -445,6 +454,25 @@ function buildNets(st) {
       }
       // CH: NE555 + LM7805 now evaluate in the phase-1 fixed-point loop (eval555/eval7805 above).
     });
+    // Batch 29: BSS138 level shifter — bidirectional MOSFET channels. A side reads HIGH (>50% of its
+    // rail) while the other side is not already HIGH → drive the far side to its own rail. Reads use
+    // phase2Volts (prev-tick snapshot for sketch outputs) so no algebraic loop in the same tick.
+    st.instances.forEach((inst) => {
+      if (compDef(inst.slug).c.sim.behavior !== 'level-shifter') return;
+      const lvRail = netVolts(inst.id, 'LVB'), hvRail = netVolts(inst.id, 'HVB');
+      for (let ch = 1; ch <= 4; ch++) {
+        const lv = phase2Volts(inst.id, 'LV' + ch), hv = phase2Volts(inst.id, 'HV' + ch);
+        const lvHi = lv != null && lvRail != null && lv > lvRail * 0.5;
+        const hvHi = hv != null && hvRail != null && hv > hvRail * 0.5;
+        // A far side sitting exactly at its own rail is either this shifter's previous drive or a
+        // same-rail pull-up — reinforcing it is idempotent. Only a DIFFERENT foreign voltage blocks.
+        const lvForeign = lvHi && Math.abs(lv - lvRail) > 0.01;
+        const hvForeign = hvHi && Math.abs(hv - hvRail) > 0.01;
+        if (lvHi && !hvForeign && hvRail != null) setFixed2(inst.id, 'HV' + ch, hvRail);
+        else if (hvHi && !lvForeign && lvRail != null) setFixed2(inst.id, 'LV' + ch, lvRail);
+        inst.state['lv' + ch] = lv; inst.state['hv' + ch] = hv;
+      }
+    });
     // --- Op-amp probing (bisection over solver) + comparator/TL431 dynamic edges (Cluster AL) ---
     let dynEdges = p1DynEdges.slice(); // CH: seed probing with phase-1 sinks
     const probe = Object.assign({}, fixed2);
@@ -542,7 +570,8 @@ function buildNets(st) {
       } else if (beh === 'shunt-regulator') {
         inst.state.vk = V('K');
       } else if (beh === 'encoder') {
-        inst.state.label = Math.round(inst.params.detents || 0) + ' detents' + ((inst.params.pressed || 0) > 0.5 ? ' · SW▼' : '');
+        if (inst.slug === 'as5600-rotary-encoder') inst.state.label = Math.round(inst.params.angleDeg || 0) + '° magnet';
+        else inst.state.label = Math.round(inst.params.detents || 0) + ' detents' + ((inst.params.pressed || 0) > 0.5 ? ' · SW▼' : '');
       }
     });
     const ctrl = st.instances.find((i) => compDef(i.slug).c.sim.behavior === 'controller');
