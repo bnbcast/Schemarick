@@ -2311,10 +2311,10 @@
       'Arduino Uno R4 WiFi': 'arduino-uno-r4-wifi', 'Arduino Uno R4 Minima': 'arduino-uno-r4-minima',
       'Arduino Mega 2560': 'arduino-mega-2560', 'Pico W (CYW43439)': 'pi-pico-w', 'Pico 2 (RP2350)': 'pi-pico-2',
       'NodeMCU v3 Lua': 'nodemcu-esp8266', 'Wemos D1 mini': 'nodemcu-esp8266', 'ESP8266-01 adapter': 'esp-01',
-      'ESP32-S3 DevKitC-1': 'esp32-devkit', 'ESP32-C3 SuperMini': 'esp32-devkit', 'Seeed XIAO ESP32C3': 'esp32-devkit', 'Feather ESP32': 'esp32-devkit',
-      'Seeed XIAO RP2040': 'pi-pico', 'RP2040 Zero': 'pi-pico', 'Teensy 4.0': 'teensy-40',
+      'ESP32-S3 DevKitC-1': 'esp32-s3-devkitc', 'ESP32-C3 SuperMini': 'esp32-c3-supermini', 'Seeed XIAO ESP32C3': 'esp32-devkit', 'Feather ESP32': 'esp32-devkit', // S3/C3 variants previously inherited classic-ESP32 specs/datasheet/roles (retargeted to their true cores)
+      'Seeed XIAO RP2040': 'seeed-xiao-rp2040', 'RP2040 Zero': 'pi-pico', 'Teensy 4.0': 'teensy-40',
       'Adafruit Metro M4': 'arduino-uno', 'SparkFun RedBoard': 'arduino-uno', 'Arduino Leonardo': 'arduino-uno', 'ATmega328P bare DIP': 'board-atmega328p',
-      'Wio Terminal': 'esp32-devkit', 'BBC micro:bit V2': 'pi-pico'
+      'Wio Terminal': 'esp32-devkit', 'BBC micro:bit V2': 'bbc-microbit' // was pi-pico: Pico specs/datasheet/roles on micro:bit pages
     };
     boardNames.forEach(function (bn, bi) {
       var tpl = boardTplFixed[bn]; if (!tpl) return; // fail-closed: no rotated-template inheritance
@@ -2394,7 +2394,7 @@
     var actTplFixed = {
       'MG996R servo': 'mg996r', 'SG90 360° continuous servo': 'sg90-servo', 'WS2811 strip 5m': 'ws2812b',
       'TM1637 4-digit display': 'tm1637', 'MAX7219 dot matrix': 'max7219',
-      'ST7735 1.8" TFT': 'oled-ssd1306', 'ILI9341 2.8" TFT touch': 'oled-ssd1306',
+      'ST7735 1.8" TFT': 'oled-ssd1306', 'ILI9341 2.8" TFT touch': 'ili9341-tft', // ILI9341 repointed to its true core (was SSD1306 OLED template: wrong datasheet/specs)
       'SSD1309 OLED 128×64': 'oled-ssd1306', 'SH1106 OLED': 'oled-ssd1306',
       '16×2 LCD parallel (HD44780)': 'lcd-16x2', '20×4 LCD I2C': 'lcd-16x2',
       '28BYJ-48 + ULN2003 kit': 'stepper-28byj48', 'L293D module': 'l293d',
@@ -2409,12 +2409,12 @@
           [['Module', an], ['Variant', v]], {});
         if (/WS2811 strip/.test(an)) {
           ea.sim = Object.assign({}, ea.sim, { w: 240, h: 90 }); ea.pins = [['5V','+5V','power','Strip input +5 V',34,60],['DIN','DIN','digital','Data in (400 kbps default)',34,45],['GND','GND','power','Ground',34,30]].map(function (a) { return P(a); }); // west-end pads on the 240x90 strip canvas (was inherited square 148 sim, x2.67 distortion)
-          ea.familySlug = null;
+          ea.familySlug = null; ea.datasheet = { label: 'WS2811 datasheet search', url: dk('WS2811 datasheet'), status: null, verified: null };
           ea.summary = 'WS2811 addressable RGB strip 5 m (external driver per pixel, 400 kbps default). Cut every pixel.';
           ea.voltage = '5V · 400 kbps';
           ea.specs = [['Module', an], ['Chip', 'WS2811 (external driver per pixel)'], ['Rate', '400 kbps default (800 kHz mode available)'], ['Supply', '5V'], ['Cut', 'Every pixel']];
         }
-        if (/ST7735/.test(an)) { ea.sim = Object.assign({}, ea.sim, { w: 150, h: 235 }); ea.pins = [['VCC','VCC','power','3.3-5 V supply'],['GND','GND','power','Ground'],['CS','CS','spi','SPI chip select'],['RST','RST','digital','Reset'],['DC','DC','digital','Data/command'],['SDA','SDA','spi','SPI MOSI data'],['SCK','SCK','spi','SPI clock'],['LED','LED','power','Backlight enable']] /* real 1.8in module order W-E (was reversed, matching wrong silk) */.map(function (a, i) { return P([a[0], a[1], a[2], a[3], Math.round(ea.sim.w * (22 + i * 14) / 150), 7]); }); }
+        if (/ST7735/.test(an)) { ea.sim = Object.assign({}, ea.sim, { w: 150, h: 235 }); ea.pins = [['VCC','VCC','power','3.3-5 V supply'],['GND','GND','power','Ground'],['CS','CS','spi','SPI chip select'],['RST','RST','digital','Reset'],['DC','DC','digital','Data/command'],['SDA','SDA','spi','SPI MOSI data'],['SCK','SCK','spi','SPI clock'],['LED','LED','power','Backlight enable']] /* real 1.8in module order W-E (was reversed, matching wrong silk) */.map(function (a, i) { return P([a[0], a[1], a[2], a[3], Math.round(ea.sim.w * (22 + i * 14) / 150), 7]); }); ea.familySlug = null; ea.aliases = ea.aliases.filter(function (a) { return !/oled|ssd1306|128x64/i.test(a); }).concat(['st7735']); ea.summary = '1.8 inch TFT colour LCD (ST7735, 128x160, SPI) — compact display for mini dashboards and handhelds.'; ea.voltage = '3.3V logic · SPI'; ea.datasheet = { label: 'ST7735 datasheet search', url: dk('ST7735 datasheet'), status: null, verified: null }; ea.specs = ea.specs.concat([['Controller', 'ST7735'], ['Resolution', '128×160'], ['Interface', 'SPI']]); } // own identity (was SSD1306 OLED template text/datasheet)
         if (/ILI9341/.test(an)) ea.pins = [['VCC','VCC','power','3.3 V supply'],['GND','GND','power','Ground'],['CS','CS','spi','Display SPI CS'],['RST','RST','digital','Reset'],['DC','DC','digital','Data/command'],['MOSI','MOSI','spi','Display MOSI'],['SCK','SCK','spi','Display SCK'],['LED','LED','power','Backlight'],['MISO','MISO','spi','Display MISO'],['T_CLK','T_CLK','spi','Touch SCK'],['T_CS','T_CS','spi','Touch CS'],['T_DI','T_DI','spi','Touch MOSI'],['T_DO','T_DO','spi','Touch MISO'],['PEN','PEN','digital','Touch interrupt']].map(function (a, i) { return P([a[0], a[1], a[2], a[3], 11, Math.round(13 + i * 6.9)]); });
         if (/LCD parallel/.test(an)) ea.pins = ['VSS','VDD','V0','RS','RW','E','D0','D1','D2','D3','D4','D5','D6','D7','A','K'].map(function (id, i2) { return P([id, id, id === 'VSS' || id === 'VDD' || id === 'A' || id === 'K' ? 'power' : 'digital', 'HD44780 parallel pin ' + id, 24 + i2 * 8, 4]); }); // fractions match the 16-pin top header art
         if (/solenoid|coin/i.test(an)) ea.pins = ea.pins.map(function (pp, pi) { var pos2 = /coin/i.test(an) ? (pi === 0 ? [123, 33] : [123, 57]) : (pi === 0 ? [4, 38] : [4, 52]); return P([pp.id, pp.id === 'M+' ? '+' : pp.id === 'M-' ? '−' : pp.name, pp.type, pp.desc, pos2[0], pos2[1]]); }); // coil terminals are +/− (coin leads exit east; solenoid wires exit west tips)
@@ -2685,7 +2685,7 @@
     // Display variants 48 + motor variants 42 + LED strips 128
     /* Per-module interfaces only (no blanket I2C/SPI/Parallel triplication of nonexistent SKUs) */
     [['1.3 inch OLED SH1106', 'oled-ssd1306', ['I2C', 'SPI']], ['2.42 inch OLED', 'oled-ssd1306', ['I2C', 'SPI']], ['0.91 inch OLED', 'oled-ssd1306', ['I2C', 'SPI']],
-     ['1.8 inch TFT ST7735', 'oled-ssd1306', ['SPI']], ['2.8 inch TFT ILI9341', 'oled-ssd1306', ['SPI']],
+     ['1.8 inch TFT ST7735', 'oled-ssd1306', ['SPI']], ['2.8 inch TFT ILI9341', 'ili9341-tft', ['SPI']],
      ['20x4 LCD I2C', 'lcd-16x2', ['I2C', 'Parallel']], ['1602 LCD blue backlight', 'lcd-16x2', ['I2C', 'Parallel']],
      ['8x8 LED matrix MAX7219', 'max7219', ['SPI']], ['7-segment 4-digit TM1637', 'tm1637', ['2-wire']]].forEach(function (dp) {
       dp[2].forEach(function (iface) {
@@ -2694,7 +2694,7 @@
             dp[0] + ' (' + iface + ', ' + vs + ')', 'Actuators & Displays',
             [['Module', dp[0]], ['Interface', iface], ['Supply', vs]], {});
           // TFTs have no core entry yet — override pins so poster/Studio don't inherit the OLED I2C row
-          if (/ST7735/.test(dp[0])) { ed.sim = Object.assign({}, ed.sim, { w: 150, h: 235 }); ed.pins = [['VCC','VCC','power','3.3-5 V supply'],['GND','GND','power','Ground'],['CS','CS','spi','SPI chip select'],['RST','RST','digital','Reset'],['DC','DC','digital','Data/command'],['SDA','SDA','spi','SPI MOSI data'],['SCK','SCK','spi','SPI clock'],['LED','LED','power','Backlight enable']] /* real 1.8in module order W-E (was reversed, matching wrong silk) */.map(function (a, i) { return P([a[0], a[1], a[2], a[3], Math.round(ed.sim.w * (22 + i * 14) / 150), 7]); }); }
+          if (/ST7735/.test(dp[0])) { ed.sim = Object.assign({}, ed.sim, { w: 150, h: 235 }); ed.pins = [['VCC','VCC','power','3.3-5 V supply'],['GND','GND','power','Ground'],['CS','CS','spi','SPI chip select'],['RST','RST','digital','Reset'],['DC','DC','digital','Data/command'],['SDA','SDA','spi','SPI MOSI data'],['SCK','SCK','spi','SPI clock'],['LED','LED','power','Backlight enable']] /* real 1.8in module order W-E (was reversed, matching wrong silk) */.map(function (a, i) { return P([a[0], a[1], a[2], a[3], Math.round(ed.sim.w * (22 + i * 14) / 150), 7]); }); ed.familySlug = null; ed.aliases = ed.aliases.filter(function (a) { return !/oled|ssd1306|128x64/i.test(a); }).concat(['st7735']); ed.summary = '1.8 inch TFT colour LCD (ST7735, 128x160, SPI) — compact display for mini dashboards and handhelds.'; ed.voltage = '3.3V logic · SPI'; ed.datasheet = { label: 'ST7735 datasheet search', url: dk('ST7735 datasheet'), status: null, verified: null }; ed.specs = ed.specs.concat([['Controller', 'ST7735'], ['Resolution', '128×160'], ['Interface', 'SPI']]); } // own identity (was SSD1306 OLED template text/datasheet)
           if (/ILI9341/.test(dp[0])) ed.pins = [['VCC','VCC','power','3.3 V supply'],['GND','GND','power','Ground'],['CS','CS','spi','Display SPI CS'],['RST','RST','digital','Reset'],['DC','DC','digital','Data/command'],['MOSI','MOSI','spi','Display MOSI'],['SCK','SCK','spi','Display SCK'],['LED','LED','power','Backlight'],['MISO','MISO','spi','Display MISO'],['T_CLK','T_CLK','spi','Touch SCK'],['T_CS','T_CS','spi','Touch CS'],['T_DI','T_DI','spi','Touch MOSI'],['T_DO','T_DO','spi','Touch MISO'],['PEN','PEN','digital','Touch interrupt']].map(function (a, i) { return P([a[0], a[1], a[2], a[3], 11, Math.round(13 + i * 6.9)]); });
           if (iface === 'SPI' && /OLED/.test(dp[0])) ed.pins = [['GND','GND','power','Ground',23,15],['VCC','VCC','power','3.3-5 V supply',48,15],['CS','CS','spi','SPI chip select',72,15],['DC','DC','digital','Data/command',95,15],['RES','RES','digital','Reset',119,15],['SCK','SCK','spi','SPI clock',143,15],['SDA','SDA','spi','SPI MOSI data',167,15]] /* rescaled to 190-wide OLED sim, pin-rect centres y15 */.map(function (a) { return P(a); }); // 7-pin SPI form — never the inherited 4-pin I2C list
           if (iface === 'Parallel') ed.pins = ['VSS','VDD','V0','RS','RW','E','D0','D1','D2','D3','D4','D5','D6','D7','A','K'].map(function (id, i2) { return P([id, id, id === 'VSS' || id === 'VDD' || id === 'A' || id === 'K' ? 'power' : 'digital', 'HD44780 parallel pin ' + id, 24 + i2 * 8, /20x4/.test(dp[0]) ? 3 : 4]); }); // bare parallel LCD: 16-pin top header at art pitch (was drifting ~1 pitch by pin K)
@@ -2755,7 +2755,7 @@
             'LED Strip WS2811 RGB ' + len + ' ' + dens + 'px/m 5V', 'Actuators & Displays',
             [['Chip', 'WS2811 (external driver per pixel)'], ['Length', len], ['Density', dens + ' px/m'], ['Supply', '5V'], ['Rate', '400 kbps default'], ['Cut', 'Every pixel']], {});
           e5.sim = Object.assign({}, e5.sim, { w: 240, h: 90 }); e5.pins = stripPins('+5V', false);
-          e5.familySlug = null;
+          e5.familySlug = null; e5.datasheet = { label: 'WS2811 datasheet search', url: dk('WS2811 datasheet'), status: null, verified: null }; // was inheriting WS2812B datasheet
           e5.summary = 'WS2811 addressable RGB strip (external driver IC per pixel, 400 kbps default). Cut every pixel; 3-wire JST-SM input.';
           e5.voltage = '5V · 400 kbps';
           e5.specs = [['Chip', 'WS2811 (external driver per pixel)'], ['Length', len], ['Density', dens + ' px/m'], ['Supply', '5V'], ['Rate', '400 kbps default (800 kHz mode available)'], ['Cut', 'Every pixel']];
@@ -2764,7 +2764,7 @@
             'LED Strip WS2811 RGB ' + len + ' ' + dens * 3 + ' LED/m 12V (grouped-3)', 'Actuators & Displays',
             [['Chip', 'WS2811 (external driver per 3 LEDs)'], ['Length', len], ['Density', dens * 3 + ' LED/m = ' + dens + ' px/m'], ['Supply', '12V'], ['Rate', '400 kbps default'], ['Cut', 'Every 3 LEDs = 1 pixel']], {});
           e12.sim = Object.assign({}, e12.sim, { w: 240, h: 90 }); e12.pins = stripPins('+12V', false);
-          e12.familySlug = null;
+          e12.familySlug = null; e12.datasheet = { label: 'WS2811 datasheet search', url: dk('WS2811 datasheet'), status: null, verified: null };
           e12.summary = 'WS2811 addressable RGB strip, 12 V grouped-3 form (one driver per 3 LEDs). Cut every 3 LEDs; 400 kbps default.';
           e12.voltage = '12V · 400 kbps';
           e12.specs = [['Chip', 'WS2811 (external driver per 3 LEDs)'], ['Length', len], ['Density', dens * 3 + ' LED/m = ' + dens + ' px/m'], ['Supply', '12V'], ['Rate', '400 kbps default (800 kHz mode available)'], ['Cut', 'Every 3 LEDs = 1 pixel']];

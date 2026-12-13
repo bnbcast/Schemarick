@@ -709,7 +709,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   function compileAndRunSketch() {
     const ctrl = S.current.instances.find((i) => compDef(i.slug).c.sim.behavior === 'controller');
     if (!ctrl) { onToast('Add a microcontroller (Uno / ESP32 / Pico…) to the canvas first.'); return; }
-    S.current._sketchCtx = { inst: ctrl, setFixed2: () => {}, netVolts: () => null, rail: ctrl._rail || ROLE_RAIL[ctrl.slug] || 5 };
+    S.current._sketchCtx = { inst: ctrl, setFixed2: () => {}, netVolts: () => null, rail: ctrl._rail || ROLE_RAIL[ctrl.slug] || ROLE_RAIL[((compDef(ctrl.slug) || {}).c || {}).familySlug] || 5 };
     try { const r = SK.createRunner(code, SIM.sketchApi(S.current, ctrl, studioHooks())); r.compile(); }
     catch (e) {
       setSketchErr((e.line ? 'Line ' + e.line + ': ' : '') + e.message);

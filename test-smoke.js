@@ -216,7 +216,7 @@ t('catalog datasheet status sane', () => {
     if (s === 'pdf') pdf++;
     assert.ok(c.datasheet.verified === null || /^\d{4}-\d{2}-\d{2}$/.test(c.datasheet.verified), c.slug);
   });
-  assert.ok(pdf >= 200, 'pdf=' + pdf); // floor 800->320->200: 2026-12-13 honesty wave removed 134 wrong-family/dead PDFs (crystals inherited NE555, diodes/zener inherited 1N4148, 5 dead core links marked dead); remaining 217 are correct-family publisher PDFs. Was 800; CU batches pruned nonexistent SKUs + stopped variants inheriting UNRELATED boards' pdf datasheets (GPS->HC-SR04, SG90->OLED, logic->NE555, opamps->LM358...) — remaining pdfs are correct-family links; batch 17 interface pruning removed ~324 wrong-interface sensor variants (incl. their datasheet links); batch 21 package allow-lists removed ~64 impossible transistor/diode package combos
+  assert.ok(pdf >= 180, 'pdf=' + pdf); // floor 800->320->200->180: 2026-12-13 honesty wave removed 134 wrong-family/dead PDFs (crystals inherited NE555, diodes/zener inherited 1N4148, 5 dead core links marked dead) -> 217; retarget/TFT wave removed 25 more inherited PDFs (S3/XIAO/microbit variants to correct-family HTML docs, TFT/WS2811 to datasheet searches) -> 192 correct-family. Was 800; CU batches pruned nonexistent SKUs + stopped variants inheriting UNRELATED boards' pdf datasheets (GPS->HC-SR04, SG90->OLED, logic->NE555, opamps->LM358...) — remaining pdfs are correct-family links; batch 17 interface pruning removed ~324 wrong-interface sensor variants (incl. their datasheet links); batch 21 package allow-lists removed ~64 impossible transistor/diode package combos
 });
 
 t('breadboard model: census + strips', () => {

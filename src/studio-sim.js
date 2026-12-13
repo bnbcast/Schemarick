@@ -248,7 +248,7 @@ function buildNets(st) {
         else if (p.id === '3V3') setFixed(inst.id, p.id, 3.3);
         else if (p.type === 'power' && (p.id === 'GND' || p.id === 'GND2')) setFixed(inst.id, p.id, 0);
       });
-      if (beh === 'controller') inst._rail = ROLE_RAIL[inst.slug] || 5;
+      if (beh === 'controller') inst._rail = ROLE_RAIL[inst.slug] || ROLE_RAIL[def.c.familySlug] || 5; // generated board-* variants take their core's rail (3.3V boards ran at 5V)
       if (beh === 'battery') { const pct = L.clamp(inst.params.chargePct != null ? inst.params.chargePct : 80, 0, 100); const vLo = inst.params.vNom != null ? inst.params.vNom * 0.82 : 3.0; const vHi = inst.params.vMax != null ? inst.params.vMax : vLo + 1.2; const bv = vLo + pct / 100 * (vHi - vLo); setFixed(inst.id, '+', bv); setFixed(inst.id, '-', 0); inst.state.v = +bv.toFixed(2); inst.state.pct = Math.round(pct); } // HUD renders state.v/pct — the same value injected as the rail (was hardcoded 3.0-4.2V in the pill)
       if (beh === 'sensor-motion') {
         // BQ P0-3: unpowered PIR/SW-420 must not drive its output.
