@@ -62,7 +62,7 @@
         while (i < src.length && (isDigit(src[i]) || src[i] === '.')) { if (src[i] === '.') isFloat = true; num += src[i]; i++; }
         if (src[i] === 'e' || src[i] === 'E') { isFloat = true; num += src[i]; i++; if (src[i] === '+' || src[i] === '-') { num += src[i]; i++; } while (i < src.length && isDigit(src[i])) { num += src[i]; i++; } }
         while (i < src.length && /[uUlLfF]/.test(src[i]) && (src[i] === 'u' || src[i] === 'U' || src[i] === 'l' || src[i] === 'L' || ((src[i] === 'f' || src[i] === 'F') && isFloat))) i++;
-        tokens.push({ t: 'num', v: parseFloat(num), line: line }); continue;
+        tokens.push({ t: 'num', v: parseFloat(num), float: isFloat, line: line }); continue; // float flag: 5.0 must stay float for division typing
       }
       if (isIdStart(c)) {
         var id = '';
@@ -76,14 +76,16 @@
             if (!outer0 || depth0 !== 0) break;
             mv = mv.slice(1, -1).trim();
           }
-          if (/^-?\d+(\.\d+)?$/.test(mv)) tokens.push({ t: 'num', v: parseFloat(mv), line: line });
+          if (/^-?\d+(\.\d+)?$/.test(mv)) tokens.push({ t: 'num', v: parseFloat(mv), float: mv.indexOf('.') !== -1, line: line });
           else if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(mv)) tokens.push({ t: 'id', v: mv, line: line });
           else tokens.push({ t: 'id', v: id, line: line });
         } else tokens.push({ t: 'id', v: id, line: line });
         continue;
       }
+      var three = src.substr(i, 3);
+      if (three === '<<=' || three === '>>=') { tokens.push({ t: 'op', v: three, line: line }); i += 3; continue; }
       var two = src.substr(i, 2);
-      if (['==', '!=', '<=', '>=', '&&', '||', '++', '--', '<<', '>>'].indexOf(two) !== -1) { tokens.push({ t: 'op', v: two, line: line }); i += 2; continue; }
+      if (['==', '!=', '<=', '>=', '&&', '||', '++', '--', '<<', '>>', '+=', '-=', '*=', '/=', '%=', '&=', '|=', '^='].indexOf(two) !== -1) { tokens.push({ t: 'op', v: two, line: line }); i += 2; continue; }
       if ('+-*/%<>=!(){}[],;.:?&|^~'.indexOf(c) !== -1) { tokens.push({ t: 'op', v: c, line: line }); i++; continue; }
       throw sketchError(line, 'Unexpected character "' + c + '"');
     }
@@ -175,7 +177,7 @@
             while (true) { var pt2 = captureType(); skipTypes(); var pn = next(); if (pn.t !== 'id') throw sketchError(pn.line, 'Expected parameter name'); params.push(pn.v); paramTypes.push(pt2); if (tokens[pos] && tokens[pos].v === '[') { pos++; expect(']'); } if (!match(',')) break; }
           }
           expect(')');
-          return { kind: 'func', name: fname, params: params, paramTypes: paramTypes, body: parseBlock(), line: tk.line };
+          return { kind: 'func', name: fname, params: params, paramTypes: paramTypes, retType: typeGuess, body: parseBlock(), line: tk.line };
         }
       }
       pos = save;
@@ -212,6 +214,8 @@
       if (peek().v === '=' && left.kind === 'id') { next(); var right = parseAssign(); return { kind: 'assign', name: left.name, value: right, line: left.line }; }
       if (peek().v === '=' && left.kind === 'index') { next(); var rv = parseAssign(); return { kind: 'assignIndex', obj: left.obj, index: left.index, value: rv, line: left.line }; }
       if (peek().v === '=' && left.kind === 'member') { next(); var rm2 = parseAssign(); return { kind: 'assignMember', obj: left.obj, name: left.name, value: rm2, line: left.line }; }
+      var cop = peek().v;
+      if (cop.length > 1 && cop[cop.length - 1] === '=' && cop !== '==' && cop !== '!=' && cop !== '<=' && cop !== '>=' && (left.kind === 'id' || left.kind === 'index' || left.kind === 'member')) { next(); var rc3 = parseAssign(); return { kind: 'compound', op: cop.slice(0, -1), target: left, value: rc3, line: left.line }; }
       return left;
     }
     function parseTernary() {
@@ -260,7 +264,7 @@
     }
     function parsePrimary() {
       var tk = next();
-      if (tk.t === 'num') return { kind: 'num', v: tk.v, char: !!tk.char, line: tk.line };
+      if (tk.t === 'num') return { kind: 'num', v: tk.v, char: !!tk.char, float: !!tk.float, line: tk.line };
       if (tk.t === 'str') return { kind: 'str', v: tk.v, line: tk.line };
       if (tk.t === 'id' && tk.v === 'new') { var tn2 = next(); if (tn2.t !== 'id') throw sketchError(tn2.line, 'Expected type name after new'); var nargs = []; if (match('(')) { if (peek().v !== ')') { while (true) { nargs.push(parseExpr()); if (!match(',')) break; } } expect(')'); } return { kind: 'newObj', name: tn2.v, args: nargs, line: tk.line }; }
       if (tk.t === 'id') return { kind: 'id', name: tk.v, line: tk.line };
@@ -275,7 +279,7 @@
   Env.prototype.get = function (name) { var e = this; while (e) { if (e.vars.has(name)) return e.vars.get(name); e = e.parent; } return undefined; };
   Env.prototype.declare = function (name, v, type) { this.vars.set(name, v); if (type) this.types.set(name, type); };
   Env.prototype.typeOf = function (name) { var e = this; while (e) { if (e.types.has(name)) return e.types.get(name); e = e.parent; } return null; };
-  Env.prototype.assign = function (name, v, line) { var e = this; while (e) { if (e.vars.has(name)) { e.vars.set(name, coerceVal(v, e.types.get(name))); return; } e = e.parent; } throw sketchError(line || 0, 'Assignment to undeclared variable "' + name + '" (declare it first, e.g. int ' + name + ' = 0;)'); };
+  Env.prototype.assign = function (name, v, line) { var e = this; while (e) { if (e.vars.has(name)) { var cv = coerceVal(v, e.types.get(name)); e.vars.set(name, cv); return cv; } e = e.parent; } throw sketchError(line || 0, 'Assignment to undeclared variable "' + name + '" (declare it first, e.g. int ' + name + ' = 0;)'); };
   Env.prototype.has = function (name) { var e = this; while (e) { if (e.vars.has(name)) return true; e = e.parent; } return false; };
 
   function coerceVal(v, type) {
@@ -640,7 +644,7 @@
         case 'decl': {
           stmt.decls.forEach(function (d) {
             var v;
-            if (d.arrInit) v = d.arrInit.map(function (e) { return evalExpr(e, env); });
+            if (d.arrInit) v = d.arrInit.map(function (e) { return coerceVal(evalExpr(e, env), stmt.type); }); // element coercion so float[] stays float-typed
             else if (d.isArr) {
               var nArr = d.arrSize ? Math.floor(+evalExpr(d.arrSize, env)) : 0;
               if (!(nArr >= 0) || nArr > 100000) throw sketchError(d.line, 'Invalid array size');
@@ -740,13 +744,68 @@
         fn.params.forEach(function (p, i) { local.declare(p, coerceVal(args[i], fn.paramTypes && fn.paramTypes[i]), fn.paramTypes && fn.paramTypes[i]); });
         var r = yield* execStmt(fn.body, local);
         if (r && (r.__break || r.__continue)) throw sketchError(callLine || 0, (r.__break ? 'break' : 'continue') + ' outside a loop or switch');
-        return r && r.__return ? r.value : undefined;
+        return r && r.__return ? coerceVal(r.value, fn.retType) : undefined; // float f(){return 5;} stays float-typed for callers' division
       } finally { callDepth--; }
     }
     function callUserFunction(name, args, callLine) {
       return runSync(invokeGen(name, args, callLine));
     }
     function* execBlockAsGen(block, env) { return yield* execStmt(block, env); }
+
+    // Tri-state float classifier for division typing: true=float operand, false=int operand, null=unknown (legacy heuristic)
+    function exprIsFloat(node, env) {
+      if (!node) return null;
+      switch (node.kind) {
+        case 'num': return !!node.float;
+        case 'str': return false;
+        case 'id': { var t = env.typeOf(node.name); if (t) return t === 'float' ? true : (t === 'int' || t === 'char' || t === 'bool') ? false : null; return (node.name === 'PI' || node.name === 'HALF_PI' || node.name === 'TWO_PI') ? true : null; }
+        case 'index': return exprIsFloat(node.obj, env);
+        case 'assign': { var t2 = env.typeOf(node.name); return t2 === 'float' ? true : (t2 === 'int' || t2 === 'char' || t2 === 'bool') ? false : null; }
+        case 'compound': return exprIsFloat(node.target, env);
+        case 'bin': {
+          if (node.op === '+' || node.op === '-' || node.op === '*' || node.op === '/') { var a = exprIsFloat(node.l, env), b = exprIsFloat(node.r, env); return a === true || b === true ? true : (a === false && b === false) ? false : null; }
+          return false;
+        }
+        case 'unary': return node.op === '-' ? exprIsFloat(node.e, env) : false;
+        case 'preinc': case 'postinc': return exprIsFloat(node.target, env);
+        case 'ternary': { var a3 = exprIsFloat(node.a, env), b3 = exprIsFloat(node.b, env); return a3 === true || b3 === true ? true : (a3 === false && b3 === false) ? false : null; }
+        case 'call': {
+          if (node.callee.kind !== 'id') return null;
+          var fn2 = funcs[node.callee.name];
+          if (fn2) return fn2.retType === 'float' ? true : (fn2.retType ? false : null);
+          if (['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'log', 'log10', 'exp', 'pow', 'sqrt', 'degrees', 'radians'].indexOf(node.callee.name) !== -1) return true;
+          if (['abs', 'min', 'max', 'constrain', 'sq'].indexOf(node.callee.name) !== -1 && node.args.length) return exprIsFloat(node.args[0], env);
+          return null;
+        }
+      }
+      return null;
+    }
+    function applyBin(op, lv, rv, line, lNode, rNode, env) {
+      switch (op) {
+        case '+': return (typeof lv === 'string' || typeof rv === 'string') ? String(lv) + String(rv) : lv + rv;
+        case '-': return lv - rv;
+        case '*': return lv * rv;
+        case '/': {
+          if (rv === 0) throw sketchError(line, 'Division by zero');
+          var fl = lNode ? exprIsFloat(lNode, env) : null, fr = rNode ? exprIsFloat(rNode, env) : null;
+          var fd = (fl === true || fr === true) ? true : (fl === false || fr === false) ? false : !(Number.isInteger(lv) && Number.isInteger(rv));
+          return fd ? lv / rv : Math.trunc(lv / rv);
+        }
+        case '%': if (rv === 0) throw sketchError(line, 'Division by zero'); return lv % rv;
+        case '==': return lv == rv ? 1 : 0;
+        case '!=': return lv != rv ? 1 : 0;
+        case '<': return lv < rv ? 1 : 0;
+        case '>': return lv > rv ? 1 : 0;
+        case '<=': return lv <= rv ? 1 : 0;
+        case '>=': return lv >= rv ? 1 : 0;
+        case '|': return Math.trunc(lv) | Math.trunc(rv);
+        case '^': return Math.trunc(lv) ^ Math.trunc(rv);
+        case '&': return Math.trunc(lv) & Math.trunc(rv);
+        case '<<': return Math.trunc(lv) << Math.trunc(rv);
+        case '>>': return Math.trunc(lv) >> Math.trunc(rv);
+      }
+      return 0;
+    }
 
     function evalExpr(node, env) {
       bump(node.line);
@@ -774,12 +833,18 @@
           if (arr && (typeof arr === 'object' || typeof arr === 'function')) return arr[rawIx];
           throw sketchError(node.line, 'Indexing a non-array value');
         }
-        case 'assign': { var v = evalExpr(node.value, env); env.assign(node.name, v, node.line); return v; }
+        case 'assign': { var v = evalExpr(node.value, env); return env.assign(node.name, v, node.line); } // stored (coerced) value, as in C++
         case 'assignIndex': {
           var a2 = evalExpr(node.obj, env); var rawIx2 = evalExpr(node.index, env); var v2 = evalExpr(node.value, env);
-          if (Array.isArray(a2)) { var ix2 = Math.floor(+rawIx2); if (!(ix2 >= 0) || ix2 >= a2.length) throw sketchError(node.line, 'Array index out of bounds'); a2[ix2] = v2; return v2; }
+          if (Array.isArray(a2)) { var ix2 = Math.floor(+rawIx2); if (!(ix2 >= 0) || ix2 >= a2.length) throw sketchError(node.line, 'Array index out of bounds'); var cv2 = node.obj.kind === 'id' ? coerceVal(v2, env.typeOf(node.obj.name)) : v2; a2[ix2] = cv2; return cv2; }
           if (a2 && (typeof a2 === 'object' || typeof a2 === 'function')) { a2[rawIx2] = v2; return v2; }
           throw sketchError(node.line, 'Index assignment on non-array');
+        }
+        case 'compound': {
+          var tgt = node.target; var rhs = evalExpr(node.value, env);
+          if (tgt.kind === 'id') { var cur0 = evalExpr(tgt, env); return env.assign(tgt.name, applyBin(node.op, cur0, rhs, node.line, tgt, node.value, env), node.line); }
+          if (tgt.kind === 'index') { var ao = evalExpr(tgt.obj, env); var ix0 = evalExpr(tgt.index, env); if (Array.isArray(ao)) { var ixa = Math.floor(+ix0); if (!(ixa >= 0) || ixa >= ao.length) throw sketchError(node.line, 'Array index out of bounds'); var cva = coerceVal(applyBin(node.op, ao[ixa], rhs, node.line, tgt, node.value, env), tgt.obj.kind === 'id' ? env.typeOf(tgt.obj.name) : null); ao[ixa] = cva; return cva; } if (ao && (typeof ao === 'object' || typeof ao === 'function')) { var nv0 = applyBin(node.op, ao[ix0], rhs, node.line, tgt, node.value, env); ao[ix0] = nv0; return nv0; } throw sketchError(node.line, 'Index assignment on non-array'); }
+          var mo0 = evalExpr(tgt.obj, env); if (!(mo0 && (typeof mo0 === 'object' || typeof mo0 === 'function'))) throw sketchError(node.line, 'Member assignment on a non-object'); var nv1 = applyBin(node.op, mo0[tgt.name], rhs, node.line, tgt, node.value, env); mo0[tgt.name] = nv1; return nv1;
         }
         case 'preinc': case 'postinc': {
           var cur = evalExpr(node.target, env); var nv = cur + (node.op === '++' ? 1 : -1);
@@ -796,25 +861,7 @@
           if (node.op === '&&') { var l0 = evalExpr(node.l, env); return truthy(l0) ? (truthy(evalExpr(node.r, env)) ? 1 : 0) : 0; }
           if (node.op === '||') { var l1 = evalExpr(node.l, env); return truthy(l1) ? 1 : (truthy(evalExpr(node.r, env)) ? 1 : 0); }
           var lv = evalExpr(node.l, env), rv = evalExpr(node.r, env);
-          switch (node.op) {
-            case '+': return (typeof lv === 'string' || typeof rv === 'string') ? String(lv) + String(rv) : lv + rv;
-            case '-': return lv - rv;
-            case '*': return lv * rv;
-            case '/': if (rv === 0) throw sketchError(node.line, 'Division by zero'); return (Number.isInteger(lv) && Number.isInteger(rv)) ? Math.trunc(lv / rv) : lv / rv;
-            case '%': if (rv === 0) throw sketchError(node.line, 'Division by zero'); return lv % rv;
-            case '==': return lv == rv ? 1 : 0;
-            case '!=': return lv != rv ? 1 : 0;
-            case '<': return lv < rv ? 1 : 0;
-            case '>': return lv > rv ? 1 : 0;
-            case '<=': return lv <= rv ? 1 : 0;
-            case '>=': return lv >= rv ? 1 : 0;
-            case '|': return Math.trunc(lv) | Math.trunc(rv);
-            case '^': return Math.trunc(lv) ^ Math.trunc(rv);
-            case '&': return Math.trunc(lv) & Math.trunc(rv);
-            case '<<': return Math.trunc(lv) << Math.trunc(rv);
-            case '>>': return Math.trunc(lv) >> Math.trunc(rv);
-          }
-          return 0;
+          return applyBin(node.op, lv, rv, node.line, node.l, node.r, env);
         }
         case 'call': return evalCall(node, env);
       }
@@ -822,7 +869,7 @@
     }
     function assignTarget(target, v, env) {
       if (target.kind === 'id') env.assign(target.name, v, target.line);
-      else if (target.kind === 'index') { var a = evalExpr(target.obj, env); var ai = Math.floor(+evalExpr(target.index, env)); if (Array.isArray(a) && (!(ai >= 0) || ai >= a.length)) throw sketchError(target.line || 0, 'Array index out of bounds'); a[ai] = v; }
+      else if (target.kind === 'index') { var a = evalExpr(target.obj, env); var ai = Math.floor(+evalExpr(target.index, env)); if (Array.isArray(a) && (!(ai >= 0) || ai >= a.length)) throw sketchError(target.line || 0, 'Array index out of bounds'); a[ai] = target.obj.kind === 'id' ? coerceVal(v, env.typeOf(target.obj.name)) : v; }
       else if (target.kind === 'member') { var mo2 = evalExpr(target.obj, env); if (mo2 && (typeof mo2 === 'object' || typeof mo2 === 'function')) { mo2[target.name] = v; return; } throw sketchError(target.line || 0, 'Member assignment on a non-object'); }
       else throw sketchError(target.line || 0, 'Invalid assignment target');
     }
@@ -846,7 +893,7 @@
         var char0 = !!(arg0 && ((arg0.kind === 'num' && arg0.char) || (arg0.kind === 'id' && env.typeOf && env.typeOf(arg0.name) === 'char')));
         var baseArg = sargs.length >= 2 ? sargs[1] : null;
         var txt;
-        if (typeof sargs[0] === 'number' && !Number.isInteger(sargs[0]) && baseArg != null && baseArg >= 0 && baseArg <= 6) txt = sargs[0].toFixed(baseArg); // float + digits (real Arduino semantics)
+        if (typeof sargs[0] === 'number' && (exprIsFloat(arg0, env) === true || !Number.isInteger(sargs[0])) && baseArg != null && baseArg >= 0 && baseArg <= 6) txt = sargs[0].toFixed(baseArg); // float + digits (real Arduino semantics; whole floats included)
         else if (baseArg != null && (baseArg === 2 || baseArg === 8 || baseArg === 10 || baseArg === 16)) txt = fmtVal(sargs[0], { base: baseArg, char: char0 });
         else txt = sargs.map(function (a, i2) { return (i2 === 0 && char0) ? fmtVal(a, { char: true }) : fmtVal(a); }).join('');
         if (callee.name === 'println') txt += '\n';

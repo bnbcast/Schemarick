@@ -198,6 +198,24 @@ t('sketch BZ-8/9: top-level statements run, prototypes accepted', () => {
   assert.equal(sketchOut('void f(int); void setup(){f(3);} void f(int x){Serial.println(x);} void loop(){}'), '3\n');
 });
 
+t('sketch BZ-10: compound assignment (typed stores)', () => {
+  assert.equal(sketchOut('void setup(){int x=1; x+=2; x*=3; x-=1; x/=2; Serial.println(x);} void loop(){}'), '4\n');
+  assert.equal(sketchOut('void setup(){float f=5; f/=2; Serial.println(f);} void loop(){}'), '2.50\n');
+  assert.equal(sketchOut('void setup(){int a[3]; a[1]=10; a[1]+=5; a[1]<<=1; Serial.println(a[1]);} void loop(){}'), '30\n');
+  assert.equal(sketchOut('void setup(){String s="ab"; s+="c"; Serial.println(s);} void loop(){}'), 'abc\n');
+  assert.equal(sketchOut('void setup(){int b=1; Serial.println(b+=41);} void loop(){}'), '42\n');
+});
+t('sketch BZ-11: float division typing', () => {
+  assert.equal(sketchOut('void setup(){Serial.println(5.0/2);} void loop(){}'), '2.50\n');
+  assert.equal(sketchOut('void setup(){float f=5.0; Serial.println(f/2);} void loop(){}'), '2.50\n');
+  assert.equal(sketchOut('void setup(){int raw=512; float volt=raw*(5.0/1023.0); Serial.println(volt);} void loop(){}'), '2.50\n');
+  assert.equal(sketchOut('float g(){return 5;} void setup(){Serial.println(g()/2);} void loop(){}'), '2.50\n');
+  assert.equal(sketchOut('void setup(){float a[2]; a[0]=5.0; Serial.println(a[0]/2);} void loop(){}'), '2.50\n');
+  assert.equal(sketchOut('void setup(){float volt=5.0; Serial.println(volt,2);} void loop(){}'), '5.00\n');
+  assert.equal(sketchOut('void setup(){Serial.println(512*5/1023);} void loop(){}'), '2\n');
+  assert.equal(sketchOut('void setup(){Serial.println(-5/2);} void loop(){}'), '-2\n');
+});
+
 t('datasheetStatus derivation', () => {
   const S = (ds) => L.datasheetStatus(ds);
   assert.equal(S(null), 'none'); assert.equal(S({ url: '#' }), 'none');
