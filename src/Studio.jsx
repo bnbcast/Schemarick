@@ -215,6 +215,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const svgRef = useRef(null);
   const canvasWrapRef = useRef(null);
   const serialRef = useRef(null);
+  const serialInputRef = useRef(null); // uncontrolled serial send box (no per-keystroke render)
+  const sliderDirtyRef = useRef(false); // slider drag in progress -> commit setBump on release
   const plotRef = useRef(null);
   const clockRef = useRef(null);
   const warnRef = useRef(null);
@@ -279,7 +281,6 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [fileMenuOpen, setFileMenuOpen] = useState(false);
   const [zoomMenuOpen, setZoomMenuOpen] = useState(false);
   const [ctxMenu, setCtxMenu] = useState(null);
-  const [serialInput, setSerialInput] = useState('');
   const [plotPaused, setPlotPaused] = useState(false);
   const plotPausedRef = useRef(false);
   const showLabelsRef = useRef(true);
@@ -361,7 +362,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   function applyCodeHist(entry) {
     if (!entry) return;
     setCode(entry.v);
-    S.current.code = entry.v;
+    S.current.code = entry.v; markDirty();
     requestAnimationFrame(() => {
       const ta = taRef.current;
       if (ta) {
@@ -378,7 +379,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     h.redo = [];
     h.last = Date.now();
     setCode(nextVal);
-    S.current.code = nextVal;
+    S.current.code = nextVal; markDirty();
     requestAnimationFrame(() => {
       if (taRef.current) {
         try { taRef.current.setSelectionRange(selStart, selEnd); } catch (e) {}
@@ -661,9 +662,10 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   /* ---------- undo/redo + autosave ---------- */
   const undoRef = useRef([]);
   const redoRef = useRef([]);
-  const autosaveRef = useRef({ last: 0, timer: null });
+  const autosaveRef = useRef({ last: 0, timer: null, dirty: false });
   function snapshotCircuit() { return JSON.parse(JSON.stringify(serializeCircuit())); }
   function pushUndo(snap) {
+    markDirty(); // structural-edit choke point: every pushUndo caller is an edit worth autosaving
     try {
       undoRef.current.push(snap || snapshotCircuit());
       if (undoRef.current.length > 40) undoRef.current.shift();
@@ -671,29 +673,33 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     } catch (e) {}
     setBump((b) => b + 1);
   }
+  function markDirty() { autosaveRef.current.dirty = true; scheduleAutosave(false); }
   function scheduleAutosave(force) {
     const now = Date.now(), a = autosaveRef.current;
     if (!force && a.timer) return; // PERF: a write is already pending (it serializes latest state when it fires)
     if (a.timer) clearTimeout(a.timer);
-    const delay = force ? 250 : Math.max(250, 900 - (now - a.last));
+    const delay = force ? 250 : Math.max(250, 5000 - (now - a.last)); // 5s throttle (was 900ms re-armed by every paint)
     a.timer = setTimeout(() => {
       a.timer = null; // audit R8: without this the pending-guard above blocked all future autosaves
+      if (!a.dirty) { a.last = Date.now(); return; } // nothing edited since last write (running sim paints no longer serialize)
       a.last = Date.now();
       try {
         const payload = JSON.stringify(serializeCircuit());
-        if (S.current._loadSig && payload === S.current._loadSig) return;
+        if (S.current._loadSig && payload === S.current._loadSig) { a.dirty = false; return; }
         if (payload.length < 900000) { localStorage.setItem('schemarick:autosave', payload); S.current._loadSig = payload; }
-      } catch (e) {}
+        a.dirty = false;
+      } catch (e) {} // dirty stays set on throw; next markDirty retries
     }, delay);
   }
   function markLoaded() {
+    autosaveRef.current.dirty = false; // freshly loaded circuit is the clean baseline
     try { S.current._loadSig = JSON.stringify(serializeCircuit()); } catch (e) { S.current._loadSig = null; }
   }
   function applySnapshot(snap) {
     if (!snap) return false;
     stopSim();
     try { if (!loadCircuitData(snap, 'undo snapshot')) return false; } catch (e) { onToast('Could not restore snapshot.'); return false; }
-    tick(false); scheduleAutosave(true); setBump((b) => b + 1);
+    tick(false); markDirty(); scheduleAutosave(true); setBump((b) => b + 1);
     return true;
   }
   function undo() {
@@ -724,7 +730,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     setSketchErr('');
     ctrl.params.mode = 'sketch'; ctrl.params.sketchSource = code;
     S.current._runner = null; S.current._runnerSrc = undefined; S.current._sketchErrShown = false; S.current._serBuf = ''; S.current.code = code; S.current.sketchStopped = false; S.current._sketchT0 = S.current.simMs;
-    ctrl._pinModes = {};
+    ctrl._pinModes = {}; markDirty();
     try { localStorage.setItem('schemarick:sketch:' + (S.current.presetId || 'custom'), code); } catch (e) {}
     selectInstance(ctrl.id);
     tick(false);
@@ -1207,7 +1213,6 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     paintInspectorPins();
     if (clockRef.current) clockRef.current.textContent = (st.simMs / 1000).toFixed(1) + ' s' + (st.short ? ' · SHORT' : '');
     if (plotRef.current && rightTabRef.current === 'plot') drawPlot(plotRef.current);
-    if (st.instances.length) scheduleAutosave(false);
   }
 
   function paintInspectorPins() {
@@ -1796,7 +1801,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     wps.splice(bestIdx, 0, pt);
     w.waypoints = wps;
     st.selWire = wi; st.selected = null; st.selIds = new Set(); setSelectedId(null); setSelectedIds([]);
-    paintDynamic(); paintMinimap(); scheduleAutosave(false); setBump((b) => b + 1);
+    paintDynamic(); paintMinimap(); markDirty(); setBump((b) => b + 1);
     onToast('Checkpoint added — drag handle to adjust.');
   }
   function removeWireCheckpoint(wi, ci) {
@@ -1806,7 +1811,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     pushUndo();
     w.waypoints.splice(ci, 1);
     if (!w.waypoints.length) delete w.waypoints;
-    paintDynamic(); paintMinimap(); scheduleAutosave(false); setBump((b) => b + 1);
+    paintDynamic(); paintMinimap(); markDirty(); setBump((b) => b + 1);
     onToast('Checkpoint removed.');
   }
   function resetWireRoute(wi) {
@@ -1815,7 +1820,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (!w || !w.waypoints || !w.waypoints.length) return;
     pushUndo();
     delete w.waypoints;
-    paintDynamic(); paintMinimap(); scheduleAutosave(false); setBump((b) => b + 1);
+    paintDynamic(); paintMinimap(); markDirty(); setBump((b) => b + 1);
     onToast('Wire route reset to straight auto-path.');
   }
   function deleteWireByIdx(wi) {
@@ -2123,7 +2128,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     }
     const cpd = cpDragRef.current;
     if (cpd && (!e || e.pointerId == null || e.pointerId === cpd.pointerId)) {
-      if (cpd.moved && cpd.snapshot) { pushUndo(cpd.snapshot); paintMinimap(); scheduleAutosave(false); }
+      if (cpd.moved && cpd.snapshot) { pushUndo(cpd.snapshot); paintMinimap(); markDirty(); }
       cpDragRef.current = null; return;
     }
     const sr2 = selRectRef.current;
@@ -2186,7 +2191,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       else if (e.key === 'ArrowDown') inst.y += stepN;
       const g = svgRef.current.querySelector('.comp-body[data-inst="' + inst.id + '"]');
       if (g) g.setAttribute('transform', compTransform(inst));
-      paintWires(); scheduleAutosave(false); e.preventDefault();
+      paintWires(); markDirty(); e.preventDefault();
       return;
     }
     const step = VIEW_W / cam.k * 0.1 * (e.shiftKey ? 5 : 1);
@@ -2333,11 +2338,11 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               <button key={sw.id} type="button" title={sw.label} aria-label={sw.label}
                 className={'wire-swatch' + ((selWireObj.color || '#30D158').toLowerCase() === sw.id.toLowerCase() ? ' on' : '')}
                 style={{ background: sw.id }}
-                onClick={() => { pushUndo(); selWireObj.color = sw.id; pickActiveWireColor(sw.id); paintWires(); paintMinimap(); scheduleAutosave(false); setBump((b) => b + 1); }} />
+                onClick={() => { pushUndo(); selWireObj.color = sw.id; pickActiveWireColor(sw.id); paintWires(); paintMinimap(); markDirty(); setBump((b) => b + 1); }} />
             ))}
             <label className="wire-swatch wire-swatch-custom" title="Pick any custom wire color" style={{ background: selWireObj.color || '#30D158' }}>
               <input type="color" aria-label="Custom wire color" value={selWireObj.color || '#30D158'}
-                onChange={(e) => { selWireObj.color = e.target.value; pickActiveWireColor(e.target.value); paintWires(); paintMinimap(); scheduleAutosave(false); setBump((b) => b + 1); }} />
+                onChange={(e) => { selWireObj.color = e.target.value; pickActiveWireColor(e.target.value); paintWires(); paintMinimap(); markDirty(); setBump((b) => b + 1); }} />
             </label>
           </div>
           <div className="insp-btn-row" style={{ marginTop: 10 }}>
@@ -2367,7 +2372,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               <div className="ctl-row">
                 <label>Firmware mode</label>
                 <select value={selInst.params.mode || 'blink'} onChange={(e) => {
-                  selInst.params.mode = e.target.value;
+                  selInst.params.mode = e.target.value; markDirty();
                   S.current.sketchStopped = false;
                   S.current._runner = null; S.current._runnerSrc = undefined; S.current._serBuf = ''; S.current._sketchT0 = S.current.simMs;
                   selInst._pinModes = {};
@@ -2385,14 +2390,17 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             )}
             {(selDef.c.sim.controls || []).map((ctl) => {
               const val = selInst.params[ctl.id];
-              const onParam = (e) => {
+              const applyParam = (e) => {
                 if (ctl.kind === 'toggle') selInst.params[ctl.id] = e.target.checked ? 1 : 0;
                 else if (ctl.kind === 'text') selInst.params[ctl.id] = e.target.value;
                 else if (ctl.kind === 'logselect') selInst.params[ctl.id] = ctl.min * Math.pow(ctl.max / ctl.min, parseFloat(e.target.value) / 1000);
                 else selInst.params[ctl.id] = parseFloat(e.target.value);
-                tick(false); setBump((b) => b + 1);
+                tick(false); // live sim/tutor feedback during drag; React commit deferred for sliders
               };
-              const commitNum = (raw) => { const n = parseEngValue(raw, ctl); if (n == null || !isFinite(n)) { setBump((b) => b + 1); return; } selInst.params[ctl.id] = Math.max(ctl.min, Math.min(ctl.max, n)); tick(false); setBump((b) => b + 1); };
+              const onParam = (e) => { applyParam(e); markDirty(); setBump((b) => b + 1); };
+              const onSlider = (e) => { applyParam(e); sliderDirtyRef.current = true; };
+              const commitSlider = () => { if (!sliderDirtyRef.current) return; sliderDirtyRef.current = false; markDirty(); setBump((b) => b + 1); };
+              const commitNum = (raw) => { const n = parseEngValue(raw, ctl); if (n == null || !isFinite(n)) { setBump((b) => b + 1); return; } selInst.params[ctl.id] = Math.max(ctl.min, Math.min(ctl.max, n)); markDirty(); tick(false); setBump((b) => b + 1); };
               const numInput = (<input className="txt-in ctl-num" aria-label={ctl.label + ' value'} title="Type a value (e.g. 4k7, 10k, 1M, 100u) and press Enter" key={String(val)} defaultValue={fmtCtlValue(ctl, val)} onBlur={(e) => commitNum(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { commitNum(e.target.value); e.currentTarget.blur(); } }} />);
               if (ctl.kind === 'toggle') return <div className="ctl-row" key={ctl.id}><label><input type="checkbox" checked={(val || 0) > 0.5} onChange={onParam} /> {ctl.label}</label></div>;
               if (ctl.kind === 'text') return <div className="ctl-row" key={ctl.id}><label>{ctl.label}</label><input className="txt-in" type="text" aria-label={ctl.label} value={val || ''} onChange={onParam} /></div>;
@@ -2401,12 +2409,12 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 return (
                   <div className="ctl-row" key={ctl.id}>
                     <div className="ctl-head"><label>{ctl.label}</label><output aria-live="polite">{fmtCtlValue(ctl, val)}</output>{numInput}</div>
-                    <input type="range" aria-label={ctl.label} min="0" max="1000" step="1" value={idx} style={{ '--fill': (idx / 10) + '%' }} onChange={onParam} />
+                    <input type="range" aria-label={ctl.label} min="0" max="1000" step="1" value={idx} style={{ '--fill': (idx / 10) + '%' }} onChange={onSlider} onPointerUp={commitSlider} onPointerCancel={commitSlider} onKeyUp={commitSlider} onBlur={commitSlider} />
                     {ctl.id === 'ohms' && (
                       <div className="quick-val-row">
                         {[220, 330, 1000, 4700, 10000, 100000].map((oh) => (
                           <button key={oh} type="button" className={'qv-btn' + (Math.abs((val || 0) - oh) < oh * 0.08 ? ' on' : '')}
-                            onClick={() => { selInst.params.ohms = oh; tick(false); setBump((b) => b + 1); }}>{L.fmtOhms(oh)}</button>
+                            onClick={() => { selInst.params.ohms = oh; markDirty(); tick(false); setBump((b) => b + 1); }}>{L.fmtOhms(oh)}</button>
                         ))}
                       </div>
                     )}
@@ -2416,7 +2424,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               return (
                 <div className="ctl-row" key={ctl.id}>
                   <div className="ctl-head"><label>{ctl.label}</label><output aria-live="polite">{fmtCtlValue(ctl, val)}</output>{numInput}</div>
-                  <input type="range" aria-label={ctl.label} min={ctl.min} max={ctl.max} step={ctl.step || (ctl.max - ctl.min) / 100} value={val} style={{ '--fill': ((val - ctl.min) / (ctl.max - ctl.min) * 100) + '%' }} onChange={onParam} />
+                  <input type="range" aria-label={ctl.label} min={ctl.min} max={ctl.max} step={ctl.step || (ctl.max - ctl.min) / 100} value={val} style={{ '--fill': ((val - ctl.min) / (ctl.max - ctl.min) * 100) + '%' }} onChange={onSlider} onPointerUp={commitSlider} onPointerCancel={commitSlider} onKeyUp={commitSlider} onBlur={commitSlider} />
                 </div>
               );
             })}
@@ -2424,7 +2432,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               { id: 'r0', label: 'R₀ @25°C', fmt: (v) => L.fmtOhms(Math.round(v)), min: 1, max: 1e6 },
               { id: 'beta', label: 'Beta (K)', fmt: (v) => String(Math.round(v)), min: 0, max: 10000 }]
               .filter((f) => selInst.params[f.id] != null && !(selDef.c.sim.controls || []).some((c) => c.id === f.id))
-              .map((f) => { const v = selInst.params[f.id]; const commitExtra = (raw) => { const n = parseEngValue(raw, f); if (n == null || !isFinite(n)) { setBump((b) => b + 1); return; } selInst.params[f.id] = Math.max(f.min, Math.min(f.max, n)); tick(false); setBump((b) => b + 1); };
+              .map((f) => { const v = selInst.params[f.id]; const commitExtra = (raw) => { const n = parseEngValue(raw, f); if (n == null || !isFinite(n)) { setBump((b) => b + 1); return; } selInst.params[f.id] = Math.max(f.min, Math.min(f.max, n)); markDirty(); tick(false); setBump((b) => b + 1); };
                 return (<div className="ctl-row" key={f.id}><div className="ctl-head"><label>{f.label}</label><output aria-live="polite">{f.fmt(v)}</output><input className="txt-in ctl-num" aria-label={f.label + ' value'} title="Type a value (e.g. 100u, 4k7) and press Enter" key={String(v)} defaultValue={f.fmt(v)} onBlur={(e) => commitExtra(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { commitExtra(e.target.value); e.currentTarget.blur(); } }} /></div></div>); })}
             <div className="insp-btn-row">
               <button className="btn btn-sm" onClick={() => rotateInstance(selInst.id, 1)}><Icon name="rotate" size={13} /> Rotate</button>
@@ -2555,7 +2563,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               const h = codeHistRef.current;
               h.redo = [];
               if (Date.now() - h.last > 800) { h.undo.push({ v: S.current.code, s: e.target.selectionStart, e: e.target.selectionEnd }); if (h.undo.length > 100) h.undo.shift(); h.last = Date.now(); }
-              setCode(e.target.value); S.current.code = e.target.value;
+              setCode(e.target.value); S.current.code = e.target.value; markDirty();
             }}
             onScroll={(e) => { const t = e.currentTarget; if (hlCodeRef.current) hlCodeRef.current.style.transform = 'translate(' + (-t.scrollLeft) + 'px,' + (-t.scrollTop) + 'px)'; if (numsInnerRef.current) numsInnerRef.current.style.transform = 'translateY(' + (-t.scrollTop) + 'px)'; }}
             onKeyDown={(e) => {
@@ -2662,12 +2670,12 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       <pre className="serial-view serial-pane-box" ref={serialRef} role="log" aria-live="polite" aria-label="Serial monitor" tabIndex={0}>— waiting for output —</pre>
       <form className="serial-send-row" onSubmit={(e) => {
         e.preventDefault();
-        const msg = serialInput.trim(); if (!msg) return;
+        const msg = (serialInputRef.current ? serialInputRef.current.value : '').trim(); if (!msg) return;
         logSerial('> ' + msg);
         S.current._serialIn = (S.current._serialIn || '') + msg + '\n'; // queued for Serial.read/available in sketches
-        setSerialInput('');
+        if (serialInputRef.current) serialInputRef.current.value = '';
       }}>
-        <input className="txt-in mono" type="text" placeholder="Send line to Serial…" aria-label="Serial transmit input" value={serialInput} onChange={(e) => setSerialInput(e.target.value)} />
+        <input className="txt-in mono" type="text" placeholder="Send line to Serial…" aria-label="Serial transmit input" ref={serialInputRef} defaultValue="" />
         <button type="submit" className="btn btn-sm btn-primary"><Icon name="send" size={12} /> Send</button>
       </form>
     </div>
@@ -2987,11 +2995,11 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                     <button key={sw.id} type="button" title={sw.label} aria-label={sw.label}
                       className={'wire-swatch sm' + ((selWireObj.color || '#30D158').toLowerCase() === sw.id.toLowerCase() ? ' on' : '')}
                       style={{ background: sw.id }}
-                      onClick={() => { pushUndo(); selWireObj.color = sw.id; pickActiveWireColor(sw.id); paintWires(); paintMinimap(); scheduleAutosave(false); setBump((b) => b + 1); }} />
+                      onClick={() => { pushUndo(); selWireObj.color = sw.id; pickActiveWireColor(sw.id); paintWires(); paintMinimap(); markDirty(); setBump((b) => b + 1); }} />
                   ))}
                   <label className="wire-swatch sm wire-swatch-custom" title="Custom wire color" style={{ background: selWireObj.color || '#30D158' }}>
                     <input type="color" aria-label="Custom wire color" value={selWireObj.color || '#30D158'}
-                      onChange={(e) => { selWireObj.color = e.target.value; pickActiveWireColor(e.target.value); paintWires(); paintMinimap(); scheduleAutosave(false); setBump((b) => b + 1); }} />
+                      onChange={(e) => { selWireObj.color = e.target.value; pickActiveWireColor(e.target.value); paintWires(); paintMinimap(); markDirty(); setBump((b) => b + 1); }} />
                   </label>
                 </div>
                 {selWireObj.waypoints && selWireObj.waypoints.length > 0 && (
@@ -3073,11 +3081,11 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                         <button key={sw.id} type="button" title={sw.label} aria-label={sw.label}
                           className={'wire-swatch sm' + ((w.color || '#30D158').toLowerCase() === sw.id.toLowerCase() ? ' on' : '')}
                           style={{ background: sw.id }}
-                          onClick={() => runCtx(() => { pushUndo(); w.color = sw.id; pickActiveWireColor(sw.id); paintWires(); paintMinimap(); scheduleAutosave(false); setBump((b) => b + 1); })} />
+                          onClick={() => runCtx(() => { pushUndo(); w.color = sw.id; pickActiveWireColor(sw.id); paintWires(); paintMinimap(); markDirty(); setBump((b) => b + 1); })} />
                       ))}
                       <label className="wire-swatch sm wire-swatch-custom" title="Custom color" style={{ background: w.color || '#30D158' }}>
                         <input type="color" aria-label="Custom wire color" value={w.color || '#30D158'}
-                          onChange={(e) => { w.color = e.target.value; pickActiveWireColor(e.target.value); paintWires(); paintMinimap(); scheduleAutosave(false); setBump((b) => b + 1); }} />
+                          onChange={(e) => { w.color = e.target.value; pickActiveWireColor(e.target.value); paintWires(); paintMinimap(); markDirty(); setBump((b) => b + 1); }} />
                       </label>
                     </div>
                     <div className="ctx-menu-div" />
