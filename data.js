@@ -611,7 +611,7 @@
       pins: [['IN+','IN+','power','Input + (4.5-35 V)',10,10],['IN-','IN-','power','Input ground',10,88],['OUT+','OUT+','power','Regulated output +',190,10],['OUT-','OUT-','power','Output ground',190,88]],
       specs: [['Topology','Buck (step-down), 150 kHz'],['Input','4.5–35 V (40 V abs max)'],['Output','1.25 V – Vin, adjustable'],['Current','3 A class (derate >1.5 A)'],['Inductor','470 = 47 µH shielded']],
       datasheet: { label: 'LM2596 datasheet search', url: dk('LM2596 adjustable buck converter datasheet') },
-      sim: { behavior: 'none', w: 200, h: 98, controls: [], params: {} } }),
+      sim: { behavior: 'buck', w: 200, h: 98, controls: [{ id: 'voutSet', label: 'Output trim', min: 1.25, max: 30, def: 5, unit: 'V', step: 0.05 }], params: { voutSet: 5, vinMin: 4.5, dropout: 1.5, voutMin: 1.25, voutMax: 35, eff: 0.92 } } }),
 
     C({ slug: 'solar-panel', name: 'Solar Panel (Hobby)', cat: 'Power & Modules', aliases: ['solar panel', 'solar cell', 'photovoltaic'],
       voltage: 'Voc ~6V class · 0.5–2W hobby sizes', summary: 'Polycrystalline hobby panel: dark-blue cell grid in a silver frame, red/black leads — the classic way to trickle-charge a battery outdoors.',
@@ -1415,7 +1415,7 @@
       pins: [['IN+','IN+','power','Input + (4–38V)',30,100],['IN-','IN−','power','Input ground',60,100],['OUT+','OUT+','power','Regulated output +',130,100],['OUT-','OUT−','power','Output ground',160,100]],
       specs: [['Input', '4–38 V DC'], ['Output', '1.25V – input−1V'], ['Current', '5A max (heatsinked)'], ['Efficiency', '≈96% @ 12V→5V/3A']],
       datasheet: { label: 'XL4015 datasheet — XLSEMI', url: dk('XL4015 datasheet XLSEMI') },
-      sim: { behavior: 'none', w: 190, h: 110, controls: [], params: {} } }),
+      sim: { behavior: 'buck', w: 190, h: 110, controls: [{ id: 'voutSet', label: 'Output trim', min: 1.25, max: 30, def: 5, unit: 'V', step: 0.05 }], params: { voutSet: 5, vinMin: 4, dropout: 1.3, voutMin: 1.25, voutMax: 36, eff: 0.96 } } }),
 
     C({ slug: 'ch340-usb-ttl', name: 'CH340 USB-TTL Serial Module', cat: 'Power & Modules', aliases: ['ch340 module', 'usb ttl', 'usb to serial'],
       voltage: '5V/3.3V · UART bridge', summary: 'CH340C/G USB-to-TTL module: program ESP8266/Arduino-class boards and talk serial from any PC over USB-C/micro-B.',
@@ -1606,7 +1606,7 @@
       pins: [['IN+','IN+','power','Input + (2–24 V)',20,32],['IN-','IN−','power','Input ground',20,68],['OUT+','OUT+','power','Boosted output +',150,32],['OUT-','OUT−','power','Output ground',150,68]],
       specs: [['Input', '2–24 V DC'], ['Output', '1–28 V (above input)'], ['Current', '2A peak (heatsinked class)'], ['Switching', '1.2 MHz']],
       datasheet: { label: 'MT3608 datasheet', url: dk('MT3608 datasheet') },
-      sim: { behavior: 'none', w: 170, h: 100, controls: [], params: {} } }),
+      sim: { behavior: 'boost', w: 170, h: 100, controls: [{ id: 'voutSet', label: 'Output trim', min: 3, max: 28, def: 12, unit: 'V', step: 0.1 }], params: { voutSet: 12, vinMin: 2, voutMax: 28, voutMin: 5, eff: 0.88 } } }),
 
     C({ slug: 'ams1117-33-module', name: 'AMS1117-3.3 Regulator Module', cat: 'Power & Modules', aliases: ['ams1117', '3.3v regulator module', 'ldo module'],
       voltage: 'In 4.5–12V · out 3.3V rigid', summary: 'AMS1117-3.3 module: the ubiquitous SOT-223 LDO board that turns 5–12 V into a clean 3.3 V rail for ESP32s and radios. Simple, cheap, and honest about dropout.',

@@ -432,6 +432,8 @@ function buildNetsFresh(st) {
           if (beh === 'ne555') eval555(inst, setWork);
           if (inst.slug === 'lm7805') eval7805(inst, setWork);
           if (inst.slug === 'ams1117-33-module') evalAMS1117(inst, setWork);
+          if (beh === 'buck') evalConverter(inst, setWork, false);
+          if (beh === 'boost') evalConverter(inst, setWork, true);
           if (beh === 'motor') evalMotorDriver(inst, setWork);
           if (beh === 'shift') evalShift595(inst, setWork);
           if (beh === 'shift-in') evalShift165(inst, setWork);
@@ -519,6 +521,28 @@ function buildNetsFresh(st) {
       const inV = netVolts(inst.id, 'VIN');
       if (inV != null) setFn(inst.id, 'VOUT', inV >= 4.4 ? 3.3 : Math.max(0, inV - 1.1));
       inst.state.outV = inV == null ? null : (inV >= 4.4 ? 3.3 : Math.max(0, inV - 1.1));
+    }
+    // Buck/boost converter modules (LM2596/XL4015/MT3608): common-negative strap — OUT- sits at the IN-
+    // potential, OUT+ is driven to IN- + regulated target. Gated: unwired input floats (no drive, state
+    // null), below vinMin the chip is in UVLO standby (no drive). Buck saturates at vin-dropout; boost
+    // passes ~vin-0.4V through when the pot asks for less than the input (a boost cannot go below Vin).
+    function evalConverter(inst, setFn, isBoost) {
+      const ip = netVolts(inst.id, 'IN+'), im = netVolts(inst.id, 'IN-');
+      const P = inst.params;
+      if (ip == null || im == null) { inst.state.vin = null; inst.state.vout = null; inst.state.duty = null; inst.state.powered = false; return; }
+      const vin = ip - im;
+      inst.state.vin = +vin.toFixed(2);
+      if (vin < (P.vinMin || 2)) { inst.state.vout = null; inst.state.duty = null; inst.state.powered = false; return; }
+      const setV = P.voutSet != null ? P.voutSet : 5;
+      let target = isBoost
+        ? Math.max(L.clamp(setV, P.voutMin || 5, P.voutMax || 28), vin - 0.4)
+        : L.clamp(setV, P.voutMin || 1.25, Math.min(P.voutMax || 35, vin - (P.dropout || 1.5)));
+      target = Math.max(0, target);
+      setFn(inst.id, 'OUT-', im);
+      setFn(inst.id, 'OUT+', im + target);
+      inst.state.vout = +target.toFixed(2);
+      inst.state.duty = +L.clamp(isBoost ? 1 - vin / Math.max(0.01, target) : target / Math.max(0.01, vin), 0, 1).toFixed(3);
+      inst.state.powered = true;
     }
     function evalDynEdges(commitState) {
       const nd = [];
