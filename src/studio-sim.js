@@ -831,6 +831,17 @@ function buildNetsFresh(st) {
       } else if (beh === 'stepper') {
         // Slider demo-advance only when no A4988 driver is wired to the coils (the driver owns rotation then)
         if (advance !== false && !st.wires.some((w) => (w.a.inst === inst.id || w.b.inst === inst.id) && st.instances.some((i) => i.id === (w.a.inst === inst.id ? w.b.inst : w.a.inst) && compDef(i.slug).c.sim.behavior === 'a4988'))) inst.state.rot = ((inst.state.rot || 0) + (inst.params.stepRate || 0) * 0.1 * 0.088) % 360;
+      } else if (beh === 'ws2812') {
+        // DIN gating: pixels light only with real power wired in AND a driven DIN signal. The '5V' pin
+        // id auto-fixes 5V in phase 0, so power requires the net to be wired to something else (and GND
+        // likewise) at >=3.5V (WS2812B operating minimum). Sliders/sketch stripShow supply frame contents,
+        // but with no DIN wire the frame never arrives — a real strip powers up dark; HUD says so.
+        const wired = (pid) => { const ni = nets.netOf(inst.id, pid); return ni >= 0 && nets.list[ni].pins.length > 1; };
+        const pw = wired('5V') && wired('GND') && (V('5V') || 0) >= 3.5;
+        const hasData = pw && wired('DIN') && V('DIN') != null;
+        inst.state.powered = pw; inst.state.hasData = hasData;
+        inst.state.bright = hasData ? L.clamp((inst.params.brightness != null ? inst.params.brightness : 80) / 100, 0, 1) : 0;
+        inst.state.hue = inst.params.hue != null ? inst.params.hue : 200;
       } else if (beh === 'sensor-distance') {
         // Power-gated for every ranging family (HC-SR04 VCC, VL53 VIN, TFmini VCC, JSN VCC): unpowered → cm null (HUD 'no echo/no return', pulseIn 0). Ultrasonic-mode cm is recomputed identically here.
         const hasPinD = (pid) => compDef(inst.slug).pins.some((p) => p.id === pid);

@@ -1027,6 +1027,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     else if (beh === 'thermistor') hud = `${inst.params.tempC || 25}°C`;
     else if (beh === 'potentiometer') hud = `${Math.round(inst.params.wiper || 50)}%`;
     else if (beh === 'led') hud = (inst.state.brightness || 0) > 0.05 ? `${Math.round((inst.state.brightness || 0) * 100)}%` : '';
+    else if (beh === 'ws2812') hud = !inst.state.powered ? 'no power' : (!inst.state.hasData ? 'no DIN signal' : `${Math.round((inst.state.bright || 0) * 100)}% · hue ${Math.round(inst.state.hue || 0)}`);
 
     if (hud || beh === 'led') {
       // beh==='led' always renders the HUD group (hidden when off) so blinking LEDs can update via

@@ -1659,7 +1659,8 @@ function buildHardwareCanvas(c, live = {}) {
     // Addressable strip (CU LED audit): white FPC, RGB 5050 pixels, REPEATED cut marks (per pixel; per-3 for 12V WS2811),
     // 3-pad solder sites labelled 5V/DIN/GND in and 5V/DO/GND out, JST-SM connector at input end. Density scales pixel spacing.
     const W = 240, H = 90;
-    const b = st.brightness != null ? st.brightness : 0.7;
+    const b = st.bright != null ? st.bright : 0.7; // Studio: gated sim brightness (0 when unpowered/no DIN); poster keeps the lit illustration
+    const hue = st.hue != null ? st.hue : (p.hue != null ? p.hue : 200);
     const dens = parseInt(specVal(c, 'density') || '60', 10) || 60;
     const grouped3 = /12v/i.test(slug) || /grouped-3/i.test(String(specVal(c, 'chip') || ''));
     const supply = specVal(c, 'supply') || (grouped3 ? '12V' : '5V');
@@ -1671,7 +1672,7 @@ function buildHardwareCanvas(c, live = {}) {
       const px = x0 + i * span + span / 2;
       s += `<rect x="${(px - bodyW / 2).toFixed(1)}" y="31" width="${bodyW.toFixed(1)}" height="22" rx="2" fill="#F5F0DC" stroke="#B4BCC8"/>` +
         `<circle cx="${px.toFixed(1)}" cy="42" r="${(bodyW * 0.32).toFixed(1)}" fill="#E8E2CC" stroke="#C9C2A8"/>` +
-        `<rect x="${(px - 2).toFixed(1)}" y="40" width="4" height="4" fill="#FFE9A8" opacity="${(0.35 + 0.65 * b).toFixed(2)}"/>` +
+        `<rect x="${(px - 2).toFixed(1)}" y="40" width="4" height="4" fill="${b > 0.02 ? 'hsl(' + hue + ',100%,60%)' : '#FFE9A8'}" opacity="${(0.35 + 0.65 * b).toFixed(2)}"/>` +
         `<rect x="${(px - bodyW / 2 + 1).toFixed(1)}" y="28" width="5" height="3" fill="url(#hw-metal-v)"/><rect x="${(px + bodyW / 2 - 6).toFixed(1)}" y="28" width="5" height="3" fill="url(#hw-metal-v)"/>` +
         `<rect x="${(px - bodyW / 2 + 1).toFixed(1)}" y="53" width="5" height="3" fill="url(#hw-metal-v)"/><rect x="${(px + bodyW / 2 - 6).toFixed(1)}" y="53" width="5" height="3" fill="url(#hw-metal-v)"/>`;
       if (i > 0 && (!grouped3 || i % 3 === 0)) s += `<line x1="${(x0 + i * span).toFixed(1)}" y1="23" x2="${(x0 + i * span).toFixed(1)}" y2="67" stroke="#9AA3B2" stroke-width="1" stroke-dasharray="3 2"/>` +
@@ -2089,8 +2090,8 @@ function buildHardwareCanvas(c, live = {}) {
   if (beh === 'ws2812' || slug === 'ws2812b' || /ws2811/.test(slug)) {
     // Datasheet orientation (CU18): 5.0x5.0 square, chamfered corner SE; clockwise NW=VDD, NE=DIN, SE=GND, SW=DOUT.
     const W = 148, H = 148;
-    const hue = p.hue != null ? p.hue : 200;
-    const br = (p.brightness != null ? p.brightness : 80) / 100;
+    const hue = st.hue != null ? st.hue : (p.hue != null ? p.hue : 200); // Studio: gated state wins; poster falls back to params illustration
+    const br = st.bright != null ? st.bright : (p.brightness != null ? p.brightness : 80) / 100;
     const glowCol = `hsl(${hue},100%,${35 + br * 25}%)`;
     let s = `<path d="M30 30 H118 V104 L104 118 H30 Z" fill="#F2F4F8" stroke="#AEB6C4" stroke-width="1.5"/>` +
       // Small side-terminal pads under package edges (NW VDD, NE DIN, SE GND by chamfer, SW DOUT)
