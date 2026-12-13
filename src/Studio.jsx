@@ -960,8 +960,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       const hwW = Math.max(46, Math.min(def.w + 24, hud.length * hudFs * 0.62 + 14));
       const hudH = hudFs + 7;
       const hy = hasBottomPins ? -(hudH + 2) : def.h + 6;
-      inner += `<g pointer-events="none"><rect x="${((def.w - hwW) / 2).toFixed(1)}" y="${hy}" width="${hwW.toFixed(1)}" height="${hudH}" rx="5" fill="#0B0E14" fill-opacity="0.9" stroke="rgba(255,255,255,.18)" stroke-width="0.7"/>` +
-        `<text x="${(def.w / 2).toFixed(1)}" y="${hy + hudFs + 2.2}" text-anchor="middle" fill="#8CD6FF" font-family="monospace" font-size="${hudFs}" font-weight="700">${esc(hud)}</text></g>`;
+      inner += `<g pointer-events="none"><rect class="comp-hud-rect" x="${((def.w - hwW) / 2).toFixed(1)}" y="${hy}" width="${hwW.toFixed(1)}" height="${hudH}" rx="5" fill="#0B0E14" fill-opacity="0.9" stroke="rgba(255,255,255,.18)" stroke-width="0.7"/>` +
+        `<text class="comp-hud-text" x="${(def.w / 2).toFixed(1)}" y="${hy + hudFs + 2.2}" text-anchor="middle" fill="#8CD6FF" font-family="monospace" font-size="${hudFs}" font-weight="700">${esc(hud)}</text></g>`;
     }
 
     const pinsHtml = pinCoords.map(({ p, xy }) => {
@@ -1006,6 +1006,77 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     return `<g class="comp-body${selCls}" data-inst="${inst.id}" transform="${compTransform(inst)}" tabindex="0" role="group" aria-roledescription="part" aria-label="${esc(c.name)}, reference ${esc(inst.k)}${sel ? ', selected' : ''}"${shadowAttr}>${hitBody}${inner}${pinsHtml}</g>`;
   }
 
+  /* Batch 31 perf: attribute-only animation mutation. Animated art carries hooks (hw-servo-rotor,
+     hw-anim-facet*, hw-anim-stripe, hw-phase-*, hw-led-glow, [data-ledbase], comp-hud-*); when only the
+     quantized sim-state bucket changed, paintDynamic mutates those attributes on the EXISTING node
+     instead of rebuilding/reparsing the whole component SVG. Returns false (→ full rebuild) when the
+     required hooks are absent or a structural change (HUD appear/disappear) is needed. */
+  function collectAnimRefs(node) {
+    const q = (s) => node.querySelector(s);
+    const qa = (s) => Array.from(node.querySelectorAll(s));
+    return {
+      rotor: q('.hw-servo-rotor'), facet: q('.hw-anim-facet'), facet28: q('.hw-anim-facet28'),
+      stripe: q('.hw-anim-stripe'), phaseLeds: qa('.hw-phase-led'), phaseHalos: qa('.hw-phase-halo'),
+      glows: qa('.hw-led-glow'), ledFade: qa('[data-ledbase]'),
+      hudText: q('.comp-hud-text'), hudRect: q('.comp-hud-rect')
+    };
+  }
+  function mutateAnimated(refs, inst, st) {
+    if (!refs) return false;
+    const def = compDef(inst.slug); if (!def) return false;
+    const beh = def.c.sim.behavior, state = inst.state || {};
+    if (beh === 'servo') {
+      const r = refs.rotor; if (!r) return false;
+      const cx = parseFloat(r.getAttribute('data-cx')), cy = parseFloat(r.getAttribute('data-cy'));
+      const sy = parseFloat(r.getAttribute('data-sy')) || 0.522;
+      const ang = state.angle != null ? state.angle : (inst.params.targetDeg != null ? inst.params.targetDeg : 90);
+      r.setAttribute('transform', `translate(${cx} ${cy}) scale(1 ${sy}) rotate(${(ang - 90).toFixed(1)}) scale(1 ${(1 / sy).toFixed(4)}) translate(${-cx} ${-cy})`);
+      return true;
+    }
+    if (beh === 'stepper') {
+      let done = false;
+      const rot = state.rot || 0, rad = rot * Math.PI / 180;
+      if (refs.facet) { const dx = 3.2 * Math.sin(rad); refs.facet.setAttribute('transform', `translate(${dx.toFixed(1)} ${(dx * 0.4).toFixed(1)})`); done = true; }
+      if (refs.facet28) { const dx = 1.8 * Math.sin(rad); refs.facet28.setAttribute('transform', `translate(${dx.toFixed(1)} 0)`); done = true; }
+      if (refs.phaseLeds.length) {
+        const phase = st.running ? Math.abs(Math.floor(rot * 4096 / 360)) % 4 : -1;
+        refs.phaseLeds.forEach((el) => el.setAttribute('fill', phase === +el.getAttribute('data-i') ? '#FF453A' : '#E8EDF2'));
+        refs.phaseHalos.forEach((el) => el.setAttribute('opacity', phase === +el.getAttribute('data-i') ? '.3' : '0'));
+        done = true;
+      }
+      return done;
+    }
+    if (beh === 'motor-load') {
+      const s = refs.stripe; if (!s) return false;
+      const base = parseFloat(s.getAttribute('data-base')) || 61;
+      s.setAttribute('y', (base + 2 * Math.sin((state.rot || 0) * Math.PI / 180)).toFixed(1));
+      return true;
+    }
+    if (beh === 'led') {
+      if (!refs.glows.length && !refs.ledFade.length) return false;
+      const b = state.brightness != null ? state.brightness : 0.65;
+      refs.glows.forEach((el) => {
+        const r0 = parseFloat(el.getAttribute('data-r0')) || 0, r1 = parseFloat(el.getAttribute('data-r1')) || 0, o = parseFloat(el.getAttribute('data-o')) || 0;
+        el.setAttribute('r', Math.round(r0 + r1 * b)); el.setAttribute('opacity', (o * b).toFixed(2));
+      });
+      refs.ledFade.forEach((el) => {
+        const base = parseFloat(el.getAttribute('data-ledbase')) || 0, slope = parseFloat(el.getAttribute('data-ledslope')) || 0;
+        el.setAttribute('opacity', (base + slope * b).toFixed(2));
+      });
+      const hud = b > 0.05 ? `${Math.round(b * 100)}%` : '';
+      if (hud && !refs.hudText) return false;
+      if (!hud && refs.hudText) return false;
+      if (hud) {
+        const hudFs = Math.min(labelFontSize(st.cam && st.cam.k), 12);
+        const hwW = Math.max(46, Math.min(def.w + 24, hud.length * hudFs * 0.62 + 14));
+        refs.hudText.textContent = hud;
+        if (refs.hudRect) { refs.hudRect.setAttribute('x', ((def.w - hwW) / 2).toFixed(1)); refs.hudRect.setAttribute('width', hwW.toFixed(1)); }
+      }
+      return true;
+    }
+    return false;
+  }
+
   function paintDynamic() {
     const svg = svgRef.current; if (!svg) return;
     const st = S.current;
@@ -1029,10 +1100,18 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       const SVGNS = 'http://www.w3.org/2000/svg';
       for (const inst of sortedInst) {
         seen.add(inst.id);
-        const key = [inst.slug, inst.k, compTransform(inst), JSON.stringify(inst.params || {}), quantizeStateKey(inst.state), st.running ? 1 : 0, st.selected === inst.id ? 1 : 0, st.instances.length > 25 ? 1 : 0, showLabelsRef.current ? 1 : 0, labelFontSize(st.cam && st.cam.k), st.pendingPin && st.pendingPin.inst === inst.id ? st.pendingPin.pin : ''].join('|');
+        const akey = quantizeStateKey(inst.state);
+        const skey = [inst.slug, inst.k, compTransform(inst), JSON.stringify(inst.params || {}), st.running ? 1 : 0, st.selected === inst.id ? 1 : 0, st.instances.length > 25 ? 1 : 0, showLabelsRef.current ? 1 : 0, labelFontSize(st.cam && st.cam.k), st.pendingPin && st.pendingPin.inst === inst.id ? st.pendingPin.pin : ''].join('|');
+        const key = skey + '|' + akey;
         const cached = _compNodeCache.get(inst.id);
         let el = existing.get(inst.id);
-        if (!el || !cached || cached.key !== key) {
+        // Batch 31: only the sim-state bucket changed → mutate animated attributes in place when possible.
+        let mutated = false;
+        if (el && cached && cached.skey === skey && cached.akey !== akey) {
+          mutated = mutateAnimated(cached.refs, inst, st);
+          if (mutated) { cached.akey = akey; cached.key = key; }
+        }
+        if (!mutated && (!el || !cached || cached.key !== key)) {
           const html = compVisual(inst);
           const holder = doc.createElementNS(SVGNS, 'g');
           holder.innerHTML = html;
@@ -1040,7 +1119,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           if (!node) { if (el && el === cursor) cursor = cursor.nextElementSibling; continue; }
           const wasCursor = el && el === cursor;
           if (el) el.replaceWith(node); else comps.appendChild(node);
-          _compNodeCache.set(inst.id, { key });
+          _compNodeCache.set(inst.id, { key, skey, akey, refs: collectAnimRefs(node) });
           existing.set(inst.id, node);
           el = node;
           if (wasCursor) { cursor = el.nextElementSibling; continue; }

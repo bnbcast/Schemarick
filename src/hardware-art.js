@@ -1696,12 +1696,12 @@ function buildHardwareCanvas(c, live = {}) {
     if (/rgb/i.test(slug)) {
       // Discrete 5mm RGB: clear dome, FOUR leads in a line, three dies in one reflector cup, flat = common (2nd lead)
       const W = 150, H = 196;
-      let s = `<circle cx="75" cy="66" r="${(36 + b * 20).toFixed(0)}" fill="#FFFFFF" opacity="${(0.14 * b).toFixed(2)}"/>` +
+      let s = `<circle class="hw-led-glow" data-r0="36" data-r1="20" data-o="0.14" cx="75" cy="66" r="${(36 + b * 20).toFixed(0)}" fill="#FFFFFF" opacity="${(0.14 * b).toFixed(2)}"/>` +
         [30, 54, 78, 102].map((lx, i) => `<rect x="${lx - 2.5}" y="118" width="5" height="${i === 1 ? 66 : 58}" rx="1.5" fill="url(#hw-metal-v)" stroke="#69717F" stroke-width="0.6"/>`).join('') +
         `<path d="M38 110 H112 V120 H102 V118 H38 Z" fill="#E8ECF2" opacity=".5" stroke="rgba(0,0,0,.3)" stroke-width="0.8"/>` +
-        `<path d="M44 110 V48 A31 31 0 0 1 106 48 V110 Z" fill="#F4F6F9" opacity="${(0.32 + 0.5 * b).toFixed(2)}" stroke="rgba(255,255,255,.4)" stroke-width="1"/>` +
+        `<path class="hw-led-dome" data-ledbase="0.32" data-ledslope="0.5" d="M44 110 V48 A31 31 0 0 1 106 48 V110 Z" fill="#F4F6F9" opacity="${(0.32 + 0.5 * b).toFixed(2)}" stroke="rgba(255,255,255,.4)" stroke-width="1"/>` +
         `<path d="M58 118 V84 L64 74 V118 Z" fill="#C7CDD6" opacity=".8"/><path d="M86 118 V84 L92 74 H98 L102 84 V118 Z" fill="#D5DBE4" opacity=".8"/>` +
-        `<rect x="64" y="68" width="6" height="6" rx="1" fill="#FF453A" opacity="${(0.3 + 0.7 * b).toFixed(2)}"/><rect x="72" y="68" width="6" height="6" rx="1" fill="#30D158" opacity="${(0.2 + 0.5 * b).toFixed(2)}"/><rect x="68" y="76" width="6" height="6" rx="1" fill="#0A84FF" opacity="${(0.2 + 0.5 * b).toFixed(2)}"/>` +
+        `<rect class="hw-led-die" data-ledbase="0.3" data-ledslope="0.7" x="64" y="68" width="6" height="6" rx="1" fill="#FF453A" opacity="${(0.3 + 0.7 * b).toFixed(2)}"/><rect class="hw-led-die" data-ledbase="0.2" data-ledslope="0.5" x="72" y="68" width="6" height="6" rx="1" fill="#30D158" opacity="${(0.2 + 0.5 * b).toFixed(2)}"/><rect class="hw-led-die" data-ledbase="0.2" data-ledslope="0.5" x="68" y="76" width="6" height="6" rx="1" fill="#0A84FF" opacity="${(0.2 + 0.5 * b).toFixed(2)}"/>` +
         `<path d="M54 41 A20 20 0 0 1 73 29" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" opacity=".7"/>` +
         (inStudio ? '' : `<text x="30" y="192" text-anchor="middle" fill="#FF6B60" font-family="monospace" font-size="9" font-weight="800">R</text><text x="54" y="192" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="9" font-weight="800">C−</text><text x="78" y="192" text-anchor="middle" fill="#30D158" font-family="monospace" font-size="9" font-weight="800">G</text><text x="102" y="192" text-anchor="middle" fill="#0A84FF" font-family="monospace" font-size="9" font-weight="800">B</text>`);
       return { w: W, h: H, svg: s };
@@ -1717,8 +1717,8 @@ function buildHardwareCanvas(c, live = {}) {
         `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="5" fill="#F4F6F9" stroke="#B8C0CC" stroke-width="1.1"/>` +
         `<rect x="${bx}" y="${by}" width="${eW}" height="${bh}" rx="5" fill="url(#hw-metal-h)"/>` +
         `<rect x="${bx + bw - eW}" y="${by}" width="${eW}" height="${bh}" rx="5" fill="url(#hw-metal-h)"/>` +
-        `<circle cx="${W / 2}" cy="${by + bh / 2}" r="${Math.round(bh * 0.42)}" fill="${lc}" opacity="${(0.3 * b).toFixed(2)}"/>` +
-        `<rect x="${W / 2 - 20}" y="${by + bh / 2 - 13}" width="40" height="26" rx="4" fill="${lc}" opacity="${(0.32 + 0.68 * b).toFixed(2)}" stroke="rgba(0,0,0,.2)"/>` +
+        `<circle class="hw-led-glow" data-r0="${Math.round(bh * 0.42)}" data-r1="0" data-o="0.3" cx="${W / 2}" cy="${by + bh / 2}" r="${Math.round(bh * 0.42)}" fill="${lc}" opacity="${(0.3 * b).toFixed(2)}"/>` +
+        `<rect class="hw-led-win" data-ledbase="0.32" data-ledslope="0.68" x="${W / 2 - 20}" y="${by + bh / 2 - 13}" width="40" height="26" rx="4" fill="${lc}" opacity="${(0.32 + 0.68 * b).toFixed(2)}" stroke="rgba(0,0,0,.2)"/>` +
         `<circle cx="${bx + eW / 2}" cy="${by + bh / 2}" r="2.6" fill="#29A84C"/>` +
         (inStudio ? '' : `<text x="80" y="90" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="9">${esc(pkg || '0805 SMD')} · ${esc(c.vf || 2.0)}V</text>`);
       return { w: W, h: H, svg: s };
@@ -1727,7 +1727,7 @@ function buildHardwareCanvas(c, live = {}) {
     const ledScale = /3mm/.test(slug) ? 0.62 : /10mm/.test(slug) ? 1.9 : 1; // 3mm pitch stays 2.54mm; 10mm pitch 5.08mm = 2x (leads below Δ64px)
     const isClear = /clear/i.test(slug);
     const internOp = isClear ? 0.85 : 0.18; // diffused/frosted lenses hide the leadframe (CU10)
-    let s = `<circle cx="75" cy="66" r="${(38 + b * 20).toFixed(0)}" fill="${lc}" opacity="${(0.42 * b).toFixed(2)}"/>` +
+    let s = `<circle class="hw-led-glow" data-r0="38" data-r1="20" data-o="0.42" cx="75" cy="66" r="${(38 + b * 20).toFixed(0)}" fill="${lc}" opacity="${(0.42 * b).toFixed(2)}"/>` +
       // Real 2.54mm lead pitch centred under the dome (CU26: pitch ≈0.51×domeW, anode longer)
       `<rect x="${ledScale > 1 ? 40 : 56}" y="118" width="6" height="62" rx="1.5" fill="url(#hw-metal-v)" stroke="#69717F" stroke-width="0.6"/>` +
       `<rect x="${ledScale > 1 ? 104 : 88}" y="118" width="6" height="54" rx="1.5" fill="url(#hw-metal-v)" stroke="#69717F" stroke-width="0.6"/>` +
@@ -1735,7 +1735,7 @@ function buildHardwareCanvas(c, live = {}) {
       // Epoxy collar flange, protruding both sides; flat chord on cathode (right) side
       `<path d="M38 110 H112 V120 H102 V118 H38 Z" fill="${lc}" opacity="${isClear ? 0.45 : 0.85}" stroke="rgba(0,0,0,.3)" stroke-width="0.8"/>` +
       // Tall glass epoxy dome: straight barrel + hemispherical top ≈1.63× dome width above the flange (photo)
-      `<path d="M44 110 V40 A31 31 0 0 1 106 40 V110 Z" fill="${lc}" opacity="${(isClear ? 0.30 + 0.68 * b : 0.48 + 0.52 * b).toFixed(2)}" stroke="rgba(255,255,255,.35)" stroke-width="1"/>` +
+      `<path class="hw-led-dome" data-ledbase="${isClear ? '0.3' : '0.48'}" data-ledslope="${isClear ? '0.68' : '0.52'}" d="M44 110 V40 A31 31 0 0 1 106 40 V110 Z" fill="${lc}" opacity="${(isClear ? 0.30 + 0.68 * b : 0.48 + 0.52 * b).toFixed(2)}" stroke="rgba(255,255,255,.35)" stroke-width="1"/>` +
       // Internal leadframe centred ON the external leads: narrow anode post w/ bent tip (left), wide STEPPED-FIN
       // cathode reflector cup + die + gold bond wire (right), as in the macro photo
       `<g opacity="${internOp}">` +
@@ -1759,10 +1759,9 @@ function buildHardwareCanvas(c, live = {}) {
     const W = 300, H = 210;
     const isMg = /mg996r/i.test(slug);
     const ang = st.angle != null ? st.angle : (p.targetDeg != null ? p.targetDeg : 90);
-    const ha = ((ang - 90) * Math.PI) / 180;
     const bossX = 172, bossY = 50;
-    const hornTipX = bossX + 46 * Math.cos(ha), hornTipY = bossY + 24 * Math.sin(ha);
-    const idxDotX = bossX + 11 * Math.cos(ha), idxDotY = bossY + 6 * Math.sin(ha);
+    // Rotor group (batch 31): horn/index drawn pointing EAST; Studio rotates it via attribute mutation
+    // (translate·scale(1,.522)·rotate·scale(1,1/.522)) instead of rebuilding the whole component SVG per tick.
     const frontFill = isMg ? 'url(#hw-ic)' : 'url(#hw-servo-blue)';
     const topFill = isMg ? '#2E333D' : '#3C84E8';
     const sideFill = isMg ? '#101216' : '#174285';
@@ -1801,10 +1800,13 @@ function buildHardwareCanvas(c, live = {}) {
       teeth +
       `<ellipse cx="${bossX}" cy="${bossY}" rx="7.5" ry="4.5" fill="${isMg ? '#8A6112' : '#C8CFD9'}"/>` +
       `<circle cx="${bossX}" cy="${bossY}" r="2.2" fill="#2A1E05"/>` +
-      (isMg || !(inStudio || running)
-        ? `<circle cx="${idxDotX.toFixed(1)}" cy="${idxDotY.toFixed(1)}" r="2" fill="#3B2906"/>`
-        : `<path d="M${bossX} ${bossY} L${hornTipX.toFixed(1)} ${hornTipY.toFixed(1)}" stroke="#F2F5FA" stroke-width="7" stroke-linecap="round"/>` +
-          [0.4, 0.65, 0.88].map((f) => `<circle cx="${(bossX + (hornTipX - bossX) * f).toFixed(1)}" cy="${(bossY + (hornTipY - bossY) * f).toFixed(1)}" r="1.8" fill="#9AA3B2"/>`).join('')) +
+      `<g class="hw-servo-rotor" data-cx="${bossX}" data-cy="${bossY}" data-sy="0.522" transform="translate(${bossX} ${bossY}) scale(1 0.522) rotate(${(ang - 90).toFixed(1)}) scale(1 ${(1 / 0.522).toFixed(4)}) translate(${-bossX} ${-bossY})">` +
+      (isMg
+        ? `<circle cx="${bossX + 11}" cy="${bossY}" r="2" fill="#3B2906"/>`
+        : `<path d="M${bossX} ${bossY} L${bossX + 46} ${bossY}" stroke="#F2F5FA" stroke-width="7" stroke-linecap="round"/>` +
+          [0.4, 0.65, 0.88].map((f) => `<circle cx="${bossX + 46 * f}" cy="${bossY}" r="1.8" fill="#9AA3B2"/>`).join('') +
+          `<circle cx="${bossX + 11}" cy="${bossY}" r="2" fill="#3B2906"/>`) +
+      `</g>` +
       // Perspective label sticker on front face (skewed group follows face tilt)
       (isMg
         ? `<g transform="translate(68 80) skewY(5.5)"><rect x="0" y="0" width="92" height="42" rx="2" fill="#8E24AA" stroke="#FFFFFF" stroke-width="0.8"/>` +
@@ -2315,7 +2317,7 @@ function buildHardwareCanvas(c, live = {}) {
         `<ellipse cx="117" cy="98" rx="19" ry="10" fill="none" stroke="#8A93A3" stroke-width="1.2"/>` +
         // Shaft barrel toward viewer: bright steel, milled flat facet (moves across shaft as it spins), flat-cut tip
         `<path d="M117 98 L158 112" stroke="#D7DCE4" stroke-width="9" stroke-linecap="round"/>` +
-        `<path d="M${(120 + Number(facetOff)).toFixed(1)} ${(94 + Number(facetOff) * 0.4).toFixed(1)} L${(158 + Number(facetOff)).toFixed(1)} ${(106 + Number(facetOff) * 0.4).toFixed(1)}" stroke="#FFFFFF" stroke-width="3" opacity=".85" stroke-linecap="round"/>` +
+        `<g class="hw-anim-facet" transform="translate(${facetOff} ${(Number(facetOff) * 0.4).toFixed(1)})"><path d="M120 94 L158 106" stroke="#FFFFFF" stroke-width="3" opacity=".85" stroke-linecap="round"/></g>` +
         `<ellipse cx="160" cy="113" rx="4" ry="6.5" fill="#C8CFD9" stroke="#7B8392" transform="rotate(20 160 113)"/>` +
         (inStudio ? '' : `<text x="130" y="188" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="9">NEMA17 · 1.8°/step</text>`);
       return { w: W, h: H, svg: s };
@@ -2346,7 +2348,7 @@ function buildHardwareCanvas(c, live = {}) {
       // Eccentric boss + vertical brass D-shaft barrel (facet sweeps across barrel as it spins)
       `<ellipse cx="84" cy="70" rx="11" ry="5.5" fill="#787F8C" stroke="#565E6C"/>` +
       `<rect x="80" y="44" width="8" height="26" fill="url(#hw-gold)" stroke="#8A6112" stroke-width="0.7"/>` +
-      `<rect x="${(82.5 + 1.8 * Math.sin((rot * Math.PI) / 180)).toFixed(1)}" y="45" width="2.4" height="24" fill="#E8C97A" opacity=".9"/>` +
+      `<g class="hw-anim-facet28" transform="translate(${(1.8 * Math.sin((rot * Math.PI) / 180)).toFixed(1)} 0)"><rect x="82.5" y="45" width="2.4" height="24" fill="#E8C97A" opacity=".9"/></g>` +
       `<ellipse cx="84" cy="44" rx="4" ry="2" fill="#E8C97A"/>` +
       (inStudio ? '' : `<text x="64" y="160" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="8.5">28BYJ-48</text>`);
     // ULN2003 board in table plane, tilted -9° (variant B green): DIP-16, JST-XH west (tall white socket),
@@ -2358,7 +2360,7 @@ function buildHardwareCanvas(c, live = {}) {
       icChip(172, 62, 34, 62, 'ULN2003AN', '', 8, 'dip') +
       [0, 1, 2, 3].map((i) => `<rect x="154" y="${62 + i * 11}" width="15" height="5" rx="2" fill="#D7B572" stroke="#8F7434" stroke-width="0.5"/><rect x="158" y="${62 + i * 11}" width="2.4" height="5" fill="#B03A2E"/>`).join('') +
       `<circle cx="162" cy="112" r="5" fill="#E8A020" stroke="#8C5F08"/>` +
-      [0, 1, 2, 3].map((i) => `<circle cx="${166 + i * 15}" cy="120" r="5" fill="${phase === i ? '#FF453A' : '#E8EDF2'}" stroke="#9AA3B2" stroke-width="0.8"/>${phase === i ? `<circle cx="${166 + i * 15}" cy="120" r="9" fill="#FF453A" opacity=".3"/>` : ''}`).join('') +
+      [0, 1, 2, 3].map((i) => `<circle class="hw-phase-halo" data-i="${i}" cx="${166 + i * 15}" cy="120" r="9" fill="#FF453A" opacity="${phase === i ? '.3' : '0'}"/><circle class="hw-phase-led" data-i="${i}" cx="${166 + i * 15}" cy="120" r="5" fill="${phase === i ? '#FF453A' : '#E8EDF2'}" stroke="#9AA3B2" stroke-width="0.8"/>`).join('') +
       `<rect x="136" y="78" width="14" height="42" rx="2" fill="#F2F4F8" stroke="#9AA3B2"/>` +
       wireCols.map((wc, i) => `<rect x="139" y="${84 + i * 8}" width="8" height="4" fill="${wc}"/>`).join('') +
       hdr(226, 56, 7, 12, true, 'male') +
@@ -2427,7 +2429,7 @@ function buildHardwareCanvas(c, live = {}) {
       `<rect x="92" y="80" width="24" height="3.5" rx="1.7" fill="#3A404B"/><rect x="92" y="88" width="24" height="3.5" rx="1.7" fill="#3A404B"/>` +
       `<rect x="128" y="52" width="8" height="20" rx="2" fill="#C8CFD9" stroke="#7B8392"/>` +
       `<rect x="136" y="59" width="38" height="6" rx="2" fill="url(#hw-metal-v)" stroke="#7B8392" stroke-width="0.6"/>` +
-      `<rect x="138" y="${(61 + Number(stripeDy)).toFixed(1)}" width="34" height="2" fill="#5F6775" opacity=".7"/>` +
+      `<rect class="hw-anim-stripe" data-base="61" x="138" y="${(61 + Number(stripeDy)).toFixed(1)}" width="34" height="2" fill="#5F6775" opacity=".7"/>` +
       (is130
         ? `<rect x="24" y="30" width="22" height="68" rx="7" fill="#ECE7DA" stroke="#B5AE99" stroke-width="1.1"/>` +
           `<ellipse cx="24" cy="64" rx="4" ry="14" fill="#F5F1E4"/>` +
