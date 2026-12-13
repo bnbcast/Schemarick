@@ -115,6 +115,39 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
 
   const matchesFilter = (r) => busFilter === 'All' || r.tags.includes(busFilter);
 
+  /* White-sheet chrome: every exported/poster SVG is a self-contained printed sheet —
+     white background rect, component-name header, and a tag-colour legend row (when it fits).
+     Layouts reserve SHEET_HDR/SHEET_FOOT vertical space so art/tags never sit under the chrome. */
+  const SHEET_HDR = 36, SHEET_FOOT = 30;
+  const sheetChrome = (VW, VH) => {
+    const lw = legendTags.map((t) => Math.ceil(String(t).length * 6 + 22));
+    const total = lw.reduce((a, b) => a + b, 0) + Math.max(0, legendTags.length - 1) * 8;
+    const chips = [];
+    if (legendTags.length > 1 && total <= VW - 28) {
+      let lx = Math.max(14, (VW - total) / 2);
+      legendTags.forEach((t, i) => {
+        chips.push(
+          <g key={'lg-' + t}>
+            <rect x={lx} y={VH - 24} width="10" height="10" rx="2.5" fill={tagColor(t)} stroke="rgba(0,0,0,.3)" strokeWidth="0.7" />
+            <text x={lx + 14} y={VH - 15} fill="#3A4250" fontSize="9.5" fontWeight="700" fontFamily="sans-serif">{t}</text>
+          </g>
+        );
+        lx += lw[i] + 8;
+      });
+    }
+    const maxChars = Math.max(10, Math.floor((VW - 200) / 7.4));
+    const dispName = c.name.length > maxChars ? c.name.slice(0, maxChars - 1) + '…' : c.name;
+    return (
+      <g pointerEvents="none">
+        <rect x="0.5" y="0.5" width={VW - 1} height={VH - 1} rx="10" fill="#FFFFFF" stroke="#D5DCE6" strokeWidth="1" />
+        <text x="18" y="25" fill="#14171D" fontSize="13.5" fontWeight="800" fontFamily="sans-serif">{dispName}</text>
+        <text x={VW - 18} y="25" textAnchor="end" fill="#7A8494" fontSize="10" fontWeight="700" fontFamily="sans-serif">{'PINOUT · ' + pins.length + ' PINS'}</text>
+        <line x1="14" y1="33" x2={VW - 14} y2="33" stroke="#E3E8EF" strokeWidth="1" />
+        {chips}
+      </g>
+    );
+  };
+
   const renderPosterSvg = (isLightbox = false) => {
     const n = pinPos.length;
     const withPos = pinPos.filter((r) => r.p.pos);
@@ -156,8 +189,8 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
       const w = tagW(label);
       return (
         <g key={label + '@' + Math.round(x0)} opacity={dimmed ? 0.24 : 1} pointerEvents="none">
-          <rect x={x0} y={cy - 10} width={w} height="20" rx="4" fill={color || 'var(--surface-3)'} stroke="rgba(0,0,0,.38)" strokeWidth="0.8" />
-          <text x={x0 + w / 2} y={cy + 4} textAnchor="middle" fill={color ? chipTextOn(color) : 'var(--text-1)'} fontSize="10.5" fontFamily="var(--mono)" fontWeight="700">{label}</text>
+          <rect x={x0} y={cy - 10} width={w} height="20" rx="4" fill={color || '#E8ECF2'} stroke="rgba(0,0,0,.38)" strokeWidth="0.8" />
+          <text x={x0 + w / 2} y={cy + 4} textAnchor="middle" fill={color ? chipTextOn(color) : '#14171D'} fontSize="10.5" fontFamily="monospace" fontWeight="700">{label}</text>
         </g>
       );
     };
@@ -184,7 +217,7 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
           <circle cx={padX} cy={padY} r={active ? 6.5 : 5.2} fill={col0} stroke="#0B0D12" strokeWidth="1.4" opacity={dim ? 0.25 : 1} pointerEvents="none" />
           <circle cx={padX} cy={padY} r="2" fill="#FFFFFF" opacity={dim ? 0.15 : 0.75} pointerEvents="none" />
           {els}
-          {r.tags.includes('PWM') && <text x={idX + r.idW + 2} y={tagY + 4} fill="var(--text-1)" opacity={dim ? 0.24 : 0.9} fontSize="12" fontWeight="800" pointerEvents="none">~</text>}
+          {r.tags.includes('PWM') && <text x={idX + r.idW + 2} y={tagY + 4} fill="#14171D" opacity={dim ? 0.24 : 0.9} fontSize="12" fontWeight="800" pointerEvents="none">~</text>}
         </g>
       );
     };
@@ -197,8 +230,8 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
       const HH = Math.round(HW * (nat.h / nat.w));
       const LC = sorted[0].rowW + 42;
       const RC = sorted[1].rowW + 42;
-      const VW = Math.max(560, LC + HW + RC), VH = HH + 44;
-      const BX = (VW - HW) / 2, BY = 20;
+      const VW = Math.max(560, LC + HW + RC), VH = HH + 44 + SHEET_HDR + SHEET_FOOT;
+      const BX = (VW - HW) / 2, BY = 20 + SHEET_HDR;
       const leadY = BY + HH / 2;
       const artHtml = renderHardwareInner(c, { x: BX, y: BY, w: HW, h: HH, fit: 'contain' });
       // Dots at the pins' real pos fractions (lead tips / terminations), not fixed box insets —
@@ -209,6 +242,7 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
         <svg viewBox={`0 0 ${VW} ${VH}`} width="100%" style={{ maxWidth: isLightbox ? 1040 : 780, margin: '0 auto', display: 'block' }}
           role="img" aria-label={'Hardware pinout diagram for ' + c.name} xmlns="http://www.w3.org/2000/svg">
           <defs dangerouslySetInnerHTML={{ __html: HARDWARE_DEFS }} />
+          {sheetChrome(VW, VH)}
           <g filter="url(#hw-shadow)" dangerouslySetInnerHTML={{ __html: artHtml }} />
           {renderHorizontalRow(sorted[0], d0[0], d0[1], BX - 30 - sorted[0].rowW, d0[1], 'left')}
           {renderHorizontalRow(sorted[1], d1[0], d1[1], BX + HW + 30, d1[1], 'right')}
@@ -221,14 +255,15 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
       const sorted = pinPos.slice().sort((a, b) => a.ry - b.ry || a.ix - b.ix);
       const HW = 250, HH = 165;
       const RC = Math.max(...sorted.map((r) => r.rowW)) + 44;
-      const BX = 28, BY = 18;
-      const VW = BX + HW + RC, VH = HH + 36;
+      const BX = 28, BY = 18 + SHEET_HDR;
+      const VW = BX + HW + RC, VH = HH + 36 + SHEET_HDR + SHEET_FOOT;
       const layS = renderHardwareLayout(c, { x: BX, y: BY, w: HW, h: HH, fit: 'contain' });
       const wireYs = [BY + HH * 0.25, BY + HH * 0.5, BY + HH * 0.75];
       return (
         <svg viewBox={`0 0 ${VW} ${VH}`} width="100%" style={{ maxWidth: isLightbox ? 1020 : 760, margin: '0 auto', display: 'block' }}
           role="img" aria-label={'Hardware pinout diagram for ' + c.name} xmlns="http://www.w3.org/2000/svg">
           <defs dangerouslySetInnerHTML={{ __html: HARDWARE_DEFS }} />
+          {sheetChrome(VW, VH)}
           <g filter="url(#hw-shadow)" dangerouslySetInnerHTML={{ __html: layS.svg }} />
           {sorted.map((r, i2) => {
             // Dots on the drawn JR-connector sockets (pos fractions), not fixed right-edge heights.
@@ -269,8 +304,8 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
       const topStep = groups.top.length ? Math.max(56, Math.max(...groups.top.map((r) => r.rowW)) + 12) : 0;
       const botStep = groups.bottom.length ? Math.max(56, Math.max(...groups.bottom.map((r) => r.rowW)) + 12) : 0;
       const VW = Math.max(LC + HW + RC, groups.top.length * topStep + 36, groups.bottom.length * botStep + 36);
-      const BY = groups.top.length ? 66 : 18;
-      const VH = BY + HH + 36 + (groups.bottom.length ? 52 : 0);
+      const BY = (groups.top.length ? 66 : 18) + SHEET_HDR;
+      const VH = BY + HH + 36 + (groups.bottom.length ? 52 : 0) + SHEET_FOOT;
       const BX = Math.max(LC, (VW - HW) / 2);
       const lay = renderHardwareLayout(c, { x: BX, y: BY, w: HW, h: HH, fit: 'contain' });
       const padFor = (r) => [lay.dx + (r.rx / simW) * lay.bw, lay.dy + (r.ry / simH) * lay.bh];
@@ -309,6 +344,7 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
         <svg viewBox={`0 0 ${VW} ${VH}`} width="100%" style={{ maxWidth: isLightbox ? 1080 : Math.min(860, Math.round(VW * 1.4)), margin: '0 auto', display: 'block' }}
           role="img" aria-label={'Hardware pinout diagram for ' + c.name} xmlns="http://www.w3.org/2000/svg">
           <defs dangerouslySetInnerHTML={{ __html: HARDWARE_DEFS }} />
+          {sheetChrome(VW, VH)}
           <g filter="url(#hw-shadow)" dangerouslySetInnerHTML={{ __html: lay.svg }} />
           {groups.left.map((r) => { const [px, py] = padFor(r); return renderHorizontalRow(r, px, py, px - leaderGap - r.rowW, py, 'left'); })}
           {groups.right.map((r) => { const [px, py] = padFor(r); return renderHorizontalRow(r, px, py, px + leaderGap, py, 'right'); })}
@@ -327,10 +363,10 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
       const HH = Math.round(scaleH);
       const colStep = Math.max(112, Math.max(...sorted.map((r) => r.rowW)) + 16);
       const VW = Math.max(HW + 88, n * colStep + 36);
-      const BY = 18;
+      const BY = 18 + SHEET_HDR;
       const padY = BY + HH - 6;
       const tagY = BY + HH + 56;
-      const VH = tagY + 34;
+      const VH = tagY + 34 + SHEET_FOOT;
       const BX = (VW - HW) / 2;
       // Exact contain-fit box (like Layout M): dots land on drawn pads via pos fractions, instead of
       // the HW-clamp box + fixed bottom-6 row that shifted dots off pads (batch 36 poster audit).
@@ -340,6 +376,7 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
         <svg viewBox={`0 0 ${VW} ${VH}`} width="100%" style={{ maxWidth: isLightbox ? 1040 : 780, margin: '0 auto', display: 'block' }}
           role="img" aria-label={'Hardware pinout diagram for ' + c.name} xmlns="http://www.w3.org/2000/svg">
           <defs dangerouslySetInnerHTML={{ __html: HARDWARE_DEFS }} />
+          {sheetChrome(VW, VH)}
           <g filter="url(#hw-shadow)" dangerouslySetInnerHTML={{ __html: artHtml }} />
           {sorted.map((r, i2) => {
             const col0 = tagColor(r.tags[0]);
@@ -387,8 +424,8 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
     const leaderGap = 30;
     const LC = leftRows.length ? Math.max(...leftRows.map((r) => r.rowW)) + leaderGap + 14 : 28;
     const RC = rightRows.length ? Math.max(...rightRows.map((r) => r.rowW)) + leaderGap + 14 : 28;
-    const BX = LC, BY = 18;
-    const VW = LC + BW + RC, VH = BH + 36;
+    const BX = LC, BY = 18 + SHEET_HDR;
+    const VW = LC + BW + RC, VH = BH + 36 + SHEET_HDR + SHEET_FOOT;
     // CU19 G3: dots land at ry/simH proportion of board height — real gaps (Uno power|analog, D8|D7)
     // and cross-side row alignment survive, instead of each side being re-spaced evenly by count.
     const propsY = (r) => Math.min(BY + BH - 10, Math.max(BY + 10, BY + (r.ry / Math.max(1, simH)) * BH));
@@ -398,6 +435,7 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
       <svg viewBox={`0 0 ${VW} ${VH}`} width="100%" style={{ maxWidth: isLightbox ? 1080 : Math.min(820, Math.round(VW * 1.45)), margin: '0 auto', display: 'block' }}
         role="img" aria-label={'Hardware pinout diagram for ' + c.name} xmlns="http://www.w3.org/2000/svg">
         <defs dangerouslySetInnerHTML={{ __html: HARDWARE_DEFS }} />
+          {sheetChrome(VW, VH)}
         <g filter="url(#hw-shadow)" dangerouslySetInnerHTML={{ __html: artHtml }} />
         {leftRows.map((r) => {
           const y = propsY(r);
