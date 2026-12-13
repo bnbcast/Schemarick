@@ -25,6 +25,7 @@
     o.datasheet = o.datasheet || { label: 'Datasheet search', url: dk(o.name || o.slug), status: null, verified: null };
     if (['pdf', 'blocked', 'dead', 'none'].indexOf(o.datasheet.status) < 0) o.datasheet.status = null;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(o.datasheet.verified || '')) o.datasheet.verified = null;
+    if (!o.datasheet.verified && o.datasheet.label) o.datasheet.label = o.datasheet.label.replace(/\(PDF,\s*verified\)/gi, '(PDF)').replace(/,\s*verified/gi, ''); // never claim "verified" without a verified date (17 CORE labels did)
     o.core = true;
     return o;
   }
@@ -41,7 +42,7 @@
         ['SCL','SCL / D19','i2c','I2C clock (dedicated header pin)',190,67],['SDA','SDA / D18','i2c','I2C data (dedicated header pin)',190,77],['AREF','AREF','power','Analog reference',190,87],['GND3','GND','power','Ground',190,96],['D13','D13 / LED','digital','Digital 13, onboard LED pin',190,106],['D12','D12','digital','Digital 12',190,116],['D11','D11 / PWM','pwm','PWM output',190,125],['D10','D10 / PWM / SS','pwm','PWM output, SPI SS',190,135],['D9','D9 / PWM','pwm','PWM — classic servo signal pin',190,144],['D8','D8','digital','Digital 8',190,154],
         ['D7','D7','digital','Digital 7',190,167],['D6','D6 / PWM','pwm','PWM output',190,176],['D5','D5 / PWM','pwm','PWM output',190,185],['D4','D4','digital','Digital 4',190,195],['D3','D3 / PWM / INT1','pwm','PWM output, external interrupt 1',190,204],['D2','D2 (INT0)','digital','Digital 2, external interrupt 0',190,213],['D1','D1 / TX','uart','UART0 TX (USB-serial shares this pin)',190,222],['D0','D0 / RX','uart','UART0 RX (USB-serial shares this pin)',190,232]],
       specs: [['Microcontroller','ATmega328P'],['Clock','16 MHz'],['Flash / SRAM / EEPROM','32 KB / 2 KB / 1 KB'],['Digital I/O','14 (6 PWM)'],['Analog inputs','6 × 10-bit'],['Operating voltage','5 V'],['Input voltage','7–12 V'],['DC per pin','20 mA (40 mA abs. max)'],['Size','68.6 × 53.4 mm'],['USB','USB-B via ATmega16U2']],
-      datasheet: { label: 'Arduino Uno R3 datasheet (PDF)', url: 'https://docs.arduino.cc/resources/datasheets/ABX00066-datasheet.pdf' },
+      datasheet: { label: 'Arduino Uno R3 datasheet (PDF)', url: 'https://docs.arduino.cc/resources/datasheets/ABX00066-datasheet.pdf', status: 'dead' }, // 404 verified 2026-12-13; card falls back to lookup
       sim: { behavior: 'controller', w: 200, h: 250, controls: [], params: { mode: 'blink' } } }),
 
     /* Uno R4 family (CU41): RA4M1 boards share the Uno header layout but are NOT ATmega328P boards.
@@ -1061,7 +1062,7 @@
       wiringNote: 'The bare chip refuses 3.3 V supplies (4.5\u201324 V) — only regulator modules accept 5 V rails, and OUT still needs a 1\u201310 k\u03a9 pull-up. Present the flat face to the magnet\u2019s south pole; north does nothing.',
       pins: [['VCC','VCC','power','Bare 4.5\u201324 V; modules 5 V typ',40,70],['GND','GND','power','Ground',60,70],['OUT','OUT','digital','Open-collector, active-LOW on south pole',80,70]],
       specs: [['Operate','~100 G south-pole typ'],['Hysteresis','~50 G typ'],['Output','Open-collector \u226420 mA'],['Supply','4.5\u201324 V bare'],['Package','TO-92SUA']],
-      datasheet: { label: 'A3144 Datasheet — Allegro (PDF)', url: 'https://www.allegromicro.com/-/media/files/datasheets/a3144-datasheet.pdf' },
+      datasheet: { label: 'A3144 Datasheet - Allegro (PDF)', url: 'https://www.allegromicro.com/-/media/files/datasheets/a3144-datasheet.pdf', status: 'dead' }, // soft-404 verified 2026-12-13
       sim: { behavior: 'sensor-hall', w: 120, h: 95, controls: [{ id: 'fieldGauss', label: 'Field at face (\u2212 = south)', min: -400, max: 400, def: 0, unit: 'G', step: 10 }], params: { fieldGauss: 0 } } }),
 
     C({ slug: 'flex-2p2', name: 'Flex Sensor 2.2\u2033', cat: 'Sensors', aliases: ['flex sensor', 'bend sensor'],
@@ -1183,7 +1184,7 @@
       wiringNote: 'I2C only (plus an optional alert pin). 3.3V or 5V breaks out via the onboard regulator — check the specific board. Keep self-heating low: no fast polling bursts.',
       pins: [['VCC','VCC','power','Supply 2.4–5.5 V',0,20],['GND','GND','power','Ground',0,45],['SCL','SCL','i2c','I2C clock',0,70],['SDA','SDA','i2c','I2C data (0x44/0x45)',0,95]],
       specs: [['Humidity', '0–100% RH ±2%'], ['Temperature', '−40…125 °C ±0.3 °C typ'], ['Interface', 'I2C 0x44/0x45'], ['Supply', '2.4–5.5 V']],
-      datasheet: { label: 'SHT31-D datasheet — Sensirion (PDF)', url: 'https://sensirion.com/media/documents/907CAA0F/63A5A569/Datasheet_SHT31.pdf' },
+      datasheet: { label: 'SHT31-D datasheet - Sensirion (PDF)', url: 'https://sensirion.com/media/documents/907CAA0F/63A5A569/Datasheet_SHT31.pdf', status: 'dead' }, // 404 verified 2026-12-13
       sim: { behavior: 'sensor-env', w: 110, h: 115, controls: [{ id: 'tempC', label: 'Temperature', min: -10, max: 50, def: 24, unit: '°C', step: 0.1 }, { id: 'humidity', label: 'Humidity', min: 0, max: 100, def: 45, unit: '%RH', step: 1 }], params: { tempC: 24, humidity: 45 } } }),
 
     C({ slug: 'bme680', name: 'BME680 Air Quality Sensor', cat: 'Sensors', aliases: ['bme680', 'bosch bme680'],
@@ -1193,7 +1194,7 @@
       wiringNote: '10-minute burn-in matters after manufacture. Heater pulses draw ~12 mA bursts. I2C 0x76/0x77 or SPI on the 6-pad GY variant.',
       pins: [['VCC','VCC','power','Regulated supply (module)',0,16],['GND','GND','power','Ground',0,36],['SCL','SCL','i2c','I2C clock',0,56],['SDA','SDA','i2c','I2C data (0x76/0x77)',0,76],['CS','CS','spi','SPI chip select (SPI mode)',0,94],['SDO','SDO','spi','SPI data out / I2C addr select',0,108]],
       specs: [['Humidity', '10–90% RH ±3%'], ['Pressure', '300–1100 hPa ±0.12'], ['Gas', 'VOC resistance (heated)'], ['Interface', 'I2C 0x76/77 · SPI']],
-      datasheet: { label: 'BME680 datasheet — Bosch (PDF)', url: 'https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/data/bme680-datasheet.pdf' },
+      datasheet: { label: 'BME680 datasheet - Bosch (PDF)', url: 'https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bme680-ds001.pdf' }, // path fixed (old /data/ path 404s; bst-bme680-ds001 verified alive)
       sim: { behavior: 'sensor-env', w: 110, h: 115, controls: [{ id: 'tempC', label: 'Temperature', min: -10, max: 50, def: 24, unit: '°C', step: 0.1 }, { id: 'humidity', label: 'Humidity', min: 0, max: 100, def: 45, unit: '%RH', step: 1 }, { id: 'pressureHPa', label: 'Pressure', min: 950, max: 1050, def: 1013, unit: 'hPa', step: 0.1 }], params: { tempC: 24, humidity: 45, pressureHPa: 1013 } } }),
 
     C({ slug: 'bmp280', name: 'BMP280 Pressure Sensor', cat: 'Sensors', aliases: ['bmp280', 'bosch bmp280'],
@@ -1203,7 +1204,7 @@
       wiringNote: 'GY-BMP280 boards are BLUE (the purple boards are BME280) with 6 pads: VCC GND SCL SDA CS SDO — CS selects SPI vs I2C address. Vent the port; do not wash flux into it.',
       pins: [['VCC','VCC','power','Regulated supply (module)',0,20],['GND','GND','power','Ground',0,45],['SCL','SCL','i2c','I2C clock',0,70],['SDA','SDA','i2c','I2C data (0x76/0x77)',0,95]],
       specs: [['Pressure', '300–1100 hPa ±1 (typ 0.16)'], ['Temperature', '−40…85 °C ±1 °C'], ['Interface', 'I2C 0x76/77 · SPI'], ['Supply', '1.8–3.6 V chip']],
-      datasheet: { label: 'BMP280 datasheet — Bosch (PDF)', url: 'https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/data/bmp280-datasheet.pdf' },
+      datasheet: { label: 'BMP280 datasheet - Bosch (PDF)', url: 'https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmp280-ds001.pdf' }, // path fixed (old /data/ path 404s; bst-bmp280-ds001 verified alive)
       sim: { behavior: 'sensor-env', w: 110, h: 115, controls: [{ id: 'tempC', label: 'Temperature', min: -10, max: 50, def: 24, unit: '°C', step: 0.1 }, { id: 'pressureHPa', label: 'Pressure', min: 950, max: 1050, def: 1013, unit: 'hPa', step: 0.1 }], params: { tempC: 24, pressureHPa: 1013 } } }),
 
     C({ slug: 'vl53l1x', name: 'VL53L1X Time-of-Flight Sensor', cat: 'Sensors', aliases: ['vl53l1x', 'tof 4m'],
@@ -2091,6 +2092,7 @@
         e.lead = 'The **' + d[0] + '** is a ' + d[1].toLowerCase() + ' diode in ' + k + ' (forward drop ≈ ' + d[2] + ' V). The silver/black band marks the cathode (−).';
         e.voltage = 'Vf ≈ ' + d[2] + ' V';
         e.vf = d[2];
+        if (d[0] !== '1N4148') e.datasheet = { label: d[0] + ' datasheet search', url: dk(d[0] + ' diode datasheet'), status: null, verified: null }; // was inheriting the 1N4148 Vishay PDF (41 wrong-family entries)
         if (d[0] === 'RB400VAM') e.pins = [['AC1','~','power','AC input 1',41,68],['DC+','+','power','DC output +',61,68],['DC-','−','power','DC output -',82,68],['AC2','~','power','AC input 2',102,68]].map(function (a) { return P(a); }); // 4-pin bridge on drawn lead centres (was y90 > simH80, x to edge)
         if (/SMA|SOD/.test(k)) e.pins = e.pins.map(function (pp, pi) { return P([pp.id, pp.name, pp.type, pp.desc, pi ? 127 : 23, 40]); }); // gull feet, not axial tips
         out.push(e);
@@ -2103,6 +2105,7 @@
         ez.summary = 'Zener diode, ' + vz + ' V breakdown (' + k + ') — holds a near-constant voltage in reverse breakdown for references and simple regulators.';
         ez.lead = 'The **' + vz + ' V zener** (' + k + ') breaks down at ' + vz + ' V in reverse and holds that voltage — the classic cheap voltage reference and over-voltage clamp.';
         ez.voltage = 'VZ ' + vz + ' V';
+        ez.familySlug = null; ez.aliases = ez.aliases.filter(function (a) { return a !== '1n4148'; }); ez.datasheet = { label: vz + 'V zener diode datasheet search', url: dk(vz + 'V zener diode datasheet'), status: null, verified: null }; // own identity (was 1N4148 template specs/PDF)
         out.push(ez);
       });
     });
@@ -2212,6 +2215,11 @@
             [['Frequency', lbl], ['Load capacitance', cl + ' pF'], ['Package', k]], { hz: hz });
           e.pins = [{ id: '1', name: 'XTAL1', type: 'signal', desc: 'Crystal terminal 1', pos: [20, 40] }, { id: '2', name: 'XTAL2', type: 'signal', desc: 'Crystal terminal 2', pos: [100, 40] }];
           e.sim = { behavior: 'none', controls: [], w: 120, h: 100 };
+          e.familySlug = null; // own identity (was NE555 template: timer summary/specs/TI datasheet/555 aliases on every crystal)
+          e.aliases = e.aliases.filter(function (a) { return a !== '555' && a !== 'ne555' && a !== 'timer ic'; });
+          e.summary = 'Quartz crystal ' + lbl + ' ' + cl + 'pF ' + k + ' — passive timing resonator; needs load capacitors and an oscillator circuit (not a standalone clock).';
+          e.voltage = 'Passive — no supply';
+          e.datasheet = { label: 'Crystal ' + lbl + ' datasheet search', url: dk(lbl + ' crystal ' + k + ' datasheet'), status: null, verified: null };
           out.push(e);
         });
       });
