@@ -284,6 +284,7 @@ function buildNets(st) {
       if (ka.length !== kb.length) return false;
       return ka.every((k) => Math.abs((a[k] || 0) - (b[k] || 0)) <= 1e-6);
     }
+    let p1Converged = false; // perf (batch 30): loop's last solvePass already used the converged inputs
     if (!conflicts.size) {
       for (let round = 0; round < 3; round++) {
         solvePass(st, p1Fixed, p1DynEdges);
@@ -300,13 +301,13 @@ function buildNets(st) {
         if (roundConflicts.size) { conflicts.add(Array.from(roundConflicts)[0]); break; }
         const changed = !sameFixedMap(workFixed, p1Fixed) || !sameEdges(nd, p1DynEdges);
         p1Fixed = workFixed; p1DynEdges = nd;
-        if (!changed) break;
+        if (!changed) { p1Converged = true; break; }
       }
     }
     st.short = conflicts.size > 0;
     if (st.short) { nets.list.forEach((n) => { n.volts = null; }); st.warnings = ['⚠ Short circuit: two different supply voltages are wired together (e.g. 5 V ↔ GND or 5 V ↔ 3.3 V). Separate the nets.']; paintDynamic(); return; }
     fixed = p1Fixed;
-    solvePass(st, fixed, p1DynEdges);
+    if (!p1Converged) solvePass(st, fixed, p1DynEdges);
     Object.keys(fixed).forEach((k) => { if (baseFixed[k] !== fixed[k]) p1DrivenNets.add(+k); });
     p1DynEdges.forEach((e) => { p1DrivenNets.add(e.a); p1DrivenNets.add(e.b); });
     const fixed2 = Object.assign({}, fixed);
@@ -477,7 +478,9 @@ function buildNets(st) {
     let dynEdges = p1DynEdges.slice(); // CH: seed probing with phase-1 sinks
     const probe = Object.assign({}, fixed2);
     function sameEdges(x, y) { return x.length === y.length && x.every((e, i) => e.a === y[i].a && e.b === y[i].b && Math.abs(e.ohms - y[i].ohms) < 1e-9); }
-    solvePass(st, probe, dynEdges); dynEdges = updateDyn();
+    // perf (batch 30): remember the exact inputs of the last solvePass so an identical final solve can be skipped
+    const hasOpamp = st.instances.some((i) => compDef(i.slug).c.sim.behavior === 'opamp');
+    solvePass(st, probe, dynEdges); let lastSolveDyn = dynEdges; dynEdges = updateDyn();
     for (let outer = 0; outer < 3; outer++) {
       st.instances.filter((i) => compDef(i.slug).c.sim.behavior === 'opamp').forEach((inst2) => {
         const vcc = netVolts(inst2.id, inst2.params.vccPin || '8'); const gnd = netVolts(inst2.id, inst2.params.gndPin || '4') || 0;
@@ -512,14 +515,18 @@ function buildNets(st) {
           setFixed2(inst2.id, out, val);
         });
       });
-      solvePass(st, probe, dynEdges);
+      // perf (batch 30): with no op-amps probing mutated nothing, so round-0's re-solve would repeat
+      // the seeding solvePass above with identical inputs (probe untouched, dynEdges unchanged since).
+      if (hasOpamp || outer > 0) { solvePass(st, probe, dynEdges); lastSolveDyn = dynEdges; }
       const nd2 = updateDyn();
       if (sameEdges(nd2, dynEdges)) { dynEdges = nd2; break; }
       dynEdges = nd2;
     }
     st.short = conflicts.size > 0;
     if (st.short) { nets.list.forEach((n) => { n.volts = null; }); st.warnings = ['⚠ Short circuit: conflicting fixed voltages on one net. Separate the supplies.']; paintDynamic(); return; }
-    solvePass(st, fixed2, dynEdges);
+    // perf (batch 30): skip the final solve when the last probe solve already used identical inputs
+    // (probe still equals fixed2 — only op-amp probing mutates it — and the dyn edges match).
+    if (!(sameFixedMap(probe, fixed2) && sameEdges(lastSolveDyn, dynEdges))) solvePass(st, fixed2, dynEdges);
     // BQ P0-1(b): snapshot final volts per pin for next tick's phase-2 reads.
     try {
       const snap = {};
