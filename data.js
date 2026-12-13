@@ -1493,7 +1493,7 @@
     // GY-9250 bottom pads: VCC GND SCL SDA [XDA XCL] AD0 INT (sim 120x80) — INT/AD0 are pads 8/7
     setPos('mpu9250', [[18, 74], [30, 74], [42, 74], [54, 74], [102, 74], [90, 74]]);
     // Displays with pos:null in batch 23: bottom headers (sim 190x172)
-    setPos('ili9341-tft', bottomRow(14, 190, 172, 0.094, 0.902, 0.933));
+    setPos('ili9341-tft', Array.from({ length: 14 }, function (_, i) { return [12, Math.round(20 + i * 10.3)]; })); // west rail (batch 26 Elecrow form)
     setPos('st7789-tft', [[36, 162], [53, 162], [70, 162], [87, 162], [104, 162], [121, 162], [138, 162], [155, 162]]);
     // ESP32-C3 SuperMini: 7 cast pads/side, centres y40+i*19 (sim 120x176)
     var c3ys = [40, 59, 78, 97, 116, 135, 154];
@@ -2005,8 +2005,8 @@
           ea.voltage = '5V · 400 kbps';
           ea.specs = [['Module', an], ['Chip', 'WS2811 (external driver per pixel)'], ['Rate', '400 kbps default (800 kHz mode available)'], ['Supply', '5V'], ['Cut', 'Every pixel']];
         }
-        if (/ST7735/.test(an)) ea.pins = [['LED','LED','power','Backlight enable'],['SCK','SCK','spi','SPI clock'],['SDA','SDA','spi','SPI MOSI data'],['DC','DC','digital','Data/command'],['RST','RST','digital','Reset'],['CS','CS','spi','SPI chip select'],['GND','GND','power','Ground'],['VCC','VCC','power','3.3-5 V supply']].map(function (a) { return P(a); });
-        if (/ILI9341/.test(an)) ea.pins = [['VCC','VCC','power','3.3 V supply'],['GND','GND','power','Ground'],['CS','CS','spi','Display SPI CS'],['RST','RST','digital','Reset'],['DC','DC','digital','Data/command'],['MOSI','MOSI','spi','Display MOSI'],['SCK','SCK','spi','Display SCK'],['LED','LED','power','Backlight'],['MISO','MISO','spi','Display MISO'],['T_CLK','T_CLK','spi','Touch SCK'],['T_CS','T_CS','spi','Touch CS'],['T_DI','T_DI','spi','Touch MOSI'],['T_DO','T_DO','spi','Touch MISO'],['PEN','PEN','digital','Touch interrupt']].map(function (a) { return P(a); });
+        if (/ST7735/.test(an)) ea.pins = [['LED','LED','power','Backlight enable'],['SCK','SCK','spi','SPI clock'],['SDA','SDA','spi','SPI MOSI data'],['DC','DC','digital','Data/command'],['RST','RST','digital','Reset'],['CS','CS','spi','SPI chip select'],['GND','GND','power','Ground'],['VCC','VCC','power','3.3-5 V supply']].map(function (a, i) { return P([a[0], a[1], a[2], a[3], Math.round(170 * (22 + i * 14) / 150), 3]); });
+        if (/ILI9341/.test(an)) ea.pins = [['VCC','VCC','power','3.3 V supply'],['GND','GND','power','Ground'],['CS','CS','spi','Display SPI CS'],['RST','RST','digital','Reset'],['DC','DC','digital','Data/command'],['MOSI','MOSI','spi','Display MOSI'],['SCK','SCK','spi','Display SCK'],['LED','LED','power','Backlight'],['MISO','MISO','spi','Display MISO'],['T_CLK','T_CLK','spi','Touch SCK'],['T_CS','T_CS','spi','Touch CS'],['T_DI','T_DI','spi','Touch MOSI'],['T_DO','T_DO','spi','Touch MISO'],['PEN','PEN','digital','Touch interrupt']].map(function (a, i) { return P([a[0], a[1], a[2], a[3], 11, Math.round(13 + i * 6.9)]); });
         if (/LCD parallel/.test(an)) ea.pins = ['VSS','VDD','V0','RS','RW','E','D0','D1','D2','D3','D4','D5','D6','D7','A','K'].map(function (id, i2) { return P([id, id, id === 'VSS' || id === 'VDD' || id === 'A' || id === 'K' ? 'power' : 'digital', 'HD44780 parallel pin ' + id, 24 + i2 * 8, 4]); }); // fractions match the 16-pin top header art
         if (/solenoid|coin/i.test(an)) ea.pins = ea.pins.map(function (pp) { return P([pp.id, pp.id === 'M+' ? '+' : pp.id === 'M-' ? '−' : pp.name, pp.type, pp.desc, pp.pos[0], pp.pos[1]]); }); // coil terminals are +/−, not a motor M+/M−
         if (/L293D module/.test(an)) ea.pins = [['EN1','EN1','pwm','Enable motor A (jumper/PWM)',30,166],['IN1','IN1','digital','Input 1',48,166],['IN2','IN2','digital','Input 2',66,166],['IN3','IN3','digital','Input 3',84,166],['IN4','IN4','digital','Input 4',102,166],['EN2','EN2','pwm','Enable motor B',120,166],['VCC','VCC','power','Logic 5 V',138,166],['GND','GND','power','Ground',156,166],['M1A','M1A','power','Motor A out 1',8,40],['M1B','M1B','power','Motor A out 2',8,64],['M2A','M2A','power','Motor B out 1',162,40],['M2B','M2B','power','Motor B out 2',162,64]].map(function (a) { return P(a); });
@@ -2272,8 +2272,8 @@
             dp[0] + ' (' + iface + ', ' + vs + ')', 'Actuators & Displays',
             [['Module', dp[0]], ['Interface', iface], ['Supply', vs]], {});
           // TFTs have no core entry yet — override pins so poster/Studio don't inherit the OLED I2C row
-          if (/ST7735/.test(dp[0])) ed.pins = [['LED','LED','power','Backlight enable'],['SCK','SCK','spi','SPI clock'],['SDA','SDA','spi','SPI MOSI data'],['DC','DC','digital','Data/command'],['RST','RST','digital','Reset'],['CS','CS','spi','SPI chip select'],['GND','GND','power','Ground'],['VCC','VCC','power','3.3-5 V supply']].map(function (a) { return P(a); });
-          if (/ILI9341/.test(dp[0])) ed.pins = [['VCC','VCC','power','3.3 V supply'],['GND','GND','power','Ground'],['CS','CS','spi','Display SPI CS'],['RST','RST','digital','Reset'],['DC','DC','digital','Data/command'],['MOSI','MOSI','spi','Display MOSI'],['SCK','SCK','spi','Display SCK'],['LED','LED','power','Backlight'],['MISO','MISO','spi','Display MISO'],['T_CLK','T_CLK','spi','Touch SCK'],['T_CS','T_CS','spi','Touch CS'],['T_DI','T_DI','spi','Touch MOSI'],['T_DO','T_DO','spi','Touch MISO'],['PEN','PEN','digital','Touch interrupt']].map(function (a) { return P(a); });
+          if (/ST7735/.test(dp[0])) ed.pins = [['LED','LED','power','Backlight enable'],['SCK','SCK','spi','SPI clock'],['SDA','SDA','spi','SPI MOSI data'],['DC','DC','digital','Data/command'],['RST','RST','digital','Reset'],['CS','CS','spi','SPI chip select'],['GND','GND','power','Ground'],['VCC','VCC','power','3.3-5 V supply']].map(function (a, i) { return P([a[0], a[1], a[2], a[3], Math.round(170 * (22 + i * 14) / 150), 3]); });
+          if (/ILI9341/.test(dp[0])) ed.pins = [['VCC','VCC','power','3.3 V supply'],['GND','GND','power','Ground'],['CS','CS','spi','Display SPI CS'],['RST','RST','digital','Reset'],['DC','DC','digital','Data/command'],['MOSI','MOSI','spi','Display MOSI'],['SCK','SCK','spi','Display SCK'],['LED','LED','power','Backlight'],['MISO','MISO','spi','Display MISO'],['T_CLK','T_CLK','spi','Touch SCK'],['T_CS','T_CS','spi','Touch CS'],['T_DI','T_DI','spi','Touch MOSI'],['T_DO','T_DO','spi','Touch MISO'],['PEN','PEN','digital','Touch interrupt']].map(function (a, i) { return P([a[0], a[1], a[2], a[3], 11, Math.round(13 + i * 6.9)]); });
           if (iface === 'SPI' && /OLED/.test(dp[0])) ed.pins = [['GND','GND','power','Ground',21,10],['VCC','VCC','power','3.3-5 V supply',43,10],['CS','CS','spi','SPI chip select',64,10],['DC','DC','digital','Data/command',85,10],['RES','RES','digital','Reset',106,10],['SCK','SCK','spi','SPI clock',128,10],['SDA','SDA','spi','SPI MOSI data',149,10]].map(function (a) { return P(a); }); // 7-pin SPI form — never the inherited 4-pin I2C list
           if (iface === 'Parallel') ed.pins = ['VSS','VDD','V0','RS','RW','E','D0','D1','D2','D3','D4','D5','D6','D7','A','K'].map(function (id, i2) { return P([id, id, id === 'VSS' || id === 'VDD' || id === 'A' || id === 'K' ? 'power' : 'digital', 'HD44780 parallel pin ' + id, 24 + i2 * 8, 4]); }); // bare parallel LCD: 16-pin top header, never the I2C backpack pins
           out.push(ed);
@@ -2302,12 +2302,13 @@
     /* Addressable LED strips: allow-list only (CU LED audit). Mono-color addressable SKUs and 12V WS2812B
        do not exist; pixels are RGB (or RGBW). 3-wire input pins + ws2812 behavior, never discrete A/K LED pins. */
     function stripPins(supplyName, fourth) {
+      // Positions match the redrawn strip art pads (west edge x-frac .142; top→bottom GND/DIN/+5V — batch 26)
       var base = [
-        P(['5V', supplyName, 'power', 'Strip input +' + supplyName.replace('+', '') + ' (pos at connector end)', 12, 31]),
-        P(['DIN', 'DIN', 'digital', 'Data in (far end: DOUT to next strip)', 12, 45]),
-        P(['GND', 'GND', 'power', 'Ground', 12, 59])
+        P(['5V', supplyName, 'power', 'Strip input +' + supplyName.replace('+', '') + ' (pos at connector end)', 21, 99]),
+        P(['DIN', 'DIN', 'digital', 'Data in (far end: DOUT to next strip)', 21, 74]),
+        P(['GND', 'GND', 'power', 'Ground', 21, 49])
       ];
-      if (fourth) base.push(P(['W', 'W', 'digital', 'White channel / backup data conductor', 12, 31]));
+      if (fourth) base.push(P(['W', 'W', 'digital', 'White channel / backup data conductor', 21, 99]));
       return base;
     }
     [[30, 60, 144], ].forEach(function (densList) {

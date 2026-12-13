@@ -1618,29 +1618,34 @@ function buildHardwareCanvas(c, live = {}) {
     const grouped3 = /12v/i.test(slug) || /grouped-3/i.test(String(specVal(c, 'chip') || ''));
     const supply = specVal(c, 'supply') || (grouped3 ? '12V' : '5V');
     const nPx = Math.max(4, Math.min(10, Math.round(dens / 10)));
-    const x0 = 30, x1 = 222, span = (x1 - x0) / nPx;
-    let s = `<rect x="8" y="20" width="224" height="44" rx="4" fill="#ECEFF4" stroke="#9AA3B2" stroke-width="1.2"/>`;
+    const x0 = 58, x1 = 190, span = (x1 - x0) / nPx;
+    const bodyW = Math.max(10, Math.min(18, span * 0.62));
+    let s = `<rect x="34" y="21" width="198" height="48" rx="4" fill="#ECEFF4" stroke="#9AA3B2" stroke-width="1.2"/>`;
     for (let i = 0; i < nPx; i++) {
       const px = x0 + i * span + span / 2;
-      s += `<rect x="${(px - 8).toFixed(1)}" y="32" width="16" height="20" rx="2" fill="#FFFFFF" stroke="#B4BCC8"/>` +
-        `<rect x="${(px - 5).toFixed(1)}" y="38" width="3.4" height="3.4" fill="#FF453A" opacity="${(0.35 + 0.65 * b).toFixed(2)}"/>` +
-        `<rect x="${(px - 1).toFixed(1)}" y="38" width="3.4" height="3.4" fill="#30D158" opacity="${(0.25 + 0.55 * b).toFixed(2)}"/>` +
-        `<rect x="${(px - 3).toFixed(1)}" y="43" width="3.4" height="3.4" fill="#0A84FF" opacity="${(0.25 + 0.55 * b).toFixed(2)}"/>`;
-      if (i > 0) s += `<line x1="${(x0 + i * span).toFixed(1)}" y1="22" x2="${(x0 + i * span).toFixed(1)}" y2="62" stroke="#9AA3B2" stroke-width="1" stroke-dasharray="3 2"/>` +
-        `<text x="${(x0 + i * span).toFixed(1)}" y="18" text-anchor="middle" fill="#6E7685" font-size="7">✂</text>`;
+      s += `<rect x="${(px - bodyW / 2).toFixed(1)}" y="31" width="${bodyW.toFixed(1)}" height="22" rx="2" fill="#F5F0DC" stroke="#B4BCC8"/>` +
+        `<circle cx="${px.toFixed(1)}" cy="42" r="${(bodyW * 0.32).toFixed(1)}" fill="#E8E2CC" stroke="#C9C2A8"/>` +
+        `<rect x="${(px - 2).toFixed(1)}" y="40" width="4" height="4" fill="#FFE9A8" opacity="${(0.35 + 0.65 * b).toFixed(2)}"/>` +
+        `<rect x="${(px - bodyW / 2 + 1).toFixed(1)}" y="28" width="5" height="3" fill="url(#hw-metal-v)"/><rect x="${(px + bodyW / 2 - 6).toFixed(1)}" y="28" width="5" height="3" fill="url(#hw-metal-v)"/>` +
+        `<rect x="${(px - bodyW / 2 + 1).toFixed(1)}" y="53" width="5" height="3" fill="url(#hw-metal-v)"/><rect x="${(px + bodyW / 2 - 6).toFixed(1)}" y="53" width="5" height="3" fill="url(#hw-metal-v)"/>`;
+      if (i > 0) s += `<line x1="${(x0 + i * span).toFixed(1)}" y1="23" x2="${(x0 + i * span).toFixed(1)}" y2="67" stroke="#9AA3B2" stroke-width="1" stroke-dasharray="3 2"/>` +
+        `<text x="${(x0 + i * span).toFixed(1)}" y="27" text-anchor="middle" fill="#6E7685" font-size="6">✂</text>`;
     }
-    // JST-SM 3P connector at input (left) + wire stubs
-    s += `<rect x="0" y="30" width="18" height="24" rx="2" fill="#F2F4F8" stroke="#9AA3B2"/>` +
-      `<path d="M0 34 H-0" stroke="#D9342B" stroke-width="2.5"/><path d="M2 37 H-2 M2 42 H-2 M2 47 H-2" stroke="#17191E" stroke-width="2"/>`;
-    // Solder pad sites: input (left, labelled) + output (right, DO)
-    [26, 214].forEach((sx, side) => {
-      [31, 42, 53].forEach((py) => { s += `<ellipse cx="${sx}" cy="${py}" rx="5" ry="3" fill="url(#hw-gold)" stroke="#75520D" stroke-width="0.6"/>`; });
-      if (!inStudio) {
-        const labs = side === 0 ? [supply.replace('V', 'V'), 'DIN', 'GND'] : [supply, 'DO', 'GND'];
-        labs.forEach((t, i) => { s += `<text x="${side === 0 ? sx + 8 : sx - 8}" y="${31 + i * 11 + 2}" text-anchor="${side === 0 ? 'start' : 'end'}" fill="#5A616E" font-family="monospace" font-size="6" font-weight="800">${t}</text>`; });
-      }
-    });
-    s += `<text x="120" y="82" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="9">${esc(specVal(c, 'density') || '')} · ${esc(supply)} · cut every ${grouped3 ? '3 LEDs' : 'pixel'}</text>`;
+    // JST-SM input connector west with 3 COLOURED wires (was clipped zero-length black stubs), large
+    // semicircular end pads cut by the strip ends, rotated end labels, and → direction arrows (photo audit)
+    s += `<rect x="8" y="28" width="20" height="34" rx="2" fill="#F2F4F8" stroke="#9AA3B2"/>` +
+      `<rect x="28" y="40" width="4" height="8" fill="#DCE1EA"/>` +
+      `<path d="M8 36 C4 34 2 32 0 30" stroke="#D9342B" stroke-width="3.5" fill="none" stroke-linecap="round"/>` +
+      `<path d="M8 45 H0" stroke="#30B34A" stroke-width="3.5" stroke-linecap="round"/>` +
+      `<path d="M8 54 C4 56 2 58 0 60" stroke="#17191E" stroke-width="3.5" fill="none" stroke-linecap="round"/>` +
+      [30, 45, 60].map((py) => `<ellipse cx="34" cy="${py}" rx="7" ry="6" fill="url(#hw-gold)" stroke="#75520D" stroke-width="0.6"/><ellipse cx="232" cy="${py}" rx="7" ry="6" fill="url(#hw-gold)" stroke="#75520D" stroke-width="0.6"/>`).join('') +
+      `<text x="54" y="49" text-anchor="middle" fill="#3A4048" font-family="sans-serif" font-size="11" font-weight="800">→</text>` +
+      `<text x="196" y="49" text-anchor="middle" fill="#3A4048" font-family="sans-serif" font-size="11" font-weight="800">→</text>`;
+    if (!inStudio) {
+      [['GND', 46, 30], ['DIN', 46, 45], [supply, 46, 60]].forEach(([t, lx, ly]) => { s += `<text x="${lx}" y="${ly}" text-anchor="middle" fill="#3A4048" font-family="monospace" font-size="7" font-weight="800" transform="rotate(-90 ${lx} ${ly})">${t}</text>`; });
+      [['GND', 220, 30], ['DO', 220, 45], [supply, 220, 60]].forEach(([t, lx, ly]) => { s += `<text x="${lx}" y="${ly}" text-anchor="middle" fill="#3A4048" font-family="monospace" font-size="7" font-weight="800" transform="rotate(-90 ${lx} ${ly})">${t}</text>`; });
+    }
+    s += inStudio ? '' : `<text x="120" y="82" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="9">${esc(specVal(c, 'density') || '')} · ${esc(supply)} · cut every ${grouped3 ? '3 LEDs' : 'pixel'}</text>`;
     return { w: W, h: H, svg: s };
   }
 
@@ -1785,43 +1790,60 @@ function buildHardwareCanvas(c, live = {}) {
     const lines = st.lines || ['Schemarick', isTft ? 'SPI Color TFT' : '128×64 · I2C 0x3C'];
     // --- TFT split (displays audit): ST7735 portrait red module 8-pin edge header; ILI9341 landscape BLACK 4:3 + touch FPC + long pin row ---
     if (isSt7735) {
-      let s = pcbBoard(W, H, 'hw-pcb-red', 7);
-      s += `<rect x="42" y="16" width="104" height="130" rx="4" fill="#06080E" stroke="#363E4D"/>` +
-        `<rect x="50" y="24" width="88" height="114" rx="2" fill="#0B1E38"/>` +
-        `<rect x="54" y="30" width="80" height="18" rx="2" fill="#1A5FB4"/>` +
-        `<text x="94" y="43" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="10" font-weight="700">${esc(lines[0])}</text>` +
-        `<path d="M58 122 L76 92 L94 104 L112 80 L130 96" fill="none" stroke="#30D158" stroke-width="2.5"/>` +
-        hdr(W - 14, 26, 8, 15, true, 'male');
-      if (!inStudio) ['LED', 'SCK', 'SDA', 'DC', 'RST', 'CS', 'GND', 'VCC'].forEach((t, i) => {
-        const cy = 26 + (i + 0.5) * 15;
-        s += `<text x="${W - 20}" y="${cy}" text-anchor="middle" fill="#FFE3E3" font-family="monospace" font-size="4.6" font-weight="700" transform="rotate(90 ${W - 20} ${cy})">${t}</text>`;
-      });
-      return { w: W, h: H, svg: s };
+      // 1.8" module (photo audit): portrait red board, pins on the NORTH short edge (was east long edge),
+      // silver bezel, amber FPC below the glass, gold-annulus corner holes. Pin centres x22+i*14 (data pos set to match).
+      const W2 = 150, H2 = 235;
+      const gh7735 = (hx, hy) => `<circle cx="${hx}" cy="${hy}" r="5" fill="#C9A86A" stroke="#6E4C0B" stroke-width="0.7"/><circle cx="${hx}" cy="${hy}" r="2.4" fill="#14171D"/>`;
+      let s = pcbBoard(W2, H2, 'hw-pcb-red', 8);
+      s += `<rect x="18" y="10" width="112" height="10" rx="1.5" fill="#17191E" stroke="#363B45"/>` +
+        [0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<rect x="${19.5 + i * 14}" y="2" width="5" height="10" fill="url(#hw-gold)"/>`).join('') +
+        `<rect x="14" y="36" width="122" height="150" rx="3" fill="url(#hw-metal-h)" stroke="#7B8392"/>` +
+        `<rect x="20" y="42" width="110" height="138" rx="2" fill="#06080E"/>` +
+        `<rect x="24" y="46" width="102" height="130" rx="2" fill="#0B1E38"/>` +
+        `<rect x="24" y="46" width="102" height="18" rx="2" fill="#1A5FB4"/>` +
+        `<text x="75" y="59" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="9" font-weight="700">${esc(lines[0])}</text>` +
+        `<path d="M30 158 L52 122 L72 136 L94 104 L118 124" fill="none" stroke="#30D158" stroke-width="2.5"/>` +
+        `<rect x="30" y="186" width="90" height="10" fill="#C88D48" stroke="#8A5F28"/>` +
+        [0, 1, 2, 3, 4, 5].map((i) => `<line x1="${38 + i * 13}" y1="187" x2="${38 + i * 13}" y2="195" stroke="#8A5F28" stroke-width="1.2"/>`).join('') +
+        gh7735(14, 204) + gh7735(136, 204) +
+        (!inStudio ? `<text x="14" y="214" fill="#FFFFFF" font-family="sans-serif" font-size="7" font-weight="700">1.8 inch TFT</text>` +
+          ['LED', 'SCK', 'SDA', 'DC', 'RST', 'CS', 'GND', 'VCC'].map((t, i) => { const cx = 22 + i * 14; return `<text x="${cx}" y="28" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="6" font-weight="700" transform="rotate(90 ${cx} 28)">${t}</text>`; }).join('') : '');
+      return { w: W2, h: H2, svg: s };
     }
     if (isIli9341) {
-      let s = pcbBoard(W, H, 'hw-pcb-black', 7);
-      s += `<rect x="16" y="18" width="158" height="118" rx="4" fill="#06080E" stroke="#363E4D"/>` +
-        `<rect x="22" y="24" width="146" height="106" rx="2" fill="#0B1E38"/>` +
-        `<rect x="28" y="30" width="134" height="20" rx="2" fill="#1A5FB4"/>` +
-        `<text x="95" y="44" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="11" font-weight="700">${esc(lines[0])}</text>` +
-        `<path d="M30 116 L62 84 L92 98 L124 66 L158 88" fill="none" stroke="#30D158" stroke-width="2.5"/>` +
-        `<rect x="174" y="58" width="14" height="24" rx="2" fill="#E8ECF2" stroke="#9AA3B2"/>` +
-        hdr(12, H - 16, 14, 11.8, false, 'male');
-      if (!inStudio) ['VCC', 'GND', 'CS', 'RST', 'DC', 'MOSI', 'SCK', 'LED', 'MISO', 'T_CLK', 'T_CS', 'T_DI', 'T_DO', 'PEN'].forEach((t, i) => {
-        const cx = 12 + (i + 0.5) * 11.8;
-        s += `<text x="${cx}" y="${H - 20}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="4" font-weight="700" transform="rotate(-90 ${cx} ${H - 20})">${t}</text>`;
-      });
-      return { w: W, h: H, svg: s };
+      // Elecrow 2.8" form (photo audit): RED board (never black), 14 pins on the WEST short-edge rail,
+      // amber FPC west of the glass, silver bezel, gold-annulus corner holes. Pin centres y20+i*10.3 (data pos set to match).
+      const W2 = 210, H2 = 172;
+      const gh9341 = (hx, hy) => `<circle cx="${hx}" cy="${hy}" r="5" fill="#C9A86A" stroke="#6E4C0B" stroke-width="0.7"/><circle cx="${hx}" cy="${hy}" r="2.4" fill="#14171D"/>`;
+      let s = pcbBoard(W2, H2, 'hw-pcb-red', 7);
+      s += `<rect x="20" y="14" width="10" height="144" rx="1.5" fill="#17191E" stroke="#363B45"/>` +
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map((i) => `<rect x="6" y="${(18 + i * 10.3).toFixed(1)}" width="14" height="4" fill="url(#hw-gold)"/>`).join('') +
+        `<rect x="54" y="34" width="8" height="104" fill="#C88D48" stroke="#8A5F28"/>` +
+        [0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<line x1="55" y1="${44 + i * 12}" x2="61" y2="${44 + i * 12}" stroke="#8A5F28" stroke-width="1.2"/>`).join('') +
+        `<rect x="66" y="26" width="128" height="120" rx="3" fill="url(#hw-metal-h)" stroke="#7B8392"/>` +
+        `<rect x="72" y="32" width="116" height="108" rx="2" fill="#06080E"/>` +
+        `<rect x="76" y="36" width="108" height="100" rx="2" fill="#0B1E38"/>` +
+        `<rect x="76" y="36" width="108" height="20" rx="2" fill="#1A5FB4"/>` +
+        `<text x="130" y="50" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="10" font-weight="700">${esc(lines[0])}</text>` +
+        `<path d="M84 120 L112 92 L136 104 L160 76 L176 96" fill="none" stroke="#30D158" stroke-width="2.5"/>` +
+        gh9341(196, 10) + gh9341(196, 162) + gh9341(36, 164) +
+        (!inStudio ? ['VCC', 'GND', 'CS', 'RST', 'DC', 'MOSI', 'SCK', 'LED', 'MISO', 'T_CLK', 'T_CS', 'T_DI', 'T_DO', 'PEN'].map((t, i) => { const cy = 20 + i * 10.3; return `<text x="38" y="${cy.toFixed(1)}" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="5.5" font-weight="700" transform="rotate(90 38 ${cy.toFixed(1)})">${t}</text>`; }).join('') : '');
+      return { w: W2, h: H2, svg: s };
     }
     let s = pcbBoard(W, H, isTft ? 'hw-pcb-red' : 'hw-pcb-blue', 7);
     // Generic blue module: glass+COG covers ~80% of face, no dead strip; header protrudes at bottom edge.
     // SPI variants have their own 7-pin header (GND VCC CS DC RES SCK SDA) — never the I2C 4-pin row.
     if (isTft) {
-      s += `<rect x="18" y="16" width="154" height="118" rx="4" fill="#06080E" stroke="#363E4D" stroke-width="1.3"/>` +
-        `<rect x="22" y="22" width="${W - 44}" height="106" rx="2" fill="#0B1E38"/>` +
-        `<rect x="28" y="28" width="134" height="20" rx="2" fill="#1A5FB4"/>` +
-        `<text x="95" y="42" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="11" font-weight="700">${esc(lines[0])}</text>` +
-        `<path d="M28 114 L54 84 L82 98 L112 68 L144 88 L164 76" fill="none" stroke="#30D158" stroke-width="2.5"/>`;
+      // ST7789 proper case (photo audit): silver bezel + amber FPC + gold corner holes (was plain black rects)
+      s += `<rect x="22" y="14" width="146" height="120" rx="3" fill="url(#hw-metal-h)" stroke="#7B8392"/>` +
+        `<rect x="28" y="20" width="134" height="108" rx="2" fill="#06080E"/>` +
+        `<rect x="32" y="24" width="126" height="100" rx="2" fill="#0B1E38"/>` +
+        `<rect x="32" y="24" width="126" height="20" rx="2" fill="#1A5FB4"/>` +
+        `<text x="95" y="38" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="10" font-weight="700">${esc(lines[0])}</text>` +
+        `<path d="M40 110 L66 82 L90 94 L114 68 L148 88" fill="none" stroke="#30D158" stroke-width="2.5"/>` +
+        `<rect x="58" y="134" width="74" height="10" fill="#C88D48" stroke="#8A5F28"/>` +
+        [0, 1, 2, 3, 4, 5].map((i) => `<line x1="${66 + i * 12}" y1="135" x2="${66 + i * 12}" y2="143" stroke="#8A5F28" stroke-width="1.2"/>`).join('') +
+        [[14, 10], [176, 10], [14, 162], [176, 162]].map(([hx, hy]) => `<circle cx="${hx}" cy="${hy}" r="4.5" fill="#C9A86A" stroke="#6E4C0B" stroke-width="0.7"/><circle cx="${hx}" cy="${hy}" r="2.1" fill="#14171D"/>`).join('');
     } else {
       // Square 0.96" module (photo audit): blue PCB, header pins protruding from the TOP edge (labels under the
       // row), smoked glass centre-lower with black COG bar inside its bottom edge, amber FPC tab exiting a notch
@@ -3459,18 +3481,23 @@ function buildHardwareCanvas(c, live = {}) {
   if (slug === 'sx1278' || slug === 'sim800l' || slug === 'w5500' || slug === 'sd-card-module' || slug === 'ft232r') {
     const W = 160, H = 180;
     if (slug === 'w5500') {
-      // RJ45 MagJack FRONT face: dark opening + 8 gold contacts + LED lenses at upper corners; W5500 LQFP-48 marked WIZnet.
-      let s = pcbBoard(W, H, 'hw-pcb-blue', 6);
-      s += `<rect x="34" y="6" width="92" height="72" rx="4" fill="url(#hw-rf-can)" stroke="#626A78" stroke-width="1.4"/>` +
-        `<rect x="44" y="16" width="72" height="42" rx="2" fill="#101216"/>` +
-        [0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<rect x="${54 + i * 7.5}" y="20" width="3" height="13" fill="url(#hw-gold)"/>`).join('') +
-        `<rect x="46" y="18" width="9" height="6" rx="1" fill="#30D158"/><rect x="105" y="18" width="9" height="6" rx="1" fill="#FFD60A"/>` +
-        `<text x="80" y="70" text-anchor="middle" fill="#464E5D" font-family="monospace" font-size="6.5" font-weight="700">HR911105A</text>` +
-        icChip(54, 92, 52, 52, 'W5500', 'WIZnet', 12, 'qfp') + xtal(16, 114, 26, 10, '25M');
+      // Generic W5500 module (photo audit): tiny GREEN board almost entirely covered by the RJ45 jack seen from
+      // the TOP (etched top face + EMI slots; opening is only a thin strip on the front edge), pale-yellow
+      // header housing along the south edge. Header centres x27+i*15 preserved for data pin dots.
+      let s = pcbBoard(W, H, 'hw-pcb-green', 6);
+      s += `<rect x="24" y="8" width="112" height="118" rx="3" fill="url(#hw-metal-h)" stroke="#626A78" stroke-width="1.3"/>` +
+        `<rect x="34" y="34" width="12" height="44" rx="2" fill="#23262D"/><rect x="114" y="34" width="12" height="44" rx="2" fill="#23262D"/>` +
+        `<rect x="36" y="40" width="8" height="3" fill="#9AA3B2"/><rect x="116" y="40" width="8" height="3" fill="#9AA3B2"/>` +
+        `<rect x="34" y="8" width="92" height="15" fill="#101216"/>` +
+        [0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<rect x="${40 + i * 9.5}" y="19" width="6" height="3" fill="url(#hw-gold)"/>`).join('') +
+        `<rect x="37" y="11" width="8" height="5" rx="1" fill="#30D158"/><rect x="115" y="11" width="8" height="5" rx="1" fill="#FFD60A"/>` +
+        `<text x="80" y="88" text-anchor="middle" fill="#6E7685" font-family="monospace" font-size="9" font-weight="700" transform="rotate(-90 80 88)">HanRun HR961160C</text>` +
+        `<text x="22" y="148" fill="#FFFFFF" font-family="sans-serif" font-size="8" font-weight="800">W5500</text>` +
+        `<rect x="18" y="158" width="124" height="10" rx="2" fill="#E8C97A" stroke="#8A6112"/>` +
+        [0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<rect x="${25 + i * 15}" y="168" width="4" height="10" fill="url(#hw-gold)"/>`).join('');
       if (!inStudio) ['3V3', 'GND', 'CS', 'SCK', 'MOSI', 'MISO', 'INT', 'RST'].forEach((t, i) => {
-        s += `<text x="${27 + i * 15}" y="${H - 18}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="700">${t}</text>`;
+        s += `<text x="${27 + i * 15}" y="154" text-anchor="middle" fill="#D5F5DF" font-family="monospace" font-size="5.5" font-weight="700">${t}</text>`;
       });
-      s += hdr(20, H - 14, 8, 15, false, 'male');
       return { w: W, h: H, svg: s };
     }
     if (slug === 'sd-card-module') {
@@ -3552,12 +3579,18 @@ function buildHardwareCanvas(c, live = {}) {
     const W = 160, H = 160;
     let s = pcbBoard(W, H, 'hw-pcb-black', 6);
     s += `<circle cx="80" cy="2" r="9" fill="#101216" stroke="#3A4048"/>` +
-      `<rect x="24" y="30" width="112" height="78" rx="4" fill="#2B2F37" stroke="#565E6C" stroke-width="1.3"/>` +
-      [0, 1, 2, 3].map((i) => `<rect x="${44 + i * 20}" y="38" width="5" height="34" rx="2" fill="#101216"/>`).join('') +
-      `<rect x="118" y="52" width="10" height="22" rx="2" fill="#101216"/>` +
-      `<circle cx="128" cy="18" r="3" fill="${running ? '#FF453A' : '#7A2A24'}"/>` +
-      [0, 1, 2, 3].map((i) => `<circle cx="${104 + i * 10}" cy="16" r="2.6" fill="url(#hw-gold)" stroke="#75520D" stroke-width="0.5"/>`).join('') +
-      `<text x="80" y="134" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="11" font-weight="800">DFPlayer Mini</text>`;
+      // TF socket (photo audit): BRIGHT SILVER metal covering most of the face, contact windows along its north
+      // interior, slit pairs + east latch lever, embossed logo; name silk in the NORTH strip, west-of-centre LED
+      `<rect x="14" y="52" width="132" height="98" rx="3" fill="url(#hw-metal-v)" stroke="#69717F" stroke-width="1.3"/>` +
+      [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => `<rect x="${24 + i * 12}" y="58" width="6" height="12" fill="#3A4048"/>`).join('') +
+      `<rect x="36" y="80" width="4" height="26" rx="2" fill="#17191E"/><rect x="48" y="80" width="4" height="26" rx="2" fill="#17191E"/>` +
+      `<rect x="92" y="80" width="4" height="26" rx="2" fill="#17191E"/><rect x="104" y="80" width="4" height="26" rx="2" fill="#17191E"/>` +
+      `<rect x="122" y="92" width="16" height="30" rx="2" fill="#17191E"/><polygon points="126,97 134,101 130,113 124,105" fill="#565E6C"/>` +
+      `<text x="80" y="130" text-anchor="middle" fill="#6E7685" font-family="sans-serif" font-size="7" font-weight="700" opacity=".8">DFPlayer</text>` +
+      `<text x="80" y="36" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="10" font-weight="800">DFPlayer Mini</text>` +
+      `<ellipse cx="58" cy="24" rx="5" ry="3" fill="${running ? '#FF453A' : '#C2554F'}"/>` +
+      [24, 34, 44].map((tx) => `<rect x="${tx}" y="14" width="6" height="4" fill="url(#hw-gold)"/>`).join('') +
+      [104, 114, 124, 134].map((tx) => `<rect x="${tx}" y="14" width="4" height="5" fill="#C8CFD9"/>`).join('');
     s += hdr(1, 24, 8, 16, true, 'cast') + hdr(W - 9, 24, 8, 16, true, 'cast');
     if (!inStudio) {
       const dfL = ['VCC', 'RX', 'TX', 'DAC_R', 'DAC_L', 'SPK_1', 'GND', 'SPK_2'];
