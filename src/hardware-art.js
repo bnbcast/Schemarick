@@ -3167,6 +3167,17 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
+  if (slug === 'ic-mlx90614') {
+    // Bare TO-39 can: round metal can, top tab, lens window centre, 4 leads (SCL/SDA west, VDD/VSS east).
+    const W = 120, H = 100;
+    let s = `<rect x="22" y="27" width="12" height="6" fill="url(#hw-metal-v)" stroke="#5C6470" stroke-width="0.5"/><rect x="22" y="59" width="12" height="6" fill="url(#hw-metal-v)" stroke="#5C6470" stroke-width="0.5"/><rect x="86" y="27" width="12" height="6" fill="url(#hw-metal-v)" stroke="#5C6470" stroke-width="0.5"/><rect x="86" y="59" width="12" height="6" fill="url(#hw-metal-v)" stroke="#5C6470" stroke-width="0.5"/>` +
+      `<rect x="34" y="20" width="52" height="52" rx="26" fill="url(#hw-metal-v)" stroke="#626A78"/>` +
+      `<rect x="52" y="8" width="16" height="14" rx="3" fill="url(#hw-metal-v)" stroke="#626A78"/>` +
+      `<circle cx="60" cy="46" r="13" fill="#14161B" stroke="#4A505C"/><circle cx="60" cy="46" r="7" fill="#232833"/>` +
+      (inStudio ? '' : `<text x="60" y="86" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="7" font-weight="700">MLX90614</text>`);
+    return { w: W, h: H, svg: s };
+  }
+
   if (slug === 'ic-xc6206' || slug === 'ic-ref3025') {
     // SOT-23-3: small slab, 1 top-west lead (VSS), 2 bottom leads (VOUT west, VIN east), pin-1 dot.
     const W = 120, H = 100;
