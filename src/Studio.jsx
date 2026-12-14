@@ -359,23 +359,22 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   });
   const [rightOpen, setRightOpen] = useState(() => typeof window === 'undefined' || window.innerWidth > 1080); // mobile: start closed so the canvas + bottom dock are usable on load
   const partsSheetRef = useRef(null), rightSheetRef = useRef(null);
-  /* Mobile sheets: drag the Workbench tabs-bar to resize (up) or dismiss (down past 90px);
-     swipe the Parts header left to dismiss. Desktop widths ignore these handlers. */
+  /* Mobile sheets: drag the Workbench tabs-bar to RESIZE (clamped 24%-88% of viewport height —
+     never dismisses entirely; close via the ✕ button or topbar toggle). Parts header swipe-left still dismisses. */
   function startSheetDrag(e) {
     if (window.innerWidth > 1080) return;
     const el = rightSheetRef.current; if (!el) return;
-    const sy = e.clientY; let dy = 0; const baseH = el.getBoundingClientRect().height;
+    const sy = e.clientY; const baseH = el.getBoundingClientRect().height;
     el.style.transition = 'none';
     const mv = (ev) => {
-      dy = ev.clientY - sy;
+      const dy = ev.clientY - sy;
       if (Math.abs(dy) < 6) return;
-      if (dy > 0) { el.style.transform = `translateY(${dy}px)`; }
-      else { const h = Math.min(window.innerHeight * 0.88, Math.max(window.innerHeight * 0.3, baseH - dy)); el.style.setProperty('--sheet-h', h + 'px'); el.style.transform = ''; }
+      const h = Math.min(window.innerHeight * 0.88, Math.max(window.innerHeight * 0.24, baseH - dy));
+      el.style.setProperty('--sheet-h', h + 'px'); el.style.transform = '';
     };
     const up = () => {
       window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
-      el.style.transition = '';
-      if (dy > 90) setRightOpen(false); else el.style.transform = '';
+      el.style.transition = ''; el.style.transform = ''; /* clamp holds the new size — sheet never closes from a drag */
     };
     window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
   }
@@ -549,6 +548,22 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (rightTab === 'inspect') paintInspectorPins();
   }, [rightTab, selectedId, bump]);
   useEffect(() => { if (minimapOpen) { paintMinimap(); applyCam(); } }, [minimapOpen]); /* re-mounted minimap needs an immediate first paint, not the next sim tick */
+
+  /* Mobile keyboard: track visualViewport so the bottom sheet (code editor) lifts above the on-screen
+     keyboard and keeps usable height instead of being covered/shrunk by dvh changes. */
+  useEffect(() => {
+    const vv = window.visualViewport; if (!vv) return;
+    const upd = () => { const kb = Math.max(0, window.innerHeight - vv.height - (vv.offsetTop || 0)); document.documentElement.style.setProperty('--kb-h', kb + 'px'); };
+    upd(); vv.addEventListener('resize', upd); vv.addEventListener('scroll', upd);
+    return () => { vv.removeEventListener('resize', upd); vv.removeEventListener('scroll', upd); document.documentElement.style.removeProperty('--kb-h'); };
+  }, []);
+  const skTabsRef = useRef(null);
+  useEffect(() => { /* keep the active sketch-file tab visible in the horizontally scrolling mobile tab strip */
+    const c = skTabsRef.current; if (!c) return;
+    const on = c.querySelector('.sk-file-tab-wrap.on'); if (!on) return;
+    const r1 = c.getBoundingClientRect(), r2 = on.getBoundingClientRect();
+    c.scrollTo({ left: Math.max(0, c.scrollLeft + (r2.left - r1.left) - 8), behavior: 'smooth' });
+  }, [activeFile]);
 
   /* ---------- sketch editor undo/redo helpers ---------- */
   function resetCodeHist() {
@@ -1329,7 +1344,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   function hudTextFor(inst) {
     const def = compDef(inst.slug), beh = def.c.sim.behavior;
     let hud = '';
-    if (beh === 'controller') hud = `mode: ${inst.params.mode || 'blink'}`;
+    if (inst.state.danger) hud = '⚠ DANGER'; else if (beh === 'controller') hud = `mode: ${inst.params.mode || 'blink'}`;
     else if (beh === 'sensor-env') hud = inst.state.tempC == null ? 'no power' : `${(+inst.state.tempC).toFixed(1)}°C${inst.state.humidity != null ? ' ' + Math.round(inst.state.humidity) + '%' : ''}${inst.params.pressureHPa != null && inst.state.tempC != null ? ' ' + Math.round(inst.params.pressureHPa) + 'hPa' : ''}${inst.params.co2Ppm != null ? ' · ' + Math.round(inst.params.co2Ppm) + 'ppm' : ''}${inst.state.parasitic ? ' (parasitic)' : ''}`;
     else if (beh === 'sensor-distance') { const cm = inst.state.cm; const isToF = /vl53|tfmini|lidar/i.test(inst.slug); hud = cm == null ? (isToF ? 'no return' : 'no echo') : `${Math.round(cm)} cm${/tfmini/i.test(inst.slug) && inst.params.strengthPct != null ? ` · ${inst.params.strengthPct}%` : ''}`; }
     else if (beh === 'hx711') hud = inst.state.kg == null ? 'no power' : `${(+inst.state.kg).toFixed(2)} kg`;
@@ -1462,6 +1477,11 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     {
       const fxX = (f) => hw.dx + f * hw.bw, fxY = (f) => hw.dy + f * hw.bh;
       let fx = '';
+      if (inst.state.danger) { // overstressed/shorted part: heat glow + rising smoke (dynamic paint layer only — cached static layer untouched)
+        const sox = fxX(0.5), soy = fxY(0.45), srr = Math.max(12, hw.bw * 0.24);
+        fx += `<ellipse cx="${sox.toFixed(1)}" cy="${soy.toFixed(1)}" rx="${srr.toFixed(1)}" ry="${(srr * 0.6).toFixed(1)}" fill="rgba(255,90,0,.16)" pointer-events="none"/><ellipse cx="${sox.toFixed(1)}" cy="${soy.toFixed(1)}" rx="${(srr * 0.55).toFixed(1)}" ry="${(srr * 0.34).toFixed(1)}" fill="rgba(255,60,0,.20)" pointer-events="none"/>`;
+        [0, 1, 2].forEach((si) => { fx += `<circle class="fx-smoke" style="animation-delay:${(si * 0.65).toFixed(2)}s" cx="${(sox + (si - 1) * srr * 0.34).toFixed(1)}" cy="${soy.toFixed(1)}" r="${(srr * 0.30).toFixed(1)}" fill="rgba(125,130,140,.5)" pointer-events="none"/>`; });
+      }
       if (beh === 'sensor-distance' && inst.state.powered) {
         const isToF = /vl53|tfmini|lidar/i.test(inst.slug);
         const isProbe = /jsn-sr04t|hc-sr05/.test(inst.slug);
@@ -1514,7 +1534,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
 
     // Live simulation telemetry pill tucked cleanly OUTSIDE component body so hardware art is 100% unobstructed
     let hud = '';
-    if (beh === 'controller') hud = `mode: ${inst.params.mode || 'blink'}`;
+    if (inst.state.danger) hud = '⚠ DANGER'; else if (beh === 'controller') hud = `mode: ${inst.params.mode || 'blink'}`;
     else if (beh === 'sensor-env') hud = inst.state.tempC == null ? 'no power' : `${(+inst.state.tempC).toFixed(1)}°C${inst.state.humidity != null ? ' ' + Math.round(inst.state.humidity) + '%' : ''}${inst.params.pressureHPa != null && inst.state.tempC != null ? ' ' + Math.round(inst.params.pressureHPa) + 'hPa' : ''}${inst.params.co2Ppm != null ? ' · ' + Math.round(inst.params.co2Ppm) + 'ppm' : ''}${inst.state.parasitic ? ' (parasitic)' : ''}`; // gated state (was raw slider echo, lit unpowered)
     else if (beh === 'sensor-distance') { const cm = inst.state.cm; const isToF = /vl53|tfmini|lidar/i.test(inst.slug); hud = cm == null ? (isToF ? 'no return' : 'no echo') : `${Math.round(cm)} cm${/tfmini/i.test(inst.slug) && inst.params.strengthPct != null ? ` · ${inst.params.strengthPct}%` : ''}`; } // cm is power-gated in tick; no params fallback (was always-lit dead branch)
     else if (beh === 'hx711') hud = inst.state.kg == null ? 'no power' : `${(+inst.state.kg).toFixed(2)} kg`;
@@ -1791,8 +1811,14 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     else if (focusWire != null) { const el = Array.from(svg.querySelectorAll('.wire-hit')).find((n) => +n.getAttribute('data-wire') === focusWire); if (el) el.focus({ preventScroll: true }); }
     paintMinimap();
     if (warnRef.current) {
-      if (st.warnings && st.warnings.length) { warnRef.current.textContent = st.warnings.join(' '); warnRef.current.classList.add('show'); }
-      else warnRef.current.classList.remove('show');
+      const wmsg = (st.warnings && st.warnings.length) ? st.warnings.join(' ') : '';
+      const wel = warnRef.current;
+      if (wel._lastWarn !== wmsg) { /* DOM-safe: text/classes only change on message change — no per-tick churn, no layer rebuild */
+        wel._lastWarn = wmsg; wel.textContent = wmsg;
+        wel.classList.toggle('show', !!wmsg);
+        wel.classList.toggle('danger', /Short circuit/.test(wmsg));
+        wel.classList.toggle('stress', !/Short circuit/.test(wmsg) && /⚡/.test(wmsg));
+      }
     }
     paintInspectorPins();
     if (clockRef.current) clockRef.current.textContent = (st.simMs / 1000).toFixed(1) + ' s' + (st.short ? ' · SHORT' : '');
@@ -2758,7 +2784,12 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           if (hole) { selectInstance(id); togglePin(id, hole); return; }
         }
       }
-      placePendingCheckpoint(svgPoint(e));
+      const rawPtW = svgPoint(e);
+      const instW0 = instById(st.pendingPin.inst);
+      const p0W = instW0 ? pinPosOf(instW0, st.pendingPin.pin) : null;
+      const anchorW = st.pendingWaypoints.length ? st.pendingWaypoints[st.pendingWaypoints.length - 1] : p0W;
+      if (anchorW && Math.hypot(rawPtW[0] - anchorW[0], rawPtW[1] - anchorW[1]) > 300) { cancelWiring(); return; } /* click far outside the wire path = abandon this wire (like Esc) */
+      placePendingCheckpoint(rawPtW);
       return;
     }
     const wireEl = e.target.closest('.wire-hit, .wire');
@@ -2979,6 +3010,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       addCheckpointToWire(+wireEl.getAttribute('data-wire'), wx, wy);
       return;
     }
+    if (S.current.pendingPin && !e.target.closest('.comp-body') && !e.target.closest('.pin') && !e.target.closest('.wire-hit, .wire')) { cancelWiring(); return; } /* double-click empty canvas = cancel in-progress wiring */
     if (!S.current.pendingPin && !e.target.closest('.comp-body') && !e.target.closest('.pin')) fitView();
   }
   function onSvgKeyDown(e) {
@@ -3383,7 +3415,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           e.target.value = '';
         }} /></label>
       </div>
-      <div className="sk-file-tabs" role="tablist" aria-label="Sketch files">
+      <div className="sk-file-tabs" ref={skTabsRef} role="tablist" aria-label="Sketch files">
         {Object.keys(projectFiles()).sort((a, b) => (a === (S.current.mainFile || 'main.ino') ? -1 : b === (S.current.mainFile || 'main.ino') ? 1 : a.localeCompare(b))).map((name) => (
           <span key={name} className={'sk-file-tab-wrap' + (name === activeFile ? ' on' : '')}>
             <button type="button" role="tab" aria-selected={name === activeFile} className="sk-file-tab mono" title={name + (name === (S.current.mainFile || 'main.ino') ? ' (main)' : '')} onClick={() => switchActiveFile(name)}>{name}</button>
@@ -3405,6 +3437,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           <div className="sk-exec-band" ref={execBandRef} style={{ display: 'none' }} aria-hidden="true" />
           <pre ref={hlRef} className="sk-hl" aria-hidden="true"><code ref={hlCodeRef} dangerouslySetInnerHTML={{ __html: hlHTML }} /></pre>
           <textarea ref={taRef} className="sk-input" value={code} spellCheck={false} aria-label="Arduino sketch editor"
+            onFocus={() => { if (window.innerWidth <= 1080 && rightSheetRef.current) rightSheetRef.current.style.setProperty('--sheet-h', '88dvh'); }} /* mobile: give the code editor maximum height above the keyboard */
             onCompositionStart={() => { composingRef.current = true; }}
             onCompositionEnd={() => { composingRef.current = false; }}
             onMouseDown={(e) => {
@@ -4240,7 +4273,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                     <div><span>Select parts (multi)</span><kbd>⇧+Drag empty · ⇧Click · ⌘A</kbd></div>
                     <div><span>Pan camera (keys)</span><kbd>WASD / Arrows</kbd></div>
                     <div><span>Wiring checkpoint on wire</span><kbd>2×Click wire</kbd></div>
-                    <div><span>Cancel wiring</span><kbd>Esc</kbd></div>
+                    <div><span>Cancel wiring</span><kbd>Esc · 2×Click empty · far Click</kbd></div>
                     <div><span>Run sketch</span><kbd>⌘⏎ (in editor)</kbd></div>
                   </div>
                 )}

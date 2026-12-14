@@ -688,6 +688,7 @@ function buildNetsFresh(st) {
     function logSerial(line) { logLine(st, line, hooks); }
     function paintDynamic() { if (hooks && hooks.paint) hooks.paint(); }
     if (advance !== false) st.simMs += 100;
+    st.dangerInsts = []; /* per-tick danger set (shorts + overstress) — drives warn-bar tiers + smoke FX */
     const nets = buildNets(st); st.nets = nets;
     const conflicts = new Set();
     const conflictDetail = [];
@@ -721,6 +722,9 @@ function buildNetsFresh(st) {
          NOTE: never stop the sketch runner here — latching sketchStopped killed
          sketches permanently (CK2 regression). */
       st._shortRun = (st._shortRun || 0) + 1;
+      const dangIds = new Set(); conflictDetail.forEach((d) => { dangIds.add(String(d.havePin).split(':')[0]); dangIds.add(String(d.wantPin).split(':')[0]); });
+      st.dangerInsts = [...dangIds];
+      st.instances.forEach((ii) => { ii.state.danger = dangIds.has(ii.id); });
       st.warnings = (immediate || st._shortRun >= 2) ? [shortMessage()] : [];
       flushSerial(st, hooks); paintDynamic();
     }
@@ -1214,6 +1218,7 @@ function buildNetsFresh(st) {
       nets.list.forEach((net) => { const v = net.volts; net.pins.forEach((k) => { snap[k] = v; }); }); // iterate grouped nets (was P x netOf)
       st._prevPinVolts = snap;
     } catch (e) {}
+    const stressWarn = []; const dangerSet = new Set(st.dangerInsts || []);
     st.instances.forEach((inst) => {
       const beh = compDef(inst.slug).c.sim.behavior;
       function V(pin) { return netVolts(inst.id, pin); }
@@ -1223,13 +1228,22 @@ function buildNetsFresh(st) {
           const ch = (p) => { const v = V(p); return (com != null && v != null) ? L.clamp(Math.abs(v - com) / 3.6, 0, 1) : 0; };
           inst.state.r = ch('R'); inst.state.g = ch('G'); inst.state.b = ch('B');
           inst.state.brightness = Math.max(inst.state.r, inst.state.g, inst.state.b);
+          [['R', 2.0], ['G', 3.2], ['B', 3.2]].forEach(([p2, vf2]) => { const v2 = V(p2); if (com != null && v2 != null && Math.abs(v2 - com) > vf2 + 2.2) { stressWarn.push('⚡ ' + inst.k + ' RGB ' + p2 + ' overvoltage ' + Math.abs(v2 - com).toFixed(1) + 'V — add a series resistor.'); dangerSet.add(inst.id); } });
         } else {
           const va = V('A'), vk = V('K'); const vf = (inst.params && inst.params.vf) || compDef(inst.slug).c.vf || 2.0;
           inst.state.brightness = (va != null && vk != null && va - vk > vf * 0.75) ? L.clamp((va - vk) / (vf + 1.6), 0, 1) : 0;
           inst.state.va = va; inst.state.vk = vk;
+          if (va != null && vk != null) {
+            const dvL = va - vk;
+            if (dvL > vf + 2.0) { stressWarn.push('⚡ ' + inst.k + ' LED overvoltage ' + dvL.toFixed(1) + 'V across (Vf≈' + vf + 'V) — add a series resistor.'); dangerSet.add(inst.id); }
+            else if (dvL < -5) { stressWarn.push('⚡ ' + inst.k + ' LED reverse voltage ' + (-dvL).toFixed(1) + 'V (max ~5V) — will break down.'); dangerSet.add(inst.id); }
+          }
         }
       } else if (beh === 'capacitor') {
         inst.state.volts = L.clamp(inst.params.chargeV != null ? inst.params.chargeV : 0, 0, 50);
+        const dvCap = (V('+') != null && V('-') != null) ? V('+') - V('-') : null;
+        inst.state.reverse = dvCap != null && dvCap < -1;
+        if (inst.state.reverse) { stressWarn.push('⚡ ' + inst.k + ' capacitor reverse-biased ' + dvCap.toFixed(1) + 'V — electrolytics vent/leak if reversed.'); dangerSet.add(inst.id); }
       } else if (beh === 'servo') {
         const vs = V('SIG'), vc = V('VCC');
         // Power-gated + rail-scaled. GND continuity must be WIRING-based: GND/GND2 pins are auto-fixed
@@ -1498,7 +1512,9 @@ function buildNetsFresh(st) {
     });
     const ctrl = st.instances.find((i) => compDef(i.slug).c.sim.behavior === 'controller');
     if (advance !== false && ctrl && ctrl.state.a0v != null) { st.plot.push(ctrl.state.a0v); if (st.plot.length > 140) st.plot.shift(); }
-    st.warnings = []; st._shortRun = 0;
+    st.warnings = stressWarn.slice(0, 4); st._shortRun = 0;
+    st.dangerInsts = [...dangerSet];
+    st.instances.forEach((ii) => { ii.state.danger = dangerSet.has(ii.id); });
     flushSerial(st, hooks); if (hooks && hooks.onExecLine) hooks.onExecLine(ctrl && ctrl.params.mode === 'sketch' ? (st._execLine || 0) : 0); paintDynamic();
     try { if (hooks && hooks.evaluateTutor) hooks.evaluateTutor(); } catch (e) {} // CJ: every tick funnels here (interval, Step, all edits)
   }
