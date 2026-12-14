@@ -6019,6 +6019,16 @@
       datasheet: { label: 'SHT4x datasheet v7.3 — Sensirion (PDF)', url: 'https://sensirion.com/media/documents/33FD6951/6A7C10A0/HT_DS_Datasheet_SHT4x_V7.3.pdf' },
       sim: { behavior: 'sensor-env', w: 120, h: 90, controls: [{ id: 'tempC', label: 'Temperature', min: -40, max: 125, def: 25, unit: '°C', step: 0.1 }, { id: 'humidity', label: 'Humidity', min: 0, max: 100, def: 45, unit: '%RH', step: 1 }], params: { tempC: 25, humidity: 45 } } }),
 
+    C({ slug: 'ic-vl53l4cd', name: 'ST VL53L4CD Optical Module (LGA-12)', cat: 'Sensors', aliases: ['vl53l4cd', 'vl53l4cdv0dh', 'vl53l4cd bare'],
+      voltage: 'AVDD 2.6–3.5V ⚠ · I2C 0x52w', summary: 'Bare VL53L4CD: Optical LGA12 4.4×2.4×1.0mm — ⚠ “0x29” never appears in the datasheet (printed 0x52 write byte; 7-bit form derived).',
+      lead: 'The **VL53L4CD** (ST DS13812 Rev 8) is a high-accuracy low-power ToF proximity sensor in **Optical LGA12** (with liner VL53L4CDV0DH/1, without VL53L4CDV9DH/1): 12 pins, nominal 4.4 × 2.4 × 1 mm ⚠.',
+      how: 'Supply as printed: AVDD operating 2.6 min / 2.8 typ / 3.5 max V (features shorthand “Single power supply 2v8” ⚠); absolute maximum −0.5…3.6 V is stress-only, not an operating range ⚠. I2C: datasheet prints first byte 0x52 write / 0x53 read (LSB = R/W, bits 0101001+R/W) ⚠ — 7-bit 0x29 is a derived conversion, never printed as such. ⚠ Mechanical tolerances/pad geometry are figure-only (pp.22–24) — only nominal 4.4 × 2.4 × 1 mm is text-verifiable. ⚠ Pin names/numbers beyond the 12-pin count were not enumerated from text in this pass — representative pins below carry that flag; check Table 2 before layout.',
+      wiringNote: 'AVDD regulated 2.6–3.5 V ⚠ (3.6 V abs-max is not a rail). Address: use 0x52 write-byte form as printed ⚠ (7-bit 0x29 derived).',
+      pins: [['AVDD','AVDD ⚠','power','Supply 2.6–3.5 V ⚠ (abs 3.6)',18,100],['GND','GND ⚠','power','Ground (multiple ⚠)',38,100],['SCL','SCL ⚠','i2c','I2C clock ⚠',58,100],['SDA','SDA ⚠','i2c','I2C data (0x52w print ⚠)',78,100],['DNC','DNC ⚠','signal','Do-not-connect lands ⚠ map per Table 2',98,100],['GPIOX','GPIO ⚠','digital','Full land map — DS13812 Table 2 ⚠',118,100]],
+      specs: [['Package', 'Optical LGA12 4.4×2.4×1.0 ⚠'], ['AVDD', '2.6/2.8/3.5 V ⚠ (abs 3.6 stress)'], ['Address', '0x52 write print ⚠ (0x29 derived)']],
+      datasheet: { label: 'VL53L4CD datasheet DS13812 Rev 8 — ST (PDF)', url: 'https://www.st.com/resource/en/datasheet/vl53l4cd.pdf' },
+      sim: { behavior: 'sensor-distance', w: 140, h: 110, controls: [{ id: 'distanceCm', label: 'Distance to target', min: 1, max: 130, def: 80, unit: 'cm', step: 1 }], params: { distanceCm: 80 } } }),
+
     C({ slug: 'laptop-legion-slim5-14', name: 'Lenovo Legion Slim 5 14 (14APH8)', cat: 'Phones & Computers', aliases: ['legion slim 5 14', 'legion slim5', '14aph8'],
       voltage: '170W slim-tip AC or USB-C PD 140W · 73.6Wh', summary: 'Lenovo 14.5in OLED gaming slim: Ryzen HS + 90-105W RTX Laptop GPU, soldered LPDDR5x, dual M.2 slots, 73.6Wh.',
       lead: 'The **Legion Slim 5 14 (14APH8, 2023)** pairs Ryzen HS CPUs (5 7640HS / 7 7840HS / 9 7940HS) with RTX 3050/4050/4060 Laptop GPUs (95-105W TGP), soldered LPDDR5x-6400 (16/32GB, no slots), 2× M.2 2280 PCIe 4.0 x4 slots and a 73.6Wh battery, behind a 14.5in 2880×1800 OLED 120Hz display.',
