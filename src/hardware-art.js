@@ -4366,14 +4366,15 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
-  if (slug === 'case-fan-120') {
+  if (/^case-fan-(120|3pin)$/.test(slug)) {
     const W = 160, H = 160;
+    const is3fan = slug === 'case-fan-3pin';
     let s = `<rect x="6" y="6" width="148" height="148" rx="14" fill="#1D2129" stroke="#3A4048" stroke-width="1.5"/>` +
       hole(20, 20, 4) + hole(140, 20, 4) + hole(20, 140, 4) + hole(140, 140, 4);
     for (let i = 0; i < 9; i++) s += `<path d="M80 80 m-7 -5 q34 -20 52 -4 q-20 15 -42 12 z" fill="#2A303A" stroke="#12151B" transform="rotate(${i * 40} 80 80)"/>`;
     s += `<circle cx="80" cy="80" r="17" fill="#232833" stroke="#454C58" stroke-width="1.5"/>` +
       `<rect x="2" y="30" width="12" height="92" rx="3" fill="#14171C"/>` +
-      `<path d="M14 40 L4 40" stroke="#17191E" stroke-width="4"/><path d="M14 64 L4 64" stroke="#E5C33B" stroke-width="4"/><path d="M14 88 L4 88" stroke="#3FA34D" stroke-width="4"/><path d="M14 112 L4 112" stroke="#2F7DE1" stroke-width="4"/>`;
+      `<path d="M14 40 L4 40" stroke="#17191E" stroke-width="4"/><path d="M14 64 L4 64" stroke="${is3fan ? '#D9342B' : '#E5C33B'}" stroke-width="4"/><path d="M14 88 L4 88" stroke="${is3fan ? '#E5C33B' : '#3FA34D'}" stroke-width="4"/>${is3fan ? '' : `<path d="M14 112 L4 112" stroke="#2F7DE1" stroke-width="4"/>`}`;
     return { w: W, h: H, svg: s };
   }
 
@@ -4453,6 +4454,14 @@ function buildHardwareCanvas(c, live = {}) {
       let s = `<polygon points="18,26 172,26 172,62 118,62 118,52 18,52" fill="#14171C" stroke="#3A4048" stroke-width="1.3"/>` +
         [0, 1, 2, 3, 4, 5, 6].map((i) => `<rect x="${27 + i * 20}" y="33" width="12" height="16" fill="url(#hw-gold)"/>`).join('') +
         lbl('SATA DATA · 7-PIN', 95, 16);
+      return { w: W, h: H, svg: s };
+    }
+    if (slug === 'sata-power-connector') {
+      const W = 220, H = 110;
+      let s = `<rect x="20" y="30" width="180" height="36" rx="4" fill="#14171C" stroke="#3A4048" stroke-width="1.3"/>` +
+        Array.from({ length: 15 }, (_, i) => `<rect x="${28 + i * 12}" y="42" width="7" height="14" fill="url(#hw-gold)"/>`).join('') +
+        `<rect x="14" y="90" width="192" height="18" rx="3" fill="#EDEFF2" stroke="#9AA3AD"/>` +
+        tick([30, 58, 86, 114, 142, 170, 198], 93, 105) + lbl('SATA POWER · 15-PIN', 110, 18);
       return { w: W, h: H, svg: s };
     }
     if (slug === 'atx24-connector') {
@@ -4695,7 +4704,7 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
-  if (/^socket-lga/.test(slug)) {
+  if (/^socket-(lga|am)/.test(slug)) {
     // LGA socket: frame with retention lever, gold land field inside, ILM hinge on top.
     const W = 200, H = 200;
     let s = `<rect x="30" y="30" width="140" height="140" rx="8" fill="#23262D" stroke="#4A505C" stroke-width="1.5"/>` +
