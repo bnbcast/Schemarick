@@ -151,6 +151,9 @@ t('wave90: VEML7700 datasheet pins/supply + MPU6050 8-pin header + new bare-die/
   assert.equal(D.CORE.find((x) => x.slug === 'ic-sgp30').sim.behavior, 'sensor-air');
   assert.ok(D.CORE.find((x) => x.slug === 'ic-vl53l1x').pins.some((p) => p.id === 'AVDD'));
   assert.ok(D.CORE.find((x) => x.slug === 'ic-stm32f103c8').pins.find((p) => p.id === 'PA11').name.includes('32'));
+  assert.ok(!D.CORE.find((x) => x.slug === 'pn532-nfc-module').pins.some((p) => p.id === 'TX'), 'PN532 V4 has no combined TX pin');
+  assert.equal(D.CORE.find((x) => x.slug === 'tcs34725').sim.behavior, 'sensor-color');
+  assert.equal(D.CORE.find((x) => x.slug === 'max30102').sim.behavior, 'sensor-pulseox');
 });
 
 /* --- Sketch interpreter (src/sketch.js) --- */

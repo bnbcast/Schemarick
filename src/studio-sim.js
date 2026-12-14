@@ -1425,6 +1425,24 @@ function buildNetsFresh(st) {
         inst.state.co2Ppm = pwA ? inst.params.co2Ppm : null;
         inst.state.tvocPpb = pwA ? inst.params.tvocPpb : null;
         inst.state.pm25 = pwA ? inst.params.pm25UgM3 : null;
+        inst.state.lux = pwA ? inst.params.lux : null;
+      } else if (beh === 'sensor-color') {
+        // Was dead (no branch): gate on supply pin (id-or-name), expose RGB+LUX counts.
+        const pinsC = compDef(inst.slug).pins;
+        const pwC = pinsC.some((p) => (/^(VDD|VCC|VIN|5V|3V3)/.test(p.id) || /^(VDD|VCC|VIN|5V|3V3)/.test(p.name || '')) && powered(inst, p.id));
+        inst.state.powered = pwC;
+        inst.state.red = pwC ? inst.params.red : null;
+        inst.state.green = pwC ? inst.params.green : null;
+        inst.state.blue = pwC ? inst.params.blue : null;
+        inst.state.clearLux = pwC ? inst.params.clearLux : null;
+      } else if (beh === 'sensor-pulseox') {
+        // Was dead (no branch): gate on VIN/VCC, expose BPM/SpO2 from the finger slider.
+        const pinsP = compDef(inst.slug).pins;
+        const pwP = pinsP.some((p) => (/^(VIN|VCC|VDD|5V|3V3)/.test(p.id) || /^(VIN|VCC|VDD|5V|3V3)/.test(p.name || '')) && powered(inst, p.id));
+        inst.state.powered = pwP;
+        inst.state.bpm = pwP ? inst.params.heartRateBpm : null;
+        inst.state.spo2 = pwP ? inst.params.spo2Pct : null;
+        inst.state.finger = pwP ? inst.params.fingerPresent : null;
       } else if (beh === 'sensor-motion') {
         inst.state.powered = powered(inst, 'VCC');
       } else if (beh === 'gps') {

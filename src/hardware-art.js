@@ -4230,15 +4230,20 @@ function buildHardwareCanvas(c, live = {}) {
   }
 
   if (slug === 'pn532-nfc-module') {
-    // Elechouse PN532: etched rectangular coil antenna west (concentric copper traces), controller east.
+    // Elechouse PN532 V4 (verified form): RED square ~42.7x40.4mm, etched concentric rectangular
+    // coil around ALL FOUR edges (perimeter), 4-pin I2C header bottom (SCL SDA VCC GND) + 8-pin
+    // SPI header east edge (SCK MISO MOSI SS VCC GND IRQ RSTO). V3 differs (9+5 headers) ⚠.
     const W = 170, H = 120;
-    let s = pcbBoard(W, H, 'hw-pcb-blue', 7);
-    s += [0, 1, 2, 3].map((i) => `<rect x="${14 + i * 5}" y="${14 + i * 5}" width="${84 - i * 10}" height="${68 - i * 10}" rx="6" fill="none" stroke="#C88D48" stroke-width="2.2" opacity="${0.95 - i * 0.12}"/>`).join('') +
-      icChip(112, 28, 44, 30, 'PN532', '', 8, 'qfn') +
-      smd(112, 70, 14, 6, '#1D2027') + smdLed(146, 72, '#30D158', true) +
-      hdr(12, 106, 6, 21, false, 'cast');
-    if (!inStudio) s += `<text x="56" y="94" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="7" font-weight="800">NFC 13.56MHz</text>` +
-      [['VCC', 22], ['GND', 43], ['SDA', 64], ['SCL', 85], ['TX', 106], ['RX', 127]].map(([pl, lx]) => `<text x="${lx}" y="102" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="700">${pl}</text>`).join('');
+    let s = pcbBoard(W, H, 'hw-pcb-red', 7);
+    s += [0, 1, 2, 3].map((i) => `<rect x="${10 + i * 6}" y="${10 + i * 6}" width="${150 - i * 12}" height="${100 - i * 12}" rx="8" fill="none" stroke="#E8B25A" stroke-width="2.4" opacity="${0.95 - i * 0.13}"/>`).join('') +
+      icChip(66, 42, 38, 28, 'PN532', '', 8, 'qfn') +
+      smd(30, 32, 14, 6, '#1D2027') + smdLed(140, 38, '#30D158', true) +
+      hdr(12, 104, 4, 21, false, 'cast') + hdr(158, 14, 8, 13, true, 'cast');
+    if (!inStudio) {
+      s += `<text x="85" y="92" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="7" font-weight="800">NFC 13.56MHz</text>` +
+        [['SCL', 24], ['SDA', 45], ['VCC', 66], ['GND', 87]].map(([pl, lx]) => `<text x="${lx}" y="100" text-anchor="middle" fill="#FFE3E3" font-family="monospace" font-size="5.5" font-weight="700">${pl}</text>`).join('') +
+        ['SCK', 'MISO', 'MOSI', 'SS', 'VCC', 'GND', 'IRQ', 'RSTO'].map((pl, i) => { const cy = 14 + (i + 0.5) * 13; return `<text x="150" y="${cy}" text-anchor="middle" fill="#FFE3E3" font-family="monospace" font-size="5" font-weight="700" transform="rotate(90 150 ${cy})">${pl}</text>`; }).join('');
+    }
     return { w: W, h: H, svg: s };
   }
 
