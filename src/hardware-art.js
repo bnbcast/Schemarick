@@ -5064,12 +5064,12 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
-  if (slug === 'ic-st7796s' || slug === 'ic-pcd8544' || slug === 'ic-ssd1680' || slug === 'ic-ssd1306' || slug === 'ic-ili9341' || slug === 'ic-gc9a01') {
+  if (slug === 'ic-st7796s' || slug === 'ic-pcd8544' || slug === 'ic-ssd1680' || slug === 'ic-ssd1306' || slug === 'ic-ili9341' || slug === 'ic-gc9a01' || slug === 'ic-st7789v') {
     // COG bare driver dies: long thin silicon strip with gold bump rows along both long edges + tray pads row.
     const isPcd = slug === 'ic-pcd8544';
-    const dieName = slug === 'ic-ssd1680' ? 'SSD1680' : slug === 'ic-ssd1306' ? 'SSD1306' : slug === 'ic-ili9341' ? 'ILI9341' : slug === 'ic-gc9a01' ? 'GC9A01A' : isPcd ? 'PCD8544' : 'ST7796S';
+    const dieName = slug === 'ic-ssd1680' ? 'SSD1680' : slug === 'ic-ssd1306' ? 'SSD1306' : slug === 'ic-ili9341' ? 'ILI9341' : slug === 'ic-gc9a01' ? 'GC9A01A' : slug === 'ic-st7789v' ? 'ST7789V' : isPcd ? 'PCD8544' : 'ST7796S';
     const W = 200, H = isPcd ? 100 : 110, dieY = 34, dieH = isPcd ? 22 : 28;
-    const pinMap = { 'ic-ssd1680': [[44, 'VCI'], [60, 'VDD'], [76, 'SCL'], [92, 'SDA'], [108, 'CS#'], [124, 'D/C#'], [140, 'RES#'], [156, 'BUSY'], [172, 'TSDA'], [188, 'TSCL']], 'ic-ssd1306': [[52, 'VDD'], [68, 'VCC'], [84, 'VSS'], [100, 'SCLK'], [116, 'SDIN'], [132, 'CS#'], [148, 'D/C#'], [164, 'RES#']], 'ic-ili9341': [[52, 'VDDI'], [68, 'VCI'], [84, 'SCL'], [100, 'SDA'], [116, 'SDO'], [132, 'CSX'], [148, 'D/CX'], [164, 'RESX']], 'ic-gc9a01': [[52, 'IOVCC'], [68, 'VCI'], [84, 'SCL'], [100, 'SDA'], [116, 'SDO'], [132, 'CSX'], [148, 'DCX'], [164, 'RESX']] };
+    const pinMap = { 'ic-ssd1680': [[44, 'VCI'], [60, 'VDD'], [76, 'SCL'], [92, 'SDA'], [108, 'CS#'], [124, 'D/C#'], [140, 'RES#'], [156, 'BUSY'], [172, 'TSDA'], [188, 'TSCL']], 'ic-ssd1306': [[52, 'VDD'], [68, 'VCC'], [84, 'VSS'], [100, 'SCLK'], [116, 'SDIN'], [132, 'CS#'], [148, 'D/C#'], [164, 'RES#']], 'ic-ili9341': [[52, 'VDDI'], [68, 'VCI'], [84, 'SCL'], [100, 'SDA'], [116, 'SDO'], [132, 'CSX'], [148, 'D/CX'], [164, 'RESX']], 'ic-gc9a01': [[52, 'IOVCC'], [68, 'VCI'], [84, 'SCL'], [100, 'SDA'], [116, 'SDO'], [132, 'CSX'], [148, 'DCX'], [164, 'RESX']], 'ic-st7789v': [[52, 'VDDI'], [68, 'VDD'], [84, 'CSX'], [100, 'DCX'], [116, 'SDA'], [132, 'SDO'], [148, 'SCL*']] };
     const pm = pinMap[slug];
     const pinXs = pm ? pm.map((q) => q[0]) : isPcd ? [52, 68, 84, 100, 116, 132, 148, 164, 180] : [52, 68, 84, 100, 116, 132, 148, 164];
     const pinLbl = pm ? pm.map((q) => q[1]) : isPcd ? ['VSS', 'VDD', 'VLCD', 'SCLK', 'SDIN', 'D/C', 'SCE', 'RES', 'OSC'] : ['VDDI', 'VDD', 'VDDA', 'SCL', 'SDA', 'SDO', 'CSX', 'DCX'];
