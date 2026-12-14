@@ -766,7 +766,7 @@ function buildNetsFresh(st) {
       if (beh === 'sensor-analog' || beh === 'sensor-pulse-wave') {
         if (fam === 'flex-2p2') return; // resistive edge in solvePass
         const hasPin = (pid) => defS.pins.some((p) => p.id === pid);
-        const vccPin = hasPin('VDD') ? 'VDD' : hasPin('VCC') ? 'VCC' : hasPin('VIN') ? 'VIN' : 'VCC'; // VEML7700 powers from VIN
+        const vccPin = inst.slug === 'ic-mq2' ? 'P5' : hasPin('VDD') ? 'VDD' : hasPin('VCC') ? 'VCC' : hasPin('VIN') ? 'VIN' : 'VCC'; // VEML7700 powers from VIN; bare MQ-2 gates on heater pin 5
         const outPin = hasPin('OUT') ? 'OUT' : hasPin('SIG') ? 'SIG' : 'AO';
         const vccNi = nets.netOf(inst.id, vccPin);
         let railV = vccNi >= 0 ? fixed[vccNi] : null;
@@ -774,7 +774,7 @@ function buildNetsFresh(st) {
         if (railV == null || railV < 1.8) { inst.state.analogOn = false; inst.state.lux = null; inst.state.gasPpm = null; return; } // unpowered → output floats
         inst.state.analogOn = true;
         if (fam === 'veml7700' || inst.slug === 'ic-tsl2591' || inst.slug === 'ic-opt3001' || inst.slug === 'ic-veml6030') inst.state.lux = inst.params.lux != null ? inst.params.lux : 300;
-        if (/^mq-/.test(fam) || /^mq-/.test(inst.slug)) inst.state.gasPpm = inst.params.gasPpm != null ? inst.params.gasPpm : 300;
+        if (/^mq-/.test(fam) || /^mq-/.test(inst.slug) || inst.slug === 'ic-mq2') inst.state.gasPpm = inst.params.gasPpm != null ? inst.params.gasPpm : 300;
         let ao = 0;
         if (fam === 'soil-capacitive') ao = railV * (1 - (inst.params.moisturePct != null ? inst.params.moisturePct : 42) / 100) * 0.9;
         else if (fam === 'fc-37-rain') ao = railV * (1 - (inst.params.rainPct != null ? inst.params.rainPct : 30) / 100) * 0.9;
@@ -785,6 +785,7 @@ function buildNetsFresh(st) {
         else if (fam === 'soil-resistive-module') ao = railV * L.clamp((inst.params.moisturePct != null ? inst.params.moisturePct : 40) / 100, 0, 1) * 0.9;
         else if (fam === 'hx711') ao = railV * L.clamp(0.5 + (inst.params.weightG || 0) / 5000 * 0.4, 0.05, 0.95);
         else ao = railV * L.clamp((inst.params.gasPpm || 300) / 10000, 0, 1);
+        if (inst.slug === 'ic-mq2') setFixed(inst.id, 'P1', ao); // sensing electrode pair (1·3) output proxy
         setFixed(inst.id, outPin, ao);
         if (hasPin('DT') && fam === 'hx711') setFixed(inst.id, 'DT', ao);
         if (hasPin('S')) setFixed(inst.id, 'S', ao);

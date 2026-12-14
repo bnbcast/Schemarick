@@ -1267,6 +1267,18 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
+  if (slug === 'ic-mq2') {
+    // MQ-2 BARE element: mesh tin can on black bakelite base, 6 pins below (pins 2+5 heater, 1·3/4·6 sensing pairs ⚠ arrangement per datasheet figure, sequential presentation).
+    const W = 140, H = 120;
+    let s = `<rect x="34" y="16" width="72" height="52" rx="6" fill="url(#hw-metal-h)" stroke="#6E7683"/>` +
+      `<ellipse cx="70" cy="16" rx="36" ry="9" fill="url(#hw-can-top)" stroke="#6E7683"/>` +
+      [0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<line x1="${42 + i * 8}" y1="20" x2="${42 + i * 8}" y2="66" stroke="#59606C" stroke-width="1.1" opacity=".65"/>`).join('') +
+      `<rect x="28" y="68" width="84" height="14" rx="3" fill="#14161B" stroke="#2E333D"/>` +
+      [34, 50, 66, 82, 98, 114].map((px) => `<rect x="${px - 3}" y="82" width="6" height="20" fill="url(#hw-metal-v)" stroke="#5C6470" stroke-width="0.5"/>`).join('') +
+      (inStudio ? '' : `<text x="70" y="46" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="8" font-weight="700">MQ-2</text>`);
+    return { w: W, h: H, svg: s };
+  }
+
   if (/^mq-\d/.test(slug) || /^sensor-module-mq-/.test(slug)) {
     // MQ gas module: stainless-mesh tin can on black bakelite base over an LM393 breakout board
     // (photo form; board size + pin silk spelling/order are seller-varying ⚠ — see mq-2 entry).
