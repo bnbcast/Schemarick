@@ -3102,7 +3102,7 @@ function buildHardwareCanvas(c, live = {}) {
   }
 
   // All DIP / SOIC / TSSOP ICs (NE555, LM358, LM393, 24C02, 74HC595, 74HC165, L293D, MCP23017, Logic ICs, Op-Amps, Comparators, bare ATmega328P)
-  if (/^(ne555|tlc555|uln2003|uln2803|attiny85|pcf8574a|pcf8574|max232|max485|drv8833|cd4060b|cd74hc4051|drv8871|drv2605l|ch340g|lm5164|at24c256c|lm358|lm393|24c02|sn74hc595|74hc165|l293d|mcp23017|mcp3008|logic-ic-|opamp-|comparator-|board-atmega328p)/.test(slug) || /l293d/.test(slug)) { // generated actuator-module-l293d-* variants inherit the DIP-16 art, not the generic fallback
+  if (/^(ne555|tlc555|uln2003|uln2803|attiny85|pcf8574a|pcf8574|max232|max485|drv8833|cd4060b|cd74hc4051|drv8871|drv2605l|ch340g|lm5164|at24c256c|max31856|ft232rl|w25q128jv|lm358|lm393|24c02|sn74hc595|74hc165|l293d|mcp23017|mcp3008|logic-ic-|opamp-|comparator-|board-atmega328p)/.test(slug) || /l293d/.test(slug)) { // generated actuator-module-l293d-* variants inherit the DIP-16 art, not the generic fallback
     const nPins = /lm324|lm339/.test(slug) ? 14 : Math.max(8, (c.pins || []).length || 8); // CU31 P0-3: quads are DIP-14
     const side = Math.ceil(nPins / 2);
     const pkgHead = String(pkg || '').split('/')[0].trim(); // CU31 P0-1: "DIP-8 / SOIC-8" must not read as SOIC
@@ -3157,6 +3157,38 @@ function buildHardwareCanvas(c, live = {}) {
       [56, 71, 86, 101, 116, 131].map((y) => `<rect x="54" y="${y - 3}" width="8" height="7" fill="url(#hw-gold)"/><rect x="158" y="${y - 3}" width="8" height="7" fill="url(#hw-gold)"/>`).join('') +
       [74, 89, 104, 119, 134, 149].map((x) => `<rect x="${x - 3}" y="36" width="7" height="8" fill="url(#hw-gold)"/><rect x="${x - 3}" y="140" width="7" height="8" fill="url(#hw-gold)"/>`).join('');
     if (!inStudio) s += `<text x="110" y="80" text-anchor="middle" fill="#E8EDF2" font-family="sans-serif" font-size="10" font-weight="800">BQ24190</text>`;
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'bq24074') {
+    // BQ24074 VQFN-16 (RGT): pads 4 per side, CCW from pin 1 — west top-down 1-4, south left-right 5-8, east bottom-up 9-12, north right-left 13-16; EP centre.
+    const W = 180, H = 180;
+    let s = `<rect x="44" y="44" width="92" height="92" rx="4" fill="#14171C" stroke="#3A4048" stroke-width="1.3"/>` +
+      `<circle cx="56" cy="56" r="3" fill="#C8CFD9"/>` +
+      `<rect x="82" y="82" width="16" height="16" fill="url(#hw-metal-h)"/>` +
+      [62, 86, 110, 134].map((c) => `<rect x="36" y="${c - 5}" width="8" height="10" fill="url(#hw-gold)"/><rect x="136" y="${c - 5}" width="8" height="10" fill="url(#hw-gold)"/><rect x="${c - 5}" y="136" width="10" height="8" fill="url(#hw-gold)"/><rect x="${c - 5}" y="36" width="10" height="8" fill="url(#hw-gold)"/>`).join('');
+    if (!inStudio) s += `<text x="90" y="78" text-anchor="middle" fill="#E8EDF2" font-family="sans-serif" font-size="10" font-weight="800">BQ24074</text>`;
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'cp2102n' || slug === 'sx1276') {
+    // QFN-28: pads 7 per side, CCW from pin 1 — west top-down 1-7, south left-right 8-14, east bottom-up 15-21, north right-left 22-28; EP centre.
+    const W = 200, H = 200;
+    let s = `<rect x="44" y="44" width="112" height="112" rx="4" fill="#14171C" stroke="#3A4048" stroke-width="1.3"/>` +
+      `<circle cx="58" cy="58" r="3.5" fill="#C8CFD9"/>` +
+      `<rect x="92" y="92" width="16" height="16" fill="url(#hw-metal-h)"/>` +
+      [58, 74, 90, 106, 122, 138, 154].map((c) => `<rect x="36" y="${c - 5}" width="8" height="10" fill="url(#hw-gold)"/><rect x="156" y="${c - 5}" width="8" height="10" fill="url(#hw-gold)"/><rect x="${c - 5}" y="156" width="10" height="8" fill="url(#hw-gold)"/><rect x="${c - 5}" y="36" width="10" height="8" fill="url(#hw-gold)"/>`).join('');
+    if (!inStudio) s += `<text x="100" y="84" text-anchor="middle" fill="#E8EDF2" font-family="sans-serif" font-size="10" font-weight="800">${slug === 'sx1276' ? 'SX1276' : 'CP2102N'}</text>`;
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'esp32-c3-wroom-02') {
+    // ESP32-C3-WROOM-02 module: silver shield can, castellated pads both sides (pins 1-10 west top-down, 11-19 east bottom-up).
+    const W = 150, H = 190;
+    let s = `<rect x="35" y="16" width="80" height="160" rx="4" fill="#B9C0C9" stroke="#8A94A2" stroke-width="1.2"/>` +
+      [24, 40, 56, 72, 88, 104, 120, 136, 152, 168].map((y) => `<rect x="23" y="${y - 5}" width="12" height="10" fill="url(#hw-gold)"/>`).join('') +
+      [40, 56, 72, 88, 104, 120, 136, 152, 168].map((y) => `<rect x="115" y="${y - 5}" width="12" height="10" fill="url(#hw-gold)"/>`).join('');
+    if (!inStudio) s += `<text x="75" y="92" text-anchor="middle" fill="#39404C" font-family="monospace" font-size="9" font-weight="800">ESP32-C3</text><text x="75" y="106" text-anchor="middle" fill="#39404C" font-family="monospace" font-size="8" font-weight="700">WROOM-02</text>`;
     return { w: W, h: H, svg: s };
   }
 
@@ -4301,13 +4333,13 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
-  if (/^(m2-nvme-2280|ssd-t700-2tb|ssd-sn850x-2tb|ssd-990-pro-2tb|ssd-gx7100-2tb)$/.test(slug)) {
+  if (/^(m2-nvme-2280|ssd-t700-2tb|ssd-sn850x-2tb|ssd-990-pro-2tb|ssd-gx7100-2tb|ssd-990-evo-plus-2tb)$/.test(slug)) {
     const W = 220, H = 64;
     let s = pcbBoard(W, H, 'hw-pcb-black', 4);
     for (let x = 8; x < 160; x += 6) { if (x > 54 && x < 68) continue; s += `<rect x="${x}" y="42" width="4" height="14" fill="url(#hw-gold)"/>`; } /* M-key notch gap */
     s += `<rect x="78" y="12" width="52" height="26" rx="2" fill="#14171C" stroke="#3A4048"/><rect x="140" y="12" width="52" height="26" rx="2" fill="#14171C" stroke="#3A4048"/>` +
       `<circle cx="202" cy="18" r="4" fill="none" stroke="#C8CFD9"/>`;
-    if (!inStudio) s += `<text x="140" y="52" text-anchor="middle" fill="#E8EDF2" font-family="monospace" font-size="8" font-weight="800">${slug === 'ssd-t700-2tb' ? 'T700 · GEN5 · M-KEY' : slug === 'ssd-sn850x-2tb' ? 'SN850X · GEN4 · M-KEY' : slug === 'ssd-990-pro-2tb' ? '990 PRO · GEN4 · M-KEY' : slug === 'ssd-gx7100-2tb' ? 'GX 7100 · GEN4 · M-KEY' : 'NVME 2280 · M-KEY'}</text>`;
+    if (!inStudio) s += `<text x="140" y="52" text-anchor="middle" fill="#E8EDF2" font-family="monospace" font-size="8" font-weight="800">${slug === 'ssd-t700-2tb' ? 'T700 · GEN5 · M-KEY' : slug === 'ssd-sn850x-2tb' ? 'SN850X · GEN4 · M-KEY' : slug === 'ssd-990-pro-2tb' ? '990 PRO · GEN4 · M-KEY' : slug === 'ssd-gx7100-2tb' ? 'GX 7100 · GEN4 · M-KEY' : slug === 'ssd-990-evo-plus-2tb' ? '990 EVO+ · GEN4/5 · M-KEY' : 'NVME 2280 · M-KEY'}</text>`;
     return { w: W, h: H, svg: s };
   }
 
@@ -4600,7 +4632,7 @@ function buildHardwareCanvas(c, live = {}) {
       `<rect x="57" y="22" width="186" height="104" rx="3" fill="${isT480 ? '#1B2A3A' : '#101820'}" stroke="#39404C"/>` +
       (isT480
         ? `<text x="72" y="48" fill="#7EA6C9" font-family="sans-serif" font-size="11" font-weight="700">ThinkPad T480</text><rect x="72" y="58" width="156" height="4" fill="#2E4A63"/><rect x="72" y="70" width="156" height="4" fill="#2E4A63"/><rect x="72" y="82" width="110" height="4" fill="#2E4A63"/>`
-        : `<text x="72" y="48" fill="#C9D2DC" font-family="sans-serif" font-size="11" font-weight="700">${/framework-16/.test(slug) ? 'Framework Laptop 16' : /framework-12/.test(slug) ? 'Framework Laptop 12' : /framework-13-ai300/.test(slug) ? 'Framework 13 · Ryzen AI 300' : /framework-13/.test(slug) ? 'Framework Laptop 13' : /x1-carbon-g12/.test(slug) ? 'ThinkPad X1 Carbon G12' : /x1-carbon/.test(slug) ? 'ThinkPad X1 Carbon G11' : /vivobook/.test(slug) ? 'Vivobook S 14 OLED' : /stealth/.test(slug) ? 'MSI Stealth 16 Studio' : /legion/.test(slug) ? 'Legion Slim 5 14' : /zephyrus/.test(slug) ? 'ROG Zephyrus G14' : /pavilion/.test(slug) ? 'HP Pavilion 15' : /xps-16/.test(slug) ? 'XPS 16 9640' : /xps-14/.test(slug) ? 'XPS 14 9440' : /xps-13-9350/.test(slug) ? 'XPS 13 9350 · Lunar Lake' : /xps/.test(slug) ? 'XPS 13 9340' : /yoga-slim-7x/.test(slug) ? 'Yoga Slim 7x 14Q8X9' : /yoga-pro-7/.test(slug) ? 'Yoga Pro 7 14IMH9' : /surface-pro-11/.test(slug) ? 'Surface Pro 11 · OLED' : /surface-laptop-7/.test(slug) ? 'Surface Laptop 7' : /macbook-pro-13-m2/.test(slug) ? 'MacBook Pro 13 · M2' : /t14-gen5/.test(slug) ? 'ThinkPad T14 Gen 5' : /p14s-gen5/.test(slug) ? 'ThinkPad P14s Gen 5' : /inspiron-7441/.test(slug) ? 'Inspiron 14 Plus 7441' : /latitude-7450/.test(slug) ? 'Latitude 7450' : /lg-gram-pro/.test(slug) ? 'LG gram Pro 16' : /lg-gram-14/.test(slug) ? 'LG gram 14 (2024)' : /summit-e13/.test(slug) ? 'MSI Summit E13 AI Evo' : /razer-blade-14/.test(slug) ? 'Razer Blade 14 (2024)' : /prestige-14/.test(slug) ? 'MSI Prestige 14 AI Evo' : /aero-16/.test(slug) ? 'Gigabyte Aero 16 OLED' : /alienware-m16/.test(slug) ? 'Alienware m16 R2' : /vivobook-pro-15/.test(slug) ? 'Vivobook Pro 15 OLED' : /macbook-pro-14-m1/.test(slug) ? 'MacBook Pro 14 · M1' : /macbook-pro-16-m1/.test(slug) ? 'MacBook Pro 16 · M1' : /macbook-air-15-m2/.test(slug) ? 'MacBook Air 15 · M2' : /macbook-air-15-m3/.test(slug) ? 'MacBook Air 15 · M3' : /x1-carbon-g12/.test(slug) ? 'ThinkPad X1 Carbon G12' : /zenbook-s14/.test(slug) ? 'Zenbook S 14 OLED' : /swift-14-ai/.test(slug) ? 'Swift 14 AI' : /omnibook-x/.test(slug) ? 'OmniBook X 14' : /flow-z13/.test(slug) ? 'ROG Flow Z13 (2025)' : /macbook-air-m2-13/.test(slug) ? 'MacBook Air 13 · M2' : /macbook-air-m3-13/.test(slug) ? 'MacBook Air 13 · M3' : /macbook-air-m4-13/.test(slug) ? 'MacBook Air 13 · M4' : /macbook-air-m4-15/.test(slug) ? 'MacBook Air 15 · M4' : /macbook-pro-16-m3/.test(slug) ? 'MacBook Pro 16 · M3 Pro' : /macbook-pro-16-m4/.test(slug) ? 'MacBook Pro 16 · M4 Pro' : /m4/.test(slug) ? 'MacBook Pro 14 · M4 Pro' : 'MacBook Pro 14 · M3 Pro'}</text><circle cx="200" cy="92" r="24" fill="none" stroke="#31435C" stroke-width="5"/><circle cx="200" cy="92" r="24" fill="none" stroke="#5B7CA3" stroke-width="5" stroke-dasharray="40 111"/>`) +
+        : `<text x="72" y="48" fill="#C9D2DC" font-family="sans-serif" font-size="11" font-weight="700">${/framework-16/.test(slug) ? 'Framework Laptop 16' : /framework-12/.test(slug) ? 'Framework Laptop 12' : /framework-13-ai300/.test(slug) ? 'Framework 13 · Ryzen AI 300' : /framework-13/.test(slug) ? 'Framework Laptop 13' : /x1-carbon-g12/.test(slug) ? 'ThinkPad X1 Carbon G12' : /x1-carbon/.test(slug) ? 'ThinkPad X1 Carbon G11' : /vivobook/.test(slug) ? 'Vivobook S 14 OLED' : /stealth/.test(slug) ? 'MSI Stealth 16 Studio' : /legion/.test(slug) ? 'Legion Slim 5 14' : /zephyrus/.test(slug) ? 'ROG Zephyrus G14' : /pavilion/.test(slug) ? 'HP Pavilion 15' : /xps-16/.test(slug) ? 'XPS 16 9640' : /xps-14/.test(slug) ? 'XPS 14 9440' : /xps-13-9350/.test(slug) ? 'XPS 13 9350 · Lunar Lake' : /xps/.test(slug) ? 'XPS 13 9340' : /t14s-gen6/.test(slug) ? 'ThinkPad T14s Gen 6 (AMD)' : /t14s-gen5/.test(slug) ? 'ThinkPad T14s Gen 5' : /blade-16/.test(slug) ? 'Razer Blade 16 (2024)' : /helios-neo-16/.test(slug) ? 'Predator Helios Neo 16' : /swift-go-14/.test(slug) ? 'Acer Swift Go 14' : /yoga-slim-7x/.test(slug) ? 'Yoga Slim 7x 14Q8X9' : /yoga-pro-7/.test(slug) ? 'Yoga Pro 7 14IMH9' : /surface-pro-11/.test(slug) ? 'Surface Pro 11 · OLED' : /surface-laptop-7/.test(slug) ? 'Surface Laptop 7' : /macbook-pro-13-m2/.test(slug) ? 'MacBook Pro 13 · M2' : /t14-gen5/.test(slug) ? 'ThinkPad T14 Gen 5' : /p14s-gen5/.test(slug) ? 'ThinkPad P14s Gen 5' : /inspiron-7441/.test(slug) ? 'Inspiron 14 Plus 7441' : /latitude-7450/.test(slug) ? 'Latitude 7450' : /lg-gram-pro/.test(slug) ? 'LG gram Pro 16' : /lg-gram-14/.test(slug) ? 'LG gram 14 (2024)' : /summit-e13/.test(slug) ? 'MSI Summit E13 AI Evo' : /razer-blade-14/.test(slug) ? 'Razer Blade 14 (2024)' : /prestige-14/.test(slug) ? 'MSI Prestige 14 AI Evo' : /aero-16/.test(slug) ? 'Gigabyte Aero 16 OLED' : /alienware-m16/.test(slug) ? 'Alienware m16 R2' : /vivobook-pro-15/.test(slug) ? 'Vivobook Pro 15 OLED' : /macbook-pro-14-m1/.test(slug) ? 'MacBook Pro 14 · M1' : /macbook-pro-16-m1/.test(slug) ? 'MacBook Pro 16 · M1' : /macbook-air-15-m2/.test(slug) ? 'MacBook Air 15 · M2' : /macbook-air-15-m3/.test(slug) ? 'MacBook Air 15 · M3' : /x1-carbon-g12/.test(slug) ? 'ThinkPad X1 Carbon G12' : /zenbook-s14/.test(slug) ? 'Zenbook S 14 OLED' : /swift-14-ai/.test(slug) ? 'Swift 14 AI' : /omnibook-x/.test(slug) ? 'OmniBook X 14' : /flow-z13/.test(slug) ? 'ROG Flow Z13 (2025)' : /macbook-air-m2-13/.test(slug) ? 'MacBook Air 13 · M2' : /macbook-air-m3-13/.test(slug) ? 'MacBook Air 13 · M3' : /macbook-air-m4-13/.test(slug) ? 'MacBook Air 13 · M4' : /macbook-air-m4-15/.test(slug) ? 'MacBook Air 15 · M4' : /macbook-pro-16-m3/.test(slug) ? 'MacBook Pro 16 · M3 Pro' : /macbook-pro-16-m4/.test(slug) ? 'MacBook Pro 16 · M4 Pro' : /m4/.test(slug) ? 'MacBook Pro 14 · M4 Pro' : 'MacBook Pro 14 · M3 Pro'}</text><circle cx="200" cy="92" r="24" fill="none" stroke="#31435C" stroke-width="5"/><circle cx="200" cy="92" r="24" fill="none" stroke="#5B7CA3" stroke-width="5" stroke-dasharray="40 111"/>`) +
       `<polygon points="35,140 265,140 285,178 15,178" fill="#2B3038" stroke="#4A505C" stroke-width="1.3"/>` +
       Array.from({ length: 5 }, (_, r) => `<rect x="${48 + (r % 2) * 6}" y="${148 + r * 5}" width="204" height="2.6" fill="#454C58"/>`).join('') +
       `<rect x="105" y="160" width="90" height="10" rx="3" fill="#1B1F27" stroke="#3A4048"/>` +
