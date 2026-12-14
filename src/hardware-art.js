@@ -4490,7 +4490,7 @@ function buildHardwareCanvas(c, live = {}) {
       `<rect x="57" y="22" width="186" height="104" rx="3" fill="${isT480 ? '#1B2A3A' : '#101820'}" stroke="#39404C"/>` +
       (isT480
         ? `<text x="72" y="48" fill="#7EA6C9" font-family="sans-serif" font-size="11" font-weight="700">ThinkPad T480</text><rect x="72" y="58" width="156" height="4" fill="#2E4A63"/><rect x="72" y="70" width="156" height="4" fill="#2E4A63"/><rect x="72" y="82" width="110" height="4" fill="#2E4A63"/>`
-        : `<text x="72" y="48" fill="#C9D2DC" font-family="sans-serif" font-size="11" font-weight="700">${/framework-16/.test(slug) ? 'Framework Laptop 16' : /framework-13/.test(slug) ? 'Framework Laptop 13' : /xps/.test(slug) ? 'XPS 13 9340' : /m4/.test(slug) ? 'MacBook Pro 14 · M4 Pro' : 'MacBook Pro 14 · M3 Pro'}</text><circle cx="200" cy="92" r="24" fill="none" stroke="#31435C" stroke-width="5"/><circle cx="200" cy="92" r="24" fill="none" stroke="#5B7CA3" stroke-width="5" stroke-dasharray="40 111"/>`) +
+        : `<text x="72" y="48" fill="#C9D2DC" font-family="sans-serif" font-size="11" font-weight="700">${/framework-16/.test(slug) ? 'Framework Laptop 16' : /framework-13/.test(slug) ? 'Framework Laptop 13' : /x1-carbon/.test(slug) ? 'ThinkPad X1 Carbon G11' : /xps/.test(slug) ? 'XPS 13 9340' : /m4/.test(slug) ? 'MacBook Pro 14 · M4 Pro' : 'MacBook Pro 14 · M3 Pro'}</text><circle cx="200" cy="92" r="24" fill="none" stroke="#31435C" stroke-width="5"/><circle cx="200" cy="92" r="24" fill="none" stroke="#5B7CA3" stroke-width="5" stroke-dasharray="40 111"/>`) +
       `<polygon points="35,140 265,140 285,178 15,178" fill="#2B3038" stroke="#4A505C" stroke-width="1.3"/>` +
       Array.from({ length: 5 }, (_, r) => `<rect x="${48 + (r % 2) * 6}" y="${148 + r * 5}" width="204" height="2.6" fill="#454C58"/>`).join('') +
       `<rect x="105" y="160" width="90" height="10" rx="3" fill="#1B1F27" stroke="#3A4048"/>` +
@@ -4517,9 +4517,9 @@ function buildHardwareCanvas(c, live = {}) {
         `<rect x="126" y="18" width="150" height="16" rx="2" fill="#14171C" stroke="#3A4048"/><rect x="126" y="42" width="150" height="16" rx="2" fill="#14171C" stroke="#3A4048"/>` +
         `<rect x="24" y="100" width="120" height="34" rx="3" fill="#14171C" stroke="#3A4048"/><rect x="170" y="100" width="106" height="34" rx="3" fill="#14171C" stroke="#3A4048"/>` +
         icChip(130, 146, 44, 34, 'EC', '', 3, 'qfn') + smd(60, 150, 13, 6, '#C88D48') + smd(220, 150, 13, 6, '#1C1F26');
-    } else if (/xps/.test(slug)) {
+    } else if (/xps|x1-carbon/.test(slug)) {
       s += `<rect x="24" y="22" width="86" height="62" rx="4" fill="#C9D2DC" stroke="#8A94A2"/><rect x="34" y="32" width="66" height="42" rx="3" fill="#39404C"/>` +
-        `<text x="67" y="58" text-anchor="middle" fill="#E8EDF2" font-family="monospace" font-size="8" font-weight="800">CORE ULTRA</text>` +
+        `<text x="67" y="58" text-anchor="middle" fill="#E8EDF2" font-family="monospace" font-size="8" font-weight="800">${/x1-carbon/.test(slug) ? '13TH GEN' : 'CORE ULTRA'}</text>` +
         `<rect x="126" y="18" width="64" height="40" rx="2" fill="#14171C" stroke="#3A4048"/><rect x="198" y="18" width="64" height="40" rx="2" fill="#14171C" stroke="#3A4048"/>` +
         `<rect x="126" y="72" width="136" height="16" rx="2" fill="#2F6DB4"/>` +
         `<rect x="24" y="100" width="252" height="30" rx="3" fill="#14171C" stroke="#3A4048"/>` +
@@ -4534,6 +4534,22 @@ function buildHardwareCanvas(c, live = {}) {
     }
     s += `<rect x="12" y="200" width="276" height="18" rx="3" fill="#EDEFF2" stroke="#9AA3AD"/>` +
       [24, 58, 92, 126, 160, 194, 228, 262].map((x) => `<line x1="${x}" y1="203" x2="${x}" y2="215" stroke="#8A94A2" stroke-width="2"/>`).join('');
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'cooler-hyper-212-evo') {
+    // Hyper 212 EVO tower cooler: fin stack + 120mm fan on the front face, heatpipe tips on top, fan-header pin strip.
+    const W = 190, H = 200;
+    let s = `<rect x="78" y="16" width="92" height="150" rx="4" fill="url(#hw-metal-h)" stroke="#7C8894" stroke-width="1.3"/>` +
+      Array.from({ length: 7 }, (_, i) => `<line x1="84" y1="${34 + i * 18}" x2="164" y2="${34 + i * 18}" stroke="#8A94A2" stroke-width="1.6"/>`).join('') +
+      [92, 112, 132, 152].map((x) => `<circle cx="${x}" cy="16" r="3" fill="#C8A24A"/>`).join('') +
+      `<rect x="14" y="34" width="62" height="132" rx="6" fill="#1D2129" stroke="#454C58" stroke-width="1.4"/>` +
+      `<circle cx="45" cy="100" r="24" fill="#12151B" stroke="#3A4048" stroke-width="2"/>` +
+      Array.from({ length: 9 }, (_, i) => `<path d="M45 100 m-4 -3 q15 -10 24 -2 q-10 8 -20 6 z" fill="#2A303A" transform="rotate(${i * 40} 45 100)"/>`).join('') +
+      `<circle cx="45" cy="100" r="8" fill="#232833" stroke="#454C58"/>` +
+      `<rect x="12" y="178" width="166" height="16" rx="3" fill="#EDEFF2" stroke="#9AA3AD"/>` +
+      [26, 60, 94, 128].map((x) => `<line x1="${x}" y1="181" x2="${x}" y2="191" stroke="#8A94A2" stroke-width="2"/>`).join('');
+    if (!inStudio) s += `<text x="95" y="173" text-anchor="middle" fill="#39404C" font-family="sans-serif" font-size="9" font-weight="800">HYPER 212 EVO</text>`;
     return { w: W, h: H, svg: s };
   }
 
