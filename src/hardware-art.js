@@ -3154,17 +3154,27 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
-  if (slug === 'ic-me6211') {
+  if (slug === 'ic-xc6206') {
+    // SOT-23-3: small slab, 1 top-west lead (VSS), 2 bottom leads (VOUT west, VIN east), pin-1 dot.
+    const W = 120, H = 100;
+    let s = `<rect x="28" y="25" width="12" height="6" fill="url(#hw-metal-h)" stroke="#5C6470" stroke-width="0.5"/><rect x="28" y="69" width="12" height="6" fill="url(#hw-metal-h)" stroke="#5C6470" stroke-width="0.5"/><rect x="80" y="69" width="12" height="6" fill="url(#hw-metal-h)" stroke="#5C6470" stroke-width="0.5"/>` +
+      `<rect x="40" y="24" width="40" height="52" rx="4" fill="url(#hw-ic)" stroke="#484E5A"/>` +
+      `<circle cx="48" cy="32" r="2.4" fill="#0B0D12"/>` +
+      (inStudio ? '' : `<text x="60" y="54" text-anchor="middle" fill="#D5DBE4" font-family="monospace" font-size="7" font-weight="700">XC6206</text>`);
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'ic-me6211' || slug === 'ic-mic5205') {
     // SOT-23-5 (C/H series): small slab, 3 gull leads west (VIN VSS CE), 2 east (VOUT top, NC bottom), pin-1 dot NW.
     const W = 120, H = 100;
     let s = [30, 50, 70].map((cy) => `<rect x="28" y="${cy - 3}" width="12" height="6" fill="url(#hw-metal-h)" stroke="#5C6470" stroke-width="0.5"/><rect x="80" y="${cy - 3}" width="12" height="6" fill="url(#hw-metal-h)" stroke="#5C6470" stroke-width="0.5"/>`).join('') +
       `<rect x="40" y="24" width="40" height="52" rx="4" fill="url(#hw-ic)" stroke="#484E5A"/>` +
       `<circle cx="48" cy="32" r="2.4" fill="#0B0D12"/>` +
-      (inStudio ? '' : `<text x="60" y="54" text-anchor="middle" fill="#D5DBE4" font-family="monospace" font-size="7" font-weight="700">ME6211</text>`);
+      (inStudio ? '' : `<text x="60" y="54" text-anchor="middle" fill="#D5DBE4" font-family="monospace" font-size="7" font-weight="700">${slug === 'ic-mic5205' ? 'MIC5205' : 'ME6211'}</text>`);
     return { w: W, h: H, svg: s };
   }
 
-  if (slug === 'lm7805' || slug === 'ds18b20' || slug === 'transistor-2n2222' || slug === 'tl431' || slug === 'a3144-hall' || /hall-a3144/.test(slug) || slug.startsWith('transistor-')) {
+  if (slug === 'lm7805' || slug === 'ds18b20' || slug === 'transistor-2n2222' || slug === 'tl431' || slug === 'a3144-hall' || /hall-a3144/.test(slug) || slug.startsWith('transistor-') || slug === 'tip120' || slug === 'ic-78l05' || slug === 's8050') {
     const isTo220 = slug === 'lm7805' || /to-220/i.test(pkg || slug);
     const isSot23 = /sot-23/i.test(String(pkg || '').split('/')[0]) || (/sot-23/i.test(slug) && !/to-92/i.test(String(pkg || '').split('/')[0]));
     const lbl = slug === 'lm7805' ? 'L7805CV' : slug === 'ds18b20' ? 'DS18B20' : slug === 'tl431' ? 'TL431' : (slug === 'a3144-hall' || /hall/.test(slug)) ? 'A3144' : (specVal(c, 'device') || '2N2222');
@@ -3200,7 +3210,7 @@ function buildHardwareCanvas(c, live = {}) {
       return { w: W, h: H, svg: s };
     }
     const W = 148, H = 172;
-    const legLbl = /2n7000/.test(slug) ? ['D', 'G', 'S'] : /bs170/.test(slug) ? ['S', 'G', 'D'] : /bc5(47|48|56|57)|bc3(37|27)/.test(slug) ? ['E', 'B', 'C'] : (slug === 'a3144-hall' || /hall/.test(slug)) ? ['VCC', 'GND', 'OUT'] : slug === 'ds18b20' ? ['GND', 'DQ', 'VDD'] : slug === 'tl431' ? ['K', 'A', 'REF'] : /^transistor-2n/.test(slug) ? ['E', 'B', 'C'] : null; // per-family TO-92 pin order (flat face L->R = datasheet pin numbers: Philips BC547/BC557 both 1=E 2=B 3=C, 2N7000 D-G-S, BS170 S-G-D)
+    const legLbl = /2n7000/.test(slug) ? ['D', 'G', 'S'] : /bs170/.test(slug) ? ['S', 'G', 'D'] : /bc5(47|48|56|57)|bc3(37|27)/.test(slug) ? ['E', 'B', 'C'] : (slug === 'a3144-hall' || /hall/.test(slug)) ? ['VCC', 'GND', 'OUT'] : slug === 'ds18b20' ? ['GND', 'DQ', 'VDD'] : slug === 'tl431' ? ['K', 'A', 'REF'] : slug === 's8050' ? ['E', 'B', 'C'] : /^transistor-2n/.test(slug) ? ['E', 'B', 'C'] : null; // per-family TO-92 pin order (flat face L->R = datasheet pin numbers: Philips BC547/BC557 both 1=E 2=B 3=C, 2N7000 D-G-S, BS170 S-G-D)
     // ALL TO-92 front elevations are FLAT slabs (2N2222A photo) — the old domed "tombstone" was the side profile.
     const slabY = slug === 'ds18b20' ? 26 : 36, slabH = slug === 'ds18b20' ? 58 : 66;
     const legY = slug === 'ds18b20' ? 84 : 102, legH = slug === 'ds18b20' ? 66 : 48;
@@ -5085,7 +5095,7 @@ function buildHardwareCanvas(c, live = {}) {
       : /htssop/.test(pkgText) ? 'htssop'
       : /tssop/.test(pkgText) ? 'tssop'
       : /ssop/.test(pkgText) ? 'soic'
-      : /dsbga|qfn|dfn|lga|bga/.test(pkgText) ? 'qfn4'
+      : /dsbga|qfn|dfn|lga|bga|wson/.test(pkgText) ? 'qfn4'
       : /vssop|sot-?23|sot-?25|sot563|sot263/.test(pkgText) ? 'soic'
       : /soic|sop-?|so8|esop|spdip/.test(pkgText) ? 'soic'
       : /pdip|dip/.test(pkgText) ? 'dip'
