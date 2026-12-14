@@ -399,6 +399,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
 
   const [palFilter, setPalFilter] = useState('');
   const [palCat, setPalCat] = useState('');
+  const [palLimit, setPalLimit] = useState(96); // library tiles render in batches (hundreds of inline SVGs at once = tab-switch jank)
+  useEffect(() => { setPalLimit(96); }, [palFilter, palCat]);
   const deferredPalQ = useDeferredValue(palFilter);
   const [wireFrom, setWireFrom] = useState('');
   const [wireTo, setWireTo] = useState('');
@@ -785,7 +787,10 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     S.current._sketchCtx = { inst: ctrl, setFixed2: () => {}, netVolts: () => null, rail: ctrl._rail || ROLE_RAIL[ctrl.slug] || ROLE_RAIL[((compDef(ctrl.slug) || {}).c || {}).familySlug] || 5 };
     try { const r = SK.createRunner(code, SIM.sketchApi(S.current, ctrl, studioHooks())); r.compile(); }
     catch (e) {
-      setExecDom(0);
+      /* Halt coherently: a failed compile must not leave the PREVIOUS sketch running
+         under the error banner (was the 'weird' stale-output behavior). */
+      S.current._runner = null; S.current._runnerSrc = undefined; S.current.sketchStopped = true;
+      setExecDom(0); stopSim();
       setSketchErr((e.line ? 'Line ' + e.line + ': ' : '') + e.message);
       setRightOpen(true); setRightTab('code');
       onToast('Sketch compile error — see the Code tab.');
@@ -1277,7 +1282,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       }
       const pinFill = /^GND/i.test(p.id) ? PIN_COLORS.gnd : ((L.pinTagOf && L.PIN_TAG_COLORS[L.pinTagOf(p)[0]]) || PIN_COLORS[p.type] || '#888');
       const padR = Math.max(4.6, Math.min(7.5, 4.6 * lo));
-      const lblSvg = (showLabelsRef.current || sel || pend)
+      const lblSvg = ((showLabelsRef.current && (!st.cam || st.cam.k >= 0.45)) || sel || pend) // zoom gate: below ~0.45x pin labels overlap into mush — hide unless selected/pending
         ? `<text x="${lx}" y="${ly}" text-anchor="${anchor}" fill="#F5F7FA" paint-order="stroke" stroke="#0B0E14" stroke-width="${Math.max(2, lblFs * 0.3).toFixed(1)}" stroke-linejoin="round" font-family="monospace" font-size="${lblFs}" font-weight="700" pointer-events="none">${esc(p.id)}</text>`
         : '';
       return `<g class="pin${pend}" data-pin-inst="${inst.id}" data-pin-id="${esc(p.id)}" tabindex="0" role="button" aria-pressed="${pend ? 'true' : 'false'}" aria-label="Pin ${esc(p.id)} ${esc(p.name)} on ${esc(inst.k)}">` +
@@ -2328,8 +2333,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       dragRef.current = { id, dx: pt[0] - inst.x, dy: pt[1] - inst.y, pointerId: e.pointerId, moved: false, startX: pt[0], startY: pt[1], ix: inst.x, iy: inst.y, snapshot: snapshotCircuit(), el: compEl }; // cache node: was querySelector per move; ix/iy = pointercancel rollback point
       return;
     }
-    if (st.toolMode === 'select') { // empty-canvas drag in Select mode: touch 1-finger / Alt+drag pans; mouse drag = rubber-band select (wheel pans too, see wheel handler)
-      if (e.pointerType === 'touch' || e.altKey) {
+    if (st.toolMode === 'select') { // empty-canvas drag in Select mode: pans by default (touch + mouse + Alt); Shift+drag = rubber-band multi-select
+      if (e.pointerType === 'touch' || e.altKey || !e.shiftKey) {
         panRef.current = { pointerId: e.pointerId, lastX: e.clientX, lastY: e.clientY, sx: e.clientX, sy: e.clientY, moved: false, bg: true };
         return;
       }
@@ -3109,7 +3114,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           <span className={'stb-clock' + (runningUi ? ' live' : '')} ref={clockRef}>0.0 s</span>
           <div className="stb-sep" aria-hidden="true" />
           <div className="segmented stb-tools" role="group" aria-label="Canvas tool">
-            <button type="button" className={toolMode === 'select' ? 'active' : ''} aria-pressed={toolMode === 'select'} title="Select & wire (V) — drag empty canvas to multi-select · wheel or Alt-drag to pan (touch: drag empty canvas)" onClick={() => switchTool('select')}><Icon name="pointer" size={13} /> Select</button>
+            <button type="button" className={toolMode === 'select' ? 'active' : ''} aria-pressed={toolMode === 'select'} title="Select & wire (V) — drag empty canvas to pan · Shift+drag to multi-select · wheel pans too" onClick={() => switchTool('select')}><Icon name="pointer" size={13} /> Select</button>
             <button type="button" className={toolMode === 'pan' ? 'active' : ''} aria-pressed={toolMode === 'pan'} title="Hand / Pan camera (H or Space-drag)" onClick={() => switchTool('pan')}><Icon name="hand" size={13} /> Pan</button>
             <button type="button" className={toolMode === 'hole' ? 'active' : ''} aria-pressed={toolMode === 'hole'} title="Breadboard hole wiring (B) — click holes to wire jumpers" onClick={() => switchTool(toolMode === 'hole' ? 'select' : 'hole')}><Icon name="holes" size={13} /> Holes</button>
           </div>
@@ -3236,7 +3241,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                     </div>
                   )}
                   <div className="parts-grid">
-                    {partsResults.items.map((c) => (
+                    {partsResults.items.slice(0, palLimit).map((c) => (
                       <button key={c.slug} type="button" className="part-tile" draggable
                         onDragStart={(e) => { e.dataTransfer.setData('text/plain', c.slug); e.dataTransfer.effectAllowed = 'copy'; }}
                         onClick={() => addPartAtViewportCenter(c)} title={'Add or drag ' + c.name}>
@@ -3246,6 +3251,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                       </button>
                     ))}
                   </div>
+                  {partsResults.items.length > palLimit && (
+                    <button type="button" className="btn btn-sm" style={{ margin: '10px auto', display: 'block' }} onClick={() => setPalLimit((n) => n + 144)}>Show more parts ({partsResults.items.length - palLimit} more)</button>
+                  )}
                   {!partsResults.items.length && <p className="small muted" style={{ padding: 14, textAlign: 'center' }}>No matching parts.</p>}
                 </div>
               </>
@@ -3286,7 +3294,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               }
             }}>
             <svg id="studio-svg" ref={svgRef} viewBox="0 0 980 620" tabIndex={0} role="group"
-              aria-label="Circuit canvas — drag parts, click pins to wire, click canvas for checkpoints, right-click or long-press for menu, in Select mode scroll pans both ways (Ctrl+scroll zooms), WASD pans, drag empty canvas to select parts (touch: one-finger drag pans)"
+              aria-label="Circuit canvas — drag parts, click pins to wire, click canvas for checkpoints, right-click or long-press for menu, in Select mode drag empty canvas or scroll to pan both ways (Ctrl+scroll zooms), Shift+drag empty canvas to multi-select parts"
               dangerouslySetInnerHTML={{ __html: SVG_DEFS }}
               onPointerDown={onSvgPointerDown} onPointerMove={onSvgPointerMove}
               onPointerLeave={() => { if (probeRef.current) probeRef.current.classList.remove('show'); }}
@@ -3653,7 +3661,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                     <div><span>Context menu</span><kbd>Right-Click</kbd></div>
                     <div><span>Wire checkpoint</span><kbd>Click Canvas</kbd></div>
                     <div><span>Undo checkpoint</span><kbd>Backspace</kbd></div>
-                    <div><span>Pan canvas</span><kbd>Space + Drag</kbd></div>
+                    <div><span>Pan canvas</span><kbd>Drag empty · Space+Drag</kbd></div>
                     <div><span>Scroll / pan (Select mode)</span><kbd>Wheel · ⇧+Wheel · Alt+Drag</kbd></div>
                     <div><span>Pan canvas (touch)</span><kbd>Drag empty canvas</kbd></div>
                     <div><span>Rotate selected part</span><kbd>R / ⇧R</kbd></div>
@@ -3661,7 +3669,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                     <div><span>Zoom in / out / 100%</span><kbd>+ / − / 0 · ⌃+Wheel</kbd></div>
                     <div><span>Undo / Redo</span><kbd>⌘Z / ⌘⇧Z</kbd></div>
                     <div><span>Delete part or wire</span><kbd>Del</kbd></div>
-                    <div><span>Select parts (multi)</span><kbd>Drag + ⇧Click · ⌘A</kbd></div>
+                    <div><span>Select parts (multi)</span><kbd>⇧+Drag empty · ⇧Click · ⌘A</kbd></div>
                     <div><span>Pan camera (keys)</span><kbd>WASD / Arrows</kbd></div>
                     <div><span>Wiring checkpoint on wire</span><kbd>2×Click wire</kbd></div>
                     <div><span>Cancel wiring</span><kbd>Esc</kbd></div>

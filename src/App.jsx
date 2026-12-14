@@ -1,7 +1,7 @@
 import '../logic.js';
 import '../data.js';
 import React, { Suspense, lazy, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-const PinoutPoster = lazy(() => import('./PinoutPoster.jsx')); /* deferred: keeps poster+art code out of the first-load graph on non-product routes */
+import PinoutPoster from './PinoutPoster.jsx';
 import { renderHardwareSvg } from './hardware-art.js';
 import { Icon, BrandLogo, catMeta } from './icons.jsx';
 
@@ -52,13 +52,21 @@ function fmtCtlValue(ctl, v) {
 }
 CATALOG.forEach((c) => {
   const fs = fullSpecs(c);
-  c._hay = norm(c.name + ' ' + c.slug + ' ' + c.cat + ' ' + (c.aliases || []).join(' ') + ' ' + fs.slice(0, 3).map((s) => s[1]).join(' '));
   c._proto = (c.pins || []).map((p) => p.type).join(' ');
   c._nameNorm = norm(c.name);
   c._specLine = fs.length ? fs[0][1] + (fs[1] ? ' · ' + fs[1][1] : '') : '';
 });
+/* Search haystacks are the expensive part of catalog init (12,902 norm() calls):
+   build them lazily — on idle after first paint, or synchronously on first search. */
+let hayReady = false;
+function ensureHay() {
+  if (hayReady) return; hayReady = true;
+  for (const c of CATALOG) { const fs = fullSpecs(c); c._hay = norm(c.name + ' ' + c.slug + ' ' + c.cat + ' ' + (c.aliases || []).join(' ') + ' ' + fs.slice(0, 3).map((s) => s[1]).join(' ')); }
+}
+if (typeof requestIdleCallback === 'function') requestIdleCallback(() => ensureHay(), { timeout: 6000 }); else setTimeout(ensureHay, 3000);
 function searchCatalog(q) {
   q = norm(q).trim(); if (!q) return CATALOG;
+  ensureHay();
   const toks = q.split(/\s+/); const exact = [], partial = [];
   for (const c of CATALOG) {
     if (toks.every((t) => c._hay.indexOf(t) !== -1)) (c.core || c._nameNorm.indexOf(q) === 0 ? exact : partial).push(c);
@@ -532,7 +540,7 @@ function Explore({ initialCat }) {
     const toks = nq ? nq.split(/\s+/) : null;
     if (!toks && !cat && !sub && !facet && !proto && !coreOnly) return base;
     let out = base;
-    if (toks) out = out.filter((c) => toks.every((t) => c._hay.indexOf(t) !== -1));
+    if (toks) { ensureHay(); out = out.filter((c) => toks.every((t) => c._hay.indexOf(t) !== -1)); }
     if (cat) out = out.filter((c) => c.cat === cat);
     if (sub) out = out.filter((c) => c._sub === sub);
     if (facet) out = out.filter((c) => c._facet === facet);
@@ -1252,7 +1260,7 @@ function Article({ slug, onToast }) {
             <h2>Pinout &amp; Terminal Reference</h2>
             <span className="prod-sec-sub">Hover or click any pad or table row to highlight its bus and voltage role</span>
           </div>
-          <Suspense fallback={<div className="glass pinout-poster" style={{ padding: 28, textAlign: 'center' }}><span className="muted small">Loading pinout diagram…</span></div>}><PinoutPoster c={c} fam={fam} tipId={tipId} setTipId={setTipId} photoInfo={photoInfo} baseNoslash={BASE_NOSLASH} logic={L} /></Suspense>
+          <PinoutPoster c={c} fam={fam} tipId={tipId} setTipId={setTipId} photoInfo={photoInfo} baseNoslash={BASE_NOSLASH} logic={L} />
 
           {!isBB && pins.length > 0 && (
             <div className="mac-group pin-matrix-card">
@@ -1639,7 +1647,7 @@ class ErrorBoundary extends React.Component {
 
 export default function App() {
   const [route, setRoute] = useState(() => parseHash());
-  const [theme, setTheme] = useState(() => { try { return localStorage.getItem('schemarick:theme') || ((matchMedia && matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark'); } catch (e) { return 'dark'; } });
+  const [theme, setTheme] = useState(() => { try { return localStorage.getItem('schemarick:theme') || 'dark'; } catch (e) { return 'dark'; } }); // default dark unless the user explicitly saved a choice
   const [sidebarOpen, setSidebarOpen] = useState(() => {
     const r = parseHash();
     if (r.parts[0] === 'studio') return false;
@@ -1691,7 +1699,15 @@ export default function App() {
     window.addEventListener('pointerup', onUp);
   }
 
-  useEffect(() => { document.documentElement.setAttribute('data-theme', theme); try { localStorage.setItem('schemarick:theme', theme); } catch (e) {} }, [theme]);
+  useEffect(() => {
+    const root = document.documentElement;
+    /* Suppress transition storms during the switch (thousands of tiles repaint at once):
+       freeze transitions for two frames, swap the theme vars, then release. */
+    root.classList.add('theme-switching');
+    root.setAttribute('data-theme', theme);
+    try { localStorage.setItem('schemarick:theme', theme); } catch (e) {}
+    requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')));
+  }, [theme]);
 
   /* Instant 0ms SPA routing: intercept ALL internal <a href> clicks so no link ever triggers a full page reload */
   useEffect(() => {
@@ -1725,10 +1741,10 @@ export default function App() {
   useEffect(() => {
     const prefetch = () => { loadStudio().catch(() => {}); loadLearn().catch(() => {}); loadTools().catch(() => {}); };
     if (typeof requestIdleCallback === 'function') {
-      const id = requestIdleCallback(prefetch, { timeout: 1200 });
+      const id = requestIdleCallback(prefetch, { timeout: 6000 });
       return () => cancelIdleCallback(id);
     }
-    const t = setTimeout(prefetch, 250);
+    const t = setTimeout(prefetch, 2500);
     return () => clearTimeout(t);
   }, []);
 
@@ -1875,11 +1891,7 @@ export default function App() {
       <a className="skip-link" href="#main" onClick={(e) => { e.preventDefault(); if (mainRef.current) mainRef.current.focus(); }}>Skip to content</a>
       <div id="app">
         <header className="titlebar" role="banner">
-          <div className="traffic" aria-label="Window controls">
-            <button className="tl tl-r" aria-label="Close (Schemarick demo)" onClick={() => toast('This is a web app — your real tabs are safe. ⌘W closes for real.')}><span>×</span></button>
-            <button className="tl tl-y" aria-label="Toggle sidebar" onClick={() => setSidebarOpen((o) => !o)}><span>−</span></button>
-            <button className="tl tl-g" aria-label="Zoom fullscreen" onClick={() => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); }}><span>+</span></button>
-          </div>
+          <button type="button" className="brand-home-btn" aria-label="Schemarick home" title="Schemarick — go home" onClick={() => go('#/')}><BrandLogo size={22} /></button>
           <button className="icon-btn" aria-label="Toggle sidebar" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen((o) => !o)}><Icon name="sidebar" size={16} /></button>
           <div className="window-title"><b>Schemarick</b> · Electronics, explained &amp; simulated</div>
           <button className="tb-search" id="open-palette" aria-haspopup="dialog" aria-label="Spotlight search components" onClick={openPalette}>

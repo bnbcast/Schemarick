@@ -684,14 +684,39 @@ function buildNetsFresh(st) {
     if (advance !== false) st.simMs += 100;
     const nets = buildNets(st); st.nets = nets;
     const conflicts = new Set();
+    const conflictDetail = [];
     function makeSetter(map, conflictSet) {
       const cs = conflictSet || conflicts;
+      const srcOf = {};
       return (instId, pin, v) => {
         if (v == null) return;
         const ni = nets.netOf(instId, pin); if (ni < 0) return;
-        if (map[ni] != null && Math.abs(map[ni] - v) > 0.01) { cs.add(ni); return; } // BQ P1-5: first writer wins, never silent overwrite
-        map[ni] = v;
+        if (map[ni] != null && Math.abs(map[ni] - v) > 0.01) {
+          cs.add(ni);
+          const wantPin = instId + ':' + pin;
+          if (conflictDetail.length < 8 && !conflictDetail.some((d) => d.ni === ni && d.wantPin === wantPin)) conflictDetail.push({ ni, have: map[ni], havePin: srcOf[ni] || '?', want: v, wantPin });
+          return;
+        } // BQ P1-5: first writer wins, never silent overwrite
+        map[ni] = v; srcOf[ni] = instId + ':' + pin;
       };
+    }
+    function shortMessage() {
+      const refOf = (key) => { const parts = String(key).split(':'); const inst = st.instances.find((i) => i.id === parts[0]); return (inst ? inst.k : parts[0]) + ':' + (parts[1] || '?'); };
+      const fv = (v) => (Math.round(v * 10) / 10) + 'V';
+      const parts = conflictDetail.slice(0, 2).map((d) => `${refOf(d.havePin)} (${fv(d.have)}) ↔ ${refOf(d.wantPin)} (${fv(d.want)})`);
+      return '⚠ Short circuit: ' + (parts.length ? parts.join(' · ') : 'conflicting fixed voltages on one net') + (conflictDetail.length > 2 ? ` · +${conflictDetail.length - 2} more` : '') + ' — separate the supplies.';
+    }
+    function haltForShort(immediate) {
+      nets.list.forEach((n) => { n.volts = null; });
+      /* Debounce phase-1 (convergence) flicker only: phase-0 rail-seeding conflicts
+         are hard shorts and warn immediately. Phase-1 conflicts can flicker for a
+         single tick during solver convergence (nets still null that tick, sim
+         recovers next tick) — only warn when they persist 2+ consecutive ticks.
+         NOTE: never stop the sketch runner here — latching sketchStopped killed
+         sketches permanently (CK2 regression). */
+      st._shortRun = (st._shortRun || 0) + 1;
+      st.warnings = (immediate || st._shortRun >= 2) ? [shortMessage()] : [];
+      flushSerial(st, hooks); paintDynamic();
     }
     let fixed = {};
     const setFixed = makeSetter(fixed);
@@ -805,7 +830,7 @@ function buildNetsFresh(st) {
       }
     }
     st.short = conflicts.size > 0;
-    if (st.short) { nets.list.forEach((n) => { n.volts = null; }); st.warnings = ['⚠ Short circuit: two different supply voltages are wired together (e.g. 5 V ↔ GND or 5 V ↔ 3.3 V). Separate the nets.']; flushSerial(st, hooks); paintDynamic(); return; }
+    if (st.short) { haltForShort(true); return; }
     fixed = p1Fixed;
     if (!p1Converged) solvePass(st, fixed, p1DynEdges);
     Object.keys(fixed).forEach((k) => { if (baseFixed[k] !== fixed[k]) p1DrivenNets.add(+k); });
@@ -1170,7 +1195,7 @@ function buildNetsFresh(st) {
       dynEdges = nd2;
     }
     st.short = conflicts.size > 0;
-    if (st.short) { nets.list.forEach((n) => { n.volts = null; }); st.warnings = ['⚠ Short circuit: conflicting fixed voltages on one net. Separate the supplies.']; flushSerial(st, hooks); paintDynamic(); return; }
+    if (st.short) { haltForShort(); return; }
     // perf (batch 30): skip the final solve when the last probe solve already used identical inputs
     // (probe still equals fixed2 — only op-amp probing mutates it — and the dyn edges match).
     if (!(sameFixedMap(probe, fixed2) && sameEdges(lastSolveDyn, dynEdges))) solvePass(st, fixed2, dynEdges);
@@ -1407,7 +1432,7 @@ function buildNetsFresh(st) {
     });
     const ctrl = st.instances.find((i) => compDef(i.slug).c.sim.behavior === 'controller');
     if (advance !== false && ctrl && ctrl.state.a0v != null) { st.plot.push(ctrl.state.a0v); if (st.plot.length > 140) st.plot.shift(); }
-    st.warnings = [];
+    st.warnings = []; st._shortRun = 0;
     flushSerial(st, hooks); if (hooks && hooks.onExecLine) hooks.onExecLine(ctrl && ctrl.params.mode === 'sketch' ? (st._execLine || 0) : 0); paintDynamic();
     try { if (hooks && hooks.evaluateTutor) hooks.evaluateTutor(); } catch (e) {} // CJ: every tick funnels here (interval, Step, all edits)
   }
