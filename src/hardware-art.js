@@ -3102,7 +3102,7 @@ function buildHardwareCanvas(c, live = {}) {
   }
 
   // All DIP / SOIC / TSSOP ICs (NE555, LM358, LM393, 24C02, 74HC595, 74HC165, L293D, MCP23017, Logic ICs, Op-Amps, Comparators, bare ATmega328P)
-  if (/^(ne555|tlc555|uln2003|uln2803|attiny85|pcf8574a|pcf8574|max232|max485|drv8833|cd4060b|lm358|lm393|24c02|sn74hc595|74hc165|l293d|mcp23017|mcp3008|logic-ic-|opamp-|comparator-|board-atmega328p)/.test(slug) || /l293d/.test(slug)) { // generated actuator-module-l293d-* variants inherit the DIP-16 art, not the generic fallback
+  if (/^(ne555|tlc555|uln2003|uln2803|attiny85|pcf8574a|pcf8574|max232|max485|drv8833|cd4060b|cd74hc4051|drv8871|lm358|lm393|24c02|sn74hc595|74hc165|l293d|mcp23017|mcp3008|logic-ic-|opamp-|comparator-|board-atmega328p)/.test(slug) || /l293d/.test(slug)) { // generated actuator-module-l293d-* variants inherit the DIP-16 art, not the generic fallback
     const nPins = /lm324|lm339/.test(slug) ? 14 : Math.max(8, (c.pins || []).length || 8); // CU31 P0-3: quads are DIP-14
     const side = Math.ceil(nPins / 2);
     const pkgHead = String(pkg || '').split('/')[0].trim(); // CU31 P0-1: "DIP-8 / SOIC-8" must not read as SOIC
@@ -4247,7 +4247,7 @@ function buildHardwareCanvas(c, live = {}) {
       `<circle cx="74" cy="73" r="34" fill="none" stroke="#454C58" stroke-width="6" stroke-dasharray="3 7"/>` +
       `<circle cx="74" cy="73" r="9" fill="#2B3038" stroke="#454C58"/>` +
       `<rect x="126" y="30" width="84" height="34" rx="3" fill="#E8ECF2"/>` +
-      `<text x="134" y="45" fill="#1B2129" font-family="monospace" font-size="9" font-weight="800">ATX12V PSU</text>` +
+      `<text x="134" y="45" fill="#1B2129" font-family="monospace" font-size="9" font-weight="800">${esc(specVal(c, 'device') || 'ATX12V PSU')}</text>` +
       `<text x="134" y="57" fill="#57606C" font-family="monospace" font-size="7">24-PIN · +5VSB</text>` +
       `<path d="M60 132 C 60 146, 84 152, 110 156" stroke="#E5C33B" stroke-width="5" fill="none"/><path d="M100 132 C 104 148, 128 152, 152 156" stroke="#D9342B" stroke-width="5" fill="none"/><path d="M140 132 C 148 148, 172 152, 196 156" stroke="#2F7DE1" stroke-width="5" fill="none"/><path d="M80 132 C 84 146, 106 151, 132 156" stroke="#17191E" stroke-width="5" fill="none"/>` +
       `<rect x="14" y="150" width="212" height="18" rx="3" fill="#EDEFF2" stroke="#9AA3AD"/>`;
@@ -4313,7 +4313,7 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
-  if (/^(gpu-rtx(4070|5080|5090)|gpu-rx7900xtx|gpu-arc-a770|gpu-voodoo-graphics|gpu-geforce-256|gpu-radeon-9700pro|gpu-8800-ultra|gpu-gtx480|gpu-gtx1080ti)$/.test(slug)) {
+  if (/^(gpu-rtx(4070|5070|5070-ti|5080|5090)|gpu-rx7900xtx|gpu-rx9070xt|gpu-arc-a770|gpu-voodoo-graphics|gpu-geforce-256|gpu-radeon-9700pro|gpu-8800-ultra|gpu-gtx480|gpu-gtx1080ti)$/.test(slug)) {
     const W = 300, H = 140;
     let s = `<rect x="10" y="16" width="256" height="104" rx="8" fill="#1D2129" stroke="#454C58" stroke-width="1.4"/>`;
     [70, 170].forEach((fx) => {
@@ -4590,7 +4590,7 @@ function buildHardwareCanvas(c, live = {}) {
       `<rect x="57" y="22" width="186" height="104" rx="3" fill="${isT480 ? '#1B2A3A' : '#101820'}" stroke="#39404C"/>` +
       (isT480
         ? `<text x="72" y="48" fill="#7EA6C9" font-family="sans-serif" font-size="11" font-weight="700">ThinkPad T480</text><rect x="72" y="58" width="156" height="4" fill="#2E4A63"/><rect x="72" y="70" width="156" height="4" fill="#2E4A63"/><rect x="72" y="82" width="110" height="4" fill="#2E4A63"/>`
-        : `<text x="72" y="48" fill="#C9D2DC" font-family="sans-serif" font-size="11" font-weight="700">${/framework-16/.test(slug) ? 'Framework Laptop 16' : /framework-12/.test(slug) ? 'Framework Laptop 12' : /framework-13/.test(slug) ? 'Framework Laptop 13' : /x1-carbon/.test(slug) ? 'ThinkPad X1 Carbon G11' : /vivobook/.test(slug) ? 'Vivobook S 14 OLED' : /stealth/.test(slug) ? 'MSI Stealth 16 Studio' : /legion/.test(slug) ? 'Legion Slim 5 14' : /zephyrus/.test(slug) ? 'ROG Zephyrus G14' : /pavilion/.test(slug) ? 'HP Pavilion 15' : /xps-16/.test(slug) ? 'XPS 16 9640' : /xps-14/.test(slug) ? 'XPS 14 9440' : /xps/.test(slug) ? 'XPS 13 9340' : /macbook-air-m2-13/.test(slug) ? 'MacBook Air 13 · M2' : /macbook-air-m3-13/.test(slug) ? 'MacBook Air 13 · M3' : /macbook-air-m4-13/.test(slug) ? 'MacBook Air 13 · M4' : /macbook-air-m4-15/.test(slug) ? 'MacBook Air 15 · M4' : /macbook-pro-16-m3/.test(slug) ? 'MacBook Pro 16 · M3 Pro' : /macbook-pro-16-m4/.test(slug) ? 'MacBook Pro 16 · M4 Pro' : /m4/.test(slug) ? 'MacBook Pro 14 · M4 Pro' : 'MacBook Pro 14 · M3 Pro'}</text><circle cx="200" cy="92" r="24" fill="none" stroke="#31435C" stroke-width="5"/><circle cx="200" cy="92" r="24" fill="none" stroke="#5B7CA3" stroke-width="5" stroke-dasharray="40 111"/>`) +
+        : `<text x="72" y="48" fill="#C9D2DC" font-family="sans-serif" font-size="11" font-weight="700">${/framework-16/.test(slug) ? 'Framework Laptop 16' : /framework-12/.test(slug) ? 'Framework Laptop 12' : /framework-13/.test(slug) ? 'Framework Laptop 13' : /x1-carbon-g12/.test(slug) ? 'ThinkPad X1 Carbon G12' : /x1-carbon/.test(slug) ? 'ThinkPad X1 Carbon G11' : /vivobook/.test(slug) ? 'Vivobook S 14 OLED' : /stealth/.test(slug) ? 'MSI Stealth 16 Studio' : /legion/.test(slug) ? 'Legion Slim 5 14' : /zephyrus/.test(slug) ? 'ROG Zephyrus G14' : /pavilion/.test(slug) ? 'HP Pavilion 15' : /xps-16/.test(slug) ? 'XPS 16 9640' : /xps-14/.test(slug) ? 'XPS 14 9440' : /xps/.test(slug) ? 'XPS 13 9340' : /macbook-pro-14-m1/.test(slug) ? 'MacBook Pro 14 · M1' : /macbook-pro-16-m1/.test(slug) ? 'MacBook Pro 16 · M1' : /macbook-air-15-m2/.test(slug) ? 'MacBook Air 15 · M2' : /macbook-air-15-m3/.test(slug) ? 'MacBook Air 15 · M3' : /x1-carbon-g12/.test(slug) ? 'ThinkPad X1 Carbon G12' : /zenbook-s14/.test(slug) ? 'Zenbook S 14 OLED' : /swift-14-ai/.test(slug) ? 'Swift 14 AI' : /omnibook-x/.test(slug) ? 'OmniBook X 14' : /flow-z13/.test(slug) ? 'ROG Flow Z13 (2025)' : /macbook-air-m2-13/.test(slug) ? 'MacBook Air 13 · M2' : /macbook-air-m3-13/.test(slug) ? 'MacBook Air 13 · M3' : /macbook-air-m4-13/.test(slug) ? 'MacBook Air 13 · M4' : /macbook-air-m4-15/.test(slug) ? 'MacBook Air 15 · M4' : /macbook-pro-16-m3/.test(slug) ? 'MacBook Pro 16 · M3 Pro' : /macbook-pro-16-m4/.test(slug) ? 'MacBook Pro 16 · M4 Pro' : /m4/.test(slug) ? 'MacBook Pro 14 · M4 Pro' : 'MacBook Pro 14 · M3 Pro'}</text><circle cx="200" cy="92" r="24" fill="none" stroke="#31435C" stroke-width="5"/><circle cx="200" cy="92" r="24" fill="none" stroke="#5B7CA3" stroke-width="5" stroke-dasharray="40 111"/>`) +
       `<polygon points="35,140 265,140 285,178 15,178" fill="#2B3038" stroke="#4A505C" stroke-width="1.3"/>` +
       Array.from({ length: 5 }, (_, r) => `<rect x="${48 + (r % 2) * 6}" y="${148 + r * 5}" width="204" height="2.6" fill="#454C58"/>`).join('') +
       `<rect x="105" y="160" width="90" height="10" rx="3" fill="#1B1F27" stroke="#3A4048"/>` +
@@ -4758,6 +4758,31 @@ function buildHardwareCanvas(c, live = {}) {
       `<rect x="14" y="92" width="192" height="18" rx="3" fill="#EDEFF2" stroke="#9AA3AD"/>` +
       [28, 52, 76, 100, 124, 148, 172, 196].map((x) => `<line x1="${x}" y1="95" x2="${x}" y2="107" stroke="#8A94A2" stroke-width="2"/>`).join('');
     if (!inStudio) s += `<text x="110" y="20" text-anchor="middle" fill="#39404C" font-family="sans-serif" font-size="10" font-weight="800">PCIE X16 SLOT</text>`;
+    return { w: W, h: H, svg: s };
+  }
+
+  if (/^cooler-(dark-rock|nh-d15)/.test(slug)) {
+    // Dual-tower cooler: two fin stacks, front fan between towers, fan-header pin strip.
+    const W = 190, H = 200;
+    let s = `<rect x="34" y="18" width="38" height="148" rx="4" fill="url(#hw-metal-h)" stroke="#7C8894"/>` +
+      `<rect x="118" y="18" width="38" height="148" rx="4" fill="url(#hw-metal-h)" stroke="#7C8894"/>` +
+      Array.from({ length: 7 }, (_, i) => `<line x1="38" y1="${36 + i * 18}" x2="68" y2="${36 + i * 18}" stroke="#8A94A2" stroke-width="1.6"/><line x1="122" y1="${36 + i * 18}" x2="152" y2="${36 + i * 18}" stroke="#8A94A2" stroke-width="1.6"/>`).join('') +
+      `<rect x="76" y="30" width="38" height="124" rx="6" fill="#1D2129" stroke="#454C58"/>` +
+      `<circle cx="95" cy="92" r="16" fill="#12151B" stroke="#3A4048" stroke-width="2"/>` +
+      `<rect x="12" y="178" width="166" height="16" rx="3" fill="#EDEFF2" stroke="#9AA3AD"/>` +
+      [26, 60, 94, 128].map((x) => `<line x1="${x}" y1="181" x2="${x}" y2="191" stroke="#8A94A2" stroke-width="2"/>`).join('');
+    if (!inStudio) s += `<text x="95" y="172" text-anchor="middle" fill="#39404C" font-family="monospace" font-size="9" font-weight="800">${esc(specVal(c, 'device') || 'COOLER')}</text>`;
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'ic-bmp390') {
+    // BMP390 LGA-10: metal-lid body with sequential pad strip presentation (pin 1 at left).
+    const W = 220, H = 150;
+    let s = `<rect x="40" y="18" width="140" height="64" rx="8" fill="url(#hw-metal-h)" stroke="#7C8894" stroke-width="1.4"/>` +
+      `<circle cx="58" cy="36" r="4" fill="#14171C"/>` +
+      `<rect x="14" y="104" width="192" height="18" rx="3" fill="#EDEFF2" stroke="#9AA3AD"/>` +
+      [28, 47, 66, 85, 104, 123, 142, 161, 180, 199].map((x) => `<line x1="${x}" y1="107" x2="${x}" y2="119" stroke="#8A94A2" stroke-width="2"/>`).join('');
+    if (!inStudio) s += `<text x="110" y="58" text-anchor="middle" fill="#39404C" font-family="monospace" font-size="10" font-weight="800">BMP390</text>`;
     return { w: W, h: H, svg: s };
   }
 

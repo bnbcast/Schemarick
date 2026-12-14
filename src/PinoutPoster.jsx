@@ -249,8 +249,10 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
       const HH = Math.round(HW * (nat.h / nat.w));
       const LC = sorted[0].rowW + 42;
       const RC = sorted[1].rowW + 42;
-      const VW = Math.max(560, LC + HW + RC), VH = HH + 44 + SHEET_HDR + SHEET_FOOT;
-      const BX = (VW - HW) / 2, BY = 20 + SHEET_HDR;
+      const baseVW = LC + HW + RC;
+      const VW = Math.max(560, baseVW), VH = HH + 44 + SHEET_HDR + SHEET_FOOT;
+      // Anchor board at LC (not sheet-centred): centring pushed right tags past VW when RC > LC.
+      const BX = LC + (VW - baseVW) / 2, BY = 20 + SHEET_HDR;
       const leadY = BY + HH / 2;
       const artHtml = renderHardwareInner(c, { x: BX, y: BY, w: HW, h: HH, fit: 'contain' });
       // Dots at the pins' real pos fractions (lead tips / terminations), not fixed box insets —
@@ -350,10 +352,14 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
       const RC = groups.right.length ? Math.max(...groups.right.map((r) => r.rowW)) + leaderGap + 14 + (sideStats.right.stagger ? sideStats.right.colW : 0) : 28;
       const topStep = groups.top.length ? Math.max(56, Math.max(...groups.top.map((r) => r.rowW)) + 12) : 0;
       const botStep = groups.bottom.length ? Math.max(56, Math.max(...groups.bottom.map((r) => r.rowW)) + 12) : 0;
-      const VW = Math.max(LC + HW + RC, groups.top.length * topStep + 36, groups.bottom.length * botStep + 36);
+      const baseVW = LC + HW + RC;
+      const VW = Math.max(baseVW, groups.top.length * topStep + 36, groups.bottom.length * botStep + 36);
       const BY = (groups.top.length ? 66 : 18) + SHEET_HDR;
       let VH = BY + HH + 36 + (groups.bottom.length ? 52 : 0) + SHEET_FOOT;
-      const BX = Math.max(LC, (VW - HW) / 2);
+      // Anchor board at LC + half the top/bottom-driven extra only. Centring the board in VW
+      // (old max(LC,(VW-HW)/2)) shifted it right whenever RC > LC — right tags then broke
+      // through the sheet's right edge by (RC-LC)/2.
+      const BX = LC + (VW - baseVW) / 2;
       const lay = renderHardwareLayout(c, { x: BX, y: BY, w: HW, h: HH, fit: 'contain' });
       const padFor = (r) => [lay.dx + (r.rx / simW) * lay.bw, lay.dy + (r.ry / simH) * lay.bh];
       // Min-gap sweep for side tags (same dense-cluster collapse as Layout C): pad-proportional Y
