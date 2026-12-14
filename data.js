@@ -887,6 +887,17 @@
       datasheet: { label: 'Panasonic EVQP0Q02Q Datasheet (distributor mirror)', url: 'https://datasheet.octopart.com/EVQP0Q02Q-Panasonic-datasheet-59328990.pdf' },
       sim: { behavior: 'none', w: 180, h: 140, controls: [], params: {} } }),
 
+    C({ slug: 'drv8833', name: 'DRV8833 Dual H-Bridge IC', cat: 'Passive Components', aliases: ['drv8833', 'dual h-bridge ic', 'drv8833pwp'],
+      voltage: 'VM 2.7-10.8V · 1.5A RMS/bridge (PWP/RTY)', summary: 'TI dual H-bridge for two DC motors or one stepper: 1.5A RMS per bridge from a single VM rail, no separate logic supply.',
+      lead: 'The **DRV8833** (SLVSAR1E) is TI dual H-bridge driver in 16-pin HTSSOP (PWP, 5.00 × 4.40mm, PowerPAD) / WQFN (RTY): VM operating range 2.7-10.8V, 1.5A RMS / 2A peak per bridge at VM = 5V (PWP/RTY), with nSLEEP, open-drain nFAULT and ISENSE pins.',
+      how: 'There is no separate logic VDD pin — VM powers the device, and logic inputs are limited to 5.75V recommended (7V abs max): drive AIN/BIN from 3.3/5V logic, never at VM level near 10.8V. VINT (pin 12) is an internal-supply bypass capacitor only (2.2µF/6.3V to GND) and VCP (pin 9) takes the 0.01µF charge-pump capacitor to VM. ⚠ The PW TSSOP-16 variant is numbered differently (e.g. nSLEEP=1, AOUT1=2, GND=13) and derated to 500mA RMS with no PowerPAD — pinout below is PWP/RTY only. Exposed PowerPAD ties to GND with pin 11.',
+      wiringNote: 'AISEN/BISEN are bridge-ground/ISENSE pins (current-sense shunt to GND if used). nSLEEP VIH is ≥2.5V (higher than the ≥2.0V logic inputs) — tie it high to run. Paralleling outputs doubles RMS ratings per datasheet (3A RMS PWP/RTY).',
+      pins: [['1', 'AISEN', 'signal', 'Bridge A ground / ISENSE', 0, 24], ['2', 'AOUT2', 'signal', 'Bridge A output 2 (motor A)', 0, 41], ['3', 'BOUT2', 'signal', 'Bridge B output 2 (motor B)', 0, 58], ['4', 'BISEN', 'signal', 'Bridge B ground / ISENSE', 0, 75], ['5', 'BOUT1', 'signal', 'Bridge B output 1', 0, 92], ['6', 'nFAULT', 'digital', 'Fault output, open-drain', 0, 109], ['7', 'BIN1', 'digital', 'Bridge B input 1', 0, 126], ['8', 'BIN2', 'digital', 'Bridge B input 2', 0, 143],
+        ['9', 'VCP', 'power', 'Charge-pump cap to VM (0.01µF X7R)', 136, 143], ['10', 'VM', 'power', 'Motor/device supply 2.7-10.8V', 136, 126], ['11', 'GND', 'power', 'Ground (exposed PowerPAD also GND)', 136, 109], ['12', 'VINT', 'power', 'Internal supply bypass (2.2µF/6.3V to GND)', 136, 92], ['13', 'AIN2', 'digital', 'Bridge A input 2', 136, 75], ['14', 'AIN1', 'digital', 'Bridge A input 1', 136, 58], ['15', 'nSLEEP', 'digital', 'Sleep input, active-high enable (VIH ≥2.5V)', 136, 41], ['16', 'AOUT1', 'signal', 'Bridge A output 1', 136, 24]],
+      specs: [['Device', 'DRV8833'], ['Package', 'HTSSOP-16 (PWP) / WQFN-16 (RTY); PW TSSOP differs ⚠'], ['VM range', '2.7-10.8V (abs max 11.8V)'], ['Output current', '1.5A RMS / 2A peak per bridge @VM5V (PWP/RTY)'], ['Logic inputs', 'VIH ≥2.0V, ≤5.75V rec — no VDD pin'], ['Protection', 'UVLO ≈2.6V, open-drain nFAULT']],
+      datasheet: { label: 'DRV8833 Datasheet SLVSAR1E — TI (PDF)', url: 'https://www.ti.com/lit/ds/symlink/drv8833.pdf' },
+      sim: { behavior: 'none', w: 136, h: 160, controls: [], params: {} } }),
+
     C({ slug: 'tlc555', name: 'TLC555 CMOS Timer IC', cat: 'Passive Components', aliases: ['tlc555', 'cmos 555', '555 cmos'],
       voltage: '2–16V CMOS · µA supply', summary: 'The 555 rebuilt in CMOS: same pinout and formulas, ~300 µA instead of ~10 mA, rail-to-rail output swing.',
       lead: 'The **TLC555** is the CMOS re-implementation of the NE555 — pin-for-pin identical, but it sips microamps, swings output nearly rail-to-rail and oscillates past 1 MHz where the bipolar original wheezes.',
@@ -3194,7 +3205,7 @@
       var east3 = e2.pins.filter(function (p) { return p.pos && p.pos[0] >= e2.sim.w / 2; }).sort(function (a, b) { return a.pos[1] - b.pos[1]; });
       west3.forEach(function (p, i3) { p.pos[0] = Math.round(wFx * e2.sim.w); p.pos[1] = ly3(i3); });
       east3.forEach(function (p, i3) { p.pos[0] = Math.round(eFx * e2.sim.w); p.pos[1] = ly3(i3); }); }
-    dipRows('ne555', 4); dipRows('sn74hc595', 8); dipRows('74hc165', 8); dipRows('l293d', 8); dipRows('24c02', 4); dipRows('mcp23017', 14); dipRows('lm358', 4); dipRows('lm393', 4); dipRows('tlc555', 4); dipRows('attiny85', 4); dipRows('uln2003', 8); dipRows('uln2803', 9); dipRows('pcf8574', 8); dipRows('pcf8574a', 8); dipRows('max232', 8); dipRows('max485', 4);
+    dipRows('ne555', 4); dipRows('sn74hc595', 8); dipRows('74hc165', 8); dipRows('l293d', 8); dipRows('24c02', 4); dipRows('mcp23017', 14); dipRows('lm358', 4); dipRows('lm393', 4); dipRows('tlc555', 4); dipRows('attiny85', 4); dipRows('uln2003', 8); dipRows('uln2803', 9); dipRows('pcf8574', 8); dipRows('pcf8574a', 8); dipRows('max232', 8); dipRows('max485', 4); dipRows('drv8833', 8);
     /* Batch 39 poster re-audit minors: dots onto drawn pad centres (TFmini JST, HC-SR04 header, VS1838B legs, varistor tips, XT60 wire ends, VL53 holes, OLED pin rects). */
     setPos('tfmini-s', [[86, 64], [97, 64], [108, 64], [119, 64]]);
     setPos('hc-sr04', [[63, 97], [72, 97], [81, 97], [90, 97]]); // real 2.54mm pitch on 43mm board = .0591 fraction (was .080: 34% too wide, art+data alike)
