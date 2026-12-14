@@ -3178,6 +3178,16 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
+  if (slug === 'ic-sht41') {
+    // SHT41 DFN-4 bare: tiny open-cavity slab, 2 leads/side (SDA/SCL west, VDD/VSS east), die pad unconnected.
+    const W = 120, H = 90;
+    let s = [32, 58].map((cy) => `<rect x="28" y="${cy - 3}" width="12" height="6" fill="url(#hw-metal-v)" stroke="#5C6470" stroke-width="0.5"/><rect x="80" y="${cy - 3}" width="12" height="6" fill="url(#hw-metal-v)" stroke="#5C6470" stroke-width="0.5"/>`).join('') +
+      `<rect x="40" y="22" width="40" height="46" rx="4" fill="url(#hw-ic)" stroke="#484E5A"/>` +
+      `<circle cx="48" cy="30" r="2.4" fill="#0B0D12"/>` +
+      (inStudio ? '' : `<text x="60" y="50" text-anchor="middle" fill="#D5DBE4" font-family="monospace" font-size="7" font-weight="700">SHT41</text>`);
+    return { w: W, h: H, svg: s };
+  }
+
   if (slug === 'ic-xc6206' || slug === 'ic-ref3025') {
     // SOT-23-3: small slab, 1 top-west lead (VSS), 2 bottom leads (VOUT west, VIN east), pin-1 dot.
     const W = 120, H = 100;
@@ -5077,14 +5087,14 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
-  if (slug === 'ic-tsl2591' || slug === 'ic-sgp30' || slug === 'ic-aht20') {
+  if (slug === 'ic-tsl2591' || slug === 'ic-sgp30' || slug === 'ic-aht20' || slug === 'ic-sgp40') {
     // FN/DFN-6 dual-flat-no-leads: 3 pads per long side, pin-1 dot.
     // TSL2591: SCL INT GND | SDA VDD NC. SGP30: VDD VSS SDA | SCL VDDH R.
     const W = 96, H = 80;
     let s = `<rect x="30" y="18" width="36" height="44" rx="3" fill="url(#hw-ic)" stroke="#484E5A"/>` +
       [26, 40, 54].map((cy) => `<rect x="22" y="${cy - 4}" width="8" height="8" fill="url(#hw-metal-h)" stroke="#5C6470" stroke-width="0.5"/><rect x="66" y="${cy - 4}" width="8" height="8" fill="url(#hw-metal-h)" stroke="#5C6470" stroke-width="0.5"/>`).join('') +
       `<circle cx="36" cy="25" r="2.4" fill="#9AA3B2"/>` +
-      (inStudio ? '' : `<text x="48" y="44" text-anchor="middle" fill="#D5DBE4" font-family="monospace" font-size="6.5" font-weight="700">${slug === 'ic-sgp30' ? 'SGP30' : slug === 'ic-aht20' ? 'AHT20' : 'TSL2591'}</text>`);
+      (inStudio ? '' : `<text x="48" y="44" text-anchor="middle" fill="#D5DBE4" font-family="monospace" font-size="6.5" font-weight="700">${slug === 'ic-sgp40' ? 'SGP40' : slug === 'ic-sgp30' ? 'SGP30' : slug === 'ic-aht20' ? 'AHT20' : 'TSL2591'}</text>`);
     return { w: W, h: H, svg: s };
   }
 
