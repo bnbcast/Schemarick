@@ -179,7 +179,7 @@ const screwBlock = (x, y, count, vert = true, col = '#1F8A4C') => {
 
 const icChip = (x, y, w, h, label, sub = '', sidePins = 4, style = 'dip', notchDir = 'north') => {
   let pins = '';
-  const leadW = style === 'qfn' ? 3 : style === 'tssop' ? 5 : style === 'soic' ? 7 : Math.round(Math.max(6, Math.min(10, w * 0.18)));
+  const leadW = (style === 'qfn' || style === 'qfn4') ? 3.4 : style === 'tssop' ? 5 : style === 'soic' ? 7 : Math.round(Math.max(6, Math.min(10, w * 0.18)));
   const leadH = style === 'qfn' ? 2.4 : Math.max(2.4, Math.min(4.2, (h - 12) / Math.max(1, sidePins) * 0.24));
   if (sidePins > 0) {
     for (let i = 0; i < sidePins; i++) {
@@ -188,7 +188,7 @@ const icChip = (x, y, w, h, label, sub = '', sidePins = 4, style = 'dip', notchD
         `<rect x="${x + w}" y="${py - leadH / 2}" width="${leadW}" height="${leadH}" rx="0.6" fill="url(#hw-metal-h)" stroke="#5C6470" stroke-width="0.4"/>`;
     }
   }
-  if (style === 'qfp' && sidePins > 0) {
+  if ((style === 'qfp' || style === 'qfn4') && sidePins > 0) {
     for (let i = 0; i < sidePins; i++) {
       const px = x + 6 + (i + 0.5) * (w - 12) / sidePins;
       pins += `<rect x="${px - leadH / 2}" y="${y - leadW}" width="${leadH}" height="${leadW}" rx="0.5" fill="url(#hw-metal-v)" stroke="#5C6470" stroke-width="0.4"/>` +
@@ -1862,6 +1862,39 @@ function buildHardwareCanvas(c, live = {}) {
     }
     return s;
   };
+
+  if (slug === 'epaper-213') {
+    // Waveshare 2.13" e-Paper HAT form: white panel (59.2×29.2) on black driver board (65×30.2),
+    // 8-pin SPI header along the bottom edge. Sketch text (oled lines path) renders in black on white.
+    const W = 260, H = 164;
+    let s = `<rect x="12" y="8" width="236" height="132" rx="5" fill="#101216" stroke="#3A4048" stroke-width="1.2"/>` +
+      `<rect x="18" y="14" width="224" height="112" rx="3" fill="#F4F5F6" stroke="#9AA3AD"/>` +
+      `<rect x="32" y="24" width="200" height="92" rx="1.5" fill="#E9EBED" stroke="#B9C0C9"/>` +
+      `<polygon points="32,24 120,24 32,84" fill="#FFFFFF" opacity=".5" pointer-events="none"/>`;
+    const el = (st.lines && st.lines.length) ? st.lines : ['Schemarick', 'e-Paper 250×122'];
+    el.slice(0, 5).forEach((lt, li) => { if (lt) s += `<text x="42" y="${48 + li * 15}" fill="#14161B" font-family="monospace" font-size="10" font-weight="${li === 0 ? '700' : '400'}">${esc(String(lt).slice(0, 24))}</text>`; });
+    s += [0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<rect x="${26 + i * 22}" y="140" width="10" height="7" fill="url(#hw-gold)" stroke="#6E4C0B" stroke-width="0.5"/>`).join('') +
+      `<rect x="18" y="126" width="224" height="12" rx="2" fill="#1D2027"/>` +
+      `<text x="232" y="48" text-anchor="end" fill="#8A93A3" font-family="monospace" font-size="6.5" font-weight="700">BUSY</text>`;
+    if (!inStudio) ['VCC', 'GND', 'DIN', 'CLK', 'CS', 'DC', 'RST', 'BUSY'].forEach((t, i) => { s += `<text x="${31 + i * 22}" y="160" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="6" font-weight="700">${t}</text>`; });
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'nokia-5110-lcd') {
+    // Nokia 5110 module: blue breakout PCB (common form ⚠ colour unverified in text), grey-green
+    // 84×48 glass with black bezel strip, 8 gold pins along the TOP edge (data pos match y14).
+    const W = 210, H = 170;
+    let s = pcbBoard(W, H, 'hw-pcb-blue', 7);
+    s += [0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<rect x="${23 + i * 22}" y="4" width="10" height="16" fill="url(#hw-gold)" stroke="#6E4C0B" stroke-width="0.5"/>`).join('') +
+      `<rect x="22" y="26" width="166" height="128" rx="5" fill="#14161B" stroke="#3A4048" stroke-width="1.2"/>` +
+      `<rect x="30" y="34" width="150" height="98" rx="3" fill="#9AA78C" stroke="#6E7A5E"/>` +
+      `<polygon points="30,34 100,34 30,92" fill="#FFFFFF" opacity=".10" pointer-events="none"/>`;
+    const nl = (st.lines && st.lines.length) ? st.lines : ['Schemarick', '84x48 PCD8544'];
+    nl.slice(0, 4).forEach((lt, li) => { if (lt) s += `<text x="38" y="${58 + li * 17}" fill="#141A0C" font-family="monospace" font-size="10.5" font-weight="${li === 0 ? '700' : '400'}">${esc(String(lt).slice(0, 14))}</text>`; });
+    s += `<text x="105" y="148" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="6.5" font-weight="700">NOKIA 5110 · 84×48</text>`;
+    if (!inStudio) ['VCC', 'LED', 'GND', 'RST', 'CS', 'DC', 'DIN', 'CLK'].forEach((t, i) => { s += `<text x="${28 + i * 22}" y="30" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.2" font-weight="700">${t}</text>`; });
+    return { w: W, h: H, svg: s };
+  }
 
   if ((beh === 'oled' && slug !== 'gc9a01-round-tft') || slug === 'oled-ssd1306' || /display-module-.*(oled|tft)|actuator-module-.*(oled|tft|st7735|ili9341)/.test(slug)) { // gc9a01: round bezel branch (6a) wins over the rectangular TFT branch
     const W = 190, H = 172;
@@ -4942,6 +4975,62 @@ function buildHardwareCanvas(c, live = {}) {
       [28, 47, 66, 85, 104, 123, 142, 161, 180, 199].map((x) => `<line x1="${x}" y1="107" x2="${x}" y2="119" stroke="#8A94A2" stroke-width="2"/>`).join('');
     if (!inStudio) s += `<text x="110" y="80" text-anchor="middle" fill="#C8CFD9" font-family="monospace" font-size="10" font-weight="800">MAX17055</text>`;
     return { w: W, h: H, svg: s };
+  }
+
+  /* ================= 6a. BARE-CHIP PACKAGE ART (1:1 package shape by verified pin count) =================
+     For bare ICs/sensors with no dedicated branch: package family is read from the entry's own
+     verified text (specs/lead), body proportions from the electrical pin count. EP/PAD entries
+     don't count as perimeter pins. Modules with dedicated branches never reach here. */
+  {
+    const pkgText = ((c.specs || []).map((s) => s.join(' ')).join(' ') + ' ' + (c.lead || '') + ' ' + (c.how || '')).toLowerCase();
+    const isBare = /^ic-/.test(slug) || /^sensor-(sht|scd|vl53|bme|bmp|ccs|sgp|ina|ads|mcp|tmp|max|lm75|pcf|tca|tps|bq|dr?w|tpa|pcm|ina|acs|lis|icm|lsm|bmi|bma)/.test(slug) || /package|qfn|soic|tssop|ssop|dip|lqfp|vssop|lga|dfn|htsso|dsbga|sot/.test(pkgText);
+    const elecPins = (c.pins || []).filter((p) => !/^(EP|PAD)$/i.test(p.id));
+    const hasEP = (c.pins || []).some((p) => /^(EP|PAD)$/i.test(p.id));
+    const pkgKind = /to-?263|to263/.test(pkgText) ? 'to263'
+      : /lqfp/.test(pkgText) ? 'qfp'
+      : /htssop/.test(pkgText) ? 'htssop'
+      : /tssop/.test(pkgText) ? 'tssop'
+      : /ssop/.test(pkgText) ? 'soic'
+      : /dsbga|qfn|dfn|lga/.test(pkgText) ? 'qfn4'
+      : /vssop|sot-?23|sot-?25|sot563|sot263/.test(pkgText) ? 'soic'
+      : /soic|spdip/.test(pkgText) ? 'soic'
+      : /pdip|dip/.test(pkgText) ? 'dip'
+      : null;
+    if (isBare && pkgKind && elecPins.length >= 3) {
+      const mark = slug.replace(/^(ic-|sensor-)/, '').replace(/-/g, ' ').toUpperCase().slice(0, 12);
+      if (pkgKind === 'to263') {
+        // TO-263-5L (XL6019): body + center tab (=SW) + 2 leads/side
+        const W = 150, H = 180;
+        let s = `<rect x="38" y="34" width="74" height="112" rx="4" fill="url(#hw-ic)" stroke="#484E5A" stroke-width="1"/>` +
+          `<rect x="55" y="6" width="40" height="34" rx="3" fill="url(#hw-metal-h)" stroke="#69717F"/>` +
+          `<rect x="62" y="30" width="26" height="12" fill="#17191E"/>` +
+          [0, 1].map((i) => `<rect x="22" y="${108 + i * 22}" width="18" height="6" fill="url(#hw-metal-h)" stroke="#5C6470" stroke-width="0.5"/><rect x="110" y="${108 + i * 22}" width="18" height="6" fill="url(#hw-metal-h)" stroke="#5C6470" stroke-width="0.5"/>`).join('') +
+          `<circle cx="48" cy="48" r="3" fill="#24272F" stroke="#565E6C"/>` +
+          `<text x="75" y="92" text-anchor="middle" fill="#D5DBE4" font-family="monospace" font-size="11" font-weight="700">${esc(mark)}</text>` +
+          `<text x="75" y="108" text-anchor="middle" fill="#8C94A3" font-family="monospace" font-size="6.5">TAB=SW</text>`;
+        return { w: W, h: H, svg: s };
+      }
+      if (pkgKind === 'qfn4' || pkgKind === 'qfp') {
+        const per = Math.max(2, Math.ceil(elecPins.length / 4));
+        const pitch = pkgKind === 'qfp' ? 9 : 11;
+        const body = per * pitch + 26;
+        const W = body + 36, H = body + 36, bx = (W - body) / 2, by = (H - body) / 2;
+        let s = '';
+        if (hasEP) s += `<rect x="${bx - 3}" y="${by - 3}" width="${body + 6}" height="${body + 6}" rx="3" fill="#3A4048"/>`;
+        s += icChip(bx, by, body, body, mark, '', per, pkgKind);
+        return { w: W, h: H, svg: s };
+      }
+      // dual-row packages (dip/soic/tssop/ssop/htssop/vssop/sot)
+      const sidePins = Math.max(1, Math.ceil(elecPins.length / 2));
+      const pitch = pkgKind === 'dip' ? 11 : pkgKind === 'htssop' ? 13 : pkgKind === 'tssop' ? 8 : 10;
+      const bodyW = pkgKind === 'dip' ? 48 : pkgKind === 'htssop' ? 66 : pkgKind === 'tssop' ? 44 : 52;
+      const bodyH = sidePins * pitch + 18;
+      const W = bodyW + 44, H = bodyH + 28, bx = (W - bodyW) / 2, by = 14;
+      let s = '';
+      if (hasEP) s += `<rect x="${bx - 4}" y="${by + 4}" width="${bodyW + 8}" height="${bodyH - 8}" rx="3" fill="#3A4048"/>`;
+      s += icChip(bx, by, bodyW, bodyH, mark, '', sidePins, pkgKind === 'htssop' ? 'soic' : pkgKind);
+      return { w: W, h: H, svg: s };
+    }
   }
 
   /* ================= 6. SMART HARDWARE FALLBACK (never a generic circle-box!) ================= */

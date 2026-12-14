@@ -1330,8 +1330,11 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const def = compDef(inst.slug), beh = def.c.sim.behavior;
     let hud = '';
     if (beh === 'controller') hud = `mode: ${inst.params.mode || 'blink'}`;
-    else if (beh === 'sensor-env') hud = inst.state.tempC == null ? 'no power' : `${(+inst.state.tempC).toFixed(1)}°C${inst.state.humidity != null ? ' ' + Math.round(inst.state.humidity) + '%' : ''}${inst.state.parasitic ? ' (parasitic)' : ''}`;
+    else if (beh === 'sensor-env') hud = inst.state.tempC == null ? 'no power' : `${(+inst.state.tempC).toFixed(1)}°C${inst.state.humidity != null ? ' ' + Math.round(inst.state.humidity) + '%' : ''}${inst.params.pressureHPa != null && inst.state.tempC != null ? ' ' + Math.round(inst.params.pressureHPa) + 'hPa' : ''}${inst.params.co2Ppm != null ? ' · ' + Math.round(inst.params.co2Ppm) + 'ppm' : ''}${inst.state.parasitic ? ' (parasitic)' : ''}`;
     else if (beh === 'sensor-distance') { const cm = inst.state.cm; const isToF = /vl53|tfmini|lidar/i.test(inst.slug); hud = cm == null ? (isToF ? 'no return' : 'no echo') : `${Math.round(cm)} cm${/tfmini/i.test(inst.slug) && inst.params.strengthPct != null ? ` · ${inst.params.strengthPct}%` : ''}`; }
+    else if (beh === 'hx711') hud = inst.state.kg == null ? 'no power' : `${(+inst.state.kg).toFixed(2)} kg`;
+    else if (beh === 'acs712') hud = inst.state.amps == null ? 'no power' : `${(+inst.state.amps).toFixed(1)} A`;
+    else if (beh === 'ina226') hud = inst.state.busV == null ? 'no power' : `BUS ${(+inst.state.busV).toFixed(1)}V`;
     else if (beh === 'sensor-motion') hud = inst.state.powered ? (((inst.params.motion != null ? inst.params.motion : (inst.params.vibration || 0)) > 0.5) ? 'MOTION' : 'IDLE') : 'no power';
     else if (beh === 'relay') hud = inst.state.powered === false ? 'no power' : (inst.state.on2 != null || inst.state.on3 != null || inst.state.on4 != null
       ? [1, 2, 3, 4].filter((i) => inst.state['on' + i] != null).map((i) => `CH${i}:${inst.state['on' + i] ? 'CLOSED' : 'OPEN'}`).join(' ')
@@ -1499,8 +1502,11 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     // Live simulation telemetry pill tucked cleanly OUTSIDE component body so hardware art is 100% unobstructed
     let hud = '';
     if (beh === 'controller') hud = `mode: ${inst.params.mode || 'blink'}`;
-    else if (beh === 'sensor-env') hud = inst.state.tempC == null ? 'no power' : `${(+inst.state.tempC).toFixed(1)}°C${inst.state.humidity != null ? ' ' + Math.round(inst.state.humidity) + '%' : ''}${inst.state.parasitic ? ' (parasitic)' : ''}`; // gated state (was raw slider echo, lit unpowered)
+    else if (beh === 'sensor-env') hud = inst.state.tempC == null ? 'no power' : `${(+inst.state.tempC).toFixed(1)}°C${inst.state.humidity != null ? ' ' + Math.round(inst.state.humidity) + '%' : ''}${inst.params.pressureHPa != null && inst.state.tempC != null ? ' ' + Math.round(inst.params.pressureHPa) + 'hPa' : ''}${inst.params.co2Ppm != null ? ' · ' + Math.round(inst.params.co2Ppm) + 'ppm' : ''}${inst.state.parasitic ? ' (parasitic)' : ''}`; // gated state (was raw slider echo, lit unpowered)
     else if (beh === 'sensor-distance') { const cm = inst.state.cm; const isToF = /vl53|tfmini|lidar/i.test(inst.slug); hud = cm == null ? (isToF ? 'no return' : 'no echo') : `${Math.round(cm)} cm${/tfmini/i.test(inst.slug) && inst.params.strengthPct != null ? ` · ${inst.params.strengthPct}%` : ''}`; } // cm is power-gated in tick; no params fallback (was always-lit dead branch)
+    else if (beh === 'hx711') hud = inst.state.kg == null ? 'no power' : `${(+inst.state.kg).toFixed(2)} kg`;
+    else if (beh === 'acs712') hud = inst.state.amps == null ? 'no power' : `${(+inst.state.amps).toFixed(1)} A`;
+    else if (beh === 'ina226') hud = inst.state.busV == null ? 'no power' : `BUS ${(+inst.state.busV).toFixed(1)}V`;
     else if (beh === 'sensor-motion') hud = inst.state.powered ? (((inst.params.motion != null ? inst.params.motion : (inst.params.vibration || 0)) > 0.5) ? 'MOTION' : 'IDLE') : 'no power';
     else if (beh === 'relay') hud = inst.state.powered === false ? 'no power' : (inst.state.on2 != null || inst.state.on3 != null || inst.state.on4 != null
       ? [1, 2, 3, 4].filter((i) => inst.state['on' + i] != null).map((i) => `CH${i}:${inst.state['on' + i] ? 'CLOSED' : 'OPEN'}`).join(' ')

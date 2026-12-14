@@ -1420,6 +1420,15 @@ function buildNetsFresh(st) {
         inst.state.powered = powered(inst, 'VCC') || powered(inst, 'VIN');
       } else if (beh === 'piezo') {
         inst.state.v = V('PLUS');
+      } else if (beh === 'hx711') {
+        const pw = powered(inst, 'DVDD') || powered(inst, 'AVDD') || powered(inst, 'VSUP');
+        inst.state.powered = pw; inst.state.kg = pw ? (inst.params.weightKg || 0) : null;
+      } else if (beh === 'acs712') {
+        const pw = powered(inst, 'VCC');
+        inst.state.powered = pw; inst.state.amps = pw ? (inst.params.currentA || 0) : null;
+      } else if (beh === 'ina226') {
+        const pw = powered(inst, 'VS');
+        inst.state.powered = pw; inst.state.busV = pw ? V('VBUS') : null;
       } else if (beh === 'max7219' || beh === 'tm1637') {
         inst.state.powered = powered(inst, 'VCC');
         if (beh === 'tm1637' && inst._sketchTm) { inst.state.tmDigits = inst._sketchTm.digits; inst.state.tmColon = inst._sketchTm.colon !== false; }
