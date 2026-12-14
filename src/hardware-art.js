@@ -4590,7 +4590,7 @@ function buildHardwareCanvas(c, live = {}) {
       `<rect x="57" y="22" width="186" height="104" rx="3" fill="${isT480 ? '#1B2A3A' : '#101820'}" stroke="#39404C"/>` +
       (isT480
         ? `<text x="72" y="48" fill="#7EA6C9" font-family="sans-serif" font-size="11" font-weight="700">ThinkPad T480</text><rect x="72" y="58" width="156" height="4" fill="#2E4A63"/><rect x="72" y="70" width="156" height="4" fill="#2E4A63"/><rect x="72" y="82" width="110" height="4" fill="#2E4A63"/>`
-        : `<text x="72" y="48" fill="#C9D2DC" font-family="sans-serif" font-size="11" font-weight="700">${/framework-16/.test(slug) ? 'Framework Laptop 16' : /framework-12/.test(slug) ? 'Framework Laptop 12' : /framework-13/.test(slug) ? 'Framework Laptop 13' : /x1-carbon/.test(slug) ? 'ThinkPad X1 Carbon G11' : /stealth/.test(slug) ? 'MSI Stealth 16 Studio' : /legion/.test(slug) ? 'Legion Slim 5 14' : /zephyrus/.test(slug) ? 'ROG Zephyrus G14' : /pavilion/.test(slug) ? 'HP Pavilion 15' : /xps-16/.test(slug) ? 'XPS 16 9640' : /xps-14/.test(slug) ? 'XPS 14 9440' : /xps/.test(slug) ? 'XPS 13 9340' : /macbook-air-m2-13/.test(slug) ? 'MacBook Air 13 · M2' : /macbook-air-m3-13/.test(slug) ? 'MacBook Air 13 · M3' : /macbook-air-m4-13/.test(slug) ? 'MacBook Air 13 · M4' : /macbook-air-m4-15/.test(slug) ? 'MacBook Air 15 · M4' : /macbook-pro-16-m3/.test(slug) ? 'MacBook Pro 16 · M3 Pro' : /macbook-pro-16-m4/.test(slug) ? 'MacBook Pro 16 · M4 Pro' : /m4/.test(slug) ? 'MacBook Pro 14 · M4 Pro' : 'MacBook Pro 14 · M3 Pro'}</text><circle cx="200" cy="92" r="24" fill="none" stroke="#31435C" stroke-width="5"/><circle cx="200" cy="92" r="24" fill="none" stroke="#5B7CA3" stroke-width="5" stroke-dasharray="40 111"/>`) +
+        : `<text x="72" y="48" fill="#C9D2DC" font-family="sans-serif" font-size="11" font-weight="700">${/framework-16/.test(slug) ? 'Framework Laptop 16' : /framework-12/.test(slug) ? 'Framework Laptop 12' : /framework-13/.test(slug) ? 'Framework Laptop 13' : /x1-carbon/.test(slug) ? 'ThinkPad X1 Carbon G11' : /vivobook/.test(slug) ? 'Vivobook S 14 OLED' : /stealth/.test(slug) ? 'MSI Stealth 16 Studio' : /legion/.test(slug) ? 'Legion Slim 5 14' : /zephyrus/.test(slug) ? 'ROG Zephyrus G14' : /pavilion/.test(slug) ? 'HP Pavilion 15' : /xps-16/.test(slug) ? 'XPS 16 9640' : /xps-14/.test(slug) ? 'XPS 14 9440' : /xps/.test(slug) ? 'XPS 13 9340' : /macbook-air-m2-13/.test(slug) ? 'MacBook Air 13 · M2' : /macbook-air-m3-13/.test(slug) ? 'MacBook Air 13 · M3' : /macbook-air-m4-13/.test(slug) ? 'MacBook Air 13 · M4' : /macbook-air-m4-15/.test(slug) ? 'MacBook Air 15 · M4' : /macbook-pro-16-m3/.test(slug) ? 'MacBook Pro 16 · M3 Pro' : /macbook-pro-16-m4/.test(slug) ? 'MacBook Pro 16 · M4 Pro' : /m4/.test(slug) ? 'MacBook Pro 14 · M4 Pro' : 'MacBook Pro 14 · M3 Pro'}</text><circle cx="200" cy="92" r="24" fill="none" stroke="#31435C" stroke-width="5"/><circle cx="200" cy="92" r="24" fill="none" stroke="#5B7CA3" stroke-width="5" stroke-dasharray="40 111"/>`) +
       `<polygon points="35,140 265,140 285,178 15,178" fill="#2B3038" stroke="#4A505C" stroke-width="1.3"/>` +
       Array.from({ length: 5 }, (_, r) => `<rect x="${48 + (r % 2) * 6}" y="${148 + r * 5}" width="204" height="2.6" fill="#454C58"/>`).join('') +
       `<rect x="105" y="160" width="90" height="10" rx="3" fill="#1B1F27" stroke="#3A4048"/>` +
@@ -4746,6 +4746,18 @@ function buildHardwareCanvas(c, live = {}) {
       [62, 78, 94, 110, 126, 142].map((x) => `<rect x="${x - 4}" y="22" width="8" height="8" fill="url(#hw-gold)"/><rect x="${x - 4}" y="130" width="8" height="8" fill="url(#hw-gold)"/>`).join('') +
       `<rect x="92" y="72" width="16" height="16" fill="url(#hw-metal-h)"/>`;
     if (!inStudio) s += `<text x="100" y="182" text-anchor="middle" fill="#39404C" font-family="monospace" font-size="9" font-weight="700">LAN8720A · RMII PHY</text>`;
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'pcie-x16-slot') {
+    // PCIe x16 slot: long black housing, gold contact fingers along the bottom edge, latch at right end.
+    const W = 220, H = 120;
+    let s = `<rect x="14" y="34" width="192" height="30" rx="4" fill="#14171C" stroke="#3A4048" stroke-width="1.3"/>` +
+      Array.from({ length: 24 }, (_, i) => `<rect x="${20 + i * 8}" y="56" width="5" height="14" fill="url(#hw-gold)"/>`).join('') +
+      `<rect x="196" y="28" width="10" height="42" rx="3" fill="#C9D2DC"/>` +
+      `<rect x="14" y="92" width="192" height="18" rx="3" fill="#EDEFF2" stroke="#9AA3AD"/>` +
+      [28, 52, 76, 100, 124, 148, 172, 196].map((x) => `<line x1="${x}" y1="95" x2="${x}" y2="107" stroke="#8A94A2" stroke-width="2"/>`).join('');
+    if (!inStudio) s += `<text x="110" y="20" text-anchor="middle" fill="#39404C" font-family="sans-serif" font-size="10" font-weight="800">PCIE X16 SLOT</text>`;
     return { w: W, h: H, svg: s };
   }
 

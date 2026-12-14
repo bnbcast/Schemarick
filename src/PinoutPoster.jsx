@@ -318,14 +318,36 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
     if (isMixedEdgePart) {
       const nat = hardwareNativeSize(c);
       const scaleH = Math.min(230, Math.max(160, nat.h * 1.18));
-      const HW = Math.min(340, Math.max(176, Math.round(scaleH * (nat.w / nat.h))));
-      const HH = Math.max(120, Math.round(HW * nat.h / nat.w));
+      let HW = Math.min(340, Math.max(176, Math.round(scaleH * (nat.w / nat.h))));
+      let HH = Math.max(120, Math.round(HW * nat.h / nat.w));
       const groups = { left: [], right: [], top: [], bottom: [] };
       pinPos.forEach((r) => groups[edgeOf(r)].push(r));
       Object.values(groups).forEach((g) => g.sort((a, b) => a.rx - b.rx || a.ry - b.ry || a.ix - b.ix));
+      // Grow the board so dense sides reach ~17px pin pitch at poster scale (20px pills stacked at
+      // ~11px pitch on ESP32-S3 DevKitC-1). Cap growth ×2.2; two-column stagger (below) covers the rest.
+      {
+        const gaps = [];
+        Object.values(groups).forEach((g) => {
+          const fr = g.map((r) => r.ry / Math.max(1, simH)).sort((a, b) => a - b);
+          for (let i = 1; i < fr.length; i++) if (fr[i] - fr[i - 1] > 0.001) gaps.push(fr[i] - fr[i - 1]);
+        });
+        const minGapF = gaps.length ? Math.min(...gaps) : 0.05;
+        const growF = Math.max(1, Math.min(2.2, (17 / minGapF) / HH));
+        HW = Math.min(340, Math.round(HW * growF));
+        HH = Math.max(120, Math.round(HW * nat.h / nat.w));
+      }
+      const sideStats = {};
+      ['left', 'right'].forEach((side) => {
+        const rows = groups[side].slice().sort((a, b) => a.ry - b.ry || a.ix - b.ix);
+        const fr = rows.map((r) => r.ry / Math.max(1, simH));
+        const avgF = rows.length > 1 ? (fr[fr.length - 1] - fr[0]) / (rows.length - 1) : 1;
+        const stagger = rows.length > 4 && avgF * HH < 17;
+        const effPitch = avgF * HH * (stagger ? 2 : 1);
+        sideStats[side] = { rows, stagger, pillH: Math.max(12, Math.min(20, effPitch * 0.92)), colW: rows.length ? Math.max(...rows.map((r) => r.rowW)) + 10 : 0 };
+      });
       const leaderGap = 30;
-      const LC = groups.left.length ? Math.max(...groups.left.map((r) => r.rowW)) + leaderGap + 14 : 28;
-      const RC = groups.right.length ? Math.max(...groups.right.map((r) => r.rowW)) + leaderGap + 14 : 28;
+      const LC = groups.left.length ? Math.max(...groups.left.map((r) => r.rowW)) + leaderGap + 14 + (sideStats.left.stagger ? sideStats.left.colW : 0) : 28;
+      const RC = groups.right.length ? Math.max(...groups.right.map((r) => r.rowW)) + leaderGap + 14 + (sideStats.right.stagger ? sideStats.right.colW : 0) : 28;
       const topStep = groups.top.length ? Math.max(56, Math.max(...groups.top.map((r) => r.rowW)) + 12) : 0;
       const botStep = groups.bottom.length ? Math.max(56, Math.max(...groups.bottom.map((r) => r.rowW)) + 12) : 0;
       const VW = Math.max(LC + HW + RC, groups.top.length * topStep + 36, groups.bottom.length * botStep + 36);
@@ -338,9 +360,17 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
       // can sit ~8px apart under 20px pills; enforce >=23px tag-centre spacing, grow VH if needed.
       const tagYAdj = new Map();
       ['left', 'right'].forEach((side) => {
-        const srows = groups[side].slice().sort((a, b) => a.ry - b.ry || a.ix - b.ix);
-        const tys = centeredTagYs(srows.map((r) => padFor(r)[1]), 23);
-        srows.forEach((r, i2) => tagYAdj.set(r, tys[i2]));
+        const info = sideStats[side];
+        if (info.stagger) {
+          [0, 1].forEach((par) => {
+            const sub = info.rows.filter((_, i2) => i2 % 2 === par);
+            const tys = centeredTagYs(sub.map((r) => padFor(r)[1]), 23);
+            sub.forEach((r, i2) => tagYAdj.set(r, tys[i2]));
+          });
+        } else {
+          const tys = centeredTagYs(info.rows.map((r) => padFor(r)[1]), Math.max(23, info.pillH + 3));
+          info.rows.forEach((r, i2) => tagYAdj.set(r, tys[i2]));
+        }
       });
       if (tagYAdj.size) { const maxTy = Math.max(...tagYAdj.values()); if (maxTy > VH - 16) VH = Math.ceil(maxTy + 16); }
       // Bottom-edge tags sit on a fixed row below the art; keep them clear of swept side tags (corner collisions).
@@ -383,8 +413,8 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
           <defs dangerouslySetInnerHTML={{ __html: HARDWARE_DEFS }} />
           {sheetChrome(VW, VH)}
           <g filter="url(#hw-shadow)" dangerouslySetInnerHTML={{ __html: lay.svg }} />
-          {groups.left.map((r) => { const [px, py] = padFor(r); return renderHorizontalRow(r, px, py, px - leaderGap - r.rowW, tagYAdj.get(r) != null ? tagYAdj.get(r) : py, 'left'); })}
-          {groups.right.map((r) => { const [px, py] = padFor(r); return renderHorizontalRow(r, px, py, px + leaderGap, tagYAdj.get(r) != null ? tagYAdj.get(r) : py, 'right'); })}
+          {sideStats.left.rows.map((r, i2) => { const [px, py] = padFor(r); const stx = px - leaderGap - r.rowW - (sideStats.left.stagger && i2 % 2 === 1 ? sideStats.left.colW : 0); return renderHorizontalRow(r, px, py, stx, tagYAdj.get(r) != null ? tagYAdj.get(r) : py, 'left', { pillH: sideStats.left.pillH, fs: sideStats.left.pillH * 0.52 }); })}
+          {sideStats.right.rows.map((r, i2) => { const [px, py] = padFor(r); const stx = px + leaderGap + (sideStats.right.stagger && i2 % 2 === 1 ? sideStats.right.colW : 0); return renderHorizontalRow(r, px, py, stx, tagYAdj.get(r) != null ? tagYAdj.get(r) : py, 'right', { pillH: sideStats.right.pillH, fs: sideStats.right.pillH * 0.52 }); })}
           {renderEdgeGroup(groups.top, true)}
           {renderEdgeGroup(groups.bottom, false)}
         </svg>
