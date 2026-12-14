@@ -4205,6 +4205,119 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
+  /* ================= 6c. PHONES & COMPUTERS: PC PARTS ================= */
+  if (beh === 'atx-psu') {
+    // ATX PSU brick: steel box, rear fan grill, spec label, cable bundle into the 24-pin connector (pins y160).
+    const W = 240, H = 170;
+    let s = `<rect x="18" y="14" width="204" height="118" rx="8" fill="#23262D" stroke="#4A505C" stroke-width="1.5"/>` +
+      `<circle cx="74" cy="73" r="34" fill="#15181E" stroke="#3A4048" stroke-width="2"/>` +
+      `<circle cx="74" cy="73" r="34" fill="none" stroke="#454C58" stroke-width="6" stroke-dasharray="3 7"/>` +
+      `<circle cx="74" cy="73" r="9" fill="#2B3038" stroke="#454C58"/>` +
+      `<rect x="126" y="30" width="84" height="34" rx="3" fill="#E8ECF2"/>` +
+      `<text x="134" y="45" fill="#1B2129" font-family="monospace" font-size="9" font-weight="800">ATX12V PSU</text>` +
+      `<text x="134" y="57" fill="#57606C" font-family="monospace" font-size="7">24-PIN · +5VSB</text>` +
+      `<path d="M60 132 C 60 146, 84 152, 110 156" stroke="#E5C33B" stroke-width="5" fill="none"/><path d="M100 132 C 104 148, 128 152, 152 156" stroke="#D9342B" stroke-width="5" fill="none"/><path d="M140 132 C 148 148, 172 152, 196 156" stroke="#2F7DE1" stroke-width="5" fill="none"/><path d="M80 132 C 84 146, 106 151, 132 156" stroke="#17191E" stroke-width="5" fill="none"/>` +
+      `<rect x="14" y="150" width="212" height="18" rx="3" fill="#EDEFF2" stroke="#9AA3AD"/>`;
+    [24, 56, 88, 120, 152, 184, 208, 228].forEach((px) => { s += `<line x1="${px}" y1="153" x2="${px}" y2="165" stroke="#B9C0C9" stroke-width="2.4"/>`; });
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'atx-motherboard') {
+    // ATX board (representative Z790-class): LGA1700 socket, 4 DIMM slots, 2 PCIe x16 slots, ATX24 west, EPS8 NW.
+    const W = 320, H = 256;
+    let s = pcbBoard(W, H, 'hw-pcb-blue', 8);
+    s += hole(10, 10, 3.5) + hole(W - 10, 10, 3.5) + hole(10, H - 10, 3.5) + hole(W - 10, H - 10, 3.5);
+    s += `<rect x="52" y="18" width="76" height="76" rx="4" fill="#C9D2DC" stroke="#8A94A2"/><rect x="62" y="28" width="56" height="56" rx="3" fill="#39404C"/>` +
+      `<text x="90" y="60" text-anchor="middle" fill="#E8EDF2" font-family="monospace" font-size="8" font-weight="800">LGA1700</text>` +
+      `<rect x="52" y="6" width="76" height="8" rx="3" fill="#9AA4B1"/>`;
+    for (let i = 0; i < 4; i++) s += `<rect x="${150 + i * 16}" y="14" width="10" height="150" rx="2" fill="#14171C" stroke="#3A4048"/>`;
+    s += `<rect x="52" y="196" width="220" height="10" rx="2" fill="#14171C" stroke="#3A4048"/><rect x="52" y="222" width="220" height="10" rx="2" fill="#14171C" stroke="#3A4048"/>` +
+      `<rect x="52" y="196" width="30" height="10" fill="#2E6DB4"/>` +
+      `<rect x="6" y="40" width="26" height="96" rx="3" fill="#EDEFF2" stroke="#9AA3AD"/><rect x="10" y="48" width="18" height="80" fill="#D9DEE5"/>` +
+      `<rect x="6" y="12" width="26" height="16" rx="2" fill="#EDEFF2" stroke="#9AA3AD"/>` +
+      `<rect x="296" y="128" width="20" height="24" rx="2" fill="#2F6DB4"/><rect x="296" y="156" width="20" height="24" rx="2" fill="#2F6DB4"/>` +
+      hdr(10, 166, 4, 8, true, 'male') + hdr(10, 206, 6, 8, true, 'male') +
+      `<rect x="140" y="176" width="60" height="7" rx="2" fill="#14171C"/><rect x="140" y="188" width="60" height="7" rx="2" fill="#14171C"/>` +
+      `<rect x="250" y="198" width="58" height="9" rx="2" fill="#14171C" stroke="#3A4048"/>` +
+      icChip(150, 96, 44, 34, 'Z790', '', 3, 'qfn') + smd(60, 120, 13, 6, '#1C1F26') + smd(60, 134, 13, 6, '#C88D48') + smdLed(200, 170, '#30D158', true);
+    if (!inStudio) s += `<text x="160" y="250" text-anchor="middle" fill="#DCEBFF" font-family="sans-serif" font-size="9" font-weight="800">ATX · LGA1700</text>`;
+    return { w: W, h: H, svg: s };
+  }
+
+  if (/ddr[45]-(udimm|sodimm)/.test(slug)) {
+    // DIMM stick: DRAM chips + gold edge fingers; notch position differs by generation (exact offsets per JEDEC).
+    const isSodimm = /sodimm/.test(slug);
+    const W = isSodimm ? 240 : 320, H = isSodimm ? 80 : 96;
+    const fy = H - 18;
+    let s = pcbBoard(W, H, isSodimm ? 'hw-pcb-green' : 'hw-pcb-blue', 4);
+    const nChips = isSodimm ? 4 : 8, cw = isSodimm ? 40 : 28;
+    for (let i = 0; i < nChips; i++) s += `<rect x="${16 + i * (cw + 12)}" y="10" width="${cw}" height="26" rx="2" fill="#14171C" stroke="#3A4048"/>`;
+    const notchX = /ddr5/.test(slug) ? W * 0.52 : W * 0.34;
+    for (let x = 8; x < W - 10; x += 7) { if (Math.abs(x + 3 - notchX) < 9) continue; s += `<rect x="${x}" y="${fy}" width="4" height="12" fill="url(#hw-gold)"/>`; }
+    if (!inStudio) s += `<text x="${W / 2}" y="52" text-anchor="middle" fill="#D8E8D8" font-family="monospace" font-size="9" font-weight="800">${esc(specVal(c, 'device') || '')}</text>`;
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'm2-nvme-2280') {
+    const W = 220, H = 64;
+    let s = pcbBoard(W, H, 'hw-pcb-black', 4);
+    for (let x = 8; x < 160; x += 6) { if (x > 54 && x < 68) continue; s += `<rect x="${x}" y="42" width="4" height="14" fill="url(#hw-gold)"/>`; } /* M-key notch gap */
+    s += `<rect x="78" y="12" width="52" height="26" rx="2" fill="#14171C" stroke="#3A4048"/><rect x="140" y="12" width="52" height="26" rx="2" fill="#14171C" stroke="#3A4048"/>` +
+      `<circle cx="202" cy="18" r="4" fill="none" stroke="#C8CFD9"/>`;
+    if (!inStudio) s += `<text x="140" y="52" text-anchor="middle" fill="#E8EDF2" font-family="monospace" font-size="8" font-weight="800">NVME 2280 · M-KEY</text>`;
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'sata-ssd-25') {
+    const W = 220, H = 190;
+    let s = `<rect x="8" y="8" width="204" height="174" rx="8" fill="url(#hw-metal-h)" stroke="#7C8894" stroke-width="1.4"/>` +
+      `<rect x="20" y="44" width="180" height="52" rx="4" fill="#E8ECF2"/>` +
+      `<text x="110" y="66" text-anchor="middle" fill="#1B2129" font-family="sans-serif" font-size="15" font-weight="800">SATA SSD</text>` +
+      `<text x="110" y="84" text-anchor="middle" fill="#57606C" font-family="monospace" font-size="8">2.5-INCH · 6GB/S</text>` +
+      `<rect x="2" y="14" width="18" height="112" rx="2" fill="#14171C"/><rect x="2" y="128" width="18" height="64" rx="2" fill="#14171C"/>`;
+    for (let i = 0; i < 7; i++) s += `<rect x="4" y="${18 + i * 16}" width="14" height="7" fill="url(#hw-gold)"/>`;
+    for (let i = 0; i < 4; i++) s += `<rect x="4" y="${132 + i * 16}" width="14" height="7" fill="url(#hw-gold)"/>`;
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'gpu-rtx4070') {
+    const W = 300, H = 140;
+    let s = `<rect x="10" y="16" width="256" height="104" rx="8" fill="#1D2129" stroke="#454C58" stroke-width="1.4"/>`;
+    [70, 170].forEach((fx) => {
+      s += `<circle cx="${fx}" cy="68" r="40" fill="#12151B" stroke="#3A4048" stroke-width="2"/>`;
+      for (let i = 0; i < 9; i++) s += `<path d="M${fx} 68 m-6 -4 q26 -16 40 -3 q-16 12 -32 10 z" fill="#2A303A" transform="rotate(${i * 40} ${fx} 68)"/>`;
+      s += `<circle cx="${fx}" cy="68" r="11" fill="#232833" stroke="#454C58"/>`;
+    });
+    s += `<rect x="266" y="16" width="24" height="104" fill="#C8CFD9"/>` +
+      `<rect x="120" y="2" width="64" height="16" rx="2" fill="#14171C" stroke="#3A4048"/>` +
+      `<rect x="40" y="124" width="90" height="12" fill="url(#hw-gold)"/>` +
+      `<rect x="272" y="36" width="16" height="14" fill="#0E1013"/><rect x="272" y="64" width="16" height="14" fill="#0E1013"/><rect x="272" y="92" width="16" height="14" fill="#0E1013"/>`;
+    if (!inStudio) s += `<text x="24" y="32" fill="#DCE4EE" font-family="sans-serif" font-size="10" font-weight="800">RTX 4070</text>`;
+    return { w: W, h: H, svg: s };
+  }
+
+  if (/^cpu-/.test(slug)) {
+    // CPU package: substrate with gold land field peeking around the silver IHS; label from Device/Socket specs.
+    const W = 200, H = 200;
+    let s = pcbBoard(W, H, 'hw-pcb-blue', 10);
+    for (let ry = 0; ry < 12; ry++) for (let rx = 0; rx < 12; rx++) s += `<circle cx="${22 + rx * 14}" cy="${22 + ry * 14}" r="2.2" fill="url(#hw-gold)" opacity=".5"/>`;
+    s += `<rect x="45" y="45" width="110" height="110" rx="8" fill="url(#hw-metal-h)" stroke="#7C8894" stroke-width="1.5"/>` +
+      `<text x="100" y="96" text-anchor="middle" fill="#2A303B" font-family="monospace" font-size="10" font-weight="800">${esc(specVal(c, 'device') || 'CPU')}</text>` +
+      `<text x="100" y="111" text-anchor="middle" fill="#57606C" font-family="monospace" font-size="7.5">${esc(specVal(c, 'socket') || '')}</text>`;
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'case-fan-120') {
+    const W = 160, H = 160;
+    let s = `<rect x="6" y="6" width="148" height="148" rx="14" fill="#1D2129" stroke="#3A4048" stroke-width="1.5"/>` +
+      hole(20, 20, 4) + hole(140, 20, 4) + hole(20, 140, 4) + hole(140, 140, 4);
+    for (let i = 0; i < 9; i++) s += `<path d="M80 80 m-7 -5 q34 -20 52 -4 q-20 15 -42 12 z" fill="#2A303A" stroke="#12151B" transform="rotate(${i * 40} 80 80)"/>`;
+    s += `<circle cx="80" cy="80" r="17" fill="#232833" stroke="#454C58" stroke-width="1.5"/>` +
+      `<rect x="2" y="30" width="12" height="92" rx="3" fill="#14171C"/>` +
+      `<path d="M14 40 L4 40" stroke="#17191E" stroke-width="4"/><path d="M14 64 L4 64" stroke="#E5C33B" stroke-width="4"/><path d="M14 88 L4 88" stroke="#3FA34D" stroke-width="4"/><path d="M14 112 L4 112" stroke="#2F7DE1" stroke-width="4"/>`;
+    return { w: W, h: H, svg: s };
+  }
+
   /* ================= 6. SMART HARDWARE FALLBACK (never a generic circle-box!) ================= */
   // For any remaining variant, render a realistic breakout PCB matching its pin count & family metadata
   const W = 176, H = 136;

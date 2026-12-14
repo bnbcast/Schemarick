@@ -788,6 +788,7 @@ function buildNetsFresh(st) {
           if (inst.slug === 'ams1117-33-module') evalAMS1117(inst, setWork);
           if (beh === 'buck') evalConverter(inst, setWork, false);
           if (beh === 'boost') evalConverter(inst, setWork, true);
+          if (beh === 'atx-psu') evalATXPSU(inst, setWork);
           if (beh === 'pcf8574') evalPCF8574(inst, setWork);
           if (beh === 'io-expander') evalMCP23017(inst, setWork);
           { const effSpi = compDef(inst.slug).c.familySlug || inst.slug; if (effSpi === 'max31855' || effSpi === 'max31865-pt100' || effSpi === 'mcp3008-adc' || effSpi === 'rfid-rc522') evalSpiFrameReset(inst); }
@@ -925,6 +926,19 @@ function buildNetsFresh(st) {
       inst.state.vout = +target.toFixed(2);
       inst.state.duty = +L.clamp(isBoost ? 1 - vin / Math.max(0.01, target) : target / Math.max(0.01, vin), 0, 1).toFixed(3);
       inst.state.powered = true;
+    }
+    /* ATX PSU (ATX12V): the +5VSB standby domain is always live (so a PS_ON→COM jumper on this same
+       instance resolves in the next fixed-point round); main rails drive only while PS_ON# reads low
+       (<1V). Floating PS_ON = standby, exactly like the real internal pull-up. Rail pin ids avoid the
+       phase-0 auto-fix set (5V/3V3/VBUS/GND) so unwired rails honestly float to null when off. */
+    function evalATXPSU(inst, setFn) {
+      setFn(inst.id, 'COM', 0);
+      setFn(inst.id, '+5VSB', 5);
+      const psOn = netVolts(inst.id, 'PS_ON');
+      const on = psOn != null && psOn < 1.0;
+      if (on) { setFn(inst.id, '+12V', 12); setFn(inst.id, '+5V', 5); setFn(inst.id, '+3V3', 3.3); setFn(inst.id, '-12V', -12); setFn(inst.id, 'PWR_OK', 5); }
+      inst.state.on = on; inst.state.powered = on; inst.state.psOnV = psOn;
+      inst.state.v12 = on ? 12 : null; inst.state.v5 = on ? 5 : null; inst.state.v33 = on ? 3.3 : null; inst.state.vsb = 5;
     }
     function evalDynEdges(commitState) {
       const nd = [];
@@ -1240,6 +1254,24 @@ function buildNetsFresh(st) {
         inst.state.powered = pw; inst.state.hasData = hasData;
         inst.state.bright = hasData ? L.clamp((inst.params.brightness != null ? inst.params.brightness : 80) / 100, 0, 1) : 0;
         inst.state.hue = inst.params.hue != null ? inst.params.hue : 200;
+      } else if (beh === 'phone-board' || beh === 'pc-board') {
+        // Gated board (phone logic board, ATX motherboard, GPU, DIMM): powered only when its main
+        // power pin is wired to a DIFFERENT instance at a plausible voltage (distinct-instance check —
+        // auto-fixed rail pin ids read correct volts even as unwired singletons, so volts alone lie).
+        const dwB = (pid) => { const ni = nets.netOf(inst.id, pid); if (ni < 0) return false; const ss = new Set(); nets.list[ni].pins.forEach((pp) => ss.add(String(pp).split(':')[0])); return ss.size > 1; };
+        const pwrPin = beh === 'phone-board' ? 'VBAT' : (inst.params.pwrPin || 'ATX24');
+        const thr = inst.params.pwrMin != null ? +inst.params.pwrMin : (beh === 'phone-board' ? 3.0 : 10.0);
+        const vinB = V(pwrPin);
+        const pwB = dwB(pwrPin) && (dwB('GND') || dwB('VSS') || dwB('FGND')) && vinB != null && vinB >= thr; /* ground return under any of its common names */
+        inst.state.powered = pwB; inst.state.vin = pwB ? +vinB.toFixed(2) : null;
+      } else if (beh === 'pc-fan') {
+        const dwF = (pid) => { const ni = nets.netOf(inst.id, pid); if (ni < 0) return false; const ss = new Set(); nets.list[ni].pins.forEach((pp) => ss.add(String(pp).split(':')[0])); return ss.size > 1; };
+        const v12F = V('P12V');
+        const onF = dwF('P12V') && dwF('FGND') && v12F != null && v12F >= 10;
+        const pwmF = V('PWM');
+        const pctF = onF ? (pwmF != null && dwF('PWM') ? L.clamp(pwmF / 12 * 100, 8, 100) : 100) : 0; // no PWM wire = full speed (real Intel 4-wire behaviour)
+        inst.state.on = onF; inst.state.vin = v12F != null ? +v12F.toFixed(2) : null;
+        inst.state.speedPct = Math.round(pctF); inst.state.rpm = Math.round(pctF * 15); // 1500 rpm class at 100%
       } else if (beh === 'multimeter') {
         // Sink model: reads V(VΩmA)-V(COM) through the 10MOhm dyn edge. Open leads read ~0 (real DMM
         // floats near zero); OFF blanks the LCD; diode mode shows the drop only inside its window.

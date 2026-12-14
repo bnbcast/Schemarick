@@ -1097,6 +1097,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     else if (beh === 'eeprom-24c02') hud = `mem[${Math.trunc(+inst.params.addr || 0) & 255}] = 0x${(inst.state.byte || 0).toString(16).toUpperCase().padStart(2, '0')}${inst.state.writes ? ` · ${inst.state.writes}B written` : ''}`;
     else if (inst.slug === 'mcp3008-adc') hud = !inst.state.poweredSpi ? 'no power' : (inst.state.code == null ? 'no sample' : `CH${inst.state.ch || 0} = ${inst.state.code}/1023`);
     else if (beh === 'rfid') hud = inst.state.poweredDown ? 'power-down' : (!inst.state.antennaOn ? 'antenna off' : (inst.state.uidHex ? 'UID ' + inst.state.uidHex : 'no card'));
+    else if (beh === 'atx-psu') hud = !inst.state.on ? 'standby · +5VSB 5.0V' : '+12V 12.0V · +5V 5.0V · +3.3V 3.3V'; // gated rail state from evalATXPSU, never params
+    else if (beh === 'phone-board' || beh === 'pc-board') hud = !inst.state.powered ? 'no power' : `${(+inst.state.vin).toFixed(1)}V · on`;
+    else if (beh === 'pc-fan') hud = !inst.state.on ? 'fan stopped' : `${Math.round(inst.state.speedPct || 100)}% · ${Math.round(inst.state.rpm || 0)} rpm`;
 
     if (hud || beh === 'led') {
       // beh==='led' always renders the HUD group (hidden when off) so blinking LEDs can update via
