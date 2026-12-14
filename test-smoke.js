@@ -504,6 +504,20 @@ t('studio-sim CK5: short circuit warning', () => {
   assert.match(st.warnings.join(' '), /Short circuit/);
   assert.equal(SIM.voltsOf(st, 'uno', '5V'), null);
 });
+t('studio-sim CK-MULTI: multifile #include "pins.h" inlines project file', () => {
+  const st = SIM.createState();
+  const files = {
+    'main.ino': '#include "pins.h"\nvoid setup(){ pinMode(LED_PIN, OUTPUT); } void loop(){ digitalWrite(LED_PIN, HIGH); delay(20); }',
+    'pins.h': '#pragma once\nconst int LED_PIN = 9;\n'
+  };
+  const uno = SIM.newInstance(st, 'arduino-uno', 40, 70, { mode: 'sketch', files, mainFile: 'main.ino', sketchSource: '' }, 'uno', 0);
+  const r1 = SIM.newInstance(st, 'resistor', 300, 60, { ohms: 220 }, 'r1', 0);
+  const led = SIM.newInstance(st, 'led-5mm', 420, 50, { vf: 2.0 }, 'led1', 0);
+  simWire(st, uno, 'D9', r1, '1'); simWire(st, r1, '2', led, 'A'); simWire(st, led, 'K', uno, 'GND');
+  for (let i = 0; i < 4; i++) SIM.tick(st, true, {});
+  assert.ok(!st.sketchError, 'no sketch error: ' + (st.sketchError || ''));
+  assert.ok((led.state.brightness || 0) > 0.1, 'LED lit via header-defined pin, got ' + led.state.brightness);
+});
 t('studio-sim CK3: 7805 cascade resolves same-tick (CH fixed-point)', () => {
   const st = SIM.createState();
   const uno = SIM.newInstance(st, 'arduino-uno', 30, 60, {}, 'uno', 0);

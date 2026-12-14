@@ -1053,7 +1053,7 @@ function buildNetsFresh(st) {
         if (mode === 'sketch') {
           st._sketchCtx = { inst, setFixed2, netVolts: (iid, pin) => phase2Volts(iid, pin), rail };
           try {
-            const srcNow = inst.params.sketchSource || '';
+            const srcNow = inst.params.files && SK.combinedSource ? SK.combinedSource(inst.params.mainFile || 'main.ino', inst.params.files).code : (inst.params.sketchSource || ''); // multifile: inlined project files (quoted #includes)
             let createdNow = false;
             if (!st.sketchStopped && (!st._runner || st._runnerSrc !== srcNow)) {
               inst._sketchOut = {}; // new sketch: clear latched pin outputs (setup() re-writes them)

@@ -212,7 +212,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const S = useRef({
     instances: [], wires: [], selected: null, selIds: new Set(), selWire: null, pendingPin: null, pendingWaypoints: [], // selIds = multi-selection set (selected mirrors it when size===1)
     running: false, simMs: 0, serial: [], plot: [], counter: 0, autoscroll: true,
-    timer: null, code: '', codeTitle: '', warnings: [], presetId: '', short: false,
+    timer: null, code: '', codeTitle: '', warnings: [], presetId: '', short: false, files: {}, activeFile: 'main.ino', mainFile: 'main.ino',
     nets: null, _topoVer: 0, _netsVer: -1, mouseXY: null, cam: { x: 0, y: 0, k: 1 }, snap: true, toolMode: 'select'
   });
   const svgRef = useRef(null);
@@ -326,6 +326,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [ctxMenu, setCtxMenu] = useState(null);
   const [plotPaused, setPlotPaused] = useState(false);
   const plotPausedRef = useRef(false);
+  const clipRef = useRef(null); // parts clipboard {items:[{slug,x,y,rot,scale,params,k}], wires:[{ai,bi,aPin,bPin,color,waypoints}], w,h}
+  const pasteCountRef = useRef(0);
+  const scaleSnapRef = useRef(null); // pre-drag snapshot for one undo entry per resize gesture/key burst
   const showLabelsRef = useRef(true);
   const simSpeedRef = useRef(1);
   const [tutorStep, setTutorStep] = useState(0);
@@ -337,6 +340,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [sketchErr, setSketchErr] = useState('');
   const [serialDraft, setSerialDraft] = useState(''); // controlled serial send box: drafts survive tab switches
   const [libView, setLibView] = useState(null);
+  const [activeFile, setActiveFileState] = useState('main.ino'); // multifile sketch: mirrors S.current.activeFile for tab UI
   /* Ctrl/Cmd+click a library name in the editor → view its in-app source (batch 38). Resolves
      #include lines, library types/globals, declared object variables, and member calls (obj.method). */
   function libWordAt(text, pos) {
@@ -366,6 +370,19 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     return null;
   }
   function openLibraryAt(text, pos) {
+    /* Ctrl+click a quoted project include → open that file (VSCode Go-to-Definition). */
+    try {
+      const ls = text.lastIndexOf('\n', Math.max(0, pos - 1)) + 1;
+      const le = text.indexOf('\n', pos) < 0 ? text.length : text.indexOf('\n', pos);
+      const line = text.slice(ls, le);
+      const q = line.match(/#\s*include\s*"([^"]+)"/);
+      if (q && pos >= ls + line.indexOf(q[1]) && pos <= ls + line.indexOf(q[1]) + q[1].length + 1) {
+        const files = (typeof projectFiles === 'function') ? projectFiles() : (S.current.files || {});
+        if (files[q[1]] != null) { switchActiveFile(q[1]); return true; }
+        onToast('Project file "' + q[1] + '" not found — add it with + File.');
+        return true;
+      }
+    } catch (e) {}
     const lib = resolveLibraryAt(text, pos);
     if (!lib || !SK.librarySource) return false;
     const info = SK.librarySource(lib);
@@ -482,10 +499,17 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const r = idx - leftCount;
     return [def.w, (r + 1) * def.h / (def.pins.length - leftCount + 1)];
   }
+  function instScale(inst) {
+    if (!inst || inst.slug === 'breadboard-830') return 1; // breadboard geometry is hole-anchored — never scaled
+    const s = +inst.scale;
+    return isFinite(s) ? L.clamp(s, 0.4, 2.5) : 1;
+  }
   function effDims(inst) {
     const d = compDef(inst.slug), rot = (inst.rot || 0) % 360;
     const swapped = rot === 90 || rot === 270;
-    return { w: swapped ? d.h : d.w, h: swapped ? d.w : d.h, dw: d.w, dh: d.h };
+    const s = instScale(inst);
+    const rawW = swapped ? d.h : d.w, rawH = swapped ? d.w : d.h;
+    return { w: rawW * s, h: rawH * s, dw: d.w * s, dh: d.h * s, dw0: d.w, dh0: d.h, s };
   }
   function pinPosOf(inst, pinId) {
     const def = compDef(inst.slug);
@@ -494,15 +518,16 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       const p = hole && L.bbHolePos(hole);
       if (p) return [inst.x + p[0], inst.y + p[1]];
     }
-    const { dw, dh, w, h } = effDims(inst);
+    const { dw0, dh0, w, h, s } = effDims(inst);
     const [px, py] = pinLocal(def, pinId);
-    const dx = px - dw / 2, dy = py - dh / 2, rot = (inst.rot || 0) % 360;
+    const dx = (px - dw0 / 2) * s, dy = (py - dh0 / 2) * s, rot = (inst.rot || 0) % 360;
     const [rx, ry] = rot === 90 ? [-dy, dx] : rot === 180 ? [-dx, -dy] : rot === 270 ? [dy, -dx] : [dx, dy];
     return [inst.x + w / 2 + rx, inst.y + h / 2 + ry];
   }
   function compTransform(inst) {
-    const { w, h, dw, dh } = effDims(inst);
-    return `translate(${inst.x + w / 2} ${inst.y + h / 2}) rotate(${inst.rot || 0}) translate(${-dw / 2} ${-dh / 2})`;
+    const { w, h, dw0, dh0, s } = effDims(inst);
+    const sc = s !== 1 ? ` scale(${s.toFixed(3)})` : '';
+    return `translate(${(inst.x + w / 2).toFixed(1)} ${(inst.y + h / 2).toFixed(1)}) rotate(${inst.rot || 0})${sc} translate(${-dw0 / 2} ${-dh0 / 2})`;
   }
   function instById(id) { return S.current.instances.find((i) => i.id === id); }
   function rotateInstance(id, dir) {
@@ -515,6 +540,38 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     inst.x = L.clamp(Math.round(cx - n.w / 2), WORLD_MIN_X, WORLD_MAX_X);
     inst.y = L.clamp(Math.round(cy - n.h / 2), WORLD_MIN_Y, WORLD_MAX_Y);
     tick(false); onToast('Rotated to ' + inst.rot + '°');
+  }
+  /* Resize: per-instance uniform scale about its centre (pins/hit-box/minimap all derive from
+     effDims, so wires stay glued). Breadboard excluded (hole-anchored). opts.snap = pre-gesture
+     snapshot to push as the single undo entry; opts.quiet suppresses toast (slider drags). */
+  function setInstanceScale(inst, newScale, opts) {
+    if (!inst || inst.slug === 'breadboard-830') return false;
+    const o = opts || {};
+    const target = Math.round(L.clamp(+newScale || 1, 0.4, 2.5) * 100) / 100;
+    const cur = instScale(inst);
+    if (Math.abs(target - cur) < 0.005) return false;
+    if (o.snap) pushUndo(o.snap);
+    else if (!o.noUndo) pushUndo();
+    const before = effDims(inst), cx = inst.x + before.w / 2, cy = inst.y + before.h / 2;
+    inst.scale = target === 1 ? undefined : target;
+    const after = effDims(inst);
+    inst.x = L.clamp(Math.round(cx - after.w / 2), WORLD_MIN_X, WORLD_MAX_X);
+    inst.y = L.clamp(Math.round(cy - after.h / 2), WORLD_MIN_Y, WORLD_MAX_Y);
+    if (!o.quiet) onToast('Size ' + Math.round(target * 100) + '%');
+    tick(false);
+    return true;
+  }
+  function scaleSelection(factor) {
+    const st = S.current;
+    const ids = (st.selIds && st.selIds.size) ? [...st.selIds] : (st.selected ? [st.selected] : []);
+    const targets = ids.map(instById).filter((i) => i && i.slug !== 'breadboard-830');
+    if (!targets.length) { onToast('Select a part to resize.'); return; }
+    if (!scaleSnapRef.current) scaleSnapRef.current = snapshotCircuit();
+    targets.forEach((i) => setInstanceScale(i, instScale(i) * factor, { noUndo: true, quiet: true }));
+    setBump((b) => b + 1);
+  }
+  function commitScaleGesture() {
+    if (scaleSnapRef.current) { pushUndo(scaleSnapRef.current); scaleSnapRef.current = null; }
   }
 
   /* ---------- tutor step verification ---------- */
@@ -601,7 +658,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     else setBump((b) => b + 1);
   }
 
-  function newInstance(slug, x, y, params, k, rot) {
+  function newInstance(slug, x, y, params, k, rot, scale) {
     const def = compDef(slug);
     if (!def) return null;
     S.current.counter += 1;
@@ -611,7 +668,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (def.c.params) Object.keys(def.c.params).forEach((key) => { p[key] = def.c.params[key]; });
     (def.c.sim.controls || []).forEach((ctl) => { if (p[ctl.id] == null) p[ctl.id] = ctl.def; });
     if (params) Object.keys(params).forEach((key) => { p[key] = params[key]; });
+    const sc = (typeof scale === 'number' && isFinite(scale)) ? L.clamp(scale, 0.4, 2.5) : 1;
     const inst = { id: 'i' + S.current.counter, k: k || ('part' + S.current.counter), slug, x, y, rot: [0, 90, 180, 270].includes(rot) ? rot : 0, params: p, state: {} };
+    if (sc !== 1 && slug !== 'breadboard-830') inst.scale = Math.round(sc * 100) / 100;
     S.current.instances.push(inst); SIM.invalidateTopology(S.current);
     return inst;
   }
@@ -621,7 +680,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     st.serial = []; st._serDirty = false; st.plot = []; st.simMs = 0; st.presetId = preset.id; st.short = false;
     st._runner = null; st._runnerSrc = undefined; st._sketchErrShown = false; st._serBuf = ''; st.sketchStopped = false; st._sketchT0 = 0; st._prevPinVolts = null;
     const idmap = {};
-    preset.build.forEach((b) => { const inst = newInstance(b.slug, b.x, b.y, b.params, b.k, b.rot || 0); if (inst) idmap[b.k] = inst.id; });
+    preset.build.forEach((b) => { const inst = newInstance(b.slug, b.x, b.y, b.params, b.k, b.rot || 0, b.scale); if (inst) idmap[b.k] = inst.id; });
     let tutorStrip = null;
     if (tutor && LEARN) {
       const tc = (concept && LEARN.byId(concept)) || LEARN.forPreset(preset.id);
@@ -641,9 +700,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     });
     let savedSketch = null;
     try { savedSketch = localStorage.getItem('schemarick:sketch:' + preset.id); } catch (e) {}
-    st.code = savedSketch || preset.code;
+    resetProject(savedSketch || preset.code);
     st.codeTitle = 'main.ino — ' + preset.title + (savedSketch ? ' (saved)' : '');
-    setCode(st.code); setCodeTitle(st.codeTitle); setSketchErr(''); resetCodeHist();
+    setCodeTitle(st.codeTitle); setSketchErr(''); resetCodeHist();
     setSelectedId(null);
     fitView(50, false);
     markLoaded();
@@ -675,7 +734,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const byK = Object.create(null); let skipped = 0;
     data.instances.forEach((it) => {
       if (!it || !bySlug.has(it.slug) || !isFinite(it.x) || !isFinite(it.y)) { skipped++; return; }
-      const inst = newInstance(it.slug, L.clamp(+it.x, WORLD_MIN_X, WORLD_MAX_X), L.clamp(+it.y, WORLD_MIN_Y, WORLD_MAX_Y), sanitizeParams(it.params), (typeof it.k === 'string' && it.k && !byK[it.k]) ? it.k : undefined, it.slug === 'breadboard-830' ? 0 : (it.rot || 0));
+      const inst = newInstance(it.slug, L.clamp(+it.x, WORLD_MIN_X, WORLD_MAX_X), L.clamp(+it.y, WORLD_MIN_Y, WORLD_MAX_Y), sanitizeParams(it.params), (typeof it.k === 'string' && it.k && !byK[it.k]) ? it.k : undefined, it.slug === 'breadboard-830' ? 0 : (it.rot || 0), it.slug === 'breadboard-830' ? 1 : (isFinite(+it.scale) ? +it.scale : 1));
       if (inst) byK[inst.k] = inst.id;
     });
     (data.wires || []).forEach((w, wi) => {
@@ -697,30 +756,84 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     });
     let restoredSketch = null;
     try { restoredSketch = localStorage.getItem('schemarick:sketch:custom'); } catch (e) {}
-    st.code = (typeof data.code === 'string' && data.code) ? data.code : (restoredSketch || CODE_BY_MODE.blink);
+    const importedFiles = sanitizeFiles(data.files);
+    const mainCode = (typeof data.code === 'string' && data.code) ? data.code : (importedFiles['main.ino'] || restoredSketch || CODE_BY_MODE.blink);
+    resetProject(mainCode, importedFiles);
+    if (Object.keys(importedFiles).length > 1) {
+      st.instances.forEach((i) => { if (compDef(i.slug).c.sim.behavior === 'controller') { i.params.files = Object.assign({}, st.files); i.params.mainFile = 'main.ino'; } });
+    }
     st.codeTitle = 'main.ino — ' + sourceLabel;
     st.presetId = '';
-    setCode(st.code); setCodeTitle(st.codeTitle); resetCodeHist();
+    setCodeTitle(st.codeTitle); resetCodeHist();
     setSelectedId(null);
     fitView(50, false);
     markLoaded();
     if (skipped) onToast('Imported with ' + skipped + ' invalid part(s) skipped.');
     return true;
   }
+  /* ---------- multifile project helpers ---------- */
+  function projectFiles(base) {
+    const st = S.current;
+    const files = Object.assign({}, st.files || {});
+    const act = st.activeFile || 'main.ino';
+    files[act] = typeof st.code === 'string' ? st.code : (files[act] || '');
+    if (base) Object.assign(files, base);
+    return files;
+  }
+  function resetProject(mainCode, extraFiles) {
+    const st = S.current;
+    st.files = Object.assign({ 'main.ino': mainCode || '' }, extraFiles || {});
+    st.activeFile = 'main.ino'; st.mainFile = 'main.ino';
+    setActiveFileState('main.ino');
+    st.code = st.files['main.ino'];
+    setCode(st.code);
+  }
+  function switchActiveFile(name) {
+    const st = S.current;
+    if (!name || name === st.activeFile) return;
+    st.files = projectFiles();
+    st.activeFile = name;
+    const content = st.files[name] != null ? st.files[name] : '';
+    st.code = content; st.codeTitle = name + ' — Schemarick sketch';
+    setActiveFileState(name); setCode(content); setCodeTitle(st.codeTitle); resetCodeHist(); setSketchErr('');
+    markDirty();
+  }
+  function combinedSketch() {
+    const st = S.current;
+    const files = projectFiles();
+    st.files = files;
+    if (SK.combinedSource) return SK.combinedSource(st.mainFile || 'main.ino', files);
+    return { code: files[st.mainFile || 'main.ino'] || st.code || '', missing: [] };
+  }
+  function sanitizeFiles(raw) {
+    const out = {};
+    if (!raw || typeof raw !== 'object') return out;
+    Object.keys(raw).slice(0, 12).forEach((name) => {
+      if (!/^[A-Za-z0-9_.-]+\.(ino|h|hpp|cpp|c|txt)$/.test(name)) return;
+      const v = raw[name];
+      if (typeof v === 'string' && v.length <= 100000) out[name] = v;
+    });
+    return out;
+  }
   function serializeCircuit() {
     const st = S.current;
+    const files = projectFiles();
+    const mainCode = files[st.mainFile || 'main.ino'] != null ? files[st.mainFile || 'main.ino'] : st.code;
     return {
       schema: 'schemarick/circuit', version: 2,
       instances: st.instances.map((i) => {
         const isSketchCtrl = compDef(i.slug) && compDef(i.slug).c.sim.behavior === 'controller' && i.params.mode === 'sketch';
-        return { k: i.k, slug: i.slug, x: i.x, y: i.y, rot: i.rot || 0, params: isSketchCtrl ? Object.assign({}, i.params, { sketchSource: st.code }) : i.params };
+        const params = isSketchCtrl ? Object.assign({}, i.params, { sketchSource: mainCode }) : i.params;
+        if (isSketchCtrl) delete params.files; // project files ride top-level (sanitizeParams would drop the object)
+        return { k: i.k, slug: i.slug, x: i.x, y: i.y, rot: i.rot || 0, ...(instScale(i) !== 1 ? { scale: instScale(i) } : null), params };
       }),
       wires: st.wires.map((w) => {
         const out = { a: { k: (instById(w.a.inst) || {}).k, pin: w.a.pin }, b: { k: (instById(w.b.inst) || {}).k, pin: w.b.pin }, color: w.color };
         if (w.waypoints && w.waypoints.length) out.waypoints = w.waypoints.map((p) => [Math.round(p[0]), Math.round(p[1])]);
         return out;
       }),
-      code: st.code
+      code: mainCode,
+      ...(Object.keys(files).length > 1 ? { files } : null)
     };
   }
 
@@ -785,7 +898,16 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const ctrl = S.current.instances.find((i) => compDef(i.slug).c.sim.behavior === 'controller');
     if (!ctrl) { onToast('Add a microcontroller (Uno / ESP32 / Pico…) to the canvas first.'); return; }
     S.current._sketchCtx = { inst: ctrl, setFixed2: () => {}, netVolts: () => null, rail: ctrl._rail || ROLE_RAIL[ctrl.slug] || ROLE_RAIL[((compDef(ctrl.slug) || {}).c || {}).familySlug] || 5 };
-    try { const r = SK.createRunner(code, SIM.sketchApi(S.current, ctrl, studioHooks())); r.compile(); }
+    const combined = combinedSketch();
+    if (combined.missing && combined.missing.length) {
+      S.current._runner = null; S.current._runnerSrc = undefined; S.current.sketchStopped = true;
+      setExecDom(0); stopSim();
+      setSketchErr('Missing project file: ' + combined.missing.join(', ') + ' — add it with “+ File” in the Code tab (quoted #include "..." refers to project files).');
+      setRightOpen(true); setRightTab('code');
+      onToast('Missing project file — see the Code tab.');
+      return;
+    }
+    try { const r = SK.createRunner(combined.code, SIM.sketchApi(S.current, ctrl, studioHooks())); r.compile(); }
     catch (e) {
       /* Halt coherently: a failed compile must not leave the PREVIOUS sketch running
          under the error banner (was the 'weird' stale-output behavior). */
@@ -797,10 +919,12 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       return;
     }
     setSketchErr('');
-    ctrl.params.mode = 'sketch'; ctrl.params.sketchSource = code;
-    S.current._runner = null; S.current._runnerSrc = undefined; S.current._sketchErrShown = false; S.current._serBuf = ''; S.current._serialIn = ''; S.current.code = code; S.current.sketchStopped = false; S.current._sketchT0 = S.current.simMs;
+    ctrl.params.mode = 'sketch'; ctrl.params.sketchSource = combined.code;
+    if (Object.keys(S.current.files || {}).length > 1) { ctrl.params.files = Object.assign({}, S.current.files); ctrl.params.mainFile = S.current.mainFile || 'main.ino'; }
+    else { delete ctrl.params.files; ctrl.params.mainFile = 'main.ino'; }
+    S.current._runner = null; S.current._runnerSrc = undefined; S.current._sketchErrShown = false; S.current._serBuf = ''; S.current._serialIn = ''; S.current.sketchStopped = false; S.current._sketchT0 = S.current.simMs;
     ctrl._pinModes = {}; markDirty();
-    try { localStorage.setItem('schemarick:sketch:' + (S.current.presetId || 'custom'), code); } catch (e) {}
+    try { localStorage.setItem('schemarick:sketch:' + (S.current.presetId || 'custom'), (S.current.files || {})[S.current.mainFile || 'main.ino'] || combined.code); } catch (e) {}
     selectInstance(ctrl.id);
     tick(false);
     if (!S.current.running) startSim();
@@ -1984,6 +2108,13 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'a') { e.preventDefault(); setSelection(S.current.instances.map((i) => i.id)); return; } // select all parts (typing guard above keeps editor Ctrl+A native)
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'c') { e.preventDefault(); copySelection(); return; }
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'x') { e.preventDefault(); cutSelection(); return; }
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'v') { e.preventDefault(); pasteClipboard(); return; }
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicateSelection(); return; } // VSCode-style duplicate line/part
+      if (e.key === '[') { scaleSelection(0.9); return; }
+      if (e.key === ']') { scaleSelection(1 / 0.9); return; }
+      if (e.key === 'Escape' && scaleSnapRef.current) { scaleSnapRef.current = null; }
       if (e.key === 'v' || e.key === 'V') { switchTool('select'); return; }
       if (e.key === 'h' || e.key === 'H') { switchTool('pan'); return; }
       if (e.key === 'b' || e.key === 'B') { switchTool(S.current.toolMode === 'hole' ? 'select' : 'hole'); return; }
@@ -2013,7 +2144,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         deleteInstanceById(st.selected);
       }
     };
-    const onKeyUp = (e) => { if (e.code === 'Space') { spaceRef.current = false; if (svgRef.current) svgRef.current.classList.remove('space-pan'); } };
+    const onKeyUp = (e) => { if (e.code === 'Space') { spaceRef.current = false; if (svgRef.current) svgRef.current.classList.remove('space-pan'); } if (e.key === '[' || e.key === ']') commitScaleGesture(); };
     const onBlur = () => { spaceRef.current = false; if (svgRef.current) { svgRef.current.classList.remove('space-pan'); delete svgRef.current.dataset.drag; } if (longPressRef.current) { clearTimeout(longPressRef.current.timer); longPressRef.current = null; } pointersRef.current.clear(); pinchRef.current = null; panRef.current = null; dragRef.current = null; cpDragRef.current = null; selRectRef.current = null; hideSelRect(); setCtxMenu(null); };
     const onWinPointerEnd = (e) => { pointersRef.current.delete(e.pointerId); if (mmDragRef.current === e.pointerId) mmDragRef.current = null; };
     document.addEventListener('keydown', onKey);
@@ -2140,8 +2271,72 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   function duplicateInstanceById(id) {
     const inst = instById(id); if (!inst) return;
     pushUndo();
-    const copy = newInstance(inst.slug, inst.x + 36, inst.y + 36, JSON.parse(JSON.stringify(inst.params)), inst.k + '_' + S.current.counter, inst.rot || 0);
+    const copy = newInstance(inst.slug, inst.x + 36, inst.y + 36, JSON.parse(JSON.stringify(inst.params)), inst.k + '_' + S.current.counter, inst.rot || 0, instScale(inst));
     if (copy) { selectInstance(copy.id); tick(false); onToast('Duplicated ' + inst.k + '.'); }
+  }
+  /* ---------- parts clipboard (Ctrl/Cmd+C/X/V/D) ---------- */
+  function selectedIdList() {
+    const st = S.current;
+    if (st.selIds && st.selIds.size) return [...st.selIds].filter((id) => instById(id));
+    return st.selected && instById(st.selected) ? [st.selected] : [];
+  }
+  function copySelection(silent) {
+    const st = S.current;
+    const ids = selectedIdList();
+    if (!ids.length) { if (!silent) onToast('Select a part to copy (click it, or Shift-drag a box).'); return null; }
+    const idSet = new Set(ids);
+    const idxOf = {};
+    const items = ids.map((id, ix) => {
+      const i = instById(id); idxOf[id] = ix;
+      return { slug: i.slug, x: i.x, y: i.y, rot: i.rot || 0, scale: instScale(i), params: JSON.parse(JSON.stringify(i.params || {})), k: i.k };
+    });
+    const wires = [];
+    st.wires.forEach((w) => {
+      if (idSet.has(w.a.inst) && idSet.has(w.b.inst)) wires.push({ ai: idxOf[w.a.inst], aPin: w.a.pin, bi: idxOf[w.b.inst], bPin: w.b.pin, color: w.color, waypoints: w.waypoints ? w.waypoints.map((p) => [p[0], p[1]]) : undefined });
+    });
+    const xs = items.map((i) => i.x), ys = items.map((i) => i.y);
+    clipRef.current = { items, wires, minX: Math.min.apply(null, xs), minY: Math.min.apply(null, ys) };
+    pasteCountRef.current = 0;
+    if (!silent) onToast('Copied ' + items.length + ' part' + (items.length === 1 ? '' : 's') + (wires.length ? ' + ' + wires.length + ' wire' + (wires.length === 1 ? '' : 's') : '') + ' — Ctrl+V to paste.');
+    return clipRef.current;
+  }
+  function pasteClipboard() {
+    const clip = clipRef.current;
+    if (!clip || !clip.items.length) { onToast('Clipboard empty — copy a part first (Ctrl+C).'); return; }
+    const st = S.current;
+    pasteCountRef.current += 1;
+    const off = 28 + 18 * (pasteCountRef.current - 1);
+    pushUndo();
+    const idMap = {};
+    const newIds = [];
+    clip.items.forEach((it, ix) => {
+      const inst = newInstance(it.slug, L.clamp(Math.round(it.x + off), WORLD_MIN_X, WORLD_MAX_X), L.clamp(Math.round(it.y + off), WORLD_MIN_Y, WORLD_MAX_Y), JSON.parse(JSON.stringify(it.params || {})), it.k + '_c' + pasteCountRef.current + '_' + ix, it.rot || 0, it.scale || 1);
+      if (inst) { idMap[ix] = inst.id; newIds.push(inst.id); }
+    });
+    let wired = 0;
+    (clip.wires || []).forEach((cw) => {
+      if (!idMap[cw.ai] || !idMap[cw.bi]) return;
+      const w = { a: { inst: idMap[cw.ai], pin: cw.aPin }, b: { inst: idMap[cw.bi], pin: cw.bPin }, color: cw.color || '#30D158' };
+      if (cw.waypoints && cw.waypoints.length) w.waypoints = cw.waypoints.map((p) => [Math.round(p[0] + off), Math.round(p[1] + off)]);
+      st.wires.push(w); wired++;
+    });
+    SIM.invalidateTopology(st);
+    if (newIds.length) setSelection(newIds);
+    tick(false); setBump((b) => b + 1);
+    onToast('Pasted ' + newIds.length + ' part' + (newIds.length === 1 ? '' : 's') + (wired ? ' + ' + wired + ' wire' + (wired === 1 ? '' : 's') : '') + '.');
+  }
+  function cutSelection() {
+    const ids = selectedIdList();
+    if (!ids.length) { onToast('Select a part to cut.'); return; }
+    if (!copySelection(true)) return;
+    deleteInstances(ids); // deleteInstances pushes the single undo snapshot for the cut itself
+    onToast('Cut — Ctrl+V to paste.');
+  }
+  function duplicateSelection() {
+    const ids = selectedIdList();
+    if (!ids.length) { if (selInst) duplicateInstanceById(selInst.id); else onToast('Select a part to duplicate.'); return; }
+    if (!copySelection(true)) return;
+    pasteClipboard();
   }
   function disconnectPartWires(id) {
     const st = S.current;
@@ -2666,9 +2861,10 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     tick(false); onToast('Part deleted — ⌘Z to undo.');
   }
   function duplicateSelectedPart() {
+    if (selectedIdList().length > 1 || (selInst && S.current.wires.some((w) => w.a.inst === selInst.id || w.b.inst === selInst.id))) { duplicateSelection(); return; }
     if (!selInst) return;
     pushUndo();
-    const copy = newInstance(selInst.slug, selInst.x + 36, selInst.y + 36, JSON.parse(JSON.stringify(selInst.params)), selInst.k + '_' + S.current.counter, selInst.rot || 0);
+    const copy = newInstance(selInst.slug, selInst.x + 36, selInst.y + 36, JSON.parse(JSON.stringify(selInst.params)), selInst.k + '_' + S.current.counter, selInst.rot || 0, instScale(selInst));
     if (copy) { selectInstance(copy.id); tick(false); onToast('Duplicated ' + selInst.k + '.'); }
   }
   function deleteSelectedWire() {
@@ -2743,7 +2939,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                   S.current.sketchStopped = false;
                   S.current._runner = null; S.current._runnerSrc = undefined; S.current._serBuf = ''; S.current._sketchT0 = S.current.simMs;
                   selInst._pinModes = {};
-                  if (e.target.value === 'sketch') selInst.params.sketchSource = S.current.code || code;
+                  if (e.target.value === 'sketch') { const cb = combinedSketch(); selInst.params.sketchSource = cb.code; if (Object.keys(S.current.files || {}).length > 1) { selInst.params.files = Object.assign({}, S.current.files); selInst.params.mainFile = S.current.mainFile || 'main.ino'; } }
                   const nc = CODE_BY_MODE[e.target.value] || code;
                   S.current.code = nc; S.current.codeTitle = 'main.ino — ' + e.target.value;
                   setCode(nc); setCodeTitle(S.current.codeTitle);
@@ -2804,9 +3000,25 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 return (<div className="ctl-row" key={f.id}><div className="ctl-head"><label>{f.label}</label><output aria-live="polite">{f.fmt(v)}</output><input className="txt-in ctl-num" aria-label={f.label + ' value'} title="Type a value (e.g. 100u, 4k7) and press Enter" key={String(v)} defaultValue={f.fmt(v)} onBlur={(e) => commitExtra(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { commitExtra(e.target.value); e.currentTarget.blur(); } }} /></div></div>); })}
             <div className="insp-btn-row">
               <button className="btn btn-sm" onClick={() => rotateInstance(selInst.id, 1)}><Icon name="rotate" size={13} /> Rotate</button>
-              <button className="btn btn-sm" onClick={duplicateSelectedPart}><Icon name="copy" size={13} /> Duplicate</button>
+              <button className="btn btn-sm" onClick={duplicateSelectedPart} title="Duplicate (Ctrl+D)"><Icon name="copy" size={13} /> Duplicate</button>
+              <button className="btn btn-sm" onClick={() => copySelection()} title="Copy (Ctrl+C)"><Icon name="copy" size={13} /> Copy</button>
               <button className="btn btn-sm btn-danger" onClick={deleteSelectedPart}><Icon name="trash" size={13} /> Delete</button>
             </div>
+            {selInst.slug !== 'breadboard-830' && (
+              <div className="ctl-row" style={{ marginTop: 8 }}>
+                <div className="ctl-head"><label>Size</label><output aria-live="polite">{Math.round(instScale(selInst) * 100)}%</output></div>
+                <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                  <button type="button" className="btn btn-sm" title="Smaller ([)" onClick={() => { if (!scaleSnapRef.current) scaleSnapRef.current = snapshotCircuit(); setInstanceScale(selInst, instScale(selInst) * 0.85, { noUndo: true, quiet: true }); commitScaleGesture(); setBump((b) => b + 1); }}>−</button>
+                  <input type="range" aria-label="Part size" min={40} max={250} step={1} value={Math.round(instScale(selInst) * 100)} style={{ flex: 1, '--fill': ((instScale(selInst) * 100 - 40) / 210 * 100) + '%' }}
+                    onPointerDown={() => { if (!scaleSnapRef.current) scaleSnapRef.current = snapshotCircuit(); }}
+                    onChange={(e) => { setInstanceScale(selInst, parseFloat(e.target.value) / 100, { noUndo: true, quiet: true }); paintDynamic(); }}
+                    onPointerUp={commitScaleGesture} onPointerCancel={commitScaleGesture} onKeyUp={commitScaleGesture} onBlur={commitScaleGesture} />
+                  <button type="button" className="btn btn-sm" title="Larger (])" onClick={() => { if (!scaleSnapRef.current) scaleSnapRef.current = snapshotCircuit(); setInstanceScale(selInst, instScale(selInst) * 1.18, { noUndo: true, quiet: true }); commitScaleGesture(); setBump((b) => b + 1); }}>+</button>
+                  <button type="button" className="btn btn-sm" title="Reset size to 100%" onClick={() => { if (!scaleSnapRef.current) scaleSnapRef.current = snapshotCircuit(); setInstanceScale(selInst, 1, { noUndo: true, quiet: true }); commitScaleGesture(); setBump((b) => b + 1); }}>100%</button>
+                </div>
+                <p className="small muted" style={{ margin: '4px 0 0' }}>Resize keeps the centre fixed; wires follow the pins. Keys: [ ] · Copy/Cut/Paste: Ctrl+C/X/V · Duplicate: Ctrl+D</p>
+              </div>
+            )}
           </div>
           {selInst.slug === 'breadboard-830' && (
             <div className="mac-insp-card">
@@ -2898,18 +3110,57 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         <button className="btn btn-sm" onClick={stopSketch}><Icon name="stop" size={12} /> Stop</button>
         <select aria-label="Sketch template" value="" onChange={(e) => {
           const t = SKETCH_TEMPLATES.find((x) => x.id === e.target.value);
-          if (t) { setCode(t.code); S.current.code = t.code; resetCodeHist(); setSketchErr(''); onToast('Loaded template: ' + t.name); }
+          if (t) { resetProject(t.code); S.current.codeTitle = 'main.ino — ' + t.name; setCodeTitle(S.current.codeTitle); resetCodeHist(); setSketchErr(''); onToast('Loaded template: ' + t.name); }
         }}>
           <option value="" disabled>Templates…</option>
           {SKETCH_TEMPLATES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
         </select>
-        <button className="btn btn-sm" title="Copy sketch" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(S.current.code || code).then(() => onToast('Sketch copied.')); }}><Icon name="copy" size={13} /> Copy</button>
-        <button className="btn btn-sm" title="Download .ino" onClick={() => download('main.ino', S.current.code || code, 'text/plain')}><Icon name="download" size={13} /> .ino</button>
-        <label className="btn btn-sm" style={{ cursor: 'pointer' }}><Icon name="upload" size={13} /> Open<input type="file" accept=".ino,.cpp,.txt" hidden onChange={(e) => {
-          const f = e.target.files[0]; if (!f) return;
-          f.text().then((txt) => { setCode(txt); S.current.code = txt; resetCodeHist(); setSketchErr(''); onToast('Loaded ' + f.name); }, () => onToast('Could not read file.'));
+        <button className="btn btn-sm" title="Copy active file" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(S.current.code || code).then(() => onToast('Copied ' + (S.current.activeFile || 'main.ino') + '.')); }}><Icon name="copy" size={13} /> Copy</button>
+        <button className="btn btn-sm" title={"Download " + (S.current.activeFile || 'main.ino')} onClick={() => download(S.current.activeFile || 'main.ino', S.current.code || code, 'text/plain')}><Icon name="download" size={13} /> File</button>
+        <label className="btn btn-sm" style={{ cursor: 'pointer' }}><Icon name="upload" size={13} /> Open<input type="file" accept=".ino,.cpp,.h,.hpp,.txt" multiple hidden onChange={(e) => {
+          const fl = Array.from(e.target.files || []); if (!fl.length) return;
+          Promise.all(fl.map((f) => f.text().then((txt) => [f.name, txt], () => null))).then((pairs) => {
+            const ok = pairs.filter(Boolean);
+            if (!ok.length) { onToast('Could not read file.'); return; }
+            const files = projectFiles();
+            ok.forEach(([name, txt]) => { files[name] = txt; });
+            S.current.files = files;
+            if (Object.prototype.hasOwnProperty.call(files, 'main.ino')) { /* keep current tab */ }
+            const first = ok[0][0];
+            if (first === 'main.ino' || !files[S.current.activeFile]) switchActiveFile(first);
+            else { setCode(files[S.current.activeFile] || ''); S.current.code = files[S.current.activeFile] || ''; }
+            resetCodeHist(); setSketchErr(''); setBump((b) => b + 1); markDirty();
+            onToast('Loaded ' + ok.map((p) => p[0]).join(', ') + (ok.length > 1 ? ' as project files.' : '.'));
+          });
           e.target.value = '';
         }} /></label>
+      </div>
+      <div className="sk-file-tabs" role="tablist" aria-label="Sketch files">
+        {Object.keys(projectFiles()).sort((a, b) => (a === (S.current.mainFile || 'main.ino') ? -1 : b === (S.current.mainFile || 'main.ino') ? 1 : a.localeCompare(b))).map((name) => (
+          <span key={name} className={'sk-file-tab-wrap' + (name === activeFile ? ' on' : '')}>
+            <button type="button" role="tab" aria-selected={name === activeFile} className="sk-file-tab mono" title={name + (name === (S.current.mainFile || 'main.ino') ? ' (main)' : '')} onClick={() => switchActiveFile(name)}>{name}</button>
+            {name !== (S.current.mainFile || 'main.ino') && (
+              <button type="button" className="sk-file-x" title={'Delete ' + name} aria-label={'Delete ' + name} onClick={() => {
+                const files = projectFiles(); delete files[name]; S.current.files = files;
+                if (S.current.activeFile === name) switchActiveFile(S.current.mainFile || 'main.ino');
+                setBump((b) => b + 1); markDirty(); onToast('Deleted ' + name + '.');
+              }}>×</button>
+            )}
+          </span>
+        ))}
+        <button type="button" className="btn btn-sm sk-file-new" title="New project file (e.g. pins.h) — reference it with #include &quot;pins.h&quot;" onClick={() => {
+          const name = (window.prompt && window.prompt('New file name (e.g. pins.h, helpers.cpp):', 'pins.h')) || '';
+          const clean = name.trim().replace(/[^A-Za-z0-9_.-]/g, '');
+          if (!clean) return;
+          if (!/\.(ino|h|hpp|cpp|c|txt)$/.test(clean)) { onToast('Use .h, .cpp, .ino or .txt.'); return; }
+          const files = projectFiles();
+          if (files[clean] == null) files[clean] = clean.endsWith('.h') || clean.endsWith('.hpp') ? ('#pragma once\n// ' + clean + '\n') : '';
+          S.current.files = files; S.current.activeFile = clean;
+          setActiveFileState(clean); setCode(files[clean]); S.current.code = files[clean];
+          S.current.codeTitle = clean + ' — Schemarick sketch'; setCodeTitle(S.current.codeTitle); resetCodeHist(); markDirty();
+          onToast('Created ' + clean + ' — include it from main.ino with #include "' + clean + '".');
+        }}>+ File</button>
+        <span className="small muted" style={{ alignSelf: 'center' }}>#include "file.h" inlines project files</span>
       </div>
       {sketchErr && <div className="warn-bar show" style={{ borderRadius: 8, marginBottom: 8 }} role="alert"><Icon name="alert" size={14} /> {sketchErr}</div>}
       <div className="sketch-editor sketch-editor-full">
@@ -3007,15 +3258,53 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       </div>
       {libView && (
         <div className="lib-view-overlay" onClick={() => setLibView(null)}>
-          <div className="lib-view-card" role="dialog" aria-modal="true" aria-label={libView.name + ' library source'} onClick={(e) => e.stopPropagation()}>
+          <div className="lib-view-card lib-view-card-vs" role="dialog" aria-modal="true" aria-label={libView.name + ' library source'} onClick={(e) => e.stopPropagation()}>
             <div className="lib-view-head">
               <div><div className="lib-view-title mono">{libView.header}</div><div className="lib-view-sub mono">{libView.name} · {libView.kind === 'global' ? 'core global' : 'library'} · in-app simulator source</div></div>
               <button className="btn btn-sm" onClick={() => setLibView(null)}>Close</button>
             </div>
-            {libView.desc && <p className="lib-view-desc">{libView.desc}</p>}
-            {libView.methods.length > 0 && <div className="lib-view-methods mono">{libView.methods.map((mth) => <span key={mth} className="lib-view-method">{mth}</span>)}</div>}
-            <pre className="lib-view-source mono">{libView.source}</pre>
-            <div className="lib-view-foot">This is the exact implementation executing your sketch calls in Circuit Studio.</div>
+            <div className="lib-view-vs">
+              <div className="lib-tree" role="tree" aria-label="Library files">
+                <div className="lib-tree-title mono">LIBRARIES</div>
+                {(SK.LIBRARY_NAMES || []).map((n) => {
+                  const info = SK.librarySource ? SK.librarySource(n) : null;
+                  const hdr = info ? info.header : (n + '.h');
+                  return (
+                    <button type="button" key={n} role="treeitem" aria-selected={libView.name === n} className={'lib-tree-item mono' + (libView.name === n ? ' on' : '')} title={hdr}
+                      onClick={() => { const nx = SK.librarySource && SK.librarySource(n); if (nx) setLibView(nx); }}>
+                      <span aria-hidden="true">▸</span> {hdr}
+                    </button>
+                  );
+                })}
+                <div className="lib-tree-title mono" style={{ marginTop: 8 }}>PROJECT</div>
+                {Object.keys(projectFiles()).sort().map((fn) => (
+                  <button type="button" key={fn} className="lib-tree-item mono" title={'Open ' + fn + ' in the editor'}
+                    onClick={() => { switchActiveFile(fn); setLibView(null); }}>
+                    <span aria-hidden="true">▸</span> {fn}{fn === (S.current.mainFile || 'main.ino') ? ' (main)' : ''}
+                  </button>
+                ))}
+              </div>
+              <div className="lib-view-main">
+                {libView.desc && <p className="lib-view-desc">{libView.desc}</p>}
+                {libView.methods.length > 0 && <div className="lib-view-methods mono">{libView.methods.map((mth) => <span key={mth} className="lib-view-method">{mth}</span>)}</div>}
+                <pre className="lib-view-source mono">{libView.source}</pre>
+                <div className="lib-view-foot">
+                  <span>This is the exact implementation executing your sketch calls in Circuit Studio.</span>
+                  <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    <button type="button" className="btn btn-sm" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(libView.source).then(() => onToast('Library source copied.'), () => onToast('Copy failed.')); }}>Copy source</button>
+                    <button type="button" className="btn btn-sm btn-primary" title={'Insert #include <' + libView.header + '> at the top of the active file'} onClick={() => {
+                      const files = projectFiles();
+                      const act = S.current.activeFile || 'main.ino';
+                      const inc = '#include <' + libView.header + '>\n';
+                      if ((files[act] || '').indexOf('<' + libView.header + '>') === -1) files[act] = inc + (files[act] || '');
+                      S.current.files = files; S.current.code = files[act];
+                      setCode(files[act]); resetCodeHist(); markDirty(); setLibView(null);
+                      onToast('Inserted #include <' + libView.header + '> into ' + act + '.');
+                    }}>Insert #include</button>
+                  </span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       )}
@@ -3342,6 +3631,11 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               <div className="studio-ctx-bar" role="toolbar" aria-label="Multiple parts selected">
                 <span className="ctx-title">{selCount} parts</span>
                 <span className="ctx-div" aria-hidden="true" />
+                <button className="ctx-btn" title="Copy (Ctrl+C)" onClick={() => copySelection()}><Icon name="copy" size={12} /> Copy</button>
+                <button className="ctx-btn" title="Duplicate with wires (Ctrl+D)" onClick={() => duplicateSelection()}><Icon name="copy" size={12} /> Duplicate</button>
+                <button className="ctx-btn" title="Smaller ([)" onClick={() => { scaleSelection(0.9); commitScaleGesture(); }}>− Size</button>
+                <button className="ctx-btn" title="Larger (])" onClick={() => { scaleSelection(1 / 0.9); commitScaleGesture(); }}>+ Size</button>
+                <span className="ctx-div" aria-hidden="true" />
                 <button className="ctx-btn danger" title="Delete all selected (Del)" onClick={() => deleteInstances([...st.selIds])}><Icon name="trash" size={12} /> Delete all</button>
                 <button className="ctx-btn" onClick={clearSelection}>Clear</button>
               </div>
@@ -3351,7 +3645,10 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 <span className="ctx-ref mono">{selInst.k}</span>
                 <span className="ctx-div" aria-hidden="true" />
                 <button className="ctx-btn" title="Rotate 90° (R)" onClick={() => rotateInstance(selInst.id, 1)}><Icon name="rotate" size={12} /> Rotate</button>
-                <button className="ctx-btn" onClick={duplicateSelectedPart}><Icon name="copy" size={12} /> Duplicate</button>
+                {selInst.slug !== 'breadboard-830' && <button className="ctx-btn" title="Smaller ([)" onClick={() => { scaleSelection(0.9); commitScaleGesture(); }}>−</button>}
+                {selInst.slug !== 'breadboard-830' && <button className="ctx-btn" title={'Size ' + Math.round(instScale(selInst) * 100) + '% — larger (])'} onClick={() => { scaleSelection(1 / 0.9); commitScaleGesture(); }}>{Math.round(instScale(selInst) * 100)}% +</button>}
+                <button className="ctx-btn" title="Duplicate (Ctrl+D)" onClick={duplicateSelectedPart}><Icon name="copy" size={12} /> Duplicate</button>
+                <button className="ctx-btn" title="Copy (Ctrl+C), paste with Ctrl+V" onClick={() => copySelection()}><Icon name="copy" size={12} /> Copy</button>
                 <button className="ctx-btn" title="Center camera (C)" onClick={() => centerOnInstance(selInst)}><Icon name="target" size={12} /> Center</button>
                 {selDef.c.sim.behavior === 'controller' && (
                   <button className="ctx-btn accent" onClick={() => { setRightOpen(true); setRightTab('code'); }}><Icon name="code" size={12} /> Code</button>
@@ -3411,8 +3708,24 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                       <Icon name="reset" size={13} /><span>Rotate 90° CCW</span><kbd>⇧R</kbd>
                     </button>
                     <button type="button" role="menuitem" className="ctx-menu-item" onClick={() => runCtx(() => duplicateInstanceById(inst.id))}>
-                      <Icon name="copy" size={13} /><span>Duplicate Part</span>
+                      <Icon name="copy" size={13} /><span>Duplicate Part</span><kbd>Ctrl+D</kbd>
                     </button>
+                    <button type="button" role="menuitem" className="ctx-menu-item" onClick={() => runCtx(() => { selectInstance(inst.id); copySelection(); })}>
+                      <Icon name="copy" size={13} /><span>Copy Part</span><kbd>Ctrl+C</kbd>
+                    </button>
+                    <button type="button" role="menuitem" className="ctx-menu-item" onClick={() => runCtx(() => { selectInstance(inst.id); cutSelection(); })}>
+                      <Icon name="x" size={13} /><span>Cut Part</span><kbd>Ctrl+X</kbd>
+                    </button>
+                    {inst.slug !== 'breadboard-830' && (
+                      <>
+                        <button type="button" role="menuitem" className="ctx-menu-item" onClick={() => runCtx(() => { selectInstance(inst.id); scaleSelection(1 / 0.9); commitScaleGesture(); })}>
+                          <Icon name="plus" size={13} /><span>Grow Part ({Math.round(instScale(inst) * 100)}%)</span><kbd>]</kbd>
+                        </button>
+                        <button type="button" role="menuitem" className="ctx-menu-item" onClick={() => runCtx(() => { selectInstance(inst.id); scaleSelection(0.9); commitScaleGesture(); })}>
+                          <Icon name="reset" size={13} /><span>Shrink Part</span><kbd>[</kbd>
+                        </button>
+                      </>
+                    )}
                     <button type="button" role="menuitem" className="ctx-menu-item" onClick={() => runCtx(() => { selectInstance(inst.id); setRightOpen(true); setRightTab('inspect'); })}>
                       <Icon name="sliders" size={13} /><span>Inspect Parameters</span>
                     </button>

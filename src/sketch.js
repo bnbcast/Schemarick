@@ -1386,5 +1386,30 @@
     };
   }
 
-  return { tokenize: tokenize, parse: parse, createRunner: createRunner, fmtVal: fmtVal, librarySource: librarySource, LIBRARY_NAMES: LIBRARY_NAMES };
+  /* Multifile sketch support: inline project-local `#include "name.h"` (quoted only; <angle>
+     stays a library). Cycle-safe (a file already on the include stack is skipped once with a
+     comment, matching #pragma once semantics closely enough for constants/helpers), depth-capped.
+     Returns { code, missing:[names] } so the Studio can report a missing project file precisely
+     instead of a cryptic parse error downstream. */
+  function resolveIncludes(source, files, mainName) {
+    var missing = [];
+    var seen = {};
+    function inline(src, stack, depth) {
+      if (depth > 8) return src;
+      return String(src || '').replace(/^[ \t]*#\s*include\s+"([^"]+)"[ \t]*\r?\n?/gm, function (m, name) {
+        var content = files && (files[name] != null ? files[name] : (name === mainName ? mainName : undefined));
+        if (content == null && files) content = files[name];
+        if (content == null) { if (missing.indexOf(name) === -1) missing.push(name); return '/* missing project file: ' + name + ' */\n'; }
+        if (stack.indexOf(name) !== -1) { if (!seen[name]) { seen[name] = 1; } return '/* include cycle skipped: ' + name + ' */\n'; }
+        return inline(content, stack.concat([name]), depth + 1);
+      });
+    }
+    return { code: inline(source, mainName ? [mainName] : [], 0), missing: missing };
+  }
+  function combinedSource(mainName, files) {
+    var main = (files && files[mainName]) || '';
+    return resolveIncludes(main, files, mainName);
+  }
+
+  return { tokenize: tokenize, parse: parse, createRunner: createRunner, fmtVal: fmtVal, librarySource: librarySource, LIBRARY_NAMES: LIBRARY_NAMES, resolveIncludes: resolveIncludes, combinedSource: combinedSource };
 });
