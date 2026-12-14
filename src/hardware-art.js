@@ -5020,14 +5020,14 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
-  if (slug === 'ic-tsl2591' || slug === 'ic-sgp30') {
+  if (slug === 'ic-tsl2591' || slug === 'ic-sgp30' || slug === 'ic-aht20') {
     // FN/DFN-6 dual-flat-no-leads: 3 pads per long side, pin-1 dot.
     // TSL2591: SCL INT GND | SDA VDD NC. SGP30: VDD VSS SDA | SCL VDDH R.
     const W = 96, H = 80;
     let s = `<rect x="30" y="18" width="36" height="44" rx="3" fill="url(#hw-ic)" stroke="#484E5A"/>` +
       [26, 40, 54].map((cy) => `<rect x="22" y="${cy - 4}" width="8" height="8" fill="url(#hw-metal-h)" stroke="#5C6470" stroke-width="0.5"/><rect x="66" y="${cy - 4}" width="8" height="8" fill="url(#hw-metal-h)" stroke="#5C6470" stroke-width="0.5"/>`).join('') +
       `<circle cx="36" cy="25" r="2.4" fill="#9AA3B2"/>` +
-      (inStudio ? '' : `<text x="48" y="44" text-anchor="middle" fill="#D5DBE4" font-family="monospace" font-size="6.5" font-weight="700">${slug === 'ic-sgp30' ? 'SGP30' : 'TSL2591'}</text>`);
+      (inStudio ? '' : `<text x="48" y="44" text-anchor="middle" fill="#D5DBE4" font-family="monospace" font-size="6.5" font-weight="700">${slug === 'ic-sgp30' ? 'SGP30' : slug === 'ic-aht20' ? 'AHT20' : 'TSL2591'}</text>`);
     return { w: W, h: H, svg: s };
   }
 
@@ -5078,7 +5078,7 @@ function buildHardwareCanvas(c, live = {}) {
           [0, 1].map((i) => `<rect x="22" y="${108 + i * 22}" width="18" height="6" fill="url(#hw-metal-h)" stroke="#5C6470" stroke-width="0.5"/><rect x="110" y="${108 + i * 22}" width="18" height="6" fill="url(#hw-metal-h)" stroke="#5C6470" stroke-width="0.5"/>`).join('') +
           `<circle cx="48" cy="48" r="3" fill="#24272F" stroke="#565E6C"/>` +
           `<text x="75" y="92" text-anchor="middle" fill="#D5DBE4" font-family="monospace" font-size="11" font-weight="700">${esc(mark)}</text>` +
-          `<text x="75" y="108" text-anchor="middle" fill="#8C94A3" font-family="monospace" font-size="6.5">TAB=SW</text>`;
+          `<text x="75" y="108" text-anchor="middle" fill="#8C94A3" font-family="monospace" font-size="6.5">${slug === 'ic-lm2596' ? 'TAB ?' : 'TAB=SW'}</text>`;
         return { w: W, h: H, svg: s };
       }
       if (pkgKind === 'qfn4' || pkgKind === 'qfp') {
