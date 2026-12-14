@@ -6029,6 +6029,16 @@
       datasheet: { label: 'VL53L4CD datasheet DS13812 Rev 8 — ST (PDF)', url: 'https://www.st.com/resource/en/datasheet/vl53l4cd.pdf' },
       sim: { behavior: 'sensor-distance', w: 140, h: 110, controls: [{ id: 'distanceCm', label: 'Distance to target', min: 1, max: 130, def: 80, unit: 'cm', step: 1 }], params: { distanceCm: 80 } } }),
 
+    C({ slug: 'ic-opt3001', name: 'TI OPT3001 Light Sensor IC (USON-6)', cat: 'Sensors', aliases: ['opt3001', 'opt3001dnpr', 'ambient light sensor ti'],
+      voltage: 'VDD 1.6–3.6V ⚠ · I2C 0x44-0x47', summary: 'Bare OPT3001: 6-pin USON (DNP) 2×2×0.65mm — ⚠ “DFN” is not the printed name; ADDR strapping on pin 2 sets 0x44–0x47.',
+      lead: 'The **OPT3001** (TI SBOS681C) is a human-eye ambient light sensor in a **6-pin USON (DNP package, S-PDSO-N6)**, 2.0 × 2.0 × 0.65 mm ⚠ — “DFN” as a package name is unverifiable from the datasheet text.',
+      how: 'Supply as printed (§6.3 + Features): VDD 1.6–3.6 V ⚠ (VDD pin: “Connect to a 1.6-V to 3.6-V supply”). Address strap: pin 2 ADDR sets the LSBs — GND/VDD/SDA/SCL → 1000100/1000101/1000110/1000111 (0x44/0x45/0x46/0x47 printed as binary patterns ⚠). ⚠ Full pin names beyond ADDR=2/VDD were not enumerated from text in this pass — representative pins below carry that flag; check §5 pin table before layout.',
+      wiringNote: 'ADDR (pin 2) strap to GND/VDD/SDA/SCL selects 0x44–0x47 ⚠; VDD 1.6–3.6 V only ⚠.',
+      pins: [['VDD','VDD ⚠','power','Supply 1.6–3.6 V ⚠',18,90],['ADDR','ADDR (2)','digital','Address strap 0x44–0x47 ⚠',42,90],['GND','GND ⚠','power','Ground ⚠',66,90],['SCL','SCL ⚠','i2c','I2C clock ⚠',90,90],['SDA','SDA ⚠','i2c','I2C data ⚠',114,90]],
+      specs: [['Package', 'USON-6 (DNP) 2×2×0.65 ⚠'], ['VDD', '1.6–3.6 V ⚠'], ['Address', 'ADDR pin2 → 0x44–0x47 ⚠']],
+      datasheet: { label: 'OPT3001 datasheet SBOS681C — TI (HTML/PDF)', url: 'https://www.ti.com/lit/gpn/OPT3001' },
+      sim: { behavior: 'sensor-analog', w: 130, h: 100, controls: [{ id: 'lux', label: 'Ambient light', min: 0, max: 10000, def: 300, unit: 'lx', step: 10 }], params: { lux: 300 } } }),
+
     C({ slug: 'laptop-legion-slim5-14', name: 'Lenovo Legion Slim 5 14 (14APH8)', cat: 'Phones & Computers', aliases: ['legion slim 5 14', 'legion slim5', '14aph8'],
       voltage: '170W slim-tip AC or USB-C PD 140W · 73.6Wh', summary: 'Lenovo 14.5in OLED gaming slim: Ryzen HS + 90-105W RTX Laptop GPU, soldered LPDDR5x, dual M.2 slots, 73.6Wh.',
       lead: 'The **Legion Slim 5 14 (14APH8, 2023)** pairs Ryzen HS CPUs (5 7640HS / 7 7840HS / 9 7940HS) with RTX 3050/4050/4060 Laptop GPUs (95-105W TGP), soldered LPDDR5x-6400 (16/32GB, no slots), 2× M.2 2280 PCIe 4.0 x4 slots and a 73.6Wh battery, behind a 14.5in 2880×1800 OLED 120Hz display.',
