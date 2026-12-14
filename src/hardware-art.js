@@ -4277,7 +4277,7 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
-  if (/ddr[45]-(udimm|sodimm)/.test(slug)) {
+  if (/ddr[45]-(udimm|sodimm|rdimm)/.test(slug)) {
     // DIMM stick: DRAM chips + gold edge fingers; notch position differs by generation (exact offsets per JEDEC).
     const isSodimm = /sodimm/.test(slug);
     const W = isSodimm ? 240 : 320, H = isSodimm ? 80 : 96;

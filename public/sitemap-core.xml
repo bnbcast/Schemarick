@@ -158,6 +158,7 @@
   <url><loc>https://bnbcast.github.io/Schemarick/c/motherboard-eatx/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/ddr4-udimm/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/ddr5-udimm/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/ddr5-rdimm-64gb/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/ddr4-sodimm/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/ddr5-sodimm/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/m2-nvme-2280/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
@@ -282,6 +283,7 @@
   <url><loc>https://bnbcast.github.io/Schemarick/c/desktop-framework-desktop/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/desktop-framework-desktop-board/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/laptop-hp-pavilion-15/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/laptop-hp-pavilion-15-eg3000/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/laptop-legion-slim5-14/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/laptop-legion-slim5-14-board/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/laptop-macbook-pro-16-m3pro/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
