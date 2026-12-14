@@ -8,7 +8,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  var TYPE_WORDS = { int: 1, float: 1, long: 1, short: 1, unsigned: 1, signed: 1, void: 1, bool: 1, boolean: 1, char: 1, byte: 1, const: 1, static: 1, volatile: 1, uint8_t: 1, uint16_t: 1, uint32_t: 1, int8_t: 1, int16_t: 1, int32_t: 1, size_t: 1, double: 1, String: 1, Servo: 1, Stepper: 1, LiquidCrystal: 1, LiquidCrystal_I2C: 1, Adafruit_SSD1306: 1, Adafruit_BME280: 1, Adafruit_BMP280: 1, Adafruit_MCP23017: 1, Adafruit_PWMServoDriver: 1, U8G2: 1, DHT: 1, SoftwareSerial: 1, OneWire: 1, DallasTemperature: 1, IRrecv: 1, IRsend: 1, MFRC522: 1, Adafruit_NeoPixel: 1, PubSubClient: 1, WiFiClient: 1, EthernetClient: 1, StaticJsonDocument: 1, DynamicJsonDocument: 1, JsonDocument: 1, decode_results: 1, CRGB: 1, HardwareSerial: 1, File: 1, IPAddress: 1, WiFiServer: 1, HTTPClient: 1 };
+  var TYPE_WORDS = { int: 1, float: 1, long: 1, short: 1, unsigned: 1, signed: 1, void: 1, bool: 1, boolean: 1, char: 1, byte: 1, const: 1, static: 1, volatile: 1, uint8_t: 1, uint16_t: 1, uint32_t: 1, int8_t: 1, int16_t: 1, int32_t: 1, size_t: 1, double: 1, String: 1, Servo: 1, Stepper: 1, LiquidCrystal: 1, LiquidCrystal_I2C: 1, Adafruit_SSD1306: 1, Adafruit_BME280: 1, Adafruit_BMP280: 1, Adafruit_MCP23017: 1, Adafruit_PWMServoDriver: 1, U8G2: 1, DHT: 1, SoftwareSerial: 1, OneWire: 1, DallasTemperature: 1, IRrecv: 1, IRsend: 1, MFRC522: 1, Adafruit_NeoPixel: 1, PubSubClient: 1, WiFiClient: 1, EthernetClient: 1, StaticJsonDocument: 1, DynamicJsonDocument: 1, JsonDocument: 1, decode_results: 1, CRGB: 1, HardwareSerial: 1, File: 1, IPAddress: 1, WiFiServer: 1, HTTPClient: 1, Adafruit_ST7735: 1, Adafruit_ILI9341: 1, Adafruit_ST7789_TFT: 1, Adafruit_ST7789: 1, TFT_eSPI: 1, TFT_GC9A01: 1, Adafruit_GC9A01: 1 };
   var TEMPLATE_NAMES = { StaticJsonDocument: 1, DynamicJsonDocument: 1, JsonDocument: 1 };
   function sketchError(line, msg) { var e = new Error(msg); e.line = line; e.sketch = true; return e; }
 
@@ -424,6 +424,52 @@
     d.setPowerSave = noop; d.enable = noop; d.disable = noop; d.setBusClock = noop;
     return d;
   }
+  /* TFT graphics (Adafruit ST7735/ILI9341/ST7789, TFT_eSPI, GC9A01): draw calls are RECORDED as
+     ops and flushed to the scene (api.setTftOps) so the module glass shows exactly what the sketch
+     drew — fillRect/drawRect/lines/circles/triangles/text. Bitmaps are not rendered (honest noop). */
+  function makeTftGfx(api, defW, defH) {
+    var W = defW || 240, H = defH || 240, ops = [], bg = 0, cur = { x: 0, y: 0 }, tSize = 1, tColor = 0xFFFF;
+    function flush() { if (api.setTftOps) api.setTftOps({ w: W, h: H, bg: bg, rot: 0, ops: ops.slice(-400) }); }
+    function op(o) { ops.push(o); if (ops.length > 400) ops.splice(0, ops.length - 400); flush(); }
+    function num(v) { return +v || 0; }
+    function textOp(str) {
+      var lines = String(str).split('\n');
+      lines.forEach(function (ln, li) {
+        if (ln) op({ k: 'text', x: cur.x, y: cur.y + li * 8 * tSize, s: ln, c: tColor, size: tSize });
+      });
+      cur.x += lines[lines.length - 1].length * 6 * tSize; cur.y += (lines.length - 1) * 8 * tSize;
+    }
+    var d = {
+      begin: function () { flush(); return true; }, init: function () { flush(); return true; }, initR: function () { flush(); return true; },
+      fillScreen: function (c) { ops = []; bg = c == null ? 0 : c; flush(); },
+      fillRect: function (x, y, w, h, c) { op({ k: 'fr', x: num(x), y: num(y), w: num(w), h: num(h), c: c }); },
+      drawRect: function (x, y, w, h, c) { op({ k: 'dr', x: num(x), y: num(y), w: num(w), h: num(h), c: c }); },
+      fillRoundRect: function (x, y, w, h, r, c) { op({ k: 'frr', x: num(x), y: num(y), w: num(w), h: num(h), r: num(r), c: c }); },
+      drawRoundRect: function (x, y, w, h, r, c) { op({ k: 'drr', x: num(x), y: num(y), w: num(w), h: num(h), r: num(r), c: c }); },
+      drawLine: function (x, y, x2, y2, c) { op({ k: 'ln', x: num(x), y: num(y), x2: num(x2), y2: num(y2), c: c }); },
+      drawFastHLine: function (x, y, w, c) { op({ k: 'ln', x: num(x), y: num(y), x2: num(x) + num(w), y2: num(y), c: c }); },
+      drawFastVLine: function (x, y, h, c) { op({ k: 'ln', x: num(x), y: num(y), x2: num(x), y2: num(y) + num(h), c: c }); },
+      drawPixel: function (x, y, c) { op({ k: 'px', x: num(x), y: num(y), c: c }); },
+      fillCircle: function (x, y, r, c) { op({ k: 'fc', x: num(x), y: num(y), r: num(r), c: c }); },
+      drawCircle: function (x, y, r, c) { op({ k: 'dc', x: num(x), y: num(y), r: num(r), c: c }); },
+      fillTriangle: function (x0, y0, x1, y1, x2, y2, c) { op({ k: 'ft', p: [num(x0), num(y0), num(x1), num(y1), num(x2), num(y2)], c: c }); },
+      drawTriangle: function (x0, y0, x1, y1, x2, y2, c) { op({ k: 'dt', p: [num(x0), num(y0), num(x1), num(y1), num(x2), num(y2)], c: c }); },
+      setRotation: function (r) { if ((r & 1) && W !== H) { var t = W; W = H; H = t; } flush(); },
+      setCursor: function (x, y) { cur = { x: num(x), y: num(y) }; },
+      setTextSize: function (s) { tSize = Math.max(1, num(s) || 1); },
+      setTextColor: function (c) { tColor = c; },
+      setTextWrap: function () {}, setTextDatum: function () {}, cp437: function () {}, invertDisplay: function () {}, setSwapBytes: function () {},
+      drawString: function (s, x, y, size, c) { op({ k: 'text', x: num(x), y: num(y), s: String(s == null ? '' : s), c: c == null ? tColor : c, size: Math.max(1, num(size) || tSize) }); },
+      drawCentreString: function (s, x, y, size, c) { var str = String(s == null ? '' : s), sz = Math.max(1, num(size) || tSize); op({ k: 'text', x: num(x) - str.length * 3 * sz, y: num(y), s: str, c: c == null ? tColor : c, size: sz }); },
+      drawRightString: function (s, x, y, size, c) { var str2 = String(s == null ? '' : s), sz2 = Math.max(1, num(size) || tSize); op({ k: 'text', x: num(x) - str2.length * 6 * sz2, y: num(y), s: str2, c: c == null ? tColor : c, size: sz2 }); },
+      drawBitmap: function () {}, drawXBitmap: function () {}, drawRGBBitmap: function () {}, pushImage: function () {}, drawImage: function () {},
+      width: function () { return W; }, height: function () { return H; },
+      print: function () { textOp(Array.prototype.map.call(arguments, function (a) { return fmtVal(a); }).join('')); },
+      println: function () { textOp(Array.prototype.map.call(arguments, function (a) { return fmtVal(a); }).join('') + '\n'); cur.x = 0; },
+      write: function (v) { textOp(typeof v === 'number' ? String.fromCharCode(v & 255) : String(v)); return 1; }
+    };
+    return d;
+  }
   function makeJsonDoc() {
     var doc = {};
     doc.createNestedObject = function () { return {}; };
@@ -653,6 +699,13 @@
     LiquidCrystal: function (api) { return makeLCD(api, 16, 2); },
     LiquidCrystal_I2C: function (api, args) { return makeLCD(api, +args[1] || 16, +args[2] || 2); },
     Adafruit_SSD1306: function (api) { return makeSSD1306(api); },
+    Adafruit_ST7735: function (api) { return makeTftGfx(api, 128, 160); },
+    Adafruit_ILI9341: function (api) { return makeTftGfx(api, 320, 240); },
+    Adafruit_ST7789_TFT: function (api) { return makeTftGfx(api, 240, 240); },
+    Adafruit_ST7789: function (api) { return makeTftGfx(api, 240, 240); },
+    TFT_eSPI: function (api) { return makeTftGfx(api, 320, 240); },
+    TFT_GC9A01: function (api) { return makeTftGfx(api, 240, 240); },
+    Adafruit_GC9A01: function (api) { return makeTftGfx(api, 240, 240); },
     DHT: function (api, args) {
       var pin = +args[0] || 0;
       return {
@@ -808,7 +861,8 @@
     mfrc522Fn.PICC_CMD = { REQA: 0x26, WAKEUP: 0x52, AUTHENT1A: 0x60, AUTHENT1B: 0x64, READ: 0x30, WRITE: 0xA0, HALT: 0x50 };
     function neoFn(n) { return makeNeoPixel(api, +n || 0); }
     neoFn.Color = function (r, g, b) { return ((Math.trunc(+r || 0) & 255) << 16) | ((Math.trunc(+g || 0) & 255) << 8) | (Math.trunc(+b || 0) & 255); };
-    return { Wire: wire, SPI: spi, EEPROM: eeprom, FastLED: fastled, CRGB: crgb, WiFi: wifi, Keyboard: hidObj(), Mouse: hidObj(), BLEDevice: bleDevice, SD: fsObj(), SPIFFS: fsObj(), LittleFS: fsObj(), MFRC522: mfrc522Fn, Adafruit_NeoPixel: neoFn };
+    var tftColors = { TFT_BLACK: 0x0000, TFT_NAVY: 0x000F, TFT_DARKGREEN: 0x03E0, TFT_DARKCYAN: 0x03EF, TFT_MAROON: 0x7800, TFT_PURPLE: 0x780F, TFT_OLIVE: 0x7BE0, TFT_LIGHTGREY: 0xC618, TFT_DARKGREY: 0x7BEF, TFT_BLUE: 0x001F, TFT_GREEN: 0x07E0, TFT_CYAN: 0x07FF, TFT_RED: 0xF800, TFT_MAGENTA: 0xF81F, TFT_YELLOW: 0xFFE0, TFT_WHITE: 0xFFFF, TFT_ORANGE: 0xFD20, TFT_PINK: 0xFC18, BLACK: 0x0000, BLUE: 0x001F, RED: 0xF800, GREEN: 0x07E0, CYAN: 0x07FF, MAGENTA: 0xF81F, YELLOW: 0xFFE0, WHITE: 0xFFFF, ST77XX_BLACK: 0x0000, ST77XX_BLUE: 0x001F, ST7735_BLACK: 0x0000, ILI9341_BLACK: 0x0000, ILI9341_BLUE: 0x001F, ILI9341_RED: 0xF800, ILI9341_GREEN: 0x07E0, ILI9341_CYAN: 0x07FF, ILI9341_MAGENTA: 0xF81F, ILI9341_YELLOW: 0xFFE0, ILI9341_WHITE: 0xFFFF };
+    return { Wire: wire, SPI: spi, EEPROM: eeprom, FastLED: fastled, CRGB: crgb, WiFi: wifi, Keyboard: hidObj(), Mouse: hidObj(), BLEDevice: bleDevice, SD: fsObj(), SPIFFS: fsObj(), LittleFS: fsObj(), MFRC522: mfrc522Fn, Adafruit_NeoPixel: neoFn, TFT_BLACK: tftColors.TFT_BLACK, TFT_NAVY: tftColors.TFT_NAVY, TFT_DARKGREEN: tftColors.TFT_DARKGREEN, TFT_DARKCYAN: tftColors.TFT_DARKCYAN, TFT_MAROON: tftColors.TFT_MAROON, TFT_PURPLE: tftColors.TFT_PURPLE, TFT_OLIVE: tftColors.TFT_OLIVE, TFT_LIGHTGREY: tftColors.TFT_LIGHTGREY, TFT_DARKGREY: tftColors.TFT_DARKGREY, TFT_BLUE: tftColors.TFT_BLUE, TFT_GREEN: tftColors.TFT_GREEN, TFT_CYAN: tftColors.TFT_CYAN, TFT_RED: tftColors.TFT_RED, TFT_MAGENTA: tftColors.TFT_MAGENTA, TFT_YELLOW: tftColors.TFT_YELLOW, TFT_WHITE: tftColors.TFT_WHITE, TFT_ORANGE: tftColors.TFT_ORANGE, TFT_PINK: tftColors.TFT_PINK, BLACK: 0x0000, BLUE: 0x001F, RED: 0xF800, GREEN: 0x07E0, CYAN: 0x07FF, MAGENTA: 0xF81F, YELLOW: 0xFFE0, WHITE: 0xFFFF, color565: function (r, g, b) { return ((Math.trunc(+r || 0) & 0xF8) << 8) | ((Math.trunc(+g || 0) & 0xFC) << 3) | (Math.trunc(+b || 0) >> 3); } };
   }
 
   function createRunner(source, api) {
@@ -848,6 +902,7 @@
               v = new Array(nArr).fill(0);
             }
             else if (d.ctorArgs) v = instantiateLib(stmt.type, d.ctorArgs.map(function (e) { return evalExpr(e, env); }), d.line);
+            else if (d.init && d.init.kind === 'call' && d.init.callee && d.init.callee.kind === 'id' && d.init.callee.name === stmt.type && LIB_FACTORIES[stmt.type]) v = instantiateLib(stmt.type, (d.init.args || []).map(function (e) { return evalExpr(e, env); }), d.line); // Type obj = Type(args) construction form
             else if (d.init) v = evalExpr(d.init, env);
             else if (!d.isArr && stmt.type && LIB_FACTORIES[stmt.type]) v = LIB_FACTORIES[stmt.type](api, []);
             else v = 0;
@@ -1332,6 +1387,11 @@
     LiquidCrystal: { header: 'LiquidCrystal.h', desc: 'HD44780 character LCD (parallel wiring). Printed text appears on the LCD in the scene.' },
     LiquidCrystal_I2C: { header: 'LiquidCrystal_I2C.h', desc: 'HD44780 LCD over a PCF8574 I2C backpack. init/begin, setCursor and print work as on hardware.' },
     Adafruit_SSD1306: { header: 'Adafruit_SSD1306.h', desc: 'SSD1306 OLED graphics display. print/setCursor text renders onto the OLED in the scene.' },
+    Adafruit_ILI9341: { header: 'Adafruit_ILI9341.h', desc: 'ILI9341 320×240 SPI TFT. fillScreen/fillRect/drawRect/lines/circles/text render onto the module glass in the scene.' },
+    Adafruit_ST7789_TFT: { header: 'Adafruit_ST7789.h', desc: 'ST7789 SPI TFT (240×240). Graphics calls render onto the module glass in the scene.' },
+    Adafruit_ST7735: { header: 'Adafruit_ST7735.h', desc: 'ST7735 1.8in SPI TFT (128×160). Graphics calls render onto the module glass in the scene.' },
+    TFT_eSPI: { header: 'TFT_eSPI.h', desc: 'TFT_eSPI graphics (320×240 default). fillScreen/drawRect/drawString render onto the wired TFT in the scene.' },
+    TFT_GC9A01: { header: 'TFT_GC9A01.h', desc: 'GC9A01 round 240×240 TFT. Graphics calls render inside the round glass in the scene.' },
     Adafruit_BME280: { header: 'Adafruit_BME280.h', desc: 'BME280/BMP280 environmental sensor over the I2C bus model: begin() checks chip ID, readTemperature/Pressure/Humidity apply the datasheet compensation to live registers.' },
     Adafruit_BMP280: { header: 'Adafruit_BMP280.h', desc: 'BMP280 pressure sensor over the I2C bus model (chip ID 0x58 check, temperature/pressure compensation).' },
     Adafruit_MCP23017: { header: 'Adafruit_MCP23017.h', desc: 'MCP23017 16-bit IO expander over the I2C bus model: pinMode/digitalWrite/digitalRead drive the register file.' },

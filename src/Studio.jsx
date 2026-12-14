@@ -638,6 +638,16 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const [rx, ry] = rot === 90 ? [-dy, dx] : rot === 180 ? [-dx, -dy] : rot === 270 ? [dy, -dx] : [dx, dy];
     return [inst.x + w / 2 + rx, inst.y + h / 2 + ry];
   }
+  /* Wire endpoint position: connected endpoints track their pin; FREE endpoints (part deleted,
+     wire left as-is) sit at their fixed world point {x,y}. */
+  function epPosOf(ep) {
+    const t = ep && ep.inst ? instById(ep.inst) : null;
+    return t ? pinPosOf(t, ep.pin) : [ep.x || 0, ep.y || 0];
+  }
+  function epRefOf(ep) {
+    const t = ep && ep.inst ? instById(ep.inst) : null;
+    return t ? t.k + ':' + ep.pin : 'free end';
+  }
   function compTransform(inst) {
     const { w, h, dw0, dh0, s } = effDims(inst);
     const sc = s !== 1 ? ` scale(${s.toFixed(3)})` : '';
@@ -853,20 +863,24 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     });
     (data.wires || []).forEach((w, wi) => {
       const a = w && w.a, b = w && w.b;
-      if (!a || !b || !byK[a.k] || !byK[b.k]) return;
-      const ia = instById(byK[a.k]), ib = instById(byK[b.k]);
-      if (!ia || !ib) return;
+      if (!a || !b) return;
       const pinOK = (inst2, pid) => compDef(inst2.slug).pins.some((p) => p.id === pid) || (inst2.slug === 'breadboard-830' && (L.bbParseHole(pid) || L.bbLegacyPin(pid)));
-      const wCol = (typeof w.color === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(w.color)) ? w.color : defaultPresetWireColor(a.pin, b.pin, wi);
+      const resolveEp = (ep) => { // connected {k,pin} or free {x,y}
+        if (ep.k && byK[ep.k]) { const t = instById(byK[ep.k]); return t && pinOK(t, ep.pin) ? { inst: t.id, pin: ep.pin } : null; }
+        if (isFinite(+ep.x) && isFinite(+ep.y)) return { inst: null, pin: null, x: Math.round(L.clamp(+ep.x, WORLD_MIN_X, WORLD_MAX_X)), y: Math.round(L.clamp(+ep.y, WORLD_MIN_Y, WORLD_MAX_Y)) };
+        return null;
+      };
+      const ea = resolveEp(a), eb = resolveEp(b);
+      if (!ea || !eb) return;
+      if (!ea.inst && !eb.inst) return; // fully-floating wire carries no circuit — drop on load
+      const wCol = (typeof w.color === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(w.color)) ? w.color : defaultPresetWireColor(a.pin || 'SIG', b.pin || 'SIG', wi);
       const wps = Array.isArray(w.waypoints)
         ? w.waypoints.filter((p) => Array.isArray(p) && p.length >= 2 && isFinite(p[0]) && isFinite(p[1])).slice(0, 32)
             .map((p) => [Math.round(L.clamp(+p[0], WORLD_MIN_X, WORLD_MAX_X)), Math.round(L.clamp(+p[1], WORLD_MIN_Y, WORLD_MAX_Y))])
         : [];
-      if (pinOK(ia, a.pin) && pinOK(ib, b.pin)) {
-        const wireObj = { a: { inst: ia.id, pin: a.pin }, b: { inst: ib.id, pin: b.pin }, color: wCol };
-        if (wps.length) wireObj.waypoints = wps;
-        st.wires.push(wireObj); SIM.invalidateTopology(st);
-      }
+      const wireObj = { a: ea, b: eb, color: wCol };
+      if (wps.length) wireObj.waypoints = wps;
+      st.wires.push(wireObj); SIM.invalidateTopology(st);
     });
     let restoredSketch = null;
     try { restoredSketch = localStorage.getItem('schemarick:sketch:custom'); } catch (e) {}
@@ -942,7 +956,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         return { k: i.k, slug: i.slug, x: i.x, y: i.y, rot: i.rot || 0, ...(instScale(i) !== 1 ? { scale: instScale(i) } : null), params };
       }),
       wires: st.wires.map((w) => {
-        const out = { a: { k: (instById(w.a.inst) || {}).k, pin: w.a.pin }, b: { k: (instById(w.b.inst) || {}).k, pin: w.b.pin }, color: w.color };
+        const serEp = (ep) => { const t = ep.inst ? instById(ep.inst) : null; return t ? { k: t.k, pin: ep.pin } : { x: Math.round(ep.x || 0), y: Math.round(ep.y || 0) }; }; // free ends persist as world points
+        const out = { a: serEp(w.a), b: serEp(w.b), color: w.color };
         if (w.waypoints && w.waypoints.length) out.waypoints = w.waypoints.map((p) => [Math.round(p[0]), Math.round(p[1])]);
         return out;
       }),
@@ -1189,9 +1204,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     // Per-wire fragments cached on reused <g> nodes (perf step 2): a drag/repaint only re-parses the
     // subtrees whose fragment actually changed, instead of rebuilding every wire node every frame.
     const frags = st.wires.map((w, wi) => {
-      const a = instById(w.a.inst), b = instById(w.b.inst); if (!a || !b) return { frag: '', hitD: '', hitAl: '', hitFrag: '' };
-      const pa = pinPosOf(a, w.a.pin), pb = pinPosOf(b, w.b.pin);
-      const ni = nets ? nets.netOf(w.a.inst, w.a.pin) : -1;
+      const a = w.a.inst ? instById(w.a.inst) : null, b = w.b.inst ? instById(w.b.inst) : null;
+      const pa = epPosOf(w.a), pb = epPosOf(w.b); // free ends (part deleted) sit at fixed world points
+      const ni = (a && nets) ? nets.netOf(w.a.inst, w.a.pin) : -1;
       const volts = ni >= 0 && nets.list[ni] ? nets.list[ni].volts : null;
       const wps = w.waypoints && w.waypoints.length ? w.waypoints : null;
       const d = wirePath(pa, pb, wps, wi);
@@ -1216,8 +1231,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           });
         }
       }
-      const hitAl = 'Wire ' + a.k + ':' + w.a.pin + ' to ' + b.k + ':' + w.b.pin;
-      const hitFrag = `<path class="wire-hit" data-wire="${wi}" d="${d}" stroke="transparent" stroke-width="20" fill="none" pointer-events="stroke" tabindex="0" role="button" aria-label="Wire ${esc(a.k)}:${esc(w.a.pin)} to ${esc(b.k)}:${esc(w.b.pin)}"/>`;
+      const hitAl = 'Wire ' + epRefOf(w.a) + ' to ' + epRefOf(w.b);
+      const hitFrag = `<path class="wire-hit" data-wire="${wi}" d="${d}" stroke="transparent" stroke-width="20" fill="none" pointer-events="stroke" tabindex="0" role="button" aria-label="Wire ${esc(epRefOf(w.a))} to ${esc(epRefOf(w.b))}"/>`;
       const frag = `<path class="wire-case${isSel ? ' sel' : ''}${sameNet ? ' net-hi' : ''}" d="${d}" pointer-events="none"/>` +
         `<path class="wire${isSel ? ' sel' : ''}${sameNet ? ' net-hi' : ''}" data-wire="${wi}" d="${d}" stroke="${col}"/>` +
         `<path class="wire-sheen" d="${d}" pointer-events="none"/>` +
@@ -2115,8 +2130,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       return `<rect x="${i.x}" y="${i.y}" width="${d.w}" height="${d.h}" rx="12" fill="${fill}" stroke="${sel ? '#fff' : 'rgba(255,255,255,.35)'}" stroke-width="1.5" vector-effect="non-scaling-stroke" opacity="0.92" pointer-events="none"/>`;
     }).join('');
     if (wires) wires.innerHTML = st2.wires.map((w) => {
-      const a = instById(w.a.inst), b = instById(w.b.inst); if (!a || !b) return '';
-      const pa = pinPosOf(a, w.a.pin), pb = pinPosOf(b, w.b.pin);
+      const pa = epPosOf(w.a), pb = epPosOf(w.b); // free ends OK (was pinPosOf(a,...) — crashes on null inst)
       if (w.waypoints && w.waypoints.length) {
         const pts = [pa, ...w.waypoints, pb].map((p) => `${p[0]},${p[1]}`).join(' ');
         return `<polyline points="${pts}" fill="none" stroke="${w.color || '#30D158'}" stroke-width="1.35" vector-effect="non-scaling-stroke" opacity="0.88" pointer-events="none"/>`;
@@ -2380,7 +2394,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const st = S.current;
     const w = st.wires[wi]; if (!w) return;
     const a = instById(w.a.inst), b = instById(w.b.inst); if (!a || !b) return;
-    const pa = pinPosOf(a, w.a.pin), pb = pinPosOf(b, w.b.pin);
+    const pa = epPosOf(w.a), pb = epPosOf(w.b); // free ends OK (was pinPosOf(a,...) — crashes on null inst)
     const wps = w.waypoints ? w.waypoints.slice() : [];
     if (wps.length >= 24) { onToast('Max 24 checkpoints per wire.'); return; }
     const chain = [pa, ...wps, pb];
@@ -2428,16 +2442,32 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     else if (st.selWire != null && st.selWire > wi) st.selWire--;
     tick(false); setBump((b) => b + 1); onToast('Wire deleted — ⌘Z to undo.');
   }
+  /* DEFAULT delete behavior: the part is removed but its WIRES STAY EXACTLY AS-IS — each wire
+     endpoint that was on the part becomes a free-floating end fixed at that pin's world position
+     (the wire keeps its drawn path/waypoints untouched; it just ends in mid-air where the part
+     was). Free ends are electrically absent in the sim. A wire with BOTH ends on the deleted
+     part (self-loop) is removed with it. One undo snapshot. */
   function deleteInstanceById(id) {
     const st = S.current;
-    if (!instById(id)) return;
+    const inst = instById(id); if (!inst) return;
     pushUndo();
+    let keptWires = 0;
+    st.wires = st.wires.filter((w) => {
+      const aHere = w.a.inst === id, bHere = w.b.inst === id;
+      if (!aHere && !bHere) return true;
+      if (aHere && bHere) return false; // self-loop on the deleted part only — nothing to leave behind
+      if (aHere) { const pos = pinPosOf(inst, w.a.pin); w.a = { inst: null, pin: null, x: Math.round(pos[0]), y: Math.round(pos[1]) }; }
+      if (bHere) { const pos = pinPosOf(inst, w.b.pin); w.b = { inst: null, pin: null, x: Math.round(pos[0]), y: Math.round(pos[1]) }; }
+      keptWires++;
+      return true;
+    });
     st.instances = st.instances.filter((i) => i.id !== id);
-    st.wires = st.wires.filter((w) => w.a.inst !== id && w.b.inst !== id); SIM.invalidateTopology(st);
+    SIM.invalidateTopology(st);
     if (st.selected === id) { st.selected = null; st.selIds = new Set(); setSelectedId(null); setSelectedIds([]); }
     if (st.pendingPin && st.pendingPin.inst === id) { st.pendingPin = null; st.pendingWaypoints = []; }
     st.selWire = null;
-    tick(false); setBump((b) => b + 1); onToast('Part deleted — ⌘Z to undo.');
+    tick(false); setBump((b) => b + 1);
+    onToast(keptWires ? 'Part deleted — ' + keptWires + ' wire(s) left as-is. ⌘Z to undo.' : 'Part deleted — ⌘Z to undo.');
   }
   function deleteInstances(ids) {
     const st = S.current;
@@ -2453,49 +2483,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     tick(false); scheduleAutosave(true); setBump((b) => b + 1);
     onToast('Deleted ' + set.size + ' parts (' + (wBefore - st.wires.length) + ' wires) — ⌘Z to undo.');
   }
-  /* Delete a part but KEEP its wiring: for a 2-pin inline part wired in a chain (resistor, LED,
-     switch…), the two wires merge into ONE direct wire (through the removed part's centre +
-     both wires' checkpoints). Multi-pin/multi-wire parts can't splice cleanly — normal Delete
-     is the answer there, and this says so instead of silently dropping wires. */
-  function deleteInstanceKeepWires(id) {
-    const st = S.current;
-    const inst = instById(id); if (!inst) return;
-    const attached = [];
-    st.wires.forEach((w, wi) => { if (w.a.inst === id || w.b.inst === id) attached.push({ w, wi }); });
-    const pinsUsed = new Set(attached.map(({ w }) => (w.a.inst === id ? w.a.pin : w.b.pin)));
-    if (attached.length !== 2 || pinsUsed.size !== 2) {
-      onToast('Keep-wires delete needs a 2-pin part in a chain (exactly one wire on each of two pins). This part has ' + attached.length + ' wire(s) — use Delete, or delete its wires first.');
-      return;
-    }
-    const [c1, c2] = attached;
-    const otherOf = (c) => (c.w.a.inst === id ? c.w.b : c.w.a);
-    const e1 = otherOf(c1), e2 = otherOf(c2);
-    pushUndo();
-    let joined = false;
-    if (!(e1.inst === e2.inst && e1.pin === e2.pin)) {
-      const d = effDims(inst);
-      const center = [Math.round(inst.x + d.w / 2), Math.round(inst.y + d.h / 2)];
-      const ptsFrom = (c, otherIsA) => {
-        const wps = c.w.waypoints || [];
-        return otherIsA ? wps.slice() : wps.slice().reverse(); // order waypoints from the surviving endpoint toward the part
-      };
-      const pts = [...ptsFrom(c1, c1.w.a.inst !== id), center, ...ptsFrom(c2, c2.w.b.inst !== id)];
-      const cleanPts = pts.filter((pt, ix) => ix === 0 || Math.hypot(pt[0] - pts[ix - 1][0], pt[1] - pts[ix - 1][1]) > 3);
-      const wireObj = { a: { inst: e1.inst, pin: e1.pin }, b: { inst: e2.inst, pin: e2.pin }, color: c1.w.color || c2.w.color || '#30D158' };
-      if (cleanPts.length) wireObj.waypoints = cleanPts;
-      st.wires = st.wires.filter((w, wi) => wi !== c1.wi && wi !== c2.wi);
-      st.wires.push(wireObj); joined = true;
-    } else {
-      st.wires = st.wires.filter((w, wi) => wi !== c1.wi && wi !== c2.wi);
-    }
-    st.instances = st.instances.filter((i) => i.id !== id);
-    SIM.invalidateTopology(st);
-    if (st.pendingPin && st.pendingPin.inst === id) { st.pendingPin = null; st.pendingWaypoints = []; }
-    st.selWire = null;
-    if (st.selected === id) { st.selected = null; st.selIds = new Set(); setSelectedId(null); setSelectedIds([]); }
-    tick(false); setBump((b) => b + 1);
-    onToast(joined ? 'Part deleted — its two wires are joined directly. ⌘Z to undo.' : 'Part deleted (both wires ended on the same pin — nothing to join). ⌘Z to undo.');
-  }
+  /* Explicit keep-wires delete — now IDENTICAL to the default Delete (wires left as-is):
+     kept as a named entry point for the inspector/menu buttons. */
+  function deleteInstanceKeepWires(id) { deleteInstanceById(id); }
   function duplicateInstanceById(id) {
     const inst = instById(id); if (!inst) return;
     pushUndo();
@@ -2622,8 +2612,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   /* Insert a checkpoint at the wire's path midpoint via the normal (undoable, snapped) funnel. */
   function addCheckpointMid(wi) {
     const w = S.current.wires[wi]; if (!w) return;
-    const a = instById(w.a.inst), b = instById(w.b.inst); if (!a || !b) return;
-    const pts = [pinPosOf(a, w.a.pin), ...(w.waypoints || []), pinPosOf(b, w.b.pin)];
+    const pts = [epPosOf(w.a), ...(w.waypoints || []), epPosOf(w.b)];
     let tot = 0; const segs = [];
     for (let i = 0; i < pts.length - 1; i++) { const d = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]); segs.push(d); tot += d; }
     let half = tot / 2;
@@ -3084,12 +3073,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   function deleteSelectedPart() {
     if (S.current.selIds && S.current.selIds.size > 1) { deleteInstances([...S.current.selIds]); return; }
     if (!selInst) return;
-    const id = selInst.id;
-    pushUndo();
-    S.current.instances = S.current.instances.filter((i) => i.id !== id);
-    S.current.wires = S.current.wires.filter((w) => w.a.inst !== id && w.b.inst !== id); SIM.invalidateTopology(S.current);
-    S.current.selected = null; S.current.selIds = new Set(); setSelectedId(null); setSelectedIds([]);
-    tick(false); onToast('Part deleted — ⌘Z to undo.');
+    deleteInstanceById(selInst.id); // default delete leaves wires as-is (free ends)
   }
   function duplicateSelectedPart() {
     if (selectedIdList().length > 1 || (selInst && S.current.wires.some((w) => w.a.inst === selInst.id || w.b.inst === selInst.id))) { duplicateSelection(); return; }
@@ -3233,8 +3217,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               <button className="btn btn-sm" onClick={() => rotateInstance(selInst.id, 1)}><Icon name="rotate" size={13} /> Rotate</button>
               <button className="btn btn-sm" onClick={duplicateSelectedPart} title="Duplicate (Ctrl+D)"><Icon name="copy" size={13} /> Duplicate</button>
               <button className="btn btn-sm" onClick={() => copySelection()} title="Copy (Ctrl+C)"><Icon name="copy" size={13} /> Copy</button>
-              <button className="btn btn-sm btn-danger" onClick={deleteSelectedPart} title="Delete part and its wires (Del)"><Icon name="trash" size={13} /> Delete</button>
-              <button className="btn btn-sm" onClick={() => deleteInstanceKeepWires(selInst.id)} title="Delete this part but join its two wires into one direct wire (Shift+Del) — for inline 2-pin parts like resistors/LEDs"><Icon name="selected" size={13} /> Del + join wires</button>
+              <button className="btn btn-sm btn-danger" onClick={deleteSelectedPart} title="Delete part — its wires stay exactly as-is (Del)"><Icon name="trash" size={13} /> Delete</button>
             </div>
             {selInst.slug !== 'breadboard-830' && (
               <div className="ctl-row" style={{ marginTop: 8 }}>
@@ -3563,10 +3546,6 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           </div>
         </div>
       )}
-      <div className="code-foot">
-        <span className="truncate">{codeTitle}</span>
-        <span>Run ▶ button to simulate · Ctrl+Enter browse ALL libraries · Ctrl+click a library word for its source · Tab indent</span>
-      </div>
     </div>
   );
 
@@ -3898,7 +3877,6 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                   <button className="ctx-btn accent" onClick={() => { setRightOpen(true); setRightTab('code'); }}><Icon name="code" size={12} /> Code</button>
                 )}
                 <span className="ctx-div" aria-hidden="true" />
-                <button className="ctx-btn" title="Delete part but join its wires into one (Shift+Del)" onClick={() => deleteInstanceKeepWires(selInst.id)}>Join wires</button>
                 <button className="ctx-btn danger" title="Delete (Del)" onClick={deleteSelectedPart}><Icon name="trash" size={12} /> Delete</button>
               </div>
             ) : selWireObj ? (
@@ -3991,9 +3969,6 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                         <Icon name="x" size={13} /><span>Disconnect {wireCnt} Wire{wireCnt === 1 ? '' : 's'}</span>
                       </button>
                     )}
-                    <button type="button" role="menuitem" className="ctx-menu-item" onClick={() => runCtx(() => deleteInstanceKeepWires(inst.id))}>
-                      <Icon name="selected" size={13} /><span>Delete Part, Join Wires</span><kbd>⇧Del</kbd>
-                    </button>
                     <button type="button" role="menuitem" className="ctx-menu-item danger" onClick={() => runCtx(() => deleteInstanceById(inst.id))}>
                       <Icon name="trash" size={13} /><span>Delete Part</span><kbd>Del</kbd>
                     </button>

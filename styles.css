@@ -131,7 +131,7 @@ main{flex:1;min-width:0;overflow-y:auto;scroll-behavior:smooth;position:relative
 .sec-head a{margin-left:auto;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:4px}
 
 /* component tiles */
-.tile{display:flex;gap:12px;padding:16px;align-items:flex-start;text-align:left;width:100%;color:var(--text-1);transition:transform .2s var(--ease-out),border-color .2s;content-visibility:auto;contain-intrinsic-size:auto 150px;contain:layout style}
+.tile{display:flex;gap:12px;padding:16px;align-items:flex-start;text-align:left;width:100%;color:var(--text-1);transition:transform .2s var(--ease-out),border-color .2s;content-visibility:auto;contain-intrinsic-size:auto 150px}
 .tile:hover{transform:translateY(-2px);border-color:var(--stroke-strong);text-decoration:none}
 .tile-ic{width:46px;height:46px;flex:0 0 46px;border-radius:12px;display:grid;place-items:center;font-size:21px;color:#fff;box-shadow:var(--shadow-card)}
 .tile h4{margin:0;font-size:14.5px}
@@ -231,7 +231,10 @@ main:has(.studio-shell){overflow:hidden;background-image:none}
 .parts-sec-lbl{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--text-3);margin:2px 2px 6px}
 .parts-quick{margin-bottom:8px}
 .parts-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.part-tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 6px;border-radius:10px;background:var(--surface-1);border:1px solid var(--stroke);color:var(--text-1);text-align:center;transition:border-color .14s,background .14s,transform .12s;content-visibility:auto;contain-intrinsic-size:auto 130px;contain:layout style}
+.part-tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 6px;border-radius:10px;background:var(--surface-1);border:1px solid var(--stroke);color:var(--text-1);text-align:center;transition:border-color .14s,background .14s,transform .12s}
+.part-tile-svg{background:var(--surface-2);border-radius:7px}
+[data-theme="light"] .part-tile-svg{background:#E7ECF2} /* light packages (white DIP bodies) vanished on the light tile bg */
+svg.cam-moving .comp-body{filter:none!important} /* SVG filters re-rasterize every frame during pan/zoom — the visible glitch; selection glow returns on idle */
 .part-tile:hover{background:var(--surface-2);border-color:var(--stroke-strong);transform:translateY(-1px)}
 .part-tile-svg{height:38px;width:100%;display:grid;place-items:center;pointer-events:none}
 .part-tile-svg svg{max-width:100%;max-height:38px}

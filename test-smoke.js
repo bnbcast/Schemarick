@@ -518,6 +518,34 @@ t('studio-sim CK-MULTI: multifile #include "pins.h" inlines project file', () =>
   assert.ok(!st.sketchError, 'no sketch error: ' + (st.sketchError || ''));
   assert.ok((led.state.brightness || 0) > 0.1, 'LED lit via header-defined pin, got ' + led.state.brightness);
 });
+t('studio-sim CK-TFT: sketch TFT draw calls land on ili9341 state', () => {
+  const st = SIM.createState();
+  const code = 'void setup(){ } void loop(){ }';
+  const uno = SIM.newInstance(st, 'arduino-uno', 40, 70, { mode: 'sketch', sketchSource: code }, 'uno', 0);
+  const tft = SIM.newInstance(st, 'ili9341-tft', 400, 60, {}, 'tft1', 0);
+  const drawCode = '#include <Adafruit_ILI9341.h>\nAdafruit_ILI9341 tft = Adafruit_ILI9341(10, 9);\nvoid setup(){ tft.begin(); tft.fillScreen(TFT_BLACK); tft.fillRect(10, 20, 100, 40, TFT_RED); tft.setCursor(5, 5); tft.setTextColor(TFT_YELLOW); tft.setTextSize(2); tft.print("Hi407"); }\nvoid loop(){ delay(100); }';
+  uno.params.sketchSource = drawCode;
+  for (let i = 0; i < 4; i++) SIM.tick(st, true, {});
+  assert.ok(!st.sketchError, 'no sketch error: ' + (st.sketchError || ''));
+  assert.ok(tft.state.tftOps && tft.state.tftOps.ops && tft.state.tftOps.ops.length >= 2, 'tft ops recorded: ' + JSON.stringify(tft.state.tftOps && tft.state.tftOps.ops));
+  assert.ok(tft.state.tftOps.ops.some((o) => o.k === 'fr' && o.w === 100), 'fillRect op present');
+  assert.ok(tft.state.tftOps.ops.some((o) => o.k === 'text' && o.s === 'Hi407'), 'text op present: ' + JSON.stringify(tft.state.tftOps.ops.filter((o) => o.k === 'text')));
+});
+t('studio-sim CK-FREE: free-floating wire end (part deleted, wire left) is inert', () => {
+  const st = SIM.createState();
+  const uno = SIM.newInstance(st, 'arduino-uno', 40, 70, {}, 'uno', 0);
+  const led = SIM.newInstance(st, 'led-5mm', 400, 60, { vf: 2.0 }, 'led1', 0);
+  simWire(st, uno, '5V', led, 'A');
+  SIM.tick(st, false, {});
+  assert.ok(Math.abs((SIM.voltsOf(st, 'led1', 'A') || 0) - 5) < 0.01 || (led.state.brightness || 0) > 0, 'wired LED sees 5V before free-end conversion');
+  // simulate Studio delete-leaves-wires: endpoint becomes a free world point
+  st.wires[0].a = { inst: null, pin: null, x: 44, y: 94 };
+  SIM.invalidateTopology(st);
+  SIM.tick(st, false, {});
+  assert.equal(st.short, false, 'no phantom short from dangling wire');
+  assert.equal(SIM.voltsOf(st, 'led1', 'A'), null, 'LED anode floats once its wire end is free');
+  assert.equal(led.state.brightness || 0, 0, 'LED dark with free-ended wire');
+});
 t('studio-sim CK3: 7805 cascade resolves same-tick (CH fixed-point)', () => {
   const st = SIM.createState();
   const uno = SIM.newInstance(st, 'arduino-uno', 30, 60, {}, 'uno', 0);

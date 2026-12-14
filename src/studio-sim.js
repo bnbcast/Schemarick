@@ -151,6 +151,7 @@ function buildNetsFresh(st) {
     st.instances.forEach((inst) => compDef(inst.slug).pins.forEach((p) => ensure(inst.id + ':' + p.id)));
     // BV P0-2: strip nets are created lazily in the wire loop below (134 dead nets/board otherwise).
     st.wires.forEach((w) => {
+      if (!w.a.inst || !w.b.inst || !findInst(st, w.a.inst) || !findInst(st, w.b.inst)) return; // free-floating endpoint (part deleted, wire left as-is): electrically absent — NEVER union dangling wires through a shared phantom key
       ensure(w.a.inst + ':' + w.a.pin); ensure(w.b.inst + ':' + w.b.pin);
       parent.set(find(w.a.inst + ':' + w.a.pin), find(w.b.inst + ':' + w.b.pin));
       [w.a, w.b].forEach((ep) => {
@@ -632,7 +633,8 @@ function buildNetsFresh(st) {
       if (sent.includes(0x93)) { respond([0x04, 0xA3, 0x12, 0x5F, 0x04 ^ 0xA3 ^ 0x12 ^ 0x5F, 0x08]); return; }
       timeout();
     }
-    function setDisp(lines) { st.instances.forEach((i) => { const b = compDef(i.slug).c.sim.behavior; if (b === 'oled' || b === 'lcd') { i._sketchLines = (lines || []).slice(0, 8).map(String); i.state = i.state || {}; i.state.lines = i._sketchLines; if (b === 'lcd') i.params.line1 = i._sketchLines[0] || ''; } }); }
+    function setDisp(lines) { st.instances.forEach((i) => { const b = compDef(i.slug).c.sim.behavior; if (b === 'oled' || b === 'lcd') { i._sketchLines = (lines || []).slice(0, 8).map(String); i.state = i.state || {}; i.state.lines = i._sketchLines; if (b === 'lcd') { i.params.line1 = i._sketchLines[0] || ''; i.params.line2 = i._sketchLines[1] || ''; i.params.line3 = i._sketchLines[2] || ''; i.params.line4 = i._sketchLines[3] || ''; } } }); }
+    function setTftOps(data) { if (!data) return; st.instances.forEach((i) => { if (/tft|7735|7789|9341|gc9a01/i.test(i.slug)) { i._sketchTft = data; i.state = i.state || {}; i.state.tftOps = data; i.state.tftRev = (i.state.tftRev || 0) + 1; } }); } // sketch TFT draw calls → glass content (rev counter busts the art cache on every redraw)
     return {
       pinMode: (pin, mode) => { (inst._pinModes = inst._pinModes || {})[Math.round(+pin || 0)] = +mode || 0; },
       setDigital: (pin, v) => writePin(pin, v ? (ctx() ? ctx().rail : 5) : 0),
@@ -670,6 +672,7 @@ function buildNetsFresh(st) {
       serialFlush: () => { const b = (st._serBuf || '').replace(/\n$/, ''); if (b) logLine(st, b, hooks); st._serBuf = ''; },
       ledBuiltin: () => { var lbm = { 'esp32-devkit': 2, 'esp32-s3-devkitc': 2, 'esp32-c3-supermini': 8, 'seeed-xiao-rp2040': 25, 'esp32-cam': 4, 'pi-pico': 25, 'pi-pico-2': 25 }; var lbs = (compDef(inst.slug).c.familySlug) || inst.slug; return lbm[inst.slug] != null ? lbm[inst.slug] : (lbm[lbs] != null ? lbm[lbs] : 13); },
       setDisplayLines: (lines) => setDisp(lines),
+      setTftOps: (data) => setTftOps(data),
       i2cSend: (addr, bytes) => { const txt = (bytes || []).filter((b) => b >= 32 && b < 127).map((b) => String.fromCharCode(b)).join(''); if (txt && addr >= 0x20 && addr <= 0x3f) setDisp([txt]); },
       i2cWrite: i2cWriteDev, i2cRead: i2cReadDev,
       spiTransfer, spiTransfer16,
@@ -1239,6 +1242,7 @@ function buildNetsFresh(st) {
       } else if (beh === 'buzzer') {
         inst.state.on = (V('VCC') || 0) > 2.2;
       } else if (beh === 'oled') {
+        if (inst._sketchTft) inst.state.tftOps = inst._sketchTft; // TFT sketch drawing persists across ticks
         if (inst._sketchLines) inst.state.lines = inst._sketchLines;
         else if (!st.instances.some((ci) => compDef(ci.slug).c.sim.behavior === 'controller' && ci.params.mode === 'sensorLog'))
           inst.state.lines = powered(inst) ? ['I2C ready', 'waiting for sensor…'] : ['NO POWER', ''];

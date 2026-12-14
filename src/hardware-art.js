@@ -1832,6 +1832,37 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
+  /* TFT sketch-output renderer: ops recorded by the sketch GFX factories (shape ops in logical
+     pixels) scaled into the glass rect. Colors accept RGB565 (≤0xFFFF) or 24-bit values. */
+  const tftColor = (c) => {
+    if (c == null) return '#FFFFFF';
+    if (typeof c === 'string') return c;
+    const n = +c || 0;
+    if (n > 0xFFFF) return '#' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => v.toString(16).padStart(2, '0')).join('');
+    const r = Math.round(((n >> 11) & 31) * 255 / 31), g = Math.round(((n >> 5) & 63) * 255 / 63), b = Math.round((n & 31) * 255 / 31);
+    return `rgb(${r},${g},${b})`;
+  };
+  const tftOpsSvg = (data, gx, gy, gw, gh) => {
+    if (!data || !data.ops || !data.ops.length) return '';
+    const sx = gw / (data.w || 240), sy = gh / (data.h || 240);
+    const X = (v) => (gx + v * sx).toFixed(1), Y = (v) => (gy + v * sy).toFixed(1);
+    let s = `<rect x="${gx}" y="${gy}" width="${gw}" height="${gh}" fill="${tftColor(data.bg)}"/>`;
+    for (const o of data.ops) {
+      const c = tftColor(o.c);
+      if (o.k === 'fr') s += `<rect x="${X(o.x)}" y="${Y(o.y)}" width="${(o.w * sx).toFixed(1)}" height="${(o.h * sy).toFixed(1)}" fill="${c}"/>`;
+      else if (o.k === 'dr') s += `<rect x="${X(o.x)}" y="${Y(o.y)}" width="${(o.w * sx).toFixed(1)}" height="${(o.h * sy).toFixed(1)}" fill="none" stroke="${c}" stroke-width="1.4"/>`;
+      else if (o.k === 'frr') s += `<rect x="${X(o.x)}" y="${Y(o.y)}" width="${(o.w * sx).toFixed(1)}" height="${(o.h * sy).toFixed(1)}" rx="${(o.r * sx).toFixed(1)}" fill="${c}"/>`;
+      else if (o.k === 'drr') s += `<rect x="${X(o.x)}" y="${Y(o.y)}" width="${(o.w * sx).toFixed(1)}" height="${(o.h * sy).toFixed(1)}" rx="${(o.r * sx).toFixed(1)}" fill="none" stroke="${c}" stroke-width="1.4"/>`;
+      else if (o.k === 'ln') s += `<line x1="${X(o.x)}" y1="${Y(o.y)}" x2="${X(o.x2)}" y2="${Y(o.y2)}" stroke="${c}" stroke-width="1.6" stroke-linecap="round"/>`;
+      else if (o.k === 'px') s += `<circle cx="${X(o.x)}" cy="${Y(o.y)}" r="${Math.max(1.1, sx).toFixed(1)}" fill="${c}"/>`;
+      else if (o.k === 'fc') s += `<ellipse cx="${X(o.x)}" cy="${Y(o.y)}" rx="${(o.r * sx).toFixed(1)}" ry="${(o.r * sy).toFixed(1)}" fill="${c}"/>`;
+      else if (o.k === 'dc') s += `<ellipse cx="${X(o.x)}" cy="${Y(o.y)}" rx="${(o.r * sx).toFixed(1)}" ry="${(o.r * sy).toFixed(1)}" fill="none" stroke="${c}" stroke-width="1.4"/>`;
+      else if (o.k === 'ft' || o.k === 'dt') s += `<polygon points="${X(o.p[0])},${Y(o.p[1])} ${X(o.p[2])},${Y(o.p[3])} ${X(o.p[4])},${Y(o.p[5])}" fill="${o.k === 'ft' ? c : 'none'}" stroke="${c}" stroke-width="1.4"/>`;
+      else if (o.k === 'text') { const fs = Math.max(4, 8 * (o.size || 1) * sy * 0.92); s += `<text x="${X(o.x)}" y="${(gy + o.y * sy + fs).toFixed(1)}" fill="${c}" font-family="monospace" font-size="${fs.toFixed(1)}" font-weight="700">${esc(o.s)}</text>`; }
+    }
+    return s;
+  };
+
   if ((beh === 'oled' && slug !== 'gc9a01-round-tft') || slug === 'oled-ssd1306' || /display-module-.*(oled|tft)|actuator-module-.*(oled|tft|st7735|ili9341)/.test(slug)) { // gc9a01: round bezel branch (6a) wins over the rectangular TFT branch
     const W = 190, H = 172;
     const isSt7735 = /st7735/.test(slug), isIli9341 = /ili9341/.test(slug), isTft = isSt7735 || isIli9341 || /tft/i.test(slug);
@@ -1854,6 +1885,7 @@ function buildHardwareCanvas(c, live = {}) {
         `<rect x="24" y="46" width="102" height="18" rx="2" fill="#1A5FB4"/>` +
         `<text x="75" y="59" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="9" font-weight="700">${esc(lines[0])}</text>` +
         `<path d="M30 158 L52 122 L72 136 L94 104 L118 124" fill="none" stroke="#30D158" stroke-width="2.5"/>` +
+        (st.tftOps ? tftOpsSvg(st.tftOps, 24, 46, 102, 130) : '') +
         `<rect x="30" y="186" width="90" height="10" fill="#C88D48" stroke="#8A5F28"/>` +
         [0, 1, 2, 3, 4, 5].map((i) => `<line x1="${38 + i * 13}" y1="187" x2="${38 + i * 13}" y2="195" stroke="#8A5F28" stroke-width="1.2"/>`).join('') +
         gh7735(14, 204) + gh7735(136, 204) +
@@ -1877,6 +1909,7 @@ function buildHardwareCanvas(c, live = {}) {
         `<rect x="76" y="36" width="108" height="20" rx="2" fill="#1A5FB4"/>` +
         `<text x="130" y="50" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="10" font-weight="700">${esc(lines[0])}</text>` +
         `<path d="M84 120 L112 92 L136 104 L160 76 L176 96" fill="none" stroke="#30D158" stroke-width="2.5"/>` +
+        (st.tftOps ? tftOpsSvg(st.tftOps, 76, 36, 108, 100) : '') +
         gh9341(196, 10) + gh9341(196, 162) + gh9341(36, 164) +
         (!inStudio ? ['VCC', 'GND', 'CS', 'RST', 'DC', 'MOSI', 'SCK', 'LED', 'MISO', 'T_CLK', 'T_CS', 'T_DI', 'T_DO', 'PEN'].map((t, i) => { const cy = 20 + i * 10.3; return `<text x="38" y="${cy.toFixed(1)}" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="5.5" font-weight="700" transform="rotate(90 38 ${cy.toFixed(1)})">${t}</text>`; }).join('') : '');
       return { w: W2, h: H2, svg: s };
@@ -1892,6 +1925,7 @@ function buildHardwareCanvas(c, live = {}) {
         `<rect x="32" y="24" width="126" height="20" rx="2" fill="#1A5FB4"/>` +
         `<text x="95" y="38" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="10" font-weight="700">${esc(lines[0])}</text>` +
         `<path d="M40 110 L66 82 L90 94 L114 68 L148 88" fill="none" stroke="#30D158" stroke-width="2.5"/>` +
+        (st.tftOps ? tftOpsSvg(st.tftOps, 32, 24, 126, 100) : '') +
         `<rect x="58" y="134" width="74" height="10" fill="#C88D48" stroke="#8A5F28"/>` +
         [0, 1, 2, 3, 4, 5].map((i) => `<line x1="${66 + i * 12}" y1="135" x2="${66 + i * 12}" y2="143" stroke="#8A5F28" stroke-width="1.2"/>`).join('') +
         [[14, 10], [176, 10], [14, 162], [176, 162]].map(([hx, hy]) => `<circle cx="${hx}" cy="${hy}" r="4.5" fill="#C9A86A" stroke="#6E4C0B" stroke-width="0.7"/><circle cx="${hx}" cy="${hy}" r="2.1" fill="#14171D"/>`).join('');
@@ -1925,14 +1959,21 @@ function buildHardwareCanvas(c, live = {}) {
         [76, 82, 88, 94, 100, 106, 112].map((fx) => `<line x1="${fx}" y1="${fpc[8]}" x2="${fx}" y2="${fpc[9]}" stroke="#E8C97A" stroke-width="2.2"/>`).join('');
       if (!inStudio) {
         pinLabels.forEach((pl, i) => { os += `<text x="${pinCenters[i]}" y="43" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="${isSpiOled ? 5.2 : 6.4}" font-weight="700">${pl}</text>`; });
+      }
+      /* Screen content ALWAYS renders (Studio included) — this is what the sketch actually outputs:
+         state.lines from u8g2/SSD1306 calls or sensor-logic demos. The !inStudio gate here previously
+         left every Studio OLED blank regardless of code. */
+      {
         if (sz === 'strip') {
           os += `<text x="50" y="64" fill="#5ED2FF" font-family="monospace" font-size="9.5" font-weight="700">${esc(lines[0])}</text>` +
             `<text x="50" y="74" fill="#5ED2FF" font-family="monospace" font-size="7.5">${esc(lines[1] || (oledSize + (isSpiOled ? ' · SPI' : ' · I2C')))}</text>`;
         } else {
-          const ty = sz === 'wide' ? [82, 99, 112] : [84, 103, 128];
-          os += `<text x="44" y="${ty[0]}" fill="#5ED2FF" font-family="monospace" font-size="10.5" font-weight="700">${esc(lines[0])}</text>` +
-            `<text x="44" y="${ty[1]}" fill="#5ED2FF" font-family="monospace" font-size="8.5">${esc(lines[1] || (oledSize + (isSpiOled ? ' · SPI' : ' · I2C')))}</text>` +
-            `<text x="44" y="${ty[2]}" fill="#5ED2FF" font-family="monospace" font-size="7.5" opacity=".85">${/1309|242-inch/.test(slug) ? 'SSD1309 · 128×64' : /sh1106/.test(slug) ? 'SH1106 · 128×64' : isSpiOled ? 'SPI · SSD1306' : 'I2C 0x3C · SSD1306'}</text>`;
+          const ty = sz === 'wide' ? [82, 99, 112, 128] : [84, 103, 128, 146];
+          const foot = /1309|242-inch/.test(slug) ? 'SSD1309 · 128×64' : /sh1106/.test(slug) ? 'SH1106 · 128×64' : isSpiOled ? 'SPI · SSD1306' : 'I2C 0x3C · SSD1306';
+          const body = [lines[0] || '', lines[1] || (oledSize + (isSpiOled ? ' · SPI' : ' · I2C')), lines[2] || '', lines[3] || ''];
+          const fsArr = [10.5, 8.5, 7.5, 7.5];
+          body.forEach((lt, li) => { if (lt) os += `<text x="44" y="${ty[li]}" fill="#5ED2FF" font-family="monospace" font-size="${fsArr[li]}" font-weight="${li === 0 ? '700' : '400'}"${li >= 2 ? ' opacity=".85"' : ''}>${esc(lt)}</text>`; });
+          os += `<text x="44" y="${ty[2] + 16}" fill="#5ED2FF" font-family="monospace" font-size="6.5" opacity=".6">${esc(foot)}</text>`;
         }
       }
       return { w: OW, h: OH, svg: os };
@@ -1960,8 +2001,9 @@ function buildHardwareCanvas(c, live = {}) {
     const isBlue = /blue/.test(slug) || /blue/i.test(c.name || '');
     const cols = is2004 ? 20 : 16;
     const rows = is2004 ? 4 : 2;
-    const l1 = p.line1 || 'Schemarick 16x2';
-    const l2 = isParallel ? (is2004 ? '20×4 HD44780' : 'READY') : (is2004 ? '20×4 HD44780 I2C' : 'READY · 0x27'); // parallel SKUs have no I2C backpack/address
+    const sketchLines = (st && st.lines) || [];
+    const l1 = sketchLines[0] || p.line1 || 'Schemarick 16x2';
+    const l2 = sketchLines[1] || p.line2 || (isParallel ? (is2004 ? '20×4 HD44780' : 'READY') : (is2004 ? '20×4 HD44780 I2C' : 'READY · 0x27')); // sketch output (both rows) wins over demo defaults; parallel SKUs have no I2C backpack/address
     // Canvas W=256 board + 16px east margin so the backpack's 4 pins can protrude past the short edge (photo audit).
     const CW = 272;
     let s = pcbBoard(W, H, 'hw-pcb-green', 6);
@@ -1989,7 +2031,7 @@ function buildHardwareCanvas(c, live = {}) {
       s += `<rect x="${(34 + col * cellW).toFixed(1)}" y="${(31 + r * rowStep).toFixed(1)}" width="${(cellW - 2.5).toFixed(1)}" height="${cellH}" rx="1" fill="${blueGlass ? '#0B2B5C' : '#1A2C06'}" opacity="${blueGlass ? '.28' : '.18'}"/>`;
     }
     const ink = blueGlass ? '#EAF6FF' : '#182605';
-    const lcdLines = [String(l1), l2, '', ''];
+    const lcdLines = [String(l1), l2, String(sketchLines[2] || p.line3 || ''), String(sketchLines[3] || p.line4 || '')]; // all rows from sketch output when present
     lcdLines.slice(0, rows).forEach((lt, r) => {
       if (lt) s += `<text x="34" y="${44 + r * rowStep}" fill="${ink}" font-family="monospace" font-size="10.5" font-weight="700" letter-spacing="0.6">${esc(lt.slice(0, cols))}</text>`;
     });
@@ -4101,7 +4143,8 @@ function buildHardwareCanvas(c, live = {}) {
       `<path d="M48 128 A68 68 0 0 1 168 128" fill="none" stroke="#FF9F0A" stroke-width="5" stroke-linecap="round"/>` +
       `<path d="M58 128 A58 58 0 0 1 158 128" fill="none" stroke="#30D158" stroke-width="5" stroke-linecap="round"/>` +
       `<line x1="108" y1="128" x2="140" y2="86" stroke="#FF453A" stroke-width="4" stroke-linecap="round"/><circle cx="108" cy="128" r="6" fill="#E8ECF2"/>` +
-      `<text x="108" y="152" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="11" font-weight="800">240×240</text></g>`;
+      `<text x="108" y="152" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="11" font-weight="800">240×240</text>` +
+      (st.tftOps ? `<clipPath id="gc9clip"><circle cx="108" cy="95" r="74"/></clipPath><g clip-path="url(#gc9clip)">${tftOpsSvg(st.tftOps, 34, 21, 148, 148)}</g>` : '') + `</g>`;
     if (!inStudio) s += [['VCC', 26], ['GND', 44], ['CS', 62], ['RST', 80], ['DC', 98], ['MOSI', 116], ['SCK', 134], ['LED', 152]].map(([pl, py]) => `<text x="30" y="${py + 3}" fill="#9DA3AD" font-family="monospace" font-size="6" font-weight="700">${pl}</text>`).join('');
     return { w: W, h: H, svg: s };
   }
