@@ -1060,6 +1060,62 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
 
     let inner = leadBridges + hw.svg;
 
+    /* Live effect overlays (visual impact): sonar/ToF beams, buzzer rings, PIR cone, vibration bursts, fan spin.
+       Gated on sim state (powered/on/cm) so unpowered parts stay inert; drawn in local coords through the
+       art box (hw.dx/dy/bw/bh) so beams track the drawn hardware and inherit comp rotation. CSS-animated. */
+    {
+      const fxX = (f) => hw.dx + f * hw.bw, fxY = (f) => hw.dy + f * hw.bh;
+      let fx = '';
+      if (beh === 'sensor-distance' && inst.state.powered) {
+        const isToF = /vl53|tfmini|lidar/i.test(inst.slug);
+        const isProbe = /jsn-sr04t|hc-sr05/.test(inst.slug);
+        const ox = fxX(isProbe ? 0.185 : 0.5), oy = fxY(isProbe ? 0.5 : 0.42);
+        const dxu = isProbe ? -1 : 0, dyu = isProbe ? 0 : -1;
+        const pxu = -dyu, pyu = dxu;
+        const cmv = inst.state.cm;
+        const len = Math.max(36, Math.min(280, (cmv != null ? cmv * 1.15 : 110) * (hw.bw / 240)));
+        const halfW = len * (isToF ? 0.30 : 0.42);
+        const ex = ox + dxu * len, ey = oy + dyu * len;
+        const col = isToF ? '#FF453A' : '#64D2FF';
+        fx += `<polygon points="${(ox - pxu * 7).toFixed(1)},${(oy - pyu * 7).toFixed(1)} ${(ex + pxu * halfW).toFixed(1)},${(ey + pyu * halfW).toFixed(1)} ${(ex - pxu * halfW).toFixed(1)},${(ey - pyu * halfW).toFixed(1)} ${(ox + pxu * 7).toFixed(1)},${(oy + pyu * 7).toFixed(1)}" fill="${col}" opacity="0.10" pointer-events="none"/>`;
+        [0.35, 0.65, 0.95].forEach((fr, ri) => {
+          const cxp = ox + dxu * len * fr, cyp = oy + dyu * len * fr, rr = Math.max(6, halfW * fr * 0.92);
+          fx += `<path class="fx-ping" style="animation-delay:${(ri * 0.45).toFixed(2)}s" d="M${(cxp - pxu * rr).toFixed(1)} ${(cyp - pyu * rr).toFixed(1)} A${rr.toFixed(1)} ${rr.toFixed(1)} 0 0 1 ${(cxp + pxu * rr).toFixed(1)} ${(cyp + pyu * rr).toFixed(1)}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linecap="round" pointer-events="none"/>`;
+        });
+        if (cmv != null) {
+          fx += `<line x1="${(ox + dxu * len * 0.12).toFixed(1)}" y1="${(oy + dyu * len * 0.12).toFixed(1)}" x2="${(ex - dxu * 6).toFixed(1)}" y2="${(ey - dyu * 6).toFixed(1)}" stroke="${col}" stroke-width="1.6" stroke-dasharray="5 4" opacity=".55" pointer-events="none"/>` +
+            `<line x1="${(ex - pxu * halfW * 1.08).toFixed(1)}" y1="${(ey - pyu * halfW * 1.08).toFixed(1)}" x2="${(ex + pxu * halfW * 1.08).toFixed(1)}" y2="${(ey + pyu * halfW * 1.08).toFixed(1)}" stroke="${col}" stroke-width="2.6" stroke-linecap="round" pointer-events="none"/>`;
+        }
+      } else if (beh === 'buzzer' && inst.state.on) {
+        const ox = fxX(0.5), oy = fxY(0.30);
+        [10, 19, 28].forEach((rr, ri) => {
+          fx += `<circle class="fx-ping" style="animation-delay:${(ri * 0.4).toFixed(2)}s" cx="${ox.toFixed(1)}" cy="${oy.toFixed(1)}" r="${(rr * (hw.bw / 240)).toFixed(1)}" fill="none" stroke="#FFD60A" stroke-width="2" pointer-events="none"/>`;
+        });
+      } else if (beh === 'sensor-motion' && inst.state.powered) {
+        const mv = inst.params.motion != null ? inst.params.motion : (inst.params.vibration || 0);
+        if (/sw-420|vibration/i.test(inst.slug) && mv > 0.5) {
+          const ox = fxX(0.5), oy = fxY(0.42), rr = Math.max(10, hw.bw * 0.16);
+          [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach((sgn, si) => {
+            fx += `<path class="fx-ping" style="animation-delay:${(si * 0.18).toFixed(2)}s" d="M${(ox + sgn[0] * rr * 0.7).toFixed(1)} ${(oy + sgn[1] * rr * 0.7).toFixed(1)} L${(ox + sgn[0] * rr * 1.25).toFixed(1)} ${(oy + sgn[1] * rr * 1.25).toFixed(1)}" stroke="#FF9F0A" stroke-width="2.4" stroke-linecap="round" fill="none" pointer-events="none"/>`;
+          });
+        } else if (mv > 0.5) {
+          const ox = fxX(0.5), oy = fxY(0.30);
+          const len = hw.bh * 0.95, halfW = len * 0.52, ex = ox, ey = oy - len;
+          fx += `<polygon points="${(ox - 8).toFixed(1)},${oy.toFixed(1)} ${(ex + halfW).toFixed(1)},${ey.toFixed(1)} ${(ex - halfW).toFixed(1)},${ey.toFixed(1)} ${(ox + 8).toFixed(1)},${oy.toFixed(1)}" fill="#FF9F0A" opacity="0.12" pointer-events="none"/>` +
+            `<circle class="fx-ping" cx="${ox.toFixed(1)}" cy="${oy.toFixed(1)}" r="${Math.max(8, hw.bw * 0.07).toFixed(1)}" fill="none" stroke="#FF9F0A" stroke-width="2" pointer-events="none"/>`;
+        }
+      } else if (beh === 'pc-fan' && inst.state.on) {
+        const cxp = fxX(0.5), cyp = fxY(0.5), rr = Math.min(hw.bw, hw.bh) * 0.36;
+        const dur = Math.min(2.4, Math.max(0.3, 90 / Math.max(1, inst.state.speedPct || 100))).toFixed(2);
+        let blades = '';
+        for (let bi = 0; bi < 7; bi++) {
+          blades += `<path d="M${cxp.toFixed(1)} ${cyp.toFixed(1)} C ${(cxp + rr * 0.72).toFixed(1)} ${(cyp - rr * 0.55).toFixed(1)} ${(cxp + rr * 0.78).toFixed(1)} ${(cyp - rr * 0.08).toFixed(1)} ${(cxp + rr * 0.28).toFixed(1)} ${(cyp + rr * 0.04).toFixed(1)} Z" fill="rgba(20,24,32,.55)" transform="rotate(${(bi * 360 / 7).toFixed(1)} ${cxp.toFixed(1)} ${cyp.toFixed(1)})"/>`;
+        }
+        fx += `<g class="fx-spin" style="animation-duration:${dur}s" pointer-events="none">${blades}</g>`;
+      }
+      if (fx) inner += `<g class="comp-fx" pointer-events="none">${fx}</g>`;
+    }
+
     // Live simulation telemetry pill tucked cleanly OUTSIDE component body so hardware art is 100% unobstructed
     let hud = '';
     if (beh === 'controller') hud = `mode: ${inst.params.mode || 'blink'}`;
