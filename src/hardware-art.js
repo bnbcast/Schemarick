@@ -4400,17 +4400,18 @@ function buildHardwareCanvas(c, live = {}) {
   }
 
   if (slug === 'max485-module') {
-    // MAX485 RS-485 breakout (batch 33): blue board, MAX485 SOIC centre, green A/B screw terminals NE
-    // (pin centres 160/176,38 match data), 6-pin TTL header south (RO RE DE DI VCC GND).
+    // MAX485 manual module (verified): narrow blue strip, 1x4 TTL header WEST (RO RE DE DI),
+    // 1x4 power/bus header EAST (VCC B A GND from VCC end ⚠ A/B spatial varies), A/B duplicated
+    // on NE screw block (pin centres 160/176,38). Centre hdr pitches match data pin xs.
     const W = 220, H = 110;
     let s = pcbBoard(W, H, 'hw-pcb-blue', 7);
     s += screwBlock(150, 24, 2, false, '#1F8A4C') +
       icChip(88, 26, 44, 28, 'MAX485', '', 4, 'soic') +
       smd(36, 40, 13, 6, '#C88D48') + smd(36, 56, 13, 6, '#1D2027') + smdLed(204, 66, '#FF453A', true) +
-      hdr(30, 98, 6, 20, false, 'male');
+      hdr(18, 98, 4, 24, false, 'male') + hdr(118, 98, 4, 24, false, 'male');
     if (!inStudio) s += `<text x="110" y="18" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="8" font-weight="800">RS485 MAX485</text>` +
       `<text x="160" y="20" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="6.5" font-weight="800">A</text><text x="176" y="20" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="6.5" font-weight="800">B</text>` +
-      [['RO', 40], ['RE', 60], ['DE', 80], ['DI', 100], ['VCC', 120], ['GND', 140]].map(([pl, lx]) => `<text x="${lx}" y="94" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="6" font-weight="700">${pl}</text>`).join('');
+      [['RO', 32], ['RE', 56], ['DE', 80], ['DI', 104], ['VCC', 132], ['B', 156], ['A', 180], ['GND', 204]].map(([pl, lx]) => `<text x="${lx}" y="94" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="6" font-weight="700">${pl}</text>`).join('');
     return { w: W, h: H, svg: s };
   }
 
@@ -5008,7 +5009,7 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
-  if (slug === 'ic-ams1117' || slug === 'ic-lm1117') {
+  if (slug === 'ic-ams1117' || slug === 'ic-lm1117' || slug === 'ic-sgm2212') {
     // SOT-223 bare LDO: wide body, full-width top tab (VOUT side ⚠ TO-252 drawing only), 3 gull-wing leads
     // on the bottom edge — pin 1 GND/ADJ, 2 VOUT, 3 VIN left-to-right (top view). Lead centres = data pin x.
     const W = 150, H = 110;
@@ -5016,8 +5017,8 @@ function buildHardwareCanvas(c, live = {}) {
       `<rect x="34" y="34" width="82" height="52" rx="4" fill="url(#hw-ic)" stroke="#484E5A"/>` +
       [52, 83, 114].map((lx) => `<rect x="${lx - 4}" y="86" width="8" height="12" fill="url(#hw-metal-h)" stroke="#5C6470" stroke-width="0.5"/><rect x="${lx - 6}" y="98" width="12" height="4" rx="1" fill="url(#hw-metal-h)" stroke="#5C6470" stroke-width="0.5"/>`).join('') +
       `<circle cx="44" cy="46" r="3" fill="#24272F" stroke="#565E6C"/>` +
-      `<text x="75" y="68" text-anchor="middle" fill="#D5DBE4" font-family="monospace" font-size="11" font-weight="700">${slug === 'ic-lm1117' ? 'LM1117' : 'AMS1117'}</text>`;
-    if (!inStudio) [['ADJ', 52], ['VOUT', 83], ['VIN', 114]].forEach(([t, lx]) => { s += `<text x="${lx}" y="109" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="6" font-weight="700">${t}</text>`; });
+      `<text x="75" y="68" text-anchor="middle" fill="#D5DBE4" font-family="monospace" font-size="11" font-weight="700">${slug === 'ic-sgm2212' ? 'SGM2212' : slug === 'ic-lm1117' ? 'LM1117' : 'AMS1117'}</text>`;
+    if (!inStudio) (slug === 'ic-sgm2212' ? [['GND', 52], ['VOUT', 83], ['VIN', 114]] : [['ADJ', 52], ['VOUT', 83], ['VIN', 114]]).forEach(([t, lx]) => { s += `<text x="${lx}" y="109" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="6" font-weight="700">${t}</text>`; });
     return { w: W, h: H, svg: s };
   }
 
@@ -5079,7 +5080,7 @@ function buildHardwareCanvas(c, live = {}) {
           [0, 1].map((i) => `<rect x="22" y="${108 + i * 22}" width="18" height="6" fill="url(#hw-metal-h)" stroke="#5C6470" stroke-width="0.5"/><rect x="110" y="${108 + i * 22}" width="18" height="6" fill="url(#hw-metal-h)" stroke="#5C6470" stroke-width="0.5"/>`).join('') +
           `<circle cx="48" cy="48" r="3" fill="#24272F" stroke="#565E6C"/>` +
           `<text x="75" y="92" text-anchor="middle" fill="#D5DBE4" font-family="monospace" font-size="11" font-weight="700">${esc(mark)}</text>` +
-          `<text x="75" y="108" text-anchor="middle" fill="#8C94A3" font-family="monospace" font-size="6.5">${slug === 'ic-lm2596' ? 'TAB ?' : 'TAB=SW'}</text>`;
+          `<text x="75" y="108" text-anchor="middle" fill="#8C94A3" font-family="monospace" font-size="6.5">${slug === 'ic-lm2596' ? 'TAB ?' : slug === 'ic-lm2576' ? 'TAB=GND' : 'TAB=SW'}</text>`;
         return { w: W, h: H, svg: s };
       }
       if (pkgKind === 'qfn4' || pkgKind === 'qfp') {
