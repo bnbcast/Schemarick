@@ -3102,7 +3102,7 @@ function buildHardwareCanvas(c, live = {}) {
   }
 
   // All DIP / SOIC / TSSOP ICs (NE555, LM358, LM393, 24C02, 74HC595, 74HC165, L293D, MCP23017, Logic ICs, Op-Amps, Comparators, bare ATmega328P)
-  if (/^(ne555|tlc555|uln2003|uln2803|attiny85|pcf8574a|pcf8574|max232|lm358|lm393|24c02|sn74hc595|74hc165|l293d|mcp23017|mcp3008|logic-ic-|opamp-|comparator-|board-atmega328p)/.test(slug) || /l293d/.test(slug)) { // generated actuator-module-l293d-* variants inherit the DIP-16 art, not the generic fallback
+  if (/^(ne555|tlc555|uln2003|uln2803|attiny85|pcf8574a|pcf8574|max232|max485|lm358|lm393|24c02|sn74hc595|74hc165|l293d|mcp23017|mcp3008|logic-ic-|opamp-|comparator-|board-atmega328p)/.test(slug) || /l293d/.test(slug)) { // generated actuator-module-l293d-* variants inherit the DIP-16 art, not the generic fallback
     const nPins = /lm324|lm339/.test(slug) ? 14 : Math.max(8, (c.pins || []).length || 8); // CU31 P0-3: quads are DIP-14
     const side = Math.ceil(nPins / 2);
     const pkgHead = String(pkg || '').split('/')[0].trim(); // CU31 P0-1: "DIP-8 / SOIC-8" must not read as SOIC
@@ -3135,6 +3135,18 @@ function buildHardwareCanvas(c, live = {}) {
       `<circle cx="55" cy="38" r="3" fill="#C8CFD9"/>` +
       [38, 55, 72].map((y) => `<rect x="37" y="${y - 3}" width="9" height="6" fill="url(#hw-metal-h)"/><rect x="104" y="${y - 3}" width="9" height="6" fill="url(#hw-metal-h)"/>`).join('');
     if (!inStudio) s += `<text x="75" y="59" text-anchor="middle" fill="#E8EDF2" font-family="sans-serif" font-size="10" font-weight="800">DW01A</text>`;
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'bq24190') {
+    // BQ24190 VQFN-24 (RGE): pads 6 per side, CCW from pin 1 — west top-down 1-6, south right-left 7-12, east bottom-up 13-18, north left-right 19-24; EP centre pad.
+    const W = 220, H = 200;
+    let s = `<rect x="62" y="44" width="96" height="96" rx="4" fill="#14171C" stroke="#3A4048" stroke-width="1.3"/>` +
+      `<circle cx="74" cy="56" r="3" fill="#C8CFD9"/>` +
+      `<rect x="100" y="86" width="20" height="14" fill="url(#hw-metal-h)"/>` +
+      [56, 71, 86, 101, 116, 131].map((y) => `<rect x="54" y="${y - 3}" width="8" height="7" fill="url(#hw-gold)"/><rect x="158" y="${y - 3}" width="8" height="7" fill="url(#hw-gold)"/>`).join('') +
+      [74, 89, 104, 119, 134, 149].map((x) => `<rect x="${x - 3}" y="36" width="7" height="8" fill="url(#hw-gold)"/><rect x="${x - 3}" y="140" width="7" height="8" fill="url(#hw-gold)"/>`).join('');
+    if (!inStudio) s += `<text x="110" y="80" text-anchor="middle" fill="#E8EDF2" font-family="sans-serif" font-size="10" font-weight="800">BQ24190</text>`;
     return { w: W, h: H, svg: s };
   }
 
@@ -4457,6 +4469,15 @@ function buildHardwareCanvas(c, live = {}) {
         [52, 82, 112].map((x) => `<rect x="${x}" y="38" width="6" height="28" fill="#14171C" opacity=".55"/>`).join('') +
         [35, 67, 97, 137].map((x) => `<rect x="${x - 6}" y="48" width="12" height="8" fill="url(#hw-gold)"/>`).join('') +
         lbl('3.5MM TRRS · 4-POLE', 90, 24);
+      return { w: W, h: H, svg: s };
+    }
+    if (slug === 'barrel-jack-5521') {
+      const W = 180, H = 110;
+      let s = `<rect x="42" y="38" width="118" height="34" rx="10" fill="url(#hw-metal-h)" stroke="#7C8894" stroke-width="1.5"/>` +
+        `<rect x="64" y="38" width="10" height="34" fill="#14171C" opacity=".45"/><rect x="104" y="38" width="10" height="34" fill="#14171C" opacity=".45"/>` +
+        `<rect x="16" y="50" width="28" height="10" rx="3" fill="url(#hw-gold)"/>` +
+        `<circle cx="140" cy="55" r="4" fill="#14171C"/>` +
+        lbl('DC BARREL · 5.5×2.1', 90, 24);
       return { w: W, h: H, svg: s };
     }
   }

@@ -82,6 +82,8 @@
   <url><loc>https://bnbcast.github.io/Schemarick/c/max232/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/max17048/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/dw01a/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/max485/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/bq24190/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/tlc555/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/attiny85/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/atx-psu/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
@@ -109,6 +111,7 @@
   <url><loc>https://bnbcast.github.io/Schemarick/c/microsd-socket/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/displayport-port/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/trrs-jack/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/barrel-jack-5521/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/laptop-thinkpad-t480/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/laptop-thinkpad-t480-board/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/laptop-macbook-pro-14-m3/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
