@@ -3156,7 +3156,7 @@ function buildHardwareCanvas(c, live = {}) {
       // Chip bead (specs describe BLM21-class 1206): flat black rectangle + silver wrap terminations, NO leads, unmarked.
       let s = `<rect x="30" y="44" width="120" height="48" rx="6" fill="#17191E" stroke="#3A4048" stroke-width="1.3"/>` +
         `<rect x="30" y="44" width="17" height="48" rx="6" fill="url(#hw-metal-h)"/><rect x="133" y="44" width="17" height="48" rx="6" fill="url(#hw-metal-h)"/>` +
-        (inStudio ? '' : `<text x="90" y="112" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="9">120 Ω @100MHz</text>`);
+        (inStudio ? '' : `<text x="90" y="112" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="9">${esc(specVal(c, 'impedance') || '120 Ω @100MHz')}</text>`);
       return { w: W, h: H, svg: s };
     }
     if (slug === 'varistor-mov') {
@@ -4609,6 +4609,36 @@ function buildHardwareCanvas(c, live = {}) {
       `<rect x="42" y="122" width="36" height="12" rx="6" fill="#14171C"/><circle cx="168" cy="128" r="6" fill="#14171C"/>` +
       `<circle cx="120" cy="66" r="5" fill="#E8EDF2" stroke="#9AA4B1"/>`;
     if (!inStudio) s += `<text x="120" y="52" text-anchor="middle" fill="#39404C" font-family="sans-serif" font-size="10" font-weight="800">MAC MINI · M4</text>`;
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'crystal-3225-xrcjh') {
+    // 3225 metal-can crystal: silver rounded rect, 4 corner pads (crystal diagonal / GND diagonal).
+    const W = 200, H = 140;
+    let s = `<rect x="34" y="26" width="132" height="88" rx="10" fill="url(#hw-metal-h)" stroke="#7C8894" stroke-width="1.4"/>` +
+      [[44, 44], [156, 44], [156, 96], [44, 96]].map(([x, y]) => `<rect x="${x - 9}" y="${y - 6}" width="18" height="12" rx="2" fill="url(#hw-gold)"/>`).join('');
+    if (!inStudio) s += `<text x="100" y="126" text-anchor="middle" fill="#39404C" font-family="monospace" font-size="9" font-weight="700">3225 · 3.2×2.5</text>`;
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'inductor-shielded-4x4-lqh44pn') {
+    // Shielded power inductor: dark resin body, copper winding window on top, end terminals.
+    const W = 180, H = 140;
+    let s = `<rect x="38" y="28" width="104" height="84" rx="6" fill="#23262D" stroke="#4A505C" stroke-width="1.4"/>` +
+      `<circle cx="90" cy="66" r="24" fill="none" stroke="#B87333" stroke-width="7"/>` +
+      `<circle cx="90" cy="66" r="13" fill="#14171C"/>` +
+      `<rect x="30" y="100" width="16" height="14" fill="url(#hw-metal-h)"/><rect x="134" y="100" width="16" height="14" fill="url(#hw-metal-h)"/>`;
+    if (!inStudio) s += `<text x="90" y="130" text-anchor="middle" fill="#39404C" font-family="monospace" font-size="9" font-weight="700">10µH · SHIELDED</text>`;
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'switch-tactile-smd-6x6') {
+    // 6×6mm SMD tactile: black body, centre actuator, 4 side pads (2 per side, pairs common).
+    const W = 180, H = 140;
+    let s = `<rect x="48" y="24" width="84" height="92" rx="6" fill="#17191E" stroke="#3A4048" stroke-width="1.4"/>` +
+      `<circle cx="90" cy="62" r="17" fill="#2B3038" stroke="#454C58"/>` +
+      [[40, 45], [40, 95], [140, 45], [140, 95]].map(([x, y]) => `<rect x="${x - 9}" y="${y - 6}" width="18" height="12" rx="2" fill="url(#hw-metal-h)"/>`).join('');
+    if (!inStudio) s += `<text x="90" y="104" text-anchor="middle" fill="#E8EDF2" font-family="sans-serif" font-size="8" font-weight="800">TACT 6×6</text>`;
     return { w: W, h: H, svg: s };
   }
 
