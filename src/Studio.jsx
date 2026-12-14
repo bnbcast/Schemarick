@@ -156,7 +156,8 @@ function quantizeStateKey(state) {
       parts.push(k + '=' + Math.round(v / bucket) * bucket);
     }
     else if (typeof v === 'boolean' || v == null || typeof v === 'string') parts.push(k + '=' + v);
-    else { try { parts.push(k + '=' + JSON.stringify(v)); } catch (e) { parts.push(k + '=?'); } }
+    else if (Array.isArray(v)) parts.push(k + '=[' + v.length + ':' + v.map((x) => (x && typeof x === 'object' ? '?' : x)).join('~') + ']'); // OLED lines etc: join primitives, no JSON copy
+    else { try { parts.push(k + '={n:' + Object.keys(v).length + '}'); } catch (e) { parts.push(k + '=?'); } }
   }
   return parts.join(',');
 }
@@ -165,10 +166,73 @@ const _compNodeCache = new Map(); // instId -> {key} for per-instance DOM reuse 
    node cache only rebuilds on bucket changes) — readable at 100% without zooming to 200%. */
 function labelFontSize(camK) {
   const k = camK && camK > 0 ? camK : 1;
-  return Math.max(8, Math.min(30, Math.round((12 / k) * 2) / 2)); /* raised cap: at K_MIN=0.25 the old 22-unit ceiling rendered ~5.5px screen text */
+  return Math.max(6.5, Math.min(30, Math.round((12 / k) * 2) / 2)); /* floor lowered 8→6.5: at high zoom the old floor made labels grow RELATIVE to pin pitch (stacking got worse zooming in); compVisual additionally caps by actual pin pitch */
+}
+/* Cheap params fingerprint for art/DOM cache keys: sketchSource/files are huge strings (multifile
+   projects) whose CONTENT is not visual — stringifying them every tick was a real cost. They are
+   represented by length/count only; every other (small, flat) param is included verbatim. */
+function paramsKey(params) {
+  if (!params) return '';
+  let s = '';
+  for (const k of Object.keys(params)) {
+    if (k === 'sketchSource') { s += 'sketchSource#' + (params[k] ? params[k].length : 0) + ','; continue; }
+    if (k === 'files') { const f = params[k]; s += 'files#' + (f ? Object.keys(f).length : 0) + ','; continue; }
+    const v = params[k];
+    s += k + '=' + (v && typeof v === 'object' ? JSON.stringify(v) : v) + ',';
+  }
+  return s;
+}
+/* Allocation-free numeric fingerprints for paint signatures (was: giant join() strings built every
+   tick). DJB2-style mix over numbers + short strings; collisions only cost a repaint or, worst case,
+   a missed repaint — lengths + several independent mixes make that vanishingly unlikely, and both
+   sig users also key on counts. */
+function mixNum(h, n) { return (((h * 33) ^ (n | 0)) | 0); }
+function hashStr(s, h) { let x = h | 0; const str = String(s || ''); for (let i = 0; i < str.length; i++) x = mixNum(x, str.charCodeAt(i)); return x; }
+function studioLayers(svg) {
+  if (!svg._stl) svg._stl = { comps: svg.querySelector('#comps-layer'), wires: svg.querySelector('#wires-layer'), wiresHit: svg.querySelector('#wires-hit-layer'), wireUi: svg.querySelector('#wire-ui-layer'), holes: svg.querySelector('#holes-layer') };
+  return svg._stl;
+}
+/* 1-D label collision sweep: enforce a minimum gap between sorted label centres while staying as
+   close as possible to ideal (pin-true) positions. Overflow is distributed proportionally around
+   the group centre first (label stays nearest its own pin), then two forward/backward passes
+   guarantee the gap. vals must be sorted ascending; returns adjusted copy. */
+function sweepAxis(vals, gap) {
+  const n = vals.length;
+  if (n < 2) return vals.slice();
+  const out = vals.slice();
+  const first = out[0], last = out[n - 1], need = gap * (n - 1), span = last - first;
+  if (span < need) {
+    const over = need - span;
+    for (let i = 0; i < n; i++) {
+      const t = span > 0 ? (out[i] - first) / span : (n > 1 ? i / (n - 1) : 0.5);
+      out[i] = out[i] + (t - 0.5) * over;
+    }
+  }
+  for (let pass = 0; pass < 2; pass++) {
+    for (let i = 1; i < n; i++) if (out[i] < out[i - 1] + gap) out[i] = out[i - 1] + gap;
+    for (let i = n - 2; i >= 0; i--) if (out[i] > out[i + 1] - gap) out[i] = out[i + 1] - gap;
+  }
+  return out;
+}
+/* Row variant: centres must clear each other's text boxes (half-widths hw), not just a fixed gap. */
+function sweepRow(centers, halfWidths, gapX) {
+  const n = centers.length;
+  if (n < 2) return centers.slice();
+  const out = centers.slice();
+  for (let pass = 0; pass < 3; pass++) {
+    for (let i = 1; i < n; i++) {
+      const need = halfWidths[i - 1] + halfWidths[i] + gapX;
+      if (out[i] < out[i - 1] + need) out[i] = out[i - 1] + need;
+    }
+    for (let i = n - 2; i >= 0; i--) {
+      const need = halfWidths[i] + halfWidths[i + 1] + gapX;
+      if (out[i] > out[i + 1] - need) out[i] = out[i + 1] - need;
+    }
+  }
+  return out;
 }
 function getStudioHardware(c, w, h, fit, live) {
-  const key = `${c.slug}|${w}|${h}|${fit}|${live.running ? 1 : 0}|${JSON.stringify(live.params || {})}|${quantizeStateKey(live.state)}`;
+  const key = `${c.slug}|${w}|${h}|${fit}|${live.running ? 1 : 0}|${paramsKey(live.params)}|${quantizeStateKey(live.state)}`;
   let hit = _studioArtCache.get(key);
   if (hit) { _studioArtCache.delete(key); _studioArtCache.set(key, hit); return hit; } // LRU refresh: static boards survive animated-part churn
   hit = renderHardwareLayout(c, { x: 0, y: 0, w, h, fit, live });
@@ -481,7 +545,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       /^(hc-sr04|pir-hc-sr501|bme280|mpu6050|adxl345|vl53l0x|ina219|max30102|tcs34725|ccs811|pms5003|mh-z19b|fc-37-rain|guva-s12sd-uv|sw-420-vibration|ky040-rotary-encoder|mq-2|l298n-module|tb6612fng|pca9685|max7219|tm1637|tp4056|hc-05|hc-06|tfmini-s|esp-01|rfid-rc522|ds3231|sx1278|sim800l|w5500|sd-card-module|ft232r|board-|sensor-module-|display-module-|relay-module-)/.test(c.slug);
   }
   function pinLocal(def, pinId) {
-    const pin = def.pins.find((p) => p.id === pinId);
+    if (!def._pinMap) { def._pinMap = new Map(); def._pinIdx = new Map(); def.pins.forEach((p, ix) => { if (!def._pinMap.has(p.id)) { def._pinMap.set(p.id, p); def._pinIdx.set(p.id, ix); } }); } // O(1) lookups: was find+findIndex per pin per paint (O(n²) on 100-pin parts, per wire endpoint too)
+    const pin = def._pinMap.get(pinId);
     if (pin && pin.pos) {
       if (!studioIsStretch(def.c)) {
         const nat = natSizeFor(def.c);
@@ -493,7 +558,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       }
       return pin.pos.slice();
     }
-    const idx = Math.max(0, def.pins.findIndex((p) => p.id === pinId));
+    const idx = Math.max(0, def._pinIdx.get(pinId) || 0);
     const leftCount = Math.ceil(def.pins.length / 2);
     if (idx < leftCount) return [0, (idx + 1) * def.h / (leftCount + 1)];
     const r = idx - leftCount;
@@ -1014,20 +1079,32 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   }
   function paintWires() {
     const svg = svgRef.current; if (!svg) return;
-    const layer = svg.querySelector('#wires-layer'); if (!layer) return;
-    const hitLayer = svg.querySelector('#wires-hit-layer'); // hit targets stay UNDER components; visual wires render OVER them
-    const uiLayer = svg.querySelector('#wire-ui-layer');
+    const layers = studioLayers(svg);
+    const layer = layers.wires; if (!layer) return;
+    const hitLayer = layers.wiresHit; // hit targets stay UNDER components; visual wires render OVER them
+    const uiLayer = layers.wireUi;
     const st = S.current; const nets = st.nets;
     const activeNet = st.selWire != null && st.wires[st.selWire] && nets
       ? nets.netOf(st.wires[st.selWire].a.inst, st.wires[st.selWire].a.pin)
       : (st.pendingPin && nets ? nets.netOf(st.pendingPin.inst, st.pendingPin.pin) : -1);
-    // PERF: skip the whole string build when geometry/selection/flow state is unchanged since last paint.
-    const wireSig = [st.running ? 1 : 0, st.selWire == null ? '' : st.selWire, activeNet,
-      st.pendingPin ? st.pendingPin.inst + ':' + st.pendingPin.pin : '', (st.pendingPin && st.mouseXY) ? st.mouseXY.join(',') : '', // mouse only matters for pending preview (was poisoning sig on every move)
-      (st.pendingWaypoints || []).map((p) => p[0] + ',' + p[1]).join(';'),
-      activeWireColorRef.current || '',
-      st.instances.map((i) => i.id + ',' + i.slug + ',' + i.x + ',' + i.y + ',' + (i.rot || 0)).join(';'),
-      st.wires.map((w) => { const ni2 = nets ? nets.netOf(w.a.inst, w.a.pin) : -1; const vv = ni2 >= 0 && nets.list[ni2] ? nets.list[ni2].volts : null; return w.a.inst + ':' + w.a.pin + '>' + w.b.inst + ':' + w.b.pin + ':' + (w.color || '') + ':' + (w.waypoints ? w.waypoints.map((p) => p[0] + ',' + p[1]).join('/') : '') + ':' + (vv != null && vv > 0.3 && st.running ? 1 : 0); }).join(';')].join('|');
+    // PERF: numeric fingerprint (no giant join strings per tick); includes inst SCALE — the old
+    // string sig omitted it, so resized parts left stale wire endpoints after a resize.
+    let wh = 5381;
+    wh = mixNum(wh, st.instances.length); wh = mixNum(wh, st.wires.length);
+    for (const i of st.instances) { wh = mixNum(wh, parseInt(String(i.id).slice(1), 10) || 0); wh = hashStr(i.slug, wh); wh = mixNum(wh, Math.round(i.x * 4)); wh = mixNum(wh, Math.round(i.y * 4)); wh = mixNum(wh, i.rot || 0); wh = mixNum(wh, Math.round(instScale(i) * 100)); }
+    for (const w of st.wires) {
+      wh = mixNum(wh, parseInt(String(w.a.inst).slice(1), 10) || 0); wh = hashStr(w.a.pin, wh);
+      wh = mixNum(wh, parseInt(String(w.b.inst).slice(1), 10) || 0); wh = hashStr(w.b.pin, wh);
+      wh = hashStr(w.color || '', wh);
+      if (w.waypoints) { wh = mixNum(wh, w.waypoints.length); for (const p of w.waypoints) { wh = mixNum(wh, Math.round(p[0])); wh = mixNum(wh, Math.round(p[1])); } }
+      const ni2 = nets ? nets.netOf(w.a.inst, w.a.pin) : -1; const vv = ni2 >= 0 && nets.list[ni2] ? nets.list[ni2].volts : null;
+      wh = mixNum(wh, vv != null && vv > 0.3 && st.running ? 7 : 0);
+    }
+    let pendHash = 0;
+    if (st.pendingWaypoints) for (const p of st.pendingWaypoints) { pendHash = mixNum(pendHash, Math.round(p[0])); pendHash = mixNum(pendHash, Math.round(p[1])); }
+    const wireSig = (st.running ? 1 : 0) + '|' + (st.selWire == null ? '' : st.selWire) + '|' + activeNet + '|' +
+      (st.pendingPin ? st.pendingPin.inst + ':' + st.pendingPin.pin : '') + '|' + ((st.pendingPin && st.mouseXY) ? st.mouseXY.join(',') : '') + '|' + // mouse only matters for pending preview (was poisoning sig on every move)
+      pendHash + '|' + (activeWireColorRef.current || '') + '|' + wh;
     if (layer._sig === wireSig && (layer._lastHtml != null || layer._wireNodes)) return;
     layer._sig = wireSig;
     let uiHtml = '';
@@ -1378,42 +1455,61 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         `<text class="comp-hud-text" x="${(def.w / 2).toFixed(1)}" y="${hy + hudFs + 2.2}" text-anchor="middle" fill="#8CD6FF" font-family="monospace" font-size="${hudFs}" font-weight="700">${esc(hud)}</text></g>`;
     }
 
-    const pinsHtml = pinCoords.map(({ p, xy }) => {
+    /* Pin-label layout (verified against actual pin positions):
+       1) Font is pitch-capped per component — label height never exceeds ~62% of the tightest
+          same-side pin pitch, at ANY zoom (the old fixed 8-unit minimum made labels grow
+          relative to pitch when zooming in, so they stacked worse the closer you looked).
+       2) Side is classified from the pin's real coordinates; the label sits OUTSIDE (or inside,
+          for board-like art) from the pad EDGE by a font-relative gap — never a fixed offset
+          that ends up glued to the pad or floating far from it at some zoom.
+       3) Column groups (L/R) get a vertical collision sweep and row groups a horizontal one,
+          distributing overflow proportionally around the group centre so each label stays as
+          close to its own pin as the geometry allows. */
+    const pinSideOf = (xy) => isAxial2 ? 'AX' : xy[0] <= def.w * 0.22 ? 'L' : xy[0] >= def.w * 0.78 ? 'R' : xy[1] <= def.h * 0.24 ? 'T' : xy[1] >= def.h * 0.74 ? 'B' : 'M';
+    const minPitchOf = (vals) => { const s = vals.slice().sort((a, b) => a - b); let m = Infinity; for (let i = 1; i < s.length; i++) m = Math.min(m, s[i] - s[i - 1]); return m; };
+    const pitchL = minPitchOf(pinCoords.filter(({ xy }) => pinSideOf(xy) === 'L').map(({ xy }) => xy[1]));
+    const pitchR = minPitchOf(pinCoords.filter(({ xy }) => pinSideOf(xy) === 'R').map(({ xy }) => xy[1]));
+    const pitchRow = minPitchOf(pinCoords.filter(({ xy }) => { const sd = pinSideOf(xy); return sd === 'T' || sd === 'B' || sd === 'M' || sd === 'AX'; }).map(({ xy }) => xy[0]));
+    const minPitch = Math.min(pitchL, pitchR, pitchRow);
+    const fsEff = isFinite(minPitch) ? L.clamp(lblFs, 6.5, Math.max(6.5, Math.min(30, minPitch * 0.62))) : lblFs;
+    const loEff = fsEff / 8.5;
+    const padR = Math.max(4.6, Math.min(7.5, 4.6 * loEff));
+    const labelGap = fsEff * 0.55; // clear space between pad edge and text start/end
+    const lblPos = pinCoords.map(({ p, xy }) => {
+      const side = pinSideOf(xy); const [px, py] = xy;
+      let lx = px, ly = py, anchor = 'middle';
+      if (side === 'L') { anchor = isBoardLike ? 'start' : 'end'; lx = isBoardLike ? px + padR + labelGap : px - padR - labelGap; ly = py + fsEff * 0.35; }
+      else if (side === 'R') { anchor = isBoardLike ? 'end' : 'start'; lx = isBoardLike ? px - padR - labelGap : px + padR + labelGap; ly = py + fsEff * 0.35; }
+      else if (side === 'B' || side === 'AX') { ly = py + padR + fsEff * 0.95; }
+      else { ly = py - padR - fsEff * 0.35; } // T and interior (M) pins: above the pad
+      return { lx, ly, anchor, side };
+    });
+    /* collision sweeps per group (indices into pinCoords) */
+    ['L', 'R'].forEach((sd) => {
+      const idxs = lblPos.map((lp, i) => (lp.side === sd ? i : -1)).filter((i) => i >= 0).sort((a, b) => lblPos[a].ly - lblPos[b].ly);
+      if (idxs.length < 2) return;
+      const swept = sweepAxis(idxs.map((i) => lblPos[i].ly), fsEff * 1.28);
+      idxs.forEach((pi, k) => { lblPos[pi].ly = swept[k]; });
+    });
+    ['T', 'B', 'M', 'AX'].forEach((sd) => {
+      const idxs = lblPos.map((lp, i) => (lp.side === sd ? i : -1)).filter((i) => i >= 0).sort((a, b) => lblPos[a].lx - lblPos[b].lx);
+      if (idxs.length < 2) return;
+      const halfs = idxs.map((i) => (String(pinCoords[i].p.id || '').length * fsEff * 0.62) / 2 + fsEff * 0.18);
+      const swept = sweepRow(idxs.map((i) => lblPos[i].lx), halfs, fsEff * 0.45);
+      idxs.forEach((pi, k) => { lblPos[pi].lx = swept[k]; });
+    });
+    const pinsHtml = pinCoords.map(({ p, xy }, pi) => {
       const pend = st.pendingPin && st.pendingPin.inst === inst.id && st.pendingPin.pin === p.id ? ' pending' : '';
-      const nearL = xy[0] <= def.w * 0.22;
-      const nearR = xy[0] >= def.w * 0.78;
-      const nearT = xy[1] <= def.h * 0.24;
-      const nearB = xy[1] >= def.h * 0.74;
-      let lx = xy[0], ly = xy[1] - 10 * lo, anchor = 'middle';
-      if (isAxial2) {
-        lx = xy[0]; ly = xy[1] + 15.5 * lo; anchor = 'middle';
-      } else if (nearB && !nearL && !nearR) {
-        lx = xy[0]; ly = xy[1] + 15 * lo; anchor = 'middle';
-      } else if (nearT && !nearL && !nearR) {
-        lx = xy[0]; ly = xy[1] - 10 * lo; anchor = 'middle';
-      } else if (nearL) {
-        lx = xy[0] + (isBoardLike ? 10 : -9) * lo;
-        ly = xy[1] + 3 * lo;
-        anchor = isBoardLike ? 'start' : 'end';
-      } else if (nearR) {
-        lx = xy[0] + (isBoardLike ? -10 : 9) * lo;
-        ly = xy[1] + 3 * lo;
-        anchor = isBoardLike ? 'end' : 'start';
-      } else if (nearB) {
-        lx = xy[0]; ly = xy[1] + 15 * lo; anchor = 'middle';
-      } else {
-        lx = xy[0]; ly = xy[1] - 10 * lo; anchor = 'middle';
-      }
+      const { lx, ly, anchor } = lblPos[pi];
       const pinFill = /^GND/i.test(p.id) ? PIN_COLORS.gnd : ((L.pinTagOf && L.PIN_TAG_COLORS[L.pinTagOf(p)[0]]) || PIN_COLORS[p.type] || '#888');
-      const padR = Math.max(4.6, Math.min(7.5, 4.6 * lo));
       const lblSvg = ((showLabelsRef.current && (!st.cam || st.cam.k >= 0.45)) || sel || pend) // zoom gate: below ~0.45x pin labels overlap into mush — hide unless selected/pending
-        ? `<text x="${lx}" y="${ly}" text-anchor="${anchor}" fill="#F5F7FA" paint-order="stroke" stroke="#0B0E14" stroke-width="${Math.max(2, lblFs * 0.3).toFixed(1)}" stroke-linejoin="round" font-family="monospace" font-size="${lblFs}" font-weight="700" pointer-events="none">${esc(p.id)}</text>`
+        ? `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" fill="#F5F7FA" paint-order="stroke" stroke="#0B0E14" stroke-width="${Math.max(2, fsEff * 0.3).toFixed(1)}" stroke-linejoin="round" font-family="monospace" font-size="${fsEff}" font-weight="700" pointer-events="none">${esc(p.id)}</text>`
         : '';
       return `<g class="pin${pend}" data-pin-inst="${inst.id}" data-pin-id="${esc(p.id)}" tabindex="0" role="button" aria-pressed="${pend ? 'true' : 'false'}" aria-label="Pin ${esc(p.id)} ${esc(p.name)} on ${esc(inst.k)}">` +
         `<title>${esc(p.id)} · ${esc(p.name)}${p.desc ? ' — ' + esc(p.desc) : ''}</title>` +
         `<circle cx="${xy[0]}" cy="${xy[1]}" r="${(padR + 6.4).toFixed(1)}" fill="transparent" pointer-events="all"/>` +
         `<circle class="pin-pad" cx="${xy[0]}" cy="${xy[1]}" r="${padR.toFixed(1)}" fill="${pinFill}" stroke="#0B0D12" stroke-width="1.4"/>` +
-        `<circle cx="${xy[0]}" cy="${xy[1]}" r="${Math.min(3.5, 1.5 * lo).toFixed(1)}" fill="#FFF" fill-opacity="0.88" pointer-events="none"/>` +
+        `<circle cx="${xy[0]}" cy="${xy[1]}" r="${Math.min(3.5, 1.5 * loEff).toFixed(1)}" fill="#FFF" fill-opacity="0.88" pointer-events="none"/>` +
         lblSvg + `</g>`;
     }).join('');
 
@@ -1512,7 +1608,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   function paintDynamic() {
     const svg = svgRef.current; if (!svg) return;
     const st = S.current;
-    const comps = svg.querySelector('#comps-layer');
+    const comps = studioLayers(svg).comps; // layer nodes are static for the svg's lifetime — querySelector per tick was pure waste
+    const paintLblFs = labelFontSize(st.cam && st.cam.k); // hoisted: was recomputed per instance per tick
     const ae0 = document.activeElement;
     let focusPin = null, focusComp = null, focusWire = null;
     if (ae0 && svg.contains(ae0) && ae0.dataset) {
@@ -1533,7 +1630,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       for (const inst of sortedInst) {
         seen.add(inst.id);
         const akey = quantizeStateKey(inst.state);
-        const skey = [inst.slug, inst.k, compTransform(inst), JSON.stringify(inst.params || {}), st.running ? 1 : 0, (st.selIds && st.selIds.has(inst.id)) ? 1 : 0, st.instances.length > 25 ? 1 : 0, showLabelsRef.current ? 1 : 0, labelFontSize(st.cam && st.cam.k), st.pendingPin && st.pendingPin.inst === inst.id ? st.pendingPin.pin : ''].join('|');
+        const skey = [inst.slug, inst.k, compTransform(inst), paramsKey(inst.params), st.running ? 1 : 0, (st.selIds && st.selIds.has(inst.id)) ? 1 : 0, st.instances.length > 25 ? 1 : 0, showLabelsRef.current ? 1 : 0, paintLblFs, st.pendingPin && st.pendingPin.inst === inst.id ? st.pendingPin.pin : ''].join('|');
         const key = skey + '|' + akey;
         const cached = _compNodeCache.get(inst.id);
         let el = existing.get(inst.id);
@@ -1921,9 +2018,17 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       const vb = `${(x0 - padX).toFixed(1)} ${(y0 - padY).toFixed(1)} ${(x1 - x0 + padX * 2).toFixed(1)} ${(y1 - y0 + padY * 2).toFixed(1)}`;
       if (!mmDragRef.current && mm._vb !== vb) { mm.setAttribute('viewBox', vb); mm._vb = vb; }
     } catch (e) {}
-    const comps = mm.querySelector('#mm-comps'); const wires = mm.querySelector('#mm-wires');
+    if (!mm._mml) mm._mml = { comps: mm.querySelector('#mm-comps'), wires: mm.querySelector('#mm-wires') };
+    const comps = mm._mml.comps; const wires = mm._mml.wires;
     // PERF: minimap geometry only changes with layout/selection — skip DOM rebuilds on plain sim ticks.
-    const mmSig = (st2.selIds ? [...st2.selIds].sort().join(',') : st2.selected) + '|' + st2.instances.map((i) => i.id + ',' + i.slug + ',' + i.x + ',' + i.y + ',' + (i.rot || 0)).join(';') + '||' + st2.wires.map((w) => w.a.inst + ':' + w.a.pin + '>' + w.b.inst + ':' + w.b.pin + ':' + (w.color || '') + ':' + (w.waypoints ? w.waypoints.map((p) => p[0] + ',' + p[1]).join('/') : '')).join(';');
+    // Numeric fingerprint incl. SCALE (old string sig omitted it → resized parts stale on minimap).
+    let mh = 5381;
+    mh = mixNum(mh, st2.instances.length); mh = mixNum(mh, st2.wires.length);
+    if (st2.selIds) for (const sid of st2.selIds) mh = mixNum(mh, (parseInt(String(sid).slice(1), 10) || 0) + 3);
+    else if (st2.selected) mh = mixNum(mh, parseInt(String(st2.selected).slice(1), 10) || 0);
+    for (const i of st2.instances) { mh = mixNum(mh, parseInt(String(i.id).slice(1), 10) || 0); mh = hashStr(i.slug, mh); mh = mixNum(mh, Math.round(i.x * 4)); mh = mixNum(mh, Math.round(i.y * 4)); mh = mixNum(mh, i.rot || 0); mh = mixNum(mh, Math.round(instScale(i) * 100)); }
+    for (const w of st2.wires) { mh = mixNum(mh, parseInt(String(w.a.inst).slice(1), 10) || 0); mh = hashStr(w.a.pin, mh); mh = mixNum(mh, parseInt(String(w.b.inst).slice(1), 10) || 0); mh = hashStr(w.b.pin, mh); mh = hashStr(w.color || '', mh); if (w.waypoints) for (const p of w.waypoints) { mh = mixNum(mh, Math.round(p[0])); mh = mixNum(mh, Math.round(p[1])); } }
+    const mmSig = String(mh);
     if (mm._sig === mmSig && comps && wires) return;
     mm._sig = mmSig;
     if (comps) comps.innerHTML = st2.instances.map((i) => {
