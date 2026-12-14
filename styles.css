@@ -1012,11 +1012,25 @@ label.btn:focus-within{outline:2px solid var(--accent-bright);outline-offset:2px
   .studio-workbench{flex:none;overflow:visible}
   .studio-stage{flex:none;height:56dvh;min-height:360px}
   .studio-right{flex:none!important;height:62dvh}
-  .stb-group{flex-wrap:wrap;min-width:0}
-  .stb-transport{flex:1 1 100%;justify-content:flex-start}
-  .stb-preset{flex:1 1 auto;min-width:0;max-width:220px}
-  .segmented.stb-tools{overflow-x:auto;max-width:100%}
-  .studio-topbar{position:sticky;top:0;z-index:30}
+  .stb-group{flex-wrap:nowrap;min-width:0}
+  .stb-transport{flex:0 0 auto;justify-content:flex-start}
+  .stb-preset{flex:0 0 132px;min-width:0;max-width:150px}
+  .segmented.stb-tools{overflow:visible;max-width:none}
+  /* Mobile nav rework: ONE swipeable row (was: wrapping to 2-3 tall rows eating the stage).
+     File menu escapes the scroll container via fixed positioning so it is never clipped. */
+  .studio-topbar{position:sticky;top:0;z-index:30;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;
+    padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
+  .studio-topbar::-webkit-scrollbar{display:none}
+  .studio-topbar>.stb-group{flex:0 0 auto}
+  .studio-file-menu{position:fixed;top:calc(56px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));left:auto;max-height:70dvh;overflow-y:auto}
+  /* Mobile bottom rework: camera HUD becomes a full-width thumb dock; selection/wiring bar sits above it */
+  .studio-cam-hud{left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom));justify-content:space-between}
+  .studio-cam-hud .cam-btn{min-height:44px}
+  .studio-cam-hud .cam-step{flex:1 1 0;width:auto}
+  .studio-cam-hud .cam-zoom-wrap{flex:1 1 0}
+  .studio-cam-hud .cam-pct{width:100%}
+  .studio-shortcuts-pop{max-height:62dvh;overflow-y:auto}
+  .studio-ctx-bar{top:auto;bottom:calc(68px + env(safe-area-inset-bottom))}
 }
 @media(max-width:900px){
   .grid2,.pinout-stage.compare,.proj-bench-notes{grid-template-columns:1fr}
@@ -1052,6 +1066,7 @@ label.btn:focus-within{outline:2px solid var(--accent-bright);outline-offset:2px
 @media(max-width:560px){
   .vrow .meta{display:none}
   .vp-head span:last-child{display:none}
+  .stb-clock{display:none}
 }
 @media(pointer:coarse){
   .btn,.btn-sm,.nav-item,.pal-row,.exp-cat-btn,.tb-search{min-height:42px}

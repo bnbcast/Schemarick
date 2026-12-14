@@ -1768,7 +1768,20 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const h = (e) => {
       e.preventDefault();
       setCtxMenu(null);
-      if (!e.ctrlKey && (e.shiftKey || Math.abs(e.deltaX) > 2)) { // Shift+wheel / trackpad horizontal scroll pans sideways (was dropped entirely)
+      if (!e.ctrlKey && (S.current.toolMode || 'select') === 'select') { // Select mode: wheel/trackpad-scroll pans BOTH axes (Shift+wheel = sideways); Ctrl+wheel still zooms
+        const dm = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1;
+        let dx = e.deltaX, dy = e.deltaY;
+        if (e.shiftKey) { dx += dy; dy = 0; }
+        if (dx || dy) {
+          cancelCamAnim(); markCamMoving();
+          const wpp = worldPerPx();
+          S.current.cam.x += L.clamp(dx, -240, 240) * dm / wpp;
+          S.current.cam.y += L.clamp(dy, -240, 240) * dm / wpp;
+          applyCam();
+        }
+        return;
+      }
+      if (!e.ctrlKey && (e.shiftKey || Math.abs(e.deltaX) > 2)) { // Shift+wheel / trackpad horizontal scroll pans sideways (non-Select tools)
         const dm = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1;
         const dPan = L.clamp(e.shiftKey ? e.deltaY + e.deltaX : e.deltaX, -240, 240) * dm;
         cancelCamAnim(); markCamMoving();
@@ -2159,7 +2172,11 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       dragRef.current = { id, dx: pt[0] - inst.x, dy: pt[1] - inst.y, pointerId: e.pointerId, moved: false, startX: pt[0], startY: pt[1], ix: inst.x, iy: inst.y, snapshot: snapshotCircuit(), el: compEl }; // cache node: was querySelector per move; ix/iy = pointercancel rollback point
       return;
     }
-    if (st.toolMode === 'select') { // drag on empty canvas = rubber-band select (pan still via space/middle/hand tool)
+    if (st.toolMode === 'select') { // empty-canvas drag in Select mode: touch 1-finger / Alt+drag pans; mouse drag = rubber-band select (wheel pans too, see wheel handler)
+      if (e.pointerType === 'touch' || e.altKey) {
+        panRef.current = { pointerId: e.pointerId, lastX: e.clientX, lastY: e.clientY, sx: e.clientX, sy: e.clientY, moved: false, bg: true };
+        return;
+      }
       const wp0 = svgPoint(e);
       selRectRef.current = { pointerId: e.pointerId, x0: wp0[0], y0: wp0[1], sx: e.clientX, sy: e.clientY, additive: !!e.shiftKey, base: [...(st.selIds || [])], moved: false };
       showSelRect({ x0: wp0[0], y0: wp0[1], x1: wp0[0], y1: wp0[1] });
@@ -2936,7 +2953,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           <span className={'stb-clock' + (runningUi ? ' live' : '')} ref={clockRef}>0.0 s</span>
           <div className="stb-sep" aria-hidden="true" />
           <div className="segmented stb-tools" role="group" aria-label="Canvas tool">
-            <button type="button" className={toolMode === 'select' ? 'active' : ''} aria-pressed={toolMode === 'select'} title="Select & wire (V) — drag empty canvas to multi-select" onClick={() => switchTool('select')}><Icon name="pointer" size={13} /> Select</button>
+            <button type="button" className={toolMode === 'select' ? 'active' : ''} aria-pressed={toolMode === 'select'} title="Select & wire (V) — drag empty canvas to multi-select · wheel or Alt-drag to pan (touch: drag empty canvas)" onClick={() => switchTool('select')}><Icon name="pointer" size={13} /> Select</button>
             <button type="button" className={toolMode === 'pan' ? 'active' : ''} aria-pressed={toolMode === 'pan'} title="Hand / Pan camera (H or Space-drag)" onClick={() => switchTool('pan')}><Icon name="hand" size={13} /> Pan</button>
             <button type="button" className={toolMode === 'hole' ? 'active' : ''} aria-pressed={toolMode === 'hole'} title="Breadboard hole wiring (B) — click holes to wire jumpers" onClick={() => switchTool(toolMode === 'hole' ? 'select' : 'hole')}><Icon name="holes" size={13} /> Holes</button>
           </div>
@@ -3113,7 +3130,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               }
             }}>
             <svg id="studio-svg" ref={svgRef} viewBox="0 0 980 620" tabIndex={0} role="group"
-              aria-label="Circuit canvas — drag parts, click pins to wire, click canvas for checkpoints, right-click or long-press for menu, scroll to zoom, shift+wheel or WASD to pan, drag empty canvas to select parts"
+              aria-label="Circuit canvas — drag parts, click pins to wire, click canvas for checkpoints, right-click or long-press for menu, in Select mode scroll pans both ways (Ctrl+scroll zooms), WASD pans, drag empty canvas to select parts (touch: one-finger drag pans)"
               dangerouslySetInnerHTML={{ __html: SVG_DEFS }}
               onPointerDown={onSvgPointerDown} onPointerMove={onSvgPointerMove}
               onPointerLeave={() => { if (probeRef.current) probeRef.current.classList.remove('show'); }}
@@ -3481,13 +3498,15 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                     <div><span>Wire checkpoint</span><kbd>Click Canvas</kbd></div>
                     <div><span>Undo checkpoint</span><kbd>Backspace</kbd></div>
                     <div><span>Pan canvas</span><kbd>Space + Drag</kbd></div>
+                    <div><span>Scroll / pan (Select mode)</span><kbd>Wheel · ⇧+Wheel · Alt+Drag</kbd></div>
+                    <div><span>Pan canvas (touch)</span><kbd>Drag empty canvas</kbd></div>
                     <div><span>Rotate selected part</span><kbd>R / ⇧R</kbd></div>
                     <div><span>Fit all / Center part</span><kbd>F / C</kbd></div>
-                    <div><span>Zoom in / out / 100%</span><kbd>+ / − / 0</kbd></div>
+                    <div><span>Zoom in / out / 100%</span><kbd>+ / − / 0 · ⌃+Wheel</kbd></div>
                     <div><span>Undo / Redo</span><kbd>⌘Z / ⌘⇧Z</kbd></div>
                     <div><span>Delete part or wire</span><kbd>Del</kbd></div>
                     <div><span>Select parts (multi)</span><kbd>Drag + ⇧Click · ⌘A</kbd></div>
-                    <div><span>Pan sideways / camera</span><kbd>⇧+Wheel · WASD</kbd></div>
+                    <div><span>Pan camera (keys)</span><kbd>WASD / Arrows</kbd></div>
                     <div><span>Wiring checkpoint on wire</span><kbd>2×Click wire</kbd></div>
                     <div><span>Cancel wiring</span><kbd>Esc</kbd></div>
                     <div><span>Run sketch</span><kbd>⌘⏎ (in editor)</kbd></div>
