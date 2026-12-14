@@ -6092,10 +6092,10 @@
         { id: 'tempC', label: 'Temperature', min: -20, max: 80, def: 22, unit: '°C', step: 0.5 }], params: { tempC: 22 } } }),
 
     C({ slug: 'max31855', name: 'MAX31855 Thermocouple Module', cat: 'Sensors', aliases: ['max31855', 'thermocouple', 'k-type'],
-      voltage: '3.3–5V · SPI', summary: 'SPI thermocouple-to-digital converter (K-type): screw terminal for the probe wires, 14-bit temperature −200…+1350 °C with cold-junction compensation on-chip.',
+      voltage: 'Module 3.3–5V ⚠ · bare chip VCC 3.0–3.6V · SPI', summary: 'SPI thermocouple-to-digital converter (K-type): screw terminal for the probe wires, 14-bit temperature −200…+1350 °C with cold-junction compensation on-chip.',
       lead: 'The **MAX31855** module reads a K-type thermocouple over SPI: the screw terminal takes the chromel/alumel wires, the SOIC-8 chip measures the hot junction and compensates using its own die temperature, and the host clocks out 14-bit temperature plus fault flags.',
       how: 'Thermocouple voltage is ~41 µV/°C — the MAX31855 amplifies it, digitises at 0.25 °C resolution and adds cold-junction compensation internally. Open-circuit, short-to-GND/VCC faults surface as status bits (and the module DO/FAULT pin on some boards).',
-      wiringNote: 'Twist the thermocouple pair to the terminal (+ to +, − to −); keep the junction itself in the measured medium. SPI is 3.3 V logic (module VCC 3.3–5 V but level-shift SCK/MOSI from 5 V MCUs).',
+      wiringNote: 'Twist the thermocouple pair to the terminal (+ to +, − to −); keep the junction itself in the measured medium. SPI is 3.3 V logic (module VCC 3.3–5 V but level-shift SCK/MOSI from 5 V MCUs). ⚠ Bare chip (SOIC-8, printed “8 SO”): GND1 T−2 T+3 VCC4 SCK5 CS6 SO7 DNC8; VCC operating strictly 3.0–3.6 V ⚠ (abs-max −0.3…4.0 V) — 5 V direct destroys the bare chip, only regulated modules take 5 V. T− must NOT be tied to GND ⚠. Verified via Wayback capture of Rev. 5 (live analog.com timed out; post-Rev-5 currency unconfirmed ⚠).',
       pins: [['VCC','VCC','power','3.3–5 V supply',48,96],['GND','GND','power','Ground',72,96],['SCK','SCK','spi','SPI clock',96,96],['CS','CS','spi','SPI chip select',120,96],['SO','SO','spi','SPI data out (temperature)',144,94]],
       specs: [['Thermocouple','K-type (other types via chip variants)'],['Range','−200…+1350 °C (K-type)'],['Resolution','0.25 °C (14-bit)'],['Interface','SPI']],
       datasheet: { label: 'MAX31855 datasheet search', url: dk('MAX31855 thermocouple converter datasheet') },
