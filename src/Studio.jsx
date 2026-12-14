@@ -42,9 +42,10 @@ function catIcon(cat) { return CAT_ICON[cat] || ['▪', '#8A8F98']; }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function norm(s) { return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
 function fmtCtlValue(ctl, v) {
-  if (ctl.kind === 'logselect' || ctl.id === 'ohms') return L.fmtOhms(Math.round(v));
-  if (ctl.id === 'cFarad') return L.fmtFarad(v);
+  if (ctl.id === 'cFarad') return L.fmtFarad(v); /* before the generic logselect branch: cap/inductor/baud sliders read as Ω otherwise */
   if (ctl.id === 'henry') return L.fmtHenry(v);
+  if (ctl.id === 'baud') return Math.round(v) + ' baud';
+  if (ctl.kind === 'logselect' || ctl.id === 'ohms') return L.fmtOhms(Math.round(v));
   return (+v).toFixed(Math.abs(ctl.step) < 1 ? 1 : 0) + (ctl.unit ? ' ' + ctl.unit : '');
 }
 /* Free numeric entry for component values: accepts plain numbers and engineering notation
@@ -162,7 +163,7 @@ const _compNodeCache = new Map(); // instId -> {key} for per-instance DOM reuse 
    node cache only rebuilds on bucket changes) — readable at 100% without zooming to 200%. */
 function labelFontSize(camK) {
   const k = camK && camK > 0 ? camK : 1;
-  return Math.max(8, Math.min(22, Math.round((12 / k) * 2) / 2));
+  return Math.max(8, Math.min(30, Math.round((12 / k) * 2) / 2)); /* raised cap: at K_MIN=0.25 the old 22-unit ceiling rendered ~5.5px screen text */
 }
 function getStudioHardware(c, w, h, fit, live) {
   const key = `${c.slug}|${w}|${h}|${fit}|${live.running ? 1 : 0}|${JSON.stringify(live.params || {})}|${quantizeStateKey(live.state)}`;
@@ -217,6 +218,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const serialRef = useRef(null);
   const serialInputRef = useRef(null); // uncontrolled serial send box (no per-keystroke render)
   const sliderDirtyRef = useRef(false); // slider drag in progress -> commit setBump on release
+  const paramSnapRef = useRef(null); // pre-drag circuit snapshot so slider commits are undoable
+  const serialStickRef = useRef(true); // serial view pinned to bottom until the user scrolls up to read history
+  const longPressRef = useRef(null); // pending touch long-press -> context menu
   const plotRef = useRef(null);
   const clockRef = useRef(null);
   const warnRef = useRef(null);
@@ -234,6 +238,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const minimapRef = useRef(null);
   const mmVpRef = useRef(null); // cached #mm-viewport node (was querySelector per applyCam frame)
   const mmDragRef = useRef(null);
+  const mmGrabRef = useRef(null); // minimap grab offset: viewport centre minus click point (no centre-snap jump)
   const camAnimRef = useRef(null);
   const worldRef = useRef(null);
   const wheelTargetRef = useRef(null);
@@ -294,6 +299,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [codeTitle, setCodeTitle] = useState('main.ino');
   const [bump, setBump] = useState(0);
   const [sketchErr, setSketchErr] = useState('');
+  const [serialDraft, setSerialDraft] = useState(''); // controlled serial send box: drafts survive tab switches
   const [libView, setLibView] = useState(null);
   /* Ctrl/Cmd+click a library name in the editor → view its in-app source (batch 38). Resolves
      #include lines, library types/globals, declared object variables, and member calls (obj.method). */
@@ -333,10 +339,27 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   }
   const taRef = useRef(null), hlRef = useRef(null);
   const hlCodeRef = useRef(null), numsInnerRef = useRef(null), composingRef = useRef(false);
+  const execBandRef = useRef(null), execLineRef = useRef(0); // execution-trace highlight nodes (DOM-toggled, no per-tick React renders)
   const codeHistRef = useRef({ undo: [], redo: [], last: 0 });
   const deferredCode = useDeferredValue(code);
   const hlHTML = useMemo(() => codeHTML(deferredCode) + '\n', [deferredCode]);
   const codeLineCount = useMemo(() => code.split('\n').length, [code]);
+  /* Execution trace: highlight the source line the sketch is suspended on. The sim reports it once
+     per tick via hooks.onExecLine; pure DOM class/style toggles keep it off the React render path. */
+  function setExecDom(line) {
+    const prev = execLineRef.current; if (prev === line) return; execLineRef.current = line;
+    const nums = numsInnerRef.current;
+    if (nums) { if (prev > 0 && nums.children[prev - 1]) nums.children[prev - 1].classList.remove('sk-exec'); if (line > 0 && nums.children[line - 1]) nums.children[line - 1].classList.add('sk-exec'); }
+    const band = execBandRef.current;
+    if (band) { band.style.display = line > 0 ? 'block' : 'none'; if (line > 0) { band.style.top = (8 + (line - 1) * 19) + 'px'; const t = taRef.current; band.style.transform = 'translateY(' + (-(t ? t.scrollTop : 0)) + 'px)'; } }
+  }
+  /* Error line: tint the gutter number named by the current sketch error banner. */
+  useEffect(() => {
+    const nums = numsInnerRef.current; if (!nums) return;
+    for (let i = 0; i < nums.children.length; i++) nums.children[i].classList.remove('sk-err');
+    const m = /^Line (\d+):/.exec(sketchErr || '');
+    if (m && nums.children[+m[1] - 1]) nums.children[+m[1] - 1].classList.add('sk-err');
+  }, [sketchErr, codeLineCount]);
 
   const [palFilter, setPalFilter] = useState('');
   const [palCat, setPalCat] = useState('');
@@ -344,7 +367,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [wireFrom, setWireFrom] = useState('');
   const [wireTo, setWireTo] = useState('');
   const [holeFrom, setHoleFrom] = useState('a17');
-  const [holeTo, setHoleTo] = useState('b17');
+  const [holeTo, setHoleTo] = useState('f17'); /* f-side: a17->b17 is the same strip and always rejects */
   const fileInputRef = useRef(null);
 
   const rightTabRef = useRef('inspect');
@@ -353,9 +376,11 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (rightTab === 'plot' && plotRef.current) drawPlot(plotRef.current);
     if (rightTab === 'serial' && serialRef.current) {
       serialRef.current.textContent = S.current.serial.join('\n') || '— waiting for output —\nPress ▶ Run. Sensor and controller events stream here.';
+      if (S.current.autoscroll !== false && serialStickRef.current) serialRef.current.scrollTop = serialRef.current.scrollHeight;
     }
     if (rightTab === 'inspect') paintInspectorPins();
   }, [rightTab, selectedId, bump]);
+  useEffect(() => { if (minimapOpen) { paintMinimap(); applyCam(); } }, [minimapOpen]); /* re-mounted minimap needs an immediate first paint, not the next sim tick */
 
   /* ---------- sketch editor undo/redo helpers ---------- */
   function resetCodeHist() {
@@ -724,6 +749,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     S.current._sketchCtx = { inst: ctrl, setFixed2: () => {}, netVolts: () => null, rail: ctrl._rail || ROLE_RAIL[ctrl.slug] || ROLE_RAIL[((compDef(ctrl.slug) || {}).c || {}).familySlug] || 5 };
     try { const r = SK.createRunner(code, SIM.sketchApi(S.current, ctrl, studioHooks())); r.compile(); }
     catch (e) {
+      setExecDom(0);
       setSketchErr((e.line ? 'Line ' + e.line + ': ' : '') + e.message);
       setRightOpen(true); setRightTab('code');
       onToast('Sketch compile error — see the Code tab.');
@@ -731,7 +757,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     }
     setSketchErr('');
     ctrl.params.mode = 'sketch'; ctrl.params.sketchSource = code;
-    S.current._runner = null; S.current._runnerSrc = undefined; S.current._sketchErrShown = false; S.current._serBuf = ''; S.current.code = code; S.current.sketchStopped = false; S.current._sketchT0 = S.current.simMs;
+    S.current._runner = null; S.current._runnerSrc = undefined; S.current._sketchErrShown = false; S.current._serBuf = ''; S.current._serialIn = ''; S.current.code = code; S.current.sketchStopped = false; S.current._sketchT0 = S.current.simMs;
     ctrl._pinModes = {}; markDirty();
     try { localStorage.setItem('schemarick:sketch:' + (S.current.presetId || 'custom'), code); } catch (e) {}
     selectInstance(ctrl.id);
@@ -741,7 +767,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     onToast('Sketch running on ' + ctrl.k + ' · ⌘↵ recompiles.');
   }
   function stopSketch() {
-    S.current._runner = null; S.current._runnerSrc = undefined; S.current._serBuf = ''; S.current.sketchStopped = true;
+    S.current._runner = null; S.current._runnerSrc = undefined; S.current._serBuf = ''; S.current._serialIn = ''; S.current.sketchStopped = true; setExecDom(0);
     tick(false);
     onToast('Sketch stopped.');
   }
@@ -762,10 +788,11 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         const el = serialRef.current;
         if (el) {
           el.textContent = text || '— waiting for output —';
-          if (S.current.autoscroll !== false) el.scrollTop = el.scrollHeight;
+          if (S.current.autoscroll !== false && serialStickRef.current) el.scrollTop = el.scrollHeight; // stick-to-bottom: reading history must not be yanked away
         }
       },
-      onSketchError: (m) => setSketchErr(m),
+      onExecLine: (line) => setExecDom(line || 0),
+      onSketchError: (m) => { setSketchErr(m); onToast('Sketch error — see the Code tab.'); },
       evaluateTutor: () => { try { evaluateTutor(); } catch (e) {} }
     };
   }
@@ -1401,9 +1428,11 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     }, 140);
   }
   function cancelCamAnim() {
+    const hadAnim = camAnimRef.current || wheelRafRef.current;
     if (camAnimRef.current) { cancelAnimationFrame(camAnimRef.current); camAnimRef.current = null; }
     if (wheelRafRef.current) { cancelAnimationFrame(wheelRafRef.current); wheelRafRef.current = null; }
     wheelTargetRef.current = null;
+    if (hadAnim) maybeRepaintLabels(); /* interrupted tweens must not strand labels at the pre-animation counter-scale */
   }
   function clampCam(c) {
     c.k = L.clamp(c.k, K_MIN, K_MAX);
@@ -1415,6 +1444,18 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   function maybeRepaintLabels() {
     const fs = labelFontSize(S.current.cam && S.current.cam.k);
     if (labelFsRef.current !== fs) { labelFsRef.current = fs; paintDynamic(); }
+  }
+  /* Keyboard camera pan (WASD/arrows): cancels in-flight tweens so the step is never overwritten. */
+  function panCamKeys(dir, shift) {
+    cancelCamAnim(); markCamMoving();
+    const cam = S.current.cam;
+    const step = VIEW_W / cam.k * 0.1 * (shift ? 5 : 1);
+    if (dir === 'left' || dir === 'a') cam.x -= step;
+    else if (dir === 'right' || dir === 'd') cam.x += step;
+    else if (dir === 'up' || dir === 'w') cam.y -= step;
+    else if (dir === 'down' || dir === 's') cam.y += step;
+    else return;
+    applyCam();
   }
   function applyCam() {
     const cam = S.current.cam; const svg = svgRef.current; if (!svg) return;
@@ -1520,6 +1561,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           wheelTargetRef.current = null;
           wheelRafRef.current = null;
           maybeRepaintLabels();
+          paintMinimap(); /* refresh framing once the zoom settles (paused panning otherwise strands the rect) */
           return;
         }
         applyCam();
@@ -1563,17 +1605,21 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   }
   function centreCamAt(wx, wy) { cancelCamAnim(); markCamMoving(); const cam = S.current.cam; cam.x = wx - VIEW_W / cam.k / 2; cam.y = wy - VIEW_H / cam.k / 2; applyCam(); }
   function onMmDown(e) {
+    if (e.button > 0 || mmDragRef.current != null) return; // primary pointer only: a second touch must not steal the drag
     const [wx, wy] = pointToWorld(e.clientX, e.clientY, minimapRef.current);
-    centreCamAt(wx, wy);
+    const cam = S.current.cam;
+    mmGrabRef.current = { x: cam.x + VIEW_W / cam.k / 2 - wx, y: cam.y + VIEW_H / cam.k / 2 - wy };
+    centreCamAt(wx + mmGrabRef.current.x, wy + mmGrabRef.current.y);
     mmDragRef.current = e.pointerId;
     try { minimapRef.current.setPointerCapture(e.pointerId); } catch (err) {}
   }
   function onMmMove(e) {
     if (mmDragRef.current !== e.pointerId) return;
     const [wx, wy] = pointToWorld(e.clientX, e.clientY, minimapRef.current);
-    centreCamAt(wx, wy);
+    const g = mmGrabRef.current;
+    centreCamAt(wx + (g ? g.x : 0), wy + (g ? g.y : 0));
   }
-  function endMm(e) { if (mmDragRef.current === e.pointerId) mmDragRef.current = null; }
+  function endMm(e) { if (mmDragRef.current === e.pointerId) { mmDragRef.current = null; mmGrabRef.current = null; paintMinimap(); } }
   function paintMinimap() {
     const mm = minimapRef.current; if (!mm) return;
     const st2 = S.current;
@@ -1717,6 +1763,13 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const h = (e) => {
       e.preventDefault();
       setCtxMenu(null);
+      if (!e.ctrlKey && (e.shiftKey || Math.abs(e.deltaX) > 2)) { // Shift+wheel / trackpad horizontal scroll pans sideways (was dropped entirely)
+        const dm = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1;
+        const dPan = L.clamp(e.shiftKey ? e.deltaY + e.deltaX : e.deltaX, -240, 240) * dm;
+        cancelCamAnim(); markCamMoving();
+        S.current.cam.x += dPan / worldPerPx(); applyCam();
+        return;
+      }
       // Trackpad pinch sets ctrlKey=true with smaller deltaY; normalize smoothly
       const normF = e.ctrlKey ? 0.0085 : (e.deltaMode === 1 ? 0.045 : e.deltaMode === 2 ? 0.45 : 0.0018);
       const clampedDy = L.clamp(e.deltaY, -240, 240);
@@ -1745,7 +1798,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         if (S.current.pendingPin) { cancelWiring(); return; }
       }
       if (e.code === 'Space' && !typing && tag !== 'BUTTON' && !(ae && ae.classList && ae.classList.contains && (ae.classList.contains('pin') || ae.classList.contains('comp-body')))) {
-        if (!e.repeat) { spaceRef.current = true; e.preventDefault(); }
+        if (!e.repeat) { spaceRef.current = true; e.preventDefault(); if (svgRef.current) svgRef.current.classList.add('space-pan'); }
         return;
       }
       if (typing) return;
@@ -1762,6 +1815,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       if (e.key === '0') { setZoomExact(1); return; }
       if (e.key === 'f' || e.key === 'F') { fitView(); return; }
       if (e.key === 'c' || e.key === 'C') { centerOnInstance(instById(S.current.selected)); return; }
+      if (e.key === 'Home') { e.preventDefault(); fitView(); return; }
+      if ('wasdWASD'.indexOf(e.key) >= 0 && !e.ctrlKey && !e.metaKey && !e.altKey) { panCamKeys(e.key.toLowerCase(), e.shiftKey); return; }
+      if (e.key.indexOf('Arrow') === 0 && !e.ctrlKey && !e.metaKey && !e.altKey && ae !== svgRef.current && !(ae && ae.classList && ae.classList.contains && (ae.classList.contains('pin') || ae.classList.contains('comp-body') || ae.classList.contains('wire-hit')))) { panCamKeys(e.key.slice(5).toLowerCase(), e.shiftKey); e.preventDefault(); return; } // arrows pan everywhere except on a part/pin (there they nudge) or the canvas itself (handled locally)
       if (e.key !== 'Delete' && e.key !== 'Backspace') return;
       const st = S.current;
       if (st.pendingPin && e.key === 'Backspace') {
@@ -1778,8 +1834,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         deleteInstanceById(st.selected);
       }
     };
-    const onKeyUp = (e) => { if (e.code === 'Space') spaceRef.current = false; };
-    const onBlur = () => { spaceRef.current = false; pointersRef.current.clear(); pinchRef.current = null; panRef.current = null; dragRef.current = null; cpDragRef.current = null; selRectRef.current = null; hideSelRect(); setCtxMenu(null); };
+    const onKeyUp = (e) => { if (e.code === 'Space') { spaceRef.current = false; if (svgRef.current) svgRef.current.classList.remove('space-pan'); } };
+    const onBlur = () => { spaceRef.current = false; if (svgRef.current) { svgRef.current.classList.remove('space-pan'); delete svgRef.current.dataset.drag; } if (longPressRef.current) { clearTimeout(longPressRef.current.timer); longPressRef.current = null; } pointersRef.current.clear(); pinchRef.current = null; panRef.current = null; dragRef.current = null; cpDragRef.current = null; selRectRef.current = null; hideSelRect(); setCtxMenu(null); };
     const onWinPointerEnd = (e) => { pointersRef.current.delete(e.pointerId); if (mmDragRef.current === e.pointerId) mmDragRef.current = null; };
     document.addEventListener('keydown', onKey);
     document.addEventListener('keyup', onKeyUp);
@@ -1941,6 +1997,39 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
 
   /* ---------- pointer interaction ---------- */
   function svgPoint(e) { return pointToWorld(e.clientX, e.clientY); }
+  /* Drag-state cursor: dataset.drag drives CSS cursor rules that beat child-element cursors. */
+  function syncDragCursor() {
+    const svg = svgRef.current; if (!svg) return;
+    const m = pinchRef.current ? 'pan' : dragRef.current ? 'comp' : cpDragRef.current ? 'cp' : panRef.current ? 'pan' : selRectRef.current ? 'sel' : '';
+    if (m) svg.dataset.drag = m; else delete svg.dataset.drag;
+  }
+  /* Shared pointerdown hit classification (right-click menu + touch long-press). */
+  function hitAt(e, st) {
+    const pt = svgPoint(e);
+    const cpEl = e.target.closest('.wire-cp-handle');
+    const pinEl = !cpEl && e.target.closest('.pin');
+    const wireEl = !cpEl && !pinEl && e.target.closest('.wire-hit, .wire');
+    const compEl = !cpEl && !pinEl && !wireEl && e.target.closest('.comp-body');
+    if (cpEl) return { kind: 'cp', wireIdx: +cpEl.getAttribute('data-cp-wire'), cpIdx: +cpEl.getAttribute('data-cp-idx'), wx: pt[0], wy: pt[1] };
+    if (pinEl) return { kind: 'pin', instId: pinEl.getAttribute('data-pin-inst'), pinId: pinEl.getAttribute('data-pin-id'), wx: pt[0], wy: pt[1] };
+    if (st.pendingPin) return { kind: 'wiring', wx: pt[0], wy: pt[1] };
+    if (wireEl) return { kind: 'wire', wireIdx: +wireEl.getAttribute('data-wire'), wx: pt[0], wy: pt[1] };
+    if (compEl) return { kind: 'comp', instId: compEl.getAttribute('data-inst'), wx: pt[0], wy: pt[1] };
+    return { kind: 'canvas', wx: pt[0], wy: pt[1] };
+  }
+  /* Insert a checkpoint at the wire's path midpoint via the normal (undoable, snapped) funnel. */
+  function addCheckpointMid(wi) {
+    const w = S.current.wires[wi]; if (!w) return;
+    const a = instById(w.a.inst), b = instById(w.b.inst); if (!a || !b) return;
+    const pts = [pinPosOf(a, w.a.pin), ...(w.waypoints || []), pinPosOf(b, w.b.pin)];
+    let tot = 0; const segs = [];
+    for (let i = 0; i < pts.length - 1; i++) { const d = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]); segs.push(d); tot += d; }
+    let half = tot / 2;
+    for (let i = 0; i < segs.length; i++) {
+      if (half <= segs[i]) { const t = segs[i] ? half / segs[i] : 0.5; addCheckpointToWire(wi, pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t); return; }
+      half -= segs[i];
+    }
+  }
   function tryAddWire(A, B, waypoints) {
     const st = S.current;
     if (A.inst === B.inst && A.pin === B.pin) return 'Pick two different pins.';
@@ -1965,9 +2054,13 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       st.pendingWaypoints = [];
       st.selWire = null;
     } else {
-      if (!(st.pendingPin.inst === instId && st.pendingPin.pin === pinId)) {
+      if (st.pendingPin.inst === instId && st.pendingPin.pin === pinId) {
+        onToast('Wiring cancelled.');
+      } else {
         const reason = tryAddWire(st.pendingPin, { inst: instId, pin: pinId }, st.pendingWaypoints);
-        if (reason) onToast(reason);
+        if (reason) { onToast(reason + ' Click a different pin to finish, or Esc to cancel.'); paintDynamic(); setBump((b) => b + 1); return; } /* keep pending + checkpoints: a rejected click must not destroy the route */
+        const ia2 = instById(st.pendingPin.inst), ib2 = instById(instId);
+        onToast('Wired ' + (ia2 ? ia2.k : st.pendingPin.inst) + ':' + st.pendingPin.pin + ' → ' + (ib2 ? ib2.k : instId) + ':' + pinId + (st.pendingWaypoints.length ? ' · ' + st.pendingWaypoints.length + (st.pendingWaypoints.length === 1 ? ' checkpoint' : ' checkpoints') : ''));
       }
       st.pendingPin = null;
       st.pendingWaypoints = [];
@@ -1984,31 +2077,38 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     try { svgRef.current.setPointerCapture(e.pointerId); } catch (err) {}
     const pts = [...pointersRef.current.values()];
     if (pts.length === 2) {
+      if (longPressRef.current) { clearTimeout(longPressRef.current.timer); longPressRef.current = null; }
       if (dragRef.current && dragRef.current.moved && dragRef.current.snapshot) pushUndo(dragRef.current.snapshot);
-      dragRef.current = null; cpDragRef.current = null; panRef.current = null;
+      if (cpDragRef.current && cpDragRef.current.moved && cpDragRef.current.snapshot) pushUndo(cpDragRef.current.snapshot); /* checkpoint drag cut short by pinch stays undoable */
+      dragRef.current = null; cpDragRef.current = null; panRef.current = null; selRectRef.current = null; hideSelRect();
       pinchRef.current = { prevD: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1, prevMidX: (pts[0].x + pts[1].x) / 2, prevMidY: (pts[0].y + pts[1].y) / 2 };
       return;
     }
     if (pts.length > 2) return;
     // Right-click: open smart Studio context menu on tap, or pan smoothly on drag (>4px)
     if (e.button === 2) {
-      const [wx, wy] = svgPoint(e);
-      const cpEl = e.target.closest('.wire-cp-handle');
-      const pinEl = !cpEl && e.target.closest('.pin');
-      const wireEl = !cpEl && !pinEl && e.target.closest('.wire-hit, .wire');
-      const compEl = !cpEl && !pinEl && !wireEl && e.target.closest('.comp-body');
-      let hit;
-      if (cpEl) hit = { kind: 'cp', wireIdx: +cpEl.getAttribute('data-cp-wire'), cpIdx: +cpEl.getAttribute('data-cp-idx'), wx, wy };
-      else if (pinEl) hit = { kind: 'pin', instId: pinEl.getAttribute('data-pin-inst'), pinId: pinEl.getAttribute('data-pin-id'), wx, wy };
-      else if (st.pendingPin) hit = { kind: 'wiring', wx, wy };
-      else if (wireEl) hit = { kind: 'wire', wireIdx: +wireEl.getAttribute('data-wire'), wx, wy };
-      else if (compEl) hit = { kind: 'comp', instId: compEl.getAttribute('data-inst'), wx, wy };
-      else hit = { kind: 'canvas', wx, wy };
-      panRef.current = { pointerId: e.pointerId, lastX: e.clientX, lastY: e.clientY, sx: e.clientX, sy: e.clientY, moved: false, bg: false, rightClick: true, hit };
+      panRef.current = { pointerId: e.pointerId, lastX: e.clientX, lastY: e.clientY, sx: e.clientX, sy: e.clientY, moved: false, bg: false, rightClick: true, hit: hitAt(e, st) };
       return;
+    }
+    // Touch long-press opens the context menu (phones have no right-click); cancelled by motion, a 2nd finger, or pointerup
+    if (e.pointerType === 'touch' && pts.length === 1 && e.button === 0) {
+      const hit = hitAt(e, st);
+      if (hit.kind !== 'pin') { /* pin taps toggle wiring on pointerdown already; a long-press there must not double-act */
+        const lp = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, hit, timer: 0 };
+        lp.timer = setTimeout(() => {
+          if (!longPressRef.current || longPressRef.current.pointerId !== lp.pointerId) return;
+          longPressRef.current = null;
+          dragRef.current = null; cpDragRef.current = null; panRef.current = null; selRectRef.current = null; hideSelRect();
+          if (hit.kind === 'comp') selectInstance(hit.instId);
+          else if (hit.kind === 'wire' || hit.kind === 'cp') { S.current.selWire = hit.wireIdx; S.current.selected = null; S.current.selIds = new Set(); setSelectedId(null); setSelectedIds([]); paintDynamic(); setBump((b) => b + 1); }
+          openContextMenuAt(lp.x, lp.y, hit);
+        }, 450);
+        longPressRef.current = lp;
+      }
     }
     // Pan via Space-drag, middle-mouse, or Hand tool
     if (spaceRef.current || e.button === 1 || st.toolMode === 'pan') {
+      if (e.button === 1) e.preventDefault(); /* no browser autoscroll alongside the pan drag */
       panRef.current = { pointerId: e.pointerId, lastX: e.clientX, lastY: e.clientY, sx: e.clientX, sy: e.clientY, moved: true, bg: false };
       return;
     }
@@ -2018,7 +2118,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       const wi = +cpEl.getAttribute('data-cp-wire');
       const ci = +cpEl.getAttribute('data-cp-idx');
       if (st.wires[wi] && st.wires[wi].waypoints && st.wires[wi].waypoints[ci]) {
-        cpDragRef.current = { wi, ci, pointerId: e.pointerId, moved: false, snapshot: snapshotCircuit() };
+        cpDragRef.current = { wi, ci, pointerId: e.pointerId, moved: false, snapshot: snapshotCircuit(), orig: [...st.wires[wi].waypoints[ci]] };
         return;
       }
     }
@@ -2051,7 +2151,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       if (e.shiftKey) { toggleSelection(id); return; } // shift-click toggles membership, no drag
       selectInstance(id);
       const pt = svgPoint(e);
-      dragRef.current = { id, dx: pt[0] - inst.x, dy: pt[1] - inst.y, pointerId: e.pointerId, moved: false, startX: pt[0], startY: pt[1], snapshot: snapshotCircuit(), el: compEl }; // cache node: was querySelector per move
+      dragRef.current = { id, dx: pt[0] - inst.x, dy: pt[1] - inst.y, pointerId: e.pointerId, moved: false, startX: pt[0], startY: pt[1], ix: inst.x, iy: inst.y, snapshot: snapshotCircuit(), el: compEl }; // cache node: was querySelector per move; ix/iy = pointercancel rollback point
       return;
     }
     if (st.toolMode === 'select') { // drag on empty canvas = rubber-band select (pan still via space/middle/hand tool)
@@ -2065,6 +2165,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   function handleSvgPointerMove(e) {
     const st = S.current;
     if (pointersRef.current.has(e.pointerId)) pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    syncDragCursor();
+    const lp0 = longPressRef.current;
+    if (lp0 && e.pointerId === lp0.pointerId && Math.hypot(e.clientX - lp0.x, e.clientY - lp0.y) > 8) { clearTimeout(lp0.timer); longPressRef.current = null; }
     const pinch = pinchRef.current;
     if (pinch && pointersRef.current.size >= 2) {
       const pts = [...pointersRef.current.values()];
@@ -2187,7 +2290,15 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   function endDrag(e) {
     flushPendingMove(); // settle the coalesced move before drop logic reads drag state
     const st = S.current;
+    const cancelled = !!(e && e.type === 'pointercancel'); // OS interruption: abort the edit, never commit it
+    if (longPressRef.current) { clearTimeout(longPressRef.current.timer); longPressRef.current = null; }
+    queueMicrotask(() => syncDragCursor());
     if (e && e.pointerId != null) pointersRef.current.delete(e.pointerId);
+    if (pinchRef.current && pointersRef.current.size >= 2) { // 3+ fingers down: re-seed from the surviving pair instead of jumping
+      const pts2 = [...pointersRef.current.values()];
+      pinchRef.current = { prevD: Math.hypot(pts2[0].x - pts2[1].x, pts2[0].y - pts2[1].y) || 1, prevMidX: (pts2[0].x + pts2[1].x) / 2, prevMidY: (pts2[0].y + pts2[1].y) / 2 };
+      return;
+    }
     if (pinchRef.current && pointersRef.current.size < 2) {
       pinchRef.current = null; dragRef.current = null; cpDragRef.current = null; selRectRef.current = null; hideSelRect();
       const survivor = [...pointersRef.current.entries()][0];
@@ -2196,12 +2307,14 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     }
     const cpd = cpDragRef.current;
     if (cpd && (!e || e.pointerId == null || e.pointerId === cpd.pointerId)) {
-      if (cpd.moved && cpd.snapshot) { pushUndo(cpd.snapshot); paintMinimap(); markDirty(); }
+      if (cancelled) { const w0 = st.wires[cpd.wi]; if (w0 && w0.waypoints && cpd.orig) { w0.waypoints[cpd.ci] = cpd.orig; paintWires(); } } /* abort: restore checkpoint, no undo entry */
+      else if (cpd.moved && cpd.snapshot) { pushUndo(cpd.snapshot); paintMinimap(); markDirty(); }
       cpDragRef.current = null; return;
     }
     const sr2 = selRectRef.current;
     if (sr2 && (!e || e.pointerId == null || e.pointerId === sr2.pointerId)) {
       selRectRef.current = null; hideSelRect();
+      if (cancelled) return; /* abort: selection untouched */
       if (sr2.moved) {
         const cur = st.mouseXY || [sr2.x0, sr2.y0];
         const rx0 = Math.min(sr2.x0, cur[0]), ry0 = Math.min(sr2.y0, cur[1]), rx1 = Math.max(sr2.x0, cur[0]), ry1 = Math.max(sr2.y0, cur[1]);
@@ -2212,19 +2325,21 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     }
     const pan = panRef.current;
     if (pan && (!e || e.pointerId == null || e.pointerId === pan.pointerId)) {
-      if (pan.rightClick && !pan.moved) {
+      if (!cancelled && pan.rightClick && !pan.moved) {
         const hit = pan.hit;
         if (hit.kind === 'comp') selectInstance(hit.instId);
         else if (hit.kind === 'wire' || hit.kind === 'cp') { st.selWire = hit.wireIdx; st.selected = null; st.selIds = new Set(); setSelectedId(null); setSelectedIds([]); paintDynamic(); setBump((b) => b + 1); }
         openContextMenuAt(pan.sx, pan.sy, hit);
-      } else if (pan.bg && !pan.moved) {
+      } else if (!cancelled && pan.bg && !pan.moved) {
         st.selected = null; st.selIds = new Set(); st.selWire = null; setSelectedId(null); setSelectedIds([]); paintDynamic(); setBump((b) => b + 1);
       }
+      if (!cancelled && pan.moved) paintMinimap(); /* refresh stale minimap framing after a pure camera pan */
       panRef.current = null; return;
     }
     if (dragRef.current && (!e || e.pointerId == null || e.pointerId === dragRef.current.pointerId)) {
       const drag = dragRef.current;
-      if (drag.moved && drag.snapshot) pushUndo(drag.snapshot);
+      if (cancelled) { const inst0 = instById(drag.id); if (inst0 && drag.ix != null) { inst0.x = drag.ix; inst0.y = drag.iy; let g0 = drag.el; if (!g0 || !g0.isConnected) g0 = svgRef.current.querySelector(`[data-inst="${drag.id}"]`); if (g0) g0.setAttribute('transform', compTransform(inst0)); paintWires(); } } /* abort: restore part position, no undo entry */
+      else if (drag.moved && drag.snapshot) pushUndo(drag.snapshot);
       dragRef.current = null; tick(false);
     }
   }
@@ -2262,6 +2377,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       paintWires(); markDirty(); e.preventDefault();
       return;
     }
+    cancelCamAnim(); markCamMoving(); /* arrow pan must not fight a tween/wheel-smoothing in flight */
     const step = VIEW_W / cam.k * 0.1 * (e.shiftKey ? 5 : 1);
     if (e.key === 'ArrowLeft') { cam.x -= step; applyCam(); e.preventDefault(); }
     else if (e.key === 'ArrowRight') { cam.x += step; applyCam(); e.preventDefault(); }
@@ -2465,14 +2581,14 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 else selInst.params[ctl.id] = parseFloat(e.target.value);
                 tick(false); // live sim/tutor feedback during drag; React commit deferred for sliders
               };
-              const onParam = (e) => { applyParam(e); markDirty(); setBump((b) => b + 1); };
-              const onSlider = (e) => { applyParam(e); sliderDirtyRef.current = true; };
-              const commitSlider = () => { if (!sliderDirtyRef.current) return; sliderDirtyRef.current = false; markDirty(); setBump((b) => b + 1); };
-              const commitNum = (raw) => { const n = parseEngValue(raw, ctl); if (n == null || !isFinite(n)) { setBump((b) => b + 1); return; } selInst.params[ctl.id] = Math.max(ctl.min, Math.min(ctl.max, n)); markDirty(); tick(false); setBump((b) => b + 1); };
+              const onParam = (e) => { if (ctl.kind === 'toggle') pushUndo(); applyParam(e); markDirty(); setBump((b) => b + 1); };
+              const onSlider = (e) => { if (!sliderDirtyRef.current) paramSnapRef.current = snapshotCircuit(); applyParam(e); sliderDirtyRef.current = true; const row = e.currentTarget.closest('.ctl-row'); if (row) { const fv = fmtCtlValue(ctl, selInst.params[ctl.id]); const o = row.querySelector('output'); if (o) o.textContent = fv; const num = row.querySelector('.ctl-num'); if (num) num.value = fv; } }; /* live readout during drag: React commit stays deferred to release */
+              const commitSlider = () => { if (!sliderDirtyRef.current) return; sliderDirtyRef.current = false; if (paramSnapRef.current) { pushUndo(paramSnapRef.current); paramSnapRef.current = null; } markDirty(); setBump((b) => b + 1); };
+              const commitNum = (raw) => { const n = parseEngValue(raw, ctl); if (n == null || !isFinite(n)) { setBump((b) => b + 1); return; } pushUndo(); selInst.params[ctl.id] = Math.max(ctl.min, Math.min(ctl.max, n)); markDirty(); tick(false); setBump((b) => b + 1); };
               const numInput = (<input className="txt-in ctl-num" aria-label={ctl.label + ' value'} title="Type a value (e.g. 4k7, 10k, 1M, 100u) and press Enter" key={String(val)} defaultValue={fmtCtlValue(ctl, val)} onBlur={(e) => commitNum(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { commitNum(e.target.value); e.currentTarget.blur(); } }} />);
               if (ctl.kind === 'toggle') return <div className="ctl-row" key={ctl.id}><label><input type="checkbox" checked={(val || 0) > 0.5} onChange={onParam} /> {ctl.label}</label></div>;
               if (ctl.kind === 'text') return <div className="ctl-row" key={ctl.id}><label>{ctl.label}</label><input className="txt-in" type="text" aria-label={ctl.label} value={val || ''} onChange={onParam} /></div>;
-              if (ctl.kind === 'select') return <div className="ctl-row" key={ctl.id}><label>{ctl.label}</label><select className="txt-in" aria-label={ctl.label} value={val || ctl.def} onChange={(e) => { selInst.params[ctl.id] = e.target.value; markDirty(); tick(false); setBump((b) => b + 1); }}>{(ctl.options || []).map((o) => <option key={o} value={o}>{o}</option>)}</select></div>;
+              if (ctl.kind === 'select') return <div className="ctl-row" key={ctl.id}><label>{ctl.label}</label><select className="txt-in" aria-label={ctl.label} value={val || ctl.def} onChange={(e) => { pushUndo(); selInst.params[ctl.id] = e.target.value; markDirty(); tick(false); setBump((b) => b + 1); }}>{(ctl.options || []).map((o) => <option key={o} value={o}>{o}</option>)}</select></div>;
               if (ctl.kind === 'logselect') {
                 const idx = Math.round(Math.log(Math.max(val || ctl.def, ctl.min) / ctl.min) / Math.log(ctl.max / ctl.min) * 1000);
                 return (
@@ -2483,7 +2599,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                       <div className="quick-val-row">
                         {[220, 330, 1000, 4700, 10000, 100000].map((oh) => (
                           <button key={oh} type="button" className={'qv-btn' + (Math.abs((val || 0) - oh) < oh * 0.08 ? ' on' : '')}
-                            onClick={() => { selInst.params.ohms = oh; markDirty(); tick(false); setBump((b) => b + 1); }}>{L.fmtOhms(oh)}</button>
+                            onClick={() => { pushUndo(); selInst.params.ohms = oh; markDirty(); tick(false); setBump((b) => b + 1); }}>{L.fmtOhms(oh)}</button>
                         ))}
                       </div>
                     )}
@@ -2514,7 +2630,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               <h4>Breadboard Jumper</h4>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 6 }}>
                 <input className="txt-in mono" list="bb-hole-list" aria-label="Hole A" placeholder="a17" value={holeFrom} onChange={(e) => setHoleFrom(e.target.value.trim().toLowerCase())} />
-                <input className="txt-in mono" list="bb-hole-list" aria-label="Hole B" placeholder="e17" value={holeTo} onChange={(e) => setHoleTo(e.target.value.trim().toLowerCase())} />
+                <input className="txt-in mono" list="bb-hole-list" aria-label="Hole B" placeholder="f17" value={holeTo} onChange={(e) => setHoleTo(e.target.value.trim().toLowerCase())} />
               </div>
               <button className="btn btn-sm btn-primary" style={{ width: '100%' }} onClick={() => {
                 if (!L.bbParseHole(holeFrom) || !L.bbParseHole(holeTo)) { onToast('Hole names look like a17, e17, tpa1.'); return; }
@@ -2616,6 +2732,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       <div className="sketch-editor sketch-editor-full">
         <div className="sk-nums" aria-hidden="true"><div className="sk-nums-inner" ref={numsInnerRef}>{Array.from({ length: codeLineCount }, (_, i) => <div key={i}>{i + 1}</div>)}</div></div>
         <div className="sk-wrap">
+          <div className="sk-exec-band" ref={execBandRef} style={{ display: 'none' }} aria-hidden="true" />
           <pre ref={hlRef} className="sk-hl" aria-hidden="true"><code ref={hlCodeRef} dangerouslySetInnerHTML={{ __html: hlHTML }} /></pre>
           <textarea ref={taRef} className="sk-input" value={code} spellCheck={false} aria-label="Arduino sketch editor"
             onCompositionStart={() => { composingRef.current = true; }}
@@ -2632,9 +2749,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               const h = codeHistRef.current;
               h.redo = [];
               if (Date.now() - h.last > 800) { h.undo.push({ v: S.current.code, s: e.target.selectionStart, e: e.target.selectionEnd }); if (h.undo.length > 100) h.undo.shift(); h.last = Date.now(); }
-              setCode(e.target.value); S.current.code = e.target.value; markDirty();
+              setCode(e.target.value); S.current.code = e.target.value; markDirty(); setExecDom(0); if (sketchErr) setSketchErr(''); /* editing invalidates the running snapshot's trace and the now-stale error */
             }}
-            onScroll={(e) => { const t = e.currentTarget; if (hlCodeRef.current) hlCodeRef.current.style.transform = 'translate(' + (-t.scrollLeft) + 'px,' + (-t.scrollTop) + 'px)'; if (numsInnerRef.current) numsInnerRef.current.style.transform = 'translateY(' + (-t.scrollTop) + 'px)'; }}
+            onScroll={(e) => { const t = e.currentTarget; if (hlCodeRef.current) hlCodeRef.current.style.transform = 'translate(' + (-t.scrollLeft) + 'px,' + (-t.scrollTop) + 'px)'; if (numsInnerRef.current) numsInnerRef.current.style.transform = 'translateY(' + (-t.scrollTop) + 'px)'; if (execBandRef.current) execBandRef.current.style.transform = 'translateY(' + (-t.scrollTop) + 'px)'; }}
             onKeyDown={(e) => {
               if (e.nativeEvent.isComposing || e.keyCode === 229 || composingRef.current) return;
               const t = e.currentTarget, v = t.value, s = t.selectionStart, en = t.selectionEnd;
@@ -2732,19 +2849,20 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         <label className="small muted" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
           <input type="checkbox" checked={st.autoscroll !== false} onChange={(e) => { S.current.autoscroll = e.target.checked; setBump((b) => b + 1); }} /> Autoscroll
         </label>
-        <span className="small muted mono" style={{ marginLeft: 'auto' }}>9600 baud</span>
+        <span className="small muted mono" style={{ marginLeft: 'auto' }} title="Line rate is set by Serial.begin(baud) in your sketch">Serial monitor</span>
         <button className="btn btn-sm" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(S.current.serial.join('\n')).then(() => onToast('Serial log copied.')); }}>Copy</button>
         <button className="btn btn-sm" onClick={() => { S.current.serial = []; S.current._serDirty = false; if (serialRef.current) serialRef.current.textContent = '- cleared -'; }}>Clear</button>
       </div>
-      <pre className="serial-view serial-pane-box" ref={serialRef} role="log" aria-live="polite" aria-label="Serial monitor" tabIndex={0}>— waiting for output —</pre>
+      <pre className="serial-view serial-pane-box" ref={serialRef} role="log" aria-live="polite" aria-label="Serial monitor" tabIndex={0} onScroll={(e) => { const el = e.currentTarget; serialStickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48; }}>— waiting for output —</pre>
       <form className="serial-send-row" onSubmit={(e) => {
         e.preventDefault();
-        const msg = (serialInputRef.current ? serialInputRef.current.value : '').trim(); if (!msg) return;
+        const msg = serialDraft; /* no trim: leading/trailing spaces and blank lines are data */
         logSerial('> ' + msg);
         S.current._serialIn = (S.current._serialIn || '') + msg + '\n'; // queued for Serial.read/available in sketches
-        if (serialInputRef.current) serialInputRef.current.value = '';
+        setSerialDraft('');
+        if (serialInputRef.current) serialInputRef.current.focus();
       }}>
-        <input className="txt-in mono" type="text" placeholder="Send line to Serial…" aria-label="Serial transmit input" ref={serialInputRef} defaultValue="" />
+        <input className="txt-in mono" type="text" placeholder="Send line to Serial.read()…" aria-label="Serial transmit input" ref={serialInputRef} value={serialDraft} onChange={(e) => setSerialDraft(e.target.value)} />
         <button type="submit" className="btn btn-sm btn-primary"><Icon name="send" size={12} /> Send</button>
       </form>
     </div>
@@ -2809,13 +2927,13 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             else { startSim(); onToast('Simulation running'); }
           }}><Icon name={runningUi ? 'pause' : 'play'} size={12} /> {runningUi ? 'Pause' : 'Run'}</button>
           <button className="btn btn-sm" title="Advance one simulation tick" onClick={() => { tick(true); setBump((b) => b + 1); }}><Icon name="step" size={13} /> Step</button>
-          <button className="btn btn-sm mono" title="Cycle simulation speed (0.5× / 1× / 2×)" onClick={cycleSimSpeed}>{simSpeed}×</button>
+          <button className="btn btn-sm mono" title="Cycle simulation speed (0.5× / 1× / 2×)" aria-label={'Simulation speed ' + simSpeed + '× — activate to cycle 0.5×, 1×, 2×'} onClick={cycleSimSpeed}>{simSpeed}×</button>
           <span className={'stb-clock' + (runningUi ? ' live' : '')} ref={clockRef}>0.0 s</span>
           <div className="stb-sep" aria-hidden="true" />
           <div className="segmented stb-tools" role="group" aria-label="Canvas tool">
-            <button type="button" className={toolMode === 'select' ? 'active' : ''} title="Select & wire (V)" onClick={() => switchTool('select')}><Icon name="pointer" size={13} /> Select</button>
-            <button type="button" className={toolMode === 'pan' ? 'active' : ''} title="Hand / Pan camera (H or Space-drag)" onClick={() => switchTool('pan')}><Icon name="hand" size={13} /> Pan</button>
-            <button type="button" className={toolMode === 'hole' ? 'active' : ''} title="Breadboard hole wiring (B)" onClick={() => switchTool(toolMode === 'hole' ? 'select' : 'hole')}><Icon name="holes" size={13} /> Holes</button>
+            <button type="button" className={toolMode === 'select' ? 'active' : ''} aria-pressed={toolMode === 'select'} title="Select & wire (V) — drag empty canvas to multi-select" onClick={() => switchTool('select')}><Icon name="pointer" size={13} /> Select</button>
+            <button type="button" className={toolMode === 'pan' ? 'active' : ''} aria-pressed={toolMode === 'pan'} title="Hand / Pan camera (H or Space-drag)" onClick={() => switchTool('pan')}><Icon name="hand" size={13} /> Pan</button>
+            <button type="button" className={toolMode === 'hole' ? 'active' : ''} aria-pressed={toolMode === 'hole'} title="Breadboard hole wiring (B) — click holes to wire jumpers" onClick={() => switchTool(toolMode === 'hole' ? 'select' : 'hole')}><Icon name="holes" size={13} /> Holes</button>
           </div>
           <div className="stb-sep" aria-hidden="true" />
           <button className="btn btn-sm btn-ic-only" disabled={!undoRef.current.length} title="Undo (⌘Z)" aria-label="Undo" onClick={undo}><Icon name="undo" size={14} /></button>
@@ -2824,7 +2942,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
 
         <div className="stb-group stb-right">
           <div className="stb-menu-wrap">
-            <button className="btn btn-sm" aria-expanded={fileMenuOpen} onClick={() => setFileMenuOpen((o) => !o)}><Icon name="file" size={13} /> File <Icon name="chevronDown" size={12} /></button>
+            <button className="btn btn-sm" aria-expanded={fileMenuOpen} aria-haspopup="menu" onClick={() => setFileMenuOpen((o) => !o)}><Icon name="file" size={13} /> File <Icon name="chevronDown" size={12} /></button>
             {fileMenuOpen && (
               <div className="studio-file-menu" role="menu">
                 <button role="menuitem" onClick={() => { setFileMenuOpen(false); clearBlankCanvas(); }}><Icon name="plus" size={13} /> New Blank Circuit</button>
@@ -2860,11 +2978,12 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                   pushUndo(); S.current.wires = []; S.current.selWire = null; SIM.invalidateTopology(S.current); S.current.pendingPin = null; S.current.pendingWaypoints = [];
                   tick(false); setBump((b) => b + 1); onToast('All wires cleared — ⌘Z to undo.');
                 }}><Icon name="trash" size={13} /> Clear All Wires</button>
+                <div className="small muted" style={{ padding: '6px 10px 4px' }}>Circuits autosave locally in your browser.</div>
               </div>
             )}
           </div>
           <button className={'btn btn-sm' + (rightOpen ? ' btn-active-soft' : '')} aria-pressed={rightOpen} title="Toggle Workbench Panel" onClick={() => setRightOpen((o) => !o)}>
-            <Icon name="panelRight" size={14} /> {rightOpen ? 'Panel' : 'Workbench'}
+            <Icon name="panelRight" size={14} /> Workbench
           </button>
         </div>
       </header>
@@ -2989,7 +3108,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               }
             }}>
             <svg id="studio-svg" ref={svgRef} viewBox="0 0 980 620" tabIndex={0} role="group"
-              aria-label="Circuit canvas — drag parts, click pins to wire, click canvas for checkpoints, right-click for menu, scroll to zoom"
+              aria-label="Circuit canvas — drag parts, click pins to wire, click canvas for checkpoints, right-click or long-press for menu, scroll to zoom, shift+wheel or WASD to pan, drag empty canvas to select parts"
               dangerouslySetInnerHTML={{ __html: SVG_DEFS }}
               onPointerDown={onSvgPointerDown} onPointerMove={onSvgPointerMove}
               onPointerLeave={() => { if (probeRef.current) probeRef.current.classList.remove('show'); }}
@@ -3071,6 +3190,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                       onChange={(e) => { selWireObj.color = e.target.value; pickActiveWireColor(e.target.value); paintWires(); paintMinimap(); markDirty(); setBump((b) => b + 1); }} />
                   </label>
                 </div>
+                <span className="ctx-div" aria-hidden="true" />
+                <button className="ctx-btn" title="Add a checkpoint at the wire midpoint (or double-click the wire)" onClick={() => addCheckpointMid(st.selWire)}><Icon name="plus" size={12} /> Checkpoint</button>
                 {selWireObj.waypoints && selWireObj.waypoints.length > 0 && (
                   <>
                     <span className="ctx-div" aria-hidden="true" />
@@ -3331,7 +3452,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             <div className="studio-cam-hud" role="group" aria-label="Camera controls">
               <button className="cam-btn cam-step" aria-label="Zoom out (-)" title="Zoom out (-)" onClick={() => zoomCentre(1 / 1.25)}><Icon name="minus" size={13} /></button>
               <div className="cam-zoom-wrap">
-                <button ref={zoomLabelRef} className="cam-btn cam-pct mono" title="Zoom presets (0 = 100%)" onClick={() => setZoomMenuOpen((o) => !o)}>100%</button>
+                <button ref={zoomLabelRef} className="cam-btn cam-pct mono" title="Zoom presets (0 = 100%)" aria-haspopup="menu" aria-expanded={zoomMenuOpen} onClick={() => setZoomMenuOpen((o) => !o)}>100%</button>
                 {zoomMenuOpen && (
                   <div className="cam-zoom-menu" role="menu">
                     {[0.5, 0.75, 1, 1.5, 2].map((z) => (
@@ -3360,6 +3481,11 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                     <div><span>Zoom in / out / 100%</span><kbd>+ / − / 0</kbd></div>
                     <div><span>Undo / Redo</span><kbd>⌘Z / ⌘⇧Z</kbd></div>
                     <div><span>Delete part or wire</span><kbd>Del</kbd></div>
+                    <div><span>Select parts (multi)</span><kbd>Drag + ⇧Click · ⌘A</kbd></div>
+                    <div><span>Pan sideways / camera</span><kbd>⇧+Wheel · WASD</kbd></div>
+                    <div><span>Wiring checkpoint on wire</span><kbd>2×Click wire</kbd></div>
+                    <div><span>Cancel wiring</span><kbd>Esc</kbd></div>
+                    <div><span>Run sketch</span><kbd>⌘⏎ (in editor)</kbd></div>
                   </div>
                 )}
               </div>
@@ -3382,7 +3508,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 <div className="segmented right-tabs" role="tablist" aria-label="Workbench tabs">
                   {[['inspect', 'sliders', 'Inspect'], ['code', 'code', 'Code'], ['serial', 'terminal', 'Serial'], ['plot', 'activity', 'Plot']].map(([id, icName, label]) => (
                     <button key={id} type="button" role="tab" aria-selected={rightTab === id} className={rightTab === id ? 'active' : ''} onClick={() => setRightTab(id)}>
-                      <Icon name={icName} size={12} /> {label}{id === 'code' && sketchErr ? ' !' : ''}
+                      <Icon name={icName} size={12} /> {label}{(id === 'code' || id === 'serial') && sketchErr ? ' !' : ''}
                     </button>
                   ))}
                 </div>

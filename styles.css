@@ -244,10 +244,24 @@ main:has(.studio-shell){overflow:hidden;background-image:none}
 .studio-stage{flex:1;min-width:0;display:flex;flex-direction:column;position:relative;overflow:hidden}
 .canvas-wrap{flex:1;position:relative;min-height:0;background:var(--surface-1);overflow:hidden}
 .canvas-wrap svg[data-wiring="1"]{cursor:crosshair}
-#studio-svg{width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+#studio-svg{width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #studio-svg text{user-select:none;-webkit-user-select:none}
 #studio-svg[data-tool="pan"]{cursor:grab}
 #studio-svg[data-tool="pan"]:active{cursor:grabbing}
+/* Cursor affordances: tool/drag states must override child-element cursors (.pin/.wire/.comp-body) — the svg itself is the capture element */
+#studio-svg[data-tool="pan"] .pin,#studio-svg[data-tool="pan"] .wire,#studio-svg[data-tool="pan"] .wire-hit,#studio-svg[data-tool="pan"] .wire-cp-handle{cursor:grab}
+#studio-svg[data-tool="pan"]:active .pin,#studio-svg[data-tool="pan"]:active .wire,#studio-svg[data-tool="pan"]:active .wire-hit,#studio-svg[data-tool="pan"]:active .wire-cp-handle{cursor:grabbing}
+#studio-svg.space-pan{cursor:grab}
+#studio-svg.space-pan:active{cursor:grabbing}
+#studio-svg.space-pan .pin,#studio-svg.space-pan .wire,#studio-svg.space-pan .wire-hit,#studio-svg.space-pan .wire-cp-handle{cursor:grab}
+#studio-svg.space-pan:active .pin,#studio-svg.space-pan:active .wire,#studio-svg.space-pan:active .wire-hit,#studio-svg.space-pan:active .wire-cp-handle{cursor:grabbing}
+#studio-svg[data-wiring="1"] .comp-body,#studio-svg[data-wiring="1"] .wire,#studio-svg[data-wiring="1"] .wire-hit{cursor:crosshair} /* pins keep pointer (they complete the wire), cp-handles keep move */
+#studio-svg[data-drag="comp"],#studio-svg[data-drag="comp"] *{cursor:grabbing}
+#studio-svg[data-drag="pan"],#studio-svg[data-drag="pan"] *{cursor:grabbing}
+#studio-svg[data-drag="cp"],#studio-svg[data-drag="cp"] *{cursor:move}
+#studio-svg[data-drag="sel"],#studio-svg[data-drag="sel"] *{cursor:crosshair}
+.wire-hit{cursor:pointer} /* the 20px halo is the real hover/click target, not the 2.7px stroke */
+.wire-cp-handle:active{cursor:move}
 #cam-world{will-change:transform}
 #studio-svg.cam-moving [filter]{filter:none!important}
 .comp-body{cursor:grab;outline:none}
@@ -306,7 +320,7 @@ main:has(.studio-shell){overflow:hidden;background-image:none}
 .ctx-btn.danger{color:var(--red)}
 .ctx-btn.danger:hover{background:rgba(255,69,58,.15);border-color:rgba(255,69,58,.32);color:var(--red)}
 .ctx-swatches{display:inline-flex;align-items:center;gap:4px;padding:0 2px}
-.studio-ctx-menu{position:absolute;z-index:48;min-width:222px;max-width:252px;padding:5px;border-radius:12px;background:rgba(24,27,34,.94);backdrop-filter:blur(32px) saturate(195%);-webkit-backdrop-filter:blur(32px) saturate(195%);border:1px solid rgba(255,255,255,.15);box-shadow:0 18px 46px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.12);display:flex;flex-direction:column;gap:1px;animation:menuPop .12s var(--ease-out)}
+.studio-ctx-menu{position:absolute;z-index:48;min-width:222px;max-width:252px;padding:5px;border-radius:12px;background:rgba(24,27,34,.94);backdrop-filter:blur(32px) saturate(195%);-webkit-backdrop-filter:blur(32px) saturate(195%);border:1px solid rgba(255,255,255,.15);box-shadow:0 18px 46px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.12);display:flex;flex-direction:column;gap:1px;max-height:min(72dvh,540px);overflow-y:auto;animation:menuPop .12s var(--ease-out)}
 [data-theme="light"] .studio-ctx-menu{background:rgba(255,255,255,.95);border-color:rgba(15,23,42,.13);box-shadow:0 16px 40px rgba(15,23,42,.16),inset 0 1px 0 rgba(255,255,255,.96)}
 .ctx-menu-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 9px 6px;font-size:11px;font-weight:700;color:var(--text-3);letter-spacing:.2px;border-bottom:1px solid var(--stroke);margin-bottom:3px}
 .ctx-menu-head span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -398,6 +412,9 @@ main:has(.studio-shell){overflow:hidden;background-image:none}
 .sk-nums-inner{padding:8px 0;will-change:transform}
 .sk-hl code{display:block;padding:8px 12px;will-change:transform;min-height:100%}
 .sk-nums div{padding:0 8px 0 12px;height:19px}
+.sk-nums div.sk-exec{background:#FF9F0A;color:#201400;font-weight:700;border-radius:4px} /* sketch suspended on this line */
+.sk-nums div.sk-err{background:#FF3B30;color:#fff;font-weight:700;border-radius:4px} /* error banner points here */
+.sk-exec-band{position:absolute;left:0;right:0;height:19px;background:rgba(255,159,10,.16);border-left:3px solid #FF9F0A;pointer-events:none;z-index:0;will-change:transform}
 .sk-wrap{position:relative;flex:1;overflow:hidden;min-width:0}
 .sk-hl{position:absolute;inset:0;margin:0;overflow:hidden;pointer-events:none;color:var(--text-1);font-family:var(--mono);font-size:12.5px;line-height:19px;padding:0;white-space:pre}
 .sk-input{position:absolute;inset:0;width:100%;height:100%;background:transparent;color:transparent;caret-color:var(--accent-bright);border:0;outline:none;resize:none;overflow:auto;font-family:var(--mono);font-size:12.5px;line-height:19px;padding:8px 12px;white-space:pre}
@@ -1039,7 +1056,15 @@ label.btn:focus-within{outline:2px solid var(--accent-bright);outline-offset:2px
 @media(pointer:coarse){
   .btn,.btn-sm,.nav-item,.pal-row,.exp-cat-btn,.tb-search{min-height:42px}
   .icon-btn{width:42px;height:42px}
+  .btn-ic-only{min-width:42px} /* undo/redo/reset were 30px wide */
   select,.txt-in,input[type=search],input[type=text],input[type=number],textarea{min-height:42px;font-size:16px}
+  .segmented button,.cam-btn{min-height:42px}
+  .ctx-btn{min-height:42px}
+  .qv-btn{min-height:36px}
+  .wire-swatch.sm{width:26px;height:26px}
+  .ctx-menu-item,.studio-file-menu button,.cam-zoom-menu button{min-height:40px}
+  input[type=range]{min-height:36px}
+  input[type=checkbox]{width:22px;height:22px}
 }
 @media(max-width:900px){
   /* mobile crop guard: nothing widens the page; long values (URLs, spec text) wrap inside their cell */

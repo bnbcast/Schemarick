@@ -69,7 +69,7 @@
     return def;
   }
   function createState() {
-    return { instances: [], wires: [], selected: null, selWire: null, pendingPin: null, running: false, simMs: 0, serial: [], plot: [], counter: 0, autoscroll: true, timer: null, code: '', codeTitle: '', warnings: [], presetId: '', short: false, nets: null, _topoVer: 0, _netsVer: -1, mouseXY: null, cam: { x: 0, y: 0, k: 1 }, snap: true, sketchError: '', loadWarnings: [], _prevPinVolts: null, _runner: null, _runnerSrc: undefined, _serBuf: '', _serDirty: false, _sketchErrShown: false, _sketchT0: 0, sketchStopped: false, _sketchCtx: null, _loadSig: null };
+    return { instances: [], wires: [], selected: null, selWire: null, pendingPin: null, running: false, simMs: 0, serial: [], plot: [], counter: 0, autoscroll: true, timer: null, code: '', codeTitle: '', warnings: [], presetId: '', short: false, nets: null, _topoVer: 0, _netsVer: -1, mouseXY: null, cam: { x: 0, y: 0, k: 1 }, snap: true, sketchError: '', loadWarnings: [], _prevPinVolts: null, _runner: null, _runnerSrc: undefined, _execLine: 0, _serBuf: '', _serDirty: false, _sketchErrShown: false, _sketchT0: 0, sketchStopped: false, _sketchCtx: null, _loadSig: null };
   }
   function findInst(st, id) { return st.instances.find(function (i) { return i.id === id; }); }
   function instByK(st, k) { return st.instances.find(function (i) { return i.k === k; }) || null; }
@@ -664,9 +664,10 @@ function buildNetsFresh(st) {
       dhtTemperature: (pin) => dhtVal(pin, 'tempC'),
       dhtHumidity: (pin) => dhtVal(pin, 'humidity'),
       log: (txt, nl) => {
-        if (nl) { logLine(st, (st._serBuf || '') + txt, hooks); st._serBuf = ''; }
+        if (nl) { logLine(st, ((st._serBuf || '') + txt).replace(/\n$/, ''), hooks); st._serBuf = ''; } /* sketch println appends '\n' itself: strip one so the join('\n') paint doesn't double-space output */
         else st._serBuf = (st._serBuf || '') + txt;
       },
+      serialFlush: () => { const b = (st._serBuf || '').replace(/\n$/, ''); if (b) logLine(st, b, hooks); st._serBuf = ''; },
       ledBuiltin: () => { var lbm = { 'esp32-devkit': 2, 'esp32-s3-devkitc': 2, 'esp32-c3-supermini': 8, 'seeed-xiao-rp2040': 25, 'esp32-cam': 4, 'pi-pico': 25, 'pi-pico-2': 25 }; var lbs = (compDef(inst.slug).c.familySlug) || inst.slug; return lbm[inst.slug] != null ? lbm[inst.slug] : (lbm[lbs] != null ? lbm[lbs] : 13); },
       setDisplayLines: (lines) => setDisp(lines),
       i2cSend: (addr, bytes) => { const txt = (bytes || []).filter((b) => b >= 32 && b < 127).map((b) => String.fromCharCode(b)).join(''); if (txt && addr >= 0x20 && addr <= 0x3f) setDisp([txt]); },
@@ -1024,6 +1025,7 @@ function buildNetsFresh(st) {
               createdNow = true;
             }
             if (!createdNow && st._runner) st._runner.tick(advance === false ? 0 : 100);
+            st._execLine = st._runner && st._runner.currentLine ? st._runner.currentLine() : 0; // execution trace: line suspended at this tick's delay boundary
             // Latch sketch pin outputs: a setup()-only digitalWrite(HIGH) must hold its level on
             // later ticks (sketch is suspended in delay() and doesn't re-write). Fresh writes this
             // tick already set fixed2; latch fills only pins not written this tick.
@@ -1031,7 +1033,7 @@ function buildNetsFresh(st) {
             if (st._toneOff) Object.keys(st._toneOff).forEach(function (pn) { if (st.simMs >= st._toneOff[pn]) { var tn = +pn; var tr = tn >= 14 && tn <= 19 ? 'a' + (tn - 14) : 'd' + tn; var trp = rolePin(inst, tr); if (trp) setFixed2(inst.id, trp, 0); delete st._toneOff[pn]; } });
             // BQ P0-2: INPUT_PULLUP is a 35 kΩ phase-1 edge (solvePass) — reads see it the same tick.
           } catch (err) {
-            st._runner = null; st.sketchStopped = true; st._serBuf = '';
+            st._runner = null; st.sketchStopped = true; st._serBuf = ''; st._execLine = 0;
             if (!st._sketchErrShown) { st._sketchErrShown = true; logSerial('⚠ Sketch error' + (err.line ? ' (line ' + err.line + ')' : '') + ': ' + err.message); st.sketchError = (err.line ? 'Line ' + err.line + ': ' : '') + err.message; if (hooks && hooks.onSketchError) hooks.onSketchError(st.sketchError); }
           }
         } else if (mode === 'blink') { const on = (t % 1000) < 500; setRole(inst, 'd9', on ? rail : 0); setRole(inst, 'd13', on ? rail : 0); }
@@ -1374,7 +1376,7 @@ function buildNetsFresh(st) {
     const ctrl = st.instances.find((i) => compDef(i.slug).c.sim.behavior === 'controller');
     if (advance !== false && ctrl && ctrl.state.a0v != null) { st.plot.push(ctrl.state.a0v); if (st.plot.length > 140) st.plot.shift(); }
     st.warnings = [];
-    flushSerial(st, hooks); paintDynamic();
+    flushSerial(st, hooks); if (hooks && hooks.onExecLine) hooks.onExecLine(ctrl && ctrl.params.mode === 'sketch' ? (st._execLine || 0) : 0); paintDynamic();
     try { if (hooks && hooks.evaluateTutor) hooks.evaluateTutor(); } catch (e) {} // CJ: every tick funnels here (interval, Step, all edits)
   }
   

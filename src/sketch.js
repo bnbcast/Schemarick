@@ -815,6 +815,7 @@
     var prog = null, funcs = {}, globals = null, loopGen = null, libGlobals = null, ledcMap = {};
     var steps = 0, STEP_CAP = 50000;
     var delayLeft = 0;
+    var curLine = 0; /* last executed source line (execution tracing for the Studio editor) */
     var rngState = 1, callDepth = 0;
     function rng() { // mulberry32 — deterministic per runner (BG P0-3)
       rngState = (rngState + 0x6D2B79F5) >>> 0;
@@ -824,7 +825,7 @@
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     }
 
-    function bump(line) { if (++steps > STEP_CAP) throw sketchError(line || 0, 'Step budget exceeded — likely an infinite loop without delay()'); }
+    function bump(line) { if (line) curLine = line; if (++steps > STEP_CAP) throw sketchError(line || 0, 'Step budget exceeded — likely an infinite loop without delay()'); }
 
     /* execStmt is a generator: yields {delay:ms} */
     function* execStmt(stmt, env) {
@@ -1164,16 +1165,17 @@
       if (callee.kind === 'member' && callee.obj.kind === 'id' && /^Serial/.test(callee.obj.name)) {
         if (['begin', 'print', 'println', 'write', 'read', 'available', 'flush', 'setTimeout', 'peek', 'readString', 'readStringUntil', 'parseInt', 'parseFloat', 'find', 'readBytes', 'readBytesUntil'].indexOf(callee.name) === -1) throw sketchError(node.line, 'Serial.' + callee.name + ' is not supported in the simulator (use print/println/begin/write)');
         var sargs = node.args.map(function (a) { return evalExpr(a, env); });
-        if (callee.name === 'begin') { api.log('[Serial ' + fmtVal(sargs[0]) + ' baud]'); return 0; }
+        if (callee.name === 'begin') { api.log('[Serial ' + fmtVal(sargs[0]) + ' baud]', true); return 0; }
         if (callee.name === 'write') { var wtxt = sargs.map(function (a) { return typeof a === 'number' ? String.fromCharCode(Math.trunc(a) & 255) : String(a); }).join(''); api.log(wtxt); return wtxt.length; }
         if (callee.name === 'read') return api.serialRead ? api.serialRead() : -1;
         if (callee.name === 'available') return api.serialAvailable ? api.serialAvailable() : 0;
         if (callee.name === 'peek') return api.serialPeek ? api.serialPeek() : -1;
-        if (callee.name === 'flush' || callee.name === 'setTimeout') return 0;
+        if (callee.name === 'flush') { if (api.serialFlush) api.serialFlush(); return 0; }
+        if (callee.name === 'setTimeout') return 0;
         if (callee.name === 'readString' || callee.name === 'readStringUntil') { var delim = callee.name === 'readStringUntil' ? String(sargs[0] || '') : ''; var sout = ''; var ch2; while (api.serialRead && (ch2 = api.serialRead()) >= 0) { var cch = String.fromCharCode(ch2); if (delim && cch === delim.charAt(0)) break; sout += cch; } return sout; }
         if (callee.name === 'parseInt' || callee.name === 'parseFloat') { var sin = ''; var ch3; while (api.serialRead && (ch3 = api.serialRead()) >= 0) sin += String.fromCharCode(ch3); var m2 = sin.match(/-?\d+(\.\d+)?/); return m2 ? (callee.name === 'parseInt' ? Math.trunc(parseFloat(m2[0])) : parseFloat(m2[0])) : 0; }
         if (callee.name === 'find') { var tgt = String(sargs[0] || ''); var hay = ''; var ch4; while (api.serialRead && (ch4 = api.serialRead()) >= 0) { hay += String.fromCharCode(ch4); if (tgt && hay.indexOf(tgt) !== -1) return true; } return tgt === ''; }
-        if (callee.name === 'readBytes' || callee.name === 'readBytesUntil') { var buf = sargs[0]; var lim = Math.max(0, Math.trunc(+sargs[1] || 0)); var cnt = 0; var ch5; var delimB = callee.name === 'readBytesUntil' ? Math.trunc(+sargs[2] || 0) : -1; while (cnt < lim && api.serialRead && (ch5 = api.serialRead()) >= 0) { if (delimB >= 0 && ch5 === delimB) break; if (buf && typeof buf === 'object') buf[cnt] = ch5; cnt++; } return cnt; }
+        if (callee.name === 'readBytes' || callee.name === 'readBytesUntil') { var buf = callee.name === 'readBytesUntil' ? sargs[1] : sargs[0]; var lim = Math.max(0, Math.trunc(+(callee.name === 'readBytesUntil' ? sargs[2] : sargs[1]) || 0)); var cnt = 0; var ch5; var delimB = callee.name === 'readBytesUntil' ? Math.trunc(+sargs[0] || 0) : -1; /* Arduino arg order: readBytesUntil(terminator, buffer, length) */ while (cnt < lim && api.serialRead && (ch5 = api.serialRead()) >= 0) { if (delimB >= 0 && ch5 === delimB) break; if (buf && typeof buf === 'object') buf[cnt] = ch5; cnt++; } return cnt; }
         var arg0 = node.args[0];
         var char0 = isCharNode(arg0, env);
         var baseArg = sargs.length >= 2 ? sargs[1] : null;
@@ -1296,7 +1298,7 @@
       return { functions: Object.keys(funcs) };
     }
     function begin() {
-      steps = 0; delayLeft = 0;
+      steps = 0; delayLeft = 0; curLine = 0;
       if (funcs.setup) runSync(execStmt(funcs.setup.body, new Env(globals)));
       loopGen = null;
     }
@@ -1319,7 +1321,7 @@
         if (r.value && typeof r.value.delay === 'number') { delayLeft = r.value.delay; if (delayLeft <= 0) continue; return; }
       }
     }
-    return { compile: compile, begin: begin, tick: tick, funcNames: function () { return Object.keys(funcs); } };
+    return { compile: compile, begin: begin, tick: tick, currentLine: function () { return curLine; }, funcNames: function () { return Object.keys(funcs); } };
   }
 
   /* Library source viewer (batch 38): Ctrl+click a library/type/global in the editor to see the
