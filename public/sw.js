@@ -1,5 +1,9 @@
-/* Schemarick service worker — bump SCHEMARICK_VERSION on every JS/CSS-changing release. */
-const SCHEMARICK_VERSION = '1.4.0'; // keep in sync with package.json
+/* Schemarick service worker — bump SCHEMARICK_VERSION on every JS/CSS-changing release.
+   1.5.0 fixes the blank-black refresh bug: the version had been stuck at 1.4.0 across many
+   deploys, so browsers never installed a new SW; combined with HTTP-cached stale index.html
+   (old chunk hashes → 404 JS → nothing boots) and an unguarded response.clone() that threw
+   "Response body is already used" as an uncaught promise rejection. */
+const SCHEMARICK_VERSION = '1.5.0'; // keep in sync with package.json
 const STATIC = `schemarick-static-v${SCHEMARICK_VERSION}`;
 const RUNTIME = `schemarick-runtime-v${SCHEMARICK_VERSION}`;
 // Scope-relative paths so the SW works at '/' and under a '/Schemarick/' subpath (GitHub Pages).
@@ -8,15 +12,27 @@ const SHELL = [BASE, BASE + 'index.html', BASE + 'manifest.webmanifest', BASE + 
   BASE + 'icons/icon-192.png', BASE + 'icons/icon-512.png', BASE + 'icons/icon-maskable-512.png'];
 const SHELL_PAGE = BASE + 'index.html';
 
+/* Cache a response without ever throwing: clone() can fail when the body was already disturbed
+   (the reported uncaught TypeError), and put() can reject (quota/locked body). Both are swallowed —
+   caching is best-effort; the response itself is always returned to the page untouched. */
+function safePut(cacheName, key, response) {
+  try {
+    const copy = response.clone();
+    caches.open(cacheName).then((cs) => cs.put(key, copy)).catch(() => {});
+  } catch (e) { /* body already used — skip caching this one */ }
+}
+
 self.addEventListener('install', (e) => {
   e.waitUntil(Promise.allSettled(SHELL.map((u) => caches.open(STATIC).then((c) => c.add(u))))
     .then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys()
-    .then((ks) => Promise.all(ks.filter((k) => k !== STATIC && k !== RUNTIME).map((k) => c.delete(k))))
+    .then((ks) => Promise.all(ks.filter((k) => k !== STATIC && k !== RUNTIME).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
+self.addEventListener('message', (e) => { if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting(); });
+
 self.addEventListener('fetch', (e) => {
   const { request } = e;
   if (request.method !== 'GET') return;
@@ -24,31 +40,32 @@ self.addEventListener('fetch', (e) => {
   if (url.hostname.endsWith('wikimedia.org') && request.destination === 'image') {
     // Real-photo thumbnails: cache-first so repeat Compare views are instant offline too.
     e.respondWith(caches.match(request).then((hit) => hit || fetch(request).then((r) => {
-      if (r.ok || r.type === 'opaque') caches.open(RUNTIME).then((cs) => cs.put(request, r.clone()));
+      if (r.ok || r.type === 'opaque') safePut(RUNTIME, request, r);
       return r;
-    }).catch(() => hit)));
+    }).catch(() => hit || new Response('', { status: 504, statusText: 'Offline (no cached image)' }))));
     return;
   }
   if (url.origin !== self.location.origin) return; // datasheets / DigiKey: browser handles, never cached
   if (request.headers.has('range')) return;
   if (request.mode === 'navigate') {
-    e.respondWith(fetch(request).then((r) => {
-      if (r.ok) { const c = r.clone(); caches.open(STATIC).then((cs) => cs.put(SHELL_PAGE, c)); return r; }
-      // CI §7.1: GH Pages serves the app shell as 404.html body for deep paths — boot from the fresh body.
+    // Network-first with revalidation: NEVER serve an HTTP-cached stale shell whose hashed
+    // chunk URLs no longer exist (that was the blank-black-on-refresh bug).
+    e.respondWith(fetch(request, { cache: 'no-cache' }).then((r) => {
+      if (r.ok) { safePut(STATIC, SHELL_PAGE, r); return r; }
+      // GH Pages serves the app shell as 404.html body for deep paths — boot from the fresh body.
       if (r.status === 404 && url.pathname.startsWith(BASE)) {
-        const c = r.clone();
-        caches.open(STATIC).then((cs) => cs.put(SHELL_PAGE, c));
+        safePut(STATIC, SHELL_PAGE, r);
         return r;
       }
       return caches.match(SHELL_PAGE).then((hit) => hit || r);
-    }).catch(() => caches.match(SHELL_PAGE)));
+    }).catch(() => caches.match(SHELL_PAGE).then((hit) => hit || fetch(SHELL_PAGE, { cache: 'no-cache' })).catch(() => new Response('', { status: 504, statusText: 'Offline' }))));
     return;
   }
   if (['script', 'style', 'font', 'image', 'worker'].includes(request.destination)) {
     e.respondWith(caches.match(request).then((hit) => hit ||
       fetch(request).then((r) => {
-        if (r.ok) caches.open(RUNTIME).then((cs) => cs.put(request, r.clone()));
+        if (r.ok) safePut(RUNTIME, request, r);
         return r;
-      })));
+      }).catch(() => new Response('', { status: 504, statusText: 'Offline' }))));
   }
 });

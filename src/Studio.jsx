@@ -405,6 +405,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [serialDraft, setSerialDraft] = useState(''); // controlled serial send box: drafts survive tab switches
   const [libView, setLibView] = useState(null);
   const [activeFile, setActiveFileState] = useState('main.ino'); // multifile sketch: mirrors S.current.activeFile for tab UI
+  const [newFileOpen, setNewFileOpen] = useState(false); // New File modal (replaces window.prompt)
+  const [newFileName, setNewFileName] = useState('pins.h');
+  const [newFileErr, setNewFileErr] = useState('');
   /* Ctrl/Cmd+click a library name in the editor → view its in-app source (batch 38). Resolves
      #include lines, library types/globals, declared object variables, and member calls (obj.method). */
   function libWordAt(text, pos) {
@@ -453,6 +456,37 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (!info) return false;
     setLibView(info);
     return true;
+  }
+  /* Ctrl+Enter (and the Libraries button): open the FULL library browser — every library's
+     source in the tree, not only the one under the cursor. Defaults to the library at the
+     caret when there is one, else the first library. */
+  function openLibraryBrowser() {
+    if (!SK.librarySource || !SK.LIBRARY_NAMES || !SK.LIBRARY_NAMES.length) return;
+    let info = null;
+    try {
+      const ta = taRef.current;
+      if (ta) { const lib = resolveLibraryAt(ta.value, ta.selectionStart || 0); if (lib) info = SK.librarySource(lib); }
+    } catch (e) {}
+    if (!info) info = SK.librarySource(SK.LIBRARY_NAMES[0]);
+    if (info) setLibView(info);
+  }
+  function createProjectFile() {
+    const raw = String(newFileName || '').trim();
+    const clean = raw.replace(/[^A-Za-z0-9_.-]/g, '');
+    if (!clean || clean !== raw.replace(/\s+/g, '')) { setNewFileErr('Use letters, digits, dash, dot and underscore only.'); return; }
+    if (!/\.(ino|h|hpp|cpp|c|txt)$/.test(clean)) { setNewFileErr('Use a .h, .cpp, .ino or .txt extension.'); return; }
+    const files = projectFiles();
+    if (files[clean] != null) {
+      setNewFileOpen(false); switchActiveFile(clean);
+      onToast('“' + clean + '” already exists — opened it.');
+      return;
+    }
+    files[clean] = (clean.endsWith('.h') || clean.endsWith('.hpp')) ? ('#pragma once\n// ' + clean + '\n') : '';
+    S.current.files = files; S.current.activeFile = clean;
+    setActiveFileState(clean); setCode(files[clean]); S.current.code = files[clean];
+    S.current.codeTitle = clean + ' — Schemarick sketch'; setCodeTitle(S.current.codeTitle); resetCodeHist(); markDirty();
+    setNewFileOpen(false); setNewFileErr('');
+    onToast('Created ' + clean + ' — include it from main.ino with #include "' + clean + '".');
   }
   const taRef = useRef(null), hlRef = useRef(null);
   const hlCodeRef = useRef(null), numsInnerRef = useRef(null), composingRef = useRef(false);
@@ -2217,6 +2251,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'x') { e.preventDefault(); cutSelection(); return; }
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'v') { e.preventDefault(); pasteClipboard(); return; }
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicateSelection(); return; } // VSCode-style duplicate line/part
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key === 'Enter') { e.preventDefault(); setRightOpen(true); setRightTab('code'); openLibraryBrowser(); return; } // Ctrl+Enter = browse ALL library sources
       if (e.key === '[') { scaleSelection(0.9); return; }
       if (e.key === ']') { scaleSelection(1 / 0.9); return; }
       if (e.key === 'Escape' && scaleSnapRef.current) { scaleSnapRef.current = null; }
@@ -3210,19 +3245,22 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
 
   const codeBody = (
     <div className="right-pane right-pane-code">
-      <div className="code-toolbar">
-        <button className="btn btn-sm btn-green" onClick={compileAndRunSketch}><Icon name="play" size={12} /> Run</button>
-        <button className="btn btn-sm" onClick={stopSketch}><Icon name="stop" size={12} /> Stop</button>
-        <select aria-label="Sketch template" value="" onChange={(e) => {
+      <div className="code-toolbar code-toolbar-v2">
+        <button type="button" className="btn btn-sm btn-green code-tb-run" onClick={compileAndRunSketch} title="Run sketch"><Icon name="play" size={12} /> Run</button>
+        <button type="button" className="btn btn-sm code-tb-btn" onClick={stopSketch} title="Stop sketch"><Icon name="stop" size={12} /> Stop</button>
+        <span className="code-tb-div" aria-hidden="true" />
+        <select className="code-tb-templates" aria-label="Sketch template" value="" onChange={(e) => {
           const t = SKETCH_TEMPLATES.find((x) => x.id === e.target.value);
           if (t) { resetProject(t.code); S.current.codeTitle = 'main.ino — ' + t.name; setCodeTitle(S.current.codeTitle); resetCodeHist(); setSketchErr(''); onToast('Loaded template: ' + t.name); }
         }}>
           <option value="" disabled>Templates…</option>
           {SKETCH_TEMPLATES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
         </select>
-        <button className="btn btn-sm" title="Copy active file" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(S.current.code || code).then(() => onToast('Copied ' + (S.current.activeFile || 'main.ino') + '.')); }}><Icon name="copy" size={13} /> Copy</button>
-        <button className="btn btn-sm" title={"Download " + (S.current.activeFile || 'main.ino')} onClick={() => download(S.current.activeFile || 'main.ino', S.current.code || code, 'text/plain')}><Icon name="download" size={13} /> File</button>
-        <label className="btn btn-sm" style={{ cursor: 'pointer' }}><Icon name="upload" size={13} /> Open<input type="file" accept=".ino,.cpp,.h,.hpp,.txt" multiple hidden onChange={(e) => {
+        <button type="button" className="btn btn-sm code-tb-btn" title="Browse ALL library sources (Ctrl+Enter)" onClick={() => openLibraryBrowser()}><Icon name="code" size={13} /> Libraries</button>
+        <span className="code-tb-div" aria-hidden="true" />
+        <button type="button" className="btn btn-sm code-tb-btn" title="Copy active file" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(S.current.code || code).then(() => onToast('Copied ' + (S.current.activeFile || 'main.ino') + '.')); }}><Icon name="copy" size={13} /> Copy</button>
+        <button type="button" className="btn btn-sm code-tb-btn" title={"Download " + (S.current.activeFile || 'main.ino')} onClick={() => download(S.current.activeFile || 'main.ino', S.current.code || code, 'text/plain')}><Icon name="download" size={13} /> File</button>
+        <label className="btn btn-sm code-tb-btn" style={{ cursor: 'pointer' }} title="Open sketch/header files into the project"><Icon name="upload" size={13} /> Open<input type="file" accept=".ino,.cpp,.h,.hpp,.txt" multiple hidden onChange={(e) => {
           const fl = Array.from(e.target.files || []); if (!fl.length) return;
           Promise.all(fl.map((f) => f.text().then((txt) => [f.name, txt], () => null))).then((pairs) => {
             const ok = pairs.filter(Boolean);
@@ -3253,19 +3291,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             )}
           </span>
         ))}
-        <button type="button" className="btn btn-sm sk-file-new" title="New project file (e.g. pins.h) — reference it with #include &quot;pins.h&quot;" onClick={() => {
-          const name = (window.prompt && window.prompt('New file name (e.g. pins.h, helpers.cpp):', 'pins.h')) || '';
-          const clean = name.trim().replace(/[^A-Za-z0-9_.-]/g, '');
-          if (!clean) return;
-          if (!/\.(ino|h|hpp|cpp|c|txt)$/.test(clean)) { onToast('Use .h, .cpp, .ino or .txt.'); return; }
-          const files = projectFiles();
-          if (files[clean] == null) files[clean] = clean.endsWith('.h') || clean.endsWith('.hpp') ? ('#pragma once\n// ' + clean + '\n') : '';
-          S.current.files = files; S.current.activeFile = clean;
-          setActiveFileState(clean); setCode(files[clean]); S.current.code = files[clean];
-          S.current.codeTitle = clean + ' — Schemarick sketch'; setCodeTitle(S.current.codeTitle); resetCodeHist(); markDirty();
-          onToast('Created ' + clean + ' — include it from main.ino with #include "' + clean + '".');
-        }}>+ File</button>
-        <span className="small muted" style={{ alignSelf: 'center' }}>#include "file.h" inlines project files</span>
+        <button type="button" className="sk-file-new" title="New project file — reference it with #include &quot;pins.h&quot;" onClick={() => { setNewFileName('pins.h'); setNewFileErr(''); setNewFileOpen(true); }}>+ File</button>
+        <span className="small muted sk-file-hint">#include "file.h" inlines project files</span>
       </div>
       {sketchErr && <div className="warn-bar show" style={{ borderRadius: 8, marginBottom: 8 }} role="alert"><Icon name="alert" size={14} /> {sketchErr}</div>}
       <div className="sketch-editor sketch-editor-full">
@@ -3308,7 +3335,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 const nx = h.redo.pop(); if (nx) { h.undo.push({ v: S.current.code, s, e: en }); applyCodeHist(nx); }
                 return;
               }
-              if (mod && e.key === 'Enter') { e.preventDefault(); compileAndRunSketch(); }
+              if (mod && e.key === 'Enter') { e.preventDefault(); openLibraryBrowser(); } // Ctrl/Cmd+Enter = browse ALL library sources (Run button still runs the sketch)
               else if (e.key === 'Escape') { e.stopPropagation(); t.blur(); }
               else if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
@@ -3361,6 +3388,36 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             }} />
         </div>
       </div>
+      {newFileOpen && (
+        <div className="lib-view-overlay" onClick={() => setNewFileOpen(false)}>
+          <div className="nf-card" role="dialog" aria-modal="true" aria-label="New project file" onClick={(e) => e.stopPropagation()}>
+            <div className="lib-view-head">
+              <div><div className="lib-view-title">New project file</div><div className="lib-view-sub">Added to this sketch project — reference it from main.ino with <span className="mono">#include "{newFileName.trim().replace(/[^A-Za-z0-9_.-]/g, '') || 'pins.h'}"</span></div></div>
+              <button type="button" className="btn btn-sm" onClick={() => setNewFileOpen(false)}>Close</button>
+            </div>
+            <div className="nf-body">
+              <label htmlFor="nf-name">File name</label>
+              <input id="nf-name" className="txt-in mono nf-input" type="text" value={newFileName} autoFocus spellCheck={false}
+                onChange={(e) => { setNewFileName(e.target.value); if (newFileErr) setNewFileErr(''); }}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); createProjectFile(); } else if (e.key === 'Escape') { e.stopPropagation(); setNewFileOpen(false); } }} />
+              <div className="nf-chips" role="group" aria-label="File type">
+                {[['.h', 'Header'], ['.cpp', 'Source'], ['.ino', 'Sketch'], ['.txt', 'Text']].map(([ext, lbl]) => (
+                  <button type="button" key={ext} className="nf-chip mono" title={lbl + ' file'} onClick={() => {
+                    const base = newFileName.trim().replace(/\.[A-Za-z0-9]+$/, '') || 'pins';
+                    setNewFileName(base + ext); setNewFileErr('');
+                  }}>{ext}</button>
+                ))}
+              </div>
+              {newFileErr && <div className="nf-err" role="alert">{newFileErr}</div>}
+              <p className="small muted" style={{ margin: '2px 0 0' }}>Headers (.h) start with <span className="mono">#pragma once</span>. Existing file names open that file instead of duplicating it.</p>
+            </div>
+            <div className="nf-foot">
+              <button type="button" className="btn btn-sm" onClick={() => setNewFileOpen(false)}>Cancel</button>
+              <button type="button" className="btn btn-sm btn-primary" onClick={createProjectFile}>Create file</button>
+            </div>
+          </div>
+        </div>
+      )}
       {libView && (
         <div className="lib-view-overlay" onClick={() => setLibView(null)}>
           <div className="lib-view-card lib-view-card-vs" role="dialog" aria-modal="true" aria-label={libView.name + ' library source'} onClick={(e) => e.stopPropagation()}>
@@ -3415,7 +3472,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       )}
       <div className="code-foot">
         <span className="truncate">{codeTitle}</span>
-        <span>⌘↵ run · Tab indent · Ctrl+click library to view source</span>
+        <span>Run ▶ button to simulate · Ctrl+Enter browse ALL libraries · Ctrl+click a library word for its source · Tab indent</span>
       </div>
     </div>
   );

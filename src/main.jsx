@@ -63,6 +63,6 @@ createRoot(document.getElementById('root')).render(
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   const base = import.meta.env.BASE_URL || '/';
   window.addEventListener('load', () =>
-    navigator.serviceWorker.register(base + 'sw.js', { scope: base })
+    navigator.serviceWorker.register(base + 'sw.js', { scope: base, updateViaCache: 'none' }) // always revalidate sw.js itself so deploy updates land promptly (stale SW = stale shell = blank page)
       .catch((err) => console.warn('[schemarick] SW registration failed', err)));
 }
