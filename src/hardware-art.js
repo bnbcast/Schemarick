@@ -4329,6 +4329,16 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
+  if (/^soc-/.test(slug)) {
+    // Phone SoC BGA: substrate square with ball hints, centre die labelled from the Device spec.
+    const W = 200, H = 200;
+    let s = `<rect x="28" y="28" width="144" height="144" rx="8" fill="#1B2A3A" stroke="#2E4A63" stroke-width="1.4"/>` +
+      Array.from({ length: 10 }, (_, r) => Array.from({ length: 10 }, (_, c) => `<circle cx="${42 + c * 13}" cy="${42 + r * 13}" r="1.8" fill="url(#hw-gold)" opacity=".45"/>`).join('')).join('') +
+      `<rect x="62" y="62" width="76" height="76" rx="4" fill="#14171C" stroke="#3A4048"/>` +
+      `<text x="100" y="104" text-anchor="middle" fill="#E8EDF2" font-family="monospace" font-size="10" font-weight="800">${esc(specVal(c, 'device') || 'SOC')}</text>`;
+    return { w: W, h: H, svg: s };
+  }
+
   if (/^cpu-/.test(slug)) {
     if (slug === 'cpu-intel-8086') {
       // 8086 era DIP silhouette (package flagged unverified in-entry; drawn as the classic 40-pin DIP housing).
