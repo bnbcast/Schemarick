@@ -4461,6 +4461,48 @@ function buildHardwareCanvas(c, live = {}) {
     }
   }
 
+  if (/^laptop-/.test(slug) && !/-board$/.test(slug)) {
+    // Whole laptop: open clamshell — lid/screen + keyboard deck, bottom pin strip aligned to data pins.
+    const W = 300, H = 210;
+    const isT480 = /t480/.test(slug);
+    let s = `<rect x="45" y="10" width="210" height="128" rx="6" fill="#23262D" stroke="#4A505C" stroke-width="1.5"/>` +
+      `<rect x="57" y="22" width="186" height="104" rx="3" fill="${isT480 ? '#1B2A3A' : '#101820'}" stroke="#39404C"/>` +
+      (isT480
+        ? `<text x="72" y="48" fill="#7EA6C9" font-family="sans-serif" font-size="11" font-weight="700">ThinkPad T480</text><rect x="72" y="58" width="156" height="4" fill="#2E4A63"/><rect x="72" y="70" width="156" height="4" fill="#2E4A63"/><rect x="72" y="82" width="110" height="4" fill="#2E4A63"/>`
+        : `<text x="72" y="48" fill="#C9D2DC" font-family="sans-serif" font-size="11" font-weight="700">${/m4/.test(slug) ? 'MacBook Pro 14 · M4 Pro' : 'MacBook Pro 14 · M3 Pro'}</text><circle cx="200" cy="92" r="24" fill="none" stroke="#31435C" stroke-width="5"/><circle cx="200" cy="92" r="24" fill="none" stroke="#5B7CA3" stroke-width="5" stroke-dasharray="40 111"/>`) +
+      `<polygon points="35,140 265,140 285,178 15,178" fill="#2B3038" stroke="#4A505C" stroke-width="1.3"/>` +
+      Array.from({ length: 5 }, (_, r) => `<rect x="${48 + (r % 2) * 6}" y="${148 + r * 5}" width="204" height="2.6" fill="#454C58"/>`).join('') +
+      `<rect x="105" y="160" width="90" height="10" rx="3" fill="#1B1F27" stroke="#3A4048"/>` +
+      `<rect x="12" y="186" width="276" height="18" rx="3" fill="#EDEFF2" stroke="#9AA3AD"/>` +
+      [30, 70, 110, 150, 190, 230, 270].map((x) => `<line x1="${x}" y1="189" x2="${x}" y2="201" stroke="#8A94A2" stroke-width="2"/>`).join('');
+    return { w: W, h: H, svg: s };
+  }
+
+  if (/^laptop-.*-board$/.test(slug)) {
+    // Laptop mainboard: PCB with SoC, memory slots (T480) or Apple unified-memory layout, bottom pin strip.
+    const W = 300, H = 220;
+    const isT480 = /t480/.test(slug);
+    let s = pcbBoard(W, H, isT480 ? 'hw-pcb-black' : 'hw-pcb-blue', 8);
+    s += hole(10, 10, 3.5) + hole(W - 10, 10, 3.5) + hole(10, H - 26, 3.5) + hole(W - 10, H - 26, 3.5);
+    if (isT480) {
+      s += `<rect x="24" y="22" width="86" height="62" rx="4" fill="#C9D2DC" stroke="#8A94A2"/><rect x="34" y="32" width="66" height="42" rx="3" fill="#39404C"/>` +
+        `<text x="67" y="58" text-anchor="middle" fill="#E8EDF2" font-family="monospace" font-size="9" font-weight="800">8TH GEN U</text>` +
+        `<rect x="126" y="18" width="150" height="16" rx="2" fill="#14171C" stroke="#3A4048"/><rect x="126" y="42" width="150" height="16" rx="2" fill="#14171C" stroke="#3A4048"/>` +
+        `<rect x="24" y="100" width="120" height="34" rx="3" fill="#14171C" stroke="#3A4048"/><rect x="170" y="100" width="106" height="34" rx="3" fill="#14171C" stroke="#3A4048"/>` +
+        icChip(130, 146, 44, 34, 'PMIC', '', 3, 'qfn') + smd(60, 150, 13, 6, '#1C1F26') + smd(220, 150, 13, 6, '#C88D48');
+    } else {
+      s += `<rect x="92" y="26" width="116" height="86" rx="6" fill="#C9D2DC" stroke="#8A94A2"/>` +
+        `<rect x="104" y="38" width="92" height="62" rx="4" fill="#39404C"/>` +
+        `<text x="150" y="72" text-anchor="middle" fill="#E8EDF2" font-family="monospace" font-size="10" font-weight="800">${/m4/.test(slug) ? 'M4 PRO' : 'M3 PRO'}</text>` +
+        `<rect x="24" y="30" width="52" height="30" rx="3" fill="url(#hw-metal-h)" stroke="#7C8894"/><rect x="224" y="30" width="52" height="30" rx="3" fill="url(#hw-metal-h)" stroke="#7C8894"/>` +
+        `<rect x="24" y="120" width="252" height="36" rx="3" fill="#14171C" stroke="#3A4048"/>` +
+        icChip(128, 164, 44, 26, 'PMIC', '', 3, 'qfn') + smd(60, 140, 13, 6, '#C88D48') + smd(226, 140, 13, 6, '#1C1F26');
+    }
+    s += `<rect x="12" y="200" width="276" height="18" rx="3" fill="#EDEFF2" stroke="#9AA3AD"/>` +
+      [24, 58, 92, 126, 160, 194, 228, 262].map((x) => `<line x1="${x}" y1="203" x2="${x}" y2="215" stroke="#8A94A2" stroke-width="2"/>`).join('');
+    return { w: W, h: H, svg: s };
+  }
+
   /* ================= 6. SMART HARDWARE FALLBACK (never a generic circle-box!) ================= */
   // For any remaining variant, render a realistic breakout PCB matching its pin count & family metadata
   const W = 176, H = 136;
