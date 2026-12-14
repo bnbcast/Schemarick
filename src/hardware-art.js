@@ -4255,7 +4255,7 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
-  if (/^(atx-motherboard|motherboard-microatx|motherboard-mini-itx)$/.test(slug)) {
+  if (/^(atx-motherboard|motherboard-microatx|motherboard-mini-itx|motherboard-eatx)$/.test(slug)) {
     // ATX board (representative Z790-class): LGA1700 socket, 4 DIMM slots, 2 PCIe x16 slots, ATX24 west, EPS8 NW.
     const W = 320, H = 256;
     let s = pcbBoard(W, H, 'hw-pcb-blue', 8);
