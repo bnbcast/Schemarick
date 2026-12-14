@@ -1886,6 +1886,7 @@ function buildHardwareCanvas(c, live = {}) {
         `<text x="75" y="59" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="9" font-weight="700">${esc(lines[0])}</text>` +
         `<path d="M30 158 L52 122 L72 136 L94 104 L118 124" fill="none" stroke="#30D158" stroke-width="2.5"/>` +
         (st.tftOps ? tftOpsSvg(st.tftOps, 24, 46, 102, 130) : '') +
+        `<polygon points="24,46 82,46 24,106" fill="#FFFFFF" opacity=".06" pointer-events="none"/>` +
         `<rect x="30" y="186" width="90" height="10" fill="#C88D48" stroke="#8A5F28"/>` +
         [0, 1, 2, 3, 4, 5].map((i) => `<line x1="${38 + i * 13}" y1="187" x2="${38 + i * 13}" y2="195" stroke="#8A5F28" stroke-width="1.2"/>`).join('') +
         gh7735(14, 204) + gh7735(136, 204) +
@@ -1910,8 +1911,9 @@ function buildHardwareCanvas(c, live = {}) {
         `<text x="130" y="50" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="10" font-weight="700">${esc(lines[0])}</text>` +
         `<path d="M84 120 L112 92 L136 104 L160 76 L176 96" fill="none" stroke="#30D158" stroke-width="2.5"/>` +
         (st.tftOps ? tftOpsSvg(st.tftOps, 76, 36, 108, 100) : '') +
+        `<polygon points="76,36 136,36 76,96" fill="#FFFFFF" opacity=".06" pointer-events="none"/>` +
         gh9341(196, 10) + gh9341(196, 162) + gh9341(36, 164) +
-        (!inStudio ? ['VCC', 'GND', 'CS', 'RST', 'DC', 'MOSI', 'SCK', 'LED', 'MISO', 'T_CLK', 'T_CS', 'T_DI', 'T_DO', 'PEN'].map((t, i) => { const cy = 20 + i * 10.3; return `<text x="38" y="${cy.toFixed(1)}" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="5.5" font-weight="700" transform="rotate(90 38 ${cy.toFixed(1)})">${t}</text>`; }).join('') : '');
+        (!inStudio ? ['VCC', 'GND', 'CS', 'RST', 'DC', 'MOSI', 'SCK', 'LED', 'MISO', 'T_CLK', 'T_CS', 'T_DI', 'T_DO', 'T_IRQ'].map((t, i) => { const cy = 20 + i * 10.3; return `<text x="38" y="${cy.toFixed(1)}" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="5.5" font-weight="700" transform="rotate(90 38 ${cy.toFixed(1)})">${t}</text>`; }).join('') : ''); // Elecrow DLS23028B pin-14 name T_IRQ (data id PEN kept for saved circuits)
       return { w: W2, h: H2, svg: s };
     }
     let s = pcbBoard(W, H, isTft ? 'hw-pcb-red' : 'hw-pcb-blue', 7);
@@ -1926,6 +1928,7 @@ function buildHardwareCanvas(c, live = {}) {
         `<text x="95" y="38" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="10" font-weight="700">${esc(lines[0])}</text>` +
         `<path d="M40 110 L66 82 L90 94 L114 68 L148 88" fill="none" stroke="#30D158" stroke-width="2.5"/>` +
         (st.tftOps ? tftOpsSvg(st.tftOps, 32, 24, 126, 100) : '') +
+        `<polygon points="32,24 96,24 32,88" fill="#FFFFFF" opacity=".06" pointer-events="none"/>` +
         `<rect x="58" y="134" width="74" height="10" fill="#C88D48" stroke="#8A5F28"/>` +
         [0, 1, 2, 3, 4, 5].map((i) => `<line x1="${66 + i * 12}" y1="135" x2="${66 + i * 12}" y2="143" stroke="#8A5F28" stroke-width="1.2"/>`).join('') +
         [[14, 10], [176, 10], [14, 162], [176, 162]].map(([hx, hy]) => `<circle cx="${hx}" cy="${hy}" r="4.5" fill="#C9A86A" stroke="#6E4C0B" stroke-width="0.7"/><circle cx="${hx}" cy="${hy}" r="2.1" fill="#14171D"/>`).join('');
@@ -1939,10 +1942,10 @@ function buildHardwareCanvas(c, live = {}) {
       const pinCenters = isSpiOled ? [24, 48, 71, 95, 119, 143, 167] : [22, 67, 112, 157];
       const pinLabels = isSpiOled ? ['GND', 'VCC', 'SCK', 'SDA', 'RES', 'DC', 'CS'] : ['GND', 'VCC', 'SCL', 'SDA']; // generic SPI silk order (was CS/DC/RES first)
       const bh = sz === 'strip' ? 63 : sz === 'wide' ? 120 : 158; // board height (top y20)
-      const glass = sz === 'strip' ? [30, 44, 130, 36] : sz === 'wide' ? [30, 52, 130, 80] : [30, 52, 130, 100];
-      const active = sz === 'strip' ? [43, 51, 104, 26] : sz === 'wide' ? [37, 62, 116, 58] : [37, 62, 116, 78];
-      const cog = sz === 'strip' ? [61, 76, 68, 4] : sz === 'wide' ? [59, 120, 72, 8] : [59, 140, 72, 8];
-      const fpc = sz === 'strip' ? [70, 78, 50, 12, 74, 80, 42, 6, 84, 90] : sz === 'wide' ? [70, 128, 50, 18, 74, 130, 42, 9, 138, 146] : [70, 148, 50, 36, 74, 150, 42, 18, 172, 181];
+      const glass = sz === 'strip' ? [30, 44, 130, 36] : sz === 'wide' ? [22, 52, 146, 80] : [14, 50, 162, 92]; // square form = real 27×27mm blue module: panel 26.7×19.26 nearly full board width
+      const active = sz === 'strip' ? [43, 51, 104, 26] : sz === 'wide' ? [34, 62, 122, 58] : [25, 62, 140, 68]; // real active 21.74×11.2mm (ratio ~1.94)
+      const cog = sz === 'strip' ? [61, 76, 68, 4] : sz === 'wide' ? [59, 124, 72, 8] : [59, 134, 72, 8];
+      const fpc = sz === 'strip' ? [70, 78, 50, 12, 74, 80, 42, 6, 84, 90] : sz === 'wide' ? [70, 130, 50, 18, 74, 132, 42, 9, 140, 148] : [70, 142, 50, 36, 74, 144, 42, 18, 168, 179];
       const holeY2 = sz === 'strip' ? 73 : sz === 'wide' ? 130 : 168;
       let os = `<rect x="9" y="27" width="182" height="${bh}" rx="7" fill="#000000" opacity=".20"/>` +
         `<rect x="4" y="20" width="182" height="${bh}" rx="7" fill="url(#hw-pcb-blue)" stroke="rgba(255,255,255,.22)" stroke-width="1.2"/>` +
@@ -1953,6 +1956,7 @@ function buildHardwareCanvas(c, live = {}) {
         `<rect x="${glass[0]}" y="${glass[1]}" width="${glass[2]}" height="${glass[3]}" rx="3" fill="#05070C" stroke="#454C59" stroke-width="1.1"/>` +
         `<rect x="${glass[0] + 3}" y="${glass[1] + 3}" width="${glass[2] - 6}" height="${glass[3] - 6}" rx="2" fill="none" stroke="#FFFFFF" stroke-opacity=".28" stroke-width="0.8"/>` +
         `<rect x="${active[0]}" y="${active[1]}" width="${active[2]}" height="${active[3]}" fill="#0A0A18"/>` +
+        `<polygon points="${glass[0]},${glass[1]} ${glass[0] + glass[2] * 0.52},${glass[1]} ${glass[0]},${glass[1] + glass[3] * 0.46}" fill="#FFFFFF" opacity=".055" pointer-events="none"/>` + // glass sheen
         `<rect x="${cog[0]}" y="${cog[1]}" width="${cog[2]}" height="${cog[3]}" fill="#0B0D12"/>` +
         `<rect x="${fpc[0]}" y="${fpc[1]}" width="${fpc[2]}" height="${fpc[3]}" fill="#C88D48" stroke="#8A5F28" stroke-width="0.8"/>` +
         `<rect x="${fpc[4]}" y="${fpc[5]}" width="${fpc[6]}" height="${fpc[7]}" fill="#17191E" opacity=".92"/>` +
@@ -1968,12 +1972,13 @@ function buildHardwareCanvas(c, live = {}) {
           os += `<text x="50" y="64" fill="#5ED2FF" font-family="monospace" font-size="9.5" font-weight="700">${esc(lines[0])}</text>` +
             `<text x="50" y="74" fill="#5ED2FF" font-family="monospace" font-size="7.5">${esc(lines[1] || (oledSize + (isSpiOled ? ' · SPI' : ' · I2C')))}</text>`;
         } else {
-          const ty = sz === 'wide' ? [82, 99, 112, 128] : [84, 103, 128, 146];
+          const ty = sz === 'wide' ? [84, 102, 118, 132] : [86, 106, 120, 134];
           const foot = /1309|242-inch/.test(slug) ? 'SSD1309 · 128×64' : /sh1106/.test(slug) ? 'SH1106 · 128×64' : isSpiOled ? 'SPI · SSD1306' : 'I2C 0x3C · SSD1306';
           const body = [lines[0] || '', lines[1] || (oledSize + (isSpiOled ? ' · SPI' : ' · I2C')), lines[2] || '', lines[3] || ''];
           const fsArr = [10.5, 8.5, 7.5, 7.5];
-          body.forEach((lt, li) => { if (lt) os += `<text x="44" y="${ty[li]}" fill="#5ED2FF" font-family="monospace" font-size="${fsArr[li]}" font-weight="${li === 0 ? '700' : '400'}"${li >= 2 ? ' opacity=".85"' : ''}>${esc(lt)}</text>`; });
-          os += `<text x="44" y="${ty[2] + 16}" fill="#5ED2FF" font-family="monospace" font-size="6.5" opacity=".6">${esc(foot)}</text>`;
+          const tx0 = sz === 'wide' ? 40 : 32;
+          body.forEach((lt, li) => { if (lt) os += `<text x="${tx0}" y="${ty[li]}" fill="#5ED2FF" font-family="monospace" font-size="${fsArr[li]}" font-weight="${li === 0 ? '700' : '400'}"${li >= 2 ? ' opacity=".85"' : ''}>${esc(lt)}</text>`; });
+          if (!body[2] && !body[3]) os += `<text x="${tx0}" y="${ty[2] + 16}" fill="#5ED2FF" font-family="monospace" font-size="6.5" opacity=".6">${esc(foot)}</text>`; // footer only when sketch lines don't fill the glass
         }
       }
       return { w: OW, h: OH, svg: os };
@@ -1983,7 +1988,7 @@ function buildHardwareCanvas(c, live = {}) {
       if (isSpiOled) ['GND', 'VCC', 'SCK', 'SDA', 'RES', 'DC', 'CS'].forEach((pl, i) => { // generic SPI silk order (dead path for OLED, kept consistent)
         s += `<text x="${28 + (i + 0.5) * 19}" y="${H - 18}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="700">${pl}</text>`;
       });
-      else if (isSt7789) ['GND', 'VCC', 'SCL', 'SDA', 'RES', 'DC', 'CS', 'BLK'].forEach((pl, i) => {
+      else if (isSt7789) ['VCC', 'GND', 'SDA', 'SCL', 'CS', 'DC', 'RES', 'BLK'].forEach((pl, i) => { // Waveshare 1.54" listed order ⚠ (matches data pins)
         s += `<text x="${28 + (i + 0.5) * 16.75}" y="${H - 18}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5" font-weight="700">${pl}</text>`;
       });
       else if (!isTft) ['GND', 'VCC', 'SCL', 'SDA'].forEach((pl, i) => {
@@ -2024,7 +2029,8 @@ function buildHardwareCanvas(c, live = {}) {
     s += `<rect x="16" y="18" width="232" height="${bezH}" rx="4" fill="${isParallel ? '#7B8392' : '#3A4048'}" opacity=".55"/>` +
       `<rect x="12" y="14" width="232" height="${bezH}" rx="4" fill="${bezFill}" stroke="${bezStroke}" stroke-width="1.3"/>` +
       `<rect x="20" y="21" width="216" height="${bezH - 14}" rx="3" fill="${isParallel ? '#AEB6C2' : '#0B0D12'}"/>` +
-      `<rect x="28" y="26" width="200" height="${glassH}" rx="2.5" fill="${isParallel && !isBlue ? 'url(#hw-lcd)' : '#1D4ED8'}" stroke="${isParallel && !isBlue ? '#537218' : '#0F3580'}" stroke-width="1"/>`;
+      `<rect x="28" y="26" width="200" height="${glassH}" rx="2.5" fill="${isParallel && !isBlue ? 'url(#hw-lcd)' : '#1D4ED8'}" stroke="${isParallel && !isBlue ? '#537218' : '#0F3580'}" stroke-width="1"/>` +
+      `<polygon points="28,26 128,26 28,${26 + glassH * 0.55}" fill="#FFFFFF" opacity=".07" pointer-events="none"/>`;
     const blueGlass = isParallel ? isBlue : true; // assembled I2C SKU is always blue-backlit
     const cellW = 188 / cols, cellH = rows === 4 ? 17 : 16, rowStep = rows === 4 ? 20 : 20;
     for (let r = 0; r < rows; r++) for (let col = 0; col < cols; col++) {
@@ -2057,8 +2063,8 @@ function buildHardwareCanvas(c, live = {}) {
       const W = 284, H = 78;
       let s = pcbBoard(W, H, 'hw-pcb-blue', 6);
       s += hole(12, 10, 3.2) + hole(12, H - 10, 3.2) + hole(W - 12, 10, 3.2) + hole(W - 12, H - 10, 3.2);
-      const pwD = !inStudio || st.powered !== false; // Studio unpowered → blank digits (catalog keeps lit illustration)
-      const valStr = pwD ? String(Math.max(0, Math.floor(p.value != null ? p.value : 1234))).slice(-4).padStart(8, ' ') : '        ';
+      const pwD = (!inStudio || st.powered !== false) && !(st.mx && st.mx.on === false); // Studio unpowered/shutdown → blank digits (catalog keeps lit illustration)
+      const valStr = pwD ? String((st.mx && st.mx.digits ? st.mx.digits.join('') : String(Math.max(0, Math.floor(p.value != null ? p.value : 1234))).slice(-4).padStart(8, ' '))).padEnd(8, ' ').slice(0, 8) : '        '; // sketch LedControl digits win
       const litOp = pwD ? 0.4 + 0.55 * ((p.brightness != null ? p.brightness : 8) / 15) : 0.06;
       [26, 140].forEach((bx, bi) => {
         s += `<rect x="${bx + 4}" y="17" width="104" height="50" rx="4" fill="#C9CED6"/>` +
@@ -2086,10 +2092,11 @@ function buildHardwareCanvas(c, live = {}) {
     let s = pcbBoard(W, H, 'hw-pcb-black', 6);
     // 4-in-1 1088BS matrix block fills ~90% of face with square cells; 5-pin header left edge + chain pads right (CU displays audit)
     s += `<rect x="20" y="10" width="116" height="136" rx="3" fill="#16181E" stroke="#3E4452" stroke-width="1.2"/>`;
-    const pwM = !inStudio || st.powered !== false; // unpowered in Studio → dark matrix
+    const pwM = (!inStudio || st.powered !== false) && !(st.mx && st.mx.on === false); // unpowered/shutdown in Studio → dark matrix
     const heart = [0x00, 0x66, 0xFF, 0xFF, 0xFF, 0x7E, 0x3C, 0x18];
+    const mxLeds = st.mx && st.mx.leds ? st.mx.leds : null; // sketch LedControl.setLed/setRow output wins over the demo heart
     for (let r = 0; r < 8; r++) for (let col = 0; col < 8; col++) {
-      const lit = (heart[r] >> (7 - col)) & 1;
+      const lit = mxLeds ? (mxLeds[r] && mxLeds[r][col] ? 1 : 0) : (heart[r] >> (7 - col)) & 1;
       s += `<rect x="${25 + col * 14}" y="${15 + r * 16.4}" width="11" height="13" rx="1.5" fill="${lit && pwM ? '#FF453A' : '#3A2E30'}" stroke="#0B0D12" stroke-width="0.6"/>`;
     }
     s += hdr(2, 32, 5, 18, true, 'male') + hdr(W - 10, 32, 5, 18, true, 'cast');
@@ -2111,7 +2118,7 @@ function buildHardwareCanvas(c, live = {}) {
       `<rect x="38" y="18" width="158" height="76" rx="4" fill="#EDEFF2" stroke="#9AA3B2" stroke-width="1.2"/>` +
       `<rect x="44" y="24" width="146" height="64" rx="3" fill="#14161B"/>`;
     const pwD = !inStudio || st.powered !== false; // Studio unpowered → blank digits
-    const valStr = pwD ? String(Math.max(0, Math.floor(p.value != null ? p.value : 1200))).padStart(4, '0').slice(-4) : '    ';
+    const valStr = pwD ? String(st.tmDigits || String(Math.max(0, Math.floor(p.value != null ? p.value : 1200))).padStart(4, '0').slice(-4)).padEnd(4, ' ').slice(0, 4) : '    '; // sketch TM1637Display output wins
     const litOp = pwD ? 0.45 + 0.5 * ((p.brightness != null ? p.brightness : 5) / 7) : 0.06;
     for (let i = 0; i < 4; i++) {
       const dx = 56 + i * 34;
@@ -2119,7 +2126,8 @@ function buildHardwareCanvas(c, live = {}) {
       // Decimal point at each digit's bottom-right (pale grey, unlit in photos)
       s += `<circle cx="${dx + 28}" cy="76" r="2.2" fill="#C9CED6" opacity=".6"/>`;
     }
-    s += `<circle cx="121" cy="46" r="3" fill="#FF453A" opacity="${litOp}"/><circle cx="121" cy="66" r="3" fill="#FF453A" opacity="${litOp}"/>`;
+    const colonOp = !pwD ? 0.06 : (st.tmColon === false ? 0.06 : litOp);
+    s += `<circle cx="121" cy="46" r="3" fill="#FF453A" opacity="${colonOp}"/><circle cx="121" cy="66" r="3" fill="#FF453A" opacity="${colonOp}"/>`;
     // 4-pin male header on the LEFT short edge, silver pins protruding west past the board edge
     s += `<rect x="6" y="22" width="9" height="68" rx="1.2" fill="#17191E" stroke="#363B45" stroke-width="0.6"/>` +
       [30.5, 47.5, 64.5, 81.5].map((cy) => `<rect x="0" y="${cy - 2}" width="8" height="4" fill="url(#hw-metal-h)" stroke="#69717F" stroke-width="0.4"/>`).join('');

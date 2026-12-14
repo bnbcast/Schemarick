@@ -487,6 +487,32 @@
   <url><loc>https://bnbcast.github.io/Schemarick/c/ic-cd4051b/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/ic-ina226/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/ic-acs712/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/ic-max31856/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/ic-mcp3428/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/ic-pcf8575/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/ic-mcp23s17/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/ic-ads1256/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/ic-hx711/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/ic-max6675/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/sensor-scd30/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/ic-lps22hb/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/ic-icm20948/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/ic-lis3dh/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/ic-lis2dh12/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/module-hm10/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/module-e32-433t20d/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/ic-esp8266ex/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/ic-atmega328p/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/ic-stm32f407vg/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/ic-rp2040/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/ic-cp2104/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/ic-mt7628an/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/ic-rtl8111h/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/ic-alc887/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/ic-asm1061/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/ic-asm1074/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/ic-vl817/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
+  <url><loc>https://bnbcast.github.io/Schemarick/c/ic-ap2112k33/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/laptop-legion-slim5-14/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/laptop-legion-slim5-14-board/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>
   <url><loc>https://bnbcast.github.io/Schemarick/c/laptop-macbook-pro-16-m3pro/</loc><lastmod>2026-12-12</lastmod><priority>0.9</priority></url>

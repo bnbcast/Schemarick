@@ -546,6 +546,21 @@ t('studio-sim CK-FREE: free-floating wire end (part deleted, wire left) is inert
   assert.equal(SIM.voltsOf(st, 'led1', 'A'), null, 'LED anode floats once its wire end is free');
   assert.equal(led.state.brightness || 0, 0, 'LED dark with free-ended wire');
 });
+t('studio-sim CK-DISP: TM1637Display + LedControl sketch output lands on module state', () => {
+  const st = SIM.createState();
+  const uno = SIM.newInstance(st, 'arduino-uno', 40, 70, { mode: 'sketch', sketchSource: '' }, 'uno', 0);
+  const tm = SIM.newInstance(st, 'tm1637', 400, 60, {}, 'tm1', 0);
+  const mx = SIM.newInstance(st, 'max7219', 400, 200, {}, 'mx1', 0);
+  simWire(st, uno, '5V', tm, 'VCC'); simWire(st, uno, 'GND', tm, 'GND');
+  simWire(st, uno, '5V', mx, 'VCC'); simWire(st, uno, 'GND', mx, 'GND');
+  uno.params.sketchSource = '#include <TM1637Display.h>\n#include <LedControl.h>\nTM1637Display d(2, 3);\nLedControl lc = LedControl(12, 11, 10, 1);\nvoid setup(){ d.setBrightness(3); d.showNumberDec(407, 0x40, true, 4, 0); lc.shutdown(0, false); lc.setLed(0, 0, 0, true); lc.setDigit(0, 3, 7, false); }\nvoid loop(){ delay(100); }';
+  for (let i = 0; i < 4; i++) SIM.tick(st, true, {});
+  assert.ok(!st.sketchError, 'no sketch error: ' + (st.sketchError || ''));
+  assert.equal(tm.state.tmDigits, '0407', 'TM1637 digits from sketch: ' + tm.state.tmDigits);
+  assert.equal(tm.params.brightness, 3, 'TM1637 brightness from sketch');
+  assert.ok(mx.state.mx && mx.state.mx.leds[0][0] === true, 'MAX7219 LED(0,0) lit from sketch');
+  assert.equal(mx.state.mx.digits[3], '7', 'MAX7219 digit 3 = 7 from sketch');
+});
 t('studio-sim CK3: 7805 cascade resolves same-tick (CH fixed-point)', () => {
   const st = SIM.createState();
   const uno = SIM.newInstance(st, 'arduino-uno', 30, 60, {}, 'uno', 0);

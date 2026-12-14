@@ -8,7 +8,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  var TYPE_WORDS = { int: 1, float: 1, long: 1, short: 1, unsigned: 1, signed: 1, void: 1, bool: 1, boolean: 1, char: 1, byte: 1, const: 1, static: 1, volatile: 1, uint8_t: 1, uint16_t: 1, uint32_t: 1, int8_t: 1, int16_t: 1, int32_t: 1, size_t: 1, double: 1, String: 1, Servo: 1, Stepper: 1, LiquidCrystal: 1, LiquidCrystal_I2C: 1, Adafruit_SSD1306: 1, Adafruit_BME280: 1, Adafruit_BMP280: 1, Adafruit_MCP23017: 1, Adafruit_PWMServoDriver: 1, U8G2: 1, DHT: 1, SoftwareSerial: 1, OneWire: 1, DallasTemperature: 1, IRrecv: 1, IRsend: 1, MFRC522: 1, Adafruit_NeoPixel: 1, PubSubClient: 1, WiFiClient: 1, EthernetClient: 1, StaticJsonDocument: 1, DynamicJsonDocument: 1, JsonDocument: 1, decode_results: 1, CRGB: 1, HardwareSerial: 1, File: 1, IPAddress: 1, WiFiServer: 1, HTTPClient: 1, Adafruit_ST7735: 1, Adafruit_ILI9341: 1, Adafruit_ST7789_TFT: 1, Adafruit_ST7789: 1, TFT_eSPI: 1, TFT_GC9A01: 1, Adafruit_GC9A01: 1 };
+  var TYPE_WORDS = { int: 1, float: 1, long: 1, short: 1, unsigned: 1, signed: 1, void: 1, bool: 1, boolean: 1, char: 1, byte: 1, const: 1, static: 1, volatile: 1, uint8_t: 1, uint16_t: 1, uint32_t: 1, int8_t: 1, int16_t: 1, int32_t: 1, size_t: 1, double: 1, String: 1, Servo: 1, Stepper: 1, LiquidCrystal: 1, LiquidCrystal_I2C: 1, Adafruit_SSD1306: 1, Adafruit_BME280: 1, Adafruit_BMP280: 1, Adafruit_MCP23017: 1, Adafruit_PWMServoDriver: 1, U8G2: 1, DHT: 1, SoftwareSerial: 1, OneWire: 1, DallasTemperature: 1, IRrecv: 1, IRsend: 1, MFRC522: 1, Adafruit_NeoPixel: 1, PubSubClient: 1, WiFiClient: 1, EthernetClient: 1, StaticJsonDocument: 1, DynamicJsonDocument: 1, JsonDocument: 1, decode_results: 1, CRGB: 1, HardwareSerial: 1, File: 1, IPAddress: 1, WiFiServer: 1, HTTPClient: 1, Adafruit_ST7735: 1, Adafruit_ILI9341: 1, Adafruit_ST7789_TFT: 1, Adafruit_ST7789: 1, TFT_eSPI: 1, TFT_GC9A01: 1, Adafruit_GC9A01: 1, TM1637Display: 1, LedControl: 1 };
   var TEMPLATE_NAMES = { StaticJsonDocument: 1, DynamicJsonDocument: 1, JsonDocument: 1 };
   function sketchError(line, msg) { var e = new Error(msg); e.line = line; e.sketch = true; return e; }
 
@@ -706,6 +706,42 @@
     TFT_eSPI: function (api) { return makeTftGfx(api, 320, 240); },
     TFT_GC9A01: function (api) { return makeTftGfx(api, 240, 240); },
     Adafruit_GC9A01: function (api) { return makeTftGfx(api, 240, 240); },
+    TM1637Display: function (api) {
+      var seg2ch = { 0x3F: '0', 0x06: '1', 0x5B: '2', 0x4F: '3', 0x66: '4', 0x6D: '5', 0x7D: '6', 0x07: '7', 0x7F: '8', 0x6F: '9', 0x77: 'A', 0x7C: 'b', 0x39: 'C', 0x5E: 'd', 0x79: 'E', 0x71: 'F', 0x00: ' ', 0x40: '-' };
+      var digits = [' ', ' ', ' ', ' '], bright = 5, colon = true;
+      function flush() { if (api.setTm1637) api.setTm1637({ digits: digits.join(''), colon: colon, brightness: bright }); }
+      function putStr(str, segPos) { var s = String(str); for (var i = 0; i < s.length && segPos + i < 4; i++) digits[segPos + i] = s[i]; }
+      return {
+        begin: function () {}, setBrightness: function (b) { bright = Math.max(0, Math.min(7, Math.round(+b || 0))); flush(); },
+        setClockPin: function () {}, setDioPin: function () {}, clear: function () { digits = [' ', ' ', ' ', ' ']; flush(); },
+        showNumberDec: function (n, dots, leadZeros, len, segPos) {
+          var ln = Math.max(0, Math.min(4, Math.round(+len || 4))), sp = Math.max(0, Math.min(3, Math.round(+segPos || 0)));
+          var s = String(Math.max(0, Math.floor(Math.abs(+n || 0))));
+          while (s.length < ln) s = leadZeros ? '0' + s : ' ' + s;
+          s = s.slice(-ln); putStr(s, sp); colon = ((+dots || 0) & 0x02) === 0x02 || colon; flush();
+        },
+        showNumberHexEx: function (n, dots, leadZeros, ln2, segPos) { this.showNumberDec(n, dots, leadZeros, ln2, segPos); },
+        showHexNumEx: function (n, dots, leadZeros, ln2, segPos) { var s = (Math.floor(Math.abs(+n || 0))).toString(16).toUpperCase(), ln3 = Math.max(1, Math.min(4, Math.round(+ln2 || 4))), sp = Math.max(0, Math.min(3, Math.round(+segPos || 0))); while (s.length < ln3) s = leadZeros ? '0' + s : ' ' + s; putStr(s.slice(-ln3), sp); flush(); },
+        displayByte: function (seg, data) { var m = Math.round(+data || 0) & 0x7F; if (seg >= 0 && seg < 4) digits[seg] = seg2ch[m] != null ? seg2ch[m] : '?'; flush(); },
+        setSegments: function (segs) { (segs || []).slice(0, 4).forEach(function (b, i) { var m = (Math.round(+b || 0) & 0x7F); digits[i] = seg2ch[m] != null ? seg2ch[m] : '?'; }); flush(); }
+      };
+    },
+    LedControl: function (api) {
+      var digits = [' ', ' ', ' ', ' ', ' ', ' ', ' ', ' '], leds = [], inten = 8, on = true, i, j;
+      for (i = 0; i < 8; i++) { leds.push([false, false, false, false, false, false, false, false]); }
+      function flush() { if (api.setMax7219) api.setMax7219({ digits: digits.slice(), leds: leds.map(function (r) { return r.slice(); }), intensity: inten, on: on }); }
+      return {
+        shutdown: function (a, off) { on = !off; flush(); },
+        setIntensity: function (a, v) { inten = Math.max(0, Math.min(15, Math.round(+v || 0))); flush(); },
+        setScanLimit: function () {},
+        setDigit: function (a, d, v, dp) { if (d >= 0 && d < 8) digits[d] = '0123456789AbCdEF'[Math.round(+v || 0) & 15]; flush(); },
+        setChar: function (a, d, c, dp) { if (d >= 0 && d < 8) digits[d] = String(c == null ? ' ' : c).charAt(0) || ' '; flush(); },
+        setLed: function (a, row, col, state) { if (row >= 0 && row < 8 && col >= 0 && col < 8) leds[row][col] = !!state; flush(); },
+        setRow: function (a, row, v) { if (row >= 0 && row < 8) { var vv = Math.round(+v || 0) & 255; for (var c = 0; c < 8; c++) leds[row][c] = (vv >> (7 - c)) & 1; } flush(); },
+        setColumn: function (a, col, v) { if (col >= 0 && col < 8) { var vv2 = Math.round(+v || 0) & 255; for (var r2 = 0; r2 < 8; r2++) leds[r2][col] = (vv2 >> (7 - r2)) & 1; } flush(); },
+        clearDisplay: function () { digits = [' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ']; leds = leds.map(function () { return [false, false, false, false, false, false, false, false]; }); flush(); }
+      };
+    },
     DHT: function (api, args) {
       var pin = +args[0] || 0;
       return {
@@ -1392,6 +1428,8 @@
     Adafruit_ST7735: { header: 'Adafruit_ST7735.h', desc: 'ST7735 1.8in SPI TFT (128×160). Graphics calls render onto the module glass in the scene.' },
     TFT_eSPI: { header: 'TFT_eSPI.h', desc: 'TFT_eSPI graphics (320×240 default). fillScreen/drawRect/drawString render onto the wired TFT in the scene.' },
     TFT_GC9A01: { header: 'TFT_GC9A01.h', desc: 'GC9A01 round 240×240 TFT. Graphics calls render inside the round glass in the scene.' },
+    TM1637Display: { header: 'TM1637Display.h', desc: 'TM1637 4-digit 7-segment driver. showNumberDec/displayByte/setBrightness light the module digits in the scene.' },
+    LedControl: { header: 'LedControl.h', desc: 'MAX7219 LED driver (7-seg digits + 8×8 matrix). setDigit/setChar/setLed render on the wired module in the scene.' },
     Adafruit_BME280: { header: 'Adafruit_BME280.h', desc: 'BME280/BMP280 environmental sensor over the I2C bus model: begin() checks chip ID, readTemperature/Pressure/Humidity apply the datasheet compensation to live registers.' },
     Adafruit_BMP280: { header: 'Adafruit_BMP280.h', desc: 'BMP280 pressure sensor over the I2C bus model (chip ID 0x58 check, temperature/pressure compensation).' },
     Adafruit_MCP23017: { header: 'Adafruit_MCP23017.h', desc: 'MCP23017 16-bit IO expander over the I2C bus model: pinMode/digitalWrite/digitalRead drive the register file.' },

@@ -673,6 +673,8 @@ function buildNetsFresh(st) {
       ledBuiltin: () => { var lbm = { 'esp32-devkit': 2, 'esp32-s3-devkitc': 2, 'esp32-c3-supermini': 8, 'seeed-xiao-rp2040': 25, 'esp32-cam': 4, 'pi-pico': 25, 'pi-pico-2': 25 }; var lbs = (compDef(inst.slug).c.familySlug) || inst.slug; return lbm[inst.slug] != null ? lbm[inst.slug] : (lbm[lbs] != null ? lbm[lbs] : 13); },
       setDisplayLines: (lines) => setDisp(lines),
       setTftOps: (data) => setTftOps(data),
+      setTm1637: (data) => { if (!data) return; st.instances.forEach((i) => { if (compDef(i.slug).c.sim.behavior === 'tm1637') { i._sketchTm = data; i.state = i.state || {}; i.state.tmDigits = data.digits; i.state.tmColon = data.colon !== false; i.state.tmRev = (i.state.tmRev || 0) + 1; if (data.brightness != null) i.params.brightness = data.brightness; } }); },
+      setMax7219: (data) => { if (!data) return; st.instances.forEach((i) => { const b = compDef(i.slug).c.sim.behavior; if (b === 'max7219') { i._sketchMx = data; i.state = i.state || {}; i.state.mx = data; i.state.mxRev = (i.state.mxRev || 0) + 1; if (data.intensity != null) i.params.brightness = data.intensity; } }); },
       i2cSend: (addr, bytes) => { const txt = (bytes || []).filter((b) => b >= 32 && b < 127).map((b) => String.fromCharCode(b)).join(''); if (txt && addr >= 0x20 && addr <= 0x3f) setDisp([txt]); },
       i2cWrite: i2cWriteDev, i2cRead: i2cReadDev,
       spiTransfer, spiTransfer16,
@@ -1420,6 +1422,8 @@ function buildNetsFresh(st) {
         inst.state.v = V('PLUS');
       } else if (beh === 'max7219' || beh === 'tm1637') {
         inst.state.powered = powered(inst, 'VCC');
+        if (beh === 'tm1637' && inst._sketchTm) { inst.state.tmDigits = inst._sketchTm.digits; inst.state.tmColon = inst._sketchTm.colon !== false; }
+        if (beh === 'max7219' && inst._sketchMx) { inst.state.mx = inst._sketchMx; if (inst._sketchMx.on === false) inst.state.powered = false; }
       } else if (beh === 'comparator') {
         const cchans2 = inst.params.channels || [['3', '2', '1'], ['5', '6', '7']];
         cchans2.forEach((ch, ci) => {
