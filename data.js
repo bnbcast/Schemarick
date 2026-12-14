@@ -725,6 +725,53 @@
       datasheet: { label: 'LM393 Datasheet — TI (PDF)', url: 'https://www.ti.com/lit/ds/symlink/lm393.pdf' },
       sim: { behavior: 'comparator', w: 170, h: 150, controls: [], params: { onOhms: 150 } } }),
 
+    C({ slug: 'uln2003', name: 'ULN2003 Darlington Array', cat: 'Passive Components', aliases: ['uln2003', 'uln2003a', 'darlington array', 'relay driver ic'],
+      voltage: 'Inputs 5V logic · outputs 50V/500mA', summary: 'Seven Darlington NPN drivers with built-in flyback diodes: one GPIO sinks a relay, motor or lamp per channel.',
+      lead: 'The **ULN2003** packs seven Darlington transistor pairs with common-cathode clamp diodes — the classic bridge between a 5 V logic pin and seven inductive loads (the board inside every 28BYJ-48 kit).',
+      how: 'Each channel is a Darlington pair with a 2.7 kΩ series base resistor and a 7.2 kΩ base-emitter bleed: ~3.5 mA in for ~500 mA sunk, saturation drop ~1 V. COM ties to the load positive rail so the internal diodes eat flyback spikes — no external diode needed.',
+      wiringNote: 'COM must go to +load voltage (not logic VCC) or the clamp diodes do nothing. Inputs tolerate direct 5 V drive (internal resistor); at 3.3 V drive current roughly halves.',
+      pins: [['1','IN1','digital','Input 1 (2.7 kΩ base resistor inside)',0,24],['2','IN2','digital','Input 2',0,41],['3','IN3','digital','Input 3',0,58],['4','IN4','digital','Input 4',0,75],['5','IN5','digital','Input 5',0,92],['6','IN6','digital','Input 6',0,109],['7','IN7','digital','Input 7',0,126],['8','GND','power','Ground (emitters)',0,143],
+        ['9','COM','power','Common diode cathode → +load rail',136,143],['10','OUT7','digital','Darlington output 7 (500 mA sink)',136,126],['11','OUT6','digital','Darlington output 6',136,109],['12','OUT5','digital','Darlington output 5',136,92],['13','OUT4','digital','Darlington output 4',136,75],['14','OUT3','digital','Darlington output 3',136,58],['15','OUT2','digital','Darlington output 2',136,41],['16','OUT1','digital','Darlington output 1',136,24]],
+      specs: [['Device','ULN2003A'],['Channels','7 Darlington NPN'],['VCE(max)','50 V'],['Current','500 mA/ch'],['Clamp diodes','Common COM'],['Package','DIP-16 / SOIC-16']],
+      datasheet: { label: 'ULN2003A Datasheet — TI (PDF)', url: 'https://www.ti.com/lit/ds/symlink/uln2003a.pdf' },
+      sim: { behavior: 'none', w: 136, h: 160, controls: [], params: {} } }),
+
+    C({ slug: 'uln2803', name: 'ULN2803 Darlington Array', cat: 'Passive Components', aliases: ['uln2803', 'uln2803a', 'darlington array 8'],
+      voltage: 'Inputs 5V logic · outputs 50V/500mA', summary: 'Eight-channel sibling of the ULN2003: seven loads become eight, same flyback-diode trick.',
+      lead: 'The **ULN2803** is the eight-channel version of the ULN2003 Darlington array — seven becomes eight in a DIP-18, for driving eight relays, lamps or stepper phases from logic pins.',
+      how: 'Identical Darlington channels with internal 2.7 kΩ base resistors and a common COM clamp cathode. Drive one input with ~3.5 mA to sink up to 500 mA; all eight channels on at once is a thermal problem long before it is an electrical one.',
+      wiringNote: 'COM to the positive load rail. 3.3 V logic still works but saturation current per channel drops — check Vil against the datasheet, not habit.',
+      pins: [['1','IN1','digital','Input 1 (2.7 kΩ base resistor inside)',0,24],['2','IN2','digital','Input 2',0,41],['3','IN3','digital','Input 3',0,58],['4','IN4','digital','Input 4',0,75],['5','IN5','digital','Input 5',0,92],['6','IN6','digital','Input 6',0,109],['7','IN7','digital','Input 7',0,126],['8','IN8','digital','Input 8',0,143],['9','GND','power','Ground (emitters)',0,160],
+        ['10','COM','power','Common diode cathode → +load rail',136,160],['11','OUT8','digital','Darlington output 8 (500 mA sink)',136,143],['12','OUT7','digital','Darlington output 7',136,126],['13','OUT6','digital','Darlington output 6',136,109],['14','OUT5','digital','Darlington output 5',136,92],['15','OUT4','digital','Darlington output 4',136,75],['16','OUT3','digital','Darlington output 3',136,58],['17','OUT2','digital','Darlington output 2',136,41],['18','OUT1','digital','Darlington output 1',136,24]],
+      specs: [['Device','ULN2803A'],['Channels','8 Darlington NPN'],['VCE(max)','50 V'],['Current','500 mA/ch'],['Clamp diodes','Common COM'],['Package','DIP-18 / SOIC-18']],
+      datasheet: { label: 'ULN2803A Datasheet — TI (PDF)', url: 'https://www.ti.com/lit/ds/symlink/uln2803a.pdf' },
+      sim: { behavior: 'none', w: 136, h: 176, controls: [], params: {} } }),
+
+    C({ slug: 'tlc555', name: 'TLC555 CMOS Timer IC', cat: 'Passive Components', aliases: ['tlc555', 'cmos 555', '555 cmos'],
+      voltage: '2–16V CMOS · µA supply', summary: 'The 555 rebuilt in CMOS: same pinout and formulas, ~300 µA instead of ~10 mA, rail-to-rail output swing.',
+      lead: 'The **TLC555** is the CMOS re-implementation of the NE555 — pin-for-pin identical, but it sips microamps, swings output nearly rail-to-rail and oscillates past 1 MHz where the bipolar original wheezes.',
+      how: 'Same two-threshold architecture: astable f = 1.44/((RA+2RB)·C), monostable t = 1.1·R·C. CMOS logic thresholds track the supply, so it runs happily from a coin cell pair down near 2 V where a bipolar 555 refuses to start.',
+      wiringNote: 'Pin-for-pin NE555 replacement (RESET tied high if unused, 10 nF on CTRL pin 5). Output sources/sinks only a few mA — drive a transistor/MOSFET gate, not a relay coil.',
+      pins: [['1','GND','power','Ground',0,32],['2','TRIG','digital','Trigger input (<⅓ VCC)',0,60],['3','OUT','digital','Output (CMOS, few mA)',0,88],['4','RESET','digital','Active-low reset (tie VCC if unused)',0,116],
+        ['5','CTRL','analog-in','Control voltage (⅔ VCC ref)',136,116],['6','THRESH','analog-in','Threshold input (⅔ VCC)',136,88],['7','DISCH','signal','Discharge (timing cap switch)',136,60],['8','VCC','power','Supply 2–16 V',136,32]],
+      specs: [['Device','TLC555'],['Supply','2–16 V (CMOS)'],['Quiescent','~300 µA class'],['Output','CMOS, rail-to-rail swing'],['Astable f','1.44/((RA+2RB)·C)'],['Package','DIP-8 / SOIC-8']],
+      datasheet: { label: 'TLC555 Datasheet — TI (PDF)', url: 'https://www.ti.com/lit/ds/symlink/tlc555.pdf' },
+      sim: { behavior: 'ne555', w: 136, h: 126, controls: [
+        { id: 'raOhms', label: 'RA', min: 330, max: 470000, def: 1000, unit: 'Ω', step: 10, kind: 'logselect' },
+        { id: 'rbOhms', label: 'RB', min: 330, max: 470000, def: 47000, unit: 'Ω', step: 10, kind: 'logselect' },
+        { id: 'cFarad', label: 'Timing capacitor', min: 1e-7, max: 1e-3, def: 1e-5, unit: 'F', step: 1e-7, kind: 'logselect' }], params: { raOhms: 1000, rbOhms: 47000, cFarad: 1e-5 } } }),
+
+    C({ slug: 'attiny85', name: 'ATtiny85 Microcontroller', cat: 'Passive Components', aliases: ['attiny85', 'attiny', 'avr tiny85'],
+      voltage: '2.7–5.5V · 20 MHz max', summary: '8 KB flash, 6 GPIO, USI serial and a 10-bit ADC in a DIP-8 — the chip inside a hundred disguises.',
+      lead: 'The **ATtiny85** is Atmel/Microchip’s 8-bit AVR in a DIP-8: 8 KB flash, 512 B EEPROM, 512 B RAM, a 10-bit ADC and the USI peripheral that fakes I²C/SPI in hardware. It is the brain of countless LED and sensor gadgets precisely because it needs almost no support parts.',
+      how: 'Six usable I/O lines (PB0–PB5; PB5 doubles as RESET). The USI block shifts data for I²C/SPI with two pins; PB3/PB4 carry ADC channels 3/2 (PB2 is ADC1 + SCK for ISP programming). Clock options: internal 8 MHz RC (or 16.5 MHz PLL for USB-ish tricks) vs external crystal.',
+      wiringNote: 'ISP programming uses PB0 (MOSI), PB1 (MISO), PB2 (SCK), PB5 (RESET). Leave an SWD/ISP header in the design or the chip is hard to reflash. 100 nF on VCC, always.',
+      pins: [['1','PB5 / RESET','digital','Reset (active-low) · ISP',0,32],['2','PB3','analog-in','I/O · ADC3',0,60],['3','PB4','analog-in','I/O · ADC2',0,88],['4','GND','power','Ground',0,116],
+        ['5','PB0','digital','I/O · MOSI / SDA (ISP)',136,116],['6','PB1','digital','I/O · MISO (ISP)',136,88],['7','PB2','analog-in','I/O · ADC1 · SCK (ISP)',136,60],['8','VCC','power','Supply 2.7–5.5 V',136,32]],
+      specs: [['Device','ATtiny85'],['Flash','8 KB'],['EEPROM','512 B'],['SRAM','512 B'],['ADC','4-ch 10-bit (PB1–PB4)'],['Package','DIP-8 / SOIC-8']],
+      datasheet: { label: 'ATtiny85 datasheet search', url: dk('ATtiny85 datasheet Microchip') },
+      sim: { behavior: 'none', w: 136, h: 126, controls: [], params: {} } }),
+
     C({ slug: 'tl431', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/TL431_(TI)_in_TO-92.jpg?width=800', imgCredit: 'Photo: TL431 (TI) in TO-92.jpg by Retired electrician · CC0 · Wikimedia Commons', name: 'TL431 Programmable Reference', cat: 'Power & Modules', aliases: ['tl431', 'voltage reference', 'shunt regulator'],
       voltage: 'Cathode 2.5–36V · REF 2.495V', summary: 'The adjustable shunt reference: two resistors set any voltage from 2.495 V to 36 V.',
       lead: 'The **TL431** is a three-terminal adjustable shunt voltage reference. It sinks whatever current needed to hold its cathode at V_REF·(1+R1/R2) — with REF internally fixed at 2.495 V.',
@@ -1935,7 +1982,7 @@
       var east3 = e2.pins.filter(function (p) { return p.pos && p.pos[0] >= e2.sim.w / 2; }).sort(function (a, b) { return a.pos[1] - b.pos[1]; });
       west3.forEach(function (p, i3) { p.pos[0] = Math.round(wFx * e2.sim.w); p.pos[1] = ly3(i3); });
       east3.forEach(function (p, i3) { p.pos[0] = Math.round(eFx * e2.sim.w); p.pos[1] = ly3(i3); }); }
-    dipRows('ne555', 4); dipRows('sn74hc595', 8); dipRows('74hc165', 8); dipRows('l293d', 8); dipRows('24c02', 4); dipRows('mcp23017', 14); dipRows('lm358', 4); dipRows('lm393', 4);
+    dipRows('ne555', 4); dipRows('sn74hc595', 8); dipRows('74hc165', 8); dipRows('l293d', 8); dipRows('24c02', 4); dipRows('mcp23017', 14); dipRows('lm358', 4); dipRows('lm393', 4); dipRows('tlc555', 4); dipRows('attiny85', 4); dipRows('uln2003', 8); dipRows('uln2803', 9);
     /* Batch 39 poster re-audit minors: dots onto drawn pad centres (TFmini JST, HC-SR04 header, VS1838B legs, varistor tips, XT60 wire ends, VL53 holes, OLED pin rects). */
     setPos('tfmini-s', [[86, 64], [97, 64], [108, 64], [119, 64]]);
     setPos('hc-sr04', [[63, 97], [72, 97], [81, 97], [90, 97]]); // real 2.54mm pitch on 43mm board = .0591 fraction (was .080: 34% too wide, art+data alike)
@@ -2175,8 +2222,8 @@
     /* Transistors: per-device PACKAGE ALLOW-LIST (batch 21 — every device was generated in every package:
        IRF540N in SOT-23, BC547 in TO-220 etc. don't exist). Small-signal BJTs: TO-92 + SOT-23 (MMBT/BC847 forms);
        2N7000/BS170: TO-92 only; power parts: TO-220 only (BD139 is TO-126 in reality — TO-220 closest here). */
-    var TR_PKGS = { '2N2222': ['TO-92', 'SOT-23'], '2N3904': ['TO-92', 'SOT-23'], 'BC547': ['TO-92', 'SOT-23'], 'BC548': ['TO-92', 'SOT-23'], '2N3906': ['TO-92', 'SOT-23'], 'BC557': ['TO-92', 'SOT-23'], '2N7000': ['TO-92'], 'BS170': ['TO-92'], 'IRF540N': ['TO-220'], 'TIP31C': ['TO-220'], 'TIP41C': ['TO-220'], 'BD139': ['TO-220'] };
-    [['2N2222', 'NPN', '600mA'], ['2N3904', 'NPN', '200mA'], ['BC547', 'NPN', '100mA'], ['BC548', 'NPN', '100mA'], ['2N3906', 'PNP', '200mA'], ['BC557', 'PNP', '100mA'], ['2N7000', 'NMOS logic', '200mA'], ['BS170', 'NMOS logic', '500mA'], ['IRF540N', 'NMOS power', '33A'], ['TIP31C', 'NPN power', '3A'], ['TIP41C', 'NPN power', '6A'], ['BD139', 'NPN power', '1.5A']].forEach(function (t) {
+    var TR_PKGS = { '2N2222': ['TO-92', 'SOT-23'], '2N3904': ['TO-92', 'SOT-23'], 'BC547': ['TO-92', 'SOT-23'], 'BC548': ['TO-92', 'SOT-23'], '2N3906': ['TO-92', 'SOT-23'], 'BC557': ['TO-92', 'SOT-23'], '2N7000': ['TO-92'], 'BS170': ['TO-92'], 'IRF540N': ['TO-220'], 'TIP31C': ['TO-220'], 'TIP41C': ['TO-220'], 'BD139': ['TO-220'], 'IRFZ44N': ['TO-220'], 'IRLZ44N': ['TO-220'], 'IRF3205': ['TO-220'], 'FQP30N06L': ['TO-220'], 'IRF5305': ['TO-220'], 'IRF9540': ['TO-220'], 'TIP32C': ['TO-220'], 'TIP42C': ['TO-220'], 'BD140': ['TO-220'], 'BC337': ['TO-92'], 'BC327': ['TO-92'] };
+    [['2N2222', 'NPN', '600mA'], ['2N3904', 'NPN', '200mA'], ['BC547', 'NPN', '100mA'], ['BC548', 'NPN', '100mA'], ['2N3906', 'PNP', '200mA'], ['BC557', 'PNP', '100mA'], ['2N7000', 'NMOS logic', '200mA'], ['BS170', 'NMOS logic', '500mA'], ['IRF540N', 'NMOS power', '33A'], ['TIP31C', 'NPN power', '3A'], ['TIP41C', 'NPN power', '6A'], ['BD139', 'NPN power', '1.5A'], ['IRFZ44N', 'NMOS power', '49A'], ['IRLZ44N', 'NMOS logic', '68A'], ['IRF3205', 'NMOS power', '110A'], ['FQP30N06L', 'NMOS logic', '30A'], ['IRF5305', 'PMOS power', '31A'], ['IRF9540', 'PMOS power', '23A'], ['TIP32C', 'PNP power', '3A'], ['TIP42C', 'PNP power', '6A'], ['BD140', 'PNP power', '1.5A'], ['BC337', 'NPN', '800mA'], ['BC327', 'PNP', '500mA']].forEach(function (t) {
       (TR_PKGS[t[0]] || ['TO-92', 'TO-220', 'SOT-23']).forEach(function (k) {
         ['Standard', 'High-gain'].forEach(function (g) {
           var et = famEntry('transistor-2n2222', 'transistor-' + t[0].toLowerCase() + '-' + L.slugify(k) + '-' + g.toLowerCase().replace('-', ''),
@@ -2187,12 +2234,12 @@
           // "1 emitter 2 base 3 collector" for BOTH polarities - an earlier C-B-E reading from Wikipedia's photo was the
           // mirrored/back view). MOSFETs per Philips PINNING tables: 2N7000 1=drain 2=gate 3=source (D-G-S);
           // BS170 1=source 2=gate 3=drain (S-G-D) - i.e. swapped vs Wikipedia's lead numbering, which proved backwards.
-          var dispNames = /NMOS/.test(t[1]) ? (t[0] === 'BS170' ? ['S', 'G', 'D'] : ['D', 'G', 'S']) : null;
+          var dispNames = /MOS/.test(t[1]) ? (k === 'SOT-23' ? ['S', 'G', 'D'] : (t[0] === 'BS170' ? ['S', 'G', 'D'] : ['D', 'G', 'S'])) : null; /* /MOS/ widens to PMOS: TO-92 BS170 S-G-D, 2N7000-class D-G-S; SOT-23 MOS index-mapped S-G-D = G top-centre, S bottom-left, D bottom-right */
           if (dispNames) et.pins = et.pins.map(function (pp, i2) { return P([pp.id, dispNames[i2] || pp.name, pp.type, pp.desc, pp.pos[0], pp.pos[1]]); });
           // Package pin geometry (batch 36 audit): TO-92 legs, SOT-23 top-centre lead, TO-220 B-C-E order
           if (k === 'TO-92') et.pins = et.pins.map(function (pp, i2) { return P([pp.id, pp.name, pp.type, pp.desc, [42, 60, 77][i2], 87]); });
-          else if (k === 'SOT-23') { var sotPos = { B: [60, 15], E: [37, 84], C: [83, 84] }; et.pins = et.pins.map(function (pp) { var fnL = pp.name === 'Emitter' ? 'E' : pp.name === 'Base' ? 'B' : pp.name === 'Collector' ? 'C' : pp.name; var sp = sotPos[fnL] || pp.pos; return P([pp.id, pp.name, pp.type, pp.desc, sp[0], sp[1]]); }); } // keyed by DISPLAYED function: all catalog SOT-23 BJTs are pin1=B (top-centre slot) pin2=E (bottom-left) pin3=C (bottom-right) in this art orientation
-          else if (k === 'TO-220') { et.sim = Object.assign({}, et.sim, { w: 148, h: 186 }); if (/NMOS/.test(t[1])) et.pins = et.pins.map(function (pp, i2) { return P([pp.id, ['G', 'D', 'S'][i2], pp.type, pp.desc, [48, 74, 100][i2], 176]); }); else { var byId = {}; et.pins.forEach(function (pp) { byId[pp.id] = pp; }); et.pins = ['B', 'C', 'E'].map(function (id2, i2) { var src = byId[id2]; return P([id2, id2, src ? src.type : 'signal', src ? src.desc : id2, [48, 74, 100][i2], 176]); }); } } // TO-220 art canvas 148x186 leg tips; TO-220 MOSFETs are G-D-S L->R (unlike TO-92 2N7000 S-G-D)
+          else if (k === 'SOT-23') { var sotPos = { B: [60, 15], E: [37, 84], C: [83, 84], G: [60, 15], S: [37, 84], D: [83, 84] }; et.pins = et.pins.map(function (pp) { var fnL = pp.name === 'Emitter' ? 'E' : pp.name === 'Base' ? 'B' : pp.name === 'Collector' ? 'C' : pp.name; var sp = sotPos[fnL] || pp.pos; return P([pp.id, pp.name, pp.type, pp.desc, sp[0], sp[1]]); }); } // keyed by DISPLAYED function: all catalog SOT-23 BJTs are pin1=B (top-centre slot) pin2=E (bottom-left) pin3=C (bottom-right) in this art orientation
+          else if (k === 'TO-220') { et.sim = Object.assign({}, et.sim, { w: 148, h: 186 }); if (/MOS/.test(t[1])) et.pins = et.pins.map(function (pp, i2) { return P([pp.id, ['G', 'D', 'S'][i2], pp.type, pp.desc, [48, 74, 100][i2], 176]); }); else { var byId = {}; et.pins.forEach(function (pp) { byId[pp.id] = pp; }); et.pins = ['B', 'C', 'E'].map(function (id2, i2) { var src = byId[id2]; return P([id2, id2, src ? src.type : 'signal', src ? src.desc : id2, [48, 74, 100][i2], 176]); }); } } // TO-220 art canvas 148x186 leg tips; TO-220 MOSFETs are G-D-S L->R (unlike TO-92 2N7000 S-G-D)
           // Page text must describe THIS device, not the 2N2222 template it was cloned from (batch 22)
           var TR_TXT = {
             '2N7000': ['N-channel logic-level MOSFET (60V, 200mA) — threshold ~2.1V, driven from any 3.3V/5V logic pin.', 'VDS 60V · logic-level'],
@@ -2200,7 +2247,16 @@
             'IRF540N': ['N-channel power MOSFET (100V, 33A) for PWM motor/solenoid drive — needs a gate resistor and a real heatsink at high current.', 'VDS 100V · 33A'],
             'TIP31C': ['NPN power transistor (100V, 3A Darlington-class) for relay/motor switching with a proper base resistor.', 'VCEO 100V · 3A'],
             'TIP41C': ['NPN power transistor (100V, 6A) — the higher-current sibling of the TIP31C for power switching.', 'VCEO 100V · 6A'],
-            'BD139': ['NPN medium-power transistor (80V, 1.5A, TO-126) — classic audio-driver and regulator pass device.', 'VCEO 80V · 1.5A']
+            'BD139': ['NPN medium-power transistor (80V, 1.5A, TO-126) — classic audio-driver and regulator pass device.', 'VCEO 80V · 1.5A'],
+            'IRFZ44N': ['N-channel power MOSFET (55V, 49A) — the classic 12V motor/PSU switch; TO-220 G-D-S front view, tab is drain. Needs <10V gate drive and a heatsink at real current.', 'VDS 55V · 49A'],
+            'IRLZ44N': ['Logic-level N-channel MOSFET (55V, 68A) — fully enhanced at 5V gate drive, so a GPIO/MCU pin drives it directly.', 'VDS 55V · logic-level'],
+            'IRF3205': ['N-channel power MOSFET (55V, 110A) — big low-RDS(on) switch for high-current 12V loads; huge gate charge wants a real driver.', 'VDS 55V · 110A'],
+            'FQP30N06L': ['Logic-level N-channel MOSFET (60V, 30A) in TO-220 — designed to switch fully on from 5V logic.', 'VDS 60V · logic-level'],
+            'IRF5305': ['P-channel power MOSFET (−55V, −31A) — source to +rail, gate pulled near ground turns it on: the easy high-side switch.', 'VDS −55V · −31A'],
+            'IRF9540': ['P-channel power MOSFET (−100V, −23A) — high-side switching complement to the IRF540N class.', 'VDS −100V · −23A'],
+            'TIP32C': ['PNP power transistor (100V, 3A) — complementary partner to the TIP31C for push-pull and high-side drive.', 'VCEO 100V · 3A'],
+            'TIP42C': ['PNP power transistor (100V, 6A) — higher-current complement to the TIP41C.', 'VCEO 100V · 6A'],
+            'BD140': ['PNP medium-power transistor (80V, 1.5A, TO-126) — complementary partner to the BD139 audio driver.', 'VCEO 80V · 1.5A']
           };
           if (TR_TXT[t[0]]) { et.summary = TR_TXT[t[0]][0]; et.lead = 'The **' + t[0] + '** is a ' + TR_TXT[t[0]][0]; et.voltage = TR_TXT[t[0]][1]; }
           else { et.summary = t[0] + ' ' + t[1] + ' transistor (' + t[2] + ') in ' + k + ' — a general-purpose small-signal ' + t[1] + ' for amplification and switching.'; et.lead = 'The **' + t[0] + '** is a ' + t[1] + ' small-signal transistor (' + t[2] + ', ' + k + ') for amplification and switching.'; et.voltage = t[1] + ' · ' + t[2]; }
@@ -2677,6 +2733,25 @@
         });
       });
     });
+    /* Phone pouch batteries (BL-5C class): laminate pouch, top-edge gold strip contacts at the east end.
+       Art branch battery-phone- in hardware-art.js (must pre-empt the cylinder fallthrough). */
+    [['battery-phone-bl-5c', 'Nokia BL-5C Battery', 'BL-5C', '1020mAh', 1000, 'Phone batteries from the Nokia 3310 era; today the default 3.7V pouch test cell'],
+     ['battery-phone-bl-5j', 'Nokia BL-5J Battery', 'BL-5J', '1320mAh', 1500, 'Slimmer Nokia pouch pack from the N-series era']].forEach(function (pb) {
+      var epb = famEntry('cell-18650', pb[0], pb[1], 'Phones & Computers',
+        [['Model', pb[2]], ['Chemistry', 'Li-ion pouch'], ['Nominal voltage', '3.7 V'], ['Capacity', pb[3]], ['Form', 'Pouch pack'], ['Terminals', 'Top-edge strip contacts (+ / − used here)'], ['Rechargeable', 'Yes']],
+        { vNom: 3.7, vMax: 4.2 });
+      epb.pins = [P(['+', '+', 'power', 'Cell + (top-edge gold contact)', 201, 36]), P(['-', '−', 'power', 'Cell − (top-edge gold contact)', 201, 68])];
+      epb.sim = Object.assign({}, epb.sim, { w: 224, h: 104, controls: [
+        { id: 'chargePct', label: 'Charge level', min: 0, max: 100, def: 80, unit: '%', step: 1 },
+        { id: 'loadMa', label: 'Load', min: 0, max: pb[4], def: 150, unit: 'mA', step: 10 }], params: Object.assign({}, epb.sim.params, { chargePct: 80, loadMa: 150 }) });
+      epb.aliases = epb.aliases.filter(function (a) { return a !== '18650' && a !== 'li-ion'; }).concat([pb[2].toLowerCase(), 'phone battery', 'pouch battery']);
+      epb.familySlug = null;
+      epb.datasheet = { label: 'Nokia ' + pb[2] + ' battery specification search', url: dk('Nokia ' + pb[2] + ' battery specifications'), status: null, verified: null };
+      epb.summary = pb[1] + ': 3.7 V ' + pb[3] + ' lithium-ion pouch pack.';
+      epb.lead = 'The **' + pb[2] + '** is a 3.7 V, ' + pb[3] + ' lithium-ion pouch battery — ' + pb[5].charAt(0).toLowerCase() + pb[5].slice(1) + '.';
+      epb.voltage = '3.7V · ' + pb[3];
+      out.push(epb);
+    });
     /* Op-amps/comparators: per-device pinouts + sim channel params (CU opamp audit — LM741/OP07 single,
        LM324/LM339 quad-14 with power pins 4/11 and 3/12, LM311 single comparator; duals share LM358 numbering) */
     function dipPinSet(names, simW, simH, typeFn, px) {
@@ -2976,7 +3051,7 @@
     { t: 'Plant Monitor (capstone)', d: '★★★★☆', time: '2–2.5 h', preset: '', parts: ['soil-capacitive', 'ldr', 'dht22', 'oled-ssd1306'], blurb: 'Multi-sensor fusion with priority logic — the full stack.' }
   ];
 
-  var CATEGORIES = ['Microcontrollers', 'Sensors', 'Actuators & Displays', 'Passive Components', 'Power & Modules'];
+  var CATEGORIES = ['Microcontrollers', 'Sensors', 'Actuators & Displays', 'Passive Components', 'Power & Modules', 'Phones & Computers'];
 
   // bySlugCore: callable lookup fn(slug)->entry WITH the slug->entry map attached as properties,
   // so both DATA.bySlugCore(slug) and DATA.bySlugCore[slug] work (Learn.jsx crashed calling the plain map object).

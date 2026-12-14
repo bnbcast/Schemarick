@@ -119,6 +119,18 @@ function subcatOf(c) {
     if (/connector/.test(s)) return 'Connectors & headers';
     return 'Discrete components';
   }
+  if (c.cat === 'Phones & Computers') {
+    if (/atx|motherboard|psu|power supply|eps12/.test(s)) return 'PC power & motherboards';
+    if (/ddr|dimm|sodimm|\bram\b|memory/.test(s)) return 'Memory (RAM)';
+    if (/ssd|nvme|hdd|storage/.test(s)) return 'Storage';
+    if (/gpu|graphics|rtx|radeon|geforce/.test(s)) return 'Graphics cards';
+    if (/core i[3579]|ryzen|athlon|pentium|\bcpu\b|processor/.test(s)) return 'CPUs & processors';
+    if (/laptop|thinkpad|macbook|framework|xps|notebook/.test(s)) return 'Laptops & laptop boards';
+    if (/phone|iphone|galaxy|nokia|pixel|razr|motorola|logic board/.test(s)) return 'Phones & logic boards';
+    if (/usb-c|hdmi|displayport|lightning|connector|\bport\b/.test(s)) return 'Ports & connectors';
+    if (/fan|cooler|heatsink/.test(s)) return 'Cooling';
+    return 'Phones & computers';
+  }
   if (/battery|18650|tp4056|charger|pack/.test(s)) return 'Batteries & charging';
   if (/7805|regulator|tl431|buck|boost|lm2596/.test(s)) return 'Voltage regulation';
   if (/gps|neo-6m|neo-m9n/.test(s)) return 'Positioning (GPS)';
@@ -350,7 +362,8 @@ const FAMILY_THUMB = {
   'Sensors': 'hc-sr04',
   'Actuators & Displays': 'oled-ssd1306',
   'Passive Components': 'resistor',
-  'Power & Modules': 'lm7805'
+  'Power & Modules': 'lm7805',
+  'Phones & Computers': 'battery-phone-bl-5c'
 };
 
 function Home({ onOpenSearch }) {
@@ -473,7 +486,8 @@ const EXPLORE_GUIDES = [
   { id: 'i2c', label: 'I2C Sensors', desc: 'BME280, MPU6050, OLED', cat: 'Sensors', sub: '', proto: 'i2c', core: false },
   { id: 'passives', label: 'Resistors & Caps', desc: 'E24, E96, Ceramic, Electrolytic', cat: 'Passive Components', sub: 'Resistors & fuses', proto: '', core: false },
   { id: 'motion', label: 'Motors & Servos', desc: 'SG90, Steppers, Drivers', cat: 'Actuators & Displays', sub: 'Motors & motion', proto: '', core: false },
-  { id: 'power', label: 'Power & Regs', desc: 'LM7805, TP4056, 18650', cat: 'Power & Modules', sub: '', proto: '', core: true }
+  { id: 'power', label: 'Power & Regs', desc: 'LM7805, TP4056, 18650', cat: 'Power & Modules', sub: '', proto: '', core: true },
+  { id: 'phones', label: 'Phones & Computers', desc: 'iPhone, Galaxy, PCs, Laptops', cat: 'Phones & Computers', sub: '', proto: '', core: true }
 ];
 
 const ROW_H = 58, OVERSCAN = 6;

@@ -3054,7 +3054,7 @@ function buildHardwareCanvas(c, live = {}) {
       // Device-correct etch + leg labels (was hard-coded L7805CV/IN-GND-OUT on EVERY TO-220 part!)
       const W = 148, H = 186;
       const isReg220 = slug === 'lm7805';
-      const leg220 = isReg220 ? ['IN', 'GND', 'OUT'] : /irf|mosfet|2n7000|bs170/i.test(slug + ' ' + lbl) ? ['G', 'D', 'S'] : ['B', 'C', 'E'];
+      const leg220 = isReg220 ? ['IN', 'GND', 'OUT'] : /irf|mosfet|2n7000|bs170|fqp/i.test(slug + ' ' + lbl) ? ['G', 'D', 'S'] : ['B', 'C', 'E'];
       let s = `<rect x="36" y="8" width="76" height="44" rx="5" fill="url(#hw-metal-h)" stroke="#626A78" stroke-width="1.3"/>` +
         `<circle cx="74" cy="28" r="11" fill="#171A21" stroke="#626A78" stroke-width="1.2"/>` +
         `<rect x="30" y="50" width="88" height="72" rx="4" fill="url(#hw-ic)" stroke="#484E5A" stroke-width="1.3"/>` +
@@ -3070,7 +3070,7 @@ function buildHardwareCanvas(c, live = {}) {
       return { w: W, h: H, svg: s };
     }
     const W = 148, H = 172;
-    const legLbl = /2n7000/.test(slug) ? ['D', 'G', 'S'] : /bs170/.test(slug) ? ['S', 'G', 'D'] : /bc5(47|48|56|57)/.test(slug) ? ['E', 'B', 'C'] : (slug === 'a3144-hall' || /hall/.test(slug)) ? ['VCC', 'GND', 'OUT'] : slug === 'ds18b20' ? ['GND', 'DQ', 'VDD'] : slug === 'tl431' ? ['K', 'A', 'REF'] : /^transistor-2n/.test(slug) ? ['E', 'B', 'C'] : null; // per-family TO-92 pin order (flat face L->R = datasheet pin numbers: Philips BC547/BC557 both 1=E 2=B 3=C, 2N7000 D-G-S, BS170 S-G-D)
+    const legLbl = /2n7000/.test(slug) ? ['D', 'G', 'S'] : /bs170/.test(slug) ? ['S', 'G', 'D'] : /bc5(47|48|56|57)|bc3(37|27)/.test(slug) ? ['E', 'B', 'C'] : (slug === 'a3144-hall' || /hall/.test(slug)) ? ['VCC', 'GND', 'OUT'] : slug === 'ds18b20' ? ['GND', 'DQ', 'VDD'] : slug === 'tl431' ? ['K', 'A', 'REF'] : /^transistor-2n/.test(slug) ? ['E', 'B', 'C'] : null; // per-family TO-92 pin order (flat face L->R = datasheet pin numbers: Philips BC547/BC557 both 1=E 2=B 3=C, 2N7000 D-G-S, BS170 S-G-D)
     // ALL TO-92 front elevations are FLAT slabs (2N2222A photo) — the old domed "tombstone" was the side profile.
     const slabY = slug === 'ds18b20' ? 26 : 36, slabH = slug === 'ds18b20' ? 58 : 66;
     const legY = slug === 'ds18b20' ? 84 : 102, legH = slug === 'ds18b20' ? 66 : 48;
@@ -3102,7 +3102,7 @@ function buildHardwareCanvas(c, live = {}) {
   }
 
   // All DIP / SOIC / TSSOP ICs (NE555, LM358, LM393, 24C02, 74HC595, 74HC165, L293D, MCP23017, Logic ICs, Op-Amps, Comparators, bare ATmega328P)
-  if (/^(ne555|lm358|lm393|24c02|sn74hc595|74hc165|l293d|mcp23017|mcp3008|logic-ic-|opamp-|comparator-|board-atmega328p)/.test(slug) || /l293d/.test(slug)) { // generated actuator-module-l293d-* variants inherit the DIP-16 art, not the generic fallback
+  if (/^(ne555|tlc555|uln2003|uln2803|attiny85|lm358|lm393|24c02|sn74hc595|74hc165|l293d|mcp23017|mcp3008|logic-ic-|opamp-|comparator-|board-atmega328p)/.test(slug) || /l293d/.test(slug)) { // generated actuator-module-l293d-* variants inherit the DIP-16 art, not the generic fallback
     const nPins = /lm324|lm339/.test(slug) ? 14 : Math.max(8, (c.pins || []).length || 8); // CU31 P0-3: quads are DIP-14
     const side = Math.ceil(nPins / 2);
     const pkgHead = String(pkg || '').split('/')[0].trim(); // CU31 P0-1: "DIP-8 / SOIC-8" must not read as SOIC
@@ -3168,6 +3168,18 @@ function buildHardwareCanvas(c, live = {}) {
         (!inStudio ? `<text x="48" y="36" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="8" font-weight="800">−</text><text x="88" y="36" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="8" font-weight="800">+</text>` : '') +
         `<text x="68" y="106" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="13" font-weight="800">${esc(specVal(c, 'nominal voltage') || '9V')}</text>` +
         `<text x="68" y="124" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="7.5">${esc((specVal(c, 'chemistry') || 'ALKALINE').toUpperCase())}${/alkaline/i.test(slug) ? ' · 6LR61' : ''}</text>`;
+      return { w: W, h: H, svg: s };
+    }
+    if (slug.startsWith('battery-phone-')) {
+      // Phone pouch pack (BL-5C class): silver laminate pouch, label, east-end gold strip contacts at pin rows y36/68.
+      const W = 224, H = 104;
+      let s = `<rect x="14" y="22" width="196" height="60" rx="9" fill="#C3CDD6" stroke="#7C8894" stroke-width="1.4"/>` +
+        `<rect x="14" y="22" width="196" height="60" rx="9" fill="url(#hw-metal-h)" opacity=".3"/>` +
+        `<rect x="176" y="22" width="34" height="60" rx="9" fill="#EDF1F4"/>` +
+        `<rect x="192" y="30" width="18" height="12" fill="url(#hw-gold)"/><rect x="192" y="62" width="18" height="12" fill="url(#hw-gold)"/>` +
+        `<text x="26" y="50" fill="#33404C" font-family="monospace" font-size="13" font-weight="800">${esc(specVal(c, 'model') || 'BL-5C')}</text>` +
+        `<text x="26" y="66" fill="#57656F" font-family="monospace" font-size="9">${esc(specVal(c, 'nominal voltage') || '3.7 V')} · ${esc(specVal(c, 'capacity') || '1020mAh')}</text>` +
+        `<text x="26" y="78" fill="#57656F" font-family="monospace" font-size="7.5">LI-ION POUCH</text>`;
       return { w: W, h: H, svg: s };
     }
     const W = 224, H = 104;

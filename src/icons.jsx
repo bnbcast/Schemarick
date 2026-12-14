@@ -62,6 +62,8 @@ const PATHS = {
   share: <><circle cx="11.6" cy="3.6" r="1.8" /><circle cx="4.4" cy="8" r="1.8" /><circle cx="11.6" cy="12.4" r="1.8" /><path d="M6 7.1 10 4.5M6 8.9l4 2.6" /></>,
   spark: <path d="M8 1.8 9.6 6.4 14.2 8 9.6 9.6 8 14.2 6.4 9.6 1.8 8l4.6-1.6L8 1.8Z" fill="currentColor" fillOpacity=".2" />,
   chip: <><rect x="3.5" y="3.5" width="9" height="9" rx="1.6" /><path d="M6 1.6v1.9M10 1.6v1.9M6 12.5v1.9M10 12.5v1.9M1.6 6h1.9M1.6 10h1.9M12.5 6h1.9M12.5 10h1.9" /></>,
+  phone: <><rect x="4.6" y="1.6" width="6.8" height="12.8" rx="1.7" /><path d="M7.2 12.4h1.6" /></>,
+  monitor: <><rect x="1.8" y="2.8" width="12.4" height="8.8" rx="1.4" /><path d="M8 11.6v1.6M5.2 13.6h5.6" /></>,
   zoomIn: <><circle cx="7.2" cy="7.2" r="4.6" /><path d="m10.7 10.7 3.1 3.1M7.2 5.2v4M5.2 7.2h4" /></>,
   layers: <path d="M8 2.2 2 5.4 8 8.6l6-3.2L8 2.2ZM2 8.4l6 3.2 6-3.2M2 11.2l6 3.2 6-3.2" />,
   gauge: <><path d="M2.6 11.4a5.8 5.8 0 1 1 10.8 0" /><path d="m8 9.6 2.8-3.4" /><circle cx="8" cy="9.8" r="1.1" fill="currentColor" stroke="none" /></>
@@ -93,7 +95,8 @@ export const CAT_META = {
   'Sensors': { icon: 'sensor', color: '#30D158' },
   'Actuators & Displays': { icon: 'actuator', color: '#BF5AF2' },
   'Passive Components': { icon: 'passive', color: '#FF9F0A' },
-  'Power & Modules': { icon: 'power', color: '#FFD60A' }
+  'Power & Modules': { icon: 'power', color: '#FFD60A' },
+  'Phones & Computers': { icon: 'phone', color: '#64D2FF' }
 };
 
 export function catMeta(cat) {

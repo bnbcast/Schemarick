@@ -75,6 +75,18 @@ export function subcatOf(c) {
     if (/connector/.test(s)) return 'Connectors & headers';
     return 'Discrete components';
   }
+  if (c.cat === 'Phones & Computers') {
+    if (/atx|motherboard|psu|power supply|eps12/.test(s)) return 'PC power & motherboards';
+    if (/ddr|dimm|sodimm|\bram\b|memory/.test(s)) return 'Memory (RAM)';
+    if (/ssd|nvme|hdd|storage/.test(s)) return 'Storage';
+    if (/gpu|graphics|rtx|radeon|geforce/.test(s)) return 'Graphics cards';
+    if (/core i[3579]|ryzen|athlon|pentium|\bcpu\b|processor/.test(s)) return 'CPUs & processors';
+    if (/laptop|thinkpad|macbook|framework|xps|notebook/.test(s)) return 'Laptops & laptop boards';
+    if (/phone|iphone|galaxy|nokia|pixel|razr|motorola|logic board/.test(s)) return 'Phones & logic boards';
+    if (/usb-c|hdmi|displayport|lightning|connector|\bport\b/.test(s)) return 'Ports & connectors';
+    if (/fan|cooler|heatsink/.test(s)) return 'Cooling';
+    return 'Phones & computers';
+  }
   if (/battery|18650|tp4056|charger|pack/.test(s)) return 'Batteries & charging';
   if (/7805|regulator|tl431|buck|boost|lm2596/.test(s)) return 'Voltage regulation';
   if (/gps|neo-6m|neo-m9n/.test(s)) return 'Positioning (GPS)';

@@ -21,7 +21,8 @@ const CAT_ICON = {
   'Sensors': ['◎', '#30D158'],
   'Actuators & Displays': ['✦', '#BF5AF2'],
   'Passive Components': ['∿', '#FF9F0A'],
-  'Power & Modules': ['⚡', '#FFD60A']
+  'Power & Modules': ['⚡', '#FFD60A'],
+  'Phones & Computers': ['▭', '#64D2FF']
 };
 const CAT_SHORT = [
   ['', 'All'],
@@ -29,7 +30,8 @@ const CAT_SHORT = [
   ['Sensors', 'Sens'],
   ['Actuators & Displays', 'Act'],
   ['Passive Components', 'Pass'],
-  ['Power & Modules', 'Pwr']
+  ['Power & Modules', 'Pwr'],
+  ['Phones & Computers', 'PC']
 ];
 const PIN_COLORS = {
   power: '#FF9F0A', gnd: '#8A8F98', digital: '#30D158',
