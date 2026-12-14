@@ -3102,7 +3102,7 @@ function buildHardwareCanvas(c, live = {}) {
   }
 
   // All DIP / SOIC / TSSOP ICs (NE555, LM358, LM393, 24C02, 74HC595, 74HC165, L293D, MCP23017, Logic ICs, Op-Amps, Comparators, bare ATmega328P)
-  if (/^(ne555|tlc555|uln2003|uln2803|attiny85|pcf8574a|pcf8574|max232|max485|drv8833|cd4060b|cd74hc4051|drv8871|lm358|lm393|24c02|sn74hc595|74hc165|l293d|mcp23017|mcp3008|logic-ic-|opamp-|comparator-|board-atmega328p)/.test(slug) || /l293d/.test(slug)) { // generated actuator-module-l293d-* variants inherit the DIP-16 art, not the generic fallback
+  if (/^(ne555|tlc555|uln2003|uln2803|attiny85|pcf8574a|pcf8574|max232|max485|drv8833|cd4060b|cd74hc4051|drv8871|ch340g|lm5164|at24c256c|lm358|lm393|24c02|sn74hc595|74hc165|l293d|mcp23017|mcp3008|logic-ic-|opamp-|comparator-|board-atmega328p)/.test(slug) || /l293d/.test(slug)) { // generated actuator-module-l293d-* variants inherit the DIP-16 art, not the generic fallback
     const nPins = /lm324|lm339/.test(slug) ? 14 : Math.max(8, (c.pins || []).length || 8); // CU31 P0-3: quads are DIP-14
     const side = Math.ceil(nPins / 2);
     const pkgHead = String(pkg || '').split('/')[0].trim(); // CU31 P0-1: "DIP-8 / SOIC-8" must not read as SOIC
@@ -3135,6 +3135,16 @@ function buildHardwareCanvas(c, live = {}) {
       `<circle cx="55" cy="38" r="3" fill="#C8CFD9"/>` +
       [38, 55, 72].map((y) => `<rect x="37" y="${y - 3}" width="9" height="6" fill="url(#hw-metal-h)"/><rect x="104" y="${y - 3}" width="9" height="6" fill="url(#hw-metal-h)"/>`).join('');
     if (!inStudio) s += `<text x="75" y="59" text-anchor="middle" fill="#E8EDF2" font-family="sans-serif" font-size="10" font-weight="800">DW01A</text>`;
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'mcp4725') {
+    // MCP4725 SOT-23-6 DAC: 3 legs per side (1-3 west top-down, 4-6 east bottom-up), pin-1 dot.
+    const W = 150, H = 110;
+    let s = `<rect x="45" y="28" width="60" height="54" rx="4" fill="#14171C" stroke="#3A4048" stroke-width="1.3"/>` +
+      `<circle cx="55" cy="38" r="3" fill="#C8CFD9"/>` +
+      [38, 55, 72].map((y) => `<rect x="37" y="${y - 3}" width="9" height="6" fill="url(#hw-metal-h)"/><rect x="104" y="${y - 3}" width="9" height="6" fill="url(#hw-metal-h)"/>`).join('');
+    if (!inStudio) s += `<text x="75" y="59" text-anchor="middle" fill="#E8EDF2" font-family="sans-serif" font-size="10" font-weight="800">4725</text>`;
     return { w: W, h: H, svg: s };
   }
 
@@ -4783,6 +4793,30 @@ function buildHardwareCanvas(c, live = {}) {
       `<rect x="14" y="104" width="192" height="18" rx="3" fill="#EDEFF2" stroke="#9AA3AD"/>` +
       [28, 47, 66, 85, 104, 123, 142, 161, 180, 199].map((x) => `<line x1="${x}" y1="107" x2="${x}" y2="119" stroke="#8A94A2" stroke-width="2"/>`).join('');
     if (!inStudio) s += `<text x="110" y="58" text-anchor="middle" fill="#39404C" font-family="monospace" font-size="10" font-weight="800">BMP390</text>`;
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'ic-sgp41') {
+    // SGP41 DFN-6: dark body, centre GND pad, 6-pad strip presentation (pin 1 at left).
+    const W = 200, H = 140;
+    let s = `<rect x="44" y="16" width="112" height="62" rx="7" fill="#171A20" stroke="#454C58" stroke-width="1.4"/>` +
+      `<circle cx="62" cy="34" r="4" fill="#C8CFD9"/>` +
+      `<rect x="90" y="40" width="20" height="14" fill="url(#hw-metal-h)"/>` +
+      `<rect x="16" y="100" width="172" height="18" rx="3" fill="#EDEFF2" stroke="#9AA3AD"/>` +
+      [38, 64, 90, 116, 142, 168].map((x) => `<line x1="${x}" y1="103" x2="${x}" y2="115" stroke="#8A94A2" stroke-width="2"/>`).join('');
+    if (!inStudio) s += `<text x="100" y="92" text-anchor="middle" fill="#C8CFD9" font-family="monospace" font-size="10" font-weight="800">SGP41</text>`;
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'max17055') {
+    // MAX17055 TDFN-10: black body, exposed pad centre, 10-pad strip presentation (pin 1 at left).
+    const W = 220, H = 150;
+    let s = `<rect x="44" y="18" width="132" height="70" rx="6" fill="#14171C" stroke="#454C58" stroke-width="1.4"/>` +
+      `<circle cx="62" cy="36" r="4" fill="#C8CFD9"/>` +
+      `<rect x="100" y="44" width="20" height="16" fill="url(#hw-metal-h)"/>` +
+      `<rect x="14" y="104" width="192" height="18" rx="3" fill="#EDEFF2" stroke="#9AA3AD"/>` +
+      [28, 47, 66, 85, 104, 123, 142, 161, 180, 199].map((x) => `<line x1="${x}" y1="107" x2="${x}" y2="119" stroke="#8A94A2" stroke-width="2"/>`).join('');
+    if (!inStudio) s += `<text x="110" y="80" text-anchor="middle" fill="#C8CFD9" font-family="monospace" font-size="10" font-weight="800">MAX17055</text>`;
     return { w: W, h: H, svg: s };
   }
 
