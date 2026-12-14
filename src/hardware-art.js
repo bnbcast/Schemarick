@@ -4848,6 +4848,17 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
+  if (slug === 'ic-bma400') {
+    // BMA400 LGA-12: metal-lid body with sequential pad strip presentation (pin 1 at left).
+    const W = 200, H = 140;
+    let s = `<rect x="52" y="16" width="96" height="62" rx="7" fill="url(#hw-metal-h)" stroke="#7C8894" stroke-width="1.4"/>` +
+      `<circle cx="68" cy="34" r="3.5" fill="#14171C"/>` +
+      `<rect x="10" y="100" width="180" height="18" rx="3" fill="#EDEFF2" stroke="#9AA3AD"/>` +
+      [24, 39, 54, 69, 84, 99, 114, 129, 144, 159, 174, 189].map((x) => `<line x1="${x}" y1="103" x2="${x}" y2="115" stroke="#8A94A2" stroke-width="2"/>`).join('');
+    if (!inStudio) s += `<text x="100" y="52" text-anchor="middle" fill="#39404C" font-family="monospace" font-size="10" font-weight="800">BMA400</text>`;
+    return { w: W, h: H, svg: s };
+  }
+
   if (slug === 'ic-sgp41') {
     // SGP41 DFN-6: dark body, centre GND pad, 6-pad strip presentation (pin 1 at left).
     const W = 200, H = 140;
