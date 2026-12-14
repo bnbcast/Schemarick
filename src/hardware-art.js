@@ -4313,7 +4313,7 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
-  if (/^(gpu-rtx(4070|5090)|gpu-rx7900xtx|gpu-arc-a770)$/.test(slug)) {
+  if (/^(gpu-rtx(4070|5090)|gpu-rx7900xtx|gpu-arc-a770|gpu-voodoo-graphics|gpu-geforce-256|gpu-radeon-9700pro|gpu-8800-ultra|gpu-gtx480|gpu-gtx1080ti)$/.test(slug)) {
     const W = 300, H = 140;
     let s = `<rect x="10" y="16" width="256" height="104" rx="8" fill="#1D2129" stroke="#454C58" stroke-width="1.4"/>`;
     [70, 170].forEach((fx) => {
