@@ -3167,13 +3167,13 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
-  if (slug === 'ic-xc6206') {
+  if (slug === 'ic-xc6206' || slug === 'ic-ref3025') {
     // SOT-23-3: small slab, 1 top-west lead (VSS), 2 bottom leads (VOUT west, VIN east), pin-1 dot.
     const W = 120, H = 100;
     let s = `<rect x="28" y="25" width="12" height="6" fill="url(#hw-metal-h)" stroke="#5C6470" stroke-width="0.5"/><rect x="28" y="69" width="12" height="6" fill="url(#hw-metal-h)" stroke="#5C6470" stroke-width="0.5"/><rect x="80" y="69" width="12" height="6" fill="url(#hw-metal-h)" stroke="#5C6470" stroke-width="0.5"/>` +
       `<rect x="40" y="24" width="40" height="52" rx="4" fill="url(#hw-ic)" stroke="#484E5A"/>` +
       `<circle cx="48" cy="32" r="2.4" fill="#0B0D12"/>` +
-      (inStudio ? '' : `<text x="60" y="54" text-anchor="middle" fill="#D5DBE4" font-family="monospace" font-size="7" font-weight="700">XC6206</text>`);
+      (inStudio ? '' : `<text x="60" y="54" text-anchor="middle" fill="#D5DBE4" font-family="monospace" font-size="7" font-weight="700">${slug === 'ic-ref3025' ? 'REF3025' : 'XC6206'}</text>`);
     return { w: W, h: H, svg: s };
   }
 
