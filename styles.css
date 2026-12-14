@@ -145,7 +145,7 @@ main{flex:1;min-width:0;overflow-y:auto;scroll-behavior:smooth;position:relative
 .vp{height:560px;overflow-y:auto;position:relative;contain:layout style paint;scrollbar-width:thin}
 .vp-spacer{position:relative}
 .vp-window{position:absolute;top:0;left:0;right:0}
-.vrow{display:flex;align-items:center;gap:12px;height:56px;padding:0 14px;border-bottom:1px solid rgba(128,128,128,.08);cursor:pointer;background:transparent;border-left:0;border-right:0;border-top:0;width:100%;text-align:left;color:var(--text-1);font-size:13.5px}
+.vrow{display:flex;align-items:center;gap:12px;height:56px;padding:0 14px;border-bottom:1px solid rgba(128,128,128,.08);cursor:pointer;background:transparent;border-left:0;border-right:0;border-top:0;width:100%;text-align:left;color:var(--text-1);font-size:13.5px;content-visibility:auto;contain-intrinsic-size:auto 56px}
 .vrow:hover{background:rgba(10,132,255,.12)}
 .vrow .dot{width:10px;height:10px;border-radius:3px;flex:0 0 10px}
 .vrow-ic{width:26px;height:26px;border-radius:7px;flex:0 0 26px;display:grid;place-items:center;background:var(--surface-2);border:1px solid var(--stroke)}
@@ -227,7 +227,7 @@ main:has(.studio-shell){overflow:hidden;background-image:none}
 .parts-sec-lbl{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--text-3);margin:2px 2px 6px}
 .parts-quick{margin-bottom:8px}
 .parts-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.part-tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 6px;border-radius:10px;background:var(--surface-1);border:1px solid var(--stroke);color:var(--text-1);text-align:center;transition:border-color .14s,background .14s,transform .12s}
+.part-tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 6px;border-radius:10px;background:var(--surface-1);border:1px solid var(--stroke);color:var(--text-1);text-align:center;transition:border-color .14s,background .14s,transform .12s;content-visibility:auto;contain-intrinsic-size:auto 130px}
 .part-tile:hover{background:var(--surface-2);border-color:var(--stroke-strong);transform:translateY(-1px)}
 .part-tile-svg{height:38px;width:100%;display:grid;place-items:center;pointer-events:none}
 .part-tile-svg svg{max-width:100%;max-height:38px}

@@ -1,7 +1,7 @@
 import '../logic.js';
 import '../data.js';
 import React, { Suspense, lazy, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import PinoutPoster from './PinoutPoster.jsx';
+const PinoutPoster = lazy(() => import('./PinoutPoster.jsx')); /* deferred: keeps poster+art code out of the first-load graph on non-product routes */
 import { renderHardwareSvg } from './hardware-art.js';
 import { Icon, BrandLogo, catMeta } from './icons.jsx';
 
@@ -1252,7 +1252,7 @@ function Article({ slug, onToast }) {
             <h2>Pinout &amp; Terminal Reference</h2>
             <span className="prod-sec-sub">Hover or click any pad or table row to highlight its bus and voltage role</span>
           </div>
-          <PinoutPoster c={c} fam={fam} tipId={tipId} setTipId={setTipId} photoInfo={photoInfo} baseNoslash={BASE_NOSLASH} logic={L} />
+          <Suspense fallback={<div className="glass pinout-poster" style={{ padding: 28, textAlign: 'center' }}><span className="muted small">Loading pinout diagram…</span></div>}><PinoutPoster c={c} fam={fam} tipId={tipId} setTipId={setTipId} photoInfo={photoInfo} baseNoslash={BASE_NOSLASH} logic={L} /></Suspense>
 
           {!isBB && pins.length > 0 && (
             <div className="mac-group pin-matrix-card">

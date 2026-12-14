@@ -1,5 +1,5 @@
 /* Schemarick service worker — bump SCHEMARICK_VERSION on every JS/CSS-changing release. */
-const SCHEMARICK_VERSION = '1.3.0'; // keep in sync with package.json
+const SCHEMARICK_VERSION = '1.4.0'; // keep in sync with package.json
 const STATIC = `schemarick-static-v${SCHEMARICK_VERSION}`;
 const RUNTIME = `schemarick-runtime-v${SCHEMARICK_VERSION}`;
 // Scope-relative paths so the SW works at '/' and under a '/Schemarick/' subpath (GitHub Pages).
@@ -21,6 +21,14 @@ self.addEventListener('fetch', (e) => {
   const { request } = e;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
+  if (url.hostname.endsWith('wikimedia.org') && request.destination === 'image') {
+    // Real-photo thumbnails: cache-first so repeat Compare views are instant offline too.
+    e.respondWith(caches.match(request).then((hit) => hit || fetch(request).then((r) => {
+      if (r.ok || r.type === 'opaque') caches.open(RUNTIME).then((cs) => cs.put(request, r.clone()));
+      return r;
+    }).catch(() => hit)));
+    return;
+  }
   if (url.origin !== self.location.origin) return; // datasheets / DigiKey: browser handles, never cached
   if (request.headers.has('range')) return;
   if (request.mode === 'navigate') {
