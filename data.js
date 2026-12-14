@@ -7312,7 +7312,7 @@
       e.pins.forEach(function (p, i) { if (i < cnt) p.pos = [Math.round((x0 + (i + 0.5) * 16) / 176 * e.sim.w), Math.round(0.926 * e.sim.h)]; });
     });
     // MAX485 A/B sit on the green screw terminals in the batch-33 art, not the TTL header row.
-    setPos('max485-module', [[40, 102], [60, 102], [80, 102], [100, 102], [120, 102], [140, 102], [160, 38], [176, 38]]);
+    setPos('max485-module', [[32, 102], [56, 102], [80, 102], [104, 102], [132, 102], [156, 102], [180, 102], [204, 102], [160, 38], [176, 38]]); // verified 4+4 strip headers + screw A/B (was 6-pin-row coords colliding header A/GND onto screw pads)
   })();
 
   /* CU41/CU43: R4 boards share Uno physical headers (pins cloned from Uno R3, A0 desc corrected);

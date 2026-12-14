@@ -1692,13 +1692,20 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
        3) Column groups (L/R) get a vertical collision sweep and row groups a horizontal one,
           distributing overflow proportionally around the group centre so each label stays as
           close to its own pin as the geometry allows. */
-    const pinSideOf = (xy) => isAxial2 ? 'AX' : xy[0] <= def.w * 0.22 ? 'L' : xy[0] >= def.w * 0.78 ? 'R' : xy[1] <= def.h * 0.24 ? 'T' : xy[1] >= def.h * 0.74 ? 'B' : 'M';
+    const twoCol = pinCoords.filter(({ xy }) => xy[0] < def.w * 0.4).length >= 3 && pinCoords.filter(({ xy }) => xy[0] > def.w * 0.6).length >= 3 && !pinCoords.some(({ xy }) => xy[0] > def.w * 0.4 && xy[0] < def.w * 0.6); // DIP-style dual columns only when NO pin sits in the middle band (else top/bottom headers exist)
+    const pinSideOf = (xy) => { // nearest-edge wins (threshold cuts misclassified corner pins into the wrong sweep group); truly interior pins stay M
+      if (isAxial2) return 'AX';
+      if (twoCol) return xy[0] < def.w * 0.5 ? 'L' : 'R';
+      const dl = xy[0] / def.w, dr = 1 - xy[0] / def.w, dt = xy[1] / def.h, db = 1 - xy[1] / def.h;
+      const m = Math.min(dl, dr, dt, db);
+      return m === dl ? 'L' : m === dr ? 'R' : m === dt ? 'T' : 'B'; // no interior bucket: M-group mega-row sweeps flung labels metres from pads (bq24190/DIP columns at 26%/74%)
+    };
     const minPitchOf = (vals) => { const s = vals.slice().sort((a, b) => a - b); let m = Infinity; for (let i = 1; i < s.length; i++) m = Math.min(m, s[i] - s[i - 1]); return m; };
     const pitchL = minPitchOf(pinCoords.filter(({ xy }) => pinSideOf(xy) === 'L').map(({ xy }) => xy[1]));
     const pitchR = minPitchOf(pinCoords.filter(({ xy }) => pinSideOf(xy) === 'R').map(({ xy }) => xy[1]));
     const pitchRow = minPitchOf(pinCoords.filter(({ xy }) => { const sd = pinSideOf(xy); return sd === 'T' || sd === 'B' || sd === 'M' || sd === 'AX'; }).map(({ xy }) => xy[0]));
     const minPitch = Math.min(pitchL, pitchR, pitchRow);
-    const fsEff = isFinite(minPitch) ? L.clamp(lblFs, 6.5, Math.max(6.5, Math.min(30, minPitch * 0.62))) : lblFs;
+    const fsEff = isFinite(minPitch) && minPitch > 0 ? L.clamp(lblFs, 5.2, Math.max(5.2, Math.min(30, minPitch * 0.62))) : (isFinite(minPitch) ? 5.2 : lblFs); // pitch 0 (grouped/duplicate coords): smallest sweepable size instead of forced-6.5 stacking
     const loEff = fsEff / 8.5;
     const padR = Math.max(4.6, Math.min(7.5, 4.6 * loEff));
     const labelGap = fsEff * 0.55; // clear space between pad edge and text start/end
@@ -1725,19 +1732,39 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       const swept = sweepRow(idxs.map((i) => lblPos[i].lx), halfs, fsEff * 0.45);
       idxs.forEach((pi, k) => { lblPos[pi].lx = swept[k]; });
     });
+    { // cross-side corner relaxation: per-side sweeps cannot see L×B / B×R / M×R corner collisions — nudge overlapping label boxes apart along the smaller penetration axis (positions only, pads untouched)
+      const lboxes = lblPos.map((L2, i2) => { const wdt = String(pinCoords[i2].p.id || '').length * fsEff * 0.62 + fsEff * 0.36; const x0 = L2.anchor === 'end' ? L2.lx - wdt : L2.anchor === 'start' ? L2.lx : L2.lx - wdt / 2; return { x0, x1: x0 + wdt, y0: L2.ly - fsEff * 0.8, y1: L2.ly + fsEff * 0.3 }; });
+      for (let iter = 0; iter < 6; iter++) {
+        let moved = false;
+        for (let i2 = 0; i2 < lboxes.length; i2++) for (let j2 = i2 + 1; j2 < lboxes.length; j2++) {
+          const A = lboxes[i2], B = lboxes[j2];
+          const ox = Math.min(A.x1, B.x1) - Math.max(A.x0, B.x0), oy = Math.min(A.y1, B.y1) - Math.max(A.y0, B.y0);
+          if (ox > 0 && oy > 0) {
+            moved = true;
+            if (ox < oy) { const s2 = (lblPos[j2].lx >= lblPos[i2].lx ? 1 : -1) * ox * 0.55; lblPos[i2].lx -= s2; lblPos[j2].lx += s2; A.x0 -= s2; A.x1 -= s2; B.x0 += s2; B.x1 += s2; }
+            else { const s2 = (lblPos[j2].ly >= lblPos[i2].ly ? 1 : -1) * oy * 0.55; lblPos[i2].ly -= s2; lblPos[j2].ly += s2; A.y0 -= s2; A.y1 -= s2; B.y0 += s2; B.y1 += s2; }
+          }
+        }
+        if (!moved) break;
+      }
+    }
     const pinsHtml = pinCoords.map(({ p, xy }, pi) => {
       const pend = st.pendingPin && st.pendingPin.inst === inst.id && st.pendingPin.pin === p.id ? ' pending' : '';
-      const { lx, ly, anchor } = lblPos[pi];
+      const { lx, ly, anchor, side } = lblPos[pi];
       const pinFill = /^GND/i.test(p.id) ? PIN_COLORS.gnd : ((L.pinTagOf && L.PIN_TAG_COLORS[L.pinTagOf(p)[0]]) || PIN_COLORS[p.type] || '#888');
       const lblSvg = ((showLabelsRef.current && (!st.cam || st.cam.k >= 0.45)) || sel || pend) // zoom gate: below ~0.45x pin labels overlap into mush — hide unless selected/pending
         ? `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" fill="#F5F7FA" paint-order="stroke" stroke="#0B0E14" stroke-width="${Math.max(2, fsEff * 0.3).toFixed(1)}" stroke-linejoin="round" font-family="monospace" font-size="${fsEff}" font-weight="700" pointer-events="none">${esc(p.id)}</text>`
         : '';
+      const driftX = lx - xy[0], driftY = ly - (xy[1] + fsEff * 0.35);
+      const lead = (Math.abs(driftY) > fsEff * 1.3 || (side !== 'L' && side !== 'R' && Math.abs(driftX) > fsEff * 1.3))
+        ? `<line x1="${xy[0]}" y1="${xy[1]}" x2="${lx.toFixed(1)}" y2="${(ly - fsEff * 0.35).toFixed(1)}" stroke="rgba(245,247,250,.55)" stroke-width="${Math.max(1, fsEff * 0.14).toFixed(1)}" stroke-dasharray="3 2.4" pointer-events="none"/>`
+        : ''; // swept labels far from their pad get a dashed leader so alignment reads intentional
       return `<g class="pin${pend}" data-pin-inst="${inst.id}" data-pin-id="${esc(p.id)}" tabindex="0" role="button" aria-pressed="${pend ? 'true' : 'false'}" aria-label="Pin ${esc(p.id)} ${esc(p.name)} on ${esc(inst.k)}">` +
         `<title>${esc(p.id)} · ${esc(p.name)}${p.desc ? ' — ' + esc(p.desc) : ''}</title>` +
         `<circle cx="${xy[0]}" cy="${xy[1]}" r="${(padR + 6.4).toFixed(1)}" fill="transparent" pointer-events="all"/>` +
         `<circle class="pin-pad" cx="${xy[0]}" cy="${xy[1]}" r="${padR.toFixed(1)}" fill="${pinFill}" stroke="#0B0D12" stroke-width="1.4"/>` +
         `<circle cx="${xy[0]}" cy="${xy[1]}" r="${Math.min(3.5, 1.5 * loEff).toFixed(1)}" fill="#FFF" fill-opacity="0.88" pointer-events="none"/>` +
-        lblSvg + `</g>`;
+        lead + lblSvg + `</g>`;
     }).join('');
 
     return `<g class="comp-body${selCls}" data-inst="${inst.id}" transform="${compTransform(inst)}" tabindex="0" role="group" aria-roledescription="part" aria-label="${esc(c.name)}, reference ${esc(inst.k)}${sel ? ', selected' : ''}"${shadowAttr}>${hitBody}${inner}${pinsHtml}</g>`;
