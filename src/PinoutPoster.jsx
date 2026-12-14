@@ -185,17 +185,36 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
       }
     }
 
-    const renderTagPill = (x0, cy, label, color, dimmed) => {
+    const renderTagPill = (x0, cy, label, color, dimmed, pillH = 20, fs = 10.5) => {
       const w = tagW(label);
       return (
         <g key={label + '@' + Math.round(x0)} opacity={dimmed ? 0.24 : 1} pointerEvents="none">
-          <rect x={x0} y={cy - 10} width={w} height="20" rx="4" fill={color || '#E8ECF2'} stroke="rgba(0,0,0,.38)" strokeWidth="0.8" />
-          <text x={x0 + w / 2} y={cy + 4} textAnchor="middle" fill={color ? chipTextOn(color) : '#14171D'} fontSize="10.5" fontFamily="monospace" fontWeight="700">{label}</text>
+          <rect x={x0} y={cy - pillH / 2} width={w} height={pillH} rx="4" fill={color || '#E8ECF2'} stroke="rgba(0,0,0,.38)" strokeWidth="0.8" />
+          <text x={x0 + w / 2} y={cy + fs * 0.38} textAnchor="middle" fill={color ? chipTextOn(color) : '#14171D'} fontSize={fs} fontFamily="monospace" fontWeight="700">{label}</text>
         </g>
       );
     };
 
-    const renderHorizontalRow = (r, padX, padY, tagStartX, tagY, side) => {
+    /* Centered label sweep: keep tag centres inside the pin span (forward-backward clamp) instead of a
+       top-down sweep that drifts ever further from the pins on dense sides (ESP32-S3 DevKit: labels
+       cascaded ~100px below their dots). If the span cannot fit minGap spacing, distribute evenly
+       across the span so drift stays bounded by half the pitch everywhere. */
+    const centeredTagYs = (ys, minGap) => {
+      const n = ys.length;
+      if (n <= 1) return ys.slice();
+      const span = ys[n - 1] - ys[0];
+      if (span < (n - 1) * minGap) return ys.map((_, i) => ys[0] + (span * i) / (n - 1));
+      const out = ys.slice();
+      for (let i = 1; i < n; i++) out[i] = Math.max(out[i], out[i - 1] + minGap);
+      if (out[n - 1] > ys[n - 1]) {
+        out[n - 1] = ys[n - 1];
+        for (let i = n - 2; i >= 0; i--) out[i] = Math.min(out[i], out[i + 1] - minGap);
+        if (out[0] < ys[0]) { out[0] = ys[0]; for (let i = 1; i < n; i++) out[i] = Math.max(out[i], out[i - 1] + minGap); }
+      }
+      return out;
+    };
+
+    const renderHorizontalRow = (r, padX, padY, tagStartX, tagY, side, pillOpt = {}) => {
       const col0 = tagColor(r.tags[0]);
       const dim = !matchesFilter(r);
       const active = tipId === r.p.id;
@@ -203,7 +222,7 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
         ? r.segs.map((s) => ({ label: s, color: null })).concat([{ label: r.disp, color: col0 }])
         : [{ label: r.disp, color: col0 }].concat(r.segs.map((s) => ({ label: s, color: null })));
       let cx = tagStartX;
-      const els = seq.map((ch) => { const el = renderTagPill(cx, tagY, ch.label, ch.color, dim); cx += tagW(ch.label) + 4; return el; });
+      const els = seq.map((ch) => { const el = renderTagPill(cx, tagY, ch.label, ch.color, dim, pillOpt.pillH, pillOpt.fs); cx += tagW(ch.label) + 4; return el; });
       const idX = side === 'left' ? tagStartX + r.rowW - r.idW - (r.tags.includes('PWM') ? 14 : 0) : tagStartX;
       const leaderEndX = side === 'left' ? tagStartX + r.rowW + 2 : tagStartX - 2;
       return (
@@ -319,12 +338,9 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
       // can sit ~8px apart under 20px pills; enforce >=23px tag-centre spacing, grow VH if needed.
       const tagYAdj = new Map();
       ['left', 'right'].forEach((side) => {
-        let prevY = -Infinity;
-        groups[side].slice().sort((a, b) => a.ry - b.ry || a.ix - b.ix).forEach((r) => {
-          const ty = Math.max(padFor(r)[1], prevY + 23);
-          tagYAdj.set(r, ty);
-          prevY = ty;
-        });
+        const srows = groups[side].slice().sort((a, b) => a.ry - b.ry || a.ix - b.ix);
+        const tys = centeredTagYs(srows.map((r) => padFor(r)[1]), 23);
+        srows.forEach((r, i2) => tagYAdj.set(r, tys[i2]));
       });
       if (tagYAdj.size) { const maxTy = Math.max(...tagYAdj.values()); if (maxTy > VH - 16) VH = Math.ceil(maxTy + 16); }
       // Bottom-edge tags sit on a fixed row below the art; keep them clear of swept side tags (corner collisions).
@@ -453,15 +469,18 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
     // >=23px separation (leaders slant where a tag moved), canvas grows by the overflow.
     const padYOf = (r) => Math.min(BY + BH - 10, Math.max(BY + 10, BY + (r.ry / Math.max(1, simH)) * BH));
     const spacedY = new Map();
+    const pillOf = new Map();
     let tagOverflow = 0;
-    [leftRows, rightRows].forEach((rows) => {
-      let prev = -Infinity;
-      rows.forEach((r) => {
-        const y0 = padYOf(r);
-        const y = Math.max(y0, prev + 23);
-        spacedY.set(r, y);
-        prev = y;
-        if (y > BY + BH - 10) tagOverflow = Math.max(tagOverflow, y - (BY + BH - 10));
+    [leftRows, rightRows].forEach((rows, si) => {
+      if (!rows.length) return;
+      const ys = rows.map(padYOf);
+      const avgPitch = rows.length > 1 ? (ys[ys.length - 1] - ys[0]) / (rows.length - 1) : 24;
+      const pillH = Math.max(12, Math.min(20, avgPitch * 0.92));
+      pillOf.set(si === 0 ? 'left' : 'right', pillH);
+      const tys = centeredTagYs(ys, pillH + 3);
+      rows.forEach((r, i2) => {
+        spacedY.set(r, tys[i2]);
+        if (tys[i2] > BY + BH - 10) tagOverflow = Math.max(tagOverflow, tys[i2] - (BY + BH - 10));
       });
     });
     const VW = LC + BW + RC, VH = BH + 36 + SHEET_HDR + SHEET_FOOT + tagOverflow;
@@ -477,12 +496,12 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
         {leftRows.map((r) => {
           const y = propsY(r);
           const dotX = Math.min(BX + BW - 4, Math.max(BX + 4, BX + (r.rx / simW) * BW)); // honour pin x-fraction (DIP leads inset from canvas edges)
-          return renderHorizontalRow(r, dotX, padYOf(r), BX - leaderGap - r.rowW, y, 'left');
+          return renderHorizontalRow(r, dotX, padYOf(r), BX - leaderGap - r.rowW, y, 'left', { pillH: pillOf.get('left'), fs: (pillOf.get('left') || 20) * 0.52 });
         })}
         {rightRows.map((r) => {
           const y = propsY(r);
           const dotX = Math.min(BX + BW - 4, Math.max(BX + 4, BX + (r.rx / simW) * BW));
-          return renderHorizontalRow(r, dotX, padYOf(r), BX + BW + leaderGap, y, 'right');
+          return renderHorizontalRow(r, dotX, padYOf(r), BX + BW + leaderGap, y, 'right', { pillH: pillOf.get('right'), fs: (pillOf.get('right') || 20) * 0.52 });
         })}
       </svg>
     );
