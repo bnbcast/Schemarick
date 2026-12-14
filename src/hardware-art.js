@@ -4388,7 +4388,7 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
-  if (/-port$|-receptacle$|-socket$|-connector$|-jack$/.test(slug)) {
+  if (/-port$|-receptacle$|-socket$|-connector$|-jack$|-ph$/.test(slug)) {
     // Ports & connectors: recognisable shell per family + grouped pin strip/ticks aligned to data pin coords.
     const tick = (xs, y1, y2) => xs.map((x) => `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="#8A94A2" stroke-width="2"/>`).join('');
     const lbl = (t, x, y) => (!inStudio ? `<text x="${x}" y="${y}" text-anchor="middle" fill="#39404C" font-family="sans-serif" font-size="9" font-weight="800">${t}</text>` : '');
@@ -4494,6 +4494,26 @@ function buildHardwareCanvas(c, live = {}) {
         `<rect x="16" y="50" width="28" height="10" rx="3" fill="url(#hw-gold)"/>` +
         `<circle cx="140" cy="55" r="4" fill="#14171C"/>` +
         lbl('DC BARREL · 5.5×2.1', 90, 24);
+      return { w: W, h: H, svg: s };
+    }
+    if (slug === 'fpc-zif-connector') {
+      const W = 220, H = 110;
+      let s = `<rect x="150" y="2" width="42" height="36" fill="#E8D9B0" stroke="#A68B4A"/>` +
+        `<rect x="150" y="2" width="42" height="14" fill="#2F6DB4"/>` +
+        Array.from({ length: 10 }, (_, i) => `<rect x="${154 + i * 4}" y="30" width="2" height="8" fill="url(#hw-gold)"/>`).join('') +
+        `<rect x="20" y="30" width="180" height="34" rx="4" fill="#14171C" stroke="#3A4048" stroke-width="1.3"/>` +
+        `<rect x="20" y="22" width="180" height="10" rx="3" fill="#C9D2DC" stroke="#8A94A2"/>` +
+        Array.from({ length: 10 }, (_, i) => `<rect x="${28 + i * 17}" y="47" width="9" height="8" fill="url(#hw-gold)"/>`).join('') +
+        lbl('FPC/FFC ZIF · FH12 CLASS', 110, 102);
+      return { w: W, h: H, svg: s };
+    }
+    if (slug === 'connector-jst-ph') {
+      const W = 180, H = 110;
+      let s = `<path d="M58 34 C58 22, 66 16, 76 16" stroke="#D9342B" stroke-width="4" fill="none"/><path d="M118 34 C118 22, 110 16, 100 16" stroke="#17191E" stroke-width="4" fill="none"/>` +
+        `<rect x="30" y="34" width="120" height="44" rx="4" fill="#EDEFF2" stroke="#9AA3AD" stroke-width="1.4"/>` +
+        `<rect x="44" y="48" width="28" height="18" rx="2" fill="#14171C"/><rect x="104" y="48" width="28" height="18" rx="2" fill="#14171C"/>` +
+        `<rect x="52" y="52" width="12" height="10" fill="url(#hw-gold)"/><rect x="112" y="52" width="12" height="10" fill="url(#hw-gold)"/>` +
+        lbl('JST PH · 2.0MM', 90, 24);
       return { w: W, h: H, svg: s };
     }
   }
