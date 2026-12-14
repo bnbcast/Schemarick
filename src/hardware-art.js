@@ -4318,6 +4318,27 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
+  if (beh === 'phone-board') {
+    // Phone logic board (portrait): black PCB, RF shield can, SoC with silk label, PMIC, camera/display
+    // flex connectors, east battery gold contacts (pins 158,36/52), charge port south (85,252), side-key flex west.
+    const W = 170, H = 260;
+    let s = pcbBoard(W, H, 'hw-pcb-black', 8);
+    s += `<rect x="14" y="14" width="84" height="52" rx="4" fill="url(#hw-metal-h)" stroke="#7C8894"/>` +
+      `<rect x="100" y="14" width="56" height="34" rx="3" fill="#14171C" stroke="#3A4048"/>` +
+      `<rect x="18" y="76" width="52" height="52" rx="4" fill="#1B1F27" stroke="#3A4048"/>` +
+      `<rect x="78" y="80" width="44" height="16" rx="2" fill="#14171C" stroke="#3A4048"/>` +
+      `<rect x="78" y="104" width="44" height="16" rx="2" fill="#14171C" stroke="#3A4048"/>` +
+      `<rect x="148" y="28" width="14" height="32" rx="2" fill="url(#hw-gold)"/>` +
+      `<rect x="4" y="68" width="16" height="24" rx="2" fill="#1B1F27" stroke="#3A4048"/>` +
+      `<rect x="60" y="248" width="50" height="10" rx="4" fill="#C8CFD9" stroke="#7C8894"/>` +
+      smd(24, 140, 13, 6, '#1C1F26') + smd(24, 152, 13, 6, '#C88D48') + smd(120, 140, 13, 6, '#1C1F26') +
+      icChip(96, 150, 36, 26, 'PMIC', '', 3, 'qfn') + xtal(30, 190, 20, 8, '') +
+      smd(120, 190, 13, 6, '#C88D48') + smdLed(140, 220, '#30D158', true);
+    if (!inStudio) s += `<text x="44" y="106" text-anchor="middle" fill="#9AA3B2" font-family="monospace" font-size="7.5" font-weight="800">${esc(String(specVal(c, 'soc') || '').slice(0, 18))}</text>` +
+      `<text x="85" y="238" text-anchor="middle" fill="#E8EDF2" font-family="sans-serif" font-size="8" font-weight="800">${esc(name.split('—')[0].trim().slice(0, 22))}</text>`;
+    return { w: W, h: H, svg: s };
+  }
+
   /* ================= 6. SMART HARDWARE FALLBACK (never a generic circle-box!) ================= */
   // For any remaining variant, render a realistic breakout PCB matching its pin count & family metadata
   const W = 176, H = 136;
