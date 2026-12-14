@@ -5739,6 +5739,16 @@
       datasheet: { label: 'RTL872xD Datasheet UM0401 v3.4 — Realtek (PDF ⚠)', url: 'https://files.seeedstudio.com/products/102110419/Basic%20documents/UM0401_RTL872xD_Datasheet_v3.4_watermark.pdf' },
       sim: { behavior: 'none', w: 150, h: 120, controls: [], params: {} } }),
 
+    C({ slug: 'ic-atwinc1500', name: 'Microchip ATWINC1500B-MU Wi-Fi SoC (QFN-40)', cat: 'Microcontrollers', aliases: ['atwinc1500', 'atwinc1500b-mu', 'winc1500 chip'],
+      voltage: 'VDDIO 2.7–3.6V ⚠ · VBATT 3.0–4.2V', summary: 'Bare ATWINC1500B-MU: exposed-pad 40-pin QFN 5×5mm (pin 41 = paddle/VSS) — ⚠ “180-ball WLCSP” claims are contradicted: zero WLCSP occurrences in the datasheet.',
+      lead: 'The **ATWINC1500B-MU** bare chip (DS70005374B) is an “exposed pad 40-pin QFN package”, 5 × 5 mm ±0.1, 0.85 mm thick, exposed paddle to board ground (pin 41 = PADDLE/VSS) ⚠.',
+      how: 'Recommended operating: VDDIO 2.7 min / 3.3 typ / 3.6 max V; VBATT 3.0 min / 4.2 max V ⚠ (typ differs by revision: 3.3 V in DS70005374B Table 8-2 vs 3.6 V in Atmel-42487B — quote min/max only). Absolute maximum VDDIO/VBATT −0.3…5.0 V is stress-only ⚠. ⚠ “180-ball WLCSP” for the bare chip is unverifiable—contradicted: zero occurrences of “WLCSP” or “180” in the official bare-chip datasheet text; the bare chip is the 40-pin QFN above. ⚠ Do not substitute the MR210xB module (21.7 × 14.7 × 2.1 mm printed/U.FL antenna module) pin count for the chip or vice versa — module pin figure extraction was ambiguous ⚠. Representative rails below ⚠.',
+      wiringNote: 'Exposed paddle (pin 41) to board ground ⚠; VDDIO 2.7–3.6 V and VBATT 3.0–4.2 V are separate rails — the 5.0 V abs-max is not an operating range ⚠.',
+      pins: [['VDDIO','VDDIO ⚠','power','I/O supply 2.7–3.6 V ⚠',20,100],['VBATT','VBATT ⚠','power','Battery/main supply 3.0–4.2 V ⚠',48,100],['GND','GND ⚠','power','Ground (map per datasheet ⚠)',76,100],['EP41','PADDLE (41)','power','Exposed paddle = VSS ⚠',104,100],['GPIOX','GPIO ⚠','digital','Full 40-pin map — DS70005374B ⚠',132,100]],
+      specs: [['Package', 'QFN-40 EP 5×5 mm ⚠'], ['VDDIO', '2.7/3.3/3.6 V ⚠'], ['VBATT', '3.0–4.2 V ⚠ typ varies'], ['Abs max', '−0.3…5.0 V ⚠ stress only']],
+      datasheet: { label: 'ATWINC1500B-MU datasheet DS70005374B — Microchip (PDF ⚠ mirror)', url: 'https://datasheet.octopart.com/ATWINC1500B-MU-T-Microchip-datasheet-157246283.pdf' },
+      sim: { behavior: 'none', w: 160, h: 110, controls: [], params: {} } }),
+
     C({ slug: 'laptop-legion-slim5-14', name: 'Lenovo Legion Slim 5 14 (14APH8)', cat: 'Phones & Computers', aliases: ['legion slim 5 14', 'legion slim5', '14aph8'],
       voltage: '170W slim-tip AC or USB-C PD 140W · 73.6Wh', summary: 'Lenovo 14.5in OLED gaming slim: Ryzen HS + 90-105W RTX Laptop GPU, soldered LPDDR5x, dual M.2 slots, 73.6Wh.',
       lead: 'The **Legion Slim 5 14 (14APH8, 2023)** pairs Ryzen HS CPUs (5 7640HS / 7 7840HS / 9 7940HS) with RTX 3050/4050/4060 Laptop GPUs (95-105W TGP), soldered LPDDR5x-6400 (16/32GB, no slots), 2× M.2 2280 PCIe 4.0 x4 slots and a 73.6Wh battery, behind a 14.5in 2880×1800 OLED 120Hz display.',
@@ -7090,7 +7100,7 @@
     setPos('stepper-28byj48', [[224, 57], [226, 69], [228, 81], [230, 93], [232, 105], [234, 117], [236, 128]]); // ULN2003 header centres after the art's rotate(-9) group; art=sim 264x168
     setPos('dc-motor', [[13, 23], [13, 65]]); // rear copper lugs M+ M− canonical fractions (Studio contain remap applies)
     setPos('led-5mm', [[59, 180], [91, 172]]); // lead tips on the 150x196 art canvas (anode longer); sim resized to match (was 120x95)
-    setPos('led-rgb-5mm', [[30, 176], [54, 184], [78, 176], [102, 176]]); // lead centres R C G B on the 150x196 art canvas (common lead longer: tip 184); sim resized to match (was 120x95) — was +3px off every leg
+    setPos('led-rgb-5mm', [[42, 176], [64, 184], [86, 176], [108, 176]]); // lead centres R C G B on the 150x196 art canvas (common lead longer: tip 184) — row centred on flange (was 30/54/78/102: R leg fell OUTSIDE flange at 38); sim resized to match (was 120x95)
     setPos('buzzer-active', [[28, 67], [82, 67]]); setPos('buzzer-passive', [[28, 67], [82, 67]]); // can leads fracs .25/.75
     setPos('ws2812b', [[26, 49], [123, 49], [123, 99], [26, 99]]); // side terminal pads VDD DIN GND DOUT; art=sim 148x148
     setPos('ams1117-33-module', [[25, 82], [51, 82], [77, 82], [103, 82]]); // bottom header centres (was drifting +3)
