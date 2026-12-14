@@ -4313,7 +4313,7 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
-  if (/^gpu-rtx(4070|5090)$/.test(slug)) {
+  if (/^(gpu-rtx(4070|5090)|gpu-rx7900xtx|gpu-arc-a770)$/.test(slug)) {
     const W = 300, H = 140;
     let s = `<rect x="10" y="16" width="256" height="104" rx="8" fill="#1D2129" stroke="#454C58" stroke-width="1.4"/>`;
     [70, 170].forEach((fx) => {
@@ -4528,6 +4528,19 @@ function buildHardwareCanvas(c, live = {}) {
     }
   }
 
+  if (slug === 'desktop-framework-desktop') {
+    // Framework Desktop: compact cube with vertical front slats, front-edge ports, bottom pin strip.
+    const W = 300, H = 210;
+    let s = `<rect x="58" y="22" width="184" height="132" rx="8" fill="#23262D" stroke="#4A505C" stroke-width="1.5"/>` +
+      Array.from({ length: 9 }, (_, i) => `<rect x="${74 + i * 19}" y="38" width="7" height="78" rx="3" fill="#39404C"/>`).join('') +
+      `<rect x="58" y="128" width="184" height="26" fill="#14171C"/>` +
+      `<rect x="78" y="136" width="30" height="10" rx="5" fill="#2B3038" stroke="#454C58"/><rect x="196" y="136" width="30" height="10" rx="5" fill="#2B3038" stroke="#454C58"/>` +
+      `<rect x="12" y="186" width="276" height="18" rx="3" fill="#EDEFF2" stroke="#9AA3AD"/>` +
+      [30, 70, 110, 150, 190, 230, 270].map((x) => `<line x1="${x}" y1="189" x2="${x}" y2="201" stroke="#8A94A2" stroke-width="2"/>`).join('');
+    if (!inStudio) s += `<text x="150" y="172" text-anchor="middle" fill="#39404C" font-family="sans-serif" font-size="10" font-weight="800">FRAMEWORK DESKTOP</text>`;
+    return { w: W, h: H, svg: s };
+  }
+
   if (/^laptop-/.test(slug) && !/-board$/.test(slug)) {
     // Whole laptop: open clamshell — lid/screen + keyboard deck, bottom pin strip aligned to data pins.
     const W = 300, H = 210;
@@ -4536,7 +4549,7 @@ function buildHardwareCanvas(c, live = {}) {
       `<rect x="57" y="22" width="186" height="104" rx="3" fill="${isT480 ? '#1B2A3A' : '#101820'}" stroke="#39404C"/>` +
       (isT480
         ? `<text x="72" y="48" fill="#7EA6C9" font-family="sans-serif" font-size="11" font-weight="700">ThinkPad T480</text><rect x="72" y="58" width="156" height="4" fill="#2E4A63"/><rect x="72" y="70" width="156" height="4" fill="#2E4A63"/><rect x="72" y="82" width="110" height="4" fill="#2E4A63"/>`
-        : `<text x="72" y="48" fill="#C9D2DC" font-family="sans-serif" font-size="11" font-weight="700">${/framework-16/.test(slug) ? 'Framework Laptop 16' : /framework-12/.test(slug) ? 'Framework Laptop 12' : /framework-13/.test(slug) ? 'Framework Laptop 13' : /x1-carbon/.test(slug) ? 'ThinkPad X1 Carbon G11' : /zephyrus/.test(slug) ? 'ROG Zephyrus G14' : /xps/.test(slug) ? 'XPS 13 9340' : /m4/.test(slug) ? 'MacBook Pro 14 · M4 Pro' : 'MacBook Pro 14 · M3 Pro'}</text><circle cx="200" cy="92" r="24" fill="none" stroke="#31435C" stroke-width="5"/><circle cx="200" cy="92" r="24" fill="none" stroke="#5B7CA3" stroke-width="5" stroke-dasharray="40 111"/>`) +
+        : `<text x="72" y="48" fill="#C9D2DC" font-family="sans-serif" font-size="11" font-weight="700">${/framework-16/.test(slug) ? 'Framework Laptop 16' : /framework-12/.test(slug) ? 'Framework Laptop 12' : /framework-13/.test(slug) ? 'Framework Laptop 13' : /x1-carbon/.test(slug) ? 'ThinkPad X1 Carbon G11' : /zephyrus/.test(slug) ? 'ROG Zephyrus G14' : /xps-14/.test(slug) ? 'XPS 14 9440' : /xps/.test(slug) ? 'XPS 13 9340' : /m4/.test(slug) ? 'MacBook Pro 14 · M4 Pro' : 'MacBook Pro 14 · M3 Pro'}</text><circle cx="200" cy="92" r="24" fill="none" stroke="#31435C" stroke-width="5"/><circle cx="200" cy="92" r="24" fill="none" stroke="#5B7CA3" stroke-width="5" stroke-dasharray="40 111"/>`) +
       `<polygon points="35,140 265,140 285,178 15,178" fill="#2B3038" stroke="#4A505C" stroke-width="1.3"/>` +
       Array.from({ length: 5 }, (_, r) => `<rect x="${48 + (r % 2) * 6}" y="${148 + r * 5}" width="204" height="2.6" fill="#454C58"/>`).join('') +
       `<rect x="105" y="160" width="90" height="10" rx="3" fill="#1B1F27" stroke="#3A4048"/>` +
@@ -4545,7 +4558,7 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
-  if (/^laptop-.*-board$/.test(slug)) {
+  if (/^(laptop-.*|desktop-framework-desktop)-board$/.test(slug)) {
     // Laptop mainboard: PCB with SoC, memory slots (T480) or Apple unified-memory layout, bottom pin strip.
     const W = 300, H = 220;
     const isT480 = /t480/.test(slug);
@@ -4567,7 +4580,7 @@ function buildHardwareCanvas(c, live = {}) {
         icChip(130, 146, 44, 34, 'EC', '', 3, 'qfn') + smd(60, 150, 13, 6, '#C88D48') + smd(220, 150, 13, 6, '#1C1F26');
     } else if (/xps|x1-carbon|zephyrus/.test(slug)) {
       s += `<rect x="24" y="22" width="86" height="62" rx="4" fill="#C9D2DC" stroke="#8A94A2"/><rect x="34" y="32" width="66" height="42" rx="3" fill="#39404C"/>` +
-        `<text x="67" y="58" text-anchor="middle" fill="#E8EDF2" font-family="monospace" font-size="8" font-weight="800">${/zephyrus/.test(slug) ? 'RYZEN 9' : /x1-carbon/.test(slug) ? '13TH GEN' : 'CORE ULTRA'}</text>` +
+        `<text x="67" y="58" text-anchor="middle" fill="#E8EDF2" font-family="monospace" font-size="8" font-weight="800">${/framework-desktop/.test(slug) ? 'AI MAX' : /zephyrus/.test(slug) ? 'RYZEN 9' : /x1-carbon/.test(slug) ? '13TH GEN' : 'CORE ULTRA'}</text>` +
         `<rect x="126" y="18" width="64" height="40" rx="2" fill="#14171C" stroke="#3A4048"/><rect x="198" y="18" width="64" height="40" rx="2" fill="#14171C" stroke="#3A4048"/>` +
         `<rect x="126" y="72" width="136" height="16" rx="2" fill="#2F6DB4"/>` +
         `<rect x="24" y="100" width="252" height="30" rx="3" fill="#14171C" stroke="#3A4048"/>` +
