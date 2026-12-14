@@ -5008,7 +5008,7 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
-  if (slug === 'ic-ams1117') {
+  if (slug === 'ic-ams1117' || slug === 'ic-lm1117') {
     // SOT-223 bare LDO: wide body, full-width top tab (VOUT side ⚠ TO-252 drawing only), 3 gull-wing leads
     // on the bottom edge — pin 1 GND/ADJ, 2 VOUT, 3 VIN left-to-right (top view). Lead centres = data pin x.
     const W = 150, H = 110;
@@ -5016,7 +5016,7 @@ function buildHardwareCanvas(c, live = {}) {
       `<rect x="34" y="34" width="82" height="52" rx="4" fill="url(#hw-ic)" stroke="#484E5A"/>` +
       [52, 83, 114].map((lx) => `<rect x="${lx - 4}" y="86" width="8" height="12" fill="url(#hw-metal-h)" stroke="#5C6470" stroke-width="0.5"/><rect x="${lx - 6}" y="98" width="12" height="4" rx="1" fill="url(#hw-metal-h)" stroke="#5C6470" stroke-width="0.5"/>`).join('') +
       `<circle cx="44" cy="46" r="3" fill="#24272F" stroke="#565E6C"/>` +
-      `<text x="75" y="68" text-anchor="middle" fill="#D5DBE4" font-family="monospace" font-size="11" font-weight="700">AMS1117</text>`;
+      `<text x="75" y="68" text-anchor="middle" fill="#D5DBE4" font-family="monospace" font-size="11" font-weight="700">${slug === 'ic-lm1117' ? 'LM1117' : 'AMS1117'}</text>`;
     if (!inStudio) [['ADJ', 52], ['VOUT', 83], ['VIN', 114]].forEach(([t, lx]) => { s += `<text x="${lx}" y="109" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="6" font-weight="700">${t}</text>`; });
     return { w: W, h: H, svg: s };
   }
@@ -5065,7 +5065,7 @@ function buildHardwareCanvas(c, live = {}) {
       : /ssop/.test(pkgText) ? 'soic'
       : /dsbga|qfn|dfn|lga/.test(pkgText) ? 'qfn4'
       : /vssop|sot-?23|sot-?25|sot563|sot263/.test(pkgText) ? 'soic'
-      : /soic|sop-?|esop|spdip/.test(pkgText) ? 'soic'
+      : /soic|sop-?|so8|esop|spdip/.test(pkgText) ? 'soic'
       : /pdip|dip/.test(pkgText) ? 'dip'
       : null;
     if (isBare && pkgKind && elecPins.length >= 3) {
