@@ -1043,12 +1043,7 @@ function Article({ slug, onToast }) {
   const [pinBus, setPinBus] = useState('All');
 
   useEffect(() => { setIbPhotoErr(false); setIbPhotoLoaded(false); setTipId(null); setIbMode('hardware'); setPinQ(''); setPinBus('All'); }, [slug]);
-  /* Photo speed: warm the HTTP cache on idle so the Real Photo / Compare tabs open instantly. */
-  useEffect(() => {
-    const src = photoInfo && photoInfo.src; if (!src) return;
-    if (typeof requestIdleCallback === 'function') { const h = requestIdleCallback(() => prewarmImg(src), { timeout: 1200 }); return () => cancelIdleCallback(h); }
-    const t = setTimeout(() => prewarmImg(src), 600); return () => clearTimeout(t);
-  }, [photoInfo && photoInfo.src]);
+
 
   if (!c) {
     return (
@@ -1112,6 +1107,13 @@ function Article({ slug, onToast }) {
   ];
   const preset = PRESET_BY_SLUG[c.slug] || (fam && PRESET_BY_SLUG[fam.slug]);
   const photoInfo = useCommonsImage(c.name, c.img || null);
+  /* Photo speed: warm the HTTP cache on idle so the Real Photo / Compare tabs open instantly.
+     NOTE: must stay BELOW the photoInfo declaration (deps array reads it during render). */
+  useEffect(() => {
+    const src = photoInfo && photoInfo.src; if (!src) return;
+    if (typeof requestIdleCallback === 'function') { const h = requestIdleCallback(() => prewarmImg(src), { timeout: 1200 }); return () => cancelIdleCallback(h); }
+    const t = setTimeout(() => prewarmImg(src), 600); return () => clearTimeout(t);
+  }, [photoInfo && photoInfo.src]);
 
   useEffect(() => {
     const main = document.getElementById('main'); if (!main) return;
@@ -1707,7 +1709,7 @@ export default function App() {
       if (BASE_NOSLASH && (path === BASE_NOSLASH || path.startsWith(BASE_NOSLASH + '/'))) path = path.slice(BASE_NOSLASH.length) || '/';
       e.preventDefault();
       go(path);
-      if (window.innerWidth <= 760) setSidebarOpen(false);
+      if (window.innerWidth <= 760 && document.getElementById('sidebar') && document.getElementById('sidebar').contains(a)) setSidebarOpen(false);
     };
     window.addEventListener('popstate', onPop);
     window.addEventListener('hashchange', onPop);

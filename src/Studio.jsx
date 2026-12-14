@@ -279,7 +279,41 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     try { const v = parseInt(localStorage.getItem('schemarick:parts-w') || '', 10); if (isFinite(v) && v >= 190 && v <= 460) return v; } catch (e) {}
     return 252;
   });
-  const [rightOpen, setRightOpen] = useState(true);
+  const [rightOpen, setRightOpen] = useState(() => typeof window === 'undefined' || window.innerWidth > 1080); // mobile: start closed so the canvas + bottom dock are usable on load
+  const partsSheetRef = useRef(null), rightSheetRef = useRef(null);
+  /* Mobile sheets: drag the Workbench tabs-bar to resize (up) or dismiss (down past 90px);
+     swipe the Parts header left to dismiss. Desktop widths ignore these handlers. */
+  function startSheetDrag(e) {
+    if (window.innerWidth > 1080) return;
+    const el = rightSheetRef.current; if (!el) return;
+    const sy = e.clientY; let dy = 0; const baseH = el.getBoundingClientRect().height;
+    el.style.transition = 'none';
+    const mv = (ev) => {
+      dy = ev.clientY - sy;
+      if (Math.abs(dy) < 6) return;
+      if (dy > 0) { el.style.transform = `translateY(${dy}px)`; }
+      else { const h = Math.min(window.innerHeight * 0.88, Math.max(window.innerHeight * 0.3, baseH - dy)); el.style.setProperty('--sheet-h', h + 'px'); el.style.transform = ''; }
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+      el.style.transition = '';
+      if (dy > 90) setRightOpen(false); else el.style.transform = '';
+    };
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  }
+  function startPartsDrag(e) {
+    if (window.innerWidth > 1080) return;
+    const el = partsSheetRef.current; if (!el) return;
+    const sx = e.clientX; let dx = 0;
+    el.style.transition = 'none';
+    const mv = (ev) => { dx = Math.min(0, ev.clientX - sx); if (dx < -6) el.style.transform = `translateX(${dx}px)`; };
+    const up = () => {
+      window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+      el.style.transition = '';
+      if (dx < -80) setPartsOpen(false); else el.style.transform = '';
+    };
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  }
   const [rightWidth, setRightWidth] = useState(() => {
     try { const v = parseInt(localStorage.getItem('schemarick:right-w') || '', 10); if (isFinite(v) && v >= 270 && v <= 680) return v; } catch (e) {}
     return 384;
@@ -3159,8 +3193,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       <div className="studio-workbench">
         {partsOpen && (
           <>
-            <aside className="studio-parts" style={{ width: partsWidth, flexBasis: partsWidth }} aria-label="Component Library">
-            <div className="parts-top-tabs">
+            <aside ref={partsSheetRef} className="studio-parts" style={{ width: partsWidth, flexBasis: partsWidth }} aria-label="Component Library">
+            <div className="parts-top-tabs" onPointerDown={startPartsDrag}>
               <div className="segmented parts-mode-seg" role="tablist" aria-label="Parts view">
                 <button type="button" role="tab" aria-selected={partsTab === 'lib'} className={partsTab === 'lib' ? 'active' : ''} onClick={() => setPartsTab('lib')}>Library</button>
                 <button type="button" role="tab" aria-selected={partsTab === 'bom'} className={partsTab === 'bom' ? 'active' : ''} onClick={() => setPartsTab('bom')}>In Circuit ({st.instances.length})</button>
@@ -3649,8 +3683,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         {rightOpen && (
           <>
             <div className="studio-resizer studio-resizer-right" role="separator" aria-orientation="vertical" aria-label="Resize workbench sidebar" onPointerDown={startRightResize} />
-            <aside className="studio-right" style={{ width: rightWidth, flexBasis: rightWidth }} aria-label="Studio Workbench Panel">
-              <div className="right-tabs-bar">
+            <aside ref={rightSheetRef} className="studio-right" style={{ width: rightWidth, flexBasis: rightWidth }} aria-label="Studio Workbench Panel">
+              <div className="right-tabs-bar" onPointerDown={startSheetDrag}>
+                <button type="button" className="sheet-close-m" aria-label="Close workbench panel" onClick={() => setRightOpen(false)}>✕</button>
                 <div className="segmented right-tabs" role="tablist" aria-label="Workbench tabs">
                   {[['inspect', 'sliders', 'Inspect'], ['code', 'code', 'Code'], ['serial', 'terminal', 'Serial'], ['plot', 'activity', 'Plot']].map(([id, icName, label]) => (
                     <button key={id} type="button" role="tab" aria-selected={rightTab === id} className={rightTab === id ? 'active' : ''} onClick={() => setRightTab(id)}>
