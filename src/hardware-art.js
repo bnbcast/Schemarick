@@ -4330,6 +4330,22 @@ function buildHardwareCanvas(c, live = {}) {
   }
 
   if (/^cpu-/.test(slug)) {
+    if (slug === 'cpu-intel-8086') {
+      // 8086 era DIP silhouette (package flagged unverified in-entry; drawn as the classic 40-pin DIP housing).
+      const W = 200, H = 200;
+      let s = icChip(62, 14, 76, 172, '8086', 'INTEL', 20, 'dip');
+      return { w: W, h: H, svg: s };
+    }
+    if (slug === 'cpu-pentium-iii-katmai-500') {
+      // Katmai Slot 1 SECC cartridge: tall housing with gold edge fingers along the bottom edge.
+      const W = 200, H = 200;
+      let s = `<rect x="38" y="14" width="124" height="140" rx="6" fill="#23262D" stroke="#4A505C" stroke-width="1.5"/>` +
+        `<rect x="50" y="26" width="100" height="88" rx="4" fill="#39404C" stroke="#454C58"/>` +
+        `<text x="100" y="66" text-anchor="middle" fill="#E8EDF2" font-family="sans-serif" font-size="11" font-weight="800">PENTIUM III</text>` +
+        `<text x="100" y="84" text-anchor="middle" fill="#9AA3B2" font-family="monospace" font-size="9">500 MHz · SLOT 1</text>` +
+        Array.from({ length: 12 }, (_, i) => `<rect x="${46 + i * 10}" y="154" width="6" height="18" fill="url(#hw-gold)"/>`).join('');
+      return { w: W, h: H, svg: s };
+    }
     // CPU package: substrate with gold land field peeking around the silver IHS; label from Device/Socket specs.
     const W = 200, H = 200;
     let s = pcbBoard(W, H, 'hw-pcb-blue', 10);
