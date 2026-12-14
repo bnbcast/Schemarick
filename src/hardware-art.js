@@ -3154,6 +3154,19 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
+  if (slug === 'ic-ov2640') {
+    // OV2640 bare module: small PCB, square lens housing upper-centre, 24-contact FPC socket along bottom edge.
+    const W = 200, H = 110;
+    let s = pcbBoard(W, H, 'hw-pcb-green', 6);
+    s += `<rect x="62" y="18" width="76" height="52" rx="4" fill="#17191E" stroke="#3A4048"/>` +
+      `<circle cx="100" cy="44" r="19" fill="#232833" stroke="#4A5262"/><circle cx="100" cy="44" r="11" fill="#0B0D12"/><circle cx="96" cy="40" r="3.5" fill="#5B8DD9" opacity=".8"/>` +
+      icChip(152, 24, 30, 20, '2640', '', 3, 'qfn') +
+      `<rect x="10" y="84" width="180" height="14" rx="2" fill="#E8ECF2" stroke="#9AA3B2"/>` +
+      Array.from({ length: 24 }, (_, i) => 12 + i * 8).map((lx) => `<rect x="${lx}" y="87" width="4" height="8" fill="#C9A86A"/>`).join('');
+    if (!inStudio) s += `<text x="100" y="80" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="7" font-weight="700">OV2640 · 24P FPC</text>`;
+    return { w: W, h: H, svg: s };
+  }
+
   if (slug === 'ic-xc6206') {
     // SOT-23-3: small slab, 1 top-west lead (VSS), 2 bottom leads (VOUT west, VIN east), pin-1 dot.
     const W = 120, H = 100;
