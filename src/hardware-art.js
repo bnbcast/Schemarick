@@ -4490,7 +4490,7 @@ function buildHardwareCanvas(c, live = {}) {
       `<rect x="57" y="22" width="186" height="104" rx="3" fill="${isT480 ? '#1B2A3A' : '#101820'}" stroke="#39404C"/>` +
       (isT480
         ? `<text x="72" y="48" fill="#7EA6C9" font-family="sans-serif" font-size="11" font-weight="700">ThinkPad T480</text><rect x="72" y="58" width="156" height="4" fill="#2E4A63"/><rect x="72" y="70" width="156" height="4" fill="#2E4A63"/><rect x="72" y="82" width="110" height="4" fill="#2E4A63"/>`
-        : `<text x="72" y="48" fill="#C9D2DC" font-family="sans-serif" font-size="11" font-weight="700">${/framework-16/.test(slug) ? 'Framework Laptop 16' : /framework-13/.test(slug) ? 'Framework Laptop 13' : /x1-carbon/.test(slug) ? 'ThinkPad X1 Carbon G11' : /xps/.test(slug) ? 'XPS 13 9340' : /m4/.test(slug) ? 'MacBook Pro 14 · M4 Pro' : 'MacBook Pro 14 · M3 Pro'}</text><circle cx="200" cy="92" r="24" fill="none" stroke="#31435C" stroke-width="5"/><circle cx="200" cy="92" r="24" fill="none" stroke="#5B7CA3" stroke-width="5" stroke-dasharray="40 111"/>`) +
+        : `<text x="72" y="48" fill="#C9D2DC" font-family="sans-serif" font-size="11" font-weight="700">${/framework-16/.test(slug) ? 'Framework Laptop 16' : /framework-12/.test(slug) ? 'Framework Laptop 12' : /framework-13/.test(slug) ? 'Framework Laptop 13' : /x1-carbon/.test(slug) ? 'ThinkPad X1 Carbon G11' : /xps/.test(slug) ? 'XPS 13 9340' : /m4/.test(slug) ? 'MacBook Pro 14 · M4 Pro' : 'MacBook Pro 14 · M3 Pro'}</text><circle cx="200" cy="92" r="24" fill="none" stroke="#31435C" stroke-width="5"/><circle cx="200" cy="92" r="24" fill="none" stroke="#5B7CA3" stroke-width="5" stroke-dasharray="40 111"/>`) +
       `<polygon points="35,140 265,140 285,178 15,178" fill="#2B3038" stroke="#4A505C" stroke-width="1.3"/>` +
       Array.from({ length: 5 }, (_, r) => `<rect x="${48 + (r % 2) * 6}" y="${148 + r * 5}" width="204" height="2.6" fill="#454C58"/>`).join('') +
       `<rect x="105" y="160" width="90" height="10" rx="3" fill="#1B1F27" stroke="#3A4048"/>` +
@@ -4514,7 +4514,9 @@ function buildHardwareCanvas(c, live = {}) {
     } else if (/framework/.test(slug)) {
       s += `<rect x="24" y="22" width="86" height="62" rx="4" fill="#C9D2DC" stroke="#8A94A2"/><rect x="34" y="32" width="66" height="42" rx="3" fill="#39404C"/>` +
         `<text x="67" y="58" text-anchor="middle" fill="#E8EDF2" font-family="monospace" font-size="9" font-weight="800">MAINBOARD</text>` +
-        `<rect x="126" y="18" width="150" height="16" rx="2" fill="#14171C" stroke="#3A4048"/><rect x="126" y="42" width="150" height="16" rx="2" fill="#14171C" stroke="#3A4048"/>` +
+        (/framework-12/.test(slug)
+          ? `<rect x="126" y="18" width="150" height="16" rx="2" fill="#14171C" stroke="#3A4048"/><rect x="126" y="42" width="70" height="12" rx="2" fill="#2F6DB4"/>`
+          : `<rect x="126" y="18" width="150" height="16" rx="2" fill="#14171C" stroke="#3A4048"/><rect x="126" y="42" width="150" height="16" rx="2" fill="#14171C" stroke="#3A4048"/>`) +
         `<rect x="24" y="100" width="120" height="34" rx="3" fill="#14171C" stroke="#3A4048"/><rect x="170" y="100" width="106" height="34" rx="3" fill="#14171C" stroke="#3A4048"/>` +
         icChip(130, 146, 44, 34, 'EC', '', 3, 'qfn') + smd(60, 150, 13, 6, '#C88D48') + smd(220, 150, 13, 6, '#1C1F26');
     } else if (/xps|x1-carbon/.test(slug)) {
