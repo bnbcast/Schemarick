@@ -1397,13 +1397,13 @@ function buildNetsFresh(st) {
       } else if (beh === 'sensor-distance') {
         // Power-gated for every ranging family (HC-SR04 VCC, VL53 VIN, TFmini VCC, JSN VCC): unpowered → cm null (HUD 'no echo/no return', pulseIn 0). Ultrasonic-mode cm is recomputed identically here.
         const hasPinD = (pid) => compDef(inst.slug).pins.some((p) => p.id === pid);
-        const pwD = ['VIN', 'VCC', 'VDD', '5V', '3V3'].some((p) => hasPinD(p) && powered(inst, p));
+        const pwD = ['VIN', 'VCC', 'VDD', 'AVDD', '5V', '3V3'].some((p) => hasPinD(p) && powered(inst, p)); // AVDD: bare VL53L1X rail
         inst.state.cm = pwD ? (inst.params.distanceCm != null ? inst.params.distanceCm : 85) : null;
         inst.state.powered = pwD;
       } else if (beh === 'sensor-env') {
         // Gated env state (was: no tick branch — HUD/art echoed the slider unpowered). VDD-first for DS18B20.
-        const hasPinE = (pid) => compDef(inst.slug).pins.some((p) => p.id === pid);
-        const pwE = ['VDD', 'VCC', 'VIN', '5V', '3V3'].some((p) => hasPinE(p) && powered(inst, p));
+        const pinsE = compDef(inst.slug).pins;
+        const pwE = pinsE.some((p) => (/^(VDD|VCC|VIN|5V|3V3)/.test(p.id) || /^(VDD|VCC|VIN|5V|3V3)/.test(p.name || '')) && powered(inst, p.id)); // id-or-name: numeric-id parts (BMP384 '10'=VDD) power too
         // DS18B20 parasitic power: VDD unwired but DQ pulled up (>=2.8V) with master + GND wired (see dsParasitic).
         let parasiticE = false;
         if (!pwE) {
@@ -1417,6 +1417,14 @@ function buildNetsFresh(st) {
         inst.state.tempC = (pwE || parasiticE) ? inst.params.tempC : null;
         inst.state.humidity = pwE ? inst.params.humidity : null;
         inst.state.powered = pwE || parasiticE;
+      } else if (beh === 'sensor-air') {
+        // Was dead (no branch — sliders echoed, HUD blank): gate on a real supply pin (id-or-name), expose air readings.
+        const pinsA = compDef(inst.slug).pins;
+        const pwA = pinsA.some((p) => (/^(VDD|VCC|VIN|5V|3V3)/.test(p.id) || /^(VDD|VCC|VIN|5V|3V3)/.test(p.name || '')) && powered(inst, p.id));
+        inst.state.powered = pwA;
+        inst.state.co2Ppm = pwA ? inst.params.co2Ppm : null;
+        inst.state.tvocPpb = pwA ? inst.params.tvocPpb : null;
+        inst.state.pm25 = pwA ? inst.params.pm25UgM3 : null;
       } else if (beh === 'sensor-motion') {
         inst.state.powered = powered(inst, 'VCC');
       } else if (beh === 'gps') {

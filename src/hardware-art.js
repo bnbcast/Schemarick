@@ -5015,22 +5015,23 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
-  if (slug === 'ic-tsl2591') {
-    // FN-6 dual-flat-no-leads: 3 pads per long side (SCL INT GND | SDA VDD NC), pin-1 dot.
+  if (slug === 'ic-tsl2591' || slug === 'ic-sgp30') {
+    // FN/DFN-6 dual-flat-no-leads: 3 pads per long side, pin-1 dot.
+    // TSL2591: SCL INT GND | SDA VDD NC. SGP30: VDD VSS SDA | SCL VDDH R.
     const W = 96, H = 80;
     let s = `<rect x="30" y="18" width="36" height="44" rx="3" fill="url(#hw-ic)" stroke="#484E5A"/>` +
       [26, 40, 54].map((cy) => `<rect x="22" y="${cy - 4}" width="8" height="8" fill="url(#hw-metal-h)" stroke="#5C6470" stroke-width="0.5"/><rect x="66" y="${cy - 4}" width="8" height="8" fill="url(#hw-metal-h)" stroke="#5C6470" stroke-width="0.5"/>`).join('') +
       `<circle cx="36" cy="25" r="2.4" fill="#9AA3B2"/>` +
-      (inStudio ? '' : `<text x="48" y="44" text-anchor="middle" fill="#D5DBE4" font-family="monospace" font-size="6.5" font-weight="700">TSL2591</text>`);
+      (inStudio ? '' : `<text x="48" y="44" text-anchor="middle" fill="#D5DBE4" font-family="monospace" font-size="6.5" font-weight="700">${slug === 'ic-sgp30' ? 'SGP30' : 'TSL2591'}</text>`);
     return { w: W, h: H, svg: s };
   }
 
-  if (slug === 'ic-st7796s' || slug === 'ic-pcd8544' || slug === 'ic-ssd1680' || slug === 'ic-ssd1306' || slug === 'ic-ili9341') {
+  if (slug === 'ic-st7796s' || slug === 'ic-pcd8544' || slug === 'ic-ssd1680' || slug === 'ic-ssd1306' || slug === 'ic-ili9341' || slug === 'ic-gc9a01') {
     // COG bare driver dies: long thin silicon strip with gold bump rows along both long edges + tray pads row.
     const isPcd = slug === 'ic-pcd8544';
-    const dieName = slug === 'ic-ssd1680' ? 'SSD1680' : slug === 'ic-ssd1306' ? 'SSD1306' : slug === 'ic-ili9341' ? 'ILI9341' : isPcd ? 'PCD8544' : 'ST7796S';
+    const dieName = slug === 'ic-ssd1680' ? 'SSD1680' : slug === 'ic-ssd1306' ? 'SSD1306' : slug === 'ic-ili9341' ? 'ILI9341' : slug === 'ic-gc9a01' ? 'GC9A01A' : isPcd ? 'PCD8544' : 'ST7796S';
     const W = 200, H = isPcd ? 100 : 110, dieY = 34, dieH = isPcd ? 22 : 28;
-    const pinMap = { 'ic-ssd1680': [[44, 'VCI'], [60, 'VDD'], [76, 'SCL'], [92, 'SDA'], [108, 'CS#'], [124, 'D/C#'], [140, 'RES#'], [156, 'BUSY'], [172, 'TSDA'], [188, 'TSCL']], 'ic-ssd1306': [[52, 'VDD'], [68, 'VCC'], [84, 'VSS'], [100, 'SCLK'], [116, 'SDIN'], [132, 'CS#'], [148, 'D/C#'], [164, 'RES#']], 'ic-ili9341': [[52, 'VDDI'], [68, 'VCI'], [84, 'SCL'], [100, 'SDA'], [116, 'SDO'], [132, 'CSX'], [148, 'D/CX'], [164, 'RESX']] };
+    const pinMap = { 'ic-ssd1680': [[44, 'VCI'], [60, 'VDD'], [76, 'SCL'], [92, 'SDA'], [108, 'CS#'], [124, 'D/C#'], [140, 'RES#'], [156, 'BUSY'], [172, 'TSDA'], [188, 'TSCL']], 'ic-ssd1306': [[52, 'VDD'], [68, 'VCC'], [84, 'VSS'], [100, 'SCLK'], [116, 'SDIN'], [132, 'CS#'], [148, 'D/C#'], [164, 'RES#']], 'ic-ili9341': [[52, 'VDDI'], [68, 'VCI'], [84, 'SCL'], [100, 'SDA'], [116, 'SDO'], [132, 'CSX'], [148, 'D/CX'], [164, 'RESX']], 'ic-gc9a01': [[52, 'IOVCC'], [68, 'VCI'], [84, 'SCL'], [100, 'SDA'], [116, 'SDO'], [132, 'CSX'], [148, 'DCX'], [164, 'RESX']] };
     const pm = pinMap[slug];
     const pinXs = pm ? pm.map((q) => q[0]) : isPcd ? [52, 68, 84, 100, 116, 132, 148, 164, 180] : [52, 68, 84, 100, 116, 132, 148, 164];
     const pinLbl = pm ? pm.map((q) => q[1]) : isPcd ? ['VSS', 'VDD', 'VLCD', 'SCLK', 'SDIN', 'D/C', 'SCE', 'RES', 'OSC'] : ['VDDI', 'VDD', 'VDDA', 'SCL', 'SDA', 'SDO', 'CSX', 'DCX'];
@@ -5058,7 +5059,7 @@ function buildHardwareCanvas(c, live = {}) {
       : /ssop/.test(pkgText) ? 'soic'
       : /dsbga|qfn|dfn|lga/.test(pkgText) ? 'qfn4'
       : /vssop|sot-?23|sot-?25|sot563|sot263/.test(pkgText) ? 'soic'
-      : /soic|spdip/.test(pkgText) ? 'soic'
+      : /soic|sop-?|esop|spdip/.test(pkgText) ? 'soic'
       : /pdip|dip/.test(pkgText) ? 'dip'
       : null;
     if (isBare && pkgKind && elecPins.length >= 3) {

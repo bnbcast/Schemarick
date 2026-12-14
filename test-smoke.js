@@ -144,10 +144,13 @@ t('wave90: VEML7700 datasheet pins/supply + MPU6050 8-pin header + new bare-die/
   assert.ok(!v.voltage.startsWith('1.8'), 'veml voltage ' + v.voltage);
   const m = D.CORE.find((x) => x.slug === 'mpu6050');
   assert.deepEqual(m.pins.map((p) => p.id), ['VCC', 'GND', 'SCL', 'SDA', 'XDA', 'XCL', 'AD0', 'INT']);
-  ['ic-tsl2591', 'ic-ams1117', 'esp-01s', 'wemos-d1-mini', 'lcd-20x4-i2c', 'ic-st7796s', 'ic-pcd8544', 'ic-ssd1680', 'ic-ssd1306', 'ic-ili9341', 'esp32-devkitc'].forEach((s) => {
+  ['ic-tsl2591', 'ic-ams1117', 'esp-01s', 'wemos-d1-mini', 'lcd-20x4-i2c', 'ic-st7796s', 'ic-pcd8544', 'ic-ssd1680', 'ic-ssd1306', 'ic-ili9341', 'esp32-devkitc', 'ic-bmp280', 'ic-sgp30', 'ili9488-tft', 'ic-bme680', 'ic-scd41', 'ic-stm32f103c8', 'ic-tp4056', 'ic-gc9a01', 'ic-vl53l1x'].forEach((s) => {
     const e = D.CORE.find((x) => x.slug === s);
     assert.ok(e, s); assert.ok(e.pins.length >= 3 && e.specs.length >= 3, s);
   });
+  assert.equal(D.CORE.find((x) => x.slug === 'ic-sgp30').sim.behavior, 'sensor-air');
+  assert.ok(D.CORE.find((x) => x.slug === 'ic-vl53l1x').pins.some((p) => p.id === 'AVDD'));
+  assert.ok(D.CORE.find((x) => x.slug === 'ic-stm32f103c8').pins.find((p) => p.id === 'PA11').name.includes('32'));
 });
 
 /* --- Sketch interpreter (src/sketch.js) --- */
