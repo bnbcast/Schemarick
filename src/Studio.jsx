@@ -399,6 +399,14 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [toolMode, setToolMode] = useState('select'); // 'select' | 'pan' | 'hole'
   const [fileMenuOpen, setFileMenuOpen] = useState(false);
+  const PROJECTS_KEY = 'schemarick:projects:v1'; // Phase 1 local projects index (named saves, no server)
+  const [projectsOpen, setProjectsOpen] = useState(false);
+  const [projects, setProjects] = useState(() => loadProjectsIndex());
+  const [projName, setProjName] = useState('');
+  const [projRename, setProjRename] = useState(null);
+  const [projRenameText, setProjRenameText] = useState('');
+  const [projArmDelete, setProjArmDelete] = useState(null);
+  const [shareCodeText, setShareCodeText] = useState('');
   const [zoomMenuOpen, setZoomMenuOpen] = useState(false);
   const [ctxMenu, setCtxMenu] = useState(null);
   const [plotPaused, setPlotPaused] = useState(false);
@@ -958,6 +966,80 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     });
     return out;
   }
+  /* ---------- Phase 1 sharing: compressed share codes/links (no server, no login) ----------
+     S1.<base64url(gzip(JSON))> when CompressionStream exists, else S0.<base64url(raw UTF-8 JSON)>.
+     Decoder also accepts legacy plain ?s= links (raw base64url JSON, no prefix). */
+  function b64urlEncodeBytes(bytes) { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function b64urlDecodeBytes(str) { const b64 = String(str).replace(/-/g, '+').replace(/_/g, '/'); const bin = atob(b64 + '='.repeat((4 - b64.length % 4) % 4)); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }
+  async function encodeShareCode(payload) {
+    const bytes = new TextEncoder().encode(JSON.stringify(payload));
+    try {
+      if (typeof CompressionStream !== 'undefined') {
+        const buf = await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+        return 'S1.' + b64urlEncodeBytes(new Uint8Array(buf));
+      }
+    } catch (e) {}
+    return 'S0.' + b64urlEncodeBytes(bytes);
+  }
+  async function decodeShareCode(code) {
+    const c = String(code || '').trim().replace(/\s+/g, '');
+    let gz = false, body = c;
+    if (c.startsWith('S1.')) { gz = true; body = c.slice(3); }
+    else if (c.startsWith('S0.')) { body = c.slice(3); }
+    const bytes = b64urlDecodeBytes(body);
+    if (gz) {
+      const buf = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+      return JSON.parse(new TextDecoder().decode(buf));
+    }
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+  async function copyShareLink() {
+    try {
+      const code = await encodeShareCode(serializeCircuit());
+      const url = location.origin + BASE_NOSLASH + '/studio?s=' + code;
+      if (navigator.clipboard) { await navigator.clipboard.writeText(url); onToast(url.length > 1800 ? 'Share link copied (long — use Share Code or Export JSON for very large circuits).' : 'Share link copied!'); }
+      else onToast('Share link: ' + url.slice(0, 60) + '…');
+    } catch (e) { onToast('Could not create share link.'); }
+  }
+  async function copyShareCodeCurrent() {
+    try {
+      const code = await encodeShareCode(serializeCircuit());
+      if (navigator.clipboard) { await navigator.clipboard.writeText(code); onToast('Share code copied (' + code.length + ' chars).'); }
+      else { setShareCodeText(code); setProjectsOpen(true); onToast('Share code ready below.'); }
+    } catch (e) { onToast('Could not encode share code.'); }
+  }
+  async function importShareCode() {
+    try {
+      const data = await decodeShareCode(shareCodeText);
+      if (loadCircuitData(data, 'share code')) { setProjectsOpen(false); onToast('Shared circuit loaded.'); }
+    } catch (e) { onToast('That share code could not be decoded.'); }
+  }
+
+  /* ---------- Phase 1 local Projects panel (named saves in localStorage; no account/server) ---------- */
+  function loadProjectsIndex() { try { const v = JSON.parse(localStorage.getItem(PROJECTS_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+  function saveProjectsIndex(list) { try { localStorage.setItem(PROJECTS_KEY, JSON.stringify(list)); return true; } catch (e) { onToast('Storage full — delete a saved project or export JSON.'); return false; } }
+  function saveNamedProject(name) {
+    const payload = serializeCircuit();
+    const json = JSON.stringify(payload);
+    if (json.length > 400000) { onToast('Circuit too large for a named save (>400 KB) — use Export JSON instead.'); return false; }
+    const nm = String(name || '').trim() || 'Untitled circuit';
+    const list = loadProjectsIndex();
+    list.unshift({ id: 'p' + Date.now().toString(36), name: nm.slice(0, 60), ts: Date.now(), count: payload.instances.length, json });
+    const trimmed = list.slice(0, 20);
+    if (!saveProjectsIndex(trimmed)) return false;
+    setProjects(trimmed); onToast('Saved “' + nm.slice(0, 60) + '” locally.'); return true;
+  }
+  function openProject(pr) { try { if (loadCircuitData(JSON.parse(pr.json), 'project “' + pr.name + '”')) { setProjectsOpen(false); onToast('Opened “' + pr.name + '”.'); } } catch (e) { onToast('Saved project is damaged.'); } }
+  function duplicateProject(pr) { const list = loadProjectsIndex(); list.unshift({ id: 'p' + Date.now().toString(36), name: (pr.name + ' copy').slice(0, 60), ts: Date.now(), count: pr.count, json: pr.json }); const tr = list.slice(0, 20); if (saveProjectsIndex(tr)) { setProjects(tr); onToast('Duplicated.'); } }
+  function renameProject(id, name) { const nm = String(name || '').trim(); if (!nm) return; const list = loadProjectsIndex().map((x) => x.id === id ? Object.assign({}, x, { name: nm.slice(0, 60) }) : x); if (saveProjectsIndex(list)) { setProjects(list); setProjRename(null); } }
+  function deleteProject(pr) {
+    if (projArmDelete !== pr.id) { setProjArmDelete(pr.id); setTimeout(() => setProjArmDelete(null), 3000); return; }
+    const list = loadProjectsIndex().filter((x) => x.id !== pr.id);
+    saveProjectsIndex(list); setProjects(list); setProjArmDelete(null); onToast('Deleted “' + pr.name + '”.');
+  }
+  function exportProject(pr) { download(pr.name.replace(/[^A-Za-z0-9-_]+/g, '-') + '.schemarick.json', pr.json, 'application/json'); }
+  async function copyProjectCode(pr) { try { const code = await encodeShareCode(JSON.parse(pr.json)); if (navigator.clipboard) { await navigator.clipboard.writeText(code); onToast('Share code for “' + pr.name + '” copied.'); } } catch (e) { onToast('Could not encode share code.'); } }
+
   function serializeCircuit() {
     const st = S.current;
     const files = projectFiles();
@@ -2261,12 +2343,18 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   /* ---------- init ---------- */
   useEffect(() => {
     mountedRef.current = true;
+    let autoTimer = null;
+    (async () => {
     let ok = false;
-    if (shareState) {
+    const hashM = /#p=([A-Za-z0-9._-]+)/.exec(location.hash || '');
+    const shareCode = (hashM && hashM[1]) || shareState;
+    if (shareCode) {
       try {
-        const json = decodeURIComponent(escape(atob(shareState.replace(/-/g, '+').replace(/_/g, '/'))));
-        ok = loadCircuitData(JSON.parse(json), 'shared link');
-        if (ok) onToast('Shared circuit loaded.');
+        const data = (shareCode.startsWith('S1.') || shareCode.startsWith('S0.'))
+          ? await decodeShareCode(shareCode)
+          : JSON.parse(decodeURIComponent(escape(atob(shareCode.replace(/-/g, '+').replace(/_/g, '/')))));
+        ok = loadCircuitData(data, 'shared link');
+        if (ok) { onToast('Shared circuit loaded.'); if (hashM) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} } }
       } catch (e) { onToast('Could not decode shared circuit link.'); }
     }
     if (!ok && presetId) {
@@ -2291,12 +2379,13 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       } catch (e) {}
     }
     if (!ok) loadPreset(D.PRESETS[0]);
+    if (!mountedRef.current) return;
     tick(false);
     applyCam();
-    let autoTimer = null;
     if (presetId && !tutor && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       autoTimer = setTimeout(() => { if (mountedRef.current) startSim(); }, 350);
     }
+    })();
     return () => { mountedRef.current = false; cancelCamAnim(); if (camIdleTimerRef.current) clearTimeout(camIdleTimerRef.current); if (autoTimer) clearTimeout(autoTimer); stopSim(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -3525,6 +3614,51 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             }} />
         </div>
       </div>
+      {projectsOpen && (
+        <div className="lib-view-overlay" onClick={() => setProjectsOpen(false)}>
+          <div className="nf-card proj-card" role="dialog" aria-modal="true" aria-label="Saved projects" onClick={(e) => e.stopPropagation()}>
+            <div className="lib-view-head">
+              <div><div className="lib-view-title">Projects (this browser)</div><div className="lib-view-sub">Saved locally — no account, no server. Export JSON or copy a share code to send a circuit anywhere; anyone can load it from the link/code.</div></div>
+              <button type="button" className="btn btn-sm" onClick={() => setProjectsOpen(false)}>Close</button>
+            </div>
+            <div className="nf-body">
+              <label htmlFor="proj-name">Save current circuit</label>
+              <div className="proj-save-row">
+                <input id="proj-name" className="txt-in nf-input" type="text" placeholder="e.g. Blink + DHT22 logger" value={projName} maxLength={60}
+                  onChange={(e) => setProjName(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (saveNamedProject(projName)) setProjName(''); } }} />
+                <button type="button" className="btn btn-sm btn-primary" onClick={() => { if (saveNamedProject(projName)) setProjName(''); }}>Save</button>
+              </div>
+              {projects.length === 0 && <div className="small muted">No saved projects yet — your work also autosaves locally as you edit.</div>}
+              <div className="proj-list">
+                {projects.map((pr) => (
+                  <div key={pr.id} className="proj-row">
+                    {projRename === pr.id ? (
+                      <span className="proj-rename"><input className="txt-in nf-input" value={projRenameText} maxLength={60} autoFocus onChange={(e) => setProjRenameText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') renameProject(pr.id, projRenameText); if (e.key === 'Escape') setProjRename(null); }} /><button type="button" className="btn btn-sm btn-primary" onClick={() => renameProject(pr.id, projRenameText)}>Save</button><button type="button" className="btn btn-sm" onClick={() => setProjRename(null)}>Cancel</button></span>
+                    ) : (
+                      <><span className="proj-name" title={pr.name}>{pr.name}<span className="small muted"> · {new Date(pr.ts).toLocaleDateString()} · {pr.count} parts</span></span>
+                      <span className="proj-actions">
+                        <button type="button" className="btn btn-sm" onClick={() => openProject(pr)}>Open</button>
+                        <button type="button" className="btn btn-sm" onClick={() => { setProjRename(pr.id); setProjRenameText(pr.name); }}>Rename</button>
+                        <button type="button" className="btn btn-sm" onClick={() => duplicateProject(pr)}>Duplicate</button>
+                        <button type="button" className="btn btn-sm" onClick={() => exportProject(pr)}>JSON</button>
+                        <button type="button" className="btn btn-sm" onClick={() => copyProjectCode(pr)}>Code</button>
+                        <button type="button" className={'btn btn-sm' + (projArmDelete === pr.id ? ' btn-danger' : '')} onClick={() => deleteProject(pr)}>{projArmDelete === pr.id ? 'Confirm?' : 'Delete'}</button>
+                      </span></>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <label htmlFor="proj-code">Import from share code</label>
+              <textarea id="proj-code" className="txt-in mono proj-code-in" rows={3} placeholder="Paste an S1.… share code here" value={shareCodeText} onChange={(e) => setShareCodeText(e.target.value)} spellCheck={false} />
+              <div className="nf-foot" style={{ padding: '2px 0 8px' }}>
+                <button type="button" className="btn btn-sm" onClick={() => copyShareCodeCurrent()}>Copy current share code</button>
+                <button type="button" className="btn btn-sm btn-primary" onClick={() => importShareCode()}>Load code</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
       {newFileOpen && (
         <div className="lib-view-overlay" onClick={() => setNewFileOpen(false)}>
           <div className="nf-card" role="dialog" aria-modal="true" aria-label="New project file" onClick={(e) => e.stopPropagation()}>
@@ -3721,14 +3855,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 <button role="menuitem" onClick={() => { setFileMenuOpen(false); const payload = serializeCircuit(); download('schemarick-circuit.json', JSON.stringify(payload, null, 2), 'application/json'); onToast('Exported JSON (' + payload.instances.length + ' parts)'); }}><Icon name="download" size={13} /> Export Circuit JSON</button>
                 <button role="menuitem" onClick={() => { setFileMenuOpen(false); if (fileInputRef.current) fileInputRef.current.click(); }}><Icon name="upload" size={13} /> Import Circuit JSON…</button>
                 <button role="menuitem" onClick={() => { setFileMenuOpen(false); exportSvgSnapshot(); }}><Icon name="file" size={13} /> Export SVG Snapshot</button>
-                <button role="menuitem" onClick={() => {
-                  setFileMenuOpen(false);
-                  const payload = serializeCircuit();
-                  const json = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
-                  const enc = json.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-                  const url = location.origin + BASE_NOSLASH + '/studio?s=' + enc;
-                  if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => onToast('Share link copied!'), () => onToast('Link ready in address bar.'));
-                }}><Icon name="share" size={13} /> Copy Share Link</button>
+                <button role="menuitem" onClick={() => { setFileMenuOpen(false); copyShareLink(); }}><Icon name="share" size={13} /> Copy Share Link</button>
+                <button role="menuitem" onClick={() => { setFileMenuOpen(false); copyShareCodeCurrent(); }}><Icon name="copy" size={13} /> Copy Share Code</button>
+                <button role="menuitem" onClick={() => { setFileMenuOpen(false); setProjects(loadProjectsIndex()); setProjectsOpen(true); }}><Icon name="file" size={13} /> Projects…</button>
                 <button role="menuitem" onClick={() => {
                   setFileMenuOpen(false);
                   const rows = [['Ref', 'Type', 'Value', 'Family'].join(',')];
