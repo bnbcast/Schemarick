@@ -5989,6 +5989,16 @@
       datasheet: { label: 'SY8089 AN Rev 0.9A — Silergy (Octopart-hosted ⚠)', url: 'https://datasheet.octopart.com/SY8089AAC-Silergy-datasheet-180773015.pdf' },
       sim: { behavior: 'none', w: 120, h: 100, controls: [], params: {} } }),
 
+    C({ slug: 'ic-fs8205a', name: 'Fortune FS8205A Dual MOSFET (TSSOP-8)', cat: 'Passive Components', aliases: ['fs8205a', 'fs8205', 'dual mosfet protection'],
+      voltage: 'VDS 20V ⚠ · ID 6A ⚠', summary: 'Bare FS8205A dual N-MOSFET: TSSOP-8 pins D12·S1·S1·G1 / G2·S2·S2·D12 (diagram OCR ⚠) — 20 V/6 A on 1in² copper ⚠, RDS(on) 28 mΩ max (Rev 1.5).',
+      lead: 'The **FS8205A** (Fortune Semiconductor Rev. 1.5) is a dual N-channel enhancement-mode power MOSFET in TSSOP-8 for Li-ion battery management: pins 1 D12, 2 S1, 3 S1, 4 G1, 5 G2, 6 S2, 7 S2, 8 D12 ⚠ (diagram labels reconstructed by OCR — “D12” as common/tied D1·D2 is inference ⚠, pin 8 position by sequence).',
+      how: 'Ratings as printed (§5 Absolute Maximum): VDS 20 V, VGS ±12 V, ID 6 A @TA=25 °C / 5 A @70 °C ⚠ (footnote 3: on a 1 in² copper pad of FR4 — not unconditional), IDM 25 A pulsed ⚠, PD 1 W @25 °C derate 0.008 W/°C ⚠. Electricals (§7): BVDSS 20 V; RDS(on) 28 mΩ max @VGS=4.5 V/ID=4 A (37 mΩ @2.5 V/3 A) ⚠ — Rev. 1.2 printed 25/35 mΩ (revision drift ⚠ verify against your lot). VGS(th) 0.45–1.2 V ⚠. ⚠ Package dimension drawing is image-only — dimensions unverified. Behaviour none (protection-pair part; BMS boards live in bms-2s-protection).',
+      wiringNote: 'S1/S1 (pins 2/3) and S2/S2 (6/7) are duplicated source pins — tie both ⚠ per diagram. D12 (pins 1/8) tied-drain reading is inference ⚠.',
+      pins: [['D12','D12 (1)','power','Common drain ⚠ (diagram label)',26,26],['S1','S1 (2)','power','Source 1 (dup)',26,40],['S1B','S1 (3)','power','Source 1 (dup)',26,54],['G1','G1 (4)','digital','Gate 1',26,68],['G2','G2 (5)','digital','Gate 2',94,68],['S2','S2 (6)','power','Source 2 (dup)',94,54],['S2B','S2 (7)','power','Source 2 (dup)',94,40],['D12B','D12 (8)','power','Common drain ⚠ (by sequence)',94,26]],
+      specs: [['Package', 'TSSOP-8 ⚠ (3000/reel)'], ['VDS', '20 V ⚠'], ['ID', '6A@25°C ⚠ 1in² Cu'], ['RDS(on)', '28 mΩ max @4.5V ⚠ Rev1.5']],
+      datasheet: { label: 'FS8205A datasheet Rev 1.5 — Fortune (PDF ⚠ diagram OCR)', url: 'https://datasheet.datasheetarchive.com/originals/library/Datasheets-ISS7/DSAIH000130673.pdf' },
+      sim: { behavior: 'none', w: 120, h: 100, controls: [], params: {} } }),
+
     C({ slug: 'laptop-legion-slim5-14', name: 'Lenovo Legion Slim 5 14 (14APH8)', cat: 'Phones & Computers', aliases: ['legion slim 5 14', 'legion slim5', '14aph8'],
       voltage: '170W slim-tip AC or USB-C PD 140W · 73.6Wh', summary: 'Lenovo 14.5in OLED gaming slim: Ryzen HS + 90-105W RTX Laptop GPU, soldered LPDDR5x, dual M.2 slots, 73.6Wh.',
       lead: 'The **Legion Slim 5 14 (14APH8, 2023)** pairs Ryzen HS CPUs (5 7640HS / 7 7840HS / 9 7940HS) with RTX 3050/4050/4060 Laptop GPUs (95-105W TGP), soldered LPDDR5x-6400 (16/32GB, no slots), 2× M.2 2280 PCIe 4.0 x4 slots and a 73.6Wh battery, behind a 14.5in 2880×1800 OLED 120Hz display.',
