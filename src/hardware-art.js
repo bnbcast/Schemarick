@@ -3102,7 +3102,7 @@ function buildHardwareCanvas(c, live = {}) {
   }
 
   // All DIP / SOIC / TSSOP ICs (NE555, LM358, LM393, 24C02, 74HC595, 74HC165, L293D, MCP23017, Logic ICs, Op-Amps, Comparators, bare ATmega328P)
-  if (/^(ne555|tlc555|uln2003|uln2803|attiny85|lm358|lm393|24c02|sn74hc595|74hc165|l293d|mcp23017|mcp3008|logic-ic-|opamp-|comparator-|board-atmega328p)/.test(slug) || /l293d/.test(slug)) { // generated actuator-module-l293d-* variants inherit the DIP-16 art, not the generic fallback
+  if (/^(ne555|tlc555|uln2003|uln2803|attiny85|pcf8574a|pcf8574|max232|lm358|lm393|24c02|sn74hc595|74hc165|l293d|mcp23017|mcp3008|logic-ic-|opamp-|comparator-|board-atmega328p)/.test(slug) || /l293d/.test(slug)) { // generated actuator-module-l293d-* variants inherit the DIP-16 art, not the generic fallback
     const nPins = /lm324|lm339/.test(slug) ? 14 : Math.max(8, (c.pins || []).length || 8); // CU31 P0-3: quads are DIP-14
     const side = Math.ceil(nPins / 2);
     const pkgHead = String(pkg || '').split('/')[0].trim(); // CU31 P0-1: "DIP-8 / SOIC-8" must not read as SOIC
@@ -3114,6 +3114,27 @@ function buildHardwareCanvas(c, live = {}) {
     if (live.showReadout && st.freq) sub = st.freq.toFixed(2) + ' Hz';
     const icW = isTssop ? 56 : isSoic ? 62 : (side <= 4 ? 84 : side <= 7 ? 56 : side <= 10 ? 48 : 40);
     const s = icChip((W - icW) / 2, 12, icW, H - 24, dev, sub, side, isTssop ? 'tssop' : isSoic ? 'soic' : 'dip');
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'max17048') {
+    // MAX17048 TDFN-8 fuel gauge: 4 pads per side (pins 1-4 west top-down, 5-8 east bottom-up), exposed pad centre.
+    const W = 160, H = 120;
+    let s = `<rect x="44" y="22" width="72" height="76" rx="4" fill="#14171C" stroke="#3A4048" stroke-width="1.3"/>` +
+      `<circle cx="56" cy="34" r="3" fill="#C8CFD9"/>` +
+      [38, 54, 70, 86].map((y) => `<rect x="38" y="${y - 4}" width="7" height="8" fill="url(#hw-gold)"/><rect x="115" y="${y - 4}" width="7" height="8" fill="url(#hw-gold)"/>`).join('') +
+      `<rect x="72" y="54" width="16" height="12" fill="url(#hw-metal-h)"/>`;
+    if (!inStudio) s += `<text x="80" y="46" text-anchor="middle" fill="#E8EDF2" font-family="sans-serif" font-size="9" font-weight="800">MAX17048</text>`;
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'dw01a') {
+    // DW01A SOT-23-6 protection IC: 3 legs per side (1-3 west top-down, 4-6 east bottom-up), pin-1 dot.
+    const W = 150, H = 110;
+    let s = `<rect x="45" y="28" width="60" height="54" rx="4" fill="#14171C" stroke="#3A4048" stroke-width="1.3"/>` +
+      `<circle cx="55" cy="38" r="3" fill="#C8CFD9"/>` +
+      [38, 55, 72].map((y) => `<rect x="37" y="${y - 3}" width="9" height="6" fill="url(#hw-metal-h)"/><rect x="104" y="${y - 3}" width="9" height="6" fill="url(#hw-metal-h)"/>`).join('');
+    if (!inStudio) s += `<text x="75" y="59" text-anchor="middle" fill="#E8EDF2" font-family="sans-serif" font-size="10" font-weight="800">DW01A</text>`;
     return { w: W, h: H, svg: s };
   }
 
@@ -4268,12 +4289,12 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
-  if (slug === 'sata-ssd-25') {
+  if (/^(sata-ssd-25|ssd-870-evo-1tb|wd-blue-2tb-hdd)$/.test(slug)) {
     const W = 220, H = 190;
     let s = `<rect x="8" y="8" width="204" height="174" rx="8" fill="url(#hw-metal-h)" stroke="#7C8894" stroke-width="1.4"/>` +
       `<rect x="20" y="44" width="180" height="52" rx="4" fill="#E8ECF2"/>` +
-      `<text x="110" y="66" text-anchor="middle" fill="#1B2129" font-family="sans-serif" font-size="15" font-weight="800">SATA SSD</text>` +
-      `<text x="110" y="84" text-anchor="middle" fill="#57606C" font-family="monospace" font-size="8">2.5-INCH · 6GB/S</text>` +
+      `<text x="110" y="66" text-anchor="middle" fill="#1B2129" font-family="sans-serif" font-size="15" font-weight="800">${slug === 'wd-blue-2tb-hdd' ? 'WD BLUE' : slug === 'ssd-870-evo-1tb' ? '870 EVO' : 'SATA SSD'}</text>` +
+      `<text x="110" y="84" text-anchor="middle" fill="#57606C" font-family="monospace" font-size="8">${slug === 'wd-blue-2tb-hdd' ? '2TB · CMR · 3.5-INCH' : slug === 'ssd-870-evo-1tb' ? '1TB · SATA III' : '2.5-INCH · 6GB/S'}</text>` +
       `<rect x="2" y="14" width="18" height="112" rx="2" fill="#14171C"/><rect x="2" y="128" width="18" height="64" rx="2" fill="#14171C"/>`;
     for (let i = 0; i < 7; i++) s += `<rect x="4" y="${18 + i * 16}" width="14" height="7" fill="url(#hw-gold)"/>`;
     for (let i = 0; i < 4; i++) s += `<rect x="4" y="${132 + i * 16}" width="14" height="7" fill="url(#hw-gold)"/>`;
