@@ -3835,7 +3835,7 @@ function buildHardwareCanvas(c, live = {}) {
         // Card slot = thin DARK opening across the TOP short edge; gold contact row just inside it
         `<rect x="28" y="13" width="104" height="7" rx="2" fill="#101216"/>` +
         [0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<rect x="${38 + i * 11}" y="23" width="5" height="10" fill="url(#hw-gold)"/>`).join('') +
-        (!inStudio ? ['GND', 'VCC', 'CS', 'SCK', 'MOSI', 'MISO'].map((t, i) => `<text x="${40 + i * 16}" y="${H - 20}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="700">${t}</text>`).join('') : '') +
+        (!inStudio ? ['GND', 'VCC', 'MISO', 'MOSI', 'SCK', 'CS'].map((t, i) => `<text x="${40 + i * 16}" y="${H - 20}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="700">${t}</text>`).join('') : '') +
         icChip(36, 122, 42, 24, 'LVC125', '', 6, 'soic') +
         `<rect x="96" y="124" width="26" height="18" rx="2" fill="url(#hw-ic)"/><text x="109" y="135" text-anchor="middle" fill="#AEB6C4" font-family="monospace" font-size="6">1117</text>` +
         hdr(32, H - 14, 6, 16, false, 'male');
