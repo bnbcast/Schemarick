@@ -127,7 +127,7 @@ function subcatOf(c) {
     if (/core i[3579]|ryzen|athlon|pentium|\bcpu\b|processor/.test(s)) return 'CPUs & processors';
     if (/laptop|thinkpad|macbook|framework|xps|notebook/.test(s)) return 'Laptops & laptop boards';
     if (/phone|iphone|galaxy|nokia|pixel|razr|motorola|logic board/.test(s)) return 'Phones & logic boards';
-    if (/usb-c|hdmi|displayport|lightning|connector|\bport\b/.test(s)) return 'Ports & connectors';
+    if (/usb-c|hdmi|displayport|lightning|connector|socket|jack|\bport\b/.test(s)) return 'Ports & connectors';
     if (/fan|cooler|heatsink/.test(s)) return 'Cooling';
     return 'Phones & computers';
   }

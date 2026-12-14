@@ -4339,6 +4339,107 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
+  if (/-port$|-receptacle$|-socket$|-connector$|-jack$/.test(slug)) {
+    // Ports & connectors: recognisable shell per family + grouped pin strip/ticks aligned to data pin coords.
+    const tick = (xs, y1, y2) => xs.map((x) => `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="#8A94A2" stroke-width="2"/>`).join('');
+    const lbl = (t, x, y) => (!inStudio ? `<text x="${x}" y="${y}" text-anchor="middle" fill="#39404C" font-family="sans-serif" font-size="9" font-weight="800">${t}</text>` : '');
+    if (slug === 'usb-c-receptacle') {
+      const W = 200, H = 110;
+      let s = `<rect x="30" y="24" width="140" height="42" rx="21" fill="url(#hw-metal-h)" stroke="#7C8894" stroke-width="1.5"/>` +
+        `<rect x="38" y="32" width="124" height="26" rx="13" fill="#14171C"/>` +
+        `<rect x="76" y="40" width="48" height="10" rx="5" fill="#2B3038" stroke="#454C58"/>` +
+        [0, 1, 2, 3].map((i) => `<rect x="${82 + i * 10}" y="44" width="5" height="3" fill="url(#hw-gold)"/>`).join('') +
+        `<rect x="14" y="90" width="172" height="18" rx="3" fill="#EDEFF2" stroke="#9AA3AD"/>` +
+        tick([24, 44, 64, 84, 104, 124, 144, 164, 184], 93, 105) + lbl('USB-C · 24-PIN', 100, 16);
+      return { w: W, h: H, svg: s };
+    }
+    if (slug === 'micro-usb-port') {
+      const W = 180, H = 100;
+      let s = `<polygon points="42,28 138,28 130,60 50,60" fill="url(#hw-metal-h)" stroke="#7C8894" stroke-width="1.5"/>` +
+        `<polygon points="51,34 129,34 123,56 57,56" fill="#14171C"/>` +
+        `<rect x="72" y="40" width="36" height="8" fill="#2B3038" stroke="#454C58"/>` +
+        `<rect x="14" y="78" width="152" height="18" rx="3" fill="#EDEFF2" stroke="#9AA3AD"/>` +
+        tick([30, 60, 90, 120, 150], 81, 93) + lbl('MICRO-USB · 5-PIN', 90, 18);
+      return { w: W, h: H, svg: s };
+    }
+    if (slug === 'hdmi-a-port') {
+      const W = 210, H = 110;
+      let s = `<polygon points="36,26 174,26 158,62 52,62" fill="url(#hw-metal-h)" stroke="#7C8894" stroke-width="1.5"/>` +
+        `<polygon points="47,32 163,32 152,58 58,58" fill="#14171C"/>` +
+        `<rect x="70" y="45" width="70" height="9" fill="#2B3038" stroke="#454C58"/>` +
+        `<rect x="14" y="90" width="182" height="18" rx="3" fill="#EDEFF2" stroke="#9AA3AD"/>` +
+        tick([22, 43, 64, 85, 106, 127, 148, 169, 190], 93, 105) + lbl('HDMI-A · 19-PIN', 105, 16);
+      return { w: W, h: H, svg: s };
+    }
+    if (slug === 'sim-socket') {
+      const W = 190, H = 130;
+      let s = `<rect x="22" y="24" width="146" height="74" rx="6" fill="#1B1F27" stroke="#3A4048" stroke-width="1.3"/>` +
+        `<rect x="34" y="34" width="122" height="52" rx="3" fill="none" stroke="#7C8894"/>` +
+        [0, 1, 2, 3, 4, 5].map((i) => `<rect x="${35 + i * 24}" y="56" width="14" height="12" rx="2" fill="url(#hw-gold)"/>`).join('') +
+        lbl('SIM · ISO 7816', 95, 16);
+      return { w: W, h: H, svg: s };
+    }
+    if (slug === 'sata-data-connector') {
+      const W = 190, H = 92;
+      let s = `<polygon points="18,26 172,26 172,62 118,62 118,52 18,52" fill="#14171C" stroke="#3A4048" stroke-width="1.3"/>` +
+        [0, 1, 2, 3, 4, 5, 6].map((i) => `<rect x="${27 + i * 20}" y="33" width="12" height="16" fill="url(#hw-gold)"/>`).join('') +
+        lbl('SATA DATA · 7-PIN', 95, 16);
+      return { w: W, h: H, svg: s };
+    }
+    if (slug === 'atx24-connector') {
+      const W = 230, H = 120;
+      let s = `<rect x="90" y="16" width="50" height="10" rx="2" fill="#C9D2DC" stroke="#8A94A2"/>` +
+        `<rect x="16" y="26" width="198" height="46" rx="4" fill="#EDEFF2" stroke="#9AA3AD" stroke-width="1.3"/>` +
+        `<rect x="24" y="34" width="182" height="30" fill="#D9DEE5"/>` +
+        tick(Array.from({ length: 12 }, (_, i) => 32 + i * 16), 38, 60) +
+        `<rect x="14" y="92" width="198" height="18" rx="3" fill="#EDEFF2" stroke="#9AA3AD"/>` +
+        tick([28, 52, 76, 100, 124, 148, 172, 196], 95, 107) + lbl('ATX24 MAIN', 115, 12);
+      return { w: W, h: H, svg: s };
+    }
+    if (slug === 'eps12v-connector') {
+      const W = 190, H = 110;
+      let s = `<rect x="70" y="16" width="50" height="12" rx="2" fill="#2B3038" stroke="#454C58"/>` +
+        `<rect x="40" y="28" width="110" height="54" rx="4" fill="#14171C" stroke="#3A4048" stroke-width="1.3"/>` +
+        [0, 1, 2, 3].map((j) => `<rect x="${52 + j * 26}" y="38" width="14" height="12" fill="#EDEFF2"/><rect x="${52 + j * 26}" y="62" width="14" height="12" fill="#EDEFF2"/>`).join('') +
+        lbl('EPS12V · 8-PIN', 95, 104);
+      return { w: W, h: H, svg: s };
+    }
+    if (slug === 'sd-card-socket') {
+      const W = 200, H = 120;
+      let s = `<rect x="28" y="26" width="144" height="46" rx="4" fill="#14171C" stroke="#3A4048" stroke-width="1.3"/>` +
+        `<rect x="38" y="36" width="124" height="22" fill="#232833"/>` +
+        Array.from({ length: 9 }, (_, i) => `<rect x="${45 + i * 13}" y="42" width="7" height="10" fill="url(#hw-gold)"/>`).join('') +
+        `<rect x="14" y="90" width="172" height="18" rx="3" fill="#EDEFF2" stroke="#9AA3AD"/>` +
+        tick([24, 44, 64, 84, 104, 124, 144, 164, 184], 93, 105) + lbl('SD CARD · 9-PIN', 100, 16);
+      return { w: W, h: H, svg: s };
+    }
+    if (slug === 'microsd-socket') {
+      const W = 170, H = 110;
+      let s = `<rect x="35" y="28" width="100" height="40" rx="4" fill="#14171C" stroke="#3A4048" stroke-width="1.3"/>` +
+        `<rect x="45" y="36" width="80" height="20" fill="#232833"/>` +
+        Array.from({ length: 8 }, (_, i) => `<rect x="${50 + i * 10}" y="41" width="5" height="9" fill="url(#hw-gold)"/>`).join('') +
+        `<rect x="14" y="84" width="142" height="18" rx="3" fill="#EDEFF2" stroke="#9AA3AD"/>` +
+        tick([26, 44, 62, 80, 98, 116, 134, 152], 87, 99) + lbl('MICROSD · 8-PIN', 85, 16);
+      return { w: W, h: H, svg: s };
+    }
+    if (slug === 'displayport-port') {
+      const W = 210, H = 110;
+      let s = `<polygon points="36,28 174,28 174,58 158,64 52,64 36,58" fill="url(#hw-metal-h)" stroke="#7C8894" stroke-width="1.5"/>` +
+        `<polygon points="47,34 163,34 163,54 154,58 57,58 47,54" fill="#14171C"/>` +
+        `<rect x="14" y="90" width="182" height="18" rx="3" fill="#EDEFF2" stroke="#9AA3AD"/>` +
+        tick([24, 43, 62, 81, 100, 119, 138, 157, 176, 193], 93, 105) + lbl('DISPLAYPORT · 20-PIN', 105, 16);
+      return { w: W, h: H, svg: s };
+    }
+    if (slug === 'trrs-jack') {
+      const W = 180, H = 110;
+      let s = `<rect x="18" y="38" width="144" height="28" rx="14" fill="url(#hw-metal-h)" stroke="#7C8894" stroke-width="1.5"/>` +
+        [52, 82, 112].map((x) => `<rect x="${x}" y="38" width="6" height="28" fill="#14171C" opacity=".55"/>`).join('') +
+        [35, 67, 97, 137].map((x) => `<rect x="${x - 6}" y="48" width="12" height="8" fill="url(#hw-gold)"/>`).join('') +
+        lbl('3.5MM TRRS · 4-POLE', 90, 24);
+      return { w: W, h: H, svg: s };
+    }
+  }
+
   /* ================= 6. SMART HARDWARE FALLBACK (never a generic circle-box!) ================= */
   // For any remaining variant, render a realistic breakout PCB matching its pin count & family metadata
   const W = 176, H = 136;
