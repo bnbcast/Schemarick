@@ -4727,6 +4727,18 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
+  if (slug === 'lan8720a') {
+    // LAN8720A 24-QFN: perimeter pads CCW from pin-1 marker (west 1-6, south 7-12, east 13-18, north 19-24), EP centre.
+    const W = 200, H = 190;
+    let s = `<rect x="50" y="30" width="100" height="100" rx="4" fill="#14171C" stroke="#3A4048" stroke-width="1.3"/>` +
+      `<circle cx="62" cy="42" r="3" fill="#C8CFD9"/>` +
+      [42, 58, 74, 90, 106, 122].map((y) => `<rect x="42" y="${y - 4}" width="8" height="8" fill="url(#hw-gold)"/><rect x="150" y="${y - 4}" width="8" height="8" fill="url(#hw-gold)"/>`).join('') +
+      [62, 78, 94, 110, 126, 142].map((x) => `<rect x="${x - 4}" y="22" width="8" height="8" fill="url(#hw-gold)"/><rect x="${x - 4}" y="130" width="8" height="8" fill="url(#hw-gold)"/>`).join('') +
+      `<rect x="92" y="72" width="16" height="16" fill="url(#hw-metal-h)"/>`;
+    if (!inStudio) s += `<text x="100" y="182" text-anchor="middle" fill="#39404C" font-family="monospace" font-size="9" font-weight="700">LAN8720A · RMII PHY</text>`;
+    return { w: W, h: H, svg: s };
+  }
+
   /* ================= 6. SMART HARDWARE FALLBACK (never a generic circle-box!) ================= */
   // For any remaining variant, render a realistic breakout PCB matching its pin count & family metadata
   const W = 176, H = 136;
