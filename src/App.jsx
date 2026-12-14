@@ -250,12 +250,14 @@ function commonsAccept(p, queryCore) {
 }
 async function commonsSearch(q) {
   const url = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&generator=search&gsrnamespace=6&gsrsearch=' +
-    encodeURIComponent(q + ' filetype:bitmap') + '&gsrlimit=6&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=800&origin=*';
+    encodeURIComponent(q + ' filetype:bitmap') + '&gsrlimit=6&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=640&origin=*';
   const r = await fetch(url);
   if (r.status === 429) { await new Promise((res) => setTimeout(res, 2000)); const r2 = await fetch(url); if (!r2.ok) return null; return r2.json(); }
   if (!r.ok) return null;
   return r.json();
 }
+function prewarmImg(src) { if (!src || typeof Image === 'undefined') return; try { const im = new Image(); im.referrerPolicy = 'no-referrer'; im.decoding = 'async'; im.src = src; } catch (e) {} }
+function smallThumb(src) { return src ? src.replace(/\/\d+px-/, '/320px-') : src; }
 function useCommonsImage(queryName, directUrl) {
   const [info, setInfo] = useState(() => {
     if (directUrl) return { src: directUrl, title: '', artist: '', license: '', page: '' };
@@ -1036,10 +1038,17 @@ function Article({ slug, onToast }) {
   const [activeToc, setActiveToc] = useState('pinout');
   const [ibMode, setIbMode] = useState('hardware');
   const [ibPhotoErr, setIbPhotoErr] = useState(false);
+  const [ibPhotoLoaded, setIbPhotoLoaded] = useState(false);
   const [pinQ, setPinQ] = useState('');
   const [pinBus, setPinBus] = useState('All');
 
-  useEffect(() => { setIbPhotoErr(false); setTipId(null); setIbMode('hardware'); setPinQ(''); setPinBus('All'); }, [slug]);
+  useEffect(() => { setIbPhotoErr(false); setIbPhotoLoaded(false); setTipId(null); setIbMode('hardware'); setPinQ(''); setPinBus('All'); }, [slug]);
+  /* Photo speed: warm the HTTP cache on idle so the Real Photo / Compare tabs open instantly. */
+  useEffect(() => {
+    const src = photoInfo && photoInfo.src; if (!src) return;
+    if (typeof requestIdleCallback === 'function') { const h = requestIdleCallback(() => prewarmImg(src), { timeout: 1200 }); return () => cancelIdleCallback(h); }
+    const t = setTimeout(() => prewarmImg(src), 600); return () => clearTimeout(t);
+  }, [photoInfo && photoInfo.src]);
 
   if (!c) {
     return (
@@ -1187,12 +1196,12 @@ function Article({ slug, onToast }) {
           {photoInfo && photoInfo.src && !ibPhotoErr && (
             <div className="ib-toggle prod-stage-seg" role="tablist" aria-label="Visual mode">
               <button type="button" role="tab" aria-selected={ibMode === 'hardware'} className={ibMode === 'hardware' ? 'on' : ''} onClick={() => setIbMode('hardware')}>Hardware</button>
-              <button type="button" role="tab" aria-selected={ibMode === 'photo'} className={ibMode === 'photo' ? 'on' : ''} onClick={() => setIbMode('photo')}>Real Photo</button>
+              <button type="button" role="tab" aria-selected={ibMode === 'photo'} className={ibMode === 'photo' ? 'on' : ''} onClick={() => setIbMode('photo')} onMouseEnter={() => prewarmImg(photoInfo.src)} onFocus={() => prewarmImg(photoInfo.src)}>Real Photo</button>
             </div>
           )}
           {photoInfo && photoInfo.src && !ibPhotoErr && ibMode === 'photo' ? (
             <div className="prod-stage-visual prod-stage-photo">
-              <img src={photoInfo.src} alt={c.name + ' — real photograph'} referrerPolicy="no-referrer" loading="lazy" onError={() => setIbPhotoErr(true)} />
+              <img src={photoInfo.src} srcSet={smallThumb(photoInfo.src) !== photoInfo.src ? `${smallThumb(photoInfo.src)} 320w, ${photoInfo.src} 640w` : undefined} sizes="(max-width:760px) 92vw, 520px" alt={c.name + ' — real photograph'} referrerPolicy="no-referrer" loading="lazy" decoding="async" className={ibPhotoLoaded ? 'loaded' : ''} onLoad={() => setIbPhotoLoaded(true)} onError={() => setIbPhotoErr(true)} />
               {(photoInfo.page || c.imgCredit) && (
                 <div className="ib-credit">
                   {photoInfo.page ? <>Photo: <a href={photoInfo.page} target="_blank" rel="noopener noreferrer">{photoInfo.title.replace(/^File:/, '')}</a>{photoInfo.license ? ` · ${photoInfo.license}` : ''}</> : c.imgCredit}

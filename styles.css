@@ -630,8 +630,10 @@ main:has(.studio-shell){overflow:hidden;background-image:none}
 .prod-stage-visual{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;cursor:pointer;gap:8px}
 .prod-stage-art{display:grid;place-items:center;width:100%}
 .prod-stage-art svg{max-width:100%;height:auto}
-.prod-stage-photo{cursor:default}
-.prod-stage-photo img{max-width:100%;max-height:212px;object-fit:contain;border-radius:8px}
+.prod-stage-photo{cursor:default;background:linear-gradient(110deg,var(--surface-2) 30%,var(--surface-3) 50%,var(--surface-2) 70%);background-size:220% 100%;animation:photoShimmer 1.6s linear infinite}
+@keyframes photoShimmer{from{background-position:180% 0}to{background-position:-40% 0}}
+.prod-stage-photo img{max-width:100%;max-height:212px;object-fit:contain;border-radius:8px;filter:blur(12px) saturate(.85);transform:scale(1.03);transition:filter .5s ease,transform .5s ease}
+.prod-stage-photo img.loaded{filter:none;transform:none}
 .prod-stage-hint{font-size:11.5px;font-weight:600;color:var(--text-3);display:inline-flex;align-items:center;gap:5px;transition:color .14s}
 .prod-stage-visual:hover .prod-stage-hint{color:var(--accent-bright)}
 .ib-credit{font-size:11px;color:var(--text-3);text-align:center}
@@ -703,7 +705,8 @@ main:has(.studio-shell){overflow:hidden;background-image:none}
 .pinout-stage svg{filter:drop-shadow(0 10px 28px rgba(20,30,50,.18))}
 .pinout-stage.compare{display:grid;grid-template-columns:1.35fr 1fr;gap:14px;align-items:center}
 .pinout-photo-pane{margin:0;padding:10px;border-radius:12px;background:var(--surface-1);border:1px solid var(--stroke);text-align:center}
-.pinout-photo-pane img{max-width:100%;max-height:300px;object-fit:contain;border-radius:8px}
+.pinout-photo-pane img{max-width:100%;max-height:300px;object-fit:contain;border-radius:8px;filter:blur(12px) saturate(.85);transform:scale(1.03);transition:filter .5s ease,transform .5s ease}
+.pinout-photo-pane img.loaded{filter:none;transform:none}
 .pinout-inspector{padding:11px 16px;border-top:1px solid var(--stroke);background:var(--surface-1);min-height:54px}
 .pin-insp-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:3px}
 .pin-insp-id{font-family:var(--mono);font-size:11.5px;font-weight:800;padding:2px 7px;border-radius:5px}
@@ -1004,20 +1007,22 @@ label.btn:focus-within{outline:2px solid var(--accent-bright);outline-offset:2px
   .concept-rail{position:static}
   .exp-split{grid-template-columns:1fr}
   .exp-preview{display:none}
-  .studio-workbench{flex-direction:column}
-  .studio-parts{width:100%!important;flex:0 0 auto!important;max-height:30dvh;border-bottom:1px solid var(--stroke)}
-  .studio-stage{min-height:44dvh}
+  /* Studio mobile rework: ONE locked screen like desktop — the canvas fills the viewport;
+     Parts becomes a left overlay sheet and Workbench a bottom sheet (topbar toggles).
+     (Was: three stacked dvh panels + page scroll, canvas squeezed to 56dvh, bottoms hard to reach.) */
+  main:has(.studio-shell){overflow:hidden}
+  #view:has(.studio-shell){height:100dvh}
+  .studio-shell{height:100dvh;min-height:0}
+  .studio-workbench{flex:1;display:flex;min-height:0;overflow:hidden;position:relative}
+  .studio-stage{flex:1 1 auto;min-width:0;min-height:0}
   .studio-resizer{display:none}
-  .studio-right{width:100%!important;flex:0 0 38dvh!important;border-top:1px solid var(--stroke)}
-  /* Studio mobile/phone layout: the desktop shell is height-locked with overflow hidden, so on phones
-     panels summed past 100dvh and the bottom (inspector/serial) was unreachable - nothing scrolled.
-     Restore page scroll between panels with fixed dvh heights; topbar groups wrap instead of clipping. */
-  main:has(.studio-shell){overflow:visible}
-  #view:has(.studio-shell){height:auto}
-  .studio-shell{height:auto;min-height:100dvh}
-  .studio-workbench{flex:none;overflow:visible}
-  .studio-stage{flex:none;height:56dvh;min-height:360px}
-  .studio-right{flex:none!important;height:62dvh}
+  .studio-parts{position:absolute;left:0;top:0;bottom:0;width:min(86vw,340px)!important;flex:none!important;z-index:40;border-right:1px solid var(--stroke);box-shadow:var(--shadow-pop);animation:sheetInL .22s var(--ease-out)}
+  .studio-right{position:absolute;left:0;right:0;bottom:0;width:auto!important;flex:none!important;height:auto!important;max-height:64dvh;z-index:40;border-top:1px solid var(--stroke);border-radius:16px 16px 0 0;box-shadow:0 -14px 36px rgba(0,0,0,.38);animation:sheetInB .22s var(--ease-out);padding-bottom:env(safe-area-inset-bottom)}
+  .studio-right .right-body{overflow-y:auto;max-height:calc(64dvh - 54px);-webkit-overflow-scrolling:touch}
+  .right-tabs-bar{position:relative;padding-top:14px}
+  .right-tabs-bar::before{content:'';position:absolute;top:5px;left:50%;transform:translateX(-50%);width:38px;height:4px;border-radius:2px;background:var(--stroke-strong)}
+  @keyframes sheetInL{from{transform:translateX(-18px);opacity:.5}}
+  @keyframes sheetInB{from{transform:translateY(18px);opacity:.5}}
   .stb-group{flex-wrap:nowrap;min-width:0}
   .stb-transport{flex:0 0 auto;justify-content:flex-start}
   .stb-preset{flex:0 0 132px;min-width:0;max-width:150px}
@@ -1075,6 +1080,10 @@ label.btn:focus-within{outline:2px solid var(--accent-bright);outline-offset:2px
   .vrow .meta{display:none}
   .vp-head span:last-child{display:none}
   .stb-clock{display:none}
+  /* tidy narrow topbar: icon-only buttons (Run/Pause + speed keep text), tighter preset */
+  .studio-topbar .btn:not(.btn-green):not(.btn-pause):not(.mono){font-size:0;gap:0;padding-left:8px;padding-right:8px}
+  .segmented.stb-tools button{font-size:0;gap:0;padding-left:10px;padding-right:10px}
+  .stb-preset{flex-basis:104px}
 }
 @media(pointer:coarse){
   .btn,.btn-sm,.nav-item,.pal-row,.exp-cat-btn,.tb-search{min-height:42px}

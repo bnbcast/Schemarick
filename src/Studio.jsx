@@ -142,7 +142,7 @@ const SVG_DEFS = '<defs>' + BB_SYMBOL + HARDWARE_DEFS +
 const _studioArtCache = new Map();
 /* Quantized state fingerprint for art/DOM caches (perf audit R1): non-visual telemetry (a0v, va/vk, rpm,
    op-amp saturation) is EXCLUDED so analog sweeps don't rebuild board art; visual continuous values are
-   bucketed coarsely (servo angle 3°, rotation 3°, others 0.05) — animated parts still update, float noise
+   bucketed coarsely (servo angle 1°, rotation 1°, others 0.05) — animated parts still update, float noise
    no longer busts the cache every tick. */
 const _QSKIP = new Set(['a0v', 'va', 'vk', 'rpm', 'sat', 'sata', 'satb', 'simMs']);
 function quantizeStateKey(state) {
@@ -152,7 +152,7 @@ function quantizeStateKey(state) {
     if (_QSKIP.has(k)) continue;
     const v = state[k];
     if (typeof v === 'number') {
-      const bucket = (k === 'angle' || k === 'rot') ? 3 : Math.abs(v) > 10 ? 1 : 0.05;
+      const bucket = (k === 'angle' || k === 'rot') ? 1 : Math.abs(v) > 10 ? 1 : 0.05;
       parts.push(k + '=' + Math.round(v / bucket) * bucket);
     }
     else if (typeof v === 'boolean' || v == null || typeof v === 'string') parts.push(k + '=' + v);
@@ -990,6 +990,53 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (uiLayer && uiLayer._lastHtml !== uiHtml) { uiLayer.innerHTML = uiHtml; uiLayer._lastHtml = uiHtml; }
   }
 
+  /* HUD pill text for a part — mirrors the compVisual hud chain below (keep in sync).
+     mutateAnimated uses this to update the pill in place on sim-state changes, so
+     readouts (servo degrees, fan %, sensor cm…) track live without a click/rebuild. */
+  function hudTextFor(inst) {
+    const def = compDef(inst.slug), beh = def.c.sim.behavior;
+    let hud = '';
+    if (beh === 'controller') hud = `mode: ${inst.params.mode || 'blink'}`;
+    else if (beh === 'sensor-env') hud = inst.state.tempC == null ? 'no power' : `${(+inst.state.tempC).toFixed(1)}°C${inst.state.humidity != null ? ' ' + Math.round(inst.state.humidity) + '%' : ''}${inst.state.parasitic ? ' (parasitic)' : ''}`;
+    else if (beh === 'sensor-distance') { const cm = inst.state.cm; const isToF = /vl53|tfmini|lidar/i.test(inst.slug); hud = cm == null ? (isToF ? 'no return' : 'no echo') : `${Math.round(cm)} cm${/tfmini/i.test(inst.slug) && inst.params.strengthPct != null ? ` · ${inst.params.strengthPct}%` : ''}`; }
+    else if (beh === 'sensor-motion') hud = inst.state.powered ? (((inst.params.motion != null ? inst.params.motion : (inst.params.vibration || 0)) > 0.5) ? 'MOTION' : 'IDLE') : 'no power';
+    else if (beh === 'relay') hud = inst.state.powered === false ? 'no power' : (inst.state.on2 != null || inst.state.on3 != null || inst.state.on4 != null
+      ? [1, 2, 3, 4].filter((i) => inst.state['on' + i] != null).map((i) => `CH${i}:${inst.state['on' + i] ? 'CLOSED' : 'OPEN'}`).join(' ')
+      : (inst.state.on ? 'NO CLOSED' : 'OPEN'));
+    else if (beh === 'buzzer') hud = inst.state.on ? '♪ ON' : '';
+    else if (beh === 'servo') hud = inst.state.powered === false ? 'no power' : (inst.state.angle == null ? 'no signal' : Math.round(inst.state.angle) + '°');
+    else if (beh === 'piezo') hud = inst.state.v == null ? 'open' : inst.state.v.toFixed(1) + 'V';
+    else if (beh === 'gps') hud = inst.state.powered ? `${Math.round(inst.params.sats || 0)} sats` : 'no power';
+    else if (beh === 'ne555' && inst.state.freq) hud = `${inst.state.freq.toFixed(2)} Hz`;
+    else if (beh === 'opamp') { const f2 = (v) => v == null ? '—' : v.toFixed(1) + 'V'; hud = `A:${f2(inst.state.out1)} B:${f2(inst.state.out2)}`; }
+    else if (beh === 'comparator') hud = `O1:${inst.state.on1 ? '▼' : '—'} O2:${inst.state.on2 ? '▼' : '—'}`;
+    else if (beh === 'shunt-regulator') hud = `K ${inst.state.vk == null ? 'flt' : inst.state.vk.toFixed(2) + 'V'}`;
+    else if (inst.slug === 'lm7805' || inst.slug === 'ams1117-33-module') hud = inst.state.outV == null ? 'in: flt' : `out ${inst.state.outV.toFixed(1)}V`;
+    else if (beh === 'buck' || beh === 'boost') hud = inst.state.vin == null ? 'in: flt' : (!inst.state.powered ? `${(+inst.state.vin).toFixed(1)}V · standby` : `${(+inst.state.vin).toFixed(1)}→${(+inst.state.vout).toFixed(1)}V`);
+    else if (beh === 'motor') hud = inst.state.out1V == null ? 'driver: flt' : `OUT1 ${inst.state.out1V.toFixed(1)}V`;
+    else if (beh === 'a4988') hud = !inst.state.powered ? (inst.state.disabled ? 'outputs off' : (inst.state.vmLow ? 'VMOT < 7.5V' : 'no power')) : `${Math.round(inst.state.angle || 0)}° · ${inst.state.micro || 1}× micro`;
+    else if (beh === 'shift' || beh === 'shift-in') hud = 'pattern ' + (inst.state.pattern != null ? String(inst.state.pattern) : 'flt');
+    else if (beh === 'battery') hud = inst.state.v != null ? `${inst.state.pct}% · ${inst.state.v.toFixed(1)}V` : '';
+    else if (beh === 'thermistor') hud = `${inst.params.tempC || 25}°C`;
+    else if (beh === 'potentiometer') hud = `${Math.round(inst.params.wiper || 50)}%`;
+    else if (beh === 'led') hud = (inst.state.brightness || 0) > 0.05 ? `${Math.round((inst.state.brightness || 0) * 100)}%` : '';
+    else if (beh === 'ws2812') hud = !inst.state.powered ? 'no power' : (!inst.state.hasData ? 'no DIN signal' : `${Math.round((inst.state.bright || 0) * 100)}% · hue ${Math.round(inst.state.hue || 0)}`);
+    else if (beh === 'multimeter') hud = inst.state.mode === 'OFF' ? 'OFF' : (inst.state.reading == null ? 'OL' : `${(+inst.state.reading).toFixed(2)}V${inst.state.mode === 'diode' ? ' ▶|' : ''}`);
+    else if (beh === 'dso138') hud = !inst.state.powered ? 'no power' : (inst.state.vin == null ? 'IN flt' : `IN ${(+inst.state.vin).toFixed(2)}V${inst.state.vpp != null ? ` · Vpp ${(+inst.state.vpp).toFixed(1)}V` : ''}`);
+    else if (beh === 'logic-analyzer') hud = !inst.state.powered ? 'no power' : (inst.state.bits || 0).toString(2).padStart(8, '0');
+    else if (beh === 'pcf8574') hud = 'IO ' + (inst.state.bits || 0).toString(2).padStart(8, '0');
+    else if (beh === 'io-expander') hud = `A:${(inst.state.gpioA || 0).toString(2).padStart(8, '0')} B:${(inst.state.gpioB || 0).toString(2).padStart(8, '0')}`;
+    else if (beh === 'pca9685') hud = `CH0 ${Math.round((inst.state.duties && inst.state.duties[0] || 0) * 100)}% · MODE1 0x${(inst.state.mode1 || 0).toString(16).toUpperCase().padStart(2, '0')}`;
+    else if (beh === 'rtc') hud = inst.state.time || '—';
+    else if (beh === 'eeprom-24c02') hud = `mem[${Math.trunc(+inst.params.addr || 0) & 255}] = 0x${(inst.state.byte || 0).toString(16).toUpperCase().padStart(2, '0')}${inst.state.writes ? ` · ${inst.state.writes}B written` : ''}`;
+    else if (inst.slug === 'mcp3008-adc') hud = !inst.state.poweredSpi ? 'no power' : (inst.state.code == null ? 'no sample' : `CH${inst.state.ch || 0} = ${inst.state.code}/1023`);
+    else if (beh === 'rfid') hud = inst.state.poweredDown ? 'power-down' : (!inst.state.antennaOn ? 'antenna off' : (inst.state.uidHex ? 'UID ' + inst.state.uidHex : 'no card'));
+    else if (beh === 'atx-psu') hud = !inst.state.on ? 'standby · +5VSB 5.0V' : '+12V 12.0V · +5V 5.0V · +3.3V 3.3V';
+    else if (beh === 'phone-board' || beh === 'pc-board') hud = !inst.state.powered ? 'no power' : `${(+inst.state.vin).toFixed(1)}V · on`;
+    else if (beh === 'pc-fan') hud = !inst.state.on ? 'fan stopped' : `${Math.round(inst.state.speedPct || 100)}% · ${Math.round(inst.state.rpm || 0)} rpm`;
+    return hud;
+  }
+
   function compVisual(inst) {
     const st = S.current;
     const def = compDef(inst.slug), c = def.c, beh = c.sim.behavior;
@@ -1229,6 +1276,21 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (!refs) return false;
     const def = compDef(inst.slug); if (!def) return false;
     const beh = def.c.sim.behavior, state = inst.state || {};
+    /* HUD pill text tracks sim state in place for EVERY behavior (was LED-only):
+       servo degrees / fan % / sensor cm used to freeze at build-time text until a
+       click forced a rebuild. Art-state behaviors still rebuild (see safe set below). */
+    let hudMutated = false;
+    if (refs.hudText && refs.hudGroup) {
+      const hud = hudTextFor(inst);
+      if (hud !== (refs.hudText.textContent || '')) {
+        const hudFs = Math.min(labelFontSize(st.cam && st.cam.k), 12);
+        const hwW = Math.max(46, Math.min(def.w + 24, hud.length * hudFs * 0.62 + 14));
+        refs.hudText.textContent = hud;
+        if (refs.hudRect) { refs.hudRect.setAttribute('x', ((def.w - hwW) / 2).toFixed(1)); refs.hudRect.setAttribute('width', hwW.toFixed(1)); }
+        if (hud) refs.hudGroup.removeAttribute('display'); else refs.hudGroup.setAttribute('display', 'none');
+        hudMutated = true;
+      }
+    }
     if (beh === 'servo') {
       const r = refs.rotor; if (!r) return false;
       const cx = parseFloat(r.getAttribute('data-cx')), cy = parseFloat(r.getAttribute('data-cy'));
@@ -1277,7 +1339,11 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       } else if (hud || refs.hudText) return false;
       return true;
     }
-    return false;
+    /* Text-only mutation is safe only where the drawn art does not itself encode
+       state (servo/stepper/motor/led mutate their art above; sensor-env/buck/boost
+       art is state-independent in Studio). FX-bearing parts (sonar, buzzer, fan,
+       PIR) deliberately rebuild so their overlays follow state. */
+    return hudMutated && ['servo', 'stepper', 'motor-load', 'led', 'sensor-env', 'buck', 'boost'].includes(beh);
   }
 
   function paintDynamic() {

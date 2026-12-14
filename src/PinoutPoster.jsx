@@ -38,8 +38,15 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
   const [viewMode, setViewMode] = useState('diagram'); // 'diagram' | 'compare'
   const [zoomOpen, setZoomOpen] = useState(false);
   const [photoErr, setPhotoErr] = useState(false);
+  const [photoLoaded, setPhotoLoaded] = useState(false);
   const svgWrapRef = useRef(null);
-  useEffect(() => { setPhotoErr(false); }, [photoInfo && photoInfo.src]);
+  useEffect(() => {
+    setPhotoErr(false); setPhotoLoaded(false);
+    const src = photoInfo && photoInfo.src; if (!src) return;
+    const warm = () => { try { const im = new Image(); im.referrerPolicy = 'no-referrer'; im.decoding = 'async'; im.src = src; } catch (e) {} };
+    if (typeof requestIdleCallback === 'function') { const h = requestIdleCallback(warm, { timeout: 1200 }); return () => cancelIdleCallback(h); }
+    const t = setTimeout(warm, 600); return () => clearTimeout(t);
+  }, [photoInfo && photoInfo.src]);
 
   const isBB = c.slug === 'breadboard-830';
   const pins = c.pins || [];
@@ -81,6 +88,7 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
 
   const tip = pins.find((p) => p.id === tipId) || null;
   const hasRealPhoto = Boolean(photoInfo && photoInfo.src && !photoErr);
+  const smallSrc = hasRealPhoto ? photoInfo.src.replace(/\/\d+px-/, '/320px-') : '';
 
   const exportSvg = () => {
     const svgEl = svgWrapRef.current && svgWrapRef.current.querySelector('svg');
@@ -558,7 +566,7 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
               Pinout Diagram
             </button>
             {hasRealPhoto && (
-              <button role="tab" aria-selected={viewMode === 'compare'} className={viewMode === 'compare' ? 'on' : ''} onClick={() => setViewMode('compare')}>
+              <button role="tab" aria-selected={viewMode === 'compare'} className={viewMode === 'compare' ? 'on' : ''} onClick={() => setViewMode('compare')} onMouseEnter={() => { try { const im = new Image(); im.referrerPolicy = 'no-referrer'; im.src = photoInfo.src; } catch (e) {} }} onFocus={() => { try { const im = new Image(); im.referrerPolicy = 'no-referrer'; im.src = photoInfo.src; } catch (e) {} }}>
                 Compare Real Photo
               </button>
             )}
@@ -594,8 +602,8 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
           </div>
           {viewMode === 'compare' && hasRealPhoto && (
             <figure className="pinout-photo-pane">
-              <img src={photoInfo.src} alt={`${c.name} — reference hardware photograph`} referrerPolicy="no-referrer" loading="lazy"
-                onError={() => setPhotoErr(true)} />
+              <img src={photoInfo.src} srcSet={smallSrc && smallSrc !== photoInfo.src ? `${smallSrc} 320w, ${photoInfo.src} 640w` : undefined} sizes="(max-width:760px) 92vw, 560px" alt={`${c.name} — reference hardware photograph`} referrerPolicy="no-referrer" loading="lazy" decoding="async" className={photoLoaded ? 'loaded' : ''}
+                onLoad={() => setPhotoLoaded(true)} onError={() => setPhotoErr(true)} />
               <figcaption className="small muted">
                 Real reference hardware{c.imgCredit ? ` · ${c.imgCredit.replace(/^Photo:\s*/i, '')}` : photoInfo.artist ? ` · ${photoInfo.artist}` : ''}
               </figcaption>
