@@ -3858,16 +3858,17 @@ function buildHardwareCanvas(c, live = {}) {
       return { w: W, h: H, svg: s };
     }
     if (slug === 'sx1278') {
-      // Ra-02: BLACK can Ai-Thinker full etching, u.FL socket bottom edge + pigtail, castellated edge pads.
+      // Ra-02 (Ai-Thinker V1.1): 17x16mm SMD-16, 8 castellated pads/side (hdr centres y35+i*18 = data pins),
+      // ANT unnumbered testpad (128,44), IPEX Gen-1 socket at antenna-end corner ⚠ (population conflicts §6.3).
       let s = pcbBoard(W, H, 'hw-pcb-black', 6);
-      s += `<rect x="30" y="30" width="100" height="100" rx="4" fill="#17191E" stroke="#3A4048" stroke-width="1.3"/>` +
-        `<text x="80" y="64" text-anchor="middle" fill="#E6ECF2" font-family="sans-serif" font-size="12" font-weight="800">Ra-02</text>` +
-        `<text x="80" y="80" text-anchor="middle" fill="#9DA3AD" font-family="sans-serif" font-size="8">Ai-Thinker</text>` +
-        `<text x="80" y="94" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="6.5">ISM:410-525MHz</text>` +
-        `<text x="80" y="106" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="6.5">PA:+20dBm LoRa/FSK/OOK</text>` +
-        `<circle cx="80" cy="166" r="8" fill="#C8CFD9" stroke="#7B8392"/><circle cx="80" cy="166" r="3.2" fill="#171A21"/>` +
-        `<path d="M87 168 C112 176 128 172 142 158" stroke="#17191E" stroke-width="3" fill="none" stroke-linecap="round"/>` +
-        hdr(4, 34, 6, 18, true, 'cast') + hdr(W - 12, 34, 6, 18, true, 'cast');
+      s += `<rect x="30" y="36" width="100" height="96" rx="4" fill="#17191E" stroke="#3A4048" stroke-width="1.3"/>` +
+        `<text x="80" y="72" text-anchor="middle" fill="#E6ECF2" font-family="sans-serif" font-size="12" font-weight="800">Ra-02</text>` +
+        `<text x="80" y="88" text-anchor="middle" fill="#9DA3AD" font-family="sans-serif" font-size="8">Ai-Thinker</text>` +
+        `<text x="80" y="102" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="6.5">ISM:410-525MHz</text>` +
+        `<text x="80" y="114" text-anchor="middle" fill="#9DA3AD" font-family="monospace" font-size="6.5">PA:+20dBm LoRa/FSK/OOK</text>` +
+        `<circle cx="118" cy="22" r="7" fill="#C8CFD9" stroke="#7B8392"/><circle cx="118" cy="22" r="2.8" fill="#171A21"/>` +
+        `<rect x="124" y="40" width="8" height="8" fill="url(#hw-gold)" stroke="#6E4C0B" stroke-width="0.5"/>` +
+        hdr(4, 26, 8, 18, true, 'cast') + hdr(W - 12, 26, 8, 18, true, 'cast');
       return { w: W, h: H, svg: s };
     }
     // SIM800L (photo audit): WHITE SIMCom sticker label on the can (red logo block, P/N + IMEI lines, QR square
@@ -4122,7 +4123,7 @@ function buildHardwareCanvas(c, live = {}) {
       `<text x="75" y="102" text-anchor="middle" fill="#464E5D" font-family="sans-serif" font-size="6.5" font-weight="700">2.4GHz TRANSCEIVER</text>` +
       smd(20, 124, 13, 6, '#C88D48') + smd(118, 124, 13, 6, '#1D2027') +
       hdr(8, 160, 8, 17, false, 'female');
-    if (!inStudio) s += [['VCC', 16], ['GND', 33], ['CE', 50], ['CSN', 67], ['SCK', 84], ['MOSI', 101], ['MISO', 118], ['IRQ', 135]].map(([pl, lx]) => `<text x="${lx}" y="156" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="5" font-weight="700">${pl}</text>`).join('');
+    if (!inStudio) s += [['GND', 16], ['VCC', 33], ['CE', 50], ['CSN', 67], ['SCK', 84], ['MOSI', 101], ['MISO', 118], ['IRQ', 135]].map(([pl, lx]) => `<text x="${lx}" y="156" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="5" font-weight="700">${pl}</text>`).join('');
     return { w: W, h: H, svg: s };
   }
 
