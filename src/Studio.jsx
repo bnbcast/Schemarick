@@ -1339,6 +1339,15 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     else if (beh === 'sensor-color') hud = inst.state.red == null ? 'no power' : `R${Math.round(inst.state.red)} G${Math.round(inst.state.green)} B${Math.round(inst.state.blue)} · ${Math.round(inst.state.clearLux || 0)}lx`;
     else if (beh === 'sensor-pulseox') hud = !inst.state.powered ? 'no power' : (inst.state.finger > 0.5 ? `${Math.round(inst.state.bpm || 0)} bpm · SpO2 ${Math.round(inst.state.spo2 || 0)}%` : 'no finger');
     else if (beh === 'sensor-air') hud = !inst.state.powered ? 'no power' : (inst.state.lux != null ? `${Math.round(inst.state.lux)} lx` : inst.state.pm25 != null ? `PM2.5 ${Math.round(inst.state.pm25)} µg/m³` : inst.state.tvocPpb != null ? `${Math.round(inst.state.co2Ppm || 0)}ppm eCO2 · ${Math.round(inst.state.tvocPpb)}ppb` : inst.state.co2Ppm != null ? `${Math.round(inst.state.co2Ppm)} ppm` : 'live');
+    else if (beh === 'sensor-imu') hud = inst.state.tiltDeg == null ? 'no power' : `tilt ${Math.round(inst.state.tiltDeg)}° · ${Math.round(inst.state.spinDps || 0)}°/s`;
+    else if (beh === 'sensor-power') hud = inst.state.busV == null ? 'no power' : `${(+inst.state.busV).toFixed(1)}V · ${(+inst.state.loadA || 0).toFixed(2)}A`;
+    else if (beh === 'bluetooth') hud = inst.state.connected == null ? 'no power' : (inst.state.connected > 0.5 ? `SPP ${inst.state.baud || 9600}` : 'not connected');
+    else if (beh === 'usb-uart') hud = inst.state.connected == null ? 'no power' : (inst.state.connected > 0.5 ? `bridge ${inst.state.baud || 115200}` : 'unplugged');
+    else if (beh === 'charger') hud = inst.state.cellPct == null ? 'no power' : `cell ${Math.round(inst.state.cellPct)}%${inst.state.charging ? ' · charging' : ''}`;
+    else if (beh === 'lora') hud = inst.state.sf == null ? 'no power' : `SF${inst.state.sf} · ${inst.state.txDbm}dBm · RSSI ${inst.state.rssi}`;
+    else if (beh === 'gsm') hud = inst.state.registered == null ? 'no power' : (inst.state.registered > 0.5 ? `registered · CSQ ${inst.state.csq}` : 'not registered');
+    else if (beh === 'ethernet') hud = inst.state.linkUp == null ? 'no power' : (inst.state.linkUp > 0.5 ? `link ${Math.round(inst.state.throughputMbps || 0)} Mb/s` : 'no link');
+    else if (beh === 'sdcard') hud = inst.state.inserted == null ? 'no power' : (inst.state.inserted > 0.5 ? `SD ${Math.round(inst.state.usedPct || 0)}% used` : 'no card');
     else if (beh === 'sensor-motion') hud = inst.state.powered ? (((inst.params.motion != null ? inst.params.motion : (inst.params.vibration || 0)) > 0.5) ? 'MOTION' : 'IDLE') : 'no power';
     else if (beh === 'relay') hud = inst.state.powered === false ? 'no power' : (inst.state.on2 != null || inst.state.on3 != null || inst.state.on4 != null
       ? [1, 2, 3, 4].filter((i) => inst.state['on' + i] != null).map((i) => `CH${i}:${inst.state['on' + i] ? 'CLOSED' : 'OPEN'}`).join(' ')
@@ -1515,6 +1524,15 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     else if (beh === 'sensor-color') hud = inst.state.red == null ? 'no power' : `R${Math.round(inst.state.red)} G${Math.round(inst.state.green)} B${Math.round(inst.state.blue)} · ${Math.round(inst.state.clearLux || 0)}lx`;
     else if (beh === 'sensor-pulseox') hud = !inst.state.powered ? 'no power' : (inst.state.finger > 0.5 ? `${Math.round(inst.state.bpm || 0)} bpm · SpO2 ${Math.round(inst.state.spo2 || 0)}%` : 'no finger');
     else if (beh === 'sensor-air') hud = !inst.state.powered ? 'no power' : (inst.state.lux != null ? `${Math.round(inst.state.lux)} lx` : inst.state.pm25 != null ? `PM2.5 ${Math.round(inst.state.pm25)} µg/m³` : inst.state.tvocPpb != null ? `${Math.round(inst.state.co2Ppm || 0)}ppm eCO2 · ${Math.round(inst.state.tvocPpb)}ppb` : inst.state.co2Ppm != null ? `${Math.round(inst.state.co2Ppm)} ppm` : 'live');
+    else if (beh === 'sensor-imu') hud = inst.state.tiltDeg == null ? 'no power' : `tilt ${Math.round(inst.state.tiltDeg)}° · ${Math.round(inst.state.spinDps || 0)}°/s`;
+    else if (beh === 'sensor-power') hud = inst.state.busV == null ? 'no power' : `${(+inst.state.busV).toFixed(1)}V · ${(+inst.state.loadA || 0).toFixed(2)}A`;
+    else if (beh === 'bluetooth') hud = inst.state.connected == null ? 'no power' : (inst.state.connected > 0.5 ? `SPP ${inst.state.baud || 9600}` : 'not connected');
+    else if (beh === 'usb-uart') hud = inst.state.connected == null ? 'no power' : (inst.state.connected > 0.5 ? `bridge ${inst.state.baud || 115200}` : 'unplugged');
+    else if (beh === 'charger') hud = inst.state.cellPct == null ? 'no power' : `cell ${Math.round(inst.state.cellPct)}%${inst.state.charging ? ' · charging' : ''}`;
+    else if (beh === 'lora') hud = inst.state.sf == null ? 'no power' : `SF${inst.state.sf} · ${inst.state.txDbm}dBm · RSSI ${inst.state.rssi}`;
+    else if (beh === 'gsm') hud = inst.state.registered == null ? 'no power' : (inst.state.registered > 0.5 ? `registered · CSQ ${inst.state.csq}` : 'not registered');
+    else if (beh === 'ethernet') hud = inst.state.linkUp == null ? 'no power' : (inst.state.linkUp > 0.5 ? `link ${Math.round(inst.state.throughputMbps || 0)} Mb/s` : 'no link');
+    else if (beh === 'sdcard') hud = inst.state.inserted == null ? 'no power' : (inst.state.inserted > 0.5 ? `SD ${Math.round(inst.state.usedPct || 0)}% used` : 'no card');
     else if (beh === 'sensor-motion') hud = inst.state.powered ? (((inst.params.motion != null ? inst.params.motion : (inst.params.vibration || 0)) > 0.5) ? 'MOTION' : 'IDLE') : 'no power';
     else if (beh === 'relay') hud = inst.state.powered === false ? 'no power' : (inst.state.on2 != null || inst.state.on3 != null || inst.state.on4 != null
       ? [1, 2, 3, 4].filter((i) => inst.state['on' + i] != null).map((i) => `CH${i}:${inst.state['on' + i] ? 'CLOSED' : 'OPEN'}`).join(' ')

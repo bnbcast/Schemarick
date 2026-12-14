@@ -177,6 +177,7 @@ function buildNetsFresh(st) {
       const def = compDef(inst.slug), beh = def.c.sim && def.c.sim.behavior;
       function E(pinA, pinB, ohms) { const a = nets.netOf(inst.id, pinA), b = nets.netOf(inst.id, pinB); if (a >= 0 && b >= 0 && a !== b && ohms > 0) edges.push({ a, b, ohms }); }
       if (beh === 'resistor') E(def.pins[0] && def.pins[0].id, def.pins[1] && def.pins[1].id, Math.max(1, inst.params.ohms || 220));
+    else if (beh === 'inductor') E(def.pins[0] && def.pins[0].id, def.pins[1] && def.pins[1].id, Math.max(0.05, inst.params.dcrOhms != null ? inst.params.dcrOhms : 0.5)); // DC steady state = DCR (no transient model)
       else if (beh === 'potentiometer') { const tot = inst.params.totalOhms ?? inst.params.ohms ?? 10000, w = (inst.params.wiper != null ? inst.params.wiper : 50) / 100; E('1', '2', Math.max(1, (1 - w) * tot)); E('2', '3', Math.max(1, w * tot)); } // wiper 0% is truly 0 (was ||50)
       else if (beh === 'ldr') E('1', '2', L.clamp(L.ldrOhms(inst.params.lux || 300), 50, 1e7));
       else if (beh === 'thermistor') { const tk = (inst.params.tempC || 25) + 273.15; const rr2 = (inst.params.r0 || 10000) * Math.exp((inst.params.beta || 3950) * (1 / tk - 1 / 298.15)); E('1', '2', Math.max(10, rr2)); }
@@ -1443,6 +1444,25 @@ function buildNetsFresh(st) {
         inst.state.bpm = pwP ? inst.params.heartRateBpm : null;
         inst.state.spo2 = pwP ? inst.params.spo2Pct : null;
         inst.state.finger = pwP ? inst.params.fingerPresent : null;
+      } else if (beh === 'sensor-imu' || beh === 'sensor-power' || beh === 'bluetooth' || beh === 'usb-uart' || beh === 'charger' || beh === 'lora' || beh === 'gsm' || beh === 'ethernet' || beh === 'sdcard') {
+        // Params existed but no branch/HUD (sliders echoed nowhere): power-gate on a WIRED supply net
+        // (distinct instances) so phase-0 auto-fixed 5V/3V3 pins can't fake power unwired.
+        const pinsM = compDef(inst.slug).pins;
+        const pwM = pinsM.some((p) => {
+          if (!(/^(VDD|VCC|VIN|IN\+|5V|3V3)/.test(p.id) || /^(VDD|VCC|VIN|5V|3V3)/.test(p.name || '')) || !powered(inst, p.id)) return false;
+          const ni = nets.netOf(inst.id, p.id); if (ni < 0) return false;
+          const ssM = new Set(); nets.list[ni].pins.forEach((pp) => ssM.add(String(pp).split(':')[0]));
+          return ssM.size > 1;
+        });
+        inst.state.powered = pwM;
+        if (beh === 'sensor-imu') { inst.state.tiltDeg = pwM ? inst.params.tiltDeg : null; inst.state.spinDps = pwM ? inst.params.spinDps : null; }
+        else if (beh === 'sensor-power') { inst.state.busV = pwM ? inst.params.busV : null; inst.state.loadA = pwM ? inst.params.loadA : null; }
+        else if (beh === 'bluetooth' || beh === 'usb-uart') { inst.state.connected = pwM ? inst.params.connected : null; inst.state.baud = pwM ? inst.params.baud : null; }
+        else if (beh === 'charger') { inst.state.cellPct = pwM ? inst.params.cellPct : null; inst.state.charging = pwM && (inst.params.cellPct || 0) < 100; }
+        else if (beh === 'lora') { inst.state.sf = pwM ? inst.params.sf : null; inst.state.rssi = pwM ? inst.params.rssi : null; inst.state.txDbm = pwM ? inst.params.txDbm : null; }
+        else if (beh === 'gsm') { inst.state.registered = pwM ? inst.params.registered : null; inst.state.csq = pwM ? inst.params.signalCsq : null; }
+        else if (beh === 'ethernet') { inst.state.linkUp = pwM ? inst.params.linkUp : null; inst.state.throughputMbps = pwM ? inst.params.throughputMbps : null; }
+        else if (beh === 'sdcard') { inst.state.inserted = pwM ? inst.params.inserted : null; inst.state.usedPct = pwM ? inst.params.usedPct : null; }
       } else if (beh === 'sensor-motion') {
         inst.state.powered = powered(inst, 'VCC');
       } else if (beh === 'gps') {
