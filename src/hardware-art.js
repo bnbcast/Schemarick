@@ -1902,16 +1902,16 @@ function buildHardwareCanvas(c, live = {}) {
       let s = pcbBoard(W2, H2, 'hw-pcb-red', 7);
       s += `<rect x="20" y="14" width="10" height="144" rx="1.5" fill="#17191E" stroke="#363B45"/>` +
         [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map((i) => `<rect x="6" y="${(18 + i * 10.3).toFixed(1)}" width="14" height="4" fill="url(#hw-gold)"/>`).join('') +
-        `<rect x="54" y="34" width="8" height="104" fill="#C88D48" stroke="#8A5F28"/>` +
-        [0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<line x1="55" y1="${44 + i * 12}" x2="61" y2="${44 + i * 12}" stroke="#8A5F28" stroke-width="1.2"/>`).join('') +
-        `<rect x="66" y="26" width="128" height="120" rx="3" fill="url(#hw-metal-h)" stroke="#7B8392"/>` +
-        `<rect x="72" y="32" width="116" height="108" rx="2" fill="#06080E"/>` +
-        `<rect x="76" y="36" width="108" height="100" rx="2" fill="#0B1E38"/>` +
-        `<rect x="76" y="36" width="108" height="20" rx="2" fill="#1A5FB4"/>` +
-        `<text x="130" y="50" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="10" font-weight="700">${esc(lines[0])}</text>` +
-        `<path d="M84 120 L112 92 L136 104 L160 76 L176 96" fill="none" stroke="#30D158" stroke-width="2.5"/>` +
-        (st.tftOps ? tftOpsSvg(st.tftOps, 76, 36, 108, 100) : '') +
-        `<polygon points="76,36 136,36 76,96" fill="#FFFFFF" opacity=".06" pointer-events="none"/>` +
+        `<rect x="54" y="40" width="8" height="88" fill="#C88D48" stroke="#8A5F28"/>` +
+        [0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<line x1="55" y1="${48 + i * 10}" x2="61" y2="${48 + i * 10}" stroke="#8A5F28" stroke-width="1.2"/>`).join('') +
+        `<rect x="62" y="24" width="140" height="108" rx="3" fill="url(#hw-metal-h)" stroke="#7B8392"/>` +
+        `<rect x="68" y="30" width="128" height="96" rx="2" fill="#06080E"/>` +
+        `<rect x="72" y="34" width="120" height="90" rx="2" fill="#0B1E38"/>` +
+        `<rect x="72" y="34" width="120" height="18" rx="2" fill="#1A5FB4"/>` +
+        `<text x="132" y="47" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="10" font-weight="700">${esc(lines[0])}</text>` +
+        `<path d="M82 112 L108 88 L132 98 L156 74 L180 94" fill="none" stroke="#30D158" stroke-width="2.5"/>` +
+        (st.tftOps ? tftOpsSvg(st.tftOps, 72, 34, 120, 90) : '') +
+        `<polygon points="72,34 132,34 72,94" fill="#FFFFFF" opacity=".06" pointer-events="none"/>` +
         gh9341(196, 10) + gh9341(196, 162) + gh9341(36, 164) +
         (!inStudio ? ['VCC', 'GND', 'CS', 'RST', 'DC', 'MOSI', 'SCK', 'LED', 'MISO', 'T_CLK', 'T_CS', 'T_DI', 'T_DO', 'T_IRQ'].map((t, i) => { const cy = 20 + i * 10.3; return `<text x="38" y="${cy.toFixed(1)}" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="5.5" font-weight="700" transform="rotate(90 38 ${cy.toFixed(1)})">${t}</text>`; }).join('') : ''); // Elecrow DLS23028B pin-14 name T_IRQ (data id PEN kept for saved circuits)
       return { w: W2, h: H2, svg: s };
@@ -1921,16 +1921,17 @@ function buildHardwareCanvas(c, live = {}) {
     // SPI variants have their own 7-pin header (GND VCC CS DC RES SCK SDA) — never the I2C 4-pin row.
     if (isTft) {
       // ST7789 proper case (photo audit): silver bezel + amber FPC + gold corner holes (was plain black rects)
-      s += `<rect x="22" y="14" width="146" height="120" rx="3" fill="url(#hw-metal-h)" stroke="#7B8392"/>` +
-        `<rect x="28" y="20" width="134" height="108" rx="2" fill="#06080E"/>` +
-        `<rect x="32" y="24" width="126" height="100" rx="2" fill="#0B1E38"/>` +
-        `<rect x="32" y="24" width="126" height="20" rx="2" fill="#1A5FB4"/>` +
-        `<text x="95" y="38" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="10" font-weight="700">${esc(lines[0])}</text>` +
-        `<path d="M40 110 L66 82 L90 94 L114 68 L148 88" fill="none" stroke="#30D158" stroke-width="2.5"/>` +
-        (st.tftOps ? tftOpsSvg(st.tftOps, 32, 24, 126, 100) : '') +
-        `<polygon points="32,24 96,24 32,88" fill="#FFFFFF" opacity=".06" pointer-events="none"/>` +
-        `<rect x="58" y="134" width="74" height="10" fill="#C88D48" stroke="#8A5F28"/>` +
-        [0, 1, 2, 3, 4, 5].map((i) => `<line x1="${66 + i * 12}" y1="135" x2="${66 + i * 12}" y2="143" stroke="#8A5F28" stroke-width="1.2"/>`).join('') +
+      // Panel is SQUARE 240×240 (Waveshare 1.54": 27.72×27.72mm display on 50×35mm module) ⚠ glass now 1:1.
+      s += `<rect x="38" y="10" width="114" height="114" rx="3" fill="url(#hw-metal-h)" stroke="#7B8392"/>` +
+        `<rect x="44" y="16" width="102" height="102" rx="2" fill="#06080E"/>` +
+        `<rect x="48" y="20" width="94" height="94" rx="2" fill="#0B1E38"/>` +
+        `<rect x="48" y="20" width="94" height="18" rx="2" fill="#1A5FB4"/>` +
+        `<text x="95" y="33" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="9" font-weight="700">${esc(lines[0])}</text>` +
+        `<path d="M56 102 L78 78 L98 88 L120 66 L136 84" fill="none" stroke="#30D158" stroke-width="2.5"/>` +
+        (st.tftOps ? tftOpsSvg(st.tftOps, 48, 20, 94, 94) : '') +
+        `<polygon points="48,20 96,20 48,68" fill="#FFFFFF" opacity=".06" pointer-events="none"/>` +
+        `<rect x="58" y="126" width="74" height="10" fill="#C88D48" stroke="#8A5F28"/>` +
+        [0, 1, 2, 3, 4, 5].map((i) => `<line x1="${66 + i * 12}" y1="127" x2="${66 + i * 12}" y2="135" stroke="#8A5F28" stroke-width="1.2"/>`).join('') +
         [[14, 10], [176, 10], [14, 162], [176, 162]].map(([hx, hy]) => `<circle cx="${hx}" cy="${hy}" r="4.5" fill="#C9A86A" stroke="#6E4C0B" stroke-width="0.7"/><circle cx="${hx}" cy="${hy}" r="2.1" fill="#14171D"/>`).join('');
     } else {
       // Square 0.96" module (photo audit): blue PCB, header pins protruding from the TOP edge (labels under the
