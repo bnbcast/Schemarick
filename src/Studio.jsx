@@ -1335,6 +1335,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     else if (beh === 'hx711') hud = inst.state.kg == null ? 'no power' : `${(+inst.state.kg).toFixed(2)} kg`;
     else if (beh === 'acs712') hud = inst.state.amps == null ? 'no power' : `${(+inst.state.amps).toFixed(1)} A`;
     else if (beh === 'ina226') hud = inst.state.busV == null ? 'no power' : `BUS ${(+inst.state.busV).toFixed(1)}V`;
+    else if (beh === 'sensor-analog') hud = !inst.state.analogOn ? 'no power' : (inst.state.lux != null ? `${Math.round(inst.state.lux)} lx` : inst.state.gasPpm != null ? `${Math.round(inst.state.gasPpm)} ppm` : 'live');
     else if (beh === 'sensor-motion') hud = inst.state.powered ? (((inst.params.motion != null ? inst.params.motion : (inst.params.vibration || 0)) > 0.5) ? 'MOTION' : 'IDLE') : 'no power';
     else if (beh === 'relay') hud = inst.state.powered === false ? 'no power' : (inst.state.on2 != null || inst.state.on3 != null || inst.state.on4 != null
       ? [1, 2, 3, 4].filter((i) => inst.state['on' + i] != null).map((i) => `CH${i}:${inst.state['on' + i] ? 'CLOSED' : 'OPEN'}`).join(' ')
@@ -1507,6 +1508,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     else if (beh === 'hx711') hud = inst.state.kg == null ? 'no power' : `${(+inst.state.kg).toFixed(2)} kg`;
     else if (beh === 'acs712') hud = inst.state.amps == null ? 'no power' : `${(+inst.state.amps).toFixed(1)} A`;
     else if (beh === 'ina226') hud = inst.state.busV == null ? 'no power' : `BUS ${(+inst.state.busV).toFixed(1)}V`;
+    else if (beh === 'sensor-analog') hud = !inst.state.analogOn ? 'no power' : (inst.state.lux != null ? `${Math.round(inst.state.lux)} lx` : inst.state.gasPpm != null ? `${Math.round(inst.state.gasPpm)} ppm` : 'live');
     else if (beh === 'sensor-motion') hud = inst.state.powered ? (((inst.params.motion != null ? inst.params.motion : (inst.params.vibration || 0)) > 0.5) ? 'MOTION' : 'IDLE') : 'no power';
     else if (beh === 'relay') hud = inst.state.powered === false ? 'no power' : (inst.state.on2 != null || inst.state.on3 != null || inst.state.on4 != null
       ? [1, 2, 3, 4].filter((i) => inst.state['on' + i] != null).map((i) => `CH${i}:${inst.state['on' + i] ? 'CLOSED' : 'OPEN'}`).join(' ')

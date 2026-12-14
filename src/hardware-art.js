@@ -528,14 +528,15 @@ function buildHardwareCanvas(c, live = {}) {
       smdLed(28, 88, '#0A84FF', running, '') +
       hdr(39, H - 28, 4, 18, false, 'male') + hdr(39, H - 12, 4, 18, false, 'male');
     if (!inStudio) {
-      ['GND', 'GPIO2', 'CH_PD', 'RXD'].forEach((t, i) => { s += `<text x="${48 + i * 18}" y="186" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5" font-weight="700">${t}</text>`; });
-      ['GPIO0', 'RST', 'VCC', 'TXD'].forEach((t, i) => { s += `<text x="${48 + i * 18}" y="170" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5" font-weight="700">${t}</text>`; });
+      const isS01 = /esp-01s/.test(slug); // ESP-01S (Ai-Thinker V1.1): GND IO2 IO0 RXD / TXD EN RST VCC — differs from ESP-01 silk
+      (isS01 ? ['GND', 'IO2', 'IO0', 'RXD'] : ['GND', 'GPIO2', 'CH_PD', 'RXD']).forEach((t, i) => { s += `<text x="${48 + i * 18}" y="186" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5" font-weight="700">${t}</text>`; });
+      (isS01 ? ['TXD', 'EN', 'RST', 'VCC'] : ['GPIO0', 'RST', 'VCC', 'TXD']).forEach((t, i) => { s += `<text x="${48 + i * 18}" y="170" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5" font-weight="700">${t}</text>`; });
     }
     return { w: W, h: H, svg: s };
   }
 
   if (/seeed-xiao/.test(slug)) {
-    // XIAO family (20x17.5mm): rounded black board, USB-C protruding from short top edge (~40% width),
+    // XIAO family (21x17.8mm): rounded black board, USB-C protruding from short top edge (~40% width),
     // big white 'seeed studio' can, 7 castellated pads per long side, R/B tacts + centre RGB LED at far edge. No corner holes.
     const W = 170, H = 190;
     const isC3x = /esp32c3|esp-?s3/i.test(slug), isNrfx = /nrf|ble/i.test(slug);
@@ -629,8 +630,8 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
-  if (slug === 'esp32-devkit' || slug === 'esp32-s3-devkitc' || /^board-esp32/.test(slug)) {
-    const isS3 = /s3/.test(slug), isMini = /supermini|xiao/.test(slug), is01 = /esp8266-01/.test(slug);
+  if (slug === 'esp32-devkit' || slug === 'esp32-devkitc' || slug === 'esp32-s3-devkitc' || /^board-esp32/.test(slug)) {
+    const isS3 = /s3/.test(slug), isMini = /supermini|xiao/.test(slug), is01 = /esp8266-01/.test(slug), isC = slug === 'esp32-devkitc'; // DevKitC (original ESP32): 2x19 J2/J3, no holes — distinct from DOIT DevKit V1 (2x15)
     const W = 180, H = isMini ? 220 : 300;
     const traces = `<g stroke="#394150" stroke-width="1" fill="none" opacity=".6"><path d="M40 120 V220 M52 120 V236 M128 120 V236 M140 120 V220 M66 170 H114"/></g>`;
     let s = pcbBoard(W, H, is01 ? 'hw-pcb-navy' : 'hw-pcb-black', 7, traces);
@@ -667,8 +668,8 @@ function buildHardwareCanvas(c, live = {}) {
         (isS3 ? '' : `<text x="48" y="143" fill="#6A7280" font-family="monospace" font-size="4.2">CMIIT ID:2018DP2463</text>`);
     }
     // Dual 15-pin gold header strips
-    const pinN = isS3 ? 22 : isMini ? 9 : 15; // DevKitC-1 is 2x22 (J1/J3), not 2x15
-    const pitch = isS3 ? 11 : isMini ? 16 : 15.5;
+    const pinN = isS3 ? 22 : isC ? 19 : isMini ? 9 : 15; // DevKitC-1 (S3) is 2x22 (J1/J3), DevKitC (ESP32) is 2x19 (J2/J3), DevKit V1 is 2x15
+    const pitch = isS3 ? 11 : isC ? 12.3 : isMini ? 16 : 15.5;
     s += hdr(6, 46, pinN, pitch, true, 'male');
     s += hdr(W - 15, 46, pinN, pitch, true, 'male');
     // CP2102 right/BOOT side, AMS1117 left/EN side (CU2: previously mirrored). Crystal + auto-reset pair between can and CP2102.
@@ -685,9 +686,11 @@ function buildHardwareCanvas(c, live = {}) {
       if (!inStudio && !is01) {
         const silkL2 = isS3
           ? ['3V3', '3V3', 'RST', '4', '5', '6', '7', '15', '16', '17', '18', '8', '3', '46', '9', '10', '11', '12', '13', '14', '5V', 'GND'] // J1 top->bottom (official pin layout v1.1)
+          : isC ? ['3V3', 'EN', 'VP', 'VN', 'IO34', 'IO35', 'IO32', 'IO33', 'IO25', 'IO26', 'IO27', 'IO14', 'IO12', 'GND', 'IO13', 'D2', 'D3', 'CMD', '5V'] // J2 pin1(antenna)->19(USB), DevKitC user guide
           : ['EN', 'VP', 'VN', 'D34', 'D35', 'D32', 'D33', 'D25', 'D26', 'D27', 'D14', 'D12', 'D13', 'GND', 'VIN'];
         const silkR2 = isS3
           ? ['GND', 'TX', 'RX', '1', '2', '42', '41', '40', '39', '38', '37', '36', '35', '0', '45', '48', '47', '21', '20', '19', 'GND', 'GND'] // J3 top->bottom
+          : isC ? ['GND', 'IO23', 'IO22', 'TX', 'RX', 'IO21', 'GND', 'IO19', 'IO18', 'IO5', 'IO17', 'IO16', 'IO4', 'IO0', 'IO2', 'IO15', 'D1', 'D0', 'CLK'] // J3 pin1->19
           : ['D23', 'D22', 'TX0', 'RX0', 'D21', 'D19', 'D18', 'D5', 'TX2', 'RX2', 'D4', 'D2', 'D15', 'GND', '3V3'];
         silkL2.forEach((t, i) => { const cy = 46 + (i + 0.5) * pitch; s += `<text x="19" y="${cy}" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="6" font-weight="700" opacity=".92" transform="rotate(-90 19 ${cy})">${t}</text>`; });
         silkR2.forEach((t, i) => { const cy = 46 + (i + 0.5) * pitch; s += `<text x="${W - 19}" y="${cy}" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="6" font-weight="700" opacity=".92" transform="rotate(90 ${W - 19} ${cy})">${t}</text>`; });
@@ -705,7 +708,7 @@ function buildHardwareCanvas(c, live = {}) {
     // ESP32-S3 DevKitC-1 signature: TWO Micro-USB ports side-by-side on the bottom edge (left=UART bridge, right=native USB)
     s += isS3 ? usb(18, H - 19, 42, 28, 'micro-top') + usb(W - 60, H - 19, 42, 28, 'micro-top') : usb(W / 2 - 21, H - 19, 42, 28, isMini ? 'usb-c' : 'micro-top');
     // DOIT DevKit V1: only the two antenna-end holes; official DevKitC/S3 boards have NONE
-    s += isS3 ? '' : hole(22, 18, 3.8) + hole(W - 22, 18, 3.8) + (isMini ? hole(22, H - 18, 3.8) + hole(W - 22, H - 18, 3.8) : '');
+    s += (isS3 || isC) ? '' : hole(22, 18, 3.8) + hole(W - 22, 18, 3.8) + (isMini ? hole(22, H - 18, 3.8) + hole(W - 22, H - 18, 3.8) : '');
     return { w: W, h: H, svg: s };
   }
 
@@ -878,7 +881,7 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
-  if (slug === 'nodemcu-esp8266' || /^board-(nodemcu|wemos-d1)/.test(slug)) {
+  if (slug === 'nodemcu-esp8266' || slug === 'wemos-d1-mini' || /^board-(nodemcu|wemos-d1)/.test(slug)) {
     const isD1 = /wemos-d1/.test(slug);
     const W = 172, H = isD1 ? 210 : 254;
     let s = pcbBoard(W, H, isD1 ? 'hw-pcb-blue' : 'hw-pcb-black', 7);
@@ -1261,6 +1264,28 @@ function buildHardwareCanvas(c, live = {}) {
       });
     }
     s += hdr(18, H - 14, 8, 18, false, isAdx ? 'cast' : 'male'); // GY-291 = bare cast pads; GY-521 = soldered male header
+    return { w: W, h: H, svg: s };
+  }
+
+  if (/^mq-\d/.test(slug) || /^sensor-module-mq-/.test(slug)) {
+    // MQ gas module: stainless-mesh tin can on black bakelite base over an LM393 breakout board
+    // (photo form; board size + pin silk spelling/order are seller-varying ⚠ — see mq-2 entry).
+    const W = 176, H = 122;
+    const pinList = (c.pins || []).filter((p) => p.pos);
+    const xs = pinList.length >= 2 ? pinList.map((p) => p.pos[0]) : [37, 55, 73, 91];
+    const canX = 88;
+    let s = `<rect x="10" y="56" width="156" height="56" rx="5" fill="url(#hw-pcb-blue)" stroke="rgba(255,255,255,.22)" stroke-width="1.1"/>` +
+      `<rect x="${canX - 34}" y="30" width="68" height="26" fill="url(#hw-metal-h)" stroke="#6E7683"/>` +
+      `<ellipse cx="${canX}" cy="30" rx="34" ry="9" fill="url(#hw-can-top)" stroke="#6E7683"/>` +
+      [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => `<line x1="${canX - 30 + i * 7.5}" y1="33" x2="${canX - 30 + i * 7.5}" y2="55" stroke="#59606C" stroke-width="1.1" opacity=".7"/>`).join('') +
+      `<rect x="${canX - 38}" y="54" width="76" height="9" rx="2" fill="#14161B" stroke="#2E333D"/>` +
+      icChip(22, 66, 30, 18, 'LM393', '', 4, 'soic') +
+      `<rect x="126" y="66" width="18" height="18" rx="2" fill="#1F6ED4" stroke="#0F3C7A"/><line x1="130" y1="75" x2="140" y2="75" stroke="#0B2B5C" stroke-width="2.4"/>` +
+      smdLed(152, 70, '#FF453A', true, '') + smdLed(152, 90, '#30D158', running, '') +
+      xs.map((px) => `<rect x="${px - 5}" y="110" width="10" height="8" rx="1" fill="url(#hw-gold)" stroke="#6E4C0B" stroke-width="0.5"/>`).join('');
+    if (!inStudio) pinList.slice(0, 8).forEach((p) => {
+      s += `<text x="${p.pos[0]}" y="106" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5.5" font-weight="700">${esc(p.id)}</text>`;
+    });
     return { w: W, h: H, svg: s };
   }
 
@@ -4321,7 +4346,7 @@ function buildHardwareCanvas(c, live = {}) {
       icChip(12, 54, 22, 13, '', '', 2, 'soic') + smd(90, 56, 12, 6, '#1D2027') + smdLed(96, 24, '#30D158', true) +
       hdr(38, 80, 4, 10.7, false, 'cast');
     if (!inStudio) s += `<text x="60" y="58" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="6.5" font-weight="800">VEML7700</text>` +
-      [['VIN', 44], ['GND', 55], ['SCL', 65], ['SDA', 76]].map(([pl, lx]) => `<text x="${lx}" y="76" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5" font-weight="700">${pl}</text>`).join('');
+      [['SCL', 44], ['VDD', 55], ['GND', 65], ['SDA', 76]].map(([pl, lx]) => `<text x="${lx}" y="76" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5" font-weight="700">${pl}</text>`).join('');
     return { w: W, h: H, svg: s };
   }
 
@@ -4974,6 +4999,46 @@ function buildHardwareCanvas(c, live = {}) {
       `<rect x="14" y="104" width="192" height="18" rx="3" fill="#EDEFF2" stroke="#9AA3AD"/>` +
       [28, 47, 66, 85, 104, 123, 142, 161, 180, 199].map((x) => `<line x1="${x}" y1="107" x2="${x}" y2="119" stroke="#8A94A2" stroke-width="2"/>`).join('');
     if (!inStudio) s += `<text x="110" y="80" text-anchor="middle" fill="#C8CFD9" font-family="monospace" font-size="10" font-weight="800">MAX17055</text>`;
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'ic-ams1117') {
+    // SOT-223 bare LDO: wide body, full-width top tab (VOUT side ⚠ TO-252 drawing only), 3 gull-wing leads
+    // on the bottom edge — pin 1 GND/ADJ, 2 VOUT, 3 VIN left-to-right (top view). Lead centres = data pin x.
+    const W = 150, H = 110;
+    let s = `<rect x="58" y="12" width="34" height="24" rx="2" fill="url(#hw-metal-h)" stroke="#69717F"/>` +
+      `<rect x="34" y="34" width="82" height="52" rx="4" fill="url(#hw-ic)" stroke="#484E5A"/>` +
+      [52, 83, 114].map((lx) => `<rect x="${lx - 4}" y="86" width="8" height="12" fill="url(#hw-metal-h)" stroke="#5C6470" stroke-width="0.5"/><rect x="${lx - 6}" y="98" width="12" height="4" rx="1" fill="url(#hw-metal-h)" stroke="#5C6470" stroke-width="0.5"/>`).join('') +
+      `<circle cx="44" cy="46" r="3" fill="#24272F" stroke="#565E6C"/>` +
+      `<text x="75" y="68" text-anchor="middle" fill="#D5DBE4" font-family="monospace" font-size="11" font-weight="700">AMS1117</text>`;
+    if (!inStudio) [['ADJ', 52], ['VOUT', 83], ['VIN', 114]].forEach(([t, lx]) => { s += `<text x="${lx}" y="109" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="6" font-weight="700">${t}</text>`; });
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'ic-tsl2591') {
+    // FN-6 dual-flat-no-leads: 3 pads per long side (SCL INT GND | SDA VDD NC), pin-1 dot.
+    const W = 96, H = 80;
+    let s = `<rect x="30" y="18" width="36" height="44" rx="3" fill="url(#hw-ic)" stroke="#484E5A"/>` +
+      [26, 40, 54].map((cy) => `<rect x="22" y="${cy - 4}" width="8" height="8" fill="url(#hw-metal-h)" stroke="#5C6470" stroke-width="0.5"/><rect x="66" y="${cy - 4}" width="8" height="8" fill="url(#hw-metal-h)" stroke="#5C6470" stroke-width="0.5"/>`).join('') +
+      `<circle cx="36" cy="25" r="2.4" fill="#9AA3B2"/>` +
+      (inStudio ? '' : `<text x="48" y="44" text-anchor="middle" fill="#D5DBE4" font-family="monospace" font-size="6.5" font-weight="700">TSL2591</text>`);
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'ic-st7796s' || slug === 'ic-pcd8544' || slug === 'ic-ssd1680' || slug === 'ic-ssd1306' || slug === 'ic-ili9341') {
+    // COG bare driver dies: long thin silicon strip with gold bump rows along both long edges + tray pads row.
+    const isPcd = slug === 'ic-pcd8544';
+    const dieName = slug === 'ic-ssd1680' ? 'SSD1680' : slug === 'ic-ssd1306' ? 'SSD1306' : slug === 'ic-ili9341' ? 'ILI9341' : isPcd ? 'PCD8544' : 'ST7796S';
+    const W = 200, H = isPcd ? 100 : 110, dieY = 34, dieH = isPcd ? 22 : 28;
+    const pinMap = { 'ic-ssd1680': [[44, 'VCI'], [60, 'VDD'], [76, 'SCL'], [92, 'SDA'], [108, 'CS#'], [124, 'D/C#'], [140, 'RES#'], [156, 'BUSY'], [172, 'TSDA'], [188, 'TSCL']], 'ic-ssd1306': [[52, 'VDD'], [68, 'VCC'], [84, 'VSS'], [100, 'SCLK'], [116, 'SDIN'], [132, 'CS#'], [148, 'D/C#'], [164, 'RES#']], 'ic-ili9341': [[52, 'VDDI'], [68, 'VCI'], [84, 'SCL'], [100, 'SDA'], [116, 'SDO'], [132, 'CSX'], [148, 'D/CX'], [164, 'RESX']] };
+    const pm = pinMap[slug];
+    const pinXs = pm ? pm.map((q) => q[0]) : isPcd ? [52, 68, 84, 100, 116, 132, 148, 164, 180] : [52, 68, 84, 100, 116, 132, 148, 164];
+    const pinLbl = pm ? pm.map((q) => q[1]) : isPcd ? ['VSS', 'VDD', 'VLCD', 'SCLK', 'SDIN', 'D/C', 'SCE', 'RES', 'OSC'] : ['VDDI', 'VDD', 'VDDA', 'SCL', 'SDA', 'SDO', 'CSX', 'DCX'];
+    let s = `<rect x="${slug === 'ic-ssd1680' ? 28 : 36}" y="${dieY}" width="${slug === 'ic-ssd1680' ? 168 : 128}" height="${dieH}" rx="2" fill="#232833" stroke="#4A5262"/>` +
+      Array.from({ length: 16 }, (_, i) => 40 + i * 8).map((bx) => `<rect x="${bx}" y="${dieY - 5}" width="3.4" height="5" fill="url(#hw-gold)"/><rect x="${bx}" y="${dieY + dieH}" width="3.4" height="5" fill="url(#hw-gold)"/>`).join('') +
+      `<text x="100" y="${dieY + dieH / 2 + 4}" text-anchor="middle" fill="#C8CFD9" font-family="monospace" font-size="9" font-weight="700">${dieName}</text>` +
+      pinXs.map((px) => `<rect x="${px - 4}" y="${isPcd ? 80 : 88}" width="8" height="8" rx="1" fill="url(#hw-gold)" stroke="#6E4C0B" stroke-width="0.5"/>`).join('');
+    if (!inStudio) pinXs.forEach((px, i) => { s += `<text x="${px}" y="${isPcd ? 76 : 84}" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="5" font-weight="700">${pinLbl[i]}</text>`; });
     return { w: W, h: H, svg: s };
   }
 

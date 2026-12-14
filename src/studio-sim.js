@@ -766,7 +766,10 @@ function buildNetsFresh(st) {
         const vccNi = nets.netOf(inst.id, vccPin);
         let railV = vccNi >= 0 ? fixed[vccNi] : null;
         if (railV == null && st._prevPinVolts) { const sv = st._prevPinVolts[inst.id + ':' + vccPin]; if (sv != null) railV = sv; }
-        if (railV == null || railV < 1.8) return; // unpowered → output floats
+        if (railV == null || railV < 1.8) { inst.state.analogOn = false; inst.state.lux = null; inst.state.gasPpm = null; return; } // unpowered → output floats
+        inst.state.analogOn = true;
+        if (fam === 'veml7700' || inst.slug === 'ic-tsl2591') inst.state.lux = inst.params.lux != null ? inst.params.lux : 300;
+        if (/^mq-/.test(fam) || /^mq-/.test(inst.slug)) inst.state.gasPpm = inst.params.gasPpm != null ? inst.params.gasPpm : 300;
         let ao = 0;
         if (fam === 'soil-capacitive') ao = railV * (1 - (inst.params.moisturePct != null ? inst.params.moisturePct : 42) / 100) * 0.9;
         else if (fam === 'fc-37-rain') ao = railV * (1 - (inst.params.rainPct != null ? inst.params.rainPct : 30) / 100) * 0.9;

@@ -138,6 +138,18 @@ t('pin positions in bounds (AZ-5 audit)', () => {
   });
 });
 
+t('wave90: VEML7700 datasheet pins/supply + MPU6050 8-pin header + new bare-die/board cores', () => {
+  const v = D.CORE.find((x) => x.slug === 'veml7700');
+  assert.deepEqual(v.pins.map((p) => p.id), ['SCL', 'VDD', 'GND', 'SDA']);
+  assert.ok(!v.voltage.startsWith('1.8'), 'veml voltage ' + v.voltage);
+  const m = D.CORE.find((x) => x.slug === 'mpu6050');
+  assert.deepEqual(m.pins.map((p) => p.id), ['VCC', 'GND', 'SCL', 'SDA', 'XDA', 'XCL', 'AD0', 'INT']);
+  ['ic-tsl2591', 'ic-ams1117', 'esp-01s', 'wemos-d1-mini', 'lcd-20x4-i2c', 'ic-st7796s', 'ic-pcd8544', 'ic-ssd1680', 'ic-ssd1306', 'ic-ili9341', 'esp32-devkitc'].forEach((s) => {
+    const e = D.CORE.find((x) => x.slug === s);
+    assert.ok(e, s); assert.ok(e.pins.length >= 3 && e.specs.length >= 3, s);
+  });
+});
+
 /* --- Sketch interpreter (src/sketch.js) --- */
 const SK = require('./src/sketch.js');
 t('sketch interpreter: blink + delay + serial', () => {
