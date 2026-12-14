@@ -3143,6 +3143,27 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
+  if (slug === 'ic-l298') {
+    // Multiwatt-15: vertical bent-metal tab body, 15 staggered leads in a row along the bottom edge, tab = pin 8 GND.
+    const W = 220, H = 150;
+    let s = `<rect x="14" y="14" width="192" height="30" rx="5" fill="url(#hw-metal-h)" stroke="#626A78" stroke-width="1.2"/>` +
+      `<rect x="26" y="44" width="168" height="62" rx="4" fill="url(#hw-ic)" stroke="#484E5A"/>` +
+      Array.from({ length: 15 }, (_, i) => 18 + i * 13.5).map((lx) => `<rect x="${lx - 2.5}" y="106" width="5" height="${i === 7 ? 36 : 28}" rx="1" fill="url(#hw-metal-v)" stroke="#69717F" stroke-width="0.5"/>`).join('') +
+      `<circle cx="36" cy="56" r="3" fill="#0B0D12"/>` +
+      (inStudio ? '' : `<text x="110" y="82" text-anchor="middle" fill="#D5DBE4" font-family="monospace" font-size="11" font-weight="700">L298</text><text x="110" y="146" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="6" font-weight="700">SenseA Out1 Out2 VS In1 ENA In2 GND VSS In3 ENB In4 Out3 Out4 SenseB</text>`);
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'ic-me6211') {
+    // SOT-23-5 (C/H series): small slab, 3 gull leads west (VIN VSS CE), 2 east (VOUT top, NC bottom), pin-1 dot NW.
+    const W = 120, H = 100;
+    let s = [30, 50, 70].map((cy) => `<rect x="28" y="${cy - 3}" width="12" height="6" fill="url(#hw-metal-h)" stroke="#5C6470" stroke-width="0.5"/><rect x="80" y="${cy - 3}" width="12" height="6" fill="url(#hw-metal-h)" stroke="#5C6470" stroke-width="0.5"/>`).join('') +
+      `<rect x="40" y="24" width="40" height="52" rx="4" fill="url(#hw-ic)" stroke="#484E5A"/>` +
+      `<circle cx="48" cy="32" r="2.4" fill="#0B0D12"/>` +
+      (inStudio ? '' : `<text x="60" y="54" text-anchor="middle" fill="#D5DBE4" font-family="monospace" font-size="7" font-weight="700">ME6211</text>`);
+    return { w: W, h: H, svg: s };
+  }
+
   if (slug === 'lm7805' || slug === 'ds18b20' || slug === 'transistor-2n2222' || slug === 'tl431' || slug === 'a3144-hall' || /hall-a3144/.test(slug) || slug.startsWith('transistor-')) {
     const isTo220 = slug === 'lm7805' || /to-220/i.test(pkg || slug);
     const isSot23 = /sot-23/i.test(String(pkg || '').split('/')[0]) || (/sot-23/i.test(slug) && !/to-92/i.test(String(pkg || '').split('/')[0]));

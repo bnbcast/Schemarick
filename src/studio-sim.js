@@ -1463,7 +1463,7 @@ function buildNetsFresh(st) {
         // (distinct instances) so phase-0 auto-fixed 5V/3V3 pins can't fake power unwired.
         const pinsM = compDef(inst.slug).pins;
         const pwM = pinsM.some((p) => {
-          if (!(/^(VDD|VCC|VIN|IN\+|5V|3V3)/.test(p.id) || /^(VDD|VCC|VIN|5V|3V3)/.test(p.name || '')) || !powered(inst, p.id)) return false;
+          if (!(/^(VDD|VCC|VIN|IN\+|VS|5V|3V3)/.test(p.id) || /^(VDD|VCC|VIN|VS|5V|3V3)/.test(p.name || '')) || !powered(inst, p.id)) return false;
           const ni = nets.netOf(inst.id, p.id); if (ni < 0) return false;
           const ssM = new Set(); nets.list[ni].pins.forEach((pp) => ssM.add(String(pp).split(':')[0]));
           return ssM.size > 1;
