@@ -399,11 +399,15 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
       const HW = Math.min(340, Math.max(176, Math.round(scaleH * (nat.w / nat.h))));
       const HH = Math.round(scaleH);
       const colStep = Math.max(112, Math.max(...sorted.map((r) => r.rowW)) + 16);
-      const VW = Math.max(HW + 88, n * colStep + 36);
+      // Two-row wrap for 9-16 pin bottom edges: tags split into two centred rows instead of one
+      // ever-widening row (n<=8 unchanged; >16 keeps the single row to bound canvas height).
+      const wrapRows = n > 8 && n <= 16 ? 2 : 1;
+      const perRow = Math.ceil(n / wrapRows);
+      const VW = Math.max(HW + 88, perRow * colStep + 36);
       const BY = 18 + SHEET_HDR;
       const padY = BY + HH - 6;
-      const tagY = BY + HH + 56;
-      const VH = tagY + 34 + SHEET_FOOT;
+      const tagYBase = BY + HH + 56;
+      const VH = tagYBase + (wrapRows - 1) * 34 + 34 + SHEET_FOOT;
       const BX = (VW - HW) / 2;
       // Exact contain-fit box (like Layout M): dots land on drawn pads via pos fractions, instead of
       // the HW-clamp box + fixed bottom-6 row that shifted dots off pads (batch 36 poster audit).
@@ -425,7 +429,9 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
             const padX = r.p.pos ? Math.min(layB.dx + layB.bw - 4, Math.max(layB.dx + 4, layB.dx + (r.rx / simW) * layB.bw))
               : (n === 1 ? BX + HW / 2 : BX + HW * (0.5 - spanRatio / 2) + (i2 / (n - 1)) * (HW * spanRatio));
             const padY2 = r.p.pos ? layB.dy + (r.ry / simH) * layB.bh : padY;
-            const colCenterX = (VW - (n - 1) * colStep) / 2 + i2 * colStep;
+            const rw = Math.floor(i2 / perRow), ci = i2 % perRow, rc = Math.min(perRow, n - rw * perRow);
+            const tagY = tagYBase + rw * 34;
+            const colCenterX = (VW - (rc - 1) * colStep) / 2 + ci * colStep;
             const startX = colCenterX - r.rowW / 2;
             const midY = Math.min(tagY - 16, padY2 + 20 + (i2 % 2) * 8);
             const seq = [{ label: r.disp, color: col0 }].concat(r.segs.map((s) => ({ label: s, color: null })));
