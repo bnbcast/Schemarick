@@ -948,6 +948,17 @@
       datasheet: { label: 'iPhone 15 Pro Max Chip ID — iFixit', url: 'https://www.ifixit.com/Guide/iPhone+15+Pro+Max+Chip+ID/165320' },
       sim: { behavior: 'none', w: 170, h: 140, controls: [], params: {} } }),
 
+    C({ slug: 'cd4060b', name: 'CD4060B Counter/Oscillator IC', cat: 'Passive Components', aliases: ['cd4060', 'cd4060b', '4060 counter ic', 'mc14060b'],
+      voltage: '3-18V CMOS (TI) · ripple counter + oscillator', summary: 'The 14-stage binary ripple counter with built-in RC/crystal oscillator — Q4-Q10 and Q12-Q14 outputs, one chip clocks a minute hand.',
+      lead: 'The **CD4060B** (TI SCHS049C; onsemi MC14060B is a pin-for-pin replacement) combines a 14-stage ripple counter with an oscillator section (pins 9/10/11): ten outputs are bonded out — Q4-Q10 plus Q12-Q14 — while Q1, Q2, Q3 and Q11 are internal stages with no pins.',
+      how: 'RESET (pin 12, active-high) zeroes all stages and disables the oscillator; the counter advances on the negative transition of the clock (φI pin 11 / buffered φO pin 9). A crystal connects between pins 10-11; in RC mode pin 10 takes the timing network (RTC is that external resistor network, and the series RS is a separate 2-10×RX resistor — neither is a chip pin, despite loose tables listing “RTC/RS” as pins). ⚠ Vendor supply differs: TI recommends 3-18V (abs max 20V), while Fairchild CD4060BC recommends only 3-15V — use the exact vendor limit. Pins 9/10 are excluded from TI static drive specs (oscillator nodes, not general outputs).',
+      wiringNote: 'Count outputs available: Q4, Q5, Q6, Q7, Q8, Q9, Q10, Q12, Q13, Q14 (divide ratios 16…16384). Crystal between pins 10 (intermediate node) and 11 (Schmitt clock input); φO pin 9 is the buffered oscillator output.',
+      pins: [['1', 'Q12', 'digital', 'Counter output Q12 (÷4096)', 0, 24], ['2', 'Q13', 'digital', 'Counter output Q13 (÷8192)', 0, 41], ['3', 'Q14', 'digital', 'Counter output Q14 (÷16384)', 0, 58], ['4', 'Q6', 'digital', 'Counter output Q6 (÷64)', 0, 75], ['5', 'Q5', 'digital', 'Counter output Q5 (÷32)', 0, 92], ['6', 'Q7', 'digital', 'Counter output Q7 (÷128)', 0, 109], ['7', 'Q4', 'digital', 'Counter output Q4 (÷16)', 0, 126], ['8', 'VSS', 'power', 'Ground', 0, 143],
+        ['9', 'OSC_OUT', 'digital', 'Buffered oscillator output (φO; excluded from static drive specs)', 136, 143], ['10', 'OSC_MID', 'signal', 'Intermediate oscillator node (φ̄O) — crystal to pin 11', 136, 126], ['11', 'OSC_IN', 'clock', 'Clock input, Schmitt trigger (φI/CLOCK)', 136, 109], ['12', 'RESET', 'digital', 'Reset, active-high (zeroes stages, disables oscillator)', 136, 92], ['13', 'Q9', 'digital', 'Counter output Q9 (÷512)', 136, 75], ['14', 'Q8', 'digital', 'Counter output Q8 (÷256)', 136, 58], ['15', 'Q10', 'digital', 'Counter output Q10 (÷1024)', 136, 41], ['16', 'VDD', 'power', 'Supply 3-18V recommended (TI; clones differ)', 136, 24]],
+      specs: [['Device', 'CD4060B'], ['Supply', '3-18V recommended (TI) ⚠ clones differ'], ['Outputs', 'Q4-Q10 + Q12-Q14 (10 bonded)'], ['Internal stages', 'Q1, Q2, Q3, Q11 (no pins)'], ['Oscillator', 'φI/φO/φ̄O pins 11/9/10 (crystal 10-11)'], ['Package', 'DIP-16 (PDIP)']],
+      datasheet: { label: 'CD4060B Datasheet SCHS049C — TI (PDF)', url: 'https://www.ti.com/lit/ds/symlink/cd4060b.pdf' },
+      sim: { behavior: 'none', w: 136, h: 160, controls: [], params: {} } }),
+
     C({ slug: 'tlc555', name: 'TLC555 CMOS Timer IC', cat: 'Passive Components', aliases: ['tlc555', 'cmos 555', '555 cmos'],
       voltage: '2–16V CMOS · µA supply', summary: 'The 555 rebuilt in CMOS: same pinout and formulas, ~300 µA instead of ~10 mA, rail-to-rail output swing.',
       lead: 'The **TLC555** is the CMOS re-implementation of the NE555 — pin-for-pin identical, but it sips microamps, swings output nearly rail-to-rail and oscillates past 1 MHz where the bipolar original wheezes.',
@@ -3275,7 +3286,7 @@
       var east3 = e2.pins.filter(function (p) { return p.pos && p.pos[0] >= e2.sim.w / 2; }).sort(function (a, b) { return a.pos[1] - b.pos[1]; });
       west3.forEach(function (p, i3) { p.pos[0] = Math.round(wFx * e2.sim.w); p.pos[1] = ly3(i3); });
       east3.forEach(function (p, i3) { p.pos[0] = Math.round(eFx * e2.sim.w); p.pos[1] = ly3(i3); }); }
-    dipRows('ne555', 4); dipRows('sn74hc595', 8); dipRows('74hc165', 8); dipRows('l293d', 8); dipRows('24c02', 4); dipRows('mcp23017', 14); dipRows('lm358', 4); dipRows('lm393', 4); dipRows('tlc555', 4); dipRows('attiny85', 4); dipRows('uln2003', 8); dipRows('uln2803', 9); dipRows('pcf8574', 8); dipRows('pcf8574a', 8); dipRows('max232', 8); dipRows('max485', 4); dipRows('drv8833', 8);
+    dipRows('ne555', 4); dipRows('sn74hc595', 8); dipRows('74hc165', 8); dipRows('l293d', 8); dipRows('24c02', 4); dipRows('mcp23017', 14); dipRows('lm358', 4); dipRows('lm393', 4); dipRows('tlc555', 4); dipRows('attiny85', 4); dipRows('uln2003', 8); dipRows('uln2803', 9); dipRows('pcf8574', 8); dipRows('pcf8574a', 8); dipRows('max232', 8); dipRows('max485', 4); dipRows('drv8833', 8); dipRows('cd4060b', 8);
     /* Batch 39 poster re-audit minors: dots onto drawn pad centres (TFmini JST, HC-SR04 header, VS1838B legs, varistor tips, XT60 wire ends, VL53 holes, OLED pin rects). */
     setPos('tfmini-s', [[86, 64], [97, 64], [108, 64], [119, 64]]);
     setPos('hc-sr04', [[63, 97], [72, 97], [81, 97], [90, 97]]); // real 2.54mm pitch on 43mm board = .0591 fraction (was .080: 34% too wide, art+data alike)
@@ -3515,8 +3526,8 @@
     /* Transistors: per-device PACKAGE ALLOW-LIST (batch 21 — every device was generated in every package:
        IRF540N in SOT-23, BC547 in TO-220 etc. don't exist). Small-signal BJTs: TO-92 + SOT-23 (MMBT/BC847 forms);
        2N7000/BS170: TO-92 only; power parts: TO-220 only (BD139 is TO-126 in reality — TO-220 closest here). */
-    var TR_PKGS = { '2N2222': ['TO-92', 'SOT-23'], '2N3904': ['TO-92', 'SOT-23'], 'BC547': ['TO-92', 'SOT-23'], 'BC548': ['TO-92', 'SOT-23'], '2N3906': ['TO-92', 'SOT-23'], 'BC557': ['TO-92', 'SOT-23'], '2N7000': ['TO-92'], 'BS170': ['TO-92'], 'IRF540N': ['TO-220'], 'TIP31C': ['TO-220'], 'TIP41C': ['TO-220'], 'BD139': ['TO-220'], 'IRFZ44N': ['TO-220'], 'IRLZ44N': ['TO-220'], 'IRF3205': ['TO-220'], 'FQP30N06L': ['TO-220'], 'IRF5305': ['TO-220'], 'IRF9540': ['TO-220'], 'TIP32C': ['TO-220'], 'TIP42C': ['TO-220'], 'BD140': ['TO-220'], 'BC337': ['TO-92'], 'BC327': ['TO-92'] };
-    [['2N2222', 'NPN', '600mA'], ['2N3904', 'NPN', '200mA'], ['BC547', 'NPN', '100mA'], ['BC548', 'NPN', '100mA'], ['2N3906', 'PNP', '200mA'], ['BC557', 'PNP', '100mA'], ['2N7000', 'NMOS logic', '200mA'], ['BS170', 'NMOS logic', '500mA'], ['IRF540N', 'NMOS power', '33A'], ['TIP31C', 'NPN power', '3A'], ['TIP41C', 'NPN power', '6A'], ['BD139', 'NPN power', '1.5A'], ['IRFZ44N', 'NMOS power', '49A'], ['IRLZ44N', 'NMOS logic', '68A'], ['IRF3205', 'NMOS power', '110A'], ['FQP30N06L', 'NMOS logic', '30A'], ['IRF5305', 'PMOS power', '31A'], ['IRF9540', 'PMOS power', '23A'], ['TIP32C', 'PNP power', '3A'], ['TIP42C', 'PNP power', '6A'], ['BD140', 'PNP power', '1.5A'], ['BC337', 'NPN', '800mA'], ['BC327', 'PNP', '500mA']].forEach(function (t) {
+    var TR_PKGS = { '2N2222': ['TO-92', 'SOT-23'], '2N3904': ['TO-92', 'SOT-23'], 'BC547': ['TO-92', 'SOT-23'], 'BC548': ['TO-92', 'SOT-23'], '2N3906': ['TO-92', 'SOT-23'], 'BC557': ['TO-92', 'SOT-23'], '2N7000': ['TO-92'], 'BS170': ['TO-92'], 'IRF540N': ['TO-220'], 'TIP31C': ['TO-220'], 'TIP41C': ['TO-220'], 'BD139': ['TO-220'], 'IRFZ44N': ['TO-220'], 'IRLZ44N': ['TO-220'], 'IRF3205': ['TO-220'], 'FQP30N06L': ['TO-220'], 'IRF5305': ['TO-220'], 'IRF9540': ['TO-220'], 'TIP32C': ['TO-220'], 'TIP42C': ['TO-220'], 'BD140': ['TO-220'], 'BC337': ['TO-92'], 'BC327': ['TO-92'], 'AO3400A': ['SOT-23'], 'AO3401A': ['SOT-23'], 'SI2302DS': ['SOT-23'], 'SI2301DS': ['SOT-23'] };
+    [['2N2222', 'NPN', '600mA'], ['2N3904', 'NPN', '200mA'], ['BC547', 'NPN', '100mA'], ['BC548', 'NPN', '100mA'], ['2N3906', 'PNP', '200mA'], ['BC557', 'PNP', '100mA'], ['2N7000', 'NMOS logic', '200mA'], ['BS170', 'NMOS logic', '500mA'], ['IRF540N', 'NMOS power', '33A'], ['TIP31C', 'NPN power', '3A'], ['TIP41C', 'NPN power', '6A'], ['BD139', 'NPN power', '1.5A'], ['IRFZ44N', 'NMOS power', '49A'], ['IRLZ44N', 'NMOS logic', '68A'], ['IRF3205', 'NMOS power', '110A'], ['FQP30N06L', 'NMOS logic', '30A'], ['IRF5305', 'PMOS power', '31A'], ['IRF9540', 'PMOS power', '23A'], ['TIP32C', 'PNP power', '3A'], ['TIP42C', 'PNP power', '6A'], ['BD140', 'PNP power', '1.5A'], ['BC337', 'NPN', '800mA'], ['BC327', 'PNP', '500mA'], ['AO3400A', 'NMOS logic', '5.7A'], ['AO3401A', 'PMOS logic', '4A'], ['SI2302DS', 'NMOS logic', '2.8A'], ['SI2301DS', 'PMOS logic', '3A']].forEach(function (t) {
       (TR_PKGS[t[0]] || ['TO-92', 'TO-220', 'SOT-23']).forEach(function (k) {
         ['Standard', 'High-gain'].forEach(function (g) {
           var et = famEntry('transistor-2n2222', 'transistor-' + t[0].toLowerCase() + '-' + L.slugify(k) + '-' + g.toLowerCase().replace('-', ''),
@@ -3549,9 +3560,20 @@
             'IRF9540': ['P-channel power MOSFET (−100V, −23A) — high-side switching complement to the IRF540N class.', 'VDS −100V · −23A'],
             'TIP32C': ['PNP power transistor (100V, 3A) — complementary partner to the TIP31C for push-pull and high-side drive.', 'VCEO 100V · 3A'],
             'TIP42C': ['PNP power transistor (100V, 6A) — higher-current complement to the TIP41C.', 'VCEO 100V · 6A'],
-            'BD140': ['PNP medium-power transistor (80V, 1.5A, TO-126) — complementary partner to the BD139 audio driver.', 'VCEO 80V · 1.5A']
+            'BD140': ['PNP medium-power transistor (80V, 1.5A, TO-126) — complementary partner to the BD139 audio driver.', 'VCEO 80V · 1.5A'],
+            'AO3400A': ['N-channel logic-level MOSFET (30V, 5.7A, SOT-23) — pin 1=G, 2=S, 3=D top view; RDS(on) typ 18mΩ @10V (max 48mΩ @2.5V), VGS(th) 0.65-1.45V.', 'VDS 30V · logic-level'],
+            'AO3401A': ['P-channel MOSFET (−30V, −4.0A, SOT-23) — pin 1=G, 2=S, 3=D top view; RDS(on) typ 41mΩ @−10V, VGS(th) −0.5…−1.3V.', 'VDS −30V · P-ch'],
+            'SI2302DS': ['N-channel MOSFET (20V, 2.8A, SOT-23, Tech Public sheet) — pin 1=G, 2=S, 3=D; RDS(on) max 85mΩ @4.5V, VGS(th) 0.4-1.5V. Generic SI2302 clones differ — use this exact sheet.', 'VDS 20V'],
+            'SI2301DS': ['P-channel MOSFET (−20V, −3A, SOT-23, Tech Public sheet) — pin 1=G, 2=S, 3=D; RDS(on) typ 64mΩ @−4.5V, VGS(th) −0.4…−1.0V.', 'VDS −20V · P-ch']
           };
           if (TR_TXT[t[0]]) { et.summary = TR_TXT[t[0]][0]; et.lead = 'The **' + t[0] + '** is a ' + TR_TXT[t[0]][0]; et.voltage = TR_TXT[t[0]][1]; }
+          var TR_DS = {
+            'AO3400A': ['AO3400A Datasheet — AOS via LCSC (PDF)', 'https://datasheet.lcsc.com/datasheet/pdf/130876b936da464599428c58fd8de8f6.pdf?productCode=C20917'],
+            'AO3401A': ['AO3401A Datasheet — AOS via LCSC (PDF)', 'https://datasheet.lcsc.com/datasheet/pdf/fee353dd1e9e0bc90b295f14f381aa4c.pdf?productCode=C15127'],
+            'SI2302DS': ['SI2302DS Datasheet — Tech Public via LCSC (PDF)', 'https://datasheet.lcsc.com/datasheet/pdf/04a273f47dc27a88131250216e11f465.pdf?productCode=C5310967'],
+            'SI2301DS': ['SI2301DS Datasheet — Tech Public via LCSC (PDF)', 'https://datasheet.lcsc.com/datasheet/pdf/11318f66fb3de0c146f3cf14bfd9221a.pdf?productCode=C2841444']
+          };
+          if (TR_DS[t[0]]) et.datasheet = { label: TR_DS[t[0]][0], url: TR_DS[t[0]][1], status: null, verified: null };
           else { et.summary = t[0] + ' ' + t[1] + ' transistor (' + t[2] + ') in ' + k + ' — a general-purpose small-signal ' + t[1] + ' for amplification and switching.'; et.lead = 'The **' + t[0] + '** is a ' + t[1] + ' small-signal transistor (' + t[2] + ', ' + k + ') for amplification and switching.'; et.voltage = t[1] + ' · ' + t[2]; }
           out.push(et);
         });
