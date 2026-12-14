@@ -5569,6 +5569,16 @@
       datasheet: { label: 'ESP32-C6 Series Datasheet v1.6 — Espressif (PDF)', url: 'https://www.espressif.com/sites/default/files/documentation/esp32-c6_datasheet_en.pdf' },
       sim: { behavior: 'none', w: 170, h: 120, controls: [], params: {} } }),
 
+    C({ slug: 'ic-esp32', name: 'Espressif ESP32 Bare Chip D0WDQ6 (QFN48)', cat: 'Microcontrollers', aliases: ['esp32-d0wdq6', 'esp32 bare', 'esp32 qfn48'],
+      voltage: 'Main rails 2.3–3.6V ⚠ · QFN48 6×6mm', summary: 'Bare ESP32-D0WDQ6: QFN48 (6×6mm) pins 1–48 + 49 GND, NRND on datasheet cover — ⚠ “QFN68” is printed nowhere; main-rail min is 2.3 V for this flashless chip.',
+      lead: 'The **ESP32-D0WDQ6** (Datasheet v5.3, cover marks it NRND ⚠) is a QFN48 (6×6 mm) dual-core Xtensa SoC with no in-package flash/PSRAM: pins numbered 1–48 (perimeter) + 49 GND at centre ⚠.',
+      how: '⚠ “QFN68”/68 pins appears nowhere in the datasheet text. Rails (Table 5-2): VDDA / VDD3P3_RTC / VDD3P3 / VDD_SDIO(3.3 V mode) = 2.3 min (note 2: flashless chips incl. D0WDQ6) / 3.3 typ / 3.6 max V — chips WITH in-package flash/PSRAM have a 3.0 V min ⚠; §2.5.3 prose confirms 2.3–3.6 V, recommended 3.3 V at ≥500 mA output capability. Per-domain: VDD3P3_CPU (pin 37) 1.8–3.6 V ⚠; VDD_SDIO (pin 26) = 1.8 V or same as VDD3P3_RTC. ⚠ “2.2 V minimum” is not printed (0 hits). ⚠ Abs-max −0.3…3.6 V stress-only. ⚠ The words ePad/exposed pad/thermal pad never appear — pin 49 GND is grounded by number/name only. Representative rails below; WROOM modules and DevKit carriers live in their own entries.',
+      wiringNote: 'Size the 3.3 V rail for ≥500 mA recommended ⚠; pin 49 GND is part of the footprint. VDD_SDIO strap selects 1.8 V (internal LDO 1.65–2.0 V ⚠) or 3.3 V domain.',
+      pins: [['VDDA','VDDA','power','Analog supply 2.3–3.6 V ⚠ (flashless)',14,108],['VDD3P3','VDD3P3','power','I/O supply 2.3–3.6 V',32,108],['VDDRTC','VDD3P3_RTC','power','RTC supply 2.3–3.6 V',50,108],['VDDCPU','VDD3P3_CPU (37)','power','CPU supply 1.8–3.6 V ⚠',68,108],['VDDSDIO','VDD_SDIO (26)','power','SDIO domain 1.8 V or =RTC ⚠',86,108],['GND49','GND (49)','power','Centre ground pin ⚠ “ePad” unprinted',104,108],['GPIOX','GPIO ⚠','digital','Full map — datasheet Table 2-1 ⚠',122,108]],
+      specs: [['Package', 'QFN48 6×6 mm ⚠ (not QFN68)'], ['Part', 'ESP32-D0WDQ6, NRND ⚠'], ['Main rails', '2.3/3.3/3.6 V ⚠ flashless'], ['CPU rail', '1.8–3.6 V ⚠'], ['Abs max', '−0.3…3.6 V ⚠ stress only']],
+      datasheet: { label: 'ESP32 Series Datasheet v5.3 — Espressif (PDF)', url: 'https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf' },
+      sim: { behavior: 'none', w: 170, h: 120, controls: [], params: {} } }),
+
     C({ slug: 'laptop-legion-slim5-14', name: 'Lenovo Legion Slim 5 14 (14APH8)', cat: 'Phones & Computers', aliases: ['legion slim 5 14', 'legion slim5', '14aph8'],
       voltage: '170W slim-tip AC or USB-C PD 140W · 73.6Wh', summary: 'Lenovo 14.5in OLED gaming slim: Ryzen HS + 90-105W RTX Laptop GPU, soldered LPDDR5x, dual M.2 slots, 73.6Wh.',
       lead: 'The **Legion Slim 5 14 (14APH8, 2023)** pairs Ryzen HS CPUs (5 7640HS / 7 7840HS / 9 7940HS) with RTX 3050/4050/4060 Laptop GPUs (95-105W TGP), soldered LPDDR5x-6400 (16/32GB, no slots), 2× M.2 2280 PCIe 4.0 x4 slots and a 73.6Wh battery, behind a 14.5in 2880×1800 OLED 120Hz display.',
