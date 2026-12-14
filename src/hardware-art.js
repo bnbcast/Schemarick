@@ -4255,7 +4255,7 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
-  if (slug === 'atx-motherboard') {
+  if (/^(atx-motherboard|motherboard-microatx|motherboard-mini-itx)$/.test(slug)) {
     // ATX board (representative Z790-class): LGA1700 socket, 4 DIMM slots, 2 PCIe x16 slots, ATX24 west, EPS8 NW.
     const W = 320, H = 256;
     let s = pcbBoard(W, H, 'hw-pcb-blue', 8);
@@ -4273,7 +4273,7 @@ function buildHardwareCanvas(c, live = {}) {
       `<rect x="140" y="176" width="60" height="7" rx="2" fill="#14171C"/><rect x="140" y="188" width="60" height="7" rx="2" fill="#14171C"/>` +
       `<rect x="250" y="198" width="58" height="9" rx="2" fill="#14171C" stroke="#3A4048"/>` +
       icChip(150, 96, 44, 34, 'Z790', '', 3, 'qfn') + smd(60, 120, 13, 6, '#1C1F26') + smd(60, 134, 13, 6, '#C88D48') + smdLed(200, 170, '#30D158', true);
-    if (!inStudio) s += `<text x="160" y="250" text-anchor="middle" fill="#DCEBFF" font-family="sans-serif" font-size="9" font-weight="800">ATX · LGA1700</text>`;
+    if (!inStudio) s += `<text x="160" y="250" text-anchor="middle" fill="#DCEBFF" font-family="sans-serif" font-size="9" font-weight="800">${esc(specVal(c, 'form factor') || 'ATX · LGA1700')}</text>`;
     return { w: W, h: H, svg: s };
   }
 
@@ -4673,6 +4673,15 @@ function buildHardwareCanvas(c, live = {}) {
     let s = icChip(48, 22, 74, 74, String(specVal(c, 'device') || 'IC').slice(0, 14), '', 6, 'qfn') +
       `<rect x="24" y="112" width="122" height="16" rx="3" fill="#EDEFF2" stroke="#9AA3AD"/>` +
       [36, 68, 100, 132].map((x) => `<line x1="${x}" y1="115" x2="${x}" y2="125" stroke="#8A94A2" stroke-width="2"/>`).join('');
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'bq25790') {
+    // BQ25790 WCSP: 8 rows (A-H) × 7 cols ball array, A1 upper-left; verified balls grouped in data.
+    const W = 200, H = 196;
+    let s = `<rect x="18" y="16" width="164" height="164" rx="8" fill="#14171C" stroke="#3A4048" stroke-width="1.3"/>` +
+      Array.from({ length: 8 }, (_, r) => Array.from({ length: 7 }, (_, c2) => `<circle cx="${30 + c2 * 24}" cy="${28 + r * 20}" r="3.2" fill="url(#hw-gold)"/>`).join('')).join('');
+    if (!inStudio) s += `<text x="100" y="190" text-anchor="middle" fill="#39404C" font-family="monospace" font-size="9" font-weight="700">BQ25790 · WCSP-56</text>`;
     return { w: W, h: H, svg: s };
   }
 
