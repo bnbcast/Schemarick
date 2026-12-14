@@ -3231,7 +3231,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                   <button type="button" className="btn btn-sm" title="Larger (])" onClick={() => { if (!scaleSnapRef.current) scaleSnapRef.current = snapshotCircuit(); setInstanceScale(selInst, instScale(selInst) * 1.18, { noUndo: true, quiet: true }); commitScaleGesture(); setBump((b) => b + 1); }}>+</button>
                   <button type="button" className="btn btn-sm" title="Reset size to 100%" onClick={() => { if (!scaleSnapRef.current) scaleSnapRef.current = snapshotCircuit(); setInstanceScale(selInst, 1, { noUndo: true, quiet: true }); commitScaleGesture(); setBump((b) => b + 1); }}>100%</button>
                 </div>
-                <p className="small muted" style={{ margin: '4px 0 0' }}>Resize keeps the centre fixed; wires follow the pins. Keys: [ ] · Copy/Cut/Paste: Ctrl+C/X/V · Duplicate: Ctrl+D</p>
+                <p className="small muted" style={{ margin: '4px 0 0' }}>Centre stays fixed when resizing; wires follow the pins. Shortcuts: [ ] resize · Ctrl+C/X/V copy/cut/paste · Ctrl+D duplicate · Del removes the part, wires stay</p>
               </div>
             )}
           </div>
