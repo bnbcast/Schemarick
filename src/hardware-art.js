@@ -4412,6 +4412,16 @@ function buildHardwareCanvas(c, live = {}) {
         tick([24, 44, 64, 84, 104, 124, 144, 164, 184], 93, 105) + lbl('USB-C · 24-PIN', 100, 16);
       return { w: W, h: H, svg: s };
     }
+    if (slug === 'thunderbolt-5-port') {
+      const W = 200, H = 110;
+      let s = `<rect x="30" y="24" width="140" height="42" rx="21" fill="url(#hw-metal-h)" stroke="#7C8894" stroke-width="1.5"/>` +
+        `<rect x="38" y="32" width="124" height="26" rx="13" fill="#14171C"/>` +
+        `<rect x="76" y="40" width="48" height="10" rx="5" fill="#2B3038" stroke="#454C58"/>` +
+        `<path d="M104 38 L94 52 L102 52 L96 62 L112 46 L104 46 L110 38 Z" fill="#E5C33B"/>` +
+        `<rect x="14" y="90" width="172" height="18" rx="3" fill="#EDEFF2" stroke="#9AA3AD"/>` +
+        tick([24, 44, 64, 84, 104, 124, 144, 164, 184], 93, 105) + lbl('THUNDERBOLT 5', 100, 16);
+      return { w: W, h: H, svg: s };
+    }
     if (slug === 'micro-usb-port') {
       const W = 180, H = 100;
       let s = `<polygon points="42,28 138,28 130,60 50,60" fill="url(#hw-metal-h)" stroke="#7C8894" stroke-width="1.5"/>` +
@@ -4682,6 +4692,29 @@ function buildHardwareCanvas(c, live = {}) {
     let s = `<rect x="18" y="16" width="164" height="164" rx="8" fill="#14171C" stroke="#3A4048" stroke-width="1.3"/>` +
       Array.from({ length: 8 }, (_, r) => Array.from({ length: 7 }, (_, c2) => `<circle cx="${30 + c2 * 24}" cy="${28 + r * 20}" r="3.2" fill="url(#hw-gold)"/>`).join('')).join('');
     if (!inStudio) s += `<text x="100" y="190" text-anchor="middle" fill="#39404C" font-family="monospace" font-size="9" font-weight="700">BQ25790 · WCSP-56</text>`;
+    return { w: W, h: H, svg: s };
+  }
+
+  if (/^socket-lga/.test(slug)) {
+    // LGA socket: frame with retention lever, gold land field inside, ILM hinge on top.
+    const W = 200, H = 200;
+    let s = `<rect x="30" y="30" width="140" height="140" rx="8" fill="#23262D" stroke="#4A505C" stroke-width="1.5"/>` +
+      `<rect x="42" y="42" width="116" height="116" rx="4" fill="#14171C"/>` +
+      Array.from({ length: 9 }, (_, r) => Array.from({ length: 9 }, (_, c2) => `<circle cx="${54 + c2 * 12}" cy="${54 + r * 12}" r="1.7" fill="url(#hw-gold)" opacity=".55"/>`).join('')).join('') +
+      `<rect x="30" y="16" width="140" height="10" rx="4" fill="#9AA4B1"/>` +
+      `<rect x="168" y="52" width="10" height="70" rx="4" fill="#9AA4B1"/>`;
+    return { w: W, h: H, svg: s };
+  }
+
+  if (/^sensor-(imx|jn1|gn2|samsung)/.test(slug)) {
+    // Mobile camera sensor: square package with exposed die window + bond frame, placeholder pin strip.
+    const W = 170, H = 140;
+    let s = `<rect x="38" y="18" width="94" height="84" rx="6" fill="#14171C" stroke="#3A4048" stroke-width="1.4"/>` +
+      `<rect x="62" y="34" width="46" height="38" rx="3" fill="#1B2A3A" stroke="#31435C"/>` +
+      `<circle cx="85" cy="53" r="10" fill="#0E1E33" stroke="#5B7CA3"/>` +
+      `<rect x="24" y="112" width="122" height="16" rx="3" fill="#EDEFF2" stroke="#9AA3AD"/>` +
+      [36, 68, 100, 132].map((x) => `<line x1="${x}" y1="115" x2="${x}" y2="125" stroke="#8A94A2" stroke-width="2"/>`).join('');
+    if (!inStudio) s += `<text x="85" y="90" text-anchor="middle" fill="#E8EDF2" font-family="monospace" font-size="10" font-weight="800">${esc(specVal(c, 'device') || 'SENSOR')}</text>`;
     return { w: W, h: H, svg: s };
   }
 
