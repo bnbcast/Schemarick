@@ -5063,7 +5063,7 @@ function buildHardwareCanvas(c, live = {}) {
       : /htssop/.test(pkgText) ? 'htssop'
       : /tssop/.test(pkgText) ? 'tssop'
       : /ssop/.test(pkgText) ? 'soic'
-      : /dsbga|qfn|dfn|lga/.test(pkgText) ? 'qfn4'
+      : /dsbga|qfn|dfn|lga|bga/.test(pkgText) ? 'qfn4'
       : /vssop|sot-?23|sot-?25|sot563|sot263/.test(pkgText) ? 'soic'
       : /soic|sop-?|so8|esop|spdip/.test(pkgText) ? 'soic'
       : /pdip|dip/.test(pkgText) ? 'dip'
