@@ -3188,13 +3188,13 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
-  if (slug === 'ic-me6211' || slug === 'ic-mic5205') {
+  if (slug === 'ic-me6211' || slug === 'ic-mic5205' || slug === 'ic-sy8089') {
     // SOT-23-5 (C/H series): small slab, 3 gull leads west (VIN VSS CE), 2 east (VOUT top, NC bottom), pin-1 dot NW.
     const W = 120, H = 100;
     let s = [30, 50, 70].map((cy) => `<rect x="28" y="${cy - 3}" width="12" height="6" fill="url(#hw-metal-h)" stroke="#5C6470" stroke-width="0.5"/><rect x="80" y="${cy - 3}" width="12" height="6" fill="url(#hw-metal-h)" stroke="#5C6470" stroke-width="0.5"/>`).join('') +
       `<rect x="40" y="24" width="40" height="52" rx="4" fill="url(#hw-ic)" stroke="#484E5A"/>` +
       `<circle cx="48" cy="32" r="2.4" fill="#0B0D12"/>` +
-      (inStudio ? '' : `<text x="60" y="54" text-anchor="middle" fill="#D5DBE4" font-family="monospace" font-size="7" font-weight="700">${slug === 'ic-mic5205' ? 'MIC5205' : 'ME6211'}</text>`);
+      (inStudio ? '' : `<text x="60" y="54" text-anchor="middle" fill="#D5DBE4" font-family="monospace" font-size="7" font-weight="700">${slug === 'ic-mic5205' ? 'MIC5205' : slug === 'ic-sy8089' ? 'SY8089' : 'ME6211'}</text>`);
     return { w: W, h: H, svg: s };
   }
 
