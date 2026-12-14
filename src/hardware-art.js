@@ -4291,13 +4291,13 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
-  if (slug === 'm2-nvme-2280') {
+  if (/^(m2-nvme-2280|ssd-t700-2tb|ssd-sn850x-2tb)$/.test(slug)) {
     const W = 220, H = 64;
     let s = pcbBoard(W, H, 'hw-pcb-black', 4);
     for (let x = 8; x < 160; x += 6) { if (x > 54 && x < 68) continue; s += `<rect x="${x}" y="42" width="4" height="14" fill="url(#hw-gold)"/>`; } /* M-key notch gap */
     s += `<rect x="78" y="12" width="52" height="26" rx="2" fill="#14171C" stroke="#3A4048"/><rect x="140" y="12" width="52" height="26" rx="2" fill="#14171C" stroke="#3A4048"/>` +
       `<circle cx="202" cy="18" r="4" fill="none" stroke="#C8CFD9"/>`;
-    if (!inStudio) s += `<text x="140" y="52" text-anchor="middle" fill="#E8EDF2" font-family="monospace" font-size="8" font-weight="800">NVME 2280 · M-KEY</text>`;
+    if (!inStudio) s += `<text x="140" y="52" text-anchor="middle" fill="#E8EDF2" font-family="monospace" font-size="8" font-weight="800">${slug === 'ssd-t700-2tb' ? 'T700 · GEN5 · M-KEY' : slug === 'ssd-sn850x-2tb' ? 'SN850X · GEN4 · M-KEY' : 'NVME 2280 · M-KEY'}</text>`;
     return { w: W, h: H, svg: s };
   }
 
