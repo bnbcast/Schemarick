@@ -1363,7 +1363,35 @@
     SD: { header: 'SD.h', desc: 'SD card stub — open() returns an inert file handle.' },
     Serial: { header: 'HardwareSerial', desc: 'Hardware UART to the Serial monitor (core built-in, shown for reference).' }
   };
-  var LIBRARY_NAMES = Object.keys(LIB_FACTORIES).concat(['U8G2', 'Wire', 'SPI', 'EEPROM', 'FastLED', 'CRGB', 'WiFi', 'Keyboard', 'Mouse', 'BLEDevice', 'SD', 'SPIFFS', 'LittleFS', 'Serial', 'DynamicJsonDocument', 'JsonDocument']);
+  var LIBRARY_NAMES = Object.keys(LIB_FACTORIES).concat(['U8G2', 'Wire', 'SPI', 'EEPROM', 'FastLED', 'CRGB', 'WiFi', 'Keyboard', 'Mouse', 'BLEDevice', 'SD', 'SPIFFS', 'LittleFS', 'Serial', 'DynamicJsonDocument', 'JsonDocument']).filter(function (n, i, a) { return a.indexOf(n) === i; }); // dedupe: factories+extras overlapped (FastLED/IRremote/JsonDocument showed twice in the viewer tree)
+  /* Display-only pretty-printer for librarySource(): factory.toString() is minified one-liners.
+     String/comment-aware brace indenter (never executed — source shown in the IDE viewer only). */
+  function beautifyJs(src) {
+    var out = '', indent = 0, i = 0, n = src.length, paren = 0, braceStack = [];
+    function nl() { out += '\n' + new Array(indent + 1).join('  '); }
+    while (i < n) {
+      var c = src[i];
+      if (c === '/' && src[i + 1] === '/') { while (i < n && src[i] !== '\n') { out += src[i]; i++; } continue; }
+      if (c === '/' && src[i + 1] === '*') { var end = src.indexOf('*/', i + 2); end = end < 0 ? n : end + 2; out += src.slice(i, end); i = end; continue; }
+      if (c === '"' || c === "'" || c === '`') {
+        var q = c; out += c; i++;
+        while (i < n) { var s = src[i]; out += s; i++; if (s === '\\') { if (i < n) { out += src[i]; i++; } continue; } if (s === q) break; if (q !== '`' && s === '\n') break; }
+        continue;
+      }
+      if (c === '(' || c === '[') { paren++; out += c; i++; continue; }
+      if (c === ')' || c === ']') { paren = Math.max(0, paren - 1); out += c; i++; continue; }
+      if (c === '{') { braceStack.push(1); indent++; out += c; i++; nl(); continue; }
+      if (c === '}') { indent = Math.max(0, indent - 1); braceStack.pop(); var lm = out.match(/\n[ \t]*$/); if (lm) out = out.slice(0, out.length - (lm[0].length - 1)) + new Array(indent + 1).join('  '); else if (/[^\n \t][ \t]*$/.test(out)) out = out.replace(/[ \t]+$/, ''); out += c; i++; if (src[i] === ';' || src[i] === ',' || src[i] === ')') { out += src[i]; i++; nl(); } else nl(); continue; }
+      if (c === ';' && paren === 0) { out += c; i++; nl(); continue; }
+      if (c === ' ' || c === '\t' || c === '\n' || c === '\r') { // collapse runs of whitespace outside strings
+        var j = i; while (j < n && (src[j] === ' ' || src[j] === '\t' || src[j] === '\n' || src[j] === '\r')) j++;
+        if (out && !out.endsWith('\n') && !out.endsWith(' ')) out += ' ';
+        i = j; continue;
+      }
+      out += c; i++;
+    }
+    return out.replace(/\n{3,}/g, '\n\n').trim();
+  }
   function librarySource(rawName) {
     if (!rawName) return null;
     var name = String(rawName).replace(/\.h$/, '');
@@ -1382,7 +1410,7 @@
     return {
       name: name, header: info.header || (name + '.h'), desc: info.desc || '',
       kind: isGlobal && !factory ? 'global' : 'library', methods: methods,
-      source: isGlobal && !factory ? buildLibGlobals.toString() : factory.toString()
+      source: beautifyJs(isGlobal && !factory ? buildLibGlobals.toString() : factory.toString())
     };
   }
 

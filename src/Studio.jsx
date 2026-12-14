@@ -3,7 +3,7 @@ import '../data.js';
 import '../learn.js';
 import './sketch.js';
 import './studio-sim.js';
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { HARDWARE_DEFS, renderHardwareLayout, renderHardwareSvg, hardwareNativeSize, pcbFillOf } from './hardware-art.js';
 import { Icon } from './icons.jsx';
 
@@ -250,6 +250,20 @@ function getPartThumb(c) {
   _thumbCache.set(c.slug, hit);
   return hit;
 }
+/* Memoized drawer tile: the parts drawer re-renders on every Studio bump (slider commits, ticks
+   with tutor steps, selection changes) — with plain buttons that re-diffed ~96 inline-SVG tiles
+   each time. Catalog objects are stable + onAdd is a stable callback, so memo skips unchanged tiles. */
+const PartTile = memo(function PartTile({ c, onAdd, showPins }) {
+  return (
+    <button type="button" className="part-tile" draggable
+      onDragStart={(e) => { e.dataTransfer.setData('text/plain', c.slug); e.dataTransfer.effectAllowed = 'copy'; }}
+      onClick={() => onAdd(c)} title={'Add or drag ' + c.name}>
+      <div className="part-tile-svg" dangerouslySetInnerHTML={{ __html: getPartThumb(c) }} />
+      <span className="part-tile-nm">{c.name.split('(')[0].trim()}</span>
+      {showPins && <span className="part-tile-pins">{(c.pins || []).length}p</span>}
+    </button>
+  );
+});
 const QUICK_SLUGS = ['arduino-uno', 'esp32-devkit', 'led-5mm', 'resistor', 'pushbutton', 'potentiometer', 'sg90-servo', 'oled-ssd1306'];
 const CTX_QUICK_SLUGS = ['resistor', 'led-5mm', 'pushbutton', 'potentiometer', 'arduino-uno', 'breadboard-830'];
 const WIRE_SWATCHES = [
@@ -404,6 +418,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [sketchErr, setSketchErr] = useState('');
   const [serialDraft, setSerialDraft] = useState(''); // controlled serial send box: drafts survive tab switches
   const [libView, setLibView] = useState(null);
+  const [libQuery, setLibQuery] = useState(''); // IDE-style library tree filter
   const [activeFile, setActiveFileState] = useState('main.ino'); // multifile sketch: mirrors S.current.activeFile for tab UI
   const [newFileOpen, setNewFileOpen] = useState(false); // New File modal (replaces window.prompt)
   const [newFileName, setNewFileName] = useState('pins.h');
@@ -1069,30 +1084,59 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (volts > 0.3) return '#30D158';
     return '#A7ADB8';
   }
-  function manhattan(x1, y1, x2, y2, wi = 0) {
-    if (Math.abs(x1 - x2) < 4) return `M ${x1} ${y1} V ${y2}`;
-    if (Math.abs(y1 - y2) < 4) return `M ${x1} ${y1} H ${x2}`;
+  /* Wire design: orthogonal routing with 45° chamfered bends (PCB-style) instead of sharp
+     square elbows. Point lists are built first, corners chamfered (only near-90° corners,
+     radius capped by adjacent segment lengths), then serialized. All callers (live wires,
+     pending preview) get the same treatment. */
+  function chamferWirePts(pts) {
+    const clean = [];
+    for (const p of pts || []) { const l = clean[clean.length - 1]; if (!l || Math.hypot(p[0] - l[0], p[1] - l[1]) > 0.5) clean.push([p[0], p[1]]); }
+    if (clean.length < 3) return clean;
+    const out = [clean[0]];
+    for (let i = 1; i < clean.length - 1; i++) {
+      const [px, py] = clean[i - 1], [cx, cy] = clean[i], [nx, ny] = clean[i + 1];
+      const d1 = Math.hypot(cx - px, cy - py), d2 = Math.hypot(nx - cx, ny - cy);
+      if (d1 < 1 || d2 < 1) { out.push([cx, cy]); continue; }
+      const u1 = [(cx - px) / d1, (cy - py) / d1], u2 = [(nx - cx) / d2, (ny - cy) / d2];
+      if (Math.abs(u1[0] * u2[0] + u1[1] * u2[1]) > 0.35) { out.push([cx, cy]); continue; } // straight-through or shallow joint: keep the point
+      const r = Math.min(11, d1 * 0.42, d2 * 0.42);
+      if (r < 2) { out.push([cx, cy]); continue; }
+      out.push([cx - u1[0] * r, cy - u1[1] * r], [cx + u2[0] * r, cy + u2[1] * r]);
+    }
+    out.push(clean[clean.length - 1]);
+    return out;
+  }
+  function ptsToD(pts) {
+    if (!pts || !pts.length) return '';
+    return 'M ' + pts.map((p) => (Math.round(p[0] * 10) / 10) + ' ' + (Math.round(p[1] * 10) / 10)).join(' L ');
+  }
+  function manhattanPts(x1, y1, x2, y2, wi = 0) {
+    if (Math.abs(x1 - x2) < 4) return [[x1, y1], [x1, y2]];
+    if (Math.abs(y1 - y2) < 4) return [[x1, y1], [x2, y1]];
     const baseMx = Math.round((x1 + x2) / 2 / 10) * 10;
     const lane = ((wi % 5) - 2) * 6;
     const mx = Math.abs(x2 - x1) > 48 ? Math.round((baseMx + lane) / 2) * 2 : baseMx;
-    return `M ${x1} ${y1} H ${mx} V ${y2} H ${x2}`;
+    return [[x1, y1], [mx, y1], [mx, y2], [x2, y2]];
+  }
+  function manhattan(x1, y1, x2, y2, wi = 0) {
+    return ptsToD(chamferWirePts(manhattanPts(x1, y1, x2, y2, wi)));
   }
   function orthoPoints(pts, startDir = null) {
-    if (!pts || pts.length < 2) return { d: '', lastDir: startDir };
-    let d = `M ${pts[0][0]} ${pts[0][1]}`;
+    if (!pts || pts.length < 2) return { d: '', lastDir: startDir, pts: [] };
+    const out = [[pts[0][0], pts[0][1]]];
     let lastDir = startDir;
     for (let i = 1; i < pts.length; i++) {
       const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
       const dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0);
       if (dx < 2 && dy < 2) continue;
-      if (dx < 2) { d += ` V ${y1}`; lastDir = 'V'; }
-      else if (dy < 2) { d += ` H ${x1}`; lastDir = 'H'; }
-      else if (lastDir === 'H') { d += ` V ${y1} H ${x1}`; lastDir = 'H'; }
-      else if (lastDir === 'V') { d += ` H ${x1} V ${y1}`; lastDir = 'V'; }
-      else if (dx >= dy) { d += ` H ${x1} V ${y1}`; lastDir = 'V'; }
-      else { d += ` V ${y1} H ${x1}`; lastDir = 'H'; }
+      if (dx < 2) { out.push([x0, y1]); lastDir = 'V'; }
+      else if (dy < 2) { out.push([x1, y0]); lastDir = 'H'; }
+      else if (lastDir === 'H') { out.push([x0, y1], [x1, y1]); lastDir = 'H'; }
+      else if (lastDir === 'V') { out.push([x1, y0], [x1, y1]); lastDir = 'V'; }
+      else if (dx >= dy) { out.push([x1, y0], [x1, y1]); lastDir = 'V'; }
+      else { out.push([x0, y1], [x1, y1]); lastDir = 'H'; }
     }
-    return { d, lastDir };
+    return { d: ptsToD(chamferWirePts(out)), lastDir, pts: out };
   }
   function wirePath(pa, pb, waypoints, wi = 0) {
     if (!waypoints || !waypoints.length) return manhattan(pa[0], pa[1], pb[0], pb[1], wi);
@@ -1178,7 +1222,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         `<path class="wire${isSel ? ' sel' : ''}${sameNet ? ' net-hi' : ''}" data-wire="${wi}" d="${d}" stroke="${col}"/>` +
         `<path class="wire-sheen" d="${d}" pointer-events="none"/>` +
         `<circle class="wire-term" cx="${pa[0]}" cy="${pa[1]}" r="3.2" fill="${col}" pointer-events="none"/>` +
-        `<circle class="wire-term" cx="${pb[0]}" cy="${pb[1]}" r="3.2" fill="${col}" pointer-events="none"/>` + cpStatic + flow;
+        `<circle class="wire-term" cx="${pb[0]}" cy="${pb[1]}" r="3.2" fill="${col}" pointer-events="none"/>` + cpStatic + flow; // terminals filled with the wire colour (was default-black dots)
       return { frag: frag, hitD: d, hitAl: hitAl, hitFrag: hitFrag };
     });
     let dotsHtml = '';
@@ -2270,6 +2314,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       if (e.key.indexOf('Arrow') === 0 && !e.ctrlKey && !e.metaKey && !e.altKey && ae !== svgRef.current && !(ae && ae.classList && ae.classList.contains && (ae.classList.contains('pin') || ae.classList.contains('comp-body') || ae.classList.contains('wire-hit')))) { panCamKeys(e.key.slice(5).toLowerCase(), e.shiftKey); e.preventDefault(); return; } // arrows pan everywhere except on a part/pin (there they nudge) or the canvas itself (handled locally)
       if (e.key !== 'Delete' && e.key !== 'Backspace') return;
       const st = S.current;
+      if (e.key === 'Delete' && e.shiftKey && st.selected && !(st.selIds && st.selIds.size > 1)) { e.preventDefault(); deleteInstanceKeepWires(st.selected); return; } // Shift+Del: delete part, JOIN its wires
       if (st.pendingPin && e.key === 'Backspace') {
         e.preventDefault();
         if (st.pendingWaypoints.length) undoLastCheckpoint();
@@ -2407,6 +2452,49 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     clearSelection();
     tick(false); scheduleAutosave(true); setBump((b) => b + 1);
     onToast('Deleted ' + set.size + ' parts (' + (wBefore - st.wires.length) + ' wires) — ⌘Z to undo.');
+  }
+  /* Delete a part but KEEP its wiring: for a 2-pin inline part wired in a chain (resistor, LED,
+     switch…), the two wires merge into ONE direct wire (through the removed part's centre +
+     both wires' checkpoints). Multi-pin/multi-wire parts can't splice cleanly — normal Delete
+     is the answer there, and this says so instead of silently dropping wires. */
+  function deleteInstanceKeepWires(id) {
+    const st = S.current;
+    const inst = instById(id); if (!inst) return;
+    const attached = [];
+    st.wires.forEach((w, wi) => { if (w.a.inst === id || w.b.inst === id) attached.push({ w, wi }); });
+    const pinsUsed = new Set(attached.map(({ w }) => (w.a.inst === id ? w.a.pin : w.b.pin)));
+    if (attached.length !== 2 || pinsUsed.size !== 2) {
+      onToast('Keep-wires delete needs a 2-pin part in a chain (exactly one wire on each of two pins). This part has ' + attached.length + ' wire(s) — use Delete, or delete its wires first.');
+      return;
+    }
+    const [c1, c2] = attached;
+    const otherOf = (c) => (c.w.a.inst === id ? c.w.b : c.w.a);
+    const e1 = otherOf(c1), e2 = otherOf(c2);
+    pushUndo();
+    let joined = false;
+    if (!(e1.inst === e2.inst && e1.pin === e2.pin)) {
+      const d = effDims(inst);
+      const center = [Math.round(inst.x + d.w / 2), Math.round(inst.y + d.h / 2)];
+      const ptsFrom = (c, otherIsA) => {
+        const wps = c.w.waypoints || [];
+        return otherIsA ? wps.slice() : wps.slice().reverse(); // order waypoints from the surviving endpoint toward the part
+      };
+      const pts = [...ptsFrom(c1, c1.w.a.inst !== id), center, ...ptsFrom(c2, c2.w.b.inst !== id)];
+      const cleanPts = pts.filter((pt, ix) => ix === 0 || Math.hypot(pt[0] - pts[ix - 1][0], pt[1] - pts[ix - 1][1]) > 3);
+      const wireObj = { a: { inst: e1.inst, pin: e1.pin }, b: { inst: e2.inst, pin: e2.pin }, color: c1.w.color || c2.w.color || '#30D158' };
+      if (cleanPts.length) wireObj.waypoints = cleanPts;
+      st.wires = st.wires.filter((w, wi) => wi !== c1.wi && wi !== c2.wi);
+      st.wires.push(wireObj); joined = true;
+    } else {
+      st.wires = st.wires.filter((w, wi) => wi !== c1.wi && wi !== c2.wi);
+    }
+    st.instances = st.instances.filter((i) => i.id !== id);
+    SIM.invalidateTopology(st);
+    if (st.pendingPin && st.pendingPin.inst === id) { st.pendingPin = null; st.pendingWaypoints = []; }
+    st.selWire = null;
+    if (st.selected === id) { st.selected = null; st.selIds = new Set(); setSelectedId(null); setSelectedIds([]); }
+    tick(false); setBump((b) => b + 1);
+    onToast(joined ? 'Part deleted — its two wires are joined directly. ⌘Z to undo.' : 'Part deleted (both wires ended on the same pin — nothing to join). ⌘Z to undo.');
   }
   function duplicateInstanceById(id) {
     const inst = instById(id); if (!inst) return;
@@ -2946,6 +3034,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       onToast('Added ' + c.name + ' — click pins to wire.');
     }
   }
+  const addPartLatestRef = useRef(null);
+  useEffect(() => { addPartLatestRef.current = addPartAtViewportCenter; }); // keep ref fresh; stableAddPart below never changes identity (PartTile memo)
+  const stableAddPart = useCallback((c) => { if (addPartLatestRef.current) addPartLatestRef.current(c); }, []);
   function addPartAtWorld(slug, wx, wy) {
     const c = bySlug.get(slug); if (!c) return;
     const def = compDef(slug);
@@ -3101,7 +3192,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 tick(false); // live sim/tutor feedback during drag; React commit deferred for sliders
               };
               const onParam = (e) => { if (ctl.kind === 'toggle') pushUndo(); applyParam(e); markDirty(); setBump((b) => b + 1); };
-              const onSlider = (e) => { if (!sliderDirtyRef.current) paramSnapRef.current = snapshotCircuit(); applyParam(e); sliderDirtyRef.current = true; const row = e.currentTarget.closest('.ctl-row'); if (row) { const fv = fmtCtlValue(ctl, selInst.params[ctl.id]); const o = row.querySelector('output'); if (o) o.textContent = fv; const num = row.querySelector('.ctl-num'); if (num) num.value = fv; } }; /* live readout during drag: React commit stays deferred to release */
+              const onSlider = (e) => { if (!sliderDirtyRef.current) paramSnapRef.current = snapshotCircuit(); applyParam(e); sliderDirtyRef.current = true; const t = e.currentTarget; t.style.setProperty('--fill', ((t.value - t.min) / (t.max - t.min) * 100) + '%'); const row = t.closest('.ctl-row'); if (row) { const fv = fmtCtlValue(ctl, selInst.params[ctl.id]); const o = row.querySelector('output'); if (o) o.textContent = fv; const num = row.querySelector('.ctl-num'); if (num) num.value = fv; } }; /* live readout+fill during drag: React commit stays deferred to release; inputs are UNCONTROLLED (defaultValue+key) so no re-render can snap the thumb back mid-hold */
               const commitSlider = () => { if (!sliderDirtyRef.current) return; sliderDirtyRef.current = false; if (paramSnapRef.current) { pushUndo(paramSnapRef.current); paramSnapRef.current = null; } markDirty(); setBump((b) => b + 1); };
               const commitNum = (raw) => { const n = parseEngValue(raw, ctl); if (n == null || !isFinite(n)) { setBump((b) => b + 1); return; } pushUndo(); selInst.params[ctl.id] = Math.max(ctl.min, Math.min(ctl.max, n)); markDirty(); tick(false); setBump((b) => b + 1); };
               const numInput = (<input className="txt-in ctl-num" aria-label={ctl.label + ' value'} title="Type a value (e.g. 4k7, 10k, 1M, 100u) and press Enter" key={String(val)} defaultValue={fmtCtlValue(ctl, val)} onBlur={(e) => commitNum(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { commitNum(e.target.value); e.currentTarget.blur(); } }} />);
@@ -3113,7 +3204,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 return (
                   <div className="ctl-row" key={ctl.id}>
                     <div className="ctl-head"><label>{ctl.label}</label><output aria-live="polite">{fmtCtlValue(ctl, val)}</output>{numInput}</div>
-                    <input type="range" aria-label={ctl.label} min="0" max="1000" step="1" value={idx} style={{ '--fill': (idx / 10) + '%' }} onChange={onSlider} onPointerUp={commitSlider} onPointerCancel={commitSlider} onKeyUp={commitSlider} onBlur={commitSlider} />
+                    <input key={'rnglog-' + ctl.id + ':' + idx} type="range" aria-label={ctl.label} min="0" max="1000" step="1" defaultValue={idx} style={{ '--fill': (idx / 10) + '%' }} onChange={onSlider} onPointerUp={commitSlider} onPointerCancel={commitSlider} onKeyUp={commitSlider} onBlur={commitSlider} />
                     {ctl.id === 'ohms' && (
                       <div className="quick-val-row">
                         {[220, 330, 1000, 4700, 10000, 100000].map((oh) => (
@@ -3128,7 +3219,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               return (
                 <div className="ctl-row" key={ctl.id}>
                   <div className="ctl-head"><label>{ctl.label}</label><output aria-live="polite">{fmtCtlValue(ctl, val)}</output>{numInput}</div>
-                  <input type="range" aria-label={ctl.label} min={ctl.min} max={ctl.max} step={ctl.step || (ctl.max - ctl.min) / 100} value={val} style={{ '--fill': ((val - ctl.min) / (ctl.max - ctl.min) * 100) + '%' }} onChange={onSlider} onPointerUp={commitSlider} onPointerCancel={commitSlider} onKeyUp={commitSlider} onBlur={commitSlider} />
+                  <input key={'rng-' + ctl.id + ':' + val} type="range" aria-label={ctl.label} min={ctl.min} max={ctl.max} step={ctl.step || (ctl.max - ctl.min) / 100} defaultValue={val} style={{ '--fill': ((val - ctl.min) / (ctl.max - ctl.min) * 100) + '%' }} onChange={onSlider} onPointerUp={commitSlider} onPointerCancel={commitSlider} onKeyUp={commitSlider} onBlur={commitSlider} />
                 </div>
               );
             })}
@@ -3142,16 +3233,17 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               <button className="btn btn-sm" onClick={() => rotateInstance(selInst.id, 1)}><Icon name="rotate" size={13} /> Rotate</button>
               <button className="btn btn-sm" onClick={duplicateSelectedPart} title="Duplicate (Ctrl+D)"><Icon name="copy" size={13} /> Duplicate</button>
               <button className="btn btn-sm" onClick={() => copySelection()} title="Copy (Ctrl+C)"><Icon name="copy" size={13} /> Copy</button>
-              <button className="btn btn-sm btn-danger" onClick={deleteSelectedPart}><Icon name="trash" size={13} /> Delete</button>
+              <button className="btn btn-sm btn-danger" onClick={deleteSelectedPart} title="Delete part and its wires (Del)"><Icon name="trash" size={13} /> Delete</button>
+              <button className="btn btn-sm" onClick={() => deleteInstanceKeepWires(selInst.id)} title="Delete this part but join its two wires into one direct wire (Shift+Del) — for inline 2-pin parts like resistors/LEDs"><Icon name="selected" size={13} /> Del + join wires</button>
             </div>
             {selInst.slug !== 'breadboard-830' && (
               <div className="ctl-row" style={{ marginTop: 8 }}>
                 <div className="ctl-head"><label>Size</label><output aria-live="polite">{Math.round(instScale(selInst) * 100)}%</output></div>
                 <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                   <button type="button" className="btn btn-sm" title="Smaller ([)" onClick={() => { if (!scaleSnapRef.current) scaleSnapRef.current = snapshotCircuit(); setInstanceScale(selInst, instScale(selInst) * 0.85, { noUndo: true, quiet: true }); commitScaleGesture(); setBump((b) => b + 1); }}>−</button>
-                  <input type="range" aria-label="Part size" min={40} max={250} step={1} value={Math.round(instScale(selInst) * 100)} style={{ flex: 1, '--fill': ((instScale(selInst) * 100 - 40) / 210 * 100) + '%' }}
+                  <input key={'size-' + selInst.id + ':' + Math.round(instScale(selInst) * 100)} type="range" aria-label="Part size" min={40} max={250} step={1} defaultValue={Math.round(instScale(selInst) * 100)} style={{ flex: 1, '--fill': ((instScale(selInst) * 100 - 40) / 210 * 100) + '%' }}
                     onPointerDown={() => { if (!scaleSnapRef.current) scaleSnapRef.current = snapshotCircuit(); }}
-                    onChange={(e) => { setInstanceScale(selInst, parseFloat(e.target.value) / 100, { noUndo: true, quiet: true }); paintDynamic(); }}
+                    onChange={(e) => { const t = e.currentTarget; t.style.setProperty('--fill', ((t.value - 40) / 210 * 100) + '%'); const o = t.closest('.ctl-row') && t.closest('.ctl-row').querySelector('output'); if (o) o.textContent = t.value + '%'; setInstanceScale(selInst, parseFloat(t.value) / 100, { noUndo: true, quiet: true }); paintDynamic(); }}
                     onPointerUp={commitScaleGesture} onPointerCancel={commitScaleGesture} onKeyUp={commitScaleGesture} onBlur={commitScaleGesture} />
                   <button type="button" className="btn btn-sm" title="Larger (])" onClick={() => { if (!scaleSnapRef.current) scaleSnapRef.current = snapshotCircuit(); setInstanceScale(selInst, instScale(selInst) * 1.18, { noUndo: true, quiet: true }); commitScaleGesture(); setBump((b) => b + 1); }}>+</button>
                   <button type="button" className="btn btn-sm" title="Reset size to 100%" onClick={() => { if (!scaleSnapRef.current) scaleSnapRef.current = snapshotCircuit(); setInstanceScale(selInst, 1, { noUndo: true, quiet: true }); commitScaleGesture(); setBump((b) => b + 1); }}>100%</button>
@@ -3256,8 +3348,6 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           <option value="" disabled>Templates…</option>
           {SKETCH_TEMPLATES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
         </select>
-        <button type="button" className="btn btn-sm code-tb-btn" title="Browse ALL library sources (Ctrl+Enter)" onClick={() => openLibraryBrowser()}><Icon name="code" size={13} /> Libraries</button>
-        <span className="code-tb-div" aria-hidden="true" />
         <button type="button" className="btn btn-sm code-tb-btn" title="Copy active file" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(S.current.code || code).then(() => onToast('Copied ' + (S.current.activeFile || 'main.ino') + '.')); }}><Icon name="copy" size={13} /> Copy</button>
         <button type="button" className="btn btn-sm code-tb-btn" title={"Download " + (S.current.activeFile || 'main.ino')} onClick={() => download(S.current.activeFile || 'main.ino', S.current.code || code, 'text/plain')}><Icon name="download" size={13} /> File</button>
         <label className="btn btn-sm code-tb-btn" style={{ cursor: 'pointer' }} title="Open sketch/header files into the project"><Icon name="upload" size={13} /> Open<input type="file" accept=".ino,.cpp,.h,.hpp,.txt" multiple hidden onChange={(e) => {
@@ -3292,7 +3382,6 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           </span>
         ))}
         <button type="button" className="sk-file-new" title="New project file — reference it with #include &quot;pins.h&quot;" onClick={() => { setNewFileName('pins.h'); setNewFileErr(''); setNewFileOpen(true); }}>+ File</button>
-        <span className="small muted sk-file-hint">#include "file.h" inlines project files</span>
       </div>
       {sketchErr && <div className="warn-bar show" style={{ borderRadius: 8, marginBottom: 8 }} role="alert"><Icon name="alert" size={14} /> {sketchErr}</div>}
       <div className="sketch-editor sketch-editor-full">
@@ -3428,7 +3517,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             <div className="lib-view-vs">
               <div className="lib-tree" role="tree" aria-label="Library files">
                 <div className="lib-tree-title mono">LIBRARIES</div>
-                {(SK.LIBRARY_NAMES || []).map((n) => {
+                <input type="text" className="txt-in mono lib-tree-filter" placeholder="Filter libraries…" aria-label="Filter libraries" value={libQuery} onChange={(e) => setLibQuery(e.target.value)} />
+                {(SK.LIBRARY_NAMES || []).filter((n) => !libQuery.trim() || n.toLowerCase().indexOf(libQuery.trim().toLowerCase()) !== -1).map((n) => {
                   const info = SK.librarySource ? SK.librarySource(n) : null;
                   const hdr = info ? info.header : (n + '.h');
                   return (
@@ -3449,7 +3539,10 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               <div className="lib-view-main">
                 {libView.desc && <p className="lib-view-desc">{libView.desc}</p>}
                 {libView.methods.length > 0 && <div className="lib-view-methods mono">{libView.methods.map((mth) => <span key={mth} className="lib-view-method">{mth}</span>)}</div>}
-                <pre className="lib-view-source mono">{libView.source}</pre>
+                <div className="lib-view-sourcewrap">
+                  <div className="lib-nums mono" aria-hidden="true">{Array.from({ length: Math.min(6000, libView.source.split('\n').length) }, (_, i) => <div key={i}>{i + 1}</div>)}</div>
+                  <pre className="lib-view-source mono"><code dangerouslySetInnerHTML={{ __html: codeHTML(libView.source) + '\n' }} /></pre>
+                </div>
                 <div className="lib-view-foot">
                   <span>This is the exact implementation executing your sketch calls in Circuit Studio.</span>
                   <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -3680,12 +3773,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                       <div className="parts-sec-lbl">Quick Essentials</div>
                       <div className="parts-grid">
                         {QUICK_SLUGS.map((s) => bySlug.get(s)).filter(Boolean).map((c) => (
-                          <button key={'q-' + c.slug} type="button" className="part-tile" draggable
-                            onDragStart={(e) => { e.dataTransfer.setData('text/plain', c.slug); e.dataTransfer.effectAllowed = 'copy'; }}
-                            onClick={() => addPartAtViewportCenter(c)} title={'Add or drag ' + c.name}>
-                            <div className="part-tile-svg" dangerouslySetInnerHTML={{ __html: getPartThumb(c) }} />
-                            <span className="part-tile-nm">{c.name.split('(')[0].trim()}</span>
-                          </button>
+                          <PartTile key={'q-' + c.slug} c={c} onAdd={stableAddPart} />
                         ))}
                       </div>
                       <div className="parts-sec-lbl" style={{ marginTop: 10 }}>All Core Parts</div>
@@ -3693,13 +3781,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                   )}
                   <div className="parts-grid">
                     {partsResults.items.slice(0, palLimit).map((c) => (
-                      <button key={c.slug} type="button" className="part-tile" draggable
-                        onDragStart={(e) => { e.dataTransfer.setData('text/plain', c.slug); e.dataTransfer.effectAllowed = 'copy'; }}
-                        onClick={() => addPartAtViewportCenter(c)} title={'Add or drag ' + c.name}>
-                        <div className="part-tile-svg" dangerouslySetInnerHTML={{ __html: getPartThumb(c) }} />
-                        <span className="part-tile-nm">{c.name.split('(')[0].trim()}</span>
-                        <span className="part-tile-pins">{(c.pins || []).length}p</span>
-                      </button>
+                      <PartTile key={c.slug} c={c} onAdd={stableAddPart} showPins />
                     ))}
                   </div>
                   {partsResults.items.length > palLimit && (
@@ -3816,6 +3898,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                   <button className="ctx-btn accent" onClick={() => { setRightOpen(true); setRightTab('code'); }}><Icon name="code" size={12} /> Code</button>
                 )}
                 <span className="ctx-div" aria-hidden="true" />
+                <button className="ctx-btn" title="Delete part but join its wires into one (Shift+Del)" onClick={() => deleteInstanceKeepWires(selInst.id)}>Join wires</button>
                 <button className="ctx-btn danger" title="Delete (Del)" onClick={deleteSelectedPart}><Icon name="trash" size={12} /> Delete</button>
               </div>
             ) : selWireObj ? (
@@ -3908,6 +3991,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                         <Icon name="x" size={13} /><span>Disconnect {wireCnt} Wire{wireCnt === 1 ? '' : 's'}</span>
                       </button>
                     )}
+                    <button type="button" role="menuitem" className="ctx-menu-item" onClick={() => runCtx(() => deleteInstanceKeepWires(inst.id))}>
+                      <Icon name="selected" size={13} /><span>Delete Part, Join Wires</span><kbd>⇧Del</kbd>
+                    </button>
                     <button type="button" role="menuitem" className="ctx-menu-item danger" onClick={() => runCtx(() => deleteInstanceById(inst.id))}>
                       <Icon name="trash" size={13} /><span>Delete Part</span><kbd>Del</kbd>
                     </button>
