@@ -4463,6 +4463,18 @@ function buildHardwareCanvas(c, live = {}) {
         lbl('EPS12V · 8-PIN', 95, 104);
       return { w: W, h: H, svg: s };
     }
+    if (slug === 'pcie-8pin-connector') {
+      const W = 220, H = 120;
+      let s = `<path d="M52 34 L52 20 M84 34 L84 20 M116 34 L116 20" stroke="#E5C33B" stroke-width="5"/><path d="M148 34 L148 20 M180 34 L180 20" stroke="#17191E" stroke-width="5"/>` +
+        `<rect x="28" y="34" width="140" height="52" rx="4" fill="#14171C" stroke="#3A4048" stroke-width="1.3"/>` +
+        `<rect x="132" y="34" width="36" height="52" rx="4" fill="none" stroke="#C9D2DC" stroke-width="1.4" stroke-dasharray="4 3"/>` +
+        [0, 1, 2].map((i) => `<rect x="${38 + i * 32}" y="42" width="14" height="10" fill="#E5C33B"/><rect x="${38 + i * 32}" y="64" width="14" height="10" fill="#17191E" stroke="#3A4048"/>`).join('') +
+        `<rect x="134" y="42" width="14" height="10" fill="#EDEFF2"/><rect x="134" y="64" width="14" height="10" fill="#17191E" stroke="#3A4048"/>` +
+        `<rect x="86" y="24" width="48" height="10" rx="2" fill="#2B3038" stroke="#454C58"/>` +
+        `<rect x="14" y="92" width="192" height="18" rx="3" fill="#EDEFF2" stroke="#9AA3AD"/>` +
+        tick([28, 52, 76, 100, 124, 148, 172, 196], 95, 107) + lbl('PCIE 8-PIN · 6+2', 110, 16);
+      return { w: W, h: H, svg: s };
+    }
     if (slug === 'sd-card-socket') {
       const W = 200, H = 120;
       let s = `<rect x="28" y="26" width="144" height="46" rx="4" fill="#14171C" stroke="#3A4048" stroke-width="1.3"/>` +

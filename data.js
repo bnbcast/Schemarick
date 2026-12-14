@@ -1622,7 +1622,7 @@
       how: 'Ball-field groups below are simplified — the full BGA map is not public.',
       wiringNote: 'Simplified ball-field groups only: power domains, ground mesh, reset and reference clock.',
       pins: [['VCCIN', 'VCCIN', 'power', 'SoC power domain (grouped balls)', 36, 60], ['VCORE', 'VCORE', 'power', 'Core rail (grouped)', 36, 100], ['VCCIO', 'VCCIO', 'power', 'IO rail (grouped)', 36, 140], ['VSS', 'VSS (GND)', 'power', 'Ground ball mesh (grouped)', 164, 100], ['PLTRST', 'PLTRST#', 'digital', 'Platform reset (grouped)', 164, 60], ['BCLK', 'BCLK', 'signal', 'Reference clock (grouped)', 164, 140]],
-      specs: [['Device', 'SNAPDRAGON 8 GEN 1'], ['Process', '4nm'], ['CPU', 'Kryo ≤3.0 GHz, Cortex-X2 tech (breakdown unstated) ⚠'], ['GPU', 'Adreno GPU (model not stated) ⚠'], ['Modem', 'X65 5G · 10 Gbps DL (brief)'], ['First device', 'Not named by Qualcomm ⚠']],
+      specs: [['Device', 'SNAPDRAGON 8 GEN 1'], ['Process', '4nm'], ['CPU', 'Kryo ≤3.0 GHz, Cortex-X2 tech (breakdown unstated) ⚠'], ['GPU', 'Adreno GPU (model not stated) ⚠'], ['Modem', 'X65 5G · 10 Gbps DL (brief)'], ['First device', 'Motorola Edge X30 (Dec 2021) — GSMArena']],
       datasheet: { label: 'Snapdragon 8 Gen 1 Mobile Platform — Qualcomm', url: 'https://www.qualcomm.com/smartphones/products/8-series/snapdragon-8-gen-1-mobile-platform' },
       sim: { behavior: 'none', w: 200, h: 200, controls: [], params: {} } }),
 
@@ -1632,7 +1632,7 @@
       how: 'Ball-field groups below are simplified — the full BGA map is not public.',
       wiringNote: 'Simplified ball-field groups only: power domains, ground mesh, reset and reference clock.',
       pins: [['VCCIN', 'VCCIN', 'power', 'SoC power domain (grouped balls)', 36, 60], ['VCORE', 'VCORE', 'power', 'Core rail (grouped)', 36, 100], ['VCCIO', 'VCCIO', 'power', 'IO rail (grouped)', 36, 140], ['VSS', 'VSS (GND)', 'power', 'Ground ball mesh (grouped)', 164, 100], ['PLTRST', 'PLTRST#', 'digital', 'Platform reset (grouped)', 164, 60], ['BCLK', 'BCLK', 'signal', 'Reference clock (grouped)', 164, 140]],
-      specs: [['Device', 'SNAPDRAGON 8+ GEN 1'], ['Process', '4nm (brief)'], ['CPU', 'Kryo ≤3.2 GHz (config unstated) ⚠'], ['GPU', 'Adreno GPU (model not stated) ⚠'], ['Modem', 'X65 5G · 10 Gbps DL'], ['First device', 'Not named by Qualcomm ⚠']],
+      specs: [['Device', 'SNAPDRAGON 8+ GEN 1'], ['Process', '4nm (brief)'], ['CPU', 'Kryo ≤3.2 GHz (config unstated) ⚠'], ['GPU', 'Adreno GPU (model not stated) ⚠'], ['Modem', 'X65 5G · 10 Gbps DL'], ['First device', 'Xiaomi 12S (Jul 2022) — GSMArena dates']],
       datasheet: { label: 'Snapdragon 8+ Gen 1 Mobile Platform — Qualcomm', url: 'https://www.qualcomm.com/smartphones/products/8-series/snapdragon-8-plus-gen-1-mobile-platform' },
       sim: { behavior: 'none', w: 200, h: 200, controls: [], params: {} } }),
 
@@ -1642,7 +1642,7 @@
       how: 'Ball-field groups below are simplified — the full BGA map is not public.',
       wiringNote: 'Simplified ball-field groups only: power domains, ground mesh, reset and reference clock.',
       pins: [['VCCIN', 'VCCIN', 'power', 'SoC power domain (grouped balls)', 36, 60], ['VCORE', 'VCORE', 'power', 'Core rail (grouped)', 36, 100], ['VCCIO', 'VCCIO', 'power', 'IO rail (grouped)', 36, 140], ['VSS', 'VSS (GND)', 'power', 'Ground ball mesh (grouped)', 164, 100], ['PLTRST', 'PLTRST#', 'digital', 'Platform reset (grouped)', 164, 60], ['BCLK', 'BCLK', 'signal', 'Reference clock (grouped)', 164, 140]],
-      specs: [['Device', 'SNAPDRAGON 8 GEN 2'], ['Process', '4nm (brief)'], ['CPU', '1 Prime ≤3.36 + 4 Perf ≤2.8 + 3 Eff ≤2.0 = 8'], ['GPU', 'Adreno GPU (model not stated) ⚠'], ['Modem', 'X70 5G · 10 / 3.5 Gbps'], ['First device', 'Not named by Qualcomm ⚠']],
+      specs: [['Device', 'SNAPDRAGON 8 GEN 2'], ['Process', '4nm (brief)'], ['CPU', '1 Prime ≤3.36 + 4 Perf ≤2.8 + 3 Eff ≤2.0 = 8'], ['GPU', 'Adreno GPU (model not stated) ⚠'], ['Modem', 'X70 5G · 10 / 3.5 Gbps'], ['First device', 'vivo iQOO 11 (Dec 2022) — GSMArena dates']],
       datasheet: { label: 'Snapdragon 8 Gen 2 Mobile Platform — Qualcomm', url: 'https://www.qualcomm.com/smartphones/products/8-series/snapdragon-8-gen-2-mobile-platform' },
       sim: { behavior: 'none', w: 200, h: 200, controls: [], params: {} } }),
 
@@ -1652,7 +1652,7 @@
       how: 'GPU model number is ⚠ not printed on page/brief (“Adreno GPU”). Ball-field groups below are simplified — the full BGA map is not public.',
       wiringNote: 'Simplified ball-field groups only: power domains, ground mesh, reset and reference clock.',
       pins: [['VCCIN', 'VCCIN', 'power', 'SoC power domain (grouped balls)', 36, 60], ['VCORE', 'VCORE', 'power', 'Core rail (grouped)', 36, 100], ['VCCIO', 'VCCIO', 'power', 'IO rail (grouped)', 36, 140], ['VSS', 'VSS (GND)', 'power', 'Ground ball mesh (grouped)', 164, 100], ['PLTRST', 'PLTRST#', 'digital', 'Platform reset (grouped)', 164, 60], ['BCLK', 'BCLK', 'signal', 'Reference clock (grouped)', 164, 140]],
-      specs: [['Device', 'SNAPDRAGON 8 GEN 3'], ['Process', '4nm (brief)'], ['CPU', '⚠ Briefs conflict: 1+5+2 @3.4 (REV_G) vs 1+4+1 @3.3 (SM8650)'], ['GPU', 'Adreno GPU (model not stated) ⚠'], ['Modem', 'X75 5G · 10 / 3.5 Gbps (page)'], ['First device', 'Not named by Qualcomm ⚠']],
+      specs: [['Device', 'SNAPDRAGON 8 GEN 3'], ['Process', '4nm (brief)'], ['CPU', '⚠ Briefs conflict: 1+5+2 @3.4 (REV_G) vs 1+4+1 @3.3 (SM8650)'], ['GPU', 'Adreno GPU (model not stated) ⚠'], ['Modem', 'X75 5G · 10 / 3.5 Gbps (page)'], ['First device', 'Xiaomi 14 (Oct 2023) — GSMArena explicit first']],
       datasheet: { label: 'Snapdragon 8 Gen 3 Mobile Platform — Qualcomm', url: 'https://www.qualcomm.com/smartphones/products/8-series/snapdragon-8-gen-3-mobile-platform' },
       sim: { behavior: 'none', w: 200, h: 200, controls: [], params: {} } }),
 
@@ -1662,7 +1662,7 @@
       how: 'Ball-field groups below are simplified — the full BGA map is not public.',
       wiringNote: 'Simplified ball-field groups only: power domains, ground mesh, reset and reference clock.',
       pins: [['VCCIN', 'VCCIN', 'power', 'SoC power domain (grouped balls)', 36, 60], ['VCORE', 'VCORE', 'power', 'Core rail (grouped)', 36, 100], ['VCCIO', 'VCCIO', 'power', 'IO rail (grouped)', 36, 140], ['VSS', 'VSS (GND)', 'power', 'Ground ball mesh (grouped)', 164, 100], ['PLTRST', 'PLTRST#', 'digital', 'Platform reset (grouped)', 164, 60], ['BCLK', 'BCLK', 'signal', 'Reference clock (grouped)', 164, 140]],
-      specs: [['Device', 'SNAPDRAGON 8 ELITE'], ['Process', '3nm (brief)'], ['CPU', 'Oryon ⚠ briefs conflict: 2P≤4.32+5≤3.53 vs Prime≤4.47 (counts absent)'], ['GPU', 'Adreno GPU (model not stated) ⚠'], ['Modem', 'X80 5G · 10 / 3.5 Gbps'], ['First device', 'Not named by Qualcomm ⚠']],
+      specs: [['Device', 'SNAPDRAGON 8 ELITE'], ['Process', '3nm (brief)'], ['CPU', 'Oryon ⚠ briefs conflict: 2P≤4.32+5≤3.53 vs Prime≤4.47 (counts absent)'], ['GPU', 'Adreno GPU (model not stated) ⚠'], ['Modem', 'X80 5G · 10 / 3.5 Gbps'], ['First device', 'Xiaomi 15 series (Oct 2024) — GSMArena explicit first']],
       datasheet: { label: 'Snapdragon 8 Elite Mobile Platform — Qualcomm', url: 'https://www.qualcomm.com/smartphones/products/8-series/snapdragon-8-elite-mobile-platform' },
       sim: { behavior: 'none', w: 200, h: 200, controls: [], params: {} } }),
 
@@ -1895,6 +1895,16 @@
       specs: [['Device', 'EPS12V 8-PIN'], ['Contacts', '8 (2 rows x 4)'], ['Pinout', 'Pins 1-4 GND · pins 5-8 +12V'], ['Keying', '+12V on clip side'], ['Warning', 'Not interchangeable with PCIe 8-pin']],
       datasheet: { label: 'EPS12V 8-pin pinout search', url: dk('EPS12V 8 pin connector pinout pins 5-8 positive clip side') },
       sim: { behavior: 'none', w: 190, h: 110, controls: [], params: {} } }),
+
+    C({ slug: 'pcie-8pin-connector', name: 'PCIe 8-pin Aux Power Connector (6+2)', cat: 'Phones & Computers', aliases: ['pcie 8 pin', '6+2 connector', 'pcie power cable', 'gpu power 8 pin'],
+      voltage: '+12V aux · sense-coded 75/150W', summary: 'The 6+2 graphics aux plug: 3× +12V, 3× COM and two sense pins that tell the card whether it may draw 75W or 150W.',
+      lead: 'The **PCIe 8-pin aux power connector** (6+2) feeds graphics cards 12V beyond the slot. Per Intel ATX 3.x pinout: row A (pins 1-4, away from latch) is +12V ×3 plus SENSE1; row B (pins 5-8, latch side) is COM, SENSE0, COM, COM — 3× +12V, 3× COM and two grounded sense pins, rated 7.0A/pin max with all contacts energised.',
+      how: 'The sense pins code the cable class to the card: SENSE1+GND and SENSE0+GND = 2×4 cable (150W); SENSE1 open with SENSE0 GND = 2×3 cable (75W); both open = no aux cable; SENSE1 GND with SENSE0 open = reserved. Sense pins are grounded in the PSU or by a jumper to an adjacent ground in the connector (implementation varies by cable maker). The detachable “+2” piece is column 4 (pin 4 SENSE1 + pin 8 COM) — its whole purpose is grounding SENSE1 so the card sees a 150W cable instead of 75W; ⚠ this column mapping is derived with high confidence from Intel 2×3-to-2×4 compatibility statement plus pin numbering (no fetched diagram states it in words).',
+      wiringNote: 'Never force this plug into an EPS12V 8-pin CPU socket: +12V sits on opposite rows (PCIe latch-side row is GND/sense; EPS latch-side row is +12V ×4) and housings are keyed differently — swapping shorts +12V to GND. Pin numbers are Intel plug numbering; plug vs header mirrors — trust the table, not a photo left/right.',
+      pins: [['P12V_A', '+12V (1)', 'power', 'Row A pin 1 +12V (yellow), away from latch', 28, 101], ['P12V_B', '+12V (2)', 'power', 'Row A pin 2 +12V', 52, 101], ['P12V_C', '+12V (3)', 'power', 'Row A pin 3 +12V', 76, 101], ['SENSE1', 'SENSE1 (4)', 'digital', 'Row A pin 4 sense to GND (in detachable +2 piece)', 100, 101], ['COM_A', 'COM (5)', 'power', 'Row B pin 5 COM/GND (latch side)', 124, 101], ['SENSE0', 'SENSE0 (6)', 'digital', 'Row B pin 6 sense to GND', 148, 101], ['COM_B', 'COM (7)', 'power', 'Row B pin 7 COM/GND', 172, 101], ['COM_C', 'COM (8)', 'power', 'Row B pin 8 COM/GND (in +2 piece)', 196, 101]],
+      specs: [['Device', 'PCIE 8-PIN (6+2)'], ['Pinout', '3× +12V · 3× COM · SENSE1/SENSE0 to GND'], ['Sense decode', '2×4=150W · 2×3=75W · open=none'], ['Rating', '7.0A/pin max (Intel ATX 3.x)'], ['Detachable +2', 'Column 4: SENSE1 + COM only (no +12V) ⚠ derived'], ['Keying', 'Unique vs EPS12V — never swap']],
+      datasheet: { label: 'Intel ATX 3.x PSU Design Guide Rev 2.1a (PDF)', url: 'https://cdrdv2-public.intel.com/336521/336521_Rev2p1a.pdf' },
+      sim: { behavior: 'none', w: 220, h: 120, controls: [], params: {} } }),
 
     C({ slug: 'sd-card-socket', name: 'SD Card Socket (9-pin)', cat: 'Phones & Computers', aliases: ['sd socket', 'sd card slot', 'secure digital socket'],
       voltage: '3.3V supply (VDD)', summary: 'The full-size SD slot: nine contacts — four data lines in 4-bit mode, CMD, clock, dual grounds and power.',
