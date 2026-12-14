@@ -4313,7 +4313,7 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
-  if (slug === 'gpu-rtx4070') {
+  if (/^gpu-rtx(4070|5090)$/.test(slug)) {
     const W = 300, H = 140;
     let s = `<rect x="10" y="16" width="256" height="104" rx="8" fill="#1D2129" stroke="#454C58" stroke-width="1.4"/>`;
     [70, 170].forEach((fx) => {
@@ -4325,7 +4325,7 @@ function buildHardwareCanvas(c, live = {}) {
       `<rect x="120" y="2" width="64" height="16" rx="2" fill="#14171C" stroke="#3A4048"/>` +
       `<rect x="40" y="124" width="90" height="12" fill="url(#hw-gold)"/>` +
       `<rect x="272" y="36" width="16" height="14" fill="#0E1013"/><rect x="272" y="64" width="16" height="14" fill="#0E1013"/><rect x="272" y="92" width="16" height="14" fill="#0E1013"/>`;
-    if (!inStudio) s += `<text x="24" y="32" fill="#DCE4EE" font-family="sans-serif" font-size="10" font-weight="800">RTX 4070</text>`;
+    if (!inStudio) s += `<text x="24" y="32" fill="#DCE4EE" font-family="sans-serif" font-size="10" font-weight="800">${esc(specVal(c, 'device') || 'RTX 4070')}</text>`;
     return { w: W, h: H, svg: s };
   }
 
@@ -4598,6 +4598,17 @@ function buildHardwareCanvas(c, live = {}) {
       `<rect x="12" y="178" width="166" height="16" rx="3" fill="#EDEFF2" stroke="#9AA3AD"/>` +
       [26, 60, 94, 128].map((x) => `<line x1="${x}" y1="181" x2="${x}" y2="191" stroke="#8A94A2" stroke-width="2"/>`).join('');
     if (!inStudio) s += `<text x="95" y="173" text-anchor="middle" fill="#39404C" font-family="sans-serif" font-size="9" font-weight="800">HYPER 212 EVO</text>`;
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'desktop-mac-mini-m4') {
+    // Mac mini (M4): small square slab seen from above, front USB-C + headphone ports on the front edge.
+    const W = 240, H = 150;
+    let s = `<rect x="30" y="18" width="180" height="96" rx="10" fill="url(#hw-metal-h)" stroke="#7C8894" stroke-width="1.5"/>` +
+      `<rect x="30" y="104" width="180" height="10" fill="#9AA4B1"/>` +
+      `<rect x="42" y="122" width="36" height="12" rx="6" fill="#14171C"/><circle cx="168" cy="128" r="6" fill="#14171C"/>` +
+      `<circle cx="120" cy="66" r="5" fill="#E8EDF2" stroke="#9AA4B1"/>`;
+    if (!inStudio) s += `<text x="120" y="52" text-anchor="middle" fill="#39404C" font-family="sans-serif" font-size="10" font-weight="800">MAC MINI · M4</text>`;
     return { w: W, h: H, svg: s };
   }
 
