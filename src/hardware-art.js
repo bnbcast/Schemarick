@@ -3979,13 +3979,15 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
-  if (slug === 'breadboard-830') {
-    const W = 280, H = 130;
-    let s = `<rect x="4" y="6" width="272" height="118" rx="8" fill="#EEF0F4" stroke="#B8C0CC" stroke-width="1.4"/>` +
-      `<line x1="16" y1="13" x2="264" y2="13" stroke="#D9342B" stroke-width="2"/><line x1="16" y1="34" x2="264" y2="34" stroke="#1F6ED4" stroke-width="2"/>` +
-      `<line x1="16" y1="96" x2="264" y2="96" stroke="#D9342B" stroke-width="2"/><line x1="16" y1="117" x2="264" y2="117" stroke="#1F6ED4" stroke-width="2"/>` +
-      `<rect x="16" y="60" width="248" height="10" rx="3" fill="#D5DAE3"/>`;
-    for (let c2 = 0; c2 < 24; c2++) for (let r2 = 0; r2 < 5; r2++) {
+  if (String(slug).startsWith('breadboard-')) {
+    const is170 = slug === 'breadboard-170', is400 = slug === 'breadboard-400';
+    const W = is170 ? 150 : is400 ? 200 : 280, H = is170 ? 110 : 130;
+    const cols = is170 ? 10 : is400 ? 14 : 24;
+    let s = `<rect x="4" y="6" width="${W - 8}" height="${H - 12}" rx="8" fill="#EEF0F4" stroke="#B8C0CC" stroke-width="1.4"/>` +
+      (is170 ? '' : `<line x1="16" y1="13" x2="${W - 16}" y2="13" stroke="#D9342B" stroke-width="2"/><line x1="16" y1="34" x2="${W - 16}" y2="34" stroke="#1F6ED4" stroke-width="2"/>` +
+      `<line x1="16" y1="96" x2="${W - 16}" y2="96" stroke="#D9342B" stroke-width="2"/><line x1="16" y1="117" x2="${W - 16}" y2="117" stroke="#1F6ED4" stroke-width="2"/>`) +
+      `<rect x="16" y="60" width="${W - 32}" height="10" rx="3" fill="#D5DAE3"/>`;
+    for (let c2 = 0; c2 < cols; c2++) for (let r2 = 0; r2 < 5; r2++) {
       const x = 22 + c2 * 10;
       s += `<rect x="${x}" y="${32 + r2 * 5.2}" width="3" height="3" fill="#2C303A"/><rect x="${x}" y="${74 + r2 * 5.2}" width="3" height="3" fill="#2C303A"/>`;
     }

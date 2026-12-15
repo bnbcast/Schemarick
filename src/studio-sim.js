@@ -72,6 +72,7 @@
     return { instances: [], wires: [], selected: null, selWire: null, pendingPin: null, running: false, simMs: 0, serial: [], plot: [], counter: 0, autoscroll: true, timer: null, code: '', codeTitle: '', warnings: [], presetId: '', short: false, nets: null, _topoVer: 0, _netsVer: -1, mouseXY: null, cam: { x: 0, y: 0, k: 1 }, snap: true, sketchError: '', loadWarnings: [], _prevPinVolts: null, _runner: null, _runnerSrc: undefined, _execLine: 0, _serBuf: '', _serDirty: false, _sketchErrShown: false, _sketchT0: 0, sketchStopped: false, _sketchCtx: null, _loadSig: null };
   }
   function findInst(st, id) { return st.instances.find(function (i) { return i.id === id; }); }
+  function isBreadboardSlug(s) { return typeof s === 'string' && s.indexOf('breadboard-') === 0; }
   function instByK(st, k) { return st.instances.find(function (i) { return i.k === k; }) || null; }
   function rolePin(inst, role) {
     var def0 = compDef(inst.slug);
@@ -156,7 +157,7 @@ function buildNetsFresh(st) {
       parent.set(find(w.a.inst + ':' + w.a.pin), find(w.b.inst + ':' + w.b.pin));
       [w.a, w.b].forEach((ep) => {
         const inst2 = findInst(st, ep.inst);
-        if (inst2 && inst2.slug === 'breadboard-830') {
+        if (inst2 && isBreadboardSlug(inst2.slug)) {
           const parsed = L.bbParseHole(ep.pin) || (L.bbLegacyPin(ep.pin) ? L.bbParseHole(L.bbLegacyPin(ep.pin)) : null);
           if (parsed) { ensure(ep.inst + ':@' + parsed.strip); parent.set(find(ep.inst + ':' + ep.pin), find(ep.inst + ':@' + parsed.strip)); }
         }

@@ -6859,6 +6859,26 @@
       datasheet: { label: 'MB-102 breadboard search', url: dk('MB-102 breadboard datasheet') },
       sim: { behavior: 'breadboard', w: 864, h: 264, controls: [], params: {} } }),
 
+    C({ slug: 'breadboard-400', name: 'Breadboard 400 (Half-size)', cat: 'Power & Modules', aliases: ['half breadboard', '400 tie points', 'mb-102 half'],
+      voltage: 'Passive · ≤350 mA rails?', summary: 'Half-size solderless prototyping board: 300 terminal ties + 100 rail points (30 rows). Drag parts onto it and legs auto-connect to the nearest holes.',
+      lead: 'The **400-hole breadboard (half-size)** is the compact solderless prototyping board: **30 rows × 10 columns** of spring contacts split by a centre gap (300 terminal points), plus power rails (+/−) down the edges (**100 rail points**) — 400 tie points total.',
+      how: 'Under each hole a metal clip grips component leads and jumper wires. Rows a–e are connected horizontally per row; the centre gap splits each row into left/right halves — perfect for DIP chips bridging the channel. In Studio, tap a hole to start a wire from the breadboard, and dropping a part so its legs land on holes auto-connects each leg to the nearest hole.',
+      wiringNote: 'Rails carry only ~350–500 mA safely (same contact limits as the 830 board). Never put 12 V grid power on a breadboard prototype.',
+      pins: [['+','Rail +','power','Red rail', 24, 112],['-','Rail −','power','Blue rail', 39, 112],['a1-e30','Terminal field','signal','Rows a–e / f–j spring contacts (1–30)', 54, 112]],
+      specs: [['Terminal points','300'],['Rails','100'],['Rows','30'],['Pitch','2.54 mm'],['Centre gap','7.62 mm (300 mil)']],
+      datasheet: { label: 'Half-size breadboard search', url: dk('400 tie point half size breadboard datasheet') },
+      sim: { behavior: 'breadboard', w: 440, h: 264, controls: [], params: {} } }),
+
+    C({ slug: 'breadboard-170', name: 'Breadboard 170 (Mini)', cat: 'Power & Modules', aliases: ['mini breadboard', '170 tie points', 'micro breadboard'],
+      voltage: 'Passive', summary: 'Mini solderless prototyping board: 170 terminal ties (17 rows), no power rails. Drag parts onto it and legs auto-connect to the nearest holes.',
+      lead: 'The **170-hole mini breadboard** is the pocket-size solderless prototyping board: **17 rows × 10 columns** of spring contacts split by a centre gap — **170 tie points total, and no power rails** (run power wires straight to the holes you need).',
+      how: 'Under each hole a metal clip grips component leads and jumper wires. Rows a–e are connected horizontally per row; the centre gap splits each row into left/right halves — perfect for DIP chips bridging the channel. In Studio, tap a hole to start a wire from the breadboard, and dropping a part so its legs land on holes auto-connects each leg to the nearest hole.',
+      wiringNote: 'No rails on this size — bring +/− straight to terminal holes. Never put 12 V grid power on a breadboard prototype.',
+      pins: [['a1-e17','Terminal field (left)','signal','Rows a-e spring contacts (1-17)', 24, 112],['f1-j17','Terminal field (right)','signal','Rows f-j spring contacts (1-17)', 248, 112]],
+      specs: [['Terminal points','170'],['Rails','none'],['Rows','17'],['Pitch','2.54 mm'],['Centre gap','7.62 mm (300 mil)']],
+      datasheet: { label: 'Mini breadboard search', url: dk('170 tie point mini breadboard datasheet') },
+      sim: { behavior: 'breadboard', w: 272, h: 240, controls: [], params: {} } }),
+
     /* ---- Batch 23: non-passive catalog expansion (boards, sensors, displays, actuators, tools/modules) ---- */
     C({ slug: 'esp32-s3-devkitc', name: 'ESP32-S3 DevKitC-1', cat: 'Microcontrollers', aliases: ['esp32-s3', 'devkitc', 'esp32s3'],
       voltage: '3.3V logic — NOT 5V tolerant', summary: 'Official Espressif ESP32-S3 board: dual Micro-USB (native USB + UART bridge), 2×22 headers of S3 GPIOs, vector instructions + ML acceleration.',

@@ -117,20 +117,28 @@ function codeHTML(code) {
   return out;
 }
 
-const BB_HOLE_D = L.bbAllHoles().map((id) => { const p = L.bbHolePos(id); return `M${p[0] - 3} ${p[1]}a3 3 0 1 1 6 0a3 3 0 1 1 -6 0`; }).join('');
+const isBreadboardSlug = (s) => typeof s === 'string' && s.startsWith('breadboard-');
+const bbHolePathD = (slug) => L.bbAllHoles(slug).map((id) => { const p = L.bbHolePos(id); return `M${p[0] - 3} ${p[1]}a3 3 0 1 1 6 0a3 3 0 1 1 -6 0`; }).join('');
 const BB_LETTER_COL = (x) => 'abcdefghij'.split('').map((ch) => `<text x="${x}" y="${L.BB_COL_Y[ch] + 3}" text-anchor="middle" font-size="9" font-weight="700" fill="#55555A">${ch}</text>`).join('');
-const BB_LETTERS = BB_LETTER_COL(13) + BB_LETTER_COL(851);
-// Numbers in OUTER margins of each terminal half, printed twice (CU18) — top set between blue line and row a, bottom set between row j and red line
-const BB_NUMBER_SET = (y) => [1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 63].map((n) => `<text x="${L.bbHolePos('a' + n)[0]}" y="${y}" text-anchor="middle" font-size="8" fill="#55555A">${n}</text>`).join('');
-const BB_NUMBERS = BB_NUMBER_SET(54) + BB_NUMBER_SET(220);
-// Red/blue rail lines framing the row pairs, broken at the split (hole25 x338 | hole26 x351), ending before the +/- signs at both ends
-const BB_RAIL_LINES = [[11, '#C2241F'], [42, '#1D6FD1'], [225, '#C2241F'], [256, '#1D6FD1']].map(([y, col]) =>
-  `<line x1="32" y1="${y}" x2="336" y2="${y}" stroke="${col}" stroke-width="2"/><line x1="353" y1="${y}" x2="688" y2="${y}" stroke="${col}" stroke-width="2"/>`).join('');
-const BB_SIGNS = [18, 696].map((x) =>
-  `<text x="${x}" y="23" font-size="11" font-weight="800" fill="#C2241F">+</text><text x="${x}" y="36" font-size="11" font-weight="800" fill="#1D6FD1">−</text>` +
-  `<text x="${x}" y="237" font-size="11" font-weight="800" fill="#C2241F">+</text><text x="${x}" y="250" font-size="11" font-weight="800" fill="#1D6FD1">−</text>`).join('');
-const BB_SYMBOL = `<symbol id="bb102-static" viewBox="0 0 864 264"><rect x="2" y="2" width="860" height="260" rx="14" fill="#E9EBEF" stroke="#C7CAD1"/><rect x="30" y="120" width="816" height="22" rx="6" fill="#DFE2E8"/>${BB_RAIL_LINES}${BB_LETTERS}${BB_NUMBERS}${BB_SIGNS}<text x="856" y="14" text-anchor="end" font-size="8" fill="#9A9EA8">MB-102 · 830</text><path d="${BB_HOLE_D}" fill="#26282E" pointer-events="none"/></symbol>`;
-const SVG_DEFS = '<defs>' + BB_SYMBOL + HARDWARE_DEFS +
+const bbSymbolFor = (slug) => {
+  const s = L.bbSizeFor(slug);
+  const id = slug === 'breadboard-830' ? 'bb102-static' : slug === 'breadboard-400' ? 'bb400-static' : 'bb170-static';
+  const label = slug === 'breadboard-830' ? 'MB-102 · 830' : slug === 'breadboard-400' ? 'MB-102 · 400' : 'Mini · 170';
+  const letters = BB_LETTER_COL(13) + BB_LETTER_COL(s.w - 13);
+  const numSet = (y) => [1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 63].filter((n) => n <= s.rows).map((n) => `<text x="${L.bbHolePos('a' + n)[0]}" y="${y}" text-anchor="middle" font-size="8" fill="#55555A">${n}</text>`).join('');
+  const numbers = numSet(54) + numSet(220);
+  const railLines = s.railSegs.length ? [[11, '#C2241F'], [42, '#1D6FD1'], [225, '#C2241F'], [256, '#1D6FD1']].map(([y, col]) => {
+    const x2a = 26 + 24 * 13; // hole25 x338 (segment a end)
+    const mid = s.railSegs.length > 1 ? `<line x1="353" y1="${y}" x2="${Math.min(s.w - 176, 26 + (s.rows - 1) * 13 + 6)}" y2="${y}" stroke="${col}" stroke-width="2"/>` : '';
+    return `<line x1="32" y1="${y}" x2="${x2a}" y2="${y}" stroke="${col}" stroke-width="2"/>${mid}`;
+  }).join('') : '';
+  const signs = s.railSegs.length ? [18, s.w - 168].map((x) =>
+    `<text x="${x}" y="23" font-size="11" font-weight="800" fill="#C2241F">+</text><text x="${x}" y="36" font-size="11" font-weight="800" fill="#1D6FD1">−</text>` +
+    `<text x="${x}" y="237" font-size="11" font-weight="800" fill="#C2241F">+</text><text x="${x}" y="250" font-size="11" font-weight="800" fill="#1D6FD1">−</text>`).join('') : '';
+  return `<symbol id="${id}" viewBox="0 0 ${s.w} ${s.h}"><rect x="2" y="2" width="${s.w - 4}" height="${s.h - 4}" rx="14" fill="#E9EBEF" stroke="#C7CAD1"/><rect x="30" y="120" width="${s.w - 48}" height="22" rx="6" fill="#DFE2E8"/>${railLines}${letters}${numbers}${signs}<text x="${s.w - 8}" y="14" text-anchor="end" font-size="8" fill="#9A9EA8">${label}</text><path d="${bbHolePathD(slug)}" fill="#26282E" pointer-events="none"/></symbol>`;
+};
+const BB_SYMBOLS = bbSymbolFor('breadboard-830') + bbSymbolFor('breadboard-400') + bbSymbolFor('breadboard-170');
+const SVG_DEFS = '<defs>' + BB_SYMBOLS + HARDWARE_DEFS +
   [['Red', '#ff453a'], ['Green', '#30d158'], ['Blue', '#0a84ff'], ['Amber', '#ff9f0a'], ['Purple', '#bf5af2'], ['White', '#ffffff']].map(([n, c]) =>
     `<radialGradient id="glow${n}"><stop offset="0%" stop-color="${c}" stop-opacity=".9"/><stop offset="100%" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join('') +
   '<filter id="part-shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2.5" stdDeviation="3" flood-opacity=".28"/></filter>' +
@@ -265,7 +273,7 @@ const PartTile = memo(function PartTile({ c, onAdd, showPins }) {
   );
 });
 const QUICK_SLUGS = ['arduino-uno', 'esp32-devkit', 'led-5mm', 'resistor', 'pushbutton', 'potentiometer', 'sg90-servo', 'oled-ssd1306'];
-const CTX_QUICK_SLUGS = ['resistor', 'led-5mm', 'pushbutton', 'potentiometer', 'arduino-uno', 'breadboard-830'];
+const CTX_QUICK_SLUGS = ['resistor', 'led-5mm', 'pushbutton', 'potentiometer', 'arduino-uno', 'breadboard-830', 'breadboard-400', 'breadboard-170'];
 const WIRE_SWATCHES = [
   { id: '#30D158', label: 'Green' },
   { id: '#0A84FF', label: 'Blue' },
@@ -640,7 +648,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     return [def.w, (r + 1) * def.h / (def.pins.length - leftCount + 1)];
   }
   function instScale(inst) {
-    if (!inst || inst.slug === 'breadboard-830') return 1; // breadboard geometry is hole-anchored — never scaled
+    if (!inst || isBreadboardSlug(inst.slug)) return 1; // breadboard geometry is hole-anchored — never scaled
     const s = +inst.scale;
     return isFinite(s) ? L.clamp(s, 0.4, 2.5) : 1;
   }
@@ -653,7 +661,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   }
   function pinPosOf(inst, pinId) {
     const def = compDef(inst.slug);
-    if (inst.slug === 'breadboard-830') {
+    if (isBreadboardSlug(inst.slug)) {
       const hole = L.bbParseHole(pinId) ? pinId : L.bbLegacyPin(pinId);
       const p = hole && L.bbHolePos(hole);
       if (p) return [inst.x + p[0], inst.y + p[1]];
@@ -682,7 +690,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   function instById(id) { return S.current.instances.find((i) => i.id === id); }
   function rotateInstance(id, dir) {
     const inst = instById(id); if (!inst || dragRef.current) return;
-    if (inst.slug === 'breadboard-830') { onToast('The breadboard stays horizontal — drag it to reposition.'); return; }
+    if (isBreadboardSlug(inst.slug)) { onToast('The breadboard stays horizontal — drag it to reposition.'); return; }
     pushUndo();
     const o = effDims(inst), cx = inst.x + o.w / 2, cy = inst.y + o.h / 2;
     inst.rot = (((inst.rot || 0) + dir * 90) % 360 + 360) % 360;
@@ -695,7 +703,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
      effDims, so wires stay glued). Breadboard excluded (hole-anchored). opts.snap = pre-gesture
      snapshot to push as the single undo entry; opts.quiet suppresses toast (slider drags). */
   function setInstanceScale(inst, newScale, opts) {
-    if (!inst || inst.slug === 'breadboard-830') return false;
+    if (!inst || isBreadboardSlug(inst.slug)) return false;
     const o = opts || {};
     const target = Math.round(L.clamp(+newScale || 1, 0.4, 2.5) * 100) / 100;
     const cur = instScale(inst);
@@ -714,7 +722,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   function scaleSelection(factor) {
     const st = S.current;
     const ids = (st.selIds && st.selIds.size) ? [...st.selIds] : (st.selected ? [st.selected] : []);
-    const targets = ids.map(instById).filter((i) => i && i.slug !== 'breadboard-830');
+    const targets = ids.map(instById).filter((i) => i && !isBreadboardSlug(i.slug));
     if (!targets.length) { onToast('Select a part to resize.'); return; }
     if (!scaleSnapRef.current) scaleSnapRef.current = snapshotCircuit();
     targets.forEach((i) => setInstanceScale(i, instScale(i) * factor, { noUndo: true, quiet: true }));
@@ -844,7 +852,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (params) Object.keys(params).forEach((key) => { p[key] = params[key]; });
     const sc = (typeof scale === 'number' && isFinite(scale)) ? L.clamp(scale, 0.4, 2.5) : 1;
     const inst = { id: 'i' + S.current.counter, k: k || ('part' + S.current.counter), slug, x, y, rot: [0, 90, 180, 270].includes(rot) ? rot : 0, params: p, state: {} };
-    if (sc !== 1 && slug !== 'breadboard-830') inst.scale = Math.round(sc * 100) / 100;
+    if (sc !== 1 && !isBreadboardSlug(slug)) inst.scale = Math.round(sc * 100) / 100;
     S.current.instances.push(inst); SIM.invalidateTopology(S.current);
     return inst;
   }
@@ -908,13 +916,13 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const byK = Object.create(null); let skipped = 0;
     data.instances.forEach((it) => {
       if (!it || !bySlug.has(it.slug) || !isFinite(it.x) || !isFinite(it.y)) { skipped++; return; }
-      const inst = newInstance(it.slug, L.clamp(+it.x, WORLD_MIN_X, WORLD_MAX_X), L.clamp(+it.y, WORLD_MIN_Y, WORLD_MAX_Y), sanitizeParams(it.params), (typeof it.k === 'string' && it.k && !byK[it.k]) ? it.k : undefined, it.slug === 'breadboard-830' ? 0 : (it.rot || 0), it.slug === 'breadboard-830' ? 1 : (isFinite(+it.scale) ? +it.scale : 1));
+      const inst = newInstance(it.slug, L.clamp(+it.x, WORLD_MIN_X, WORLD_MAX_X), L.clamp(+it.y, WORLD_MIN_Y, WORLD_MAX_Y), sanitizeParams(it.params), (typeof it.k === 'string' && it.k && !byK[it.k]) ? it.k : undefined, isBreadboardSlug(it.slug) ? 0 : (it.rot || 0), isBreadboardSlug(it.slug) ? 1 : (isFinite(+it.scale) ? +it.scale : 1));
       if (inst) byK[inst.k] = inst.id;
     });
     (data.wires || []).forEach((w, wi) => {
       const a = w && w.a, b = w && w.b;
       if (!a || !b) return;
-      const pinOK = (inst2, pid) => compDef(inst2.slug).pins.some((p) => p.id === pid) || (inst2.slug === 'breadboard-830' && (L.bbParseHole(pid) || L.bbLegacyPin(pid)));
+      const pinOK = (inst2, pid) => compDef(inst2.slug).pins.some((p) => p.id === pid) || (isBreadboardSlug(inst2.slug) && (L.bbParseHole(pid) || L.bbLegacyPin(pid)));
       const resolveEp = (ep) => { // connected {k,pin} or free {x,y}
         if (ep.k && byK[ep.k]) { const t = instById(byK[ep.k]); return t && pinOK(t, ep.pin) ? { inst: t.id, pin: ep.pin } : null; }
         if (isFinite(+ep.x) && isFinite(+ep.y)) return { inst: null, pin: null, x: Math.round(L.clamp(+ep.x, WORLD_MIN_X, WORLD_MAX_X)), y: Math.round(L.clamp(+ep.y, WORLD_MIN_Y, WORLD_MAX_Y)) };
@@ -1389,7 +1397,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       const col = w.color || '#30D158';
       [w.a, w.b].forEach((ep) => {
         const inst2 = instById(ep.inst);
-        if (inst2 && inst2.slug === 'breadboard-830' && (L.bbParseHole(ep.pin) || L.bbLegacyPin(ep.pin))) {
+        if (inst2 && isBreadboardSlug(inst2.slug) && (L.bbParseHole(ep.pin) || L.bbLegacyPin(ep.pin))) {
           const pp = pinPosOf(inst2, ep.pin);
           dotsHtml += `<circle cx="${pp[0]}" cy="${pp[1]}" r="4.4" fill="#17181C" stroke="${col}" stroke-width="2.1" pointer-events="none"/>`;
         }
@@ -1556,7 +1564,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const lblFs = labelFontSize(st.cam && st.cam.k); const lo = lblFs / 8.5;
 
     if (beh === 'breadboard') {
-      const bbInner = `<rect class="body-hit" x="2" y="2" width="860" height="260" rx="14" fill="transparent"/><use href="#bb102-static" width="864" height="264"/>`;
+      const bbSymId = inst.slug === 'breadboard-400' ? 'bb400-static' : inst.slug === 'breadboard-170' ? 'bb170-static' : 'bb102-static';
+      const bbInner = `<rect class="body-hit" x="2" y="2" width="${def.w - 4}" height="${def.h - 4}" rx="14" fill="transparent"/><use href="#${bbSymId}" width="${def.w}" height="${def.h}"/>`;
       return `<g class="comp-body${selCls}" data-inst="${inst.id}" transform="${compTransform(inst)}" tabindex="0" role="group" aria-roledescription="part" aria-label="${esc(c.name)}, reference ${esc(inst.k)}${sel ? ', selected' : ''}"${shadowAttr}>${bbInner}</g>`;
     }
 
@@ -2000,7 +2009,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const inst = instById(st.selected);
     if (!inst || !st.nets || (st.selIds && st.selIds.size > 1)) { setHtml(''); return; } // pin volts are single-part only
     const def = compDef(inst.slug);
-    if (inst.slug === 'breadboard-830') {
+    if (isBreadboardSlug(inst.slug)) {
       const seen = [], rows = [];
       S.current.wires.forEach((w) => { [w.a, w.b].forEach((ep) => { if (ep.inst === inst.id && L.bbParseHole(ep.pin) && !seen.includes(ep.pin)) { seen.push(ep.pin); rows.push(ep.pin); } }); });
       setHtml(rows.length ? rows.map((h) => { const ni = S.current.nets.netOf(inst.id, h); const v = ni >= 0 ? S.current.nets.list[ni].volts : null; return `<div class="insp-pin"><span><b>${esc(h)}</b> strip ${esc(L.bbStripKey(h))}</span><span class="mono" style="color:${wireColor(v, false)}">${v == null ? 'float' : v.toFixed(2) + ' V'}</span></div>`; }).join('') : '<p class="small muted">No holes wired yet — use Breadboard tool [B] or Alt-click holes.</p>');
@@ -2896,7 +2905,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const other = w[end === 'a' ? 'b' : 'a'];
     if (other.inst === instId && other.pin === pinId) return 'That pin is already the other end of this wire.';
     const ia = instById(instId), ib = other.inst ? instById(other.inst) : null;
-    if (ia && ib && ia.slug === 'breadboard-830' && ib.slug === 'breadboard-830' && ia.id === ib.id) {
+    if (ia && ib && isBreadboardSlug(ia.slug) && isBreadboardSlug(ib.slug) && ia.id === ib.id) {
       const sa = L.bbStripKey(pinId), sb = L.bbStripKey(other.pin);
       if (sa && sa === sb) return 'Those holes share the same strip — no wire needed.';
     }
@@ -2994,7 +3003,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const st = S.current;
     if (A.inst === B.inst && A.pin === B.pin) return 'Pick two different pins.';
     const ia = instById(A.inst), ib = instById(B.inst);
-    if (ia && ib && ia.id === ib.id && ia.slug === 'breadboard-830') {
+    if (ia && ib && ia.id === ib.id && isBreadboardSlug(ia.slug)) {
       const sa = L.bbStripKey(A.pin), sb = L.bbStripKey(B.pin);
       if (sa && sa === sb) return 'Those holes share the same strip — no wire needed.';
     }
@@ -3119,9 +3128,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       const compElW = e.target.closest('.comp-body');
       if (compElW) {
         const id = compElW.getAttribute('data-inst'); const inst = instById(id);
-        if (inst && inst.slug === 'breadboard-830' && !inst.rot) {
+        if (inst && isBreadboardSlug(inst.slug) && !inst.rot) {
           const pt0 = svgPoint(e);
-          const hole = L.bbNearestHole(pt0[0] - inst.x, pt0[1] - inst.y, Math.max(8, 12 / worldPerPx()));
+          const hole = L.bbNearestHole(pt0[0] - inst.x, pt0[1] - inst.y, Math.max(8, 12 / worldPerPx()), L.bbSizeFor(inst.slug));
           if (hole) { selectInstance(id); togglePin(id, hole); return; }
         }
       }
@@ -3150,9 +3159,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const compEl = e.target.closest('.comp-body');
     if (compEl) {
       const id = compEl.getAttribute('data-inst'); const inst = instById(id);
-      if (inst.slug === 'breadboard-830' && !inst.rot) {
+      if (isBreadboardSlug(inst.slug) && !inst.rot) {
         const pt0 = svgPoint(e);
-        const hole = L.bbNearestHole(pt0[0] - inst.x, pt0[1] - inst.y, Math.max(8, 12 / worldPerPx()));
+        const hole = L.bbNearestHole(pt0[0] - inst.x, pt0[1] - inst.y, Math.max(8, 12 / worldPerPx()), L.bbSizeFor(inst.slug));
         if (hole && (st.toolMode === 'hole' || e.altKey)) { selectInstance(id); togglePin(id, hole); return; }
       }
       if (e.shiftKey) { toggleSelection(id); return; } // shift-click toggles membership, no drag
@@ -3509,8 +3518,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const cy = cam.y + VIEW_H / cam.k / 2;
     const ox = ((n2 % 5) - 2) * 24;
     const oy = (Math.floor(n2 / 5) % 3 - 1) * 24;
-    const x = c.slug === 'breadboard-830' ? Math.round(cx - 432) : Math.round(cx - (def ? def.w / 2 : 70) + ox);
-    const y = c.slug === 'breadboard-830' ? Math.round(cy - 132) : Math.round(cy - (def ? def.h / 2 : 50) + oy);
+    const x = isBreadboardSlug(slug) ? Math.round(cx - (def ? def.w / 2 : 432)) : Math.round(cx - (def ? def.w / 2 : 70) + ox);
+    const y = isBreadboardSlug(slug) ? Math.round(cy - (def ? def.h / 2 : 132)) : Math.round(cy - (def ? def.h / 2 : 50) + oy);
     pushUndo();
     const inst = newInstance(c.slug, L.clamp(x, WORLD_MIN_X, WORLD_MAX_X), L.clamp(y, WORLD_MIN_Y, WORLD_MAX_Y), {});
     if (inst) {
@@ -3561,8 +3570,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const pinOpts = [];
   st.instances.forEach((i2) => compDef(i2.slug).pins.forEach((p) => pinOpts.push({ inst: i2, pin: p })));
   st.instances.forEach((i2) => {
-    if (i2.slug === 'breadboard-830' && i2.id === selectedId)
-      L.bbAllHoles().forEach((h) => pinOpts.push({ inst: i2, pin: { id: h, name: 'hole · ' + L.bbStripKey(h), type: 'signal' } }));
+    if (isBreadboardSlug(i2.slug) && i2.id === selectedId)
+      L.bbAllHoles(L.bbSizeFor(i2.slug)).forEach((h) => pinOpts.push({ inst: i2, pin: { id: h, name: 'hole · ' + L.bbStripKey(h), type: 'signal' } }));
   });
   void bump;
 
@@ -3719,7 +3728,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               <button className="btn btn-sm" onClick={() => copySelection()} title="Copy (Ctrl+C)"><Icon name="copy" size={13} /> Copy</button>
               <button className="btn btn-sm btn-danger" onClick={deleteSelectedPart} title="Delete part — its wires stay exactly as-is (Del)"><Icon name="trash" size={13} /> Delete</button>
             </div>
-            {selInst.slug !== 'breadboard-830' && (
+            {!isBreadboardSlug(selInst.slug) && (
               <div className="ctl-row" style={{ marginTop: 8 }}>
                 <div className="ctl-head"><label>Size</label><output aria-live="polite">{Math.round(instScale(selInst) * 100)}%</output></div>
                 <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
@@ -3735,7 +3744,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               </div>
             )}
           </div>
-          {selInst.slug === 'breadboard-830' && (
+          {isBreadboardSlug(selInst.slug) && (
             <div className="mac-insp-card">
               <h4>Breadboard Jumper</h4>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 6 }}>
@@ -3743,7 +3752,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 <input className="txt-in mono" list="bb-hole-list" aria-label="Hole B" placeholder="f17" value={holeTo} onChange={(e) => setHoleTo(e.target.value.trim().toLowerCase())} />
               </div>
               <button className="btn btn-sm btn-primary" style={{ width: '100%' }} onClick={() => {
-                if (!L.bbParseHole(holeFrom) || !L.bbParseHole(holeTo)) { onToast('Hole names look like a17, e17, tpa1.'); return; }
+                if (!L.bbParseHole(holeFrom, L.bbSizeFor(selInst.slug).rows) || !L.bbParseHole(holeTo, L.bbSizeFor(selInst.slug).rows)) { onToast('Hole names look like a17, e17, tpa1.'); return; }
                 const reason = tryAddWire({ inst: selInst.id, pin: holeFrom }, { inst: selInst.id, pin: holeTo });
                 if (reason) { onToast(reason); return; }
                 tick(false); setBump((b) => b + 1); onToast('Wired ' + holeFrom + ' → ' + holeTo);
@@ -4420,8 +4429,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 <span className="ctx-ref mono">{selInst.k}</span>
                 <span className="ctx-div" aria-hidden="true" />
                 <button className="ctx-btn" title="Rotate 90° (R)" onClick={() => rotateInstance(selInst.id, 1)}><Icon name="rotate" size={12} /> Rotate</button>
-                {selInst.slug !== 'breadboard-830' && <button className="ctx-btn" title="Smaller ([)" onClick={() => { scaleSelection(0.9); commitScaleGesture(); }}>−</button>}
-                {selInst.slug !== 'breadboard-830' && <button className="ctx-btn" title={'Size ' + Math.round(instScale(selInst) * 100) + '% — larger (])'} onClick={() => { scaleSelection(1 / 0.9); commitScaleGesture(); }}>{Math.round(instScale(selInst) * 100)}% +</button>}
+                {!isBreadboardSlug(selInst.slug) && <button className="ctx-btn" title="Smaller ([)" onClick={() => { scaleSelection(0.9); commitScaleGesture(); }}>−</button>}
+                {!isBreadboardSlug(selInst.slug) && <button className="ctx-btn" title={'Size ' + Math.round(instScale(selInst) * 100) + '% — larger (])'} onClick={() => { scaleSelection(1 / 0.9); commitScaleGesture(); }}>{Math.round(instScale(selInst) * 100)}% +</button>}
                 <button className="ctx-btn" title="Duplicate (Ctrl+D)" onClick={duplicateSelectedPart}><Icon name="copy" size={12} /> Duplicate</button>
                 <button className="ctx-btn" title="Copy (Ctrl+C), paste with Ctrl+V" onClick={() => copySelection()}><Icon name="copy" size={12} /> Copy</button>
                 <button className="ctx-btn" title="Center camera (C)" onClick={() => centerOnInstance(selInst)}><Icon name="target" size={12} /> Center</button>
@@ -4497,7 +4506,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                     <button type="button" role="menuitem" className="ctx-menu-item" onClick={() => runCtx(() => { selectInstance(inst.id); cutSelection(); })}>
                       <Icon name="x" size={13} /><span>Cut Part</span><kbd>Ctrl+X</kbd>
                     </button>
-                    {inst.slug !== 'breadboard-830' && (
+                    {!isBreadboardSlug(inst.slug) && (
                       <>
                         <button type="button" role="menuitem" className="ctx-menu-item" onClick={() => runCtx(() => { selectInstance(inst.id); scaleSelection(1 / 0.9); commitScaleGesture(); })}>
                           <Icon name="plus" size={13} /><span>Grow Part ({Math.round(instScale(inst) * 100)}%)</span><kbd>]</kbd>

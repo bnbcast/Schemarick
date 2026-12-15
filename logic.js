@@ -235,13 +235,22 @@
   var BB_COL_Y = { a: 62, b: 75, c: 88, d: 101, e: 114, f: 153, g: 166, h: 179, i: 192, j: 205 };
   var BB_RAIL_Y = { t: { p: 20, m: 33 }, b: { p: 234, m: 247 } }; // CU18: red/+ is OUTER on top (blue/- inner, adjacent a-e); bottom mirrored (+ inner/red adjacent f-j)
   var BB_W = 864, BB_H = 264;
+  /* Board sizes share one hole grid (same local coords per hole id); they differ in row
+     count, rail segments and canvas size. 830: 63 rows + 200 rail = 830 tie points.
+     400: 30 rows + 100 rail (one 25-hole segment per sign/side). 170: 17 rows, no rails. */
+  var BB_SIZES = {
+    'breadboard-830': { rows: 63, railIdx: 25, railSegs: ['a', 'b'], w: 864, h: 264 },
+    'breadboard-400': { rows: 30, railIdx: 25, railSegs: ['a'], w: 440, h: 264 },
+    'breadboard-170': { rows: 17, railIdx: 0, railSegs: [], w: 272, h: 240 }
+  };
+  function bbSizeFor(slug) { return BB_SIZES[slug] || BB_SIZES['breadboard-830']; }
   function bbX(n) { return 26 + (n - 1) * 13; } // symmetric margins: col63 at x832, ~26-32px both ends
-  function bbParseHole(id) {
+  function bbParseHole(id, maxRow) {
     if (typeof id !== 'string') return null;
     var m = id.match(/^([a-j])(\d{1,2})$/);
     if (m) {
-      var row = +m[2];
-      if (row < 1 || row > 63 || String(row) !== m[2]) return null;
+      var row = +m[2], lim = maxRow || 63;
+      if (row < 1 || row > lim || String(row) !== m[2]) return null;
       return { kind: 'term', col: m[1], row: row, strip: (m[1] <= 'e' ? 'L' : 'R') + row };
     }
     m = id.match(/^([tb])([pm])([ab])(\d{1,2})$/);
@@ -265,24 +274,31 @@
   }
   function bbLegacyPin(pin) { return { '+': 'tpa1', '-': 'tma1', 'a1-e30': 'a1' }[pin] || null; }
   var _bbAll = null;
-  function bbAllHoles() {
-    if (_bbAll) return _bbAll.slice();
+  function bbAllHoles(size) {
+    var s = typeof size === 'string' ? bbSizeFor(size) : (size && size.rows ? size : BB_SIZES['breadboard-830']);
+    var cacheKey = s.rows + '/' + s.railIdx + '/' + s.railSegs.join('');
+    if (_bbAll && _bbAll._key === cacheKey) return _bbAll.slice();
     var out = [], cols = 'abcdefghij';
-    for (var r = 1; r <= 63; r++) for (var ci = 0; ci < 10; ci++) out.push(cols[ci] + r);
-    ['t', 'b'].forEach(function (s) { ['p', 'm'].forEach(function (sg) { ['a', 'b'].forEach(function (seg) { for (var i = 1; i <= 25; i++) out.push(s + sg + seg + i); }); }); });
+    for (var r = 1; r <= s.rows; r++) for (var ci = 0; ci < 10; ci++) out.push(cols[ci] + r);
+    ['t', 'b'].forEach(function (sd) { ['p', 'm'].forEach(function (sg) { s.railSegs.forEach(function (seg) { for (var i = 1; i <= s.railIdx; i++) out.push(sd + sg + seg + i); }); }); });
+    out._key = cacheKey;
     _bbAll = out;
     return out.slice();
   }
   var _bbPosTable = null;
-  function bbPosTable() {
-    if (_bbPosTable) return _bbPosTable;
-    _bbPosTable = bbAllHoles().map(function (id) { var p = bbHolePos(id); return { id: id, x: p[0], y: p[1] }; });
-    return _bbPosTable;
+  function bbPosTable(size) {
+    var s = typeof size === 'string' ? bbSizeFor(size) : (size && size.rows ? size : BB_SIZES['breadboard-830']);
+    var cacheKey = s.rows + '/' + s.railIdx + '/' + s.railSegs.join('');
+    if (_bbPosTable && _bbPosTable._key === cacheKey) return _bbPosTable;
+    var tab = bbAllHoles(s).map(function (id) { var p = bbHolePos(id); return { id: id, x: p[0], y: p[1] }; });
+    tab._key = cacheKey;
+    _bbPosTable = tab;
+    return tab;
   }
-  function bbNearestHole(lx, ly, tol) {
+  function bbNearestHole(lx, ly, tol, size) {
     var t = tol != null ? tol : 8;
     var best = null, bd = t * t;
-    var tab = bbPosTable();
+    var tab = bbPosTable(size);
     for (var i = 0; i < tab.length; i++) {
       var dx = tab[i].x - lx, dy = tab[i].y - ly;
       var d = dx * dx + dy * dy;
@@ -351,7 +367,7 @@
     thermistorC: thermistorC, ultrasonicCm: ultrasonicCm, ultrasonicUs: ultrasonicUs, ldrOhms: ldrOhms,
     opAmpSolve: opAmpSolve, lm393Sink: lm393Sink, tl431Target: tl431Target, datasheetStatus: datasheetStatus,
     BAND_COLORS: BAND_COLORS, resistorColorBands: resistorColorBands, ceramicCode: ceramicCode,
-    BB_COL_Y: BB_COL_Y, BB_RAIL_Y: BB_RAIL_Y, BB_W: BB_W, BB_H: BB_H,
+    BB_COL_Y: BB_COL_Y, BB_RAIL_Y: BB_RAIL_Y, BB_W: BB_W, BB_H: BB_H, BB_SIZES: BB_SIZES, bbSizeFor: bbSizeFor,
     bbParseHole: bbParseHole, bbStripKey: bbStripKey, bbHolePos: bbHolePos, bbLegacyPin: bbLegacyPin, bbAllHoles: bbAllHoles, bbNearestHole: bbNearestHole,
     solveNodal: solveNodal,
     PIN_TAG_COLORS: PIN_TAG_COLORS, pinTagOf: pinTagOf, pinColorOf: pinColorOf

@@ -48,7 +48,7 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
     const t = setTimeout(warm, 600); return () => clearTimeout(t);
   }, [photoInfo && photoInfo.src]);
 
-  const isBB = c.slug === 'breadboard-830';
+  const isBB = String(c.slug).startsWith('breadboard-');
   const pins = c.pins || [];
   const simW = (c.sim && c.sim.w) || 220;
   const simH = (c.sim && c.sim.h) || 150;

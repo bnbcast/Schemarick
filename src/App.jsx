@@ -1143,7 +1143,7 @@ function Article({ slug, onToast }) {
     if (el) el.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
   };
 
-  const isBB = c.slug === 'breadboard-830';
+  const isBB = String(c.slug).startsWith('breadboard-');
   const voltageTxt = c.voltage || (fam && fam.voltage) || (specs.find(([k]) => /volt|supply|vcc/i.test(k)) || [])[1] || '—';
   const busList = [...new Set(pins.flatMap((p) => (L.pinTagOf ? L.pinTagOf(p) : [])).filter((t) => ['I2C', 'SPI', 'UART', 'PWM', 'ADC', 'DAC'].includes(t)))];
   const busTxt = busList.length ? busList.slice(0, 3).join(' · ') : (c._sub || c.cat);
