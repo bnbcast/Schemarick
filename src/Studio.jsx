@@ -311,6 +311,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const longPressRef = useRef(null); // pending touch long-press -> context menu
   const plotRef = useRef(null);
   const clockRef = useRef(null);
+  const clockShortRef = useRef(null); // SHORT indicator slot: reserved width + hold hysteresis so it never flaps layout
   const warnRef = useRef(null);
   const pinsRef = useRef(null);
   const dragRef = useRef(null);
@@ -2044,7 +2045,16 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       }
     }
     paintInspectorPins();
-    if (clockRef.current) clockRef.current.textContent = (st.simMs / 1000).toFixed(1) + ' s' + (st.short ? ' · SHORT' : '');
+    if (clockRef.current) {
+      const ct = (st.simMs / 1000).toFixed(1) + ' s';
+      if (clockRef.current._lastClock !== ct) { clockRef.current._lastClock = ct; clockRef.current.textContent = ct; }
+    }
+    const shortEl = clockShortRef.current;
+    if (shortEl) {
+      const nowMs = Date.now();
+      if (st.short) { if (!shortEl.classList.contains('on')) { shortEl.classList.add('on'); shortEl._shortSince = nowMs; } }
+      else if (shortEl.classList.contains('on') && nowMs - (shortEl._shortSince || 0) >= 1000) shortEl.classList.remove('on'); /* 1s hold: SHORT never strobes on/off near the detection threshold */
+    }
     if (plotRef.current && rightTabRef.current === 'plot') drawPlot(plotRef.current);
   }
 
@@ -3909,9 +3919,6 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const codeBody = (
     <div className="right-pane right-pane-code">
       <div className="code-toolbar code-toolbar-v2">
-        {sketchRunning
-          ? <button type="button" className="btn btn-sm btn-danger code-tb-run" onClick={stopSketch} title="Stop sketch"><Icon name="stop" size={12} /> Stop</button>
-          : <button type="button" className="btn btn-sm btn-green code-tb-run" onClick={compileAndRunSketch} title="Run sketch (check first, then run)"><Icon name="play" size={12} /> Run</button>}
         <span className="code-tb-div" aria-hidden="true" />
         <select className="code-tb-templates" aria-label="Sketch template" value="" onChange={(e) => {
           const t = SKETCH_TEMPLATES.find((x) => x.id === e.target.value);
@@ -4054,14 +4061,6 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             }} />
         </div>
       </div>
-      <div className="sk-statusbar mono">
-        <span className="sk-status-file">{codeTitle}</span>
-        <span>Ln {caret.ln}, Col {caret.col}</span>
-        <button type="button" className="sk-status-problems" onClick={() => setTermOpen(true)} title="Open terminal problems">
-          {termLines.filter((l) => l.kind === 'err').length} errors · {termLines.filter((l) => l.kind === 'warn').length} warnings
-        </button>
-        <span className={'sk-status-run' + (sketchRunning ? ' on' : '')}>{sketchRunning ? '● running' : '○ stopped'}</span>
-      </div>
       <div className={'term-panel' + (termOpen ? ' open' : '')}>
         <div className="term-head">
           <button type="button" className="term-toggle" onClick={() => setTermOpen((o) => !o)} aria-expanded={termOpen} title="Toggle terminal">
@@ -4069,6 +4068,11 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             {termLines.some((l) => l.kind === 'err') && <span className="term-badge err">{termLines.filter((l) => l.kind === 'err').length}✕</span>}
             {termLines.some((l) => l.kind === 'warn') && <span className="term-badge warn">{termLines.filter((l) => l.kind === 'warn').length}⚠</span>}
           </button>
+          <span className="term-status mono">
+            <span className="term-status-file">{codeTitle}</span>
+            <span>Ln {caret.ln}, Col {caret.col}</span>
+            <span className={'term-status-run' + (sketchRunning ? ' on' : '')}>{sketchRunning ? '● running' : '○ stopped'}</span>
+          </span>
           {termOpen && <button type="button" className="term-clear" title="Clear terminal" onClick={() => setTermLines([])}>Clear</button>}
         </div>
         {termOpen && (
@@ -4301,9 +4305,13 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             if (runningUi) { stopSim(); onToast('Paused at ' + (S.current.simMs / 1000).toFixed(1) + ' s'); }
             else { startSim(); onToast('Simulation running'); }
           }}><Icon name={runningUi ? 'pause' : 'play'} size={12} /> {runningUi ? 'Pause' : 'Run'}</button>
+          {sketchRunning
+            ? <button type="button" className="btn btn-sm btn-danger" onClick={stopSketch} title="Stop sketch"><Icon name="stop" size={12} /> Stop Sketch</button>
+            : <button type="button" className="btn btn-sm btn-green" onClick={compileAndRunSketch} title="Check code, then run sketch"><Icon name="play" size={12} /> Sketch</button>}
           <button className="btn btn-sm" title="Advance one simulation tick" onClick={() => { tick(true); setBump((b) => b + 1); }}><Icon name="step" size={13} /> Step</button>
           <button className="btn btn-sm mono" title="Cycle simulation speed (0.5× / 1× / 2×)" aria-label={'Simulation speed ' + simSpeed + '× — activate to cycle 0.5×, 1×, 2×'} onClick={cycleSimSpeed}>{simSpeed}×</button>
-          <span className={'stb-clock' + (runningUi ? ' live' : '')} ref={clockRef}>0.0 s</span>
+          <span className={'stb-clock' + (runningUi ? ' live' : '')}><span ref={clockRef}>0.0 s</span><span className="clock-short" ref={clockShortRef}> · SHORT</span></span>
+          <button type="button" className="btn btn-sm btn-ic-only" title="Reset timer" aria-label="Reset timer" onClick={() => { S.current.simMs = 0; S.current._sketchT0 = 0; tick(false); onToast('Timer reset to 0.0 s.'); }}><Icon name="reset" size={13} /></button>
           <div className="stb-sep" aria-hidden="true" />
           <div className="segmented stb-tools" role="group" aria-label="Canvas tool">
             <button type="button" className={toolMode === 'select' ? 'active' : ''} aria-pressed={toolMode === 'select'} title="Select & wire (V) — drag empty canvas to pan · Shift+drag to multi-select · wheel pans too" onClick={() => switchTool('select')}><Icon name="pointer" size={13} /> Select</button>
