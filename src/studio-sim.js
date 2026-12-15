@@ -766,7 +766,7 @@ function buildNetsFresh(st) {
       if (beh === 'sensor-analog' || beh === 'sensor-pulse-wave') {
         if (fam === 'flex-2p2') return; // resistive edge in solvePass
         const hasPin = (pid) => defS.pins.some((p) => p.id === pid);
-        const vccPin = inst.slug === 'ic-mq2' ? 'P5' : inst.slug === 'ic-mics4514' ? 'C' : inst.slug === 'ic-mics6814' ? 'B' : hasPin('VDD') ? 'VDD' : hasPin('VCC') ? 'VCC' : hasPin('VIN') ? 'VIN' : 'VCC'; // VEML7700 powers from VIN; bare MQ-2 gates on heater pin 5; MiCS-4514 on RED heater pin C; MiCS-6814 on RED common pin B
+        const vccPin = inst.slug === 'ic-mq2' ? 'P5' : inst.slug === 'ic-mics4514' ? 'C' : inst.slug === 'ic-mics6814' ? 'B' : inst.slug === 'ic-tgs2620' ? 'H1' : hasPin('VDD') ? 'VDD' : hasPin('VCC') ? 'VCC' : hasPin('VIN') ? 'VIN' : 'VCC'; // VEML7700 powers from VIN; bare MQ-2 gates on heater pin 5; MiCS-4514 on RED heater pin C; MiCS-6814 on RED common pin B; TGS2620 on heater pin 1
         const outPin = hasPin('OUT') ? 'OUT' : hasPin('SIG') ? 'SIG' : 'AO';
         const vccNi = nets.netOf(inst.id, vccPin);
         let railV = vccNi >= 0 ? fixed[vccNi] : null;
@@ -774,7 +774,7 @@ function buildNetsFresh(st) {
         if (railV == null || railV < 1.8) { inst.state.analogOn = false; inst.state.lux = null; inst.state.gasPpm = null; return; } // unpowered → output floats
         inst.state.analogOn = true;
         if (fam === 'veml7700' || inst.slug === 'ic-tsl2591' || inst.slug === 'ic-opt3001' || inst.slug === 'ic-veml6030' || inst.slug === 'ic-tcs3771' || inst.slug === 'ic-tsl45315' || inst.slug === 'ic-tsl2561' || inst.slug === 'ic-max44009') inst.state.lux = inst.params.lux != null ? inst.params.lux : 300;
-        if (/^mq-/.test(fam) || /^mq-/.test(inst.slug) || inst.slug === 'ic-mq2' || inst.slug === 'ic-mics4514' || inst.slug === 'ic-mics6814') inst.state.gasPpm = inst.params.gasPpm != null ? inst.params.gasPpm : 300;
+        if (/^mq-/.test(fam) || /^mq-/.test(inst.slug) || inst.slug === 'ic-mq2' || inst.slug === 'ic-mics4514' || inst.slug === 'ic-mics6814' || inst.slug === 'ic-tgs2620') inst.state.gasPpm = inst.params.gasPpm != null ? inst.params.gasPpm : 300;
         let ao = 0;
         if (fam === 'soil-capacitive') ao = railV * (1 - (inst.params.moisturePct != null ? inst.params.moisturePct : 42) / 100) * 0.9;
         else if (fam === 'fc-37-rain') ao = railV * (1 - (inst.params.rainPct != null ? inst.params.rainPct : 30) / 100) * 0.9;
@@ -789,6 +789,7 @@ function buildNetsFresh(st) {
         if (inst.slug === 'ic-mq2') setFixed(inst.id, 'P1', ao); // sensing electrode pair (1·3) output proxy
         if (inst.slug === 'ic-mics4514') setFixed(inst.id, 'B', ao); // Rs1 OX sense output proxy
         if (inst.slug === 'ic-mics6814') setFixed(inst.id, 'H', ao); // Rs2 RED sense output proxy
+        if (inst.slug === 'ic-tgs2620') setFixed(inst.id, 'SP', ao); // sensor electrode (+) output proxy
         setFixed(inst.id, outPin, ao);
         if (hasPin('DT') && fam === 'hx711') setFixed(inst.id, 'DT', ao);
         if (hasPin('S')) setFixed(inst.id, 'S', ao);
