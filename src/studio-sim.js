@@ -779,7 +779,7 @@ function buildNetsFresh(st) {
         if (fam === 'soil-capacitive') ao = railV * (1 - (inst.params.moisturePct != null ? inst.params.moisturePct : 42) / 100) * 0.9;
         else if (fam === 'fc-37-rain') ao = railV * (1 - (inst.params.rainPct != null ? inst.params.rainPct : 30) / 100) * 0.9;
         else if (fam === 'guva-s12sd-uv') ao = railV * L.clamp((inst.params.uvIndex || 3) / 11, 0, 1) * 0.9;
-        else if (inst.slug === 'ic-veml6070') ao = railV * L.clamp((inst.params.uvIndex || 0) / 11, 0, 1); // I2C sensor: ao/demo only (no AO pin; power-gated live state)
+        else if (inst.slug === 'ic-veml6070' || inst.slug === 'ic-as7331' || inst.slug === 'ic-veml6075') ao = railV * L.clamp((inst.params.uvIndex || 0) / 11, 0, 1); // I2C UV sensors: ao/demo only (no AO pin; power-gated live state)
         else if (fam === 'ky-039-pulse') ao = railV * ((inst.params.fingerPresent || 0) > 0.5 ? 0.45 + 0.1 * Math.sin(st.simMs / 1000 * 2 * Math.PI * (inst.params.heartRateBpm || 72) / 60) : 0.5);
         else if (fam === 'vs1838b-ir-receiver') ao = railV; // IR receiver idles HIGH (no carrier burst in sim)
         else if (fam === 'acs712') ao = L.clamp(railV * 0.5 + (inst.params.currentA || 0) * 0.185, 0, railV); // ratiometric mid-rail ±185 mV/A (5 A variant)
