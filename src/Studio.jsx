@@ -4194,7 +4194,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       </div>
       {(lintIssues.length > 0 || ledSug || selInst) && (
         <div className="helper-panel" aria-label="Built-in helper — plain-language explanations and one-click fixes">
-          <div className="helper-head"><span className="helper-title">💡 Helper</span><span className="helper-sub">offline · no API · explanations + one-click fixes</span></div>
+          <div className="helper-head"><span className="helper-title">💡 Helper</span></div>
           <div className="helper-body">
             {lintIssues.slice(0, 6).map((iss, ii) => { const ex = explainIssue(iss); return (
               <div key={ii} className={'helper-issue ' + (iss.kind === 'error' ? 'err' : 'warn')}>
