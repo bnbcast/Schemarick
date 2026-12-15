@@ -387,6 +387,9 @@ svg.cam-moving .comp-body{filter:none!important} /* SVG filters re-rasterize eve
 .warn-bar.danger{background:rgba(255,45,40,.22);color:#FFD9D6;border-bottom:2px solid #FF453A;animation:warnPulse 1.1s ease-in-out infinite}
 .warn-bar.danger::before{content:'☠'}
 .sketch-err-slot{min-height:35px;margin-bottom:8px} /* reserved slot: error/warning mount-unmount must not shift the editor (DOM flicker fix) */
+.sk-goto{display:flex;align-items:center;gap:7px;padding:4px 8px;font-size:11.5px;color:var(--text-2,#8E8E93);border-bottom:1px solid var(--border,rgba(128,128,128,.25));flex:none}
+.sk-goto-input{width:90px;background:var(--bg-1,#17181C);border:1px solid var(--border-strong,rgba(128,128,128,.4));color:inherit;border-radius:5px;padding:2px 7px;font-size:12px;outline:none}
+.sk-goto-input:focus{border-color:#0A84FF}
 .term-status{display:inline-flex;align-items:center;gap:12px;font-size:11px;color:#8A94A6;min-width:0;order:2;flex-basis:100%;white-space:nowrap;border-top:1px solid rgba(255,255,255,.07);padding-top:3px}
 .term-status>*{white-space:nowrap;flex:none}
 .term-status-file{font-weight:700;color:#C7D0DE;overflow:hidden;text-overflow:ellipsis;max-width:150px}

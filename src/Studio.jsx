@@ -437,6 +437,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [sketchWarn, setSketchWarn] = useState(''); // non-blocking code-check findings (duplicates etc.) — sketch still runs
   const [termLines, setTermLines] = useState([]); // IDE-style terminal/build log (append-only; click a line to jump)
   const [caret, setCaret] = useState({ ln: 1, col: 1 }); // editor status bar Ln/Col
+  const [gotoOpen, setGotoOpen] = useState(false); // Ctrl+G go-to-line bar
+  const [gotoVal, setGotoVal] = useState('');
   function updCaret(ta) { if (!ta) return; const upto = ta.value.slice(0, ta.selectionStart); const ls = upto.split('\n'); setCaret({ ln: ls.length, col: ls[ls.length - 1].length + 1 }); }
   /* IDE-style diagnostic frame: original source line + caret under the offending column. */
   function sketchFrame(srcText, line, col) {
@@ -453,6 +455,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   }
   const [termOpen, setTermOpen] = useState(false);
   const termIdRef = useRef(0);
+  const sketchErrLogRef = useRef(''); // last runtime sketch error already written to the terminal (dedupe)
+  const prevStoppedRef = useRef(false); // sketchStopped transition tracker for guaranteed terminal stop lines
   const termBodyRef = useRef(null);
   function termLog(kind, text, line) {
     const id = ++termIdRef.current;
@@ -1287,8 +1291,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     setBump((b) => b + 1);
     onToast(codeWarns.length ? 'Sketch running with ' + codeWarns.length + ' warning(s) — see the Code tab. · ⌘↵ recompiles.' : 'Sketch running on ' + ctrl.k + ' · ⌘↵ recompiles.');
   }
-  function stopSketch() {
-    termLog('info', '■ Sketch stopped.');
+  function stopSketch() { // terminal stop line emitted by the paintDynamic watcher (covers manual + auto stops)
     S.current._runner = null; S.current._runnerSrc = undefined; S.current._serBuf = ''; S.current._serialIn = ''; S.current.sketchStopped = true; setExecDom(0);
     tick(false); setBump((b) => b + 1);
     onToast('Sketch stopped.');
@@ -1315,7 +1318,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         }
       },
       onExecLine: (line) => setExecDom(line || 0),
-      onSketchError: (m) => { setSketchErr(m); const lm = /^Line (\d+):/.exec(m || ''); const ln = lm ? +lm[1] : 0; termLog('err', 'error[runtime]: ' + m + sketchFrame(S.current.code || '', ln, 0), ln); onToast('Sketch error — see the Code tab.'); },
+      onSketchError: (m) => { setSketchErr(m); onToast('Sketch error — see the Code tab.'); }, // terminal line written by the paintDynamic watcher (single source, deduped)
       evaluateTutor: () => { try { evaluateTutor(); } catch (e) {} }
     };
   }
@@ -2038,8 +2041,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       // PERF: reuse DOM nodes per instance — only changed parts get rebuilt/replaced; unchanged SVG subtrees
       // are never torn down (the old full-layer innerHTML rebuild at 10-20 Hz was the main Studio lag).
       const sortedInst = st.instances.slice().sort((a2, b2) => ((st.selIds && st.selIds.has(a2.id)) ? 1 : 0) - ((st.selIds && st.selIds.has(b2.id)) ? 1 : 0));
-      const existing = new Map();
-      comps.querySelectorAll('.comp-body').forEach((el) => existing.set(el.getAttribute('data-inst'), el));
+      const existing = new Map(); // from the node cache (no per-tick DOM query); fall back to one scan if cache is cold
+      _compNodeCache.forEach((rec, id) => { if (rec.el && rec.el.isConnected) existing.set(id, rec.el); });
+      if (!existing.size && comps.firstElementChild) comps.querySelectorAll('.comp-body').forEach((el) => existing.set(el.getAttribute('data-inst'), el));
       const seen = new Set();
       let cursor = comps.firstElementChild;
       const doc = comps.ownerDocument;
@@ -2065,7 +2069,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           if (!node) { if (el && el === cursor) cursor = cursor.nextElementSibling; continue; }
           const wasCursor = el && el === cursor;
           if (el) el.replaceWith(node); else comps.appendChild(node);
-          _compNodeCache.set(inst.id, { key, skey, akey, refs: collectAnimRefs(node) });
+          _compNodeCache.set(inst.id, { key, skey, akey, refs: collectAnimRefs(node), el: node });
           existing.set(inst.id, node);
           el = node;
           if (wasCursor) { cursor = el.nextElementSibling; continue; }
@@ -2078,9 +2082,11 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     svg.dataset.wiring = (st.pendingPin || st.pendingFree || st.toolMode === 'hole') ? '1' : '';
     svg.dataset.tool = st.toolMode || 'select';
     paintWires();
-    if (focusPin && comps) { const el = Array.from(comps.querySelectorAll('.pin')).find((n) => n.getAttribute('data-pin-inst') === focusPin.inst && n.getAttribute('data-pin-id') === focusPin.pin); if (el) el.focus({ preventScroll: true }); }
-    else if (focusComp && comps) { const el = comps.querySelector('.comp-body[data-inst="' + focusComp + '"]'); if (el) el.focus({ preventScroll: true }); }
-    else if (focusWire != null) { const el = Array.from(svg.querySelectorAll('.wire-hit')).find((n) => +n.getAttribute('data-wire') === focusWire); if (el) el.focus({ preventScroll: true }); }
+    if (ae0 && !ae0.isConnected && comps) { // focus was destroyed by a node rebuild → restore it; intact focus costs zero DOM queries per tick
+      if (focusPin) { const el = Array.from(comps.querySelectorAll('.pin')).find((n) => n.getAttribute('data-pin-inst') === focusPin.inst && n.getAttribute('data-pin-id') === focusPin.pin); if (el) el.focus({ preventScroll: true }); }
+      else if (focusComp) { const el = comps.querySelector('.comp-body[data-inst="' + focusComp + '"]'); if (el) el.focus({ preventScroll: true }); }
+      else if (focusWire != null) { const el = Array.from(svg.querySelectorAll('.wire-hit')).find((n) => +n.getAttribute('data-wire') === focusWire); if (el) el.focus({ preventScroll: true }); }
+    }
     paintMinimap();
     if (warnRef.current) {
       const wmsg = (st.warnings && st.warnings.length) ? st.warnings.join(' ') : '';
@@ -2093,6 +2099,18 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       }
     }
     paintInspectorPins();
+    { // Guaranteed terminal logging: ANY runtime sketch error / stop transition lands in the terminal exactly once,
+      // regardless of which path stopped the sketch (hook, compile catch, transport stop, sim halt).
+      const se = st.sketchError || '';
+      if (se && se !== sketchErrLogRef.current) {
+        sketchErrLogRef.current = se;
+        const lm = /^Line (\d+):/.exec(se);
+        termLog('err', 'error[runtime]: ' + se + sketchFrame(S.current.code || '', lm ? +lm[1] : 0, 0), lm ? +lm[1] : 0);
+      } else if (!se) sketchErrLogRef.current = '';
+      const stoppedNow = !!st.sketchStopped;
+      if (stoppedNow && !prevStoppedRef.current && !se) termLog('info', '■ Sketch stopped.');
+      prevStoppedRef.current = stoppedNow;
+    }
     if (clockRef.current) {
       const ct = (st.simMs / 1000).toFixed(1) + ' s';
       if (clockRef.current._lastClock !== ct) { clockRef.current._lastClock = ct; clockRef.current.textContent = ct; }
@@ -2647,6 +2665,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         if (!e.repeat) { spaceRef.current = true; e.preventDefault(); if (svgRef.current) svgRef.current.classList.add('space-pan'); }
         return;
       }
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'g' || e.key === 'G') && rightTab === 'code') { e.preventDefault(); setGotoVal(String(caret.ln)); setGotoOpen(true); return; } // Ctrl+G: go to line (IDE)
       if (typing) return;
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
@@ -4018,6 +4037,15 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           : liveLintErr ? <div className="warn-bar show" style={{ borderRadius: 8 }} role="alert"><Icon name="alert" size={14} /> {'Line ' + liveLintErr.line + ': ' + liveLintErr.message}</div>
           : sketchWarn ? <div className="warn-bar show stress" style={{ borderRadius: 8 }} role="status"><Icon name="alert" size={14} /> {sketchWarn}</div> : null}
       </div>
+      {gotoOpen && (
+        <form className="sk-goto mono" onSubmit={(e) => { e.preventDefault(); const n = Math.max(1, Math.min(codeLineCount, parseInt(gotoVal, 10) || 1)); setGotoOpen(false); gotoTermLine(n); }}>
+          <label htmlFor="sk-goto-input">Go to line:</label>
+          <input id="sk-goto-input" className="sk-goto-input mono" inputMode="numeric" autoFocus value={gotoVal} onChange={(e) => setGotoVal(e.target.value.replace(/[^0-9]/g, ''))}
+            onKeyDown={(e) => { if (e.key === 'Escape') { setGotoOpen(false); if (taRef.current) taRef.current.focus(); } }} />
+          <button type="submit" className="btn btn-sm btn-green">Go</button>
+          <button type="button" className="btn btn-sm" onClick={() => { setGotoOpen(false); if (taRef.current) taRef.current.focus(); }}>✕</button>
+        </form>
+      )}
       <div className="sketch-editor sketch-editor-full">
         <div className="sk-nums" aria-hidden="true"><div className="sk-nums-inner" ref={numsInnerRef}>{Array.from({ length: codeLineCount }, (_, i) => <div key={i}>{i + 1}</div>)}</div></div>
         <div className="sk-wrap">
@@ -4046,6 +4074,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             onKeyDown={(e) => {
               if (e.nativeEvent.isComposing || e.keyCode === 229 || composingRef.current) return;
               const t = e.currentTarget, v = t.value, s = t.selectionStart, en = t.selectionEnd;
+              if (e.key === 'Tab') { e.preventDefault(); commitCode(v.slice(0, s) + '  ' + v.slice(en), s + 2, s + 2); return; } // Tab indents (IDE), doesn't move focus
               const mod = e.metaKey || e.ctrlKey;
               if (mod && !e.altKey && e.key.toLowerCase() === 'z') {
                 e.preventDefault();
