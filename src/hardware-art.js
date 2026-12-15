@@ -3179,6 +3179,16 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
+  if (slug === 'ic-mlx90615') {
+    // Bare TO-46 can: smaller metal can, lens window, 4 inline leads below (SDA/PWM VDD SCL VSS).
+    const W = 124, H = 110;
+    let s = [26, 50, 74, 98].map((px) => `<rect x="${px - 3}" y="62" width="6" height="38" fill="url(#hw-metal-v)" stroke="#5C6470" stroke-width="0.5"/>`).join('') +
+      `<rect x="38" y="14" width="48" height="50" rx="10" fill="url(#hw-metal-v)" stroke="#626A78"/>` +
+      `<circle cx="62" cy="39" r="11" fill="#14161B" stroke="#4A505C"/><circle cx="62" cy="39" r="5.5" fill="#232833"/>` +
+      (inStudio ? '' : `<text x="62" y="84" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="7" font-weight="700">MLX90615</text>`);
+    return { w: W, h: H, svg: s };
+  }
+
   if (slug === 'ic-mlx90614' || slug === 'ic-mlx90621' || slug === 'ic-mlx90640') {
     // Bare TO-39 can: round metal can, top tab, lens window centre, 4 leads (SCL/SDA west, VDD/VSS east).
     const W = 120, H = 100;
