@@ -434,6 +434,30 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [bump, setBump] = useState(0);
   const [sketchErr, setSketchErr] = useState('');
   const [sketchWarn, setSketchWarn] = useState(''); // non-blocking code-check findings (duplicates etc.) — sketch still runs
+  const [termLines, setTermLines] = useState([]); // IDE-style terminal/build log (append-only; click a line to jump)
+  const [termOpen, setTermOpen] = useState(false);
+  const termIdRef = useRef(0);
+  const termBodyRef = useRef(null);
+  function termLog(kind, text, line) {
+    const id = ++termIdRef.current;
+    const time = new Date().toLocaleTimeString([], { hour12: false });
+    setTermLines((prev) => [...prev.slice(-249), { id, kind, text, line: line || 0, time }]);
+    if (kind === 'err' || kind === 'warn') setTermOpen(true);
+  }
+  useEffect(() => { const el = termBodyRef.current; if (el) el.scrollTop = el.scrollHeight; }, [termLines, termOpen]);
+  function gotoTermLine(n) {
+    const ta = taRef.current; if (!ta || !n) return;
+    const lines = code.split('\n');
+    let off = 0; for (let i = 1; i < n && i <= lines.length; i++) off += lines[i - 1].length + 1;
+    ta.focus();
+    try { ta.setSelectionRange(off, off); } catch (e) {}
+    const lh = parseFloat(getComputedStyle(ta).lineHeight) || 17;
+    ta.scrollTop = Math.max(0, (n - 3) * lh);
+    if (hlCodeRef.current) hlCodeRef.current.style.transform = 'translate(' + (-ta.scrollLeft) + 'px,' + (-ta.scrollTop) + 'px)';
+    if (numsInnerRef.current) numsInnerRef.current.style.transform = 'translateY(' + (-ta.scrollTop) + 'px)';
+    if (execBandRef.current) execBandRef.current.style.transform = 'translateY(' + (-ta.scrollTop) + 'px)';
+    setExecDom(n);
+  }
   const [serialDraft, setSerialDraft] = useState(''); // controlled serial send box: drafts survive tab switches
   const [libView, setLibView] = useState(null);
   const [libQuery, setLibQuery] = useState(''); // IDE-style library tree filter
@@ -1160,7 +1184,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (!ctrl) { onToast('Add a microcontroller (Uno / ESP32 / Pico…) to the canvas first.'); return; }
     S.current._sketchCtx = { inst: ctrl, setFixed2: () => {}, netVolts: () => null, rail: ctrl._rail || ROLE_RAIL[ctrl.slug] || ROLE_RAIL[((compDef(ctrl.slug) || {}).c || {}).familySlug] || 5 };
     const combined = combinedSketch();
+    termLog('cmd', '$ schemarick build — check + run (' + ((S.current.files && S.current.mainFile) || 'main.ino') + ')');
     if (combined.missing && combined.missing.length) {
+      termLog('err', 'error: Missing project file: ' + combined.missing.join(', '));
       S.current._runner = null; S.current._runnerSrc = undefined; S.current.sketchStopped = true;
       setExecDom(0); stopSim(); setSketchWarn('');
       setSketchErr('Missing project file: ' + combined.missing.join(', ') + ' — add it with “+ File” in the Code tab (quoted #include "..." refers to project files).');
@@ -1175,12 +1201,15 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
          under the error banner (was the 'weird' stale-output behavior). */
       S.current._runner = null; S.current._runnerSrc = undefined; S.current.sketchStopped = true;
       setExecDom(0); stopSim(); setSketchWarn('');
+      termLog('err', 'error: ' + (e.line ? 'line ' + e.line + ': ' : '') + e.message, e.line || 0);
       setSketchErr((e.line ? 'Line ' + e.line + ': ' : '') + e.message);
       setRightOpen(true); setRightTab('code');
       onToast('Sketch compile error — see the Code tab.');
       return;
     }
     setSketchErr(''); setSketchWarn('');
+    codeWarns.forEach((w) => termLog('warn', 'warning: ' + w.message, w.line || 0));
+    termLog('ok', codeWarns.length ? '✓ check passed with ' + codeWarns.length + ' warning(s) — running anyway.' : '✓ check passed — no issues.');
     setSketchWarn(codeWarns.length ? 'Code check: ' + codeWarns[0].message + (codeWarns.length > 1 ? ' (+' + (codeWarns.length - 1) + ' more warning' + (codeWarns.length > 2 ? 's' : '') + ')' : '') + ' — running anyway.' : '');
     ctrl.params.mode = 'sketch'; ctrl.params.sketchSource = combined.code;
     if (Object.keys(S.current.files || {}).length > 1) { ctrl.params.files = Object.assign({}, S.current.files); ctrl.params.mainFile = S.current.mainFile || 'main.ino'; }
@@ -1195,6 +1224,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     onToast(codeWarns.length ? 'Sketch running with ' + codeWarns.length + ' warning(s) — see the Code tab. · ⌘↵ recompiles.' : 'Sketch running on ' + ctrl.k + ' · ⌘↵ recompiles.');
   }
   function stopSketch() {
+    termLog('info', '■ Sketch stopped.');
     S.current._runner = null; S.current._runnerSrc = undefined; S.current._serBuf = ''; S.current._serialIn = ''; S.current.sketchStopped = true; setExecDom(0);
     tick(false);
     onToast('Sketch stopped.');
@@ -1203,6 +1233,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   function tick(advance) {
     try { SIM.tick(S.current, advance, studioHooks()); } catch (e) {
       stopSim();
+      termLog('err', 'error: Simulation error: ' + (e && e.message ? e.message : e));
       logSerial('⚠ Simulation error: ' + (e && e.message ? e.message : e));
       onToast('Simulation error — see Serial tab.');
       try { paintDynamic(); } catch (e2) {}
@@ -1220,7 +1251,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         }
       },
       onExecLine: (line) => setExecDom(line || 0),
-      onSketchError: (m) => { setSketchErr(m); onToast('Sketch error — see the Code tab.'); },
+      onSketchError: (m) => { setSketchErr(m); const lm = /^Line (\d+):/.exec(m || ''); termLog('err', 'error: ' + m, lm ? +lm[1] : 0); onToast('Sketch error — see the Code tab.'); },
       evaluateTutor: () => { try { evaluateTutor(); } catch (e) {} }
     };
   }
@@ -3972,6 +4003,28 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               }
             }} />
         </div>
+      </div>
+      <div className={'term-panel' + (termOpen ? ' open' : '')}>
+        <div className="term-head">
+          <button type="button" className="term-toggle" onClick={() => setTermOpen((o) => !o)} aria-expanded={termOpen} title="Toggle terminal">
+            <span>{termOpen ? '▾' : '▸'} Terminal</span>
+            {termLines.some((l) => l.kind === 'err') && <span className="term-badge err">{termLines.filter((l) => l.kind === 'err').length}✕</span>}
+            {termLines.some((l) => l.kind === 'warn') && <span className="term-badge warn">{termLines.filter((l) => l.kind === 'warn').length}⚠</span>}
+          </button>
+          {termOpen && <button type="button" className="term-clear" title="Clear terminal" onClick={() => setTermLines([])}>Clear</button>}
+        </div>
+        {termOpen && (
+          <div className="term-body" ref={termBodyRef} role="log" aria-label="Terminal output">
+            {termLines.length === 0 ? <div className="term-empty">No terminal output yet — press Run to compile &amp; check your sketch.</div> :
+              termLines.map((l) => (
+                <button type="button" key={l.id} className={'term-line ' + l.kind} disabled={!l.line} onClick={() => gotoTermLine(l.line)} title={l.line ? 'Go to line ' + l.line : undefined}>
+                  <span className="term-time">{l.time}</span>
+                  <span className="term-text">{l.text}</span>
+                  {l.line > 0 && <span className="term-loc">line {l.line}</span>}
+                </button>
+              ))}
+          </div>
+        )}
       </div>
       {projectsOpen && (
         <div className="lib-view-overlay" onClick={() => setProjectsOpen(false)}>
