@@ -424,6 +424,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [codeTitle, setCodeTitle] = useState('main.ino');
   const [bump, setBump] = useState(0);
   const [sketchErr, setSketchErr] = useState('');
+  const [sketchWarn, setSketchWarn] = useState(''); // non-blocking code-check findings (duplicates etc.) — sketch still runs
   const [serialDraft, setSerialDraft] = useState(''); // controlled serial send box: drafts survive tab switches
   const [libView, setLibView] = useState(null);
   const [libQuery, setLibQuery] = useState(''); // IDE-style library tree filter
@@ -850,7 +851,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     try { savedSketch = localStorage.getItem('schemarick:sketch:' + preset.id); } catch (e) {}
     resetProject(savedSketch || preset.code);
     st.codeTitle = 'main.ino — ' + preset.title + (savedSketch ? ' (saved)' : '');
-    setCodeTitle(st.codeTitle); setSketchErr(''); resetCodeHist();
+    setCodeTitle(st.codeTitle); setSketchErr(''); setSketchWarn(''); resetCodeHist();
     setSelectedId(null);
     fitView(50, false);
     markLoaded();
@@ -878,7 +879,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     st.instances = []; st.wires = []; st.counter = 0; st.simMs = 0; st.serial = []; st._serDirty = false; st.plot = []; st.selWire = null; st.selIds = new Set(); st.pendingPin = null; st.pendingFree = null; st.pendingWaypoints = []; SIM.invalidateTopology(st);
     st.selected = null; st.nets = null; st.warnings = []; st.short = false;
     st._runner = null; st._runnerSrc = undefined; st._sketchErrShown = false; st._serBuf = ''; st.sketchStopped = false; st._sketchT0 = 0; st._prevPinVolts = null;
-    setSketchErr('');
+    setSketchErr(''); setSketchWarn('');
     const byK = Object.create(null); let skipped = 0;
     data.instances.forEach((it) => {
       if (!it || !bySlug.has(it.slug) || !isFinite(it.x) || !isFinite(it.y)) { skipped++; return; }
@@ -947,7 +948,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     st.activeFile = name;
     const content = st.files[name] != null ? st.files[name] : '';
     st.code = content; st.codeTitle = name + ' — Schemarick sketch';
-    setActiveFileState(name); setCode(content); setCodeTitle(st.codeTitle); resetCodeHist(); setSketchErr('');
+    setActiveFileState(name); setCode(content); setCodeTitle(st.codeTitle); resetCodeHist(); setSketchErr(''); setSketchWarn('');
     markDirty();
   }
   function combinedSketch() {
@@ -1128,24 +1129,26 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const combined = combinedSketch();
     if (combined.missing && combined.missing.length) {
       S.current._runner = null; S.current._runnerSrc = undefined; S.current.sketchStopped = true;
-      setExecDom(0); stopSim();
+      setExecDom(0); stopSim(); setSketchWarn('');
       setSketchErr('Missing project file: ' + combined.missing.join(', ') + ' — add it with “+ File” in the Code tab (quoted #include "..." refers to project files).');
       setRightOpen(true); setRightTab('code');
       onToast('Missing project file — see the Code tab.');
       return;
     }
-    try { const r = SK.createRunner(combined.code, SIM.sketchApi(S.current, ctrl, studioHooks())); r.compile(); }
+    let codeWarns = [];
+    try { const r = SK.createRunner(combined.code, SIM.sketchApi(S.current, ctrl, studioHooks())); r.compile(); codeWarns = r.warnings ? r.warnings() : []; }
     catch (e) {
       /* Halt coherently: a failed compile must not leave the PREVIOUS sketch running
          under the error banner (was the 'weird' stale-output behavior). */
       S.current._runner = null; S.current._runnerSrc = undefined; S.current.sketchStopped = true;
-      setExecDom(0); stopSim();
+      setExecDom(0); stopSim(); setSketchWarn('');
       setSketchErr((e.line ? 'Line ' + e.line + ': ' : '') + e.message);
       setRightOpen(true); setRightTab('code');
       onToast('Sketch compile error — see the Code tab.');
       return;
     }
-    setSketchErr('');
+    setSketchErr(''); setSketchWarn('');
+    setSketchWarn(codeWarns.length ? 'Code check: ' + codeWarns[0].message + (codeWarns.length > 1 ? ' (+' + (codeWarns.length - 1) + ' more warning' + (codeWarns.length > 2 ? 's' : '') + ')' : '') + ' — running anyway.' : '');
     ctrl.params.mode = 'sketch'; ctrl.params.sketchSource = combined.code;
     if (Object.keys(S.current.files || {}).length > 1) { ctrl.params.files = Object.assign({}, S.current.files); ctrl.params.mainFile = S.current.mainFile || 'main.ino'; }
     else { delete ctrl.params.files; ctrl.params.mainFile = 'main.ino'; }
@@ -1156,7 +1159,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     tick(false);
     if (!S.current.running) startSim();
     setBump((b) => b + 1);
-    onToast('Sketch running on ' + ctrl.k + ' · ⌘↵ recompiles.');
+    onToast(codeWarns.length ? 'Sketch running with ' + codeWarns.length + ' warning(s) — see the Code tab. · ⌘↵ recompiles.' : 'Sketch running on ' + ctrl.k + ' · ⌘↵ recompiles.');
   }
   function stopSketch() {
     S.current._runner = null; S.current._runnerSrc = undefined; S.current._serBuf = ''; S.current._serialIn = ''; S.current.sketchStopped = true; setExecDom(0);
@@ -1953,8 +1956,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (warnRef.current) {
       const wmsg = (st.warnings && st.warnings.length) ? st.warnings.join(' ') : '';
       const wel = warnRef.current;
-      if (wel._lastWarn !== wmsg) { /* DOM-safe: text/classes only change on message change — no per-tick churn, no layer rebuild */
-        wel._lastWarn = wmsg; wel.textContent = wmsg;
+      if (wel._lastWarn !== wmsg && (wmsg || Date.now() - (wel._lastWarnAt || 0) >= 800)) { /* DOM-safe: text/classes only change on message change — no per-tick churn, no layer rebuild; 800ms hold on clear stops appear/disappear flap near thresholds */
+        wel._lastWarn = wmsg; wel._lastWarnAt = Date.now(); wel.textContent = wmsg;
         wel.classList.toggle('show', !!wmsg);
         wel.classList.toggle('danger', /Short circuit/.test(wmsg));
         wel.classList.toggle('stress', !/Short circuit/.test(wmsg) && /⚡/.test(wmsg));
@@ -3793,7 +3796,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         <span className="code-tb-div" aria-hidden="true" />
         <select className="code-tb-templates" aria-label="Sketch template" value="" onChange={(e) => {
           const t = SKETCH_TEMPLATES.find((x) => x.id === e.target.value);
-          if (t) { resetProject(t.code); S.current.codeTitle = 'main.ino — ' + t.name; setCodeTitle(S.current.codeTitle); resetCodeHist(); setSketchErr(''); onToast('Loaded template: ' + t.name); }
+          if (t) { resetProject(t.code); S.current.codeTitle = 'main.ino — ' + t.name; setCodeTitle(S.current.codeTitle); resetCodeHist(); setSketchErr(''); setSketchWarn(''); onToast('Loaded template: ' + t.name); }
         }}>
           <option value="" disabled>Templates…</option>
           {SKETCH_TEMPLATES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
@@ -3812,7 +3815,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             const first = ok[0][0];
             if (first === 'main.ino' || !files[S.current.activeFile]) switchActiveFile(first);
             else { setCode(files[S.current.activeFile] || ''); S.current.code = files[S.current.activeFile] || ''; }
-            resetCodeHist(); setSketchErr(''); setBump((b) => b + 1); markDirty();
+            resetCodeHist(); setSketchErr(''); setSketchWarn(''); setBump((b) => b + 1); markDirty();
             onToast('Loaded ' + ok.map((p) => p[0]).join(', ') + (ok.length > 1 ? ' as project files.' : '.'));
           });
           e.target.value = '';
@@ -3833,7 +3836,10 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         ))}
         <button type="button" className="sk-file-new" title="New project file — reference it with #include &quot;pins.h&quot;" onClick={() => { setNewFileName('pins.h'); setNewFileErr(''); setNewFileOpen(true); }}>+ File</button>
       </div>
-      {sketchErr && <div className="warn-bar show" style={{ borderRadius: 8, marginBottom: 8 }} role="alert"><Icon name="alert" size={14} /> {sketchErr}</div>}
+      <div className="sketch-err-slot" aria-live="polite">
+        {sketchErr ? <div className="warn-bar show" style={{ borderRadius: 8 }} role="alert"><Icon name="alert" size={14} /> {sketchErr}</div>
+          : sketchWarn ? <div className="warn-bar show stress" style={{ borderRadius: 8 }} role="status"><Icon name="alert" size={14} /> {sketchWarn}</div> : null}
+      </div>
       <div className="sketch-editor sketch-editor-full">
         <div className="sk-nums" aria-hidden="true"><div className="sk-nums-inner" ref={numsInnerRef}>{Array.from({ length: codeLineCount }, (_, i) => <div key={i}>{i + 1}</div>)}</div></div>
         <div className="sk-wrap">
@@ -3855,7 +3861,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               const h = codeHistRef.current;
               h.redo = [];
               if (Date.now() - h.last > 800) { h.undo.push({ v: S.current.code, s: e.target.selectionStart, e: e.target.selectionEnd }); if (h.undo.length > 100) h.undo.shift(); h.last = Date.now(); }
-              setCode(e.target.value); S.current.code = e.target.value; markDirty(); setExecDom(0); if (sketchErr) setSketchErr(''); /* editing invalidates the running snapshot's trace and the now-stale error */
+              setCode(e.target.value); S.current.code = e.target.value; markDirty(); setExecDom(0); if (sketchErr) setSketchErr(''); setSketchWarn(''); /* editing invalidates the running snapshot's trace and the now-stale error */
             }}
             onScroll={(e) => { const t = e.currentTarget; if (hlCodeRef.current) hlCodeRef.current.style.transform = 'translate(' + (-t.scrollLeft) + 'px,' + (-t.scrollTop) + 'px)'; if (numsInnerRef.current) numsInnerRef.current.style.transform = 'translateY(' + (-t.scrollTop) + 'px)'; if (execBandRef.current) execBandRef.current.style.transform = 'translateY(' + (-t.scrollTop) + 'px)'; }}
             onKeyDown={(e) => {

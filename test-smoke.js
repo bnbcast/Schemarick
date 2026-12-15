@@ -336,6 +336,22 @@ t('studio-sim CK-W2W: loose-end coincidence joins + waypoint tap', () => {
   assert.ok(Math.abs(SIM.voltsOf(st, 'led1', 'A') - 2.61) < 0.01, 'LED still driven through joined/tapped nets, A=' + SIM.voltsOf(st, 'led1', 'A'));
 });
 
+t('studio-sim CK-WARN: duplicate declarations/functions warn but sketch still runs', () => {
+  const block = 'const int LED = 9;\nvoid setup() { pinMode(LED, OUTPUT); }\nvoid loop() {\n  digitalWrite(LED, HIGH); delay(500);\n  digitalWrite(LED, LOW); delay(500);\n}\n';
+  const st = SIM.createState();
+  const uno = SIM.newInstance(st, 'arduino-uno', 40, 70, { mode: 'sketch', sketchSource: block + block + block }, 'uno', 0);
+  const led = SIM.newInstance(st, 'led-5mm', 400, 60, { vf: 2.2 }, 'led1', 0);
+  const r1 = SIM.newInstance(st, 'resistor', 260, 60, { ohms: 220 }, 'r1', 0);
+  simWire(st, uno, 'D9', r1, '1'); simWire(st, r1, '2', led, 'A'); simWire(st, uno, 'GND', led, 'K');
+  SIM.tick(st, true, {}); SIM.tick(st, true, {}); SIM.tick(st, true, {});
+  assert.equal(st.sketchError, '', 'duplicates are warnings, not a fatal sketch error');
+  assert.equal(st.sketchStopped, false, 'sketch keeps running despite duplicate check findings');
+  assert.equal(SIM.voltsOf(st, 'uno', 'D9'), 5, 'loop() drives D9 HIGH in first segment');
+  const warns = st._runner && st._runner.warnings ? st._runner.warnings() : [];
+  assert.ok(warns.length >= 2, 'duplicate decl/func warnings collected, got ' + warns.length);
+  assert.ok(warns.some((w) => /LED/.test(w.message)), 'duplicate LED declaration warned: ' + JSON.stringify(warns));
+});
+
 t('studio-sim CK6: Hall A3144 active-LOW south-pole drive (bare OUT + module DO/AO)', () => {
   const st = SIM.createState();
   const uno = SIM.newInstance(st, 'arduino-uno', 40, 70, { mode: 'blink' }, 'uno', 0);

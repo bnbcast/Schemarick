@@ -907,6 +907,8 @@
     var delayLeft = 0;
     var curLine = 0; /* last executed source line (execution tracing for the Studio editor) */
     var rngState = 1, callDepth = 0;
+    var runnerWarnings = [], warnSeen = {}; // non-fatal check findings (duplicate decls/funcs): surfaced by Studio, never block execution
+    function warn(line, msg) { var key = msg; if (warnSeen[key]) return; warnSeen[key] = 1; runnerWarnings.push({ line: line || 0, message: msg }); }
     function rng() { // mulberry32 — deterministic per runner (BG P0-3)
       rngState = (rngState + 0x6D2B79F5) >>> 0;
       var t = rngState;
@@ -943,6 +945,7 @@
             else if (!d.isArr && stmt.type && LIB_FACTORIES[stmt.type]) v = LIB_FACTORIES[stmt.type](api, []);
             else v = 0;
             v = d.isArr ? v : coerceVal(v, stmt.type);
+            if (env.vars.has(d.name)) warn(d.line, 'Duplicate declaration of "' + d.name + '" — the later value replaces the earlier one.');
             env.declare(d.name, v, stmt.type, stmt.wordsRaw);
           });
           return null;
@@ -1378,15 +1381,20 @@
     function compile() {
       prog = parse(source);
       funcs = {}; globals = new Env(null);
+      runnerWarnings = []; warnSeen = {};
       ledcMap = {};
       libGlobals = buildLibGlobals(api);
       Object.keys(libGlobals).forEach(function (k) { globals.declare(k, libGlobals[k]); });
-      prog.body.forEach(function (s) { if (s.kind === 'func') funcs[s.name] = s; });
+      prog.body.forEach(function (s) {
+        if (s.kind !== 'func') return;
+        if (funcs[s.name]) warn(s.line, 'Duplicate function "' + s.name + '" — the later definition replaces the earlier one.');
+        funcs[s.name] = s;
+      });
       // execute top-level statements (globals init), function bodies stay unexecuted (BZ-8: never silently drop)
       prog.body.forEach(function (s) {
         if (s.kind !== 'func') runSync(execStmt(s, globals));
       });
-      return { functions: Object.keys(funcs) };
+      return { functions: Object.keys(funcs), warnings: runnerWarnings.slice() };
     }
     function begin() {
       steps = 0; delayLeft = 0; curLine = 0;
@@ -1412,7 +1420,7 @@
         if (r.value && typeof r.value.delay === 'number') { delayLeft = r.value.delay; if (delayLeft <= 0) continue; return; }
       }
     }
-    return { compile: compile, begin: begin, tick: tick, currentLine: function () { return curLine; }, funcNames: function () { return Object.keys(funcs); } };
+    return { compile: compile, begin: begin, tick: tick, currentLine: function () { return curLine; }, funcNames: function () { return Object.keys(funcs); }, warnings: function () { return runnerWarnings.slice(); } };
   }
 
   /* Library source viewer (batch 38): Ctrl+click a library/type/global in the editor to see the
