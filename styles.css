@@ -600,8 +600,6 @@ svg.cam-moving .comp-body{filter:none!important} /* SVG filters re-rasterize eve
 .inspector .ctl-row output,.mac-insp-card .ctl-row output{text-align:left}
 .insp-pin{font-size:12px;color:var(--text-2);display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 6px;border-bottom:1px solid rgba(128,128,128,.08)}
 .insp-pin b{font-family:var(--mono);color:var(--text-1)}
-.insp-pin-btn{width:100%;background:transparent;border:0;border-bottom:1px solid rgba(128,128,128,.09);border-radius:6px;text-align:left;transition:background .12s}
-.insp-pin-btn:hover{background:rgba(10,132,255,.1)}
 .insp-pin-l{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .insp-pin-r{display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;font-variant-numeric:tabular-nums}
 .insp-vbar{width:34px;height:4px;border-radius:2px;background:var(--surface-3);overflow:hidden;display:inline-block}

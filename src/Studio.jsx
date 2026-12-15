@@ -2192,10 +2192,12 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       el.innerHTML = rows.map((r) => {
         const pct = r.v == null ? 0 : Math.max(0, Math.min(100, (r.v / 5) * 100));
         const col = wireColor(r.v, false);
-        return `<button type="button" class="insp-pin insp-pin-btn" data-insp-pin="${esc(r.pin)}" title="Click to start wiring from ${esc(inst.k)}:${esc(r.pin)}">` +
+        /* Display-only readout (wave238): clicking a live-voltage row must NOT start wiring.
+           Wiring starts from canvas pins/labels or the explicit pin context menu only. */
+        return `<div class="insp-pin">` +
           `<span class="insp-pin-l"><b>${esc(r.label)}</b> <span class="muted">${esc(r.sub)}</span></span>` +
           `<span class="insp-pin-r"><span class="insp-vbar"><i style="width:${pct.toFixed(0)}%;background:${col}"></i></span>` +
-          `<span class="mono" style="color:${col}">${r.v == null ? 'float' : r.v.toFixed(2) + ' V'}</span></span></button>`;
+          `<span class="mono" style="color:${col}">${r.v == null ? 'float' : r.v.toFixed(2) + ' V'}</span></span></div>`;
       }).join('');
     }
     el._lastHtml = el.innerHTML;
@@ -3972,12 +3974,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           <div className="mac-insp-card">
             <div className="insp-title-row">
               <h4>Live Pin Voltages</h4>
-              <span className="small muted">Click pin to wire</span>
             </div>
-            <div ref={pinsRef} onClick={(e) => {
-              const btn = e.target.closest && e.target.closest('[data-insp-pin]');
-              if (btn && selInst) togglePin(selInst.id, btn.getAttribute('data-insp-pin'));
-            }} />
+            <div ref={pinsRef} />
           </div>
         </>
       ) : (
