@@ -391,6 +391,8 @@ svg.cam-moving .comp-body{filter:none!important} /* SVG filters re-rasterize eve
 .term-status-file{font-weight:700;color:#C7D0DE;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
 .term-status-run{opacity:.8;white-space:nowrap}
 .term-status-run.on{color:#3DD68C;opacity:1;font-weight:700}
+.term-status-problems{background:none;border:0;color:inherit;font:inherit;cursor:pointer;text-decoration:underline dotted;padding:0;white-space:nowrap}
+.term-status-problems:hover{color:#8EC5FF}
 .term-panel{border-top:1px solid var(--border,rgba(128,128,128,.25));background:#0B0E14;color:#D5DBE4;border-radius:8px;overflow:hidden;flex:none}
 .term-head{display:flex;align-items:center;gap:8px;padding:4px 8px;background:rgba(255,255,255,.045)}
 .term-toggle{display:inline-flex;align-items:center;gap:7px;background:none;border:0;color:inherit;font-size:11.5px;font-weight:700;letter-spacing:.02em;cursor:pointer;padding:2px 4px}
@@ -411,6 +413,13 @@ svg.cam-moving .comp-body{filter:none!important} /* SVG filters re-rasterize eve
 .term-time{opacity:.42;flex:none}
 .term-text{white-space:pre-wrap;word-break:break-word}
 .term-loc{margin-left:auto;opacity:.55;flex:none;font-size:10.5px}
+.term-line.in{color:#9CD6FF}
+.term-input-row{display:flex;align-items:center;gap:7px;padding:5px 8px;border-top:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.03)}
+.term-prompt{color:#8EC5FF;font-weight:800;flex:none}
+.term-input{flex:1;min-width:0;background:transparent;border:0;outline:none;color:#E6EDF7;font-family:var(--mono,ui-monospace,Menlo,monospace);font-size:11.5px;padding:2px 0}
+.term-input::placeholder{color:#637089}
+.term-send{display:inline-flex;align-items:center;gap:4px;background:none;border:1px solid rgba(255,255,255,.18);color:#B9C2D0;font-size:10.5px;border-radius:5px;padding:2px 8px;cursor:pointer;flex:none}
+.term-send:hover{border-color:#0A84FF;color:#8EC5FF}
 .insp-ref-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .insp-name-input{width:118px;max-width:100%;background:transparent;border:1px solid transparent;border-bottom:1px dashed var(--border-strong,rgba(128,128,128,.45));color:inherit;font-size:12px;padding:1px 4px;border-radius:4px}
 .insp-name-input:hover{border-color:var(--border-strong,rgba(128,128,128,.45))}
@@ -502,6 +511,7 @@ svg.cam-moving .comp-body{filter:none!important} /* SVG filters re-rasterize eve
 .sk-nums div{padding:0 8px 0 12px;height:19px}
 .sk-nums div.sk-exec{background:#FF9F0A;color:#201400;font-weight:700;border-radius:4px} /* sketch suspended on this line */
 .sk-nums div.sk-err{background:#FF3B30;color:#fff;font-weight:700;border-radius:4px} /* error banner points here */
+.sk-nums div.sk-warn{background:#FF9F0A;color:#201400;font-weight:700;border-radius:4px} /* lint warning on this line */
 .sk-exec-band{position:absolute;left:0;right:0;height:19px;background:rgba(255,159,10,.16);border-left:3px solid #FF9F0A;pointer-events:none;z-index:0;will-change:transform}
 .sk-wrap{position:relative;flex:1;overflow:hidden;min-width:0}
 .sk-hl{position:absolute;inset:0;margin:0;overflow:hidden;pointer-events:none;color:var(--text-1);font-family:var(--mono);font-size:12.5px;line-height:19px;padding:0;white-space:pre}

@@ -356,6 +356,26 @@ t('studio-sim CK-WARN: duplicate declarations/functions warn but sketch still ru
   assert.ok(perr && perr.line === 1 && perr.col > 0 && perr.code === 'syntax', 'parse error carries original line/col/code trace: ' + JSON.stringify({ l: perr && perr.line, c: perr && perr.col, code: perr && perr.code, m: perr && perr.message }));
 });
 
+t('studio-sim CK-LINT: static lint diagnostics (pinMode/delay/Serial/unknown/unused/parse)', () => {
+  const SK = require('./src/sketch.js');
+  const has = (issues, re) => issues.some((i) => re.test(i.message));
+  const bad = 'const int LED = 9;\nconst int UNUSEDV = 3;\nvoid setup() { Serial.print("hi"); }\nvoid loop() { digitalWrite(LED, HIGH); frobnicate(1); }\n';
+  const iss = SK.lint(bad);
+  assert.ok(has(iss, /pinMode\(LED/), 'pinMode coverage warned: ' + JSON.stringify(iss));
+  assert.ok(has(iss, /never calls delay/), 'missing delay in loop warned');
+  assert.ok(has(iss, /Serial\.begin/), 'Serial without begin warned');
+  assert.ok(has(iss, /Unknown function "frobnicate"/), 'unknown function warned');
+  assert.ok(has(iss, /UNUSEDV.*never used/), 'unused global warned');
+  const dup = SK.lint('const int A = 1;\nconst int A = 2;\nvoid loop() { delay(10); }\n');
+  assert.ok(has(dup, /Duplicate declaration of "A"/), 'duplicate global warned: ' + JSON.stringify(dup));
+  const perr = SK.lint('int x = ;\nvoid loop() {}\n');
+  assert.equal(perr.length, 1, 'parse failure is a single lint error');
+  assert.equal(perr[0].kind, 'error');
+  assert.ok(perr[0].line === 1 && perr[0].col > 0, 'parse lint carries line/col: ' + JSON.stringify(perr[0]));
+  const clean = SK.lint('void setup() { pinMode(9, OUTPUT); Serial.begin(9600); }\nvoid loop() { digitalWrite(9, HIGH); delay(100); }\n');
+  assert.equal(clean.filter((i) => i.kind === 'error').length, 0, 'clean sketch has no lint errors: ' + JSON.stringify(clean));
+});
+
 t('studio-sim CK6: Hall A3144 active-LOW south-pole drive (bare OUT + module DO/AO)', () => {
   const st = SIM.createState();
   const uno = SIM.newInstance(st, 'arduino-uno', 40, 70, { mode: 'blink' }, 'uno', 0);

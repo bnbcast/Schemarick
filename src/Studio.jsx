@@ -460,6 +460,40 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     setTermLines((prev) => [...prev.slice(-249), { id, kind, text, line: line || 0, time }]);
     if (kind === 'err' || kind === 'warn') setTermOpen(true);
   }
+  const [termDraft, setTermDraft] = useState(''); // terminal input line (sent to sketch Serial.read())
+  const termHistRef = useRef({ list: [], idx: -1 });
+  function submitTermInput() {
+    const msg = termDraft;
+    const cmd = msg.trim().toLowerCase();
+    termLog('in', '> ' + msg);
+    if (cmd === 'clear') { setTermLines([]); setTermDraft(''); return; }
+    if (cmd === 'help') {
+      termLog('info', 'Terminal input goes to your sketch via Serial.read()/available() (same queue as the Serial tab send box).');
+      termLog('info', 'Commands: clear — wipe terminal · help — this text. ArrowUp/Down recalls sent lines.');
+      setTermDraft('');
+      return;
+    }
+    if (msg.trim()) { termHistRef.current.list.push(msg); if (termHistRef.current.list.length > 100) termHistRef.current.list.shift(); }
+    termHistRef.current.idx = -1;
+    logSerial('> ' + msg);
+    S.current._serialIn = (S.current._serialIn || '') + msg + '\n'; // queued for Serial.read/available in sketches (same path as Serial tab)
+    setTermDraft('');
+  }
+  function termInputKey(e) {
+    const h = termHistRef.current;
+    if (e.key === 'ArrowUp') {
+      if (!h.list.length) return;
+      e.preventDefault();
+      if (h.idx < 0) h.idx = h.list.length;
+      h.idx = Math.max(0, h.idx - 1);
+      setTermDraft(h.list[h.idx]);
+    } else if (e.key === 'ArrowDown') {
+      if (h.idx < 0) return;
+      e.preventDefault();
+      h.idx++;
+      if (h.idx >= h.list.length) { h.idx = -1; setTermDraft(''); } else setTermDraft(h.list[h.idx]);
+    }
+  }
   useEffect(() => { const el = termBodyRef.current; if (el) el.scrollTop = el.scrollHeight; }, [termLines, termOpen]);
   function gotoTermLine(n) {
     const ta = taRef.current; if (!ta || !n) return;
@@ -474,6 +508,12 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (execBandRef.current) execBandRef.current.style.transform = 'translateY(' + (-ta.scrollTop) + 'px)';
     setExecDom(n);
   }
+  const [lintIssues, setLintIssues] = useState([]); // live IDE lint (debounced): gutter tints + status counts, terminal gets them on Run
+  useEffect(() => {
+    if (!code) { setLintIssues([]); return; }
+    const t = setTimeout(() => { try { setLintIssues(SK.lint(code)); } catch (e) { setLintIssues([]); } }, 700);
+    return () => clearTimeout(t);
+  }, [code]);
   const [serialDraft, setSerialDraft] = useState(''); // controlled serial send box: drafts survive tab switches
   const [libView, setLibView] = useState(null);
   const [libQuery, setLibQuery] = useState(''); // IDE-style library tree filter
@@ -577,13 +617,17 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const band = execBandRef.current;
     if (band) { band.style.display = line > 0 ? 'block' : 'none'; if (line > 0) { band.style.top = (8 + (line - 1) * 19) + 'px'; const t = taRef.current; band.style.transform = 'translateY(' + (-(t ? t.scrollTop : 0)) + 'px)'; } }
   }
-  /* Error line: tint the gutter number named by the current sketch error banner. */
+  /* Error/warning lines: tint gutter numbers from the error banner + live lint (red=error, amber=warning). */
   useEffect(() => {
     const nums = numsInnerRef.current; if (!nums) return;
-    for (let i = 0; i < nums.children.length; i++) nums.children[i].classList.remove('sk-err');
+    for (let i = 0; i < nums.children.length; i++) nums.children[i].classList.remove('sk-err', 'sk-warn');
+    const errLines = new Set();
     const m = /^Line (\d+):/.exec(sketchErr || '');
-    if (m && nums.children[+m[1] - 1]) nums.children[+m[1] - 1].classList.add('sk-err');
-  }, [sketchErr, codeLineCount]);
+    if (m) errLines.add(+m[1]);
+    lintIssues.forEach((i) => { if (i.line > 0 && i.kind === 'error') errLines.add(i.line); });
+    errLines.forEach((ln) => { if (nums.children[ln - 1]) nums.children[ln - 1].classList.add('sk-err'); });
+    lintIssues.forEach((i) => { if (i.line > 0 && i.kind !== 'error' && nums.children[i.line - 1] && !errLines.has(i.line)) nums.children[i.line - 1].classList.add('sk-warn'); });
+  }, [sketchErr, codeLineCount, lintIssues]);
 
   const [palFilter, setPalFilter] = useState('');
   const [palCat, setPalCat] = useState('');
@@ -1224,6 +1268,10 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       return;
     }
     setSketchErr(''); setSketchWarn('');
+    try { // merge static lint findings (pinMode/delay/Serial/unknown/unused…) into the same warning log
+      const seenW = new Set(codeWarns.map((w) => (w.line || 0) + ':' + w.message));
+      (SK.lint(combined.code) || []).forEach((i) => { if (i.kind === 'warn' && !seenW.has((i.line || 0) + ':' + i.message)) codeWarns.push({ line: i.line || 0, col: i.col || 0, message: i.message }); });
+    } catch (e) {}
     codeWarns.forEach((w) => termLog('warn', 'warning[lint]: ' + w.message + (w.line ? ' (line ' + w.line + ')' : '') + sketchFrame(combined.code, w.line || 0, w.col || 0), w.line || 0));
     termLog('ok', codeWarns.length ? '✓ check passed with ' + codeWarns.length + ' warning(s) — running anyway.' : '✓ check passed — no issues.');
     setSketchWarn(codeWarns.length ? 'Code check: ' + codeWarns[0].message + (codeWarns.length > 1 ? ' (+' + (codeWarns.length - 1) + ' more warning' + (codeWarns.length > 2 ? 's' : '') + ')' : '') + ' — running anyway.' : '');
@@ -3916,6 +3964,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   );
 
   const sketchRunning = !!(S.current.running && !S.current.sketchStopped);
+  const liveLintErr = lintIssues.find((i) => i.kind === 'error') || null;
+  const lintErrN = lintIssues.filter((i) => i.kind === 'error').length + (sketchErr && !liveLintErr ? 1 : 0);
+  const lintWarnN = lintIssues.filter((i) => i.kind !== 'error').length;
   const codeBody = (
     <div className="right-pane right-pane-code">
       <div className="code-toolbar code-toolbar-v2">
@@ -3964,6 +4015,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       </div>
       <div className="sketch-err-slot" aria-live="polite">
         {sketchErr ? <div className="warn-bar show" style={{ borderRadius: 8 }} role="alert"><Icon name="alert" size={14} /> {sketchErr}</div>
+          : liveLintErr ? <div className="warn-bar show" style={{ borderRadius: 8 }} role="alert"><Icon name="alert" size={14} /> {'Line ' + liveLintErr.line + ': ' + liveLintErr.message}</div>
           : sketchWarn ? <div className="warn-bar show stress" style={{ borderRadius: 8 }} role="status"><Icon name="alert" size={14} /> {sketchWarn}</div> : null}
       </div>
       <div className="sketch-editor sketch-editor-full">
@@ -4071,6 +4123,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           <span className="term-status mono">
             <span className="term-status-file">{codeTitle}</span>
             <span>Ln {caret.ln}, Col {caret.col}</span>
+            <button type="button" className="term-status-problems" onClick={() => setTermOpen(true)} title="Open terminal problems">{lintErrN} errors · {lintWarnN} warnings</button>
             <span className={'term-status-run' + (sketchRunning ? ' on' : '')}>{sketchRunning ? '● running' : '○ stopped'}</span>
           </span>
           {termOpen && <button type="button" className="term-clear" title="Clear terminal" onClick={() => setTermLines([])}>Clear</button>}
@@ -4086,6 +4139,14 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 </button>
               ))}
           </div>
+        )}
+        {termOpen && (
+          <form className="term-input-row" onSubmit={(e) => { e.preventDefault(); submitTermInput(); }}>
+            <span className="term-prompt" aria-hidden="true">❯</span>
+            <input className="term-input mono" type="text" value={termDraft} onChange={(e) => setTermDraft(e.target.value)} onKeyDown={termInputKey}
+              placeholder="Type to send to Serial.read() — Enter to send · ↑ recall · clear / help" aria-label="Terminal input — sends a line to the sketch serial input" />
+            <button type="submit" className="term-send" title="Send line to sketch"><Icon name="send" size={12} /> Send</button>
+          </form>
         )}
       </div>
       {projectsOpen && (

@@ -903,6 +903,119 @@
     return { Wire: wire, SPI: spi, EEPROM: eeprom, FastLED: fastled, CRGB: crgb, WiFi: wifi, Keyboard: hidObj(), Mouse: hidObj(), BLEDevice: bleDevice, SD: fsObj(), SPIFFS: fsObj(), LittleFS: fsObj(), MFRC522: mfrc522Fn, Adafruit_NeoPixel: neoFn, TFT_BLACK: tftColors.TFT_BLACK, TFT_NAVY: tftColors.TFT_NAVY, TFT_DARKGREEN: tftColors.TFT_DARKGREEN, TFT_DARKCYAN: tftColors.TFT_DARKCYAN, TFT_MAROON: tftColors.TFT_MAROON, TFT_PURPLE: tftColors.TFT_PURPLE, TFT_OLIVE: tftColors.TFT_OLIVE, TFT_LIGHTGREY: tftColors.TFT_LIGHTGREY, TFT_DARKGREY: tftColors.TFT_DARKGREY, TFT_BLUE: tftColors.TFT_BLUE, TFT_GREEN: tftColors.TFT_GREEN, TFT_CYAN: tftColors.TFT_CYAN, TFT_RED: tftColors.TFT_RED, TFT_MAGENTA: tftColors.TFT_MAGENTA, TFT_YELLOW: tftColors.TFT_YELLOW, TFT_WHITE: tftColors.TFT_WHITE, TFT_ORANGE: tftColors.TFT_ORANGE, TFT_PINK: tftColors.TFT_PINK, BLACK: 0x0000, BLUE: 0x001F, RED: 0xF800, GREEN: 0x07E0, CYAN: 0x07FF, MAGENTA: 0xF81F, YELLOW: 0xFFE0, WHITE: 0xFFFF, color565: function (r, g, b) { return ((Math.trunc(+r || 0) & 0xF8) << 8) | ((Math.trunc(+g || 0) & 0xFC) << 3) | (Math.trunc(+b || 0) >> 3); } };
   }
 
+  /* ---- Static lint (IDE-style diagnostics): non-fatal checks over the parsed AST.
+     Returns [{line, col, kind:'warn'|'error', message}] sorted by line. Parse failures
+     come back as a single kind:'error' issue carrying the original line/col/code. ---- */
+  function lint(source) {
+    var issues = [], seenMsg = {};
+    function add(line, message, kind) {
+      var k = (kind || 'warn') + ':' + (line || 0) + ':' + message;
+      if (seenMsg[k]) return; seenMsg[k] = 1;
+      issues.push({ line: line || 0, col: 0, kind: kind || 'warn', message: message });
+    }
+    var prog;
+    try { prog = parse(source); }
+    catch (e) { return [{ line: e.line || 0, col: e.col || 0, kind: 'error', code: e.code || 'syntax', message: e.message }]; }
+    var funcs = {}, globalDecls = [], globalByName = {}, constGlobals = {}, constNums = {};
+    var calls = [], assigns = [], reads = {}, serialUseLines = [], serialBegin = false;
+    var BUILTINS = {};
+    ('pinMode digitalWrite digitalRead analogWrite analogRead delay delayMicroseconds millis micros map tone noTone pulseIn shiftIn shiftOut analogReadResolution analogWriteResolution attachInterrupt detachInterrupt interrupts noInterrupts yield random randomSeed min max abs constrain sq sqrt pow exp log sin cos tan asin acos atan atan2 floor ceil round String char int float boolean byte word lowByte highByte bitRead bitWrite bitSet bitClear bit micros delayMicroseconds'.split(' ')).forEach(function (b) { BUILTINS[b] = 1; });
+    Object.keys(LIB_FACTORIES).forEach(function (k) { BUILTINS[k] = 1; });
+    function calleeName(callNode) {
+      var c = callNode.callee;
+      if (c && c.kind === 'id') return c.name;
+      return null;
+    }
+    function walk(node, ctx) {
+      if (!node || typeof node !== 'object') return;
+      if (Array.isArray(node)) { node.forEach(function (x) { walk(x, ctx); }); return; }
+      if (typeof node.kind === 'string') {
+        if (node.kind === 'id') reads[node.name] = 1;
+        if (node.kind === 'assign') assigns.push(node);
+        if (node.kind === 'call') {
+          var cn = calleeName(node);
+          if (cn) calls.push({ name: cn, line: node.line, args: node.args || [], inSetup: !!ctx.setup, inLoop: !!ctx.loopReach });
+          if (node.callee && node.callee.kind === 'member' && node.callee.obj && node.callee.obj.kind === 'id' && node.callee.obj.name === 'Serial') {
+            if (node.callee.name === 'begin') serialBegin = true;
+            else serialUseLines.push(node.line);
+          }
+        }
+      }
+      for (var key in node) { if (key !== 'line' && key !== 'col') walk(node[key], ctx); }
+    }
+    var seenFunc = {};
+    prog.body.forEach(function (s) {
+      if (s.kind === 'func') {
+        if (seenFunc[s.name]) add(s.line, 'Duplicate function "' + s.name + '" — the later definition replaces the earlier one.');
+        seenFunc[s.name] = 1;
+        funcs[s.name] = s;
+      }
+    });
+    prog.body.forEach(function (s) {
+      var isSetup = s.kind === 'func' && s.name === 'setup';
+      var isLoopFn = s.kind === 'func' && s.name === 'loop';
+      walk(s, { setup: isSetup, loopReach: isLoopFn });
+      if (s.kind === 'decl') {
+        s.decls.forEach(function (d) {
+          if (globalByName[d.name]) add(d.line, 'Duplicate declaration of "' + d.name + '" — the later value replaces the earlier one.');
+          var rec = { name: d.name, line: d.line, init: d.init };
+          globalDecls.push(rec); globalByName[d.name] = rec;
+          if (s.wordsRaw && s.wordsRaw.indexOf('const') !== -1) constGlobals[d.name] = 1;
+          if (d.init && d.init.kind === 'num' && typeof d.init.value === 'number') constNums[d.name] = d.init.value;
+        });
+      }
+    });
+    if (!funcs.loop) add(0, 'Sketch has no loop() function — nothing will run repeatedly.');
+    // pinMode coverage: pins written anywhere but never pinMode(OUTPUT) in setup()
+    function pinKey(arg) {
+      if (!arg) return null;
+      if (arg.kind === 'num') return { key: 'n:' + arg.value, label: String(arg.value) };
+      if (arg.kind === 'id' && constNums[arg.name] != null) return { key: 'n:' + constNums[arg.name], label: arg.name };
+      if (arg.kind === 'id') return { key: 'v:' + arg.name, label: arg.name };
+      return null;
+    }
+    var modeKeys = {};
+    calls.forEach(function (c) { if (c.name === 'pinMode' && c.inSetup && c.args[0]) { const pk = pinKey(c.args[0]); if (pk) modeKeys[pk.key] = 1; } });
+    var warnedPins = {};
+    calls.forEach(function (c) {
+      if ((c.name === 'digitalWrite' || c.name === 'analogWrite' || c.name === 'tone') && c.args[0]) {
+        const pk = pinKey(c.args[0]);
+        if (pk && !modeKeys[pk.key] && !warnedPins[pk.key]) { warnedPins[pk.key] = 1; add(c.line, 'Pin ' + pk.label + ' is written but pinMode(' + pk.label + ', OUTPUT) never appears in setup().'); }
+      }
+    });
+    // delay reachable from loop() (directly or via user helpers)
+    if (funcs.loop) {
+      var reach = { loop: 1 }, queue = ['loop'], hasDelay = false;
+      var byName = {};
+      calls.forEach(function (c) { (byName[c.name] = byName[c.name] || []).push(c); });
+      while (queue.length) {
+        var fnName = queue.shift();
+        var body = funcs[fnName] && funcs[fnName].body;
+        if (!body) continue;
+        (function scan(n) {
+          if (!n || typeof n !== 'object') return;
+          if (Array.isArray(n)) { n.forEach(scan); return; }
+          if (n.kind === 'call') {
+            var cn2 = calleeName(n);
+            if (cn2 === 'delay' || cn2 === 'delayMicroseconds') hasDelay = true;
+            if (cn2 && funcs[cn2] && !reach[cn2]) { reach[cn2] = 1; queue.push(cn2); }
+          }
+          for (var k2 in n) { if (k2 !== 'line' && k2 !== 'col') scan(n[k2]); }
+        })(body);
+      }
+      if (!hasDelay) add(funcs.loop.line, 'loop() never calls delay() — it will spin as fast as possible (may hit the step budget).');
+    }
+    if (serialUseLines.length && !serialBegin) add(serialUseLines[0], 'Serial is used but Serial.begin(...) never appears — call it in setup().');
+    var unknownSeen = {};
+    calls.forEach(function (c) {
+      if (!funcs[c.name] && !BUILTINS[c.name] && !unknownSeen[c.name]) { unknownSeen[c.name] = 1; add(c.line, 'Unknown function "' + c.name + '" — not defined in this sketch, a built-in, or a known library.'); }
+    });
+    globalDecls.forEach(function (g) { if (!reads[g.name]) add(g.line, 'Variable "' + g.name + '" is declared but never used.'); });
+    assigns.forEach(function (a) { if (constGlobals[a.name]) add(a.line, 'Assignment to const variable "' + a.name + '" — a real compiler rejects this.'); });
+    issues.sort(function (x, y) { return (x.line - y.line) || (x.col - y.col); });
+    return issues;
+  }
+
   function createRunner(source, api) {
     var prog = null, funcs = {}, globals = null, loopGen = null, libGlobals = null, ledcMap = {};
     var steps = 0, STEP_CAP = 50000;
@@ -1547,5 +1660,5 @@
     return resolveIncludes(main, files, mainName);
   }
 
-  return { tokenize: tokenize, parse: parse, createRunner: createRunner, fmtVal: fmtVal, librarySource: librarySource, LIBRARY_NAMES: LIBRARY_NAMES, resolveIncludes: resolveIncludes, combinedSource: combinedSource };
+  return { tokenize: tokenize, parse: parse, createRunner: createRunner, lint: lint, fmtVal: fmtVal, librarySource: librarySource, LIBRARY_NAMES: LIBRARY_NAMES, resolveIncludes: resolveIncludes, combinedSource: combinedSource };
 });
