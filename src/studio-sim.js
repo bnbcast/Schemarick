@@ -1550,9 +1550,14 @@ function buildNetsFresh(st) {
     });
     const ctrl = st.instances.find((i) => compDef(i.slug).c.sim.behavior === 'controller');
     if (advance !== false && ctrl && ctrl.state.a0v != null) { st.plot.push(ctrl.state.a0v); if (st.plot.length > 140) st.plot.shift(); }
-    st.warnings = stressWarn.slice(0, 4); st._shortRun = 0;
-    st.dangerInsts = [...dangerSet];
-    st.instances.forEach((ii) => { ii.state.danger = dangerSet.has(ii.id); });
+    // Overvoltage/stress warnings HOLD for 1.5s after the condition clears so the status
+    // never strobes on/off when a voltage hovers at the trip threshold (DOM/UI flap fix).
+    if (stressWarn.length) { st._stressHold = { msgs: stressWarn.slice(0, 4), until: st.simMs + 1500 }; st.warnings = st._stressHold.msgs; }
+    else if (st._stressHold && st.simMs < st._stressHold.until) st.warnings = st._stressHold.msgs;
+    else { st._stressHold = null; st.warnings = []; }
+    st._shortRun = 0;
+    st.dangerInsts = stressWarn.length ? [...dangerSet] : (st.warnings.length ? (st.dangerInsts || []) : []);
+    st.instances.forEach((ii) => { ii.state.danger = st.dangerInsts.includes(ii.id); });
     flushSerial(st, hooks); if (hooks && hooks.onExecLine) hooks.onExecLine(ctrl && ctrl.params.mode === 'sketch' ? (st._execLine || 0) : 0); paintDynamic();
     try { if (hooks && hooks.evaluateTutor) hooks.evaluateTutor(); } catch (e) {} // CJ: every tick funnels here (interval, Step, all edits)
   }

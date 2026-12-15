@@ -2126,8 +2126,12 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (warnRef.current) {
       const wmsg = (st.warnings && st.warnings.length) ? st.warnings.join(' ') : '';
       const wel = warnRef.current;
-      if (wel._lastWarn !== wmsg && (wmsg || Date.now() - (wel._lastWarnAt || 0) >= 800)) { /* DOM-safe: text/classes only change on message change — no per-tick churn, no layer rebuild; 800ms hold on clear stops appear/disappear flap near thresholds */
-        wel._lastWarn = wmsg; wel._lastWarnAt = Date.now(); wel.textContent = wmsg;
+      const wnorm = wmsg.replace(/[\d.]+/g, '#');
+      const wNow = Date.now();
+      const wShapeSame = wmsg && wel._lastNorm === wnorm && wNow - (wel._lastWarnAt || 0) < 1500; // only digit wobble (voltage readouts): keep old text, no DOM churn/flap
+      if (wel._lastWarn !== wmsg && !wShapeSame && (wmsg || wNow - (wel._lastWarnAt || 0) >= 800)) { /* DOM-safe: text/classes only change on message change — no per-tick churn, no layer rebuild; holds stop appear/disappear flap near thresholds */
+        wel._lastWarn = wmsg; wel._lastWarnAt = wNow; wel._lastNorm = wnorm; wel.textContent = wmsg;
+        if (wmsg) wel.classList.add('armed'); // reserve the bar's height forever after first show: layout never shifts again
         wel.classList.toggle('show', !!wmsg);
         wel.classList.toggle('danger', /Short circuit/.test(wmsg));
         wel.classList.toggle('stress', !/Short circuit/.test(wmsg) && /⚡/.test(wmsg));
