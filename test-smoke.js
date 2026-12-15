@@ -378,6 +378,14 @@ t('studio-sim CK-LINT: static lint diagnostics (pinMode/delay/Serial/unknown/unu
   assert.ok(perr[0].line === 1 && perr[0].col > 0, 'parse lint carries line/col: ' + JSON.stringify(perr[0]));
   const clean = SK.lint('void setup() { pinMode(9, OUTPUT); Serial.begin(9600); }\nvoid loop() { digitalWrite(9, HIGH); delay(100); }\n');
   assert.equal(clean.filter((i) => i.kind === 'error').length, 0, 'clean sketch has no lint errors: ' + JSON.stringify(clean));
+  // Built-in helper fix metadata (wave236): each fixable finding carries a machine-applicable fix
+  const fixOf = (re) => (iss.find((i) => re.test(i.message)) || {}).fix;
+  assert.deepEqual(fixOf(/pinMode\(LED/), { type: 'pinMode', pin: 'LED' }, 'pinMode finding carries pinMode fix');
+  assert.deepEqual(fixOf(/Serial\.begin/), { type: 'serialBegin' }, 'Serial finding carries serialBegin fix');
+  assert.equal(fixOf(/never calls delay/).type, 'addDelay', 'missing-delay finding carries addDelay fix');
+  assert.equal(fixOf(/UNUSEDV.*never used/).type, 'removeLines', 'unused-global finding carries removeLines fix');
+  const dupFix = (SK.lint('void loop() {\n  digitalWrite(9, HIGH); delay(100);\n}\nvoid loop() {\n  digitalWrite(9, LOW); delay(200);\n}\n').find((i) => /Duplicate function "loop"/.test(i.message)) || {}).fix;
+  assert.ok(dupFix && dupFix.type === 'removeLines' && dupFix.startLine === 4 && dupFix.endLine === 6, 'duplicate loop() fix removes exactly the later definition (lines 4-6): ' + JSON.stringify(dupFix));
 });
 
 t('studio-sim CK-BP: breakpoint pauses runner, resume continues', () => {

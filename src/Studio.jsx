@@ -4059,8 +4059,86 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const start = off - acWord.length;
     commitCode(code.slice(0, start) + name + code.slice(off), start + name.length, start + name.length);
   }
+  /* ---- Built-in helper (offline, no API): plain-language lint explanations + one-click fixes ---- */
+  function explainIssue(iss) {
+    const m = iss.message || '';
+    let mm;
+    if ((mm = /pinMode\(([^,)]+),/.exec(m))) return { text: 'Pin ' + mm[1] + ' is written (digitalWrite/analogWrite) but never set as an output, so it stays an input and nothing appears on it. Add pinMode(' + mm[1] + ', OUTPUT); in setup() — the Fix button does exactly that.', fixLabel: 'Add pinMode(' + mm[1] + ', OUTPUT)' };
+    if (/Serial\.begin/.test(m)) return { text: 'You use Serial.print/println, but the port was never started. Serial stays silent until Serial.begin(baud) runs in setup() — 9600 is the usual default.', fixLabel: 'Add Serial.begin(9600)' };
+    if (/never calls delay/.test(m)) return { text: 'Without delay(), loop() reruns as fast as possible — the board effectively does nothing else and can hit the simulator step budget. A short delay(100) at the end of loop() is the usual fix.', fixLabel: 'Add delay(100) to loop()' };
+    if ((mm = /Duplicate function "([^"]+)"/.exec(m))) return { text: '"' + mm[1] + '" is defined twice (often from pasting the sketch twice). Only the later definition runs, so edits to the first copy appear to do nothing. Remove one copy — Fix deletes the later definition.', fixLabel: 'Remove duplicate ' + mm[1] + '()' };
+    if ((mm = /Duplicate declaration of "([^"]+)"/.exec(m))) return { text: '"' + mm[1] + '" is declared twice. The later value silently replaces the earlier one. Remove one declaration — Fix deletes the later line.', fixLabel: 'Remove duplicate declaration' };
+    if ((mm = /Variable "([^"]+)" is declared but never used/.exec(m))) return { text: '"' + mm[1] + '" is created but never read anywhere. Harmless, but usually leftover code — removing it keeps things tidy.', fixLabel: 'Remove declaration' };
+    if ((mm = /Assignment to const variable "([^"]+)"/.exec(m))) return { text: '"' + mm[1] + '" was declared const, so a real compiler rejects assigning to it. Drop the const if it must change, or remove the assignment.' };
+    if ((mm = /Unknown function "([^"]+)"/.exec(m))) return { text: mm[1] + '() is not defined in this sketch, isn’t a built-in, and isn’t a known library — check the spelling, or add the missing #include for its library.' };
+    if (/no loop\(\)/.test(m)) return { text: 'Arduino sketches need a loop() function — setup() runs once, loop() runs forever. Add an empty loop() to get started.' };
+    if (iss.kind === 'error') return { text: 'Syntax error — the code can’t be parsed here, so it won’t run yet. Fix this line (see the caret in the terminal frame), then press Sketch again.' };
+    return { text: m };
+  }
+  function applyLintFix(iss) {
+    const f = iss.fix; if (!f) return;
+    const lines = code.split('\n');
+    const findFuncLine = (name) => { const re = new RegExp('^\\s*(?:void|int|float|double|bool|char|byte|long|String|uint8_t|uint16_t|uint32_t|size_t|auto)\\s+' + name + '\\s*\\('); for (let i = 0; i < lines.length; i++) if (re.test(lines[i])) return i; return -1; };
+    const braceEndLine = (startIdx) => { let depth = 0, seen = false; for (let i = startIdx; i < lines.length; i++) { const txt = lines[i].replace(/"([^"\\]|\\.)*"/g, '""').replace(/\/\/.*$/, ''); for (const ch of txt) { if (ch === '{') { depth++; seen = true; } else if (ch === '}') { depth--; if (seen && depth === 0) return i; } } if (seen && depth === 0) return i; } return lines.length - 1; };
+    if (f.type === 'pinMode' || f.type === 'serialBegin') {
+      const stmt = f.type === 'pinMode' ? 'pinMode(' + f.pin + ', OUTPUT);' : 'Serial.begin(9600);';
+      const si = findFuncLine('setup');
+      if (si >= 0) { let oi = si; while (oi < lines.length && !lines[oi].includes('{')) oi++; const ob = lines[oi].indexOf('{'), cl2 = lines[oi].lastIndexOf('}'); if (cl2 > ob) lines[oi] = lines[oi].slice(0, cl2) + ' ' + stmt + ' ' + lines[oi].slice(cl2); else lines.splice(oi + 1, 0, '  ' + stmt); /* one-liner setup(){...}: insert inside the braces, not after the line */ }
+      else lines.push('', 'void setup() {', '  ' + stmt, '}');
+      commitCode(lines.join('\n'), 0, 0);
+      onToast('Fix applied: added ' + stmt + (si >= 0 ? ' to setup().' : ' in a new setup().'));
+      return;
+    }
+    if (f.type === 'addDelay') {
+      const li = findFuncLine('loop');
+      if (li < 0) { onToast('loop() not found.'); return; }
+      const endIdx = braceEndLine(li);
+      if (endIdx === li) { const pos = lines[li].lastIndexOf('}'); if (pos > 0) lines[li] = lines[li].slice(0, pos) + ' delay(100); ' + lines[li].slice(pos); else lines.splice(endIdx, 0, '  delay(100);'); /* one-liner loop(){...} */ }
+      else lines.splice(endIdx, 0, '  delay(100);');
+      commitCode(lines.join('\n'), 0, 0);
+      onToast('Fix applied: delay(100) added at end of loop().');
+      return;
+    }
+    if (f.type === 'removeLines') {
+      const endLn = Math.max(f.startLine, Math.min(lines.length, f.endLine));
+      const gone = lines.slice(f.startLine - 1, endLn).join('\n');
+      lines.splice(f.startLine - 1, endLn - (f.startLine - 1));
+      commitCode(lines.join('\n'), 0, 0);
+      onToast('Removed: ' + gone.split('\n')[0].trim().slice(0, 48) + (gone.includes('\n') ? '…' : ''));
+    }
+  }
+  const ledSug = (() => {
+    const st2 = S.current;
+    const leds = st2.instances.filter((i) => /led/i.test(i.slug));
+    const target = selInst && /led/i.test(selInst.slug) ? selInst : leds[0];
+    if (!target) return null;
+    const vf = target.params.vf || 2.0;
+    let series = null, seriesPin = null;
+    for (const w of st2.wires) {
+      const ends = [w.a, w.b];
+      for (let ei = 0; ei < 2; ei++) {
+        const ep = ends[ei], other = ends[1 - ei];
+        if (ep.inst === target.id && ep.pin === 'A' && other.inst) { const oi = instById(other.inst); if (oi && compDef(oi.slug).c.sim.behavior === 'resistor') { series = oi; seriesPin = other.pin; } }
+      }
+    }
+    let supply = 5;
+    const niOf = (id, pin) => { const ni = st2.nets ? st2.nets.netOf(id, pin) : -1; return ni >= 0 && st2.nets.list[ni] ? st2.nets.list[ni].volts : null; };
+    if (series && seriesPin) { const v = niOf(series.id, seriesPin); if (v != null && v > vf) supply = v; }
+    else { const v = niOf(target.id, 'A'); if (v != null && v > vf) supply = v; }
+    const ideal = Math.max(10, (supply - vf) / 0.01);
+    const snapped = L.nearestE24 ? L.nearestE24(ideal) : Math.round(ideal / 10) * 10;
+    return { led: target, vf, supply, ideal: Math.round(ideal), snapped, series };
+  })();
+  function applyLedFix() {
+    if (!ledSug || !ledSug.series) return;
+    pushUndo();
+    ledSug.series.params.ohms = ledSug.snapped;
+    markDirty(); tick(false); setBump((b) => b + 1);
+    onToast('Set ' + ledSug.series.k + ' to ' + L.fmtOhms(ledSug.snapped) + ' (~10 mA LED current).');
+  }
   const sketchRunning = !!(S.current.running && !S.current.sketchStopped);
   const liveLintErr = lintIssues.find((i) => i.kind === 'error') || null;
+  const selCtxLead = selInst && selDef ? String((selDef.c && selDef.c.lead) || '').replace(/\*\*|__/g, '').replace(/`/g, '').trim() : '';
   const lintErrN = lintIssues.filter((i) => i.kind === 'error').length + (sketchErr && !liveLintErr ? 1 : 0);
   const lintWarnN = lintIssues.filter((i) => i.kind !== 'error').length;
   const codeBody = (
@@ -4114,6 +4192,42 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           : liveLintErr ? <div className="warn-bar show" style={{ borderRadius: 8 }} role="alert"><Icon name="alert" size={14} /> {'Line ' + liveLintErr.line + ': ' + liveLintErr.message}</div>
           : sketchWarn ? <div className="warn-bar show stress" style={{ borderRadius: 8 }} role="status"><Icon name="alert" size={14} /> {sketchWarn}</div> : null}
       </div>
+      {(lintIssues.length > 0 || ledSug || selInst) && (
+        <div className="helper-panel" aria-label="Built-in helper — plain-language explanations and one-click fixes">
+          <div className="helper-head"><span className="helper-title">💡 Helper</span><span className="helper-sub">offline · no API · explanations + one-click fixes</span></div>
+          <div className="helper-body">
+            {lintIssues.slice(0, 6).map((iss, ii) => { const ex = explainIssue(iss); return (
+              <div key={ii} className={'helper-issue ' + (iss.kind === 'error' ? 'err' : 'warn')}>
+                <button type="button" className="helper-issue-main" onClick={() => { if (iss.line > 0) gotoTermLine(iss.line); }} title={iss.line > 0 ? 'Go to line ' + iss.line : undefined}>
+                  <span className="helper-badge">{iss.kind === 'error' ? 'Error' : 'Warning'}{iss.line > 0 ? ' · line ' + iss.line : ''}</span>
+                  <span className="helper-explain">{ex.text}</span>
+                </button>
+                {iss.fix && <button type="button" className="btn btn-sm btn-green helper-fix" onClick={() => applyLintFix(iss)} title="Apply this fix (undoable with Ctrl+Z)">Fix: {ex.fixLabel || 'Apply fix'}</button>}
+              </div>); })}
+            {lintIssues.length > 6 && <div className="helper-more">+{lintIssues.length - 6} more — open the Terminal below for the full list.</div>}
+            {ledSug && (
+              <div className="helper-issue led">
+                <span className="helper-issue-main static" title="Series-resistor sizing for this LED">
+                  <span className="helper-badge">LED</span>
+                  <span className="helper-explain">{ledSug.led.k}: Vf≈{ledSug.vf} V on a ~{ledSug.supply.toFixed(1)} V supply needs ≈{L.fmtOhms(ledSug.ideal)} → E24 {L.fmtOhms(ledSug.snapped)} for ~10 mA.{ledSug.series ? '' : ' Wire a resistor in series with the anode (A) to apply it.'}</span>
+                </span>
+                {ledSug.series && <button type="button" className="btn btn-sm btn-green helper-fix" onClick={applyLedFix} title="Set the series resistor to the E24 value (undoable)">Use {L.fmtOhms(ledSug.snapped)} on {ledSug.series.k}</button>}
+              </div>
+            )}
+            {selInst && selDef && (
+              <div className="helper-ctx">
+                <span className="helper-badge ctx">Part</span>
+                <span className="helper-ctx-text"><b>{selDef.c.name}</b> ({selInst.k}) · {selDef.pins.length} pins{selCtxLead ? ' — ' + selCtxLead.slice(0, 170) + (selCtxLead.length > 170 ? '…' : '') : ''}{(selDef.c.specs || []).slice(0, 3).map((s) => ' · ' + s[0] + ': ' + s[1]).join('')}</span>
+                <span className="helper-ctx-links">
+                  <a href={BASE_NOSLASH + '/c/' + selInst.slug} target="_blank" rel="noopener noreferrer" title="Full encyclopedia page — pinout, specs, wiring">Article ↗</a>
+                  {selDef.c.datasheet && selDef.c.datasheet.url && <a href={selDef.c.datasheet.url} target="_blank" rel="noopener noreferrer" title="Catalog datasheet link for this part">{selDef.c.datasheet.label || 'Datasheet'} ↗</a>}
+                  {selDef.c.wiringNote && <span className="helper-tip" title={selDef.c.wiringNote}>Wiring tip ⓘ</span>}
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
       {compList.length > 0 && (
         <div className="sk-ac mono" role="listbox" aria-label="Code completions">
           <span className="sk-ac-label">Complete:</span>

@@ -916,10 +916,28 @@
      come back as a single kind:'error' issue carrying the original line/col/code. ---- */
   function lint(source) {
     var issues = [], seenMsg = {};
-    function add(line, message, kind) {
+    var srcLines = String(source).split('\n');
+    function add(line, message, kind, fix) {
       var k = (kind || 'warn') + ':' + (line || 0) + ':' + message;
       if (seenMsg[k]) return; seenMsg[k] = 1;
-      issues.push({ line: line || 0, col: 0, kind: kind || 'warn', message: message });
+      var rec = { line: line || 0, col: 0, kind: kind || 'warn', message: message };
+      if (fix) rec.fix = fix;
+      issues.push(rec);
+    }
+    // End line (1-based) of a statement starting at startLine: brace-balanced for funcs, ';' for decls.
+    function endLineOf(startLine, isFunc) {
+      var depth = 0, seenBrace = false;
+      for (var li = startLine - 1; li < srcLines.length; li++) {
+        var txt = srcLines[li].replace(/"([^"\\]|\\.)*"/g, '""').replace(/\/\/.*$/, '');
+        if (isFunc) {
+          for (var ci = 0; ci < txt.length; ci++) {
+            if (txt[ci] === '{') { depth++; seenBrace = true; }
+            else if (txt[ci] === '}') { depth--; if (seenBrace && depth === 0) return li + 1; }
+          }
+          if (seenBrace && depth === 0) return li + 1;
+        } else if (txt.indexOf(';') !== -1) return li + 1;
+      }
+      return srcLines.length;
     }
     var prog;
     try { prog = parse(source); }
@@ -954,7 +972,7 @@
     var seenFunc = {};
     prog.body.forEach(function (s) {
       if (s.kind === 'func') {
-        if (seenFunc[s.name] && !sameAst(funcs[s.name].body, s.body)) add(s.line, 'Duplicate function "' + s.name + '" — the later definition replaces the earlier one.');
+        if (seenFunc[s.name] && !sameAst(funcs[s.name].body, s.body)) add(s.line, 'Duplicate function "' + s.name + '" — the later definition replaces the earlier one.', 'warn', { type: 'removeLines', startLine: s.line, endLine: endLineOf(s.line, true) });
         seenFunc[s.name] = 1;
         funcs[s.name] = s;
       }
@@ -965,8 +983,8 @@
       walk(s, { setup: isSetup, loopReach: isLoopFn });
       if (s.kind === 'decl') {
         s.decls.forEach(function (d) {
-          if (globalByName[d.name] && !sameAst(globalByName[d.name].init, d.init)) add(d.line, 'Duplicate declaration of "' + d.name + '" — the later value replaces the earlier one.');
-          var rec = { name: d.name, line: d.line, init: d.init };
+          if (globalByName[d.name] && !sameAst(globalByName[d.name].init, d.init)) add(d.line, 'Duplicate declaration of "' + d.name + '" — the later value replaces the earlier one.', 'warn', s.decls.length === 1 ? { type: 'removeLines', startLine: d.line, endLine: endLineOf(d.line, false) } : null); /* multi-variable lines: offer explanation only, never delete siblings */
+          var rec = { name: d.name, line: d.line, init: d.init, declCount: s.decls.length };
           globalDecls.push(rec); globalByName[d.name] = rec;
           if (s.wordsRaw && s.wordsRaw.indexOf('const') !== -1) constGlobals[d.name] = 1;
           if (d.init && d.init.kind === 'num' && typeof d.init.value === 'number') constNums[d.name] = d.init.value;
@@ -988,7 +1006,7 @@
     calls.forEach(function (c) {
       if ((c.name === 'digitalWrite' || c.name === 'analogWrite' || c.name === 'tone') && c.args[0]) {
         const pk = pinKey(c.args[0]);
-        if (pk && !modeKeys[pk.key] && !warnedPins[pk.key]) { warnedPins[pk.key] = 1; add(c.line, 'Pin ' + pk.label + ' is written but pinMode(' + pk.label + ', OUTPUT) never appears in setup().'); }
+        if (pk && !modeKeys[pk.key] && !warnedPins[pk.key]) { warnedPins[pk.key] = 1; add(c.line, 'Pin ' + pk.label + ' is written but pinMode(' + pk.label + ', OUTPUT) never appears in setup().', 'warn', { type: 'pinMode', pin: pk.label }); }
       }
     });
     // delay reachable from loop() (directly or via user helpers)
@@ -1011,14 +1029,14 @@
           for (var k2 in n) { if (k2 !== 'line' && k2 !== 'col') scan(n[k2]); }
         })(body);
       }
-      if (!hasDelay) add(funcs.loop.line, 'loop() never calls delay() — it will spin as fast as possible (may hit the step budget).');
+      if (!hasDelay) add(funcs.loop.line, 'loop() never calls delay() — it will spin as fast as possible (may hit the step budget).', 'warn', { type: 'addDelay', loopLine: funcs.loop.line });
     }
-    if (serialUseLines.length && !serialBegin) add(serialUseLines[0], 'Serial is used but Serial.begin(...) never appears — call it in setup().');
+    if (serialUseLines.length && !serialBegin) add(serialUseLines[0], 'Serial is used but Serial.begin(...) never appears — call it in setup().', 'warn', { type: 'serialBegin' });
     var unknownSeen = {};
     calls.forEach(function (c) {
       if (!funcs[c.name] && !BUILTINS[c.name] && !unknownSeen[c.name]) { unknownSeen[c.name] = 1; add(c.line, 'Unknown function "' + c.name + '" — not defined in this sketch, a built-in, or a known library.'); }
     });
-    globalDecls.forEach(function (g) { if (!reads[g.name]) add(g.line, 'Variable "' + g.name + '" is declared but never used.'); });
+    globalDecls.forEach(function (g) { if (!reads[g.name]) add(g.line, 'Variable "' + g.name + '" is declared but never used.', 'warn', g.declCount === 1 ? { type: 'removeLines', startLine: g.line, endLine: endLineOf(g.line, false) } : null); });
     assigns.forEach(function (a) { if (constGlobals[a.name]) add(a.line, 'Assignment to const variable "' + a.name + '" — a real compiler rejects this.'); });
     issues.sort(function (x, y) { return (x.line - y.line) || (x.col - y.col); });
     return issues;
