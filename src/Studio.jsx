@@ -308,6 +308,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const dragRef = useRef(null);
   const cpDragRef = useRef(null);
   const freeDragRef = useRef(null); // loose (free) wire-end drag: {wi,end,pointerId,moved,snapshot,orig,snap}
+  const cpPlacedAtRef = useRef(0); // last pending-checkpoint placement time: guards dblclick-cancel from rapid checkpoint clicks
   const pointersRef = useRef(new Map());
   const panRef = useRef(null);
   const pinchRef = useRef(null);
@@ -2589,6 +2590,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (Math.hypot(pt[0] - anchor[0], pt[1] - anchor[1]) < 6) return;
     if (st.pendingWaypoints.length >= 24) { onToast('Max 24 checkpoints per wire.'); return; }
     st.pendingWaypoints.push(pt);
+    cpPlacedAtRef.current = Date.now();
     paintWires();
     setBump((b) => b + 1);
   }
@@ -3103,8 +3105,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       const instW0 = instById(st.pendingPin.inst);
       const p0W = instW0 ? pinPosOf(instW0, st.pendingPin.pin) : null;
       const anchorW = st.pendingWaypoints.length ? st.pendingWaypoints[st.pendingWaypoints.length - 1] : p0W;
-      if (anchorW && Math.hypot(rawPtW[0] - anchorW[0], rawPtW[1] - anchorW[1]) > 300) { cancelWiring(); return; } /* click far outside the wire path = abandon this wire (like Esc) */
-      placePendingCheckpoint(rawPtW);
+      placePendingCheckpoint(rawPtW); /* clicking anywhere while wiring = checkpoint (Esc / Cancel button abandon) — no far-click cancel: quick checkpoint runs clicked far ahead were being killed */
       return;
     }
     const wireEl = e.target.closest('.wire-hit, .wire');
@@ -3416,6 +3417,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       addCheckpointToWire(+wireEl.getAttribute('data-wire'), wx, wy);
       return;
     }
+    if (S.current.pendingPin && Date.now() - cpPlacedAtRef.current < 600) return; /* rapid checkpoint clicks read as dblclick — never cancel wiring right after placing a checkpoint */
     if (S.current.pendingPin && !e.target.closest('.comp-body') && !e.target.closest('.pin') && !e.target.closest('.wire-hit, .wire')) { cancelWiring(); return; } /* double-click empty canvas = cancel in-progress wiring */
     if (!S.current.pendingPin && !e.target.closest('.comp-body') && !e.target.closest('.pin')) fitView();
   }
