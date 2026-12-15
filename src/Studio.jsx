@@ -515,7 +515,11 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   }
   const [lintIssues, setLintIssues] = useState([]); // live IDE lint (debounced): gutter tints + status counts, terminal gets them on Run
   useEffect(() => {
-    if (!code) { setLintIssues([]); return; }
+    // Live lint only runs on sketch translation units (.ino/.cpp/.c) — never on .txt notes or
+    // .h headers (headers get checked as part of the combined build on Run, not standalone).
+    const activeName = S.current.activeFile || S.current.mainFile || 'main.ino';
+    const isSketchSrc = /\.(ino|cpp|cc|cxx|c)$/i.test(activeName);
+    if (!code || !isSketchSrc) { setLintIssues([]); return; }
     const t = setTimeout(() => { try { setLintIssues(SK.lint(code)); } catch (e) { setLintIssues([]); } }, 700);
     return () => clearTimeout(t);
   }, [code]);
