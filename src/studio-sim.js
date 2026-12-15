@@ -162,8 +162,27 @@ function buildNetsFresh(st) {
         }
       });
     });
+    // Wire-to-wire joins: loose (free) ends become synthetic nodes keyed by their exact world
+    // coords. Two loose ends at the same point join; a loose end landing exactly on another
+    // wire's waypoint joins that wire. Synthetic keys are stripped from the final pin lists
+    // below (pinIdx/netOf only ever resolve real inst:pin keys).
+    const freeKey = (ep) => 'free:' + Math.round(ep.x || 0) + ',' + Math.round(ep.y || 0);
+    const epNode = (ep) => (!ep.inst || !findInst(st, ep.inst)) ? freeKey(ep) : ep.inst + ':' + ep.pin;
+    const wpNode = new Map(); // waypoint coord -> endpoint node of a wire passing through it
+    st.wires.forEach((w) => {
+      const aFree = !w.a.inst || !findInst(st, w.a.inst), bFree = !w.b.inst || !findInst(st, w.b.inst);
+      if (aFree || bFree) { const ka = epNode(w.a), kb = epNode(w.b); ensure(ka); ensure(kb); parent.set(find(ka), find(kb)); }
+      if (w.waypoints) w.waypoints.forEach((p) => { const c = Math.round(p[0]) + ',' + Math.round(p[1]); if (!wpNode.has(c)) wpNode.set(c, epNode(w.a)); });
+    });
+    st.wires.forEach((w) => {
+      [w.a, w.b].forEach((ep) => {
+        if (ep.inst && findInst(st, ep.inst)) return;
+        const tk = wpNode.get(Math.round(ep.x || 0) + ',' + Math.round(ep.y || 0));
+        if (tk) { ensure(tk); const fk = freeKey(ep); ensure(fk); parent.set(find(fk), find(tk)); }
+      });
+    });
     const nets = new Map();
-    parent.forEach((v, key) => { const r = find(key); if (!nets.has(r)) nets.set(r, []); nets.get(r).push(key); });
+    parent.forEach((v, key) => { if (key.startsWith('free:')) return; const r = find(key); if (!nets.has(r)) nets.set(r, []); nets.get(r).push(key); });
     const pinIdx = new Map(); const list = [];
     nets.forEach((pins) => { const idx = list.length; pins.forEach((k) => pinIdx.set(k, idx)); list.push({ pins, volts: null }); });
     function netOf(instId, pin) { const v = pinIdx.get(instId + ':' + pin); return v === undefined ? -1 : v; } // flat map: one concat + one get (was union-find walk per lookup)

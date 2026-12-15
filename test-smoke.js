@@ -316,6 +316,26 @@ t('studio-sim CK1: blink LED voltages', () => {
   assert.equal(SIM.voltsOf(st, 'uno', 'D9'), 0);
   assert.equal(led.state.brightness, 0);
 });
+t('studio-sim CK-W2W: loose-end coincidence joins + waypoint tap', () => {
+  const st = SIM.createState();
+  const uno = SIM.newInstance(st, 'arduino-uno', 40, 70, { mode: 'blink' }, 'uno', 0);
+  const r1 = SIM.newInstance(st, 'resistor', 300, 60, { ohms: 220 }, 'r1', 0);
+  const led = SIM.newInstance(st, 'led-5mm', 540, 50, { vf: 2.2 }, 'led1', 0);
+  const free = (x, y) => ({ inst: null, pin: null, x, y });
+  st.wires.push({ a: { inst: uno.id, pin: 'D9' }, b: free(200, 200) });
+  st.wires.push({ a: free(200, 200), b: { inst: r1.id, pin: '1' } }); // end-to-end coincidence join
+  st.wires.push({ a: { inst: r1.id, pin: '2' }, b: { inst: led.id, pin: 'A' }, waypoints: [[400, 100]] });
+  st.wires.push({ a: { inst: uno.id, pin: 'D2' }, b: free(400, 100) }); // tap onto the r1.2–ledA waypoint
+  st.wires.push({ a: { inst: uno.id, pin: 'GND' }, b: { inst: led.id, pin: 'K' } });
+  SIM.invalidateTopology(st);
+  const nets = SIM.buildNets(st);
+  assert.equal(nets.netOf(uno.id, 'D9'), nets.netOf(r1.id, '1'), 'coincident loose ends join D9 to r1.1');
+  assert.equal(nets.netOf(uno.id, 'D2'), nets.netOf(led.id, 'A'), 'loose end on waypoint taps r1.2–ledA wire');
+  assert.ok(nets.list.every((n) => n.pins.every((k) => !String(k).startsWith('free:'))), 'synthetic free nodes stripped from pin lists');
+  SIM.tick(st, false, {});
+  assert.ok(Math.abs(SIM.voltsOf(st, 'led1', 'A') - 2.61) < 0.01, 'LED still driven through joined/tapped nets, A=' + SIM.voltsOf(st, 'led1', 'A'));
+});
+
 t('studio-sim CK6: Hall A3144 active-LOW south-pole drive (bare OUT + module DO/AO)', () => {
   const st = SIM.createState();
   const uno = SIM.newInstance(st, 'arduino-uno', 40, 70, { mode: 'blink' }, 'uno', 0);

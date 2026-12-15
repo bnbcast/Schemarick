@@ -1283,6 +1283,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     // string sig omitted it, so resized parts left stale wire endpoints after a resize.
     let wh = 5381;
     wh = mixNum(wh, st.instances.length); wh = mixNum(wh, st.wires.length);
+    wh = mixNum(wh, Math.round(worldPerPx() * 50)); // zoom: loose-end hit targets are screen-sized, so handles must repaint on zoom
     for (const i of st.instances) { wh = mixNum(wh, parseInt(String(i.id).slice(1), 10) || 0); wh = hashStr(i.slug, wh); wh = mixNum(wh, Math.round(i.x * 4)); wh = mixNum(wh, Math.round(i.y * 4)); wh = mixNum(wh, i.rot || 0); wh = mixNum(wh, Math.round(instScale(i) * 100)); }
     for (const w of st.wires) {
       wh = mixNum(wh, parseInt(String(w.a.inst).slice(1), 10) || 0); wh = hashStr(w.a.pin, wh);
@@ -1302,6 +1303,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (layer._sig === wireSig && (layer._lastHtml != null || layer._wireNodes)) return;
     layer._sig = wireSig;
     let uiHtml = '';
+    const freeHitR = Math.max(15, Math.round(26 / worldPerPx())); // tappable loose-end targets on mobile (world units shrink at fit-view zoom)
     // Per-wire fragments cached on reused <g> nodes (perf step 2): a drag/repaint only re-parses the
     // subtrees whose fragment actually changed, instead of rebuilding every wire node every frame.
     const frags = st.wires.map((w, wi) => {
@@ -1338,7 +1340,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           const isPend = st.pendingFree && st.pendingFree.wi === wi && st.pendingFree.end === endKey;
           const isDrag = freeDragRef.current && freeDragRef.current.wi === wi && freeDragRef.current.end === endKey;
           uiHtml += `<g class="wire-free-end${isPend ? ' pending' : ''}" data-free-wire="${wi}" data-free-end="${endKey}">` +
-            `<circle class="wire-free-hit" cx="${pp[0]}" cy="${pp[1]}" r="15"/>` +
+            `<circle class="wire-free-hit" cx="${pp[0]}" cy="${pp[1]}" r="${freeHitR}"/>` +
             `<circle class="wire-free-ring" cx="${pp[0]}" cy="${pp[1]}" r="${isDrag || isPend ? 8.4 : 6.8}" fill="${isDrag || isPend ? col : '#17181C'}" stroke="${col}"/>` +
             `<circle class="wire-free-core" cx="${pp[0]}" cy="${pp[1]}" r="2.2" fill="${col}" pointer-events="none"/>` +
             `<title>Loose wire end — drag onto a pin (or click, then click a pin) to reconnect</title>` +
@@ -2876,6 +2878,89 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     SIM.invalidateTopology(st);
     return null;
   }
+  /* Nearest loose (free) wire end to a point — drop target for end-to-end joins. */
+  function nearestFreeEndAt(pt, exclude) {
+    const st = S.current;
+    const thresh = Math.max(18, 18 / worldPerPx());
+    let best = null, bestD2 = thresh * thresh;
+    st.wires.forEach((w, wi) => {
+      [['a', w.a], ['b', w.b]].forEach(([end, ep]) => {
+        if (!ep || ep.inst) return;
+        if (exclude && exclude.wi === wi && exclude.end === end) return;
+        const pp = epPosOf(ep);
+        const dx = pp[0] - pt[0], dy = pp[1] - pt[1], d2 = dx * dx + dy * dy;
+        if (d2 < bestD2) { bestD2 = d2; best = { wi, end, pos: pp }; }
+      });
+    });
+    return best;
+  }
+  /* Nearest point on another wire’s logical path (endpoints + waypoints) — tap/junction target. */
+  function nearestWireAt(pt, excludeWi, threshOverride) {
+    const st = S.current;
+    const thresh = threshOverride || Math.max(18, 18 / worldPerPx());
+    let best = null, bestD2 = thresh * thresh;
+    st.wires.forEach((w, wi) => {
+      if (wi === excludeWi) return;
+      const poly = [epPosOf(w.a), ...(w.waypoints || []), epPosOf(w.b)];
+      for (let i = 0; i < poly.length - 1; i++) {
+        const [x1, y1] = poly[i], [x2, y2] = poly[i + 1];
+        const dx = x2 - x1, dy = y2 - y1, len2 = dx * dx + dy * dy || 1;
+        const t = L.clamp(((pt[0] - x1) * dx + (pt[1] - y1) * dy) / len2, 0, 1);
+        const qx = x1 + t * dx, qy = y1 + t * dy;
+        const ddx = pt[0] - qx, ddy = pt[1] - qy, d2 = ddx * ddx + ddy * ddy;
+        if (d2 < bestD2) { bestD2 = d2; best = { wi, segIdx: i, pt: [Math.round(qx), Math.round(qy)] }; }
+      }
+    });
+    return best;
+  }
+  /* Join two loose ends into ONE wire (far endpoints become the merged endpoints).
+     Returns null on success or a reason string. opts.undo=false: caller pushes its drag snapshot. */
+  function mergeLooseEnds(wi1, end1, wi2, end2, opts) {
+    const st = S.current;
+    if (wi1 === wi2) return 'Those are the two ends of the same wire.';
+    const w1 = st.wires[wi1], w2 = st.wires[wi2];
+    if (!w1 || !w2 || !w1[end1] || !w2[end2] || w1[end1].inst || w2[end2].inst) return 'That wire end is no longer loose.';
+    const far1 = end1 === 'a' ? 'b' : 'a', far2 = end2 === 'a' ? 'b' : 'a';
+    const f1 = w1[far1], f2 = w2[far2];
+    if (f1.inst && f2.inst && f1.inst === f2.inst && f1.pin === f2.pin) return 'Both far ends are already on that pin.';
+    const chainOf = (w, farEnd) => {
+      const wps = w.waypoints || [];
+      const ordered = farEnd === 'a' ? wps : [...wps].reverse();
+      return [epPosOf(w[farEnd]), ...ordered.map((p) => [p[0], p[1]]), epPosOf(w[farEnd === 'a' ? 'b' : 'a'])];
+    };
+    const c1 = chainOf(w1, far1), c2 = chainOf(w2, far2);
+    const pts = [...c1, ...[...c2].reverse().slice(1)];
+    const interior = [];
+    for (let i = 1; i < pts.length - 1; i++) {
+      const p = pts[i], q = interior[interior.length - 1];
+      if (!q || Math.round(p[0]) !== Math.round(q[0]) || Math.round(p[1]) !== Math.round(q[1])) interior.push([Math.round(p[0]), Math.round(p[1])]);
+    }
+    if (interior.length > 48) return 'Joining those wires would exceed the checkpoint limit.';
+    if (!opts || opts.undo !== false) pushUndo();
+    const merged = { a: f1, b: f2, color: w1.color || w2.color || '#30D158' };
+    if (interior.length) merged.waypoints = interior;
+    const hi = Math.max(wi1, wi2), lo = Math.min(wi1, wi2);
+    st.wires.splice(hi, 1);
+    st.wires.splice(lo, 1, merged);
+    SIM.invalidateTopology(st);
+    return null;
+  }
+  /* Tap a loose end onto another wire: snap the end onto the target path and insert the exact
+     point as a waypoint there, so the solver’s coincidence join connects them. */
+  function junctionTap(wi, end, targetWi, pt, segIdx, opts) {
+    const st = S.current;
+    const w = st.wires[wi], tw = st.wires[targetWi];
+    if (!w || !tw || !w[end] || w[end].inst) return 'That wire end is no longer loose.';
+    const rp = [Math.round(pt[0]), Math.round(pt[1])];
+    const twps = tw.waypoints ? tw.waypoints.slice() : [];
+    const isDupWp = twps.some((p) => Math.round(p[0]) === rp[0] && Math.round(p[1]) === rp[1]);
+    if (!isDupWp && twps.length >= 24) return 'That wire already has the max 24 checkpoints.';
+    if (!opts || opts.undo !== false) pushUndo();
+    if (!isDupWp) { twps.splice(L.clamp(segIdx, 0, twps.length), 0, rp); tw.waypoints = twps; }
+    w[end] = { inst: null, pin: null, x: rp[0], y: rp[1] };
+    SIM.invalidateTopology(st);
+    return null;
+  }
   function tryAddWire(A, B, waypoints) {
     const st = S.current;
     if (A.inst === B.inst && A.pin === B.pin) return 'Pick two different pins.';
@@ -2989,16 +3074,17 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       if (w && w[end] && !w[end].inst) {
         if (st.pendingPin) cancelWiring(true);
         const wasPending = !!(st.pendingFree && st.pendingFree.wi === wi && st.pendingFree.end === end);
+        const prevPending = st.pendingFree && !(st.pendingFree.wi === wi && st.pendingFree.end === end) ? { ...st.pendingFree } : null;
         st.pendingFree = null; // drag (or click re-arm/disarm on release) supersedes any armed reconnect
         st.selWire = wi; st.selected = null; st.selIds = new Set(); setSelectedId(null); setSelectedIds([]);
-        freeDragRef.current = { wi, end, pointerId: e.pointerId, moved: false, sx: e.clientX, sy: e.clientY, snapshot: snapshotCircuit(), orig: { x: w[end].x || 0, y: w[end].y || 0 }, wasPending };
+        freeDragRef.current = { wi, end, pointerId: e.pointerId, moved: false, sx: e.clientX, sy: e.clientY, snapshot: snapshotCircuit(), orig: { x: w[end].x || 0, y: w[end].y || 0 }, wasPending, prevPending };
         paintDynamic(); setBump((b) => b + 1);
         return;
       }
     }
     const pinEl = e.target.closest('.pin');
     if (pinEl) { togglePin(pinEl.getAttribute('data-pin-inst'), pinEl.getAttribute('data-pin-id')); return; }
-    if (st.pendingFree) { st.pendingFree = null; paintDynamic(); setBump((b) => b + 1); } // clicked elsewhere: abandon reconnect, fall through to normal handling
+    if (st.pendingFree && !e.target.closest('.wire-hit, .wire')) { st.pendingFree = null; paintDynamic(); setBump((b) => b + 1); } // clicked elsewhere: abandon reconnect, fall through to normal handling (wire clicks may junction-tap below)
     // While wiring: allow breadboard hole completion, otherwise drop a clean midway checkpoint anywhere
     if (st.pendingPin) {
       const compElW = e.target.closest('.comp-body');
@@ -3019,7 +3105,20 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       return;
     }
     const wireEl = e.target.closest('.wire-hit, .wire');
-    if (wireEl) { st.selWire = +wireEl.getAttribute('data-wire'); st.selected = null; st.selIds = new Set(); setSelectedId(null); setSelectedIds([]); paintDynamic(); setBump((b) => b + 1); return; }
+    if (wireEl) {
+      const twi = +wireEl.getAttribute('data-wire');
+      if (st.pendingFree && twi !== st.pendingFree.wi) { // armed loose end: tap it into this wire
+        const nearW = nearestWireAt(svgPoint(e), st.pendingFree.wi, Math.max(30, 30 / worldPerPx()));
+        if (nearW && nearW.wi === twi) {
+          const reason = junctionTap(st.pendingFree.wi, st.pendingFree.end, twi, nearW.pt, nearW.segIdx);
+          if (!reason) { st.pendingFree = null; st.selWire = twi; tick(false); onToast('Tapped loose end into wire — ends joined.'); }
+          else onToast(reason);
+          paintDynamic(); setBump((b) => b + 1);
+          return;
+        }
+      }
+      st.selWire = twi; st.selected = null; st.selIds = new Set(); setSelectedId(null); setSelectedIds([]); paintDynamic(); setBump((b) => b + 1); return;
+    }
     const compEl = e.target.closest('.comp-body');
     if (compEl) {
       const id = compEl.getAttribute('data-inst'); const inst = instById(id);
@@ -3107,12 +3206,15 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       if (!fd.moved && Math.hypot(e.clientX - fd.sx, e.clientY - fd.sy) > 4) fd.moved = true;
       if (fd.moved) {
         const other = w[fd.end === 'a' ? 'b' : 'a'];
-        const near = nearestPinAt(st.mouseXY, other.inst ? { inst: other.inst, pin: other.pin } : null);
-        const tp = near ? near.pos : st.mouseXY;
+        let near = nearestPinAt(st.mouseXY, other.inst ? { inst: other.inst, pin: other.pin } : null);
+        let snapFree = null, snapWire = null;
+        if (!near) snapFree = nearestFreeEndAt(st.mouseXY, { wi: fd.wi, end: fd.end });
+        if (!near && !snapFree) snapWire = nearestWireAt(st.mouseXY, fd.wi);
+        const tp = near ? near.pos : snapFree ? snapFree.pos : snapWire ? snapWire.pt : st.mouseXY;
         const snapF = st.snap ? (v) => Math.round(v / 5) * 5 : (v) => Math.round(v);
-        w[fd.end].x = L.clamp(near ? Math.round(tp[0]) : snapF(tp[0]), WORLD_MIN_X, WORLD_MAX_X);
-        w[fd.end].y = L.clamp(near ? Math.round(tp[1]) : snapF(tp[1]), WORLD_MIN_Y, WORLD_MAX_Y);
-        fd.snap = near;
+        w[fd.end].x = L.clamp(near || snapFree || snapWire ? Math.round(tp[0]) : snapF(tp[0]), WORLD_MIN_X, WORLD_MAX_X);
+        w[fd.end].y = L.clamp(near || snapFree || snapWire ? Math.round(tp[1]) : snapF(tp[1]), WORLD_MIN_Y, WORLD_MAX_Y);
+        fd.snap = near ? { type: 'pin', inst: near.inst, pin: near.pin } : snapFree ? { type: 'free', wi: snapFree.wi, end: snapFree.end } : snapWire ? { type: 'wire', wi: snapWire.wi, pt: snapWire.pt, segIdx: snapWire.segIdx } : null;
         paintWires();
       }
       return;
@@ -3212,23 +3314,49 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       freeDragRef.current = null;
       if (!w || !w[fd2.end] || w[fd2.end].inst) return;
       if (cancelled) { w[fd2.end].x = fd2.orig.x; w[fd2.end].y = fd2.orig.y; paintWires(); return; } /* abort: restore loose end, no undo entry */
-      if (!fd2.moved) { // plain click: arm click-click reconnect (then click a pin) — or click the same end again to disarm
+      if (!fd2.moved) { // plain click: arm click-click reconnect — clicking ANOTHER loose end joins the two
+        if (fd2.prevPending) {
+          const reason = mergeLooseEnds(fd2.prevPending.wi, fd2.prevPending.end, fd2.wi, fd2.end);
+          if (!reason) { st.selWire = null; tick(false); onToast('Loose wire ends joined into one wire.'); }
+          else onToast(reason);
+          paintDynamic(); setBump((b) => b + 1);
+          return;
+        }
         if (fd2.wasPending) st.pendingFree = null;
         else {
           st.pendingFree = { wi: fd2.wi, end: fd2.end };
-          onToast('Loose wire end selected — click a pin to reconnect (Esc to cancel). Drag it onto a pin instead.');
+          onToast('Loose wire end selected — click a pin, another loose end, or a wire to connect (Esc to cancel). Drag it instead.');
         }
         paintDynamic(); setBump((b) => b + 1);
         return;
       }
-      const near = fd2.snap || (st.mouseXY ? nearestPinAt(st.mouseXY, w[fd2.end === 'a' ? 'b' : 'a'].inst ? { inst: w[fd2.end === 'a' ? 'b' : 'a'].inst, pin: w[fd2.end === 'a' ? 'b' : 'a'].pin } : null) : null);
-      if (near) {
-        const reason = attachFreeEnd(fd2.wi, fd2.end, near.inst, near.pin, { undo: false });
+      const snap = fd2.snap;
+      if (snap && snap.type === 'pin') {
+        const reason = attachFreeEnd(fd2.wi, fd2.end, snap.inst, snap.pin, { undo: false });
         if (!reason) {
           if (fd2.snapshot) pushUndo(fd2.snapshot);
-          const ib2 = instById(near.inst);
+          const ib2 = instById(snap.inst);
           tick(false);
-          onToast('Reconnected loose wire end → ' + (ib2 ? ib2.k : near.inst) + ':' + near.pin);
+          onToast('Reconnected loose wire end → ' + (ib2 ? ib2.k : snap.inst) + ':' + snap.pin);
+          return;
+        }
+        onToast(reason);
+      } else if (snap && snap.type === 'free' && snap.wi !== fd2.wi) {
+        const reason = mergeLooseEnds(fd2.wi, fd2.end, snap.wi, snap.end, { undo: false });
+        if (!reason) {
+          if (fd2.snapshot) pushUndo(fd2.snapshot);
+          st.selWire = null;
+          tick(false);
+          onToast('Loose wire ends joined into one wire.');
+          return;
+        }
+        onToast(reason);
+      } else if (snap && snap.type === 'wire') {
+        const reason = junctionTap(fd2.wi, fd2.end, snap.wi, snap.pt, snap.segIdx, { undo: false });
+        if (!reason) {
+          if (fd2.snapshot) pushUndo(fd2.snapshot);
+          tick(false);
+          onToast('Tapped loose end into wire — ends joined.');
           return;
         }
         onToast(reason);
@@ -4233,7 +4361,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             })() : st.pendingFree ? (
               <div className="studio-ctx-bar wiring" role="status">
                 <span className="ctx-wire-msg">
-                  Reconnecting loose wire end <span className="ctx-cp-hint">· Click a pin to attach · drag the ring onto a pin instead</span>
+                  Reconnecting loose wire end <span className="ctx-cp-hint">· Click a pin, another loose end, or a wire · or drag the ring onto a target</span>
                 </span>
                 <span className="ctx-div" aria-hidden="true" />
                 <button className="ctx-btn danger" onClick={() => cancelWiring(true)}>Cancel</button>
@@ -4269,7 +4397,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               </div>
             ) : selWireObj ? (
               <div className="studio-ctx-bar" role="toolbar" aria-label="Selected wire actions">
-                <span className="ctx-title mono">{selWireA ? selWireA.k : '?'}:{selWireObj.a.pin} → {selWireB ? selWireB.k : '?'}:{selWireObj.b.pin}</span>
+                <span className="ctx-title mono">{epRefOf(selWireObj.a)} → {epRefOf(selWireObj.b)}</span>
                 <span className="ctx-volt mono" style={{ color: wireColor(selWireV, st.short) }}>{selWireV == null ? 'float' : selWireV.toFixed(2) + ' V'}</span>
                 <span className="ctx-div" aria-hidden="true" />
                 <div className="ctx-swatches" role="group" aria-label="Change wire color">
@@ -4286,6 +4414,12 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 </div>
                 <span className="ctx-div" aria-hidden="true" />
                 <button className="ctx-btn" title="Add a checkpoint at the wire midpoint (or double-click the wire)" onClick={() => addCheckpointMid(st.selWire)}><Icon name="plus" size={12} /> Checkpoint</button>
+                {(!selWireObj.a.inst || !selWireObj.b.inst) && (
+                  <>
+                    <span className="ctx-div" aria-hidden="true" />
+                    <button className="ctx-btn" title="Arm the loose end, then click a pin, another loose end, or a wire to connect" onClick={() => { st.pendingFree = { wi: st.selWire, end: !selWireObj.a.inst ? 'a' : 'b' }; onToast('Loose end armed — click a pin, another loose end, or a wire to connect.'); paintDynamic(); setBump((b) => b + 1); }}><Icon name="studio" size={12} /> Reconnect loose end</button>
+                  </>
+                )}
                 {selWireObj.waypoints && selWireObj.waypoints.length > 0 && (
                   <>
                     <span className="ctx-div" aria-hidden="true" />
