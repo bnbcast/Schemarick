@@ -350,6 +350,10 @@ t('studio-sim CK-WARN: duplicate declarations/functions warn but sketch still ru
   const warns = st._runner && st._runner.warnings ? st._runner.warnings() : [];
   assert.ok(warns.length >= 2, 'duplicate decl/func warnings collected, got ' + warns.length);
   assert.ok(warns.some((w) => /LED/.test(w.message)), 'duplicate LED declaration warned: ' + JSON.stringify(warns));
+  const SK = require('./src/sketch.js');
+  let perr = null;
+  try { SK.parse('int x = ;\nvoid loop() {}\n'); } catch (e) { perr = e; }
+  assert.ok(perr && perr.line === 1 && perr.col > 0 && perr.code === 'syntax', 'parse error carries original line/col/code trace: ' + JSON.stringify({ l: perr && perr.line, c: perr && perr.col, code: perr && perr.code, m: perr && perr.message }));
 });
 
 t('studio-sim CK6: Hall A3144 active-LOW south-pole drive (bare OUT + module DO/AO)', () => {

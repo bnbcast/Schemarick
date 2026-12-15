@@ -435,6 +435,21 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [sketchErr, setSketchErr] = useState('');
   const [sketchWarn, setSketchWarn] = useState(''); // non-blocking code-check findings (duplicates etc.) — sketch still runs
   const [termLines, setTermLines] = useState([]); // IDE-style terminal/build log (append-only; click a line to jump)
+  const [caret, setCaret] = useState({ ln: 1, col: 1 }); // editor status bar Ln/Col
+  function updCaret(ta) { if (!ta) return; const upto = ta.value.slice(0, ta.selectionStart); const ls = upto.split('\n'); setCaret({ ln: ls.length, col: ls[ls.length - 1].length + 1 }); }
+  /* IDE-style diagnostic frame: original source line + caret under the offending column. */
+  function sketchFrame(srcText, line, col) {
+    if (!line) return '';
+    const lines = String(srcText || '').split('\n');
+    const text = lines[line - 1];
+    if (text == null) return '';
+    const gutter = String(line).length;
+    return '\n' + line + ' | ' + text + '\n' + ' '.repeat(gutter + 3 + Math.max(0, (col || 1) - 1)) + '^';
+  }
+  function formatDiag(code, e, srcText) {
+    const line = (e && e.line) || 0, col = (e && e.col) || 0;
+    return 'error[' + code + ']: ' + (line ? 'line ' + line + (col ? ':' + col : '') + ': ' : '') + (e && e.message ? e.message : String(e)) + sketchFrame(srcText, line, col);
+  }
   const [termOpen, setTermOpen] = useState(false);
   const termIdRef = useRef(0);
   const termBodyRef = useRef(null);
@@ -1201,14 +1216,14 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
          under the error banner (was the 'weird' stale-output behavior). */
       S.current._runner = null; S.current._runnerSrc = undefined; S.current.sketchStopped = true;
       setExecDom(0); stopSim(); setSketchWarn('');
-      termLog('err', 'error: ' + (e.line ? 'line ' + e.line + ': ' : '') + e.message, e.line || 0);
+      termLog('err', formatDiag('syntax', e, combined.code), e.line || 0);
       setSketchErr((e.line ? 'Line ' + e.line + ': ' : '') + e.message);
       setRightOpen(true); setRightTab('code');
       onToast('Sketch compile error — see the Code tab.');
       return;
     }
     setSketchErr(''); setSketchWarn('');
-    codeWarns.forEach((w) => termLog('warn', 'warning: ' + w.message, w.line || 0));
+    codeWarns.forEach((w) => termLog('warn', 'warning[lint]: ' + w.message + (w.line ? ' (line ' + w.line + ')' : '') + sketchFrame(combined.code, w.line || 0, w.col || 0), w.line || 0));
     termLog('ok', codeWarns.length ? '✓ check passed with ' + codeWarns.length + ' warning(s) — running anyway.' : '✓ check passed — no issues.');
     setSketchWarn(codeWarns.length ? 'Code check: ' + codeWarns[0].message + (codeWarns.length > 1 ? ' (+' + (codeWarns.length - 1) + ' more warning' + (codeWarns.length > 2 ? 's' : '') + ')' : '') + ' — running anyway.' : '');
     ctrl.params.mode = 'sketch'; ctrl.params.sketchSource = combined.code;
@@ -1226,7 +1241,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   function stopSketch() {
     termLog('info', '■ Sketch stopped.');
     S.current._runner = null; S.current._runnerSrc = undefined; S.current._serBuf = ''; S.current._serialIn = ''; S.current.sketchStopped = true; setExecDom(0);
-    tick(false);
+    tick(false); setBump((b) => b + 1);
     onToast('Sketch stopped.');
   }
 
@@ -1251,7 +1266,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         }
       },
       onExecLine: (line) => setExecDom(line || 0),
-      onSketchError: (m) => { setSketchErr(m); const lm = /^Line (\d+):/.exec(m || ''); termLog('err', 'error: ' + m, lm ? +lm[1] : 0); onToast('Sketch error — see the Code tab.'); },
+      onSketchError: (m) => { setSketchErr(m); const lm = /^Line (\d+):/.exec(m || ''); const ln = lm ? +lm[1] : 0; termLog('err', 'error[runtime]: ' + m + sketchFrame(S.current.code || '', ln, 0), ln); onToast('Sketch error — see the Code tab.'); },
       evaluateTutor: () => { try { evaluateTutor(); } catch (e) {} }
     };
   }
@@ -3890,11 +3905,13 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     </div>
   );
 
+  const sketchRunning = !!(S.current.running && !S.current.sketchStopped);
   const codeBody = (
     <div className="right-pane right-pane-code">
       <div className="code-toolbar code-toolbar-v2">
-        <button type="button" className="btn btn-sm btn-green code-tb-run" onClick={compileAndRunSketch} title="Run sketch"><Icon name="play" size={12} /> Run</button>
-        <button type="button" className="btn btn-sm code-tb-btn" onClick={stopSketch} title="Stop sketch"><Icon name="stop" size={12} /> Stop</button>
+        {sketchRunning
+          ? <button type="button" className="btn btn-sm btn-danger code-tb-run" onClick={stopSketch} title="Stop sketch"><Icon name="stop" size={12} /> Stop</button>
+          : <button type="button" className="btn btn-sm btn-green code-tb-run" onClick={compileAndRunSketch} title="Run sketch (check first, then run)"><Icon name="play" size={12} /> Run</button>}
         <span className="code-tb-div" aria-hidden="true" />
         <select className="code-tb-templates" aria-label="Sketch template" value="" onChange={(e) => {
           const t = SKETCH_TEMPLATES.find((x) => x.id === e.target.value);
@@ -3959,11 +3976,12 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               if (opened) e.preventDefault();
             }}
             onClick={(e) => { if (e.ctrlKey || e.metaKey) openLibraryAt(e.currentTarget.value, e.currentTarget.selectionStart); }}
+            onSelect={(e) => updCaret(e.currentTarget)}
             onChange={(e) => {
               const h = codeHistRef.current;
               h.redo = [];
               if (Date.now() - h.last > 800) { h.undo.push({ v: S.current.code, s: e.target.selectionStart, e: e.target.selectionEnd }); if (h.undo.length > 100) h.undo.shift(); h.last = Date.now(); }
-              setCode(e.target.value); S.current.code = e.target.value; markDirty(); setExecDom(0); if (sketchErr) setSketchErr(''); setSketchWarn(''); /* editing invalidates the running snapshot's trace and the now-stale error */
+              setCode(e.target.value); S.current.code = e.target.value; markDirty(); setExecDom(0); if (sketchErr) setSketchErr(''); setSketchWarn(''); updCaret(e.currentTarget); /* editing invalidates the running snapshot's trace and the now-stale error */
             }}
             onScroll={(e) => { const t = e.currentTarget; if (hlCodeRef.current) hlCodeRef.current.style.transform = 'translate(' + (-t.scrollLeft) + 'px,' + (-t.scrollTop) + 'px)'; if (numsInnerRef.current) numsInnerRef.current.style.transform = 'translateY(' + (-t.scrollTop) + 'px)'; if (execBandRef.current) execBandRef.current.style.transform = 'translateY(' + (-t.scrollTop) + 'px)'; }}
             onKeyDown={(e) => {
@@ -4035,6 +4053,14 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               }
             }} />
         </div>
+      </div>
+      <div className="sk-statusbar mono">
+        <span className="sk-status-file">{codeTitle}</span>
+        <span>Ln {caret.ln}, Col {caret.col}</span>
+        <button type="button" className="sk-status-problems" onClick={() => setTermOpen(true)} title="Open terminal problems">
+          {termLines.filter((l) => l.kind === 'err').length} errors · {termLines.filter((l) => l.kind === 'warn').length} warnings
+        </button>
+        <span className={'sk-status-run' + (sketchRunning ? ' on' : '')}>{sketchRunning ? '● running' : '○ stopped'}</span>
       </div>
       <div className={'term-panel' + (termOpen ? ' open' : '')}>
         <div className="term-head">

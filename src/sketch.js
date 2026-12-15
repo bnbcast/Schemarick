@@ -10,7 +10,7 @@
 
   var TYPE_WORDS = { int: 1, float: 1, long: 1, short: 1, unsigned: 1, signed: 1, void: 1, bool: 1, boolean: 1, char: 1, byte: 1, const: 1, static: 1, volatile: 1, uint8_t: 1, uint16_t: 1, uint32_t: 1, int8_t: 1, int16_t: 1, int32_t: 1, size_t: 1, double: 1, String: 1, Servo: 1, Stepper: 1, LiquidCrystal: 1, LiquidCrystal_I2C: 1, Adafruit_SSD1306: 1, Adafruit_BME280: 1, Adafruit_BMP280: 1, Adafruit_MCP23017: 1, Adafruit_PWMServoDriver: 1, U8G2: 1, DHT: 1, SoftwareSerial: 1, OneWire: 1, DallasTemperature: 1, IRrecv: 1, IRsend: 1, MFRC522: 1, Adafruit_NeoPixel: 1, PubSubClient: 1, WiFiClient: 1, EthernetClient: 1, StaticJsonDocument: 1, DynamicJsonDocument: 1, JsonDocument: 1, decode_results: 1, CRGB: 1, HardwareSerial: 1, File: 1, IPAddress: 1, WiFiServer: 1, HTTPClient: 1, Adafruit_ST7735: 1, Adafruit_ILI9341: 1, Adafruit_ST7789_TFT: 1, Adafruit_ST7789: 1, TFT_eSPI: 1, TFT_GC9A01: 1, Adafruit_GC9A01: 1, TM1637Display: 1, LedControl: 1 };
   var TEMPLATE_NAMES = { StaticJsonDocument: 1, DynamicJsonDocument: 1, JsonDocument: 1 };
-  function sketchError(line, msg) { var e = new Error(msg); e.line = line; e.sketch = true; return e; }
+  function sketchError(line, msg, col, code) { var e = new Error(msg); e.line = line; e.col = col || 0; e.code = code || 'error'; e.sketch = true; return e; }
 
   /* ---------------- Tokenizer ---------------- */
   function tokenize(src) {
@@ -25,6 +25,7 @@
       else cleaned.push(l);
     });
     src = cleaned.join('\n');
+    function colAt(idx) { return idx - src.lastIndexOf('\n', idx - 1); } // 1-based column of a source index
     function isDigit(c) { return c >= '0' && c <= '9'; }
     function isIdStart(c) { return /[A-Za-z_]/.test(c); }
     function isIdChar(c) { return /[A-Za-z0-9_]/.test(c); }
@@ -34,35 +35,36 @@
       if (c === ' ' || c === '\t' || c === '\r') { i++; continue; }
       if (c === '/' && src[i + 1] === '/') { while (i < src.length && src[i] !== '\n') i++; continue; }
       if (c === '/' && src[i + 1] === '*') { i += 2; while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) { if (src[i] === '\n') line++; i++; } i += 2; continue; }
+      var t0 = i; // token start index (for column numbers in diagnostics)
       if (c === '"') {
         var j = i + 1, s = '';
         while (j < src.length && src[j] !== '"') { if (src[j] === '\\') { s += src[j + 1] === 'n' ? '\n' : src[j + 1]; j += 2; } else { s += src[j]; j++; } }
-        if (j >= src.length) throw sketchError(line, 'Unterminated string');
-        tokens.push({ t: 'str', v: s, line: line }); i = j + 1; continue;
+        if (j >= src.length) throw sketchError(line, 'Unterminated string', colAt(t0), 'syntax');
+        tokens.push({ t: 'str', v: s, line: line, col: colAt(t0) }); i = j + 1; continue;
       }
       if (c === "'") {
         var j2 = i + 1, s2 = '';
         while (j2 < src.length && src[j2] !== "'") { s2 += src[j2]; j2++; }
-        tokens.push({ t: 'num', v: s2.charCodeAt(0) || 0, char: true, line: line }); i = j2 + 1; continue;
+        tokens.push({ t: 'num', v: s2.charCodeAt(0) || 0, char: true, line: line, col: colAt(t0) }); i = j2 + 1; continue;
       }
       if (isDigit(c) || (c === '.' && isDigit(src[i + 1]))) {
         if (c === '0' && (src[i + 1] === 'x' || src[i + 1] === 'X')) {
           var hx = ''; i += 2;
           while (i < src.length && /[0-9a-fA-F]/.test(src[i])) { hx += src[i]; i++; }
           while (i < src.length && /[uUlL]/.test(src[i])) i++;
-          tokens.push({ t: 'num', v: parseInt(hx || '0', 16), line: line }); continue;
+          tokens.push({ t: 'num', v: parseInt(hx || '0', 16), line: line, col: colAt(t0) }); continue;
         }
         if (c === '0' && (src[i + 1] === 'b' || src[i + 1] === 'B')) {
           var bx = ''; i += 2;
           while (i < src.length && (src[i] === '0' || src[i] === '1')) { bx += src[i]; i++; }
           while (i < src.length && /[uUlL]/.test(src[i])) i++;
-          tokens.push({ t: 'num', v: parseInt(bx || '0', 2), line: line }); continue;
+          tokens.push({ t: 'num', v: parseInt(bx || '0', 2), line: line, col: colAt(t0) }); continue;
         }
         var num = '', isFloat = false;
         while (i < src.length && (isDigit(src[i]) || src[i] === '.')) { if (src[i] === '.') isFloat = true; num += src[i]; i++; }
         if (src[i] === 'e' || src[i] === 'E') { isFloat = true; num += src[i]; i++; if (src[i] === '+' || src[i] === '-') { num += src[i]; i++; } while (i < src.length && isDigit(src[i])) { num += src[i]; i++; } }
         while (i < src.length && /[uUlLfF]/.test(src[i]) && (src[i] === 'u' || src[i] === 'U' || src[i] === 'l' || src[i] === 'L' || ((src[i] === 'f' || src[i] === 'F') && isFloat))) i++;
-        tokens.push({ t: 'num', v: parseFloat(num), float: isFloat, line: line }); continue; // float flag: 5.0 must stay float for division typing
+        tokens.push({ t: 'num', v: parseFloat(num), float: isFloat, line: line, col: colAt(t0) }); continue; // float flag: 5.0 must stay float for division typing
       }
       if (isIdStart(c)) {
         var id = '';
@@ -76,20 +78,20 @@
             if (!outer0 || depth0 !== 0) break;
             mv = mv.slice(1, -1).trim();
           }
-          if (/^-?\d+(\.\d+)?$/.test(mv)) tokens.push({ t: 'num', v: parseFloat(mv), float: mv.indexOf('.') !== -1, line: line });
-          else if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(mv)) tokens.push({ t: 'id', v: mv, line: line });
-          else tokens.push({ t: 'id', v: id, line: line });
-        } else tokens.push({ t: 'id', v: id, line: line });
+          if (/^-?\d+(\.\d+)?$/.test(mv)) tokens.push({ t: 'num', v: parseFloat(mv), float: mv.indexOf('.') !== -1, line: line, col: colAt(t0) });
+          else if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(mv)) tokens.push({ t: 'id', v: mv, line: line, col: colAt(t0) });
+          else tokens.push({ t: 'id', v: id, line: line, col: colAt(t0) });
+        } else tokens.push({ t: 'id', v: id, line: line, col: colAt(t0) });
         continue;
       }
       var three = src.substr(i, 3);
-      if (three === '<<=' || three === '>>=') { tokens.push({ t: 'op', v: three, line: line }); i += 3; continue; }
+      if (three === '<<=' || three === '>>=') { tokens.push({ t: 'op', v: three, line: line, col: colAt(t0) }); i += 3; continue; }
       var two = src.substr(i, 2);
-      if (['==', '!=', '<=', '>=', '&&', '||', '++', '--', '<<', '>>', '+=', '-=', '*=', '/=', '%=', '&=', '|=', '^='].indexOf(two) !== -1) { tokens.push({ t: 'op', v: two, line: line }); i += 2; continue; }
-      if ('+-*/%<>=!(){}[],;.:?&|^~'.indexOf(c) !== -1) { tokens.push({ t: 'op', v: c, line: line }); i++; continue; }
-      throw sketchError(line, 'Unexpected character "' + c + '"');
+      if (['==', '!=', '<=', '>=', '&&', '||', '++', '--', '<<', '>>', '+=', '-=', '*=', '/=', '%=', '&=', '|=', '^='].indexOf(two) !== -1) { tokens.push({ t: 'op', v: two, line: line, col: colAt(t0) }); i += 2; continue; }
+      if ('+-*/%<>=!(){}[],;.:?&|^~'.indexOf(c) !== -1) { tokens.push({ t: 'op', v: c, line: line, col: colAt(t0) }); i++; continue; }
+      throw sketchError(line, 'Unexpected character "' + c + '"', colAt(t0), 'syntax');
     }
-    tokens.push({ t: 'eof', v: '', line: line });
+    tokens.push({ t: 'eof', v: '', line: line, col: colAt(src.length) });
     return tokens;
   }
 
@@ -103,7 +105,7 @@
     var tokens = tokenize(src), pos = 0;
     function peek(k) { return tokens[Math.min(pos + (k || 0), tokens.length - 1)]; }
     function next() { return tokens[pos++]; }
-    function expect(v) { var tk = next(); if (tk.v !== v) throw sketchError(tk.line, 'Expected "' + v + '" but found "' + (tk.v || 'end') + '"'); return tk; }
+    function expect(v) { var tk = next(); if (tk.v !== v) throw sketchError(tk.line, 'Expected "' + v + '" but found "' + (tk.v || 'end') + '"', tk.col || 0, 'syntax'); return tk; }
     function match(v) { if (peek().v === v) { pos++; return true; } return false; }
     function isTypeAt(p) { var tk = tokens[p]; return tk && tk.t === 'id' && (TYPE_WORDS[tk.v] || tk.v.indexOf('U8G2') === 0); }
     function skipTypes() { while (isTypeAt(pos)) pos++; }
@@ -289,7 +291,7 @@
       if (tk.t === 'id' && tk.v === 'new') { var tn2 = next(); if (tn2.t !== 'id') throw sketchError(tn2.line, 'Expected type name after new'); var nargs = []; if (match('(')) { if (peek().v !== ')') { while (true) { nargs.push(parseExpr()); if (!match(',')) break; } } expect(')'); } return { kind: 'newObj', name: tn2.v, args: nargs, line: tk.line }; }
       if (tk.t === 'id') return { kind: 'id', name: tk.v, line: tk.line };
       if (tk.v === '(') { var e = parseExpr(); expect(')'); return e; }
-      throw sketchError(tk.line, 'Unexpected token "' + (tk.v || 'end of file') + '"');
+      throw sketchError(tk.line, 'Unexpected token "' + (tk.v || 'end of file') + '"', tk.col || 0, 'syntax');
     }
     return parseProgram();
   }
