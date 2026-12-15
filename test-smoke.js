@@ -551,6 +551,25 @@ t('studio-sim CK4: breadboard strip conduction + centre gap', () => {
   assert.equal(SIM.voltsOf(st, 'led1', 'A'), 0, 'across gap: LED branch pulls A to GND, no longer 2.61');
   assert.equal(led.state.brightness, 0);
 });
+t('studio-sim CK-BB400: half-size breadboard strips conduct, row31 rejected', () => {
+  const mk = (hole) => {
+    const st = SIM.createState();
+    const uno = SIM.newInstance(st, 'arduino-uno', 30, 60, { mode: 'blink' }, 'uno', 0);
+    const bb = SIM.newInstance(st, 'breadboard-400', 330, 60, {}, 'bb', 0);
+    const r1 = SIM.newInstance(st, 'resistor', 420, 300, { ohms: 220 }, 'r1', 0);
+    const led = SIM.newInstance(st, 'led-5mm', 540, 300, { vf: 2.0 }, 'led1', 0);
+    simWire(st, uno, 'D9', bb, hole);
+    simWire(st, bb, 'e30', r1, '1');
+    simWire(st, r1, '2', led, 'A');
+    simWire(st, led, 'K', bb, 'tma1');
+    simWire(st, uno, 'GND', bb, 'tma5');
+    SIM.tick(st, false, {});
+    return SIM.voltsOf(st, 'led1', 'A');
+  };
+  assert.ok(Math.abs(mk('a30') - 2.61) < 0.01, 'a30/e30 same strip on 400 board conducts, A=' + mk('a30'));
+  assert.ok(Math.abs(mk('a31') - 2.61) > 0.01, 'row 31 does not exist on 400 board (no strip conduction)');
+});
+
 t('studio-sim CK5: short circuit warning', () => {
   const st = SIM.createState();
   const uno = SIM.newInstance(st, 'arduino-uno', 40, 70, {}, 'uno', 0);

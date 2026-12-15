@@ -946,7 +946,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     (data.wires || []).forEach((w, wi) => {
       const a = w && w.a, b = w && w.b;
       if (!a || !b) return;
-      const pinOK = (inst2, pid) => compDef(inst2.slug).pins.some((p) => p.id === pid) || (isBreadboardSlug(inst2.slug) && (L.bbParseHole(pid) || L.bbLegacyPin(pid)));
+      const pinOK = (inst2, pid) => compDef(inst2.slug).pins.some((p) => p.id === pid) || (isBreadboardSlug(inst2.slug) && (L.bbParseHole(pid, L.bbSizeFor(inst2.slug).rows) || L.bbLegacyPin(pid)));
       const resolveEp = (ep) => { // connected {k,pin} or free {x,y}
         if (ep.k && byK[ep.k]) { const t = instById(byK[ep.k]); return t && pinOK(t, ep.pin) ? { inst: t.id, pin: ep.pin } : null; }
         if (isFinite(+ep.x) && isFinite(+ep.y)) return { inst: null, pin: null, x: Math.round(L.clamp(+ep.x, WORLD_MIN_X, WORLD_MAX_X)), y: Math.round(L.clamp(+ep.y, WORLD_MIN_Y, WORLD_MAX_Y)) };
@@ -2825,10 +2825,12 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       if (cw.waypoints && cw.waypoints.length) w.waypoints = cw.waypoints.map((p) => [Math.round(p[0] + off), Math.round(p[1] + off)]);
       st.wires.push(w); wired++;
     });
-    SIM.invalidateTopology(st);
+    let autoN = 0;
+    newIds.forEach((id) => { autoN += autoConnectToBreadboard(id); });
+    if (autoN) SIM.invalidateTopology(st);
     if (newIds.length) setSelection(newIds);
     tick(false); setBump((b) => b + 1);
-    onToast('Pasted ' + newIds.length + ' part' + (newIds.length === 1 ? '' : 's') + (wired ? ' + ' + wired + ' wire' + (wired === 1 ? '' : 's') : '') + '.');
+    onToast('Pasted ' + newIds.length + ' part' + (newIds.length === 1 ? '' : 's') + (wired ? ' + ' + wired + ' wire' + (wired === 1 ? '' : 's') : '') + (autoN ? ' + ' + autoN + ' leg(s) to breadboard' : '') + '.');
   }
   function cutSelection() {
     const ids = selectedIdList();
@@ -3030,6 +3032,31 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     SIM.invalidateTopology(st);
     return null;
   }
+  /* Auto-connect a dropped part's legs to breadboard holes: each still-unwired pin whose
+     position lands within tolerance of a free hole gets a wire to that hole. */
+  function autoConnectToBreadboard(instId) {
+    const st = S.current;
+    const inst = instById(instId);
+    if (!inst || isBreadboardSlug(inst.slug)) return 0;
+    const bbs = st.instances.filter((i) => isBreadboardSlug(i.slug) && !i.rot);
+    if (!bbs.length) return 0;
+    let n = 0;
+    for (const p of compDef(inst.slug).pins) {
+      if (st.wires.some((w) => (w.a.inst === inst.id && w.a.pin === p.id) || (w.b.inst === inst.id && w.b.pin === p.id))) continue;
+      const pp = pinPosOf(inst, p.id);
+      for (const bb of bbs) {
+        const hole = L.bbNearestHole(pp[0] - bb.x, pp[1] - bb.y, 12, L.bbSizeFor(bb.slug));
+        if (!hole) continue;
+        if (st.wires.some((w) => (w.a.inst === bb.id && w.a.pin === hole) || (w.b.inst === bb.id && w.b.pin === hole))) continue;
+        if (st.wires.some((w) => (w.a.inst === inst.id && w.a.pin === p.id) || (w.b.inst === inst.id && w.b.pin === p.id))) break;
+        st.wires.push({ a: { inst: inst.id, pin: p.id }, b: { inst: bb.id, pin: hole }, color: activeWireColorRef.current || '#30D158' });
+        n++;
+        break;
+      }
+    }
+    if (n) SIM.invalidateTopology(st);
+    return n;
+  }
   function tryAddWire(A, B, waypoints) {
     const st = S.current;
     if (A.inst === B.inst && A.pin === B.pin) return 'Pick two different pins.';
@@ -3153,7 +3180,11 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     }
     const pinEl = e.target.closest('.pin');
     if (pinEl) { togglePin(pinEl.getAttribute('data-pin-inst'), pinEl.getAttribute('data-pin-id')); return; }
-    if (st.pendingFree && !e.target.closest('.wire-hit, .wire')) { st.pendingFree = null; paintDynamic(); setBump((b) => b + 1); } // clicked elsewhere: abandon reconnect, fall through to normal handling (wire clicks may junction-tap below)
+    if (st.pendingFree && !e.target.closest('.wire-hit, .wire')) {
+      const compEl0 = e.target.closest('.comp-body');
+      const compIsBB0 = compEl0 && isBreadboardSlug((instById(compEl0.getAttribute('data-inst')) || {}).slug);
+      if (!compIsBB0) { st.pendingFree = null; paintDynamic(); setBump((b) => b + 1); } // clicked elsewhere: abandon reconnect (breadboard hole taps may still attach via togglePin on release)
+    }
     // While wiring: allow breadboard hole completion, otherwise drop a clean midway checkpoint anywhere
     if (st.pendingPin) {
       const compElW = e.target.closest('.comp-body');
@@ -3198,7 +3229,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       if (e.shiftKey) { toggleSelection(id); return; } // shift-click toggles membership, no drag
       selectInstance(id);
       const pt = svgPoint(e);
-      dragRef.current = { id, dx: pt[0] - inst.x, dy: pt[1] - inst.y, pointerId: e.pointerId, moved: false, startX: pt[0], startY: pt[1], ix: inst.x, iy: inst.y, snapshot: snapshotCircuit(), el: compEl }; // cache node: was querySelector per move; ix/iy = pointercancel rollback point
+      dragRef.current = { id, dx: pt[0] - inst.x, dy: pt[1] - inst.y, pointerId: e.pointerId, moved: false, startX: pt[0], startY: pt[1], ix: inst.x, iy: inst.y, snapshot: snapshotCircuit(), el: compEl, bbHole: isBreadboardSlug(inst.slug) && !inst.rot ? L.bbNearestHole(pt[0] - inst.x, pt[1] - inst.y, Math.max(12, 16 / worldPerPx()), L.bbSizeFor(inst.slug)) : null }; // cache node: was querySelector per move; ix/iy = pointercancel rollback point; bbHole arms tap-to-wire on breadboards
       return;
     }
     if (st.toolMode === 'select') { // empty-canvas drag in Select mode: pans by default (touch + mouse + Alt); Shift+drag = rubber-band multi-select
@@ -3468,7 +3499,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (dragRef.current && (!e || e.pointerId == null || e.pointerId === dragRef.current.pointerId)) {
       const drag = dragRef.current;
       if (cancelled) { const inst0 = instById(drag.id); if (inst0 && drag.ix != null) { inst0.x = drag.ix; inst0.y = drag.iy; let g0 = drag.el; if (!g0 || !g0.isConnected) g0 = svgRef.current.querySelector(`[data-inst="${drag.id}"]`); if (g0) g0.setAttribute('transform', compTransform(inst0)); paintWires(); } } /* abort: restore part position, no undo entry */
-      else if (drag.moved && drag.snapshot) pushUndo(drag.snapshot);
+      else if (drag.moved && drag.snapshot) { const na = autoConnectToBreadboard(drag.id); pushUndo(drag.snapshot); if (na) onToast('Connected ' + na + ' leg' + (na === 1 ? '' : 's') + ' to breadboard.'); }
+      else if (!drag.moved && drag.bbHole) { const hid = drag.id, hole = drag.bbHole; dragRef.current = null; togglePin(hid, hole); return; } /* tap a breadboard hole = start/complete a wire from it (no Alt/tool needed, touch-friendly) */
       dragRef.current = null; tick(false);
     }
   }
@@ -3570,7 +3602,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const y = L.clamp(snapF(wy - (def ? def.h / 2 : 40)), WORLD_MIN_Y, WORLD_MAX_Y);
     pushUndo();
     const inst = newInstance(slug, x, y, {});
-    if (inst) { selectInstance(inst.id); tick(false); onToast('Placed ' + c.name + '.'); }
+    if (inst) { const na = autoConnectToBreadboard(inst.id); selectInstance(inst.id); tick(false); onToast('Placed ' + c.name + '.' + (na ? ' Connected ' + na + ' leg(s) to breadboard.' : '')); }
   }
   function exportSvgSnapshot() {
     const svg = svgRef.current; if (!svg) return;

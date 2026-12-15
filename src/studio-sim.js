@@ -158,7 +158,8 @@ function buildNetsFresh(st) {
       [w.a, w.b].forEach((ep) => {
         const inst2 = findInst(st, ep.inst);
         if (inst2 && isBreadboardSlug(inst2.slug)) {
-          const parsed = L.bbParseHole(ep.pin) || (L.bbLegacyPin(ep.pin) ? L.bbParseHole(L.bbLegacyPin(ep.pin)) : null);
+          const bbRows = L.bbSizeFor(inst2.slug).rows;
+          const parsed = L.bbParseHole(ep.pin, bbRows) || (L.bbLegacyPin(ep.pin) ? L.bbParseHole(L.bbLegacyPin(ep.pin), bbRows) : null);
           if (parsed) { ensure(ep.inst + ':@' + parsed.strip); parent.set(find(ep.inst + ':' + ep.pin), find(ep.inst + ':@' + parsed.strip)); }
         }
       });
