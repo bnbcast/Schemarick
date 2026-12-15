@@ -348,8 +348,12 @@ t('studio-sim CK-WARN: duplicate declarations/functions warn but sketch still ru
   assert.equal(st.sketchStopped, false, 'sketch keeps running despite duplicate check findings');
   assert.equal(SIM.voltsOf(st, 'uno', 'D9'), 5, 'loop() drives D9 HIGH in first segment');
   const warns = st._runner && st._runner.warnings ? st._runner.warnings() : [];
-  assert.ok(warns.length >= 2, 'duplicate decl/func warnings collected, got ' + warns.length);
-  assert.ok(warns.some((w) => /LED/.test(w.message)), 'duplicate LED declaration warned: ' + JSON.stringify(warns));
+  assert.equal(warns.length, 0, 'byte-identical re-pasted blocks are benign (no duplicate warnings): ' + JSON.stringify(warns));
+  const SK2 = require('./src/sketch.js');
+  const diffCode = 'const int LED = 9;\nvoid setup() { pinMode(LED, OUTPUT); }\nvoid loop() { digitalWrite(LED, HIGH); delay(500); }\nconst int LED = 13;\nvoid loop() { digitalWrite(LED, LOW); delay(500); }\n';
+  const diffWarns = SK2.lint(diffCode);
+  assert.ok(diffWarns.some((i) => /Duplicate declaration of "LED"/.test(i.message)), 'differing duplicate declaration still warned: ' + JSON.stringify(diffWarns));
+  assert.ok(diffWarns.some((i) => /Duplicate function "loop"/.test(i.message)), 'differing duplicate loop() still warned');
   const SK = require('./src/sketch.js');
   let perr = null;
   try { SK.parse('int x = ;\nvoid loop() {}\n'); } catch (e) { perr = e; }

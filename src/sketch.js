@@ -11,6 +11,14 @@
   var TYPE_WORDS = { int: 1, float: 1, long: 1, short: 1, unsigned: 1, signed: 1, void: 1, bool: 1, boolean: 1, char: 1, byte: 1, const: 1, static: 1, volatile: 1, uint8_t: 1, uint16_t: 1, uint32_t: 1, int8_t: 1, int16_t: 1, int32_t: 1, size_t: 1, double: 1, String: 1, Servo: 1, Stepper: 1, LiquidCrystal: 1, LiquidCrystal_I2C: 1, Adafruit_SSD1306: 1, Adafruit_BME280: 1, Adafruit_BMP280: 1, Adafruit_MCP23017: 1, Adafruit_PWMServoDriver: 1, U8G2: 1, DHT: 1, SoftwareSerial: 1, OneWire: 1, DallasTemperature: 1, IRrecv: 1, IRsend: 1, MFRC522: 1, Adafruit_NeoPixel: 1, PubSubClient: 1, WiFiClient: 1, EthernetClient: 1, StaticJsonDocument: 1, DynamicJsonDocument: 1, JsonDocument: 1, decode_results: 1, CRGB: 1, HardwareSerial: 1, File: 1, IPAddress: 1, WiFiServer: 1, HTTPClient: 1, Adafruit_ST7735: 1, Adafruit_ILI9341: 1, Adafruit_ST7789_TFT: 1, Adafruit_ST7789: 1, TFT_eSPI: 1, TFT_GC9A01: 1, Adafruit_GC9A01: 1, TM1637Display: 1, LedControl: 1 };
   var TEMPLATE_NAMES = { StaticJsonDocument: 1, DynamicJsonDocument: 1, JsonDocument: 1 };
   function sketchError(line, msg, col, code) { var e = new Error(msg); e.line = line; e.col = col || 0; e.code = code || 'error'; e.sketch = true; return e; }
+  /* Structural AST equality ignoring source locations (line/col) — used to spot byte-identical
+     re-pasted declarations/functions, which are benign and must not warn. */
+  function stripLoc(n) {
+    if (Array.isArray(n)) return n.map(stripLoc);
+    if (n && typeof n === 'object') { var o = {}; for (var k in n) { if (k === 'line' || k === 'col') continue; o[k] = stripLoc(n[k]); } return o; }
+    return n;
+  }
+  function sameAst(a, b) { try { return JSON.stringify(stripLoc(a)) === JSON.stringify(stripLoc(b)); } catch (e) { return false; } }
 
   /* ---------------- Tokenizer ---------------- */
   function tokenize(src) {
@@ -946,7 +954,7 @@
     var seenFunc = {};
     prog.body.forEach(function (s) {
       if (s.kind === 'func') {
-        if (seenFunc[s.name]) add(s.line, 'Duplicate function "' + s.name + '" — the later definition replaces the earlier one.');
+        if (seenFunc[s.name] && !sameAst(funcs[s.name].body, s.body)) add(s.line, 'Duplicate function "' + s.name + '" — the later definition replaces the earlier one.');
         seenFunc[s.name] = 1;
         funcs[s.name] = s;
       }
@@ -957,7 +965,7 @@
       walk(s, { setup: isSetup, loopReach: isLoopFn });
       if (s.kind === 'decl') {
         s.decls.forEach(function (d) {
-          if (globalByName[d.name]) add(d.line, 'Duplicate declaration of "' + d.name + '" — the later value replaces the earlier one.');
+          if (globalByName[d.name] && !sameAst(globalByName[d.name].init, d.init)) add(d.line, 'Duplicate declaration of "' + d.name + '" — the later value replaces the earlier one.');
           var rec = { name: d.name, line: d.line, init: d.init };
           globalDecls.push(rec); globalByName[d.name] = rec;
           if (s.wordsRaw && s.wordsRaw.indexOf('const') !== -1) constGlobals[d.name] = 1;
@@ -1060,7 +1068,7 @@
             else if (!d.isArr && stmt.type && LIB_FACTORIES[stmt.type]) v = LIB_FACTORIES[stmt.type](api, []);
             else v = 0;
             v = d.isArr ? v : coerceVal(v, stmt.type);
-            if (env.vars.has(d.name)) warn(d.line, 'Duplicate declaration of "' + d.name + '" — the later value replaces the earlier one.');
+            if (env.vars.has(d.name)) { var prevVal, sameVal = false; try { prevVal = env.vars.get(d.name); sameVal = JSON.stringify(prevVal) === JSON.stringify(v); } catch (e) {} if (!sameVal) warn(d.line, 'Duplicate declaration of "' + d.name + '" — the later value replaces the earlier one.'); }
             env.declare(d.name, v, stmt.type, stmt.wordsRaw);
           });
           return null;
@@ -1502,7 +1510,7 @@
       Object.keys(libGlobals).forEach(function (k) { globals.declare(k, libGlobals[k]); });
       prog.body.forEach(function (s) {
         if (s.kind !== 'func') return;
-        if (funcs[s.name]) warn(s.line, 'Duplicate function "' + s.name + '" — the later definition replaces the earlier one.');
+        if (funcs[s.name]) { if (!sameAst(funcs[s.name].body, s.body)) warn(s.line, 'Duplicate function "' + s.name + '" — the later definition replaces the earlier one.'); }
         funcs[s.name] = s;
       });
       // execute top-level statements (globals init), function bodies stay unexecuted (BZ-8: never silently drop)

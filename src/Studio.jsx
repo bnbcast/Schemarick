@@ -1003,7 +1003,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     try { savedSketch = localStorage.getItem('schemarick:sketch:' + preset.id); } catch (e) {}
     resetProject(savedSketch || preset.code);
     st.codeTitle = 'main.ino — ' + preset.title + (savedSketch ? ' (saved)' : '');
-    setCodeTitle(st.codeTitle); setSketchErr(''); setSketchWarn(''); resetCodeHist();
+    setCodeTitle(st.codeTitle); setSketchErr(''); setSketchWarn(''); setLintIssues([]); resetCodeHist();
     setSelectedId(null);
     fitView(50, false);
     markLoaded();
@@ -4139,7 +4139,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         </form>
       )}
       <div className="sketch-editor sketch-editor-full">
-        <div className="sk-nums"><div className="sk-nums-inner" ref={numsInnerRef}>{Array.from({ length: codeLineCount }, (_, i) => <div key={i} className={bps.has(i + 1) ? 'bkpt' : undefined} title={'Line ' + (i + 1) + ' — click to toggle breakpoint'} onClick={() => toggleBreakpoint(i + 1)}>{i + 1}</div>)}</div></div>
+        <div className="sk-nums"><div className="sk-nums-inner" ref={numsInnerRef}>{Array.from({ length: codeLineCount }, (_, i) => { const ln = i + 1; const iss = lintIssues.filter((x) => x.line === ln); const errHere = sketchErr && (+((/^Line (\d+):/.exec(sketchErr) || [])[1]) === ln) ? sketchErr : ''; const tip = [...(errHere ? ['Error: ' + errHere.replace(/^Line \d+:\s*/, '')] : []), ...iss.map((x) => (x.kind === 'error' ? 'Error: ' : 'Warning: ') + x.message), 'Line ' + ln + ' — click to toggle breakpoint'].join('\n'); return <div key={i} className={bps.has(ln) ? 'bkpt' : undefined} title={tip} onClick={() => toggleBreakpoint(ln)}>{ln}</div>; })}</div></div>
         <div className="sk-wrap">
           <div className="sk-exec-band" ref={execBandRef} style={{ display: 'none' }} aria-hidden="true" />
           <pre ref={hlRef} className="sk-hl" aria-hidden="true"><code ref={hlCodeRef} dangerouslySetInnerHTML={{ __html: hlHTML }} /></pre>
@@ -4272,7 +4272,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           <span className="term-status mono">
             <span className="term-status-file">{codeTitle}</span>
             <span>Ln {caret.ln}, Col {caret.col}</span>
-            <button type="button" className="term-status-problems" onClick={() => setTermOpen(true)} title="Open terminal problems">{lintErrN} errors · {lintWarnN} warnings</button>
+            <button type="button" className="term-status-problems" onClick={() => setTermOpen(true)} title={lintIssues.length ? lintIssues.slice(0, 6).map((i) => (i.kind === 'error' ? 'Error' : 'Warning') + ' (line ' + i.line + '): ' + i.message).join('\n') + (lintIssues.length > 6 ? '\n… +' + (lintIssues.length - 6) + ' more in terminal' : '') : 'No problems — click to open terminal'}>{lintErrN} errors · {lintWarnN} warnings</button>
             <span className={'term-status-run' + (sketchRunning ? ' on' : '')}>{sketchRunning ? '● running' : '○ stopped'}</span>
           </span>
           {termOpen && <button type="button" className="term-clear" title="Clear terminal" onClick={() => setTermLines([])}>Clear</button>}
