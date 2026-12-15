@@ -376,6 +376,27 @@ t('studio-sim CK-LINT: static lint diagnostics (pinMode/delay/Serial/unknown/unu
   assert.equal(clean.filter((i) => i.kind === 'error').length, 0, 'clean sketch has no lint errors: ' + JSON.stringify(clean));
 });
 
+t('studio-sim CK-BP: breakpoint pauses runner, resume continues', () => {
+  const code = 'void setup() { pinMode(9, OUTPUT); }\nvoid loop() {\n  digitalWrite(9, HIGH); delay(500);\n  digitalWrite(9, LOW); delay(500);\n}\n';
+  const st = SIM.createState();
+  st.breakpoints = new Set([4]); // the digitalWrite(9, LOW) line
+  const uno = SIM.newInstance(st, 'arduino-uno', 40, 70, { mode: 'sketch', sketchSource: code }, 'uno', 0);
+  let bpHits = 0;
+  const hooks = { onBreakpoint: () => { bpHits++; } };
+  for (let i = 0; i < 30 && !st._bpPaused; i++) SIM.tick(st, true, hooks);
+  assert.ok(st._bpPaused, 'runner paused at breakpoint, hitLine=' + st._bpHitLine);
+  assert.equal(st._bpHitLine, 4);
+  assert.equal(bpHits, 1, 'onBreakpoint fired once');
+  const frozenAt = SIM.voltsOf(st, 'uno', 'D9');
+  for (let i = 0; i < 5; i++) SIM.tick(st, true, hooks);
+  assert.equal(SIM.voltsOf(st, 'uno', 'D9'), frozenAt, 'outputs frozen while paused at breakpoint');
+  assert.equal(bpHits, 1, 'no repeated breakpoint hits while paused');
+  st._bpPaused = false; st._bpSuppress = st._bpHitLine; // Studio resume path
+  let progressed = false;
+  for (let i = 0; i < 30 && !progressed; i++) { SIM.tick(st, true, hooks); if (!st._bpPaused) progressed = true; }
+  assert.ok(progressed, 'runner advances again after resume (suppress cleared once past the line)');
+});
+
 t('studio-sim CK6: Hall A3144 active-LOW south-pole drive (bare OUT + module DO/AO)', () => {
   const st = SIM.createState();
   const uno = SIM.newInstance(st, 'arduino-uno', 40, 70, { mode: 'blink' }, 'uno', 0);

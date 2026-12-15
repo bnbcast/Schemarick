@@ -1098,11 +1098,23 @@ function buildNetsFresh(st) {
               inst._sketchOut = {}; // new sketch: clear latched pin outputs (setup() re-writes them)
               st._runner = SK.createRunner(srcNow, sketchApi(st, inst, hooks));
               st._runner.compile(); st._runner.begin(); st._runnerSrc = srcNow; st._sketchErrShown = false;
+              st._bpPaused = false; st._bpSuppress = 0;
               st._sketchT0 = st.simMs;
               st._runner.tick(advance === false ? 0 : 100); // prime IS this tick's segment (BQ P1-10: no double-run)
               createdNow = true;
             }
-            if (!createdNow && st._runner) st._runner.tick(advance === false ? 0 : 100);
+            // Breakpoints: freeze the runner when its suspended line is breakpointed (Studio resumes via _bpPaused=false + _bpSuppress=hitLine)
+            if (!st._bpPaused && st.breakpoints && st.breakpoints.size && st._runner && st._runner.currentLine) {
+              const cl = st._runner.currentLine();
+              if (cl && st.breakpoints.has(cl) && st._bpSuppress !== cl) {
+                st._bpPaused = true; st._bpHitLine = cl;
+                if (hooks && hooks.onBreakpoint) hooks.onBreakpoint(cl);
+              }
+            }
+            if (!st._bpPaused) {
+              if (!createdNow && st._runner) st._runner.tick(advance === false ? 0 : 100);
+            }
+            if (st._bpSuppress && st._runner && st._runner.currentLine && st._runner.currentLine() !== st._bpSuppress) st._bpSuppress = 0;
             st._execLine = st._runner && st._runner.currentLine ? st._runner.currentLine() : 0; // execution trace: line suspended at this tick's delay boundary
             // Latch sketch pin outputs: a setup()-only digitalWrite(HIGH) must hold its level on
             // later ticks (sketch is suspended in delay() and doesn't re-write). Fresh writes this

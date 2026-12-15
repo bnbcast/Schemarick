@@ -388,6 +388,14 @@ svg.cam-moving .comp-body{filter:none!important} /* SVG filters re-rasterize eve
 .warn-bar.danger::before{content:'☠'}
 .sketch-err-slot{min-height:35px;margin-bottom:8px} /* reserved slot: error/warning mount-unmount must not shift the editor (DOM flicker fix) */
 .sk-goto{display:flex;align-items:center;gap:7px;padding:4px 8px;font-size:11.5px;color:var(--text-2,#8E8E93);border-bottom:1px solid var(--border,rgba(128,128,128,.25));flex:none}
+.sk-ac{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:4px 8px;font-size:11.5px;color:var(--text-2,#8E8E93);border-bottom:1px solid var(--border,rgba(128,128,128,.25));flex:none}
+.sk-ac-label{font-weight:700}
+.sk-ac-item{background:rgba(128,128,128,.14);border:1px solid rgba(128,128,128,.3);color:inherit;border-radius:5px;padding:1px 8px;font:inherit;cursor:pointer}
+.sk-ac-item.on{background:#0A84FF;border-color:#0A84FF;color:#fff;font-weight:700}
+.sk-ac-hint{opacity:.6;margin-left:auto}
+.sk-find{display:flex;align-items:center;gap:7px;padding:4px 8px;font-size:11.5px;border-bottom:1px solid var(--border,rgba(128,128,128,.25));flex:none}
+.sk-find-input{flex:1;min-width:70px;background:var(--bg-1,#17181C);border:1px solid var(--border-strong,rgba(128,128,128,.4));color:inherit;border-radius:5px;padding:2px 7px;font-size:12px;outline:none}
+.sk-find-input:focus{border-color:#0A84FF}
 .sk-goto-input{width:90px;background:var(--bg-1,#17181C);border:1px solid var(--border-strong,rgba(128,128,128,.4));color:inherit;border-radius:5px;padding:2px 7px;font-size:12px;outline:none}
 .sk-goto-input:focus{border-color:#0A84FF}
 .term-status{display:inline-flex;align-items:center;gap:12px;font-size:11px;color:#8A94A6;min-width:0;order:2;flex-basis:100%;white-space:nowrap;border-top:1px solid rgba(255,255,255,.07);padding-top:3px}
@@ -517,6 +525,9 @@ svg.cam-moving .comp-body{filter:none!important} /* SVG filters re-rasterize eve
 .sk-nums div.sk-exec{background:#FF9F0A;color:#201400;font-weight:700;border-radius:4px} /* sketch suspended on this line */
 .sk-nums div.sk-err{background:#FF3B30;color:#fff;font-weight:700;border-radius:4px} /* error banner points here */
 .sk-nums div.sk-warn{background:#FF9F0A;color:#201400;font-weight:700;border-radius:4px} /* lint warning on this line */
+.sk-nums>div{cursor:pointer}
+.sk-nums div.bkpt{color:#FF453A;font-weight:800}
+.sk-nums div.bkpt::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#FF453A;margin-right:4px;vertical-align:1px;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
 .sk-exec-band{position:absolute;left:0;right:0;height:19px;background:rgba(255,159,10,.16);border-left:3px solid #FF9F0A;pointer-events:none;z-index:0;will-change:transform}
 .sk-wrap{position:relative;flex:1;overflow:hidden;min-width:0}
 .sk-hl{position:absolute;inset:0;margin:0;overflow:hidden;pointer-events:none;color:var(--text-1);font-family:var(--mono);font-size:12.5px;line-height:19px;padding:0;white-space:pre}

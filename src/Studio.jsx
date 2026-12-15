@@ -297,7 +297,7 @@ function defaultPresetWireColor(pinA, pinB, idx) {
 
 export default function Studio({ presetId, addSlug, shareState, tutor, concept, onToast }) {
   const S = useRef({
-    instances: [], wires: [], selected: null, selIds: new Set(), selWire: null, pendingPin: null, pendingWaypoints: [], pendingFree: null, // selIds = multi-selection set (selected mirrors it when size===1); pendingFree = {wi,end} loose wire end awaiting a pin click
+    instances: [], wires: [], selected: null, selIds: new Set(), selWire: null, pendingPin: null, pendingWaypoints: [], pendingFree: null, breakpoints: new Set(), // selIds = multi-selection set (selected mirrors it when size===1); pendingFree = {wi,end} loose wire end awaiting a pin click; breakpoints = main-file line numbers
     running: false, simMs: 0, serial: [], plot: [], counter: 0, autoscroll: true,
     timer: null, code: '', codeTitle: '', warnings: [], presetId: '', short: false, files: {}, activeFile: 'main.ino', mainFile: 'main.ino',
     nets: null, _topoVer: 0, _netsVer: -1, mouseXY: null, cam: { x: 0, y: 0, k: 1 }, snap: true, toolMode: 'select'
@@ -437,10 +437,35 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [sketchErr, setSketchErr] = useState('');
   const [sketchWarn, setSketchWarn] = useState(''); // non-blocking code-check findings (duplicates etc.) — sketch still runs
   const [termLines, setTermLines] = useState([]); // IDE-style terminal/build log (append-only; click a line to jump)
-  const [caret, setCaret] = useState({ ln: 1, col: 1 }); // editor status bar Ln/Col
+  const [caret, setCaret] = useState({ ln: 1, col: 1, off: 0 }); // editor status bar Ln/Col (+caret offset for completion)
   const [gotoOpen, setGotoOpen] = useState(false); // Ctrl+G go-to-line bar
   const [gotoVal, setGotoVal] = useState('');
-  function updCaret(ta) { if (!ta) return; const upto = ta.value.slice(0, ta.selectionStart); const ls = upto.split('\n'); setCaret({ ln: ls.length, col: ls[ls.length - 1].length + 1 }); }
+  const [bps, setBps] = useState(() => new Set()); // mirror of S.current.breakpoints for gutter rendering
+  const [bpPausedUi, setBpPausedUi] = useState(false);
+  const [compIdx, setCompIdx] = useState(0);
+  const [compDismissWord, setCompDismissWord] = useState('');
+  const [frOpen, setFrOpen] = useState(false); // Ctrl+H find & replace bar
+  const [frFind, setFrFind] = useState('');
+  const [frRepl, setFrRepl] = useState('');
+  function updCaret(ta) { if (!ta) return; const upto = ta.value.slice(0, ta.selectionStart); const ls = upto.split('\n'); setCaret({ ln: ls.length, col: ls[ls.length - 1].length + 1, off: ta.selectionStart }); }
+  function toggleBreakpoint(line) {
+    const st = S.current;
+    const main = st.mainFile || 'main.ino';
+    if ((st.activeFile || main) !== main) { onToast('Breakpoints are set on the main sketch file (' + main + ').'); return; }
+    if (!st.breakpoints) st.breakpoints = new Set();
+    if (st.breakpoints.has(line)) st.breakpoints.delete(line); else st.breakpoints.add(line);
+    setBps(new Set(st.breakpoints));
+    onToast(st.breakpoints.has(line) ? 'Breakpoint set at line ' + line + '.' : 'Breakpoint removed from line ' + line + '.');
+  }
+  function resumeBreakpoint() {
+    const st = S.current;
+    if (!st._bpPaused) return;
+    st._bpPaused = false;
+    st._bpSuppress = st._bpHitLine || 0;
+    setBpPausedUi(false);
+    termLog('info', '▶ Resumed from breakpoint.');
+    if (!st.running) startSim(); else tick(true);
+  }
   /* IDE-style diagnostic frame: original source line + caret under the offending column. */
   function sketchFrame(srcText, line, col) {
     if (!line) return '';
@@ -472,9 +497,10 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const cmd = msg.trim().toLowerCase();
     termLog('in', '> ' + msg);
     if (cmd === 'clear') { setTermLines([]); setTermDraft(''); return; }
+    if ((cmd === 'continue' || cmd === 'c') && S.current._bpPaused) { resumeBreakpoint(); setTermDraft(''); return; }
     if (cmd === 'help') {
       termLog('info', 'Terminal input goes to your sketch via Serial.read()/available() (same queue as the Serial tab send box).');
-      termLog('info', 'Commands: clear — wipe terminal · help — this text. ArrowUp/Down recalls sent lines.');
+      termLog('info', 'Commands: clear — wipe terminal · continue — resume from a breakpoint · help — this text. ArrowUp/Down recalls sent lines. Click gutter numbers to toggle breakpoints.');
       setTermDraft('');
       return;
     }
@@ -1297,6 +1323,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     onToast(codeWarns.length ? 'Sketch running with ' + codeWarns.length + ' warning(s) — see the Code tab. · ⌘↵ recompiles.' : 'Sketch running on ' + ctrl.k + ' · ⌘↵ recompiles.');
   }
   function stopSketch() { // terminal stop line emitted by the paintDynamic watcher (covers manual + auto stops)
+    S.current._bpPaused = false; setBpPausedUi(false);
     S.current._runner = null; S.current._runnerSrc = undefined; S.current._serBuf = ''; S.current._serialIn = ''; S.current.sketchStopped = true; setExecDom(0);
     tick(false); setBump((b) => b + 1);
     onToast('Sketch stopped.');
@@ -1323,6 +1350,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         }
       },
       onExecLine: (line) => setExecDom(line || 0),
+      onBreakpoint: (line) => { setBpPausedUi(true); termLog('info', '■ Breakpoint hit at line ' + line + ' — press Resume (top bar) or type continue in the terminal.'); },
       onSketchError: (m) => { setSketchErr(m); onToast('Sketch error — see the Code tab.'); }, // terminal line written by the paintDynamic watcher (single source, deduped)
       evaluateTutor: () => { try { evaluateTutor(); } catch (e) {} }
     };
@@ -4002,6 +4030,28 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     </div>
   );
 
+  const userSymbols = useMemo(() => {
+    const out = new Set();
+    let m;
+    const reF = /(?:^|\n)\s*(?:void|int|float|double|bool|char|byte|long|String|uint8_t|uint16_t|uint32_t|size_t|auto|boolean)\s+([A-Za-z_]\w*)\s*\(/g;
+    while ((m = reF.exec(code))) out.add(m[1]);
+    const reV = /(?:^|\n)\s*(?:const\s+)?(?:int|float|double|bool|char|byte|long|String|uint8_t|uint16_t|uint32_t|size_t|boolean)\s+([A-Za-z_]\w*)/g;
+    while ((m = reV.exec(code))) out.add(m[1]);
+    S.current.instances.forEach((i) => out.add(i.k));
+    return [...out];
+  }, [code, bump]);
+  const acWord = (() => { const m = code.slice(0, caret.off || 0).match(/([A-Za-z_]\w*)$/); return m ? m[1] : ''; })();
+  const AC_POOL = ['void', 'int', 'float', 'double', 'bool', 'boolean', 'char', 'byte', 'long', 'void', 'const', 'static', 'unsigned', 'if', 'else', 'for', 'while', 'do', 'switch', 'case', 'break', 'continue', 'return', 'sizeof', 'true', 'false', 'HIGH', 'LOW', 'INPUT', 'OUTPUT', 'INPUT_PULLUP', 'pinMode', 'digitalWrite', 'digitalRead', 'analogWrite', 'analogRead', 'delay', 'delayMicroseconds', 'millis', 'micros', 'map', 'constrain', 'min', 'max', 'abs', 'sq', 'sqrt', 'pow', 'tone', 'noTone', 'pulseIn', 'shiftIn', 'shiftOut', 'Serial', 'String', 'print', 'println', 'begin', 'read', 'write', 'available', 'setup', 'loop', ...(SK.LIBRARY_NAMES || [])];
+  const compList = (acWord.length >= 2 && acWord !== compDismissWord && !gotoOpen && !frOpen)
+    ? [...new Set([...userSymbols, ...AC_POOL].filter((x) => x.toLowerCase().startsWith(acWord.toLowerCase()) && x !== acWord))]
+        .sort((a, b) => ((userSymbols.includes(a) ? 0 : 1) - (userSymbols.includes(b) ? 0 : 1)) || a.length - b.length || a.localeCompare(b)).slice(0, 8)
+    : [];
+  const compSel = Math.min(compIdx, Math.max(0, compList.length - 1));
+  function acceptComp(name) {
+    const off = caret.off || 0;
+    const start = off - acWord.length;
+    commitCode(code.slice(0, start) + name + code.slice(off), start + name.length, start + name.length);
+  }
   const sketchRunning = !!(S.current.running && !S.current.sketchStopped);
   const liveLintErr = lintIssues.find((i) => i.kind === 'error') || null;
   const lintErrN = lintIssues.filter((i) => i.kind === 'error').length + (sketchErr && !liveLintErr ? 1 : 0);
@@ -4057,6 +4107,21 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           : liveLintErr ? <div className="warn-bar show" style={{ borderRadius: 8 }} role="alert"><Icon name="alert" size={14} /> {'Line ' + liveLintErr.line + ': ' + liveLintErr.message}</div>
           : sketchWarn ? <div className="warn-bar show stress" style={{ borderRadius: 8 }} role="status"><Icon name="alert" size={14} /> {sketchWarn}</div> : null}
       </div>
+      {compList.length > 0 && (
+        <div className="sk-ac mono" role="listbox" aria-label="Code completions">
+          <span className="sk-ac-label">Complete:</span>
+          {compList.map((c, i) => <button type="button" key={c} role="option" aria-selected={i === compSel} className={'sk-ac-item' + (i === compSel ? ' on' : '')} onMouseDown={(e) => { e.preventDefault(); acceptComp(c); }}>{c}</button>)}
+          <span className="sk-ac-hint">Tab accepts · ↑↓ choose · Esc dismiss</span>
+        </div>
+      )}
+      {frOpen && (
+        <form className="sk-find mono" onSubmit={(e) => { e.preventDefault(); if (!frFind) return; const parts = code.split(frFind); const n = parts.length - 1; if (!n) { onToast('Not found: ' + frFind); return; } commitCode(parts.join(frRepl), 0, 0); onToast('Replaced ' + n + ' occurrence' + (n === 1 ? '' : 's') + '.'); }}>
+          <input className="sk-find-input" type="text" placeholder="Find" aria-label="Find text" autoFocus value={frFind} onChange={(e) => setFrFind(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') { setFrOpen(false); if (taRef.current) taRef.current.focus(); } }} />
+          <input className="sk-find-input" type="text" placeholder="Replace with" aria-label="Replace with" value={frRepl} onChange={(e) => setFrRepl(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') { setFrOpen(false); if (taRef.current) taRef.current.focus(); } }} />
+          <button type="submit" className="btn btn-sm btn-green">Replace All{frFind ? ' (' + Math.max(0, code.split(frFind).length - 1) + ')' : ''}</button>
+          <button type="button" className="btn btn-sm" onClick={() => { setFrOpen(false); if (taRef.current) taRef.current.focus(); }}>✕</button>
+        </form>
+      )}
       {gotoOpen && (
         <form className="sk-goto mono" onSubmit={(e) => { e.preventDefault(); const n = Math.max(1, Math.min(codeLineCount, parseInt(gotoVal, 10) || 1)); setGotoOpen(false); gotoTermLine(n); }}>
           <label htmlFor="sk-goto-input">Go to line:</label>
@@ -4067,7 +4132,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         </form>
       )}
       <div className="sketch-editor sketch-editor-full">
-        <div className="sk-nums" aria-hidden="true"><div className="sk-nums-inner" ref={numsInnerRef}>{Array.from({ length: codeLineCount }, (_, i) => <div key={i}>{i + 1}</div>)}</div></div>
+        <div className="sk-nums"><div className="sk-nums-inner" ref={numsInnerRef}>{Array.from({ length: codeLineCount }, (_, i) => <div key={i} className={bps.has(i + 1) ? 'bkpt' : undefined} title={'Line ' + (i + 1) + ' — click to toggle breakpoint'} onClick={() => toggleBreakpoint(i + 1)}>{i + 1}</div>)}</div></div>
         <div className="sk-wrap">
           <div className="sk-exec-band" ref={execBandRef} style={{ display: 'none' }} aria-hidden="true" />
           <pre ref={hlRef} className="sk-hl" aria-hidden="true"><code ref={hlCodeRef} dangerouslySetInnerHTML={{ __html: hlHTML }} /></pre>
@@ -4094,8 +4159,36 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             onKeyDown={(e) => {
               if (e.nativeEvent.isComposing || e.keyCode === 229 || composingRef.current) return;
               const t = e.currentTarget, v = t.value, s = t.selectionStart, en = t.selectionEnd;
-              if (e.key === 'Tab') { e.preventDefault(); commitCode(v.slice(0, s) + '  ' + v.slice(en), s + 2, s + 2); return; } // Tab indents (IDE), doesn't move focus
               const mod = e.metaKey || e.ctrlKey;
+              if (e.key === 'Escape' && compList.length) { e.preventDefault(); e.stopPropagation(); setCompDismissWord(acWord); return; }
+              if (compList.length && e.key === 'ArrowDown') { e.preventDefault(); setCompIdx((i) => (i + 1) % compList.length); return; }
+              if (compList.length && e.key === 'ArrowUp') { e.preventDefault(); setCompIdx((i) => (i - 1 + compList.length) % compList.length); return; }
+              if (e.key === 'Tab') {
+                e.preventDefault();
+                if (compList.length) { acceptComp(compList[compSel]); return; } // Tab accepts completion first, else indents
+                const ls = v.lastIndexOf('\n', Math.max(0, s - 1)) + 1;
+                let endPos = en; if (endPos > s && v[endPos - 1] === '\n') endPos--;
+                let le = v.indexOf('\n', endPos); if (le < 0) le = v.length;
+                const block = v.slice(ls, le);
+                if (block.indexOf('\n') === -1 && !e.shiftKey) { commitCode(v.slice(0, s) + '  ' + v.slice(en), s + 2, s + 2); return; }
+                const linesArr = block.split('\n');
+                let dFirst = 0, dTot = 0;
+                const newLines = linesArr.map((ln, li) => {
+                  if (e.shiftKey) { const rem = ln.startsWith('  ') ? 2 : (ln.startsWith(' ') || ln.startsWith('\t')) ? 1 : 0; if (li === 0) dFirst = -rem; dTot -= rem; return ln.slice(rem); }
+                  dTot += 2; if (li === 0) dFirst = 2; return '  ' + ln;
+                });
+                commitCode(v.slice(0, ls) + newLines.join('\n') + v.slice(le), Math.max(ls, s + dFirst), en + dTot);
+                return;
+              }
+              if (mod && !e.altKey && e.key.toLowerCase() === 'd' && !e.shiftKey) { // Ctrl+D: duplicate touched line(s) below
+                e.preventDefault();
+                const ls = v.lastIndexOf('\n', Math.max(0, s - 1)) + 1;
+                let endPos = en; if (endPos > s && v[endPos - 1] === '\n') endPos--;
+                let le = v.indexOf('\n', endPos); if (le < 0) le = v.length;
+                commitCode(v.slice(0, le) + '\n' + v.slice(ls, le) + v.slice(le), s, en);
+                return;
+              }
+              if (mod && !e.altKey && e.key.toLowerCase() === 'h') { e.preventDefault(); setFrOpen(true); return; } // Ctrl+H: find & replace
               if (mod && !e.altKey && e.key.toLowerCase() === 'z') {
                 e.preventDefault();
                 const h = codeHistRef.current;
@@ -4415,9 +4508,11 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             if (runningUi) { stopSim(); onToast('Paused at ' + (S.current.simMs / 1000).toFixed(1) + ' s'); }
             else { startSim(); onToast('Simulation running'); }
           }}><Icon name={runningUi ? 'pause' : 'play'} size={12} /> {runningUi ? 'Pause' : 'Run'}</button>
-          {sketchRunning
-            ? <button type="button" className="btn btn-sm btn-danger" onClick={stopSketch} title="Stop sketch"><Icon name="stop" size={12} /> Stop Sketch</button>
-            : <button type="button" className="btn btn-sm btn-green" onClick={compileAndRunSketch} title="Check code, then run sketch"><Icon name="play" size={12} /> Sketch</button>}
+          {bpPausedUi
+            ? <button type="button" className="btn btn-sm btn-green" onClick={resumeBreakpoint} title="Resume from breakpoint"><Icon name="play" size={12} /> Resume</button>
+            : sketchRunning
+              ? <button type="button" className="btn btn-sm btn-danger" onClick={stopSketch} title="Stop sketch"><Icon name="stop" size={12} /> Stop Sketch</button>
+              : <button type="button" className="btn btn-sm btn-green" onClick={compileAndRunSketch} title="Check code, then run sketch"><Icon name="play" size={12} /> Sketch</button>}
           <button className="btn btn-sm" title="Advance one simulation tick" onClick={() => { tick(true); setBump((b) => b + 1); }}><Icon name="step" size={13} /> Step</button>
           <button className="btn btn-sm mono" title="Cycle simulation speed (0.5× / 1× / 2×)" aria-label={'Simulation speed ' + simSpeed + '× — activate to cycle 0.5×, 1×, 2×'} onClick={cycleSimSpeed}>{simSpeed}×</button>
           <span className={'stb-clock' + (runningUi ? ' live' : '')}><span ref={clockRef}>0.0 s</span><span className="clock-short" ref={clockShortRef}> · SHORT</span></span>
