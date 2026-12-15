@@ -447,6 +447,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [frOpen, setFrOpen] = useState(false); // Ctrl+H find & replace bar
   const [frFind, setFrFind] = useState('');
   const [frRepl, setFrRepl] = useState('');
+  const [helperHiddenState, setHelperHiddenState] = useState(() => { try { return localStorage.getItem('schemarick:helper-hidden') === '1'; } catch (e) { return false; } }); // ✕ dismisses the Helper panel (persisted; reopen from code toolbar)
+  const [wiringTipOpen, setWiringTipOpen] = useState(false);
+  function setHelperHidden(v) { setHelperHiddenState(v); try { localStorage.setItem('schemarick:helper-hidden', v ? '1' : '0'); } catch (e) {} }
   function updCaret(ta) { if (!ta) return; const upto = ta.value.slice(0, ta.selectionStart); const ls = upto.split('\n'); setCaret({ ln: ls.length, col: ls[ls.length - 1].length + 1, off: ta.selectionStart }); }
   function toggleBreakpoint(line) {
     const st = S.current;
@@ -3752,8 +3755,46 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   }
   function exportSvgSnapshot() {
     const svg = svgRef.current; if (!svg) return;
+    const st2 = S.current;
     const clone = svg.cloneNode(true);
+    /* Inline computed paint styles (wave240): the live canvas is styled by styles.css classes
+       + CSS variables, none of which exist in a standalone file — a raw clone exports with
+       default-black strokes/fills (blacked-out wire casing/text). Copy computed paint props
+       onto every cloned node; the trees are parallel until nodes are removed below. */
+    const PAINT = [['fill', 'fill'], ['fillOpacity', 'fill-opacity'], ['stroke', 'stroke'], ['strokeOpacity', 'stroke-opacity'], ['strokeWidth', 'stroke-width'], ['strokeDasharray', 'stroke-dasharray'], ['strokeLinecap', 'stroke-linecap'], ['strokeLinejoin', 'stroke-linejoin'], ['strokeMiterlimit', 'stroke-miterlimit'], ['opacity', 'opacity'], ['fontFamily', 'font-family'], ['fontSize', 'font-size'], ['fontWeight', 'font-weight'], ['letterSpacing', 'letter-spacing'], ['textAnchor', 'text-anchor'], ['stopColor', 'stop-color'], ['stopOpacity', 'stop-opacity'], ['color', 'color'], ['visibility', 'visibility']];
+    const srcEls = svg.querySelectorAll('*'), dstEls = clone.querySelectorAll('*');
+    for (let i = 0; i < srcEls.length && i < dstEls.length; i++) {
+      const cs = getComputedStyle(srcEls[i]);
+      let sty = '';
+      PAINT.forEach(([camel, kebab]) => { const v = cs[camel]; if (v) sty += kebab + ':' + v + ';'; });
+      if (sty) dstEls[i].setAttribute('style', sty);
+    }
+    /* Strip interactive-only layers + the pending-wire preview (not part of the circuit). */
+    ['wires-hit-layer', 'wire-ui-layer', 'sel-rect-layer'].forEach((id) => { const el2 = clone.querySelector('#' + id); if (el2) el2.remove(); });
+    clone.querySelectorAll('.wire-pending').forEach((el2) => el2.remove());
+    /* Content bbox in world coords; the live pan/zoom transform is dropped, so frame the parts. */
+    let minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+    st2.instances.forEach((inst) => { const d = effDims(inst); minX = Math.min(minX, inst.x); minY = Math.min(minY, inst.y); maxX = Math.max(maxX, inst.x + d.w); maxY = Math.max(maxY, inst.y + d.h); });
+    (st2.wires || []).forEach((w) => { (w.waypoints || []).forEach((pt) => { if (pt) { minX = Math.min(minX, pt[0]); minY = Math.min(minY, pt[1]); maxX = Math.max(maxX, pt[0]); maxY = Math.max(maxY, pt[1]); } }); [w.a, w.b].forEach((ep) => { if (ep && ep.x != null) { minX = Math.min(minX, ep.x); minY = Math.min(minY, ep.y); maxX = Math.max(maxX, ep.x); maxY = Math.max(maxY, ep.y); } }); });
+    const hasContent = maxX > minX && maxY > minY;
+    const pad = 40;
+    const bx = hasContent ? minX - pad : 0, by = hasContent ? minY - pad : 0;
+    const bw = hasContent ? (maxX - minX) + pad * 2 : 980, bh = hasContent ? (maxY - minY) + pad * 2 : 620;
+    const world = clone.querySelector('#cam-world');
+    if (world) {
+      world.removeAttribute('transform'); /* drop live camera pan/zoom */
+      const gridRect = world.querySelector(':scope > rect');
+      if (gridRect) { gridRect.setAttribute('x', bx); gridRect.setAttribute('y', by); gridRect.setAttribute('width', bw); gridRect.setAttribute('height', bh); }
+      const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      const scs = getComputedStyle(svg).backgroundColor;
+      bg.setAttribute('fill', scs && scs !== 'rgba(0, 0, 0, 0)' && scs !== 'transparent' ? scs : '#17181C');
+      bg.setAttribute('x', bx); bg.setAttribute('y', by); bg.setAttribute('width', bw); bg.setAttribute('height', bh);
+      world.insertBefore(bg, world.firstChild);
+    }
     clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    clone.setAttribute('viewBox', bx + ' ' + by + ' ' + bw + ' ' + bh);
+    clone.setAttribute('width', Math.round(bw)); clone.setAttribute('height', Math.round(bh));
+    clone.removeAttribute('id'); clone.removeAttribute('class'); clone.removeAttribute('tabindex');
     download('schemarick-circuit.svg', new XMLSerializer().serializeToString(clone), 'image/svg+xml');
     onToast('Exported SVG snapshot.');
   }
@@ -4057,7 +4098,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const start = off - acWord.length;
     commitCode(code.slice(0, start) + name + code.slice(off), start + name.length, start + name.length);
   }
-  /* ---- Built-in helper (offline, no API): plain-language lint explanations + one-click fixes ---- */
+  /* ---- Built-in helper: plain-language lint explanations + one-click fixes ---- */
   function explainIssue(iss) {
     const m = iss.message || '';
     let mm;
@@ -4218,6 +4259,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           });
           e.target.value = '';
         }} /></label>
+        {helperHiddenState && <button type="button" className="btn btn-sm code-tb-btn" title="Show helper panel" onClick={() => setHelperHidden(false)}>💡 Helper</button>}
       </div>
       <div className="sk-file-tabs" ref={skTabsRef} role="tablist" aria-label="Sketch files">
         {Object.keys(projectFiles()).sort((a, b) => (a === (S.current.mainFile || 'main.ino') ? -1 : b === (S.current.mainFile || 'main.ino') ? 1 : a.localeCompare(b))).map((name) => (
@@ -4234,14 +4276,14 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         ))}
         <button type="button" className="sk-file-new" title="New project file — reference it with #include &quot;pins.h&quot;" onClick={() => { setNewFileName('pins.h'); setNewFileErr(''); setNewFileOpen(true); }}>+ File</button>
       </div>
-      <div className="sketch-err-slot" aria-live="polite">
+      <div className={'sketch-err-slot' + (sketchErr || liveLintErr || sketchWarn ? '' : ' empty')} aria-live="polite">
         {sketchErr ? <div className="warn-bar show" style={{ borderRadius: 8 }} role="alert"><Icon name="alert" size={14} /> {sketchErr}</div>
           : liveLintErr ? <div className="warn-bar show" style={{ borderRadius: 8 }} role="alert"><Icon name="alert" size={14} /> {'Line ' + liveLintErr.line + ': ' + liveLintErr.message}</div>
           : sketchWarn ? <div className="warn-bar show stress" style={{ borderRadius: 8 }} role="status"><Icon name="alert" size={14} /> {sketchWarn}</div> : null}
       </div>
-      {(lintIssues.length > 0 || ledSug || selInst) && (
+      {(!helperHiddenState && (lintIssues.length > 0 || ledSug || selInst)) && (
         <div className="helper-panel" aria-label="Built-in helper — plain-language explanations and one-click fixes">
-          <div className="helper-head"><span className="helper-title">💡 Helper</span></div>
+          <div className="helper-head"><span className="helper-title">💡 Helper</span><button type="button" className="helper-close" onClick={() => setHelperHidden(true)} aria-label="Hide helper panel" title="Hide helper — reopen anytime from the code toolbar">✕</button></div>
           <div className="helper-body">
             {lintIssues.slice(0, 6).map((iss, ii) => { const ex = explainIssue(iss); return (
               <div key={ii} className={'helper-issue ' + (iss.kind === 'error' ? 'err' : 'warn')}>
@@ -4268,8 +4310,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 <span className="helper-ctx-links">
                   <a href={BASE_NOSLASH + '/c/' + selInst.slug} target="_blank" rel="noopener noreferrer" title="Full encyclopedia page — pinout, specs, wiring">Article ↗</a>
                   {selDef.c.datasheet && selDef.c.datasheet.url && <a href={selDef.c.datasheet.url} target="_blank" rel="noopener noreferrer" title="Catalog datasheet link for this part">{selDef.c.datasheet.label || 'Datasheet'} ↗</a>}
-                  {selDef.c.wiringNote && <span className="helper-tip" title={selDef.c.wiringNote}>Wiring tip ⓘ</span>}
+                  {selDef.c.wiringNote && <button type="button" className="helper-tip-btn" aria-expanded={wiringTipOpen} onClick={() => setWiringTipOpen((o) => !o)}>Wiring tip ⓘ</button>}
                 </span>
+                {selDef.c.wiringNote && wiringTipOpen && <div className="helper-tip-note" role="note"><b>Wiring:</b> {selDef.c.wiringNote}</div>}
               </div>
             )}
           </div>
