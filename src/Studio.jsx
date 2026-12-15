@@ -4139,6 +4139,55 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const selCtxLead = selInst && selDef ? String((selDef.c && selDef.c.lead) || '').replace(/\*\*|__/g, '').replace(/`/g, '').trim() : '';
   const lintErrN = lintIssues.filter((i) => i.kind === 'error').length + (sketchErr && !liveLintErr ? 1 : 0);
   const lintWarnN = lintIssues.filter((i) => i.kind !== 'error').length;
+  /* Projects modal lives at top level (wave239): it must mount from any tab/pane state,
+     not only inside codeBody (rightOpen && rightTab === 'code'). */
+  const projectsModal = projectsOpen ? (
+        <div className="lib-view-overlay" onClick={() => setProjectsOpen(false)}>
+          <div className="nf-card proj-card" role="dialog" aria-modal="true" aria-label="Saved projects" onClick={(e) => e.stopPropagation()}>
+            <div className="lib-view-head">
+              <div><div className="lib-view-title">Projects (this browser)</div><div className="lib-view-sub">Saved locally — no account, no server. Export JSON or copy a share code to send a circuit anywhere; anyone can load it from the link/code.</div></div>
+              <button type="button" className="btn btn-sm" onClick={() => setProjectsOpen(false)}>Close</button>
+            </div>
+            <div className="nf-body">
+              <label htmlFor="proj-name">Save current circuit</label>
+              <div className="proj-save-row">
+                <input id="proj-name" className="txt-in nf-input" type="text" placeholder="e.g. Blink + DHT22 logger" value={projName} maxLength={60}
+                  onChange={(e) => setProjName(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (saveNamedProject(projName)) setProjName(''); } }} />
+                <button type="button" className="btn btn-sm btn-primary" onClick={() => { if (saveNamedProject(projName)) setProjName(''); }}>Save</button>
+              </div>
+              {projects.length === 0 && <div className="small muted">No saved projects yet — your work also autosaves locally as you edit.</div>}
+              <div className="proj-list">
+                {projects.map((pr) => (
+                  <div key={pr.id} className="proj-row">
+                    {projRename === pr.id ? (
+                      <span className="proj-rename"><input className="txt-in nf-input" value={projRenameText} maxLength={60} autoFocus onChange={(e) => setProjRenameText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') renameProject(pr.id, projRenameText); if (e.key === 'Escape') setProjRename(null); }} /><button type="button" className="btn btn-sm btn-primary" onClick={() => renameProject(pr.id, projRenameText)}>Save</button><button type="button" className="btn btn-sm" onClick={() => setProjRename(null)}>Cancel</button></span>
+                    ) : (
+                      <><span className="proj-name" title={pr.name}>{pr.name}<span className="small muted"> · {new Date(pr.ts).toLocaleDateString()} · {pr.count} parts</span></span>
+                      <span className="proj-actions">
+                        <button type="button" className="btn btn-sm" onClick={() => openProject(pr)}>Open</button>
+                        <button type="button" className="btn btn-sm" onClick={() => { setProjRename(pr.id); setProjRenameText(pr.name); }}>Rename</button>
+                        <button type="button" className="btn btn-sm" onClick={() => duplicateProject(pr)}>Duplicate</button>
+                        <button type="button" className="btn btn-sm" onClick={() => exportProject(pr)}>JSON</button>
+                        <button type="button" className="btn btn-sm" onClick={() => copyProjectCode(pr)}>Code</button>
+                        <button type="button" className={'btn btn-sm' + (projArmDelete === pr.id ? ' btn-danger' : '')} onClick={() => deleteProject(pr)}>{projArmDelete === pr.id ? 'Confirm?' : 'Delete'}</button>
+                      </span></>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <label htmlFor="proj-code">Import from share code</label>
+              <textarea id="proj-code" className="txt-in mono proj-code-in" rows={3} placeholder="Paste an S1.… share code here" value={shareCodeText} onChange={(e) => setShareCodeText(e.target.value)} spellCheck={false} />
+              <div className="nf-foot" style={{ padding: '2px 0 8px' }}>
+                <button type="button" className="btn btn-sm" onClick={() => copyShareCodeCurrent()}>Copy current share code</button>
+                <button type="button" className="btn btn-sm btn-primary" onClick={() => importShareCode()}>Load code</button>
+              </div>
+            </div>
+          </div>
+        </div>
+  ) : null;
+
+
   const codeBody = (
     <div className="right-pane right-pane-code">
       <div className="code-toolbar code-toolbar-v2">
@@ -4410,51 +4459,6 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           </form>
         )}
       </div>
-      {projectsOpen && (
-        <div className="lib-view-overlay" onClick={() => setProjectsOpen(false)}>
-          <div className="nf-card proj-card" role="dialog" aria-modal="true" aria-label="Saved projects" onClick={(e) => e.stopPropagation()}>
-            <div className="lib-view-head">
-              <div><div className="lib-view-title">Projects (this browser)</div><div className="lib-view-sub">Saved locally — no account, no server. Export JSON or copy a share code to send a circuit anywhere; anyone can load it from the link/code.</div></div>
-              <button type="button" className="btn btn-sm" onClick={() => setProjectsOpen(false)}>Close</button>
-            </div>
-            <div className="nf-body">
-              <label htmlFor="proj-name">Save current circuit</label>
-              <div className="proj-save-row">
-                <input id="proj-name" className="txt-in nf-input" type="text" placeholder="e.g. Blink + DHT22 logger" value={projName} maxLength={60}
-                  onChange={(e) => setProjName(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (saveNamedProject(projName)) setProjName(''); } }} />
-                <button type="button" className="btn btn-sm btn-primary" onClick={() => { if (saveNamedProject(projName)) setProjName(''); }}>Save</button>
-              </div>
-              {projects.length === 0 && <div className="small muted">No saved projects yet — your work also autosaves locally as you edit.</div>}
-              <div className="proj-list">
-                {projects.map((pr) => (
-                  <div key={pr.id} className="proj-row">
-                    {projRename === pr.id ? (
-                      <span className="proj-rename"><input className="txt-in nf-input" value={projRenameText} maxLength={60} autoFocus onChange={(e) => setProjRenameText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') renameProject(pr.id, projRenameText); if (e.key === 'Escape') setProjRename(null); }} /><button type="button" className="btn btn-sm btn-primary" onClick={() => renameProject(pr.id, projRenameText)}>Save</button><button type="button" className="btn btn-sm" onClick={() => setProjRename(null)}>Cancel</button></span>
-                    ) : (
-                      <><span className="proj-name" title={pr.name}>{pr.name}<span className="small muted"> · {new Date(pr.ts).toLocaleDateString()} · {pr.count} parts</span></span>
-                      <span className="proj-actions">
-                        <button type="button" className="btn btn-sm" onClick={() => openProject(pr)}>Open</button>
-                        <button type="button" className="btn btn-sm" onClick={() => { setProjRename(pr.id); setProjRenameText(pr.name); }}>Rename</button>
-                        <button type="button" className="btn btn-sm" onClick={() => duplicateProject(pr)}>Duplicate</button>
-                        <button type="button" className="btn btn-sm" onClick={() => exportProject(pr)}>JSON</button>
-                        <button type="button" className="btn btn-sm" onClick={() => copyProjectCode(pr)}>Code</button>
-                        <button type="button" className={'btn btn-sm' + (projArmDelete === pr.id ? ' btn-danger' : '')} onClick={() => deleteProject(pr)}>{projArmDelete === pr.id ? 'Confirm?' : 'Delete'}</button>
-                      </span></>
-                    )}
-                  </div>
-                ))}
-              </div>
-              <label htmlFor="proj-code">Import from share code</label>
-              <textarea id="proj-code" className="txt-in mono proj-code-in" rows={3} placeholder="Paste an S1.… share code here" value={shareCodeText} onChange={(e) => setShareCodeText(e.target.value)} spellCheck={false} />
-              <div className="nf-foot" style={{ padding: '2px 0 8px' }}>
-                <button type="button" className="btn btn-sm" onClick={() => copyShareCodeCurrent()}>Copy current share code</button>
-                <button type="button" className="btn btn-sm btn-primary" onClick={() => importShareCode()}>Load code</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
       {newFileOpen && (
         <div className="lib-view-overlay" onClick={() => setNewFileOpen(false)}>
           <div className="nf-card" role="dialog" aria-modal="true" aria-label="New project file" onClick={(e) => e.stopPropagation()}>
@@ -4592,6 +4596,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
 
   return (
     <div className="studio-shell">
+      {projectsModal}
       <datalist id="bb-hole-list">{L.bbAllHoles().map((h) => <option key={h} value={h} />)}</datalist>
       <input ref={fileInputRef} type="file" accept=".json" hidden onChange={(e) => {
         const f = e.target.files[0]; if (!f) return;
