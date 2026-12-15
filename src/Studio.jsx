@@ -808,6 +808,30 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     else setBump((b) => b + 1);
   }
 
+  /* Friendly unique instance name: duplicate/paste of "led1" becomes "led2", never "led1_c1_0". */
+  function uniqueK(base) {
+    const used = new Set(S.current.instances.map((i) => i.k));
+    const b = String(base || 'part');
+    if (!used.has(b)) return b;
+    const m = b.match(/(\d+)$/);
+    const stem = ((m ? b.slice(0, -m[1].length) : b).replace(/_+$/, '')) || 'part';
+    let n = m ? parseInt(m[1], 10) + 1 : 2;
+    while (used.has(stem + n)) n++;
+    return stem + n;
+  }
+  /* Rename a part (its variable/reference name): unique, non-empty, no ':' (pin-key separator). Undoable. */
+  function renameInstance(inst, raw) {
+    const st = S.current;
+    const nk = String(raw || '').trim().replace(/:/g, '_').slice(0, 32);
+    if (!nk) { onToast('Name cannot be empty.'); return false; }
+    if (nk === inst.k) return true;
+    if (st.instances.some((i) => i !== inst && i.k === nk)) { onToast('Name "' + nk + '" is already used — pick a unique name.'); return false; }
+    pushUndo();
+    inst.k = nk;
+    tick(false); setBump((b) => b + 1);
+    onToast('Renamed to ' + nk + '.');
+    return true;
+  }
   function newInstance(slug, x, y, params, k, rot, scale) {
     const def = compDef(slug);
     if (!def) return null;
@@ -2712,7 +2736,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   function duplicateInstanceById(id) {
     const inst = instById(id); if (!inst) return;
     pushUndo();
-    const copy = newInstance(inst.slug, inst.x + 36, inst.y + 36, JSON.parse(JSON.stringify(inst.params)), inst.k + '_' + S.current.counter, inst.rot || 0, instScale(inst));
+    const copy = newInstance(inst.slug, inst.x + 36, inst.y + 36, JSON.parse(JSON.stringify(inst.params)), uniqueK(inst.k), inst.rot || 0, instScale(inst));
     if (copy) { selectInstance(copy.id); tick(false); onToast('Duplicated ' + inst.k + '.'); }
   }
   /* ---------- parts clipboard (Ctrl/Cmd+C/X/V/D) ---------- */
@@ -2751,7 +2775,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const idMap = {};
     const newIds = [];
     clip.items.forEach((it, ix) => {
-      const inst = newInstance(it.slug, L.clamp(Math.round(it.x + off), WORLD_MIN_X, WORLD_MAX_X), L.clamp(Math.round(it.y + off), WORLD_MIN_Y, WORLD_MAX_Y), JSON.parse(JSON.stringify(it.params || {})), it.k + '_c' + pasteCountRef.current + '_' + ix, it.rot || 0, it.scale || 1);
+      const inst = newInstance(it.slug, L.clamp(Math.round(it.x + off), WORLD_MIN_X, WORLD_MAX_X), L.clamp(Math.round(it.y + off), WORLD_MIN_Y, WORLD_MAX_Y), JSON.parse(JSON.stringify(it.params || {})), uniqueK(it.k), it.rot || 0, it.scale || 1);
       if (inst) { idMap[ix] = inst.id; newIds.push(inst.id); }
     });
     let wired = 0;
@@ -3551,7 +3575,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (selectedIdList().length > 1 || (selInst && S.current.wires.some((w) => w.a.inst === selInst.id || w.b.inst === selInst.id))) { duplicateSelection(); return; }
     if (!selInst) return;
     pushUndo();
-    const copy = newInstance(selInst.slug, selInst.x + 36, selInst.y + 36, JSON.parse(JSON.stringify(selInst.params)), selInst.k + '_' + S.current.counter, selInst.rot || 0, instScale(selInst));
+    const copy = newInstance(selInst.slug, selInst.x + 36, selInst.y + 36, JSON.parse(JSON.stringify(selInst.params)), uniqueK(selInst.k), selInst.rot || 0, instScale(selInst));
     if (copy) { selectInstance(copy.id); tick(false); onToast('Duplicated ' + selInst.k + '.'); }
   }
   function deleteSelectedWire() {
@@ -3613,8 +3637,12 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                   <h3>{selDef.c.name}</h3>
                   <a className="small" href={BASE_NOSLASH + '/c/' + selInst.slug}>Article ↗</a>
                 </div>
-                <div className="small muted">
-                  Ref <span className="mono">{selInst.k}</span> · {selDef.c.cat} · {selDef.pins.length} pins
+                <div className="small muted insp-ref-row">
+                  <label htmlFor="insp-name-input">Name</label>
+                  <input id="insp-name-input" className="insp-name-input mono" key={selInst.id + ':' + selInst.k} defaultValue={selInst.k} maxLength={32} spellCheck={false} aria-label="Component name (variable) — type a unique name, Enter to save"
+                    onBlur={(e) => { if (!renameInstance(selInst, e.currentTarget.value)) e.currentTarget.value = selInst.k; }}
+                    onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); else if (e.key === 'Escape') { e.currentTarget.value = selInst.k; e.currentTarget.blur(); } }} />
+                  <span>· {selDef.c.cat} · {selDef.pins.length} pins</span>
                 </div>
               </div>
             </div>
