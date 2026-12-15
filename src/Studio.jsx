@@ -4130,7 +4130,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         </div>
         {termOpen && (
           <div className="term-body" ref={termBodyRef} role="log" aria-label="Terminal output">
-            {termLines.length === 0 ? <div className="term-empty">No terminal output yet — press Run to compile &amp; check your sketch.</div> :
+            {termLines.length === 0 ? <div className="term-empty">No output yet — press Sketch (top bar) to compile &amp; check.</div> :
               termLines.map((l) => (
                 <button type="button" key={l.id} className={'term-line ' + l.kind} disabled={!l.line} onClick={() => gotoTermLine(l.line)} title={l.line ? 'Go to line ' + l.line : undefined}>
                   <span className="term-time">{l.time}</span>
@@ -4144,7 +4144,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           <form className="term-input-row" onSubmit={(e) => { e.preventDefault(); submitTermInput(); }}>
             <span className="term-prompt" aria-hidden="true">❯</span>
             <input className="term-input mono" type="text" value={termDraft} onChange={(e) => setTermDraft(e.target.value)} onKeyDown={termInputKey}
-              placeholder="Type to send to Serial.read() — Enter to send · ↑ recall · clear / help" aria-label="Terminal input — sends a line to the sketch serial input" />
+              placeholder="Send to Serial.read() — Enter ↵ · clear / help" aria-label="Terminal input — sends a line to the sketch serial input" />
             <button type="submit" className="term-send" title="Send line to sketch"><Icon name="send" size={12} /> Send</button>
           </form>
         )}
