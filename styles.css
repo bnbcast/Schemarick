@@ -266,6 +266,7 @@ svg.cam-moving .comp-body{filter:none!important} /* SVG filters re-rasterize eve
 #studio-svg[data-drag="comp"],#studio-svg[data-drag="comp"] *{cursor:grabbing}
 #studio-svg[data-drag="pan"],#studio-svg[data-drag="pan"] *{cursor:grabbing}
 #studio-svg[data-drag="cp"],#studio-svg[data-drag="cp"] *{cursor:move}
+#studio-svg[data-drag="grab"],#studio-svg[data-drag="grab"] *{cursor:grabbing}
 #studio-svg[data-drag="sel"],#studio-svg[data-drag="sel"] *{cursor:crosshair}
 .wire-hit{cursor:pointer} /* the 20px halo is the real hover/click target, not the 2.7px stroke */
 .wire-cp-handle:active{cursor:move}
@@ -297,6 +298,13 @@ svg.cam-moving .comp-body{filter:none!important} /* SVG filters re-rasterize eve
 [data-theme="light"] .wire-cp-ring{fill:#ffffff}
 .wire-cp-handle:hover .wire-cp-halo{opacity:.42}
 .wire-cp-handle:hover .wire-cp-ring{stroke-width:2.7}
+.wire-free-end{cursor:grab}
+.wire-free-end:active{cursor:grabbing}
+.wire-free-hit{fill:transparent}
+.wire-free-ring{stroke-width:2.2;transition:stroke-width .12s}
+.wire-free-end:hover .wire-free-ring{stroke-width:2.9}
+.wire-free-end.pending .wire-free-ring{stroke-width:3}
+.wire-free-core{pointer-events:none}
 .wire-cp-live-halo{opacity:.24}
 .wire-cp-live.last .wire-cp-live-halo{animation:cpPulse 1.6s ease-in-out infinite}
 @keyframes cpPulse{0%,100%{opacity:.18}50%{opacity:.42}}

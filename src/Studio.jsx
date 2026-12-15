@@ -288,7 +288,7 @@ function defaultPresetWireColor(pinA, pinB, idx) {
 
 export default function Studio({ presetId, addSlug, shareState, tutor, concept, onToast }) {
   const S = useRef({
-    instances: [], wires: [], selected: null, selIds: new Set(), selWire: null, pendingPin: null, pendingWaypoints: [], // selIds = multi-selection set (selected mirrors it when size===1)
+    instances: [], wires: [], selected: null, selIds: new Set(), selWire: null, pendingPin: null, pendingWaypoints: [], pendingFree: null, // selIds = multi-selection set (selected mirrors it when size===1); pendingFree = {wi,end} loose wire end awaiting a pin click
     running: false, simMs: 0, serial: [], plot: [], counter: 0, autoscroll: true,
     timer: null, code: '', codeTitle: '', warnings: [], presetId: '', short: false, files: {}, activeFile: 'main.ino', mainFile: 'main.ino',
     nets: null, _topoVer: 0, _netsVer: -1, mouseXY: null, cam: { x: 0, y: 0, k: 1 }, snap: true, toolMode: 'select'
@@ -307,6 +307,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const pinsRef = useRef(null);
   const dragRef = useRef(null);
   const cpDragRef = useRef(null);
+  const freeDragRef = useRef(null); // loose (free) wire-end drag: {wi,end,pointerId,moved,snapshot,orig,snap}
   const pointersRef = useRef(new Map());
   const panRef = useRef(null);
   const pinchRef = useRef(null);
@@ -823,7 +824,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   }
   function loadPreset(preset) {
     const st = S.current;
-    st.instances = []; st.wires = []; st.selected = null; st.selWire = null; st.selIds = new Set(); st.pendingPin = null; st.pendingWaypoints = []; SIM.invalidateTopology(st);
+    st.instances = []; st.wires = []; st.selected = null; st.selWire = null; st.selIds = new Set(); st.pendingPin = null; st.pendingFree = null; st.pendingWaypoints = []; SIM.invalidateTopology(st);
     st.serial = []; st._serDirty = false; st.plot = []; st.simMs = 0; st.presetId = preset.id; st.short = false;
     st._runner = null; st._runnerSrc = undefined; st._sketchErrShown = false; st._serBuf = ''; st.sketchStopped = false; st._sketchT0 = 0; st._prevPinVolts = null;
     const idmap = {};
@@ -874,7 +875,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       onToast('Circuit file is too large or malformed (' + sourceLabel + ').');
       return false;
     }
-    st.instances = []; st.wires = []; st.counter = 0; st.simMs = 0; st.serial = []; st._serDirty = false; st.plot = []; st.selWire = null; st.selIds = new Set(); st.pendingPin = null; st.pendingWaypoints = []; SIM.invalidateTopology(st);
+    st.instances = []; st.wires = []; st.counter = 0; st.simMs = 0; st.serial = []; st._serDirty = false; st.plot = []; st.selWire = null; st.selIds = new Set(); st.pendingPin = null; st.pendingFree = null; st.pendingWaypoints = []; SIM.invalidateTopology(st);
     st.selected = null; st.nets = null; st.warnings = []; st.short = false;
     st._runner = null; st._runnerSrc = undefined; st._sketchErrShown = false; st._serBuf = ''; st.sketchStopped = false; st._sketchT0 = 0; st._prevPinVolts = null;
     setSketchErr('');
@@ -1276,7 +1277,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const st = S.current; const nets = st.nets;
     const activeNet = st.selWire != null && st.wires[st.selWire] && nets
       ? nets.netOf(st.wires[st.selWire].a.inst, st.wires[st.selWire].a.pin)
-      : (st.pendingPin && nets ? nets.netOf(st.pendingPin.inst, st.pendingPin.pin) : -1);
+      : (st.pendingPin && nets ? nets.netOf(st.pendingPin.inst, st.pendingPin.pin)
+        : (st.pendingFree && nets && st.wires[st.pendingFree.wi] ? nets.netOf(st.wires[st.pendingFree.wi][st.pendingFree.end].inst, st.wires[st.pendingFree.wi][st.pendingFree.end].pin) : -1));
     // PERF: numeric fingerprint (no giant join strings per tick); includes inst SCALE — the old
     // string sig omitted it, so resized parts left stale wire endpoints after a resize.
     let wh = 5381;
@@ -1285,6 +1287,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     for (const w of st.wires) {
       wh = mixNum(wh, parseInt(String(w.a.inst).slice(1), 10) || 0); wh = hashStr(w.a.pin, wh);
       wh = mixNum(wh, parseInt(String(w.b.inst).slice(1), 10) || 0); wh = hashStr(w.b.pin, wh);
+      if (!w.a.inst) { wh = mixNum(wh, Math.round(w.a.x || 0)); wh = mixNum(wh, Math.round(w.a.y || 0)); }
+      if (!w.b.inst) { wh = mixNum(wh, Math.round(w.b.x || 0)); wh = mixNum(wh, Math.round(w.b.y || 0)); }
       wh = hashStr(w.color || '', wh);
       if (w.waypoints) { wh = mixNum(wh, w.waypoints.length); for (const p of w.waypoints) { wh = mixNum(wh, Math.round(p[0])); wh = mixNum(wh, Math.round(p[1])); } }
       const ni2 = nets ? nets.netOf(w.a.inst, w.a.pin) : -1; const vv = ni2 >= 0 && nets.list[ni2] ? nets.list[ni2].volts : null;
@@ -1293,7 +1297,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     let pendHash = 0;
     if (st.pendingWaypoints) for (const p of st.pendingWaypoints) { pendHash = mixNum(pendHash, Math.round(p[0])); pendHash = mixNum(pendHash, Math.round(p[1])); }
     const wireSig = (st.running ? 1 : 0) + '|' + (st.selWire == null ? '' : st.selWire) + '|' + activeNet + '|' +
-      (st.pendingPin ? st.pendingPin.inst + ':' + st.pendingPin.pin : '') + '|' + ((st.pendingPin && st.mouseXY) ? st.mouseXY.join(',') : '') + '|' + // mouse only matters for pending preview (was poisoning sig on every move)
+      (st.pendingPin ? st.pendingPin.inst + ':' + st.pendingPin.pin : '') + '|' + (st.pendingFree ? 'F' + st.pendingFree.wi + st.pendingFree.end : '') + '|' + (((st.pendingPin || st.pendingFree) && st.mouseXY) ? st.mouseXY.join(',') : '') + '|' + // mouse only matters for pending preview (was poisoning sig on every move)
       pendHash + '|' + (activeWireColorRef.current || '') + '|' + wh;
     if (layer._sig === wireSig && (layer._lastHtml != null || layer._wireNodes)) return;
     layer._sig = wireSig;
@@ -1328,6 +1332,19 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           });
         }
       }
+      // Loose (free) ends get draggable reconnect handles in the UI layer.
+      [['a', w.a, pa], ['b', w.b, pb]].forEach(([endKey, ep, pp]) => {
+        if (ep && !ep.inst) {
+          const isPend = st.pendingFree && st.pendingFree.wi === wi && st.pendingFree.end === endKey;
+          const isDrag = freeDragRef.current && freeDragRef.current.wi === wi && freeDragRef.current.end === endKey;
+          uiHtml += `<g class="wire-free-end${isPend ? ' pending' : ''}" data-free-wire="${wi}" data-free-end="${endKey}">` +
+            `<circle class="wire-free-hit" cx="${pp[0]}" cy="${pp[1]}" r="15"/>` +
+            `<circle class="wire-free-ring" cx="${pp[0]}" cy="${pp[1]}" r="${isDrag || isPend ? 8.4 : 6.8}" fill="${isDrag || isPend ? col : '#17181C'}" stroke="${col}"/>` +
+            `<circle class="wire-free-core" cx="${pp[0]}" cy="${pp[1]}" r="2.2" fill="${col}" pointer-events="none"/>` +
+            `<title>Loose wire end — drag onto a pin (or click, then click a pin) to reconnect</title>` +
+            `</g>`;
+        }
+      });
       const hitAl = 'Wire ' + epRefOf(w.a) + ' to ' + epRefOf(w.b);
       const hitFrag = `<path class="wire-hit" data-wire="${wi}" d="${d}" stroke="transparent" stroke-width="20" fill="none" pointer-events="stroke" tabindex="0" role="button" aria-label="Wire ${esc(epRefOf(w.a))} to ${esc(epRefOf(w.b))}"/>`;
       const frag = `<path class="wire-case${isSel ? ' sel' : ''}${sameNet ? ' net-hi' : ''}" d="${d}" pointer-events="none"/>` +
@@ -1388,6 +1405,18 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         }
       }
     }
+    if (st.pendingFree && !st.pendingPin && st.mouseXY && st.wires[st.pendingFree.wi]) {
+      const fw = st.wires[st.pendingFree.wi];
+      const fep = fw[st.pendingFree.end];
+      if (fep && !fep.inst) {
+        const anchor = epPosOf(fep);
+        const pCol = fw.color || '#30D158';
+        const dPrev = manhattan(anchor[0], anchor[1], st.mouseXY[0], st.mouseXY[1], st.wires.length);
+        pfrag = `<path class="wire-case" d="${dPrev}" opacity="0.58" pointer-events="none"/>` +
+          `<path d="${dPrev}" stroke="${pCol}" stroke-width="2.7" fill="none" stroke-dasharray="6 4" stroke-linejoin="miter" pointer-events="none"/>` +
+          `<circle cx="${anchor[0]}" cy="${anchor[1]}" r="7.5" fill="${pCol}" opacity="0.2" pointer-events="none"/>`;
+      }
+    }
     // Node reuse: per-wire <g> subtrees + attribute-only hit-path updates; only changed fragments re-parse.
     const SVGNS = 'http://www.w3.org/2000/svg';
     if (hitLayer) {
@@ -1407,7 +1436,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       });
       layer._wireNodes.forEach((rec, wi) => { if (wi >= frags.length) { rec.el.remove(); layer._wireNodes.delete(wi); } });
       layer._hitNodes.forEach((hr, wi) => { if (wi >= frags.length) { hr.el.remove(); layer._hitNodes.delete(wi); } });
-      if (st.pendingPin) {
+      if (st.pendingPin || st.pendingFree) {
         if (!layer._pendEl) { const pg = document.createElementNS(SVGNS, 'g'); pg.setAttribute('class', 'wire-pending'); layer._pendEl = pg; }
         layer.appendChild(layer._pendEl); // keep preview on top of committed wires
         if (layer._pendEl._frag !== pfrag) { layer._pendEl.innerHTML = pfrag; layer._pendEl._frag = pfrag; }
@@ -1912,7 +1941,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       }
       existing.forEach((el, id) => { if (!seen.has(id)) { el.remove(); _compNodeCache.delete(id); } });
     }
-    svg.dataset.wiring = (st.pendingPin || st.toolMode === 'hole') ? '1' : '';
+    svg.dataset.wiring = (st.pendingPin || st.pendingFree || st.toolMode === 'hole') ? '1' : '';
     svg.dataset.tool = st.toolMode || 'select';
     paintWires();
     if (focusPin && comps) { const el = Array.from(comps.querySelectorAll('.pin')).find((n) => n.getAttribute('data-pin-inst') === focusPin.inst && n.getAttribute('data-pin-id') === focusPin.pin); if (el) el.focus({ preventScroll: true }); }
@@ -2469,7 +2498,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       if (e.key === 'Escape') {
         setFileMenuOpen(false); setZoomMenuOpen(false); setCtxMenu(null);
         if (selRectRef.current) { selRectRef.current = null; hideSelRect(); return; } // cancel drag-select (selection untouched)
-        if (S.current.pendingPin) { cancelWiring(); return; }
+        if (S.current.pendingPin || S.current.pendingFree) { cancelWiring(); return; }
       }
       if (e.code === 'Space' && !typing && tag !== 'BUTTON' && !(ae && ae.classList && ae.classList.contains && (ae.classList.contains('pin') || ae.classList.contains('comp-body')))) {
         if (!e.repeat) { spaceRef.current = true; e.preventDefault(); if (svgRef.current) svgRef.current.classList.add('space-pan'); }
@@ -2518,7 +2547,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       }
     };
     const onKeyUp = (e) => { if (e.code === 'Space') { spaceRef.current = false; if (svgRef.current) svgRef.current.classList.remove('space-pan'); } if (e.key === '[' || e.key === ']') commitScaleGesture(); };
-    const onBlur = () => { spaceRef.current = false; if (svgRef.current) { svgRef.current.classList.remove('space-pan'); delete svgRef.current.dataset.drag; } if (longPressRef.current) { clearTimeout(longPressRef.current.timer); longPressRef.current = null; } pointersRef.current.clear(); pinchRef.current = null; panRef.current = null; dragRef.current = null; cpDragRef.current = null; selRectRef.current = null; hideSelRect(); setCtxMenu(null); };
+    const onBlur = () => { spaceRef.current = false; if (svgRef.current) { svgRef.current.classList.remove('space-pan'); delete svgRef.current.dataset.drag; } if (longPressRef.current) { clearTimeout(longPressRef.current.timer); longPressRef.current = null; } pointersRef.current.clear(); pinchRef.current = null; panRef.current = null; dragRef.current = null; cpDragRef.current = null; freeDragRef.current = null; selRectRef.current = null; hideSelRect(); setCtxMenu(null); };
     const onWinPointerEnd = (e) => { pointersRef.current.delete(e.pointerId); if (mmDragRef.current === e.pointerId) mmDragRef.current = null; };
     document.addEventListener('keydown', onKey);
     document.addEventListener('keyup', onKeyUp);
@@ -2538,6 +2567,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   /* ---------- wire checkpoint & studio action helpers ---------- */
   function cancelWiring(silent) {
     S.current.pendingPin = null;
+    S.current.pendingFree = null;
     S.current.pendingWaypoints = [];
     paintDynamic();
     setBump((b) => b + 1);
@@ -2612,6 +2642,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (wi == null || !st.wires[wi]) return;
     pushUndo();
     st.wires.splice(wi, 1); SIM.invalidateTopology(st);
+    st.pendingFree = null;
     if (st.selWire === wi) st.selWire = null;
     else if (st.selWire != null && st.selWire > wi) st.selWire--;
     tick(false); setBump((b) => b + 1); onToast('Wire deleted — ⌘Z to undo.');
@@ -2638,7 +2669,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     st.instances = st.instances.filter((i) => i.id !== id);
     SIM.invalidateTopology(st);
     if (st.selected === id) { st.selected = null; st.selIds = new Set(); setSelectedId(null); setSelectedIds([]); }
-    if (st.pendingPin && st.pendingPin.inst === id) { st.pendingPin = null; st.pendingWaypoints = []; }
+    if (st.pendingPin && st.pendingPin.inst === id) { st.pendingPin = null; st.pendingFree = null; st.pendingWaypoints = []; }
     st.selWire = null;
     tick(false); setBump((b) => b + 1);
     onToast(keptWires ? 'Part deleted — ' + keptWires + ' wire(s) left as-is. ⌘Z to undo.' : 'Part deleted — ⌘Z to undo.');
@@ -2648,14 +2679,25 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const set = new Set((ids || []).filter((id) => instById(id)));
     if (!set.size) return;
     pushUndo(); // exactly ONE snapshot — one Ctrl+Z restores everything
-    const wBefore = st.wires.length;
+    const gone = new Map(st.instances.filter((i) => set.has(i.id)).map((i) => [i.id, i]));
+    let keptWires = 0, droppedWires = 0;
+    st.wires = st.wires.filter((w) => {
+      const aGone = set.has(w.a.inst), bGone = set.has(w.b.inst);
+      if (!aGone && !bGone) return true;
+      if (aGone && bGone) { droppedWires++; return false; } // wire wholly between deleted parts — nothing to leave behind
+      if (aGone) { const pos = pinPosOf(gone.get(w.a.inst), w.a.pin); w.a = { inst: null, pin: null, x: Math.round(pos[0]), y: Math.round(pos[1]) }; }
+      if (bGone) { const pos = pinPosOf(gone.get(w.b.inst), w.b.pin); w.b = { inst: null, pin: null, x: Math.round(pos[0]), y: Math.round(pos[1]) }; }
+      keptWires++;
+      return true;
+    });
     st.instances = st.instances.filter((i) => !set.has(i.id));
-    st.wires = st.wires.filter((w) => !set.has(w.a.inst) && !set.has(w.b.inst)); SIM.invalidateTopology(st);
-    if (st.pendingPin && set.has(st.pendingPin.inst)) { st.pendingPin = null; st.pendingWaypoints = []; }
+    SIM.invalidateTopology(st);
+    if (st.pendingPin && set.has(st.pendingPin.inst)) { st.pendingPin = null; st.pendingFree = null; st.pendingWaypoints = []; }
+    st.pendingFree = null;
     st.selWire = null;
     clearSelection();
     tick(false); scheduleAutosave(true); setBump((b) => b + 1);
-    onToast('Deleted ' + set.size + ' parts (' + (wBefore - st.wires.length) + ' wires) — ⌘Z to undo.');
+    onToast('Deleted ' + set.size + ' parts — ' + keptWires + ' wire(s) left loose' + (droppedWires ? ', ' + droppedWires + ' dropped' : '') + ' — ⌘Z to undo.');
   }
   /* Explicit keep-wires delete — now IDENTICAL to the default Delete (wires left as-is):
      kept as a named entry point for the inspector/menu buttons. */
@@ -2766,7 +2808,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   /* Drag-state cursor: dataset.drag drives CSS cursor rules that beat child-element cursors. */
   function syncDragCursor() {
     const svg = svgRef.current; if (!svg) return;
-    const m = pinchRef.current ? 'pan' : dragRef.current ? 'comp' : cpDragRef.current ? 'cp' : panRef.current ? 'pan' : selRectRef.current ? 'sel' : '';
+    const m = pinchRef.current ? 'pan' : dragRef.current ? 'comp' : cpDragRef.current ? 'cp' : freeDragRef.current ? 'grab' : panRef.current ? 'pan' : selRectRef.current ? 'sel' : '';
     if (m) svg.dataset.drag = m; else delete svg.dataset.drag;
   }
   /* Shared pointerdown hit classification (right-click menu + touch long-press). */
@@ -2779,6 +2821,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (cpEl) return { kind: 'cp', wireIdx: +cpEl.getAttribute('data-cp-wire'), cpIdx: +cpEl.getAttribute('data-cp-idx'), wx: pt[0], wy: pt[1] };
     if (pinEl) return { kind: 'pin', instId: pinEl.getAttribute('data-pin-inst'), pinId: pinEl.getAttribute('data-pin-id'), wx: pt[0], wy: pt[1] };
     if (st.pendingPin) return { kind: 'wiring', wx: pt[0], wy: pt[1] };
+    const freeEl = !cpEl && e.target.closest('.wire-free-end');
+    if (freeEl) return { kind: 'wire', wireIdx: +freeEl.getAttribute('data-free-wire'), freeEnd: freeEl.getAttribute('data-free-end'), wx: pt[0], wy: pt[1] };
     if (wireEl) return { kind: 'wire', wireIdx: +wireEl.getAttribute('data-wire'), wx: pt[0], wy: pt[1] };
     if (compEl) return { kind: 'comp', instId: compEl.getAttribute('data-inst'), wx: pt[0], wy: pt[1] };
     return { kind: 'canvas', wx: pt[0], wy: pt[1] };
@@ -2794,6 +2838,43 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       if (half <= segs[i]) { const t = segs[i] ? half / segs[i] : 0.5; addCheckpointToWire(wi, pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t); return; }
       half -= segs[i];
     }
+  }
+  /* Nearest pin (world) to a point — drop target for loose-end drags. Breadboard holes are
+     covered by the click-click path (togglePin), not by this pin-ring scan. */
+  function nearestPinAt(pt, exclude) {
+    const st = S.current;
+    const thresh = Math.max(18, 18 / worldPerPx());
+    let best = null, bestD2 = thresh * thresh;
+    for (const inst of st.instances) {
+      const def = compDef(inst.slug);
+      for (const p of def.pins) {
+        if (exclude && exclude.inst === inst.id && exclude.pin === p.id) continue;
+        const pp = pinPosOf(inst, p.id);
+        const dx = pp[0] - pt[0], dy = pp[1] - pt[1], d2 = dx * dx + dy * dy;
+        if (d2 < bestD2) { bestD2 = d2; best = { inst: inst.id, pin: p.id, pos: pp }; }
+      }
+    }
+    return best;
+  }
+  /* Attach a loose (free) wire end to a pin. Returns null on success or a reason string.
+     opts.undo=false when called from a drag (the drag snapshot is pushed once on drop). */
+  function attachFreeEnd(wi, end, instId, pinId, opts) {
+    const st = S.current;
+    const w = st.wires[wi];
+    if (!w || !w[end] || w[end].inst) return 'That wire end is no longer loose.';
+    const other = w[end === 'a' ? 'b' : 'a'];
+    if (other.inst === instId && other.pin === pinId) return 'That pin is already the other end of this wire.';
+    const ia = instById(instId), ib = other.inst ? instById(other.inst) : null;
+    if (ia && ib && ia.slug === 'breadboard-830' && ib.slug === 'breadboard-830' && ia.id === ib.id) {
+      const sa = L.bbStripKey(pinId), sb = L.bbStripKey(other.pin);
+      if (sa && sa === sb) return 'Those holes share the same strip — no wire needed.';
+    }
+    const dup = st.wires.some((x, xi) => xi !== wi && ((x.a.inst === instId && x.a.pin === pinId && x.b.inst === other.inst && x.b.pin === other.pin) || (x.b.inst === instId && x.b.pin === pinId && x.a.inst === other.inst && x.a.pin === other.pin)));
+    if (dup) return 'Those pins are already wired.';
+    if (!opts || opts.undo !== false) pushUndo();
+    w[end] = { inst: instId, pin: pinId };
+    SIM.invalidateTopology(st);
+    return null;
   }
   function tryAddWire(A, B, waypoints) {
     const st = S.current;
@@ -2814,6 +2895,17 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   }
   function togglePin(instId, pinId) {
     const st = S.current;
+    if (st.pendingFree) { // click-click reconnect: a loose wire end is awaiting its pin
+      const { wi, end } = st.pendingFree;
+      const reason = attachFreeEnd(wi, end, instId, pinId);
+      if (reason) { onToast(reason + ' Click a different pin to reconnect, or Esc to cancel.'); paintDynamic(); setBump((b) => b + 1); return; }
+      const ib2 = instById(instId);
+      st.pendingFree = null;
+      tick(false);
+      onToast('Reconnected loose wire end → ' + (ib2 ? ib2.k : instId) + ':' + pinId);
+      paintDynamic(); setBump((b) => b + 1);
+      return;
+    }
     if (!st.pendingPin) {
       st.pendingPin = { inst: instId, pin: pinId };
       st.pendingWaypoints = [];
@@ -2845,7 +2937,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       if (longPressRef.current) { clearTimeout(longPressRef.current.timer); longPressRef.current = null; }
       if (dragRef.current && dragRef.current.moved && dragRef.current.snapshot) pushUndo(dragRef.current.snapshot);
       if (cpDragRef.current && cpDragRef.current.moved && cpDragRef.current.snapshot) pushUndo(cpDragRef.current.snapshot); /* checkpoint drag cut short by pinch stays undoable */
-      dragRef.current = null; cpDragRef.current = null; panRef.current = null; selRectRef.current = null; hideSelRect();
+      if (freeDragRef.current && freeDragRef.current.moved && freeDragRef.current.snapshot) pushUndo(freeDragRef.current.snapshot); /* loose-end drag cut short by pinch stays undoable (end stays where dropped) */
+      dragRef.current = null; cpDragRef.current = null; freeDragRef.current = null; panRef.current = null; selRectRef.current = null; hideSelRect();
       pinchRef.current = { prevD: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1, prevMidX: (pts[0].x + pts[1].x) / 2, prevMidY: (pts[0].y + pts[1].y) / 2 };
       return;
     }
@@ -2863,7 +2956,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         lp.timer = setTimeout(() => {
           if (!longPressRef.current || longPressRef.current.pointerId !== lp.pointerId) return;
           longPressRef.current = null;
-          dragRef.current = null; cpDragRef.current = null; panRef.current = null; selRectRef.current = null; hideSelRect();
+          dragRef.current = null; cpDragRef.current = null; freeDragRef.current = null; panRef.current = null; selRectRef.current = null; hideSelRect();
           if (hit.kind === 'comp') selectInstance(hit.instId);
           else if (hit.kind === 'wire' || hit.kind === 'cp') { S.current.selWire = hit.wireIdx; S.current.selected = null; S.current.selIds = new Set(); setSelectedId(null); setSelectedIds([]); paintDynamic(); setBump((b) => b + 1); }
           openContextMenuAt(lp.x, lp.y, hit);
@@ -2887,8 +2980,25 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         return;
       }
     }
+    // Loose (free) wire end: start a reconnect drag (click without moving arms click-click mode on release)
+    const freeEl = e.target.closest('.wire-free-end');
+    if (freeEl) {
+      const wi = +freeEl.getAttribute('data-free-wire');
+      const end = freeEl.getAttribute('data-free-end');
+      const w = st.wires[wi];
+      if (w && w[end] && !w[end].inst) {
+        if (st.pendingPin) cancelWiring(true);
+        const wasPending = !!(st.pendingFree && st.pendingFree.wi === wi && st.pendingFree.end === end);
+        st.pendingFree = null; // drag (or click re-arm/disarm on release) supersedes any armed reconnect
+        st.selWire = wi; st.selected = null; st.selIds = new Set(); setSelectedId(null); setSelectedIds([]);
+        freeDragRef.current = { wi, end, pointerId: e.pointerId, moved: false, sx: e.clientX, sy: e.clientY, snapshot: snapshotCircuit(), orig: { x: w[end].x || 0, y: w[end].y || 0 }, wasPending };
+        paintDynamic(); setBump((b) => b + 1);
+        return;
+      }
+    }
     const pinEl = e.target.closest('.pin');
     if (pinEl) { togglePin(pinEl.getAttribute('data-pin-inst'), pinEl.getAttribute('data-pin-id')); return; }
+    if (st.pendingFree) { st.pendingFree = null; paintDynamic(); setBump((b) => b + 1); } // clicked elsewhere: abandon reconnect, fall through to normal handling
     // While wiring: allow breadboard hole completion, otherwise drop a clean midway checkpoint anywhere
     if (st.pendingPin) {
       const compElW = e.target.closest('.comp-body');
@@ -2990,6 +3100,23 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       }
       return;
     }
+    const fd = freeDragRef.current;
+    if (fd && e.pointerId === fd.pointerId) {
+      const w = st.wires[fd.wi];
+      if (!w || !w[fd.end] || w[fd.end].inst) return;
+      if (!fd.moved && Math.hypot(e.clientX - fd.sx, e.clientY - fd.sy) > 4) fd.moved = true;
+      if (fd.moved) {
+        const other = w[fd.end === 'a' ? 'b' : 'a'];
+        const near = nearestPinAt(st.mouseXY, other.inst ? { inst: other.inst, pin: other.pin } : null);
+        const tp = near ? near.pos : st.mouseXY;
+        const snapF = st.snap ? (v) => Math.round(v / 5) * 5 : (v) => Math.round(v);
+        w[fd.end].x = L.clamp(near ? Math.round(tp[0]) : snapF(tp[0]), WORLD_MIN_X, WORLD_MAX_X);
+        w[fd.end].y = L.clamp(near ? Math.round(tp[1]) : snapF(tp[1]), WORLD_MIN_Y, WORLD_MAX_Y);
+        fd.snap = near;
+        paintWires();
+      }
+      return;
+    }
     const drag = dragRef.current;
     if (drag && e.pointerId === drag.pointerId) {
       const inst = instById(drag.id); if (!inst) return;
@@ -3074,16 +3201,48 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       return;
     }
     if (pinchRef.current && pointersRef.current.size < 2) {
-      pinchRef.current = null; dragRef.current = null; cpDragRef.current = null; selRectRef.current = null; hideSelRect();
+      pinchRef.current = null; dragRef.current = null; cpDragRef.current = null; freeDragRef.current = null; selRectRef.current = null; hideSelRect();
       const survivor = [...pointersRef.current.entries()][0];
       panRef.current = survivor ? { pointerId: survivor[0], lastX: survivor[1].x, lastY: survivor[1].y, sx: survivor[1].x, sy: survivor[1].y, moved: true, bg: false } : null;
       maybeRepaintLabels(); paintWires(); return; // pinch ended: counter-scale labels once
+    }
+    const fd2 = freeDragRef.current;
+    if (fd2 && (!e || e.pointerId == null || e.pointerId === fd2.pointerId)) {
+      const w = st.wires[fd2.wi];
+      freeDragRef.current = null;
+      if (!w || !w[fd2.end] || w[fd2.end].inst) return;
+      if (cancelled) { w[fd2.end].x = fd2.orig.x; w[fd2.end].y = fd2.orig.y; paintWires(); return; } /* abort: restore loose end, no undo entry */
+      if (!fd2.moved) { // plain click: arm click-click reconnect (then click a pin) — or click the same end again to disarm
+        if (fd2.wasPending) st.pendingFree = null;
+        else {
+          st.pendingFree = { wi: fd2.wi, end: fd2.end };
+          onToast('Loose wire end selected — click a pin to reconnect (Esc to cancel). Drag it onto a pin instead.');
+        }
+        paintDynamic(); setBump((b) => b + 1);
+        return;
+      }
+      const near = fd2.snap || (st.mouseXY ? nearestPinAt(st.mouseXY, w[fd2.end === 'a' ? 'b' : 'a'].inst ? { inst: w[fd2.end === 'a' ? 'b' : 'a'].inst, pin: w[fd2.end === 'a' ? 'b' : 'a'].pin } : null) : null);
+      if (near) {
+        const reason = attachFreeEnd(fd2.wi, fd2.end, near.inst, near.pin, { undo: false });
+        if (!reason) {
+          if (fd2.snapshot) pushUndo(fd2.snapshot);
+          const ib2 = instById(near.inst);
+          tick(false);
+          onToast('Reconnected loose wire end → ' + (ib2 ? ib2.k : near.inst) + ':' + near.pin);
+          return;
+        }
+        onToast(reason);
+      }
+      if (fd2.snapshot) pushUndo(fd2.snapshot);
+      paintMinimap(); markDirty(); paintWires();
+      onToast('Loose wire end moved — drag it onto a pin to reconnect.');
+      return;
     }
     const cpd = cpDragRef.current;
     if (cpd && (!e || e.pointerId == null || e.pointerId === cpd.pointerId)) {
       if (cancelled) { const w0 = st.wires[cpd.wi]; if (w0 && w0.waypoints && cpd.orig) { w0.waypoints[cpd.ci] = cpd.orig; paintWires(); } } /* abort: restore checkpoint, no undo entry */
       else if (cpd.moved && cpd.snapshot) { pushUndo(cpd.snapshot); paintMinimap(); markDirty(); }
-      cpDragRef.current = null; return;
+      cpDragRef.current = null; freeDragRef.current = null; return;
     }
     const sr2 = selRectRef.current;
     if (sr2 && (!e || e.pointerId == null || e.pointerId === sr2.pointerId)) {
@@ -3226,7 +3385,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   function clearBlankCanvas() {
     pushUndo(); stopSim();
     const st2 = S.current;
-    st2.instances = []; st2.wires = []; st2.selected = null; st2.selIds = new Set(); st2.selWire = null; st2.pendingPin = null; st2.pendingWaypoints = []; SIM.invalidateTopology(st2);
+    st2.instances = []; st2.wires = []; st2.selected = null; st2.selIds = new Set(); st2.selWire = null; st2.pendingPin = null; st2.pendingFree = null; st2.pendingWaypoints = []; SIM.invalidateTopology(st2);
     st2.serial = []; st2._serDirty = false; st2.plot = []; st2.simMs = 0; st2.warnings = []; st2.short = false;
     setSelectedId(null); tick(false); setBump((b) => b + 1);
     onToast('New blank canvas ready — drag parts from Library.');
@@ -3902,7 +4061,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 <button role="menuitem" className="danger" onClick={() => {
                   setFileMenuOpen(false);
                   if (!S.current.wires.length) { onToast('No wires to clear.'); return; }
-                  pushUndo(); S.current.wires = []; S.current.selWire = null; SIM.invalidateTopology(S.current); S.current.pendingPin = null; S.current.pendingWaypoints = [];
+                  pushUndo(); S.current.wires = []; S.current.selWire = null; SIM.invalidateTopology(S.current); S.current.pendingPin = null; S.current.pendingFree = null; S.current.pendingWaypoints = [];
                   tick(false); setBump((b) => b + 1); onToast('All wires cleared — ⌘Z to undo.');
                 }}><Icon name="trash" size={13} /> Clear All Wires</button>
                 <div className="small muted" style={{ padding: '6px 10px 4px' }}>Circuits autosave locally in your browser.</div>
@@ -4071,7 +4230,15 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                   <button className="ctx-btn danger" onClick={() => cancelWiring(true)}>Cancel</button>
                 </div>
               );
-            })() : isMulti ? (
+            })() : st.pendingFree ? (
+              <div className="studio-ctx-bar wiring" role="status">
+                <span className="ctx-wire-msg">
+                  Reconnecting loose wire end <span className="ctx-cp-hint">· Click a pin to attach · drag the ring onto a pin instead</span>
+                </span>
+                <span className="ctx-div" aria-hidden="true" />
+                <button className="ctx-btn danger" onClick={() => cancelWiring(true)}>Cancel</button>
+              </div>
+            ) : isMulti ? (
               <div className="studio-ctx-bar" role="toolbar" aria-label="Multiple parts selected">
                 <span className="ctx-title">{selCount} parts</span>
                 <span className="ctx-div" aria-hidden="true" />
@@ -4371,7 +4538,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                     <>
                       <div className="ctx-menu-div" />
                       <button type="button" role="menuitem" className="ctx-menu-item danger" onClick={() => runCtx(() => {
-                        pushUndo(); S.current.wires = []; S.current.selWire = null; SIM.invalidateTopology(S.current); S.current.pendingPin = null; S.current.pendingWaypoints = [];
+                        pushUndo(); S.current.wires = []; S.current.selWire = null; SIM.invalidateTopology(S.current); S.current.pendingPin = null; S.current.pendingFree = null; S.current.pendingWaypoints = [];
                         tick(false); setBump((b) => b + 1); onToast('All wires cleared — ⌘Z to undo.');
                       })}>
                         <Icon name="trash" size={13} /><span>Clear All Wires ({st.wires.length})</span>
