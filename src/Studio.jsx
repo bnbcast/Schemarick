@@ -155,19 +155,20 @@ const _studioArtCache = new Map();
 const _QSKIP = new Set(['a0v', 'va', 'vk', 'rpm', 'sat', 'sata', 'satb', 'simMs']);
 function quantizeStateKey(state) {
   if (!state) return '';
-  const parts = [];
+  let s = '', first = true;
+  const push = (k, val) => { s += (first ? '' : ',') + k + '=' + val; first = false; };
   for (const k of Object.keys(state)) {
     if (_QSKIP.has(k)) continue;
     const v = state[k];
     if (typeof v === 'number') {
       const bucket = (k === 'angle' || k === 'rot') ? 1 : Math.abs(v) > 10 ? 1 : 0.05;
-      parts.push(k + '=' + Math.round(v / bucket) * bucket);
+      push(k, Math.round(v / bucket) * bucket);
     }
-    else if (typeof v === 'boolean' || v == null || typeof v === 'string') parts.push(k + '=' + v);
-    else if (Array.isArray(v)) parts.push(k + '=[' + v.length + ':' + v.map((x) => (x && typeof x === 'object' ? '?' : x)).join('~') + ']'); // OLED lines etc: join primitives, no JSON copy
-    else { try { parts.push(k + '={n:' + Object.keys(v).length + '}'); } catch (e) { parts.push(k + '=?'); } }
+    else if (typeof v === 'boolean' || v == null || typeof v === 'string') push(k, v);
+    else if (Array.isArray(v)) push(k, '[' + v.length + ':' + v.map((x) => (x && typeof x === 'object' ? '?' : x)).join('~') + ']'); // OLED lines etc: join primitives, no JSON copy
+    else { try { push(k, '{n:' + Object.keys(v).length + '}'); } catch (e) { push(k, '?'); } }
   }
-  return parts.join(',');
+  return s;
 }
 const _compNodeCache = new Map(); // instId -> {key} for per-instance DOM reuse in paintDynamic
 /* Zoom-proof canvas label size: pin/HUD text counter-scales with camera zoom (bucketed to 0.5px so the
@@ -2040,7 +2041,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (comps) {
       // PERF: reuse DOM nodes per instance — only changed parts get rebuilt/replaced; unchanged SVG subtrees
       // are never torn down (the old full-layer innerHTML rebuild at 10-20 Hz was the main Studio lag).
-      const sortedInst = st.instances.slice().sort((a2, b2) => ((st.selIds && st.selIds.has(a2.id)) ? 1 : 0) - ((st.selIds && st.selIds.has(b2.id)) ? 1 : 0));
+      const orderSig = st.instances.map((i) => i.id).join(',') + '|' + [...(st.selIds || [])].sort().join(',');
+      if (!comps._orderArr || comps._orderSig !== orderSig) { comps._orderArr = st.instances.slice().sort((a2, b2) => ((st.selIds && st.selIds.has(a2.id)) ? 1 : 0) - ((st.selIds && st.selIds.has(b2.id)) ? 1 : 0)); comps._orderSig = orderSig; }
+      const sortedInst = comps._orderArr;
       const existing = new Map(); // from the node cache (no per-tick DOM query); fall back to one scan if cache is cold
       _compNodeCache.forEach((rec, id) => { if (rec.el && rec.el.isConnected) existing.set(id, rec.el); });
       if (!existing.size && comps.firstElementChild) comps.querySelectorAll('.comp-body').forEach((el) => existing.set(el.getAttribute('data-inst'), el));
@@ -2126,27 +2129,40 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
 
   function paintInspectorPins() {
     const el = pinsRef.current; if (!el) return;
-    const setHtml = (h) => { if (el._lastHtml !== h) { el.innerHTML = h; el._lastHtml = h; } };
     const st = S.current;
     const inst = instById(st.selected);
-    if (!inst || !st.nets || (st.selIds && st.selIds.size > 1)) { setHtml(''); return; } // pin volts are single-part only
+    if (!inst || !st.nets || (st.selIds && st.selIds.size > 1)) { if (el._lastHtml) { el.innerHTML = ''; el._lastHtml = ''; el._inspSig = ''; } return; } // pin volts are single-part only
     const def = compDef(inst.slug);
+    let rows;
     if (isBreadboardSlug(inst.slug)) {
-      const seen = [], rows = [];
-      S.current.wires.forEach((w) => { [w.a, w.b].forEach((ep) => { if (ep.inst === inst.id && L.bbParseHole(ep.pin) && !seen.includes(ep.pin)) { seen.push(ep.pin); rows.push(ep.pin); } }); });
-      setHtml(rows.length ? rows.map((h) => { const ni = S.current.nets.netOf(inst.id, h); const v = ni >= 0 ? S.current.nets.list[ni].volts : null; return `<div class="insp-pin"><span><b>${esc(h)}</b> strip ${esc(L.bbStripKey(h))}</span><span class="mono" style="color:${wireColor(v, false)}">${v == null ? 'float' : v.toFixed(2) + ' V'}</span></div>`; }).join('') : '<p class="small muted">No holes wired yet — use Breadboard tool [B] or Alt-click holes.</p>');
-      return;
+      const seen = new Set(); rows = [];
+      const bbRows = L.bbSizeFor(inst.slug).rows;
+      S.current.wires.forEach((w) => { [w.a, w.b].forEach((ep) => { if (ep.inst === inst.id && L.bbParseHole(ep.pin, bbRows) && !seen.has(ep.pin)) { seen.add(ep.pin); const ni = st.nets.netOf(inst.id, ep.pin); rows.push({ label: ep.pin, sub: 'strip ' + L.bbStripKey(ep.pin), v: ni >= 0 ? st.nets.list[ni].volts : null }); } }); });
+      if (!rows.length) {
+        const empty = '<p class="small muted">No holes wired yet — tap a hole to start a wire from the breadboard.</p>';
+        if (el._lastHtml !== empty) { el.innerHTML = empty; el._lastHtml = empty; el._inspSig = 'bb-empty'; }
+        return;
+      }
+    } else {
+      rows = def.pins.map((p) => { const ni = st.nets.netOf(inst.id, p.id); return { pin: p.id, label: p.id, sub: p.name, v: ni >= 0 ? st.nets.list[ni].volts : null }; });
     }
-    setHtml(def.pins.map((p) => {
-      const ni = st.nets.netOf(inst.id, p.id);
-      const v = ni >= 0 ? st.nets.list[ni].volts : null;
-      const pct = v == null ? 0 : Math.max(0, Math.min(100, (v / 5) * 100));
-      const col = wireColor(v, false);
-      return `<button type="button" class="insp-pin insp-pin-btn" data-insp-pin="${esc(p.id)}" title="Click to start wiring from ${esc(inst.k)}:${esc(p.id)}">` +
-        `<span class="insp-pin-l"><b>${esc(p.id)}</b> <span class="muted">${esc(p.name)}</span></span>` +
-        `<span class="insp-pin-r"><span class="insp-vbar"><i style="width:${pct.toFixed(0)}%;background:${col}"></i></span>` +
-        `<span class="mono" style="color:${col}">${v == null ? 'float' : v.toFixed(2) + ' V'}</span></span></button>`;
-    }).join(''));
+    // Cheap signature gate: identical pin voltages skip the full HTML rebuild (was built every paint just to compare).
+    const sig = inst.id + '|' + rows.map((r) => (r.v == null ? 'f' : r.v.toFixed(2))).join(',');
+    if (el._inspSig === sig && el._lastHtml) return;
+    el._inspSig = sig;
+    if (isBreadboardSlug(inst.slug)) {
+      el.innerHTML = rows.map((r) => `<div class="insp-pin"><span><b>${esc(r.label)}</b> ${esc(r.sub)}</span><span class="mono" style="color:${wireColor(r.v, false)}">${r.v == null ? 'float' : r.v.toFixed(2) + ' V'}</span></div>`).join('');
+    } else {
+      el.innerHTML = rows.map((r) => {
+        const pct = r.v == null ? 0 : Math.max(0, Math.min(100, (r.v / 5) * 100));
+        const col = wireColor(r.v, false);
+        return `<button type="button" class="insp-pin insp-pin-btn" data-insp-pin="${esc(r.pin)}" title="Click to start wiring from ${esc(inst.k)}:${esc(r.pin)}">` +
+          `<span class="insp-pin-l"><b>${esc(r.label)}</b> <span class="muted">${esc(r.sub)}</span></span>` +
+          `<span class="insp-pin-r"><span class="insp-vbar"><i style="width:${pct.toFixed(0)}%;background:${col}"></i></span>` +
+          `<span class="mono" style="color:${col}">${r.v == null ? 'float' : r.v.toFixed(2) + ' V'}</span></span></button>`;
+      }).join('');
+    }
+    el._lastHtml = el.innerHTML;
   }
 
   function drawPlot(pc) {
