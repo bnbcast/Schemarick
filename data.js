@@ -464,7 +464,7 @@
       datasheet: { label: 'Potentiometer search', url: dk('potentiometer datasheet') },
       sim: { behavior: 'potentiometer', w: 150, h: 95, controls: [
         { id: 'wiper', label: 'Wiper position', min: 0, max: 100, def: 50, unit: '%', step: 1 },
-        { id: 'totalOhms', label: 'Total resistance', min: 100, max: 1000000, def: 10000, unit: 'Ω', step: 100 }], params: { wiper: 50, totalOhms: 10000 } } }), // max raised: 220k/470k/1M variants were unrepresentable (36)
+        { id: 'totalOhms', label: 'Total resistance', min: 100, max: 1000000, def: 10000, unit: 'Ω', step: 100, kind: 'logselect' }], params: { wiper: 50, totalOhms: 10000 } } }), // max raised: 220k/470k/1M variants were unrepresentable (36); log slider: linear dragged 100k before 10k zone
 
     C({ slug: 'pushbutton', img: 'https://commons.wikimedia.org/wiki/Special:FilePath/5_x_Pushbuttons.jpg?width=800', imgCredit: 'Photo: 5 x Pushbuttons.jpg by oomlout · CC BY-SA 2.0 · Wikimedia Commons', name: 'Tactile Pushbutton', cat: 'Passive Components', aliases: ['button', 'pushbutton', 'tactile switch'],
       voltage: 'Signal level', summary: 'Momentary switch: 6 mm tactile — two pin pairs, press bridges them. INPUT_PULLUP is your friend.',

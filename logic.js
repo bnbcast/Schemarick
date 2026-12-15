@@ -41,6 +41,24 @@
     return trim(h * 1e3) + ' mH';
   }
   function trim(n) { return String(Math.round(n * 1000) / 1000); }
+  /* Log-scale slider mapping for wide-range values (resistance, capacitance, baud…):
+     t in [0,1] <-> value in [min,max] geometrically; values rounded to 3 significant
+     figures so readouts stay clean (220, 4.7k, 115k) instead of float noise. */
+  function logSliderValue(t, min, max) {
+    if (!(min > 0) || !(max > min)) return min;
+    if (!(+t > 0)) return min;
+    if (+t >= 1) return max;
+    var tt = Math.max(0, Math.min(1, +t || 0));
+    var v = min * Math.pow(max / min, tt);
+    var p = Math.pow(10, 2 - Math.floor(Math.log10(v)));
+    return Math.round(v * p) / p;
+  }
+  function logSliderPos(v, min, max) {
+    if (!(min > 0) || !(max > min) || !(v > 0)) return 0;
+    if (v <= min) return 0;
+    if (v >= max) return 1;
+    return Math.max(0, Math.min(1, Math.log(v / min) / Math.log(max / min)));
+  }
   var _slugCache = {};
   function slugify(s) {
     var key = String(s);
@@ -360,6 +378,7 @@
   return {
     E24: E24, E12: E12, E6: E6, mantissaValues: mantissaValues,
     fmtOhms: fmtOhms, fmtFarad: fmtFarad, fmtHenry: fmtHenry, slugify: slugify,
+    logSliderValue: logSliderValue, logSliderPos: logSliderPos,
     ohmLaw: ohmLaw, voltageDivider: voltageDivider, ledResistor: ledResistor, nearestE24: nearestE24,
     rcTau: rcTau, rcChargeAt: rcChargeAt, capEnergy: capEnergy,
     adcVoltage: adcVoltage, voltageToAdc: voltageToAdc, mapRange: mapRange, clamp: clamp,

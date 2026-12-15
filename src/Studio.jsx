@@ -3884,23 +3884,25 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             )}
             {(selDef.c.sim.controls || []).map((ctl) => {
               const val = selInst.params[ctl.id];
+              const effKind = ctl.kind || ((ctl.min > 0 && ctl.max / ctl.min >= 100) ? 'logselect' : 'range'); // wide linear ranges (e.g. pot totalOhms 100Ω–1MΩ) ride the log slider instead of jumping 100k→100s
               const applyParam = (e) => {
                 if (ctl.kind === 'toggle') selInst.params[ctl.id] = e.target.checked ? 1 : 0;
                 else if (ctl.kind === 'text') selInst.params[ctl.id] = e.target.value;
-                else if (ctl.kind === 'logselect') selInst.params[ctl.id] = ctl.min * Math.pow(ctl.max / ctl.min, parseFloat(e.target.value) / 1000);
+                else if (effKind === 'logselect') selInst.params[ctl.id] = L.logSliderValue(parseFloat(e.target.value) / 1000, ctl.min, ctl.max);
                 else selInst.params[ctl.id] = parseFloat(e.target.value);
                 tick(false); // live sim/tutor feedback during drag; React commit deferred for sliders
               };
               const onParam = (e) => { if (ctl.kind === 'toggle') pushUndo(); applyParam(e); markDirty(); setBump((b) => b + 1); };
               const onSlider = (e) => { if (!sliderDirtyRef.current) paramSnapRef.current = snapshotCircuit(); applyParam(e); sliderDirtyRef.current = true; const t = e.currentTarget; t.style.setProperty('--fill', ((t.value - t.min) / (t.max - t.min) * 100) + '%'); const row = t.closest('.ctl-row'); if (row) { const fv = fmtCtlValue(ctl, selInst.params[ctl.id]); const o = row.querySelector('output'); if (o) o.textContent = fv; const num = row.querySelector('.ctl-num'); if (num) num.value = fv; } }; /* live readout+fill during drag: React commit stays deferred to release; inputs are UNCONTROLLED (defaultValue+key) so no re-render can snap the thumb back mid-hold */
               const commitSlider = () => { if (!sliderDirtyRef.current) return; sliderDirtyRef.current = false; if (paramSnapRef.current) { pushUndo(paramSnapRef.current); paramSnapRef.current = null; } markDirty(); setBump((b) => b + 1); };
-              const commitNum = (raw) => { const n = parseEngValue(raw, ctl); if (n == null || !isFinite(n)) { setBump((b) => b + 1); return; } pushUndo(); selInst.params[ctl.id] = Math.max(ctl.min, Math.min(ctl.max, n)); markDirty(); tick(false); setBump((b) => b + 1); };
-              const numInput = (<input className="txt-in ctl-num" aria-label={ctl.label + ' value'} title="Type a value (e.g. 4k7, 10k, 1M, 100u) and press Enter" key={String(val)} defaultValue={fmtCtlValue(ctl, val)} onBlur={(e) => commitNum(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { commitNum(e.target.value); e.currentTarget.blur(); } }} />);
+              const commitNum = (raw) => { const n = parseEngValue(raw, ctl); if (n == null || !isFinite(n)) { setBump((b) => b + 1); return; } if (paramSnapRef.current) { pushUndo(paramSnapRef.current); paramSnapRef.current = null; } else pushUndo(); selInst.params[ctl.id] = Math.max(ctl.min, Math.min(ctl.max, n)); markDirty(); tick(false); setBump((b) => b + 1); };
+              const liveNum = (e) => { const n = parseEngValue(e.currentTarget.value, ctl); if (n == null || !isFinite(n)) return; selInst.params[ctl.id] = Math.max(ctl.min, Math.min(ctl.max, n)); tick(false); const row = e.currentTarget.closest('.ctl-row'); const o = row && row.querySelector('output'); if (o) o.textContent = fmtCtlValue(ctl, selInst.params[ctl.id]); }; // live re-solve while typing: pin/wire voltages track every keystroke
+              const numInput = (<input className="txt-in ctl-num" aria-label={ctl.label + ' value'} title="Type a value (e.g. 4k7, 10k, 1M, 100u) — applies live as you type, Enter/blur commits one undo step" key={String(val)} defaultValue={fmtCtlValue(ctl, val)} onFocus={() => { if (!paramSnapRef.current) paramSnapRef.current = snapshotCircuit(); }} onChange={liveNum} onBlur={(e) => commitNum(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { commitNum(e.target.value); e.currentTarget.blur(); } }} />);
               if (ctl.kind === 'toggle') return <div className="ctl-row" key={ctl.id}><label><input type="checkbox" checked={(val || 0) > 0.5} onChange={onParam} /> {ctl.label}</label></div>;
               if (ctl.kind === 'text') return <div className="ctl-row" key={ctl.id}><label>{ctl.label}</label><input className="txt-in" type="text" aria-label={ctl.label} value={val || ''} onChange={onParam} /></div>;
               if (ctl.kind === 'select') return <div className="ctl-row" key={ctl.id}><label>{ctl.label}</label><select className="txt-in" aria-label={ctl.label} value={val || ctl.def} onChange={(e) => { pushUndo(); selInst.params[ctl.id] = e.target.value; markDirty(); tick(false); setBump((b) => b + 1); }}>{(ctl.options || []).map((o) => <option key={o} value={o}>{o}</option>)}</select></div>;
-              if (ctl.kind === 'logselect') {
-                const idx = Math.round(Math.log(Math.max(val || ctl.def, ctl.min) / ctl.min) / Math.log(ctl.max / ctl.min) * 1000);
+              if (effKind === 'logselect') {
+                const idx = Math.round(L.logSliderPos(Math.max(val || ctl.def, ctl.min), ctl.min, ctl.max) * 1000);
                 return (
                   <div className="ctl-row" key={ctl.id}>
                     <div className="ctl-head"><label>{ctl.label}</label><output aria-live="polite">{fmtCtlValue(ctl, val)}</output>{numInput}</div>
@@ -3927,8 +3929,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               { id: 'r0', label: 'R₀ @25°C', fmt: (v) => L.fmtOhms(Math.round(v)), min: 1, max: 1e6 },
               { id: 'beta', label: 'Beta (K)', fmt: (v) => String(Math.round(v)), min: 0, max: 10000 }]
               .filter((f) => selInst.params[f.id] != null && !(selDef.c.sim.controls || []).some((c) => c.id === f.id))
-              .map((f) => { const v = selInst.params[f.id]; const commitExtra = (raw) => { const n = parseEngValue(raw, f); if (n == null || !isFinite(n)) { setBump((b) => b + 1); return; } selInst.params[f.id] = Math.max(f.min, Math.min(f.max, n)); markDirty(); tick(false); setBump((b) => b + 1); };
-                return (<div className="ctl-row" key={f.id}><div className="ctl-head"><label>{f.label}</label><output aria-live="polite">{f.fmt(v)}</output><input className="txt-in ctl-num" aria-label={f.label + ' value'} title="Type a value (e.g. 100u, 4k7) and press Enter" key={String(v)} defaultValue={f.fmt(v)} onBlur={(e) => commitExtra(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { commitExtra(e.target.value); e.currentTarget.blur(); } }} /></div></div>); })}
+              .map((f) => { const v = selInst.params[f.id]; const commitExtra = (raw) => { const n = parseEngValue(raw, f); if (n == null || !isFinite(n)) { setBump((b) => b + 1); return; } if (paramSnapRef.current) { pushUndo(paramSnapRef.current); paramSnapRef.current = null; } else pushUndo(); selInst.params[f.id] = Math.max(f.min, Math.min(f.max, n)); markDirty(); tick(false); setBump((b) => b + 1); };
+                const liveExtra = (e) => { const n = parseEngValue(e.currentTarget.value, f); if (n == null || !isFinite(n)) return; selInst.params[f.id] = Math.max(f.min, Math.min(f.max, n)); tick(false); const o = e.currentTarget.closest('.ctl-row') && e.currentTarget.closest('.ctl-row').querySelector('output'); if (o) o.textContent = f.fmt(selInst.params[f.id]); };
+                return (<div className="ctl-row" key={f.id}><div className="ctl-head"><label>{f.label}</label><output aria-live="polite">{f.fmt(v)}</output><input className="txt-in ctl-num" aria-label={f.label + ' value'} title="Type a value (e.g. 100u, 4k7) — applies live as you type" key={String(v)} defaultValue={f.fmt(v)} onFocus={() => { if (!paramSnapRef.current) paramSnapRef.current = snapshotCircuit(); }} onChange={liveExtra} onBlur={(e) => commitExtra(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { commitExtra(e.target.value); e.currentTarget.blur(); } }} /></div></div>); })}
             <div className="insp-btn-row">
               <button className="btn btn-sm" onClick={() => rotateInstance(selInst.id, 1)}><Icon name="rotate" size={13} /> Rotate</button>
               <button className="btn btn-sm" onClick={duplicateSelectedPart} title="Duplicate (Ctrl+D)"><Icon name="copy" size={13} /> Duplicate</button>

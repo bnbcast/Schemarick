@@ -397,6 +397,18 @@ t('studio-sim CK-BP: breakpoint pauses runner, resume continues', () => {
   assert.ok(progressed, 'runner advances again after resume (suppress cleared once past the line)');
 });
 
+t('logic log-slider: geometric mapping, 3-sig-fig values, round-trip', () => {
+  assert.equal(L.logSliderValue(0, 10, 1e6), 10);
+  assert.equal(L.logSliderValue(1, 10, 1e6), 1000000);
+  assert.equal(L.logSliderPos(10, 10, 1e6), 0);
+  assert.equal(L.logSliderPos(1e6, 10, 1e6), 1);
+  for (const v of [47, 220, 4700, 10000, 470000]) {
+    const back = L.logSliderValue(L.logSliderPos(v, 10, 1e6), 10, 1e6);
+    assert.ok(Math.abs(back - v) / v < 0.02, 'round-trip ' + v + ' -> ' + back);
+  }
+  assert.equal(L.logSliderValue(0.5, 100, 1e6), 10000, 'midpoint of 100..1M log range is 10k (geometric), not 500k (linear)');
+});
+
 t('studio-sim CK6: Hall A3144 active-LOW south-pole drive (bare OUT + module DO/AO)', () => {
   const st = SIM.createState();
   const uno = SIM.newInstance(st, 'arduino-uno', 40, 70, { mode: 'blink' }, 'uno', 0);
