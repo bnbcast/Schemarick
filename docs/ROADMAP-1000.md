@@ -970,18 +970,18 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0905.** Native multi-core Rust compiler/sim thread pool
 - [ ] **0906.** Instant startup via cached precompiled WASM binary
 - [ ] **0907.** Streaming fetch for catalog JSON instead of 2.1 MB JS parse
-- [ ] **0908.** IndexedDB full-text trigram search index for 13k+ parts
+- [x] **0908.** IndexedDB full-text trigram search index for 13k+ parts
 - [ ] **0909.** Web Worker pool offloading ERC/DRC/routing from UI thread
 - [ ] **0910.** OffscreenCanvas rendering for oscilloscope & PCB layers
 - [ ] **0911.** Virtual DOM / Canvas2D fallback when SVG circuit > 500 parts
-- [ ] **0912.** Spatial R-tree index for O(log n) wire hit-testing & selection
-- [ ] **0913.** Incremental netlist recomputation (only dirty subgraph)
+- [x] **0912.** Spatial R-tree index for O(log n) wire hit-testing & selection
+- [x] **0913.** Incremental netlist recomputation (only dirty subgraph)
 - [ ] **0914.** Sparse LU matrix solver for huge 1,000+ node circuits
-- [ ] **0915.** Adaptive simulation timestep based on fastest active signal
-- [ ] **0916.** Throttle background tabs cleanly to save laptop battery
+- [x] **0915.** Adaptive simulation timestep based on fastest active signal
+- [x] **0916.** Throttle background tabs cleanly to save laptop battery
 - [ ] **0917.** Service Worker delta updates & offline-ready status indicator
-- [ ] **0918.** Automatic crash-safe autosave with diff recovery dialog
-- [ ] **0919.** Performance telemetry HUD (FPS, tick ms, WASM heap, net count)
+- [x] **0918.** Automatic crash-safe autosave with diff recovery dialog
+- [x] **0919.** Performance telemetry HUD (FPS, tick ms, WASM heap, net count)
 - [ ] **0920.** Memory leak guard & clean unmount disposal tests in CI
 - [ ] **0921.** Full end-to-end Playwright visual regression suite in CI
 - [ ] **0922.** Cross-browser test matrix (Chrome, Firefox, Safari, Edge)
@@ -997,7 +997,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0932.** Automated Rust `clippy`, `fmt`, and `cargo test` CI gate
 - [ ] **0933.** Automated WASM benchmark tracking JS vs Rust speedup
 - [ ] **0934.** Full TypeScript strict coverage across all `src/` modules
-- [ ] **0935.** Zero-runtime-error Sentry/local error report export button
+- [x] **0935.** Zero-runtime-error Sentry/local error report export button
 - [ ] **0936.** Privacy-first zero-tracking offline-by-default guarantee
 - [ ] **0937.** Content Security Policy (CSP) hardened static headers
 - [ ] **0938.** Subresource Integrity (SRI) hashes on external assets
@@ -1008,8 +1008,8 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0943.** Dark/light system theme sync with zero flash-of-wrong-theme
 - [x] **0944.** Reduced-motion full compliance across all animations & 3D
 - [x] **0945.** Print stylesheet (`@media print`) for clean articles & schematics
-- [ ] **0946.** OpenGraph dynamic preview card generator per component/project
-- [ ] **0947.** Structured JSON-LD schema markup for SEO on all 822+ pages
+- [x] **0946.** OpenGraph dynamic preview card generator per component/project
+- [x] **0947.** Structured JSON-LD schema markup for SEO on all 822+ pages
 - [ ] **0948.** Multi-region CDN / custom domain deployment guide
 - [ ] **0949.** Interactive onboarding tour for first-time visitors (skippable)
 - [ ] **0950.** Feedback & feature-vote drawer linking directly to GitHub Issues
