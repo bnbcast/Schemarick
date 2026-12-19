@@ -1,42 +1,83 @@
 /* Real reference photos via Wikimedia Commons (CC-licensed product photos).
    Serial spaced queue (Commons 429s aggressively) + persistent localStorage cache. */
 import { useEffect, useState } from 'react';
+import type { CommonsImageInfo } from '../types/schemarick.d.ts';
 
-const commonsMem = new Map();
-let photoQueue = Promise.resolve(), lastPhotoFetch = 0;
-function schedulePhoto(task) {
-  const run = async () => {
+interface PhotoCacheEntry {
+  info: CommonsImageInfo | null;
+  exp: number;
+}
+
+interface CommonsPage {
+  index?: number;
+  title?: string;
+  imageinfo?: Array<{
+    thumburl?: string;
+    descriptionurl?: string;
+    mime?: string;
+    width?: number;
+    height?: number;
+    extmetadata?: Record<string, { value?: string } | undefined>;
+  }>;
+}
+
+interface CommonsResponse {
+  query?: {
+    pages?: CommonsPage[];
+  };
+}
+
+const commonsMem = new Map<string, CommonsImageInfo | null>();
+let photoQueue: Promise<unknown> = Promise.resolve();
+let lastPhotoFetch = 0;
+
+function schedulePhoto<T>(task: () => Promise<T>): Promise<T> {
+  const run = async (): Promise<T> => {
     const gap = 900 - (Date.now() - lastPhotoFetch);
     if (gap > 0) await new Promise((r) => setTimeout(r, gap));
     lastPhotoFetch = Date.now();
     return task();
   };
-  photoQueue = photoQueue.then(run, run);
-  return photoQueue;
+  const next = photoQueue.then(run, run);
+  photoQueue = next;
+  return next;
 }
-function photoCacheGet(key) {
+
+function photoCacheGet(key: string): CommonsImageInfo | null | undefined {
   if (commonsMem.has(key)) return commonsMem.get(key);
   try {
     const raw = localStorage.getItem('schemarick:photos:v2');
-    const store = raw ? JSON.parse(raw) : {};
+    const store = (raw ? JSON.parse(raw) : {}) as Record<string, PhotoCacheEntry>;
     const ent = store[key];
-    if (ent && ent.exp > Date.now()) { commonsMem.set(key, ent.info); return ent.info; }
-  } catch (e) {}
+    if (ent && ent.exp > Date.now()) {
+      commonsMem.set(key, ent.info);
+      return ent.info;
+    }
+  } catch {
+    /* ignore storage errors */
+  }
   return undefined;
 }
-function photoCacheSet(key, info, ttlMs) {
+
+function photoCacheSet(key: string, info: CommonsImageInfo | null, ttlMs: number): void {
   commonsMem.set(key, info);
   try {
     const raw = localStorage.getItem('schemarick:photos:v2');
-    const store = raw ? JSON.parse(raw) : {};
+    const store = (raw ? JSON.parse(raw) : {}) as Record<string, PhotoCacheEntry>;
     store[key] = { info, exp: Date.now() + ttlMs };
     const keys = Object.keys(store);
     if (keys.length > 300) keys.slice(0, keys.length - 300).forEach((k) => delete store[k]);
     localStorage.setItem('schemarick:photos:v2', JSON.stringify(store));
-  } catch (e) {}
+  } catch {
+    /* ignore storage errors */
+  }
 }
-function stripMeta(v) { return String(v || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80); }
-function commonsAccept(p, queryCore) {
+
+function stripMeta(v: string | undefined): string {
+  return String(v || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+}
+
+function commonsAccept(p: CommonsPage, queryCore: string): CommonsImageInfo | null {
   const ii = p.imageinfo && p.imageinfo[0];
   if (!ii || !ii.thumburl) return null;
   if (ii.mime && ii.mime !== 'image/jpeg' && ii.mime !== 'image/png') return null;
@@ -47,10 +88,6 @@ function commonsAccept(p, queryCore) {
   if (lic && !/^(CC0|Public domain|CC BY(-SA)? \d\.\d)$/.test(lic)) return null;
   const title = p.title || '';
   if (/pinout|schematic|block diagram|datasheet|logo|poster|cutaway|diagram/i.test(title)) return null;
-  /* CU28 relevance gate: the photo title must share a distinctive token with the queried name.
-     Without this, generated variants matched peacocks (relay?? no — "serpent"?), micrographs and
-     other same-word-different-subject Commons hits. Require 1 match, or 2 when the name has 3+
-     distinctive tokens (e.g. "Arduino Uno R4 WiFi" must match wifi + one more, never the R3 photo). */
   if (/peacock|lymph|micrograph|histolog|butterfly|insect|spider|frog|snake/i.test(title)) return null;
   if (queryCore) {
     const titleNorm = title.toLowerCase().replace(/[^a-z0-9]/g, ' ');
@@ -66,33 +103,64 @@ function commonsAccept(p, queryCore) {
   const attrReq = em.AttributionRequired && em.AttributionRequired.value === 'true';
   if (attrReq && !artist) return null;
   return {
-    src: ii.thumburl.split('?')[0], title, page: (ii.descriptionurl || '').split('?')[0],
-    artist, license: lic, licenseUrl: (em.LicenseUrl && em.LicenseUrl.value) || ''
+    src: ii.thumburl.split('?')[0],
+    title,
+    page: (ii.descriptionurl || '').split('?')[0],
+    artist,
+    license: lic,
+    licenseUrl: (em.LicenseUrl && em.LicenseUrl.value) || ''
   };
 }
-async function commonsSearch(q) {
+
+async function commonsSearch(q: string): Promise<CommonsResponse | null> {
   const url = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&generator=search&gsrnamespace=6&gsrsearch=' +
     encodeURIComponent(q + ' filetype:bitmap') + '&gsrlimit=6&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=640&origin=*';
   const r = await fetch(url);
-  if (r.status === 429) { await new Promise((res) => setTimeout(res, 2000)); const r2 = await fetch(url); if (!r2.ok) return null; return r2.json(); }
+  if (r.status === 429) {
+    await new Promise((res) => setTimeout(res, 2000));
+    const r2 = await fetch(url);
+    if (!r2.ok) return null;
+    return (await r2.json()) as CommonsResponse;
+  }
   if (!r.ok) return null;
-  return r.json();
+  return (await r.json()) as CommonsResponse;
 }
-export function prewarmImg(src) { if (!src || typeof Image === 'undefined') return; try { const im = new Image(); im.referrerPolicy = 'no-referrer'; im.decoding = 'async'; im.src = src; } catch (e) {} }
-export function smallThumb(src) { return src ? src.replace(/\/\d+px-/, '/320px-') : src; }
-export function useCommonsImage(queryName, directUrl) {
-  const [info, setInfo] = useState(() => {
+
+export function prewarmImg(src: string | null | undefined): void {
+  if (!src || typeof Image === 'undefined') return;
+  try {
+    const im = new Image();
+    im.referrerPolicy = 'no-referrer';
+    im.decoding = 'async';
+    im.src = src;
+  } catch {
+    /* ignore preload errors */
+  }
+}
+
+export function smallThumb(src: string | null | undefined): string | null | undefined {
+  return src ? src.replace(/\/\d+px-/, '/320px-') : src;
+}
+
+export function useCommonsImage(queryName?: string | null, directUrl?: string | null): CommonsImageInfo | null {
+  const [info, setInfo] = useState<CommonsImageInfo | null>(() => {
     if (directUrl) return { src: directUrl, title: '', artist: '', license: '', page: '' };
     const hit = queryName ? photoCacheGet(queryName) : undefined;
     return hit === undefined ? null : hit;
   });
+
   useEffect(() => {
-    if (directUrl) { setInfo({ src: directUrl, title: '', artist: '', license: '', page: '' }); return; }
+    if (directUrl) {
+      setInfo({ src: directUrl, title: '', artist: '', license: '', page: '' });
+      return;
+    }
     if (!queryName) return;
     const hit = photoCacheGet(queryName);
-    if (hit !== undefined) { setInfo(hit); return; }
+    if (hit !== undefined) {
+      setInfo(hit);
+      return;
+    }
     let alive = true;
-    // Strip " — Dev board (Headers soldered)"-style generator suffixes before searching (CU28)
     const core = queryName.replace(/\([^)]*\)/g, ' ').replace(/\s[—–-]\s.*$/, '').replace(/\s+/g, ' ').trim();
     const bare = (core.match(/[A-Za-z0-9][A-Za-z0-9\-]*/g) || []).sort((a, b) => b.length - a.length)[0] || core;
     const ladder = [...new Set([core, bare].filter(Boolean))];
@@ -105,15 +173,21 @@ export function useCommonsImage(queryName, directUrl) {
           const pages = ((j && j.query && j.query.pages) || []).slice().sort((a, b) => (a.index || 99) - (b.index || 99));
           for (const p of pages) {
             const acc = commonsAccept(p, core);
-            if (acc) { photoCacheSet(queryName, acc, 30 * 864e5); if (alive) setInfo(acc); return; }
+            if (acc) {
+              photoCacheSet(queryName, acc, 30 * 864e5);
+              if (alive) setInfo(acc);
+              return;
+            }
           }
-        } catch (e) { /* next rung / negative cache below */ }
+        } catch {
+          /* next rung / negative cache below */
+        }
       }
-      // Never negative-cache transient/network failures for 7 days — only genuine empty results.
       photoCacheSet(queryName, null, sawResponse ? 7 * 864e5 : 12 * 36e5);
       if (alive) setInfo(null);
     }).catch(() => {});
     return () => { alive = false; };
   }, [queryName, directUrl]);
+
   return info;
 }

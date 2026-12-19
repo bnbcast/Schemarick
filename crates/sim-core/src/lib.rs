@@ -5,8 +5,11 @@
 //! - dead-net compression (only active non-fixed nets enter the dense matrix),
 //! - explicit `Option<f64>` voltages so floating islands never silently turn into `NaN`.
 
+pub mod bom;
 pub mod netlist;
+pub mod search;
 pub mod sketch_lint;
+pub mod spice;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Edge {
@@ -259,6 +262,21 @@ pub fn check_drc_wasm(rects_flat: &[i32], min_clearance: i32) -> String {
         });
     }
     netlist::erc_to_json(&netlist::check_drc_footprints(&rects, min_clearance))
+}
+
+/// JSON BOM array → RFC 4180 CSV export accelerated in Rust/WASM.
+#[cfg(feature = "wasm")]
+#[wasm_bindgen::prelude::wasm_bindgen]
+pub fn export_bom_csv_wasm(items_json: &str) -> String {
+    bom::bom_json_to_csv(items_json)
+}
+
+/// Newline-delimited part names searched in Rust/WASM, returning ranked indices.
+#[cfg(feature = "wasm")]
+#[wasm_bindgen::prelude::wasm_bindgen]
+pub fn search_parts_wasm(query: &str, names_newline: &str, limit: usize) -> Vec<u32> {
+    let names: Vec<&str> = names_newline.lines().collect();
+    search::search_indices(query, &names, limit)
 }
 
 #[cfg(test)]

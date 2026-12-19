@@ -1,9 +1,9 @@
 /* Explore/catalog browser view with virtualized rows and facets. */
 import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon, catMeta } from '../icons.jsx';
-import { CATALOG, CATALOG_CORE_SORTED, getCatalogAz, bySlug, COUNTS, fullSpecs, norm } from '../catalog.js';
+import { CATALOG, CATALOG_CORE_SORTED, getCatalogAz, bySlug, COUNTS, fullSpecs, norm } from '../catalog.ts';
 import { BASE_NOSLASH, go } from './routing.ts';
-import { loadStudio } from './lazy.js';
+import { loadStudio } from './lazy.ts';
 import { svgArt } from './tiles.jsx';
 import { hlNodes, FACET_LABELS } from './format.jsx';
 

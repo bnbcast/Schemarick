@@ -1,6 +1,6 @@
 /* Extracted dialog modals for Studio: Projects, New File, and Library Source Viewer. */
 import React from 'react';
-import { codeHTML } from './helpers.js';
+import { codeHTML } from './helpers.ts';
 
 export function ProjectsModal({
   onClose, projName, setProjName, projects, projRename, setProjRename,

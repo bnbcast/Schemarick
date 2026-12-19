@@ -203,7 +203,7 @@ function buildNetsFresh(st) {
       else if (beh === 'ldr') E('1', '2', L.clamp(L.ldrOhms(inst.params.lux || 300), 50, 1e7));
       else if (beh === 'thermistor') { const tk = (inst.params.tempC || 25) + 273.15; const rr2 = (inst.params.r0 || 10000) * Math.exp((inst.params.beta || 3950) * (1 / tk - 1 / 298.15)); E('1', '2', Math.max(10, rr2)); }
       else if (beh === 'led') { if (def.pins.some((p) => p.id === 'R')) { E('C', 'R', 240); E('C', 'G', 240); E('C', 'B', 240); } else E('A', 'K', 240); } // RGB: common pin C to each die
-      else if (beh === 'button') { const closed = inst.params.pressed > 0.5; if (closed) { E('A1', 'B1', 1); E('A2', 'B2', 1); } } // BQ P2-12: open button is an open circuit, not 10 MΩ leakage
+      else if (beh === 'button') { const isNc = inst.params.contactMode === 'NC' || inst.params.nc > 0.5; const closed = isNc ? !(inst.params.pressed > 0.5) : (inst.params.pressed > 0.5); if (closed) { E('A1', 'B1', 1); E('A2', 'B2', 1); } } // Supports NO (default) and NC contact modes
       else if (beh === 'diode') E('A', 'K', 120);
       else if (beh === 'sensor-analog' && (def.c.familySlug === 'flex-2p2' || inst.slug === 'flex-2p2')) E('1', '2', Math.max(100, 10000 * (1 + (inst.params.bendDeg || 0) / 90 * 5))); // BQ P0-3: flex is a resistor
       else if (beh === 'controller' && inst._pinModes) {

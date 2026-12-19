@@ -1,5 +1,5 @@
 /* Static UI, palette, and sketch template constants for Studio. */
-export const CAT_ICON = {
+export const CAT_ICON: Record<string, [string, string]> = {
   'Microcontrollers': ['⬢', '#0A84FF'],
   'Sensors': ['◎', '#30D158'],
   'Actuators & Displays': ['✦', '#BF5AF2'],
@@ -8,7 +8,7 @@ export const CAT_ICON = {
   'Phones & Computers': ['▭', '#64D2FF']
 };
 
-export const CAT_SHORT = [
+export const CAT_SHORT: Array<[string, string]> = [
   ['', 'All'],
   ['Microcontrollers', 'MCU'],
   ['Sensors', 'Sens'],
@@ -18,7 +18,7 @@ export const CAT_SHORT = [
   ['Phones & Computers', 'PC']
 ];
 
-export const ROLE_RAIL = {
+export const ROLE_RAIL: Record<string, number> = {
   'esp32-devkit': 3.3,
   'nodemcu-esp8266': 3.3,
   'pi-pico': 3.3,
@@ -34,14 +34,19 @@ export const ROLE_RAIL = {
   'esp32-c3-supermini': 3.3
 };
 
-export function catIcon(cat) {
+export function catIcon(cat: string): [string, string] {
   return CAT_ICON[cat] || ['▪', '#8A8F98'];
 }
 
-export const QUICK_SLUGS = ['arduino-uno', 'esp32-devkit', 'led-5mm', 'resistor', 'pushbutton', 'potentiometer', 'sg90-servo', 'oled-ssd1306'];
-export const CTX_QUICK_SLUGS = ['resistor', 'led-5mm', 'pushbutton', 'potentiometer', 'arduino-uno', 'breadboard-830', 'breadboard-400', 'breadboard-170'];
+export const QUICK_SLUGS: string[] = ['arduino-uno', 'esp32-devkit', 'led-5mm', 'resistor', 'pushbutton', 'potentiometer', 'sg90-servo', 'oled-ssd1306'];
+export const CTX_QUICK_SLUGS: string[] = ['resistor', 'led-5mm', 'pushbutton', 'potentiometer', 'arduino-uno', 'breadboard-830', 'breadboard-400', 'breadboard-170'];
 
-export const WIRE_SWATCHES = [
+export interface WireSwatch {
+  id: string;
+  label: string;
+}
+
+export const WIRE_SWATCHES: WireSwatch[] = [
   { id: '#30D158', label: 'Green' },
   { id: '#0A84FF', label: 'Blue' },
   { id: '#FF453A', label: 'Red' },
@@ -53,9 +58,9 @@ export const WIRE_SWATCHES = [
   { id: '#E5E7EB', label: 'White' }
 ];
 
-export const PRESET_SIGNAL_PALETTE = ['#30D158', '#0A84FF', '#FFD60A', '#BF5AF2', '#64D2FF', '#FF9F0A'];
+export const PRESET_SIGNAL_PALETTE: string[] = ['#30D158', '#0A84FF', '#FFD60A', '#BF5AF2', '#64D2FF', '#FF9F0A'];
 
-export function defaultPresetWireColor(pinA, pinB, idx) {
+export function defaultPresetWireColor(pinA: string | null | undefined, pinB: string | null | undefined, idx: number): string {
   const s = String(pinA || '') + ' ' + String(pinB || '');
   if (/\bGND\b|\bNEG\b|^-$/i.test(s)) return '#47505E';
   if (/\b(5V|VCC|VIN|VBUS|VDD|\+)\b/i.test(s)) return '#FF453A';
@@ -63,7 +68,13 @@ export function defaultPresetWireColor(pinA, pinB, idx) {
   return PRESET_SIGNAL_PALETTE[idx % PRESET_SIGNAL_PALETTE.length];
 }
 
-export const SKETCH_TEMPLATES = [
+export interface SketchTemplate {
+  id: string;
+  name: string;
+  code: string;
+}
+
+export const SKETCH_TEMPLATES: SketchTemplate[] = [
   { id: 'blink', name: 'Blink LED', code: 'const int LED = 9;\nvoid setup() {\n  pinMode(LED, OUTPUT);\n}\nvoid loop() {\n  digitalWrite(LED, HIGH);\n  delay(500);\n  digitalWrite(LED, LOW);\n  delay(500);\n}' },
   { id: 'analog', name: 'Analog in → Serial', code: 'void setup() {\n  Serial.begin(9600);\n}\nvoid loop() {\n  int raw = analogRead(A0);\n  float volt = raw * (5.0 / 1023.0);\n  Serial.print("A0=");\n  Serial.print(raw);\n  Serial.print("  ");\n  Serial.println(volt);\n  delay(500);\n}' },
   { id: 'servo', name: 'Potentiometer → Servo', code: '// Pot across 5V/GND, wiper to A0. Servo SIG to D9.\nconst int SERVO = 9;\nconst int POT = A0;\nvoid setup() {\n  pinMode(SERVO, OUTPUT);\n  Serial.begin(9600);\n}\nvoid loop() {\n  int raw = analogRead(POT);\n  int duty = map(raw, 0, 1023, 0, 255);\n  analogWrite(SERVO, duty);\n  Serial.println(map(raw, 0, 1023, 0, 180));\n  delay(50);\n}' },
@@ -74,7 +85,7 @@ export const SKETCH_TEMPLATES = [
   { id: 'libs-tour', name: 'Libraries tour (Servo/LCD/EEPROM)', code: '#include <Wire.h>\n#include <Servo.h>\n#include <LiquidCrystal_I2C.h>\n#include <EEPROM.h>\n#include <SoftwareSerial.h>\nServo servo;\nSoftwareSerial sw(10, 11);\nLiquidCrystal_I2C lcd(0x27, 16, 2);\nvoid setup() {\n  Serial.begin(9600);\n  sw.begin(9600);\n  servo.attach(9);\n  lcd.init();\n  lcd.backlight();\n  EEPROM.write(0, 42);\n}\nvoid loop() {\n  servo.write(90);\n  lcd.setCursor(0, 0);\n  lcd.print("EEPROM ");\n  lcd.print(EEPROM.read(0));\n  sw.println("tour");\n  delay(1000);\n}' }
 ];
 
-export const CODE_BY_MODE = {
+export const CODE_BY_MODE: Record<string, string> = {
   blink: 'const int LED = 9;\nvoid setup() { pinMode(LED, OUTPUT); }\nvoid loop() {\n  digitalWrite(LED, HIGH); delay(500);\n  digitalWrite(LED, LOW);  delay(500);\n}',
   traffic: 'int pins[] = {11, 10, 9}; // G Y R\nvoid setup(){ for(int i=0;i<3;i++) pinMode(pins[i],OUTPUT); }\nvoid loop(){\n  digitalWrite(11,HIGH); delay(2000); digitalWrite(11,LOW);\n  digitalWrite(10,HIGH); delay(700);  digitalWrite(10,LOW);\n  digitalWrite(9,HIGH);  delay(2000); digitalWrite(9,LOW);\n}',
   servoFollow: '#include <Servo.h>\nServo s;\nvoid setup(){ s.attach(9); Serial.begin(9600); }\nvoid loop(){\n  int deg = map(analogRead(A0),0,1023,0,180);\n  s.write(deg); Serial.println(deg); delay(50);\n}',

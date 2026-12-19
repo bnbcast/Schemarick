@@ -2,33 +2,59 @@
    Eliminates triple D.generateCatalog() + repeated normalize/localeCompare overhead across App, Studio, and StudioSim. */
 import './core/logic.js';
 import './core/data.js';
+import type { ComponentDef } from './types/schemarick.d.ts';
 
-const L = window.SchemarickLogic;
-const D = window.SCHEMARICK_DATA;
+export interface IndexedComponent extends ComponentDef {
+  _sub: string;
+  _facet: string;
+  _nameNorm: string;
+  _hay: string;
+  _proto: string;
+  _v: string;
+  _specLine: string;
+  datasheet?: { label?: string; url?: string; verified?: string; kind?: string; status?: string };
+  datasheets?: Array<{ label?: string; url?: string; verified?: string; kind?: string; status?: string }>;
+}
+
+export interface DatasheetLink {
+  label: string;
+  url: string;
+  host: string;
+  status: string;
+  isPdf: boolean;
+  verified: string | null;
+  kind: string;
+}
+
+const L = window.SchemarickLogic as {
+  datasheetStatus: (d: unknown) => string;
+  [key: string]: unknown;
+};
+const D = (window as unknown as { SCHEMARICK_DATA: { generateCatalog: () => IndexedComponent[] } }).SCHEMARICK_DATA;
 
 const _NON_ASCII = /[^\x00-\x7f]/;
 
 /** Ultra-fast lowercase + diacritic folding (zero NFD allocation on pure ASCII strings). */
-export function norm(s) {
+export function norm(s: unknown): string {
   const str = String(s == null ? '' : s);
   if (!_NON_ASCII.test(str)) return str.toLowerCase();
   return str.toLowerCase().replace(/₂/g, '2').replace(/₃/g, '3').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
 
 /** Fast catalog array (13,367+ items, generated once inside data.js). */
-export const CATALOG = D.generateCatalog();
-export const bySlug = new Map();
-export const COUNTS = { all: CATALOG.length };
-export const SUBCATS_BY_CAT = { '': [] };
-export const FACETS_BY_KEY = {};
-export const TOP_SUBCATS_BY_CAT = {};
+export const CATALOG: IndexedComponent[] = D.generateCatalog();
+export const bySlug = new Map<string, IndexedComponent>();
+export const COUNTS: Record<string, number> = { all: CATALOG.length };
+export const SUBCATS_BY_CAT: Record<string, Array<[string, number]>> = { '': [] };
+export const FACETS_BY_KEY: Record<string, Array<[string, number]>> = {};
+export const TOP_SUBCATS_BY_CAT: Record<string, Array<[string, number]>> = {};
 
-export function fullSpecs(c) {
+export function fullSpecs(c: IndexedComponent | null | undefined): Array<[string, string]> {
   const fam = c && c.generated && c.familySlug ? bySlug.get(c.familySlug) : null;
-  return fam ? (fam.specs || []).concat(c.specs || []) : ((c && c.specs) || []);
+  return fam ? (fam.specs || []).concat(c?.specs || []) : ((c && c.specs) || []);
 }
 
-export function subcatOf(c) {
+export function subcatOf(c: IndexedComponent | null | undefined): string {
   if (!c) return 'Other';
   const s = norm(c.slug + ' ' + c.name);
   const b = (c.sim && c.sim.behavior) || '';
@@ -97,7 +123,7 @@ export function subcatOf(c) {
   return 'Power modules';
 }
 
-function facetOf(c) {
+function facetOf(c: IndexedComponent): string {
   if (c._sub === 'Capacitors') {
     if (c.slug.startsWith('ceramic-cap-')) return 'ceramic';
     if (c.slug.startsWith('electrolytic-cap-')) return 'electrolytic';
@@ -116,15 +142,13 @@ function facetOf(c) {
   return '';
 }
 
-// Pass 1: register bySlug first so fullSpecs() can resolve familySlug on generated variants
 for (let i = 0; i < CATALOG.length; i++) {
   bySlug.set(CATALOG[i].slug, CATALOG[i]);
 }
 
-// Pass 2: build all search, taxonomy, and facet indexes in a single fast sweep
-const _subCountAll = {};
-const _subCountByCat = {};
-const _facetCountByKey = {};
+const _subCountAll: Record<string, number> = {};
+const _subCountByCat: Record<string, Record<string, number>> = {};
+const _facetCountByKey: Record<string, Record<string, number>> = {};
 
 for (let i = 0; i < CATALOG.length; i++) {
   const c = CATALOG[i];
@@ -161,8 +185,7 @@ for (let i = 0; i < CATALOG.length; i++) {
   }
 }
 
-// Expose shared bySlug map for studio-sim.js so it never regenerates the catalog
-window.__SCHEMARICK_BY_SLUG = bySlug;
+(window as unknown as { __SCHEMARICK_BY_SLUG: Map<string, IndexedComponent> }).__SCHEMARICK_BY_SLUG = bySlug;
 
 SUBCATS_BY_CAT[''] = Object.entries(_subCountAll).sort((a, b) => b[1] - a[1]);
 Object.keys(_subCountByCat).forEach((cat) => {
@@ -174,30 +197,32 @@ Object.keys(_facetCountByKey).forEach((k) => {
   FACETS_BY_KEY[k] = Object.entries(_facetCountByKey[k]).sort((a, b) => b[1] - a[1]);
 });
 
-// Fast ASCII comparator (~25x faster than Intl localeCompare over 13k items)
-export function cmpNameAsc(a, b) { return a._nameNorm < b._nameNorm ? -1 : a._nameNorm > b._nameNorm ? 1 : 0; }
-export function cmpCoreFirst(a, b) {
+export function cmpNameAsc(a: IndexedComponent, b: IndexedComponent): number {
+  return a._nameNorm < b._nameNorm ? -1 : a._nameNorm > b._nameNorm ? 1 : 0;
+}
+
+export function cmpCoreFirst(a: IndexedComponent, b: IndexedComponent): number {
   const dc = (b.core ? 1 : 0) - (a.core ? 1 : 0);
   if (dc) return dc;
   return cmpNameAsc(a, b);
 }
 
-export const CATALOG_CORE_SORTED = CATALOG.slice().sort(cmpCoreFirst);
-let _catalogAz = null;
-export function getCatalogAz() {
+export const CATALOG_CORE_SORTED: IndexedComponent[] = CATALOG.slice().sort(cmpCoreFirst);
+let _catalogAz: IndexedComponent[] | null = null;
+export function getCatalogAz(): IndexedComponent[] {
   if (!_catalogAz) _catalogAz = CATALOG.slice().sort(cmpNameAsc);
   return _catalogAz;
 }
 
 /** Early-exit ranked search across all 13,367+ parts (<1ms per keystroke). */
-export function searchCatalog(query, limit = 48, catFilter = '') {
+export function searchCatalog(query: string, limit = 48, catFilter = ''): { items: IndexedComponent[]; total: number } {
   const q = norm(query).trim();
   if (!q) return { items: [], total: 0 };
   const toks = q.split(/\s+/);
   const tLen = toks.length;
-  const exact = [];
-  const coreHits = [];
-  const varHits = [];
+  const exact: IndexedComponent[] = [];
+  const coreHits: IndexedComponent[] = [];
+  const varHits: IndexedComponent[] = [];
   let total = 0;
 
   for (let i = 0; i < CATALOG.length; i++) {
@@ -223,15 +248,15 @@ export function searchCatalog(query, limit = 48, catFilter = '') {
 }
 
 /** Build up to 4 verified datasheet & documentation links for any component. */
-export function buildDatasheetLinks(c, fam) {
-  const links = [];
-  const seen = new Set();
-  const add = (entry) => {
+export function buildDatasheetLinks(c: IndexedComponent | null | undefined, fam?: IndexedComponent | null): DatasheetLink[] {
+  const links: DatasheetLink[] = [];
+  const seen = new Set<string>();
+  const add = (entry?: { label?: string; url?: string; verified?: string; kind?: string; status?: string }) => {
     if (!entry || !entry.url || entry.url === '#') return;
     if (seen.has(entry.url) || links.length >= 4) return;
     seen.add(entry.url);
     let host = '';
-    try { host = new URL(entry.url).hostname.replace(/^www\./, ''); } catch (e) {}
+    try { host = new URL(entry.url).hostname.replace(/^www\./, ''); } catch { /* ignore invalid URL */ }
     const status = L.datasheetStatus(entry);
     links.push({
       label: entry.label || 'Datasheet',
@@ -255,7 +280,6 @@ export function buildDatasheetLinks(c, fam) {
     .trim();
   const qEnc = encodeURIComponent(qRaw || (c && c.slug) || 'electronics component');
 
-  // Fill remaining slots up to 4 with live-verified fast datasheet portals (200/206 OK)
   const mirrors = [
     { label: `LCSC Electronics — ${qRaw} datasheet & footprint`, url: `https://www.lcsc.com/search?q=${qEnc}`, kind: 'LCSC Catalog', status: 'blocked' },
     { label: `DatasheetArchive — ${qRaw} PDF mirror`, url: `https://www.datasheetarchive.com/?q=${qEnc}`, kind: 'PDF Archive', status: 'blocked' },

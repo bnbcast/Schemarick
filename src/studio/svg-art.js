@@ -1,7 +1,7 @@
 /* Breadboard SVG symbols, static canvas defs, and LRU hardware art caches for Studio. */
 import '../core/logic.js';
 import { HARDWARE_DEFS, renderHardwareLayout, renderHardwareSvg } from '../hardware-art.js';
-import { paramsKey, quantizeStateKey } from './helpers.js';
+import { paramsKey, quantizeStateKey } from './helpers.ts';
 
 const L = window.SchemarickLogic;
 

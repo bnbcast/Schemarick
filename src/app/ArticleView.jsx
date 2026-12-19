@@ -2,11 +2,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import PinoutPoster from '../PinoutPoster.jsx';
 import { Icon, catMeta } from '../icons.jsx';
-import { CATALOG, bySlug, norm } from '../catalog.js';
+import { CATALOG, bySlug, norm } from '../catalog.ts';
 import { PIN_COLORS } from '../shared.ts';
 import { BASE_NOSLASH, reducedMotion } from './routing.ts';
-import { loadStudio } from './lazy.js';
-import { useCommonsImage, prewarmImg, smallThumb } from './commons.js';
+import { loadStudio } from './lazy.ts';
+import { useCommonsImage, prewarmImg, smallThumb } from './commons.ts';
 import { svgArt, Tile, HardwareTile } from './tiles.jsx';
 import { mdNodes } from './format.jsx';
 import MiniSim from './MiniSim.jsx';

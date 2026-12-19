@@ -4,7 +4,7 @@ import { Icon } from '../icons.jsx';
 import { renderHardwareSvg } from '../hardware-art.js';
 import { fmtCtlValue } from '../shared.ts';
 import { BASE_NOSLASH } from './routing.ts';
-import { loadStudio } from './lazy.js';
+import { loadStudio } from './lazy.ts';
 
 const L = window.SchemarickLogic;
 

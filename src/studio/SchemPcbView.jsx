@@ -4,8 +4,8 @@
    - lightweight CSS 3D board tilt toggle in PCB view
    - ERC/DRC checks (Rust/WASM when loaded) and SVG/Gerber(5-layer)/SPICE export */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { renderSchematicSvg, renderPcbSvg, exportSpiceNetlist, exportGerber, estimatePowerMa, runErc } from './schematic.js';
-import { getSimCoreWasm } from '../wasm/sim-core-loader.js';
+import { renderSchematicSvg, renderPcbSvg, exportSpiceNetlist, exportKicadNetlist, exportBomCsv, exportGerber, estimatePowerMa, runErc } from './schematic.ts';
+import { getSimCoreWasm } from '../wasm/sim-core-loader.ts';
 
 function layoutKey(mode, instances) {
   const sig = instances.map((i) => i.id + ':' + i.slug).sort().join(',');
@@ -33,6 +33,11 @@ export default function SchemPcbView({
 }) {
   const [viewZoom, setViewZoom] = useState(1);
   const [pcb3d, setPcb3d] = useState(false);
+  const [snapGrid, setSnapGrid] = useState(4);
+  const [showTop, setShowTop] = useState(true);
+  const [showBottom, setShowBottom] = useState(true);
+  const [showSilk, setShowSilk] = useState(true);
+  const [showRatsnest, setShowRatsnest] = useState(false);
   const [undoStack, setUndoStack] = useState([]);
   const schKey = useMemo(() => layoutKey('schematic', instances), [instances]);
   const pcbKey = useMemo(() => layoutKey('pcb', instances), [instances]);
@@ -53,8 +58,10 @@ export default function SchemPcbView({
     if (viewMode === 'schematic') {
       return renderSchematicSvg(instances, wires, nets, bySlug, L, posMap, true, activeNet);
     }
-    return renderPcbSvg(instances, wires, nets, bySlug, L, posMap, true, activeNet);
-  }, [viewMode, instances, wires, nets, bySlug, L, posMap, activeNet]);
+    return renderPcbSvg(instances, wires, nets, bySlug, L, posMap, true, activeNet, {
+      showTop, showBottom, showSilk, showRatsnest
+    });
+  }, [viewMode, instances, wires, nets, bySlug, L, posMap, activeNet, showTop, showBottom, showSilk, showRatsnest]);
 
   const powerMa = useMemo(() => estimatePowerMa(instances, bySlug), [instances, bySlug]);
 
@@ -117,8 +124,8 @@ export default function SchemPcbView({
     if (svg && svg.viewBox && svg.viewBox.baseVal && svg.clientWidth > 0) {
       scale = (svg.clientWidth / svg.viewBox.baseVal.width) * viewZoom || viewZoom;
     }
-    const nx = Math.max(20, Math.round((d.origX + (e.clientX - d.startX) / scale) / 4) * 4);
-    const ny = Math.max(36, Math.round((d.origY + (e.clientY - d.startY) / scale) / 4) * 4);
+    const nx = Math.max(20, Math.round((d.origX + (e.clientX - d.startX) / scale) / snapGrid) * snapGrid);
+    const ny = Math.max(36, Math.round((d.origY + (e.clientY - d.startY) / scale) / snapGrid) * snapGrid);
     setPosMap((prev) => ({ ...prev, [d.id]: { x: nx, y: ny } }));
   };
 
@@ -131,6 +138,29 @@ export default function SchemPcbView({
     if (last.mode === 'schematic') setSchPos(last.pos);
     else setPcbPos(last.pos);
   };
+
+  useEffect(() => {
+    const onKey = (e) => {
+      const tag = (e.target && e.target.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        undoLayout();
+      } else if (e.key === '+' || e.key === '=') {
+        setViewZoom((z) => Math.min(2.5, Math.round((z + 0.25) * 100) / 100));
+      } else if (e.key === '-') {
+        setViewZoom((z) => Math.max(0.5, Math.round((z - 0.25) * 100) / 100));
+      } else if (e.key === '0') {
+        setViewZoom(1);
+      } else if (e.key.toLowerCase() === 'g') {
+        setSnapGrid((g) => (g === 4 ? 10 : g === 10 ? 20 : 4));
+      } else if (e.key === 'Escape' && setActiveNet) {
+        setActiveNet(null);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
   const powerCol = powerMa > 500 ? '#ff5f56' : powerMa > 350 ? '#ff9f0a' : '#64d2ff';
   const boardStyle = (viewMode === 'pcb' && pcb3d)
@@ -169,8 +199,15 @@ export default function SchemPcbView({
         <button type="button" className="btn btn-sm" onClick={() => setViewZoom((z) => Math.min(2.5, Math.round((z + 0.25) * 100) / 100))} title="Zoom in">+</button>
         <button type="button" className="btn btn-sm" disabled={!undoStack.length} onClick={undoLayout} title="Undo last layout move">Undo</button>
         <button type="button" className="btn btn-sm" onClick={() => { setUndoStack((s) => [...s.slice(-24), { mode: viewMode, pos: posMap }]); setPosMap({}); onToast('Auto-layout reset.'); }} title="Reset dragged part positions">Auto</button>
+        <button type="button" className="btn btn-sm mono" onClick={() => setSnapGrid((g) => (g === 4 ? 10 : g === 10 ? 20 : 4))} title="Cycle snap grid (G)">Grid {snapGrid}</button>
         {viewMode === 'pcb' && (
-          <button type="button" className={'btn btn-sm' + (pcb3d ? ' btn-active-soft' : '')} aria-pressed={pcb3d} onClick={() => setPcb3d((v) => !v)} title="Toggle isometric 3D board preview">3D</button>
+          <>
+            <button type="button" className={'btn btn-sm' + (showTop ? ' btn-active-soft' : '')} aria-pressed={showTop} onClick={() => setShowTop((v) => !v)} title="Toggle Top Copper layer">Top</button>
+            <button type="button" className={'btn btn-sm' + (showBottom ? ' btn-active-soft' : '')} aria-pressed={showBottom} onClick={() => setShowBottom((v) => !v)} title="Toggle Bottom Copper layer">Bot</button>
+            <button type="button" className={'btn btn-sm' + (showSilk ? ' btn-active-soft' : '')} aria-pressed={showSilk} onClick={() => setShowSilk((v) => !v)} title="Toggle Silkscreen layer">Silk</button>
+            <button type="button" className={'btn btn-sm' + (showRatsnest ? ' btn-active-soft' : '')} aria-pressed={showRatsnest} onClick={() => setShowRatsnest((v) => !v)} title="Toggle Ratsnest airwires">Rat</button>
+            <button type="button" className={'btn btn-sm' + (pcb3d ? ' btn-active-soft' : '')} aria-pressed={pcb3d} onClick={() => setPcb3d((v) => !v)} title="Toggle isometric 3D board preview">3D</button>
+          </>
         )}
         {activeNet != null && (
           <button type="button" className="btn btn-sm mono" onClick={() => setActiveNet(null)} title="Clear highlighted net"
@@ -197,6 +234,14 @@ export default function SchemPcbView({
             onToast('Exported 5-file Gerber set (.gtl/.gbl/.gto/.gko/.drl).');
           }}>Gerber</button>
         )}
+        <button type="button" className="btn btn-sm" onClick={() => {
+          download('schemarick-bom.csv', exportBomCsv(instances, bySlug, L), 'text/csv');
+          onToast('Exported Bill of Materials (.csv).');
+        }} title="Export Bill of Materials CSV">BOM</button>
+        <button type="button" className="btn btn-sm" onClick={() => {
+          download('schemarick-circuit.net', exportKicadNetlist(instances, nets, bySlug, L), 'text/plain');
+          onToast('Exported KiCad netlist (.net).');
+        }} title="Export KiCad S-expression netlist">KiCad</button>
         <button type="button" className="btn btn-sm" onClick={() => {
           download('schemarick-circuit.cir', exportSpiceNetlist(instances, nets, bySlug), 'text/plain');
           onToast('Exported SPICE netlist (.cir).');

@@ -1,9 +1,9 @@
 /* Runnable projects workbench view. */
 import React, { useMemo, useState } from 'react';
 import { Icon, catMeta } from '../icons.jsx';
-import { bySlug, norm } from '../catalog.js';
+import { bySlug, norm } from '../catalog.ts';
 import { BASE_NOSLASH } from './routing.ts';
-import { loadStudio, loadLearn } from './lazy.js';
+import { loadStudio, loadLearn } from './lazy.ts';
 import { svgArt } from './tiles.jsx';
 
 const D = window.SCHEMARICK_DATA;

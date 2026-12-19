@@ -1,9 +1,9 @@
 /* Home view for Schemarick encyclopedia. */
 import React, { useMemo } from 'react';
 import { Icon, catMeta } from '../icons.jsx';
-import { CATALOG, bySlug, COUNTS, TOP_SUBCATS_BY_CAT } from '../catalog.js';
+import { CATALOG, bySlug, COUNTS, TOP_SUBCATS_BY_CAT } from '../catalog.ts';
 import { BASE_NOSLASH, go } from './routing.ts';
-import { loadStudio } from './lazy.js';
+import { loadStudio } from './lazy.ts';
 import { svgArt, HardwareTile } from './tiles.jsx';
 
 const D = window.SCHEMARICK_DATA;

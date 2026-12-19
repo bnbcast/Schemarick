@@ -2,7 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles/styles.css';
 import App from './App.jsx';
-import { initSimCoreWasm } from './wasm/sim-core-loader.js';
+import { initSimCoreWasm } from './wasm/sim-core-loader.ts';
 
 /* Graceful degradation: a render error anywhere shows a recovery card instead of a
    white screen; global handlers surface script/rejection failures as a dismissible

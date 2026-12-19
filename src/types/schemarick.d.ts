@@ -93,3 +93,60 @@ export interface LintIssue {
   message: string;
   fix?: LintFix;
 }
+
+export interface SimCoreWasmModule {
+  default?: () => Promise<unknown>;
+  solve_nodal_wasm?: (
+    nCount: number,
+    edgeA: Uint32Array,
+    edgeB: Uint32Array,
+    edgeOhms: Float64Array,
+    fixedIdx: Uint32Array,
+    fixedVal: Float64Array
+  ) => Float64Array;
+  lint_sketch_wasm?: (source: string) => string;
+  run_erc_wasm?: (
+    netCount: number,
+    powersJson: string,
+    groundsJson: string,
+    voltagesJson: string
+  ) => string;
+  route_manhattan_wasm?: (x1: number, y1: number, x2: number, y2: number, midX: number) => Float64Array;
+  check_drc_wasm?: (rectsJson: string, minGap: number) => string;
+  export_bom_csv_wasm?: (itemsJson: string) => string;
+  export_spice_wasm?: (title: string, netsJson: string, partsJson: string) => string;
+  search_parts_wasm?: (query: string, namesJson: string, limit: number) => Uint32Array;
+  [key: string]: unknown;
+}
+
+export interface CommonsImageInfo {
+  src: string;
+  title: string;
+  artist: string;
+  license: string;
+  page: string;
+  licenseUrl?: string;
+}
+
+export interface NodalEdge {
+  a: number;
+  b: number;
+  ohms: number;
+}
+
+export interface NodalSolverFn {
+  (nCount: number, edges: NodalEdge[], fixed: Map<number, number>): { volts: Array<number | null>; short: boolean };
+}
+
+declare global {
+  interface Window {
+    SchemarickLogic?: {
+      setNodalWasmSolver?: (fn: NodalSolverFn) => void;
+      [key: string]: unknown;
+    };
+    SchemarickData?: Record<string, unknown>;
+    SchemarickSketch?: Record<string, unknown>;
+    SchemarickLearn?: Record<string, unknown>;
+    __SCHEMARICK_BY_SLUG?: Record<string, ComponentDef>;
+  }
+}

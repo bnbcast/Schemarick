@@ -1,6 +1,6 @@
 /* Small JSX text formatting helpers shared by App views. */
 import React from 'react';
-import { norm } from '../catalog.js';
+import { norm } from '../catalog.ts';
 
 export function mdNodes(text) {
   return String(text).split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((part, i) => {
