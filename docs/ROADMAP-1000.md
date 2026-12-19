@@ -910,8 +910,8 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 
 ## Examples, Curriculum & Sketch Discovery (50)
 
-- [ ] **0851.** Hierarchical Examples browser (Basics, Analog, Comm, Display, Motion)
-- [ ] **0852.** Filter examples by owned hardware / difficulty / duration
+- [x] **0851.** Hierarchical Examples browser (Basics, Analog, Comm, Display, Motion)
+- [x] **0852.** Filter examples by owned hardware / difficulty / duration
 - [ ] **0853.** Interactive "Remix this sketch" one-click fork
 - [ ] **0854.** Side-by-side "Reference Docs" drawer while coding
 - [ ] **0855.** Annotated code tours stepping through lines with explanations
@@ -935,9 +935,9 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0873.** Beginner pointer & memory address interactive diagram
 - [x] **0874.** Beginner PWM duty-cycle & frequency live slider lab
 - [ ] **0875.** Beginner I2C address scanner live interactive example
-- [ ] **0876.** Search examples by keyword, pin, or library name
-- [ ] **0877.** Recently opened sketches quick-list on Studio start
-- [ ] **0878.** Pinned favorite examples shelf
+- [x] **0876.** Search examples by keyword, pin, or library name
+- [x] **0877.** Recently opened sketches quick-list on Studio start
+- [x] **0878.** Pinned favorite examples shelf
 - [ ] **0879.** Download any example as ready-to-flash `.ino` + circuit JSON
 - [ ] **0880.** Export example as printable workshop handout PDF
 - [ ] **0881.** Embed live runnable sketch card in blog posts / docs
@@ -948,7 +948,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0886.** Curated learning paths (Zero to Blink, Sensors, Robotics, Audio)
 - [ ] **0887.** Estimated completion time & required parts list per lesson
 - [ ] **0888.** Track completed examples with subtle checkmarks
-- [ ] **0889.** Random "Surprise me" example button
+- [x] **0889.** Random "Surprise me" example button
 - [ ] **0890.** Offline bundle of all starter examples
 - [ ] **0891.** Keyboard shortcut cheat-sheet printable card
 - [x] **0892.** Interactive color-picker playground generating code constants
