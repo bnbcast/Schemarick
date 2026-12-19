@@ -158,3 +158,25 @@ export function analyzePidStepResponse(
   const settlingMs = lastOutsideIdx < samples.length - 1 ? samples[lastOutsideIdx + 1].tMs : null;
   return { overshootPct: Math.round(overshootPct * 100) / 100, settlingMs, peak };
 }
+
+/** Format cubic Bezier control points into a copyable Processing/Canvas snippet. */
+export function formatBezierSnippet(
+  x1: number, y1: number, cx1: number, cy1: number, cx2: number, cy2: number, x2: number, y2: number
+): string {
+  const f = (n: number) => Math.round(n * 100) / 100;
+  return `bezier(${f(x1)}, ${f(y1)}, ${f(cx1)}, ${f(cy1)}, ${f(cx2)}, ${f(cy2)}, ${f(x2)}, ${f(y2)});`;
+}
+
+/** Convert a single OLED/LCD character bitmap glyph into a C array entry. */
+export function glyphToCArray(charLabel: string, rows: Array<Array<0 | 1 | boolean>>): string {
+  const cols = rows[0]?.length || 0;
+  const colBytes: string[] = [];
+  for (let x = 0; x < cols; x++) {
+    let b = 0;
+    for (let y = 0; y < Math.min(8, rows.length); y++) {
+      if (rows[y][x]) b |= 1 << y;
+    }
+    colBytes.push(`0x${b.toString(16).padStart(2, '0')}`);
+  }
+  return `// '${charLabel}' (${cols}x${rows.length})\n{ ${colBytes.join(', ')} },`;
+}

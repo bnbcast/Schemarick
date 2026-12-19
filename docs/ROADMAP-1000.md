@@ -938,7 +938,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0876.** Search examples by keyword, pin, or library name
 - [x] **0877.** Recently opened sketches quick-list on Studio start
 - [x] **0878.** Pinned favorite examples shelf
-- [ ] **0879.** Download any example as ready-to-flash `.ino` + circuit JSON
+- [x] **0879.** Download any example as ready-to-flash `.ino` + circuit JSON
 - [ ] **0880.** Export example as printable workshop handout PDF
 - [ ] **0881.** Embed live runnable sketch card in blog posts / docs
 - [ ] **0882.** Auto-generated thumbnail preview for every saved sketch
@@ -946,16 +946,16 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0884.** Community showcase wall with live preview hover
 - [ ] **0885.** Filter showcase by tag (`generative`, `arduino`, `esp32`, `pcb`)
 - [x] **0886.** Curated learning paths (Zero to Blink, Sensors, Robotics, Audio)
-- [ ] **0887.** Estimated completion time & required parts list per lesson
+- [x] **0887.** Estimated completion time & required parts list per lesson
 - [x] **0888.** Track completed examples with subtle checkmarks
 - [x] **0889.** Random "Surprise me" example button
 - [ ] **0890.** Offline bundle of all starter examples
 - [x] **0891.** Keyboard shortcut cheat-sheet printable card
 - [x] **0892.** Interactive color-picker playground generating code constants
 - [x] **0893.** Interactive easing-curve designer generating `ease()` code
-- [ ] **0894.** Interactive Bezier curve editor copying coordinates to code
+- [x] **0894.** Interactive Bezier curve editor copying coordinates to code
 - [x] **0895.** Interactive bitmap/icon pixel editor outputting `PROGMEM` byte array
-- [ ] **0896.** OLED/LCD font editor generating custom C header glyphs
+- [x] **0896.** OLED/LCD font editor generating custom C header glyphs
 - [x] **0897.** WAV-to-C-array audio snippet converter for microcontroller tones
 - [x] **0898.** Image-to-RGB565 / 1-bit monochrome header converter for TFT/OLED
 - [x] **0899.** CRC/checksum calculator utility generating C code

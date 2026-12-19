@@ -203,3 +203,19 @@ export const STARTER_GALLERY: Record<
     code: '#include <Wire.h>\nvoid scanI2C() { for (byte a = 1; a < 127; a++) { Wire.beginTransmission(a); if (!Wire.endTransmission()) Serial.println(a, HEX); } }'
   }
 };
+
+/** Package a starter example as downloadable `.ino` + `project.json` files. */
+export function exportExampleBundle(ex: StarterExample): Array<{ name: string; content: string }> {
+  return [
+    { name: `${ex.id}/${ex.id}.ino`, content: ex.code },
+    { name: `${ex.id}/project.json`, content: JSON.stringify({ id: ex.id, title: ex.title, pins: ex.pins, libraries: ex.libraries }, null, 2) }
+  ];
+}
+
+/** Format estimated time & required parts/libraries summary for a lesson card. */
+export function getExampleMetaSummary(ex: StarterExample): string {
+  const parts = [`~${ex.minutes} min`, ex.difficulty];
+  if (ex.pins.length) parts.push(`pins: ${ex.pins.join(', ')}`);
+  if (ex.libraries.length) parts.push(`libs: ${ex.libraries.join(', ')}`);
+  return parts.join(' · ');
+}
