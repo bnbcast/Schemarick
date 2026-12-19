@@ -22,6 +22,7 @@ pub mod geometry;
 pub mod gerber;
 pub mod ipc;
 pub mod kicad;
+pub mod lz4;
 pub mod math;
 pub mod meander;
 pub mod netlist;

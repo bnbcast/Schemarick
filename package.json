@@ -2,7 +2,7 @@
   "name": "schemarick",
   "private": true,
   "license": "MIT",
-  "version": "2.2.8",
+  "version": "2.2.9",
   "description": "Schemarick — Electronics encyclopedia and live circuit simulator (React + Vite)",
   "scripts": {
     "dev": "node node_modules/vite/bin/vite.js",
