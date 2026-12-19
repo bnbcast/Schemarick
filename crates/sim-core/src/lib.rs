@@ -8,6 +8,7 @@
 pub mod bom;
 pub mod crc;
 pub mod dxf;
+pub mod excellon;
 pub mod gerber;
 pub mod ipc;
 pub mod math;
@@ -15,6 +16,7 @@ pub mod netlist;
 pub mod search;
 pub mod sketch_lint;
 pub mod spice;
+pub mod stl;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Edge {
