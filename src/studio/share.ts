@@ -1,4 +1,29 @@
-/* Compressed circuit share-code codec (S1 gzip / S0 raw / legacy plain base64url) & file sanitizer. */
+/* Compressed circuit share-code codec (S1 gzip / S0 raw / legacy plain base64url) & sanitizers. */
+
+export function sanitizeParams(params: unknown): Record<string, string | number | boolean> {
+  if (!params || typeof params !== 'object') return {};
+  const src = params as Record<string, unknown>;
+  const out: Record<string, string | number | boolean> = {};
+  Object.keys(src).forEach((key) => {
+    const v = src[key];
+    if (key === 'colorHex') {
+      if (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)) out[key] = v;
+      return;
+    }
+    if (key === 'hue') {
+      const n = Number(v);
+      if (isFinite(n)) out[key] = Math.max(0, Math.min(360, n));
+      return;
+    }
+    if (typeof v === 'number') {
+      if (isFinite(v)) out[key] = v;
+      return;
+    }
+    if (typeof v === 'string' && v.length <= 500) out[key] = v;
+    else if (typeof v === 'boolean') out[key] = v;
+  });
+  return out;
+}
 
 export function sanitizeFiles(raw: unknown): Record<string, string> {
   const out: Record<string, string> = {};

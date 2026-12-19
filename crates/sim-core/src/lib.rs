@@ -8,6 +8,7 @@
 pub mod bom;
 pub mod crc;
 pub mod gerber;
+pub mod math;
 pub mod netlist;
 pub mod search;
 pub mod sketch_lint;

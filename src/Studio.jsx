@@ -16,7 +16,7 @@ import { PartTile, SerialPane, PlotPane } from './studio/StudioPanes.tsx';
 import { CameraHud } from './studio/StudioHud.tsx';
 import { StudioToolbar, TutorBanner } from './studio/StudioToolbar.tsx';
 import { exportSpiceNetlist, runErc } from './studio/schematic.ts';
-import { sanitizeFiles, encodeShareCode, decodeShareCode } from './studio/share.ts';
+import { sanitizeFiles, sanitizeParams, encodeShareCode, decodeShareCode } from './studio/share.ts';
 import { MAX_PROJECTS, loadProjectsIndex, saveProjectsIndex as persistProjectsIndex, createProjectEntry, renameProjectEntry, removeProjectEntry } from './studio/projects.ts';
 import SchemPcbView from './studio/SchemPcbView.tsx';
 
@@ -748,19 +748,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     fitView(50, false);
     markLoaded();
   }
-  function sanitizeParams(params) {
-    if (!params || typeof params !== 'object') return {};
-    const out = {};
-    Object.keys(params).forEach((key) => {
-      const v = params[key];
-      if (key === 'colorHex') { if (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)) out[key] = v; return; }
-      if (key === 'hue') { const n = +v; if (isFinite(n)) out[key] = L.clamp(n, 0, 360); return; }
-      if (typeof v === 'number') { if (isFinite(v)) out[key] = v; return; }
-      if (typeof v === 'string' && v.length <= 500) out[key] = v;
-      else if (typeof v === 'boolean') out[key] = v;
-    });
-    return out;
-  }
+  /* sanitizeParams lives in src/studio/share.ts */
   function loadCircuitData(data, sourceLabel) {
     const st = S.current;
     if (!data || !Array.isArray(data.instances)) { onToast('Not a Schemarick circuit (' + sourceLabel + ').'); return false; }
