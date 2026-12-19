@@ -1054,7 +1054,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0986.** Native Rust CRDT engine (`yrs` / `loro`) for multiplayer sync
 - [ ] **0987.** Native Rust LZ4/zstd compression for ultra-short share URLs
 - [x] **0988.** Native Rust SVG sanitizer for custom uploaded part artwork
-- [ ] **0989.** Native Rust PNG/GIF encoder for canvas frame exports
+- [x] **0989.** Native Rust PNG/GIF encoder for canvas frame exports
 - [x] **0990.** Native Rust PDF vector writer for 1:1 etch masks & schematics
 - [x] **0991.** Native Rust `wasm-opt -Oz` automated shrinking in CI
 - [ ] **0992.** Zero-copy `Float64Array` / `Uint32Array` linear-memory views
