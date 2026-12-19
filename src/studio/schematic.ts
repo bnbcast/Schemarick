@@ -38,6 +38,8 @@ export interface PcbLayerOptions {
   showGrid?: boolean;
   maskColor?: PcbMaskColor;
   finish?: PcbSurfaceFinish;
+  thicknessMm?: number;
+  copperOz?: number;
 }
 
 const PCB_MASK_THEMES: Record<PcbMaskColor, { start: string; end: string; border: string; ink: string; inkDim: string; grid: string }> = {
@@ -521,6 +523,8 @@ export function renderPcbSvg(
   const boardHmm = Math.round(((maxY - 20) / PITCH) * 2.54);
   const estPrice = boardWmm <= 100 && boardHmm <= 100 ? 2 : Math.max(4, Math.round((boardWmm * boardHmm) / 1800));
   const finishLabel = (layers?.finish || 'enig').toUpperCase();
+  const thickLabel = `${(layers?.thicknessMm ?? 1.6).toFixed(1)}mm`;
+  const cuLabel = `${layers?.copperOz ?? 1}oz`;
   const defs = `<defs>` +
     `<pattern id="pcb-pour" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M12 0 H0 V12" fill="none" stroke="${maskTheme.grid}" stroke-width="0.6"/></pattern>` +
     `<linearGradient id="pcb-mask" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${maskTheme.start}"/><stop offset="100%" stop-color="${maskTheme.end}"/></linearGradient>` +
@@ -530,7 +534,7 @@ export function renderPcbSvg(
   const legend = `<g font-family="monospace" font-size="8.2" fill="${maskTheme.inkDim}">` +
     `<circle cx="48" cy="${maxY - 21}" r="3" fill="${showTop ? '#e07b42' : '#475569'}"/><text x="55" y="${maxY - 18.2}">Top Cu</text>` +
     `<circle cx="102" cy="${maxY - 21}" r="3" fill="${showBottom ? '#4aa8ff' : '#475569'}"/><text x="109" y="${maxY - 18.2}">Bottom Cu</text>` +
-    `<text x="${maxX / 2}" y="${maxY - 18.2}" text-anchor="middle">${boardWmm} × ${boardHmm} mm · ${finishLabel} · ~$${estPrice}/5pcs · ${instances.length} parts · ${traceCount} traces</text>` +
+    `<text x="${maxX / 2}" y="${maxY - 18.2}" text-anchor="middle">${boardWmm} × ${boardHmm} mm · ${thickLabel} · ${cuLabel} · ${finishLabel} · ~$${estPrice}/5pcs · ${instances.length} parts · ${traceCount} traces</text>` +
     (showSilk ? `<text x="${maxX - 42}" y="${maxY - 18.2}" text-anchor="end">${revStamp}</text>` : '') +
     `</g>`;
 
@@ -1155,11 +1159,12 @@ export function exportInteractiveHtmlBom(
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Schemarick Interactive BOM</title><style>body{margin:0;font:13px/1.45 system-ui,sans-serif;background:#0b0f14;color:#e2e8f0;padding:20px}h1{font-size:18px;margin:0 0 6px}p{color:#94a3b8;margin:0 0 14px}table{width:100%;border-collapse:collapse;background:#111827;border-radius:10px;overflow:hidden}th,td{padding:8px 10px;border-bottom:1px solid #1f2937;text-align:left}th{background:#0f172a;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#94a3b8}.m{font-family:monospace}tr.done td{opacity:.42;text-decoration:line-through}</style></head><body><h1>Schemarick Interactive BOM</h1><p>${instances.length} parts · <span id="prog">0</span>/${rows.length} groups soldered · Est. BOM: <b>$${totalUsd.toFixed(2)}</b></p><table><thead><tr><th>✓</th><th>Qty</th><th>Refs</th><th>Part</th><th>Value</th><th>Footprint</th><th>Est.</th><th>Buy</th></tr></thead><tbody>${tr}</tbody></table><script>const cs=[...document.querySelectorAll('input[type=checkbox]')],p=document.getElementById('prog');function u(){let n=0;cs.forEach(c=>{c.closest('tr').classList.toggle('done',c.checked);if(c.checked)n++;});p.textContent=n;}cs.forEach(c=>c.addEventListener('change',u));</script></body></html>`;
 }
 
-/** Export a watertight ASCII STL 3D PCB slab (1.6 mm thick) sized in mm for CAD enclosures. */
+/** Export a watertight ASCII STL 3D PCB slab sized in mm for CAD enclosures. */
 export function exportBoardStl(
   instances: CircuitInstance[],
   bySlug: Map<string, ComponentDef>,
-  posMap?: Record<string, PosEntry> | null
+  posMap?: Record<string, PosEntry> | null,
+  thicknessMm = 1.6
 ): string {
   const PITCH = 18;
   const MM_PER_PX = 2.54 / PITCH;
@@ -1178,7 +1183,7 @@ export function exportBoardStl(
   }
   const wMm = Math.max(10, (maxX - 20) * MM_PER_PX);
   const hMm = Math.max(10, (maxY - 20) * MM_PER_PX);
-  const t = 1.6;
+  const t = thicknessMm;
   const tri = (nx: number, ny: number, nz: number, a: number[], b: number[], c: number[]) =>
     `facet normal ${nx} ${ny} ${nz}\n  outer loop\n    vertex ${a[0].toFixed(3)} ${a[1].toFixed(3)} ${a[2].toFixed(3)}\n    vertex ${b[0].toFixed(3)} ${b[1].toFixed(3)} ${b[2].toFixed(3)}\n    vertex ${c[0].toFixed(3)} ${c[1].toFixed(3)} ${c[2].toFixed(3)}\n  endloop\nendfacet`;
   const p = [
@@ -1294,11 +1299,12 @@ export const FAB_PRESETS: Record<FabPresetId, FabPreset> = {
 };
 
 /** Format a human-readable design-rules summary text for a fab house preset. */
-export function formatFabRules(id: FabPresetId): string {
+export function formatFabRules(id: FabPresetId, thicknessMm = 1.6, copperOz = 1): string {
   const f = FAB_PRESETS[id];
   return [
     `Schemarick PCB Design Rules — ${f.label}`,
     `Default mask: ${f.mask} | Finish: ${f.finish.toUpperCase()}`,
+    `Thickness: ${thicknessMm.toFixed(1)} mm | Copper weight: ${copperOz} oz`,
     `Min trace width: ${f.minTraceMm} mm`,
     `Min clearance:   ${f.minSpaceMm} mm`,
     `Min drill hole:  ${f.minDrillMm} mm`,

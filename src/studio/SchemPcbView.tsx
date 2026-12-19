@@ -86,6 +86,8 @@ export default function SchemPcbView({
   const [showRatsnest, setShowRatsnest] = useState(false);
   const [maskColor, setMaskColor] = useState<PcbMaskColor>('green');
   const [finish, setFinish] = useState<PcbSurfaceFinish>('enig');
+  const [thicknessMm, setThicknessMm] = useState<number>(1.6);
+  const [copperOz, setCopperOz] = useState<number>(1);
   const [fabPreset, setFabPreset] = useState<FabPresetId>('jlcpcb');
   const [schemTheme, setSchemTheme] = useState<SchematicTheme>('dark');
   const [schemFrame, setSchemFrame] = useState(false);
@@ -111,10 +113,10 @@ export default function SchemPcbView({
     const res = viewMode === 'schematic'
       ? renderSchematicSvg(instances, wires, nets, bySlug, L, posMap, true, activeNet, schemTheme, schemFrame)
       : renderPcbSvg(instances, wires, nets, bySlug, L, posMap, true, activeNet, {
-          showTop, showBottom, showSilk, showRatsnest, maskColor, finish
+          showTop, showBottom, showSilk, showRatsnest, maskColor, finish, thicknessMm, copperOz
         });
     return typeof res === 'string' ? { svgMarkup: res, rects: [] as RectBox[] } : res;
-  }, [viewMode, instances, wires, nets, bySlug, L, posMap, activeNet, schemTheme, schemFrame, showTop, showBottom, showSilk, showRatsnest, maskColor, finish]);
+  }, [viewMode, instances, wires, nets, bySlug, L, posMap, activeNet, schemTheme, schemFrame, showTop, showBottom, showSilk, showRatsnest, maskColor, finish, thicknessMm, copperOz]);
 
   const powerMa = useMemo(() => estimatePowerMa(instances, bySlug), [instances, bySlug]);
 
@@ -314,6 +316,18 @@ export default function SchemPcbView({
               <option value="hasl">HASL</option>
               <option value="osp">OSP</option>
             </select>
+            <select aria-label="Board thickness" className="btn btn-sm" value={thicknessMm} onChange={(e: any) => setThicknessMm(parseFloat(e.target.value))} title="PCB board thickness (mm)" style={{ padding: '2px 4px', cursor: 'pointer' }}>
+              <option value="0.8">0.8mm</option>
+              <option value="1.0">1.0mm</option>
+              <option value="1.2">1.2mm</option>
+              <option value="1.6">1.6mm</option>
+              <option value="2.0">2.0mm</option>
+            </select>
+            <select aria-label="Copper weight" className="btn btn-sm" value={copperOz} onChange={(e: any) => setCopperOz(parseFloat(e.target.value))} title="Copper weight (oz/ft²)" style={{ padding: '2px 4px', cursor: 'pointer' }}>
+              <option value="0.5">0.5oz</option>
+              <option value="1">1oz</option>
+              <option value="2">2oz</option>
+            </select>
             <select aria-label="Fab house preset" className="btn btn-sm" value={fabPreset} onChange={(e: any) => {
               const id = e.target.value as FabPresetId;
               setFabPreset(id);
@@ -425,7 +439,7 @@ export default function SchemPcbView({
                 { name: 'gerbers/schemarick-drill-NPTH.drl', content: g.drillNpth },
                 { name: 'bom-jlcpcb.csv', content: bom },
                 { name: 'cpl-jlcpcb.csv', content: cpl },
-                { name: 'design-rules.txt', content: formatFabRules(fabPreset) }
+                { name: 'design-rules.txt', content: formatFabRules(fabPreset, thicknessMm, copperOz) }
               ]);
               downloadBytes(`schemarick-${fabPreset}.zip`, zipBytes);
               onToast(`Exported schemarick-${fabPreset}.zip (Gerbers + BOM + CPL + ${FAB_PRESETS[fabPreset].label} rules).`);
@@ -439,8 +453,8 @@ export default function SchemPcbView({
               onToast('Exported mechanical outline (.dxf).');
             }} title="Export AutoCAD R12 DXF outline for CNC / laser cutting">DXF</button>
             <button type="button" className="btn btn-sm" onClick={() => {
-              download('schemarick-board.stl', exportBoardStl(instances, bySlug, pcbPos), 'model/stl');
-              onToast('Exported 3D PCB slab (.stl, 1.6mm thick).');
+              download('schemarick-board.stl', exportBoardStl(instances, bySlug, pcbPos, thicknessMm), 'model/stl');
+              onToast(`Exported 3D PCB slab (.stl, ${thicknessMm.toFixed(1)}mm thick).`);
             }} title="Export watertight ASCII STL 3D board slab for CAD enclosures">STL</button>
             <button type="button" className="btn btn-sm" onClick={() => {
               download('schemarick-ibom.html', exportInteractiveHtmlBom(instances, bySlug, L), 'text/html');

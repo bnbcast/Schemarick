@@ -200,8 +200,8 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0180.** Interactive HTML BOM (iBOM) generator export
 - [x] **0181.** Solder mask color selector (green, black, matte black, white, red, blue, purple)
 - [x] **0182.** Surface finish preview (HASL, ENIG gold, OSP)
-- [ ] **0183.** Board thickness selector (0.8, 1.0, 1.2, 1.6, 2.0 mm)
-- [ ] **0184.** Copper weight selector (0.5 oz, 1 oz, 2 oz)
+- [x] **0183.** Board thickness selector (0.8, 1.0, 1.2, 1.6, 2.0 mm)
+- [x] **0184.** Copper weight selector (0.5 oz, 1 oz, 2 oz)
 - [ ] **0185.** Fiducial mark automatic placement helper
 - [ ] **0186.** Panel rail breakaway tabs generator
 - [ ] **0187.** Custom text stencil cutout generator
