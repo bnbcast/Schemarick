@@ -1,33 +1,74 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import './core/logic.js'; // must load before learn.js captures root.SchemarickLogic at module init
+import { useEffect, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
+import './core/logic.js';
 import './core/learn.js';
 import { renderHardwareSvg } from './hardware-art.js';
 import { Icon, catMeta } from './icons.tsx';
 
-const BASE_NOSLASH = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
-const LEARN = (typeof window !== 'undefined' && window.SCHEMARICK_LEARN) || null;
-const DATA = (typeof window !== 'undefined' && window.SCHEMARICK_DATA) || null;
+interface ConceptDef {
+  id: string;
+  title: string;
+  track: string;
+  blurb: string;
+  formula: string;
+  explain?: string;
+  body: string[];
+  steps?: string[];
+  slugs: string[];
+  preset?: string;
+}
 
-const TRACK_META = {
+interface TrackDef {
+  id: string;
+  title: string;
+  blurb: string;
+  conceptIds: string[];
+}
+
+interface QuizQuestion {
+  id: string;
+  conceptId: string;
+  conceptTitle: string;
+  prompt: string;
+  choices: string[];
+  answerIndex: number;
+  explain: string;
+}
+
+interface LearnGlobal {
+  CONCEPTS: ConceptDef[];
+  TRACKS: TrackDef[];
+  byId: (id: string) => ConceptDef | undefined;
+  generateQuiz: (opts: { seed: string; conceptId: string; trackId: string; n: number }) => { questions: QuizQuestion[] };
+}
+
+interface DataLearnLike {
+  bySlugCore?: ((slug: string) => { slug: string; name: string; cat: string } | undefined) | Record<string, { slug: string; name: string; cat: string }>;
+}
+
+const BASE_NOSLASH = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
+const LEARN = (typeof window !== 'undefined' && (window as unknown as { SCHEMARICK_LEARN?: LearnGlobal }).SCHEMARICK_LEARN) || null;
+const DATA = (typeof window !== 'undefined' && (window as unknown as { SCHEMARICK_DATA?: DataLearnLike }).SCHEMARICK_DATA) || null;
+
+const TRACK_META: Record<string, { icon: string; color: string; label: string }> = {
   foundations: { icon: 'power', color: '#0A84FF', label: 'Track 01' },
   'components-timing': { icon: 'clock', color: '#FF9F0A', label: 'Track 02' },
   'sensing-systems': { icon: 'sensor', color: '#30D158', label: 'Track 03' }
 };
 
-const _learnThumbCache = new Map();
-function hwThumb(slug) {
+const _learnThumbCache = new Map<string, string>();
+function hwThumb(slug: string): { c: { slug: string; name: string; cat: string }; svg: string } | null {
   if (!DATA || !DATA.bySlugCore) return null;
   const c = typeof DATA.bySlugCore === 'function' ? DATA.bySlugCore(slug) : DATA.bySlugCore[slug];
   if (!c) return null;
-  let svg = _learnThumbCache.get(slug);
-  if (!svg) {
-    svg = renderHardwareSvg(c, { width: 76, height: 44, pad: 3 });
-    _learnThumbCache.set(slug, svg);
-  }
+  const hit = _learnThumbCache.get(slug);
+  if (hit) return { c, svg: hit };
+  const svg: string = renderHardwareSvg(c, { width: 76, height: 44, pad: 3 }) || '';
+  _learnThumbCache.set(slug, svg);
   return { c, svg };
 }
 
-function mdLite(text) {
+function mdLite(text: unknown): ReactNode[] {
   return String(text).split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((part, i) => {
     if (part.startsWith('**') && part.endsWith('**')) return <b key={i}>{part.slice(2, -2)}</b>;
     if (part.startsWith('`') && part.endsWith('`')) return <code key={i}>{part.slice(1, -1)}</code>;
@@ -35,31 +76,33 @@ function mdLite(text) {
   });
 }
 
-function loadProgress() {
+function loadProgress(): Record<string, boolean> {
   try {
     const p = JSON.parse(window.localStorage.getItem('schemarick:learn:v1') || '{}');
-    return p && p.done ? p.done : {};
-  } catch (e) {
+    return p && p.done ? (p.done as Record<string, boolean>) : {};
+  } catch {
     return {};
   }
 }
 
-function saveProgress(doneMap) {
+function saveProgress(doneMap: Record<string, boolean>): void {
   try {
     const p = JSON.parse(window.localStorage.getItem('schemarick:learn:v1') || '{}');
     p.done = doneMap;
     window.localStorage.setItem('schemarick:learn:v1', JSON.stringify(p));
-  } catch (e) {}
+  } catch {
+    /* ignore */
+  }
 }
 
-function markDone(conceptId) {
+function markDone(conceptId: string): void {
   const cur = loadProgress();
   if (cur[conceptId]) return;
   cur[conceptId] = true;
   saveProgress(cur);
 }
 
-function ProgressRing({ done, total }) {
+function ProgressRing({ done, total }: { done: number; total: number }) {
   const pct = total ? Math.round((done / total) * 100) : 0;
   const r = 30;
   const circ = 2 * Math.PI * r;
@@ -80,7 +123,15 @@ function ProgressRing({ done, total }) {
   );
 }
 
-function ConceptCard({ c, done, index, accent, onToggleDone }) {
+function ConceptCard({
+  c, done, index, accent, onToggleDone
+}: {
+  c: ConceptDef;
+  done: boolean;
+  index?: number;
+  accent?: string;
+  onToggleDone?: (id: string) => void;
+}) {
   const stepCnt = (c.steps && c.steps.length) || 0;
   return (
     <article className={'glass learn-card' + (done ? ' done' : '')} style={{ '--trk-col': accent || 'var(--accent-bright)' }}>
@@ -89,7 +140,7 @@ function ConceptCard({ c, done, index, accent, onToggleDone }) {
         {onToggleDone ? (
           <button type="button" className={'learn-done-toggle' + (done ? ' on' : '')} aria-pressed={done}
             title={done ? 'Completed — click to undo' : 'Mark concept complete'}
-            onClick={(e) => { e.preventDefault(); e.stopPropagation(); onToggleDone(c.id); }}>
+            onClick={(e: any) => { e.preventDefault(); e.stopPropagation(); onToggleDone(c.id); }}>
             <Icon name="check" size={11} /> {done ? 'Mastered' : 'Mark done'}
           </button>
         ) : done ? (
@@ -112,11 +163,12 @@ function ConceptCard({ c, done, index, accent, onToggleDone }) {
 }
 
 function LearnHome() {
-  const [done, setDone] = useState(() => loadProgress());
+  const learn = LEARN!;
+  const [done, setDone] = useState<Record<string, boolean>>(() => loadProgress());
   const [activeTrack, setActiveTrack] = useState('all');
   const [q, setQ] = useState('');
 
-  const toggleDone = (id) => {
+  const toggleDone = (id: string) => {
     setDone((prev) => {
       const next = Object.assign({}, prev, { [id]: !prev[id] });
       saveProgress(next);
@@ -124,26 +176,26 @@ function LearnHome() {
     });
   };
 
-  const total = LEARN.CONCEPTS.length;
-  const doneCount = LEARN.CONCEPTS.filter((c) => done[c.id]).length;
-  const nextConcept = LEARN.CONCEPTS.find((c) => !done[c.id]) || LEARN.CONCEPTS[0];
+  const total = learn.CONCEPTS.length;
+  const doneCount = learn.CONCEPTS.filter((c) => done[c.id]).length;
+  const nextConcept = learn.CONCEPTS.find((c) => !done[c.id]) || learn.CONCEPTS[0];
   const nq = q.trim().toLowerCase();
 
   const visibleTracks = useMemo(() => {
-    return LEARN.TRACKS
+    return learn.TRACKS
       .filter((tr) => activeTrack === 'all' || tr.id === activeTrack)
       .map((tr) => {
         const concepts = tr.conceptIds
-          .map((cid, idx) => ({ c: LEARN.byId(cid), idx }))
-          .filter(({ c }) => {
-            if (!c) return false;
+          .map((cid, idx) => ({ c: learn.byId(cid), idx }))
+          .filter((x): x is { c: ConceptDef; idx: number } => {
+            if (!x.c) return false;
             if (!nq) return true;
-            return (c.title + ' ' + c.blurb + ' ' + c.formula + ' ' + c.slugs.join(' ')).toLowerCase().includes(nq);
+            return (x.c.title + ' ' + x.c.blurb + ' ' + x.c.formula + ' ' + x.c.slugs.join(' ')).toLowerCase().includes(nq);
           });
         return { tr, concepts };
       })
       .filter((x) => x.concepts.length > 0);
-  }, [activeTrack, nq]);
+  }, [learn, activeTrack, nq]);
 
   return (
     <div className="view learn-view">
@@ -169,7 +221,7 @@ function LearnHome() {
         <div className="learn-hero-prog">
           <ProgressRing done={doneCount} total={total} />
           <div className="learn-hero-stats">
-            <div><b className="mono">{LEARN.TRACKS.length}</b><span>Tracks</span></div>
+            <div><b className="mono">{learn.TRACKS.length}</b><span>Tracks</span></div>
             <div><b className="mono">{total}</b><span>Lessons</span></div>
             <div><b className="mono">{doneCount}</b><span>Mastered</span></div>
           </div>
@@ -179,12 +231,12 @@ function LearnHome() {
       <div className="proj-toolbar">
         <label className="search-field proj-search">
           <Icon name="search" size={14} />
-          <input type="search" placeholder="Search concepts, Ohm’s law, 555, ADC, PWM…" aria-label="Search lessons" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input type="search" placeholder="Search concepts, Ohm’s law, 555, ADC, PWM…" aria-label="Search lessons" value={q} onChange={(e: any) => setQ(e.target.value)} />
           {q && <button type="button" className="exp-clear-x" aria-label="Clear search" onClick={() => setQ('')}><Icon name="x" size={12} /></button>}
         </label>
         <div className="calc-filter-bar proj-seg" role="tablist" aria-label="Filter by learning track">
           <button type="button" role="tab" aria-selected={activeTrack === 'all'} className={activeTrack === 'all' ? 'on' : ''} onClick={() => setActiveTrack('all')}>All Tracks</button>
-          {LEARN.TRACKS.map((tr) => (
+          {learn.TRACKS.map((tr) => (
             <button key={tr.id} type="button" role="tab" aria-selected={activeTrack === tr.id} className={activeTrack === tr.id ? 'on' : ''} onClick={() => setActiveTrack(tr.id)}>
               {tr.title}
             </button>
@@ -240,12 +292,13 @@ function LearnHome() {
 }
 
 function ConceptsIndex() {
+  const learn = LEARN!;
   const [track, setTrack] = useState('');
-  const [status, setStatus] = useState('all'); // 'all' | 'todo' | 'done'
+  const [status, setStatus] = useState('all');
   const [q, setQ] = useState('');
-  const [done, setDone] = useState(() => loadProgress());
+  const [done, setDone] = useState<Record<string, boolean>>(() => loadProgress());
 
-  const toggleDone = (id) => {
+  const toggleDone = (id: string) => {
     setDone((prev) => {
       const next = Object.assign({}, prev, { [id]: !prev[id] });
       saveProgress(next);
@@ -254,7 +307,7 @@ function ConceptsIndex() {
   };
 
   const nq = q.trim().toLowerCase();
-  const list = LEARN.CONCEPTS.filter((c) => {
+  const list = learn.CONCEPTS.filter((c) => {
     if (track && c.track !== track) return false;
     if (status === 'todo' && done[c.id]) return false;
     if (status === 'done' && !done[c.id]) return false;
@@ -280,16 +333,16 @@ function ConceptsIndex() {
       <div className="proj-toolbar">
         <label className="search-field proj-search">
           <Icon name="search" size={14} />
-          <input type="search" placeholder="Search concepts or formulas…" aria-label="Search concepts" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input type="search" placeholder="Search concepts or formulas…" aria-label="Search concepts" value={q} onChange={(e: any) => setQ(e.target.value)} />
         </label>
         <div className="calc-filter-bar proj-seg" role="group" aria-label="Filter by track">
           <button type="button" aria-pressed={track === ''} className={track === '' ? 'on' : ''} onClick={() => setTrack('')}>All tracks</button>
-          {LEARN.TRACKS.map((tr) => (
+          {learn.TRACKS.map((tr) => (
             <button key={tr.id} type="button" aria-pressed={track === tr.id} className={track === tr.id ? 'on' : ''} onClick={() => setTrack(tr.id)}>{tr.title}</button>
           ))}
         </div>
         <div className="calc-filter-bar proj-seg" role="group" aria-label="Filter by completion">
-          {[['all', 'All'], ['todo', 'To learn'], ['done', 'Mastered']].map(([id, lbl]) => (
+          {([['all', 'All'], ['todo', 'To learn'], ['done', 'Mastered']] as Array<[string, string]>).map(([id, lbl]) => (
             <button key={id} type="button" className={status === id ? 'on' : ''} onClick={() => setStatus(id)}>{lbl}</button>
           ))}
         </div>
@@ -297,7 +350,7 @@ function ConceptsIndex() {
 
       <div className="learn-grid">
         {list.map((c) => (
-          <ConceptCard key={c.id} c={c} done={!!done[c.id]} index={LEARN.CONCEPTS.findIndex((x) => x.id === c.id)} accent={(TRACK_META[c.track] || {}).color} onToggleDone={toggleDone} />
+          <ConceptCard key={c.id} c={c} done={!!done[c.id]} index={learn.CONCEPTS.findIndex((x) => x.id === c.id)} accent={(TRACK_META[c.track] || {}).color} onToggleDone={toggleDone} />
         ))}
       </div>
       {!list.length && <p className="muted small" style={{ marginTop: 18 }}>No concepts match these filters.</p>}
@@ -305,9 +358,10 @@ function ConceptsIndex() {
   );
 }
 
-function ConceptDetail({ id }) {
-  const c = LEARN.byId(id);
-  const [doneMap, setDoneMap] = useState(() => loadProgress());
+function ConceptDetail({ id }: { id: string }) {
+  const learn = LEARN!;
+  const c = learn.byId(id);
+  const [doneMap, setDoneMap] = useState<Record<string, boolean>>(() => loadProgress());
 
   if (!c) {
     return (
@@ -328,13 +382,13 @@ function ConceptDetail({ id }) {
     });
   };
 
-  const track = LEARN.TRACKS.find((t) => t.id === c.track);
+  const track = learn.TRACKS.find((t) => t.id === c.track);
   const tm = TRACK_META[c.track] || { icon: 'learn', color: '#0A84FF', label: 'Track' };
-  const siblings = track ? track.conceptIds.map((x) => LEARN.byId(x)).filter(Boolean) : [];
+  const siblings = track ? track.conceptIds.map((x) => learn.byId(x)).filter((x): x is ConceptDef => Boolean(x)) : [];
   const ix = siblings.findIndex((x) => x.id === c.id);
   const prev = ix > 0 ? siblings[ix - 1] : null;
   const next = ix >= 0 && ix < siblings.length - 1 ? siblings[ix + 1] : null;
-  const hwItems = (c.slugs || []).map(hwThumb).filter(Boolean);
+  const hwItems = (c.slugs || []).map(hwThumb).filter((x): x is { c: { slug: string; name: string; cat: string }; svg: string } => Boolean(x));
   const studioHref = c.preset
     ? BASE_NOSLASH + '/studio?preset=' + c.preset + '&tutor=1&concept=' + c.id
     : BASE_NOSLASH + '/studio?tutor=1&concept=' + c.id;
@@ -468,37 +522,35 @@ function ConceptDetail({ id }) {
   );
 }
 
-function QuizView({ params }) {
+function QuizView({ params }: { params: Record<string, string | undefined> }) {
+  const learn = LEARN!;
   const baseSeed = params.seed || 'schemarick-1';
   const initN = Math.max(1, Math.min(12, parseInt(params.n || '5', 10) || 5));
   const [qCount, setQCount] = useState(initN);
   const [attempt, setAttempt] = useState(0);
-  const [answers, setAnswers] = useState({});
+  const [answers, setAnswers] = useState<Record<number, number>>({});
   const [copied, setCopied] = useState(false);
 
   const seed = attempt === 0 ? baseSeed : baseSeed + '-' + attempt;
   const quiz = useMemo(
-    () => LEARN.generateQuiz({ seed, conceptId: params.concept || '', trackId: params.track || '', n: qCount }),
-    [seed, params.concept, params.track, qCount]
+    () => learn.generateQuiz({ seed, conceptId: params.concept || '', trackId: params.track || '', n: qCount }),
+    [learn, seed, params.concept, params.track, qCount]
   );
   const qs = quiz.questions;
   const answeredCount = Object.keys(answers).length;
   const score = qs.reduce((acc, q, i) => acc + (answers[i] === q.answerIndex ? 1 : 0), 0);
   const complete = qs.length > 0 && answeredCount >= qs.length;
 
-  // Reset answers when scope/size changes via URL (hash nav reuses the mounted component)
   useEffect(() => { setAnswers({}); }, [params.concept, params.track, qCount]);
-  // Mark Mastered only concepts answered fully correctly — in an effect, not during render
   useEffect(() => {
     if (!complete) return;
-    const byConcept = {};
+    const byConcept: Record<string, boolean> = {};
     qs.forEach((q, qi) => { byConcept[q.conceptId] = byConcept[q.conceptId] !== false && answers[qi] === q.answerIndex; });
     Object.keys(byConcept).forEach((id) => { if (byConcept[id]) markDone(id); });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [complete]);
+  }, [complete, qs, answers]);
 
-  const scopeConcept = params.concept ? LEARN.byId(params.concept) : null;
-  const scopeTrack = params.track ? LEARN.TRACKS.find((t) => t.id === params.track) : null;
+  const scopeConcept = params.concept ? learn.byId(params.concept) : null;
+  const scopeTrack = params.track ? learn.TRACKS.find((t) => t.id === params.track) : null;
   const scopeTitle = scopeConcept ? scopeConcept.title : scopeTrack ? scopeTrack.title + ' Track' : 'Full Electronics Curriculum';
 
   const copyShareUrl = () => {
@@ -625,7 +677,7 @@ function QuizView({ params }) {
   );
 }
 
-export default function Learn({ parts, params }) {
+export default function Learn({ parts, params }: { parts: string[]; params: Record<string, string | undefined> }) {
   if (!LEARN) return <div className="view"><h2>Learn is unavailable</h2><p className="muted">The lesson data failed to load.</p></div>;
   if (parts[0] === 'quiz') return <QuizView params={params} />;
   if (parts[1]) return <ConceptDetail id={parts[1]} />;
