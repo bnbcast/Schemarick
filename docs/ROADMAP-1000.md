@@ -329,21 +329,21 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 
 - [ ] **0301.** WS2812B / NeoPixel ring, matrix, and strip live animations
 - [ ] **0302.** HUB75 RGB LED matrix panel simulation
-- [ ] **0303.** 16×2 & 20×4 character LCD custom CGRAM glyph support
+- [x] **0303.** 16×2 & 20×4 character LCD custom CGRAM glyph support
 - [ ] **0304.** ILI9341 / ST7789 / ST7735 full touch-event simulation
 - [ ] **0305.** E-paper partial & full refresh flicker simulation
-- [ ] **0306.** 7-segment 4-digit multiplexed scanning demo
+- [x] **0306.** 7-segment 4-digit multiplexed scanning demo
 - [ ] **0307.** MAX7219 8×8 dot matrix chained modules
 - [ ] **0308.** HD44780 4-bit parallel wiring simulation
 - [ ] **0309.** SSD1306 / SH1106 I2C & SPI dual-mode OLED
 - [x] **0310.** Rotary encoder quadrature phase A/B + pushbutton
 - [ ] **0311.** Optical incremental encoder with RPM slider
-- [ ] **0312.** Stepper motor 28BYJ-48 + ULN2003 animated coils
+- [x] **0312.** Stepper motor 28BYJ-48 + ULN2003 animated coils
 - [ ] **0313.** NEMA 17 stepper + DRV8825 / TMC2209 silent driver
-- [ ] **0314.** DC brushed motor RPM + inertia + back-EMF model
+- [x] **0314.** DC brushed motor RPM + inertia + back-EMF model
 - [ ] **0315.** BLDC motor + ESC PWM control simulation
 - [ ] **0316.** Dual H-bridge L298N / TB6612FNG differential robot car
-- [ ] **0317.** IR remote transmitter widget sending NEC/RC5 codes
+- [x] **0317.** IR remote transmitter widget sending NEC/RC5 codes
 - [ ] **0318.** RFID/NFC card-tap simulator with custom UID editor
 - [ ] **0319.** Fingerprint sensor enrolled-ID match simulator
 - [ ] **0320.** MicroSD virtual filesystem inspector (create/download files)
@@ -351,27 +351,27 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0322.** BLE GATT characteristic inspector & phone mock client
 - [ ] **0323.** LoRa virtual air-link connecting two Studio tabs
 - [ ] **0324.** CAN bus multi-node analyzer (MCP2515 / SN65HVD230)
-- [ ] **0325.** RS-485 / Modbus RTU frame inspector
+- [x] **0325.** RS-485 / Modbus RTU frame inspector
 - [ ] **0326.** MIDI virtual keyboard & synthesizer output
 - [x] **0327.** GPS NMEA sentence simulator with clickable map pin
-- [ ] **0328.** Load cell HX711 interactive weight slider
+- [x] **0328.** Load cell HX711 interactive weight slider
 - [ ] **0329.** Soil moisture & water-level live tank slider
 - [ ] **0330.** Flame, smoke, gas (MQ-2/MQ-135) concentration sliders
-- [ ] **0331.** Barometric pressure & altitude slider for BMP/BME sensors
+- [x] **0331.** Barometric pressure & altitude slider for BMP/BME sensors
 - [ ] **0332.** 3D tilt/orientation cube widget for MPU6050/BNO055
 - [ ] **0333.** Microphone live browser audio input feeding analog/I2S
 - [ ] **0334.** Camera OV2640 sample scene selector
 - [ ] **0335.** Speaker/buzzer real Web Audio API tone output
 - [ ] **0336.** Vibration motor haptic visual buzz indicator
 - [ ] **0337.** Solenoid linear plunger slide animation
-- [ ] **0338.** Peltier TEC hot/cold color gradient visualization
-- [ ] **0339.** SSR (Solid-State Relay) zero-cross switching model
-- [ ] **0340.** Optocoupler 4N35/PC817 isolated transfer ratio model
+- [x] **0338.** Peltier TEC hot/cold color gradient visualization
+- [x] **0339.** SSR (Solid-State Relay) zero-cross switching model
+- [x] **0340.** Optocoupler 4N35/PC817 isolated transfer ratio model
 - [x] **0341.** Schmitt trigger hysteresis curve simulation
 - [x] **0342.** Analog multiplexer CD4051/74HC4067 channel selector
 - [x] **0343.** Shift register daisy-chaining (unlimited 74HC595s)
 - [ ] **0344.** External SRAM/Flash SPI memory hex viewer
-- [ ] **0345.** RTC DS3231/PCF8523 synced to system or custom clock
+- [x] **0345.** RTC DS3231/PCF8523 synced to system or custom clock
 - [ ] **0346.** Logic level shifter bidirectional rise-time model
 - [x] **0347.** LiPo BMS over-charge/over-discharge/short cutoff sim
 - [x] **0348.** USB PD trigger voltage negotiation selector (5/9/12/15/20V)
