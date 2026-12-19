@@ -1022,7 +1022,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0954.** Full recursive-descent C++ AST parser in Rust
 - [ ] **0955.** Static type-checker pass over AST in Rust
 - [ ] **0956.** Exhaustive borrow/scope/lifetime-safe variable environment in Rust
-- [ ] **0957.** Bytecode compiler lowering AST to compact VM instructions in Rust
+- [x] **0957.** Bytecode compiler lowering AST to compact VM instructions in Rust
 - [x] **0958.** Register/stack VM interpreter executing sketches 20× faster in WASM
 - [x] **0959.** Deterministic fixed-point / cycle-accurate timing scheduler in Rust
 - [x] **0960.** Native Rust implementations of `Wire`, `SPI`, `Serial`, `Servo`, `EEPROM`
