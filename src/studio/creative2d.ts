@@ -489,7 +489,14 @@ export interface Sketch2DContext {
   frameCount: number;
   mouseX: number;
   mouseY: number;
+  pmouseX: number;
+  pmouseY: number;
   mousePressed: boolean;
+  mouseButton: 'LEFT' | 'CENTER' | 'RIGHT' | null;
+  key: string;
+  keyCode: string;
+  keyPressed: boolean;
+  touches: Array<{ id: number; x: number; y: number }>;
   background: (cssColor: string) => void;
   point: (x: number, y: number, stroke?: string, weight?: number) => void;
   circle: (x: number, y: number, diameter: number, fill?: string, stroke?: string) => void;
@@ -571,6 +578,14 @@ export function createSketch2D(
     setup?: (p: Sketch2DContext) => void;
     draw?: (p: Sketch2DContext) => void;
     windowResized?: (p: Sketch2DContext) => void;
+    mouseMoved?: (p: Sketch2DContext) => void;
+    mouseDragged?: (p: Sketch2DContext) => void;
+    mouseClicked?: (p: Sketch2DContext) => void;
+    doubleClicked?: (p: Sketch2DContext) => void;
+    mouseWheel?: (p: Sketch2DContext, deltaY: number) => void;
+    keyPressed?: (p: Sketch2DContext, e: KeyboardEvent) => void;
+    keyReleased?: (p: Sketch2DContext, e: KeyboardEvent) => void;
+    keyTyped?: (p: Sketch2DContext, ch: string) => void;
   }
 ): Sketch2DHandle {
   const ctx = canvas.getContext('2d');
@@ -602,7 +617,14 @@ export function createSketch2D(
     frameCount: 0,
     mouseX: 0,
     mouseY: 0,
+    pmouseX: 0,
+    pmouseY: 0,
     mousePressed: false,
+    mouseButton: null,
+    key: '',
+    keyCode: '',
+    keyPressed: false,
+    touches: [],
     background: (cssColor: string) => {
       ctx.save();
       ctx.fillStyle = cssColor;
@@ -854,18 +876,56 @@ export function createSketch2D(
     }
   };
 
-  const onMove = (e: PointerEvent) => {
+  const toCanvas = (clientX: number, clientY: number): [number, number] => {
     const r = canvas.getBoundingClientRect();
-    p.mouseX = r.width > 0 ? ((e.clientX - r.left) / r.width) * p.width : 0;
-    p.mouseY = r.height > 0 ? ((e.clientY - r.top) / r.height) * p.height : 0;
+    return [
+      r.width > 0 ? ((clientX - r.left) / r.width) * p.width : 0,
+      r.height > 0 ? ((clientY - r.top) / r.height) * p.height : 0
+    ];
   };
-  const onDown = () => { p.mousePressed = true; };
-  const onUp = () => { p.mousePressed = false; };
+  const onMove = (e: PointerEvent) => {
+    p.pmouseX = p.mouseX;
+    p.pmouseY = p.mouseY;
+    [p.mouseX, p.mouseY] = toCanvas(e.clientX, e.clientY);
+    if (p.mousePressed && hooks.mouseDragged) hooks.mouseDragged(p);
+    else if (!p.mousePressed && hooks.mouseMoved) hooks.mouseMoved(p);
+  };
+  const onDown = (e: PointerEvent) => {
+    p.mousePressed = true;
+    p.mouseButton = e.button === 1 ? 'CENTER' : e.button === 2 ? 'RIGHT' : 'LEFT';
+  };
+  const onUp = () => { p.mousePressed = false; p.mouseButton = null; };
+  const onClick = () => { if (!disposed && hooks.mouseClicked) hooks.mouseClicked(p); };
+  const onDblClick = () => { if (!disposed && hooks.doubleClicked) hooks.doubleClicked(p); };
+  const onWheel = (e: WheelEvent) => { if (!disposed && hooks.mouseWheel) hooks.mouseWheel(p, e.deltaY); };
+  const onKeyDown = (e: KeyboardEvent) => {
+    p.key = e.key; p.keyCode = e.code; p.keyPressed = true;
+    if (!disposed && hooks.keyPressed) hooks.keyPressed(p, e);
+    if (!disposed && e.key.length === 1 && hooks.keyTyped) hooks.keyTyped(p, e.key);
+  };
+  const onKeyUp = (e: KeyboardEvent) => {
+    p.key = e.key; p.keyCode = e.code; p.keyPressed = false;
+    if (!disposed && hooks.keyReleased) hooks.keyReleased(p, e);
+  };
+  const syncTouches = (e: TouchEvent) => {
+    p.touches = Array.from(e.touches).map((t) => {
+      const [tx, ty] = toCanvas(t.clientX, t.clientY);
+      return { id: t.identifier, x: tx, y: ty };
+    });
+  };
   const onResize = () => { if (!disposed && hooks.windowResized) hooks.windowResized(p); };
 
   canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerdown', onDown);
+  canvas.addEventListener('click', onClick);
+  canvas.addEventListener('dblclick', onDblClick);
+  canvas.addEventListener('wheel', onWheel, { passive: true });
+  canvas.addEventListener('touchstart', syncTouches, { passive: true });
+  canvas.addEventListener('touchmove', syncTouches, { passive: true });
+  canvas.addEventListener('touchend', syncTouches, { passive: true });
   window.addEventListener('pointerup', onUp);
+  window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
   window.addEventListener('resize', onResize);
 
   const tick = (now = 0) => {
@@ -916,7 +976,15 @@ export function createSketch2D(
       if (raf) cancelAnimationFrame(raf);
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerdown', onDown);
+      canvas.removeEventListener('click', onClick);
+      canvas.removeEventListener('dblclick', onDblClick);
+      canvas.removeEventListener('wheel', onWheel);
+      canvas.removeEventListener('touchstart', syncTouches);
+      canvas.removeEventListener('touchmove', syncTouches);
+      canvas.removeEventListener('touchend', syncTouches);
       window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('resize', onResize);
     }
   };

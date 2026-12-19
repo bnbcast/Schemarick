@@ -645,12 +645,12 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 
 ## Interactive Input, Events & Hardware Bridge (50)
 
-- [ ] **0601.** `mouseX`, `mouseY`, `pmouseX`, `pmouseY` coordinates
-- [ ] **0602.** `mousePressed`, `mouseButton`, `mouseMoved()`, `mouseDragged()`
-- [ ] **0603.** `mouseClicked()`, `doubleClicked()`, `mouseWheel(event)`
-- [ ] **0604.** `key`, `keyCode`, `keyPressed`, `keyPressed()`, `keyReleased()`
-- [ ] **0605.** `keyTyped()` distinguishing printable chars vs modifiers
-- [ ] **0606.** Multi-touch `touches[]` array for mobile/tablet sketches
+- [x] **0601.** `mouseX`, `mouseY`, `pmouseX`, `pmouseY` coordinates
+- [x] **0602.** `mousePressed`, `mouseButton`, `mouseMoved()`, `mouseDragged()`
+- [x] **0603.** `mouseClicked()`, `doubleClicked()`, `mouseWheel(event)`
+- [x] **0604.** `key`, `keyCode`, `keyPressed`, `keyPressed()`, `keyReleased()`
+- [x] **0605.** `keyTyped()` distinguishing printable chars vs modifiers
+- [x] **0606.** Multi-touch `touches[]` array for mobile/tablet sketches
 - [ ] **0607.** Gamepad / Xbox / PS controller polling API
 - [ ] **0608.** Device accelerometer & gyroscope on mobile browsers
 - [ ] **0609.** Webcam / `Capture` live video frame feed
