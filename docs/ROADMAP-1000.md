@@ -914,7 +914,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0852.** Filter examples by owned hardware / difficulty / duration
 - [x] **0853.** Interactive "Remix this sketch" one-click fork
 - [ ] **0854.** Side-by-side "Reference Docs" drawer while coding
-- [ ] **0855.** Annotated code tours stepping through lines with explanations
+- [x] **0855.** Annotated code tours stepping through lines with explanations
 - [x] **0856.** Generative art starter gallery (fractals, flow fields, L-systems)
 - [x] **0857.** Physics simulation gallery (pendulum, spring, N-body, cloth)
 - [x] **0858.** Algorithm visualizer gallery (sorting, A*, BFS/DFS, quadtree)
@@ -925,26 +925,26 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0863.** Clock & NTP dashboard starter sketches
 - [x] **0864.** Robotics PID line-follower & maze-solver demos
 - [x] **0865.** Signal processing FIR/IIR/FFT filter demos
-- [ ] **0866.** Automated "Explain this function" inline learning popover
-- [ ] **0867.** Interactive coding challenges with instant pass/fail tests
-- [ ] **0868.** Compare your solution against reference idiomatic solution
+- [x] **0866.** Automated "Explain this function" inline learning popover
+- [x] **0867.** Interactive coding challenges with instant pass/fail tests
+- [x] **0868.** Compare your solution against reference idiomatic solution
 - [x] **0869.** Code style score (readability, non-blocking `millis()`, constants)
-- [ ] **0870.** Progressive hints ladder (1 gentle nudge → full walkthrough)
-- [ ] **0871.** Beginner "no-`delay()`" refactoring tutorial
+- [x] **0870.** Progressive hints ladder (1 gentle nudge → full walkthrough)
+- [x] **0871.** Beginner "no-`delay()`" refactoring tutorial
 - [x] **0872.** Beginner bit-manipulation interactive visualizer
-- [ ] **0873.** Beginner pointer & memory address interactive diagram
+- [x] **0873.** Beginner pointer & memory address interactive diagram
 - [x] **0874.** Beginner PWM duty-cycle & frequency live slider lab
 - [x] **0875.** Beginner I2C address scanner live interactive example
 - [x] **0876.** Search examples by keyword, pin, or library name
 - [x] **0877.** Recently opened sketches quick-list on Studio start
 - [x] **0878.** Pinned favorite examples shelf
 - [x] **0879.** Download any example as ready-to-flash `.ino` + circuit JSON
-- [ ] **0880.** Export example as printable workshop handout PDF
+- [x] **0880.** Export example as printable workshop handout PDF
 - [ ] **0881.** Embed live runnable sketch card in blog posts / docs
 - [ ] **0882.** Auto-generated thumbnail preview for every saved sketch
-- [ ] **0883.** Daily creative coding prompt & mini hardware challenge
+- [x] **0883.** Daily creative coding prompt & mini hardware challenge
 - [ ] **0884.** Community showcase wall with live preview hover
-- [ ] **0885.** Filter showcase by tag (`generative`, `arduino`, `esp32`, `pcb`)
+- [x] **0885.** Filter showcase by tag (`generative`, `arduino`, `esp32`, `pcb`)
 - [x] **0886.** Curated learning paths (Zero to Blink, Sensors, Robotics, Audio)
 - [x] **0887.** Estimated completion time & required parts list per lesson
 - [x] **0888.** Track completed examples with subtle checkmarks
