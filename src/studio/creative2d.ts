@@ -378,9 +378,15 @@ export interface Sketch2DContext {
   mouseY: number;
   mousePressed: boolean;
   background: (cssColor: string) => void;
+  point: (x: number, y: number, stroke?: string, weight?: number) => void;
   circle: (x: number, y: number, diameter: number, fill?: string, stroke?: string) => void;
+  ellipse: (x: number, y: number, w: number, h: number, fill?: string, stroke?: string) => void;
   rect: (x: number, y: number, w: number, h: number, fill?: string, stroke?: string) => void;
+  square: (x: number, y: number, side: number, fill?: string, stroke?: string) => void;
   line: (x1: number, y1: number, x2: number, y2: number, stroke?: string, weight?: number) => void;
+  triangle: (x1: number, y1: number, x2: number, y2: number, x3: number, y3: number, fill?: string, stroke?: string) => void;
+  quad: (x1: number, y1: number, x2: number, y2: number, x3: number, y3: number, x4: number, y4: number, fill?: string, stroke?: string) => void;
+  arc: (x: number, y: number, w: number, h: number, start: number, stop: number, mode?: 'OPEN' | 'CHORD' | 'PIE', fill?: string, stroke?: string) => void;
   noLoop: () => void;
   loop: () => void;
 }
@@ -421,15 +427,29 @@ export function createSketch2D(
       ctx.fillRect(0, 0, p.width, p.height);
       ctx.restore();
     },
+    point: (x: number, y: number, stroke = '#e2e8f0', weight = 1) => {
+      ctx.fillStyle = stroke;
+      ctx.fillRect(x - weight / 2, y - weight / 2, weight, weight);
+    },
     circle: (x: number, y: number, diameter: number, fill?: string, stroke?: string) => {
       ctx.beginPath();
       ctx.arc(x, y, Math.max(0, diameter / 2), 0, Math.PI * 2);
       if (fill) { ctx.fillStyle = fill; ctx.fill(); }
       if (stroke) { ctx.strokeStyle = stroke; ctx.stroke(); }
     },
+    ellipse: (x: number, y: number, w: number, h: number, fill?: string, stroke?: string) => {
+      ctx.beginPath();
+      ctx.ellipse(x, y, Math.max(0, w / 2), Math.max(0, h / 2), 0, 0, Math.PI * 2);
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.stroke(); }
+    },
     rect: (x: number, y: number, w: number, h: number, fill?: string, stroke?: string) => {
       if (fill) { ctx.fillStyle = fill; ctx.fillRect(x, y, w, h); }
       if (stroke) { ctx.strokeStyle = stroke; ctx.strokeRect(x, y, w, h); }
+    },
+    square: (x: number, y: number, side: number, fill?: string, stroke?: string) => {
+      if (fill) { ctx.fillStyle = fill; ctx.fillRect(x, y, side, side); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.strokeRect(x, y, side, side); }
     },
     line: (x1: number, y1: number, x2: number, y2: number, stroke = '#e2e8f0', weight = 1) => {
       ctx.save();
@@ -440,6 +460,26 @@ export function createSketch2D(
       ctx.lineTo(x2, y2);
       ctx.stroke();
       ctx.restore();
+    },
+    triangle: (x1: number, y1: number, x2: number, y2: number, x3: number, y3: number, fill?: string, stroke?: string) => {
+      ctx.beginPath();
+      ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3); ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.stroke(); }
+    },
+    quad: (x1: number, y1: number, x2: number, y2: number, x3: number, y3: number, x4: number, y4: number, fill?: string, stroke?: string) => {
+      ctx.beginPath();
+      ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3); ctx.lineTo(x4, y4); ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.stroke(); }
+    },
+    arc: (x: number, y: number, w: number, h: number, start: number, stop: number, mode: 'OPEN' | 'CHORD' | 'PIE' = 'OPEN', fill?: string, stroke?: string) => {
+      ctx.beginPath();
+      if (mode === 'PIE') ctx.moveTo(x, y);
+      ctx.ellipse(x, y, Math.max(0, w / 2), Math.max(0, h / 2), 0, start, stop);
+      if (mode === 'PIE' || mode === 'CHORD') ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.stroke(); }
     },
     noLoop: () => { running = false; if (raf) { cancelAnimationFrame(raf); raf = 0; } },
     loop: () => { if (!running && !disposed) { running = true; schedule(); } }

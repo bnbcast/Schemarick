@@ -544,14 +544,14 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0503.** `fullScreen()` presentation mode canvas runner
 - [ ] **0504.** `frameRate(fps)` control & live FPS counter readout
 - [ ] **0505.** `frameCount` built-in variable incrementing per tick
-- [ ] **0506.** `noLoop()`, `loop()`, and `redraw()` frame control
+- [x] **0506.** `noLoop()`, `loop()`, and `redraw()` frame control
 - [ ] **0507.** `background(r, g, b)` and hex color clearing
 - [ ] **0508.** `fill()`, `noFill()`, `stroke()`, `noStroke()`, `strokeWeight()`
 - [ ] **0509.** `strokeCap()` (ROUND, SQUARE, PROJECT) & `strokeJoin()`
 - [ ] **0510.** `colorMode(RGB | HSB, max1, max2, max3, maxA)`
 - [x] **0511.** `lerpColor(c1, c2, amt)` smooth color interpolation
-- [ ] **0512.** `point()`, `line()`, `rect()`, `square()`, `ellipse()`, `circle()`
-- [ ] **0513.** `triangle()`, `quad()`, `arc()` with PIE/OPEN/CHORD modes
+- [x] **0512.** `point()`, `line()`, `rect()`, `square()`, `ellipse()`, `circle()`
+- [x] **0513.** `triangle()`, `quad()`, `arc()` with PIE/OPEN/CHORD modes
 - [x] **0514.** `bezier()`, `curve()`, and `bezierPoint()` / `curvePoint()`
 - [ ] **0515.** `beginShape()` / `vertex()` / `curveVertex()` / `endShape()`
 - [ ] **0516.** `beginContour()` / `endContour()` shapes with holes
