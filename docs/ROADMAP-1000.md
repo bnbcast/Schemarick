@@ -1040,12 +1040,12 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0972.** Native Rust complete ERC engine (pin-direction, 5V/3.3V, power flags)
 - [ ] **0973.** Native Rust Gerber RS-274X / X2 writer
 - [ ] **0974.** Native Rust Excellon drill file writer
-- [ ] **0975.** Native Rust IPC-D-356 test netlist writer
+- [x] **0975.** Native Rust IPC-D-356 test netlist writer
 - [ ] **0976.** Native Rust in-memory `.zip` archiver for 1-click Gerber ZIP
 - [ ] **0977.** Native Rust SPICE `.cir` parser and exporter
 - [ ] **0978.** Native Rust KiCad S-expression parser & exporter
 - [ ] **0979.** Native Rust Fritzing `.fzpz` / `.fzz` XML parser
-- [ ] **0980.** Native Rust DXF mechanical outline writer
+- [x] **0980.** Native Rust DXF mechanical outline writer
 - [ ] **0981.** Native Rust STL/OBJ/glTF 3D PCB mesh builder
 - [ ] **0982.** Native Rust compact binary catalog format (`.bin` / `bincode`)
 - [ ] **0983.** Native Rust fuzzy trigram search engine over 13,195+ parts

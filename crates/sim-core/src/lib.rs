@@ -7,7 +7,9 @@
 
 pub mod bom;
 pub mod crc;
+pub mod dxf;
 pub mod gerber;
+pub mod ipc;
 pub mod math;
 pub mod netlist;
 pub mod search;
