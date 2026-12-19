@@ -12,7 +12,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0001.** Bendable curved jumper wires with Bezier control points
 - [ ] **0002.** Auto-snap wire bendpoints to breadboard 0.1" grid
 - [ ] **0003.** Curved wire sag slider for realistic prototyping look
-- [ ] **0004.** Wire color presets matching DIN/IEC/Arduino conventions
+- [x] **0004.** Wire color presets matching DIN/IEC/Arduino conventions
 - [ ] **0005.** Striped two-color jumper wires (e.g., white/blue)
 - [ ] **0006.** Wire thickness customization per net class
 - [ ] **0007.** Stripboard (Veroboard) view mode
@@ -1057,7 +1057,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0989.** Native Rust PNG/GIF encoder for canvas frame exports
 - [x] **0990.** Native Rust PDF vector writer for 1:1 etch masks & schematics
 - [x] **0991.** Native Rust `wasm-opt -Oz` automated shrinking in CI
-- [ ] **0992.** Zero-copy `Float64Array` / `Uint32Array` linear-memory views
+- [x] **0992.** Zero-copy `Float64Array` / `Uint32Array` linear-memory views
 - [ ] **0993.** SharedArrayBuffer multi-threaded WASM simulation worker
 - [ ] **0994.** Property-based fuzz testing (`proptest`) on nodal solver & parser
 - [ ] **0995.** Differential fuzzing comparing JS solver vs Rust solver parity
