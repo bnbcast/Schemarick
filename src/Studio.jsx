@@ -3,7 +3,7 @@ import './core/data.js';
 import './core/learn.js';
 import './sketch.js';
 import './studio-sim.js';
-import React, { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { hardwareNativeSize, pcbFillOf } from './hardware-art.js';
 import { Icon } from './icons.jsx';
 import { CATALOG, bySlug, norm } from './catalog.js';
@@ -13,6 +13,7 @@ import { parseEngValue, download, csvCell, codeHTML, quantizeStateKey, labelFont
 import { isBreadboardSlug, SVG_DEFS, _compNodeCache, getStudioHardware } from './studio/svg-art.js';
 import { ProjectsModal, NewFileModal, LibraryViewModal } from './studio/StudioModals.jsx';
 import { PartTile, SerialPane, PlotPane } from './studio/StudioPanes.jsx';
+import { CameraHud } from './studio/StudioHud.jsx';
 
 const BASE_NOSLASH = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 const L = window.SchemarickLogic;
@@ -4849,49 +4850,16 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             )}
 
             {/* Floating Bottom-Right Modern macOS Camera HUD */}
-            <div className="studio-cam-hud" role="group" aria-label="Camera controls">
-              <button className="cam-btn cam-step" aria-label="Zoom out (-)" title="Zoom out (-)" onClick={() => zoomCentre(1 / 1.25)}><Icon name="minus" size={13} /></button>
-              <div className="cam-zoom-wrap">
-                <button ref={zoomLabelRef} className="cam-btn cam-pct mono" title="Zoom presets (0 = 100%)" aria-haspopup="menu" aria-expanded={zoomMenuOpen} onClick={() => setZoomMenuOpen((o) => !o)}>100%</button>
-                {zoomMenuOpen && (
-                  <div className="cam-zoom-menu" role="menu">
-                    {[0.5, 0.75, 1, 1.5, 2].map((z) => (
-                      <button key={z} role="menuitem" onClick={() => { setZoomMenuOpen(false); setZoomExact(z); }}>{Math.round(z * 100)}%</button>
-                    ))}
-                  </div>
-                )}
-              </div>
-              <button className="cam-btn cam-step" aria-label="Zoom in (+)" title="Zoom in (+)" onClick={() => zoomCentre(1.25)}><Icon name="plus" size={13} /></button>
-              <span className="cam-div" aria-hidden="true" />
-              <button className="cam-btn" title="Fit all parts (F)" onClick={() => fitView()}><Icon name="maximize" size={12} /> Fit</button>
-              <button className={'cam-btn' + (snapUi ? ' on' : '')} aria-pressed={snapUi} title="Grid snap (G)" onClick={toggleSnap}><Icon name="grid" size={12} /> Snap</button>
-              <button className={'cam-btn' + (showLabels ? ' on' : '')} aria-pressed={showLabels} title="Toggle pin labels" onClick={() => { showLabelsRef.current = !showLabels; setShowLabels((v) => !v); paintDynamic(); }}><Icon name="tag" size={12} /> Pins</button>
-              <button className={'cam-btn' + (minimapOpen ? ' on' : '')} aria-pressed={minimapOpen} title="Toggle Minimap" onClick={() => setMinimapOpen((o) => !o)}><Icon name="map" size={12} /> Map</button>
-              <div className="cam-zoom-wrap">
-                <button className={'cam-btn cam-step' + (shortcutsOpen ? ' on' : '')} aria-expanded={shortcutsOpen} title="Keyboard shortcuts" aria-label="Keyboard shortcuts" onClick={() => setShortcutsOpen((o) => !o)}><Icon name="help" size={13} /></button>
-                {shortcutsOpen && (
-                  <div className="studio-shortcuts-pop" role="dialog" aria-label="Keyboard shortcuts">
-                    <h4>Studio Shortcuts</h4>
-                    <div><span>Context menu</span><kbd>Right-Click</kbd></div>
-                    <div><span>Wire checkpoint</span><kbd>Click Canvas</kbd></div>
-                    <div><span>Undo checkpoint</span><kbd>Backspace</kbd></div>
-                    <div><span>Pan canvas</span><kbd>Drag empty · Space+Drag</kbd></div>
-                    <div><span>Scroll / pan (Select mode)</span><kbd>Wheel · ⇧+Wheel · Alt+Drag</kbd></div>
-                    <div><span>Pan canvas (touch)</span><kbd>Drag empty canvas</kbd></div>
-                    <div><span>Rotate selected part</span><kbd>R / ⇧R</kbd></div>
-                    <div><span>Fit all / Center part</span><kbd>F / C</kbd></div>
-                    <div><span>Zoom in / out / 100%</span><kbd>+ / − / 0 · ⌃+Wheel</kbd></div>
-                    <div><span>Undo / Redo</span><kbd>⌘Z / ⌘⇧Z</kbd></div>
-                    <div><span>Delete part or wire</span><kbd>Del</kbd></div>
-                    <div><span>Select parts (multi)</span><kbd>⇧+Drag empty · ⇧Click · ⌘A</kbd></div>
-                    <div><span>Pan camera (keys)</span><kbd>WASD / Arrows</kbd></div>
-                    <div><span>Wiring checkpoint on wire</span><kbd>2×Click wire</kbd></div>
-                    <div><span>Cancel wiring</span><kbd>Esc · 2×Click empty · far Click</kbd></div>
-                    <div><span>Run sketch</span><kbd>⌘⏎ (in editor)</kbd></div>
-                  </div>
-                )}
-              </div>
-            </div>
+            <CameraHud
+              zoomLabelRef={zoomLabelRef}
+              zoomMenuOpen={zoomMenuOpen} setZoomMenuOpen={setZoomMenuOpen}
+              zoomCentre={zoomCentre} setZoomExact={setZoomExact}
+              fitView={fitView} snapUi={snapUi} toggleSnap={toggleSnap}
+              showLabels={showLabels}
+              onToggleLabels={() => { showLabelsRef.current = !showLabels; setShowLabels((v) => !v); paintDynamic(); }}
+              minimapOpen={minimapOpen} setMinimapOpen={setMinimapOpen}
+              shortcutsOpen={shortcutsOpen} setShortcutsOpen={setShortcutsOpen}
+            />
 
             {st.instances.length === 0 && (
               <div className="canvas-empty" aria-live="polite">
