@@ -158,7 +158,10 @@ export const KEYBOARD_SHORTCUTS: Array<{ keys: string; action: string; scope: st
 ];
 
 /** Curated creative-coding, physics, IoT, robotics & DSP starter snippets. */
-export const STARTER_GALLERY: Record<'generative' | 'physics' | 'iot' | 'roboticsPid' | 'dspFilter', { title: string; code: string }> = {
+export const STARTER_GALLERY: Record<
+  'generative' | 'physics' | 'iot' | 'roboticsPid' | 'dspFilter' | 'algorithmBfs' | 'gamePong' | 'sequencer' | 'clockNtp' | 'i2cScan',
+  { title: string; code: string }
+> = {
   generative: {
     title: 'Phyllotaxis Spiral',
     code: 'for (let i = 0; i < 300; i++) {\n  const a = i * 2.399963;\n  const r = Math.sqrt(i) * 8;\n  p.circle(p.width / 2 + Math.cos(a) * r, p.height / 2 + Math.sin(a) * r, 6, "#38bdf8");\n}'
@@ -178,5 +181,25 @@ export const STARTER_GALLERY: Record<'generative' | 'physics' | 'iot' | 'robotic
   dspFilter: {
     title: 'First-Order IIR Low-Pass Filter',
     code: 'float alpha = 0.15;\nfloat filtered = 0;\nfloat updateFilter(float sample) { filtered += alpha * (sample - filtered); return filtered; }'
+  },
+  algorithmBfs: {
+    title: 'Grid BFS Traversal',
+    code: 'const q = [[0, 0]]; const seen = new Set(["0,0"]);\nwhile (q.length) { const [x, y] = q.shift()!; /* visit (x,y) */ }'
+  },
+  gamePong: {
+    title: 'OLED Pong Tick',
+    code: 'bx += vx; by += vy;\nif (by <= 0 || by >= 63) vy = -vy;\nif (bx <= 0 || bx >= 127) vx = -vx;'
+  },
+  sequencer: {
+    title: '8-Step Drum Sequencer',
+    code: 'const kick = [1, 0, 0, 0, 1, 0, 0, 0];\nconst step = (idx: number) => kick[idx % 8] === 1;'
+  },
+  clockNtp: {
+    title: 'NTP Digital Clock Formatter',
+    code: 'const fmtClock = (h: number, m: number, s: number) => [h, m, s].map((v) => String(v).padStart(2, "0")).join(":");'
+  },
+  i2cScan: {
+    title: 'I2C Address Scanner',
+    code: '#include <Wire.h>\nvoid scanI2C() { for (byte a = 1; a < 127; a++) { Wire.beginTransmission(a); if (!Wire.endTransmission()) Serial.println(a, HEX); } }'
   }
 };

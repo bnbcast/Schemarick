@@ -917,12 +917,12 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0855.** Annotated code tours stepping through lines with explanations
 - [x] **0856.** Generative art starter gallery (fractals, flow fields, L-systems)
 - [x] **0857.** Physics simulation gallery (pendulum, spring, N-body, cloth)
-- [ ] **0858.** Algorithm visualizer gallery (sorting, A*, BFS/DFS, quadtree)
+- [x] **0858.** Algorithm visualizer gallery (sorting, A*, BFS/DFS, quadtree)
 - [ ] **0859.** Data art gallery (weather rings, stock waves, live audio)
 - [x] **0860.** IoT dashboard gallery (gauge, sparkline, control panel)
-- [ ] **0861.** Game starter gallery (Pong, Snake, Breakout on OLED/canvas)
-- [ ] **0862.** Music sequencer & drum machine starter sketches
-- [ ] **0863.** Clock & NTP dashboard starter sketches
+- [x] **0861.** Game starter gallery (Pong, Snake, Breakout on OLED/canvas)
+- [x] **0862.** Music sequencer & drum machine starter sketches
+- [x] **0863.** Clock & NTP dashboard starter sketches
 - [x] **0864.** Robotics PID line-follower & maze-solver demos
 - [x] **0865.** Signal processing FIR/IIR/FFT filter demos
 - [ ] **0866.** Automated "Explain this function" inline learning popover
@@ -934,7 +934,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0872.** Beginner bit-manipulation interactive visualizer
 - [ ] **0873.** Beginner pointer & memory address interactive diagram
 - [x] **0874.** Beginner PWM duty-cycle & frequency live slider lab
-- [ ] **0875.** Beginner I2C address scanner live interactive example
+- [x] **0875.** Beginner I2C address scanner live interactive example
 - [x] **0876.** Search examples by keyword, pin, or library name
 - [x] **0877.** Recently opened sketches quick-list on Studio start
 - [x] **0878.** Pinned favorite examples shelf
