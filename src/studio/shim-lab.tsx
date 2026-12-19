@@ -18,6 +18,9 @@ import { curvedWireBezierPath, snapToBreadboardGrid, curvedWireSagPath, stripedW
 import { refPrefixForSlug, autoAnnotateInstances, searchComponents, replaceComponentParamValue, ErcWaiverList, annotateWithScheme, renderTitleBlockSvg, VariantManager, classifyPinDirection, checkOutputConflicts, checkVoltageDomainMismatch, checkUndrivenPowerInputs, checkUnconnectedPins } from './schematic-tools.ts';
 import { GLOBAL_VCC_SYMBOL, POWER_RAIL_SYMBOLS, GROUND_SYMBOLS, formatOffPageRef, DE_MORGAN_GATE_EQUIV, renderNoteBoxSvg, createTestPoint, createMountingHole, ManualJunctionRegistry, checkBusWidthMatch } from './schematic-extras.ts';
 import { mirrorPoint, disconnectAllWires, swapComponentVariant, swapIcGatePins, ButtonControlState, RotarySwitchState, DipSwitchBank, PotentiometerKnob, JoystickAxisState, TraceLockRegistry } from './pcb-ui-helpers.ts';
+import { StickyNoteStore, formatWireLabelTag, KeypadMatrix4x4, SpiceSubcircuitStore, extractPinsFromText, LIBRARY_EXAMPLE_INDEX, getLibraryMigrationHint, scaffoldLibraryFiles, generateLibraryMarkdownDocs, searchLibraryDocs } from './io-extras.ts';
+import { NetLabelRegistry, createHierarchicalPort, expandBusNotation, NoConnectRegistry, PowerFlagRegistry, pairDifferentialNets, createNetTie, snapSchematicGrid, exportKicadNetlistSExpr, buildSilkscreenTagSvg } from './eda-format-tools.ts';
+import { buildOdbManifest, inspectGerberLayer, parseEaglePartList, parseFritzingInstances, parseEasyEdaSummary, getExportBackgroundFill, diffGerberLayers, bundleCircuitAndSketchHtml, isSupportedShareFile, HOSTING_DOMAIN_CHECKLIST } from './eda-interchange.ts';
 
 export function ShimLab() {
   const [out, setOut] = useState<Record<string, string>>({});
@@ -542,6 +545,126 @@ export function ShimLab() {
     {
       id: 'tracelock', label: 'Trace locks', hint: 'TraceLockRegistry',
       run: () => { const t = new TraceLockRegistry(); t.lock('t1'); t.lock('t2'); t.unlock('t1'); return 'locked: ' + t.list().join(',') + ' · t2 locked ' + t.isLocked('t2'); }
+    },
+    {
+      id: 'stickies', label: 'Sticky notes', hint: 'StickyNoteStore',
+      run: () => { const s = new StickyNoteStore(); s.add(10, 20, 'Check polarity'); const b = s.add(40, 50, 'TODO: add cap', '#bfdbfe'); s.remove('note_1'); return s.list().length + ' note · ' + b.id + ' “' + b.text + '”'; }
+    },
+    {
+      id: 'wirelabel', label: 'Wire label tag', hint: 'formatWireLabelTag',
+      run: () => formatWireLabelTag(' gnd ', 24)
+    },
+    {
+      id: 'keypad', label: 'Keypad 4×4', hint: 'KeypadMatrix4x4',
+      run: () => { const k = new KeypadMatrix4x4(); const key = k.press(2, 3); k.release(); return 'press(2,3) = ' + key + ' · after release ' + k.pressed; }
+    },
+    {
+      id: 'spicestore', label: 'SPICE subcircuits', hint: 'SpiceSubcircuitStore',
+      run: () => { const s = new SpiceSubcircuitStore(); s.set('ne555', '.subckt NE555 1 2 3 4 8\n.ends'); return 'ne555 → ' + (s.get('ne555') || '').split('\n')[0] + ' · missing ' + s.get('nope'); }
+    },
+    {
+      id: 'pinsfromtext', label: 'Pins from datasheet text', hint: 'extractPinsFromText',
+      run: () => extractPinsFromText('1 VCC\n2 GND\n7 OUT\n  not a pin row').map((p) => p.num + ':' + p.name).join(' · ')
+    },
+    {
+      id: 'libindex', label: 'Library example index', hint: 'LIBRARY_EXAMPLE_INDEX',
+      run: () => Object.keys(LIBRARY_EXAMPLE_INDEX).length + ' libs · Servo: ' + LIBRARY_EXAMPLE_INDEX.Servo.join(', ')
+    },
+    {
+      id: 'migration', label: 'Migration hint', hint: 'getLibraryMigrationHint',
+      run: () => getLibraryMigrationHint('ArduinoJson@5') || 'no hint'
+    },
+    {
+      id: 'scaffold', label: 'Scaffold library', hint: 'scaffoldLibraryFiles',
+      run: () => Object.keys(scaffoldLibraryFiles('MySensor')).join(' · ')
+    },
+    {
+      id: 'libdocs', label: 'Library README', hint: 'generateLibraryMarkdownDocs',
+      run: () => generateLibraryMarkdownDocs({ name: 'MySensor', version: '1.0.0', description: 'Reads a sensor.', methods: ['begin()', 'read()'] }).split('\n')[0]
+    },
+    {
+      id: 'libsearch', label: 'Search library docs', hint: 'searchLibraryDocs',
+      run: () => searchLibraryDocs([{ name: 'Servo', summary: 'PWM motor control' }, { name: 'Wire', summary: 'I2C bus' }], 'pwm').map((d) => d.name).join(',')
+    },
+    {
+      id: 'netlabels', label: 'Net labels', hint: 'NetLabelRegistry',
+      run: () => { const r = new NetLabelRegistry(); r.attach('VCC', 'U1.8'); r.attach('VCC', 'R1.1'); r.attach('GND', 'U1.4'); return 'VCC → ' + r.pinsFor('VCC').join(',') + ' · nets ' + Object.keys(r.allNets()).join(','); }
+    },
+    {
+      id: 'hierport', label: 'Hierarchical port', hint: 'createHierarchicalPort',
+      run: () => { const p = createHierarchicalPort(' SDA ', 'bidirectional', 'sensor-sheet'); return p.name + ' · ' + p.direction + ' · ' + p.sheet; }
+    },
+    {
+      id: 'busexpand', label: 'Expand bus', hint: 'expandBusNotation',
+      run: () => expandBusNotation('D[0..3]').join(', ')
+    },
+    {
+      id: 'ncflags', label: 'No-connect flags', hint: 'NoConnectRegistry',
+      run: () => { const r = new NoConnectRegistry(); r.mark('U1', 'NC'); const a = r.isFlagged('U1', 'NC'); r.unmark('U1', 'NC'); return 'flagged ' + a + ' · after unmark ' + r.isFlagged('U1', 'NC'); }
+    },
+    {
+      id: 'pwrflags', label: 'PWR_FLAG nets', hint: 'PowerFlagRegistry',
+      run: () => { const r = new PowerFlagRegistry(); r.add('VCC'); r.add('GND'); return r.list().join(',') + ' · VCC flagged ' + r.has('VCC'); }
+    },
+    {
+      id: 'diffpairs', label: 'Differential pairs', hint: 'pairDifferentialNets',
+      run: () => pairDifferentialNets(['USB_P', 'USB_N', 'RX_P', 'TX_N']).map((p) => p.pos + '/' + p.neg).join(' · ') || 'no pairs'
+    },
+    {
+      id: 'nettie', label: 'Net tie', hint: 'createNetTie',
+      run: () => { const n = createNetTie('NT1', 'AGND', 'DGND', 'solder-jumper'); return n.id + ': ' + n.netA + ' ↔ ' + n.netB + ' (' + n.kind + ', ' + n.widthMm + ' mm)'; }
+    },
+    {
+      id: 'gridsnap', label: 'Schematic grid snap', hint: 'snapSchematicGrid',
+      run: () => { const p = snapSchematicGrid(37, 88); return '(37, 88) → (' + p.x + ', ' + p.y + ') @100 mil'; }
+    },
+    {
+      id: 'kicadnet', label: 'KiCad netlist', hint: 'exportKicadNetlistSExpr',
+      run: () => { const s = exportKicadNetlistSExpr('demo', [{ ref: 'R1', value: '220' }], { VCC: [{ ref: 'R1', pin: '1' }] }); return s.split('\n')[0] + ' · ' + s.split('\n').length + ' lines'; }
+    },
+    {
+      id: 'silkTag', label: 'Silkscreen tag', hint: 'buildSilkscreenTagSvg',
+      run: () => { const s = buildSilkscreenTagSvg('SR-42'); return s.length + ' chars · ' + (s.match(/<rect/g) || []).length + ' cells'; }
+    },
+    {
+      id: 'odb', label: 'ODB++ manifest', hint: 'buildOdbManifest',
+      run: () => buildOdbManifest('blink', ['top', 'bottom']).split('\n').join(' | ')
+    },
+    {
+      id: 'gerberinspect', label: 'Gerber inspector', hint: 'inspectGerberLayer',
+      run: () => { const g = '%ADD10C,0.2*%\nD10*\nX0Y0D02*\nX100Y100D01*\nX50Y50D03*'; const r = inspectGerberLayer(g); return r.lines + ' lines · ' + r.apertures + ' ap · ' + r.draws + ' draw · ' + r.flashes + ' flash'; }
+    },
+    {
+      id: 'eagleparse', label: 'Eagle part list', hint: 'parseEaglePartList',
+      run: () => parseEaglePartList('<part name="R1" library="rcl" deviceset="R-EU_0603"/>').map((p) => p.name + ':' + p.deviceset).join(' · ') || 'no parts'
+    },
+    {
+      id: 'fritzingparse', label: 'Fritzing instances', hint: 'parseFritzingInstances',
+      run: () => parseFritzingInstances('<instance moduleIdRef="ResistorModuleID" modelIndex="500"/>').map((p) => p.moduleIdRef + '#' + p.modelIndex).join(' · ') || 'no instances'
+    },
+    {
+      id: 'easyeda', label: 'EasyEDA summary', hint: 'parseEasyEdaSummary',
+      run: () => { const s = parseEasyEdaSummary('{"head":{"docTitle":"LED"},"shape":[{},{}]}'); return s ? s.title + ' · ' + s.shapeCount + ' shapes' : 'invalid'; }
+    },
+    {
+      id: 'exportbg', label: 'Export background', hint: 'getExportBackgroundFill',
+      run: () => 'transparent → ' + getExportBackgroundFill(true) + ' · solid → ' + getExportBackgroundFill(false)
+    },
+    {
+      id: 'gerberdiff', label: 'Gerber diff', hint: 'diffGerberLayers',
+      run: () => { const a = 'D01*\n'; const b = '%ADD10C,0.2*%\nD01*\nD03*'; const d = diffGerberLayers(a, b); return 'lines +' + d.lineDelta + ' · apertures +' + d.apertureDelta + ' · draws +' + d.drawDelta + ' · flashes +' + d.flashDelta; }
+    },
+    {
+      id: 'bundlehtml', label: 'Standalone bundle', hint: 'bundleCircuitAndSketchHtml',
+      run: () => { const h = bundleCircuitAndSketchHtml('Blink', '{"a":1}', 'void setup(){}'); return h.length + ' chars · ' + (h.includes('<title>Blink</title>') ? 'titled' : '?'); }
+    },
+    {
+      id: 'sharefile', label: 'Share file types', hint: 'isSupportedShareFile',
+      run: () => 'kicad_sch ' + isSupportedShareFile('board.kicad_sch') + ' · png ' + isSupportedShareFile('photo.png')
+    },
+    {
+      id: 'hostchecklist', label: 'Hosting checklist', hint: 'HOSTING_DOMAIN_CHECKLIST',
+      run: () => HOSTING_DOMAIN_CHECKLIST.length + ' items · first: ' + HOSTING_DOMAIN_CHECKLIST[0].slice(0, 44) + '…'
     }
   ];
 
