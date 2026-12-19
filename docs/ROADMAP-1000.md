@@ -1050,7 +1050,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0982.** Native Rust compact binary catalog format (`.bin` / `bincode`)
 - [x] **0983.** Native Rust fuzzy trigram search engine over 13,195+ parts
 - [ ] **0984.** Native Rust `rkyv` zero-copy deserialization of catalog index
-- [ ] **0985.** Native Rust `serde` schema validation for imported circuits
+- [x] **0985.** Native Rust `serde` schema validation for imported circuits
 - [x] **0986.** Native Rust CRDT engine (`yrs` / `loro`) for multiplayer sync
 - [x] **0987.** Native Rust LZ4/zstd compression for ultra-short share URLs
 - [x] **0988.** Native Rust SVG sanitizer for custom uploaded part artwork

@@ -36,6 +36,7 @@ pub mod png;
 pub mod protocol_analyzer;
 pub mod protocols;
 pub mod scheduler;
+pub mod schema;
 pub mod scope;
 pub mod search;
 pub mod sketch_lint;
