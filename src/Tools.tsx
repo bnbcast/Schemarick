@@ -1,9 +1,29 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Icon } from './icons.tsx';
 
 const BASE_NOSLASH = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 
-const DEFAULTS = {
+interface ResistorBand {
+  name: string;
+  hex: string;
+}
+
+interface LogicToolsLike {
+  ohmLaw: (args: { v?: number; i?: number; r?: number }) => { v: number; i: number; r: number; power: number } | null;
+  clamp: (v: number, lo: number, hi: number) => number;
+  fmtOhms: (ohms: number) => string;
+  voltageDivider: (vin: number, r1: number, r2: number) => number | null;
+  ledResistor: (vs: number, vf: number, ifMa: number) => { ohms: number; nearestE24: number; powerW: number } | null;
+  resistorColorBands: (ohms: number, tolPct: number) => ResistorBand[] | null;
+  ic555Astable: (ra: number, rb: number, c: number) => { fHz: number; duty: number; periodS: number } | null;
+  rcChargeAt: (r: number, c: number, t: number, vs: number) => number;
+  voltageToAdc: (v: number, bits: number, vref: number) => number;
+  adcVoltage: (code: number, bits: number, vref: number) => number;
+}
+
+type ToolFields = Record<string, string>;
+
+const DEFAULTS: ToolFields = {
   v: '9', i: '0.09', r: '100',
   vin: '12', r1: '10000', r2: '10000',
   vs: '5', vf: '2.0', ifm: '20',
@@ -23,7 +43,7 @@ const LED_COLORS = [
   { name: 'IR', vf: '1.2', hex: '#BF5AF2' }
 ];
 
-const CATS = [
+const CATS: Array<[string, string]> = [
   ['all', 'All Instruments'],
   ['power', 'Power & LED'],
   ['timing', 'Timing & RC'],
@@ -31,7 +51,7 @@ const CATS = [
   ['ref', 'Reference']
 ];
 
-function AxialResistorSvg({ bands, label }) {
+function AxialResistorSvg({ bands, label }: { bands?: ResistorBand[] | null; label?: string }) {
   const b = bands && bands.length ? bands : [];
   const xs = b.length === 5 ? [72, 92, 112, 134, 162] : [76, 100, 124, 160];
   return (
@@ -49,16 +69,19 @@ function AxialResistorSvg({ bands, label }) {
   );
 }
 
-export default function Tools({ onToast }) {
-  const L = window.SchemarickLogic;
-  const [f, setF] = useState(DEFAULTS);
+export default function Tools({ onToast }: { onToast?: (msg: string) => void }) {
+  const L = window.SchemarickLogic as unknown as LogicToolsLike;
+  const [f, setF] = useState<ToolFields>(DEFAULTS);
   const [cat, setCat] = useState('all');
 
-  const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
-  const patch = (obj) => setF((s) => ({ ...s, ...obj }));
-  const n = (k, d) => { const v = parseFloat(f[k]); return isNaN(v) ? d : v; };
+  const set = (k: string) => (e: any) => setF((s) => ({ ...s, [k]: e.target.value }));
+  const patch = (obj: Partial<ToolFields>) => setF((s) => ({ ...s, ...(obj as ToolFields) }));
+  const n = (k: string, d: number) => {
+    const v = parseFloat(f[k]);
+    return isNaN(v) ? d : v;
+  };
 
-  const copyText = (txt, label) => {
+  const copyText = (txt: string, label: string) => {
     if (!txt) return;
     if (navigator.clipboard) {
       navigator.clipboard.writeText(txt).then(
@@ -68,11 +91,10 @@ export default function Tools({ onToast }) {
     }
   };
 
-  /* 1. Ohm's Law */
   const V_in = f.v === '' ? null : parseFloat(f.v);
   const I_in = f.i === '' ? null : parseFloat(f.i);
   const R_in = f.r === '' ? null : parseFloat(f.r);
-  let ohm = null;
+  let ohm: { v: number; i: number; r: number; power: number } | null = null;
   if (V_in != null && !isNaN(V_in) && I_in != null && !isNaN(I_in)) ohm = L.ohmLaw({ v: V_in, i: I_in });
   else if (V_in != null && !isNaN(V_in) && R_in != null && !isNaN(R_in)) ohm = L.ohmLaw({ v: V_in, r: R_in });
   else if (I_in != null && !isNaN(I_in) && R_in != null && !isNaN(R_in)) ohm = L.ohmLaw({ i: I_in, r: R_in });
@@ -80,34 +102,38 @@ export default function Tools({ onToast }) {
   const ohmRating = !ohm ? '—' : ohm.power <= 0.0625 ? '⅛ W OK' : ohm.power <= 0.125 ? '¼ W OK' : ohm.power <= 0.25 ? '½ W rec.' : ohm.power <= 0.5 ? '1 W rec.' : 'Power resistor!';
   const ohmCopy = ohm ? `V=${ohm.v.toFixed(2)}V, I=${(ohm.i * 1000).toFixed(1)}mA, R=${L.fmtOhms(ohm.r)}, P=${ohm.power.toFixed(3)}W` : '';
 
-  /* 2. Voltage Divider */
-  const vin = n('vin', 12), r1v = Math.max(0, n('r1', 10000)), r2v = Math.max(0, n('r2', 10000));
+  const vin = n('vin', 12);
+  const r1v = Math.max(0, n('r1', 10000));
+  const r2v = Math.max(0, n('r2', 10000));
   const vd = L.voltageDivider(vin, r1v, r2v);
   const idivMa = (r1v + r2v) > 0 ? (vin / (r1v + r2v)) * 1000 : 0;
   const vdRatio = (r1v + r2v) > 0 ? (r2v / (r1v + r2v)) * 100 : 0;
   const vdCopy = vd != null ? `Vout=${vd.toFixed(2)}V (${vdRatio.toFixed(1)}% of ${vin}V), Idiv=${idivMa.toFixed(2)}mA` : '';
 
-  /* 3. LED Series Resistor */
-  const vsN = n('vs', 5), vfN = n('vf', 2), ifN = n('ifm', 20);
+  const vsN = n('vs', 5);
+  const vfN = n('vf', 2);
+  const ifN = n('ifm', 20);
   const lr = vsN > vfN && ifN > 0 ? L.ledResistor(vsN, vfN, ifN) : null;
   const lrBands = lr && lr.nearestE24 ? L.resistorColorBands(lr.nearestE24, 5) : null;
   const lrSafe = lr && (lr.nearestE24 || 0) >= lr.ohms;
   const lrCopy = lr ? `R=${Math.round(lr.ohms)}Ω (E24 ${L.fmtOhms(lr.nearestE24)}), P=${(lr.powerW * 1000).toFixed(0)}mW` : '';
 
-  /* 4. 555 Astable */
-  const raN = Math.max(1, n('ra', 1000)), rbN = Math.max(1, n('rb', 47000)), ccN = Math.max(0.0001, n('cc', 10));
+  const raN = Math.max(1, n('ra', 1000));
+  const rbN = Math.max(1, n('rb', 47000));
+  const ccN = Math.max(0.0001, n('cc', 10));
   const t555 = L.ic555Astable(raN, rbN, ccN * 1e-6);
   const dutyPct = t555 ? L.clamp(t555.duty * 100, 50, 99) : 50;
   const t555Copy = t555 ? `f=${t555.fHz.toFixed(2)}Hz, T=${(t555.periodS * 1000).toFixed(1)}ms, duty=${Math.round(dutyPct)}%` : '';
 
-  /* 5. RC Time Constant & Low-Pass Cutoff */
-  const rrN = Math.max(1, n('rr', 10000)), cfN = Math.max(0.0001, n('cf', 10)), ttN = Math.max(0, n('tt', 100));
+  const rrN = Math.max(1, n('rr', 10000));
+  const cfN = Math.max(0.0001, n('cf', 10));
+  const ttN = Math.max(0, n('tt', 100));
   const tau = rrN * cfN * 1e-6;
   const vcAtT = tau > 0 ? L.rcChargeAt(rrN, cfN * 1e-6, ttN / 1000, 5) : 0;
   const fcHz = tau > 0 ? 1 / (2 * Math.PI * tau) : 0;
   const rcCopy = tau > 0 ? `τ=${(tau * 1000).toFixed(1)}ms, fc=${fcHz >= 1000 ? (fcHz / 1000).toFixed(2) + 'kHz' : fcHz.toFixed(2) + 'Hz'}, Vc(${ttN}ms)=${vcAtT.toFixed(2)}V` : '';
   const rcCurvePts = (() => {
-    const pts = [];
+    const pts: string[] = [];
     for (let i = 0; i <= 40; i++) {
       const k = (i / 40) * 5;
       const x = 16 + (k / 5) * 208;
@@ -120,7 +146,6 @@ export default function Tools({ onToast }) {
   const dotX = 16 + (tTauRatio / 5) * 208;
   const dotY = 66 - (vcAtT / 5) * 52;
 
-  /* 6. ADC Quantization */
   const bitsN = Math.max(2, Math.min(16, Math.round(n('bits', 10))));
   const vrefN = Math.max(0.1, n('vref', 5));
   const vin2N = n('vin2', 2.5);
@@ -132,12 +157,10 @@ export default function Tools({ onToast }) {
   const adcOver = vin2N > vrefN;
   const adcCopy = `ADC ${bitsN}-bit: code=${code} (0x${code.toString(16).toUpperCase()}), recon=${reconV.toFixed(3)}V, LSB=${lsbMv.toFixed(2)}mV`;
 
-  /* 7. Resistor Color Bands */
   const ohmsN = Math.max(0.1, n('ohms', 4700));
   const bands = L.resistorColorBands(ohmsN, 5);
   const bandCopy = bands ? `${L.fmtOhms(ohmsN)} ±5%: ${bands.map((b) => b.name).join(' - ')}` : '';
 
-  /* 8. Battery Runtime */
   const capN = Math.max(0.05, n('cap', 2.6));
   const vbatN = Math.max(1.2, n('vbat', 3.7));
   const plN = Math.max(0, n('pl', 2.5));
@@ -148,7 +171,7 @@ export default function Tools({ onToast }) {
   const cRate = capN > 0 ? drawA / capN : 0;
   const batCopy = plN > 0 ? `Runtime ≈ ${hours.toFixed(2)}h (${Math.round(hours * 60)}m), draw ≈ ${drawA.toFixed(2)}A @ ${vbatN}V` : '';
 
-  const show = (c) => cat === 'all' || cat === c;
+  const show = (c: string) => cat === 'all' || cat === c;
 
   return (
     <div className="view calc-view">
@@ -172,7 +195,6 @@ export default function Tools({ onToast }) {
       </div>
 
       <div className="calc-grid">
-        {/* 1. Ohm's Law & Power */}
         {show('power') && (
           <section className="glass calc-card">
             <div className="calc-head">
@@ -216,7 +238,6 @@ export default function Tools({ onToast }) {
           </section>
         )}
 
-        {/* 2. Voltage Divider */}
         {show('power') && (
           <section className="glass calc-card">
             <div className="calc-head">
@@ -269,7 +290,6 @@ export default function Tools({ onToast }) {
           </section>
         )}
 
-        {/* 3. LED Series Resistor */}
         {show('power') && (
           <section className="glass calc-card">
             <div className="calc-head">
@@ -319,7 +339,6 @@ export default function Tools({ onToast }) {
           </section>
         )}
 
-        {/* 4. 555 Astable Timer */}
         {show('timing') && (
           <section className="glass calc-card">
             <div className="calc-head">
@@ -340,7 +359,11 @@ export default function Tools({ onToast }) {
               {(() => {
                 const cyc = 96;
                 const hiW = (dutyPct / 100) * cyc;
-                const x0 = 24, x1 = x0 + hiW, x2 = x0 + cyc, x3 = x2 + hiW, x4 = x2 + cyc;
+                const x0 = 24;
+                const x1 = x0 + hiW;
+                const x2 = x0 + cyc;
+                const x3 = x2 + hiW;
+                const x4 = x2 + cyc;
                 const d = `M 10 50 H ${x0} V 16 H ${x1.toFixed(1)} V 50 H ${x2.toFixed(1)} V 16 H ${x3.toFixed(1)} V 50 H ${x4.toFixed(1)} V 16 H 230`;
                 return (
                   <svg viewBox="0 0 240 66" className="calc-viz-svg" role="img" aria-label="555 square wave output">
@@ -372,7 +395,6 @@ export default function Tools({ onToast }) {
           </section>
         )}
 
-        {/* 5. RC Time Constant & Filter */}
         {show('timing') && (
           <section className="glass calc-card">
             <div className="calc-head">
@@ -423,7 +445,6 @@ export default function Tools({ onToast }) {
           </section>
         )}
 
-        {/* 6. ADC Quantization */}
         {show('signal') && (
           <section className="glass calc-card">
             <div className="calc-head">
@@ -469,7 +490,6 @@ export default function Tools({ onToast }) {
           </section>
         )}
 
-        {/* 7. Resistor Color-Band Encoder */}
         {show('ref') && (
           <section className="glass calc-card">
             <div className="calc-head">
@@ -481,7 +501,7 @@ export default function Tools({ onToast }) {
             </div>
 
             <div className="calc-presets">
-              {[['220', '220 Ω'], ['330', '330 Ω'], ['1000', '1 kΩ'], ['4700', '4.7 kΩ'], ['10000', '10 kΩ'], ['100000', '100 kΩ']].map(([val, lbl]) => (
+              {([['220', '220 Ω'], ['330', '330 Ω'], ['1000', '1 kΩ'], ['4700', '4.7 kΩ'], ['10000', '10 kΩ'], ['100000', '100 kΩ']] as Array<[string, string]>).map(([val, lbl]) => (
                 <button key={val} type="button" className={f.ohms === val ? 'on' : ''} onClick={() => patch({ ohms: val })}>{lbl}</button>
               ))}
             </div>
@@ -511,7 +531,6 @@ export default function Tools({ onToast }) {
           </section>
         )}
 
-        {/* 8. Battery Runtime Estimator */}
         {show('ref') && (
           <section className="glass calc-card">
             <div className="calc-head">
