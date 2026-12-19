@@ -337,9 +337,9 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0308.** HD44780 4-bit parallel wiring simulation
 - [ ] **0309.** SSD1306 / SH1106 I2C & SPI dual-mode OLED
 - [x] **0310.** Rotary encoder quadrature phase A/B + pushbutton
-- [ ] **0311.** Optical incremental encoder with RPM slider
+- [x] **0311.** Optical incremental encoder with RPM slider
 - [x] **0312.** Stepper motor 28BYJ-48 + ULN2003 animated coils
-- [ ] **0313.** NEMA 17 stepper + DRV8825 / TMC2209 silent driver
+- [x] **0313.** NEMA 17 stepper + DRV8825 / TMC2209 silent driver
 - [x] **0314.** DC brushed motor RPM + inertia + back-EMF model
 - [x] **0315.** BLDC motor + ESC PWM control simulation
 - [x] **0316.** Dual H-bridge L298N / TB6612FNG differential robot car
@@ -347,10 +347,10 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0318.** RFID/NFC card-tap simulator with custom UID editor
 - [ ] **0319.** Fingerprint sensor enrolled-ID match simulator
 - [x] **0320.** MicroSD virtual filesystem inspector (create/download files)
-- [ ] **0321.** ESP32 Wi-Fi virtual HTTP/MQTT/WebSocket bridge
-- [ ] **0322.** BLE GATT characteristic inspector & phone mock client
+- [x] **0321.** ESP32 Wi-Fi virtual HTTP/MQTT/WebSocket bridge
+- [x] **0322.** BLE GATT characteristic inspector & phone mock client
 - [ ] **0323.** LoRa virtual air-link connecting two Studio tabs
-- [ ] **0324.** CAN bus multi-node analyzer (MCP2515 / SN65HVD230)
+- [x] **0324.** CAN bus multi-node analyzer (MCP2515 / SN65HVD230)
 - [x] **0325.** RS-485 / Modbus RTU frame inspector
 - [ ] **0326.** MIDI virtual keyboard & synthesizer output
 - [x] **0327.** GPS NMEA sentence simulator with clickable map pin
@@ -360,9 +360,9 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0331.** Barometric pressure & altitude slider for BMP/BME sensors
 - [ ] **0332.** 3D tilt/orientation cube widget for MPU6050/BNO055
 - [ ] **0333.** Microphone live browser audio input feeding analog/I2S
-- [ ] **0334.** Camera OV2640 sample scene selector
+- [x] **0334.** Camera OV2640 sample scene selector
 - [ ] **0335.** Speaker/buzzer real Web Audio API tone output
-- [ ] **0336.** Vibration motor haptic visual buzz indicator
+- [x] **0336.** Vibration motor haptic visual buzz indicator
 - [x] **0337.** Solenoid linear plunger slide animation
 - [x] **0338.** Peltier TEC hot/cold color gradient visualization
 - [x] **0339.** SSR (Solid-State Relay) zero-cross switching model
@@ -370,7 +370,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0341.** Schmitt trigger hysteresis curve simulation
 - [x] **0342.** Analog multiplexer CD4051/74HC4067 channel selector
 - [x] **0343.** Shift register daisy-chaining (unlimited 74HC595s)
-- [ ] **0344.** External SRAM/Flash SPI memory hex viewer
+- [x] **0344.** External SRAM/Flash SPI memory hex viewer
 - [x] **0345.** RTC DS3231/PCF8523 synced to system or custom clock
 - [ ] **0346.** Logic level shifter bidirectional rise-time model
 - [x] **0347.** LiPo BMS over-charge/over-discharge/short cutoff sim
@@ -688,8 +688,8 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0641.** Optical flow motion vector helper over video feed
 - [x] **0642.** Blob detection & contour tracking helper
 - [x] **0643.** Color-tracking centroid finder helper
-- [ ] **0644.** OSC message monitor & packet logger tab
-- [ ] **0645.** MIDI piano-roll & CC value visualizer tab
+- [x] **0644.** OSC message monitor & packet logger tab
+- [x] **0645.** MIDI piano-roll & CC value visualizer tab
 - [x] **0646.** Serial Plotter multi-channel auto-scaling (`key:value` parser)
 - [x] **0647.** Serial Plotter CSV export & screenshot button
 - [x] **0648.** Serial macro quick-send buttons (custom AT commands)
