@@ -4,8 +4,8 @@ import { Icon, catMeta } from '../icons.jsx';
 import { CATALOG, CATALOG_CORE_SORTED, getCatalogAz, bySlug, COUNTS, fullSpecs, norm } from '../catalog.ts';
 import { BASE_NOSLASH, go } from './routing.ts';
 import { loadStudio } from './lazy.ts';
-import { svgArt } from './tiles.jsx';
-import { hlNodes, FACET_LABELS } from './format.jsx';
+import { svgArt } from './tiles.tsx';
+import { hlNodes, FACET_LABELS } from './format.tsx';
 
 const D = window.SCHEMARICK_DATA;
 const PRESET_BY_SLUG = {};

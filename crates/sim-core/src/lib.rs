@@ -6,6 +6,7 @@
 //! - explicit `Option<f64>` voltages so floating islands never silently turn into `NaN`.
 
 pub mod bom;
+pub mod gerber;
 pub mod netlist;
 pub mod search;
 pub mod sketch_lint;

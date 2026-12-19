@@ -1,7 +1,7 @@
 /* Extracted side-pane and palette tile components for Studio. */
 import React, { memo } from 'react';
 import { Icon } from '../icons.jsx';
-import { getPartThumb } from './svg-art.js';
+import { getPartThumb } from './svg-art.ts';
 
 /* Memoized drawer tile: the parts drawer re-renders on every Studio bump (slider commits, ticks
    with tutor steps, selection changes) — with plain buttons that re-diffed ~96 inline-SVG tiles

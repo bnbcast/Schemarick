@@ -4,7 +4,7 @@ import { Icon, catMeta } from '../icons.jsx';
 import { bySlug, norm } from '../catalog.ts';
 import { BASE_NOSLASH } from './routing.ts';
 import { loadStudio, loadLearn } from './lazy.ts';
-import { svgArt } from './tiles.jsx';
+import { svgArt } from './tiles.tsx';
 
 const D = window.SCHEMARICK_DATA;
 

@@ -1,6 +1,35 @@
 /* Extracted dialog modals for Studio: Projects, New File, and Library Source Viewer. */
-import React from 'react';
 import { codeHTML } from './helpers.ts';
+
+export interface SavedProjectSummary {
+  id: string;
+  name: string;
+  ts: number;
+  count: number;
+}
+
+export interface ProjectsModalProps {
+  onClose: () => void;
+  projName: string;
+  setProjName: (v: string) => void;
+  projects: SavedProjectSummary[];
+  projRename: string | null;
+  setProjRename: (id: string | null) => void;
+  projRenameText: string;
+  setProjRenameText: (v: string) => void;
+  projArmDelete: string | null;
+  shareCodeText: string;
+  setShareCodeText: (v: string) => void;
+  saveNamedProject: (name: string) => boolean;
+  renameProject: (id: string, name: string) => void;
+  openProject: (pr: SavedProjectSummary) => void;
+  duplicateProject: (pr: SavedProjectSummary) => void;
+  exportProject: (pr: SavedProjectSummary) => void;
+  copyProjectCode: (pr: SavedProjectSummary) => void;
+  deleteProject: (pr: SavedProjectSummary) => void;
+  copyShareCodeCurrent: () => void;
+  importShareCode: () => void;
+}
 
 export function ProjectsModal({
   onClose, projName, setProjName, projects, projRename, setProjRename,
@@ -9,10 +38,10 @@ export function ProjectsModal({
   saveNamedProject, renameProject, openProject, duplicateProject,
   exportProject, copyProjectCode, deleteProject,
   copyShareCodeCurrent, importShareCode
-}) {
+}: ProjectsModalProps) {
   return (
     <div className="lib-view-overlay" onClick={onClose}>
-      <div className="nf-card proj-card" role="dialog" aria-modal="true" aria-label="Saved projects" onClick={(e) => e.stopPropagation()}>
+      <div className="nf-card proj-card" role="dialog" aria-modal="true" aria-label="Saved projects" onClick={(e: any) => e.stopPropagation()}>
         <div className="lib-view-head">
           <div>
             <div className="lib-view-title">Projects (this browser)</div>
@@ -24,8 +53,8 @@ export function ProjectsModal({
           <label htmlFor="proj-name">Save current circuit</label>
           <div className="proj-save-row">
             <input id="proj-name" className="txt-in nf-input" type="text" placeholder="e.g. Blink + DHT22 logger" value={projName} maxLength={60}
-              onChange={(e) => setProjName(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (saveNamedProject(projName)) setProjName(''); } }} />
+              onChange={(e: any) => setProjName(e.target.value)}
+              onKeyDown={(e: any) => { if (e.key === 'Enter') { e.preventDefault(); if (saveNamedProject(projName)) setProjName(''); } }} />
             <button type="button" className="btn btn-sm btn-primary" onClick={() => { if (saveNamedProject(projName)) setProjName(''); }}>Save</button>
           </div>
           {projects.length === 0 && <div className="small muted">No saved projects yet — your work also autosaves locally as you edit.</div>}
@@ -34,7 +63,7 @@ export function ProjectsModal({
               <div key={pr.id} className="proj-row">
                 {projRename === pr.id ? (
                   <span className="proj-rename">
-                    <input className="txt-in nf-input" value={projRenameText} maxLength={60} autoFocus onChange={(e) => setProjRenameText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') renameProject(pr.id, projRenameText); if (e.key === 'Escape') setProjRename(null); }} />
+                    <input className="txt-in nf-input" value={projRenameText} maxLength={60} autoFocus onChange={(e: any) => setProjRenameText(e.target.value)} onKeyDown={(e: any) => { if (e.key === 'Enter') renameProject(pr.id, projRenameText); if (e.key === 'Escape') setProjRename(null); }} />
                     <button type="button" className="btn btn-sm btn-primary" onClick={() => renameProject(pr.id, projRenameText)}>Save</button>
                     <button type="button" className="btn btn-sm" onClick={() => setProjRename(null)}>Cancel</button>
                   </span>
@@ -55,7 +84,7 @@ export function ProjectsModal({
             ))}
           </div>
           <label htmlFor="proj-code">Import from share code</label>
-          <textarea id="proj-code" className="txt-in mono proj-code-in" rows={3} placeholder="Paste an S1.… share code here" value={shareCodeText} onChange={(e) => setShareCodeText(e.target.value)} spellCheck={false} />
+          <textarea id="proj-code" className="txt-in mono proj-code-in" rows={3} placeholder="Paste an S1.… share code here" value={shareCodeText} onChange={(e: any) => setShareCodeText(e.target.value)} spellCheck={false} />
           <div className="nf-foot" style={{ padding: '2px 0 8px' }}>
             <button type="button" className="btn btn-sm" onClick={() => copyShareCodeCurrent()}>Copy current share code</button>
             <button type="button" className="btn btn-sm btn-primary" onClick={() => importShareCode()}>Load code</button>
@@ -66,10 +95,19 @@ export function ProjectsModal({
   );
 }
 
-export function NewFileModal({ newFileName, setNewFileName, newFileErr, setNewFileErr, onCreate, onClose }) {
+export interface NewFileModalProps {
+  newFileName: string;
+  setNewFileName: (v: string) => void;
+  newFileErr: string;
+  setNewFileErr: (v: string) => void;
+  onCreate: () => void;
+  onClose: () => void;
+}
+
+export function NewFileModal({ newFileName, setNewFileName, newFileErr, setNewFileErr, onCreate, onClose }: NewFileModalProps) {
   return (
     <div className="lib-view-overlay" onClick={onClose}>
-      <div className="nf-card" role="dialog" aria-modal="true" aria-label="New project file" onClick={(e) => e.stopPropagation()}>
+      <div className="nf-card" role="dialog" aria-modal="true" aria-label="New project file" onClick={(e: any) => e.stopPropagation()}>
         <div className="lib-view-head">
           <div>
             <div className="lib-view-title">New project file</div>
@@ -80,13 +118,14 @@ export function NewFileModal({ newFileName, setNewFileName, newFileErr, setNewFi
         <div className="nf-body">
           <label htmlFor="nf-name">File name</label>
           <input id="nf-name" className="txt-in mono nf-input" type="text" value={newFileName} autoFocus spellCheck={false}
-            onChange={(e) => { setNewFileName(e.target.value); if (newFileErr) setNewFileErr(''); }}
-            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); onCreate(); } else if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }} />
+            onChange={(e: any) => { setNewFileName(e.target.value); if (newFileErr) setNewFileErr(''); }}
+            onKeyDown={(e: any) => { if (e.key === 'Enter') { e.preventDefault(); onCreate(); } else if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }} />
           <div className="nf-chips" role="group" aria-label="File type">
-            {[['.h', 'Header'], ['.cpp', 'Source'], ['.ino', 'Sketch'], ['.txt', 'Text']].map(([ext, lbl]) => (
+            {([['.h', 'Header'], ['.cpp', 'Source'], ['.ino', 'Sketch'], ['.txt', 'Text']] as Array<[string, string]>).map(([ext, lbl]) => (
               <button type="button" key={ext} className="nf-chip mono" title={lbl + ' file'} onClick={() => {
                 const base = newFileName.trim().replace(/\.[A-Za-z0-9]+$/, '') || 'pins';
-                setNewFileName(base + ext); setNewFileErr('');
+                setNewFileName(base + ext);
+                setNewFileErr('');
               }}>{ext}</button>
             ))}
           </div>
@@ -102,13 +141,35 @@ export function NewFileModal({ newFileName, setNewFileName, newFileErr, setNewFi
   );
 }
 
+export interface LibraryViewInfo {
+  name: string;
+  header: string;
+  kind?: string;
+  desc?: string;
+  methods: string[];
+  source: string;
+}
+
+export interface LibraryViewModalProps {
+  libView: LibraryViewInfo;
+  setLibView: (v: LibraryViewInfo | null) => void;
+  libQuery: string;
+  setLibQuery: (v: string) => void;
+  SK: { LIBRARY_NAMES?: string[]; librarySource?: (name: string) => LibraryViewInfo | null };
+  projectFiles: () => Record<string, string>;
+  mainFile?: string;
+  switchActiveFile: (fn: string) => void;
+  onInsertInclude: (header: string) => void;
+  onToast: (msg: string) => void;
+}
+
 export function LibraryViewModal({
   libView, setLibView, libQuery, setLibQuery, SK,
   projectFiles, mainFile, switchActiveFile, onInsertInclude, onToast
-}) {
+}: LibraryViewModalProps) {
   return (
     <div className="lib-view-overlay" onClick={() => setLibView(null)}>
-      <div className="lib-view-card lib-view-card-vs" role="dialog" aria-modal="true" aria-label={libView.name + ' library source'} onClick={(e) => e.stopPropagation()}>
+      <div className="lib-view-card lib-view-card-vs" role="dialog" aria-modal="true" aria-label={libView.name + ' library source'} onClick={(e: any) => e.stopPropagation()}>
         <div className="lib-view-head">
           <div>
             <div className="lib-view-title mono">{libView.header}</div>
@@ -119,7 +180,7 @@ export function LibraryViewModal({
         <div className="lib-view-vs">
           <div className="lib-tree" role="tree" aria-label="Library files">
             <div className="lib-tree-title mono">LIBRARIES</div>
-            <input type="text" className="txt-in mono lib-tree-filter" placeholder="Filter libraries…" aria-label="Filter libraries" value={libQuery} onChange={(e) => setLibQuery(e.target.value)} />
+            <input type="text" className="txt-in mono lib-tree-filter" placeholder="Filter libraries…" aria-label="Filter libraries" value={libQuery} onChange={(e: any) => setLibQuery(e.target.value)} />
             {(SK.LIBRARY_NAMES || []).filter((n) => !libQuery.trim() || n.toLowerCase().indexOf(libQuery.trim().toLowerCase()) !== -1).map((n) => {
               const info = SK.librarySource ? SK.librarySource(n) : null;
               const hdr = info ? info.header : (n + '.h');

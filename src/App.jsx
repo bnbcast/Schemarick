@@ -4,9 +4,9 @@ import React, { Suspense, lazy, useDeferredValue, useEffect, useMemo, useRef, us
 import { Icon, BrandLogo, catMeta } from './icons.jsx';
 import { CATALOG, bySlug, COUNTS, fullSpecs, norm, searchCatalog } from './catalog.ts';
 import { BASE_NOSLASH, go, parseLocation, parseHash } from './app/routing.ts';
-import { hlNodes } from './app/format.jsx';
+import { hlNodes } from './app/format.tsx';
 import { loadStudio, loadLearn, loadTools } from './app/lazy.ts';
-import { svgArt } from './app/tiles.jsx';
+import { svgArt } from './app/tiles.tsx';
 import Home from './app/HomeView.jsx';
 import Explore from './app/ExploreView.jsx';
 import Article from './app/ArticleView.jsx';

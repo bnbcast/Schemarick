@@ -7,8 +7,8 @@ import { PIN_COLORS } from '../shared.ts';
 import { BASE_NOSLASH, reducedMotion } from './routing.ts';
 import { loadStudio } from './lazy.ts';
 import { useCommonsImage, prewarmImg, smallThumb } from './commons.ts';
-import { svgArt, Tile, HardwareTile } from './tiles.jsx';
-import { mdNodes } from './format.jsx';
+import { svgArt, Tile, HardwareTile } from './tiles.tsx';
+import { mdNodes } from './format.tsx';
 import MiniSim from './MiniSim.jsx';
 import DatasheetCard, { allDatasheetUrl, octopartUrl, pdfSearchUrl } from './DatasheetCard.tsx';
 
