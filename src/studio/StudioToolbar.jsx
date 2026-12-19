@@ -4,6 +4,7 @@ import { Icon } from '../icons.jsx';
 
 export function StudioToolbar({
   partsOpen, onToggleParts, presetId, presets, onSelectPreset, onResetCircuit,
+  viewMode, setViewMode, onExportSpice, onRunErc,
   runningUi, simMs, onToggleRun, bpPausedUi, sketchRunning, onResumeBp, onStopSketch, onRunSketch,
   onStep, simSpeed, onCycleSpeed, clockRef, clockShortRef, onResetTimer,
   toolMode, switchTool, canUndo, canRedo, onUndo, onRedo,
@@ -19,6 +20,11 @@ export function StudioToolbar({
           {presets.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
         </select>
         <button className="btn btn-sm btn-ic-only" title="Reset circuit (⌘Z undoes)" aria-label="Reset circuit" onClick={onResetCircuit}><Icon name="reset" size={14} /></button>
+        <div className="segmented stb-views" role="group" aria-label="Studio view mode">
+          <button type="button" className={viewMode === 'breadboard' ? 'active' : ''} aria-pressed={viewMode === 'breadboard'} title="Breadboard / Physical view" onClick={() => setViewMode('breadboard')}>Board</button>
+          <button type="button" className={viewMode === 'schematic' ? 'active' : ''} aria-pressed={viewMode === 'schematic'} title="IEEE/IEC Schematic view" onClick={() => setViewMode('schematic')}>Schematic</button>
+          <button type="button" className={viewMode === 'pcb' ? 'active' : ''} aria-pressed={viewMode === 'pcb'} title="2-layer PCB preview" onClick={() => setViewMode('pcb')}>PCB</button>
+        </div>
       </div>
 
       <div className="stb-group stb-transport">
@@ -55,6 +61,8 @@ export function StudioToolbar({
               <button role="menuitem" onClick={onExportJson}><Icon name="download" size={13} /> Export Circuit JSON</button>
               <button role="menuitem" onClick={onImportJson}><Icon name="upload" size={13} /> Import Circuit JSON…</button>
               <button role="menuitem" onClick={onExportSvg}><Icon name="file" size={13} /> Export SVG Snapshot</button>
+              <button role="menuitem" onClick={onExportSpice}><Icon name="code" size={13} /> Export SPICE Netlist (.cir)</button>
+              <button role="menuitem" onClick={onRunErc}><Icon name="check" size={13} /> Run Electrical Rules Check</button>
               <button role="menuitem" onClick={onCopyShareLink}><Icon name="share" size={13} /> Copy Share Link</button>
               <button role="menuitem" onClick={onCopyShareCode}><Icon name="copy" size={13} /> Copy Share Code</button>
               <button role="menuitem" onClick={onOpenProjects}><Icon name="file" size={13} /> Projects…</button>

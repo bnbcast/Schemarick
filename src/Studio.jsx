@@ -15,6 +15,7 @@ import { ProjectsModal, NewFileModal, LibraryViewModal } from './studio/StudioMo
 import { PartTile, SerialPane, PlotPane } from './studio/StudioPanes.jsx';
 import { CameraHud } from './studio/StudioHud.jsx';
 import { StudioToolbar, TutorBanner } from './studio/StudioToolbar.jsx';
+import { renderSchematicSvg, renderPcbSvg, exportSpiceNetlist, runErc } from './studio/schematic.js';
 
 const BASE_NOSLASH = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 const L = window.SchemarickLogic;
@@ -89,6 +90,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (S.current.pendingPin) paintWires();
   };
   const [selectedId, setSelectedId] = useState(null);
+  const [viewMode, setViewMode] = useState('breadboard'); // 'breadboard' | 'schematic' | 'pcb'
   const [_selectedIds, setSelectedIds] = useState([]); // React mirror of S.selIds (re-render trigger; render derives count from S.current)
   const [runningUi, setRunningUi] = useState(false);
   const [rightTab, setRightTab] = useState('inspect'); // 'inspect' | 'code' | 'serial' | 'plot'
@@ -4350,6 +4352,21 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           pushUndo(); const p = D.PRESETS.find((x) => x.id === S.current.presetId) || D.PRESETS[0];
           stopSim(); loadPreset(p); tick(false); onToast('Reset to starter circuit (⌘Z undoes)');
         }}
+        viewMode={viewMode}
+        setViewMode={setViewMode}
+        onExportSpice={() => {
+          setFileMenuOpen(false);
+          const cir = exportSpiceNetlist(S.current.instances, S.current.nets, bySlug);
+          download('schemarick-circuit.cir', cir, 'text/plain');
+          onToast('SPICE netlist (.cir) downloaded.');
+        }}
+        onRunErc={() => {
+          setFileMenuOpen(false);
+          const findings = runErc(S.current.instances, S.current.wires, S.current.nets, bySlug);
+          if (!findings.length) { onToast('ERC passed — 0 issues found.'); return; }
+          const first = findings[0];
+          onToast(`ERC: ${findings.length} finding${findings.length === 1 ? '' : 's'} — ${first.message}`);
+        }}
         runningUi={runningUi}
         simMs={S.current.simMs}
         onToggleRun={() => {
@@ -4906,7 +4923,38 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               shortcutsOpen={shortcutsOpen} setShortcutsOpen={setShortcutsOpen}
             />
 
-            {st.instances.length === 0 && (
+            {viewMode !== 'breadboard' && (() => {
+              const svgMarkup = viewMode === 'schematic'
+                ? renderSchematicSvg(S.current.instances, S.current.wires, S.current.nets, bySlug, L)
+                : renderPcbSvg(S.current.instances, S.current.wires, S.current.nets, bySlug);
+              const erc = runErc(S.current.instances, S.current.wires, S.current.nets, bySlug);
+              const ercErrs = erc.filter((f) => f.kind === 'error').length;
+              return (
+                <div role="region" aria-label={viewMode === 'schematic' ? 'Schematic view' : 'PCB preview'}
+                  style={{ position: 'absolute', inset: 0, zIndex: 25, background: '#0c1015', display: 'flex', flexDirection: 'column' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', borderBottom: '1px solid rgba(255,255,255,.1)', background: 'rgba(15,20,29,.92)', fontSize: 12 }}>
+                    <b>{viewMode === 'schematic' ? 'IEEE/IEC Schematic' : '2-Layer PCB Preview'}</b>
+                    <span className="muted mono">{S.current.instances.length} parts · {S.current.wires.length} nets</span>
+                    <button type="button" className={'btn btn-sm' + (ercErrs ? ' btn-danger' : '')} style={{ marginLeft: 'auto' }}
+                      onClick={() => onToast(erc.length ? `ERC (${erc.length}): ${erc[0].message}` : 'ERC passed — 0 issues found.')}>
+                      ERC: {erc.length ? `${erc.length} note${erc.length === 1 ? '' : 's'}` : 'OK'}
+                    </button>
+                    <button type="button" className="btn btn-sm" onClick={() => {
+                      download(`schemarick-${viewMode}.svg`, svgMarkup, 'image/svg+xml');
+                      onToast(`Exported ${viewMode} SVG.`);
+                    }}>SVG</button>
+                    <button type="button" className="btn btn-sm" onClick={() => {
+                      download('schemarick-circuit.cir', exportSpiceNetlist(S.current.instances, S.current.nets, bySlug), 'text/plain');
+                      onToast('Exported SPICE netlist (.cir).');
+                    }}>SPICE</button>
+                    <button type="button" className="btn btn-sm btn-primary" onClick={() => setViewMode('breadboard')}>Board</button>
+                  </div>
+                  <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: 12 }} dangerouslySetInnerHTML={{ __html: svgMarkup }} />
+                </div>
+              );
+            })()}
+
+            {st.instances.length === 0 && viewMode === 'breadboard' && (
               <div className="canvas-empty" aria-live="polite">
                 Drag any component from the Parts Library, right-click the canvas to quick-add, or pick a starter circuit above.
               </div>

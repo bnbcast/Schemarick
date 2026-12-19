@@ -2,6 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles/styles.css';
 import App from './App.jsx';
+import { initSimCoreWasm } from './wasm/sim-core-loader.js';
 
 /* Graceful degradation: a render error anywhere shows a recovery card instead of a
    white screen; global handlers surface script/rejection failures as a dismissible
@@ -59,6 +60,10 @@ createRoot(document.getElementById('root')).render(
     </ErrorBoundary>
   </React.StrictMode>
 );
+
+if (import.meta.env.PROD) {
+  initSimCoreWasm(import.meta.env.BASE_URL || '/');
+}
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   const base = import.meta.env.BASE_URL || '/';

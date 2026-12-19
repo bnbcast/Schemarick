@@ -5,6 +5,7 @@
 //! - dead-net compression (only active non-fixed nets enter the dense matrix),
 //! - explicit `Option<f64>` voltages so floating islands never silently turn into `NaN`.
 
+pub mod netlist;
 pub mod sketch_lint;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -223,6 +224,25 @@ pub fn solve_nodal_wasm(
 #[wasm_bindgen::prelude::wasm_bindgen]
 pub fn lint_sketch_wasm(source: &str) -> String {
     sketch_lint::issues_to_json(&sketch_lint::lint_sketch(source))
+}
+
+/// JSON-encoded Electrical Rules Check findings from compact net arrays.
+#[cfg(feature = "wasm")]
+#[wasm_bindgen::prelude::wasm_bindgen]
+pub fn run_erc_wasm(rail_nets: &[u32], gnd_nets: &[u32], net_pin_counts: &[u32]) -> String {
+    netlist::erc_to_json(&netlist::run_erc(rail_nets, gnd_nets, net_pin_counts))
+}
+
+/// Flat `[x0, y0, x1, y1, x2, y2, x3, y3]` orthogonal Manhattan wire route.
+#[cfg(feature = "wasm")]
+#[wasm_bindgen::prelude::wasm_bindgen]
+pub fn route_manhattan_wasm(ax: i32, ay: i32, bx: i32, by: i32, lane_offset: i32) -> Vec<i32> {
+    let pts = netlist::route_manhattan(
+        netlist::Point { x: ax, y: ay },
+        netlist::Point { x: bx, y: by },
+        lane_offset,
+    );
+    vec![pts[0].x, pts[0].y, pts[1].x, pts[1].y, pts[2].x, pts[2].y, pts[3].x, pts[3].y]
 }
 
 #[cfg(test)]
