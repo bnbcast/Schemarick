@@ -11,6 +11,7 @@ pub mod dxf;
 pub mod excellon;
 pub mod gerber;
 pub mod ipc;
+pub mod kicad;
 pub mod math;
 pub mod netlist;
 pub mod noise;

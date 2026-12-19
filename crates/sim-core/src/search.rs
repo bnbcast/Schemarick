@@ -48,6 +48,44 @@ pub fn search_indices(query: &str, names: &[&str], limit: usize) -> Vec<u32> {
     scored.into_iter().map(|(_, i)| i).collect()
 }
 
+/// Extract deduplicated ASCII trigrams (`[u8; 3]`) from a lowercased string.
+fn extract_trigrams(s: &str) -> Vec<[u8; 3]> {
+    let b = s.as_bytes();
+    if b.len() < 3 {
+        return Vec::new();
+    }
+    let mut out: Vec<[u8; 3]> = b.windows(3).map(|w| [w[0], w[1], w[2]]).collect();
+    out.sort_unstable();
+    out.dedup();
+    out
+}
+
+/// Fuzzy trigram search over part names (typo-tolerant overlap score, top-K indices).
+pub fn trigram_search(query: &str, names: &[&str], limit: usize) -> Vec<u32> {
+    let q = query.trim().to_ascii_lowercase();
+    if q.len() < 3 || limit == 0 {
+        return search_indices(query, names, limit);
+    }
+    let qt = extract_trigrams(&q);
+    let mut scored: Vec<(usize, u32)> = Vec::new();
+    for (idx, raw) in names.iter().enumerate() {
+        let hay = raw.to_ascii_lowercase();
+        let ht = extract_trigrams(&hay);
+        let mut hits = 0usize;
+        for g in &qt {
+            if ht.binary_search(g).is_ok() {
+                hits += 1;
+            }
+        }
+        if hits > 0 {
+            scored.push((hits, idx as u32));
+        }
+    }
+    scored.sort_unstable_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+    scored.truncate(limit);
+    scored.into_iter().map(|(_, i)| i).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -70,5 +108,12 @@ mod tests {
     #[test]
     fn empty_query_returns_empty() {
         assert!(search_indices("   ", &["LED"], 10).is_empty());
+    }
+
+    #[test]
+    fn trigram_matches_with_typo() {
+        let names = ["ATmega328P", "ESP32-WROOM", "NE555 Timer"];
+        let hits = trigram_search("atmga328", &names, 2);
+        assert_eq!(hits[0], 0);
     }
 }
