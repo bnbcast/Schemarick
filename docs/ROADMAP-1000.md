@@ -381,7 +381,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 ## 3D Board Viewer & Mechanical (50)
 
 - [ ] **0351.** Real WebGL / Three.js interactive 3D PCB viewer
-- [ ] **0352.** Orbit, pan, zoom, and preset camera angles (top/bottom/iso)
+- [x] **0352.** Orbit, pan, zoom, and preset camera angles (top/bottom/iso)
 - [ ] **0353.** Realistic raised 3D models for DIP, SOIC, QFP, QFN, BGA
 - [ ] **0354.** 3D axial resistor bodies with accurate color bands
 - [ ] **0355.** 3D radial electrolytic & ceramic capacitor models
@@ -389,23 +389,23 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0357.** 3D servo horn rotating live with simulation angle
 - [ ] **0358.** 3D pin headers (male/female, straight/right-angle)
 - [ ] **0359.** 3D USB, HDMI, barrel jack, and RJ45 connectors
-- [ ] **0360.** 3D FR-4 fiberglass core edge texture & ENIG gold sheen
+- [x] **0360.** 3D FR-4 fiberglass core edge texture & ENIG gold sheen
 - [ ] **0361.** 3D soldermask roughness & copper trace relief heightmap
-- [ ] **0362.** 3D exploded layer view (copper, core, mask, silk, parts)
+- [x] **0362.** 3D exploded layer view (copper, core, mask, silk, parts)
 - [ ] **0363.** 3D clearance collision checker against enclosure STEP
-- [ ] **0364.** Component height limit check (max Z envelope)
+- [x] **0364.** Component height limit check (max Z envelope)
 - [ ] **0365.** Screw mounting standoff & bolt preview
 - [ ] **0366.** Ambient occlusion & studio HDRI lighting presets
 - [ ] **0367.** Raytraced-style screenshot export for project pages
 - [ ] **0368.** Turntable GIF/MP4 spinning PCB animation export
 - [ ] **0369.** VR/AR Quick Look (USDZ/GLB) preview on mobile
-- [ ] **0370.** Cut-plane cross-section slider showing vias & inner layers
-- [ ] **0371.** 3D heat-distribution overlay mapped from power dissipation
+- [x] **0370.** Cut-plane cross-section slider showing vias & inner layers
+- [x] **0371.** 3D heat-distribution overlay mapped from power dissipation
 - [ ] **0372.** Import custom enclosure `.stl`/`.obj` to test fit
 - [ ] **0373.** Drill-hole alignment overlay with imported enclosure
 - [ ] **0374.** Silkscreen legibility check at angled viewing distances
 - [ ] **0375.** Dynamic shadow casting from tall parts
-- [ ] **0376.** Keyboard camera presets (1=top, 2=bottom, 3=front, 4=iso)
+- [x] **0376.** Keyboard camera presets (1=top, 2=bottom, 3=front, 4=iso)
 - [ ] **0377.** Orthographic vs perspective 3D camera toggle
 - [ ] **0378.** Toggle 3D parts visibility (bare PCB inspection mode)
 - [ ] **0379.** Toggle translucent soldermask (X-ray copper view)
@@ -418,11 +418,11 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0386.** 3D OLED/LCD live canvas texture updated from sketch
 - [ ] **0387.** 3D spinning fan blades matched to PWM RPM
 - [ ] **0388.** 3D stepper shaft angle pointer indicator
-- [ ] **0389.** Scale bar & 3D caliper measurement tool
-- [ ] **0390.** Material swatch switcher (matte/glossy/aluminum-core)
+- [x] **0389.** Scale bar & 3D caliper measurement tool
+- [x] **0390.** Material swatch switcher (matte/glossy/aluminum-core)
 - [ ] **0391.** Silkscreen texture crisp mipmap anti-aliasing
 - [ ] **0392.** GPU memory disposal & low-power fallback mode
-- [ ] **0393.** Save custom 3D camera viewpoints per project
+- [x] **0393.** Save custom 3D camera viewpoints per project
 - [ ] **0394.** Embeddable 3D interactive preview card for articles
 - [ ] **0395.** Batch render 3D thumbnails for entire component catalog
 - [ ] **0396.** Compare two PCB revisions side-by-side in 3D
