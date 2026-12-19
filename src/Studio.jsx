@@ -1603,6 +1603,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     else if (beh === 'phone-board' || beh === 'pc-board') hud = !inst.state.powered ? 'no power' : `${(+inst.state.vin).toFixed(1)}V · on`;
     else if (beh === 'pc-fan') hud = !inst.state.on ? 'fan stopped' : `${Math.round(inst.state.speedPct || 100)}% · ${Math.round(inst.state.rpm || 0)} rpm`;
 
+    const rotNorm = (((inst.rot || 0) % 360) + 360) % 360;
     if (hud || beh === 'led') {
       // beh==='led' always renders the HUD group (hidden when off) so blinking LEDs can update via
       // attribute mutation (batch 31) instead of rebuilding the node on every on/off toggle.
@@ -1610,8 +1611,12 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       const hwW = Math.max(46, Math.min(def.w + 24, hud.length * hudFs * 0.62 + 14));
       const hudH = hudFs + 7;
       const hy = hasBottomPins ? -(hudH + 2) : def.h + 6;
-      inner += `<g class="comp-hud" pointer-events="none"${hud ? '' : ' display="none"'}><rect class="comp-hud-rect" x="${((def.w - hwW) / 2).toFixed(1)}" y="${hy}" width="${hwW.toFixed(1)}" height="${hudH}" rx="5" fill="#0B0E14" fill-opacity="0.9" stroke="rgba(255,255,255,.18)" stroke-width="0.7"/>` +
-        `<text class="comp-hud-text" x="${(def.w / 2).toFixed(1)}" y="${hy + hudFs + 2.2}" text-anchor="middle" fill="#8CD6FF" font-family="monospace" font-size="${hudFs}" font-weight="700">${esc(hud)}</text></g>`;
+      const hudCx = def.w / 2;
+      const hudCy = hy + hudH / 2;
+      const hudShift = (rotNorm === 90 || rotNorm === 270) ? ((hwW - hudH) / 2) * (hy < 0 ? -1 : 1) : 0;
+      const hudXform = rotNorm ? ` transform="translate(0 ${hudShift.toFixed(1)}) rotate(${-rotNorm} ${hudCx.toFixed(1)} ${hudCy.toFixed(1)})"` : '';
+      inner += `<g class="comp-hud" pointer-events="none" data-rot="${rotNorm}" data-hcx="${hudCx.toFixed(1)}" data-hcy="${hudCy.toFixed(1)}" data-hh="${hudH.toFixed(1)}" data-hy="${hy.toFixed(1)}"${hudXform}${hud ? '' : ' display="none"'}><rect class="comp-hud-rect" x="${((def.w - hwW) / 2).toFixed(1)}" y="${hy}" width="${hwW.toFixed(1)}" height="${hudH}" rx="5" fill="#0B0E14" fill-opacity="0.9" stroke="rgba(255,255,255,.18)" stroke-width="0.7"/>` +
+        `<text class="comp-hud-text" x="${hudCx.toFixed(1)}" y="${hy + hudFs + 2.2}" text-anchor="middle" fill="#8CD6FF" font-family="monospace" font-size="${hudFs}" font-weight="700">${esc(hud)}</text></g>`;
     }
 
     /* Pin-label layout (verified against actual pin positions):
@@ -1684,8 +1689,12 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       const pend = st.pendingPin && st.pendingPin.inst === inst.id && st.pendingPin.pin === p.id ? ' pending' : '';
       const { lx, ly, anchor, side } = lblPos[pi];
       const pinFill = /^GND/i.test(p.id) ? PIN_COLORS.gnd : ((L.pinTagOf && L.PIN_TAG_COLORS[L.pinTagOf(p)[0]]) || PIN_COLORS[p.type] || '#888');
+      const flipLbl = rotNorm === 180 || rotNorm === 270;
+      const lblAnchor = flipLbl ? (anchor === 'start' ? 'end' : anchor === 'end' ? 'start' : 'middle') : anchor;
+      const lblCy = ly - fsEff * 0.35;
+      const lblXform = flipLbl ? ` transform="rotate(180 ${lx.toFixed(1)} ${lblCy.toFixed(1)})"` : '';
       const lblSvg = ((showLabelsRef.current && (!st.cam || st.cam.k >= 0.45)) || sel || pend) // zoom gate: below ~0.45x pin labels overlap into mush — hide unless selected/pending
-        ? `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" fill="#F5F7FA" paint-order="stroke" stroke="#0B0E14" stroke-width="${Math.max(2, fsEff * 0.3).toFixed(1)}" stroke-linejoin="round" font-family="monospace" font-size="${fsEff}" font-weight="700" pointer-events="none">${esc(p.id)}</text>`
+        ? `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${lblAnchor}"${lblXform} fill="#F5F7FA" paint-order="stroke" stroke="#0B0E14" stroke-width="${Math.max(2, fsEff * 0.3).toFixed(1)}" stroke-linejoin="round" font-family="monospace" font-size="${fsEff}" font-weight="700" pointer-events="none">${esc(p.id)}</text>`
         : '';
       const driftX = lx - xy[0], driftY = ly - (xy[1] + fsEff * 0.35);
       const lead = (Math.abs(driftY) > fsEff * 1.3 || (side !== 'L' && side !== 'R' && Math.abs(driftX) > fsEff * 1.3))
@@ -1732,6 +1741,15 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         const hwW = Math.max(46, Math.min(def.w + 24, hud.length * hudFs * 0.62 + 14));
         refs.hudText.textContent = hud;
         if (refs.hudRect) { refs.hudRect.setAttribute('x', ((def.w - hwW) / 2).toFixed(1)); refs.hudRect.setAttribute('width', hwW.toFixed(1)); }
+        const hRot = parseFloat(refs.hudGroup.getAttribute('data-rot')) || 0;
+        if (hRot === 90 || hRot === 270) {
+          const hH = parseFloat(refs.hudGroup.getAttribute('data-hh')) || 19;
+          const hY = parseFloat(refs.hudGroup.getAttribute('data-hy')) || 0;
+          const hCx = parseFloat(refs.hudGroup.getAttribute('data-hcx')) || def.w / 2;
+          const hCy = parseFloat(refs.hudGroup.getAttribute('data-hcy')) || 0;
+          const hShift = ((hwW - hH) / 2) * (hY < 0 ? -1 : 1);
+          refs.hudGroup.setAttribute('transform', `translate(0 ${hShift.toFixed(1)}) rotate(${-hRot} ${hCx.toFixed(1)} ${hCy.toFixed(1)})`);
+        }
         if (hud) refs.hudGroup.removeAttribute('display'); else refs.hudGroup.setAttribute('display', 'none');
         hudMutated = true;
       }
