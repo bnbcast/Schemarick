@@ -61,3 +61,48 @@ export function formatHexDump(bytes: Uint8Array, width = 16): string {
   }
   return lines.join('\n');
 }
+
+/** Prefix a serial message with an `HH:MM:SS.mmm` timestamp. */
+export function formatSerialTimestamp(line: string, now = new Date()): string {
+  const pad = (n: number, w = 2) => String(n).padStart(w, '0');
+  const ts = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}.${pad(now.getMilliseconds(), 3)}`;
+  return `[${ts}] ${line}`;
+}
+
+/** Find the centroid `(x, y)` of pixels matching a target RGB color within Euclidean `tolerance`. */
+export function findColorCentroid(
+  data: Uint8ClampedArray,
+  width: number,
+  height: number,
+  target: [number, number, number],
+  tolerance = 60
+): { x: number; y: number; count: number } | null {
+  let sx = 0;
+  let sy = 0;
+  let count = 0;
+  const tolSq = tolerance * tolerance;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4;
+      const dr = data[i] - target[0];
+      const dg = data[i + 1] - target[1];
+      const db = data[i + 2] - target[2];
+      if (dr * dr + dg * dg + db * db <= tolSq) {
+        sx += x; sy += y; count++;
+      }
+    }
+  }
+  return count ? { x: sx / count, y: sy / count, count } : null;
+}
+
+/** Request browser Pointer Lock on a canvas for first-person 3D camera sketches. */
+export function requestCanvasPointerLock(canvas: HTMLCanvasElement): void {
+  if (typeof canvas.requestPointerLock === 'function') {
+    canvas.requestPointerLock();
+  }
+}
+
+/** Processing-style cursor helper (`CROSS`, `HAND`, `ARROW`, `NONE`). */
+export function setCanvasCursor(canvas: HTMLCanvasElement, mode: 'CROSS' | 'HAND' | 'ARROW' | 'NONE'): void {
+  canvas.style.cursor = mode === 'CROSS' ? 'crosshair' : mode === 'HAND' ? 'pointer' : mode === 'NONE' ? 'none' : 'default';
+}

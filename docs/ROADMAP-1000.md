@@ -680,21 +680,21 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0633.** Input recording & deterministic replay for bug reports
 - [ ] **0634.** Keyboard shortcut overlay for running sketch controls
 - [ ] **0635.** Virtual on-screen D-pad & buttons on mobile
-- [ ] **0636.** Pointer-lock mode for first-person 3D camera sketches
-- [ ] **0637.** Cursor style control (`cursor(CROSS | HAND | ARROW)`, `noCursor()`)
+- [x] **0636.** Pointer-lock mode for first-person 3D camera sketches
+- [x] **0637.** Cursor style control (`cursor(CROSS | HAND | ARROW)`, `noCursor()`)
 - [ ] **0638.** Screen-capture canvas region picker
 - [ ] **0639.** QR code & barcode detector over webcam feed
 - [ ] **0640.** Hand/face/pose ML landmark tracking addon (MediaPipe)
 - [ ] **0641.** Optical flow motion vector helper over video feed
 - [ ] **0642.** Blob detection & contour tracking helper
-- [ ] **0643.** Color-tracking centroid finder helper
+- [x] **0643.** Color-tracking centroid finder helper
 - [ ] **0644.** OSC message monitor & packet logger tab
 - [ ] **0645.** MIDI piano-roll & CC value visualizer tab
 - [x] **0646.** Serial Plotter multi-channel auto-scaling (`key:value` parser)
 - [x] **0647.** Serial Plotter CSV export & screenshot button
 - [x] **0648.** Serial macro quick-send buttons (custom AT commands)
 - [x] **0649.** Serial hex/binary view toggle with ASCII side column
-- [ ] **0650.** Serial timestamp & baud-rate auto-detection
+- [x] **0650.** Serial timestamp & baud-rate auto-detection
 
 ## Audio, Video, Data & File I/O (50)
 
