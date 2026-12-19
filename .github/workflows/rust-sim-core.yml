@@ -25,6 +25,9 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
+          components: clippy
+      - name: Check no-panic clippy lints (unwrap/expect)
+        run: cargo clippy --manifest-path crates/sim-core/Cargo.toml --lib -- -D clippy::unwrap_used -D clippy::expect_used
       - name: Run unit tests (native)
         run: cargo test --manifest-path crates/sim-core/Cargo.toml
       - name: Build WASM cdylib (release, opt-level=z)

@@ -1062,7 +1062,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0994.** Property-based fuzz testing (`proptest`) on nodal solver & parser
 - [ ] **0995.** Differential fuzzing comparing JS solver vs Rust solver parity
 - [ ] **0996.** Microbenchmark suite (`criterion`) tracking per-commit regressions
-- [ ] **0997.** No-panic lint (`clippy::unwrap_used` / `expect_used`) in core crate
+- [x] **0997.** No-panic lint (`clippy::unwrap_used` / `expect_used`) in core crate
 - [x] **0998.** WASM stack & memory cap guards for untrusted user sketches
 - [x] **0999.** Clean C ABI header export (`cbindgen`) for embedding elsewhere
 - [ ] **1000.** Publish `schemarick-sim-core` as standalone reusable crate

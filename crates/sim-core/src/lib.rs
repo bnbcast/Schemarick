@@ -5,6 +5,8 @@
 //! - dead-net compression (only active non-fixed nets enter the dense matrix),
 //! - explicit `Option<f64>` voltages so floating islands never silently turn into `NaN`.
 
+#![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used))]
+
 pub mod ast;
 pub mod autorouter;
 pub mod bom;
