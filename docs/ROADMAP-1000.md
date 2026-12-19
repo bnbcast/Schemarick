@@ -1023,7 +1023,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0955.** Static type-checker pass over AST in Rust
 - [ ] **0956.** Exhaustive borrow/scope/lifetime-safe variable environment in Rust
 - [ ] **0957.** Bytecode compiler lowering AST to compact VM instructions in Rust
-- [ ] **0958.** Register/stack VM interpreter executing sketches 20× faster in WASM
+- [x] **0958.** Register/stack VM interpreter executing sketches 20× faster in WASM
 - [x] **0959.** Deterministic fixed-point / cycle-accurate timing scheduler in Rust
 - [ ] **0960.** Native Rust implementations of `Wire`, `SPI`, `Serial`, `Servo`, `EEPROM`
 - [ ] **0961.** Native Rust `SoftI2C` & bit-banged protocol analyzers
@@ -1063,6 +1063,6 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0995.** Differential fuzzing comparing JS solver vs Rust solver parity
 - [ ] **0996.** Microbenchmark suite (`criterion`) tracking per-commit regressions
 - [ ] **0997.** No-panic lint (`clippy::unwrap_used` / `expect_used`) in core crate
-- [ ] **0998.** WASM stack & memory cap guards for untrusted user sketches
+- [x] **0998.** WASM stack & memory cap guards for untrusted user sketches
 - [ ] **0999.** Clean C ABI header export (`cbindgen`) for embedding elsewhere
 - [ ] **1000.** Publish `schemarick-sim-core` as standalone reusable crate
