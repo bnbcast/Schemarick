@@ -1,7 +1,12 @@
 /* Extracted dialog modals for Studio: Projects, New File, and Library Source Viewer. */
-import { useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { codeHTML } from './helpers.ts';
 import { useDialogA11y } from './dialog-a11y.ts';
+import {
+  STARTER_EXAMPLES, filterExamples, searchExamples, randomExample, recentSketches,
+  pinnedExamples, completedExamples, remixExample, CURATED_LEARNING_PATHS,
+  STARTER_GALLERY, getExampleMetaSummary
+} from './examples-catalog.ts';
 
 interface SavedProjectSummary {
   id: string;
@@ -249,6 +254,106 @@ export function LibraryViewModal({
                 <button type="button" className="btn btn-sm" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(libView.source).then(() => onToast('Library source copied.'), () => onToast('Copy failed.')); }}>Copy source</button>
                 <button type="button" className="btn btn-sm btn-primary" title={'Insert #include <' + libView.header + '> at the top of the active file'} onClick={() => onInsertInclude(libView.header)}>Insert #include</button>
               </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- Examples browser ---------------- */
+type Example = (typeof STARTER_EXAMPLES)[number];
+const EXAMPLE_CATS = ['Basics', 'Analog', 'Comm', 'Display', 'Motion'] as const;
+
+interface ExamplesModalProps {
+  onClose: () => void;
+  onLoad: (ex: Example) => void;
+  onInsert: (code: string) => void;
+  onExport: (ex: Example) => void;
+  onToast: (msg: string) => void;
+}
+
+export function ExamplesModal({ onClose, onLoad, onInsert, onExport, onToast }: ExamplesModalProps) {
+  const cardRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(cardRef, onClose);
+  const [q, setQ] = useState('');
+  const [cat, setCat] = useState('');
+  const [tab, setTab] = useState<'all' | 'recent' | 'pinned'>('all');
+  const [pathId, setPathId] = useState('');
+  const [pins, setPins] = useState<string[]>(() => pinnedExamples.list());
+  const [recents] = useState<string[]>(() => recentSketches.list());
+  const [done] = useState<string[]>(() => completedExamples.list());
+
+  const list = useMemo(() => {
+    const byId = (ids: string[]) => ids.map((id) => STARTER_EXAMPLES.find((e) => e.id === id)).filter((e): e is Example => Boolean(e));
+    if (tab === 'recent') return byId(recents);
+    if (tab === 'pinned') return byId(pins);
+    const path = CURATED_LEARNING_PATHS.find((p) => p.id === pathId);
+    let base: Example[] = path ? byId(path.exampleIds) : (cat ? filterExamples({ category: cat as 'Basics' | 'Analog' | 'Comm' | 'Display' | 'Motion' }) : STARTER_EXAMPLES.slice());
+    const query = q.trim();
+    if (query) {
+      const hits = new Set(searchExamples(query).map((e) => e.id));
+      base = base.filter((e) => hits.has(e.id));
+    }
+    return base;
+  }, [q, cat, tab, pathId, pins, recents]);
+
+  return (
+    <div className="lib-view-overlay" onClick={onClose}>
+      <div ref={cardRef} tabIndex={-1} className="nf-card proj-card ex-card" role="dialog" aria-modal="true" aria-label="Example sketches" onClick={(e: any) => e.stopPropagation()}>
+        <div className="lib-view-head">
+          <div>
+            <div className="lib-view-title">Example sketches</div>
+            <div className="lib-view-sub">Starter programs, curated paths and creative snippets — loading one replaces your editable sketch.</div>
+          </div>
+          <button type="button" className="btn btn-sm" onClick={onClose}>Close</button>
+        </div>
+        <div className="nf-body">
+          <div className="ex-toolbar">
+            <input className="txt-in nf-input" type="text" placeholder="Search title, pin, library or tag…" aria-label="Search examples" value={q} onChange={(e: any) => setQ(e.target.value)} />
+            <button type="button" className="btn btn-sm" title="Open a random example" onClick={() => onLoad(randomExample())}>Random</button>
+          </div>
+          <div className="ex-tabs" role="tablist" aria-label="Example source">
+            {(['all', 'recent', 'pinned'] as const).map((k) => (
+              <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
+                {k === 'all' ? 'All' : k === 'recent' ? 'Recent' : 'Pinned'}
+              </button>
+            ))}
+            <select className="ex-path" aria-label="Learning path" value={pathId} onChange={(e: any) => setPathId(e.target.value)}>
+              <option value="">Learning paths…</option>
+              {CURATED_LEARNING_PATHS.map((p) => <option key={p.id} value={p.id}>{p.title} ({p.exampleIds.length})</option>)}
+            </select>
+          </div>
+          {tab === 'all' && (
+            <div className="ex-cats" role="group" aria-label="Category filter">
+              <button type="button" className={!cat ? 'on' : ''} onClick={() => setCat('')}>All</button>
+              {EXAMPLE_CATS.map((c) => <button key={c} type="button" className={cat === c ? 'on' : ''} onClick={() => setCat(cat === c ? '' : c)}>{c}</button>)}
+            </div>
+          )}
+          <div className="ex-list">
+            {list.map((ex) => (
+              <div key={ex.id} className="ex-row">
+                <div className="ex-main">
+                  <b>{ex.title}</b>
+                  <span className="small muted">{getExampleMetaSummary(ex)}{done.includes(ex.id) ? ' · ✓ completed' : ''}</span>
+                </div>
+                <div className="ex-actions">
+                  <button type="button" className="btn btn-sm btn-primary" onClick={() => onLoad(ex)}>Load</button>
+                  <button type="button" className="btn btn-sm" title="Fork as a remix" onClick={() => onLoad(remixExample(ex))}>Remix</button>
+                  <button type="button" className="btn btn-sm" title={pins.includes(ex.id) ? 'Unpin' : 'Pin'} onClick={() => setPins(pinnedExamples.toggle(ex.id))}>{pins.includes(ex.id) ? 'Pinned' : 'Pin'}</button>
+                  <button type="button" className="btn btn-sm" title="Download .ino + project.json as a zip" onClick={() => onExport(ex)}>Zip</button>
+                </div>
+              </div>
+            ))}
+            {!list.length && <div className="small muted" style={{ padding: 8 }}>No examples match this filter.</div>}
+          </div>
+          <div className="ex-gallery">
+            <div className="lib-tree-title mono">Creative snippets</div>
+            <div className="ex-gallery-grid">
+              {Object.entries(STARTER_GALLERY).map(([k, g]) => (
+                <button key={k} type="button" className="btn btn-sm" title={g.code.slice(0, 160)} onClick={() => { onInsert(g.code); onToast('Inserted “' + g.title + '” at the caret.'); }}>{g.title}</button>
+              ))}
             </div>
           </div>
         </div>

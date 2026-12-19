@@ -11,7 +11,7 @@ import { PIN_COLORS, esc, fmtCtlValue } from './shared.ts';
 import { CAT_ICON, CAT_SHORT, ROLE_RAIL, QUICK_SLUGS, CTX_QUICK_SLUGS, WIRE_SWATCHES, defaultPresetWireColor, SKETCH_TEMPLATES, CODE_BY_MODE } from './studio/constants.ts';
 import { parseEngValue, download, csvCell, codeHTML, quantizeStateKey, labelFontSize, paramsKey, mixNum, hashStr, studioLayers, sweepAxis, sweepRow } from './studio/helpers.ts';
 import { isBreadboardSlug, SVG_DEFS, _compNodeCache, getStudioHardware, getPartThumb } from './studio/svg-art.ts';
-import { ProjectsModal, NewFileModal, LibraryViewModal } from './studio/StudioModals.tsx';
+import { ProjectsModal, NewFileModal, LibraryViewModal, ExamplesModal } from './studio/StudioModals.tsx';
 import { PartTile, SerialPane, PlotPane } from './studio/StudioPanes.tsx';
 import { CameraHud } from './studio/StudioHud.tsx';
 import { StudioToolbar, TutorBanner } from './studio/StudioToolbar.tsx';
@@ -25,6 +25,7 @@ import { cloneSnapshot, pushHistory, popUndo as popUndoSnap, popRedo as popRedoS
 import { computeScopeWindow, computeCursorReadout, formatScopeCsv, parseZipStoredEntries, formatGitProjectText } from './studio/studio-wiring.ts';
 import { attachScopeCapture } from './studio/profile-store.ts';
 import { parseSerialPlotLine, serialSamplesToCsv, formatHexDump, formatSerialTimestamp, DEFAULT_SERIAL_MACROS } from './studio/serial-tools.ts';
+import { recentSketches, completedExamples, exportExampleBundle } from './studio/examples-catalog.ts';
 import { ARDUINO_WIRE_COLORS, IEC_60446_COLORS, DIN_47100_COLORS } from './studio/wire-presets.ts';
 import { evaluateWatches, inspectMemoryArray, evaluateBreakpointCondition, formatLogpoint, HitCountTracker, TimeTravelBuffer, detectCircularIncludes, findMissingVolatileInIsr, detectPinConflicts, BOARD_PROFILES } from './studio/debugger-core.ts';
 import { buildZip, downloadBytes } from './studio/zip.ts';
@@ -388,6 +389,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [libQuery, setLibQuery] = useState(''); // IDE-style library tree filter
   const [activeFile, setActiveFileState] = useState('main.ino'); // multifile sketch: mirrors S.current.activeFile for tab UI
   const [newFileOpen, setNewFileOpen] = useState(false); // New File modal (replaces window.prompt)
+  const [examplesOpen, setExamplesOpen] = useState(false); // Examples browser modal
   const [newFileName, setNewFileName] = useState('pins.h');
   const [newFileErr, setNewFileErr] = useState('');
   /* Ctrl/Cmd+click a library name in the editor → view its in-app source (batch 38). Resolves
@@ -4247,6 +4249,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         <button type="button" className="btn btn-sm code-tb-btn" title="Copy active file" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(S.current.code || code).then(() => onToast('Copied ' + (S.current.activeFile || 'main.ino') + '.')); }}><Icon name="copy" size={13} /> Copy</button>
         <button type="button" className="btn btn-sm code-tb-btn" title={"Download " + (S.current.activeFile || 'main.ino')} onClick={() => download(S.current.activeFile || 'main.ino', S.current.code || code, 'text/plain')}><Icon name="download" size={13} /> File</button>
         <button type="button" className={'btn btn-sm code-tb-btn' + (docsDrawerOpen ? ' btn-active-soft' : '')} title="Toggle side-by-side Reference Docs drawer" onClick={() => setDocsDrawerOpen((v) => !v)}><Icon name="help" size={13} /> Docs</button>
+        <button type="button" className={'btn btn-sm code-tb-btn' + (examplesOpen ? ' btn-active-soft' : '')} title="Browse example sketches, learning paths and snippets" aria-expanded={examplesOpen} onClick={() => setExamplesOpen((v) => !v)}><Icon name="learn" size={13} /> Examples</button>
         <select className="code-tb-templates code-tb-theme" aria-label="Editor color theme" title="Editor color theme" value={editorTheme} onChange={(e) => setEditorThemePersist(e.target.value)}>
           <option value="">Theme: default</option>
           {Object.values(EDITOR_THEMES).map((t) => <option key={t.id} value={t.id}>{t.id}</option>)}
@@ -4665,6 +4668,27 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           newFileName={newFileName} setNewFileName={setNewFileName}
           newFileErr={newFileErr} setNewFileErr={setNewFileErr}
           onCreate={createProjectFile} onClose={() => setNewFileOpen(false)}
+        />
+      )}
+      {examplesOpen && (
+        <ExamplesModal
+          onClose={() => setExamplesOpen(false)}
+          onLoad={(ex) => {
+            recentSketches.push(ex.id); completedExamples.push(ex.id);
+            resetProject(ex.code);
+            S.current.codeTitle = 'main.ino — ' + ex.title; setCodeTitle(S.current.codeTitle);
+            resetCodeHist(); setSketchErr(''); setSketchWarn(''); setExamplesOpen(false);
+            onToast('Loaded example: ' + ex.title);
+          }}
+          onInsert={(snippet) => {
+            commitCode(code.slice(0, caret.off) + snippet + code.slice(caret.off), caret.off + snippet.length, caret.off + snippet.length);
+            setExamplesOpen(false); setRightTab('code');
+          }}
+          onExport={(ex) => {
+            downloadBytes(ex.id + '.zip', buildZip(exportExampleBundle(ex).map((f) => ({ name: f.name, content: f.content }))));
+            onToast('Example bundle downloaded (' + ex.id + '.zip).');
+          }}
+          onToast={onToast}
         />
       )}
       {libView && (
