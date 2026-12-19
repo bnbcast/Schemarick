@@ -815,9 +815,9 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0759.** Pin state snapshot table paused at breakpoint
 - [x] **0760.** Time-travel debugging (step backwards through recent ticks)
 - [ ] **0761.** Pause on uncaught runtime error / exception
-- [ ] **0762.** Deterministic division-by-zero & integer overflow traps
-- [ ] **0763.** Stack-overflow recursion depth guard with friendly trace
-- [ ] **0764.** Out-of-bounds array index trap highlighting exact index
+- [x] **0762.** Deterministic division-by-zero & integer overflow traps
+- [x] **0763.** Stack-overflow recursion depth guard with friendly trace
+- [x] **0764.** Out-of-bounds array index trap highlighting exact index
 - [ ] **0765.** Null/undefined dereference guard with suggestion
 - [ ] **0766.** Watchdog timer simulation catching hung `while(1)` loops
 - [ ] **0767.** Heap fragmentation visualizer for dynamic `String` usage
@@ -841,7 +841,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0785.** Support multi-file `.h`/`.cpp` compilation units & linker checks
 - [x] **0786.** Detect circular `#include` dependencies cleanly
 - [ ] **0787.** Support `PROGMEM` & `F()` macro memory savings simulation
-- [ ] **0788.** Support `volatile` ISR sharing lint checks
+- [x] **0788.** Support `volatile` ISR sharing lint checks
 - [ ] **0789.** Interrupt attach/detach timing & priority simulation
 - [ ] **0790.** Hardware timer (Timer0/Timer1/millis/micros) accuracy mode
 - [ ] **0791.** Sleep modes (`SLEEP_MODE_PWR_DOWN`) & wake-on-interrupt sim

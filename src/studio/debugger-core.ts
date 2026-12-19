@@ -172,3 +172,71 @@ export function detectPinConflicts(source: string, boardId: BoardProfile['id'] =
   }
   return warnings;
 }
+
+/** Deterministic integer division with division-by-zero trap. */
+export function safeIntDiv(a: number, b: number): number {
+  const ia = Math.trunc(a);
+  const ib = Math.trunc(b);
+  if (ib === 0) throw new RangeError(`Division by zero: ${ia} / 0`);
+  return Math.trunc(ia / ib);
+}
+
+/** Recursion depth guard preventing stack overflows on untrusted sketches. */
+export class RecursionGuard {
+  private depth = 0;
+  private maxDepth: number;
+
+  constructor(maxDepth = 128) {
+    this.maxDepth = Math.max(4, maxDepth);
+  }
+
+  enter(fnName: string): void {
+    this.depth++;
+    if (this.depth > this.maxDepth) {
+      throw new RangeError(`Stack overflow in \`${fnName}\` (depth > ${this.maxDepth}).`);
+    }
+  }
+
+  exit(): void {
+    if (this.depth > 0) this.depth--;
+  }
+
+  get currentDepth(): number { return this.depth; }
+}
+
+/** Bounds-checked array read highlighting exact out-of-range index and length. */
+export function safeArrayAt<T>(arr: ArrayLike<T>, index: number, name = 'array'): T {
+  const i = Math.trunc(index);
+  if (i < 0 || i >= arr.length) {
+    throw new RangeError(`Index out of bounds: ${name}[${i}] (length ${arr.length}).`);
+  }
+  return arr[i];
+}
+
+/** Lint check warning when variables assigned inside `ISR(...)` lack the `volatile` qualifier. */
+export function findMissingVolatileInIsr(source: string): string[] {
+  const volatileVars = new Set<string>();
+  const volRe = /\bvolatile\s+[A-Za-z_]\w*\s+([A-Za-z_]\w*)/g;
+  let vm: RegExpExecArray | null;
+  while ((vm = volRe.exec(source)) !== null) volatileVars.add(vm[1]);
+
+  const missing = new Set<string>();
+  const isrRe = /\bISR\s*\([^)]*\)\s*\{/g;
+  let m: RegExpExecArray | null;
+  while ((m = isrRe.exec(source)) !== null) {
+    let depth = 1;
+    let i = m.index + m[0].length;
+    while (i < source.length && depth > 0) {
+      if (source[i] === '{') depth++;
+      else if (source[i] === '}') depth--;
+      i++;
+    }
+    const body = source.slice(m.index + m[0].length, i - 1);
+    const assignRe = /\b([A-Za-z_]\w*)\s*(?:\+\+|--|[+\-*/]?=)/g;
+    let am: RegExpExecArray | null;
+    while ((am = assignRe.exec(body)) !== null) {
+      if (!volatileVars.has(am[1])) missing.add(am[1]);
+    }
+  }
+  return Array.from(missing);
+}
