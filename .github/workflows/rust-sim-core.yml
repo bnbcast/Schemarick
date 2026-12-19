@@ -35,6 +35,15 @@ jobs:
           version: v0.13.1
       - name: Package web WASM module
         run: wasm-pack build crates/sim-core --target web --release -- --features wasm
+      - name: Shrink WASM with wasm-opt -Oz (if installed)
+        run: |
+          WASM=crates/sim-core/pkg/schemarick_sim_core_bg.wasm
+          if command -v wasm-opt >/dev/null 2>&1; then
+            wasm-opt -Oz "$WASM" -o "$WASM"
+            echo "wasm-opt -Oz completed"
+          else
+            echo "wasm-opt not present on runner; skipping"
+          fi
       - name: Report WASM size (raw + gzip)
         run: |
           WASM=crates/sim-core/pkg/schemarick_sim_core_bg.wasm

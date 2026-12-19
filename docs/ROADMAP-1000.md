@@ -1056,7 +1056,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0988.** Native Rust SVG sanitizer for custom uploaded part artwork
 - [ ] **0989.** Native Rust PNG/GIF encoder for canvas frame exports
 - [ ] **0990.** Native Rust PDF vector writer for 1:1 etch masks & schematics
-- [ ] **0991.** Native Rust `wasm-opt -Oz` automated shrinking in CI
+- [x] **0991.** Native Rust `wasm-opt -Oz` automated shrinking in CI
 - [ ] **0992.** Zero-copy `Float64Array` / `Uint32Array` linear-memory views
 - [ ] **0993.** SharedArrayBuffer multi-threaded WASM simulation worker
 - [ ] **0994.** Property-based fuzz testing (`proptest`) on nodal solver & parser
