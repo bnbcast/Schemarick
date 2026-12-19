@@ -20,6 +20,7 @@ import { sanitizeFiles, sanitizeParams, encodeShareCode, decodeShareCode } from 
 import { MAX_PROJECTS, loadProjectsIndex, saveProjectsIndex as persistProjectsIndex, createProjectEntry, renameProjectEntry, removeProjectEntry } from './studio/projects.ts';
 import { explainIssue, computeLintFix } from './studio/lint-helper.ts';
 import { VIEW_W, VIEW_H, K_MIN, K_MAX, WORLD_MIN_X, WORLD_MAX_X, WORLD_MIN_Y, WORLD_MAX_Y, clampCamera } from './studio/camera.ts';
+import { cloneSnapshot, pushHistory, popUndo as popUndoSnap, popRedo as popRedoSnap } from './studio/history.ts';
 import SchemPcbView from './studio/SchemPcbView.tsx';
 
 const BASE_NOSLASH = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
@@ -914,14 +915,10 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const undoRef = useRef([]);
   const redoRef = useRef([]);
   const autosaveRef = useRef({ last: 0, timer: null, dirty: false });
-  function snapshotCircuit() { return JSON.parse(JSON.stringify(serializeCircuit())); }
+  function snapshotCircuit() { return cloneSnapshot(serializeCircuit()); }
   function pushUndo(snap) {
     markDirty(); // structural-edit choke point: every pushUndo caller is an edit worth autosaving
-    try {
-      undoRef.current.push(snap || snapshotCircuit());
-      if (undoRef.current.length > 40) undoRef.current.shift();
-      redoRef.current = [];
-    } catch (e) {}
+    try { pushHistory(undoRef.current, redoRef.current, snap || snapshotCircuit()); } catch (e) {}
     setBump((b) => b + 1);
   }
   function markDirty() { autosaveRef.current.dirty = true; scheduleAutosave(false); }
@@ -954,15 +951,13 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     return true;
   }
   function undo() {
-    const snap = undoRef.current.pop();
+    const snap = popUndoSnap(undoRef.current, redoRef.current, snapshotCircuit());
     if (!snap) { onToast('Nothing to undo.'); return; }
-    redoRef.current.push(snapshotCircuit());
     if (applySnapshot(snap)) onToast('Undone.');
   }
   function redo() {
-    const snap = redoRef.current.pop();
+    const snap = popRedoSnap(undoRef.current, redoRef.current, snapshotCircuit());
     if (!snap) { onToast('Nothing to redo.'); return; }
-    undoRef.current.push(snapshotCircuit());
     if (applySnapshot(snap)) onToast('Redone.');
   }
 
