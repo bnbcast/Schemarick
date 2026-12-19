@@ -655,20 +655,20 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0608.** Device accelerometer & gyroscope on mobile browsers
 - [x] **0609.** Webcam / `Capture` live video frame feed
 - [x] **0610.** Microphone / `AudioIn` live amplitude & FFT bands
-- [ ] **0611.** Web MIDI keyboard / knob controller input & output
+- [x] **0611.** Web MIDI keyboard / knob controller input & output
 - [x] **0612.** Real Web Serial API bridge to physical Arduino boards
 - [ ] **0613.** Stream real USB Arduino Serial data into live charts
 - [ ] **0614.** Send keyboard/mouse UI events back to physical Arduino
-- [ ] **0615.** Web Bluetooth (BLE) bridge to physical ESP32 boards
-- [ ] **0616.** WebSocket client/server relay for IoT dashboards
+- [x] **0615.** Web Bluetooth (BLE) bridge to physical ESP32 boards
+- [x] **0616.** WebSocket client/server relay for IoT dashboards
 - [ ] **0617.** OSC (Open Sound Control) bridge via WebSocket relay
 - [ ] **0618.** MQTT client pub/sub live topic viewer inside sketch
 - [ ] **0619.** Drag-and-drop local files directly onto running canvas
 - [ ] **0620.** Clipboard paste image/text directly into running sketch
-- [ ] **0621.** Geolocation API wrapper for map/compass sketches
+- [x] **0621.** Geolocation API wrapper for map/compass sketches
 - [ ] **0622.** Browser battery & ambient light sensor wrappers
 - [ ] **0623.** Built-in immediate-mode GUI knobs, sliders & toggles (`ControlP5`-style)
-- [ ] **0624.** Auto-generated "Tweak Panel" from `@param` doc comments
+- [x] **0624.** Auto-generated "Tweak Panel" from `@param` doc comments
 - [ ] **0625.** Live numeric constant scrubbing (Alt+drag any number in code)
 - [ ] **0626.** Live color swatch inline preview & picker inside code editor
 - [ ] **0627.** Hot-reload code changes while preserving sketch state

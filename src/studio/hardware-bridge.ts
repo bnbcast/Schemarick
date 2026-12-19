@@ -135,3 +135,125 @@ export async function openWebSerial(baudRate = 9600): Promise<WebSerialHandle | 
     }
   };
 }
+
+export interface MidiMessage {
+  status: number;
+  data1: number;
+  data2: number;
+  raw: Uint8Array;
+}
+
+export interface WebMidiHandle {
+  inputs: string[];
+  outputs: string[];
+  send: (bytes: number[] | Uint8Array, outputIndex?: number) => void;
+  dispose: () => void;
+}
+
+interface MidiAccessLike {
+  inputs: Map<string, { name?: string; onmidimessage: ((e: { data: Uint8Array }) => void) | null }>;
+  outputs: Map<string, { name?: string; send: (data: Uint8Array | number[]) => void }>;
+}
+
+/** Open Web MIDI inputs & outputs for keyboard / knob controller sketches. */
+export async function openWebMidi(onMessage?: (msg: MidiMessage) => void): Promise<WebMidiHandle | null> {
+  if (typeof navigator === 'undefined') return null;
+  const req = (navigator as unknown as { requestMIDIAccess?: () => Promise<MidiAccessLike> }).requestMIDIAccess;
+  if (typeof req !== 'function') return null;
+  const access = await req.call(navigator);
+  const inputs = Array.from(access.inputs.values());
+  const outputs = Array.from(access.outputs.values());
+  if (onMessage) {
+    for (const inp of inputs) {
+      inp.onmidimessage = (e) => {
+        const d = e.data;
+        onMessage({ status: d[0] || 0, data1: d[1] || 0, data2: d[2] || 0, raw: d });
+      };
+    }
+  }
+  return {
+    inputs: inputs.map((i) => i.name || 'MIDI In'),
+    outputs: outputs.map((o) => o.name || 'MIDI Out'),
+    send: (bytes, outputIndex = 0) => {
+      const out = outputs[outputIndex];
+      if (out) out.send(bytes);
+    },
+    dispose: () => { for (const inp of inputs) inp.onmidimessage = null; }
+  };
+}
+
+export interface WebBleHandle {
+  write: (text: string) => Promise<void>;
+  disconnect: () => void;
+}
+
+/** Connect to an ESP32 BLE device exposing the Nordic UART Service (`6e400001-...`). */
+export async function openWebBluetooth(onLine?: (line: string) => void): Promise<WebBleHandle | null> {
+  if (typeof navigator === 'undefined') return null;
+  const bt = (navigator as unknown as { bluetooth?: { requestDevice: (opts: unknown) => Promise<any> } }).bluetooth;
+  if (!bt || typeof bt.requestDevice !== 'function') return null;
+  const NUS = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+  const TX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
+  const RX = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+  const device = await bt.requestDevice({ filters: [{ services: [NUS] }] });
+  const server = await device.gatt.connect();
+  const svc = await server.getPrimaryService(NUS);
+  const txChar = await svc.getCharacteristic(TX);
+  const rxChar = await svc.getCharacteristic(RX);
+  const dec = new TextDecoder();
+  const enc = new TextEncoder();
+  if (onLine) {
+    await rxChar.startNotifications();
+    rxChar.addEventListener('characteristicvaluechanged', (ev: any) => {
+      const val = ev?.target?.value;
+      if (val) onLine(dec.decode(val));
+    });
+  }
+  return {
+    write: async (text: string) => { await txChar.writeValue(enc.encode(text)); },
+    disconnect: () => { if (device.gatt?.connected) device.gatt.disconnect(); }
+  };
+}
+
+/** Lightweight WebSocket client relay wrapper for IoT dashboards. */
+export function openWebSocketBridge(url: string, onMessage: (data: string) => void): {
+  send: (payload: string) => void;
+  close: () => void;
+} {
+  const ws = new WebSocket(url);
+  ws.onmessage = (e) => onMessage(typeof e.data === 'string' ? e.data : String(e.data));
+  return {
+    send: (payload: string) => { if (ws.readyState === WebSocket.OPEN) ws.send(payload); },
+    close: () => ws.close()
+  };
+}
+
+/** Subscribe to browser Geolocation updates. Returns unsubscribe function. */
+export function watchGeolocation(cb: (lat: number, lon: number, acc: number) => void): () => void {
+  if (typeof navigator === 'undefined' || !navigator.geolocation) return () => { /* noop */ };
+  const id = navigator.geolocation.watchPosition((pos) => {
+    cb(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy);
+  });
+  return () => navigator.geolocation.clearWatch(id);
+}
+
+export interface TweakParam {
+  name: string;
+  min: number;
+  max: number;
+  defaultValue: number;
+}
+
+/** Parse `@param name min max default` doc comments for auto-generated Tweak Panels. */
+export function parseParamAnnotations(source: string): TweakParam[] {
+  const re = /@param\s+([A-Za-z_]\w*)\s+([-+]?\d*\.?\d+)\s+([-+]?\d*\.?\d+)(?:\s+([-+]?\d*\.?\d+))?/g;
+  const out: TweakParam[] = [];
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(source)) !== null) {
+    const min = parseFloat(m[2]);
+    const max = parseFloat(m[3]);
+    const def = m[4] != null ? parseFloat(m[4]) : (min + max) / 2;
+    out.push({ name: m[1], min, max, defaultValue: def });
+  }
+  return out;
+}
