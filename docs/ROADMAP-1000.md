@@ -651,12 +651,12 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0604.** `key`, `keyCode`, `keyPressed`, `keyPressed()`, `keyReleased()`
 - [x] **0605.** `keyTyped()` distinguishing printable chars vs modifiers
 - [x] **0606.** Multi-touch `touches[]` array for mobile/tablet sketches
-- [ ] **0607.** Gamepad / Xbox / PS controller polling API
-- [ ] **0608.** Device accelerometer & gyroscope on mobile browsers
-- [ ] **0609.** Webcam / `Capture` live video frame feed
-- [ ] **0610.** Microphone / `AudioIn` live amplitude & FFT bands
+- [x] **0607.** Gamepad / Xbox / PS controller polling API
+- [x] **0608.** Device accelerometer & gyroscope on mobile browsers
+- [x] **0609.** Webcam / `Capture` live video frame feed
+- [x] **0610.** Microphone / `AudioIn` live amplitude & FFT bands
 - [ ] **0611.** Web MIDI keyboard / knob controller input & output
-- [ ] **0612.** Real Web Serial API bridge to physical Arduino boards
+- [x] **0612.** Real Web Serial API bridge to physical Arduino boards
 - [ ] **0613.** Stream real USB Arduino Serial data into live charts
 - [ ] **0614.** Send keyboard/mouse UI events back to physical Arduino
 - [ ] **0615.** Web Bluetooth (BLE) bridge to physical ESP32 boards
