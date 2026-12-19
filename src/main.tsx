@@ -2,7 +2,7 @@ import React from 'react';
 import type { ErrorInfo, ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles/styles.css';
-import App from './App.jsx';
+import App from './App.tsx';
 import { initSimCoreWasm } from './wasm/sim-core-loader.ts';
 
 interface RootErrProps {

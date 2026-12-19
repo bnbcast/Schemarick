@@ -13,12 +13,12 @@ import Article from './app/ArticleView.tsx';
 import Projects from './app/ProjectsView.tsx';
 import ErrorBoundary from './app/ErrorBoundary.tsx';
 
-const Studio = lazy(loadStudio);
-const Learn = lazy(loadLearn);
-const Tools = lazy(loadTools);
+const Studio = lazy(loadStudio as any);
+const Learn = lazy(loadLearn as any);
+const Tools = lazy(loadTools as any);
 
-const L = window.SchemarickLogic;
-const D = window.SCHEMARICK_DATA;
+const L = window.SchemarickLogic as any;
+const D = (window as any).SCHEMARICK_DATA as any;
 
 export default function App() {
   const [route, setRoute] = useState(() => parseHash());
@@ -28,34 +28,34 @@ export default function App() {
     if (r.parts[0] === 'studio') return false;
     return typeof window === 'undefined' || window.innerWidth > 760;
   });
-  const [sidebarWidth, setSidebarWidth] = useState(() => {
+  const [sidebarWidth, setSidebarWidth] = useState<number>(() => {
     try { const v = parseInt(localStorage.getItem('schemarick:sidebar-w') || '', 10); if (isFinite(v) && v >= 190 && v <= 420) return v; } catch (e) {}
     return 262;
   });
   const wasStudioRef = useRef(route.parts[0] === 'studio');
   const sidebarBeforeStudioRef = useRef(typeof window === 'undefined' || window.innerWidth > 760);
-  const sidebarResizeRef = useRef(null);
+  const sidebarResizeRef = useRef<any>(null);
   const [toastMsg, setToastMsg] = useState('');
   const [palOpen, setPalOpen] = useState(false);
   const [palQ, setPalQ] = useState('');
   const [palScope, setPalScope] = useState('all'); // 'all' | 'core' | 'circuits' | 'nav'
   const [palIdx, setPalIdx] = useState(0);
-  const [recentQ, setRecentQ] = useState(() => {
+  const [recentQ, setRecentQ] = useState<string[]>(() => {
     try { return JSON.parse(localStorage.getItem('schemarick:recent-search') || '[]').slice(0, 5); } catch (e) { return []; }
   });
   const deferredPalQ = useDeferredValue(palQ);
-  const mainRef = useRef(null);
-  const palInputRef = useRef(null);
-  const palReturnFocus = useRef(null);
-  const toastTimer = useRef(null);
+  const mainRef = useRef<any>(null);
+  const palInputRef = useRef<any>(null);
+  const palReturnFocus = useRef<any>(null);
+  const toastTimer = useRef<any>(null);
 
-  function startSidebarResize(e) {
+  function startSidebarResize(e: any) {
     e.preventDefault();
     const handle = e.currentTarget;
     handle.classList.add('dragging');
     document.body.style.cursor = 'col-resize';
     sidebarResizeRef.current = { startX: e.clientX, startW: sidebarWidth };
-    const onMove = (ev) => {
+    const onMove = (ev: any) => {
       if (!sidebarResizeRef.current) return;
       const next = Math.round(L.clamp(sidebarResizeRef.current.startW + (ev.clientX - sidebarResizeRef.current.startX), 190, 420));
       setSidebarWidth(next);
@@ -87,7 +87,7 @@ export default function App() {
   /* Instant 0ms SPA routing: intercept ALL internal <a href> clicks so no link ever triggers a full page reload */
   useEffect(() => {
     const onPop = () => setRoute(parseLocation());
-    const onDocClick = (e) => {
+    const onDocClick = (e: any) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
       if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
@@ -100,7 +100,7 @@ export default function App() {
       if (BASE_NOSLASH && (path === BASE_NOSLASH || path.startsWith(BASE_NOSLASH + '/'))) path = path.slice(BASE_NOSLASH.length) || '/';
       e.preventDefault();
       go(path);
-      if (window.innerWidth <= 760 && document.getElementById('sidebar') && document.getElementById('sidebar').contains(a)) setSidebarOpen(false);
+      if (window.innerWidth <= 760 && document.getElementById('sidebar')?.contains(a)) setSidebarOpen(false);
     };
     window.addEventListener('popstate', onPop);
     window.addEventListener('hashchange', onPop);
@@ -133,20 +133,20 @@ export default function App() {
       if (window.innerWidth > 760) setSidebarOpen(sidebarBeforeStudioRef.current);
     }
     wasStudioRef.current = isStudio;
-    const titles = { '': 'Schemarick — Electronics encyclopedia & circuit simulator', explore: `Explore ${CATALOG.length.toLocaleString()} components | Schemarick`, studio: 'Circuit Studio | Schemarick', learn: 'Learn electronics | Schemarick', concepts: 'Concepts | Schemarick', quiz: 'Quiz | Schemarick', tools: 'Calculators | Schemarick', projects: 'Projects | Schemarick' };
+    const titles: Record<string, string> = { '': 'Schemarick — Electronics encyclopedia & circuit simulator', explore: `Explore ${CATALOG.length.toLocaleString()} components | Schemarick`, studio: 'Circuit Studio | Schemarick', learn: 'Learn electronics | Schemarick', concepts: 'Concepts | Schemarick', quiz: 'Quiz | Schemarick', tools: 'Calculators | Schemarick', projects: 'Projects | Schemarick' };
     if (parts[0] === 'c') { const c = bySlug.get(parts[1]); document.title = c ? c.name + ' | Schemarick' : 'Not found | Schemarick'; }
     else document.title = titles[parts[0] || ''] || 'Schemarick';
     if (parts[0] !== 'studio' && mainRef.current) mainRef.current.focus({ preventScroll: true });
     if (mainRef.current) mainRef.current.scrollTop = 0;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route]);
-  const toast = (msg) => {
+  const toast = (msg: string) => {
     setToastMsg(msg);
     clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToastMsg(''), 2800);
   };
   useEffect(() => {
-    const onKey = (e) => {
+    const onKey = (e: any) => {
       if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) {
         e.preventDefault();
         if (palOpen) closePalette(); else openPalette();
@@ -165,11 +165,11 @@ export default function App() {
     setPalOpen(false);
     if (palReturnFocus.current && palReturnFocus.current.focus) palReturnFocus.current.focus();
   }
-  function saveRecent(term) {
+  function saveRecent(term: string) {
     const t = String(term || '').trim();
     if (!t || t.length < 2) return;
     setRecentQ((prev) => {
-      const next = [t].concat(prev.filter((x) => x.toLowerCase() !== t.toLowerCase())).slice(0, 5);
+      const next = [t].concat(prev.filter((x: any) => x.toLowerCase() !== t.toLowerCase())).slice(0, 5);
       try { localStorage.setItem('schemarick:recent-search', JSON.stringify(next)); } catch (e) {}
       return next;
     });
@@ -186,14 +186,14 @@ export default function App() {
   const palItems = useMemo(() => {
     const q = deferredPalQ.trim();
     const nq = norm(q);
-    const out = [];
+    const out: any[] = [];
     if (palScope === 'nav') {
-      return QUICK_NAV.filter((x) => !nq || norm(x.title + ' ' + x.sub).includes(nq));
+      return QUICK_NAV.filter((x: any) => !nq || norm(x.title + ' ' + x.sub).includes(nq));
     }
     if (palScope === 'circuits') {
       return D.PRESETS
-        .filter((p) => !nq || norm(p.title + ' ' + p.desc).includes(nq))
-        .map((p) => ({ kind: 'circuit', id: 'cir-' + p.id, title: (p.title.split('·')[1] || p.title).trim(), sub: (p.title.split('·')[0] || 'Circuit').trim() + ' · ' + p.build.length + ' parts', desc: p.desc, ic: 'play', col: '#0A84FF', href: '#/studio?preset=' + p.id, preset: p }));
+        .filter((p: any) => !nq || norm(p.title + ' ' + p.desc).includes(nq))
+        .map((p: any) => ({ kind: 'circuit', id: 'cir-' + p.id, title: (p.title.split('·')[1] || p.title).trim(), sub: (p.title.split('·')[0] || 'Circuit').trim() + ' · ' + p.build.length + ' parts', desc: p.desc, ic: 'play', col: '#0A84FF', href: '#/studio?preset=' + p.id, preset: p }));
     }
     if (!q) {
       ['arduino-uno', 'esp32-devkit', 'bme280', 'oled-ssd1306', 'sg90-servo', 'ne555', 'resistor'].forEach((s) => {
@@ -209,10 +209,10 @@ export default function App() {
     const filtered = palScope === 'core' ? matches.filter((c) => c.core) : matches;
     filtered.slice(0, 32).forEach((c) => out.push({ kind: 'comp', id: c.slug, title: c.name, sub: c._sub || c.cat, comp: c }));
     if (palScope === 'all') {
-      D.PRESETS.filter((p) => norm(p.title + ' ' + p.desc).includes(nq)).slice(0, 4).forEach((p) => {
+      D.PRESETS.filter((p: any) => norm(p.title + ' ' + p.desc).includes(nq)).slice(0, 4).forEach((p: any) => {
         out.push({ kind: 'circuit', id: 'cir-' + p.id, title: (p.title.split('·')[1] || p.title).trim(), sub: 'Runnable circuit · ' + p.build.length + ' parts', desc: p.desc, ic: 'play', col: '#0A84FF', href: '#/studio?preset=' + p.id, preset: p });
       });
-      QUICK_NAV.filter((x) => norm(x.title + ' ' + x.sub).includes(nq)).slice(0, 3).forEach((n) => out.push(n));
+      QUICK_NAV.filter((x: any) => norm(x.title + ' ' + x.sub).includes(nq)).slice(0, 3).forEach((n) => out.push(n));
     }
     return out;
   }, [deferredPalQ, palScope, QUICK_NAV]);
@@ -229,7 +229,7 @@ export default function App() {
     [activePalItem]
   );
 
-  const openPalItem = (item, toStudio) => {
+  const openPalItem = (item: any, toStudio: boolean) => {
     if (!item) return;
     if (palQ.trim()) saveRecent(palQ.trim());
     closePalette();
@@ -249,8 +249,8 @@ export default function App() {
     ['#/projects', 'projects', 'Projects', '12'],
     ['#/tools', 'calc', 'Calculators', '8']
   ];
-  const featured = ['arduino-uno', 'esp32-devkit', 'dht22', 'ne555', 'oled-ssd1306', 'sg90-servo', 'nodemcu-esp8266'].map((s) => bySlug.get(s)).filter(Boolean);
-  let view;
+  const featured: any[] = ['arduino-uno', 'esp32-devkit', 'dht22', 'ne555', 'oled-ssd1306', 'sg90-servo', 'nodemcu-esp8266'].map((s: string) => bySlug.get(s)).filter(Boolean);
+  let view: any;
   if (route.parts.length === 0) view = <Home onOpenSearch={openPalette} />;
   else if (route.parts[0] === 'explore') view = <Explore key={'exp' + (route.params.cat || '')} initialCat={route.params.cat || ''} />;
   else if (route.parts[0] === 'c' && route.parts[1]) view = <Article key={route.parts[1]} slug={route.parts[1]} onToast={toast} />;
@@ -264,7 +264,7 @@ export default function App() {
 
   return (
     <>
-      <a className="skip-link" href="#main" onClick={(e) => { e.preventDefault(); if (mainRef.current) mainRef.current.focus(); }}>Skip to content</a>
+      <a className="skip-link" href="#main" onClick={(e: any) => { e.preventDefault(); if (mainRef.current) mainRef.current.focus(); }}>Skip to content</a>
       <div id="app">
         <header className="titlebar" role="banner">
           <button type="button" className="brand-home-btn" aria-label="Schemarick home" title="Schemarick — go home" onClick={() => go('#/')}><BrandLogo size={22} /></button>
@@ -283,7 +283,7 @@ export default function App() {
         <div className="shell">
           <aside className={'sidebar' + (sidebarOpen ? ' open' : ' closed')} id="sidebar" style={sidebarOpen ? { width: sidebarWidth, flexBasis: sidebarWidth } : undefined} aria-label="Primary">
             <div className="sidebar-scroll">
-              <div className="brand" role="button" tabIndex={0} onClick={() => go('#/')} onKeyDown={(e) => { if (e.key === 'Enter') go('#/'); }} style={{ cursor: 'pointer' }}>
+              <div className="brand" role="button" tabIndex={0} onClick={() => go('#/')} onKeyDown={(e: any) => { if (e.key === 'Enter') go('#/'); }} style={{ cursor: 'pointer' }}>
                 <div className="brand-mark" aria-hidden="true"><BrandLogo size={18} /></div>
                 <div><div className="brand-title">Schemarick</div><small>Encyclopedia &amp; Studio</small></div>
               </div>
@@ -304,7 +304,7 @@ export default function App() {
               </nav>
               <div className="nav-sec">Catalog</div>
               <nav aria-label="Component categories">
-                {D.CATEGORIES.map((cat) => {
+                {D.CATEGORIES.map((cat: string) => {
                   const cm = catMeta(cat);
                   const activeCat = route.parts[0] === 'explore' && route.params.cat === cat;
                   return (
@@ -318,7 +318,7 @@ export default function App() {
               </nav>
               <div className="nav-sec">Featured articles</div>
               <nav aria-label="Featured components">
-                {featured.map((c) => {
+                {featured.map((c: any) => {
                   const cm = catMeta(c.cat);
                   const activeArt = route.parts[0] === 'c' && route.parts[1] === c.slug;
                   return (
@@ -339,14 +339,14 @@ export default function App() {
 
       {/* macOS Spotlight 2-Pane Search Palette */}
       {palOpen && (
-        <div className="palette-back open" role="dialog" aria-modal="true" aria-label="Spotlight search" onClick={(e) => { if (e.target === e.currentTarget) closePalette(); }}>
+        <div className="palette-back open" role="dialog" aria-modal="true" aria-label="Spotlight search" onClick={(e: any) => { if (e.target === e.currentTarget) closePalette(); }}>
           <div className="palette spotlight">
             <div className="spot-head">
               <span className="spot-ic" aria-hidden="true"><Icon name="search" size={17} /></span>
               <input ref={palInputRef} type="text" placeholder="Search 13,365 parts, pinouts, circuits, or tools… (e.g. BME280, 4k7, servo)" autoComplete="off" aria-label="Spotlight search"
                 role="combobox" aria-expanded="true" aria-controls="pal-list" aria-activedescendant={palItems.length ? 'pal-opt-' + palIdx : undefined}
-                value={palQ} onChange={(e) => { setPalQ(e.target.value); setPalIdx(0); }}
-                onKeyDown={(e) => {
+                value={palQ} onChange={(e: any) => { setPalQ(e.target.value); setPalIdx(0); }}
+                onKeyDown={(e: any) => {
                   if (e.key === 'ArrowDown') { setPalIdx((i) => Math.min(Math.max(0, palItems.length - 1), i + 1)); e.preventDefault(); }
                   else if (e.key === 'ArrowUp') { setPalIdx((i) => Math.max(0, i - 1)); e.preventDefault(); }
                   else if (e.key === 'Tab') {
@@ -373,7 +373,7 @@ export default function App() {
               {!palQ && recentQ.length > 0 && (
                 <div className="spot-recents">
                   <span>Recent:</span>
-                  {recentQ.map((rq) => (
+                  {recentQ.map((rq: string) => (
                     <button key={rq} type="button" className="spot-rec-btn" onClick={() => { setPalQ(rq); setPalIdx(0); }}>{rq}</button>
                   ))}
                 </div>
@@ -383,7 +383,7 @@ export default function App() {
             <div className="spot-body">
               <div className="pal-results" id="pal-list" role="listbox" aria-label="Search results">
                 {!palQ && palScope === 'all' && <div className="spot-sec-lbl">Popular &amp; Quick Actions</div>}
-                {palItems.length ? palItems.map((item, i) => {
+                {palItems.length ? palItems.map((item: any, i: number) => {
                   const cm = item.comp ? catMeta(item.comp.cat) : { icon: item.ic, color: item.col };
                   const active = i === Math.min(palIdx, palItems.length - 1);
                   return (
@@ -400,7 +400,7 @@ export default function App() {
                   <div className="spot-empty">
                     <div>No matches for “{palQ}”.</div>
                     <div className="spot-empty-sugs">
-                      {['Arduino Uno', 'BME280', '220 ohm', 'SG90'].map((s) => (
+                      {['Arduino Uno', 'BME280', '220 ohm', 'SG90'].map((s: string) => (
                         <button key={s} type="button" className="spot-rec-btn" onClick={() => { setPalQ(s); setPalIdx(0); }}>{s}</button>
                       ))}
                     </div>
@@ -416,7 +416,7 @@ export default function App() {
                     <h4>{activePalItem.comp.name}</h4>
                     <p>{activePalItem.comp.summary}</p>
                     <div className="spot-prev-specs">
-                      {fullSpecs(activePalItem.comp).slice(0, 3).map(([k, v], idx) => (
+                      {fullSpecs(activePalItem.comp).slice(0, 3).map(([k, v]: any, idx: number) => (
                         <div key={idx}><span>{k}</span><b>{v}</b></div>
                       ))}
                     </div>
