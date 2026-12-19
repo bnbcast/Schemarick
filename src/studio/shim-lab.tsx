@@ -7,6 +7,7 @@ import {
   DotStarStripShim, gpsDistanceMeters, IrRemoteShim, PreferencesNvsShim, ads1115VoltsToRaw
 } from './library-builtins.ts';
 import { RunningAverage, DebounceButtonShim } from './library-shims.ts';
+import { NeoPixelStrip, Max7219Matrix, escPwmToThrottle, differentialDriveMix, RfidCardEmulator, VirtualSdFs, soilMoistureToAdc, gasPpmToVoltage, solenoidStrokePosition, RPI_40PIN_GPIO_MAP } from './robotics-sensors.ts';
 
 export function ShimLab() {
   const [out, setOut] = useState<Record<string, string>>({});
@@ -62,6 +63,46 @@ export function ShimLab() {
     {
       id: 'debounce', label: 'Button debounce', hint: 'DebounceButtonShim',
       run: () => { const d = new DebounceButtonShim(20); let roses = 0; ([[true, 0], [false, 5], [true, 12], [true, 25], [true, 40]] as Array<[boolean, number]>).forEach(([p, t]) => { d.update(p, t); if (d.rose()) roses++; }); return 'stable=' + (d.read() ? 'down' : 'up') + ' · rose edges=' + roses; }
+    },
+    {
+      id: 'neopixel', label: 'NeoPixel strip', hint: 'NeoPixelStrip',
+      run: () => { const s = new NeoPixelStrip(8); s.setPixel(0, 255, 0, 0); s.setPixel(1, 0, 255, 0); const p = s.getPixel(1); return 'px1 = rgb(' + p.join(',') + ') of 8'; }
+    },
+    {
+      id: 'max7219', label: 'MAX7219 matrix', hint: 'Max7219Matrix',
+      run: () => { const m = new Max7219Matrix(2); m.setRow(0, 3, 0b10110010); return 'row3 = 0x' + m.getRow(0, 3).toString(16).toUpperCase(); }
+    },
+    {
+      id: 'esc', label: 'ESC PWM throttle', hint: 'escPwmToThrottle',
+      run: () => { const r = escPwmToThrottle(1600); return Math.round(r.throttle01 * 100) + '% → ' + Math.round(r.rpm) + ' rpm'; }
+    },
+    {
+      id: 'drivetrain', label: 'Differential drive', hint: 'differentialDriveMix',
+      run: () => { const m = differentialDriveMix(0.6, 0.3); return 'left ' + m.left.toFixed(2) + ' · right ' + m.right.toFixed(2); }
+    },
+    {
+      id: 'rfid', label: 'RFID tap', hint: 'RfidCardEmulator',
+      run: () => { const r = new RfidCardEmulator(); r.tap('04A2B3C4'); const uid = r.readUid(); r.remove(); return 'uid ' + uid + ' → after remove ' + r.readUid(); }
+    },
+    {
+      id: 'sd', label: 'Virtual SD card', hint: 'VirtualSdFs',
+      run: () => { const fs = new VirtualSdFs(); fs.write('/data.csv', 't,v\n0,5'); const n = fs.read('/data.csv')?.length || 0; return fs.list().length + ' file · ' + n + ' bytes'; }
+    },
+    {
+      id: 'soil', label: 'Soil moisture', hint: 'soilMoistureToAdc',
+      run: () => '40% → ADC ' + soilMoistureToAdc(40) + ' (10-bit)'
+    },
+    {
+      id: 'gas', label: 'Gas sensor', hint: 'gasPpmToVoltage',
+      run: () => '300 ppm → ' + gasPpmToVoltage(300).toFixed(2) + ' V'
+    },
+    {
+      id: 'solenoid', label: 'Solenoid stroke', hint: 'solenoidStrokePosition',
+      run: () => '50% coil, energized → ' + solenoidStrokePosition(0.5, true).toFixed(2)
+    },
+    {
+      id: 'rpi', label: 'RPi GPIO map', hint: 'RPI_40PIN_GPIO_MAP',
+      run: () => 'pin 3 = ' + (RPI_40PIN_GPIO_MAP[3] ?? 'n/a') + ' · pin 40 = ' + (RPI_40PIN_GPIO_MAP[40] ?? 'n/a')
     }
   ];
 
