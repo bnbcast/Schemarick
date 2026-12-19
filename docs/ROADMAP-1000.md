@@ -115,9 +115,9 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 
 ## PCB Layout & Physical Footprints (50)
 
-- [ ] **0101.** Real millimeter-accurate board outline editor
-- [ ] **0102.** Custom polygon/rounded/circular/slot board shapes
-- [ ] **0103.** Internal board cutouts and milling slots
+- [x] **0101.** Real millimeter-accurate board outline editor
+- [x] **0102.** Custom polygon/rounded/circular/slot board shapes
+- [x] **0103.** Internal board cutouts and milling slots
 - [x] **0104.** Panelization helper with V-score and mouse-bite tabs
 - [x] **0105.** Exact physical SMD footprints (0201, 0402, 0603, 0805, 1206)
 - [x] **0106.** SOIC, SSOP, TSSOP, MSOP, QFP, LQFP, QFN, BGA footprints
@@ -133,22 +133,22 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0116.** Manual trace drawing on Bottom Copper (B.Cu)
 - [ ] **0117.** 4-layer and 6-layer inner plane support (In1.Cu, In2.Cu)
 - [ ] **0118.** Via placement tool (through-hole, blind, buried)
-- [ ] **0119.** Via stitching along ground planes and board edges
+- [x] **0119.** Via stitching along ground planes and board edges
 - [ ] **0120.** Push-and-shove interactive trace router
 - [ ] **0121.** Walk-around obstacle avoidance while routing
-- [ ] **0122.** Automatic 45° mitered bends and smooth rounded arcs
-- [ ] **0123.** Teardrop pad-to-trace transitions for mechanical strength
+- [x] **0122.** Automatic 45° mitered bends and smooth rounded arcs
+- [x] **0123.** Teardrop pad-to-trace transitions for mechanical strength
 - [ ] **0124.** Differential pair interactive routing with phase tuning
-- [ ] **0125.** Serpentine length-matching meander tool for high-speed buses
+- [x] **0125.** Serpentine length-matching meander tool for high-speed buses
 - [x] **0126.** Trace width presets per net class (signal, power, USB, HV)
 - [x] **0127.** Current-capacity calculator linked directly to trace width
 - [ ] **0128.** Copper ground pour polygon editor (Top & Bottom GND)
-- [ ] **0129.** Thermal relief spoke connections on ground pour pads
+- [x] **0129.** Thermal relief spoke connections on ground pour pads
 - [ ] **0130.** Solid vs hatched copper pour patterns
 - [ ] **0131.** Copper pour keep-out zone tool (antennas, high voltage)
 - [ ] **0132.** Silkscreen keep-out / clipping over solder pads
 - [ ] **0133.** Custom logo/PNG/SVG graphic importer to silkscreen layer
-- [ ] **0134.** Auto-position silkscreen refdes outside pads
+- [x] **0134.** Auto-position silkscreen refdes outside pads
 - [ ] **0135.** Silkscreen font size, stroke weight, and orientation editor
 - [ ] **0136.** Real-time Design Rules Check (DRC) during dragging
 - [x] **0137.** DRC: trace-to-trace clearance violation markers
@@ -156,7 +156,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0139.** DRC: copper-to-board-edge clearance check
 - [x] **0140.** DRC: annular ring minimum width check
 - [x] **0141.** DRC: drill-to-drill and minimum hole diameter check
-- [ ] **0142.** DRC: unrouted ratsnest airwire count & zoom-to-net
+- [x] **0142.** DRC: unrouted ratsnest airwire count & zoom-to-net
 - [x] **0143.** DRC: acid-trap sharp-angle trace detection
 - [ ] **0144.** DRC: acute silkscreen overlap & dangling trace stub check
 - [ ] **0145.** Obstacle-avoiding A* / Lee maze autorouter
