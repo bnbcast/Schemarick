@@ -27,7 +27,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0016.** Color-coded connected rail highlight on hover
 - [x] **0017.** Ratsnest airwires toggle inside Breadboard view
 - [x] **0018.** Floating sticky note annotations on breadboard canvas
-- [ ] **0019.** Image background overlay for photo-tracing prototypes
+- [x] **0019.** Image background overlay for photo-tracing prototypes
 - [x] **0020.** Ruler/measurement tool in mm and mils
 - [x] **0021.** Multi-breadboard daisy-chaining power rails
 - [ ] **0022.** Alligator clip test leads rendering
@@ -69,7 +69,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0055.** Hierarchical net ports (Input / Output / Bidirectional)
 - [ ] **0056.** Hierarchical sub-sheets for multi-page schematics
 - [x] **0057.** Off-page connectors with automatic cross-sheet page numbers
-- [ ] **0058.** Manual wire bendpoints & segment dragging in Schematic
+- [x] **0058.** Manual wire bendpoints & segment dragging in Schematic
 - [x] **0059.** 45° and orthogonal wire drawing modes
 - [x] **0060.** Bus lines combining parallel signals (e.g., D[0..7])
 - [x] **0061.** Bus entry angled tap symbols
@@ -80,7 +80,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0066.** Reset & re-annotate schematic tool
 - [x] **0067.** Unit-per-symbol split for multi-unit ICs (op-amps, logic)
 - [x] **0068.** Alternate De Morgan symbol style for logic gates
-- [ ] **0069.** IEEE/ANSI vs IEC rectangular symbol standard toggle
+- [x] **0069.** IEEE/ANSI vs IEC rectangular symbol standard toggle
 - [x] **0070.** Light paper (printable) schematic theme toggle
 - [x] **0071.** Blueprint cyan/white schematic export theme
 - [x] **0072.** Customizable title block (title, author, rev, date, sheet)
@@ -96,7 +96,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0082.** Wire junction dot auto-add/remove on T-junctions
 - [x] **0083.** Manual junction dot placement/override
 - [x] **0084.** Schematic wire bridge/hop arc option for crossings
-- [ ] **0085.** Cross-probe click highlights component in Board & PCB
+- [x] **0085.** Cross-probe click highlights component in Board & PCB
 - [x] **0086.** Search/find component by refdes, value, or footprint
 - [x] **0087.** Find-and-replace component values across sheet
 - [x] **0088.** Bulk edit properties table (Spreadsheet view)
@@ -142,14 +142,14 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0125.** Serpentine length-matching meander tool for high-speed buses
 - [x] **0126.** Trace width presets per net class (signal, power, USB, HV)
 - [x] **0127.** Current-capacity calculator linked directly to trace width
-- [ ] **0128.** Copper ground pour polygon editor (Top & Bottom GND)
+- [x] **0128.** Copper ground pour polygon editor (Top & Bottom GND)
 - [x] **0129.** Thermal relief spoke connections on ground pour pads
 - [x] **0130.** Solid vs hatched copper pour patterns
 - [x] **0131.** Copper pour keep-out zone tool (antennas, high voltage)
-- [ ] **0132.** Silkscreen keep-out / clipping over solder pads
+- [x] **0132.** Silkscreen keep-out / clipping over solder pads
 - [ ] **0133.** Custom logo/PNG/SVG graphic importer to silkscreen layer
 - [x] **0134.** Auto-position silkscreen refdes outside pads
-- [ ] **0135.** Silkscreen font size, stroke weight, and orientation editor
+- [x] **0135.** Silkscreen font size, stroke weight, and orientation editor
 - [ ] **0136.** Real-time Design Rules Check (DRC) during dragging
 - [x] **0137.** DRC: trace-to-trace clearance violation markers
 - [x] **0138.** DRC: trace-to-pad and pad-to-pad clearance checks
@@ -278,7 +278,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0252.** Nonlinear diode Shockley equation solver (Newton-Raphson)
 - [x] **0253.** Nonlinear BJT Ebers-Moll model (NPN/PNP)
 - [x] **0254.** Nonlinear MOSFET Level-1/BSIM model (NMOS/PMOS)
-- [ ] **0255.** Op-amp gain-bandwidth, slew rate, and offset simulation
+- [x] **0255.** Op-amp gain-bandwidth, slew rate, and offset simulation
 - [x] **0256.** AC frequency sweep (Bode plot magnitude & phase)
 - [x] **0257.** DC sweep plotting Vout vs Vin curves
 - [x] **0258.** Parametric sweep (plot curves across 5 resistor values)
@@ -287,7 +287,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0261.** FFT spectrum analyzer view in oscilloscope
 - [ ] **0262.** Multi-channel 4-trace oscilloscope with trigger & cursors
 - [x] **0263.** Trigger modes (Auto, Normal, Single, Rising/Falling edge)
-- [ ] **0264.** Time/div and Volts/div knobs on oscilloscope
+- [x] **0264.** Time/div and Volts/div knobs on oscilloscope
 - [x] **0265.** Math channels (CH1 − CH2, CH1 × CH2 power)
 - [x] **0266.** XY Lissajous curve plotting mode
 - [ ] **0267.** Interactive 8/16-channel logic analyzer with protocol decoders
@@ -296,7 +296,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0270.** Live UART/Serial baud & framing decoder
 - [x] **0271.** Live OneWire / DHT timing decoder
 - [x] **0272.** Live PWM frequency & duty-cycle readout badge
-- [ ] **0273.** Live current-flow animated dots along wires (speed = mA)
+- [x] **0273.** Live current-flow animated dots along wires (speed = mA)
 - [ ] **0274.** Electron flow vs conventional current direction toggle
 - [x] **0275.** Per-component real-time power dissipation heatmap
 - [x] **0276.** Thermal smoke / scorch warning when wattage exceeded
