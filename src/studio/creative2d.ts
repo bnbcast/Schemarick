@@ -409,6 +409,11 @@ export interface Sketch2DContext {
   beginShape: () => void;
   vertex: (x: number, y: number) => void;
   endShape: (close?: boolean, fill?: string, stroke?: string) => void;
+  text: (str: string, x: number, y: number, fill?: string) => void;
+  textSize: (px: number) => void;
+  textWidth: (str: string) => number;
+  getPixel: (x: number, y: number) => Uint8ClampedArray;
+  setPixel: (x: number, y: number, cssColor: string) => void;
 }
 
 export interface Sketch2DHandle {
@@ -433,6 +438,7 @@ export function createSketch2D(
   let running = true;
   let disposed = false;
   let shapeVerts: Array<[number, number]> = [];
+  let fontSizePx = 14;
 
   const p: Sketch2DContext = {
     ctx,
@@ -551,6 +557,24 @@ export function createSketch2D(
       if (fill) { ctx.fillStyle = fill; ctx.fill(); }
       if (stroke) { ctx.strokeStyle = stroke; ctx.stroke(); }
       shapeVerts = [];
+    },
+    text: (str: string, x: number, y: number, fill = '#e2e8f0') => {
+      ctx.font = `${fontSizePx}px system-ui, sans-serif`;
+      ctx.fillStyle = fill;
+      ctx.fillText(str, x, y);
+    },
+    textSize: (px: number) => {
+      fontSizePx = Math.max(1, px);
+      ctx.font = `${fontSizePx}px system-ui, sans-serif`;
+    },
+    textWidth: (str: string) => {
+      ctx.font = `${fontSizePx}px system-ui, sans-serif`;
+      return ctx.measureText(str).width;
+    },
+    getPixel: (x: number, y: number) => ctx.getImageData(Math.round(x), Math.round(y), 1, 1).data,
+    setPixel: (x: number, y: number, cssColor: string) => {
+      ctx.fillStyle = cssColor;
+      ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
     }
   };
 

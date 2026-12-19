@@ -561,7 +561,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0520.** `blendMode()` (BLEND, ADD, MULTIPLY, SCREEN, DIFFERENCE)
 - [x] **0521.** `pixelDensity()` HiDPI / Retina crisp rendering
 - [ ] **0522.** `loadPixels()`, `pixels[]`, and `updatePixels()` buffer manipulation
-- [ ] **0523.** `get(x, y)` and `set(x, y, c)` pixel read/write
+- [x] **0523.** `get(x, y)` and `set(x, y, c)` pixel read/write
 - [ ] **0524.** `filter()` (BLUR, GRAY, INVERT, THRESHOLD, POSTERIZE, ERODE)
 - [x] **0525.** `createGraphics(w, h)` off-screen drawing buffers
 - [x] **0526.** `clip()` / `noClip()` rectangular masking regions
@@ -574,7 +574,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0533.** `PVector` 2D/3D vector class (`add`, `sub`, `mult`, `normalize`, `dot`, `cross`)
 - [ ] **0534.** `PShape` reusable cached geometry objects
 - [ ] **0535.** SVG path importer into manipulatable `PShape`
-- [ ] **0536.** `text()`, `textSize()`, `textLeading()`, `textWidth()`
+- [x] **0536.** `text()`, `textSize()`, `textLeading()`, `textWidth()`
 - [ ] **0537.** `loadFont()` / Google Fonts integration inside sketches
 - [ ] **0538.** `textFont()` switching multiple fonts per frame
 - [ ] **0539.** `PImage` loading, resizing, masking, tinting & cropping
