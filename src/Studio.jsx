@@ -17,6 +17,7 @@ import { CameraHud } from './studio/StudioHud.tsx';
 import { StudioToolbar, TutorBanner } from './studio/StudioToolbar.tsx';
 import { exportSpiceNetlist, runErc } from './studio/schematic.ts';
 import { sanitizeFiles, encodeShareCode, decodeShareCode } from './studio/share.ts';
+import { MAX_PROJECTS, loadProjectsIndex, saveProjectsIndex as persistProjectsIndex, createProjectEntry, renameProjectEntry, removeProjectEntry } from './studio/projects.ts';
 import SchemPcbView from './studio/SchemPcbView.tsx';
 
 const BASE_NOSLASH = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
@@ -145,7 +146,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [toolMode, setToolMode] = useState('select'); // 'select' | 'pan' | 'hole'
   const [fileMenuOpen, setFileMenuOpen] = useState(false);
-  const PROJECTS_KEY = 'schemarick:projects:v1'; // Phase 1 local projects index (named saves, no server)
+  /* Local projects index helpers live in src/studio/projects.ts */
   const [projectsOpen, setProjectsOpen] = useState(false);
   const [projects, setProjects] = useState(() => loadProjectsIndex());
   const [projName, setProjName] = useState('');
@@ -873,25 +874,24 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   }
 
   /* ---------- Phase 1 local Projects panel (named saves in localStorage; no account/server) ---------- */
-  function loadProjectsIndex() { try { const v = JSON.parse(localStorage.getItem(PROJECTS_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
-  function saveProjectsIndex(list) { try { localStorage.setItem(PROJECTS_KEY, JSON.stringify(list)); return true; } catch (e) { onToast('Storage full — delete a saved project or export JSON.'); return false; } }
+  function saveProjectsIndex(list) { return persistProjectsIndex(list, () => onToast('Storage full — delete a saved project or export JSON.')); }
   function saveNamedProject(name) {
     const payload = serializeCircuit();
     const json = JSON.stringify(payload);
     if (json.length > 400000) { onToast('Circuit too large for a named save (>400 KB) — use Export JSON instead.'); return false; }
-    const nm = String(name || '').trim() || 'Untitled circuit';
+    const entry = createProjectEntry(name, payload.instances.length, json);
     const list = loadProjectsIndex();
-    list.unshift({ id: 'p' + Date.now().toString(36), name: nm.slice(0, 60), ts: Date.now(), count: payload.instances.length, json });
-    const trimmed = list.slice(0, 20);
+    list.unshift(entry);
+    const trimmed = list.slice(0, MAX_PROJECTS);
     if (!saveProjectsIndex(trimmed)) return false;
-    setProjects(trimmed); onToast('Saved “' + nm.slice(0, 60) + '” locally.'); return true;
+    setProjects(trimmed); onToast('Saved “' + entry.name + '” locally.'); return true;
   }
   function openProject(pr) { try { if (loadCircuitData(JSON.parse(pr.json), 'project “' + pr.name + '”')) { setProjectsOpen(false); onToast('Opened “' + pr.name + '”.'); } } catch (e) { onToast('Saved project is damaged.'); } }
-  function duplicateProject(pr) { const list = loadProjectsIndex(); list.unshift({ id: 'p' + Date.now().toString(36), name: (pr.name + ' copy').slice(0, 60), ts: Date.now(), count: pr.count, json: pr.json }); const tr = list.slice(0, 20); if (saveProjectsIndex(tr)) { setProjects(tr); onToast('Duplicated.'); } }
-  function renameProject(id, name) { const nm = String(name || '').trim(); if (!nm) return; const list = loadProjectsIndex().map((x) => x.id === id ? Object.assign({}, x, { name: nm.slice(0, 60) }) : x); if (saveProjectsIndex(list)) { setProjects(list); setProjRename(null); } }
+  function duplicateProject(pr) { const list = loadProjectsIndex(); list.unshift(createProjectEntry(pr.name + ' copy', pr.count, pr.json)); const tr = list.slice(0, MAX_PROJECTS); if (saveProjectsIndex(tr)) { setProjects(tr); onToast('Duplicated.'); } }
+  function renameProject(id, name) { const nm = String(name || '').trim(); if (!nm) return; const list = renameProjectEntry(loadProjectsIndex(), id, nm); if (saveProjectsIndex(list)) { setProjects(list); setProjRename(null); } }
   function deleteProject(pr) {
     if (projArmDelete !== pr.id) { setProjArmDelete(pr.id); setTimeout(() => setProjArmDelete(null), 3000); return; }
-    const list = loadProjectsIndex().filter((x) => x.id !== pr.id);
+    const list = removeProjectEntry(loadProjectsIndex(), pr.id);
     saveProjectsIndex(list); setProjects(list); setProjArmDelete(null); onToast('Deleted “' + pr.name + '”.');
   }
   function exportProject(pr) { download(pr.name.replace(/[^A-Za-z0-9-_]+/g, '-') + '.schemarick.json', pr.json, 'application/json'); }
