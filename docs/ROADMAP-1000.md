@@ -392,26 +392,26 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0360.** 3D FR-4 fiberglass core edge texture & ENIG gold sheen
 - [ ] **0361.** 3D soldermask roughness & copper trace relief heightmap
 - [x] **0362.** 3D exploded layer view (copper, core, mask, silk, parts)
-- [ ] **0363.** 3D clearance collision checker against enclosure STEP
+- [x] **0363.** 3D clearance collision checker against enclosure STEP
 - [x] **0364.** Component height limit check (max Z envelope)
-- [ ] **0365.** Screw mounting standoff & bolt preview
-- [ ] **0366.** Ambient occlusion & studio HDRI lighting presets
+- [x] **0365.** Screw mounting standoff & bolt preview
+- [x] **0366.** Ambient occlusion & studio HDRI lighting presets
 - [ ] **0367.** Raytraced-style screenshot export for project pages
 - [ ] **0368.** Turntable GIF/MP4 spinning PCB animation export
 - [ ] **0369.** VR/AR Quick Look (USDZ/GLB) preview on mobile
 - [x] **0370.** Cut-plane cross-section slider showing vias & inner layers
 - [x] **0371.** 3D heat-distribution overlay mapped from power dissipation
 - [ ] **0372.** Import custom enclosure `.stl`/`.obj` to test fit
-- [ ] **0373.** Drill-hole alignment overlay with imported enclosure
+- [x] **0373.** Drill-hole alignment overlay with imported enclosure
 - [ ] **0374.** Silkscreen legibility check at angled viewing distances
 - [ ] **0375.** Dynamic shadow casting from tall parts
 - [x] **0376.** Keyboard camera presets (1=top, 2=bottom, 3=front, 4=iso)
 - [ ] **0377.** Orthographic vs perspective 3D camera toggle
-- [ ] **0378.** Toggle 3D parts visibility (bare PCB inspection mode)
-- [ ] **0379.** Toggle translucent soldermask (X-ray copper view)
-- [ ] **0380.** Animate component placement drop-in assembly sequence
+- [x] **0378.** Toggle 3D parts visibility (bare PCB inspection mode)
+- [x] **0379.** Toggle translucent soldermask (X-ray copper view)
+- [x] **0380.** Animate component placement drop-in assembly sequence
 - [ ] **0381.** Show pin numbers on hover directly in 3D space
-- [ ] **0382.** Highlight active electrical net in 3D viewer
+- [x] **0382.** Highlight active electrical net in 3D viewer
 - [ ] **0383.** 3D breadboard mode with real raised jumper arches
 - [ ] **0384.** Wire-bending height control inside 3D breadboard view
 - [ ] **0385.** Realistic battery pack & alligator clip 3D rendering
@@ -427,9 +427,9 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0395.** Batch render 3D thumbnails for entire component catalog
 - [ ] **0396.** Compare two PCB revisions side-by-side in 3D
 - [ ] **0397.** Thermal camera false-color shader mode
-- [ ] **0398.** Show keep-out volumes as translucent red boxes
+- [x] **0398.** Show keep-out volumes as translucent red boxes
 - [ ] **0399.** Test-probe clicking in 3D to read live node voltage
-- [ ] **0400.** Auto-orient PCB toward north/top camera button
+- [x] **0400.** Auto-orient PCB toward north/top camera button
 
 ## Collaboration, Projects & Version Control (50)
 
