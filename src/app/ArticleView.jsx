@@ -1,7 +1,7 @@
 /* Component article/encyclopedia detail view. */
 import React, { useEffect, useMemo, useState } from 'react';
 import PinoutPoster from '../PinoutPoster.jsx';
-import { Icon, catMeta } from '../icons.jsx';
+import { Icon, catMeta } from '../icons.tsx';
 import { CATALOG, bySlug, norm } from '../catalog.ts';
 import { PIN_COLORS } from '../shared.ts';
 import { BASE_NOSLASH, reducedMotion } from './routing.ts';

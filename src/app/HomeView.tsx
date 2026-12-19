@@ -1,6 +1,6 @@
 /* Home view for Schemarick encyclopedia. */
 import { useMemo } from 'react';
-import { Icon, catMeta } from '../icons.jsx';
+import { Icon, catMeta } from '../icons.tsx';
 import { CATALOG, bySlug, COUNTS, TOP_SUBCATS_BY_CAT } from '../catalog.ts';
 import type { IndexedComponent } from '../catalog.ts';
 import { BASE_NOSLASH, go } from './routing.ts';

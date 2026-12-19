@@ -1,6 +1,6 @@
 /* Datasheet card and external lookup URL builders. */
 import { useState } from 'react';
-import { Icon } from '../icons.jsx';
+import { Icon } from '../icons.tsx';
 
 function cleanPartQuery(name: unknown): string {
   return String(name || '').replace(/[—–].*$/, '').replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim() || String(name || '');

@@ -1,7 +1,7 @@
 /* Interactive inline component mini-simulator on article pages. */
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { Icon } from '../icons.jsx';
+import { Icon } from '../icons.tsx';
 import { renderHardwareSvg } from '../hardware-art.js';
 import { fmtCtlValue } from '../shared.ts';
 import { loadStudio } from './lazy.ts';

@@ -1,6 +1,6 @@
 /* Runnable projects workbench view. */
 import { useMemo, useState } from 'react';
-import { Icon, catMeta } from '../icons.jsx';
+import { Icon, catMeta } from '../icons.tsx';
 import { bySlug, norm } from '../catalog.ts';
 import type { IndexedComponent } from '../catalog.ts';
 import { BASE_NOSLASH } from './routing.ts';

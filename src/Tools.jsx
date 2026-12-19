@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Icon } from './icons.jsx';
+import { Icon } from './icons.tsx';
 
 const BASE_NOSLASH = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 

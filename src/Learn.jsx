@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import './core/logic.js'; // must load before learn.js captures root.SchemarickLogic at module init
 import './core/learn.js';
 import { renderHardwareSvg } from './hardware-art.js';
-import { Icon, catMeta } from './icons.jsx';
+import { Icon, catMeta } from './icons.tsx';
 
 const BASE_NOSLASH = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 const LEARN = (typeof window !== 'undefined' && window.SCHEMARICK_LEARN) || null;

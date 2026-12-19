@@ -1,7 +1,7 @@
 import './core/logic.js';
 import './core/data.js';
 import React, { Suspense, lazy, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { Icon, BrandLogo, catMeta } from './icons.jsx';
+import { Icon, BrandLogo, catMeta } from './icons.tsx';
 import { CATALOG, bySlug, COUNTS, fullSpecs, norm, searchCatalog } from './catalog.ts';
 import { BASE_NOSLASH, go, parseLocation, parseHash } from './app/routing.ts';
 import { hlNodes } from './app/format.tsx';

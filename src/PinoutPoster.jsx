@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { HARDWARE_DEFS, renderHardwareInner, renderHardwareLayout, renderHardwareSvg, hardwareNativeSize } from './hardware-art.js';
-import { Icon } from './icons.jsx';
+import { Icon } from './icons.tsx';
 
 function chipTextOn(hex) {
   if (!hex || hex[0] !== '#') return '#fff';

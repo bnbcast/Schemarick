@@ -1,7 +1,7 @@
 /* Shared hardware art SVG cache and catalog card tiles. */
 import React, { useMemo } from 'react';
 import { renderHardwareSvg } from '../hardware-art.js';
-import { Icon, catMeta } from '../icons.jsx';
+import { Icon, catMeta } from '../icons.tsx';
 import { BASE_NOSLASH } from './routing.ts';
 import type { IndexedComponent } from '../catalog.ts';
 

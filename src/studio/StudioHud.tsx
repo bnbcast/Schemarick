@@ -1,6 +1,6 @@
 /* Extracted floating camera HUD and keyboard shortcuts popover for Studio. */
 import type { Dispatch, RefObject, SetStateAction } from 'react';
-import { Icon } from '../icons.jsx';
+import { Icon } from '../icons.tsx';
 
 export function StudioShortcutsPopover() {
   return (

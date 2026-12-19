@@ -1,6 +1,6 @@
 /* Explore/catalog browser view with virtualized rows and facets. */
 import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { Icon, catMeta } from '../icons.jsx';
+import { Icon, catMeta } from '../icons.tsx';
 import { CATALOG, CATALOG_CORE_SORTED, getCatalogAz, bySlug, COUNTS, fullSpecs, norm } from '../catalog.ts';
 import { BASE_NOSLASH, go } from './routing.ts';
 import { loadStudio } from './lazy.ts';

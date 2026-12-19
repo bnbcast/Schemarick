@@ -5,7 +5,7 @@ import './sketch.js';
 import './studio-sim.js';
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { hardwareNativeSize, pcbFillOf } from './hardware-art.js';
-import { Icon } from './icons.jsx';
+import { Icon } from './icons.tsx';
 import { CATALOG, bySlug, norm } from './catalog.ts';
 import { PIN_COLORS, esc, fmtCtlValue } from './shared.ts';
 import { CAT_ICON, CAT_SHORT, ROLE_RAIL, QUICK_SLUGS, CTX_QUICK_SLUGS, WIRE_SWATCHES, defaultPresetWireColor, SKETCH_TEMPLATES, CODE_BY_MODE } from './studio/constants.ts';

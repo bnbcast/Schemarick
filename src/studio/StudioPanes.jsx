@@ -1,6 +1,6 @@
 /* Extracted side-pane and palette tile components for Studio. */
 import React, { memo } from 'react';
-import { Icon } from '../icons.jsx';
+import { Icon } from '../icons.tsx';
 import { getPartThumb } from './svg-art.ts';
 
 /* Memoized drawer tile: the parts drawer re-renders on every Studio bump (slider commits, ticks

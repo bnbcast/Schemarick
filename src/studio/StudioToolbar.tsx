@@ -1,6 +1,6 @@
 /* Extracted top toolbar and guided tutor banner for Studio. */
 import type { Dispatch, RefObject, SetStateAction } from 'react';
-import { Icon } from '../icons.jsx';
+import { Icon } from '../icons.tsx';
 
 export interface StudioPresetSummary {
   id: string;

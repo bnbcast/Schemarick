@@ -1,8 +1,8 @@
-import React from 'react';
-
 /* Crisp 16x16 SF-Symbols-inspired vector icon system for Schemarick.
    Uniform 1.55px stroke weight, rounded caps & joins, zero unicode/emoji glyphs. */
-const PATHS = {
+import type { CSSProperties, ReactNode } from 'react';
+
+const PATHS: Record<string, ReactNode> = {
   home: <path d="M2.2 7.4 8 2.4l5.8 5M3.8 6.4v6.7c0 .5.4.9.9.9h2.2v-3.4h2.2V14h2.2c.5 0 .9-.4.9-.9V6.4" />,
   search: <><circle cx="7.2" cy="7.2" r="4.6" /><path d="m10.7 10.7 3.1 3.1" /></>,
   studio: <><path d="M1.8 9.2h2.4l1.6-4.4 2.4 6.6 1.8-4.4 1.4 2.2h2.8" /><circle cx="1.8" cy="9.2" r="1" fill="currentColor" stroke="none" /><circle cx="14.2" cy="9.2" r="1" fill="currentColor" stroke="none" /></>,
@@ -69,7 +69,15 @@ const PATHS = {
   gauge: <><path d="M2.6 11.4a5.8 5.8 0 1 1 10.8 0" /><path d="m8 9.6 2.8-3.4" /><circle cx="8" cy="9.8" r="1.1" fill="currentColor" stroke="none" /></>
 };
 
-export function Icon({ name, size = 15, className = '', style = /** @type {any} */ (undefined), strokeWidth = 1.55 }) {
+export interface IconProps {
+  name: string;
+  size?: number;
+  className?: string;
+  style?: CSSProperties;
+  strokeWidth?: number;
+}
+
+export function Icon({ name, size = 15, className = '', style, strokeWidth = 1.55 }: IconProps) {
   const glyph = PATHS[name] || PATHS.chip;
   return (
     <svg
@@ -90,7 +98,7 @@ export function Icon({ name, size = 15, className = '', style = /** @type {any} 
   );
 }
 
-export const CAT_META = {
+export const CAT_META: Record<string, { icon: string; color: string }> = {
   'Microcontrollers': { icon: 'mcu', color: '#0A84FF' },
   'Sensors': { icon: 'sensor', color: '#30D158' },
   'Actuators & Displays': { icon: 'actuator', color: '#BF5AF2' },
@@ -99,11 +107,11 @@ export const CAT_META = {
   'Phones & Computers': { icon: 'phone', color: '#64D2FF' }
 };
 
-export function catMeta(cat) {
+export function catMeta(cat: string): { icon: string; color: string } {
   return CAT_META[cat] || { icon: 'chip', color: '#8A8F98' };
 }
 
-export function BrandLogo({ size = 18 }) {
+export function BrandLogo({ size = 18 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 20 20" fill="none" aria-hidden="true" className="ic-svg">
       <path d="M2.2 11.5h2.9l2.1-5.8 3.2 8.8 2.4-6 1.8 3h3.2" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
