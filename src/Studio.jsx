@@ -24,7 +24,7 @@ import { VIEW_W, VIEW_H, K_MIN, K_MAX, WORLD_MIN_X, WORLD_MAX_X, WORLD_MIN_Y, WO
 import { cloneSnapshot, pushHistory, popUndo as popUndoSnap, popRedo as popRedoSnap } from './studio/history.ts';
 import { computeScopeWindow, computeCursorReadout, formatScopeCsv, parseZipStoredEntries, formatGitProjectText } from './studio/studio-wiring.ts';
 import { attachScopeCapture } from './studio/profile-store.ts';
-import { evaluateWatches, inspectMemoryArray, evaluateBreakpointCondition, formatLogpoint, HitCountTracker, TimeTravelBuffer } from './studio/debugger-core.ts';
+import { evaluateWatches, inspectMemoryArray, evaluateBreakpointCondition, formatLogpoint, HitCountTracker, TimeTravelBuffer, detectCircularIncludes, findMissingVolatileInIsr, detectPinConflicts, BOARD_PROFILES } from './studio/debugger-core.ts';
 import { buildZip, downloadBytes } from './studio/zip.ts';
 import SchemPcbView from './studio/SchemPcbView.tsx';
 
@@ -334,6 +334,20 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         for (const x of findIsrWarnings(code)) extra.push({ line: x.line, kind: 'warn', message: x.message });
         for (const x of findTypeMismatches(code)) extra.push({ line: x.line, kind: 'warn', message: x.message });
         for (const x of findUninitializedLocals(code)) extra.push({ line: x.line, kind: 'warn', message: 'Local "' + x.name + '" is used before it is assigned.' });
+        for (const cyc of detectCircularIncludes(projectFiles())) extra.push({ line: 0, kind: 'error', message: 'Circular #include: ' + cyc.join(' → ') });
+        for (const msg of findMissingVolatileInIsr(code)) extra.push({ line: 0, kind: 'warn', message: msg });
+        const boardId = (() => {
+          const ctrlInst = S.current.instances.find((i) => { const d = bySlug.get(i.slug); return d && d.sim && d.sim.behavior === 'controller'; });
+          const slug = ctrlInst ? ctrlInst.slug : '';
+          if (/esp32/.test(slug)) return 'esp32';
+          if (/esp8266|nodemcu/.test(slug)) return 'esp8266';
+          if (/pico|rp2040/.test(slug)) return 'rp2040';
+          if (/mega/.test(slug)) return 'mega';
+          if (/nano/.test(slug)) return 'nano';
+          if (/stm32|blue-?pill/.test(slug)) return 'stm32';
+          return 'uno';
+        })();
+        for (const msg of detectPinConflicts(code, boardId)) extra.push({ line: 0, kind: 'warn', message: BOARD_PROFILES[boardId].name + ': ' + msg });
         const seen = new Set();
         setLintIssues([...base, ...extra].filter((i) => {
           const k = (i.line || 0) + '|' + i.message;
