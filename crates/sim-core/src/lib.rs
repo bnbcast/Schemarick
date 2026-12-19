@@ -38,6 +38,7 @@ pub mod stl;
 pub mod svg_sanitize;
 pub mod thermal;
 pub mod tokenizer;
+pub mod typecheck;
 pub mod vm;
 pub mod zip;
 
