@@ -759,8 +759,8 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0706.** Active bracket pair scope guide vertical lines
 - [x] **0707.** Indent guides showing nested block depth
 - [x] **0708.** Code folding for functions, structs, comments & regions
-- [ ] **0709.** Minimap overview scrollbar with error/warning markers
-- [ ] **0710.** Sticky scroll pinning enclosing function header at top
+- [x] **0709.** Minimap overview scrollbar with error/warning markers
+- [x] **0710.** Sticky scroll pinning enclosing function header at top
 - [x] **0711.** Inline parameter hints & signature help popup
 - [x] **0712.** Hover documentation cards for every Arduino & Processing API
 - [x] **0713.** Go-to-definition (`F12`) & peek definition inline
@@ -772,7 +772,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0719.** Auto-formatter (`Shift+Alt+F`) for C++/Arduino/JS/GLSL
 - [x] **0720.** Format-on-save toggle
 - [x] **0721.** Inline git-style diff gutter showing unsaved edits
-- [ ] **0722.** Column/box selection mode (`Shift+Alt+Drag`)
+- [x] **0722.** Column/box selection mode (`Shift+Alt+Drag`)
 - [x] **0723.** Move line up/down (`Alt+Up/Down`) & duplicate line
 - [x] **0724.** Toggle line/block comment (`Ctrl+/`, `Shift+Alt+A`)
 - [x] **0725.** Jump to matching bracket (`Ctrl+Shift+\`)
@@ -892,7 +892,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0833.** CMake / Makefile export for advanced native builds
 - [x] **0834.** Custom library authoring wizard with unit-test scaffold
 - [x] **0835.** Syntax-checked Markdown documentation generator for libraries
-- [ ] **0836.** Community library quality badges (verified, tested, pure-JS/WASM)
+- [x] **0836.** Community library quality badges (verified, tested, pure-JS/WASM)
 - [x] **0837.** Auto-suggest `#include` quick-fix when typing unknown class
 - [x] **0838.** Unused `#include` detection & one-click removal
 - [x] **0839.** Flag deprecated library API calls with replacement hint
@@ -903,7 +903,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0844.** Filter libraries by protocol (I2C, SPI, UART, 1-Wire, BLE)
 - [x] **0845.** Save favorite libraries list in browser
 - [ ] **0846.** Import custom `.js` plugin shims for proprietary sensors
-- [ ] **0847.** Sandbox permission prompt for network/hardware libraries
+- [x] **0847.** Sandbox permission prompt for network/hardware libraries
 - [x] **0848.** Offline library documentation search (`Ctrl+Shift+L`)
 - [x] **0849.** Interactive pin-usage matrix showing which library owns each pin
 - [x] **0850.** Reset all libraries to clean default state action
