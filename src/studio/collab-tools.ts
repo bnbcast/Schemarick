@@ -1,6 +1,6 @@
 /* Project collaboration, comments, rubrics, undo tree, shortcuts & accessibility helpers (strict TS, zero deps). */
 
-export interface CanvasComment {
+interface CanvasComment {
   id: string;
   targetId: string;
   author: string;
@@ -36,7 +36,7 @@ export class CommentThreadStore {
   }
 }
 
-export interface RubricCriterion {
+interface RubricCriterion {
   id: string;
   label: string;
   maxPoints: number;
@@ -64,7 +64,7 @@ export class ProjectReadmeStore {
   }
 }
 
-export interface ProjectMetadata {
+interface ProjectMetadata {
   title: string;
   author: string;
   license: 'MIT' | 'CC-BY-4.0' | 'CC-BY-SA-4.0' | 'CERN-OHL' | 'Proprietary';
@@ -89,8 +89,8 @@ export function formatStorageQuota(usedBytes: number, quotaBytes: number): { use
   return { usedMb, quotaMb, percent };
 }
 
-export type ProjectRole = 'viewer' | 'commenter' | 'editor' | 'owner';
-export type ProjectAction = 'read' | 'comment' | 'edit' | 'manage_roles';
+type ProjectRole = 'viewer' | 'commenter' | 'editor' | 'owner';
+type ProjectAction = 'read' | 'comment' | 'edit' | 'manage_roles';
 
 const ROLE_RANK: Record<ProjectRole, number> = { viewer: 0, commenter: 1, editor: 2, owner: 3 };
 const ACTION_REQ: Record<ProjectAction, number> = { read: 0, comment: 1, edit: 2, manage_roles: 3 };
@@ -166,7 +166,7 @@ export class ShortcutRemapper {
   }
 }
 
-export interface WorkspaceLayout {
+interface WorkspaceLayout {
   name: string;
   showCode: boolean;
   showInspector: boolean;

@@ -3,7 +3,7 @@
 export const PROJECTS_KEY = 'schemarick:projects:v1';
 export const MAX_PROJECTS = 20;
 
-export interface SavedProject {
+interface SavedProject {
   id: string;
   name: string;
   ts: number;

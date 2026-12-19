@@ -1,6 +1,6 @@
 /* PCB 4/6-layer stackup, vias, diff pairs, keepouts, hatched pour, A* autorouter & layer visibility (strict TS, zero deps). */
 
-export type CopperLayerId = 'F.Cu' | 'In1.Cu' | 'In2.Cu' | 'In3.Cu' | 'In4.Cu' | 'B.Cu';
+type CopperLayerId = 'F.Cu' | 'In1.Cu' | 'In2.Cu' | 'In3.Cu' | 'In4.Cu' | 'B.Cu';
 
 export const STACKUP_LAYERS: Record<2 | 4 | 6, CopperLayerId[]> = {
   2: ['F.Cu', 'B.Cu'],
@@ -8,7 +8,7 @@ export const STACKUP_LAYERS: Record<2 | 4 | 6, CopperLayerId[]> = {
   6: ['F.Cu', 'In1.Cu', 'In2.Cu', 'In3.Cu', 'In4.Cu', 'B.Cu']
 };
 
-export interface ViaSpec {
+interface ViaSpec {
   x: number;
   y: number;
   type: 'through' | 'blind' | 'buried';
@@ -75,7 +75,7 @@ export function generateHatchedPourLines(
   return lines;
 }
 
-export interface KeepoutZone {
+interface KeepoutZone {
   id: string;
   x: number;
   y: number;
@@ -116,7 +116,7 @@ export function detectDanglingTraceStubs(
     .map(({ x, y }) => ({ x, y }));
 }
 
-export interface GridPoint {
+interface GridPoint {
   x: number;
   y: number;
 }
@@ -167,7 +167,7 @@ export function mazeRouteGridAStar(
   return null;
 }
 
-export type NetPriorityClass = 'clock' | 'diff' | 'power' | 'signal';
+type NetPriorityClass = 'clock' | 'diff' | 'power' | 'signal';
 
 const PRIORITY_RANK: Record<NetPriorityClass, number> = {
   clock: 0,

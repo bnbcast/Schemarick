@@ -16,7 +16,7 @@ export interface IndexedComponent extends ComponentDef {
   datasheets?: Array<{ label?: string; url?: string; verified?: string; kind?: string; status?: string }>;
 }
 
-export interface DatasheetLink {
+interface DatasheetLink {
   label: string;
   url: string;
   host: string;

@@ -30,7 +30,7 @@ export interface RectBox {
 export type PcbMaskColor = 'green' | 'black' | 'matte' | 'white' | 'red' | 'blue' | 'purple';
 export type PcbSurfaceFinish = 'hasl' | 'enig' | 'osp';
 
-export interface PcbLayerOptions {
+interface PcbLayerOptions {
   showTop?: boolean;
   showBottom?: boolean;
   showSilk?: boolean;
@@ -64,7 +64,7 @@ export interface LogicFmtLike {
   fmtHenry: (h: number) => string;
 }
 
-export interface GerberBundle {
+interface GerberBundle {
   gerber: string;
   bottom: string;
   topMask: string;
@@ -80,7 +80,7 @@ export interface GerberBundle {
   npthCount: number;
 }
 
-export interface BomRow {
+interface BomRow {
   part: string;
   slug: string;
   value: string;
@@ -1328,7 +1328,7 @@ export function exportEtchMaskSvg(
 
 export type FabPresetId = 'jlcpcb' | 'oshpark' | 'pcbway' | 'aisler';
 
-export interface FabPreset {
+interface FabPreset {
   id: FabPresetId;
   label: string;
   mask: PcbMaskColor;

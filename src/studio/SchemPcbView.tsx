@@ -71,7 +71,7 @@ function saveLayout(key: string, pos: Record<string, PosEntry>): void {
 
 const MM_PER_PX = 2.54 / 18;
 
-export interface SchemPcbViewProps {
+interface SchemPcbViewProps {
   viewMode: 'schematic' | 'pcb';
   setViewMode: (mode: 'breadboard' | 'schematic' | 'pcb') => void;
   instances: CircuitInstance[];

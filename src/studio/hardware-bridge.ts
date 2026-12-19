@@ -1,7 +1,7 @@
 /* Browser hardware-bridge wrappers for interactive sketches & physical boards (strict TypeScript, zero deps).
    Gracefully degrades when APIs are unavailable (SSR / unsupported browsers). */
 
-export interface GamepadSnapshot {
+interface GamepadSnapshot {
   id: string;
   axes: number[];
   buttons: boolean[];
@@ -23,7 +23,7 @@ export function pollGamepads(): GamepadSnapshot[] {
   return out;
 }
 
-export interface ImuReading {
+interface ImuReading {
   alpha: number | null;
   beta: number | null;
   gamma: number | null;
@@ -43,7 +43,7 @@ export async function openWebcam(constraints: MediaTrackConstraints = { width: 6
   return navigator.mediaDevices.getUserMedia({ video: constraints, audio: false });
 }
 
-export interface AudioMeterHandle {
+interface AudioMeterHandle {
   getAmplitude: () => number;
   getSpectrum: () => Uint8Array;
   dispose: () => void;
@@ -83,7 +83,7 @@ export async function openAudioInput(fftSize = 256): Promise<AudioMeterHandle | 
   };
 }
 
-export interface WebSerialHandle {
+interface WebSerialHandle {
   write: (text: string) => Promise<void>;
   readLine: () => Promise<string | null>;
   close: () => Promise<void>;
@@ -136,14 +136,14 @@ export async function openWebSerial(baudRate = 9600): Promise<WebSerialHandle | 
   };
 }
 
-export interface MidiMessage {
+interface MidiMessage {
   status: number;
   data1: number;
   data2: number;
   raw: Uint8Array;
 }
 
-export interface WebMidiHandle {
+interface WebMidiHandle {
   inputs: string[];
   outputs: string[];
   send: (bytes: number[] | Uint8Array, outputIndex?: number) => void;
@@ -182,7 +182,7 @@ export async function openWebMidi(onMessage?: (msg: MidiMessage) => void): Promi
   };
 }
 
-export interface WebBleHandle {
+interface WebBleHandle {
   write: (text: string) => Promise<void>;
   disconnect: () => void;
 }
@@ -237,7 +237,7 @@ export function watchGeolocation(cb: (lat: number, lon: number, acc: number) => 
   return () => navigator.geolocation.clearWatch(id);
 }
 
-export interface TweakParam {
+interface TweakParam {
   name: string;
   min: number;
   max: number;
@@ -298,7 +298,7 @@ export async function getBatteryInfo(): Promise<{ level: number; charging: boole
   return { level: b.level, charging: b.charging };
 }
 
-export interface RecordedInputEvent {
+interface RecordedInputEvent {
   tMs: number;
   kind: 'move' | 'down' | 'up' | 'key';
   x?: number;

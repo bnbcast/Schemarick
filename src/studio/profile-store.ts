@@ -34,7 +34,7 @@ export interface BuildPhotoRecord {
   dataUrl: string;
 }
 
-export interface ProfileBadge {
+interface ProfileBadge {
   id: string;
   title: string;
   desc: string;

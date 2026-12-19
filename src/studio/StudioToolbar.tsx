@@ -3,12 +3,12 @@ import { useEffect, useRef } from 'react';
 import type { Dispatch, RefObject, SetStateAction } from 'react';
 import { Icon } from '../icons.tsx';
 
-export interface StudioPresetSummary {
+interface StudioPresetSummary {
   id: string;
   title: string;
 }
 
-export interface StudioToolbarProps {
+interface StudioToolbarProps {
   partsOpen: boolean;
   onToggleParts: () => void;
   presetId: string | null;
@@ -208,7 +208,7 @@ export function StudioToolbar({
   );
 }
 
-export interface TutorBannerProps {
+interface TutorBannerProps {
   tc: { title: string; blurb: string; steps?: string[] };
   tutorStep: number;
   stepDone: boolean;

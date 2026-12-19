@@ -39,7 +39,7 @@ export class TrigramSearchIndex {
   }
 }
 
-export interface BBox2D {
+interface BBox2D {
   id: string;
   minX: number;
   minY: number;
@@ -150,7 +150,7 @@ export class CrashSafeAutosave<T> {
   }
 }
 
-export interface TelemetrySnapshot {
+interface TelemetrySnapshot {
   fps: number;
   tickMs: number;
   wasmHeapMb: number;

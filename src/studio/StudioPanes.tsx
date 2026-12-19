@@ -7,7 +7,7 @@ import { computeLogBodeSweep, decodeLogicFrames, formatFreq } from './studio-wir
 import type { ScopeYScale } from './studio-wiring.ts';
 import type { ComponentDef } from '../types/schemarick.d.ts';
 
-export interface PartTileProps {
+interface PartTileProps {
   c: ComponentDef;
   onAdd: (c: ComponentDef) => void;
   showPins?: boolean;
@@ -26,7 +26,7 @@ export const PartTile = memo(function PartTile({ c, onAdd, showPins }: PartTileP
   );
 });
 
-export interface SerialPaneProps {
+interface SerialPaneProps {
   autoscroll: boolean;
   onToggleAutoscroll: (v: boolean) => void;
   serialRef: RefObject<HTMLPreElement>;
@@ -62,7 +62,7 @@ export function SerialPane({
   );
 }
 
-export interface PlotPaneProps {
+interface PlotPaneProps {
   plotPaused: boolean;
   onTogglePause: () => void;
   onClear: () => void;

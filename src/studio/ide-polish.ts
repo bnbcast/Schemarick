@@ -57,7 +57,7 @@ export class ZenModeState {
   }
 }
 
-export interface DiagnosticSquiggle {
+interface DiagnosticSquiggle {
   line: number;
   startCol: number;
   endCol: number;

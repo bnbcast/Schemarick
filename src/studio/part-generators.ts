@@ -1,6 +1,6 @@
 /* Parametric part generators, SVG/JSON validators, unit conversion & sub-circuit snippets (strict TS, zero deps). */
 
-export interface CircuitValidationResult {
+interface CircuitValidationResult {
   valid: boolean;
   errors: string[];
 }
@@ -37,7 +37,7 @@ export function buildEmbedIframeHtml(url: string, opts?: { width?: number | stri
   return `<iframe src="${safeUrl}" width="${w}" height="${h}" title="${title}" loading="lazy" style="border:1px solid #334155;border-radius:8px;background:#0f172a"></iframe>`;
 }
 
-export interface SvgValidationReport {
+interface SvgValidationReport {
   valid: boolean;
   hasViewBox: boolean;
   units: string | null;
@@ -62,7 +62,7 @@ export function validateCustomSvg(svgMarkup: string): SvgValidationReport {
   return { valid: hasSvgTag && hasViewBox, hasViewBox, units, layers, warnings };
 }
 
-export type LengthUnit = 'px' | 'mm' | 'mil' | 'in';
+type LengthUnit = 'px' | 'mm' | 'mil' | 'in';
 
 /** Convert lengths accurately between `px` (96 DPI), `mm`, `mil`, and `in`. */
 export function convertLength(value: number, from: LengthUnit, to: LengthUnit, pxPerIn = 96): number {
@@ -76,7 +76,7 @@ export function convertLength(value: number, from: LengthUnit, to: LengthUnit, p
   return Math.round((mm / toMm[to]) * 10000) / 10000;
 }
 
-export interface GeneratedPartSpec {
+interface GeneratedPartSpec {
   name: string;
   package: string;
   pitchMm: number;
@@ -187,7 +187,7 @@ export function computeCourtyardRect(
   };
 }
 
-export interface SubcircuitSnippet {
+interface SubcircuitSnippet {
   id: string;
   name: string;
   description: string;

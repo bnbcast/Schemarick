@@ -70,7 +70,7 @@ const PATHS: Record<string, ReactNode> = {
   user: <><circle cx="8" cy="5.4" r="2.7" /><path d="M2.8 13.4c.7-2.6 2.7-4 5.2-4s4.5 1.4 5.2 4" /></>
 };
 
-export interface IconProps {
+interface IconProps {
   name: string;
   size?: number;
   className?: string;

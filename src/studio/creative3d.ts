@@ -1,10 +1,10 @@
 /* Processing-inspired 3D math, camera, projection & mesh builders (strict TypeScript, zero deps).
    Produces indexed triangle meshes ready for WebGL or `.obj`/`.stl` export. */
 
-export type Vec3 = [number, number, number];
-export type Mat4 = Float32Array;
+type Vec3 = [number, number, number];
+type Mat4 = Float32Array;
 
-export interface Mesh3D {
+interface Mesh3D {
   positions: Float32Array;
   normals: Float32Array;
   indices: Uint32Array;
@@ -460,7 +460,7 @@ export class Quat {
   }
 }
 
-export type ToneMapMode = 'linear' | 'reinhard' | 'aces';
+type ToneMapMode = 'linear' | 'reinhard' | 'aces';
 
 /** Apply scalar HDR tone-mapping (`linear`, `reinhard`, or ACES Filmic). */
 export function toneMap(x: number, mode: ToneMapMode = 'aces'): number {

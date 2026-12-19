@@ -1,6 +1,6 @@
 /* Canvas sticky notes, keypad matrix, SPICE subcircuits & library docs/scaffold (strict TS, zero deps). */
 
-export interface StickyNote {
+interface StickyNote {
   id: string;
   x: number;
   y: number;

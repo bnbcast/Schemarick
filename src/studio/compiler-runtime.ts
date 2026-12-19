@@ -17,7 +17,7 @@ export class DebugStepController {
   }
 }
 
-export interface CallStackFrame {
+interface CallStackFrame {
   fn: string;
   line: number;
 }

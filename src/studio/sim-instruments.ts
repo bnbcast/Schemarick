@@ -89,7 +89,7 @@ export function quantizeAdcSample(voltageV: number, vRefV = 5.0, bits = 10): { c
   };
 }
 
-export type WaveformType = 'sine' | 'square' | 'tri' | 'saw';
+type WaveformType = 'sine' | 'square' | 'tri' | 'saw';
 
 /** Sample a bench function generator waveform at time `tSec`. */
 export function sampleFunctionGenerator(

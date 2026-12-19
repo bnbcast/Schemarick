@@ -31,7 +31,7 @@ export function findAllOccurrences(source: string, needle: string): number[] {
   return hits;
 }
 
-export interface DiffGutterMark {
+interface DiffGutterMark {
   line: number;
   kind: 'added' | 'modified' | 'deleted';
 }
@@ -50,7 +50,7 @@ export function computeLineDiffGutter(savedText: string, currentText: string): D
   return marks;
 }
 
-export interface EditorTypographySettings {
+interface EditorTypographySettings {
   fontFamily: string;
   fontSizePx: number;
   lineHeight: number;
@@ -138,7 +138,7 @@ export function suggestQuickFixes(diagnostic: string): string[] {
   return fixes;
 }
 
-export interface PinSnapshotRow {
+interface PinSnapshotRow {
   pin: string;
   mode: string;
   voltageV: number | null;

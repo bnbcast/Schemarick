@@ -1,6 +1,6 @@
 /* Logic-protocol decoders and peripheral hardware models (strict TypeScript, zero deps). */
 
-export interface I2cEvent {
+interface I2cEvent {
   type: 'START' | 'ADDR' | 'DATA' | 'STOP';
   address?: number;
   rw?: 'W' | 'R';

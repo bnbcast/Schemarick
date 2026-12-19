@@ -97,7 +97,7 @@ export class TimeTravelBuffer<T> {
   current(): T | null { return this.cursor >= 0 ? this.frames[this.cursor] : null; }
 }
 
-export interface AssertResult {
+interface AssertResult {
   pass: boolean;
   label: string;
   message: string;
@@ -143,7 +143,7 @@ export function detectCircularIncludes(files: Record<string, string>): string[][
   return cycles;
 }
 
-export interface BoardProfile {
+interface BoardProfile {
   id: 'uno' | 'nano' | 'mega' | 'esp32' | 'esp8266' | 'rp2040' | 'stm32';
   name: string;
   clockMhz: number;

@@ -237,6 +237,11 @@ svg.cam-moving .comp-body{filter:none!important} /* SVG filters re-rasterize eve
 .sk-qp-item.on{background:#0A84FF;color:#fff}
 .sk-qp-hint{opacity:.6;font-size:10.5px}
 .sk-qp-empty{padding:6px 8px;font-size:11.5px;opacity:.6}
+.sk-breadcrumb{display:flex;align-items:center;gap:2px;padding:2px 8px;font-size:10.5px;color:var(--text-3,#8E8E93);border-bottom:1px solid var(--border,rgba(128,128,128,.18));flex:none;overflow:hidden;white-space:nowrap}
+.sk-breadcrumb .on{color:var(--text-1,#E6EDF3);font-weight:600}
+.sk-breadcrumb-pos{margin-left:auto;opacity:.7}
+.sk-err-explain{font-size:11px;line-height:1.4;color:var(--text-2,#8E8E93);padding:4px 8px 6px;background:rgba(255,159,10,.06);border-radius:0 0 8px 8px}
+.term-status-mem{opacity:.75}
 .helper-panel{flex:none;border-bottom:1px solid var(--border,rgba(128,128,128,.25));background:rgba(10,132,255,.06);padding:5px 8px 6px;font-size:11.5px}
 .helper-head{display:flex;align-items:center;gap:8px;padding:1px 0 5px}
 .helper-title{font-weight:800;color:#7DC4FF}

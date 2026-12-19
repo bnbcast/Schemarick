@@ -1,9 +1,9 @@
 /* Starter examples catalog, filtering, search, recents & favorites (strict TypeScript, zero deps). */
 
-export type ExampleCategory = 'Basics' | 'Analog' | 'Comm' | 'Display' | 'Motion';
-export type ExampleDifficulty = 'beginner' | 'intermediate' | 'advanced';
+type ExampleCategory = 'Basics' | 'Analog' | 'Comm' | 'Display' | 'Motion';
+type ExampleDifficulty = 'beginner' | 'intermediate' | 'advanced';
 
-export interface StarterExample {
+interface StarterExample {
   id: string;
   title: string;
   category: ExampleCategory;
@@ -135,7 +135,7 @@ export function remixExample(example: StarterExample): StarterExample {
   };
 }
 
-export interface LearningPath {
+interface LearningPath {
   id: string;
   title: string;
   exampleIds: string[];

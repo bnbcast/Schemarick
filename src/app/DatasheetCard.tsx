@@ -15,7 +15,7 @@ export function pdfSearchUrl(name: unknown): string {
   return 'https://www.google.com/search?q=' + encodeURIComponent(cleanPartQuery(name) + ' datasheet filetype:pdf');
 }
 
-export interface DatasheetCardProps {
+interface DatasheetCardProps {
   ds?: { url?: string; label?: string; verified?: string } | null;
   status: string;
   name: string;

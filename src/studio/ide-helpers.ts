@@ -1,6 +1,6 @@
 /* IDE, accessibility & export helper utilities (strict TypeScript, zero deps). */
 
-export type ColorBlindMode = 'deuteranopia' | 'protanopia' | 'tritanopia';
+type ColorBlindMode = 'deuteranopia' | 'protanopia' | 'tritanopia';
 
 /** Approximate sRGB color-blindness simulation for `[r, g, b]` in `0..255`. */
 export function simulateColorBlind(r: number, g: number, b: number, mode: ColorBlindMode): [number, number, number] {
@@ -17,7 +17,7 @@ export function simulateColorBlind(r: number, g: number, b: number, mode: ColorB
   ];
 }
 
-export interface Histogram256 {
+interface Histogram256 {
   r: Uint32Array;
   g: Uint32Array;
   b: Uint32Array;
@@ -66,7 +66,7 @@ export function formatBraceCode(source: string, indentSize = 2): string {
   }).join('\n');
 }
 
-export interface EditorTheme {
+interface EditorTheme {
   id: 'dark-plus' | 'monokai' | 'dracula' | 'solarized' | 'light';
   bg: string;
   fg: string;
@@ -350,7 +350,7 @@ export function quickOpenFiles(fileNames: string[], query: string): string[] {
     .sort((a, b) => a.toLowerCase().indexOf(q) - b.toLowerCase().indexOf(q));
 }
 
-export interface FileDiagnostic {
+interface FileDiagnostic {
   file: string;
   line: number;
   severity: 'error' | 'warning';

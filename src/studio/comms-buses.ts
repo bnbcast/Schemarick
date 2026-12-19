@@ -46,7 +46,7 @@ export class BleGattRegistry {
   }
 }
 
-export interface CanBusFrame {
+interface CanBusFrame {
   id: number;
   extended?: boolean;
   data: number[];

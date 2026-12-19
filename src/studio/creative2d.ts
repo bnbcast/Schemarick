@@ -114,7 +114,7 @@ export function noise3D(x: number, y: number, z: number): number {
   return lerp(n0, n1, uz);
 }
 
-export type PaletteMode = 'analogous' | 'triadic' | 'complementary';
+type PaletteMode = 'analogous' | 'triadic' | 'complementary';
 
 /** Generate harmonious HSL CSS color palettes around a base hue in degrees. */
 export function generatePalette(baseHue: number, mode: PaletteMode = 'analogous', sat = 72, light = 58): string[] {
@@ -562,7 +562,7 @@ export class PImage {
   }
 }
 
-export interface Sketch2DContext {
+interface Sketch2DContext {
   ctx: CanvasRenderingContext2D;
   width: number;
   height: number;
@@ -640,7 +640,7 @@ export interface Sketch2DContext {
   drawGridHud: (stepPx?: number) => void;
 }
 
-export interface Sketch2DHandle {
+interface Sketch2DHandle {
   start: () => void;
   stop: () => void;
   redraw: () => void;

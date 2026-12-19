@@ -26,7 +26,7 @@ export class NetLabelRegistry {
   }
 }
 
-export interface HierarchicalPort {
+interface HierarchicalPort {
   name: string;
   direction: 'input' | 'output' | 'bidirectional';
   sheet: string;
@@ -102,7 +102,7 @@ export function pairDifferentialNets(netNames: string[]): Array<{ base: string; 
   return pairs;
 }
 
-export interface NetTieSpec {
+interface NetTieSpec {
   id: string;
   netA: string;
   netB: string;

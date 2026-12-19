@@ -5,7 +5,7 @@ import { Icon, catMeta } from '../icons.tsx';
 import { BASE_NOSLASH } from './routing.ts';
 import type { IndexedComponent } from '../catalog.ts';
 
-export interface SvgArtOptions {
+interface SvgArtOptions {
   width?: number;
   height?: number;
   pad?: number;

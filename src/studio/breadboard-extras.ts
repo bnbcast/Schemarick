@@ -1,6 +1,6 @@
 /* Stripboard/perfboard generators, ribbon/twisted-pair geometry, locking, grouping & LED palette (strict TS, zero deps). */
 
-export interface CopperStrip {
+interface CopperStrip {
   row: number;
   xStartMm: number;
   xEndMm: number;

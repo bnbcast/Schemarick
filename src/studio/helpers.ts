@@ -126,7 +126,7 @@ export function hashStr(s: unknown, h: number): number {
   return x;
 }
 
-export interface StudioLayerRefs {
+interface StudioLayerRefs {
   comps: Element | null;
   wires: Element | null;
   wiresHit: Element | null;

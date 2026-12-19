@@ -1,7 +1,7 @@
 /* Pure lint diagnostic explanations & one-click source fixes for the Studio Code IDE. */
 import type { LintIssue } from '../types/schemarick.d.ts';
 
-export interface IssueExplanation {
+interface IssueExplanation {
   text: string;
   fixLabel?: string;
 }
@@ -68,7 +68,7 @@ export function explainIssue(iss: LintIssue): IssueExplanation {
   return { text: m };
 }
 
-export interface FixResult {
+interface FixResult {
   code: string;
   toast: string;
 }

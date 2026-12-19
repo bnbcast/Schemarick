@@ -19,7 +19,7 @@ import { exportSpiceNetlist, runErc } from './studio/schematic.ts';
 import { sanitizeFiles, sanitizeParams, encodeShareCode, decodeShareCode } from './studio/share.ts';
 import { MAX_PROJECTS, loadProjectsIndex, saveProjectsIndex as persistProjectsIndex, createProjectEntry, renameProjectEntry, removeProjectEntry } from './studio/projects.ts';
 import { explainIssue, computeLintFix } from './studio/lint-helper.ts';
-import { moveLine, toggleLineComment, findMatchingBracket, quickOpenFiles, extractSymbolOutline } from './studio/ide-helpers.ts';
+import { moveLine, toggleLineComment, findMatchingBracket, quickOpenFiles, extractSymbolOutline, findMissingReturns, findUnreachableCode, findIsrWarnings, findTypeMismatches, findUninitializedLocals, formatBraceCode, autoClosePair, getBreadcrumbPath, estimateSketchMemory, explainCompilerError } from './studio/ide-helpers.ts';
 import { VIEW_W, VIEW_H, K_MIN, K_MAX, WORLD_MIN_X, WORLD_MAX_X, WORLD_MIN_Y, WORLD_MAX_Y, clampCamera } from './studio/camera.ts';
 import { cloneSnapshot, pushHistory, popUndo as popUndoSnap, popRedo as popRedoSnap } from './studio/history.ts';
 import { computeScopeWindow, computeCursorReadout, formatScopeCsv, parseZipStoredEntries, formatGitProjectText } from './studio/studio-wiring.ts';
@@ -311,7 +311,24 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const activeName = S.current.activeFile || S.current.mainFile || 'main.ino';
     const isSketchSrc = /\.(ino|cpp|cc|cxx|c)$/i.test(activeName);
     if (!code || !isSketchSrc) { setLintIssues([]); return; }
-    const t = setTimeout(() => { try { setLintIssues(SK.lint(code)); } catch (e) { setLintIssues([]); } }, 700);
+    const t = setTimeout(() => {
+      try {
+        const base = SK.lint(code);
+        const extra = [];
+        for (const x of findMissingReturns(code)) extra.push({ line: x.line, kind: 'warn', message: 'Function "' + x.name + '" may not return a value on every path.' });
+        for (const ln of findUnreachableCode(code)) extra.push({ line: ln, kind: 'warn', message: 'Unreachable code after return/break.' });
+        for (const x of findIsrWarnings(code)) extra.push({ line: x.line, kind: 'warn', message: x.message });
+        for (const x of findTypeMismatches(code)) extra.push({ line: x.line, kind: 'warn', message: x.message });
+        for (const x of findUninitializedLocals(code)) extra.push({ line: x.line, kind: 'warn', message: 'Local "' + x.name + '" is used before it is assigned.' });
+        const seen = new Set();
+        setLintIssues([...base, ...extra].filter((i) => {
+          const k = (i.line || 0) + '|' + i.message;
+          if (seen.has(k)) return false;
+          seen.add(k);
+          return true;
+        }));
+      } catch (e) { setLintIssues([]); }
+    }, 700);
     return () => clearTimeout(t);
   }, [code]);
   const [serialDraft, setSerialDraft] = useState(''); // controlled serial send box: drafts survive tab switches
@@ -4103,6 +4120,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
 
 
   /* Quick-open / symbol-jump picker (Ctrl+P / Ctrl+Shift+O) */
+  const sketchMem = estimateSketchMemory(code);
   const qpItems = !qpOpen ? [] : qpMode === 'file'
     ? quickOpenFiles(Object.keys(projectFiles()), qpQ).map((name) => ({
         id: 'f:' + name, label: name,
@@ -4169,8 +4187,17 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         ))}
         <button type="button" className="sk-file-new" title="New project file — reference it with #include &quot;pins.h&quot;" onClick={() => { setNewFileName('pins.h'); setNewFileErr(''); setNewFileOpen(true); }}>+ File</button>
       </div>
+      <div className="sk-breadcrumb mono" aria-label="Editor location">
+        {getBreadcrumbPath(S.current.activeFile || 'main.ino', code, caret.ln).map((seg, i, arr) => (
+          <span key={i} className={i === arr.length - 1 ? 'on' : undefined}>{seg}{i < arr.length - 1 ? ' › ' : ''}</span>
+        ))}
+        <span className="sk-breadcrumb-pos">Ln {caret.ln}:{caret.col}</span>
+      </div>
       <div className={'sketch-err-slot' + (sketchErr || liveLintErr || sketchWarn ? '' : ' empty')} aria-live="polite">
-        {sketchErr ? <div className="warn-bar show" style={{ borderRadius: 8 }} role="alert"><Icon name="alert" size={14} /> {sketchErr}</div>
+        {sketchErr ? <>
+            <div className="warn-bar show" style={{ borderRadius: 8 }} role="alert"><Icon name="alert" size={14} /> {sketchErr}</div>
+            <div className="sk-err-explain">{explainCompilerError(sketchErr)}</div>
+          </>
           : liveLintErr ? <div className="warn-bar show" style={{ borderRadius: 8 }} role="alert"><Icon name="alert" size={14} /> {'Line ' + liveLintErr.line + ': ' + liveLintErr.message}</div>
           : sketchWarn ? <div className="warn-bar show stress" style={{ borderRadius: 8 }} role="status"><Icon name="alert" size={14} /> {sketchWarn}</div> : null}
       </div>
@@ -4333,6 +4360,12 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 }
                 return;
               }
+              if (e.altKey && e.shiftKey && !mod && e.key.toLowerCase() === 'f') { // Shift+Alt+F: format braces & indentation
+                e.preventDefault();
+                const formatted = formatBraceCode(v);
+                if (formatted !== v) commitCode(formatted, 0, 0);
+                return;
+              }
               if (mod && !e.altKey && e.key === '/') { // Ctrl+/: toggle line comment
                 e.preventDefault();
                 const sLn = v.slice(0, s).split('\n').length - 1;
@@ -4371,6 +4404,22 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 e.preventDefault();
                 const h = codeHistRef.current;
                 const nx = h.redo.pop(); if (nx) { h.undo.push({ v: S.current.code, s, e: en }); applyCodeHist(nx); }
+                return;
+              }
+              if (!mod && !e.altKey && (e.key === '(' || e.key === '[' || e.key === '{')) { // auto-close brackets; wrap a selection
+                e.preventDefault();
+                if (s !== en) { const ins = autoClosePair(e.key, v.slice(s, en)); commitCode(v.slice(0, s) + ins + v.slice(en), s + 1, en + 1); }
+                else { const ins = autoClosePair(e.key); commitCode(v.slice(0, s) + ins + v.slice(en), s + 1, s + 1); }
+                return;
+              }
+              if (!mod && !e.altKey && (e.key === '"' || e.key === "'") && s === en && !/[\w]/.test(v[s] || '') && !/[\w]/.test(v[s - 1] || '')) { // auto-close quotes
+                e.preventDefault();
+                commitCode(v.slice(0, s) + e.key + e.key + v.slice(en), s + 1, s + 1);
+                return;
+              }
+              if (!mod && !e.altKey && s === en && (e.key === ')' || e.key === ']' || e.key === '}' || e.key === '"' || e.key === "'") && v[s] === e.key) { // step over an auto-inserted closer
+                e.preventDefault();
+                t.setSelectionRange(s + 1, s + 1); updCaret(t);
                 return;
               }
               if (mod && e.key === 'Enter') { e.preventDefault(); openLibraryBrowser(); } // Ctrl/Cmd+Enter = browse ALL library sources (Run button still runs the sketch)
@@ -4436,6 +4485,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           <span className="term-status mono">
             <span className="term-status-file">{codeTitle}</span>
             <span>Ln {caret.ln}, Col {caret.col}</span>
+            <span className="term-status-mem" title={'Estimated Uno usage — Flash ' + sketchMem.flashBytes + ' / 32,256 B · SRAM ' + sketchMem.sramBytes + ' / 2,048 B'}>⚡ {sketchMem.flashPct}% · {sketchMem.sramPct}%</span>
             <button type="button" className="term-status-problems" onClick={() => setTermOpen(true)} title={lintIssues.length ? lintIssues.slice(0, 6).map((i) => (i.kind === 'error' ? 'Error' : 'Warning') + ' (line ' + i.line + '): ' + i.message).join('\n') + (lintIssues.length > 6 ? '\n… +' + (lintIssues.length - 6) + ' more in terminal' : '') : 'No problems — click to open terminal'}>{lintErrN} err · {lintWarnN} warn</button>
             <span className={'term-status-run' + (sketchRunning ? ' on' : '')}>{sketchRunning ? '● running' : '○ stopped'}</span>
           </span>

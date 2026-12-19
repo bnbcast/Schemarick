@@ -2,7 +2,7 @@
 export const BASE_URL: string = import.meta.env.BASE_URL || '/';
 export const BASE_NOSLASH: string = BASE_URL.replace(/\/$/, '');
 
-export interface ParsedRoute {
+interface ParsedRoute {
   parts: string[];
   params: Record<string, string>;
 }

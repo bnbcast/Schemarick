@@ -1,6 +1,6 @@
 /* Part vendor metadata, package variants, bins, IPC-7351 wizard, ratings & filters (strict TS, zero deps). */
 
-export interface PartVendorMeta {
+interface PartVendorMeta {
   manufacturer: string;
   mpn: string;
   sku?: string;
@@ -56,7 +56,7 @@ export function ipc7351SmdPadWizard(bodyLengthMm: number, bodyWidthMm: number, d
   return { padW, padH, pitchMm };
 }
 
-export interface PartElectricalRatings {
+interface PartElectricalRatings {
   maxV: number;
   maxI: number;
   maxW: number;

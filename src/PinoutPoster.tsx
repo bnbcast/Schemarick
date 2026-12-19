@@ -33,7 +33,7 @@ function nameSegs(p: any) {
   return out;
 }
 
-export interface PinoutPosterProps { c: any; fam: any; tipId: any; setTipId: (id: any) => void; photoInfo: any; baseNoslash: string; logic: any; }
+interface PinoutPosterProps { c: any; fam: any; tipId: any; setTipId: (id: any) => void; photoInfo: any; baseNoslash: string; logic: any; }
 
 export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseNoslash, logic: L }: PinoutPosterProps) {
   const [busFilter, setBusFilter] = useState('All');

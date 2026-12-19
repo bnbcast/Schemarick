@@ -25,7 +25,7 @@ export class OrbitCameraState {
   }
 }
 
-export interface LightSpec {
+interface LightSpec {
   type: 'ambient' | 'directional' | 'point' | 'spot';
   color: [number, number, number];
   intensity: number;
@@ -55,7 +55,7 @@ export function defaultThreePointLights(): LightSpec[] {
   ];
 }
 
-export interface MaterialSpec {
+interface MaterialSpec {
   kind: 'normal' | 'ambient' | 'specular' | 'emissive';
   color: [number, number, number];
   shininess?: number;
@@ -103,7 +103,7 @@ export function expandLSystem(axiom: string, rules: Record<string, string>, iter
   return current;
 }
 
-export interface VectorArrow {
+interface VectorArrow {
   origin: [number, number, number];
   tip: [number, number, number];
 }

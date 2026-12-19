@@ -78,7 +78,7 @@ export function checkReversePolarityRisk(hasSeriesDiode: boolean, hasPmosProtect
   return !hasSeriesDiode && !hasPmosProtection;
 }
 
-export type FaultKind = 'open' | 'short' | 'stuck-high' | 'stuck-low';
+type FaultKind = 'open' | 'short' | 'stuck-high' | 'stuck-low';
 
 /** Manage injected troubleshooting faults keyed by component or net ID. */
 export class FaultInjector {

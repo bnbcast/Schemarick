@@ -1,6 +1,6 @@
 /* Part connector specs, internal buses, tactile/relay footprints, QFN wizard & 3D link (strict TS, zero deps). */
 
-export interface ConnectorPinSpec {
+interface ConnectorPinSpec {
   id: string;
   gender: 'male' | 'female' | 'pad';
   mount: 'PTH' | 'SMD';
@@ -25,7 +25,7 @@ export class InternalBusMap {
   }
 }
 
-export interface PartDatasheetMeta {
+interface PartDatasheetMeta {
   url?: string;
   localFile?: string;
   revision?: string;
@@ -80,7 +80,7 @@ export function qfnPadWizard(bodySizeMm: number, pinsPerSide: number, pitchMm = 
   return pads;
 }
 
-export interface Part3dModelLink {
+interface Part3dModelLink {
   format: 'stl' | 'obj' | 'gltf';
   path: string;
   offsetMm: [number, number, number];

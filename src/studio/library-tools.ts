@@ -1,9 +1,9 @@
 /* Library index, unused-#include detector & PlatformIO / Arduino IDE / CMake exporters (strict TypeScript, zero deps). */
 
-export type BoardArch = 'avr' | 'esp32' | 'rp2040';
-export type BusProtocol = 'I2C' | 'SPI' | 'UART' | '1-Wire' | 'BLE' | 'GPIO';
+type BoardArch = 'avr' | 'esp32' | 'rp2040';
+type BusProtocol = 'I2C' | 'SPI' | 'UART' | '1-Wire' | 'BLE' | 'GPIO';
 
-export interface LibraryEntry {
+interface LibraryEntry {
   name: string;
   header: string;
   boards: BoardArch[];

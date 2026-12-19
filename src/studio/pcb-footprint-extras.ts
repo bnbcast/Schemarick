@@ -1,6 +1,6 @@
 /* Snap-to-pin, rubber-band wire, bridge hop arc, floating ERC, connector cutouts & Uno R3 shield header (strict TS, zero deps). */
 
-export interface NamedPinPt {
+interface NamedPinPt {
   id: string;
   x: number;
   y: number;
@@ -60,7 +60,7 @@ export function checkFloatingDigitalInputs(
     .map((p) => `Floating digital input "${p.id}" has no driver or pull-up/pull-down resistor.`);
 }
 
-export interface CutoutSpec {
+interface CutoutSpec {
   name: string;
   widthMm: number;
   heightMm: number;

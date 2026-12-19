@@ -1,6 +1,6 @@
 /* PCB footprint dimensions, net-class trace presets, IPC-2221 calculator & annular-ring DRC (strict TS, zero deps). */
 
-export interface SmdFootprint {
+interface SmdFootprint {
   name: string;
   padW: number;
   padH: number;
@@ -16,7 +16,7 @@ export const SMD_FOOTPRINTS: Record<'0201' | '0402' | '0603' | '0805' | '1206', 
   '1206': { name: '1206', padW: 1.15, padH: 1.80, pitchMm: 2.95 }
 };
 
-export interface PackageFootprint {
+interface PackageFootprint {
   name: string;
   pins: number;
   pitchMm: number;
@@ -35,7 +35,7 @@ export const POWER_FOOTPRINTS: Record<'TO-92' | 'TO-220' | 'TO-252' | 'TO-263' |
   'SOT-223': { name: 'SOT-223', pins: 4, pitchMm: 2.30, bodyW: 6.5, bodyH: 3.5, mount: 'SMD' }
 };
 
-export interface NetClassSpec {
+interface NetClassSpec {
   id: 'signal' | 'power' | 'usb' | 'hv';
   traceMm: number;
   clearanceMm: number;
@@ -89,7 +89,7 @@ export const IC_FOOTPRINTS: Record<
   'BGA-64': { name: 'BGA-64', pins: 64, pitchMm: 0.80, bodyW: 8.0, bodyH: 8.0, mount: 'SMD' }
 };
 
-export interface ModuleLandPattern {
+interface ModuleLandPattern {
   name: string;
   bodyW: number;
   bodyH: number;
@@ -123,7 +123,7 @@ export const RPI_PICO_LAND_PATTERN: ModuleLandPattern = {
   castellated: true
 };
 
-export interface PanelPlan {
+interface PanelPlan {
   panelW: number;
   panelH: number;
   cols: number;
@@ -167,7 +167,7 @@ export function planPanelLayout(
   return { panelW, panelH, cols: c, rows: r, totalBoards: c * r, mode, vScoreLinesMm: { x: xLines, y: yLines }, mouseBiteCentersMm: tabs };
 }
 
-export interface Point2D {
+interface Point2D {
   x: number;
   y: number;
 }

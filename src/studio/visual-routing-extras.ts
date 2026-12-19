@@ -1,6 +1,6 @@
 /* Photo overlay, wire bendpoints, symbol standard, cross-probe, silkscreen clip & scope scales (strict TS, zero deps). */
 
-export interface PhotoOverlayTransform {
+interface PhotoOverlayTransform {
   opacity: number;
   scale: number;
   offsetX: number;
@@ -76,7 +76,7 @@ export function clipSilkscreenFromPads<T extends { x: number; y: number }>(
   );
 }
 
-export interface SilkscreenTextStyle {
+interface SilkscreenTextStyle {
   fontSizeMm: number;
   strokeWeightMm: number;
   rotationDeg: 0 | 90 | 180 | 270;

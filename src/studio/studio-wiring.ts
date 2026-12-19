@@ -186,7 +186,7 @@ export function buildMarkerOverlaySvg(findings: AnnotatedFinding[]): string {
   return `<g data-layer="drc-erc-markers" pointer-events="none">${items.join('')}</g>`;
 }
 
-export interface Ipc2221Summary {
+interface Ipc2221Summary {
   currentA: number;
   minWidthMm: number;
   recommendedWidthMm: number;
@@ -227,7 +227,7 @@ export function computeIpc2221Summary(
   };
 }
 
-export interface LogBodeResult {
+interface LogBodeResult {
   fcHz: number;
   points: BodePoint[];
   minFreqHz: number;
@@ -265,7 +265,7 @@ export function computeLogBodeSweep(
 
 export type ScopeYScale = '3.3' | '5' | '12' | 'auto';
 
-export interface ScopeWindow {
+interface ScopeWindow {
   slice: number[];
   yMin: number;
   yMax: number;
@@ -410,7 +410,7 @@ export function formatScopeCsv(channels: Record<string, number[]>): string {
   return lines.join('\n') + '\n';
 }
 
-export interface LogicSummary {
+interface LogicSummary {
   edges: number[];
   protocolHint: string;
 }
@@ -519,7 +519,7 @@ export function buildCurrentFlowOverlaySvg(svgMarkup: string, electronFlow: bool
   return `<g data-layer="current-flow" data-mode="${electronFlow ? 'electron' : 'conventional'}" pointer-events="none"><defs>${marker}</defs>${overlays}</g>`;
 }
 
-export interface CursorReadout {
+interface CursorReadout {
   idxA: number;
   idxB: number;
   vA: number;
@@ -550,7 +550,7 @@ export function computeCursorReadout(
   };
 }
 
-export interface DecodedLogicReport {
+interface DecodedLogicReport {
   edges: number[];
   protocolHint: string;
   decodedBytes: string[];

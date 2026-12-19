@@ -1,6 +1,6 @@
 /* Breadboard geometry, curved jumper wire, alignment & sizing helpers (strict TypeScript, zero deps). */
 
-export interface WirePoint {
+interface WirePoint {
   x: number;
   y: number;
 }
@@ -50,7 +50,7 @@ export function stripedWireSvg(
   );
 }
 
-export type WireNetClass = 'signal' | 'power' | 'ground' | 'bus' | 'hv';
+type WireNetClass = 'signal' | 'power' | 'ground' | 'bus' | 'hv';
 
 /** Standard breadboard wire stroke width (px) per net class. */
 export const WIRE_THICKNESS_BY_CLASS: Record<WireNetClass, number> = {
@@ -65,7 +65,7 @@ export function wireThicknessForClass(cls: WireNetClass): number {
   return WIRE_THICKNESS_BY_CLASS[cls] ?? WIRE_THICKNESS_BY_CLASS.signal;
 }
 
-export interface BreadboardGridSpec {
+interface BreadboardGridSpec {
   rows: number;
   colsPerSide: number;
   pitchMm: number;
@@ -134,7 +134,7 @@ export function measureDistanceMmAndMils(
   };
 }
 
-export type AlignMode = 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom';
+type AlignMode = 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom';
 
 /** Align a set of 2D coordinates along an edge or center axis. */
 export function alignPoints(points: WirePoint[], mode: AlignMode): WirePoint[] {

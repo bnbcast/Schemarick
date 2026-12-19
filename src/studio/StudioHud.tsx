@@ -29,12 +29,13 @@ export function StudioShortcutsPopover() {
       <div><span>Go to line</span><kbd>⌘G</kbd></div>
       <div><span>Quick open file</span><kbd>⌘P</kbd></div>
       <div><span>Go to symbol</span><kbd>⌘⇧O</kbd></div>
+      <div><span>Format code</span><kbd>⇧Alt+F</kbd></div>
       <div><span>Toggle this cheat-sheet</span><kbd>?</kbd></div>
     </div>
   );
 }
 
-export interface CameraHudProps {
+interface CameraHudProps {
   zoomLabelRef: RefObject<HTMLButtonElement>;
   zoomMenuOpen: boolean;
   setZoomMenuOpen: Dispatch<SetStateAction<boolean>>;

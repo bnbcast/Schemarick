@@ -1,11 +1,11 @@
 /* PCB board outline, via stitching, 45° miter, teardrop, serpentine & silkscreen helpers (strict TS, zero deps). */
 
-export interface Vec2 {
+interface Vec2 {
   x: number;
   y: number;
 }
 
-export interface BoardOutline {
+interface BoardOutline {
   kind: 'rect' | 'rounded' | 'circle' | 'polygon';
   widthMm: number;
   heightMm: number;

@@ -58,7 +58,7 @@ export function replaceComponentParamValue(
   return { instances: next, count };
 }
 
-export interface ErcWaiver {
+interface ErcWaiver {
   pattern: string;
   comment: string;
 }
@@ -84,7 +84,7 @@ export class ErcWaiverList {
   }
 }
 
-export interface AnnotationScheme {
+interface AnnotationScheme {
   sheet?: number;
   order?: 'row' | 'col';
   startIndex?: number;
@@ -108,7 +108,7 @@ export function annotateWithScheme(instances: CircuitInstance[], scheme: Annotat
   return instances.map((inst) => ({ ...inst, k: renamed.get(inst.id) || inst.k }));
 }
 
-export interface TitleBlockMeta {
+interface TitleBlockMeta {
   title: string;
   author?: string;
   revision?: string;
@@ -169,9 +169,9 @@ export class VariantManager {
   }
 }
 
-export type PinDirection = 'in' | 'out' | 'bi' | 'tri' | 'pwr_in' | 'pwr_out' | 'passive';
+type PinDirection = 'in' | 'out' | 'bi' | 'tri' | 'pwr_in' | 'pwr_out' | 'passive';
 
-export interface ErcPinNode {
+interface ErcPinNode {
   instanceId: string;
   pin: string;
   net: string;

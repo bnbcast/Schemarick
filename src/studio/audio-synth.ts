@@ -1,11 +1,11 @@
 /* Zero-dependency Web Audio API synthesizer & analyzer helpers (strict TypeScript).
    Processing Sound-inspired primitives: oscillators, noise, ADSR, filters, delay, FFT & waveform. */
 
-export type OscWave = 'sine' | 'triangle' | 'square' | 'sawtooth';
-export type NoiseColor = 'white' | 'pink' | 'brown';
-export type FilterKind = 'lowpass' | 'highpass' | 'bandpass';
+type OscWave = 'sine' | 'triangle' | 'square' | 'sawtooth';
+type NoiseColor = 'white' | 'pink' | 'brown';
+type FilterKind = 'lowpass' | 'highpass' | 'bandpass';
 
-export interface AdsrParams {
+interface AdsrParams {
   attack: number;
   decay: number;
   sustain: number;

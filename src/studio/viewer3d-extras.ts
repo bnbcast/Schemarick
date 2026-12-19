@@ -1,6 +1,6 @@
 /* 3D AABB collision, standoffs, HDRI presets, drill alignment, X-ray mask & drop-in animation (strict TS, zero deps). */
 
-export interface Box3D {
+interface Box3D {
   minX: number; minY: number; minZ: number;
   maxX: number; maxY: number; maxZ: number;
 }

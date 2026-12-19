@@ -1,6 +1,6 @@
 /* Global power/ground symbols, off-page refs, De Morgan gates, test points, holes & bus ERC (strict TS, zero deps). */
 
-export interface PowerSymbolSpec {
+interface PowerSymbolSpec {
   net: string;
   voltageV: number | null;
   label: string;

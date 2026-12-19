@@ -9,7 +9,7 @@ export const WORLD_MAX_X = 2400;
 export const WORLD_MIN_Y = -1000;
 export const WORLD_MAX_Y = 1800;
 
-export interface CameraState {
+interface CameraState {
   x: number;
   y: number;
   k: number;

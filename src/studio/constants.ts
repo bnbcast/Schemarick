@@ -41,7 +41,7 @@ export function catIcon(cat: string): [string, string] {
 export const QUICK_SLUGS: string[] = ['arduino-uno', 'esp32-devkit', 'led-5mm', 'resistor', 'pushbutton', 'potentiometer', 'sg90-servo', 'oled-ssd1306'];
 export const CTX_QUICK_SLUGS: string[] = ['resistor', 'led-5mm', 'pushbutton', 'potentiometer', 'arduino-uno', 'breadboard-830', 'breadboard-400', 'breadboard-170'];
 
-export interface WireSwatch {
+interface WireSwatch {
   id: string;
   label: string;
 }
@@ -68,7 +68,7 @@ export function defaultPresetWireColor(pinA: string | null | undefined, pinB: st
   return PRESET_SIGNAL_PALETTE[idx % PRESET_SIGNAL_PALETTE.length];
 }
 
-export interface SketchTemplate {
+interface SketchTemplate {
   id: string;
   name: string;
   code: string;

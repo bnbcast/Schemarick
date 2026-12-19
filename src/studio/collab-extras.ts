@@ -1,6 +1,6 @@
 /* Share links, blink testbench grader, templates, command palette, Okabe-Ito palette & i18n (strict TS, zero deps). */
 
-export interface ShareLinkMeta {
+interface ShareLinkMeta {
   url: string;
   readOnly: boolean;
   expiresAtIso?: string;

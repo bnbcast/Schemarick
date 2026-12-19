@@ -1,6 +1,6 @@
 /* Processing-inspired data, table, map projection, date & string helpers (strict TypeScript, zero deps). */
 
-export interface CsvTable {
+interface CsvTable {
   headers: string[];
   rows: string[][];
 }

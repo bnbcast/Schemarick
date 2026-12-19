@@ -1,6 +1,6 @@
 /* Processing-inspired sketch console, structured table formatter & frame profiler (strict TypeScript, zero deps). */
 
-export interface ConsoleEntry {
+interface ConsoleEntry {
   level: 'log' | 'warn' | 'error';
   text: string;
   tsMs: number;
@@ -47,7 +47,7 @@ export function formatConsoleTable(rows: Array<Record<string, unknown>>): string
   return [fmt(cols), sep, ...rows.map((r) => fmt(cols.map((c) => String(r[c] ?? ''))))].join('\n');
 }
 
-export interface FrameSample {
+interface FrameSample {
   updateMs: number;
   renderMs: number;
   totalMs: number;

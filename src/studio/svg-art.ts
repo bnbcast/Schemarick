@@ -18,7 +18,7 @@ interface LogicBbLike {
   bbSizeFor: (slug: string) => BreadboardSize;
 }
 
-export interface StudioHardwareLive {
+interface StudioHardwareLive {
   running?: boolean;
   params?: Record<string, unknown>;
   state?: Record<string, unknown>;

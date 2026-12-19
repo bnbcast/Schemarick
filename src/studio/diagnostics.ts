@@ -2,7 +2,7 @@
    Captures runtime environment, service worker state, and circuit summary for bug reports. */
 import type { CircuitInstance, CircuitWire } from '../types/schemarick.d.ts';
 
-export interface DiagnosticBundle {
+interface DiagnosticBundle {
   timestamp: string;
   userAgent: string;
   online: boolean;

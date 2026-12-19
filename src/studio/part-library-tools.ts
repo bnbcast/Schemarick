@@ -1,6 +1,6 @@
 /* Personal part library, favorites, recent history, inventory & comparison tools (strict TS, zero deps). */
 
-export interface CustomPartRecord {
+interface CustomPartRecord {
   id: string;
   name: string;
   category: string;

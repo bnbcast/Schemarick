@@ -1,6 +1,6 @@
 /* 3D PCB viewer camera presets, materials, exploded view, height check & thermal mapping (strict TS, zero deps). */
 
-export interface CameraPose {
+interface CameraPose {
   name: string;
   azimuthDeg: number;
   elevationDeg: number;
@@ -25,7 +25,7 @@ export function cameraPresetForKey(key: string): CameraPose | null {
   return null;
 }
 
-export interface BoardMaterialSwatch {
+interface BoardMaterialSwatch {
   id: 'fr4-matte' | 'fr4-glossy' | 'aluminum-core';
   baseHex: string;
   roughness: number;

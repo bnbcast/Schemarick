@@ -26,7 +26,7 @@ export function serialSamplesToCsv(samples: Array<Record<string, number>>): stri
   return [keys.join(','), ...rows].join('\n') + '\n';
 }
 
-export interface SerialMacro {
+interface SerialMacro {
   label: string;
   command: string;
 }

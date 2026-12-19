@@ -102,7 +102,7 @@ export function simplifyKarnaugh2Var(m0: 0 | 1, m1: 0 | 1, m2: 0 | 1, m3: 0 | 1)
   return Array.from(new Set(terms)).join(' | ');
 }
 
-export interface FsmTransition {
+interface FsmTransition {
   from: string;
   event: string;
   to: string;

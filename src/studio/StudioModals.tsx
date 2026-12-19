@@ -3,14 +3,14 @@ import { useRef } from 'react';
 import { codeHTML } from './helpers.ts';
 import { useDialogA11y } from './dialog-a11y.ts';
 
-export interface SavedProjectSummary {
+interface SavedProjectSummary {
   id: string;
   name: string;
   ts: number;
   count: number;
 }
 
-export interface ProjectsModalProps {
+interface ProjectsModalProps {
   onClose: () => void;
   projName: string;
   setProjName: (v: string) => void;
@@ -128,7 +128,7 @@ export function ProjectsModal({
   );
 }
 
-export interface NewFileModalProps {
+interface NewFileModalProps {
   newFileName: string;
   setNewFileName: (v: string) => void;
   newFileErr: string;
@@ -176,7 +176,7 @@ export function NewFileModal({ newFileName, setNewFileName, newFileErr, setNewFi
   );
 }
 
-export interface LibraryViewInfo {
+interface LibraryViewInfo {
   name: string;
   header: string;
   kind?: string;
@@ -185,7 +185,7 @@ export interface LibraryViewInfo {
   source: string;
 }
 
-export interface LibraryViewModalProps {
+interface LibraryViewModalProps {
   libView: LibraryViewInfo;
   setLibView: (v: LibraryViewInfo | null) => void;
   libQuery: string;

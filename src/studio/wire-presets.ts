@@ -1,6 +1,6 @@
 /* Standard wire color presets matching Arduino, IEC 60446, and DIN 47100 conventions (strict TypeScript). */
 
-export interface WireColorPreset {
+interface WireColorPreset {
   name: string;
   hex: string;
   role: string;

@@ -1,12 +1,12 @@
 /* Circuit diff/changelog, control filters, logic truth tables & engineering tools (strict TS, zero deps). */
 
-export interface CircuitSnapshot {
+interface CircuitSnapshot {
   version?: string;
   parts: Array<{ id: string; slug: string; k?: string; x: number; y: number }>;
   wires?: Array<{ id?: string; from: string; to: string }>;
 }
 
-export interface CircuitDiff {
+interface CircuitDiff {
   addedParts: string[];
   removedParts: string[];
   movedParts: string[];
@@ -78,7 +78,7 @@ export function solenoidInductanceUh(turns: number, coilRadiusMm: number, coilLe
   return Math.round(uH * 1000) / 1000;
 }
 
-export interface FlashcardItem {
+interface FlashcardItem {
   id: string;
   intervalDays: number;
   ease: number;

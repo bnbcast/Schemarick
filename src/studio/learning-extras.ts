@@ -1,6 +1,6 @@
 /* Code tours, challenge tests, progressive hints, millis refactor & workshop handouts (strict TS, zero deps). */
 
-export interface CodeTourStep {
+interface CodeTourStep {
   line: number;
   title: string;
   explanation: string;
@@ -43,7 +43,7 @@ export function explainBuiltinFunction(name: string): string | null {
   return BUILTIN_DOCS[name.trim()] ?? null;
 }
 
-export interface ChallengeCase<I, O> {
+interface ChallengeCase<I, O> {
   label: string;
   input: I;
   expected: O;

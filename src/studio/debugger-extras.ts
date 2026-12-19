@@ -37,7 +37,7 @@ export class LineProfiler {
   }
 }
 
-export interface CompilerWarningConfig {
+interface CompilerWarningConfig {
   wall: boolean;
   wextra: boolean;
   werror: boolean;
