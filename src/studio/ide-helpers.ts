@@ -376,3 +376,47 @@ export function findUninitializedLocals(source: string): Array<{ name: string; l
   });
   return out;
 }
+
+/** Smart bracket/quote auto-closing and selection wrapping helper. */
+export function autoClosePair(openChar: string, selected = ''): string | null {
+  const pairs: Record<string, string> = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'" };
+  const closeChar = pairs[openChar];
+  return closeChar ? `${openChar}${selected}${closeChar}` : null;
+}
+
+/** Compute rainbow nesting color index (`0..3`) for every bracket character in `source`. */
+export function rainbowBracketDepths(source: string): Array<{ index: number; char: string; colorIdx: number }> {
+  const out: Array<{ index: number; char: string; colorIdx: number }> = [];
+  let depth = 0;
+  for (let i = 0; i < source.length; i++) {
+    const ch = source[i];
+    if (ch === '(' || ch === '[' || ch === '{') {
+      out.push({ index: i, char: ch, colorIdx: depth % 4 });
+      depth++;
+    } else if (ch === ')' || ch === ']' || ch === '}') {
+      depth = Math.max(0, depth - 1);
+      out.push({ index: i, char: ch, colorIdx: depth % 4 });
+    }
+  }
+  return out;
+}
+
+/** Hover documentation cards for common Arduino & Processing APIs. */
+export const API_HOVER_DOCS: Record<string, { sig: string; doc: string }> = {
+  pinMode: { sig: 'pinMode(pin, mode)', doc: 'Configures a digital pin as INPUT, INPUT_PULLUP, or OUTPUT.' },
+  digitalWrite: { sig: 'digitalWrite(pin, value)', doc: 'Drives a digital pin HIGH (5V/3.3V) or LOW (0V).' },
+  digitalRead: { sig: 'digitalRead(pin) -> int', doc: 'Reads HIGH (1) or LOW (0) from the specified digital pin.' },
+  analogRead: { sig: 'analogRead(pin) -> int', doc: 'Samples analog voltage (0–1023 on 10-bit Uno ADC).' },
+  analogWrite: { sig: 'analogWrite(pin, duty)', doc: 'Outputs PWM signal (0–255 duty cycle) on PWM-capable pins.' },
+  delay: { sig: 'delay(ms)', doc: 'Pauses sketch execution for the given milliseconds.' },
+  millis: { sig: 'millis() -> unsigned long', doc: 'Milliseconds elapsed since the board started running.' },
+  map: { sig: 'map(val, inMin, inMax, outMin, outMax)', doc: 'Re-maps a number linearly from one range to another.' },
+  constrain: { sig: 'constrain(x, low, high)', doc: 'Clamps a value between low and high inclusive.' },
+  lerp: { sig: 'lerp(start, stop, amt)', doc: 'Linearly interpolates between start and stop.' }
+};
+
+/** Normalize leading indentation tabs into `spaces` (`2` or `4`). */
+export function applyIndentWidth(source: string, spaces: 2 | 4 = 2): string {
+  const pad = ' '.repeat(spaces);
+  return source.split('\n').map((line) => line.replace(/^\t+/, (m) => pad.repeat(m.length))).join('\n');
+}

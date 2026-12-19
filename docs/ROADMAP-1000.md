@@ -754,15 +754,15 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0701.** Full syntax highlighting for Arduino C++, GLSL, JS, TS, Python
 - [ ] **0702.** Multi-cursor editing (`Alt+Click`, `Ctrl+Alt+Up/Down`)
 - [ ] **0703.** Select next occurrence (`Ctrl+D`) & select all occurrences
-- [ ] **0704.** Smart bracket/quote auto-closing & surround selection
-- [ ] **0705.** Rainbow matching bracket colorization
+- [x] **0704.** Smart bracket/quote auto-closing & surround selection
+- [x] **0705.** Rainbow matching bracket colorization
 - [ ] **0706.** Active bracket pair scope guide vertical lines
 - [ ] **0707.** Indent guides showing nested block depth
 - [x] **0708.** Code folding for functions, structs, comments & regions
 - [ ] **0709.** Minimap overview scrollbar with error/warning markers
 - [ ] **0710.** Sticky scroll pinning enclosing function header at top
 - [ ] **0711.** Inline parameter hints & signature help popup
-- [ ] **0712.** Hover documentation cards for every Arduino & Processing API
+- [x] **0712.** Hover documentation cards for every Arduino & Processing API
 - [x] **0713.** Go-to-definition (`F12`) & peek definition inline
 - [x] **0714.** Find all references (`Shift+F12`) across project files
 - [x] **0715.** Rename symbol (`F2`) safely across all files
@@ -783,7 +783,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0730.** Word-wrap toggle (`Alt+Z`) & whitespace visibility toggle
 - [ ] **0731.** Vim and Emacs keybinding emulation modes
 - [ ] **0732.** Zen / focus mode hiding all sidebars and canvas chrome
-- [ ] **0733.** Tab-to-spaces / indent width (2 or 4) per project
+- [x] **0733.** Tab-to-spaces / indent width (2 or 4) per project
 - [x] **0734.** Inline snippet expansion (`for`, `setup`, `millis`, `debounce`)
 - [ ] **0735.** Custom user snippet library editor
 - [ ] **0736.** Drag-and-drop file reordering in project tree
