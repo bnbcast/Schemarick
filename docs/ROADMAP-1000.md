@@ -710,22 +710,22 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0660.** Beat / onset detection helper for music visualizers
 - [x] **0661.** Export synthesized audio buffer as downloadable `.wav`
 - [x] **0662.** Audio metronome & BPM tempo clock helper
-- [ ] **0663.** JSON loader/saver (`loadJSONObject`, `loadJSONArray`, `saveJSON`)
+- [x] **0663.** JSON loader/saver (`loadJSONObject`, `loadJSONArray`, `saveJSON`)
 - [x] **0664.** CSV table loader/saver (`loadTable`, `TableRow`, `saveTable`)
-- [ ] **0665.** XML parser/serializer (`loadXML`, `parseXML`, `saveXML`)
-- [ ] **0666.** Plain text loader/saver (`loadStrings`, `saveStrings`)
-- [ ] **0667.** Binary byte array loader/saver (`loadBytes`, `saveBytes`)
+- [x] **0665.** XML parser/serializer (`loadXML`, `parseXML`, `saveXML`)
+- [x] **0666.** Plain text loader/saver (`loadStrings`, `saveStrings`)
+- [x] **0667.** Binary byte array loader/saver (`loadBytes`, `saveBytes`)
 - [ ] **0668.** HTTP `fetch` helper with CORS guidance & error cards
 - [ ] **0669.** Built-in sample datasets (weather, cities, iris, earthquakes)
 - [ ] **0670.** Virtual project `data/` folder with drag-and-drop asset upload
 - [ ] **0671.** Asset previewer inside editor (images, audio, JSON, CSV)
 - [ ] **0672.** Lazy image/font preloader with visual progress bar
-- [ ] **0673.** LocalStorage / IndexedDB key-value persistence helper
-- [ ] **0674.** Export running canvas as crisp PNG (`saveFrame()`)
+- [x] **0673.** LocalStorage / IndexedDB key-value persistence helper
+- [x] **0674.** Export running canvas as crisp PNG (`saveFrame()`)
 - [ ] **0675.** Export vector canvas directly as clean `.svg`
 - [ ] **0676.** Export printable vector `.pdf` from sketch
 - [ ] **0677.** Record looping animated `.gif` directly in browser
-- [ ] **0678.** Record 60 FPS `.webm` / `.mp4` video from canvas
+- [x] **0678.** Record 60 FPS `.webm` / `.mp4` video from canvas
 - [ ] **0679.** Batch numbered frame sequence `.zip` export
 - [ ] **0680.** Transparent-background alpha channel video/PNG export
 - [ ] **0681.** Automatic timeline scrubber for deterministic animations

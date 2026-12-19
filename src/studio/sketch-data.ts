@@ -82,3 +82,111 @@ export function matchAllStr(str: string, pattern: string | RegExp): string[] | n
   const re = typeof pattern === 'string' ? new RegExp(pattern) : pattern;
   return str.match(re);
 }
+
+/** Load & parse JSON from URL (`loadJSONObject` / `loadJSONArray`). */
+export async function loadJSON<T = unknown>(url: string): Promise<T> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status} loading ${url}`);
+  return (await res.json()) as T;
+}
+
+/** Serialize JSON and trigger download (`saveJSON`). */
+export function saveJSON(filename: string, data: unknown): void {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/** Parse XML string into a DOM `Document` (`parseXML`). */
+export function parseXML(xmlText: string): Document {
+  return new DOMParser().parseFromString(xmlText, 'application/xml');
+}
+
+/** Serialize an XML `Node` back to string (`saveXML`). */
+export function serializeXML(node: Node): string {
+  return new XMLSerializer().serializeToString(node);
+}
+
+/** Load plain text file split into lines (`loadStrings`). */
+export async function loadStrings(url: string): Promise<string[]> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status} loading ${url}`);
+  return (await res.text()).split(/\r?\n/);
+}
+
+/** Download lines as a plain text file (`saveStrings`). */
+export function saveStrings(filename: string, lines: string[]): void {
+  const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/** Load binary bytes (`loadBytes`). */
+export async function loadBytes(url: string): Promise<Uint8Array> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status} loading ${url}`);
+  return new Uint8Array(await res.arrayBuffer());
+}
+
+/** Download binary bytes (`saveBytes`). */
+export function saveBytes(filename: string, bytes: Uint8Array): void {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  const blob = new Blob([copy], { type: 'application/octet-stream' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/** Safe localStorage JSON key-value persistence helper. */
+export const kvStore = {
+  get: <T>(key: string, fallback: T): T => {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw != null ? (JSON.parse(raw) as T) : fallback;
+    } catch { return fallback; }
+  },
+  set: (key: string, val: unknown): void => {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch { /* ignore quota */ }
+  },
+  remove: (key: string): void => {
+    try { localStorage.removeItem(key); } catch { /* ignore */ }
+  }
+};
+
+/** Capture a running canvas as a crisp PNG download (`saveFrame`). */
+export function saveFrame(canvas: HTMLCanvasElement, filename = 'frame.png'): void {
+  canvas.toBlob((blob) => {
+    if (!blob) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }, 'image/png');
+}
+
+/** Record an HTML `<canvas>` stream to a downloadable `.webm` video. */
+export function startCanvasWebmRecorder(canvas: HTMLCanvasElement, fps = 60): { stop: () => Promise<Blob | null> } | null {
+  if (typeof MediaRecorder === 'undefined' || typeof canvas.captureStream !== 'function') return null;
+  const stream = canvas.captureStream(fps);
+  const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+  const rec = new MediaRecorder(stream, { mimeType: mime });
+  const chunks: Blob[] = [];
+  rec.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+  rec.start();
+  return {
+    stop: () => new Promise((resolve) => {
+      rec.onstop = () => resolve(chunks.length ? new Blob(chunks, { type: mime }) : null);
+      rec.stop();
+    })
+  };
+}
