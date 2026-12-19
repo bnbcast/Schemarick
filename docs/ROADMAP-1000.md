@@ -716,7 +716,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0666.** Plain text loader/saver (`loadStrings`, `saveStrings`)
 - [x] **0667.** Binary byte array loader/saver (`loadBytes`, `saveBytes`)
 - [ ] **0668.** HTTP `fetch` helper with CORS guidance & error cards
-- [ ] **0669.** Built-in sample datasets (weather, cities, iris, earthquakes)
+- [x] **0669.** Built-in sample datasets (weather, cities, iris, earthquakes)
 - [ ] **0670.** Virtual project `data/` folder with drag-and-drop asset upload
 - [ ] **0671.** Asset previewer inside editor (images, audio, JSON, CSV)
 - [ ] **0672.** Lazy image/font preloader with visual progress bar
@@ -733,14 +733,14 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0683.** Camera shutter sound & flash effect on snapshot
 - [ ] **0684.** Audio-video muxed recording (canvas + Web Audio track)
 - [x] **0685.** Auto-resize video export presets (1080p, 4K, Square, Story)
-- [ ] **0686.** Image sprite sheet packer & animator helper
+- [x] **0686.** Image sprite sheet packer & animator helper
 - [ ] **0687.** Frame-by-frame onion-skinning overlay for animation
 - [x] **0688.** CSV real-time logger recording live sensor streams
-- [ ] **0689.** Data visualization helpers (bar, line, scatter, heatmap, treemap)
+- [x] **0689.** Data visualization helpers (bar, line, scatter, heatmap, treemap)
 - [x] **0690.** Map projection helper (Mercator, equirectangular, geo coords)
 - [x] **0691.** Date/time formatting helpers (`year()`, `month()`, `day()`, `nf()`)
 - [x] **0692.** String formatting helpers (`split()`, `join()`, `trim()`, `match()`)
-- [ ] **0693.** Regex tester inline utility drawer
+- [x] **0693.** Regex tester inline utility drawer
 - [x] **0694.** Markdown parser for rendering notes inside sketches
 - [ ] **0695.** Barcode & QR code canvas generator helper
 - [x] **0696.** Color blind simulation filter preview (deuteranopia, etc.)

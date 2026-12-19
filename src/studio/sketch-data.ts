@@ -242,3 +242,67 @@ export function renderMiniMarkdown(md: string): string {
     return line.trim() ? `<p>${inline(line)}</p>` : '';
   }).join('\n');
 }
+
+/** Built-in compact sample datasets for quick creative-coding & charting sketches. */
+export const SAMPLE_DATASETS = {
+  weather: [
+    { day: 'Mon', tempC: 24, humidity: 58 },
+    { day: 'Tue', tempC: 26, humidity: 52 },
+    { day: 'Wed', tempC: 22, humidity: 74 },
+    { day: 'Thu', tempC: 25, humidity: 61 },
+    { day: 'Fri', tempC: 28, humidity: 48 }
+  ],
+  cities: [
+    { name: 'Tokyo', lat: 35.68, lon: 139.69, popM: 37.4 },
+    { name: 'London', lat: 51.51, lon: -0.13, popM: 9.0 },
+    { name: 'New York', lat: 40.71, lon: -74.01, popM: 18.8 },
+    { name: 'Jakarta', lat: -6.21, lon: 106.85, popM: 10.6 }
+  ]
+};
+
+/** Compute frame source rectangle for a uniform grid sprite sheet. */
+export function spriteSheetFrame(
+  frameIndex: number,
+  frameW: number,
+  frameH: number,
+  cols: number,
+  totalFrames: number
+): { sx: number; sy: number; sw: number; sh: number } {
+  const n = Math.max(1, totalFrames);
+  const f = ((Math.floor(frameIndex) % n) + n) % n;
+  const c = Math.max(1, cols);
+  return { sx: (f % c) * frameW, sy: Math.floor(f / c) * frameH, sw: frameW, sh: frameH };
+}
+
+/** Normalize a numeric series to `[0, 1]` for bar/line/scatter chart rendering. */
+export function normalizeSeries(values: number[]): number[] {
+  if (!values.length) return [];
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const span = max - min;
+  return span > 0 ? values.map((v) => (v - min) / span) : values.map(() => 0.5);
+}
+
+/** Safe regex tester returning matches or an error message without throwing. */
+export function testRegex(pattern: string, flags: string, input: string): {
+  matches: string[];
+  error: string | null;
+} {
+  try {
+    const re = new RegExp(pattern, flags);
+    const out: string[] = [];
+    if (flags.includes('g')) {
+      let m: RegExpExecArray | null;
+      while ((m = re.exec(input)) !== null) {
+        out.push(m[0]);
+        if (m[0] === '') re.lastIndex++;
+      }
+    } else {
+      const m = re.exec(input);
+      if (m) out.push(m[0]);
+    }
+    return { matches: out, error: null };
+  } catch (e) {
+    return { matches: [], error: e instanceof Error ? e.message : String(e) };
+  }
+}
