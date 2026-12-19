@@ -37,7 +37,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0026.** Ribbon cable bundle grouping for parallel buses
 - [ ] **0027.** Twisted-pair visual mode for differential signals
 - [ ] **0028.** Shrink-wrap label tags on wires
-- [ ] **0029.** Wire length auto-calculation in mm for cutting
+- [x] **0029.** Wire length auto-calculation in mm for cutting
 - [x] **0030.** Cut-list BOM export for physical jumper wires
 - [ ] **0031.** Component locking to prevent accidental dragging
 - [ ] **0032.** Group/ungroup sub-circuits as reusable modules
@@ -1004,7 +1004,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0939.** Signed release artifacts & reproducible WASM builds
 - [x] **0940.** Automatic changelog generator from conventional commits
 - [x] **0941.** Semantic versioning guard checking `package.json`, `sw.js`, Cargo
-- [ ] **0942.** One-click export diagnostic bundle (browser, SW, circuit, logs)
+- [x] **0942.** One-click export diagnostic bundle (browser, SW, circuit, logs)
 - [ ] **0943.** Dark/light system theme sync with zero flash-of-wrong-theme
 - [x] **0944.** Reduced-motion full compliance across all animations & 3D
 - [x] **0945.** Print stylesheet (`@media print`) for clean articles & schematics
