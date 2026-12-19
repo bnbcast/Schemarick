@@ -3,7 +3,7 @@
    deploys, so browsers never installed a new SW; combined with HTTP-cached stale index.html
    (old chunk hashes → 404 JS → nothing boots) and an unguarded response.clone() that threw
    "Response body is already used" as an uncaught promise rejection. */
-const SCHEMARICK_VERSION = '3.0.6'; // keep in sync with package.json — 1.6.1: force refresh past stale 1.6.0 caches still serving the removed Helper subtitle + pre-fix Studio UI
+const SCHEMARICK_VERSION = '3.0.7'; // keep in sync with package.json — 1.6.1: force refresh past stale 1.6.0 caches still serving the removed Helper subtitle + pre-fix Studio UI
 const STATIC = `schemarick-static-v${SCHEMARICK_VERSION}`;
 const RUNTIME = `schemarick-runtime-v${SCHEMARICK_VERSION}`;
 // Scope-relative paths so the SW works at '/' and under a '/Schemarick/' subpath (GitHub Pages).

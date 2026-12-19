@@ -298,23 +298,23 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0272.** Live PWM frequency & duty-cycle readout badge
 - [ ] **0273.** Live current-flow animated dots along wires (speed = mA)
 - [ ] **0274.** Electron flow vs conventional current direction toggle
-- [ ] **0275.** Per-component real-time power dissipation heatmap
+- [x] **0275.** Per-component real-time power dissipation heatmap
 - [ ] **0276.** Thermal smoke / scorch warning when wattage exceeded
 - [ ] **0277.** Live fuse blow & resettable PTC trip simulation
-- [ ] **0278.** Real battery discharge curve & internal resistance drop
-- [ ] **0279.** Solar panel irradiance slider driving I-V curve
-- [ ] **0280.** Capacitor charging/discharging live voltage curve
+- [x] **0278.** Real battery discharge curve & internal resistance drop
+- [x] **0279.** Solar panel irradiance slider driving I-V curve
+- [x] **0280.** Capacitor charging/discharging live voltage curve
 - [ ] **0281.** Inductor flyback kickback spike demonstration
-- [ ] **0282.** LC tank resonance & Q-factor calculator/sim
+- [x] **0282.** LC tank resonance & Q-factor calculator/sim
 - [ ] **0283.** 555 timer real-time waveform output plot
 - [ ] **0284.** PWM RC low-pass filter ripple visualizer
-- [ ] **0285.** H-bridge shoot-through fault detection
+- [x] **0285.** H-bridge shoot-through fault detection
 - [ ] **0286.** Relay contact bounce timing simulation
 - [ ] **0287.** Pushbutton mechanical bounce simulation toggle
-- [ ] **0288.** ADC quantization noise & aliasing demo
+- [x] **0288.** ADC quantization noise & aliasing demo
 - [ ] **0289.** Interactive noise / EMI injector probe
-- [ ] **0290.** Function generator bench instrument (sine/square/tri/saw)
-- [ ] **0291.** Bench power supply instrument with CC/CV current limit
+- [x] **0290.** Function generator bench instrument (sine/square/tri/saw)
+- [x] **0291.** Bench power supply instrument with CC/CV current limit
 - [ ] **0292.** Multimeter resistance/continuity beep mode
 - [ ] **0293.** Multimeter capacitance & diode drop test mode
 - [ ] **0294.** AC mains transformer & bridge rectifier simulation
@@ -323,7 +323,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0297.** Ground loop warning across mixed analog/digital grounds
 - [ ] **0298.** Static ESD / reverse-polarity protection check
 - [ ] **0299.** Interactive fault-injection mode for troubleshooting labs
-- [ ] **0300.** Deterministic simulation seed & frame-by-frame replay
+- [x] **0300.** Deterministic simulation seed & frame-by-frame replay
 
 ## Hardware Ecosystem & Peripherals (50)
 
