@@ -2,7 +2,7 @@
 import React, { useMemo } from 'react';
 import { renderHardwareSvg } from '../hardware-art.js';
 import { Icon, catMeta } from '../icons.jsx';
-import { BASE_NOSLASH } from './routing.js';
+import { BASE_NOSLASH } from './routing.ts';
 
 const _svgArtCache = new Map();
 export function svgArt(c, opts) {

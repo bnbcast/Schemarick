@@ -2,7 +2,7 @@
   "name": "schemarick",
   "private": true,
   "license": "MIT",
-  "version": "1.6.6",
+  "version": "1.6.7",
   "description": "Schemarick — Electronics encyclopedia and live circuit simulator (React + Vite)",
   "scripts": {
     "dev": "node node_modules/vite/bin/vite.js",
@@ -10,6 +10,7 @@
     "preview": "node node_modules/vite/bin/vite.js preview",
     "test": "node tests/smoke.js",
     "lint": "eslint src",
+    "typecheck": "tsc --noEmit",
     "sitemap": "node scripts/generate-sitemap-core.mjs",
     "icons": "node scripts/gen-icons.mjs",
     "build:budget": "node scripts/apply-domain.mjs && node scripts/generate-sitemap-core.mjs && node node_modules/vite/bin/vite.js build && node scripts/gen-path-shells.mjs && node scripts/check-bundle.mjs",
@@ -26,6 +27,7 @@
     "@vitejs/plugin-react": "^4.3.1",
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
+    "typescript": "^7.1.2",
     "vite": "^5.4.0"
   }
 }

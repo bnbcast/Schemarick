@@ -1,6 +1,6 @@
 /* Route-level React error boundary for Schemarick views. */
 import React from 'react';
-import { BASE_NOSLASH } from './routing.js';
+import { BASE_NOSLASH } from './routing.ts';
 
 export default class ErrorBoundary extends React.Component {
   constructor(p) { super(p); this.state = { err: null }; }

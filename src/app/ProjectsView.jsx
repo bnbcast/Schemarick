@@ -2,7 +2,7 @@
 import React, { useMemo, useState } from 'react';
 import { Icon, catMeta } from '../icons.jsx';
 import { bySlug, norm } from '../catalog.js';
-import { BASE_NOSLASH } from './routing.js';
+import { BASE_NOSLASH } from './routing.ts';
 import { loadStudio, loadLearn } from './lazy.js';
 import { svgArt } from './tiles.jsx';
 

@@ -2,7 +2,7 @@
 import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon, catMeta } from '../icons.jsx';
 import { CATALOG, CATALOG_CORE_SORTED, getCatalogAz, bySlug, COUNTS, fullSpecs, norm } from '../catalog.js';
-import { BASE_NOSLASH, go } from './routing.js';
+import { BASE_NOSLASH, go } from './routing.ts';
 import { loadStudio } from './lazy.js';
 import { svgArt } from './tiles.jsx';
 import { hlNodes, FACET_LABELS } from './format.jsx';

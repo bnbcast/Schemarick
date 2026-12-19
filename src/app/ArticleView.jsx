@@ -4,7 +4,7 @@ import PinoutPoster from '../PinoutPoster.jsx';
 import { Icon, catMeta } from '../icons.jsx';
 import { CATALOG, bySlug, norm } from '../catalog.js';
 import { PIN_COLORS } from '../shared.js';
-import { BASE_NOSLASH, reducedMotion } from './routing.js';
+import { BASE_NOSLASH, reducedMotion } from './routing.ts';
 import { loadStudio } from './lazy.js';
 import { useCommonsImage, prewarmImg, smallThumb } from './commons.js';
 import { svgArt, Tile, HardwareTile } from './tiles.jsx';
