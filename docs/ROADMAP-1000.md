@@ -663,10 +663,10 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0616.** WebSocket client/server relay for IoT dashboards
 - [ ] **0617.** OSC (Open Sound Control) bridge via WebSocket relay
 - [ ] **0618.** MQTT client pub/sub live topic viewer inside sketch
-- [ ] **0619.** Drag-and-drop local files directly onto running canvas
-- [ ] **0620.** Clipboard paste image/text directly into running sketch
+- [x] **0619.** Drag-and-drop local files directly onto running canvas
+- [x] **0620.** Clipboard paste image/text directly into running sketch
 - [x] **0621.** Geolocation API wrapper for map/compass sketches
-- [ ] **0622.** Browser battery & ambient light sensor wrappers
+- [x] **0622.** Browser battery & ambient light sensor wrappers
 - [ ] **0623.** Built-in immediate-mode GUI knobs, sliders & toggles (`ControlP5`-style)
 - [x] **0624.** Auto-generated "Tweak Panel" from `@param` doc comments
 - [ ] **0625.** Live numeric constant scrubbing (Alt+drag any number in code)
@@ -677,7 +677,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0630.** Structured table logging (`consoleTable`) inside sketch panel
 - [ ] **0631.** Frame-time profiler graph (update ms vs render ms)
 - [ ] **0632.** Memory allocation & heap usage mini-graph
-- [ ] **0633.** Input recording & deterministic replay for bug reports
+- [x] **0633.** Input recording & deterministic replay for bug reports
 - [ ] **0634.** Keyboard shortcut overlay for running sketch controls
 - [ ] **0635.** Virtual on-screen D-pad & buttons on mobile
 - [ ] **0636.** Pointer-lock mode for first-person 3D camera sketches

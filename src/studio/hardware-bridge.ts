@@ -257,3 +257,74 @@ export function parseParamAnnotations(source: string): TweakParam[] {
   }
   return out;
 }
+
+/** Bind drag-and-drop local file handling onto a canvas/container element. */
+export function bindFileDrop(el: HTMLElement, onFiles: (files: File[]) => void): () => void {
+  const onOver = (e: DragEvent) => { e.preventDefault(); };
+  const onDrop = (e: DragEvent) => {
+    e.preventDefault();
+    const list = e.dataTransfer?.files ? Array.from(e.dataTransfer.files) : [];
+    if (list.length) onFiles(list);
+  };
+  el.addEventListener('dragover', onOver);
+  el.addEventListener('drop', onDrop);
+  return () => {
+    el.removeEventListener('dragover', onOver);
+    el.removeEventListener('drop', onDrop);
+  };
+}
+
+/** Listen for clipboard paste events containing plain text or images. */
+export function bindClipboardPaste(onPaste: (payload: { text?: string; image?: File }) => void): () => void {
+  if (typeof window === 'undefined') return () => { /* noop */ };
+  const handler = (e: ClipboardEvent) => {
+    const dt = e.clipboardData;
+    if (!dt) return;
+    const text = dt.getData('text/plain') || undefined;
+    const imgItem = Array.from(dt.items || []).find((it) => it.type.startsWith('image/'));
+    const image = imgItem ? (imgItem.getAsFile() || undefined) : undefined;
+    if (text || image) onPaste({ text, image });
+  };
+  window.addEventListener('paste', handler);
+  return () => window.removeEventListener('paste', handler);
+}
+
+/** Read browser Battery Status API snapshot when supported. */
+export async function getBatteryInfo(): Promise<{ level: number; charging: boolean } | null> {
+  if (typeof navigator === 'undefined') return null;
+  const getBattery = (navigator as unknown as { getBattery?: () => Promise<{ level: number; charging: boolean }> }).getBattery;
+  if (typeof getBattery !== 'function') return null;
+  const b = await getBattery.call(navigator);
+  return { level: b.level, charging: b.charging };
+}
+
+export interface RecordedInputEvent {
+  tMs: number;
+  kind: 'move' | 'down' | 'up' | 'key';
+  x?: number;
+  y?: number;
+  key?: string;
+}
+
+/** Deterministic input event recorder & replay helper for sketch bug reports. */
+export class InputRecorder {
+  private events: RecordedInputEvent[] = [];
+  private startMs = 0;
+
+  start(nowMs = performance.now()): void {
+    this.events = [];
+    this.startMs = nowMs;
+  }
+
+  record(kind: RecordedInputEvent['kind'], data: { x?: number; y?: number; key?: string }, nowMs = performance.now()): void {
+    this.events.push({ tMs: Math.max(0, nowMs - this.startMs), kind, ...data });
+  }
+
+  exportEvents(): RecordedInputEvent[] {
+    return this.events.slice();
+  }
+
+  replay(cb: (ev: RecordedInputEvent) => void): number[] {
+    return this.events.map((ev) => window.setTimeout(() => cb(ev), ev.tMs));
+  }
+}
