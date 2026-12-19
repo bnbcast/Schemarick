@@ -1,0 +1,90 @@
+/* Library index, unused-#include detector & PlatformIO / Arduino IDE / CMake exporters (strict TypeScript, zero deps). */
+
+export type BoardArch = 'avr' | 'esp32' | 'rp2040';
+export type BusProtocol = 'I2C' | 'SPI' | 'UART' | '1-Wire' | 'BLE' | 'GPIO';
+
+export interface LibraryEntry {
+  name: string;
+  header: string;
+  boards: BoardArch[];
+  protocols: BusProtocol[];
+  hintTokens: string[];
+}
+
+export const BUILTIN_LIBRARY_INDEX: LibraryEntry[] = [
+  { name: 'Wire', header: 'Wire.h', boards: ['avr', 'esp32', 'rp2040'], protocols: ['I2C'], hintTokens: ['Wire'] },
+  { name: 'SPI', header: 'SPI.h', boards: ['avr', 'esp32', 'rp2040'], protocols: ['SPI'], hintTokens: ['SPI'] },
+  { name: 'Servo', header: 'Servo.h', boards: ['avr', 'esp32', 'rp2040'], protocols: ['GPIO'], hintTokens: ['Servo'] },
+  { name: 'EEPROM', header: 'EEPROM.h', boards: ['avr', 'esp32', 'rp2040'], protocols: ['GPIO'], hintTokens: ['EEPROM'] },
+  { name: 'SoftwareSerial', header: 'SoftwareSerial.h', boards: ['avr'], protocols: ['UART'], hintTokens: ['SoftwareSerial'] },
+  { name: 'LiquidCrystal_I2C', header: 'LiquidCrystal_I2C.h', boards: ['avr', 'esp32', 'rp2040'], protocols: ['I2C'], hintTokens: ['LiquidCrystal_I2C'] },
+  { name: 'Adafruit_SSD1306', header: 'Adafruit_SSD1306.h', boards: ['avr', 'esp32', 'rp2040'], protocols: ['I2C', 'SPI'], hintTokens: ['Adafruit_SSD1306'] },
+  { name: 'Stepper', header: 'Stepper.h', boards: ['avr', 'esp32', 'rp2040'], protocols: ['GPIO'], hintTokens: ['Stepper'] },
+  { name: 'ArduinoJson', header: 'ArduinoJson.h', boards: ['avr', 'esp32', 'rp2040'], protocols: ['UART'], hintTokens: ['JsonDocument', 'StaticJsonDocument'] }
+];
+
+/** Filter built-in libraries by board architecture and/or bus protocol. */
+export function filterLibraries(opts: { board?: BoardArch; protocol?: BusProtocol } = {}): LibraryEntry[] {
+  return BUILTIN_LIBRARY_INDEX.filter((lib) => {
+    if (opts.board && !lib.boards.includes(opts.board)) return false;
+    if (opts.protocol && !lib.protocols.includes(opts.protocol)) return false;
+    return true;
+  });
+}
+
+/** Detect `#include <Header.h>` directives whose primary symbol never appears in the sketch body. */
+export function findUnusedIncludes(source: string): string[] {
+  const unused: string[] = [];
+  const incRe = /#\s*include\s*<([^>]+)>/g;
+  let m: RegExpExecArray | null;
+  const body = source.replace(/#\s*include\s*<[^>]+>/g, '');
+  while ((m = incRe.exec(source)) !== null) {
+    const header = m[1];
+    const meta = BUILTIN_LIBRARY_INDEX.find((l) => l.header === header);
+    const tokens = meta ? meta.hintTokens : [header.replace(/\.h$/i, '')];
+    if (!tokens.some((tok) => new RegExp(`\\b${tok}\\b`).test(body))) unused.push(header);
+  }
+  return unused;
+}
+
+/** Build a ready-to-zip PlatformIO project file map (`platformio.ini` + `src/main.cpp`). */
+export function exportPlatformIoFiles(
+  sketchCode: string,
+  env: { name: string; platform: string; board: string; framework?: string } = {
+    name: 'uno',
+    platform: 'atmelavr',
+    board: 'uno',
+    framework: 'arduino'
+  }
+): Array<{ name: string; content: string }> {
+  const ini = [
+    `[env:${env.name}]`,
+    `platform = ${env.platform}`,
+    `board = ${env.board}`,
+    `framework = ${env.framework || 'arduino'}`,
+    ''
+  ].join('\n');
+  const cpp = /#include\s*<Arduino\.h>/.test(sketchCode) ? sketchCode : `#include <Arduino.h>\n\n${sketchCode}`;
+  return [
+    { name: 'platformio.ini', content: ini },
+    { name: 'src/main.cpp', content: cpp }
+  ];
+}
+
+/** Build a ready-to-open Arduino IDE sketch folder layout (`projectName/projectName.ino`). */
+export function exportArduinoIdeFiles(projectName: string, sketchCode: string): Array<{ name: string; content: string }> {
+  const safe = projectName.replace(/[^A-Za-z0-9_-]/g, '_') || 'schemarick_sketch';
+  return [{ name: `${safe}/${safe}.ino`, content: sketchCode }];
+}
+
+/** Generate a minimal `CMakeLists.txt` for native/advanced builds. */
+export function exportCMakeLists(projectName: string, sources: string[] = ['src/main.cpp']): string {
+  const safe = projectName.replace(/[^A-Za-z0-9_]/g, '_') || 'schemarick_app';
+  return [
+    'cmake_minimum_required(VERSION 3.16)',
+    `project(${safe} LANGUAGES CXX)`,
+    'set(CMAKE_CXX_STANDARD 17)',
+    `add_executable(${safe} ${sources.join(' ')})`,
+    ''
+  ].join('\n');
+}
