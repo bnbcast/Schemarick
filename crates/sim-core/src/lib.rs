@@ -31,6 +31,7 @@ pub mod pdf;
 pub mod png;
 pub mod protocols;
 pub mod scheduler;
+pub mod scope;
 pub mod search;
 pub mod sketch_lint;
 pub mod spice;
