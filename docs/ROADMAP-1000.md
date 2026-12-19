@@ -358,7 +358,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0329.** Soil moisture & water-level live tank slider
 - [x] **0330.** Flame, smoke, gas (MQ-2/MQ-135) concentration sliders
 - [x] **0331.** Barometric pressure & altitude slider for BMP/BME sensors
-- [ ] **0332.** 3D tilt/orientation cube widget for MPU6050/BNO055
+- [x] **0332.** 3D tilt/orientation cube widget for MPU6050/BNO055
 - [ ] **0333.** Microphone live browser audio input feeding analog/I2S
 - [x] **0334.** Camera OV2640 sample scene selector
 - [ ] **0335.** Speaker/buzzer real Web Audio API tone output
@@ -372,10 +372,10 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0343.** Shift register daisy-chaining (unlimited 74HC595s)
 - [x] **0344.** External SRAM/Flash SPI memory hex viewer
 - [x] **0345.** RTC DS3231/PCF8523 synced to system or custom clock
-- [ ] **0346.** Logic level shifter bidirectional rise-time model
+- [x] **0346.** Logic level shifter bidirectional rise-time model
 - [x] **0347.** LiPo BMS over-charge/over-discharge/short cutoff sim
 - [x] **0348.** USB PD trigger voltage negotiation selector (5/9/12/15/20V)
-- [ ] **0349.** ATmega328P bare-chip crystal & reset pull-up requirement
+- [x] **0349.** ATmega328P bare-chip crystal & reset pull-up requirement
 - [x] **0350.** Raspberry Pi 40-pin GPIO Linux/Python sysfs stub mode
 
 ## 3D Board Viewer & Mechanical (50)
@@ -488,7 +488,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 
 - [x] **0451.** Interactive Ohm's Law live hydraulic analogy visualizer
 - [x] **0452.** Animated Kirchhoff Current/Voltage Law loop highlighter
-- [ ] **0453.** Step-by-step Nodal Analysis matrix solver walkthrough
+- [x] **0453.** Step-by-step Nodal Analysis matrix solver walkthrough
 - [x] **0454.** Interactive Thevenin/Norton equivalent circuit simplifier
 - [x] **0455.** RC/RL transient equation live slider with tangent line
 - [x] **0456.** Interactive phasor diagram for AC impedance & phase
@@ -507,16 +507,16 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0469.** Decoupling capacitor placement advisor per IC power pin
 - [x] **0470.** Interactive soldering defect visual guide (cold/bridge/tombstone)
 - [x] **0471.** ESD safety checklist & workspace grounding guide
-- [ ] **0472.** Multimeter hands-on interactive practice lab
-- [ ] **0473.** Oscilloscope triggering hands-on interactive lab
-- [ ] **0474.** Breadboard "find the wiring bug" diagnostic puzzles
+- [x] **0472.** Multimeter hands-on interactive practice lab
+- [x] **0473.** Oscilloscope triggering hands-on interactive lab
+- [x] **0474.** Breadboard "find the wiring bug" diagnostic puzzles
 - [x] **0475.** Spaced-repetition flashcard deck for electronic symbols
 - [x] **0476.** Daily circuit challenge with leaderboard
 - [x] **0477.** Achievement badges for completing tracks & debugging labs
 - [x] **0478.** Printable pocket pinout cheat-sheet cards (PDF)
 - [ ] **0479.** Classroom projector high-visibility dark/light mode
-- [ ] **0480.** Interactive glossary tooltips on technical article terms
-- [ ] **0481.** Side-by-side datasheet reading guide explaining every table
+- [x] **0480.** Interactive glossary tooltips on technical article terms
+- [x] **0481.** Side-by-side datasheet reading guide explaining every table
 - [ ] **0482.** Real-world failure-mode case studies per component family
 - [x] **0483.** Signal-integrity eye-diagram visual demo
 - [x] **0484.** Transmission-line reflection interactive bounce diagram
@@ -529,7 +529,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0491.** Kalman/complementary filter IMU tilt live visualizer
 - [x] **0492.** Stepper microstepping current-sine-wave visualizer
 - [x] **0493.** Flyback diode inductive spike comparison toggle
-- [ ] **0494.** Common-ground necessity live break-it demo
+- [x] **0494.** Common-ground necessity live break-it demo
 - [x] **0495.** Pull-up vs floating pin random noise live demo
 - [x] **0496.** Debouncing hardware RC vs software millis() comparison
 - [x] **0497.** MOSFET gate resistor ringing & drive-current demo
