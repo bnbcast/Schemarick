@@ -420,3 +420,50 @@ export function applyIndentWidth(source: string, spaces: 2 | 4 = 2): string {
   const pad = ' '.repeat(spaces);
   return source.split('\n').map((line) => line.replace(/^\t+/, (m) => pad.repeat(m.length))).join('\n');
 }
+
+/** Compute nesting depth per line for vertical indent & bracket scope guides. */
+export function computeScopeDepths(source: string): number[] {
+  let depth = 0;
+  return source.split(/\r?\n/).map((line) => {
+    const t = line.trim();
+    const cur = t.startsWith('}') ? Math.max(0, depth - 1) : depth;
+    const opens = (line.match(/[{]/g) || []).length;
+    const closes = (line.match(/[}]/g) || []).length;
+    depth = Math.max(0, depth + opens - closes);
+    return cur;
+  });
+}
+
+/** Return inline parameter signature hint for the function call immediately before `cursorPos`. */
+export function getSignatureHint(source: string, cursorPos: number): string | null {
+  const before = source.slice(0, cursorPos);
+  const m = before.match(/([A-Za-z_]\w*)\s*\([^()]*$/);
+  if (!m) return null;
+  const info = API_HOVER_DOCS[m[1]];
+  return info ? info.sig : null;
+}
+
+/** Manage custom user code snippets (add/remove/list/get). */
+export class SnippetLibrary {
+  private map = new Map<string, string>();
+
+  constructor(initial: Record<string, string> = CODE_SNIPPETS) {
+    Object.entries(initial).forEach(([k, v]) => this.map.set(k, v));
+  }
+
+  set(trigger: string, body: string): void { this.map.set(trigger, body); }
+  get(trigger: string): string | undefined { return this.map.get(trigger); }
+  delete(trigger: string): boolean { return this.map.delete(trigger); }
+  list(): Array<{ trigger: string; body: string }> {
+    return Array.from(this.map.entries()).map(([trigger, body]) => ({ trigger, body }));
+  }
+}
+
+/** Return breadcrumb navigation segments `[fileName, ...enclosingSymbols]` at a 1-indexed line. */
+export function getBreadcrumbPath(fileName: string, source: string, line: number): string[] {
+  const crumbs = [fileName];
+  const symbols = extractSymbolOutline(source).filter((s) => s.line <= line);
+  const last = symbols[symbols.length - 1];
+  if (last) crumbs.push(last.name);
+  return crumbs;
+}
