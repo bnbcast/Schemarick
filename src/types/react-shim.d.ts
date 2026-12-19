@@ -50,11 +50,13 @@ declare module 'react' {
   export function memo<P>(component: ComponentType<P>): ComponentType<P>;
   export function lazy<T extends ComponentType<any>>(factory: () => Promise<{ default: T }>): T;
   export function Suspense(props: { fallback?: ReactNode; children?: ReactNode }): ReactElement;
+  export function StrictMode(props: { children?: ReactNode }): ReactElement;
   export const Fragment: unique symbol;
 
   const React: {
     Component: typeof Component;
     Fragment: typeof Fragment;
+    StrictMode: typeof StrictMode;
     memo: typeof memo;
     lazy: typeof lazy;
     Suspense: typeof Suspense;
@@ -67,6 +69,15 @@ declare module 'react' {
     createElement: (...args: any[]) => ReactElement;
   };
   export default React;
+}
+
+declare module 'react-dom/client' {
+  import type { ReactNode } from 'react';
+  export interface Root {
+    render(children: ReactNode): void;
+    unmount(): void;
+  }
+  export function createRoot(container: Element | DocumentFragment): Root;
 }
 
 declare module 'react/jsx-runtime' {

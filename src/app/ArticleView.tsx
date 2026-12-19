@@ -1,6 +1,6 @@
 /* Component article/encyclopedia detail view. */
 import { useEffect, useMemo, useState } from 'react';
-import PinoutPoster from '../PinoutPoster.jsx';
+import PinoutPoster from '../PinoutPoster.tsx';
 import { Icon, catMeta } from '../icons.tsx';
 import { CATALOG, bySlug, norm } from '../catalog.ts';
 import type { IndexedComponent } from '../catalog.ts';
