@@ -62,13 +62,13 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 
 ## Schematic Capture & Drafting (50)
 
-- [ ] **0051.** Global VCC power rail symbol (auto-connects by name)
-- [ ] **0052.** Global 3V3 / 5V / 12V / VBAT rail symbols
-- [ ] **0053.** Global GND / AGND / DGND / PGND earth symbols
+- [x] **0051.** Global VCC power rail symbol (auto-connects by name)
+- [x] **0052.** Global 3V3 / 5V / 12V / VBAT rail symbols
+- [x] **0053.** Global GND / AGND / DGND / PGND earth symbols
 - [x] **0054.** Net label flags (short named links replacing long wires)
 - [x] **0055.** Hierarchical net ports (Input / Output / Bidirectional)
 - [ ] **0056.** Hierarchical sub-sheets for multi-page schematics
-- [ ] **0057.** Off-page connectors with automatic cross-sheet page numbers
+- [x] **0057.** Off-page connectors with automatic cross-sheet page numbers
 - [ ] **0058.** Manual wire bendpoints & segment dragging in Schematic
 - [ ] **0059.** 45° and orthogonal wire drawing modes
 - [x] **0060.** Bus lines combining parallel signals (e.g., D[0..7])
@@ -79,22 +79,22 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0065.** Custom annotation numbering schemes (by sheet/position)
 - [x] **0066.** Reset & re-annotate schematic tool
 - [ ] **0067.** Unit-per-symbol split for multi-unit ICs (op-amps, logic)
-- [ ] **0068.** Alternate De Morgan symbol style for logic gates
+- [x] **0068.** Alternate De Morgan symbol style for logic gates
 - [ ] **0069.** IEEE/ANSI vs IEC rectangular symbol standard toggle
 - [x] **0070.** Light paper (printable) schematic theme toggle
 - [x] **0071.** Blueprint cyan/white schematic export theme
 - [x] **0072.** Customizable title block (title, author, rev, date, sheet)
 - [x] **0073.** ISO/ANSI drawing border frame (A4, A3, Letter, Tabloid)
-- [ ] **0074.** Freeform text boxes with Markdown/formatting support
+- [x] **0074.** Freeform text boxes with Markdown/formatting support
 - [ ] **0075.** Dimension/callout arrows with text notes
 - [ ] **0076.** Embedded waveform/formula graphics inside schematic
 - [x] **0077.** Differential pair (_P / _N) net markers
-- [ ] **0078.** Test point symbol and net attachment
-- [ ] **0079.** Mounting hole mechanical symbol on schematic
+- [x] **0078.** Test point symbol and net attachment
+- [x] **0079.** Mounting hole mechanical symbol on schematic
 - [x] **0080.** Solder jumper / net-tie symbol for splitting planes
 - [x] **0081.** Magnetic grid snapping (50 mil / 100 mil / 25 mil)
 - [x] **0082.** Wire junction dot auto-add/remove on T-junctions
-- [ ] **0083.** Manual junction dot placement/override
+- [x] **0083.** Manual junction dot placement/override
 - [ ] **0084.** Schematic wire bridge/hop arc option for crossings
 - [ ] **0085.** Cross-probe click highlights component in Board & PCB
 - [x] **0086.** Search/find component by refdes, value, or footprint
@@ -109,7 +109,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0095.** ERC check: floating digital input without pull-up/down
 - [x] **0096.** ERC check: duplicate reference designators
 - [x] **0097.** ERC check: unconnected pin missing No-Connect flag
-- [ ] **0098.** ERC check: mismatched bus width / missing bus entry
+- [x] **0098.** ERC check: mismatched bus width / missing bus entry
 - [x] **0099.** ERC waiver/ignore list per project with comments
 - [ ] **0100.** Schematic PDF export with clickable net/refdes index
 
