@@ -291,9 +291,9 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0265.** Math channels (CH1 − CH2, CH1 × CH2 power)
 - [ ] **0266.** XY Lissajous curve plotting mode
 - [ ] **0267.** Interactive 8/16-channel logic analyzer with protocol decoders
-- [ ] **0268.** Live I2C packet decoder (START/ADDR/ACK/DATA/STOP)
-- [ ] **0269.** Live SPI frame decoder (MOSI/MISO/CLK/CS)
-- [ ] **0270.** Live UART/Serial baud & framing decoder
+- [x] **0268.** Live I2C packet decoder (START/ADDR/ACK/DATA/STOP)
+- [x] **0269.** Live SPI frame decoder (MOSI/MISO/CLK/CS)
+- [x] **0270.** Live UART/Serial baud & framing decoder
 - [ ] **0271.** Live OneWire / DHT timing decoder
 - [x] **0272.** Live PWM frequency & duty-cycle readout badge
 - [ ] **0273.** Live current-flow animated dots along wires (speed = mA)
@@ -336,7 +336,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0307.** MAX7219 8×8 dot matrix chained modules
 - [ ] **0308.** HD44780 4-bit parallel wiring simulation
 - [ ] **0309.** SSD1306 / SH1106 I2C & SPI dual-mode OLED
-- [ ] **0310.** Rotary encoder quadrature phase A/B + pushbutton
+- [x] **0310.** Rotary encoder quadrature phase A/B + pushbutton
 - [ ] **0311.** Optical incremental encoder with RPM slider
 - [ ] **0312.** Stepper motor 28BYJ-48 + ULN2003 animated coils
 - [ ] **0313.** NEMA 17 stepper + DRV8825 / TMC2209 silent driver
@@ -353,7 +353,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0324.** CAN bus multi-node analyzer (MCP2515 / SN65HVD230)
 - [ ] **0325.** RS-485 / Modbus RTU frame inspector
 - [ ] **0326.** MIDI virtual keyboard & synthesizer output
-- [ ] **0327.** GPS NMEA sentence simulator with clickable map pin
+- [x] **0327.** GPS NMEA sentence simulator with clickable map pin
 - [ ] **0328.** Load cell HX711 interactive weight slider
 - [ ] **0329.** Soil moisture & water-level live tank slider
 - [ ] **0330.** Flame, smoke, gas (MQ-2/MQ-135) concentration sliders
@@ -367,14 +367,14 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0338.** Peltier TEC hot/cold color gradient visualization
 - [ ] **0339.** SSR (Solid-State Relay) zero-cross switching model
 - [ ] **0340.** Optocoupler 4N35/PC817 isolated transfer ratio model
-- [ ] **0341.** Schmitt trigger hysteresis curve simulation
-- [ ] **0342.** Analog multiplexer CD4051/74HC4067 channel selector
-- [ ] **0343.** Shift register daisy-chaining (unlimited 74HC595s)
+- [x] **0341.** Schmitt trigger hysteresis curve simulation
+- [x] **0342.** Analog multiplexer CD4051/74HC4067 channel selector
+- [x] **0343.** Shift register daisy-chaining (unlimited 74HC595s)
 - [ ] **0344.** External SRAM/Flash SPI memory hex viewer
 - [ ] **0345.** RTC DS3231/PCF8523 synced to system or custom clock
 - [ ] **0346.** Logic level shifter bidirectional rise-time model
-- [ ] **0347.** LiPo BMS over-charge/over-discharge/short cutoff sim
-- [ ] **0348.** USB PD trigger voltage negotiation selector (5/9/12/15/20V)
+- [x] **0347.** LiPo BMS over-charge/over-discharge/short cutoff sim
+- [x] **0348.** USB PD trigger voltage negotiation selector (5/9/12/15/20V)
 - [ ] **0349.** ATmega328P bare-chip crystal & reset pull-up requirement
 - [ ] **0350.** Raspberry Pi 40-pin GPIO Linux/Python sysfs stub mode
 
