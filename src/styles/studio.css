@@ -350,9 +350,9 @@ svg.cam-moving .comp-body{filter:none!important} /* SVG filters re-rasterize eve
 .plot-canvas{width:100%;height:auto;display:block;border-radius:8px;background:var(--bg-canvas);border:1px solid var(--stroke)}
 .sk-hl .cm{color:var(--text-3)}.sk-hl .kw{color:var(--purple)}.sk-hl .num{color:var(--orange)}.sk-hl .str{color:var(--green)}.sk-hl .fn{color:var(--teal)}.sk-hl .pp{color:var(--accent-bright)}.sk-hl .const{color:var(--yellow)}
 .sk-nums{overflow:hidden;padding:0;font-family:var(--mono);font-size:12.5px;line-height:19px;color:var(--text-3);text-align:right;background:var(--surface-2);border-right:1px solid var(--stroke);flex:0 0 auto;user-select:none}
-.sk-nums-inner{padding:8px 0;will-change:transform}
+.sk-nums-inner{display:block;padding:8px 0;will-change:transform}
 .sk-hl code{display:block;padding:8px 12px;margin:0;font-family:var(--mono);font-size:12.5px;line-height:19px;box-sizing:border-box;will-change:transform;min-height:100%;font-variant-ligatures:none}
-.sk-nums div{padding:0 8px 0 12px;height:19px;line-height:19px;box-sizing:border-box;display:flex;align-items:center;justify-content:flex-end}
+.sk-nums-inner>div{padding:0 8px 0 12px;height:19px;line-height:19px;box-sizing:border-box;display:flex;align-items:center;justify-content:flex-end}
 .sk-nums div.sk-exec{background:#FF9F0A;color:#201400;font-weight:700;border-radius:4px} /* sketch suspended on this line */
 .sk-nums div.sk-err{background:#FF3B30;color:#fff;font-weight:700;border-radius:4px} /* error banner points here */
 .sk-nums div.sk-warn{background:#FF9F0A;color:#201400;font-weight:700;border-radius:4px} /* lint warning on this line */

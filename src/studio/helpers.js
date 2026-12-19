@@ -1,5 +1,5 @@
 /* Pure formatting, export, fingerprinting, and layout helpers for Studio. */
-import { esc } from '../shared.js';
+import { esc } from '../shared.ts';
 
 /* Free numeric entry for component values: accepts plain numbers and engineering notation
    (4700, 4k7, 10k, 1M, 100u, 100µF, 2m2) typed into the inspector number boxes. */

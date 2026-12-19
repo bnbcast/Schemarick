@@ -28,7 +28,8 @@ function saveLayout(key, pos) {
 }
 
 export default function SchemPcbView({
-  viewMode, setViewMode, instances, wires, nets, bySlug, L, download, onToast
+  viewMode, setViewMode, instances, wires, nets, bySlug, L, download, onToast,
+  activeNet, setActiveNet, onLayoutChange
 }) {
   const [viewZoom, setViewZoom] = useState(1);
   const [pcb3d, setPcb3d] = useState(false);
@@ -42,18 +43,18 @@ export default function SchemPcbView({
 
   useEffect(() => { setSchPos(loadLayout(schKey)); }, [schKey]);
   useEffect(() => { setPcbPos(loadLayout(pcbKey)); }, [pcbKey]);
-  useEffect(() => { saveLayout(schKey, schPos); }, [schKey, schPos]);
-  useEffect(() => { saveLayout(pcbKey, pcbPos); }, [pcbKey, pcbPos]);
+  useEffect(() => { saveLayout(schKey, schPos); if (onLayoutChange) onLayoutChange({ schPos, pcbPos }); }, [schKey, schPos, pcbPos, onLayoutChange]);
+  useEffect(() => { saveLayout(pcbKey, pcbPos); if (onLayoutChange) onLayoutChange({ schPos, pcbPos }); }, [pcbKey, pcbPos, schPos, onLayoutChange]);
 
   const posMap = viewMode === 'schematic' ? schPos : pcbPos;
   const setPosMap = viewMode === 'schematic' ? setSchPos : setPcbPos;
 
   const { svgMarkup, rects } = useMemo(() => {
     if (viewMode === 'schematic') {
-      return renderSchematicSvg(instances, wires, nets, bySlug, L, posMap, true);
+      return renderSchematicSvg(instances, wires, nets, bySlug, L, posMap, true, activeNet);
     }
-    return renderPcbSvg(instances, wires, nets, bySlug, L, posMap, true);
-  }, [viewMode, instances, wires, nets, bySlug, L, posMap]);
+    return renderPcbSvg(instances, wires, nets, bySlug, L, posMap, true, activeNet);
+  }, [viewMode, instances, wires, nets, bySlug, L, posMap, activeNet]);
 
   const powerMa = useMemo(() => estimatePowerMa(instances, bySlug), [instances, bySlug]);
 
@@ -82,9 +83,20 @@ export default function SchemPcbView({
   const wasmReady = !!getSimCoreWasm();
 
   const onPointerDown = (e) => {
+    const netEl = e.target && e.target.closest ? e.target.closest('[data-net]') : null;
+    if (netEl && setActiveNet) {
+      const n = parseInt(netEl.getAttribute('data-net'), 10);
+      if (!Number.isNaN(n)) {
+        setActiveNet((prev) => (prev === n ? null : n));
+        return;
+      }
+    }
     if (viewMode === 'pcb' && pcb3d) return;
     const target = e.target && e.target.closest ? e.target.closest('[data-inst]') : null;
-    if (!target) return;
+    if (!target) {
+      if (setActiveNet) setActiveNet(null);
+      return;
+    }
     const instId = target.getAttribute('data-inst');
     if (!instId) return;
     const rec = rects.find((r) => r.id === instId);
@@ -159,6 +171,12 @@ export default function SchemPcbView({
         <button type="button" className="btn btn-sm" onClick={() => { setUndoStack((s) => [...s.slice(-24), { mode: viewMode, pos: posMap }]); setPosMap({}); onToast('Auto-layout reset.'); }} title="Reset dragged part positions">Auto</button>
         {viewMode === 'pcb' && (
           <button type="button" className={'btn btn-sm' + (pcb3d ? ' btn-active-soft' : '')} aria-pressed={pcb3d} onClick={() => setPcb3d((v) => !v)} title="Toggle isometric 3D board preview">3D</button>
+        )}
+        {activeNet != null && (
+          <button type="button" className="btn btn-sm mono" onClick={() => setActiveNet(null)} title="Clear highlighted net"
+            style={{ background: 'rgba(56,189,248,.18)', color: '#7dd3fc', borderColor: 'rgba(56,189,248,.4)' }}>
+            Net N{activeNet} ×
+          </button>
         )}
         <button type="button" className={'btn btn-sm' + (ercErrs ? ' btn-danger' : '')} style={{ marginLeft: 'auto' }}
           onClick={() => onToast(erc.length ? `ERC/DRC (${erc.length}): ${erc[0].message}` : 'ERC/DRC passed — 0 issues found.')}>

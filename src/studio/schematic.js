@@ -1,7 +1,7 @@
 /* Fritzing-style Schematic View, 2-layer PCB View, SPICE netlist export, and ERC checks for Studio.
    Reuses the live circuit state (`instances`, `wires`, `nets`, `bySlug`) and accelerates
    ERC + orthogonal routing via the Rust/WASM `sim-core` module when loaded. */
-import { esc } from '../shared.js';
+import { esc } from '../shared.ts';
 import { getSimCoreWasm } from '../wasm/sim-core-loader.js';
 
 function fmtVal(L, params) {
@@ -49,52 +49,52 @@ function drawSymbolBody(beh, w, h, label, val) {
   const cx = w / 2;
   const lbl = String(label || '').toUpperCase();
   if (beh === 'resistor') {
-    return `<path d="M0 ${cy} H14 L19 ${cy - 8} L27 ${cy + 8} L35 ${cy - 8} L43 ${cy + 8} L51 ${cy - 8} L57 ${cy + 8} L60 ${cy} H${w}" fill="none" stroke="#e2e8f0" stroke-width="2" stroke-linejoin="round"/>` +
-      `<circle cx="0" cy="${cy}" r="2.2" fill="#94a3b8"/><circle cx="${w}" cy="${cy}" r="2.2" fill="#94a3b8"/>` +
-      `<text x="${cx}" y="${cy - 14}" text-anchor="middle" font-size="10" font-weight="700" font-family="monospace" fill="#f8fafc">${esc(lbl)}</text>` +
-      (val ? `<text x="${cx}" y="${cy + 21}" text-anchor="middle" font-size="9" font-family="monospace" fill="#fbbf24">${esc(val)}</text>` : '');
+    return `<path d="M0 ${cy} H14 L19 ${cy - 8} L27 ${cy + 8} L35 ${cy - 8} L43 ${cy + 8} L51 ${cy - 8} L57 ${cy + 8} L60 ${cy} H${w}" fill="none" stroke="#e2e8f0" stroke-width="1.8" stroke-linejoin="round"/>` +
+      `<circle cx="0" cy="${cy}" r="2" fill="#94a3b8"/><circle cx="${w}" cy="${cy}" r="2" fill="#94a3b8"/>` +
+      `<text x="${cx}" y="${cy - 14}" text-anchor="middle" font-size="10" font-weight="700" font-family="monospace" fill="#f1f5f9">${esc(lbl)}</text>` +
+      (val ? `<text x="${cx}" y="${cy + 21}" text-anchor="middle" font-size="9" font-family="monospace" fill="#94a3b8">${esc(val)}</text>` : '');
   }
   if (beh === 'capacitor') {
-    return `<path d="M0 ${cy} H${cx - 4} M${cx + 4} ${cy} H${w} M${cx - 4} ${cy - 12} V${cy + 12} M${cx + 4} ${cy - 12} V${cy + 12}" fill="none" stroke="#e2e8f0" stroke-width="2"/>` +
-      `<circle cx="0" cy="${cy}" r="2.2" fill="#94a3b8"/><circle cx="${w}" cy="${cy}" r="2.2" fill="#94a3b8"/>` +
-      `<text x="${cx}" y="${cy - 16}" text-anchor="middle" font-size="10" font-weight="700" font-family="monospace" fill="#f8fafc">${esc(lbl)}</text>` +
-      (val ? `<text x="${cx}" y="${cy + 24}" text-anchor="middle" font-size="9" font-family="monospace" fill="#38bdf8">${esc(val)}</text>` : '');
+    return `<path d="M0 ${cy} H${cx - 4} M${cx + 4} ${cy} H${w} M${cx - 4} ${cy - 12} V${cy + 12} M${cx + 4} ${cy - 12} V${cy + 12}" fill="none" stroke="#e2e8f0" stroke-width="1.8"/>` +
+      `<circle cx="0" cy="${cy}" r="2" fill="#94a3b8"/><circle cx="${w}" cy="${cy}" r="2" fill="#94a3b8"/>` +
+      `<text x="${cx}" y="${cy - 16}" text-anchor="middle" font-size="10" font-weight="700" font-family="monospace" fill="#f1f5f9">${esc(lbl)}</text>` +
+      (val ? `<text x="${cx}" y="${cy + 24}" text-anchor="middle" font-size="9" font-family="monospace" fill="#94a3b8">${esc(val)}</text>` : '');
   }
   if (beh === 'inductor') {
-    return `<path d="M0 ${cy} H14 A6 6 0 0 1 26 ${cy} A6 6 0 0 1 38 ${cy} A6 6 0 0 1 50 ${cy} A6 6 0 0 1 62 ${cy} H${w}" fill="none" stroke="#e2e8f0" stroke-width="2"/>` +
-      `<circle cx="0" cy="${cy}" r="2.2" fill="#94a3b8"/><circle cx="${w}" cy="${cy}" r="2.2" fill="#94a3b8"/>` +
-      `<text x="${cx}" y="${cy - 12}" text-anchor="middle" font-size="10" font-weight="700" font-family="monospace" fill="#f8fafc">${esc(lbl)}</text>` +
-      (val ? `<text x="${cx}" y="${cy + 19}" text-anchor="middle" font-size="9" font-family="monospace" fill="#c084fc">${esc(val)}</text>` : '');
+    return `<path d="M0 ${cy} H14 A6 6 0 0 1 26 ${cy} A6 6 0 0 1 38 ${cy} A6 6 0 0 1 50 ${cy} A6 6 0 0 1 62 ${cy} H${w}" fill="none" stroke="#e2e8f0" stroke-width="1.8"/>` +
+      `<circle cx="0" cy="${cy}" r="2" fill="#94a3b8"/><circle cx="${w}" cy="${cy}" r="2" fill="#94a3b8"/>` +
+      `<text x="${cx}" y="${cy - 12}" text-anchor="middle" font-size="10" font-weight="700" font-family="monospace" fill="#f1f5f9">${esc(lbl)}</text>` +
+      (val ? `<text x="${cx}" y="${cy + 19}" text-anchor="middle" font-size="9" font-family="monospace" fill="#94a3b8">${esc(val)}</text>` : '');
   }
   if (beh === 'led' || beh === 'diode') {
     const arrows = beh === 'led'
-      ? `<path d="M${cx + 2} ${cy - 12} l6 -6 m-3 0 h3 v3 M${cx + 9} ${cy - 10} l6 -6 m-3 0 h3 v3" fill="none" stroke="#ff9f0a" stroke-width="1.4" stroke-linecap="round"/>`
+      ? `<path d="M${cx + 2} ${cy - 12} l6 -6 m-3 0 h3 v3 M${cx + 9} ${cy - 10} l6 -6 m-3 0 h3 v3" fill="none" stroke="#cbd5e1" stroke-width="1.3" stroke-linecap="round"/>`
       : '';
-    return `<path d="M0 ${cy} H${cx - 9} M${cx + 9} ${cy} H${w}" fill="none" stroke="#e2e8f0" stroke-width="2"/>` +
-      `<polygon points="${cx - 9},${cy - 9} ${cx - 9},${cy + 9} ${cx + 9},${cy}" fill="rgba(255,159,10,.16)" stroke="#f8fafc" stroke-width="2"/>` +
-      `<line x1="${cx + 9}" y1="${cy - 9}" x2="${cx + 9}" y2="${cy + 9}" stroke="#f8fafc" stroke-width="2.2"/>` +
-      `<circle cx="0" cy="${cy}" r="2.2" fill="#94a3b8"/><circle cx="${w}" cy="${cy}" r="2.2" fill="#94a3b8"/>` +
+    return `<path d="M0 ${cy} H${cx - 9} M${cx + 9} ${cy} H${w}" fill="none" stroke="#e2e8f0" stroke-width="1.8"/>` +
+      `<polygon points="${cx - 9},${cy - 9} ${cx - 9},${cy + 9} ${cx + 9},${cy}" fill="none" stroke="#e2e8f0" stroke-width="1.8"/>` +
+      `<line x1="${cx + 9}" y1="${cy - 9}" x2="${cx + 9}" y2="${cy + 9}" stroke="#e2e8f0" stroke-width="2"/>` +
+      `<circle cx="0" cy="${cy}" r="2" fill="#94a3b8"/><circle cx="${w}" cy="${cy}" r="2" fill="#94a3b8"/>` +
       `<text x="${cx - 14}" y="${cy - 8}" font-size="8" font-family="monospace" fill="#94a3b8">+</text>` +
       arrows +
-      `<text x="${cx}" y="${cy + 21}" text-anchor="middle" font-size="10" font-weight="700" font-family="monospace" fill="#f8fafc">${esc(lbl)}</text>`;
+      `<text x="${cx}" y="${cy + 21}" text-anchor="middle" font-size="10" font-weight="700" font-family="monospace" fill="#f1f5f9">${esc(lbl)}</text>`;
   }
   if (beh === 'button' || beh === 'switch') {
-    return `<path d="M0 ${cy} H22 M50 ${cy} H${w} M22 ${cy} L48 ${cy - 10}" fill="none" stroke="#e2e8f0" stroke-width="2"/>` +
-      `<circle cx="22" cy="${cy}" r="2.5" fill="#e2e8f0"/><circle cx="50" cy="${cy}" r="2.5" fill="#e2e8f0"/>` +
-      `<text x="${cx}" y="${cy + 19}" text-anchor="middle" font-size="10" font-weight="700" font-family="monospace" fill="#f8fafc">${esc(lbl)}</text>`;
+    return `<path d="M0 ${cy} H22 M50 ${cy} H${w} M22 ${cy} L48 ${cy - 10}" fill="none" stroke="#e2e8f0" stroke-width="1.8"/>` +
+      `<circle cx="22" cy="${cy}" r="2.2" fill="#e2e8f0"/><circle cx="50" cy="${cy}" r="2.2" fill="#e2e8f0"/>` +
+      `<text x="${cx}" y="${cy + 19}" text-anchor="middle" font-size="10" font-weight="700" font-family="monospace" fill="#f1f5f9">${esc(lbl)}</text>`;
   }
   if (beh === 'battery') {
-    return `<path d="M0 ${cy} H${cx - 6} M${cx + 6} ${cy} H${w} M${cx - 6} ${cy - 13} V${cy + 13} M${cx + 6} ${cy - 7} V${cy + 7}" fill="none" stroke="#e2e8f0" stroke-width="2.2"/>` +
-      `<text x="${cx - 14}" y="${cy - 11}" font-size="10" font-weight="700" fill="#ff453a">+</text>` +
-      `<text x="${cx}" y="${cy + 24}" text-anchor="middle" font-size="10" font-weight="700" font-family="monospace" fill="#f8fafc">${esc(lbl)}</text>`;
+    return `<path d="M0 ${cy} H${cx - 6} M${cx + 6} ${cy} H${w} M${cx - 6} ${cy - 13} V${cy + 13} M${cx + 6} ${cy - 7} V${cy + 7}" fill="none" stroke="#e2e8f0" stroke-width="2"/>` +
+      `<text x="${cx - 14}" y="${cy - 11}" font-size="10" font-weight="700" fill="#cbd5e1">+</text>` +
+      `<text x="${cx}" y="${cy + 24}" text-anchor="middle" font-size="10" font-weight="700" font-family="monospace" fill="#f1f5f9">${esc(lbl)}</text>`;
   }
-  return `<rect x="10" y="2" width="${w - 20}" height="${h - 4}" rx="5" fill="#131c29" stroke="#cbd5e1" stroke-width="1.6"/>` +
-    `<line x1="10" y1="24" x2="${w - 10}" y2="24" stroke="rgba(148,163,184,.28)" stroke-width="1"/>` +
-    `<text x="${cx}" y="17" text-anchor="middle" font-size="10.5" font-weight="700" font-family="monospace" fill="#60a5fa">${esc(lbl)}</text>`;
+  return `<rect x="10" y="2" width="${w - 20}" height="${h - 4}" rx="4" fill="#11161f" stroke="#cbd5e1" stroke-width="1.5"/>` +
+    `<line x1="10" y1="24" x2="${w - 10}" y2="24" stroke="rgba(148,163,184,.24)" stroke-width="1"/>` +
+    `<text x="${cx}" y="17" text-anchor="middle" font-size="10.5" font-weight="700" font-family="monospace" fill="#f1f5f9">${esc(lbl)}</text>`;
 }
 
 /** Build an IEEE/IEC-style schematic SVG from the current Studio circuit. */
-export function renderSchematicSvg(instances, wires, nets, bySlug, L, posMap, withMeta) {
+export function renderSchematicSvg(instances, wires, nets, bySlug, L, posMap, withMeta, activeNet) {
   if (!instances.length) {
     const empty = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 240" width="100%" height="100%"><text x="300" y="120" text-anchor="middle" fill="#8a93a6" font-family="system-ui,sans-serif" font-size="14">Add components in Breadboard view to generate a schematic.</text></svg>';
     return withMeta ? { svgMarkup: empty, rects: [] } : empty;
@@ -137,12 +137,15 @@ export function renderSchematicSvg(instances, wires, nets, bySlug, L, posMap, wi
       const stubX = lp.side === 'L' ? 10 : w - 10;
       const lblX = lp.side === 'L' ? 15 : w - 15;
       const anchor = lp.side === 'L' ? 'start' : 'end';
-      const pCol = /^GND/i.test(p.id) ? '#94a3b8' : p.type === 'power' ? '#ff9f0a' : p.type === 'i2c' ? '#60a5fa' : '#34d399';
+      const pCol = '#94a3b8';
       const netIdx = nets ? nets.netOf(inst.id, p.id) : -1;
       const tip = `${esc(inst.k)} · ${esc(p.id)}${netIdx >= 0 ? ' (Net N' + netIdx + ')' : ''}`;
-      return `<g><title>${tip}</title><line x1="${lp.x}" y1="${lp.y}" x2="${stubX}" y2="${lp.y}" stroke="#cbd5e1" stroke-width="1.4"/>` +
-        `<circle cx="${lp.x}" cy="${lp.y}" r="2.2" fill="${pCol}"/>` +
-        `<text x="${lblX}" y="${lp.y + 3}" text-anchor="${anchor}" font-size="8.5" font-family="monospace" fill="#cbd5e1">${esc(p.id)}</text></g>`;
+      const netAttr = netIdx >= 0 ? ` data-net="${netIdx}" style="cursor:pointer"` : '';
+      const isHi = activeNet != null && netIdx === activeNet;
+      const pinOp = activeNet != null && !isHi ? ' opacity="0.35"' : '';
+      return `<g${netAttr}${pinOp}><title>${tip}</title><line x1="${lp.x}" y1="${lp.y}" x2="${stubX}" y2="${lp.y}" stroke="${isHi ? '#38bdf8' : '#cbd5e1'}" stroke-width="${isHi ? 2.2 : 1.4}"/>` +
+        `<circle cx="${lp.x}" cy="${lp.y}" r="${isHi ? 3.2 : 2.2}" fill="${isHi ? '#38bdf8' : pCol}"/>` +
+        `<text x="${lblX}" y="${lp.y + 3}" text-anchor="${anchor}" font-size="8.5" font-family="monospace" fill="${isHi ? '#7dd3fc' : '#cbd5e1'}" font-weight="${isHi ? '700' : '400'}">${esc(p.id)}</text></g>`;
     }).join('');
 
     const val = fmtVal(L, inst.params);
@@ -184,16 +187,20 @@ export function renderSchematicSvg(instances, wires, nets, bySlug, L, posMap, wi
     ptCount.set(kB, (ptCount.get(kB) || 0) + 1);
     const ni = (nets && w.a && w.a.inst) ? nets.netOf(w.a.inst, w.a.pin) : -1;
     const volts = (ni >= 0 && nets.list && nets.list[ni]) ? nets.list[ni].volts : null;
-    // Live voltage coloring when solver has a value; otherwise brighten dark GND wires on dark blueprint
-    const rawCol = w.color || '#30d158';
-    const colHex = volts != null
-      ? (volts >= 4.0 ? '#ff5f56' : volts >= 2.0 ? '#ff9f0a' : volts <= 0.15 ? '#64d2ff' : '#30d158')
-      : (rawCol.toLowerCase() === '#47505e' ? '#8294ad' : rawCol);
+    // Minimal monochrome schematic palette; reserve color strictly for active net highlighting.
+    const colHex = '#cbd5e1';
+    const isHi = activeNet != null && ni === activeNet;
+    const wOp = activeNet != null ? (isHi ? '1' : '0.18') : '0.9';
+    const wStroke = isHi ? '#38bdf8' : colHex;
+    const wWidth = isHi ? 3.2 : 1.7;
+    const netAttr = ni >= 0 ? ` data-net="${ni}" style="cursor:pointer"` : '';
+    const vMidY = Math.round((a.y + b.y) / 2);
+    const vBadgeY = Math.abs(a.y - b.y) < 10 ? vMidY - 11 : vMidY;
     const vBadge = volts != null
-      ? `<g pointer-events="none"><rect x="${midX - 15}" y="${Math.round((a.y + b.y) / 2) - 7}" width="30" height="12" rx="3" fill="#0f172a" stroke="${esc(colHex)}" stroke-width="0.7" opacity="0.92"/><text x="${midX}" y="${Math.round((a.y + b.y) / 2) + 2}" text-anchor="middle" font-size="7.2" font-family="monospace" font-weight="700" fill="${esc(colHex)}">${volts.toFixed(1)}V</text></g>`
+      ? `<g pointer-events="none"><rect x="${midX - 15}" y="${vBadgeY - 6}" width="30" height="12" rx="3" fill="#0c111a" stroke="${isHi ? '#38bdf8' : 'rgba(148,163,184,.42)'}" stroke-width="0.7" opacity="${wOp}"/><text x="${midX}" y="${vBadgeY + 2.5}" text-anchor="middle" font-size="7.2" font-family="monospace" font-weight="600" fill="${isHi ? '#7dd3fc' : '#e2e8f0'}" opacity="${wOp}">${volts.toFixed(1)}V</text></g>`
       : '';
-    const tip = `${esc(w.a.pin)} → ${esc(w.b.pin)}${volts != null ? ` (${volts.toFixed(2)} V)` : ''}`;
-    return `<g><title>${tip}</title><path d="${d}" fill="none" stroke="${esc(colHex)}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" opacity="0.95"/>${vBadge}</g>`;
+    const tip = `${esc(w.a.pin)} → ${esc(w.b.pin)}${volts != null ? ` (${volts.toFixed(2)} V)` : ''}${ni >= 0 ? ` · Net N${ni}` : ''}`;
+    return `<g${netAttr}><title>${tip}</title><path d="${d}" fill="none" stroke="transparent" stroke-width="10"/><path d="${d}" fill="none" stroke="${esc(wStroke)}" stroke-width="${wWidth}" stroke-linejoin="round" stroke-linecap="round" opacity="${wOp}"/>${vBadge}</g>`;
   }).join('');
 
   let juncSvg = '';
@@ -244,7 +251,7 @@ function pcbBodyArt(slug, beh, x, y, w, h) {
 }
 
 /** Build a polished Fritzing-style 2-layer PCB preview SVG. */
-export function renderPcbSvg(instances, wires, nets, bySlug, L, posMap, withMeta) {
+export function renderPcbSvg(instances, wires, nets, bySlug, L, posMap, withMeta, activeNet) {
   if (!instances.length) {
     const empty = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 240" width="100%" height="100%"><text x="300" y="120" text-anchor="middle" fill="#8a93a6" font-family="system-ui,sans-serif" font-size="14">Add components in Breadboard view to generate a PCB preview.</text></svg>';
     return withMeta ? { svgMarkup: empty, rects: [] } : empty;
@@ -284,13 +291,17 @@ export function renderPcbSvg(instances, wires, nets, bySlug, L, posMap, withMeta
       const tip = `${esc(inst.k)} · ${esc(p.id)}${netIdx >= 0 ? ' (Net N' + netIdx + ')' : ''}`;
       padMap.set(`${inst.id}:${p.id}`, { x: px, y: py, side: isTwoPin ? 'M' : (isTop ? 'T' : 'B'), fpTop: y, fpBot: y + h, netIdx });
 
+      const isHi = activeNet != null && netIdx === activeNet;
+      const padOp = activeNet != null && !isHi ? ' opacity="0.35"' : '';
+      const netAttr = netIdx >= 0 ? ` data-net="${netIdx}" style="cursor:pointer"` : '';
+      const padCol = isHi ? '#38bdf8' : '#d8ab4c';
       const padShape = i === 0
-        ? `<rect x="${px - 4.8}" y="${py - 4.8}" width="9.6" height="9.6" rx="1.4" fill="#d8ab4c" stroke="#102418" stroke-width="0.9"/>`
-        : `<circle cx="${px}" cy="${py}" r="4.8" fill="#d8ab4c" stroke="#102418" stroke-width="0.9"/>`;
+        ? `<rect x="${px - 4.8}" y="${py - 4.8}" width="9.6" height="9.6" rx="1.4" fill="${padCol}" stroke="${isHi ? '#e0f2fe' : '#102418'}" stroke-width="${isHi ? 1.5 : 0.9}"/>`
+        : `<circle cx="${px}" cy="${py}" r="${isHi ? 5.6 : 4.8}" fill="${padCol}" stroke="${isHi ? '#e0f2fe' : '#102418'}" stroke-width="${isHi ? 1.5 : 0.9}"/>`;
       const lblY = isTwoPin ? (y + h + 9) : (isTop ? y + 25 : y + h - 20);
       const shortPin = String(p.id || '').slice(0, 4);
-      const pinTxt = `<text x="${px}" y="${lblY}" text-anchor="middle" font-size="6.4" font-family="monospace" fill="rgba(241,245,249,.78)">${esc(shortPin)}</text>`;
-      return `<g><title>${tip}</title>${padShape}<circle cx="${px}" cy="${py}" r="2.0" fill="#0b140f"/>${pinTxt}</g>`;
+      const pinTxt = `<text x="${px}" y="${lblY}" text-anchor="middle" font-size="6.4" font-family="monospace" fill="${isHi ? '#7dd3fc' : 'rgba(241,245,249,.78)'}" font-weight="${isHi ? '700' : '400'}">${esc(shortPin)}</text>`;
+      return `<g${netAttr}${padOp}><title>${tip}</title>${padShape}<circle cx="${px}" cy="${py}" r="2.0" fill="#0b140f"/>${pinTxt}</g>`;
     }).join('');
 
     rects.push({ id: inst.id, x, y, w, h });
@@ -331,8 +342,13 @@ export function renderPcbSvg(instances, wires, nets, bySlug, L, posMap, withMeta
       : `M${a.x} ${a.y} V${routeY - dirYa * ch} L${a.x + dirX * ch} ${routeY} H${b.x - dirX * ch} L${b.x} ${routeY + dirYb * ch} V${b.y}`;
     const netLabel = a.netIdx >= 0 ? `Net N${a.netIdx}: ` : '';
     const tip = `${netLabel}${esc(w.a.pin)} → ${esc(w.b.pin)} (${isBottom ? 'Bottom' : 'Top'} copper)`;
-    const viaA = isBottom ? `<circle cx="${a.x}" cy="${a.y}" r="2.9" fill="none" stroke="#8fd0ff" stroke-width="1"/>` : '';
-    traces.push(`<g><title>${tip}</title><path d="${d}" fill="none" stroke="rgba(0,0,0,.38)" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${color}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" opacity="${isBottom ? 0.85 : 0.96}"/>${viaA}</g>`);
+    const isHi = activeNet != null && a.netIdx === activeNet;
+    const tColor = isHi ? '#38bdf8' : color;
+    const tOp = activeNet != null ? (isHi ? 1 : 0.16) : (isBottom ? 0.85 : 0.96);
+    const tWidth = isHi ? 3.8 : 2.6;
+    const netAttr = a.netIdx >= 0 ? ` data-net="${a.netIdx}" style="cursor:pointer"` : '';
+    const viaA = isBottom ? `<circle cx="${a.x}" cy="${a.y}" r="2.9" fill="none" stroke="${isHi ? '#e0f2fe' : '#8fd0ff'}" stroke-width="1"/>` : '';
+    traces.push(`<g${netAttr}><title>${tip}</title><path d="${d}" fill="none" stroke="transparent" stroke-width="10"/><path d="${d}" fill="none" stroke="rgba(0,0,0,.38)" stroke-width="${tWidth + 1.6}" stroke-linejoin="round" stroke-linecap="round" opacity="${tOp}"/><path d="${d}" fill="none" stroke="${tColor}" stroke-width="${tWidth}" stroke-linejoin="round" stroke-linecap="round" opacity="${tOp}"/>${viaA}</g>`);
     maxY = Math.max(maxY, routeY + 46);
   });
 

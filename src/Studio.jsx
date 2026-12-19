@@ -7,7 +7,7 @@ import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useSt
 import { hardwareNativeSize, pcbFillOf } from './hardware-art.js';
 import { Icon } from './icons.jsx';
 import { CATALOG, bySlug, norm } from './catalog.js';
-import { PIN_COLORS, esc, fmtCtlValue } from './shared.js';
+import { PIN_COLORS, esc, fmtCtlValue } from './shared.ts';
 import { CAT_ICON, CAT_SHORT, ROLE_RAIL, QUICK_SLUGS, CTX_QUICK_SLUGS, WIRE_SWATCHES, defaultPresetWireColor, SKETCH_TEMPLATES, CODE_BY_MODE } from './studio/constants.js';
 import { parseEngValue, download, csvCell, codeHTML, quantizeStateKey, labelFontSize, paramsKey, mixNum, hashStr, studioLayers, sweepAxis, sweepRow } from './studio/helpers.js';
 import { isBreadboardSlug, SVG_DEFS, _compNodeCache, getStudioHardware, getPartThumb } from './studio/svg-art.js';
@@ -92,6 +92,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   };
   const [selectedId, setSelectedId] = useState(null);
   const [viewMode, setViewMode] = useState('breadboard'); // 'breadboard' | 'schematic' | 'pcb'
+  const [activeNet, setActiveNet] = useState(null);
+  const viewLayoutRef = useRef({ schPos: {}, pcbPos: {} });
   const [_selectedIds, setSelectedIds] = useState([]); // React mirror of S.selIds (re-render trigger; render derives count from S.current)
   const [runningUi, setRunningUi] = useState(false);
   const [rightTab, setRightTab] = useState('inspect'); // 'inspect' | 'code' | 'serial' | 'plot'
@@ -949,7 +951,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         return out;
       }),
       code: mainCode,
-      ...(Object.keys(files).length > 1 ? { files } : null)
+      ...(Object.keys(files).length > 1 ? { files } : null),
+      ...(Object.keys(viewLayoutRef.current.schPos || {}).length || Object.keys(viewLayoutRef.current.pcbPos || {}).length ? { viewLayout: viewLayoutRef.current } : null)
     };
   }
 
@@ -3993,13 +3996,6 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const codeBody = (
     <div className="right-pane right-pane-code">
       <div className="code-toolbar code-toolbar-v2">
-        <button type="button" className="btn btn-sm code-tb-btn" title="Check / lint code without running" onClick={() => {
-          const iss = SK.lint ? SK.lint(S.current.code || code) : [];
-          setLintIssues(iss);
-          setTermOpen(true);
-          if (!iss.length) { termLog('ok', 'Verify passed — 0 errors, 0 warnings.'); onToast('Verify passed — 0 issues.'); }
-          else { termLog(iss.some((i) => i.kind === 'error') ? 'err' : 'warn', `Verify found ${iss.length} issue${iss.length === 1 ? '' : 's'}.`); onToast(`Verify: ${iss.length} issue${iss.length === 1 ? '' : 's'}.`); }
-        }}><Icon name="check" size={13} /> Verify</button>
         <select className="code-tb-templates" aria-label="Sketch template" value="" onChange={(e) => {
           const t = SKETCH_TEMPLATES.find((x) => x.id === e.target.value);
           if (t) { resetProject(t.code); S.current.codeTitle = 'main.ino — ' + t.name; setCodeTitle(S.current.codeTitle); resetCodeHist(); setSketchErr(''); setSketchWarn(''); onToast('Loaded template: ' + t.name); }
@@ -4026,7 +4022,6 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           });
           e.target.value = '';
         }} /></label>
-        {helperHiddenState && <button type="button" className="btn btn-sm code-tb-btn" title="Show helper panel" onClick={() => setHelperHidden(false)}>💡 Helper</button>}
       </div>
       <div className="sk-file-tabs" ref={skTabsRef} role="tablist" aria-label="Sketch files">
         {Object.keys(projectFiles()).sort((a, b) => (a === (S.current.mainFile || 'main.ino') ? -1 : b === (S.current.mainFile || 'main.ino') ? 1 : a.localeCompare(b))).map((name) => (
@@ -4941,6 +4936,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 L={L}
                 download={download}
                 onToast={onToast}
+                activeNet={activeNet}
+                setActiveNet={setActiveNet}
+                onLayoutChange={(lay) => { viewLayoutRef.current = lay; }}
               />
             )}
 
