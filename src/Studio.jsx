@@ -26,8 +26,8 @@ import { computeScopeWindow, computeCursorReadout, formatScopeCsv, parseZipStore
 import { attachScopeCapture } from './studio/profile-store.ts';
 import { parseSerialPlotLine, serialSamplesToCsv, formatHexDump, formatSerialTimestamp, DEFAULT_SERIAL_MACROS } from './studio/serial-tools.ts';
 import { recentSketches, completedExamples, exportExampleBundle, STARTER_EXAMPLES } from './studio/examples-catalog.ts';
-import { DEFAULT_EDITOR_TYPOGRAPHY, findAllOccurrences, findNextOccurrence, suggestQuickFixes, PinnedTabsManager, reorderFiles, computeLineDiffGutter } from './studio/ide-extras.ts';
-import { FormatOnSavePolicy, ZenModeState, exportExamplesBundleJson, OnboardingTourState } from './studio/ide-polish.ts';
+import { DEFAULT_EDITOR_TYPOGRAPHY, findAllOccurrences, findNextOccurrence, suggestQuickFixes, PinnedTabsManager, reorderFiles, computeLineDiffGutter, renderVisibleWhitespace, applyMultiCursorInsert, ProjectFileManager, snapshotPinStates } from './studio/ide-extras.ts';
+import { FormatOnSavePolicy, ZenModeState, exportExamplesBundleJson, OnboardingTourState, buildDiagnosticSquiggles } from './studio/ide-polish.ts';
 import { scopeMathChannel, measurePwmSignal } from './studio/sim-analysis.ts';
 import { ARDUINO_WIRE_COLORS, IEC_60446_COLORS, DIN_47100_COLORS } from './studio/wire-presets.ts';
 import { evaluateWatches, inspectMemoryArray, evaluateBreakpointCondition, formatLogpoint, HitCountTracker, TimeTravelBuffer, detectCircularIncludes, findMissingVolatileInIsr, detectPinConflicts, BOARD_PROFILES } from './studio/debugger-core.ts';
@@ -56,10 +56,11 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const sliderDirtyRef = useRef(false); // slider drag in progress -> commit setBump on release
   const paramSnapRef = useRef(null); // pre-drag circuit snapshot so slider commits are undoable
   const serialStickRef = useRef(true); // serial view pinned to bottom until the user scrolls up to read history
-  const [serialView, setSerialView] = useState({ time: false, hex: false }); // Serial pane display modes (wall-clock stamps / hex dump)
+  const [serialView, setSerialView] = useState({ time: false, hex: false, ws: false }); // Serial pane display modes (wall-clock stamps / hex dump / visible whitespace)
   function serialDisplayText(raw) {
     const text = raw || '';
     if (serialView.hex) return formatHexDump(new TextEncoder().encode(text || ' '));
+    if (serialView.ws) return renderVisibleWhitespace(text);
     if (serialView.time) return text.split('\n').map((ln) => formatSerialTimestamp(ln)).join('\n');
     return text;
   }
@@ -232,6 +233,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [bpPausedUi, setBpPausedUi] = useState(false);
   const [bpVars, setBpVars] = useState({}); // variable snapshot at the last breakpoint (watch/memory views)
   const [bpHit, setBpHit] = useState({ line: 0, count: 0 });
+  const [bpPins, setBpPins] = useState([]); // pin state snapshot captured at the last breakpoint
   const [bpWatchNames, setBpWatchNames] = useState(() => { try { const v = JSON.parse(localStorage.getItem('schemarick:bp-watches') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } });
   const [bpWatchDraft, setBpWatchDraft] = useState('');
   const [bpCond, setBpCond] = useState('');
@@ -250,6 +252,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [qpMode, setQpMode] = useState('file');
   const [qpQ, setQpQ] = useState('');
   const [qpIdx, setQpIdx] = useState(0);
+  const [extraCursors, setExtraCursors] = useState([]); // Alt+Click additional caret offsets for multi-cursor insert
   const [editorTheme, setEditorTheme] = useState(() => { try { return localStorage.getItem('schemarick:editor-theme') || ''; } catch (e) { return ''; } });
   const [editorFontPx, setEditorFontPx] = useState(() => { try { const v = parseInt(localStorage.getItem('schemarick:editor-font') || '', 10); if (isFinite(v) && v >= 11 && v <= 18) return v; } catch (e) {} return DEFAULT_EDITOR_TYPOGRAPHY.fontSizePx; });
   const [fmtOnSave, setFmtOnSave] = useState(true);
@@ -260,6 +263,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [wirePalette, setWirePalette] = useState('default'); // wire color standard shown in the inspector swatch row
   const [tabOrder, setTabOrder] = useState(null); // drag-reordered file tabs (null = default order)
   const [pinnedTabs, setPinnedTabs] = useState([]);
+  const [renamingFile, setRenamingFile] = useState(null);
+  const [renameDraft, setRenameDraft] = useState('');
   const pinnedTabsMgrRef = useRef(new PinnedTabsManager());
   const dragTabRef = useRef(null);
   const [diffOpen, setDiffOpen] = useState(false);
@@ -956,6 +961,29 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     setActiveFileState(name); setCode(content); setCodeTitle(st.codeTitle); resetCodeHist(); setSketchErr(''); setSketchWarn('');
     markDirty();
   }
+  function renameProjectFile(oldName, newName) {
+    const clean = (newName || '').trim();
+    if (!clean || clean === oldName) return;
+    const fm = new ProjectFileManager(projectFiles());
+    if (!fm.rename(oldName, clean)) { onToast('Rename failed: “' + clean + '” already exists.'); return; }
+    const files = projectFiles();
+    files[clean] = files[oldName]; delete files[oldName];
+    S.current.files = files;
+    if ((S.current.activeFile || 'main.ino') === oldName) { S.current.activeFile = clean; setActiveFileState(clean); }
+    if ((S.current.mainFile || 'main.ino') === oldName) S.current.mainFile = clean;
+    setBump((b) => b + 1); markDirty(); onToast('Renamed ' + oldName + ' → ' + clean + '.');
+  }
+  function duplicateProjectFile(name) {
+    const files = projectFiles();
+    let copy = name.replace(/(\.[^.]+)?$/, (ext) => '-copy' + (ext || ''));
+    let n = 2;
+    while (files[copy]) { copy = name.replace(/(\.[^.]+)?$/, (ext) => '-copy' + n + (ext || '')); n++; }
+    const fm = new ProjectFileManager(files);
+    if (!fm.duplicate(name, copy)) return;
+    files[copy] = files[name];
+    S.current.files = files;
+    setBump((b) => b + 1); markDirty(); onToast('Duplicated ' + name + ' → ' + copy + '.');
+  }
   function combinedSketch() {
     const st = S.current;
     const files = projectFiles();
@@ -1108,6 +1136,14 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       S.current._runner = null; S.current._runnerSrc = undefined; S.current.sketchStopped = true;
       setExecDom(0); stopSim(); setSketchWarn('');
       termLog('err', formatDiag('syntax', e, combined.code), e.line || 0);
+      try { // caret-style squiggle line under the offending token, from normalized diagnostic spans
+        const sq = buildDiagnosticSquiggles(combined.code, [{ line: e.line || 0, message: e.message || String(e) }])[0];
+        if (sq && sq.line > 0) {
+          const srcLine = combined.code.split(/\r?\n/)[sq.line - 1] || '';
+          termLog('err', String(sq.line).padStart(3, ' ') + ' | ' + srcLine);
+          termLog('err', '    | ' + ' '.repeat(Math.max(0, sq.startCol - 1)) + '^'.repeat(Math.max(1, sq.endCol - sq.startCol)) + ' ' + sq.message);
+        }
+      } catch (err) { /* diagnostics are best-effort */ }
       setSketchErr((e.line ? 'Line ' + e.line + ': ' : '') + e.message);
       setRightOpen(true); setRightTab('code');
       onToast('Sketch compile error — see the Code tab.');
@@ -1228,6 +1264,21 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         bpTimeRef.current.push({ line, vars, at: Date.now() });
         setBpTimeInfo((tt) => { const len = Math.min(64, tt.len + 1); return { len, cur: len - 1 }; });
         setBpVars(vars); setBpHit({ line, count }); setBpCond(bpCondRef.current[line] || '');
+        try { // snapshot controller pin voltages/modes for breakpoint inspection
+          const ctrlInst = st.instances.find((ins) => { const d = bySlug.get(ins.slug); return d && d.sim && d.sim.behavior === 'controller'; });
+          if (ctrlInst && st.nets) {
+            const def = bySlug.get(ctrlInst.slug);
+            const pinV = {}; const modeMap = { 0: 'INPUT', 1: 'OUTPUT', 2: 'INPUT_PULLUP' };
+            (def.pins || []).forEach((p) => {
+              const ni = st.nets.netOf(ctrlInst.id, p.id);
+              const volt = ni >= 0 && st.nets.list[ni] ? st.nets.list[ni].volts : null;
+              pinV[p.id] = typeof volt === 'number' && isFinite(volt) ? volt : null;
+            });
+            const modes = {};
+            Object.entries(ctrlInst._pinModes || {}).forEach(([k, m]) => { modes[k] = modeMap[m] || String(m); });
+            setBpPins(snapshotPinStates(pinV, modes).slice(0, 24));
+          }
+        } catch (e) { setBpPins([]); }
         setBpPausedUi(true);
         termLog('info', '■ Breakpoint hit at line ' + line + ' (hit ' + count + '×) — press Resume (top bar) or type continue in the terminal.');
       },
@@ -4377,7 +4428,21 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               onDragStart={(e) => { dragTabRef.current = tabIdx; e.dataTransfer.effectAllowed = 'move'; }}
               onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; }}
               onDrop={(e) => { e.preventDefault(); const from = dragTabRef.current; dragTabRef.current = null; if (from == null || from === tabIdx) return; setTabOrder(reorderFiles(orderedFileTabs, from, tabIdx)); }}>
-              <button type="button" role="tab" aria-selected={name === activeFile} className="sk-file-tab mono" title={name + (isMain ? ' (main)' : '') + ' — drag to reorder'} onClick={() => switchActiveFile(name)}>{name}</button>
+              <button type="button" role="tab" aria-selected={name === activeFile} className="sk-file-tab mono" title={name + (isMain ? ' (main)' : '') + ' — drag to reorder, double-click to rename'} onClick={() => switchActiveFile(name)} onDoubleClick={() => { setRenamingFile(name); setRenameDraft(name); }}>
+                {renamingFile === name ? (
+                  <input className="sk-file-rename mono" autoFocus value={renameDraft} aria-label={'Rename ' + name}
+                    onChange={(e) => setRenameDraft(e.target.value)}
+                    onClick={(e) => e.stopPropagation()}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') { e.preventDefault(); renameProjectFile(name, renameDraft); setRenamingFile(null); }
+                      else if (e.key === 'Escape') { e.stopPropagation(); setRenamingFile(null); }
+                    }}
+                    onBlur={() => setRenamingFile(null)} />
+                ) : name}
+              </button>
+              {name === activeFile && (
+                <button type="button" className="sk-file-pin" title={'Duplicate ' + name} aria-label={'Duplicate ' + name} onClick={() => duplicateProjectFile(name)}>⧉</button>
+              )}
               <button type="button" className="sk-file-pin" title={pinned ? 'Unpin ' + name : 'Pin ' + name} aria-label={pinned ? 'Unpin ' + name : 'Pin ' + name} aria-pressed={pinned}
                 onClick={() => { pinnedTabsMgrRef.current.toggle(name); setPinnedTabs((p) => (p.includes(name) ? p.filter((x) => x !== name) : [...p, name])); }}>{pinned ? '★' : '☆'}</button>
               {!isMain && (
@@ -4397,6 +4462,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           <span key={i} className={i === arr.length - 1 ? 'on' : undefined}>{seg}{i < arr.length - 1 ? ' › ' : ''}</span>
         ))}
         <span className="sk-breadcrumb-pos">Ln {caret.ln}:{caret.col}</span>
+        {extraCursors.length > 0 && <span className="sk-breadcrumb-cursors" title="Additional carets from Alt+Click">{extraCursors.length + 1} cursors · Esc clears</span>}
         {sigHint && <span className="sk-breadcrumb-sig">{sigHint}</span>}
         {(() => {
           const sug = suggestIncludeForToken(acWord);
@@ -4522,7 +4588,10 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               try { const cp = document.caretPositionFromPoint && document.caretPositionFromPoint(e.clientX, e.clientY); if (cp && cp.offsetNode === t && typeof cp.offset === 'number') opened = openLibraryAt(t.value, cp.offset); } catch (_) { /* fall through to click */ }
               if (opened) e.preventDefault();
             }}
-            onClick={(e) => { if (e.ctrlKey || e.metaKey) openLibraryAt(e.currentTarget.value, e.currentTarget.selectionStart); }}
+            onClick={(e) => {
+              if (e.ctrlKey || e.metaKey) openLibraryAt(e.currentTarget.value, e.currentTarget.selectionStart);
+              else if (e.altKey) setExtraCursors((c) => Array.from(new Set([...c, e.currentTarget.selectionStart])));
+            }}
             onSelect={(e) => updCaret(e.currentTarget)}
             onChange={(e) => {
               const h = codeHistRef.current;
@@ -4535,6 +4604,15 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               if (e.nativeEvent.isComposing || e.keyCode === 229 || composingRef.current) return;
               const t = e.currentTarget, v = t.value, s = t.selectionStart, en = t.selectionEnd;
               const mod = e.metaKey || e.ctrlKey;
+              if (extraCursors.length && !mod && !e.altKey && e.key.length === 1) { // multi-cursor: type once, insert at every Alt+Click caret
+                e.preventDefault();
+                const next = applyMultiCursorInsert(v, [s, ...extraCursors], e.key);
+                const caretNext = s + 1 + extraCursors.filter((o) => o < s).length;
+                commitCode(next, caretNext, caretNext);
+                setExtraCursors([]);
+                return;
+              }
+              if (e.key === 'Escape' && extraCursors.length) { e.stopPropagation(); setExtraCursors([]); return; }
               if (e.key === 'Escape' && compList.length) { e.preventDefault(); e.stopPropagation(); setCompDismissWord(acWord); return; }
               if (compList.length && e.key === 'ArrowDown') { e.preventDefault(); setCompIdx((i) => (i + 1) % compList.length); return; }
               if (compList.length && e.key === 'ArrowUp') { e.preventDefault(); setCompIdx((i) => (i - 1 + compList.length) % compList.length); return; }
@@ -4747,6 +4825,16 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 {inspectMemoryArray(val).slice(0, 64).map((r) => <span key={r.index} className="mono" title={'[' + r.index + '] dec ' + r.dec}>{r.hex}</span>)}
               </div>
             </div>); } return null; })()}
+          {bpPins.length > 0 && (
+            <div className="dbg-mem">
+              <div className="dbg-mem-title mono">Pin snapshot</div>
+              <div className="dbg-pins">
+                {bpPins.map((p) => (
+                  <span key={p.pin} className={'dbg-pin ' + p.logic.toLowerCase()} title={p.mode + ' · ' + (p.voltageV == null ? 'floating' : p.voltageV.toFixed(2) + ' V')}>{p.pin} {p.logic}</span>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
       <div className={'term-panel' + (termOpen ? ' open' : '')}>
@@ -4853,8 +4941,10 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       onClear={() => { S.current.serial = []; S.current._serDirty = false; if (serialRef.current) serialRef.current.textContent = '- cleared -'; }}
       timeOn={serialView.time}
       hexOn={serialView.hex}
+      wsOn={serialView.ws}
       onToggleTime={() => setSerialView((v) => ({ ...v, time: !v.time }))}
       onToggleHex={() => setSerialView((v) => ({ ...v, hex: !v.hex }))}
+      onToggleWs={() => setSerialView((v) => ({ ...v, ws: !v.ws }))}
       onExportCsv={exportSerialCsv}
       macros={DEFAULT_SERIAL_MACROS}
       onMacro={(cmd) => { setSerialDraft(String(cmd).replace(/\r?\n$/, '')); if (serialInputRef.current) serialInputRef.current.focus(); }}

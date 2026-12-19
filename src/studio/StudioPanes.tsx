@@ -40,8 +40,10 @@ interface SerialPaneProps {
   onSend: (e: any) => void;
   timeOn: boolean;
   hexOn: boolean;
+  wsOn: boolean;
   onToggleTime: () => void;
   onToggleHex: () => void;
+  onToggleWs: () => void;
   onExportCsv: () => void;
   macros: Array<{ label: string; command: string }>;
   onMacro: (command: string) => void;
@@ -50,7 +52,7 @@ interface SerialPaneProps {
 export function SerialPane({
   autoscroll, onToggleAutoscroll, serialRef, serialStickRef,
   serialInputRef, serialDraft, setSerialDraft, onCopy, onClear, onSend,
-  timeOn, hexOn, onToggleTime, onToggleHex, onExportCsv, macros, onMacro
+  timeOn, hexOn, wsOn, onToggleTime, onToggleHex, onToggleWs, onExportCsv, macros, onMacro
 }: SerialPaneProps) {
   return (
     <div className="right-pane right-pane-serial">
@@ -63,6 +65,9 @@ export function SerialPane({
         </label>
         <label className="serial-check" title="Show the log as a 16-byte hex dump">
           <input type="checkbox" checked={hexOn} onChange={onToggleHex} /> Hex
+        </label>
+        <label className="serial-check" title="Show spaces and tabs as visible glyphs">
+          <input type="checkbox" checked={wsOn} onChange={onToggleWs} /> WS
         </label>
         <span className="serial-tag mono" title="Line rate is set by Serial.begin(baud) in your sketch">Serial monitor</span>
         <button type="button" className="btn btn-sm" onClick={onExportCsv} title="Parse numeric values from the log and export CSV">CSV</button>

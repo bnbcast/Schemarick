@@ -13,6 +13,7 @@ import Article from './app/ArticleView.tsx';
 import Projects from './app/ProjectsView.tsx';
 import Profile from './app/ProfileView.tsx';
 import ErrorBoundary from './app/ErrorBoundary.tsx';
+import { resolveInitialTheme } from './studio/ide-polish.ts';
 
 const Studio = lazy(loadStudio as any);
 const Learn = lazy(loadLearn as any);
@@ -23,7 +24,7 @@ const D = (window as any).SCHEMARICK_DATA as any;
 
 export default function App() {
   const [route, setRoute] = useState(() => parseHash());
-  const [theme, setTheme] = useState(() => { try { return localStorage.getItem('schemarick:theme') || 'dark'; } catch (e) { return 'dark'; } }); // default dark unless the user explicitly saved a choice
+  const [theme, setTheme] = useState(() => { try { return resolveInitialTheme(localStorage.getItem('schemarick:theme'), true); } catch (e) { return 'dark'; } }); // dark-first product default; an explicit saved choice still wins
   const [sidebarOpen, setSidebarOpen] = useState(() => {
     const r = parseHash();
     if (r.parts[0] === 'studio') return false;

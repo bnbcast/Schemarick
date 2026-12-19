@@ -266,6 +266,13 @@ svg.cam-moving .comp-body{filter:none!important} /* SVG filters re-rasterize eve
 .studio-tour h4{margin:0 0 4px;font-size:13.5px}
 .studio-tour p{margin:0 0 10px;font-size:12px;line-height:1.5;color:var(--text-2)}
 .studio-tour-actions{display:flex;justify-content:flex-end;gap:6px}
+.sk-breadcrumb-cursors{color:var(--orange);font-size:10px;white-space:nowrap}
+.dbg-pins{display:flex;flex-wrap:wrap;gap:3px}
+.dbg-pin{font-size:10px;font-family:var(--mono);padding:0 5px;border-radius:4px;background:rgba(128,128,128,.12)}
+.dbg-pin.high{background:rgba(48,209,88,.16);color:#62e385}
+.dbg-pin.low{background:rgba(148,163,184,.14);color:var(--text-3)}
+.dbg-pin.float{background:rgba(255,159,10,.14);color:var(--orange)}
+.sk-file-rename{width:96px;font-family:var(--mono);font-size:11px;background:var(--bg-canvas);color:var(--text-1);border:1px solid var(--accent);border-radius:4px;padding:0 4px;outline:none}
 .serial-macros{display:flex;gap:4px;flex-wrap:wrap;padding:4px 6px 0;flex:none}
 .serial-macro{height:22px;min-height:22px;padding:0 6px;font-size:10.5px}
 .ex-card{max-width:860px}
