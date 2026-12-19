@@ -7,6 +7,7 @@ import { loadProjectsIndex, saveProjectsIndex } from '../studio/projects.ts';
 import { download } from '../studio/helpers.ts';
 import { buildZip, downloadBytes } from '../studio/zip.ts';
 import { idbEstimateBytes } from '../studio/idb-store.ts';
+import { PRIVACY_GUARANTEE_META, RECOMMENDED_CSP_HEADER } from '../studio/ide-polish.ts';
 import {
   AVATAR_COLORS,
   computeProfileBadges,
@@ -434,6 +435,22 @@ export default function ProfileView({ onToast }: ProfileViewProps) {
           ))}
         </div>
       )}
+
+      <section className="glass" style={{ padding: 18, borderRadius: 14 }} aria-label="Privacy and security">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 4 }}>
+          <Icon name="check" size={16} />
+          <h3 style={{ margin: 0, fontSize: 15 }}>Privacy &amp; offline</h3>
+        </div>
+        <p className="muted small" style={{ margin: '4px 0 10px', lineHeight: 1.5 }}>
+          {PRIVACY_GUARANTEE_META.offlineByDefault ? 'Works offline by default. ' : ''}
+          {PRIVACY_GUARANTEE_META.tracking || PRIVACY_GUARANTEE_META.analytics ? '' : 'No tracking, no analytics. '}
+          Everything you save stays in this browser ({PRIVACY_GUARANTEE_META.storage}).
+        </p>
+        <details>
+          <summary className="small muted" style={{ cursor: 'pointer' }}>Recommended Content-Security-Policy</summary>
+          <pre className="mono small" style={{ whiteSpace: 'pre-wrap', background: 'var(--surface-2)', padding: 10, borderRadius: 8, marginTop: 8 }}>{RECOMMENDED_CSP_HEADER}</pre>
+        </details>
+      </section>
     </div>
   );
 }

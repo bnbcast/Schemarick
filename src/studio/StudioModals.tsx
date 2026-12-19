@@ -3,6 +3,7 @@ import { useMemo, useRef, useState } from 'react';
 import { codeHTML } from './helpers.ts';
 import { useDialogA11y } from './dialog-a11y.ts';
 import { filterLibraries, searchLibraries, favoriteLibraries } from './library-tools.ts';
+import { pairSplitEditorLines } from './ide-polish.ts';
 import {
   STARTER_EXAMPLES, filterExamples, searchExamples, randomExample, recentSketches,
   pinnedExamples, completedExamples, remixExample, CURATED_LEARNING_PATHS,
@@ -383,6 +384,44 @@ export function ExamplesModal({ onClose, onLoad, onInsert, onExport, onExportBun
               ))}
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- Split diff viewer ---------------- */
+interface DiffModalProps {
+  left: string;
+  right: string;
+  leftLabel?: string;
+  rightLabel?: string;
+  onClose: () => void;
+}
+
+export function DiffModal({ left, right, leftLabel = 'Before', rightLabel = 'After', onClose }: DiffModalProps) {
+  const cardRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(cardRef, onClose);
+  const changed = pairSplitEditorLines(left, right).filter((r) => r.changed);
+  return (
+    <div className="lib-view-overlay" onClick={onClose}>
+      <div ref={cardRef} tabIndex={-1} className="nf-card diff-card" role="dialog" aria-modal="true" aria-label="Editor changes since last run" onClick={(e: any) => e.stopPropagation()}>
+        <div className="lib-view-head">
+          <div>
+            <div className="lib-view-title">Changes since last run</div>
+            <div className="lib-view-sub">{changed.length} changed line{changed.length === 1 ? '' : 's'} · {leftLabel} ↔ {rightLabel}</div>
+          </div>
+          <button type="button" className="btn btn-sm" onClick={onClose}>Close</button>
+        </div>
+        <div className="nf-body diff-body mono">
+          {!changed.length && <div className="small muted">No changes since the last compiled run.</div>}
+          {changed.map((r) => (
+            <div key={r.line} className="diff-row">
+              <span className="diff-ln">{r.line}</span>
+              <span className="diff-left" title={leftLabel}>{r.left || ' '}</span>
+              <span className="diff-right" title={rightLabel}>{r.right || ' '}</span>
+            </div>
+          ))}
         </div>
       </div>
     </div>

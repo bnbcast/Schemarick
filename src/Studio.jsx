@@ -11,7 +11,7 @@ import { PIN_COLORS, esc, fmtCtlValue } from './shared.ts';
 import { CAT_ICON, CAT_SHORT, ROLE_RAIL, QUICK_SLUGS, CTX_QUICK_SLUGS, WIRE_SWATCHES, defaultPresetWireColor, SKETCH_TEMPLATES, CODE_BY_MODE } from './studio/constants.ts';
 import { parseEngValue, download, csvCell, codeHTML, quantizeStateKey, labelFontSize, paramsKey, mixNum, hashStr, studioLayers, sweepAxis, sweepRow } from './studio/helpers.ts';
 import { isBreadboardSlug, SVG_DEFS, _compNodeCache, getStudioHardware, getPartThumb } from './studio/svg-art.ts';
-import { ProjectsModal, NewFileModal, LibraryViewModal, ExamplesModal } from './studio/StudioModals.tsx';
+import { ProjectsModal, NewFileModal, LibraryViewModal, ExamplesModal, DiffModal } from './studio/StudioModals.tsx';
 import { PartTile, SerialPane, PlotPane } from './studio/StudioPanes.tsx';
 import { CameraHud } from './studio/StudioHud.tsx';
 import { StudioToolbar, TutorBanner } from './studio/StudioToolbar.tsx';
@@ -26,8 +26,8 @@ import { computeScopeWindow, computeCursorReadout, formatScopeCsv, parseZipStore
 import { attachScopeCapture } from './studio/profile-store.ts';
 import { parseSerialPlotLine, serialSamplesToCsv, formatHexDump, formatSerialTimestamp, DEFAULT_SERIAL_MACROS } from './studio/serial-tools.ts';
 import { recentSketches, completedExamples, exportExampleBundle, STARTER_EXAMPLES } from './studio/examples-catalog.ts';
-import { DEFAULT_EDITOR_TYPOGRAPHY, findAllOccurrences, findNextOccurrence, suggestQuickFixes } from './studio/ide-extras.ts';
-import { FormatOnSavePolicy, ZenModeState, exportExamplesBundleJson } from './studio/ide-polish.ts';
+import { DEFAULT_EDITOR_TYPOGRAPHY, findAllOccurrences, findNextOccurrence, suggestQuickFixes, PinnedTabsManager, reorderFiles, computeLineDiffGutter } from './studio/ide-extras.ts';
+import { FormatOnSavePolicy, ZenModeState, exportExamplesBundleJson, OnboardingTourState } from './studio/ide-polish.ts';
 import { scopeMathChannel, measurePwmSignal } from './studio/sim-analysis.ts';
 import { ARDUINO_WIRE_COLORS, IEC_60446_COLORS, DIN_47100_COLORS } from './studio/wire-presets.ts';
 import { evaluateWatches, inspectMemoryArray, evaluateBreakpointCondition, formatLogpoint, HitCountTracker, TimeTravelBuffer, detectCircularIncludes, findMissingVolatileInIsr, detectPinConflicts, BOARD_PROFILES } from './studio/debugger-core.ts';
@@ -258,6 +258,14 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [zenActive, setZenActive] = useState(false);
   const zenPrevRef = useRef({ parts: false, right: true, term: false });
   const [wirePalette, setWirePalette] = useState('default'); // wire color standard shown in the inspector swatch row
+  const [tabOrder, setTabOrder] = useState(null); // drag-reordered file tabs (null = default order)
+  const [pinnedTabs, setPinnedTabs] = useState([]);
+  const pinnedTabsMgrRef = useRef(new PinnedTabsManager());
+  const dragTabRef = useRef(null);
+  const [diffOpen, setDiffOpen] = useState(false);
+  const tourRef = useRef(new OnboardingTourState(4));
+  const [tourOpen, setTourOpen] = useState(() => { try { return localStorage.getItem('schemarick:tour-done') !== '1'; } catch (e) { return false; } });
+  const [tourStep, setTourStep] = useState(0);
   function setEditorThemePersist(v) { setEditorTheme(v); try { localStorage.setItem('schemarick:editor-theme', v); } catch (e) {} }
   const [helperHiddenState, setHelperHiddenState] = useState(() => { try { return localStorage.getItem('schemarick:helper-hidden') === '1'; } catch (e) { return false; } }); // ✕ dismisses the Helper panel (persisted; reopen from code toolbar)
   const [wiringTipOpen, setWiringTipOpen] = useState(false);
@@ -1125,8 +1133,16 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     setBump((b) => b + 1);
     onToast(codeWarns.length ? 'Sketch running with ' + codeWarns.length + ' warning(s) — see the Code tab. · ⌘↵ recompiles.' : 'Sketch running on ' + ctrl.k + ' · ⌘↵ recompiles.');
   }
-  function toggleZen() {
-    const active = zenStateRef.current.toggle();
+  const TOUR_STEPS = [
+    { title: 'Parts library', text: 'Click or drag a part from the left drawer onto the canvas. Toggle it with the Parts button in the toolbar.' },
+    { title: 'Wire & probe', text: 'Click a pin, then another pin to wire them. Hover any pin or wire to read live voltage; drag parts to rearrange.' },
+    { title: 'Workbench', text: 'The right pane holds the Code editor, Serial monitor, Scope, Inspect and Debugger. Drag the divider to resize it.' },
+    { title: 'Runs & history', text: 'Run or pause from the toolbar, undo with Ctrl+Z, open the File menu for exports, and press ? for shortcuts.' }
+  ];
+  function endTour() { setTourOpen(false); try { localStorage.setItem('schemarick:tour-done', '1'); } catch (e) {} }
+  function skipTour() { tourRef.current.skip(); endTour(); }
+  function nextTour() { tourRef.current.next(); if (tourRef.current.dismissed) endTour(); else setTourStep(tourRef.current.stepIndex); }
+  function toggleZen() {    const active = zenStateRef.current.toggle();
     setZenActive(active);
     const vis = zenStateRef.current.getVisiblePanels();
     if (!vis.sidebar) {
@@ -4289,6 +4305,16 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     pick.run();
   }
 
+  const baseTabs = (() => {
+    const names = Object.keys(projectFiles());
+    const main = S.current.mainFile || 'main.ino';
+    const sorted = names.sort((a, b) => (a === main ? -1 : b === main ? 1 : a.localeCompare(b)));
+    if (tabOrder && tabOrder.length === names.length && tabOrder.every((n) => names.includes(n))) return tabOrder;
+    return sorted;
+  })();
+  const orderedFileTabs = pinnedTabsMgrRef.current.sortTabs(baseTabs);
+  const diffByLine = new Map(computeLineDiffGutter(S.current._runnerSrc || '', code).map((m) => [m.line, m]));
+
   const codeBody = (
     <div className="right-pane right-pane-code">
       <div className="code-toolbar code-toolbar-v2">
@@ -4323,6 +4349,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           {[11, 12, 13, 15, 17].map((n) => <option key={n} value={n}>{n}px</option>)}
         </select>
         <button type="button" className={'btn btn-sm code-tb-btn' + (fmtOnSave ? ' btn-active-soft' : '')} aria-pressed={fmtOnSave} title="Format on save (Ctrl+S)" onClick={() => { const next = !fmtOnSave; fmtOnSaveRef.current.enabled = next; setFmtOnSave(next); }}><Icon name="check" size={13} /> Fmt</button>
+        <button type="button" className="btn btn-sm code-tb-btn" disabled={!S.current._runnerSrc} title={S.current._runnerSrc ? 'Compare the editor with the last compiled run' : 'Run the sketch first'} onClick={() => setDiffOpen(true)}><Icon name="code" size={13} /> Diff</button>
         <label className="btn btn-sm code-tb-btn" style={{ cursor: 'pointer' }} title="Open sketch/header files into the project"><Icon name="upload" size={13} /> Open<input type="file" accept=".ino,.cpp,.h,.hpp,.txt" multiple hidden onChange={(e) => {
           const fl = Array.from(e.target.files || []); if (!fl.length) return;
           Promise.all(fl.map((f) => f.text().then((txt) => [f.name, txt], () => null))).then((pairs) => {
@@ -4342,18 +4369,27 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         }} /></label>
       </div>
       <div className="sk-file-tabs" ref={skTabsRef} role="tablist" aria-label="Sketch files">
-        {Object.keys(projectFiles()).sort((a, b) => (a === (S.current.mainFile || 'main.ino') ? -1 : b === (S.current.mainFile || 'main.ino') ? 1 : a.localeCompare(b))).map((name) => (
-          <span key={name} className={'sk-file-tab-wrap' + (name === activeFile ? ' on' : '')}>
-            <button type="button" role="tab" aria-selected={name === activeFile} className="sk-file-tab mono" title={name + (name === (S.current.mainFile || 'main.ino') ? ' (main)' : '')} onClick={() => switchActiveFile(name)}>{name}</button>
-            {name !== (S.current.mainFile || 'main.ino') && (
-              <button type="button" className="sk-file-x" title={'Delete ' + name} aria-label={'Delete ' + name} onClick={() => {
-                const files = projectFiles(); delete files[name]; S.current.files = files;
-                if (S.current.activeFile === name) switchActiveFile(S.current.mainFile || 'main.ino');
-                setBump((b) => b + 1); markDirty(); onToast('Deleted ' + name + '.');
-              }}>×</button>
-            )}
-          </span>
-        ))}
+        {orderedFileTabs.map((name, tabIdx) => {
+          const pinned = pinnedTabs.includes(name);
+          const isMain = name === (S.current.mainFile || 'main.ino');
+          return (
+            <span key={name} draggable className={'sk-file-tab-wrap' + (name === activeFile ? ' on' : '') + (pinned ? ' pinned' : '')}
+              onDragStart={(e) => { dragTabRef.current = tabIdx; e.dataTransfer.effectAllowed = 'move'; }}
+              onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; }}
+              onDrop={(e) => { e.preventDefault(); const from = dragTabRef.current; dragTabRef.current = null; if (from == null || from === tabIdx) return; setTabOrder(reorderFiles(orderedFileTabs, from, tabIdx)); }}>
+              <button type="button" role="tab" aria-selected={name === activeFile} className="sk-file-tab mono" title={name + (isMain ? ' (main)' : '') + ' — drag to reorder'} onClick={() => switchActiveFile(name)}>{name}</button>
+              <button type="button" className="sk-file-pin" title={pinned ? 'Unpin ' + name : 'Pin ' + name} aria-label={pinned ? 'Unpin ' + name : 'Pin ' + name} aria-pressed={pinned}
+                onClick={() => { pinnedTabsMgrRef.current.toggle(name); setPinnedTabs((p) => (p.includes(name) ? p.filter((x) => x !== name) : [...p, name])); }}>{pinned ? '★' : '☆'}</button>
+              {!isMain && (
+                <button type="button" className="sk-file-x" title={'Delete ' + name} aria-label={'Delete ' + name} onClick={() => {
+                  const files = projectFiles(); delete files[name]; S.current.files = files;
+                  if (S.current.activeFile === name) switchActiveFile(S.current.mainFile || 'main.ino');
+                  setBump((b) => b + 1); markDirty(); onToast('Deleted ' + name + '.');
+                }}>×</button>
+              )}
+            </span>
+          );
+        })}
         <button type="button" className="sk-file-new" title="New project file — reference it with #include &quot;pins.h&quot;" onClick={() => { setNewFileName('pins.h'); setNewFileErr(''); setNewFileOpen(true); }}>+ File</button>
       </div>
       <div className="sk-breadcrumb mono" aria-label="Editor location">
@@ -4462,7 +4498,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         </div>
       )}
       <div className="sketch-editor sketch-editor-full" style={{ ...(editorThemeStyle || {}), '--sk-font': editorFontPx + 'px', '--sk-lh': Math.round(editorFontPx * 1.52) + 'px' }}>
-        <div className="sk-nums"><div className="sk-nums-inner" ref={numsInnerRef}>{Array.from({ length: codeLineCount }, (_, i) => { const ln = i + 1; const iss = lintIssues.filter((x) => x.line === ln); const errHere = sketchErr && (+((/^Line (\d+):/.exec(sketchErr) || [])[1]) === ln) ? sketchErr : ''; const tip = [...(errHere ? ['Error: ' + errHere.replace(/^Line \d+:\s*/, '')] : []), ...iss.map((x) => (x.kind === 'error' ? 'Error: ' : 'Warning: ') + x.message), 'Line ' + ln + ' — click to toggle breakpoint'].join('\n'); return <div key={i} className={bps.has(ln) ? 'bkpt' : undefined} title={tip} onClick={() => toggleBreakpoint(ln)}>{ln}</div>; })}</div></div>
+        <div className="sk-nums"><div className="sk-nums-inner" ref={numsInnerRef}>{Array.from({ length: codeLineCount }, (_, i) => { const ln = i + 1; const iss = lintIssues.filter((x) => x.line === ln); const errHere = sketchErr && (+((/^Line (\d+):/.exec(sketchErr) || [])[1]) === ln) ? sketchErr : ''; const tip = [...(errHere ? ['Error: ' + errHere.replace(/^Line \d+:\s*/, '')] : []), ...iss.map((x) => (x.kind === 'error' ? 'Error: ' : 'Warning: ') + x.message), 'Line ' + ln + ' — click to toggle breakpoint'].join('\n'); return <div key={i} className={[bps.has(ln) ? 'bkpt' : '', diffByLine.has(ln) ? 'sk-diff' : ''].join(' ').trim() || undefined} title={tip + (diffByLine.has(ln) ? '\n' + diffByLine.get(ln).kind + ' since last run' : '')} onClick={() => toggleBreakpoint(ln)}>{ln}</div>; })}</div></div>
         <div className="sk-wrap">
           <div className="sk-exec-band" ref={execBandRef} style={{ display: 'none' }} aria-hidden="true" />
           <pre ref={hlRef} className="sk-hl" aria-hidden="true"><code ref={hlCodeRef} dangerouslySetInnerHTML={{ __html: hlHTML }} /></pre>
@@ -4783,6 +4819,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           onToast={onToast}
         />
       )}
+      {diffOpen && <DiffModal left={S.current._runnerSrc || ''} right={code} leftLabel="Last run" rightLabel="Editor" onClose={() => setDiffOpen(false)} />}
       {libView && (
         <LibraryViewModal
           libView={libView} setLibView={setLibView}
@@ -4910,6 +4947,20 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
 
   return (
     <div className="studio-shell" data-projector={projectorMode ? 'on' : 'off'}>
+      {tourOpen && (
+        <div className="studio-tour" role="dialog" aria-label="Studio tour">
+          <div className="studio-tour-top">
+            <span className="studio-tour-badge">Tour {tourStep + 1}/{TOUR_STEPS.length}</span>
+            <button type="button" className="studio-tour-x" aria-label="Skip tour" onClick={skipTour}>×</button>
+          </div>
+          <h4>{TOUR_STEPS[tourStep].title}</h4>
+          <p>{TOUR_STEPS[tourStep].text}</p>
+          <div className="studio-tour-actions">
+            <button type="button" className="btn btn-sm" onClick={skipTour}>Skip</button>
+            <button type="button" className="btn btn-sm btn-primary" onClick={nextTour}>{tourStep === TOUR_STEPS.length - 1 ? 'Got it' : 'Next'}</button>
+          </div>
+        </div>
+      )}
       {docsDrawerOpen && (
         <aside aria-label="Reference Docs Drawer" style={{
           position: 'fixed', top: 108, right: 378, width: 276, maxHeight: 'calc(100vh - 140px)',
