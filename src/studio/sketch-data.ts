@@ -306,3 +306,45 @@ export function testRegex(pattern: string, flags: string, input: string): {
     return { matches: [], error: e instanceof Error ? e.message : String(e) };
   }
 }
+
+/** HTTP fetch helper returning clear CORS guidance when browser blocks cross-origin reads. */
+export async function safeFetchText(url: string): Promise<{ ok: boolean; text: string; error: string | null }> {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return { ok: false, text: '', error: `HTTP ${res.status} ${res.statusText}` };
+    return { ok: true, text: await res.text(), error: null };
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    return {
+      ok: false,
+      text: '',
+      error: `${msg} — check network connectivity and ensure the target server enables CORS headers.`
+    };
+  }
+}
+
+/** Preload image URLs while reporting `(loaded, total)` progress. */
+export async function preloadImages(
+  urls: string[],
+  onProgress?: (loaded: number, total: number) => void
+): Promise<HTMLImageElement[]> {
+  let loaded = 0;
+  const total = urls.length;
+  return Promise.all(urls.map((url) => new Promise<HTMLImageElement>((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => { loaded++; onProgress?.(loaded, total); resolve(img); };
+    img.onerror = () => reject(new Error(`Failed to load image: ${url}`));
+    img.src = url;
+  })));
+}
+
+/** Wrap raw SVG element markup in a valid standalone `.svg` document string. */
+export function wrapSvgDoc(body: string, width: number, height: number): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">${body}</svg>`;
+}
+
+/** Format a zero-padded numbered animation frame filename (`frame-0001.png`). */
+export function formatFrameFilename(index: number, prefix = 'frame-', ext = 'png', digits = 4): string {
+  return `${prefix}${String(Math.max(0, Math.floor(index))).padStart(digits, '0')}.${ext}`;
+}
