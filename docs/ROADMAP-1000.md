@@ -41,21 +41,21 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0030.** Cut-list BOM export for physical jumper wires
 - [x] **0031.** Component locking to prevent accidental dragging
 - [x] **0032.** Group/ungroup sub-circuits as reusable modules
-- [ ] **0033.** Component mirroring/flipping horizontally and vertically
+- [x] **0033.** Component mirroring/flipping horizontally and vertically
 - [x] **0034.** Arbitrary angle rotation (15° / 45° / free angle)
 - [x] **0035.** Smart align & distribute tools (left/center/even spacing)
 - [ ] **0036.** Snap-to-pin magnetic wire drawing
 - [ ] **0037.** Rubber-band wire stretching when moving connected parts
-- [ ] **0038.** Disconnect-all-wires action on selected component
-- [ ] **0039.** Swap component variant while preserving all wires
+- [x] **0038.** Disconnect-all-wires action on selected component
+- [x] **0039.** Swap component variant while preserving all wires
 - [x] **0040.** Pin swap for interchangeable resistor/cap/button leads
-- [ ] **0041.** Gate swap for multi-gate logic ICs (74HC00, LM358)
+- [x] **0041.** Gate swap for multi-gate logic ICs (74HC00, LM358)
 - [x] **0042.** Live contact-type toggle (NO/NC) for pushbuttons & switches
-- [ ] **0043.** Latching vs momentary toggle option for buttons
-- [ ] **0044.** Multi-throw rotary switch position slider
-- [ ] **0045.** DIP switch per-pole toggle directly on canvas
-- [ ] **0046.** Interactive potentiometer knob drag rotation
-- [ ] **0047.** Interactive joystick X/Y thumb drag on canvas
+- [x] **0043.** Latching vs momentary toggle option for buttons
+- [x] **0044.** Multi-throw rotary switch position slider
+- [x] **0045.** DIP switch per-pole toggle directly on canvas
+- [x] **0046.** Interactive potentiometer knob drag rotation
+- [x] **0047.** Interactive joystick X/Y thumb drag on canvas
 - [ ] **0048.** Interactive membrane keypad press buttons
 - [x] **0049.** Live LED color picker (red/green/blue/amber/UV/IR/RGB)
 - [x] **0050.** Visual resistor wattage size scaling (1/8W to 5W)
@@ -162,7 +162,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0145.** Obstacle-avoiding A* / Lee maze autorouter
 - [x] **0146.** Autorouter net priority ordering (clock, diff, power, signal)
 - [ ] **0147.** Autorouter rip-up and retry optimization pass
-- [ ] **0148.** Lock manually routed traces before autorouting
+- [x] **0148.** Lock manually routed traces before autorouting
 - [x] **0149.** Layer visibility & solo opacity sliders (F/B Cu, Mask, Silk)
 - [x] **0150.** Ratsnest hide/show per net class
 
