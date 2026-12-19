@@ -539,14 +539,14 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 
 ## 2D Creative Coding Canvas API (50)
 
-- [ ] **0501.** Live Processing-style `setup()` and `draw()` execution loop
+- [x] **0501.** Live Processing-style `setup()` and `draw()` execution loop
 - [x] **0502.** Configurable `size(w, h)` canvas resolution inside Studio
 - [x] **0503.** `fullScreen()` presentation mode canvas runner
 - [x] **0504.** `frameRate(fps)` control & live FPS counter readout
 - [x] **0505.** `frameCount` built-in variable incrementing per tick
 - [x] **0506.** `noLoop()`, `loop()`, and `redraw()` frame control
 - [x] **0507.** `background(r, g, b)` and hex color clearing
-- [ ] **0508.** `fill()`, `noFill()`, `stroke()`, `noStroke()`, `strokeWeight()`
+- [x] **0508.** `fill()`, `noFill()`, `stroke()`, `noStroke()`, `strokeWeight()`
 - [x] **0509.** `strokeCap()` (ROUND, SQUARE, PROJECT) & `strokeJoin()`
 - [x] **0510.** `colorMode(RGB | HSB, max1, max2, max3, maxA)`
 - [x] **0511.** `lerpColor(c1, c2, amt)` smooth color interpolation
@@ -554,7 +554,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0513.** `triangle()`, `quad()`, `arc()` with PIE/OPEN/CHORD modes
 - [x] **0514.** `bezier()`, `curve()`, and `bezierPoint()` / `curvePoint()`
 - [x] **0515.** `beginShape()` / `vertex()` / `curveVertex()` / `endShape()`
-- [ ] **0516.** `beginContour()` / `endContour()` shapes with holes
+- [x] **0516.** `beginContour()` / `endContour()` shapes with holes
 - [x] **0517.** `translate()`, `rotate()`, `scale()`, `shearX()`, `shearY()`
 - [x] **0518.** `push()` / `pop()` matrix & style state stack
 - [x] **0519.** `applyMatrix()` / `resetMatrix()` custom 2D transforms
@@ -565,7 +565,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0524.** `filter()` (BLUR, GRAY, INVERT, THRESHOLD, POSTERIZE, ERODE)
 - [x] **0525.** `createGraphics(w, h)` off-screen drawing buffers
 - [x] **0526.** `clip()` / `noClip()` rectangular masking regions
-- [ ] **0527.** `rectMode()`, `ellipseMode()`, `imageMode()`, `textAlign()`
+- [x] **0527.** `rectMode()`, `ellipseMode()`, `imageMode()`, `textAlign()`
 - [x] **0528.** `noise(x, y, z)` 1D/2D/3D Perlin simplex noise generator
 - [x] **0529.** `noiseDetail()` and `noiseSeed()` deterministic noise
 - [x] **0530.** `randomGaussian()` normal-distribution random numbers
@@ -576,9 +576,9 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0535.** SVG path importer into manipulatable `PShape`
 - [x] **0536.** `text()`, `textSize()`, `textLeading()`, `textWidth()`
 - [ ] **0537.** `loadFont()` / Google Fonts integration inside sketches
-- [ ] **0538.** `textFont()` switching multiple fonts per frame
+- [x] **0538.** `textFont()` switching multiple fonts per frame
 - [ ] **0539.** `PImage` loading, resizing, masking, tinting & cropping
-- [ ] **0540.** `copy()` / `blend()` blit regions between images
+- [x] **0540.** `copy()` / `blend()` blit regions between images
 - [x] **0541.** Springs, particles, and flocking physics helper library
 - [x] **0542.** Turtle graphics beginner-friendly mode
 - [x] **0543.** Symmetry / kaleidoscope radial drawing mirror helper

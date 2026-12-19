@@ -422,6 +422,21 @@ export interface Sketch2DContext {
   fullScreen: () => void;
   colorMode: (mode: 'RGB' | 'HSB') => void;
   color: (a: number, b: number, c: number, alpha?: number) => string;
+  fill: (cssColor: string) => void;
+  noFill: () => void;
+  stroke: (cssColor: string) => void;
+  noStroke: () => void;
+  strokeWeight: (w: number) => void;
+  beginContour: () => void;
+  endContour: () => void;
+  rectMode: (mode: 'CORNER' | 'CENTER') => void;
+  ellipseMode: (mode: 'CENTER' | 'CORNER') => void;
+  imageMode: (mode: 'CORNER' | 'CENTER') => void;
+  image: (src: CanvasImageSource, x: number, y: number, w?: number, h?: number) => void;
+  textAlign: (horiz: CanvasTextAlign, vert?: CanvasTextBaseline) => void;
+  textFont: (family: string) => void;
+  copy: (src: CanvasImageSource, sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number) => void;
+  blend: (src: CanvasImageSource, sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number, mode: GlobalCompositeOperation) => void;
 }
 
 export interface Sketch2DHandle {
@@ -447,6 +462,14 @@ export function createSketch2D(
   let running = true;
   let disposed = false;
   let shapeVerts: Array<[number, number]> = [];
+  let contourVerts: Array<Array<[number, number]>> = [];
+  let inContour = false;
+  let activeFill: string | null = '#e2e8f0';
+  let activeStroke: string | null = '#e2e8f0';
+  let rMode: 'CORNER' | 'CENTER' = 'CORNER';
+  let eMode: 'CENTER' | 'CORNER' = 'CENTER';
+  let iMode: 'CORNER' | 'CENTER' = 'CORNER';
+  let fontFamily = 'system-ui, sans-serif';
   let fontSizePx = 14;
   let pixelImg: ImageData | null = null;
   let targetFps = 60;
@@ -478,18 +501,30 @@ export function createSketch2D(
       if (stroke) { ctx.strokeStyle = stroke; ctx.stroke(); }
     },
     ellipse: (x: number, y: number, w: number, h: number, fill?: string, stroke?: string) => {
+      const cx = eMode === 'CORNER' ? x + w / 2 : x;
+      const cy = eMode === 'CORNER' ? y + h / 2 : y;
+      const f = fill ?? activeFill;
+      const s = stroke ?? activeStroke;
       ctx.beginPath();
-      ctx.ellipse(x, y, Math.max(0, w / 2), Math.max(0, h / 2), 0, 0, Math.PI * 2);
-      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-      if (stroke) { ctx.strokeStyle = stroke; ctx.stroke(); }
+      ctx.ellipse(cx, cy, Math.max(0, w / 2), Math.max(0, h / 2), 0, 0, Math.PI * 2);
+      if (f) { ctx.fillStyle = f; ctx.fill(); }
+      if (s) { ctx.strokeStyle = s; ctx.stroke(); }
     },
     rect: (x: number, y: number, w: number, h: number, fill?: string, stroke?: string) => {
-      if (fill) { ctx.fillStyle = fill; ctx.fillRect(x, y, w, h); }
-      if (stroke) { ctx.strokeStyle = stroke; ctx.strokeRect(x, y, w, h); }
+      const rx = rMode === 'CENTER' ? x - w / 2 : x;
+      const ry = rMode === 'CENTER' ? y - h / 2 : y;
+      const f = fill ?? activeFill;
+      const s = stroke ?? activeStroke;
+      if (f) { ctx.fillStyle = f; ctx.fillRect(rx, ry, w, h); }
+      if (s) { ctx.strokeStyle = s; ctx.strokeRect(rx, ry, w, h); }
     },
     square: (x: number, y: number, side: number, fill?: string, stroke?: string) => {
-      if (fill) { ctx.fillStyle = fill; ctx.fillRect(x, y, side, side); }
-      if (stroke) { ctx.strokeStyle = stroke; ctx.strokeRect(x, y, side, side); }
+      const rx = rMode === 'CENTER' ? x - side / 2 : x;
+      const ry = rMode === 'CENTER' ? y - side / 2 : y;
+      const f = fill ?? activeFill;
+      const s = stroke ?? activeStroke;
+      if (f) { ctx.fillStyle = f; ctx.fillRect(rx, ry, side, side); }
+      if (s) { ctx.strokeStyle = s; ctx.strokeRect(rx, ry, side, side); }
     },
     line: (x1: number, y1: number, x2: number, y2: number, stroke = '#e2e8f0', weight = 1) => {
       ctx.save();
@@ -559,29 +594,43 @@ export function createSketch2D(
     },
     strokeCap: (cap: CanvasLineCap) => { ctx.lineCap = cap; },
     strokeJoin: (join: CanvasLineJoin) => { ctx.lineJoin = join; },
-    beginShape: () => { shapeVerts = []; },
-    vertex: (x: number, y: number) => { shapeVerts.push([x, y]); },
+    beginShape: () => { shapeVerts = []; contourVerts = []; inContour = false; },
+    vertex: (x: number, y: number) => {
+      if (inContour && contourVerts.length) contourVerts[contourVerts.length - 1].push([x, y]);
+      else shapeVerts.push([x, y]);
+    },
     endShape: (close = false, fill?: string, stroke?: string) => {
       if (!shapeVerts.length) return;
       ctx.beginPath();
       ctx.moveTo(shapeVerts[0][0], shapeVerts[0][1]);
       for (let i = 1; i < shapeVerts.length; i++) ctx.lineTo(shapeVerts[i][0], shapeVerts[i][1]);
       if (close) ctx.closePath();
-      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-      if (stroke) { ctx.strokeStyle = stroke; ctx.stroke(); }
+      for (const hole of contourVerts) {
+        if (!hole.length) continue;
+        ctx.moveTo(hole[0][0], hole[0][1]);
+        for (let i = 1; i < hole.length; i++) ctx.lineTo(hole[i][0], hole[i][1]);
+        ctx.closePath();
+      }
+      const f = fill ?? activeFill;
+      const s = stroke ?? activeStroke;
+      if (f) { ctx.fillStyle = f; ctx.fill(contourVerts.length ? 'evenodd' : 'nonzero'); }
+      if (s) { ctx.strokeStyle = s; ctx.stroke(); }
       shapeVerts = [];
+      contourVerts = [];
+      inContour = false;
     },
-    text: (str: string, x: number, y: number, fill = '#e2e8f0') => {
-      ctx.font = `${fontSizePx}px system-ui, sans-serif`;
-      ctx.fillStyle = fill;
+    text: (str: string, x: number, y: number, fill?: string) => {
+      ctx.font = `${fontSizePx}px ${fontFamily}`;
+      const f = fill ?? activeFill ?? '#e2e8f0';
+      ctx.fillStyle = f;
       ctx.fillText(str, x, y);
     },
     textSize: (px: number) => {
       fontSizePx = Math.max(1, px);
-      ctx.font = `${fontSizePx}px system-ui, sans-serif`;
+      ctx.font = `${fontSizePx}px ${fontFamily}`;
     },
     textWidth: (str: string) => {
-      ctx.font = `${fontSizePx}px system-ui, sans-serif`;
+      ctx.font = `${fontSizePx}px ${fontFamily}`;
       return ctx.measureText(str).width;
     },
     getPixel: (x: number, y: number) => ctx.getImageData(Math.round(x), Math.round(y), 1, 1).data,
@@ -629,6 +678,42 @@ export function createSketch2D(
         return colorHsl(a, b, l, alpha);
       }
       return `rgba(${Math.round(constrain(a, 0, 255))},${Math.round(constrain(b, 0, 255))},${Math.round(constrain(c, 0, 255))},${constrain(alpha, 0, 1)})`;
+    },
+    fill: (cssColor: string) => { activeFill = cssColor; ctx.fillStyle = cssColor; },
+    noFill: () => { activeFill = null; },
+    stroke: (cssColor: string) => { activeStroke = cssColor; ctx.strokeStyle = cssColor; },
+    noStroke: () => { activeStroke = null; },
+    strokeWeight: (w: number) => { ctx.lineWidth = Math.max(0, w); },
+    beginContour: () => { inContour = true; contourVerts.push([]); },
+    endContour: () => { inContour = false; },
+    rectMode: (mode: 'CORNER' | 'CENTER') => { rMode = mode; },
+    ellipseMode: (mode: 'CENTER' | 'CORNER') => { eMode = mode; },
+    imageMode: (mode: 'CORNER' | 'CENTER') => { iMode = mode; },
+    image: (src: CanvasImageSource, x: number, y: number, w?: number, h?: number) => {
+      if (w != null && h != null) {
+        const ix = iMode === 'CENTER' ? x - w / 2 : x;
+        const iy = iMode === 'CENTER' ? y - h / 2 : y;
+        ctx.drawImage(src, ix, iy, w, h);
+      } else {
+        ctx.drawImage(src, x, y);
+      }
+    },
+    textAlign: (horiz: CanvasTextAlign, vert?: CanvasTextBaseline) => {
+      ctx.textAlign = horiz;
+      if (vert) ctx.textBaseline = vert;
+    },
+    textFont: (family: string) => {
+      fontFamily = family || 'system-ui, sans-serif';
+      ctx.font = `${fontSizePx}px ${fontFamily}`;
+    },
+    copy: (src, sx, sy, sw, sh, dx, dy, dw, dh) => {
+      ctx.drawImage(src, sx, sy, sw, sh, dx, dy, dw, dh);
+    },
+    blend: (src, sx, sy, sw, sh, dx, dy, dw, dh, mode) => {
+      ctx.save();
+      ctx.globalCompositeOperation = mode;
+      ctx.drawImage(src, sx, sy, sw, sh, dx, dy, dw, dh);
+      ctx.restore();
     }
   };
 
