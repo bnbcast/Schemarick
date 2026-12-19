@@ -9,6 +9,7 @@ pub mod autorouter;
 pub mod bom;
 pub mod bvh;
 pub mod crc;
+pub mod drc;
 pub mod dxf;
 pub mod excellon;
 pub mod fft;
