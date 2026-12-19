@@ -440,10 +440,10 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0405.** Built-in commit history & named snapshots timeline
 - [ ] **0406.** Branching & merging circuits for experimental designs
 - [x] **0407.** Inline pin/part comment threads on canvas
-- [ ] **0408.** Read-only share links with password or expiry
-- [ ] **0409.** Fork/remix button on any community circuit
+- [x] **0408.** Read-only share links with password or expiry
+- [x] **0409.** Fork/remix button on any community circuit
 - [x] **0410.** Classroom assignments with teacher grading rubric
-- [ ] **0411.** Automated testbench grader (verify LED blinks at 2 Hz)
+- [x] **0411.** Automated testbench grader (verify LED blinks at 2 Hz)
 - [ ] **0412.** Student submission gallery & progress tracker
 - [x] **0413.** Project README & Markdown lab notes tab
 - [ ] **0414.** Attach reference photos of real physical builds
@@ -455,11 +455,11 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0420.** Offline-first IndexedDB storage for large multi-file projects
 - [x] **0421.** Storage quota monitor & one-click cache cleanup
 - [ ] **0422.** Recover unsaved crash-recovery snapshots automatically
-- [ ] **0423.** Project templates gallery (robotics, IoT, audio, analog)
-- [ ] **0424.** Tag & filter saved projects list in Studio
+- [x] **0423.** Project templates gallery (robotics, IoT, audio, analog)
+- [x] **0424.** Tag & filter saved projects list in Studio
 - [ ] **0425.** Batch export all saved projects as a single backup ZIP
 - [ ] **0426.** Public user profile page showcasing published circuits
-- [ ] **0427.** Star/bookmark favorite community circuits
+- [x] **0427.** Star/bookmark favorite community circuits
 - [ ] **0428.** Embed circuit widget inside Notion / Obsidian / GitHub
 - [x] **0429.** Changelog generator between saved project versions
 - [x] **0430.** Role permissions (Viewer, Commenter, Editor, Owner)
@@ -471,14 +471,14 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0436.** Undo/redo tree visualizer (branching undo history)
 - [ ] **0437.** Persistent undo history across browser refreshes
 - [x] **0438.** Keyboard shortcut remapper & VS Code/KiCad presets
-- [ ] **0439.** Command palette (`⌘K`) inside Studio for every action
+- [x] **0439.** Command palette (`⌘K`) inside Studio for every action
 - [x] **0440.** Customizable workspace layouts (save/restore panel arrangements)
 - [ ] **0441.** Multi-monitor pop-out windows (Code, Serial, Scope, PCB)
-- [ ] **0442.** High-contrast accessibility theme & colorblind wire palettes
+- [x] **0442.** High-contrast accessibility theme & colorblind wire palettes
 - [x] **0443.** Full screen-reader descriptions for netlist & pin connections
 - [ ] **0444.** Complete keyboard-only wiring mode without mouse
-- [ ] **0445.** Internationalization (i18n) for 10+ UI languages
-- [ ] **0446.** Localized component specs & SI decimal separator option
+- [x] **0445.** Internationalization (i18n) for 10+ UI languages
+- [x] **0446.** Localized component specs & SI decimal separator option
 - [ ] **0447.** Plugin/extension API for custom Studio panels
 - [x] **0448.** CLI tool (`schemarick check`) for CI ERC/DRC & netlist validation
 - [ ] **0449.** Headless screenshot generator for GitHub Actions PRs
