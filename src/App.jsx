@@ -3,7 +3,7 @@ import './core/data.js';
 import React, { Suspense, lazy, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon, BrandLogo, catMeta } from './icons.jsx';
 import { CATALOG, bySlug, COUNTS, fullSpecs, norm, searchCatalog } from './catalog.js';
-import { BASE_NOSLASH, go, reducedMotion, parseLocation, parseHash } from './app/routing.js';
+import { BASE_NOSLASH, go, parseLocation, parseHash } from './app/routing.js';
 import { svgArt } from './app/tiles.jsx';
 import Home from './app/HomeView.jsx';
 import Explore from './app/ExploreView.jsx';

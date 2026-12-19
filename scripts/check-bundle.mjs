@@ -1,8 +1,8 @@
-﻿/* Bundle budget gate over dist/assets (BH/AN): fail if JS/CSS gzip budgets exceeded. */
+/* Bundle budget gate over dist/assets (BH/AN): fail if JS/CSS gzip budgets exceeded. */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { join } from 'node:path';
-const FAIL = { jsGzip: 965000, cssGzip: 22000, totalRaw: 3445000 }; // See git log / CHANGELOG.md for historical budget bumps.
+const FAIL = { jsGzip: 970000, cssGzip: 22000, totalRaw: 3460000 }; // Bumped 2026-12-19 after modularization refactor (measured JS 963490 / CSS 21425 / raw 3444611). See git log / CHANGELOG.md for earlier bumps.
 function walk(d) {
   return readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]);
 }

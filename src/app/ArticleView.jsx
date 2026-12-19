@@ -2,9 +2,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import PinoutPoster from '../PinoutPoster.jsx';
 import { Icon, catMeta } from '../icons.jsx';
-import { CATALOG, bySlug, fullSpecs } from '../catalog.js';
-import { PIN_COLORS, pinFillOf } from '../shared.js';
-import { BASE_NOSLASH } from './routing.js';
+import { CATALOG, bySlug, norm } from '../catalog.js';
+import { PIN_COLORS } from '../shared.js';
+import { BASE_NOSLASH, reducedMotion } from './routing.js';
 import { useCommonsImage, prewarmImg, smallThumb } from './commons.js';
 import { svgArt, Tile } from './tiles.jsx';
 import { mdNodes } from './format.jsx';
@@ -51,6 +51,14 @@ function wiringStepsFor(c) {
 const PRESET_BY_SLUG = {};
 D.PRESETS.forEach((p) => p.build.forEach((b) => { if (!PRESET_BY_SLUG[b.slug]) PRESET_BY_SLUG[b.slug] = p.id; }));
 
+const ARTICLE_TOC = [
+  ['pinout', 'Pinout', 'chip'],
+  ['simulation', 'Live Bench', 'activity'],
+  ['specifications', 'Specs', 'sliders'],
+  ['wiring', 'Wiring', 'studio'],
+  ['datasheet', 'Datasheet', 'file']
+];
+
 export default function Article({ slug, onToast }) {
   const c = bySlug.get(slug);
   const [tipId, setTipId] = useState(null);
@@ -63,6 +71,60 @@ export default function Article({ slug, onToast }) {
 
   useEffect(() => { setIbPhotoErr(false); setIbPhotoLoaded(false); setTipId(null); setIbMode('hardware'); setPinQ(''); setPinBus('All'); }, [slug]);
 
+  const related = useMemo(() => (c ? D.CORE.filter((x) => x.cat === c.cat && x.slug !== c.slug).slice(0, 4) : []), [c]);
+  const siblings = useMemo(() => {
+    if (!c) return [];
+    const famSlug = c.familySlug || (c.core ? c.slug : '');
+    if (!famSlug) return [];
+    const out = [];
+    for (let i = 0; i < CATALOG.length && out.length < 9; i++) {
+      const x = CATALOG[i];
+      if ((x.familySlug === famSlug || x.slug === famSlug) && x.slug !== c.slug) out.push(x);
+    }
+    return out;
+  }, [c]);
+
+  const pins = useMemo(() => (c && c.pins) || [], [c]);
+  const pinBuses = useMemo(() => {
+    const set = new Set();
+    pins.forEach((p) => (L.pinTagOf ? L.pinTagOf(p) : [p.type]).forEach((t) => set.add(t)));
+    return ['All', ...['Power', 'GND', 'I2C', 'SPI', 'UART', 'PWM', 'ADC', 'GPIO', 'Signal'].filter((b) => set.has(b))];
+  }, [pins]);
+
+  const filteredPins = useMemo(() => {
+    const nq = norm(pinQ).trim();
+    return pins.filter((p) => {
+      const tags = L.pinTagOf ? L.pinTagOf(p) : [p.type];
+      if (pinBus !== 'All' && !tags.includes(pinBus)) return false;
+      if (nq && !norm(p.id + ' ' + p.name + ' ' + p.desc + ' ' + tags.join(' ')).includes(nq)) return false;
+      return true;
+    });
+  }, [pins, pinQ, pinBus]);
+
+  const photoInfo = useCommonsImage(c ? c.name : '', (c && c.img) || null);
+  const photoSrc = (photoInfo && photoInfo.src) || '';
+  /* Photo speed: warm the HTTP cache on idle so the Real Photo / Compare tabs open instantly.
+     NOTE: must stay BELOW the photoInfo declaration (deps array reads it during render). */
+  useEffect(() => {
+    if (!photoSrc) return;
+    if (typeof requestIdleCallback === 'function') { const h = requestIdleCallback(() => prewarmImg(photoSrc), { timeout: 1200 }); return () => cancelIdleCallback(h); }
+    const t = setTimeout(() => prewarmImg(photoSrc), 600); return () => clearTimeout(t);
+  }, [photoSrc]);
+
+  useEffect(() => {
+    if (!c) return;
+    const main = document.getElementById('main'); if (!main) return;
+    const onScroll = () => {
+      let cur = 'pinout';
+      ARTICLE_TOC.forEach(([id]) => {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top - main.getBoundingClientRect().top <= 180) cur = id;
+      });
+      setActiveToc(cur);
+    };
+    main.addEventListener('scroll', onScroll, { passive: true });
+    return () => main.removeEventListener('scroll', onScroll);
+  }, [c, slug]);
 
   if (!c) {
     return (
@@ -88,65 +150,8 @@ export default function Article({ slug, onToast }) {
   const specs = (fam && fam !== c && c.generated) ? fam.specs.concat(c.specs || []) : (c.specs || []); // fam===c when familySlug null: concat would double own specs
   const ds = c.datasheet || (fam && fam.datasheet) || {};
   const dsStatus = L.datasheetStatus(ds);
-  const related = useMemo(() => D.CORE.filter((x) => x.cat === c.cat && x.slug !== c.slug).slice(0, 4), [c.cat, c.slug]);
-  const siblings = useMemo(() => {
-    const famSlug = c.familySlug || (c.core ? c.slug : '');
-    if (!famSlug) return [];
-    const out = [];
-    for (let i = 0; i < CATALOG.length && out.length < 9; i++) {
-      const x = CATALOG[i];
-      if ((x.familySlug === famSlug || x.slug === famSlug) && x.slug !== c.slug) out.push(x);
-    }
-    return out;
-  }, [c.slug, c.familySlug, c.core]);
-
-  const pins = c.pins || [];
-  const pinBuses = useMemo(() => {
-    const set = new Set();
-    pins.forEach((p) => (L.pinTagOf ? L.pinTagOf(p) : [p.type]).forEach((t) => set.add(t)));
-    return ['All', ...['Power', 'GND', 'I2C', 'SPI', 'UART', 'PWM', 'ADC', 'GPIO', 'Signal'].filter((b) => set.has(b))];
-  }, [pins]);
-
-  const filteredPins = useMemo(() => {
-    const nq = norm(pinQ).trim();
-    return pins.filter((p) => {
-      const tags = L.pinTagOf ? L.pinTagOf(p) : [p.type];
-      if (pinBus !== 'All' && !tags.includes(pinBus)) return false;
-      if (nq && !norm(p.id + ' ' + p.name + ' ' + p.desc + ' ' + tags.join(' ')).includes(nq)) return false;
-      return true;
-    });
-  }, [pins, pinQ, pinBus]);
-
-  const toc = [
-    ['pinout', 'Pinout', 'chip'],
-    ['simulation', 'Live Bench', 'activity'],
-    ['specifications', 'Specs', 'sliders'],
-    ['wiring', 'Wiring', 'studio'],
-    ['datasheet', 'Datasheet', 'file']
-  ];
+  const toc = ARTICLE_TOC;
   const preset = PRESET_BY_SLUG[c.slug] || (fam && PRESET_BY_SLUG[fam.slug]);
-  const photoInfo = useCommonsImage(c.name, c.img || null);
-  /* Photo speed: warm the HTTP cache on idle so the Real Photo / Compare tabs open instantly.
-     NOTE: must stay BELOW the photoInfo declaration (deps array reads it during render). */
-  useEffect(() => {
-    const src = photoInfo && photoInfo.src; if (!src) return;
-    if (typeof requestIdleCallback === 'function') { const h = requestIdleCallback(() => prewarmImg(src), { timeout: 1200 }); return () => cancelIdleCallback(h); }
-    const t = setTimeout(() => prewarmImg(src), 600); return () => clearTimeout(t);
-  }, [photoInfo && photoInfo.src]);
-
-  useEffect(() => {
-    const main = document.getElementById('main'); if (!main) return;
-    const onScroll = () => {
-      let cur = 'pinout';
-      toc.forEach(([id]) => {
-        const el = document.getElementById(id);
-        if (el && el.getBoundingClientRect().top - main.getBoundingClientRect().top <= 180) cur = id;
-      });
-      setActiveToc(cur);
-    };
-    main.addEventListener('scroll', onScroll, { passive: true });
-    return () => main.removeEventListener('scroll', onScroll);
-  }, [slug]);
 
   const scrollTo = (id) => {
     setActiveToc(id);

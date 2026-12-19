@@ -8,7 +8,7 @@ import { hardwareNativeSize, pcbFillOf } from './hardware-art.js';
 import { Icon } from './icons.jsx';
 import { CATALOG, bySlug, norm } from './catalog.js';
 import { PIN_COLORS, esc, fmtCtlValue } from './shared.js';
-import { CAT_ICON, CAT_SHORT, ROLE_RAIL, catIcon, QUICK_SLUGS, CTX_QUICK_SLUGS, WIRE_SWATCHES, defaultPresetWireColor, SKETCH_TEMPLATES, CODE_BY_MODE } from './studio/constants.js';
+import { CAT_ICON, CAT_SHORT, ROLE_RAIL, QUICK_SLUGS, CTX_QUICK_SLUGS, WIRE_SWATCHES, defaultPresetWireColor, SKETCH_TEMPLATES, CODE_BY_MODE } from './studio/constants.js';
 import { parseEngValue, download, csvCell, codeHTML, quantizeStateKey, labelFontSize, paramsKey, mixNum, hashStr, studioLayers, sweepAxis, sweepRow } from './studio/helpers.js';
 import { isBreadboardSlug, SVG_DEFS, _compNodeCache, getStudioHardware } from './studio/svg-art.js';
 import { ProjectsModal, NewFileModal, LibraryViewModal } from './studio/StudioModals.jsx';

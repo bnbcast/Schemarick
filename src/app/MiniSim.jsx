@@ -1,9 +1,8 @@
 /* Interactive inline component mini-simulator on article pages. */
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { Icon } from '../icons.jsx';
 import { fmtCtlValue } from '../shared.js';
 import { BASE_NOSLASH } from './routing.js';
-import { svgArt } from './tiles.jsx';
 
 const L = window.SchemarickLogic;
 
