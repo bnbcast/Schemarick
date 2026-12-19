@@ -805,13 +805,13 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 ## Debugger, Compiler & Runtime Safety (50)
 
 - [ ] **0751.** Step Over (`F10`), Step Into (`F11`), Step Out (`Shift+F11`)
-- [ ] **0752.** Conditional breakpoints (`i == 42`)
-- [ ] **0753.** Logpoints (print expression without pausing execution)
-- [ ] **0754.** Hit-count breakpoints (pause on 5th iteration)
-- [ ] **0755.** Live Watch Variables panel updating every step
+- [x] **0752.** Conditional breakpoints (`i == 42`)
+- [x] **0753.** Logpoints (print expression without pausing execution)
+- [x] **0754.** Hit-count breakpoints (pause on 5th iteration)
+- [x] **0755.** Live Watch Variables panel updating every step
 - [ ] **0756.** Interactive Call Stack viewer with clickable frames
 - [ ] **0757.** Inline variable value ghost-text shown next to source lines
-- [ ] **0758.** Memory / array inspector table with hex & ASCII views
+- [x] **0758.** Memory / array inspector table with hex & ASCII views
 - [ ] **0759.** Pin state snapshot table paused at breakpoint
 - [ ] **0760.** Time-travel debugging (step backwards through recent ticks)
 - [ ] **0761.** Pause on uncaught runtime error / exception
