@@ -549,10 +549,10 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0508.** `fill()`, `noFill()`, `stroke()`, `noStroke()`, `strokeWeight()`
 - [ ] **0509.** `strokeCap()` (ROUND, SQUARE, PROJECT) & `strokeJoin()`
 - [ ] **0510.** `colorMode(RGB | HSB, max1, max2, max3, maxA)`
-- [ ] **0511.** `lerpColor(c1, c2, amt)` smooth color interpolation
+- [x] **0511.** `lerpColor(c1, c2, amt)` smooth color interpolation
 - [ ] **0512.** `point()`, `line()`, `rect()`, `square()`, `ellipse()`, `circle()`
 - [ ] **0513.** `triangle()`, `quad()`, `arc()` with PIE/OPEN/CHORD modes
-- [ ] **0514.** `bezier()`, `curve()`, and `bezierPoint()` / `curvePoint()`
+- [x] **0514.** `bezier()`, `curve()`, and `bezierPoint()` / `curvePoint()`
 - [ ] **0515.** `beginShape()` / `vertex()` / `curveVertex()` / `endShape()`
 - [ ] **0516.** `beginContour()` / `endContour()` shapes with holes
 - [ ] **0517.** `translate()`, `rotate()`, `scale()`, `shearX()`, `shearY()`

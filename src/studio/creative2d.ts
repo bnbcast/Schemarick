@@ -240,6 +240,52 @@ export function polylinesToGcode(
   return lines.join('\n') + '\n';
 }
 
+/** Smoothly interpolate between two `#rrggbb` hex colors (`amt` clamped to `[0, 1]`). */
+export function lerpColorHex(hex1: string, hex2: string, amt: number): string {
+  const t = constrain(amt, 0, 1);
+  const parse = (h: string): [number, number, number] => {
+    const clean = h.replace('#', '').trim();
+    const n = parseInt(clean.length === 3 ? clean.replace(/(.)/g, '$1$1') : clean, 16) || 0;
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  };
+  const [r1, g1, b1] = parse(hex1);
+  const [r2, g2, b2] = parse(hex2);
+  const hex = (v: number) => Math.round(v).toString(16).padStart(2, '0');
+  return `#${hex(lerp(r1, r2, t))}${hex(lerp(g1, g2, t))}${hex(lerp(b1, b2, t))}`;
+}
+
+/** Evaluate a 1D cubic Bezier curve at parameter `t ∈ [0, 1]`. */
+export function bezierPoint(a: number, b: number, c: number, d: number, t: number): number {
+  const u = 1 - t;
+  return u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d;
+}
+
+/** Evaluate a 1D Catmull-Rom spline segment at parameter `t ∈ [0, 1]`. */
+export function curvePoint(a: number, b: number, c: number, d: number, t: number): number {
+  const t2 = t * t;
+  const t3 = t2 * t;
+  return 0.5 * (
+    (2 * b) +
+    (-a + c) * t +
+    (2 * a - 5 * b + 4 * c - d) * t2 +
+    (-a + 3 * b - 3 * c + d) * t3
+  );
+}
+
+/** Stroke a cubic Bezier curve on a 2D canvas context. */
+export function drawBezier(
+  ctx: CanvasRenderingContext2D,
+  x1: number, y1: number,
+  cx1: number, cy1: number,
+  cx2: number, cy2: number,
+  x2: number, y2: number
+): void {
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.bezierCurveTo(cx1, cy1, cx2, cy2, x2, y2);
+  ctx.stroke();
+}
+
 /** Normal-distribution random sample via Box-Muller transform. */
 export function randomGaussian(mean = 0, sd = 1): number {
   let u1 = 0;
