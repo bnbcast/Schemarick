@@ -17,6 +17,7 @@ import {
   exportDxfOutline,
   exportBoardStl,
   exportDrillLegendSvg,
+  exportEtchMaskSvg,
   exportInteractiveHtmlBom,
   exportWireCutListCsv,
   exportGerber,
@@ -383,10 +384,12 @@ export default function SchemPcbView({
                 { name: 'schemarick-drill-PTH.drl', content: g.drill },
                 { name: 'schemarick-drill-NPTH.drl', content: g.drillNpth },
                 { name: 'schemarick-test.ipc', content: exportIpcD356(instances, nets, bySlug, pcbPos) },
-                { name: 'schemarick-drill-legend.svg', content: exportDrillLegendSvg(instances, wires, bySlug, pcbPos) }
+                { name: 'schemarick-drill-legend.svg', content: exportDrillLegendSvg(instances, wires, bySlug, pcbPos) },
+                { name: 'etch-top-1to1.svg', content: exportEtchMaskSvg(instances, wires, bySlug, pcbPos, 'top') },
+                { name: 'etch-bottom-mirrored-1to1.svg', content: exportEtchMaskSvg(instances, wires, bySlug, pcbPos, 'bottom') }
               ]);
               downloadBytes('schemarick-gerber.zip', zipBytes);
-              onToast(`Exported schemarick-gerber.zip (13 files · ${g.drillCount} PTH + ${g.npthCount} NPTH + IPC-D-356 + Drill Legend).`);
+              onToast(`Exported schemarick-gerber.zip (15 files · ${g.drillCount} PTH + ${g.npthCount} NPTH + IPC + Legend + 1:1 Etch).`);
             }} title="Download single Gerber RS-274X + PTH/NPTH Excellon ZIP bundle">Gerber ZIP</button>
             <button type="button" className="btn btn-sm" onClick={() => {
               const g = exportGerber(instances, wires, bySlug, pcbPos);

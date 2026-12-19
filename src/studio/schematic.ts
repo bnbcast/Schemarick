@@ -1217,6 +1217,62 @@ export function exportDrillLegendSvg(
     `</svg>`;
 }
 
+/** Export a 1:1 physical-millimeter high-contrast black/white toner-transfer etch mask SVG. */
+export function exportEtchMaskSvg(
+  instances: CircuitInstance[],
+  wires: CircuitWire[],
+  bySlug: Map<string, ComponentDef>,
+  posMap?: Record<string, PosEntry> | null,
+  layer: 'top' | 'bottom' = 'top'
+): string {
+  const PITCH = 18;
+  const MM_PER_PX = 2.54 / PITCH;
+  const centers = layoutFootprintCenters(instances, bySlug, posMap);
+  const padMap = new Map<string, { x: number; y: number }>();
+  const pads: string[] = [];
+  let maxX = 460;
+  let maxY = 270;
+  for (const item of centers) {
+    const pins = (item.def && item.def.pins) || [];
+    const topN = Math.ceil(pins.length / 2);
+    const isTwoPin = pins.length <= 2;
+    const isUno = /^arduino-uno/.test(item.inst.slug);
+    const w = isTwoPin ? 54 : Math.max(isUno ? 120 : 60, Math.max(2, topN) * PITCH + (isUno ? 36 : 20));
+    const h = isTwoPin ? 38 : (isUno ? 76 : 66);
+    const x = item.cx - w / 2;
+    const y = item.cy - h / 2;
+    maxX = Math.max(maxX, x + w + 76);
+    maxY = Math.max(maxY, y + h + 92);
+    pins.forEach((p, i) => {
+      const isTop = isTwoPin ? true : (i < topN);
+      const idx = isTop ? i : i - topN;
+      const px = isTwoPin ? (x + 14 + i * (w - 28)) : (x + (isUno ? 24 : 18) + idx * PITCH);
+      const py = isTwoPin ? (y + h / 2) : (isTop ? y + 12 : y + h - 12);
+      padMap.set(`${item.inst.id}:${p.id}`, { x: px, y: py });
+      pads.push(`<circle cx="${px}" cy="${py}" r="5" fill="#000"/><circle cx="${px}" cy="${py}" r="1.8" fill="#fff"/>`);
+    });
+  }
+  const traces: string[] = [];
+  wires.forEach((w, wi) => {
+    const isBottom = wi % 2 === 1;
+    if ((layer === 'bottom') !== isBottom) return;
+    const a = w.a && w.a.inst && w.a.pin ? padMap.get(`${w.a.inst}:${w.a.pin}`) : null;
+    const b = w.b && w.b.inst && w.b.pin ? padMap.get(`${w.b.inst}:${w.b.pin}`) : null;
+    if (!a || !b) return;
+    traces.push(`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#000" stroke-width="3" stroke-linecap="round"/>`);
+  });
+  const wMm = (maxX * MM_PER_PX).toFixed(2);
+  const hMm = (maxY * MM_PER_PX).toFixed(2);
+  const inner = `${traces.join('')}${pads.join('')}`;
+  const group = layer === 'bottom'
+    ? `<g transform="translate(${maxX} 0) scale(-1 1)">${inner}</g>`
+    : inner;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${maxX} ${maxY}" width="${wMm}mm" height="${hMm}mm">` +
+    `<rect width="${maxX}" height="${maxY}" fill="#fff"/>` +
+    `<rect x="10" y="10" width="${maxX - 20}" height="${maxY - 20}" fill="none" stroke="#000" stroke-width="1"/>` +
+    group + `</svg>`;
+}
+
 /** Rough live power budget estimate (mA) for USB 500 mA safety check in Studio. */
 export function estimatePowerMa(instances: CircuitInstance[], bySlug: Map<string, ComponentDef>): number {
   let total = 0;

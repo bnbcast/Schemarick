@@ -183,8 +183,8 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0163.** JLCPCB-formatted BOM & CPL one-click export
 - [ ] **0164.** PCBWay / OSH Park / AISLER export presets
 - [ ] **0165.** Interactive Gerber viewer inside browser before exporting
-- [ ] **0166.** Real-scale (1:1) printable PDF for toner-transfer home etching
-- [ ] **0167.** Mirrored bottom-layer etching mask PDF export
+- [x] **0166.** Real-scale (1:1) printable PDF for toner-transfer home etching
+- [x] **0167.** Mirrored bottom-layer etching mask PDF export
 - [x] **0168.** DXF mechanical outline export for CNC / laser cutting
 - [x] **0169.** STEP / OBJ / STL 3D board export for CAD enclosures
 - [ ] **0170.** glTF / GLB textured 3D PCB model export
@@ -570,7 +570,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0529.** `noiseDetail()` and `noiseSeed()` deterministic noise
 - [ ] **0530.** `randomGaussian()` normal-distribution random numbers
 - [x] **0531.** `map()`, `constrain()`, `lerp()`, `norm()`, `dist()`, `mag()`
-- [ ] **0532.** `radians()`, `degrees()`, `sin()`, `cos()`, `tan()`, `atan2()`
+- [x] **0532.** `radians()`, `degrees()`, `sin()`, `cos()`, `tan()`, `atan2()`
 - [x] **0533.** `PVector` 2D/3D vector class (`add`, `sub`, `mult`, `normalize`, `dot`, `cross`)
 - [ ] **0534.** `PShape` reusable cached geometry objects
 - [ ] **0535.** SVG path importer into manipulatable `PShape`

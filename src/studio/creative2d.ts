@@ -36,6 +36,11 @@ export function degrees(rad: number): number {
   return (rad * 180) / Math.PI;
 }
 
+export const sin = Math.sin;
+export const cos = Math.cos;
+export const tan = Math.tan;
+export const atan2 = Math.atan2;
+
 export function colorHsl(h: number, s: number, l: number, a = 1): string {
   const hue = ((h % 360) + 360) % 360;
   return `hsla(${hue.toFixed(1)}, ${constrain(s, 0, 100).toFixed(1)}%, ${constrain(l, 0, 100).toFixed(1)}%, ${constrain(a, 0, 1).toFixed(3)})`;
