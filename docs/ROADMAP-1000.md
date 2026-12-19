@@ -597,11 +597,11 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0553.** `sphereDetail()` / `cylinderDetail()` tessellation controls
 - [x] **0554.** `camera()` eye/center/up placement API
 - [x] **0555.** `perspective()` and `ortho()` projection modes
-- [ ] **0556.** `orbitControl()` interactive mouse drag 3D camera
-- [ ] **0557.** `ambientLight()`, `directionalLight()`, `pointLight()`, `spotLight()`
-- [ ] **0558.** `lights()` default 3-point studio lighting helper
-- [ ] **0559.** `normalMaterial()`, `ambientMaterial()`, `specularMaterial()`, `emissiveMaterial()`
-- [ ] **0560.** `shininess()` PBR specular sharpness control
+- [x] **0556.** `orbitControl()` interactive mouse drag 3D camera
+- [x] **0557.** `ambientLight()`, `directionalLight()`, `pointLight()`, `spotLight()`
+- [x] **0558.** `lights()` default 3-point studio lighting helper
+- [x] **0559.** `normalMaterial()`, `ambientMaterial()`, `specularMaterial()`, `emissiveMaterial()`
+- [x] **0560.** `shininess()` PBR specular sharpness control
 - [ ] **0561.** `texture()` mapping live `PImage` or `PGraphics` onto 3D meshes
 - [ ] **0562.** `textureMode(NORMAL | IMAGE)` & `textureWrap(REPEAT | CLAMP)`
 - [x] **0563.** `loadModel()` for `.obj` and `.stl` 3D meshes
@@ -610,10 +610,10 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0566.** Custom GLSL vertex & fragment shader editor (`loadShader`)
 - [ ] **0567.** Live shader compilation errors with gutter line markers
 - [ ] **0568.** Shader uniform hot-patching with auto-generated sliders
-- [ ] **0569.** Built-in `time`, `resolution`, and `mouse` shader uniforms
+- [x] **0569.** Built-in `time`, `resolution`, and `mouse` shader uniforms
 - [ ] **0570.** Post-processing bloom, vignette, chromatic aberration passes
 - [ ] **0571.** Depth-buffer shadow mapping for directional lights
-- [ ] **0572.** Screen-space fog / atmospheric perspective helper
+- [x] **0572.** Screen-space fog / atmospheric perspective helper
 - [ ] **0573.** Particle instancing for 100k+ GPU particles at 60 FPS
 - [x] **0574.** Wireframe overlay toggle for inspecting 3D topology
 - [x] **0575.** Bounding-box & axis gizmo helper (`drawAxes()`)
@@ -625,7 +625,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0581.** Compute shader particle/physics demo templates
 - [ ] **0582.** Signed-distance-field (SDF) raymarching starter template
 - [x] **0583.** Real-time 3D terrain mesh from heightmap or Perlin noise
-- [ ] **0584.** Procedural L-system botanical tree 3D generator
+- [x] **0584.** Procedural L-system botanical tree 3D generator
 - [ ] **0585.** Audio-reactive 3D FFT equalizer bar ring template
 - [ ] **0586.** Hardware IMU (MPU6050) directly driving 3D object rotation
 - [ ] **0587.** Hardware ultrasonic sensor driving 3D camera zoom
@@ -636,12 +636,12 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0592.** Tone-mapping presets (ACES, Reinhard, Linear)
 - [x] **0593.** Export GLSL shader directly to Shadertoy-compatible format
 - [ ] **0594.** Inline GLSL syntax highlighting & autocomplete
-- [ ] **0595.** 3D vector field arrow visualizer
+- [x] **0595.** 3D vector field arrow visualizer
 - [x] **0596.** Quaternion rotation helper class avoiding gimbal lock
 - [ ] **0597.** Bezier surface patch 3D mesh generator
 - [ ] **0598.** Volumetric cloud / noise slice visualizer
 - [ ] **0599.** WebGL context-lost graceful recovery card
-- [ ] **0600.** Instanced mesh rendering helper (`drawInstanced()`) for high-count scenes
+- [x] **0600.** Instanced mesh rendering helper (`drawInstanced()`) for high-count scenes
 
 ## Interactive Input, Events & Hardware Bridge (50)
 
