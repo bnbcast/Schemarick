@@ -1,14 +1,29 @@
 /* Home view for Schemarick encyclopedia. */
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { Icon, catMeta } from '../icons.jsx';
 import { CATALOG, bySlug, COUNTS, TOP_SUBCATS_BY_CAT } from '../catalog.ts';
+import type { IndexedComponent } from '../catalog.ts';
 import { BASE_NOSLASH, go } from './routing.ts';
 import { loadStudio } from './lazy.ts';
 import { svgArt, HardwareTile } from './tiles.tsx';
 
-const D = window.SCHEMARICK_DATA;
+interface PresetItem {
+  id: string;
+  title: string;
+  desc: string;
+  build: unknown[];
+}
 
-const FAMILY_THUMB = {
+interface DataHomeLike {
+  CORE: unknown[];
+  PRESETS: PresetItem[];
+  PROJECTS: unknown[];
+  CATEGORIES: string[];
+}
+
+const D = (window as unknown as { SCHEMARICK_DATA: DataHomeLike }).SCHEMARICK_DATA;
+
+const FAMILY_THUMB: Record<string, string> = {
   'Microcontrollers': 'arduino-uno',
   'Sensors': 'hc-sr04',
   'Actuators & Displays': 'oled-ssd1306',
@@ -17,13 +32,17 @@ const FAMILY_THUMB = {
   'Phones & Computers': 'battery-phone-bl-5c'
 };
 
-export default function Home({ onOpenSearch }) {
+export default function Home({ onOpenSearch }: { onOpenSearch: () => void }) {
   const heroParts = useMemo(
-    () => ['arduino-uno', 'esp32-devkit', 'oled-ssd1306', 'bme280', 'sg90-servo', 'resistor'].map((s) => bySlug.get(s)).filter(Boolean),
+    () => ['arduino-uno', 'esp32-devkit', 'oled-ssd1306', 'bme280', 'sg90-servo', 'resistor']
+      .map((s) => bySlug.get(s))
+      .filter((x): x is IndexedComponent => Boolean(x)),
     []
   );
   const featured = useMemo(
-    () => ['arduino-uno', 'esp32-devkit', 'dht22', 'bme280', 'ne555', 'sg90-servo', 'oled-ssd1306', 'hc-sr04'].map((s) => bySlug.get(s)).filter(Boolean),
+    () => ['arduino-uno', 'esp32-devkit', 'dht22', 'bme280', 'ne555', 'sg90-servo', 'oled-ssd1306', 'hc-sr04']
+      .map((s) => bySlug.get(s))
+      .filter((x): x is IndexedComponent => Boolean(x)),
     []
   );
   const isMac = typeof navigator !== 'undefined' && navigator.platform && navigator.platform.indexOf('Mac') !== -1;

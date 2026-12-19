@@ -7,10 +7,10 @@ import { BASE_NOSLASH, go, parseLocation, parseHash } from './app/routing.ts';
 import { hlNodes } from './app/format.tsx';
 import { loadStudio, loadLearn, loadTools } from './app/lazy.ts';
 import { svgArt } from './app/tiles.tsx';
-import Home from './app/HomeView.jsx';
+import Home from './app/HomeView.tsx';
 import Explore from './app/ExploreView.jsx';
 import Article from './app/ArticleView.jsx';
-import Projects from './app/ProjectsView.jsx';
+import Projects from './app/ProjectsView.tsx';
 import ErrorBoundary from './app/ErrorBoundary.tsx';
 
 const Studio = lazy(loadStudio);

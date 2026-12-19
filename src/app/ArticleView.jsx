@@ -9,7 +9,7 @@ import { loadStudio } from './lazy.ts';
 import { useCommonsImage, prewarmImg, smallThumb } from './commons.ts';
 import { svgArt, Tile, HardwareTile } from './tiles.tsx';
 import { mdNodes } from './format.tsx';
-import MiniSim from './MiniSim.jsx';
+import MiniSim from './MiniSim.tsx';
 import DatasheetCard, { allDatasheetUrl, octopartUrl, pdfSearchUrl } from './DatasheetCard.tsx';
 
 const L = window.SchemarickLogic;

@@ -1,14 +1,24 @@
 /* Runnable projects workbench view. */
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Icon, catMeta } from '../icons.jsx';
 import { bySlug, norm } from '../catalog.ts';
+import type { IndexedComponent } from '../catalog.ts';
 import { BASE_NOSLASH } from './routing.ts';
 import { loadStudio, loadLearn } from './lazy.ts';
 import { svgArt } from './tiles.tsx';
 
-const D = window.SCHEMARICK_DATA;
+interface ProjectItem {
+  t: string;
+  d: string;
+  time: string;
+  blurb: string;
+  parts: string[];
+  preset?: string;
+}
 
-const PROJ_META = {
+const D = (window as unknown as { SCHEMARICK_DATA: { PROJECTS: ProjectItem[] } }).SCHEMARICK_DATA;
+
+const PROJ_META: Record<string, { concept: string; tip: string }> = {
   'Blink LED': { concept: 'voltage-current', tip: 'Size the series resistor from (Vsupply − Vf) / I — 220 Ω keeps a red 5 mm LED safely under 15 mA.' },
   'Traffic Light': { concept: 'led-current-limiting', tip: 'Give every LED its own current-limiting resistor so brightness never shifts when multiple outputs turn on.' },
   'Temperature Station': { concept: 'ldr-thermistor-sensing', tip: 'Respect the DHT22 2-second minimum polling interval and keep I2C pull-ups between 4.7 kΩ and 10 kΩ.' },
@@ -25,23 +35,23 @@ const PROJ_META = {
 
 export default function Projects() {
   const [q, setQ] = useState('');
-  const [diff, setDiff] = useState('all'); // 'all' | '1' | '2' | '3'
+  const [diff, setDiff] = useState('all');
   const [onlyPreset, setOnlyPreset] = useState(false);
-  const [built, setBuilt] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('schemarick:projects:done') || '{}') || {}; } catch (e) { return {}; }
+  const [built, setBuilt] = useState<Record<string, boolean>>(() => {
+    try { return JSON.parse(localStorage.getItem('schemarick:projects:done') || '{}') || {}; } catch { return {}; }
   });
 
-  const toggleBuilt = (title) => {
+  const toggleBuilt = (title: string) => {
     setBuilt((prev) => {
       const next = Object.assign({}, prev, { [title]: !prev[title] });
-      try { localStorage.setItem('schemarick:projects:done', JSON.stringify(next)); } catch (e) {}
+      try { localStorage.setItem('schemarick:projects:done', JSON.stringify(next)); } catch { /* ignore */ }
       return next;
     });
   };
 
-  const levelOf = (d) => (String(d).match(/★/g) || []).length || 1;
-  const levelLabel = (lvl) => (lvl <= 1 ? 'Beginner' : lvl === 2 ? 'Intermediate' : lvl === 3 ? 'Upper-Int' : 'Advanced');
-  const levelTone = (lvl) => (lvl <= 1 ? 'var(--green)' : lvl === 2 ? 'var(--accent-bright)' : lvl === 3 ? 'var(--orange)' : 'var(--purple)');
+  const levelOf = (d: string) => (String(d).match(/★/g) || []).length || 1;
+  const levelLabel = (lvl: number) => (lvl <= 1 ? 'Beginner' : lvl === 2 ? 'Intermediate' : lvl === 3 ? 'Upper-Int' : 'Advanced');
+  const levelTone = (lvl: number) => (lvl <= 1 ? 'var(--green)' : lvl === 2 ? 'var(--accent-bright)' : lvl === 3 ? 'var(--orange)' : 'var(--purple)');
 
   const doneCount = D.PROJECTS.filter((p) => built[p.t]).length;
   const presetCount = D.PROJECTS.filter((p) => p.preset).length;
@@ -55,7 +65,7 @@ export default function Projects() {
       if (diff === '2' && lvl !== 2) return false;
       if (diff === '3' && lvl < 3) return false;
       if (!nq) return true;
-      const partNames = p.parts.map((s) => (bySlug.get(s) || {}).name || s).join(' ');
+      const partNames = p.parts.map((s) => (bySlug.get(s) || { name: s }).name).join(' ');
       return norm(p.t + ' ' + p.blurb + ' ' + partNames + ' ' + p.time).includes(nq);
     });
   }, [q, diff, onlyPreset]);
@@ -91,11 +101,11 @@ export default function Projects() {
       <div className="proj-toolbar">
         <label className="search-field proj-search">
           <Icon name="search" size={14} />
-          <input type="search" placeholder="Search builds, sensors, Arduino, 555…" aria-label="Search projects" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input type="search" placeholder="Search builds, sensors, Arduino, 555…" aria-label="Search projects" value={q} onChange={(e: any) => setQ(e.target.value)} />
           {q && <button type="button" className="exp-clear-x" aria-label="Clear search" onClick={() => setQ('')}><Icon name="x" size={12} /></button>}
         </label>
         <div className="calc-filter-bar proj-seg" role="tablist" aria-label="Filter by difficulty">
-          {[['all', 'All (12)'], ['1', 'Beginner'], ['2', 'Intermediate'], ['3', 'Advanced']].map(([id, lbl]) => (
+          {([['all', 'All (12)'], ['1', 'Beginner'], ['2', 'Intermediate'], ['3', 'Advanced']] as Array<[string, string]>).map(([id, lbl]) => (
             <button key={id} type="button" role="tab" aria-selected={diff === id} className={diff === id ? 'on' : ''} onClick={() => setDiff(id)}>{lbl}</button>
           ))}
         </div>
@@ -114,8 +124,8 @@ export default function Projects() {
         <div className="proj-grid">
           {filtered.map(({ p, idx, lvl }) => {
             const isDone = !!built[p.t];
-            const meta = PROJ_META[p.t] || {};
-            const partObjs = p.parts.map((s) => bySlug.get(s)).filter(Boolean);
+            const meta = PROJ_META[p.t];
+            const partObjs = p.parts.map((s) => bySlug.get(s)).filter((x): x is IndexedComponent => Boolean(x));
             const primarySlug = p.parts[0] || '';
             const studioHref = p.preset
               ? BASE_NOSLASH + '/studio?preset=' + p.preset
@@ -152,7 +162,7 @@ export default function Projects() {
                   <h3>{p.t}</h3>
                   <p className="proj-blurb">{p.blurb}</p>
 
-                  {meta.tip && (
+                  {meta && meta.tip && (
                     <div className="proj-tip">
                       <Icon name="spark" size={12} />
                       <span>{meta.tip}</span>
@@ -175,7 +185,7 @@ export default function Projects() {
                     <a className={'btn btn-sm ' + (p.preset ? 'btn-primary' : '')} href={studioHref} onPointerEnter={loadStudio}>
                       <Icon name="play" size={11} /> {p.preset ? 'Open Preset in Studio' : 'Build in Studio'}
                     </a>
-                    {meta.concept && (
+                    {meta && meta.concept && (
                       <a className="btn btn-sm" href={BASE_NOSLASH + '/concepts/' + meta.concept} onPointerEnter={loadLearn}>
                         <Icon name="learn" size={12} /> Concept
                       </a>

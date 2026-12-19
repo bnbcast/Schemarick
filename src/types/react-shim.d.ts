@@ -75,6 +75,9 @@ declare module 'react/jsx-runtime' {
   export function jsxs(type: any, props: any, key?: any): ReactElement;
   export namespace JSX {
     type Element = ReactElement;
+    interface IntrinsicAttributes {
+      key?: string | number | null;
+    }
     interface IntrinsicElements {
       [elemName: string]: any;
     }
