@@ -3993,7 +3993,13 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const codeBody = (
     <div className="right-pane right-pane-code">
       <div className="code-toolbar code-toolbar-v2">
-        <span className="code-tb-div" aria-hidden="true" />
+        <button type="button" className="btn btn-sm code-tb-btn" title="Check / lint code without running" onClick={() => {
+          const iss = SK.lint ? SK.lint(S.current.code || code) : [];
+          setLintIssues(iss);
+          setTermOpen(true);
+          if (!iss.length) { termLog('ok', 'Verify passed — 0 errors, 0 warnings.'); onToast('Verify passed — 0 issues.'); }
+          else { termLog(iss.some((i) => i.kind === 'error') ? 'err' : 'warn', `Verify found ${iss.length} issue${iss.length === 1 ? '' : 's'}.`); onToast(`Verify: ${iss.length} issue${iss.length === 1 ? '' : 's'}.`); }
+        }}><Icon name="check" size={13} /> Verify</button>
         <select className="code-tb-templates" aria-label="Sketch template" value="" onChange={(e) => {
           const t = SKETCH_TEMPLATES.find((x) => x.id === e.target.value);
           if (t) { resetProject(t.code); S.current.codeTitle = 'main.ino — ' + t.name; setCodeTitle(S.current.codeTitle); resetCodeHist(); setSketchErr(''); setSketchWarn(''); onToast('Loaded template: ' + t.name); }
@@ -4237,7 +4243,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           <span className="term-status mono">
             <span className="term-status-file">{codeTitle}</span>
             <span>Ln {caret.ln}, Col {caret.col}</span>
-            <button type="button" className="term-status-problems" onClick={() => setTermOpen(true)} title={lintIssues.length ? lintIssues.slice(0, 6).map((i) => (i.kind === 'error' ? 'Error' : 'Warning') + ' (line ' + i.line + '): ' + i.message).join('\n') + (lintIssues.length > 6 ? '\n… +' + (lintIssues.length - 6) + ' more in terminal' : '') : 'No problems — click to open terminal'}>{lintErrN} errors · {lintWarnN} warnings</button>
+            <button type="button" className="term-status-problems" onClick={() => setTermOpen(true)} title={lintIssues.length ? lintIssues.slice(0, 6).map((i) => (i.kind === 'error' ? 'Error' : 'Warning') + ' (line ' + i.line + '): ' + i.message).join('\n') + (lintIssues.length > 6 ? '\n… +' + (lintIssues.length - 6) + ' more in terminal' : '') : 'No problems — click to open terminal'}>{lintErrN} err · {lintWarnN} warn</button>
             <span className={'term-status-run' + (sketchRunning ? ' on' : '')}>{sketchRunning ? '● running' : '○ stopped'}</span>
           </span>
           {termOpen && <button type="button" className="term-clear" title="Clear terminal" onClick={() => setTermLines([])}>Clear</button>}

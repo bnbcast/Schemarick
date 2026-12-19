@@ -171,22 +171,29 @@ export function renderSchematicSvg(instances, wires, nets, bySlug, L, posMap, wi
     const b = w.b && w.b.inst ? pinAbs.get(`${w.b.inst}:${w.b.pin}`) : null;
     if (!a || !b) return '';
     const offset = ((wi % 3) - 1) * 10;
+    const midX = Math.round((a.x + b.x) / 2 + offset);
     let d;
     if (wasm && typeof wasm.route_manhattan_wasm === 'function') {
       const pts = wasm.route_manhattan_wasm(Math.round(a.x), Math.round(a.y), Math.round(b.x), Math.round(b.y), offset);
       d = `M${pts[0]} ${pts[1]} L${pts[2]} ${pts[3]} L${pts[4]} ${pts[5]} L${pts[6]} ${pts[7]}`;
     } else {
-      const midX = Math.round((a.x + b.x) / 2 + offset);
       d = `M${a.x} ${a.y} H${midX} V${b.y} H${b.x}`;
     }
     const kA = `${a.x},${a.y}`, kB = `${b.x},${b.y}`;
     ptCount.set(kA, (ptCount.get(kA) || 0) + 1);
     ptCount.set(kB, (ptCount.get(kB) || 0) + 1);
-    // Brighten dark graphite GND wires so they read clearly on dark blueprint background
+    const ni = (nets && w.a && w.a.inst) ? nets.netOf(w.a.inst, w.a.pin) : -1;
+    const volts = (ni >= 0 && nets.list && nets.list[ni]) ? nets.list[ni].volts : null;
+    // Live voltage coloring when solver has a value; otherwise brighten dark GND wires on dark blueprint
     const rawCol = w.color || '#30d158';
-    const colHex = rawCol.toLowerCase() === '#47505e' ? '#8294ad' : rawCol;
-    const tip = `${esc(w.a.pin)} → ${esc(w.b.pin)}`;
-    return `<g><title>${tip}</title><path d="${d}" fill="none" stroke="${esc(colHex)}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" opacity="0.95"/></g>`;
+    const colHex = volts != null
+      ? (volts >= 4.0 ? '#ff5f56' : volts >= 2.0 ? '#ff9f0a' : volts <= 0.15 ? '#64d2ff' : '#30d158')
+      : (rawCol.toLowerCase() === '#47505e' ? '#8294ad' : rawCol);
+    const vBadge = volts != null
+      ? `<g pointer-events="none"><rect x="${midX - 15}" y="${Math.round((a.y + b.y) / 2) - 7}" width="30" height="12" rx="3" fill="#0f172a" stroke="${esc(colHex)}" stroke-width="0.7" opacity="0.92"/><text x="${midX}" y="${Math.round((a.y + b.y) / 2) + 2}" text-anchor="middle" font-size="7.2" font-family="monospace" font-weight="700" fill="${esc(colHex)}">${volts.toFixed(1)}V</text></g>`
+      : '';
+    const tip = `${esc(w.a.pin)} → ${esc(w.b.pin)}${volts != null ? ` (${volts.toFixed(2)} V)` : ''}`;
+    return `<g><title>${tip}</title><path d="${d}" fill="none" stroke="${esc(colHex)}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" opacity="0.95"/>${vBadge}</g>`;
   }).join('');
 
   let juncSvg = '';
@@ -452,15 +459,16 @@ export function runErc(instances, wires, nets, bySlug) {
   return findings;
 }
 
-/** Generate a real RS-274X Gerber top-copper file + Excellon drill file from the PCB layout. */
+/** Generate full RS-274X Gerber layer set (Top Cu, Bottom Cu, Silkscreen, Outline) + Excellon drill. */
 export function exportGerber(instances, wires, bySlug, posMap) {
   const PITCH = 18; // ~2.54 mm visual pitch -> scale factor = 2.54 / 18 mm per px
   const MM_PER_PX = 2.54 / PITCH;
   const toGerberCoord = (px) => Math.round(px * MM_PER_PX * 10000); // 4.4 format (0.0001 mm)
   const cols = Math.max(2, Math.ceil(Math.sqrt(instances.length * 1.6)));
-  let col = 0, curX = 68, curY = 84, rowH = 0;
+  let col = 0, curX = 68, curY = 84, rowH = 0, maxX = 460, maxY = 270;
   const padMap = new Map();
   const padList = [];
+  const fpBoxes = [];
 
   for (const inst of instances) {
     const c = bySlug.get(inst.slug);
@@ -473,6 +481,9 @@ export function exportGerber(instances, wires, bySlug, posMap) {
     const ov = posMap && posMap[inst.id];
     const x = ov ? ov.x : curX;
     const y = ov ? ov.y : curY;
+    fpBoxes.push({ x, y, w, h });
+    maxX = Math.max(maxX, x + w + 76);
+    maxY = Math.max(maxY, y + h + 92);
 
     pins.forEach((p, i) => {
       const isTop = isTwoPin ? true : (i < topN);
@@ -489,43 +500,75 @@ export function exportGerber(instances, wires, bySlug, posMap) {
     if (col >= cols) { col = 0; curX = 68; curY += rowH + 74; rowH = 0; }
   }
 
-  const gbr = [
-    '%FSLAX44Y44*%',
-    '%MOMM*%',
-    'G04 Schemarick RS-274X Top Copper (GTL)*',
-    '%ADD10C,1.5000*%',   // round pad
-    '%ADD11R,1.5000X1.5000*%', // pin-1 square pad
-    '%ADD12C,0.4000*%',   // trace aperture
-    'G01*',
-    'D10*'
-  ];
+  const header = (title) => ['%FSLAX44Y44*%', '%MOMM*%', `G04 Schemarick ${title}*`, '%ADD10C,1.5000*%', '%ADD11R,1.5000X1.5000*%', '%ADD12C,0.4000*%', 'G01*'];
+  const gtl = header('RS-274X Top Copper (GTL)');
+  const gbl = header('RS-274X Bottom Copper (GBL)');
   for (const p of padList) {
-    gbr.push(p.pin1 ? 'D11*' : 'D10*');
-    gbr.push(`X${toGerberCoord(p.x)}Y${toGerberCoord(p.y)}D03*`);
+    const ap = p.pin1 ? 'D11*' : 'D10*';
+    const flash = `X${toGerberCoord(p.x)}Y${toGerberCoord(p.y)}D03*`;
+    gtl.push(ap, flash);
+    gbl.push(ap, flash);
   }
-  gbr.push('D12*');
-  for (const w of wires) {
+  gtl.push('D12*');
+  gbl.push('D12*');
+  wires.forEach((w, wi) => {
     const a = w.a && w.a.inst ? padMap.get(`${w.a.inst}:${w.a.pin}`) : null;
     const b = w.b && w.b.inst ? padMap.get(`${w.b.inst}:${w.b.pin}`) : null;
-    if (!a || !b) continue;
-    gbr.push(`X${toGerberCoord(a.x)}Y${toGerberCoord(a.y)}D02*`);
-    gbr.push(`X${toGerberCoord(b.x)}Y${toGerberCoord(b.y)}D01*`);
-  }
-  gbr.push('M02*', '');
+    if (!a || !b) return;
+    const target = wi % 2 === 1 ? gbl : gtl;
+    target.push(`X${toGerberCoord(a.x)}Y${toGerberCoord(a.y)}D02*`, `X${toGerberCoord(b.x)}Y${toGerberCoord(b.y)}D01*`);
+  });
+  gtl.push('M02*', '');
+  gbl.push('M02*', '');
 
-  const drl = [
-    'M48',
-    'METRIC,TZ',
-    'T1C0.800',
-    '%',
-    'G90',
-    'G05',
-    'T1'
+  const gto = ['%FSLAX44Y44*%', '%MOMM*%', 'G04 Schemarick Top Silkscreen (GTO)*', '%ADD12C,0.1800*%', 'G01*', 'D12*'];
+  for (const f of fpBoxes) {
+    gto.push(
+      `X${toGerberCoord(f.x)}Y${toGerberCoord(f.y)}D02*`,
+      `X${toGerberCoord(f.x + f.w)}Y${toGerberCoord(f.y)}D01*`,
+      `X${toGerberCoord(f.x + f.w)}Y${toGerberCoord(f.y + f.h)}D01*`,
+      `X${toGerberCoord(f.x)}Y${toGerberCoord(f.y + f.h)}D01*`,
+      `X${toGerberCoord(f.x)}Y${toGerberCoord(f.y)}D01*`
+    );
+  }
+  gto.push('M02*', '');
+
+  const gko = [
+    '%FSLAX44Y44*%', '%MOMM*%', 'G04 Schemarick Board Outline (GKO)*', '%ADD12C,0.1500*%', 'G01*', 'D12*',
+    `X${toGerberCoord(10)}Y${toGerberCoord(10)}D02*`,
+    `X${toGerberCoord(maxX - 10)}Y${toGerberCoord(10)}D01*`,
+    `X${toGerberCoord(maxX - 10)}Y${toGerberCoord(maxY - 10)}D01*`,
+    `X${toGerberCoord(10)}Y${toGerberCoord(maxY - 10)}D01*`,
+    `X${toGerberCoord(10)}Y${toGerberCoord(10)}D01*`,
+    'M02*', ''
   ];
+
+  const drl = ['M48', 'METRIC,TZ', 'T1C0.800', '%', 'G90', 'G05', 'T1'];
   for (const p of padList) {
     drl.push(`X${(p.x * MM_PER_PX).toFixed(3)}Y${(p.y * MM_PER_PX).toFixed(3)}`);
   }
   drl.push('M30', '');
 
-  return { gerber: gbr.join('\n'), drill: drl.join('\n') };
+  return { gerber: gtl.join('\n'), bottom: gbl.join('\n'), silk: gto.join('\n'), outline: gko.join('\n'), drill: drl.join('\n') };
+}
+
+/** Rough live power budget estimate (mA) for USB 500 mA safety check in Studio. */
+export function estimatePowerMa(instances, bySlug) {
+  let total = 0;
+  for (const inst of instances) {
+    const c = bySlug.get(inst.slug);
+    const beh = (c && c.sim && c.sim.behavior) || '';
+    const slug = String(inst.slug || '');
+    if (/esp32|esp8266|nodemcu|wemos/.test(slug)) total += 160;
+    else if (/arduino|pico|stm32|teensy/.test(slug)) total += 45;
+    else if (beh === 'servo') total += 120;
+    else if (beh === 'motor') total += 180;
+    else if (beh === 'led') total += 15;
+    else if (beh === 'ws2812') total += 60;
+    else if (beh === 'relay') total += 70;
+    else if (beh === 'buzzer') total += 25;
+    else if (/oled|lcd|tft|display/.test(slug)) total += 20;
+    else if (beh.startsWith('sensor-')) total += 5;
+  }
+  return Math.round(total);
 }

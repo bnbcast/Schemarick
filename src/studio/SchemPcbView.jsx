@@ -1,17 +1,49 @@
-/* Interactive Schematic & 2-Layer PCB view overlay with drag-to-rearrange,
-   zoom controls, ERC/DRC checks (Rust/WASM when loaded), and SVG/Gerber/SPICE export. */
-import React, { useMemo, useRef, useState } from 'react';
-import { renderSchematicSvg, renderPcbSvg, exportSpiceNetlist, exportGerber, runErc } from './schematic.js';
+/* Interactive Schematic & 2-Layer PCB view overlay with:
+   - drag-to-rearrange parts with localStorage persistence + Undo
+   - live voltage badges on schematic nets + power budget indicator
+   - lightweight CSS 3D board tilt toggle in PCB view
+   - ERC/DRC checks (Rust/WASM when loaded) and SVG/Gerber(5-layer)/SPICE export */
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { renderSchematicSvg, renderPcbSvg, exportSpiceNetlist, exportGerber, estimatePowerMa, runErc } from './schematic.js';
 import { getSimCoreWasm } from '../wasm/sim-core-loader.js';
+
+function layoutKey(mode, instances) {
+  const sig = instances.map((i) => i.id + ':' + i.slug).sort().join(',');
+  return `schemarick:layout:v1:${mode}:${sig}`;
+}
+
+function loadLayout(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    const parsed = raw ? JSON.parse(raw) : null;
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch { return {}; }
+}
+
+function saveLayout(key, pos) {
+  try {
+    if (!Object.keys(pos).length) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(pos));
+  } catch { /* ignore quota errors */ }
+}
 
 export default function SchemPcbView({
   viewMode, setViewMode, instances, wires, nets, bySlug, L, download, onToast
 }) {
   const [viewZoom, setViewZoom] = useState(1);
-  const [schPos, setSchPos] = useState({});
-  const [pcbPos, setPcbPos] = useState({});
+  const [pcb3d, setPcb3d] = useState(false);
+  const [undoStack, setUndoStack] = useState([]);
+  const schKey = useMemo(() => layoutKey('schematic', instances), [instances]);
+  const pcbKey = useMemo(() => layoutKey('pcb', instances), [instances]);
+  const [schPos, setSchPos] = useState(() => loadLayout(schKey));
+  const [pcbPos, setPcbPos] = useState(() => loadLayout(pcbKey));
   const dragRef = useRef(null);
   const svgWrapRef = useRef(null);
+
+  useEffect(() => { setSchPos(loadLayout(schKey)); }, [schKey]);
+  useEffect(() => { setPcbPos(loadLayout(pcbKey)); }, [pcbKey]);
+  useEffect(() => { saveLayout(schKey, schPos); }, [schKey, schPos]);
+  useEffect(() => { saveLayout(pcbKey, pcbPos); }, [pcbKey, pcbPos]);
 
   const posMap = viewMode === 'schematic' ? schPos : pcbPos;
   const setPosMap = viewMode === 'schematic' ? setSchPos : setPcbPos;
@@ -22,6 +54,8 @@ export default function SchemPcbView({
     }
     return renderPcbSvg(instances, wires, nets, bySlug, L, posMap, true);
   }, [viewMode, instances, wires, nets, bySlug, L, posMap]);
+
+  const powerMa = useMemo(() => estimatePowerMa(instances, bySlug), [instances, bySlug]);
 
   const erc = useMemo(() => {
     const base = runErc(instances, wires, nets, bySlug);
@@ -48,6 +82,7 @@ export default function SchemPcbView({
   const wasmReady = !!getSimCoreWasm();
 
   const onPointerDown = (e) => {
+    if (viewMode === 'pcb' && pcb3d) return;
     const target = e.target && e.target.closest ? e.target.closest('[data-inst]') : null;
     if (!target) return;
     const instId = target.getAttribute('data-inst');
@@ -55,16 +90,11 @@ export default function SchemPcbView({
     const rec = rects.find((r) => r.id === instId);
     if (!rec) return;
     e.preventDefault();
+    setUndoStack((s) => [...s.slice(-24), { mode: viewMode, pos: posMap }]);
     if (svgWrapRef.current && svgWrapRef.current.setPointerCapture) {
       try { svgWrapRef.current.setPointerCapture(e.pointerId); } catch (err) {}
     }
-    dragRef.current = {
-      id: instId,
-      startX: e.clientX,
-      startY: e.clientY,
-      origX: rec.x,
-      origY: rec.y
-    };
+    dragRef.current = { id: instId, startX: e.clientX, startY: e.clientY, origX: rec.x, origY: rec.y };
   };
 
   const onPointerMove = (e) => {
@@ -82,12 +112,42 @@ export default function SchemPcbView({
 
   const endDrag = () => { dragRef.current = null; };
 
+  const undoLayout = () => {
+    const last = undoStack[undoStack.length - 1];
+    if (!last) return;
+    setUndoStack((s) => s.slice(0, -1));
+    if (last.mode === 'schematic') setSchPos(last.pos);
+    else setPcbPos(last.pos);
+  };
+
+  const powerCol = powerMa > 500 ? '#ff5f56' : powerMa > 350 ? '#ff9f0a' : '#64d2ff';
+  const boardStyle = (viewMode === 'pcb' && pcb3d)
+    ? {
+        transform: `perspective(1100px) rotateX(46deg) rotateZ(-14deg) scale(${viewZoom * 0.9})`,
+        transformOrigin: 'center center',
+        borderRadius: 14,
+        overflow: 'hidden',
+        boxShadow: '0 22px 0 #0f3a20, 0 38px 56px rgba(0,0,0,.68)',
+        transition: 'transform .35s ease, box-shadow .35s ease'
+      }
+    : {
+        transform: `scale(${viewZoom})`,
+        transformOrigin: 'top left',
+        width: `${100 / viewZoom}%`,
+        height: `${100 / viewZoom}%`,
+        transition: 'transform .2s ease'
+      };
+
   return (
     <div role="region" aria-label={viewMode === 'schematic' ? 'Schematic view' : 'PCB preview'}
       style={{ position: 'absolute', inset: 0, zIndex: 25, background: '#0b0f14', display: 'flex', flexDirection: 'column' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 12px', borderBottom: '1px solid rgba(255,255,255,.1)', background: 'rgba(15,20,29,.94)', fontSize: 12, flexWrap: 'wrap' }}>
         <b>{viewMode === 'schematic' ? 'IEEE/IEC Schematic' : '2-Layer PCB Preview'}</b>
         <span className="muted mono">{instances.length} parts · {wires.length} traces</span>
+        <span className="mono" title="Estimated active current draw vs 500 mA USB limit"
+          style={{ fontSize: 10.5, padding: '2px 6px', borderRadius: 6, background: 'rgba(148,163,184,.12)', color: powerCol }}>
+          ~{powerMa} mA
+        </span>
         <span className="mono" title={wasmReady ? 'Rust/WASM sim-core active' : 'Pure-JS fallback solver active'}
           style={{ fontSize: 10.5, padding: '2px 6px', borderRadius: 6, background: wasmReady ? 'rgba(48,209,88,.16)' : 'rgba(148,163,184,.14)', color: wasmReady ? '#30d158' : '#9aa3b2' }}>
           {wasmReady ? 'WASM' : 'JS'}
@@ -95,7 +155,11 @@ export default function SchemPcbView({
         <button type="button" className="btn btn-sm" onClick={() => setViewZoom((z) => Math.max(0.5, Math.round((z - 0.25) * 100) / 100))} title="Zoom out">−</button>
         <button type="button" className="btn btn-sm mono" onClick={() => setViewZoom(1)} title="Reset zoom">{Math.round(viewZoom * 100)}%</button>
         <button type="button" className="btn btn-sm" onClick={() => setViewZoom((z) => Math.min(2.5, Math.round((z + 0.25) * 100) / 100))} title="Zoom in">+</button>
-        <button type="button" className="btn btn-sm" onClick={() => { setPosMap({}); onToast('Auto-layout reset.'); }} title="Reset dragged part positions">Auto Layout</button>
+        <button type="button" className="btn btn-sm" disabled={!undoStack.length} onClick={undoLayout} title="Undo last layout move">Undo</button>
+        <button type="button" className="btn btn-sm" onClick={() => { setUndoStack((s) => [...s.slice(-24), { mode: viewMode, pos: posMap }]); setPosMap({}); onToast('Auto-layout reset.'); }} title="Reset dragged part positions">Auto</button>
+        {viewMode === 'pcb' && (
+          <button type="button" className={'btn btn-sm' + (pcb3d ? ' btn-active-soft' : '')} aria-pressed={pcb3d} onClick={() => setPcb3d((v) => !v)} title="Toggle isometric 3D board preview">3D</button>
+        )}
         <button type="button" className={'btn btn-sm' + (ercErrs ? ' btn-danger' : '')} style={{ marginLeft: 'auto' }}
           onClick={() => onToast(erc.length ? `ERC/DRC (${erc.length}): ${erc[0].message}` : 'ERC/DRC passed — 0 issues found.')}>
           ERC: {erc.length ? `${erc.length} note${erc.length === 1 ? '' : 's'}` : 'OK'}
@@ -106,10 +170,13 @@ export default function SchemPcbView({
         }}>SVG</button>
         {viewMode === 'pcb' && (
           <button type="button" className="btn btn-sm" onClick={() => {
-            const { gerber, drill } = exportGerber(instances, wires, bySlug, pcbPos);
-            download('schemarick-top.gtl', gerber, 'text/plain');
-            download('schemarick-drill.drl', drill, 'text/plain');
-            onToast('Exported Gerber (.gtl) + Excellon drill (.drl).');
+            const g = exportGerber(instances, wires, bySlug, pcbPos);
+            download('schemarick-top.gtl', g.gerber, 'text/plain');
+            download('schemarick-bottom.gbl', g.bottom, 'text/plain');
+            download('schemarick-silk.gto', g.silk, 'text/plain');
+            download('schemarick-outline.gko', g.outline, 'text/plain');
+            download('schemarick-drill.drl', g.drill, 'text/plain');
+            onToast('Exported 5-file Gerber set (.gtl/.gbl/.gto/.gko/.drl).');
           }}>Gerber</button>
         )}
         <button type="button" className="btn btn-sm" onClick={() => {
@@ -124,13 +191,10 @@ export default function SchemPcbView({
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
-        title="Drag any component to rearrange"
-        style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: 12, cursor: 'grab' }}
+        title={viewMode === 'pcb' && pcb3d ? 'Exit 3D mode to drag components' : 'Drag any component to rearrange (auto-saved)'}
+        style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: 12, display: (viewMode === 'pcb' && pcb3d) ? 'grid' : 'block', placeItems: 'center', cursor: (viewMode === 'pcb' && pcb3d) ? 'default' : 'grab' }}
       >
-        <div
-          style={{ transform: `scale(${viewZoom})`, transformOrigin: 'top left', width: `${100 / viewZoom}%`, height: `${100 / viewZoom}%` }}
-          dangerouslySetInnerHTML={{ __html: svgMarkup }}
-        />
+        <div style={boardStyle} dangerouslySetInnerHTML={{ __html: svgMarkup }} />
       </div>
     </div>
   );
