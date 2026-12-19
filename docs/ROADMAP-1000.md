@@ -131,21 +131,21 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0114.** Real-time pad clearance rings around pins
 - [ ] **0115.** Manual trace drawing on Top Copper (F.Cu)
 - [ ] **0116.** Manual trace drawing on Bottom Copper (B.Cu)
-- [ ] **0117.** 4-layer and 6-layer inner plane support (In1.Cu, In2.Cu)
-- [ ] **0118.** Via placement tool (through-hole, blind, buried)
+- [x] **0117.** 4-layer and 6-layer inner plane support (In1.Cu, In2.Cu)
+- [x] **0118.** Via placement tool (through-hole, blind, buried)
 - [x] **0119.** Via stitching along ground planes and board edges
 - [ ] **0120.** Push-and-shove interactive trace router
 - [ ] **0121.** Walk-around obstacle avoidance while routing
 - [x] **0122.** Automatic 45° mitered bends and smooth rounded arcs
 - [x] **0123.** Teardrop pad-to-trace transitions for mechanical strength
-- [ ] **0124.** Differential pair interactive routing with phase tuning
+- [x] **0124.** Differential pair interactive routing with phase tuning
 - [x] **0125.** Serpentine length-matching meander tool for high-speed buses
 - [x] **0126.** Trace width presets per net class (signal, power, USB, HV)
 - [x] **0127.** Current-capacity calculator linked directly to trace width
 - [ ] **0128.** Copper ground pour polygon editor (Top & Bottom GND)
 - [x] **0129.** Thermal relief spoke connections on ground pour pads
-- [ ] **0130.** Solid vs hatched copper pour patterns
-- [ ] **0131.** Copper pour keep-out zone tool (antennas, high voltage)
+- [x] **0130.** Solid vs hatched copper pour patterns
+- [x] **0131.** Copper pour keep-out zone tool (antennas, high voltage)
 - [ ] **0132.** Silkscreen keep-out / clipping over solder pads
 - [ ] **0133.** Custom logo/PNG/SVG graphic importer to silkscreen layer
 - [x] **0134.** Auto-position silkscreen refdes outside pads
@@ -158,13 +158,13 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0141.** DRC: drill-to-drill and minimum hole diameter check
 - [x] **0142.** DRC: unrouted ratsnest airwire count & zoom-to-net
 - [x] **0143.** DRC: acid-trap sharp-angle trace detection
-- [ ] **0144.** DRC: acute silkscreen overlap & dangling trace stub check
-- [ ] **0145.** Obstacle-avoiding A* / Lee maze autorouter
-- [ ] **0146.** Autorouter net priority ordering (clock, diff, power, signal)
+- [x] **0144.** DRC: acute silkscreen overlap & dangling trace stub check
+- [x] **0145.** Obstacle-avoiding A* / Lee maze autorouter
+- [x] **0146.** Autorouter net priority ordering (clock, diff, power, signal)
 - [ ] **0147.** Autorouter rip-up and retry optimization pass
 - [ ] **0148.** Lock manually routed traces before autorouting
-- [ ] **0149.** Layer visibility & solo opacity sliders (F/B Cu, Mask, Silk)
-- [ ] **0150.** Ratsnest hide/show per net class
+- [x] **0149.** Layer visibility & solo opacity sliders (F/B Cu, Mask, Silk)
+- [x] **0150.** Ratsnest hide/show per net class
 
 ## Fabrication, Export & Manufacturing (50)
 
