@@ -863,18 +863,18 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0804.** Dependency auto-resolution when installing libraries
 - [x] **0805.** Manifest file (`schemarick.toml` / `platformio.ini`) support
 - [ ] **0806.** Import real GitHub repo libraries by URL
-- [ ] **0807.** Built-in shims for FastLED, AccelStepper, OneWire, DallasTemperature
-- [ ] **0808.** Built-in shims for PubSubClient (MQTT), WebSockets, ArduinoOTA
-- [ ] **0809.** Built-in shims for U8g2, LVGL, TFT_eSPI, Adafruit_GFX
-- [ ] **0810.** Built-in shims for RTClib, TimeLib, Chrono, TaskScheduler
+- [x] **0807.** Built-in shims for FastLED, AccelStepper, OneWire, DallasTemperature
+- [x] **0808.** Built-in shims for PubSubClient (MQTT), WebSockets, ArduinoOTA
+- [x] **0809.** Built-in shims for U8g2, LVGL, TFT_eSPI, Adafruit_GFX
+- [x] **0810.** Built-in shims for RTClib, TimeLib, Chrono, TaskScheduler
 - [x] **0811.** Built-in shims for PID_v1, RunningAverage, Kalman
-- [ ] **0812.** Built-in shims for NewPing, VL53L0X, VL53L1X, SparkFun Qwiic
-- [ ] **0813.** Built-in shims for Adafruit_NeoPixel, DotStar, APA102
+- [x] **0812.** Built-in shims for NewPing, VL53L0X, VL53L1X, SparkFun Qwiic
+- [x] **0813.** Built-in shims for Adafruit_NeoPixel, DotStar, APA102
 - [x] **0814.** Built-in shims for Keypad, Encoder, Bounce2, OneButton
-- [ ] **0815.** Built-in shims for TinyGPS++, LoRa, RadioHead, RF24
-- [ ] **0816.** Built-in shims for IRremote, RC-Switch, ToneAC
-- [ ] **0817.** Built-in shims for SD, LittleFS, SPIFFS, Preferences (NVS)
-- [ ] **0818.** Built-in shims for HX711, ADS1115, INA219, MAX31855, BME680
+- [x] **0815.** Built-in shims for TinyGPS++, LoRa, RadioHead, RF24
+- [x] **0816.** Built-in shims for IRremote, RC-Switch, ToneAC
+- [x] **0817.** Built-in shims for SD, LittleFS, SPIFFS, Preferences (NVS)
+- [x] **0818.** Built-in shims for HX711, ADS1115, INA219, MAX31855, BME680
 - [x] **0819.** Multi-language mode switcher (Arduino C++ / MicroPython / JS)
 - [ ] **0820.** MicroPython REPL console & `machine.Pin` simulation
 - [ ] **0821.** CircuitPython `board` / `digitalio` / `neopixel` simulation
