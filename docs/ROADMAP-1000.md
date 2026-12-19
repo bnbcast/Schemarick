@@ -76,14 +76,14 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0062.** No-Connect (X) flag on intentionally unused pins
 - [ ] **0063.** Power Flag (PWR_FLAG) marker for ERC verification
 - [x] **0064.** Automatic reference designator annotation (R1, R2, U1)
-- [ ] **0065.** Custom annotation numbering schemes (by sheet/position)
+- [x] **0065.** Custom annotation numbering schemes (by sheet/position)
 - [x] **0066.** Reset & re-annotate schematic tool
 - [ ] **0067.** Unit-per-symbol split for multi-unit ICs (op-amps, logic)
 - [ ] **0068.** Alternate De Morgan symbol style for logic gates
 - [ ] **0069.** IEEE/ANSI vs IEC rectangular symbol standard toggle
 - [x] **0070.** Light paper (printable) schematic theme toggle
 - [x] **0071.** Blueprint cyan/white schematic export theme
-- [ ] **0072.** Customizable title block (title, author, rev, date, sheet)
+- [x] **0072.** Customizable title block (title, author, rev, date, sheet)
 - [x] **0073.** ISO/ANSI drawing border frame (A4, A3, Letter, Tabloid)
 - [ ] **0074.** Freeform text boxes with Markdown/formatting support
 - [ ] **0075.** Dimension/callout arrows with text notes
@@ -100,15 +100,15 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0086.** Search/find component by refdes, value, or footprint
 - [x] **0087.** Find-and-replace component values across sheet
 - [ ] **0088.** Bulk edit properties table (Spreadsheet view)
-- [ ] **0089.** Design variant manager (populated vs DNP parts)
+- [x] **0089.** Design variant manager (populated vs DNP parts)
 - [ ] **0090.** DNP (Do Not Populate) diagonal X overlay on parts
-- [ ] **0091.** Electrical pin direction types (In, Out, Bi, Tri, PwrIn, PwrOut)
-- [ ] **0092.** ERC check: output pin connected to output pin conflict
-- [ ] **0093.** ERC check: 5 V logic output wired to 3.3 V non-tolerant input
-- [ ] **0094.** ERC check: undriven power input pin
+- [x] **0091.** Electrical pin direction types (In, Out, Bi, Tri, PwrIn, PwrOut)
+- [x] **0092.** ERC check: output pin connected to output pin conflict
+- [x] **0093.** ERC check: 5 V logic output wired to 3.3 V non-tolerant input
+- [x] **0094.** ERC check: undriven power input pin
 - [ ] **0095.** ERC check: floating digital input without pull-up/down
 - [x] **0096.** ERC check: duplicate reference designators
-- [ ] **0097.** ERC check: unconnected pin missing No-Connect flag
+- [x] **0097.** ERC check: unconnected pin missing No-Connect flag
 - [ ] **0098.** ERC check: mismatched bus width / missing bus entry
 - [x] **0099.** ERC waiver/ignore list per project with comments
 - [ ] **0100.** Schematic PDF export with clickable net/refdes index
