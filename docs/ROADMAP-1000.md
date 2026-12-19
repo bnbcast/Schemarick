@@ -928,7 +928,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0866.** Automated "Explain this function" inline learning popover
 - [ ] **0867.** Interactive coding challenges with instant pass/fail tests
 - [ ] **0868.** Compare your solution against reference idiomatic solution
-- [ ] **0869.** Code style score (readability, non-blocking `millis()`, constants)
+- [x] **0869.** Code style score (readability, non-blocking `millis()`, constants)
 - [ ] **0870.** Progressive hints ladder (1 gentle nudge → full walkthrough)
 - [ ] **0871.** Beginner "no-`delay()`" refactoring tutorial
 - [ ] **0872.** Beginner bit-manipulation interactive visualizer
@@ -952,13 +952,13 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0890.** Offline bundle of all starter examples
 - [ ] **0891.** Keyboard shortcut cheat-sheet printable card
 - [ ] **0892.** Interactive color-picker playground generating code constants
-- [ ] **0893.** Interactive easing-curve designer generating `ease()` code
+- [x] **0893.** Interactive easing-curve designer generating `ease()` code
 - [ ] **0894.** Interactive Bezier curve editor copying coordinates to code
-- [ ] **0895.** Interactive bitmap/icon pixel editor outputting `PROGMEM` byte array
+- [x] **0895.** Interactive bitmap/icon pixel editor outputting `PROGMEM` byte array
 - [ ] **0896.** OLED/LCD font editor generating custom C header glyphs
 - [ ] **0897.** WAV-to-C-array audio snippet converter for microcontroller tones
-- [ ] **0898.** Image-to-RGB565 / 1-bit monochrome header converter for TFT/OLED
-- [ ] **0899.** CRC/checksum calculator utility generating C code
+- [x] **0898.** Image-to-RGB565 / 1-bit monochrome header converter for TFT/OLED
+- [x] **0899.** CRC/checksum calculator utility generating C code
 - [ ] **0900.** PID tuning log importer plotting overshoot & settling time
 
 ## Standalone Packaging, Performance & Platform (50)
