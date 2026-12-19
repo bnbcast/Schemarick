@@ -15,12 +15,12 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0004.** Wire color presets matching DIN/IEC/Arduino conventions
 - [x] **0005.** Striped two-color jumper wires (e.g., white/blue)
 - [x] **0006.** Wire thickness customization per net class
-- [ ] **0007.** Stripboard (Veroboard) view mode
-- [ ] **0008.** Perfboard / protoboard solderable pad view mode
+- [x] **0007.** Stripboard (Veroboard) view mode
+- [x] **0008.** Perfboard / protoboard solderable pad view mode
 - [x] **0009.** Custom breadboard row/column count generator
 - [ ] **0010.** Dual-side breadboard flip to inspect undersides
-- [ ] **0011.** Breadboard track cut tool for stripboards
-- [ ] **0012.** Jumpers rendered under/over parts with z-order toggle
+- [x] **0011.** Breadboard track cut tool for stripboards
+- [x] **0012.** Jumpers rendered under/over parts with z-order toggle
 - [x] **0013.** Smart component straddling detection over center trench
 - [ ] **0014.** Automatic pin-to-hole insertion animation
 - [ ] **0015.** Half-insert warning for misaligned IC legs
@@ -34,15 +34,15 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0023.** Banana plug bench supply cables
 - [ ] **0024.** USB cable visual connection from PC to MCU board
 - [ ] **0025.** Battery holder snap-connector visual wiring
-- [ ] **0026.** Ribbon cable bundle grouping for parallel buses
-- [ ] **0027.** Twisted-pair visual mode for differential signals
+- [x] **0026.** Ribbon cable bundle grouping for parallel buses
+- [x] **0027.** Twisted-pair visual mode for differential signals
 - [ ] **0028.** Shrink-wrap label tags on wires
 - [x] **0029.** Wire length auto-calculation in mm for cutting
 - [x] **0030.** Cut-list BOM export for physical jumper wires
-- [ ] **0031.** Component locking to prevent accidental dragging
-- [ ] **0032.** Group/ungroup sub-circuits as reusable modules
+- [x] **0031.** Component locking to prevent accidental dragging
+- [x] **0032.** Group/ungroup sub-circuits as reusable modules
 - [ ] **0033.** Component mirroring/flipping horizontally and vertically
-- [ ] **0034.** Arbitrary angle rotation (15° / 45° / free angle)
+- [x] **0034.** Arbitrary angle rotation (15° / 45° / free angle)
 - [x] **0035.** Smart align & distribute tools (left/center/even spacing)
 - [ ] **0036.** Snap-to-pin magnetic wire drawing
 - [ ] **0037.** Rubber-band wire stretching when moving connected parts
@@ -57,7 +57,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0046.** Interactive potentiometer knob drag rotation
 - [ ] **0047.** Interactive joystick X/Y thumb drag on canvas
 - [ ] **0048.** Interactive membrane keypad press buttons
-- [ ] **0049.** Live LED color picker (red/green/blue/amber/UV/IR/RGB)
+- [x] **0049.** Live LED color picker (red/green/blue/amber/UV/IR/RGB)
 - [x] **0050.** Visual resistor wattage size scaling (1/8W to 5W)
 
 ## Schematic Capture & Drafting (50)
