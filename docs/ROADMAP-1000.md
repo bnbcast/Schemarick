@@ -752,8 +752,8 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 ## Modern Code IDE & Editor Experience (50)
 
 - [ ] **0701.** Full syntax highlighting for Arduino C++, GLSL, JS, TS, Python
-- [ ] **0702.** Multi-cursor editing (`Alt+Click`, `Ctrl+Alt+Up/Down`)
-- [ ] **0703.** Select next occurrence (`Ctrl+D`) & select all occurrences
+- [x] **0702.** Multi-cursor editing (`Alt+Click`, `Ctrl+Alt+Up/Down`)
+- [x] **0703.** Select next occurrence (`Ctrl+D`) & select all occurrences
 - [x] **0704.** Smart bracket/quote auto-closing & surround selection
 - [x] **0705.** Rainbow matching bracket colorization
 - [x] **0706.** Active bracket pair scope guide vertical lines
@@ -771,27 +771,27 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0718.** Regex & case-sensitive search toggles
 - [x] **0719.** Auto-formatter (`Shift+Alt+F`) for C++/Arduino/JS/GLSL
 - [ ] **0720.** Format-on-save toggle
-- [ ] **0721.** Inline git-style diff gutter showing unsaved edits
+- [x] **0721.** Inline git-style diff gutter showing unsaved edits
 - [ ] **0722.** Column/box selection mode (`Shift+Alt+Drag`)
 - [x] **0723.** Move line up/down (`Alt+Up/Down`) & duplicate line
 - [x] **0724.** Toggle line/block comment (`Ctrl+/`, `Shift+Alt+A`)
 - [x] **0725.** Jump to matching bracket (`Ctrl+Shift+\`)
 - [x] **0726.** Jump to symbol outline (`Ctrl+Shift+O`)
 - [ ] **0727.** Side-by-side split editor for comparing two files
-- [ ] **0728.** Editor font family, size, line-height & ligatures settings
+- [x] **0728.** Editor font family, size, line-height & ligatures settings
 - [x] **0729.** Custom color themes (Dark+, Monokai, Dracula, Solarized, Light)
-- [ ] **0730.** Word-wrap toggle (`Alt+Z`) & whitespace visibility toggle
+- [x] **0730.** Word-wrap toggle (`Alt+Z`) & whitespace visibility toggle
 - [ ] **0731.** Vim and Emacs keybinding emulation modes
 - [ ] **0732.** Zen / focus mode hiding all sidebars and canvas chrome
 - [x] **0733.** Tab-to-spaces / indent width (2 or 4) per project
 - [x] **0734.** Inline snippet expansion (`for`, `setup`, `millis`, `debounce`)
 - [x] **0735.** Custom user snippet library editor
-- [ ] **0736.** Drag-and-drop file reordering in project tree
-- [ ] **0737.** Rename, duplicate & delete files with confirmation
-- [ ] **0738.** Pin frequently edited tabs
+- [x] **0736.** Drag-and-drop file reordering in project tree
+- [x] **0737.** Rename, duplicate & delete files with confirmation
+- [x] **0738.** Pin frequently edited tabs
 - [x] **0739.** Breadcrumb navigation bar above editor
 - [ ] **0740.** Live inline error squiggles directly under offending tokens
-- [ ] **0741.** Quick-fix lightbulb menu (`Ctrl+.`) on diagnostics
+- [x] **0741.** Quick-fix lightbulb menu (`Ctrl+.`) on diagnostics
 - [x] **0742.** Problems panel grouping errors & warnings by file
 - [x] **0743.** Clear one-click "Explain this compiler error" card
 - [ ] **0744.** Offline full C++ AST parser for accurate type diagnostics
@@ -812,7 +812,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0756.** Interactive Call Stack viewer with clickable frames
 - [ ] **0757.** Inline variable value ghost-text shown next to source lines
 - [x] **0758.** Memory / array inspector table with hex & ASCII views
-- [ ] **0759.** Pin state snapshot table paused at breakpoint
+- [x] **0759.** Pin state snapshot table paused at breakpoint
 - [x] **0760.** Time-travel debugging (step backwards through recent ticks)
 - [ ] **0761.** Pause on uncaught runtime error / exception
 - [x] **0762.** Deterministic division-by-zero & integer overflow traps
