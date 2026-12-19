@@ -758,17 +758,17 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0705.** Rainbow matching bracket colorization
 - [ ] **0706.** Active bracket pair scope guide vertical lines
 - [ ] **0707.** Indent guides showing nested block depth
-- [ ] **0708.** Code folding for functions, structs, comments & regions
+- [x] **0708.** Code folding for functions, structs, comments & regions
 - [ ] **0709.** Minimap overview scrollbar with error/warning markers
 - [ ] **0710.** Sticky scroll pinning enclosing function header at top
 - [ ] **0711.** Inline parameter hints & signature help popup
 - [ ] **0712.** Hover documentation cards for every Arduino & Processing API
 - [ ] **0713.** Go-to-definition (`F12`) & peek definition inline
-- [ ] **0714.** Find all references (`Shift+F12`) across project files
-- [ ] **0715.** Rename symbol (`F2`) safely across all files
+- [x] **0714.** Find all references (`Shift+F12`) across project files
+- [x] **0715.** Rename symbol (`F2`) safely across all files
 - [ ] **0716.** Quick-open file switcher (`Ctrl+P`)
-- [ ] **0717.** Global project search-and-replace across all files
-- [ ] **0718.** Regex & case-sensitive search toggles
+- [x] **0717.** Global project search-and-replace across all files
+- [x] **0718.** Regex & case-sensitive search toggles
 - [x] **0719.** Auto-formatter (`Shift+Alt+F`) for C++/Arduino/JS/GLSL
 - [ ] **0720.** Format-on-save toggle
 - [ ] **0721.** Inline git-style diff gutter showing unsaved edits

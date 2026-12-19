@@ -258,3 +258,73 @@ export function findTypeMismatches(source: string): Array<{ line: number; messag
   });
   return out;
 }
+
+/** Detect multi-line brace-delimited foldable code ranges (1-indexed `[startLine, endLine]`). */
+export function findFoldableRanges(source: string): Array<[number, number]> {
+  const lines = source.split(/\r?\n/);
+  const stack: number[] = [];
+  const ranges: Array<[number, number]> = [];
+  lines.forEach((line, idx) => {
+    for (const ch of line) {
+      if (ch === '{') stack.push(idx + 1);
+      else if (ch === '}' && stack.length) {
+        const start = stack.pop()!;
+        if (idx + 1 > start) ranges.push([start, idx + 1]);
+      }
+    }
+  });
+  return ranges;
+}
+
+/** Find all word-boundary references to `symbol` across project files. */
+export function findAllReferences(
+  files: Record<string, string>,
+  symbol: string
+): Array<{ file: string; line: number; col: number }> {
+  const escSym = symbol.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(`\\b${escSym}\\b`, 'g');
+  const out: Array<{ file: string; line: number; col: number }> = [];
+  for (const [file, text] of Object.entries(files)) {
+    text.split(/\r?\n/).forEach((raw, idx) => {
+      let m: RegExpExecArray | null;
+      re.lastIndex = 0;
+      while ((m = re.exec(raw)) !== null) out.push({ file, line: idx + 1, col: m.index + 1 });
+    });
+  }
+  return out;
+}
+
+/** Safely rename a word-boundary symbol across all project files. */
+export function renameSymbolInFiles(
+  files: Record<string, string>,
+  oldName: string,
+  newName: string
+): { files: Record<string, string>; count: number } {
+  const escOld = oldName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(`\\b${escOld}\\b`, 'g');
+  const updated: Record<string, string> = {};
+  let count = 0;
+  for (const [file, text] of Object.entries(files)) {
+    updated[file] = text.replace(re, () => { count++; return newName; });
+  }
+  return { files: updated, count };
+}
+
+/** Project-wide search & replace supporting case sensitivity and regex mode. */
+export function projectSearchReplace(
+  files: Record<string, string>,
+  query: string,
+  replacement: string,
+  opts: { regex?: boolean; caseSensitive?: boolean } = {}
+): { files: Record<string, string>; count: number } {
+  if (!query) return { files: { ...files }, count: 0 };
+  const flags = opts.caseSensitive ? 'g' : 'gi';
+  const pattern = opts.regex ? query : query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(pattern, flags);
+  const updated: Record<string, string> = {};
+  let count = 0;
+  for (const [file, text] of Object.entries(files)) {
+    updated[file] = text.replace(re, () => { count++; return replacement; });
+  }
+  return { files: updated, count };
+}
