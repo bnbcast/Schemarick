@@ -858,24 +858,24 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 ## Library Manager, Packages & Modes (50)
 
 - [x] **0801.** Searchable in-app Library Manager (Arduino + Processing)
-- [ ] **0802.** One-click install/uninstall pinned library versions
+- [x] **0802.** One-click install/uninstall pinned library versions
 - [ ] **0803.** Browse library example sketches directly in modal
-- [ ] **0804.** Dependency auto-resolution when installing libraries
-- [ ] **0805.** Manifest file (`schemarick.toml` / `platformio.ini`) support
+- [x] **0804.** Dependency auto-resolution when installing libraries
+- [x] **0805.** Manifest file (`schemarick.toml` / `platformio.ini`) support
 - [ ] **0806.** Import real GitHub repo libraries by URL
 - [ ] **0807.** Built-in shims for FastLED, AccelStepper, OneWire, DallasTemperature
 - [ ] **0808.** Built-in shims for PubSubClient (MQTT), WebSockets, ArduinoOTA
 - [ ] **0809.** Built-in shims for U8g2, LVGL, TFT_eSPI, Adafruit_GFX
 - [ ] **0810.** Built-in shims for RTClib, TimeLib, Chrono, TaskScheduler
-- [ ] **0811.** Built-in shims for PID_v1, RunningAverage, Kalman
+- [x] **0811.** Built-in shims for PID_v1, RunningAverage, Kalman
 - [ ] **0812.** Built-in shims for NewPing, VL53L0X, VL53L1X, SparkFun Qwiic
 - [ ] **0813.** Built-in shims for Adafruit_NeoPixel, DotStar, APA102
-- [ ] **0814.** Built-in shims for Keypad, Encoder, Bounce2, OneButton
+- [x] **0814.** Built-in shims for Keypad, Encoder, Bounce2, OneButton
 - [ ] **0815.** Built-in shims for TinyGPS++, LoRa, RadioHead, RF24
 - [ ] **0816.** Built-in shims for IRremote, RC-Switch, ToneAC
 - [ ] **0817.** Built-in shims for SD, LittleFS, SPIFFS, Preferences (NVS)
 - [ ] **0818.** Built-in shims for HX711, ADS1115, INA219, MAX31855, BME680
-- [ ] **0819.** Multi-language mode switcher (Arduino C++ / MicroPython / JS)
+- [x] **0819.** Multi-language mode switcher (Arduino C++ / MicroPython / JS)
 - [ ] **0820.** MicroPython REPL console & `machine.Pin` simulation
 - [ ] **0821.** CircuitPython `board` / `digitalio` / `neopixel` simulation
 - [ ] **0822.** Block-based visual coding mode (Scratch/Blockly) syncing to C++
@@ -885,7 +885,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0826.** State-machine visual editor generating clean C++ code
 - [ ] **0827.** Offline cached library registry in IndexedDB
 - [ ] **0828.** Library API changelog & migration hint popups
-- [ ] **0829.** License compliance checker for bundled libraries
+- [x] **0829.** License compliance checker for bundled libraries
 - [ ] **0830.** Export project + pinned libraries as self-contained archive
 - [x] **0831.** PlatformIO project export (`platformio.ini` + `src/` + `lib/`)
 - [x] **0832.** Arduino IDE `.ino` folder `.zip` export ready to open
@@ -895,8 +895,8 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0836.** Community library quality badges (verified, tested, pure-JS/WASM)
 - [x] **0837.** Auto-suggest `#include` quick-fix when typing unknown class
 - [x] **0838.** Unused `#include` detection & one-click removal
-- [ ] **0839.** Flag deprecated library API calls with replacement hint
-- [ ] **0840.** Compare memory footprint of two libraries
+- [x] **0839.** Flag deprecated library API calls with replacement hint
+- [x] **0840.** Compare memory footprint of two libraries
 - [ ] **0841.** Per-library live interactive demo button
 - [ ] **0842.** Library benchmark suite comparing tick speed
 - [x] **0843.** Filter libraries by board compatibility (AVR / ESP32 / RP2040)
@@ -906,7 +906,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0847.** Sandbox permission prompt for network/hardware libraries
 - [ ] **0848.** Offline library documentation search (`Ctrl+Shift+L`)
 - [x] **0849.** Interactive pin-usage matrix showing which library owns each pin
-- [ ] **0850.** Reset all libraries to clean default state action
+- [x] **0850.** Reset all libraries to clean default state action
 
 ## Examples, Curriculum & Sketch Discovery (50)
 
