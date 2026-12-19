@@ -118,14 +118,14 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0101.** Real millimeter-accurate board outline editor
 - [ ] **0102.** Custom polygon/rounded/circular/slot board shapes
 - [ ] **0103.** Internal board cutouts and milling slots
-- [ ] **0104.** Panelization helper with V-score and mouse-bite tabs
+- [x] **0104.** Panelization helper with V-score and mouse-bite tabs
 - [x] **0105.** Exact physical SMD footprints (0201, 0402, 0603, 0805, 1206)
-- [ ] **0106.** SOIC, SSOP, TSSOP, MSOP, QFP, LQFP, QFN, BGA footprints
+- [x] **0106.** SOIC, SSOP, TSSOP, MSOP, QFP, LQFP, QFN, BGA footprints
 - [x] **0107.** TO-92, TO-220, TO-252 (DPAK), TO-263 (D2PAK), SOT-23, SOT-223
 - [ ] **0108.** USB-C, Micro-USB, USB-B, RJ45, HDMI, barrel jack cutouts
 - [ ] **0109.** Separate exact Uno R3/R4 shield header footprint (non-standard pitch)
-- [ ] **0110.** ESP32-WROOM / S3 module land pattern with exposed pad
-- [ ] **0111.** Raspberry Pi Pico castellated edge-hole footprint
+- [x] **0110.** ESP32-WROOM / S3 module land pattern with exposed pad
+- [x] **0111.** Raspberry Pi Pico castellated edge-hole footprint
 - [ ] **0112.** Top-side and bottom-side component placement (flip to back)
 - [x] **0113.** Bottom silkscreen mirror view toggle
 - [ ] **0114.** Real-time pad clearance rings around pins
@@ -151,13 +151,13 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0134.** Auto-position silkscreen refdes outside pads
 - [ ] **0135.** Silkscreen font size, stroke weight, and orientation editor
 - [ ] **0136.** Real-time Design Rules Check (DRC) during dragging
-- [ ] **0137.** DRC: trace-to-trace clearance violation markers
-- [ ] **0138.** DRC: trace-to-pad and pad-to-pad clearance checks
-- [ ] **0139.** DRC: copper-to-board-edge clearance check
+- [x] **0137.** DRC: trace-to-trace clearance violation markers
+- [x] **0138.** DRC: trace-to-pad and pad-to-pad clearance checks
+- [x] **0139.** DRC: copper-to-board-edge clearance check
 - [x] **0140.** DRC: annular ring minimum width check
-- [ ] **0141.** DRC: drill-to-drill and minimum hole diameter check
+- [x] **0141.** DRC: drill-to-drill and minimum hole diameter check
 - [ ] **0142.** DRC: unrouted ratsnest airwire count & zoom-to-net
-- [ ] **0143.** DRC: acid-trap sharp-angle trace detection
+- [x] **0143.** DRC: acid-trap sharp-angle trace detection
 - [ ] **0144.** DRC: acute silkscreen overlap & dangling trace stub check
 - [ ] **0145.** Obstacle-avoiding A* / Lee maze autorouter
 - [ ] **0146.** Autorouter net priority ordering (clock, diff, power, signal)

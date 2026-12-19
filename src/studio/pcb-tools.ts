@@ -73,3 +73,199 @@ export function checkAnnularRing(padDiameterMm: number, drillDiameterMm: number,
   const ringMm = Math.max(0, (padDiameterMm - drillDiameterMm) / 2);
   return { ok: ringMm >= minRingMm, ringMm: Math.round(ringMm * 1000) / 1000 };
 }
+
+/** Standard IC package outlines (mm): SOIC, SSOP, TSSOP, MSOP, QFP, LQFP, QFN, BGA. */
+export const IC_FOOTPRINTS: Record<
+  'SOIC-8' | 'SSOP-16' | 'TSSOP-20' | 'MSOP-8' | 'QFP-32' | 'LQFP-48' | 'QFN-24' | 'BGA-64',
+  PackageFootprint
+> = {
+  'SOIC-8': { name: 'SOIC-8', pins: 8, pitchMm: 1.27, bodyW: 4.9, bodyH: 3.9, mount: 'SMD' },
+  'SSOP-16': { name: 'SSOP-16', pins: 16, pitchMm: 0.65, bodyW: 6.2, bodyH: 4.4, mount: 'SMD' },
+  'TSSOP-20': { name: 'TSSOP-20', pins: 20, pitchMm: 0.65, bodyW: 6.5, bodyH: 4.4, mount: 'SMD' },
+  'MSOP-8': { name: 'MSOP-8', pins: 8, pitchMm: 0.65, bodyW: 3.0, bodyH: 3.0, mount: 'SMD' },
+  'QFP-32': { name: 'QFP-32', pins: 32, pitchMm: 0.80, bodyW: 7.0, bodyH: 7.0, mount: 'SMD' },
+  'LQFP-48': { name: 'LQFP-48', pins: 48, pitchMm: 0.50, bodyW: 7.0, bodyH: 7.0, mount: 'SMD' },
+  'QFN-24': { name: 'QFN-24', pins: 24, pitchMm: 0.50, bodyW: 4.0, bodyH: 4.0, mount: 'SMD' },
+  'BGA-64': { name: 'BGA-64', pins: 64, pitchMm: 0.80, bodyW: 8.0, bodyH: 8.0, mount: 'SMD' }
+};
+
+export interface ModuleLandPattern {
+  name: string;
+  bodyW: number;
+  bodyH: number;
+  pitchMm: number;
+  padsPerSide: number;
+  bottomPads?: number;
+  exposedPadMm?: [number, number];
+  castellated?: boolean;
+  antennaKeepoutMm?: [number, number];
+}
+
+/** ESP32-WROOM-32 / S3 land pattern with thermal/GND exposed pad and antenna keepout (mm). */
+export const ESP32_WROOM_LAND_PATTERN: ModuleLandPattern = {
+  name: 'ESP32-WROOM-32',
+  bodyW: 18.0,
+  bodyH: 25.5,
+  pitchMm: 1.27,
+  padsPerSide: 14,
+  bottomPads: 10,
+  exposedPadMm: [5.0, 5.0],
+  antennaKeepoutMm: [18.0, 6.0]
+};
+
+/** Raspberry Pi Pico 40-pin castellated edge-hole footprint (mm). */
+export const RPI_PICO_LAND_PATTERN: ModuleLandPattern = {
+  name: 'Raspberry Pi Pico',
+  bodyW: 21.0,
+  bodyH: 51.0,
+  pitchMm: 2.54,
+  padsPerSide: 20,
+  castellated: true
+};
+
+export interface PanelPlan {
+  panelW: number;
+  panelH: number;
+  cols: number;
+  rows: number;
+  totalBoards: number;
+  mode: 'v-score' | 'mouse-bite';
+  vScoreLinesMm: { x: number[]; y: number[] };
+  mouseBiteCentersMm: Array<{ x: number; y: number }>;
+}
+
+/** Compute panelized board grid with V-score lines or mouse-bite breakaway tab centers (mm). */
+export function planPanelLayout(
+  boardW: number,
+  boardH: number,
+  cols: number,
+  rows: number,
+  opts?: { mode?: 'v-score' | 'mouse-bite'; gapMm?: number; railMm?: number }
+): PanelPlan {
+  const mode = opts?.mode ?? 'v-score';
+  const gapMm = mode === 'v-score' ? 0 : (opts?.gapMm ?? 2.0);
+  const railMm = opts?.railMm ?? 5.0;
+  const c = Math.max(1, Math.floor(cols));
+  const r = Math.max(1, Math.floor(rows));
+  const panelW = railMm * 2 + c * boardW + (c - 1) * gapMm;
+  const panelH = railMm * 2 + r * boardH + (r - 1) * gapMm;
+  const xLines: number[] = [];
+  const yLines: number[] = [];
+  const tabs: Array<{ x: number; y: number }> = [];
+
+  if (mode === 'v-score') {
+    for (let i = 0; i <= c; i++) xLines.push(Math.round((railMm + i * boardW) * 100) / 100);
+    for (let j = 0; j <= r; j++) yLines.push(Math.round((railMm + j * boardH) * 100) / 100);
+  } else {
+    for (let i = 0; i < c - 1; i++) {
+      const tx = railMm + (i + 1) * boardW + i * gapMm + gapMm / 2;
+      for (let j = 0; j < r; j++) {
+        tabs.push({ x: Math.round(tx * 100) / 100, y: Math.round((railMm + j * (boardH + gapMm) + boardH / 2) * 100) / 100 });
+      }
+    }
+  }
+  return { panelW, panelH, cols: c, rows: r, totalBoards: c * r, mode, vScoreLinesMm: { x: xLines, y: yLines }, mouseBiteCentersMm: tabs };
+}
+
+export interface Point2D {
+  x: number;
+  y: number;
+}
+
+function pointToSegmentDist(p: Point2D, a: Point2D, b: Point2D): number {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len2 = dx * dx + dy * dy;
+  if (len2 === 0) return Math.hypot(p.x - a.x, p.y - a.y);
+  const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2));
+  return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+}
+
+function segmentsIntersect(a1: Point2D, a2: Point2D, b1: Point2D, b2: Point2D): boolean {
+  const cross = (o: Point2D, u: Point2D, v: Point2D) => (u.x - o.x) * (v.y - o.y) - (u.y - o.y) * (v.x - o.x);
+  const d1 = cross(b1, b2, a1);
+  const d2 = cross(b1, b2, a2);
+  const d3 = cross(a1, a2, b1);
+  const d4 = cross(a1, a2, b2);
+  return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
+}
+
+/** DRC: Minimum edge-to-edge clearance between two copper trace segments (mm). */
+export function checkSegmentClearance(
+  a1: Point2D,
+  a2: Point2D,
+  widthA: number,
+  b1: Point2D,
+  b2: Point2D,
+  widthB: number,
+  minClearanceMm = 0.15
+): { ok: boolean; clearanceMm: number } {
+  const centerDist = segmentsIntersect(a1, a2, b1, b2)
+    ? 0
+    : Math.min(
+        pointToSegmentDist(a1, b1, b2),
+        pointToSegmentDist(a2, b1, b2),
+        pointToSegmentDist(b1, a1, a2),
+        pointToSegmentDist(b2, a1, a2)
+      );
+  const clearanceMm = Math.round((centerDist - (widthA + widthB) / 2) * 1000) / 1000;
+  return { ok: clearanceMm >= minClearanceMm, clearanceMm };
+}
+
+/** DRC: Minimum edge-to-edge clearance between two circular pads or a pad and a trace (mm). */
+export function checkPadToPadClearance(
+  a: Point2D,
+  diamA: number,
+  b: Point2D,
+  diamB: number,
+  minClearanceMm = 0.15
+): { ok: boolean; clearanceMm: number } {
+  const clearanceMm = Math.round((Math.hypot(a.x - b.x, a.y - b.y) - (diamA + diamB) / 2) * 1000) / 1000;
+  return { ok: clearanceMm >= minClearanceMm, clearanceMm };
+}
+
+/** DRC: Check whether a circular copper feature clears all four edges of a rectangular board (mm). */
+export function checkEdgeClearance(
+  p: Point2D,
+  radiusMm: number,
+  boardW: number,
+  boardH: number,
+  minEdgeMm = 0.30
+): { ok: boolean; clearanceMm: number } {
+  const clearanceMm = Math.round(
+    (Math.min(p.x, boardW - p.x, p.y, boardH - p.y) - radiusMm) * 1000
+  ) / 1000;
+  return { ok: clearanceMm >= minEdgeMm, clearanceMm };
+}
+
+/** DRC: Check minimum hole diameter and drill-wall-to-drill-wall clearance (mm). */
+export function checkDrillClearance(
+  a: Point2D,
+  drillA: number,
+  b: Point2D,
+  drillB: number,
+  opts?: { minHoleMm?: number; minWallMm?: number }
+): { ok: boolean; wallMm: number; minHoleOk: boolean } {
+  const minHoleMm = opts?.minHoleMm ?? 0.20;
+  const minWallMm = opts?.minWallMm ?? 0.25;
+  const wallMm = Math.round((Math.hypot(a.x - b.x, a.y - b.y) - (drillA + drillB) / 2) * 1000) / 1000;
+  const minHoleOk = drillA >= minHoleMm && drillB >= minHoleMm;
+  return { ok: minHoleOk && wallMm >= minWallMm, wallMm, minHoleOk };
+}
+
+/** DRC: Detect acute (< 90°) acid-trap bends along a polyline trace. */
+export function detectAcidTraps(points: Point2D[], minAngleDeg = 90): Array<{ index: number; angleDeg: number }> {
+  const hits: Array<{ index: number; angleDeg: number }> = [];
+  for (let i = 1; i < points.length - 1; i++) {
+    const ux = points[i - 1].x - points[i].x;
+    const uy = points[i - 1].y - points[i].y;
+    const vx = points[i + 1].x - points[i].x;
+    const vy = points[i + 1].y - points[i].y;
+    const mag = Math.hypot(ux, uy) * Math.hypot(vx, vy);
+    if (mag < 1e-9) continue;
+    const cos = Math.max(-1, Math.min(1, (ux * vx + uy * vy) / mag));
+    const angleDeg = Math.round((Math.acos(cos) * 180) / Math.PI * 10) / 10;
+    if (angleDeg < minAngleDeg) hits.push({ index: i, angleDeg });
+  }
+  return hits;
+}
