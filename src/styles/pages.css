@@ -398,7 +398,7 @@
 .proj-note-card p{margin:0;font-size:12.5px;color:var(--text-2);line-height:1.5}
 
 
-.shim-list{display:flex;flex-direction:column;gap:2px}
+.shim-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:2px 10px}
 .shim-row{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:8px}
 .shim-row:hover{background:var(--surface-2)}
 .shim-main{display:flex;flex-direction:column;min-width:0;flex:1;gap:1px}

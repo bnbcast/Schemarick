@@ -8,6 +8,9 @@ import {
 } from './library-builtins.ts';
 import { RunningAverage, DebounceButtonShim } from './library-shims.ts';
 import { NeoPixelStrip, Max7219Matrix, escPwmToThrottle, differentialDriveMix, RfidCardEmulator, VirtualSdFs, soilMoistureToAdc, gasPpmToVoltage, solenoidStrokePosition, RPI_40PIN_GPIO_MAP } from './robotics-sensors.ts';
+import { LcdCgramBuffer, SEVEN_SEG_FONT, encodeSevenSegDigit, STEPPER_HALF_STEP_SEQ, dcMotorStep, encodeNecIrFrame, buildModbusRtuFrame, hx711WeightToAdc, pressureToAltitudeM, peltierSideTemps, ssrZeroCrossGate, optocouplerOutputMa, RtcClockState } from './sensor-models.ts';
+import { decodeI2cFrame, decodeSpiFrame, decodeUartBytes, QuadratureEncoder, formatNmeaGpgga, SchmittTrigger, AnalogMux16, ShiftRegisterChain, evaluateLipoBms, USB_PD_PROFILES, negotiateUsbPd } from './protocol-decoders.ts';
+import { checkThermalWattageExceeded, FuseModel, inductorFlybackVoltage, astable555Waveform, pwmRipplePeakToPeakV, simulateContactBounce, checkContinuityBeep, bridgeRectifierOutputV, buckInductorRippleA, checkOpAmpClipping } from './power-sim-tools.ts';
 
 export function ShimLab() {
   const [out, setOut] = useState<Record<string, string>>({});
@@ -103,6 +106,158 @@ export function ShimLab() {
     {
       id: 'rpi', label: 'RPi GPIO map', hint: 'RPI_40PIN_GPIO_MAP',
       run: () => 'pin 3 = ' + (RPI_40PIN_GPIO_MAP[3] ?? 'n/a') + ' · pin 40 = ' + (RPI_40PIN_GPIO_MAP[40] ?? 'n/a')
+    },
+    {
+      id: 'lcd', label: 'LCD custom char', hint: 'LcdCgramBuffer',
+      run: () => { const b = new LcdCgramBuffer(); b.createChar(0, [14, 17, 17, 17, 14, 0, 0, 0]); return 'char0 rows: ' + b.getChar(0).join(','); }
+    },
+    {
+      id: 'sevenseg', label: 'Seven-segment font', hint: 'SEVEN_SEG_FONT · encodeSevenSegDigit',
+      run: () => 'font keys: ' + Object.keys(SEVEN_SEG_FONT).length + ' · "4"+dp = 0x' + encodeSevenSegDigit('4', true).toString(16).toUpperCase()
+    },
+    {
+      id: 'stepper', label: 'Stepper sequence', hint: 'STEPPER_HALF_STEP_SEQ',
+      run: () => STEPPER_HALF_STEP_SEQ.length + ' half-steps · first [' + STEPPER_HALF_STEP_SEQ[0].join(',') + ']'
+    },
+    {
+      id: 'dcmotor', label: 'DC motor step', hint: 'dcMotorStep',
+      run: () => { const r = dcMotorStep(0, 6, 0.1); return 'rpm ' + r.rpm + ' · back-EMF ' + r.backEmfV + ' V'; }
+    },
+    {
+      id: 'nec', label: 'NEC IR frame', hint: 'encodeNecIrFrame',
+      run: () => '0x' + encodeNecIrFrame(0x04, 0x10).toString(16).toUpperCase()
+    },
+    {
+      id: 'modbus', label: 'Modbus RTU frame', hint: 'buildModbusRtuFrame',
+      run: () => 'frame: ' + Array.from(buildModbusRtuFrame(1, 3, [0, 10])).map((x) => x.toString(16).padStart(2, '0')).join(' ')
+    },
+    {
+      id: 'hx711', label: 'HX711 scale', hint: 'hx711WeightToAdc',
+      run: () => '250 g → ' + hx711WeightToAdc(250) + ' counts'
+    },
+    {
+      id: 'bmp', label: 'Pressure altitude', hint: 'pressureToAltitudeM',
+      run: () => '900 hPa → ' + pressureToAltitudeM(900).toFixed(0) + ' m'
+    },
+    {
+      id: 'peltier', label: 'Peltier sides', hint: 'peltierSideTemps',
+      run: () => { const p = peltierSideTemps(25, 0.5); return 'hot ' + p.hotC + ' °C · cold ' + p.coldC + ' °C'; }
+    },
+    {
+      id: 'ssr', label: 'SSR zero-cross', hint: 'ssrZeroCrossGate',
+      run: () => 'ac 0V: request on → ' + ssrZeroCrossGate(true, false, 0) + ' · ac 120V: ' + ssrZeroCrossGate(true, false, 120)
+    },
+    {
+      id: 'opto', label: 'Optocoupler out', hint: 'optocouplerOutputMa',
+      run: () => '10 mA LED @80% CTR → ' + optocouplerOutputMa(10, 80) + ' mA'
+    },
+    {
+      id: 'rtc', label: 'RTC clock', hint: 'RtcClockState',
+      run: () => { const r = new RtcClockState(); r.setEpochMs(1700000000000); return 'now ≈ ' + r.now().toISOString().slice(0, 19).replace('T', ' '); }
+    },
+    {
+      id: 'i2c', label: 'I2C decoder', hint: 'decodeI2cFrame',
+      run: () => {
+        const sda: boolean[] = [], scl: boolean[] = [];
+        const push = (s: boolean, c: boolean, k = 2) => { for (let i = 0; i < k; i++) { sda.push(s); scl.push(c); } };
+        push(true, true); push(false, true);
+        [1, 0, 1, 0, 0, 0, 0, 0, 0].forEach((b) => { push(b === 1, false); push(b === 1, true); });
+        push(false, false); push(false, true); push(true, true);
+        const ev = decodeI2cFrame(sda, scl);
+        return ev.map((e) => e.type === 'ADDR' ? 'ADDR 0x' + (e.address ?? 0).toString(16).toUpperCase() + e.rw + (e.ack ? ' ACK' : ' NAK') : e.type === 'DATA' ? 'DATA 0x' + (e.byte ?? 0).toString(16) : e.type).join(' · ');
+      }
+    },
+    {
+      id: 'spi', label: 'SPI decoder', hint: 'decodeSpiFrame',
+      run: () => {
+        const mosi: boolean[] = [], miso: boolean[] = [], sck: boolean[] = [], cs: boolean[] = [];
+        const push = (m: boolean, mi: boolean, s: boolean, c: boolean, k = 1) => { for (let i = 0; i < k; i++) { mosi.push(m); miso.push(mi); sck.push(s); cs.push(c); } };
+        push(false, false, false, true, 2);
+        for (let b = 7; b >= 0; b--) { const mb = ((0xA5 >> b) & 1) === 1, rb = ((0x3C >> b) & 1) === 1; push(mb, rb, false, false); push(mb, rb, true, false); }
+        push(false, false, false, true, 2);
+        const r = decodeSpiFrame(mosi, miso, sck, cs)[0];
+        return 'MOSI 0x' + (r ? r.mosi.toString(16).toUpperCase() : '--') + ' · MISO 0x' + (r ? r.miso.toString(16).toUpperCase() : '--');
+      }
+    },
+    {
+      id: 'uart', label: 'UART decoder', hint: 'decodeUartBytes',
+      run: () => {
+        const rx: boolean[] = [];
+        const push = (v: boolean, k: number) => { for (let i = 0; i < k; i++) rx.push(v); };
+        push(true, 12); push(false, 10);
+        for (let b = 0; b < 8; b++) push(((0x41 >> b) & 1) === 1, 10);
+        push(true, 12);
+        const r = decodeUartBytes(rx, 96000, 9600)[0];
+        return r ? '"' + String.fromCharCode(r.byte) + '" (0x' + r.byte.toString(16).toUpperCase() + ') framing ' + (r.framingOk ? 'OK' : 'ERR') : 'no frame';
+      }
+    },
+    {
+      id: 'encoder', label: 'Quadrature encoder', hint: 'QuadratureEncoder',
+      run: () => { const q = new QuadratureEncoder(); q.step(1); q.step(1); q.step(-1); const s = q.read(); return 'pos ' + s.position + ' · A' + Number(s.a) + ' B' + Number(s.b); }
+    },
+    {
+      id: 'nmea', label: 'NMEA GPGGA', hint: 'formatNmeaGpgga',
+      run: () => formatNmeaGpgga(48.8584, 2.2945).slice(0, 44) + '…'
+    },
+    {
+      id: 'schmitt', label: 'Schmitt trigger', hint: 'SchmittTrigger',
+      run: () => { const t = new SchmittTrigger(1.0, 2.0); const seq = [0.5, 1.5, 2.2, 1.4, 0.8].map((v) => (t.update(v) ? 1 : 0)); return '0.5/1.5/2.2/1.4/0.8 V → ' + seq.join(' '); }
+    },
+    {
+      id: 'mux', label: 'Analog mux 16', hint: 'AnalogMux16',
+      run: () => { const m = new AnalogMux16(); m.select(3); return 'select 3 @ [10,20,30,40] → ' + m.route([10, 20, 30, 40]); }
+    },
+    {
+      id: 'shiftreg', label: 'Shift register', hint: 'ShiftRegisterChain',
+      run: () => { const sr = new ShiftRegisterChain(1); for (let i = 0; i < 8; i++) sr.shiftIn(((0xB4 >> i) & 1) === 1); sr.latch(); return 'latched 0x' + sr.readBytes()[0].toString(16).toUpperCase(); }
+    },
+    {
+      id: 'lipo', label: 'LiPo BMS', hint: 'evaluateLipoBms',
+      run: () => { const a = evaluateLipoBms(3.7, 1.2); const b = evaluateLipoBms(4.3, 0.5); return '3.7V/1.2A → ' + a.fault + ' · 4.3V → ' + b.fault; }
+    },
+    {
+      id: 'usbpd', label: 'USB-PD negotiate', hint: 'USB_PD_PROFILES · negotiateUsbPd',
+      run: () => { const n = negotiateUsbPd(15, 20); return 'profiles ' + USB_PD_PROFILES.join('/') + ' V · request 15V → ' + n.grantedV + 'V @' + n.maxCurrentA + 'A'; }
+    },
+    {
+      id: 'thermal', label: 'Thermal wattage', hint: 'checkThermalWattageExceeded',
+      run: () => { const t = checkThermalWattageExceeded(0.5, 0.25); return t.status + ' · ' + t.utilizationPct + '% of rating'; }
+    },
+    {
+      id: 'fuse', label: 'Fuse / PTC', hint: 'FuseModel',
+      run: () => { const f = new FuseModel(2, true); const tripped = f.step(2.5); f.step(0.2); return '2.5A → tripped ' + tripped + ' · after cool-down ' + f.tripped; }
+    },
+    {
+      id: 'flyback', label: 'Inductive flyback', hint: 'inductorFlybackVoltage',
+      run: () => inductorFlybackVoltage(0.01, 1, 1e-6, 40) + ' V clamped (10 mH @1A in 1µs)'
+    },
+    {
+      id: 'a555', label: '555 astable', hint: 'astable555Waveform',
+      run: () => { const w = astable555Waveform(1000, 47000, 10e-6, 0.01); return w.freqHz + ' Hz · ' + w.dutyPct + '% duty · ' + (w.high ? 'HIGH' : 'LOW'); }
+    },
+    {
+      id: 'ripple', label: 'PWM RC ripple', hint: 'pwmRipplePeakToPeakV',
+      run: () => pwmRipplePeakToPeakV(5, 0.5, 490, 1000, 1e-6).toFixed(3) + ' Vpp (5V 50% 490Hz · 1k + 1µF)'
+    },
+    {
+      id: 'bounce', label: 'Contact bounce', hint: 'simulateContactBounce',
+      run: () => { const s = simulateContactBounce(true, 4); return s.length + ' levels: ' + s.map((x) => (x ? '1' : '0')).join(''); }
+    },
+    {
+      id: 'continuity', label: 'Continuity beep', hint: 'checkContinuityBeep',
+      run: () => '0.5Ω → ' + (checkContinuityBeep(0.5) ? 'BEEP' : 'open') + ' · 47Ω → ' + (checkContinuityBeep(47) ? 'BEEP' : 'open')
+    },
+    {
+      id: 'rectifier', label: 'Bridge rectifier', hint: 'bridgeRectifierOutputV',
+      run: () => { const r = bridgeRectifierOutputV(12, 0.7, 0.5, 1000e-6); return '12Vac → ' + r.dcPeakV + ' V peak · ' + r.rippleVpp.toFixed(2) + ' Vpp ripple'; }
+    },
+    {
+      id: 'buck', label: 'Buck ripple', hint: 'buckInductorRippleA',
+      run: () => { const b = buckInductorRippleA(12, 5, 100e-6, 500000, 1); return 'duty ' + (b.duty01 * 100).toFixed(0) + '% · ΔI ' + b.rippleA + ' A · peak ' + b.peakA + ' A'; }
+    },
+    {
+      id: 'opamp', label: 'Op-amp clipping', hint: 'checkOpAmpClipping',
+      run: () => { const c = checkOpAmpClipping(5, 3.3); return c.clipped ? 'clipped to ' + c.actualVout.toFixed(2) + ' V (' + c.rail + ')' : 'ideal ' + c.actualVout + ' V'; }
     }
   ];
 
