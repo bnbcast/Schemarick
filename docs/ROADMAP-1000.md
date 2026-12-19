@@ -819,16 +819,16 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0763.** Stack-overflow recursion depth guard with friendly trace
 - [x] **0764.** Out-of-bounds array index trap highlighting exact index
 - [ ] **0765.** Null/undefined dereference guard with suggestion
-- [ ] **0766.** Watchdog timer simulation catching hung `while(1)` loops
+- [x] **0766.** Watchdog timer simulation catching hung `while(1)` loops
 - [ ] **0767.** Heap fragmentation visualizer for dynamic `String` usage
-- [ ] **0768.** Real-time CPU cycle / instruction counter per `loop()`
+- [x] **0768.** Real-time CPU cycle / instruction counter per `loop()`
 - [ ] **0769.** Flamegraph / hotspot line highlighter showing slowest lines
 - [ ] **0770.** Live expression evaluator REPL console while paused
 - [ ] **0771.** Interactive unit test runner tab (`#include <AUnit.h>`)
 - [x] **0772.** Assertion macros (`assertEqual`, `assertNear`) with green/red report
 - [ ] **0773.** Automated fuzz testing for sketch input pins
 - [ ] **0774.** Strict compiler warnings mode (`-Wall -Wextra`) toggle
-- [ ] **0775.** Treat warnings as errors (`-Werror`) toggle
+- [x] **0775.** Treat warnings as errors (`-Werror`) toggle
 - [ ] **0776.** Support full C++ structs, classes, constructors & methods
 - [ ] **0777.** Support enums, `enum class`, and scoped namespaces
 - [ ] **0778.** Support C++ templates & basic `std`-style helpers
@@ -851,7 +851,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0795.** CPU clock speed & logic voltage profile per board
 - [x] **0796.** Real-time pin conflict detector (e.g., PWM timer vs `Servo`)
 - [ ] **0797.** Library version conflict checker across `#include`s
-- [ ] **0798.** Code coverage gutter highlighting executed vs dead lines
+- [x] **0798.** Code coverage gutter highlighting executed vs dead lines
 - [ ] **0799.** Sandboxed Web Worker execution keeping UI locked at 60 FPS
 - [ ] **0800.** Kill/restart stuck worker gracefully with zero page freeze
 

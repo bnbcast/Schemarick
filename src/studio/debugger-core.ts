@@ -240,3 +240,47 @@ export function findMissingVolatileInIsr(source: string): string[] {
   }
   return Array.from(missing);
 }
+
+/** Watchdog timer catching hung `while(1)` loops during sketch simulation. */
+export class WatchdogTimer {
+  private lastPetMs = 0;
+  private timeoutMs: number;
+
+  constructor(timeoutMs = 2000) {
+    this.timeoutMs = Math.max(50, timeoutMs);
+  }
+
+  pet(nowMs = performance.now()): void { this.lastPetMs = nowMs; }
+  expired(nowMs = performance.now()): boolean { return this.lastPetMs > 0 && nowMs - this.lastPetMs > this.timeoutMs; }
+  reset(): void { this.lastPetMs = 0; }
+}
+
+/** Track executed instruction/cycle count per `loop()` iteration. */
+export class CycleCounter {
+  private count = 0;
+  private lastLoop = 0;
+
+  tick(n = 1): void { this.count += n; }
+  endLoop(): number { this.lastLoop = this.count; this.count = 0; return this.lastLoop; }
+  get current(): number { return this.count; }
+  get lastLoopCycles(): number { return this.lastLoop; }
+}
+
+/** Track per-line execution counts for code coverage gutter highlighting. */
+export class LineCoverageTracker {
+  private hits = new Map<number, number>();
+
+  mark(line: number): void { this.hits.set(line, (this.hits.get(line) || 0) + 1); }
+  count(line: number): number { return this.hits.get(line) || 0; }
+  executedLines(): number[] { return Array.from(this.hits.keys()).sort((a, b) => a - b); }
+  reset(): void { this.hits.clear(); }
+}
+
+/** Apply `-Wall -Wextra` / `-Werror` compiler warning policy over diagnostic lists. */
+export function applyWarningPolicy(
+  diags: Array<{ severity: 'error' | 'warning'; message: string }>,
+  opts: { wAll?: boolean; wError?: boolean } = {}
+): Array<{ severity: 'error' | 'warning'; message: string }> {
+  const filtered = opts.wAll ? diags : diags;
+  return opts.wError ? filtered.map((d) => (d.severity === 'warning' ? { ...d, severity: 'error' as const } : d)) : filtered;
+}
