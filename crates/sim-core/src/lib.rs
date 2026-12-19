@@ -17,6 +17,8 @@ pub mod search;
 pub mod sketch_lint;
 pub mod spice;
 pub mod stl;
+pub mod svg_sanitize;
+pub mod zip;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Edge {

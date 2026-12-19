@@ -1041,7 +1041,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0973.** Native Rust Gerber RS-274X / X2 writer
 - [x] **0974.** Native Rust Excellon drill file writer
 - [x] **0975.** Native Rust IPC-D-356 test netlist writer
-- [ ] **0976.** Native Rust in-memory `.zip` archiver for 1-click Gerber ZIP
+- [x] **0976.** Native Rust in-memory `.zip` archiver for 1-click Gerber ZIP
 - [ ] **0977.** Native Rust SPICE `.cir` parser and exporter
 - [ ] **0978.** Native Rust KiCad S-expression parser & exporter
 - [ ] **0979.** Native Rust Fritzing `.fzpz` / `.fzz` XML parser
@@ -1053,7 +1053,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0985.** Native Rust `serde` schema validation for imported circuits
 - [ ] **0986.** Native Rust CRDT engine (`yrs` / `loro`) for multiplayer sync
 - [ ] **0987.** Native Rust LZ4/zstd compression for ultra-short share URLs
-- [ ] **0988.** Native Rust SVG sanitizer for custom uploaded part artwork
+- [x] **0988.** Native Rust SVG sanitizer for custom uploaded part artwork
 - [ ] **0989.** Native Rust PNG/GIF encoder for canvas frame exports
 - [ ] **0990.** Native Rust PDF vector writer for 1:1 etch masks & schematics
 - [ ] **0991.** Native Rust `wasm-opt -Oz` automated shrinking in CI
