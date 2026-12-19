@@ -203,21 +203,21 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0183.** Board thickness selector (0.8, 1.0, 1.2, 1.6, 2.0 mm)
 - [x] **0184.** Copper weight selector (0.5 oz, 1 oz, 2 oz)
 - [x] **0185.** Fiducial mark automatic placement helper
-- [ ] **0186.** Panel rail breakaway tabs generator
-- [ ] **0187.** Custom text stencil cutout generator
+- [x] **0186.** Panel rail breakaway tabs generator
+- [x] **0187.** Custom text stencil cutout generator
 - [x] **0188.** Revision & date-code stamp auto-placed on silkscreen
 - [x] **0189.** Design rules presets for JLCPCB/OSH Park/PCBWay
 - [x] **0190.** High-DPI PNG/JPEG PCB render export (top & bottom)
 - [ ] **0191.** Transparent background PNG export for documentation
-- [ ] **0192.** Automated changelog diff between two PCB revisions
+- [x] **0192.** Automated changelog diff between two PCB revisions
 - [ ] **0193.** Side-by-side Gerber layer diff overlay
-- [ ] **0194.** PDF assembly guide with numbered build steps
-- [ ] **0195.** Export schematic symbols as standalone SVG library
-- [ ] **0196.** Export PCB footprints as standalone SVG library
+- [x] **0194.** PDF assembly guide with numbered build steps
+- [x] **0195.** Export schematic symbols as standalone SVG library
+- [x] **0196.** Export PCB footprints as standalone SVG library
 - [x] **0197.** JSON Schema validation on imported circuit files
 - [x] **0198.** Embed interactive read-only circuit iframe generator
 - [x] **0199.** QR code silkscreen generator linking to project docs
-- [ ] **0200.** Printable breadboard overlay template matching circuit
+- [x] **0200.** Printable breadboard overlay template matching circuit
 
 ## Custom Part Editor & Library Management (50)
 
@@ -480,7 +480,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0445.** Internationalization (i18n) for 10+ UI languages
 - [ ] **0446.** Localized component specs & SI decimal separator option
 - [ ] **0447.** Plugin/extension API for custom Studio panels
-- [ ] **0448.** CLI tool (`schemarick check`) for CI ERC/DRC & netlist validation
+- [x] **0448.** CLI tool (`schemarick check`) for CI ERC/DRC & netlist validation
 - [ ] **0449.** Headless screenshot generator for GitHub Actions PRs
 - [ ] **0450.** Automated pinout accuracy audit against vendor revisions
 
@@ -513,7 +513,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0475.** Spaced-repetition flashcard deck for electronic symbols
 - [ ] **0476.** Daily circuit challenge with leaderboard
 - [ ] **0477.** Achievement badges for completing tracks & debugging labs
-- [ ] **0478.** Printable pocket pinout cheat-sheet cards (PDF)
+- [x] **0478.** Printable pocket pinout cheat-sheet cards (PDF)
 - [ ] **0479.** Classroom projector high-visibility dark/light mode
 - [ ] **0480.** Interactive glossary tooltips on technical article terms
 - [ ] **0481.** Side-by-side datasheet reading guide explaining every table
@@ -525,7 +525,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0487.** Logic gate truth-table interactive puzzle builder
 - [x] **0488.** Karnaugh map minimizer outputting live gate circuit
 - [x] **0489.** State-machine diagram editor compiling to Arduino code
-- [ ] **0490.** PID control tuning sandbox driving live motor/heater sim
+- [x] **0490.** PID control tuning sandbox driving live motor/heater sim
 - [x] **0491.** Kalman/complementary filter IMU tilt live visualizer
 - [x] **0492.** Stepper microstepping current-sine-wave visualizer
 - [ ] **0493.** Flyback diode inductive spike comparison toggle
