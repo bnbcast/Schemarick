@@ -486,12 +486,12 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 
 ## Education, Labs & Guided Electronics (50)
 
-- [ ] **0451.** Interactive Ohm's Law live hydraulic analogy visualizer
-- [ ] **0452.** Animated Kirchhoff Current/Voltage Law loop highlighter
+- [x] **0451.** Interactive Ohm's Law live hydraulic analogy visualizer
+- [x] **0452.** Animated Kirchhoff Current/Voltage Law loop highlighter
 - [ ] **0453.** Step-by-step Nodal Analysis matrix solver walkthrough
 - [x] **0454.** Interactive Thevenin/Norton equivalent circuit simplifier
-- [ ] **0455.** RC/RL transient equation live slider with tangent line
-- [ ] **0456.** Interactive phasor diagram for AC impedance & phase
+- [x] **0455.** RC/RL transient equation live slider with tangent line
+- [x] **0456.** Interactive phasor diagram for AC impedance & phase
 - [x] **0457.** Filter designer (Low-pass, High-pass, Band-pass, Notch)
 - [x] **0458.** Op-amp topology wizard (inverting, non-inverting, diff, inst)
 - [x] **0459.** Wheatstone bridge balancing interactive challenge
@@ -500,11 +500,11 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0462.** Battery runtime & deep-sleep duty-cycle estimator
 - [x] **0463.** Wire gauge (AWG) current & voltage-drop calculator
 - [x] **0464.** SMD resistor EIA-96 & capacitor code reverse decoder
-- [ ] **0465.** Color-band resistor builder (click bands to pick value)
+- [x] **0465.** Color-band resistor builder (click bands to pick value)
 - [x] **0466.** Inductor winding & core calculator
 - [x] **0467.** Crystal load-capacitor sizing calculator
 - [x] **0468.** Pull-up resistor rise-time calculator for I2C speed
-- [ ] **0469.** Decoupling capacitor placement advisor per IC power pin
+- [x] **0469.** Decoupling capacitor placement advisor per IC power pin
 - [ ] **0470.** Interactive soldering defect visual guide (cold/bridge/tombstone)
 - [ ] **0471.** ESD safety checklist & workspace grounding guide
 - [ ] **0472.** Multimeter hands-on interactive practice lab
@@ -523,19 +523,19 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0485.** ADC bit-depth & sampling-rate Nyquist aliasing sandbox
 - [ ] **0486.** PWM vs DAC audio quality A/B listening comparison
 - [x] **0487.** Logic gate truth-table interactive puzzle builder
-- [ ] **0488.** Karnaugh map minimizer outputting live gate circuit
-- [ ] **0489.** State-machine diagram editor compiling to Arduino code
+- [x] **0488.** Karnaugh map minimizer outputting live gate circuit
+- [x] **0489.** State-machine diagram editor compiling to Arduino code
 - [ ] **0490.** PID control tuning sandbox driving live motor/heater sim
 - [x] **0491.** Kalman/complementary filter IMU tilt live visualizer
 - [x] **0492.** Stepper microstepping current-sine-wave visualizer
 - [ ] **0493.** Flyback diode inductive spike comparison toggle
 - [ ] **0494.** Common-ground necessity live break-it demo
 - [ ] **0495.** Pull-up vs floating pin random noise live demo
-- [ ] **0496.** Debouncing hardware RC vs software millis() comparison
+- [x] **0496.** Debouncing hardware RC vs software millis() comparison
 - [ ] **0497.** MOSFET gate resistor ringing & drive-current demo
 - [ ] **0498.** BJT saturation vs active-region curve tracer lab
 - [x] **0499.** Zener shunt regulator load-regulation sandbox
-- [ ] **0500.** Certificate / completion export for Learn curriculum
+- [x] **0500.** Certificate / completion export for Learn curriculum
 
 ## 2D Creative Coding Canvas API (50)
 
