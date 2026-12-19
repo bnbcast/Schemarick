@@ -11,6 +11,8 @@ import {
   exportSpiceNetlist,
   exportKicadNetlist,
   exportBomCsv,
+  exportCplCsv,
+  exportJlcpcbBomCsv,
   exportWireCutListCsv,
   exportGerber,
   estimatePowerMa,
@@ -298,23 +300,52 @@ export default function SchemPcbView({
           onToast(`Exported ${viewMode} SVG.`);
         }}>SVG</button>
         {viewMode === 'pcb' && (
-          <button type="button" className="btn btn-sm" onClick={() => {
-            const g = exportGerber(instances, wires, bySlug, pcbPos);
-            const zipBytes = buildZip([
-              { name: 'schemarick-top.gtl', content: g.gerber },
-              { name: 'schemarick-bottom.gbl', content: g.bottom },
-              { name: 'schemarick-top-mask.gts', content: g.topMask },
-              { name: 'schemarick-bottom-mask.gbs', content: g.bottomMask },
-              { name: 'schemarick-top-paste.gtp', content: g.topPaste },
-              { name: 'schemarick-bottom-paste.gbp', content: g.bottomPaste },
-              { name: 'schemarick-silk.gto', content: g.silk },
-              { name: 'schemarick-bottom-silk.gbo', content: g.bottomSilk },
-              { name: 'schemarick-outline.gko', content: g.outline },
-              { name: 'schemarick-drill.drl', content: g.drill }
-            ]);
-            downloadBytes('schemarick-gerber.zip', zipBytes);
-            onToast(`Exported schemarick-gerber.zip (10 layers · ${g.drillCount} drills T1 0.8mm).`);
-          }} title="Download single Gerber RS-274X + Excellon ZIP bundle">Gerber ZIP</button>
+          <>
+            <button type="button" className="btn btn-sm" onClick={() => {
+              const g = exportGerber(instances, wires, bySlug, pcbPos);
+              const zipBytes = buildZip([
+                { name: 'schemarick-top.gtl', content: g.gerber },
+                { name: 'schemarick-bottom.gbl', content: g.bottom },
+                { name: 'schemarick-top-mask.gts', content: g.topMask },
+                { name: 'schemarick-bottom-mask.gbs', content: g.bottomMask },
+                { name: 'schemarick-top-paste.gtp', content: g.topPaste },
+                { name: 'schemarick-bottom-paste.gbp', content: g.bottomPaste },
+                { name: 'schemarick-silk.gto', content: g.silk },
+                { name: 'schemarick-bottom-silk.gbo', content: g.bottomSilk },
+                { name: 'schemarick-outline.gko', content: g.outline },
+                { name: 'schemarick-drill-PTH.drl', content: g.drill },
+                { name: 'schemarick-drill-NPTH.drl', content: g.drillNpth }
+              ]);
+              downloadBytes('schemarick-gerber.zip', zipBytes);
+              onToast(`Exported schemarick-gerber.zip (11 files · ${g.drillCount} PTH + ${g.npthCount} NPTH drills).`);
+            }} title="Download single Gerber RS-274X + PTH/NPTH Excellon ZIP bundle">Gerber ZIP</button>
+            <button type="button" className="btn btn-sm" onClick={() => {
+              const g = exportGerber(instances, wires, bySlug, pcbPos);
+              const bom = exportJlcpcbBomCsv(instances, bySlug, L);
+              const cpl = exportCplCsv(instances, bySlug, L, pcbPos);
+              const zipBytes = buildZip([
+                { name: 'gerbers/schemarick-top.gtl', content: g.gerber },
+                { name: 'gerbers/schemarick-bottom.gbl', content: g.bottom },
+                { name: 'gerbers/schemarick-top-mask.gts', content: g.topMask },
+                { name: 'gerbers/schemarick-bottom-mask.gbs', content: g.bottomMask },
+                { name: 'gerbers/schemarick-top-paste.gtp', content: g.topPaste },
+                { name: 'gerbers/schemarick-bottom-paste.gbp', content: g.bottomPaste },
+                { name: 'gerbers/schemarick-silk.gto', content: g.silk },
+                { name: 'gerbers/schemarick-bottom-silk.gbo', content: g.bottomSilk },
+                { name: 'gerbers/schemarick-outline.gko', content: g.outline },
+                { name: 'gerbers/schemarick-drill-PTH.drl', content: g.drill },
+                { name: 'gerbers/schemarick-drill-NPTH.drl', content: g.drillNpth },
+                { name: 'bom-jlcpcb.csv', content: bom },
+                { name: 'cpl-jlcpcb.csv', content: cpl }
+              ]);
+              downloadBytes('schemarick-jlcpcb.zip', zipBytes);
+              onToast('Exported schemarick-jlcpcb.zip (Gerbers + JLCPCB BOM + CPL).');
+            }} title="One-click JLCPCB fabrication package (Gerbers + BOM + CPL)">JLCPCB</button>
+            <button type="button" className="btn btn-sm" onClick={() => {
+              download('schemarick-cpl.csv', exportCplCsv(instances, bySlug, L, pcbPos), 'text/csv');
+              onToast('Exported Pick-and-Place CPL (.csv).');
+            }} title="Export SMT Pick-and-Place centroid CSV">CPL</button>
+          </>
         )}
         <button type="button" className="btn btn-sm" onClick={() => {
           download('schemarick-bom.csv', exportBomCsv(instances, bySlug, L), 'text/csv');

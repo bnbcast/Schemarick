@@ -52,7 +52,9 @@ export interface GerberBundle {
   bottomSilk: string;
   outline: string;
   drill: string;
+  drillNpth: string;
   drillCount: number;
+  npthCount: number;
 }
 
 export interface BomRow {
@@ -867,11 +869,23 @@ export function exportGerber(
   }
   gbo.push('M02*', '');
 
-  const drl = ['M48', 'METRIC,TZ', `; Total holes: ${padList.length}`, 'T1C0.800', '%', 'G90', 'G05', 'T1'];
+  const drl = ['M48', 'METRIC,TZ', `; PTH Plated holes: ${padList.length}`, 'T1C0.800', '%', 'G90', 'G05', 'T1'];
   for (const p of padList) {
     drl.push(`X${(p.x * MM_PER_PX).toFixed(3)}Y${(p.y * MM_PER_PX).toFixed(3)}`);
   }
   drl.push('M30', '');
+
+  const mountHoles: Array<[number, number]> = [
+    [28, 28],
+    [maxX - 28, 28],
+    [28, maxY - 28],
+    [maxX - 28, maxY - 28]
+  ];
+  const npth = ['M48', 'METRIC,TZ', `; NPTH Non-plated mounting holes: ${mountHoles.length}`, 'T1C3.200', '%', 'G90', 'G05', 'T1'];
+  for (const [hx, hy] of mountHoles) {
+    npth.push(`X${(hx * MM_PER_PX).toFixed(3)}Y${(hy * MM_PER_PX).toFixed(3)}`);
+  }
+  npth.push('M30', '');
 
   return {
     gerber: gtl.join('\n'),
@@ -884,8 +898,97 @@ export function exportGerber(
     bottomSilk: gbo.join('\n'),
     outline: gko.join('\n'),
     drill: drl.join('\n'),
-    drillCount: padList.length
+    drillNpth: npth.join('\n'),
+    drillCount: padList.length,
+    npthCount: mountHoles.length
   };
+}
+
+function layoutFootprintCenters(
+  instances: CircuitInstance[],
+  bySlug: Map<string, ComponentDef>,
+  posMap?: Record<string, PosEntry> | null
+): Array<{ inst: CircuitInstance; cx: number; cy: number; rot: number; footprint: string; def: ComponentDef | undefined }> {
+  const PITCH = 18;
+  const cols = Math.max(2, Math.ceil(Math.sqrt(instances.length * 1.6)));
+  let col = 0;
+  let curX = 68;
+  let curY = 84;
+  let rowH = 0;
+  const out: Array<{ inst: CircuitInstance; cx: number; cy: number; rot: number; footprint: string; def: ComponentDef | undefined }> = [];
+
+  for (const inst of instances) {
+    const c = bySlug.get(inst.slug);
+    const pins = (c && c.pins) || [];
+    const topN = Math.ceil(pins.length / 2);
+    const isTwoPin = pins.length <= 2;
+    const isUno = /^arduino-uno/.test(inst.slug);
+    const w = isTwoPin ? 54 : Math.max(isUno ? 120 : 60, Math.max(2, topN) * PITCH + (isUno ? 36 : 20));
+    const h = isTwoPin ? 38 : (isUno ? 76 : 66);
+    const ov = posMap && posMap[inst.id];
+    const x = ov ? ov.x : curX;
+    const y = ov ? ov.y : curY;
+    const fp = isTwoPin ? 'AXIAL-0.3' : (isUno ? 'MODULE-UNO-R3' : `DIP-${Math.max(2, pins.length)}`);
+    out.push({ inst, cx: x + w / 2, cy: y + h / 2, rot: (ov && typeof ov.rot === 'number' ? ov.rot : (inst.rot || 0)), footprint: fp, def: c });
+    rowH = Math.max(rowH, h);
+    curX += w + 58;
+    col++;
+    if (col >= cols) {
+      col = 0;
+      curX = 68;
+      curY += rowH + 74;
+      rowH = 0;
+    }
+  }
+  return out;
+}
+
+/** Export SMT Pick-and-Place (CPL / Centroid) CSV in mm. */
+export function exportCplCsv(
+  instances: CircuitInstance[],
+  bySlug: Map<string, ComponentDef>,
+  L: LogicFmtLike,
+  posMap?: Record<string, PosEntry> | null
+): string {
+  const MM_PER_PX = 2.54 / 18;
+  const q = (s: unknown) => {
+    const str = String(s ?? '');
+    return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+  };
+  const lines = ['Designator,Val,Package,Mid X,Mid Y,Rotation,Layer'];
+  for (const item of layoutFootprintCenters(instances, bySlug, posMap)) {
+    const val = fmtVal(L, item.inst.params) || (item.def && item.def.name) || item.inst.slug;
+    const mx = `${(item.cx * MM_PER_PX).toFixed(3)}mm`;
+    const my = `${(item.cy * MM_PER_PX).toFixed(3)}mm`;
+    lines.push([item.inst.k.toUpperCase(), val, item.footprint, mx, my, Math.round(item.rot) % 360, 'Top'].map(q).join(','));
+  }
+  return lines.join('\n') + '\n';
+}
+
+/** Export JLCPCB-formatted BOM CSV (`Comment,Designator,Footprint,LCSC Part #`). */
+export function exportJlcpcbBomCsv(
+  instances: CircuitInstance[],
+  bySlug: Map<string, ComponentDef>,
+  L: LogicFmtLike
+): string {
+  const q = (s: unknown) => {
+    const str = String(s ?? '');
+    return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+  };
+  const groups = new Map<string, { comment: string; refs: string[]; footprint: string }>();
+  for (const item of layoutFootprintCenters(instances, bySlug, null)) {
+    const val = fmtVal(L, item.inst.params);
+    const comment = val || (item.def && item.def.name) || item.inst.slug;
+    const key = `${item.inst.slug}|${comment}`;
+    const existing = groups.get(key);
+    if (existing) existing.refs.push(item.inst.k.toUpperCase());
+    else groups.set(key, { comment, refs: [item.inst.k.toUpperCase()], footprint: item.footprint });
+  }
+  const lines = ['Comment,Designator,Footprint,LCSC Part #'];
+  for (const g of groups.values()) {
+    lines.push([g.comment, g.refs.join(','), g.footprint, ''].map(q).join(','));
+  }
+  return lines.join('\n') + '\n';
 }
 
 /** Rough live power budget estimate (mA) for USB 500 mA safety check in Studio. */

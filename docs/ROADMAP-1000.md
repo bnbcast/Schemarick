@@ -174,13 +174,13 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0154.** Top Solder Paste Stencil Gerber layer (`.gtp`)
 - [x] **0155.** Bottom Solder Paste Stencil Gerber layer (`.gbp`)
 - [x] **0156.** Bottom Silkscreen Gerber layer (`.gbo`)
-- [ ] **0157.** Separate Plated (PTH) and Non-Plated (NPTH) drill files
+- [x] **0157.** Separate Plated (PTH) and Non-Plated (NPTH) drill files
 - [ ] **0158.** Drill legend map drawing PDF/SVG export
 - [x] **0159.** Excellon drill tool table summary
 - [ ] **0160.** IPC-D-356 bare-board electrical test netlist export
 - [ ] **0161.** ODB++ manufacturing archive export
-- [ ] **0162.** Pick-and-Place (CPL / Centroid) CSV for SMT assembly
-- [ ] **0163.** JLCPCB-formatted BOM & CPL one-click export
+- [x] **0162.** Pick-and-Place (CPL / Centroid) CSV for SMT assembly
+- [x] **0163.** JLCPCB-formatted BOM & CPL one-click export
 - [ ] **0164.** PCBWay / OSH Park / AISLER export presets
 - [ ] **0165.** Interactive Gerber viewer inside browser before exporting
 - [ ] **0166.** Real-scale (1:1) printable PDF for toner-transfer home etching
