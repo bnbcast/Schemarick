@@ -327,13 +327,13 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 
 ## Hardware Ecosystem & Peripherals (50)
 
-- [ ] **0301.** WS2812B / NeoPixel ring, matrix, and strip live animations
+- [x] **0301.** WS2812B / NeoPixel ring, matrix, and strip live animations
 - [ ] **0302.** HUB75 RGB LED matrix panel simulation
 - [x] **0303.** 16×2 & 20×4 character LCD custom CGRAM glyph support
 - [ ] **0304.** ILI9341 / ST7789 / ST7735 full touch-event simulation
 - [ ] **0305.** E-paper partial & full refresh flicker simulation
 - [x] **0306.** 7-segment 4-digit multiplexed scanning demo
-- [ ] **0307.** MAX7219 8×8 dot matrix chained modules
+- [x] **0307.** MAX7219 8×8 dot matrix chained modules
 - [ ] **0308.** HD44780 4-bit parallel wiring simulation
 - [ ] **0309.** SSD1306 / SH1106 I2C & SPI dual-mode OLED
 - [x] **0310.** Rotary encoder quadrature phase A/B + pushbutton
@@ -341,12 +341,12 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0312.** Stepper motor 28BYJ-48 + ULN2003 animated coils
 - [ ] **0313.** NEMA 17 stepper + DRV8825 / TMC2209 silent driver
 - [x] **0314.** DC brushed motor RPM + inertia + back-EMF model
-- [ ] **0315.** BLDC motor + ESC PWM control simulation
-- [ ] **0316.** Dual H-bridge L298N / TB6612FNG differential robot car
+- [x] **0315.** BLDC motor + ESC PWM control simulation
+- [x] **0316.** Dual H-bridge L298N / TB6612FNG differential robot car
 - [x] **0317.** IR remote transmitter widget sending NEC/RC5 codes
-- [ ] **0318.** RFID/NFC card-tap simulator with custom UID editor
+- [x] **0318.** RFID/NFC card-tap simulator with custom UID editor
 - [ ] **0319.** Fingerprint sensor enrolled-ID match simulator
-- [ ] **0320.** MicroSD virtual filesystem inspector (create/download files)
+- [x] **0320.** MicroSD virtual filesystem inspector (create/download files)
 - [ ] **0321.** ESP32 Wi-Fi virtual HTTP/MQTT/WebSocket bridge
 - [ ] **0322.** BLE GATT characteristic inspector & phone mock client
 - [ ] **0323.** LoRa virtual air-link connecting two Studio tabs
@@ -355,15 +355,15 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0326.** MIDI virtual keyboard & synthesizer output
 - [x] **0327.** GPS NMEA sentence simulator with clickable map pin
 - [x] **0328.** Load cell HX711 interactive weight slider
-- [ ] **0329.** Soil moisture & water-level live tank slider
-- [ ] **0330.** Flame, smoke, gas (MQ-2/MQ-135) concentration sliders
+- [x] **0329.** Soil moisture & water-level live tank slider
+- [x] **0330.** Flame, smoke, gas (MQ-2/MQ-135) concentration sliders
 - [x] **0331.** Barometric pressure & altitude slider for BMP/BME sensors
 - [ ] **0332.** 3D tilt/orientation cube widget for MPU6050/BNO055
 - [ ] **0333.** Microphone live browser audio input feeding analog/I2S
 - [ ] **0334.** Camera OV2640 sample scene selector
 - [ ] **0335.** Speaker/buzzer real Web Audio API tone output
 - [ ] **0336.** Vibration motor haptic visual buzz indicator
-- [ ] **0337.** Solenoid linear plunger slide animation
+- [x] **0337.** Solenoid linear plunger slide animation
 - [x] **0338.** Peltier TEC hot/cold color gradient visualization
 - [x] **0339.** SSR (Solid-State Relay) zero-cross switching model
 - [x] **0340.** Optocoupler 4N35/PC817 isolated transfer ratio model
@@ -376,7 +376,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0347.** LiPo BMS over-charge/over-discharge/short cutoff sim
 - [x] **0348.** USB PD trigger voltage negotiation selector (5/9/12/15/20V)
 - [ ] **0349.** ATmega328P bare-chip crystal & reset pull-up requirement
-- [ ] **0350.** Raspberry Pi 40-pin GPIO Linux/Python sysfs stub mode
+- [x] **0350.** Raspberry Pi 40-pin GPIO Linux/Python sysfs stub mode
 
 ## 3D Board Viewer & Mechanical (50)
 
