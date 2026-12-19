@@ -234,3 +234,87 @@ export function exportMeshStl(mesh: Mesh3D, name = 'schemarick_mesh'): string {
   lines.push(`endsolid ${name}`);
   return lines.join('\n') + '\n';
 }
+
+/** Axis-aligned bounding box of a `Mesh3D`. */
+export function computeMeshBounds(mesh: Mesh3D): { min: Vec3; max: Vec3; center: Vec3; size: Vec3 } {
+  const p = mesh.positions;
+  if (!p.length) return { min: [0, 0, 0], max: [0, 0, 0], center: [0, 0, 0], size: [0, 0, 0] };
+  let minX = Infinity, minY = Infinity, minZ = Infinity;
+  let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+  for (let i = 0; i < p.length; i += 3) {
+    if (p[i] < minX) minX = p[i]; if (p[i] > maxX) maxX = p[i];
+    if (p[i + 1] < minY) minY = p[i + 1]; if (p[i + 1] > maxY) maxY = p[i + 1];
+    if (p[i + 2] < minZ) minZ = p[i + 2]; if (p[i + 2] > maxZ) maxZ = p[i + 2];
+  }
+  return {
+    min: [minX, minY, minZ],
+    max: [maxX, maxY, maxZ],
+    center: [(minX + maxX) / 2, (minY + maxY) / 2, (minZ + maxZ) / 2],
+    size: [maxX - minX, maxY - minY, maxZ - minZ]
+  };
+}
+
+/** Parse a Wavefront `.obj` string (vertices + triangle/quad faces) into a `Mesh3D`. */
+export function parseObjMesh(objText: string): Mesh3D {
+  const pos: number[] = [];
+  const idx: number[] = [];
+  for (const raw of objText.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const parts = line.split(/\s+/);
+    if (parts[0] === 'v' && parts.length >= 4) {
+      pos.push(parseFloat(parts[1]) || 0, parseFloat(parts[2]) || 0, parseFloat(parts[3]) || 0);
+    } else if (parts[0] === 'f' && parts.length >= 4) {
+      const fIdx = parts.slice(1).map((t) => Math.max(0, (parseInt(t.split('/')[0], 10) || 1) - 1));
+      for (let i = 1; i + 1 < fIdx.length; i++) idx.push(fIdx[0], fIdx[i], fIdx[i + 1]);
+    }
+  }
+  return { positions: new Float32Array(pos), normals: new Float32Array(pos.length), indices: new Uint32Array(idx) };
+}
+
+/** Parse an ASCII `.stl` string into an indexed `Mesh3D`. */
+export function parseAsciiStlMesh(stlText: string): Mesh3D {
+  const pos: number[] = [];
+  const nrm: number[] = [];
+  const idx: number[] = [];
+  const vRe = /vertex\s+([-+]?\d*\.?\d+(?:[eE][-+]?\d+)?)\s+([-+]?\d*\.?\d+(?:[eE][-+]?\d+)?)\s+([-+]?\d*\.?\d+(?:[eE][-+]?\d+)?)/g;
+  let m: RegExpExecArray | null;
+  let count = 0;
+  while ((m = vRe.exec(stlText)) !== null) {
+    pos.push(parseFloat(m[1]), parseFloat(m[2]), parseFloat(m[3]));
+    nrm.push(0, 1, 0);
+    idx.push(count++);
+  }
+  return { positions: new Float32Array(pos), normals: new Float32Array(nrm), indices: new Uint32Array(idx) };
+}
+
+/** Build a 3D heightmap terrain mesh from a `(x, z) => height` function. */
+export function buildTerrainMesh(
+  cols: number,
+  rows: number,
+  scale = 1,
+  heightFn: (x: number, z: number) => number = () => 0
+): Mesh3D {
+  const c = Math.max(1, Math.round(cols));
+  const r = Math.max(1, Math.round(rows));
+  const pos: number[] = [];
+  const nrm: number[] = [];
+  const idx: number[] = [];
+  for (let z = 0; z <= r; z++) {
+    for (let x = 0; x <= c; x++) {
+      const px = (x - c / 2) * scale;
+      const pz = (z - r / 2) * scale;
+      pos.push(px, heightFn(x, z), pz);
+      nrm.push(0, 1, 0);
+    }
+  }
+  const stride = c + 1;
+  for (let z = 0; z < r; z++) {
+    for (let x = 0; x < c; x++) {
+      const a = z * stride + x;
+      const b = a + stride;
+      idx.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  }
+  return { positions: new Float32Array(pos), normals: new Float32Array(nrm), indices: new Uint32Array(idx) };
+}

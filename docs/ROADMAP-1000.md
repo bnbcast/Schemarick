@@ -604,7 +604,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0560.** `shininess()` PBR specular sharpness control
 - [ ] **0561.** `texture()` mapping live `PImage` or `PGraphics` onto 3D meshes
 - [ ] **0562.** `textureMode(NORMAL | IMAGE)` & `textureWrap(REPEAT | CLAMP)`
-- [ ] **0563.** `loadModel()` for `.obj` and `.stl` 3D meshes
+- [x] **0563.** `loadModel()` for `.obj` and `.stl` 3D meshes
 - [ ] **0564.** Custom `beginShape(TRIANGLES | TRIANGLE_STRIP | QUADS)` meshes
 - [ ] **0565.** `normal(nx, ny, nz)` per-vertex normals for smooth shading
 - [ ] **0566.** Custom GLSL vertex & fragment shader editor (`loadShader`)
@@ -616,7 +616,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0572.** Screen-space fog / atmospheric perspective helper
 - [ ] **0573.** Particle instancing for 100k+ GPU particles at 60 FPS
 - [ ] **0574.** Wireframe overlay toggle for inspecting 3D topology
-- [ ] **0575.** Bounding-box & axis gizmo helper (`drawAxes()`)
+- [x] **0575.** Bounding-box & axis gizmo helper (`drawAxes()`)
 - [x] **0576.** 3D ray-casting helper for clicking objects in scene
 - [x] **0577.** Export live 3D frame as `.obj` or `.stl` for 3D printing
 - [ ] **0578.** Skybox / HDRI environment map reflection loader
@@ -624,7 +624,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0580.** WebGPU experimental backend toggle for heavy compute
 - [ ] **0581.** Compute shader particle/physics demo templates
 - [ ] **0582.** Signed-distance-field (SDF) raymarching starter template
-- [ ] **0583.** Real-time 3D terrain mesh from heightmap or Perlin noise
+- [x] **0583.** Real-time 3D terrain mesh from heightmap or Perlin noise
 - [ ] **0584.** Procedural L-system botanical tree 3D generator
 - [ ] **0585.** Audio-reactive 3D FFT equalizer bar ring template
 - [ ] **0586.** Hardware IMU (MPU6050) directly driving 3D object rotation
