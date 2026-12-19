@@ -404,6 +404,11 @@ export interface Sketch2DContext {
   size: (w: number, h: number) => void;
   pixelDensity: (dpr?: number) => number;
   createGraphics: (w: number, h: number) => HTMLCanvasElement;
+  strokeCap: (cap: CanvasLineCap) => void;
+  strokeJoin: (join: CanvasLineJoin) => void;
+  beginShape: () => void;
+  vertex: (x: number, y: number) => void;
+  endShape: (close?: boolean, fill?: string, stroke?: string) => void;
 }
 
 export interface Sketch2DHandle {
@@ -427,6 +432,7 @@ export function createSketch2D(
   let raf = 0;
   let running = true;
   let disposed = false;
+  let shapeVerts: Array<[number, number]> = [];
 
   const p: Sketch2DContext = {
     ctx,
@@ -531,6 +537,20 @@ export function createSketch2D(
       off.width = Math.max(1, Math.round(w));
       off.height = Math.max(1, Math.round(h));
       return off;
+    },
+    strokeCap: (cap: CanvasLineCap) => { ctx.lineCap = cap; },
+    strokeJoin: (join: CanvasLineJoin) => { ctx.lineJoin = join; },
+    beginShape: () => { shapeVerts = []; },
+    vertex: (x: number, y: number) => { shapeVerts.push([x, y]); },
+    endShape: (close = false, fill?: string, stroke?: string) => {
+      if (!shapeVerts.length) return;
+      ctx.beginPath();
+      ctx.moveTo(shapeVerts[0][0], shapeVerts[0][1]);
+      for (let i = 1; i < shapeVerts.length; i++) ctx.lineTo(shapeVerts[i][0], shapeVerts[i][1]);
+      if (close) ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.stroke(); }
+      shapeVerts = [];
     }
   };
 
