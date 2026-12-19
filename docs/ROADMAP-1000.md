@@ -605,8 +605,8 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0561.** `texture()` mapping live `PImage` or `PGraphics` onto 3D meshes
 - [ ] **0562.** `textureMode(NORMAL | IMAGE)` & `textureWrap(REPEAT | CLAMP)`
 - [x] **0563.** `loadModel()` for `.obj` and `.stl` 3D meshes
-- [ ] **0564.** Custom `beginShape(TRIANGLES | TRIANGLE_STRIP | QUADS)` meshes
-- [ ] **0565.** `normal(nx, ny, nz)` per-vertex normals for smooth shading
+- [x] **0564.** Custom `beginShape(TRIANGLES | TRIANGLE_STRIP | QUADS)` meshes
+- [x] **0565.** `normal(nx, ny, nz)` per-vertex normals for smooth shading
 - [ ] **0566.** Custom GLSL vertex & fragment shader editor (`loadShader`)
 - [ ] **0567.** Live shader compilation errors with gutter line markers
 - [ ] **0568.** Shader uniform hot-patching with auto-generated sliders
@@ -615,7 +615,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0571.** Depth-buffer shadow mapping for directional lights
 - [ ] **0572.** Screen-space fog / atmospheric perspective helper
 - [ ] **0573.** Particle instancing for 100k+ GPU particles at 60 FPS
-- [ ] **0574.** Wireframe overlay toggle for inspecting 3D topology
+- [x] **0574.** Wireframe overlay toggle for inspecting 3D topology
 - [x] **0575.** Bounding-box & axis gizmo helper (`drawAxes()`)
 - [x] **0576.** 3D ray-casting helper for clicking objects in scene
 - [x] **0577.** Export live 3D frame as `.obj` or `.stl` for 3D printing

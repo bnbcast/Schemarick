@@ -318,3 +318,88 @@ export function buildTerrainMesh(
   }
   return { positions: new Float32Array(pos), normals: new Float32Array(nrm), indices: new Uint32Array(idx) };
 }
+
+/** Compute smooth area-weighted per-vertex normals for an indexed `Mesh3D`. */
+export function computeVertexNormals(mesh: Mesh3D): Float32Array {
+  const nrm = new Float32Array(mesh.positions.length);
+  const p = mesh.positions;
+  const idx = mesh.indices;
+  for (let i = 0; i < idx.length; i += 3) {
+    const a = idx[i] * 3;
+    const b = idx[i + 1] * 3;
+    const c = idx[i + 2] * 3;
+    const ab = sub3([p[b], p[b + 1], p[b + 2]], [p[a], p[a + 1], p[a + 2]]);
+    const ac = sub3([p[c], p[c + 1], p[c + 2]], [p[a], p[a + 1], p[a + 2]]);
+    const fn = cross3(ab, ac);
+    nrm[a] += fn[0]; nrm[a + 1] += fn[1]; nrm[a + 2] += fn[2];
+    nrm[b] += fn[0]; nrm[b + 1] += fn[1]; nrm[b + 2] += fn[2];
+    nrm[c] += fn[0]; nrm[c + 1] += fn[1]; nrm[c + 2] += fn[2];
+  }
+  for (let i = 0; i < nrm.length; i += 3) {
+    const l = Math.hypot(nrm[i], nrm[i + 1], nrm[i + 2]);
+    if (l > 1e-12) { nrm[i] /= l; nrm[i + 1] /= l; nrm[i + 2] /= l; }
+  }
+  return nrm;
+}
+
+/** Extract deduplicated edge vertex index pairs for wireframe overlay rendering. */
+export function extractWireframeEdges(mesh: Mesh3D): Uint32Array {
+  const seen = new Set<string>();
+  const edges: number[] = [];
+  const add = (u: number, v: number) => {
+    const a = Math.min(u, v), b = Math.max(u, v);
+    const key = `${a}:${b}`;
+    if (!seen.has(key)) { seen.add(key); edges.push(a, b); }
+  };
+  for (let i = 0; i < mesh.indices.length; i += 3) {
+    const a = mesh.indices[i], b = mesh.indices[i + 1], c = mesh.indices[i + 2];
+    add(a, b); add(b, c); add(c, a);
+  }
+  return new Uint32Array(edges);
+}
+
+/** Processing-style custom mesh builder (`beginShape` / `normal` / `vertex` / `endShape`). */
+export class MeshBuilder3D {
+  private mode: 'TRIANGLES' | 'TRIANGLE_STRIP' | 'QUADS' = 'TRIANGLES';
+  private pos: number[] = [];
+  private nrm: number[] = [];
+  private curNormal: Vec3 = [0, 0, 1];
+
+  beginShape(mode: 'TRIANGLES' | 'TRIANGLE_STRIP' | 'QUADS' = 'TRIANGLES'): this {
+    this.mode = mode;
+    this.pos = [];
+    this.nrm = [];
+    return this;
+  }
+
+  normal(nx: number, ny: number, nz: number): this {
+    this.curNormal = norm3([nx, ny, nz]);
+    return this;
+  }
+
+  vertex(x: number, y: number, z: number): this {
+    this.pos.push(x, y, z);
+    this.nrm.push(this.curNormal[0], this.curNormal[1], this.curNormal[2]);
+    return this;
+  }
+
+  endShape(): Mesh3D {
+    const count = Math.floor(this.pos.length / 3);
+    const idx: number[] = [];
+    if (this.mode === 'TRIANGLE_STRIP') {
+      for (let i = 0; i + 2 < count; i++) {
+        if (i % 2 === 0) idx.push(i, i + 1, i + 2);
+        else idx.push(i + 1, i, i + 2);
+      }
+    } else if (this.mode === 'QUADS') {
+      for (let i = 0; i + 3 < count; i += 4) idx.push(i, i + 1, i + 2, i, i + 2, i + 3);
+    } else {
+      for (let i = 0; i + 2 < count; i += 3) idx.push(i, i + 1, i + 2);
+    }
+    return {
+      positions: new Float32Array(this.pos),
+      normals: new Float32Array(this.nrm),
+      indices: new Uint32Array(idx)
+    };
+  }
+}
