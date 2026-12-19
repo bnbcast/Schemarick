@@ -10,6 +10,7 @@ pub mod autorouter;
 pub mod bom;
 pub mod bvh;
 pub mod catalog_bin;
+pub mod clipper;
 pub mod codegen;
 pub mod crc;
 pub mod crdt;
