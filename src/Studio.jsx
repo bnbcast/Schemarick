@@ -25,7 +25,9 @@ import { cloneSnapshot, pushHistory, popUndo as popUndoSnap, popRedo as popRedoS
 import { computeScopeWindow, computeCursorReadout, formatScopeCsv, parseZipStoredEntries, formatGitProjectText } from './studio/studio-wiring.ts';
 import { attachScopeCapture } from './studio/profile-store.ts';
 import { parseSerialPlotLine, serialSamplesToCsv, formatHexDump, formatSerialTimestamp, DEFAULT_SERIAL_MACROS } from './studio/serial-tools.ts';
-import { recentSketches, completedExamples, exportExampleBundle } from './studio/examples-catalog.ts';
+import { recentSketches, completedExamples, exportExampleBundle, STARTER_EXAMPLES } from './studio/examples-catalog.ts';
+import { DEFAULT_EDITOR_TYPOGRAPHY, findAllOccurrences, findNextOccurrence, suggestQuickFixes } from './studio/ide-extras.ts';
+import { FormatOnSavePolicy, ZenModeState, exportExamplesBundleJson } from './studio/ide-polish.ts';
 import { scopeMathChannel, measurePwmSignal } from './studio/sim-analysis.ts';
 import { ARDUINO_WIRE_COLORS, IEC_60446_COLORS, DIN_47100_COLORS } from './studio/wire-presets.ts';
 import { evaluateWatches, inspectMemoryArray, evaluateBreakpointCondition, formatLogpoint, HitCountTracker, TimeTravelBuffer, detectCircularIncludes, findMissingVolatileInIsr, detectPinConflicts, BOARD_PROFILES } from './studio/debugger-core.ts';
@@ -249,6 +251,12 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [qpQ, setQpQ] = useState('');
   const [qpIdx, setQpIdx] = useState(0);
   const [editorTheme, setEditorTheme] = useState(() => { try { return localStorage.getItem('schemarick:editor-theme') || ''; } catch (e) { return ''; } });
+  const [editorFontPx, setEditorFontPx] = useState(() => { try { const v = parseInt(localStorage.getItem('schemarick:editor-font') || '', 10); if (isFinite(v) && v >= 11 && v <= 18) return v; } catch (e) {} return DEFAULT_EDITOR_TYPOGRAPHY.fontSizePx; });
+  const [fmtOnSave, setFmtOnSave] = useState(true);
+  const fmtOnSaveRef = useRef(new FormatOnSavePolicy());
+  const zenStateRef = useRef(new ZenModeState());
+  const [zenActive, setZenActive] = useState(false);
+  const zenPrevRef = useRef({ parts: false, right: true, term: false });
   const [wirePalette, setWirePalette] = useState('default'); // wire color standard shown in the inspector swatch row
   function setEditorThemePersist(v) { setEditorTheme(v); try { localStorage.setItem('schemarick:editor-theme', v); } catch (e) {} }
   const [helperHiddenState, setHelperHiddenState] = useState(() => { try { return localStorage.getItem('schemarick:helper-hidden') === '1'; } catch (e) { return false; } }); // ✕ dismisses the Helper panel (persisted; reopen from code toolbar)
@@ -1116,6 +1124,18 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (!S.current.running) startSim();
     setBump((b) => b + 1);
     onToast(codeWarns.length ? 'Sketch running with ' + codeWarns.length + ' warning(s) — see the Code tab. · ⌘↵ recompiles.' : 'Sketch running on ' + ctrl.k + ' · ⌘↵ recompiles.');
+  }
+  function toggleZen() {
+    const active = zenStateRef.current.toggle();
+    setZenActive(active);
+    const vis = zenStateRef.current.getVisiblePanels();
+    if (!vis.sidebar) {
+      zenPrevRef.current = { parts: partsOpen, right: rightOpen, term: termOpen };
+      setPartsOpen(false); setRightOpen(false); setTermOpen(false);
+    } else {
+      setPartsOpen(zenPrevRef.current.parts); setRightOpen(zenPrevRef.current.right); setTermOpen(zenPrevRef.current.term);
+    }
+    onToast(active ? 'Zen mode on — Esc exits.' : 'Zen mode off.');
   }
   function stopSketch() { // terminal stop line emitted by the paintDynamic watcher (covers manual + auto stops)
     S.current._bpPaused = false; setBpPausedUi(false);
@@ -2669,6 +2689,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       const ae = document.activeElement; const tag = (ae && ae.tagName) || '';
       const typing = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || (ae && ae.isContentEditable);
       if (e.key === 'Escape') {
+        if (zenStateRef.current.active) { toggleZen(); return; }
         setFileMenuOpen(false); setZoomMenuOpen(false); setCtxMenu(null); setShortcutsOpen(false); setDocsDrawerOpen(false);
         if (selRectRef.current) { selRectRef.current = null; hideSelRect(); return; } // cancel drag-select (selection untouched)
         if (S.current.pendingPin || S.current.pendingFree) { cancelWiring(); return; }
@@ -4298,6 +4319,10 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           <option value="">Theme: default</option>
           {Object.values(EDITOR_THEMES).map((t) => <option key={t.id} value={t.id}>{t.id}</option>)}
         </select>
+        <select className="code-tb-templates code-tb-theme" aria-label="Editor font size" title="Editor font size" value={editorFontPx} onChange={(e) => { const v = parseInt(e.target.value, 10); setEditorFontPx(v); try { localStorage.setItem('schemarick:editor-font', String(v)); } catch (err) {} }}>
+          {[11, 12, 13, 15, 17].map((n) => <option key={n} value={n}>{n}px</option>)}
+        </select>
+        <button type="button" className={'btn btn-sm code-tb-btn' + (fmtOnSave ? ' btn-active-soft' : '')} aria-pressed={fmtOnSave} title="Format on save (Ctrl+S)" onClick={() => { const next = !fmtOnSave; fmtOnSaveRef.current.enabled = next; setFmtOnSave(next); }}><Icon name="check" size={13} /> Fmt</button>
         <label className="btn btn-sm code-tb-btn" style={{ cursor: 'pointer' }} title="Open sketch/header files into the project"><Icon name="upload" size={13} /> Open<input type="file" accept=".ino,.cpp,.h,.hpp,.txt" multiple hidden onChange={(e) => {
           const fl = Array.from(e.target.files || []); if (!fl.length) return;
           Promise.all(fl.map((f) => f.text().then((txt) => [f.name, txt], () => null))).then((pairs) => {
@@ -4348,7 +4373,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       <div className={'sketch-err-slot' + (sketchErr || liveLintErr || sketchWarn ? '' : ' empty')} aria-live="polite">
         {sketchErr ? <>
             <div className="warn-bar show" style={{ borderRadius: 8 }} role="alert"><Icon name="alert" size={14} /> {sketchErr}</div>
-            <div className="sk-err-explain">{explainCompilerError(sketchErr)}</div>
+            <div className="sk-err-explain">{(() => { const qf = suggestQuickFixes(sketchErr); return explainCompilerError(sketchErr) + (qf.length ? ' Suggested: ' + qf.join(' · ') : ''); })()}</div>
           </>
           : liveLintErr ? <div className="warn-bar show" style={{ borderRadius: 8 }} role="alert"><Icon name="alert" size={14} /> {'Line ' + liveLintErr.line + ': ' + liveLintErr.message}</div>
           : sketchWarn ? <div className="warn-bar show stress" style={{ borderRadius: 8 }} role="status"><Icon name="alert" size={14} /> {sketchWarn}</div> : null}
@@ -4396,6 +4421,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       {frOpen && (
         <form className="sk-find mono" onSubmit={(e) => { e.preventDefault(); if (!frFind) return; const parts = code.split(frFind); const n = parts.length - 1; if (!n) { onToast('Not found: ' + frFind); return; } commitCode(parts.join(frRepl), 0, 0); onToast('Replaced ' + n + ' occurrence' + (n === 1 ? '' : 's') + '.'); }}>
           <input className="sk-find-input" type="text" placeholder="Find" aria-label="Find text" autoFocus value={frFind} onChange={(e) => setFrFind(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') { setFrOpen(false); if (taRef.current) taRef.current.focus(); } }} />
+          <span className="small muted mono" title="Matches in the active file">{findAllOccurrences(code, frFind).length}</span>
+          <button type="button" className="btn btn-sm" disabled={!frFind} onClick={() => { const from = taRef.current ? taRef.current.selectionEnd : 0; const idx = findNextOccurrence(code, frFind, from); if (idx < 0 || !taRef.current) return; taRef.current.focus(); taRef.current.setSelectionRange(idx, idx + frFind.length); updCaret(taRef.current); }}>Next</button>
           <input className="sk-find-input" type="text" placeholder="Replace with" aria-label="Replace with" value={frRepl} onChange={(e) => setFrRepl(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') { setFrOpen(false); if (taRef.current) taRef.current.focus(); } }} />
           <button type="submit" className="btn btn-sm btn-green">Replace All{frFind ? ' (' + Math.max(0, code.split(frFind).length - 1) + ')' : ''}</button>
           <button type="button" className="btn btn-sm" onClick={() => { setFrOpen(false); if (taRef.current) taRef.current.focus(); }}>✕</button>
@@ -4434,7 +4461,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           </div>
         </div>
       )}
-      <div className="sketch-editor sketch-editor-full" style={editorThemeStyle}>
+      <div className="sketch-editor sketch-editor-full" style={{ ...(editorThemeStyle || {}), '--sk-font': editorFontPx + 'px', '--sk-lh': Math.round(editorFontPx * 1.52) + 'px' }}>
         <div className="sk-nums"><div className="sk-nums-inner" ref={numsInnerRef}>{Array.from({ length: codeLineCount }, (_, i) => { const ln = i + 1; const iss = lintIssues.filter((x) => x.line === ln); const errHere = sketchErr && (+((/^Line (\d+):/.exec(sketchErr) || [])[1]) === ln) ? sketchErr : ''; const tip = [...(errHere ? ['Error: ' + errHere.replace(/^Line \d+:\s*/, '')] : []), ...iss.map((x) => (x.kind === 'error' ? 'Error: ' : 'Warning: ') + x.message), 'Line ' + ln + ' — click to toggle breakpoint'].join('\n'); return <div key={i} className={bps.has(ln) ? 'bkpt' : undefined} title={tip} onClick={() => toggleBreakpoint(ln)}>{ln}</div>; })}</div></div>
         <div className="sk-wrap">
           <div className="sk-exec-band" ref={execBandRef} style={{ display: 'none' }} aria-hidden="true" />
@@ -4549,6 +4576,16 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               }
               if (mod && !e.altKey && e.shiftKey && e.key.toLowerCase() === 'o') { e.preventDefault(); setQpMode('symbol'); setQpQ(''); setQpIdx(0); setQpOpen(true); return; } // Ctrl+Shift+O: symbol outline
               if (mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'p') { e.preventDefault(); setQpMode('file'); setQpQ(''); setQpIdx(0); setQpOpen(true); return; } // Ctrl+P: quick open file
+              if (mod && !e.altKey && e.key.toLowerCase() === 's') { // Ctrl+S: format (when enabled) and autosave
+                e.preventDefault();
+                const ext = (S.current.activeFile || 'main.ino').split('.').pop() || 'ino';
+                if (fmtOnSaveRef.current.shouldFormat(ext)) {
+                  const formatted = formatBraceCode(v);
+                  if (formatted !== v) { commitCode(formatted, s, en); onToast('Formatted & autosaved.'); return; }
+                }
+                onToast('Autosaved locally.');
+                return;
+              }
               if (mod && !e.altKey && e.key.toLowerCase() === 'f') { e.preventDefault(); setFrOpen(true); return; } // Ctrl+F: find
               if (mod && !e.altKey && e.key.toLowerCase() === 'h') { e.preventDefault(); setFrOpen(true); return; } // Ctrl+H: find & replace
               if (mod && !e.altKey && e.key.toLowerCase() === 'z') {
@@ -4738,6 +4775,10 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           onExport={(ex) => {
             downloadBytes(ex.id + '.zip', buildZip(exportExampleBundle(ex).map((f) => ({ name: f.name, content: f.content }))));
             onToast('Example bundle downloaded (' + ex.id + '.zip).');
+          }}
+          onExportBundle={() => {
+            download('schemarick-examples.json', exportExamplesBundleJson(STARTER_EXAMPLES.map((e) => ({ id: e.id, title: e.title, code: e.code }))), 'application/json');
+            onToast('Examples bundle exported.');
           }}
           onToast={onToast}
         />
@@ -5022,6 +5063,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         }}
         rightOpen={rightOpen}
         onToggleRight={() => setRightOpen((o) => !o)}
+        zenActive={zenActive}
+        onToggleZen={toggleZen}
         projectorMode={projectorMode}
         onToggleProjector={() => { setFileMenuOpen(false); setProjectorMode((p) => !p); }}
       />

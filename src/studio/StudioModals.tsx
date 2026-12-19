@@ -296,10 +296,11 @@ interface ExamplesModalProps {
   onLoad: (ex: Example) => void;
   onInsert: (code: string) => void;
   onExport: (ex: Example) => void;
+  onExportBundle: () => void;
   onToast: (msg: string) => void;
 }
 
-export function ExamplesModal({ onClose, onLoad, onInsert, onExport, onToast }: ExamplesModalProps) {
+export function ExamplesModal({ onClose, onLoad, onInsert, onExport, onExportBundle, onToast }: ExamplesModalProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   useDialogA11y(cardRef, onClose);
   const [q, setQ] = useState('');
@@ -338,6 +339,7 @@ export function ExamplesModal({ onClose, onLoad, onInsert, onExport, onToast }: 
           <div className="ex-toolbar">
             <input className="txt-in nf-input" type="text" placeholder="Search title, pin, library or tag…" aria-label="Search examples" value={q} onChange={(e: any) => setQ(e.target.value)} />
             <button type="button" className="btn btn-sm" title="Open a random example" onClick={() => onLoad(randomExample())}>Random</button>
+            <button type="button" className="btn btn-sm" title="Download the examples bundle as JSON" onClick={onExportBundle}>Bundle JSON</button>
           </div>
           <div className="ex-tabs" role="tablist" aria-label="Example source">
             {(['all', 'recent', 'pinned'] as const).map((k) => (

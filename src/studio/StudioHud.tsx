@@ -30,6 +30,7 @@ export function StudioShortcutsPopover() {
       <div><span>Quick open file</span><kbd>⌘P</kbd></div>
       <div><span>Go to symbol</span><kbd>⌘⇧O</kbd></div>
       <div><span>Format code</span><kbd>⇧Alt+F</kbd></div>
+      <div><span>Format &amp; autosave</span><kbd>⌘S</kbd></div>
       <div><span>Toggle this cheat-sheet</span><kbd>?</kbd></div>
     </div>
   );

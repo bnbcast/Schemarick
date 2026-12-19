@@ -55,6 +55,8 @@ interface StudioToolbarProps {
   onClearWires: () => void;
   rightOpen: boolean;
   onToggleRight: () => void;
+  zenActive?: boolean;
+  onToggleZen?: () => void;
   projectorMode?: boolean;
   onToggleProjector?: () => void;
 }
@@ -67,7 +69,7 @@ export function StudioToolbar({
   toolMode, switchTool, canUndo, canRedo, onUndo, onRedo,
   fileMenuOpen, setFileMenuOpen, onNewBlank, onExportJson, onImportJson, onExportSvg,
   onCopyShareLink, onCopyShareCode, onOpenProjects, onExportBom, onExportPlatformIo, onExportArduinoIde, onExportCMake, onClearWires,
-  rightOpen, onToggleRight, projectorMode, onToggleProjector
+  rightOpen, onToggleRight, zenActive, onToggleZen, projectorMode, onToggleProjector
 }: StudioToolbarProps) {
   const menuWrapRef = useRef<HTMLDivElement>(null);
   const fileBtnRef = useRef<HTMLButtonElement>(null);
@@ -173,6 +175,7 @@ export function StudioToolbar({
       </div>
 
       <div className="stb-group stb-right">
+        <button type="button" className={'btn btn-sm btn-ic-only' + (zenActive ? ' btn-active-soft' : '')} title="Zen mode (hide side panels)" aria-pressed={zenActive} aria-label="Zen mode" onClick={onToggleZen}><Icon name="maximize" size={13} /></button>
         <div className="stb-menu-wrap" ref={menuWrapRef}>
           <button ref={fileBtnRef} type="button" className={'btn btn-sm stb-file-btn' + (fileMenuOpen ? ' btn-active-soft' : '')} aria-expanded={fileMenuOpen} aria-haspopup="menu" onClick={() => setFileMenuOpen((o) => !o)} onKeyDown={onFileBtnKeyDown}><Icon name="file" size={13} /><span>File</span><Icon name="chevronDown" size={11} /></button>
           {fileMenuOpen && (
