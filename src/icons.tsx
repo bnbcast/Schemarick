@@ -66,7 +66,8 @@ const PATHS: Record<string, ReactNode> = {
   monitor: <><rect x="1.8" y="2.8" width="12.4" height="8.8" rx="1.4" /><path d="M8 11.6v1.6M5.2 13.6h5.6" /></>,
   zoomIn: <><circle cx="7.2" cy="7.2" r="4.6" /><path d="m10.7 10.7 3.1 3.1M7.2 5.2v4M5.2 7.2h4" /></>,
   layers: <path d="M8 2.2 2 5.4 8 8.6l6-3.2L8 2.2ZM2 8.4l6 3.2 6-3.2M2 11.2l6 3.2 6-3.2" />,
-  gauge: <><path d="M2.6 11.4a5.8 5.8 0 1 1 10.8 0" /><path d="m8 9.6 2.8-3.4" /><circle cx="8" cy="9.8" r="1.1" fill="currentColor" stroke="none" /></>
+  gauge: <><path d="M2.6 11.4a5.8 5.8 0 1 1 10.8 0" /><path d="m8 9.6 2.8-3.4" /><circle cx="8" cy="9.8" r="1.1" fill="currentColor" stroke="none" /></>,
+  user: <><circle cx="8" cy="5.4" r="2.7" /><path d="M2.8 13.4c.7-2.6 2.7-4 5.2-4s4.5 1.4 5.2 4" /></>
 };
 
 export interface IconProps {

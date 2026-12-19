@@ -1,8 +1,10 @@
 /* Extracted side-pane and palette tile components for Studio. */
-import { memo } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import type { MutableRefObject, RefObject } from 'react';
 import { Icon } from '../icons.tsx';
 import { getPartThumb } from './svg-art.ts';
+import { computeLogBodeSweep, decodeLogicFrames, formatFreq } from './studio-wiring.ts';
+import type { ScopeYScale } from './studio-wiring.ts';
 import type { ComponentDef } from '../types/schemarick.d.ts';
 
 export interface PartTileProps {
@@ -43,13 +45,13 @@ export function SerialPane({
 }: SerialPaneProps) {
   return (
     <div className="right-pane right-pane-serial">
-      <div className="code-toolbar">
-        <label className="small muted" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+      <div className="serial-toolbar">
+        <label className="serial-check">
           <input type="checkbox" checked={autoscroll !== false} onChange={(e: any) => onToggleAutoscroll(e.target.checked)} /> Autoscroll
         </label>
-        <span className="small muted mono" style={{ marginLeft: 'auto' }} title="Line rate is set by Serial.begin(baud) in your sketch">Serial monitor</span>
-        <button className="btn btn-sm" onClick={onCopy}>Copy</button>
-        <button className="btn btn-sm" onClick={onClear}>Clear</button>
+        <span className="serial-tag mono" title="Line rate is set by Serial.begin(baud) in your sketch">Serial monitor</span>
+        <button type="button" className="btn btn-sm" onClick={onCopy}>Copy</button>
+        <button type="button" className="btn btn-sm" onClick={onClear}>Clear</button>
       </div>
       <pre className="serial-view serial-pane-box" ref={serialRef} role="log" aria-live="polite" aria-label="Serial monitor" tabIndex={0} onScroll={(e: any) => { const el = e.currentTarget; serialStickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48; }}>— waiting for output —</pre>
       <form className="serial-send-row" onSubmit={onSend}>
@@ -66,26 +68,418 @@ export interface PlotPaneProps {
   onClear: () => void;
   plotStatsRef: RefObject<HTMLDivElement>;
   plotRef: RefObject<HTMLCanvasElement>;
+  scopeYScale?: ScopeYScale;
+  onScopeYScaleChange?: (v: ScopeYScale) => void;
+  scopeWindow?: number;
+  onScopeWindowChange?: (v: number) => void;
+  scopeTriggerV?: number | null;
+  onScopeTriggerChange?: (v: number | null) => void;
+  scopeChannelsOn?: Record<string, boolean>;
+  onToggleScopeChannel?: (ch: string) => void;
+  onExportCsv?: () => void;
+  onAttachCsv?: () => void;
+  scopeCursorsOn?: boolean;
+  onToggleScopeCursors?: () => void;
+  cursorA?: number;
+  cursorB?: number;
+  onCursorAChange?: (v: number) => void;
+  onCursorBChange?: (v: number) => void;
+  getLogicLanes?: (count?: 8 | 16) => { names: string[]; lanes: number[][] };
 }
 
-export function PlotPane({ plotPaused, onTogglePause, onClear, plotStatsRef, plotRef }: PlotPaneProps) {
+export function PlotPane({
+  plotPaused,
+  onTogglePause,
+  onClear,
+  plotStatsRef,
+  plotRef,
+  scopeYScale = '5',
+  onScopeYScaleChange,
+  scopeWindow = 140,
+  onScopeWindowChange,
+  scopeTriggerV = null,
+  onScopeTriggerChange,
+  scopeChannelsOn = { A0: true, A1: true, D9: true, D13: true },
+  onToggleScopeChannel,
+  onExportCsv,
+  onAttachCsv,
+  scopeCursorsOn = false,
+  onToggleScopeCursors,
+  cursorA = 0.25,
+  cursorB = 0.75,
+  onCursorAChange,
+  onCursorBChange,
+  getLogicLanes
+}: PlotPaneProps) {
+  const [paneMode, setPaneMode] = useState<'scope' | 'logic' | 'bode'>('scope');
+  const [logicChCount, setLogicChCount] = useState<8 | 16>(8);
+  const [bodeType, setBodeType] = useState<'lowpass' | 'highpass'>('lowpass');
+  const [bodeR, setBodeR] = useState<number>(1000);
+  const [bodeC, setBodeC] = useState<number>(1);
+  const [bodeDbSpan, setBodeDbSpan] = useState<number>(40);
+  const [toneActive, setToneActive] = useState(false);
+  const [toneFreq, setToneFreq] = useState(440);
+  const [logicInfo, setLogicInfo] = useState<{ hint: string; edges: number[]; bytes: string[] }>({ hint: 'IDLE', edges: Array(16).fill(0), bytes: [] });
+  const bodeRef = useRef<HTMLCanvasElement | null>(null);
+  const logicRef = useRef<HTMLCanvasElement | null>(null);
+  const audioRef = useRef<{ ctx: AudioContext; osc: OscillatorNode; gain: GainNode } | null>(null);
+
+  const stopTone = () => {
+    if (audioRef.current) {
+      try { audioRef.current.osc.stop(); audioRef.current.ctx.close(); } catch { /* ignore */ }
+      audioRef.current = null;
+    }
+    setToneActive(false);
+  };
+
+  const toggleTone = () => {
+    if (toneActive) { stopTone(); return; }
+    try {
+      const AC = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.value = toneFreq;
+      gain.gain.value = 0.04;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      audioRef.current = { ctx, osc, gain };
+      setToneActive(true);
+    } catch {
+      setToneActive(false);
+    }
+  };
+
+  useEffect(() => {
+    if (audioRef.current) audioRef.current.osc.frequency.value = toneFreq;
+  }, [toneFreq]);
+
+  useEffect(() => () => { stopTone(); }, []);
+
+  useEffect(() => {
+    if (paneMode !== 'logic' || !logicRef.current) return;
+    const draw = () => {
+      const pc = logicRef.current;
+      if (!pc) return;
+      const ctx = pc.getContext('2d');
+      if (!ctx) return;
+      const data = getLogicLanes
+        ? getLogicLanes(logicChCount)
+        : {
+          names: Array.from({ length: logicChCount }, (_, i) => `D${logicChCount === 16 ? i : i + 2}`),
+          lanes: Array.from({ length: logicChCount }, () => [] as number[])
+        };
+      const report = decodeLogicFrames(data.lanes.slice(0, logicChCount));
+      setLogicInfo({ hint: report.protocolHint, edges: report.edges, bytes: report.decodedBytes });
+      const W = pc.width;
+      const H = pc.height;
+      ctx.clearRect(0, 0, W, H);
+      const padL = 42;
+      const padR = 12;
+      const laneH = (H - 12) / logicChCount;
+      const cols = ['#30D158', '#64D2FF', '#FF9F0A', '#BF5AF2', '#FF5F56', '#FFD60A', '#34D399', '#38BDF8'];
+      ctx.font = `${logicChCount === 16 ? 10 : 12}px ui-monospace, monospace`;
+      for (let c = 0; c < logicChCount; c++) {
+        const col = cols[c % cols.length];
+        const yTop = 6 + c * laneH;
+        const yMid = yTop + laneH - (logicChCount === 16 ? 3 : 5);
+        const yHi = yTop + (logicChCount === 16 ? 3 : 5);
+        ctx.strokeStyle = 'rgba(128,128,128,.16)';
+        ctx.beginPath();
+        ctx.moveTo(padL, yMid);
+        ctx.lineTo(W - padR, yMid);
+        ctx.stroke();
+        ctx.fillStyle = col;
+        ctx.fillText(data.names[c] || `D${c}`, 6, yTop + laneH * 0.7);
+        const samples = data.lanes[c] || [];
+        if (samples.length) {
+          ctx.strokeStyle = col;
+          ctx.lineWidth = logicChCount === 16 ? 1.5 : 2;
+          ctx.beginPath();
+          const step = (W - padL - padR) / Math.max(1, samples.length - 1);
+          samples.forEach((v, i) => {
+            const x = padL + i * step;
+            const y = v > 0.5 ? yHi : yMid;
+            if (i === 0) ctx.moveTo(x, y);
+            else {
+              const prevY = samples[i - 1] > 0.5 ? yHi : yMid;
+              if (prevY !== y) ctx.lineTo(x, prevY);
+              ctx.lineTo(x, y);
+            }
+          });
+          ctx.stroke();
+        }
+      }
+    };
+    draw();
+    const t = setInterval(draw, 300);
+    return () => clearInterval(t);
+  }, [paneMode, logicChCount, getLogicLanes]);
+
+  const bode = useMemo(
+    () => computeLogBodeSweep(bodeR, bodeC, bodeType, 4, 81),
+    [bodeR, bodeC, bodeType]
+  );
+
+  useEffect(() => {
+    if (paneMode !== 'bode' || !bodeRef.current) return;
+    const pc = bodeRef.current;
+    const ctx = pc.getContext('2d');
+    if (!ctx) return;
+    const W = pc.width;
+    const H = pc.height;
+    ctx.clearRect(0, 0, W, H);
+    const padL = 40;
+    const padR = 38;
+    const padT = 18;
+    const padB = 26;
+    const gW = W - padL - padR;
+    const gH = H - padT - padB;
+    const logMin = Math.log10(bode.minFreqHz);
+    const logMax = Math.log10(bode.maxFreqHz);
+    const dbMax = 6;
+    const dbMin = -bodeDbSpan;
+
+    // Log frequency grid
+    ctx.font = '13px ui-monospace, monospace';
+    const decades = Math.round(logMax - logMin);
+    for (let d = 0; d <= decades; d++) {
+      const f = Math.pow(10, logMin + d);
+      const px = padL + (d / decades) * gW;
+      ctx.strokeStyle = 'rgba(128,128,128,.16)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(px, padT);
+      ctx.lineTo(px, H - padB);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(160,168,180,.86)';
+      ctx.textAlign = 'center';
+      ctx.fillText(formatFreq(f), px, H - 7);
+    }
+
+    // dB horizontal grid
+    const steps = 4;
+    for (let i = 0; i <= steps; i++) {
+      const db = dbMin + ((dbMax - dbMin) * i) / steps;
+      const py = H - padB - ((db - dbMin) / (dbMax - dbMin)) * gH;
+      ctx.strokeStyle = Math.abs(db) < 0.5 ? 'rgba(160,168,180,.35)' : 'rgba(128,128,128,.14)';
+      ctx.beginPath();
+      ctx.moveTo(padL, py);
+      ctx.lineTo(W - padR, py);
+      ctx.stroke();
+      ctx.fillStyle = '#30D158';
+      ctx.textAlign = 'right';
+      ctx.fillText(`${Math.round(db)}`, padL - 6, py + 4);
+      const deg = -90 + (180 * i) / steps;
+      ctx.fillStyle = '#64D2FF';
+      ctx.textAlign = 'left';
+      ctx.fillText(`${Math.round(deg)}°`, W - padR + 5, py + 4);
+    }
+
+    // Cutoff frequency marker
+    const fcX = padL + ((Math.log10(bode.fcHz) - logMin) / (logMax - logMin)) * gW;
+    ctx.strokeStyle = 'rgba(255,159,10,.72)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.moveTo(fcX, padT);
+    ctx.lineTo(fcX, H - padB);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#FF9F0A';
+    ctx.textAlign = 'left';
+    ctx.fillText(`fc ${formatFreq(bode.fcHz)}`, Math.min(W - padR - 108, fcX + 6), padT + 12);
+
+    // Phase curve (°)
+    ctx.beginPath();
+    bode.points.forEach((pt, idx) => {
+      const x = padL + ((Math.log10(pt.freqHz) - logMin) / (logMax - logMin)) * gW;
+      const y = H - padB - ((Math.max(-90, Math.min(90, pt.phaseDeg)) + 90) / 180) * gH;
+      if (idx === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = '#64D2FF';
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+
+    // Magnitude curve (dB)
+    ctx.beginPath();
+    bode.points.forEach((pt, idx) => {
+      const x = padL + ((Math.log10(pt.freqHz) - logMin) / (logMax - logMin)) * gW;
+      const clamped = Math.max(dbMin, Math.min(dbMax, pt.magDb));
+      const y = H - padB - ((clamped - dbMin) / (dbMax - dbMin)) * gH;
+      if (idx === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = '#30D158';
+    ctx.lineWidth = 2.8;
+    ctx.stroke();
+  }, [paneMode, bode, bodeDbSpan]);
+
   return (
     <div className="right-pane">
-      <div className="mac-insp-card">
+      <div className="mac-insp-card plot-card">
         <div className="insp-title-row">
-          <h3>Oscilloscope · A0</h3>
-          <div style={{ display: 'flex', gap: 5 }}>
+          <h3>{paneMode === 'scope' ? 'Scope · 4ch' : paneMode === 'logic' ? `Logic · ${logicChCount}ch` : 'Bode · RC'}</h3>
+          <div className="segmented plot-seg" role="group" aria-label="Instrument mode">
+            <button type="button" className={paneMode === 'scope' ? 'active' : ''}
+              aria-pressed={paneMode === 'scope'} onClick={() => setPaneMode('scope')}>
+              Scope
+            </button>
+            <button type="button" className={paneMode === 'logic' ? 'active' : ''}
+              aria-pressed={paneMode === 'logic'} onClick={() => setPaneMode('logic')}>
+              Logic
+            </button>
+            <button type="button" className={paneMode === 'bode' ? 'active' : ''}
+              aria-pressed={paneMode === 'bode'} onClick={() => setPaneMode('bode')}>
+              Bode
+            </button>
+          </div>
+        </div>
+
+        <div key="scope-view" style={{ display: paneMode === 'scope' ? 'block' : 'none' }}>
+          <div className="plot-ctrl-grid">
+            <select aria-label="Oscilloscope vertical scale" className="plot-sel mono" value={scopeYScale}
+              onChange={(e: any) => onScopeYScaleChange && onScopeYScaleChange(e.target.value as ScopeYScale)}>
+              <option value="3.3">0–3.3 V</option>
+              <option value="5">0–5 V</option>
+              <option value="12">0–12 V</option>
+              <option value="auto">Auto V</option>
+            </select>
+            <select aria-label="Oscilloscope timebase window" className="plot-sel mono" value={scopeWindow}
+              onChange={(e: any) => onScopeWindowChange && onScopeWindowChange(parseInt(e.target.value, 10))}>
+              <option value="40">40t</option>
+              <option value="80">80t</option>
+              <option value="140">140t</option>
+            </select>
+            <select aria-label="Oscilloscope trigger level" className="plot-sel mono" value={scopeTriggerV == null ? '' : String(scopeTriggerV)}
+              onChange={(e: any) => onScopeTriggerChange && onScopeTriggerChange(e.target.value ? parseFloat(e.target.value) : null)}>
+              <option value="">Trig Off</option>
+              <option value="1.6">Trig 1.6V</option>
+              <option value="2.5">Trig 2.5V</option>
+              <option value="3.3">Trig 3.3V</option>
+            </select>
+          </div>
+          <div className="plot-act-row">
             <button type="button" className={'btn btn-sm' + (plotPaused ? ' btn-active-soft' : '')} onClick={onTogglePause}>
               {plotPaused ? 'Resume' : 'Hold'}
             </button>
             <button type="button" className="btn btn-sm" onClick={onClear}>Clear</button>
+            {onToggleScopeCursors && (
+              <button type="button" className={'btn btn-sm' + (scopeCursorsOn ? ' btn-active-soft' : '')} onClick={onToggleScopeCursors} title="Toggle C1/C2 measurement cursors">Cursors</button>
+            )}
+            {onExportCsv && <button type="button" className="btn btn-sm" onClick={onExportCsv} title="Download oscilloscope CSV capture">CSV</button>}
+            {onAttachCsv && <button type="button" className="btn btn-sm" onClick={onAttachCsv} title="Attach CSV capture to Maker Profile">Attach</button>}
           </div>
+          <div className="plot-ch-row">
+            {([
+              ['A0', '#30D158'],
+              ['A1', '#64D2FF'],
+              ['D9', '#FF9F0A'],
+              ['D13', '#BF5AF2']
+            ] as Array<[string, string]>).map(([ch, col]) => {
+              const on = scopeChannelsOn[ch] !== false;
+              return (
+                <button key={ch} type="button" className={'plot-ch-btn mono' + (on ? ' on' : '')}
+                  aria-pressed={on}
+                  onClick={() => onToggleScopeChannel && onToggleScopeChannel(ch)}
+                  style={{ '--ch': col } as any}>
+                  <i aria-hidden="true" />{ch}
+                </button>
+              );
+            })}
+            <button type="button" className={'plot-ch-btn plot-tone mono' + (toneActive ? ' on' : '')}
+              onClick={toggleTone}
+              style={{ '--ch': '#30D158' } as any}
+              title="Play/stop Web Audio buzzer test tone">
+              {toneActive ? '■ Tone' : '♪ Tone'}
+            </button>
+            <select aria-label="Buzzer tone frequency" className="plot-sel plot-sel-xs mono" value={toneFreq}
+              onChange={(e: any) => setToneFreq(parseInt(e.target.value, 10))}>
+              <option value="262">262Hz</option>
+              <option value="440">440Hz</option>
+              <option value="880">880Hz</option>
+              <option value="1200">1.2kHz</option>
+            </select>
+          </div>
+          {scopeCursorsOn && (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 6, fontSize: 11 }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#64D2FF' }}>
+                <span className="mono">C1</span>
+                <input type="range" min="0" max="1" step="0.01" value={cursorA} aria-label="Cursor C1 position"
+                  onChange={(e: any) => onCursorAChange && onCursorAChange(parseFloat(e.target.value))} style={{ flex: 1 }} />
+              </label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#BF5AF2' }}>
+                <span className="mono">C2</span>
+                <input type="range" min="0" max="1" step="0.01" value={cursorB} aria-label="Cursor C2 position"
+                  onChange={(e: any) => onCursorBChange && onCursorBChange(parseFloat(e.target.value))} style={{ flex: 1 }} />
+              </label>
+            </div>
+          )}
+          <div className="scope-stats mono" ref={plotStatsRef} />
+          <canvas ref={plotRef} width="640" height="260" className="plot-canvas" role="img" aria-label="Multi-channel oscilloscope" />
+          <p className="small muted" style={{ marginTop: 8 }}>4-trace live scope (A0/A1/D9/D13) with trigger, C1/C2 cursors, CSV attach & Web Audio tone.</p>
         </div>
-        <div className="scope-stats mono" ref={plotStatsRef}>
-          <span>NOW <b>—</b></span><span>MIN <b>—</b></span><span>MAX <b>—</b></span><span>AVG <b>—</b></span>
+
+        <div key="logic-view" style={{ display: paneMode === 'logic' ? 'block' : 'none' }}>
+          <div style={{ display: 'flex', gap: 5, alignItems: 'center', marginBottom: 6 }}>
+            <button type="button" className={'btn btn-sm mono' + (logicChCount === 8 ? ' btn-active-soft' : '')} onClick={() => setLogicChCount(8)}>8ch</button>
+            <button type="button" className={'btn btn-sm mono' + (logicChCount === 16 ? ' btn-active-soft' : '')} onClick={() => setLogicChCount(16)}>16ch</button>
+            {logicInfo.bytes.length > 0 && (
+              <span className="mono small" style={{ marginLeft: 'auto', color: '#30D158' }}>
+                {logicInfo.bytes.join(' ')}
+              </span>
+            )}
+          </div>
+          <div className="scope-stats mono">
+            <span>CH <b>{logicChCount}</b></span>
+            <span>PROTO <b style={{ color: '#64D2FF' }}>{logicInfo.hint}</b></span>
+            <span>EDGES <b>{logicInfo.edges.reduce((a, b) => a + b, 0)}</b></span>
+            <span>BYTES <b>{logicInfo.bytes.length}</b></span>
+          </div>
+          <canvas ref={logicRef} width="640" height={logicChCount === 16 ? 320 : 260} className="plot-canvas" role="img" aria-label={`${logicChCount}-channel digital logic analyzer`} />
+          <p className="small muted" style={{ marginTop: 8 }}>8/16-channel analyzer ({logicChCount === 16 ? 'D0–D15' : 'D2–D9'}) with live edge counts & synchronous byte decoder.</p>
         </div>
-        <canvas ref={plotRef} width="640" height="260" className="plot-canvas" role="img" aria-label="Analog input oscilloscope" />
-        <p className="small muted" style={{ marginTop: 8 }}>Samples analog pin A0 on the first controller every simulation tick (0–5 V full scale).</p>
+
+        <div key="bode-view" style={{ display: paneMode === 'bode' ? 'block' : 'none' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, alignItems: 'center', marginBottom: 6 }}>
+            <button type="button" className={'btn btn-sm' + (bodeType === 'lowpass' ? ' btn-active-soft' : '')}
+              onClick={() => setBodeType('lowpass')}>Low-pass</button>
+            <button type="button" className={'btn btn-sm' + (bodeType === 'highpass' ? ' btn-active-soft' : '')}
+              onClick={() => setBodeType('highpass')}>High-pass</button>
+            <select aria-label="Bode magnitude scale" className="btn btn-sm mono" value={bodeDbSpan}
+              onChange={(e: any) => setBodeDbSpan(parseInt(e.target.value, 10))} style={{ marginLeft: 'auto' }}>
+              <option value="20">-20 dB</option>
+              <option value="40">-40 dB</option>
+              <option value="60">-60 dB</option>
+            </select>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 8 }}>
+            <label className="small muted" style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+              <span>R (Ω)</span>
+              <input type="number" className="txt-in mono" min="10" max="10000000" step="100" value={bodeR}
+                aria-label="Filter resistance in ohms"
+                onChange={(e: any) => { const v = parseFloat(e.target.value); if (Number.isFinite(v) && v >= 1) setBodeR(v); }} />
+            </label>
+            <label className="small muted" style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+              <span>C (µF)</span>
+              <input type="number" className="txt-in mono" min="0.001" max="10000" step="0.1" value={bodeC}
+                aria-label="Filter capacitance in microfarads"
+                onChange={(e: any) => { const v = parseFloat(e.target.value); if (Number.isFinite(v) && v > 0) setBodeC(v); }} />
+            </label>
+          </div>
+          <div className="scope-stats mono">
+            <span>fc <b style={{ color: '#FF9F0A' }}>{formatFreq(bode.fcHz)}</b></span>
+            <span>TYPE <b>{bodeType === 'lowpass' ? 'LPF' : 'HPF'}</b></span>
+            <span>MAG <b style={{ color: '#30D158' }}>dB</b></span>
+            <span>PHS <b style={{ color: '#64D2FF' }}>deg</b></span>
+          </div>
+          <canvas ref={bodeRef} width="640" height="260" className="plot-canvas" role="img" aria-label="RC filter Bode magnitude and phase plot" />
+          <p className="small muted" style={{ marginTop: 8 }}>1st-order RC AC sweep: green magnitude (dB), blue phase (°), dashed cutoff (−3 dB).</p>
+        </div>
       </div>
     </div>
   );

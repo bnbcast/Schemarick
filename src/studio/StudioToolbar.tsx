@@ -1,4 +1,5 @@
 /* Extracted top toolbar and guided tutor banner for Studio. */
+import { useEffect, useRef } from 'react';
 import type { Dispatch, RefObject, SetStateAction } from 'react';
 import { Icon } from '../icons.tsx';
 
@@ -51,6 +52,8 @@ export interface StudioToolbarProps {
   onClearWires: () => void;
   rightOpen: boolean;
   onToggleRight: () => void;
+  projectorMode?: boolean;
+  onToggleProjector?: () => void;
 }
 
 export function StudioToolbar({
@@ -61,16 +64,72 @@ export function StudioToolbar({
   toolMode, switchTool, canUndo, canRedo, onUndo, onRedo,
   fileMenuOpen, setFileMenuOpen, onNewBlank, onExportJson, onImportJson, onExportSvg,
   onCopyShareLink, onCopyShareCode, onOpenProjects, onExportBom, onClearWires,
-  rightOpen, onToggleRight
+  rightOpen, onToggleRight, projectorMode, onToggleProjector
 }: StudioToolbarProps) {
+  const menuWrapRef = useRef<HTMLDivElement>(null);
+  const fileBtnRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const activePreset = presets.find((p) => p.id === (presetId || presets[0]?.id)) || presets[0];
+
+  useEffect(() => {
+    if (!fileMenuOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (menuWrapRef.current && !menuWrapRef.current.contains(e.target as Node)) {
+        setFileMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: globalThis.KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setFileMenuOpen(false);
+        fileBtnRef.current?.focus();
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [fileMenuOpen, setFileMenuOpen]);
+
+  const onMenuKeyDown = (e: { key: string; preventDefault: () => void }) => {
+    const items = menuRef.current ? Array.from(menuRef.current.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')) : [];
+    if (!items.length) return;
+    const idx = items.indexOf(document.activeElement as HTMLButtonElement);
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      items[(idx + 1) % items.length].focus();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      items[(idx - 1 + items.length) % items.length].focus();
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      items[0].focus();
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      items[items.length - 1].focus();
+    }
+  };
+
+  const onFileBtnKeyDown = (e: { key: string; preventDefault: () => void }) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setFileMenuOpen(true);
+      requestAnimationFrame(() => {
+        menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus();
+      });
+    }
+  };
+
   return (
-    <header className="studio-topbar">
-      <div className="stb-group">
-        <button className={'btn btn-sm' + (partsOpen ? ' btn-active-soft' : '')} aria-pressed={partsOpen} title="Toggle Parts Library" onClick={onToggleParts}><Icon name="panelLeft" size={14} /> Parts</button>
-        <select id="preset-sel" className="stb-preset" aria-label="Starter circuit" value={presetId || presets[0].id} onChange={onSelectPreset}>
+    <header className="studio-topbar" role="toolbar" aria-label="Studio toolbar">
+      <div className="stb-group stb-left">
+        <button type="button" className={'btn btn-sm stb-lbl-btn' + (partsOpen ? ' btn-active-soft' : '')} aria-pressed={partsOpen} aria-label="Parts library" title="Toggle Parts Library" onClick={onToggleParts}><Icon name="panelLeft" size={14} /><span className="stb-txt">Parts</span></button>
+        <select id="preset-sel" className="stb-preset" aria-label="Starter circuit" title={activePreset ? 'Starter circuit: ' + activePreset.title : 'Starter circuit'} value={activePreset?.id || ''} onChange={onSelectPreset}>
           {presets.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
         </select>
-        <button className="btn btn-sm btn-ic-only" title="Reset circuit (⌘Z undoes)" aria-label="Reset circuit" onClick={onResetCircuit}><Icon name="reset" size={14} /></button>
+        <button type="button" className="btn btn-sm btn-ic-only" title="Reset circuit (⌘Z undoes)" aria-label="Reset circuit" onClick={onResetCircuit}><Icon name="reset" size={13} /></button>
         <div className="segmented stb-views" role="group" aria-label="Studio view mode">
           <button type="button" className={viewMode === 'breadboard' ? 'active' : ''} aria-pressed={viewMode === 'breadboard'} title="Breadboard / Physical view" onClick={() => setViewMode('breadboard')}>Board</button>
           <button type="button" className={viewMode === 'schematic' ? 'active' : ''} aria-pressed={viewMode === 'schematic'} title="IEEE/IEC Schematic view" onClick={() => setViewMode('schematic')}>Schematic</button>
@@ -78,54 +137,71 @@ export function StudioToolbar({
         </div>
       </div>
 
-      <div className="stb-group stb-transport">
-        <button className={'btn btn-sm ' + (runningUi ? 'btn-pause' : 'btn-green')} onClick={onToggleRun}>
-          <Icon name={runningUi ? 'pause' : 'play'} size={12} /> {runningUi ? 'Pause' : 'Run'}
-        </button>
-        {bpPausedUi
-          ? <button type="button" className="btn btn-sm btn-green" onClick={onResumeBp} title="Resume from breakpoint"><Icon name="play" size={12} /> Resume</button>
-          : sketchRunning
-            ? <button type="button" className="btn btn-sm btn-danger" onClick={onStopSketch} title="Stop sketch"><Icon name="stop" size={12} /> Stop Sketch</button>
-            : <button type="button" className="btn btn-sm btn-green" onClick={onRunSketch} title="Check code, then run sketch"><Icon name="play" size={12} /> Sketch</button>}
-        <button className="btn btn-sm" title="Advance one simulation tick" onClick={onStep}><Icon name="step" size={13} /> Step</button>
-        <button className="btn btn-sm mono" title="Cycle simulation speed (0.5× / 1× / 2×)" aria-label={'Simulation speed ' + simSpeed + '× — activate to cycle 0.5×, 1×, 2×'} onClick={onCycleSpeed}>{simSpeed}×</button>
-        <span className={'stb-clock' + (runningUi ? ' live' : '')}><span ref={clockRef}>{(simMs / 1000).toFixed(1)} s</span><span className="clock-short" ref={clockShortRef}> · SHORT</span></span>
-        <button type="button" className="btn btn-sm btn-ic-only" title="Reset timer" aria-label="Reset timer" onClick={onResetTimer}><Icon name="reset" size={13} /></button>
-        <div className="stb-sep" aria-hidden="true" />
-        <div className="segmented stb-tools" role="group" aria-label="Canvas tool">
-          <button type="button" className={toolMode === 'select' ? 'active' : ''} aria-pressed={toolMode === 'select'} title="Select & wire (V) — drag empty canvas to pan · Shift+drag to multi-select · wheel pans too" onClick={() => switchTool('select')}><Icon name="pointer" size={13} /> Select</button>
-          <button type="button" className={toolMode === 'pan' ? 'active' : ''} aria-pressed={toolMode === 'pan'} title="Hand / Pan camera (H or Space-drag)" onClick={() => switchTool('pan')}><Icon name="hand" size={13} /> Pan</button>
-          <button type="button" className={toolMode === 'hole' ? 'active' : ''} aria-pressed={toolMode === 'hole'} title="Breadboard hole wiring (B) — click holes to wire jumpers" onClick={() => switchTool(toolMode === 'hole' ? 'select' : 'hole')}><Icon name="holes" size={13} /> Holes</button>
+      <div className="stb-group stb-mid">
+        <div className="stb-transport" role="group" aria-label="Simulation controls">
+          <button type="button" className={'btn btn-sm stb-run ' + (runningUi ? 'btn-pause' : 'btn-green')} aria-pressed={runningUi} title={runningUi ? 'Pause simulation' : 'Run simulation'} onClick={onToggleRun}>
+            <Icon name={runningUi ? 'pause' : 'play'} size={12} /><span>{runningUi ? 'Pause' : 'Run'}</span>
+          </button>
+          {bpPausedUi
+            ? <button type="button" className="btn btn-sm btn-green stb-sketch" onClick={onResumeBp} aria-label="Resume from breakpoint" title="Resume from breakpoint"><Icon name="play" size={12} /><span>Resume</span></button>
+            : sketchRunning
+              ? <button type="button" className="btn btn-sm btn-danger stb-sketch" onClick={onStopSketch} aria-label="Stop sketch" title="Stop sketch"><Icon name="stop" size={12} /><span>Stop</span></button>
+              : <button type="button" className="btn btn-sm btn-soft-green stb-sketch" onClick={onRunSketch} aria-label="Check code and run sketch" title="Check code, then run sketch"><Icon name="play" size={12} /><span>Sketch</span></button>}
+          <button type="button" className="btn btn-sm stb-step" title="Advance one simulation tick" aria-label="Step simulation" onClick={onStep}><Icon name="step" size={13} /><span className="stb-txt">Step</span></button>
+          <button type="button" className="btn btn-sm mono stb-speed" title="Cycle simulation speed (0.5× / 1× / 2×)" aria-label={'Simulation speed ' + simSpeed + '× — activate to cycle 0.5×, 1×, 2×'} onClick={onCycleSpeed}>{simSpeed}×</button>
+          <span className={'stb-clock' + (runningUi ? ' live' : '')} title={runningUi ? 'Simulation running' : 'Simulation paused'}>
+            <i className="stb-dot" aria-hidden="true" />
+            <span ref={clockRef}>{(simMs / 1000).toFixed(1)} s</span>
+            <span className="clock-short" ref={clockShortRef}>SHORT</span>
+          </span>
+          <button type="button" className="btn btn-sm btn-ic-only stb-treset" title="Reset timer" aria-label="Reset timer" onClick={onResetTimer}><Icon name="reset" size={12} /></button>
         </div>
-        <div className="stb-sep" aria-hidden="true" />
-        <button className="btn btn-sm btn-ic-only" disabled={!canUndo} title="Undo (⌘Z)" aria-label="Undo" onClick={onUndo}><Icon name="undo" size={14} /></button>
-        <button className="btn btn-sm btn-ic-only" disabled={!canRedo} title="Redo (⌘⇧Z)" aria-label="Redo" onClick={onRedo}><Icon name="redo" size={14} /></button>
+
+        <div className="segmented stb-tools" role="group" aria-label="Canvas tool">
+          <button type="button" className={toolMode === 'select' ? 'active' : ''} aria-pressed={toolMode === 'select'} aria-label="Select and wire tool (V)" title="Select & wire (V) — drag empty canvas to pan · Shift+drag to multi-select" onClick={() => switchTool('select')}><Icon name="pointer" size={13} /><span className="stb-tool-txt">Select</span></button>
+          <button type="button" className={toolMode === 'pan' ? 'active' : ''} aria-pressed={toolMode === 'pan'} aria-label="Pan camera tool (H)" title="Hand / Pan camera (H or Space-drag)" onClick={() => switchTool('pan')}><Icon name="hand" size={13} /><span className="stb-tool-txt">Pan</span></button>
+          <button type="button" className={toolMode === 'hole' ? 'active' : ''} aria-pressed={toolMode === 'hole'} aria-label="Breadboard hole wiring tool (B)" title="Breadboard hole wiring (B) — click holes to wire jumpers" onClick={() => switchTool(toolMode === 'hole' ? 'select' : 'hole')}><Icon name="holes" size={13} /><span className="stb-tool-txt">Holes</span></button>
+        </div>
+
+        <div className="stb-history" role="group" aria-label="History">
+          <button type="button" className="btn btn-sm btn-ic-only" disabled={!canUndo} title="Undo (⌘Z)" aria-label="Undo" onClick={onUndo}><Icon name="undo" size={13} /></button>
+          <button type="button" className="btn btn-sm btn-ic-only" disabled={!canRedo} title="Redo (⌘⇧Z)" aria-label="Redo" onClick={onRedo}><Icon name="redo" size={13} /></button>
+        </div>
       </div>
 
       <div className="stb-group stb-right">
-        <div className="stb-menu-wrap">
-          <button className="btn btn-sm" aria-expanded={fileMenuOpen} aria-haspopup="menu" onClick={() => setFileMenuOpen((o) => !o)}><Icon name="file" size={13} /> File <Icon name="chevronDown" size={12} /></button>
+        <div className="stb-menu-wrap" ref={menuWrapRef}>
+          <button ref={fileBtnRef} type="button" className={'btn btn-sm stb-file-btn' + (fileMenuOpen ? ' btn-active-soft' : '')} aria-expanded={fileMenuOpen} aria-haspopup="menu" onClick={() => setFileMenuOpen((o) => !o)} onKeyDown={onFileBtnKeyDown}><Icon name="file" size={13} /><span>File</span><Icon name="chevronDown" size={11} /></button>
           {fileMenuOpen && (
-            <div className="studio-file-menu" role="menu">
-              <button role="menuitem" onClick={onNewBlank}><Icon name="plus" size={13} /> New Blank Circuit</button>
+            <div ref={menuRef} className="studio-file-menu" role="menu" onKeyDown={onMenuKeyDown}>
+              <div className="menu-lbl">Project</div>
+              <button type="button" role="menuitem" onClick={onNewBlank}><Icon name="plus" size={13} /> New Blank Circuit</button>
+              <button type="button" role="menuitem" onClick={onOpenProjects}><Icon name="file" size={13} /> Saved Projects…</button>
+              <button type="button" role="menuitem" onClick={onImportJson}><Icon name="upload" size={13} /> Import Circuit JSON…</button>
               <div className="menu-div" />
-              <button role="menuitem" onClick={onExportJson}><Icon name="download" size={13} /> Export Circuit JSON</button>
-              <button role="menuitem" onClick={onImportJson}><Icon name="upload" size={13} /> Import Circuit JSON…</button>
-              <button role="menuitem" onClick={onExportSvg}><Icon name="file" size={13} /> Export SVG Snapshot</button>
-              <button role="menuitem" onClick={onExportSpice}><Icon name="code" size={13} /> Export SPICE Netlist (.cir)</button>
-              <button role="menuitem" onClick={onRunErc}><Icon name="check" size={13} /> Run Electrical Rules Check</button>
-              <button role="menuitem" onClick={onCopyShareLink}><Icon name="share" size={13} /> Copy Share Link</button>
-              <button role="menuitem" onClick={onCopyShareCode}><Icon name="copy" size={13} /> Copy Share Code</button>
-              <button role="menuitem" onClick={onOpenProjects}><Icon name="file" size={13} /> Projects…</button>
-              <button role="menuitem" onClick={onExportBom}><Icon name="layers" size={13} /> Export BOM (CSV)</button>
+              <div className="menu-lbl">Export &amp; Check</div>
+              <button type="button" role="menuitem" onClick={onRunErc}><Icon name="check" size={13} /> Run Electrical Rules Check</button>
+              <button type="button" role="menuitem" onClick={onExportJson}><Icon name="download" size={13} /> Export Circuit JSON</button>
+              <button type="button" role="menuitem" onClick={onExportSvg}><Icon name="file" size={13} /> Export SVG Snapshot</button>
+              <button type="button" role="menuitem" onClick={onExportSpice}><Icon name="code" size={13} /> Export SPICE Netlist (.cir)</button>
+              <button type="button" role="menuitem" onClick={onExportBom}><Icon name="layers" size={13} /> Export BOM (CSV)</button>
               <div className="menu-div" />
-              <button role="menuitem" className="danger" onClick={onClearWires}><Icon name="trash" size={13} /> Clear All Wires</button>
-              <div className="small muted" style={{ padding: '6px 10px 4px' }}>Circuits autosave locally in your browser.</div>
+              <div className="menu-lbl">Share &amp; Display</div>
+              <button type="button" role="menuitem" onClick={onCopyShareLink}><Icon name="share" size={13} /> Copy Share Link</button>
+              <button type="button" role="menuitem" onClick={onCopyShareCode}><Icon name="copy" size={13} /> Copy Share Code</button>
+              {onToggleProjector && (
+                <button type="button" role="menuitem" onClick={onToggleProjector}>
+                  <Icon name="sun" size={13} /> Projector Mode: {projectorMode ? 'On' : 'Off'}
+                </button>
+              )}
+              <div className="menu-div" />
+              <button type="button" role="menuitem" className="danger" onClick={onClearWires}><Icon name="trash" size={13} /> Clear All Wires</button>
+              <div className="menu-foot">Autosaves locally in your browser</div>
             </div>
           )}
         </div>
-        <button className={'btn btn-sm' + (rightOpen ? ' btn-active-soft' : '')} aria-pressed={rightOpen} title="Toggle Workbench Panel" onClick={onToggleRight}>
-          <Icon name="panelRight" size={14} /> Workbench
+        <button type="button" className={'btn btn-sm stb-lbl-btn' + (rightOpen ? ' btn-active-soft' : '')} aria-pressed={rightOpen} aria-label="Workbench panel" title="Toggle Workbench Panel" onClick={onToggleRight}>
+          <Icon name="panelRight" size={14} /><span className="stb-txt">Workbench</span>
         </button>
       </div>
     </header>

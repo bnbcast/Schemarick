@@ -11,6 +11,7 @@ import Home from './app/HomeView.tsx';
 import Explore from './app/ExploreView.tsx';
 import Article from './app/ArticleView.tsx';
 import Projects from './app/ProjectsView.tsx';
+import Profile from './app/ProfileView.tsx';
 import ErrorBoundary from './app/ErrorBoundary.tsx';
 
 const Studio = lazy(loadStudio as any);
@@ -180,7 +181,8 @@ export default function App() {
     { kind: 'nav', id: 'nav-explore', title: 'Explore Component Catalog', sub: `${CATALOG.length.toLocaleString()} parts with pinouts & datasheets`, ic: 'search', col: '#30D158', href: '#/explore' },
     { kind: 'nav', id: 'nav-learn', title: 'Learn Electronics', sub: '12 interactive lessons & quizzes', ic: 'learn', col: '#BF5AF2', href: '#/learn' },
     { kind: 'nav', id: 'nav-projects', title: 'Projects Curriculum', sub: '12 guided circuits mapped into Studio', ic: 'projects', col: '#FF9F0A', href: '#/projects' },
-    { kind: 'nav', id: 'nav-tools', title: 'Electronics Calculators', sub: 'Ohm’s law, LED resistor, 555 timer, RC, ADC', ic: 'calc', col: '#64D2FF', href: '#/tools' }
+    { kind: 'nav', id: 'nav-tools', title: 'Electronics Calculators', sub: 'Ohm’s law, LED resistor, 555 timer, RC, ADC', ic: 'calc', col: '#64D2FF', href: '#/tools' },
+    { kind: 'nav', id: 'nav-profile', title: 'Maker Profile', sub: 'Saved circuits, scope CSV captures, build photos & badges', ic: 'user', col: '#30D158', href: '#/profile' }
   ], []);
 
   const palItems = useMemo(() => {
@@ -247,7 +249,8 @@ export default function App() {
     ['#/studio', 'studio', 'Circuit Studio', ''],
     ['#/learn', 'learn', 'Learn', '12'],
     ['#/projects', 'projects', 'Projects', '12'],
-    ['#/tools', 'calc', 'Calculators', '8']
+    ['#/tools', 'calc', 'Calculators', '8'],
+    ['#/profile', 'user', 'Profile', '']
   ];
   const featured: any[] = ['arduino-uno', 'esp32-devkit', 'dht22', 'ne555', 'oled-ssd1306', 'sg90-servo', 'nodemcu-esp8266'].map((s: string) => bySlug.get(s)).filter(Boolean);
   let view: any;
@@ -258,6 +261,7 @@ export default function App() {
   else if (route.parts[0] === 'learn' || route.parts[0] === 'concepts' || route.parts[0] === 'quiz') view = <Suspense fallback={<div className="view" />}><Learn key={routeKey + ':' + (route.params.seed || '') + ':' + (route.params.concept || '')} parts={route.parts} params={route.params} /></Suspense>;
   else if (route.parts[0] === 'tools') view = <Suspense fallback={<div className="view" />}><Tools onToast={toast} /></Suspense>;
   else if (route.parts[0] === 'projects') view = <Projects />;
+  else if (route.parts[0] === 'profile') view = <Profile onToast={toast} />;
   else view = <div className="view"><h2>Page not found</h2><p className="muted">“{routeKey}” doesn’t exist in the encyclopedia.</p><a className="btn" href={BASE_NOSLASH + '/explore'}>Browse the catalog</a></div>;
 
   const isMac = typeof navigator !== 'undefined' && navigator.platform && navigator.platform.indexOf('Mac') !== -1;

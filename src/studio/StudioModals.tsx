@@ -29,6 +29,9 @@ export interface ProjectsModalProps {
   deleteProject: (pr: SavedProjectSummary) => void;
   copyShareCodeCurrent: () => void;
   importShareCode: () => void;
+  onExportAllZip?: () => void;
+  onImportZipFile?: (file: File) => void;
+  onExportGitText?: () => void;
 }
 
 export function ProjectsModal({
@@ -37,7 +40,7 @@ export function ProjectsModal({
   shareCodeText, setShareCodeText,
   saveNamedProject, renameProject, openProject, duplicateProject,
   exportProject, copyProjectCode, deleteProject,
-  copyShareCodeCurrent, importShareCode
+  copyShareCodeCurrent, importShareCode, onExportAllZip, onImportZipFile, onExportGitText
 }: ProjectsModalProps) {
   return (
     <div className="lib-view-overlay" onClick={onClose}>
@@ -89,6 +92,32 @@ export function ProjectsModal({
             <button type="button" className="btn btn-sm" onClick={() => copyShareCodeCurrent()}>Copy current share code</button>
             <button type="button" className="btn btn-sm btn-primary" onClick={() => importShareCode()}>Load code</button>
           </div>
+          {(onExportAllZip || onImportZipFile || onExportGitText) && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, borderTop: '1px solid var(--stroke)', paddingTop: 10, marginTop: 4 }}
+              onDragOver={(e: any) => { e.preventDefault(); }}
+              onDrop={(e: any) => {
+                e.preventDefault();
+                const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+                if (f && onImportZipFile) onImportZipFile(f);
+              }}>
+              {onExportAllZip && (
+                <button type="button" className="btn btn-sm" onClick={onExportAllZip}>Backup All (.zip)</button>
+              )}
+              {onImportZipFile && (
+                <label className="btn btn-sm" style={{ cursor: 'pointer' }}>
+                  Import Archive (.zip)
+                  <input type="file" accept=".zip" hidden onChange={(e: any) => {
+                    const f = e.target.files && e.target.files[0];
+                    if (f) onImportZipFile(f);
+                    e.target.value = '';
+                  }} />
+                </label>
+              )}
+              {onExportGitText && (
+                <button type="button" className="btn btn-sm" onClick={onExportGitText}>Git Text (.txt)</button>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>

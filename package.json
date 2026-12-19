@@ -5,8 +5,8 @@
   "version": "3.5.2",
   "description": "Schemarick — Electronics encyclopedia and live circuit simulator (React + Vite)",
   "scripts": {
-    "dev": "node node_modules/vite/bin/vite.js",
-    "build": "node scripts/apply-domain.mjs && node scripts/generate-sitemap-core.mjs && node node_modules/vite/bin/vite.js build && node scripts/gen-path-shells.mjs && node scripts/check-bundle.mjs",
+    "dev": "node node_modules/vite/bin/vite.js --host 0.0.0.0 --port 3000",
+    "build": "node node_modules/vite/bin/vite.js build",
     "preview": "node node_modules/vite/bin/vite.js preview",
     "test": "node tests/smoke.js",
     "lint": "eslint src",

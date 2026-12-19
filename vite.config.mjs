@@ -2,11 +2,11 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 export default defineConfig({
-  // GitHub Pages project site subpath is the production default (CM D1); override with VITE_BASE=/ for root deploys.
-  base: process.env.VITE_BASE || '/Schemarick/',
+  // Default to '/' for root deploys (AI Studio); override with VITE_BASE=/Schemarick/ for GitHub Pages subpath.
+  base: process.env.VITE_BASE || '/',
   plugins: [react()],
   // src/core/{logic,data}.js are the tested pure core (UMD); imported as side effects.
-  server: { port: 5173 },
+  server: { host: '0.0.0.0', port: 3000, allowedHosts: true },
   build: {
     chunkSizeWarningLimit: 250,
     rollupOptions: {

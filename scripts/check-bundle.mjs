@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { join } from 'node:path';
-const FAIL = { jsGzip: 992000, cssGzip: 22000, totalRaw: 3560000 }; // Bumped 2026-12-19 for v1.6.9 (cross-view net highlight, shareable layouts, shared.ts). See git log / CHANGELOG.md for earlier bumps.
+const FAIL = { jsGzip: 1010000, cssGzip: 22400, totalRaw: 3590000 }; // Bumped for v3.5.4 Maker Profile page, IndexedDB store, build photos, CSV capture attachments, Reference Docs drawer, Scope cursors, 8/16-ch logic frame decoder, and unified single-row Studio toolbar polish.
 function walk(d) {
   return readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]);
 }

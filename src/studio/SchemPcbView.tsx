@@ -31,6 +31,18 @@ import {
 import type { FabPresetId, LogicFmtLike, PcbMaskColor, PcbSurfaceFinish, PosEntry, RectBox, SchematicTheme } from './schematic.ts';
 import { getSimCoreWasm } from '../wasm/sim-core-loader.ts';
 import { buildZip, downloadBytes } from './zip.ts';
+import {
+  annotateFindings,
+  buildManualTraceSvg,
+  buildMarkerOverlaySvg,
+  buildSilkLogoSvg,
+  buildThermalOverlaySvg,
+  buildCurrentFlowOverlaySvg,
+  checkPcbRectDrc,
+  computeIpc2221Summary
+} from './studio-wiring.ts';
+import type { AnnotatedFinding, ManualTrace, SilkLogo } from './studio-wiring.ts';
+import { componentPowerColor } from './sim-instruments.ts';
 import type { CircuitInstance, CircuitWire, ComponentDef, Netlist } from '../types/schemarick.d.ts';
 
 function layoutKey(mode: string, instances: CircuitInstance[]): string {
@@ -95,15 +107,29 @@ export default function SchemPcbView({
   const [schemFrame, setSchemFrame] = useState(false);
   const [measuring, setMeasuring] = useState(false);
   const [measurePts, setMeasurePts] = useState<Array<[number, number]>>([]);
-  const [openMenu, setOpenMenu] = useState<'layers' | 'board' | 'export' | 'options' | null>(null);
+  const [traceTool, setTraceTool] = useState<'none' | 'top' | 'bottom'>('none');
+  const [traceStart, setTraceStart] = useState<[number, number] | null>(null);
+  const [pcbOrtho, setPcbOrtho] = useState(false);
+  const [showThermal, setShowThermal] = useState(false);
+  const [electronFlow, setElectronFlow] = useState(false);
+  const [silkLogo, setSilkLogo] = useState<SilkLogo | null>(null);
+  const [showMarkers, setShowMarkers] = useState(true);
+  const [ipcTempRise, setIpcTempRise] = useState<number>(10);
+  const [ipcTraceWidth, setIpcTraceWidth] = useState<number>(0.25);
+  const [openMenu, setOpenMenu] = useState<'layers' | 'board' | 'export' | 'options' | 'erc' | null>(null);
   const [undoStack, setUndoStack] = useState<Array<{ mode: 'schematic' | 'pcb'; pos: Record<string, PosEntry> }>>([]);
   const schKey = useMemo(() => layoutKey('schematic', instances), [instances]);
   const pcbKey = useMemo(() => layoutKey('pcb', instances), [instances]);
+  const traceKey = useMemo(() => layoutKey('traces', instances), [instances]);
+  const [manualTraces, setManualTraces] = useState<ManualTrace[]>(() => {
+    try { const raw = localStorage.getItem(layoutKey('traces', instances)); return raw ? JSON.parse(raw) : []; } catch { return []; }
+  });
   const [schPos, setSchPos] = useState<Record<string, PosEntry>>(() => loadLayout(schKey));
   const [pcbPos, setPcbPos] = useState<Record<string, PosEntry>>(() => loadLayout(pcbKey));
   const dragRef = useRef<{ id: string; startX: number; startY: number; origX: number; origY: number } | null>(null);
   const svgWrapRef = useRef<HTMLDivElement | null>(null);
   const barRef = useRef<HTMLDivElement | null>(null);
+  const logoInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!openMenu) return;
@@ -116,6 +142,15 @@ export default function SchemPcbView({
 
   useEffect(() => { setSchPos(loadLayout(schKey)); }, [schKey]);
   useEffect(() => { setPcbPos(loadLayout(pcbKey)); }, [pcbKey]);
+  useEffect(() => {
+    try { const raw = localStorage.getItem(traceKey); setManualTraces(raw ? JSON.parse(raw) : []); } catch { setManualTraces([]); }
+  }, [traceKey]);
+  useEffect(() => {
+    try {
+      if (!manualTraces.length) localStorage.removeItem(traceKey);
+      else localStorage.setItem(traceKey, JSON.stringify(manualTraces));
+    } catch { /* ignore quota */ }
+  }, [traceKey, manualTraces]);
   useEffect(() => { saveLayout(schKey, schPos); if (onLayoutChange) onLayoutChange({ schPos, pcbPos }); }, [schKey, schPos, pcbPos, onLayoutChange]);
   useEffect(() => { saveLayout(pcbKey, pcbPos); if (onLayoutChange) onLayoutChange({ schPos, pcbPos }); }, [pcbKey, pcbPos, schPos, onLayoutChange]);
 
@@ -133,9 +168,15 @@ export default function SchemPcbView({
 
   const powerMa = useMemo(() => estimatePowerMa(instances, bySlug), [instances, bySlug]);
 
-  const erc = useMemo(() => {
-    const base = runErc(instances, wires, nets, bySlug);
+  const ipc = useMemo(
+    () => computeIpc2221Summary(powerMa, copperOz, ipcTempRise, ipcTraceWidth),
+    [powerMa, copperOz, ipcTempRise, ipcTraceWidth]
+  );
+
+  const findings: AnnotatedFinding[] = useMemo(() => {
+    const ercBase = annotateFindings(runErc(instances, wires, nets, bySlug), instances, nets, rects);
     if (viewMode === 'pcb' && rects && rects.length > 1) {
+      const jsDrc = checkPcbRectDrc(rects, 6, MM_PER_PX);
       const wasm = getSimCoreWasm();
       if (wasm && typeof wasm.check_drc_wasm === 'function') {
         try {
@@ -147,16 +188,47 @@ export default function SchemPcbView({
             flat[i * 4 + 3] = Math.round(r.h);
           });
           const drc = JSON.parse((wasm.check_drc_wasm as any)(flat, 4));
-          if (Array.isArray(drc)) base.push(...drc);
+          if (Array.isArray(drc)) {
+            drc.forEach((d: any) => {
+              ercBase.push({ kind: d.kind || 'warn', source: 'drc', message: String(d.message || d), rule: 'wasm-drc' });
+            });
+          }
         } catch {
-          /* keep JS ERC findings */
+          ercBase.push(...jsDrc);
         }
+      } else {
+        ercBase.push(...jsDrc);
       }
     }
-    return base;
+    return ercBase;
   }, [viewMode, instances, wires, nets, bySlug, rects]);
 
-  const ercErrs = erc.filter((f) => f.kind === 'error').length;
+  const displaySvgMarkup = useMemo(() => {
+    const extras: string[] = [];
+    if (viewMode === 'pcb') {
+      const mTraces = buildManualTraceSvg(manualTraces, showTop, showBottom);
+      if (mTraces) extras.push(mTraces);
+      const logoSvg = buildSilkLogoSvg(silkLogo, showSilk);
+      if (logoSvg) extras.push(logoSvg);
+      if (showThermal) {
+        const thermalSvg = buildThermalOverlaySvg(rects, instances, componentPowerColor);
+        if (thermalSvg) extras.push(thermalSvg);
+      }
+    } else if (viewMode === 'schematic') {
+      const flowSvg = buildCurrentFlowOverlaySvg(svgMarkup, electronFlow);
+      if (flowSvg) extras.push(flowSvg);
+    }
+    if (showMarkers) {
+      const overlay = buildMarkerOverlaySvg(findings);
+      if (overlay) extras.push(overlay);
+    }
+    if (!extras.length) return svgMarkup;
+    return svgMarkup.replace(/<\/svg>\s*$/, extras.join('') + '</svg>');
+  }, [svgMarkup, viewMode, manualTraces, showTop, showBottom, silkLogo, showSilk, showThermal, electronFlow, rects, instances, findings, showMarkers]);
+
+  const ercErrs = findings.filter((f) => f.kind === 'error').length;
+  const ercWarns = findings.filter((f) => f.kind === 'warn').length;
+  const ercInfos = findings.filter((f) => f.kind === 'info').length;
   const wasmReady = !!getSimCoreWasm();
 
   const clientToSvg = (clientX: number, clientY: number): [number, number] => {
@@ -170,6 +242,29 @@ export default function SchemPcbView({
   };
 
   const onPointerDown = (e: any) => {
+    if (viewMode === 'pcb' && traceTool !== 'none') {
+      const pt = clientToSvg(e.clientX, e.clientY);
+      const sx = Math.round(pt[0] / snapGrid) * snapGrid;
+      const sy = Math.round(pt[1] / snapGrid) * snapGrid;
+      if (!traceStart) {
+        setTraceStart([sx, sy]);
+        onToast(`${traceTool === 'top' ? 'F.Cu' : 'B.Cu'} trace start set — click end point.`);
+      } else {
+        const t: ManualTrace = {
+          id: 'mt_' + Date.now().toString(36),
+          layer: traceTool,
+          widthMm: ipcTraceWidth,
+          x1: traceStart[0],
+          y1: traceStart[1],
+          x2: sx,
+          y2: sy
+        };
+        setManualTraces((prev) => [...prev, t]);
+        setTraceStart(null);
+        onToast(`Added ${traceTool === 'top' ? 'F.Cu' : 'B.Cu'} trace (${ipcTraceWidth.toFixed(2)} mm).`);
+      }
+      return;
+    }
     if (viewMode === 'pcb' && measuring) {
       const pt = clientToSvg(e.clientX, e.clientY);
       setMeasurePts((prev) => {
@@ -267,7 +362,7 @@ export default function SchemPcbView({
   const powerCol = powerMa > 500 ? '#ff5f56' : powerMa > 350 ? '#ff9f0a' : '#64d2ff';
   const boardStyle = (viewMode === 'pcb' && pcb3d)
     ? {
-        transform: `perspective(1200px) rotateX(44deg) rotateZ(-12deg) scale(${viewZoom * 0.9})${pcbFlip ? ' scaleX(-1)' : ''}`,
+        transform: `${pcbOrtho ? '' : 'perspective(1200px) '}rotateX(44deg) rotateZ(-12deg) scale(${viewZoom * 0.9})${pcbFlip ? ' scaleX(-1)' : ''}`,
         transformOrigin: 'center center',
         borderRadius: 15,
         overflow: 'hidden',
@@ -386,22 +481,61 @@ export default function SchemPcbView({
     <div role="region" aria-label={viewMode === 'schematic' ? 'Schematic view' : 'PCB preview'}
       style={{ position: 'absolute', inset: 0, zIndex: 25, background: '#0b0f14', display: 'flex', flexDirection: 'column' }}>
       <div ref={barRef} style={{
-        display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', minHeight: 42,
+        display: 'flex', alignItems: 'center', flexWrap: 'nowrap', gap: 4, padding: '6px 8px', minHeight: 42,
         borderBottom: '1px solid rgba(255,255,255,.08)', background: 'rgba(13,17,24,.96)',
-        fontSize: 12, position: 'relative', zIndex: 30
+        fontSize: 11.5, position: 'relative', zIndex: 30, overflow: 'visible'
       }}>
         <b style={{ whiteSpace: 'nowrap' }}>{viewMode === 'schematic' ? 'Schematic' : 'PCB'}</b>
-        <span className="muted mono" style={{ fontSize: 11, whiteSpace: 'nowrap' }}>
-          {instances.length}p · {wires.length}t
-        </span>
+        {!(viewMode === 'pcb' && (pcb3d || traceTool !== 'none')) && (
+          <span className="muted mono" style={{ fontSize: 11, whiteSpace: 'nowrap' }}>
+            {instances.length}p · {wires.length}t
+          </span>
+        )}
         <span className="mono" title={`Estimated active current draw vs 500 mA USB limit · ${wasmReady ? 'Rust/WASM solver' : 'JS solver'}`}
           style={{ fontSize: 10.5, padding: '2px 6px', borderRadius: 6, background: 'rgba(148,163,184,.1)', color: powerCol, whiteSpace: 'nowrap' }}>
           ~{powerMa} mA
         </span>
-        <span className="mono" title={wasmReady ? 'Rust/WASM sim-core active' : 'Pure-JS fallback solver active'}
-          style={{ fontSize: 10, padding: '1px 5px', borderRadius: 5, background: wasmReady ? 'rgba(48,209,88,.14)' : 'rgba(148,163,184,.12)', color: wasmReady ? '#30d158' : '#9aa3b2', whiteSpace: 'nowrap' }}>
-          {wasmReady ? 'WASM' : 'JS'}
-        </span>
+        {viewMode === 'pcb' && (
+          <button
+            type="button"
+            className="mono"
+            onClick={() => setOpenMenu((m) => (m === 'board' ? null : 'board'))}
+            title={`IPC-2221 (${copperOz} oz, ΔT ${ipcTempRise}°C): theoretical min ${ipc.minWidthMm.toFixed(3)} mm · rec ${ipc.recommendedWidthMm.toFixed(2)} mm · ${ipc.traceWidthMm.toFixed(2)} mm trace carries ${ipc.traceCapacityA.toFixed(2)} A`}
+            style={{
+              fontSize: 10.5,
+              padding: '2px 6px',
+              borderRadius: 6,
+              border: 'none',
+              cursor: 'pointer',
+              whiteSpace: 'nowrap',
+              flexShrink: 0,
+              background: ipc.status === 'under' ? 'rgba(255,95,86,.18)' : ipc.status === 'tight' ? 'rgba(255,159,10,.16)' : 'rgba(48,209,88,.14)',
+              color: ipc.status === 'under' ? '#ff5f56' : ipc.status === 'tight' ? '#ff9f0a' : '#30d158'
+            }}
+          >
+            ≥{ipc.recommendedWidthMm.toFixed(2)}mm
+          </button>
+        )}
+        {!(viewMode === 'pcb' && (pcb3d || traceTool !== 'none')) && (
+          <span className="mono" title={wasmReady ? 'Rust/WASM sim-core active' : 'Pure-JS fallback solver active'}
+            style={{ fontSize: 10, padding: '1px 5px', borderRadius: 5, background: wasmReady ? 'rgba(48,209,88,.14)' : 'rgba(148,163,184,.12)', color: wasmReady ? '#30d158' : '#9aa3b2', whiteSpace: 'nowrap', flexShrink: 0 }}>
+            {wasmReady ? 'WASM' : 'JS'}
+          </span>
+        )}
+        {viewMode === 'schematic' && (
+          <button type="button" className="mono" onClick={() => setElectronFlow((v) => !v)}
+            title="Toggle conventional current (+→−) vs electron flow (−→+)"
+            style={{ fontSize: 10, padding: '1px 6px', borderRadius: 5, border: 'none', cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0, background: electronFlow ? 'rgba(191,90,242,.2)' : 'rgba(148,163,184,.12)', color: electronFlow ? '#bf5af2' : '#9aa3b2' }}>
+            {electronFlow ? 'e⁻ −→+' : 'I +→−'}
+          </button>
+        )}
+        {viewMode === 'pcb' && traceTool !== 'none' && (
+          <button type="button" className="mono" onClick={() => { setTraceTool('none'); setTraceStart(null); }}
+            title="Click to exit manual trace drawing"
+            style={{ fontSize: 10, padding: '1px 5px', borderRadius: 5, border: 'none', cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0, background: traceTool === 'top' ? 'rgba(249,115,22,.22)' : 'rgba(56,189,248,.22)', color: traceTool === 'top' ? '#fb923c' : '#7dd3fc' }}>
+            {traceTool === 'top' ? 'F.Cu' : 'B.Cu'} {traceStart ? 'end' : 'pt'} ×
+          </button>
+        )}
         {viewMode === 'pcb' && measuring && (
           <span className="mono" style={{ fontSize: 11, padding: '2px 7px', borderRadius: 6, background: 'rgba(255,214,10,.16)', color: '#ffd60a', whiteSpace: 'nowrap' }}>
             {measureText}
@@ -414,17 +548,18 @@ export default function SchemPcbView({
           </button>
         )}
 
-        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 5 }}>
-          <button type="button" className="btn btn-sm" onClick={() => setViewZoom((z) => Math.max(0.5, Math.round((z - 0.25) * 100) / 100))} title="Zoom out (−)">−</button>
-          <button type="button" className="btn btn-sm mono" onClick={() => setViewZoom(1)} title="Reset zoom (0)" style={{ minWidth: 46 }}>{Math.round(viewZoom * 100)}%</button>
-          <button type="button" className="btn btn-sm" onClick={() => setViewZoom((z) => Math.min(2.5, Math.round((z + 0.25) * 100) / 100))} title="Zoom in (+)">+</button>
-          <button type="button" className="btn btn-sm" disabled={!undoStack.length} onClick={undoLayout} title="Undo last layout move (Ctrl+Z)">Undo</button>
+        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+          <button type="button" className="btn btn-sm" style={{ whiteSpace: 'nowrap', padding: '4px 7px' }} onClick={() => setViewZoom((z) => Math.max(0.5, Math.round((z - 0.25) * 100) / 100))} title="Zoom out (−)">−</button>
+          <button type="button" className="btn btn-sm mono" onClick={() => setViewZoom(1)} title="Reset zoom (0)" style={{ minWidth: 44, whiteSpace: 'nowrap', padding: '4px 6px' }}>{Math.round(viewZoom * 100)}%</button>
+          <button type="button" className="btn btn-sm" style={{ whiteSpace: 'nowrap', padding: '4px 7px' }} onClick={() => setViewZoom((z) => Math.min(2.5, Math.round((z + 0.25) * 100) / 100))} title="Zoom in (+)">+</button>
+          <button type="button" className="btn btn-sm" style={{ whiteSpace: 'nowrap', padding: '4px 6px' }} disabled={!undoStack.length} onClick={undoLayout} title="Undo last layout move (Ctrl+Z)" aria-label="Undo">{viewMode === 'pcb' ? '↺' : 'Undo'}</button>
 
           <span style={dividerStyle} />
 
           {viewMode === 'schematic' && (
             <div style={{ position: 'relative' }}>
               <button type="button" className={'btn btn-sm' + (openMenu === 'options' ? ' btn-active-soft' : '')}
+                style={{ whiteSpace: 'nowrap', padding: '4px 8px' }}
                 aria-expanded={openMenu === 'options'} onClick={() => setOpenMenu((m) => (m === 'options' ? null : 'options'))}>
                 View ▾
               </button>
@@ -440,6 +575,9 @@ export default function SchemPcbView({
                   </select>
                   <button type="button" style={menuItemStyle} onClick={() => setSchemFrame((v) => !v)}>
                     <span>Border Frame</span><span className="mono muted">{schemFrame ? 'On' : 'Off'}</span>
+                  </button>
+                  <button type="button" style={menuItemStyle} onClick={() => setElectronFlow((v) => !v)}>
+                    <span>Current Flow</span><span className="mono muted">{electronFlow ? 'e⁻ (−→+)' : 'Conv (+→−)'}</span>
                   </button>
                   <div style={menuHdrStyle}>Layout</div>
                   <button type="button" style={menuItemStyle} onClick={() => setSnapGrid((g) => (g === 4 ? 10 : g === 10 ? 20 : 4))}>
@@ -457,6 +595,7 @@ export default function SchemPcbView({
             <>
               <div style={{ position: 'relative' }}>
                 <button type="button" className={'btn btn-sm' + (openMenu === 'layers' ? ' btn-active-soft' : '')}
+                  style={{ whiteSpace: 'nowrap', padding: '4px 8px' }}
                   aria-expanded={openMenu === 'layers'} onClick={() => setOpenMenu((m) => (m === 'layers' ? null : 'layers'))}>
                   Layers ▾
                 </button>
@@ -475,6 +614,21 @@ export default function SchemPcbView({
                     <button type="button" style={menuItemStyle} onClick={() => setShowRatsnest((v) => !v)}>
                       <span>Ratsnest</span><span className="mono muted">{showRatsnest ? 'On' : 'Off'}</span>
                     </button>
+                    <button type="button" style={menuItemStyle} onClick={() => setShowThermal((v) => !v)}>
+                      <span>Thermal Map</span><span className="mono muted">{showThermal ? 'On' : 'Off'}</span>
+                    </button>
+                    <div style={menuHdrStyle}>Manual Traces</div>
+                    <button type="button" style={menuItemStyle} onClick={() => { setTraceTool((t) => (t === 'top' ? 'none' : 'top')); setTraceStart(null); setOpenMenu(null); }}>
+                      <span>Draw F.Cu (Top)</span><span className="mono muted">{traceTool === 'top' ? 'On' : 'Off'}</span>
+                    </button>
+                    <button type="button" style={menuItemStyle} onClick={() => { setTraceTool((t) => (t === 'bottom' ? 'none' : 'bottom')); setTraceStart(null); setOpenMenu(null); }}>
+                      <span>Draw B.Cu (Bot)</span><span className="mono muted">{traceTool === 'bottom' ? 'On' : 'Off'}</span>
+                    </button>
+                    {manualTraces.length > 0 && (
+                      <button type="button" style={menuItemStyle} onClick={() => { setManualTraces([]); setTraceStart(null); onToast('Manual traces cleared.'); }}>
+                        <span>Clear Traces ({manualTraces.length})</span><span className="mono muted">×</span>
+                      </button>
+                    )}
                     <div style={menuHdrStyle}>Tools</div>
                     <button type="button" style={menuItemStyle} onClick={() => { setMeasuring((v) => !v); setMeasurePts([]); setOpenMenu(null); }}>
                       <span>Measure (mm)</span><span className="mono muted">{measuring ? 'On' : 'Off'}</span>
@@ -484,6 +638,9 @@ export default function SchemPcbView({
                     </button>
                     <button type="button" style={menuItemStyle} onClick={() => setPcb3d((v) => !v)}>
                       <span>3D Preview</span><span className="mono muted">{pcb3d ? 'On' : 'Off'}</span>
+                    </button>
+                    <button type="button" style={menuItemStyle} onClick={() => setPcbOrtho((v) => !v)}>
+                      <span>3D Projection</span><span className="mono muted">{pcbOrtho ? 'Ortho' : 'Persp'}</span>
                     </button>
                     <button type="button" style={menuItemStyle} onClick={() => setSnapGrid((g) => (g === 4 ? 10 : g === 10 ? 20 : 4))}>
                       <span>Snap Grid</span><span className="mono muted">{snapGrid}px</span>
@@ -497,6 +654,7 @@ export default function SchemPcbView({
 
               <div style={{ position: 'relative' }}>
                 <button type="button" className={'btn btn-sm' + (openMenu === 'board' ? ' btn-active-soft' : '')}
+                  style={{ whiteSpace: 'nowrap', padding: '4px 8px' }}
                   aria-expanded={openMenu === 'board'} onClick={() => setOpenMenu((m) => (m === 'board' ? null : 'board'))}>
                   Board ▾
                 </button>
@@ -557,24 +715,109 @@ export default function SchemPcbView({
                         <option value="aisler">AISLER</option>
                       </select>
                     </label>
+                    <div style={{ height: 1, background: 'rgba(255,255,255,.08)', margin: '2px 0' }} />
+                    <div style={menuHdrStyle}>IPC-2221 Trace Width</div>
+                    <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: '#cbd5e1', padding: '0 4px' }}>
+                      <span>Temp Rise</span>
+                      <select aria-label="IPC-2221 temperature rise" className="btn btn-sm" value={ipcTempRise} onChange={(e: any) => setIpcTempRise(parseFloat(e.target.value))} style={{ width: 108, padding: '2px 4px' }}>
+                        <option value="10">10 °C</option>
+                        <option value="20">20 °C</option>
+                        <option value="30">30 °C</option>
+                      </select>
+                    </label>
+                    <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: '#cbd5e1', padding: '0 4px' }}>
+                      <span>Trace (mm)</span>
+                      <input aria-label="Trace width in millimeters" className="btn btn-sm mono" type="number" min="0.1" max="5" step="0.05" value={ipcTraceWidth}
+                        onChange={(e: any) => { const v = parseFloat(e.target.value); if (Number.isFinite(v) && v >= 0.1) setIpcTraceWidth(v); }}
+                        style={{ width: 108, padding: '2px 6px', textAlign: 'right' }} />
+                    </label>
+                    <div className="mono" style={{ fontSize: 10.5, lineHeight: 1.45, padding: '6px 8px', borderRadius: 6, background: 'rgba(148,163,184,.08)', color: '#cbd5e1' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Load</span><span>{ipc.currentA.toFixed(2)} A</span></div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>IPC min</span><span>{ipc.minWidthMm.toFixed(3)} mm</span></div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Rec. (+20%)</span><span>{ipc.recommendedWidthMm.toFixed(2)} mm</span></div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', color: ipc.status === 'under' ? '#ff5f56' : ipc.status === 'tight' ? '#ff9f0a' : '#30d158' }}>
+                        <span>Capacity</span><span>{ipc.traceCapacityA.toFixed(2)} A</span>
+                      </div>
+                    </div>
+                    <div style={{ height: 1, background: 'rgba(255,255,255,.08)', margin: '2px 0' }} />
+                    <div style={menuHdrStyle}>Silkscreen Logo</div>
+                    <button type="button" style={menuItemStyle} onClick={() => logoInputRef.current && logoInputRef.current.click()}>
+                      <span>Import PNG/SVG Logo</span><span className="mono muted">{silkLogo ? 'Replace' : 'Add'}</span>
+                    </button>
+                    {silkLogo && (
+                      <button type="button" style={menuItemStyle} onClick={() => { setSilkLogo(null); onToast('Silkscreen logo removed.'); }}>
+                        <span>Remove Logo</span><span className="mono muted">×</span>
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
 
-              <button type="button" className={'btn btn-sm' + (pcb3d ? ' btn-active-soft' : '')} aria-pressed={pcb3d} onClick={() => setPcb3d((v) => !v)} title="Toggle isometric 3D board preview">3D</button>
+              <button type="button" className={'btn btn-sm' + (pcb3d ? ' btn-active-soft' : '')} style={{ whiteSpace: 'nowrap', padding: '4px 8px' }} aria-pressed={pcb3d} onClick={() => setPcb3d((v) => !v)} title="Toggle isometric 3D board preview">3D</button>
+              {pcb3d && (
+                <button type="button" className="btn btn-sm mono" style={{ whiteSpace: 'nowrap', padding: '4px 6px', fontSize: 10.5 }} onClick={() => setPcbOrtho((v) => !v)} title="Toggle perspective vs orthographic 3D projection">
+                  {pcbOrtho ? 'Ortho' : 'Persp'}
+                </button>
+              )}
             </>
           )}
 
           <span style={dividerStyle} />
 
-          <button type="button" className={'btn btn-sm' + (ercErrs ? ' btn-danger' : '')}
-            title="Show ERC/DRC check summary"
-            onClick={() => onToast(erc.length ? `ERC/DRC (${erc.length}): ${erc[0].message}` : 'ERC/DRC passed — 0 issues found.')}>
-            ERC: {erc.length ? erc.length : 'OK'}
-          </button>
+          <div style={{ position: 'relative' }}>
+            <button type="button" className={'btn btn-sm' + (ercErrs ? ' btn-danger' : (openMenu === 'erc' ? ' btn-active-soft' : ''))}
+              style={{ whiteSpace: 'nowrap', padding: '4px 8px' }}
+              aria-expanded={openMenu === 'erc'}
+              title="Open ERC/DRC findings and marker controls"
+              onClick={() => setOpenMenu((m) => (m === 'erc' ? null : 'erc'))}>
+              {viewMode === 'pcb' ? 'DRC' : 'ERC'}: {findings.length ? findings.length : 'OK'} ▾
+            </button>
+            {openMenu === 'erc' && (
+              <div role="dialog" aria-label="ERC and DRC findings" style={{ ...menuStyle, minWidth: 288, maxWidth: 340, maxHeight: 320, overflowY: 'auto' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '2px 4px 4px' }}>
+                  <span style={{ ...menuHdrStyle, padding: 0 }}>
+                    {ercErrs} err · {ercWarns} warn · {ercInfos} info
+                  </span>
+                  <button type="button" className="btn btn-sm" onClick={() => setShowMarkers((v) => !v)} style={{ padding: '2px 7px', fontSize: 10.5 }}>
+                    Markers: {showMarkers ? 'On' : 'Off'}
+                  </button>
+                </div>
+                {!findings.length ? (
+                  <div style={{ fontSize: 12, color: '#30d158', padding: '10px 8px', background: 'rgba(48,209,88,.08)', borderRadius: 6 }}>
+                    All ERC/DRC checks passed — 0 issues found.
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    {findings.map((f, i) => {
+                      const col = f.kind === 'error' ? '#ff5f56' : f.kind === 'warn' ? '#ff9f0a' : '#64d2ff';
+                      return (
+                        <div key={i} style={{ display: 'flex', gap: 7, alignItems: 'flex-start', padding: '6px 8px', borderRadius: 6, background: 'rgba(255,255,255,.04)', fontSize: 11.5, lineHeight: 1.35 }}>
+                          <span style={{ width: 7, height: 7, borderRadius: '50%', background: col, marginTop: 4, flexShrink: 0 }} />
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 2 }}>
+                              <span className="mono" style={{ fontSize: 9.5, textTransform: 'uppercase', color: col, fontWeight: 700 }}>{f.source}</span>
+                              {f.rule && <span className="muted mono" style={{ fontSize: 9.5 }}>{f.rule}</span>}
+                            </div>
+                            <div style={{ color: '#e2e8f0' }}>{f.message}</div>
+                          </div>
+                          {f.net != null && setActiveNet && (
+                            <button type="button" className="btn btn-sm mono" onClick={() => { setActiveNet(f.net as number); setOpenMenu(null); }}
+                              style={{ padding: '1px 5px', fontSize: 10, flexShrink: 0 }}>
+                              N{f.net}
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
 
           <div style={{ position: 'relative' }}>
             <button type="button" className={'btn btn-sm btn-primary'}
+              style={{ whiteSpace: 'nowrap', padding: '4px 9px' }}
               aria-expanded={openMenu === 'export'} onClick={() => setOpenMenu((m) => (m === 'export' ? null : 'export'))}>
               Export ▾
             </button>
@@ -633,16 +876,36 @@ export default function SchemPcbView({
           </div>
         </div>
       </div>
+      <input
+        ref={logoInputRef}
+        type="file"
+        accept=".png,.svg,.jpg,.jpeg,.webp"
+        hidden
+        onChange={(e: any) => {
+          const f = e.target.files && e.target.files[0];
+          if (!f) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            if (typeof reader.result === 'string') {
+              setSilkLogo({ dataUrl: reader.result, x: 24, y: 24, size: 42 });
+              setShowSilk(true);
+              onToast(`Imported silkscreen logo: ${f.name}`);
+            }
+          };
+          reader.readAsDataURL(f);
+          e.target.value = '';
+        }}
+      />
       <div
         ref={svgWrapRef}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
-        title={measuring ? 'Click two points to measure mm distance' : (viewMode === 'pcb' && pcb3d ? 'Exit 3D mode to drag components' : 'Drag any component to rearrange (auto-saved)')}
-        style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: 12, display: (viewMode === 'pcb' && pcb3d) ? 'grid' : 'block', placeItems: 'center', cursor: measuring ? 'crosshair' : ((viewMode === 'pcb' && pcb3d) ? 'default' : 'grab') }}
+        title={traceTool !== 'none' ? `Click start & end to draw ${traceTool === 'top' ? 'F.Cu' : 'B.Cu'} trace` : (measuring ? 'Click two points to measure mm distance' : (viewMode === 'pcb' && pcb3d ? 'Exit 3D mode to drag components' : 'Drag any component to rearrange (auto-saved)'))}
+        style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: 12, display: (viewMode === 'pcb' && pcb3d) ? 'grid' : 'block', placeItems: 'center', cursor: (measuring || traceTool !== 'none') ? 'crosshair' : ((viewMode === 'pcb' && pcb3d) ? 'default' : 'grab') }}
       >
-        <div style={boardStyle} dangerouslySetInnerHTML={{ __html: svgMarkup }} />
+        <div style={boardStyle} dangerouslySetInnerHTML={{ __html: displaySvgMarkup }} />
       </div>
     </div>
   );

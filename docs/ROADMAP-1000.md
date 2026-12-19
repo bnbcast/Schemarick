@@ -129,8 +129,8 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0112.** Top-side and bottom-side component placement (flip to back)
 - [x] **0113.** Bottom silkscreen mirror view toggle
 - [x] **0114.** Real-time pad clearance rings around pins
-- [ ] **0115.** Manual trace drawing on Top Copper (F.Cu)
-- [ ] **0116.** Manual trace drawing on Bottom Copper (B.Cu)
+- [x] **0115.** Manual trace drawing on Top Copper (F.Cu)
+- [x] **0116.** Manual trace drawing on Bottom Copper (B.Cu)
 - [x] **0117.** 4-layer and 6-layer inner plane support (In1.Cu, In2.Cu)
 - [x] **0118.** Via placement tool (through-hole, blind, buried)
 - [x] **0119.** Via stitching along ground planes and board edges
@@ -147,10 +147,10 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0130.** Solid vs hatched copper pour patterns
 - [x] **0131.** Copper pour keep-out zone tool (antennas, high voltage)
 - [x] **0132.** Silkscreen keep-out / clipping over solder pads
-- [ ] **0133.** Custom logo/PNG/SVG graphic importer to silkscreen layer
+- [x] **0133.** Custom logo/PNG/SVG graphic importer to silkscreen layer
 - [x] **0134.** Auto-position silkscreen refdes outside pads
 - [x] **0135.** Silkscreen font size, stroke weight, and orientation editor
-- [ ] **0136.** Real-time Design Rules Check (DRC) during dragging
+- [x] **0136.** Real-time Design Rules Check (DRC) during dragging
 - [x] **0137.** DRC: trace-to-trace clearance violation markers
 - [x] **0138.** DRC: trace-to-pad and pad-to-pad clearance checks
 - [x] **0139.** DRC: copper-to-board-edge clearance check
@@ -285,19 +285,19 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0259.** Monte Carlo tolerance analysis (1% vs 5% component spread)
 - [x] **0260.** Temperature sweep analysis (-40°C to +125°C)
 - [x] **0261.** FFT spectrum analyzer view in oscilloscope
-- [ ] **0262.** Multi-channel 4-trace oscilloscope with trigger & cursors
+- [x] **0262.** Multi-channel 4-trace oscilloscope with trigger & cursors
 - [x] **0263.** Trigger modes (Auto, Normal, Single, Rising/Falling edge)
 - [x] **0264.** Time/div and Volts/div knobs on oscilloscope
 - [x] **0265.** Math channels (CH1 − CH2, CH1 × CH2 power)
 - [x] **0266.** XY Lissajous curve plotting mode
-- [ ] **0267.** Interactive 8/16-channel logic analyzer with protocol decoders
+- [x] **0267.** Interactive 8/16-channel logic analyzer with protocol decoders
 - [x] **0268.** Live I2C packet decoder (START/ADDR/ACK/DATA/STOP)
 - [x] **0269.** Live SPI frame decoder (MOSI/MISO/CLK/CS)
 - [x] **0270.** Live UART/Serial baud & framing decoder
 - [x] **0271.** Live OneWire / DHT timing decoder
 - [x] **0272.** Live PWM frequency & duty-cycle readout badge
 - [x] **0273.** Live current-flow animated dots along wires (speed = mA)
-- [ ] **0274.** Electron flow vs conventional current direction toggle
+- [x] **0274.** Electron flow vs conventional current direction toggle
 - [x] **0275.** Per-component real-time power dissipation heatmap
 - [x] **0276.** Thermal smoke / scorch warning when wattage exceeded
 - [x] **0277.** Live fuse blow & resettable PTC trip simulation
@@ -361,7 +361,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0332.** 3D tilt/orientation cube widget for MPU6050/BNO055
 - [ ] **0333.** Microphone live browser audio input feeding analog/I2S
 - [x] **0334.** Camera OV2640 sample scene selector
-- [ ] **0335.** Speaker/buzzer real Web Audio API tone output
+- [x] **0335.** Speaker/buzzer real Web Audio API tone output
 - [x] **0336.** Vibration motor haptic visual buzz indicator
 - [x] **0337.** Solenoid linear plunger slide animation
 - [x] **0338.** Peltier TEC hot/cold color gradient visualization
@@ -406,7 +406,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0374.** Silkscreen legibility check at angled viewing distances
 - [ ] **0375.** Dynamic shadow casting from tall parts
 - [x] **0376.** Keyboard camera presets (1=top, 2=bottom, 3=front, 4=iso)
-- [ ] **0377.** Orthographic vs perspective 3D camera toggle
+- [x] **0377.** Orthographic vs perspective 3D camera toggle
 - [x] **0378.** Toggle 3D parts visibility (bare PCB inspection mode)
 - [x] **0379.** Toggle translucent soldermask (X-ray copper view)
 - [x] **0380.** Animate component placement drop-in assembly sequence
@@ -435,7 +435,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 
 - [ ] **0401.** Real-time multiplayer circuit editing (CRDT / WebSocket)
 - [ ] **0402.** Live cursors & presence avatars for collaborators
-- [ ] **0403.** Git-native text-based project format (clean line diffs)
+- [x] **0403.** Git-native text-based project format (clean line diffs)
 - [x] **0404.** Visual diff viewer comparing two circuit revisions
 - [x] **0405.** Built-in commit history & named snapshots timeline
 - [x] **0406.** Branching & merging circuits for experimental designs
@@ -446,19 +446,19 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0411.** Automated testbench grader (verify LED blinks at 2 Hz)
 - [ ] **0412.** Student submission gallery & progress tracker
 - [x] **0413.** Project README & Markdown lab notes tab
-- [ ] **0414.** Attach reference photos of real physical builds
-- [ ] **0415.** Attach oscilloscope CSV captures to project
+- [x] **0414.** Attach reference photos of real physical builds
+- [x] **0415.** Attach oscilloscope CSV captures to project
 - [x] **0416.** Project tags, license selector, and author attribution
 - [ ] **0417.** Auto-backup to local folder (File System Access API)
 - [ ] **0418.** Google Drive / Dropbox / GitHub repo two-way sync
-- [ ] **0419.** Drag-and-drop project archive `.zip` import
-- [ ] **0420.** Offline-first IndexedDB storage for large multi-file projects
+- [x] **0419.** Drag-and-drop project archive `.zip` import
+- [x] **0420.** Offline-first IndexedDB storage for large multi-file projects
 - [x] **0421.** Storage quota monitor & one-click cache cleanup
 - [x] **0422.** Recover unsaved crash-recovery snapshots automatically
 - [x] **0423.** Project templates gallery (robotics, IoT, audio, analog)
 - [x] **0424.** Tag & filter saved projects list in Studio
-- [ ] **0425.** Batch export all saved projects as a single backup ZIP
-- [ ] **0426.** Public user profile page showcasing published circuits
+- [x] **0425.** Batch export all saved projects as a single backup ZIP
+- [x] **0426.** Public user profile page showcasing published circuits
 - [x] **0427.** Star/bookmark favorite community circuits
 - [x] **0428.** Embed circuit widget inside Notion / Obsidian / GitHub
 - [x] **0429.** Changelog generator between saved project versions
@@ -514,7 +514,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0476.** Daily circuit challenge with leaderboard
 - [x] **0477.** Achievement badges for completing tracks & debugging labs
 - [x] **0478.** Printable pocket pinout cheat-sheet cards (PDF)
-- [ ] **0479.** Classroom projector high-visibility dark/light mode
+- [x] **0479.** Classroom projector high-visibility dark/light mode
 - [x] **0480.** Interactive glossary tooltips on technical article terms
 - [x] **0481.** Side-by-side datasheet reading guide explaining every table
 - [ ] **0482.** Real-world failure-mode case studies per component family
@@ -913,7 +913,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0851.** Hierarchical Examples browser (Basics, Analog, Comm, Display, Motion)
 - [x] **0852.** Filter examples by owned hardware / difficulty / duration
 - [x] **0853.** Interactive "Remix this sketch" one-click fork
-- [ ] **0854.** Side-by-side "Reference Docs" drawer while coding
+- [x] **0854.** Side-by-side "Reference Docs" drawer while coding
 - [x] **0855.** Annotated code tours stepping through lines with explanations
 - [x] **0856.** Generative art starter gallery (fractals, flow fields, L-systems)
 - [x] **0857.** Physics simulation gallery (pendulum, spring, N-body, cloth)

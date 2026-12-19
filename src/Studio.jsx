@@ -21,6 +21,9 @@ import { MAX_PROJECTS, loadProjectsIndex, saveProjectsIndex as persistProjectsIn
 import { explainIssue, computeLintFix } from './studio/lint-helper.ts';
 import { VIEW_W, VIEW_H, K_MIN, K_MAX, WORLD_MIN_X, WORLD_MAX_X, WORLD_MIN_Y, WORLD_MAX_Y, clampCamera } from './studio/camera.ts';
 import { cloneSnapshot, pushHistory, popUndo as popUndoSnap, popRedo as popRedoSnap } from './studio/history.ts';
+import { computeScopeWindow, computeCursorReadout, formatScopeCsv, parseZipStoredEntries, formatGitProjectText } from './studio/studio-wiring.ts';
+import { attachScopeCapture } from './studio/profile-store.ts';
+import { buildZip, downloadBytes } from './studio/zip.ts';
 import SchemPcbView from './studio/SchemPcbView.tsx';
 
 const BASE_NOSLASH = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
@@ -33,7 +36,7 @@ const LEARN = window.SCHEMARICK_LEARN || null;
 export default function Studio({ presetId, addSlug, shareState, tutor, concept, onToast }) {
   const S = useRef({
     instances: [], wires: [], selected: null, selIds: new Set(), selWire: null, pendingPin: null, pendingWaypoints: [], pendingFree: null, breakpoints: new Set(), // selIds = multi-selection set (selected mirrors it when size===1); pendingFree = {wi,end} loose wire end awaiting a pin click; breakpoints = main-file line numbers
-    running: false, simMs: 0, serial: [], plot: [], counter: 0, autoscroll: true,
+    running: false, simMs: 0, serial: [], plot: [], chPlot: { A0: [], A1: [], D9: [], D13: [] }, logicBuf: Array.from({ length: 16 }, () => []), counter: 0, autoscroll: true,
     timer: null, code: '', codeTitle: '', warnings: [], presetId: '', short: false, files: {}, activeFile: 'main.ino', mainFile: 'main.ino',
     nets: null, _topoVer: 0, _netsVer: -1, mouseXY: null, cam: { x: 0, y: 0, k: 1 }, snap: true, toolMode: 'select'
   });
@@ -80,6 +83,22 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const moveRafRef = useRef(null); // rAF-coalesced pointermove (was full handler per raw event, up to ~1kHz mice)
   const moveEvRef = useRef(null);
   const plotStatsRef = useRef(null);
+  const [scopeYScale, setScopeYScale] = useState('5');
+  const [scopeWindow, setScopeWindow] = useState(140);
+  const [scopeTriggerV, setScopeTriggerV] = useState(null);
+  const [scopeChannelsOn, setScopeChannelsOn] = useState({ A0: true, A1: true, D9: true, D13: true });
+  const [scopeCursorsOn, setScopeCursorsOn] = useState(false);
+  const [cursorA, setCursorA] = useState(0.25);
+  const [cursorB, setCursorB] = useState(0.75);
+  const [docsDrawerOpen, setDocsDrawerOpen] = useState(false);
+  const [projectorMode, setProjectorMode] = useState(false);
+  const scopeYScaleRef = useRef('5');
+  const scopeWindowRef = useRef(140);
+  const scopeTriggerVRef = useRef(null);
+  const scopeChannelsOnRef = useRef({ A0: true, A1: true, D9: true, D13: true });
+  const scopeCursorsOnRef = useRef(false);
+  const cursorARef = useRef(0.25);
+  const cursorBRef = useRef(0.75);
 
   /* Camera viewport & world bounds imported from src/studio/camera.ts */
 
@@ -275,6 +294,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const lh = parseFloat(getComputedStyle(ta).lineHeight) || 17;
     ta.scrollTop = Math.max(0, (n - 3) * lh);
     if (hlCodeRef.current) hlCodeRef.current.style.transform = 'translate(' + (-ta.scrollLeft) + 'px,' + (-ta.scrollTop) + 'px)';
+    if (ghostCodeRef.current) ghostCodeRef.current.style.transform = 'translate(' + (-ta.scrollLeft) + 'px,' + (-ta.scrollTop) + 'px)';
     if (numsInnerRef.current) numsInnerRef.current.style.transform = 'translateY(' + (-ta.scrollTop) + 'px)';
     if (execBandRef.current) execBandRef.current.style.transform = 'translateY(' + (-ta.scrollTop) + 'px)';
     setExecDom(n);
@@ -377,7 +397,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     onToast('Created ' + clean + ' — include it from main.ino with #include "' + clean + '".');
   }
   const taRef = useRef(null), hlRef = useRef(null);
-  const hlCodeRef = useRef(null), numsInnerRef = useRef(null), composingRef = useRef(false);
+  const hlCodeRef = useRef(null), ghostCodeRef = useRef(null), numsInnerRef = useRef(null), composingRef = useRef(false);
   const execBandRef = useRef(null), execLineRef = useRef(0); // execution-trace highlight nodes (DOM-toggled, no per-tick React renders)
   const codeHistRef = useRef({ undo: [], redo: [], last: 0 });
   const deferredCode = useDeferredValue(code);
@@ -418,6 +438,13 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const rightTabRef = useRef('inspect');
   useEffect(() => {
     rightTabRef.current = rightTab;
+    scopeYScaleRef.current = scopeYScale;
+    scopeWindowRef.current = scopeWindow;
+    scopeTriggerVRef.current = scopeTriggerV;
+    scopeChannelsOnRef.current = scopeChannelsOn;
+    scopeCursorsOnRef.current = scopeCursorsOn;
+    cursorARef.current = cursorA;
+    cursorBRef.current = cursorB;
     if (rightTab === 'plot' && plotRef.current) drawPlot(plotRef.current);
     if (rightTab === 'serial' && serialRef.current) {
       serialRef.current.textContent = S.current.serial.join('\n') || '— waiting for output —\nPress ▶ Run. Sensor and controller events stream here.';
@@ -425,7 +452,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     }
     if (rightTab === 'inspect') paintInspectorPins();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rightTab, selectedId, bump]);
+  }, [rightTab, selectedId, bump, scopeYScale, scopeWindow, scopeTriggerV, scopeChannelsOn, scopeCursorsOn, cursorA, cursorB]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (minimapOpen) { paintMinimap(); applyCam(); } }, [minimapOpen]); /* re-mounted minimap needs an immediate first paint, not the next sim tick */
 
@@ -1024,6 +1051,35 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       logSerial('⚠ Simulation error: ' + (e && e.message ? e.message : e));
       onToast('Simulation error — see Serial tab.');
       try { paintDynamic(); } catch (e2) {}
+    }
+    if (advance && S.current.nets) {
+      const st = S.current;
+      if (!st.chPlot) st.chPlot = { A0: [], A1: [], D9: [], D13: [] };
+      if (!st.logicBuf || st.logicBuf.length < 16) st.logicBuf = Array.from({ length: 16 }, () => []);
+      const ctrlInst = st.instances.find((ins) => {
+        const d = bySlug.get(ins.slug);
+        return d && Array.isArray(d.pins) && d.pins.some((p) => p.id === 'D9' || p.id === 'D13' || p.id === 'A0');
+      });
+      const readPinV = (pinId) => {
+        if (!ctrlInst) return 0;
+        const ni = st.nets.netOf(ctrlInst.id, pinId);
+        const v = ni >= 0 && st.nets.list[ni] ? st.nets.list[ni].volts : null;
+        return typeof v === 'number' && Number.isFinite(v) ? v : 0;
+      };
+      const a0Fallback = st.plot.length ? st.plot[st.plot.length - 1] : 0;
+      const a0Val = ctrlInst ? readPinV('A0') || a0Fallback : a0Fallback;
+      ['A0', 'A1', 'D9', 'D13'].forEach((ch) => {
+        const val = ch === 'A0' ? a0Val : readPinV(ch);
+        const arr = st.chPlot[ch];
+        arr.push(val);
+        if (arr.length > 140) arr.shift();
+      });
+      for (let idx = 0; idx < 16; idx++) {
+        const arr = st.logicBuf[idx];
+        arr.push(readPinV('D' + idx) > 2.0 ? 1 : 0);
+        if (arr.length > 140) arr.shift();
+      }
+      if (plotRef.current && rightTabRef.current === 'plot') drawPlot(plotRef.current);
     }
   }
   function logSerial(line) { const h = studioHooks(); SIM.logLine(S.current, line, h); SIM.flushSerial(S.current, h); } // out-of-tick callers flush immediately; in-tick logs coalesce per tick
@@ -1958,56 +2014,108 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     ctx.clearRect(0, 0, W, H);
     const padL = 34, padR = 12, padT = 18, padB = 18;
     const gW = W - padL - padR, gH = H - padT - padB;
+    const pts = S.current.plot;
+    const win = computeScopeWindow(pts, scopeWindowRef.current, scopeYScaleRef.current);
+    const ySpan = Math.max(0.1, win.yMax - win.yMin);
     // Vertical time divisions
     ctx.strokeStyle = 'rgba(128,128,128,.12)'; ctx.lineWidth = 1;
     for (let x = 0; x <= 7; x++) {
       const px = padL + (x / 7) * gW;
       ctx.beginPath(); ctx.moveTo(px, padT); ctx.lineTo(px, H - padB); ctx.stroke();
     }
-    // Horizontal voltage divisions (0V..5V)
-    ctx.fillStyle = 'rgba(160,168,180,.82)'; ctx.font = '10px ui-monospace, monospace';
-    for (let i = 0; i <= 5; i++) {
-      const y = H - padB - (i / 5) * gH;
+    // Horizontal voltage divisions scaled by selected range
+    ctx.fillStyle = 'rgba(160,168,180,.88)'; ctx.font = '13px ui-monospace, monospace';
+    win.ticks.forEach((tv, i) => {
+      const y = H - padB - ((tv - win.yMin) / ySpan) * gH;
       ctx.strokeStyle = i === 0 ? 'rgba(160,168,180,.35)' : 'rgba(128,128,128,.18)';
       ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
-      ctx.fillText(i + 'V', 5, y + 3);
+      const lbl = tv >= 10 ? tv.toFixed(0) + 'V' : (Number.isInteger(tv) ? tv + 'V' : tv.toFixed(1) + 'V');
+      ctx.fillText(lbl, 3, y + 4);
+    });
+    const chOn = scopeChannelsOnRef.current || { A0: true, A1: true, D9: true, D13: true };
+    const chColors = { A0: '#30D158', A1: '#64D2FF', D9: '#FF9F0A', D13: '#BF5AF2' };
+    const chPlot = S.current.chPlot || {};
+    const trigV = scopeTriggerVRef.current;
+    // Trigger reference line if configured
+    if (trigV != null && Number.isFinite(trigV)) {
+      const ty = H - padB - ((Math.max(win.yMin, Math.min(win.yMax, trigV)) - win.yMin) / ySpan) * gH;
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = 'rgba(255,214,10,.78)';
+      ctx.lineWidth = 1.25;
+      ctx.beginPath(); ctx.moveTo(padL, ty); ctx.lineTo(W - padR, ty); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,214,10,.92)'; ctx.font = '11px ui-monospace, monospace';
+      ctx.fillText(`TRIG ${trigV.toFixed(1)}V`, padL + 6, Math.max(padT + 10, ty - 4));
+      ctx.restore();
     }
-    const pts = S.current.plot;
-    if (!pts.length) {
-      ctx.fillStyle = '#8A8F98'; ctx.font = '12px sans-serif';
-      ctx.fillText('Press ▶ Run on a circuit with an analog signal (A0) to stream live trace.', padL + 10, H / 2);
+    if (!win.slice.length) {
+      ctx.fillStyle = '#9aa3b2'; ctx.font = '14px sans-serif';
+      ctx.fillText('Press ▶ Run on an analog circuit (A0) to stream live trace.', padL + 12, H - padB - 16);
       if (plotStatsRef.current) plotStatsRef.current.innerHTML = '<span>NOW <b>—</b></span><span>MIN <b>—</b></span><span>MAX <b>—</b></span><span>AVG <b>—</b></span>';
       return;
     }
     let minV = 99, maxV = -99, sumV = 0;
-    for (let i = 0; i < pts.length; i++) { const v = pts[i]; if (v < minV) minV = v; if (v > maxV) maxV = v; sumV += v; }
-    const nowV = pts[pts.length - 1], avgV = sumV / pts.length;
+    for (let i = 0; i < win.slice.length; i++) { const v = win.slice[i]; if (v < minV) minV = v; if (v > maxV) maxV = v; sumV += v; }
+    const nowV = win.slice[win.slice.length - 1], avgV = sumV / win.slice.length;
     if (plotStatsRef.current) {
       plotStatsRef.current.innerHTML =
         `<span>NOW <b style="color:#30D158">${nowV.toFixed(2)}V</b></span>` +
         `<span>MIN <b>${minV.toFixed(2)}V</b></span>` +
         `<span>MAX <b>${maxV.toFixed(2)}V</b></span>` +
-        `<span>AVG <b>${avgV.toFixed(2)}V</b></span>`;
+        `<span>AVG <b>${avgV.toFixed(2)}V</b></span>` +
+        `<span>ΔV <b>${(maxV - minV).toFixed(2)}V</b></span>`;
     }
-    // Phosphor area gradient + crisp trace
-    const grad = ctx.createLinearGradient(0, padT, 0, H - padB);
-    grad.addColorStop(0, 'rgba(48,209,88,.32)');
-    grad.addColorStop(1, 'rgba(48,209,88,.01)');
-    ctx.beginPath();
-    let lastX = padL, lastY = H - padB;
-    pts.forEach((v, i) => {
-      const x = padL + (i / 139) * gW;
-      const y = H - padB - (Math.max(0, Math.min(5.2, v)) / 5.2) * gH;
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      lastX = x; lastY = y;
+    const denom = Math.max(1, scopeWindowRef.current - 1);
+    const drawTrace = (rawPts, color, fillGrad) => {
+      if (!rawPts || !rawPts.length) return;
+      const sl = rawPts.length > scopeWindowRef.current ? rawPts.slice(rawPts.length - scopeWindowRef.current) : rawPts;
+      ctx.beginPath();
+      let lx = padL, ly = H - padB;
+      sl.forEach((v, i) => {
+        const x = padL + (i / denom) * gW;
+        const y = H - padB - ((Math.max(win.yMin, Math.min(win.yMax, v)) - win.yMin) / ySpan) * gH;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        lx = x; ly = y;
+      });
+      ctx.strokeStyle = color; ctx.lineWidth = fillGrad ? 2.2 : 1.7; ctx.stroke();
+      if (fillGrad) {
+        const grad = ctx.createLinearGradient(0, padT, 0, H - padB);
+        grad.addColorStop(0, 'rgba(48,209,88,.28)');
+        grad.addColorStop(1, 'rgba(48,209,88,.01)');
+        ctx.lineTo(lx, H - padB); ctx.lineTo(padL, H - padB); ctx.closePath();
+        ctx.fillStyle = grad; ctx.fill();
+      }
+      ctx.beginPath(); ctx.arc(lx, ly, fillGrad ? 3.5 : 2.6, 0, Math.PI * 2);
+      ctx.fillStyle = color; ctx.fill();
+      if (fillGrad) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.stroke(); }
+    };
+    if (chOn.A0 !== false) drawTrace(win.slice, chColors.A0, true);
+    ['A1', 'D9', 'D13'].forEach((ch) => {
+      if (chOn[ch]) drawTrace(chPlot[ch], chColors[ch], false);
     });
-    ctx.strokeStyle = '#30D158'; ctx.lineWidth = 2.2; ctx.stroke();
-    ctx.lineTo(lastX, H - padB); ctx.lineTo(padL, H - padB); ctx.closePath();
-    ctx.fillStyle = grad; ctx.fill();
-    // Live sample dot
-    ctx.beginPath(); ctx.arc(lastX, lastY, 3.6, 0, Math.PI * 2);
-    ctx.fillStyle = '#30D158'; ctx.fill();
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.stroke();
+    if (scopeCursorsOnRef.current) {
+      const cInfo = computeCursorReadout(win.slice, cursorARef.current, cursorBRef.current);
+      if (cInfo) {
+        const xOf = (idx) => padL + (idx / Math.max(1, win.slice.length - 1)) * gW;
+        [[xOf(cInfo.idxA), '#64D2FF', `C1 ${cInfo.vA.toFixed(2)}V`], [xOf(cInfo.idxB), '#BF5AF2', `C2 ${cInfo.vB.toFixed(2)}V`]].forEach(([cx, col, lbl]) => {
+          ctx.save();
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, H - padB); ctx.stroke();
+          ctx.fillStyle = col; ctx.font = '10.5px ui-monospace, monospace';
+          ctx.fillText(lbl, Math.min(W - padR - 58, Math.max(padL + 2, cx + 3)), padT + 12);
+          ctx.restore();
+        });
+        if (plotStatsRef.current) {
+          plotStatsRef.current.innerHTML =
+            `<span>C1 <b style="color:#64D2FF">${cInfo.vA.toFixed(2)}V</b></span>` +
+            `<span>C2 <b style="color:#BF5AF2">${cInfo.vB.toFixed(2)}V</b></span>` +
+            `<span>ΔV <b>${cInfo.deltaV.toFixed(2)}V</b></span>` +
+            `<span>Δt <b>${cInfo.deltaSamples}t</b></span>`;
+        }
+      }
+    }
   }
 
   /* ---------- run controls ---------- */
@@ -3837,7 +3945,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             <option value="">To pin…</option>
             {pinOpts.map((o) => { const key = o.inst.id + '::' + o.pin.id; return <option key={key} value={key}>{o.inst.k} · {o.pin.id} ({o.pin.name})</option>; })}
           </select>
-          <button className="btn btn-sm" onClick={() => {
+          <button className="btn btn-sm btn-primary" onClick={() => {
             const a = pinOpts.find((o) => o.inst.id + '::' + o.pin.id === wireFrom);
             const b = pinOpts.find((o) => o.inst.id + '::' + o.pin.id === wireTo);
             if (!a || !b) { onToast('Pick two different pins.'); return; }
@@ -3861,17 +3969,24 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     return [...out];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code, bump]);
-  const acWord = (() => { const m = code.slice(0, caret.off || 0).match(/([A-Za-z_]\w*)$/); return m ? m[1] : ''; })();
-  const AC_POOL = ['void', 'int', 'float', 'double', 'bool', 'boolean', 'char', 'byte', 'long', 'void', 'const', 'static', 'unsigned', 'if', 'else', 'for', 'while', 'do', 'switch', 'case', 'break', 'continue', 'return', 'sizeof', 'true', 'false', 'HIGH', 'LOW', 'INPUT', 'OUTPUT', 'INPUT_PULLUP', 'pinMode', 'digitalWrite', 'digitalRead', 'analogWrite', 'analogRead', 'delay', 'delayMicroseconds', 'millis', 'micros', 'map', 'constrain', 'min', 'max', 'abs', 'sq', 'sqrt', 'pow', 'tone', 'noTone', 'pulseIn', 'shiftIn', 'shiftOut', 'Serial', 'String', 'print', 'println', 'begin', 'read', 'write', 'available', 'setup', 'loop', ...(SK.LIBRARY_NAMES || [])];
+  const caretOff = Math.max(0, Math.min(code.length, caret.off || 0));
+  const acWord = (() => { const m = code.slice(0, caretOff).match(/(#[A-Za-z_]\w*|[A-Za-z_]\w*)$/); return m ? m[1] : ''; })();
+  const AC_PP = ['#include', '#define', '#ifdef', '#ifndef', '#endif', '#else', '#elif', '#pragma'];
+  const AC_POOL = ['void', 'int', 'float', 'double', 'bool', 'boolean', 'char', 'byte', 'long', 'const', 'static', 'unsigned', 'if', 'else', 'for', 'while', 'do', 'switch', 'case', 'break', 'continue', 'return', 'sizeof', 'true', 'false', 'HIGH', 'LOW', 'INPUT', 'OUTPUT', 'INPUT_PULLUP', 'pinMode', 'digitalWrite', 'digitalRead', 'analogWrite', 'analogRead', 'delay', 'delayMicroseconds', 'millis', 'micros', 'map', 'constrain', 'min', 'max', 'abs', 'sq', 'sqrt', 'pow', 'tone', 'noTone', 'pulseIn', 'shiftIn', 'shiftOut', 'Serial', 'String', 'print', 'println', 'begin', 'read', 'write', 'available', 'setup', 'loop', ...(SK.LIBRARY_NAMES || [])];
+  const compPool = acWord.startsWith('#') ? AC_PP : [...userSymbols, ...AC_POOL];
   const compList = (acWord.length >= 2 && acWord !== compDismissWord && !gotoOpen && !frOpen)
-    ? [...new Set([...userSymbols, ...AC_POOL].filter((x) => x.toLowerCase().startsWith(acWord.toLowerCase()) && x !== acWord))]
+    ? [...new Set(compPool.filter((x) => x.toLowerCase().startsWith(acWord.toLowerCase()) && x !== acWord))]
         .sort((a, b) => ((userSymbols.includes(a) ? 0 : 1) - (userSymbols.includes(b) ? 0 : 1)) || a.length - b.length || a.localeCompare(b)).slice(0, 8)
     : [];
   const compSel = Math.min(compIdx, Math.max(0, compList.length - 1));
+  const ghostMatch = compList.length ? compList[compSel] : '';
+  const ghostLineEnd = code.indexOf('\n', caretOff);
+  const ghostTail = code.slice(caretOff, ghostLineEnd < 0 ? code.length : ghostLineEnd);
+  const ghostSuffix = (ghostMatch && ghostTail.trim() === '') ? ghostMatch.slice(acWord.length) : '';
+  useEffect(() => { setCompIdx(0); }, [acWord]);
   function acceptComp(name) {
-    const off = caret.off || 0;
-    const start = off - acWord.length;
-    commitCode(code.slice(0, start) + name + code.slice(off), start + name.length, start + name.length);
+    const start = caretOff - acWord.length;
+    commitCode(code.slice(0, start) + name + code.slice(caretOff), start + name.length, start + name.length);
   }
   /* explainIssue and computeLintFix live in src/studio/lint-helper.ts */
   function applyLintFix(iss) {
@@ -3929,6 +4044,54 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       exportProject={exportProject} copyProjectCode={copyProjectCode}
       deleteProject={deleteProject}
       copyShareCodeCurrent={copyShareCodeCurrent} importShareCode={importShareCode}
+      onExportAllZip={() => {
+        const list = loadProjectsIndex();
+        const entries = list.length
+          ? list.map((pr, idx) => ({
+            name: `${String(pr.name || 'project-' + (idx + 1)).replace(/[^A-Za-z0-9-_]+/g, '-').toLowerCase()}.json`,
+            content: pr.json || '{}'
+          }))
+          : [{ name: 'current-circuit.json', content: JSON.stringify(serializeCircuit(), null, 2) }];
+        const zipBytes = buildZip(entries);
+        downloadBytes('schemarick-projects-backup.zip', zipBytes);
+        onToast(`Exported ${entries.length} project${entries.length === 1 ? '' : 's'} to backup ZIP.`);
+      }}
+      onImportZipFile={(file) => {
+        file.arrayBuffer().then((buf) => {
+          const entries = parseZipStoredEntries(new Uint8Array(buf));
+          const jsonEntries = entries.filter((en) => /\.json$/i.test(en.name));
+          if (!jsonEntries.length) { onToast('No .json project files found in ZIP.'); return; }
+          const list = loadProjectsIndex();
+          let imported = 0;
+          jsonEntries.forEach((en) => {
+            try {
+              const data = JSON.parse(en.content);
+              if (data && Array.isArray(data.instances)) {
+                const nm = en.name.replace(/\.json$/i, '').replace(/[-_]+/g, ' ');
+                list.unshift(createProjectEntry(nm, data.instances.length, en.content));
+                imported++;
+              }
+            } catch { /* skip invalid entry */ }
+          });
+          if (!imported) { onToast('ZIP contained no valid Schemarick projects.'); return; }
+          const trimmed = list.slice(0, MAX_PROJECTS);
+          if (saveProjectsIndex(trimmed)) {
+            setProjects(trimmed);
+            onToast(`Imported ${imported} project${imported === 1 ? '' : 's'} from ZIP.`);
+          }
+        }).catch(() => onToast('Failed to read ZIP archive.'));
+      }}
+      onExportGitText={() => {
+        const stCur = S.current;
+        const txt = formatGitProjectText(
+          projName.trim() || stCur.presetId || 'Schemarick Circuit',
+          stCur.instances,
+          stCur.wires,
+          stCur.files || { [stCur.activeFile || 'main.ino']: stCur.code || code }
+        );
+        download('schemarick-project.txt', txt, 'text/plain');
+        onToast('Downloaded diff-friendly Git text project (.txt).');
+      }}
     />
   ) : null;
 
@@ -3945,6 +4108,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         </select>
         <button type="button" className="btn btn-sm code-tb-btn" title="Copy active file" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(S.current.code || code).then(() => onToast('Copied ' + (S.current.activeFile || 'main.ino') + '.')); }}><Icon name="copy" size={13} /> Copy</button>
         <button type="button" className="btn btn-sm code-tb-btn" title={"Download " + (S.current.activeFile || 'main.ino')} onClick={() => download(S.current.activeFile || 'main.ino', S.current.code || code, 'text/plain')}><Icon name="download" size={13} /> File</button>
+        <button type="button" className={'btn btn-sm code-tb-btn' + (docsDrawerOpen ? ' btn-active-soft' : '')} title="Toggle side-by-side Reference Docs drawer" onClick={() => setDocsDrawerOpen((v) => !v)}><Icon name="help" size={13} /> Docs</button>
         <label className="btn btn-sm code-tb-btn" style={{ cursor: 'pointer' }} title="Open sketch/header files into the project"><Icon name="upload" size={13} /> Open<input type="file" accept=".ino,.cpp,.h,.hpp,.txt" multiple hidden onChange={(e) => {
           const fl = Array.from(e.target.files || []); if (!fl.length) return;
           Promise.all(fl.map((f) => f.text().then((txt) => [f.name, txt], () => null))).then((pairs) => {
@@ -4021,11 +4185,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         </div>
       )}
       {compList.length > 0 && (
-        <div className="sk-ac mono" role="listbox" aria-label="Code completions">
-          <span className="sk-ac-label">Complete:</span>
-          {compList.map((c, i) => <button type="button" key={c} role="option" aria-selected={i === compSel} className={'sk-ac-item' + (i === compSel ? ' on' : '')} onMouseDown={(e) => { e.preventDefault(); acceptComp(c); }}>{c}</button>)}
-          <span className="sk-ac-hint">Tab accepts · ↑↓ choose · Esc dismiss</span>
-        </div>
+        <span className="sr-only" aria-live="polite">Suggestion: {ghostMatch} ({compSel + 1} of {compList.length}). Press Tab to accept.</span>
       )}
       {frOpen && (
         <form className="sk-find mono" onSubmit={(e) => { e.preventDefault(); if (!frFind) return; const parts = code.split(frFind); const n = parts.length - 1; if (!n) { onToast('Not found: ' + frFind); return; } commitCode(parts.join(frRepl), 0, 0); onToast('Replaced ' + n + ' occurrence' + (n === 1 ? '' : 's') + '.'); }}>
@@ -4049,6 +4209,15 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         <div className="sk-wrap">
           <div className="sk-exec-band" ref={execBandRef} style={{ display: 'none' }} aria-hidden="true" />
           <pre ref={hlRef} className="sk-hl" aria-hidden="true"><code ref={hlCodeRef} dangerouslySetInnerHTML={{ __html: hlHTML }} /></pre>
+          {ghostSuffix && (
+            <pre className="sk-hl sk-ghost-layer" aria-hidden="true">
+              <code ref={ghostCodeRef} style={{ transform: taRef.current ? 'translate(' + (-taRef.current.scrollLeft) + 'px,' + (-taRef.current.scrollTop) + 'px)' : undefined }}>
+                <span className="sk-ghost-pre">{code.slice(0, caretOff)}</span>
+                <span className="sk-ghost-txt">{ghostSuffix}</span>
+                <span className="sk-ghost-kbd">{compList.length > 1 ? `Tab · ${compSel + 1}/${compList.length}` : 'Tab'}</span>
+              </code>
+            </pre>
+          )}
           <textarea ref={taRef} className="sk-input" value={code} spellCheck={false} aria-label="Arduino sketch editor"
             onFocus={() => { if (window.innerWidth <= 1080 && rightSheetRef.current) rightSheetRef.current.style.setProperty('--sheet-h', '88dvh'); }} /* mobile: give the code editor maximum height above the keyboard */
             onCompositionStart={() => { composingRef.current = true; }}
@@ -4068,7 +4237,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               if (Date.now() - h.last > 800) { h.undo.push({ v: S.current.code, s: e.target.selectionStart, e: e.target.selectionEnd }); if (h.undo.length > 100) h.undo.shift(); h.last = Date.now(); }
               setCode(e.target.value); S.current.code = e.target.value; markDirty(); setExecDom(0); if (sketchErr) setSketchErr(''); setSketchWarn(''); updCaret(e.currentTarget); /* editing invalidates the running snapshot's trace and the now-stale error */
             }}
-            onScroll={(e) => { const t = e.currentTarget; if (hlCodeRef.current) hlCodeRef.current.style.transform = 'translate(' + (-t.scrollLeft) + 'px,' + (-t.scrollTop) + 'px)'; if (numsInnerRef.current) numsInnerRef.current.style.transform = 'translateY(' + (-t.scrollTop) + 'px)'; if (execBandRef.current) execBandRef.current.style.transform = 'translateY(' + (-t.scrollTop) + 'px)'; }}
+            onScroll={(e) => { const t = e.currentTarget; const tf = 'translate(' + (-t.scrollLeft) + 'px,' + (-t.scrollTop) + 'px)'; if (hlCodeRef.current) hlCodeRef.current.style.transform = tf; if (ghostCodeRef.current) ghostCodeRef.current.style.transform = tf; if (numsInnerRef.current) numsInnerRef.current.style.transform = 'translateY(' + (-t.scrollTop) + 'px)'; if (execBandRef.current) execBandRef.current.style.transform = 'translateY(' + (-t.scrollTop) + 'px)'; }}
             onKeyDown={(e) => {
               if (e.nativeEvent.isComposing || e.keyCode === 229 || composingRef.current) return;
               const t = e.currentTarget, v = t.value, s = t.selectionStart, en = t.selectionEnd;
@@ -4257,14 +4426,116 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     <PlotPane
       plotPaused={plotPaused}
       onTogglePause={() => { plotPausedRef.current = !plotPaused; setPlotPaused((p) => !p); }}
-      onClear={() => { S.current.plot = []; if (plotRef.current) drawPlot(plotRef.current); }}
+      onClear={() => {
+        S.current.plot = [];
+        S.current.chPlot = { A0: [], A1: [], D9: [], D13: [] };
+        S.current.logicBuf = Array.from({ length: 16 }, () => []);
+        if (plotRef.current) drawPlot(plotRef.current);
+      }}
       plotStatsRef={plotStatsRef}
       plotRef={plotRef}
+      scopeYScale={scopeYScale}
+      onScopeYScaleChange={(v) => { scopeYScaleRef.current = v; setScopeYScale(v); if (plotRef.current) drawPlot(plotRef.current); }}
+      scopeWindow={scopeWindow}
+      onScopeWindowChange={(v) => { scopeWindowRef.current = v; setScopeWindow(v); if (plotRef.current) drawPlot(plotRef.current); }}
+      scopeTriggerV={scopeTriggerV}
+      onScopeTriggerChange={(v) => { scopeTriggerVRef.current = v; setScopeTriggerV(v); if (plotRef.current) drawPlot(plotRef.current); }}
+      scopeChannelsOn={scopeChannelsOn}
+      onToggleScopeChannel={(ch) => {
+        setScopeChannelsOn((prev) => {
+          const next = { ...prev, [ch]: !prev[ch] };
+          scopeChannelsOnRef.current = next;
+          if (plotRef.current) drawPlot(plotRef.current);
+          return next;
+        });
+      }}
+      scopeCursorsOn={scopeCursorsOn}
+      onToggleScopeCursors={() => {
+        setScopeCursorsOn((v) => {
+          scopeCursorsOnRef.current = !v;
+          if (plotRef.current) drawPlot(plotRef.current);
+          return !v;
+        });
+      }}
+      cursorA={cursorA}
+      cursorB={cursorB}
+      onCursorAChange={(v) => { cursorARef.current = v; setCursorA(v); if (plotRef.current) drawPlot(plotRef.current); }}
+      onCursorBChange={(v) => { cursorBRef.current = v; setCursorB(v); if (plotRef.current) drawPlot(plotRef.current); }}
+      onExportCsv={() => {
+        const ch = S.current.chPlot || {};
+        const csv = formatScopeCsv({
+          A0: (ch.A0 && ch.A0.length) ? ch.A0 : S.current.plot,
+          A1: ch.A1 || [],
+          D9: ch.D9 || [],
+          D13: ch.D13 || []
+        });
+        download('schemarick-scope.csv', csv, 'text/csv');
+        onToast('Oscilloscope CSV exported.');
+      }}
+      onAttachCsv={() => {
+        const ch = S.current.chPlot || {};
+        const a0 = (ch.A0 && ch.A0.length) ? ch.A0 : S.current.plot;
+        const payload = { A0: a0, A1: ch.A1 || [], D9: ch.D9 || [], D13: ch.D13 || [] };
+        const csv = formatScopeCsv(payload);
+        attachScopeCapture(S.current.presetId || 'Studio Capture', csv, a0, ['A0', 'A1', 'D9', 'D13']);
+        onToast('Attached CSV capture to Maker Profile.');
+      }}
+      getLogicLanes={(count = 8) => {
+        const buf = S.current.logicBuf || [];
+        if (count === 16) {
+          return {
+            names: Array.from({ length: 16 }, (_, i) => `D${i}`),
+            lanes: Array.from({ length: 16 }, (_, i) => buf[i] || [])
+          };
+        }
+        return {
+          names: ['D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9'],
+          lanes: Array.from({ length: 8 }, (_, i) => buf[i + 2] || [])
+        };
+      }}
     />
   );
 
   return (
-    <div className="studio-shell">
+    <div className="studio-shell" data-projector={projectorMode ? 'on' : 'off'}>
+      {docsDrawerOpen && (
+        <aside aria-label="Reference Docs Drawer" style={{
+          position: 'fixed', top: 108, right: 378, width: 276, maxHeight: 'calc(100vh - 140px)',
+          overflowY: 'auto', zIndex: 80, padding: 14, borderRadius: 12,
+          background: '#0f141d', color: '#e6edf3',
+          border: '1px solid rgba(148,163,184,.28)', boxShadow: '0 16px 40px rgba(0,0,0,.55)'
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+            <b style={{ fontSize: 13.5 }}>Reference Docs</b>
+            <button type="button" className="btn btn-sm" onClick={() => setDocsDrawerOpen(false)} aria-label="Close reference docs">×</button>
+          </div>
+          <div className="small muted" style={{ marginBottom: 8 }}>Quick Formulas</div>
+          <div className="mono small" style={{ background: 'var(--surface-2)', padding: 8, borderRadius: 8, marginBottom: 10, lineHeight: 1.65 }}>
+            V = I × R<br />
+            R_led = (Vs − Vf) / If<br />
+            fc = 1 / (2π · R · C)<br />
+            f_555 = 1.44 / ((RA + 2RB)·C)
+          </div>
+          <div className="small muted" style={{ marginBottom: 6 }}>Arduino Quick Pins</div>
+          <div className="mono small" style={{ background: 'var(--surface-2)', padding: 8, borderRadius: 8, marginBottom: 10, lineHeight: 1.65 }}>
+            PWM: D3, D5, D6, D9, D10, D11<br />
+            I2C: A4 (SDA), A5 (SCL)<br />
+            SPI: D10–D13 · UART: D0/D1
+          </div>
+          <div className="small muted" style={{ marginBottom: 6 }}>Active Circuit Guides</div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            {Array.from(new Set(S.current.instances.map((i) => i.slug))).map((sl) => {
+              const d = bySlug.get(sl);
+              return (
+                <a key={sl} href={BASE_NOSLASH + '/c/' + sl} target="_blank" rel="noreferrer" className="btn btn-sm" style={{ justifyContent: 'space-between' }}>
+                  <span>{d ? d.name.split('(')[0].trim() : sl}</span>
+                  <Icon name="external" size={11} />
+                </a>
+              );
+            })}
+          </div>
+        </aside>
+      )}
       {projectsModal}
       <datalist id="bb-hole-list">{L.bbAllHoles().map((h) => <option key={h} value={h} />)}</datalist>
       <input ref={fileInputRef} type="file" accept=".json" hidden onChange={(e) => {
@@ -4362,6 +4633,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         }}
         rightOpen={rightOpen}
         onToggleRight={() => setRightOpen((o) => !o)}
+        projectorMode={projectorMode}
+        onToggleProjector={() => { setFileMenuOpen(false); setProjectorMode((p) => !p); }}
       />
 
       {/* ---------- Guided Tutor Banner (if active) ---------- */}
@@ -4900,7 +5173,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 <div className="segmented right-tabs" role="tablist" aria-label="Workbench tabs">
                   {[['inspect', 'sliders', 'Inspect'], ['code', 'code', 'Code'], ['serial', 'terminal', 'Serial'], ['plot', 'activity', 'Plot']].map(([id, icName, label]) => (
                     <button key={id} type="button" role="tab" aria-selected={rightTab === id} className={rightTab === id ? 'active' : ''} onClick={() => setRightTab(id)}>
-                      <Icon name={icName} size={12} /> {label}{(id === 'code' || id === 'serial') && sketchErr ? ' !' : ''}
+                      <Icon name={icName} size={12} /> <span>{label}</span>{(id === 'code' || id === 'serial') && sketchErr && <i className="rtab-dot" aria-label="error" />}
                     </button>
                   ))}
                 </div>
