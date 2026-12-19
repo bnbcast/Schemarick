@@ -1,0 +1,1068 @@
+# Schemarick — 1,000 Fritzing & Processing Feature Roadmap
+
+A structured checklist of **1,000 distinct features** comparing Schemarick against **Fritzing (`fritzing.org`)**, **Processing (`processing.org`)**, modern EDA/IDE workflows, and Rust/WASM core upgrades.
+
+- **Items 0001–0500**: Fritzing, PCB, schematic, simulation, parts, 3D, collaboration & education
+- **Items 0501–1000**: Processing creative coding, WebGL/shaders, hardware bridges, IDE, debugger, libraries, packaging & Rust/WASM core
+
+---
+
+## Breadboard View & Wiring (50)
+
+- [ ] **0001.** Bendable curved jumper wires with Bezier control points
+- [ ] **0002.** Auto-snap wire bendpoints to breadboard 0.1" grid
+- [ ] **0003.** Curved wire sag slider for realistic prototyping look
+- [ ] **0004.** Wire color presets matching DIN/IEC/Arduino conventions
+- [ ] **0005.** Striped two-color jumper wires (e.g., white/blue)
+- [ ] **0006.** Wire thickness customization per net class
+- [ ] **0007.** Stripboard (Veroboard) view mode
+- [ ] **0008.** Perfboard / protoboard solderable pad view mode
+- [ ] **0009.** Custom breadboard row/column count generator
+- [ ] **0010.** Dual-side breadboard flip to inspect undersides
+- [ ] **0011.** Breadboard track cut tool for stripboards
+- [ ] **0012.** Jumpers rendered under/over parts with z-order toggle
+- [ ] **0013.** Smart component straddling detection over center trench
+- [ ] **0014.** Automatic pin-to-hole insertion animation
+- [ ] **0015.** Half-insert warning for misaligned IC legs
+- [ ] **0016.** Color-coded connected rail highlight on hover
+- [ ] **0017.** Ratsnest airwires toggle inside Breadboard view
+- [ ] **0018.** Floating sticky note annotations on breadboard canvas
+- [ ] **0019.** Image background overlay for photo-tracing prototypes
+- [ ] **0020.** Ruler/measurement tool in mm and mils
+- [ ] **0021.** Multi-breadboard daisy-chaining power rails
+- [ ] **0022.** Alligator clip test leads rendering
+- [ ] **0023.** Banana plug bench supply cables
+- [ ] **0024.** USB cable visual connection from PC to MCU board
+- [ ] **0025.** Battery holder snap-connector visual wiring
+- [ ] **0026.** Ribbon cable bundle grouping for parallel buses
+- [ ] **0027.** Twisted-pair visual mode for differential signals
+- [ ] **0028.** Shrink-wrap label tags on wires
+- [ ] **0029.** Wire length auto-calculation in mm for cutting
+- [ ] **0030.** Cut-list BOM export for physical jumper wires
+- [ ] **0031.** Component locking to prevent accidental dragging
+- [ ] **0032.** Group/ungroup sub-circuits as reusable modules
+- [ ] **0033.** Component mirroring/flipping horizontally and vertically
+- [ ] **0034.** Arbitrary angle rotation (15° / 45° / free angle)
+- [ ] **0035.** Smart align & distribute tools (left/center/even spacing)
+- [ ] **0036.** Snap-to-pin magnetic wire drawing
+- [ ] **0037.** Rubber-band wire stretching when moving connected parts
+- [ ] **0038.** Disconnect-all-wires action on selected component
+- [ ] **0039.** Swap component variant while preserving all wires
+- [ ] **0040.** Pin swap for interchangeable resistor/cap/button leads
+- [ ] **0041.** Gate swap for multi-gate logic ICs (74HC00, LM358)
+- [ ] **0042.** Live contact-type toggle (NO/NC) for pushbuttons & switches
+- [ ] **0043.** Latching vs momentary toggle option for buttons
+- [ ] **0044.** Multi-throw rotary switch position slider
+- [ ] **0045.** DIP switch per-pole toggle directly on canvas
+- [ ] **0046.** Interactive potentiometer knob drag rotation
+- [ ] **0047.** Interactive joystick X/Y thumb drag on canvas
+- [ ] **0048.** Interactive membrane keypad press buttons
+- [ ] **0049.** Live LED color picker (red/green/blue/amber/UV/IR/RGB)
+- [ ] **0050.** Visual resistor wattage size scaling (1/8W to 5W)
+
+## Schematic Capture & Drafting (50)
+
+- [ ] **0051.** Global VCC power rail symbol (auto-connects by name)
+- [ ] **0052.** Global 3V3 / 5V / 12V / VBAT rail symbols
+- [ ] **0053.** Global GND / AGND / DGND / PGND earth symbols
+- [ ] **0054.** Net label flags (short named links replacing long wires)
+- [ ] **0055.** Hierarchical net ports (Input / Output / Bidirectional)
+- [ ] **0056.** Hierarchical sub-sheets for multi-page schematics
+- [ ] **0057.** Off-page connectors with automatic cross-sheet page numbers
+- [ ] **0058.** Manual wire bendpoints & segment dragging in Schematic
+- [ ] **0059.** 45° and orthogonal wire drawing modes
+- [ ] **0060.** Bus lines combining parallel signals (e.g., D[0..7])
+- [ ] **0061.** Bus entry angled tap symbols
+- [ ] **0062.** No-Connect (X) flag on intentionally unused pins
+- [ ] **0063.** Power Flag (PWR_FLAG) marker for ERC verification
+- [ ] **0064.** Automatic reference designator annotation (R1, R2, U1)
+- [ ] **0065.** Custom annotation numbering schemes (by sheet/position)
+- [ ] **0066.** Reset & re-annotate schematic tool
+- [ ] **0067.** Unit-per-symbol split for multi-unit ICs (op-amps, logic)
+- [ ] **0068.** Alternate De Morgan symbol style for logic gates
+- [ ] **0069.** IEEE/ANSI vs IEC rectangular symbol standard toggle
+- [ ] **0070.** Light paper (printable) schematic theme toggle
+- [ ] **0071.** Blueprint cyan/white schematic export theme
+- [ ] **0072.** Customizable title block (title, author, rev, date, sheet)
+- [ ] **0073.** ISO/ANSI drawing border frame (A4, A3, Letter, Tabloid)
+- [ ] **0074.** Freeform text boxes with Markdown/formatting support
+- [ ] **0075.** Dimension/callout arrows with text notes
+- [ ] **0076.** Embedded waveform/formula graphics inside schematic
+- [ ] **0077.** Differential pair (_P / _N) net markers
+- [ ] **0078.** Test point symbol and net attachment
+- [ ] **0079.** Mounting hole mechanical symbol on schematic
+- [ ] **0080.** Solder jumper / net-tie symbol for splitting planes
+- [ ] **0081.** Magnetic grid snapping (50 mil / 100 mil / 25 mil)
+- [ ] **0082.** Wire junction dot auto-add/remove on T-junctions
+- [ ] **0083.** Manual junction dot placement/override
+- [ ] **0084.** Schematic wire bridge/hop arc option for crossings
+- [ ] **0085.** Cross-probe click highlights component in Board & PCB
+- [ ] **0086.** Search/find component by refdes, value, or footprint
+- [ ] **0087.** Find-and-replace component values across sheet
+- [ ] **0088.** Bulk edit properties table (Spreadsheet view)
+- [ ] **0089.** Design variant manager (populated vs DNP parts)
+- [ ] **0090.** DNP (Do Not Populate) diagonal X overlay on parts
+- [ ] **0091.** Electrical pin direction types (In, Out, Bi, Tri, PwrIn, PwrOut)
+- [ ] **0092.** ERC check: output pin connected to output pin conflict
+- [ ] **0093.** ERC check: 5 V logic output wired to 3.3 V non-tolerant input
+- [ ] **0094.** ERC check: undriven power input pin
+- [ ] **0095.** ERC check: floating digital input without pull-up/down
+- [ ] **0096.** ERC check: duplicate reference designators
+- [ ] **0097.** ERC check: unconnected pin missing No-Connect flag
+- [ ] **0098.** ERC check: mismatched bus width / missing bus entry
+- [ ] **0099.** ERC waiver/ignore list per project with comments
+- [ ] **0100.** Schematic PDF export with clickable net/refdes index
+
+## PCB Layout & Physical Footprints (50)
+
+- [ ] **0101.** Real millimeter-accurate board outline editor
+- [ ] **0102.** Custom polygon/rounded/circular/slot board shapes
+- [ ] **0103.** Internal board cutouts and milling slots
+- [ ] **0104.** Panelization helper with V-score and mouse-bite tabs
+- [ ] **0105.** Exact physical SMD footprints (0201, 0402, 0603, 0805, 1206)
+- [ ] **0106.** SOIC, SSOP, TSSOP, MSOP, QFP, LQFP, QFN, BGA footprints
+- [ ] **0107.** TO-92, TO-220, TO-252 (DPAK), TO-263 (D2PAK), SOT-23, SOT-223
+- [ ] **0108.** USB-C, Micro-USB, USB-B, RJ45, HDMI, barrel jack cutouts
+- [ ] **0109.** Separate exact Uno R3/R4 shield header footprint (non-standard pitch)
+- [ ] **0110.** ESP32-WROOM / S3 module land pattern with exposed pad
+- [ ] **0111.** Raspberry Pi Pico castellated edge-hole footprint
+- [ ] **0112.** Top-side and bottom-side component placement (flip to back)
+- [ ] **0113.** Bottom silkscreen mirror view toggle
+- [ ] **0114.** Real-time pad clearance rings around pins
+- [ ] **0115.** Manual trace drawing on Top Copper (F.Cu)
+- [ ] **0116.** Manual trace drawing on Bottom Copper (B.Cu)
+- [ ] **0117.** 4-layer and 6-layer inner plane support (In1.Cu, In2.Cu)
+- [ ] **0118.** Via placement tool (through-hole, blind, buried)
+- [ ] **0119.** Via stitching along ground planes and board edges
+- [ ] **0120.** Push-and-shove interactive trace router
+- [ ] **0121.** Walk-around obstacle avoidance while routing
+- [ ] **0122.** Automatic 45° mitered bends and smooth rounded arcs
+- [ ] **0123.** Teardrop pad-to-trace transitions for mechanical strength
+- [ ] **0124.** Differential pair interactive routing with phase tuning
+- [ ] **0125.** Serpentine length-matching meander tool for high-speed buses
+- [ ] **0126.** Trace width presets per net class (signal, power, USB, HV)
+- [ ] **0127.** Current-capacity calculator linked directly to trace width
+- [ ] **0128.** Copper ground pour polygon editor (Top & Bottom GND)
+- [ ] **0129.** Thermal relief spoke connections on ground pour pads
+- [ ] **0130.** Solid vs hatched copper pour patterns
+- [ ] **0131.** Copper pour keep-out zone tool (antennas, high voltage)
+- [ ] **0132.** Silkscreen keep-out / clipping over solder pads
+- [ ] **0133.** Custom logo/PNG/SVG graphic importer to silkscreen layer
+- [ ] **0134.** Auto-position silkscreen refdes outside pads
+- [ ] **0135.** Silkscreen font size, stroke weight, and orientation editor
+- [ ] **0136.** Real-time Design Rules Check (DRC) during dragging
+- [ ] **0137.** DRC: trace-to-trace clearance violation markers
+- [ ] **0138.** DRC: trace-to-pad and pad-to-pad clearance checks
+- [ ] **0139.** DRC: copper-to-board-edge clearance check
+- [ ] **0140.** DRC: annular ring minimum width check
+- [ ] **0141.** DRC: drill-to-drill and minimum hole diameter check
+- [ ] **0142.** DRC: unrouted ratsnest airwire count & zoom-to-net
+- [ ] **0143.** DRC: acid-trap sharp-angle trace detection
+- [ ] **0144.** DRC: acute silkscreen overlap & dangling trace stub check
+- [ ] **0145.** Obstacle-avoiding A* / Lee maze autorouter
+- [ ] **0146.** Autorouter net priority ordering (clock, diff, power, signal)
+- [ ] **0147.** Autorouter rip-up and retry optimization pass
+- [ ] **0148.** Lock manually routed traces before autorouting
+- [ ] **0149.** Layer visibility & solo opacity sliders (F/B Cu, Mask, Silk)
+- [ ] **0150.** Ratsnest hide/show per net class
+
+## Fabrication, Export & Manufacturing (50)
+
+- [ ] **0151.** Single-click Gerber RS-274X/X2 `.zip` bundle download
+- [ ] **0152.** Top Solder Mask Gerber layer (`.gts`)
+- [ ] **0153.** Bottom Solder Mask Gerber layer (`.gbs`)
+- [ ] **0154.** Top Solder Paste Stencil Gerber layer (`.gtp`)
+- [ ] **0155.** Bottom Solder Paste Stencil Gerber layer (`.gbp`)
+- [ ] **0156.** Bottom Silkscreen Gerber layer (`.gbo`)
+- [ ] **0157.** Separate Plated (PTH) and Non-Plated (NPTH) drill files
+- [ ] **0158.** Drill legend map drawing PDF/SVG export
+- [ ] **0159.** Excellon drill tool table summary
+- [ ] **0160.** IPC-D-356 bare-board electrical test netlist export
+- [ ] **0161.** ODB++ manufacturing archive export
+- [ ] **0162.** Pick-and-Place (CPL / Centroid) CSV for SMT assembly
+- [ ] **0163.** JLCPCB-formatted BOM & CPL one-click export
+- [ ] **0164.** PCBWay / OSH Park / AISLER export presets
+- [ ] **0165.** Interactive Gerber viewer inside browser before exporting
+- [ ] **0166.** Real-scale (1:1) printable PDF for toner-transfer home etching
+- [ ] **0167.** Mirrored bottom-layer etching mask PDF export
+- [ ] **0168.** DXF mechanical outline export for CNC / laser cutting
+- [ ] **0169.** STEP / OBJ / STL 3D board export for CAD enclosures
+- [ ] **0170.** glTF / GLB textured 3D PCB model export
+- [ ] **0171.** KiCad `.kicad_sch` / `.kicad_pcb` importer & exporter
+- [ ] **0172.** Eagle `.sch` / `.brd` importer
+- [ ] **0173.** Fritzing `.fzz` / `.fzpz` project & part importer/exporter
+- [ ] **0174.** Altium / EasyEDA JSON importer
+- [ ] **0175.** LTspice `.asc` / `.cir` schematic round-trip export
+- [ ] **0176.** Live DigiKey / Mouser / LCSC part number & stock lookup
+- [ ] **0177.** Estimated PCB fabrication price calculator by size/qty
+- [ ] **0178.** Estimated BOM cost rollup with distributor links
+- [ ] **0179.** Interactive assembly checklist (mark soldered parts)
+- [ ] **0180.** Interactive HTML BOM (iBOM) generator export
+- [ ] **0181.** Solder mask color selector (green, black, matte black, white, red, blue, purple)
+- [ ] **0182.** Surface finish preview (HASL, ENIG gold, OSP)
+- [ ] **0183.** Board thickness selector (0.8, 1.0, 1.2, 1.6, 2.0 mm)
+- [ ] **0184.** Copper weight selector (0.5 oz, 1 oz, 2 oz)
+- [ ] **0185.** Fiducial mark automatic placement helper
+- [ ] **0186.** Panel rail breakaway tabs generator
+- [ ] **0187.** Custom text stencil cutout generator
+- [ ] **0188.** Revision & date-code stamp auto-placed on silkscreen
+- [ ] **0189.** Design rules presets for JLCPCB/OSH Park/PCBWay
+- [ ] **0190.** High-DPI PNG/JPEG PCB render export (top & bottom)
+- [ ] **0191.** Transparent background PNG export for documentation
+- [ ] **0192.** Automated changelog diff between two PCB revisions
+- [ ] **0193.** Side-by-side Gerber layer diff overlay
+- [ ] **0194.** PDF assembly guide with numbered build steps
+- [ ] **0195.** Export schematic symbols as standalone SVG library
+- [ ] **0196.** Export PCB footprints as standalone SVG library
+- [ ] **0197.** JSON Schema validation on imported circuit files
+- [ ] **0198.** Embed interactive read-only circuit iframe generator
+- [ ] **0199.** QR code silkscreen generator linking to project docs
+- [ ] **0200.** Printable breadboard overlay template matching circuit
+
+## Custom Part Editor & Library Management (50)
+
+- [ ] **0201.** Built-in visual Part Editor (Breadboard + Schematic + PCB + Meta)
+- [ ] **0202.** SVG file upload for custom Breadboard artwork
+- [ ] **0203.** SVG file upload for custom Schematic symbol
+- [ ] **0204.** SVG file upload for custom PCB footprint
+- [ ] **0205.** Interactive pin assignment tool (click SVG shape to bind pin)
+- [ ] **0206.** Connector gender/type editor (male, female, pad, PTH, SMD)
+- [ ] **0207.** Internal bus definition editor inside custom parts
+- [ ] **0208.** Pin terminal point anchor dragging inside SVG
+- [ ] **0209.** Automatic SVG validator checking layers, viewBox & units
+- [ ] **0210.** Unit conversion helper (px ↔ mm ↔ mil ↔ in)
+- [ ] **0211.** Custom datasheet PDF attachment & URL metadata
+- [ ] **0212.** Custom tags, manufacturer, MPN, and distributor SKU fields
+- [ ] **0213.** Custom SPICE model / subcircuit text editor per part
+- [ ] **0214.** Custom JavaScript simulation behavior hook per part
+- [ ] **0215.** Package variant switcher (DIP-8 / SOIC-8 / TSSOP-8)
+- [ ] **0216.** Generic IC generator (set pin count, package, labels)
+- [ ] **0217.** Generic pin header generator (1×N, 2×N, right-angle)
+- [ ] **0218.** Generic JST / Molex / Dupont connector generator
+- [ ] **0219.** Generic screw terminal block generator
+- [ ] **0220.** Generic tactile switch & relay footprint generator
+- [ ] **0221.** Personal "My Parts" persistent library in browser
+- [ ] **0222.** Cloud/GitHub Gist synced custom part libraries
+- [ ] **0223.** One-click `.fzpz` import directly into My Parts
+- [ ] **0224.** Drag-and-drop part bin organization folders
+- [ ] **0225.** Favorites / pinned parts shelf in Studio
+- [ ] **0226.** Recently used parts history strip
+- [ ] **0227.** Part version history & update notifications
+- [ ] **0228.** Duplicate & fork any built-in catalog part to customize
+- [ ] **0229.** Parametric SMD resistor/cap footprint wizard (IPC-7351)
+- [ ] **0230.** Parametric QFN/LQFP/BGA footprint wizard
+- [ ] **0231.** Courtyard outline auto-generator around footprints
+- [ ] **0232.** 3D package model association per footprint
+- [ ] **0233.** Part rating fields (max V, max I, max W, operating temp)
+- [ ] **0234.** Thermal resistance (θJA / θJC) specs for power parts
+- [ ] **0235.** Component lifecycle badge (Active, NRND, Obsolete)
+- [ ] **0236.** Alternative/equivalent drop-in part suggestions
+- [ ] **0237.** Bulk CSV import for custom inventory parts
+- [ ] **0238.** Local inventory quantity tracker ("I own 12 of these")
+- [ ] **0239.** Filter Explore catalog by "Parts I own"
+- [ ] **0240.** Side-by-side part comparison table (2–4 parts)
+- [ ] **0241.** Pinout compatibility checker between two MCU boards
+- [ ] **0242.** Footprint size visual comparison overlay
+- [ ] **0243.** Community part gallery with ratings & verification badges
+- [ ] **0244.** Broken-datasheet one-click report button
+- [ ] **0245.** Offline datasheet PDF caching in IndexedDB
+- [ ] **0246.** Auto-extract pin tables from uploaded datasheet text
+- [ ] **0247.** Regex & parametric range filters (e.g., 10k–100k, 3.3V)
+- [ ] **0248.** Sort catalog by popularity, pin count, voltage, or price
+- [ ] **0249.** Keyboard-first quick-add modal (`Shift+A`) inside Studio
+- [ ] **0250.** Sub-circuit snippet library (divider, H-bridge, I2C pull-up)
+
+## Circuit Simulation & Electrical Analysis (50)
+
+- [ ] **0251.** Full transient AC/DC/time-domain MNA SPICE engine
+- [ ] **0252.** Nonlinear diode Shockley equation solver (Newton-Raphson)
+- [ ] **0253.** Nonlinear BJT Ebers-Moll model (NPN/PNP)
+- [ ] **0254.** Nonlinear MOSFET Level-1/BSIM model (NMOS/PMOS)
+- [ ] **0255.** Op-amp gain-bandwidth, slew rate, and offset simulation
+- [ ] **0256.** AC frequency sweep (Bode plot magnitude & phase)
+- [ ] **0257.** DC sweep plotting Vout vs Vin curves
+- [ ] **0258.** Parametric sweep (plot curves across 5 resistor values)
+- [ ] **0259.** Monte Carlo tolerance analysis (1% vs 5% component spread)
+- [ ] **0260.** Temperature sweep analysis (-40°C to +125°C)
+- [ ] **0261.** FFT spectrum analyzer view in oscilloscope
+- [ ] **0262.** Multi-channel 4-trace oscilloscope with trigger & cursors
+- [ ] **0263.** Trigger modes (Auto, Normal, Single, Rising/Falling edge)
+- [ ] **0264.** Time/div and Volts/div knobs on oscilloscope
+- [ ] **0265.** Math channels (CH1 − CH2, CH1 × CH2 power)
+- [ ] **0266.** XY Lissajous curve plotting mode
+- [ ] **0267.** Interactive 8/16-channel logic analyzer with protocol decoders
+- [ ] **0268.** Live I2C packet decoder (START/ADDR/ACK/DATA/STOP)
+- [ ] **0269.** Live SPI frame decoder (MOSI/MISO/CLK/CS)
+- [ ] **0270.** Live UART/Serial baud & framing decoder
+- [ ] **0271.** Live OneWire / DHT timing decoder
+- [ ] **0272.** Live PWM frequency & duty-cycle readout badge
+- [ ] **0273.** Live current-flow animated dots along wires (speed = mA)
+- [ ] **0274.** Electron flow vs conventional current direction toggle
+- [ ] **0275.** Per-component real-time power dissipation heatmap
+- [ ] **0276.** Thermal smoke / scorch warning when wattage exceeded
+- [ ] **0277.** Live fuse blow & resettable PTC trip simulation
+- [ ] **0278.** Real battery discharge curve & internal resistance drop
+- [ ] **0279.** Solar panel irradiance slider driving I-V curve
+- [ ] **0280.** Capacitor charging/discharging live voltage curve
+- [ ] **0281.** Inductor flyback kickback spike demonstration
+- [ ] **0282.** LC tank resonance & Q-factor calculator/sim
+- [ ] **0283.** 555 timer real-time waveform output plot
+- [ ] **0284.** PWM RC low-pass filter ripple visualizer
+- [ ] **0285.** H-bridge shoot-through fault detection
+- [ ] **0286.** Relay contact bounce timing simulation
+- [ ] **0287.** Pushbutton mechanical bounce simulation toggle
+- [ ] **0288.** ADC quantization noise & aliasing demo
+- [ ] **0289.** Interactive noise / EMI injector probe
+- [ ] **0290.** Function generator bench instrument (sine/square/tri/saw)
+- [ ] **0291.** Bench power supply instrument with CC/CV current limit
+- [ ] **0292.** Multimeter resistance/continuity beep mode
+- [ ] **0293.** Multimeter capacitance & diode drop test mode
+- [ ] **0294.** AC mains transformer & bridge rectifier simulation
+- [ ] **0295.** Buck/boost switching ripple & inductor current waveform
+- [ ] **0296.** Op-amp clipping/saturation visual warning LED
+- [ ] **0297.** Ground loop warning across mixed analog/digital grounds
+- [ ] **0298.** Static ESD / reverse-polarity protection check
+- [ ] **0299.** Interactive fault-injection mode for troubleshooting labs
+- [ ] **0300.** Deterministic simulation seed & frame-by-frame replay
+
+## Hardware Ecosystem & Peripherals (50)
+
+- [ ] **0301.** WS2812B / NeoPixel ring, matrix, and strip live animations
+- [ ] **0302.** HUB75 RGB LED matrix panel simulation
+- [ ] **0303.** 16×2 & 20×4 character LCD custom CGRAM glyph support
+- [ ] **0304.** ILI9341 / ST7789 / ST7735 full touch-event simulation
+- [ ] **0305.** E-paper partial & full refresh flicker simulation
+- [ ] **0306.** 7-segment 4-digit multiplexed scanning demo
+- [ ] **0307.** MAX7219 8×8 dot matrix chained modules
+- [ ] **0308.** HD44780 4-bit parallel wiring simulation
+- [ ] **0309.** SSD1306 / SH1106 I2C & SPI dual-mode OLED
+- [ ] **0310.** Rotary encoder quadrature phase A/B + pushbutton
+- [ ] **0311.** Optical incremental encoder with RPM slider
+- [ ] **0312.** Stepper motor 28BYJ-48 + ULN2003 animated coils
+- [ ] **0313.** NEMA 17 stepper + DRV8825 / TMC2209 silent driver
+- [ ] **0314.** DC brushed motor RPM + inertia + back-EMF model
+- [ ] **0315.** BLDC motor + ESC PWM control simulation
+- [ ] **0316.** Dual H-bridge L298N / TB6612FNG differential robot car
+- [ ] **0317.** IR remote transmitter widget sending NEC/RC5 codes
+- [ ] **0318.** RFID/NFC card-tap simulator with custom UID editor
+- [ ] **0319.** Fingerprint sensor enrolled-ID match simulator
+- [ ] **0320.** MicroSD virtual filesystem inspector (create/download files)
+- [ ] **0321.** ESP32 Wi-Fi virtual HTTP/MQTT/WebSocket bridge
+- [ ] **0322.** BLE GATT characteristic inspector & phone mock client
+- [ ] **0323.** LoRa virtual air-link connecting two Studio tabs
+- [ ] **0324.** CAN bus multi-node analyzer (MCP2515 / SN65HVD230)
+- [ ] **0325.** RS-485 / Modbus RTU frame inspector
+- [ ] **0326.** MIDI virtual keyboard & synthesizer output
+- [ ] **0327.** GPS NMEA sentence simulator with clickable map pin
+- [ ] **0328.** Load cell HX711 interactive weight slider
+- [ ] **0329.** Soil moisture & water-level live tank slider
+- [ ] **0330.** Flame, smoke, gas (MQ-2/MQ-135) concentration sliders
+- [ ] **0331.** Barometric pressure & altitude slider for BMP/BME sensors
+- [ ] **0332.** 3D tilt/orientation cube widget for MPU6050/BNO055
+- [ ] **0333.** Microphone live browser audio input feeding analog/I2S
+- [ ] **0334.** Camera OV2640 sample scene selector
+- [ ] **0335.** Speaker/buzzer real Web Audio API tone output
+- [ ] **0336.** Vibration motor haptic visual buzz indicator
+- [ ] **0337.** Solenoid linear plunger slide animation
+- [ ] **0338.** Peltier TEC hot/cold color gradient visualization
+- [ ] **0339.** SSR (Solid-State Relay) zero-cross switching model
+- [ ] **0340.** Optocoupler 4N35/PC817 isolated transfer ratio model
+- [ ] **0341.** Schmitt trigger hysteresis curve simulation
+- [ ] **0342.** Analog multiplexer CD4051/74HC4067 channel selector
+- [ ] **0343.** Shift register daisy-chaining (unlimited 74HC595s)
+- [ ] **0344.** External SRAM/Flash SPI memory hex viewer
+- [ ] **0345.** RTC DS3231/PCF8523 synced to system or custom clock
+- [ ] **0346.** Logic level shifter bidirectional rise-time model
+- [ ] **0347.** LiPo BMS over-charge/over-discharge/short cutoff sim
+- [ ] **0348.** USB PD trigger voltage negotiation selector (5/9/12/15/20V)
+- [ ] **0349.** ATmega328P bare-chip crystal & reset pull-up requirement
+- [ ] **0350.** Raspberry Pi 40-pin GPIO Linux/Python sysfs stub mode
+
+## 3D Board Viewer & Mechanical (50)
+
+- [ ] **0351.** Real WebGL / Three.js interactive 3D PCB viewer
+- [ ] **0352.** Orbit, pan, zoom, and preset camera angles (top/bottom/iso)
+- [ ] **0353.** Realistic raised 3D models for DIP, SOIC, QFP, QFN, BGA
+- [ ] **0354.** 3D axial resistor bodies with accurate color bands
+- [ ] **0355.** 3D radial electrolytic & ceramic capacitor models
+- [ ] **0356.** 3D glowing translucent LED domes matching live brightness
+- [ ] **0357.** 3D servo horn rotating live with simulation angle
+- [ ] **0358.** 3D pin headers (male/female, straight/right-angle)
+- [ ] **0359.** 3D USB, HDMI, barrel jack, and RJ45 connectors
+- [ ] **0360.** 3D FR-4 fiberglass core edge texture & ENIG gold sheen
+- [ ] **0361.** 3D soldermask roughness & copper trace relief heightmap
+- [ ] **0362.** 3D exploded layer view (copper, core, mask, silk, parts)
+- [ ] **0363.** 3D clearance collision checker against enclosure STEP
+- [ ] **0364.** Component height limit check (max Z envelope)
+- [ ] **0365.** Screw mounting standoff & bolt preview
+- [ ] **0366.** Ambient occlusion & studio HDRI lighting presets
+- [ ] **0367.** Raytraced-style screenshot export for project pages
+- [ ] **0368.** Turntable GIF/MP4 spinning PCB animation export
+- [ ] **0369.** VR/AR Quick Look (USDZ/GLB) preview on mobile
+- [ ] **0370.** Cut-plane cross-section slider showing vias & inner layers
+- [ ] **0371.** 3D heat-distribution overlay mapped from power dissipation
+- [ ] **0372.** Import custom enclosure `.stl`/`.obj` to test fit
+- [ ] **0373.** Drill-hole alignment overlay with imported enclosure
+- [ ] **0374.** Silkscreen legibility check at angled viewing distances
+- [ ] **0375.** Dynamic shadow casting from tall parts
+- [ ] **0376.** Keyboard camera presets (1=top, 2=bottom, 3=front, 4=iso)
+- [ ] **0377.** Orthographic vs perspective 3D camera toggle
+- [ ] **0378.** Toggle 3D parts visibility (bare PCB inspection mode)
+- [ ] **0379.** Toggle translucent soldermask (X-ray copper view)
+- [ ] **0380.** Animate component placement drop-in assembly sequence
+- [ ] **0381.** Show pin numbers on hover directly in 3D space
+- [ ] **0382.** Highlight active electrical net in 3D viewer
+- [ ] **0383.** 3D breadboard mode with real raised jumper arches
+- [ ] **0384.** Wire-bending height control inside 3D breadboard view
+- [ ] **0385.** Realistic battery pack & alligator clip 3D rendering
+- [ ] **0386.** 3D OLED/LCD live canvas texture updated from sketch
+- [ ] **0387.** 3D spinning fan blades matched to PWM RPM
+- [ ] **0388.** 3D stepper shaft angle pointer indicator
+- [ ] **0389.** Scale bar & 3D caliper measurement tool
+- [ ] **0390.** Material swatch switcher (matte/glossy/aluminum-core)
+- [ ] **0391.** Silkscreen texture crisp mipmap anti-aliasing
+- [ ] **0392.** GPU memory disposal & low-power fallback mode
+- [ ] **0393.** Save custom 3D camera viewpoints per project
+- [ ] **0394.** Embeddable 3D interactive preview card for articles
+- [ ] **0395.** Batch render 3D thumbnails for entire component catalog
+- [ ] **0396.** Compare two PCB revisions side-by-side in 3D
+- [ ] **0397.** Thermal camera false-color shader mode
+- [ ] **0398.** Show keep-out volumes as translucent red boxes
+- [ ] **0399.** Test-probe clicking in 3D to read live node voltage
+- [ ] **0400.** Auto-orient PCB toward north/top camera button
+
+## Collaboration, Projects & Version Control (50)
+
+- [ ] **0401.** Real-time multiplayer circuit editing (CRDT / WebSocket)
+- [ ] **0402.** Live cursors & presence avatars for collaborators
+- [ ] **0403.** Git-native text-based project format (clean line diffs)
+- [ ] **0404.** Visual diff viewer comparing two circuit revisions
+- [ ] **0405.** Built-in commit history & named snapshots timeline
+- [ ] **0406.** Branching & merging circuits for experimental designs
+- [ ] **0407.** Inline pin/part comment threads on canvas
+- [ ] **0408.** Read-only share links with password or expiry
+- [ ] **0409.** Fork/remix button on any community circuit
+- [ ] **0410.** Classroom assignments with teacher grading rubric
+- [ ] **0411.** Automated testbench grader (verify LED blinks at 2 Hz)
+- [ ] **0412.** Student submission gallery & progress tracker
+- [ ] **0413.** Project README & Markdown lab notes tab
+- [ ] **0414.** Attach reference photos of real physical builds
+- [ ] **0415.** Attach oscilloscope CSV captures to project
+- [ ] **0416.** Project tags, license selector, and author attribution
+- [ ] **0417.** Auto-backup to local folder (File System Access API)
+- [ ] **0418.** Google Drive / Dropbox / GitHub repo two-way sync
+- [ ] **0419.** Drag-and-drop project archive `.zip` import
+- [ ] **0420.** Offline-first IndexedDB storage for large multi-file projects
+- [ ] **0421.** Storage quota monitor & one-click cache cleanup
+- [ ] **0422.** Recover unsaved crash-recovery snapshots automatically
+- [ ] **0423.** Project templates gallery (robotics, IoT, audio, analog)
+- [ ] **0424.** Tag & filter saved projects list in Studio
+- [ ] **0425.** Batch export all saved projects as a single backup ZIP
+- [ ] **0426.** Public user profile page showcasing published circuits
+- [ ] **0427.** Star/bookmark favorite community circuits
+- [ ] **0428.** Embed circuit widget inside Notion / Obsidian / GitHub
+- [ ] **0429.** Changelog generator between saved project versions
+- [ ] **0430.** Role permissions (Viewer, Commenter, Editor, Owner)
+- [ ] **0431.** Present mode (clean full-screen, hides toolbars)
+- [ ] **0432.** Laser-pointer annotation tool for live teaching/demos
+- [ ] **0433.** Record guided step-by-step build tutorials inside Studio
+- [ ] **0434.** Interactive verification checklist auto-detecting wiring steps
+- [ ] **0435.** Audio narration cues optional for tutorial playback
+- [ ] **0436.** Undo/redo tree visualizer (branching undo history)
+- [ ] **0437.** Persistent undo history across browser refreshes
+- [ ] **0438.** Keyboard shortcut remapper & VS Code/KiCad presets
+- [ ] **0439.** Command palette (`⌘K`) inside Studio for every action
+- [ ] **0440.** Customizable workspace layouts (save/restore panel arrangements)
+- [ ] **0441.** Multi-monitor pop-out windows (Code, Serial, Scope, PCB)
+- [ ] **0442.** High-contrast accessibility theme & colorblind wire palettes
+- [ ] **0443.** Full screen-reader descriptions for netlist & pin connections
+- [ ] **0444.** Complete keyboard-only wiring mode without mouse
+- [ ] **0445.** Internationalization (i18n) for 10+ UI languages
+- [ ] **0446.** Localized component specs & SI decimal separator option
+- [ ] **0447.** Plugin/extension API for custom Studio panels
+- [ ] **0448.** CLI tool (`schemarick check`) for CI ERC/DRC & netlist validation
+- [ ] **0449.** Headless screenshot generator for GitHub Actions PRs
+- [ ] **0450.** Automated pinout accuracy audit against vendor revisions
+
+## Education, Labs & Guided Electronics (50)
+
+- [ ] **0451.** Interactive Ohm's Law live hydraulic analogy visualizer
+- [ ] **0452.** Animated Kirchhoff Current/Voltage Law loop highlighter
+- [ ] **0453.** Step-by-step Nodal Analysis matrix solver walkthrough
+- [ ] **0454.** Interactive Thevenin/Norton equivalent circuit simplifier
+- [ ] **0455.** RC/RL transient equation live slider with tangent line
+- [ ] **0456.** Interactive phasor diagram for AC impedance & phase
+- [ ] **0457.** Filter designer (Low-pass, High-pass, Band-pass, Notch)
+- [ ] **0458.** Op-amp topology wizard (inverting, non-inverting, diff, inst)
+- [ ] **0459.** Wheatstone bridge balancing interactive challenge
+- [ ] **0460.** Voltage regulator thermal heatsink sizing calculator
+- [ ] **0461.** PCB trace impedance calculator (microstrip & stripline)
+- [ ] **0462.** Battery runtime & deep-sleep duty-cycle estimator
+- [ ] **0463.** Wire gauge (AWG) current & voltage-drop calculator
+- [ ] **0464.** SMD resistor EIA-96 & capacitor code reverse decoder
+- [ ] **0465.** Color-band resistor builder (click bands to pick value)
+- [ ] **0466.** Inductor winding & core calculator
+- [ ] **0467.** Crystal load-capacitor sizing calculator
+- [ ] **0468.** Pull-up resistor rise-time calculator for I2C speed
+- [ ] **0469.** Decoupling capacitor placement advisor per IC power pin
+- [ ] **0470.** Interactive soldering defect visual guide (cold/bridge/tombstone)
+- [ ] **0471.** ESD safety checklist & workspace grounding guide
+- [ ] **0472.** Multimeter hands-on interactive practice lab
+- [ ] **0473.** Oscilloscope triggering hands-on interactive lab
+- [ ] **0474.** Breadboard "find the wiring bug" diagnostic puzzles
+- [ ] **0475.** Spaced-repetition flashcard deck for electronic symbols
+- [ ] **0476.** Daily circuit challenge with leaderboard
+- [ ] **0477.** Achievement badges for completing tracks & debugging labs
+- [ ] **0478.** Printable pocket pinout cheat-sheet cards (PDF)
+- [ ] **0479.** Classroom projector high-visibility dark/light mode
+- [ ] **0480.** Interactive glossary tooltips on technical article terms
+- [ ] **0481.** Side-by-side datasheet reading guide explaining every table
+- [ ] **0482.** Real-world failure-mode case studies per component family
+- [ ] **0483.** Signal-integrity eye-diagram visual demo
+- [ ] **0484.** Transmission-line reflection interactive bounce diagram
+- [ ] **0485.** ADC bit-depth & sampling-rate Nyquist aliasing sandbox
+- [ ] **0486.** PWM vs DAC audio quality A/B listening comparison
+- [ ] **0487.** Logic gate truth-table interactive puzzle builder
+- [ ] **0488.** Karnaugh map minimizer outputting live gate circuit
+- [ ] **0489.** State-machine diagram editor compiling to Arduino code
+- [ ] **0490.** PID control tuning sandbox driving live motor/heater sim
+- [ ] **0491.** Kalman/complementary filter IMU tilt live visualizer
+- [ ] **0492.** Stepper microstepping current-sine-wave visualizer
+- [ ] **0493.** Flyback diode inductive spike comparison toggle
+- [ ] **0494.** Common-ground necessity live break-it demo
+- [ ] **0495.** Pull-up vs floating pin random noise live demo
+- [ ] **0496.** Debouncing hardware RC vs software millis() comparison
+- [ ] **0497.** MOSFET gate resistor ringing & drive-current demo
+- [ ] **0498.** BJT saturation vs active-region curve tracer lab
+- [ ] **0499.** Zener shunt regulator load-regulation sandbox
+- [ ] **0500.** Certificate / completion export for Learn curriculum
+
+## 2D Creative Coding Canvas API (50)
+
+- [ ] **0501.** Live Processing-style `setup()` and `draw()` execution loop
+- [ ] **0502.** Configurable `size(w, h)` canvas resolution inside Studio
+- [ ] **0503.** `fullScreen()` presentation mode canvas runner
+- [ ] **0504.** `frameRate(fps)` control & live FPS counter readout
+- [ ] **0505.** `frameCount` built-in variable incrementing per tick
+- [ ] **0506.** `noLoop()`, `loop()`, and `redraw()` frame control
+- [ ] **0507.** `background(r, g, b)` and hex color clearing
+- [ ] **0508.** `fill()`, `noFill()`, `stroke()`, `noStroke()`, `strokeWeight()`
+- [ ] **0509.** `strokeCap()` (ROUND, SQUARE, PROJECT) & `strokeJoin()`
+- [ ] **0510.** `colorMode(RGB | HSB, max1, max2, max3, maxA)`
+- [ ] **0511.** `lerpColor(c1, c2, amt)` smooth color interpolation
+- [ ] **0512.** `point()`, `line()`, `rect()`, `square()`, `ellipse()`, `circle()`
+- [ ] **0513.** `triangle()`, `quad()`, `arc()` with PIE/OPEN/CHORD modes
+- [ ] **0514.** `bezier()`, `curve()`, and `bezierPoint()` / `curvePoint()`
+- [ ] **0515.** `beginShape()` / `vertex()` / `curveVertex()` / `endShape()`
+- [ ] **0516.** `beginContour()` / `endContour()` shapes with holes
+- [ ] **0517.** `translate()`, `rotate()`, `scale()`, `shearX()`, `shearY()`
+- [ ] **0518.** `push()` / `pop()` matrix & style state stack
+- [ ] **0519.** `applyMatrix()` / `resetMatrix()` custom 2D transforms
+- [ ] **0520.** `blendMode()` (BLEND, ADD, MULTIPLY, SCREEN, DIFFERENCE)
+- [ ] **0521.** `pixelDensity()` HiDPI / Retina crisp rendering
+- [ ] **0522.** `loadPixels()`, `pixels[]`, and `updatePixels()` buffer manipulation
+- [ ] **0523.** `get(x, y)` and `set(x, y, c)` pixel read/write
+- [ ] **0524.** `filter()` (BLUR, GRAY, INVERT, THRESHOLD, POSTERIZE, ERODE)
+- [ ] **0525.** `createGraphics(w, h)` off-screen drawing buffers
+- [ ] **0526.** `clip()` / `noClip()` rectangular masking regions
+- [ ] **0527.** `rectMode()`, `ellipseMode()`, `imageMode()`, `textAlign()`
+- [ ] **0528.** `noise(x, y, z)` 1D/2D/3D Perlin simplex noise generator
+- [ ] **0529.** `noiseDetail()` and `noiseSeed()` deterministic noise
+- [ ] **0530.** `randomGaussian()` normal-distribution random numbers
+- [ ] **0531.** `map()`, `constrain()`, `lerp()`, `norm()`, `dist()`, `mag()`
+- [ ] **0532.** `radians()`, `degrees()`, `sin()`, `cos()`, `tan()`, `atan2()`
+- [ ] **0533.** `PVector` 2D/3D vector class (`add`, `sub`, `mult`, `normalize`, `dot`, `cross`)
+- [ ] **0534.** `PShape` reusable cached geometry objects
+- [ ] **0535.** SVG path importer into manipulatable `PShape`
+- [ ] **0536.** `text()`, `textSize()`, `textLeading()`, `textWidth()`
+- [ ] **0537.** `loadFont()` / Google Fonts integration inside sketches
+- [ ] **0538.** `textFont()` switching multiple fonts per frame
+- [ ] **0539.** `PImage` loading, resizing, masking, tinting & cropping
+- [ ] **0540.** `copy()` / `blend()` blit regions between images
+- [ ] **0541.** Springs, particles, and flocking physics helper library
+- [ ] **0542.** Turtle graphics beginner-friendly mode
+- [ ] **0543.** Symmetry / kaleidoscope radial drawing mirror helper
+- [ ] **0544.** Plotter-friendly G-code / pen-plotter path optimization
+- [ ] **0545.** Color palette generator (analogous, triadic, complementary)
+- [ ] **0546.** Live color picker eyedropper widget inside editor
+- [ ] **0547.** Coordinate grid overlay & mouse-position HUD on canvas
+- [ ] **0548.** Click-to-pause and step-single-frame canvas debugger
+- [ ] **0549.** Canvas snapshot history strip for comparing iterations
+- [ ] **0550.** Responsive `windowResized()` callback hook
+
+## 3D Graphics, WebGL & Shaders (50)
+
+- [ ] **0551.** `P3D` WebGL hardware-accelerated 3D rendering mode
+- [ ] **0552.** `box()`, `sphere()`, `cylinder()`, `cone()`, `torus()`, `plane()`
+- [ ] **0553.** `sphereDetail()` / `cylinderDetail()` tessellation controls
+- [ ] **0554.** `camera()` eye/center/up placement API
+- [ ] **0555.** `perspective()` and `ortho()` projection modes
+- [ ] **0556.** `orbitControl()` interactive mouse drag 3D camera
+- [ ] **0557.** `ambientLight()`, `directionalLight()`, `pointLight()`, `spotLight()`
+- [ ] **0558.** `lights()` default 3-point studio lighting helper
+- [ ] **0559.** `normalMaterial()`, `ambientMaterial()`, `specularMaterial()`, `emissiveMaterial()`
+- [ ] **0560.** `shininess()` PBR specular sharpness control
+- [ ] **0561.** `texture()` mapping live `PImage` or `PGraphics` onto 3D meshes
+- [ ] **0562.** `textureMode(NORMAL | IMAGE)` & `textureWrap(REPEAT | CLAMP)`
+- [ ] **0563.** `loadModel()` for `.obj` and `.stl` 3D meshes
+- [ ] **0564.** Custom `beginShape(TRIANGLES | TRIANGLE_STRIP | QUADS)` meshes
+- [ ] **0565.** `normal(nx, ny, nz)` per-vertex normals for smooth shading
+- [ ] **0566.** Custom GLSL vertex & fragment shader editor (`loadShader`)
+- [ ] **0567.** Live shader compilation errors with gutter line markers
+- [ ] **0568.** Shader uniform hot-patching with auto-generated sliders
+- [ ] **0569.** Built-in `time`, `resolution`, and `mouse` shader uniforms
+- [ ] **0570.** Post-processing bloom, vignette, chromatic aberration passes
+- [ ] **0571.** Depth-buffer shadow mapping for directional lights
+- [ ] **0572.** Screen-space fog / atmospheric perspective helper
+- [ ] **0573.** Particle instancing for 100k+ GPU particles at 60 FPS
+- [ ] **0574.** Wireframe overlay toggle for inspecting 3D topology
+- [ ] **0575.** Bounding-box & axis gizmo helper (`drawAxes()`)
+- [ ] **0576.** 3D ray-casting helper for clicking objects in scene
+- [ ] **0577.** Export live 3D frame as `.obj` or `.stl` for 3D printing
+- [ ] **0578.** Skybox / HDRI environment map reflection loader
+- [ ] **0579.** Framebuffer ping-pong helper for reaction-diffusion & fluid sims
+- [ ] **0580.** WebGPU experimental backend toggle for heavy compute
+- [ ] **0581.** Compute shader particle/physics demo templates
+- [ ] **0582.** Signed-distance-field (SDF) raymarching starter template
+- [ ] **0583.** Real-time 3D terrain mesh from heightmap or Perlin noise
+- [ ] **0584.** Procedural L-system botanical tree 3D generator
+- [ ] **0585.** Audio-reactive 3D FFT equalizer bar ring template
+- [ ] **0586.** Hardware IMU (MPU6050) directly driving 3D object rotation
+- [ ] **0587.** Hardware ultrasonic sensor driving 3D camera zoom
+- [ ] **0588.** Stereoscopic / anaglyph red-cyan 3D output mode
+- [ ] **0589.** Point-cloud renderer for LiDAR / depth sensor streams
+- [ ] **0590.** GPU performance timer & draw-call counter HUD
+- [ ] **0591.** Smooth MSAA anti-aliasing toggle
+- [ ] **0592.** Tone-mapping presets (ACES, Reinhard, Linear)
+- [ ] **0593.** Export GLSL shader directly to Shadertoy-compatible format
+- [ ] **0594.** Inline GLSL syntax highlighting & autocomplete
+- [ ] **0595.** 3D vector field arrow visualizer
+- [ ] **0596.** Quaternion rotation helper class avoiding gimbal lock
+- [ ] **0597.** Bezier surface patch 3D mesh generator
+- [ ] **0598.** Volumetric cloud / noise slice visualizer
+- [ ] **0599.** WebGL context-lost graceful recovery card
+- [ ] **0600.** Instanced mesh rendering helper (`drawInstanced()`) for high-count scenes
+
+## Interactive Input, Events & Hardware Bridge (50)
+
+- [ ] **0601.** `mouseX`, `mouseY`, `pmouseX`, `pmouseY` coordinates
+- [ ] **0602.** `mousePressed`, `mouseButton`, `mouseMoved()`, `mouseDragged()`
+- [ ] **0603.** `mouseClicked()`, `doubleClicked()`, `mouseWheel(event)`
+- [ ] **0604.** `key`, `keyCode`, `keyPressed`, `keyPressed()`, `keyReleased()`
+- [ ] **0605.** `keyTyped()` distinguishing printable chars vs modifiers
+- [ ] **0606.** Multi-touch `touches[]` array for mobile/tablet sketches
+- [ ] **0607.** Gamepad / Xbox / PS controller polling API
+- [ ] **0608.** Device accelerometer & gyroscope on mobile browsers
+- [ ] **0609.** Webcam / `Capture` live video frame feed
+- [ ] **0610.** Microphone / `AudioIn` live amplitude & FFT bands
+- [ ] **0611.** Web MIDI keyboard / knob controller input & output
+- [ ] **0612.** Real Web Serial API bridge to physical Arduino boards
+- [ ] **0613.** Stream real USB Arduino Serial data into live charts
+- [ ] **0614.** Send keyboard/mouse UI events back to physical Arduino
+- [ ] **0615.** Web Bluetooth (BLE) bridge to physical ESP32 boards
+- [ ] **0616.** WebSocket client/server relay for IoT dashboards
+- [ ] **0617.** OSC (Open Sound Control) bridge via WebSocket relay
+- [ ] **0618.** MQTT client pub/sub live topic viewer inside sketch
+- [ ] **0619.** Drag-and-drop local files directly onto running canvas
+- [ ] **0620.** Clipboard paste image/text directly into running sketch
+- [ ] **0621.** Geolocation API wrapper for map/compass sketches
+- [ ] **0622.** Browser battery & ambient light sensor wrappers
+- [ ] **0623.** Built-in immediate-mode GUI knobs, sliders & toggles (`ControlP5`-style)
+- [ ] **0624.** Auto-generated "Tweak Panel" from `@param` doc comments
+- [ ] **0625.** Live numeric constant scrubbing (Alt+drag any number in code)
+- [ ] **0626.** Live color swatch inline preview & picker inside code editor
+- [ ] **0627.** Hot-reload code changes while preserving sketch state
+- [ ] **0628.** Split-view live code editor beside full-height canvas
+- [ ] **0629.** Console `print()` / `println()` with clickable stack traces
+- [ ] **0630.** Structured table logging (`consoleTable`) inside sketch panel
+- [ ] **0631.** Frame-time profiler graph (update ms vs render ms)
+- [ ] **0632.** Memory allocation & heap usage mini-graph
+- [ ] **0633.** Input recording & deterministic replay for bug reports
+- [ ] **0634.** Keyboard shortcut overlay for running sketch controls
+- [ ] **0635.** Virtual on-screen D-pad & buttons on mobile
+- [ ] **0636.** Pointer-lock mode for first-person 3D camera sketches
+- [ ] **0637.** Cursor style control (`cursor(CROSS | HAND | ARROW)`, `noCursor()`)
+- [ ] **0638.** Screen-capture canvas region picker
+- [ ] **0639.** QR code & barcode detector over webcam feed
+- [ ] **0640.** Hand/face/pose ML landmark tracking addon (MediaPipe)
+- [ ] **0641.** Optical flow motion vector helper over video feed
+- [ ] **0642.** Blob detection & contour tracking helper
+- [ ] **0643.** Color-tracking centroid finder helper
+- [ ] **0644.** OSC message monitor & packet logger tab
+- [ ] **0645.** MIDI piano-roll & CC value visualizer tab
+- [ ] **0646.** Serial Plotter multi-channel auto-scaling (`key:value` parser)
+- [ ] **0647.** Serial Plotter CSV export & screenshot button
+- [ ] **0648.** Serial macro quick-send buttons (custom AT commands)
+- [ ] **0649.** Serial hex/binary view toggle with ASCII side column
+- [ ] **0650.** Serial timestamp & baud-rate auto-detection
+
+## Audio, Video, Data & File I/O (50)
+
+- [ ] **0651.** Web Audio API synthesizer (`SinOsc`, `TriOsc`, `SqrOsc`, `SawOsc`)
+- [ ] **0652.** Noise generators (`WhiteNoise`, `PinkNoise`, `BrownNoise`)
+- [ ] **0653.** ADSR envelope generator for musical notes
+- [ ] **0654.** Low-pass / high-pass / band-pass audio filters
+- [ ] **0655.** Delay, reverb, distortion, and chorus effects nodes
+- [ ] **0656.** Real-time FFT frequency spectrum analyzer (`FFT`)
+- [ ] **0657.** Waveform oscilloscope analyzer (`Amplitude`, `Waveform`)
+- [ ] **0658.** `SoundFile` loader for WAV/MP3/OGG playback & scrubbing
+- [ ] **0659.** Pitch shifting, stereo panning, and rate control
+- [ ] **0660.** Beat / onset detection helper for music visualizers
+- [ ] **0661.** Export synthesized audio buffer as downloadable `.wav`
+- [ ] **0662.** Audio metronome & BPM tempo clock helper
+- [ ] **0663.** JSON loader/saver (`loadJSONObject`, `loadJSONArray`, `saveJSON`)
+- [ ] **0664.** CSV table loader/saver (`loadTable`, `TableRow`, `saveTable`)
+- [ ] **0665.** XML parser/serializer (`loadXML`, `parseXML`, `saveXML`)
+- [ ] **0666.** Plain text loader/saver (`loadStrings`, `saveStrings`)
+- [ ] **0667.** Binary byte array loader/saver (`loadBytes`, `saveBytes`)
+- [ ] **0668.** HTTP `fetch` helper with CORS guidance & error cards
+- [ ] **0669.** Built-in sample datasets (weather, cities, iris, earthquakes)
+- [ ] **0670.** Virtual project `data/` folder with drag-and-drop asset upload
+- [ ] **0671.** Asset previewer inside editor (images, audio, JSON, CSV)
+- [ ] **0672.** Lazy image/font preloader with visual progress bar
+- [ ] **0673.** LocalStorage / IndexedDB key-value persistence helper
+- [ ] **0674.** Export running canvas as crisp PNG (`saveFrame()`)
+- [ ] **0675.** Export vector canvas directly as clean `.svg`
+- [ ] **0676.** Export printable vector `.pdf` from sketch
+- [ ] **0677.** Record looping animated `.gif` directly in browser
+- [ ] **0678.** Record 60 FPS `.webm` / `.mp4` video from canvas
+- [ ] **0679.** Batch numbered frame sequence `.zip` export
+- [ ] **0680.** Transparent-background alpha channel video/PNG export
+- [ ] **0681.** Automatic timeline scrubber for deterministic animations
+- [ ] **0682.** Seeded deterministic GIF loops (`frameCount / totalFrames`)
+- [ ] **0683.** Camera shutter sound & flash effect on snapshot
+- [ ] **0684.** Audio-video muxed recording (canvas + Web Audio track)
+- [ ] **0685.** Auto-resize video export presets (1080p, 4K, Square, Story)
+- [ ] **0686.** Image sprite sheet packer & animator helper
+- [ ] **0687.** Frame-by-frame onion-skinning overlay for animation
+- [ ] **0688.** CSV real-time logger recording live sensor streams
+- [ ] **0689.** Data visualization helpers (bar, line, scatter, heatmap, treemap)
+- [ ] **0690.** Map projection helper (Mercator, equirectangular, geo coords)
+- [ ] **0691.** Date/time formatting helpers (`year()`, `month()`, `day()`, `nf()`)
+- [ ] **0692.** String formatting helpers (`split()`, `join()`, `trim()`, `match()`)
+- [ ] **0693.** Regex tester inline utility drawer
+- [ ] **0694.** Markdown parser for rendering notes inside sketches
+- [ ] **0695.** Barcode & QR code canvas generator helper
+- [ ] **0696.** Color blind simulation filter preview (deuteranopia, etc.)
+- [ ] **0697.** Print layout margin & bleed guide overlay
+- [ ] **0698.** Histogram analyzer overlay for luminance/RGB balance
+- [ ] **0699.** Export standalone offline single-file `.html` sketch bundle
+- [ ] **0700.** Export sketch as installable PWA package
+
+## Modern Code IDE & Editor Experience (50)
+
+- [ ] **0701.** Full syntax highlighting for Arduino C++, GLSL, JS, TS, Python
+- [ ] **0702.** Multi-cursor editing (`Alt+Click`, `Ctrl+Alt+Up/Down`)
+- [ ] **0703.** Select next occurrence (`Ctrl+D`) & select all occurrences
+- [ ] **0704.** Smart bracket/quote auto-closing & surround selection
+- [ ] **0705.** Rainbow matching bracket colorization
+- [ ] **0706.** Active bracket pair scope guide vertical lines
+- [ ] **0707.** Indent guides showing nested block depth
+- [ ] **0708.** Code folding for functions, structs, comments & regions
+- [ ] **0709.** Minimap overview scrollbar with error/warning markers
+- [ ] **0710.** Sticky scroll pinning enclosing function header at top
+- [ ] **0711.** Inline parameter hints & signature help popup
+- [ ] **0712.** Hover documentation cards for every Arduino & Processing API
+- [ ] **0713.** Go-to-definition (`F12`) & peek definition inline
+- [ ] **0714.** Find all references (`Shift+F12`) across project files
+- [ ] **0715.** Rename symbol (`F2`) safely across all files
+- [ ] **0716.** Quick-open file switcher (`Ctrl+P`)
+- [ ] **0717.** Global project search-and-replace across all files
+- [ ] **0718.** Regex & case-sensitive search toggles
+- [ ] **0719.** Auto-formatter (`Shift+Alt+F`) for C++/Arduino/JS/GLSL
+- [ ] **0720.** Format-on-save toggle
+- [ ] **0721.** Inline git-style diff gutter showing unsaved edits
+- [ ] **0722.** Column/box selection mode (`Shift+Alt+Drag`)
+- [ ] **0723.** Move line up/down (`Alt+Up/Down`) & duplicate line
+- [ ] **0724.** Toggle line/block comment (`Ctrl+/`, `Shift+Alt+A`)
+- [ ] **0725.** Jump to matching bracket (`Ctrl+Shift+\`)
+- [ ] **0726.** Jump to symbol outline (`Ctrl+Shift+O`)
+- [ ] **0727.** Side-by-side split editor for comparing two files
+- [ ] **0728.** Editor font family, size, line-height & ligatures settings
+- [ ] **0729.** Custom color themes (Dark+, Monokai, Dracula, Solarized, Light)
+- [ ] **0730.** Word-wrap toggle (`Alt+Z`) & whitespace visibility toggle
+- [ ] **0731.** Vim and Emacs keybinding emulation modes
+- [ ] **0732.** Zen / focus mode hiding all sidebars and canvas chrome
+- [ ] **0733.** Tab-to-spaces / indent width (2 or 4) per project
+- [ ] **0734.** Inline snippet expansion (`for`, `setup`, `millis`, `debounce`)
+- [ ] **0735.** Custom user snippet library editor
+- [ ] **0736.** Drag-and-drop file reordering in project tree
+- [ ] **0737.** Rename, duplicate & delete files with confirmation
+- [ ] **0738.** Pin frequently edited tabs
+- [ ] **0739.** Breadcrumb navigation bar above editor
+- [ ] **0740.** Live inline error squiggles directly under offending tokens
+- [ ] **0741.** Quick-fix lightbulb menu (`Ctrl+.`) on diagnostics
+- [ ] **0742.** Problems panel grouping errors & warnings by file
+- [ ] **0743.** Clear one-click "Explain this compiler error" card
+- [ ] **0744.** Offline full C++ AST parser for accurate type diagnostics
+- [ ] **0745.** Type mismatch warnings (`int` assigned `String`, float truncation)
+- [ ] **0746.** Uninitialized local variable detection
+- [ ] **0747.** Missing `return` statement detection in non-void functions
+- [ ] **0748.** Unreachable code detection after `return`/`break`
+- [ ] **0749.** Infinite loop & blocking `delay()` inside ISR warning
+- [ ] **0750.** Flash (PROGMEM) & SRAM usage estimator bar
+
+## Debugger, Compiler & Runtime Safety (50)
+
+- [ ] **0751.** Step Over (`F10`), Step Into (`F11`), Step Out (`Shift+F11`)
+- [ ] **0752.** Conditional breakpoints (`i == 42`)
+- [ ] **0753.** Logpoints (print expression without pausing execution)
+- [ ] **0754.** Hit-count breakpoints (pause on 5th iteration)
+- [ ] **0755.** Live Watch Variables panel updating every step
+- [ ] **0756.** Interactive Call Stack viewer with clickable frames
+- [ ] **0757.** Inline variable value ghost-text shown next to source lines
+- [ ] **0758.** Memory / array inspector table with hex & ASCII views
+- [ ] **0759.** Pin state snapshot table paused at breakpoint
+- [ ] **0760.** Time-travel debugging (step backwards through recent ticks)
+- [ ] **0761.** Pause on uncaught runtime error / exception
+- [ ] **0762.** Deterministic division-by-zero & integer overflow traps
+- [ ] **0763.** Stack-overflow recursion depth guard with friendly trace
+- [ ] **0764.** Out-of-bounds array index trap highlighting exact index
+- [ ] **0765.** Null/undefined dereference guard with suggestion
+- [ ] **0766.** Watchdog timer simulation catching hung `while(1)` loops
+- [ ] **0767.** Heap fragmentation visualizer for dynamic `String` usage
+- [ ] **0768.** Real-time CPU cycle / instruction counter per `loop()`
+- [ ] **0769.** Flamegraph / hotspot line highlighter showing slowest lines
+- [ ] **0770.** Live expression evaluator REPL console while paused
+- [ ] **0771.** Interactive unit test runner tab (`#include <AUnit.h>`)
+- [ ] **0772.** Assertion macros (`assertEqual`, `assertNear`) with green/red report
+- [ ] **0773.** Automated fuzz testing for sketch input pins
+- [ ] **0774.** Strict compiler warnings mode (`-Wall -Wextra`) toggle
+- [ ] **0775.** Treat warnings as errors (`-Werror`) toggle
+- [ ] **0776.** Support full C++ structs, classes, constructors & methods
+- [ ] **0777.** Support enums, `enum class`, and scoped namespaces
+- [ ] **0778.** Support C++ templates & basic `std`-style helpers
+- [ ] **0779.** Support function overloading by parameter types
+- [ ] **0780.** Support default parameter values in functions
+- [ ] **0781.** Support lambdas / closures for callbacks & timers
+- [ ] **0782.** Support pointers, references, and safe pointer bounds checking
+- [ ] **0783.** Support `sizeof`, `offsetof`, and bitwise shifts/masks
+- [ ] **0784.** Support full preprocessor (`#if`, `#elif`, `#ifdef`, `#undef`, macros)
+- [ ] **0785.** Support multi-file `.h`/`.cpp` compilation units & linker checks
+- [ ] **0786.** Detect circular `#include` dependencies cleanly
+- [ ] **0787.** Support `PROGMEM` & `F()` macro memory savings simulation
+- [ ] **0788.** Support `volatile` ISR sharing lint checks
+- [ ] **0789.** Interrupt attach/detach timing & priority simulation
+- [ ] **0790.** Hardware timer (Timer0/Timer1/millis/micros) accuracy mode
+- [ ] **0791.** Sleep modes (`SLEEP_MODE_PWR_DOWN`) & wake-on-interrupt sim
+- [ ] **0792.** EEPROM persistence across browser reloads + hex dump editor
+- [ ] **0793.** Compile & flash directly to physical Arduino via Web Serial (avrdude/esptool)
+- [ ] **0794.** Board selector (Uno, Nano, Mega, ESP32, ESP8266, RP2040, STM32)
+- [ ] **0795.** CPU clock speed & logic voltage profile per board
+- [ ] **0796.** Real-time pin conflict detector (e.g., PWM timer vs `Servo`)
+- [ ] **0797.** Library version conflict checker across `#include`s
+- [ ] **0798.** Code coverage gutter highlighting executed vs dead lines
+- [ ] **0799.** Sandboxed Web Worker execution keeping UI locked at 60 FPS
+- [ ] **0800.** Kill/restart stuck worker gracefully with zero page freeze
+
+## Library Manager, Packages & Modes (50)
+
+- [ ] **0801.** Searchable in-app Library Manager (Arduino + Processing)
+- [ ] **0802.** One-click install/uninstall pinned library versions
+- [ ] **0803.** Browse library example sketches directly in modal
+- [ ] **0804.** Dependency auto-resolution when installing libraries
+- [ ] **0805.** Manifest file (`schemarick.toml` / `platformio.ini`) support
+- [ ] **0806.** Import real GitHub repo libraries by URL
+- [ ] **0807.** Built-in shims for FastLED, AccelStepper, OneWire, DallasTemperature
+- [ ] **0808.** Built-in shims for PubSubClient (MQTT), WebSockets, ArduinoOTA
+- [ ] **0809.** Built-in shims for U8g2, LVGL, TFT_eSPI, Adafruit_GFX
+- [ ] **0810.** Built-in shims for RTClib, TimeLib, Chrono, TaskScheduler
+- [ ] **0811.** Built-in shims for PID_v1, RunningAverage, Kalman
+- [ ] **0812.** Built-in shims for NewPing, VL53L0X, VL53L1X, SparkFun Qwiic
+- [ ] **0813.** Built-in shims for Adafruit_NeoPixel, DotStar, APA102
+- [ ] **0814.** Built-in shims for Keypad, Encoder, Bounce2, OneButton
+- [ ] **0815.** Built-in shims for TinyGPS++, LoRa, RadioHead, RF24
+- [ ] **0816.** Built-in shims for IRremote, RC-Switch, ToneAC
+- [ ] **0817.** Built-in shims for SD, LittleFS, SPIFFS, Preferences (NVS)
+- [ ] **0818.** Built-in shims for HX711, ADS1115, INA219, MAX31855, BME680
+- [ ] **0819.** Multi-language mode switcher (Arduino C++ / MicroPython / JS)
+- [ ] **0820.** MicroPython REPL console & `machine.Pin` simulation
+- [ ] **0821.** CircuitPython `board` / `digitalio` / `neopixel` simulation
+- [ ] **0822.** Block-based visual coding mode (Scratch/Blockly) syncing to C++
+- [ ] **0823.** Processing Java-style compatibility shim mode
+- [ ] **0824.** p5.js live creative-coding mode alongside hardware pins
+- [ ] **0825.** Node-RED style visual dataflow wiring mode
+- [ ] **0826.** State-machine visual editor generating clean C++ code
+- [ ] **0827.** Offline cached library registry in IndexedDB
+- [ ] **0828.** Library API changelog & migration hint popups
+- [ ] **0829.** License compliance checker for bundled libraries
+- [ ] **0830.** Export project + pinned libraries as self-contained archive
+- [ ] **0831.** PlatformIO project export (`platformio.ini` + `src/` + `lib/`)
+- [ ] **0832.** Arduino IDE `.ino` folder `.zip` export ready to open
+- [ ] **0833.** CMake / Makefile export for advanced native builds
+- [ ] **0834.** Custom library authoring wizard with unit-test scaffold
+- [ ] **0835.** Syntax-checked Markdown documentation generator for libraries
+- [ ] **0836.** Community library quality badges (verified, tested, pure-JS/WASM)
+- [ ] **0837.** Auto-suggest `#include` quick-fix when typing unknown class
+- [ ] **0838.** Unused `#include` detection & one-click removal
+- [ ] **0839.** Flag deprecated library API calls with replacement hint
+- [ ] **0840.** Compare memory footprint of two libraries
+- [ ] **0841.** Per-library live interactive demo button
+- [ ] **0842.** Library benchmark suite comparing tick speed
+- [ ] **0843.** Filter libraries by board compatibility (AVR / ESP32 / RP2040)
+- [ ] **0844.** Filter libraries by protocol (I2C, SPI, UART, 1-Wire, BLE)
+- [ ] **0845.** Save favorite libraries list in browser
+- [ ] **0846.** Import custom `.js` plugin shims for proprietary sensors
+- [ ] **0847.** Sandbox permission prompt for network/hardware libraries
+- [ ] **0848.** Offline library documentation search (`Ctrl+Shift+L`)
+- [ ] **0849.** Interactive pin-usage matrix showing which library owns each pin
+- [ ] **0850.** Reset all libraries to clean default state action
+
+## Examples, Curriculum & Sketch Discovery (50)
+
+- [ ] **0851.** Hierarchical Examples browser (Basics, Analog, Comm, Display, Motion)
+- [ ] **0852.** Filter examples by owned hardware / difficulty / duration
+- [ ] **0853.** Interactive "Remix this sketch" one-click fork
+- [ ] **0854.** Side-by-side "Reference Docs" drawer while coding
+- [ ] **0855.** Annotated code tours stepping through lines with explanations
+- [ ] **0856.** Generative art starter gallery (fractals, flow fields, L-systems)
+- [ ] **0857.** Physics simulation gallery (pendulum, spring, N-body, cloth)
+- [ ] **0858.** Algorithm visualizer gallery (sorting, A*, BFS/DFS, quadtree)
+- [ ] **0859.** Data art gallery (weather rings, stock waves, live audio)
+- [ ] **0860.** IoT dashboard gallery (gauge, sparkline, control panel)
+- [ ] **0861.** Game starter gallery (Pong, Snake, Breakout on OLED/canvas)
+- [ ] **0862.** Music sequencer & drum machine starter sketches
+- [ ] **0863.** Clock & NTP dashboard starter sketches
+- [ ] **0864.** Robotics PID line-follower & maze-solver demos
+- [ ] **0865.** Signal processing FIR/IIR/FFT filter demos
+- [ ] **0866.** Automated "Explain this function" inline learning popover
+- [ ] **0867.** Interactive coding challenges with instant pass/fail tests
+- [ ] **0868.** Compare your solution against reference idiomatic solution
+- [ ] **0869.** Code style score (readability, non-blocking `millis()`, constants)
+- [ ] **0870.** Progressive hints ladder (1 gentle nudge → full walkthrough)
+- [ ] **0871.** Beginner "no-`delay()`" refactoring tutorial
+- [ ] **0872.** Beginner bit-manipulation interactive visualizer
+- [ ] **0873.** Beginner pointer & memory address interactive diagram
+- [ ] **0874.** Beginner PWM duty-cycle & frequency live slider lab
+- [ ] **0875.** Beginner I2C address scanner live interactive example
+- [ ] **0876.** Search examples by keyword, pin, or library name
+- [ ] **0877.** Recently opened sketches quick-list on Studio start
+- [ ] **0878.** Pinned favorite examples shelf
+- [ ] **0879.** Download any example as ready-to-flash `.ino` + circuit JSON
+- [ ] **0880.** Export example as printable workshop handout PDF
+- [ ] **0881.** Embed live runnable sketch card in blog posts / docs
+- [ ] **0882.** Auto-generated thumbnail preview for every saved sketch
+- [ ] **0883.** Daily creative coding prompt & mini hardware challenge
+- [ ] **0884.** Community showcase wall with live preview hover
+- [ ] **0885.** Filter showcase by tag (`generative`, `arduino`, `esp32`, `pcb`)
+- [ ] **0886.** Curated learning paths (Zero to Blink, Sensors, Robotics, Audio)
+- [ ] **0887.** Estimated completion time & required parts list per lesson
+- [ ] **0888.** Track completed examples with subtle checkmarks
+- [ ] **0889.** Random "Surprise me" example button
+- [ ] **0890.** Offline bundle of all starter examples
+- [ ] **0891.** Keyboard shortcut cheat-sheet printable card
+- [ ] **0892.** Interactive color-picker playground generating code constants
+- [ ] **0893.** Interactive easing-curve designer generating `ease()` code
+- [ ] **0894.** Interactive Bezier curve editor copying coordinates to code
+- [ ] **0895.** Interactive bitmap/icon pixel editor outputting `PROGMEM` byte array
+- [ ] **0896.** OLED/LCD font editor generating custom C header glyphs
+- [ ] **0897.** WAV-to-C-array audio snippet converter for microcontroller tones
+- [ ] **0898.** Image-to-RGB565 / 1-bit monochrome header converter for TFT/OLED
+- [ ] **0899.** CRC/checksum calculator utility generating C code
+- [ ] **0900.** PID tuning log importer plotting overshoot & settling time
+
+## Standalone Packaging, Performance & Platform (50)
+
+- [ ] **0901.** One-click export sketch + circuit as standalone HTML file
+- [ ] **0902.** Desktop app wrapper via Tauri (native Windows/macOS/Linux)
+- [ ] **0903.** Native file watcher opening local `.ino` folders directly
+- [ ] **0904.** Native USB/Serial port access without browser prompts (Tauri)
+- [ ] **0905.** Native multi-core Rust compiler/sim thread pool
+- [ ] **0906.** Instant startup via cached precompiled WASM binary
+- [ ] **0907.** Streaming fetch for catalog JSON instead of 2.1 MB JS parse
+- [ ] **0908.** IndexedDB full-text trigram search index for 13k+ parts
+- [ ] **0909.** Web Worker pool offloading ERC/DRC/routing from UI thread
+- [ ] **0910.** OffscreenCanvas rendering for oscilloscope & PCB layers
+- [ ] **0911.** Virtual DOM / Canvas2D fallback when SVG circuit > 500 parts
+- [ ] **0912.** Spatial R-tree index for O(log n) wire hit-testing & selection
+- [ ] **0913.** Incremental netlist recomputation (only dirty subgraph)
+- [ ] **0914.** Sparse LU matrix solver for huge 1,000+ node circuits
+- [ ] **0915.** Adaptive simulation timestep based on fastest active signal
+- [ ] **0916.** Throttle background tabs cleanly to save laptop battery
+- [ ] **0917.** Service Worker delta updates & offline-ready status indicator
+- [ ] **0918.** Automatic crash-safe autosave with diff recovery dialog
+- [ ] **0919.** Performance telemetry HUD (FPS, tick ms, WASM heap, net count)
+- [ ] **0920.** Memory leak guard & clean unmount disposal tests in CI
+- [ ] **0921.** Full end-to-end Playwright visual regression suite in CI
+- [ ] **0922.** Cross-browser test matrix (Chrome, Firefox, Safari, Edge)
+- [ ] **0923.** Mobile/iPad touch-gesture audit & Apple Pencil support
+- [ ] **0924.** PWA Share Target API (open `.json`/`.cir` files directly)
+- [ ] **0925.** PWA File Handling API (double-click `.schemarick` files)
+- [ ] **0926.** Headless Node API for scripting batch simulations
+- [ ] **0927.** REST/WebSocket bridge for automated hardware-in-the-loop (HIL) tests
+- [ ] **0928.** GitHub Action bot auto-rendering circuit PR preview images
+- [ ] **0929.** Automated bundle-size trend chart on every commit
+- [ ] **0930.** Automated Lighthouse Core Web Vitals CI gate
+- [ ] **0931.** Automated accessibility (axe-core) audit gate in CI
+- [ ] **0932.** Automated Rust `clippy`, `fmt`, and `cargo test` CI gate
+- [ ] **0933.** Automated WASM benchmark tracking JS vs Rust speedup
+- [ ] **0934.** Full TypeScript strict coverage across all `src/` modules
+- [ ] **0935.** Zero-runtime-error Sentry/local error report export button
+- [ ] **0936.** Privacy-first zero-tracking offline-by-default guarantee
+- [ ] **0937.** Content Security Policy (CSP) hardened static headers
+- [ ] **0938.** Subresource Integrity (SRI) hashes on external assets
+- [ ] **0939.** Signed release artifacts & reproducible WASM builds
+- [ ] **0940.** Automatic changelog generator from conventional commits
+- [ ] **0941.** Semantic versioning guard checking `package.json`, `sw.js`, Cargo
+- [ ] **0942.** One-click export diagnostic bundle (browser, SW, circuit, logs)
+- [ ] **0943.** Dark/light system theme sync with zero flash-of-wrong-theme
+- [ ] **0944.** Reduced-motion full compliance across all animations & 3D
+- [ ] **0945.** Print stylesheet (`@media print`) for clean articles & schematics
+- [ ] **0946.** OpenGraph dynamic preview card generator per component/project
+- [ ] **0947.** Structured JSON-LD schema markup for SEO on all 822+ pages
+- [ ] **0948.** Multi-region CDN / custom domain deployment guide
+- [ ] **0949.** Interactive onboarding tour for first-time visitors (skippable)
+- [ ] **0950.** Feedback & feature-vote drawer linking directly to GitHub Issues
+
+## Rust/WASM Core Expansion & Native Reliability (50)
+
+- [ ] **0951.** Complete `solve_nodal` sparse matrix backend in Rust
+- [ ] **0952.** Newton-Raphson nonlinear solver core in Rust (`diode`, `BJT`, `MOS`)
+- [ ] **0953.** Full Arduino C++ tokenizer in Rust (zero allocations via slices)
+- [ ] **0954.** Full recursive-descent C++ AST parser in Rust
+- [ ] **0955.** Static type-checker pass over AST in Rust
+- [ ] **0956.** Exhaustive borrow/scope/lifetime-safe variable environment in Rust
+- [ ] **0957.** Bytecode compiler lowering AST to compact VM instructions in Rust
+- [ ] **0958.** Register/stack VM interpreter executing sketches 20× faster in WASM
+- [ ] **0959.** Deterministic fixed-point / cycle-accurate timing scheduler in Rust
+- [ ] **0960.** Native Rust implementations of `Wire`, `SPI`, `Serial`, `Servo`, `EEPROM`
+- [ ] **0961.** Native Rust `SoftI2C` & bit-banged protocol analyzers
+- [ ] **0962.** Native Rust FFT / audio DSP engine for spectrum & filters
+- [ ] **0963.** Native Rust Perlin/Simplex 2D/3D/4D noise generator
+- [ ] **0964.** Native Rust geometry kernel (polygon boolean, offset, miter)
+- [ ] **0965.** Native Rust PCB copper-pour polygon clipper (Vatti / Clipper)
+- [ ] **0966.** Native Rust thermal-relief spoke geometry generator
+- [ ] **0967.** Native Rust A* / Lee maze grid autorouter with rip-up/retry
+- [ ] **0968.** Native Rust push-and-shove trace shove engine
+- [ ] **0969.** Native Rust differential-pair length-matching serpentine router
+- [ ] **0970.** Native Rust spatial BVH / R-tree for DRC clearance queries
+- [ ] **0971.** Native Rust complete DRC engine (trace, pad, drill, edge, acid-trap)
+- [ ] **0972.** Native Rust complete ERC engine (pin-direction, 5V/3.3V, power flags)
+- [ ] **0973.** Native Rust Gerber RS-274X / X2 writer
+- [ ] **0974.** Native Rust Excellon drill file writer
+- [ ] **0975.** Native Rust IPC-D-356 test netlist writer
+- [ ] **0976.** Native Rust in-memory `.zip` archiver for 1-click Gerber ZIP
+- [ ] **0977.** Native Rust SPICE `.cir` parser and exporter
+- [ ] **0978.** Native Rust KiCad S-expression parser & exporter
+- [ ] **0979.** Native Rust Fritzing `.fzpz` / `.fzz` XML parser
+- [ ] **0980.** Native Rust DXF mechanical outline writer
+- [ ] **0981.** Native Rust STL/OBJ/glTF 3D PCB mesh builder
+- [ ] **0982.** Native Rust compact binary catalog format (`.bin` / `bincode`)
+- [ ] **0983.** Native Rust fuzzy trigram search engine over 13,195+ parts
+- [ ] **0984.** Native Rust `rkyv` zero-copy deserialization of catalog index
+- [ ] **0985.** Native Rust `serde` schema validation for imported circuits
+- [ ] **0986.** Native Rust CRDT engine (`yrs` / `loro`) for multiplayer sync
+- [ ] **0987.** Native Rust LZ4/zstd compression for ultra-short share URLs
+- [ ] **0988.** Native Rust SVG sanitizer for custom uploaded part artwork
+- [ ] **0989.** Native Rust PNG/GIF encoder for canvas frame exports
+- [ ] **0990.** Native Rust PDF vector writer for 1:1 etch masks & schematics
+- [ ] **0991.** Native Rust `wasm-opt -Oz` automated shrinking in CI
+- [ ] **0992.** Zero-copy `Float64Array` / `Uint32Array` linear-memory views
+- [ ] **0993.** SharedArrayBuffer multi-threaded WASM simulation worker
+- [ ] **0994.** Property-based fuzz testing (`proptest`) on nodal solver & parser
+- [ ] **0995.** Differential fuzzing comparing JS solver vs Rust solver parity
+- [ ] **0996.** Microbenchmark suite (`criterion`) tracking per-commit regressions
+- [ ] **0997.** No-panic lint (`clippy::unwrap_used` / `expect_used`) in core crate
+- [ ] **0998.** WASM stack & memory cap guards for untrusted user sketches
+- [ ] **0999.** Clean C ABI header export (`cbindgen`) for embedding elsewhere
+- [ ] **1000.** Publish `schemarick-sim-core` as standalone reusable crate
