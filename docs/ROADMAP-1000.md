@@ -44,8 +44,8 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0033.** Component mirroring/flipping horizontally and vertically
 - [x] **0034.** Arbitrary angle rotation (15° / 45° / free angle)
 - [x] **0035.** Smart align & distribute tools (left/center/even spacing)
-- [ ] **0036.** Snap-to-pin magnetic wire drawing
-- [ ] **0037.** Rubber-band wire stretching when moving connected parts
+- [x] **0036.** Snap-to-pin magnetic wire drawing
+- [x] **0037.** Rubber-band wire stretching when moving connected parts
 - [x] **0038.** Disconnect-all-wires action on selected component
 - [x] **0039.** Swap component variant while preserving all wires
 - [x] **0040.** Pin swap for interchangeable resistor/cap/button leads
@@ -70,7 +70,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0056.** Hierarchical sub-sheets for multi-page schematics
 - [x] **0057.** Off-page connectors with automatic cross-sheet page numbers
 - [ ] **0058.** Manual wire bendpoints & segment dragging in Schematic
-- [ ] **0059.** 45° and orthogonal wire drawing modes
+- [x] **0059.** 45° and orthogonal wire drawing modes
 - [x] **0060.** Bus lines combining parallel signals (e.g., D[0..7])
 - [ ] **0061.** Bus entry angled tap symbols
 - [x] **0062.** No-Connect (X) flag on intentionally unused pins
@@ -95,7 +95,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0081.** Magnetic grid snapping (50 mil / 100 mil / 25 mil)
 - [x] **0082.** Wire junction dot auto-add/remove on T-junctions
 - [x] **0083.** Manual junction dot placement/override
-- [ ] **0084.** Schematic wire bridge/hop arc option for crossings
+- [x] **0084.** Schematic wire bridge/hop arc option for crossings
 - [ ] **0085.** Cross-probe click highlights component in Board & PCB
 - [x] **0086.** Search/find component by refdes, value, or footprint
 - [x] **0087.** Find-and-replace component values across sheet
@@ -106,7 +106,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0092.** ERC check: output pin connected to output pin conflict
 - [x] **0093.** ERC check: 5 V logic output wired to 3.3 V non-tolerant input
 - [x] **0094.** ERC check: undriven power input pin
-- [ ] **0095.** ERC check: floating digital input without pull-up/down
+- [x] **0095.** ERC check: floating digital input without pull-up/down
 - [x] **0096.** ERC check: duplicate reference designators
 - [x] **0097.** ERC check: unconnected pin missing No-Connect flag
 - [x] **0098.** ERC check: mismatched bus width / missing bus entry
@@ -122,20 +122,20 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0105.** Exact physical SMD footprints (0201, 0402, 0603, 0805, 1206)
 - [x] **0106.** SOIC, SSOP, TSSOP, MSOP, QFP, LQFP, QFN, BGA footprints
 - [x] **0107.** TO-92, TO-220, TO-252 (DPAK), TO-263 (D2PAK), SOT-23, SOT-223
-- [ ] **0108.** USB-C, Micro-USB, USB-B, RJ45, HDMI, barrel jack cutouts
-- [ ] **0109.** Separate exact Uno R3/R4 shield header footprint (non-standard pitch)
+- [x] **0108.** USB-C, Micro-USB, USB-B, RJ45, HDMI, barrel jack cutouts
+- [x] **0109.** Separate exact Uno R3/R4 shield header footprint (non-standard pitch)
 - [x] **0110.** ESP32-WROOM / S3 module land pattern with exposed pad
 - [x] **0111.** Raspberry Pi Pico castellated edge-hole footprint
-- [ ] **0112.** Top-side and bottom-side component placement (flip to back)
+- [x] **0112.** Top-side and bottom-side component placement (flip to back)
 - [x] **0113.** Bottom silkscreen mirror view toggle
-- [ ] **0114.** Real-time pad clearance rings around pins
+- [x] **0114.** Real-time pad clearance rings around pins
 - [ ] **0115.** Manual trace drawing on Top Copper (F.Cu)
 - [ ] **0116.** Manual trace drawing on Bottom Copper (B.Cu)
 - [x] **0117.** 4-layer and 6-layer inner plane support (In1.Cu, In2.Cu)
 - [x] **0118.** Via placement tool (through-hole, blind, buried)
 - [x] **0119.** Via stitching along ground planes and board edges
 - [ ] **0120.** Push-and-shove interactive trace router
-- [ ] **0121.** Walk-around obstacle avoidance while routing
+- [x] **0121.** Walk-around obstacle avoidance while routing
 - [x] **0122.** Automatic 45° mitered bends and smooth rounded arcs
 - [x] **0123.** Teardrop pad-to-trace transitions for mechanical strength
 - [x] **0124.** Differential pair interactive routing with phase tuning
