@@ -18,6 +18,7 @@ import { StudioToolbar, TutorBanner } from './studio/StudioToolbar.tsx';
 import { exportSpiceNetlist, runErc } from './studio/schematic.ts';
 import { sanitizeFiles, sanitizeParams, encodeShareCode, decodeShareCode } from './studio/share.ts';
 import { MAX_PROJECTS, loadProjectsIndex, saveProjectsIndex as persistProjectsIndex, createProjectEntry, renameProjectEntry, removeProjectEntry } from './studio/projects.ts';
+import { explainIssue, computeLintFix } from './studio/lint-helper.ts';
 import SchemPcbView from './studio/SchemPcbView.tsx';
 
 const BASE_NOSLASH = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
@@ -3845,53 +3846,12 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const start = off - acWord.length;
     commitCode(code.slice(0, start) + name + code.slice(off), start + name.length, start + name.length);
   }
-  /* ---- Built-in helper: plain-language lint explanations + one-click fixes ---- */
-  function explainIssue(iss) {
-    const m = iss.message || '';
-    let mm;
-    if ((mm = /pinMode\(([^,)]+),/.exec(m))) return { text: 'Pin ' + mm[1] + ' is written (digitalWrite/analogWrite) but never set as an output, so it stays an input and nothing appears on it. Add pinMode(' + mm[1] + ', OUTPUT); in setup() — the Fix button does exactly that.', fixLabel: 'Add pinMode(' + mm[1] + ', OUTPUT)' };
-    if (/Serial\.begin/.test(m)) return { text: 'You use Serial.print/println, but the port was never started. Serial stays silent until Serial.begin(baud) runs in setup() — 9600 is the usual default.', fixLabel: 'Add Serial.begin(9600)' };
-    if (/never calls delay/.test(m)) return { text: 'Without delay(), loop() reruns as fast as possible — the board effectively does nothing else and can hit the simulator step budget. A short delay(100) at the end of loop() is the usual fix.', fixLabel: 'Add delay(100) to loop()' };
-    if ((mm = /Duplicate function "([^"]+)"/.exec(m))) return { text: '"' + mm[1] + '" is defined twice (often from pasting the sketch twice). Only the later definition runs, so edits to the first copy appear to do nothing. Remove one copy — Fix deletes the later definition.', fixLabel: 'Remove duplicate ' + mm[1] + '()' };
-    if ((mm = /Duplicate declaration of "([^"]+)"/.exec(m))) return { text: '"' + mm[1] + '" is declared twice. The later value silently replaces the earlier one. Remove one declaration — Fix deletes the later line.', fixLabel: 'Remove duplicate declaration' };
-    if ((mm = /Variable "([^"]+)" is declared but never used/.exec(m))) return { text: '"' + mm[1] + '" is created but never read anywhere. Harmless, but usually leftover code — removing it keeps things tidy.', fixLabel: 'Remove declaration' };
-    if ((mm = /Assignment to const variable "([^"]+)"/.exec(m))) return { text: '"' + mm[1] + '" was declared const, so a real compiler rejects assigning to it. Drop the const if it must change, or remove the assignment.' };
-    if ((mm = /Unknown function "([^"]+)"/.exec(m))) return { text: mm[1] + '() is not defined in this sketch, isn’t a built-in, and isn’t a known library — check the spelling, or add the missing #include for its library.' };
-    if (/no loop\(\)/.test(m)) return { text: 'Arduino sketches need a loop() function — setup() runs once, loop() runs forever. Add an empty loop() to get started.' };
-    if (iss.kind === 'error') return { text: 'Syntax error — the code can’t be parsed here, so it won’t run yet. Fix this line (see the caret in the terminal frame), then press Sketch again.' };
-    return { text: m };
-  }
+  /* explainIssue and computeLintFix live in src/studio/lint-helper.ts */
   function applyLintFix(iss) {
-    const f = iss.fix; if (!f) return;
-    const lines = code.split('\n');
-    const findFuncLine = (name) => { const re = new RegExp('^\\s*(?:void|int|float|double|bool|char|byte|long|String|uint8_t|uint16_t|uint32_t|size_t|auto)\\s+' + name + '\\s*\\('); for (let i = 0; i < lines.length; i++) if (re.test(lines[i])) return i; return -1; };
-    const braceEndLine = (startIdx) => { let depth = 0, seen = false; for (let i = startIdx; i < lines.length; i++) { const txt = lines[i].replace(/"([^"\\]|\\.)*"/g, '""').replace(/\/\/.*$/, ''); for (const ch of txt) { if (ch === '{') { depth++; seen = true; } else if (ch === '}') { depth--; if (seen && depth === 0) return i; } } if (seen && depth === 0) return i; } return lines.length - 1; };
-    if (f.type === 'pinMode' || f.type === 'serialBegin') {
-      const stmt = f.type === 'pinMode' ? 'pinMode(' + f.pin + ', OUTPUT);' : 'Serial.begin(9600);';
-      const si = findFuncLine('setup');
-      if (si >= 0) { let oi = si; while (oi < lines.length && !lines[oi].includes('{')) oi++; const ob = lines[oi].indexOf('{'), cl2 = lines[oi].lastIndexOf('}'); if (cl2 > ob) lines[oi] = lines[oi].slice(0, cl2) + ' ' + stmt + ' ' + lines[oi].slice(cl2); else lines.splice(oi + 1, 0, '  ' + stmt); /* one-liner setup(){...}: insert inside the braces, not after the line */ }
-      else lines.push('', 'void setup() {', '  ' + stmt, '}');
-      commitCode(lines.join('\n'), 0, 0);
-      onToast('Fix applied: added ' + stmt + (si >= 0 ? ' to setup().' : ' in a new setup().'));
-      return;
-    }
-    if (f.type === 'addDelay') {
-      const li = findFuncLine('loop');
-      if (li < 0) { onToast('loop() not found.'); return; }
-      const endIdx = braceEndLine(li);
-      if (endIdx === li) { const pos = lines[li].lastIndexOf('}'); if (pos > 0) lines[li] = lines[li].slice(0, pos) + ' delay(100); ' + lines[li].slice(pos); else lines.splice(endIdx, 0, '  delay(100);'); /* one-liner loop(){...} */ }
-      else lines.splice(endIdx, 0, '  delay(100);');
-      commitCode(lines.join('\n'), 0, 0);
-      onToast('Fix applied: delay(100) added at end of loop().');
-      return;
-    }
-    if (f.type === 'removeLines') {
-      const endLn = Math.max(f.startLine, Math.min(lines.length, f.endLine));
-      const gone = lines.slice(f.startLine - 1, endLn).join('\n');
-      lines.splice(f.startLine - 1, endLn - (f.startLine - 1));
-      commitCode(lines.join('\n'), 0, 0);
-      onToast('Removed: ' + gone.split('\n')[0].trim().slice(0, 48) + (gone.includes('\n') ? '…' : ''));
-    }
+    const res = computeLintFix(code, iss);
+    if (!res) return;
+    if (res.code !== code) commitCode(res.code, 0, 0);
+    onToast(res.toast);
   }
   const ledSug = (() => {
     const st2 = S.current;
