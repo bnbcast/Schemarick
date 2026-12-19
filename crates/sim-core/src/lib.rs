@@ -30,6 +30,7 @@ pub mod newton;
 pub mod noise;
 pub mod pdf;
 pub mod png;
+pub mod protocol_analyzer;
 pub mod protocols;
 pub mod scheduler;
 pub mod scope;

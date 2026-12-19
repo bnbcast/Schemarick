@@ -1026,7 +1026,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0958.** Register/stack VM interpreter executing sketches 20× faster in WASM
 - [x] **0959.** Deterministic fixed-point / cycle-accurate timing scheduler in Rust
 - [x] **0960.** Native Rust implementations of `Wire`, `SPI`, `Serial`, `Servo`, `EEPROM`
-- [ ] **0961.** Native Rust `SoftI2C` & bit-banged protocol analyzers
+- [x] **0961.** Native Rust `SoftI2C` & bit-banged protocol analyzers
 - [x] **0962.** Native Rust FFT / audio DSP engine for spectrum & filters
 - [x] **0963.** Native Rust Perlin/Simplex 2D/3D/4D noise generator
 - [ ] **0964.** Native Rust geometry kernel (polygon boolean, offset, miter)
