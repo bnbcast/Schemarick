@@ -190,3 +190,55 @@ export function startCanvasWebmRecorder(canvas: HTMLCanvasElement, fps = 60): { 
     })
   };
 }
+
+/** Deterministic normalized loop phase `t ∈ [0, 1)` for seamless GIF/video loops. */
+export function loopPhase(frameCount: number, totalFrames: number): number {
+  const n = Math.max(1, Math.round(totalFrames));
+  return (((frameCount % n) + n) % n) / n;
+}
+
+/** Standard canvas video export resolution presets. */
+export const VIDEO_EXPORT_PRESETS: Record<'1080p' | '4k' | 'square' | 'story', { width: number; height: number; label: string }> = {
+  '1080p': { width: 1920, height: 1080, label: '1080p Landscape (16:9)' },
+  '4k': { width: 3840, height: 2160, label: '4K UHD (16:9)' },
+  square: { width: 1080, height: 1080, label: 'Square (1:1)' },
+  story: { width: 1080, height: 1920, label: 'Vertical Story (9:16)' }
+};
+
+/** Real-time CSV sensor stream logger. */
+export class SensorCsvLogger {
+  private headers: string[];
+  private rows: string[][] = [];
+
+  constructor(headers: string[]) {
+    this.headers = ['ts_ms', ...headers];
+  }
+
+  log(values: Array<string | number | boolean | null | undefined>, tsMs = Date.now()): void {
+    this.rows.push([String(tsMs), ...values.map((v) => String(v ?? ''))]);
+  }
+
+  toCsv(): string {
+    return formatCsvTable({ headers: this.headers, rows: this.rows });
+  }
+
+  clear(): void {
+    this.rows = [];
+  }
+}
+
+/** Lightweight safe Markdown-to-HTML renderer (HTML-escaped first). */
+export function renderMiniMarkdown(md: string): string {
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const inline = (s: string) => esc(s)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  return md.split(/\r?\n/).map((line) => {
+    if (line.startsWith('### ')) return `<h3>${inline(line.slice(4))}</h3>`;
+    if (line.startsWith('## ')) return `<h2>${inline(line.slice(3))}</h2>`;
+    if (line.startsWith('# ')) return `<h1>${inline(line.slice(2))}</h1>`;
+    if (/^[-*]\s+/.test(line)) return `<li>${inline(line.replace(/^[-*]\s+/, ''))}</li>`;
+    return line.trim() ? `<p>${inline(line)}</p>` : '';
+  }).join('\n');
+}

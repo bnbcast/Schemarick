@@ -729,19 +729,19 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0679.** Batch numbered frame sequence `.zip` export
 - [ ] **0680.** Transparent-background alpha channel video/PNG export
 - [ ] **0681.** Automatic timeline scrubber for deterministic animations
-- [ ] **0682.** Seeded deterministic GIF loops (`frameCount / totalFrames`)
+- [x] **0682.** Seeded deterministic GIF loops (`frameCount / totalFrames`)
 - [ ] **0683.** Camera shutter sound & flash effect on snapshot
 - [ ] **0684.** Audio-video muxed recording (canvas + Web Audio track)
-- [ ] **0685.** Auto-resize video export presets (1080p, 4K, Square, Story)
+- [x] **0685.** Auto-resize video export presets (1080p, 4K, Square, Story)
 - [ ] **0686.** Image sprite sheet packer & animator helper
 - [ ] **0687.** Frame-by-frame onion-skinning overlay for animation
-- [ ] **0688.** CSV real-time logger recording live sensor streams
+- [x] **0688.** CSV real-time logger recording live sensor streams
 - [ ] **0689.** Data visualization helpers (bar, line, scatter, heatmap, treemap)
 - [x] **0690.** Map projection helper (Mercator, equirectangular, geo coords)
 - [x] **0691.** Date/time formatting helpers (`year()`, `month()`, `day()`, `nf()`)
 - [x] **0692.** String formatting helpers (`split()`, `join()`, `trim()`, `match()`)
 - [ ] **0693.** Regex tester inline utility drawer
-- [ ] **0694.** Markdown parser for rendering notes inside sketches
+- [x] **0694.** Markdown parser for rendering notes inside sketches
 - [ ] **0695.** Barcode & QR code canvas generator helper
 - [ ] **0696.** Color blind simulation filter preview (deuteranopia, etc.)
 - [ ] **0697.** Print layout margin & bleed guide overlay
