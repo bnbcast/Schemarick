@@ -6,6 +6,7 @@ import {
   OneWireTempShim, MqttClientShim, GfxCanvasShim, TaskSchedulerShim, newPingDistanceToEchoUs,
   DotStarStripShim, gpsDistanceMeters, IrRemoteShim, PreferencesNvsShim, ads1115VoltsToRaw
 } from './library-builtins.ts';
+import { RunningAverage, DebounceButtonShim } from './library-shims.ts';
 
 export function ShimLab() {
   const [out, setOut] = useState<Record<string, string>>({});
@@ -53,6 +54,14 @@ export function ShimLab() {
     {
       id: 'ads', label: 'ADS1115 code · ' + adsV + ' V', hint: 'ads1115VoltsToRaw',
       run: () => 'raw ' + ads1115VoltsToRaw(parseFloat(adsV) || 0) + ' @ ±4.096 V'
+    },
+    {
+      id: 'avg', label: 'Running average', hint: 'RunningAverage',
+      run: () => { const a = new RunningAverage(4); [2, 4, 6, 8, 10].forEach((x) => a.add(x)); return 'window avg = ' + a.average().toFixed(2); }
+    },
+    {
+      id: 'debounce', label: 'Button debounce', hint: 'DebounceButtonShim',
+      run: () => { const d = new DebounceButtonShim(20); let roses = 0; ([[true, 0], [false, 5], [true, 12], [true, 25], [true, 40]] as Array<[boolean, number]>).forEach(([p, t]) => { d.update(p, t); if (d.rose()) roses++; }); return 'stable=' + (d.read() ? 'down' : 'up') + ' · rose edges=' + roses; }
     }
   ];
 
