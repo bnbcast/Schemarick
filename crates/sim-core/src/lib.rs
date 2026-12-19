@@ -5,6 +5,7 @@
 //! - dead-net compression (only active non-fixed nets enter the dense matrix),
 //! - explicit `Option<f64>` voltages so floating islands never silently turn into `NaN`.
 
+pub mod ast;
 pub mod autorouter;
 pub mod bom;
 pub mod bvh;

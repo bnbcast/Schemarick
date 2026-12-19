@@ -1019,7 +1019,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0951.** Complete `solve_nodal` sparse matrix backend in Rust
 - [x] **0952.** Newton-Raphson nonlinear solver core in Rust (`diode`, `BJT`, `MOS`)
 - [x] **0953.** Full Arduino C++ tokenizer in Rust (zero allocations via slices)
-- [ ] **0954.** Full recursive-descent C++ AST parser in Rust
+- [x] **0954.** Full recursive-descent C++ AST parser in Rust
 - [ ] **0955.** Static type-checker pass over AST in Rust
 - [ ] **0956.** Exhaustive borrow/scope/lifetime-safe variable environment in Rust
 - [ ] **0957.** Bytecode compiler lowering AST to compact VM instructions in Rust
