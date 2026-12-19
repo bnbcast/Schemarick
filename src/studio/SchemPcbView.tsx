@@ -9,6 +9,7 @@ import {
   renderSchematicSvg,
   renderPcbSvg,
   exportSpiceNetlist,
+  exportLtspiceAsc,
   exportKicadNetlist,
   exportBomCsv,
   exportCplCsv,
@@ -478,6 +479,10 @@ export default function SchemPcbView({
           download('schemarick-circuit.cir', exportSpiceNetlist(instances, nets, bySlug), 'text/plain');
           onToast('Exported SPICE netlist (.cir).');
         }}>SPICE</button>
+        <button type="button" className="btn btn-sm" onClick={() => {
+          download('schemarick-circuit.asc', exportLtspiceAsc(instances, bySlug, L, schPos), 'text/plain');
+          onToast('Exported LTspice schematic (.asc).');
+        }} title="Export LTspice Version 4 schematic (.asc)">.asc</button>
         <button type="button" className="btn btn-sm btn-primary" onClick={() => setViewMode('breadboard')}>Board</button>
       </div>
       <div

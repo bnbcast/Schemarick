@@ -538,12 +538,21 @@ export function renderPcbSvg(
     (showSilk ? `<text x="${maxX - 42}" y="${maxY - 18.2}" text-anchor="end">${revStamp}</text>` : '') +
     `</g>`;
 
+  const fiducials: Array<[number, number]> = [
+    [48, 28],
+    [maxX - 48, 28],
+    [48, maxY - 28]
+  ];
+  const fidSvg = fiducials
+    .map(([fx, fy]) => `<circle cx="${fx}" cy="${fy}" r="5.5" fill="none" stroke="${maskTheme.border}" stroke-width="0.9"/><circle cx="${fx}" cy="${fy}" r="2.8" fill="${padMetal}"/>`)
+    .join('');
+
   const svgMarkup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${maxX} ${maxY}" width="100%" height="100%">` +
     defs +
     `<rect width="${maxX}" height="${maxY}" fill="#0b0f14"/>` +
     `<rect x="10" y="10" width="${maxX - 20}" height="${maxY - 20}" rx="14" fill="url(#pcb-mask)" stroke="${maskTheme.border}" stroke-width="2"/>` +
     `<rect x="14" y="14" width="${maxX - 28}" height="${maxY - 28}" rx="11" fill="url(#pcb-pour)"/>` +
-    holes + ratsnestLines.join('') + traces.join('') + fps.join('') + legend +
+    holes + fidSvg + ratsnestLines.join('') + traces.join('') + fps.join('') + legend +
     `</svg>`;
   return withMeta ? { svgMarkup, rects } : svgMarkup;
 }
@@ -857,6 +866,12 @@ export function exportGerber(
   }
   gtl.push('D12*');
   gbl.push('D12*');
+  const fiducials: Array<[number, number]> = [[48, 28], [maxX - 48, 28], [48, maxY - 28]];
+  gtl.push('%ADD13C,1.0000*%', 'D13*');
+  for (const [fx, fy] of fiducials) {
+    gtl.push(`X${toGerberCoord(fx)}Y${toGerberCoord(fy)}D03*`);
+  }
+  gtl.push('D12*');
   wires.forEach((w, wi) => {
     const a = w.a && w.a.inst && w.a.pin ? padMap.get(`${w.a.inst}:${w.a.pin}`) : null;
     const b = w.b && w.b.inst && w.b.pin ? padMap.get(`${w.b.inst}:${w.b.pin}`) : null;
@@ -1311,6 +1326,30 @@ export function formatFabRules(id: FabPresetId, thicknessMm = 1.6, copperOz = 1)
     `Min annular ring:${f.minAnnularMm} mm`,
     ''
   ].join('\n');
+}
+
+/** Export an LTspice Version 4 `.asc` schematic file from placed instances. */
+export function exportLtspiceAsc(
+  instances: CircuitInstance[],
+  bySlug: Map<string, ComponentDef>,
+  L: LogicFmtLike,
+  posMap?: Record<string, PosEntry> | null
+): string {
+  const lines = ['Version 4', 'SHEET 1 880 680'];
+  const centers = layoutFootprintCenters(instances, bySlug, posMap);
+  for (const item of centers) {
+    const beh = (item.def && item.def.sim && item.def.sim.behavior) || '';
+    const sym = beh === 'resistor' ? 'res' : beh === 'led' ? 'LED' : beh === 'battery' ? 'voltage' : 'res';
+    const x = Math.round(item.cx / 16) * 16;
+    const y = Math.round(item.cy / 16) * 16;
+    const val = fmtVal(L, item.inst.params) || '1k';
+    lines.push(
+      `SYMBOL ${sym} ${x} ${y} R0`,
+      `SYMATTR InstName ${item.inst.k.toUpperCase()}`,
+      `SYMATTR Value ${val}`
+    );
+  }
+  return lines.join('\n') + '\n';
 }
 
 /** Rough live power budget estimate (mA) for USB 500 mA safety check in Studio. */

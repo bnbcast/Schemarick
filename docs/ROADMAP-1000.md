@@ -192,7 +192,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0172.** Eagle `.sch` / `.brd` importer
 - [ ] **0173.** Fritzing `.fzz` / `.fzpz` project & part importer/exporter
 - [ ] **0174.** Altium / EasyEDA JSON importer
-- [ ] **0175.** LTspice `.asc` / `.cir` schematic round-trip export
+- [x] **0175.** LTspice `.asc` / `.cir` schematic round-trip export
 - [ ] **0176.** Live DigiKey / Mouser / LCSC part number & stock lookup
 - [x] **0177.** Estimated PCB fabrication price calculator by size/qty
 - [x] **0178.** Estimated BOM cost rollup with distributor links
@@ -202,7 +202,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0182.** Surface finish preview (HASL, ENIG gold, OSP)
 - [x] **0183.** Board thickness selector (0.8, 1.0, 1.2, 1.6, 2.0 mm)
 - [x] **0184.** Copper weight selector (0.5 oz, 1 oz, 2 oz)
-- [ ] **0185.** Fiducial mark automatic placement helper
+- [x] **0185.** Fiducial mark automatic placement helper
 - [ ] **0186.** Panel rail breakaway tabs generator
 - [ ] **0187.** Custom text stencil cutout generator
 - [x] **0188.** Revision & date-code stamp auto-placed on silkscreen
