@@ -139,3 +139,66 @@ export function createWaveformAnalyzer(ctx: AudioContext, fftSize = 512): {
     }
   };
 }
+
+/** Simple energy-threshold beat/onset detector for music visualizers. */
+export class BeatDetector {
+  private history: number[] = [];
+  private maxHistory: number;
+  private sensitivity: number;
+
+  constructor(maxHistory = 43, sensitivity = 1.35) {
+    this.maxHistory = Math.max(8, maxHistory);
+    this.sensitivity = sensitivity;
+  }
+
+  push(energy: number): boolean {
+    const avg = this.history.length
+      ? this.history.reduce((s, v) => s + v, 0) / this.history.length
+      : energy;
+    this.history.push(energy);
+    if (this.history.length > this.maxHistory) this.history.shift();
+    return energy > 0.01 && energy > avg * this.sensitivity;
+  }
+}
+
+/** Encode mono Float32 PCM samples (`[-1, 1]`) as a downloadable 16-bit PCM `.wav` byte array. */
+export function encodeWavPcm16(samples: Float32Array, sampleRate = 44100): Uint8Array {
+  const numSamples = samples.length;
+  const dataBytes = numSamples * 2;
+  const buf = new ArrayBuffer(44 + dataBytes);
+  const view = new DataView(buf);
+  const writeStr = (off: number, s: string) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + dataBytes, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true); // PCM
+  view.setUint16(22, 1, true); // mono
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, dataBytes, true);
+  for (let i = 0; i < numSamples; i++) {
+    const clamped = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(44 + i * 2, clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff, true);
+  }
+  return new Uint8Array(buf);
+}
+
+/** BPM tempo clock / metronome invoking `onBeat(beatIndex)` cleanly until stopped. */
+export function createMetronome(bpm: number, onBeat: (beatIndex: number) => void): { start: () => void; stop: () => void } {
+  const intervalMs = Math.max(40, Math.round(60000 / Math.max(20, bpm)));
+  let timer = 0;
+  let beat = 0;
+  return {
+    start: () => {
+      if (timer) return;
+      onBeat(beat++);
+      timer = window.setInterval(() => onBeat(beat++), intervalMs);
+    },
+    stop: () => { if (timer) { window.clearInterval(timer); timer = 0; } }
+  };
+}

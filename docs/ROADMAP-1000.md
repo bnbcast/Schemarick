@@ -707,11 +707,11 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0657.** Waveform oscilloscope analyzer (`Amplitude`, `Waveform`)
 - [ ] **0658.** `SoundFile` loader for WAV/MP3/OGG playback & scrubbing
 - [ ] **0659.** Pitch shifting, stereo panning, and rate control
-- [ ] **0660.** Beat / onset detection helper for music visualizers
-- [ ] **0661.** Export synthesized audio buffer as downloadable `.wav`
-- [ ] **0662.** Audio metronome & BPM tempo clock helper
+- [x] **0660.** Beat / onset detection helper for music visualizers
+- [x] **0661.** Export synthesized audio buffer as downloadable `.wav`
+- [x] **0662.** Audio metronome & BPM tempo clock helper
 - [ ] **0663.** JSON loader/saver (`loadJSONObject`, `loadJSONArray`, `saveJSON`)
-- [ ] **0664.** CSV table loader/saver (`loadTable`, `TableRow`, `saveTable`)
+- [x] **0664.** CSV table loader/saver (`loadTable`, `TableRow`, `saveTable`)
 - [ ] **0665.** XML parser/serializer (`loadXML`, `parseXML`, `saveXML`)
 - [ ] **0666.** Plain text loader/saver (`loadStrings`, `saveStrings`)
 - [ ] **0667.** Binary byte array loader/saver (`loadBytes`, `saveBytes`)
@@ -737,9 +737,9 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0687.** Frame-by-frame onion-skinning overlay for animation
 - [ ] **0688.** CSV real-time logger recording live sensor streams
 - [ ] **0689.** Data visualization helpers (bar, line, scatter, heatmap, treemap)
-- [ ] **0690.** Map projection helper (Mercator, equirectangular, geo coords)
-- [ ] **0691.** Date/time formatting helpers (`year()`, `month()`, `day()`, `nf()`)
-- [ ] **0692.** String formatting helpers (`split()`, `join()`, `trim()`, `match()`)
+- [x] **0690.** Map projection helper (Mercator, equirectangular, geo coords)
+- [x] **0691.** Date/time formatting helpers (`year()`, `month()`, `day()`, `nf()`)
+- [x] **0692.** String formatting helpers (`split()`, `join()`, `trim()`, `match()`)
 - [ ] **0693.** Regex tester inline utility drawer
 - [ ] **0694.** Markdown parser for rendering notes inside sketches
 - [ ] **0695.** Barcode & QR code canvas generator helper
