@@ -11,6 +11,7 @@ import {
   exportSpiceNetlist,
   exportKicadNetlist,
   exportBomCsv,
+  exportWireCutListCsv,
   exportGerber,
   estimatePowerMa,
   runErc
@@ -314,6 +315,10 @@ export default function SchemPcbView({
           download('schemarick-bom.csv', exportBomCsv(instances, bySlug, L), 'text/csv');
           onToast('Exported Bill of Materials (.csv).');
         }} title="Export Bill of Materials CSV">BOM</button>
+        <button type="button" className="btn btn-sm" onClick={() => {
+          download('schemarick-wire-cutlist.csv', exportWireCutListCsv(instances, wires), 'text/csv');
+          onToast('Exported jumper-wire cut list (.csv).');
+        }} title="Export physical jumper-wire cut-list CSV">Wires</button>
         <button type="button" className="btn btn-sm" onClick={() => {
           download('schemarick-circuit.net', exportKicadNetlist(instances, nets, bySlug, L), 'text/plain');
           onToast('Exported KiCad netlist (.net).');

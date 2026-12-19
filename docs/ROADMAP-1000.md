@@ -38,7 +38,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0027.** Twisted-pair visual mode for differential signals
 - [ ] **0028.** Shrink-wrap label tags on wires
 - [ ] **0029.** Wire length auto-calculation in mm for cutting
-- [ ] **0030.** Cut-list BOM export for physical jumper wires
+- [x] **0030.** Cut-list BOM export for physical jumper wires
 - [ ] **0031.** Component locking to prevent accidental dragging
 - [ ] **0032.** Group/ungroup sub-circuits as reusable modules
 - [ ] **0033.** Component mirroring/flipping horizontally and vertically

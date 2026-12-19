@@ -609,6 +609,50 @@ export function exportBomCsv(
   return lines.join('\n') + '\n';
 }
 
+/** Export a physical jumper-wire cut-list CSV (color, endpoints, estimated length in mm). */
+export function exportWireCutListCsv(
+  instances: CircuitInstance[],
+  wires: CircuitWire[]
+): string {
+  const MM_PER_PX = 2.54 / 18;
+  const byId = new Map<string, CircuitInstance>();
+  for (const inst of instances) byId.set(inst.id, inst);
+  const q = (s: unknown) => {
+    const str = String(s ?? '');
+    return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+  };
+  const label = (ep: CircuitWire['a']) => {
+    if (ep.inst) {
+      const inst = byId.get(ep.inst);
+      return `${inst ? inst.k.toUpperCase() : ep.inst}:${ep.pin || ''}`;
+    }
+    return `(${Math.round(ep.x || 0)},${Math.round(ep.y || 0)})`;
+  };
+  const coord = (ep: CircuitWire['a']): [number, number] | null => {
+    if (ep.inst) {
+      const inst = byId.get(ep.inst);
+      return inst ? [inst.x, inst.y] : null;
+    }
+    return ep.x != null && ep.y != null ? [ep.x, ep.y] : null;
+  };
+  const lines = ['Wire,From,To,Color,EstLength_mm'];
+  wires.forEach((w, idx) => {
+    const pts: Array<[number, number]> = [];
+    const ca = coord(w.a);
+    const cb = coord(w.b);
+    if (ca) pts.push(ca);
+    if (w.waypoints && w.waypoints.length) pts.push(...w.waypoints);
+    if (cb) pts.push(cb);
+    let px = 0;
+    for (let i = 1; i < pts.length; i++) {
+      px += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    }
+    const mm = Math.max(10, Math.round(px * MM_PER_PX));
+    lines.push([`W${idx + 1}`, label(w.a), label(w.b), w.color || '#30D158', mm].map(q).join(','));
+  });
+  return lines.join('\n') + '\n';
+}
+
 /** Lightweight Electrical Rules Check (ERC) — delegates to Rust/WASM `run_erc_wasm` when loaded. */
 export function runErc(
   instances: CircuitInstance[],
