@@ -52,6 +52,7 @@ interface StudioToolbarProps {
   onExportPlatformIo: () => void;
   onExportArduinoIde: () => void;
   onExportCMake: () => void;
+  onExportStandaloneHtml: () => void;
   onClearWires: () => void;
   rightOpen: boolean;
   onToggleRight: () => void;
@@ -68,7 +69,7 @@ export function StudioToolbar({
   onStep, simSpeed, onCycleSpeed, clockRef, clockShortRef, onResetTimer,
   toolMode, switchTool, canUndo, canRedo, onUndo, onRedo,
   fileMenuOpen, setFileMenuOpen, onNewBlank, onExportJson, onImportJson, onExportSvg,
-  onCopyShareLink, onCopyShareCode, onOpenProjects, onExportBom, onExportPlatformIo, onExportArduinoIde, onExportCMake, onClearWires,
+  onCopyShareLink, onCopyShareCode, onOpenProjects, onExportBom, onExportPlatformIo, onExportArduinoIde, onExportCMake, onExportStandaloneHtml, onClearWires,
   rightOpen, onToggleRight, zenActive, onToggleZen, projectorMode, onToggleProjector
 }: StudioToolbarProps) {
   const menuWrapRef = useRef<HTMLDivElement>(null);
@@ -194,6 +195,7 @@ export function StudioToolbar({
               <button type="button" role="menuitem" onClick={onExportPlatformIo}><Icon name="code" size={13} /> Export PlatformIO Project</button>
               <button type="button" role="menuitem" onClick={onExportArduinoIde}><Icon name="file" size={13} /> Export Arduino IDE Sketch</button>
               <button type="button" role="menuitem" onClick={onExportCMake}><Icon name="layers" size={13} /> Export CMakeLists.txt</button>
+              <button type="button" role="menuitem" onClick={onExportStandaloneHtml}><Icon name="share" size={13} /> Export Standalone HTML</button>
               <div className="menu-div" />
               <div className="menu-lbl">Share &amp; Display</div>
               <button type="button" role="menuitem" onClick={onCopyShareLink}><Icon name="share" size={13} /> Copy Share Link</button>

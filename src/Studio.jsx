@@ -19,7 +19,8 @@ import { exportSpiceNetlist, runErc } from './studio/schematic.ts';
 import { sanitizeFiles, sanitizeParams, encodeShareCode, decodeShareCode } from './studio/share.ts';
 import { MAX_PROJECTS, loadProjectsIndex, saveProjectsIndex as persistProjectsIndex, createProjectEntry, renameProjectEntry, removeProjectEntry } from './studio/projects.ts';
 import { explainIssue, computeLintFix } from './studio/lint-helper.ts';
-import { moveLine, toggleLineComment, findMatchingBracket, quickOpenFiles, extractSymbolOutline, findMissingReturns, findUnreachableCode, findIsrWarnings, findTypeMismatches, findUninitializedLocals, formatBraceCode, autoClosePair, getBreadcrumbPath, estimateSketchMemory, explainCompilerError, CODE_SNIPPETS, getSignatureHint, EDITOR_THEMES } from './studio/ide-helpers.ts';
+import { moveLine, toggleLineComment, findMatchingBracket, quickOpenFiles, extractSymbolOutline, findMissingReturns, findUnreachableCode, findIsrWarnings, findTypeMismatches, findUninitializedLocals, formatBraceCode, autoClosePair, getBreadcrumbPath, estimateSketchMemory, explainCompilerError, CODE_SNIPPETS, getSignatureHint, EDITOR_THEMES, duplicateLine, SnippetLibrary, projectSearchReplace, groupDiagnosticsByFile, exportStandaloneHtml, applyIndentWidth } from './studio/ide-helpers.ts';
+import { findStickyEnclosingHeader } from './studio/ide-platform-extras.ts';
 import { VIEW_W, VIEW_H, K_MIN, K_MAX, WORLD_MIN_X, WORLD_MAX_X, WORLD_MIN_Y, WORLD_MAX_Y, clampCamera } from './studio/camera.ts';
 import { cloneSnapshot, pushHistory, popUndo as popUndoSnap, popRedo as popRedoSnap } from './studio/history.ts';
 import { computeScopeWindow, computeCursorReadout, formatScopeCsv, parseZipStoredEntries, formatGitProjectText } from './studio/studio-wiring.ts';
@@ -256,6 +257,11 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [vimOn, setVimOn] = useState(() => { try { return localStorage.getItem('schemarick:vim') === '1'; } catch (e) { return false; } });
   const [vimMode, setVimMode] = useState('normal');
   const vimStateRef = useRef(new VimKeymapState());
+  const snippetLibRef = useRef(new SnippetLibrary(CODE_SNIPPETS));
+  const [frProject, setFrProject] = useState(false);
+  const [indentWidth, setIndentWidth] = useState(() => { try { return parseInt(localStorage.getItem('schemarick:indent') || '', 10) === 4 ? 4 : 2; } catch (e) { return 2; } });
+  const [stickyHead, setStickyHead] = useState('');
+  const stickyHeadRef = useRef('');
   function toggleVim() {
     const next = !vimOn;
     setVimOn(next);
@@ -4440,6 +4446,10 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         <select className="code-tb-templates code-tb-theme" aria-label="Editor font size" title="Editor font size" value={editorFontPx} onChange={(e) => { const v = parseInt(e.target.value, 10); setEditorFontPx(v); try { localStorage.setItem('schemarick:editor-font', String(v)); } catch (err) {} }}>
           {[11, 12, 13, 15, 17].map((n) => <option key={n} value={n}>{n}px</option>)}
         </select>
+        <select className="code-tb-templates code-tb-theme" aria-label="Format indent width" title="Indent width used by the formatter" value={indentWidth} onChange={(e) => { const v = parseInt(e.target.value, 10) === 4 ? 4 : 2; setIndentWidth(v); try { localStorage.setItem('schemarick:indent', String(v)); } catch (err) {} }}>
+          <option value={2}>2-sp</option>
+          <option value={4}>4-sp</option>
+        </select>
         <button type="button" className={'btn btn-sm code-tb-btn' + (fmtOnSave ? ' btn-active-soft' : '')} aria-pressed={fmtOnSave} title="Format on save (Ctrl+S)" onClick={() => { const next = !fmtOnSave; fmtOnSaveRef.current.enabled = next; setFmtOnSave(next); }}><Icon name="check" size={13} /> Fmt</button>
         <button type="button" className="btn btn-sm code-tb-btn" disabled={!S.current._runnerSrc} title={S.current._runnerSrc ? 'Compare the editor with the last compiled run' : 'Run the sketch first'} onClick={() => setDiffOpen(true)}><Icon name="code" size={13} /> Diff</button>
         <button type="button" className={'btn btn-sm code-tb-btn' + (vimOn ? ' btn-active-soft' : '')} aria-pressed={vimOn} title="Vim keybindings (opt-in): hjkl 0 $ w b x o O G g · i insert · v visual · Esc normal" onClick={toggleVim}>Vim</button>
@@ -4564,12 +4574,30 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         <span className="sr-only" aria-live="polite">Suggestion: {ghostMatch} ({compSel + 1} of {compList.length}). Press Tab to accept.</span>
       )}
       {frOpen && (
-        <form className="sk-find mono" onSubmit={(e) => { e.preventDefault(); if (!frFind) return; const parts = code.split(frFind); const n = parts.length - 1; if (!n) { onToast('Not found: ' + frFind); return; } commitCode(parts.join(frRepl), 0, 0); onToast('Replaced ' + n + ' occurrence' + (n === 1 ? '' : 's') + '.'); }}>
+        <form className="sk-find mono" onSubmit={(e) => {
+          e.preventDefault();
+          if (!frFind) return;
+          if (frProject) {
+            const res = projectSearchReplace(projectFiles(), frFind, frRepl);
+            if (!res.count) { onToast('Not found in project: ' + frFind); return; }
+            S.current.files = res.files;
+            const act = S.current.activeFile || S.current.mainFile || 'main.ino';
+            S.current.code = res.files[act] || ''; setCode(S.current.code);
+            resetCodeHist(); setBump((b) => b + 1); markDirty();
+            onToast('Replaced ' + res.count + ' occurrence' + (res.count === 1 ? '' : 's') + ' across ' + Object.keys(res.files).length + ' files.');
+            return;
+          }
+          const parts = code.split(frFind); const n = parts.length - 1;
+          if (!n) { onToast('Not found: ' + frFind); return; }
+          commitCode(parts.join(frRepl), 0, 0);
+          onToast('Replaced ' + n + ' occurrence' + (n === 1 ? '' : 's') + '.');
+        }}>
           <input className="sk-find-input" type="text" placeholder="Find" aria-label="Find text" autoFocus value={frFind} onChange={(e) => setFrFind(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') { setFrOpen(false); if (taRef.current) taRef.current.focus(); } }} />
           <span className="small muted mono" title="Matches in the active file">{findAllOccurrences(code, frFind).length}</span>
           <button type="button" className="btn btn-sm" disabled={!frFind} onClick={() => { const from = taRef.current ? taRef.current.selectionEnd : 0; const idx = findNextOccurrence(code, frFind, from); if (idx < 0 || !taRef.current) return; taRef.current.focus(); taRef.current.setSelectionRange(idx, idx + frFind.length); updCaret(taRef.current); }}>Next</button>
           <input className="sk-find-input" type="text" placeholder="Replace with" aria-label="Replace with" value={frRepl} onChange={(e) => setFrRepl(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') { setFrOpen(false); if (taRef.current) taRef.current.focus(); } }} />
           <button type="submit" className="btn btn-sm btn-green">Replace All{frFind ? ' (' + Math.max(0, code.split(frFind).length - 1) + ')' : ''}</button>
+          <label className="small muted" style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }} title="Apply the replacement to every project file"><input type="checkbox" checked={frProject} onChange={(e) => setFrProject(e.target.checked)} /> all files</label>
           <button type="button" className="btn btn-sm" onClick={() => { setFrOpen(false); if (taRef.current) taRef.current.focus(); }}>✕</button>
         </form>
       )}
@@ -4607,6 +4635,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         </div>
       )}
       <div className="sketch-editor sketch-editor-full" style={{ ...(editorThemeStyle || {}), '--sk-font': editorFontPx + 'px', '--sk-lh': Math.round(editorFontPx * 1.52) + 'px' }}>
+        {stickyHead && <div className="sk-sticky-head mono" aria-hidden="true">{stickyHead}</div>}
         <div className="sk-nums"><div className="sk-nums-inner" ref={numsInnerRef}>{Array.from({ length: codeLineCount }, (_, i) => { const ln = i + 1; const iss = lintIssues.filter((x) => x.line === ln); const errHere = sketchErr && (+((/^Line (\d+):/.exec(sketchErr) || [])[1]) === ln) ? sketchErr : ''; const tip = [...(errHere ? ['Error: ' + errHere.replace(/^Line \d+:\s*/, '')] : []), ...iss.map((x) => (x.kind === 'error' ? 'Error: ' : 'Warning: ') + x.message), 'Line ' + ln + ' — click to toggle breakpoint'].join('\n'); return <div key={i} className={[bps.has(ln) ? 'bkpt' : '', diffByLine.has(ln) ? 'sk-diff' : ''].join(' ').trim() || undefined} title={tip + (diffByLine.has(ln) ? '\n' + diffByLine.get(ln).kind + ' since last run' : '')} onClick={() => toggleBreakpoint(ln)}>{ln}</div>; })}</div></div>
         <div className="sk-wrap">
           <div className="sk-exec-band" ref={execBandRef} style={{ display: 'none' }} aria-hidden="true" />
@@ -4642,7 +4671,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               if (Date.now() - h.last > 800) { h.undo.push({ v: S.current.code, s: e.target.selectionStart, e: e.target.selectionEnd }); if (h.undo.length > 100) h.undo.shift(); h.last = Date.now(); }
               setCode(e.target.value); S.current.code = e.target.value; markDirty(); setExecDom(0); if (sketchErr) setSketchErr(''); setSketchWarn(''); updCaret(e.currentTarget); /* editing invalidates the running snapshot's trace and the now-stale error */
             }}
-            onScroll={(e) => { const t = e.currentTarget; const tf = 'translate(' + (-t.scrollLeft) + 'px,' + (-t.scrollTop) + 'px)'; if (hlCodeRef.current) hlCodeRef.current.style.transform = tf; if (ghostCodeRef.current) ghostCodeRef.current.style.transform = tf; if (numsInnerRef.current) numsInnerRef.current.style.transform = 'translateY(' + (-t.scrollTop) + 'px)'; if (execBandRef.current) execBandRef.current.style.transform = 'translateY(' + (-t.scrollTop) + 'px)'; }}
+            onScroll={(e) => { const t = e.currentTarget; const tf = 'translate(' + (-t.scrollLeft) + 'px,' + (-t.scrollTop) + 'px)'; if (hlCodeRef.current) hlCodeRef.current.style.transform = tf; if (ghostCodeRef.current) ghostCodeRef.current.style.transform = tf; if (numsInnerRef.current) numsInnerRef.current.style.transform = 'translateY(' + (-t.scrollTop) + 'px)'; if (execBandRef.current) execBandRef.current.style.transform = 'translateY(' + (-t.scrollTop) + 'px)'; const lh = Math.round(editorFontPx * 1.52); const sh = findStickyEnclosingHeader(code, Math.floor(t.scrollTop / Math.max(1, lh)) + 1) || ''; if (sh !== stickyHeadRef.current) { stickyHeadRef.current = sh; setStickyHead(sh); } }}
             onKeyDown={(e) => {
               if (e.nativeEvent.isComposing || e.keyCode === 229 || composingRef.current) return;
               const t = e.currentTarget, v = t.value, s = t.selectionStart, en = t.selectionEnd;
@@ -4676,8 +4705,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 e.preventDefault();
                 if (compList.length) { acceptComp(compList[compSel]); return; } // Tab accepts completion first, else indents
                 const trig = (v.slice(0, s).match(/[A-Za-z_]\w*$/) || [''])[0];
-                if (!e.shiftKey && CODE_SNIPPETS[trig]) { // Tab expands built-in snippets (for, setup, millis, debounce)
-                  const body = CODE_SNIPPETS[trig];
+                const snippet = snippetLibRef.current.get(trig);
+                if (!e.shiftKey && snippet) { // Tab expands snippets from the library (for, setup, millis, debounce)
+                  const body = snippet;
                   commitCode(v.slice(0, s - trig.length) + body + v.slice(en), s - trig.length + body.length, s - trig.length + body.length);
                   return;
                 }
@@ -4697,6 +4727,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               }
               if (mod && !e.altKey && e.key.toLowerCase() === 'd' && !e.shiftKey) { // Ctrl+D: duplicate touched line(s) below
                 e.preventDefault();
+                if (s === en) { const lineIdx = v.slice(0, s).split('\n').length - 1; commitCode(duplicateLine(v, lineIdx), s, en); return; }
                 const ls = v.lastIndexOf('\n', Math.max(0, s - 1)) + 1;
                 let endPos = en; if (endPos > s && v[endPos - 1] === '\n') endPos--;
                 let le = v.indexOf('\n', endPos); if (le < 0) le = v.length;
@@ -4717,7 +4748,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               }
               if (e.altKey && e.shiftKey && !mod && e.key.toLowerCase() === 'f') { // Shift+Alt+F: format braces & indentation
                 e.preventDefault();
-                const formatted = formatBraceCode(v);
+                const formatted = formatBraceCode(applyIndentWidth(v, indentWidth), indentWidth);
                 if (formatted !== v) commitCode(formatted, 0, 0);
                 return;
               }
@@ -4750,7 +4781,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 e.preventDefault();
                 const ext = (S.current.activeFile || 'main.ino').split('.').pop() || 'ino';
                 if (fmtOnSaveRef.current.shouldFormat(ext)) {
-                  const formatted = formatBraceCode(v);
+                  const formatted = formatBraceCode(applyIndentWidth(v, indentWidth), indentWidth);
                   if (formatted !== v) { commitCode(formatted, s, en); onToast('Formatted & autosaved.'); return; }
                 }
                 onToast('Autosaved locally.');
@@ -4904,7 +4935,15 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             <span className="term-status-file">{codeTitle}</span>
             <span>Ln {caret.ln}, Col {caret.col}</span>
             <span className="term-status-mem" title={'Estimated Uno usage — Flash ' + sketchMem.flashBytes + ' / 32,256 B · SRAM ' + sketchMem.sramBytes + ' / 2,048 B'}>⚡ {sketchMem.flashPct}% · {sketchMem.sramPct}%</span>
-            <button type="button" className="term-status-problems" onClick={() => setTermOpen(true)} title={lintIssues.length ? lintIssues.slice(0, 6).map((i) => (i.kind === 'error' ? 'Error' : 'Warning') + ' (line ' + i.line + '): ' + i.message).join('\n') + (lintIssues.length > 6 ? '\n… +' + (lintIssues.length - 6) + ' more in terminal' : '') : 'No problems — click to open terminal'}>{lintErrN} err · {lintWarnN} warn</button>
+            <button type="button" className="term-status-problems" onClick={() => {
+              setTermOpen(true);
+              if (!lintIssues.length) { termLog('info', 'No problems in the active file.'); return; }
+              const grouped = groupDiagnosticsByFile(lintIssues.map((i) => ({ file: S.current.activeFile || 'main.ino', line: i.line || 0, severity: i.kind === 'error' ? 'error' : 'warning', message: i.message })));
+              Object.entries(grouped).forEach(([file, list]) => {
+                termLog('info', '── ' + file + ' (' + list.length + ')');
+                list.slice(0, 20).forEach((d) => termLog(d.severity === 'error' ? 'err' : 'warn', (d.line ? 'L' + d.line + ': ' : '') + d.message));
+              });
+            }} title={lintIssues.length ? lintIssues.slice(0, 6).map((i) => (i.kind === 'error' ? 'Error' : 'Warning') + ' (line ' + i.line + '): ' + i.message).join('\n') + (lintIssues.length > 6 ? '\n… +' + (lintIssues.length - 6) + ' more in terminal' : '') : 'No problems — click to open terminal'}>{lintErrN} err · {lintWarnN} warn</button>
             <span className={'term-status-run' + (sketchRunning ? ' on' : '')}>{sketchRunning ? '● running' : '○ stopped'}</span>
           </span>
           {termOpen && <button type="button" className="term-clear" title="Copy terminal output" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(termLines.map((l) => l.text).join('\n')).then(() => onToast('Terminal output copied.'), () => onToast('Copy failed.')); }}>Copy</button>}
@@ -5251,6 +5290,12 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           setFileMenuOpen(false);
           download('CMakeLists.txt', exportCMakeLists('schemarick_app'), 'text/plain');
           onToast('CMakeLists.txt downloaded.');
+        }}
+        onExportStandaloneHtml={() => {
+          setFileMenuOpen(false);
+          const jsBody = 'const pre=document.createElement("pre");pre.style.cssText="padding:16px;white-space:pre-wrap;font:12px ui-monospace,monospace";pre.textContent=' + JSON.stringify(code) + ';document.body.appendChild(pre);';
+          download('schemarick-sketch.html', exportStandaloneHtml(S.current.codeTitle || 'Schemarick Sketch', jsBody), 'text/html');
+          onToast('Standalone HTML exported.');
         }}
         onClearWires={() => {
           setFileMenuOpen(false);

@@ -276,6 +276,7 @@ svg.cam-moving .comp-body{filter:none!important} /* SVG filters re-rasterize eve
 .dbg-pin.low{background:rgba(148,163,184,.14);color:var(--text-3)}
 .dbg-pin.float{background:rgba(255,159,10,.14);color:var(--orange)}
 .sk-file-rename{width:96px;font-family:var(--mono);font-size:11px;background:var(--bg-canvas);color:var(--text-1);border:1px solid var(--accent);border-radius:4px;padding:0 4px;outline:none}
+.sk-sticky-head{position:absolute;top:0;left:0;right:0;z-index:4;padding:1px 12px 2px 44px;font-size:10.5px;color:var(--text-2);background:linear-gradient(to bottom,rgba(15,18,25,.96),rgba(15,18,25,.82));border-bottom:1px solid var(--stroke);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;backdrop-filter:blur(8px)}
 .serial-macros{display:flex;gap:4px;flex-wrap:wrap;padding:4px 6px 0;flex:none}
 .serial-macro{height:22px;min-height:22px;padding:0 6px;font-size:10.5px}
 .ex-card{max-width:860px}
@@ -462,7 +463,7 @@ svg.cam-moving .comp-body{filter:none!important} /* SVG filters re-rasterize eve
 .proj-rename{display:flex;gap:6px;align-items:center;flex:1}
 .proj-rename .nf-input{flex:1}
 .proj-code-in{width:100%;font-size:12px;resize:vertical}
-.sketch-editor{display:flex;height:142px;border:1px solid var(--stroke);border-radius:10px;overflow:hidden;background:var(--surface-1);transition:border-color .14s}
+.sketch-editor{display:flex;height:142px;border:1px solid var(--stroke);border-radius:10px;overflow:hidden;background:var(--surface-1);transition:border-color .14s;position:relative}
 .sketch-editor:focus-within{border-color:rgba(10,132,255,.55);box-shadow:0 0 0 2px rgba(10,132,255,.14)}
 .sketch-editor-full{flex:1 1 auto;height:auto;min-height:180px}
 .code-foot{display:flex;justify-content:space-between;gap:8px;margin-top:6px;font-size:11.5px;color:var(--text-3);flex:0 0 auto}
