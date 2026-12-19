@@ -138,6 +138,7 @@ export default function App() {
     else document.title = titles[parts[0] || ''] || 'Schemarick';
     if (parts[0] !== 'studio' && mainRef.current) mainRef.current.focus({ preventScroll: true });
     if (mainRef.current) mainRef.current.scrollTop = 0;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route]);
   const toast = (msg) => {
     setToastMsg(msg);

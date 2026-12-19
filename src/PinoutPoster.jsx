@@ -40,16 +40,17 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
   const [photoErr, setPhotoErr] = useState(false);
   const [photoLoaded, setPhotoLoaded] = useState(false);
   const svgWrapRef = useRef(null);
+  const photoSrc = (photoInfo && photoInfo.src) || '';
   useEffect(() => {
     setPhotoErr(false); setPhotoLoaded(false);
-    const src = photoInfo && photoInfo.src; if (!src) return;
-    const warm = () => { try { const im = new Image(); im.referrerPolicy = 'no-referrer'; im.decoding = 'async'; im.src = src; } catch (e) {} };
+    if (!photoSrc) return;
+    const warm = () => { try { const im = new Image(); im.referrerPolicy = 'no-referrer'; im.decoding = 'async'; im.src = photoSrc; } catch (e) {} };
     if (typeof requestIdleCallback === 'function') { const h = requestIdleCallback(warm, { timeout: 1200 }); return () => cancelIdleCallback(h); }
     const t = setTimeout(warm, 600); return () => clearTimeout(t);
-  }, [photoInfo && photoInfo.src]);
+  }, [photoSrc]);
 
   const isBB = String(c.slug).startsWith('breadboard-');
-  const pins = c.pins || [];
+  const pins = useMemo(() => c.pins || [], [c.pins]);
   const simW = (c.sim && c.sim.w) || 220;
   const simH = (c.sim && c.sim.h) || 150;
   const hasPos = pins.length > 0 && pins.every((p) => p.pos);

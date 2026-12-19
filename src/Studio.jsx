@@ -89,7 +89,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (S.current.pendingPin) paintWires();
   };
   const [selectedId, setSelectedId] = useState(null);
-  const [selectedIds, setSelectedIds] = useState([]); // React mirror of S.selIds (re-render trigger; render derives count from S.current)
+  const [_selectedIds, setSelectedIds] = useState([]); // React mirror of S.selIds (re-render trigger; render derives count from S.current)
   const [runningUi, setRunningUi] = useState(false);
   const [rightTab, setRightTab] = useState('inspect'); // 'inspect' | 'code' | 'serial' | 'plot'
   const [partsOpen, setPartsOpen] = useState(() => typeof window === 'undefined' || window.innerWidth > 1060);
@@ -415,7 +415,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       if (S.current.autoscroll !== false && serialStickRef.current) serialRef.current.scrollTop = serialRef.current.scrollHeight;
     }
     if (rightTab === 'inspect') paintInspectorPins();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rightTab, selectedId, bump]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (minimapOpen) { paintMinimap(); applyCam(); } }, [minimapOpen]); /* re-mounted minimap needs an immediate first paint, not the next sim tick */
 
   /* Mobile keyboard: track visualViewport so the bottom sheet (code editor) lifts above the on-screen
@@ -1205,7 +1207,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     // Per-wire fragments cached on reused <g> nodes (perf step 2): a drag/repaint only re-parses the
     // subtrees whose fragment actually changed, instead of rebuilding every wire node every frame.
     const frags = st.wires.map((w, wi) => {
-      const a = w.a.inst ? instById(w.a.inst) : null, b = w.b.inst ? instById(w.b.inst) : null;
+      const a = w.a.inst ? instById(w.a.inst) : null;
       const pa = epPosOf(w.a), pb = epPosOf(w.b); // free ends (part deleted) sit at fixed world points
       const ni = (a && nets) ? nets.netOf(w.a.inst, w.a.pin) : -1;
       const volts = ni >= 0 && nets.list[ni] ? nets.list[ni].volts : null;
@@ -1423,7 +1425,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       : sel
         ? ' filter="url(#sel-glow)"'
         : (st.instances.length > 25 ? '' : ' filter="url(#part-shadow)"');
-    const lblFs = labelFontSize(st.cam && st.cam.k); const lo = lblFs / 8.5;
+    const lblFs = labelFontSize(st.cam && st.cam.k);
 
     if (beh === 'breadboard') {
       const bbSymId = inst.slug === 'breadboard-400' ? 'bb400-static' : inst.slug === 'breadboard-170' ? 'bb170-static' : 'bb102-static';
@@ -1639,7 +1641,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const loEff = fsEff / 8.5;
     const padR = Math.max(4.6, Math.min(7.5, 4.6 * loEff));
     const labelGap = fsEff * 0.55; // clear space between pad edge and text start/end
-    const lblPos = pinCoords.map(({ p, xy }) => {
+    const lblPos = pinCoords.map(({ xy }) => {
       const side = pinSideOf(xy); const [px, py] = xy;
       let lx = px, ly = py, anchor = 'middle';
       if (side === 'L') { anchor = isBoardLike ? 'start' : 'end'; lx = isBoardLike ? px + padR + labelGap : px - padR - labelGap; ly = py + fsEff * 0.35; }
@@ -2209,7 +2211,6 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const cx = cam.x + VIEW_W / cam.k / 2, cy = cam.y + VIEW_H / cam.k / 2;
     animateCamTo({ k: k2, x: cx - VIEW_W / k2 / 2, y: cy - VIEW_H / k2 / 2 }, true);
   }
-  function resetCam() { animateCamTo({ x: 0, y: 0, k: 1 }, true); }
   function fitView(pad = 50, animate = true) {
     const insts = S.current.instances;
     if (!insts.length) { animateCamTo({ x: 0, y: 0, k: 1 }, animate); return; }
@@ -3074,9 +3075,6 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         }
       }
       const rawPtW = svgPoint(e);
-      const instW0 = instById(st.pendingPin.inst);
-      const p0W = instW0 ? pinPosOf(instW0, st.pendingPin.pin) : null;
-      const anchorW = st.pendingWaypoints.length ? st.pendingWaypoints[st.pendingWaypoints.length - 1] : p0W;
       placePendingCheckpoint(rawPtW); /* clicking anywhere while wiring = checkpoint (Esc / Cancel button abandon) — no far-click cancel: quick checkpoint runs clicked far ahead were being killed */
       return;
     }
@@ -3813,6 +3811,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     while ((m = reV.exec(code))) out.add(m[1]);
     S.current.instances.forEach((i) => out.add(i.k));
     return [...out];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code, bump]);
   const acWord = (() => { const m = code.slice(0, caret.off || 0).match(/([A-Za-z_]\w*)$/); return m ? m[1] : ''; })();
   const AC_POOL = ['void', 'int', 'float', 'double', 'bool', 'boolean', 'char', 'byte', 'long', 'void', 'const', 'static', 'unsigned', 'if', 'else', 'for', 'while', 'do', 'switch', 'case', 'break', 'continue', 'return', 'sizeof', 'true', 'false', 'HIGH', 'LOW', 'INPUT', 'OUTPUT', 'INPUT_PULLUP', 'pinMode', 'digitalWrite', 'digitalRead', 'analogWrite', 'analogRead', 'delay', 'delayMicroseconds', 'millis', 'micros', 'map', 'constrain', 'min', 'max', 'abs', 'sq', 'sqrt', 'pow', 'tone', 'noTone', 'pulseIn', 'shiftIn', 'shiftOut', 'Serial', 'String', 'print', 'println', 'begin', 'read', 'write', 'available', 'setup', 'loop', ...(SK.LIBRARY_NAMES || [])];
