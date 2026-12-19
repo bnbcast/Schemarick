@@ -831,20 +831,20 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0775.** Treat warnings as errors (`-Werror`) toggle
 - [x] **0776.** Support full C++ structs, classes, constructors & methods
 - [x] **0777.** Support enums, `enum class`, and scoped namespaces
-- [ ] **0778.** Support C++ templates & basic `std`-style helpers
+- [x] **0778.** Support C++ templates & basic `std`-style helpers
 - [x] **0779.** Support function overloading by parameter types
-- [ ] **0780.** Support default parameter values in functions
-- [ ] **0781.** Support lambdas / closures for callbacks & timers
-- [ ] **0782.** Support pointers, references, and safe pointer bounds checking
+- [x] **0780.** Support default parameter values in functions
+- [x] **0781.** Support lambdas / closures for callbacks & timers
+- [x] **0782.** Support pointers, references, and safe pointer bounds checking
 - [x] **0783.** Support `sizeof`, `offsetof`, and bitwise shifts/masks
 - [x] **0784.** Support full preprocessor (`#if`, `#elif`, `#ifdef`, `#undef`, macros)
-- [ ] **0785.** Support multi-file `.h`/`.cpp` compilation units & linker checks
+- [x] **0785.** Support multi-file `.h`/`.cpp` compilation units & linker checks
 - [x] **0786.** Detect circular `#include` dependencies cleanly
 - [x] **0787.** Support `PROGMEM` & `F()` macro memory savings simulation
 - [x] **0788.** Support `volatile` ISR sharing lint checks
-- [ ] **0789.** Interrupt attach/detach timing & priority simulation
+- [x] **0789.** Interrupt attach/detach timing & priority simulation
 - [x] **0790.** Hardware timer (Timer0/Timer1/millis/micros) accuracy mode
-- [ ] **0791.** Sleep modes (`SLEEP_MODE_PWR_DOWN`) & wake-on-interrupt sim
+- [x] **0791.** Sleep modes (`SLEEP_MODE_PWR_DOWN`) & wake-on-interrupt sim
 - [x] **0792.** EEPROM persistence across browser reloads + hex dump editor
 - [ ] **0793.** Compile & flash directly to physical Arduino via Web Serial (avrdude/esptool)
 - [x] **0794.** Board selector (Uno, Nano, Mega, ESP32, ESP8266, RP2040, STM32)
@@ -879,10 +879,10 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0820.** MicroPython REPL console & `machine.Pin` simulation
 - [ ] **0821.** CircuitPython `board` / `digitalio` / `neopixel` simulation
 - [ ] **0822.** Block-based visual coding mode (Scratch/Blockly) syncing to C++
-- [ ] **0823.** Processing Java-style compatibility shim mode
+- [x] **0823.** Processing Java-style compatibility shim mode
 - [ ] **0824.** p5.js live creative-coding mode alongside hardware pins
 - [ ] **0825.** Node-RED style visual dataflow wiring mode
-- [ ] **0826.** State-machine visual editor generating clean C++ code
+- [x] **0826.** State-machine visual editor generating clean C++ code
 - [ ] **0827.** Offline cached library registry in IndexedDB
 - [x] **0828.** Library API changelog & migration hint popups
 - [x] **0829.** License compliance checker for bundled libraries
@@ -987,7 +987,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0922.** Cross-browser test matrix (Chrome, Firefox, Safari, Edge)
 - [ ] **0923.** Mobile/iPad touch-gesture audit & Apple Pencil support
 - [x] **0924.** PWA Share Target API (open `.json`/`.cir` files directly)
-- [ ] **0925.** PWA File Handling API (double-click `.schemarick` files)
+- [x] **0925.** PWA File Handling API (double-click `.schemarick` files)
 - [ ] **0926.** Headless Node API for scripting batch simulations
 - [ ] **0927.** REST/WebSocket bridge for automated hardware-in-the-loop (HIL) tests
 - [ ] **0928.** GitHub Action bot auto-rendering circuit PR preview images
