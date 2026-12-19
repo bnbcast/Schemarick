@@ -19,6 +19,7 @@ import { exportSpiceNetlist, runErc } from './studio/schematic.ts';
 import { sanitizeFiles, sanitizeParams, encodeShareCode, decodeShareCode } from './studio/share.ts';
 import { MAX_PROJECTS, loadProjectsIndex, saveProjectsIndex as persistProjectsIndex, createProjectEntry, renameProjectEntry, removeProjectEntry } from './studio/projects.ts';
 import { explainIssue, computeLintFix } from './studio/lint-helper.ts';
+import { VIEW_W, VIEW_H, K_MIN, K_MAX, WORLD_MIN_X, WORLD_MAX_X, WORLD_MIN_Y, WORLD_MAX_Y, clampCamera } from './studio/camera.ts';
 import SchemPcbView from './studio/SchemPcbView.tsx';
 
 const BASE_NOSLASH = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
@@ -79,8 +80,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const moveEvRef = useRef(null);
   const plotStatsRef = useRef(null);
 
-  const VIEW_W = 980, VIEW_H = 620, K_MIN = 0.25, K_MAX = 4;
-  const WORLD_MIN_X = -1400, WORLD_MAX_X = 2400, WORLD_MIN_Y = -1000, WORLD_MAX_Y = 1800;
+  /* Camera viewport & world bounds imported from src/studio/camera.ts */
 
   const [snapUi, setSnapUi] = useState(true);
   const [showLabels, setShowLabels] = useState(true);
@@ -2079,13 +2079,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     wheelTargetRef.current = null;
     if (hadAnim) maybeRepaintLabels(); /* interrupted tweens must not strand labels at the pre-animation counter-scale */
   }
-  function clampCam(c) {
-    c.k = L.clamp(c.k, K_MIN, K_MAX);
-    const vw = VIEW_W / c.k, vh = VIEW_H / c.k;
-    c.x = L.clamp(c.x, WORLD_MIN_X - vw * 0.5, WORLD_MAX_X);
-    c.y = L.clamp(c.y, WORLD_MIN_Y - vh * 0.5, WORLD_MAX_Y);
-    return { vw, vh };
-  }
+  function clampCam(c) { return clampCamera(c); }
   function maybeRepaintLabels() {
     const fs = labelFontSize(S.current.cam && S.current.cam.k);
     if (labelFsRef.current !== fs) { labelFsRef.current = fs; paintDynamic(); }
