@@ -42,6 +42,16 @@ pub fn summarize_spice(source: &str) -> SpiceSummary {
     s
 }
 
+/// Format a SPICE `.cir` netlist from `(name, node_a, node_b, value)` element cards.
+pub fn format_spice_cir(title: &str, elements: &[(&str, &str, &str, &str)]) -> String {
+    let mut out = format!("* {title}\n");
+    for &(name, a, b, val) in elements {
+        out.push_str(&format!("{name} {a} {b} {val}\n"));
+    }
+    out.push_str(".end\n");
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -54,6 +64,15 @@ mod tests {
         assert_eq!(sum.resistors, 1);
         assert_eq!(sum.capacitors, 1);
         assert_eq!(sum.subcircuits, 1);
+        assert!(sum.has_end);
+    }
+
+    #[test]
+    fn formats_and_reparses_cir() {
+        let cir = format_spice_cir("Divider", &[("V1", "in", "0", "5"), ("R1", "in", "mid", "10k"), ("R2", "mid", "0", "10k")]);
+        let sum = summarize_spice(&cir);
+        assert_eq!(sum.sources, 1);
+        assert_eq!(sum.resistors, 2);
         assert!(sum.has_end);
     }
 }

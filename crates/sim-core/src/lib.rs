@@ -9,6 +9,7 @@ pub mod bom;
 pub mod crc;
 pub mod dxf;
 pub mod excellon;
+pub mod fft;
 pub mod gerber;
 pub mod ipc;
 pub mod kicad;
