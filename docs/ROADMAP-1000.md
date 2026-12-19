@@ -567,8 +567,8 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0526.** `clip()` / `noClip()` rectangular masking regions
 - [ ] **0527.** `rectMode()`, `ellipseMode()`, `imageMode()`, `textAlign()`
 - [ ] **0528.** `noise(x, y, z)` 1D/2D/3D Perlin simplex noise generator
-- [ ] **0529.** `noiseDetail()` and `noiseSeed()` deterministic noise
-- [ ] **0530.** `randomGaussian()` normal-distribution random numbers
+- [x] **0529.** `noiseDetail()` and `noiseSeed()` deterministic noise
+- [x] **0530.** `randomGaussian()` normal-distribution random numbers
 - [x] **0531.** `map()`, `constrain()`, `lerp()`, `norm()`, `dist()`, `mag()`
 - [x] **0532.** `radians()`, `degrees()`, `sin()`, `cos()`, `tan()`, `atan2()`
 - [x] **0533.** `PVector` 2D/3D vector class (`add`, `sub`, `mult`, `normalize`, `dot`, `cross`)

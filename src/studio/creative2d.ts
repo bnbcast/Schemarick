@@ -46,8 +46,38 @@ export function colorHsl(h: number, s: number, l: number, a = 1): string {
   return `hsla(${hue.toFixed(1)}, ${constrain(s, 0, 100).toFixed(1)}%, ${constrain(l, 0, 100).toFixed(1)}%, ${constrain(a, 0, 1).toFixed(3)})`;
 }
 
+let _noiseSeedOffset = 0;
+let _noiseOctaves = 4;
+let _noiseFalloff = 0.5;
+
+/** Set deterministic seed for `noise1D` / `noise2D`. */
+export function noiseSeed(seed: number): void {
+  _noiseSeedOffset = (Number.isFinite(seed) ? seed : 0) * 17.31;
+}
+
+/** Configure octave count and amplitude falloff for fractal noise. */
+export function noiseDetail(octaves: number, falloff = 0.5): void {
+  _noiseOctaves = Math.max(1, Math.min(8, Math.round(octaves)));
+  _noiseFalloff = constrain(falloff, 0.1, 0.9);
+}
+
+/** Fractal 1D noise respecting `noiseDetail()` and `noiseSeed()`. */
+export function fbm1D(x: number): number {
+  let total = 0;
+  let amp = 1;
+  let freq = 1;
+  let normSum = 0;
+  for (let i = 0; i < _noiseOctaves; i++) {
+    total += noise1D(x * freq) * amp;
+    normSum += amp;
+    amp *= _noiseFalloff;
+    freq *= 2;
+  }
+  return normSum > 0 ? total / normSum : 0;
+}
+
 function hash1(n: number): number {
-  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+  const x = Math.sin((n + _noiseSeedOffset) * 127.1 + 311.7) * 43758.5453123;
   return x - Math.floor(x);
 }
 
@@ -57,6 +87,31 @@ export function noise1D(x: number): number {
   const f = x - i;
   const u = f * f * (3 - 2 * f);
   return lerp(hash1(i), hash1(i + 1), u);
+}
+
+/** Smooth 2D value noise in `[0, 1]`. */
+export function noise2D(x: number, y: number): number {
+  const ix = Math.floor(x);
+  const iy = Math.floor(y);
+  const fx = x - ix;
+  const fy = y - iy;
+  const ux = fx * fx * (3 - 2 * fx);
+  const uy = fy * fy * (3 - 2 * fy);
+  const a = hash1(ix + iy * 57.0);
+  const b = hash1(ix + 1 + iy * 57.0);
+  const c = hash1(ix + (iy + 1) * 57.0);
+  const d = hash1(ix + 1 + (iy + 1) * 57.0);
+  return lerp(lerp(a, b, ux), lerp(c, d, ux), uy);
+}
+
+/** Normal-distribution random sample via Box-Muller transform. */
+export function randomGaussian(mean = 0, sd = 1): number {
+  let u1 = 0;
+  let u2 = 0;
+  while (u1 === 0) u1 = Math.random();
+  while (u2 === 0) u2 = Math.random();
+  const z = Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
+  return z * sd + mean;
 }
 
 export class PVector {
