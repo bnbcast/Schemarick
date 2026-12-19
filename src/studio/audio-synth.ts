@@ -1,0 +1,141 @@
+/* Zero-dependency Web Audio API synthesizer & analyzer helpers (strict TypeScript).
+   Processing Sound-inspired primitives: oscillators, noise, ADSR, filters, delay, FFT & waveform. */
+
+export type OscWave = 'sine' | 'triangle' | 'square' | 'sawtooth';
+export type NoiseColor = 'white' | 'pink' | 'brown';
+export type FilterKind = 'lowpass' | 'highpass' | 'bandpass';
+
+export interface AdsrParams {
+  attack: number;
+  decay: number;
+  sustain: number;
+  release: number;
+  peak?: number;
+}
+
+/** Create and configure a Web Audio oscillator node (`SinOsc`, `TriOsc`, `SqrOsc`, `SawOsc`). */
+export function createOsc(ctx: AudioContext, wave: OscWave = 'sine', freqHz = 440): OscillatorNode {
+  const osc = ctx.createOscillator();
+  osc.type = wave;
+  osc.frequency.value = Math.max(0, freqHz);
+  return osc;
+}
+
+/** Generate a mono `AudioBuffer` of white, pink, or brown noise. */
+export function createNoiseBuffer(ctx: AudioContext, color: NoiseColor = 'white', seconds = 2): AudioBuffer {
+  const len = Math.max(1, Math.round(ctx.sampleRate * seconds));
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  let last = 0;
+  let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+  for (let i = 0; i < len; i++) {
+    const white = Math.random() * 2 - 1;
+    if (color === 'white') {
+      data[i] = white;
+    } else if (color === 'brown') {
+      last = (last + 0.02 * white) / 1.02;
+      data[i] = last * 3.5;
+    } else {
+      b0 = 0.99886 * b0 + white * 0.0555179;
+      b1 = 0.99332 * b1 + white * 0.0750759;
+      b2 = 0.96900 * b2 + white * 0.1538520;
+      b3 = 0.86650 * b3 + white * 0.3104856;
+      b4 = 0.55000 * b4 + white * 0.5329522;
+      b5 = -0.7616 * b5 - white * 0.0168980;
+      data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.11;
+      b6 = white * 0.115926;
+    }
+  }
+  return buf;
+}
+
+/** Schedule an ADSR gain envelope starting at `startTime` (seconds) with optional gate duration. */
+export function applyAdsr(gain: GainNode, startTime: number, env: AdsrParams, gateSec = 0.3): void {
+  const peak = env.peak ?? 1;
+  const sus = Math.max(0, Math.min(1, env.sustain)) * peak;
+  const tA = startTime + Math.max(0.001, env.attack);
+  const tD = tA + Math.max(0.001, env.decay);
+  const tOff = Math.max(tD, startTime + gateSec);
+  const tR = tOff + Math.max(0.001, env.release);
+  gain.gain.cancelScheduledValues(startTime);
+  gain.gain.setValueAtTime(0, startTime);
+  gain.gain.linearRampToValueAtTime(peak, tA);
+  gain.gain.linearRampToValueAtTime(sus, tD);
+  gain.gain.setValueAtTime(sus, tOff);
+  gain.gain.linearRampToValueAtTime(0, tR);
+}
+
+/** Create a biquad filter node (`lowpass`, `highpass`, or `bandpass`). */
+export function createFilter(ctx: AudioContext, kind: FilterKind = 'lowpass', freqHz = 1000, q = 1): BiquadFilterNode {
+  const f = ctx.createBiquadFilter();
+  f.type = kind;
+  f.frequency.value = Math.max(10, freqHz);
+  f.Q.value = Math.max(0.001, q);
+  return f;
+}
+
+/** Build a feedback delay node pair suitable for echo/reverb tails. */
+export function createDelayFx(ctx: AudioContext, timeSec = 0.25, feedback = 0.35): {
+  input: DelayNode;
+  output: GainNode;
+} {
+  const delay = ctx.createDelay(Math.max(1, timeSec));
+  delay.delayTime.value = Math.max(0, timeSec);
+  const fb = ctx.createGain();
+  fb.gain.value = Math.max(0, Math.min(0.95, feedback));
+  const out = ctx.createGain();
+  delay.connect(fb);
+  fb.connect(delay);
+  delay.connect(out);
+  return { input: delay, output: out };
+}
+
+/** Build a soft-clipping waveshaper curve for distortion effects. */
+export function createDistortionCurve(amount = 20, samples = 1024): Float32Array {
+  const k = Math.max(0, amount);
+  const curve = new Float32Array(samples);
+  const deg = Math.PI / 180;
+  for (let i = 0; i < samples; i++) {
+    const x = (i * 2) / samples - 1;
+    curve[i] = ((3 + k) * x * 20 * deg) / (Math.PI + k * Math.abs(x));
+  }
+  return curve;
+}
+
+/** Create a reusable FFT spectrum analyzer. */
+export function createFftAnalyzer(ctx: AudioContext, fftSize = 256): {
+  node: AnalyserNode;
+  read: () => Uint8Array;
+} {
+  const node = ctx.createAnalyser();
+  node.fftSize = fftSize;
+  const buf = new Uint8Array(node.frequencyBinCount);
+  return {
+    node,
+    read: () => { node.getByteFrequencyData(buf); return buf; }
+  };
+}
+
+/** Create a reusable time-domain waveform & RMS amplitude analyzer. */
+export function createWaveformAnalyzer(ctx: AudioContext, fftSize = 512): {
+  node: AnalyserNode;
+  read: () => Uint8Array;
+  amplitude: () => number;
+} {
+  const node = ctx.createAnalyser();
+  node.fftSize = fftSize;
+  const buf = new Uint8Array(node.fftSize);
+  return {
+    node,
+    read: () => { node.getByteTimeDomainData(buf); return buf; },
+    amplitude: () => {
+      node.getByteTimeDomainData(buf);
+      let sum = 0;
+      for (let i = 0; i < buf.length; i++) {
+        const v = (buf[i] - 128) / 128;
+        sum += v * v;
+      }
+      return Math.sqrt(sum / Math.max(1, buf.length));
+    }
+  };
+}

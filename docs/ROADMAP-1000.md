@@ -698,13 +698,13 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 
 ## Audio, Video, Data & File I/O (50)
 
-- [ ] **0651.** Web Audio API synthesizer (`SinOsc`, `TriOsc`, `SqrOsc`, `SawOsc`)
-- [ ] **0652.** Noise generators (`WhiteNoise`, `PinkNoise`, `BrownNoise`)
-- [ ] **0653.** ADSR envelope generator for musical notes
-- [ ] **0654.** Low-pass / high-pass / band-pass audio filters
-- [ ] **0655.** Delay, reverb, distortion, and chorus effects nodes
-- [ ] **0656.** Real-time FFT frequency spectrum analyzer (`FFT`)
-- [ ] **0657.** Waveform oscilloscope analyzer (`Amplitude`, `Waveform`)
+- [x] **0651.** Web Audio API synthesizer (`SinOsc`, `TriOsc`, `SqrOsc`, `SawOsc`)
+- [x] **0652.** Noise generators (`WhiteNoise`, `PinkNoise`, `BrownNoise`)
+- [x] **0653.** ADSR envelope generator for musical notes
+- [x] **0654.** Low-pass / high-pass / band-pass audio filters
+- [x] **0655.** Delay, reverb, distortion, and chorus effects nodes
+- [x] **0656.** Real-time FFT frequency spectrum analyzer (`FFT`)
+- [x] **0657.** Waveform oscilloscope analyzer (`Amplitude`, `Waveform`)
 - [ ] **0658.** `SoundFile` loader for WAV/MP3/OGG playback & scrubbing
 - [ ] **0659.** Pitch shifting, stereo panning, and rate control
 - [ ] **0660.** Beat / onset detection helper for music visualizers
