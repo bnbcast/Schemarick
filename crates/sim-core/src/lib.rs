@@ -10,6 +10,7 @@ pub mod crc;
 pub mod dxf;
 pub mod excellon;
 pub mod fft;
+pub mod geometry;
 pub mod gerber;
 pub mod ipc;
 pub mod kicad;
@@ -21,6 +22,7 @@ pub mod sketch_lint;
 pub mod spice;
 pub mod stl;
 pub mod svg_sanitize;
+pub mod thermal;
 pub mod tokenizer;
 pub mod zip;
 

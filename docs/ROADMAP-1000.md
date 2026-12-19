@@ -1031,7 +1031,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0963.** Native Rust Perlin/Simplex 2D/3D/4D noise generator
 - [ ] **0964.** Native Rust geometry kernel (polygon boolean, offset, miter)
 - [ ] **0965.** Native Rust PCB copper-pour polygon clipper (Vatti / Clipper)
-- [ ] **0966.** Native Rust thermal-relief spoke geometry generator
+- [x] **0966.** Native Rust thermal-relief spoke geometry generator
 - [ ] **0967.** Native Rust A* / Lee maze grid autorouter with rip-up/retry
 - [ ] **0968.** Native Rust push-and-shove trace shove engine
 - [ ] **0969.** Native Rust differential-pair length-matching serpentine router
