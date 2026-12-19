@@ -543,9 +543,9 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0502.** Configurable `size(w, h)` canvas resolution inside Studio
 - [ ] **0503.** `fullScreen()` presentation mode canvas runner
 - [ ] **0504.** `frameRate(fps)` control & live FPS counter readout
-- [ ] **0505.** `frameCount` built-in variable incrementing per tick
+- [x] **0505.** `frameCount` built-in variable incrementing per tick
 - [x] **0506.** `noLoop()`, `loop()`, and `redraw()` frame control
-- [ ] **0507.** `background(r, g, b)` and hex color clearing
+- [x] **0507.** `background(r, g, b)` and hex color clearing
 - [ ] **0508.** `fill()`, `noFill()`, `stroke()`, `noStroke()`, `strokeWeight()`
 - [ ] **0509.** `strokeCap()` (ROUND, SQUARE, PROJECT) & `strokeJoin()`
 - [ ] **0510.** `colorMode(RGB | HSB, max1, max2, max3, maxA)`
@@ -557,14 +557,14 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0516.** `beginContour()` / `endContour()` shapes with holes
 - [x] **0517.** `translate()`, `rotate()`, `scale()`, `shearX()`, `shearY()`
 - [x] **0518.** `push()` / `pop()` matrix & style state stack
-- [ ] **0519.** `applyMatrix()` / `resetMatrix()` custom 2D transforms
+- [x] **0519.** `applyMatrix()` / `resetMatrix()` custom 2D transforms
 - [x] **0520.** `blendMode()` (BLEND, ADD, MULTIPLY, SCREEN, DIFFERENCE)
 - [ ] **0521.** `pixelDensity()` HiDPI / Retina crisp rendering
 - [ ] **0522.** `loadPixels()`, `pixels[]`, and `updatePixels()` buffer manipulation
 - [ ] **0523.** `get(x, y)` and `set(x, y, c)` pixel read/write
 - [ ] **0524.** `filter()` (BLUR, GRAY, INVERT, THRESHOLD, POSTERIZE, ERODE)
 - [ ] **0525.** `createGraphics(w, h)` off-screen drawing buffers
-- [ ] **0526.** `clip()` / `noClip()` rectangular masking regions
+- [x] **0526.** `clip()` / `noClip()` rectangular masking regions
 - [ ] **0527.** `rectMode()`, `ellipseMode()`, `imageMode()`, `textAlign()`
 - [x] **0528.** `noise(x, y, z)` 1D/2D/3D Perlin simplex noise generator
 - [x] **0529.** `noiseDetail()` and `noiseSeed()` deterministic noise

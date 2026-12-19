@@ -397,6 +397,10 @@ export interface Sketch2DContext {
   shearX: (rad: number) => void;
   shearY: (rad: number) => void;
   blendMode: (mode: GlobalCompositeOperation) => void;
+  applyMatrix: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
+  resetMatrix: () => void;
+  clip: (x: number, y: number, w: number, h: number) => void;
+  noClip: () => void;
 }
 
 export interface Sketch2DHandle {
@@ -498,7 +502,16 @@ export function createSketch2D(
     scale: (sx: number, sy?: number) => { ctx.scale(sx, sy ?? sx); },
     shearX: (rad: number) => { ctx.transform(1, 0, Math.tan(rad), 1, 0, 0); },
     shearY: (rad: number) => { ctx.transform(1, Math.tan(rad), 0, 1, 0, 0); },
-    blendMode: (mode: GlobalCompositeOperation) => { ctx.globalCompositeOperation = mode; }
+    blendMode: (mode: GlobalCompositeOperation) => { ctx.globalCompositeOperation = mode; },
+    applyMatrix: (a: number, b: number, c: number, d: number, e: number, f: number) => { ctx.transform(a, b, c, d, e, f); },
+    resetMatrix: () => { ctx.setTransform(1, 0, 0, 1, 0, 0); },
+    clip: (x: number, y: number, w: number, h: number) => {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x, y, w, h);
+      ctx.clip();
+    },
+    noClip: () => { ctx.restore(); }
   };
 
   const onMove = (e: PointerEvent) => {
