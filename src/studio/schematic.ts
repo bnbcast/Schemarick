@@ -27,13 +27,34 @@ export interface RectBox {
   h: number;
 }
 
+export type PcbMaskColor = 'green' | 'black' | 'matte' | 'white' | 'red' | 'blue' | 'purple';
+export type PcbSurfaceFinish = 'hasl' | 'enig' | 'osp';
+
 export interface PcbLayerOptions {
   showTop?: boolean;
   showBottom?: boolean;
   showSilk?: boolean;
   showRatsnest?: boolean;
   showGrid?: boolean;
+  maskColor?: PcbMaskColor;
+  finish?: PcbSurfaceFinish;
 }
+
+const PCB_MASK_THEMES: Record<PcbMaskColor, { start: string; end: string; border: string; ink: string; inkDim: string; grid: string }> = {
+  green:  { start: '#1d653a', end: '#144929', border: '#319157', ink: '#f8fafc', inkDim: 'rgba(241,245,249,.78)', grid: 'rgba(110,231,150,.065)' },
+  black:  { start: '#1a1e24', end: '#0e1116', border: '#3a4250', ink: '#f8fafc', inkDim: 'rgba(226,232,240,.75)', grid: 'rgba(255,255,255,.04)' },
+  matte:  { start: '#252930', end: '#191c22', border: '#434a57', ink: '#e2e8f0', inkDim: 'rgba(203,213,225,.72)', grid: 'rgba(255,255,255,.03)' },
+  white:  { start: '#f1f5f9', end: '#e2e8f0', border: '#94a3b8', ink: '#0f172a', inkDim: 'rgba(15,23,42,.74)',   grid: 'rgba(15,23,42,.06)' },
+  red:    { start: '#8b1e24', end: '#5c1216', border: '#c43a42', ink: '#fff5f5', inkDim: 'rgba(254,226,226,.78)', grid: 'rgba(255,180,180,.06)' },
+  blue:   { start: '#164b8a', end: '#0e3260', border: '#2e74c4', ink: '#f0f9ff', inkDim: 'rgba(224,242,254,.78)', grid: 'rgba(125,211,252,.065)' },
+  purple: { start: '#4c2675', end: '#32184f', border: '#7b49b0', ink: '#faf5ff', inkDim: 'rgba(243,232,255,.78)', grid: 'rgba(216,180,254,.065)' }
+};
+
+const PCB_FINISH_PAD: Record<PcbSurfaceFinish, string> = {
+  hasl: '#c7ced9',
+  enig: '#d8ab4c',
+  osp:  '#c87c4b'
+};
 
 export interface LogicFmtLike {
   fmtOhms: (ohms: number) => string;
@@ -353,6 +374,8 @@ export function renderPcbSvg(
   const showBottom = layers?.showBottom !== false;
   const showSilk = layers?.showSilk !== false;
   const showRatsnest = layers?.showRatsnest === true;
+  const maskTheme = PCB_MASK_THEMES[layers?.maskColor || 'green'] || PCB_MASK_THEMES.green;
+  const padMetal = PCB_FINISH_PAD[layers?.finish || 'enig'] || PCB_FINISH_PAD.enig;
 
   const PITCH = 18;
   const cols = Math.max(2, Math.ceil(Math.sqrt(instances.length * 1.6)));
@@ -396,21 +419,21 @@ export function renderPcbSvg(
       const isHi = activeNet != null && netIdx === activeNet;
       const padOp = activeNet != null && !isHi ? ' opacity="0.35"' : '';
       const netAttr = netIdx >= 0 ? ` data-net="${netIdx}" style="cursor:pointer"` : '';
-      const padCol = isHi ? '#38bdf8' : '#d8ab4c';
+      const padCol = isHi ? '#38bdf8' : padMetal;
       const padShape = i === 0
         ? `<rect x="${px - 4.8}" y="${py - 4.8}" width="9.6" height="9.6" rx="1.4" fill="${padCol}" stroke="${isHi ? '#e0f2fe' : '#102418'}" stroke-width="${isHi ? 1.5 : 0.9}"/>`
         : `<circle cx="${px}" cy="${py}" r="${isHi ? 5.6 : 4.8}" fill="${padCol}" stroke="${isHi ? '#e0f2fe' : '#102418'}" stroke-width="${isHi ? 1.5 : 0.9}"/>`;
       const lblY = isTwoPin ? (y + h + 9) : (isTop ? y + 25 : y + h - 20);
       const shortPin = String(p.id || '').slice(0, 4);
       const pinTxt = showSilk
-        ? `<text x="${px}" y="${lblY}" text-anchor="middle" font-size="6.4" font-family="monospace" fill="${isHi ? '#7dd3fc' : 'rgba(241,245,249,.78)'}" font-weight="${isHi ? '700' : '400'}">${esc(shortPin)}</text>`
+        ? `<text x="${px}" y="${lblY}" text-anchor="middle" font-size="6.4" font-family="monospace" fill="${isHi ? '#7dd3fc' : maskTheme.inkDim}" font-weight="${isHi ? '700' : '400'}">${esc(shortPin)}</text>`
         : '';
       return `<g${netAttr}${padOp}><title>${tip}</title>${padShape}<circle cx="${px}" cy="${py}" r="2.0" fill="#0b140f"/>${pinTxt}</g>`;
     }).join('');
 
     rects.push({ id: inst.id, x, y, w, h });
     const titleSvg = showSilk
-      ? `<text x="${x + w / 2}" y="${y - 8}" text-anchor="middle" font-size="9.5" font-family="monospace" font-weight="700" fill="#f8fafc">${esc(title)}</text>`
+      ? `<text x="${x + w / 2}" y="${y - 8}" text-anchor="middle" font-size="9.5" font-family="monospace" font-weight="700" fill="${maskTheme.ink}">${esc(title)}</text>`
       : '';
     fps.push(`<g data-inst="${esc(inst.id)}" style="cursor:move">${titleSvg}${bodyArt}${pads}</g>`);
 
@@ -467,25 +490,27 @@ export function renderPcbSvg(
   });
 
   const holes = [[24, 24], [maxX - 24, 24], [24, maxY - 24], [maxX - 24, maxY - 24]]
-    .map(([hx, hy]) => `<circle cx="${hx}" cy="${hy}" r="7.5" fill="#d4aa4f" stroke="#0c1f14" stroke-width="1.2"/><circle cx="${hx}" cy="${hy}" r="4.3" fill="#0b1016"/>`).join('');
+    .map(([hx, hy]) => `<circle cx="${hx}" cy="${hy}" r="7.5" fill="${padMetal}" stroke="#0c1f14" stroke-width="1.2"/><circle cx="${hx}" cy="${hy}" r="4.3" fill="#0b1016"/>`).join('');
 
   const boardWmm = Math.round(((maxX - 20) / PITCH) * 2.54);
   const boardHmm = Math.round(((maxY - 20) / PITCH) * 2.54);
+  const estPrice = boardWmm <= 100 && boardHmm <= 100 ? 2 : Math.max(4, Math.round((boardWmm * boardHmm) / 1800));
+  const finishLabel = (layers?.finish || 'enig').toUpperCase();
   const defs = `<defs>` +
-    `<pattern id="pcb-pour" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M12 0 H0 V12" fill="none" stroke="rgba(110,231,150,.065)" stroke-width="0.6"/></pattern>` +
-    `<linearGradient id="pcb-mask" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1d653a"/><stop offset="100%" stop-color="#144929"/></linearGradient>` +
+    `<pattern id="pcb-pour" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M12 0 H0 V12" fill="none" stroke="${maskTheme.grid}" stroke-width="0.6"/></pattern>` +
+    `<linearGradient id="pcb-mask" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${maskTheme.start}"/><stop offset="100%" stop-color="${maskTheme.end}"/></linearGradient>` +
     `</defs>`;
 
-  const legend = `<g font-family="monospace" font-size="8.2" fill="rgba(248,250,252,.78)">` +
+  const legend = `<g font-family="monospace" font-size="8.2" fill="${maskTheme.inkDim}">` +
     `<circle cx="48" cy="${maxY - 21}" r="3" fill="${showTop ? '#e07b42' : '#475569'}"/><text x="55" y="${maxY - 18.2}">Top Cu</text>` +
     `<circle cx="102" cy="${maxY - 21}" r="3" fill="${showBottom ? '#4aa8ff' : '#475569'}"/><text x="109" y="${maxY - 18.2}">Bottom Cu</text>` +
-    `<text x="${maxX / 2}" y="${maxY - 18.2}" text-anchor="middle">${boardWmm} × ${boardHmm} mm · ${instances.length} parts · ${traceCount} traces</text>` +
+    `<text x="${maxX / 2}" y="${maxY - 18.2}" text-anchor="middle">${boardWmm} × ${boardHmm} mm · ${finishLabel} · ~$${estPrice}/5pcs · ${instances.length} parts · ${traceCount} traces</text>` +
     `</g>`;
 
   const svgMarkup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${maxX} ${maxY}" width="100%" height="100%">` +
     defs +
     `<rect width="${maxX}" height="${maxY}" fill="#0b0f14"/>` +
-    `<rect x="10" y="10" width="${maxX - 20}" height="${maxY - 20}" rx="14" fill="url(#pcb-mask)" stroke="#319157" stroke-width="2"/>` +
+    `<rect x="10" y="10" width="${maxX - 20}" height="${maxY - 20}" rx="14" fill="url(#pcb-mask)" stroke="${maskTheme.border}" stroke-width="2"/>` +
     `<rect x="14" y="14" width="${maxX - 28}" height="${maxY - 28}" rx="11" fill="url(#pcb-pour)"/>` +
     holes + ratsnestLines.join('') + traces.join('') + fps.join('') + legend +
     `</svg>`;

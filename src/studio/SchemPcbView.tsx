@@ -18,7 +18,7 @@ import {
   estimatePowerMa,
   runErc
 } from './schematic.ts';
-import type { LogicFmtLike, PosEntry, RectBox } from './schematic.ts';
+import type { LogicFmtLike, PcbMaskColor, PcbSurfaceFinish, PosEntry, RectBox } from './schematic.ts';
 import { getSimCoreWasm } from '../wasm/sim-core-loader.ts';
 import { buildZip, downloadBytes } from './zip.ts';
 import type { CircuitInstance, CircuitWire, ComponentDef, Netlist } from '../types/schemarick.d.ts';
@@ -75,6 +75,8 @@ export default function SchemPcbView({
   const [showBottom, setShowBottom] = useState(true);
   const [showSilk, setShowSilk] = useState(true);
   const [showRatsnest, setShowRatsnest] = useState(false);
+  const [maskColor, setMaskColor] = useState<PcbMaskColor>('green');
+  const [finish, setFinish] = useState<PcbSurfaceFinish>('enig');
   const [measuring, setMeasuring] = useState(false);
   const [measurePts, setMeasurePts] = useState<Array<[number, number]>>([]);
   const [undoStack, setUndoStack] = useState<Array<{ mode: 'schematic' | 'pcb'; pos: Record<string, PosEntry> }>>([]);
@@ -97,10 +99,10 @@ export default function SchemPcbView({
     const res = viewMode === 'schematic'
       ? renderSchematicSvg(instances, wires, nets, bySlug, L, posMap, true, activeNet)
       : renderPcbSvg(instances, wires, nets, bySlug, L, posMap, true, activeNet, {
-          showTop, showBottom, showSilk, showRatsnest
+          showTop, showBottom, showSilk, showRatsnest, maskColor, finish
         });
     return typeof res === 'string' ? { svgMarkup: res, rects: [] as RectBox[] } : res;
-  }, [viewMode, instances, wires, nets, bySlug, L, posMap, activeNet, showTop, showBottom, showSilk, showRatsnest]);
+  }, [viewMode, instances, wires, nets, bySlug, L, posMap, activeNet, showTop, showBottom, showSilk, showRatsnest, maskColor, finish]);
 
   const powerMa = useMemo(() => estimatePowerMa(instances, bySlug), [instances, bySlug]);
 
@@ -276,6 +278,20 @@ export default function SchemPcbView({
             <button type="button" className={'btn btn-sm' + (showBottom ? ' btn-active-soft' : '')} aria-pressed={showBottom} onClick={() => setShowBottom((v) => !v)} title="Toggle Bottom Copper layer">Bot</button>
             <button type="button" className={'btn btn-sm' + (showSilk ? ' btn-active-soft' : '')} aria-pressed={showSilk} onClick={() => setShowSilk((v) => !v)} title="Toggle Silkscreen layer">Silk</button>
             <button type="button" className={'btn btn-sm' + (showRatsnest ? ' btn-active-soft' : '')} aria-pressed={showRatsnest} onClick={() => setShowRatsnest((v) => !v)} title="Toggle Ratsnest airwires">Rat</button>
+            <select aria-label="Solder mask color" className="btn btn-sm" value={maskColor} onChange={(e: any) => setMaskColor(e.target.value as PcbMaskColor)} title="Solder mask color" style={{ padding: '2px 4px', cursor: 'pointer' }}>
+              <option value="green">Green</option>
+              <option value="black">Black</option>
+              <option value="matte">Matte Blk</option>
+              <option value="white">White</option>
+              <option value="red">Red</option>
+              <option value="blue">Blue</option>
+              <option value="purple">Purple</option>
+            </select>
+            <select aria-label="Surface finish" className="btn btn-sm" value={finish} onChange={(e: any) => setFinish(e.target.value as PcbSurfaceFinish)} title="Pad surface finish" style={{ padding: '2px 4px', cursor: 'pointer' }}>
+              <option value="enig">ENIG</option>
+              <option value="hasl">HASL</option>
+              <option value="osp">OSP</option>
+            </select>
             <button type="button" className={'btn btn-sm' + (measuring ? ' btn-active-soft' : '')} aria-pressed={measuring} onClick={() => { setMeasuring((v) => !v); setMeasurePts([]); }} title="Measure physical mm distance between two clicks">Measure</button>
             <button type="button" className={'btn btn-sm' + (pcb3d ? ' btn-active-soft' : '')} aria-pressed={pcb3d} onClick={() => setPcb3d((v) => !v)} title="Toggle isometric 3D board preview">3D</button>
           </>

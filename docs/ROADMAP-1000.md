@@ -194,12 +194,12 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0174.** Altium / EasyEDA JSON importer
 - [ ] **0175.** LTspice `.asc` / `.cir` schematic round-trip export
 - [ ] **0176.** Live DigiKey / Mouser / LCSC part number & stock lookup
-- [ ] **0177.** Estimated PCB fabrication price calculator by size/qty
+- [x] **0177.** Estimated PCB fabrication price calculator by size/qty
 - [ ] **0178.** Estimated BOM cost rollup with distributor links
 - [ ] **0179.** Interactive assembly checklist (mark soldered parts)
 - [ ] **0180.** Interactive HTML BOM (iBOM) generator export
-- [ ] **0181.** Solder mask color selector (green, black, matte black, white, red, blue, purple)
-- [ ] **0182.** Surface finish preview (HASL, ENIG gold, OSP)
+- [x] **0181.** Solder mask color selector (green, black, matte black, white, red, blue, purple)
+- [x] **0182.** Surface finish preview (HASL, ENIG gold, OSP)
 - [ ] **0183.** Board thickness selector (0.8, 1.0, 1.2, 1.6, 2.0 mm)
 - [ ] **0184.** Copper weight selector (0.5 oz, 1 oz, 2 oz)
 - [ ] **0185.** Fiducial mark automatic placement helper
