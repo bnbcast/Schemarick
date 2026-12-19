@@ -813,7 +813,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0757.** Inline variable value ghost-text shown next to source lines
 - [x] **0758.** Memory / array inspector table with hex & ASCII views
 - [ ] **0759.** Pin state snapshot table paused at breakpoint
-- [ ] **0760.** Time-travel debugging (step backwards through recent ticks)
+- [x] **0760.** Time-travel debugging (step backwards through recent ticks)
 - [ ] **0761.** Pause on uncaught runtime error / exception
 - [ ] **0762.** Deterministic division-by-zero & integer overflow traps
 - [ ] **0763.** Stack-overflow recursion depth guard with friendly trace
@@ -825,7 +825,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0769.** Flamegraph / hotspot line highlighter showing slowest lines
 - [ ] **0770.** Live expression evaluator REPL console while paused
 - [ ] **0771.** Interactive unit test runner tab (`#include <AUnit.h>`)
-- [ ] **0772.** Assertion macros (`assertEqual`, `assertNear`) with green/red report
+- [x] **0772.** Assertion macros (`assertEqual`, `assertNear`) with green/red report
 - [ ] **0773.** Automated fuzz testing for sketch input pins
 - [ ] **0774.** Strict compiler warnings mode (`-Wall -Wextra`) toggle
 - [ ] **0775.** Treat warnings as errors (`-Werror`) toggle
@@ -839,7 +839,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0783.** Support `sizeof`, `offsetof`, and bitwise shifts/masks
 - [ ] **0784.** Support full preprocessor (`#if`, `#elif`, `#ifdef`, `#undef`, macros)
 - [ ] **0785.** Support multi-file `.h`/`.cpp` compilation units & linker checks
-- [ ] **0786.** Detect circular `#include` dependencies cleanly
+- [x] **0786.** Detect circular `#include` dependencies cleanly
 - [ ] **0787.** Support `PROGMEM` & `F()` macro memory savings simulation
 - [ ] **0788.** Support `volatile` ISR sharing lint checks
 - [ ] **0789.** Interrupt attach/detach timing & priority simulation
@@ -847,9 +847,9 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0791.** Sleep modes (`SLEEP_MODE_PWR_DOWN`) & wake-on-interrupt sim
 - [ ] **0792.** EEPROM persistence across browser reloads + hex dump editor
 - [ ] **0793.** Compile & flash directly to physical Arduino via Web Serial (avrdude/esptool)
-- [ ] **0794.** Board selector (Uno, Nano, Mega, ESP32, ESP8266, RP2040, STM32)
-- [ ] **0795.** CPU clock speed & logic voltage profile per board
-- [ ] **0796.** Real-time pin conflict detector (e.g., PWM timer vs `Servo`)
+- [x] **0794.** Board selector (Uno, Nano, Mega, ESP32, ESP8266, RP2040, STM32)
+- [x] **0795.** CPU clock speed & logic voltage profile per board
+- [x] **0796.** Real-time pin conflict detector (e.g., PWM timer vs `Servo`)
 - [ ] **0797.** Library version conflict checker across `#include`s
 - [ ] **0798.** Code coverage gutter highlighting executed vs dead lines
 - [ ] **0799.** Sandboxed Web Worker execution keeping UI locked at 60 FPS
