@@ -690,10 +690,10 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0643.** Color-tracking centroid finder helper
 - [ ] **0644.** OSC message monitor & packet logger tab
 - [ ] **0645.** MIDI piano-roll & CC value visualizer tab
-- [ ] **0646.** Serial Plotter multi-channel auto-scaling (`key:value` parser)
-- [ ] **0647.** Serial Plotter CSV export & screenshot button
-- [ ] **0648.** Serial macro quick-send buttons (custom AT commands)
-- [ ] **0649.** Serial hex/binary view toggle with ASCII side column
+- [x] **0646.** Serial Plotter multi-channel auto-scaling (`key:value` parser)
+- [x] **0647.** Serial Plotter CSV export & screenshot button
+- [x] **0648.** Serial macro quick-send buttons (custom AT commands)
+- [x] **0649.** Serial hex/binary view toggle with ASCII side column
 - [ ] **0650.** Serial timestamp & baud-rate auto-detection
 
 ## Audio, Video, Data & File I/O (50)
