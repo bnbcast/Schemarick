@@ -24,6 +24,7 @@ import { VIEW_W, VIEW_H, K_MIN, K_MAX, WORLD_MIN_X, WORLD_MAX_X, WORLD_MIN_Y, WO
 import { cloneSnapshot, pushHistory, popUndo as popUndoSnap, popRedo as popRedoSnap } from './studio/history.ts';
 import { computeScopeWindow, computeCursorReadout, formatScopeCsv, parseZipStoredEntries, formatGitProjectText } from './studio/studio-wiring.ts';
 import { attachScopeCapture } from './studio/profile-store.ts';
+import { evaluateWatches, inspectMemoryArray, evaluateBreakpointCondition, formatLogpoint, HitCountTracker, TimeTravelBuffer } from './studio/debugger-core.ts';
 import { buildZip, downloadBytes } from './studio/zip.ts';
 import SchemPcbView from './studio/SchemPcbView.tsx';
 
@@ -199,6 +200,17 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [gotoVal, setGotoVal] = useState('');
   const [bps, setBps] = useState(() => new Set()); // mirror of S.current.breakpoints for gutter rendering
   const [bpPausedUi, setBpPausedUi] = useState(false);
+  const [bpVars, setBpVars] = useState({}); // variable snapshot at the last breakpoint (watch/memory views)
+  const [bpHit, setBpHit] = useState({ line: 0, count: 0 });
+  const [bpWatchNames, setBpWatchNames] = useState(() => { try { const v = JSON.parse(localStorage.getItem('schemarick:bp-watches') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } });
+  const [bpWatchDraft, setBpWatchDraft] = useState('');
+  const [bpCond, setBpCond] = useState('');
+  const bpCondRef = useRef((() => { try { const v = JSON.parse(localStorage.getItem('schemarick:bp-conds') || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } })());
+  const bpHitRef = useRef(new HitCountTracker());
+  const bpTimeRef = useRef(new TimeTravelBuffer(64));
+  const [bpTimeInfo, setBpTimeInfo] = useState({ len: 0, cur: -1 });
+  function persistBpWatches(next) { setBpWatchNames(next); try { localStorage.setItem('schemarick:bp-watches', JSON.stringify(next)); } catch (e) {} }
+  function persistBpCond(next) { bpCondRef.current = next; try { localStorage.setItem('schemarick:bp-conds', JSON.stringify(next)); } catch (e) {} }
   const [compIdx, setCompIdx] = useState(0);
   const [compDismissWord, setCompDismissWord] = useState('');
   const [frOpen, setFrOpen] = useState(false); // Ctrl+H find & replace bar
@@ -1063,6 +1075,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   }
   function stopSketch() { // terminal stop line emitted by the paintDynamic watcher (covers manual + auto stops)
     S.current._bpPaused = false; setBpPausedUi(false);
+    bpHitRef.current.reset(); bpTimeRef.current = new TimeTravelBuffer(64); setBpTimeInfo({ len: 0, cur: -1 }); setBpHit({ line: 0, count: 0 });
     S.current._runner = null; S.current._runnerSrc = undefined; S.current._serBuf = ''; S.current._serialIn = ''; S.current.sketchStopped = true; setExecDom(0);
     tick(false); setBump((b) => b + 1);
     onToast('Sketch stopped.');
@@ -1118,7 +1131,26 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         }
       },
       onExecLine: (line) => setExecDom(line || 0),
-      onBreakpoint: (line) => { setBpPausedUi(true); termLog('info', '■ Breakpoint hit at line ' + line + ' — press Resume (top bar) or type continue in the terminal.'); },
+      onBreakpoint: (line) => {
+        const st = S.current;
+        const vars = (st._runner && st._runner.vars) ? st._runner.vars() : {};
+        bpHitRef.current.hit('L' + line);
+        const count = bpHitRef.current.get('L' + line);
+        const condRaw = String(bpCondRef.current[line] || '').trim();
+        if (/^log\b/.test(condRaw)) { // logpoint: print interpolated values, never pause
+          termLog('info', '◆ Logpoint L' + line + ': ' + formatLogpoint(condRaw.replace(/^log\s*/, ''), vars));
+          st._bpPaused = false; st._bpSuppress = line;
+          return;
+        }
+        const hitTarget = /^hit\s+(\d+)$/i.exec(condRaw);
+        if (hitTarget && count !== Math.max(1, parseInt(hitTarget[1], 10))) { st._bpPaused = false; st._bpSuppress = line; return; }
+        if (condRaw && !hitTarget && !evaluateBreakpointCondition(condRaw, vars)) { st._bpPaused = false; st._bpSuppress = line; return; }
+        bpTimeRef.current.push({ line, vars, at: Date.now() });
+        setBpTimeInfo((tt) => { const len = Math.min(64, tt.len + 1); return { len, cur: len - 1 }; });
+        setBpVars(vars); setBpHit({ line, count }); setBpCond(bpCondRef.current[line] || '');
+        setBpPausedUi(true);
+        termLog('info', '■ Breakpoint hit at line ' + line + ' (hit ' + count + '×) — press Resume (top bar) or type continue in the terminal.');
+      },
       onSketchError: (m) => { setSketchErr(m); onToast('Sketch error — see the Code tab.'); }, // terminal line written by the paintDynamic watcher (single source, deduped)
       evaluateTutor: () => { try { evaluateTutor(); } catch (e) {} }
     };
@@ -4496,6 +4528,49 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             }} />
         </div>
       </div>
+      {(bpPausedUi || bpWatchNames.length > 0 || bpTimeInfo.len > 0) && (
+        <div className="dbg-panel" aria-label="Debugger">
+          <div className="dbg-head">
+            <b>Debugger</b>
+            {bpPausedUi
+              ? <span className="dbg-pill on">paused L{bpHit.line} · hit {bpHit.count}×</span>
+              : <span className="dbg-pill">idle</span>}
+            <span className="dbg-tt">
+              <button type="button" className="dbg-tt-btn" disabled={bpTimeInfo.cur <= 0} aria-label="Previous debugger snapshot"
+                onClick={() => { const f = bpTimeRef.current.stepBack(); if (f) { setBpVars(f.vars); setBpHit((h) => ({ ...h, line: f.line })); setBpTimeInfo((tt) => ({ ...tt, cur: tt.cur - 1 })); } }}>◀</button>
+              <span className="mono" title="Time-travel snapshots">{bpTimeInfo.cur + 1}/{bpTimeInfo.len}</span>
+              <button type="button" className="dbg-tt-btn" disabled={bpTimeInfo.cur >= bpTimeInfo.len - 1} aria-label="Next debugger snapshot"
+                onClick={() => { const f = bpTimeRef.current.stepForward(); if (f) { setBpVars(f.vars); setBpHit((h) => ({ ...h, line: f.line })); setBpTimeInfo((tt) => ({ ...tt, cur: tt.cur + 1 })); } }}>▶</button>
+            </span>
+          </div>
+          <form className="dbg-row" onSubmit={(e) => { e.preventDefault(); const n = bpWatchDraft.trim(); if (!n) return; persistBpWatches(bpWatchNames.includes(n) ? bpWatchNames : [...bpWatchNames, n].slice(0, 24)); setBpWatchDraft(''); }}>
+            <input className="sk-find-input mono" value={bpWatchDraft} onChange={(e) => setBpWatchDraft(e.target.value)} placeholder="Watch variable…" aria-label="Add watch variable" />
+            <button className="btn btn-sm" type="submit">+ Watch</button>
+          </form>
+          <div className="dbg-watches">
+            {evaluateWatches(bpWatchNames, bpVars).map((w) => (
+              <div key={w.name} className="dbg-watch mono">
+                <span className="dbg-watch-name">{w.name}</span>
+                <span className={'dbg-watch-val' + (w.value === '(undefined)' ? ' undef' : '')}>{w.value}</span>
+                <button type="button" className="dbg-watch-x" aria-label={'Remove watch ' + w.name} onClick={() => persistBpWatches(bpWatchNames.filter((x) => x !== w.name))}>×</button>
+              </div>
+            ))}
+            {!bpWatchNames.length && <div className="dbg-empty">Add a variable name to watch it while paused at a breakpoint.</div>}
+          </div>
+          <div className="dbg-row dbg-cond">
+            <label htmlFor="dbg-cond-input" className="dbg-cond-lbl">Break when{bpHit.line ? ' (L' + bpHit.line + ')' : ''}:</label>
+            <input id="dbg-cond-input" className="sk-find-input mono" value={bpCond} placeholder="i == 5 · hit 5 · log i={i}" disabled={!bpHit.line}
+              onChange={(e) => { setBpCond(e.target.value); if (bpHit.line) persistBpCond({ ...bpCondRef.current, [bpHit.line]: e.target.value }); }} />
+          </div>
+          {(() => { for (const [k, val] of Object.entries(bpVars)) { if (Array.isArray(val) && val.length) return (
+            <div className="dbg-mem">
+              <div className="dbg-mem-title mono">{k}[] · {val.length} shown</div>
+              <div className="dbg-mem-grid">
+                {inspectMemoryArray(val).slice(0, 64).map((r) => <span key={r.index} className="mono" title={'[' + r.index + '] dec ' + r.dec}>{r.hex}</span>)}
+              </div>
+            </div>); } return null; })()}
+        </div>
+      )}
       <div className={'term-panel' + (termOpen ? ' open' : '')}>
         <div className="term-head">
           <button type="button" className="term-toggle" onClick={() => setTermOpen((o) => !o)} aria-expanded={termOpen} title="Toggle terminal">

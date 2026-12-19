@@ -1047,6 +1047,7 @@
     var steps = 0, STEP_CAP = 50000;
     var delayLeft = 0;
     var curLine = 0; /* last executed source line (execution tracing for the Studio editor) */
+    var lastEnv = null; /* innermost scope of the last executed statement (debugger watch/memory snapshots) */
     var rngState = 1, callDepth = 0;
     var runnerWarnings = [], warnSeen = {}; // non-fatal check findings (duplicate decls/funcs): surfaced by Studio, never block execution
     function warn(line, msg) { var key = msg; if (warnSeen[key]) return; warnSeen[key] = 1; runnerWarnings.push({ line: line || 0, message: msg }); }
@@ -1063,6 +1064,7 @@
     /* execStmt is a generator: yields {delay:ms} */
     function* execStmt(stmt, env) {
       bump(stmt && stmt.line);
+      lastEnv = env;
       switch (stmt.kind) {
         case 'empty': return null;
         case 'block': {
@@ -1561,7 +1563,23 @@
         if (r.value && typeof r.value.delay === 'number') { delayLeft = r.value.delay; if (delayLeft <= 0) continue; return; }
       }
     }
-    return { compile: compile, begin: begin, tick: tick, currentLine: function () { return curLine; }, funcNames: function () { return Object.keys(funcs); }, warnings: function () { return runnerWarnings.slice(); } };
+    /* Flat snapshot of every variable visible at the last executed statement: primitives plus
+       truncated arrays. Objects/functions (library handles) are skipped so the debugger stays light. */
+    function snapshotVars() {
+      var out = {};
+      var chain = [];
+      var e = lastEnv;
+      while (e) { chain.push(e); e = e.parent; }
+      for (var i = chain.length - 1; i >= 0; i--) {
+        chain[i].vars.forEach(function (v, k) {
+          var t = typeof v;
+          if (v == null || t === 'number' || t === 'string' || t === 'boolean') out[k] = v;
+          else if (Array.isArray(v)) out[k] = v.slice(0, 64);
+        });
+      }
+      return out;
+    }
+    return { compile: compile, begin: begin, tick: tick, currentLine: function () { return curLine; }, funcNames: function () { return Object.keys(funcs); }, warnings: function () { return runnerWarnings.slice(); }, vars: snapshotVars };
   }
 
   /* Library source viewer (batch 38): Ctrl+click a library/type/global in the editor to see the

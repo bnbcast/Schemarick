@@ -28,6 +28,16 @@ t('sketch interpreter: compile error carries line', () => {
   const r = SK.createRunner('void setup(){\n int x = ;\n}', {});
   assert.throws(() => r.compile(), (e) => e.line >= 2);
 });
+t('sketch debugger: runner.vars snapshots globals, locals and arrays', () => {
+  const api = { millis: () => 0, log: () => {}, setDigital: () => {}, setPwm: () => {}, pinMode: () => {}, digitalRead: () => 0, analogRead: () => 0, pulseIn: () => 0 };
+  const r = SK.createRunner('int counter = 0; int arr[3]; void setup(){ counter = 7; } void loop(){ int local = counter + 1; counter = local; delay(100); }', api);
+  r.compile(); r.begin(); r.tick(100);
+  const vars = r.vars();
+  assert.equal(vars.counter, 8, 'global updated');
+  assert.equal(vars.local, 8, 'local visible at pause point');
+  assert.deepEqual(vars.arr, [0, 0, 0], 'array snapshot');
+  assert.equal(typeof vars.Serial, 'undefined', 'library handles excluded');
+});
 function sketchOut(src, apiExtra) {
   const logs = [];
   const api = Object.assign({ millis: () => 0, log: (t2) => logs.push(t2), setDigital: () => {}, setPwm: () => {}, pinMode: () => {}, digitalRead: () => 0, analogRead: () => 0, pulseIn: () => 0 }, apiExtra || {});
