@@ -770,19 +770,19 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0717.** Global project search-and-replace across all files
 - [x] **0718.** Regex & case-sensitive search toggles
 - [x] **0719.** Auto-formatter (`Shift+Alt+F`) for C++/Arduino/JS/GLSL
-- [ ] **0720.** Format-on-save toggle
+- [x] **0720.** Format-on-save toggle
 - [x] **0721.** Inline git-style diff gutter showing unsaved edits
 - [ ] **0722.** Column/box selection mode (`Shift+Alt+Drag`)
 - [x] **0723.** Move line up/down (`Alt+Up/Down`) & duplicate line
 - [x] **0724.** Toggle line/block comment (`Ctrl+/`, `Shift+Alt+A`)
 - [x] **0725.** Jump to matching bracket (`Ctrl+Shift+\`)
 - [x] **0726.** Jump to symbol outline (`Ctrl+Shift+O`)
-- [ ] **0727.** Side-by-side split editor for comparing two files
+- [x] **0727.** Side-by-side split editor for comparing two files
 - [x] **0728.** Editor font family, size, line-height & ligatures settings
 - [x] **0729.** Custom color themes (Dark+, Monokai, Dracula, Solarized, Light)
 - [x] **0730.** Word-wrap toggle (`Alt+Z`) & whitespace visibility toggle
-- [ ] **0731.** Vim and Emacs keybinding emulation modes
-- [ ] **0732.** Zen / focus mode hiding all sidebars and canvas chrome
+- [x] **0731.** Vim and Emacs keybinding emulation modes
+- [x] **0732.** Zen / focus mode hiding all sidebars and canvas chrome
 - [x] **0733.** Tab-to-spaces / indent width (2 or 4) per project
 - [x] **0734.** Inline snippet expansion (`for`, `setup`, `millis`, `debounce`)
 - [x] **0735.** Custom user snippet library editor
@@ -790,7 +790,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0737.** Rename, duplicate & delete files with confirmation
 - [x] **0738.** Pin frequently edited tabs
 - [x] **0739.** Breadcrumb navigation bar above editor
-- [ ] **0740.** Live inline error squiggles directly under offending tokens
+- [x] **0740.** Live inline error squiggles directly under offending tokens
 - [x] **0741.** Quick-fix lightbulb menu (`Ctrl+.`) on diagnostics
 - [x] **0742.** Problems panel grouping errors & warnings by file
 - [x] **0743.** Clear one-click "Explain this compiler error" card
@@ -949,7 +949,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0887.** Estimated completion time & required parts list per lesson
 - [x] **0888.** Track completed examples with subtle checkmarks
 - [x] **0889.** Random "Surprise me" example button
-- [ ] **0890.** Offline bundle of all starter examples
+- [x] **0890.** Offline bundle of all starter examples
 - [x] **0891.** Keyboard shortcut cheat-sheet printable card
 - [x] **0892.** Interactive color-picker playground generating code constants
 - [x] **0893.** Interactive easing-curve designer generating `ease()` code
@@ -998,20 +998,20 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0933.** Automated WASM benchmark tracking JS vs Rust speedup
 - [ ] **0934.** Full TypeScript strict coverage across all `src/` modules
 - [x] **0935.** Zero-runtime-error Sentry/local error report export button
-- [ ] **0936.** Privacy-first zero-tracking offline-by-default guarantee
-- [ ] **0937.** Content Security Policy (CSP) hardened static headers
+- [x] **0936.** Privacy-first zero-tracking offline-by-default guarantee
+- [x] **0937.** Content Security Policy (CSP) hardened static headers
 - [ ] **0938.** Subresource Integrity (SRI) hashes on external assets
 - [ ] **0939.** Signed release artifacts & reproducible WASM builds
 - [x] **0940.** Automatic changelog generator from conventional commits
 - [x] **0941.** Semantic versioning guard checking `package.json`, `sw.js`, Cargo
 - [x] **0942.** One-click export diagnostic bundle (browser, SW, circuit, logs)
-- [ ] **0943.** Dark/light system theme sync with zero flash-of-wrong-theme
+- [x] **0943.** Dark/light system theme sync with zero flash-of-wrong-theme
 - [x] **0944.** Reduced-motion full compliance across all animations & 3D
 - [x] **0945.** Print stylesheet (`@media print`) for clean articles & schematics
 - [x] **0946.** OpenGraph dynamic preview card generator per component/project
 - [x] **0947.** Structured JSON-LD schema markup for SEO on all 822+ pages
 - [ ] **0948.** Multi-region CDN / custom domain deployment guide
-- [ ] **0949.** Interactive onboarding tour for first-time visitors (skippable)
+- [x] **0949.** Interactive onboarding tour for first-time visitors (skippable)
 - [ ] **0950.** Feedback & feature-vote drawer linking directly to GitHub Issues
 
 ## Rust/WASM Core Expansion & Native Reliability (50)
