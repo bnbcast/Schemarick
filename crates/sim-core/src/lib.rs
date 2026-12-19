@@ -40,6 +40,7 @@ pub mod schema;
 pub mod scope;
 pub mod search;
 pub mod sketch_lint;
+pub mod sparse;
 pub mod spice;
 pub mod stl;
 pub mod svg_sanitize;

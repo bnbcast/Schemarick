@@ -1016,7 +1016,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 
 ## Rust/WASM Core Expansion & Native Reliability (50)
 
-- [ ] **0951.** Complete `solve_nodal` sparse matrix backend in Rust
+- [x] **0951.** Complete `solve_nodal` sparse matrix backend in Rust
 - [x] **0952.** Newton-Raphson nonlinear solver core in Rust (`diode`, `BJT`, `MOS`)
 - [x] **0953.** Full Arduino C++ tokenizer in Rust (zero allocations via slices)
 - [x] **0954.** Full recursive-descent C++ AST parser in Rust
