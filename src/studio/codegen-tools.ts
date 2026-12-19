@@ -84,3 +84,77 @@ export function generateCrc16CSnippet(): string {
     ''
   ].join('\n');
 }
+
+/** Return 8-bit binary, hex, decimal & individual bit array for bit-manipulation visualizers. */
+export function bitBreakdown(value: number, bits = 8): {
+  dec: number;
+  hex: string;
+  bin: string;
+  bits: boolean[];
+} {
+  const mask = (1 << bits) - 1;
+  const v = Math.trunc(value) & mask;
+  const arr: boolean[] = [];
+  for (let i = bits - 1; i >= 0; i--) arr.push(((v >>> i) & 1) === 1);
+  return {
+    dec: v,
+    hex: `0x${v.toString(16).toUpperCase().padStart(Math.ceil(bits / 4), '0')}`,
+    bin: `0b${v.toString(2).padStart(bits, '0')}`,
+    bits: arr
+  };
+}
+
+/** Compute PWM duty cycle %, average voltage, and high/low pulse widths in microseconds. */
+export function calcPwmStats(duty0to255: number, freqHz = 490, vRef = 5): {
+  dutyPct: number;
+  avgVoltage: number;
+  highUs: number;
+  lowUs: number;
+} {
+  const d = Math.max(0, Math.min(255, duty0to255)) / 255;
+  const periodUs = 1_000_000 / Math.max(1, freqHz);
+  return {
+    dutyPct: Math.round(d * 1000) / 10,
+    avgVoltage: Math.round(d * vRef * 100) / 100,
+    highUs: Math.round(periodUs * d),
+    lowUs: Math.round(periodUs * (1 - d))
+  };
+}
+
+/** Convert a `#rrggbb` hex color into Arduino/FastLED/Processing code constants. */
+export function hexToColorConstants(hex: string): { rgb: [number, number, number]; fastLed: string; uint32: string } {
+  const clean = hex.replace('#', '').trim();
+  const n = parseInt(clean.length === 3 ? clean.replace(/(.)/g, '$1$1') : clean, 16) || 0;
+  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  return {
+    rgb: [r, g, b],
+    fastLed: `CRGB(${r}, ${g}, ${b})`,
+    uint32: `0x${n.toString(16).toUpperCase().padStart(6, '0')}`
+  };
+}
+
+/** Convert normalized mono PCM samples (`[-1, 1]`) into an Arduino `int8_t PROGMEM` array. */
+export function pcmSamplesToCArray(name: string, samples: ArrayLike<number>): string {
+  const safe = name.replace(/[^A-Za-z0-9_]/g, '_') || 'sfx';
+  const vals: string[] = [];
+  for (let i = 0; i < samples.length; i++) {
+    vals.push(String(Math.max(-128, Math.min(127, Math.round(samples[i] * 127)))));
+  }
+  return `// ${samples.length} samples (signed 8-bit PCM)\nconst int8_t ${safe}[] PROGMEM = {\n  ${vals.join(', ')}\n};\n`;
+}
+
+/** Analyze a PID step-response log for % overshoot and 2% settling time. */
+export function analyzePidStepResponse(
+  samples: Array<{ tMs: number; value: number }>,
+  setpoint: number
+): { overshootPct: number; settlingMs: number | null; peak: number } {
+  if (!samples.length || setpoint === 0) return { overshootPct: 0, settlingMs: null, peak: 0 };
+  let peak = samples[0].value;
+  for (const s of samples) if (s.value > peak) peak = s.value;
+  const overshootPct = Math.max(0, ((peak - setpoint) / Math.abs(setpoint)) * 100);
+  const band = Math.abs(setpoint) * 0.02;
+  let lastOutsideIdx = -1;
+  samples.forEach((s, i) => { if (Math.abs(s.value - setpoint) > band) lastOutsideIdx = i; });
+  const settlingMs = lastOutsideIdx < samples.length - 1 ? samples[lastOutsideIdx + 1].tMs : null;
+  return { overshootPct: Math.round(overshootPct * 100) / 100, settlingMs, peak };
+}

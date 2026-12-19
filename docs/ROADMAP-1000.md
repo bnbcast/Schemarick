@@ -931,9 +931,9 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0869.** Code style score (readability, non-blocking `millis()`, constants)
 - [ ] **0870.** Progressive hints ladder (1 gentle nudge → full walkthrough)
 - [ ] **0871.** Beginner "no-`delay()`" refactoring tutorial
-- [ ] **0872.** Beginner bit-manipulation interactive visualizer
+- [x] **0872.** Beginner bit-manipulation interactive visualizer
 - [ ] **0873.** Beginner pointer & memory address interactive diagram
-- [ ] **0874.** Beginner PWM duty-cycle & frequency live slider lab
+- [x] **0874.** Beginner PWM duty-cycle & frequency live slider lab
 - [ ] **0875.** Beginner I2C address scanner live interactive example
 - [ ] **0876.** Search examples by keyword, pin, or library name
 - [ ] **0877.** Recently opened sketches quick-list on Studio start
@@ -951,15 +951,15 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0889.** Random "Surprise me" example button
 - [ ] **0890.** Offline bundle of all starter examples
 - [ ] **0891.** Keyboard shortcut cheat-sheet printable card
-- [ ] **0892.** Interactive color-picker playground generating code constants
+- [x] **0892.** Interactive color-picker playground generating code constants
 - [x] **0893.** Interactive easing-curve designer generating `ease()` code
 - [ ] **0894.** Interactive Bezier curve editor copying coordinates to code
 - [x] **0895.** Interactive bitmap/icon pixel editor outputting `PROGMEM` byte array
 - [ ] **0896.** OLED/LCD font editor generating custom C header glyphs
-- [ ] **0897.** WAV-to-C-array audio snippet converter for microcontroller tones
+- [x] **0897.** WAV-to-C-array audio snippet converter for microcontroller tones
 - [x] **0898.** Image-to-RGB565 / 1-bit monochrome header converter for TFT/OLED
 - [x] **0899.** CRC/checksum calculator utility generating C code
-- [ ] **0900.** PID tuning log importer plotting overshoot & settling time
+- [x] **0900.** PID tuning log importer plotting overshoot & settling time
 
 ## Standalone Packaging, Performance & Platform (50)
 
