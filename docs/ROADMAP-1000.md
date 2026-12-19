@@ -912,7 +912,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 
 - [x] **0851.** Hierarchical Examples browser (Basics, Analog, Comm, Display, Motion)
 - [x] **0852.** Filter examples by owned hardware / difficulty / duration
-- [ ] **0853.** Interactive "Remix this sketch" one-click fork
+- [x] **0853.** Interactive "Remix this sketch" one-click fork
 - [ ] **0854.** Side-by-side "Reference Docs" drawer while coding
 - [ ] **0855.** Annotated code tours stepping through lines with explanations
 - [ ] **0856.** Generative art starter gallery (fractals, flow fields, L-systems)
@@ -945,12 +945,12 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0883.** Daily creative coding prompt & mini hardware challenge
 - [ ] **0884.** Community showcase wall with live preview hover
 - [ ] **0885.** Filter showcase by tag (`generative`, `arduino`, `esp32`, `pcb`)
-- [ ] **0886.** Curated learning paths (Zero to Blink, Sensors, Robotics, Audio)
+- [x] **0886.** Curated learning paths (Zero to Blink, Sensors, Robotics, Audio)
 - [ ] **0887.** Estimated completion time & required parts list per lesson
-- [ ] **0888.** Track completed examples with subtle checkmarks
+- [x] **0888.** Track completed examples with subtle checkmarks
 - [x] **0889.** Random "Surprise me" example button
 - [ ] **0890.** Offline bundle of all starter examples
-- [ ] **0891.** Keyboard shortcut cheat-sheet printable card
+- [x] **0891.** Keyboard shortcut cheat-sheet printable card
 - [x] **0892.** Interactive color-picker playground generating code constants
 - [x] **0893.** Interactive easing-curve designer generating `ease()` code
 - [ ] **0894.** Interactive Bezier curve editor copying coordinates to code

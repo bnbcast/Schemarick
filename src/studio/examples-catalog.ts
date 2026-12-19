@@ -121,3 +121,38 @@ function makeStringListStore(key: string, maxItems = 20) {
 
 export const recentSketches = makeStringListStore('schemarick:recent-sketches', 12);
 export const pinnedExamples = makeStringListStore('schemarick:pinned-examples', 24);
+export const completedExamples = makeStringListStore('schemarick:completed-examples', 200);
+
+/** Fork a starter example into a fresh editable sketch copy. */
+export function remixExample(example: StarterExample): StarterExample {
+  return {
+    ...example,
+    id: `${example.id}-remix-${Date.now().toString(36)}`,
+    title: `${example.title} (Remix)`,
+    pins: example.pins.slice(),
+    libraries: example.libraries.slice(),
+    tags: example.tags.slice()
+  };
+}
+
+export interface LearningPath {
+  id: string;
+  title: string;
+  exampleIds: string[];
+}
+
+export const CURATED_LEARNING_PATHS: LearningPath[] = [
+  { id: 'zero-to-blink', title: 'Zero to Blink', exampleIds: ['blink-millis', 'pot-pwm-dimmer'] },
+  { id: 'sensors', title: 'Sensors & I2C', exampleIds: ['i2c-scanner', 'ssd1306-hello'] },
+  { id: 'robotics', title: 'Robotics & Motion', exampleIds: ['servo-sweep', 'pot-pwm-dimmer'] },
+  { id: 'display', title: 'Displays & UI', exampleIds: ['ssd1306-hello'] }
+];
+
+export const KEYBOARD_SHORTCUTS: Array<{ keys: string; action: string; scope: string }> = [
+  { keys: 'Ctrl+Z', action: 'Undo last layout move', scope: 'Schematic / PCB' },
+  { keys: '+ / - / 0', action: 'Zoom in / out / reset', scope: 'Schematic / PCB' },
+  { keys: 'G', action: 'Cycle snap grid (4 / 10 / 20 px)', scope: 'Schematic / PCB' },
+  { keys: 'Esc', action: 'Close menu / exit measure / clear net', scope: 'Schematic / PCB' },
+  { keys: 'Shift+Alt+F', action: 'Format code', scope: 'Editor' },
+  { keys: 'Ctrl+/', action: 'Toggle line comment', scope: 'Editor' }
+];
