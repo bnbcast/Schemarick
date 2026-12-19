@@ -705,8 +705,8 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0655.** Delay, reverb, distortion, and chorus effects nodes
 - [x] **0656.** Real-time FFT frequency spectrum analyzer (`FFT`)
 - [x] **0657.** Waveform oscilloscope analyzer (`Amplitude`, `Waveform`)
-- [ ] **0658.** `SoundFile` loader for WAV/MP3/OGG playback & scrubbing
-- [ ] **0659.** Pitch shifting, stereo panning, and rate control
+- [x] **0658.** `SoundFile` loader for WAV/MP3/OGG playback & scrubbing
+- [x] **0659.** Pitch shifting, stereo panning, and rate control
 - [x] **0660.** Beat / onset detection helper for music visualizers
 - [x] **0661.** Export synthesized audio buffer as downloadable `.wav`
 - [x] **0662.** Audio metronome & BPM tempo clock helper
@@ -744,7 +744,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0694.** Markdown parser for rendering notes inside sketches
 - [ ] **0695.** Barcode & QR code canvas generator helper
 - [x] **0696.** Color blind simulation filter preview (deuteranopia, etc.)
-- [ ] **0697.** Print layout margin & bleed guide overlay
+- [x] **0697.** Print layout margin & bleed guide overlay
 - [x] **0698.** Histogram analyzer overlay for luminance/RGB balance
 - [x] **0699.** Export standalone offline single-file `.html` sketch bundle
 - [ ] **0700.** Export sketch as installable PWA package

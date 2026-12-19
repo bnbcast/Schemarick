@@ -219,6 +219,24 @@ export function applySpringForce(a: Particle2D, b: Particle2D, restLen: number, 
   b.applyForce(-fx, -fy);
 }
 
+/** Draw subtle print margin and bleed guide overlays onto a 2D canvas. */
+export function drawPrintGuides(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  marginPx = 24,
+  bleedPx = 8
+): void {
+  ctx.save();
+  ctx.setLineDash([4, 4]);
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = 'rgba(244,63,94,0.55)';
+  ctx.strokeRect(bleedPx, bleedPx, width - bleedPx * 2, height - bleedPx * 2);
+  ctx.strokeStyle = 'rgba(56,189,248,0.55)';
+  ctx.strokeRect(marginPx, marginPx, width - marginPx * 2, height - marginPx * 2);
+  ctx.restore();
+}
+
 /** Convert 2D polylines (in mm) into plotter-friendly GRBL G-code (`G0` travel / `G1` draw). */
 export function polylinesToGcode(
   paths: Array<Array<[number, number]>>,

@@ -202,3 +202,31 @@ export function createMetronome(bpm: number, onBeat: (beatIndex: number) => void
     stop: () => { if (timer) { window.clearInterval(timer); timer = 0; } }
   };
 }
+
+/** Lightweight `SoundFile` loader/player supporting WAV/MP3/OGG playback & scrubbing. */
+export async function loadSoundFile(ctx: AudioContext, url: string): Promise<{
+  duration: number;
+  play: (offsetSec?: number, rate?: number) => AudioBufferSourceNode;
+}> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status} loading audio ${url}`);
+  const buffer = await ctx.decodeAudioData(await res.arrayBuffer());
+  return {
+    duration: buffer.duration,
+    play: (offsetSec = 0, rate = 1) => {
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      src.playbackRate.value = Math.max(0.1, Math.min(4, rate));
+      src.connect(ctx.destination);
+      src.start(0, Math.max(0, Math.min(buffer.duration, offsetSec)));
+      return src;
+    }
+  };
+}
+
+/** Create a stereo panner node (`pan ∈ [-1, 1]`). */
+export function createStereoPanner(ctx: AudioContext, pan = 0): StereoPannerNode {
+  const node = ctx.createStereoPanner();
+  node.pan.value = Math.max(-1, Math.min(1, pan));
+  return node;
+}
