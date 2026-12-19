@@ -65,16 +65,16 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0051.** Global VCC power rail symbol (auto-connects by name)
 - [ ] **0052.** Global 3V3 / 5V / 12V / VBAT rail symbols
 - [ ] **0053.** Global GND / AGND / DGND / PGND earth symbols
-- [ ] **0054.** Net label flags (short named links replacing long wires)
-- [ ] **0055.** Hierarchical net ports (Input / Output / Bidirectional)
+- [x] **0054.** Net label flags (short named links replacing long wires)
+- [x] **0055.** Hierarchical net ports (Input / Output / Bidirectional)
 - [ ] **0056.** Hierarchical sub-sheets for multi-page schematics
 - [ ] **0057.** Off-page connectors with automatic cross-sheet page numbers
 - [ ] **0058.** Manual wire bendpoints & segment dragging in Schematic
 - [ ] **0059.** 45° and orthogonal wire drawing modes
-- [ ] **0060.** Bus lines combining parallel signals (e.g., D[0..7])
+- [x] **0060.** Bus lines combining parallel signals (e.g., D[0..7])
 - [ ] **0061.** Bus entry angled tap symbols
-- [ ] **0062.** No-Connect (X) flag on intentionally unused pins
-- [ ] **0063.** Power Flag (PWR_FLAG) marker for ERC verification
+- [x] **0062.** No-Connect (X) flag on intentionally unused pins
+- [x] **0063.** Power Flag (PWR_FLAG) marker for ERC verification
 - [x] **0064.** Automatic reference designator annotation (R1, R2, U1)
 - [x] **0065.** Custom annotation numbering schemes (by sheet/position)
 - [x] **0066.** Reset & re-annotate schematic tool
@@ -88,11 +88,11 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0074.** Freeform text boxes with Markdown/formatting support
 - [ ] **0075.** Dimension/callout arrows with text notes
 - [ ] **0076.** Embedded waveform/formula graphics inside schematic
-- [ ] **0077.** Differential pair (_P / _N) net markers
+- [x] **0077.** Differential pair (_P / _N) net markers
 - [ ] **0078.** Test point symbol and net attachment
 - [ ] **0079.** Mounting hole mechanical symbol on schematic
-- [ ] **0080.** Solder jumper / net-tie symbol for splitting planes
-- [ ] **0081.** Magnetic grid snapping (50 mil / 100 mil / 25 mil)
+- [x] **0080.** Solder jumper / net-tie symbol for splitting planes
+- [x] **0081.** Magnetic grid snapping (50 mil / 100 mil / 25 mil)
 - [x] **0082.** Wire junction dot auto-add/remove on T-junctions
 - [ ] **0083.** Manual junction dot placement/override
 - [ ] **0084.** Schematic wire bridge/hop arc option for crossings
@@ -188,7 +188,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0168.** DXF mechanical outline export for CNC / laser cutting
 - [x] **0169.** STEP / OBJ / STL 3D board export for CAD enclosures
 - [ ] **0170.** glTF / GLB textured 3D PCB model export
-- [ ] **0171.** KiCad `.kicad_sch` / `.kicad_pcb` importer & exporter
+- [x] **0171.** KiCad `.kicad_sch` / `.kicad_pcb` importer & exporter
 - [ ] **0172.** Eagle `.sch` / `.brd` importer
 - [ ] **0173.** Fritzing `.fzz` / `.fzpz` project & part importer/exporter
 - [ ] **0174.** Altium / EasyEDA JSON importer
@@ -216,7 +216,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0196.** Export PCB footprints as standalone SVG library
 - [x] **0197.** JSON Schema validation on imported circuit files
 - [x] **0198.** Embed interactive read-only circuit iframe generator
-- [ ] **0199.** QR code silkscreen generator linking to project docs
+- [x] **0199.** QR code silkscreen generator linking to project docs
 - [ ] **0200.** Printable breadboard overlay template matching circuit
 
 ## Custom Part Editor & Library Management (50)
