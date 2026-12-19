@@ -1,6 +1,6 @@
 [package]
 name = "schemarick-sim-core"
-version = "2.6.7"
+version = "2.6.8"
 edition = "2021"
 license = "MIT"
 description = "Typed Rust/WASM nodal solver and disjoint-set net builder for Schemarick."

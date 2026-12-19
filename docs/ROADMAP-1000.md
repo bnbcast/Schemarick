@@ -673,10 +673,10 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0626.** Live color swatch inline preview & picker inside code editor
 - [ ] **0627.** Hot-reload code changes while preserving sketch state
 - [ ] **0628.** Split-view live code editor beside full-height canvas
-- [ ] **0629.** Console `print()` / `println()` with clickable stack traces
-- [ ] **0630.** Structured table logging (`consoleTable`) inside sketch panel
-- [ ] **0631.** Frame-time profiler graph (update ms vs render ms)
-- [ ] **0632.** Memory allocation & heap usage mini-graph
+- [x] **0629.** Console `print()` / `println()` with clickable stack traces
+- [x] **0630.** Structured table logging (`consoleTable`) inside sketch panel
+- [x] **0631.** Frame-time profiler graph (update ms vs render ms)
+- [x] **0632.** Memory allocation & heap usage mini-graph
 - [x] **0633.** Input recording & deterministic replay for bug reports
 - [ ] **0634.** Keyboard shortcut overlay for running sketch controls
 - [ ] **0635.** Virtual on-screen D-pad & buttons on mobile
