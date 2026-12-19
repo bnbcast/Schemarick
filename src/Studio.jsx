@@ -1685,20 +1685,63 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         if (!moved) break;
       }
     }
+    const rotLbl = rotNorm === 90 || rotNorm === 270;
+    const rotStagger = new Array(pinCoords.length).fill(0);
+    if (rotLbl) {
+      // At 90°/270°, L/R pin columns become horizontal rows: stagger alternating pins inward
+      // along local X so upright horizontal (counter-rotated) labels don't collide.
+      ['L', 'R'].forEach((sd) => {
+        const idxs = pinCoords
+          .map(({ xy }, i) => (pinSideOf(xy) === sd ? i : -1))
+          .filter((i) => i >= 0)
+          .sort((a, b) => pinCoords[a].xy[1] - pinCoords[b].xy[1]);
+        if (idxs.length < 2) return;
+        const dir = (sd === 'L') ? (isBoardLike ? 1 : -1) : (isBoardLike ? -1 : 1);
+        let needsStagger = false;
+        for (let k = 1; k < idxs.length; k++) {
+          const prev = pinCoords[idxs[k - 1]], cur = pinCoords[idxs[k]];
+          const needW = (String(prev.p.id || '').length + String(cur.p.id || '').length) * fsEff * 0.34 + fsEff * 0.35;
+          if (Math.abs(cur.xy[1] - prev.xy[1]) < needW) { needsStagger = true; break; }
+        }
+        if (needsStagger) {
+          idxs.forEach((pi, k) => {
+            if (k % 2 === 1) rotStagger[pi] = dir * fsEff * 1.45;
+          });
+        }
+      });
+    }
     const pinsHtml = pinCoords.map(({ p, xy }, pi) => {
       const pend = st.pendingPin && st.pendingPin.inst === inst.id && st.pendingPin.pin === p.id ? ' pending' : '';
       const { lx, ly, anchor, side } = lblPos[pi];
       const pinFill = /^GND/i.test(p.id) ? PIN_COLORS.gnd : ((L.pinTagOf && L.PIN_TAG_COLORS[L.pinTagOf(p)[0]]) || PIN_COLORS[p.type] || '#888');
-      const flipLbl = rotNorm === 180 || rotNorm === 270;
-      const lblAnchor = flipLbl ? (anchor === 'start' ? 'end' : anchor === 'end' ? 'start' : 'middle') : anchor;
-      const lblCy = ly - fsEff * 0.35;
-      const lblXform = flipLbl ? ` transform="rotate(180 ${lx.toFixed(1)} ${lblCy.toFixed(1)})"` : '';
+      let tx = lx, ty = ly, lblAnchor = anchor, lblXform = '', lblFs = fsEff;
+      if (rotNorm === 180) {
+        lblAnchor = anchor === 'start' ? 'end' : anchor === 'end' ? 'start' : 'middle';
+        const lblCy = ly - fsEff * 0.35;
+        lblXform = ` transform="rotate(180 ${lx.toFixed(1)} ${lblCy.toFixed(1)})"`;
+      } else if (rotLbl) {
+        lblFs = Math.min(fsEff, 8.6);
+        if (side === 'L' || side === 'R') {
+          const inward = (side === 'L') ? (isBoardLike ? 1 : -1) : (isBoardLike ? -1 : 1);
+          tx = xy[0] + inward * (padR + lblFs * 0.95) + rotStagger[pi];
+          ty = xy[1] + lblFs * 0.35;
+          lblAnchor = 'middle';
+        } else {
+          // T/B rows become vertical columns: pick anchor so text extends clear of the pad in world space.
+          const worldRight = (rotNorm === 90) ? (side === 'T') : (side === 'B');
+          lblAnchor = worldRight ? 'start' : 'end';
+          tx = xy[0];
+          ty = xy[1] + (side === 'B' ? padR + lblFs * 0.9 : -(padR + lblFs * 0.55));
+        }
+        const lblCy = ty - lblFs * 0.35;
+        lblXform = ` transform="rotate(${-rotNorm} ${tx.toFixed(1)} ${lblCy.toFixed(1)})"`;
+      }
       const lblSvg = ((showLabelsRef.current && (!st.cam || st.cam.k >= 0.45)) || sel || pend) // zoom gate: below ~0.45x pin labels overlap into mush — hide unless selected/pending
-        ? `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${lblAnchor}"${lblXform} fill="#F5F7FA" paint-order="stroke" stroke="#0B0E14" stroke-width="${Math.max(2, fsEff * 0.3).toFixed(1)}" stroke-linejoin="round" font-family="monospace" font-size="${fsEff}" font-weight="700" pointer-events="none">${esc(p.id)}</text>`
+        ? `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${lblAnchor}"${lblXform} fill="#F5F7FA" paint-order="stroke" stroke="#0B0E14" stroke-width="${Math.max(2, lblFs * 0.3).toFixed(1)}" stroke-linejoin="round" font-family="monospace" font-size="${lblFs}" font-weight="700" pointer-events="none">${esc(p.id)}</text>`
         : '';
-      const driftX = lx - xy[0], driftY = ly - (xy[1] + fsEff * 0.35);
-      const lead = (Math.abs(driftY) > fsEff * 1.3 || (side !== 'L' && side !== 'R' && Math.abs(driftX) > fsEff * 1.3))
-        ? `<line x1="${xy[0]}" y1="${xy[1]}" x2="${lx.toFixed(1)}" y2="${(ly - fsEff * 0.35).toFixed(1)}" stroke="rgba(245,247,250,.55)" stroke-width="${Math.max(1, fsEff * 0.14).toFixed(1)}" stroke-dasharray="3 2.4" pointer-events="none"/>`
+      const driftX = tx - xy[0], driftY = ty - (xy[1] + lblFs * 0.35);
+      const lead = (Math.abs(driftY) > lblFs * 1.3 || (side !== 'L' && side !== 'R' && Math.abs(driftX) > lblFs * 1.3) || rotStagger[pi] !== 0)
+        ? `<line x1="${xy[0]}" y1="${xy[1]}" x2="${tx.toFixed(1)}" y2="${(ty - lblFs * 0.35).toFixed(1)}" stroke="rgba(245,247,250,.55)" stroke-width="${Math.max(1, lblFs * 0.14).toFixed(1)}" stroke-dasharray="3 2.4" pointer-events="none"/>`
         : ''; // swept labels far from their pad get a dashed leader so alignment reads intentional
       return `<g class="pin${pend}" data-pin-inst="${inst.id}" data-pin-id="${esc(p.id)}" tabindex="0" role="button" aria-pressed="${pend ? 'true' : 'false'}" aria-label="Pin ${esc(p.id)} ${esc(p.name)} on ${esc(inst.k)}">` +
         `<title>${esc(p.id)} · ${esc(p.name)}${p.desc ? ' — ' + esc(p.desc) : ''}</title>` +
