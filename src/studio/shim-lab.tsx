@@ -21,6 +21,9 @@ import { mirrorPoint, disconnectAllWires, swapComponentVariant, swapIcGatePins, 
 import { StickyNoteStore, formatWireLabelTag, KeypadMatrix4x4, SpiceSubcircuitStore, extractPinsFromText, LIBRARY_EXAMPLE_INDEX, getLibraryMigrationHint, scaffoldLibraryFiles, generateLibraryMarkdownDocs, searchLibraryDocs } from './io-extras.ts';
 import { NetLabelRegistry, createHierarchicalPort, expandBusNotation, NoConnectRegistry, PowerFlagRegistry, pairDifferentialNets, createNetTie, snapSchematicGrid, exportKicadNetlistSExpr, buildSilkscreenTagSvg } from './eda-format-tools.ts';
 import { buildOdbManifest, inspectGerberLayer, parseEaglePartList, parseFritzingInstances, parseEasyEdaSummary, getExportBackgroundFill, diffGerberLayers, bundleCircuitAndSketchHtml, isSupportedShareFile, HOSTING_DOMAIN_CHECKLIST } from './eda-interchange.ts';
+import { MyPartsLibrary, FavoritePartsShelf, RecentPartsHistory, forkCatalogPart, PART_LIFECYCLE_BADGES, parseInventoryCsv, InventoryQuantityTracker, filterPartsOwned, comparePartsTable, checkPinoutCompatibility } from './part-library-tools.ts';
+import { createConnectorPin, InternalBusMap, createDatasheetMeta, SWITCH_RELAY_FOOTPRINTS, parseFzpMetadata, PartVersionLog, qfnPadWizard, create3dModelLink, compareFootprintSizes, buildBrokenDatasheetIssueUrl } from './part-editor-extras.ts';
+import { createPartVendorMeta, IC8_PACKAGE_VARIANTS, PartBinTree, ipc7351SmdPadWizard, checkOperatingRatings, estimateJunctionTempC, findDropInAlternatives, filterCatalogParametric, sortCatalogBy, matchesQuickAddQuery } from './part-ratings.ts';
 
 export function ShimLab() {
   const [out, setOut] = useState<Record<string, string>>({});
@@ -665,6 +668,118 @@ export function ShimLab() {
     {
       id: 'hostchecklist', label: 'Hosting checklist', hint: 'HOSTING_DOMAIN_CHECKLIST',
       run: () => HOSTING_DOMAIN_CHECKLIST.length + ' items · first: ' + HOSTING_DOMAIN_CHECKLIST[0].slice(0, 44) + '…'
+    },
+    {
+      id: 'myparts', label: 'My parts library', hint: 'MyPartsLibrary',
+      run: () => { const lib = new MyPartsLibrary(); lib.save({ id: 'p1', name: 'My Pot', category: 'Passive', pins: ['1', '2', '3'] }); const got = lib.get('p1'); lib.remove('p1'); return got?.name + ' · after remove ' + lib.list().length + ' parts'; }
+    },
+    {
+      id: 'favshelf', label: 'Favorite parts', hint: 'FavoritePartsShelf',
+      run: () => { const f = new FavoritePartsShelf(); const on = f.toggle('arduino-uno'); f.toggle('ne555'); const off = f.toggle('arduino-uno'); return 'toggle on ' + on + ' · toggle off ' + off + ' · shelf ' + f.list().join(','); }
+    },
+    {
+      id: 'recentparts', label: 'Recent parts', hint: 'RecentPartsHistory',
+      run: () => { const r = new RecentPartsHistory(4); ['led', 'resistor', 'servo'].forEach((s) => r.record(s)); r.record('led'); return r.list().join(' → '); }
+    },
+    {
+      id: 'forkpart', label: 'Fork catalog part', hint: 'forkCatalogPart',
+      run: () => { const p = forkCatalogPart({ id: 'src', name: 'Generic LED', category: 'Actuators & Displays', pins: ['A', 'K'] }, 'led-red-5mm', 'Red LED 5mm'); return p.id + ' “' + p.name + '” · forked from ' + p.forkedFrom; }
+    },
+    {
+      id: 'lifecycle', label: 'Lifecycle badges', hint: 'PART_LIFECYCLE_BADGES',
+      run: () => Object.entries(PART_LIFECYCLE_BADGES).map(([k, v]) => k + '=' + v.label + ' ' + v.color).join(' · ')
+    },
+    {
+      id: 'inventorycsv', label: 'Inventory CSV', hint: 'parseInventoryCsv',
+      run: () => parseInventoryCsv('slug,qty\nresistor,10\nled,5\nbroken').map((r) => r.slug + '×' + r.qty).join(' · ')
+    },
+    {
+      id: 'invtracker', label: 'Inventory tracker', hint: 'InventoryQuantityTracker · filterPartsOwned',
+      run: () => { const t = new InventoryQuantityTracker(); t.set('resistor', 10); t.set('led', 0); const owned = filterPartsOwned([{ slug: 'resistor' }, { slug: 'led' }, { slug: 'servo' }], t); return 'resistor ' + t.get('resistor') + ' · led owned ' + t.isOwned('led') + ' · owned parts ' + owned.map((p) => p.slug).join(','); }
+    },
+    {
+      id: 'comparetable', label: 'Compare parts table', hint: 'comparePartsTable',
+      run: () => comparePartsTable([{ name: 'A', pins: 2 }, { name: 'B', pins: 3 }], ['name', 'pins']).map((r) => r.field + ':' + r.values.join('/')).join(' · ')
+    },
+    {
+      id: 'pincompat', label: 'Pinout compatibility', hint: 'checkPinoutCompatibility',
+      run: () => { const r = checkPinoutCompatibility(['D1', 'D2', 'A0'], ['D2', 'A0', 'GND']); return 'match ' + (r.matchRatio * 100).toFixed(0) + '% · shared ' + r.matched.join(',') + ' · onlyA ' + r.onlyA.join(','); }
+    },
+    {
+      id: 'connpin', label: 'Connector pin', hint: 'createConnectorPin',
+      run: () => { const p = createConnectorPin('J1-1', 'female', 'SMD'); return p.id + ' · ' + p.gender + ' · ' + p.mount; }
+    },
+    {
+      id: 'internalbus', label: 'Internal bus', hint: 'InternalBusMap',
+      run: () => { const b = new InternalBusMap(); b.connect('I2C', ['SDA', 'SCL']); b.connect('I2C', ['SCL', 'SDA2']); return 'I2C → ' + b.pinsInBus('I2C').join(','); }
+    },
+    {
+      id: 'dsmeta', label: 'Datasheet meta', hint: 'createDatasheetMeta',
+      run: () => { const d = createDatasheetMeta({ url: ' https://x ', localFile: ' local.pdf ' }); return d.url + ' · ' + d.localFile + ' · ' + d.revision; }
+    },
+    {
+      id: 'switchfp', label: 'Switch/relay footprints', hint: 'SWITCH_RELAY_FOOTPRINTS',
+      run: () => Object.entries(SWITCH_RELAY_FOOTPRINTS).map(([k, v]) => k + ' ' + v.bodyW + '×' + v.bodyH + 'mm').join(' · ')
+    },
+    {
+      id: 'fzpmeta', label: 'FZP metadata', hint: 'parseFzpMetadata',
+      run: () => { const m = parseFzpMetadata('<module moduleId="123"><title>My Part</title><description>Does things</description></module>'); return m.moduleId + ' · ' + m.title + ' · ' + m.description; }
+    },
+    {
+      id: 'partverlog', label: 'Part version log', hint: 'PartVersionLog',
+      run: () => { const l = new PartVersionLog(); l.record('1.0', 'initial'); l.record('1.1', 'fixed pads'); const last = l.latest(); return l.list().length + ' versions · latest ' + (last ? last.version + ' “' + last.note + '”' : '–'); }
+    },
+    {
+      id: 'qfnwizard', label: 'QFN pad wizard', hint: 'qfnPadWizard',
+      run: () => { const pads = qfnPadWizard(5, 8); return pads.length + ' pads · pad0 (' + pads[0].xMm + ', ' + pads[0].yMm + ')'; }
+    },
+    {
+      id: 'model3d', label: '3D model link', hint: 'create3dModelLink',
+      run: () => { const m = create3dModelLink('/models/led.gltf'); return m.format + ' · ' + m.path + ' · offset ' + m.offsetMm.join(','); }
+    },
+    {
+      id: 'fpsize', label: 'Footprint size compare', hint: 'compareFootprintSizes',
+      run: () => { const r = compareFootprintSizes({ wMm: 6, hMm: 6 }, { wMm: 3, hMm: 2 }); return r.areaA + ' vs ' + r.areaB + ' mm² · ratio ' + r.ratio; }
+    },
+    {
+      id: 'brokends', label: 'Broken datasheet issue', hint: 'buildBrokenDatasheetIssueUrl',
+      run: () => { const u = buildBrokenDatasheetIssueUrl('bnbcast/Schemarick', 'ne555', 'https://bad'); return u.length + ' chars · ' + (u.includes('ne555') ? 'slug in title' : '?'); }
+    },
+    {
+      id: 'vendormeta', label: 'Vendor metadata', hint: 'createPartVendorMeta',
+      run: () => { const v = createPartVendorMeta({ mpn: ' ABC-1 ', manufacturer: ' Acme ', tags: [' LED ', 'led', ''] }); return v.manufacturer + ' · ' + v.mpn + ' · tags ' + v.tags.join(','); }
+    },
+    {
+      id: 'ic8variants', label: 'IC8 package variants', hint: 'IC8_PACKAGE_VARIANTS',
+      run: () => IC8_PACKAGE_VARIANTS.join(' · ')
+    },
+    {
+      id: 'bintree', label: 'Part bins', hint: 'PartBinTree',
+      run: () => { const b = new PartBinTree(); b.addToBin('Sensors', 'bme280'); b.addToBin('Sensors', 'mpu6050'); b.move('bme280', 'Sensors', 'Boards'); return 'Sensors: ' + b.listBin('Sensors').join(',') + ' · Boards: ' + b.listBin('Boards').join(','); }
+    },
+    {
+      id: 'ipcwizard', label: 'IPC-7351 pad wizard', hint: 'ipc7351SmdPadWizard',
+      run: () => { const p = ipc7351SmdPadWizard(1.6, 0.8); return 'pad ' + p.padW + '×' + p.padH + ' mm · pitch ' + p.pitchMm + ' mm'; }
+    },
+    {
+      id: 'ratings', label: 'Operating ratings', hint: 'checkOperatingRatings · estimateJunctionTempC',
+      run: () => { const r = checkOperatingRatings({ maxV: 5.5, maxI: 0.04, maxW: 0.25, minTempC: -40, maxTempC: 85 }, { v: 5, i: 0.05, w: 0.1, tempC: 25 }); return (r.ok ? 'ok' : r.violations.length + ' violation(s): ' + r.violations[0]) + ' · Tj ' + estimateJunctionTempC(25, 0.5, 120) + ' °C'; }
+    },
+    {
+      id: 'dropin', label: 'Drop-in alternatives', hint: 'findDropInAlternatives',
+      run: () => findDropInAlternatives({ slug: 'ne555', cat: 'Microcontrollers', pinCount: 8 }, [{ slug: 'lm358', cat: 'Microcontrollers', pinCount: 8 }, { slug: 'ne555', cat: 'Microcontrollers', pinCount: 8 }, { slug: '7805', cat: 'Power & Modules', pinCount: 3 }]).map((p) => p.slug).join(',') || 'none'
+    },
+    {
+      id: 'paramfilter', label: 'Parametric filter', hint: 'filterCatalogParametric',
+      run: () => filterCatalogParametric([{ name: 'Resistor 220', value: 220 }, { name: 'Resistor 10k', value: 10000 }, { name: 'LED', value: 2 }], { pattern: 'resistor', minVal: 200, maxVal: 2000 }).map((p) => p.name).join(',')
+    },
+    {
+      id: 'sortcatalog', label: 'Sort catalog', hint: 'sortCatalogBy',
+      run: () => sortCatalogBy([{ name: 'a', popularity: 5 }, { name: 'b', popularity: 9 }], 'popularity').map((p) => p.name).join('>')
+    },
+    {
+      id: 'quickadd', label: 'Quick-add match', hint: 'matchesQuickAddQuery',
+      run: () => 'query "timer ne": ' + matchesQuickAddQuery({ slug: 'ne555-timer', name: 'NE555 Timer IC' }, 'timer ne') + ' · "servo": ' + matchesQuickAddQuery({ slug: 'sg90-servo', name: 'SG90 Servo' }, 'servo')
     }
   ];
 
