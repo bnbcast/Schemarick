@@ -24,6 +24,7 @@ import { VIEW_W, VIEW_H, K_MIN, K_MAX, WORLD_MIN_X, WORLD_MAX_X, WORLD_MIN_Y, WO
 import { cloneSnapshot, pushHistory, popUndo as popUndoSnap, popRedo as popRedoSnap } from './studio/history.ts';
 import { computeScopeWindow, computeCursorReadout, formatScopeCsv, parseZipStoredEntries, formatGitProjectText } from './studio/studio-wiring.ts';
 import { attachScopeCapture } from './studio/profile-store.ts';
+import { parseSerialPlotLine, serialSamplesToCsv, formatHexDump, formatSerialTimestamp, DEFAULT_SERIAL_MACROS } from './studio/serial-tools.ts';
 import { ARDUINO_WIRE_COLORS, IEC_60446_COLORS, DIN_47100_COLORS } from './studio/wire-presets.ts';
 import { evaluateWatches, inspectMemoryArray, evaluateBreakpointCondition, formatLogpoint, HitCountTracker, TimeTravelBuffer, detectCircularIncludes, findMissingVolatileInIsr, detectPinConflicts, BOARD_PROFILES } from './studio/debugger-core.ts';
 import { buildZip, downloadBytes } from './studio/zip.ts';
@@ -50,6 +51,27 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const sliderDirtyRef = useRef(false); // slider drag in progress -> commit setBump on release
   const paramSnapRef = useRef(null); // pre-drag circuit snapshot so slider commits are undoable
   const serialStickRef = useRef(true); // serial view pinned to bottom until the user scrolls up to read history
+  const [serialView, setSerialView] = useState({ time: false, hex: false }); // Serial pane display modes (wall-clock stamps / hex dump)
+  function serialDisplayText(raw) {
+    const text = raw || '';
+    if (serialView.hex) return formatHexDump(new TextEncoder().encode(text || ' '));
+    if (serialView.time) return text.split('\n').map((ln) => formatSerialTimestamp(ln)).join('\n');
+    return text;
+  }
+  function paintSerial() {
+    const el = serialRef.current; if (!el) return;
+    const raw = S.current.serial.join('\n') || '— waiting for output —\nPress ▶ Run. Sensor and controller events stream here.';
+    el.textContent = serialDisplayText(raw);
+    if (S.current.autoscroll !== false && serialStickRef.current) el.scrollTop = el.scrollHeight;
+  }
+  function exportSerialCsv() {
+    const samples = S.current.serial
+      .map((ln) => parseSerialPlotLine(String(ln).replace(/^\[[^\]]*\]\s*/, '')))
+      .filter((row) => Object.keys(row).length);
+    if (!samples.length) { onToast('No numeric values in the serial log yet.'); return; }
+    download('serial-log.csv', serialSamplesToCsv(samples), 'text/csv');
+    onToast('Serial CSV exported (' + samples.length + ' rows).');
+  }
   const longPressRef = useRef(null); // pending touch long-press -> context menu
   const plotRef = useRef(null);
   const clockRef = useRef(null);
@@ -498,13 +520,12 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     cursorARef.current = cursorA;
     cursorBRef.current = cursorB;
     if (rightTab === 'plot' && plotRef.current) drawPlot(plotRef.current);
-    if (rightTab === 'serial' && serialRef.current) {
-      serialRef.current.textContent = S.current.serial.join('\n') || '— waiting for output —\nPress ▶ Run. Sensor and controller events stream here.';
-      if (S.current.autoscroll !== false && serialStickRef.current) serialRef.current.scrollTop = serialRef.current.scrollHeight;
-    }
+    if (rightTab === 'serial') paintSerial();
     if (rightTab === 'inspect') paintInspectorPins();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rightTab, selectedId, bump, scopeYScale, scopeWindow, scopeTriggerV, scopeChannelsOn, scopeCursorsOn, cursorA, cursorB]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (rightTab === 'serial') paintSerial(); }, [serialView]); /* repaint immediately when Time/Hex display modes flip */
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (minimapOpen) { paintMinimap(); applyCam(); } }, [minimapOpen]); /* re-mounted minimap needs an immediate first paint, not the next sim tick */
 
@@ -1142,7 +1163,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       onLog: (text) => {
         const el = serialRef.current;
         if (el) {
-          el.textContent = text || '— waiting for output —';
+          el.textContent = text ? serialDisplayText(text) : '— waiting for output —';
           if (S.current.autoscroll !== false && serialStickRef.current) el.scrollTop = el.scrollHeight; // stick-to-bottom: reading history must not be yanked away
         }
       },
@@ -4677,6 +4698,13 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       setSerialDraft={setSerialDraft}
       onCopy={() => { if (navigator.clipboard) navigator.clipboard.writeText(S.current.serial.join('\n')).then(() => onToast('Serial log copied.')); }}
       onClear={() => { S.current.serial = []; S.current._serDirty = false; if (serialRef.current) serialRef.current.textContent = '- cleared -'; }}
+      timeOn={serialView.time}
+      hexOn={serialView.hex}
+      onToggleTime={() => setSerialView((v) => ({ ...v, time: !v.time }))}
+      onToggleHex={() => setSerialView((v) => ({ ...v, hex: !v.hex }))}
+      onExportCsv={exportSerialCsv}
+      macros={DEFAULT_SERIAL_MACROS}
+      onMacro={(cmd) => { setSerialDraft(String(cmd).replace(/\r?\n$/, '')); if (serialInputRef.current) serialInputRef.current.focus(); }}
       onSend={(e) => {
         e.preventDefault();
         const msg = serialDraft; /* no trim: leading/trailing spaces and blank lines are data */

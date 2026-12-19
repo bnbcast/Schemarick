@@ -37,11 +37,19 @@ interface SerialPaneProps {
   onCopy: () => void;
   onClear: () => void;
   onSend: (e: any) => void;
+  timeOn: boolean;
+  hexOn: boolean;
+  onToggleTime: () => void;
+  onToggleHex: () => void;
+  onExportCsv: () => void;
+  macros: Array<{ label: string; command: string }>;
+  onMacro: (command: string) => void;
 }
 
 export function SerialPane({
   autoscroll, onToggleAutoscroll, serialRef, serialStickRef,
-  serialInputRef, serialDraft, setSerialDraft, onCopy, onClear, onSend
+  serialInputRef, serialDraft, setSerialDraft, onCopy, onClear, onSend,
+  timeOn, hexOn, onToggleTime, onToggleHex, onExportCsv, macros, onMacro
 }: SerialPaneProps) {
   return (
     <div className="right-pane right-pane-serial">
@@ -49,7 +57,14 @@ export function SerialPane({
         <label className="serial-check">
           <input type="checkbox" checked={autoscroll !== false} onChange={(e: any) => onToggleAutoscroll(e.target.checked)} /> Autoscroll
         </label>
+        <label className="serial-check" title="Prefix every line with a wall-clock timestamp">
+          <input type="checkbox" checked={timeOn} onChange={onToggleTime} /> Time
+        </label>
+        <label className="serial-check" title="Show the log as a 16-byte hex dump">
+          <input type="checkbox" checked={hexOn} onChange={onToggleHex} /> Hex
+        </label>
         <span className="serial-tag mono" title="Line rate is set by Serial.begin(baud) in your sketch">Serial monitor</span>
+        <button type="button" className="btn btn-sm" onClick={onExportCsv} title="Parse numeric values from the log and export CSV">CSV</button>
         <button type="button" className="btn btn-sm" onClick={onCopy}>Copy</button>
         <button type="button" className="btn btn-sm" onClick={onClear}>Clear</button>
       </div>
@@ -58,6 +73,11 @@ export function SerialPane({
         <input className="txt-in mono" type="text" placeholder="Send line to Serial.read()…" aria-label="Serial transmit input" ref={serialInputRef} value={serialDraft} onChange={(e: any) => setSerialDraft(e.target.value)} />
         <button type="submit" className="btn btn-sm btn-primary"><Icon name="send" size={12} /> Send</button>
       </form>
+      <div className="serial-macros" role="group" aria-label="Serial macro commands">
+        {macros.map((m) => (
+          <button key={m.label} type="button" className="btn btn-sm serial-macro" title={'Fill the send box with: ' + m.command.trim()} onClick={() => onMacro(m.command)}>{m.label}</button>
+        ))}
+      </div>
     </div>
   );
 }

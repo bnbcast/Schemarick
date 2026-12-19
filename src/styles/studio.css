@@ -241,6 +241,8 @@ svg.cam-moving .comp-body{filter:none!important} /* SVG filters re-rasterize eve
 .sk-breadcrumb .on{color:var(--text-1,#E6EDF3);font-weight:600}
 .sk-breadcrumb-pos{margin-left:auto;opacity:.7}
 .sk-breadcrumb-sig{color:var(--accent-bright,#64D2FF);opacity:.9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:46%}
+.serial-macros{display:flex;gap:4px;flex-wrap:wrap;padding:4px 6px 0;flex:none}
+.serial-macro{height:22px;min-height:22px;padding:0 6px;font-size:10.5px}
 .sk-err-explain{font-size:11px;line-height:1.4;color:var(--text-2,#8E8E93);padding:4px 8px 6px;background:rgba(255,159,10,.06);border-radius:0 0 8px 8px}
 .term-status-mem{opacity:.75}
 .dbg-panel{flex:none;display:flex;flex-direction:column;gap:5px;padding:6px 8px;border-top:1px solid var(--border,rgba(128,128,128,.25));background:var(--surface-1,#17181C);font-size:11.5px;max-height:230px;overflow-y:auto}
