@@ -26,6 +26,7 @@ import { computeScopeWindow, computeCursorReadout, formatScopeCsv, parseZipStore
 import { attachScopeCapture } from './studio/profile-store.ts';
 import { parseSerialPlotLine, serialSamplesToCsv, formatHexDump, formatSerialTimestamp, DEFAULT_SERIAL_MACROS } from './studio/serial-tools.ts';
 import { recentSketches, completedExamples, exportExampleBundle } from './studio/examples-catalog.ts';
+import { scopeMathChannel, measurePwmSignal } from './studio/sim-analysis.ts';
 import { ARDUINO_WIRE_COLORS, IEC_60446_COLORS, DIN_47100_COLORS } from './studio/wire-presets.ts';
 import { evaluateWatches, inspectMemoryArray, evaluateBreakpointCondition, formatLogpoint, HitCountTracker, TimeTravelBuffer, detectCircularIncludes, findMissingVolatileInIsr, detectPinConflicts, BOARD_PROFILES } from './studio/debugger-core.ts';
 import { buildZip, downloadBytes } from './studio/zip.ts';
@@ -114,6 +115,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [scopeTriggerV, setScopeTriggerV] = useState(null);
   const [scopeChannelsOn, setScopeChannelsOn] = useState({ A0: true, A1: true, D9: true, D13: true });
   const [scopeCursorsOn, setScopeCursorsOn] = useState(false);
+  const [scopeMathOp, setScopeMathOp] = useState('off'); // math channel: off | sub | add | mul
   const [cursorA, setCursorA] = useState(0.25);
   const [cursorB, setCursorB] = useState(0.75);
   const [docsDrawerOpen, setDocsDrawerOpen] = useState(false);
@@ -123,6 +125,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const scopeTriggerVRef = useRef(null);
   const scopeChannelsOnRef = useRef({ A0: true, A1: true, D9: true, D13: true });
   const scopeCursorsOnRef = useRef(false);
+  const scopeMathOpRef = useRef('off');
   const cursorARef = useRef(0.25);
   const cursorBRef = useRef(0.75);
 
@@ -519,13 +522,14 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     scopeTriggerVRef.current = scopeTriggerV;
     scopeChannelsOnRef.current = scopeChannelsOn;
     scopeCursorsOnRef.current = scopeCursorsOn;
+    scopeMathOpRef.current = scopeMathOp;
     cursorARef.current = cursorA;
     cursorBRef.current = cursorB;
     if (rightTab === 'plot' && plotRef.current) drawPlot(plotRef.current);
     if (rightTab === 'serial') paintSerial();
     if (rightTab === 'inspect') paintInspectorPins();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rightTab, selectedId, bump, scopeYScale, scopeWindow, scopeTriggerV, scopeChannelsOn, scopeCursorsOn, cursorA, cursorB]);
+  }, [rightTab, selectedId, bump, scopeYScale, scopeWindow, scopeTriggerV, scopeChannelsOn, scopeCursorsOn, scopeMathOp, cursorA, cursorB]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (rightTab === 'serial') paintSerial(); }, [serialView]); /* repaint immediately when Time/Hex display modes flip */
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2153,12 +2157,14 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     for (let i = 0; i < win.slice.length; i++) { const v = win.slice[i]; if (v < minV) minV = v; if (v > maxV) maxV = v; sumV += v; }
     const nowV = win.slice[win.slice.length - 1], avgV = sumV / win.slice.length;
     if (plotStatsRef.current) {
+      const pwm = measurePwmSignal(chPlot.D9 || [], 10); // 10 Hz: one scope sample per 100 ms sim tick
       plotStatsRef.current.innerHTML =
         `<span>NOW <b style="color:#30D158">${nowV.toFixed(2)}V</b></span>` +
         `<span>MIN <b>${minV.toFixed(2)}V</b></span>` +
         `<span>MAX <b>${maxV.toFixed(2)}V</b></span>` +
         `<span>AVG <b>${avgV.toFixed(2)}V</b></span>` +
-        `<span>ΔV <b>${(maxV - minV).toFixed(2)}V</b></span>`;
+        `<span>ΔV <b>${(maxV - minV).toFixed(2)}V</b></span>` +
+        (pwm.dutyPct ? `<span title="D9 duty estimated from 10 Hz scope sampling${pwm.freqHz ? ' · ~' + pwm.freqHz + ' Hz (aliased)' : ''}">D9 <b style="color:#FF9F0A">${pwm.dutyPct}%</b></span>` : '');
     }
     const denom = Math.max(1, scopeWindowRef.current - 1);
     const drawTrace = (rawPts, color, fillGrad) => {
@@ -2188,6 +2194,12 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     ['A1', 'D9', 'D13'].forEach((ch) => {
       if (chOn[ch]) drawTrace(chPlot[ch], chColors[ch], false);
     });
+    const mathOp = scopeMathOpRef.current;
+    if (mathOp && mathOp !== 'off') { // math channel over A0 and A1, aligned to the newest samples
+      const a0 = win.slice, a1 = chPlot.A1 || [];
+      const n = Math.min(a0.length, a1.length);
+      if (n > 1) drawTrace(scopeMathChannel(a0.slice(a0.length - n), a1.slice(a1.length - n), mathOp), '#FF5F56', false);
+    }
     if (scopeCursorsOnRef.current) {
       const cInfo = computeCursorReadout(win.slice, cursorARef.current, cursorBRef.current);
       if (cInfo) {
@@ -4759,6 +4771,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       scopeTriggerV={scopeTriggerV}
       onScopeTriggerChange={(v) => { scopeTriggerVRef.current = v; setScopeTriggerV(v); if (plotRef.current) drawPlot(plotRef.current); }}
       scopeChannelsOn={scopeChannelsOn}
+      scopeMathOp={scopeMathOp}
+      onScopeMathOpChange={(v) => { scopeMathOpRef.current = v; setScopeMathOp(v); if (plotRef.current) drawPlot(plotRef.current); }}
       onToggleScopeChannel={(ch) => {
         setScopeChannelsOn((prev) => {
           const next = { ...prev, [ch]: !prev[ch] };

@@ -4,6 +4,7 @@ import type { MutableRefObject, RefObject } from 'react';
 import { Icon } from '../icons.tsx';
 import { getPartThumb } from './svg-art.ts';
 import { computeLogBodeSweep, decodeLogicFrames, formatFreq } from './studio-wiring.ts';
+import { dcSweep, temperatureSweep, diodeShockleyCurrent } from './sim-analysis.ts';
 import type { ScopeYScale } from './studio-wiring.ts';
 import type { ComponentDef } from '../types/schemarick.d.ts';
 
@@ -96,6 +97,8 @@ interface PlotPaneProps {
   onScopeTriggerChange?: (v: number | null) => void;
   scopeChannelsOn?: Record<string, boolean>;
   onToggleScopeChannel?: (ch: string) => void;
+  scopeMathOp?: string;
+  onScopeMathOpChange?: (v: string) => void;
   onExportCsv?: () => void;
   onAttachCsv?: () => void;
   scopeCursorsOn?: boolean;
@@ -121,6 +124,8 @@ export function PlotPane({
   onScopeTriggerChange,
   scopeChannelsOn = { A0: true, A1: true, D9: true, D13: true },
   onToggleScopeChannel,
+  scopeMathOp = 'off',
+  onScopeMathOpChange,
   onExportCsv,
   onAttachCsv,
   scopeCursorsOn = false,
@@ -131,8 +136,9 @@ export function PlotPane({
   onCursorBChange,
   getLogicLanes
 }: PlotPaneProps) {
-  const [paneMode, setPaneMode] = useState<'scope' | 'logic' | 'bode'>('scope');
+  const [paneMode, setPaneMode] = useState<'scope' | 'logic' | 'bode' | 'curves'>('scope');
   const [logicChCount, setLogicChCount] = useState<8 | 16>(8);
+  const [curveKind, setCurveKind] = useState<'diode' | 'thermistor'>('diode');
   const [bodeType, setBodeType] = useState<'lowpass' | 'highpass'>('lowpass');
   const [bodeR, setBodeR] = useState<number>(1000);
   const [bodeC, setBodeC] = useState<number>(1);
@@ -141,6 +147,7 @@ export function PlotPane({
   const [toneFreq, setToneFreq] = useState(440);
   const [logicInfo, setLogicInfo] = useState<{ hint: string; edges: number[]; bytes: string[] }>({ hint: 'IDLE', edges: Array(16).fill(0), bytes: [] });
   const bodeRef = useRef<HTMLCanvasElement | null>(null);
+  const curvesRef = useRef<HTMLCanvasElement | null>(null);
   const logicRef = useRef<HTMLCanvasElement | null>(null);
   const audioRef = useRef<{ ctx: AudioContext; osc: OscillatorNode; gain: GainNode } | null>(null);
 
@@ -339,11 +346,60 @@ export function PlotPane({
     ctx.stroke();
   }, [paneMode, bode, bodeDbSpan]);
 
+  useEffect(() => {
+    if (paneMode !== 'curves' || !curvesRef.current) return;
+    const pc = curvesRef.current;
+    const ctx = pc.getContext('2d');
+    if (!ctx) return;
+    const W = pc.width;
+    const H = pc.height;
+    ctx.clearRect(0, 0, W, H);
+    const padL = 52;
+    const padR = 14;
+    const padT = 18;
+    const padB = 28;
+    const gW = W - padL - padR;
+    const gH = H - padT - padB;
+    // Diode I–V in mA via a DC sweep, or NTC resistance in kΩ across temperature.
+    const series = curveKind === 'diode'
+      ? dcSweep(0, 1.2, 61, (v) => diodeShockleyCurrent(v) * 1000).map((p) => ({ x: p.vin, y: p.vout }))
+      : temperatureSweep(-40, 125, 5, (t) => 10000 * Math.exp(3950 * (1 / (t + 273.15) - 1 / 298.15))).map((p) => ({ x: p.tempC, y: p.value / 1000 }));
+    if (!series.length) return;
+    const xMin = series[0].x;
+    const xMax = series[series.length - 1].x;
+    const yMax = Math.max(...series.map((p) => p.y)) || 1;
+    ctx.font = '11px ui-monospace, monospace';
+    for (let i = 0; i <= 4; i++) {
+      const y = padT + (i / 4) * gH;
+      ctx.strokeStyle = 'rgba(128,128,128,.16)';
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+      ctx.fillStyle = 'rgba(160,168,180,.86)';
+      ctx.textAlign = 'right';
+      ctx.fillText((yMax * (1 - i / 4)).toFixed(yMax > 10 ? 0 : 2), padL - 6, y + 4);
+      const x = padL + (i / 4) * gW;
+      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, H - padB); ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillText((xMin + ((xMax - xMin) * i) / 4).toFixed(xMax > 10 ? 0 : 1), x, H - 9);
+    }
+    ctx.beginPath();
+    series.forEach((p, i) => {
+      const x = padL + ((p.x - xMin) / (xMax - xMin || 1)) * gW;
+      const y = H - padB - (Math.max(0, Math.min(yMax, p.y)) / yMax) * gH;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = '#30D158';
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(160,168,180,.86)';
+    ctx.textAlign = 'left';
+    ctx.fillText(curveKind === 'diode' ? 'V (volts) → I (mA)' : 'T (°C) → R (kΩ)', padL + 6, padT + 12);
+  }, [paneMode, curveKind]);
+
   return (
     <div className="right-pane">
       <div className="mac-insp-card plot-card">
         <div className="insp-title-row">
-          <h3>{paneMode === 'scope' ? 'Scope · 4ch' : paneMode === 'logic' ? `Logic · ${logicChCount}ch` : 'Bode · RC'}</h3>
+          <h3>{paneMode === 'scope' ? 'Scope · 4ch' : paneMode === 'logic' ? `Logic · ${logicChCount}ch` : paneMode === 'bode' ? 'Bode · RC' : 'Curves · Sweep'}</h3>
           <div className="segmented plot-seg" role="group" aria-label="Instrument mode">
             <button type="button" className={paneMode === 'scope' ? 'active' : ''}
               aria-pressed={paneMode === 'scope'} onClick={() => setPaneMode('scope')}>
@@ -356,6 +412,10 @@ export function PlotPane({
             <button type="button" className={paneMode === 'bode' ? 'active' : ''}
               aria-pressed={paneMode === 'bode'} onClick={() => setPaneMode('bode')}>
               Bode
+            </button>
+            <button type="button" className={paneMode === 'curves' ? 'active' : ''}
+              aria-pressed={paneMode === 'curves'} onClick={() => setPaneMode('curves')}>
+              Curves
             </button>
           </div>
         </div>
@@ -381,6 +441,13 @@ export function PlotPane({
               <option value="1.6">Trig 1.6V</option>
               <option value="2.5">Trig 2.5V</option>
               <option value="3.3">Trig 3.3V</option>
+            </select>
+            <select aria-label="Oscilloscope math channel" className="plot-sel mono" value={scopeMathOp}
+              onChange={(e: any) => onScopeMathOpChange && onScopeMathOpChange(e.target.value)}>
+              <option value="off">Math Off</option>
+              <option value="sub">A0−A1</option>
+              <option value="add">A0+A1</option>
+              <option value="mul">A0×A1</option>
             </select>
           </div>
           <div className="plot-act-row">
@@ -499,6 +566,24 @@ export function PlotPane({
           </div>
           <canvas ref={bodeRef} width="640" height="260" className="plot-canvas" role="img" aria-label="RC filter Bode magnitude and phase plot" />
           <p className="small muted" style={{ marginTop: 8 }}>1st-order RC AC sweep: green magnitude (dB), blue phase (°), dashed cutoff (−3 dB).</p>
+        </div>
+
+        <div key="curves-view" style={{ display: paneMode === 'curves' ? 'block' : 'none' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, alignItems: 'center', marginBottom: 6 }}>
+            <button type="button" className={'btn btn-sm' + (curveKind === 'diode' ? ' btn-active-soft' : '')} onClick={() => setCurveKind('diode')}>Diode I–V</button>
+            <button type="button" className={'btn btn-sm' + (curveKind === 'thermistor' ? ' btn-active-soft' : '')} onClick={() => setCurveKind('thermistor')}>NTC R–T</button>
+          </div>
+          <div className="scope-stats mono">
+            {curveKind === 'diode' ? <>
+              <span>SWEEP <b style={{ color: '#30D158' }}>0–1.2 V</b></span>
+              <span>I @1V <b>{(diodeShockleyCurrent(1) * 1000).toFixed(2)} mA</b></span>
+            </> : <>
+              <span>RANGE <b style={{ color: '#30D158' }}>−40…125 °C</b></span>
+              <span>R @25°C <b>10 kΩ</b></span>
+            </>}
+          </div>
+          <canvas ref={curvesRef} width="640" height="260" className="plot-canvas" role="img" aria-label={curveKind === 'diode' ? 'Diode current-voltage curve' : 'NTC thermistor resistance-temperature curve'} />
+          <p className="small muted" style={{ marginTop: 8 }}>{curveKind === 'diode' ? 'Shockley I–V sweep (Is = 1 pA, n = 1.7) evaluated with dcSweep.' : '10 kΩ B3950 NTC resistance from −40 to 125 °C evaluated with temperatureSweep.'}</p>
         </div>
       </div>
     </div>
