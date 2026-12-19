@@ -16,6 +16,7 @@ import { PartTile, SerialPane, PlotPane } from './studio/StudioPanes.tsx';
 import { CameraHud } from './studio/StudioHud.tsx';
 import { StudioToolbar, TutorBanner } from './studio/StudioToolbar.tsx';
 import { exportSpiceNetlist, runErc } from './studio/schematic.ts';
+import { sanitizeFiles, encodeShareCode, decodeShareCode } from './studio/share.ts';
 import SchemPcbView from './studio/SchemPcbView.tsx';
 
 const BASE_NOSLASH = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
@@ -848,43 +849,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (SK.combinedSource) return SK.combinedSource(st.mainFile || 'main.ino', files);
     return { code: files[st.mainFile || 'main.ino'] || st.code || '', missing: [] };
   }
-  function sanitizeFiles(raw) {
-    const out = {};
-    if (!raw || typeof raw !== 'object') return out;
-    Object.keys(raw).slice(0, 12).forEach((name) => {
-      if (!/^[A-Za-z0-9_.-]+\.(ino|h|hpp|cpp|c|txt)$/.test(name)) return;
-      const v = raw[name];
-      if (typeof v === 'string' && v.length <= 100000) out[name] = v;
-    });
-    return out;
-  }
-  /* ---------- Phase 1 sharing: compressed share codes/links (no server, no login) ----------
-     S1.<base64url(gzip(JSON))> when CompressionStream exists, else S0.<base64url(raw UTF-8 JSON)>.
-     Decoder also accepts legacy plain ?s= links (raw base64url JSON, no prefix). */
-  function b64urlEncodeBytes(bytes) { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
-  function b64urlDecodeBytes(str) { const b64 = String(str).replace(/-/g, '+').replace(/_/g, '/'); const bin = atob(b64 + '='.repeat((4 - b64.length % 4) % 4)); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }
-  async function encodeShareCode(payload) {
-    const bytes = new TextEncoder().encode(JSON.stringify(payload));
-    try {
-      if (typeof CompressionStream !== 'undefined') {
-        const buf = await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
-        return 'S1.' + b64urlEncodeBytes(new Uint8Array(buf));
-      }
-    } catch (e) {}
-    return 'S0.' + b64urlEncodeBytes(bytes);
-  }
-  async function decodeShareCode(code) {
-    const c = String(code || '').trim().replace(/\s+/g, '');
-    let gz = false, body = c;
-    if (c.startsWith('S1.')) { gz = true; body = c.slice(3); }
-    else if (c.startsWith('S0.')) { body = c.slice(3); }
-    const bytes = b64urlDecodeBytes(body);
-    if (gz) {
-      const buf = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-      return JSON.parse(new TextDecoder().decode(buf));
-    }
-    return JSON.parse(new TextDecoder().decode(bytes));
-  }
+  /* Share-code codec & sanitizeFiles extracted to src/studio/share.ts */
   async function copyShareLink() {
     try {
       const code = await encodeShareCode(serializeCircuit());
