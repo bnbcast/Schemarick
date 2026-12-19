@@ -1033,7 +1033,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0965.** Native Rust PCB copper-pour polygon clipper (Vatti / Clipper)
 - [x] **0966.** Native Rust thermal-relief spoke geometry generator
 - [x] **0967.** Native Rust A* / Lee maze grid autorouter with rip-up/retry
-- [ ] **0968.** Native Rust push-and-shove trace shove engine
+- [x] **0968.** Native Rust push-and-shove trace shove engine
 - [x] **0969.** Native Rust differential-pair length-matching serpentine router
 - [x] **0970.** Native Rust spatial BVH / R-tree for DRC clearance queries
 - [x] **0971.** Native Rust complete DRC engine (trace, pad, drill, edge, acid-trap)

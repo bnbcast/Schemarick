@@ -26,6 +26,7 @@ pub mod kicad;
 pub mod lz4;
 pub mod math;
 pub mod meander;
+pub mod net_shove;
 pub mod netlist;
 pub mod newton;
 pub mod noise;
