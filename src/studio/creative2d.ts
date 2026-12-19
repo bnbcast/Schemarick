@@ -179,6 +179,67 @@ export function drawRadialSymmetry(
   }
 }
 
+/** Lightweight 2D particle with Euler integration for creative sketches. */
+export class Particle2D {
+  pos: PVector;
+  vel: PVector;
+  acc: PVector;
+  life: number;
+
+  constructor(x: number, y: number, vx = 0, vy = 0, life = 1) {
+    this.pos = new PVector(x, y);
+    this.vel = new PVector(vx, vy);
+    this.acc = new PVector(0, 0);
+    this.life = life;
+  }
+
+  applyForce(fx: number, fy: number): void {
+    this.acc.x += fx;
+    this.acc.y += fy;
+  }
+
+  step(damping = 0.99, decay = 0.01): void {
+    this.vel.add(this.acc);
+    this.vel.mult(damping);
+    this.pos.add(this.vel);
+    this.acc.mult(0);
+    this.life = Math.max(0, this.life - decay);
+  }
+}
+
+/** Hooke's-law damped spring linking two `PVector` positions. */
+export function applySpringForce(a: Particle2D, b: Particle2D, restLen: number, k = 0.05): void {
+  const dx = b.pos.x - a.pos.x;
+  const dy = b.pos.y - a.pos.y;
+  const d = Math.hypot(dx, dy) || 1e-6;
+  const f = (d - restLen) * k;
+  const fx = (dx / d) * f;
+  const fy = (dy / d) * f;
+  a.applyForce(fx, fy);
+  b.applyForce(-fx, -fy);
+}
+
+/** Convert 2D polylines (in mm) into plotter-friendly GRBL G-code (`G0` travel / `G1` draw). */
+export function polylinesToGcode(
+  paths: Array<Array<[number, number]>>,
+  feedRate = 1200,
+  penUpZ = 3,
+  penDownZ = 0
+): string {
+  const lines = ['G21 ; mm', 'G90 ; absolute', `G0 Z${penUpZ}`];
+  for (const pts of paths) {
+    if (!pts.length) continue;
+    lines.push(`G0 X${pts[0][0].toFixed(2)} Y${pts[0][1].toFixed(2)}`);
+    lines.push(`G1 Z${penDownZ} F${feedRate}`);
+    for (let i = 1; i < pts.length; i++) {
+      lines.push(`G1 X${pts[i][0].toFixed(2)} Y${pts[i][1].toFixed(2)}`);
+    }
+    lines.push(`G0 Z${penUpZ}`);
+  }
+  lines.push('G0 X0 Y0', 'M2');
+  return lines.join('\n') + '\n';
+}
+
 /** Normal-distribution random sample via Box-Muller transform. */
 export function randomGaussian(mean = 0, sd = 1): number {
   let u1 = 0;
