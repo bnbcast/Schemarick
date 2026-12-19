@@ -88,3 +88,56 @@ export function exportCMakeLists(projectName: string, sources: string[] = ['src/
     ''
   ].join('\n');
 }
+
+/** Search built-in library index by name, header, or protocol substring. */
+export function searchLibraries(query: string): LibraryEntry[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return BUILTIN_LIBRARY_INDEX.slice();
+  return BUILTIN_LIBRARY_INDEX.filter((l) =>
+    l.name.toLowerCase().includes(q) ||
+    l.header.toLowerCase().includes(q) ||
+    l.protocols.some((p) => p.toLowerCase().includes(q))
+  );
+}
+
+/** Suggest a `#include <Header.h>` directive for a known class/global token. */
+export function suggestIncludeForToken(token: string): string | null {
+  const found = BUILTIN_LIBRARY_INDEX.find((l) => l.hintTokens.includes(token));
+  return found ? `#include <${found.header}>` : null;
+}
+
+const FAV_LIB_KEY = 'schemarick:favorite-libraries';
+
+/** Persist favorite library names in `localStorage`. */
+export const favoriteLibraries = {
+  list: (): string[] => {
+    try {
+      const raw = localStorage.getItem(FAV_LIB_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+    } catch { return []; }
+  },
+  toggle: (name: string): string[] => {
+    const cur = favoriteLibraries.list();
+    const next = cur.includes(name) ? cur.filter((x) => x !== name) : [...cur, name];
+    try { localStorage.setItem(FAV_LIB_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+    return next;
+  }
+};
+
+/** Extract a simple pin-to-library ownership map from common Arduino `.attach(pin)` / `pinMode` patterns. */
+export function buildPinOwnershipMatrix(source: string): Record<string, string[]> {
+  const matrix: Record<string, string[]> = {};
+  const add = (pin: string, owner: string) => {
+    if (!matrix[pin]) matrix[pin] = [];
+    if (!matrix[pin].includes(owner)) matrix[pin].push(owner);
+  };
+  const servoRe = /\b([A-Za-z_]\w*)\s*\.\s*attach\s*\(\s*(\w+)\s*\)/g;
+  let m: RegExpExecArray | null;
+  while ((m = servoRe.exec(source)) !== null) add(m[2], `Servo:${m[1]}`);
+  const pmRe = /\bpinMode\s*\(\s*(\w+)\s*,/g;
+  while ((m = pmRe.exec(source)) !== null) add(m[1], 'GPIO');
+  const awRe = /\banalogWrite\s*\(\s*(\w+)\s*,/g;
+  while ((m = awRe.exec(source)) !== null) add(m[1], 'PWM');
+  return matrix;
+}

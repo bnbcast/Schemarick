@@ -857,7 +857,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 
 ## Library Manager, Packages & Modes (50)
 
-- [ ] **0801.** Searchable in-app Library Manager (Arduino + Processing)
+- [x] **0801.** Searchable in-app Library Manager (Arduino + Processing)
 - [ ] **0802.** One-click install/uninstall pinned library versions
 - [ ] **0803.** Browse library example sketches directly in modal
 - [ ] **0804.** Dependency auto-resolution when installing libraries
@@ -893,7 +893,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0834.** Custom library authoring wizard with unit-test scaffold
 - [ ] **0835.** Syntax-checked Markdown documentation generator for libraries
 - [ ] **0836.** Community library quality badges (verified, tested, pure-JS/WASM)
-- [ ] **0837.** Auto-suggest `#include` quick-fix when typing unknown class
+- [x] **0837.** Auto-suggest `#include` quick-fix when typing unknown class
 - [x] **0838.** Unused `#include` detection & one-click removal
 - [ ] **0839.** Flag deprecated library API calls with replacement hint
 - [ ] **0840.** Compare memory footprint of two libraries
@@ -901,11 +901,11 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0842.** Library benchmark suite comparing tick speed
 - [x] **0843.** Filter libraries by board compatibility (AVR / ESP32 / RP2040)
 - [x] **0844.** Filter libraries by protocol (I2C, SPI, UART, 1-Wire, BLE)
-- [ ] **0845.** Save favorite libraries list in browser
+- [x] **0845.** Save favorite libraries list in browser
 - [ ] **0846.** Import custom `.js` plugin shims for proprietary sensors
 - [ ] **0847.** Sandbox permission prompt for network/hardware libraries
 - [ ] **0848.** Offline library documentation search (`Ctrl+Shift+L`)
-- [ ] **0849.** Interactive pin-usage matrix showing which library owns each pin
+- [x] **0849.** Interactive pin-usage matrix showing which library owns each pin
 - [ ] **0850.** Reset all libraries to clean default state action
 
 ## Examples, Curriculum & Sketch Discovery (50)
