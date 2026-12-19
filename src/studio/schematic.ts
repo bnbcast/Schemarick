@@ -1112,10 +1112,84 @@ export function exportInteractiveHtmlBom(
   L: LogicFmtLike
 ): string {
   const rows = buildBomRows(instances, bySlug, L);
-  const tr = rows.map((r, i) =>
-    `<tr><td><input type="checkbox" id="c${i}"></td><td class="m">${r.qty}</td><td class="m">${esc(r.refs.join(', '))}</td><td>${esc(r.part)}</td><td class="m">${esc(r.value)}</td><td class="m">${esc(r.footprint)}</td></tr>`
-  ).join('');
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Schemarick Interactive BOM</title><style>body{margin:0;font:13px/1.45 system-ui,sans-serif;background:#0b0f14;color:#e2e8f0;padding:20px}h1{font-size:18px;margin:0 0 6px}p{color:#94a3b8;margin:0 0 14px}table{width:100%;border-collapse:collapse;background:#111827;border-radius:10px;overflow:hidden}th,td{padding:8px 10px;border-bottom:1px solid #1f2937;text-align:left}th{background:#0f172a;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#94a3b8}.m{font-family:monospace}tr.done td{opacity:.42;text-decoration:line-through}</style></head><body><h1>Schemarick Interactive BOM</h1><p>${instances.length} parts · <span id="prog">0</span>/${rows.length} groups soldered</p><table><thead><tr><th>✓</th><th>Qty</th><th>Refs</th><th>Part</th><th>Value</th><th>Footprint</th></tr></thead><tbody>${tr}</tbody></table><script>const cs=[...document.querySelectorAll('input[type=checkbox]')],p=document.getElementById('prog');function u(){let n=0;cs.forEach(c=>{c.closest('tr').classList.toggle('done',c.checked);if(c.checked)n++;});p.textContent=n;}cs.forEach(c=>c.addEventListener('change',u));</script></body></html>`;
+  const estUnitUsd = (slug: string): number => {
+    if (/esp32|pico|stm32/.test(slug)) return 4.5;
+    if (/arduino-uno|mega|nano/.test(slug)) return 8.0;
+    if (/oled|lcd|tft|display/.test(slug)) return 3.2;
+    if (/servo|motor|relay/.test(slug)) return 2.5;
+    if (/sensor|mpu|bme|dht|hc-sr|ina219|ads1115/.test(slug)) return 2.0;
+    if (/led|diode|button|switch|pot/.test(slug)) return 0.15;
+    return 0.05;
+  };
+  let totalUsd = 0;
+  const tr = rows.map((r, i) => {
+    const lineUsd = estUnitUsd(r.slug) * r.qty;
+    totalUsd += lineUsd;
+    return `<tr><td><input type="checkbox" id="c${i}"></td><td class="m">${r.qty}</td><td class="m">${esc(r.refs.join(', '))}</td><td>${esc(r.part)}</td><td class="m">${esc(r.value)}</td><td class="m">${esc(r.footprint)}</td><td class="m">$${lineUsd.toFixed(2)}</td><td><a href="https://www.lcsc.com/search?q=${encodeURIComponent(r.value || r.part)}" target="_blank" rel="noopener" style="color:#60a5fa">LCSC</a></td></tr>`;
+  }).join('');
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Schemarick Interactive BOM</title><style>body{margin:0;font:13px/1.45 system-ui,sans-serif;background:#0b0f14;color:#e2e8f0;padding:20px}h1{font-size:18px;margin:0 0 6px}p{color:#94a3b8;margin:0 0 14px}table{width:100%;border-collapse:collapse;background:#111827;border-radius:10px;overflow:hidden}th,td{padding:8px 10px;border-bottom:1px solid #1f2937;text-align:left}th{background:#0f172a;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#94a3b8}.m{font-family:monospace}tr.done td{opacity:.42;text-decoration:line-through}</style></head><body><h1>Schemarick Interactive BOM</h1><p>${instances.length} parts · <span id="prog">0</span>/${rows.length} groups soldered · Est. BOM: <b>$${totalUsd.toFixed(2)}</b></p><table><thead><tr><th>✓</th><th>Qty</th><th>Refs</th><th>Part</th><th>Value</th><th>Footprint</th><th>Est.</th><th>Buy</th></tr></thead><tbody>${tr}</tbody></table><script>const cs=[...document.querySelectorAll('input[type=checkbox]')],p=document.getElementById('prog');function u(){let n=0;cs.forEach(c=>{c.closest('tr').classList.toggle('done',c.checked);if(c.checked)n++;});p.textContent=n;}cs.forEach(c=>c.addEventListener('change',u));</script></body></html>`;
+}
+
+/** Export a watertight ASCII STL 3D PCB slab (1.6 mm thick) sized in mm for CAD enclosures. */
+export function exportBoardStl(
+  instances: CircuitInstance[],
+  bySlug: Map<string, ComponentDef>,
+  posMap?: Record<string, PosEntry> | null
+): string {
+  const PITCH = 18;
+  const MM_PER_PX = 2.54 / PITCH;
+  const centers = layoutFootprintCenters(instances, bySlug, posMap);
+  let maxX = 460;
+  let maxY = 270;
+  for (const item of centers) {
+    const pins = (item.def && item.def.pins) || [];
+    const topN = Math.ceil(pins.length / 2);
+    const isTwoPin = pins.length <= 2;
+    const isUno = /^arduino-uno/.test(item.inst.slug);
+    const w = isTwoPin ? 54 : Math.max(isUno ? 120 : 60, Math.max(2, topN) * PITCH + (isUno ? 36 : 20));
+    const h = isTwoPin ? 38 : (isUno ? 76 : 66);
+    maxX = Math.max(maxX, item.cx + w / 2 + 76);
+    maxY = Math.max(maxY, item.cy + h / 2 + 92);
+  }
+  const wMm = Math.max(10, (maxX - 20) * MM_PER_PX);
+  const hMm = Math.max(10, (maxY - 20) * MM_PER_PX);
+  const t = 1.6;
+  const tri = (nx: number, ny: number, nz: number, a: number[], b: number[], c: number[]) =>
+    `facet normal ${nx} ${ny} ${nz}\n  outer loop\n    vertex ${a[0].toFixed(3)} ${a[1].toFixed(3)} ${a[2].toFixed(3)}\n    vertex ${b[0].toFixed(3)} ${b[1].toFixed(3)} ${b[2].toFixed(3)}\n    vertex ${c[0].toFixed(3)} ${c[1].toFixed(3)} ${c[2].toFixed(3)}\n  endloop\nendfacet`;
+  const p = [
+    [0, 0, 0], [wMm, 0, 0], [wMm, hMm, 0], [0, hMm, 0],
+    [0, 0, t], [wMm, 0, t], [wMm, hMm, t], [0, hMm, t]
+  ];
+  const faces = [
+    tri(0, 0, -1, p[0], p[2], p[1]), tri(0, 0, -1, p[0], p[3], p[2]),
+    tri(0, 0, 1, p[4], p[5], p[6]), tri(0, 0, 1, p[4], p[6], p[7]),
+    tri(0, -1, 0, p[0], p[1], p[5]), tri(0, -1, 0, p[0], p[5], p[4]),
+    tri(1, 0, 0, p[1], p[2], p[6]), tri(1, 0, 0, p[1], p[6], p[5]),
+    tri(0, 1, 0, p[2], p[3], p[7]), tri(0, 1, 0, p[2], p[7], p[6]),
+    tri(-1, 0, 0, p[3], p[0], p[4]), tri(-1, 0, 0, p[3], p[4], p[7])
+  ];
+  return `solid schemarick_pcb\n${faces.join('\n')}\nendsolid schemarick_pcb\n`;
+}
+
+/** Export a printable SVG Drill Legend map showing PTH (0.8 mm) and NPTH (3.2 mm) holes. */
+export function exportDrillLegendSvg(
+  instances: CircuitInstance[],
+  wires: CircuitWire[],
+  bySlug: Map<string, ComponentDef>,
+  posMap?: Record<string, PosEntry> | null
+): string {
+  const g = exportGerber(instances, wires, bySlug, posMap);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 180" width="560" height="180" font-family="monospace" font-size="12">` +
+    `<rect width="560" height="180" fill="#ffffff"/>` +
+    `<text x="20" y="30" font-size="16" font-weight="700" fill="#0f172a">Schemarick Excellon Drill Legend</text>` +
+    `<line x1="20" y1="42" x2="540" y2="42" stroke="#cbd5e1" stroke-width="1"/>` +
+    `<text x="24" y="66" fill="#475569" font-weight="700">SYM   TOOL   DIA (mm)   TYPE    COUNT</text>` +
+    `<circle cx="34" cy="92" r="5" fill="none" stroke="#0f172a" stroke-width="1.4"/><line x1="27" y1="92" x2="41" y2="92" stroke="#0f172a"/>` +
+    `<text x="64" y="96" fill="#0f172a">T1     0.800      PTH     ${g.drillCount}</text>` +
+    `<circle cx="34" cy="124" r="7" fill="none" stroke="#dc2626" stroke-width="1.6"/><line x1="29" y1="119" x2="39" y2="129" stroke="#dc2626"/><line x1="39" y1="119" x2="29" y2="129" stroke="#dc2626"/>` +
+    `<text x="64" y="128" fill="#0f172a">T2     3.200      NPTH    ${g.npthCount}</text>` +
+    `<text x="24" y="160" fill="#64748b" font-size="10">Total holes: ${g.drillCount + g.npthCount} · Metric mm (Excellon METRIC,TZ)</text>` +
+    `</svg>`;
 }
 
 /** Rough live power budget estimate (mA) for USB 500 mA safety check in Studio. */

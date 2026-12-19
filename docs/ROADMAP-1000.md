@@ -175,7 +175,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0155.** Bottom Solder Paste Stencil Gerber layer (`.gbp`)
 - [x] **0156.** Bottom Silkscreen Gerber layer (`.gbo`)
 - [x] **0157.** Separate Plated (PTH) and Non-Plated (NPTH) drill files
-- [ ] **0158.** Drill legend map drawing PDF/SVG export
+- [x] **0158.** Drill legend map drawing PDF/SVG export
 - [x] **0159.** Excellon drill tool table summary
 - [x] **0160.** IPC-D-356 bare-board electrical test netlist export
 - [ ] **0161.** ODB++ manufacturing archive export
@@ -186,7 +186,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0166.** Real-scale (1:1) printable PDF for toner-transfer home etching
 - [ ] **0167.** Mirrored bottom-layer etching mask PDF export
 - [x] **0168.** DXF mechanical outline export for CNC / laser cutting
-- [ ] **0169.** STEP / OBJ / STL 3D board export for CAD enclosures
+- [x] **0169.** STEP / OBJ / STL 3D board export for CAD enclosures
 - [ ] **0170.** glTF / GLB textured 3D PCB model export
 - [ ] **0171.** KiCad `.kicad_sch` / `.kicad_pcb` importer & exporter
 - [ ] **0172.** Eagle `.sch` / `.brd` importer
@@ -195,8 +195,8 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0175.** LTspice `.asc` / `.cir` schematic round-trip export
 - [ ] **0176.** Live DigiKey / Mouser / LCSC part number & stock lookup
 - [x] **0177.** Estimated PCB fabrication price calculator by size/qty
-- [ ] **0178.** Estimated BOM cost rollup with distributor links
-- [ ] **0179.** Interactive assembly checklist (mark soldered parts)
+- [x] **0178.** Estimated BOM cost rollup with distributor links
+- [x] **0179.** Interactive assembly checklist (mark soldered parts)
 - [x] **0180.** Interactive HTML BOM (iBOM) generator export
 - [x] **0181.** Solder mask color selector (green, black, matte black, white, red, blue, purple)
 - [x] **0182.** Surface finish preview (HASL, ENIG gold, OSP)

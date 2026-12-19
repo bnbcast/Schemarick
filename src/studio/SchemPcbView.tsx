@@ -15,6 +15,8 @@ import {
   exportJlcpcbBomCsv,
   exportIpcD356,
   exportDxfOutline,
+  exportBoardStl,
+  exportDrillLegendSvg,
   exportInteractiveHtmlBom,
   exportWireCutListCsv,
   exportGerber,
@@ -368,10 +370,11 @@ export default function SchemPcbView({
                 { name: 'schemarick-outline.gko', content: g.outline },
                 { name: 'schemarick-drill-PTH.drl', content: g.drill },
                 { name: 'schemarick-drill-NPTH.drl', content: g.drillNpth },
-                { name: 'schemarick-test.ipc', content: exportIpcD356(instances, nets, bySlug, pcbPos) }
+                { name: 'schemarick-test.ipc', content: exportIpcD356(instances, nets, bySlug, pcbPos) },
+                { name: 'schemarick-drill-legend.svg', content: exportDrillLegendSvg(instances, wires, bySlug, pcbPos) }
               ]);
               downloadBytes('schemarick-gerber.zip', zipBytes);
-              onToast(`Exported schemarick-gerber.zip (12 files · ${g.drillCount} PTH + ${g.npthCount} NPTH + IPC-D-356).`);
+              onToast(`Exported schemarick-gerber.zip (13 files · ${g.drillCount} PTH + ${g.npthCount} NPTH + IPC-D-356 + Drill Legend).`);
             }} title="Download single Gerber RS-274X + PTH/NPTH Excellon ZIP bundle">Gerber ZIP</button>
             <button type="button" className="btn btn-sm" onClick={() => {
               const g = exportGerber(instances, wires, bySlug, pcbPos);
@@ -403,6 +406,10 @@ export default function SchemPcbView({
               download('schemarick-outline.dxf', exportDxfOutline(instances, bySlug, pcbPos), 'application/dxf');
               onToast('Exported mechanical outline (.dxf).');
             }} title="Export AutoCAD R12 DXF outline for CNC / laser cutting">DXF</button>
+            <button type="button" className="btn btn-sm" onClick={() => {
+              download('schemarick-board.stl', exportBoardStl(instances, bySlug, pcbPos), 'model/stl');
+              onToast('Exported 3D PCB slab (.stl, 1.6mm thick).');
+            }} title="Export watertight ASCII STL 3D board slab for CAD enclosures">STL</button>
             <button type="button" className="btn btn-sm" onClick={() => {
               download('schemarick-ibom.html', exportInteractiveHtmlBom(instances, bySlug, L), 'text/html');
               onToast('Exported interactive HTML BOM checklist.');
