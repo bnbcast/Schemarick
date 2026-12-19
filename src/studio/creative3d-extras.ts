@@ -139,3 +139,4 @@ export function buildInstanceMatrices(positions: Array<[number, number, number]>
   }
   return mats;
 }
+

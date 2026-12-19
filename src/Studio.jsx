@@ -19,6 +19,7 @@ import { exportSpiceNetlist, runErc } from './studio/schematic.ts';
 import { sanitizeFiles, sanitizeParams, encodeShareCode, decodeShareCode } from './studio/share.ts';
 import { MAX_PROJECTS, loadProjectsIndex, saveProjectsIndex as persistProjectsIndex, createProjectEntry, renameProjectEntry, removeProjectEntry } from './studio/projects.ts';
 import { explainIssue, computeLintFix } from './studio/lint-helper.ts';
+import { moveLine, toggleLineComment, findMatchingBracket, quickOpenFiles, extractSymbolOutline } from './studio/ide-helpers.ts';
 import { VIEW_W, VIEW_H, K_MIN, K_MAX, WORLD_MIN_X, WORLD_MAX_X, WORLD_MIN_Y, WORLD_MAX_Y, clampCamera } from './studio/camera.ts';
 import { cloneSnapshot, pushHistory, popUndo as popUndoSnap, popRedo as popRedoSnap } from './studio/history.ts';
 import { computeScopeWindow, computeCursorReadout, formatScopeCsv, parseZipStoredEntries, formatGitProjectText } from './studio/studio-wiring.ts';
@@ -203,6 +204,10 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [frOpen, setFrOpen] = useState(false); // Ctrl+H find & replace bar
   const [frFind, setFrFind] = useState('');
   const [frRepl, setFrRepl] = useState('');
+  const [qpOpen, setQpOpen] = useState(false); // Ctrl+P quick-open / Ctrl+Shift+O symbol jump
+  const [qpMode, setQpMode] = useState('file');
+  const [qpQ, setQpQ] = useState('');
+  const [qpIdx, setQpIdx] = useState(0);
   const [helperHiddenState, setHelperHiddenState] = useState(() => { try { return localStorage.getItem('schemarick:helper-hidden') === '1'; } catch (e) { return false; } }); // ✕ dismisses the Helper panel (persisted; reopen from code toolbar)
   const [wiringTipOpen, setWiringTipOpen] = useState(false);
   function setHelperHidden(v) { setHelperHiddenState(v); try { localStorage.setItem('schemarick:helper-hidden', v ? '1' : '0'); } catch (e) {} }
@@ -2561,7 +2566,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       const ae = document.activeElement; const tag = (ae && ae.tagName) || '';
       const typing = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || (ae && ae.isContentEditable);
       if (e.key === 'Escape') {
-        setFileMenuOpen(false); setZoomMenuOpen(false); setCtxMenu(null);
+        setFileMenuOpen(false); setZoomMenuOpen(false); setCtxMenu(null); setShortcutsOpen(false); setDocsDrawerOpen(false);
         if (selRectRef.current) { selRectRef.current = null; hideSelRect(); return; } // cancel drag-select (selection untouched)
         if (S.current.pendingPin || S.current.pendingFree) { cancelWiring(); return; }
       }
@@ -2571,6 +2576,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       }
       if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'g' || e.key === 'G') && rightTab === 'code') { e.preventDefault(); setGotoVal(String(caret.ln)); setGotoOpen(true); return; } // Ctrl+G: go to line (IDE)
       if (typing) return;
+      if (e.key === '?') { e.preventDefault(); setShortcutsOpen((o) => !o); return; } // ? toggles the shortcut cheat-sheet
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'a') { e.preventDefault(); setSelection(S.current.instances.map((i) => i.id)); return; } // select all parts (typing guard above keeps editor Ctrl+A native)
@@ -4096,6 +4102,27 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   ) : null;
 
 
+  /* Quick-open / symbol-jump picker (Ctrl+P / Ctrl+Shift+O) */
+  const qpItems = !qpOpen ? [] : qpMode === 'file'
+    ? quickOpenFiles(Object.keys(projectFiles()), qpQ).map((name) => ({
+        id: 'f:' + name, label: name,
+        hint: name === (S.current.mainFile || 'main.ino') ? 'main' : 'project file',
+        run: () => switchActiveFile(name)
+      }))
+    : extractSymbolOutline(code)
+        .filter((sym) => !qpQ.trim() || sym.name.toLowerCase().includes(qpQ.trim().toLowerCase()))
+        .map((sym) => ({
+          id: 's:' + sym.line + ':' + sym.name, label: sym.name,
+          hint: sym.kind + ' · line ' + sym.line,
+          run: () => gotoTermLine(sym.line)
+        }));
+  function runQuickPick(it) {
+    const pick = it || qpItems[Math.min(qpIdx, Math.max(0, qpItems.length - 1))];
+    if (!pick) return;
+    setQpOpen(false);
+    pick.run();
+  }
+
   const codeBody = (
     <div className="right-pane right-pane-code">
       <div className="code-toolbar code-toolbar-v2">
@@ -4204,6 +4231,30 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           <button type="button" className="btn btn-sm" onClick={() => { setGotoOpen(false); if (taRef.current) taRef.current.focus(); }}>✕</button>
         </form>
       )}
+      {qpOpen && (
+        <div className="sk-quickpick mono">
+          <input className="sk-find-input" type="text" autoFocus spellCheck={false}
+            placeholder={qpMode === 'file' ? 'Quick open file…' : 'Go to symbol…'}
+            aria-label={qpMode === 'file' ? 'Quick open file' : 'Go to symbol'} value={qpQ}
+            onChange={(e) => { setQpQ(e.target.value); setQpIdx(0); }}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') { setQpOpen(false); if (taRef.current) taRef.current.focus(); }
+              else if (e.key === 'ArrowDown') { e.preventDefault(); setQpIdx((i) => Math.min(Math.max(0, qpItems.length - 1), i + 1)); }
+              else if (e.key === 'ArrowUp') { e.preventDefault(); setQpIdx((i) => Math.max(0, i - 1)); }
+              else if (e.key === 'Enter') { e.preventDefault(); runQuickPick(qpItems[qpIdx]); }
+            }} />
+          <div className="sk-qp-list" role="listbox" aria-label="Matches">
+            {qpItems.slice(0, 12).map((it, i) => (
+              <button key={it.id} type="button" role="option" aria-selected={i === qpIdx} className={'sk-qp-item' + (i === qpIdx ? ' on' : '')}
+                onMouseEnter={() => setQpIdx(i)} onClick={() => runQuickPick(it)}>
+                <span className="sk-qp-label">{it.label}</span>
+                <span className="sk-qp-hint">{it.hint}</span>
+              </button>
+            ))}
+            {!qpItems.length && <div className="sk-qp-empty">No matches.</div>}
+          </div>
+        </div>
+      )}
       <div className="sketch-editor sketch-editor-full">
         <div className="sk-nums"><div className="sk-nums-inner" ref={numsInnerRef}>{Array.from({ length: codeLineCount }, (_, i) => { const ln = i + 1; const iss = lintIssues.filter((x) => x.line === ln); const errHere = sketchErr && (+((/^Line (\d+):/.exec(sketchErr) || [])[1]) === ln) ? sketchErr : ''; const tip = [...(errHere ? ['Error: ' + errHere.replace(/^Line \d+:\s*/, '')] : []), ...iss.map((x) => (x.kind === 'error' ? 'Error: ' : 'Warning: ') + x.message), 'Line ' + ln + ' — click to toggle breakpoint'].join('\n'); return <div key={i} className={bps.has(ln) ? 'bkpt' : undefined} title={tip} onClick={() => toggleBreakpoint(ln)}>{ln}</div>; })}</div></div>
         <div className="sk-wrap">
@@ -4270,6 +4321,44 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 commitCode(v.slice(0, le) + '\n' + v.slice(ls, le) + v.slice(le), s, en);
                 return;
               }
+              if (e.altKey && !mod && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { // Alt+Up/Down: move line
+                e.preventDefault();
+                const lineIdx = v.slice(0, s).split('\n').length - 1;
+                const res = moveLine(v, lineIdx, e.key === 'ArrowUp' ? -1 : 1);
+                if (res.text !== v) {
+                  const lineStart = (txt, idx) => { const rows = txt.split('\n'); let off = 0; for (let i = 0; i < idx; i++) off += rows[i].length + 1; return off; };
+                  const oldStart = lineStart(v, lineIdx);
+                  const ns = lineStart(res.text, res.lineIdx) + (s - oldStart);
+                  commitCode(res.text, ns, ns + (en - s));
+                }
+                return;
+              }
+              if (mod && !e.altKey && e.key === '/') { // Ctrl+/: toggle line comment
+                e.preventDefault();
+                const sLn = v.slice(0, s).split('\n').length - 1;
+                const eLn = v.slice(0, en).split('\n').length - 1;
+                const next = toggleLineComment(v, sLn, eLn);
+                if (next !== v) {
+                  const oldRows = v.split('\n'), newRows = next.split('\n');
+                  let before = 0, total = 0;
+                  for (let li = 0; li < oldRows.length; li++) {
+                    const d = (newRows[li] || '').length - oldRows[li].length;
+                    if (li < sLn) before += d; else if (li <= eLn) total += d;
+                  }
+                  const lineD = (newRows[sLn] || '').length - oldRows[sLn].length;
+                  commitCode(next, Math.max(0, s + before + lineD), Math.max(0, en + before + total));
+                }
+                return;
+              }
+              if (mod && e.shiftKey && (e.key === '\\' || e.key === '|')) { // Ctrl+Shift+\: jump to matching bracket
+                e.preventDefault();
+                const m = findMatchingBracket(v, s);
+                if (m >= 0) { t.setSelectionRange(m, m); updCaret(t); }
+                return;
+              }
+              if (mod && !e.altKey && e.shiftKey && e.key.toLowerCase() === 'o') { e.preventDefault(); setQpMode('symbol'); setQpQ(''); setQpIdx(0); setQpOpen(true); return; } // Ctrl+Shift+O: symbol outline
+              if (mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'p') { e.preventDefault(); setQpMode('file'); setQpQ(''); setQpIdx(0); setQpOpen(true); return; } // Ctrl+P: quick open file
+              if (mod && !e.altKey && e.key.toLowerCase() === 'f') { e.preventDefault(); setFrOpen(true); return; } // Ctrl+F: find
               if (mod && !e.altKey && e.key.toLowerCase() === 'h') { e.preventDefault(); setFrOpen(true); return; } // Ctrl+H: find & replace
               if (mod && !e.altKey && e.key.toLowerCase() === 'z') {
                 e.preventDefault();
@@ -4350,6 +4439,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             <button type="button" className="term-status-problems" onClick={() => setTermOpen(true)} title={lintIssues.length ? lintIssues.slice(0, 6).map((i) => (i.kind === 'error' ? 'Error' : 'Warning') + ' (line ' + i.line + '): ' + i.message).join('\n') + (lintIssues.length > 6 ? '\n… +' + (lintIssues.length - 6) + ' more in terminal' : '') : 'No problems — click to open terminal'}>{lintErrN} err · {lintWarnN} warn</button>
             <span className={'term-status-run' + (sketchRunning ? ' on' : '')}>{sketchRunning ? '● running' : '○ stopped'}</span>
           </span>
+          {termOpen && <button type="button" className="term-clear" title="Copy terminal output" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(termLines.map((l) => l.text).join('\n')).then(() => onToast('Terminal output copied.'), () => onToast('Copy failed.')); }}>Copy</button>}
           {termOpen && <button type="button" className="term-clear" title="Clear terminal" onClick={() => setTermLines([])}>Clear</button>}
         </div>
         {termOpen && (

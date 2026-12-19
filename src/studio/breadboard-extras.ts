@@ -180,3 +180,4 @@ export const LED_COLOR_HEX: Record<'red' | 'green' | 'blue' | 'amber' | 'white' 
   ir: '#7f1d1d',
   rgb: '#ec4899'
 };
+

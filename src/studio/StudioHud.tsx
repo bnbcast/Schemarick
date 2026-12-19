@@ -22,6 +22,14 @@ export function StudioShortcutsPopover() {
       <div><span>Wiring checkpoint on wire</span><kbd>2×Click wire</kbd></div>
       <div><span>Cancel wiring</span><kbd>Esc · 2×Click empty · far Click</kbd></div>
       <div><span>Run sketch</span><kbd>⌘⏎ (in editor)</kbd></div>
+      <div><span>Find / Replace</span><kbd>⌘F / ⌘H</kbd></div>
+      <div><span>Move line up / down</span><kbd>Alt+↑ / Alt+↓</kbd></div>
+      <div><span>Toggle line comment</span><kbd>⌘/</kbd></div>
+      <div><span>Jump to matching bracket</span><kbd>⌘⇧\</kbd></div>
+      <div><span>Go to line</span><kbd>⌘G</kbd></div>
+      <div><span>Quick open file</span><kbd>⌘P</kbd></div>
+      <div><span>Go to symbol</span><kbd>⌘⇧O</kbd></div>
+      <div><span>Toggle this cheat-sheet</span><kbd>?</kbd></div>
     </div>
   );
 }

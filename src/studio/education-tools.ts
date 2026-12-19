@@ -151,3 +151,4 @@ export function buildLearnCertificateSvg(learnerName: string, trackTitle: string
     `</svg>`
   );
 }
+

@@ -1,5 +1,7 @@
 /* Extracted dialog modals for Studio: Projects, New File, and Library Source Viewer. */
+import { useRef } from 'react';
 import { codeHTML } from './helpers.ts';
+import { useDialogA11y } from './dialog-a11y.ts';
 
 export interface SavedProjectSummary {
   id: string;
@@ -42,9 +44,11 @@ export function ProjectsModal({
   exportProject, copyProjectCode, deleteProject,
   copyShareCodeCurrent, importShareCode, onExportAllZip, onImportZipFile, onExportGitText
 }: ProjectsModalProps) {
+  const cardRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(cardRef, onClose);
   return (
     <div className="lib-view-overlay" onClick={onClose}>
-      <div className="nf-card proj-card" role="dialog" aria-modal="true" aria-label="Saved projects" onClick={(e: any) => e.stopPropagation()}>
+      <div ref={cardRef} tabIndex={-1} className="nf-card proj-card" role="dialog" aria-modal="true" aria-label="Saved projects" onClick={(e: any) => e.stopPropagation()}>
         <div className="lib-view-head">
           <div>
             <div className="lib-view-title">Projects (this browser)</div>
@@ -134,9 +138,11 @@ export interface NewFileModalProps {
 }
 
 export function NewFileModal({ newFileName, setNewFileName, newFileErr, setNewFileErr, onCreate, onClose }: NewFileModalProps) {
+  const cardRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(cardRef, onClose);
   return (
     <div className="lib-view-overlay" onClick={onClose}>
-      <div className="nf-card" role="dialog" aria-modal="true" aria-label="New project file" onClick={(e: any) => e.stopPropagation()}>
+      <div ref={cardRef} tabIndex={-1} className="nf-card" role="dialog" aria-modal="true" aria-label="New project file" onClick={(e: any) => e.stopPropagation()}>
         <div className="lib-view-head">
           <div>
             <div className="lib-view-title">New project file</div>
@@ -196,9 +202,11 @@ export function LibraryViewModal({
   libView, setLibView, libQuery, setLibQuery, SK,
   projectFiles, mainFile, switchActiveFile, onInsertInclude, onToast
 }: LibraryViewModalProps) {
+  const cardRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(cardRef, () => setLibView(null));
   return (
     <div className="lib-view-overlay" onClick={() => setLibView(null)}>
-      <div className="lib-view-card lib-view-card-vs" role="dialog" aria-modal="true" aria-label={libView.name + ' library source'} onClick={(e: any) => e.stopPropagation()}>
+      <div ref={cardRef} tabIndex={-1} className="lib-view-card lib-view-card-vs" role="dialog" aria-modal="true" aria-label={libView.name + ' library source'} onClick={(e: any) => e.stopPropagation()}>
         <div className="lib-view-head">
           <div>
             <div className="lib-view-title mono">{libView.header}</div>

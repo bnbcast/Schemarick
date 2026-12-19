@@ -125,3 +125,4 @@ export function checkOpAmpClipping(idealVout: number, vPosRail: number, vNegRail
   if (idealVout <= minV) return { clipped: true, actualVout: minV, rail: 'low' };
   return { clipped: false, actualVout: idealVout, rail: 'none' };
 }
+

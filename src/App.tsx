@@ -249,8 +249,7 @@ export default function App() {
     ['#/studio', 'studio', 'Circuit Studio', ''],
     ['#/learn', 'learn', 'Learn', '12'],
     ['#/projects', 'projects', 'Projects', '12'],
-    ['#/tools', 'calc', 'Calculators', '8'],
-    ['#/profile', 'user', 'Profile', '']
+    ['#/tools', 'calc', 'Calculators', '8']
   ];
   const featured: any[] = ['arduino-uno', 'esp32-devkit', 'dht22', 'ne555', 'oled-ssd1306', 'sg90-servo', 'nodemcu-esp8266'].map((s: string) => bySlug.get(s)).filter(Boolean);
   let view: any;
@@ -281,6 +280,9 @@ export default function App() {
           </button>
           <button className="icon-btn" aria-label="Toggle light or dark appearance" title="Appearance" onClick={() => { const t = theme === 'dark' ? 'light' : 'dark'; setTheme(t); toast('Appearance: ' + t); }}>
             <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={15} />
+          </button>
+          <button className={'icon-btn profile-btn' + (route.parts[0] === 'profile' ? ' active' : '')} aria-label="Maker profile" aria-current={route.parts[0] === 'profile' ? 'page' : undefined} title="Maker profile" onClick={() => go('#/profile')}>
+            <Icon name="user" size={15} />
           </button>
           <a className="btn btn-primary btn-sm" href={BASE_NOSLASH + '/studio'} onPointerEnter={loadStudio}><Icon name="play" size={11} /> Studio</a>
         </header>

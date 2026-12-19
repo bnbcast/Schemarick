@@ -123,3 +123,4 @@ export class RtcClockState {
     return new Date(Date.now() + this.offsetMs);
   }
 }
+

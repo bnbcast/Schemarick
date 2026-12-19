@@ -62,6 +62,7 @@ html.theme-switching *,html.theme-switching *::before,html.theme-switching *::af
 kbd{font-family:var(--mono);font-size:11px;background:var(--surface-3);border:1px solid var(--stroke-strong);border-bottom-width:2px;border-radius:5px;padding:1px 5px;color:var(--text-2)}
 .icon-btn{width:32px;height:32px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--text-2);display:grid;place-items:center;font-size:16px}
 .icon-btn:hover{background:var(--surface-2);color:var(--text-1)}
+.icon-btn.active{background:var(--surface-3);color:var(--text-1);border-color:var(--stroke)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--stroke-strong);background:var(--surface-2);color:var(--text-1);border-radius:9px;padding:7px 14px;font-size:13px;font-weight:600;transition:transform .18s var(--ease-out),box-shadow .18s}
 .btn:hover{transform:translateY(-1px);box-shadow:var(--shadow-card)}
 .btn:active{transform:scale(.98)}
