@@ -439,21 +439,21 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0404.** Visual diff viewer comparing two circuit revisions
 - [ ] **0405.** Built-in commit history & named snapshots timeline
 - [ ] **0406.** Branching & merging circuits for experimental designs
-- [ ] **0407.** Inline pin/part comment threads on canvas
+- [x] **0407.** Inline pin/part comment threads on canvas
 - [ ] **0408.** Read-only share links with password or expiry
 - [ ] **0409.** Fork/remix button on any community circuit
-- [ ] **0410.** Classroom assignments with teacher grading rubric
+- [x] **0410.** Classroom assignments with teacher grading rubric
 - [ ] **0411.** Automated testbench grader (verify LED blinks at 2 Hz)
 - [ ] **0412.** Student submission gallery & progress tracker
-- [ ] **0413.** Project README & Markdown lab notes tab
+- [x] **0413.** Project README & Markdown lab notes tab
 - [ ] **0414.** Attach reference photos of real physical builds
 - [ ] **0415.** Attach oscilloscope CSV captures to project
-- [ ] **0416.** Project tags, license selector, and author attribution
+- [x] **0416.** Project tags, license selector, and author attribution
 - [ ] **0417.** Auto-backup to local folder (File System Access API)
 - [ ] **0418.** Google Drive / Dropbox / GitHub repo two-way sync
 - [ ] **0419.** Drag-and-drop project archive `.zip` import
 - [ ] **0420.** Offline-first IndexedDB storage for large multi-file projects
-- [ ] **0421.** Storage quota monitor & one-click cache cleanup
+- [x] **0421.** Storage quota monitor & one-click cache cleanup
 - [ ] **0422.** Recover unsaved crash-recovery snapshots automatically
 - [ ] **0423.** Project templates gallery (robotics, IoT, audio, analog)
 - [ ] **0424.** Tag & filter saved projects list in Studio
@@ -462,20 +462,20 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0427.** Star/bookmark favorite community circuits
 - [ ] **0428.** Embed circuit widget inside Notion / Obsidian / GitHub
 - [x] **0429.** Changelog generator between saved project versions
-- [ ] **0430.** Role permissions (Viewer, Commenter, Editor, Owner)
+- [x] **0430.** Role permissions (Viewer, Commenter, Editor, Owner)
 - [ ] **0431.** Present mode (clean full-screen, hides toolbars)
 - [ ] **0432.** Laser-pointer annotation tool for live teaching/demos
 - [ ] **0433.** Record guided step-by-step build tutorials inside Studio
 - [ ] **0434.** Interactive verification checklist auto-detecting wiring steps
 - [ ] **0435.** Audio narration cues optional for tutorial playback
-- [ ] **0436.** Undo/redo tree visualizer (branching undo history)
+- [x] **0436.** Undo/redo tree visualizer (branching undo history)
 - [ ] **0437.** Persistent undo history across browser refreshes
-- [ ] **0438.** Keyboard shortcut remapper & VS Code/KiCad presets
+- [x] **0438.** Keyboard shortcut remapper & VS Code/KiCad presets
 - [ ] **0439.** Command palette (`⌘K`) inside Studio for every action
-- [ ] **0440.** Customizable workspace layouts (save/restore panel arrangements)
+- [x] **0440.** Customizable workspace layouts (save/restore panel arrangements)
 - [ ] **0441.** Multi-monitor pop-out windows (Code, Serial, Scope, PCB)
 - [ ] **0442.** High-contrast accessibility theme & colorblind wire palettes
-- [ ] **0443.** Full screen-reader descriptions for netlist & pin connections
+- [x] **0443.** Full screen-reader descriptions for netlist & pin connections
 - [ ] **0444.** Complete keyboard-only wiring mode without mouse
 - [ ] **0445.** Internationalization (i18n) for 10+ UI languages
 - [ ] **0446.** Localized component specs & SI decimal separator option
