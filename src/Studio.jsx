@@ -14,6 +14,7 @@ import { isBreadboardSlug, SVG_DEFS, _compNodeCache, getStudioHardware } from '.
 import { ProjectsModal, NewFileModal, LibraryViewModal } from './studio/StudioModals.jsx';
 import { PartTile, SerialPane, PlotPane } from './studio/StudioPanes.jsx';
 import { CameraHud } from './studio/StudioHud.jsx';
+import { StudioToolbar, TutorBanner } from './studio/StudioToolbar.jsx';
 
 const BASE_NOSLASH = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 const L = window.SchemarickLogic;
@@ -4275,89 +4276,74 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       }} />
 
       {/* ---------- Unified Single-Row macOS Studio Toolbar ---------- */}
-      <header className="studio-topbar">
-        <div className="stb-group">
-          <button className={'btn btn-sm' + (partsOpen ? ' btn-active-soft' : '')} aria-pressed={partsOpen} title="Toggle Parts Library" onClick={() => setPartsOpen((o) => !o)}><Icon name="panelLeft" size={14} /> Parts</button>
-          <select id="preset-sel" className="stb-preset" aria-label="Starter circuit" value={st.presetId || D.PRESETS[0].id} onChange={(e) => {
-            const p = D.PRESETS.find((x) => x.id === e.target.value);
-            if (!p) return;
-            pushUndo(); stopSim(); loadPreset(p); tick(false); markLoaded(); onToast(p.title + ' loaded (⌘Z undoes)');
-          }}>
-            {D.PRESETS.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
-          </select>
-          <button className="btn btn-sm btn-ic-only" title="Reset circuit (⌘Z undoes)" aria-label="Reset circuit" onClick={() => {
-            pushUndo(); const p = D.PRESETS.find((x) => x.id === S.current.presetId) || D.PRESETS[0];
-            stopSim(); loadPreset(p); tick(false); onToast('Reset to starter circuit (⌘Z undoes)');
-          }}><Icon name="reset" size={14} /></button>
-        </div>
-
-        <div className="stb-group stb-transport">
-          <button className={'btn btn-sm ' + (runningUi ? 'btn-pause' : 'btn-green')} onClick={() => {
-            if (runningUi) { stopSim(); onToast('Paused at ' + (S.current.simMs / 1000).toFixed(1) + ' s'); }
-            else { startSim(); onToast('Simulation running'); }
-          }}><Icon name={runningUi ? 'pause' : 'play'} size={12} /> {runningUi ? 'Pause' : 'Run'}</button>
-          {bpPausedUi
-            ? <button type="button" className="btn btn-sm btn-green" onClick={resumeBreakpoint} title="Resume from breakpoint"><Icon name="play" size={12} /> Resume</button>
-            : sketchRunning
-              ? <button type="button" className="btn btn-sm btn-danger" onClick={stopSketch} title="Stop sketch"><Icon name="stop" size={12} /> Stop Sketch</button>
-              : <button type="button" className="btn btn-sm btn-green" onClick={compileAndRunSketch} title="Check code, then run sketch"><Icon name="play" size={12} /> Sketch</button>}
-          <button className="btn btn-sm" title="Advance one simulation tick" onClick={() => { tick(true); setBump((b) => b + 1); }}><Icon name="step" size={13} /> Step</button>
-          <button className="btn btn-sm mono" title="Cycle simulation speed (0.5× / 1× / 2×)" aria-label={'Simulation speed ' + simSpeed + '× — activate to cycle 0.5×, 1×, 2×'} onClick={cycleSimSpeed}>{simSpeed}×</button>
-          <span className={'stb-clock' + (runningUi ? ' live' : '')}><span ref={clockRef}>0.0 s</span><span className="clock-short" ref={clockShortRef}> · SHORT</span></span>
-          <button type="button" className="btn btn-sm btn-ic-only" title="Reset timer" aria-label="Reset timer" onClick={() => { S.current.simMs = 0; S.current._sketchT0 = 0; tick(false); onToast('Timer reset to 0.0 s.'); }}><Icon name="reset" size={13} /></button>
-          <div className="stb-sep" aria-hidden="true" />
-          <div className="segmented stb-tools" role="group" aria-label="Canvas tool">
-            <button type="button" className={toolMode === 'select' ? 'active' : ''} aria-pressed={toolMode === 'select'} title="Select & wire (V) — drag empty canvas to pan · Shift+drag to multi-select · wheel pans too" onClick={() => switchTool('select')}><Icon name="pointer" size={13} /> Select</button>
-            <button type="button" className={toolMode === 'pan' ? 'active' : ''} aria-pressed={toolMode === 'pan'} title="Hand / Pan camera (H or Space-drag)" onClick={() => switchTool('pan')}><Icon name="hand" size={13} /> Pan</button>
-            <button type="button" className={toolMode === 'hole' ? 'active' : ''} aria-pressed={toolMode === 'hole'} title="Breadboard hole wiring (B) — click holes to wire jumpers" onClick={() => switchTool(toolMode === 'hole' ? 'select' : 'hole')}><Icon name="holes" size={13} /> Holes</button>
-          </div>
-          <div className="stb-sep" aria-hidden="true" />
-          <button className="btn btn-sm btn-ic-only" disabled={!undoRef.current.length} title="Undo (⌘Z)" aria-label="Undo" onClick={undo}><Icon name="undo" size={14} /></button>
-          <button className="btn btn-sm btn-ic-only" disabled={!redoRef.current.length} title="Redo (⌘⇧Z)" aria-label="Redo" onClick={redo}><Icon name="redo" size={14} /></button>
-        </div>
-
-        <div className="stb-group stb-right">
-          <div className="stb-menu-wrap">
-            <button className="btn btn-sm" aria-expanded={fileMenuOpen} aria-haspopup="menu" onClick={() => setFileMenuOpen((o) => !o)}><Icon name="file" size={13} /> File <Icon name="chevronDown" size={12} /></button>
-            {fileMenuOpen && (
-              <div className="studio-file-menu" role="menu">
-                <button role="menuitem" onClick={() => { setFileMenuOpen(false); clearBlankCanvas(); }}><Icon name="plus" size={13} /> New Blank Circuit</button>
-                <div className="menu-div" />
-                <button role="menuitem" onClick={() => { setFileMenuOpen(false); const payload = serializeCircuit(); download('schemarick-circuit.json', JSON.stringify(payload, null, 2), 'application/json'); onToast('Exported JSON (' + payload.instances.length + ' parts)'); }}><Icon name="download" size={13} /> Export Circuit JSON</button>
-                <button role="menuitem" onClick={() => { setFileMenuOpen(false); if (fileInputRef.current) fileInputRef.current.click(); }}><Icon name="upload" size={13} /> Import Circuit JSON…</button>
-                <button role="menuitem" onClick={() => { setFileMenuOpen(false); exportSvgSnapshot(); }}><Icon name="file" size={13} /> Export SVG Snapshot</button>
-                <button role="menuitem" onClick={() => { setFileMenuOpen(false); copyShareLink(); }}><Icon name="share" size={13} /> Copy Share Link</button>
-                <button role="menuitem" onClick={() => { setFileMenuOpen(false); copyShareCodeCurrent(); }}><Icon name="copy" size={13} /> Copy Share Code</button>
-                <button role="menuitem" onClick={() => { setFileMenuOpen(false); setProjects(loadProjectsIndex()); setProjectsOpen(true); }}><Icon name="file" size={13} /> Projects…</button>
-                <button role="menuitem" onClick={() => {
-                  setFileMenuOpen(false);
-                  const rows = [['Ref', 'Type', 'Value', 'Family'].join(',')];
-                  S.current.instances.forEach((i) => {
-                    const c = bySlug.get(i.slug);
-                    let val = '';
-                    if (i.params.ohms || i.params.totalOhms) val = L.fmtOhms(Math.round(i.params.ohms || i.params.totalOhms)); // pots migrated to totalOhms
-                    else if (i.params.cFarad) val = L.fmtFarad(i.params.cFarad);
-                    rows.push([i.k, c.name, val, c.cat].map(csvCell).join(','));
-                  });
-                  download('bom.csv', rows.join('\n'), 'text/csv');
-                  onToast('BOM CSV downloaded.');
-                }}><Icon name="layers" size={13} /> Export BOM (CSV)</button>
-                <div className="menu-div" />
-                <button role="menuitem" className="danger" onClick={() => {
-                  setFileMenuOpen(false);
-                  if (!S.current.wires.length) { onToast('No wires to clear.'); return; }
-                  pushUndo(); S.current.wires = []; S.current.selWire = null; SIM.invalidateTopology(S.current); S.current.pendingPin = null; S.current.pendingFree = null; S.current.pendingWaypoints = [];
-                  tick(false); setBump((b) => b + 1); onToast('All wires cleared — ⌘Z to undo.');
-                }}><Icon name="trash" size={13} /> Clear All Wires</button>
-                <div className="small muted" style={{ padding: '6px 10px 4px' }}>Circuits autosave locally in your browser.</div>
-              </div>
-            )}
-          </div>
-          <button className={'btn btn-sm' + (rightOpen ? ' btn-active-soft' : '')} aria-pressed={rightOpen} title="Toggle Workbench Panel" onClick={() => setRightOpen((o) => !o)}>
-            <Icon name="panelRight" size={14} /> Workbench
-          </button>
-        </div>
-      </header>
+      <StudioToolbar
+        partsOpen={partsOpen}
+        onToggleParts={() => setPartsOpen((o) => !o)}
+        presetId={st.presetId}
+        presets={D.PRESETS}
+        onSelectPreset={(e) => {
+          const p = D.PRESETS.find((x) => x.id === e.target.value);
+          if (!p) return;
+          pushUndo(); stopSim(); loadPreset(p); tick(false); markLoaded(); onToast(p.title + ' loaded (⌘Z undoes)');
+        }}
+        onResetCircuit={() => {
+          pushUndo(); const p = D.PRESETS.find((x) => x.id === S.current.presetId) || D.PRESETS[0];
+          stopSim(); loadPreset(p); tick(false); onToast('Reset to starter circuit (⌘Z undoes)');
+        }}
+        runningUi={runningUi}
+        simMs={S.current.simMs}
+        onToggleRun={() => {
+          if (runningUi) { stopSim(); onToast('Paused at ' + (S.current.simMs / 1000).toFixed(1) + ' s'); }
+          else { startSim(); onToast('Simulation running'); }
+        }}
+        bpPausedUi={bpPausedUi}
+        sketchRunning={sketchRunning}
+        onResumeBp={resumeBreakpoint}
+        onStopSketch={stopSketch}
+        onRunSketch={compileAndRunSketch}
+        onStep={() => { tick(true); setBump((b) => b + 1); }}
+        simSpeed={simSpeed}
+        onCycleSpeed={cycleSimSpeed}
+        clockRef={clockRef}
+        clockShortRef={clockShortRef}
+        onResetTimer={() => { S.current.simMs = 0; S.current._sketchT0 = 0; tick(false); onToast('Timer reset to 0.0 s.'); }}
+        toolMode={toolMode}
+        switchTool={switchTool}
+        canUndo={!!undoRef.current.length}
+        canRedo={!!redoRef.current.length}
+        onUndo={undo}
+        onRedo={redo}
+        fileMenuOpen={fileMenuOpen}
+        setFileMenuOpen={setFileMenuOpen}
+        onNewBlank={() => { setFileMenuOpen(false); clearBlankCanvas(); }}
+        onExportJson={() => { setFileMenuOpen(false); const payload = serializeCircuit(); download('schemarick-circuit.json', JSON.stringify(payload, null, 2), 'application/json'); onToast('Exported JSON (' + payload.instances.length + ' parts)'); }}
+        onImportJson={() => { setFileMenuOpen(false); if (fileInputRef.current) fileInputRef.current.click(); }}
+        onExportSvg={() => { setFileMenuOpen(false); exportSvgSnapshot(); }}
+        onCopyShareLink={() => { setFileMenuOpen(false); copyShareLink(); }}
+        onCopyShareCode={() => { setFileMenuOpen(false); copyShareCodeCurrent(); }}
+        onOpenProjects={() => { setFileMenuOpen(false); setProjects(loadProjectsIndex()); setProjectsOpen(true); }}
+        onExportBom={() => {
+          setFileMenuOpen(false);
+          const rows = [['Ref', 'Type', 'Value', 'Family'].join(',')];
+          S.current.instances.forEach((i) => {
+            const c = bySlug.get(i.slug);
+            let val = '';
+            if (i.params.ohms || i.params.totalOhms) val = L.fmtOhms(Math.round(i.params.ohms || i.params.totalOhms)); // pots migrated to totalOhms
+            else if (i.params.cFarad) val = L.fmtFarad(i.params.cFarad);
+            rows.push([i.k, c.name, val, c.cat].map(csvCell).join(','));
+          });
+          download('bom.csv', rows.join('\n'), 'text/csv');
+          onToast('BOM CSV downloaded.');
+        }}
+        onClearWires={() => {
+          setFileMenuOpen(false);
+          if (!S.current.wires.length) { onToast('No wires to clear.'); return; }
+          pushUndo(); S.current.wires = []; S.current.selWire = null; SIM.invalidateTopology(S.current); S.current.pendingPin = null; S.current.pendingFree = null; S.current.pendingWaypoints = [];
+          tick(false); setBump((b) => b + 1); onToast('All wires cleared — ⌘Z to undo.');
+        }}
+        rightOpen={rightOpen}
+        onToggleRight={() => setRightOpen((o) => !o)}
+      />
 
       {/* ---------- Guided Tutor Banner (if active) ---------- */}
       {tutor && LEARN && (() => {
@@ -4367,16 +4353,15 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         const curStep = Math.min(tutorStep, steps.length - 1);
         const stepDone = tutorRef.current.done.has(tc.id + ':' + curStep);
         return (
-          <div className="wire-hint" role="status" style={{ background: 'rgba(191,90,242,.13)', color: 'var(--purple)', borderBottomColor: 'rgba(191,90,242,.35)' }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Icon name="learn" size={15} /> <b>{tc.title}</b> — step {curStep + 1}/{steps.length}{stepDone && <Icon name="check" size={13} />}: {steps[curStep]}</span>
-            <span style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
-              <button className="btn btn-sm" disabled={tutorStep === 0} onClick={() => gotoTutorStep(tutorRef.current.step - 1)}><Icon name="arrowLeft" size={13} /> Prev</button>
-              <button className="btn btn-sm btn-green" onClick={() => startSim()}><Icon name="play" size={12} /> Run</button>
-              {tutorStep < steps.length - 1
-                ? <button className="btn btn-sm btn-primary" onClick={() => gotoTutorStep(tutorRef.current.step + 1)}>Next <Icon name="arrowRight" size={13} /></button>
-                : <a className="btn btn-sm btn-primary" href={BASE_NOSLASH + '/quiz?concept=' + tc.id}>Take Quiz</a>}
-            </span>
-          </div>
+          <TutorBanner
+            tc={tc}
+            tutorStep={tutorStep}
+            stepDone={stepDone}
+            quizHref={BASE_NOSLASH + '/quiz?concept=' + tc.id}
+            onPrev={() => gotoTutorStep(tutorRef.current.step - 1)}
+            onRun={() => startSim()}
+            onNext={() => gotoTutorStep(tutorRef.current.step + 1)}
+          />
         );
       })()}
 
