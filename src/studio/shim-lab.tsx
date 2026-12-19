@@ -14,6 +14,10 @@ import { checkThermalWattageExceeded, FuseModel, inductorFlybackVoltage, astable
 import { eulerToRotationMatrix3, estimateLevelShifterRiseNs, checkAtmega328MinimalCircuit, solve2x2NodalSystem, formatMultimeterReading, classifyScopeTriggerState, checkWiringBugPuzzle, GLOSSARY_TERMS, DATASHEET_SECTION_GUIDE, checkCommonGroundConnected } from './electronics-sim-extras.ts';
 import { diffCircuits, formatRevisionChangelog, solveWheatstoneBridge, solenoidInductanceUh, SpacedRepetitionDeck, checkNyquistAliasing, buildTruthTable, ComplementaryImuFilter, stepperMicrostepCurrents, solveZenerRegulator } from './control-logic-tools.ts';
 import { ohmsLawHydraulicAnalogy, verifyKirchhoffVoltageLoop, rcTransientWithTangent, acImpedancePhasor, resistorBandsFromOhms, recommendDecouplingCaps, simplifyKarnaugh2Var, compileFsmToArduino, softwareDebounceCheck, buildLearnCertificateSvg } from './education-tools.ts';
+import { curvedWireBezierPath, snapToBreadboardGrid, curvedWireSagPath, stripedWireSvg, WIRE_THICKNESS_BY_CLASS, wireThicknessForClass, generateBreadboardLayout, detectTrenchStraddle, measureDistanceMmAndMils, alignPoints, distributePoints, RESISTOR_WATTAGE_SCALE } from './wire-tools.ts';
+import { refPrefixForSlug, autoAnnotateInstances, searchComponents, replaceComponentParamValue, ErcWaiverList, annotateWithScheme, renderTitleBlockSvg, VariantManager, classifyPinDirection, checkOutputConflicts, checkVoltageDomainMismatch, checkUndrivenPowerInputs, checkUnconnectedPins } from './schematic-tools.ts';
+import { GLOBAL_VCC_SYMBOL, POWER_RAIL_SYMBOLS, GROUND_SYMBOLS, formatOffPageRef, DE_MORGAN_GATE_EQUIV, renderNoteBoxSvg, createTestPoint, createMountingHole, ManualJunctionRegistry, checkBusWidthMatch } from './schematic-extras.ts';
+import { mirrorPoint, disconnectAllWires, swapComponentVariant, swapIcGatePins, ButtonControlState, RotarySwitchState, DipSwitchBank, PotentiometerKnob, JoystickAxisState, TraceLockRegistry } from './pcb-ui-helpers.ts';
 
 export function ShimLab() {
   const [out, setOut] = useState<Record<string, string>>({});
@@ -382,6 +386,162 @@ export function ShimLab() {
     {
       id: 'cert', label: 'Learn certificate', hint: 'buildLearnCertificateSvg',
       run: () => { const svg = buildLearnCertificateSvg('Ada Maker', 'Electronics Basics'); return svg.slice(0, 46) + '… (' + svg.length + ' chars)'; }
+    },
+    {
+      id: 'wirebez', label: 'Curved jumper path', hint: 'curvedWireBezierPath · curvedWireSagPath',
+      run: () => curvedWireBezierPath({ x: 0, y: 0 }, { x: 60, y: 20 }) + '  |  sag: ' + curvedWireSagPath({ x: 0, y: 0 }, { x: 60, y: 20 }).slice(0, 34) + '…'
+    },
+    {
+      id: 'wiresnap', label: 'Breadboard snap', hint: 'snapToBreadboardGrid',
+      run: () => { const p = snapToBreadboardGrid({ x: 23, y: 47 }); return '(' + p.x + ', ' + p.y + ') on 10px pitch'; }
+    },
+    {
+      id: 'stripewire', label: 'Striped wire SVG', hint: 'stripedWireSvg',
+      run: () => { const s = stripedWireSvg('M 0 0 L 40 0', '#dc2626', '#f8fafc'); return s.length + ' chars · ' + s.slice(0, 42) + '…'; }
+    },
+    {
+      id: 'wireclass', label: 'Wire class widths', hint: 'WIRE_THICKNESS_BY_CLASS · wireThicknessForClass',
+      run: () => (['signal', 'power', 'ground', 'bus', 'hv'] as const).map((c) => c + ' ' + wireThicknessForClass(c)).join(' · ')
+    },
+    {
+      id: 'bblayout', label: 'Breadboard layout', hint: 'generateBreadboardLayout',
+      run: () => { const g = generateBreadboardLayout(30, 5); return g.rows + '×' + (g.colsPerSide * 2) + ' holes · ' + g.totalWidthMm + '×' + g.totalHeightMm + ' mm'; }
+    },
+    {
+      id: 'trench', label: 'Trench straddle', hint: 'detectTrenchStraddle',
+      run: () => { const r = detectTrenchStraddle(['left', 'left', 'right', 'right'], 100, []); return (r.straddles ? 'straddles' : 'misses') + ' · L' + r.leftCount + ' R' + r.rightCount; }
+    },
+    {
+      id: 'ruler', label: 'Ruler distance', hint: 'measureDistanceMmAndMils',
+      run: () => { const d = measureDistanceMmAndMils({ x: 0, y: 0 }, { x: 100, y: 0 }); return d.px + ' px = ' + d.mm + ' mm = ' + d.mils + ' mil'; }
+    },
+    {
+      id: 'align', label: 'Align & distribute', hint: 'alignPoints · distributePoints',
+      run: () => { const a = alignPoints([{ x: 0, y: 5 }, { x: 30, y: 12 }, { x: 60, y: 2 }], 'top'); const d = distributePoints([{ x: 0, y: 0 }, { x: 13, y: 0 }, { x: 60, y: 0 }], 'x'); return 'aligned y: ' + a.map((p) => p.y).join(',') + ' · distributed x: ' + d.map((p) => p.x).join(','); }
+    },
+    {
+      id: 'wattage', label: 'Resistor body scale', hint: 'RESISTOR_WATTAGE_SCALE',
+      run: () => (Object.keys(RESISTOR_WATTAGE_SCALE) as Array<keyof typeof RESISTOR_WATTAGE_SCALE>).map((k) => k + ' ' + RESISTOR_WATTAGE_SCALE[k].bodyLengthMm + 'mm').join(' · ')
+    },
+    {
+      id: 'refprefix', label: 'Reference prefix', hint: 'refPrefixForSlug',
+      run: () => ['resistor', 'led', 'capacitor', 'mosfet', 'arduino-uno'].map((s) => s + '→' + refPrefixForSlug(s)).join(' · ')
+    },
+    {
+      id: 'annotate', label: 'Auto annotate', hint: 'autoAnnotateInstances · annotateWithScheme',
+      run: () => {
+        const insts = [{ id: 'a', slug: 'resistor', k: 'R?', x: 0, y: 10, params: {} }, { id: 'b', slug: 'resistor', k: 'R?', x: 0, y: 0, params: {} }, { id: 'c', slug: 'led', k: 'LED?', x: 5, y: 5, params: {} }] as any;
+        return 'auto: ' + autoAnnotateInstances(insts).map((i) => i.k).join(',') + ' · start@10: ' + annotateWithScheme(insts, { startIndex: 10 }).map((i) => i.k).join(',');
+      }
+    },
+    {
+      id: 'compsearch', label: 'Component search', hint: 'searchComponents · replaceComponentParamValue',
+      run: () => {
+        const insts = [{ id: 'a', slug: 'resistor', k: 'R1', x: 0, y: 0, params: { value: '220' } }, { id: 'b', slug: 'led', k: 'D1', x: 1, y: 1, params: { value: 'red' } }] as any;
+        const rep = replaceComponentParamValue(insts, 'value', '220', '470');
+        return 'hits "220": ' + searchComponents(insts, '220').map((i) => i.k).join(',') + ' · replaced ' + rep.count;
+      }
+    },
+    {
+      id: 'waivers', label: 'ERC waivers', hint: 'ErcWaiverList',
+      run: () => { const w = new ErcWaiverList(); w.add('unconnected pin', 'mechanical only'); return 'waived unconnected: ' + w.isWaived('Unconnected pin U1.4') + ' · other: ' + w.isWaived('Output conflict on VCC'); }
+    },
+    {
+      id: 'titleblock', label: 'Title block SVG', hint: 'renderTitleBlockSvg',
+      run: () => { const s = renderTitleBlockSvg({ title: 'Blink LED', revision: '1.2', sheet: '2 / 3' }, 0, 0); return s.length + ' chars · ' + (s.includes('Blink LED') ? 'title embedded' : '?'); }
+    },
+    {
+      id: 'variants', label: 'Design variants', hint: 'VariantManager',
+      run: () => { const v = new VariantManager(); v.setDnp('lite', 'led1', true); v.setDnp('lite', 'led2', false); return v.listVariants().join(',') + ' · populated: ' + v.populatedIds('lite', ['led1', 'led2', 'mcu']).join(','); }
+    },
+    {
+      id: 'pinclass', label: 'Pin direction', hint: 'classifyPinDirection',
+      run: () => ['VCC', 'TX', 'RX', 'SDA', 'A0', 'OUT', 'NC'].map((p) => p + ':' + classifyPinDirection(p)).join(' · ')
+    },
+    {
+      id: 'ercchecks', label: 'ERC checks', hint: 'checkOutputConflicts · checkVoltageDomainMismatch · checkUndrivenPowerInputs · checkUnconnectedPins',
+      run: () => {
+        const pins = [
+          { instanceId: 'U1', pin: 'OUT', net: 'N1', direction: 'out' as const, voltageV: 5 },
+          { instanceId: 'U2', pin: 'OUT', net: 'N1', direction: 'out' as const, voltageV: 5 },
+          { instanceId: 'S1', pin: 'IN', net: 'N1', direction: 'in' as const, voltageV: 3.3 },
+          { instanceId: 'P1', pin: 'VCC', net: 'VCC', direction: 'pwr_in' as const },
+          { instanceId: 'X1', pin: 'IO', net: '', direction: 'bi' as const }
+        ];
+        return checkOutputConflicts(pins).length + ' out-conflict · ' + checkVoltageDomainMismatch(pins).length + ' voltage · ' + checkUndrivenPowerInputs(pins).length + ' undriven-pwr · ' + checkUnconnectedPins(pins).length + ' unconnected';
+      }
+    },
+    {
+      id: 'powersym', label: 'Power symbols', hint: 'GLOBAL_VCC_SYMBOL · POWER_RAIL_SYMBOLS · GROUND_SYMBOLS',
+      run: () => GLOBAL_VCC_SYMBOL.label + ' ' + GLOBAL_VCC_SYMBOL.voltageV + 'V · rails ' + POWER_RAIL_SYMBOLS.map((s) => s.label).join(',') + ' · grounds ' + GROUND_SYMBOLS.map((s) => s.label).join(',')
+    },
+    {
+      id: 'offpage', label: 'Off-page ref', hint: 'formatOffPageRef',
+      run: () => formatOffPageRef('SDA', 'Sensor Sheet', 3)
+    },
+    {
+      id: 'demorgan', label: 'De Morgan gates', hint: 'DE_MORGAN_GATE_EQUIV',
+      run: () => Object.entries(DE_MORGAN_GATE_EQUIV).map(([k, v]) => k + '=' + v).join(' · ')
+    },
+    {
+      id: 'notebox', label: 'Note box SVG', hint: 'renderNoteBoxSvg',
+      run: () => renderNoteBoxSvg('Pull-up 10k required', 20, 30)
+    },
+    {
+      id: 'testpoint', label: 'Test point', hint: 'createTestPoint',
+      run: () => { const tp = createTestPoint('TP1', ' SDA '); return tp.id + ' on ' + tp.net + ' · label ' + tp.label; }
+    },
+    {
+      id: 'mounting', label: 'Mounting hole', hint: 'createMountingHole',
+      run: () => { const h = createMountingHole('M3', 10, 20); return h.size + ': drill ' + h.drillMm + ' mm · pad ' + h.padMm + ' mm @(' + h.xMm + ',' + h.yMm + ')'; }
+    },
+    {
+      id: 'junctions', label: 'Manual junctions', hint: 'ManualJunctionRegistry',
+      run: () => { const j = new ManualJunctionRegistry(); j.add(10, 20); j.add(30, 40); j.remove(10, 20); return 'has(30,40): ' + j.has(30, 40) + ' · dots: ' + JSON.stringify(j.list()); }
+    },
+    {
+      id: 'buswidth', label: 'Bus width match', hint: 'checkBusWidthMatch',
+      run: () => { const a = checkBusWidthMatch('D[0..7]', 'D[0..7]'); const b = checkBusWidthMatch('D[0..7]', 'D[0..3]'); return '8 vs 8: ' + a.ok + ' · 8 vs 4: ' + b.ok + ' (' + b.widthA + '/' + b.widthB + ')'; }
+    },
+    {
+      id: 'mirror', label: 'Mirror point', hint: 'mirrorPoint',
+      run: () => { const p = mirrorPoint({ x: 3, y: 5 }, 'h', 10); return '(3,5) mirrored around x=10 → (' + p.x + ', ' + p.y + ')'; }
+    },
+    {
+      id: 'disconnect', label: 'Disconnect wires', hint: 'disconnectAllWires',
+      run: () => { const r = disconnectAllWires([{ from: 'U1.A', to: 'R1.1' }, { from: 'U1.B', to: 'R2.1' }, { from: 'R2.1', to: 'D1.A' }], 'U1'); return r.remaining.length + ' left · ' + r.removedCount + ' removed'; }
+    },
+    {
+      id: 'swapvariant', label: 'Swap variant', hint: 'swapComponentVariant',
+      run: () => swapComponentVariant([{ id: 'a', slug: 'res-220', params: { value: 220 } }, { id: 'b', slug: 'led-red' }], 'a', 'res-470', { value: 470 }).map((i) => i.id + ':' + i.slug).join(' · ')
+    },
+    {
+      id: 'swapgate', label: 'Swap IC gates', hint: 'swapIcGatePins',
+      run: () => { const m = swapIcGatePins({ '1': 'A', '2': 'B', '3': 'C', '7': 'D' }, ['1', '2'], ['3', '7']); return Object.entries(m).map(([k, v]) => k + '=' + v).join(' '); }
+    },
+    {
+      id: 'btnstate', label: 'Button state', hint: 'ButtonControlState',
+      run: () => { const m = new ButtonControlState('momentary'); const l = new ButtonControlState('latching'); m.press(); m.release(); const l1 = l.press(); const l2 = l.press(); return 'momentary after release ' + m.closed + ' · latching toggles ' + l1 + '/' + l2; }
+    },
+    {
+      id: 'rotary', label: 'Rotary switch', hint: 'RotarySwitchState',
+      run: () => { const r = new RotarySwitchState(4); r.select(2); const a = r.position; r.select(9); return 'select 2 → ' + a + ' · clamp 9 → ' + r.position; }
+    },
+    {
+      id: 'dip', label: 'DIP bank', hint: 'DipSwitchBank',
+      run: () => { const d = new DipSwitchBank(4); d.toggle(0); d.toggle(2); return 'mask 0b' + d.readMask().toString(2).padStart(4, '0'); }
+    },
+    {
+      id: 'pot', label: 'Potentiometer', hint: 'PotentiometerKnob',
+      run: () => { const p = new PotentiometerKnob(10000); p.setNorm(0.25); return '25% → ' + p.getAngleDeg() + '° · wiper ' + p.getWiperOhms() + ' Ω'; }
+    },
+    {
+      id: 'joy', label: 'Joystick', hint: 'JoystickAxisState',
+      run: () => { const j = new JoystickAxisState(); j.set(1.4, -0.5); const a = j.x + ',' + j.y; j.center(); return 'clamped ' + a + ' · centered ' + j.x + ',' + j.y; }
+    },
+    {
+      id: 'tracelock', label: 'Trace locks', hint: 'TraceLockRegistry',
+      run: () => { const t = new TraceLockRegistry(); t.lock('t1'); t.lock('t2'); t.unlock('t1'); return 'locked: ' + t.list().join(',') + ' · t2 locked ' + t.isLocked('t2'); }
     }
   ];
 
