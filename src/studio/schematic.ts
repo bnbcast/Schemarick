@@ -46,7 +46,10 @@ export interface GerberBundle {
   bottom: string;
   topMask: string;
   bottomMask: string;
+  topPaste: string;
+  bottomPaste: string;
   silk: string;
+  bottomSilk: string;
   outline: string;
   drill: string;
   drillCount: number;
@@ -840,6 +843,30 @@ export function exportGerber(
   gts.push('M02*', '');
   gbs.push('M02*', '');
 
+  const pasteHeader = (title: string) => ['%FSLAX44Y44*%', '%MOMM*%', `G04 Schemarick ${title}*`, '%ADD10C,1.3500*%', '%ADD11R,1.3500X1.3500*%', 'G01*'];
+  const gtp = pasteHeader('RS-274X Top Solder Paste (GTP)');
+  const gbp = pasteHeader('RS-274X Bottom Solder Paste (GBP)');
+  for (const p of padList) {
+    const ap = p.pin1 ? 'D11*' : 'D10*';
+    const flash = `X${toGerberCoord(p.x)}Y${toGerberCoord(p.y)}D03*`;
+    gtp.push(ap, flash);
+    gbp.push(ap, flash);
+  }
+  gtp.push('M02*', '');
+  gbp.push('M02*', '');
+
+  const gbo = ['%FSLAX44Y44*%', '%MOMM*%', 'G04 Schemarick Bottom Silkscreen (GBO)*', '%ADD12C,0.1800*%', 'G01*', 'D12*'];
+  for (const f of fpBoxes) {
+    gbo.push(
+      `X${toGerberCoord(f.x)}Y${toGerberCoord(f.y)}D02*`,
+      `X${toGerberCoord(f.x + f.w)}Y${toGerberCoord(f.y)}D01*`,
+      `X${toGerberCoord(f.x + f.w)}Y${toGerberCoord(f.y + f.h)}D01*`,
+      `X${toGerberCoord(f.x)}Y${toGerberCoord(f.y + f.h)}D01*`,
+      `X${toGerberCoord(f.x)}Y${toGerberCoord(f.y)}D01*`
+    );
+  }
+  gbo.push('M02*', '');
+
   const drl = ['M48', 'METRIC,TZ', `; Total holes: ${padList.length}`, 'T1C0.800', '%', 'G90', 'G05', 'T1'];
   for (const p of padList) {
     drl.push(`X${(p.x * MM_PER_PX).toFixed(3)}Y${(p.y * MM_PER_PX).toFixed(3)}`);
@@ -851,7 +878,10 @@ export function exportGerber(
     bottom: gbl.join('\n'),
     topMask: gts.join('\n'),
     bottomMask: gbs.join('\n'),
+    topPaste: gtp.join('\n'),
+    bottomPaste: gbp.join('\n'),
     silk: gto.join('\n'),
+    bottomSilk: gbo.join('\n'),
     outline: gko.join('\n'),
     drill: drl.join('\n'),
     drillCount: padList.length

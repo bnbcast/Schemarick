@@ -171,9 +171,9 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0151.** Single-click Gerber RS-274X/X2 `.zip` bundle download
 - [x] **0152.** Top Solder Mask Gerber layer (`.gts`)
 - [x] **0153.** Bottom Solder Mask Gerber layer (`.gbs`)
-- [ ] **0154.** Top Solder Paste Stencil Gerber layer (`.gtp`)
-- [ ] **0155.** Bottom Solder Paste Stencil Gerber layer (`.gbp`)
-- [ ] **0156.** Bottom Silkscreen Gerber layer (`.gbo`)
+- [x] **0154.** Top Solder Paste Stencil Gerber layer (`.gtp`)
+- [x] **0155.** Bottom Solder Paste Stencil Gerber layer (`.gbp`)
+- [x] **0156.** Bottom Silkscreen Gerber layer (`.gbo`)
 - [ ] **0157.** Separate Plated (PTH) and Non-Plated (NPTH) drill files
 - [ ] **0158.** Drill legend map drawing PDF/SVG export
 - [x] **0159.** Excellon drill tool table summary
