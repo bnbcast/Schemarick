@@ -414,6 +414,10 @@ export interface Sketch2DContext {
   textWidth: (str: string) => number;
   getPixel: (x: number, y: number) => Uint8ClampedArray;
   setPixel: (x: number, y: number, cssColor: string) => void;
+  pixels: Uint8ClampedArray;
+  loadPixels: () => Uint8ClampedArray;
+  updatePixels: () => void;
+  filter: (kind: 'GRAY' | 'INVERT' | 'THRESHOLD', threshold?: number) => void;
 }
 
 export interface Sketch2DHandle {
@@ -429,6 +433,7 @@ export function createSketch2D(
   hooks: {
     setup?: (p: Sketch2DContext) => void;
     draw?: (p: Sketch2DContext) => void;
+    windowResized?: (p: Sketch2DContext) => void;
   }
 ): Sketch2DHandle {
   const ctx = canvas.getContext('2d');
@@ -439,6 +444,7 @@ export function createSketch2D(
   let disposed = false;
   let shapeVerts: Array<[number, number]> = [];
   let fontSizePx = 14;
+  let pixelImg: ImageData | null = null;
 
   const p: Sketch2DContext = {
     ctx,
@@ -575,6 +581,33 @@ export function createSketch2D(
     setPixel: (x: number, y: number, cssColor: string) => {
       ctx.fillStyle = cssColor;
       ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
+    },
+    pixels: new Uint8ClampedArray(0),
+    loadPixels: () => {
+      pixelImg = ctx.getImageData(0, 0, Math.max(1, p.width), Math.max(1, p.height));
+      p.pixels = pixelImg.data;
+      return pixelImg.data;
+    },
+    updatePixels: () => {
+      if (pixelImg) ctx.putImageData(pixelImg, 0, 0);
+    },
+    filter: (kind: 'GRAY' | 'INVERT' | 'THRESHOLD', threshold = 0.5) => {
+      const data = p.loadPixels();
+      const th = constrain(threshold, 0, 1) * 255;
+      for (let i = 0; i < data.length; i += 4) {
+        if (kind === 'INVERT') {
+          data[i] = 255 - data[i];
+          data[i + 1] = 255 - data[i + 1];
+          data[i + 2] = 255 - data[i + 2];
+        } else {
+          const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+          const v = kind === 'THRESHOLD' ? (lum >= th ? 255 : 0) : Math.round(lum);
+          data[i] = v;
+          data[i + 1] = v;
+          data[i + 2] = v;
+        }
+      }
+      p.updatePixels();
     }
   };
 
@@ -585,10 +618,12 @@ export function createSketch2D(
   };
   const onDown = () => { p.mousePressed = true; };
   const onUp = () => { p.mousePressed = false; };
+  const onResize = () => { if (!disposed && hooks.windowResized) hooks.windowResized(p); };
 
   canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerdown', onDown);
   window.addEventListener('pointerup', onUp);
+  window.addEventListener('resize', onResize);
 
   const tick = () => {
     if (disposed) return;
@@ -619,6 +654,7 @@ export function createSketch2D(
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerdown', onDown);
       window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('resize', onResize);
     }
   };
 }

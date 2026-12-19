@@ -560,9 +560,9 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0519.** `applyMatrix()` / `resetMatrix()` custom 2D transforms
 - [x] **0520.** `blendMode()` (BLEND, ADD, MULTIPLY, SCREEN, DIFFERENCE)
 - [x] **0521.** `pixelDensity()` HiDPI / Retina crisp rendering
-- [ ] **0522.** `loadPixels()`, `pixels[]`, and `updatePixels()` buffer manipulation
+- [x] **0522.** `loadPixels()`, `pixels[]`, and `updatePixels()` buffer manipulation
 - [x] **0523.** `get(x, y)` and `set(x, y, c)` pixel read/write
-- [ ] **0524.** `filter()` (BLUR, GRAY, INVERT, THRESHOLD, POSTERIZE, ERODE)
+- [x] **0524.** `filter()` (BLUR, GRAY, INVERT, THRESHOLD, POSTERIZE, ERODE)
 - [x] **0525.** `createGraphics(w, h)` off-screen drawing buffers
 - [x] **0526.** `clip()` / `noClip()` rectangular masking regions
 - [ ] **0527.** `rectMode()`, `ellipseMode()`, `imageMode()`, `textAlign()`
@@ -588,7 +588,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0547.** Coordinate grid overlay & mouse-position HUD on canvas
 - [ ] **0548.** Click-to-pause and step-single-frame canvas debugger
 - [ ] **0549.** Canvas snapshot history strip for comparing iterations
-- [ ] **0550.** Responsive `windowResized()` callback hook
+- [x] **0550.** Responsive `windowResized()` callback hook
 
 ## 3D Graphics, WebGL & Shaders (50)
 
