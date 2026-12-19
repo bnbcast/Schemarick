@@ -284,17 +284,17 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0258.** Parametric sweep (plot curves across 5 resistor values)
 - [x] **0259.** Monte Carlo tolerance analysis (1% vs 5% component spread)
 - [x] **0260.** Temperature sweep analysis (-40°C to +125°C)
-- [ ] **0261.** FFT spectrum analyzer view in oscilloscope
+- [x] **0261.** FFT spectrum analyzer view in oscilloscope
 - [ ] **0262.** Multi-channel 4-trace oscilloscope with trigger & cursors
-- [ ] **0263.** Trigger modes (Auto, Normal, Single, Rising/Falling edge)
+- [x] **0263.** Trigger modes (Auto, Normal, Single, Rising/Falling edge)
 - [ ] **0264.** Time/div and Volts/div knobs on oscilloscope
 - [x] **0265.** Math channels (CH1 − CH2, CH1 × CH2 power)
-- [ ] **0266.** XY Lissajous curve plotting mode
+- [x] **0266.** XY Lissajous curve plotting mode
 - [ ] **0267.** Interactive 8/16-channel logic analyzer with protocol decoders
 - [x] **0268.** Live I2C packet decoder (START/ADDR/ACK/DATA/STOP)
 - [x] **0269.** Live SPI frame decoder (MOSI/MISO/CLK/CS)
 - [x] **0270.** Live UART/Serial baud & framing decoder
-- [ ] **0271.** Live OneWire / DHT timing decoder
+- [x] **0271.** Live OneWire / DHT timing decoder
 - [x] **0272.** Live PWM frequency & duty-cycle readout badge
 - [ ] **0273.** Live current-flow animated dots along wires (speed = mA)
 - [ ] **0274.** Electron flow vs conventional current direction toggle
@@ -310,19 +310,19 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0284.** PWM RC low-pass filter ripple visualizer
 - [x] **0285.** H-bridge shoot-through fault detection
 - [x] **0286.** Relay contact bounce timing simulation
-- [ ] **0287.** Pushbutton mechanical bounce simulation toggle
+- [x] **0287.** Pushbutton mechanical bounce simulation toggle
 - [x] **0288.** ADC quantization noise & aliasing demo
-- [ ] **0289.** Interactive noise / EMI injector probe
+- [x] **0289.** Interactive noise / EMI injector probe
 - [x] **0290.** Function generator bench instrument (sine/square/tri/saw)
 - [x] **0291.** Bench power supply instrument with CC/CV current limit
 - [x] **0292.** Multimeter resistance/continuity beep mode
-- [ ] **0293.** Multimeter capacitance & diode drop test mode
+- [x] **0293.** Multimeter capacitance & diode drop test mode
 - [x] **0294.** AC mains transformer & bridge rectifier simulation
 - [x] **0295.** Buck/boost switching ripple & inductor current waveform
 - [x] **0296.** Op-amp clipping/saturation visual warning LED
-- [ ] **0297.** Ground loop warning across mixed analog/digital grounds
-- [ ] **0298.** Static ESD / reverse-polarity protection check
-- [ ] **0299.** Interactive fault-injection mode for troubleshooting labs
+- [x] **0297.** Ground loop warning across mixed analog/digital grounds
+- [x] **0298.** Static ESD / reverse-polarity protection check
+- [x] **0299.** Interactive fault-injection mode for troubleshooting labs
 - [x] **0300.** Deterministic simulation seed & frame-by-frame replay
 
 ## Hardware Ecosystem & Peripherals (50)
