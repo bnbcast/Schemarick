@@ -241,27 +241,27 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0218.** Generic JST / Molex / Dupont connector generator
 - [x] **0219.** Generic screw terminal block generator
 - [ ] **0220.** Generic tactile switch & relay footprint generator
-- [ ] **0221.** Personal "My Parts" persistent library in browser
+- [x] **0221.** Personal "My Parts" persistent library in browser
 - [ ] **0222.** Cloud/GitHub Gist synced custom part libraries
 - [ ] **0223.** One-click `.fzpz` import directly into My Parts
 - [ ] **0224.** Drag-and-drop part bin organization folders
-- [ ] **0225.** Favorites / pinned parts shelf in Studio
-- [ ] **0226.** Recently used parts history strip
+- [x] **0225.** Favorites / pinned parts shelf in Studio
+- [x] **0226.** Recently used parts history strip
 - [ ] **0227.** Part version history & update notifications
-- [ ] **0228.** Duplicate & fork any built-in catalog part to customize
+- [x] **0228.** Duplicate & fork any built-in catalog part to customize
 - [ ] **0229.** Parametric SMD resistor/cap footprint wizard (IPC-7351)
 - [ ] **0230.** Parametric QFN/LQFP/BGA footprint wizard
 - [x] **0231.** Courtyard outline auto-generator around footprints
 - [ ] **0232.** 3D package model association per footprint
 - [ ] **0233.** Part rating fields (max V, max I, max W, operating temp)
 - [ ] **0234.** Thermal resistance (θJA / θJC) specs for power parts
-- [ ] **0235.** Component lifecycle badge (Active, NRND, Obsolete)
+- [x] **0235.** Component lifecycle badge (Active, NRND, Obsolete)
 - [ ] **0236.** Alternative/equivalent drop-in part suggestions
-- [ ] **0237.** Bulk CSV import for custom inventory parts
-- [ ] **0238.** Local inventory quantity tracker ("I own 12 of these")
-- [ ] **0239.** Filter Explore catalog by "Parts I own"
-- [ ] **0240.** Side-by-side part comparison table (2–4 parts)
-- [ ] **0241.** Pinout compatibility checker between two MCU boards
+- [x] **0237.** Bulk CSV import for custom inventory parts
+- [x] **0238.** Local inventory quantity tracker ("I own 12 of these")
+- [x] **0239.** Filter Explore catalog by "Parts I own"
+- [x] **0240.** Side-by-side part comparison table (2–4 parts)
+- [x] **0241.** Pinout compatibility checker between two MCU boards
 - [ ] **0242.** Footprint size visual comparison overlay
 - [ ] **0243.** Community part gallery with ratings & verification badges
 - [ ] **0244.** Broken-datasheet one-click report button
