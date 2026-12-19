@@ -24,6 +24,7 @@ import { VIEW_W, VIEW_H, K_MIN, K_MAX, WORLD_MIN_X, WORLD_MAX_X, WORLD_MIN_Y, WO
 import { cloneSnapshot, pushHistory, popUndo as popUndoSnap, popRedo as popRedoSnap } from './studio/history.ts';
 import { computeScopeWindow, computeCursorReadout, formatScopeCsv, parseZipStoredEntries, formatGitProjectText } from './studio/studio-wiring.ts';
 import { attachScopeCapture } from './studio/profile-store.ts';
+import { ARDUINO_WIRE_COLORS, IEC_60446_COLORS, DIN_47100_COLORS } from './studio/wire-presets.ts';
 import { evaluateWatches, inspectMemoryArray, evaluateBreakpointCondition, formatLogpoint, HitCountTracker, TimeTravelBuffer, detectCircularIncludes, findMissingVolatileInIsr, detectPinConflicts, BOARD_PROFILES } from './studio/debugger-core.ts';
 import { buildZip, downloadBytes } from './studio/zip.ts';
 import SchemPcbView from './studio/SchemPcbView.tsx';
@@ -221,6 +222,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [qpQ, setQpQ] = useState('');
   const [qpIdx, setQpIdx] = useState(0);
   const [editorTheme, setEditorTheme] = useState(() => { try { return localStorage.getItem('schemarick:editor-theme') || ''; } catch (e) { return ''; } });
+  const [wirePalette, setWirePalette] = useState('default'); // wire color standard shown in the inspector swatch row
   function setEditorThemePersist(v) { setEditorTheme(v); try { localStorage.setItem('schemarick:editor-theme', v); } catch (e) {} }
   const [helperHiddenState, setHelperHiddenState] = useState(() => { try { return localStorage.getItem('schemarick:helper-hidden') === '1'; } catch (e) { return false; } }); // ✕ dismisses the Helper panel (persisted; reopen from code toolbar)
   const [wiringTipOpen, setWiringTipOpen] = useState(false);
@@ -3986,13 +3988,27 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             <div><b>{st.nets ? st.nets.list.length : 0}</b><span>Nets</span></div>
           </div>
           <div className="wire-swatch-label" style={{ marginTop: 10 }}>New wire color</div>
+          <select className="txt-in" style={{ width: '100%', height: 26, fontSize: 11.5, marginBottom: 6 }} aria-label="Wire color standard" title="Load a standard wire color convention"
+            value={wirePalette} onChange={(e) => setWirePalette(e.target.value)}>
+            <option value="default">Studio defaults</option>
+            <option value="arduino">Arduino convention</option>
+            <option value="iec">IEC 60446 (AC mains)</option>
+            <option value="din">DIN 47100 (multicore)</option>
+          </select>
           <div className="wire-swatches" role="group" aria-label="Default wire color">
-            {WIRE_SWATCHES.map((sw) => (
-              <button key={sw.id} type="button" title={sw.label} aria-label={sw.label}
-                className={'wire-swatch' + (activeWireColor.toLowerCase() === sw.id.toLowerCase() ? ' on' : '')}
-                style={{ background: sw.id }}
-                onClick={() => pickActiveWireColor(sw.id)} />
-            ))}
+            {wirePalette === 'default'
+              ? WIRE_SWATCHES.map((sw) => (
+                  <button key={sw.id} type="button" title={sw.label} aria-label={sw.label}
+                    className={'wire-swatch' + (activeWireColor.toLowerCase() === sw.id.toLowerCase() ? ' on' : '')}
+                    style={{ background: sw.id }}
+                    onClick={() => pickActiveWireColor(sw.id)} />
+                ))
+              : (wirePalette === 'arduino' ? ARDUINO_WIRE_COLORS : wirePalette === 'iec' ? IEC_60446_COLORS : DIN_47100_COLORS).map((p) => (
+                  <button key={p.name} type="button" title={p.name + ' · ' + p.role} aria-label={p.name}
+                    className={'wire-swatch' + (activeWireColor.toLowerCase() === p.hex.toLowerCase() ? ' on' : '')}
+                    style={{ background: p.hex }}
+                    onClick={() => pickActiveWireColor(p.hex)} />
+                ))}
             <label className="wire-swatch wire-swatch-custom" title="Pick any custom wire color" style={{ background: activeWireColor }}>
               <input type="color" aria-label="Custom wire color" value={activeWireColor} onChange={(e) => pickActiveWireColor(e.target.value)} />
             </label>
