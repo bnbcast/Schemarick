@@ -75,9 +75,9 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0061.** Bus entry angled tap symbols
 - [ ] **0062.** No-Connect (X) flag on intentionally unused pins
 - [ ] **0063.** Power Flag (PWR_FLAG) marker for ERC verification
-- [ ] **0064.** Automatic reference designator annotation (R1, R2, U1)
+- [x] **0064.** Automatic reference designator annotation (R1, R2, U1)
 - [ ] **0065.** Custom annotation numbering schemes (by sheet/position)
-- [ ] **0066.** Reset & re-annotate schematic tool
+- [x] **0066.** Reset & re-annotate schematic tool
 - [ ] **0067.** Unit-per-symbol split for multi-unit ICs (op-amps, logic)
 - [ ] **0068.** Alternate De Morgan symbol style for logic gates
 - [ ] **0069.** IEEE/ANSI vs IEC rectangular symbol standard toggle
@@ -97,8 +97,8 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0083.** Manual junction dot placement/override
 - [ ] **0084.** Schematic wire bridge/hop arc option for crossings
 - [ ] **0085.** Cross-probe click highlights component in Board & PCB
-- [ ] **0086.** Search/find component by refdes, value, or footprint
-- [ ] **0087.** Find-and-replace component values across sheet
+- [x] **0086.** Search/find component by refdes, value, or footprint
+- [x] **0087.** Find-and-replace component values across sheet
 - [ ] **0088.** Bulk edit properties table (Spreadsheet view)
 - [ ] **0089.** Design variant manager (populated vs DNP parts)
 - [ ] **0090.** DNP (Do Not Populate) diagonal X overlay on parts
@@ -110,7 +110,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0096.** ERC check: duplicate reference designators
 - [ ] **0097.** ERC check: unconnected pin missing No-Connect flag
 - [ ] **0098.** ERC check: mismatched bus width / missing bus entry
-- [ ] **0099.** ERC waiver/ignore list per project with comments
+- [x] **0099.** ERC waiver/ignore list per project with comments
 - [ ] **0100.** Schematic PDF export with clickable net/refdes index
 
 ## PCB Layout & Physical Footprints (50)
