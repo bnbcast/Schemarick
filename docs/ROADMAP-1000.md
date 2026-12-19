@@ -633,11 +633,11 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0589.** Point-cloud renderer for LiDAR / depth sensor streams
 - [ ] **0590.** GPU performance timer & draw-call counter HUD
 - [ ] **0591.** Smooth MSAA anti-aliasing toggle
-- [ ] **0592.** Tone-mapping presets (ACES, Reinhard, Linear)
-- [ ] **0593.** Export GLSL shader directly to Shadertoy-compatible format
+- [x] **0592.** Tone-mapping presets (ACES, Reinhard, Linear)
+- [x] **0593.** Export GLSL shader directly to Shadertoy-compatible format
 - [ ] **0594.** Inline GLSL syntax highlighting & autocomplete
 - [ ] **0595.** 3D vector field arrow visualizer
-- [ ] **0596.** Quaternion rotation helper class avoiding gimbal lock
+- [x] **0596.** Quaternion rotation helper class avoiding gimbal lock
 - [ ] **0597.** Bezier surface patch 3D mesh generator
 - [ ] **0598.** Volumetric cloud / noise slice visualizer
 - [ ] **0599.** WebGL context-lost graceful recovery card

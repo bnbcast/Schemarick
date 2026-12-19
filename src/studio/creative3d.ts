@@ -403,3 +403,84 @@ export class MeshBuilder3D {
     };
   }
 }
+
+/** Unit quaternion class for gimbal-lock-free 3D rotations. */
+export class Quat {
+  x: number; y: number; z: number; w: number;
+
+  constructor(x = 0, y = 0, z = 0, w = 1) {
+    this.x = x; this.y = y; this.z = z; this.w = w;
+  }
+
+  static fromAxisAngle(axis: Vec3, rad: number): Quat {
+    const n = norm3(axis);
+    const half = rad / 2;
+    const s = Math.sin(half);
+    return new Quat(n[0] * s, n[1] * s, n[2] * s, Math.cos(half));
+  }
+
+  static fromEuler(pitch: number, yaw: number, roll: number): Quat {
+    const cp = Math.cos(pitch / 2), sp = Math.sin(pitch / 2);
+    const cy = Math.cos(yaw / 2), sy = Math.sin(yaw / 2);
+    const cr = Math.cos(roll / 2), sr = Math.sin(roll / 2);
+    return new Quat(
+      sr * cp * cy - cr * sp * sy,
+      cr * sp * cy + sr * cp * sy,
+      cr * cp * sy - sr * sp * cy,
+      cr * cp * cy + sr * sp * sy
+    );
+  }
+
+  normalize(): this {
+    const l = Math.hypot(this.x, this.y, this.z, this.w) || 1;
+    this.x /= l; this.y /= l; this.z /= l; this.w /= l;
+    return this;
+  }
+
+  multiply(q: Quat): Quat {
+    return new Quat(
+      this.w * q.x + this.x * q.w + this.y * q.z - this.z * q.y,
+      this.w * q.y - this.x * q.z + this.y * q.w + this.z * q.x,
+      this.w * q.z + this.x * q.y - this.y * q.x + this.z * q.w,
+      this.w * q.w - this.x * q.x - this.y * q.y - this.z * q.z
+    );
+  }
+
+  toMat4(): Mat4 {
+    const { x, y, z, w } = this;
+    const xx = x * x, yy = y * y, zz = z * z;
+    const xy = x * y, xz = x * z, yz = y * z;
+    const wx = w * x, wy = w * y, wz = w * z;
+    return new Float32Array([
+      1 - 2 * (yy + zz), 2 * (xy + wz),     2 * (xz - wy),     0,
+      2 * (xy - wz),     1 - 2 * (xx + zz), 2 * (yz + wx),     0,
+      2 * (xz + wy),     2 * (yz - wx),     1 - 2 * (xx + yy), 0,
+      0,                 0,                 0,                 1
+    ]);
+  }
+}
+
+export type ToneMapMode = 'linear' | 'reinhard' | 'aces';
+
+/** Apply scalar HDR tone-mapping (`linear`, `reinhard`, or ACES Filmic). */
+export function toneMap(x: number, mode: ToneMapMode = 'aces'): number {
+  const v = Math.max(0, x);
+  if (mode === 'linear') return Math.min(1, v);
+  if (mode === 'reinhard') return v / (1 + v);
+  const a = 2.51, b = 0.03, c = 2.43, d = 0.59, e = 0.14;
+  return Math.max(0, Math.min(1, (v * (a * v + b)) / (v * (c * v + d) + e)));
+}
+
+/** Wrap a Schemarick fragment shader body using `time`/`resolution`/`mouse` into Shadertoy format. */
+export function exportToShadertoy(fragBody: string): string {
+  return [
+    '// Exported from Schemarick Studio -> Shadertoy compatible',
+    'void mainImage(out vec4 fragColor, in vec2 fragCoord) {',
+    '  float time = iTime;',
+    '  vec2 resolution = iResolution.xy;',
+    '  vec2 mouse = iMouse.xy;',
+    fragBody,
+    '}',
+    ''
+  ].join('\n');
+}
