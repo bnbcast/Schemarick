@@ -397,3 +397,78 @@ export function runErc(instances, wires, nets, bySlug) {
 
   return findings;
 }
+
+/** Generate a real RS-274X Gerber top-copper file + Excellon drill file from the PCB layout. */
+export function exportGerber(instances, wires, bySlug) {
+  const PITCH = 18; // ~2.54 mm visual pitch -> scale factor = 2.54 / 18 mm per px
+  const MM_PER_PX = 2.54 / PITCH;
+  const toGerberCoord = (px) => Math.round(px * MM_PER_PX * 10000); // 4.4 format (0.0001 mm)
+  const cols = Math.max(2, Math.ceil(Math.sqrt(instances.length * 1.6)));
+  let col = 0, curX = 68, curY = 84, rowH = 0;
+  const padMap = new Map();
+  const padList = [];
+
+  for (const inst of instances) {
+    const c = bySlug.get(inst.slug);
+    const pins = (c && c.pins) || [];
+    const topN = Math.ceil(pins.length / 2);
+    const isTwoPin = pins.length <= 2;
+    const w = isTwoPin ? 54 : Math.max(60, Math.max(2, topN) * PITCH + 20);
+    const h = isTwoPin ? 38 : 66;
+    const x = curX, y = curY;
+
+    pins.forEach((p, i) => {
+      const isTop = isTwoPin ? true : (i < topN);
+      const idx = isTop ? i : i - topN;
+      const px = isTwoPin ? (x + 14 + i * (w - 28)) : (x + 18 + idx * PITCH);
+      const py = isTwoPin ? (y + h / 2) : (isTop ? y + 12 : y + h - 12);
+      padMap.set(`${inst.id}:${p.id}`, { x: px, y: py });
+      padList.push({ x: px, y: py, pin1: i === 0 });
+    });
+
+    rowH = Math.max(rowH, h);
+    curX += w + 58;
+    col++;
+    if (col >= cols) { col = 0; curX = 68; curY += rowH + 74; rowH = 0; }
+  }
+
+  const gbr = [
+    '%FSLAX44Y44*%',
+    '%MOMM*%',
+    'G04 Schemarick RS-274X Top Copper (GTL)*',
+    '%ADD10C,1.5000*%',   // round pad
+    '%ADD11R,1.5000X1.5000*%', // pin-1 square pad
+    '%ADD12C,0.4000*%',   // trace aperture
+    'G01*',
+    'D10*'
+  ];
+  for (const p of padList) {
+    gbr.push(p.pin1 ? 'D11*' : 'D10*');
+    gbr.push(`X${toGerberCoord(p.x)}Y${toGerberCoord(p.y)}D03*`);
+  }
+  gbr.push('D12*');
+  for (const w of wires) {
+    const a = w.a && w.a.inst ? padMap.get(`${w.a.inst}:${w.a.pin}`) : null;
+    const b = w.b && w.b.inst ? padMap.get(`${w.b.inst}:${w.b.pin}`) : null;
+    if (!a || !b) continue;
+    gbr.push(`X${toGerberCoord(a.x)}Y${toGerberCoord(a.y)}D02*`);
+    gbr.push(`X${toGerberCoord(b.x)}Y${toGerberCoord(b.y)}D01*`);
+  }
+  gbr.push('M02*', '');
+
+  const drl = [
+    'M48',
+    'METRIC,TZ',
+    'T1C0.800',
+    '%',
+    'G90',
+    'G05',
+    'T1'
+  ];
+  for (const p of padList) {
+    drl.push(`X${(p.x * MM_PER_PX).toFixed(3)}Y${(p.y * MM_PER_PX).toFixed(3)}`);
+  }
+  drl.push('M30', '');
+
+  return { gerber: gbr.join('\n'), drill: drl.join('\n') };
+}

@@ -1,4 +1,4 @@
-//! Typed ERC checker, orthogonal Manhattan router, and netlist summary for Schemarick.
+//! Typed ERC/DRC checker, orthogonal Manhattan router, and netlist summary for Schemarick.
 //!
 //! Designed to run natively in CI tests and as a compact WASM module in the browser
 //! (zero serde / zero DOM dependency, minimal allocations).
@@ -7,6 +7,23 @@
 pub struct Point {
     pub x: i32,
     pub y: i32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Rect {
+    pub x: i32,
+    pub y: i32,
+    pub w: i32,
+    pub h: i32,
+}
+
+impl Rect {
+    pub fn overlaps(&self, other: &Rect, clearance: i32) -> bool {
+        self.x - clearance < other.x + other.w
+            && self.x + self.w + clearance > other.x
+            && self.y - clearance < other.y + other.h
+            && self.y + self.h + clearance > other.y
+    }
 }
 
 /// Compute a clean 4-point orthogonal (Manhattan) wire route between two schematic/PCB pins.
@@ -70,6 +87,25 @@ pub fn run_erc(rail_nets: &[u32], gnd_nets: &[u32], net_pin_counts: &[u32]) -> V
     findings
 }
 
+/// Design Rules Check (DRC): detect overlapping or too-close PCB footprints.
+pub fn check_drc_footprints(rects: &[Rect], min_clearance: i32) -> Vec<ErcFinding> {
+    let mut findings = Vec::new();
+    for i in 0..rects.len() {
+        for j in (i + 1)..rects.len() {
+            if rects[i].overlaps(&rects[j], min_clearance) {
+                findings.push(ErcFinding {
+                    kind: ErcKind::Warn,
+                    net: None,
+                    message: format!(
+                        "DRC: footprint #{i} and #{j} violate {min_clearance}px clearance."
+                    ),
+                });
+            }
+        }
+    }
+    findings
+}
+
 /// Serialize `ErcFinding` slice to JSON without pulling in `serde`.
 pub fn erc_to_json(findings: &[ErcFinding]) -> String {
     let mut out = String::from("[");
@@ -114,5 +150,18 @@ mod tests {
     #[test]
     fn erc_clean_circuit_is_empty() {
         assert!(run_erc(&[0], &[1], &[2, 2, 3]).is_empty());
+    }
+
+    #[test]
+    fn drc_detects_overlapping_footprints() {
+        let rects = [
+            Rect { x: 0, y: 0, w: 50, h: 40 },
+            Rect { x: 54, y: 0, w: 50, h: 40 },
+            Rect { x: 140, y: 0, w: 50, h: 40 },
+        ];
+        let out = check_drc_footprints(&rects, 6);
+        assert_eq!(out.len(), 1);
+        assert!(out[0].message.contains("#0 and #1"));
+        assert!(check_drc_footprints(&rects, 2).is_empty());
     }
 }

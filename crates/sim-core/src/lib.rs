@@ -245,6 +245,22 @@ pub fn route_manhattan_wasm(ax: i32, ay: i32, bx: i32, by: i32, lane_offset: i32
     vec![pts[0].x, pts[0].y, pts[1].x, pts[1].y, pts[2].x, pts[2].y, pts[3].x, pts[3].y]
 }
 
+/// JSON-encoded DRC findings from flat `[x, y, w, h, ...]` footprint rectangles.
+#[cfg(feature = "wasm")]
+#[wasm_bindgen::prelude::wasm_bindgen]
+pub fn check_drc_wasm(rects_flat: &[i32], min_clearance: i32) -> String {
+    let mut rects = Vec::with_capacity(rects_flat.len() / 4);
+    for chunk in rects_flat.chunks_exact(4) {
+        rects.push(netlist::Rect {
+            x: chunk[0],
+            y: chunk[1],
+            w: chunk[2],
+            h: chunk[3],
+        });
+    }
+    netlist::erc_to_json(&netlist::check_drc_footprints(&rects, min_clearance))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

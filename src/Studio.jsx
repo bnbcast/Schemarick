@@ -15,7 +15,7 @@ import { ProjectsModal, NewFileModal, LibraryViewModal } from './studio/StudioMo
 import { PartTile, SerialPane, PlotPane } from './studio/StudioPanes.jsx';
 import { CameraHud } from './studio/StudioHud.jsx';
 import { StudioToolbar, TutorBanner } from './studio/StudioToolbar.jsx';
-import { renderSchematicSvg, renderPcbSvg, exportSpiceNetlist, runErc } from './studio/schematic.js';
+import { renderSchematicSvg, renderPcbSvg, exportSpiceNetlist, exportGerber, runErc } from './studio/schematic.js';
 import { getSimCoreWasm } from './wasm/sim-core-loader.js';
 
 const BASE_NOSLASH = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
@@ -92,6 +92,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   };
   const [selectedId, setSelectedId] = useState(null);
   const [viewMode, setViewMode] = useState('breadboard'); // 'breadboard' | 'schematic' | 'pcb'
+  const [viewZoom, setViewZoom] = useState(1);
   const [_selectedIds, setSelectedIds] = useState([]); // React mirror of S.selIds (re-render trigger; render derives count from S.current)
   const [runningUi, setRunningUi] = useState(false);
   const [rightTab, setRightTab] = useState('inspect'); // 'inspect' | 'code' | 'serial' | 'plot'
@@ -4941,6 +4942,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                       style={{ fontSize: 10.5, padding: '2px 6px', borderRadius: 6, background: wasmReady ? 'rgba(48,209,88,.16)' : 'rgba(148,163,184,.14)', color: wasmReady ? '#30d158' : '#9aa3b2' }}>
                       {wasmReady ? 'WASM' : 'JS'}
                     </span>
+                    <button type="button" className="btn btn-sm" onClick={() => setViewZoom((z) => Math.max(0.5, Math.round((z - 0.25) * 100) / 100))} title="Zoom out">−</button>
+                    <button type="button" className="btn btn-sm mono" onClick={() => setViewZoom(1)} title="Reset zoom">{Math.round(viewZoom * 100)}%</button>
+                    <button type="button" className="btn btn-sm" onClick={() => setViewZoom((z) => Math.min(2.5, Math.round((z + 0.25) * 100) / 100))} title="Zoom in">+</button>
                     <button type="button" className={'btn btn-sm' + (ercErrs ? ' btn-danger' : '')} style={{ marginLeft: 'auto' }}
                       onClick={() => onToast(erc.length ? `ERC (${erc.length}): ${erc[0].message}` : 'ERC passed — 0 issues found.')}>
                       ERC: {erc.length ? `${erc.length} note${erc.length === 1 ? '' : 's'}` : 'OK'}
@@ -4949,13 +4953,23 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                       download(`schemarick-${viewMode}.svg`, svgMarkup, 'image/svg+xml');
                       onToast(`Exported ${viewMode} SVG.`);
                     }}>SVG</button>
+                    {viewMode === 'pcb' && (
+                      <button type="button" className="btn btn-sm" onClick={() => {
+                        const { gerber, drill } = exportGerber(S.current.instances, S.current.wires, bySlug);
+                        download('schemarick-top.gtl', gerber, 'text/plain');
+                        download('schemarick-drill.drl', drill, 'text/plain');
+                        onToast('Exported Gerber (.gtl) + Excellon drill (.drl).');
+                      }}>Gerber</button>
+                    )}
                     <button type="button" className="btn btn-sm" onClick={() => {
                       download('schemarick-circuit.cir', exportSpiceNetlist(S.current.instances, S.current.nets, bySlug), 'text/plain');
                       onToast('Exported SPICE netlist (.cir).');
                     }}>SPICE</button>
                     <button type="button" className="btn btn-sm btn-primary" onClick={() => setViewMode('breadboard')}>Board</button>
                   </div>
-                  <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: 12 }} dangerouslySetInnerHTML={{ __html: svgMarkup }} />
+                  <div style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: 12 }}>
+                    <div style={{ transform: `scale(${viewZoom})`, transformOrigin: 'top left', width: `${100 / viewZoom}%`, height: `${100 / viewZoom}%` }} dangerouslySetInnerHTML={{ __html: svgMarkup }} />
+                  </div>
                 </div>
               );
             })()}
