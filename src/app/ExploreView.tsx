@@ -1,17 +1,36 @@
 /* Explore/catalog browser view with virtualized rows and facets. */
-import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon, catMeta } from '../icons.tsx';
 import { CATALOG, CATALOG_CORE_SORTED, getCatalogAz, bySlug, COUNTS, fullSpecs, norm } from '../catalog.ts';
+import type { IndexedComponent } from '../catalog.ts';
 import { BASE_NOSLASH, go } from './routing.ts';
 import { loadStudio } from './lazy.ts';
 import { svgArt } from './tiles.tsx';
 import { hlNodes, FACET_LABELS } from './format.tsx';
 
-const D = window.SCHEMARICK_DATA;
-const PRESET_BY_SLUG = {};
-D.PRESETS.forEach((p) => p.build.forEach((b) => { if (!PRESET_BY_SLUG[b.slug]) PRESET_BY_SLUG[b.slug] = p.id; }));
+interface ExploreGuide {
+  id: string;
+  label: string;
+  desc: string;
+  cat: string;
+  sub: string;
+  proto: string;
+  core: boolean;
+}
 
-const EXPLORE_GUIDES = [
+interface DataExploreLike {
+  PRESETS: Array<{ id: string; build: Array<{ slug: string }> }>;
+  CATEGORIES: string[];
+  CORE: unknown[];
+}
+
+const D = (window as unknown as { SCHEMARICK_DATA: DataExploreLike }).SCHEMARICK_DATA;
+const PRESET_BY_SLUG: Record<string, string> = {};
+D.PRESETS.forEach((p) => p.build.forEach((b) => {
+  if (!PRESET_BY_SLUG[b.slug]) PRESET_BY_SLUG[b.slug] = p.id;
+}));
+
+const EXPLORE_GUIDES: ExploreGuide[] = [
   { id: 'boards', label: 'Starter Boards', desc: 'Uno, ESP32, Pico, Nano', cat: 'Microcontrollers', sub: '', proto: '', core: true },
   { id: 'i2c', label: 'I2C Sensors', desc: 'BME280, MPU6050, OLED', cat: 'Sensors', sub: '', proto: 'i2c', core: false },
   { id: 'passives', label: 'Resistors & Caps', desc: 'E24, E96, Ceramic, Electrolytic', cat: 'Passive Components', sub: 'Resistors & fuses', proto: '', core: false },
@@ -20,8 +39,10 @@ const EXPLORE_GUIDES = [
   { id: 'phones', label: 'Phones & Computers', desc: 'iPhone, Galaxy, PCs, Laptops', cat: 'Phones & Computers', sub: '', proto: '', core: true }
 ];
 
-const ROW_H = 58, OVERSCAN = 6;
-export default function Explore({ initialCat }) {
+const ROW_H = 58;
+const OVERSCAN = 6;
+
+export default function Explore({ initialCat }: { initialCat?: string }) {
   const [q, setQ] = useState('');
   const [cat, setCat] = useState(initialCat || '');
   const [sub, setSub] = useState('');
@@ -31,11 +52,11 @@ export default function Explore({ initialCat }) {
   const [coreOnly, setCoreOnly] = useState(false);
   const [st, setSt] = useState(0);
   const [previewSlug, setPreviewSlug] = useState('');
-  const vpRef = useRef(null);
+  const vpRef = useRef<HTMLDivElement | null>(null);
   const scrollRaf = useRef(0);
 
   const subCounts = useMemo(() => {
-    const m = {};
+    const m: Record<string, number> = {};
     for (let i = 0; i < CATALOG.length; i++) {
       const c = CATALOG[i];
       if (!cat || c.cat === cat) m[c._sub] = (m[c._sub] || 0) + 1;
@@ -44,8 +65,8 @@ export default function Explore({ initialCat }) {
   }, [cat]);
 
   const facetCounts = useMemo(() => {
-    if (sub !== 'Capacitors' && sub !== 'Resistors & fuses') return [];
-    const m = {};
+    if (sub !== 'Capacitors' && sub !== 'Resistors & fuses') return [] as Array<[string, number]>;
+    const m: Record<string, number> = {};
     for (let i = 0; i < CATALOG.length; i++) {
       const c = CATALOG[i];
       if ((!cat || c.cat === cat) && c._sub === sub && c._facet) m[c._facet] = (m[c._facet] || 0) + 1;
@@ -55,12 +76,12 @@ export default function Explore({ initialCat }) {
 
   const dq = useDeferredValue(q);
   const list = useMemo(() => {
-    const base = sort === 'core' ? CATALOG_CORE_SORTED : sort === 'az' ? getCatalogAz() : CATALOG;
+    const base: IndexedComponent[] = sort === 'core' ? CATALOG_CORE_SORTED : sort === 'az' ? getCatalogAz() : CATALOG;
     const nq = norm(dq).trim();
     const toks = nq ? nq.split(/\s+/) : null;
     if (!toks && !cat && !sub && !facet && !proto && !coreOnly) return base;
     let out = base;
-    if (toks) { out = out.filter((c) => toks.every((t) => c._hay.indexOf(t) !== -1)); }
+    if (toks) out = out.filter((c) => toks.every((t) => c._hay.indexOf(t) !== -1));
     if (cat) out = out.filter((c) => c.cat === cat);
     if (sub) out = out.filter((c) => c._sub === sub);
     if (facet) out = out.filter((c) => c._facet === facet);
@@ -88,9 +109,17 @@ export default function Explore({ initialCat }) {
   );
   const previewSpecs = useMemo(() => (activePreview ? fullSpecs(activePreview).slice(0, 5) : []), [activePreview]);
 
-  const clearAll = () => { setQ(''); setCat(''); setSub(''); setFacet(''); setProto(''); setCoreOnly(false); setSort('core'); };
+  const clearAll = () => {
+    setQ('');
+    setCat('');
+    setSub('');
+    setFacet('');
+    setProto('');
+    setCoreOnly(false);
+    setSort('core');
+  };
   const hasFilters = Boolean(q || cat || sub || facet || proto || coreOnly);
-  const applyGuide = (g) => {
+  const applyGuide = (g: ExploreGuide) => {
     setQ('');
     setCat(g.cat);
     setSub(g.sub);
@@ -100,7 +129,7 @@ export default function Explore({ initialCat }) {
     setSort('core');
   };
 
-  const onVpScroll = (e) => {
+  const onVpScroll = (e: any) => {
     const top = e.currentTarget.scrollTop;
     if (scrollRaf.current) return;
     scrollRaf.current = requestAnimationFrame(() => {
@@ -130,7 +159,6 @@ export default function Explore({ initialCat }) {
         </div>
       </header>
 
-      {/* macOS Guided Category Strip */}
       <nav className="exp-cat-bar" aria-label="Hardware families">
         <button type="button" className={'exp-cat-btn' + (!cat ? ' on' : '')} onClick={() => { setCat(''); setSub(''); setFacet(''); }}>
           <span>All Parts</span>
@@ -149,13 +177,12 @@ export default function Explore({ initialCat }) {
         })}
       </nav>
 
-      {/* Quick-Start Guided Collections when browsing without active query */}
       {!q && !sub && (
         <div className="exp-guides" aria-label="Guided starting points">
           {EXPLORE_GUIDES.map((g) => {
             const isOn = cat === g.cat && sub === g.sub && proto === g.proto && coreOnly === g.core;
             return (
-              <button key={g.id} type="button" className={'exp-guide-card' + (isOn ? ' on' : '')} onClick={() => isOn ? clearAll() : applyGuide(g)}>
+              <button key={g.id} type="button" className={'exp-guide-card' + (isOn ? ' on' : '')} onClick={() => (isOn ? clearAll() : applyGuide(g))}>
                 <strong>{g.label}</strong>
                 <span>{g.desc}</span>
               </button>
@@ -164,21 +191,20 @@ export default function Explore({ initialCat }) {
         </div>
       )}
 
-      {/* Unified macOS Search + Protocol + Sort Toolbar */}
       <div className="exp-toolbar">
         <label className="search-field exp-search">
           <Icon name="search" size={14} />
-          <input type="search" placeholder="Filter by part name, value, or alias… (e.g. 4.7 kohm, BME280, servo)" value={q} aria-label="Search components" onChange={(e) => setQ(e.target.value)} />
+          <input type="search" placeholder="Filter by part name, value, or alias… (e.g. 4.7 kohm, BME280, servo)" value={q} aria-label="Search components" onChange={(e: any) => setQ(e.target.value)} />
           {q && <button type="button" className="exp-clear-x" aria-label="Clear search" onClick={() => setQ('')}><Icon name="x" size={12} /></button>}
         </label>
 
         <div className="exp-proto-seg" role="group" aria-label="Filter by interface">
-          {[['', 'Any Bus'], ['i2c', 'I2C'], ['spi', 'SPI'], ['uart', 'UART'], ['pwm', 'PWM'], ['analog-in', 'Analog']].map(([v, lbl]) => (
+          {([['', 'Any Bus'], ['i2c', 'I2C'], ['spi', 'SPI'], ['uart', 'UART'], ['pwm', 'PWM'], ['analog-in', 'Analog']] as Array<[string, string]>).map(([v, lbl]) => (
             <button key={v} type="button" className={proto === v ? 'on' : ''} onClick={() => setProto(proto === v ? '' : v)}>{lbl}</button>
           ))}
         </div>
 
-        <select aria-label="Sort order" value={sort} onChange={(e) => setSort(e.target.value)}>
+        <select aria-label="Sort order" value={sort} onChange={(e: any) => setSort(e.target.value)}>
           <option value="core">Deep guides first</option>
           <option value="relevance">Relevance</option>
           <option value="az">Name A–Z</option>
@@ -193,7 +219,6 @@ export default function Explore({ initialCat }) {
         )}
       </div>
 
-      {/* Subcategory & Facet Refined Strip */}
       <div className="exp-sub-strip" role="group" aria-label="Subcategories">
         {subCounts.slice(0, 12).map(([s, n]) => (
           <button key={s} type="button" className={'exp-sub-btn' + (sub === s ? ' on' : '')} aria-pressed={sub === s}
@@ -215,7 +240,6 @@ export default function Explore({ initialCat }) {
         </div>
       )}
 
-      {/* Finder-style Master-Detail Split View */}
       <div className="exp-split">
         <div className="vp-wrap exp-list-pane">
           <div className="vp-head">
@@ -224,8 +248,9 @@ export default function Explore({ initialCat }) {
           </div>
           <div className="vp" ref={vpRef} tabIndex={0} role="listbox" aria-label="Components — showing windowed results" aria-rowcount={list.length}
             onScroll={onVpScroll}
-            onKeyDown={(e) => {
-              const el = vpRef.current; if (!el) return;
+            onKeyDown={(e: any) => {
+              const el = vpRef.current;
+              if (!el) return;
               if (e.key === 'ArrowDown') { el.scrollTop += ROW_H * 3; e.preventDefault(); }
               if (e.key === 'ArrowUp') { el.scrollTop -= ROW_H * 3; e.preventDefault(); }
               if (e.key === 'PageDown') { el.scrollTop += el.clientHeight; e.preventDefault(); }
@@ -270,7 +295,6 @@ export default function Explore({ initialCat }) {
           </div>
         </div>
 
-        {/* Sticky macOS Quick Look Preview Inspector */}
         {activePreview && (
           <aside className="glass exp-preview" aria-label="Component Quick Look">
             <div className="exp-prev-stage" dangerouslySetInnerHTML={{ __html: previewSvg }} />

@@ -42,6 +42,7 @@ declare module 'react' {
   export function useEffect(effect: () => void | (() => void), deps?: DependencyList): void;
   export function useLayoutEffect(effect: () => void | (() => void), deps?: DependencyList): void;
   export function useMemo<T>(factory: () => T, deps: DependencyList): T;
+  export function useDeferredValue<T>(value: T): T;
   export function useCallback<T extends (...args: any[]) => any>(callback: T, deps: DependencyList): T;
   export function useRef<T>(initialValue: T): MutableRefObject<T>;
   export function useRef<T>(initialValue: T | null): RefObject<T>;
