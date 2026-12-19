@@ -5,6 +5,7 @@
    - PCB mm measurement tool + ERC/DRC checks (Rust/WASM when loaded)
    - SVG / single-click Gerber ZIP / BOM CSV / KiCad .net / SPICE .cir exports */
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import {
   renderSchematicSvg,
   renderPcbSvg,
@@ -74,7 +75,7 @@ export interface SchemPcbViewProps {
 }
 
 export default function SchemPcbView({
-  viewMode, setViewMode, instances, wires, nets, bySlug, L, download, onToast,
+  viewMode, instances, wires, nets, bySlug, L, download, onToast,
   activeNet, setActiveNet, onLayoutChange
 }: SchemPcbViewProps) {
   const [viewZoom, setViewZoom] = useState(1);
@@ -94,6 +95,7 @@ export default function SchemPcbView({
   const [schemFrame, setSchemFrame] = useState(false);
   const [measuring, setMeasuring] = useState(false);
   const [measurePts, setMeasurePts] = useState<Array<[number, number]>>([]);
+  const [openMenu, setOpenMenu] = useState<'layers' | 'board' | 'export' | 'options' | null>(null);
   const [undoStack, setUndoStack] = useState<Array<{ mode: 'schematic' | 'pcb'; pos: Record<string, PosEntry> }>>([]);
   const schKey = useMemo(() => layoutKey('schematic', instances), [instances]);
   const pcbKey = useMemo(() => layoutKey('pcb', instances), [instances]);
@@ -101,6 +103,16 @@ export default function SchemPcbView({
   const [pcbPos, setPcbPos] = useState<Record<string, PosEntry>>(() => loadLayout(pcbKey));
   const dragRef = useRef<{ id: string; startX: number; startY: number; origX: number; origY: number } | null>(null);
   const svgWrapRef = useRef<HTMLDivElement | null>(null);
+  const barRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!openMenu) return;
+    const onDocDown = (e: MouseEvent) => {
+      if (barRef.current && !barRef.current.contains(e.target as Node)) setOpenMenu(null);
+    };
+    document.addEventListener('mousedown', onDocDown);
+    return () => document.removeEventListener('mousedown', onDocDown);
+  }, [openMenu]);
 
   useEffect(() => { setSchPos(loadLayout(schKey)); }, [schKey]);
   useEffect(() => { setPcbPos(loadLayout(pcbKey)); }, [pcbKey]);
@@ -221,6 +233,8 @@ export default function SchemPcbView({
     else setPcbPos(last.pos);
   };
 
+  useEffect(() => { setOpenMenu(null); }, [viewMode]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target && (e.target as HTMLElement).tagName) || '';
@@ -237,7 +251,8 @@ export default function SchemPcbView({
       } else if (e.key.toLowerCase() === 'g') {
         setSnapGrid((g) => (g === 4 ? 10 : g === 10 ? 20 : 4));
       } else if (e.key === 'Escape') {
-        if (measuring) { setMeasuring(false); setMeasurePts([]); }
+        if (openMenu) setOpenMenu(null);
+        else if (measuring) { setMeasuring(false); setMeasurePts([]); }
         else if (setActiveNet) setActiveNet(null);
       }
     };
@@ -267,223 +282,356 @@ export default function SchemPcbView({
         transition: 'transform .2s ease'
       };
 
+  const menuStyle: CSSProperties = {
+    position: 'absolute', top: 'calc(100% + 6px)', right: 0, zIndex: 50,
+    minWidth: 204, padding: 8, borderRadius: 10,
+    background: 'rgba(15,20,29,.98)', border: '1px solid rgba(255,255,255,.12)',
+    boxShadow: '0 14px 36px rgba(0,0,0,.58)',
+    display: 'flex', flexDirection: 'column', gap: 4
+  };
+  const menuHdrStyle: CSSProperties = {
+    fontSize: 10, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase',
+    color: '#64748b', padding: '4px 6px 2px'
+  };
+  const menuItemStyle: CSSProperties = {
+    display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
+    width: '100%', padding: '5px 8px', borderRadius: 6, border: 'none',
+    background: 'transparent', color: '#e2e8f0', fontSize: 12, textAlign: 'left', cursor: 'pointer'
+  };
+  const dividerStyle: CSSProperties = {
+    width: 1, height: 18, background: 'rgba(255,255,255,.1)', flexShrink: 0
+  };
+
+  const exportPng = () => {
+    const blob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      const vbMatch = svgMarkup.match(/viewBox="0 0 (\d+(?:\.\d+)?) (\d+(?:\.\d+)?)"/);
+      const w = vbMatch ? parseFloat(vbMatch[1]) : 800;
+      const h = vbMatch ? parseFloat(vbMatch[2]) : 500;
+      const scale = 3;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(w * scale);
+      canvas.height = Math.round(h * scale);
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        if (viewMode === 'pcb' && pcbFlip) { ctx.translate(canvas.width, 0); ctx.scale(-1, 1); }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob((png) => {
+          if (png) {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(png);
+            a.download = `schemarick-${viewMode}${viewMode === 'pcb' && pcbFlip ? '-bottom' : ''}.png`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+            onToast(`Exported high-DPI ${viewMode} PNG (${canvas.width}×${canvas.height}).`);
+          }
+        }, 'image/png');
+      }
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); onToast('PNG export failed.'); };
+    img.src = url;
+  };
+
+  const exportGerberZip = () => {
+    const g = exportGerber(instances, wires, bySlug, pcbPos);
+    const zipBytes = buildZip([
+      { name: 'schemarick-top.gtl', content: g.gerber },
+      { name: 'schemarick-bottom.gbl', content: g.bottom },
+      { name: 'schemarick-top-mask.gts', content: g.topMask },
+      { name: 'schemarick-bottom-mask.gbs', content: g.bottomMask },
+      { name: 'schemarick-top-paste.gtp', content: g.topPaste },
+      { name: 'schemarick-bottom-paste.gbp', content: g.bottomPaste },
+      { name: 'schemarick-silk.gto', content: g.silk },
+      { name: 'schemarick-bottom-silk.gbo', content: g.bottomSilk },
+      { name: 'schemarick-outline.gko', content: g.outline },
+      { name: 'schemarick-drill-PTH.drl', content: g.drill },
+      { name: 'schemarick-drill-NPTH.drl', content: g.drillNpth },
+      { name: 'schemarick-test.ipc', content: exportIpcD356(instances, nets, bySlug, pcbPos) },
+      { name: 'schemarick-drill-legend.svg', content: exportDrillLegendSvg(instances, wires, bySlug, pcbPos) },
+      { name: 'etch-top-1to1.svg', content: exportEtchMaskSvg(instances, wires, bySlug, pcbPos, 'top') },
+      { name: 'etch-bottom-mirrored-1to1.svg', content: exportEtchMaskSvg(instances, wires, bySlug, pcbPos, 'bottom') }
+    ]);
+    downloadBytes('schemarick-gerber.zip', zipBytes);
+    onToast(`Exported schemarick-gerber.zip (15 files · ${g.drillCount} PTH + ${g.npthCount} NPTH + IPC + Legend + 1:1 Etch).`);
+  };
+
+  const exportFabZip = () => {
+    const g = exportGerber(instances, wires, bySlug, pcbPos);
+    const bom = exportJlcpcbBomCsv(instances, bySlug, L);
+    const cpl = exportCplCsv(instances, bySlug, L, pcbPos);
+    const zipBytes = buildZip([
+      { name: 'gerbers/schemarick-top.gtl', content: g.gerber },
+      { name: 'gerbers/schemarick-bottom.gbl', content: g.bottom },
+      { name: 'gerbers/schemarick-top-mask.gts', content: g.topMask },
+      { name: 'gerbers/schemarick-bottom-mask.gbs', content: g.bottomMask },
+      { name: 'gerbers/schemarick-top-paste.gtp', content: g.topPaste },
+      { name: 'gerbers/schemarick-bottom-paste.gbp', content: g.bottomPaste },
+      { name: 'gerbers/schemarick-silk.gto', content: g.silk },
+      { name: 'gerbers/schemarick-bottom-silk.gbo', content: g.bottomSilk },
+      { name: 'gerbers/schemarick-outline.gko', content: g.outline },
+      { name: 'gerbers/schemarick-drill-PTH.drl', content: g.drill },
+      { name: 'gerbers/schemarick-drill-NPTH.drl', content: g.drillNpth },
+      { name: 'bom-jlcpcb.csv', content: bom },
+      { name: 'cpl-jlcpcb.csv', content: cpl },
+      { name: 'design-rules.txt', content: formatFabRules(fabPreset, thicknessMm, copperOz) }
+    ]);
+    downloadBytes(`schemarick-${fabPreset}.zip`, zipBytes);
+    onToast(`Exported schemarick-${fabPreset}.zip (Gerbers + BOM + CPL + ${FAB_PRESETS[fabPreset].label} rules).`);
+  };
+
   return (
     <div role="region" aria-label={viewMode === 'schematic' ? 'Schematic view' : 'PCB preview'}
       style={{ position: 'absolute', inset: 0, zIndex: 25, background: '#0b0f14', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 12px', borderBottom: '1px solid rgba(255,255,255,.1)', background: 'rgba(15,20,29,.94)', fontSize: 12, flexWrap: 'wrap' }}>
-        <b>{viewMode === 'schematic' ? 'IEEE/IEC Schematic' : '2-Layer PCB Preview'}</b>
-        <span className="muted mono">{instances.length} parts · {wires.length} traces</span>
-        <span className="mono" title="Estimated active current draw vs 500 mA USB limit"
-          style={{ fontSize: 10.5, padding: '2px 6px', borderRadius: 6, background: 'rgba(148,163,184,.12)', color: powerCol }}>
+      <div ref={barRef} style={{
+        display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', minHeight: 42,
+        borderBottom: '1px solid rgba(255,255,255,.08)', background: 'rgba(13,17,24,.96)',
+        fontSize: 12, position: 'relative', zIndex: 30
+      }}>
+        <b style={{ whiteSpace: 'nowrap' }}>{viewMode === 'schematic' ? 'Schematic' : 'PCB'}</b>
+        <span className="muted mono" style={{ fontSize: 11, whiteSpace: 'nowrap' }}>
+          {instances.length}p · {wires.length}t
+        </span>
+        <span className="mono" title={`Estimated active current draw vs 500 mA USB limit · ${wasmReady ? 'Rust/WASM solver' : 'JS solver'}`}
+          style={{ fontSize: 10.5, padding: '2px 6px', borderRadius: 6, background: 'rgba(148,163,184,.1)', color: powerCol, whiteSpace: 'nowrap' }}>
           ~{powerMa} mA
         </span>
         <span className="mono" title={wasmReady ? 'Rust/WASM sim-core active' : 'Pure-JS fallback solver active'}
-          style={{ fontSize: 10.5, padding: '2px 6px', borderRadius: 6, background: wasmReady ? 'rgba(48,209,88,.16)' : 'rgba(148,163,184,.14)', color: wasmReady ? '#30d158' : '#9aa3b2' }}>
+          style={{ fontSize: 10, padding: '1px 5px', borderRadius: 5, background: wasmReady ? 'rgba(48,209,88,.14)' : 'rgba(148,163,184,.12)', color: wasmReady ? '#30d158' : '#9aa3b2', whiteSpace: 'nowrap' }}>
           {wasmReady ? 'WASM' : 'JS'}
         </span>
-        <button type="button" className="btn btn-sm" onClick={() => setViewZoom((z) => Math.max(0.5, Math.round((z - 0.25) * 100) / 100))} title="Zoom out">−</button>
-        <button type="button" className="btn btn-sm mono" onClick={() => setViewZoom(1)} title="Reset zoom">{Math.round(viewZoom * 100)}%</button>
-        <button type="button" className="btn btn-sm" onClick={() => setViewZoom((z) => Math.min(2.5, Math.round((z + 0.25) * 100) / 100))} title="Zoom in">+</button>
-        <button type="button" className="btn btn-sm" disabled={!undoStack.length} onClick={undoLayout} title="Undo last layout move">Undo</button>
-        <button type="button" className="btn btn-sm" onClick={() => { setUndoStack((s) => [...s.slice(-24), { mode: viewMode, pos: posMap }]); setPosMap({}); onToast('Auto-layout reset.'); }} title="Reset dragged part positions">Auto</button>
-        <button type="button" className="btn btn-sm mono" onClick={() => setSnapGrid((g) => (g === 4 ? 10 : g === 10 ? 20 : 4))} title="Cycle snap grid (G)">Grid {snapGrid}</button>
-        {viewMode === 'schematic' && (
-          <>
-            <select aria-label="Schematic theme" className="btn btn-sm" value={schemTheme} onChange={(e: any) => setSchemTheme(e.target.value as SchematicTheme)} title="Schematic theme" style={{ padding: '2px 4px', cursor: 'pointer' }}>
-              <option value="dark">Dark</option>
-              <option value="paper">Paper</option>
-              <option value="blueprint">Blueprint</option>
-            </select>
-            <button type="button" className={'btn btn-sm' + (schemFrame ? ' btn-active-soft' : '')} aria-pressed={schemFrame} onClick={() => setSchemFrame((v) => !v)} title="Toggle ISO/ANSI drawing border frame">Frame</button>
-          </>
-        )}
-        {viewMode === 'pcb' && (
-          <>
-            <button type="button" className={'btn btn-sm' + (showTop ? ' btn-active-soft' : '')} aria-pressed={showTop} onClick={() => setShowTop((v) => !v)} title="Toggle Top Copper layer">Top</button>
-            <button type="button" className={'btn btn-sm' + (showBottom ? ' btn-active-soft' : '')} aria-pressed={showBottom} onClick={() => setShowBottom((v) => !v)} title="Toggle Bottom Copper layer">Bot</button>
-            <button type="button" className={'btn btn-sm' + (showSilk ? ' btn-active-soft' : '')} aria-pressed={showSilk} onClick={() => setShowSilk((v) => !v)} title="Toggle Silkscreen layer">Silk</button>
-            <button type="button" className={'btn btn-sm' + (showRatsnest ? ' btn-active-soft' : '')} aria-pressed={showRatsnest} onClick={() => setShowRatsnest((v) => !v)} title="Toggle Ratsnest airwires">Rat</button>
-            <select aria-label="Solder mask color" className="btn btn-sm" value={maskColor} onChange={(e: any) => setMaskColor(e.target.value as PcbMaskColor)} title="Solder mask color" style={{ padding: '2px 4px', cursor: 'pointer' }}>
-              <option value="green">Green</option>
-              <option value="black">Black</option>
-              <option value="matte">Matte Blk</option>
-              <option value="white">White</option>
-              <option value="red">Red</option>
-              <option value="blue">Blue</option>
-              <option value="purple">Purple</option>
-            </select>
-            <select aria-label="Surface finish" className="btn btn-sm" value={finish} onChange={(e: any) => setFinish(e.target.value as PcbSurfaceFinish)} title="Pad surface finish" style={{ padding: '2px 4px', cursor: 'pointer' }}>
-              <option value="enig">ENIG</option>
-              <option value="hasl">HASL</option>
-              <option value="osp">OSP</option>
-            </select>
-            <select aria-label="Board thickness" className="btn btn-sm" value={thicknessMm} onChange={(e: any) => setThicknessMm(parseFloat(e.target.value))} title="PCB board thickness (mm)" style={{ padding: '2px 4px', cursor: 'pointer' }}>
-              <option value="0.8">0.8mm</option>
-              <option value="1.0">1.0mm</option>
-              <option value="1.2">1.2mm</option>
-              <option value="1.6">1.6mm</option>
-              <option value="2.0">2.0mm</option>
-            </select>
-            <select aria-label="Copper weight" className="btn btn-sm" value={copperOz} onChange={(e: any) => setCopperOz(parseFloat(e.target.value))} title="Copper weight (oz/ft²)" style={{ padding: '2px 4px', cursor: 'pointer' }}>
-              <option value="0.5">0.5oz</option>
-              <option value="1">1oz</option>
-              <option value="2">2oz</option>
-            </select>
-            <select aria-label="Fab house preset" className="btn btn-sm" value={fabPreset} onChange={(e: any) => {
-              const id = e.target.value as FabPresetId;
-              setFabPreset(id);
-              const fp = FAB_PRESETS[id];
-              setMaskColor(fp.mask);
-              setFinish(fp.finish);
-              onToast(`${fp.label} rules applied: trace ≥ ${fp.minTraceMm}mm, drill ≥ ${fp.minDrillMm}mm.`);
-            }} title="Apply fabrication house design-rules preset" style={{ padding: '2px 4px', cursor: 'pointer' }}>
-              <option value="jlcpcb">JLCPCB</option>
-              <option value="oshpark">OSH Park</option>
-              <option value="pcbway">PCBWay</option>
-              <option value="aisler">AISLER</option>
-            </select>
-            <button type="button" className={'btn btn-sm' + (measuring ? ' btn-active-soft' : '')} aria-pressed={measuring} onClick={() => { setMeasuring((v) => !v); setMeasurePts([]); }} title="Measure physical mm distance between two clicks">Measure</button>
-            <button type="button" className={'btn btn-sm' + (pcbFlip ? ' btn-active-soft' : '')} aria-pressed={pcbFlip} onClick={() => setPcbFlip((v) => !v)} title="Mirror board horizontally to inspect bottom silkscreen">Flip</button>
-            <button type="button" className={'btn btn-sm' + (pcb3d ? ' btn-active-soft' : '')} aria-pressed={pcb3d} onClick={() => setPcb3d((v) => !v)} title="Toggle isometric 3D board preview">3D</button>
-          </>
-        )}
         {viewMode === 'pcb' && measuring && (
-          <span className="mono" style={{ fontSize: 11, padding: '2px 7px', borderRadius: 6, background: 'rgba(255,214,10,.16)', color: '#ffd60a' }}>
+          <span className="mono" style={{ fontSize: 11, padding: '2px 7px', borderRadius: 6, background: 'rgba(255,214,10,.16)', color: '#ffd60a', whiteSpace: 'nowrap' }}>
             {measureText}
           </span>
         )}
         {activeNet != null && (
           <button type="button" className="btn btn-sm mono" onClick={() => setActiveNet && setActiveNet(null)} title="Clear highlighted net"
-            style={{ background: 'rgba(56,189,248,.18)', color: '#7dd3fc', borderColor: 'rgba(56,189,248,.4)' }}>
-            Net N{activeNet} ×
+            style={{ background: 'rgba(56,189,248,.16)', color: '#7dd3fc', borderColor: 'rgba(56,189,248,.35)', whiteSpace: 'nowrap' }}>
+            N{activeNet} ×
           </button>
         )}
-        <button type="button" className={'btn btn-sm' + (ercErrs ? ' btn-danger' : '')} style={{ marginLeft: 'auto' }}
-          onClick={() => onToast(erc.length ? `ERC/DRC (${erc.length}): ${erc[0].message}` : 'ERC/DRC passed — 0 issues found.')}>
-          ERC: {erc.length ? `${erc.length} note${erc.length === 1 ? '' : 's'}` : 'OK'}
-        </button>
-        <button type="button" className="btn btn-sm" onClick={() => {
-          download(`schemarick-${viewMode}.svg`, svgMarkup, 'image/svg+xml');
-          onToast(`Exported ${viewMode} SVG.`);
-        }}>SVG</button>
-        <button type="button" className="btn btn-sm" onClick={() => {
-          const blob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
-          const url = URL.createObjectURL(blob);
-          const img = new Image();
-          img.onload = () => {
-            const vbMatch = svgMarkup.match(/viewBox="0 0 (\d+(?:\.\d+)?) (\d+(?:\.\d+)?)"/);
-            const w = vbMatch ? parseFloat(vbMatch[1]) : 800;
-            const h = vbMatch ? parseFloat(vbMatch[2]) : 500;
-            const scale = 3;
-            const canvas = document.createElement('canvas');
-            canvas.width = Math.round(w * scale);
-            canvas.height = Math.round(h * scale);
-            const ctx = canvas.getContext('2d');
-            if (ctx) {
-              if (viewMode === 'pcb' && pcbFlip) { ctx.translate(canvas.width, 0); ctx.scale(-1, 1); }
-              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-              canvas.toBlob((png) => {
-                if (png) {
-                  const a = document.createElement('a');
-                  a.href = URL.createObjectURL(png);
-                  a.download = `schemarick-${viewMode}${viewMode === 'pcb' && pcbFlip ? '-bottom' : ''}.png`;
-                  a.click();
-                  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-                  onToast(`Exported high-DPI ${viewMode} PNG (${canvas.width}×${canvas.height}).`);
-                }
-              }, 'image/png');
-            }
-            URL.revokeObjectURL(url);
-          };
-          img.onerror = () => { URL.revokeObjectURL(url); onToast('PNG export failed.'); };
-          img.src = url;
-        }} title="Export high-DPI 3x PNG render">PNG</button>
-        {viewMode === 'pcb' && (
-          <>
-            <button type="button" className="btn btn-sm" onClick={() => {
-              const g = exportGerber(instances, wires, bySlug, pcbPos);
-              const zipBytes = buildZip([
-                { name: 'schemarick-top.gtl', content: g.gerber },
-                { name: 'schemarick-bottom.gbl', content: g.bottom },
-                { name: 'schemarick-top-mask.gts', content: g.topMask },
-                { name: 'schemarick-bottom-mask.gbs', content: g.bottomMask },
-                { name: 'schemarick-top-paste.gtp', content: g.topPaste },
-                { name: 'schemarick-bottom-paste.gbp', content: g.bottomPaste },
-                { name: 'schemarick-silk.gto', content: g.silk },
-                { name: 'schemarick-bottom-silk.gbo', content: g.bottomSilk },
-                { name: 'schemarick-outline.gko', content: g.outline },
-                { name: 'schemarick-drill-PTH.drl', content: g.drill },
-                { name: 'schemarick-drill-NPTH.drl', content: g.drillNpth },
-                { name: 'schemarick-test.ipc', content: exportIpcD356(instances, nets, bySlug, pcbPos) },
-                { name: 'schemarick-drill-legend.svg', content: exportDrillLegendSvg(instances, wires, bySlug, pcbPos) },
-                { name: 'etch-top-1to1.svg', content: exportEtchMaskSvg(instances, wires, bySlug, pcbPos, 'top') },
-                { name: 'etch-bottom-mirrored-1to1.svg', content: exportEtchMaskSvg(instances, wires, bySlug, pcbPos, 'bottom') }
-              ]);
-              downloadBytes('schemarick-gerber.zip', zipBytes);
-              onToast(`Exported schemarick-gerber.zip (15 files · ${g.drillCount} PTH + ${g.npthCount} NPTH + IPC + Legend + 1:1 Etch).`);
-            }} title="Download single Gerber RS-274X + PTH/NPTH Excellon ZIP bundle">Gerber ZIP</button>
-            <button type="button" className="btn btn-sm" onClick={() => {
-              const g = exportGerber(instances, wires, bySlug, pcbPos);
-              const bom = exportJlcpcbBomCsv(instances, bySlug, L);
-              const cpl = exportCplCsv(instances, bySlug, L, pcbPos);
-              const zipBytes = buildZip([
-                { name: 'gerbers/schemarick-top.gtl', content: g.gerber },
-                { name: 'gerbers/schemarick-bottom.gbl', content: g.bottom },
-                { name: 'gerbers/schemarick-top-mask.gts', content: g.topMask },
-                { name: 'gerbers/schemarick-bottom-mask.gbs', content: g.bottomMask },
-                { name: 'gerbers/schemarick-top-paste.gtp', content: g.topPaste },
-                { name: 'gerbers/schemarick-bottom-paste.gbp', content: g.bottomPaste },
-                { name: 'gerbers/schemarick-silk.gto', content: g.silk },
-                { name: 'gerbers/schemarick-bottom-silk.gbo', content: g.bottomSilk },
-                { name: 'gerbers/schemarick-outline.gko', content: g.outline },
-                { name: 'gerbers/schemarick-drill-PTH.drl', content: g.drill },
-                { name: 'gerbers/schemarick-drill-NPTH.drl', content: g.drillNpth },
-                { name: 'bom-jlcpcb.csv', content: bom },
-                { name: 'cpl-jlcpcb.csv', content: cpl },
-                { name: 'design-rules.txt', content: formatFabRules(fabPreset, thicknessMm, copperOz) }
-              ]);
-              downloadBytes(`schemarick-${fabPreset}.zip`, zipBytes);
-              onToast(`Exported schemarick-${fabPreset}.zip (Gerbers + BOM + CPL + ${FAB_PRESETS[fabPreset].label} rules).`);
-            }} title="One-click fabrication package (Gerbers + BOM + CPL + DRC rules)">Fab ZIP</button>
-            <button type="button" className="btn btn-sm" onClick={() => {
-              download('schemarick-cpl.csv', exportCplCsv(instances, bySlug, L, pcbPos), 'text/csv');
-              onToast('Exported Pick-and-Place CPL (.csv).');
-            }} title="Export SMT Pick-and-Place centroid CSV">CPL</button>
-            <button type="button" className="btn btn-sm" onClick={() => {
-              download('schemarick-outline.dxf', exportDxfOutline(instances, bySlug, pcbPos), 'application/dxf');
-              onToast('Exported mechanical outline (.dxf).');
-            }} title="Export AutoCAD R12 DXF outline for CNC / laser cutting">DXF</button>
-            <button type="button" className="btn btn-sm" onClick={() => {
-              download('schemarick-board.stl', exportBoardStl(instances, bySlug, pcbPos, thicknessMm), 'model/stl');
-              onToast(`Exported 3D PCB slab (.stl, ${thicknessMm.toFixed(1)}mm thick).`);
-            }} title="Export watertight ASCII STL 3D board slab for CAD enclosures">STL</button>
-            <button type="button" className="btn btn-sm" onClick={() => {
-              download('schemarick-ibom.html', exportInteractiveHtmlBom(instances, bySlug, L), 'text/html');
-              onToast('Exported interactive HTML BOM checklist.');
-            }} title="Export self-contained interactive HTML BOM (iBOM)">iBOM</button>
-          </>
-        )}
-        <button type="button" className="btn btn-sm" onClick={() => {
-          download('schemarick-bom.csv', exportBomCsv(instances, bySlug, L), 'text/csv');
-          onToast('Exported Bill of Materials (.csv).');
-        }} title="Export Bill of Materials CSV">BOM</button>
-        <button type="button" className="btn btn-sm" onClick={() => {
-          download('schemarick-wire-cutlist.csv', exportWireCutListCsv(instances, wires), 'text/csv');
-          onToast('Exported jumper-wire cut list (.csv).');
-        }} title="Export physical jumper-wire cut-list CSV">Wires</button>
-        <button type="button" className="btn btn-sm" onClick={() => {
-          download('schemarick-circuit.net', exportKicadNetlist(instances, nets, bySlug, L), 'text/plain');
-          onToast('Exported KiCad netlist (.net).');
-        }} title="Export KiCad S-expression netlist">KiCad</button>
-        <button type="button" className="btn btn-sm" onClick={() => {
-          download('schemarick-circuit.cir', exportSpiceNetlist(instances, nets, bySlug), 'text/plain');
-          onToast('Exported SPICE netlist (.cir).');
-        }}>SPICE</button>
-        <button type="button" className="btn btn-sm" onClick={() => {
-          download('schemarick-circuit.asc', exportLtspiceAsc(instances, bySlug, L, schPos), 'text/plain');
-          onToast('Exported LTspice schematic (.asc).');
-        }} title="Export LTspice Version 4 schematic (.asc)">.asc</button>
-        <button type="button" className="btn btn-sm btn-primary" onClick={() => setViewMode('breadboard')}>Board</button>
+
+        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 5 }}>
+          <button type="button" className="btn btn-sm" onClick={() => setViewZoom((z) => Math.max(0.5, Math.round((z - 0.25) * 100) / 100))} title="Zoom out (−)">−</button>
+          <button type="button" className="btn btn-sm mono" onClick={() => setViewZoom(1)} title="Reset zoom (0)" style={{ minWidth: 46 }}>{Math.round(viewZoom * 100)}%</button>
+          <button type="button" className="btn btn-sm" onClick={() => setViewZoom((z) => Math.min(2.5, Math.round((z + 0.25) * 100) / 100))} title="Zoom in (+)">+</button>
+          <button type="button" className="btn btn-sm" disabled={!undoStack.length} onClick={undoLayout} title="Undo last layout move (Ctrl+Z)">Undo</button>
+
+          <span style={dividerStyle} />
+
+          {viewMode === 'schematic' && (
+            <div style={{ position: 'relative' }}>
+              <button type="button" className={'btn btn-sm' + (openMenu === 'options' ? ' btn-active-soft' : '')}
+                aria-expanded={openMenu === 'options'} onClick={() => setOpenMenu((m) => (m === 'options' ? null : 'options'))}>
+                View ▾
+              </button>
+              {openMenu === 'options' && (
+                <div style={menuStyle}>
+                  <div style={menuHdrStyle}>Theme</div>
+                  <select aria-label="Schematic theme" className="btn btn-sm" value={schemTheme}
+                    onChange={(e: any) => setSchemTheme(e.target.value as SchematicTheme)}
+                    style={{ width: '100%', padding: '4px 6px', cursor: 'pointer' }}>
+                    <option value="dark">Dark</option>
+                    <option value="paper">Paper</option>
+                    <option value="blueprint">Blueprint</option>
+                  </select>
+                  <button type="button" style={menuItemStyle} onClick={() => setSchemFrame((v) => !v)}>
+                    <span>Border Frame</span><span className="mono muted">{schemFrame ? 'On' : 'Off'}</span>
+                  </button>
+                  <div style={menuHdrStyle}>Layout</div>
+                  <button type="button" style={menuItemStyle} onClick={() => setSnapGrid((g) => (g === 4 ? 10 : g === 10 ? 20 : 4))}>
+                    <span>Snap Grid</span><span className="mono muted">{snapGrid}px</span>
+                  </button>
+                  <button type="button" style={menuItemStyle} onClick={() => { setUndoStack((s) => [...s.slice(-24), { mode: viewMode, pos: posMap }]); setPosMap({}); setOpenMenu(null); onToast('Auto-layout reset.'); }}>
+                    <span>Reset Auto-Layout</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {viewMode === 'pcb' && (
+            <>
+              <div style={{ position: 'relative' }}>
+                <button type="button" className={'btn btn-sm' + (openMenu === 'layers' ? ' btn-active-soft' : '')}
+                  aria-expanded={openMenu === 'layers'} onClick={() => setOpenMenu((m) => (m === 'layers' ? null : 'layers'))}>
+                  Layers ▾
+                </button>
+                {openMenu === 'layers' && (
+                  <div style={menuStyle}>
+                    <div style={menuHdrStyle}>Visibility</div>
+                    <button type="button" style={menuItemStyle} onClick={() => setShowTop((v) => !v)}>
+                      <span>Top Copper</span><span className="mono muted">{showTop ? 'On' : 'Off'}</span>
+                    </button>
+                    <button type="button" style={menuItemStyle} onClick={() => setShowBottom((v) => !v)}>
+                      <span>Bottom Copper</span><span className="mono muted">{showBottom ? 'On' : 'Off'}</span>
+                    </button>
+                    <button type="button" style={menuItemStyle} onClick={() => setShowSilk((v) => !v)}>
+                      <span>Silkscreen</span><span className="mono muted">{showSilk ? 'On' : 'Off'}</span>
+                    </button>
+                    <button type="button" style={menuItemStyle} onClick={() => setShowRatsnest((v) => !v)}>
+                      <span>Ratsnest</span><span className="mono muted">{showRatsnest ? 'On' : 'Off'}</span>
+                    </button>
+                    <div style={menuHdrStyle}>Tools</div>
+                    <button type="button" style={menuItemStyle} onClick={() => { setMeasuring((v) => !v); setMeasurePts([]); setOpenMenu(null); }}>
+                      <span>Measure (mm)</span><span className="mono muted">{measuring ? 'On' : 'Off'}</span>
+                    </button>
+                    <button type="button" style={menuItemStyle} onClick={() => setPcbFlip((v) => !v)}>
+                      <span>Flip Bottom</span><span className="mono muted">{pcbFlip ? 'On' : 'Off'}</span>
+                    </button>
+                    <button type="button" style={menuItemStyle} onClick={() => setPcb3d((v) => !v)}>
+                      <span>3D Preview</span><span className="mono muted">{pcb3d ? 'On' : 'Off'}</span>
+                    </button>
+                    <button type="button" style={menuItemStyle} onClick={() => setSnapGrid((g) => (g === 4 ? 10 : g === 10 ? 20 : 4))}>
+                      <span>Snap Grid</span><span className="mono muted">{snapGrid}px</span>
+                    </button>
+                    <button type="button" style={menuItemStyle} onClick={() => { setUndoStack((s) => [...s.slice(-24), { mode: viewMode, pos: posMap }]); setPosMap({}); setOpenMenu(null); onToast('Auto-layout reset.'); }}>
+                      <span>Reset Auto-Layout</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div style={{ position: 'relative' }}>
+                <button type="button" className={'btn btn-sm' + (openMenu === 'board' ? ' btn-active-soft' : '')}
+                  aria-expanded={openMenu === 'board'} onClick={() => setOpenMenu((m) => (m === 'board' ? null : 'board'))}>
+                  Board ▾
+                </button>
+                {openMenu === 'board' && (
+                  <div style={{ ...menuStyle, minWidth: 216, gap: 6 }}>
+                    <div style={menuHdrStyle}>Fabrication Spec</div>
+                    <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: '#cbd5e1', padding: '0 4px' }}>
+                      <span>Mask</span>
+                      <select aria-label="Solder mask color" className="btn btn-sm" value={maskColor} onChange={(e: any) => setMaskColor(e.target.value as PcbMaskColor)} style={{ width: 108, padding: '2px 4px' }}>
+                        <option value="green">Green</option>
+                        <option value="black">Black</option>
+                        <option value="matte">Matte Blk</option>
+                        <option value="white">White</option>
+                        <option value="red">Red</option>
+                        <option value="blue">Blue</option>
+                        <option value="purple">Purple</option>
+                      </select>
+                    </label>
+                    <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: '#cbd5e1', padding: '0 4px' }}>
+                      <span>Finish</span>
+                      <select aria-label="Surface finish" className="btn btn-sm" value={finish} onChange={(e: any) => setFinish(e.target.value as PcbSurfaceFinish)} style={{ width: 108, padding: '2px 4px' }}>
+                        <option value="enig">ENIG</option>
+                        <option value="hasl">HASL</option>
+                        <option value="osp">OSP</option>
+                      </select>
+                    </label>
+                    <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: '#cbd5e1', padding: '0 4px' }}>
+                      <span>Thickness</span>
+                      <select aria-label="Board thickness" className="btn btn-sm" value={thicknessMm} onChange={(e: any) => setThicknessMm(parseFloat(e.target.value))} style={{ width: 108, padding: '2px 4px' }}>
+                        <option value="0.8">0.8 mm</option>
+                        <option value="1.0">1.0 mm</option>
+                        <option value="1.2">1.2 mm</option>
+                        <option value="1.6">1.6 mm</option>
+                        <option value="2.0">2.0 mm</option>
+                      </select>
+                    </label>
+                    <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: '#cbd5e1', padding: '0 4px' }}>
+                      <span>Copper</span>
+                      <select aria-label="Copper weight" className="btn btn-sm" value={copperOz} onChange={(e: any) => setCopperOz(parseFloat(e.target.value))} style={{ width: 108, padding: '2px 4px' }}>
+                        <option value="0.5">0.5 oz</option>
+                        <option value="1">1 oz</option>
+                        <option value="2">2 oz</option>
+                      </select>
+                    </label>
+                    <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: '#cbd5e1', padding: '0 4px' }}>
+                      <span>Fab Preset</span>
+                      <select aria-label="Fab house preset" className="btn btn-sm" value={fabPreset} onChange={(e: any) => {
+                        const id = e.target.value as FabPresetId;
+                        setFabPreset(id);
+                        const fp = FAB_PRESETS[id];
+                        setMaskColor(fp.mask);
+                        setFinish(fp.finish);
+                        onToast(`${fp.label} rules applied: trace ≥ ${fp.minTraceMm}mm, drill ≥ ${fp.minDrillMm}mm.`);
+                      }} style={{ width: 108, padding: '2px 4px' }}>
+                        <option value="jlcpcb">JLCPCB</option>
+                        <option value="oshpark">OSH Park</option>
+                        <option value="pcbway">PCBWay</option>
+                        <option value="aisler">AISLER</option>
+                      </select>
+                    </label>
+                  </div>
+                )}
+              </div>
+
+              <button type="button" className={'btn btn-sm' + (pcb3d ? ' btn-active-soft' : '')} aria-pressed={pcb3d} onClick={() => setPcb3d((v) => !v)} title="Toggle isometric 3D board preview">3D</button>
+            </>
+          )}
+
+          <span style={dividerStyle} />
+
+          <button type="button" className={'btn btn-sm' + (ercErrs ? ' btn-danger' : '')}
+            title="Show ERC/DRC check summary"
+            onClick={() => onToast(erc.length ? `ERC/DRC (${erc.length}): ${erc[0].message}` : 'ERC/DRC passed — 0 issues found.')}>
+            ERC: {erc.length ? erc.length : 'OK'}
+          </button>
+
+          <div style={{ position: 'relative' }}>
+            <button type="button" className={'btn btn-sm btn-primary'}
+              aria-expanded={openMenu === 'export'} onClick={() => setOpenMenu((m) => (m === 'export' ? null : 'export'))}>
+              Export ▾
+            </button>
+            {openMenu === 'export' && (
+              <div style={{ ...menuStyle, minWidth: 210 }}>
+                <div style={menuHdrStyle}>Image</div>
+                <button type="button" style={menuItemStyle} onClick={() => { setOpenMenu(null); download(`schemarick-${viewMode}.svg`, svgMarkup, 'image/svg+xml'); onToast(`Exported ${viewMode} SVG.`); }}>
+                  <span>Vector SVG</span><span className="mono muted">.svg</span>
+                </button>
+                <button type="button" style={menuItemStyle} onClick={() => { setOpenMenu(null); exportPng(); }}>
+                  <span>High-DPI PNG (3×)</span><span className="mono muted">.png</span>
+                </button>
+
+                {viewMode === 'pcb' && (
+                  <>
+                    <div style={menuHdrStyle}>Fabrication</div>
+                    <button type="button" style={menuItemStyle} onClick={() => { setOpenMenu(null); exportGerberZip(); }}>
+                      <span>Gerber + Drills (15)</span><span className="mono muted">.zip</span>
+                    </button>
+                    <button type="button" style={menuItemStyle} onClick={() => { setOpenMenu(null); exportFabZip(); }}>
+                      <span>Fab Pack ({FAB_PRESETS[fabPreset].label})</span><span className="mono muted">.zip</span>
+                    </button>
+                    <button type="button" style={menuItemStyle} onClick={() => { setOpenMenu(null); download('schemarick-cpl.csv', exportCplCsv(instances, bySlug, L, pcbPos), 'text/csv'); onToast('Exported Pick-and-Place CPL (.csv).'); }}>
+                      <span>Pick-and-Place CPL</span><span className="mono muted">.csv</span>
+                    </button>
+                    <button type="button" style={menuItemStyle} onClick={() => { setOpenMenu(null); download('schemarick-outline.dxf', exportDxfOutline(instances, bySlug, pcbPos), 'application/dxf'); onToast('Exported mechanical outline (.dxf).'); }}>
+                      <span>Outline DXF</span><span className="mono muted">.dxf</span>
+                    </button>
+                    <button type="button" style={menuItemStyle} onClick={() => { setOpenMenu(null); download('schemarick-board.stl', exportBoardStl(instances, bySlug, pcbPos, thicknessMm), 'model/stl'); onToast(`Exported 3D PCB slab (.stl, ${thicknessMm.toFixed(1)}mm thick).`); }}>
+                      <span>3D Board Slab</span><span className="mono muted">.stl</span>
+                    </button>
+                    <button type="button" style={menuItemStyle} onClick={() => { setOpenMenu(null); download('schemarick-ibom.html', exportInteractiveHtmlBom(instances, bySlug, L), 'text/html'); onToast('Exported interactive HTML BOM checklist.'); }}>
+                      <span>Interactive BOM</span><span className="mono muted">.html</span>
+                    </button>
+                  </>
+                )}
+
+                <div style={menuHdrStyle}>Netlists & Lists</div>
+                <button type="button" style={menuItemStyle} onClick={() => { setOpenMenu(null); download('schemarick-bom.csv', exportBomCsv(instances, bySlug, L), 'text/csv'); onToast('Exported Bill of Materials (.csv).'); }}>
+                  <span>Bill of Materials</span><span className="mono muted">.csv</span>
+                </button>
+                <button type="button" style={menuItemStyle} onClick={() => { setOpenMenu(null); download('schemarick-wire-cutlist.csv', exportWireCutListCsv(instances, wires), 'text/csv'); onToast('Exported jumper-wire cut list (.csv).'); }}>
+                  <span>Wire Cut List</span><span className="mono muted">.csv</span>
+                </button>
+                <button type="button" style={menuItemStyle} onClick={() => { setOpenMenu(null); download('schemarick-circuit.net', exportKicadNetlist(instances, nets, bySlug, L), 'text/plain'); onToast('Exported KiCad netlist (.net).'); }}>
+                  <span>KiCad Netlist</span><span className="mono muted">.net</span>
+                </button>
+                <button type="button" style={menuItemStyle} onClick={() => { setOpenMenu(null); download('schemarick-circuit.cir', exportSpiceNetlist(instances, nets, bySlug), 'text/plain'); onToast('Exported SPICE netlist (.cir).'); }}>
+                  <span>SPICE Netlist</span><span className="mono muted">.cir</span>
+                </button>
+                <button type="button" style={menuItemStyle} onClick={() => { setOpenMenu(null); download('schemarick-circuit.asc', exportLtspiceAsc(instances, bySlug, L, schPos), 'text/plain'); onToast('Exported LTspice schematic (.asc).'); }}>
+                  <span>LTspice Schematic</span><span className="mono muted">.asc</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
       <div
         ref={svgWrapRef}
