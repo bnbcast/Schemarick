@@ -267,11 +267,11 @@ export default function SchemPcbView({
   const powerCol = powerMa > 500 ? '#ff5f56' : powerMa > 350 ? '#ff9f0a' : '#64d2ff';
   const boardStyle = (viewMode === 'pcb' && pcb3d)
     ? {
-        transform: `perspective(1100px) rotateX(46deg) rotateZ(-14deg) scale(${viewZoom * 0.9})${pcbFlip ? ' scaleX(-1)' : ''}`,
+        transform: `perspective(1200px) rotateX(44deg) rotateZ(-12deg) scale(${viewZoom * 0.9})${pcbFlip ? ' scaleX(-1)' : ''}`,
         transformOrigin: 'center center',
-        borderRadius: 14,
+        borderRadius: 15,
         overflow: 'hidden',
-        boxShadow: '0 22px 0 #0f3a20, 0 38px 56px rgba(0,0,0,.68)',
+        boxShadow: '0 6px 0 #1e293b, 0 18px 0 #0a2615, 0 42px 68px rgba(0,0,0,.78)',
         transition: 'transform .35s ease, box-shadow .35s ease'
       }
     : {
