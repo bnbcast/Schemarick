@@ -119,9 +119,9 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0102.** Custom polygon/rounded/circular/slot board shapes
 - [ ] **0103.** Internal board cutouts and milling slots
 - [ ] **0104.** Panelization helper with V-score and mouse-bite tabs
-- [ ] **0105.** Exact physical SMD footprints (0201, 0402, 0603, 0805, 1206)
+- [x] **0105.** Exact physical SMD footprints (0201, 0402, 0603, 0805, 1206)
 - [ ] **0106.** SOIC, SSOP, TSSOP, MSOP, QFP, LQFP, QFN, BGA footprints
-- [ ] **0107.** TO-92, TO-220, TO-252 (DPAK), TO-263 (D2PAK), SOT-23, SOT-223
+- [x] **0107.** TO-92, TO-220, TO-252 (DPAK), TO-263 (D2PAK), SOT-23, SOT-223
 - [ ] **0108.** USB-C, Micro-USB, USB-B, RJ45, HDMI, barrel jack cutouts
 - [ ] **0109.** Separate exact Uno R3/R4 shield header footprint (non-standard pitch)
 - [ ] **0110.** ESP32-WROOM / S3 module land pattern with exposed pad
@@ -140,8 +140,8 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0123.** Teardrop pad-to-trace transitions for mechanical strength
 - [ ] **0124.** Differential pair interactive routing with phase tuning
 - [ ] **0125.** Serpentine length-matching meander tool for high-speed buses
-- [ ] **0126.** Trace width presets per net class (signal, power, USB, HV)
-- [ ] **0127.** Current-capacity calculator linked directly to trace width
+- [x] **0126.** Trace width presets per net class (signal, power, USB, HV)
+- [x] **0127.** Current-capacity calculator linked directly to trace width
 - [ ] **0128.** Copper ground pour polygon editor (Top & Bottom GND)
 - [ ] **0129.** Thermal relief spoke connections on ground pour pads
 - [ ] **0130.** Solid vs hatched copper pour patterns
@@ -154,7 +154,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0137.** DRC: trace-to-trace clearance violation markers
 - [ ] **0138.** DRC: trace-to-pad and pad-to-pad clearance checks
 - [ ] **0139.** DRC: copper-to-board-edge clearance check
-- [ ] **0140.** DRC: annular ring minimum width check
+- [x] **0140.** DRC: annular ring minimum width check
 - [ ] **0141.** DRC: drill-to-drill and minimum hole diameter check
 - [ ] **0142.** DRC: unrouted ratsnest airwire count & zoom-to-net
 - [ ] **0143.** DRC: acid-trap sharp-angle trace detection
