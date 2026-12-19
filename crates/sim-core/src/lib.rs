@@ -11,6 +11,7 @@ pub mod bvh;
 pub mod crc;
 pub mod drc;
 pub mod dxf;
+pub mod erc;
 pub mod excellon;
 pub mod fft;
 pub mod geometry;
