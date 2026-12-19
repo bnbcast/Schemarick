@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { join } from 'node:path';
-const FAIL = { jsGzip: 975000, cssGzip: 22000, totalRaw: 3500000 }; // Bumped 2026-12-19 for Schematic/PCB/SPICE/ERC + WASM loader. See git log / CHANGELOG.md for earlier bumps.
+const FAIL = { jsGzip: 978000, cssGzip: 22000, totalRaw: 3510000 }; // Bumped 2026-12-19 for PCB 2-layer UI/UX polish + WASM ERC/routing bridge. See git log / CHANGELOG.md for earlier bumps.
 function walk(d) {
   return readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]);
 }

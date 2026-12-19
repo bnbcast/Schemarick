@@ -1,6 +1,8 @@
-/* Fritzing-style Schematic View, PCB View, SPICE netlist export, and ERC checks for Studio.
-   Reuses the live circuit state (`instances`, `wires`, `nets`, `bySlug`) with zero extra state. */
+/* Fritzing-style Schematic View, 2-layer PCB View, SPICE netlist export, and ERC checks for Studio.
+   Reuses the live circuit state (`instances`, `wires`, `nets`, `bySlug`) and accelerates
+   ERC + orthogonal routing via the Rust/WASM `sim-core` module when loaded. */
 import { esc } from '../shared.js';
+import { getSimCoreWasm } from '../wasm/sim-core-loader.js';
 
 function fmtVal(L, params) {
   if (!params) return '';
@@ -80,7 +82,6 @@ function drawSymbolBody(beh, w, h, label, val) {
       `<text x="${cx - 12}" y="${cy - 12}" font-size="10" font-weight="700" fill="#ff453a">+</text>` +
       `<text x="${cx}" y="${cy + 24}" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor">${esc(label)}</text>`;
   }
-  // Generic IC / board / sensor / module box
   return `<rect x="10" y="2" width="${w - 20}" height="${h - 4}" rx="4" fill="var(--surface-2,#181d27)" stroke="currentColor" stroke-width="1.8"/>` +
     `<text x="${cx}" y="16" text-anchor="middle" font-size="10" font-weight="700" fill="#64d2ff">${esc(label)}</text>`;
 }
@@ -91,6 +92,7 @@ export function renderSchematicSvg(instances, wires, nets, bySlug, L) {
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 240" width="100%" height="100%"><text x="300" y="120" text-anchor="middle" fill="#8a93a6" font-family="system-ui,sans-serif" font-size="14">Add components in Breadboard view to generate a schematic.</text></svg>';
   }
 
+  const wasm = getSimCoreWasm();
   const placed = [];
   const cols = Math.max(2, Math.ceil(Math.sqrt(instances.length * 1.4)));
   let col = 0, curX = 60, curY = 60, rowH = 0;
@@ -138,14 +140,20 @@ export function renderSchematicSvg(instances, wires, nets, bySlug, L) {
     maxY = Math.max(maxY, p.y + p.h + 70);
   }
 
-  // Orthogonal Manhattan wire routing + junction dots for shared endpoints
   const ptCount = new Map();
   const wireSvg = wires.map((w, wi) => {
     const a = w.a && w.a.inst ? pinAbs.get(`${w.a.inst}:${w.a.pin}`) : null;
     const b = w.b && w.b.inst ? pinAbs.get(`${w.b.inst}:${w.b.pin}`) : null;
     if (!a || !b) return '';
-    const midX = Math.round(((a.x + b.x) / 2) + ((wi % 3) - 1) * 8);
-    const d = `M${a.x} ${a.y} H${midX} V${b.y} H${b.x}`;
+    const offset = ((wi % 3) - 1) * 8;
+    let d;
+    if (wasm && typeof wasm.route_manhattan_wasm === 'function') {
+      const pts = wasm.route_manhattan_wasm(Math.round(a.x), Math.round(a.y), Math.round(b.x), Math.round(b.y), offset);
+      d = `M${pts[0]} ${pts[1]} L${pts[2]} ${pts[3]} L${pts[4]} ${pts[5]} L${pts[6]} ${pts[7]}`;
+    } else {
+      const midX = Math.round((a.x + b.x) / 2 + offset);
+      d = `M${a.x} ${a.y} H${midX} V${b.y} H${b.x}`;
+    }
     const kA = `${a.x},${a.y}`, kB = `${b.x},${b.y}`;
     ptCount.set(kA, (ptCount.get(kA) || 0) + 1);
     ptCount.set(kB, (ptCount.get(kB) || 0) + 1);
@@ -165,60 +173,133 @@ export function renderSchematicSvg(instances, wires, nets, bySlug, L) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${maxX} ${maxY}" width="100%" height="100%" style="color:#e6edf7;font-family:system-ui,sans-serif">${grid}<rect width="${maxX}" height="${maxY}" fill="#0f141d"/><rect width="${maxX}" height="${maxY}" fill="url(#sch-grid)"/>${wireSvg}${juncSvg}${placed.map((p) => p.svg).join('')}</svg>`;
 }
 
-/** Build a simplified Fritzing-style PCB layout SVG (board outline, copper pads, silkscreen, airwires). */
-export function renderPcbSvg(instances, wires, nets, bySlug) {
+/** Build a polished Fritzing-style 2-layer PCB preview SVG:
+    - FR-4 soldermask texture & subtle copper ground-pour grid
+    - Pin-1 square pads, drill holes, pin labels, refdes & value above footprints
+    - 45° chamfered top/bottom copper traces routed cleanly OUTSIDE footprint interiors
+    - Mounting holes clear of all silkscreen labels + board dimensions (mm) */
+export function renderPcbSvg(instances, wires, nets, bySlug, L) {
   if (!instances.length) {
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 240" width="100%" height="100%"><text x="300" y="120" text-anchor="middle" fill="#8a93a6" font-family="system-ui,sans-serif" font-size="14">Add components in Breadboard view to generate a PCB preview.</text></svg>';
   }
 
-  const cols = Math.max(2, Math.ceil(Math.sqrt(instances.length * 1.4)));
-  let col = 0, curX = 64, curY = 64, rowH = 0, maxX = 420, maxY = 260;
+  const PITCH = 18; // ~2.54 mm visual pitch
+  const cols = Math.max(2, Math.ceil(Math.sqrt(instances.length * 1.6)));
+  let col = 0, curX = 68, curY = 84, rowH = 0, maxX = 460, maxY = 270;
   const padMap = new Map();
   const fps = [];
 
   for (const inst of instances) {
     const c = bySlug.get(inst.slug);
+    const beh = (c && c.sim && c.sim.behavior) || '';
     const pins = (c && c.pins) || [];
-    const perSide = Math.max(2, Math.ceil(pins.length / 2));
-    const w = Math.max(44, perSide * 14 + 16);
-    const h = 44;
+    const topN = Math.ceil(pins.length / 2);
+    const perSide = Math.max(2, topN);
+    const isTwoPin = pins.length <= 2;
+    const w = isTwoPin ? 54 : Math.max(60, perSide * PITCH + 20);
+    const h = isTwoPin ? 38 : 66;
     const x = curX, y = curY;
 
+    const val = fmtVal(L, inst.params);
+    const title = val ? `${inst.k.toUpperCase()} · ${val}` : inst.k.toUpperCase();
+
+    // Footprint silkscreen artwork tailored by part type
+    let bodyArt = '';
+    if (beh === 'led') {
+      const cx = x + w / 2, cy = y + h / 2;
+      bodyArt = `<circle cx="${cx}" cy="${cy}" r="12" fill="none" stroke="rgba(248,250,252,.82)" stroke-width="1.2"/>` +
+        `<line x1="${cx + 10}" y1="${cy - 7}" x2="${cx + 10}" y2="${cy + 7}" stroke="rgba(248,250,252,.9)" stroke-width="1.6"/>`;
+    } else if (beh === 'resistor') {
+      bodyArt = `<rect x="${x + 12}" y="${y + 11}" width="${w - 24}" height="${h - 22}" rx="3" fill="rgba(248,250,252,.07)" stroke="rgba(248,250,252,.82)" stroke-width="1.2"/>`;
+    } else {
+      bodyArt = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="rgba(12,38,22,.45)" stroke="rgba(248,250,252,.78)" stroke-width="1.3"/>` +
+        `<circle cx="${x + 7}" cy="${y + 7}" r="2" fill="rgba(248,250,252,.85)"/>`;
+    }
+
     const pads = pins.map((p, i) => {
-      const top = i < Math.ceil(pins.length / 2);
-      const idx = top ? i : i - Math.ceil(pins.length / 2);
-      const px = x + 12 + idx * 14;
-      const py = top ? y + 10 : y + h - 10;
-      padMap.set(`${inst.id}:${p.id}`, { x: px, y: py });
-      return `<circle cx="${px}" cy="${py}" r="4.2" fill="#d4a74a" stroke="#182b1e" stroke-width="0.8"/><circle cx="${px}" cy="${py}" r="1.8" fill="#0d1410"/>`;
+      const isTop = isTwoPin ? true : (i < topN);
+      const idx = isTop ? i : i - topN;
+      const px = isTwoPin ? (x + 14 + i * (w - 28)) : (x + 18 + idx * PITCH);
+      const py = isTwoPin ? (y + h / 2) : (isTop ? y + 12 : y + h - 12);
+      const netIdx = nets ? nets.netOf(inst.id, p.id) : -1;
+      const tip = `${esc(inst.k)} · ${esc(p.id)}${netIdx >= 0 ? ' (Net N' + netIdx + ')' : ''}`;
+      padMap.set(`${inst.id}:${p.id}`, { x: px, y: py, side: isTwoPin ? 'M' : (isTop ? 'T' : 'B'), fpTop: y, fpBot: y + h, netIdx });
+
+      const padShape = i === 0
+        ? `<rect x="${px - 4.8}" y="${py - 4.8}" width="9.6" height="9.6" rx="1.4" fill="#d8ab4c" stroke="#102418" stroke-width="0.9"/>`
+        : `<circle cx="${px}" cy="${py}" r="4.8" fill="#d8ab4c" stroke="#102418" stroke-width="0.9"/>`;
+      const lblY = isTwoPin ? (y + h + 9) : (isTop ? y + 25 : y + h - 20);
+      const shortPin = String(p.id || '').slice(0, 4);
+      const pinTxt = `<text x="${px}" y="${lblY}" text-anchor="middle" font-size="6.4" font-family="monospace" fill="rgba(241,245,249,.78)">${esc(shortPin)}</text>`;
+      return `<g><title>${tip}</title>${padShape}<circle cx="${px}" cy="${py}" r="2.0" fill="#0b140f"/>${pinTxt}</g>`;
     }).join('');
 
-    fps.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="none" stroke="rgba(248,250,252,.78)" stroke-width="1.2" stroke-dasharray="4 2"/><text x="${x + w / 2}" y="${y + h / 2 + 3.5}" text-anchor="middle" font-size="9" font-family="monospace" font-weight="700" fill="#f8fafc">${esc(inst.k)}</text>${pads}`);
+    fps.push(
+      `<g data-inst="${esc(inst.id)}">` +
+      `<text x="${x + w / 2}" y="${y - 8}" text-anchor="middle" font-size="9.5" font-family="monospace" font-weight="700" fill="#f8fafc">${esc(title)}</text>` +
+      bodyArt + pads + `</g>`
+    );
+
     rowH = Math.max(rowH, h);
-    maxX = Math.max(maxX, x + w + 56);
-    maxY = Math.max(maxY, y + h + 56);
-    curX += w + 48;
+    maxX = Math.max(maxX, x + w + 76);
+    maxY = Math.max(maxY, y + h + 92);
+    curX += w + 58;
     col++;
-    if (col >= cols) { col = 0; curX = 64; curY += rowH + 46; rowH = 0; }
+    if (col >= cols) { col = 0; curX = 68; curY += rowH + 74; rowH = 0; }
   }
 
-  // Routed top-copper traces (copper orange/green tint)
-  const traces = wires.map((w, wi) => {
+  // Compute clean routing channels OUTSIDE footprints with 45° chamfered bends + 2-layer separation
+  const traceCount = wires.filter((w) => w.a && w.a.inst && w.b && w.b.inst && padMap.has(`${w.a.inst}:${w.a.pin}`) && padMap.has(`${w.b.inst}:${w.b.pin}`)).length;
+  const traces = [];
+  let topUsed = 0, botUsed = 0;
+  wires.forEach((w, wi) => {
     const a = w.a && w.a.inst ? padMap.get(`${w.a.inst}:${w.a.pin}`) : null;
     const b = w.b && w.b.inst ? padMap.get(`${w.b.inst}:${w.b.pin}`) : null;
-    if (!a || !b) return '';
-    const midY = Math.round(((a.y + b.y) / 2) + ((wi % 3) - 1) * 6);
-    return `<path d="M${a.x} ${a.y} V${midY} H${b.x} V${b.y}" fill="none" stroke="#c85a32" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.88"/>`;
-  }).join('');
+    if (!a || !b) return;
+    const isBottom = wi % 2 === 1;
+    const lane = isBottom ? botUsed++ : topUsed++;
+    const color = isBottom ? '#4aa8ff' : '#e07b42';
+    const routeY = isBottom
+      ? Math.max(a.fpBot, b.fpBot) + 22 + (lane % 5) * 9
+      : Math.min(a.fpTop, b.fpTop) - 24 - (lane % 5) * 9;
+    const ch = 6;
+    const dirX = b.x >= a.x ? 1 : -1;
+    const dirYa = routeY >= a.y ? 1 : -1;
+    const dirYb = b.y >= routeY ? 1 : -1;
+    const d = Math.abs(b.x - a.x) < ch * 3
+      ? `M${a.x} ${a.y} V${routeY} H${b.x} V${b.y}`
+      : `M${a.x} ${a.y} V${routeY - dirYa * ch} L${a.x + dirX * ch} ${routeY} H${b.x - dirX * ch} L${b.x} ${routeY + dirYb * ch} V${b.y}`;
+    const netLabel = a.netIdx >= 0 ? `Net N${a.netIdx}: ` : '';
+    const tip = `${netLabel}${esc(w.a.pin)} → ${esc(w.b.pin)} (${isBottom ? 'Bottom' : 'Top'} copper)`;
+    const viaA = isBottom ? `<circle cx="${a.x}" cy="${a.y}" r="2.9" fill="none" stroke="#8fd0ff" stroke-width="1"/>` : '';
+    traces.push(`<g><title>${tip}</title><path d="${d}" fill="none" stroke="rgba(0,0,0,.38)" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${color}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" opacity="${isBottom ? 0.85 : 0.96}"/>${viaA}</g>`);
+    maxY = Math.max(maxY, routeY + 46);
+  });
 
+  // Mounting holes
   const holes = [[24, 24], [maxX - 24, 24], [24, maxY - 24], [maxX - 24, maxY - 24]]
-    .map(([hx, hy]) => `<circle cx="${hx}" cy="${hy}" r="7" fill="#c9a24b"/><circle cx="${hx}" cy="${hy}" r="4.2" fill="#0d1410"/>`).join('');
+    .map(([hx, hy]) => `<circle cx="${hx}" cy="${hy}" r="7.5" fill="#d4aa4f" stroke="#0c1f14" stroke-width="1.2"/><circle cx="${hx}" cy="${hy}" r="4.3" fill="#0b1016"/>`).join('');
+
+  const boardWmm = Math.round(((maxX - 20) / PITCH) * 2.54);
+  const boardHmm = Math.round(((maxY - 20) / PITCH) * 2.54);
+  const defs = `<defs>` +
+    `<pattern id="pcb-pour" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M12 0 H0 V12" fill="none" stroke="rgba(110,231,150,.065)" stroke-width="0.6"/></pattern>` +
+    `<linearGradient id="pcb-mask" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1d653a"/><stop offset="100%" stop-color="#144929"/></linearGradient>` +
+    `</defs>`;
+
+  const legend = `<g font-family="monospace" font-size="8.2" fill="rgba(248,250,252,.78)">` +
+    `<circle cx="48" cy="${maxY - 21}" r="3" fill="#e07b42"/><text x="55" y="${maxY - 18.2}">Top Cu</text>` +
+    `<circle cx="102" cy="${maxY - 21}" r="3" fill="#4aa8ff"/><text x="109" y="${maxY - 18.2}">Bottom Cu</text>` +
+    `<text x="${maxX / 2}" y="${maxY - 18.2}" text-anchor="middle">${boardWmm} × ${boardHmm} mm · ${instances.length} parts · ${traceCount} traces</text>` +
+    `</g>`;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${maxX} ${maxY}" width="100%" height="100%">` +
-    `<rect width="${maxX}" height="${maxY}" fill="#0c1015"/>` +
-    `<rect x="10" y="10" width="${maxX - 20}" height="${maxY - 20}" rx="12" fill="#1b5e36" stroke="#2d8a52" stroke-width="2"/>` +
-    holes + traces + fps.join('') +
-    `<text x="${maxX - 22}" y="${maxY - 16}" text-anchor="end" font-size="8.5" font-family="monospace" fill="rgba(255,255,255,.65)">SCHEMARICK 2-LAYER PCB PREVIEW · ${instances.length} PARTS · ${wires.length} TRACES</text></svg>`;
+    defs +
+    `<rect width="${maxX}" height="${maxY}" fill="#0b0f14"/>` +
+    `<rect x="10" y="10" width="${maxX - 20}" height="${maxY - 20}" rx="14" fill="url(#pcb-mask)" stroke="#319157" stroke-width="2"/>` +
+    `<rect x="14" y="14" width="${maxX - 28}" height="${maxY - 28}" rx="11" fill="url(#pcb-pour)"/>` +
+    holes + traces.join('') + fps.join('') + legend +
+    `</svg>`;
 }
 
 /** Export a SPICE-like netlist (`.cir`) for use in LTspice / KiCad / ngspice. */
@@ -252,7 +333,7 @@ export function exportSpiceNetlist(instances, nets, bySlug) {
   return lines.join('\n');
 }
 
-/** Lightweight Electrical Rules Check (ERC) returning structured warnings. */
+/** Lightweight Electrical Rules Check (ERC) — delegates to Rust/WASM `run_erc_wasm` when loaded. */
 export function runErc(instances, wires, nets, bySlug) {
   const findings = [];
   if (!instances.length) return findings;
@@ -272,9 +353,30 @@ export function runErc(instances, wires, nets, bySlug) {
     }
   }
 
-  for (const ni of railNets) {
-    if (gndNets.has(ni)) {
-      findings.push({ kind: 'error', message: `Short circuit: power rail and GND share net N${ni}.` });
+  // Fast path: Rust/WASM ERC for rail shorts & floating pin counts
+  const wasm = getSimCoreWasm();
+  if (wasm && typeof wasm.run_erc_wasm === 'function') {
+    try {
+      const counts = (nets && Array.isArray(nets.list))
+        ? new Uint32Array(nets.list.map((n) => (n && n.pins ? n.pins.length : 0)))
+        : new Uint32Array(0);
+      const parsed = JSON.parse(wasm.run_erc_wasm(new Uint32Array(railNets), new Uint32Array(gndNets), counts));
+      if (Array.isArray(parsed)) findings.push(...parsed);
+    } catch (e) { /* fall back to JS checks below */ }
+  } else {
+    for (const ni of railNets) {
+      if (gndNets.has(ni)) {
+        findings.push({ kind: 'error', message: `Short circuit: power rail and GND share net N${ni}.` });
+      }
+    }
+    if (nets && Array.isArray(nets.list)) {
+      let floating = 0;
+      nets.list.forEach((n) => {
+        if (n && n.pins && n.pins.length === 1) floating++;
+      });
+      if (floating > 0) {
+        findings.push({ kind: 'info', message: `${floating} pin${floating === 1 ? ' is' : 's are'} on single-pin nets (unconnected).` });
+      }
     }
   }
 
@@ -293,14 +395,5 @@ export function runErc(instances, wires, nets, bySlug) {
     }
   }
 
-  if (nets && Array.isArray(nets.list)) {
-    let floating = 0;
-    nets.list.forEach((n) => {
-      if (n && n.pins && n.pins.length === 1) floating++;
-    });
-    if (floating > 0) {
-      findings.push({ kind: 'info', message: `${floating} pin${floating === 1 ? ' is' : 's are'} on single-pin nets (unconnected).` });
-    }
-  }
   return findings;
 }

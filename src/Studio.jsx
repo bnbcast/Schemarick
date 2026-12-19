@@ -16,6 +16,7 @@ import { PartTile, SerialPane, PlotPane } from './studio/StudioPanes.jsx';
 import { CameraHud } from './studio/StudioHud.jsx';
 import { StudioToolbar, TutorBanner } from './studio/StudioToolbar.jsx';
 import { renderSchematicSvg, renderPcbSvg, exportSpiceNetlist, runErc } from './studio/schematic.js';
+import { getSimCoreWasm } from './wasm/sim-core-loader.js';
 
 const BASE_NOSLASH = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 const L = window.SchemarickLogic;
@@ -4926,15 +4927,20 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             {viewMode !== 'breadboard' && (() => {
               const svgMarkup = viewMode === 'schematic'
                 ? renderSchematicSvg(S.current.instances, S.current.wires, S.current.nets, bySlug, L)
-                : renderPcbSvg(S.current.instances, S.current.wires, S.current.nets, bySlug);
+                : renderPcbSvg(S.current.instances, S.current.wires, S.current.nets, bySlug, L);
               const erc = runErc(S.current.instances, S.current.wires, S.current.nets, bySlug);
               const ercErrs = erc.filter((f) => f.kind === 'error').length;
+              const wasmReady = !!getSimCoreWasm();
               return (
                 <div role="region" aria-label={viewMode === 'schematic' ? 'Schematic view' : 'PCB preview'}
-                  style={{ position: 'absolute', inset: 0, zIndex: 25, background: '#0c1015', display: 'flex', flexDirection: 'column' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', borderBottom: '1px solid rgba(255,255,255,.1)', background: 'rgba(15,20,29,.92)', fontSize: 12 }}>
+                  style={{ position: 'absolute', inset: 0, zIndex: 25, background: '#0b0f14', display: 'flex', flexDirection: 'column' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', borderBottom: '1px solid rgba(255,255,255,.1)', background: 'rgba(15,20,29,.94)', fontSize: 12 }}>
                     <b>{viewMode === 'schematic' ? 'IEEE/IEC Schematic' : '2-Layer PCB Preview'}</b>
-                    <span className="muted mono">{S.current.instances.length} parts · {S.current.wires.length} nets</span>
+                    <span className="muted mono">{S.current.instances.length} parts · {S.current.wires.length} traces</span>
+                    <span className="mono" title={wasmReady ? 'Rust/WASM sim-core active' : 'Pure-JS fallback solver active'}
+                      style={{ fontSize: 10.5, padding: '2px 6px', borderRadius: 6, background: wasmReady ? 'rgba(48,209,88,.16)' : 'rgba(148,163,184,.14)', color: wasmReady ? '#30d158' : '#9aa3b2' }}>
+                      {wasmReady ? 'WASM' : 'JS'}
+                    </span>
                     <button type="button" className={'btn btn-sm' + (ercErrs ? ' btn-danger' : '')} style={{ marginLeft: 'auto' }}
                       onClick={() => onToast(erc.length ? `ERC (${erc.length}): ${erc[0].message}` : 'ERC passed — 0 issues found.')}>
                       ERC: {erc.length ? `${erc.length} note${erc.length === 1 ? '' : 's'}` : 'OK'}
