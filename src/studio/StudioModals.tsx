@@ -2,6 +2,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { codeHTML } from './helpers.ts';
 import { useDialogA11y } from './dialog-a11y.ts';
+import { filterLibraries, searchLibraries, favoriteLibraries } from './library-tools.ts';
 import {
   STARTER_EXAMPLES, filterExamples, searchExamples, randomExample, recentSketches,
   pinnedExamples, completedExamples, remixExample, CURATED_LEARNING_PATHS,
@@ -209,6 +210,19 @@ export function LibraryViewModal({
 }: LibraryViewModalProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   useDialogA11y(cardRef, () => setLibView(null));
+  const [proto, setProto] = useState('');
+  const [favs, setFavs] = useState<string[]>(() => favoriteLibraries.list());
+  const libMeta = useMemo(() => new Map(searchLibraries('').map((l) => [l.name, l])), []);
+  const protoHeaders = useMemo(
+    () => (proto ? new Set(filterLibraries({ protocol: proto as 'I2C' | 'SPI' | 'UART' | '1-Wire' | 'BLE' | 'GPIO' }).map((l) => l.header)) : null),
+    [proto]
+  );
+  const visibleLibs = (SK.LIBRARY_NAMES || []).filter((n) => {
+    if (libQuery.trim() && n.toLowerCase().indexOf(libQuery.trim().toLowerCase()) === -1) return false;
+    if (!protoHeaders) return true;
+    const meta = libMeta.get(n);
+    return protoHeaders.has(meta ? meta.header : n + '.h');
+  });
   return (
     <div className="lib-view-overlay" onClick={() => setLibView(null)}>
       <div ref={cardRef} tabIndex={-1} className="lib-view-card lib-view-card-vs" role="dialog" aria-modal="true" aria-label={libView.name + ' library source'} onClick={(e: any) => e.stopPropagation()}>
@@ -217,19 +231,30 @@ export function LibraryViewModal({
             <div className="lib-view-title mono">{libView.header}</div>
             <div className="lib-view-sub mono">{libView.name} · {libView.kind === 'global' ? 'core global' : 'library'} · in-app simulator source</div>
           </div>
-          <button className="btn btn-sm" onClick={() => setLibView(null)}>Close</button>
+          <span style={{ display: 'flex', gap: 6 }}>
+            <button type="button" className="btn btn-sm" title="Pin this library as a favorite" onClick={() => setFavs(favoriteLibraries.toggle(libView.name))}>
+              {favs.includes(libView.name) ? '★' : '☆'} Favorite
+            </button>
+            <button className="btn btn-sm" onClick={() => setLibView(null)}>Close</button>
+          </span>
         </div>
         <div className="lib-view-vs">
           <div className="lib-tree" role="tree" aria-label="Library files">
             <div className="lib-tree-title mono">LIBRARIES</div>
             <input type="text" className="txt-in mono lib-tree-filter" placeholder="Filter libraries…" aria-label="Filter libraries" value={libQuery} onChange={(e: any) => setLibQuery(e.target.value)} />
-            {(SK.LIBRARY_NAMES || []).filter((n) => !libQuery.trim() || n.toLowerCase().indexOf(libQuery.trim().toLowerCase()) !== -1).map((n) => {
+            <select className="txt-in mono lib-tree-filter" aria-label="Filter by bus protocol" value={proto} onChange={(e: any) => setProto(e.target.value)}>
+              <option value="">All protocols</option>
+              {['I2C', 'SPI', 'UART', '1-Wire', 'BLE', 'GPIO'].map((p) => <option key={p} value={p}>{p}</option>)}
+            </select>
+            {visibleLibs.map((n) => {
               const info = SK.librarySource ? SK.librarySource(n) : null;
               const hdr = info ? info.header : (n + '.h');
+              const meta = libMeta.get(n);
               return (
-                <button type="button" key={n} role="treeitem" aria-selected={libView.name === n} className={'lib-tree-item mono' + (libView.name === n ? ' on' : '')} title={hdr}
+                <button type="button" key={n} role="treeitem" aria-selected={libView.name === n} className={'lib-tree-item mono' + (libView.name === n ? ' on' : '')} title={hdr + (meta ? ' · ' + meta.protocols.join('/') : '')}
                   onClick={() => { const nx = SK.librarySource && SK.librarySource(n); if (nx) setLibView(nx); }}>
                   <span aria-hidden="true">▸</span> {hdr}
+                  {meta && <span className="lib-tree-proto mono">{meta.protocols.join('/')}</span>}
                 </button>
               );
             })}

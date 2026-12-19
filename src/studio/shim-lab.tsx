@@ -6,7 +6,7 @@ import {
   OneWireTempShim, MqttClientShim, GfxCanvasShim, TaskSchedulerShim, newPingDistanceToEchoUs,
   DotStarStripShim, gpsDistanceMeters, IrRemoteShim, PreferencesNvsShim, ads1115VoltsToRaw
 } from './library-builtins.ts';
-import { RunningAverage, DebounceButtonShim } from './library-shims.ts';
+import { RunningAverage, DebounceButtonShim, PinnedLibraryStore, resolveLibraryDependencies, parseLibraryManifest, checkLicenseCompliance, flagDeprecatedApis, compareLibraryFootprint, getStarterForLanguage } from './library-shims.ts';
 import { NeoPixelStrip, Max7219Matrix, escPwmToThrottle, differentialDriveMix, RfidCardEmulator, VirtualSdFs, soilMoistureToAdc, gasPpmToVoltage, solenoidStrokePosition, RPI_40PIN_GPIO_MAP } from './robotics-sensors.ts';
 import { LcdCgramBuffer, SEVEN_SEG_FONT, encodeSevenSegDigit, STEPPER_HALF_STEP_SEQ, dcMotorStep, encodeNecIrFrame, buildModbusRtuFrame, hx711WeightToAdc, pressureToAltitudeM, peltierSideTemps, ssrZeroCrossGate, optocouplerOutputMa, RtcClockState } from './sensor-models.ts';
 import { decodeI2cFrame, decodeSpiFrame, decodeUartBytes, QuadratureEncoder, formatNmeaGpgga, SchmittTrigger, AnalogMux16, ShiftRegisterChain, evaluateLipoBms, USB_PD_PROFILES, negotiateUsbPd } from './protocol-decoders.ts';
@@ -780,6 +780,30 @@ export function ShimLab() {
     {
       id: 'quickadd', label: 'Quick-add match', hint: 'matchesQuickAddQuery',
       run: () => 'query "timer ne": ' + matchesQuickAddQuery({ slug: 'ne555-timer', name: 'NE555 Timer IC' }, 'timer ne') + ' · "servo": ' + matchesQuickAddQuery({ slug: 'sg90-servo', name: 'SG90 Servo' }, 'servo')
+    },
+    {
+      id: 'pinnedlibs', label: 'Pinned library versions', hint: 'PinnedLibraryStore',
+      run: () => { const p = new PinnedLibraryStore(); p.install('Servo', '1.2.1'); p.install('Wire', '1.0.0'); p.uninstall('Wire'); return p.list().map((x) => x.name + '@' + x.version).join(',') + ' · Servo ' + p.versionOf('Servo'); }
+    },
+    {
+      id: 'libdeps', label: 'Library dependency order', hint: 'parseLibraryManifest · resolveLibraryDependencies',
+      run: () => { const deps = parseLibraryManifest('lib_deps =\n  adafruit/Adafruit_GFX@1.11.9\n  bblanchon/ArduinoJson@7.0.4'); const order = resolveLibraryDependencies(deps.map((d) => d.name), { 'bblanchon/ArduinoJson': ['bblanchon/ArduinoStreamUtils'] }); return deps.length + ' direct · install: ' + order.join(' → '); }
+    },
+    {
+      id: 'liccheck', label: 'License compliance', hint: 'checkLicenseCompliance',
+      run: () => { const r = checkLicenseCompliance([{ name: 'Servo', license: 'MIT' }, { name: 'MysteryLib', license: 'GPL-3.0' }]); return r.ok ? 'ok' : 'flagged: ' + r.flagged.map((f) => f.name + ' (' + f.license + ')').join(', '); }
+    },
+    {
+      id: 'deprecatedapi', label: 'Deprecated APIs', hint: 'flagDeprecatedApis',
+      run: () => { const r = flagDeprecatedApis('sprintf(buf, "%d", x); Serial.flush();'); return r.map((x) => x.token + ' → ' + x.replacement).join(' · '); }
+    },
+    {
+      id: 'libfootprint', label: 'Library footprint', hint: 'compareLibraryFootprint',
+      run: () => { const r = compareLibraryFootprint({ name: 'Adafruit_GFX', flashBytes: 9000, sramBytes: 120 }, { name: 'U8g2', flashBytes: 12000, sramBytes: 200 }); return 'flash Δ ' + r.flashDelta + ' B · sram Δ ' + r.sramDelta + ' B · lighter ' + r.lighter; }
+    },
+    {
+      id: 'starterlang', label: 'Starter by language', hint: 'getStarterForLanguage',
+      run: () => (['cpp', 'micropython', 'js'] as const).map((l) => l + ': ' + getStarterForLanguage(l).split('\n')[0]).join(' · ')
     }
   ];
 

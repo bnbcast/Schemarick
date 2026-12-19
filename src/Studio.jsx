@@ -31,6 +31,7 @@ import { ARDUINO_WIRE_COLORS, IEC_60446_COLORS, DIN_47100_COLORS } from './studi
 import { evaluateWatches, inspectMemoryArray, evaluateBreakpointCondition, formatLogpoint, HitCountTracker, TimeTravelBuffer, detectCircularIncludes, findMissingVolatileInIsr, detectPinConflicts, BOARD_PROFILES } from './studio/debugger-core.ts';
 import { buildZip, downloadBytes } from './studio/zip.ts';
 import SchemPcbView from './studio/SchemPcbView.tsx';
+import { findUnusedIncludes, buildPinOwnershipMatrix, exportPlatformIoFiles, exportArduinoIdeFiles, exportCMakeLists, suggestIncludeForToken } from './studio/library-tools.ts';
 
 const BASE_NOSLASH = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 const L = window.SchemarickLogic;
@@ -4077,6 +4078,25 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           }}>Connect Pins</button>
         </div>
       </div>
+
+      <div className="mac-insp-card">
+        <h4>Pin Ownership (active sketch)</h4>
+        {(() => {
+          const matrix = buildPinOwnershipMatrix(code);
+          const pins = Object.keys(matrix);
+          if (!pins.length) return <p className="small muted" style={{ margin: 0 }}>No pinMode / analogWrite / Servo.attach calls in the active sketch.</p>;
+          return (
+            <div className="pin-own-list">
+              {pins.map((pin) => (
+                <div key={pin} className="pin-own-row">
+                  <span className="mono pin-own-pin">{pin}</span>
+                  <span className="small muted">{matrix[pin].join(' · ')}</span>
+                </div>
+              ))}
+            </div>
+          );
+        })()}
+      </div>
     </div>
   );
 
@@ -4262,6 +4282,18 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         <button type="button" className="btn btn-sm code-tb-btn" title={"Download " + (S.current.activeFile || 'main.ino')} onClick={() => download(S.current.activeFile || 'main.ino', S.current.code || code, 'text/plain')}><Icon name="download" size={13} /> File</button>
         <button type="button" className={'btn btn-sm code-tb-btn' + (docsDrawerOpen ? ' btn-active-soft' : '')} title="Toggle side-by-side Reference Docs drawer" onClick={() => setDocsDrawerOpen((v) => !v)}><Icon name="help" size={13} /> Docs</button>
         <button type="button" className={'btn btn-sm code-tb-btn' + (examplesOpen ? ' btn-active-soft' : '')} title="Browse example sketches, learning paths and snippets" aria-expanded={examplesOpen} onClick={() => setExamplesOpen((v) => !v)}><Icon name="learn" size={13} /> Examples</button>
+        {(() => {
+          const unused = findUnusedIncludes(code);
+          if (!unused.length) return null;
+          return (
+            <button type="button" className="btn btn-sm code-tb-btn" style={{ color: 'var(--orange)' }} title={'Unused includes: ' + unused.join(', ') + ' — click to remove'}
+              onClick={() => {
+                const next = code.replace(/^[ \t]*#\s*include\s*<([^>]+)>[ \t]*\r?\n?/gm, (line, header) => (unused.includes(header) ? '' : line));
+                commitCode(next, 0, 0);
+                onToast('Removed ' + unused.length + ' unused include' + (unused.length === 1 ? '' : 's') + '.');
+              }}><Icon name="alert" size={13} /> {unused.length} unused include{unused.length === 1 ? '' : 's'}</button>
+          );
+        })()}
         <select className="code-tb-templates code-tb-theme" aria-label="Editor color theme" title="Editor color theme" value={editorTheme} onChange={(e) => setEditorThemePersist(e.target.value)}>
           <option value="">Theme: default</option>
           {Object.values(EDITOR_THEMES).map((t) => <option key={t.id} value={t.id}>{t.id}</option>)}
@@ -4305,6 +4337,13 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         ))}
         <span className="sk-breadcrumb-pos">Ln {caret.ln}:{caret.col}</span>
         {sigHint && <span className="sk-breadcrumb-sig">{sigHint}</span>}
+        {(() => {
+          const sug = suggestIncludeForToken(acWord);
+          if (!sug) return null;
+          const hdr = /<([^>]+)>/.exec(sug);
+          if (hdr && code.includes('#include <' + hdr[1] + '>')) return null;
+          return <button type="button" className="sk-breadcrumb-inc mono" title="Insert this #include at the top of the file" onClick={() => { commitCode(sug + '\n' + code, 0, 0); onToast('Added ' + sug); }}>＋ {sug}</button>;
+        })()}
       </div>
       <div className={'sketch-err-slot' + (sketchErr || liveLintErr || sketchWarn ? '' : ' empty')} aria-live="polite">
         {sketchErr ? <>
@@ -4956,6 +4995,24 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           });
           download('bom.csv', rows.join('\n'), 'text/csv');
           onToast('BOM CSV downloaded.');
+        }}
+        onExportPlatformIo={() => {
+          setFileMenuOpen(false);
+          const files = exportPlatformIoFiles(code);
+          downloadBytes('schemarick-platformio.zip', buildZip(files.map((f) => ({ name: f.name, content: f.content }))));
+          onToast('PlatformIO project exported (platformio.ini + src/main.cpp).');
+        }}
+        onExportArduinoIde={() => {
+          setFileMenuOpen(false);
+          const name = (S.current.codeTitle || 'sketch').replace(/\.[^.]+.*$/, '').trim() || 'sketch';
+          const files = exportArduinoIdeFiles(name, code);
+          downloadBytes(name + '.zip', buildZip(files.map((f) => ({ name: f.name, content: f.content }))));
+          onToast('Arduino IDE sketch folder exported.');
+        }}
+        onExportCMake={() => {
+          setFileMenuOpen(false);
+          download('CMakeLists.txt', exportCMakeLists('schemarick_app'), 'text/plain');
+          onToast('CMakeLists.txt downloaded.');
         }}
         onClearWires={() => {
           setFileMenuOpen(false);
