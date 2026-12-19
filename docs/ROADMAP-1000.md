@@ -743,10 +743,10 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0693.** Regex tester inline utility drawer
 - [x] **0694.** Markdown parser for rendering notes inside sketches
 - [ ] **0695.** Barcode & QR code canvas generator helper
-- [ ] **0696.** Color blind simulation filter preview (deuteranopia, etc.)
+- [x] **0696.** Color blind simulation filter preview (deuteranopia, etc.)
 - [ ] **0697.** Print layout margin & bleed guide overlay
-- [ ] **0698.** Histogram analyzer overlay for luminance/RGB balance
-- [ ] **0699.** Export standalone offline single-file `.html` sketch bundle
+- [x] **0698.** Histogram analyzer overlay for luminance/RGB balance
+- [x] **0699.** Export standalone offline single-file `.html` sketch bundle
 - [ ] **0700.** Export sketch as installable PWA package
 
 ## Modern Code IDE & Editor Experience (50)
@@ -769,7 +769,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0716.** Quick-open file switcher (`Ctrl+P`)
 - [ ] **0717.** Global project search-and-replace across all files
 - [ ] **0718.** Regex & case-sensitive search toggles
-- [ ] **0719.** Auto-formatter (`Shift+Alt+F`) for C++/Arduino/JS/GLSL
+- [x] **0719.** Auto-formatter (`Shift+Alt+F`) for C++/Arduino/JS/GLSL
 - [ ] **0720.** Format-on-save toggle
 - [ ] **0721.** Inline git-style diff gutter showing unsaved edits
 - [ ] **0722.** Column/box selection mode (`Shift+Alt+Drag`)
@@ -779,7 +779,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0726.** Jump to symbol outline (`Ctrl+Shift+O`)
 - [ ] **0727.** Side-by-side split editor for comparing two files
 - [ ] **0728.** Editor font family, size, line-height & ligatures settings
-- [ ] **0729.** Custom color themes (Dark+, Monokai, Dracula, Solarized, Light)
+- [x] **0729.** Custom color themes (Dark+, Monokai, Dracula, Solarized, Light)
 - [ ] **0730.** Word-wrap toggle (`Alt+Z`) & whitespace visibility toggle
 - [ ] **0731.** Vim and Emacs keybinding emulation modes
 - [ ] **0732.** Zen / focus mode hiding all sidebars and canvas chrome
@@ -800,7 +800,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0747.** Missing `return` statement detection in non-void functions
 - [ ] **0748.** Unreachable code detection after `return`/`break`
 - [ ] **0749.** Infinite loop & blocking `delay()` inside ISR warning
-- [ ] **0750.** Flash (PROGMEM) & SRAM usage estimator bar
+- [x] **0750.** Flash (PROGMEM) & SRAM usage estimator bar
 
 ## Debugger, Compiler & Runtime Safety (50)
 

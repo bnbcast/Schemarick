@@ -1,0 +1,107 @@
+/* IDE, accessibility & export helper utilities (strict TypeScript, zero deps). */
+
+export type ColorBlindMode = 'deuteranopia' | 'protanopia' | 'tritanopia';
+
+/** Approximate sRGB color-blindness simulation for `[r, g, b]` in `0..255`. */
+export function simulateColorBlind(r: number, g: number, b: number, mode: ColorBlindMode): [number, number, number] {
+  const m = mode === 'protanopia'
+    ? [0.567, 0.433, 0, 0.558, 0.442, 0, 0, 0.242, 0.758]
+    : mode === 'tritanopia'
+      ? [0.95, 0.05, 0, 0, 0.433, 0.567, 0, 0.475, 0.525]
+      : [0.625, 0.375, 0, 0.7, 0.3, 0, 0, 0.3, 0.7];
+  const clamp = (v: number) => Math.max(0, Math.min(255, Math.round(v)));
+  return [
+    clamp(r * m[0] + g * m[1] + b * m[2]),
+    clamp(r * m[3] + g * m[4] + b * m[5]),
+    clamp(r * m[6] + g * m[7] + b * m[8])
+  ];
+}
+
+export interface Histogram256 {
+  r: Uint32Array;
+  g: Uint32Array;
+  b: Uint32Array;
+  luma: Uint32Array;
+}
+
+/** Compute 256-bin R/G/B/Luminance histogram from a canvas `ImageData`. */
+export function computeImageHistogram(data: Uint8ClampedArray): Histogram256 {
+  const r = new Uint32Array(256);
+  const g = new Uint32Array(256);
+  const b = new Uint32Array(256);
+  const luma = new Uint32Array(256);
+  for (let i = 0; i + 3 < data.length; i += 4) {
+    const rv = data[i], gv = data[i + 1], bv = data[i + 2];
+    r[rv]++; g[gv]++; b[bv]++;
+    luma[Math.min(255, Math.round(0.299 * rv + 0.587 * gv + 0.114 * bv))]++;
+  }
+  return { r, g, b, luma };
+}
+
+/** Export a standalone offline single-file `.html` sketch bundle. */
+export function exportStandaloneHtml(title: string, jsBody: string, css = ''): string {
+  const safeTitle = title.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return [
+    '<!doctype html><html lang="en"><head><meta charset="utf-8">',
+    `<title>${safeTitle}</title>`,
+    `<style>html,body{margin:0;background:#0b0f14;color:#e2e8f0;font-family:system-ui,sans-serif}${css}</style>`,
+    '</head><body><canvas id="c" width="800" height="500"></canvas>',
+    `<script>${jsBody.replace(/<\/script/gi, '<\\/script')}</script></body></html>`
+  ].join('\n');
+}
+
+/** Lightweight brace-aware auto-formatter for C++/Arduino/JS/GLSL code. */
+export function formatBraceCode(source: string, indentSize = 2): string {
+  const padUnit = ' '.repeat(Math.max(1, indentSize));
+  let depth = 0;
+  return source.split(/\r?\n/).map((raw) => {
+    const line = raw.trim();
+    if (!line) return '';
+    if (line.startsWith('}') || line.startsWith(']')) depth = Math.max(0, depth - 1);
+    const out = padUnit.repeat(depth) + line;
+    const opens = (line.match(/[{]/g) || []).length;
+    const closes = (line.match(/[}]/g) || []).length;
+    depth = Math.max(0, depth + opens - closes + (line.startsWith('}') ? 1 : 0));
+    return out;
+  }).join('\n');
+}
+
+export interface EditorTheme {
+  id: 'dark-plus' | 'monokai' | 'dracula' | 'solarized' | 'light';
+  bg: string;
+  fg: string;
+  keyword: string;
+  string: string;
+  number: string;
+  comment: string;
+}
+
+export const EDITOR_THEMES: Record<EditorTheme['id'], EditorTheme> = {
+  'dark-plus': { id: 'dark-plus', bg: '#0d1117', fg: '#e2e8f0', keyword: '#c084fc', string: '#34d399', number: '#fbbf24', comment: '#64748b' },
+  monokai: { id: 'monokai', bg: '#272822', fg: '#f8f8f2', keyword: '#f92672', string: '#e6db74', number: '#ae81ff', comment: '#75715e' },
+  dracula: { id: 'dracula', bg: '#282a36', fg: '#f8f8f2', keyword: '#ff79c6', string: '#f1fa8c', number: '#bd93f9', comment: '#6272a4' },
+  solarized: { id: 'solarized', bg: '#002b36', fg: '#93a1a1', keyword: '#859900', string: '#2aa198', number: '#d33682', comment: '#586e75' },
+  light: { id: 'light', bg: '#ffffff', fg: '#0f172a', keyword: '#7c3aed', string: '#047857', number: '#b45309', comment: '#64748b' }
+};
+
+/** Rough Flash (PROGMEM) & SRAM estimator for Arduino Uno sketches. */
+export function estimateSketchMemory(source: string): {
+  flashBytes: number;
+  flashPct: number;
+  sramBytes: number;
+  sramPct: number;
+} {
+  const stringLiterals = source.match(/"(?:\\.|[^"\\])*"/g) || [];
+  const strBytes = stringLiterals.reduce((sum, s) => sum + Math.max(0, s.length - 2) + 1, 0);
+  const arrayMatches = source.match(/\[\s*(\d+)\s*\]/g) || [];
+  const arrBytes = arrayMatches.reduce((sum, m) => sum + (parseInt(m.replace(/\D/g, ''), 10) || 0) * 2, 0);
+  const codeLines = source.split(/\r?\n/).filter((l) => l.trim() && !l.trim().startsWith('//')).length;
+  const flashBytes = Math.min(32256, 444 + codeLines * 28 + strBytes);
+  const sramBytes = Math.min(2048, 184 + arrBytes + Math.round(strBytes * 0.6));
+  return {
+    flashBytes,
+    flashPct: Math.round((flashBytes / 32256) * 100),
+    sramBytes,
+    sramPct: Math.round((sramBytes / 2048) * 100)
+  };
+}
