@@ -436,7 +436,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0401.** Real-time multiplayer circuit editing (CRDT / WebSocket)
 - [ ] **0402.** Live cursors & presence avatars for collaborators
 - [ ] **0403.** Git-native text-based project format (clean line diffs)
-- [ ] **0404.** Visual diff viewer comparing two circuit revisions
+- [x] **0404.** Visual diff viewer comparing two circuit revisions
 - [ ] **0405.** Built-in commit history & named snapshots timeline
 - [ ] **0406.** Branching & merging circuits for experimental designs
 - [ ] **0407.** Inline pin/part comment threads on canvas
@@ -461,7 +461,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0426.** Public user profile page showcasing published circuits
 - [ ] **0427.** Star/bookmark favorite community circuits
 - [ ] **0428.** Embed circuit widget inside Notion / Obsidian / GitHub
-- [ ] **0429.** Changelog generator between saved project versions
+- [x] **0429.** Changelog generator between saved project versions
 - [ ] **0430.** Role permissions (Viewer, Commenter, Editor, Owner)
 - [ ] **0431.** Present mode (clean full-screen, hides toolbars)
 - [ ] **0432.** Laser-pointer annotation tool for live teaching/demos
@@ -494,14 +494,14 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0456.** Interactive phasor diagram for AC impedance & phase
 - [x] **0457.** Filter designer (Low-pass, High-pass, Band-pass, Notch)
 - [x] **0458.** Op-amp topology wizard (inverting, non-inverting, diff, inst)
-- [ ] **0459.** Wheatstone bridge balancing interactive challenge
+- [x] **0459.** Wheatstone bridge balancing interactive challenge
 - [x] **0460.** Voltage regulator thermal heatsink sizing calculator
 - [x] **0461.** PCB trace impedance calculator (microstrip & stripline)
 - [x] **0462.** Battery runtime & deep-sleep duty-cycle estimator
 - [x] **0463.** Wire gauge (AWG) current & voltage-drop calculator
 - [x] **0464.** SMD resistor EIA-96 & capacitor code reverse decoder
 - [ ] **0465.** Color-band resistor builder (click bands to pick value)
-- [ ] **0466.** Inductor winding & core calculator
+- [x] **0466.** Inductor winding & core calculator
 - [x] **0467.** Crystal load-capacitor sizing calculator
 - [x] **0468.** Pull-up resistor rise-time calculator for I2C speed
 - [ ] **0469.** Decoupling capacitor placement advisor per IC power pin
@@ -510,7 +510,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0472.** Multimeter hands-on interactive practice lab
 - [ ] **0473.** Oscilloscope triggering hands-on interactive lab
 - [ ] **0474.** Breadboard "find the wiring bug" diagnostic puzzles
-- [ ] **0475.** Spaced-repetition flashcard deck for electronic symbols
+- [x] **0475.** Spaced-repetition flashcard deck for electronic symbols
 - [ ] **0476.** Daily circuit challenge with leaderboard
 - [ ] **0477.** Achievement badges for completing tracks & debugging labs
 - [ ] **0478.** Printable pocket pinout cheat-sheet cards (PDF)
@@ -520,21 +520,21 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0482.** Real-world failure-mode case studies per component family
 - [ ] **0483.** Signal-integrity eye-diagram visual demo
 - [ ] **0484.** Transmission-line reflection interactive bounce diagram
-- [ ] **0485.** ADC bit-depth & sampling-rate Nyquist aliasing sandbox
+- [x] **0485.** ADC bit-depth & sampling-rate Nyquist aliasing sandbox
 - [ ] **0486.** PWM vs DAC audio quality A/B listening comparison
-- [ ] **0487.** Logic gate truth-table interactive puzzle builder
+- [x] **0487.** Logic gate truth-table interactive puzzle builder
 - [ ] **0488.** Karnaugh map minimizer outputting live gate circuit
 - [ ] **0489.** State-machine diagram editor compiling to Arduino code
 - [ ] **0490.** PID control tuning sandbox driving live motor/heater sim
-- [ ] **0491.** Kalman/complementary filter IMU tilt live visualizer
-- [ ] **0492.** Stepper microstepping current-sine-wave visualizer
+- [x] **0491.** Kalman/complementary filter IMU tilt live visualizer
+- [x] **0492.** Stepper microstepping current-sine-wave visualizer
 - [ ] **0493.** Flyback diode inductive spike comparison toggle
 - [ ] **0494.** Common-ground necessity live break-it demo
 - [ ] **0495.** Pull-up vs floating pin random noise live demo
 - [ ] **0496.** Debouncing hardware RC vs software millis() comparison
 - [ ] **0497.** MOSFET gate resistor ringing & drive-current demo
 - [ ] **0498.** BJT saturation vs active-region curve tracer lab
-- [ ] **0499.** Zener shunt regulator load-regulation sandbox
+- [x] **0499.** Zener shunt regulator load-regulation sandbox
 - [ ] **0500.** Certificate / completion export for Learn curriculum
 
 ## 2D Creative Coding Canvas API (50)
