@@ -763,6 +763,15 @@ export function runErc(
   const pinNet = (instId: string, pinId: string) => (nets ? nets.netOf(instId, pinId) : -1);
   const railNets = new Set<number>();
   const gndNets = new Set<number>();
+  const seenRefs = new Set<string>();
+  for (const inst of instances) {
+    const ref = String(inst.k || '').toUpperCase();
+    if (ref && seenRefs.has(ref)) {
+      findings.push({ kind: 'error', message: `Duplicate reference designator: ${ref}.` });
+    } else if (ref) {
+      seenRefs.add(ref);
+    }
+  }
 
   for (const inst of instances) {
     const c = bySlug.get(inst.slug);

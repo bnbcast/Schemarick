@@ -93,7 +93,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0079.** Mounting hole mechanical symbol on schematic
 - [ ] **0080.** Solder jumper / net-tie symbol for splitting planes
 - [ ] **0081.** Magnetic grid snapping (50 mil / 100 mil / 25 mil)
-- [ ] **0082.** Wire junction dot auto-add/remove on T-junctions
+- [x] **0082.** Wire junction dot auto-add/remove on T-junctions
 - [ ] **0083.** Manual junction dot placement/override
 - [ ] **0084.** Schematic wire bridge/hop arc option for crossings
 - [ ] **0085.** Cross-probe click highlights component in Board & PCB
@@ -107,7 +107,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0093.** ERC check: 5 V logic output wired to 3.3 V non-tolerant input
 - [ ] **0094.** ERC check: undriven power input pin
 - [ ] **0095.** ERC check: floating digital input without pull-up/down
-- [ ] **0096.** ERC check: duplicate reference designators
+- [x] **0096.** ERC check: duplicate reference designators
 - [ ] **0097.** ERC check: unconnected pin missing No-Connect flag
 - [ ] **0098.** ERC check: mismatched bus width / missing bus entry
 - [ ] **0099.** ERC waiver/ignore list per project with comments
