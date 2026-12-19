@@ -11,6 +11,9 @@ import { NeoPixelStrip, Max7219Matrix, escPwmToThrottle, differentialDriveMix, R
 import { LcdCgramBuffer, SEVEN_SEG_FONT, encodeSevenSegDigit, STEPPER_HALF_STEP_SEQ, dcMotorStep, encodeNecIrFrame, buildModbusRtuFrame, hx711WeightToAdc, pressureToAltitudeM, peltierSideTemps, ssrZeroCrossGate, optocouplerOutputMa, RtcClockState } from './sensor-models.ts';
 import { decodeI2cFrame, decodeSpiFrame, decodeUartBytes, QuadratureEncoder, formatNmeaGpgga, SchmittTrigger, AnalogMux16, ShiftRegisterChain, evaluateLipoBms, USB_PD_PROFILES, negotiateUsbPd } from './protocol-decoders.ts';
 import { checkThermalWattageExceeded, FuseModel, inductorFlybackVoltage, astable555Waveform, pwmRipplePeakToPeakV, simulateContactBounce, checkContinuityBeep, bridgeRectifierOutputV, buckInductorRippleA, checkOpAmpClipping } from './power-sim-tools.ts';
+import { eulerToRotationMatrix3, estimateLevelShifterRiseNs, checkAtmega328MinimalCircuit, solve2x2NodalSystem, formatMultimeterReading, classifyScopeTriggerState, checkWiringBugPuzzle, GLOSSARY_TERMS, DATASHEET_SECTION_GUIDE, checkCommonGroundConnected } from './electronics-sim-extras.ts';
+import { diffCircuits, formatRevisionChangelog, solveWheatstoneBridge, solenoidInductanceUh, SpacedRepetitionDeck, checkNyquistAliasing, buildTruthTable, ComplementaryImuFilter, stepperMicrostepCurrents, solveZenerRegulator } from './control-logic-tools.ts';
+import { ohmsLawHydraulicAnalogy, verifyKirchhoffVoltageLoop, rcTransientWithTangent, acImpedancePhasor, resistorBandsFromOhms, recommendDecouplingCaps, simplifyKarnaugh2Var, compileFsmToArduino, softwareDebounceCheck, buildLearnCertificateSvg } from './education-tools.ts';
 
 export function ShimLab() {
   const [out, setOut] = useState<Record<string, string>>({});
@@ -258,6 +261,127 @@ export function ShimLab() {
     {
       id: 'opamp', label: 'Op-amp clipping', hint: 'checkOpAmpClipping',
       run: () => { const c = checkOpAmpClipping(5, 3.3); return c.clipped ? 'clipped to ' + c.actualVout.toFixed(2) + ' V (' + c.rail + ')' : 'ideal ' + c.actualVout + ' V'; }
+    },
+    {
+      id: 'rotm', label: 'Euler → rotation matrix', hint: 'eulerToRotationMatrix3',
+      run: () => { const m = eulerToRotationMatrix3(30, 15); return 'R = [' + m.slice(0, 3).map((v) => v.toFixed(2)).join(', ') + ', …] (' + m.length + ' entries)'; }
+    },
+    {
+      id: 'levelshift', label: 'Level-shifter rise time', hint: 'estimateLevelShifterRiseNs',
+      run: () => '4k7 + 100 pF → ' + estimateLevelShifterRiseNs(4700, 100).toFixed(1) + ' ns'
+    },
+    {
+      id: 'atmega', label: 'ATmega328 minimal circuit', hint: 'checkAtmega328MinimalCircuit',
+      run: () => { const c = checkAtmega328MinimalCircuit({ hasCrystal: true, hasResetPullup: false, hasDecouplingCap: true }); return c.ok ? 'minimal circuit OK' : 'missing: ' + c.missing.join(' · '); }
+    },
+    {
+      id: 'nodal2x2', label: '2×2 nodal solver', hint: 'solve2x2NodalSystem',
+      run: () => { const r = solve2x2NodalSystem(2, -1, 5, -1, 2, 1); return r ? 'v1 ' + r.v1 + ' V · v2 ' + r.v2 + ' V' : 'singular matrix'; }
+    },
+    {
+      id: 'dmm', label: 'Multimeter format', hint: 'formatMultimeterReading',
+      run: () => [formatMultimeterReading(4.98, 'voltage'), formatMultimeterReading(0.0123, 'current'), formatMultimeterReading(4700, 'resistance')].join(' · ')
+    },
+    {
+      id: 'trigger', label: 'Scope trigger state', hint: 'classifyScopeTriggerState',
+      run: () => 'normal/no-edge → ' + classifyScopeTriggerState('normal', false) + ' · auto → ' + classifyScopeTriggerState('auto', false) + ' · single/edge → ' + classifyScopeTriggerState('single', true)
+    },
+    {
+      id: 'bugpuzzle', label: 'Wiring bug puzzle', hint: 'checkWiringBugPuzzle',
+      run: () => { const r = checkWiringBugPuzzle(['A-B', 'B-C', 'C-D'], ['A-B', 'B-X', 'C-D']); return r.solved ? 'solved' : 'missing ' + (r.missing.join(',') || '–') + ' · extra ' + (r.extra.join(',') || '–'); }
+    },
+    {
+      id: 'glossary', label: 'Glossary terms', hint: 'GLOSSARY_TERMS',
+      run: () => Object.keys(GLOSSARY_TERMS).length + ' terms · pullup: ' + GLOSSARY_TERMS.pullup.slice(0, 48) + '…'
+    },
+    {
+      id: 'dsguide', label: 'Datasheet sections', hint: 'DATASHEET_SECTION_GUIDE',
+      run: () => DATASHEET_SECTION_GUIDE.length + ' sections · first: ' + DATASHEET_SECTION_GUIDE[0].section
+    },
+    {
+      id: 'commgnd', label: 'Common ground check', hint: 'checkCommonGroundConnected',
+      run: () => 'shared GND: ' + checkCommonGroundConnected(['GND1', 'GND2'], ['GND2']) + ' · isolated: ' + checkCommonGroundConnected(['GND1'], ['GND2'])
+    },
+    {
+      id: 'cdiff', label: 'Circuit diff', hint: 'diffCircuits · formatRevisionChangelog',
+      run: () => {
+        const b = { version: 'v1', parts: [{ id: 'a', slug: 'led', k: 'D1', x: 0, y: 0 }, { id: 'b', slug: 'res', k: 'R1', x: 5, y: 5 }] };
+        const a = { version: 'v2', parts: [{ id: 'a', slug: 'led', k: 'D1', x: 2, y: 0 }, { id: 'c', slug: 'cap', k: 'C1', x: 9, y: 9 }] };
+        const d = diffCircuits(b, a);
+        return '+ ' + (d.addedParts.join(',') || '–') + ' · − ' + (d.removedParts.join(',') || '–') + ' · moved ' + (d.movedParts.join(',') || '–') + ' · ' + formatRevisionChangelog(b, a).split('\n')[0];
+      }
+    },
+    {
+      id: 'wheatstone', label: 'Wheatstone bridge', hint: 'solveWheatstoneBridge',
+      run: () => { const w = solveWheatstoneBridge(5, 1000, 1000, 1000, 1000); return (w.balanced ? 'balanced' : w.vBridge + ' V') + ' · Rx for balance ' + w.rxForBalanceOhm + ' Ω'; }
+    },
+    {
+      id: 'solenoid', label: 'Solenoid inductance', hint: 'solenoidInductanceUh',
+      run: () => '100 turns · r5mm · L20mm → ' + solenoidInductanceUh(100, 5, 20) + ' µH'
+    },
+    {
+      id: 'srs', label: 'Spaced repetition', hint: 'SpacedRepetitionDeck',
+      run: () => { const d = new SpacedRepetitionDeck(); d.register('R-4band'); d.review('R-4band', 5); const c = d.review('R-4band', 4); return 'interval ' + c.intervalDays + ' d · ease ' + c.ease + ' · reps ' + c.reps; }
+    },
+    {
+      id: 'nyquist', label: 'Nyquist aliasing', hint: 'checkNyquistAliasing',
+      run: () => { const n = checkNyquistAliasing(1200, 1000); return (n.aliased ? 'aliased' : 'clean') + ' · Nyquist ' + n.nyquistHz + ' Hz · alias ' + n.aliasHz + ' Hz'; }
+    },
+    {
+      id: 'truthtable', label: 'Truth table XOR', hint: 'buildTruthTable',
+      run: () => buildTruthTable(2, (b) => ((b[0] ^ b[1]) as 0 | 1)).map((r) => r.inputs.join('') + '→' + r.output).join(' ')
+    },
+    {
+      id: 'imu', label: 'Complementary IMU', hint: 'ComplementaryImuFilter',
+      run: () => { const f = new ComplementaryImuFilter(); f.update(10, 0, 0.1); const a = f.update(12, 5, 0.1); return 'fused angle ' + a.toFixed(2) + '°'; }
+    },
+    {
+      id: 'microstep', label: 'Stepper microstep', hint: 'stepperMicrostepCurrents',
+      run: () => { const m = stepperMicrostepCurrents(4); return 'step 4: A ' + m.coilA + ' · B ' + m.coilB; }
+    },
+    {
+      id: 'zener', label: 'Zener regulator', hint: 'solveZenerRegulator',
+      run: () => { const z = solveZenerRegulator(12, 470, 5.1, 1000); return z.regulating ? z.vOutV + ' V · Iz ' + z.iZenerMa + ' mA · IL ' + z.iLoadMa + ' mA' : 'not regulating (' + z.vOutV + ' V)'; }
+    },
+    {
+      id: 'hydraulic', label: 'Ohm hydraulic analogy', hint: 'ohmsLawHydraulicAnalogy',
+      run: () => { const h = ohmsLawHydraulicAnalogy(9, 100); return 'I ' + h.currentA + ' A ≈ ' + h.pressurePsi + ' psi · ' + h.flowLpm + ' L/min'; }
+    },
+    {
+      id: 'kvl', label: 'Kirchhoff voltage loop', hint: 'verifyKirchhoffVoltageLoop',
+      run: () => { const k = verifyKirchhoffVoltageLoop([9, -4.5, -4.49, -0.01]); return (k.balanced ? 'balanced' : 'off') + ' · Σ ' + k.sumV + ' V'; }
+    },
+    {
+      id: 'rctan', label: 'RC tangent', hint: 'rcTransientWithTangent',
+      run: () => { const r = rcTransientWithTangent(5, 1000, 1e-6, 0.0005); return r.voltageV.toFixed(2) + ' V @ τ/2 · slope ' + r.slopeVPerSec.toFixed(0) + ' V/s'; }
+    },
+    {
+      id: 'phasis', label: 'RLC phasor', hint: 'acImpedancePhasor',
+      run: () => { const z = acImpedancePhasor(100, 0.01, 1e-7, 1000); return '|Z| ' + z.zMagOhm + ' Ω · ∠' + z.phaseDeg + '° · X ' + z.reactanceOhm + ' Ω'; }
+    },
+    {
+      id: 'bandsfrom', label: 'Ohms → bands', hint: 'resistorBandsFromOhms',
+      run: () => '4k7: ' + resistorBandsFromOhms(4700).join('-')
+    },
+    {
+      id: 'decoup', label: 'Decoupling caps', hint: 'recommendDecouplingCaps',
+      run: () => recommendDecouplingCaps(4, true).join(' · ')
+    },
+    {
+      id: 'kmap', label: 'Karnaugh simplify', hint: 'simplifyKarnaugh2Var',
+      run: () => 'm=1011 → ' + simplifyKarnaugh2Var(1, 0, 1, 1)
+    },
+    {
+      id: 'fsm', label: 'FSM → Arduino', hint: 'compileFsmToArduino',
+      run: () => { const c = compileFsmToArduino(['IDLE', 'RUN'], [{ from: 'IDLE', event: 'start', to: 'RUN' }, { from: 'RUN', event: 'stop', to: 'IDLE' }]); return c.split('\n')[0] + ' · ' + c.split('\n').length + ' lines generated'; }
+    },
+    {
+      id: 'swdebounce', label: 'Software debounce', hint: 'softwareDebounceCheck',
+      run: () => { const a = softwareDebounceCheck(true, false, 0, 30); const b = softwareDebounceCheck(true, a.stableState, 30, 40); return 't=30 → ' + a.stableState + ' (' + a.changed + ') · t=40 → ' + b.stableState + ' (' + b.changed + ')'; }
+    },
+    {
+      id: 'cert', label: 'Learn certificate', hint: 'buildLearnCertificateSvg',
+      run: () => { const svg = buildLearnCertificateSvg('Ada Maker', 'Electronics Basics'); return svg.slice(0, 46) + '… (' + svg.length + ' chars)'; }
     }
   ];
 
