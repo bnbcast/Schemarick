@@ -50,7 +50,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0039.** Swap component variant while preserving all wires
 - [ ] **0040.** Pin swap for interchangeable resistor/cap/button leads
 - [ ] **0041.** Gate swap for multi-gate logic ICs (74HC00, LM358)
-- [ ] **0042.** Live contact-type toggle (NO/NC) for pushbuttons & switches
+- [x] **0042.** Live contact-type toggle (NO/NC) for pushbuttons & switches
 - [ ] **0043.** Latching vs momentary toggle option for buttons
 - [ ] **0044.** Multi-throw rotary switch position slider
 - [ ] **0045.** DIP switch per-pole toggle directly on canvas

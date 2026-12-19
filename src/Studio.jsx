@@ -3716,6 +3716,24 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               .map((f) => { const v = selInst.params[f.id]; const commitExtra = (raw) => { const n = parseEngValue(raw, f); if (n == null || !isFinite(n)) { setBump((b) => b + 1); return; } if (paramSnapRef.current) { pushUndo(paramSnapRef.current); paramSnapRef.current = null; } else pushUndo(); selInst.params[f.id] = Math.max(f.min, Math.min(f.max, n)); markDirty(); tick(false); setBump((b) => b + 1); };
                 const liveExtra = (e) => { const n = parseEngValue(e.currentTarget.value, f); if (n == null || !isFinite(n)) return; selInst.params[f.id] = Math.max(f.min, Math.min(f.max, n)); tick(false); const o = e.currentTarget.closest('.ctl-row') && e.currentTarget.closest('.ctl-row').querySelector('output'); if (o) o.textContent = f.fmt(selInst.params[f.id]); };
                 return (<div className="ctl-row" key={f.id}><div className="ctl-head"><label>{f.label}</label><output aria-live="polite">{f.fmt(v)}</output><input className="txt-in ctl-num" aria-label={f.label + ' value'} title="Type a value (e.g. 100u, 4k7) — applies live as you type" key={String(v)} defaultValue={f.fmt(v)} onFocus={() => { if (!paramSnapRef.current) paramSnapRef.current = snapshotCircuit(); }} onChange={liveExtra} onBlur={(e) => commitExtra(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { commitExtra(e.target.value); e.currentTarget.blur(); } }} /></div></div>); })}
+            {(selDef.c.sim.behavior === 'button' || selDef.c.sim.behavior === 'switch') && (
+              <div className="ctl-row" key="contact-mode">
+                <div className="ctl-head">
+                  <label>Contact type</label>
+                  <output className="mono">{selInst.params.contactMode === 'NC' || selInst.params.nc > 0.5 ? 'NC (Normally Closed)' : 'NO (Normally Open)'}</output>
+                </div>
+                <div className="segmented" role="group" aria-label="Switch contact type" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
+                  <button type="button" className={selInst.params.contactMode !== 'NC' && !(selInst.params.nc > 0.5) ? 'active' : ''}
+                    onClick={() => { pushUndo(); selInst.params.contactMode = 'NO'; selInst.params.nc = 0; markDirty(); tick(false); setBump((b) => b + 1); }}>
+                    NO (Open)
+                  </button>
+                  <button type="button" className={selInst.params.contactMode === 'NC' || selInst.params.nc > 0.5 ? 'active' : ''}
+                    onClick={() => { pushUndo(); selInst.params.contactMode = 'NC'; selInst.params.nc = 1; markDirty(); tick(false); setBump((b) => b + 1); }}>
+                    NC (Closed)
+                  </button>
+                </div>
+              </div>
+            )}
             <div className="insp-btn-row">
               <button className="btn btn-sm" onClick={() => rotateInstance(selInst.id, 1)}><Icon name="rotate" size={13} /> Rotate</button>
               <button className="btn btn-sm" onClick={duplicateSelectedPart} title="Duplicate (Ctrl+D)"><Icon name="copy" size={13} /> Duplicate</button>
