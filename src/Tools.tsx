@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Icon } from './icons.tsx';
+import { ShimLab } from './studio/shim-lab.tsx';
 
 const BASE_NOSLASH = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 
@@ -565,6 +566,8 @@ export default function Tools({ onToast }: { onToast?: (msg: string) => void }) 
             </p>
           </section>
         )}
+
+        {show('ref') && <ShimLab />}
       </div>
     </div>
   );

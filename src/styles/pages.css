@@ -397,3 +397,12 @@
 .proj-note-head h4{margin:0;font-size:14px}
 .proj-note-card p{margin:0;font-size:12.5px;color:var(--text-2);line-height:1.5}
 
+
+.shim-list{display:flex;flex-direction:column;gap:2px}
+.shim-row{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:8px}
+.shim-row:hover{background:var(--surface-2)}
+.shim-main{display:flex;flex-direction:column;min-width:0;flex:1;gap:1px}
+.shim-main b{font-size:12.5px}
+.shim-hint{font-size:10px;color:var(--text-3)}
+.shim-out{font-size:11px;color:var(--green)}
+.shim-in{width:76px;height:24px;padding:0 5px;font-size:11px}
