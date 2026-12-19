@@ -804,17 +804,17 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 
 ## Debugger, Compiler & Runtime Safety (50)
 
-- [ ] **0751.** Step Over (`F10`), Step Into (`F11`), Step Out (`Shift+F11`)
+- [x] **0751.** Step Over (`F10`), Step Into (`F11`), Step Out (`Shift+F11`)
 - [x] **0752.** Conditional breakpoints (`i == 42`)
 - [x] **0753.** Logpoints (print expression without pausing execution)
 - [x] **0754.** Hit-count breakpoints (pause on 5th iteration)
 - [x] **0755.** Live Watch Variables panel updating every step
-- [ ] **0756.** Interactive Call Stack viewer with clickable frames
-- [ ] **0757.** Inline variable value ghost-text shown next to source lines
+- [x] **0756.** Interactive Call Stack viewer with clickable frames
+- [x] **0757.** Inline variable value ghost-text shown next to source lines
 - [x] **0758.** Memory / array inspector table with hex & ASCII views
 - [x] **0759.** Pin state snapshot table paused at breakpoint
 - [x] **0760.** Time-travel debugging (step backwards through recent ticks)
-- [ ] **0761.** Pause on uncaught runtime error / exception
+- [x] **0761.** Pause on uncaught runtime error / exception
 - [x] **0762.** Deterministic division-by-zero & integer overflow traps
 - [x] **0763.** Stack-overflow recursion depth guard with friendly trace
 - [x] **0764.** Out-of-bounds array index trap highlighting exact index
@@ -823,27 +823,27 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0767.** Heap fragmentation visualizer for dynamic `String` usage
 - [x] **0768.** Real-time CPU cycle / instruction counter per `loop()`
 - [x] **0769.** Flamegraph / hotspot line highlighter showing slowest lines
-- [ ] **0770.** Live expression evaluator REPL console while paused
-- [ ] **0771.** Interactive unit test runner tab (`#include <AUnit.h>`)
+- [x] **0770.** Live expression evaluator REPL console while paused
+- [x] **0771.** Interactive unit test runner tab (`#include <AUnit.h>`)
 - [x] **0772.** Assertion macros (`assertEqual`, `assertNear`) with green/red report
-- [ ] **0773.** Automated fuzz testing for sketch input pins
+- [x] **0773.** Automated fuzz testing for sketch input pins
 - [x] **0774.** Strict compiler warnings mode (`-Wall -Wextra`) toggle
 - [x] **0775.** Treat warnings as errors (`-Werror`) toggle
 - [x] **0776.** Support full C++ structs, classes, constructors & methods
 - [x] **0777.** Support enums, `enum class`, and scoped namespaces
 - [ ] **0778.** Support C++ templates & basic `std`-style helpers
-- [ ] **0779.** Support function overloading by parameter types
+- [x] **0779.** Support function overloading by parameter types
 - [ ] **0780.** Support default parameter values in functions
 - [ ] **0781.** Support lambdas / closures for callbacks & timers
 - [ ] **0782.** Support pointers, references, and safe pointer bounds checking
 - [x] **0783.** Support `sizeof`, `offsetof`, and bitwise shifts/masks
-- [ ] **0784.** Support full preprocessor (`#if`, `#elif`, `#ifdef`, `#undef`, macros)
+- [x] **0784.** Support full preprocessor (`#if`, `#elif`, `#ifdef`, `#undef`, macros)
 - [ ] **0785.** Support multi-file `.h`/`.cpp` compilation units & linker checks
 - [x] **0786.** Detect circular `#include` dependencies cleanly
 - [x] **0787.** Support `PROGMEM` & `F()` macro memory savings simulation
 - [x] **0788.** Support `volatile` ISR sharing lint checks
 - [ ] **0789.** Interrupt attach/detach timing & priority simulation
-- [ ] **0790.** Hardware timer (Timer0/Timer1/millis/micros) accuracy mode
+- [x] **0790.** Hardware timer (Timer0/Timer1/millis/micros) accuracy mode
 - [ ] **0791.** Sleep modes (`SLEEP_MODE_PWR_DOWN`) & wake-on-interrupt sim
 - [x] **0792.** EEPROM persistence across browser reloads + hex dump editor
 - [ ] **0793.** Compile & flash directly to physical Arduino via Web Serial (avrdude/esptool)
