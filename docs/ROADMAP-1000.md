@@ -275,27 +275,27 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 ## Circuit Simulation & Electrical Analysis (50)
 
 - [ ] **0251.** Full transient AC/DC/time-domain MNA SPICE engine
-- [ ] **0252.** Nonlinear diode Shockley equation solver (Newton-Raphson)
-- [ ] **0253.** Nonlinear BJT Ebers-Moll model (NPN/PNP)
-- [ ] **0254.** Nonlinear MOSFET Level-1/BSIM model (NMOS/PMOS)
+- [x] **0252.** Nonlinear diode Shockley equation solver (Newton-Raphson)
+- [x] **0253.** Nonlinear BJT Ebers-Moll model (NPN/PNP)
+- [x] **0254.** Nonlinear MOSFET Level-1/BSIM model (NMOS/PMOS)
 - [ ] **0255.** Op-amp gain-bandwidth, slew rate, and offset simulation
-- [ ] **0256.** AC frequency sweep (Bode plot magnitude & phase)
-- [ ] **0257.** DC sweep plotting Vout vs Vin curves
-- [ ] **0258.** Parametric sweep (plot curves across 5 resistor values)
-- [ ] **0259.** Monte Carlo tolerance analysis (1% vs 5% component spread)
-- [ ] **0260.** Temperature sweep analysis (-40°C to +125°C)
+- [x] **0256.** AC frequency sweep (Bode plot magnitude & phase)
+- [x] **0257.** DC sweep plotting Vout vs Vin curves
+- [x] **0258.** Parametric sweep (plot curves across 5 resistor values)
+- [x] **0259.** Monte Carlo tolerance analysis (1% vs 5% component spread)
+- [x] **0260.** Temperature sweep analysis (-40°C to +125°C)
 - [ ] **0261.** FFT spectrum analyzer view in oscilloscope
 - [ ] **0262.** Multi-channel 4-trace oscilloscope with trigger & cursors
 - [ ] **0263.** Trigger modes (Auto, Normal, Single, Rising/Falling edge)
 - [ ] **0264.** Time/div and Volts/div knobs on oscilloscope
-- [ ] **0265.** Math channels (CH1 − CH2, CH1 × CH2 power)
+- [x] **0265.** Math channels (CH1 − CH2, CH1 × CH2 power)
 - [ ] **0266.** XY Lissajous curve plotting mode
 - [ ] **0267.** Interactive 8/16-channel logic analyzer with protocol decoders
 - [ ] **0268.** Live I2C packet decoder (START/ADDR/ACK/DATA/STOP)
 - [ ] **0269.** Live SPI frame decoder (MOSI/MISO/CLK/CS)
 - [ ] **0270.** Live UART/Serial baud & framing decoder
 - [ ] **0271.** Live OneWire / DHT timing decoder
-- [ ] **0272.** Live PWM frequency & duty-cycle readout badge
+- [x] **0272.** Live PWM frequency & duty-cycle readout badge
 - [ ] **0273.** Live current-flow animated dots along wires (speed = mA)
 - [ ] **0274.** Electron flow vs conventional current direction toggle
 - [ ] **0275.** Per-component real-time power dissipation heatmap
