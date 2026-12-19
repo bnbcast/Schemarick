@@ -1038,7 +1038,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0970.** Native Rust spatial BVH / R-tree for DRC clearance queries
 - [x] **0971.** Native Rust complete DRC engine (trace, pad, drill, edge, acid-trap)
 - [x] **0972.** Native Rust complete ERC engine (pin-direction, 5V/3.3V, power flags)
-- [ ] **0973.** Native Rust Gerber RS-274X / X2 writer
+- [x] **0973.** Native Rust Gerber RS-274X / X2 writer
 - [x] **0974.** Native Rust Excellon drill file writer
 - [x] **0975.** Native Rust IPC-D-356 test netlist writer
 - [x] **0976.** Native Rust in-memory `.zip` archiver for 1-click Gerber ZIP

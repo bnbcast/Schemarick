@@ -26,6 +26,27 @@ pub fn format_drill(x_px: f64, y_px: f64, mm_per_px: f64) -> String {
     format!("X{:.3}Y{:.3}\n", x_px * mm_per_px, y_px * mm_per_px)
 }
 
+/// Build a complete RS-274X / X2 Gerber layer document with pad flashes and trace segments.
+pub fn build_gerber_layer(
+    title: &str,
+    pads_px: &[(f64, f64)],
+    traces_px: &[(f64, f64, f64, f64)],
+    mm_per_px: f64,
+) -> String {
+    let mut out = format!(
+        "%FSLAX44Y44*%\n%MOMM*%\nG04 Schemarick {title}*\n%ADD10C,1.5000*%\n%ADD12C,0.4000*%\nG01*\nD10*\n"
+    );
+    for &(x, y) in pads_px {
+        out.push_str(&format_flash(x, y, mm_per_px));
+    }
+    out.push_str("D12*\n");
+    for &(x1, y1, x2, y2) in traces_px {
+        out.push_str(&format_trace(x1, y1, x2, y2, mm_per_px));
+    }
+    out.push_str("M02*\n");
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -36,5 +57,8 @@ mod tests {
         assert_eq!(px_to_gerber_44(18.0, mm_per_px), 25_400);
         assert_eq!(format_flash(18.0, 0.0, mm_per_px), "X25400Y0D03*\n");
         assert_eq!(format_drill(18.0, 36.0, mm_per_px), "X2.540Y5.080\n");
+        let layer = build_gerber_layer("Top Copper", &[(18.0, 0.0)], &[(0.0, 0.0, 18.0, 0.0)], mm_per_px);
+        assert!(layer.starts_with("%FSLAX44Y44*%"));
+        assert!(layer.ends_with("M02*\n"));
     }
 }
