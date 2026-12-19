@@ -1,8 +1,9 @@
 /* Component article/encyclopedia detail view. */
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import PinoutPoster from '../PinoutPoster.jsx';
 import { Icon, catMeta } from '../icons.tsx';
 import { CATALOG, bySlug, norm } from '../catalog.ts';
+import type { IndexedComponent } from '../catalog.ts';
 import { PIN_COLORS } from '../shared.ts';
 import { BASE_NOSLASH, reducedMotion } from './routing.ts';
 import { loadStudio } from './lazy.ts';
@@ -11,11 +12,32 @@ import { svgArt, Tile, HardwareTile } from './tiles.tsx';
 import { mdNodes } from './format.tsx';
 import MiniSim from './MiniSim.tsx';
 import DatasheetCard, { allDatasheetUrl, octopartUrl, pdfSearchUrl } from './DatasheetCard.tsx';
+import type { PinDef } from '../types/schemarick.d.ts';
 
-const L = window.SchemarickLogic;
-const D = window.SCHEMARICK_DATA;
+interface ArticleComponent extends IndexedComponent {
+  lead?: string;
+  how?: string;
+  wiringNote?: string;
+  img?: string;
+  imgCredit?: string;
+}
 
-const HATNOTES = {
+interface LogicArticleLike {
+  pinTagOf: (p: PinDef) => string[];
+  PIN_TAG_COLORS?: Record<string, string>;
+  datasheetStatus: (ds: unknown) => string;
+  [key: string]: unknown;
+}
+
+interface DataArticleLike {
+  PRESETS: Array<{ id: string; build: Array<{ slug: string }> }>;
+  CORE: ArticleComponent[];
+}
+
+const L = window.SchemarickLogic as unknown as LogicArticleLike;
+const D = (window as unknown as { SCHEMARICK_DATA: DataArticleLike }).SCHEMARICK_DATA;
+
+const HATNOTES: Record<string, string> = {
   'arduino-uno': 'Not to be confused with the Uno R4 WiFi or R4 Minima (Renesas RA4M1, USB-C) or the larger Mega 2560.',
   'arduino-uno-r4-wifi': 'This is the Uno R4 WiFi (RA4M1 + ESP32-S3, USB-C, 12×8 LED matrix) — not the ATmega328P Uno R3 (USB-B), nor the R4 Minima (same RA4M1/USB-C, no WiFi or matrix).',
   'arduino-uno-r4-minima': 'This is the Uno R4 Minima (RA4M1, USB-C, SWD header) — not the R4 WiFi (adds ESP32-S3, LED matrix, Qwiic) or the Uno R3 (ATmega328P, USB-B).',
@@ -39,7 +61,8 @@ const HATNOTES = {
   'ds3231': 'Not to be confused with the DS1307, which lacks a temperature-compensated crystal.',
   'breadboard-830': 'Not to be confused with perfboard or stripboard, which require soldering.'
 };
-function wiringStepsFor(c) {
+
+function wiringStepsFor(c: ArticleComponent): string[] {
   if (c.slug === 'dht22' || c.slug === 'dht11') return ['VCC → 5 V (or 3.3 V)', 'DATA → D2, with 10 kΩ pull-up to VCC (modules include it)', 'GND → GND', 'Sample at most every 2 s'];
   if (c.slug === 'sg90-servo') return ['Signal (orange) → D9', 'VCC (red) → 5 V regulated supply', 'GND (brown) → GND', 'Send 50 Hz PWM: 1.0 ms = 0°, 1.5 ms = 90°, 2.0 ms = 180°'];
   if (c.slug === 'hc-sr04') return ['VCC → 5 V', 'TRIG → D9 (pulse ≥10 µs)', 'ECHO → D10 (divide to 3.3 V for 3.3 V MCUs)', 'GND → GND — distance = echo_µs × 0.0343 / 2'];
@@ -49,10 +72,13 @@ function wiringStepsFor(c) {
   if (c.cat === 'Microcontrollers') return ['Power via USB or regulated input rail', 'Share GND with every connected module', 'Match logic voltage (5 V boards are not 3.3 V tolerant)'];
   return ['Connect power pins to the same-voltage rail first', 'Signal pins last — check pinout above', 'Share GND between all modules and the controller'];
 }
-const PRESET_BY_SLUG = {};
-D.PRESETS.forEach((p) => p.build.forEach((b) => { if (!PRESET_BY_SLUG[b.slug]) PRESET_BY_SLUG[b.slug] = p.id; }));
 
-const ARTICLE_TOC = [
+const PRESET_BY_SLUG: Record<string, string> = {};
+D.PRESETS.forEach((p) => p.build.forEach((b) => {
+  if (!PRESET_BY_SLUG[b.slug]) PRESET_BY_SLUG[b.slug] = p.id;
+}));
+
+const ARTICLE_TOC: Array<[string, string, string]> = [
   ['pinout', 'Pinout', 'chip'],
   ['simulation', 'Live Bench', 'activity'],
   ['specifications', 'Specs', 'sliders'],
@@ -60,26 +86,33 @@ const ARTICLE_TOC = [
   ['datasheet', 'Datasheet', 'file']
 ];
 
-export default function Article({ slug, onToast }) {
-  const c = bySlug.get(slug);
-  const [tipId, setTipId] = useState(null);
+export default function Article({ slug, onToast }: { slug: string; onToast?: (msg: string) => void }) {
+  const c = bySlug.get(slug) as ArticleComponent | undefined;
+  const [tipId, setTipId] = useState<string | null>(null);
   const [activeToc, setActiveToc] = useState('pinout');
-  const [ibMode, setIbMode] = useState('hardware');
+  const [ibMode, setIbMode] = useState<'hardware' | 'photo'>('hardware');
   const [ibPhotoErr, setIbPhotoErr] = useState(false);
   const [ibPhotoLoaded, setIbPhotoLoaded] = useState(false);
   const [pinQ, setPinQ] = useState('');
   const [pinBus, setPinBus] = useState('All');
 
-  useEffect(() => { setIbPhotoErr(false); setIbPhotoLoaded(false); setTipId(null); setIbMode('hardware'); setPinQ(''); setPinBus('All'); }, [slug]);
+  useEffect(() => {
+    setIbPhotoErr(false);
+    setIbPhotoLoaded(false);
+    setTipId(null);
+    setIbMode('hardware');
+    setPinQ('');
+    setPinBus('All');
+  }, [slug]);
 
   const related = useMemo(() => (c ? D.CORE.filter((x) => x.cat === c.cat && x.slug !== c.slug).slice(0, 4) : []), [c]);
   const siblings = useMemo(() => {
-    if (!c) return [];
+    if (!c) return [] as ArticleComponent[];
     const famSlug = c.familySlug || (c.core ? c.slug : '');
-    if (!famSlug) return [];
-    const out = [];
+    if (!famSlug) return [] as ArticleComponent[];
+    const out: ArticleComponent[] = [];
     for (let i = 0; i < CATALOG.length && out.length < 9; i++) {
-      const x = CATALOG[i];
+      const x = CATALOG[i] as ArticleComponent;
       if ((x.familySlug === famSlug || x.slug === famSlug) && x.slug !== c.slug) out.push(x);
     }
     return out;
@@ -87,7 +120,7 @@ export default function Article({ slug, onToast }) {
 
   const pins = useMemo(() => (c && c.pins) || [], [c]);
   const pinBuses = useMemo(() => {
-    const set = new Set();
+    const set = new Set<string>();
     pins.forEach((p) => (L.pinTagOf ? L.pinTagOf(p) : [p.type]).forEach((t) => set.add(t)));
     return ['All', ...['Power', 'GND', 'I2C', 'SPI', 'UART', 'PWM', 'ADC', 'GPIO', 'Signal'].filter((b) => set.has(b))];
   }, [pins]);
@@ -97,24 +130,27 @@ export default function Article({ slug, onToast }) {
     return pins.filter((p) => {
       const tags = L.pinTagOf ? L.pinTagOf(p) : [p.type];
       if (pinBus !== 'All' && !tags.includes(pinBus)) return false;
-      if (nq && !norm(p.id + ' ' + p.name + ' ' + p.desc + ' ' + tags.join(' ')).includes(nq)) return false;
+      if (nq && !norm(p.id + ' ' + p.name + ' ' + (p.desc || '') + ' ' + tags.join(' ')).includes(nq)) return false;
       return true;
     });
   }, [pins, pinQ, pinBus]);
 
   const photoInfo = useCommonsImage(c ? c.name : '', (c && c.img) || null);
   const photoSrc = (photoInfo && photoInfo.src) || '';
-  /* Photo speed: warm the HTTP cache on idle so the Real Photo / Compare tabs open instantly.
-     NOTE: must stay BELOW the photoInfo declaration (deps array reads it during render). */
   useEffect(() => {
     if (!photoSrc) return;
-    if (typeof requestIdleCallback === 'function') { const h = requestIdleCallback(() => prewarmImg(photoSrc), { timeout: 1200 }); return () => cancelIdleCallback(h); }
-    const t = setTimeout(() => prewarmImg(photoSrc), 600); return () => clearTimeout(t);
+    if (typeof requestIdleCallback === 'function') {
+      const h = requestIdleCallback(() => prewarmImg(photoSrc), { timeout: 1200 });
+      return () => cancelIdleCallback(h);
+    }
+    const t = setTimeout(() => prewarmImg(photoSrc), 600);
+    return () => clearTimeout(t);
   }, [photoSrc]);
 
   useEffect(() => {
     if (!c) return;
-    const main = document.getElementById('main'); if (!main) return;
+    const main = document.getElementById('main');
+    if (!main) return;
     const onScroll = () => {
       let cur = 'pinout';
       ARTICLE_TOC.forEach(([id]) => {
@@ -137,31 +173,31 @@ export default function Article({ slug, onToast }) {
     );
   }
 
-  const fam = c.generated && c.familySlug ? bySlug.get(c.familySlug) : c;
+  const fam = (c.generated && c.familySlug ? (bySlug.get(c.familySlug) as ArticleComponent | undefined) : c) || c;
   const cm = catMeta(c.cat);
-  const lead = (fam && fam.lead) || c.summary;
-  const how = (fam && fam.how) || c.summary;
-  const wiring = (fam && fam.wiringNote) || '';
+  const lead = fam.lead || c.summary || '';
+  const how = fam.how || c.summary || '';
+  const wiring = fam.wiringNote || '';
   const boardHat = /^board-arduino-uno-r4-wifi/.test(c.slug) ? HATNOTES['arduino-uno-r4-wifi']
     : /^board-arduino-uno-r4-minima/.test(c.slug) ? HATNOTES['arduino-uno-r4-minima']
     : /^board-arduino-mega-2560/.test(c.slug) ? HATNOTES['arduino-mega-2560']
     : /^board-pico-w/.test(c.slug) ? HATNOTES['pi-pico-w']
     : /^board-pico-2(?!-w)/.test(c.slug) ? HATNOTES['pi-pico-2'] : '';
-  const hat = HATNOTES[c.slug] || boardHat || (fam && !String(c.slug).startsWith('board-') && HATNOTES[fam.slug]) || '';
-  const specs = (fam && fam !== c && c.generated) ? fam.specs.concat(c.specs || []) : (c.specs || []); // fam===c when familySlug null: concat would double own specs
-  const ds = c.datasheet || (fam && fam.datasheet) || {};
+  const hat = HATNOTES[c.slug] || boardHat || (!String(c.slug).startsWith('board-') && HATNOTES[fam.slug]) || '';
+  const specs: Array<[string, string]> = (fam !== c && c.generated) ? (fam.specs || []).concat(c.specs || []) : (c.specs || []);
+  const ds = c.datasheet || fam.datasheet || {};
   const dsStatus = L.datasheetStatus(ds);
   const toc = ARTICLE_TOC;
-  const preset = PRESET_BY_SLUG[c.slug] || (fam && PRESET_BY_SLUG[fam.slug]);
+  const preset = PRESET_BY_SLUG[c.slug] || PRESET_BY_SLUG[fam.slug];
 
-  const scrollTo = (id) => {
+  const scrollTo = (id: string) => {
     setActiveToc(id);
     const el = document.getElementById(id);
     if (el) el.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
   };
 
   const isBB = String(c.slug).startsWith('breadboard-');
-  const voltageTxt = c.voltage || (fam && fam.voltage) || (specs.find(([k]) => /volt|supply|vcc/i.test(k)) || [])[1] || '—';
+  const voltageTxt = c.voltage || fam.voltage || (specs.find(([k]) => /volt|supply|vcc/i.test(k)) || [])[1] || '—';
   const busList = [...new Set(pins.flatMap((p) => (L.pinTagOf ? L.pinTagOf(p) : [])).filter((t) => ['I2C', 'SPI', 'UART', 'PWM', 'ADC', 'DAC'].includes(t)))];
   const busTxt = busList.length ? busList.slice(0, 3).join(' · ') : (c._sub || c.cat);
   const studioHref = preset ? (BASE_NOSLASH + '/studio?preset=' + preset) : (BASE_NOSLASH + '/studio?add=' + c.slug);
@@ -174,13 +210,12 @@ export default function Article({ slug, onToast }) {
     const text = `${c.name} (${c.cat})\n${lead.split('\n')[0]}\n` + specs.slice(0, 6).map(([k, v]) => `- ${k}: ${v}`).join('\n');
     if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => onToast && onToast('Copied part summary & specs'));
   };
-  const copySpec = (k, v) => {
+  const copySpec = (k: string, v: string) => {
     if (navigator.clipboard) navigator.clipboard.writeText(`${k}: ${v}`).then(() => onToast && onToast(`Copied ${k}`));
   };
 
   return (
     <div className="view prod-view">
-      {/* Crisp macOS Breadcrumb */}
       <nav className="crumb prod-crumb" aria-label="Breadcrumb">
         <a href={BASE_NOSLASH + '/'}>Home</a>
         <Icon name="chevronRight" size={12} />
@@ -190,7 +225,6 @@ export default function Article({ slug, onToast }) {
         <span className="crumb-cur">{c.name}</span>
       </nav>
 
-      {/* Commanding Above-the-Fold Split Hardware Showcase Hero */}
       <header className="prod-hero-v2 glass" id="art-h1" tabIndex={-1}>
         <div className="prod-hero-left">
           <div className="prod-meta">
@@ -203,7 +237,6 @@ export default function Article({ slug, onToast }) {
           {hat && <p className="hatnote">{hat}</p>}
           <p className="prod-lead">{mdNodes(lead.split('\n')[0])}</p>
 
-          {/* 4-Cell Quick-Glance Telemetry Strip */}
           <div className="prod-kpi-strip" role="list" aria-label="Key hardware metrics">
             <div role="listitem"><span>Voltage</span><b className="mono">{voltageTxt}</b></div>
             <div role="listitem"><span>Terminals</span><b className="mono">{pins.length} {pins.length === 1 ? 'pin' : 'pins'}</b></div>
@@ -218,7 +251,6 @@ export default function Article({ slug, onToast }) {
           </div>
         </div>
 
-        {/* High-Impact Interactive Hardware Stage */}
         <div className="prod-hero-stage">
           {photoInfo && photoInfo.src && !ibPhotoErr && (
             <div className="ib-toggle prod-stage-seg" role="tablist" aria-label="Visual mode">
@@ -236,7 +268,7 @@ export default function Article({ slug, onToast }) {
               )}
             </div>
           ) : (
-            <div className="prod-stage-visual" onClick={() => scrollTo('pinout')} title="Jump to interactive pinout diagram" role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') scrollTo('pinout'); }}>
+            <div className="prod-stage-visual" onClick={() => scrollTo('pinout')} title="Jump to interactive pinout diagram" role="button" tabIndex={0} onKeyDown={(e: any) => { if (e.key === 'Enter') scrollTo('pinout'); }}>
               <div className="prod-stage-art" dangerouslySetInnerHTML={{ __html: svgArt(c, { width: 400, height: 244, pad: 12 }) }} />
               <span className="prod-stage-hint"><Icon name="zoomIn" size={12} /> Inspect Interactive Pinout</span>
             </div>
@@ -250,7 +282,6 @@ export default function Article({ slug, onToast }) {
         </div>
       )}
 
-      {/* Sticky Frosted Section Jump Bar */}
       <nav className="prod-nav" aria-label="Section navigation">
         <div className="prod-seg" role="tablist">
           {toc.map(([id, label, ic]) => (
@@ -263,7 +294,6 @@ export default function Article({ slug, onToast }) {
         <a className="btn btn-sm btn-primary prod-nav-cta" href={studioHref} onPointerEnter={loadStudio}><Icon name="play" size={11} /> Studio</a>
       </nav>
 
-      {/* Main Content Flow */}
       <div className="prod-body-v2">
         {how && how !== lead.split('\n')[0] && (
           <section className="prod-overview-copy">
@@ -271,7 +301,6 @@ export default function Article({ slug, onToast }) {
           </section>
         )}
 
-        {/* 1. Interactive Pinout & Searchable Pin Matrix */}
         <section className="prod-section" id="pinout">
           <div className="prod-sec-head">
             <h2>Pinout &amp; Terminal Reference</h2>
@@ -284,7 +313,7 @@ export default function Article({ slug, onToast }) {
               <div className="pin-matrix-bar">
                 <label className="search-field pin-search">
                   <Icon name="search" size={13} />
-                  <input type="search" placeholder={`Filter ${pins.length} pins (e.g. SDA, PWM, GND, A0)…`} value={pinQ} onChange={(e) => setPinQ(e.target.value)} aria-label="Filter pins" />
+                  <input type="search" placeholder={`Filter ${pins.length} pins (e.g. SDA, PWM, GND, A0)…`} value={pinQ} onChange={(e: any) => setPinQ(e.target.value)} aria-label="Filter pins" />
                   {pinQ && <button type="button" className="exp-clear-x" onClick={() => setPinQ('')} aria-label="Clear pin filter"><Icon name="x" size={11} /></button>}
                 </label>
                 {pinBuses.length > 2 && (
@@ -302,7 +331,7 @@ export default function Article({ slug, onToast }) {
                   </thead>
                   <tbody>
                     {filteredPins.map((p) => {
-                      const col = (L.PIN_TAG_COLORS && L.PIN_TAG_COLORS[L.pinTagOf(p)[0]]) || PIN_COLORS[p.type] || '#888';
+                      const col = (L.PIN_TAG_COLORS && L.PIN_TAG_COLORS[L.pinTagOf(p)[0]]) || (PIN_COLORS as Record<string, string>)[p.type] || '#888';
                       const active = tipId === p.id;
                       return (
                         <tr key={p.id} className={active ? 'pin-row-on' : ''} onMouseEnter={() => setTipId(p.id)} onClick={() => setTipId(active ? null : p.id)}>
@@ -323,16 +352,14 @@ export default function Article({ slug, onToast }) {
           )}
         </section>
 
-        {/* 2. Live Interactive Bench */}
         <section className="prod-section" id="simulation">
           <div className="prod-sec-head">
             <h2>Live Simulation Bench</h2>
             <span className="prod-sec-sub">Real-time electrical model</span>
           </div>
-          <MiniSim c={c} studioHref={studioHref} />
+          <MiniSim c={c as any} studioHref={studioHref} />
         </section>
 
-        {/* 3. Side-by-Side Technical Specifications & Wiring Guide */}
         <div className="prod-two-col">
           <section className="prod-section" id="specifications">
             <div className="prod-sec-head">
@@ -352,7 +379,7 @@ export default function Article({ slug, onToast }) {
               </table>
             </div>
             {!isBB && pins.length > 0 && (() => {
-              const roleMap = {};
+              const roleMap: Record<string, number> = {};
               pins.forEach((p) => {
                 const key = /^GND/i.test(p.id) ? 'GND' : (p.type || 'signal');
                 roleMap[key] = (roleMap[key] || 0) + 1;
@@ -366,7 +393,7 @@ export default function Article({ slug, onToast }) {
                   </div>
                   <div className="prod-ps-grid">
                     {entries.map(([role, count]) => {
-                      const col = role === 'GND' ? PIN_COLORS.gnd : (PIN_COLORS[role] || '#8A8F98');
+                      const col = role === 'GND' ? PIN_COLORS.gnd : ((PIN_COLORS as Record<string, string>)[role] || '#8A8F98');
                       return (
                         <div key={role} className="prod-ps-item">
                           <span className="prod-ps-dot" style={{ background: col }} />
@@ -419,7 +446,6 @@ export default function Article({ slug, onToast }) {
           </section>
         )}
 
-        {/* 4. Datasheet & Verification */}
         <section className="prod-section" id="datasheet">
           <div className="prod-sec-head">
             <h2>Datasheet &amp; Documentation</h2>
@@ -434,7 +460,6 @@ export default function Article({ slug, onToast }) {
           </div>
         </section>
 
-        {/* 5. Visual Related Hardware Grid */}
         {related.length > 0 && (
           <section className="prod-section">
             <div className="prod-sec-head">

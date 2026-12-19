@@ -9,7 +9,7 @@ import { loadStudio, loadLearn, loadTools } from './app/lazy.ts';
 import { svgArt } from './app/tiles.tsx';
 import Home from './app/HomeView.tsx';
 import Explore from './app/ExploreView.tsx';
-import Article from './app/ArticleView.jsx';
+import Article from './app/ArticleView.tsx';
 import Projects from './app/ProjectsView.tsx';
 import ErrorBoundary from './app/ErrorBoundary.tsx';
 
