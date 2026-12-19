@@ -19,7 +19,7 @@ import { exportSpiceNetlist, runErc } from './studio/schematic.ts';
 import { sanitizeFiles, sanitizeParams, encodeShareCode, decodeShareCode } from './studio/share.ts';
 import { MAX_PROJECTS, loadProjectsIndex, saveProjectsIndex as persistProjectsIndex, createProjectEntry, renameProjectEntry, removeProjectEntry } from './studio/projects.ts';
 import { explainIssue, computeLintFix } from './studio/lint-helper.ts';
-import { moveLine, toggleLineComment, findMatchingBracket, quickOpenFiles, extractSymbolOutline, findMissingReturns, findUnreachableCode, findIsrWarnings, findTypeMismatches, findUninitializedLocals, formatBraceCode, autoClosePair, getBreadcrumbPath, estimateSketchMemory, explainCompilerError } from './studio/ide-helpers.ts';
+import { moveLine, toggleLineComment, findMatchingBracket, quickOpenFiles, extractSymbolOutline, findMissingReturns, findUnreachableCode, findIsrWarnings, findTypeMismatches, findUninitializedLocals, formatBraceCode, autoClosePair, getBreadcrumbPath, estimateSketchMemory, explainCompilerError, CODE_SNIPPETS, getSignatureHint, EDITOR_THEMES } from './studio/ide-helpers.ts';
 import { VIEW_W, VIEW_H, K_MIN, K_MAX, WORLD_MIN_X, WORLD_MAX_X, WORLD_MIN_Y, WORLD_MAX_Y, clampCamera } from './studio/camera.ts';
 import { cloneSnapshot, pushHistory, popUndo as popUndoSnap, popRedo as popRedoSnap } from './studio/history.ts';
 import { computeScopeWindow, computeCursorReadout, formatScopeCsv, parseZipStoredEntries, formatGitProjectText } from './studio/studio-wiring.ts';
@@ -208,6 +208,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [qpMode, setQpMode] = useState('file');
   const [qpQ, setQpQ] = useState('');
   const [qpIdx, setQpIdx] = useState(0);
+  const [editorTheme, setEditorTheme] = useState(() => { try { return localStorage.getItem('schemarick:editor-theme') || ''; } catch (e) { return ''; } });
+  function setEditorThemePersist(v) { setEditorTheme(v); try { localStorage.setItem('schemarick:editor-theme', v); } catch (e) {} }
   const [helperHiddenState, setHelperHiddenState] = useState(() => { try { return localStorage.getItem('schemarick:helper-hidden') === '1'; } catch (e) { return false; } }); // ✕ dismisses the Helper panel (persisted; reopen from code toolbar)
   const [wiringTipOpen, setWiringTipOpen] = useState(false);
   function setHelperHidden(v) { setHelperHiddenState(v); try { localStorage.setItem('schemarick:helper-hidden', v ? '1' : '0'); } catch (e) {} }
@@ -4121,6 +4123,14 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
 
   /* Quick-open / symbol-jump picker (Ctrl+P / Ctrl+Shift+O) */
   const sketchMem = estimateSketchMemory(code);
+  const sigHint = getSignatureHint(code, caret.off);
+  const edTheme = editorTheme ? EDITOR_THEMES[editorTheme] : null;
+  const editorThemeStyle = edTheme ? {
+    background: edTheme.bg, color: edTheme.fg,
+    '--text-1': edTheme.fg, '--text-3': edTheme.comment,
+    '--purple': edTheme.keyword, '--green': edTheme.string, '--orange': edTheme.number,
+    '--teal': edTheme.keyword, '--accent-bright': edTheme.string, '--yellow': edTheme.number
+  } : undefined;
   const qpItems = !qpOpen ? [] : qpMode === 'file'
     ? quickOpenFiles(Object.keys(projectFiles()), qpQ).map((name) => ({
         id: 'f:' + name, label: name,
@@ -4154,6 +4164,10 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         <button type="button" className="btn btn-sm code-tb-btn" title="Copy active file" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(S.current.code || code).then(() => onToast('Copied ' + (S.current.activeFile || 'main.ino') + '.')); }}><Icon name="copy" size={13} /> Copy</button>
         <button type="button" className="btn btn-sm code-tb-btn" title={"Download " + (S.current.activeFile || 'main.ino')} onClick={() => download(S.current.activeFile || 'main.ino', S.current.code || code, 'text/plain')}><Icon name="download" size={13} /> File</button>
         <button type="button" className={'btn btn-sm code-tb-btn' + (docsDrawerOpen ? ' btn-active-soft' : '')} title="Toggle side-by-side Reference Docs drawer" onClick={() => setDocsDrawerOpen((v) => !v)}><Icon name="help" size={13} /> Docs</button>
+        <select className="code-tb-templates code-tb-theme" aria-label="Editor color theme" title="Editor color theme" value={editorTheme} onChange={(e) => setEditorThemePersist(e.target.value)}>
+          <option value="">Theme: default</option>
+          {Object.values(EDITOR_THEMES).map((t) => <option key={t.id} value={t.id}>{t.id}</option>)}
+        </select>
         <label className="btn btn-sm code-tb-btn" style={{ cursor: 'pointer' }} title="Open sketch/header files into the project"><Icon name="upload" size={13} /> Open<input type="file" accept=".ino,.cpp,.h,.hpp,.txt" multiple hidden onChange={(e) => {
           const fl = Array.from(e.target.files || []); if (!fl.length) return;
           Promise.all(fl.map((f) => f.text().then((txt) => [f.name, txt], () => null))).then((pairs) => {
@@ -4192,6 +4206,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           <span key={i} className={i === arr.length - 1 ? 'on' : undefined}>{seg}{i < arr.length - 1 ? ' › ' : ''}</span>
         ))}
         <span className="sk-breadcrumb-pos">Ln {caret.ln}:{caret.col}</span>
+        {sigHint && <span className="sk-breadcrumb-sig">{sigHint}</span>}
       </div>
       <div className={'sketch-err-slot' + (sketchErr || liveLintErr || sketchWarn ? '' : ' empty')} aria-live="polite">
         {sketchErr ? <>
@@ -4282,7 +4297,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           </div>
         </div>
       )}
-      <div className="sketch-editor sketch-editor-full">
+      <div className="sketch-editor sketch-editor-full" style={editorThemeStyle}>
         <div className="sk-nums"><div className="sk-nums-inner" ref={numsInnerRef}>{Array.from({ length: codeLineCount }, (_, i) => { const ln = i + 1; const iss = lintIssues.filter((x) => x.line === ln); const errHere = sketchErr && (+((/^Line (\d+):/.exec(sketchErr) || [])[1]) === ln) ? sketchErr : ''; const tip = [...(errHere ? ['Error: ' + errHere.replace(/^Line \d+:\s*/, '')] : []), ...iss.map((x) => (x.kind === 'error' ? 'Error: ' : 'Warning: ') + x.message), 'Line ' + ln + ' — click to toggle breakpoint'].join('\n'); return <div key={i} className={bps.has(ln) ? 'bkpt' : undefined} title={tip} onClick={() => toggleBreakpoint(ln)}>{ln}</div>; })}</div></div>
         <div className="sk-wrap">
           <div className="sk-exec-band" ref={execBandRef} style={{ display: 'none' }} aria-hidden="true" />
@@ -4326,6 +4341,12 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               if (e.key === 'Tab') {
                 e.preventDefault();
                 if (compList.length) { acceptComp(compList[compSel]); return; } // Tab accepts completion first, else indents
+                const trig = (v.slice(0, s).match(/[A-Za-z_]\w*$/) || [''])[0];
+                if (!e.shiftKey && CODE_SNIPPETS[trig]) { // Tab expands built-in snippets (for, setup, millis, debounce)
+                  const body = CODE_SNIPPETS[trig];
+                  commitCode(v.slice(0, s - trig.length) + body + v.slice(en), s - trig.length + body.length, s - trig.length + body.length);
+                  return;
+                }
                 const ls = v.lastIndexOf('\n', Math.max(0, s - 1)) + 1;
                 let endPos = en; if (endPos > s && v[endPos - 1] === '\n') endPos--;
                 let le = v.indexOf('\n', endPos); if (le < 0) le = v.length;
