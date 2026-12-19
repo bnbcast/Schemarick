@@ -489,21 +489,21 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0451.** Interactive Ohm's Law live hydraulic analogy visualizer
 - [ ] **0452.** Animated Kirchhoff Current/Voltage Law loop highlighter
 - [ ] **0453.** Step-by-step Nodal Analysis matrix solver walkthrough
-- [ ] **0454.** Interactive Thevenin/Norton equivalent circuit simplifier
+- [x] **0454.** Interactive Thevenin/Norton equivalent circuit simplifier
 - [ ] **0455.** RC/RL transient equation live slider with tangent line
 - [ ] **0456.** Interactive phasor diagram for AC impedance & phase
-- [ ] **0457.** Filter designer (Low-pass, High-pass, Band-pass, Notch)
-- [ ] **0458.** Op-amp topology wizard (inverting, non-inverting, diff, inst)
+- [x] **0457.** Filter designer (Low-pass, High-pass, Band-pass, Notch)
+- [x] **0458.** Op-amp topology wizard (inverting, non-inverting, diff, inst)
 - [ ] **0459.** Wheatstone bridge balancing interactive challenge
-- [ ] **0460.** Voltage regulator thermal heatsink sizing calculator
-- [ ] **0461.** PCB trace impedance calculator (microstrip & stripline)
-- [ ] **0462.** Battery runtime & deep-sleep duty-cycle estimator
-- [ ] **0463.** Wire gauge (AWG) current & voltage-drop calculator
-- [ ] **0464.** SMD resistor EIA-96 & capacitor code reverse decoder
+- [x] **0460.** Voltage regulator thermal heatsink sizing calculator
+- [x] **0461.** PCB trace impedance calculator (microstrip & stripline)
+- [x] **0462.** Battery runtime & deep-sleep duty-cycle estimator
+- [x] **0463.** Wire gauge (AWG) current & voltage-drop calculator
+- [x] **0464.** SMD resistor EIA-96 & capacitor code reverse decoder
 - [ ] **0465.** Color-band resistor builder (click bands to pick value)
 - [ ] **0466.** Inductor winding & core calculator
-- [ ] **0467.** Crystal load-capacitor sizing calculator
-- [ ] **0468.** Pull-up resistor rise-time calculator for I2C speed
+- [x] **0467.** Crystal load-capacitor sizing calculator
+- [x] **0468.** Pull-up resistor rise-time calculator for I2C speed
 - [ ] **0469.** Decoupling capacitor placement advisor per IC power pin
 - [ ] **0470.** Interactive soldering defect visual guide (cold/bridge/tombstone)
 - [ ] **0471.** ESD safety checklist & workspace grounding guide
