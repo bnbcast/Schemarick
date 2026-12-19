@@ -1273,6 +1273,40 @@ export function exportEtchMaskSvg(
     group + `</svg>`;
 }
 
+export type FabPresetId = 'jlcpcb' | 'oshpark' | 'pcbway' | 'aisler';
+
+export interface FabPreset {
+  id: FabPresetId;
+  label: string;
+  mask: PcbMaskColor;
+  finish: PcbSurfaceFinish;
+  minTraceMm: number;
+  minSpaceMm: number;
+  minDrillMm: number;
+  minAnnularMm: number;
+}
+
+export const FAB_PRESETS: Record<FabPresetId, FabPreset> = {
+  jlcpcb:  { id: 'jlcpcb',  label: 'JLCPCB',   mask: 'green',  finish: 'hasl', minTraceMm: 0.127, minSpaceMm: 0.127, minDrillMm: 0.30, minAnnularMm: 0.13 },
+  oshpark: { id: 'oshpark', label: 'OSH Park', mask: 'purple', finish: 'enig', minTraceMm: 0.152, minSpaceMm: 0.152, minDrillMm: 0.25, minAnnularMm: 0.127 },
+  pcbway:  { id: 'pcbway',  label: 'PCBWay',   mask: 'blue',   finish: 'hasl', minTraceMm: 0.150, minSpaceMm: 0.150, minDrillMm: 0.20, minAnnularMm: 0.15 },
+  aisler:  { id: 'aisler',  label: 'AISLER',   mask: 'green',  finish: 'hasl', minTraceMm: 0.125, minSpaceMm: 0.125, minDrillMm: 0.20, minAnnularMm: 0.125 }
+};
+
+/** Format a human-readable design-rules summary text for a fab house preset. */
+export function formatFabRules(id: FabPresetId): string {
+  const f = FAB_PRESETS[id];
+  return [
+    `Schemarick PCB Design Rules — ${f.label}`,
+    `Default mask: ${f.mask} | Finish: ${f.finish.toUpperCase()}`,
+    `Min trace width: ${f.minTraceMm} mm`,
+    `Min clearance:   ${f.minSpaceMm} mm`,
+    `Min drill hole:  ${f.minDrillMm} mm`,
+    `Min annular ring:${f.minAnnularMm} mm`,
+    ''
+  ].join('\n');
+}
+
 /** Rough live power budget estimate (mA) for USB 500 mA safety check in Studio. */
 export function estimatePowerMa(instances: CircuitInstance[], bySlug: Map<string, ComponentDef>): number {
   let total = 0;

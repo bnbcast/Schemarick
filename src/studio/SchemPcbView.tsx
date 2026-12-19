@@ -19,12 +19,14 @@ import {
   exportDrillLegendSvg,
   exportEtchMaskSvg,
   exportInteractiveHtmlBom,
+  FAB_PRESETS,
+  formatFabRules,
   exportWireCutListCsv,
   exportGerber,
   estimatePowerMa,
   runErc
 } from './schematic.ts';
-import type { LogicFmtLike, PcbMaskColor, PcbSurfaceFinish, PosEntry, RectBox, SchematicTheme } from './schematic.ts';
+import type { FabPresetId, LogicFmtLike, PcbMaskColor, PcbSurfaceFinish, PosEntry, RectBox, SchematicTheme } from './schematic.ts';
 import { getSimCoreWasm } from '../wasm/sim-core-loader.ts';
 import { buildZip, downloadBytes } from './zip.ts';
 import type { CircuitInstance, CircuitWire, ComponentDef, Netlist } from '../types/schemarick.d.ts';
@@ -84,6 +86,7 @@ export default function SchemPcbView({
   const [showRatsnest, setShowRatsnest] = useState(false);
   const [maskColor, setMaskColor] = useState<PcbMaskColor>('green');
   const [finish, setFinish] = useState<PcbSurfaceFinish>('enig');
+  const [fabPreset, setFabPreset] = useState<FabPresetId>('jlcpcb');
   const [schemTheme, setSchemTheme] = useState<SchematicTheme>('dark');
   const [schemFrame, setSchemFrame] = useState(false);
   const [measuring, setMeasuring] = useState(false);
@@ -311,6 +314,19 @@ export default function SchemPcbView({
               <option value="hasl">HASL</option>
               <option value="osp">OSP</option>
             </select>
+            <select aria-label="Fab house preset" className="btn btn-sm" value={fabPreset} onChange={(e: any) => {
+              const id = e.target.value as FabPresetId;
+              setFabPreset(id);
+              const fp = FAB_PRESETS[id];
+              setMaskColor(fp.mask);
+              setFinish(fp.finish);
+              onToast(`${fp.label} rules applied: trace ≥ ${fp.minTraceMm}mm, drill ≥ ${fp.minDrillMm}mm.`);
+            }} title="Apply fabrication house design-rules preset" style={{ padding: '2px 4px', cursor: 'pointer' }}>
+              <option value="jlcpcb">JLCPCB</option>
+              <option value="oshpark">OSH Park</option>
+              <option value="pcbway">PCBWay</option>
+              <option value="aisler">AISLER</option>
+            </select>
             <button type="button" className={'btn btn-sm' + (measuring ? ' btn-active-soft' : '')} aria-pressed={measuring} onClick={() => { setMeasuring((v) => !v); setMeasurePts([]); }} title="Measure physical mm distance between two clicks">Measure</button>
             <button type="button" className={'btn btn-sm' + (pcbFlip ? ' btn-active-soft' : '')} aria-pressed={pcbFlip} onClick={() => setPcbFlip((v) => !v)} title="Mirror board horizontally to inspect bottom silkscreen">Flip</button>
             <button type="button" className={'btn btn-sm' + (pcb3d ? ' btn-active-soft' : '')} aria-pressed={pcb3d} onClick={() => setPcb3d((v) => !v)} title="Toggle isometric 3D board preview">3D</button>
@@ -408,11 +424,12 @@ export default function SchemPcbView({
                 { name: 'gerbers/schemarick-drill-PTH.drl', content: g.drill },
                 { name: 'gerbers/schemarick-drill-NPTH.drl', content: g.drillNpth },
                 { name: 'bom-jlcpcb.csv', content: bom },
-                { name: 'cpl-jlcpcb.csv', content: cpl }
+                { name: 'cpl-jlcpcb.csv', content: cpl },
+                { name: 'design-rules.txt', content: formatFabRules(fabPreset) }
               ]);
-              downloadBytes('schemarick-jlcpcb.zip', zipBytes);
-              onToast('Exported schemarick-jlcpcb.zip (Gerbers + JLCPCB BOM + CPL).');
-            }} title="One-click JLCPCB fabrication package (Gerbers + BOM + CPL)">JLCPCB</button>
+              downloadBytes(`schemarick-${fabPreset}.zip`, zipBytes);
+              onToast(`Exported schemarick-${fabPreset}.zip (Gerbers + BOM + CPL + ${FAB_PRESETS[fabPreset].label} rules).`);
+            }} title="One-click fabrication package (Gerbers + BOM + CPL + DRC rules)">Fab ZIP</button>
             <button type="button" className="btn btn-sm" onClick={() => {
               download('schemarick-cpl.csv', exportCplCsv(instances, bySlug, L, pcbPos), 'text/csv');
               onToast('Exported Pick-and-Place CPL (.csv).');

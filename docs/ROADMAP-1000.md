@@ -181,7 +181,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0161.** ODB++ manufacturing archive export
 - [x] **0162.** Pick-and-Place (CPL / Centroid) CSV for SMT assembly
 - [x] **0163.** JLCPCB-formatted BOM & CPL one-click export
-- [ ] **0164.** PCBWay / OSH Park / AISLER export presets
+- [x] **0164.** PCBWay / OSH Park / AISLER export presets
 - [ ] **0165.** Interactive Gerber viewer inside browser before exporting
 - [x] **0166.** Real-scale (1:1) printable PDF for toner-transfer home etching
 - [x] **0167.** Mirrored bottom-layer etching mask PDF export
@@ -206,7 +206,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0186.** Panel rail breakaway tabs generator
 - [ ] **0187.** Custom text stencil cutout generator
 - [x] **0188.** Revision & date-code stamp auto-placed on silkscreen
-- [ ] **0189.** Design rules presets for JLCPCB/OSH Park/PCBWay
+- [x] **0189.** Design rules presets for JLCPCB/OSH Park/PCBWay
 - [x] **0190.** High-DPI PNG/JPEG PCB render export (top & bottom)
 - [ ] **0191.** Transparent background PNG export for documentation
 - [ ] **0192.** Automated changelog diff between two PCB revisions
