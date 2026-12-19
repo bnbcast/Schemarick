@@ -1024,7 +1024,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0956.** Exhaustive borrow/scope/lifetime-safe variable environment in Rust
 - [ ] **0957.** Bytecode compiler lowering AST to compact VM instructions in Rust
 - [ ] **0958.** Register/stack VM interpreter executing sketches 20× faster in WASM
-- [ ] **0959.** Deterministic fixed-point / cycle-accurate timing scheduler in Rust
+- [x] **0959.** Deterministic fixed-point / cycle-accurate timing scheduler in Rust
 - [ ] **0960.** Native Rust implementations of `Wire`, `SPI`, `Serial`, `Servo`, `EEPROM`
 - [ ] **0961.** Native Rust `SoftI2C` & bit-banged protocol analyzers
 - [x] **0962.** Native Rust FFT / audio DSP engine for spectrum & filters
@@ -1034,7 +1034,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0966.** Native Rust thermal-relief spoke geometry generator
 - [x] **0967.** Native Rust A* / Lee maze grid autorouter with rip-up/retry
 - [ ] **0968.** Native Rust push-and-shove trace shove engine
-- [ ] **0969.** Native Rust differential-pair length-matching serpentine router
+- [x] **0969.** Native Rust differential-pair length-matching serpentine router
 - [x] **0970.** Native Rust spatial BVH / R-tree for DRC clearance queries
 - [x] **0971.** Native Rust complete DRC engine (trace, pad, drill, edge, acid-trap)
 - [x] **0972.** Native Rust complete ERC engine (pin-direction, 5V/3.3V, power flags)
