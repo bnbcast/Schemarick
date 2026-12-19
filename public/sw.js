@@ -3,7 +3,7 @@
    deploys, so browsers never installed a new SW; combined with HTTP-cached stale index.html
    (old chunk hashes → 404 JS → nothing boots) and an unguarded response.clone() that threw
    "Response body is already used" as an uncaught promise rejection. */
-const SCHEMARICK_VERSION = '1.9.0'; // keep in sync with package.json — 1.6.1: force refresh past stale 1.6.0 caches still serving the removed Helper subtitle + pre-fix Studio UI
+const SCHEMARICK_VERSION = '1.9.1'; // keep in sync with package.json — 1.6.1: force refresh past stale 1.6.0 caches still serving the removed Helper subtitle + pre-fix Studio UI
 const STATIC = `schemarick-static-v${SCHEMARICK_VERSION}`;
 const RUNTIME = `schemarick-runtime-v${SCHEMARICK_VERSION}`;
 // Scope-relative paths so the SW works at '/' and under a '/Schemarick/' subpath (GitHub Pages).
@@ -50,7 +50,7 @@ self.addEventListener('fetch', (e) => {
   if (request.mode === 'navigate') {
     // Network-first with revalidation: NEVER serve an HTTP-cached stale shell whose hashed
     // chunk URLs no longer exist (that was the blank-black-on-refresh bug).
-    e.respondWith(fetch(request, { cache: 'no-cache' }).then((r) => {
+    e.respondWith(fetch(request, { cache: 'reload' }).then((r) => {
       if (r.ok) { safePut(STATIC, SHELL_PAGE, r); return r; }
       // GH Pages serves the app shell as 404.html body for deep paths — boot from the fresh body.
       if (r.status === 404 && url.pathname.startsWith(BASE)) {
@@ -62,10 +62,22 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (['script', 'style', 'font', 'image', 'worker'].includes(request.destination)) {
-    e.respondWith(caches.match(request).then((hit) => hit ||
-      fetch(request).then((r) => {
-        if (r.ok) safePut(RUNTIME, request, r);
-        return r;
-      }).catch(() => new Response('', { status: 504, statusText: 'Offline' }))));
+    const emptyMime = request.destination === 'script' || request.destination === 'worker'
+      ? 'application/javascript'
+      : request.destination === 'style' ? 'text/css' : 'application/octet-stream';
+    e.respondWith(
+      caches.match(request)
+        .catch(() => undefined)
+        .then((hit) => hit || fetch(request).then((r) => {
+          if (r.ok) safePut(RUNTIME, request, r);
+          return r;
+        }))
+        .catch(() => fetch(request))
+        .catch(() => new Response('', {
+          status: 504,
+          statusText: 'Offline',
+          headers: { 'Content-Type': emptyMime }
+        }))
+    );
   }
 });

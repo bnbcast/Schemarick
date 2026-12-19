@@ -3736,6 +3736,26 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             )}
             <div className="insp-btn-row">
               <button className="btn btn-sm" onClick={() => rotateInstance(selInst.id, 1)}><Icon name="rotate" size={13} /> Rotate</button>
+              {['resistor', 'capacitor', 'inductor', 'button', 'switch'].includes(selDef.c.sim.behavior) && (selDef.pins || []).length >= 2 && (
+                <button type="button" className="btn btn-sm" title="Swap wire connections between leads 1 and 2" onClick={() => {
+                  const p0 = selDef.pins[0].id;
+                  const p1 = selDef.pins[1].id;
+                  let swapped = 0;
+                  pushUndo();
+                  S.current.wires.forEach((w) => {
+                    ['a', 'b'].forEach((end) => {
+                      const ep = w[end];
+                      if (ep && ep.inst === selInst.id) {
+                        if (ep.pin === p0) { ep.pin = p1; swapped++; }
+                        else if (ep.pin === p1) { ep.pin = p0; swapped++; }
+                      }
+                    });
+                  });
+                  SIM.invalidateTopology(S.current);
+                  markDirty(); tick(false); setBump((b) => b + 1);
+                  onToast(swapped ? `Swapped ${p0} ↔ ${p1} on ${swapped} connection${swapped === 1 ? '' : 's'}.` : 'No wires attached to swap.');
+                }}>Swap Pins</button>
+              )}
               <button className="btn btn-sm" onClick={duplicateSelectedPart} title="Duplicate (Ctrl+D)"><Icon name="copy" size={13} /> Duplicate</button>
               <button className="btn btn-sm" onClick={() => copySelection()} title="Copy (Ctrl+C)"><Icon name="copy" size={13} /> Copy</button>
               <button className="btn btn-sm btn-danger" onClick={deleteSelectedPart} title="Delete part — its wires stay exactly as-is (Del)"><Icon name="trash" size={13} /> Delete</button>
