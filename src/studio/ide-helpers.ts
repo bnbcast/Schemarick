@@ -181,3 +181,24 @@ export function findIsrWarnings(source: string): Array<{ line: number; message: 
   }
   return out;
 }
+
+/** Find the index of the matching bracket (`()`, `[]`, `{}`) for `pos`, or `-1` if unmatched. */
+export function findMatchingBracket(source: string, pos: number): number {
+  const ch = source[pos];
+  const pairs: Record<string, [string, number]> = {
+    '(': [')', 1], '{': ['}', 1], '[': [']', 1],
+    ')': ['(', -1], '}': ['{', -1], ']': ['[', -1]
+  };
+  const info = pairs[ch];
+  if (!info) return -1;
+  const [target, dir] = info;
+  let depth = 0;
+  for (let i = pos; i >= 0 && i < source.length; i += dir) {
+    if (source[i] === ch) depth++;
+    else if (source[i] === target) {
+      depth--;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}

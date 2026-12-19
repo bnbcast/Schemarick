@@ -237,6 +237,68 @@ export function drawPrintGuides(
   ctx.restore();
 }
 
+/** Composite previous animation frames at translucent alpha for onion-skinning. */
+export function drawOnionSkin(
+  ctx: CanvasRenderingContext2D,
+  prevFrames: CanvasImageSource[],
+  baseAlpha = 0.25
+): void {
+  prevFrames.forEach((frame, i) => {
+    ctx.save();
+    ctx.globalAlpha = baseAlpha * ((i + 1) / Math.max(1, prevFrames.length));
+    ctx.drawImage(frame, 0, 0);
+    ctx.restore();
+  });
+}
+
+/** Briefly flash a camera shutter overlay on a canvas when capturing a snapshot. */
+export function drawShutterFlash(ctx: CanvasRenderingContext2D, width: number, height: number, alpha = 0.85): void {
+  ctx.save();
+  ctx.fillStyle = `rgba(255,255,255,${constrain(alpha, 0, 1)})`;
+  ctx.fillRect(0, 0, width, height);
+  ctx.restore();
+}
+
+/** Lightweight connected-component bounding-box blob detector over luminance threshold. */
+export function findThresholdBlobs(
+  data: Uint8ClampedArray,
+  width: number,
+  height: number,
+  threshold = 200
+): Array<{ x: number; y: number; w: number; h: number; pixels: number }> {
+  const visited = new Uint8Array(width * height);
+  const blobs: Array<{ x: number; y: number; w: number; h: number; pixels: number }> = [];
+  const isBright = (x: number, y: number) => {
+    const i = (y * width + x) * 4;
+    return 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2] >= threshold;
+  };
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const idx = y * width + x;
+      if (visited[idx] || !isBright(x, y)) continue;
+      const stack: number[] = [idx];
+      visited[idx] = 1;
+      let minX = x, maxX = x, minY = y, maxY = y, pixels = 0;
+      while (stack.length) {
+        const cur = stack.pop()!;
+        const cx = cur % width;
+        const cy = (cur / width) | 0;
+        pixels++;
+        if (cx < minX) minX = cx; if (cx > maxX) maxX = cx;
+        if (cy < minY) minY = cy; if (cy > maxY) maxY = cy;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = cx + dx, ny = cy + dy;
+          if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+          const nIdx = ny * width + nx;
+          if (!visited[nIdx] && isBright(nx, ny)) { visited[nIdx] = 1; stack.push(nIdx); }
+        }
+      }
+      if (pixels >= 4) blobs.push({ x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1, pixels });
+    }
+  }
+  return blobs;
+}
+
 /** Convert 2D polylines (in mm) into plotter-friendly GRBL G-code (`G0` travel / `G1` draw). */
 export function polylinesToGcode(
   paths: Array<Array<[number, number]>>,

@@ -686,7 +686,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0639.** QR code & barcode detector over webcam feed
 - [ ] **0640.** Hand/face/pose ML landmark tracking addon (MediaPipe)
 - [ ] **0641.** Optical flow motion vector helper over video feed
-- [ ] **0642.** Blob detection & contour tracking helper
+- [x] **0642.** Blob detection & contour tracking helper
 - [x] **0643.** Color-tracking centroid finder helper
 - [ ] **0644.** OSC message monitor & packet logger tab
 - [ ] **0645.** MIDI piano-roll & CC value visualizer tab
@@ -730,11 +730,11 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0680.** Transparent-background alpha channel video/PNG export
 - [ ] **0681.** Automatic timeline scrubber for deterministic animations
 - [x] **0682.** Seeded deterministic GIF loops (`frameCount / totalFrames`)
-- [ ] **0683.** Camera shutter sound & flash effect on snapshot
+- [x] **0683.** Camera shutter sound & flash effect on snapshot
 - [ ] **0684.** Audio-video muxed recording (canvas + Web Audio track)
 - [x] **0685.** Auto-resize video export presets (1080p, 4K, Square, Story)
 - [x] **0686.** Image sprite sheet packer & animator helper
-- [ ] **0687.** Frame-by-frame onion-skinning overlay for animation
+- [x] **0687.** Frame-by-frame onion-skinning overlay for animation
 - [x] **0688.** CSV real-time logger recording live sensor streams
 - [x] **0689.** Data visualization helpers (bar, line, scatter, heatmap, treemap)
 - [x] **0690.** Map projection helper (Mercator, equirectangular, geo coords)
@@ -775,7 +775,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0722.** Column/box selection mode (`Shift+Alt+Drag`)
 - [ ] **0723.** Move line up/down (`Alt+Up/Down`) & duplicate line
 - [ ] **0724.** Toggle line/block comment (`Ctrl+/`, `Shift+Alt+A`)
-- [ ] **0725.** Jump to matching bracket (`Ctrl+Shift+\`)
+- [x] **0725.** Jump to matching bracket (`Ctrl+Shift+\`)
 - [ ] **0726.** Jump to symbol outline (`Ctrl+Shift+O`)
 - [ ] **0727.** Side-by-side split editor for comparing two files
 - [ ] **0728.** Editor font family, size, line-height & ligatures settings
