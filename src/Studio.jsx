@@ -16,7 +16,7 @@ import { PartTile, SerialPane, PlotPane } from './studio/StudioPanes.jsx';
 import { CameraHud } from './studio/StudioHud.tsx';
 import { StudioToolbar, TutorBanner } from './studio/StudioToolbar.tsx';
 import { exportSpiceNetlist, runErc } from './studio/schematic.ts';
-import SchemPcbView from './studio/SchemPcbView.jsx';
+import SchemPcbView from './studio/SchemPcbView.tsx';
 
 const BASE_NOSLASH = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 const L = window.SchemarickLogic;

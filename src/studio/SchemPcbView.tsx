@@ -1,37 +1,70 @@
 /* Interactive Schematic & 2-Layer PCB view overlay with:
-   - drag-to-rearrange parts with localStorage persistence + Undo
+   - drag-to-rearrange parts with localStorage persistence + Undo + Snap Grid
    - live voltage badges on schematic nets + power budget indicator
-   - lightweight CSS 3D board tilt toggle in PCB view
-   - ERC/DRC checks (Rust/WASM when loaded) and SVG/Gerber(5-layer)/SPICE export */
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { renderSchematicSvg, renderPcbSvg, exportSpiceNetlist, exportKicadNetlist, exportBomCsv, exportGerber, estimatePowerMa, runErc } from './schematic.ts';
+   - lightweight CSS 3D board tilt toggle + layer visibility toggles (Top/Bot/Silk/Rat)
+   - PCB mm measurement tool + ERC/DRC checks (Rust/WASM when loaded)
+   - SVG / single-click Gerber ZIP / BOM CSV / KiCad .net / SPICE .cir exports */
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  renderSchematicSvg,
+  renderPcbSvg,
+  exportSpiceNetlist,
+  exportKicadNetlist,
+  exportBomCsv,
+  exportGerber,
+  estimatePowerMa,
+  runErc
+} from './schematic.ts';
+import type { LogicFmtLike, PosEntry, RectBox } from './schematic.ts';
 import { getSimCoreWasm } from '../wasm/sim-core-loader.ts';
 import { buildZip, downloadBytes } from './zip.ts';
+import type { CircuitInstance, CircuitWire, ComponentDef, Netlist } from '../types/schemarick.d.ts';
 
-function layoutKey(mode, instances) {
+function layoutKey(mode: string, instances: CircuitInstance[]): string {
   const sig = instances.map((i) => i.id + ':' + i.slug).sort().join(',');
   return `schemarick:layout:v1:${mode}:${sig}`;
 }
 
-function loadLayout(key) {
+function loadLayout(key: string): Record<string, PosEntry> {
   try {
     const raw = localStorage.getItem(key);
     const parsed = raw ? JSON.parse(raw) : null;
-    return parsed && typeof parsed === 'object' ? parsed : {};
-  } catch { return {}; }
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, PosEntry>) : {};
+  } catch {
+    return {};
+  }
 }
 
-function saveLayout(key, pos) {
+function saveLayout(key: string, pos: Record<string, PosEntry>): void {
   try {
     if (!Object.keys(pos).length) localStorage.removeItem(key);
     else localStorage.setItem(key, JSON.stringify(pos));
-  } catch { /* ignore quota errors */ }
+  } catch {
+    /* ignore quota errors */
+  }
+}
+
+const MM_PER_PX = 2.54 / 18;
+
+export interface SchemPcbViewProps {
+  viewMode: 'schematic' | 'pcb';
+  setViewMode: (mode: 'breadboard' | 'schematic' | 'pcb') => void;
+  instances: CircuitInstance[];
+  wires: CircuitWire[];
+  nets: Netlist | null | undefined;
+  bySlug: Map<string, ComponentDef>;
+  L: LogicFmtLike;
+  download: (name: string, text: string, type: string) => void;
+  onToast: (msg: string) => void;
+  activeNet: number | null;
+  setActiveNet?: (v: number | null | ((prev: number | null) => number | null)) => void;
+  onLayoutChange?: (layout: { schPos: Record<string, PosEntry>; pcbPos: Record<string, PosEntry> }) => void;
 }
 
 export default function SchemPcbView({
   viewMode, setViewMode, instances, wires, nets, bySlug, L, download, onToast,
   activeNet, setActiveNet, onLayoutChange
-}) {
+}: SchemPcbViewProps) {
   const [viewZoom, setViewZoom] = useState(1);
   const [pcb3d, setPcb3d] = useState(false);
   const [snapGrid, setSnapGrid] = useState(4);
@@ -39,13 +72,15 @@ export default function SchemPcbView({
   const [showBottom, setShowBottom] = useState(true);
   const [showSilk, setShowSilk] = useState(true);
   const [showRatsnest, setShowRatsnest] = useState(false);
-  const [undoStack, setUndoStack] = useState([]);
+  const [measuring, setMeasuring] = useState(false);
+  const [measurePts, setMeasurePts] = useState<Array<[number, number]>>([]);
+  const [undoStack, setUndoStack] = useState<Array<{ mode: 'schematic' | 'pcb'; pos: Record<string, PosEntry> }>>([]);
   const schKey = useMemo(() => layoutKey('schematic', instances), [instances]);
   const pcbKey = useMemo(() => layoutKey('pcb', instances), [instances]);
-  const [schPos, setSchPos] = useState(() => loadLayout(schKey));
-  const [pcbPos, setPcbPos] = useState(() => loadLayout(pcbKey));
-  const dragRef = useRef(null);
-  const svgWrapRef = useRef(null);
+  const [schPos, setSchPos] = useState<Record<string, PosEntry>>(() => loadLayout(schKey));
+  const [pcbPos, setPcbPos] = useState<Record<string, PosEntry>>(() => loadLayout(pcbKey));
+  const dragRef = useRef<{ id: string; startX: number; startY: number; origX: number; origY: number } | null>(null);
+  const svgWrapRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => { setSchPos(loadLayout(schKey)); }, [schKey]);
   useEffect(() => { setPcbPos(loadLayout(pcbKey)); }, [pcbKey]);
@@ -56,12 +91,12 @@ export default function SchemPcbView({
   const setPosMap = viewMode === 'schematic' ? setSchPos : setPcbPos;
 
   const { svgMarkup, rects } = useMemo(() => {
-    if (viewMode === 'schematic') {
-      return renderSchematicSvg(instances, wires, nets, bySlug, L, posMap, true, activeNet);
-    }
-    return renderPcbSvg(instances, wires, nets, bySlug, L, posMap, true, activeNet, {
-      showTop, showBottom, showSilk, showRatsnest
-    });
+    const res = viewMode === 'schematic'
+      ? renderSchematicSvg(instances, wires, nets, bySlug, L, posMap, true, activeNet)
+      : renderPcbSvg(instances, wires, nets, bySlug, L, posMap, true, activeNet, {
+          showTop, showBottom, showSilk, showRatsnest
+        });
+    return typeof res === 'string' ? { svgMarkup: res, rects: [] as RectBox[] } : res;
   }, [viewMode, instances, wires, nets, bySlug, L, posMap, activeNet, showTop, showBottom, showSilk, showRatsnest]);
 
   const powerMa = useMemo(() => estimatePowerMa(instances, bySlug), [instances, bySlug]);
@@ -79,9 +114,11 @@ export default function SchemPcbView({
             flat[i * 4 + 2] = Math.round(r.w);
             flat[i * 4 + 3] = Math.round(r.h);
           });
-          const drc = JSON.parse(wasm.check_drc_wasm(flat, 4));
+          const drc = JSON.parse((wasm.check_drc_wasm as any)(flat, 4));
           if (Array.isArray(drc)) base.push(...drc);
-        } catch (e) { /* keep JS ERC findings */ }
+        } catch {
+          /* keep JS ERC findings */
+        }
       }
     }
     return base;
@@ -90,7 +127,31 @@ export default function SchemPcbView({
   const ercErrs = erc.filter((f) => f.kind === 'error').length;
   const wasmReady = !!getSimCoreWasm();
 
-  const onPointerDown = (e) => {
+  const clientToSvg = (clientX: number, clientY: number): [number, number] => {
+    const svg = svgWrapRef.current ? svgWrapRef.current.querySelector('svg') : null;
+    if (!svg) return [clientX, clientY];
+    const r = svg.getBoundingClientRect();
+    const vb = svg.viewBox && svg.viewBox.baseVal;
+    const sx = vb && r.width > 0 ? vb.width / r.width : 1;
+    const sy = vb && r.height > 0 ? vb.height / r.height : 1;
+    return [(clientX - r.left) * sx, (clientY - r.top) * sy];
+  };
+
+  const onPointerDown = (e: any) => {
+    if (viewMode === 'pcb' && measuring) {
+      const pt = clientToSvg(e.clientX, e.clientY);
+      setMeasurePts((prev) => {
+        if (prev.length === 1) {
+          const dx = Math.abs(pt[0] - prev[0][0]) * MM_PER_PX;
+          const dy = Math.abs(pt[1] - prev[0][1]) * MM_PER_PX;
+          const dist = Math.hypot(dx, dy);
+          onToast(`Distance: ${dist.toFixed(2)} mm (ΔX ${dx.toFixed(2)} mm, ΔY ${dy.toFixed(2)} mm)`);
+          return [prev[0], pt];
+        }
+        return [pt];
+      });
+      return;
+    }
     const netEl = e.target && e.target.closest ? e.target.closest('[data-net]') : null;
     if (netEl && setActiveNet) {
       const n = parseInt(netEl.getAttribute('data-net'), 10);
@@ -112,12 +173,12 @@ export default function SchemPcbView({
     e.preventDefault();
     setUndoStack((s) => [...s.slice(-24), { mode: viewMode, pos: posMap }]);
     if (svgWrapRef.current && svgWrapRef.current.setPointerCapture) {
-      try { svgWrapRef.current.setPointerCapture(e.pointerId); } catch (err) {}
+      try { svgWrapRef.current.setPointerCapture(e.pointerId); } catch { /* ignore */ }
     }
     dragRef.current = { id: instId, startX: e.clientX, startY: e.clientY, origX: rec.x, origY: rec.y };
   };
 
-  const onPointerMove = (e) => {
+  const onPointerMove = (e: any) => {
     const d = dragRef.current;
     if (!d) return;
     const svg = svgWrapRef.current ? svgWrapRef.current.querySelector('svg') : null;
@@ -141,8 +202,8 @@ export default function SchemPcbView({
   };
 
   useEffect(() => {
-    const onKey = (e) => {
-      const tag = (e.target && e.target.tagName) || '';
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target && (e.target as HTMLElement).tagName) || '';
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault();
@@ -155,13 +216,18 @@ export default function SchemPcbView({
         setViewZoom(1);
       } else if (e.key.toLowerCase() === 'g') {
         setSnapGrid((g) => (g === 4 ? 10 : g === 10 ? 20 : 4));
-      } else if (e.key === 'Escape' && setActiveNet) {
-        setActiveNet(null);
+      } else if (e.key === 'Escape') {
+        if (measuring) { setMeasuring(false); setMeasurePts([]); }
+        else if (setActiveNet) setActiveNet(null);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
+
+  const measureText = measurePts.length === 2
+    ? `${(Math.hypot(measurePts[1][0] - measurePts[0][0], measurePts[1][1] - measurePts[0][1]) * MM_PER_PX).toFixed(2)} mm`
+    : measurePts.length === 1 ? 'Pick 2nd point…' : 'Pick 1st point…';
 
   const powerCol = powerMa > 500 ? '#ff5f56' : powerMa > 350 ? '#ff9f0a' : '#64d2ff';
   const boardStyle = (viewMode === 'pcb' && pcb3d)
@@ -207,11 +273,17 @@ export default function SchemPcbView({
             <button type="button" className={'btn btn-sm' + (showBottom ? ' btn-active-soft' : '')} aria-pressed={showBottom} onClick={() => setShowBottom((v) => !v)} title="Toggle Bottom Copper layer">Bot</button>
             <button type="button" className={'btn btn-sm' + (showSilk ? ' btn-active-soft' : '')} aria-pressed={showSilk} onClick={() => setShowSilk((v) => !v)} title="Toggle Silkscreen layer">Silk</button>
             <button type="button" className={'btn btn-sm' + (showRatsnest ? ' btn-active-soft' : '')} aria-pressed={showRatsnest} onClick={() => setShowRatsnest((v) => !v)} title="Toggle Ratsnest airwires">Rat</button>
+            <button type="button" className={'btn btn-sm' + (measuring ? ' btn-active-soft' : '')} aria-pressed={measuring} onClick={() => { setMeasuring((v) => !v); setMeasurePts([]); }} title="Measure physical mm distance between two clicks">Measure</button>
             <button type="button" className={'btn btn-sm' + (pcb3d ? ' btn-active-soft' : '')} aria-pressed={pcb3d} onClick={() => setPcb3d((v) => !v)} title="Toggle isometric 3D board preview">3D</button>
           </>
         )}
+        {viewMode === 'pcb' && measuring && (
+          <span className="mono" style={{ fontSize: 11, padding: '2px 7px', borderRadius: 6, background: 'rgba(255,214,10,.16)', color: '#ffd60a' }}>
+            {measureText}
+          </span>
+        )}
         {activeNet != null && (
-          <button type="button" className="btn btn-sm mono" onClick={() => setActiveNet(null)} title="Clear highlighted net"
+          <button type="button" className="btn btn-sm mono" onClick={() => setActiveNet && setActiveNet(null)} title="Clear highlighted net"
             style={{ background: 'rgba(56,189,248,.18)', color: '#7dd3fc', borderColor: 'rgba(56,189,248,.4)' }}>
             Net N{activeNet} ×
           </button>
@@ -258,8 +330,8 @@ export default function SchemPcbView({
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
-        title={viewMode === 'pcb' && pcb3d ? 'Exit 3D mode to drag components' : 'Drag any component to rearrange (auto-saved)'}
-        style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: 12, display: (viewMode === 'pcb' && pcb3d) ? 'grid' : 'block', placeItems: 'center', cursor: (viewMode === 'pcb' && pcb3d) ? 'default' : 'grab' }}
+        title={measuring ? 'Click two points to measure mm distance' : (viewMode === 'pcb' && pcb3d ? 'Exit 3D mode to drag components' : 'Drag any component to rearrange (auto-saved)')}
+        style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: 12, display: (viewMode === 'pcb' && pcb3d) ? 'grid' : 'block', placeItems: 'center', cursor: measuring ? 'crosshair' : ((viewMode === 'pcb' && pcb3d) ? 'default' : 'grab') }}
       >
         <div style={boardStyle} dangerouslySetInnerHTML={{ __html: svgMarkup }} />
       </div>
