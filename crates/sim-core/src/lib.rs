@@ -24,6 +24,7 @@ pub mod meander;
 pub mod netlist;
 pub mod newton;
 pub mod noise;
+pub mod pdf;
 pub mod protocols;
 pub mod scheduler;
 pub mod search;
