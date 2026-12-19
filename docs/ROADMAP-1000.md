@@ -593,10 +593,10 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 ## 3D Graphics, WebGL & Shaders (50)
 
 - [ ] **0551.** `P3D` WebGL hardware-accelerated 3D rendering mode
-- [ ] **0552.** `box()`, `sphere()`, `cylinder()`, `cone()`, `torus()`, `plane()`
-- [ ] **0553.** `sphereDetail()` / `cylinderDetail()` tessellation controls
-- [ ] **0554.** `camera()` eye/center/up placement API
-- [ ] **0555.** `perspective()` and `ortho()` projection modes
+- [x] **0552.** `box()`, `sphere()`, `cylinder()`, `cone()`, `torus()`, `plane()`
+- [x] **0553.** `sphereDetail()` / `cylinderDetail()` tessellation controls
+- [x] **0554.** `camera()` eye/center/up placement API
+- [x] **0555.** `perspective()` and `ortho()` projection modes
 - [ ] **0556.** `orbitControl()` interactive mouse drag 3D camera
 - [ ] **0557.** `ambientLight()`, `directionalLight()`, `pointLight()`, `spotLight()`
 - [ ] **0558.** `lights()` default 3-point studio lighting helper
@@ -617,8 +617,8 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0573.** Particle instancing for 100k+ GPU particles at 60 FPS
 - [ ] **0574.** Wireframe overlay toggle for inspecting 3D topology
 - [ ] **0575.** Bounding-box & axis gizmo helper (`drawAxes()`)
-- [ ] **0576.** 3D ray-casting helper for clicking objects in scene
-- [ ] **0577.** Export live 3D frame as `.obj` or `.stl` for 3D printing
+- [x] **0576.** 3D ray-casting helper for clicking objects in scene
+- [x] **0577.** Export live 3D frame as `.obj` or `.stl` for 3D printing
 - [ ] **0578.** Skybox / HDRI environment map reflection loader
 - [ ] **0579.** Framebuffer ping-pong helper for reaction-diffusion & fluid sims
 - [ ] **0580.** WebGPU experimental backend toggle for heavy compute

@@ -1,0 +1,236 @@
+/* Processing-inspired 3D math, camera, projection & mesh builders (strict TypeScript, zero deps).
+   Produces indexed triangle meshes ready for WebGL or `.obj`/`.stl` export. */
+
+export type Vec3 = [number, number, number];
+export type Mat4 = Float32Array;
+
+export interface Mesh3D {
+  positions: Float32Array;
+  normals: Float32Array;
+  indices: Uint32Array;
+}
+
+export function perspectiveMatrix(fovRad: number, aspect: number, near: number, far: number): Mat4 {
+  const f = 1 / Math.tan(fovRad / 2);
+  const nf = 1 / (near - far);
+  const m = new Float32Array(16);
+  m[0] = f / Math.max(aspect, 1e-6);
+  m[5] = f;
+  m[10] = (far + near) * nf;
+  m[11] = -1;
+  m[14] = 2 * far * near * nf;
+  return m;
+}
+
+export function orthoMatrix(left: number, right: number, bottom: number, top: number, near: number, far: number): Mat4 {
+  const lr = 1 / (left - right);
+  const bt = 1 / (bottom - top);
+  const nf = 1 / (near - far);
+  const m = new Float32Array(16);
+  m[0] = -2 * lr;
+  m[5] = -2 * bt;
+  m[10] = 2 * nf;
+  m[12] = (left + right) * lr;
+  m[13] = (top + bottom) * bt;
+  m[14] = (far + near) * nf;
+  m[15] = 1;
+  return m;
+}
+
+function sub3(a: Vec3, b: Vec3): Vec3 { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+function cross3(a: Vec3, b: Vec3): Vec3 {
+  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+}
+function dot3(a: Vec3, b: Vec3): number { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+function norm3(v: Vec3): Vec3 {
+  const l = Math.hypot(v[0], v[1], v[2]) || 1;
+  return [v[0] / l, v[1] / l, v[2] / l];
+}
+
+/** Right-handed `lookAt` view matrix (`camera(eye, center, up)`). */
+export function lookAtMatrix(eye: Vec3, center: Vec3, up: Vec3 = [0, 1, 0]): Mat4 {
+  const z = norm3(sub3(eye, center));
+  const x = norm3(cross3(up, z));
+  const y = cross3(z, x);
+  const m = new Float32Array(16);
+  m[0] = x[0]; m[1] = y[0]; m[2] = z[0]; m[3] = 0;
+  m[4] = x[1]; m[5] = y[1]; m[6] = z[1]; m[7] = 0;
+  m[8] = x[2]; m[9] = y[2]; m[10] = z[2]; m[11] = 0;
+  m[12] = -dot3(x, eye);
+  m[13] = -dot3(y, eye);
+  m[14] = -dot3(z, eye);
+  m[15] = 1;
+  return m;
+}
+
+export function buildPlaneMesh(w = 1, h = 1): Mesh3D {
+  const hw = w / 2;
+  const hh = h / 2;
+  return {
+    positions: new Float32Array([-hw, -hh, 0, hw, -hh, 0, hw, hh, 0, -hw, hh, 0]),
+    normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]),
+    indices: new Uint32Array([0, 1, 2, 0, 2, 3])
+  };
+}
+
+export function buildBoxMesh(w = 1, h = 1, d = 1): Mesh3D {
+  const x = w / 2, y = h / 2, z = d / 2;
+  const faces: Array<{ n: Vec3; v: Vec3[] }> = [
+    { n: [0, 0, 1], v: [[-x, -y, z], [x, -y, z], [x, y, z], [-x, y, z]] },
+    { n: [0, 0, -1], v: [[x, -y, -z], [-x, -y, -z], [-x, y, -z], [x, y, -z]] },
+    { n: [0, 1, 0], v: [[-x, y, z], [x, y, z], [x, y, -z], [-x, y, -z]] },
+    { n: [0, -1, 0], v: [[-x, -y, -z], [x, -y, -z], [x, -y, z], [-x, -y, z]] },
+    { n: [1, 0, 0], v: [[x, -y, z], [x, -y, -z], [x, y, -z], [x, y, z]] },
+    { n: [-1, 0, 0], v: [[-x, -y, -z], [-x, -y, z], [-x, y, z], [-x, y, -z]] }
+  ];
+  const pos: number[] = [];
+  const nrm: number[] = [];
+  const idx: number[] = [];
+  faces.forEach((f, fi) => {
+    const base = fi * 4;
+    for (const v of f.v) { pos.push(v[0], v[1], v[2]); nrm.push(f.n[0], f.n[1], f.n[2]); }
+    idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  });
+  return { positions: new Float32Array(pos), normals: new Float32Array(nrm), indices: new Uint32Array(idx) };
+}
+
+export function buildSphereMesh(radius = 0.5, detailU = 24, detailV = 16): Mesh3D {
+  const segU = Math.max(3, Math.round(detailU));
+  const segV = Math.max(2, Math.round(detailV));
+  const pos: number[] = [];
+  const nrm: number[] = [];
+  const idx: number[] = [];
+  for (let v = 0; v <= segV; v++) {
+    const phi = (v / segV) * Math.PI;
+    const sp = Math.sin(phi), cp = Math.cos(phi);
+    for (let u = 0; u <= segU; u++) {
+      const th = (u / segU) * Math.PI * 2;
+      const nx = Math.cos(th) * sp, ny = cp, nz = Math.sin(th) * sp;
+      pos.push(nx * radius, ny * radius, nz * radius);
+      nrm.push(nx, ny, nz);
+    }
+  }
+  const stride = segU + 1;
+  for (let v = 0; v < segV; v++) {
+    for (let u = 0; u < segU; u++) {
+      const a = v * stride + u;
+      const b = a + stride;
+      idx.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  }
+  return { positions: new Float32Array(pos), normals: new Float32Array(nrm), indices: new Uint32Array(idx) };
+}
+
+export function buildCylinderMesh(radius = 0.5, height = 1, detail = 24): Mesh3D {
+  const seg = Math.max(3, Math.round(detail));
+  const hh = height / 2;
+  const pos: number[] = [];
+  const nrm: number[] = [];
+  const idx: number[] = [];
+  for (let i = 0; i <= seg; i++) {
+    const th = (i / seg) * Math.PI * 2;
+    const cx = Math.cos(th), sz = Math.sin(th);
+    pos.push(cx * radius, -hh, sz * radius, cx * radius, hh, sz * radius);
+    nrm.push(cx, 0, sz, cx, 0, sz);
+  }
+  for (let i = 0; i < seg; i++) {
+    const a = i * 2;
+    idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+  }
+  return { positions: new Float32Array(pos), normals: new Float32Array(nrm), indices: new Uint32Array(idx) };
+}
+
+export function buildConeMesh(radius = 0.5, height = 1, detail = 24): Mesh3D {
+  const seg = Math.max(3, Math.round(detail));
+  const hh = height / 2;
+  const pos: number[] = [0, hh, 0];
+  const nrm: number[] = [0, 1, 0];
+  const idx: number[] = [];
+  const slope = radius / Math.max(height, 1e-6);
+  for (let i = 0; i <= seg; i++) {
+    const th = (i / seg) * Math.PI * 2;
+    const cx = Math.cos(th), sz = Math.sin(th);
+    const n = norm3([cx, slope, sz]);
+    pos.push(cx * radius, -hh, sz * radius);
+    nrm.push(n[0], n[1], n[2]);
+  }
+  for (let i = 1; i <= seg; i++) idx.push(0, i + 1, i);
+  return { positions: new Float32Array(pos), normals: new Float32Array(nrm), indices: new Uint32Array(idx) };
+}
+
+export function buildTorusMesh(majorR = 0.6, minorR = 0.2, detailU = 24, detailV = 14): Mesh3D {
+  const su = Math.max(3, Math.round(detailU));
+  const sv = Math.max(3, Math.round(detailV));
+  const pos: number[] = [];
+  const nrm: number[] = [];
+  const idx: number[] = [];
+  for (let u = 0; u <= su; u++) {
+    const th = (u / su) * Math.PI * 2;
+    const ct = Math.cos(th), st = Math.sin(th);
+    for (let v = 0; v <= sv; v++) {
+      const ph = (v / sv) * Math.PI * 2;
+      const cp = Math.cos(ph), sp = Math.sin(ph);
+      const r = majorR + minorR * cp;
+      pos.push(r * ct, minorR * sp, r * st);
+      nrm.push(cp * ct, sp, cp * st);
+    }
+  }
+  const stride = sv + 1;
+  for (let u = 0; u < su; u++) {
+    for (let v = 0; v < sv; v++) {
+      const a = u * stride + v;
+      const b = a + stride;
+      idx.push(a, a + 1, b, a + 1, b + 1, b);
+    }
+  }
+  return { positions: new Float32Array(pos), normals: new Float32Array(nrm), indices: new Uint32Array(idx) };
+}
+
+/** Ray-sphere intersection returning nearest positive hit distance `t`, or `null`. */
+export function intersectRaySphere(origin: Vec3, dir: Vec3, center: Vec3, radius: number): number | null {
+  const oc = sub3(origin, center);
+  const a = dot3(dir, dir);
+  const b = 2 * dot3(oc, dir);
+  const c = dot3(oc, oc) - radius * radius;
+  const disc = b * b - 4 * a * c;
+  if (disc < 0) return null;
+  const t = (-b - Math.sqrt(disc)) / (2 * a);
+  return t >= 0 ? t : null;
+}
+
+/** Export a `Mesh3D` to Wavefront OBJ text. */
+export function exportMeshObj(mesh: Mesh3D, name = 'schemarick_mesh'): string {
+  const lines = [`# ${name}`];
+  for (let i = 0; i < mesh.positions.length; i += 3) {
+    lines.push(`v ${mesh.positions[i].toFixed(4)} ${mesh.positions[i + 1].toFixed(4)} ${mesh.positions[i + 2].toFixed(4)}`);
+  }
+  for (let i = 0; i < mesh.indices.length; i += 3) {
+    lines.push(`f ${mesh.indices[i] + 1} ${mesh.indices[i + 1] + 1} ${mesh.indices[i + 2] + 1}`);
+  }
+  return lines.join('\n') + '\n';
+}
+
+/** Export a `Mesh3D` to ASCII STL text. */
+export function exportMeshStl(mesh: Mesh3D, name = 'schemarick_mesh'): string {
+  const lines = [`solid ${name}`];
+  for (let i = 0; i < mesh.indices.length; i += 3) {
+    const a = mesh.indices[i] * 3;
+    const b = mesh.indices[i + 1] * 3;
+    const c = mesh.indices[i + 2] * 3;
+    const p = mesh.positions;
+    const ab = sub3([p[b], p[b + 1], p[b + 2]], [p[a], p[a + 1], p[a + 2]]);
+    const ac = sub3([p[c], p[c + 1], p[c + 2]], [p[a], p[a + 1], p[a + 2]]);
+    const n = norm3(cross3(ab, ac));
+    lines.push(
+      `facet normal ${n[0].toFixed(4)} ${n[1].toFixed(4)} ${n[2].toFixed(4)}`,
+      '  outer loop',
+      `    vertex ${p[a].toFixed(4)} ${p[a + 1].toFixed(4)} ${p[a + 2].toFixed(4)}`,
+      `    vertex ${p[b].toFixed(4)} ${p[b + 1].toFixed(4)} ${p[b + 2].toFixed(4)}`,
+      `    vertex ${p[c].toFixed(4)} ${p[c + 1].toFixed(4)} ${p[c + 2].toFixed(4)}`,
+      '  endloop',
+      'endfacet'
+    );
+  }
+  lines.push(`endsolid ${name}`);
+  return lines.join('\n') + '\n';
+}
