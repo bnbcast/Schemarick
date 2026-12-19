@@ -1017,7 +1017,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 ## Rust/WASM Core Expansion & Native Reliability (50)
 
 - [ ] **0951.** Complete `solve_nodal` sparse matrix backend in Rust
-- [ ] **0952.** Newton-Raphson nonlinear solver core in Rust (`diode`, `BJT`, `MOS`)
+- [x] **0952.** Newton-Raphson nonlinear solver core in Rust (`diode`, `BJT`, `MOS`)
 - [x] **0953.** Full Arduino C++ tokenizer in Rust (zero allocations via slices)
 - [ ] **0954.** Full recursive-descent C++ AST parser in Rust
 - [ ] **0955.** Static type-checker pass over AST in Rust
@@ -1064,5 +1064,5 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0996.** Microbenchmark suite (`criterion`) tracking per-commit regressions
 - [ ] **0997.** No-panic lint (`clippy::unwrap_used` / `expect_used`) in core crate
 - [x] **0998.** WASM stack & memory cap guards for untrusted user sketches
-- [ ] **0999.** Clean C ABI header export (`cbindgen`) for embedding elsewhere
+- [x] **0999.** Clean C ABI header export (`cbindgen`) for embedding elsewhere
 - [ ] **1000.** Publish `schemarick-sim-core` as standalone reusable crate

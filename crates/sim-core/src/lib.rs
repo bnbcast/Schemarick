@@ -21,6 +21,7 @@ pub mod kicad;
 pub mod math;
 pub mod meander;
 pub mod netlist;
+pub mod newton;
 pub mod noise;
 pub mod scheduler;
 pub mod search;
