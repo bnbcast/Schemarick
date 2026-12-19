@@ -303,12 +303,14 @@ export default function SchemPcbView({
             const zipBytes = buildZip([
               { name: 'schemarick-top.gtl', content: g.gerber },
               { name: 'schemarick-bottom.gbl', content: g.bottom },
+              { name: 'schemarick-top-mask.gts', content: g.topMask },
+              { name: 'schemarick-bottom-mask.gbs', content: g.bottomMask },
               { name: 'schemarick-silk.gto', content: g.silk },
               { name: 'schemarick-outline.gko', content: g.outline },
               { name: 'schemarick-drill.drl', content: g.drill }
             ]);
             downloadBytes('schemarick-gerber.zip', zipBytes);
-            onToast('Exported schemarick-gerber.zip (5 manufacturing layers).');
+            onToast(`Exported schemarick-gerber.zip (7 layers · ${g.drillCount} drills T1 0.8mm).`);
           }} title="Download single Gerber RS-274X + Excellon ZIP bundle">Gerber ZIP</button>
         )}
         <button type="button" className="btn btn-sm" onClick={() => {

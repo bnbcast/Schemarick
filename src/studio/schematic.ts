@@ -44,9 +44,12 @@ export interface LogicFmtLike {
 export interface GerberBundle {
   gerber: string;
   bottom: string;
+  topMask: string;
+  bottomMask: string;
   silk: string;
   outline: string;
   drill: string;
+  drillCount: number;
 }
 
 export interface BomRow {
@@ -825,13 +828,34 @@ export function exportGerber(
     'M02*', ''
   ];
 
-  const drl = ['M48', 'METRIC,TZ', 'T1C0.800', '%', 'G90', 'G05', 'T1'];
+  const maskHeader = (title: string) => ['%FSLAX44Y44*%', '%MOMM*%', `G04 Schemarick ${title}*`, '%ADD10C,1.6500*%', '%ADD11R,1.6500X1.6500*%', 'G01*'];
+  const gts = maskHeader('RS-274X Top Solder Mask (GTS)');
+  const gbs = maskHeader('RS-274X Bottom Solder Mask (GBS)');
+  for (const p of padList) {
+    const ap = p.pin1 ? 'D11*' : 'D10*';
+    const flash = `X${toGerberCoord(p.x)}Y${toGerberCoord(p.y)}D03*`;
+    gts.push(ap, flash);
+    gbs.push(ap, flash);
+  }
+  gts.push('M02*', '');
+  gbs.push('M02*', '');
+
+  const drl = ['M48', 'METRIC,TZ', `; Total holes: ${padList.length}`, 'T1C0.800', '%', 'G90', 'G05', 'T1'];
   for (const p of padList) {
     drl.push(`X${(p.x * MM_PER_PX).toFixed(3)}Y${(p.y * MM_PER_PX).toFixed(3)}`);
   }
   drl.push('M30', '');
 
-  return { gerber: gtl.join('\n'), bottom: gbl.join('\n'), silk: gto.join('\n'), outline: gko.join('\n'), drill: drl.join('\n') };
+  return {
+    gerber: gtl.join('\n'),
+    bottom: gbl.join('\n'),
+    topMask: gts.join('\n'),
+    bottomMask: gbs.join('\n'),
+    silk: gto.join('\n'),
+    outline: gko.join('\n'),
+    drill: drl.join('\n'),
+    drillCount: padList.length
+  };
 }
 
 /** Rough live power budget estimate (mA) for USB 500 mA safety check in Studio. */
