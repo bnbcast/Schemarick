@@ -401,6 +401,9 @@ export interface Sketch2DContext {
   resetMatrix: () => void;
   clip: (x: number, y: number, w: number, h: number) => void;
   noClip: () => void;
+  size: (w: number, h: number) => void;
+  pixelDensity: (dpr?: number) => number;
+  createGraphics: (w: number, h: number) => HTMLCanvasElement;
 }
 
 export interface Sketch2DHandle {
@@ -511,7 +514,24 @@ export function createSketch2D(
       ctx.rect(x, y, w, h);
       ctx.clip();
     },
-    noClip: () => { ctx.restore(); }
+    noClip: () => { ctx.restore(); },
+    size: (w: number, h: number) => {
+      canvas.width = Math.max(1, Math.round(w));
+      canvas.height = Math.max(1, Math.round(h));
+      p.width = canvas.width;
+      p.height = canvas.height;
+    },
+    pixelDensity: (dpr?: number) => {
+      const ratio = dpr ?? (typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1);
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      return ratio;
+    },
+    createGraphics: (w: number, h: number) => {
+      const off = document.createElement('canvas');
+      off.width = Math.max(1, Math.round(w));
+      off.height = Math.max(1, Math.round(h));
+      return off;
+    }
   };
 
   const onMove = (e: PointerEvent) => {

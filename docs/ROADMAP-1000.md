@@ -540,7 +540,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 ## 2D Creative Coding Canvas API (50)
 
 - [ ] **0501.** Live Processing-style `setup()` and `draw()` execution loop
-- [ ] **0502.** Configurable `size(w, h)` canvas resolution inside Studio
+- [x] **0502.** Configurable `size(w, h)` canvas resolution inside Studio
 - [ ] **0503.** `fullScreen()` presentation mode canvas runner
 - [ ] **0504.** `frameRate(fps)` control & live FPS counter readout
 - [x] **0505.** `frameCount` built-in variable incrementing per tick
@@ -559,11 +559,11 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0518.** `push()` / `pop()` matrix & style state stack
 - [x] **0519.** `applyMatrix()` / `resetMatrix()` custom 2D transforms
 - [x] **0520.** `blendMode()` (BLEND, ADD, MULTIPLY, SCREEN, DIFFERENCE)
-- [ ] **0521.** `pixelDensity()` HiDPI / Retina crisp rendering
+- [x] **0521.** `pixelDensity()` HiDPI / Retina crisp rendering
 - [ ] **0522.** `loadPixels()`, `pixels[]`, and `updatePixels()` buffer manipulation
 - [ ] **0523.** `get(x, y)` and `set(x, y, c)` pixel read/write
 - [ ] **0524.** `filter()` (BLUR, GRAY, INVERT, THRESHOLD, POSTERIZE, ERODE)
-- [ ] **0525.** `createGraphics(w, h)` off-screen drawing buffers
+- [x] **0525.** `createGraphics(w, h)` off-screen drawing buffers
 - [x] **0526.** `clip()` / `noClip()` rectangular masking regions
 - [ ] **0527.** `rectMode()`, `ellipseMode()`, `imageMode()`, `textAlign()`
 - [x] **0528.** `noise(x, y, z)` 1D/2D/3D Perlin simplex noise generator
