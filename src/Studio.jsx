@@ -27,7 +27,7 @@ import { attachScopeCapture } from './studio/profile-store.ts';
 import { parseSerialPlotLine, serialSamplesToCsv, formatHexDump, formatSerialTimestamp, DEFAULT_SERIAL_MACROS } from './studio/serial-tools.ts';
 import { recentSketches, completedExamples, exportExampleBundle, STARTER_EXAMPLES } from './studio/examples-catalog.ts';
 import { DEFAULT_EDITOR_TYPOGRAPHY, findAllOccurrences, findNextOccurrence, suggestQuickFixes, PinnedTabsManager, reorderFiles, computeLineDiffGutter, renderVisibleWhitespace, applyMultiCursorInsert, ProjectFileManager, snapshotPinStates } from './studio/ide-extras.ts';
-import { FormatOnSavePolicy, ZenModeState, exportExamplesBundleJson, OnboardingTourState, buildDiagnosticSquiggles } from './studio/ide-polish.ts';
+import { FormatOnSavePolicy, ZenModeState, exportExamplesBundleJson, OnboardingTourState, buildDiagnosticSquiggles, VimKeymapState } from './studio/ide-polish.ts';
 import { scopeMathChannel, measurePwmSignal } from './studio/sim-analysis.ts';
 import { ARDUINO_WIRE_COLORS, IEC_60446_COLORS, DIN_47100_COLORS } from './studio/wire-presets.ts';
 import { evaluateWatches, inspectMemoryArray, evaluateBreakpointCondition, formatLogpoint, HitCountTracker, TimeTravelBuffer, detectCircularIncludes, findMissingVolatileInIsr, detectPinConflicts, BOARD_PROFILES } from './studio/debugger-core.ts';
@@ -253,6 +253,16 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [qpQ, setQpQ] = useState('');
   const [qpIdx, setQpIdx] = useState(0);
   const [extraCursors, setExtraCursors] = useState([]); // Alt+Click additional caret offsets for multi-cursor insert
+  const [vimOn, setVimOn] = useState(() => { try { return localStorage.getItem('schemarick:vim') === '1'; } catch (e) { return false; } });
+  const [vimMode, setVimMode] = useState('normal');
+  const vimStateRef = useRef(new VimKeymapState());
+  function toggleVim() {
+    const next = !vimOn;
+    setVimOn(next);
+    try { localStorage.setItem('schemarick:vim', next ? '1' : '0'); } catch (e) {}
+    vimStateRef.current = new VimKeymapState();
+    setVimMode('normal');
+  }
   const [editorTheme, setEditorTheme] = useState(() => { try { return localStorage.getItem('schemarick:editor-theme') || ''; } catch (e) { return ''; } });
   const [editorFontPx, setEditorFontPx] = useState(() => { try { const v = parseInt(localStorage.getItem('schemarick:editor-font') || '', 10); if (isFinite(v) && v >= 11 && v <= 18) return v; } catch (e) {} return DEFAULT_EDITOR_TYPOGRAPHY.fontSizePx; });
   const [fmtOnSave, setFmtOnSave] = useState(true);
@@ -4218,6 +4228,37 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const start = caretOff - acWord.length;
     commitCode(code.slice(0, start) + name + code.slice(caretOff), start + name.length, start + name.length);
   }
+  /* Minimal Vim normal-mode commands (hjkl, 0 $ w b x o O G g, i/v/Esc handled by VimKeymapState). */
+  function vimCommand(e) {
+    const t = taRef.current;
+    if (!t) return;
+    const v = t.value, pos = t.selectionStart;
+    const rows = v.split('\n');
+    const ln = v.slice(0, pos).split('\n').length - 1;
+    const ls = v.lastIndexOf('\n', pos - 1) + 1;
+    const col = pos - ls;
+    const lineStart = (idx) => { let off = 0; for (let i = 0; i < idx; i++) off += rows[i].length + 1; return off; };
+    const k = e.key;
+    let next = null;
+    if (k === 'h') next = Math.max(0, pos - 1);
+    else if (k === 'l') next = Math.min(v.length, pos + 1);
+    else if (k === 'j' || k === 'k') { const tl = Math.max(0, Math.min(rows.length - 1, ln + (k === 'j' ? 1 : -1))); next = lineStart(tl) + Math.min(col, rows[tl].length); }
+    else if (k === '0') next = ls;
+    else if (k === '$') next = ls + Math.max(0, rows[ln].length - (rows[ln].length ? 1 : 0));
+    else if (k === 'w') { const re = /[^\s]+\s*/g; re.lastIndex = pos; const hit = re.exec(v); next = hit ? re.lastIndex : pos; }
+    else if (k === 'b') { const head = v.slice(0, pos); const hit = head.match(/[^\s]+$/); next = hit ? pos - hit[0].length : pos; }
+    else if (k === 'G') next = v.length;
+    else if (k === 'g') next = 0;
+    else if (k === 'x') { commitCode(v.slice(0, pos) + v.slice(pos + 1), pos, pos); return; }
+    else if (k === 'o' || k === 'O') {
+      const at = k === 'o' ? ls + rows[ln].length : ls;
+      commitCode(v.slice(0, at) + '\n' + v.slice(at), at + 1, at + 1);
+      vimStateRef.current.mode = 'insert';
+      setVimMode('insert');
+      return;
+    }
+    if (next != null) { t.setSelectionRange(next, next); updCaret(t); }
+  }
   /* explainIssue and computeLintFix live in src/studio/lint-helper.ts */
   function applyLintFix(iss) {
     const res = computeLintFix(code, iss);
@@ -4401,6 +4442,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         </select>
         <button type="button" className={'btn btn-sm code-tb-btn' + (fmtOnSave ? ' btn-active-soft' : '')} aria-pressed={fmtOnSave} title="Format on save (Ctrl+S)" onClick={() => { const next = !fmtOnSave; fmtOnSaveRef.current.enabled = next; setFmtOnSave(next); }}><Icon name="check" size={13} /> Fmt</button>
         <button type="button" className="btn btn-sm code-tb-btn" disabled={!S.current._runnerSrc} title={S.current._runnerSrc ? 'Compare the editor with the last compiled run' : 'Run the sketch first'} onClick={() => setDiffOpen(true)}><Icon name="code" size={13} /> Diff</button>
+        <button type="button" className={'btn btn-sm code-tb-btn' + (vimOn ? ' btn-active-soft' : '')} aria-pressed={vimOn} title="Vim keybindings (opt-in): hjkl 0 $ w b x o O G g · i insert · v visual · Esc normal" onClick={toggleVim}>Vim</button>
         <label className="btn btn-sm code-tb-btn" style={{ cursor: 'pointer' }} title="Open sketch/header files into the project"><Icon name="upload" size={13} /> Open<input type="file" accept=".ino,.cpp,.h,.hpp,.txt" multiple hidden onChange={(e) => {
           const fl = Array.from(e.target.files || []); if (!fl.length) return;
           Promise.all(fl.map((f) => f.text().then((txt) => [f.name, txt], () => null))).then((pairs) => {
@@ -4463,6 +4505,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         ))}
         <span className="sk-breadcrumb-pos">Ln {caret.ln}:{caret.col}</span>
         {extraCursors.length > 0 && <span className="sk-breadcrumb-cursors" title="Additional carets from Alt+Click">{extraCursors.length + 1} cursors · Esc clears</span>}
+        {vimOn && <span className={'sk-breadcrumb-vim ' + vimMode}>{vimMode.toUpperCase()}</span>}
         {sigHint && <span className="sk-breadcrumb-sig">{sigHint}</span>}
         {(() => {
           const sug = suggestIncludeForToken(acWord);
@@ -4604,6 +4647,19 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               if (e.nativeEvent.isComposing || e.keyCode === 229 || composingRef.current) return;
               const t = e.currentTarget, v = t.value, s = t.selectionStart, en = t.selectionEnd;
               const mod = e.metaKey || e.ctrlKey;
+              if (vimOn && (e.key.length === 1 || e.key === 'Escape')) { // opt-in Vim modal editing
+                const vs = vimStateRef.current;
+                const wasInsert = vs.mode === 'insert';
+                vs.handleKey(e.key);
+                if (vs.mode !== 'insert') {
+                  setVimMode(vs.mode);
+                  e.preventDefault();
+                  if (e.key !== 'Escape') vimCommand(e);
+                  return;
+                }
+                if (!wasInsert) { setVimMode('insert'); e.preventDefault(); return; } // consumed the 'i' that entered insert mode
+                if (e.key === 'Escape') { setVimMode('normal'); e.preventDefault(); return; }
+              }
               if (extraCursors.length && !mod && !e.altKey && e.key.length === 1) { // multi-cursor: type once, insert at every Alt+Click caret
                 e.preventDefault();
                 const next = applyMultiCursorInsert(v, [s, ...extraCursors], e.key);

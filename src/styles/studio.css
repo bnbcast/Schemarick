@@ -267,6 +267,9 @@ svg.cam-moving .comp-body{filter:none!important} /* SVG filters re-rasterize eve
 .studio-tour p{margin:0 0 10px;font-size:12px;line-height:1.5;color:var(--text-2)}
 .studio-tour-actions{display:flex;justify-content:flex-end;gap:6px}
 .sk-breadcrumb-cursors{color:var(--orange);font-size:10px;white-space:nowrap}
+.sk-breadcrumb-vim{font-size:9.5px;font-weight:800;letter-spacing:.05em;padding:0 5px;border-radius:4px;background:rgba(48,209,88,.16);color:#62e385;white-space:nowrap}
+.sk-breadcrumb-vim.insert{background:rgba(10,132,255,.16);color:var(--accent-bright)}
+.sk-breadcrumb-vim.visual{background:rgba(191,90,242,.18);color:#d8a4ff}
 .dbg-pins{display:flex;flex-wrap:wrap;gap:3px}
 .dbg-pin{font-size:10px;font-family:var(--mono);padding:0 5px;border-radius:4px;background:rgba(128,128,128,.12)}
 .dbg-pin.high{background:rgba(48,209,88,.16);color:#62e385}
