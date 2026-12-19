@@ -555,10 +555,10 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0514.** `bezier()`, `curve()`, and `bezierPoint()` / `curvePoint()`
 - [ ] **0515.** `beginShape()` / `vertex()` / `curveVertex()` / `endShape()`
 - [ ] **0516.** `beginContour()` / `endContour()` shapes with holes
-- [ ] **0517.** `translate()`, `rotate()`, `scale()`, `shearX()`, `shearY()`
-- [ ] **0518.** `push()` / `pop()` matrix & style state stack
+- [x] **0517.** `translate()`, `rotate()`, `scale()`, `shearX()`, `shearY()`
+- [x] **0518.** `push()` / `pop()` matrix & style state stack
 - [ ] **0519.** `applyMatrix()` / `resetMatrix()` custom 2D transforms
-- [ ] **0520.** `blendMode()` (BLEND, ADD, MULTIPLY, SCREEN, DIFFERENCE)
+- [x] **0520.** `blendMode()` (BLEND, ADD, MULTIPLY, SCREEN, DIFFERENCE)
 - [ ] **0521.** `pixelDensity()` HiDPI / Retina crisp rendering
 - [ ] **0522.** `loadPixels()`, `pixels[]`, and `updatePixels()` buffer manipulation
 - [ ] **0523.** `get(x, y)` and `set(x, y, c)` pixel read/write

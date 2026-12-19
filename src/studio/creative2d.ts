@@ -389,6 +389,14 @@ export interface Sketch2DContext {
   arc: (x: number, y: number, w: number, h: number, start: number, stop: number, mode?: 'OPEN' | 'CHORD' | 'PIE', fill?: string, stroke?: string) => void;
   noLoop: () => void;
   loop: () => void;
+  push: () => void;
+  pop: () => void;
+  translate: (x: number, y: number) => void;
+  rotate: (rad: number) => void;
+  scale: (sx: number, sy?: number) => void;
+  shearX: (rad: number) => void;
+  shearY: (rad: number) => void;
+  blendMode: (mode: GlobalCompositeOperation) => void;
 }
 
 export interface Sketch2DHandle {
@@ -482,7 +490,15 @@ export function createSketch2D(
       if (stroke) { ctx.strokeStyle = stroke; ctx.stroke(); }
     },
     noLoop: () => { running = false; if (raf) { cancelAnimationFrame(raf); raf = 0; } },
-    loop: () => { if (!running && !disposed) { running = true; schedule(); } }
+    loop: () => { if (!running && !disposed) { running = true; schedule(); } },
+    push: () => { ctx.save(); },
+    pop: () => { ctx.restore(); },
+    translate: (x: number, y: number) => { ctx.translate(x, y); },
+    rotate: (rad: number) => { ctx.rotate(rad); },
+    scale: (sx: number, sy?: number) => { ctx.scale(sx, sy ?? sx); },
+    shearX: (rad: number) => { ctx.transform(1, 0, Math.tan(rad), 1, 0, 0); },
+    shearY: (rad: number) => { ctx.transform(1, Math.tan(rad), 0, 1, 0, 0); },
+    blendMode: (mode: GlobalCompositeOperation) => { ctx.globalCompositeOperation = mode; }
   };
 
   const onMove = (e: PointerEvent) => {
