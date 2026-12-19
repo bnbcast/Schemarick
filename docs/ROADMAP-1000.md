@@ -328,14 +328,14 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 ## Hardware Ecosystem & Peripherals (50)
 
 - [x] **0301.** WS2812B / NeoPixel ring, matrix, and strip live animations
-- [ ] **0302.** HUB75 RGB LED matrix panel simulation
+- [x] **0302.** HUB75 RGB LED matrix panel simulation
 - [x] **0303.** 16×2 & 20×4 character LCD custom CGRAM glyph support
-- [ ] **0304.** ILI9341 / ST7789 / ST7735 full touch-event simulation
-- [ ] **0305.** E-paper partial & full refresh flicker simulation
+- [x] **0304.** ILI9341 / ST7789 / ST7735 full touch-event simulation
+- [x] **0305.** E-paper partial & full refresh flicker simulation
 - [x] **0306.** 7-segment 4-digit multiplexed scanning demo
 - [x] **0307.** MAX7219 8×8 dot matrix chained modules
 - [ ] **0308.** HD44780 4-bit parallel wiring simulation
-- [ ] **0309.** SSD1306 / SH1106 I2C & SPI dual-mode OLED
+- [x] **0309.** SSD1306 / SH1106 I2C & SPI dual-mode OLED
 - [x] **0310.** Rotary encoder quadrature phase A/B + pushbutton
 - [x] **0311.** Optical incremental encoder with RPM slider
 - [x] **0312.** Stepper motor 28BYJ-48 + ULN2003 animated coils
@@ -608,10 +608,10 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0564.** Custom `beginShape(TRIANGLES | TRIANGLE_STRIP | QUADS)` meshes
 - [x] **0565.** `normal(nx, ny, nz)` per-vertex normals for smooth shading
 - [ ] **0566.** Custom GLSL vertex & fragment shader editor (`loadShader`)
-- [ ] **0567.** Live shader compilation errors with gutter line markers
-- [ ] **0568.** Shader uniform hot-patching with auto-generated sliders
+- [x] **0567.** Live shader compilation errors with gutter line markers
+- [x] **0568.** Shader uniform hot-patching with auto-generated sliders
 - [x] **0569.** Built-in `time`, `resolution`, and `mouse` shader uniforms
-- [ ] **0570.** Post-processing bloom, vignette, chromatic aberration passes
+- [x] **0570.** Post-processing bloom, vignette, chromatic aberration passes
 - [ ] **0571.** Depth-buffer shadow mapping for directional lights
 - [x] **0572.** Screen-space fog / atmospheric perspective helper
 - [ ] **0573.** Particle instancing for 100k+ GPU particles at 60 FPS
@@ -630,8 +630,8 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0586.** Hardware IMU (MPU6050) directly driving 3D object rotation
 - [ ] **0587.** Hardware ultrasonic sensor driving 3D camera zoom
 - [x] **0588.** Stereoscopic / anaglyph red-cyan 3D output mode
-- [ ] **0589.** Point-cloud renderer for LiDAR / depth sensor streams
-- [ ] **0590.** GPU performance timer & draw-call counter HUD
+- [x] **0589.** Point-cloud renderer for LiDAR / depth sensor streams
+- [x] **0590.** GPU performance timer & draw-call counter HUD
 - [ ] **0591.** Smooth MSAA anti-aliasing toggle
 - [x] **0592.** Tone-mapping presets (ACES, Reinhard, Linear)
 - [x] **0593.** Export GLSL shader directly to Shadertoy-compatible format
@@ -640,7 +640,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0596.** Quaternion rotation helper class avoiding gimbal lock
 - [x] **0597.** Bezier surface patch 3D mesh generator
 - [ ] **0598.** Volumetric cloud / noise slice visualizer
-- [ ] **0599.** WebGL context-lost graceful recovery card
+- [x] **0599.** WebGL context-lost graceful recovery card
 - [x] **0600.** Instanced mesh rendering helper (`drawInstanced()`) for high-count scenes
 
 ## Interactive Input, Events & Hardware Bridge (50)
