@@ -214,8 +214,8 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0194.** PDF assembly guide with numbered build steps
 - [ ] **0195.** Export schematic symbols as standalone SVG library
 - [ ] **0196.** Export PCB footprints as standalone SVG library
-- [ ] **0197.** JSON Schema validation on imported circuit files
-- [ ] **0198.** Embed interactive read-only circuit iframe generator
+- [x] **0197.** JSON Schema validation on imported circuit files
+- [x] **0198.** Embed interactive read-only circuit iframe generator
 - [ ] **0199.** QR code silkscreen generator linking to project docs
 - [ ] **0200.** Printable breadboard overlay template matching circuit
 
@@ -229,17 +229,17 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0206.** Connector gender/type editor (male, female, pad, PTH, SMD)
 - [ ] **0207.** Internal bus definition editor inside custom parts
 - [ ] **0208.** Pin terminal point anchor dragging inside SVG
-- [ ] **0209.** Automatic SVG validator checking layers, viewBox & units
-- [ ] **0210.** Unit conversion helper (px ↔ mm ↔ mil ↔ in)
+- [x] **0209.** Automatic SVG validator checking layers, viewBox & units
+- [x] **0210.** Unit conversion helper (px ↔ mm ↔ mil ↔ in)
 - [ ] **0211.** Custom datasheet PDF attachment & URL metadata
 - [ ] **0212.** Custom tags, manufacturer, MPN, and distributor SKU fields
 - [ ] **0213.** Custom SPICE model / subcircuit text editor per part
 - [ ] **0214.** Custom JavaScript simulation behavior hook per part
 - [ ] **0215.** Package variant switcher (DIP-8 / SOIC-8 / TSSOP-8)
-- [ ] **0216.** Generic IC generator (set pin count, package, labels)
-- [ ] **0217.** Generic pin header generator (1×N, 2×N, right-angle)
-- [ ] **0218.** Generic JST / Molex / Dupont connector generator
-- [ ] **0219.** Generic screw terminal block generator
+- [x] **0216.** Generic IC generator (set pin count, package, labels)
+- [x] **0217.** Generic pin header generator (1×N, 2×N, right-angle)
+- [x] **0218.** Generic JST / Molex / Dupont connector generator
+- [x] **0219.** Generic screw terminal block generator
 - [ ] **0220.** Generic tactile switch & relay footprint generator
 - [ ] **0221.** Personal "My Parts" persistent library in browser
 - [ ] **0222.** Cloud/GitHub Gist synced custom part libraries
@@ -251,7 +251,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0228.** Duplicate & fork any built-in catalog part to customize
 - [ ] **0229.** Parametric SMD resistor/cap footprint wizard (IPC-7351)
 - [ ] **0230.** Parametric QFN/LQFP/BGA footprint wizard
-- [ ] **0231.** Courtyard outline auto-generator around footprints
+- [x] **0231.** Courtyard outline auto-generator around footprints
 - [ ] **0232.** 3D package model association per footprint
 - [ ] **0233.** Part rating fields (max V, max I, max W, operating temp)
 - [ ] **0234.** Thermal resistance (θJA / θJC) specs for power parts
@@ -270,7 +270,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0247.** Regex & parametric range filters (e.g., 10k–100k, 3.3V)
 - [ ] **0248.** Sort catalog by popularity, pin count, voltage, or price
 - [ ] **0249.** Keyboard-first quick-add modal (`Shift+A`) inside Studio
-- [ ] **0250.** Sub-circuit snippet library (divider, H-bridge, I2C pull-up)
+- [x] **0250.** Sub-circuit snippet library (divider, H-bridge, I2C pull-up)
 
 ## Circuit Simulation & Electrical Analysis (50)
 
