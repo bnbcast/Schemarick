@@ -226,12 +226,12 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0203.** SVG file upload for custom Schematic symbol
 - [ ] **0204.** SVG file upload for custom PCB footprint
 - [ ] **0205.** Interactive pin assignment tool (click SVG shape to bind pin)
-- [ ] **0206.** Connector gender/type editor (male, female, pad, PTH, SMD)
-- [ ] **0207.** Internal bus definition editor inside custom parts
+- [x] **0206.** Connector gender/type editor (male, female, pad, PTH, SMD)
+- [x] **0207.** Internal bus definition editor inside custom parts
 - [ ] **0208.** Pin terminal point anchor dragging inside SVG
 - [x] **0209.** Automatic SVG validator checking layers, viewBox & units
 - [x] **0210.** Unit conversion helper (px ↔ mm ↔ mil ↔ in)
-- [ ] **0211.** Custom datasheet PDF attachment & URL metadata
+- [x] **0211.** Custom datasheet PDF attachment & URL metadata
 - [x] **0212.** Custom tags, manufacturer, MPN, and distributor SKU fields
 - [x] **0213.** Custom SPICE model / subcircuit text editor per part
 - [ ] **0214.** Custom JavaScript simulation behavior hook per part
@@ -240,19 +240,19 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0217.** Generic pin header generator (1×N, 2×N, right-angle)
 - [x] **0218.** Generic JST / Molex / Dupont connector generator
 - [x] **0219.** Generic screw terminal block generator
-- [ ] **0220.** Generic tactile switch & relay footprint generator
+- [x] **0220.** Generic tactile switch & relay footprint generator
 - [x] **0221.** Personal "My Parts" persistent library in browser
 - [ ] **0222.** Cloud/GitHub Gist synced custom part libraries
-- [ ] **0223.** One-click `.fzpz` import directly into My Parts
+- [x] **0223.** One-click `.fzpz` import directly into My Parts
 - [x] **0224.** Drag-and-drop part bin organization folders
 - [x] **0225.** Favorites / pinned parts shelf in Studio
 - [x] **0226.** Recently used parts history strip
-- [ ] **0227.** Part version history & update notifications
+- [x] **0227.** Part version history & update notifications
 - [x] **0228.** Duplicate & fork any built-in catalog part to customize
 - [x] **0229.** Parametric SMD resistor/cap footprint wizard (IPC-7351)
-- [ ] **0230.** Parametric QFN/LQFP/BGA footprint wizard
+- [x] **0230.** Parametric QFN/LQFP/BGA footprint wizard
 - [x] **0231.** Courtyard outline auto-generator around footprints
-- [ ] **0232.** 3D package model association per footprint
+- [x] **0232.** 3D package model association per footprint
 - [x] **0233.** Part rating fields (max V, max I, max W, operating temp)
 - [x] **0234.** Thermal resistance (θJA / θJC) specs for power parts
 - [x] **0235.** Component lifecycle badge (Active, NRND, Obsolete)
@@ -262,9 +262,9 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0239.** Filter Explore catalog by "Parts I own"
 - [x] **0240.** Side-by-side part comparison table (2–4 parts)
 - [x] **0241.** Pinout compatibility checker between two MCU boards
-- [ ] **0242.** Footprint size visual comparison overlay
+- [x] **0242.** Footprint size visual comparison overlay
 - [ ] **0243.** Community part gallery with ratings & verification badges
-- [ ] **0244.** Broken-datasheet one-click report button
+- [x] **0244.** Broken-datasheet one-click report button
 - [ ] **0245.** Offline datasheet PDF caching in IndexedDB
 - [x] **0246.** Auto-extract pin tables from uploaded datasheet text
 - [x] **0247.** Regex & parametric range filters (e.g., 10k–100k, 3.3V)
