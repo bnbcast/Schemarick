@@ -572,12 +572,12 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0531.** `map()`, `constrain()`, `lerp()`, `norm()`, `dist()`, `mag()`
 - [x] **0532.** `radians()`, `degrees()`, `sin()`, `cos()`, `tan()`, `atan2()`
 - [x] **0533.** `PVector` 2D/3D vector class (`add`, `sub`, `mult`, `normalize`, `dot`, `cross`)
-- [ ] **0534.** `PShape` reusable cached geometry objects
-- [ ] **0535.** SVG path importer into manipulatable `PShape`
+- [x] **0534.** `PShape` reusable cached geometry objects
+- [x] **0535.** SVG path importer into manipulatable `PShape`
 - [x] **0536.** `text()`, `textSize()`, `textLeading()`, `textWidth()`
 - [ ] **0537.** `loadFont()` / Google Fonts integration inside sketches
 - [x] **0538.** `textFont()` switching multiple fonts per frame
-- [ ] **0539.** `PImage` loading, resizing, masking, tinting & cropping
+- [x] **0539.** `PImage` loading, resizing, masking, tinting & cropping
 - [x] **0540.** `copy()` / `blend()` blit regions between images
 - [x] **0541.** Springs, particles, and flocking physics helper library
 - [x] **0542.** Turtle graphics beginner-friendly mode
@@ -1002,7 +1002,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0937.** Content Security Policy (CSP) hardened static headers
 - [ ] **0938.** Subresource Integrity (SRI) hashes on external assets
 - [ ] **0939.** Signed release artifacts & reproducible WASM builds
-- [ ] **0940.** Automatic changelog generator from conventional commits
+- [x] **0940.** Automatic changelog generator from conventional commits
 - [x] **0941.** Semantic versioning guard checking `package.json`, `sw.js`, Cargo
 - [ ] **0942.** One-click export diagnostic bundle (browser, SW, circuit, logs)
 - [ ] **0943.** Dark/light system theme sync with zero flash-of-wrong-theme

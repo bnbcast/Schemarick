@@ -369,6 +369,119 @@ export class PVector {
   }
 }
 
+/** Reusable cached 2D vector geometry object (Processing `PShape` equivalent). */
+export class PShape {
+  vertices: Array<[number, number]> = [];
+  closed = false;
+  fill: string | null = null;
+  stroke: string | null = '#e2e8f0';
+  strokeWeight = 1;
+
+  vertex(x: number, y: number): this {
+    this.vertices.push([x, y]);
+    return this;
+  }
+
+  close(flag = true): this {
+    this.closed = flag;
+    return this;
+  }
+
+  translate(dx: number, dy: number): this {
+    for (const v of this.vertices) { v[0] += dx; v[1] += dy; }
+    return this;
+  }
+
+  scale(sx: number, sy = sx): this {
+    for (const v of this.vertices) { v[0] *= sx; v[1] *= sy; }
+    return this;
+  }
+
+  draw(ctx: CanvasRenderingContext2D): void {
+    if (!this.vertices.length) return;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(this.vertices[0][0], this.vertices[0][1]);
+    for (let i = 1; i < this.vertices.length; i++) ctx.lineTo(this.vertices[i][0], this.vertices[i][1]);
+    if (this.closed) ctx.closePath();
+    if (this.fill) { ctx.fillStyle = this.fill; ctx.fill(); }
+    if (this.stroke) { ctx.strokeStyle = this.stroke; ctx.lineWidth = this.strokeWeight; ctx.stroke(); }
+    ctx.restore();
+  }
+}
+
+/** Parse basic SVG path commands (`M`, `L`, `H`, `V`, `Z`, relative/absolute) into a `PShape`. */
+export function parseSvgPathToShape(d: string): PShape {
+  const shape = new PShape();
+  const tokens = d.match(/[a-zA-Z]|[-+]?(?:\d+\.?\d*|\.\d+)/g) || [];
+  let i = 0;
+  let cmd = '';
+  let x = 0;
+  let y = 0;
+  const num = () => parseFloat(tokens[i++] || '0');
+  while (i < tokens.length) {
+    if (/^[a-zA-Z]$/.test(tokens[i])) cmd = tokens[i++];
+    if (cmd === 'M') { x = num(); y = num(); shape.vertex(x, y); cmd = 'L'; }
+    else if (cmd === 'm') { x += num(); y += num(); shape.vertex(x, y); cmd = 'l'; }
+    else if (cmd === 'L') { x = num(); y = num(); shape.vertex(x, y); }
+    else if (cmd === 'l') { x += num(); y += num(); shape.vertex(x, y); }
+    else if (cmd === 'H') { x = num(); shape.vertex(x, y); }
+    else if (cmd === 'h') { x += num(); shape.vertex(x, y); }
+    else if (cmd === 'V') { y = num(); shape.vertex(x, y); }
+    else if (cmd === 'v') { y += num(); shape.vertex(x, y); }
+    else if (cmd === 'Z' || cmd === 'z') { shape.close(true); cmd = ''; }
+    else { i++; }
+  }
+  return shape;
+}
+
+/** Lightweight off-screen raster image wrapper supporting resize, crop, tint, and mask. */
+export class PImage {
+  canvas: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D;
+
+  constructor(width: number, height: number) {
+    this.canvas = document.createElement('canvas');
+    this.canvas.width = Math.max(1, Math.round(width));
+    this.canvas.height = Math.max(1, Math.round(height));
+    const ctx = this.canvas.getContext('2d');
+    if (!ctx) throw new Error('PImage 2D context unavailable');
+    this.ctx = ctx;
+  }
+
+  get width(): number { return this.canvas.width; }
+  get height(): number { return this.canvas.height; }
+
+  resize(w: number, h: number): PImage {
+    const out = new PImage(w, h);
+    out.ctx.drawImage(this.canvas, 0, 0, out.width, out.height);
+    return out;
+  }
+
+  crop(x: number, y: number, w: number, h: number): PImage {
+    const out = new PImage(w, h);
+    out.ctx.drawImage(this.canvas, x, y, w, h, 0, 0, w, h);
+    return out;
+  }
+
+  tint(cssColor: string): this {
+    this.ctx.save();
+    this.ctx.globalCompositeOperation = 'source-atop';
+    this.ctx.fillStyle = cssColor;
+    this.ctx.fillRect(0, 0, this.width, this.height);
+    this.ctx.restore();
+    return this;
+  }
+
+  mask(maskImg: PImage): this {
+    this.ctx.save();
+    this.ctx.globalCompositeOperation = 'destination-in';
+    this.ctx.drawImage(maskImg.canvas, 0, 0, this.width, this.height);
+    this.ctx.restore();
+    return this;
+  }
+}
+
 export interface Sketch2DContext {
   ctx: CanvasRenderingContext2D;
   width: number;
