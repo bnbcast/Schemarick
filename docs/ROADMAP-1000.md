@@ -575,7 +575,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0534.** `PShape` reusable cached geometry objects
 - [x] **0535.** SVG path importer into manipulatable `PShape`
 - [x] **0536.** `text()`, `textSize()`, `textLeading()`, `textWidth()`
-- [ ] **0537.** `loadFont()` / Google Fonts integration inside sketches
+- [x] **0537.** `loadFont()` / Google Fonts integration inside sketches
 - [x] **0538.** `textFont()` switching multiple fonts per frame
 - [x] **0539.** `PImage` loading, resizing, masking, tinting & cropping
 - [x] **0540.** `copy()` / `blend()` blit regions between images
@@ -584,7 +584,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0543.** Symmetry / kaleidoscope radial drawing mirror helper
 - [x] **0544.** Plotter-friendly G-code / pen-plotter path optimization
 - [x] **0545.** Color palette generator (analogous, triadic, complementary)
-- [ ] **0546.** Live color picker eyedropper widget inside editor
+- [x] **0546.** Live color picker eyedropper widget inside editor
 - [x] **0547.** Coordinate grid overlay & mouse-position HUD on canvas
 - [x] **0548.** Click-to-pause and step-single-frame canvas debugger
 - [x] **0549.** Canvas snapshot history strip for comparing iterations
@@ -629,7 +629,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0585.** Audio-reactive 3D FFT equalizer bar ring template
 - [ ] **0586.** Hardware IMU (MPU6050) directly driving 3D object rotation
 - [ ] **0587.** Hardware ultrasonic sensor driving 3D camera zoom
-- [ ] **0588.** Stereoscopic / anaglyph red-cyan 3D output mode
+- [x] **0588.** Stereoscopic / anaglyph red-cyan 3D output mode
 - [ ] **0589.** Point-cloud renderer for LiDAR / depth sensor streams
 - [ ] **0590.** GPU performance timer & draw-call counter HUD
 - [ ] **0591.** Smooth MSAA anti-aliasing toggle
@@ -638,7 +638,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0594.** Inline GLSL syntax highlighting & autocomplete
 - [x] **0595.** 3D vector field arrow visualizer
 - [x] **0596.** Quaternion rotation helper class avoiding gimbal lock
-- [ ] **0597.** Bezier surface patch 3D mesh generator
+- [x] **0597.** Bezier surface patch 3D mesh generator
 - [ ] **0598.** Volumetric cloud / noise slice visualizer
 - [ ] **0599.** WebGL context-lost graceful recovery card
 - [x] **0600.** Instanced mesh rendering helper (`drawInstanced()`) for high-count scenes
@@ -678,8 +678,8 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0631.** Frame-time profiler graph (update ms vs render ms)
 - [x] **0632.** Memory allocation & heap usage mini-graph
 - [x] **0633.** Input recording & deterministic replay for bug reports
-- [ ] **0634.** Keyboard shortcut overlay for running sketch controls
-- [ ] **0635.** Virtual on-screen D-pad & buttons on mobile
+- [x] **0634.** Keyboard shortcut overlay for running sketch controls
+- [x] **0635.** Virtual on-screen D-pad & buttons on mobile
 - [x] **0636.** Pointer-lock mode for first-person 3D camera sketches
 - [x] **0637.** Cursor style control (`cursor(CROSS | HAND | ARROW)`, `noCursor()`)
 - [ ] **0638.** Screen-capture canvas region picker
@@ -717,7 +717,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0667.** Binary byte array loader/saver (`loadBytes`, `saveBytes`)
 - [x] **0668.** HTTP `fetch` helper with CORS guidance & error cards
 - [x] **0669.** Built-in sample datasets (weather, cities, iris, earthquakes)
-- [ ] **0670.** Virtual project `data/` folder with drag-and-drop asset upload
+- [x] **0670.** Virtual project `data/` folder with drag-and-drop asset upload
 - [ ] **0671.** Asset previewer inside editor (images, audio, JSON, CSV)
 - [x] **0672.** Lazy image/font preloader with visual progress bar
 - [x] **0673.** LocalStorage / IndexedDB key-value persistence helper
@@ -728,7 +728,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0678.** Record 60 FPS `.webm` / `.mp4` video from canvas
 - [x] **0679.** Batch numbered frame sequence `.zip` export
 - [ ] **0680.** Transparent-background alpha channel video/PNG export
-- [ ] **0681.** Automatic timeline scrubber for deterministic animations
+- [x] **0681.** Automatic timeline scrubber for deterministic animations
 - [x] **0682.** Seeded deterministic GIF loops (`frameCount / totalFrames`)
 - [x] **0683.** Camera shutter sound & flash effect on snapshot
 - [ ] **0684.** Audio-video muxed recording (canvas + Web Audio track)
@@ -742,12 +742,12 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0692.** String formatting helpers (`split()`, `join()`, `trim()`, `match()`)
 - [x] **0693.** Regex tester inline utility drawer
 - [x] **0694.** Markdown parser for rendering notes inside sketches
-- [ ] **0695.** Barcode & QR code canvas generator helper
+- [x] **0695.** Barcode & QR code canvas generator helper
 - [x] **0696.** Color blind simulation filter preview (deuteranopia, etc.)
 - [x] **0697.** Print layout margin & bleed guide overlay
 - [x] **0698.** Histogram analyzer overlay for luminance/RGB balance
 - [x] **0699.** Export standalone offline single-file `.html` sketch bundle
-- [ ] **0700.** Export sketch as installable PWA package
+- [x] **0700.** Export sketch as installable PWA package
 
 ## Modern Code IDE & Editor Experience (50)
 
