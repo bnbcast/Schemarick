@@ -603,7 +603,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0559.** `normalMaterial()`, `ambientMaterial()`, `specularMaterial()`, `emissiveMaterial()`
 - [x] **0560.** `shininess()` PBR specular sharpness control
 - [ ] **0561.** `texture()` mapping live `PImage` or `PGraphics` onto 3D meshes
-- [ ] **0562.** `textureMode(NORMAL | IMAGE)` & `textureWrap(REPEAT | CLAMP)`
+- [x] **0562.** `textureMode(NORMAL | IMAGE)` & `textureWrap(REPEAT | CLAMP)`
 - [x] **0563.** `loadModel()` for `.obj` and `.stl` 3D meshes
 - [x] **0564.** Custom `beginShape(TRIANGLES | TRIANGLE_STRIP | QUADS)` meshes
 - [x] **0565.** `normal(nx, ny, nz)` per-vertex normals for smooth shading
@@ -620,26 +620,26 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0576.** 3D ray-casting helper for clicking objects in scene
 - [x] **0577.** Export live 3D frame as `.obj` or `.stl` for 3D printing
 - [ ] **0578.** Skybox / HDRI environment map reflection loader
-- [ ] **0579.** Framebuffer ping-pong helper for reaction-diffusion & fluid sims
+- [x] **0579.** Framebuffer ping-pong helper for reaction-diffusion & fluid sims
 - [ ] **0580.** WebGPU experimental backend toggle for heavy compute
 - [ ] **0581.** Compute shader particle/physics demo templates
-- [ ] **0582.** Signed-distance-field (SDF) raymarching starter template
+- [x] **0582.** Signed-distance-field (SDF) raymarching starter template
 - [x] **0583.** Real-time 3D terrain mesh from heightmap or Perlin noise
 - [x] **0584.** Procedural L-system botanical tree 3D generator
-- [ ] **0585.** Audio-reactive 3D FFT equalizer bar ring template
-- [ ] **0586.** Hardware IMU (MPU6050) directly driving 3D object rotation
-- [ ] **0587.** Hardware ultrasonic sensor driving 3D camera zoom
+- [x] **0585.** Audio-reactive 3D FFT equalizer bar ring template
+- [x] **0586.** Hardware IMU (MPU6050) directly driving 3D object rotation
+- [x] **0587.** Hardware ultrasonic sensor driving 3D camera zoom
 - [x] **0588.** Stereoscopic / anaglyph red-cyan 3D output mode
 - [x] **0589.** Point-cloud renderer for LiDAR / depth sensor streams
 - [x] **0590.** GPU performance timer & draw-call counter HUD
-- [ ] **0591.** Smooth MSAA anti-aliasing toggle
+- [x] **0591.** Smooth MSAA anti-aliasing toggle
 - [x] **0592.** Tone-mapping presets (ACES, Reinhard, Linear)
 - [x] **0593.** Export GLSL shader directly to Shadertoy-compatible format
 - [ ] **0594.** Inline GLSL syntax highlighting & autocomplete
 - [x] **0595.** 3D vector field arrow visualizer
 - [x] **0596.** Quaternion rotation helper class avoiding gimbal lock
 - [x] **0597.** Bezier surface patch 3D mesh generator
-- [ ] **0598.** Volumetric cloud / noise slice visualizer
+- [x] **0598.** Volumetric cloud / noise slice visualizer
 - [x] **0599.** WebGL context-lost graceful recovery card
 - [x] **0600.** Instanced mesh rendering helper (`drawInstanced()`) for high-count scenes
 
@@ -685,7 +685,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0638.** Screen-capture canvas region picker
 - [ ] **0639.** QR code & barcode detector over webcam feed
 - [ ] **0640.** Hand/face/pose ML landmark tracking addon (MediaPipe)
-- [ ] **0641.** Optical flow motion vector helper over video feed
+- [x] **0641.** Optical flow motion vector helper over video feed
 - [x] **0642.** Blob detection & contour tracking helper
 - [x] **0643.** Color-tracking centroid finder helper
 - [x] **0644.** OSC message monitor & packet logger tab
@@ -731,7 +731,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0681.** Automatic timeline scrubber for deterministic animations
 - [x] **0682.** Seeded deterministic GIF loops (`frameCount / totalFrames`)
 - [x] **0683.** Camera shutter sound & flash effect on snapshot
-- [ ] **0684.** Audio-video muxed recording (canvas + Web Audio track)
+- [x] **0684.** Audio-video muxed recording (canvas + Web Audio track)
 - [x] **0685.** Auto-resize video export presets (1080p, 4K, Square, Story)
 - [x] **0686.** Image sprite sheet packer & animator helper
 - [x] **0687.** Frame-by-frame onion-skinning overlay for animation
