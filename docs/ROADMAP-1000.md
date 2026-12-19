@@ -9,26 +9,26 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 
 ## Breadboard View & Wiring (50)
 
-- [ ] **0001.** Bendable curved jumper wires with Bezier control points
-- [ ] **0002.** Auto-snap wire bendpoints to breadboard 0.1" grid
-- [ ] **0003.** Curved wire sag slider for realistic prototyping look
+- [x] **0001.** Bendable curved jumper wires with Bezier control points
+- [x] **0002.** Auto-snap wire bendpoints to breadboard 0.1" grid
+- [x] **0003.** Curved wire sag slider for realistic prototyping look
 - [x] **0004.** Wire color presets matching DIN/IEC/Arduino conventions
-- [ ] **0005.** Striped two-color jumper wires (e.g., white/blue)
-- [ ] **0006.** Wire thickness customization per net class
+- [x] **0005.** Striped two-color jumper wires (e.g., white/blue)
+- [x] **0006.** Wire thickness customization per net class
 - [ ] **0007.** Stripboard (Veroboard) view mode
 - [ ] **0008.** Perfboard / protoboard solderable pad view mode
-- [ ] **0009.** Custom breadboard row/column count generator
+- [x] **0009.** Custom breadboard row/column count generator
 - [ ] **0010.** Dual-side breadboard flip to inspect undersides
 - [ ] **0011.** Breadboard track cut tool for stripboards
 - [ ] **0012.** Jumpers rendered under/over parts with z-order toggle
-- [ ] **0013.** Smart component straddling detection over center trench
+- [x] **0013.** Smart component straddling detection over center trench
 - [ ] **0014.** Automatic pin-to-hole insertion animation
 - [ ] **0015.** Half-insert warning for misaligned IC legs
 - [ ] **0016.** Color-coded connected rail highlight on hover
 - [ ] **0017.** Ratsnest airwires toggle inside Breadboard view
 - [ ] **0018.** Floating sticky note annotations on breadboard canvas
 - [ ] **0019.** Image background overlay for photo-tracing prototypes
-- [ ] **0020.** Ruler/measurement tool in mm and mils
+- [x] **0020.** Ruler/measurement tool in mm and mils
 - [ ] **0021.** Multi-breadboard daisy-chaining power rails
 - [ ] **0022.** Alligator clip test leads rendering
 - [ ] **0023.** Banana plug bench supply cables
@@ -43,7 +43,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0032.** Group/ungroup sub-circuits as reusable modules
 - [ ] **0033.** Component mirroring/flipping horizontally and vertically
 - [ ] **0034.** Arbitrary angle rotation (15° / 45° / free angle)
-- [ ] **0035.** Smart align & distribute tools (left/center/even spacing)
+- [x] **0035.** Smart align & distribute tools (left/center/even spacing)
 - [ ] **0036.** Snap-to-pin magnetic wire drawing
 - [ ] **0037.** Rubber-band wire stretching when moving connected parts
 - [ ] **0038.** Disconnect-all-wires action on selected component
@@ -58,7 +58,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0047.** Interactive joystick X/Y thumb drag on canvas
 - [ ] **0048.** Interactive membrane keypad press buttons
 - [ ] **0049.** Live LED color picker (red/green/blue/amber/UV/IR/RGB)
-- [ ] **0050.** Visual resistor wattage size scaling (1/8W to 5W)
+- [x] **0050.** Visual resistor wattage size scaling (1/8W to 5W)
 
 ## Schematic Capture & Drafting (50)
 
