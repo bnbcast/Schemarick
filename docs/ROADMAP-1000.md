@@ -784,7 +784,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0731.** Vim and Emacs keybinding emulation modes
 - [ ] **0732.** Zen / focus mode hiding all sidebars and canvas chrome
 - [ ] **0733.** Tab-to-spaces / indent width (2 or 4) per project
-- [ ] **0734.** Inline snippet expansion (`for`, `setup`, `millis`, `debounce`)
+- [x] **0734.** Inline snippet expansion (`for`, `setup`, `millis`, `debounce`)
 - [ ] **0735.** Custom user snippet library editor
 - [ ] **0736.** Drag-and-drop file reordering in project tree
 - [ ] **0737.** Rename, duplicate & delete files with confirmation
@@ -793,13 +793,13 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0740.** Live inline error squiggles directly under offending tokens
 - [ ] **0741.** Quick-fix lightbulb menu (`Ctrl+.`) on diagnostics
 - [ ] **0742.** Problems panel grouping errors & warnings by file
-- [ ] **0743.** Clear one-click "Explain this compiler error" card
+- [x] **0743.** Clear one-click "Explain this compiler error" card
 - [ ] **0744.** Offline full C++ AST parser for accurate type diagnostics
 - [ ] **0745.** Type mismatch warnings (`int` assigned `String`, float truncation)
 - [ ] **0746.** Uninitialized local variable detection
-- [ ] **0747.** Missing `return` statement detection in non-void functions
-- [ ] **0748.** Unreachable code detection after `return`/`break`
-- [ ] **0749.** Infinite loop & blocking `delay()` inside ISR warning
+- [x] **0747.** Missing `return` statement detection in non-void functions
+- [x] **0748.** Unreachable code detection after `return`/`break`
+- [x] **0749.** Infinite loop & blocking `delay()` inside ISR warning
 - [x] **0750.** Flash (PROGMEM) & SRAM usage estimator bar
 
 ## Debugger, Compiler & Runtime Safety (50)

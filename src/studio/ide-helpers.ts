@@ -105,3 +105,79 @@ export function estimateSketchMemory(source: string): {
     sramPct: Math.round((sramBytes / 2048) * 100)
   };
 }
+
+/** Built-in Arduino/C++ inline code snippets. */
+export const CODE_SNIPPETS: Record<'for' | 'setup' | 'millis' | 'debounce', string> = {
+  for: 'for (int i = 0; i < 10; i++) {\n  \n}',
+  setup: 'void setup() {\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  \n}',
+  millis: 'unsigned long lastMs = 0;\nif (millis() - lastMs >= 500) {\n  lastMs = millis();\n}',
+  debounce: 'if (millis() - lastDebounceMs > 50) {\n  lastDebounceMs = millis();\n  state = reading;\n}'
+};
+
+/** Translate common Arduino/C++ compiler errors into plain-English fix hints. */
+export function explainCompilerError(message: string): string {
+  const m = message.toLowerCase();
+  if (m.includes("expected ';'") || m.includes('missing semicolon')) return 'A statement on this line (or the line right above it) is missing a trailing semicolon (;).';
+  if (m.includes('was not declared in this scope')) return 'Check spelling/capitalization of the variable or function name, and ensure it is declared before use.';
+  if (m.includes('redefinition of')) return 'Two variables or functions share the same name in this scope. Rename or remove the duplicate.';
+  if (m.includes('expected primary-expression')) return 'Look for a stray operator, extra comma, or missing operand near the highlighted token.';
+  if (m.includes('division by zero')) return 'A divisor evaluated to 0. Guard it with `if (denom != 0)` before dividing.';
+  return 'Inspect the syntax and types on the flagged line and the line immediately preceding it.';
+}
+
+/** Flag non-void C++/Arduino functions that appear to lack a `return` statement. */
+export function findMissingReturns(source: string): Array<{ name: string; line: number }> {
+  const re = /\b(int|long|float|double|bool|char|String)\s+([A-Za-z_]\w*)\s*\([^)]*\)\s*\{/g;
+  const issues: Array<{ name: string; line: number }> = [];
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(source)) !== null) {
+    let depth = 1;
+    let i = m.index + m[0].length;
+    while (i < source.length && depth > 0) {
+      if (source[i] === '{') depth++;
+      else if (source[i] === '}') depth--;
+      i++;
+    }
+    const body = source.slice(m.index + m[0].length, i - 1);
+    if (!/\breturn\b/.test(body)) {
+      const line = source.slice(0, m.index).split('\n').length;
+      issues.push({ name: m[2], line });
+    }
+  }
+  return issues;
+}
+
+/** Detect obvious unreachable lines immediately after `return;`, `break;`, or `continue;`. */
+export function findUnreachableCode(source: string): number[] {
+  const lines = source.split(/\r?\n/);
+  const flagged: number[] = [];
+  for (let i = 0; i < lines.length - 1; i++) {
+    const cur = lines[i].trim();
+    const next = lines[i + 1].trim();
+    if (/^(return\b[^;]*;|break;|continue;)$/.test(cur) && next && !next.startsWith('}') && !next.startsWith('//') && !/^case\b|^default:/.test(next)) {
+      flagged.push(i + 2);
+    }
+  }
+  return flagged;
+}
+
+/** Warn when blocking `delay()` or `Serial.` calls appear inside an `ISR(...)` handler. */
+export function findIsrWarnings(source: string): Array<{ line: number; message: string }> {
+  const out: Array<{ line: number; message: string }> = [];
+  const re = /\bISR\s*\([^)]*\)\s*\{/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(source)) !== null) {
+    let depth = 1;
+    let i = m.index + m[0].length;
+    while (i < source.length && depth > 0) {
+      if (source[i] === '{') depth++;
+      else if (source[i] === '}') depth--;
+      i++;
+    }
+    const body = source.slice(m.index + m[0].length, i - 1);
+    const line = source.slice(0, m.index).split('\n').length;
+    if (/\bdelay\s*\(/.test(body)) out.push({ line, message: 'Avoid blocking delay() inside an ISR handler.' });
+    if (/\bSerial\s*\./.test(body)) out.push({ line, message: 'Avoid Serial I/O inside an ISR handler.' });
+  }
+  return out;
+}
