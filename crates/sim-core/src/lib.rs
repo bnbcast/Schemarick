@@ -13,11 +13,13 @@ pub mod gerber;
 pub mod ipc;
 pub mod math;
 pub mod netlist;
+pub mod noise;
 pub mod search;
 pub mod sketch_lint;
 pub mod spice;
 pub mod stl;
 pub mod svg_sanitize;
+pub mod tokenizer;
 pub mod zip;
 
 #[derive(Debug, Clone, Copy, PartialEq)]

@@ -1018,7 +1018,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 
 - [ ] **0951.** Complete `solve_nodal` sparse matrix backend in Rust
 - [ ] **0952.** Newton-Raphson nonlinear solver core in Rust (`diode`, `BJT`, `MOS`)
-- [ ] **0953.** Full Arduino C++ tokenizer in Rust (zero allocations via slices)
+- [x] **0953.** Full Arduino C++ tokenizer in Rust (zero allocations via slices)
 - [ ] **0954.** Full recursive-descent C++ AST parser in Rust
 - [ ] **0955.** Static type-checker pass over AST in Rust
 - [ ] **0956.** Exhaustive borrow/scope/lifetime-safe variable environment in Rust
@@ -1028,7 +1028,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0960.** Native Rust implementations of `Wire`, `SPI`, `Serial`, `Servo`, `EEPROM`
 - [ ] **0961.** Native Rust `SoftI2C` & bit-banged protocol analyzers
 - [ ] **0962.** Native Rust FFT / audio DSP engine for spectrum & filters
-- [ ] **0963.** Native Rust Perlin/Simplex 2D/3D/4D noise generator
+- [x] **0963.** Native Rust Perlin/Simplex 2D/3D/4D noise generator
 - [ ] **0964.** Native Rust geometry kernel (polygon boolean, offset, miter)
 - [ ] **0965.** Native Rust PCB copper-pour polygon clipper (Vatti / Clipper)
 - [ ] **0966.** Native Rust thermal-relief spoke geometry generator
