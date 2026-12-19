@@ -585,9 +585,9 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0544.** Plotter-friendly G-code / pen-plotter path optimization
 - [x] **0545.** Color palette generator (analogous, triadic, complementary)
 - [ ] **0546.** Live color picker eyedropper widget inside editor
-- [ ] **0547.** Coordinate grid overlay & mouse-position HUD on canvas
-- [ ] **0548.** Click-to-pause and step-single-frame canvas debugger
-- [ ] **0549.** Canvas snapshot history strip for comparing iterations
+- [x] **0547.** Coordinate grid overlay & mouse-position HUD on canvas
+- [x] **0548.** Click-to-pause and step-single-frame canvas debugger
+- [x] **0549.** Canvas snapshot history strip for comparing iterations
 - [x] **0550.** Responsive `windowResized()` callback hook
 
 ## 3D Graphics, WebGL & Shaders (50)
@@ -1006,8 +1006,8 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0941.** Semantic versioning guard checking `package.json`, `sw.js`, Cargo
 - [ ] **0942.** One-click export diagnostic bundle (browser, SW, circuit, logs)
 - [ ] **0943.** Dark/light system theme sync with zero flash-of-wrong-theme
-- [ ] **0944.** Reduced-motion full compliance across all animations & 3D
-- [ ] **0945.** Print stylesheet (`@media print`) for clean articles & schematics
+- [x] **0944.** Reduced-motion full compliance across all animations & 3D
+- [x] **0945.** Print stylesheet (`@media print`) for clean articles & schematics
 - [ ] **0946.** OpenGraph dynamic preview card generator per component/project
 - [ ] **0947.** Structured JSON-LD schema markup for SEO on all 822+ pages
 - [ ] **0948.** Multi-region CDN / custom domain deployment guide

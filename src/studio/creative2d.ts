@@ -550,12 +550,17 @@ export interface Sketch2DContext {
   textFont: (family: string) => void;
   copy: (src: CanvasImageSource, sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number) => void;
   blend: (src: CanvasImageSource, sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number, mode: GlobalCompositeOperation) => void;
+  drawGridHud: (stepPx?: number) => void;
 }
 
 export interface Sketch2DHandle {
   start: () => void;
   stop: () => void;
   redraw: () => void;
+  togglePause: () => boolean;
+  stepFrame: () => void;
+  captureSnapshot: (maxKeep?: number) => string;
+  getSnapshots: () => string[];
   dispose: () => void;
 }
 
@@ -588,6 +593,7 @@ export function createSketch2D(
   let targetFps = 60;
   let lastFrameMs = 0;
   let cMode: 'RGB' | 'HSB' = 'RGB';
+  const snapshots: string[] = [];
 
   const p: Sketch2DContext = {
     ctx,
@@ -827,6 +833,24 @@ export function createSketch2D(
       ctx.globalCompositeOperation = mode;
       ctx.drawImage(src, sx, sy, sw, sh, dx, dy, dw, dh);
       ctx.restore();
+    },
+    drawGridHud: (stepPx = 40) => {
+      const s = Math.max(8, stepPx);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(148,163,184,0.18)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let gx = s; gx < p.width; gx += s) { ctx.moveTo(gx, 0); ctx.lineTo(gx, p.height); }
+      for (let gy = s; gy < p.height; gy += s) { ctx.moveTo(0, gy); ctx.lineTo(p.width, gy); }
+      ctx.stroke();
+      const label = `(${Math.round(p.mouseX)}, ${Math.round(p.mouseY)}) · f${p.frameCount}`;
+      ctx.font = '11px monospace';
+      const tw = ctx.measureText(label).width + 12;
+      ctx.fillStyle = 'rgba(15,23,42,0.82)';
+      ctx.fillRect(8, 8, tw, 20);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillText(label, 14, 22);
+      ctx.restore();
     }
   };
 
@@ -870,6 +894,22 @@ export function createSketch2D(
     },
     stop: () => { p.noLoop(); },
     redraw: () => { if (!disposed && hooks.draw) { p.frameCount++; hooks.draw(p); } },
+    togglePause: () => {
+      if (running) { p.noLoop(); return false; }
+      p.loop();
+      return true;
+    },
+    stepFrame: () => {
+      p.noLoop();
+      if (!disposed && hooks.draw) { p.frameCount++; hooks.draw(p); }
+    },
+    captureSnapshot: (maxKeep = 12) => {
+      const url = canvas.toDataURL('image/png');
+      snapshots.push(url);
+      if (snapshots.length > maxKeep) snapshots.splice(0, snapshots.length - maxKeep);
+      return url;
+    },
+    getSnapshots: () => snapshots.slice(),
     dispose: () => {
       disposed = true;
       running = false;
