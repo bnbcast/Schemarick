@@ -81,10 +81,10 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0067.** Unit-per-symbol split for multi-unit ICs (op-amps, logic)
 - [ ] **0068.** Alternate De Morgan symbol style for logic gates
 - [ ] **0069.** IEEE/ANSI vs IEC rectangular symbol standard toggle
-- [ ] **0070.** Light paper (printable) schematic theme toggle
-- [ ] **0071.** Blueprint cyan/white schematic export theme
+- [x] **0070.** Light paper (printable) schematic theme toggle
+- [x] **0071.** Blueprint cyan/white schematic export theme
 - [ ] **0072.** Customizable title block (title, author, rev, date, sheet)
-- [ ] **0073.** ISO/ANSI drawing border frame (A4, A3, Letter, Tabloid)
+- [x] **0073.** ISO/ANSI drawing border frame (A4, A3, Letter, Tabloid)
 - [ ] **0074.** Freeform text boxes with Markdown/formatting support
 - [ ] **0075.** Dimension/callout arrows with text notes
 - [ ] **0076.** Embedded waveform/formula graphics inside schematic

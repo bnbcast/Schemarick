@@ -176,6 +176,14 @@ function drawSymbolBody(beh: string, w: number, h: number, label: string, val: s
     `<text x="${cx}" y="17" text-anchor="middle" font-size="10.5" font-weight="700" font-family="monospace" fill="#f1f5f9">${esc(lbl)}</text>`;
 }
 
+export type SchematicTheme = 'dark' | 'paper' | 'blueprint';
+
+const SCHEM_THEMES: Record<SchematicTheme, { bg: string; gridMin: string; gridMaj: string; border: string; titleBg: string; titleInk: string; ink: string; inkSoft: string; boxBg: string; wire: string; junc: string }> = {
+  dark:      { bg: '#0c111a', gridMin: 'rgba(148,163,184,.08)', gridMaj: 'rgba(148,163,184,.16)', border: 'rgba(148,163,184,.28)', titleBg: 'rgba(15,23,42,.88)', titleInk: 'rgba(203,213,225,.85)', ink: '#e2e8f0', inkSoft: '#94a3b8', boxBg: '#11161f', wire: '#cbd5e1', junc: '#f8fafc' },
+  paper:     { bg: '#ffffff', gridMin: 'rgba(15,23,42,.06)',    gridMaj: 'rgba(15,23,42,.13)',    border: '#334155',               titleBg: '#f8fafc',             titleInk: '#0f172a',               ink: '#0f172a', inkSoft: '#475569', boxBg: '#f8fafc', wire: '#1e293b', junc: '#0f172a' },
+  blueprint: { bg: '#0b3d6e', gridMin: 'rgba(255,255,255,.10)', gridMaj: 'rgba(255,255,255,.22)', border: 'rgba(255,255,255,.68)', titleBg: 'rgba(8,42,78,.92)',   titleInk: '#f0f9ff',               ink: '#f0f9ff', inkSoft: 'rgba(224,242,254,.82)', boxBg: '#0e4880', wire: '#e0f2fe', junc: '#ffffff' }
+};
+
 /** Build an IEEE/IEC-style schematic SVG from the current Studio circuit. */
 export function renderSchematicSvg(
   instances: CircuitInstance[],
@@ -185,13 +193,16 @@ export function renderSchematicSvg(
   L: LogicFmtLike,
   posMap?: Record<string, PosEntry> | null,
   withMeta?: boolean,
-  activeNet?: number | null
+  activeNet?: number | null,
+  theme: SchematicTheme = 'dark',
+  showFrame = false
 ): string | { svgMarkup: string; rects: RectBox[] } {
   if (!instances.length) {
     const empty = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 240" width="100%" height="100%"><text x="300" y="120" text-anchor="middle" fill="#8a93a6" font-family="system-ui,sans-serif" font-size="14">Add components in Breadboard view to generate a schematic.</text></svg>';
     return withMeta ? { svgMarkup: empty, rects: [] } : empty;
   }
 
+  const th = SCHEM_THEMES[theme] || SCHEM_THEMES.dark;
   const wasm = getSimCoreWasm();
   const placed: Array<{ id: string; x: number; y: number; w: number; h: number; svg: string }> = [];
   const cols = Math.max(2, Math.ceil(Math.sqrt(instances.length * 1.4)));
@@ -231,25 +242,32 @@ export function renderSchematicSvg(
       const stubX = lp.side === 'L' ? 10 : w - 10;
       const lblX = lp.side === 'L' ? 15 : w - 15;
       const anchor = lp.side === 'L' ? 'start' : 'end';
-      const pCol = '#94a3b8';
+      const pCol = th.inkSoft;
       const netIdx = nets ? nets.netOf(inst.id, p.id) : -1;
       const tip = `${esc(inst.k)} · ${esc(p.id)}${netIdx >= 0 ? ' (Net N' + netIdx + ')' : ''}`;
       const netAttr = netIdx >= 0 ? ` data-net="${netIdx}" style="cursor:pointer"` : '';
       const isHi = activeNet != null && netIdx === activeNet;
       const pinOp = activeNet != null && !isHi ? ' opacity="0.35"' : '';
-      return `<g${netAttr}${pinOp}><title>${tip}</title><line x1="${lp.x}" y1="${lp.y}" x2="${stubX}" y2="${lp.y}" stroke="${isHi ? '#38bdf8' : '#cbd5e1'}" stroke-width="${isHi ? 2.2 : 1.4}"/>` +
+      return `<g${netAttr}${pinOp}><title>${tip}</title><line x1="${lp.x}" y1="${lp.y}" x2="${stubX}" y2="${lp.y}" stroke="${isHi ? '#38bdf8' : th.wire}" stroke-width="${isHi ? 2.2 : 1.4}"/>` +
         `<circle cx="${lp.x}" cy="${lp.y}" r="${isHi ? 3.2 : 2.2}" fill="${isHi ? '#38bdf8' : pCol}"/>` +
-        `<text x="${lblX}" y="${lp.y + 3}" text-anchor="${anchor}" font-size="8.5" font-family="monospace" fill="${isHi ? '#7dd3fc' : '#cbd5e1'}" font-weight="${isHi ? '700' : '400'}">${esc(p.id)}</text></g>`;
+        `<text x="${lblX}" y="${lp.y + 3}" text-anchor="${anchor}" font-size="8.5" font-family="monospace" fill="${isHi ? '#38bdf8' : th.ink}" font-weight="${isHi ? '700' : '400'}">${esc(p.id)}</text></g>`;
     }).join('');
 
     const val = fmtVal(L, inst.params);
+    const rawBody = drawSymbolBody(beh, w, h, inst.k, val);
+    const themedBody = theme === 'dark'
+      ? rawBody
+      : rawBody
+          .replace(/#e2e8f0|#f1f5f9|#cbd5e1/g, th.ink)
+          .replace(/#94a3b8/g, th.inkSoft)
+          .replace(/#11161f/g, th.boxBg);
     placed.push({
       id: inst.id,
       x,
       y,
       w,
       h,
-      svg: `<g transform="translate(${x} ${y})" data-inst="${esc(inst.id)}" style="cursor:move">${drawSymbolBody(beh, w, h, inst.k, val)}${pSvg}</g>`
+      svg: `<g transform="translate(${x} ${y})" data-inst="${esc(inst.id)}" style="cursor:move">${themedBody}${pSvg}</g>`
     });
 
     rowH = Math.max(rowH, targetRowH);
@@ -290,7 +308,7 @@ export function renderSchematicSvg(
     ptCount.set(kB, (ptCount.get(kB) || 0) + 1);
     const ni = (nets && w.a && w.a.inst && w.a.pin) ? nets.netOf(w.a.inst, w.a.pin) : -1;
     const volts = (ni >= 0 && nets && nets.list && nets.list[ni]) ? nets.list[ni].volts : null;
-    const colHex = '#cbd5e1';
+    const colHex = th.wire;
     const isHi = activeNet != null && ni === activeNet;
     const wOp = activeNet != null ? (isHi ? '1' : '0.18') : '0.9';
     const wStroke = isHi ? '#38bdf8' : colHex;
@@ -299,7 +317,7 @@ export function renderSchematicSvg(
     const vMidY = Math.round((a.y + b.y) / 2);
     const vBadgeY = Math.abs(a.y - b.y) < 10 ? vMidY - 11 : vMidY;
     const vBadge = volts != null
-      ? `<g pointer-events="none"><rect x="${midX - 15}" y="${vBadgeY - 6}" width="30" height="12" rx="3" fill="#0c111a" stroke="${isHi ? '#38bdf8' : 'rgba(148,163,184,.42)'}" stroke-width="0.7" opacity="${wOp}"/><text x="${midX}" y="${vBadgeY + 2.5}" text-anchor="middle" font-size="7.2" font-family="monospace" font-weight="600" fill="${isHi ? '#7dd3fc' : '#e2e8f0'}" opacity="${wOp}">${volts.toFixed(1)}V</text></g>`
+      ? `<g pointer-events="none"><rect x="${midX - 15}" y="${vBadgeY - 6}" width="30" height="12" rx="3" fill="${th.bg}" stroke="${isHi ? '#38bdf8' : th.border}" stroke-width="0.7" opacity="${wOp}"/><text x="${midX}" y="${vBadgeY + 2.5}" text-anchor="middle" font-size="7.2" font-family="monospace" font-weight="600" fill="${isHi ? '#38bdf8' : th.ink}" opacity="${wOp}">${volts.toFixed(1)}V</text></g>`
       : '';
     const tip = `${esc(w.a.pin)} → ${esc(w.b.pin)}${volts != null ? ` (${volts.toFixed(2)} V)` : ''}${ni >= 0 ? ` · Net N${ni}` : ''}`;
     return `<g${netAttr}><title>${tip}</title><path d="${d}" fill="none" stroke="transparent" stroke-width="10"/><path d="${d}" fill="none" stroke="${esc(wStroke)}" stroke-width="${wWidth}" stroke-linejoin="round" stroke-linecap="round" opacity="${wOp}"/>${vBadge}</g>`;
@@ -309,18 +327,25 @@ export function renderSchematicSvg(
   ptCount.forEach((cnt, key) => {
     if (cnt >= 2) {
       const [jx, jy] = key.split(',');
-      juncSvg += `<circle cx="${jx}" cy="${jy}" r="3.4" fill="#f8fafc" stroke="#0f141d" stroke-width="1"/>`;
+      juncSvg += `<circle cx="${jx}" cy="${jy}" r="3.4" fill="${th.junc}" stroke="${th.bg}" stroke-width="1"/>`;
     }
   });
 
   const grid = '<defs>' +
-    '<pattern id="sch-grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0 H0 V20" fill="none" stroke="rgba(148,163,184,.08)" stroke-width="0.6"/></pattern>' +
-    '<pattern id="sch-grid-maj" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#sch-grid)"/><path d="M100 0 H0 V100" fill="none" stroke="rgba(148,163,184,.16)" stroke-width="0.9"/></pattern>' +
+    `<pattern id="sch-grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0 H0 V20" fill="none" stroke="${th.gridMin}" stroke-width="0.6"/></pattern>` +
+    `<pattern id="sch-grid-maj" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#sch-grid)"/><path d="M100 0 H0 V100" fill="none" stroke="${th.gridMaj}" stroke-width="0.9"/></pattern>` +
     '</defs>';
-  const titleBlock = `<g font-family="monospace" font-size="8.5" fill="rgba(203,213,225,.7)">` +
-    `<rect x="${maxX - 236}" y="${maxY - 36}" width="224" height="26" rx="3" fill="rgba(15,23,42,.88)" stroke="rgba(148,163,184,.3)" stroke-width="1"/>` +
-    `<text x="${maxX - 226}" y="${maxY - 20}">SCHEMARICK · ${instances.length} PARTS · ${wires.length} WIRES</text></g>`;
-  const svgMarkup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${maxX} ${maxY}" width="100%" height="100%" style="color:#e6edf7;font-family:system-ui,sans-serif">${grid}<rect width="${maxX}" height="${maxY}" fill="#0c111a"/><rect width="${maxX}" height="${maxY}" fill="url(#sch-grid-maj)"/>${wireSvg}${juncSvg}${placed.map((p) => p.svg).join('')}${titleBlock}</svg>`;
+  const frameSvg = showFrame
+    ? `<rect x="8" y="8" width="${maxX - 16}" height="${maxY - 16}" fill="none" stroke="${th.border}" stroke-width="1.6"/>` +
+      `<rect x="13" y="13" width="${maxX - 26}" height="${maxY - 26}" fill="none" stroke="${th.border}" stroke-width="0.8"/>`
+    : '';
+  const today = new Date().toISOString().slice(0, 10);
+  const titleBlock = `<g font-family="monospace" font-size="8.2" fill="${th.titleInk}">` +
+    `<rect x="${maxX - 280}" y="${maxY - 46}" width="266" height="34" rx="2" fill="${th.titleBg}" stroke="${th.border}" stroke-width="1"/>` +
+    `<line x1="${maxX - 280}" y1="${maxY - 29}" x2="${maxX - 14}" y2="${maxY - 29}" stroke="${th.border}" stroke-width="0.7"/>` +
+    `<text x="${maxX - 271}" y="${maxY - 34}" font-weight="700">SCHEMARICK · REV 1.0 · SHEET 1/1</text>` +
+    `<text x="${maxX - 271}" y="${maxY - 18}">${instances.length} PARTS · ${wires.length} WIRES · ${today}</text></g>`;
+  const svgMarkup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${maxX} ${maxY}" width="100%" height="100%" style="color:${th.ink};font-family:system-ui,sans-serif">${grid}<rect width="${maxX}" height="${maxY}" fill="${th.bg}"/><rect width="${maxX}" height="${maxY}" fill="url(#sch-grid-maj)"/>${frameSvg}${wireSvg}${juncSvg}${placed.map((p) => p.svg).join('')}${titleBlock}</svg>`;
   return withMeta ? { svgMarkup, rects: placed.map(({ id, x, y, w, h }) => ({ id, x, y, w, h })) } : svgMarkup;
 }
 

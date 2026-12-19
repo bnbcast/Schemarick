@@ -23,7 +23,7 @@ import {
   estimatePowerMa,
   runErc
 } from './schematic.ts';
-import type { LogicFmtLike, PcbMaskColor, PcbSurfaceFinish, PosEntry, RectBox } from './schematic.ts';
+import type { LogicFmtLike, PcbMaskColor, PcbSurfaceFinish, PosEntry, RectBox, SchematicTheme } from './schematic.ts';
 import { getSimCoreWasm } from '../wasm/sim-core-loader.ts';
 import { buildZip, downloadBytes } from './zip.ts';
 import type { CircuitInstance, CircuitWire, ComponentDef, Netlist } from '../types/schemarick.d.ts';
@@ -83,6 +83,8 @@ export default function SchemPcbView({
   const [showRatsnest, setShowRatsnest] = useState(false);
   const [maskColor, setMaskColor] = useState<PcbMaskColor>('green');
   const [finish, setFinish] = useState<PcbSurfaceFinish>('enig');
+  const [schemTheme, setSchemTheme] = useState<SchematicTheme>('dark');
+  const [schemFrame, setSchemFrame] = useState(false);
   const [measuring, setMeasuring] = useState(false);
   const [measurePts, setMeasurePts] = useState<Array<[number, number]>>([]);
   const [undoStack, setUndoStack] = useState<Array<{ mode: 'schematic' | 'pcb'; pos: Record<string, PosEntry> }>>([]);
@@ -103,12 +105,12 @@ export default function SchemPcbView({
 
   const { svgMarkup, rects } = useMemo(() => {
     const res = viewMode === 'schematic'
-      ? renderSchematicSvg(instances, wires, nets, bySlug, L, posMap, true, activeNet)
+      ? renderSchematicSvg(instances, wires, nets, bySlug, L, posMap, true, activeNet, schemTheme, schemFrame)
       : renderPcbSvg(instances, wires, nets, bySlug, L, posMap, true, activeNet, {
           showTop, showBottom, showSilk, showRatsnest, maskColor, finish
         });
     return typeof res === 'string' ? { svgMarkup: res, rects: [] as RectBox[] } : res;
-  }, [viewMode, instances, wires, nets, bySlug, L, posMap, activeNet, showTop, showBottom, showSilk, showRatsnest, maskColor, finish]);
+  }, [viewMode, instances, wires, nets, bySlug, L, posMap, activeNet, schemTheme, schemFrame, showTop, showBottom, showSilk, showRatsnest, maskColor, finish]);
 
   const powerMa = useMemo(() => estimatePowerMa(instances, bySlug), [instances, bySlug]);
 
@@ -278,6 +280,16 @@ export default function SchemPcbView({
         <button type="button" className="btn btn-sm" disabled={!undoStack.length} onClick={undoLayout} title="Undo last layout move">Undo</button>
         <button type="button" className="btn btn-sm" onClick={() => { setUndoStack((s) => [...s.slice(-24), { mode: viewMode, pos: posMap }]); setPosMap({}); onToast('Auto-layout reset.'); }} title="Reset dragged part positions">Auto</button>
         <button type="button" className="btn btn-sm mono" onClick={() => setSnapGrid((g) => (g === 4 ? 10 : g === 10 ? 20 : 4))} title="Cycle snap grid (G)">Grid {snapGrid}</button>
+        {viewMode === 'schematic' && (
+          <>
+            <select aria-label="Schematic theme" className="btn btn-sm" value={schemTheme} onChange={(e: any) => setSchemTheme(e.target.value as SchematicTheme)} title="Schematic theme" style={{ padding: '2px 4px', cursor: 'pointer' }}>
+              <option value="dark">Dark</option>
+              <option value="paper">Paper</option>
+              <option value="blueprint">Blueprint</option>
+            </select>
+            <button type="button" className={'btn btn-sm' + (schemFrame ? ' btn-active-soft' : '')} aria-pressed={schemFrame} onClick={() => setSchemFrame((v) => !v)} title="Toggle ISO/ANSI drawing border frame">Frame</button>
+          </>
+        )}
         {viewMode === 'pcb' && (
           <>
             <button type="button" className={'btn btn-sm' + (showTop ? ' btn-active-soft' : '')} aria-pressed={showTop} onClick={() => setShowTop((v) => !v)} title="Toggle Top Copper layer">Top</button>
