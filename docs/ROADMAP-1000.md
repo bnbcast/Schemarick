@@ -185,7 +185,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0165.** Interactive Gerber viewer inside browser before exporting
 - [ ] **0166.** Real-scale (1:1) printable PDF for toner-transfer home etching
 - [ ] **0167.** Mirrored bottom-layer etching mask PDF export
-- [ ] **0168.** DXF mechanical outline export for CNC / laser cutting
+- [x] **0168.** DXF mechanical outline export for CNC / laser cutting
 - [ ] **0169.** STEP / OBJ / STL 3D board export for CAD enclosures
 - [ ] **0170.** glTF / GLB textured 3D PCB model export
 - [ ] **0171.** KiCad `.kicad_sch` / `.kicad_pcb` importer & exporter
@@ -197,7 +197,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0177.** Estimated PCB fabrication price calculator by size/qty
 - [ ] **0178.** Estimated BOM cost rollup with distributor links
 - [ ] **0179.** Interactive assembly checklist (mark soldered parts)
-- [ ] **0180.** Interactive HTML BOM (iBOM) generator export
+- [x] **0180.** Interactive HTML BOM (iBOM) generator export
 - [x] **0181.** Solder mask color selector (green, black, matte black, white, red, blue, purple)
 - [x] **0182.** Surface finish preview (HASL, ENIG gold, OSP)
 - [ ] **0183.** Board thickness selector (0.8, 1.0, 1.2, 1.6, 2.0 mm)
@@ -207,7 +207,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0187.** Custom text stencil cutout generator
 - [x] **0188.** Revision & date-code stamp auto-placed on silkscreen
 - [ ] **0189.** Design rules presets for JLCPCB/OSH Park/PCBWay
-- [ ] **0190.** High-DPI PNG/JPEG PCB render export (top & bottom)
+- [x] **0190.** High-DPI PNG/JPEG PCB render export (top & bottom)
 - [ ] **0191.** Transparent background PNG export for documentation
 - [ ] **0192.** Automated changelog diff between two PCB revisions
 - [ ] **0193.** Side-by-side Gerber layer diff overlay

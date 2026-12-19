@@ -1063,6 +1063,61 @@ export function exportIpcD356(
   return lines.join('\n');
 }
 
+/** Export a mechanical DXF (AutoCAD R12) board outline with 4 corner mounting holes in mm. */
+export function exportDxfOutline(
+  instances: CircuitInstance[],
+  bySlug: Map<string, ComponentDef>,
+  posMap?: Record<string, PosEntry> | null
+): string {
+  const PITCH = 18;
+  const MM_PER_PX = 2.54 / PITCH;
+  const centers = layoutFootprintCenters(instances, bySlug, posMap);
+  let maxX = 460;
+  let maxY = 270;
+  for (const item of centers) {
+    const pins = (item.def && item.def.pins) || [];
+    const topN = Math.ceil(pins.length / 2);
+    const isTwoPin = pins.length <= 2;
+    const isUno = /^arduino-uno/.test(item.inst.slug);
+    const w = isTwoPin ? 54 : Math.max(isUno ? 120 : 60, Math.max(2, topN) * PITCH + (isUno ? 36 : 20));
+    const h = isTwoPin ? 38 : (isUno ? 76 : 66);
+    maxX = Math.max(maxX, item.cx + w / 2 + 76);
+    maxY = Math.max(maxY, item.cy + h / 2 + 92);
+  }
+  const x0 = 10 * MM_PER_PX;
+  const y0 = 10 * MM_PER_PX;
+  const x1 = (maxX - 10) * MM_PER_PX;
+  const y1 = (maxY - 10) * MM_PER_PX;
+  const line = (ax: number, ay: number, bx: number, by: number) =>
+    ['0', 'LINE', '8', 'OUTLINE', '10', ax.toFixed(3), '20', ay.toFixed(3), '30', '0.0', '11', bx.toFixed(3), '21', by.toFixed(3), '31', '0.0'].join('\n');
+  const circle = (cx: number, cy: number, r: number) =>
+    ['0', 'CIRCLE', '8', 'HOLES', '10', cx.toFixed(3), '20', cy.toFixed(3), '30', '0.0', '40', r.toFixed(3)].join('\n');
+  const holes = [[28, 28], [maxX - 28, 28], [28, maxY - 28], [maxX - 28, maxY - 28]];
+  return [
+    '0', 'SECTION', '2', 'HEADER', '0', 'ENDSEC',
+    '0', 'SECTION', '2', 'ENTITIES',
+    line(x0, y0, x1, y0),
+    line(x1, y0, x1, y1),
+    line(x1, y1, x0, y1),
+    line(x0, y1, x0, y0),
+    ...holes.map(([hx, hy]) => circle(hx * MM_PER_PX, hy * MM_PER_PX, 1.6)),
+    '0', 'ENDSEC', '0', 'EOF', ''
+  ].join('\n');
+}
+
+/** Export a self-contained interactive HTML Bill of Materials (iBOM) checklist for assembly. */
+export function exportInteractiveHtmlBom(
+  instances: CircuitInstance[],
+  bySlug: Map<string, ComponentDef>,
+  L: LogicFmtLike
+): string {
+  const rows = buildBomRows(instances, bySlug, L);
+  const tr = rows.map((r, i) =>
+    `<tr><td><input type="checkbox" id="c${i}"></td><td class="m">${r.qty}</td><td class="m">${esc(r.refs.join(', '))}</td><td>${esc(r.part)}</td><td class="m">${esc(r.value)}</td><td class="m">${esc(r.footprint)}</td></tr>`
+  ).join('');
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Schemarick Interactive BOM</title><style>body{margin:0;font:13px/1.45 system-ui,sans-serif;background:#0b0f14;color:#e2e8f0;padding:20px}h1{font-size:18px;margin:0 0 6px}p{color:#94a3b8;margin:0 0 14px}table{width:100%;border-collapse:collapse;background:#111827;border-radius:10px;overflow:hidden}th,td{padding:8px 10px;border-bottom:1px solid #1f2937;text-align:left}th{background:#0f172a;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#94a3b8}.m{font-family:monospace}tr.done td{opacity:.42;text-decoration:line-through}</style></head><body><h1>Schemarick Interactive BOM</h1><p>${instances.length} parts · <span id="prog">0</span>/${rows.length} groups soldered</p><table><thead><tr><th>✓</th><th>Qty</th><th>Refs</th><th>Part</th><th>Value</th><th>Footprint</th></tr></thead><tbody>${tr}</tbody></table><script>const cs=[...document.querySelectorAll('input[type=checkbox]')],p=document.getElementById('prog');function u(){let n=0;cs.forEach(c=>{c.closest('tr').classList.toggle('done',c.checked);if(c.checked)n++;});p.textContent=n;}cs.forEach(c=>c.addEventListener('change',u));</script></body></html>`;
+}
+
 /** Rough live power budget estimate (mA) for USB 500 mA safety check in Studio. */
 export function estimatePowerMa(instances: CircuitInstance[], bySlug: Map<string, ComponentDef>): number {
   let total = 0;

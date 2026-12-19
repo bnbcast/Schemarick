@@ -14,6 +14,8 @@ import {
   exportCplCsv,
   exportJlcpcbBomCsv,
   exportIpcD356,
+  exportDxfOutline,
+  exportInteractiveHtmlBom,
   exportWireCutListCsv,
   exportGerber,
   estimatePowerMa,
@@ -318,6 +320,38 @@ export default function SchemPcbView({
           download(`schemarick-${viewMode}.svg`, svgMarkup, 'image/svg+xml');
           onToast(`Exported ${viewMode} SVG.`);
         }}>SVG</button>
+        <button type="button" className="btn btn-sm" onClick={() => {
+          const blob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const img = new Image();
+          img.onload = () => {
+            const vbMatch = svgMarkup.match(/viewBox="0 0 (\d+(?:\.\d+)?) (\d+(?:\.\d+)?)"/);
+            const w = vbMatch ? parseFloat(vbMatch[1]) : 800;
+            const h = vbMatch ? parseFloat(vbMatch[2]) : 500;
+            const scale = 3;
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(w * scale);
+            canvas.height = Math.round(h * scale);
+            const ctx = canvas.getContext('2d');
+            if (ctx) {
+              if (viewMode === 'pcb' && pcbFlip) { ctx.translate(canvas.width, 0); ctx.scale(-1, 1); }
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              canvas.toBlob((png) => {
+                if (png) {
+                  const a = document.createElement('a');
+                  a.href = URL.createObjectURL(png);
+                  a.download = `schemarick-${viewMode}${viewMode === 'pcb' && pcbFlip ? '-bottom' : ''}.png`;
+                  a.click();
+                  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+                  onToast(`Exported high-DPI ${viewMode} PNG (${canvas.width}×${canvas.height}).`);
+                }
+              }, 'image/png');
+            }
+            URL.revokeObjectURL(url);
+          };
+          img.onerror = () => { URL.revokeObjectURL(url); onToast('PNG export failed.'); };
+          img.src = url;
+        }} title="Export high-DPI 3x PNG render">PNG</button>
         {viewMode === 'pcb' && (
           <>
             <button type="button" className="btn btn-sm" onClick={() => {
@@ -365,6 +399,14 @@ export default function SchemPcbView({
               download('schemarick-cpl.csv', exportCplCsv(instances, bySlug, L, pcbPos), 'text/csv');
               onToast('Exported Pick-and-Place CPL (.csv).');
             }} title="Export SMT Pick-and-Place centroid CSV">CPL</button>
+            <button type="button" className="btn btn-sm" onClick={() => {
+              download('schemarick-outline.dxf', exportDxfOutline(instances, bySlug, pcbPos), 'application/dxf');
+              onToast('Exported mechanical outline (.dxf).');
+            }} title="Export AutoCAD R12 DXF outline for CNC / laser cutting">DXF</button>
+            <button type="button" className="btn btn-sm" onClick={() => {
+              download('schemarick-ibom.html', exportInteractiveHtmlBom(instances, bySlug, L), 'text/html');
+              onToast('Exported interactive HTML BOM checklist.');
+            }} title="Export self-contained interactive HTML BOM (iBOM)">iBOM</button>
           </>
         )}
         <button type="button" className="btn btn-sm" onClick={() => {
