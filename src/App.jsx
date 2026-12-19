@@ -4,19 +4,20 @@ import React, { Suspense, lazy, useDeferredValue, useEffect, useMemo, useRef, us
 import { Icon, BrandLogo, catMeta } from './icons.jsx';
 import { CATALOG, bySlug, COUNTS, fullSpecs, norm, searchCatalog } from './catalog.js';
 import { BASE_NOSLASH, go, parseLocation, parseHash } from './app/routing.js';
+import { hlNodes } from './app/format.jsx';
+import { loadStudio, loadLearn, loadTools } from './app/lazy.js';
 import { svgArt } from './app/tiles.jsx';
 import Home from './app/HomeView.jsx';
 import Explore from './app/ExploreView.jsx';
 import Article from './app/ArticleView.jsx';
 import Projects from './app/ProjectsView.jsx';
+import ErrorBoundary from './app/ErrorBoundary.jsx';
 
-const loadStudio = () => import('./Studio.jsx');
-const loadLearn = () => import('./Learn.jsx');
-const loadTools = () => import('./Tools.jsx');
 const Studio = lazy(loadStudio);
 const Learn = lazy(loadLearn);
 const Tools = lazy(loadTools);
 
+const L = window.SchemarickLogic;
 const D = window.SCHEMARICK_DATA;
 
 export default function App() {

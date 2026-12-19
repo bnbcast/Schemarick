@@ -10,7 +10,7 @@ import { CATALOG, bySlug, norm } from './catalog.js';
 import { PIN_COLORS, esc, fmtCtlValue } from './shared.js';
 import { CAT_ICON, CAT_SHORT, ROLE_RAIL, QUICK_SLUGS, CTX_QUICK_SLUGS, WIRE_SWATCHES, defaultPresetWireColor, SKETCH_TEMPLATES, CODE_BY_MODE } from './studio/constants.js';
 import { parseEngValue, download, csvCell, codeHTML, quantizeStateKey, labelFontSize, paramsKey, mixNum, hashStr, studioLayers, sweepAxis, sweepRow } from './studio/helpers.js';
-import { isBreadboardSlug, SVG_DEFS, _compNodeCache, getStudioHardware } from './studio/svg-art.js';
+import { isBreadboardSlug, SVG_DEFS, _compNodeCache, getStudioHardware, getPartThumb } from './studio/svg-art.js';
 import { ProjectsModal, NewFileModal, LibraryViewModal } from './studio/StudioModals.jsx';
 import { PartTile, SerialPane, PlotPane } from './studio/StudioPanes.jsx';
 import { CameraHud } from './studio/StudioHud.jsx';
@@ -3458,8 +3458,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const cy = cam.y + VIEW_H / cam.k / 2;
     const ox = ((n2 % 5) - 2) * 24;
     const oy = (Math.floor(n2 / 5) % 3 - 1) * 24;
-    const x = isBreadboardSlug(slug) ? Math.round(cx - (def ? def.w / 2 : 432)) : Math.round(cx - (def ? def.w / 2 : 70) + ox);
-    const y = isBreadboardSlug(slug) ? Math.round(cy - (def ? def.h / 2 : 132)) : Math.round(cy - (def ? def.h / 2 : 50) + oy);
+    const x = isBreadboardSlug(c.slug) ? Math.round(cx - (def ? def.w / 2 : 432)) : Math.round(cx - (def ? def.w / 2 : 70) + ox);
+    const y = isBreadboardSlug(c.slug) ? Math.round(cy - (def ? def.h / 2 : 132)) : Math.round(cy - (def ? def.h / 2 : 50) + oy);
     pushUndo();
     const inst = newInstance(c.slug, L.clamp(x, WORLD_MIN_X, WORLD_MAX_X), L.clamp(y, WORLD_MIN_Y, WORLD_MAX_Y), {});
     if (inst) {

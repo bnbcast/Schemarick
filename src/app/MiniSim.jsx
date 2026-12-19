@@ -1,8 +1,10 @@
 /* Interactive inline component mini-simulator on article pages. */
 import React, { useState } from 'react';
 import { Icon } from '../icons.jsx';
+import { renderHardwareSvg } from '../hardware-art.js';
 import { fmtCtlValue } from '../shared.js';
 import { BASE_NOSLASH } from './routing.js';
+import { loadStudio } from './lazy.js';
 
 const L = window.SchemarickLogic;
 

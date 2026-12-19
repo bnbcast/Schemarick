@@ -1,5 +1,5 @@
 /* Datasheet card and external lookup URL builders. */
-import React from 'react';
+import React, { useState } from 'react';
 import { Icon } from '../icons.jsx';
 
 function cleanPartQuery(name) {

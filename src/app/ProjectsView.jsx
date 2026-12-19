@@ -1,8 +1,9 @@
 /* Runnable projects workbench view. */
 import React, { useMemo, useState } from 'react';
-import { Icon } from '../icons.jsx';
+import { Icon, catMeta } from '../icons.jsx';
 import { bySlug, norm } from '../catalog.js';
 import { BASE_NOSLASH } from './routing.js';
+import { loadStudio, loadLearn } from './lazy.js';
 import { svgArt } from './tiles.jsx';
 
 const D = window.SCHEMARICK_DATA;
@@ -203,19 +204,4 @@ export default function Projects() {
       </section>
     </div>
   );
-}
-
-class ErrorBoundary extends React.Component {
-  constructor(p) { super(p); this.state = { err: null }; }
-  static getDerivedStateFromError(err) { return { err }; }
-  componentDidCatch(err) { try { console.error('[schemarick]', err); } catch (e) {} }
-  render() {
-    if (this.state.err) return (
-      <div className="view"><h2>Something went wrong</h2>
-        <p className="muted">{String((this.state.err && this.state.err.message) || this.state.err)}</p>
-        <button className="btn btn-primary" onClick={() => this.setState({ err: null })}>Try again</button>{' '}
-        <a className="btn" href={BASE_NOSLASH + '/explore'}>Back to catalog</a>
-      </div>);
-    return this.props.children;
-  }
 }

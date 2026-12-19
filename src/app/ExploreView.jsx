@@ -2,9 +2,14 @@
 import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon, catMeta } from '../icons.jsx';
 import { CATALOG, CATALOG_CORE_SORTED, getCatalogAz, bySlug, COUNTS, fullSpecs, norm } from '../catalog.js';
-import { BASE_NOSLASH } from './routing.js';
+import { BASE_NOSLASH, go } from './routing.js';
+import { loadStudio } from './lazy.js';
 import { svgArt } from './tiles.jsx';
 import { hlNodes, FACET_LABELS } from './format.jsx';
+
+const D = window.SCHEMARICK_DATA;
+const PRESET_BY_SLUG = {};
+D.PRESETS.forEach((p) => p.build.forEach((b) => { if (!PRESET_BY_SLUG[b.slug]) PRESET_BY_SLUG[b.slug] = p.id; }));
 
 const EXPLORE_GUIDES = [
   { id: 'boards', label: 'Starter Boards', desc: 'Uno, ESP32, Pico, Nano', cat: 'Microcontrollers', sub: '', proto: '', core: true },
@@ -55,7 +60,7 @@ export default function Explore({ initialCat }) {
     const toks = nq ? nq.split(/\s+/) : null;
     if (!toks && !cat && !sub && !facet && !proto && !coreOnly) return base;
     let out = base;
-    if (toks) { ensureHay(); out = out.filter((c) => toks.every((t) => c._hay.indexOf(t) !== -1)); }
+    if (toks) { out = out.filter((c) => toks.every((t) => c._hay.indexOf(t) !== -1)); }
     if (cat) out = out.filter((c) => c.cat === cat);
     if (sub) out = out.filter((c) => c._sub === sub);
     if (facet) out = out.filter((c) => c._facet === facet);
