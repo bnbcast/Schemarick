@@ -505,21 +505,21 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0467.** Crystal load-capacitor sizing calculator
 - [x] **0468.** Pull-up resistor rise-time calculator for I2C speed
 - [x] **0469.** Decoupling capacitor placement advisor per IC power pin
-- [ ] **0470.** Interactive soldering defect visual guide (cold/bridge/tombstone)
-- [ ] **0471.** ESD safety checklist & workspace grounding guide
+- [x] **0470.** Interactive soldering defect visual guide (cold/bridge/tombstone)
+- [x] **0471.** ESD safety checklist & workspace grounding guide
 - [ ] **0472.** Multimeter hands-on interactive practice lab
 - [ ] **0473.** Oscilloscope triggering hands-on interactive lab
 - [ ] **0474.** Breadboard "find the wiring bug" diagnostic puzzles
 - [x] **0475.** Spaced-repetition flashcard deck for electronic symbols
-- [ ] **0476.** Daily circuit challenge with leaderboard
-- [ ] **0477.** Achievement badges for completing tracks & debugging labs
+- [x] **0476.** Daily circuit challenge with leaderboard
+- [x] **0477.** Achievement badges for completing tracks & debugging labs
 - [x] **0478.** Printable pocket pinout cheat-sheet cards (PDF)
 - [ ] **0479.** Classroom projector high-visibility dark/light mode
 - [ ] **0480.** Interactive glossary tooltips on technical article terms
 - [ ] **0481.** Side-by-side datasheet reading guide explaining every table
 - [ ] **0482.** Real-world failure-mode case studies per component family
-- [ ] **0483.** Signal-integrity eye-diagram visual demo
-- [ ] **0484.** Transmission-line reflection interactive bounce diagram
+- [x] **0483.** Signal-integrity eye-diagram visual demo
+- [x] **0484.** Transmission-line reflection interactive bounce diagram
 - [x] **0485.** ADC bit-depth & sampling-rate Nyquist aliasing sandbox
 - [ ] **0486.** PWM vs DAC audio quality A/B listening comparison
 - [x] **0487.** Logic gate truth-table interactive puzzle builder
@@ -528,12 +528,12 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0490.** PID control tuning sandbox driving live motor/heater sim
 - [x] **0491.** Kalman/complementary filter IMU tilt live visualizer
 - [x] **0492.** Stepper microstepping current-sine-wave visualizer
-- [ ] **0493.** Flyback diode inductive spike comparison toggle
+- [x] **0493.** Flyback diode inductive spike comparison toggle
 - [ ] **0494.** Common-ground necessity live break-it demo
-- [ ] **0495.** Pull-up vs floating pin random noise live demo
+- [x] **0495.** Pull-up vs floating pin random noise live demo
 - [x] **0496.** Debouncing hardware RC vs software millis() comparison
-- [ ] **0497.** MOSFET gate resistor ringing & drive-current demo
-- [ ] **0498.** BJT saturation vs active-region curve tracer lab
+- [x] **0497.** MOSFET gate resistor ringing & drive-current demo
+- [x] **0498.** BJT saturation vs active-region curve tracer lab
 - [x] **0499.** Zener shunt regulator load-regulation sandbox
 - [x] **0500.** Certificate / completion export for Learn curriculum
 
