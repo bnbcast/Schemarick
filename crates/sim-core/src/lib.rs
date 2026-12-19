@@ -1,0 +1,288 @@
+//! Typed resistive nodal solver and union-find net builder for Schemarick.
+//!
+//! Mirrors `src/core/logic.js:solveNodal` with:
+//! - contiguous flat `Vec<f64>` storage (no array-of-arrays allocations),
+//! - dead-net compression (only active non-fixed nets enter the dense matrix),
+//! - explicit `Option<f64>` voltages so floating islands never silently turn into `NaN`.
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Edge {
+    pub a: usize,
+    pub b: usize,
+    pub ohms: f64,
+}
+
+/// Union-find (disjoint-set) with path compression and union by rank for netlist building.
+#[derive(Debug, Clone)]
+pub struct DisjointSet {
+    parent: Vec<usize>,
+    rank: Vec<u8>,
+}
+
+impl DisjointSet {
+    pub fn new(len: usize) -> Self {
+        Self {
+            parent: (0..len).collect(),
+            rank: vec![0; len],
+        }
+    }
+
+    pub fn find(&mut self, mut x: usize) -> usize {
+        while self.parent[x] != x {
+            let p = self.parent[x];
+            self.parent[x] = self.parent[p];
+            x = p;
+        }
+        x
+    }
+
+    pub fn union(&mut self, a: usize, b: usize) -> usize {
+        let mut ra = self.find(a);
+        let mut rb = self.find(b);
+        if ra == rb {
+            return ra;
+        }
+        if self.rank[ra] < self.rank[rb] {
+            std::mem::swap(&mut ra, &mut rb);
+        }
+        self.parent[rb] = ra;
+        if self.rank[ra] == self.rank[rb] {
+            self.rank[ra] = self.rank[ra].saturating_add(1);
+        }
+        ra
+    }
+}
+
+/// Solve resistive nodal voltages for `n_count` nets.
+///
+/// - `edges`: resistive edges connecting nets `(a, b)` with resistance `ohms > 0`.
+/// - `fixed`: slice of `(net_index, voltage)` fixed-rail constraints.
+/// - Returns a `Vec<Option<f64>>` of length `n_count` (`None` = floating / unconnected).
+pub fn solve_nodal(n_count: usize, edges: &[Edge], fixed: &[(usize, f64)]) -> Vec<Option<f64>> {
+    let mut is_fixed = vec![false; n_count];
+    let mut volts = vec![None; n_count];
+    for &(k, v) in fixed {
+        if k < n_count && v.is_finite() {
+            is_fixed[k] = true;
+            volts[k] = Some(v);
+        }
+    }
+
+    // Dead-net compression: only nets touched by at least one valid non-self edge enter the matrix.
+    let mut active = vec![false; n_count];
+    for e in edges {
+        if e.ohms > 0.0 && e.ohms.is_finite() && e.a != e.b && e.a < n_count && e.b < n_count {
+            if !is_fixed[e.a] {
+                active[e.a] = true;
+            }
+            if !is_fixed[e.b] {
+                active[e.b] = true;
+            }
+        }
+    }
+
+    let mut idx = vec![usize::MAX; n_count];
+    let mut n = 0usize;
+    for i in 0..n_count {
+        if !is_fixed[i] && active[i] {
+            idx[i] = n;
+            n += 1;
+        }
+    }
+    if n == 0 {
+        return volts;
+    }
+
+    let mut a = vec![0.0f64; n * n];
+    let mut b = vec![0.0f64; n];
+
+    for e in edges {
+        if !(e.ohms > 0.0) || !e.ohms.is_finite() || e.a == e.b || e.a >= n_count || e.b >= n_count
+        {
+            continue;
+        }
+        let g = 1.0 / e.ohms;
+        let ia = idx[e.a];
+        let ib = idx[e.b];
+        if ia != usize::MAX {
+            a[ia * n + ia] += g;
+            if ib != usize::MAX {
+                a[ia * n + ib] -= g;
+            } else if let Some(vb) = volts[e.b] {
+                b[ia] += g * vb;
+            }
+        }
+        if ib != usize::MAX {
+            a[ib * n + ib] += g;
+            if ia != usize::MAX {
+                a[ib * n + ia] -= g;
+            } else if let Some(va) = volts[e.a] {
+                b[ib] += g * va;
+            }
+        }
+    }
+
+    // Gaussian elimination with partial pivoting.
+    for i in 0..n {
+        let mut piv = i;
+        let mut max = a[i * n + i].abs();
+        for j in (i + 1)..n {
+            let v = a[j * n + i].abs();
+            if v > max {
+                max = v;
+                piv = j;
+            }
+        }
+        if max < 1e-12 {
+            continue; // floating node stays None
+        }
+        if piv != i {
+            for k in i..n {
+                a.swap(i * n + k, piv * n + k);
+            }
+            b.swap(i, piv);
+        }
+        let diag = a[i * n + i];
+        for j in (i + 1)..n {
+            let f = a[j * n + i] / diag;
+            if f == 0.0 {
+                continue;
+            }
+            for k in i..n {
+                let sub = f * a[i * n + k];
+                a[j * n + k] -= sub;
+            }
+            b[j] -= f * b[i];
+        }
+    }
+
+    // Back-substitution preserving floating islands as None.
+    let mut x = vec![None; n];
+    for i in (0..n).rev() {
+        let diag = a[i * n + i];
+        if diag.abs() < 1e-12 {
+            x[i] = None;
+            continue;
+        }
+        let mut s = b[i];
+        let mut floating = false;
+        for j in (i + 1)..n {
+            if a[i * n + j].abs() > 1e-15 {
+                match x[j] {
+                    None => floating = true,
+                    Some(xj) => s -= a[i * n + j] * xj,
+                }
+            }
+        }
+        x[i] = if floating { None } else { Some(s / diag) };
+    }
+
+    for i in 0..n_count {
+        if idx[i] != usize::MAX {
+            volts[i] = x[idx[i]];
+        }
+    }
+    volts
+}
+
+/// Flat typed-array WASM entrypoint (`f64::NAN` represents a floating/`null` net).
+#[cfg(feature = "wasm")]
+#[wasm_bindgen::prelude::wasm_bindgen]
+pub fn solve_nodal_wasm(
+    n_count: usize,
+    edge_a: &[u32],
+    edge_b: &[u32],
+    edge_ohms: &[f64],
+    fixed_idx: &[u32],
+    fixed_val: &[f64],
+) -> Vec<f64> {
+    let e_len = edge_a.len().min(edge_b.len()).min(edge_ohms.len());
+    let mut edges = Vec::with_capacity(e_len);
+    for i in 0..e_len {
+        edges.push(Edge {
+            a: edge_a[i] as usize,
+            b: edge_b[i] as usize,
+            ohms: edge_ohms[i],
+        });
+    }
+    let f_len = fixed_idx.len().min(fixed_val.len());
+    let mut fixed = Vec::with_capacity(f_len);
+    for i in 0..f_len {
+        fixed.push((fixed_idx[i] as usize, fixed_val[i]));
+    }
+    solve_nodal(n_count, &edges, &fixed)
+        .into_iter()
+        .map(|v| v.unwrap_or(f64::NAN))
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn approx(a: Option<f64>, expected: f64, eps: f64) {
+        let v = a.expect("expected finite voltage, got None");
+        assert!((v - expected).abs() <= eps, "{v} !~= {expected}");
+    }
+
+    #[test]
+    fn nodal_divider_10v_1k_1k() {
+        let edges = [
+            Edge { a: 0, b: 1, ohms: 1000.0 },
+            Edge { a: 1, b: 2, ohms: 1000.0 },
+        ];
+        let volts = solve_nodal(3, &edges, &[(0, 10.0), (2, 0.0)]);
+        approx(volts[0], 10.0, 1e-12);
+        approx(volts[1], 5.0, 1e-9);
+        approx(volts[2], 0.0, 1e-12);
+    }
+
+    #[test]
+    fn nodal_floating_net_stays_none() {
+        let volts = solve_nodal(2, &[], &[(0, 5.0)]);
+        approx(volts[0], 5.0, 1e-12);
+        assert_eq!(volts[1], None);
+    }
+
+    #[test]
+    fn nodal_loaded_divider_12v() {
+        let edges = [
+            Edge { a: 0, b: 1, ohms: 10_000.0 },
+            Edge { a: 1, b: 2, ohms: 5_000.0 },
+        ];
+        let volts = solve_nodal(3, &edges, &[(0, 12.0), (2, 0.0)]);
+        approx(volts[1], 4.0, 1e-9);
+    }
+
+    #[test]
+    fn nodal_dead_net_compression_and_floating_island() {
+        let base_edges = [
+            Edge { a: 0, b: 2, ohms: 1000.0 },
+            Edge { a: 2, b: 1, ohms: 1000.0 },
+        ];
+        let fixed = [(0, 5.0), (1, 0.0)];
+        let small = solve_nodal(3, &base_edges, &fixed);
+        approx(small[2], 2.5, 1e-9);
+
+        let mut padded_edges = base_edges.to_vec();
+        padded_edges.push(Edge { a: 5, b: 6, ohms: 100.0 });
+        let padded = solve_nodal(380, &padded_edges, &fixed);
+        assert_eq!(padded.len(), 380);
+        approx(padded[2], 2.5, 1e-9);
+        assert_eq!(padded[3], None, "isolated net floats");
+        assert_eq!(padded[5], None, "disconnected island floats");
+        assert_eq!(padded[6], None, "disconnected island floats");
+    }
+
+    #[test]
+    fn disjoint_set_merges_and_compresses() {
+        let mut ds = DisjointSet::new(6);
+        ds.union(0, 1);
+        ds.union(1, 2);
+        ds.union(3, 4);
+        assert_eq!(ds.find(0), ds.find(2));
+        assert_eq!(ds.find(3), ds.find(4));
+        assert_ne!(ds.find(0), ds.find(3));
+        assert_ne!(ds.find(5), ds.find(0));
+    }
+}

@@ -1,0 +1,31 @@
+name: Rust sim-core CI
+
+on:
+  push:
+    branches: [master, main]
+    paths:
+      - 'crates/sim-core/**'
+      - '.github/workflows/rust-sim-core.yml'
+  pull_request:
+    paths:
+      - 'crates/sim-core/**'
+      - '.github/workflows/rust-sim-core.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Run unit tests (native)
+        run: cargo test --manifest-path crates/sim-core/Cargo.toml
+      - name: Build WASM cdylib (release, opt-level=z)
+        run: cargo build --manifest-path crates/sim-core/Cargo.toml --target wasm32-unknown-unknown --features wasm --release
