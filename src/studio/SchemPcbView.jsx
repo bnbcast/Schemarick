@@ -6,6 +6,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { renderSchematicSvg, renderPcbSvg, exportSpiceNetlist, exportKicadNetlist, exportBomCsv, exportGerber, estimatePowerMa, runErc } from './schematic.ts';
 import { getSimCoreWasm } from '../wasm/sim-core-loader.ts';
+import { buildZip, downloadBytes } from './zip.ts';
 
 function layoutKey(mode, instances) {
   const sig = instances.map((i) => i.id + ':' + i.slug).sort().join(',');
@@ -226,13 +227,16 @@ export default function SchemPcbView({
         {viewMode === 'pcb' && (
           <button type="button" className="btn btn-sm" onClick={() => {
             const g = exportGerber(instances, wires, bySlug, pcbPos);
-            download('schemarick-top.gtl', g.gerber, 'text/plain');
-            download('schemarick-bottom.gbl', g.bottom, 'text/plain');
-            download('schemarick-silk.gto', g.silk, 'text/plain');
-            download('schemarick-outline.gko', g.outline, 'text/plain');
-            download('schemarick-drill.drl', g.drill, 'text/plain');
-            onToast('Exported 5-file Gerber set (.gtl/.gbl/.gto/.gko/.drl).');
-          }}>Gerber</button>
+            const zipBytes = buildZip([
+              { name: 'schemarick-top.gtl', content: g.gerber },
+              { name: 'schemarick-bottom.gbl', content: g.bottom },
+              { name: 'schemarick-silk.gto', content: g.silk },
+              { name: 'schemarick-outline.gko', content: g.outline },
+              { name: 'schemarick-drill.drl', content: g.drill }
+            ]);
+            downloadBytes('schemarick-gerber.zip', zipBytes);
+            onToast('Exported schemarick-gerber.zip (5 manufacturing layers).');
+          }} title="Download single Gerber RS-274X + Excellon ZIP bundle">Gerber ZIP</button>
         )}
         <button type="button" className="btn btn-sm" onClick={() => {
           download('schemarick-bom.csv', exportBomCsv(instances, bySlug, L), 'text/csv');

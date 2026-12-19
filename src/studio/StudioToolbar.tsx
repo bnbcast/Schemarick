@@ -1,6 +1,57 @@
 /* Extracted top toolbar and guided tutor banner for Studio. */
-import React from 'react';
+import type { Dispatch, RefObject, SetStateAction } from 'react';
 import { Icon } from '../icons.jsx';
+
+export interface StudioPresetSummary {
+  id: string;
+  title: string;
+}
+
+export interface StudioToolbarProps {
+  partsOpen: boolean;
+  onToggleParts: () => void;
+  presetId: string | null;
+  presets: StudioPresetSummary[];
+  onSelectPreset: (e: { target: { value: string } }) => void;
+  onResetCircuit: () => void;
+  viewMode: 'breadboard' | 'schematic' | 'pcb';
+  setViewMode: (m: 'breadboard' | 'schematic' | 'pcb') => void;
+  onExportSpice: () => void;
+  onRunErc: () => void;
+  runningUi: boolean;
+  simMs: number;
+  onToggleRun: () => void;
+  bpPausedUi: boolean;
+  sketchRunning: boolean;
+  onResumeBp: () => void;
+  onStopSketch: () => void;
+  onRunSketch: () => void;
+  onStep: () => void;
+  simSpeed: number;
+  onCycleSpeed: () => void;
+  clockRef: RefObject<HTMLSpanElement>;
+  clockShortRef: RefObject<HTMLSpanElement>;
+  onResetTimer: () => void;
+  toolMode: 'select' | 'pan' | 'hole';
+  switchTool: (tool: 'select' | 'pan' | 'hole') => void;
+  canUndo: boolean;
+  canRedo: boolean;
+  onUndo: () => void;
+  onRedo: () => void;
+  fileMenuOpen: boolean;
+  setFileMenuOpen: Dispatch<SetStateAction<boolean>>;
+  onNewBlank: () => void;
+  onExportJson: () => void;
+  onImportJson: () => void;
+  onExportSvg: () => void;
+  onCopyShareLink: () => void;
+  onCopyShareCode: () => void;
+  onOpenProjects: () => void;
+  onExportBom: () => void;
+  onClearWires: () => void;
+  rightOpen: boolean;
+  onToggleRight: () => void;
+}
 
 export function StudioToolbar({
   partsOpen, onToggleParts, presetId, presets, onSelectPreset, onResetCircuit,
@@ -11,7 +62,7 @@ export function StudioToolbar({
   fileMenuOpen, setFileMenuOpen, onNewBlank, onExportJson, onImportJson, onExportSvg,
   onCopyShareLink, onCopyShareCode, onOpenProjects, onExportBom, onClearWires,
   rightOpen, onToggleRight
-}) {
+}: StudioToolbarProps) {
   return (
     <header className="studio-topbar">
       <div className="stb-group">
@@ -81,7 +132,17 @@ export function StudioToolbar({
   );
 }
 
-export function TutorBanner({ tc, tutorStep, stepDone, quizHref, onPrev, onRun, onNext }) {
+export interface TutorBannerProps {
+  tc: { title: string; blurb: string; steps?: string[] };
+  tutorStep: number;
+  stepDone: boolean;
+  quizHref: string;
+  onPrev: () => void;
+  onRun: () => void;
+  onNext: () => void;
+}
+
+export function TutorBanner({ tc, tutorStep, stepDone, quizHref, onPrev, onRun, onNext }: TutorBannerProps) {
   const steps = tc.steps && tc.steps.length ? tc.steps : [tc.blurb];
   const curStep = Math.min(tutorStep, steps.length - 1);
   return (

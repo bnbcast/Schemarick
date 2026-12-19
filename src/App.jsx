@@ -11,7 +11,7 @@ import Home from './app/HomeView.jsx';
 import Explore from './app/ExploreView.jsx';
 import Article from './app/ArticleView.jsx';
 import Projects from './app/ProjectsView.jsx';
-import ErrorBoundary from './app/ErrorBoundary.jsx';
+import ErrorBoundary from './app/ErrorBoundary.tsx';
 
 const Studio = lazy(loadStudio);
 const Learn = lazy(loadLearn);

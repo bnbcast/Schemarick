@@ -13,8 +13,8 @@ import { parseEngValue, download, csvCell, codeHTML, quantizeStateKey, labelFont
 import { isBreadboardSlug, SVG_DEFS, _compNodeCache, getStudioHardware, getPartThumb } from './studio/svg-art.js';
 import { ProjectsModal, NewFileModal, LibraryViewModal } from './studio/StudioModals.jsx';
 import { PartTile, SerialPane, PlotPane } from './studio/StudioPanes.jsx';
-import { CameraHud } from './studio/StudioHud.jsx';
-import { StudioToolbar, TutorBanner } from './studio/StudioToolbar.jsx';
+import { CameraHud } from './studio/StudioHud.tsx';
+import { StudioToolbar, TutorBanner } from './studio/StudioToolbar.tsx';
 import { exportSpiceNetlist, runErc } from './studio/schematic.ts';
 import SchemPcbView from './studio/SchemPcbView.jsx';
 

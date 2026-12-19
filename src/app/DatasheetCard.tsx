@@ -1,24 +1,34 @@
 /* Datasheet card and external lookup URL builders. */
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Icon } from '../icons.jsx';
 
-function cleanPartQuery(name) {
+function cleanPartQuery(name: unknown): string {
   return String(name || '').replace(/[—–].*$/, '').replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim() || String(name || '');
 }
-export function allDatasheetUrl(name) {
+export function allDatasheetUrl(name: unknown): string {
   return 'https://www.alldatasheet.com/view.jsp?Searchword=' + encodeURIComponent(cleanPartQuery(name));
 }
-export function octopartUrl(name) {
+export function octopartUrl(name: unknown): string {
   return 'https://octopart.com/search?q=' + encodeURIComponent(cleanPartQuery(name));
 }
-export function pdfSearchUrl(name) {
+export function pdfSearchUrl(name: unknown): string {
   return 'https://www.google.com/search?q=' + encodeURIComponent(cleanPartQuery(name) + ' datasheet filetype:pdf');
 }
 
-export default function DatasheetCard({ ds, status, name, specs, voltage, pinCount, buses }) {
+export interface DatasheetCardProps {
+  ds?: { url?: string; label?: string; verified?: string } | null;
+  status: string;
+  name: string;
+  specs?: Array<[string, string]>;
+  voltage?: string;
+  pinCount: number;
+  buses?: string;
+}
+
+export default function DatasheetCard({ ds, status, name, specs, voltage, pinCount, buses }: DatasheetCardProps) {
   const [preview, setPreview] = useState(false);
   const url = (ds && ds.url) || '';
-  const host = (() => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch (e) { return ''; } })();
+  const host = (() => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; } })();
   const isSearch = /(alldatasheet|octopart|google|digikey)\.com$/.test(host);
   const verifiedTxt = ds && ds.verified ? 'Verified ' + ds.verified : '';
   const statusLabel = status === 'pdf' ? 'Direct PDF' : status === 'blocked' ? (isSearch ? 'Datasheet Directory' : 'Publisher Page') : status === 'dead' ? 'Link Unreachable' : 'Datasheet Lookup';
@@ -42,7 +52,6 @@ export default function DatasheetCard({ ds, status, name, specs, voltage, pinCou
           </div>
         )}
       </header>
-      {/* Datasheet data presented directly on the page: document facts + every specification */}
       <div className="ds-data">
         <table className="spec-table" aria-label="Datasheet data">
           <tbody>

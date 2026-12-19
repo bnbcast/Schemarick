@@ -10,7 +10,7 @@ import { useCommonsImage, prewarmImg, smallThumb } from './commons.ts';
 import { svgArt, Tile, HardwareTile } from './tiles.jsx';
 import { mdNodes } from './format.jsx';
 import MiniSim from './MiniSim.jsx';
-import DatasheetCard, { allDatasheetUrl, octopartUrl, pdfSearchUrl } from './DatasheetCard.jsx';
+import DatasheetCard, { allDatasheetUrl, octopartUrl, pdfSearchUrl } from './DatasheetCard.tsx';
 
 const L = window.SchemarickLogic;
 const D = window.SCHEMARICK_DATA;

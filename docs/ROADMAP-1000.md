@@ -168,7 +168,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 
 ## Fabrication, Export & Manufacturing (50)
 
-- [ ] **0151.** Single-click Gerber RS-274X/X2 `.zip` bundle download
+- [x] **0151.** Single-click Gerber RS-274X/X2 `.zip` bundle download
 - [ ] **0152.** Top Solder Mask Gerber layer (`.gts`)
 - [ ] **0153.** Bottom Solder Mask Gerber layer (`.gbs`)
 - [ ] **0154.** Top Solder Paste Stencil Gerber layer (`.gtp`)

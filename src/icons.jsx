@@ -69,7 +69,7 @@ const PATHS = {
   gauge: <><path d="M2.6 11.4a5.8 5.8 0 1 1 10.8 0" /><path d="m8 9.6 2.8-3.4" /><circle cx="8" cy="9.8" r="1.1" fill="currentColor" stroke="none" /></>
 };
 
-export function Icon({ name, size = 15, className = '', style, strokeWidth = 1.55 }) {
+export function Icon({ name, size = 15, className = '', style = /** @type {any} */ (undefined), strokeWidth = 1.55 }) {
   const glyph = PATHS[name] || PATHS.chip;
   return (
     <svg

@@ -1,5 +1,5 @@
 /* Extracted floating camera HUD and keyboard shortcuts popover for Studio. */
-import React from 'react';
+import type { Dispatch, RefObject, SetStateAction } from 'react';
 import { Icon } from '../icons.jsx';
 
 export function StudioShortcutsPopover() {
@@ -26,11 +26,28 @@ export function StudioShortcutsPopover() {
   );
 }
 
+export interface CameraHudProps {
+  zoomLabelRef: RefObject<HTMLButtonElement>;
+  zoomMenuOpen: boolean;
+  setZoomMenuOpen: Dispatch<SetStateAction<boolean>>;
+  zoomCentre: (factor: number) => void;
+  setZoomExact: (zoom: number) => void;
+  fitView: () => void;
+  snapUi: boolean;
+  toggleSnap: () => void;
+  showLabels: boolean;
+  onToggleLabels: () => void;
+  minimapOpen: boolean;
+  setMinimapOpen: Dispatch<SetStateAction<boolean>>;
+  shortcutsOpen: boolean;
+  setShortcutsOpen: Dispatch<SetStateAction<boolean>>;
+}
+
 export function CameraHud({
   zoomLabelRef, zoomMenuOpen, setZoomMenuOpen, zoomCentre, setZoomExact,
   fitView, snapUi, toggleSnap, showLabels, onToggleLabels,
   minimapOpen, setMinimapOpen, shortcutsOpen, setShortcutsOpen
-}) {
+}: CameraHudProps) {
   return (
     <div className="studio-cam-hud" role="group" aria-label="Camera controls">
       <button className="cam-btn cam-step" aria-label="Zoom out (-)" title="Zoom out (-)" onClick={() => zoomCentre(1 / 1.25)}><Icon name="minus" size={13} /></button>

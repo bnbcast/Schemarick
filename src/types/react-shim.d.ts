@@ -73,6 +73,18 @@ declare module 'react/jsx-runtime' {
   export const Fragment: unique symbol;
   export function jsx(type: any, props: any, key?: any): ReactElement;
   export function jsxs(type: any, props: any, key?: any): ReactElement;
+  export namespace JSX {
+    type Element = ReactElement;
+    interface IntrinsicElements {
+      [elemName: string]: any;
+    }
+    interface ElementAttributesProperty {
+      props: {};
+    }
+    interface ElementChildrenAttribute {
+      children: {};
+    }
+  }
 }
 
 declare global {
