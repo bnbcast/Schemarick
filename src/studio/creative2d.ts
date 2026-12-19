@@ -418,6 +418,10 @@ export interface Sketch2DContext {
   loadPixels: () => Uint8ClampedArray;
   updatePixels: () => void;
   filter: (kind: 'GRAY' | 'INVERT' | 'THRESHOLD', threshold?: number) => void;
+  frameRate: (fps: number) => void;
+  fullScreen: () => void;
+  colorMode: (mode: 'RGB' | 'HSB') => void;
+  color: (a: number, b: number, c: number, alpha?: number) => string;
 }
 
 export interface Sketch2DHandle {
@@ -445,6 +449,9 @@ export function createSketch2D(
   let shapeVerts: Array<[number, number]> = [];
   let fontSizePx = 14;
   let pixelImg: ImageData | null = null;
+  let targetFps = 60;
+  let lastFrameMs = 0;
+  let cMode: 'RGB' | 'HSB' = 'RGB';
 
   const p: Sketch2DContext = {
     ctx,
@@ -608,6 +615,20 @@ export function createSketch2D(
         }
       }
       p.updatePixels();
+    },
+    frameRate: (fps: number) => { targetFps = Math.max(1, Math.min(120, fps)); },
+    fullScreen: () => {
+      if (canvas.requestFullscreen) {
+        canvas.requestFullscreen().catch(() => { /* ignore user-gesture blocks */ });
+      }
+    },
+    colorMode: (mode: 'RGB' | 'HSB') => { cMode = mode; },
+    color: (a: number, b: number, c: number, alpha = 1) => {
+      if (cMode === 'HSB') {
+        const l = Math.max(0, Math.min(100, c * (1 - b / 200)));
+        return colorHsl(a, b, l, alpha);
+      }
+      return `rgba(${Math.round(constrain(a, 0, 255))},${Math.round(constrain(b, 0, 255))},${Math.round(constrain(c, 0, 255))},${constrain(alpha, 0, 1)})`;
     }
   };
 
@@ -625,12 +646,16 @@ export function createSketch2D(
   window.addEventListener('pointerup', onUp);
   window.addEventListener('resize', onResize);
 
-  const tick = () => {
+  const tick = (now = 0) => {
     if (disposed) return;
-    p.width = canvas.width;
-    p.height = canvas.height;
-    p.frameCount++;
-    if (hooks.draw) hooks.draw(p);
+    const minDelta = 1000 / targetFps;
+    if (lastFrameMs === 0 || now - lastFrameMs >= minDelta - 1) {
+      lastFrameMs = now;
+      p.width = canvas.width;
+      p.height = canvas.height;
+      p.frameCount++;
+      if (hooks.draw) hooks.draw(p);
+    }
     if (running) raf = requestAnimationFrame(tick);
   };
 
