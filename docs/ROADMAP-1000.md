@@ -26,7 +26,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0015.** Half-insert warning for misaligned IC legs
 - [ ] **0016.** Color-coded connected rail highlight on hover
 - [ ] **0017.** Ratsnest airwires toggle inside Breadboard view
-- [ ] **0018.** Floating sticky note annotations on breadboard canvas
+- [x] **0018.** Floating sticky note annotations on breadboard canvas
 - [ ] **0019.** Image background overlay for photo-tracing prototypes
 - [x] **0020.** Ruler/measurement tool in mm and mils
 - [ ] **0021.** Multi-breadboard daisy-chaining power rails
@@ -36,7 +36,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0025.** Battery holder snap-connector visual wiring
 - [x] **0026.** Ribbon cable bundle grouping for parallel buses
 - [x] **0027.** Twisted-pair visual mode for differential signals
-- [ ] **0028.** Shrink-wrap label tags on wires
+- [x] **0028.** Shrink-wrap label tags on wires
 - [x] **0029.** Wire length auto-calculation in mm for cutting
 - [x] **0030.** Cut-list BOM export for physical jumper wires
 - [x] **0031.** Component locking to prevent accidental dragging
@@ -56,7 +56,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0045.** DIP switch per-pole toggle directly on canvas
 - [x] **0046.** Interactive potentiometer knob drag rotation
 - [x] **0047.** Interactive joystick X/Y thumb drag on canvas
-- [ ] **0048.** Interactive membrane keypad press buttons
+- [x] **0048.** Interactive membrane keypad press buttons
 - [x] **0049.** Live LED color picker (red/green/blue/amber/UV/IR/RGB)
 - [x] **0050.** Visual resistor wattage size scaling (1/8W to 5W)
 
@@ -233,7 +233,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0210.** Unit conversion helper (px ↔ mm ↔ mil ↔ in)
 - [ ] **0211.** Custom datasheet PDF attachment & URL metadata
 - [x] **0212.** Custom tags, manufacturer, MPN, and distributor SKU fields
-- [ ] **0213.** Custom SPICE model / subcircuit text editor per part
+- [x] **0213.** Custom SPICE model / subcircuit text editor per part
 - [ ] **0214.** Custom JavaScript simulation behavior hook per part
 - [x] **0215.** Package variant switcher (DIP-8 / SOIC-8 / TSSOP-8)
 - [x] **0216.** Generic IC generator (set pin count, package, labels)
@@ -266,7 +266,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0243.** Community part gallery with ratings & verification badges
 - [ ] **0244.** Broken-datasheet one-click report button
 - [ ] **0245.** Offline datasheet PDF caching in IndexedDB
-- [ ] **0246.** Auto-extract pin tables from uploaded datasheet text
+- [x] **0246.** Auto-extract pin tables from uploaded datasheet text
 - [x] **0247.** Regex & parametric range filters (e.g., 10k–100k, 3.3V)
 - [x] **0248.** Sort catalog by popularity, pin count, voltage, or price
 - [x] **0249.** Keyboard-first quick-add modal (`Shift+A`) inside Studio
@@ -859,7 +859,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 
 - [x] **0801.** Searchable in-app Library Manager (Arduino + Processing)
 - [x] **0802.** One-click install/uninstall pinned library versions
-- [ ] **0803.** Browse library example sketches directly in modal
+- [x] **0803.** Browse library example sketches directly in modal
 - [x] **0804.** Dependency auto-resolution when installing libraries
 - [x] **0805.** Manifest file (`schemarick.toml` / `platformio.ini`) support
 - [ ] **0806.** Import real GitHub repo libraries by URL
@@ -884,14 +884,14 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0825.** Node-RED style visual dataflow wiring mode
 - [ ] **0826.** State-machine visual editor generating clean C++ code
 - [ ] **0827.** Offline cached library registry in IndexedDB
-- [ ] **0828.** Library API changelog & migration hint popups
+- [x] **0828.** Library API changelog & migration hint popups
 - [x] **0829.** License compliance checker for bundled libraries
 - [ ] **0830.** Export project + pinned libraries as self-contained archive
 - [x] **0831.** PlatformIO project export (`platformio.ini` + `src/` + `lib/`)
 - [x] **0832.** Arduino IDE `.ino` folder `.zip` export ready to open
 - [x] **0833.** CMake / Makefile export for advanced native builds
-- [ ] **0834.** Custom library authoring wizard with unit-test scaffold
-- [ ] **0835.** Syntax-checked Markdown documentation generator for libraries
+- [x] **0834.** Custom library authoring wizard with unit-test scaffold
+- [x] **0835.** Syntax-checked Markdown documentation generator for libraries
 - [ ] **0836.** Community library quality badges (verified, tested, pure-JS/WASM)
 - [x] **0837.** Auto-suggest `#include` quick-fix when typing unknown class
 - [x] **0838.** Unused `#include` detection & one-click removal
@@ -904,7 +904,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0845.** Save favorite libraries list in browser
 - [ ] **0846.** Import custom `.js` plugin shims for proprietary sensors
 - [ ] **0847.** Sandbox permission prompt for network/hardware libraries
-- [ ] **0848.** Offline library documentation search (`Ctrl+Shift+L`)
+- [x] **0848.** Offline library documentation search (`Ctrl+Shift+L`)
 - [x] **0849.** Interactive pin-usage matrix showing which library owns each pin
 - [x] **0850.** Reset all libraries to clean default state action
 
