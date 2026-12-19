@@ -178,20 +178,20 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0158.** Drill legend map drawing PDF/SVG export
 - [x] **0159.** Excellon drill tool table summary
 - [x] **0160.** IPC-D-356 bare-board electrical test netlist export
-- [ ] **0161.** ODB++ manufacturing archive export
+- [x] **0161.** ODB++ manufacturing archive export
 - [x] **0162.** Pick-and-Place (CPL / Centroid) CSV for SMT assembly
 - [x] **0163.** JLCPCB-formatted BOM & CPL one-click export
 - [x] **0164.** PCBWay / OSH Park / AISLER export presets
-- [ ] **0165.** Interactive Gerber viewer inside browser before exporting
+- [x] **0165.** Interactive Gerber viewer inside browser before exporting
 - [x] **0166.** Real-scale (1:1) printable PDF for toner-transfer home etching
 - [x] **0167.** Mirrored bottom-layer etching mask PDF export
 - [x] **0168.** DXF mechanical outline export for CNC / laser cutting
 - [x] **0169.** STEP / OBJ / STL 3D board export for CAD enclosures
 - [ ] **0170.** glTF / GLB textured 3D PCB model export
 - [x] **0171.** KiCad `.kicad_sch` / `.kicad_pcb` importer & exporter
-- [ ] **0172.** Eagle `.sch` / `.brd` importer
-- [ ] **0173.** Fritzing `.fzz` / `.fzpz` project & part importer/exporter
-- [ ] **0174.** Altium / EasyEDA JSON importer
+- [x] **0172.** Eagle `.sch` / `.brd` importer
+- [x] **0173.** Fritzing `.fzz` / `.fzpz` project & part importer/exporter
+- [x] **0174.** Altium / EasyEDA JSON importer
 - [x] **0175.** LTspice `.asc` / `.cir` schematic round-trip export
 - [ ] **0176.** Live DigiKey / Mouser / LCSC part number & stock lookup
 - [x] **0177.** Estimated PCB fabrication price calculator by size/qty
@@ -208,9 +208,9 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0188.** Revision & date-code stamp auto-placed on silkscreen
 - [x] **0189.** Design rules presets for JLCPCB/OSH Park/PCBWay
 - [x] **0190.** High-DPI PNG/JPEG PCB render export (top & bottom)
-- [ ] **0191.** Transparent background PNG export for documentation
+- [x] **0191.** Transparent background PNG export for documentation
 - [x] **0192.** Automated changelog diff between two PCB revisions
-- [ ] **0193.** Side-by-side Gerber layer diff overlay
+- [x] **0193.** Side-by-side Gerber layer diff overlay
 - [x] **0194.** PDF assembly guide with numbered build steps
 - [x] **0195.** Export schematic symbols as standalone SVG library
 - [x] **0196.** Export PCB footprints as standalone SVG library
@@ -963,7 +963,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 
 ## Standalone Packaging, Performance & Platform (50)
 
-- [ ] **0901.** One-click export sketch + circuit as standalone HTML file
+- [x] **0901.** One-click export sketch + circuit as standalone HTML file
 - [ ] **0902.** Desktop app wrapper via Tauri (native Windows/macOS/Linux)
 - [ ] **0903.** Native file watcher opening local `.ino` folders directly
 - [ ] **0904.** Native USB/Serial port access without browser prompts (Tauri)
@@ -986,7 +986,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0921.** Full end-to-end Playwright visual regression suite in CI
 - [ ] **0922.** Cross-browser test matrix (Chrome, Firefox, Safari, Edge)
 - [ ] **0923.** Mobile/iPad touch-gesture audit & Apple Pencil support
-- [ ] **0924.** PWA Share Target API (open `.json`/`.cir` files directly)
+- [x] **0924.** PWA Share Target API (open `.json`/`.cir` files directly)
 - [ ] **0925.** PWA File Handling API (double-click `.schemarick` files)
 - [ ] **0926.** Headless Node API for scripting batch simulations
 - [ ] **0927.** REST/WebSocket bridge for automated hardware-in-the-loop (HIL) tests
@@ -1010,7 +1010,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0945.** Print stylesheet (`@media print`) for clean articles & schematics
 - [x] **0946.** OpenGraph dynamic preview card generator per component/project
 - [x] **0947.** Structured JSON-LD schema markup for SEO on all 822+ pages
-- [ ] **0948.** Multi-region CDN / custom domain deployment guide
+- [x] **0948.** Multi-region CDN / custom domain deployment guide
 - [x] **0949.** Interactive onboarding tour for first-time visitors (skippable)
 - [ ] **0950.** Feedback & feature-vote drawer linking directly to GitHub Issues
 
