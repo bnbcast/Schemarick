@@ -12,7 +12,7 @@ import { CAT_ICON, CAT_SHORT, ROLE_RAIL, QUICK_SLUGS, CTX_QUICK_SLUGS, WIRE_SWAT
 import { parseEngValue, download, csvCell, codeHTML, quantizeStateKey, labelFontSize, paramsKey, mixNum, hashStr, studioLayers, sweepAxis, sweepRow } from './studio/helpers.ts';
 import { isBreadboardSlug, SVG_DEFS, _compNodeCache, getStudioHardware, getPartThumb } from './studio/svg-art.ts';
 import { ProjectsModal, NewFileModal, LibraryViewModal } from './studio/StudioModals.tsx';
-import { PartTile, SerialPane, PlotPane } from './studio/StudioPanes.jsx';
+import { PartTile, SerialPane, PlotPane } from './studio/StudioPanes.tsx';
 import { CameraHud } from './studio/StudioHud.tsx';
 import { StudioToolbar, TutorBanner } from './studio/StudioToolbar.tsx';
 import { exportSpiceNetlist, runErc } from './studio/schematic.ts';
