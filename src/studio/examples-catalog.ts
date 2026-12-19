@@ -156,3 +156,27 @@ export const KEYBOARD_SHORTCUTS: Array<{ keys: string; action: string; scope: st
   { keys: 'Shift+Alt+F', action: 'Format code', scope: 'Editor' },
   { keys: 'Ctrl+/', action: 'Toggle line comment', scope: 'Editor' }
 ];
+
+/** Curated creative-coding, physics, IoT, robotics & DSP starter snippets. */
+export const STARTER_GALLERY: Record<'generative' | 'physics' | 'iot' | 'roboticsPid' | 'dspFilter', { title: string; code: string }> = {
+  generative: {
+    title: 'Phyllotaxis Spiral',
+    code: 'for (let i = 0; i < 300; i++) {\n  const a = i * 2.399963;\n  const r = Math.sqrt(i) * 8;\n  p.circle(p.width / 2 + Math.cos(a) * r, p.height / 2 + Math.sin(a) * r, 6, "#38bdf8");\n}'
+  },
+  physics: {
+    title: 'Damped Spring Pendulum',
+    code: 'let x = 120, v = 0;\nconst k = 0.08, damping = 0.96;\nfunction step() { const f = -k * x; v = (v + f) * damping; x += v; return x; }'
+  },
+  iot: {
+    title: 'JSON Telemetry Payload',
+    code: 'void loop() {\n  float temp = 24.5;\n  Serial.print("{\\"temp\\":");\n  Serial.print(temp);\n  Serial.println("}");\n  delay(1000);\n}'
+  },
+  roboticsPid: {
+    title: 'PID Line Follower',
+    code: 'float err = target - sensor;\nintegral += err;\nfloat deriv = err - prevErr;\nprevErr = err;\nfloat out = Kp * err + Ki * integral + Kd * deriv;'
+  },
+  dspFilter: {
+    title: 'First-Order IIR Low-Pass Filter',
+    code: 'float alpha = 0.15;\nfloat filtered = 0;\nfloat updateFilter(float sample) { filtered += alpha * (sample - filtered); return filtered; }'
+  }
+};

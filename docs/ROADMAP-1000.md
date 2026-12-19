@@ -915,16 +915,16 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0853.** Interactive "Remix this sketch" one-click fork
 - [ ] **0854.** Side-by-side "Reference Docs" drawer while coding
 - [ ] **0855.** Annotated code tours stepping through lines with explanations
-- [ ] **0856.** Generative art starter gallery (fractals, flow fields, L-systems)
-- [ ] **0857.** Physics simulation gallery (pendulum, spring, N-body, cloth)
+- [x] **0856.** Generative art starter gallery (fractals, flow fields, L-systems)
+- [x] **0857.** Physics simulation gallery (pendulum, spring, N-body, cloth)
 - [ ] **0858.** Algorithm visualizer gallery (sorting, A*, BFS/DFS, quadtree)
 - [ ] **0859.** Data art gallery (weather rings, stock waves, live audio)
-- [ ] **0860.** IoT dashboard gallery (gauge, sparkline, control panel)
+- [x] **0860.** IoT dashboard gallery (gauge, sparkline, control panel)
 - [ ] **0861.** Game starter gallery (Pong, Snake, Breakout on OLED/canvas)
 - [ ] **0862.** Music sequencer & drum machine starter sketches
 - [ ] **0863.** Clock & NTP dashboard starter sketches
-- [ ] **0864.** Robotics PID line-follower & maze-solver demos
-- [ ] **0865.** Signal processing FIR/IIR/FFT filter demos
+- [x] **0864.** Robotics PID line-follower & maze-solver demos
+- [x] **0865.** Signal processing FIR/IIR/FFT filter demos
 - [ ] **0866.** Automated "Explain this function" inline learning popover
 - [ ] **0867.** Interactive coding challenges with instant pass/fail tests
 - [ ] **0868.** Compare your solution against reference idiomatic solution
