@@ -45,7 +45,7 @@ const PHOTOS = {
   'thermistor-ntc': ['NTC bead.jpg', 'Ansgar Hellwig', 'CC BY-SA 2.0 de'],
   'breadboard-830': ['Electronics-White-Breadboard.jpg', 'Evan-Amos', 'Public domain']
 };
-let src = readFileSync('data.js', 'utf8');
+let src = readFileSync('src/core/data.js', 'utf8');
 let applied = 0; const missing = [];
 for (const [slug, [file, artist, license]] of Object.entries(PHOTOS)) {
   const url = 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(file.replace(/ /g, '_')) + '?width=800';
@@ -55,5 +55,5 @@ for (const [slug, [file, artist, license]] of Object.entries(PHOTOS)) {
   src = src.replace(re, `$1 img: '${url}', imgCredit: '${credit.replace(/'/g, '')}',`);
   applied++;
 }
-writeFileSync('data.js', src);
+writeFileSync('src/core/data.js', src);
 console.log('applied', applied, 'missing', missing);

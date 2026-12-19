@@ -1,6 +1,6 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import '../styles.css';
+import './styles/styles.css';
 import App from './App.jsx';
 
 /* Graceful degradation: a render error anywhere shows a recovery card instead of a

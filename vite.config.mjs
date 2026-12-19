@@ -5,7 +5,7 @@ export default defineConfig({
   // GitHub Pages project site subpath is the production default (CM D1); override with VITE_BASE=/ for root deploys.
   base: process.env.VITE_BASE || '/Schemarick/',
   plugins: [react()],
-  // logic.js / data.js at repo root are the tested pure core (UMD); imported as side effects.
+  // src/core/{logic,data}.js are the tested pure core (UMD); imported as side effects.
   server: { port: 5173 },
   build: {
     chunkSizeWarningLimit: 250,

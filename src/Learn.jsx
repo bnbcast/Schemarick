@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import '../logic.js'; // must load before learn.js captures root.SchemarickLogic at module init
-import '../learn.js';
+import './core/logic.js'; // must load before learn.js captures root.SchemarickLogic at module init
+import './core/learn.js';
 import { renderHardwareSvg } from './hardware-art.js';
 import { Icon, catMeta } from './icons.jsx';
 

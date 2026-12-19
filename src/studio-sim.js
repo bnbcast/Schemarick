@@ -11,11 +11,11 @@
   var L = root.SchemarickLogic;
   var D = root.SCHEMARICK_DATA;
   var SK = root.SchemarickSketch;
-  if (!L && typeof module !== 'undefined' && module.exports) { try { L = require('../logic.js'); } catch (e) {} }
-  if (!D && typeof module !== 'undefined' && module.exports) { try { D = require('../data.js'); } catch (e) {} }
+  if (!L && typeof module !== 'undefined' && module.exports) { try { L = require('./core/logic.js'); } catch (e) {} }
+  if (!D && typeof module !== 'undefined' && module.exports) { try { D = require('./core/data.js'); } catch (e) {} }
   if (!SK && typeof module !== 'undefined' && module.exports) { try { SK = require('./sketch.js'); } catch (e) {} }
   if (!L || !D || !SK) throw new Error('studio-sim: logic/data/sketch must load first');
-  var bySlug = new Map(D.generateCatalog().map(function (c) { return [c.slug, c]; }));
+  var bySlug = root.__SCHEMARICK_BY_SLUG || new Map(D.generateCatalog().map(function (c) { return [c.slug, c]; }));
 
   /* Per-board pin-role map (mirrors Studio.jsx) */
   var ROLES = {

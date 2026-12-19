@@ -14,8 +14,8 @@ import { writeFileSync } from 'node:fs';
 
 const require = createRequire(import.meta.url);
 // Ensure logic.js is loaded if data.js references global/logic helpers
-require('../logic.js');
-const D = require('../data.js');
+require('../src/core/logic.js');
+const D = require('../src/core/data.js');
 
 const args = process.argv.slice(2);
 const DRY_RUN = args.includes('--dry-run');

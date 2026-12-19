@@ -1,7 +1,7 @@
 /* Shared, single-pass catalog index & ultra-fast ASCII search for Schemarick.
    Eliminates triple D.generateCatalog() + repeated normalize/localeCompare overhead across App, Studio, and StudioSim. */
-import '../logic.js';
-import '../data.js';
+import './core/logic.js';
+import './core/data.js';
 
 const L = window.SchemarickLogic;
 const D = window.SCHEMARICK_DATA;

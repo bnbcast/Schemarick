@@ -1,11 +1,18 @@
-import '../logic.js';
-import '../data.js';
-import '../learn.js';
+import './core/logic.js';
+import './core/data.js';
+import './core/learn.js';
 import './sketch.js';
 import './studio-sim.js';
 import React, { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { HARDWARE_DEFS, renderHardwareLayout, renderHardwareSvg, hardwareNativeSize, pcbFillOf } from './hardware-art.js';
+import { hardwareNativeSize, pcbFillOf } from './hardware-art.js';
 import { Icon } from './icons.jsx';
+import { CATALOG, bySlug, norm } from './catalog.js';
+import { PIN_COLORS, esc, fmtCtlValue } from './shared.js';
+import { CAT_ICON, CAT_SHORT, ROLE_RAIL, catIcon, QUICK_SLUGS, CTX_QUICK_SLUGS, WIRE_SWATCHES, defaultPresetWireColor, SKETCH_TEMPLATES, CODE_BY_MODE } from './studio/constants.js';
+import { parseEngValue, download, csvCell, codeHTML, quantizeStateKey, labelFontSize, paramsKey, mixNum, hashStr, studioLayers, sweepAxis, sweepRow } from './studio/helpers.js';
+import { isBreadboardSlug, SVG_DEFS, _compNodeCache, getStudioHardware } from './studio/svg-art.js';
+import { ProjectsModal, NewFileModal, LibraryViewModal } from './studio/StudioModals.jsx';
+import { PartTile, SerialPane, PlotPane } from './studio/StudioPanes.jsx';
 
 const BASE_NOSLASH = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 const L = window.SchemarickLogic;
@@ -13,287 +20,6 @@ const D = window.SCHEMARICK_DATA;
 const SK = window.SchemarickSketch;
 const SIM = window.SchemarickStudioSim;
 const LEARN = window.SCHEMARICK_LEARN || null;
-const CATALOG = D.generateCatalog();
-const bySlug = new Map(CATALOG.map((c) => [c.slug, c]));
-
-const CAT_ICON = {
-  'Microcontrollers': ['⬢', '#0A84FF'],
-  'Sensors': ['◎', '#30D158'],
-  'Actuators & Displays': ['✦', '#BF5AF2'],
-  'Passive Components': ['∿', '#FF9F0A'],
-  'Power & Modules': ['⚡', '#FFD60A'],
-  'Phones & Computers': ['▭', '#64D2FF']
-};
-const CAT_SHORT = [
-  ['', 'All'],
-  ['Microcontrollers', 'MCU'],
-  ['Sensors', 'Sens'],
-  ['Actuators & Displays', 'Act'],
-  ['Passive Components', 'Pass'],
-  ['Power & Modules', 'Pwr'],
-  ['Phones & Computers', 'PC']
-];
-const PIN_COLORS = {
-  power: '#FF9F0A', gnd: '#8A8F98', digital: '#30D158',
-  'analog-in': '#64D2FF', 'analog-out': '#7D7AFF', pwm: '#BF5AF2',
-  i2c: '#409CFF', spi: '#FF6482', uart: '#FFD60A', signal: '#A7ADB8'
-};
-const ROLE_RAIL = { 'esp32-devkit': 3.3, 'nodemcu-esp8266': 3.3, 'pi-pico': 3.3, 'pi-pico-w': 3.3, 'pi-pico-2': 3.3, 'stm32-bluepill': 3.3, 'seeed-xiao-esp32c3': 3.3, 'seeed-wio-terminal': 3.3, 'adafruit-feather-esp32': 3.3, 'waveshare-rp2040-zero': 3.3, 'adafruit-metro-m4': 3.3, 'seeed-xiao-rp2040': 3.3, 'esp32-c3-supermini': 3.3 };
-
-function catIcon(cat) { return CAT_ICON[cat] || ['▪', '#8A8F98']; }
-function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-function norm(s) { return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
-function fmtCtlValue(ctl, v) {
-  if (ctl.id === 'cFarad') return L.fmtFarad(v); /* before the generic logselect branch: cap/inductor/baud sliders read as Ω otherwise */
-  if (ctl.id === 'henry') return L.fmtHenry(v);
-  if (ctl.id === 'baud') return Math.round(v) + ' baud';
-  if (ctl.kind === 'logselect' || ctl.id === 'ohms') return L.fmtOhms(Math.round(v));
-  return (+v).toFixed(Math.abs(ctl.step) < 1 ? 1 : 0) + (ctl.unit ? ' ' + ctl.unit : '');
-}
-/* Free numeric entry for component values: accepts plain numbers and engineering notation
-   (4700, 4k7, 10k, 1M, 100u, 100µF, 2m2) typed into the inspector number boxes. */
-function parseEngValue(str, ctl) {
-  let s = String(str == null ? '' : str).trim().replace(/\s+/g, '').replace(/[ΩΩ]/g, '').replace(/ohm/i, '').replace(/µ/g, 'u');
-  if (!s) return null;
-  const m = s.match(/^([+-]?[\d.]+)([a-zA-Z]*)([\d.]*)$/);
-  if (!m) { const n = parseFloat(s); return isFinite(n) ? n : null; }
-  const mant = parseFloat(m[1]);
-  if (!isFinite(mant)) return null;
-  let suf = (m[2] || '').toLowerCase();
-  if (suf.length > 1 && 'kmunp'.includes(suf[0])) suf = suf[0];
-  let scale = 1;
-  if (suf === 'k') scale = 1e3;
-  else if (suf === 'm') scale = (ctl && ctl.id === 'ohms') ? 1e6 : 1e-3;
-  else if (suf === 'u') scale = 1e-6;
-  else if (suf === 'n') scale = 1e-9;
-  else if (suf === 'p') scale = 1e-12;
-  else if (suf === 'g') scale = 1e9;
-  const frac = m[3] && suf ? parseFloat('0.' + m[3]) * scale : 0;
-  return mant * scale + frac;
-}
-function download(name, text, type) {
-  const blob = new Blob([text], { type });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = name; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-}
-function csvCell(v) {
-  let s = String(v == null ? '' : v);
-  if (/^[=+@-]/.test(s)) s = "'" + s;
-  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
-}
-
-const SKETCH_TEMPLATES = [
-  { id: 'blink', name: 'Blink LED', code: 'const int LED = 9;\nvoid setup() {\n  pinMode(LED, OUTPUT);\n}\nvoid loop() {\n  digitalWrite(LED, HIGH);\n  delay(500);\n  digitalWrite(LED, LOW);\n  delay(500);\n}' },
-  { id: 'analog', name: 'Analog in → Serial', code: 'void setup() {\n  Serial.begin(9600);\n}\nvoid loop() {\n  int raw = analogRead(A0);\n  float volt = raw * (5.0 / 1023.0);\n  Serial.print("A0=");\n  Serial.print(raw);\n  Serial.print("  ");\n  Serial.println(volt);\n  delay(500);\n}' },
-  { id: 'servo', name: 'Potentiometer → Servo', code: '// Pot across 5V/GND, wiper to A0. Servo SIG to D9.\nconst int SERVO = 9;\nconst int POT = A0;\nvoid setup() {\n  pinMode(SERVO, OUTPUT);\n  Serial.begin(9600);\n}\nvoid loop() {\n  int raw = analogRead(POT);\n  int duty = map(raw, 0, 1023, 0, 255);\n  analogWrite(SERVO, duty);\n  Serial.println(map(raw, 0, 1023, 0, 180));\n  delay(50);\n}' },
-  { id: 'dht', name: 'DHT22 monitor', code: '// Wire DHT22 DATA to D2.\nvoid setup() {\n  Serial.begin(9600);\n}\nvoid loop() {\n  float t = dhtTemperature(2);\n  float h = dhtHumidity(2);\n  Serial.print("Temp: ");\n  Serial.print(t);\n  Serial.print(" C   Humidity: ");\n  Serial.println(h);\n  delay(2000);\n}' },
-  { id: 'ultrasonic', name: 'Ultrasonic parking sensor', code: '// HC-SR04: TRIG D9, ECHO D8. LEDs via 220 ohm on D5/D6/D7.\nvoid setup() {\n  pinMode(9, OUTPUT);\n  Serial.begin(9600);\n}\nvoid loop() {\n  long us = pulseIn(8, HIGH);\n  long cm = us * 0.0343 / 2;\n  digitalWrite(5, cm > 100);\n  digitalWrite(6, cm <= 100 && cm > 50);\n  digitalWrite(7, cm <= 50);\n  Serial.println(cm);\n  delay(200);\n}' },
-  { id: 'button', name: 'Button → LED', code: '// Button from D2 to GND, LED (with 220 ohm) on D9.\nvoid setup() {\n  pinMode(2, INPUT_PULLUP);\n  pinMode(9, OUTPUT);\n}\nvoid loop() {\n  int pressed = digitalRead(2) == LOW;\n  digitalWrite(9, pressed);\n  delay(20);\n}' }
-,
-  { id: 'libs-oled', name: 'OLED + DHT libraries', code: '#include <Wire.h>\n#include <Adafruit_SSD1306.h>\n#include <DHT.h>\nAdafruit_SSD1306 display(128, 64, &Wire);\nDHT dht(2, DHT22);\nvoid setup() {\n  Serial.begin(115200);\n  display.begin(0x3C);\n  dht.begin();\n}\nvoid loop() {\n  float t = dht.readTemperature();\n  float h = dht.readHumidity();\n  display.clearDisplay();\n  display.setCursor(0, 0);\n  display.print("Temp ");\n  display.print(t);\n  display.print(" C  Hum ");\n  display.print(h);\n  display.display();\n  Serial.println(t);\n  delay(2000);\n}' },
-  { id: 'libs-tour', name: 'Libraries tour (Servo/LCD/EEPROM)', code: '#include <Wire.h>\n#include <Servo.h>\n#include <LiquidCrystal_I2C.h>\n#include <EEPROM.h>\n#include <SoftwareSerial.h>\nServo servo;\nSoftwareSerial sw(10, 11);\nLiquidCrystal_I2C lcd(0x27, 16, 2);\nvoid setup() {\n  Serial.begin(9600);\n  sw.begin(9600);\n  servo.attach(9);\n  lcd.init();\n  lcd.backlight();\n  EEPROM.write(0, 42);\n}\nvoid loop() {\n  servo.write(90);\n  lcd.setCursor(0, 0);\n  lcd.print("EEPROM ");\n  lcd.print(EEPROM.read(0));\n  sw.println("tour");\n  delay(1000);\n}' }
-];
-const CODE_BY_MODE = {
-  blink: 'const int LED = 9;\nvoid setup() { pinMode(LED, OUTPUT); }\nvoid loop() {\n  digitalWrite(LED, HIGH); delay(500);\n  digitalWrite(LED, LOW);  delay(500);\n}',
-  traffic: 'int pins[] = {11, 10, 9}; // G Y R\nvoid setup(){ for(int i=0;i<3;i++) pinMode(pins[i],OUTPUT); }\nvoid loop(){\n  digitalWrite(11,HIGH); delay(2000); digitalWrite(11,LOW);\n  digitalWrite(10,HIGH); delay(700);  digitalWrite(10,LOW);\n  digitalWrite(9,HIGH);  delay(2000); digitalWrite(9,LOW);\n}',
-  servoFollow: '#include <Servo.h>\nServo s;\nvoid setup(){ s.attach(9); Serial.begin(9600); }\nvoid loop(){\n  int deg = map(analogRead(A0),0,1023,0,180);\n  s.write(deg); Serial.println(deg); delay(50);\n}',
-  sensorLog: 'DHT dht(2, DHT22);\nvoid setup(){ Serial.begin(9600); dht.begin(); }\nvoid loop(){\n  float t = dht.readTemperature();\n  float h = dht.readHumidity();\n  Serial.print(t); Serial.print(" C  "); Serial.println(h);\n  delay(2000);\n}',
-  ultrasonic: 'long cm = pulseIn(8, HIGH) * 0.0343 / 2;\n// D5 green >100 · D6 yellow 50–100 · D7 red <50\nSerial.println(cm); delay(200);',
-  ldrDimmer: 'int raw = analogRead(A0);\nint pwm = map(raw, 0, 1023, 255, 0);\nanalogWrite(9, pwm);\nSerial.println(raw); delay(100);',
-  burglar: 'if (digitalRead(2) == HIGH) { tone(9, 2000); digitalWrite(8,HIGH); }\nelse { noTone(9); digitalWrite(8,LOW); }\ndelay(100);',
-  analogLog: 'void setup(){ Serial.begin(9600); }\nvoid loop(){\n  int raw = analogRead(A0);\n  Serial.println(raw); delay(500);\n}'
-};
-function codeHTML(code) {
-  const re = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|(#[^\n]*)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|\b(0[xX][0-9a-fA-F]+|\d+(?:\.\d+)?(?:[eE][+-]?\d+)?[uUlLfF]*)\b|\b(void|bool|boolean|char|byte|short|int|long|float|double|unsigned|signed|const|static|volatile|if|else|for|while|do|switch|case|break|continue|return|sizeof|true|false)\b|\b(HIGH|LOW|INPUT|INPUT_PULLUP|OUTPUT|LED_BUILTIN|A[0-5]|Serial)\b|([A-Za-z_]\w*)(?=\s*\()/g;
-  let out = '', last = 0, m;
-  while ((m = re.exec(code))) {
-    out += esc(code.slice(last, m.index));
-    const cls = m[1] ? 'cm' : m[2] ? 'pp' : m[3] ? 'str' : m[4] ? 'num' : m[5] ? 'kw' : m[6] ? 'const' : 'fn';
-    out += `<span class="${cls}">${esc(m[0])}</span>`;
-    last = m.index + m[0].length;
-  }
-  out += esc(code.slice(last));
-  return out;
-}
-
-const isBreadboardSlug = (s) => typeof s === 'string' && s.startsWith('breadboard-');
-const bbHolePathD = (slug) => L.bbAllHoles(slug).map((id) => { const p = L.bbHolePos(id); return `M${p[0] - 3} ${p[1]}a3 3 0 1 1 6 0a3 3 0 1 1 -6 0`; }).join('');
-const BB_LETTER_COL = (x) => 'abcdefghij'.split('').map((ch) => `<text x="${x}" y="${L.BB_COL_Y[ch] + 3}" text-anchor="middle" font-size="9" font-weight="700" fill="#55555A">${ch}</text>`).join('');
-const bbSymbolFor = (slug) => {
-  const s = L.bbSizeFor(slug);
-  const id = slug === 'breadboard-830' ? 'bb102-static' : slug === 'breadboard-400' ? 'bb400-static' : 'bb170-static';
-  const label = slug === 'breadboard-830' ? 'MB-102 · 830' : slug === 'breadboard-400' ? 'MB-102 · 400' : 'Mini · 170';
-  const letters = BB_LETTER_COL(13) + BB_LETTER_COL(s.w - 13);
-  const numSet = (y) => [1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 63].filter((n) => n <= s.rows).map((n) => `<text x="${L.bbHolePos('a' + n)[0]}" y="${y}" text-anchor="middle" font-size="8" fill="#55555A">${n}</text>`).join('');
-  const numbers = numSet(54) + numSet(220);
-  const railLines = s.railSegs.length ? [[11, '#C2241F'], [42, '#1D6FD1'], [225, '#C2241F'], [256, '#1D6FD1']].map(([y, col]) => {
-    const x2a = 26 + 24 * 13; // hole25 x338 (segment a end)
-    const mid = s.railSegs.length > 1 ? `<line x1="353" y1="${y}" x2="${Math.min(s.w - 176, 26 + (s.rows - 1) * 13 + 6)}" y2="${y}" stroke="${col}" stroke-width="2"/>` : '';
-    return `<line x1="32" y1="${y}" x2="${x2a}" y2="${y}" stroke="${col}" stroke-width="2"/>${mid}`;
-  }).join('') : '';
-  const signs = s.railSegs.length ? [18, s.w - 168].map((x) =>
-    `<text x="${x}" y="23" font-size="11" font-weight="800" fill="#C2241F">+</text><text x="${x}" y="36" font-size="11" font-weight="800" fill="#1D6FD1">−</text>` +
-    `<text x="${x}" y="237" font-size="11" font-weight="800" fill="#C2241F">+</text><text x="${x}" y="250" font-size="11" font-weight="800" fill="#1D6FD1">−</text>`).join('') : '';
-  return `<symbol id="${id}" viewBox="0 0 ${s.w} ${s.h}"><rect x="2" y="2" width="${s.w - 4}" height="${s.h - 4}" rx="14" fill="#E9EBEF" stroke="#C7CAD1"/><rect x="30" y="120" width="${s.w - 48}" height="22" rx="6" fill="#DFE2E8"/>${railLines}${letters}${numbers}${signs}<text x="${s.w - 8}" y="14" text-anchor="end" font-size="8" fill="#9A9EA8">${label}</text><path d="${bbHolePathD(slug)}" fill="#26282E" pointer-events="none"/></symbol>`;
-};
-const BB_SYMBOLS = bbSymbolFor('breadboard-830') + bbSymbolFor('breadboard-400') + bbSymbolFor('breadboard-170');
-const SVG_DEFS = '<defs>' + BB_SYMBOLS + HARDWARE_DEFS +
-  [['Red', '#ff453a'], ['Green', '#30d158'], ['Blue', '#0a84ff'], ['Amber', '#ff9f0a'], ['Purple', '#bf5af2'], ['White', '#ffffff']].map(([n, c]) =>
-    `<radialGradient id="glow${n}"><stop offset="0%" stop-color="${c}" stop-opacity=".9"/><stop offset="100%" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join('') +
-  '<filter id="part-shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2.5" stdDeviation="3" flood-opacity=".28"/></filter>' +
-  '<filter id="sel-glow" x="-25%" y="-25%" width="150%" height="150%"><feDropShadow dx="0" dy="0" stdDeviation="3.4" flood-color="#0A84FF" flood-opacity=".95"/><feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity=".28"/></filter>' +
-  '<pattern id="studio-grid" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="var(--surface-1)"/><circle cx="1.5" cy="1.5" r="1.15" fill="var(--text-3)" opacity=".28"/></pattern>' +
-  '<pattern id="studio-grid-major" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#studio-grid)"/><path d="M 100 0 L 0 0 0 100" fill="none" stroke="var(--text-3)" stroke-opacity=".08" stroke-width="1"/></pattern>' +
-  '</defs><g id="cam-world"><rect x="-4000" y="-4000" width="9000" height="8000" fill="url(#studio-grid-major)"/><g id="wires-hit-layer"></g><g id="comps-layer"></g><g id="wires-layer"></g><g id="holes-layer"></g><g id="wire-ui-layer"></g><g id="sel-rect-layer" pointer-events="none"></g></g>';
-
-const _studioArtCache = new Map();
-/* Quantized state fingerprint for art/DOM caches (perf audit R1): non-visual telemetry (a0v, va/vk, rpm,
-   op-amp saturation) is EXCLUDED so analog sweeps don't rebuild board art; visual continuous values are
-   bucketed coarsely (servo angle 1°, rotation 1°, others 0.05) — animated parts still update, float noise
-   no longer busts the cache every tick. */
-const _QSKIP = new Set(['a0v', 'va', 'vk', 'rpm', 'sat', 'sata', 'satb', 'simMs']);
-function quantizeStateKey(state) {
-  if (!state) return '';
-  let s = '', first = true;
-  const push = (k, val) => { s += (first ? '' : ',') + k + '=' + val; first = false; };
-  for (const k of Object.keys(state)) {
-    if (_QSKIP.has(k)) continue;
-    const v = state[k];
-    if (typeof v === 'number') {
-      const bucket = (k === 'angle' || k === 'rot') ? 1 : Math.abs(v) > 10 ? 1 : 0.05;
-      push(k, Math.round(v / bucket) * bucket);
-    }
-    else if (typeof v === 'boolean' || v == null || typeof v === 'string') push(k, v);
-    else if (Array.isArray(v)) push(k, '[' + v.length + ':' + v.map((x) => (x && typeof x === 'object' ? '?' : x)).join('~') + ']'); // OLED lines etc: join primitives, no JSON copy
-    else { try { push(k, '{n:' + Object.keys(v).length + '}'); } catch (e) { push(k, '?'); } }
-  }
-  return s;
-}
-const _compNodeCache = new Map(); // instId -> {key} for per-instance DOM reuse in paintDynamic
-/* Zoom-proof canvas label size: pin/HUD text counter-scales with camera zoom (bucketed to 0.5px so the
-   node cache only rebuilds on bucket changes) — readable at 100% without zooming to 200%. */
-function labelFontSize(camK) {
-  const k = camK && camK > 0 ? camK : 1;
-  return Math.max(6.5, Math.min(30, Math.round((12 / k) * 2) / 2)); /* floor lowered 8→6.5: at high zoom the old floor made labels grow RELATIVE to pin pitch (stacking got worse zooming in); compVisual additionally caps by actual pin pitch */
-}
-/* Cheap params fingerprint for art/DOM cache keys: sketchSource/files are huge strings (multifile
-   projects) whose CONTENT is not visual — stringifying them every tick was a real cost. They are
-   represented by length/count only; every other (small, flat) param is included verbatim. */
-function paramsKey(params) {
-  if (!params) return '';
-  let s = '';
-  for (const k of Object.keys(params)) {
-    if (k === 'sketchSource') { s += 'sketchSource#' + (params[k] ? params[k].length : 0) + ','; continue; }
-    if (k === 'files') { const f = params[k]; s += 'files#' + (f ? Object.keys(f).length : 0) + ','; continue; }
-    const v = params[k];
-    s += k + '=' + (v && typeof v === 'object' ? JSON.stringify(v) : v) + ',';
-  }
-  return s;
-}
-/* Allocation-free numeric fingerprints for paint signatures (was: giant join() strings built every
-   tick). DJB2-style mix over numbers + short strings; collisions only cost a repaint or, worst case,
-   a missed repaint — lengths + several independent mixes make that vanishingly unlikely, and both
-   sig users also key on counts. */
-function mixNum(h, n) { return (((h * 33) ^ (n | 0)) | 0); }
-function hashStr(s, h) { let x = h | 0; const str = String(s || ''); for (let i = 0; i < str.length; i++) x = mixNum(x, str.charCodeAt(i)); return x; }
-function studioLayers(svg) {
-  if (!svg._stl) svg._stl = { comps: svg.querySelector('#comps-layer'), wires: svg.querySelector('#wires-layer'), wiresHit: svg.querySelector('#wires-hit-layer'), wireUi: svg.querySelector('#wire-ui-layer'), holes: svg.querySelector('#holes-layer') };
-  return svg._stl;
-}
-/* 1-D label collision sweep: enforce a minimum gap between sorted label centres while staying as
-   close as possible to ideal (pin-true) positions. Overflow is distributed proportionally around
-   the group centre first (label stays nearest its own pin), then two forward/backward passes
-   guarantee the gap. vals must be sorted ascending; returns adjusted copy. */
-function sweepAxis(vals, gap) {
-  const n = vals.length;
-  if (n < 2) return vals.slice();
-  const out = vals.slice();
-  const first = out[0], last = out[n - 1], need = gap * (n - 1), span = last - first;
-  if (span < need) {
-    const over = need - span;
-    for (let i = 0; i < n; i++) {
-      const t = span > 0 ? (out[i] - first) / span : (n > 1 ? i / (n - 1) : 0.5);
-      out[i] = out[i] + (t - 0.5) * over;
-    }
-  }
-  for (let pass = 0; pass < 2; pass++) {
-    for (let i = 1; i < n; i++) if (out[i] < out[i - 1] + gap) out[i] = out[i - 1] + gap;
-    for (let i = n - 2; i >= 0; i--) if (out[i] > out[i + 1] - gap) out[i] = out[i + 1] - gap;
-  }
-  return out;
-}
-/* Row variant: centres must clear each other's text boxes (half-widths hw), not just a fixed gap. */
-function sweepRow(centers, halfWidths, gapX) {
-  const n = centers.length;
-  if (n < 2) return centers.slice();
-  const out = centers.slice();
-  for (let pass = 0; pass < 3; pass++) {
-    for (let i = 1; i < n; i++) {
-      const need = halfWidths[i - 1] + halfWidths[i] + gapX;
-      if (out[i] < out[i - 1] + need) out[i] = out[i - 1] + need;
-    }
-    for (let i = n - 2; i >= 0; i--) {
-      const need = halfWidths[i] + halfWidths[i + 1] + gapX;
-      if (out[i] > out[i + 1] - need) out[i] = out[i + 1] - need;
-    }
-  }
-  return out;
-}
-function getStudioHardware(c, w, h, fit, live) {
-  const key = `${c.slug}|${w}|${h}|${fit}|${live.running ? 1 : 0}|${paramsKey(live.params)}|${quantizeStateKey(live.state)}`;
-  let hit = _studioArtCache.get(key);
-  if (hit) { _studioArtCache.delete(key); _studioArtCache.set(key, hit); return hit; } // LRU refresh: static boards survive animated-part churn
-  hit = renderHardwareLayout(c, { x: 0, y: 0, w, h, fit, live });
-  if (_studioArtCache.size > 260) _studioArtCache.delete(_studioArtCache.keys().next().value);
-  _studioArtCache.set(key, hit);
-  return hit;
-}
-const _thumbCache = new Map();
-function getPartThumb(c) {
-  if (!c) return '';
-  let hit = _thumbCache.get(c.slug);
-  if (hit) return hit;
-  hit = renderHardwareSvg(c, { width: 64, height: 38, pad: 2 });
-  if (_thumbCache.size > 160) _thumbCache.delete(_thumbCache.keys().next().value);
-  _thumbCache.set(c.slug, hit);
-  return hit;
-}
-/* Memoized drawer tile: the parts drawer re-renders on every Studio bump (slider commits, ticks
-   with tutor steps, selection changes) — with plain buttons that re-diffed ~96 inline-SVG tiles
-   each time. Catalog objects are stable + onAdd is a stable callback, so memo skips unchanged tiles. */
-const PartTile = memo(function PartTile({ c, onAdd, showPins }) {
-  return (
-    <button type="button" className="part-tile" draggable
-      onDragStart={(e) => { e.dataTransfer.setData('text/plain', c.slug); e.dataTransfer.effectAllowed = 'copy'; }}
-      onClick={() => onAdd(c)} title={'Add or drag ' + c.name}>
-      <div className="part-tile-svg" dangerouslySetInnerHTML={{ __html: getPartThumb(c) }} />
-      <span className="part-tile-nm">{c.name.split('(')[0].trim()}</span>
-      {showPins && <span className="part-tile-pins">{(c.pins || []).length}p</span>}
-    </button>
-  );
-});
-const QUICK_SLUGS = ['arduino-uno', 'esp32-devkit', 'led-5mm', 'resistor', 'pushbutton', 'potentiometer', 'sg90-servo', 'oled-ssd1306'];
-const CTX_QUICK_SLUGS = ['resistor', 'led-5mm', 'pushbutton', 'potentiometer', 'arduino-uno', 'breadboard-830', 'breadboard-400', 'breadboard-170'];
-const WIRE_SWATCHES = [
-  { id: '#30D158', label: 'Green' },
-  { id: '#0A84FF', label: 'Blue' },
-  { id: '#FF453A', label: 'Red' },
-  { id: '#FF9F0A', label: 'Orange' },
-  { id: '#FFD60A', label: 'Yellow' },
-  { id: '#BF5AF2', label: 'Purple' },
-  { id: '#64D2FF', label: 'Cyan' },
-  { id: '#47505E', label: 'Graphite' },
-  { id: '#E5E7EB', label: 'White' }
-];
-const PRESET_SIGNAL_PALETTE = ['#30D158', '#0A84FF', '#FFD60A', '#BF5AF2', '#64D2FF', '#FF9F0A'];
-function defaultPresetWireColor(pinA, pinB, idx) {
-  const s = String(pinA || '') + ' ' + String(pinB || '');
-  if (/\bGND\b|\bNEG\b|^-$/i.test(s)) return '#47505E';
-  if (/\b(5V|VCC|VIN|VBUS|VDD|\+)\b/i.test(s)) return '#FF453A';
-  if (/\b3V3|3\.3V\b/i.test(s)) return '#FF9F0A';
-  return PRESET_SIGNAL_PALETTE[idx % PRESET_SIGNAL_PALETTE.length];
-}
 
 export default function Studio({ presetId, addSlug, shareState, tutor, concept, onToast }) {
   const S = useRef({
@@ -4183,49 +3909,19 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   /* Projects modal lives at top level (wave239): it must mount from any tab/pane state,
      not only inside codeBody (rightOpen && rightTab === 'code'). */
   const projectsModal = projectsOpen ? (
-        <div className="lib-view-overlay" onClick={() => setProjectsOpen(false)}>
-          <div className="nf-card proj-card" role="dialog" aria-modal="true" aria-label="Saved projects" onClick={(e) => e.stopPropagation()}>
-            <div className="lib-view-head">
-              <div><div className="lib-view-title">Projects (this browser)</div><div className="lib-view-sub">Saved locally — no account, no server. Export JSON or copy a share code to send a circuit anywhere; anyone can load it from the link/code.</div></div>
-              <button type="button" className="btn btn-sm" onClick={() => setProjectsOpen(false)}>Close</button>
-            </div>
-            <div className="nf-body">
-              <label htmlFor="proj-name">Save current circuit</label>
-              <div className="proj-save-row">
-                <input id="proj-name" className="txt-in nf-input" type="text" placeholder="e.g. Blink + DHT22 logger" value={projName} maxLength={60}
-                  onChange={(e) => setProjName(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (saveNamedProject(projName)) setProjName(''); } }} />
-                <button type="button" className="btn btn-sm btn-primary" onClick={() => { if (saveNamedProject(projName)) setProjName(''); }}>Save</button>
-              </div>
-              {projects.length === 0 && <div className="small muted">No saved projects yet — your work also autosaves locally as you edit.</div>}
-              <div className="proj-list">
-                {projects.map((pr) => (
-                  <div key={pr.id} className="proj-row">
-                    {projRename === pr.id ? (
-                      <span className="proj-rename"><input className="txt-in nf-input" value={projRenameText} maxLength={60} autoFocus onChange={(e) => setProjRenameText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') renameProject(pr.id, projRenameText); if (e.key === 'Escape') setProjRename(null); }} /><button type="button" className="btn btn-sm btn-primary" onClick={() => renameProject(pr.id, projRenameText)}>Save</button><button type="button" className="btn btn-sm" onClick={() => setProjRename(null)}>Cancel</button></span>
-                    ) : (
-                      <><span className="proj-name" title={pr.name}>{pr.name}<span className="small muted"> · {new Date(pr.ts).toLocaleDateString()} · {pr.count} parts</span></span>
-                      <span className="proj-actions">
-                        <button type="button" className="btn btn-sm" onClick={() => openProject(pr)}>Open</button>
-                        <button type="button" className="btn btn-sm" onClick={() => { setProjRename(pr.id); setProjRenameText(pr.name); }}>Rename</button>
-                        <button type="button" className="btn btn-sm" onClick={() => duplicateProject(pr)}>Duplicate</button>
-                        <button type="button" className="btn btn-sm" onClick={() => exportProject(pr)}>JSON</button>
-                        <button type="button" className="btn btn-sm" onClick={() => copyProjectCode(pr)}>Code</button>
-                        <button type="button" className={'btn btn-sm' + (projArmDelete === pr.id ? ' btn-danger' : '')} onClick={() => deleteProject(pr)}>{projArmDelete === pr.id ? 'Confirm?' : 'Delete'}</button>
-                      </span></>
-                    )}
-                  </div>
-                ))}
-              </div>
-              <label htmlFor="proj-code">Import from share code</label>
-              <textarea id="proj-code" className="txt-in mono proj-code-in" rows={3} placeholder="Paste an S1.… share code here" value={shareCodeText} onChange={(e) => setShareCodeText(e.target.value)} spellCheck={false} />
-              <div className="nf-foot" style={{ padding: '2px 0 8px' }}>
-                <button type="button" className="btn btn-sm" onClick={() => copyShareCodeCurrent()}>Copy current share code</button>
-                <button type="button" className="btn btn-sm btn-primary" onClick={() => importShareCode()}>Load code</button>
-              </div>
-            </div>
-          </div>
-        </div>
+    <ProjectsModal
+      onClose={() => setProjectsOpen(false)}
+      projName={projName} setProjName={setProjName}
+      projects={projects} projRename={projRename} setProjRename={setProjRename}
+      projRenameText={projRenameText} setProjRenameText={setProjRenameText}
+      projArmDelete={projArmDelete}
+      shareCodeText={shareCodeText} setShareCodeText={setShareCodeText}
+      saveNamedProject={saveNamedProject} renameProject={renameProject}
+      openProject={openProject} duplicateProject={duplicateProject}
+      exportProject={exportProject} copyProjectCode={copyProjectCode}
+      deleteProject={deleteProject}
+      copyShareCodeCurrent={copyShareCodeCurrent} importShareCode={importShareCode}
+    />
   ) : null;
 
 
@@ -4503,138 +4199,62 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         )}
       </div>
       {newFileOpen && (
-        <div className="lib-view-overlay" onClick={() => setNewFileOpen(false)}>
-          <div className="nf-card" role="dialog" aria-modal="true" aria-label="New project file" onClick={(e) => e.stopPropagation()}>
-            <div className="lib-view-head">
-              <div><div className="lib-view-title">New project file</div><div className="lib-view-sub">Added to this sketch project — reference it from main.ino with <span className="mono">#include "{newFileName.trim().replace(/[^A-Za-z0-9_.-]/g, '') || 'pins.h'}"</span></div></div>
-              <button type="button" className="btn btn-sm" onClick={() => setNewFileOpen(false)}>Close</button>
-            </div>
-            <div className="nf-body">
-              <label htmlFor="nf-name">File name</label>
-              <input id="nf-name" className="txt-in mono nf-input" type="text" value={newFileName} autoFocus spellCheck={false}
-                onChange={(e) => { setNewFileName(e.target.value); if (newFileErr) setNewFileErr(''); }}
-                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); createProjectFile(); } else if (e.key === 'Escape') { e.stopPropagation(); setNewFileOpen(false); } }} />
-              <div className="nf-chips" role="group" aria-label="File type">
-                {[['.h', 'Header'], ['.cpp', 'Source'], ['.ino', 'Sketch'], ['.txt', 'Text']].map(([ext, lbl]) => (
-                  <button type="button" key={ext} className="nf-chip mono" title={lbl + ' file'} onClick={() => {
-                    const base = newFileName.trim().replace(/\.[A-Za-z0-9]+$/, '') || 'pins';
-                    setNewFileName(base + ext); setNewFileErr('');
-                  }}>{ext}</button>
-                ))}
-              </div>
-              {newFileErr && <div className="nf-err" role="alert">{newFileErr}</div>}
-              <p className="small muted" style={{ margin: '2px 0 0' }}>Headers (.h) start with <span className="mono">#pragma once</span>. Existing file names open that file instead of duplicating it.</p>
-            </div>
-            <div className="nf-foot">
-              <button type="button" className="btn btn-sm" onClick={() => setNewFileOpen(false)}>Cancel</button>
-              <button type="button" className="btn btn-sm btn-primary" onClick={createProjectFile}>Create file</button>
-            </div>
-          </div>
-        </div>
+        <NewFileModal
+          newFileName={newFileName} setNewFileName={setNewFileName}
+          newFileErr={newFileErr} setNewFileErr={setNewFileErr}
+          onCreate={createProjectFile} onClose={() => setNewFileOpen(false)}
+        />
       )}
       {libView && (
-        <div className="lib-view-overlay" onClick={() => setLibView(null)}>
-          <div className="lib-view-card lib-view-card-vs" role="dialog" aria-modal="true" aria-label={libView.name + ' library source'} onClick={(e) => e.stopPropagation()}>
-            <div className="lib-view-head">
-              <div><div className="lib-view-title mono">{libView.header}</div><div className="lib-view-sub mono">{libView.name} · {libView.kind === 'global' ? 'core global' : 'library'} · in-app simulator source</div></div>
-              <button className="btn btn-sm" onClick={() => setLibView(null)}>Close</button>
-            </div>
-            <div className="lib-view-vs">
-              <div className="lib-tree" role="tree" aria-label="Library files">
-                <div className="lib-tree-title mono">LIBRARIES</div>
-                <input type="text" className="txt-in mono lib-tree-filter" placeholder="Filter libraries…" aria-label="Filter libraries" value={libQuery} onChange={(e) => setLibQuery(e.target.value)} />
-                {(SK.LIBRARY_NAMES || []).filter((n) => !libQuery.trim() || n.toLowerCase().indexOf(libQuery.trim().toLowerCase()) !== -1).map((n) => {
-                  const info = SK.librarySource ? SK.librarySource(n) : null;
-                  const hdr = info ? info.header : (n + '.h');
-                  return (
-                    <button type="button" key={n} role="treeitem" aria-selected={libView.name === n} className={'lib-tree-item mono' + (libView.name === n ? ' on' : '')} title={hdr}
-                      onClick={() => { const nx = SK.librarySource && SK.librarySource(n); if (nx) setLibView(nx); }}>
-                      <span aria-hidden="true">▸</span> {hdr}
-                    </button>
-                  );
-                })}
-                <div className="lib-tree-title mono" style={{ marginTop: 8 }}>PROJECT</div>
-                {Object.keys(projectFiles()).sort().map((fn) => (
-                  <button type="button" key={fn} className="lib-tree-item mono" title={'Open ' + fn + ' in the editor'}
-                    onClick={() => { switchActiveFile(fn); setLibView(null); }}>
-                    <span aria-hidden="true">▸</span> {fn}{fn === (S.current.mainFile || 'main.ino') ? ' (main)' : ''}
-                  </button>
-                ))}
-              </div>
-              <div className="lib-view-main">
-                {libView.desc && <p className="lib-view-desc">{libView.desc}</p>}
-                {libView.methods.length > 0 && <div className="lib-view-methods mono">{libView.methods.map((mth) => <span key={mth} className="lib-view-method">{mth}</span>)}</div>}
-                <div className="lib-view-sourcewrap">
-                  <div className="lib-nums mono" aria-hidden="true">{Array.from({ length: Math.min(6000, libView.source.split('\n').length) }, (_, i) => <div key={i}>{i + 1}</div>)}</div>
-                  <pre className="lib-view-source mono"><code dangerouslySetInnerHTML={{ __html: codeHTML(libView.source) + '\n' }} /></pre>
-                </div>
-                <div className="lib-view-foot">
-                  <span>This is the exact implementation executing your sketch calls in Circuit Studio.</span>
-                  <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                    <button type="button" className="btn btn-sm" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(libView.source).then(() => onToast('Library source copied.'), () => onToast('Copy failed.')); }}>Copy source</button>
-                    <button type="button" className="btn btn-sm btn-primary" title={'Insert #include <' + libView.header + '> at the top of the active file'} onClick={() => {
-                      const files = projectFiles();
-                      const act = S.current.activeFile || 'main.ino';
-                      const inc = '#include <' + libView.header + '>\n';
-                      if ((files[act] || '').indexOf('<' + libView.header + '>') === -1) files[act] = inc + (files[act] || '');
-                      S.current.files = files; S.current.code = files[act];
-                      setCode(files[act]); resetCodeHist(); markDirty(); setLibView(null);
-                      onToast('Inserted #include <' + libView.header + '> into ' + act + '.');
-                    }}>Insert #include</button>
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        <LibraryViewModal
+          libView={libView} setLibView={setLibView}
+          libQuery={libQuery} setLibQuery={setLibQuery}
+          SK={SK} projectFiles={projectFiles} mainFile={S.current.mainFile}
+          switchActiveFile={switchActiveFile} onToast={onToast}
+          onInsertInclude={(header) => {
+            const files = projectFiles();
+            const act = S.current.activeFile || 'main.ino';
+            const inc = '#include <' + header + '>\n';
+            if ((files[act] || '').indexOf('<' + header + '>') === -1) files[act] = inc + (files[act] || '');
+            S.current.files = files; S.current.code = files[act];
+            setCode(files[act]); resetCodeHist(); markDirty(); setLibView(null);
+            onToast('Inserted #include <' + header + '> into ' + act + '.');
+          }}
+        />
       )}
     </div>
   );
 
   const serialBody = (
-    <div className="right-pane right-pane-serial">
-      <div className="code-toolbar">
-        <label className="small muted" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-          <input type="checkbox" checked={st.autoscroll !== false} onChange={(e) => { S.current.autoscroll = e.target.checked; setBump((b) => b + 1); }} /> Autoscroll
-        </label>
-        <span className="small muted mono" style={{ marginLeft: 'auto' }} title="Line rate is set by Serial.begin(baud) in your sketch">Serial monitor</span>
-        <button className="btn btn-sm" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(S.current.serial.join('\n')).then(() => onToast('Serial log copied.')); }}>Copy</button>
-        <button className="btn btn-sm" onClick={() => { S.current.serial = []; S.current._serDirty = false; if (serialRef.current) serialRef.current.textContent = '- cleared -'; }}>Clear</button>
-      </div>
-      <pre className="serial-view serial-pane-box" ref={serialRef} role="log" aria-live="polite" aria-label="Serial monitor" tabIndex={0} onScroll={(e) => { const el = e.currentTarget; serialStickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48; }}>— waiting for output —</pre>
-      <form className="serial-send-row" onSubmit={(e) => {
+    <SerialPane
+      autoscroll={st.autoscroll}
+      onToggleAutoscroll={(checked) => { S.current.autoscroll = checked; setBump((b) => b + 1); }}
+      serialRef={serialRef}
+      serialStickRef={serialStickRef}
+      serialInputRef={serialInputRef}
+      serialDraft={serialDraft}
+      setSerialDraft={setSerialDraft}
+      onCopy={() => { if (navigator.clipboard) navigator.clipboard.writeText(S.current.serial.join('\n')).then(() => onToast('Serial log copied.')); }}
+      onClear={() => { S.current.serial = []; S.current._serDirty = false; if (serialRef.current) serialRef.current.textContent = '- cleared -'; }}
+      onSend={(e) => {
         e.preventDefault();
         const msg = serialDraft; /* no trim: leading/trailing spaces and blank lines are data */
         logSerial('> ' + msg);
         S.current._serialIn = (S.current._serialIn || '') + msg + '\n'; // queued for Serial.read/available in sketches
         setSerialDraft('');
         if (serialInputRef.current) serialInputRef.current.focus();
-      }}>
-        <input className="txt-in mono" type="text" placeholder="Send line to Serial.read()…" aria-label="Serial transmit input" ref={serialInputRef} value={serialDraft} onChange={(e) => setSerialDraft(e.target.value)} />
-        <button type="submit" className="btn btn-sm btn-primary"><Icon name="send" size={12} /> Send</button>
-      </form>
-    </div>
+      }}
+    />
   );
 
   const plotBody = (
-    <div className="right-pane">
-      <div className="mac-insp-card">
-        <div className="insp-title-row">
-          <h3>Oscilloscope · A0</h3>
-          <div style={{ display: 'flex', gap: 5 }}>
-            <button type="button" className={'btn btn-sm' + (plotPaused ? ' btn-active-soft' : '')} onClick={() => { plotPausedRef.current = !plotPaused; setPlotPaused((p) => !p); }}>
-              {plotPaused ? 'Resume' : 'Hold'}
-            </button>
-            <button type="button" className="btn btn-sm" onClick={() => { S.current.plot = []; if (plotRef.current) drawPlot(plotRef.current); }}>Clear</button>
-          </div>
-        </div>
-        <div className="scope-stats mono" ref={plotStatsRef}>
-          <span>NOW <b>—</b></span><span>MIN <b>—</b></span><span>MAX <b>—</b></span><span>AVG <b>—</b></span>
-        </div>
-        <canvas ref={plotRef} width="640" height="260" className="plot-canvas" role="img" aria-label="Analog input oscilloscope" />
-        <p className="small muted" style={{ marginTop: 8 }}>Samples analog pin A0 on the first controller every simulation tick (0–5 V full scale).</p>
-      </div>
-    </div>
+    <PlotPane
+      plotPaused={plotPaused}
+      onTogglePause={() => { plotPausedRef.current = !plotPaused; setPlotPaused((p) => !p); }}
+      onClear={() => { S.current.plot = []; if (plotRef.current) drawPlot(plotRef.current); }}
+      plotStatsRef={plotStatsRef}
+      plotRef={plotRef}
+    />
   );
 
   return (

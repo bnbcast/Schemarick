@@ -33,14 +33,14 @@ Requires Node 18+. No backend, no accounts — static hosting (HTTPS) is enough.
 
 | File | Role |
 |---|---|
-| `logic.js` | Pure UMD core: calculators, resistor color bands, nodal solver. Imported by app + Node tests. |
-| `data.js` | Pure UMD core: 42 core articles, permutation generator (10,128 entries), 8 studio presets, 12 projects. |
-| `src/App.jsx` | React shell: hash router, Home, virtualized Explore (10k rows @60fps), Wikipedia Article, Tools, Projects, About, ⌘K palette. |
-| `src/Studio.jsx` | Circuit engine: nets (union-find), two-pass tick, SVG canvas, inspector, serial/plotter/code docks. |
-| `styles.css` | macOS design tokens, vibrancy/glass, light+dark, coarse-pointer targets, reduced-motion. |
-| `test-smoke.js` | `node test-smoke.js` — asserts ≥10,000 unique slugs, https datasheets, golden values, preset pin resolution. |
-| `scripts/` | `generate-sitemap-core.mjs` (sitemap), `gen-icons.mjs` (pure-Node PNG icons). |
-| `legacy-app.js` | Pre-framework vanilla reference implementation (kept for history; not built). |
+| `src/core/` | Pure UMD core: `logic.js` (calculators, color bands, nodal solver), `data.js` (catalog, presets, projects), `learn.js` (curriculum & quiz engine). |
+| `src/App.jsx` + `src/app/` | React shell, router, Home, virtualized Explore, Article, Projects, ⌘K palette, Commons photo client. |
+| `src/Studio.jsx` + `src/studio/` | Circuit engine, SVG canvas, inspector, modals, serial/plotter/code docks, shared helpers & constants. |
+| `src/styles/styles.css` | macOS design tokens, vibrancy/glass, light+dark, coarse-pointer targets, reduced-motion. |
+| `tests/` | `node tests/smoke.js` (`npm test`) — focused suites for catalog, logic, sketch, studio-sim, and learn. |
+| `scripts/` | Build, sitemap, icons, bundle gate, datasheet verification, and agent-roster scripts. |
+| `docs/` | Planning roadmap (`PLAN.md`) and agent roster (`agents.json`). |
+| `legacy/` | Pre-framework vanilla reference implementation (`legacy-app.js`, `legacy-index.html`; not built). |
 
 ## Offline / PWA
 

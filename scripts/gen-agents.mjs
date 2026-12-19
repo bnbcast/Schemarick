@@ -38,7 +38,7 @@ while (agents.length < 100) {
   agents.push({ agent: 'schemarick-' + String(n).padStart(3, '0'), domain: 'Infinite perfection review loop', role: 'Reviewer', cluster: 'AI/AO', wave: 5, status: 'in-progress', prompt: 'Re-audit shipped site, file P0/P1, repeat until zero P0/P1.' });
 }
 const out = agents.slice(0, 100);
-writeFileSync('agents.json', JSON.stringify({
+writeFileSync('docs/agents.json', JSON.stringify({
   project: 'Schemarick Schemarick — Wikipedia x Wokwi/Tinkercad electronics encyclopedia & simulator',
   total_agents: 100,
   note: '100-role swarm executed as parallel subagent clusters (41 clusters across 5 waves). Each cluster covers its domain roles; waves repeat until perfection audits pass.',

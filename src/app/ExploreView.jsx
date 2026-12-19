@@ -1,0 +1,298 @@
+/* Explore/catalog browser view with virtualized rows and facets. */
+import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { Icon, catMeta } from '../icons.jsx';
+import { CATALOG, CATALOG_CORE_SORTED, getCatalogAz, bySlug, COUNTS, fullSpecs, norm } from '../catalog.js';
+import { BASE_NOSLASH } from './routing.js';
+import { svgArt } from './tiles.jsx';
+import { hlNodes, FACET_LABELS } from './format.jsx';
+
+const EXPLORE_GUIDES = [
+  { id: 'boards', label: 'Starter Boards', desc: 'Uno, ESP32, Pico, Nano', cat: 'Microcontrollers', sub: '', proto: '', core: true },
+  { id: 'i2c', label: 'I2C Sensors', desc: 'BME280, MPU6050, OLED', cat: 'Sensors', sub: '', proto: 'i2c', core: false },
+  { id: 'passives', label: 'Resistors & Caps', desc: 'E24, E96, Ceramic, Electrolytic', cat: 'Passive Components', sub: 'Resistors & fuses', proto: '', core: false },
+  { id: 'motion', label: 'Motors & Servos', desc: 'SG90, Steppers, Drivers', cat: 'Actuators & Displays', sub: 'Motors & motion', proto: '', core: false },
+  { id: 'power', label: 'Power & Regs', desc: 'LM7805, TP4056, 18650', cat: 'Power & Modules', sub: '', proto: '', core: true },
+  { id: 'phones', label: 'Phones & Computers', desc: 'iPhone, Galaxy, PCs, Laptops', cat: 'Phones & Computers', sub: '', proto: '', core: true }
+];
+
+const ROW_H = 58, OVERSCAN = 6;
+export default function Explore({ initialCat }) {
+  const [q, setQ] = useState('');
+  const [cat, setCat] = useState(initialCat || '');
+  const [sub, setSub] = useState('');
+  const [facet, setFacet] = useState('');
+  const [proto, setProto] = useState('');
+  const [sort, setSort] = useState('core');
+  const [coreOnly, setCoreOnly] = useState(false);
+  const [st, setSt] = useState(0);
+  const [previewSlug, setPreviewSlug] = useState('');
+  const vpRef = useRef(null);
+  const scrollRaf = useRef(0);
+
+  const subCounts = useMemo(() => {
+    const m = {};
+    for (let i = 0; i < CATALOG.length; i++) {
+      const c = CATALOG[i];
+      if (!cat || c.cat === cat) m[c._sub] = (m[c._sub] || 0) + 1;
+    }
+    return Object.entries(m).sort((a, b) => b[1] - a[1]);
+  }, [cat]);
+
+  const facetCounts = useMemo(() => {
+    if (sub !== 'Capacitors' && sub !== 'Resistors & fuses') return [];
+    const m = {};
+    for (let i = 0; i < CATALOG.length; i++) {
+      const c = CATALOG[i];
+      if ((!cat || c.cat === cat) && c._sub === sub && c._facet) m[c._facet] = (m[c._facet] || 0) + 1;
+    }
+    return Object.entries(m).sort((a, b) => b[1] - a[1]);
+  }, [cat, sub]);
+
+  const dq = useDeferredValue(q);
+  const list = useMemo(() => {
+    const base = sort === 'core' ? CATALOG_CORE_SORTED : sort === 'az' ? getCatalogAz() : CATALOG;
+    const nq = norm(dq).trim();
+    const toks = nq ? nq.split(/\s+/) : null;
+    if (!toks && !cat && !sub && !facet && !proto && !coreOnly) return base;
+    let out = base;
+    if (toks) { ensureHay(); out = out.filter((c) => toks.every((t) => c._hay.indexOf(t) !== -1)); }
+    if (cat) out = out.filter((c) => c.cat === cat);
+    if (sub) out = out.filter((c) => c._sub === sub);
+    if (facet) out = out.filter((c) => c._facet === facet);
+    if (proto) out = out.filter((c) => c._proto.indexOf(proto) !== -1);
+    if (coreOnly) out = out.filter((c) => c.core);
+    return out;
+  }, [dq, cat, sub, facet, proto, coreOnly, sort]);
+
+  useEffect(() => {
+    if (vpRef.current) vpRef.current.scrollTop = 0;
+    setSt(0);
+  }, [dq, cat, sub, facet, proto, coreOnly, sort]);
+
+  const activePreview = useMemo(() => {
+    if (previewSlug) {
+      const found = bySlug.get(previewSlug);
+      if (found) return found;
+    }
+    return list[0] || CATALOG[0];
+  }, [previewSlug, list]);
+
+  const previewSvg = useMemo(
+    () => (activePreview ? svgArt(activePreview, { width: 300, height: 170, pad: 10 }) : ''),
+    [activePreview]
+  );
+  const previewSpecs = useMemo(() => (activePreview ? fullSpecs(activePreview).slice(0, 5) : []), [activePreview]);
+
+  const clearAll = () => { setQ(''); setCat(''); setSub(''); setFacet(''); setProto(''); setCoreOnly(false); setSort('core'); };
+  const hasFilters = Boolean(q || cat || sub || facet || proto || coreOnly);
+  const applyGuide = (g) => {
+    setQ('');
+    setCat(g.cat);
+    setSub(g.sub);
+    setFacet('');
+    setProto(g.proto);
+    setCoreOnly(g.core);
+    setSort('core');
+  };
+
+  const onVpScroll = (e) => {
+    const top = e.currentTarget.scrollTop;
+    if (scrollRaf.current) return;
+    scrollRaf.current = requestAnimationFrame(() => {
+      scrollRaf.current = 0;
+      setSt(top);
+    });
+  };
+
+  const start = Math.max(0, Math.floor(st / ROW_H) - OVERSCAN);
+  const count = Math.ceil(580 / ROW_H) + OVERSCAN * 2;
+  const end = Math.min(list.length, start + count);
+  const previewPreset = activePreview && (PRESET_BY_SLUG[activePreview.slug] || (activePreview.familySlug && PRESET_BY_SLUG[activePreview.familySlug]));
+  const previewStudioHref = activePreview
+    ? (previewPreset ? BASE_NOSLASH + '/studio?preset=' + previewPreset : BASE_NOSLASH + '/studio?add=' + activePreview.slug)
+    : BASE_NOSLASH + '/studio';
+
+  return (
+    <div className="view exp-view">
+      <header className="exp-header">
+        <div>
+          <h1>Component Catalog</h1>
+          <p className="exp-sub">Browse {CATALOG.length.toLocaleString()} real-world parts by family, bus interface, or electrical value.</p>
+        </div>
+        <div className="exp-count-badge">
+          <b>{list.length.toLocaleString()}</b>
+          <span>matching</span>
+        </div>
+      </header>
+
+      {/* macOS Guided Category Strip */}
+      <nav className="exp-cat-bar" aria-label="Hardware families">
+        <button type="button" className={'exp-cat-btn' + (!cat ? ' on' : '')} onClick={() => { setCat(''); setSub(''); setFacet(''); }}>
+          <span>All Parts</span>
+          <span className="exp-cat-cnt">{CATALOG.length.toLocaleString()}</span>
+        </button>
+        {D.CATEGORIES.map((cName) => {
+          const cm = catMeta(cName);
+          return (
+            <button key={cName} type="button" className={'exp-cat-btn' + (cat === cName ? ' on' : '')}
+              onClick={() => { setCat(cat === cName ? '' : cName); setSub(''); setFacet(''); }}>
+              <span style={{ color: cm.color, display: 'inline-flex' }} aria-hidden="true"><Icon name={cm.icon} size={15} /></span>
+              <span>{cName.replace(' Components', '').replace(' & Displays', '')}</span>
+              <span className="exp-cat-cnt">{(COUNTS[cName] || 0).toLocaleString()}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Quick-Start Guided Collections when browsing without active query */}
+      {!q && !sub && (
+        <div className="exp-guides" aria-label="Guided starting points">
+          {EXPLORE_GUIDES.map((g) => {
+            const isOn = cat === g.cat && sub === g.sub && proto === g.proto && coreOnly === g.core;
+            return (
+              <button key={g.id} type="button" className={'exp-guide-card' + (isOn ? ' on' : '')} onClick={() => isOn ? clearAll() : applyGuide(g)}>
+                <strong>{g.label}</strong>
+                <span>{g.desc}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Unified macOS Search + Protocol + Sort Toolbar */}
+      <div className="exp-toolbar">
+        <label className="search-field exp-search">
+          <Icon name="search" size={14} />
+          <input type="search" placeholder="Filter by part name, value, or alias… (e.g. 4.7 kohm, BME280, servo)" value={q} aria-label="Search components" onChange={(e) => setQ(e.target.value)} />
+          {q && <button type="button" className="exp-clear-x" aria-label="Clear search" onClick={() => setQ('')}><Icon name="x" size={12} /></button>}
+        </label>
+
+        <div className="exp-proto-seg" role="group" aria-label="Filter by interface">
+          {[['', 'Any Bus'], ['i2c', 'I2C'], ['spi', 'SPI'], ['uart', 'UART'], ['pwm', 'PWM'], ['analog-in', 'Analog']].map(([v, lbl]) => (
+            <button key={v} type="button" className={proto === v ? 'on' : ''} onClick={() => setProto(proto === v ? '' : v)}>{lbl}</button>
+          ))}
+        </div>
+
+        <select aria-label="Sort order" value={sort} onChange={(e) => setSort(e.target.value)}>
+          <option value="core">Deep guides first</option>
+          <option value="relevance">Relevance</option>
+          <option value="az">Name A–Z</option>
+        </select>
+
+        <button type="button" className={'exp-toggle-btn' + (coreOnly ? ' on' : '')} aria-pressed={coreOnly} onClick={() => setCoreOnly((v) => !v)}>
+          <Icon name="star" size={13} /> Deep guides ({D.CORE.length})
+        </button>
+
+        {hasFilters && (
+          <button type="button" className="btn btn-sm" onClick={clearAll}>Reset</button>
+        )}
+      </div>
+
+      {/* Subcategory & Facet Refined Strip */}
+      <div className="exp-sub-strip" role="group" aria-label="Subcategories">
+        {subCounts.slice(0, 12).map(([s, n]) => (
+          <button key={s} type="button" className={'exp-sub-btn' + (sub === s ? ' on' : '')} aria-pressed={sub === s}
+            onClick={() => { setSub(sub === s ? '' : s); setFacet(''); }}>
+            {s} <span>{n.toLocaleString()}</span>
+          </button>
+        ))}
+      </div>
+
+      {facetCounts.length > 0 && (
+        <div className="exp-sub-strip exp-facet-strip" role="group" aria-label={sub + ' type'}>
+          <span className="exp-strip-lbl">Type:</span>
+          {facetCounts.map(([key, n]) => (
+            <button key={key} type="button" className={'exp-sub-btn' + (facet === key ? ' on' : '')} aria-pressed={facet === key}
+              onClick={() => setFacet(facet === key ? '' : key)}>
+              {FACET_LABELS[key] || key} <span>{n.toLocaleString()}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Finder-style Master-Detail Split View */}
+      <div className="exp-split">
+        <div className="vp-wrap exp-list-pane">
+          <div className="vp-head">
+            <span>{list.length ? `Showing ${start + 1}–${end} of ${list.length.toLocaleString()}` : '0 results'}</span>
+            <span className="exp-hint-desktop">Hover or select to Quick Look · click to open</span>
+          </div>
+          <div className="vp" ref={vpRef} tabIndex={0} role="listbox" aria-label="Components — showing windowed results" aria-rowcount={list.length}
+            onScroll={onVpScroll}
+            onKeyDown={(e) => {
+              const el = vpRef.current; if (!el) return;
+              if (e.key === 'ArrowDown') { el.scrollTop += ROW_H * 3; e.preventDefault(); }
+              if (e.key === 'ArrowUp') { el.scrollTop -= ROW_H * 3; e.preventDefault(); }
+              if (e.key === 'PageDown') { el.scrollTop += el.clientHeight; e.preventDefault(); }
+              if (e.key === 'PageUp') { el.scrollTop -= el.clientHeight; e.preventDefault(); }
+            }}>
+            <div className="vp-spacer" style={{ height: list.length * ROW_H }}>
+              <div className="vp-window" style={{ transform: `translateY(${start * ROW_H}px)` }}>
+                {list.slice(start, end).map((c, i) => {
+                  const cm = catMeta(c.cat);
+                  const isPrev = activePreview && activePreview.slug === c.slug;
+                  return (
+                    <button key={c.slug} type="button" className={'vrow' + (isPrev ? ' vrow-active' : '')} role="option"
+                      aria-rowindex={start + i + 1} aria-selected={isPrev}
+                      onMouseEnter={() => setPreviewSlug(c.slug)}
+                      onFocus={() => setPreviewSlug(c.slug)}
+                      onClick={() => go('#/c/' + c.slug)}>
+                      <span className="vrow-ic" style={{ color: cm.color }}><Icon name={cm.icon} size={14} /></span>
+                      <span className="vrow-main">
+                        <span className="nm">{hlNodes(c.name, dq)}</span>
+                        {c._specLine && <span className="vrow-sub">{c._specLine}</span>}
+                      </span>
+                      <span className="meta">{c._sub}{c.core && <Icon name="star" size={11} style={{ color: 'var(--accent-bright)', marginLeft: 4 }} />}</span>
+                      <span className="vrow-chev" aria-hidden="true"><Icon name="chevronRight" size={13} /></span>
+                    </button>
+                  );
+                })}
+                {!list.length && (
+                  <div className="exp-empty">
+                    <div className="exp-empty-ic" aria-hidden="true"><Icon name="search" size={28} /></div>
+                    <h3>No components match those filters</h3>
+                    <p className="muted">Try broadening your search or clearing the active bus filter.</p>
+                    <button type="button" className="btn btn-sm btn-primary" onClick={clearAll}>Reset all filters</button>
+                    <div className="exp-empty-sugs">
+                      {['dht22', 'sg90 servo', 'esp32', 'resistor 4.7k', 'oled'].map((sug) => (
+                        <button key={sug} type="button" className="exp-sub-btn" onClick={() => { clearAll(); setQ(sug); }}>{sug}</button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Sticky macOS Quick Look Preview Inspector */}
+        {activePreview && (
+          <aside className="glass exp-preview" aria-label="Component Quick Look">
+            <div className="exp-prev-stage" dangerouslySetInnerHTML={{ __html: previewSvg }} />
+            <div className="exp-prev-body">
+              <div className="exp-prev-meta">
+                <span>{activePreview.cat}</span>
+                <span aria-hidden="true">·</span>
+                <span>{(activePreview.pins || []).length} pins</span>
+                {activePreview.core && <><span aria-hidden="true">·</span><span style={{ color: 'var(--accent-bright)', display: 'inline-flex', alignItems: 'center', gap: 3 }}><Icon name="star" size={11} /> Deep Guide</span></>}
+              </div>
+              <h3>{activePreview.name}</h3>
+              <p className="exp-prev-desc">{activePreview.summary}</p>
+              {previewSpecs.length > 0 && (
+                <dl className="ib-list exp-prev-specs">
+                  {previewSpecs.map(([k, v], idx) => (
+                    <div className="ib-row" key={idx}><dt>{k}</dt><dd>{v}</dd></div>
+                  ))}
+                </dl>
+              )}
+              <div className="exp-prev-actions">
+                <a className="btn btn-primary" href={BASE_NOSLASH + '/c/' + activePreview.slug}>Open Pinout &amp; Specs</a>
+                <a className="btn" href={previewStudioHref} onPointerEnter={loadStudio}><Icon name="play" size={12} /> {previewPreset ? 'Run in Studio' : 'Add to Studio'}</a>
+              </div>
+            </div>
+          </aside>
+        )}
+      </div>
+    </div>
+  );
+}

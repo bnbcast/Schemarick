@@ -1,0 +1,444 @@
+/* Component article/encyclopedia detail view. */
+import React, { useEffect, useMemo, useState } from 'react';
+import PinoutPoster from '../PinoutPoster.jsx';
+import { Icon, catMeta } from '../icons.jsx';
+import { CATALOG, bySlug, fullSpecs } from '../catalog.js';
+import { PIN_COLORS, pinFillOf } from '../shared.js';
+import { BASE_NOSLASH } from './routing.js';
+import { useCommonsImage, prewarmImg, smallThumb } from './commons.js';
+import { svgArt, Tile } from './tiles.jsx';
+import { mdNodes } from './format.jsx';
+import MiniSim from './MiniSim.jsx';
+import DatasheetCard, { allDatasheetUrl, octopartUrl, pdfSearchUrl } from './DatasheetCard.jsx';
+
+const L = window.SchemarickLogic;
+const D = window.SCHEMARICK_DATA;
+
+const HATNOTES = {
+  'arduino-uno': 'Not to be confused with the Uno R4 WiFi or R4 Minima (Renesas RA4M1, USB-C) or the larger Mega 2560.',
+  'arduino-uno-r4-wifi': 'This is the Uno R4 WiFi (RA4M1 + ESP32-S3, USB-C, 12×8 LED matrix) — not the ATmega328P Uno R3 (USB-B), nor the R4 Minima (same RA4M1/USB-C, no WiFi or matrix).',
+  'arduino-uno-r4-minima': 'This is the Uno R4 Minima (RA4M1, USB-C, SWD header) — not the R4 WiFi (adds ESP32-S3, LED matrix, Qwiic) or the Uno R3 (ATmega328P, USB-B).',
+  'arduino-mega-2560': 'This is the Mega 2560 (ATmega2560, 54 digital + 16 analog) — not the Uno R3/R4 (14 + 6). Its I2C pins are D20/D21, not A4/A5.',
+  'pi-pico-w': 'This is the wireless Pico W (CYW43439) — same external pinout as the Pico, but the onboard LED is WL_GPIO0, not GP25.',
+  'pi-pico-2': 'Not the original Pico (RP2040) — Pico 2 uses the RP2350 (Cortex-M33) with the same header layout.',
+  'dht22': 'Not to be confused with the lower-range DHT11.',
+  'bme280': 'Not to be confused with the BMP280, which has no humidity channel.',
+  'esp32-devkit': 'Not to be confused with the single-core ESP8266.',
+  'pi-pico': 'Not to be confused with Raspberry Pi single-board computers, or the wireless Pico W.',
+  'hc-sr04': 'Not to be confused with infrared distance sensors, which emit light instead of sound.',
+  'ne555': 'Not to be confused with the CMOS 7555 and related low-power equivalents.',
+  'oled-ssd1306': 'Not to be confused with displays using the similar SH1106 controller.',
+  'pir-hc-sr501': 'Not to be confused with active infrared sensors, which emit radiation.',
+  'relay-1ch': 'For the semiconductor equivalent, see solid-state relays.',
+  'l298n-module': 'Not to be confused with the smaller L293D driver.',
+  'led-5mm': 'Not to be confused with an OLED display — an LED is one emitter, not a matrix.',
+  'potentiometer': 'When used as a two-terminal variable resistor, see rheostat.',
+  'sn74hc595': 'Not to be confused with the 74HC165, which performs the opposite input function.',
+  'mpu6050': 'Not to be confused with the 9-axis MPU9250, which adds a magnetometer.',
+  'ds3231': 'Not to be confused with the DS1307, which lacks a temperature-compensated crystal.',
+  'breadboard-830': 'Not to be confused with perfboard or stripboard, which require soldering.'
+};
+function wiringStepsFor(c) {
+  if (c.slug === 'dht22' || c.slug === 'dht11') return ['VCC → 5 V (or 3.3 V)', 'DATA → D2, with 10 kΩ pull-up to VCC (modules include it)', 'GND → GND', 'Sample at most every 2 s'];
+  if (c.slug === 'sg90-servo') return ['Signal (orange) → D9', 'VCC (red) → 5 V regulated supply', 'GND (brown) → GND', 'Send 50 Hz PWM: 1.0 ms = 0°, 1.5 ms = 90°, 2.0 ms = 180°'];
+  if (c.slug === 'hc-sr04') return ['VCC → 5 V', 'TRIG → D9 (pulse ≥10 µs)', 'ECHO → D10 (divide to 3.3 V for 3.3 V MCUs)', 'GND → GND — distance = echo_µs × 0.0343 / 2'];
+  if (c.slug === 'bme280') return ['VIN → 3.3 V (breakouts accept 5 V)', 'SCL → A5 (SCL)', 'SDA → A4 (SDA) — I2C 0x76', 'GND → GND; I2C pull-ups 4.7 kΩ on long runs'];
+  if (c.slug === 'oled-ssd1306') return ['GND → GND', 'VCC → 3.3 V or 5 V', 'SCL → A5', 'SDA → A4 (I2C 0x3C)'];
+  if (c.slug === 'ne555') return ['Pin 8 → +5 V, pin 1 → GND, pin 4 → +5 V (RESET tied high)', 'Pin 5 → 10 nF capacitor → GND', 'RA: +5 V → pin 7 · RB: pin 7 → pins 2+6', 'Timing C: pins 2+6 → GND · OUT (pin 3) → 220 Ω → LED → GND'];
+  if (c.cat === 'Microcontrollers') return ['Power via USB or regulated input rail', 'Share GND with every connected module', 'Match logic voltage (5 V boards are not 3.3 V tolerant)'];
+  return ['Connect power pins to the same-voltage rail first', 'Signal pins last — check pinout above', 'Share GND between all modules and the controller'];
+}
+const PRESET_BY_SLUG = {};
+D.PRESETS.forEach((p) => p.build.forEach((b) => { if (!PRESET_BY_SLUG[b.slug]) PRESET_BY_SLUG[b.slug] = p.id; }));
+
+export default function Article({ slug, onToast }) {
+  const c = bySlug.get(slug);
+  const [tipId, setTipId] = useState(null);
+  const [activeToc, setActiveToc] = useState('pinout');
+  const [ibMode, setIbMode] = useState('hardware');
+  const [ibPhotoErr, setIbPhotoErr] = useState(false);
+  const [ibPhotoLoaded, setIbPhotoLoaded] = useState(false);
+  const [pinQ, setPinQ] = useState('');
+  const [pinBus, setPinBus] = useState('All');
+
+  useEffect(() => { setIbPhotoErr(false); setIbPhotoLoaded(false); setTipId(null); setIbMode('hardware'); setPinQ(''); setPinBus('All'); }, [slug]);
+
+
+  if (!c) {
+    return (
+      <div className="view">
+        <h2>Component not found</h2>
+        <p className="muted">No component with slug “{slug}”.</p>
+        <a className="btn btn-primary" href={BASE_NOSLASH + '/explore'}>Browse catalog</a>
+      </div>
+    );
+  }
+
+  const fam = c.generated && c.familySlug ? bySlug.get(c.familySlug) : c;
+  const cm = catMeta(c.cat);
+  const lead = (fam && fam.lead) || c.summary;
+  const how = (fam && fam.how) || c.summary;
+  const wiring = (fam && fam.wiringNote) || '';
+  const boardHat = /^board-arduino-uno-r4-wifi/.test(c.slug) ? HATNOTES['arduino-uno-r4-wifi']
+    : /^board-arduino-uno-r4-minima/.test(c.slug) ? HATNOTES['arduino-uno-r4-minima']
+    : /^board-arduino-mega-2560/.test(c.slug) ? HATNOTES['arduino-mega-2560']
+    : /^board-pico-w/.test(c.slug) ? HATNOTES['pi-pico-w']
+    : /^board-pico-2(?!-w)/.test(c.slug) ? HATNOTES['pi-pico-2'] : '';
+  const hat = HATNOTES[c.slug] || boardHat || (fam && !String(c.slug).startsWith('board-') && HATNOTES[fam.slug]) || '';
+  const specs = (fam && fam !== c && c.generated) ? fam.specs.concat(c.specs || []) : (c.specs || []); // fam===c when familySlug null: concat would double own specs
+  const ds = c.datasheet || (fam && fam.datasheet) || {};
+  const dsStatus = L.datasheetStatus(ds);
+  const related = useMemo(() => D.CORE.filter((x) => x.cat === c.cat && x.slug !== c.slug).slice(0, 4), [c.cat, c.slug]);
+  const siblings = useMemo(() => {
+    const famSlug = c.familySlug || (c.core ? c.slug : '');
+    if (!famSlug) return [];
+    const out = [];
+    for (let i = 0; i < CATALOG.length && out.length < 9; i++) {
+      const x = CATALOG[i];
+      if ((x.familySlug === famSlug || x.slug === famSlug) && x.slug !== c.slug) out.push(x);
+    }
+    return out;
+  }, [c.slug, c.familySlug, c.core]);
+
+  const pins = c.pins || [];
+  const pinBuses = useMemo(() => {
+    const set = new Set();
+    pins.forEach((p) => (L.pinTagOf ? L.pinTagOf(p) : [p.type]).forEach((t) => set.add(t)));
+    return ['All', ...['Power', 'GND', 'I2C', 'SPI', 'UART', 'PWM', 'ADC', 'GPIO', 'Signal'].filter((b) => set.has(b))];
+  }, [pins]);
+
+  const filteredPins = useMemo(() => {
+    const nq = norm(pinQ).trim();
+    return pins.filter((p) => {
+      const tags = L.pinTagOf ? L.pinTagOf(p) : [p.type];
+      if (pinBus !== 'All' && !tags.includes(pinBus)) return false;
+      if (nq && !norm(p.id + ' ' + p.name + ' ' + p.desc + ' ' + tags.join(' ')).includes(nq)) return false;
+      return true;
+    });
+  }, [pins, pinQ, pinBus]);
+
+  const toc = [
+    ['pinout', 'Pinout', 'chip'],
+    ['simulation', 'Live Bench', 'activity'],
+    ['specifications', 'Specs', 'sliders'],
+    ['wiring', 'Wiring', 'studio'],
+    ['datasheet', 'Datasheet', 'file']
+  ];
+  const preset = PRESET_BY_SLUG[c.slug] || (fam && PRESET_BY_SLUG[fam.slug]);
+  const photoInfo = useCommonsImage(c.name, c.img || null);
+  /* Photo speed: warm the HTTP cache on idle so the Real Photo / Compare tabs open instantly.
+     NOTE: must stay BELOW the photoInfo declaration (deps array reads it during render). */
+  useEffect(() => {
+    const src = photoInfo && photoInfo.src; if (!src) return;
+    if (typeof requestIdleCallback === 'function') { const h = requestIdleCallback(() => prewarmImg(src), { timeout: 1200 }); return () => cancelIdleCallback(h); }
+    const t = setTimeout(() => prewarmImg(src), 600); return () => clearTimeout(t);
+  }, [photoInfo && photoInfo.src]);
+
+  useEffect(() => {
+    const main = document.getElementById('main'); if (!main) return;
+    const onScroll = () => {
+      let cur = 'pinout';
+      toc.forEach(([id]) => {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top - main.getBoundingClientRect().top <= 180) cur = id;
+      });
+      setActiveToc(cur);
+    };
+    main.addEventListener('scroll', onScroll, { passive: true });
+    return () => main.removeEventListener('scroll', onScroll);
+  }, [slug]);
+
+  const scrollTo = (id) => {
+    setActiveToc(id);
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+  };
+
+  const isBB = String(c.slug).startsWith('breadboard-');
+  const voltageTxt = c.voltage || (fam && fam.voltage) || (specs.find(([k]) => /volt|supply|vcc/i.test(k)) || [])[1] || '—';
+  const busList = [...new Set(pins.flatMap((p) => (L.pinTagOf ? L.pinTagOf(p) : [])).filter((t) => ['I2C', 'SPI', 'UART', 'PWM', 'ADC', 'DAC'].includes(t)))];
+  const busTxt = busList.length ? busList.slice(0, 3).join(' · ') : (c._sub || c.cat);
+  const studioHref = preset ? (BASE_NOSLASH + '/studio?preset=' + preset) : (BASE_NOSLASH + '/studio?add=' + c.slug);
+  const dsHref = (dsStatus === 'pdf' || dsStatus === 'blocked')
+    ? (ds.url || allDatasheetUrl(c.name))
+    : allDatasheetUrl(c.name);
+  const dsLabel = dsStatus === 'pdf' ? 'Datasheet PDF' : dsStatus === 'blocked' ? 'Open Datasheet' : 'Find Datasheet';
+
+  const copySummary = () => {
+    const text = `${c.name} (${c.cat})\n${lead.split('\n')[0]}\n` + specs.slice(0, 6).map(([k, v]) => `- ${k}: ${v}`).join('\n');
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => onToast && onToast('Copied part summary & specs'));
+  };
+  const copySpec = (k, v) => {
+    if (navigator.clipboard) navigator.clipboard.writeText(`${k}: ${v}`).then(() => onToast && onToast(`Copied ${k}`));
+  };
+
+  return (
+    <div className="view prod-view">
+      {/* Crisp macOS Breadcrumb */}
+      <nav className="crumb prod-crumb" aria-label="Breadcrumb">
+        <a href={BASE_NOSLASH + '/'}>Home</a>
+        <Icon name="chevronRight" size={12} />
+        <a href={BASE_NOSLASH + '/explore?cat=' + encodeURIComponent(c.cat)}>{c.cat}</a>
+        {c._sub && <><Icon name="chevronRight" size={12} /><span>{c._sub}</span></>}
+        <Icon name="chevronRight" size={12} />
+        <span className="crumb-cur">{c.name}</span>
+      </nav>
+
+      {/* Commanding Above-the-Fold Split Hardware Showcase Hero */}
+      <header className="prod-hero-v2 glass" id="art-h1" tabIndex={-1}>
+        <div className="prod-hero-left">
+          <div className="prod-meta">
+            <span className="prod-cat-ic" style={{ color: cm.color }}><Icon name={cm.icon} size={14} /></span>
+            <span>{c.cat}</span>
+            {c._sub && <><span aria-hidden="true">·</span><span>{c._sub}</span></>}
+            {c.core && <><span aria-hidden="true">·</span><span style={{ color: 'var(--accent-bright)' }}>Deep Reference</span></>}
+          </div>
+          <h1>{c.name}</h1>
+          {hat && <p className="hatnote">{hat}</p>}
+          <p className="prod-lead">{mdNodes(lead.split('\n')[0])}</p>
+
+          {/* 4-Cell Quick-Glance Telemetry Strip */}
+          <div className="prod-kpi-strip" role="list" aria-label="Key hardware metrics">
+            <div role="listitem"><span>Voltage</span><b className="mono">{voltageTxt}</b></div>
+            <div role="listitem"><span>Terminals</span><b className="mono">{pins.length} {pins.length === 1 ? 'pin' : 'pins'}</b></div>
+            <div role="listitem"><span>Interface</span><b>{busTxt}</b></div>
+            <div role="listitem"><span>Datasheet</span><b style={{ color: dsStatus === 'pdf' ? 'var(--green)' : 'var(--text-1)' }}>{dsStatus === 'pdf' ? 'Verified PDF' : dsStatus === 'blocked' ? 'Publisher' : 'Search'}</b></div>
+          </div>
+
+          <div className="prod-hero-actions">
+            <a className="btn btn-primary prod-cta" href={studioHref} onPointerEnter={loadStudio}><Icon name="play" size={13} /> {preset ? 'Run Pre-Wired Circuit' : 'Open in Circuit Studio'}</a>
+            <a className="btn prod-cta-sec" href={dsHref} target="_blank" rel="noopener noreferrer"><Icon name="file" size={14} /> {dsLabel} <Icon name="external" size={12} /></a>
+            <button type="button" className="btn btn-sm prod-copy-btn" onClick={copySummary} title="Copy part summary & key specs"><Icon name="copy" size={13} /> Copy Specs</button>
+          </div>
+        </div>
+
+        {/* High-Impact Interactive Hardware Stage */}
+        <div className="prod-hero-stage">
+          {photoInfo && photoInfo.src && !ibPhotoErr && (
+            <div className="ib-toggle prod-stage-seg" role="tablist" aria-label="Visual mode">
+              <button type="button" role="tab" aria-selected={ibMode === 'hardware'} className={ibMode === 'hardware' ? 'on' : ''} onClick={() => setIbMode('hardware')}>Hardware</button>
+              <button type="button" role="tab" aria-selected={ibMode === 'photo'} className={ibMode === 'photo' ? 'on' : ''} onClick={() => setIbMode('photo')} onMouseEnter={() => prewarmImg(photoInfo.src)} onFocus={() => prewarmImg(photoInfo.src)}>Real Photo</button>
+            </div>
+          )}
+          {photoInfo && photoInfo.src && !ibPhotoErr && ibMode === 'photo' ? (
+            <div className="prod-stage-visual prod-stage-photo">
+              <img src={photoInfo.src} srcSet={smallThumb(photoInfo.src) !== photoInfo.src ? `${smallThumb(photoInfo.src)} 320w, ${photoInfo.src} 640w` : undefined} sizes="(max-width:760px) 92vw, 520px" alt={c.name + ' — real photograph'} referrerPolicy="no-referrer" loading="lazy" decoding="async" className={ibPhotoLoaded ? 'loaded' : ''} onLoad={() => setIbPhotoLoaded(true)} onError={() => setIbPhotoErr(true)} />
+              {(photoInfo.page || c.imgCredit) && (
+                <div className="ib-credit">
+                  {photoInfo.page ? <>Photo: <a href={photoInfo.page} target="_blank" rel="noopener noreferrer">{photoInfo.title.replace(/^File:/, '')}</a>{photoInfo.license ? ` · ${photoInfo.license}` : ''}</> : c.imgCredit}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="prod-stage-visual" onClick={() => scrollTo('pinout')} title="Jump to interactive pinout diagram" role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') scrollTo('pinout'); }}>
+              <div className="prod-stage-art" dangerouslySetInnerHTML={{ __html: svgArt(c, { width: 400, height: 244, pad: 12 }) }} />
+              <span className="prod-stage-hint"><Icon name="zoomIn" size={12} /> Inspect Interactive Pinout</span>
+            </div>
+          )}
+        </div>
+      </header>
+
+      {c.generated && (
+        <div className="mac-notice">
+          <b>Catalog variant</b> — Permutation of the <a href={BASE_NOSLASH + '/c/' + fam.slug}>{fam.name}</a> family. Electrical model and datasheet are inherited; value, rating, and package are specific to this entry.
+        </div>
+      )}
+
+      {/* Sticky Frosted Section Jump Bar */}
+      <nav className="prod-nav" aria-label="Section navigation">
+        <div className="prod-seg" role="tablist">
+          {toc.map(([id, label, ic]) => (
+            <button key={id} type="button" role="tab" aria-selected={activeToc === id}
+              className={activeToc === id ? 'on' : ''} onClick={() => scrollTo(id)}>
+              <Icon name={ic} size={13} /> {label}
+            </button>
+          ))}
+        </div>
+        <a className="btn btn-sm btn-primary prod-nav-cta" href={studioHref} onPointerEnter={loadStudio}><Icon name="play" size={11} /> Studio</a>
+      </nav>
+
+      {/* Main Content Flow */}
+      <div className="prod-body-v2">
+        {how && how !== lead.split('\n')[0] && (
+          <section className="prod-overview-copy">
+            <p className="prod-prose">{mdNodes(how)}</p>
+          </section>
+        )}
+
+        {/* 1. Interactive Pinout & Searchable Pin Matrix */}
+        <section className="prod-section" id="pinout">
+          <div className="prod-sec-head">
+            <h2>Pinout &amp; Terminal Reference</h2>
+            <span className="prod-sec-sub">Hover or click any pad or table row to highlight its bus and voltage role</span>
+          </div>
+          <PinoutPoster c={c} fam={fam} tipId={tipId} setTipId={setTipId} photoInfo={photoInfo} baseNoslash={BASE_NOSLASH} logic={L} />
+
+          {!isBB && pins.length > 0 && (
+            <div className="mac-group pin-matrix-card">
+              <div className="pin-matrix-bar">
+                <label className="search-field pin-search">
+                  <Icon name="search" size={13} />
+                  <input type="search" placeholder={`Filter ${pins.length} pins (e.g. SDA, PWM, GND, A0)…`} value={pinQ} onChange={(e) => setPinQ(e.target.value)} aria-label="Filter pins" />
+                  {pinQ && <button type="button" className="exp-clear-x" onClick={() => setPinQ('')} aria-label="Clear pin filter"><Icon name="x" size={11} /></button>}
+                </label>
+                {pinBuses.length > 2 && (
+                  <div className="pin-bus-bar" role="group" aria-label="Filter pins by bus">
+                    {pinBuses.map((b) => (
+                      <button key={b} type="button" className={pinBus === b ? 'on' : ''} onClick={() => setPinBus(b)}>{b}</button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div className="pin-scroll">
+                <table className="pin-table" aria-label="Pin list">
+                  <thead>
+                    <tr><th>Pin</th><th>Name</th><th>Signal</th><th>Function &amp; Bus</th></tr>
+                  </thead>
+                  <tbody>
+                    {filteredPins.map((p) => {
+                      const col = (L.PIN_TAG_COLORS && L.PIN_TAG_COLORS[L.pinTagOf(p)[0]]) || PIN_COLORS[p.type] || '#888';
+                      const active = tipId === p.id;
+                      return (
+                        <tr key={p.id} className={active ? 'pin-row-on' : ''} onMouseEnter={() => setTipId(p.id)} onClick={() => setTipId(active ? null : p.id)}>
+                          <td>{p.id}</td>
+                          <td>{p.name}</td>
+                          <td><span className="pin-sig-txt" style={{ color: col }}>{p.type}</span></td>
+                          <td>{p.desc} <span className="muted">· {L.pinTagOf(p).join(' / ')}</span></td>
+                        </tr>
+                      );
+                    })}
+                    {!filteredPins.length && (
+                      <tr><td colSpan={4} className="muted small" style={{ textAlign: 'center', padding: 18 }}>No pins match “{pinQ}”.</td></tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* 2. Live Interactive Bench */}
+        <section className="prod-section" id="simulation">
+          <div className="prod-sec-head">
+            <h2>Live Simulation Bench</h2>
+            <span className="prod-sec-sub">Real-time electrical model</span>
+          </div>
+          <MiniSim c={c} studioHref={studioHref} />
+        </section>
+
+        {/* 3. Side-by-Side Technical Specifications & Wiring Guide */}
+        <div className="prod-two-col">
+          <section className="prod-section" id="specifications">
+            <div className="prod-sec-head">
+              <h2>Technical Specifications</h2>
+              <span className="prod-sec-sub">{specs.length} params · click any row to copy</span>
+            </div>
+            <div className="mac-group">
+              <table className="spec-table spec-table-copy">
+                <tbody>
+                  {specs.map(([k, v], i) => (
+                    <tr key={i} onClick={() => copySpec(k, v)} title="Click to copy specification">
+                      <td>{k}</td>
+                      <td>{v}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {!isBB && pins.length > 0 && (() => {
+              const roleMap = {};
+              pins.forEach((p) => {
+                const key = /^GND/i.test(p.id) ? 'GND' : (p.type || 'signal');
+                roleMap[key] = (roleMap[key] || 0) + 1;
+              });
+              const entries = Object.entries(roleMap).sort((a, b) => b[1] - a[1]);
+              return (
+                <div className="mac-group prod-pin-summary">
+                  <div className="prod-ps-head">
+                    <span>Interface &amp; Pin Breakdown</span>
+                    <span className="mono">{pins.length} terminals</span>
+                  </div>
+                  <div className="prod-ps-grid">
+                    {entries.map(([role, count]) => {
+                      const col = role === 'GND' ? PIN_COLORS.gnd : (PIN_COLORS[role] || '#8A8F98');
+                      return (
+                        <div key={role} className="prod-ps-item">
+                          <span className="prod-ps-dot" style={{ background: col }} />
+                          <span className="prod-ps-lbl">{role}</span>
+                          <b className="mono">{count}</b>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
+          </section>
+
+          <section className="prod-section" id="wiring">
+            <div className="prod-sec-head">
+              <h2>Wiring &amp; Hookup Guide</h2>
+              <span className="prod-sec-sub">Voltage-safe checklist</span>
+            </div>
+            {wiring && <p className="prod-prose" style={{ marginBottom: 10 }}>{mdNodes(wiring)}</p>}
+            <div className="mac-group mac-steps">
+              <ol>
+                {wiringStepsFor(c).map((s, i) => (
+                  <li key={i}><span className="step-num">{i + 1}</span><span>{mdNodes(s)}</span></li>
+                ))}
+              </ol>
+            </div>
+            <div className="mac-notice mac-notice-warm">
+              <b>Studio wiring:</b> Choose any wire color freely for your own circuit organization, and hover any pin or wire to probe live voltage.{' '}
+              <a href={studioHref} onPointerEnter={loadStudio}>{preset ? 'Open pre-wired circuit' : 'Wire in Studio'} <Icon name="arrowRight" size={12} /></a>
+            </div>
+          </section>
+        </div>
+
+        {siblings.length > 0 && (
+          <section className="prod-section">
+            <div className="prod-sec-head">
+              <h2>Other Values &amp; Variants in {fam.name}</h2>
+              <span className="prod-sec-sub">{siblings.length} related variants</span>
+            </div>
+            <div className="prod-siblings prod-siblings-wide">
+              <div className="prod-sib-list">
+                {siblings.map((s) => (
+                  <a key={s.slug} href={BASE_NOSLASH + '/c/' + s.slug} className="prod-sib-link">
+                    {s.name.replace(fam.name, '').trim() || s.name}
+                  </a>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* 4. Datasheet & Verification */}
+        <section className="prod-section" id="datasheet">
+          <div className="prod-sec-head">
+            <h2>Datasheet &amp; Documentation</h2>
+          </div>
+          <DatasheetCard ds={ds} status={dsStatus} name={c.name} specs={specs} voltage={voltageTxt} pinCount={pins.length} buses={busList.length ? busList.join(' · ') : ''} />
+          <div className="mac-group prod-refs">
+            <ol>
+              <li>Manufacturer reference: <a href={(c.datasheet || {}).url || '#'} target="_blank" rel="noopener noreferrer">{(c.datasheet || {}).label || 'Datasheet search'} <Icon name="external" size={12} /></a></li>
+              <li>Datasheet mirrors for “{c.name}”: <a href={allDatasheetUrl(c.name)} target="_blank" rel="noopener noreferrer">AllDatasheet <Icon name="external" size={12} /></a> · <a href={octopartUrl(c.name)} target="_blank" rel="noopener noreferrer">Octopart <Icon name="external" size={12} /></a> · <a href={pdfSearchUrl(c.name)} target="_blank" rel="noopener noreferrer">Direct PDF Search <Icon name="external" size={12} /></a></li>
+              <li>Schemarick hardware pinout &amp; nodal model — verify against your exact module revision before PCB fabrication.</li>
+            </ol>
+          </div>
+        </section>
+
+        {/* 5. Visual Related Hardware Grid */}
+        {related.length > 0 && (
+          <section className="prod-section">
+            <div className="prod-sec-head">
+              <h2>Related {c.cat}</h2>
+              <a href={BASE_NOSLASH + '/explore?cat=' + encodeURIComponent(c.cat)}>Browse all {c.cat} <Icon name="arrowRight" size={13} /></a>
+            </div>
+            <div className="hw-grid">{related.map((r) => <HardwareTile key={r.slug} c={r} />)}</div>
+          </section>
+        )}
+      </div>
+    </div>
+  );
+}
