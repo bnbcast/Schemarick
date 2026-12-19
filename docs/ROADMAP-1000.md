@@ -566,7 +566,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0525.** `createGraphics(w, h)` off-screen drawing buffers
 - [ ] **0526.** `clip()` / `noClip()` rectangular masking regions
 - [ ] **0527.** `rectMode()`, `ellipseMode()`, `imageMode()`, `textAlign()`
-- [ ] **0528.** `noise(x, y, z)` 1D/2D/3D Perlin simplex noise generator
+- [x] **0528.** `noise(x, y, z)` 1D/2D/3D Perlin simplex noise generator
 - [x] **0529.** `noiseDetail()` and `noiseSeed()` deterministic noise
 - [x] **0530.** `randomGaussian()` normal-distribution random numbers
 - [x] **0531.** `map()`, `constrain()`, `lerp()`, `norm()`, `dist()`, `mag()`
@@ -583,7 +583,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0542.** Turtle graphics beginner-friendly mode
 - [ ] **0543.** Symmetry / kaleidoscope radial drawing mirror helper
 - [ ] **0544.** Plotter-friendly G-code / pen-plotter path optimization
-- [ ] **0545.** Color palette generator (analogous, triadic, complementary)
+- [x] **0545.** Color palette generator (analogous, triadic, complementary)
 - [ ] **0546.** Live color picker eyedropper widget inside editor
 - [ ] **0547.** Coordinate grid overlay & mouse-position HUD on canvas
 - [ ] **0548.** Click-to-pause and step-single-frame canvas debugger

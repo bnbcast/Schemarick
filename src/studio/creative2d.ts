@@ -104,6 +104,27 @@ export function noise2D(x: number, y: number): number {
   return lerp(lerp(a, b, ux), lerp(c, d, ux), uy);
 }
 
+/** Smooth 3D value noise in `[0, 1]`. */
+export function noise3D(x: number, y: number, z: number): number {
+  const iz = Math.floor(z);
+  const fz = z - iz;
+  const uz = fz * fz * (3 - 2 * fz);
+  const n0 = noise2D(x + iz * 19.1, y + iz * 33.7);
+  const n1 = noise2D(x + (iz + 1) * 19.1, y + (iz + 1) * 33.7);
+  return lerp(n0, n1, uz);
+}
+
+export type PaletteMode = 'analogous' | 'triadic' | 'complementary';
+
+/** Generate harmonious HSL CSS color palettes around a base hue in degrees. */
+export function generatePalette(baseHue: number, mode: PaletteMode = 'analogous', sat = 72, light = 58): string[] {
+  const offsets =
+    mode === 'triadic' ? [0, 120, 240] :
+    mode === 'complementary' ? [0, 180] :
+    [-30, 0, 30];
+  return offsets.map((o) => colorHsl(baseHue + o, sat, light));
+}
+
 /** Normal-distribution random sample via Box-Muller transform. */
 export function randomGaussian(mean = 0, sd = 1): number {
   let u1 = 0;
