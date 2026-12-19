@@ -202,3 +202,59 @@ export function findMatchingBracket(source: string, pos: number): number {
   }
   return -1;
 }
+
+/** Move line at `lineIdx` up (`-1`) or down (`+1`), returning updated source and new line index. */
+export function moveLine(source: string, lineIdx: number, dir: -1 | 1): { text: string; lineIdx: number } {
+  const lines = source.split('\n');
+  const next = lineIdx + dir;
+  if (lineIdx < 0 || lineIdx >= lines.length || next < 0 || next >= lines.length) return { text: source, lineIdx };
+  [lines[lineIdx], lines[next]] = [lines[next], lines[lineIdx]];
+  return { text: lines.join('\n'), lineIdx: next };
+}
+
+/** Duplicate line at `lineIdx` right below itself. */
+export function duplicateLine(source: string, lineIdx: number): string {
+  const lines = source.split('\n');
+  if (lineIdx < 0 || lineIdx >= lines.length) return source;
+  lines.splice(lineIdx + 1, 0, lines[lineIdx]);
+  return lines.join('\n');
+}
+
+/** Toggle a leading line comment prefix (`// `) across `[startLine, endLine]` (0-indexed). */
+export function toggleLineComment(source: string, startLine: number, endLine = startLine, prefix = '//'): string {
+  const lines = source.split('\n');
+  const lo = Math.max(0, Math.min(startLine, endLine));
+  const hi = Math.min(lines.length - 1, Math.max(startLine, endLine));
+  const allCommented = lines.slice(lo, hi + 1).every((l) => !l.trim() || l.trimStart().startsWith(prefix));
+  for (let i = lo; i <= hi; i++) {
+    if (!lines[i].trim()) continue;
+    lines[i] = allCommented
+      ? lines[i].replace(new RegExp(`^(\\s*)${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s?`), '$1')
+      : `${prefix} ${lines[i]}`;
+  }
+  return lines.join('\n');
+}
+
+/** Extract a symbol outline (`function`, `struct`, `class`) with 1-indexed line numbers. */
+export function extractSymbolOutline(source: string): Array<{ name: string; kind: 'function' | 'struct' | 'class'; line: number }> {
+  const out: Array<{ name: string; kind: 'function' | 'struct' | 'class'; line: number }> = [];
+  const lines = source.split(/\r?\n/);
+  lines.forEach((raw, idx) => {
+    const t = raw.trim();
+    const sc = t.match(/^(struct|class)\s+([A-Za-z_]\w*)/);
+    if (sc) { out.push({ name: sc[2], kind: sc[1] as 'struct' | 'class', line: idx + 1 }); return; }
+    const fn = t.match(/^(?:void|int|long|float|double|bool|char|String|function|auto)\s+([A-Za-z_]\w*)\s*\(/);
+    if (fn && !/^(if|for|while|switch)$/.test(fn[1])) out.push({ name: fn[1], kind: 'function', line: idx + 1 });
+  });
+  return out;
+}
+
+/** Flag obvious type mismatches such as assigning a string literal to `int`/`float`/`bool`. */
+export function findTypeMismatches(source: string): Array<{ line: number; message: string }> {
+  const out: Array<{ line: number; message: string }> = [];
+  source.split(/\r?\n/).forEach((raw, idx) => {
+    const m = raw.match(/\b(int|long|float|double|bool)\s+([A-Za-z_]\w*)\s*=\s*"[^"]*"/);
+    if (m) out.push({ line: idx + 1, message: `Type mismatch: cannot assign string literal to \`${m[1]} ${m[2]}\`.` });
+  });
+  return out;
+}

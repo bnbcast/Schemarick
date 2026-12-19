@@ -773,10 +773,10 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0720.** Format-on-save toggle
 - [ ] **0721.** Inline git-style diff gutter showing unsaved edits
 - [ ] **0722.** Column/box selection mode (`Shift+Alt+Drag`)
-- [ ] **0723.** Move line up/down (`Alt+Up/Down`) & duplicate line
-- [ ] **0724.** Toggle line/block comment (`Ctrl+/`, `Shift+Alt+A`)
+- [x] **0723.** Move line up/down (`Alt+Up/Down`) & duplicate line
+- [x] **0724.** Toggle line/block comment (`Ctrl+/`, `Shift+Alt+A`)
 - [x] **0725.** Jump to matching bracket (`Ctrl+Shift+\`)
-- [ ] **0726.** Jump to symbol outline (`Ctrl+Shift+O`)
+- [x] **0726.** Jump to symbol outline (`Ctrl+Shift+O`)
 - [ ] **0727.** Side-by-side split editor for comparing two files
 - [ ] **0728.** Editor font family, size, line-height & ligatures settings
 - [x] **0729.** Custom color themes (Dark+, Monokai, Dracula, Solarized, Light)
@@ -795,7 +795,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0742.** Problems panel grouping errors & warnings by file
 - [x] **0743.** Clear one-click "Explain this compiler error" card
 - [ ] **0744.** Offline full C++ AST parser for accurate type diagnostics
-- [ ] **0745.** Type mismatch warnings (`int` assigned `String`, float truncation)
+- [x] **0745.** Type mismatch warnings (`int` assigned `String`, float truncation)
 - [ ] **0746.** Uninitialized local variable detection
 - [x] **0747.** Missing `return` statement detection in non-void functions
 - [x] **0748.** Unreachable code detection after `return`/`break`
