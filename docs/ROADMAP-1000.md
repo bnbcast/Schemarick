@@ -437,8 +437,8 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0402.** Live cursors & presence avatars for collaborators
 - [ ] **0403.** Git-native text-based project format (clean line diffs)
 - [x] **0404.** Visual diff viewer comparing two circuit revisions
-- [ ] **0405.** Built-in commit history & named snapshots timeline
-- [ ] **0406.** Branching & merging circuits for experimental designs
+- [x] **0405.** Built-in commit history & named snapshots timeline
+- [x] **0406.** Branching & merging circuits for experimental designs
 - [x] **0407.** Inline pin/part comment threads on canvas
 - [x] **0408.** Read-only share links with password or expiry
 - [x] **0409.** Fork/remix button on any community circuit
@@ -454,22 +454,22 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0419.** Drag-and-drop project archive `.zip` import
 - [ ] **0420.** Offline-first IndexedDB storage for large multi-file projects
 - [x] **0421.** Storage quota monitor & one-click cache cleanup
-- [ ] **0422.** Recover unsaved crash-recovery snapshots automatically
+- [x] **0422.** Recover unsaved crash-recovery snapshots automatically
 - [x] **0423.** Project templates gallery (robotics, IoT, audio, analog)
 - [x] **0424.** Tag & filter saved projects list in Studio
 - [ ] **0425.** Batch export all saved projects as a single backup ZIP
 - [ ] **0426.** Public user profile page showcasing published circuits
 - [x] **0427.** Star/bookmark favorite community circuits
-- [ ] **0428.** Embed circuit widget inside Notion / Obsidian / GitHub
+- [x] **0428.** Embed circuit widget inside Notion / Obsidian / GitHub
 - [x] **0429.** Changelog generator between saved project versions
 - [x] **0430.** Role permissions (Viewer, Commenter, Editor, Owner)
-- [ ] **0431.** Present mode (clean full-screen, hides toolbars)
-- [ ] **0432.** Laser-pointer annotation tool for live teaching/demos
-- [ ] **0433.** Record guided step-by-step build tutorials inside Studio
-- [ ] **0434.** Interactive verification checklist auto-detecting wiring steps
+- [x] **0431.** Present mode (clean full-screen, hides toolbars)
+- [x] **0432.** Laser-pointer annotation tool for live teaching/demos
+- [x] **0433.** Record guided step-by-step build tutorials inside Studio
+- [x] **0434.** Interactive verification checklist auto-detecting wiring steps
 - [ ] **0435.** Audio narration cues optional for tutorial playback
 - [x] **0436.** Undo/redo tree visualizer (branching undo history)
-- [ ] **0437.** Persistent undo history across browser refreshes
+- [x] **0437.** Persistent undo history across browser refreshes
 - [x] **0438.** Keyboard shortcut remapper & VS Code/KiCad presets
 - [x] **0439.** Command palette (`⌘K`) inside Studio for every action
 - [x] **0440.** Customizable workspace layouts (save/restore panel arrangements)
@@ -1012,7 +1012,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0947.** Structured JSON-LD schema markup for SEO on all 822+ pages
 - [x] **0948.** Multi-region CDN / custom domain deployment guide
 - [x] **0949.** Interactive onboarding tour for first-time visitors (skippable)
-- [ ] **0950.** Feedback & feature-vote drawer linking directly to GitHub Issues
+- [x] **0950.** Feedback & feature-vote drawer linking directly to GitHub Issues
 
 ## Rust/WASM Core Expansion & Native Reliability (50)
 
