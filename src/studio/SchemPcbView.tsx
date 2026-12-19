@@ -13,6 +13,7 @@ import {
   exportBomCsv,
   exportCplCsv,
   exportJlcpcbBomCsv,
+  exportIpcD356,
   exportWireCutListCsv,
   exportGerber,
   estimatePowerMa,
@@ -70,6 +71,7 @@ export default function SchemPcbView({
 }: SchemPcbViewProps) {
   const [viewZoom, setViewZoom] = useState(1);
   const [pcb3d, setPcb3d] = useState(false);
+  const [pcbFlip, setPcbFlip] = useState(false);
   const [snapGrid, setSnapGrid] = useState(4);
   const [showTop, setShowTop] = useState(true);
   const [showBottom, setShowBottom] = useState(true);
@@ -237,7 +239,7 @@ export default function SchemPcbView({
   const powerCol = powerMa > 500 ? '#ff5f56' : powerMa > 350 ? '#ff9f0a' : '#64d2ff';
   const boardStyle = (viewMode === 'pcb' && pcb3d)
     ? {
-        transform: `perspective(1100px) rotateX(46deg) rotateZ(-14deg) scale(${viewZoom * 0.9})`,
+        transform: `perspective(1100px) rotateX(46deg) rotateZ(-14deg) scale(${viewZoom * 0.9})${pcbFlip ? ' scaleX(-1)' : ''}`,
         transformOrigin: 'center center',
         borderRadius: 14,
         overflow: 'hidden',
@@ -245,8 +247,8 @@ export default function SchemPcbView({
         transition: 'transform .35s ease, box-shadow .35s ease'
       }
     : {
-        transform: `scale(${viewZoom})`,
-        transformOrigin: 'top left',
+        transform: `scale(${viewZoom})${viewMode === 'pcb' && pcbFlip ? ' scaleX(-1)' : ''}`,
+        transformOrigin: viewMode === 'pcb' && pcbFlip ? 'center center' : 'top left',
         width: `${100 / viewZoom}%`,
         height: `${100 / viewZoom}%`,
         transition: 'transform .2s ease'
@@ -293,6 +295,7 @@ export default function SchemPcbView({
               <option value="osp">OSP</option>
             </select>
             <button type="button" className={'btn btn-sm' + (measuring ? ' btn-active-soft' : '')} aria-pressed={measuring} onClick={() => { setMeasuring((v) => !v); setMeasurePts([]); }} title="Measure physical mm distance between two clicks">Measure</button>
+            <button type="button" className={'btn btn-sm' + (pcbFlip ? ' btn-active-soft' : '')} aria-pressed={pcbFlip} onClick={() => setPcbFlip((v) => !v)} title="Mirror board horizontally to inspect bottom silkscreen">Flip</button>
             <button type="button" className={'btn btn-sm' + (pcb3d ? ' btn-active-soft' : '')} aria-pressed={pcb3d} onClick={() => setPcb3d((v) => !v)} title="Toggle isometric 3D board preview">3D</button>
           </>
         )}
@@ -330,10 +333,11 @@ export default function SchemPcbView({
                 { name: 'schemarick-bottom-silk.gbo', content: g.bottomSilk },
                 { name: 'schemarick-outline.gko', content: g.outline },
                 { name: 'schemarick-drill-PTH.drl', content: g.drill },
-                { name: 'schemarick-drill-NPTH.drl', content: g.drillNpth }
+                { name: 'schemarick-drill-NPTH.drl', content: g.drillNpth },
+                { name: 'schemarick-test.ipc', content: exportIpcD356(instances, nets, bySlug, pcbPos) }
               ]);
               downloadBytes('schemarick-gerber.zip', zipBytes);
-              onToast(`Exported schemarick-gerber.zip (11 files · ${g.drillCount} PTH + ${g.npthCount} NPTH drills).`);
+              onToast(`Exported schemarick-gerber.zip (12 files · ${g.drillCount} PTH + ${g.npthCount} NPTH + IPC-D-356).`);
             }} title="Download single Gerber RS-274X + PTH/NPTH Excellon ZIP bundle">Gerber ZIP</button>
             <button type="button" className="btn btn-sm" onClick={() => {
               const g = exportGerber(instances, wires, bySlug, pcbPos);

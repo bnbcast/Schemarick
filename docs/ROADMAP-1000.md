@@ -127,7 +127,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0110.** ESP32-WROOM / S3 module land pattern with exposed pad
 - [ ] **0111.** Raspberry Pi Pico castellated edge-hole footprint
 - [ ] **0112.** Top-side and bottom-side component placement (flip to back)
-- [ ] **0113.** Bottom silkscreen mirror view toggle
+- [x] **0113.** Bottom silkscreen mirror view toggle
 - [ ] **0114.** Real-time pad clearance rings around pins
 - [ ] **0115.** Manual trace drawing on Top Copper (F.Cu)
 - [ ] **0116.** Manual trace drawing on Bottom Copper (B.Cu)
@@ -177,7 +177,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0157.** Separate Plated (PTH) and Non-Plated (NPTH) drill files
 - [ ] **0158.** Drill legend map drawing PDF/SVG export
 - [x] **0159.** Excellon drill tool table summary
-- [ ] **0160.** IPC-D-356 bare-board electrical test netlist export
+- [x] **0160.** IPC-D-356 bare-board electrical test netlist export
 - [ ] **0161.** ODB++ manufacturing archive export
 - [x] **0162.** Pick-and-Place (CPL / Centroid) CSV for SMT assembly
 - [x] **0163.** JLCPCB-formatted BOM & CPL one-click export
@@ -205,7 +205,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0185.** Fiducial mark automatic placement helper
 - [ ] **0186.** Panel rail breakaway tabs generator
 - [ ] **0187.** Custom text stencil cutout generator
-- [ ] **0188.** Revision & date-code stamp auto-placed on silkscreen
+- [x] **0188.** Revision & date-code stamp auto-placed on silkscreen
 - [ ] **0189.** Design rules presets for JLCPCB/OSH Park/PCBWay
 - [ ] **0190.** High-DPI PNG/JPEG PCB render export (top & bottom)
 - [ ] **0191.** Transparent background PNG export for documentation
@@ -569,9 +569,9 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0528.** `noise(x, y, z)` 1D/2D/3D Perlin simplex noise generator
 - [ ] **0529.** `noiseDetail()` and `noiseSeed()` deterministic noise
 - [ ] **0530.** `randomGaussian()` normal-distribution random numbers
-- [ ] **0531.** `map()`, `constrain()`, `lerp()`, `norm()`, `dist()`, `mag()`
+- [x] **0531.** `map()`, `constrain()`, `lerp()`, `norm()`, `dist()`, `mag()`
 - [ ] **0532.** `radians()`, `degrees()`, `sin()`, `cos()`, `tan()`, `atan2()`
-- [ ] **0533.** `PVector` 2D/3D vector class (`add`, `sub`, `mult`, `normalize`, `dot`, `cross`)
+- [x] **0533.** `PVector` 2D/3D vector class (`add`, `sub`, `mult`, `normalize`, `dot`, `cross`)
 - [ ] **0534.** `PShape` reusable cached geometry objects
 - [ ] **0535.** SVG path importer into manipulatable `PShape`
 - [ ] **0536.** `text()`, `textSize()`, `textLeading()`, `textWidth()`

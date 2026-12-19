@@ -15,6 +15,11 @@ export function lerp(start: number, stop: number, amt: number): number {
   return (stop - start) * amt + start;
 }
 
+export function norm(value: number, start: number, stop: number): number {
+  if (stop === start) return 0;
+  return (value - start) / (stop - start);
+}
+
 export function dist(x1: number, y1: number, x2: number, y2: number): number {
   return Math.hypot(x2 - x1, y2 - y1);
 }
@@ -103,6 +108,18 @@ export class PVector {
 
   heading(): number {
     return Math.atan2(this.y, this.x);
+  }
+
+  dot(v: PVector): number {
+    return this.x * v.x + this.y * v.y + this.z * v.z;
+  }
+
+  cross(v: PVector): PVector {
+    return new PVector(
+      this.y * v.z - this.z * v.y,
+      this.z * v.x - this.x * v.z,
+      this.x * v.y - this.y * v.x
+    );
   }
 
   static fromAngle(rad: number, length = 1): PVector {
