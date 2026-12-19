@@ -15,6 +15,7 @@ pub mod dxf;
 pub mod erc;
 pub mod excellon;
 pub mod fft;
+pub mod fritzing;
 pub mod geometry;
 pub mod gerber;
 pub mod ipc;

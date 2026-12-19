@@ -1044,7 +1044,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0976.** Native Rust in-memory `.zip` archiver for 1-click Gerber ZIP
 - [x] **0977.** Native Rust SPICE `.cir` parser and exporter
 - [x] **0978.** Native Rust KiCad S-expression parser & exporter
-- [ ] **0979.** Native Rust Fritzing `.fzpz` / `.fzz` XML parser
+- [x] **0979.** Native Rust Fritzing `.fzpz` / `.fzz` XML parser
 - [x] **0980.** Native Rust DXF mechanical outline writer
 - [ ] **0981.** Native Rust STL/OBJ/glTF 3D PCB mesh builder
 - [ ] **0982.** Native Rust compact binary catalog format (`.bin` / `bincode`)
