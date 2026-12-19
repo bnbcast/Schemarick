@@ -73,6 +73,7 @@ export default [
         DecompressionStream: 'readonly',
         DOMPoint: 'readonly',
         queueMicrotask: 'readonly',
+        WebAssembly: 'readonly',
         globalThis: 'readonly'
       }
     },

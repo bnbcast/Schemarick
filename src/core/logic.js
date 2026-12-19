@@ -327,7 +327,16 @@
 
   /* ---- Nodal solver (resistive network between nets) ----
      edges: [{a:netIdx,b:netIdx,ohms}]  fixed: Map netIdx->volts. Returns {volts:[], short:bool} */
+  var _nodalWasmSolver = null;
+  function setNodalWasmSolver(fn) { _nodalWasmSolver = typeof fn === 'function' ? fn : null; }
+
   function solveNodal(nCount, edges, fixed) {
+    if (_nodalWasmSolver) {
+      try {
+        var wr = _nodalWasmSolver(nCount, edges, fixed);
+        if (wr && Array.isArray(wr.volts) && wr.volts.length === nCount) return wr;
+      } catch (e) { /* fall back to pure-JS solver */ }
+    }
     // BV P0-1: skip electrically dead nets (no incident edge) — dense matrix only over active nets.
     var active = new Array(nCount).fill(false);
     edges.forEach(function (e) {
@@ -388,7 +397,7 @@
     BAND_COLORS: BAND_COLORS, resistorColorBands: resistorColorBands, ceramicCode: ceramicCode,
     BB_COL_Y: BB_COL_Y, BB_RAIL_Y: BB_RAIL_Y, BB_W: BB_W, BB_H: BB_H, BB_SIZES: BB_SIZES, bbSizeFor: bbSizeFor,
     bbParseHole: bbParseHole, bbStripKey: bbStripKey, bbHolePos: bbHolePos, bbLegacyPin: bbLegacyPin, bbAllHoles: bbAllHoles, bbNearestHole: bbNearestHole,
-    solveNodal: solveNodal,
+    solveNodal: solveNodal, setNodalWasmSolver: setNodalWasmSolver,
     PIN_TAG_COLORS: PIN_TAG_COLORS, pinTagOf: pinTagOf, pinColorOf: pinColorOf
   };
 });

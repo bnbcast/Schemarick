@@ -50,6 +50,20 @@ t('nodal loaded divider 12V 10k/10k||10k = 4V', () => {
   const sol = L.solveNodal(3, [{ a: 0, b: 1, ohms: 10000 }, { a: 1, b: 2, ohms: 5000 }], fixed);
   approx(sol.volts[1], 4, 1e-9);
 });
+t('nodal WASM hook delegates and falls back safely', () => {
+  const fixed = new Map([[0, 10], [2, 0]]);
+  const edges = [{ a: 0, b: 1, ohms: 1000 }, { a: 1, b: 2, ohms: 1000 }];
+  let called = 0;
+  try {
+    L.setNodalWasmSolver((n) => { called++; return { volts: Array.from({ length: n }, (_, i) => i === 1 ? 5 : (i === 0 ? 10 : 0)), short: false }; });
+    approx(L.solveNodal(3, edges, fixed).volts[1], 5, 1e-9);
+    assert.equal(called, 1);
+    L.setNodalWasmSolver(() => { throw new Error('boom'); });
+    approx(L.solveNodal(3, edges, fixed).volts[1], 5, 1e-9);
+  } finally {
+    L.setNodalWasmSolver(null);
+  }
+});
 
 /* --- Presets: wiring references resolve --- */
 const pinSets = {};

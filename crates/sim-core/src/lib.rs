@@ -5,6 +5,8 @@
 //! - dead-net compression (only active non-fixed nets enter the dense matrix),
 //! - explicit `Option<f64>` voltages so floating islands never silently turn into `NaN`.
 
+pub mod sketch_lint;
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Edge {
     pub a: usize,
@@ -214,6 +216,13 @@ pub fn solve_nodal_wasm(
         .into_iter()
         .map(|v| v.unwrap_or(f64::NAN))
         .collect()
+}
+
+/// JSON-encoded static lint diagnostics for Arduino/C++ sketch source.
+#[cfg(feature = "wasm")]
+#[wasm_bindgen::prelude::wasm_bindgen]
+pub fn lint_sketch_wasm(source: &str) -> String {
+    sketch_lint::issues_to_json(&sketch_lint::lint_sketch(source))
 }
 
 #[cfg(test)]

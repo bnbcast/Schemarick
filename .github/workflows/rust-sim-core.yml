@@ -29,3 +29,19 @@ jobs:
         run: cargo test --manifest-path crates/sim-core/Cargo.toml
       - name: Build WASM cdylib (release, opt-level=z)
         run: cargo build --manifest-path crates/sim-core/Cargo.toml --target wasm32-unknown-unknown --features wasm --release
+      - name: Install wasm-pack
+        uses: jetli/wasm-pack-action@v0.4.0
+        with:
+          version: v0.13.1
+      - name: Package web WASM module
+        run: wasm-pack build crates/sim-core --target web --release -- --features wasm
+      - name: Report WASM size (raw + gzip)
+        run: |
+          WASM=crates/sim-core/pkg/schemarick_sim_core_bg.wasm
+          ls -lh "$WASM"
+          echo "gzip bytes: $(gzip -c "$WASM" | wc -c)"
+      - name: Upload WASM package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: schemarick-sim-core-wasm
+          path: crates/sim-core/pkg/
