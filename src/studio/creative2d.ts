@@ -125,6 +125,60 @@ export function generatePalette(baseHue: number, mode: PaletteMode = 'analogous'
   return offsets.map((o) => colorHsl(baseHue + o, sat, light));
 }
 
+/** Beginner-friendly Logo/Processing-style Turtle graphics helper over a 2D canvas context. */
+export class Turtle2D {
+  x: number;
+  y: number;
+  headingDeg = 0;
+  penIsDown = true;
+  private ctx: CanvasRenderingContext2D;
+
+  constructor(ctx: CanvasRenderingContext2D, x = 0, y = 0) {
+    this.ctx = ctx;
+    this.x = x;
+    this.y = y;
+  }
+
+  penUp(): this { this.penIsDown = false; return this; }
+  penDown(): this { this.penIsDown = true; return this; }
+  right(deg: number): this { this.headingDeg += deg; return this; }
+  left(deg: number): this { this.headingDeg -= deg; return this; }
+
+  forward(distPx: number): this {
+    const rad = radians(this.headingDeg);
+    const nx = this.x + Math.cos(rad) * distPx;
+    const ny = this.y + Math.sin(rad) * distPx;
+    if (this.penIsDown) {
+      this.ctx.beginPath();
+      this.ctx.moveTo(this.x, this.y);
+      this.ctx.lineTo(nx, ny);
+      this.ctx.stroke();
+    }
+    this.x = nx;
+    this.y = ny;
+    return this;
+  }
+}
+
+/** Draw a callback repeated with `slices`-way radial symmetry around `(cx, cy)`. */
+export function drawRadialSymmetry(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  slices: number,
+  drawFn: (sliceIndex: number) => void
+): void {
+  const n = Math.max(1, Math.round(slices));
+  const step = (Math.PI * 2) / n;
+  for (let i = 0; i < n; i++) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(i * step);
+    drawFn(i);
+    ctx.restore();
+  }
+}
+
 /** Normal-distribution random sample via Box-Muller transform. */
 export function randomGaussian(mean = 0, sd = 1): number {
   let u1 = 0;

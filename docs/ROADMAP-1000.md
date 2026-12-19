@@ -580,8 +580,8 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0539.** `PImage` loading, resizing, masking, tinting & cropping
 - [ ] **0540.** `copy()` / `blend()` blit regions between images
 - [ ] **0541.** Springs, particles, and flocking physics helper library
-- [ ] **0542.** Turtle graphics beginner-friendly mode
-- [ ] **0543.** Symmetry / kaleidoscope radial drawing mirror helper
+- [x] **0542.** Turtle graphics beginner-friendly mode
+- [x] **0543.** Symmetry / kaleidoscope radial drawing mirror helper
 - [ ] **0544.** Plotter-friendly G-code / pen-plotter path optimization
 - [x] **0545.** Color palette generator (analogous, triadic, complementary)
 - [ ] **0546.** Live color picker eyedropper widget inside editor
