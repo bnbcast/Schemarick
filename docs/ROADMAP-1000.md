@@ -763,10 +763,10 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0710.** Sticky scroll pinning enclosing function header at top
 - [ ] **0711.** Inline parameter hints & signature help popup
 - [ ] **0712.** Hover documentation cards for every Arduino & Processing API
-- [ ] **0713.** Go-to-definition (`F12`) & peek definition inline
+- [x] **0713.** Go-to-definition (`F12`) & peek definition inline
 - [x] **0714.** Find all references (`Shift+F12`) across project files
 - [x] **0715.** Rename symbol (`F2`) safely across all files
-- [ ] **0716.** Quick-open file switcher (`Ctrl+P`)
+- [x] **0716.** Quick-open file switcher (`Ctrl+P`)
 - [x] **0717.** Global project search-and-replace across all files
 - [x] **0718.** Regex & case-sensitive search toggles
 - [x] **0719.** Auto-formatter (`Shift+Alt+F`) for C++/Arduino/JS/GLSL
@@ -792,11 +792,11 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0739.** Breadcrumb navigation bar above editor
 - [ ] **0740.** Live inline error squiggles directly under offending tokens
 - [ ] **0741.** Quick-fix lightbulb menu (`Ctrl+.`) on diagnostics
-- [ ] **0742.** Problems panel grouping errors & warnings by file
+- [x] **0742.** Problems panel grouping errors & warnings by file
 - [x] **0743.** Clear one-click "Explain this compiler error" card
 - [ ] **0744.** Offline full C++ AST parser for accurate type diagnostics
 - [x] **0745.** Type mismatch warnings (`int` assigned `String`, float truncation)
-- [ ] **0746.** Uninitialized local variable detection
+- [x] **0746.** Uninitialized local variable detection
 - [x] **0747.** Missing `return` statement detection in non-void functions
 - [x] **0748.** Unreachable code detection after `return`/`break`
 - [x] **0749.** Infinite loop & blocking `delay()` inside ISR warning

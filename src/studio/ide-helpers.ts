@@ -328,3 +328,51 @@ export function projectSearchReplace(
   }
   return { files: updated, count };
 }
+
+/** Locate the definition `{ file, line }` of a function, struct, or class across project files. */
+export function findDefinition(
+  files: Record<string, string>,
+  symbol: string
+): { file: string; line: number } | null {
+  for (const [file, text] of Object.entries(files)) {
+    const found = extractSymbolOutline(text).find((s) => s.name === symbol);
+    if (found) return { file, line: found.line };
+  }
+  return null;
+}
+
+/** Score and rank project filenames for a `Ctrl+P` quick-open switcher. */
+export function quickOpenFiles(fileNames: string[], query: string): string[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return fileNames.slice();
+  return fileNames
+    .filter((name) => name.toLowerCase().includes(q))
+    .sort((a, b) => a.toLowerCase().indexOf(q) - b.toLowerCase().indexOf(q));
+}
+
+export interface FileDiagnostic {
+  file: string;
+  line: number;
+  severity: 'error' | 'warning';
+  message: string;
+}
+
+/** Group flat diagnostics by file path for a Problems panel. */
+export function groupDiagnosticsByFile(diags: FileDiagnostic[]): Record<string, FileDiagnostic[]> {
+  const grouped: Record<string, FileDiagnostic[]> = {};
+  for (const d of diags) {
+    if (!grouped[d.file]) grouped[d.file] = [];
+    grouped[d.file].push(d);
+  }
+  return grouped;
+}
+
+/** Flag simple uninitialized local scalar declarations like `int x;` without `=`. */
+export function findUninitializedLocals(source: string): Array<{ name: string; line: number }> {
+  const out: Array<{ name: string; line: number }> = [];
+  source.split(/\r?\n/).forEach((raw, idx) => {
+    const m = raw.match(/^\s+(int|long|float|double|bool|char)\s+([A-Za-z_]\w*)\s*;/);
+    if (m) out.push({ name: m[2], line: idx + 1 });
+  });
+  return out;
+}
