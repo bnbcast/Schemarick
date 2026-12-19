@@ -18,18 +18,18 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0007.** Stripboard (Veroboard) view mode
 - [x] **0008.** Perfboard / protoboard solderable pad view mode
 - [x] **0009.** Custom breadboard row/column count generator
-- [ ] **0010.** Dual-side breadboard flip to inspect undersides
+- [x] **0010.** Dual-side breadboard flip to inspect undersides
 - [x] **0011.** Breadboard track cut tool for stripboards
 - [x] **0012.** Jumpers rendered under/over parts with z-order toggle
 - [x] **0013.** Smart component straddling detection over center trench
 - [ ] **0014.** Automatic pin-to-hole insertion animation
-- [ ] **0015.** Half-insert warning for misaligned IC legs
-- [ ] **0016.** Color-coded connected rail highlight on hover
-- [ ] **0017.** Ratsnest airwires toggle inside Breadboard view
+- [x] **0015.** Half-insert warning for misaligned IC legs
+- [x] **0016.** Color-coded connected rail highlight on hover
+- [x] **0017.** Ratsnest airwires toggle inside Breadboard view
 - [x] **0018.** Floating sticky note annotations on breadboard canvas
 - [ ] **0019.** Image background overlay for photo-tracing prototypes
 - [x] **0020.** Ruler/measurement tool in mm and mils
-- [ ] **0021.** Multi-breadboard daisy-chaining power rails
+- [x] **0021.** Multi-breadboard daisy-chaining power rails
 - [ ] **0022.** Alligator clip test leads rendering
 - [ ] **0023.** Banana plug bench supply cables
 - [ ] **0024.** USB cable visual connection from PC to MCU board
@@ -72,13 +72,13 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0058.** Manual wire bendpoints & segment dragging in Schematic
 - [x] **0059.** 45° and orthogonal wire drawing modes
 - [x] **0060.** Bus lines combining parallel signals (e.g., D[0..7])
-- [ ] **0061.** Bus entry angled tap symbols
+- [x] **0061.** Bus entry angled tap symbols
 - [x] **0062.** No-Connect (X) flag on intentionally unused pins
 - [x] **0063.** Power Flag (PWR_FLAG) marker for ERC verification
 - [x] **0064.** Automatic reference designator annotation (R1, R2, U1)
 - [x] **0065.** Custom annotation numbering schemes (by sheet/position)
 - [x] **0066.** Reset & re-annotate schematic tool
-- [ ] **0067.** Unit-per-symbol split for multi-unit ICs (op-amps, logic)
+- [x] **0067.** Unit-per-symbol split for multi-unit ICs (op-amps, logic)
 - [x] **0068.** Alternate De Morgan symbol style for logic gates
 - [ ] **0069.** IEEE/ANSI vs IEC rectangular symbol standard toggle
 - [x] **0070.** Light paper (printable) schematic theme toggle
@@ -86,7 +86,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0072.** Customizable title block (title, author, rev, date, sheet)
 - [x] **0073.** ISO/ANSI drawing border frame (A4, A3, Letter, Tabloid)
 - [x] **0074.** Freeform text boxes with Markdown/formatting support
-- [ ] **0075.** Dimension/callout arrows with text notes
+- [x] **0075.** Dimension/callout arrows with text notes
 - [ ] **0076.** Embedded waveform/formula graphics inside schematic
 - [x] **0077.** Differential pair (_P / _N) net markers
 - [x] **0078.** Test point symbol and net attachment
@@ -99,9 +99,9 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [ ] **0085.** Cross-probe click highlights component in Board & PCB
 - [x] **0086.** Search/find component by refdes, value, or footprint
 - [x] **0087.** Find-and-replace component values across sheet
-- [ ] **0088.** Bulk edit properties table (Spreadsheet view)
+- [x] **0088.** Bulk edit properties table (Spreadsheet view)
 - [x] **0089.** Design variant manager (populated vs DNP parts)
-- [ ] **0090.** DNP (Do Not Populate) diagonal X overlay on parts
+- [x] **0090.** DNP (Do Not Populate) diagonal X overlay on parts
 - [x] **0091.** Electrical pin direction types (In, Out, Bi, Tri, PwrIn, PwrOut)
 - [x] **0092.** ERC check: output pin connected to output pin conflict
 - [x] **0093.** ERC check: 5 V logic output wired to 3.3 V non-tolerant input
