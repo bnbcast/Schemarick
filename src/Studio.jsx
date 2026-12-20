@@ -32,6 +32,9 @@ import { recentSketches, completedExamples, exportExampleBundle, STARTER_EXAMPLE
 import { DEFAULT_EDITOR_TYPOGRAPHY, findAllOccurrences, findNextOccurrence, suggestQuickFixes, PinnedTabsManager, reorderFiles, computeLineDiffGutter, renderVisibleWhitespace, applyMultiCursorInsert, ProjectFileManager, snapshotPinStates } from './studio/ide-extras.ts';
 import { FormatOnSavePolicy, ZenModeState, exportExamplesBundleJson, OnboardingTourState, buildDiagnosticSquiggles, VimKeymapState } from './studio/ide-polish.ts';
 import { scopeMathChannel, measurePwmSignal } from './studio/sim-analysis.ts';
+import { describeNetlistForScreenReader } from './studio/collab-tools.ts';
+import { COLORBLIND_WIRE_PALETTE } from './studio/collab-extras.ts';
+import { PresentationModeState, buildEmbedMarkdownSnippet } from './studio/collab-sync-extras.ts';
 import { ARDUINO_WIRE_COLORS, IEC_60446_COLORS, DIN_47100_COLORS } from './studio/wire-presets.ts';
 import { evaluateWatches, inspectMemoryArray, evaluateBreakpointCondition, formatLogpoint, HitCountTracker, TimeTravelBuffer, detectCircularIncludes, findMissingVolatileInIsr, detectPinConflicts, BOARD_PROFILES } from './studio/debugger-core.ts';
 import { TelemetryHudState, visibilityThrottleMultiplier, SpatialGridIndex, TrigramSearchIndex, CrashSafeAutosave } from './studio/perf-utils.ts';
@@ -132,6 +135,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [cursorB, setCursorB] = useState(0.75);
   const [docsDrawerOpen, setDocsDrawerOpen] = useState(false);
   const [projectorMode, setProjectorMode] = useState(false);
+  const presentationRef = useRef(new PresentationModeState());
   const scopeYScaleRef = useRef('5');
   const scopeWindowRef = useRef(140);
   const scopeTriggerVRef = useRef(null);
@@ -4184,6 +4188,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             <option value="arduino">Arduino convention</option>
             <option value="iec">IEC 60446 (AC mains)</option>
             <option value="din">DIN 47100 (multicore)</option>
+            <option value="colorblind">Colorblind-safe</option>
           </select>
           <div className="wire-swatches" role="group" aria-label="Default wire color">
             {wirePalette === 'default'
@@ -4193,8 +4198,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                     style={{ background: sw.id }}
                     onClick={() => pickActiveWireColor(sw.id)} />
                 ))
-              : (wirePalette === 'arduino' ? ARDUINO_WIRE_COLORS : wirePalette === 'iec' ? IEC_60446_COLORS : DIN_47100_COLORS).map((p) => (
-                  <button key={p.name} type="button" title={p.name + ' · ' + p.role} aria-label={p.name}
+              : (wirePalette === 'arduino' ? ARDUINO_WIRE_COLORS : wirePalette === 'iec' ? IEC_60446_COLORS : wirePalette === 'din' ? DIN_47100_COLORS : COLORBLIND_WIRE_PALETTE).map((p) => (
+                  <button key={p.name} type="button" title={p.name} aria-label={p.name}
                     className={'wire-swatch' + (activeWireColor.toLowerCase() === p.hex.toLowerCase() ? ' on' : '')}
                     style={{ background: p.hex }}
                     onClick={() => pickActiveWireColor(p.hex)} />
@@ -4210,6 +4215,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           </div>
         </div>
       )}
+      <div className="sr-only" aria-live="polite">
+        {describeNetlistForScreenReader(Object.fromEntries((st.nets ? st.nets.list : []).map((n, i) => ['N' + i, (n.pins || []).map((p) => { const inst = st.instances.find((x) => x.id === p.inst); return (inst ? inst.k : p.inst) + '.' + p.pin; })])))}
+      </div>
 
       <div className="mac-insp-card">
         <h4>Quick Wire Connection</h4>
@@ -5419,6 +5427,11 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         onExportSvg={() => { setFileMenuOpen(false); exportSvgSnapshot(); }}
         onCopyShareLink={() => { setFileMenuOpen(false); copyShareLink(); }}
         onCopyShareCode={() => { setFileMenuOpen(false); copyShareCodeCurrent(); }}
+        onCopyEmbed={() => {
+          setFileMenuOpen(false);
+          const md = buildEmbedMarkdownSnippet(S.current.codeTitle || 'Schemarick Circuit', location.origin + BASE_NOSLASH + '/studio');
+          if (navigator.clipboard) navigator.clipboard.writeText(md).then(() => onToast('Embed Markdown copied.'), () => onToast('Copy failed.'));
+        }}
         onOpenProjects={() => { setFileMenuOpen(false); setProjects(loadProjectsIndex()); setProjectsOpen(true); }}
         onExportBom={() => {
           setFileMenuOpen(false);
@@ -5465,7 +5478,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         zenActive={zenActive}
         onToggleZen={toggleZen}
         projectorMode={projectorMode}
-        onToggleProjector={() => { setFileMenuOpen(false); setProjectorMode((p) => !p); }}
+        onToggleProjector={() => { setFileMenuOpen(false); setProjectorMode(presentationRef.current.toggle()); }}
       />
 
       {/* ---------- Guided Tutor Banner (if active) ---------- */}

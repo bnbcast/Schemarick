@@ -14,6 +14,7 @@ import Projects from './app/ProjectsView.tsx';
 import Profile from './app/ProfileView.tsx';
 import ErrorBoundary from './app/ErrorBoundary.tsx';
 import { resolveInitialTheme } from './studio/ide-polish.ts';
+import { buildFeatureVoteIssueUrl } from './studio/collab-sync-extras.ts';
 
 const Studio = lazy(loadStudio as any);
 const Learn = lazy(loadLearn as any);
@@ -337,7 +338,7 @@ export default function App() {
                 })}
               </nav>
             </div>
-            <div className="side-foot">{CATALOG.length.toLocaleString()} parts · {D.CORE.length} deep articles<br />Datasheets link to official PDFs</div>
+            <div className="side-foot">{CATALOG.length.toLocaleString()} parts · {D.CORE.length} deep articles<br />Datasheets link to official PDFs<br /><a href={buildFeatureVoteIssueUrl('bnbcast/Schemarick', 'Feature request', 'Describe the feature you would like to see:\n\n')} target="_blank" rel="noreferrer" style={{ color: 'var(--accent-bright)' }}>Request a feature ↗</a></div>
           </aside>
           {sidebarOpen && <div className="sidebar-resizer" role="separator" aria-orientation="vertical" aria-label="Resize navigation sidebar" onPointerDown={startSidebarResize} />}
           <main id="main" tabIndex={-1} ref={mainRef}><div id="view"><ErrorBoundary key={routeKey}>{view}</ErrorBoundary></div></main>

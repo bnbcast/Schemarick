@@ -10,6 +10,7 @@ import { idbEstimateBytes } from '../studio/idb-store.ts';
 import { PRIVACY_GUARANTEE_META, RECOMMENDED_CSP_HEADER } from '../studio/ide-polish.ts';
 import { buildOpenGraphSvg } from '../studio/perf-utils.ts';
 import { saveJSON } from '../studio/sketch-data.ts';
+import { formatStorageQuota } from '../studio/collab-tools.ts';
 import {
   AVATAR_COLORS,
   computeProfileBadges,
@@ -64,12 +65,17 @@ export default function ProfileView({ onToast }: ProfileViewProps) {
   const [photoCaption, setPhotoCaption] = useState('');
   const [photoProject, setPhotoProject] = useState('Blink LED');
   const [tab, setTab] = useState<'circuits' | 'captures' | 'photos' | 'badges'>('circuits');
-  const [storageKb, setStorageKb] = useState<number>(0);
+  const [storage, setStorage] = useState<{ used: number; quota: number }>({ used: 0, quota: 0 });
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const restoreInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    idbEstimateBytes().then((b) => setStorageKb(Math.round(b / 1024)));
+    const fallback = () => idbEstimateBytes().then((b) => setStorage({ used: b, quota: 0 }));
+    if (navigator.storage && navigator.storage.estimate) {
+      navigator.storage.estimate()
+        .then((est) => setStorage({ used: est.usage || 0, quota: est.quota || 0 }))
+        .catch(fallback);
+    } else fallback();
   }, [savedProjects.length, captures.length, photos.length]);
 
   const buildsDone = useMemo(() => {
@@ -308,7 +314,7 @@ export default function ProfileView({ onToast }: ProfileViewProps) {
             <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{lbl}</button>
           ))}
         </div>
-        <span className="muted mono small">Local + IndexedDB · {storageKb > 0 ? `${storageKb} KB used` : 'offline ready'}</span>
+        <span className="muted mono small">Local + IndexedDB · {(() => { if (!storage.used) return 'offline ready'; const sq = formatStorageQuota(storage.used, storage.quota || storage.used); return sq.usedMb + ' MB' + (storage.quota ? ' / ' + sq.quotaMb + ' MB (' + sq.percent + '%)' : ' used'); })()}</span>
       </div>
 
       {tab === 'circuits' && (

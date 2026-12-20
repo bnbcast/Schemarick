@@ -47,6 +47,7 @@ interface StudioToolbarProps {
   onExportSvg: () => void;
   onCopyShareLink: () => void;
   onCopyShareCode: () => void;
+  onCopyEmbed: () => void;
   onOpenProjects: () => void;
   onExportBom: () => void;
   onExportPlatformIo: () => void;
@@ -69,7 +70,7 @@ export function StudioToolbar({
   onStep, simSpeed, onCycleSpeed, clockRef, clockShortRef, onResetTimer,
   toolMode, switchTool, canUndo, canRedo, onUndo, onRedo,
   fileMenuOpen, setFileMenuOpen, onNewBlank, onExportJson, onImportJson, onExportSvg,
-  onCopyShareLink, onCopyShareCode, onOpenProjects, onExportBom, onExportPlatformIo, onExportArduinoIde, onExportCMake, onExportStandaloneHtml, onClearWires,
+  onCopyShareLink, onCopyShareCode, onCopyEmbed, onOpenProjects, onExportBom, onExportPlatformIo, onExportArduinoIde, onExportCMake, onExportStandaloneHtml, onClearWires,
   rightOpen, onToggleRight, zenActive, onToggleZen, projectorMode, onToggleProjector
 }: StudioToolbarProps) {
   const menuWrapRef = useRef<HTMLDivElement>(null);
@@ -200,6 +201,7 @@ export function StudioToolbar({
               <div className="menu-lbl">Share &amp; Display</div>
               <button type="button" role="menuitem" onClick={onCopyShareLink}><Icon name="share" size={13} /> Copy Share Link</button>
               <button type="button" role="menuitem" onClick={onCopyShareCode}><Icon name="copy" size={13} /> Copy Share Code</button>
+              <button type="button" role="menuitem" onClick={onCopyEmbed}><Icon name="share" size={13} /> Copy Embed Markdown</button>
               {onToggleProjector && (
                 <button type="button" role="menuitem" onClick={onToggleProjector}>
                   <Icon name="sun" size={13} /> Projector Mode: {projectorMode ? 'On' : 'Off'}

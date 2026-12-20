@@ -5,6 +5,7 @@ import { useDialogA11y } from './dialog-a11y.ts';
 import { filterLibraries, searchLibraries, favoriteLibraries } from './library-tools.ts';
 import { pairSplitEditorLines } from './ide-polish.ts';
 import { LIBRARY_QUALITY_BADGES } from './ide-platform-extras.ts';
+import { filterSavedProjects, StarredCircuitsStore } from './collab-extras.ts';
 import {
   STARTER_EXAMPLES, filterExamples, searchExamples, randomExample, recentSketches,
   pinnedExamples, completedExamples, remixExample, CURATED_LEARNING_PATHS,
@@ -54,6 +55,10 @@ export function ProjectsModal({
 }: ProjectsModalProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   useDialogA11y(cardRef, onClose);
+  const [projQ, setProjQ] = useState('');
+  const [starred, setStarred] = useState<string[]>([]);
+  const starredRef = useRef(new StarredCircuitsStore());
+  const visibleProjects = filterSavedProjects(projects.map((pr) => ({ ...pr, title: pr.name })), projQ);
   return (
     <div className="lib-view-overlay" onClick={onClose}>
       <div ref={cardRef} tabIndex={-1} className="nf-card proj-card" role="dialog" aria-modal="true" aria-label="Saved projects" onClick={(e: any) => e.stopPropagation()}>
@@ -73,8 +78,11 @@ export function ProjectsModal({
             <button type="button" className="btn btn-sm btn-primary" onClick={() => { if (saveNamedProject(projName)) setProjName(''); }}>Save</button>
           </div>
           {projects.length === 0 && <div className="small muted">No saved projects yet — your work also autosaves locally as you edit.</div>}
+          {projects.length > 0 && (
+            <input className="txt-in nf-input" type="text" placeholder="Filter projects…" aria-label="Filter saved projects" value={projQ} onChange={(e: any) => setProjQ(e.target.value)} />
+          )}
           <div className="proj-list">
-            {projects.map((pr) => (
+            {visibleProjects.map((pr) => (
               <div key={pr.id} className="proj-row">
                 {projRename === pr.id ? (
                   <span className="proj-rename">
@@ -86,6 +94,7 @@ export function ProjectsModal({
                   <>
                     <span className="proj-name" title={pr.name}>{pr.name}<span className="small muted"> · {new Date(pr.ts).toLocaleDateString()} · {pr.count} parts</span></span>
                     <span className="proj-actions">
+                      <button type="button" className="btn btn-sm" title={starred.includes(pr.id) ? 'Unstar project' : 'Star project'} onClick={() => { starredRef.current.toggle(pr.id); setStarred(starredRef.current.list()); }}>{starred.includes(pr.id) ? '★' : '☆'}</button>
                       <button type="button" className="btn btn-sm" onClick={() => openProject(pr)}>Open</button>
                       <button type="button" className="btn btn-sm" onClick={() => { setProjRename(pr.id); setProjRenameText(pr.name); }}>Rename</button>
                       <button type="button" className="btn btn-sm" onClick={() => duplicateProject(pr)}>Duplicate</button>
