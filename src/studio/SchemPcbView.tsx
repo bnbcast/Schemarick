@@ -48,6 +48,9 @@ import { CAMERA_PRESETS, cameraPresetForKey, thermalFalseColor } from './viewer3
 import IndustrialConsole from './IndustrialConsole.tsx';
 import LibraryBrowserModal from './LibraryBrowserModal.tsx';
 import PcbStudioDock from './PcbStudioDock.tsx';
+import PcbTopMenuBar from './PcbTopMenuBar.tsx';
+import DesignManagerPanel from './DesignManagerPanel.tsx';
+import { PcbTopRuler, PcbLeftRuler } from './PcbRulers.tsx';
 import { buildPcbOutline, renderCustomPcbOutlineSvg } from './pcb-custom-shapes.ts';
 import type { PcbOutlinePresetId } from './pcb-custom-shapes.ts';
 import type { CircuitInstance, CircuitWire, ComponentDef, Netlist } from '../types/schemarick.d.ts';
@@ -166,6 +169,8 @@ export default function SchemPcbView({
   const [openMenu, setOpenMenu] = useState<'layers' | 'board' | 'export' | 'options' | 'erc' | null>(null);
   const [indOpen, setIndOpen] = useState(false);
   const [libOpen, setLibOpen] = useState(false);
+  const [dmOpen, setDmOpen] = useState(false);
+  const [rulerCursor, setRulerCursor] = useState<{ x: number | null; y: number | null }>({ x: null, y: null });
   const [outlinePreset, setOutlinePreset] = useState<PcbOutlinePresetId>('rect');
   const catalogList = useMemo(() => Array.from(bySlug.values()), [bySlug]);
   const [undoStack, setUndoStack] = useState<Array<{ mode: 'schematic' | 'pcb'; pos: Record<string, PosEntry> }>>([]);
@@ -653,6 +658,7 @@ export default function SchemPcbView({
           <button type="button" className="btn btn-sm" style={{ whiteSpace: 'nowrap', padding: '4px 6px' }} disabled={!undoStack.length} onClick={undoLayout} title="Undo last layout move (Ctrl+Z)" aria-label="Undo">{viewMode === 'pcb' ? '↺' : 'Undo'}</button>
           <button type="button" className={'btn btn-sm' + (indOpen ? ' btn-active-soft' : '')} style={{ whiteSpace: 'nowrap', padding: '4px 8px' }} onClick={() => setIndOpen(true)} title="Open Industrial Engineering Console">Eng</button>
           <button type="button" className={'btn btn-sm' + (libOpen ? ' btn-active-soft' : '')} style={{ whiteSpace: 'nowrap', padding: '4px 8px' }} onClick={() => setLibOpen(true)} title="Open Component Library Browser">Lib</button>
+          <button type="button" className={'btn btn-sm' + (dmOpen ? ' btn-active-soft' : '')} style={{ whiteSpace: 'nowrap', padding: '4px 8px' }} onClick={() => setDmOpen((v) => !v)} title="Toggle Design Manager">DM</button>
 
           <span style={dividerStyle} />
 
@@ -1006,29 +1012,66 @@ export default function SchemPcbView({
           e.target.value = '';
         }}
       />
-      <div
-        ref={svgWrapRef}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={endDrag}
-        onPointerCancel={endDrag}
-        title={traceTool !== 'none' ? `Click start & end to draw ${traceTool === 'top' ? 'F.Cu' : 'B.Cu'} trace` : (measuring ? 'Click two points to measure mm distance' : (viewMode === 'pcb' && pcb3d ? 'Exit 3D mode to drag components' : 'Drag any component to rearrange (auto-saved)'))}
-        style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: 12, display: (viewMode === 'pcb' && pcb3d) ? 'grid' : 'block', placeItems: 'center', cursor: (measuring || traceTool !== 'none') ? 'crosshair' : ((viewMode === 'pcb' && pcb3d) ? 'default' : 'grab') }}
-      >
-        {viewMode === 'pcb' && outlinePreset !== 'rect' && !pcb3d ? (
-          <div style={{ width: '100%', height: '100%', display: 'grid', placeItems: 'center' }}
-            dangerouslySetInnerHTML={{
-              __html: renderCustomPcbOutlineSvg(buildPcbOutline(outlinePreset), {
-                maskColor: maskColor === 'red' ? '#b91c1c' : maskColor === 'blue' ? '#1d4ed8' : maskColor === 'black' ? '#18181b' : '#15803d',
-                showDimensions: true,
-                lightMode: appIsLight
-              })
-            }}
-          />
-        ) : (
-          <div style={boardStyle} dangerouslySetInnerHTML={{ __html: displaySvgMarkup }} />
-        )}
+      <PcbTopMenuBar
+        viewMode={viewMode}
+        onUndo={undoLayout}
+        onZoomIn={() => setViewZoom((z) => Math.min(2.5, Math.round((z + 0.25) * 100) / 100))}
+        onZoomOut={() => setViewZoom((z) => Math.max(0.5, Math.round((z - 0.25) * 100) / 100))}
+        onZoomReset={() => setViewZoom(1)}
+        onToggle3d={() => { if (viewMode === 'pcb') setPcb3d((v) => !v); }}
+        onToggleMeasure={() => setMeasuring((v) => !v)}
+        onToggleTopTrace={() => setTraceTool((t) => (t === 'top' ? 'none' : 'top'))}
+        onToggleBottomTrace={() => setTraceTool((t) => (t === 'bottom' ? 'none' : 'bottom'))}
+        onToggleDesignManager={() => setDmOpen((v) => !v)}
+        onOpenLibrary={() => setLibOpen(true)}
+        onOpenIndustrial={() => setIndOpen(true)}
+        onExportGerberZip={exportGerberZip}
+        onExportBom={() => download('schemarick-bom.csv', exportBomCsv(instances, bySlug, L), 'text/csv')}
+        onExportCpl={() => download('schemarick-cpl.csv', exportCplCsv(instances, bySlug, L, pcbPos), 'text/csv')}
+        onImportLogo={() => logoInputRef.current?.click()}
+        onResetLayout={() => { setUndoStack((s) => [...s.slice(-24), { mode: viewMode, pos: posMap }]); setPosMap({}); onToast('Auto-layout reset.'); }}
+      />
+      <PcbTopRuler widthPx={1400} mmPerPx={MM_PER_PX} zoom={viewZoom} cursorX={rulerCursor.x} />
+      <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
+        <PcbLeftRuler heightPx={900} mmPerPx={MM_PER_PX} zoom={viewZoom} cursorY={rulerCursor.y} />
+        <div
+          ref={svgWrapRef}
+          onPointerDown={onPointerDown}
+          onPointerMove={(e: { clientX: number; clientY: number }) => {
+            const rect = svgWrapRef.current?.getBoundingClientRect();
+            if (rect) setRulerCursor({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+            onPointerMove(e as any);
+          }}
+          onPointerLeave={() => setRulerCursor({ x: null, y: null })}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+          title={traceTool !== 'none' ? `Click start & end to draw ${traceTool === 'top' ? 'F.Cu' : 'B.Cu'} trace` : (measuring ? 'Click two points to measure mm distance' : (viewMode === 'pcb' && pcb3d ? 'Exit 3D mode to drag components' : 'Drag any component to rearrange (auto-saved)'))}
+          style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: 12, display: (viewMode === 'pcb' && pcb3d) ? 'grid' : 'block', placeItems: 'center', cursor: (measuring || traceTool !== 'none') ? 'crosshair' : ((viewMode === 'pcb' && pcb3d) ? 'default' : 'grab') }}
+        >
+          {viewMode === 'pcb' && outlinePreset !== 'rect' && !pcb3d ? (
+            <div style={{ width: '100%', height: '100%', display: 'grid', placeItems: 'center' }}
+              dangerouslySetInnerHTML={{
+                __html: renderCustomPcbOutlineSvg(buildPcbOutline(outlinePreset), {
+                  maskColor: maskColor === 'red' ? '#b91c1c' : maskColor === 'blue' ? '#1d4ed8' : maskColor === 'black' ? '#18181b' : '#15803d',
+                  showDimensions: true,
+                  lightMode: appIsLight
+                })
+              }}
+            />
+          ) : (
+            <div style={boardStyle} dangerouslySetInnerHTML={{ __html: displaySvgMarkup }} />
+          )}
+        </div>
       </div>
+      <DesignManagerPanel
+        open={dmOpen}
+        onClose={() => setDmOpen(false)}
+        instances={instances}
+        nets={nets}
+        findings={findings}
+        activeNet={activeNet}
+        onSelectNet={setActiveNet}
+      />
       {viewMode === 'pcb' && !pcb3d && (
         <PcbStudioDock
           traceTool={traceTool}

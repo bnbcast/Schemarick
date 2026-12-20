@@ -46,6 +46,8 @@ jobs:
         run: npm run lint
       - name: Test (smoke suite)
         run: npm test
+      - name: Test (unit suites)
+        run: npm run test:unit
       - name: Build (domain + sitemap + Vite + bundle gate)
         env:
           VITE_BASE: /Schemarick/
