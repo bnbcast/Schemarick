@@ -31,6 +31,10 @@ import { buildGoogleFontUrl, rgbToHexString, hexToRgbTuple, computeAnaglyphRgb, 
 import { TEXTURE_CONFIG, PingPongBufferState, sdfCircle2d, sdfBox2d, fftToEqualizerBars, imuAccelToPitchRoll, ultrasonicToCameraZoom, MSAA_SAMPLE_PRESETS, sliceScalarVolume, estimateMotionVector, canMuxCanvasAudio } from './creative-shader-extras.ts';
 import { generateStripboardTracks, generatePerfboardPads, StripboardTrackCuts, getWireLayerOrder, buildRibbonCableOffsets, twistedPairPaths, ComponentLockRegistry, ComponentGroupRegistry, rotatePointArbitrary, LED_COLOR_HEX } from './breadboard-extras.ts';
 import { flipBreadboardX, detectMisalignedIcLegs, getConnectedRailHoles, filterBreadboardRatsnest, daisyChainPowerRails, busEntryTapSvg, splitMultiUnitIc, dimensionCalloutSvg, buildPropertiesTableRows, renderDnpCrossOverlaySvg } from './breadboard-visual-extras.ts';
+import { CommentThreadStore, gradeRubric, createProjectMetadata, hasRolePermission, UndoTree, ShortcutRemapper } from './collab-tools.ts';
+import { buildShareLinkMeta, forkProjectSnapshot, evaluateBlinkTestbench, PROJECT_TEMPLATES_META, filterCommandPalette, tUi, formatLocalizedNumber } from './collab-extras.ts';
+import { SnapshotTimeline, BranchingCircuitStore, CrashRecoveryBuffer, TutorialRecorder, verifyWiringChecklist, serializeUndoHistory } from './collab-sync-extras.ts';
+import { createPhotoOverlayTransform, updateWireBendpoint, getSymbolStandardStyle, CrossProbeSelection, buildGroundPourRect, clipSilkscreenFromPads, createSilkscreenTextStyle, solveOpAmpDynamicLimits, SCOPE_SCALE_PRESETS, currentDotVelocityPxPerSec } from './visual-routing-extras.ts';
 import { colorHsl, noiseSeed, noiseDetail, fbm1D, noise1D, noise2D, noise3D, generatePalette, Turtle2D, drawRadialSymmetry, Particle2D, applySpringForce, drawPrintGuides, drawOnionSkin, drawShutterFlash, findThresholdBlobs, polylinesToGcode, lerpColorHex, bezierPoint, curvePoint, drawBezier, randomGaussian, PVector, PShape, parseSvgPathToShape, PImage, createSketch2D } from './creative2d.ts';
 import { perspectiveMatrix, orthoMatrix, lookAtMatrix, buildPlaneMesh, buildBoxMesh, buildSphereMesh, buildCylinderMesh, buildConeMesh, buildTorusMesh, intersectRaySphere, exportMeshObj, exportMeshStl, computeMeshBounds, parseObjMesh, parseAsciiStlMesh, buildTerrainMesh, computeVertexNormals, extractWireframeEdges, MeshBuilder3D, Quat, toneMap, exportToShadertoy } from './creative3d.ts';
 import { OrbitCameraState, createLight, defaultThreePointLights, createMaterial, shininessToRoughness, createShaderUniforms, linearFogFactor, expandLSystem, buildVectorFieldArrows, buildInstanceMatrices } from './creative3d-extras.ts';
@@ -2087,6 +2091,122 @@ export function ShimLab() {
     {
       id: 'bv-dnp', label: 'DNP overlay', hint: 'renderDnpCrossOverlaySvg',
       run: () => renderDnpCrossOverlaySvg(0, 0, 10, 6).slice(0, 50) + '…'
+    },
+    {
+      id: 'cl-comments', label: 'Comment threads', hint: 'CommentThreadStore',
+      run: () => { const cs = new CommentThreadStore(); const a = cs.add('D1', 'Ada', 'Polarity?'); cs.add('D1', 'Ben', 'Check anode'); cs.resolve(a.id); const list = cs.forTarget('D1'); return list.length + ' comments · first resolved ' + list[0].resolved; }
+    },
+    {
+      id: 'cl-rubric', label: 'Rubric grade', hint: 'gradeRubric',
+      run: () => { const r = gradeRubric([{ id: 'wiring', label: 'Wiring', maxPoints: 5, passed: true }, { id: 'code', label: 'Code', maxPoints: 5, passed: false }]); return r.score + '/' + r.maxScore + ' = ' + r.percent + '%'; }
+    },
+    {
+      id: 'cl-metadata', label: 'Project metadata', hint: 'createProjectMetadata',
+      run: () => { const m = createProjectMetadata({ title: ' Blink ', tags: [' LED ', 'led', ''] }); return m.title + ' · ' + m.license + ' · tags ' + m.tags.join(','); }
+    },
+    {
+      id: 'cl-roles', label: 'Role permissions', hint: 'hasRolePermission',
+      run: () => (['viewer', 'editor', 'owner'] as const).map((r) => r + ' edit:' + hasRolePermission(r, 'edit')).join(' · ')
+    },
+    {
+      id: 'cl-undotree', label: 'Branching undo tree', hint: 'UndoTree',
+      run: () => { const u = new UndoTree('start'); u.push('a'); u.push('b'); const back = u.undo(); const redo = u.redo(); return 'size ' + u.size() + ' · undo ' + back + ' · redo ' + redo + ' · current ' + u.current(); }
+    },
+    {
+      id: 'cl-remapper', label: 'Shortcut remapper', hint: 'ShortcutRemapper',
+      run: () => { const r = new ShortcutRemapper('vscode'); r.rebind('wire', 'Ctrl+Shift+W'); return 'preset vscode wire ' + r.get('wire') + ' · find ' + r.get('find'); }
+    },
+    {
+      id: 'cl-sharemeta', label: 'Share link meta', hint: 'buildShareLinkMeta',
+      run: () => { const m = buildShareLinkMeta('https://s.app/#s=abc', { ttlHours: 1 }); return m.readOnly + ' · expires ' + (m.expiresAtIso ? 'yes' : 'never'); }
+    },
+    {
+      id: 'cl-fork', label: 'Fork snapshot', hint: 'forkProjectSnapshot',
+      run: () => { const f = forkProjectSnapshot({ id: 'p1', title: 'Blink' }, 'p2', 'Ada'); return f.id + ' “' + f.title + '” forked from ' + f.forkedFrom; }
+    },
+    {
+      id: 'cl-blinktest', label: 'Blink testbench', hint: 'evaluateBlinkTestbench',
+      run: () => { const samples = Array.from({ length: 40 }, (_, i) => i % 10 < 5); const r = evaluateBlinkTestbench(samples, 100, 10); return (r.passed ? 'PASS' : 'FAIL') + ' · measured ' + r.measuredHz + ' Hz vs target ' + r.targetHz; }
+    },
+    {
+      id: 'cl-templates', label: 'Project templates', hint: 'PROJECT_TEMPLATES_META',
+      run: () => PROJECT_TEMPLATES_META.map((t) => t.title + '(' + t.category + ')').join(' · ')
+    },
+    {
+      id: 'cl-cmdpalette', label: 'Command palette filter', hint: 'filterCommandPalette',
+      run: () => filterCommandPalette([{ label: 'Run sketch', keywords: ['sim'] }, { label: 'Export Gerber', keywords: ['pcb'] }, { label: 'New file' }], 'pcb').map((c) => c.label).join(',')
+    },
+    {
+      id: 'cl-tui', label: 'i18n labels', hint: 'tUi',
+      run: () => tUi('run') + ' / ' + tUi('run', 'de') + ' / ' + tUi('run', 'ja') + ' / ' + tUi('nope')
+    },
+    {
+      id: 'cl-localnum', label: 'Localized numbers', hint: 'formatLocalizedNumber',
+      run: () => formatLocalizedNumber(1234.5678) + ' · ' + formatLocalizedNumber(1234.5678, 'de-DE')
+    },
+    {
+      id: 'cs-timeline', label: 'Snapshot timeline', hint: 'SnapshotTimeline',
+      run: () => { const t = new SnapshotTimeline<{ code: string }>(); const id = t.commit('first', { code: 'v1' }); t.commit('second', { code: 'v2' }); const first = t.get(id); return t.list().length + ' commits · first data ' + (first ? first.code : 'null'); }
+    },
+    {
+      id: 'cs-branching', label: 'Branching store', hint: 'BranchingCircuitStore',
+      run: () => { const b = new BranchingCircuitStore<{ v: number }>({ v: 1 }); b.fork('experiment'); const data = b.switchTo('experiment'); return b.list().join(',') + ' · active ' + b.active + ' · v ' + (data ? data.v : 'null'); }
+    },
+    {
+      id: 'cs-crashrecovery', label: 'Crash recovery', hint: 'CrashRecoveryBuffer',
+      run: () => { const c = new CrashRecoveryBuffer<{ n: number }>(); c.write({ n: 1 }); const rec = c.recover(); c.clear(); return 'recovered ' + JSON.stringify(rec) + ' · pending after clear ' + c.hasPending(); }
+    },
+    {
+      id: 'cs-tutorialrec', label: 'Tutorial recorder', hint: 'TutorialRecorder',
+      run: () => { const r = new TutorialRecorder(); r.record('click', 'Run button'); r.record('type', 'delay(100)'); return r.list().map((x) => x.order + ':' + x.action).join(' · '); }
+    },
+    {
+      id: 'cs-wiringchecklist', label: 'Wiring checklist', hint: 'verifyWiringChecklist',
+      run: () => { const req = [{ a: 'D9', b: 'R1.1', label: 'LED resistor' }, { a: 'GND', b: 'R2.2', label: 'Ground' }]; const actual = [{ from: 'R1.1', to: 'D9' }]; return verifyWiringChecklist(req, actual).map((c) => c.label + ':' + c.done).join(' · '); }
+    },
+    {
+      id: 'cs-undoserialize', label: 'Serialize undo', hint: 'serializeUndoHistory',
+      run: () => serializeUndoHistory([1, 2, 3], 2)
+    },
+    {
+      id: 'vr-photooverlay', label: 'Photo overlay', hint: 'createPhotoOverlayTransform',
+      run: () => JSON.stringify(createPhotoOverlayTransform({ opacity: 0.7, scale: 1.5 }))
+    },
+    {
+      id: 'vr-bendpoint', label: 'Wire bendpoint', hint: 'updateWireBendpoint',
+      run: () => updateWireBendpoint([{ x: 0, y: 0 }, { x: 10, y: 10 }], 1, { x: 5, y: 5 }).map((p) => p.x + ',' + p.y).join(' → ')
+    },
+    {
+      id: 'vr-symbolstd', label: 'Symbol standard', hint: 'getSymbolStandardStyle',
+      run: () => { const iec = getSymbolStandardStyle('iec'); const ieee = getSymbolStandardStyle('ieee'); return iec.standard + ' → ' + iec.resistorShape + ' · ' + ieee.standard + ' → ' + ieee.resistorShape; }
+    },
+    {
+      id: 'vr-crossprobe', label: 'Cross-probe', hint: 'CrossProbeSelection',
+      run: () => { const cp = new CrossProbeSelection(); cp.selectComponent('U1'); const a = cp.componentId; cp.selectNet('N1'); return a + ' → net ' + cp.netName + ' (component ' + cp.componentId + ')'; }
+    },
+    {
+      id: 'vr-groundpour', label: 'Ground pour', hint: 'buildGroundPourRect',
+      run: () => { const g = buildGroundPourRect('F.Cu', 20, 10); return g.layer + ' ' + g.net + ' · ' + g.vertices.length + ' vertices · second ' + g.vertices[1].x + ',' + g.vertices[1].y; }
+    },
+    {
+      id: 'vr-silkclip', label: 'Silk clip', hint: 'clipSilkscreenFromPads',
+      run: () => { const kept = clipSilkscreenFromPads([{ x: 0, y: 0, t: 'R1' }, { x: 5, y: 5, t: 'R2' }], [{ x: 0, y: 0, radiusMm: 1 }], 0.2); return kept.length + ' kept · ' + kept.map((k) => k.t).join(','); }
+    },
+    {
+      id: 'vr-silkstyle', label: 'Silk text style', hint: 'createSilkscreenTextStyle',
+      run: () => { const s = createSilkscreenTextStyle({ fontSizeMm: 5, rotationDeg: 90 }); return s.fontSizeMm + ' mm · rot ' + s.rotationDeg + '° · stroke ' + s.strokeWeightMm; }
+    },
+    {
+      id: 'vr-opampdyn', label: 'Op-amp limits', hint: 'solveOpAmpDynamicLimits',
+      run: () => { const r = solveOpAmpDynamicLimits(100, 1e6, 10000, 0.5); return 'max gain ' + r.maxClosedLoopGain + ' · effective ' + r.effectiveGain + ' · max sine ' + r.maxSineAmpV + ' V'; }
+    },
+    {
+      id: 'vr-scopescales', label: 'Scope scale presets', hint: 'SCOPE_SCALE_PRESETS',
+      run: () => 'time/div ' + SCOPE_SCALE_PRESETS.timeMsPerDiv.length + ' steps · volts/div ' + SCOPE_SCALE_PRESETS.voltsPerDiv.join('/')
+    },
+    {
+      id: 'vr-dotvelocity', label: 'Current dot speed', hint: 'currentDotVelocityPxPerSec',
+      run: () => [100, -250].map((i) => i + 'mA → ' + currentDotVelocityPxPerSec(i) + ' px/s').join(' · ') + ' · electron ' + currentDotVelocityPxPerSec(100, true)
     }
   ];
 
