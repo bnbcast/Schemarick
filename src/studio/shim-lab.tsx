@@ -12,6 +12,8 @@ import { validateCircuitJson, buildEmbedIframeHtml, validateCustomSvg, convertLe
 import { DirtySubgraphTracker, adaptiveTimestepSec } from './perf-utils.ts';
 import { batteryLoadedVoltage, solarCellCurrentA, rcChargeVoltage, lcTankResonance, detectHBridgeShootThrough, quantizeAdcSample, sampleFunctionGenerator, solveBenchPowerSupply, SeededReplayRng } from './sim-instruments.ts';
 import { SMD_FOOTPRINTS, POWER_FOOTPRINTS, IC_FOOTPRINTS, NET_CLASS_PRESETS, ESP32_WROOM_LAND_PATTERN, RPI_PICO_LAND_PATTERN, planPanelLayout, checkAnnularRing, checkDrillClearance, checkPadToPadClearance, checkEdgeClearance } from './pcb-tools.ts';
+import { PCB_MATERIAL_PRESETS, getBoardMaterialSwatch, computeExplodedLayerOffsets, checkMaxComponentHeight, clipItemsByPlaneZ, measure3dDistanceMm, CameraViewpointStore } from './viewer3d-tools.ts';
+import { checkAabbCollision, computeStandoffPositions, HDRI_LIGHTING_PRESETS, verifyDrillHoleAlignment, filterVisibleParts3d, getSoldermaskOpacity, getDropInProgress, getHighlightedNetMeshes, buildKeepoutVolumeBox, getNorthUpCameraPose } from './viewer3d-extras.ts';
 import { colorHsl, noiseSeed, noiseDetail, fbm1D, noise1D, noise2D, noise3D, generatePalette, Turtle2D, drawRadialSymmetry, Particle2D, applySpringForce, drawPrintGuides, drawOnionSkin, drawShutterFlash, findThresholdBlobs, polylinesToGcode, lerpColorHex, bezierPoint, curvePoint, drawBezier, randomGaussian, PVector, PShape, parseSvgPathToShape, PImage, createSketch2D } from './creative2d.ts';
 import { perspectiveMatrix, orthoMatrix, lookAtMatrix, buildPlaneMesh, buildBoxMesh, buildSphereMesh, buildCylinderMesh, buildConeMesh, buildTorusMesh, intersectRaySphere, exportMeshObj, exportMeshStl, computeMeshBounds, parseObjMesh, parseAsciiStlMesh, buildTerrainMesh, computeVertexNormals, extractWireframeEdges, MeshBuilder3D, Quat, toneMap, exportToShadertoy } from './creative3d.ts';
 import { OrbitCameraState, createLight, defaultThreePointLights, createMaterial, shininessToRoughness, createShaderUniforms, linearFogFactor, expandLSystem, buildVectorFieldArrows, buildInstanceMatrices } from './creative3d-extras.ts';
@@ -1320,6 +1322,70 @@ export function ShimLab() {
     {
       id: 'paramannot', label: 'Param annotations', hint: 'parseParamAnnotations',
       run: () => parseParamAnnotations('// @param speed 0 255 128\n// @param gain 0.0 1.0 0.5').map((p) => p.name + ' ' + p.min + '–' + p.max + ' def ' + p.defaultValue).join(' · ')
+    },
+    {
+      id: 'v3-materials', label: 'Board materials', hint: 'PCB_MATERIAL_PRESETS · getBoardMaterialSwatch',
+      run: () => Object.values(PCB_MATERIAL_PRESETS).map((m) => m.id + ' ' + m.baseHex).join(' · ') + ' · glossy roughness ' + getBoardMaterialSwatch('fr4-glossy').roughness
+    },
+    {
+      id: 'v3-exploded', label: 'Exploded layers', hint: 'computeExplodedLayerOffsets',
+      run: () => { const o = computeExplodedLayerOffsets(0.5); return 'F.Silk ' + o['F.Silk'] + ' mm · Parts ' + o.Parts + ' mm · B.Silk ' + o['B.Silk'] + ' mm'; }
+    },
+    {
+      id: 'v3-height', label: 'Enclosure height check', hint: 'checkMaxComponentHeight',
+      run: () => { const r = checkMaxComponentHeight([{ ref: 'U1', heightMm: 12 }, { ref: 'C1', heightMm: 4 }], 10); return r.ok ? 'fits' : r.violations.length + ' over: ' + r.violations[0].ref + ' +' + r.violations[0].overMm + ' mm'; }
+    },
+    {
+      id: 'v3-clipz', label: 'Slice at Z', hint: 'clipItemsByPlaneZ',
+      run: () => clipItemsByPlaneZ([{ z: 1, id: 'a' }, { z: 5, id: 'b' }, { z: 9, id: 'c' }], 6).map((x) => x.id).join(',')
+    },
+    {
+      id: 'v3-dist', label: '3D caliper', hint: 'measure3dDistanceMm',
+      run: () => measure3dDistanceMm([0, 0, 0], [3, 4, 12]) + ' mm'
+    },
+    {
+      id: 'v3-viewpoints', label: 'Camera viewpoints', hint: 'CameraViewpointStore',
+      run: () => { const s = new CameraViewpointStore(); s.save({ name: 'inspect', azimuthDeg: 30, elevationDeg: 45, distanceMm: 120, target: [0, 0, 0] }); const p = s.get('inspect'); return s.list().join(',') + ' · elev ' + (p ? p.elevationDeg : '–') + '°'; }
+    },
+    {
+      id: 'v3-aabb', label: 'AABB collision', hint: 'checkAabbCollision',
+      run: () => { const a = { minX: 0, minY: 0, minZ: 0, maxX: 10, maxY: 10, maxZ: 10 }; const b = { minX: 5, minY: 5, minZ: 5, maxX: 15, maxY: 15, maxZ: 15 }; return 'overlap ' + checkAabbCollision(a, b) + ' · with 6 mm clearance ' + checkAabbCollision(a, b, 6); }
+    },
+    {
+      id: 'v3-standoffs', label: 'Standoff holes', hint: 'computeStandoffPositions',
+      run: () => computeStandoffPositions(50, 40).map((p) => p.xMm + ',' + p.yMm).join(' · ')
+    },
+    {
+      id: 'v3-hdri', label: 'HDRI presets', hint: 'HDRI_LIGHTING_PRESETS',
+      run: () => HDRI_LIGHTING_PRESETS.map((h) => h.id + ' exp ' + h.exposure).join(' · ')
+    },
+    {
+      id: 'v3-drill', label: 'Drill alignment', hint: 'verifyDrillHoleAlignment',
+      run: () => { const r = verifyDrillHoleAlignment([{ x: 3.5, y: 3.5 }, { x: 46.5, y: 36.5 }], [{ x: 3.6, y: 3.5 }, { x: 46.5, y: 37.0 }]); return (r.ok ? 'aligned' : 'misaligned') + ' · max ' + r.maxErrorMm + ' mm'; }
+    },
+    {
+      id: 'v3-visible', label: 'Bare-PCB filter', hint: 'filterVisibleParts3d',
+      run: () => filterVisibleParts3d(['R1', 'C1', 'U1'], false).length + ' shown when hidden · ' + filterVisibleParts3d(['R1', 'C1', 'U1'], true).length + ' shown when visible'
+    },
+    {
+      id: 'v3-mask', label: 'Soldermask opacity', hint: 'getSoldermaskOpacity',
+      run: () => 'normal ' + getSoldermaskOpacity(false) + ' · x-ray ' + getSoldermaskOpacity(true)
+    },
+    {
+      id: 'v3-dropin', label: 'Drop-in progress', hint: 'getDropInProgress',
+      run: () => [0, 1, 2].map((i) => 'p' + i + ':' + getDropInProgress(0.2, i).toFixed(2)).join(' · ')
+    },
+    {
+      id: 'v3-netmeshes', label: 'Net meshes', hint: 'getHighlightedNetMeshes',
+      run: () => getHighlightedNetMeshes([{ id: 'm1', net: 'N1' }, { id: 'm2', net: 'N2' }, { id: 'm3', net: 'N1' }], 'N1').join(',')
+    },
+    {
+      id: 'v3-keepout', label: 'Keep-out volume', hint: 'buildKeepoutVolumeBox',
+      run: () => { const k = buildKeepoutVolumeBox('K1', 10, 20, 8, 6); return k.id + ' z 0–' + k.box.maxZ + ' mm · ' + k.colorHex + ' @' + k.opacity; }
+    },
+    {
+      id: 'v3-northup', label: 'North-up pose', hint: 'getNorthUpCameraPose',
+      run: () => { const p = getNorthUpCameraPose(100); return 'az ' + p.azimuthDeg + '° · elev ' + p.elevationDeg + '° · ' + p.distanceMm + ' mm'; }
     }
   ];
 

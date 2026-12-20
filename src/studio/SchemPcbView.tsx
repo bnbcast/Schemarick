@@ -44,6 +44,7 @@ import {
 import type { AnnotatedFinding, ManualTrace, SilkLogo } from './studio-wiring.ts';
 import { componentPowerColor } from './sim-instruments.ts';
 import { checkSegmentClearance, detectAcidTraps } from './pcb-tools.ts';
+import { CAMERA_PRESETS, cameraPresetForKey, thermalFalseColor } from './viewer3d-tools.ts';
 import type { CircuitInstance, CircuitWire, ComponentDef, Netlist } from '../types/schemarick.d.ts';
 
 function layoutKey(mode: string, instances: CircuitInstance[]): string {
@@ -112,6 +113,19 @@ export default function SchemPcbView({
   const [traceStart, setTraceStart] = useState<[number, number] | null>(null);
   const [pcbOrtho, setPcbOrtho] = useState(false);
   const [showThermal, setShowThermal] = useState(false);
+  const [thermalFalse, setThermalFalse] = useState(false); // ironbow false-color thermal camera mapping
+  const [cam3d, setCam3d] = useState<ReturnType<typeof cameraPresetForKey>>(null); // 3D inspection camera pose preset (null = default tilt)
+  useEffect(() => { // number keys 1-4 snap the 3D camera to standard inspection angles
+    if (!(viewMode === 'pcb' && pcb3d)) return;
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target && (e.target as HTMLElement).tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const pose = cameraPresetForKey(e.key);
+      if (pose) setCam3d(pose);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [viewMode, pcb3d]);
   const [electronFlow, setElectronFlow] = useState(false);
   const [silkLogo, setSilkLogo] = useState<SilkLogo | null>(null);
   const [showMarkers, setShowMarkers] = useState(true);
@@ -250,7 +264,10 @@ export default function SchemPcbView({
       const logoSvg = buildSilkLogoSvg(silkLogo, showSilk);
       if (logoSvg) extras.push(logoSvg);
       if (showThermal) {
-        const thermalSvg = buildThermalOverlaySvg(rects, instances, componentPowerColor);
+        const thermalSvg = buildThermalOverlaySvg(rects, instances, (watts, rated) => {
+          const base = componentPowerColor(watts, rated);
+          return thermalFalse ? { ...base, color: thermalFalseColor(base.ratio) } : base;
+        });
         if (thermalSvg) extras.push(thermalSvg);
       }
     } else if (viewMode === 'schematic') {
@@ -263,7 +280,7 @@ export default function SchemPcbView({
     }
     if (!extras.length) return svgMarkup;
     return svgMarkup.replace(/<\/svg>\s*$/, extras.join('') + '</svg>');
-  }, [svgMarkup, viewMode, manualTraces, showTop, showBottom, silkLogo, showSilk, showThermal, electronFlow, rects, instances, findings, showMarkers]);
+  }, [svgMarkup, viewMode, manualTraces, showTop, showBottom, silkLogo, showSilk, showThermal, thermalFalse, electronFlow, rects, instances, findings, showMarkers]);
 
   const ercErrs = findings.filter((f) => f.kind === 'error').length;
   const ercWarns = findings.filter((f) => f.kind === 'warn').length;
@@ -401,7 +418,7 @@ export default function SchemPcbView({
   const powerCol = powerMa > 500 ? '#ff5f56' : powerMa > 350 ? '#ff9f0a' : '#64d2ff';
   const boardStyle = (viewMode === 'pcb' && pcb3d)
     ? {
-        transform: `${pcbOrtho ? '' : 'perspective(1200px) '}rotateX(44deg) rotateZ(-12deg) scale(${viewZoom * 0.9})${pcbFlip ? ' scaleX(-1)' : ''}`,
+        transform: `${pcbOrtho ? '' : 'perspective(1200px) '}rotateX(${cam3d ? Math.max(0, 90 - cam3d.elevationDeg) : 44}deg) rotateZ(${cam3d ? -cam3d.azimuthDeg : -12}deg) scale(${viewZoom * 0.9 * (cam3d ? 140 / cam3d.distanceMm : 1)})${pcbFlip ? ' scaleX(-1)' : ''}`,
         transformOrigin: 'center center',
         borderRadius: 15,
         overflow: 'hidden',
@@ -656,6 +673,9 @@ export default function SchemPcbView({
                     <button type="button" style={menuItemStyle} onClick={() => setShowThermal((v) => !v)}>
                       <span>Thermal Map</span><span className="mono muted">{showThermal ? 'On' : 'Off'}</span>
                     </button>
+                    <button type="button" style={menuItemStyle} onClick={() => setThermalFalse((v) => !v)}>
+                      <span>Thermal False Color</span><span className="mono muted">{thermalFalse ? 'On' : 'Off'}</span>
+                    </button>
                     <div style={menuHdrStyle}>Manual Traces</div>
                     <button type="button" style={menuItemStyle} onClick={() => { setTraceTool((t) => (t === 'top' ? 'none' : 'top')); setTraceStart(null); setOpenMenu(null); }}>
                       <span>Draw F.Cu (Top)</span><span className="mono muted">{traceTool === 'top' ? 'On' : 'Off'}</span>
@@ -798,6 +818,13 @@ export default function SchemPcbView({
                   {pcbOrtho ? 'Ortho' : 'Persp'}
                 </button>
               )}
+              {pcb3d && (['top', 'iso', 'front', 'bottom'] as const).map((k) => (
+                <button key={k} type="button" className={'btn btn-sm mono' + (cam3d === CAMERA_PRESETS[k] ? ' btn-active-soft' : '')} style={{ whiteSpace: 'nowrap', padding: '4px 6px', fontSize: 10.5 }}
+                  title={'Camera: ' + CAMERA_PRESETS[k].name}
+                  onClick={() => setCam3d(cam3d === CAMERA_PRESETS[k] ? null : CAMERA_PRESETS[k])}>
+                  {CAMERA_PRESETS[k].name.slice(0, 3)}
+                </button>
+              ))}
             </>
           )}
 
