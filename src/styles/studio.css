@@ -2,7 +2,7 @@
 main:has(.studio-shell){overflow:hidden;background-image:none}
 #view:has(.studio-shell){height:100%}
 .studio-shell{display:flex;flex-direction:column;height:100%;min-height:0;background:var(--bg-canvas);position:relative}
-.studio-topbar{container:stb/inline-size;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 10px;min-height:44px;flex:0 0 auto;background:var(--bg-window);border-bottom:1px solid var(--stroke);box-shadow:0 1px 3px rgba(0,0,0,.16);z-index:20}
+.studio-topbar{container:stb/inline-size;display:flex;flex-wrap:wrap;row-gap:4px;align-items:center;justify-content:space-between;gap:6px;padding:6px 10px;min-height:44px;flex:0 0 auto;background:var(--bg-window);border-bottom:1px solid var(--stroke);box-shadow:0 1px 3px rgba(0,0,0,.16);z-index:20}
 .stb-group,.stb-history,.stb-transport{display:flex;align-items:center;gap:4px;min-width:0;flex:0 0 auto}
 .stb-left{flex:0 1 auto}
 .stb-mid{gap:6px}
@@ -244,10 +244,10 @@ svg.cam-moving .comp-body{filter:none!important} /* SVG filters re-rasterize eve
 .sk-breadcrumb-inc{border:1px solid rgba(255,159,10,.45);background:rgba(255,159,10,.12);color:#FF9F0A;border-radius:5px;padding:0 6px;font-size:10px;line-height:16px;white-space:nowrap;cursor:pointer}
 .sk-breadcrumb-inc:hover{background:rgba(255,159,10,.24)}
 .lib-tree-proto{margin-left:auto;font-size:9px;opacity:.6;padding-left:6px}
-.pin-own-list{display:flex;flex-direction:column;gap:2px}
-.pin-own-row{display:flex;align-items:center;gap:8px;padding:2px 4px;border-radius:5px}
-.pin-own-row:hover{background:var(--surface-2)}
-.pin-own-pin{min-width:34px;color:var(--accent-bright,#64D2FF);font-weight:700}
+.pin-own-list{display:flex;flex-wrap:wrap;gap:4px}
+.pin-own-chip{display:inline-flex;align-items:center;gap:5px;padding:1px 7px;border-radius:999px;background:var(--surface-2);border:1px solid var(--stroke);font-size:10.5px;color:var(--text-2)}
+.pin-own-chip b{color:var(--accent-bright);font-weight:700}
+.insp-title-actions{margin-left:auto;display:flex;gap:4px}
 .sk-file-pin{border:0;background:transparent;color:var(--text-3);font-size:9px;line-height:1;padding:0 2px;cursor:pointer;opacity:.55}
 .sk-file-pin:hover{opacity:1;color:var(--yellow)}
 .sk-file-tab-wrap.pinned .sk-file-pin{color:var(--yellow);opacity:1}
@@ -296,6 +296,13 @@ svg.cam-moving .comp-body{filter:none!important} /* SVG filters re-rasterize eve
 .serial-macros{display:flex;gap:4px;flex-wrap:wrap;padding:4px 6px 0;flex:none}
 .serial-macro{height:22px;min-height:22px;padding:0 6px;font-size:10.5px}
 .parts-search-x{border:0;background:transparent;color:var(--text-3);font-size:15px;line-height:1;cursor:pointer;padding:0 2px}
+.code-more-wrap{position:relative}
+.code-more-menu{position:absolute;right:0;top:calc(100% + 6px);min-width:230px;padding:5px;border-radius:11px;background:var(--surface-1);border:1px solid var(--stroke-strong);box-shadow:var(--shadow-pop);z-index:70;display:flex;flex-direction:column;gap:1px;animation:menuPop .12s var(--ease-out)}
+.code-more-menu button{border:0;background:transparent;color:var(--text-1);text-align:left;padding:6px 10px;border-radius:7px;font-size:12px;font-weight:500;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.code-more-menu button:hover:not(:disabled){background:var(--accent);color:#fff}
+.code-more-menu button:disabled{opacity:.4;cursor:default}
+.code-more-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 6px;font-size:11.5px;color:var(--text-2)}
+.code-more-sel{height:24px;font-size:11px;background:var(--surface-2);color:var(--text-1);border:1px solid var(--stroke);border-radius:6px;padding:0 4px}
 .ex-card{max-width:860px}
 .ex-toolbar{display:flex;gap:6px;align-items:center}
 .ex-toolbar .nf-input{flex:1}
@@ -497,7 +504,9 @@ svg.cam-moving .comp-body{filter:none!important} /* SVG filters re-rasterize eve
 .sketch-editor-full{flex:1 1 auto;height:auto;min-height:180px}
 .code-foot{display:flex;justify-content:space-between;gap:8px;margin-top:6px;font-size:11.5px;color:var(--text-3);flex:0 0 auto}
 .truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.serial-toolbar{display:flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid var(--stroke);border-radius:10px;background:var(--surface-1);flex:0 0 auto}
+.serial-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;padding:5px 8px;border:1px solid var(--stroke);border-radius:10px;background:var(--surface-1);flex:0 0 auto}
+.serial-modes{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.serial-actions{display:flex;gap:4px;margin-left:auto}
 .serial-check{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;color:var(--text-2);cursor:pointer;white-space:nowrap}
 .serial-tag{margin-left:auto;font-size:10.5px;color:var(--text-3);white-space:nowrap}
 .serial-pane-box{flex:1 1 auto;overflow:auto;background:var(--bg-canvas);border:1px solid var(--stroke);border-radius:10px;padding:10px 12px}
@@ -509,7 +518,15 @@ svg.cam-moving .comp-body{filter:none!important} /* SVG filters re-rasterize eve
 .plot-seg button{height:22px;padding:0 8px;font-size:11.5px;border-radius:6px}
 .plot-seg button.active{background:var(--surface-3);color:var(--text-1)}
 [data-theme="light"] .plot-seg button.active{background:#fff}
-.plot-ctrl-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:6px}
+.plot-ctrl-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:6px}
+.plot-ctrl{display:flex;flex-direction:column;gap:2px;min-width:0}
+.plot-ctrl>span{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-3)}
+.plot-save{position:relative}
+.plot-save summary{list-style:none;cursor:pointer}
+.plot-save summary::-webkit-details-marker{display:none}
+.plot-save-menu{position:absolute;right:0;top:calc(100% + 4px);z-index:60;min-width:146px;padding:4px;border-radius:9px;background:var(--surface-1);border:1px solid var(--stroke-strong);box-shadow:var(--shadow-pop);display:flex;flex-direction:column;gap:1px}
+.plot-save-menu button{border:0;background:transparent;color:var(--text-1);text-align:left;padding:5px 8px;border-radius:6px;font-size:11.5px}
+.plot-save-menu button:hover{background:var(--accent);color:#fff}
 .plot-sel{height:26px!important;padding:0 6px!important;font-size:11px!important;border-radius:6px!important}
 .plot-sel-xs{height:24px!important;padding:0 4px!important;font-size:10.5px!important}
 .plot-act-row{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:7px}
@@ -594,3 +611,8 @@ svg.cam-moving .comp-body{filter:none!important} /* SVG filters re-rasterize eve
 .sch-flow-rev{animation:sch-flow-dash-rev 1.1s linear infinite}
 
 
+
+.studio-file-menu{min-width:330px}
+.menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px}
+.menu-grid button{min-width:0}
+.menu-grid button svg{flex:0 0 auto}

@@ -57,22 +57,25 @@ export function SerialPane({
   return (
     <div className="right-pane right-pane-serial">
       <div className="serial-toolbar">
-        <label className="serial-check">
-          <input type="checkbox" checked={autoscroll !== false} onChange={(e: any) => onToggleAutoscroll(e.target.checked)} /> Autoscroll
-        </label>
-        <label className="serial-check" title="Prefix every line with a wall-clock timestamp">
-          <input type="checkbox" checked={timeOn} onChange={onToggleTime} /> Time
-        </label>
-        <label className="serial-check" title="Show the log as a 16-byte hex dump">
-          <input type="checkbox" checked={hexOn} onChange={onToggleHex} /> Hex
-        </label>
-        <label className="serial-check" title="Show spaces and tabs as visible glyphs">
-          <input type="checkbox" checked={wsOn} onChange={onToggleWs} /> WS
-        </label>
-        <span className="serial-tag mono" title="Line rate is set by Serial.begin(baud) in your sketch">Serial monitor</span>
-        <button type="button" className="btn btn-sm" onClick={onExportCsv} title="Parse numeric values from the log and export CSV">CSV</button>
-        <button type="button" className="btn btn-sm" onClick={onCopy}>Copy</button>
-        <button type="button" className="btn btn-sm" onClick={onClear}>Clear</button>
+        <div className="serial-modes" role="group" aria-label="Serial display options">
+          <label className="serial-check" title="Keep the view pinned to the newest line">
+            <input type="checkbox" checked={autoscroll !== false} onChange={(e: any) => onToggleAutoscroll(e.target.checked)} /> Auto-scroll
+          </label>
+          <label className="serial-check" title="Prefix every line with a wall-clock timestamp">
+            <input type="checkbox" checked={timeOn} onChange={onToggleTime} /> Time
+          </label>
+          <label className="serial-check" title="Show the log as a 16-byte hex dump">
+            <input type="checkbox" checked={hexOn} onChange={onToggleHex} /> Hex
+          </label>
+          <label className="serial-check" title="Show spaces and tabs as visible glyphs">
+            <input type="checkbox" checked={wsOn} onChange={onToggleWs} /> Spaces
+          </label>
+        </div>
+        <div className="serial-actions">
+          <button type="button" className="btn btn-sm" onClick={onExportCsv} title="Parse numeric values from the log and export CSV">CSV</button>
+          <button type="button" className="btn btn-sm" onClick={onCopy} title="Copy the whole log">Copy</button>
+          <button type="button" className="btn btn-sm" onClick={onClear} title="Clear the log">Clear</button>
+        </div>
       </div>
       <pre className="serial-view serial-pane-box" ref={serialRef} role="log" aria-live="polite" aria-label="Serial monitor" tabIndex={0} onScroll={(e: any) => { const el = e.currentTarget; serialStickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48; }}>— waiting for output —</pre>
       <form className="serial-send-row" onSubmit={onSend}>
@@ -440,46 +443,59 @@ export function PlotPane({
 
         <div key="scope-view" style={{ display: paneMode === 'scope' ? 'block' : 'none' }}>
           <div className="plot-ctrl-grid">
-            <select aria-label="Oscilloscope vertical scale" className="plot-sel mono" value={scopeYScale}
-              onChange={(e: any) => onScopeYScaleChange && onScopeYScaleChange(e.target.value as ScopeYScale)}>
-              <option value="3.3">0–3.3 V</option>
-              <option value="5">0–5 V</option>
-              <option value="12">0–12 V</option>
-              <option value="auto">Auto V</option>
-            </select>
-            <select aria-label="Oscilloscope timebase window" className="plot-sel mono" value={scopeWindow}
-              onChange={(e: any) => onScopeWindowChange && onScopeWindowChange(parseInt(e.target.value, 10))}>
-              <option value="40">40t</option>
-              <option value="80">80t</option>
-              <option value="140">140t</option>
-            </select>
-            <select aria-label="Oscilloscope trigger level" className="plot-sel mono" value={scopeTriggerV == null ? '' : String(scopeTriggerV)}
-              onChange={(e: any) => onScopeTriggerChange && onScopeTriggerChange(e.target.value ? parseFloat(e.target.value) : null)}>
-              <option value="">Trig Off</option>
-              <option value="1.6">Trig 1.6V</option>
-              <option value="2.5">Trig 2.5V</option>
-              <option value="3.3">Trig 3.3V</option>
-            </select>
-            <select aria-label="Oscilloscope math channel" className="plot-sel mono" value={scopeMathOp}
-              onChange={(e: any) => onScopeMathOpChange && onScopeMathOpChange(e.target.value)}>
-              <option value="off">Math Off</option>
-              <option value="sub">A0−A1</option>
-              <option value="add">A0+A1</option>
-              <option value="mul">A0×A1</option>
-            </select>
+            <label className="plot-ctrl"><span>Volts</span>
+              <select aria-label="Oscilloscope vertical scale" className="plot-sel mono" value={scopeYScale}
+                onChange={(e: any) => onScopeYScaleChange && onScopeYScaleChange(e.target.value as ScopeYScale)}>
+                <option value="3.3">0–3.3 V</option>
+                <option value="5">0–5 V</option>
+                <option value="12">0–12 V</option>
+                <option value="auto">Auto</option>
+              </select>
+            </label>
+            <label className="plot-ctrl"><span>Time</span>
+              <select aria-label="Oscilloscope timebase window" className="plot-sel mono" value={scopeWindow}
+                onChange={(e: any) => onScopeWindowChange && onScopeWindowChange(parseInt(e.target.value, 10))}>
+                <option value="40">4 s</option>
+                <option value="80">8 s</option>
+                <option value="140">14 s</option>
+              </select>
+            </label>
+            <label className="plot-ctrl"><span>Trigger</span>
+              <select aria-label="Oscilloscope trigger level" className="plot-sel mono" value={scopeTriggerV == null ? '' : String(scopeTriggerV)}
+                onChange={(e: any) => onScopeTriggerChange && onScopeTriggerChange(e.target.value ? parseFloat(e.target.value) : null)}>
+                <option value="">off</option>
+                <option value="1.6">1.6 V</option>
+                <option value="2.5">2.5 V</option>
+                <option value="3.3">3.3 V</option>
+              </select>
+            </label>
+            <label className="plot-ctrl"><span>Math</span>
+              <select aria-label="Oscilloscope math channel" className="plot-sel mono" value={scopeMathOp}
+                onChange={(e: any) => onScopeMathOpChange && onScopeMathOpChange(e.target.value)}>
+                <option value="off">off</option>
+                <option value="sub">A0 − A1</option>
+                <option value="add">A0 + A1</option>
+                <option value="mul">A0 × A1</option>
+              </select>
+            </label>
           </div>
           <div className="plot-act-row">
-            <button type="button" className={'btn btn-sm' + (plotPaused ? ' btn-active-soft' : '')} onClick={onTogglePause}>
-              {plotPaused ? 'Resume' : 'Hold'}
+            <button type="button" className={'btn btn-sm' + (plotPaused ? ' btn-active-soft' : '')} onClick={onTogglePause} title="Pause or resume the live traces">
+              {plotPaused ? 'Resume' : 'Freeze'}
             </button>
-            <button type="button" className="btn btn-sm" onClick={onClear}>Clear</button>
+            <button type="button" className="btn btn-sm" onClick={onClear} title="Clear all traces">Clear</button>
             {onToggleScopeCursors && (
-              <button type="button" className={'btn btn-sm' + (scopeCursorsOn ? ' btn-active-soft' : '')} onClick={onToggleScopeCursors} title="Toggle C1/C2 measurement cursors">Cursors</button>
+              <button type="button" className={'btn btn-sm' + (scopeCursorsOn ? ' btn-active-soft' : '')} onClick={onToggleScopeCursors} title="Show C1/C2 measurement cursors">Measure</button>
             )}
-            {onExportCsv && <button type="button" className="btn btn-sm" onClick={onExportCsv} title="Download oscilloscope CSV capture">CSV</button>}
-            {onExportPng && <button type="button" className="btn btn-sm" onClick={onExportPng} title="Download the scope canvas as PNG">PNG</button>}
-            {onToggleRecording && <button type="button" className={'btn btn-sm' + (recording ? ' btn-danger' : '')} onClick={onToggleRecording} aria-pressed={recording} title="Record the scope canvas to a WebM video">{recording ? '■ Rec' : '● Rec'}</button>}
-            {onAttachCsv && <button type="button" className="btn btn-sm" onClick={onAttachCsv} title="Attach CSV capture to Maker Profile">Attach</button>}
+            <details className="plot-save">
+              <summary className="btn btn-sm" title="Export or attach the scope data">Save ▾</summary>
+              <div className="plot-save-menu">
+                {onExportCsv && <button type="button" onClick={onExportCsv}>CSV data</button>}
+                {onExportPng && <button type="button" onClick={onExportPng}>PNG image</button>}
+                {onToggleRecording && <button type="button" onClick={onToggleRecording}>{recording ? 'Stop recording' : 'Record video'}</button>}
+                {onAttachCsv && <button type="button" onClick={onAttachCsv}>Attach to profile</button>}
+              </div>
+            </details>
           </div>
           <div className="plot-ch-row">
             {([
@@ -528,7 +544,7 @@ export function PlotPane({
           )}
           <div className="scope-stats mono" ref={plotStatsRef} />
           <canvas ref={plotRef} width="640" height="260" className="plot-canvas" role="img" aria-label="Multi-channel oscilloscope" />
-          <p className="small muted" style={{ marginTop: 8 }}>4-trace live scope (A0/A1/D9/D13) with trigger, C1/C2 cursors, CSV attach & Web Audio tone.</p>
+          <p className="small muted" style={{ marginTop: 8 }}>Four traces sampled 10× per second. Freeze to inspect, Measure for cursors, Save to export.</p>
         </div>
 
         <div key="logic-view" style={{ display: paneMode === 'logic' ? 'block' : 'none' }}>

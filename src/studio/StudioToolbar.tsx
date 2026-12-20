@@ -168,11 +168,15 @@ export function StudioToolbar({
           <button type="button" className="btn btn-sm btn-ic-only stb-treset" title="Reset timer" aria-label="Reset timer" onClick={onResetTimer}><Icon name="reset" size={12} /></button>
         </div>
 
+        <span className="stb-sep" aria-hidden="true" />
+
         <div className="segmented stb-tools" role="group" aria-label="Canvas tool">
           <button type="button" className={toolMode === 'select' ? 'active' : ''} aria-pressed={toolMode === 'select'} aria-label="Select and wire tool (V)" title="Select & wire (V) — drag empty canvas to pan · Shift+drag to multi-select" onClick={() => switchTool('select')}><Icon name="pointer" size={13} /><span className="stb-tool-txt">Select</span></button>
           <button type="button" className={toolMode === 'pan' ? 'active' : ''} aria-pressed={toolMode === 'pan'} aria-label="Pan camera tool (H)" title="Hand / Pan camera (H or Space-drag)" onClick={() => switchTool('pan')}><Icon name="hand" size={13} /><span className="stb-tool-txt">Pan</span></button>
           <button type="button" className={toolMode === 'hole' ? 'active' : ''} aria-pressed={toolMode === 'hole'} aria-label="Breadboard hole wiring tool (B)" title="Breadboard hole wiring (B) — click holes to wire jumpers" onClick={() => switchTool(toolMode === 'hole' ? 'select' : 'hole')}><Icon name="holes" size={13} /><span className="stb-tool-txt">Holes</span></button>
         </div>
+
+        <span className="stb-sep" aria-hidden="true" />
 
         <div className="stb-history" role="group" aria-label="History">
           <button type="button" className="btn btn-sm btn-ic-only" disabled={!canUndo} title="Undo (⌘Z)" aria-label="Undo" onClick={onUndo}><Icon name="undo" size={13} /></button>
@@ -192,16 +196,18 @@ export function StudioToolbar({
               <button type="button" role="menuitem" onClick={onImportJson}><Icon name="upload" size={13} /> Import Circuit JSON…</button>
               <div className="menu-div" />
               <div className="menu-lbl">Export &amp; Check</div>
-              <button type="button" role="menuitem" onClick={onRunErc}><Icon name="check" size={13} /> Run Electrical Rules Check</button>
-              <button type="button" role="menuitem" onClick={onExportJson}><Icon name="download" size={13} /> Export Circuit JSON</button>
-              <button type="button" role="menuitem" onClick={onExportSvg}><Icon name="file" size={13} /> Export SVG Snapshot</button>
-              <button type="button" role="menuitem" onClick={onExportSpice}><Icon name="code" size={13} /> Export SPICE Netlist (.cir)</button>
-              <button type="button" role="menuitem" onClick={onExportBom}><Icon name="layers" size={13} /> Export BOM (CSV)</button>
-              <button type="button" role="menuitem" onClick={onExportPlatformIo}><Icon name="code" size={13} /> Export PlatformIO Project</button>
-              <button type="button" role="menuitem" onClick={onExportArduinoIde}><Icon name="file" size={13} /> Export Arduino IDE Sketch</button>
-              <button type="button" role="menuitem" onClick={onExportCMake}><Icon name="layers" size={13} /> Export CMakeLists.txt</button>
-              <button type="button" role="menuitem" onClick={onExportStandaloneHtml}><Icon name="share" size={13} /> Export Standalone HTML</button>
-              <button type="button" role="menuitem" onClick={onExportDiagnostics}><Icon name="alert" size={13} /> Download Diagnostic Bundle</button>
+              <button type="button" role="menuitem" onClick={onRunErc}><Icon name="check" size={13} /> Run ERC / DRC</button>
+              <div className="menu-grid">
+                <button type="button" role="menuitem" onClick={onExportJson}><Icon name="download" size={13} /> Circuit JSON</button>
+                <button type="button" role="menuitem" onClick={onExportSvg}><Icon name="file" size={13} /> SVG Snapshot</button>
+                <button type="button" role="menuitem" onClick={onExportSpice}><Icon name="code" size={13} /> SPICE (.cir)</button>
+                <button type="button" role="menuitem" onClick={onExportBom}><Icon name="layers" size={13} /> BOM (CSV)</button>
+                <button type="button" role="menuitem" onClick={onExportPlatformIo}><Icon name="code" size={13} /> PlatformIO</button>
+                <button type="button" role="menuitem" onClick={onExportArduinoIde}><Icon name="file" size={13} /> Arduino IDE</button>
+                <button type="button" role="menuitem" onClick={onExportCMake}><Icon name="layers" size={13} /> CMakeLists</button>
+                <button type="button" role="menuitem" onClick={onExportStandaloneHtml}><Icon name="share" size={13} /> Standalone HTML</button>
+                <button type="button" role="menuitem" onClick={onExportDiagnostics}><Icon name="alert" size={13} /> Diagnostic Bundle</button>
+              </div>
               <div className="menu-div" />
               <div className="menu-lbl">Share &amp; Display</div>
               <button type="button" role="menuitem" onClick={onCopyShareLink}><Icon name="share" size={13} /> Copy Share Link</button>

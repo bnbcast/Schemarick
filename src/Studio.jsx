@@ -285,6 +285,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [renameVal, setRenameVal] = useState('');
   const [qpRefs, setQpRefs] = useState([]); // symbol references shown by the quick-pick
   const [benchUs, setBenchUs] = useState(null); // last lint benchmark result (µs/call)
+  const [codeMenuOpen, setCodeMenuOpen] = useState(false);
+  const codeMenuRef = useRef(null);
   function toggleVim() {
     const next = !vimOn;
     setVimOn(next);
@@ -609,6 +611,14 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   }, [rightTab, selectedId, bump, scopeYScale, scopeWindow, scopeTriggerV, scopeChannelsOn, scopeCursorsOn, scopeMathOp, cursorA, cursorB]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (rightTab === 'serial') paintSerial(); }, [serialView]); /* repaint immediately when Time/Hex display modes flip */
+  useEffect(() => { // dismiss the Code toolbar More menu on outside click / Escape
+    if (!codeMenuOpen) return;
+    const onDown = (e) => { if (codeMenuRef.current && !codeMenuRef.current.contains(e.target)) setCodeMenuOpen(false); };
+    const onKey = (e) => { if (e.key === 'Escape') setCodeMenuOpen(false); };
+    document.addEventListener('pointerdown', onDown, true);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('pointerdown', onDown, true); document.removeEventListener('keydown', onKey); };
+  }, [codeMenuOpen]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => { if (minimapOpen) { paintMinimap(); applyCam(); } }, [minimapOpen]); /* re-mounted minimap needs an immediate pre-paint first paint, not the next sim tick */
 
@@ -4237,6 +4247,10 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             <span className={'insp-status' + (st.short ? ' err' : runningUi ? ' live' : '')}>
               {st.short ? 'Short Detected' : runningUi ? 'Running' : 'Ready'}
             </span>
+            <span className="insp-title-actions">
+              <button type="button" className="btn btn-sm" onClick={() => setRightTab('code')} title="Open the code editor">Code →</button>
+              <button type="button" className="btn btn-sm" onClick={() => fitView()} title="Fit the circuit to the canvas">Fit</button>
+            </span>
           </div>
           <div className="insp-kpi-grid">
             <div><b>{st.instances.length}</b><span>Parts</span></div>
@@ -4271,10 +4285,6 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             </label>
           </div>
           <p className="small muted" style={{ margin: '10px 0' }}>Wire colors are purely for your organization — hover any pin or wire to probe live voltage.</p>
-          <div className="insp-btn-row">
-            <button className="btn btn-sm btn-primary" onClick={() => setRightTab('code')}>Code Editor →</button>
-            <button className="btn btn-sm" onClick={() => fitView()}>Fit Canvas</button>
-          </div>
         </div>
       )}
       <div className="sr-only" aria-live="polite">
@@ -4292,6 +4302,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             <option value="">To pin…</option>
             {pinOpts.map((o) => { const key = o.inst.id + '::' + o.pin.id; return <option key={key} value={key}>{o.inst.k} · {o.pin.id} ({o.pin.name})</option>; })}
           </select>
+          <button type="button" className="btn btn-sm" title="Swap From and To" onClick={() => { const a = wireFrom; setWireFrom(wireTo); setWireTo(a); }}>⇅ Swap pins</button>
           <button className="btn btn-sm btn-primary" onClick={() => {
             const a = pinOpts.find((o) => o.inst.id + '::' + o.pin.id === wireFrom);
             const b = pinOpts.find((o) => o.inst.id + '::' + o.pin.id === wireTo);
@@ -4312,10 +4323,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           return (
             <div className="pin-own-list">
               {pins.map((pin) => (
-                <div key={pin} className="pin-own-row">
-                  <span className="mono pin-own-pin">{pin}</span>
-                  <span className="small muted">{matrix[pin].join(' · ')}</span>
-                </div>
+                <span key={pin} className="pin-own-chip" title={matrix[pin].join(' · ')}>
+                  <b className="mono">{pin}</b> {matrix[pin].join(' · ')}
+                </span>
               ))}
             </div>
           );
@@ -4609,8 +4619,6 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           <option value="" disabled>Templates…</option>
           {SKETCH_TEMPLATES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
         </select>
-        <button type="button" className="btn btn-sm code-tb-btn" title="Copy active file" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(S.current.code || code).then(() => onToast('Copied ' + (S.current.activeFile || 'main.ino') + '.')); }}><Icon name="copy" size={13} /> Copy</button>
-        <button type="button" className="btn btn-sm code-tb-btn" title={"Download " + (S.current.activeFile || 'main.ino')} onClick={() => download(S.current.activeFile || 'main.ino', S.current.code || code, 'text/plain')}><Icon name="download" size={13} /> File</button>
         <button type="button" className={'btn btn-sm code-tb-btn' + (docsDrawerOpen ? ' btn-active-soft' : '')} title="Toggle side-by-side Reference Docs drawer" onClick={() => setDocsDrawerOpen((v) => !v)}><Icon name="help" size={13} /> Docs</button>
         <button type="button" className={'btn btn-sm code-tb-btn' + (examplesOpen ? ' btn-active-soft' : '')} title="Browse example sketches, learning paths and snippets" aria-expanded={examplesOpen} onClick={() => setExamplesOpen((v) => !v)}><Icon name="learn" size={13} /> Examples</button>
         <button type="button" className={'btn btn-sm code-tb-btn' + (hwOpen ? ' btn-active-soft' : '')} title="Connect hardware: Serial, MIDI, Bluetooth, webcam, mic, gamepad" aria-expanded={hwOpen} onClick={() => setHwOpen((v) => !v)}><Icon name="power" size={13} /> Hardware</button>
@@ -4626,20 +4634,41 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               }}><Icon name="alert" size={13} /> {unused.length} unused include{unused.length === 1 ? '' : 's'}</button>
           );
         })()}
-        <select className="code-tb-templates code-tb-theme" aria-label="Editor color theme" title="Editor color theme" value={editorTheme} onChange={(e) => setEditorThemePersist(e.target.value)}>
-          <option value="">Theme: default</option>
-          {Object.values(EDITOR_THEMES).map((t) => <option key={t.id} value={t.id}>{t.id}</option>)}
-        </select>
-        <select className="code-tb-templates code-tb-theme" aria-label="Editor font size" title="Editor font size" value={editorFontPx} onChange={(e) => { const v = parseInt(e.target.value, 10); setEditorFontPx(v); try { localStorage.setItem('schemarick:editor-font', String(v)); } catch (err) {} }}>
-          {[11, 12, 13, 15, 17].map((n) => <option key={n} value={n}>{n}px</option>)}
-        </select>
-        <select className="code-tb-templates code-tb-theme" aria-label="Format indent width" title="Indent width used by the formatter" value={indentWidth} onChange={(e) => { const v = parseInt(e.target.value, 10) === 4 ? 4 : 2; setIndentWidth(v); try { localStorage.setItem('schemarick:indent', String(v)); } catch (err) {} }}>
-          <option value={2}>2-sp</option>
-          <option value={4}>4-sp</option>
-        </select>
-        <button type="button" className={'btn btn-sm code-tb-btn' + (fmtOnSave ? ' btn-active-soft' : '')} aria-pressed={fmtOnSave} title="Format on save (Ctrl+S)" onClick={() => { const next = !fmtOnSave; fmtOnSaveRef.current.enabled = next; setFmtOnSave(next); }}><Icon name="check" size={13} /> Fmt</button>
-        <button type="button" className="btn btn-sm code-tb-btn" disabled={!S.current._runnerSrc} title={S.current._runnerSrc ? 'Compare the editor with the last compiled run' : 'Run the sketch first'} onClick={() => setDiffOpen(true)}><Icon name="code" size={13} /> Diff</button>
-        <button type="button" className={'btn btn-sm code-tb-btn' + (vimOn ? ' btn-active-soft' : '')} aria-pressed={vimOn} title="Vim keybindings (opt-in): hjkl 0 $ w b x o O G g · i insert · v visual · Esc normal" onClick={toggleVim}>Vim</button>
+        <div className="code-more-wrap" ref={codeMenuRef}>
+          <button type="button" className={'btn btn-sm code-tb-btn' + (codeMenuOpen ? ' btn-active-soft' : '')} aria-expanded={codeMenuOpen} aria-haspopup="menu" title="More editor tools & settings" onClick={() => setCodeMenuOpen((v) => !v)}><Icon name="chevronDown" size={13} /> More</button>
+          {codeMenuOpen && (
+            <div className="code-more-menu" role="menu">
+              <div className="menu-lbl">Sketch file</div>
+              <button type="button" role="menuitem" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(S.current.code || code).then(() => onToast('Copied ' + (S.current.activeFile || 'main.ino') + '.')); setCodeMenuOpen(false); }}><Icon name="copy" size={13} /> Copy active file</button>
+              <button type="button" role="menuitem" onClick={() => { download(S.current.activeFile || 'main.ino', S.current.code || code, 'text/plain'); setCodeMenuOpen(false); }}><Icon name="download" size={13} /> Download active file</button>
+              <div className="menu-div" />
+              <div className="menu-lbl">Editor</div>
+              <button type="button" role="menuitem" onClick={() => { const formatted = formatBraceCode(applyIndentWidth(code, indentWidth), indentWidth); if (formatted !== code) commitCode(formatted, 0, 0); setCodeMenuOpen(false); }}><Icon name="check" size={13} /> Format code</button>
+              <button type="button" role="menuitem" onClick={() => { const next = !fmtOnSave; fmtOnSaveRef.current.enabled = next; setFmtOnSave(next); }}><Icon name="check" size={13} /> Format on save: {fmtOnSave ? 'On' : 'Off'}</button>
+              <button type="button" role="menuitem" onClick={() => toggleVim()}><Icon name="code" size={13} /> Vim keys: {vimOn ? 'On' : 'Off'}</button>
+              <button type="button" role="menuitem" disabled={!S.current._runnerSrc} onClick={() => { setDiffOpen(true); setCodeMenuOpen(false); }}><Icon name="code" size={13} /> Diff with last run</button>
+              <div className="menu-div" />
+              <div className="menu-lbl">Appearance</div>
+              <label className="code-more-row"><span>Theme</span>
+                <select className="code-more-sel" aria-label="Editor color theme" value={editorTheme} onChange={(e) => setEditorThemePersist(e.target.value)}>
+                  <option value="">default</option>
+                  {Object.values(EDITOR_THEMES).map((t) => <option key={t.id} value={t.id}>{t.id}</option>)}
+                </select>
+              </label>
+              <label className="code-more-row"><span>Font size</span>
+                <select className="code-more-sel" aria-label="Editor font size" value={editorFontPx} onChange={(e) => { const v = parseInt(e.target.value, 10); setEditorFontPx(v); try { localStorage.setItem('schemarick:editor-font', String(v)); } catch (err) {} }}>
+                  {[11, 12, 13, 15, 17].map((n) => <option key={n} value={n}>{n}px</option>)}
+                </select>
+              </label>
+              <label className="code-more-row"><span>Indent</span>
+                <select className="code-more-sel" aria-label="Format indent width" value={indentWidth} onChange={(e) => { const v = parseInt(e.target.value, 10) === 4 ? 4 : 2; setIndentWidth(v); try { localStorage.setItem('schemarick:indent', String(v)); } catch (err) {} }}>
+                  <option value={2}>2 spaces</option>
+                  <option value={4}>4 spaces</option>
+                </select>
+              </label>
+            </div>
+          )}
+        </div>
         <label className="btn btn-sm code-tb-btn" style={{ cursor: 'pointer' }} title="Open sketch/header files into the project"><Icon name="upload" size={13} /> Open<input type="file" accept=".ino,.cpp,.h,.hpp,.txt" multiple hidden onChange={(e) => {
           const fl = Array.from(e.target.files || []); if (!fl.length) return;
           Promise.all(fl.map((f) => f.text().then((txt) => [f.name, txt], () => null))).then((pairs) => {

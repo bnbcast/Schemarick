@@ -115,6 +115,17 @@ export default function SchemPcbView({
   const [showThermal, setShowThermal] = useState(false);
   const [thermalFalse, setThermalFalse] = useState(false); // ironbow false-color thermal camera mapping
   const [cam3d, setCam3d] = useState<ReturnType<typeof cameraPresetForKey>>(null); // 3D inspection camera pose preset (null = default tilt)
+  useEffect(() => { // Ctrl/Cmd + wheel zooms the schematic/PCB around its center
+    const el = svgWrapRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      e.preventDefault();
+      setViewZoom((z) => Math.max(0.5, Math.min(2.5, Math.round((z + (e.deltaY < 0 ? 0.1 : -0.1)) * 100) / 100)));
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, []);
   useEffect(() => { // number keys 1-4 snap the 3D camera to standard inspection angles
     if (!(viewMode === 'pcb' && pcb3d)) return;
     const onKey = (e: KeyboardEvent) => {
@@ -427,7 +438,7 @@ export default function SchemPcbView({
       }
     : {
         transform: `scale(${viewZoom})${viewMode === 'pcb' && pcbFlip ? ' scaleX(-1)' : ''}`,
-        transformOrigin: viewMode === 'pcb' && pcbFlip ? 'center center' : 'top left',
+        transformOrigin: 'center center',
         width: `${100 / viewZoom}%`,
         height: `${100 / viewZoom}%`,
         transition: 'transform .2s ease'
@@ -606,7 +617,7 @@ export default function SchemPcbView({
 
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
           <button type="button" className="btn btn-sm" style={{ whiteSpace: 'nowrap', padding: '4px 7px' }} onClick={() => setViewZoom((z) => Math.max(0.5, Math.round((z - 0.25) * 100) / 100))} title="Zoom out (−)">−</button>
-          <button type="button" className="btn btn-sm mono" onClick={() => setViewZoom(1)} title="Reset zoom (0)" style={{ minWidth: 44, whiteSpace: 'nowrap', padding: '4px 6px' }}>{Math.round(viewZoom * 100)}%</button>
+          <button type="button" className="btn btn-sm mono" onClick={() => setViewZoom(1)} title="Reset zoom to 100% (0) · Ctrl+scroll to zoom" style={{ minWidth: 44, whiteSpace: 'nowrap', padding: '4px 6px' }}>{Math.round(viewZoom * 100)}%</button>
           <button type="button" className="btn btn-sm" style={{ whiteSpace: 'nowrap', padding: '4px 7px' }} onClick={() => setViewZoom((z) => Math.min(2.5, Math.round((z + 0.25) * 100) / 100))} title="Zoom in (+)">+</button>
           <button type="button" className="btn btn-sm" style={{ whiteSpace: 'nowrap', padding: '4px 6px' }} disabled={!undoStack.length} onClick={undoLayout} title="Undo last layout move (Ctrl+Z)" aria-label="Undo">{viewMode === 'pcb' ? '↺' : 'Undo'}</button>
 
