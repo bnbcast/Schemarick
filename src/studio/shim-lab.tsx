@@ -16,6 +16,8 @@ import { colorHsl, noiseSeed, noiseDetail, fbm1D, noise1D, noise2D, noise3D, gen
 import { perspectiveMatrix, orthoMatrix, lookAtMatrix, buildPlaneMesh, buildBoxMesh, buildSphereMesh, buildCylinderMesh, buildConeMesh, buildTorusMesh, intersectRaySphere, exportMeshObj, exportMeshStl, computeMeshBounds, parseObjMesh, parseAsciiStlMesh, buildTerrainMesh, computeVertexNormals, extractWireframeEdges, MeshBuilder3D, Quat, toneMap, exportToShadertoy } from './creative3d.ts';
 import { OrbitCameraState, createLight, defaultThreePointLights, createMaterial, shininessToRoughness, createShaderUniforms, linearFogFactor, expandLSystem, buildVectorFieldArrows, buildInstanceMatrices } from './creative3d-extras.ts';
 import { parseCsvTable, formatCsvTable, projectMercator, projectEquirectangular, splitTokens, joinStrings, trimStr, matchAllStr, loadJSON, parseXML, serializeXML, loadStrings, loadBytes, kvStore, loopPhase, VIDEO_EXPORT_PRESETS, SensorCsvLogger, renderMiniMarkdown, SAMPLE_DATASETS, spriteSheetFrame, normalizeSeries, testRegex, safeFetchText, preloadImages, wrapSvgDoc, formatFrameFilename } from './sketch-data.ts';
+import { createOsc, createNoiseBuffer, applyAdsr, createFilter, createDelayFx, createDistortionCurve, createFftAnalyzer, createWaveformAnalyzer, BeatDetector, encodeWavPcm16, createMetronome, loadSoundFile, createStereoPanner } from './audio-synth.ts';
+import { computeMagnitudeSpectrum, findScopeTriggerIndex, buildLissajousPairs, decodeOneWirePulseUs, simulateButtonBounce, injectSignalNoise, classifyDiodeDropTest, detectGroundLoopRisk, checkReversePolarityRisk, FaultInjector } from './audio-data-extras.ts';
 import { NeoPixelStrip, Max7219Matrix, escPwmToThrottle, differentialDriveMix, RfidCardEmulator, VirtualSdFs, soilMoistureToAdc, gasPpmToVoltage, solenoidStrokePosition, RPI_40PIN_GPIO_MAP } from './robotics-sensors.ts';
 import { LcdCgramBuffer, SEVEN_SEG_FONT, encodeSevenSegDigit, STEPPER_HALF_STEP_SEQ, dcMotorStep, encodeNecIrFrame, buildModbusRtuFrame, hx711WeightToAdc, pressureToAltitudeM, peltierSideTemps, ssrZeroCrossGate, optocouplerOutputMa, RtcClockState } from './sensor-models.ts';
 import { decodeI2cFrame, decodeSpiFrame, decodeUartBytes, QuadratureEncoder, formatNmeaGpgga, SchmittTrigger, AnalogMux16, ShiftRegisterChain, evaluateLipoBms, USB_PD_PROFILES, negotiateUsbPd } from './protocol-decoders.ts';
@@ -44,6 +46,11 @@ export function ShimLab() {
     const c = cv.getContext('2d');
     if (!c) throw new Error('2D context unavailable');
     return c;
+  };
+  const mkAudio = (): AudioContext => {
+    const AC = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AC) throw new Error('Web Audio unavailable');
+    return new AC();
   };
   const [busy, setBusy] = useState('');
   const run = async (id: string, fn: () => string | Promise<string>) => {
@@ -1211,6 +1218,103 @@ export function ShimLab() {
     {
       id: 'sd-framefilename', label: 'Frame filenames', hint: 'formatFrameFilename',
       run: () => formatFrameFilename(42) + ' · ' + formatFrameFilename(7, 'shot-', 'jpg', 3)
+    },
+    {
+      id: 'au-osc', label: 'Oscillator', hint: 'createOsc',
+      run: () => { const ctx = mkAudio(); const o = createOsc(ctx, 'square', 220); const r = o.type + ' @ ' + o.frequency.value + ' Hz'; o.disconnect(); ctx.close(); return r; }
+    },
+    {
+      id: 'au-noise', label: 'Noise buffer', hint: 'createNoiseBuffer',
+      run: () => { const ctx = mkAudio(); const b = createNoiseBuffer(ctx, 'pink', 0.5); const r = b.length + ' samples @' + b.sampleRate + ' Hz'; ctx.close(); return r; }
+    },
+    {
+      id: 'au-adsr', label: 'ADSR envelope', hint: 'applyAdsr',
+      run: () => { const ctx = mkAudio(); const g = ctx.createGain(); applyAdsr(g, ctx.currentTime, { attack: 0.01, decay: 0.1, sustain: 0.5, release: 0.2 }, 0.3); ctx.close(); return 'scheduled A10/D100/S50%/R200 ms on a gain node'; }
+    },
+    {
+      id: 'au-filter', label: 'Biquad filter', hint: 'createFilter',
+      run: () => { const ctx = mkAudio(); const f = createFilter(ctx, 'highpass', 800, 2); const r = f.type + ' @ ' + f.frequency.value + ' Hz Q' + f.Q.value; ctx.close(); return r; }
+    },
+    {
+      id: 'au-delay', label: 'Delay FX', hint: 'createDelayFx',
+      run: () => { const ctx = mkAudio(); const fx = createDelayFx(ctx, 0.3, 0.4); const r = 'delay ' + fx.input.delayTime.value.toFixed(2) + ' s · out gain ' + fx.output.gain.value; ctx.close(); return r; }
+    },
+    {
+      id: 'au-dist', label: 'Distortion curve', hint: 'createDistortionCurve',
+      run: () => { const c = createDistortionCurve(20, 256); return c.length + ' samples · mid ' + c[128].toFixed(3) + ' · max ' + Math.max(...Array.from(c)).toFixed(3); }
+    },
+    {
+      id: 'au-fft', label: 'FFT analyzer', hint: 'createFftAnalyzer',
+      run: () => { const ctx = mkAudio(); const a = createFftAnalyzer(ctx, 256); const data = a.read(); const r = 'bins ' + data.length + ' · fft ' + a.node.fftSize; ctx.close(); return r; }
+    },
+    {
+      id: 'au-wave', label: 'Waveform analyzer', hint: 'createWaveformAnalyzer',
+      run: () => { const ctx = mkAudio(); const a = createWaveformAnalyzer(ctx, 512); const data = a.read(); const r = data.length + ' samples · RMS ' + a.amplitude().toFixed(4); ctx.close(); return r; }
+    },
+    {
+      id: 'au-beat', label: 'Beat detector', hint: 'BeatDetector',
+      run: () => { const d = new BeatDetector(); return [0.02, 0.02, 0.02, 0.2].map((en) => d.push(en)).join(' · ') + ' (last = onset)'; }
+    },
+    {
+      id: 'au-wav', label: 'WAV encode → load', hint: 'encodeWavPcm16 · loadSoundFile',
+      run: async () => {
+        const ctx = mkAudio();
+        const wav = encodeWavPcm16(new Float32Array(800).map((_, i) => Math.sin(i / 10) * 0.5), 8000);
+        let bin = '';
+        wav.forEach((b) => { bin += String.fromCharCode(b); });
+        const sf = await loadSoundFile(ctx, 'data:audio/wav;base64,' + btoa(bin));
+        const r = String.fromCharCode(...wav.slice(0, 4)) + ' · ' + wav.length + ' bytes → loaded ' + sf.duration.toFixed(3) + ' s';
+        ctx.close();
+        return r;
+      }
+    },
+    {
+      id: 'au-metro', label: 'Metronome', hint: 'createMetronome',
+      run: () => { let beats = 0; const m = createMetronome(120, () => { beats++; }); m.start(); m.stop(); return '120 bpm metronome started/stopped · beats ' + beats; }
+    },
+    {
+      id: 'au-pan', label: 'Stereo panner', hint: 'createStereoPanner',
+      run: () => { const ctx = mkAudio(); const p = createStereoPanner(ctx, -0.5); const r = 'pan ' + p.pan.value; ctx.close(); return r; }
+    },
+    {
+      id: 'ad-spectrum', label: 'Magnitude spectrum', hint: 'computeMagnitudeSpectrum',
+      run: () => computeMagnitudeSpectrum([1, 0, -1, 0, 1, 0, -1, 0]).slice(0, 4).map((v) => v.toFixed(2)).join(', ')
+    },
+    {
+      id: 'ad-trigger', label: 'Scope trigger index', hint: 'findScopeTriggerIndex',
+      run: () => 'first rising 1.5 → ' + findScopeTriggerIndex([0, 1, 2, 3, 2, 1], 1.5) + ' · falling → ' + findScopeTriggerIndex([0, 1, 2, 3, 2, 1], 1.5, 'falling')
+    },
+    {
+      id: 'ad-lissajous', label: 'Lissajous pairs', hint: 'buildLissajousPairs',
+      run: () => { const p = buildLissajousPairs([0, 1, 0, -1], [1, 0, -1, 0]); return p.length + ' pairs · first (' + p[0].x + ',' + p[0].y + ')'; }
+    },
+    {
+      id: 'ad-onewire', label: 'OneWire pulse decode', hint: 'decodeOneWirePulseUs',
+      run: () => '70µs → ' + decodeOneWirePulseUs(70) + ' · 20µs → ' + decodeOneWirePulseUs(20)
+    },
+    {
+      id: 'ad-bounce', label: 'Button bounce', hint: 'simulateButtonBounce',
+      run: () => 'enabled: ' + simulateButtonBounce(true, true).map((b) => (b ? 1 : 0)).join('') + ' · disabled: ' + simulateButtonBounce(true, false).map((b) => (b ? 1 : 0)).join('')
+    },
+    {
+      id: 'ad-noise', label: 'Injected noise', hint: 'injectSignalNoise',
+      run: () => injectSignalNoise([0, 1, 2, 3], 0.1, 7).map((v) => v.toFixed(3)).join(', ')
+    },
+    {
+      id: 'ad-diode', label: 'Diode drop test', hint: 'classifyDiodeDropTest',
+      run: () => [null, 0.05, 0.32, 0.65, 1.9].map((v) => (v == null ? 'null' : v + 'V') + '→' + classifyDiodeDropTest(v)).join(' · ')
+    },
+    {
+      id: 'ad-groundloop', label: 'Ground loop risk', hint: 'detectGroundLoopRisk',
+      run: () => { const a = detectGroundLoopRisk(1); const b = detectGroundLoopRisk(4); return '1 tie: ' + a.risk + ' · 4 ties: ' + b.risk + ' (“' + b.message.slice(0, 40) + '…”)'; }
+    },
+    {
+      id: 'ad-polarity', label: 'Reverse polarity', hint: 'checkReversePolarityRisk',
+      run: () => 'no protection → risk ' + checkReversePolarityRisk(false, false) + ' · series diode → ' + checkReversePolarityRisk(true, false) + ' · PMOS → ' + checkReversePolarityRisk(false, true)
+    },
+    {
+      id: 'ad-fault', label: 'Fault injector', hint: 'FaultInjector',
+      run: () => { const f = new FaultInjector(); f.inject('U1', 'stuck-high'); f.inject('net5', 'open'); f.clear('net5'); return f.list().map((x) => x.targetId + ':' + x.kind).join(',') + ' · U1 = ' + f.get('U1') + ' · net5 = ' + f.get('net5'); }
     }
   ];
 
