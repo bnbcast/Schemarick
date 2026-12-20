@@ -51,7 +51,7 @@ declare module 'react' {
   export function lazy<T extends ComponentType<any>>(factory: () => Promise<{ default: T }>): T;
   export function Suspense(props: { fallback?: ReactNode; children?: ReactNode }): ReactElement;
   export function StrictMode(props: { children?: ReactNode }): ReactElement;
-  export const Fragment: unique symbol;
+  export const Fragment: (props: { children?: ReactNode }) => ReactElement;
 
   const React: {
     Component: typeof Component;
@@ -84,6 +84,9 @@ declare module 'react/jsx-runtime' {
   import type { ReactElement } from 'react';
   export const Fragment: unique symbol;
   export function jsx(type: any, props: any, key?: any): ReactElement;
+  /* jsxs is the automatic JSX runtime entry for elements with multiple children.
+     TypeScript resolves it from this declaration while checking JSX, so it is
+     referenced implicitly by the compiler rather than imported by name. */
   export function jsxs(type: any, props: any, key?: any): ReactElement;
   export namespace JSX {
     type Element = ReactElement;

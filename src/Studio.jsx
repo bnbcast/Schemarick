@@ -3,7 +3,7 @@ import './core/data.js';
 import './core/learn.js';
 import './sketch.js';
 import './studio-sim.js';
-import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { hardwareNativeSize, pcbFillOf } from './hardware-art.js';
 import { Icon } from './icons.tsx';
 import { CATALOG, bySlug, norm, cmpCoreFirst, cmpNameAsc } from './catalog.ts';
@@ -609,7 +609,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (rightTab === 'serial') paintSerial(); }, [serialView]); /* repaint immediately when Time/Hex display modes flip */
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (minimapOpen) { paintMinimap(); applyCam(); } }, [minimapOpen]); /* re-mounted minimap needs an immediate first paint, not the next sim tick */
+  useLayoutEffect(() => { if (minimapOpen) { paintMinimap(); applyCam(); } }, [minimapOpen]); /* re-mounted minimap needs an immediate pre-paint first paint, not the next sim tick */
 
   /* Mobile keyboard: track visualViewport so the bottom sheet (code editor) lifts above the on-screen
      keyboard and keeps usable height instead of being covered/shrunk by dvh changes. */

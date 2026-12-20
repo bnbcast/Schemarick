@@ -1,6 +1,7 @@
 import './core/logic.js';
 import './core/data.js';
-import React, { Suspense, lazy, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useDeferredValue, useEffect, useMemo, useRef, useState, Fragment } from 'react';
+import type { ComponentType, ReactElement, DependencyList } from 'react';
 import { Icon, BrandLogo, catMeta } from './icons.tsx';
 import { CATALOG, bySlug, COUNTS, fullSpecs, norm, searchCatalog } from './catalog.ts';
 import { BASE_NOSLASH, go, parseLocation, parseHash } from './app/routing.ts';
@@ -16,9 +17,9 @@ import ErrorBoundary from './app/ErrorBoundary.tsx';
 import { resolveInitialTheme } from './studio/ide-polish.ts';
 import { buildFeatureVoteIssueUrl } from './studio/collab-sync-extras.ts';
 
-const Studio = lazy(loadStudio as any);
-const Learn = lazy(loadLearn as any);
-const Tools = lazy(loadTools as any);
+const Studio: ComponentType = lazy(loadStudio as any);
+const Learn: ComponentType = lazy(loadLearn as any);
+const Tools: ComponentType = lazy(loadTools as any);
 
 const L = window.SchemarickLogic as any;
 const D = (window as any).SCHEMARICK_DATA as any;
@@ -187,6 +188,7 @@ export default function App() {
     { kind: 'nav', id: 'nav-profile', title: 'Maker Profile', sub: 'Saved circuits, scope CSV captures, build photos & badges', ic: 'user', col: '#30D158', href: '#/profile' }
   ], []);
 
+  const palDeps: DependencyList = [deferredPalQ, palScope, QUICK_NAV];
   const palItems = useMemo(() => {
     const q = deferredPalQ.trim();
     const nq = norm(q);
@@ -219,7 +221,7 @@ export default function App() {
       QUICK_NAV.filter((x: any) => norm(x.title + ' ' + x.sub).includes(nq)).slice(0, 3).forEach((n) => out.push(n));
     }
     return out;
-  }, [deferredPalQ, palScope, QUICK_NAV]);
+  }, palDeps);
 
   useEffect(() => {
     if (!palOpen) return;
@@ -254,7 +256,7 @@ export default function App() {
     ['#/tools', 'calc', 'Calculators', '8']
   ];
   const featured: any[] = ['arduino-uno', 'esp32-devkit', 'dht22', 'ne555', 'oled-ssd1306', 'sg90-servo', 'nodemcu-esp8266'].map((s: string) => bySlug.get(s)).filter(Boolean);
-  let view: any;
+  let view: ReactElement;
   if (route.parts.length === 0) view = <Home onOpenSearch={openPalette} />;
   else if (route.parts[0] === 'explore') view = <Explore key={'exp' + (route.params.cat || '')} initialCat={route.params.cat || ''} />;
   else if (route.parts[0] === 'c' && route.parts[1]) view = <Article key={route.parts[1]} slug={route.parts[1]} onToast={toast} />;
@@ -268,7 +270,7 @@ export default function App() {
   const isMac = typeof navigator !== 'undefined' && navigator.platform && navigator.platform.indexOf('Mac') !== -1;
 
   return (
-    <>
+    <Fragment>
       <a className="skip-link" href="#main" onClick={(e: any) => { e.preventDefault(); if (mainRef.current) mainRef.current.focus(); }}>Skip to content</a>
       <div id="app">
         <header className="titlebar" role="banner">
@@ -455,7 +457,7 @@ export default function App() {
         </div>
       )}
       <div className={'toast' + (toastMsg ? ' show' : '')} role="status" aria-live="polite">{toastMsg}</div>
-    </>
+    </Fragment>
   );
 }
 
