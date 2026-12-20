@@ -14,6 +14,8 @@ import { batteryLoadedVoltage, solarCellCurrentA, rcChargeVoltage, lcTankResonan
 import { SMD_FOOTPRINTS, POWER_FOOTPRINTS, IC_FOOTPRINTS, NET_CLASS_PRESETS, ESP32_WROOM_LAND_PATTERN, RPI_PICO_LAND_PATTERN, planPanelLayout, checkAnnularRing, checkDrillClearance, checkPadToPadClearance, checkEdgeClearance } from './pcb-tools.ts';
 import { PCB_MATERIAL_PRESETS, getBoardMaterialSwatch, computeExplodedLayerOffsets, checkMaxComponentHeight, clipItemsByPlaneZ, measure3dDistanceMm, CameraViewpointStore } from './viewer3d-tools.ts';
 import { checkAabbCollision, computeStandoffPositions, HDRI_LIGHTING_PRESETS, verifyDrillHoleAlignment, filterVisibleParts3d, getSoldermaskOpacity, getDropInProgress, getHighlightedNetMeshes, buildKeepoutVolumeBox, getNorthUpCameraPose } from './viewer3d-extras.ts';
+import { theveninFromDivider, designFilterCutoff, opAmpGain, heatsinkThermalCPerW, microstripImpedanceOhm, estimateBatteryRuntimeHours, awgVoltageDrop, decodeSmdResistorCode, crystalLoadCapsPf, i2cPullupResistorRange } from './ee-calculators.ts';
+import { SOLDER_DEFECT_GUIDE, ESD_SAFETY_CHECKLIST, rankLeaderboard, ACHIEVEMENT_BADGES, unlockedBadges, estimateEyeOpening01, reflectionCoefficientGamma, flybackSpikeComparison, simulateInputNoise, estimateMosfetGateRiseNs, classifyBjtRegion } from './electronics-extras.ts';
 import { colorHsl, noiseSeed, noiseDetail, fbm1D, noise1D, noise2D, noise3D, generatePalette, Turtle2D, drawRadialSymmetry, Particle2D, applySpringForce, drawPrintGuides, drawOnionSkin, drawShutterFlash, findThresholdBlobs, polylinesToGcode, lerpColorHex, bezierPoint, curvePoint, drawBezier, randomGaussian, PVector, PShape, parseSvgPathToShape, PImage, createSketch2D } from './creative2d.ts';
 import { perspectiveMatrix, orthoMatrix, lookAtMatrix, buildPlaneMesh, buildBoxMesh, buildSphereMesh, buildCylinderMesh, buildConeMesh, buildTorusMesh, intersectRaySphere, exportMeshObj, exportMeshStl, computeMeshBounds, parseObjMesh, parseAsciiStlMesh, buildTerrainMesh, computeVertexNormals, extractWireframeEdges, MeshBuilder3D, Quat, toneMap, exportToShadertoy } from './creative3d.ts';
 import { OrbitCameraState, createLight, defaultThreePointLights, createMaterial, shininessToRoughness, createShaderUniforms, linearFogFactor, expandLSystem, buildVectorFieldArrows, buildInstanceMatrices } from './creative3d-extras.ts';
@@ -1386,6 +1388,86 @@ export function ShimLab() {
     {
       id: 'v3-northup', label: 'North-up pose', hint: 'getNorthUpCameraPose',
       run: () => { const p = getNorthUpCameraPose(100); return 'az ' + p.azimuthDeg + '° · elev ' + p.elevationDeg + '° · ' + p.distanceMm + ' mm'; }
+    },
+    {
+      id: 'ee-thevenin', label: 'Thevenin divider', hint: 'theveninFromDivider',
+      run: () => { const t = theveninFromDivider(12, 10000, 4700); return 'vTh ' + t.vTh + ' V · rTh ' + t.rTh + ' Ω · iN ' + (t.iNortonA * 1000).toFixed(2) + ' mA'; }
+    },
+    {
+      id: 'ee-filter', label: 'Filter design', hint: 'designFilterCutoff',
+      run: () => { const f = designFilterCutoff({ rOhm: 1000, cFarad: 100e-9 }); const d = designFilterCutoff({ cFarad: 100e-9, targetHz: 1000 }); return f.fcHz.toFixed(0) + ' Hz @1k/100n · 1kHz needs ' + d.rOhm + ' Ω'; }
+    },
+    {
+      id: 'ee-opamp', label: 'Op-amp gain', hint: 'opAmpGain',
+      run: () => { const inv = opAmpGain('inverting', 1000, 10000, 0.2); const ni = opAmpGain('non-inverting', 1000, 10000, 0.2); return 'inv ×' + inv.gain + ' → ' + inv.vout + ' V · non-inv ×' + ni.gain + ' → ' + ni.vout + ' V'; }
+    },
+    {
+      id: 'ee-heatsink', label: 'Heatsink sizing', hint: 'heatsinkThermalCPerW',
+      run: () => { const h = heatsinkThermalCPerW(2); return '2W → θSA ≤ ' + h.maxThetaSaCPerW + ' °C/W · heatsink ' + h.needsHeatsink; }
+    },
+    {
+      id: 'ee-microstrip', label: 'Microstrip impedance', hint: 'microstripImpedanceOhm',
+      run: () => microstripImpedanceOhm(0.3, 0.2) + ' Ω (0.3mm w, 0.2mm h, FR4)'
+    },
+    {
+      id: 'ee-battery', label: 'Battery runtime', hint: 'estimateBatteryRuntimeHours',
+      run: () => { const b = estimateBatteryRuntimeHours(2000, 120, 0.05, 0.1); return 'avg ' + b.avgMa + ' mA → ' + b.hours + ' h (' + b.days + ' days)'; }
+    },
+    {
+      id: 'ee-awg', label: 'AWG voltage drop', hint: 'awgVoltageDrop',
+      run: () => { const a = awgVoltageDrop(22, 2, 1); return '22AWG 2m @1A → ' + a.dropV + ' V drop · ' + a.lossW + ' W'; }
+    },
+    {
+      id: 'ee-smdcode', label: 'SMD resistor code', hint: 'decodeSmdResistorCode',
+      run: () => ['472', '1002', '4R7', 'ABC'].map((c) => c + '→' + decodeSmdResistorCode(c)).join(' · ')
+    },
+    {
+      id: 'ee-xtal', label: 'Crystal load caps', hint: 'crystalLoadCapsPf',
+      run: () => '18pF load, 3pF stray → ' + crystalLoadCapsPf(18) + ' pF per cap'
+    },
+    {
+      id: 'ee-i2c', label: 'I2C pull-ups', hint: 'i2cPullupResistorRange',
+      run: () => { const r = i2cPullupResistorRange(3.3, 100, 'fast'); return 'min ' + r.minOhm + ' Ω · max ' + r.maxOhm + ' Ω (3.3V, 100pF, fast)'; }
+    },
+    {
+      id: 'ex-solder', label: 'Solder defect guide', hint: 'SOLDER_DEFECT_GUIDE',
+      run: () => SOLDER_DEFECT_GUIDE.length + ' defects · ' + SOLDER_DEFECT_GUIDE[0].title + ': ' + SOLDER_DEFECT_GUIDE[0].fix.slice(0, 40) + '…'
+    },
+    {
+      id: 'ex-esd', label: 'ESD checklist', hint: 'ESD_SAFETY_CHECKLIST',
+      run: () => ESD_SAFETY_CHECKLIST.length + ' items · first: ' + ESD_SAFETY_CHECKLIST[0].item.slice(0, 42) + '…'
+    },
+    {
+      id: 'ex-leaderboard', label: 'Leaderboard rank', hint: 'rankLeaderboard',
+      run: () => rankLeaderboard([{ name: 'Ada', score: 80, timeSec: 40 }, { name: 'Ben', score: 90, timeSec: 55 }, { name: 'Cy', score: 90, timeSec: 35 }]).map((e) => e.name).join(' > ')
+    },
+    {
+      id: 'ex-badges', label: 'Achievement badges', hint: 'ACHIEVEMENT_BADGES · unlockedBadges',
+      run: () => ACHIEVEMENT_BADGES.length + ' badges · unlocked at 6 completed: ' + unlockedBadges(6).join(',')
+    },
+    {
+      id: 'ex-eye', label: 'Eye opening', hint: 'estimateEyeOpening01',
+      run: () => estimateEyeOpening01(1, 0.25, 0.1) + ' open (1 ns UI)'
+    },
+    {
+      id: 'ex-gamma', label: 'Reflection Γ', hint: 'reflectionCoefficientGamma',
+      run: () => 'ZL 0 → ' + reflectionCoefficientGamma(0) + ' · ZL 50 → ' + reflectionCoefficientGamma(50) + ' · ZL ∞ → ' + reflectionCoefficientGamma(1e9)
+    },
+    {
+      id: 'ex-flyback', label: 'Flyback clamp', hint: 'flybackSpikeComparison',
+      run: () => { const f = flybackSpikeComparison(12, 180); return 'spike ' + f.withoutDiodeV + ' V vs clamped ' + f.withDiodeV + ' V'; }
+    },
+    {
+      id: 'ex-inputnoise', label: 'Floating input', hint: 'simulateInputNoise',
+      run: () => 'floating: ' + simulateInputNoise(false).map((b) => (b ? 1 : 0)).join('') + ' · pulled-up: ' + simulateInputNoise(true, 4).map((b) => (b ? 1 : 0)).join('')
+    },
+    {
+      id: 'ex-gaterise', label: 'MOSFET gate rise', hint: 'estimateMosfetGateRiseNs',
+      run: () => estimateMosfetGateRiseNs(22, 15) + ' ns (22Ω, 15nC)'
+    },
+    {
+      id: 'ex-bjt', label: 'BJT region', hint: 'classifyBjtRegion',
+      run: () => [[0.4, 5], [0.7, 0.2], [0.7, 5]].map(([a, b]) => 'Vbe ' + a + '/Vce ' + b + ' → ' + classifyBjtRegion(a, b)).join(' · ')
     }
   ];
 
