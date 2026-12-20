@@ -31,6 +31,8 @@ import { saveFrame, saveStrings } from './studio/sketch-data.ts';
 import { recentSketches, completedExamples, exportExampleBundle, STARTER_EXAMPLES } from './studio/examples-catalog.ts';
 import { DEFAULT_EDITOR_TYPOGRAPHY, findAllOccurrences, findNextOccurrence, suggestQuickFixes, PinnedTabsManager, reorderFiles, computeLineDiffGutter, renderVisibleWhitespace, applyMultiCursorInsert, ProjectFileManager, snapshotPinStates } from './studio/ide-extras.ts';
 import { FormatOnSavePolicy, ZenModeState, exportExamplesBundleJson, OnboardingTourState, buildDiagnosticSquiggles, VimKeymapState } from './studio/ide-polish.ts';
+import { evalSafeWatchExpr } from './studio/compiler-runtime.ts';
+import { extractCppEnums, sizeofPrimitiveBytes, estimateProgmemSavings } from './studio/debugger-extras.ts';
 import { scopeMathChannel, measurePwmSignal } from './studio/sim-analysis.ts';
 import { describeNetlistForScreenReader, WorkspaceLayoutStore, ProjectReadmeStore } from './studio/collab-tools.ts';
 import { COLORBLIND_WIRE_PALETTE } from './studio/collab-extras.ts';
@@ -4486,13 +4488,20 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             id: 'r:' + r.file + ':' + r.line + ':' + r.col, label: r.file + ':' + r.line, hint: 'col ' + r.col,
             run: () => { switchActiveFile(r.file); setTimeout(() => gotoTermLine(r.line), 80); }
           }))
-      : extractSymbolOutline(code)
+      : [...extractSymbolOutline(code)
           .filter((sym) => !qpQ.trim() || sym.name.toLowerCase().includes(qpQ.trim().toLowerCase()))
           .map((sym) => ({
             id: 's:' + sym.line + ':' + sym.name, label: sym.name,
             hint: sym.kind + ' · line ' + sym.line,
             run: () => gotoTermLine(sym.line)
-          }));
+          })),
+        ...extractCppEnums(code)
+          .filter((name) => !qpQ.trim() || name.toLowerCase().includes(qpQ.trim().toLowerCase()))
+          .map((name) => {
+            const m = new RegExp('\\benum(?:\\s+class)?\\s+' + name + '\\b').exec(code);
+            const line = m ? code.slice(0, m.index).split('\n').length : 1;
+            return { id: 'e:' + name, label: name, hint: 'enum · line ' + line, run: () => gotoTermLine(line) };
+          })];
   function runQuickPick(it) {
     const pick = it || qpItems[Math.min(qpIdx, Math.max(0, qpItems.length - 1))];
     if (!pick) return;
@@ -5075,13 +5084,17 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             <button className="btn btn-sm" type="submit">+ Watch</button>
           </form>
           <div className="dbg-watches">
-            {evaluateWatches(bpWatchNames, bpVars).map((w) => (
-              <div key={w.name} className="dbg-watch mono">
-                <span className="dbg-watch-name">{w.name}</span>
-                <span className={'dbg-watch-val' + (w.value === '(undefined)' ? ' undef' : '')}>{w.value}</span>
-                <button type="button" className="dbg-watch-x" aria-label={'Remove watch ' + w.name} onClick={() => persistBpWatches(bpWatchNames.filter((x) => x !== w.name))}>×</button>
-              </div>
-            ))}
+            {evaluateWatches(bpWatchNames, bpVars).map((w) => {
+              const numericVars = Object.fromEntries(Object.entries(bpVars).filter(([, val]) => typeof val === 'number'));
+              const exprVal = evalSafeWatchExpr(w.name, numericVars);
+              return (
+                <div key={w.name} className="dbg-watch mono">
+                  <span className="dbg-watch-name">{w.name}</span>
+                  <span className={'dbg-watch-val' + (w.value === '(undefined)' && exprVal == null ? ' undef' : '')}>{exprVal != null ? exprVal : w.value}</span>
+                  <button type="button" className="dbg-watch-x" aria-label={'Remove watch ' + w.name} onClick={() => persistBpWatches(bpWatchNames.filter((x) => x !== w.name))}>×</button>
+                </div>
+              );
+            })}
             {!bpWatchNames.length && <div className="dbg-empty">Add a variable name to watch it while paused at a breakpoint.</div>}
           </div>
           <div className="dbg-row dbg-cond">
@@ -5122,7 +5135,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           <span className="term-status mono">
             <span className="term-status-file">{codeTitle}</span>
             <span>Ln {caret.ln}, Col {caret.col}</span>
-            <span className="term-status-mem" title={'Estimated Uno usage — Flash ' + sketchMem.flashBytes + ' / 32,256 B · SRAM ' + sketchMem.sramBytes + ' / 2,048 B'}>⚡ {sketchMem.flashPct}% · {sketchMem.sramPct}%</span>
+            <span className="term-status-mem" title={'Estimated Uno usage — Flash ' + sketchMem.flashBytes + ' / 32,256 B · SRAM ' + sketchMem.sramBytes + ' / 2,048 B · F() strings ' + estimateProgmemSavings(code).fStringCount + ' (~' + estimateProgmemSavings(code).sramSavedBytes + ' B SRAM saved)'}>⚡ {sketchMem.flashPct}% · {sketchMem.sramPct}%</span>
             <button type="button" className="term-status-problems" onClick={() => {
               setTermOpen(true);
               if (!lintIssues.length) { termLog('info', 'No problems in the active file.'); return; }
@@ -5369,6 +5382,10 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           <div className="small muted" style={{ marginBottom: 6 }}>Functions in this sketch</div>
           <div className="mono small" style={{ background: 'var(--surface-2)', padding: 8, borderRadius: 8, marginBottom: 10, lineHeight: 1.65, maxHeight: 110, overflowY: 'auto' }}>
             {(() => { const sigs = extractFunctionSignatures(code); return sigs.length ? sigs.slice(0, 14).map((sg, i) => <div key={i}>{sg}</div>) : <span className="muted">None detected.</span>; })()}
+          </div>
+          <div className="small muted" style={{ marginBottom: 6 }}>Type sizes (AVR / 32-bit)</div>
+          <div className="mono small" style={{ background: 'var(--surface-2)', padding: 8, borderRadius: 8, marginBottom: 10, lineHeight: 1.65 }}>
+            {['int', 'long', 'float', 'double'].map((t) => t + ' ' + sizeofPrimitiveBytes(t, 'avr') + '/' + sizeofPrimitiveBytes(t, '32bit') + ' B').join(' · ')}
           </div>
           <div className="small muted" style={{ marginBottom: 6 }}>Active Circuit Guides</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>

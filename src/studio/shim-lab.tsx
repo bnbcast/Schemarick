@@ -16,6 +16,9 @@ import { PCB_MATERIAL_PRESETS, getBoardMaterialSwatch, computeExplodedLayerOffse
 import { checkAabbCollision, computeStandoffPositions, HDRI_LIGHTING_PRESETS, verifyDrillHoleAlignment, filterVisibleParts3d, getSoldermaskOpacity, getDropInProgress, getHighlightedNetMeshes, buildKeepoutVolumeBox, getNorthUpCameraPose } from './viewer3d-extras.ts';
 import { theveninFromDivider, designFilterCutoff, opAmpGain, heatsinkThermalCPerW, microstripImpedanceOhm, estimateBatteryRuntimeHours, awgVoltageDrop, decodeSmdResistorCode, crystalLoadCapsPf, i2cPullupResistorRange } from './ee-calculators.ts';
 import { SOLDER_DEFECT_GUIDE, ESD_SAFETY_CHECKLIST, rankLeaderboard, ACHIEVEMENT_BADGES, unlockedBadges, estimateEyeOpening01, reflectionCoefficientGamma, flybackSpikeComparison, simulateInputNoise, estimateMosfetGateRiseNs, classifyBjtRegion } from './electronics-extras.ts';
+import { guardNullDeref, estimateHeapFragmentation, LineProfiler, STRICT_WARNING_PRESETS, extractCppStructs, VirtualEeprom, detectLibraryVersionConflicts } from './debugger-extras.ts';
+import { extractTemplateNames, parseDefaultParams, countLambdaExpressions, SafePointerBox, splitCompilationUnits, InterruptControllerSim, SleepModeTracker, ProcessingColorCompat, validateStateMachineGraph, PWA_FILE_HANDLERS } from './compiler-cpp-extras.ts';
+import { DebugStepController, CallStackTracker, formatGhostValueHint, ErrorPauseState, AUnitSuite, generatePinFuzzVectors, resolveOverloadKey, evalIfdefDirective, HardwareTimerState } from './compiler-runtime.ts';
 import { colorHsl, noiseSeed, noiseDetail, fbm1D, noise1D, noise2D, noise3D, generatePalette, Turtle2D, drawRadialSymmetry, Particle2D, applySpringForce, drawPrintGuides, drawOnionSkin, drawShutterFlash, findThresholdBlobs, polylinesToGcode, lerpColorHex, bezierPoint, curvePoint, drawBezier, randomGaussian, PVector, PShape, parseSvgPathToShape, PImage, createSketch2D } from './creative2d.ts';
 import { perspectiveMatrix, orthoMatrix, lookAtMatrix, buildPlaneMesh, buildBoxMesh, buildSphereMesh, buildCylinderMesh, buildConeMesh, buildTorusMesh, intersectRaySphere, exportMeshObj, exportMeshStl, computeMeshBounds, parseObjMesh, parseAsciiStlMesh, buildTerrainMesh, computeVertexNormals, extractWireframeEdges, MeshBuilder3D, Quat, toneMap, exportToShadertoy } from './creative3d.ts';
 import { OrbitCameraState, createLight, defaultThreePointLights, createMaterial, shininessToRoughness, createShaderUniforms, linearFogFactor, expandLSystem, buildVectorFieldArrows, buildInstanceMatrices } from './creative3d-extras.ts';
@@ -1468,6 +1471,110 @@ export function ShimLab() {
     {
       id: 'ex-bjt', label: 'BJT region', hint: 'classifyBjtRegion',
       run: () => [[0.4, 5], [0.7, 0.2], [0.7, 5]].map(([a, b]) => 'Vbe ' + a + '/Vce ' + b + ' → ' + classifyBjtRegion(a, b)).join(' · ')
+    },
+    {
+      id: 'dbg-nullguard', label: 'Null guard', hint: 'guardNullDeref',
+      run: () => { try { guardNullDeref(null, 'sensor'); } catch (e) { return 'threw: ' + (e as Error).message.slice(0, 46); } return 'no throw'; }
+    },
+    {
+      id: 'dbg-heapfrag', label: 'Heap fragmentation', hint: 'estimateHeapFragmentation',
+      run: () => { const h = estimateHeapFragmentation([512, 128, 64]); return 'total ' + h.totalFree + ' B · largest ' + h.largestFree + ' · frag ' + h.fragmentationRatio; }
+    },
+    {
+      id: 'dbg-lineprofiler', label: 'Line profiler', hint: 'LineProfiler',
+      run: () => { const p = new LineProfiler(); p.record(12, 3.2); p.record(12, 1.1); p.record(40, 2.5); return p.hotspots().map((h) => 'L' + h.line + ' ' + h.totalMs + 'ms').join(' · '); }
+    },
+    {
+      id: 'dbg-warnpresets', label: 'Warning presets', hint: 'STRICT_WARNING_PRESETS',
+      run: () => Object.entries(STRICT_WARNING_PRESETS).map(([k, v]) => k + ':' + [v.wall ? 'Wall' : '', v.wextra ? 'Wextra' : '', v.werror ? 'Werror' : ''].filter(Boolean).join('+')).join(' · ')
+    },
+    {
+      id: 'dbg-structs', label: 'C++ structs', hint: 'extractCppStructs',
+      run: () => extractCppStructs('struct Point { int x; }; class Led { }; enum Mode { ON };').join(',')
+    },
+    {
+      id: 'dbg-eeprom', label: 'Virtual EEPROM', hint: 'VirtualEeprom',
+      run: () => { const ee = new VirtualEeprom(16); ee.write(0, 0xAB); ee.write(1, 0xCD); return ee.read(0).toString(16) + ' ' + ee.hexDump(0, 4) + ' · json ' + ee.toJson().slice(0, 18) + '…'; }
+    },
+    {
+      id: 'dbg-libconflicts', label: 'Library conflicts', hint: 'detectLibraryVersionConflicts',
+      run: () => detectLibraryVersionConflicts([{ source: 'sketch', library: 'Servo', version: '1.2.0' }, { source: 'platformio', library: 'Servo', version: '1.1.8' }, { source: 'sketch', library: 'Wire', version: '1.0.0' }]).map((c) => c.library + ' ' + c.versions.join(' vs ')).join(' · ') || 'no conflicts'
+    },
+    {
+      id: 'cpp-templates', label: 'Template names', hint: 'extractTemplateNames',
+      run: () => extractTemplateNames('template<typename T> class Box {}; template<int N> struct Arr {};').join(',')
+    },
+    {
+      id: 'cpp-defaultparams', label: 'Default params', hint: 'parseDefaultParams',
+      run: () => parseDefaultParams("int a, float b = 1.5, char c = 'x'").map((p) => p.name + (p.defaultVal ? '=' + p.defaultVal : '')).join(' · ')
+    },
+    {
+      id: 'cpp-lambdas', label: 'Lambda count', hint: 'countLambdaExpressions',
+      run: () => String(countLambdaExpressions('auto f = [](int x) { return x; }; auto g = [&](float y) mutable { return y; };'))
+    },
+    {
+      id: 'cpp-safepointer', label: 'Safe pointer', hint: 'SafePointerBox',
+      run: () => { const p = new SafePointerBox([10, 20, 30], 1); return p.deref() + ' · +1 → ' + p.add(1).deref(); }
+    },
+    {
+      id: 'cpp-units', label: 'Compilation units', hint: 'splitCompilationUnits',
+      run: () => { const u = splitCompilationUnits(['main.ino', 'pins.h', 'util.cpp', 'config.hpp']); return 'headers ' + u.headers.join(',') + ' · sources ' + u.sources.join(','); }
+    },
+    {
+      id: 'cpp-interrupts', label: 'Interrupt dispatch', hint: 'InterruptControllerSim',
+      run: () => { const ic = new InterruptControllerSim(); const order: string[] = []; ic.attach(2, () => order.push('pin2'), 0); ic.attach(3, () => order.push('pin3'), 5); const n = ic.triggerMany([2, 3]); return n + ' fired: ' + order.join(' > '); }
+    },
+    {
+      id: 'cpp-sleep', label: 'Sleep modes', hint: 'SleepModeTracker',
+      run: () => { const s = new SleepModeTracker(); s.enterSleep('PWR_DOWN'); const woke = s.wakeInterrupt(); return 'mode ' + s.mode + ' · woke ' + woke; }
+    },
+    {
+      id: 'cpp-proccolor', label: 'Processing color', hint: 'ProcessingColorCompat',
+      run: () => { const c = ProcessingColorCompat.color(255, 128, 0); return '0x' + c.toString(16) + ' → r' + ProcessingColorCompat.red(c) + ' g' + ProcessingColorCompat.green(c) + ' b' + ProcessingColorCompat.blue(c); }
+    },
+    {
+      id: 'cpp-fsmgraph', label: 'FSM graph check', hint: 'validateStateMachineGraph',
+      run: () => 'valid: ' + validateStateMachineGraph(['IDLE', 'RUN'], [{ from: 'IDLE', to: 'RUN' }]) + ' · dangling: ' + validateStateMachineGraph(['IDLE'], [{ from: 'IDLE', to: 'GONE' }])
+    },
+    {
+      id: 'cpp-pwafiles', label: 'PWA file handlers', hint: 'PWA_FILE_HANDLERS',
+      run: () => PWA_FILE_HANDLERS.map((h) => h.action + ' ' + Object.keys(h.accept).join(',')).join(' · ')
+    },
+    {
+      id: 'rt-stepctrl', label: 'Step controller', hint: 'DebugStepController',
+      run: () => { const d = new DebugStepController(); d.stepOver(2); return 'depth 3 pause ' + d.shouldPause(3) + ' · depth 2 pause ' + d.shouldPause(2); }
+    },
+    {
+      id: 'rt-callstack', label: 'Call stack', hint: 'CallStackTracker',
+      run: () => { const cs = new CallStackTracker(); cs.push('setup', 10); cs.push('readSensor', 42); return 'depth ' + cs.depth() + ' · top ' + cs.list()[0].fn; }
+    },
+    {
+      id: 'rt-ghosthint', label: 'Ghost value hint', hint: 'formatGhostValueHint',
+      run: () => formatGhostValueHint({ i: 3, t: 22.5, on: true })
+    },
+    {
+      id: 'rt-errorpause', label: 'Error pause', hint: 'ErrorPauseState',
+      run: () => { const ep = new ErrorPauseState(); const pause = ep.capture('array OOB', 12); return 'pause ' + pause + ' · ' + ep.lastError?.message + ' @L' + ep.lastError?.line; }
+    },
+    {
+      id: 'rt-aunit', label: 'AUnit suite', hint: 'AUnitSuite',
+      run: () => { const s = new AUnitSuite(); s.test('adds', () => 1 + 1 === 2); s.test('throws', () => { throw new Error('boom'); }); const r = s.summary(); return r.passed + ' passed · ' + r.failed + ' failed'; }
+    },
+    {
+      id: 'rt-fuzz', label: 'Pin fuzz vectors', hint: 'generatePinFuzzVectors',
+      run: () => { const rows = generatePinFuzzVectors(3, 4, 7); return rows.length + ' samples · first [' + rows[0].join(', ') + ']'; }
+    },
+    {
+      id: 'rt-overloadkey', label: 'Overload key', hint: 'resolveOverloadKey',
+      run: () => resolveOverloadKey('print', ['int', ' float '])
+    },
+    {
+      id: 'rt-ifdef', label: 'Ifdef evaluation', hint: 'evalIfdefDirective',
+      run: () => { const defined = new Set(['DEBUG']); return '#ifdef DEBUG ' + evalIfdefDirective('ifdef', 'DEBUG', defined) + ' · #ifndef WIFI ' + evalIfdefDirective('ifndef', 'WIFI', defined); }
+    },
+    {
+      id: 'rt-hwtimer', label: 'Hardware timer', hint: 'HardwareTimerState',
+      run: () => { const tm = new HardwareTimerState(16e6); tm.totalCycles = 16000; return '16k cycles @16MHz → ' + tm.millis().toFixed(3) + ' ms'; }
     }
   ];
 
