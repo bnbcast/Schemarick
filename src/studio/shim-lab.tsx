@@ -12,6 +12,7 @@ import { validateCircuitJson, buildEmbedIframeHtml, validateCustomSvg, convertLe
 import { DirtySubgraphTracker, adaptiveTimestepSec } from './perf-utils.ts';
 import { batteryLoadedVoltage, solarCellCurrentA, rcChargeVoltage, lcTankResonance, detectHBridgeShootThrough, quantizeAdcSample, sampleFunctionGenerator, solveBenchPowerSupply, SeededReplayRng } from './sim-instruments.ts';
 import { SMD_FOOTPRINTS, POWER_FOOTPRINTS, IC_FOOTPRINTS, NET_CLASS_PRESETS, ESP32_WROOM_LAND_PATTERN, RPI_PICO_LAND_PATTERN, planPanelLayout, checkAnnularRing, checkDrillClearance, checkPadToPadClearance, checkEdgeClearance } from './pcb-tools.ts';
+import { colorHsl, noiseSeed, noiseDetail, fbm1D, noise1D, noise2D, noise3D, generatePalette, Turtle2D, drawRadialSymmetry, Particle2D, applySpringForce, drawPrintGuides, drawOnionSkin, drawShutterFlash, findThresholdBlobs, polylinesToGcode, lerpColorHex, bezierPoint, curvePoint, drawBezier, randomGaussian, PVector, PShape, parseSvgPathToShape, PImage, createSketch2D } from './creative2d.ts';
 import { NeoPixelStrip, Max7219Matrix, escPwmToThrottle, differentialDriveMix, RfidCardEmulator, VirtualSdFs, soilMoistureToAdc, gasPpmToVoltage, solenoidStrokePosition, RPI_40PIN_GPIO_MAP } from './robotics-sensors.ts';
 import { LcdCgramBuffer, SEVEN_SEG_FONT, encodeSevenSegDigit, STEPPER_HALF_STEP_SEQ, dcMotorStep, encodeNecIrFrame, buildModbusRtuFrame, hx711WeightToAdc, pressureToAltitudeM, peltierSideTemps, ssrZeroCrossGate, optocouplerOutputMa, RtcClockState } from './sensor-models.ts';
 import { decodeI2cFrame, decodeSpiFrame, decodeUartBytes, QuadratureEncoder, formatNmeaGpgga, SchmittTrigger, AnalogMux16, ShiftRegisterChain, evaluateLipoBms, USB_PD_PROFILES, negotiateUsbPd } from './protocol-decoders.ts';
@@ -34,6 +35,13 @@ export function ShimLab() {
   const [out, setOut] = useState<Record<string, string>>({});
   const [adsV, setAdsV] = useState('1.25');
   const [pingCm, setPingCm] = useState('100');
+  const mkCtx = (w = 120, h = 80): CanvasRenderingContext2D => {
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const c = cv.getContext('2d');
+    if (!c) throw new Error('2D context unavailable');
+    return c;
+  };
   const run = (id: string, fn: () => string) => setOut((o) => ({ ...o, [id]: fn() }));
 
   const demos: Array<{ id: string; label: string; hint: string; run: () => string }> = [
@@ -945,6 +953,77 @@ export function ShimLab() {
     {
       id: 'edgeclr', label: 'Edge clearance', hint: 'checkEdgeClearance',
       run: () => { const r = checkEdgeClearance({ x: 0.2, y: 5 }, 0.3, 20, 10); return (r.ok ? 'ok' : 'FAIL') + ' · ' + r.clearanceMm + ' mm to edge'; }
+    },
+    {
+      id: 'c2-color', label: 'HSL & palettes', hint: 'colorHsl · generatePalette',
+      run: () => colorHsl(210, 80, 55) + ' · triadic ' + generatePalette(210, 'triadic').join(' ')
+    },
+    {
+      id: 'c2-noise', label: 'Perlin noise', hint: 'noiseSeed · noiseDetail · noise1D/2D/3D · fbm1D',
+      run: () => { noiseSeed(7); noiseDetail(4, 0.5); return '1D ' + noise1D(0.3).toFixed(3) + ' · 2D ' + noise2D(1.2, 3.4).toFixed(3) + ' · 3D ' + noise3D(1, 2, 3).toFixed(3) + ' · fbm ' + fbm1D(0.5).toFixed(3); }
+    },
+    {
+      id: 'c2-lerpcolor', label: 'Hex color lerp', hint: 'lerpColorHex',
+      run: () => lerpColorHex('#FF453A', '#30D158', 0.5)
+    },
+    {
+      id: 'c2-bezier', label: 'Bezier & spline', hint: 'bezierPoint · curvePoint',
+      run: () => 'bezier t=.5 → ' + bezierPoint(0, 30, 60, 90, 0.5) + ' · catmull → ' + curvePoint(0, 30, 60, 90, 0.5)
+    },
+    {
+      id: 'c2-gauss', label: 'Gaussian samples', hint: 'randomGaussian',
+      run: () => 'mean 10 sd 2 → ' + Array.from({ length: 4 }, () => randomGaussian(10, 2).toFixed(2)).join(', ')
+    },
+    {
+      id: 'c2-vector', label: 'PVector math', hint: 'PVector',
+      run: () => { const v = new PVector(3, 4); const u = PVector.fromAngle(Math.PI / 2, 2); const nn = v.copy().normalize(); return 'mag ' + v.mag() + ' · normalized ' + nn.x.toFixed(2) + ',' + nn.y.toFixed(2) + ' · dot ' + v.dot(u).toFixed(2) + ' · cross z ' + v.cross(u).z.toFixed(2); }
+    },
+    {
+      id: 'c2-turtle', label: 'Turtle graphics', hint: 'Turtle2D',
+      run: () => { const ctx = mkCtx(); const t = new Turtle2D(ctx, 20, 20); t.right(90); t.forward(30); t.left(45); t.forward(10); return 'turtle at ' + t.x.toFixed(1) + ',' + t.y.toFixed(1) + ' heading ' + t.headingDeg + '°'; }
+    },
+    {
+      id: 'c2-radial', label: 'Radial symmetry', hint: 'drawRadialSymmetry',
+      run: () => { const ctx = mkCtx(); let slices = 0; drawRadialSymmetry(ctx, 60, 40, 8, () => { slices++; }); return slices + ' slices drawn around (60,40)'; }
+    },
+    {
+      id: 'c2-spring', label: 'Particle spring', hint: 'Particle2D · applySpringForce',
+      run: () => { const a = new Particle2D(0, 0); const b = new Particle2D(40, 0); applySpringForce(a, b, 10, 0.05); a.step(); b.step(); return 'rest 10, dist 40 → A(' + a.pos.x.toFixed(2) + ',' + a.pos.y.toFixed(2) + ') B(' + b.pos.x.toFixed(2) + ')'; }
+    },
+    {
+      id: 'c2-print', label: 'Print guides, flash & onion', hint: 'drawPrintGuides · drawShutterFlash · drawOnionSkin · drawBezier',
+      run: () => { const ctx = mkCtx(); drawPrintGuides(ctx, 120, 80); drawOnionSkin(ctx, [ctx.canvas], 0.25); drawBezier(ctx, 4, 40, 30, 4, 90, 76, 116, 40); drawShutterFlash(ctx, 120, 80, 0.4); return 'guides + onion + bezier + 40% flash drawn on 120×80'; }
+    },
+    {
+      id: 'c2-blobs', label: 'Blob detector', hint: 'findThresholdBlobs',
+      run: () => {
+        const w = 8, h = 8, data = new Uint8ClampedArray(w * h * 4);
+        const setPx = (x: number, y: number) => { const i = (y * w + x) * 4; data[i] = data[i + 1] = data[i + 2] = 255; data[i + 3] = 255; };
+        [[1, 1], [2, 1], [1, 2], [2, 2], [6, 6], [6, 7]].forEach(([x, y]) => setPx(x, y));
+        return findThresholdBlobs(data, w, h, 200).map((b) => b.w + '×' + b.h + ' @' + b.x + ',' + b.y + ' (' + b.pixels + 'px)').join(' · ');
+      }
+    },
+    {
+      id: 'c2-gcode', label: 'G-code export', hint: 'polylinesToGcode',
+      run: () => polylinesToGcode([[[0, 0], [10, 0], [10, 10]]], 1200).split('\n').slice(0, 5).join(' / ')
+    },
+    {
+      id: 'c2-shape', label: 'PShape from SVG', hint: 'parseSvgPathToShape · PShape',
+      run: () => { const sh = parseSvgPathToShape('M0 0 L10 0 L10 10 Z'); sh.translate(5, 5).scale(2); return sh.vertices.length + ' vertices · closed ' + sh.closed + ' · first ' + sh.vertices[0].join(','); }
+    },
+    {
+      id: 'c2-image', label: 'PImage ops', hint: 'PImage',
+      run: () => { const img = new PImage(40, 30); img.tint('#30D158'); const crop = img.crop(0, 0, 10, 10); const resized = img.resize(20, 15); return '40×30 → crop ' + crop.width + '×' + crop.height + ' · resize ' + resized.width + '×' + resized.height; }
+    },
+    {
+      id: 'c2-sketch', label: 'Sketch lifecycle', hint: 'createSketch2D',
+      run: () => {
+        const cv = document.createElement('canvas'); cv.width = 64; cv.height = 48;
+        let frames = 0;
+        const handle = createSketch2D(cv, { setup: (p) => p.ctx.fillRect(0, 0, 10, 10), draw: () => { frames++; } });
+        handle.dispose();
+        return 'bound setup/draw to 64×48 canvas · disposed · frames ' + frames;
+      }
     }
   ];
 
