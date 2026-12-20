@@ -1,60 +1,93 @@
 # Schemarick
 
-**Electronics encyclopedia & circuit simulator** — reference-grade component articles
-(lead, infobox, TOC, pinouts, specs, official datasheet PDFs) fused with a
-real-time interactive circuit studio, in a macOS-principled UI (vibrancy sidebar,
-traffic lights, ⌘K palette, light/dark themes).
+**Electronics encyclopedia, circuit simulator, & industrial PCB/Schematic Studio** — reference-grade
+component articles (lead, infobox, TOC, pinouts, specs, official datasheet PDFs) fused with a
+real-time interactive circuit studio, creative coding & EDA toolset, and a Rust/WASM simulation core.
 
-- **10,128 components**: 42 hand-written core articles (Uno, ESP32, Pico, DHT22, BME280,
+- **13,195 components**: **810** hand-written core articles (Uno, ESP32, Pico, DHT22, BME280,
   SG90, NE555, OLED, …) deterministically expanded into permutations — E-series resistor/
   capacitor/inductor values × tolerance × voltage/power × package, LEDs, transistors,
   batteries, crystals, switches, MCU/sensor module variants. Every entry is addressable
   (`#/c/<slug>`) with its own pinout/specs and a live mini-simulation widget.
-- **Circuit Studio**: drag parts, click-pin-to-wire (orthogonal routing), keyboard
-  wire-by-list fallback, 10 Hz two-pass tick (rails + behaviour) over a resistive
-  **nodal-analysis solver**. 8 pre-wired presets, serial monitor, A0 plotter, equivalent
-  Arduino sketches, JSON export/import, shareable links, BOM CSV.
-- **Calculators**: Ohm's law, divider, LED resistor, 555 astable, RC, ADC, color-band
-  encoder, battery runtime — same equations as the simulator, golden-value tested.
+- **Circuit Studio**: drag parts, click-pin-to-wire (orthogonal routing), keyboard wire-by-list
+  fallback, 10 Hz two-pass tick over a resistive **nodal-analysis solver** (JS + Rust/WASM core).
+  Includes 8 pre-wired presets, serial monitor, plotter, editable Arduino sketch interpreter,
+  JSON export/import, shareable links, and BOM CSV.
+- **Schematic & PCB Studio**:
+  - **Light & dark theme sync**: Schematic auto-switches between crisp `'paper'` (white canvas,
+    dark ink) and `'dark'` (plus manual `'blueprint'`); PCB outer canvas matches active app theme
+    with no black backdrop box.
+  - **Docked `PCB Tools & Layers` sidebar**: collapsible `220px` left column with quick-route
+    tools (`W` Track, `V` Via, `E` Copper Pour, `N` Measure), **custom board outline presets**
+    (`Standard Rect`, `Rounded Enclosure`, `Circular Badge`, `Uno Shield`, and **150×85 mm Gamepad**),
+    and full **13-layer stack** (`All | Copper | Non-Cu | Object` tabs with eye visibility toggles).
+  - **Top Menu Bar & mm Rulers**: `File | Edit | Place | View | Design | Route | Tools | Fabrication | Help`
+    dropdown bar plus zoom-synced top/left millimeter rulers with live cursor tracking.
+  - **Design Manager (`DM`)**: filterable tree of `Components`, `Nets` (click to highlight), and
+    `DRC / ERC Issues`.
+  - **Searchable Library Browser (`Lib`)**: Engine/Type/Class filters, expandable 27-category tree,
+    `SMT` & verified badges, and footprint/category metadata table.
+  - **Industrial Engineering Console (`Eng`)**: Net Class manager & classifier, thermal junction
+    derating monitor (`Tj`, margin, SOA bar), IPC-2141 microstrip / differential-pair SI & skew
+    calculator, BOM lifecycle/single-source risk rollup, pre-fab **Release Gate** (`READY` / `BLOCKED`),
+    declarative electrical assertion runner, JSONL audit log, and Markdown sign-off export.
+- **Calculators**: Ohm's law, divider, LED resistor, 555 astable, RC, ADC, color-band encoder,
+  battery runtime — same equations as the simulator, golden-value tested.
+- **1,000-Item Roadmap**: **1,000 / 1,000** items tracked in [`docs/ROADMAP-1000.md`](docs/ROADMAP-1000.md).
 
 ## Quick start
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173
-npm test           # catalog integrity + calculator goldens + solver cases (node, zero deps)
-npm run build      # production build to dist/
-npm run preview    # serve dist/
+npm run dev          # http://localhost:3000
+npm test             # catalog integrity + calculators + solver + sketch + learn (ESM TypeScript)
+npm run test:unit    # Node unit suites: roadmap batches, industrial engine, PCB outlines & UI state
+npm run typecheck    # strict TypeScript check (tsc --noEmit)
+npm run lint         # tsc --noEmit
+npm run version:check
+npm run build        # production build to dist/
+npm run preview      # serve dist/
 ```
 
-Requires Node 18+. No backend, no accounts — static hosting (HTTPS) is enough.
+Requires **Node 22+** (uses native `--experimental-strip-types` for `scripts/*.ts` and `tests/*.ts`).
+No backend, no accounts — static hosting (HTTPS) is enough.
 
 ## Architecture
 
-| File | Role |
+100% native **ESM + TypeScript** across `src/`, `scripts/`, and `tests/` (zero `.js`/`.jsx`/`.mjs` files remaining):
+
+| Path | Role |
 |---|---|
-| `src/core/` | Pure UMD core: `logic.js` (calculators, color bands, nodal solver), `data.js` (catalog, presets, projects), `learn.js` (curriculum & quiz engine). |
-| `src/App.jsx` + `src/app/` | React shell, router, Home, virtualized Explore, Article, Projects, ⌘K palette, Commons photo client. |
-| `src/Studio.jsx` + `src/studio/` | Circuit engine, SVG canvas, inspector, modals, serial/plotter/code docks, shared helpers & constants. |
-| `src/styles/styles.css` | macOS design tokens, vibrancy/glass, light+dark, coarse-pointer targets, reduced-motion. |
-| `tests/` | `node tests/smoke.js` (`npm test`) — focused suites for catalog, logic, sketch, studio-sim, and learn. |
-| `scripts/` | Build, sitemap, icons, bundle gate, datasheet verification, and agent-roster scripts. |
-| `docs/` | Planning roadmap (`PLAN.md`) and agent roster (`agents.json`). |
-| `legacy/` | Pre-framework vanilla reference implementation (`legacy-app.js`, `legacy-index.html`; not built). |
+| `src/core/` | Pure ESM core (`logic.ts`, `data.ts`, `learn.ts`) plus typed facade (`index.ts`) and type definitions (`*-types.ts`). |
+| `src/App.tsx` + `src/app/` | React shell, router, Home, virtualized Explore, Article, Projects, ⌘K palette, Commons photo client. |
+| `src/Studio.tsx` + `src/studio/` | Circuit engine, SVG canvas, Schematic/PCB Studio (`SchemPcbView.tsx`, `PcbStudioDock.tsx`, `PcbTopMenuBar.tsx`, `PcbRulers.tsx`, `DesignManagerPanel.tsx`, `LibraryBrowserModal.tsx`, `IndustrialConsole.tsx`), `industrial-engine.ts`, `pcb-custom-shapes.ts`, `batch1–batch7` roadmap modules & `roadmap-integration.ts`. |
+| `src/sketch.ts` + `src/studio-sim.ts` | Arduino-subset sketch interpreter & state-parameterised simulation engine (with typed facade `src/runtime-core.ts` and `*-types.ts`). |
+| `crates/sim-core/` | Zero-dependency, no-panic Rust/WASM simulation & EDA core (including `batch_core.rs` and `industrial.rs`), built & tested automatically via `.github/workflows/rust-sim-core.yml` and `deploy.yml`. |
+| `src/styles/` | Design tokens, vibrancy/glass, light + dark themes, coarse-pointer targets, reduced-motion. |
+| `tests/` | `smoke.ts` (`npm test`) plus unit suites (`roadmap-batches.test.ts`, `industrial-engine.test.ts`, `pcb-custom-shapes.test.ts`, `pcb-ui-modules.test.ts`). |
+| `scripts/` | TypeScript CLI scripts for domain rewriting, sitemap generation, icons, bundle gate, version sync, and datasheet verification. |
+| `docs/` | Roadmap (`ROADMAP-1000.md`), planning docs (`PLAN.md`), and agent roster (`agents.json`). |
+| `legacy/` | Pre-framework vanilla reference implementation (not built). |
 
 ## Offline / PWA
 
 `public/sw.js` precaches the app shell and runtime-caches hashed assets (versioned by
-`SCHEMARICK_VERSION` — bump it in lockstep with `package.json` on every JS/CSS release).
-External datasheet links are never intercepted. Manifest + icons in `public/`.
+`SCHEMARICK_VERSION` — synced with `package.json` and `crates/sim-core/Cargo.toml` via
+`npm run sync-version`). External datasheet links are never intercepted. Manifest + icons in `public/`.
+
+## CI/CD Workflows (`.github/workflows/`)
+
+- **`deploy.yml`**: builds Rust/WASM `sim-core` via `wasm-pack`, runs `npm run typecheck`, `npm run lint`, `npm test`, `npm run test:unit`, builds `dist/`, and deploys `main` to GitHub Pages.
+- **`rust-sim-core.yml`**: runs `cargo clippy` (`-D clippy::unwrap_used -D clippy::expect_used`), `cargo test`, WASM release build, `wasm-pack`, and `wasm-opt -Oz`.
+- **`verify-datasheets.yml`**: runs `node --experimental-strip-types scripts/verify-datasheets.ts --strict --write-report` on **Node 22**.
 
 ## Production notes
 
 - Production origin is the GitHub Pages URL (`https://bnbcast.github.io/Schemarick`), single-sourced
-  in `scripts/apply-domain.mjs`. For a custom domain: `SCHEMARICK_BASE_URL=https://your-domain npm run build`
+  in `scripts/apply-domain.ts`. For a custom domain: `SCHEMARICK_BASE_URL=https://your-domain npm run build`
   rewrites canonical/OG/`robots.txt` and regenerates `public/sitemap-core.xml` accordingly.
 - Hash routing (`#/c/dht22`) is intentional for zero-server deployment; crawlers collapse
-  fragments to `/`. For per-article indexing, see PLAN.md roadmap (prerendered shells).
+  fragments to `/`.
 - Always verify pinouts against the exact vendor datasheet revision before PCB layout.
 
 ## License
