@@ -29,6 +29,8 @@ import { generateBreakawayTabsSvg, generateStencilTextSvg, diffPcbRevisions, bui
 import { AnnotatedTour, explainBuiltinFunction, runCodingChallengeTests, compareSolutionMetrics, HintLadder, suggestNonBlockingMillis, formatPointerDiagram, buildHandoutMarkdown, DAILY_PROMPTS, getDailyPrompt, filterShowcaseByTag } from './learning-extras.ts';
 import { buildGoogleFontUrl, rgbToHexString, hexToRgbTuple, computeAnaglyphRgb, evalQuadraticBezierPatch, SKETCH_CONTROL_OVERLAY_KEYS, VIRTUAL_DPAD_LAYOUT, VirtualDataFolder, AnimationTimeline, buildBarcodeSvg, buildSketchPwaManifest } from './creative-extras.ts';
 import { TEXTURE_CONFIG, PingPongBufferState, sdfCircle2d, sdfBox2d, fftToEqualizerBars, imuAccelToPitchRoll, ultrasonicToCameraZoom, MSAA_SAMPLE_PRESETS, sliceScalarVolume, estimateMotionVector, canMuxCanvasAudio } from './creative-shader-extras.ts';
+import { generateStripboardTracks, generatePerfboardPads, StripboardTrackCuts, getWireLayerOrder, buildRibbonCableOffsets, twistedPairPaths, ComponentLockRegistry, ComponentGroupRegistry, rotatePointArbitrary, LED_COLOR_HEX } from './breadboard-extras.ts';
+import { flipBreadboardX, detectMisalignedIcLegs, getConnectedRailHoles, filterBreadboardRatsnest, daisyChainPowerRails, busEntryTapSvg, splitMultiUnitIc, dimensionCalloutSvg, buildPropertiesTableRows, renderDnpCrossOverlaySvg } from './breadboard-visual-extras.ts';
 import { colorHsl, noiseSeed, noiseDetail, fbm1D, noise1D, noise2D, noise3D, generatePalette, Turtle2D, drawRadialSymmetry, Particle2D, applySpringForce, drawPrintGuides, drawOnionSkin, drawShutterFlash, findThresholdBlobs, polylinesToGcode, lerpColorHex, bezierPoint, curvePoint, drawBezier, randomGaussian, PVector, PShape, parseSvgPathToShape, PImage, createSketch2D } from './creative2d.ts';
 import { perspectiveMatrix, orthoMatrix, lookAtMatrix, buildPlaneMesh, buildBoxMesh, buildSphereMesh, buildCylinderMesh, buildConeMesh, buildTorusMesh, intersectRaySphere, exportMeshObj, exportMeshStl, computeMeshBounds, parseObjMesh, parseAsciiStlMesh, buildTerrainMesh, computeVertexNormals, extractWireframeEdges, MeshBuilder3D, Quat, toneMap, exportToShadertoy } from './creative3d.ts';
 import { OrbitCameraState, createLight, defaultThreePointLights, createMaterial, shininessToRoughness, createShaderUniforms, linearFogFactor, expandLSystem, buildVectorFieldArrows, buildInstanceMatrices } from './creative3d-extras.ts';
@@ -2005,6 +2007,86 @@ export function ShimLab() {
     {
       id: 'sh-muxaudio', label: 'Canvas audio mux', hint: 'canMuxCanvasAudio',
       run: () => String(canMuxCanvasAudio()) + ' (MediaStream/MediaRecorder available)'
+    },
+    {
+      id: 'bb-striptracks', label: 'Stripboard tracks', hint: 'generateStripboardTracks',
+      run: () => { const t = generateStripboardTracks(10, 20); return t.length + ' strips · last y ' + t[9].yMm + ' mm · width ' + t[0].xEndMm + ' mm'; }
+    },
+    {
+      id: 'bb-perfpads', label: 'Perfboard pads', hint: 'generatePerfboardPads',
+      run: () => { const pads = generatePerfboardPads(5, 8); const last = pads[pads.length - 1]; return pads.length + ' pads · last row' + last.row + ' col' + last.col + ' @' + last.xMm + ',' + last.yMm; }
+    },
+    {
+      id: 'bb-trackcuts', label: 'Track cuts', hint: 'StripboardTrackCuts',
+      run: () => { const c = new StripboardTrackCuts(); c.toggle(2, 5); c.toggle(2, 9); const has = c.isCut(2, 5); return c.list().length + ' cuts · has(2,5) ' + has + ' · un-cut → ' + c.toggle(2, 5); }
+    },
+    {
+      id: 'bb-wireorder', label: 'Wire layer order', hint: 'getWireLayerOrder',
+      run: () => getWireLayerOrder(true).join('>') + ' · ' + getWireLayerOrder(false).join('>')
+    },
+    {
+      id: 'bb-ribbon', label: 'Ribbon offsets', hint: 'buildRibbonCableOffsets',
+      run: () => buildRibbonCableOffsets(5, 4).join(',')
+    },
+    {
+      id: 'bb-twisted', label: 'Twisted pair', hint: 'twistedPairPaths',
+      run: () => { const p = twistedPairPaths(0, 0, 40, 0); return 'wireA ' + p.wireA.split(' ').slice(0, 8).join(' ') + '… · wireB ' + p.wireB.length + ' chars'; }
+    },
+    {
+      id: 'bb-locks', label: 'Component locks', hint: 'ComponentLockRegistry',
+      run: () => { const l = new ComponentLockRegistry(); l.lock('U1'); const off = l.toggle('U1'); const on = l.toggle('U1'); return 'toggle off ' + off + ' · toggle on ' + on + ' · locked ' + l.isLocked('U1'); }
+    },
+    {
+      id: 'bb-groups', label: 'Component groups', hint: 'ComponentGroupRegistry',
+      run: () => { const g = new ComponentGroupRegistry(); g.createGroup('LEDs', ['D1', 'D2']); const grp = g.groupOf('D1'); const members = g.membersOf('LEDs').join(','); g.ungroup('LEDs'); return grp + ' · members ' + members + ' · after ungroup ' + g.groupOf('D1'); }
+    },
+    {
+      id: 'bb-rotate', label: 'Rotate point', hint: 'rotatePointArbitrary',
+      run: () => { const p = rotatePointArbitrary({ x: 1, y: 0 }, { x: 0, y: 0 }, 90); return '(' + p.x + ', ' + p.y + ') rotated 90°'; }
+    },
+    {
+      id: 'bb-ledhex', label: 'LED colors', hint: 'LED_COLOR_HEX',
+      run: () => Object.entries(LED_COLOR_HEX).slice(0, 4).map(([k, v]) => k + '=' + v).join(' · ')
+    },
+    {
+      id: 'bv-flipx', label: 'Flip X', hint: 'flipBreadboardX',
+      run: () => 'x 10 on 100-wide: ' + flipBreadboardX(10, 100, true) + ' · unflipped: ' + flipBreadboardX(10, 100, false)
+    },
+    {
+      id: 'bv-misaligned', label: 'Misaligned IC legs', hint: 'detectMisalignedIcLegs',
+      run: () => detectMisalignedIcLegs([0, 10, 20.5, 31, 40, 55], 10, 1.5).join(',') + ' flagged'
+    },
+    {
+      id: 'bv-railholes', label: 'Rail holes', hint: 'getConnectedRailHoles',
+      run: () => getConnectedRailHoles('+', 'top', 5).join(',')
+    },
+    {
+      id: 'bv-ratsnest', label: 'Breadboard ratsnest', hint: 'filterBreadboardRatsnest',
+      run: () => filterBreadboardRatsnest(['a', 'b'], false).length + ' shown when hidden · ' + filterBreadboardRatsnest(['a', 'b'], true).length + ' when visible'
+    },
+    {
+      id: 'bv-daisychain', label: 'Daisy-chain rails', hint: 'daisyChainPowerRails',
+      run: () => daisyChainPowerRails('bb1', 'bb2').map((x) => x.from + '→' + x.to + '(' + x.net + ')').join(' · ')
+    },
+    {
+      id: 'bv-busentry', label: 'Bus entry SVG', hint: 'busEntryTapSvg',
+      run: () => busEntryTapSvg(10, 20, 'up', 6)
+    },
+    {
+      id: 'bv-splitic', label: 'Split multi-unit IC', hint: 'splitMultiUnitIc',
+      run: () => splitMultiUnitIc('U1', 2, 8).map((u) => u.unitRef + '(' + u.pinCount + 'p)').join(',')
+    },
+    {
+      id: 'bv-dimension', label: 'Dimension callout', hint: 'dimensionCalloutSvg',
+      run: () => dimensionCalloutSvg(10, 60, 30, '50 mm').slice(0, 60) + '…'
+    },
+    {
+      id: 'bv-propstable', label: 'Properties rows', hint: 'buildPropertiesTableRows',
+      run: () => buildPropertiesTableRows([{ id: 'u1', slug: 'ne555', k: 'U1', params: { ohms: 1000 } }, { id: 'r1', slug: 'resistor', k: 'r1' }]).map((r) => r.ref + ':' + r.value).join(' · ')
+    },
+    {
+      id: 'bv-dnp', label: 'DNP overlay', hint: 'renderDnpCrossOverlaySvg',
+      run: () => renderDnpCrossOverlaySvg(0, 0, 10, 6).slice(0, 50) + '…'
     }
   ];
 
