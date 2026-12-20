@@ -9,6 +9,7 @@ import { buildZip, downloadBytes } from '../studio/zip.ts';
 import { idbEstimateBytes } from '../studio/idb-store.ts';
 import { PRIVACY_GUARANTEE_META, RECOMMENDED_CSP_HEADER } from '../studio/ide-polish.ts';
 import { buildOpenGraphSvg } from '../studio/perf-utils.ts';
+import { saveJSON } from '../studio/sketch-data.ts';
 import {
   AVATAR_COLORS,
   computeProfileBadges,
@@ -137,11 +138,7 @@ export default function ProfileView({ onToast }: ProfileViewProps) {
   };
 
   const handleExportProfileJson = () => {
-    download(
-      `${profile.handle || 'maker'}-schemarick-profile.json`,
-      JSON.stringify({ version: 1, profile, pinned, captures, photos, savedProjects }, null, 2),
-      'application/json'
-    );
+    saveJSON(`${profile.handle || 'maker'}-schemarick-profile.json`, { version: 1, profile, pinned, captures, photos, savedProjects });
     onToast('Exported profile JSON backup.');
   };
 

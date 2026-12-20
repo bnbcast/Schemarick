@@ -26,6 +26,7 @@ import { cloneSnapshot, pushHistory, popUndo as popUndoSnap, popRedo as popRedoS
 import { computeScopeWindow, computeCursorReadout, formatScopeCsv, parseZipStoredEntries, formatGitProjectText } from './studio/studio-wiring.ts';
 import { attachScopeCapture } from './studio/profile-store.ts';
 import { parseSerialPlotLine, serialSamplesToCsv, formatHexDump, formatSerialTimestamp, DEFAULT_SERIAL_MACROS } from './studio/serial-tools.ts';
+import { saveFrame, saveStrings } from './studio/sketch-data.ts';
 import { recentSketches, completedExamples, exportExampleBundle, STARTER_EXAMPLES } from './studio/examples-catalog.ts';
 import { DEFAULT_EDITOR_TYPOGRAPHY, findAllOccurrences, findNextOccurrence, suggestQuickFixes, PinnedTabsManager, reorderFiles, computeLineDiffGutter, renderVisibleWhitespace, applyMultiCursorInsert, ProjectFileManager, snapshotPinStates } from './studio/ide-extras.ts';
 import { FormatOnSavePolicy, ZenModeState, exportExamplesBundleJson, OnboardingTourState, buildDiagnosticSquiggles, VimKeymapState } from './studio/ide-polish.ts';
@@ -5092,6 +5093,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             <span className="term-status-tele" ref={telemetryElRef} title="Simulation frame rate and tick time" />
           </span>
           {termOpen && <button type="button" className="term-clear" title="Copy terminal output" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(termLines.map((l) => l.text).join('\n')).then(() => onToast('Terminal output copied.'), () => onToast('Copy failed.')); }}>Copy</button>}
+          {termOpen && <button type="button" className="term-clear" title="Download the terminal log" onClick={() => saveStrings('terminal.log', termLines.map((l) => '[' + l.time + '] ' + l.text))}>Save</button>}
           {termOpen && <button type="button" className="term-clear" title="Clear terminal" onClick={() => setTermLines([])}>Clear</button>}
         </div>
         {termOpen && (
@@ -5250,6 +5252,11 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         });
         download('schemarick-scope.csv', csv, 'text/csv');
         onToast('Oscilloscope CSV exported.');
+      }}
+      onExportPng={() => {
+        if (!plotRef.current) return;
+        saveFrame(plotRef.current, 'scope-' + Date.now() + '.png');
+        onToast('Oscilloscope PNG exported.');
       }}
       onAttachCsv={() => {
         const ch = S.current.chPlot || {};

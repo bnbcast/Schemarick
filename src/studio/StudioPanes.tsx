@@ -105,6 +105,7 @@ interface PlotPaneProps {
   scopeMathOp?: string;
   onScopeMathOpChange?: (v: string) => void;
   onExportCsv?: () => void;
+  onExportPng?: () => void;
   onAttachCsv?: () => void;
   scopeCursorsOn?: boolean;
   onToggleScopeCursors?: () => void;
@@ -132,6 +133,7 @@ export function PlotPane({
   scopeMathOp = 'off',
   onScopeMathOpChange,
   onExportCsv,
+  onExportPng,
   onAttachCsv,
   scopeCursorsOn = false,
   onToggleScopeCursors,
@@ -471,6 +473,7 @@ export function PlotPane({
               <button type="button" className={'btn btn-sm' + (scopeCursorsOn ? ' btn-active-soft' : '')} onClick={onToggleScopeCursors} title="Toggle C1/C2 measurement cursors">Cursors</button>
             )}
             {onExportCsv && <button type="button" className="btn btn-sm" onClick={onExportCsv} title="Download oscilloscope CSV capture">CSV</button>}
+            {onExportPng && <button type="button" className="btn btn-sm" onClick={onExportPng} title="Download the scope canvas as PNG">PNG</button>}
             {onAttachCsv && <button type="button" className="btn btn-sm" onClick={onAttachCsv} title="Attach CSV capture to Maker Profile">Attach</button>}
           </div>
           <div className="plot-ch-row">

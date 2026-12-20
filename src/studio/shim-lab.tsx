@@ -15,6 +15,7 @@ import { SMD_FOOTPRINTS, POWER_FOOTPRINTS, IC_FOOTPRINTS, NET_CLASS_PRESETS, ESP
 import { colorHsl, noiseSeed, noiseDetail, fbm1D, noise1D, noise2D, noise3D, generatePalette, Turtle2D, drawRadialSymmetry, Particle2D, applySpringForce, drawPrintGuides, drawOnionSkin, drawShutterFlash, findThresholdBlobs, polylinesToGcode, lerpColorHex, bezierPoint, curvePoint, drawBezier, randomGaussian, PVector, PShape, parseSvgPathToShape, PImage, createSketch2D } from './creative2d.ts';
 import { perspectiveMatrix, orthoMatrix, lookAtMatrix, buildPlaneMesh, buildBoxMesh, buildSphereMesh, buildCylinderMesh, buildConeMesh, buildTorusMesh, intersectRaySphere, exportMeshObj, exportMeshStl, computeMeshBounds, parseObjMesh, parseAsciiStlMesh, buildTerrainMesh, computeVertexNormals, extractWireframeEdges, MeshBuilder3D, Quat, toneMap, exportToShadertoy } from './creative3d.ts';
 import { OrbitCameraState, createLight, defaultThreePointLights, createMaterial, shininessToRoughness, createShaderUniforms, linearFogFactor, expandLSystem, buildVectorFieldArrows, buildInstanceMatrices } from './creative3d-extras.ts';
+import { parseCsvTable, formatCsvTable, projectMercator, projectEquirectangular, splitTokens, joinStrings, trimStr, matchAllStr, loadJSON, parseXML, serializeXML, loadStrings, loadBytes, kvStore, loopPhase, VIDEO_EXPORT_PRESETS, SensorCsvLogger, renderMiniMarkdown, SAMPLE_DATASETS, spriteSheetFrame, normalizeSeries, testRegex, safeFetchText, preloadImages, wrapSvgDoc, formatFrameFilename } from './sketch-data.ts';
 import { NeoPixelStrip, Max7219Matrix, escPwmToThrottle, differentialDriveMix, RfidCardEmulator, VirtualSdFs, soilMoistureToAdc, gasPpmToVoltage, solenoidStrokePosition, RPI_40PIN_GPIO_MAP } from './robotics-sensors.ts';
 import { LcdCgramBuffer, SEVEN_SEG_FONT, encodeSevenSegDigit, STEPPER_HALF_STEP_SEQ, dcMotorStep, encodeNecIrFrame, buildModbusRtuFrame, hx711WeightToAdc, pressureToAltitudeM, peltierSideTemps, ssrZeroCrossGate, optocouplerOutputMa, RtcClockState } from './sensor-models.ts';
 import { decodeI2cFrame, decodeSpiFrame, decodeUartBytes, QuadratureEncoder, formatNmeaGpgga, SchmittTrigger, AnalogMux16, ShiftRegisterChain, evaluateLipoBms, USB_PD_PROFILES, negotiateUsbPd } from './protocol-decoders.ts';
@@ -44,9 +45,15 @@ export function ShimLab() {
     if (!c) throw new Error('2D context unavailable');
     return c;
   };
-  const run = (id: string, fn: () => string) => setOut((o) => ({ ...o, [id]: fn() }));
+  const [busy, setBusy] = useState('');
+  const run = async (id: string, fn: () => string | Promise<string>) => {
+    setBusy(id);
+    try { const val = await fn(); setOut((o) => ({ ...o, [id]: val })); }
+    catch (e) { setOut((o) => ({ ...o, [id]: 'error: ' + (e instanceof Error ? e.message : String(e)) })); }
+    finally { setBusy(''); }
+  };
 
-  const demos: Array<{ id: string; label: string; hint: string; run: () => string }> = [
+  const demos: Array<{ id: string; label: string; hint: string; run: () => string | Promise<string> }> = [
     {
       id: 'onewire', label: 'DS18B20 temperature', hint: 'OneWireTempShim',
       run: () => { const s = new OneWireTempShim(); s.tempC = 22.5; return s.getTempC() + ' °C = ' + s.getTempF() + ' °F'; }
@@ -1124,6 +1131,86 @@ export function ShimLab() {
     {
       id: 'c3-instancing', label: 'Instancing', hint: 'buildInstanceMatrices',
       run: () => { const m = buildInstanceMatrices([[1, 2, 3], [4, 5, 6]]); return m.length + ' floats · translation of #2 = ' + m[16 + 12] + ',' + m[16 + 13] + ',' + m[16 + 14]; }
+    },
+    {
+      id: 'sd-csv', label: 'CSV table', hint: 'parseCsvTable · formatCsvTable',
+      run: () => { const t = parseCsvTable('name,qty\nled,5\nres,10'); return t.headers.join('|') + ' → ' + t.rows.length + ' rows · formatted: ' + formatCsvTable(t).split('\n')[0]; }
+    },
+    {
+      id: 'sd-map', label: 'Map projections', hint: 'projectMercator · projectEquirectangular',
+      run: () => { const m = projectMercator(48.8584, 2.2945, 400, 300); const q = projectEquirectangular(48.8584, 2.2945, 400, 300); return 'Paris mercator ' + m.map((v) => v.toFixed(1)).join(',') + ' · equirect ' + q.map((v) => v.toFixed(1)).join(','); }
+    },
+    {
+      id: 'sd-strings', label: 'String helpers', hint: 'splitTokens · joinStrings · trimStr · matchAllStr',
+      run: () => splitTokens('a, b,,c', ',').join('|') + ' · ' + joinStrings(['x', 'y'], '-') + ' · "' + trimStr('  hi  ') + '" · ' + (matchAllStr('ID12 ID34', /ID\d+/g) || []).join(',')
+    },
+    {
+      id: 'sd-loadjson', label: 'loadJSON (data URL)', hint: 'loadJSON',
+      run: async () => { const j = await loadJSON<{ ok: boolean }>('data:application/json,{"ok":true}'); return 'loaded ' + JSON.stringify(j); }
+    },
+    {
+      id: 'sd-xml', label: 'XML parse/serialize', hint: 'parseXML · serializeXML',
+      run: () => { const doc = parseXML('<note id="1">hi</note>'); const node = doc.documentElement; return node.nodeName + ' id=' + node.getAttribute('id') + ' · serialized ' + serializeXML(node); }
+    },
+    {
+      id: 'sd-loadstrings', label: 'loadStrings', hint: 'loadStrings',
+      run: async () => { const lines = await loadStrings('data:text/plain,one%0Atwo'); return lines.length + ' lines: ' + lines.join('/'); }
+    },
+    {
+      id: 'sd-loadbytes', label: 'loadBytes', hint: 'loadBytes',
+      run: async () => { const b = await loadBytes('data:application/octet-stream;base64,SGk='); return b.length + ' bytes: ' + String.fromCharCode(...Array.from(b)); }
+    },
+    {
+      id: 'sd-kv', label: 'kvStore', hint: 'kvStore',
+      run: () => { kvStore.set('schemarick:lab-demo', { n: 42 }); const v = kvStore.get('schemarick:lab-demo', { n: 0 }); kvStore.remove('schemarick:lab-demo'); return 'round-trip n=' + v.n + ' · after remove ' + JSON.stringify(kvStore.get('schemarick:lab-demo', null)); }
+    },
+    {
+      id: 'sd-loophase', label: 'Loop phase', hint: 'loopPhase',
+      run: () => [0, 1, 2, 3].map((f) => f + ':' + loopPhase(f, 4).toFixed(2)).join(' · ')
+    },
+    {
+      id: 'sd-videopresets', label: 'Video presets', hint: 'VIDEO_EXPORT_PRESETS',
+      run: () => Object.entries(VIDEO_EXPORT_PRESETS).map(([k, v]) => k + ' ' + v.width + '×' + v.height).join(' · ')
+    },
+    {
+      id: 'sd-sensorcsv', label: 'Sensor CSV logger', hint: 'SensorCsvLogger',
+      run: () => { const lg = new SensorCsvLogger(['t', 'v']); lg.log([0, 3.3], 0); lg.log([1, 4.1], 1000); const csv = lg.toCsv(); return csv.split('\n').length + ' lines · ' + csv.split('\n')[1]; }
+    },
+    {
+      id: 'sd-minimd', label: 'Mini markdown', hint: 'renderMiniMarkdown',
+      run: () => renderMiniMarkdown('# Hi\n**bold** and `code`').slice(0, 70) + '…'
+    },
+    {
+      id: 'sd-datasets', label: 'Sample datasets', hint: 'SAMPLE_DATASETS',
+      run: () => Object.keys(SAMPLE_DATASETS).join(', ') + ' · weather rows ' + SAMPLE_DATASETS.weather.length
+    },
+    {
+      id: 'sd-spritesheet', label: 'Sprite sheet frame', hint: 'spriteSheetFrame',
+      run: () => { const f = spriteSheetFrame(5, 16, 16, 4, 12); return 'frame 5 → sx ' + f.sx + ' sy ' + f.sy + ' ' + f.sw + '×' + f.sh; }
+    },
+    {
+      id: 'sd-normalize', label: 'Normalize series', hint: 'normalizeSeries',
+      run: () => normalizeSeries([2, 4, 6]).map((v) => v.toFixed(2)).join(',')
+    },
+    {
+      id: 'sd-regex', label: 'Safe regex test', hint: 'testRegex',
+      run: () => { const r = testRegex('[a-z]+', 'g', 'ab 12 cd'); return r.error ? 'error: ' + r.error : 'matches ' + r.matches.join(','); }
+    },
+    {
+      id: 'sd-safefetch', label: 'safeFetchText', hint: 'safeFetchText',
+      run: async () => { const r = await safeFetchText('data:text/plain,hello'); return 'ok ' + r.ok + ' · "' + r.text + '" · err ' + r.error; }
+    },
+    {
+      id: 'sd-preload', label: 'preloadImages', hint: 'preloadImages',
+      run: async () => { const imgs = await preloadImages(['data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==']); return imgs.length + ' image(s) · ' + imgs[0].width + '×' + imgs[0].height; }
+    },
+    {
+      id: 'sd-wrapsvg', label: 'Wrap SVG', hint: 'wrapSvgDoc',
+      run: () => wrapSvgDoc('<circle cx="5" cy="5" r="4"/>', 10, 10).slice(0, 64) + '…'
+    },
+    {
+      id: 'sd-framefilename', label: 'Frame filenames', hint: 'formatFrameFilename',
+      run: () => formatFrameFilename(42) + ' · ' + formatFrameFilename(7, 'shot-', 'jpg', 3)
     }
   ];
 
@@ -1149,7 +1236,7 @@ export function ShimLab() {
             {d.id === 'ads' && (
               <input className="txt-in mono shim-in" type="number" step="0.1" aria-label="Voltage for ADS1115" value={adsV} onChange={(e: any) => setAdsV(e.target.value)} />
             )}
-            <button type="button" className="btn btn-sm" onClick={() => run(d.id, d.run)}>Run</button>
+            <button type="button" className="btn btn-sm" disabled={busy === d.id} onClick={() => run(d.id, d.run)}>{busy === d.id ? '…' : 'Run'}</button>
           </div>
         ))}
       </div>
