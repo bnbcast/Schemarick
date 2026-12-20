@@ -53,6 +53,11 @@ import DesignManagerPanel from './DesignManagerPanel.tsx';
 import { PcbTopRuler, PcbLeftRuler } from './PcbRulers.tsx';
 import { buildPcbOutline, renderCustomPcbOutlineSvg } from './pcb-custom-shapes.ts';
 import type { PcbOutlinePresetId } from './pcb-custom-shapes.ts';
+import PcbGamepadCanvas from './PcbGamepadCanvas.tsx';
+import type { GamepadGridSettings, GamepadLayerVisibility } from './PcbGamepadCanvas.tsx';
+import PcbInspectorPanel from './PcbInspectorPanel.tsx';
+import { GAMEPAD_COMPONENTS, GAMEPAD_TRACES, GAMEPAD_VIAS } from './pcb-gamepad-data.ts';
+import type { GamepadComponentSpec } from './pcb-gamepad-data.ts';
 import type { CircuitInstance, CircuitWire, ComponentDef, Netlist } from '../types/schemarick.d.ts';
 
 function layoutKey(mode: string, instances: CircuitInstance[]): string {
@@ -171,7 +176,44 @@ export default function SchemPcbView({
   const [libOpen, setLibOpen] = useState(false);
   const [dmOpen, setDmOpen] = useState(false);
   const [rulerCursor, setRulerCursor] = useState<{ x: number | null; y: number | null }>({ x: null, y: null });
-  const [outlinePreset, setOutlinePreset] = useState<PcbOutlinePresetId>('rect');
+  const [outlinePreset, setOutlinePreset] = useState<PcbOutlinePresetId>('gamepad');
+  const [gpComponents, setGpComponents] = useState<GamepadComponentSpec[]>(() => GAMEPAD_COMPONENTS.map((c) => ({ ...c })));
+  const [gpSelectedId, setGpSelectedId] = useState<string | null>('U2');
+  const [gpActiveNetName, setGpActiveNetName] = useState<string | null>(null);
+  const [gpCursorMm, setGpCursorMm] = useState<{ x: number; y: number } | null>(null);
+  const [gpGrid, setGpGrid] = useState<GamepadGridSettings>({ sizeMm: 1, majorMult: 5, style: 'lines', brightness: 1.0 });
+  const [gpLayerFlags, setGpLayerFlags] = useState<GamepadLayerVisibility>({
+    topLayer: true,
+    bottomLayer: true,
+    topSilk: true,
+    bottomSilk: true,
+    outline: true,
+    multiLayer: true,
+    doc: true,
+    topAsm: true,
+    copperPour: true,
+    vias: true,
+    pads: true,
+    tracks: true,
+    prefixes: true,
+    names: false,
+    dimensions: true,
+    keepouts: true,
+    originAxes: true
+  });
+  const gpUniqueNets = useMemo(() => {
+    const s = new Set<string>();
+    gpComponents.forEach((c) => c.pins.forEach((p) => { if (p.net && p.net !== 'NC') s.add(p.net); }));
+    GAMEPAD_TRACES.forEach((t) => s.add(t.net));
+    return s.size;
+  }, [gpComponents]);
+  const gpLayersSynced: GamepadLayerVisibility = {
+    ...gpLayerFlags,
+    topLayer: showTop,
+    bottomLayer: showBottom,
+    topSilk: showSilk
+  };
+  const isGamepadStudio = viewMode === 'pcb' && outlinePreset === 'gamepad' && !pcb3d;
   const catalogList = useMemo(() => Array.from(bySlug.values()), [bySlug]);
   const [undoStack, setUndoStack] = useState<Array<{ mode: 'schematic' | 'pcb'; pos: Record<string, PosEntry> }>>([]);
   const schKey = useMemo(() => layoutKey('schematic', instances), [instances]);
@@ -1049,42 +1091,156 @@ export default function SchemPcbView({
             outlinePreset={outlinePreset}
             setOutlinePreset={setOutlinePreset}
             onImportLogo={() => logoInputRef.current?.click()}
+            darkStudio={isGamepadStudio}
+            onLayerExtraChange={(extra) => setGpLayerFlags((prev) => ({
+              ...prev,
+              bottomSilk: extra.bottomSilk ?? prev.bottomSilk,
+              outline: extra.outline ?? prev.outline,
+              multiLayer: extra.multi ?? prev.multiLayer,
+              doc: extra.doc ?? prev.doc,
+              topAsm: extra.topAsm ?? prev.topAsm
+            }))}
+            onObjectVisChange={(obj) => setGpLayerFlags((prev) => ({
+              ...prev,
+              prefixes: obj.prefix?.visible ?? prev.prefixes,
+              names: obj.name?.visible ?? prev.names,
+              tracks: obj.track?.visible ?? prev.tracks,
+              pads: obj.pad?.visible ?? prev.pads,
+              vias: obj.via?.visible ?? prev.vias,
+              copperPour: obj.copperArea?.visible ?? prev.copperPour
+            }))}
           />
         )}
         <div style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
           <PcbTopRuler widthPx={1400} mmPerPx={MM_PER_PX} zoom={viewZoom} cursorX={rulerCursor.x} />
           <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
             <PcbLeftRuler heightPx={900} mmPerPx={MM_PER_PX} zoom={viewZoom} cursorY={rulerCursor.y} />
-            <div
-              ref={svgWrapRef}
-              onPointerDown={onPointerDown}
-              onPointerMove={(e: { clientX: number; clientY: number }) => {
-                const rect = svgWrapRef.current?.getBoundingClientRect();
-                if (rect) setRulerCursor({ x: e.clientX - rect.left, y: e.clientY - rect.top });
-                onPointerMove(e as any);
-              }}
-              onPointerLeave={() => setRulerCursor({ x: null, y: null })}
-              onPointerUp={endDrag}
-              onPointerCancel={endDrag}
-              title={traceTool !== 'none' ? `Click start & end to draw ${traceTool === 'top' ? 'F.Cu' : 'B.Cu'} trace` : (measuring ? 'Click two points to measure mm distance' : (viewMode === 'pcb' && pcb3d ? 'Exit 3D mode to drag components' : 'Drag any component to rearrange (auto-saved)'))}
-              style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: 12, display: (viewMode === 'pcb' && pcb3d) ? 'grid' : 'block', placeItems: 'center', cursor: (measuring || traceTool !== 'none') ? 'crosshair' : ((viewMode === 'pcb' && pcb3d) ? 'default' : 'grab') }}
-            >
-              {viewMode === 'pcb' && outlinePreset !== 'rect' && !pcb3d ? (
-                <div style={{ width: '100%', height: '100%', display: 'grid', placeItems: 'center' }}
-                  dangerouslySetInnerHTML={{
-                    __html: renderCustomPcbOutlineSvg(buildPcbOutline(outlinePreset), {
-                      maskColor: maskColor === 'red' ? '#b91c1c' : maskColor === 'blue' ? '#1d4ed8' : maskColor === 'black' ? '#18181b' : '#15803d',
-                      showDimensions: true,
-                      lightMode: appIsLight
-                    })
-                  }}
+            {isGamepadStudio ? (
+              <div
+                ref={svgWrapRef}
+                onMouseMove={(e: { clientX: number; clientY: number }) => {
+                  const rect = svgWrapRef.current?.getBoundingClientRect();
+                  if (rect) setRulerCursor({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+                }}
+                onMouseLeave={() => setRulerCursor({ x: null, y: null })}
+                style={{ flex: 1, minHeight: 0, overflow: 'hidden', background: '#090909' }}
+              >
+                <PcbGamepadCanvas
+                  components={gpComponents}
+                  selectedId={gpSelectedId}
+                  onSelectComponent={setGpSelectedId}
+                  activeNetName={gpActiveNetName}
+                  onSelectNet={setGpActiveNetName}
+                  layers={gpLayersSynced}
+                  grid={gpGrid}
+                  maskColorOverride={maskColor === 'blue' ? '#0038a8' : maskColor === 'green' ? '#ff0000' : maskColor === 'black' ? '#18181b' : maskColor === 'purple' ? '#581c87' : '#ff0000'}
+                  zoom={viewZoom}
+                  onCursorMm={setGpCursorMm}
                 />
-              ) : (
-                <div style={boardStyle} dangerouslySetInnerHTML={{ __html: displaySvgMarkup }} />
-              )}
-            </div>
+              </div>
+            ) : (
+              <div
+                ref={svgWrapRef}
+                onPointerDown={onPointerDown}
+                onPointerMove={(e: { clientX: number; clientY: number }) => {
+                  const rect = svgWrapRef.current?.getBoundingClientRect();
+                  if (rect) setRulerCursor({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+                  onPointerMove(e as any);
+                }}
+                onPointerLeave={() => setRulerCursor({ x: null, y: null })}
+                onPointerUp={endDrag}
+                onPointerCancel={endDrag}
+                title={traceTool !== 'none' ? `Click start & end to draw ${traceTool === 'top' ? 'F.Cu' : 'B.Cu'} trace` : (measuring ? 'Click two points to measure mm distance' : (viewMode === 'pcb' && pcb3d ? 'Exit 3D mode to drag components' : 'Drag any component to rearrange (auto-saved)'))}
+                style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: 12, display: (viewMode === 'pcb' && pcb3d) ? 'grid' : 'block', placeItems: 'center', cursor: (measuring || traceTool !== 'none') ? 'crosshair' : ((viewMode === 'pcb' && pcb3d) ? 'default' : 'grab') }}
+              >
+                {viewMode === 'pcb' && outlinePreset !== 'rect' && !pcb3d ? (
+                  <div style={{ width: '100%', height: '100%', display: 'grid', placeItems: 'center' }}
+                    dangerouslySetInnerHTML={{
+                      __html: renderCustomPcbOutlineSvg(buildPcbOutline(outlinePreset), {
+                        maskColor: maskColor === 'red' ? '#b91c1c' : maskColor === 'blue' ? '#1d4ed8' : maskColor === 'black' ? '#18181b' : '#15803d',
+                        showDimensions: true,
+                        lightMode: appIsLight
+                      })
+                    }}
+                  />
+                ) : (
+                  <div style={boardStyle} dangerouslySetInnerHTML={{ __html: displaySvgMarkup }} />
+                )}
+              </div>
+            )}
           </div>
+          {isGamepadStudio && (
+            <div
+              role="status"
+              style={{
+                height: 24,
+                flexShrink: 0,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 12,
+                padding: '0 10px',
+                background: '#0b1120',
+                color: '#cbd5e1',
+                borderTop: '1px solid rgba(148,163,184,0.18)',
+                fontSize: 10.5,
+                fontFamily: 'monospace'
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <span>X: <strong style={{ color: '#f8fafc' }}>{gpCursorMm ? gpCursorMm.x.toFixed(2) : '—'}</strong> mm</span>
+                <span>Y: <strong style={{ color: '#f8fafc' }}>{gpCursorMm ? gpCursorMm.y.toFixed(2) : '—'}</strong> mm</span>
+                <span>Grid: <strong style={{ color: '#38bdf8' }}>{gpGrid.sizeMm.toFixed(2)} mm</strong> (×{gpGrid.majorMult})</span>
+                <span>Zoom: <strong>{Math.round(viewZoom * 100)}%</strong></span>
+                <span style={{ color: traceTool === 'bottom' ? '#60a5fa' : '#f87171' }}>
+                  Active: {traceTool === 'bottom' ? 'BottomLayer' : 'TopLayer'}
+                </span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                {gpActiveNetName && (
+                  <span style={{ color: '#38bdf8' }}>NET: <strong>{gpActiveNetName}</strong></span>
+                )}
+                {gpSelectedId && (
+                  <span style={{ color: '#facc15' }}>SEL: <strong>{gpSelectedId}</strong></span>
+                )}
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#ff0000' }} title="TopLayer" />
+                  <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#0000ff' }} title="BottomLayer" />
+                  <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#ffff00' }} title="TopSilkLayer" />
+                  <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#0d7a5f' }} title="TopAssembly" />
+                  <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#7c3aed' }} title="BoardOutLine" />
+                </span>
+              </div>
+            </div>
+          )}
         </div>
+        {isGamepadStudio && (
+          <PcbInspectorPanel
+            components={gpComponents}
+            selectedId={gpSelectedId}
+            onSelectComponent={setGpSelectedId}
+            onUpdateComponent={(id, patch) => {
+              setGpComponents((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c)));
+            }}
+            onResetComponent={(id) => {
+              const orig = GAMEPAD_COMPONENTS.find((c) => c.id === id);
+              if (!orig) return;
+              setGpComponents((prev) => prev.map((c) => (c.id === id ? { ...orig } : c)));
+              onToast(`Reset ${orig.prefix} to factory placement.`);
+            }}
+            activeNetName={gpActiveNetName}
+            onSelectNet={setGpActiveNetName}
+            grid={gpGrid}
+            setGrid={setGpGrid}
+            layers={gpLayerFlags}
+            setLayers={setGpLayerFlags}
+            boardStats={{ vias: GAMEPAD_VIAS.length, traces: GAMEPAD_TRACES.length, nets: gpUniqueNets }}
+            onCopyText={(label, text) => {
+              if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).catch(() => {});
+              onToast(`Copied ${label}: ${text}`);
+            }}
+          />
+        )}
       </div>
       <DesignManagerPanel
         open={dmOpen}

@@ -22,6 +22,9 @@ export interface PcbStudioDockProps {
   outlinePreset: PcbOutlinePresetId;
   setOutlinePreset: (p: PcbOutlinePresetId) => void;
   onImportLogo: () => void;
+  darkStudio?: boolean;
+  onLayerExtraChange?: (extra: Record<string, boolean>) => void;
+  onObjectVisChange?: (obj: Record<string, { selected: boolean; visible: boolean }>) => void;
 }
 
 type LayerTab = 'all' | 'copper' | 'non-copper' | 'object';
@@ -47,7 +50,10 @@ export default function PcbStudioDock({
   setShowRatsnest,
   outlinePreset,
   setOutlinePreset,
-  onImportLogo
+  onImportLogo,
+  darkStudio,
+  onLayerExtraChange,
+  onObjectVisChange
 }: PcbStudioDockProps) {
   const [layerTab, setLayerTab] = useState<LayerTab>('all');
   const [collapsed, setCollapsed] = useState(false);
@@ -70,7 +76,13 @@ export default function PcbStudioDock({
   });
 
   const activeLayer: 'top' | 'bottom' = traceTool === 'bottom' ? 'bottom' : 'top';
-  const toggleExtra = (id: string) => setExtraVis((prev) => ({ ...prev, [id]: !prev[id] }));
+  const toggleExtra = (id: string) => {
+    setExtraVis((prev) => {
+      const next = { ...prev, [id]: !prev[id] };
+      if (onLayerExtraChange) onLayerExtraChange(next);
+      return next;
+    });
+  };
 
   const layerRows: Array<{ id: string; label: string; kind: 'copper' | 'non-copper'; color: string; on: boolean; toggle: () => void; active?: boolean; onSelect?: () => void }> = [
     { id: 'top', label: 'TopLayer', kind: 'copper', color: '#ef4444', on: showTop, toggle: () => setShowTop(!showTop), active: activeLayer === 'top', onSelect: () => setTraceTool('top') },
@@ -90,12 +102,16 @@ export default function PcbStudioDock({
 
   const visibleLayers = layerRows.filter((l) => layerTab === 'all' || l.kind === layerTab);
 
+  const dockBg = darkStudio ? '#111827' : 'var(--bg-window, #ffffff)';
+  const dockInk = darkStudio ? '#e2e8f0' : 'var(--ink, #0f172a)';
+  const dockBorder = darkStudio ? 'rgba(148,163,184,0.18)' : 'var(--stroke, rgba(15,23,42,.14))';
+
   if (collapsed) {
     return (
       <div style={{
         width: 28, flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center',
-        paddingTop: 8, background: 'var(--bg-window, #ffffff)',
-        borderRight: '1px solid var(--stroke, rgba(15,23,42,.14))'
+        paddingTop: 8, background: dockBg, color: dockInk,
+        borderRight: `1px solid ${dockBorder}`
       }}>
         <button
           type="button"
@@ -114,14 +130,15 @@ export default function PcbStudioDock({
       aria-label="PCB Tools and Layers"
       style={{
         width: 220, flexShrink: 0, minHeight: 0, display: 'flex', flexDirection: 'column',
-        background: 'var(--bg-window, #ffffff)', color: 'var(--ink, #0f172a)',
-        borderRight: '1px solid var(--stroke, rgba(15,23,42,.14))', fontSize: 11.5, overflow: 'hidden'
+        background: dockBg, color: dockInk,
+        borderRight: `1px solid ${dockBorder}`, fontSize: 11.5, overflow: 'hidden'
       }}
     >
       {/* Header */}
       <div style={{
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        padding: '6px 10px', borderBottom: '1px solid var(--stroke, rgba(15,23,42,.12))',
+        padding: '6px 10px', borderBottom: `1px solid ${dockBorder}`,
+        background: darkStudio ? '#0b1120' : undefined,
         fontWeight: 700, fontSize: 11.5, flexShrink: 0
       }}>
         <span>PCB Tools &amp; Layers</span>
@@ -216,7 +233,11 @@ export default function PcbStudioDock({
                   style={{ width: 16, border: 'none', background: 'none', cursor: 'pointer', padding: 0, fontSize: 11, color: 'inherit' }}>
                   {st.selected ? '✓' : ''}
                 </button>
-                <button type="button" onClick={() => setObjectVis((prev) => ({ ...prev, [id]: { ...st, visible: !st.visible } }))}
+                <button type="button" onClick={() => setObjectVis((prev) => {
+                  const next = { ...prev, [id]: { ...st, visible: !st.visible } };
+                  if (onObjectVisChange) onObjectVisChange(next);
+                  return next;
+                })}
                   style={{ width: 18, border: 'none', background: 'none', cursor: 'pointer', padding: 0, fontSize: 11, opacity: st.visible ? 1 : 0.25, color: 'inherit' }}>
                   {id === 'all' ? '' : '👁'}
                 </button>
