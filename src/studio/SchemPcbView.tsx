@@ -46,6 +46,7 @@ import { componentPowerColor } from './sim-instruments.ts';
 import { checkSegmentClearance, detectAcidTraps } from './pcb-tools.ts';
 import { CAMERA_PRESETS, cameraPresetForKey, thermalFalseColor } from './viewer3d-tools.ts';
 import IndustrialConsole from './IndustrialConsole.tsx';
+import LibraryBrowserModal from './LibraryBrowserModal.tsx';
 import PcbStudioDock from './PcbStudioDock.tsx';
 import { buildPcbOutline, renderCustomPcbOutlineSvg } from './pcb-custom-shapes.ts';
 import type { PcbOutlinePresetId } from './pcb-custom-shapes.ts';
@@ -164,7 +165,9 @@ export default function SchemPcbView({
   const [ipcTraceWidth, setIpcTraceWidth] = useState<number>(0.25);
   const [openMenu, setOpenMenu] = useState<'layers' | 'board' | 'export' | 'options' | 'erc' | null>(null);
   const [indOpen, setIndOpen] = useState(false);
+  const [libOpen, setLibOpen] = useState(false);
   const [outlinePreset, setOutlinePreset] = useState<PcbOutlinePresetId>('rect');
+  const catalogList = useMemo(() => Array.from(bySlug.values()), [bySlug]);
   const [undoStack, setUndoStack] = useState<Array<{ mode: 'schematic' | 'pcb'; pos: Record<string, PosEntry> }>>([]);
   const schKey = useMemo(() => layoutKey('schematic', instances), [instances]);
   const pcbKey = useMemo(() => layoutKey('pcb', instances), [instances]);
@@ -649,6 +652,7 @@ export default function SchemPcbView({
           <button type="button" className="btn btn-sm" style={{ whiteSpace: 'nowrap', padding: '4px 7px' }} onClick={() => setViewZoom((z) => Math.min(2.5, Math.round((z + 0.25) * 100) / 100))} title="Zoom in (+)">+</button>
           <button type="button" className="btn btn-sm" style={{ whiteSpace: 'nowrap', padding: '4px 6px' }} disabled={!undoStack.length} onClick={undoLayout} title="Undo last layout move (Ctrl+Z)" aria-label="Undo">{viewMode === 'pcb' ? '↺' : 'Undo'}</button>
           <button type="button" className={'btn btn-sm' + (indOpen ? ' btn-active-soft' : '')} style={{ whiteSpace: 'nowrap', padding: '4px 8px' }} onClick={() => setIndOpen(true)} title="Open Industrial Engineering Console">Eng</button>
+          <button type="button" className={'btn btn-sm' + (libOpen ? ' btn-active-soft' : '')} style={{ whiteSpace: 'nowrap', padding: '4px 8px' }} onClick={() => setLibOpen(true)} title="Open Component Library Browser">Lib</button>
 
           <span style={dividerStyle} />
 
@@ -1050,6 +1054,12 @@ export default function SchemPcbView({
         ercErrors={findings.filter((f) => f.source === 'erc' && f.kind === 'error').length}
         drcErrors={findings.filter((f) => f.source === 'drc' && f.kind === 'error').length}
         onDownload={download}
+      />
+      <LibraryBrowserModal
+        open={libOpen}
+        onClose={() => setLibOpen(false)}
+        catalog={catalogList}
+        onPlace={(part) => onToast(`Selected ${part.name} (${part.slug})`)}
       />
     </div>
   );

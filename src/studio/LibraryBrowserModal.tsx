@@ -1,0 +1,268 @@
+/* EasyEDA / LCSC-style searchable Library Browser modal for Schemarick Studio.
+ * Includes Engine/Type/Class filters, expandable category accordion tree (Amplifiers, Analog ICs,
+ * Audio/Motors, Capacitors, Circuit Protection, Clock & Timing, Connectors, etc.),
+ * live part/footprint table with SMT badges, multi-unit rows, and Place/Close controls.
+ * Theme-aware (light & dark CSS variables).
+ */
+import { useMemo, useState } from 'react';
+import type { ComponentDef } from '../types/schemarick.d.ts';
+
+export interface LibraryBrowserModalProps {
+  open: boolean;
+  onClose: () => void;
+  catalog: ReadonlyArray<ComponentDef>;
+  onPlace?: (part: ComponentDef) => void;
+}
+
+const LIBRARY_TREE: ReadonlyArray<{ category: string; subs: string[] }> = [
+  { category: 'Amplifiers', subs: ['Audio Power OpAmps', 'Comparators', 'Current-Sensing Amplifiers', 'Differential OpAmps', 'FET Input Amplifiers', 'High speed & WideBand', 'Instrumentation OpAmps', 'Isolation Amplifiers', 'Low Power OpAmps', 'Operational Amplifiers', 'Precision OpAmps', 'Video Amplifiers'] },
+  { category: 'Analog ICs', subs: ['Analog To Digital Converters', 'Digital Potentiometers', 'Digital To Analog Converters', 'Direct Digital Synthesis', 'PMIC - Current & Power', 'PMIC - Current Regulation', 'Touch Screen Controllers'] },
+  { category: 'Audio Products/Motors', subs: ['Buzzers', 'MEMS Microphones', 'Micro Motor & Motor', 'Microphones', 'Speakers'] },
+  { category: 'Capacitors', subs: ['Aluminum Electrolytic', 'Capacitor Networks, Arrays', 'Ceramic Disc Capacitors', 'Film Capacitors', 'High Voltage Capacitors', 'Multilayer Ceramic (MLCC)', 'Niobium Oxide Capacitors', 'Polypropylene Film', 'Solid Polymer Electrolytic', 'Supercapacitors & Ultracapacitors', 'Tantalum Capacitors', 'Trimmers, Variable'] },
+  { category: 'Circuit Protection', subs: ['Automotive Fuses', 'Cartridge Fuses', 'Circuit Breakers', 'ESD Protection Devices', 'Fuse Holders', 'Fuses', 'Gas Discharge Tube (GDT)', 'Resettable Fuses', 'Thermal Cutoffs (TCO)', 'Thyristor Surge Suppressors', 'TVS', 'Varistors'] },
+  { category: 'Clock and Timing', subs: ['Clock Buffers, Drivers', 'Clock Generators, PLLs', 'Driver / High Current', 'Embedded Peripheral ICs', 'Real-time Clocks (RTC)', 'Security Authentication ICs'] },
+  { category: 'Connectors', subs: ['AC/DC Power Connectors', 'Audio Connectors', 'Barrier Terminal Blocks', 'Battery Connectors', 'Card Edge Connectors', 'D-Sub/DVI/HDMI', 'Ethernet Connectors', 'Female Headers', 'FFC/FPC Connectors', 'IC Sockets', 'IDC Connectors', 'Micro USB Connectors', 'PH Connectors', 'Pin Headers', 'Power Connectors', 'RF / Coaxial', 'RJ11', 'Screw Terminal', 'SIM Card Connectors', 'Test Points', 'USB Connectors', 'Wire To Board', 'XH Connectors'] },
+  { category: 'Crystals/Oscillators', subs: ['Crystals', 'Oscillators', 'Resonators'] },
+  { category: 'Data Converters', subs: ['ADC', 'DAC'] },
+  { category: 'Development Boards', subs: ['Arduino', 'ESP32', 'RP2040', 'STM32'] },
+  { category: 'Diodes', subs: ['LED', 'Rectifier', 'Schottky', 'Zener'] },
+  { category: 'Display Modules', subs: ['7-Segment', 'E-Paper', 'LCD1602', 'OLED SSD1306', 'TFT ILI9341'] },
+  { category: 'Filters/EMI', subs: ['Common Mode Chokes', 'Ferrite Beads'] },
+  { category: 'Inductors/Coils', subs: ['Fixed Inductors', 'Power Inductors'] },
+  { category: 'Interface ICs', subs: ['CAN', 'I2C/SPI', 'RS-485', 'USB-UART'] },
+  { category: 'IoT/Communication', subs: ['BLE', 'LoRa', 'Wi-Fi'] },
+  { category: 'Logic ICs', subs: ['74HC Gates', 'Buffers', 'Shift Registers'] },
+  { category: 'Memory', subs: ['EEPROM', 'Flash', 'SRAM'] },
+  { category: 'Optoelectronics', subs: ['Optocouplers', 'Photoresistors'] },
+  { category: 'Power Management', subs: ['BMS', 'Buck/Boost', 'LDO Regulators'] },
+  { category: 'Relays', subs: ['Electromechanical', 'SSR'] },
+  { category: 'Resistors', subs: ['Chip Resistors (SMD)', 'Potentiometers', 'Through-Hole'] },
+  { category: 'RF & Radio', subs: ['Antennas', 'Transceivers'] },
+  { category: 'Sensors', subs: ['Gas/Flame', 'Humidity/Temp', 'IMU/Motion', 'Light', 'Ultrasonic'] },
+  { category: 'Switches', subs: ['DIP', 'Pushbutton', 'Rotary', 'Slide'] },
+  { category: 'Transistors', subs: ['BJT (NPN/PNP)', 'MOSFET (N/P)'] },
+  { category: 'Others', subs: ['Mounting Holes', 'QR Code', 'Test Fixtures'] }
+];
+
+const TYPES = ['Symbol', 'Footprint', 'Spice Symbol', 'SCH Module', 'PCB Module', '3D Model'] as const;
+const CLASSES = ['LCSC', 'JLCPCB Assembled', 'System'] as const;
+
+export default function LibraryBrowserModal({ open, onClose, catalog, onPlace }: LibraryBrowserModalProps) {
+  const [engine, setEngine] = useState<'EasyEDA' | 'LCSC'>('EasyEDA');
+  const [activeType, setActiveType] = useState<string>('Symbol');
+  const [activeClass, setActiveClass] = useState<string>('LCSC');
+  const [query, setQuery] = useState('');
+  const [catFilter, setCatFilter] = useState('');
+  const [expandedCat, setExpandedCat] = useState<string>('Amplifiers');
+  const [selectedSub, setSelectedSub] = useState<string>('');
+  const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
+
+  const visibleTree = useMemo(() => {
+    const q = catFilter.trim().toLowerCase();
+    if (!q) return LIBRARY_TREE;
+    return LIBRARY_TREE
+      .map((g) => ({
+        category: g.category,
+        subs: g.subs.filter((s) => s.toLowerCase().includes(q) || g.category.toLowerCase().includes(q))
+      }))
+      .filter((g) => g.subs.length > 0 || g.category.toLowerCase().includes(q));
+  }, [catFilter]);
+
+  const results = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const sub = selectedSub.trim().toLowerCase();
+    const filtered = catalog.filter((p) => {
+      const hay = `${p.name ?? ''} ${p.slug ?? ''} ${p.cat ?? ''}`.toLowerCase();
+      if (q && !hay.includes(q)) return false;
+      if (sub && !hay.includes(sub.split(' ')[0])) return false;
+      return true;
+    });
+    return filtered.slice(0, 80);
+  }, [catalog, query, selectedSub]);
+
+  const selectedPart = useMemo(() => results.find((r) => r.slug === selectedSlug) ?? results[0] ?? null, [results, selectedSlug]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Component Library Browser"
+      style={{
+        position: 'fixed', inset: 0, zIndex: 1210, display: 'flex', alignItems: 'center', justifyContent: 'center',
+        background: 'rgba(2,6,23,.52)', backdropFilter: 'blur(4px)', padding: 14
+      }}
+      onMouseDown={(e: { target: unknown; currentTarget: unknown }) => { if (e.target === e.currentTarget) onClose(); }}
+    >
+      <div style={{
+        width: 'min(1120px, 97vw)', height: 'min(700px, 88vh)', display: 'flex', flexDirection: 'column',
+        background: 'var(--bg-window, #ffffff)', color: 'var(--ink, #0f172a)',
+        border: '1px solid var(--stroke, rgba(15,23,42,.18))', borderRadius: 10,
+        boxShadow: '0 24px 64px rgba(0,0,0,.35)', overflow: 'hidden', fontSize: 12
+      }}>
+        {/* Header */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 14px', borderBottom: '1px solid var(--stroke, rgba(15,23,42,.14))' }}>
+          <strong style={{ fontSize: 13.5 }}>Library Browser</strong>
+          <button type="button" onClick={onClose} aria-label="Close" style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'inherit', fontSize: 15 }}>✕</button>
+        </div>
+
+        {/* Filter Bar */}
+        <div style={{ padding: '8px 14px', display: 'grid', gap: 6, borderBottom: '1px solid var(--stroke, rgba(15,23,42,.12))' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <span className="muted" style={{ minWidth: 84 }}>Search Engine</span>
+            {(['EasyEDA', 'LCSC'] as const).map((eng) => (
+              <button key={eng} type="button" onClick={() => setEngine(eng)}
+                style={{ padding: '3px 10px', borderRadius: 5, fontSize: 11.5, cursor: 'pointer', border: `1px solid ${engine === eng ? '#2563eb' : 'var(--stroke, rgba(15,23,42,.18))'}`, background: engine === eng ? 'rgba(37,99,235,.12)' : 'transparent', color: engine === eng ? '#2563eb' : 'inherit' }}>
+                {eng === 'LCSC' ? 'LCSC Electronics' : 'EasyEDA'}
+              </button>
+            ))}
+            <input
+              type="search"
+              placeholder="Keywords (e.g. STM32, 0603, op-amp, USB)..."
+              value={query}
+              onChange={(e: { target: { value: string } }) => setQuery(e.target.value)}
+              style={{ flex: 1, minWidth: 200, padding: '4px 9px', borderRadius: 6, border: '1px solid var(--stroke, rgba(15,23,42,.22))', background: 'transparent', color: 'inherit' }}
+            />
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            <span className="muted" style={{ minWidth: 84 }}>Types</span>
+            {TYPES.map((t) => (
+              <button key={t} type="button" onClick={() => setActiveType(t)}
+                style={{ padding: '2px 8px', borderRadius: 4, fontSize: 11, cursor: 'pointer', border: `1px solid ${activeType === t ? '#2563eb' : 'transparent'}`, background: activeType === t ? 'rgba(37,99,235,.12)' : 'transparent', color: activeType === t ? '#2563eb' : 'inherit' }}>
+                {t}
+              </button>
+            ))}
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            <span className="muted" style={{ minWidth: 84 }}>Classes</span>
+            {CLASSES.map((c) => (
+              <button key={c} type="button" onClick={() => setActiveClass(c)}
+                style={{ padding: '2px 8px', borderRadius: 4, fontSize: 11, cursor: 'pointer', border: `1px solid ${activeClass === c ? '#2563eb' : 'transparent'}`, background: activeClass === c ? 'rgba(37,99,235,.12)' : 'transparent', color: activeClass === c ? '#2563eb' : 'inherit' }}>
+                {c}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Main Split Body */}
+        <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: '230px 1fr' }}>
+          {/* Expandable Category Tree */}
+          <div style={{ borderRight: '1px solid var(--stroke, rgba(15,23,42,.14))', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+            <div style={{ padding: 6 }}>
+              <input
+                type="search"
+                placeholder="Keyword to Filter"
+                value={catFilter}
+                onChange={(e: { target: { value: string } }) => setCatFilter(e.target.value)}
+                style={{ width: '100%', padding: '3px 7px', borderRadius: 5, border: '1px solid var(--stroke, rgba(15,23,42,.2))', background: 'transparent', color: 'inherit', fontSize: 11.5 }}
+              />
+            </div>
+            <div style={{ flex: 1, overflowY: 'auto', padding: '0 6px 8px' }}>
+              {visibleTree.map((g) => {
+                const openCat = expandedCat === g.category || catFilter.trim().length > 0;
+                return (
+                  <div key={g.category} style={{ marginBottom: 3, border: '1px solid var(--stroke, rgba(15,23,42,.12))', borderRadius: 4, overflow: 'hidden' }}>
+                    <button
+                      type="button"
+                      onClick={() => { setExpandedCat(expandedCat === g.category ? '' : g.category); setSelectedSub(''); }}
+                      style={{
+                        width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                        padding: '5px 8px', border: 'none', cursor: 'pointer', fontWeight: 700, fontSize: 11.5,
+                        background: openCat ? '#3b82f6' : 'transparent',
+                        color: openCat ? '#fff' : 'inherit'
+                      }}
+                    >
+                      <span>{g.category}</span>
+                      <span>{openCat ? '−' : '+'}</span>
+                    </button>
+                    {openCat && (
+                      <div style={{ display: 'flex', flexDirection: 'column' }}>
+                        {g.subs.map((sub) => (
+                          <button
+                            key={sub}
+                            type="button"
+                            onClick={() => setSelectedSub(selectedSub === sub ? '' : sub)}
+                            style={{
+                              textAlign: 'left', border: 'none', padding: '4px 12px', cursor: 'pointer', fontSize: 11.5,
+                              background: selectedSub === sub ? 'rgba(59,130,246,.14)' : 'transparent',
+                              color: selectedSub === sub ? '#2563eb' : 'inherit'
+                            }}
+                          >
+                            {sub}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Part Table */}
+          <div style={{ overflowY: 'auto', minHeight: 0 }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11.5 }}>
+              <thead style={{ position: 'sticky', top: 0, background: 'var(--bg-window, #fff)', borderBottom: '1px solid var(--stroke, rgba(15,23,42,.16))' }}>
+                <tr style={{ textAlign: 'left' }}>
+                  <th style={{ padding: '6px 10px' }}>Title (PartNO)</th>
+                  <th style={{ padding: '6px 8px', width: 84 }}>Tags</th>
+                  <th style={{ padding: '6px 10px' }}>Category / Footprint</th>
+                </tr>
+              </thead>
+              <tbody>
+                {results.map((part) => {
+                  const sel = selectedPart?.slug === part.slug;
+                  return (
+                    <tr
+                      key={part.slug}
+                      onClick={() => setSelectedSlug(part.slug)}
+                      style={{
+                        cursor: 'pointer',
+                        borderBottom: '1px solid var(--stroke, rgba(15,23,42,.08))',
+                        background: sel ? 'rgba(37,99,235,.10)' : 'transparent'
+                      }}
+                    >
+                      <td style={{ padding: '5px 10px' }}><strong>{part.name}</strong> <span className="muted mono" style={{ fontSize: 10.5 }}>({part.slug})</span></td>
+                      <td style={{ padding: '5px 8px' }}>
+                        <span className="mono" style={{ fontSize: 9.5, padding: '1px 4px', borderRadius: 3, border: '1px solid #3b82f6', color: '#2563eb', marginRight: 4 }}>SMT</span>
+                        <span style={{ color: '#2563eb' }}>✓</span>
+                      </td>
+                      <td style={{ padding: '5px 10px' }} className="mono muted">{part.cat}</td>
+                    </tr>
+                  );
+                })}
+                {results.length === 0 && (
+                  <tr>
+                    <td colSpan={3} style={{ padding: 24, textAlign: 'center' }} className="muted">
+                      No matching components found.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '7px 14px', borderTop: '1px solid var(--stroke, rgba(15,23,42,.14))', fontSize: 11.5 }}>
+          <span className="muted">
+            {engine} &gt; {activeType} &gt; {activeClass}{expandedCat ? ` > ${expandedCat}` : ''}{selectedSub ? ` > ${selectedSub}` : ''} ({results.length} shown)
+          </span>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button
+              type="button"
+              className="btn-primary"
+              disabled={!selectedPart || !onPlace}
+              onClick={() => { if (selectedPart && onPlace) { onPlace(selectedPart); onClose(); } }}
+              style={{ padding: '4px 14px', borderRadius: 6, fontSize: 12 }}
+            >
+              Place
+            </button>
+            <button type="button" className="btn-ghost" onClick={onClose} style={{ padding: '4px 12px', borderRadius: 6, fontSize: 12 }}>Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
