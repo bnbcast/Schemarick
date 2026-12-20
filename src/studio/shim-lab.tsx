@@ -13,6 +13,8 @@ import { DirtySubgraphTracker, adaptiveTimestepSec } from './perf-utils.ts';
 import { batteryLoadedVoltage, solarCellCurrentA, rcChargeVoltage, lcTankResonance, detectHBridgeShootThrough, quantizeAdcSample, sampleFunctionGenerator, solveBenchPowerSupply, SeededReplayRng } from './sim-instruments.ts';
 import { SMD_FOOTPRINTS, POWER_FOOTPRINTS, IC_FOOTPRINTS, NET_CLASS_PRESETS, ESP32_WROOM_LAND_PATTERN, RPI_PICO_LAND_PATTERN, planPanelLayout, checkAnnularRing, checkDrillClearance, checkPadToPadClearance, checkEdgeClearance } from './pcb-tools.ts';
 import { colorHsl, noiseSeed, noiseDetail, fbm1D, noise1D, noise2D, noise3D, generatePalette, Turtle2D, drawRadialSymmetry, Particle2D, applySpringForce, drawPrintGuides, drawOnionSkin, drawShutterFlash, findThresholdBlobs, polylinesToGcode, lerpColorHex, bezierPoint, curvePoint, drawBezier, randomGaussian, PVector, PShape, parseSvgPathToShape, PImage, createSketch2D } from './creative2d.ts';
+import { perspectiveMatrix, orthoMatrix, lookAtMatrix, buildPlaneMesh, buildBoxMesh, buildSphereMesh, buildCylinderMesh, buildConeMesh, buildTorusMesh, intersectRaySphere, exportMeshObj, exportMeshStl, computeMeshBounds, parseObjMesh, parseAsciiStlMesh, buildTerrainMesh, computeVertexNormals, extractWireframeEdges, MeshBuilder3D, Quat, toneMap, exportToShadertoy } from './creative3d.ts';
+import { OrbitCameraState, createLight, defaultThreePointLights, createMaterial, shininessToRoughness, createShaderUniforms, linearFogFactor, expandLSystem, buildVectorFieldArrows, buildInstanceMatrices } from './creative3d-extras.ts';
 import { NeoPixelStrip, Max7219Matrix, escPwmToThrottle, differentialDriveMix, RfidCardEmulator, VirtualSdFs, soilMoistureToAdc, gasPpmToVoltage, solenoidStrokePosition, RPI_40PIN_GPIO_MAP } from './robotics-sensors.ts';
 import { LcdCgramBuffer, SEVEN_SEG_FONT, encodeSevenSegDigit, STEPPER_HALF_STEP_SEQ, dcMotorStep, encodeNecIrFrame, buildModbusRtuFrame, hx711WeightToAdc, pressureToAltitudeM, peltierSideTemps, ssrZeroCrossGate, optocouplerOutputMa, RtcClockState } from './sensor-models.ts';
 import { decodeI2cFrame, decodeSpiFrame, decodeUartBytes, QuadratureEncoder, formatNmeaGpgga, SchmittTrigger, AnalogMux16, ShiftRegisterChain, evaluateLipoBms, USB_PD_PROFILES, negotiateUsbPd } from './protocol-decoders.ts';
@@ -1024,6 +1026,104 @@ export function ShimLab() {
         handle.dispose();
         return 'bound setup/draw to 64×48 canvas · disposed · frames ' + frames;
       }
+    },
+    {
+      id: 'c3-proj', label: 'Projection matrices', hint: 'perspectiveMatrix · orthoMatrix',
+      run: () => { const p = perspectiveMatrix(Math.PI / 3, 16 / 9, 0.1, 100); const o = orthoMatrix(-1, 1, -1, 1, 0.1, 100); return 'perspective[0] ' + p[0].toFixed(3) + ' [5] ' + p[5].toFixed(3) + ' · ortho[0] ' + o[0].toFixed(3) + ' [15] ' + o[15]; }
+    },
+    {
+      id: 'c3-lookat', label: 'lookAt view', hint: 'lookAtMatrix',
+      run: () => { const m = lookAtMatrix([0, 0, 5], [0, 0, 0]); return 'eye(0,0,5) → m[14] ' + m[14].toFixed(2) + ' · m[15] ' + m[15]; }
+    },
+    {
+      id: 'c3-meshes', label: 'Mesh builders', hint: 'buildPlaneMesh · buildBoxMesh · buildSphereMesh · buildCylinderMesh · buildConeMesh · buildTorusMesh',
+      run: () => {
+        const ms: Array<[string, { positions: Float32Array; indices: Uint32Array }]> = [
+          ['plane', buildPlaneMesh()], ['box', buildBoxMesh()], ['sphere', buildSphereMesh()],
+          ['cyl', buildCylinderMesh()], ['cone', buildConeMesh()], ['torus', buildTorusMesh()]
+        ];
+        return ms.map(([n, m]) => n + ' ' + m.positions.length / 3 + 'v/' + m.indices.length / 3 + 't').join(' · ');
+      }
+    },
+    {
+      id: 'c3-ray', label: 'Ray–sphere hit', hint: 'intersectRaySphere',
+      run: () => { const t = intersectRaySphere([0, 0, 5], [0, 0, -1], [0, 0, 0], 1); return t == null ? 'miss' : 'hit at t=' + t.toFixed(2); }
+    },
+    {
+      id: 'c3-export', label: 'Mesh export', hint: 'exportMeshObj · exportMeshStl',
+      run: () => { const m = buildBoxMesh(); return 'OBJ ' + exportMeshObj(m, 'box').split('\n').length + ' lines · STL ' + exportMeshStl(m, 'box').split('\n').length + ' lines'; }
+    },
+    {
+      id: 'c3-bounds', label: 'Mesh bounds', hint: 'computeMeshBounds',
+      run: () => { const b = computeMeshBounds(buildSphereMesh(0.5)); return 'size ' + b.size.map((v) => v.toFixed(2)).join('×') + ' · center ' + b.center.map((v) => v.toFixed(2)).join(','); }
+    },
+    {
+      id: 'c3-parseobj', label: 'Parse OBJ', hint: 'parseObjMesh',
+      run: () => { const m = parseObjMesh('v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n'); return m.positions.length / 3 + ' vertices · ' + m.indices.length / 3 + ' triangles'; }
+    },
+    {
+      id: 'c3-parsestl', label: 'Parse ASCII STL', hint: 'parseAsciiStlMesh',
+      run: () => { const m = parseAsciiStlMesh('solid t\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 1 0 0\nvertex 0 1 0\nendloop\nendfacet\nendsolid t'); return m.positions.length / 3 + ' vertices · ' + m.indices.length / 3 + ' triangles'; }
+    },
+    {
+      id: 'c3-terrain', label: 'Terrain mesh', hint: 'buildTerrainMesh',
+      run: () => { const m = buildTerrainMesh(4, 3, 1, (x, z) => Math.sin(x) * Math.cos(z)); return '4×3 grid → ' + m.positions.length / 3 + ' vertices · ' + m.indices.length / 3 + ' triangles'; }
+    },
+    {
+      id: 'c3-normals', label: 'Vertex normals', hint: 'computeVertexNormals',
+      run: () => { const n = computeVertexNormals(buildBoxMesh()); return n.length + ' normal components · first ' + Array.from(n.slice(0, 3)).map((v) => v.toFixed(2)).join(','); }
+    },
+    {
+      id: 'c3-wireframe', label: 'Wireframe edges', hint: 'extractWireframeEdges',
+      run: () => { const e = extractWireframeEdges(buildSphereMesh(0.5, 8, 6)); return e.length / 2 + ' edges from an 8×6 sphere'; }
+    },
+    {
+      id: 'c3-builder', label: 'MeshBuilder3D', hint: 'MeshBuilder3D',
+      run: () => { const mb = new MeshBuilder3D(); mb.beginShape('TRIANGLES').normal(0, 0, 1).vertex(0, 0, 0).vertex(1, 0, 0).vertex(0, 1, 0); const m = mb.endShape(); return m.positions.length / 3 + ' vertices · ' + m.indices.length / 3 + ' triangle'; }
+    },
+    {
+      id: 'c3-quat', label: 'Quaternion', hint: 'Quat',
+      run: () => { const q = new Quat(0, 0, 0, 2).normalize(); const m = q.toMat4(); return 'normalized w ' + q.w.toFixed(3) + ' · mat4[0] ' + m[0].toFixed(3) + ' · q×q w ' + q.multiply(q).w.toFixed(3); }
+    },
+    {
+      id: 'c3-tonemap', label: 'Tone mapping', hint: 'toneMap',
+      run: () => [0.5, 1, 2].map((x) => x + '→' + toneMap(x).toFixed(3)).join(' · ')
+    },
+    {
+      id: 'c3-shadertoy', label: 'Shadertoy export', hint: 'exportToShadertoy',
+      run: () => { const s = exportToShadertoy('gl_FragColor = vec4(1.0);'); return s.length + ' chars · ' + (s.includes('mainImage') ? 'has mainImage' : 'fragment wrapped'); }
+    },
+    {
+      id: 'c3-orbit', label: 'Orbit camera', hint: 'OrbitCameraState',
+      run: () => { const c = new OrbitCameraState(); c.drag(20, -10); c.zoom(-4); return 'eye ' + c.getEyePosition().map((v) => v.toFixed(2)).join(', ') + ' · r ' + c.radius.toFixed(1); }
+    },
+    {
+      id: 'c3-lights', label: 'Three-point lights', hint: 'createLight · defaultThreePointLights',
+      run: () => { const l = createLight('spot', { intensity: 0.8, coneAngleDeg: 30 }); return defaultThreePointLights().map((x) => x.type).join(',') + ' · spot ' + l.intensity + ' @' + l.coneAngleDeg + '°'; }
+    },
+    {
+      id: 'c3-material', label: 'Materials', hint: 'createMaterial · shininessToRoughness',
+      run: () => { const m = createMaterial('specular', [0.9, 0.8, 0.5], 64); return m.kind + ' · shininess ' + m.shininess + ' → roughness ' + shininessToRoughness(64).toFixed(3); }
+    },
+    {
+      id: 'c3-uniforms', label: 'Shader uniforms', hint: 'createShaderUniforms',
+      run: () => { const u = createShaderUniforms(1.5, 800, 600, 10, 20); return 'u_time ' + u.u_time + ' · res ' + u.u_resolution.join('×') + ' · mouse ' + u.u_mouse.join(','); }
+    },
+    {
+      id: 'c3-fog', label: 'Linear fog', hint: 'linearFogFactor',
+      run: () => [0, 5, 10, 20].map((d) => d + 'm:' + linearFogFactor(d, 2, 18).toFixed(2)).join(' · ')
+    },
+    {
+      id: 'c3-lsystem', label: 'L-system', hint: 'expandLSystem',
+      run: () => expandLSystem('F', { F: 'F+F-F' }, 3)
+    },
+    {
+      id: 'c3-vectorfield', label: 'Vector field', hint: 'buildVectorFieldArrows',
+      run: () => { const arrows = buildVectorFieldArrows((x, y, z) => [-y, x, z * 0], -1, 1, 1, 0.5); return arrows.length + ' arrows · first tip ' + arrows[0].tip.map((v) => v.toFixed(2)).join(','); }
+    },
+    {
+      id: 'c3-instancing', label: 'Instancing', hint: 'buildInstanceMatrices',
+      run: () => { const m = buildInstanceMatrices([[1, 2, 3], [4, 5, 6]]); return m.length + ' floats · translation of #2 = ' + m[16 + 12] + ',' + m[16 + 13] + ',' + m[16 + 14]; }
     }
   ];
 
