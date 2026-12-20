@@ -1,12 +1,12 @@
 /* Typed TypeScript facade over src/core/{logic,learn,data}.js so app code gets strict types
  * while Node CommonJS tests and build scripts continue to require() the UMD modules cleanly.
  */
-import './logic.js';
-import './learn.js';
-import './data.js';
-import type { SchemarickLogicApi } from './logic.d.ts';
-import type { LearnConcept, LearnTrack, SchemarickLearnApi } from './learn.d.ts';
-import type { CatalogEntry, SchemarickDataApi } from './data.d.ts';
+import './logic.ts';
+import './learn.ts';
+import './data.ts';
+import type { SchemarickLogicApi } from './logic-types.ts';
+import type { LearnConcept, LearnTrack, SchemarickLearnApi } from './learn-types.ts';
+import type { CatalogEntry, SchemarickDataApi } from './data-types.ts';
 
 type GlobalCoreHost = typeof globalThis & {
   SchemarickLogic?: SchemarickLogicApi;

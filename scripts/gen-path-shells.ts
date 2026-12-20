@@ -5,8 +5,8 @@
    Asserts: built assets use the expected absolute base; every sitemap <loc> path has a shell. */
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import D from '../src/core/data.js';
-import LEARN from '../src/core/learn.js';
+import D from '../src/core/data.ts';
+import LEARN from '../src/core/learn.ts';
 
 const BASE = (process.env.SCHEMARICK_BASE_URL || process.env.SITEMAP_BASE_URL || 'https://bnbcast.github.io/Schemarick').replace(/\/$/, '');
 const basePath = new URL(BASE).pathname.replace(/\/$/, ''); // '/Schemarick' or ''

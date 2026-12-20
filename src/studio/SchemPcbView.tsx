@@ -45,6 +45,10 @@ import type { AnnotatedFinding, ManualTrace, SilkLogo } from './studio-wiring.ts
 import { componentPowerColor } from './sim-instruments.ts';
 import { checkSegmentClearance, detectAcidTraps } from './pcb-tools.ts';
 import { CAMERA_PRESETS, cameraPresetForKey, thermalFalseColor } from './viewer3d-tools.ts';
+import IndustrialConsole from './IndustrialConsole.tsx';
+import PcbStudioDock from './PcbStudioDock.tsx';
+import { buildPcbOutline, renderCustomPcbOutlineSvg } from './pcb-custom-shapes.ts';
+import type { PcbOutlinePresetId } from './pcb-custom-shapes.ts';
 import type { CircuitInstance, CircuitWire, ComponentDef, Netlist } from '../types/schemarick.d.ts';
 
 function layoutKey(mode: string, instances: CircuitInstance[]): string {
@@ -159,6 +163,8 @@ export default function SchemPcbView({
   const [ipcTempRise, setIpcTempRise] = useState<number>(10);
   const [ipcTraceWidth, setIpcTraceWidth] = useState<number>(0.25);
   const [openMenu, setOpenMenu] = useState<'layers' | 'board' | 'export' | 'options' | 'erc' | null>(null);
+  const [indOpen, setIndOpen] = useState(false);
+  const [outlinePreset, setOutlinePreset] = useState<PcbOutlinePresetId>('rect');
   const [undoStack, setUndoStack] = useState<Array<{ mode: 'schematic' | 'pcb'; pos: Record<string, PosEntry> }>>([]);
   const schKey = useMemo(() => layoutKey('schematic', instances), [instances]);
   const pcbKey = useMemo(() => layoutKey('pcb', instances), [instances]);
@@ -642,6 +648,7 @@ export default function SchemPcbView({
           <button type="button" className="btn btn-sm mono" onClick={() => setViewZoom(1)} title="Reset zoom to 100% (0) · Ctrl+scroll to zoom" style={{ minWidth: 44, whiteSpace: 'nowrap', padding: '4px 6px' }}>{Math.round(viewZoom * 100)}%</button>
           <button type="button" className="btn btn-sm" style={{ whiteSpace: 'nowrap', padding: '4px 7px' }} onClick={() => setViewZoom((z) => Math.min(2.5, Math.round((z + 0.25) * 100) / 100))} title="Zoom in (+)">+</button>
           <button type="button" className="btn btn-sm" style={{ whiteSpace: 'nowrap', padding: '4px 6px' }} disabled={!undoStack.length} onClick={undoLayout} title="Undo last layout move (Ctrl+Z)" aria-label="Undo">{viewMode === 'pcb' ? '↺' : 'Undo'}</button>
+          <button type="button" className={'btn btn-sm' + (indOpen ? ' btn-active-soft' : '')} style={{ whiteSpace: 'nowrap', padding: '4px 8px' }} onClick={() => setIndOpen(true)} title="Open Industrial Engineering Console">Eng</button>
 
           <span style={dividerStyle} />
 
@@ -1004,8 +1011,46 @@ export default function SchemPcbView({
         title={traceTool !== 'none' ? `Click start & end to draw ${traceTool === 'top' ? 'F.Cu' : 'B.Cu'} trace` : (measuring ? 'Click two points to measure mm distance' : (viewMode === 'pcb' && pcb3d ? 'Exit 3D mode to drag components' : 'Drag any component to rearrange (auto-saved)'))}
         style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: 12, display: (viewMode === 'pcb' && pcb3d) ? 'grid' : 'block', placeItems: 'center', cursor: (measuring || traceTool !== 'none') ? 'crosshair' : ((viewMode === 'pcb' && pcb3d) ? 'default' : 'grab') }}
       >
-        <div style={boardStyle} dangerouslySetInnerHTML={{ __html: displaySvgMarkup }} />
+        {viewMode === 'pcb' && outlinePreset !== 'rect' && !pcb3d ? (
+          <div style={{ width: '100%', height: '100%', display: 'grid', placeItems: 'center' }}
+            dangerouslySetInnerHTML={{
+              __html: renderCustomPcbOutlineSvg(buildPcbOutline(outlinePreset), {
+                maskColor: maskColor === 'red' ? '#b91c1c' : maskColor === 'blue' ? '#1d4ed8' : maskColor === 'black' ? '#18181b' : '#15803d',
+                showDimensions: true,
+                lightMode: appIsLight
+              })
+            }}
+          />
+        ) : (
+          <div style={boardStyle} dangerouslySetInnerHTML={{ __html: displaySvgMarkup }} />
+        )}
       </div>
+      {viewMode === 'pcb' && !pcb3d && (
+        <PcbStudioDock
+          traceTool={traceTool}
+          setTraceTool={setTraceTool}
+          measuring={measuring}
+          setMeasuring={setMeasuring}
+          showTop={showTop}
+          setShowTop={setShowTop}
+          showBottom={showBottom}
+          setShowBottom={setShowBottom}
+          showSilk={showSilk}
+          setShowSilk={setShowSilk}
+          showRatsnest={showRatsnest}
+          setShowRatsnest={setShowRatsnest}
+          outlinePreset={outlinePreset}
+          setOutlinePreset={setOutlinePreset}
+          onImportLogo={() => logoInputRef.current?.click()}
+        />
+      )}
+      <IndustrialConsole
+        open={indOpen}
+        onClose={() => setIndOpen(false)}
+        ercErrors={findings.filter((f) => f.source === 'erc' && f.kind === 'error').length}
+        drcErrors={findings.filter((f) => f.source === 'drc' && f.kind === 'error').length}
+        onDownload={download}
+      />
     </div>
   );
 }

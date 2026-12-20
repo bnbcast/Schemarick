@@ -1,12 +1,12 @@
 /* Schemarick smoke + golden-value test runner. Run: node tests/smoke.js */
 import assert from 'node:assert/strict';
-import L from '../src/core/logic.js';
-import D from '../src/core/data.js';
-import runCatalogTests from './catalog.js';
-import runLogicTests from './logic.js';
-import runSketchTests from './sketch.js';
-import runStudioSimTests from './studio-sim.js';
-import runLearnTests from './learn.js';
+import L from '../src/core/logic.ts';
+import D from '../src/core/data.ts';
+import runCatalogTests from './catalog.ts';
+import runLogicTests from './logic.ts';
+import runSketchTests from './sketch.ts';
+import runStudioSimTests from './studio-sim.ts';
+import runLearnTests from './learn.ts';
 
 let failures = 0;
 function t(name, fn) {

@@ -1,7 +1,8 @@
+// @ts-nocheck
 /* Schemarick catalog data: hand-curated CORE articles + deterministic permutation generator.
    Generated variants inherit pins/specs template from their family core entry.
    UMD: browser window.SCHEMARICK_DATA, Node module.exports. */
-import L from './logic.js';
+import L from './logic.ts';
 const api = (function (L) {
   'use strict';
   if (!L) throw new Error('logic.js must load before data.js');

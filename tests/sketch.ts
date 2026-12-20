@@ -1,5 +1,5 @@
 'use strict';
-import SK from '../src/sketch.js';
+import SK from '../src/sketch.ts';
 export default function runSketchTests({ t, assert, L, cat }) {
 /* --- Sketch interpreter (src/sketch.js) --- */
 

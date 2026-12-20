@@ -1,8 +1,8 @@
 /* Typed TypeScript facade over src/sketch.js and src/studio-sim.js (UMD globals). */
-import './sketch.js';
-import './studio-sim.js';
-import type { SchemarickSketchApi } from './sketch.d.ts';
-import type { StudioSimApi } from './studio-sim.d.ts';
+import './sketch.ts';
+import './studio-sim.ts';
+import type { SchemarickSketchApi } from './sketch-types.ts';
+import type { StudioSimApi } from './studio-sim-types.ts';
 
 type RuntimeGlobalHost = typeof globalThis & {
   SCHEMARICK_SKETCH?: SchemarickSketchApi;

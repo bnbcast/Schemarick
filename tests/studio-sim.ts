@@ -1,6 +1,6 @@
 'use strict';
-import SIM from '../src/studio-sim.js';
-import SK_MOD from '../src/sketch.js';
+import SIM from '../src/studio-sim.ts';
+import SK_MOD from '../src/sketch.ts';
 export default function runStudioSimTests({ t, assert, approx, L, D, cat }) {
 /* --- Studio sim core (src/studio-sim.js, CK extraction) --- */
 

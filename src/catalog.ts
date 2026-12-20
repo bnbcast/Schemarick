@@ -1,7 +1,7 @@
 /* Shared, single-pass catalog index & ultra-fast ASCII search for Schemarick.
    Eliminates triple D.generateCatalog() + repeated normalize/localeCompare overhead across App, Studio, and StudioSim. */
-import './core/logic.js';
-import './core/data.js';
+import './core/logic.ts';
+import './core/data.ts';
 import type { ComponentDef } from './types/schemarick.d.ts';
 
 export interface IndexedComponent extends ComponentDef {

@@ -1,5 +1,5 @@
-import './core/logic.js';
-import './core/data.js';
+import './core/logic.ts';
+import './core/data.ts';
 import React, { Suspense, lazy, useDeferredValue, useEffect, useMemo, useRef, useState, Fragment } from 'react';
 import type { ComponentType, ReactElement, DependencyList } from 'react';
 import { Icon, BrandLogo, catMeta } from './icons.tsx';

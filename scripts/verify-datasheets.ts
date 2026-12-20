@@ -10,8 +10,8 @@
      node scripts/verify-datasheets.mjs [--dry-run] [--strict] [--limit N] [--write-report] [--markdown path]
 */
 import { writeFileSync } from 'node:fs';
-import '../src/core/logic.js';
-import D from '../src/core/data.js';
+import '../src/core/logic.ts';
+import D from '../src/core/data.ts';
 
 const args = process.argv.slice(2);
 const DRY_RUN = args.includes('--dry-run');

@@ -596,6 +596,7 @@ export function decodeLogicFrames(lanes: number[][]): DecodedLogicReport {
 }
 
 export * from './roadmap-integration.ts';
+export * from './industrial-engine.ts';
 
 
 

@@ -26,6 +26,7 @@ pub mod fritzing;
 pub mod geometry;
 pub mod gerber;
 pub mod ipc;
+pub mod industrial;
 pub mod kicad;
 pub mod lz4;
 pub mod math;

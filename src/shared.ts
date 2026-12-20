@@ -1,5 +1,5 @@
 /* Shared UI constants and formatting helpers for Schemarick (TypeScript). */
-import './core/logic.js';
+import './core/logic.ts';
 
 interface LogicApi {
   fmtFarad(v: number): string;

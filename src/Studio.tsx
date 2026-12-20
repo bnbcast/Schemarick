@@ -1,9 +1,9 @@
 // @ts-nocheck
-import './core/logic.js';
-import './core/data.js';
-import './core/learn.js';
-import './sketch.js';
-import './studio-sim.js';
+import './core/logic.ts';
+import './core/data.ts';
+import './core/learn.ts';
+import './sketch.ts';
+import './studio-sim.ts';
 import React, { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { hardwareNativeSize, pcbFillOf } from './hardware-art.ts';
 import { Icon } from './icons.tsx';

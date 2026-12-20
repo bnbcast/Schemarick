@@ -1,10 +1,11 @@
+// @ts-nocheck
 /* Schemarick Studio simulation core (CK extraction): state-parameterised buildNets/solvePass/
    sketchApi/tickInner moved verbatim from Studio.jsx so Node tests can drive the real sim.
    UMD root-first (browser: window globals set by logic.js/data.js/sketch.js; Node: require).
    Studio.jsx keeps rendering/camera/wiring and delegates tick() here via hooks. */
-import L from './core/logic.js';
-import D from './core/data.js';
-import SK from './sketch.js';
+import L from './core/logic.ts';
+import D from './core/data.ts';
+import SK from './sketch.ts';
 const api = (function (root) {
   'use strict';
   if (!L || !D || !SK) throw new Error('studio-sim: logic/data/sketch must load first');

@@ -1,5 +1,5 @@
 'use strict';
-import LEARN from '../src/core/learn.js';
+import LEARN from '../src/core/learn.ts';
 export default function runLearnTests({ t, assert, D, cat }) {
 /* --- Learn layer (learn.js) --- */
 

@@ -1,3 +1,4 @@
+// @ts-nocheck
 /* Schemarick pure logic: calculators, color codes, formatters. No DOM. Pure ESM for browser + Node tests. */
 const api = (function () {
   'use strict';
