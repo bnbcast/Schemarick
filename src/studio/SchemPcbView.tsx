@@ -105,7 +105,7 @@ export default function SchemPcbView({
   const [thicknessMm, setThicknessMm] = useState<number>(1.6);
   const [copperOz, setCopperOz] = useState<number>(1);
   const [fabPreset, setFabPreset] = useState<FabPresetId>('jlcpcb');
-  const [schemTheme, setSchemTheme] = useState<SchematicTheme>('dark');
+  const [schemTheme, setSchemTheme] = useState<SchematicTheme>(() => (typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'light') ? 'paper' : 'dark');
   const [schemFrame, setSchemFrame] = useState(false);
   const [measuring, setMeasuring] = useState(false);
   const [measurePts, setMeasurePts] = useState<Array<[number, number]>>([]);
@@ -437,17 +437,17 @@ export default function SchemPcbView({
         transition: 'transform .35s ease, box-shadow .35s ease'
       }
     : {
-        transform: `scale(${viewZoom})${viewMode === 'pcb' && pcbFlip ? ' scaleX(-1)' : ''}`,
+        transform: viewMode === 'pcb' && pcbFlip ? 'scaleX(-1)' : 'none',
         transformOrigin: 'center center',
-        width: `${100 / viewZoom}%`,
-        height: `${100 / viewZoom}%`,
-        transition: 'transform .2s ease'
+        width: `${viewZoom * 100}%`,
+        height: `${viewZoom * 100}%`,
+        transition: 'width .2s ease, height .2s ease'
       };
 
   const menuStyle: CSSProperties = {
     position: 'absolute', top: 'calc(100% + 6px)', right: 0, zIndex: 50,
     minWidth: 204, padding: 8, borderRadius: 10,
-    background: 'rgba(15,20,29,.98)', border: '1px solid rgba(255,255,255,.12)',
+    background: 'var(--surface-1)', border: '1px solid var(--stroke-strong)',
     boxShadow: '0 14px 36px rgba(0,0,0,.58)',
     display: 'flex', flexDirection: 'column', gap: 4
   };
@@ -458,7 +458,7 @@ export default function SchemPcbView({
   const menuItemStyle: CSSProperties = {
     display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
     width: '100%', padding: '5px 8px', borderRadius: 6, border: 'none',
-    background: 'transparent', color: '#e2e8f0', fontSize: 12, textAlign: 'left', cursor: 'pointer'
+    background: 'transparent', color: 'var(--text-1)', fontSize: 12, textAlign: 'left', cursor: 'pointer'
   };
   const dividerStyle: CSSProperties = {
     width: 1, height: 18, background: 'rgba(255,255,255,.1)', flexShrink: 0
@@ -546,7 +546,7 @@ export default function SchemPcbView({
 
   return (
     <div role="region" aria-label={viewMode === 'schematic' ? 'Schematic view' : 'PCB preview'}
-      style={{ position: 'absolute', inset: 0, zIndex: 25, background: '#0b0f14', display: 'flex', flexDirection: 'column' }}>
+      style={{ position: 'absolute', inset: 0, zIndex: 25, background: 'var(--bg-canvas)', display: 'flex', flexDirection: 'column' }}>
       <div ref={barRef} style={{
         display: 'flex', alignItems: 'center', flexWrap: 'nowrap', gap: 4, padding: '6px 8px', minHeight: 42,
         borderBottom: '1px solid rgba(255,255,255,.08)', background: 'rgba(13,17,24,.96)',

@@ -4265,9 +4265,13 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             </span>
           </div>
           <div className="insp-kpi-grid">
-            <div><b>{st.instances.length}</b><span>Parts</span></div>
-            <div><b>{st.wires.length}</b><span>Wires</span></div>
-            <div><b>{st.nets ? st.nets.list.length : 0}</b><span>Nets</span></div>
+            <div title="Parts placed on the canvas"><b>{st.instances.length}</b><span>Parts</span></div>
+            <div title="Wires drawn between pins"><b>{st.wires.length}</b><span>Wires</span></div>
+            <div title="Electrical nodes: pins joined by a wire share one net. Every unconnected pin is also its own net, so this is usually much larger than the wire count.">
+              <b>{st.nets ? st.nets.list.length : 0}</b>
+              <span>Nets</span>
+              <small className="kpi-sub">{st.nets ? st.nets.list.filter((n) => (n.pins || []).length > 1).length : 0} joined</small>
+            </div>
           </div>
           <div className="wire-swatch-label" style={{ marginTop: 10 }}>New wire color</div>
           <select className="txt-in" style={{ width: '100%', height: 26, fontSize: 11.5, marginBottom: 6 }} aria-label="Wire color standard" title="Load a standard wire color convention"
@@ -4632,15 +4636,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const codeBody = (
     <div className="right-pane right-pane-code">
       <div className="code-toolbar code-toolbar-v2">
-        <select className="code-tb-templates" aria-label="Sketch template" value="" onChange={(e) => {
-          const t = SKETCH_TEMPLATES.find((x) => x.id === e.target.value);
-          if (t) { resetProject(t.code); S.current.codeTitle = 'main.ino — ' + t.name; setCodeTitle(S.current.codeTitle); resetCodeHist(); setSketchErr(''); setSketchWarn(''); onToast('Loaded template: ' + t.name); }
-        }}>
-          <option value="" disabled>Templates…</option>
-          {SKETCH_TEMPLATES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-        </select>
         <button type="button" className={'btn btn-sm code-tb-btn' + (docsDrawerOpen ? ' btn-active-soft' : '')} title="Toggle side-by-side Reference Docs drawer" onClick={() => setDocsDrawerOpen((v) => !v)}><Icon name="help" size={13} /> Docs</button>
-        <button type="button" className={'btn btn-sm code-tb-btn' + (examplesOpen ? ' btn-active-soft' : '')} title="Browse example sketches, learning paths and snippets" aria-expanded={examplesOpen} onClick={() => setExamplesOpen((v) => !v)}><Icon name="learn" size={13} /> Examples</button>
         <button type="button" className={'btn btn-sm code-tb-btn' + (hwOpen ? ' btn-active-soft' : '')} title="Connect hardware: Serial, MIDI, Bluetooth, webcam, mic, gamepad" aria-expanded={hwOpen} onClick={() => setHwOpen((v) => !v)}><Icon name="power" size={13} /> Hardware</button>
         {(() => {
           const unused = findUnusedIncludes(code);
@@ -4658,12 +4654,41 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           <button type="button" className={'btn btn-sm code-tb-btn' + (codeMenuOpen ? ' btn-active-soft' : '')} aria-expanded={codeMenuOpen} aria-haspopup="menu" title="More editor tools & settings" onClick={() => setCodeMenuOpen((v) => !v)}><Icon name="chevronDown" size={13} /> More</button>
           {codeMenuOpen && (
             <div className="code-more-menu" role="menu">
-              <div className="menu-lbl">Sketch file</div>
+              <div className="menu-lbl">Sketch</div>
+              <label className="code-more-item" role="menuitem" style={{ cursor: 'pointer' }} title="Open sketch/header files into the project"><Icon name="upload" size={13} /> Open file…<input type="file" accept=".ino,.cpp,.h,.hpp,.txt" multiple hidden onChange={(e) => {
+                const fl = Array.from(e.target.files || []); if (!fl.length) return;
+                Promise.all(fl.map((f) => f.text().then((txt) => [f.name, txt], () => null))).then((pairs) => {
+                  const ok = pairs.filter(Boolean);
+                  if (!ok.length) { onToast('Could not read file.'); return; }
+                  const files = projectFiles();
+                  ok.forEach(([name, txt]) => { files[name] = txt; });
+                  S.current.files = files;
+                  const first = ok[0][0];
+                  if (first === 'main.ino' || !files[S.current.activeFile]) switchActiveFile(first);
+                  else { setCode(files[S.current.activeFile] || ''); S.current.code = files[S.current.activeFile] || ''; }
+                  resetCodeHist(); setSketchErr(''); setSketchWarn(''); setBump((b) => b + 1); markDirty();
+                  onToast('Loaded ' + ok.map((p) => p[0]).join(', ') + (ok.length > 1 ? ' as project files.' : '.'));
+                });
+                e.target.value = '';
+              }} /></label>
+              <button type="button" role="menuitem" onClick={() => { setExamplesOpen(true); setCodeMenuOpen(false); }}><Icon name="learn" size={13} /> Examples…</button>
+              <label className="code-more-row"><span>Template</span>
+                <select className="code-more-sel" aria-label="Sketch template" value="" onChange={(e) => {
+                  const t = SKETCH_TEMPLATES.find((x) => x.id === e.target.value);
+                  if (t) { resetProject(t.code); S.current.codeTitle = 'main.ino — ' + t.name; setCodeTitle(S.current.codeTitle); resetCodeHist(); setSketchErr(''); setSketchWarn(''); onToast('Loaded template: ' + t.name); setCodeMenuOpen(false); }
+                }}>
+                  <option value="" disabled>Templates…</option>
+                  {SKETCH_TEMPLATES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                </select>
+              </label>
+              <div className="menu-div" />
+              <div className="menu-lbl">File</div>
               <button type="button" role="menuitem" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(S.current.code || code).then(() => onToast('Copied ' + (S.current.activeFile || 'main.ino') + '.')); setCodeMenuOpen(false); }}><Icon name="copy" size={13} /> Copy active file</button>
               <button type="button" role="menuitem" onClick={() => { download(S.current.activeFile || 'main.ino', S.current.code || code, 'text/plain'); setCodeMenuOpen(false); }}><Icon name="download" size={13} /> Download active file</button>
               <div className="menu-div" />
               <div className="menu-lbl">Editor</div>
               <button type="button" role="menuitem" onClick={() => { const formatted = formatBraceCode(applyIndentWidth(code, indentWidth), indentWidth); if (formatted !== code) commitCode(formatted, 0, 0); setCodeMenuOpen(false); }}><Icon name="check" size={13} /> Format code</button>
+              <button type="button" role="menuitem" disabled={!/^[A-Za-z_]\w*$/.test(acWord)} onClick={() => { setRenameVal(acWord); setRenameOpen(true); setCodeMenuOpen(false); }}><Icon name="code" size={13} /> Rename “{acWord || '…'}”…</button>
               <button type="button" role="menuitem" onClick={() => { const next = !fmtOnSave; fmtOnSaveRef.current.enabled = next; setFmtOnSave(next); }}><Icon name="check" size={13} /> Format on save: {fmtOnSave ? 'On' : 'Off'}</button>
               <button type="button" role="menuitem" onClick={() => toggleVim()}><Icon name="code" size={13} /> Vim keys: {vimOn ? 'On' : 'Off'}</button>
               <button type="button" role="menuitem" disabled={!S.current._runnerSrc} onClick={() => { setDiffOpen(true); setCodeMenuOpen(false); }}><Icon name="code" size={13} /> Diff with last run</button>
@@ -4689,23 +4714,6 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             </div>
           )}
         </div>
-        <label className="btn btn-sm code-tb-btn" style={{ cursor: 'pointer' }} title="Open sketch/header files into the project"><Icon name="upload" size={13} /> Open<input type="file" accept=".ino,.cpp,.h,.hpp,.txt" multiple hidden onChange={(e) => {
-          const fl = Array.from(e.target.files || []); if (!fl.length) return;
-          Promise.all(fl.map((f) => f.text().then((txt) => [f.name, txt], () => null))).then((pairs) => {
-            const ok = pairs.filter(Boolean);
-            if (!ok.length) { onToast('Could not read file.'); return; }
-            const files = projectFiles();
-            ok.forEach(([name, txt]) => { files[name] = txt; });
-            S.current.files = files;
-            if (Object.prototype.hasOwnProperty.call(files, 'main.ino')) { /* keep current tab */ }
-            const first = ok[0][0];
-            if (first === 'main.ino' || !files[S.current.activeFile]) switchActiveFile(first);
-            else { setCode(files[S.current.activeFile] || ''); S.current.code = files[S.current.activeFile] || ''; }
-            resetCodeHist(); setSketchErr(''); setSketchWarn(''); setBump((b) => b + 1); markDirty();
-            onToast('Loaded ' + ok.map((p) => p[0]).join(', ') + (ok.length > 1 ? ' as project files.' : '.'));
-          });
-          e.target.value = '';
-        }} /></label>
       </div>
       <div className="sk-file-tabs" ref={skTabsRef} role="tablist" aria-label="Sketch files">
         {orderedFileTabs.map((name, tabIdx) => {
@@ -4760,6 +4768,10 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           if (hdr && code.includes('#include <' + hdr[1] + '>')) return null;
           return <button type="button" className="sk-breadcrumb-inc mono" title="Insert this #include at the top of the file" onClick={() => { commitCode(sug + '\n' + code, 0, 0); onToast('Added ' + sug); }}>＋ {sug}</button>;
         })()}
+        {/^[A-Za-z_]\w*$/.test(acWord) && (
+          <button type="button" className="sk-breadcrumb-rename mono" title={'Change every occurrence of “' + acWord + '” across project files (F2)'}
+            onClick={() => { setRenameVal(acWord); setRenameOpen(true); }}>✎ {acWord}</button>
+        )}
       </div>
       {compList.length > 0 && (
         <span className="sr-only" aria-live="polite">Suggestion: {ghostMatch} ({compSel + 1} of {compList.length}). Press Tab to accept.</span>
@@ -5250,22 +5262,6 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             {termLines.some((l) => l.kind === 'err') && <span className="term-badge err">{termLines.filter((l) => l.kind === 'err').length}✕</span>}
             {termLines.some((l) => l.kind === 'warn') && <span className="term-badge warn">{termLines.filter((l) => l.kind === 'warn').length}⚠</span>}
           </button>
-          <span className="term-status mono">
-            <span className="term-status-file">{codeTitle}</span>
-            <span>Ln {caret.ln}, Col {caret.col}</span>
-            <span className="term-status-mem" title={'Estimated Uno usage — Flash ' + sketchMem.flashBytes + ' / 32,256 B · SRAM ' + sketchMem.sramBytes + ' / 2,048 B · F() strings ' + estimateProgmemSavings(code).fStringCount + ' (~' + estimateProgmemSavings(code).sramSavedBytes + ' B SRAM saved)'}>⚡ {sketchMem.flashPct}% · {sketchMem.sramPct}%</span>
-            <button type="button" className="term-status-problems" onClick={() => {
-              setTermOpen(true);
-              if (!lintIssues.length) { termLog('info', 'No problems in the active file.'); return; }
-              const grouped = groupDiagnosticsByFile(lintIssues.map((i) => ({ file: S.current.activeFile || 'main.ino', line: i.line || 0, severity: i.kind === 'error' ? 'error' : 'warning', message: i.message })));
-              Object.entries(grouped).forEach(([file, list]) => {
-                termLog('info', '── ' + file + ' (' + list.length + ')');
-                list.slice(0, 20).forEach((d) => termLog(d.severity === 'error' ? 'err' : 'warn', (d.line ? 'L' + d.line + ': ' : '') + d.message));
-              });
-            }} title={lintIssues.length ? lintIssues.slice(0, 6).map((i) => (i.kind === 'error' ? 'Error' : 'Warning') + ' (line ' + i.line + '): ' + i.message).join('\n') + (lintIssues.length > 6 ? '\n… +' + (lintIssues.length - 6) + ' more in terminal' : '') : 'No problems — click to open terminal'}>{lintErrN} err · {lintWarnN} warn</button>
-            <span className={'term-status-run' + (sketchRunning ? ' on' : '')}>{sketchRunning ? '● running' : '○ stopped'}</span>
-            <span className="term-status-tele" ref={telemetryElRef} title="Simulation frame rate and tick time" />
-          </span>
           {termOpen && <button type="button" className="term-clear" title="Copy terminal output" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(termLines.map((l) => l.text).join('\n')).then(() => onToast('Terminal output copied.'), () => onToast('Copy failed.')); }}>Copy</button>}
           {termOpen && <button type="button" className="term-clear" title="Download the terminal log" onClick={() => saveStrings('terminal.log', termLines.map((l) => '[' + l.time + '] ' + l.text))}>Save</button>}
           {termOpen && <button type="button" className="term-clear" title="Clear terminal" onClick={() => setTermLines([])}>Clear</button>}
@@ -5280,6 +5276,23 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                   {l.line > 0 && <span className="term-loc">line {l.line}</span>}
                 </button>
               ))}
+          </div>
+        )}
+        {termOpen && (
+          <div className="term-status mono">
+            <span className="term-status-file">{codeTitle}</span>
+            <span>Ln {caret.ln}, Col {caret.col}</span>
+            <span className="term-status-mem" title={'Estimated Uno usage — Flash ' + sketchMem.flashBytes + ' / 32,256 B · SRAM ' + sketchMem.sramBytes + ' / 2,048 B · F() strings ' + estimateProgmemSavings(code).fStringCount + ' (~' + estimateProgmemSavings(code).sramSavedBytes + ' B SRAM saved)'}>⚡ {sketchMem.flashPct}% · {sketchMem.sramPct}%</span>
+            <button type="button" className="term-status-problems" onClick={() => {
+              if (!lintIssues.length) { termLog('info', 'No problems in the active file.'); return; }
+              const grouped = groupDiagnosticsByFile(lintIssues.map((i) => ({ file: S.current.activeFile || 'main.ino', line: i.line || 0, severity: i.kind === 'error' ? 'error' : 'warning', message: i.message })));
+              Object.entries(grouped).forEach(([file, list]) => {
+                termLog('info', '── ' + file + ' (' + list.length + ')');
+                list.slice(0, 20).forEach((d) => termLog(d.severity === 'error' ? 'err' : 'warn', (d.line ? 'L' + d.line + ': ' : '') + d.message));
+              });
+            }} title={lintIssues.length ? lintIssues.slice(0, 6).map((i) => (i.kind === 'error' ? 'Error' : 'Warning') + ' (line ' + i.line + '): ' + i.message).join('\n') + (lintIssues.length > 6 ? '\n… +' + (lintIssues.length - 6) + ' more' : '') : 'No problems — click for details'}>{lintErrN} err · {lintWarnN} warn</button>
+            <span className={'term-status-run' + (sketchRunning ? ' on' : '')}>{sketchRunning ? '● running' : '○ stopped'}</span>
+            <span className="term-status-tele" ref={telemetryElRef} title="Simulation frame rate and tick time" />
           </div>
         )}
         {termOpen && (
