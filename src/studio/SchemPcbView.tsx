@@ -43,6 +43,7 @@ import {
 } from './studio-wiring.ts';
 import type { AnnotatedFinding, ManualTrace, SilkLogo } from './studio-wiring.ts';
 import { componentPowerColor } from './sim-instruments.ts';
+import { checkSegmentClearance, detectAcidTraps } from './pcb-tools.ts';
 import type { CircuitInstance, CircuitWire, ComponentDef, Netlist } from '../types/schemarick.d.ts';
 
 function layoutKey(mode: string, instances: CircuitInstance[]): string {
@@ -200,8 +201,46 @@ export default function SchemPcbView({
         ercBase.push(...jsDrc);
       }
     }
+    if (viewMode === 'pcb' && manualTraces.length) {
+      // Trace-geometry DRC in millimetres: segment clearance and acid-trap bends on chained traces.
+      const tracesMm = manualTraces.map((t) => ({
+        ...t,
+        a: { x: t.x1 * MM_PER_PX, y: t.y1 * MM_PER_PX },
+        b: { x: t.x2 * MM_PER_PX, y: t.y2 * MM_PER_PX }
+      }));
+      for (let i = 0; i < tracesMm.length; i++) {
+        for (let j = i + 1; j < tracesMm.length; j++) {
+          const A = tracesMm[i], B = tracesMm[j];
+          if (A.layer !== B.layer) continue;
+          const cl = checkSegmentClearance(A.a, A.b, A.widthMm, B.a, B.b, B.widthMm);
+          if (!cl.ok) ercBase.push({ kind: 'warn', source: 'drc', rule: 'trace-clearance', message: 'Trace clearance ' + cl.clearanceMm.toFixed(2) + ' mm < 0.15 mm (' + A.id + ' ↔ ' + B.id + ')' });
+        }
+      }
+      const usedT = new Set();
+      const chains: Array<Array<{ x: number; y: number }>> = [];
+      tracesMm.forEach((t0, i0) => {
+        if (usedT.has(i0)) return;
+        usedT.add(i0);
+        const pts = [t0.a, t0.b];
+        let grew = true;
+        while (grew) {
+          grew = false;
+          const last = pts[pts.length - 1];
+          for (let j = 0; j < tracesMm.length; j++) {
+            if (usedT.has(j) || tracesMm[j].layer !== t0.layer) continue;
+            const o = tracesMm[j];
+            if (Math.hypot(o.a.x - last.x, o.a.y - last.y) < 0.02) { pts.push(o.b); usedT.add(j); grew = true; break; }
+            if (Math.hypot(o.b.x - last.x, o.b.y - last.y) < 0.02) { pts.push(o.a); usedT.add(j); grew = true; break; }
+          }
+        }
+        if (pts.length >= 3) chains.push(pts);
+      });
+      chains.forEach((pts, ci) => {
+        detectAcidTraps(pts).forEach((h) => ercBase.push({ kind: 'info', source: 'drc', rule: 'acid-trap', message: 'Acid trap: ' + h.angleDeg + '° bend (chain ' + (ci + 1) + ', point ' + h.index + ')' }));
+      });
+    }
     return ercBase;
-  }, [viewMode, instances, wires, nets, bySlug, rects]);
+  }, [viewMode, instances, wires, nets, bySlug, rects, manualTraces, svgMarkup]);
 
   const displaySvgMarkup = useMemo(() => {
     const extras: string[] = [];

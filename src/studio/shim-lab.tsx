@@ -11,6 +11,7 @@ import { SandboxPermissionSet, calcTypeScriptCoveragePct } from './ide-platform-
 import { validateCircuitJson, buildEmbedIframeHtml, validateCustomSvg, convertLength, generateGenericIc, generatePinHeader, generateConnectorSpec, generateScrewTerminal, computeCourtyardRect, SUBCIRCUIT_SNIPPETS } from './part-generators.ts';
 import { DirtySubgraphTracker, adaptiveTimestepSec } from './perf-utils.ts';
 import { batteryLoadedVoltage, solarCellCurrentA, rcChargeVoltage, lcTankResonance, detectHBridgeShootThrough, quantizeAdcSample, sampleFunctionGenerator, solveBenchPowerSupply, SeededReplayRng } from './sim-instruments.ts';
+import { SMD_FOOTPRINTS, POWER_FOOTPRINTS, IC_FOOTPRINTS, NET_CLASS_PRESETS, ESP32_WROOM_LAND_PATTERN, RPI_PICO_LAND_PATTERN, planPanelLayout, checkAnnularRing, checkDrillClearance, checkPadToPadClearance, checkEdgeClearance } from './pcb-tools.ts';
 import { NeoPixelStrip, Max7219Matrix, escPwmToThrottle, differentialDriveMix, RfidCardEmulator, VirtualSdFs, soilMoistureToAdc, gasPpmToVoltage, solenoidStrokePosition, RPI_40PIN_GPIO_MAP } from './robotics-sensors.ts';
 import { LcdCgramBuffer, SEVEN_SEG_FONT, encodeSevenSegDigit, STEPPER_HALF_STEP_SEQ, dcMotorStep, encodeNecIrFrame, buildModbusRtuFrame, hx711WeightToAdc, pressureToAltitudeM, peltierSideTemps, ssrZeroCrossGate, optocouplerOutputMa, RtcClockState } from './sensor-models.ts';
 import { decodeI2cFrame, decodeSpiFrame, decodeUartBytes, QuadratureEncoder, formatNmeaGpgga, SchmittTrigger, AnalogMux16, ShiftRegisterChain, evaluateLipoBms, USB_PD_PROFILES, negotiateUsbPd } from './protocol-decoders.ts';
@@ -900,6 +901,50 @@ export function ShimLab() {
     {
       id: 'seededrng', label: 'Seeded replay RNG', hint: 'SeededReplayRng',
       run: () => { const r = new SeededReplayRng(42); const first = [r.next(), r.next()].map((x) => x.toFixed(3)).join(', '); r.reset(); const replay = [r.next(), r.next()].map((x) => x.toFixed(3)).join(', '); return first + ' · replay ' + replay + ' · ' + (first === replay ? 'deterministic' : 'MISMATCH'); }
+    },
+    {
+      id: 'smdfp', label: 'SMD footprints', hint: 'SMD_FOOTPRINTS',
+      run: () => Object.entries(SMD_FOOTPRINTS).map(([k, f]) => k + ' ' + f.padW + '×' + f.padH).join(' · ')
+    },
+    {
+      id: 'powerfp', label: 'Power footprints', hint: 'POWER_FOOTPRINTS',
+      run: () => Object.values(POWER_FOOTPRINTS).map((f) => f.name + ' ' + f.pins + 'p/' + f.mount).join(' · ')
+    },
+    {
+      id: 'icfp', label: 'IC footprints', hint: 'IC_FOOTPRINTS',
+      run: () => Object.values(IC_FOOTPRINTS).map((f) => f.name + ' ' + f.pins + 'p@' + f.pitchMm).join(' · ')
+    },
+    {
+      id: 'netclass', label: 'Net-class presets', hint: 'NET_CLASS_PRESETS',
+      run: () => Object.values(NET_CLASS_PRESETS).map((n) => n.id + ' ' + n.traceMm + '/' + n.clearanceMm + 'mm').join(' · ')
+    },
+    {
+      id: 'esp32lp', label: 'ESP32 land pattern', hint: 'ESP32_WROOM_LAND_PATTERN',
+      run: () => { const p = ESP32_WROOM_LAND_PATTERN; return p.name + ' · ' + p.bodyW + '×' + p.bodyH + ' mm · ' + p.padsPerSide + ' pads/side · keepout ' + (p.antennaKeepoutMm || []).join('×'); }
+    },
+    {
+      id: 'rpipico', label: 'Pico land pattern', hint: 'RPI_PICO_LAND_PATTERN',
+      run: () => { const p = RPI_PICO_LAND_PATTERN; return p.name + ' · ' + p.bodyW + '×' + p.bodyH + ' mm · ' + p.padsPerSide + ' pads/side' + (p.castellated ? ' · castellated' : ''); }
+    },
+    {
+      id: 'panelplan', label: 'Panel plan', hint: 'planPanelLayout',
+      run: () => { const p = planPanelLayout(50, 40, 3, 2, { mode: 'mouse-bite' }); return p.totalBoards + ' boards · panel ' + p.panelW + '×' + p.panelH + ' mm · ' + p.mouseBiteCentersMm.length + ' tabs'; }
+    },
+    {
+      id: 'annular', label: 'Annular ring', hint: 'checkAnnularRing',
+      run: () => { const r = checkAnnularRing(1.0, 0.6); return (r.ok ? 'ok' : 'FAIL') + ' · ring ' + r.ringMm + ' mm'; }
+    },
+    {
+      id: 'drillclr', label: 'Drill clearance', hint: 'checkDrillClearance',
+      run: () => { const r = checkDrillClearance({ x: 0, y: 0 }, 0.5, { x: 1.0, y: 0 }, 0.5); return (r.ok ? 'ok' : 'FAIL') + ' · wall ' + r.wallMm + ' mm'; }
+    },
+    {
+      id: 'padclr', label: 'Pad clearance', hint: 'checkPadToPadClearance',
+      run: () => { const r = checkPadToPadClearance({ x: 0, y: 0 }, 0.8, { x: 1.0, y: 0 }, 0.8); return (r.ok ? 'ok' : 'FAIL') + ' · ' + r.clearanceMm + ' mm edge-to-edge'; }
+    },
+    {
+      id: 'edgeclr', label: 'Edge clearance', hint: 'checkEdgeClearance',
+      run: () => { const r = checkEdgeClearance({ x: 0.2, y: 5 }, 0.3, 20, 10); return (r.ok ? 'ok' : 'FAIL') + ' · ' + r.clearanceMm + ' mm to edge'; }
     }
   ];
 
