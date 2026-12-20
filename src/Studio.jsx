@@ -568,6 +568,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [palFilter, setPalFilter] = useState('');
   const [palCat, setPalCat] = useState('');
   const [palSort, setPalSort] = useState('default');
+  const partsSearchRef = useRef(null);
   const [palLimit, setPalLimit] = useState(96); // library tiles render in batches (hundreds of inline SVGs at once = tab-switch jank)
   const trigramIndexRef = useRef(null);
   useEffect(() => { // build the trigram index once, off the critical path
@@ -3855,15 +3856,17 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   /* ---------- parts drawer search across ALL 13,365 components ---------- */
   const partsResults = useMemo(() => {
     const sortItems = (arr) => palSort === 'core' ? arr.slice().sort(cmpCoreFirst) : palSort === 'az' ? arr.slice().sort(cmpNameAsc) : arr;
+    const coreTab = partsTab === 'core';
     const q = norm(deferredPalQ).trim();
     if (!q) {
-      const list = palCat ? D.CORE.filter((c) => c.cat === palCat) : D.CORE;
+      let list = palCat ? D.CORE.filter((c) => c.cat === palCat) : D.CORE;
+      if (coreTab) list = list.filter((c) => c.core);
       const sorted = sortItems(list);
       return { items: sorted, total: sorted.length, isSearch: false };
     }
     const toks = q.split(/\s+/);
-    const coreHits = [], varHits = [];
     let matchTotal = 0;
+    const scored = [];
     const idx = trigramIndexRef.current;
     // Single-token queries of 3+ chars go through the trigram index; exact substring filtering below
     // keeps the results identical (an exact match shares every trigram, so it is always a candidate).
@@ -3873,17 +3876,24 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     for (let i = 0; i < pool.length; i++) {
       const c = pool[i];
       if (palCat && c.cat !== palCat) continue;
+      if (coreTab && !c.core) continue;
       // PERF (audit R5): reuse the shared precomputed haystack (App/catalog build c._hay on these same
       // objects); build once and cache on the entry instead of NFD-normalizing 12k entries per keystroke.
       const hay = c._hay || (c._hay = norm(c.name + ' ' + c.slug + ' ' + (c.aliases || []).join(' ')));
-      if (toks.every((t) => hay.includes(t))) {
-        matchTotal++;
-        if (c.core) coreHits.push(c); else if (varHits.length < 80) varHits.push(c);
-      }
+      if (!toks.every((t) => hay.includes(t))) continue;
+      matchTotal++;
+      // Relevance: core articles first, then exact/prefix/name matches, then shorter names.
+      const nm = norm(c.name);
+      let score = c.core ? 20 : 0;
+      if (nm === q) score += 100;
+      else if (nm.startsWith(toks[0])) score += 60;
+      else if (nm.includes(toks[0])) score += 40;
+      score -= Math.min(10, nm.length / 20);
+      scored.push({ c, score });
     }
-    const all = coreHits.concat(varHits);
-    return { items: sortItems(all).slice(0, 80), total: matchTotal, isSearch: true };
-  }, [deferredPalQ, palCat, palSort]);
+    scored.sort((a, b) => b.score - a.score);
+    return { items: sortItems(scored.map((x) => x.c)).slice(0, 80), total: matchTotal, isSearch: true };
+  }, [deferredPalQ, palCat, palSort, partsTab]);
 
   function addPartAtViewportCenter(c) {
     const cam = S.current.cam;
@@ -4570,7 +4580,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     return sorted;
   })();
   const orderedFileTabs = pinnedTabsMgrRef.current.sortTabs(baseTabs);
-  const diffByLine = new Map(computeLineDiffGutter(S.current._runnerSrc || '', code).map((m) => [m.line, m]));
+  const diffByLine = new Map((S.current._runnerSrc ? computeLineDiffGutter(S.current._runnerSrc, code) : []).map((m) => [m.line, m]));
   const scopeDepths = computeScopeDepths(code);
   const mmStep = Math.max(1, Math.ceil(codeLineCount / 240));
   const mmLines = useMemo(() => {
@@ -5414,8 +5424,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         <aside aria-label="Reference Docs Drawer" style={{
           position: 'fixed', top: 108, right: 378, width: 276, maxHeight: 'calc(100vh - 140px)',
           overflowY: 'auto', zIndex: 80, padding: 14, borderRadius: 12,
-          background: '#0f141d', color: '#e6edf3',
-          border: '1px solid rgba(148,163,184,.28)', boxShadow: '0 16px 40px rgba(0,0,0,.55)'
+          background: 'var(--surface-1)', color: 'var(--text-1)',
+          border: '1px solid var(--stroke-strong)', boxShadow: 'var(--shadow-pop)'
         }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
             <b style={{ fontSize: 13.5 }}>Reference Docs</b>
@@ -5620,19 +5630,22 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       <div className="studio-workbench">
         {partsOpen && (
           <>
-            <aside ref={partsSheetRef} className="studio-parts" style={{ width: partsWidth, flexBasis: partsWidth }} aria-label="Component Library">
+            <aside ref={partsSheetRef} className="studio-parts" style={{ width: partsWidth, flexBasis: partsWidth }} aria-label="Component Library"
+              onKeyDown={(e) => { if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '')) { e.preventDefault(); if (partsSearchRef.current) partsSearchRef.current.focus(); } }}>
             <div className="parts-top-tabs" onPointerDown={startPartsDrag}>
               <div className="segmented parts-mode-seg" role="tablist" aria-label="Parts view">
                 <button type="button" role="tab" aria-selected={partsTab === 'lib'} className={partsTab === 'lib' ? 'active' : ''} onClick={() => setPartsTab('lib')}>Library</button>
+                <button type="button" role="tab" aria-selected={partsTab === 'core'} className={partsTab === 'core' ? 'active' : ''} onClick={() => setPartsTab('core')}>Core</button>
                 <button type="button" role="tab" aria-selected={partsTab === 'bom'} className={partsTab === 'bom' ? 'active' : ''} onClick={() => setPartsTab('bom')}>In Circuit ({st.instances.length})</button>
               </div>
             </div>
-            {partsTab === 'lib' ? (
+            {partsTab !== 'bom' ? (
               <>
                 <div className="parts-search-box">
                   <label className="search-field" style={{ flex: 'none', display: 'flex', padding: '6px 10px' }}>
                     <Icon name="search" size={14} />
-                    <input type="search" placeholder={`Search ${CATALOG.length.toLocaleString()} parts…`} aria-label="Search parts" value={palFilter} onChange={(e) => setPalFilter(e.target.value)} />
+                    <input ref={partsSearchRef} type="search" placeholder={`Search ${partsTab === 'core' ? D.CORE.length + ' core articles' : CATALOG.length.toLocaleString() + ' parts'}…`} aria-label="Search parts" value={palFilter} onChange={(e) => setPalFilter(e.target.value)} />
+                    {palFilter && <button type="button" className="parts-search-x" aria-label="Clear search" onClick={() => setPalFilter('')}>×</button>}
                   </label>
                   <div className="parts-cats" role="tablist" aria-label="Filter category">
                     {CAT_SHORT.map(([val, lbl]) => (
@@ -5651,7 +5664,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                   </div>
                 </div>
                 <div className="parts-list">
-                  {!palFilter && !palCat && (
+                  {partsTab === 'lib' && !palFilter && !palCat && (
                     <div className="parts-quick">
                       <div className="parts-sec-lbl">Quick Essentials</div>
                       <div className="parts-grid">
@@ -5661,6 +5674,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                       </div>
                       <div className="parts-sec-lbl" style={{ marginTop: 10 }}>All Core Parts</div>
                     </div>
+                  )}
+                  {partsTab === 'core' && (
+                    <div className="parts-sec-lbl">Core deep-dive articles · {D.CORE.length}</div>
                   )}
                   <div className="parts-grid">
                     {partsResults.items.slice(0, palLimit).map((c) => (
