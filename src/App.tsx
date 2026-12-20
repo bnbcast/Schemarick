@@ -21,6 +21,19 @@ const Studio: ComponentType = lazy(loadStudio as any);
 const Learn: ComponentType = lazy(loadLearn as any);
 const Tools: ComponentType = lazy(loadTools as any);
 
+function ViewSkeleton() {
+  return (
+    <div className="view view-skeleton" aria-busy="true" aria-label="Loading view">
+      <div className="skel skel-title" />
+      <div className="skel skel-line" />
+      <div className="skel skel-line short" />
+      <div className="skel skel-grid">
+        {Array.from({ length: 6 }, (_, i) => <div key={i} className="skel skel-tile" />)}
+      </div>
+    </div>
+  );
+}
+
 const L = window.SchemarickLogic as any;
 const D = (window as any).SCHEMARICK_DATA as any;
 
@@ -260,9 +273,9 @@ export default function App() {
   if (route.parts.length === 0) view = <Home onOpenSearch={openPalette} />;
   else if (route.parts[0] === 'explore') view = <Explore key={'exp' + (route.params.cat || '')} initialCat={route.params.cat || ''} />;
   else if (route.parts[0] === 'c' && route.parts[1]) view = <Article key={route.parts[1]} slug={route.parts[1]} onToast={toast} />;
-  else if (route.parts[0] === 'studio') view = <Suspense fallback={<div className="view" />}><Studio key={'studio:' + (route.params.preset || route.params.add || route.params.s || 'def').slice(0, 40) + ':' + (route.params.tutor || '')} presetId={route.params.preset || ''} addSlug={route.params.add || ''} shareState={route.params.s || ''} tutor={route.params.tutor === '1'} concept={route.params.concept || ''} onToast={toast} /></Suspense>;
-  else if (route.parts[0] === 'learn' || route.parts[0] === 'concepts' || route.parts[0] === 'quiz') view = <Suspense fallback={<div className="view" />}><Learn key={routeKey + ':' + (route.params.seed || '') + ':' + (route.params.concept || '')} parts={route.parts} params={route.params} /></Suspense>;
-  else if (route.parts[0] === 'tools') view = <Suspense fallback={<div className="view" />}><Tools onToast={toast} /></Suspense>;
+  else if (route.parts[0] === 'studio') view = <Suspense fallback={<ViewSkeleton />}><Studio key={'studio:' + (route.params.preset || route.params.add || route.params.s || 'def').slice(0, 40) + ':' + (route.params.tutor || '')} presetId={route.params.preset || ''} addSlug={route.params.add || ''} shareState={route.params.s || ''} tutor={route.params.tutor === '1'} concept={route.params.concept || ''} onToast={toast} /></Suspense>;
+  else if (route.parts[0] === 'learn' || route.parts[0] === 'concepts' || route.parts[0] === 'quiz') view = <Suspense fallback={<ViewSkeleton />}><Learn key={routeKey + ':' + (route.params.seed || '') + ':' + (route.params.concept || '')} parts={route.parts} params={route.params} /></Suspense>;
+  else if (route.parts[0] === 'tools') view = <Suspense fallback={<ViewSkeleton />}><Tools onToast={toast} /></Suspense>;
   else if (route.parts[0] === 'projects') view = <Projects />;
   else if (route.parts[0] === 'profile') view = <Profile onToast={toast} />;
   else view = <div className="view"><h2>Page not found</h2><p className="muted">“{routeKey}” doesn’t exist in the encyclopedia.</p><a className="btn" href={BASE_NOSLASH + '/explore'}>Browse the catalog</a></div>;

@@ -2875,6 +2875,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         return;
       }
       if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'g' || e.key === 'G') && rightTab === 'code') { e.preventDefault(); setGotoVal(String(caret.ln)); setGotoOpen(true); return; } // Ctrl+G: go to line (IDE)
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'p') { e.preventDefault(); setQpMode('actions'); setQpQ(''); setQpIdx(0); setQpOpen(true); return; } // Ctrl+Shift+P: action palette
       if (typing) return;
       if (e.key === '?') { e.preventDefault(); setShortcutsOpen((o) => !o); return; } // ? toggles the shortcut cheat-sheet
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
@@ -4500,13 +4501,40 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     '--purple': edTheme.keyword, '--green': edTheme.string, '--orange': edTheme.number,
     '--teal': edTheme.keyword, '--accent-bright': edTheme.string, '--yellow': edTheme.number
   } : undefined;
+  const STUDIO_ACTIONS = [
+    { id: 'run', label: runningUi ? 'Pause simulation' : 'Run simulation', hint: 'transport', run: () => { if (runningUi) { stopSim(); onToast('Paused'); } else { startSim(); onToast('Simulation running'); } } },
+    { id: 'sketch', label: 'Run sketch (compile)', hint: 'transport', run: () => compileAndRunSketch() },
+    { id: 'step', label: 'Step one tick', hint: 'transport', run: () => { tick(true); setBump((b) => b + 1); } },
+    { id: 'stop', label: 'Stop sketch', hint: 'transport', run: () => stopSketch() },
+    { id: 'reset', label: 'Reset to starter circuit', hint: 'circuit', run: () => { pushUndo(); const p = D.PRESETS.find((x) => x.id === S.current.presetId) || D.PRESETS[0]; stopSim(); loadPreset(p); tick(false); onToast('Reset to starter circuit (⌘Z undoes)'); } },
+    { id: 'undo', label: 'Undo', hint: 'history', run: () => undo() },
+    { id: 'redo', label: 'Redo', hint: 'history', run: () => redo() },
+    { id: 'parts', label: 'Toggle parts drawer', hint: 'layout', run: () => setPartsOpen((o) => !o) },
+    { id: 'workbench', label: 'Toggle workbench panel', hint: 'layout', run: () => setRightOpen((o) => !o) },
+    { id: 'terminal', label: 'Toggle terminal', hint: 'layout', run: () => setTermOpen((o) => !o) },
+    { id: 'zen', label: 'Toggle zen mode', hint: 'layout', run: () => toggleZen() },
+    { id: 'tab-code', label: 'Show Code editor', hint: 'panel', run: () => { setRightOpen(true); setRightTab('code'); } },
+    { id: 'tab-serial', label: 'Show Serial monitor', hint: 'panel', run: () => { setRightOpen(true); setRightTab('serial'); } },
+    { id: 'tab-plot', label: 'Show Scope', hint: 'panel', run: () => { setRightOpen(true); setRightTab('plot'); } },
+    { id: 'tab-inspect', label: 'Show Inspector', hint: 'panel', run: () => { setRightOpen(true); setRightTab('inspect'); } },
+    { id: 'examples', label: 'Browse examples', hint: 'library', run: () => setExamplesOpen(true) },
+    { id: 'projects', label: 'Open saved projects', hint: 'library', run: () => { setProjects(loadProjectsIndex()); setProjectsOpen(true); } },
+    { id: 'hardware', label: 'Hardware bridge', hint: 'connect', run: () => setHwOpen(true) },
+    { id: 'format', label: 'Format code', hint: 'editor', run: () => { const formatted = formatBraceCode(applyIndentWidth(code, indentWidth), indentWidth); if (formatted !== code) commitCode(formatted, 0, 0); onToast('Formatted.'); } },
+    { id: 'vim', label: 'Toggle Vim keys', hint: 'editor', run: () => toggleVim() },
+    { id: 'diff', label: 'Compare with last run', hint: 'editor', run: () => setDiffOpen(true) }
+  ];
   const qpItems = !qpOpen ? [] : qpMode === 'file'
     ? quickOpenFiles(Object.keys(projectFiles()), qpQ).map((name) => ({
         id: 'f:' + name, label: name,
         hint: name === (S.current.mainFile || 'main.ino') ? 'main' : 'project file',
         run: () => switchActiveFile(name)
       }))
-    : qpMode === 'refs'
+    : qpMode === 'actions'
+      ? STUDIO_ACTIONS
+          .filter((a) => !qpQ.trim() || (a.label + ' ' + a.hint).toLowerCase().includes(qpQ.trim().toLowerCase()))
+          .map((a) => ({ id: 'a:' + a.id, label: a.label, hint: a.hint, run: a.run }))
+      : qpMode === 'refs'
       ? qpRefs
           .filter((r) => !qpQ.trim() || (r.file + ':' + r.line).toLowerCase().includes(qpQ.trim().toLowerCase()))
           .map((r) => ({
@@ -4783,8 +4811,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       {qpOpen && (
         <div className="sk-quickpick mono">
           <input className="sk-find-input" type="text" autoFocus spellCheck={false}
-            placeholder={qpMode === 'file' ? 'Quick open file…' : 'Go to symbol…'}
-            aria-label={qpMode === 'file' ? 'Quick open file' : 'Go to symbol'} value={qpQ}
+            placeholder={qpMode === 'file' ? 'Quick open file…' : qpMode === 'actions' ? 'Run a Studio action…' : qpMode === 'refs' ? 'Jump to reference…' : 'Go to symbol…'}
+            aria-label={qpMode === 'file' ? 'Quick open file' : qpMode === 'actions' ? 'Studio actions' : qpMode === 'refs' ? 'Symbol references' : 'Go to symbol'} value={qpQ}
             onChange={(e) => { setQpQ(e.target.value); setQpIdx(0); }}
             onKeyDown={(e) => {
               if (e.key === 'Escape') { setQpOpen(false); if (taRef.current) taRef.current.focus(); }
