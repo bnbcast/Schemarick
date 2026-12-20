@@ -22,6 +22,10 @@ import { DebugStepController, CallStackTracker, formatGhostValueHint, ErrorPause
 import { opticalEncoderRpm, tmcMicrostepAngleDeg, VirtualMqttBroker, BleGattRegistry, formatCanFrame, OV2640_SAMPLE_SCENES, vibrationIntensity01, SpiFlashMemory, OscPacketMonitor, MidiNoteTracker } from './comms-buses.ts';
 import { Hub75FrameBuffer, mapTouchToDisplay, chooseEpaperRefreshMode, OledPageBuffer, parseGlslCompileErrors, extractGlslUniforms, POST_FX_PRESETS, downsamplePointCloud, GpuFrameStats, WebGlRecoveryState } from './display-shader-helpers.ts';
 import { scoreSketchStyle, EASING_FUNCTIONS, bitmapToProgmemC, rgbToRgb565, imageDataToRgb565Header, crc16Modbus, generateCrc16CSnippet, bitBreakdown, calcPwmStats, hexToColorConstants, pcmSamplesToCArray, analyzePidStepResponse, formatBezierSnippet, glyphToCArray } from './codegen-tools.ts';
+import { STACKUP_LAYERS, createViaSpec, computeDiffPairOffsets, generateHatchedPourLines, isPointInKeepout, detectDanglingTraceStubs, mazeRouteGridAStar, sortNetsByPriority, LayerVisibilityState, filterRatsnestByNetClass } from './pcb-autoroute.ts';
+import { createRectBoardOutline, buildRoundedRectOutline, buildCircularOutline, addBoardCutout, generateViaStitchingGrid, miterBend45, computeTeardropPolygon, generateSerpentineMeander, generateThermalReliefSpokes, autoPlaceRefdesLabel, countRatsnestAirwires } from './pcb-export-helpers.ts';
+import { findNearestSnapPin, stretchRubberBandWire, routeOrthogonalOr45, wireBridgeHopArcPath, checkFloatingDigitalInputs, CONNECTOR_CUTOUT_SPECS, UNO_R3_SHIELD_HEADERS, flipFootprintToBottom, computePadClearanceRing, walkAroundObstaclePath } from './pcb-footprint-extras.ts';
+import { generateBreakawayTabsSvg, generateStencilTextSvg, diffPcbRevisions, buildAssemblyGuideMarkdown, exportSchematicSymbolSvg, exportPcbFootprintSvg, buildBreadboardOverlaySvg, formatCliCheckSummary, buildPocketPinoutCardSvg, PidController } from './pcb-svg-library.ts';
 import { colorHsl, noiseSeed, noiseDetail, fbm1D, noise1D, noise2D, noise3D, generatePalette, Turtle2D, drawRadialSymmetry, Particle2D, applySpringForce, drawPrintGuides, drawOnionSkin, drawShutterFlash, findThresholdBlobs, polylinesToGcode, lerpColorHex, bezierPoint, curvePoint, drawBezier, randomGaussian, PVector, PShape, parseSvgPathToShape, PImage, createSketch2D } from './creative2d.ts';
 import { perspectiveMatrix, orthoMatrix, lookAtMatrix, buildPlaneMesh, buildBoxMesh, buildSphereMesh, buildCylinderMesh, buildConeMesh, buildTorusMesh, intersectRaySphere, exportMeshObj, exportMeshStl, computeMeshBounds, parseObjMesh, parseAsciiStlMesh, buildTerrainMesh, computeVertexNormals, extractWireframeEdges, MeshBuilder3D, Quat, toneMap, exportToShadertoy } from './creative3d.ts';
 import { OrbitCameraState, createLight, defaultThreePointLights, createMaterial, shininessToRoughness, createShaderUniforms, linearFogFactor, expandLSystem, buildVectorFieldArrows, buildInstanceMatrices } from './creative3d-extras.ts';
@@ -1710,6 +1714,170 @@ export function ShimLab() {
     {
       id: 'cg-glyph', label: 'Glyph → C array', hint: 'glyphToCArray',
       run: () => glyphToCArray('A', [[false, true, false], [true, false, true], [true, true, true], [true, false, true], [true, false, true]]).split('\n')[0] + ' ' + glyphToCArray('A', [[false, true, false], [true, false, true], [true, true, true], [true, false, true], [true, false, true]]).split('\n')[1]
+    },
+    {
+      id: 'pcb-stackup', label: 'Layer stackup', hint: 'STACKUP_LAYERS',
+      run: () => '2L: ' + STACKUP_LAYERS[2].join(',') + ' · 4L: ' + STACKUP_LAYERS[4].length + ' layers · 6L: ' + STACKUP_LAYERS[6].join(',')
+    },
+    {
+      id: 'pcb-viaspec', label: 'Via spec', hint: 'createViaSpec',
+      run: () => { const v = createViaSpec(10, 20, 'blind', { drillMm: 0.2 }); return v.type + ' ' + v.fromLayer + '→' + v.toLayer + ' · ' + v.drillMm + '/' + v.diameterMm + ' mm'; }
+    },
+    {
+      id: 'pcb-diffpair', label: 'Diff-pair offsets', hint: 'computeDiffPairOffsets',
+      run: () => { const p = computeDiffPairOffsets([{ x: 0, y: 0 }, { x: 10, y: 0 }], 0.2, 0.2); return 'pos ' + JSON.stringify(p.pos[1]) + ' · neg ' + JSON.stringify(p.neg[1]); }
+    },
+    {
+      id: 'pcb-hatched', label: 'Hatched pour', hint: 'generateHatchedPourLines',
+      run: () => '80×50 pour → ' + generateHatchedPourLines(0, 0, 80, 50, 2).length + ' hatch segments'
+    },
+    {
+      id: 'pcb-keepout', label: 'Keep-out test', hint: 'isPointInKeepout',
+      run: () => { const z = isPointInKeepout(5, 5, [{ id: 'K1', x: 0, y: 0, w: 10, h: 10, reason: 'antenna' }]); return z ? 'inside ' + z.id + ' (' + z.reason + ')' : 'clear'; }
+    },
+    {
+      id: 'pcb-dangling', label: 'Dangling stubs', hint: 'detectDanglingTraceStubs',
+      run: () => detectDanglingTraceStubs([{ x1: 0, y1: 0, x2: 5, y2: 0 }, { x1: 5, y1: 0, x2: 5, y2: 5 }], [{ x: 0, y: 0 }]).map((p) => p.x + ',' + p.y).join(' · ')
+    },
+    {
+      id: 'pcb-maze', label: 'A* maze route', hint: 'mazeRouteGridAStar',
+      run: () => { const path = mazeRouteGridAStar(6, 6, { x: 0, y: 0 }, { x: 5, y: 5 }, new Set(['2,2', '2,3', '3,2'])); return path ? path.length + ' steps: ' + path.slice(0, 4).map((p) => p.x + ',' + p.y).join(' → ') + '…' : 'blocked'; }
+    },
+    {
+      id: 'pcb-sortnets', label: 'Net priority sort', hint: 'sortNetsByPriority',
+      run: () => sortNetsByPriority([{ netClass: 'signal' as const }, { netClass: 'power' as const }, { netClass: 'clock' as const }, { netClass: 'diff' as const }]).map((n) => n.netClass).join(' > ')
+    },
+    {
+      id: 'pcb-layervis', label: 'Layer visibility', hint: 'LayerVisibilityState',
+      run: () => { const l = new LayerVisibilityState(); l.toggle('B.Cu'); const off = l.getOpacity('B.Cu'); l.solo('F.Cu'); return 'B.Cu toggled ' + off + ' · solo F.Cu → F ' + l.getOpacity('F.Cu') + ' B ' + l.getOpacity('B.Cu'); }
+    },
+    {
+      id: 'pcb-ratsnest', label: 'Ratsnest filter', hint: 'filterRatsnestByNetClass',
+      run: () => filterRatsnestByNetClass([{ netClass: 'power', id: 'w1' }, { netClass: 'signal', id: 'w2' }], new Set(['power'])).map((w) => w.id).join(',')
+    },
+    {
+      id: 'pcb-rectoutline', label: 'Rect outline', hint: 'createRectBoardOutline',
+      run: () => { const o = createRectBoardOutline(50, 30); return o.kind + ' ' + o.widthMm + '×' + o.heightMm + ' · ' + o.vertices.length + ' vertices'; }
+    },
+    {
+      id: 'pcb-rounded', label: 'Rounded outline', hint: 'buildRoundedRectOutline',
+      run: () => { const o = buildRoundedRectOutline(40, 25, 3, 4); return o.kind + ' · r' + o.cornerRadiusMm + ' · ' + o.vertices.length + ' vertices'; }
+    },
+    {
+      id: 'pcb-circle', label: 'Circular outline', hint: 'buildCircularOutline',
+      run: () => { const o = buildCircularOutline(30, 16); return o.kind + ' · ' + o.vertices.length + ' segments · ' + o.widthMm + ' mm'; }
+    },
+    {
+      id: 'pcb-cutout', label: 'Board cutout', hint: 'addBoardCutout',
+      run: () => { const o = addBoardCutout(createRectBoardOutline(20, 10), 5, 4, 6, 2); return o.cutouts.length + ' cutout: ' + o.cutouts[0].wMm + '×' + o.cutouts[0].hMm + ' mm'; }
+    },
+    {
+      id: 'pcb-viastitch', label: 'Via stitching', hint: 'generateViaStitchingGrid',
+      run: () => { const g = generateViaStitchingGrid(40, 30); return g.length + ' stitching vias · first ' + g[0].x + ',' + g[0].y; }
+    },
+    {
+      id: 'pcb-miter', label: '45° miter', hint: 'miterBend45',
+      run: () => miterBend45({ x: 0, y: 0 }, { x: 10, y: 5 }).map((p) => p.x + ',' + p.y).join(' → ')
+    },
+    {
+      id: 'pcb-teardrop', label: 'Teardrop', hint: 'computeTeardropPolygon',
+      run: () => { const pts = computeTeardropPolygon({ x: 0, y: 0 }, 1, 0, 0.3); return pts.length + ' points · first ' + JSON.stringify(pts[0]); }
+    },
+    {
+      id: 'pcb-serpentine', label: 'Serpentine', hint: 'generateSerpentineMeander',
+      run: () => { const m = generateSerpentineMeander(0, 0, 10, 1.5, 1.2); return m.length + ' points · second x ' + m[1].x + ' y ' + m[1].y; }
+    },
+    {
+      id: 'pcb-thermal', label: 'Thermal spokes', hint: 'generateThermalReliefSpokes',
+      run: () => { const s = generateThermalReliefSpokes({ x: 0, y: 0 }, 1, 2); return s.length + ' spokes · width ' + s[0].widthMm + ' mm'; }
+    },
+    {
+      id: 'pcb-refdes', label: 'Refdes placement', hint: 'autoPlaceRefdesLabel',
+      run: () => { const p = autoPlaceRefdesLabel({ x: 10, y: 20, w: 8, h: 4 }); return 'refdes at ' + p.x + ', ' + p.y; }
+    },
+    {
+      id: 'pcb-airwires', label: 'Ratsnest airwires', hint: 'countRatsnestAirwires',
+      run: () => { const a = countRatsnestAirwires([{ net: 'VCC' }, { net: 'VCC' }, { net: 'N1' }]); return a.total + ' total · VCC ' + a.byNet.VCC; }
+    },
+    {
+      id: 'fp-snappin', label: 'Snap to pin', hint: 'findNearestSnapPin',
+      run: () => { const p = findNearestSnapPin({ x: 10, y: 10 }, [{ id: 'A', x: 12, y: 10 }, { id: 'B', x: 40, y: 40 }]); return p ? p.id + ' within 16 px' : 'none'; }
+    },
+    {
+      id: 'fp-rubberband', label: 'Rubber-band wire', hint: 'stretchRubberBandWire',
+      run: () => stretchRubberBandWire([{ x: 0, y: 0 }, { x: 5, y: 5 }, { x: 10, y: 10 }], 'end', { x: 20, y: 0 }).map((p) => p.x + ',' + p.y).join(' → ')
+    },
+    {
+      id: 'fp-route', label: 'Ortho/45 routing', hint: 'routeOrthogonalOr45',
+      run: () => routeOrthogonalOr45({ x: 0, y: 0 }, { x: 10, y: 6 }, 'ortho').map((p) => p.x + ',' + p.y).join(' → ') + ' · 45°: ' + routeOrthogonalOr45({ x: 0, y: 0 }, { x: 10, y: 6 }, '45').map((p) => p.x + ',' + p.y).join(' → ')
+    },
+    {
+      id: 'fp-hoparc', label: 'Bridge hop', hint: 'wireBridgeHopArcPath',
+      run: () => wireBridgeHopArcPath(10, 5, 4)
+    },
+    {
+      id: 'fp-floating', label: 'Floating inputs', hint: 'checkFloatingDigitalInputs',
+      run: () => { const w = checkFloatingDigitalInputs([{ id: 'D2', mode: 'input', driven: false }, { id: 'D3', mode: 'input_pullup', driven: false }, { id: 'D4', mode: 'output', driven: true }]); return w.length + ' warning(s) · ' + (w[0] || 'none'); }
+    },
+    {
+      id: 'fp-cutouts', label: 'Connector cutouts', hint: 'CONNECTOR_CUTOUT_SPECS',
+      run: () => { const c = CONNECTOR_CUTOUT_SPECS['usb-c']; return Object.keys(CONNECTOR_CUTOUT_SPECS).length + ' connectors · USB-C ' + c.widthMm + '×' + c.heightMm + ' mm'; }
+    },
+    {
+      id: 'fp-unoshield', label: 'Uno shield headers', hint: 'UNO_R3_SHIELD_HEADERS',
+      run: () => 'pitch ' + UNO_R3_SHIELD_HEADERS.pitchMm + ' · D0–D7 x: ' + UNO_R3_SHIELD_HEADERS.digitalLowPinsX.join(',') + ' · gap ' + UNO_R3_SHIELD_HEADERS.nonStandardGapMm + ' mm'
+    },
+    {
+      id: 'fp-flip', label: 'Flip to bottom', hint: 'flipFootprintToBottom',
+      run: () => { const f = flipFootprintToBottom({ xMm: 5, side: 'top' as const }, 40); return 'x ' + f.xMm + ' · ' + f.side; }
+    },
+    {
+      id: 'fp-padring', label: 'Pad clearance ring', hint: 'computePadClearanceRing',
+      run: () => computePadClearanceRing(1.0) + ' mm ring radius for a 1 mm pad'
+    },
+    {
+      id: 'fp-walkaround', label: 'Walk around obstacle', hint: 'walkAroundObstaclePath',
+      run: () => walkAroundObstaclePath({ x: 0, y: 5 }, { x: 20, y: 5 }, { minX: 8, minY: 0, maxX: 12, maxY: 10 }).map((p) => p.x + ',' + p.y).join(' → ')
+    },
+    {
+      id: 's-breakaway', label: 'Breakaway tabs', hint: 'generateBreakawayTabsSvg',
+      run: () => { const s = generateBreakawayTabsSvg(10, 5, 5); return s.length + ' chars · ' + (s.match(/<circle/g) || []).length + ' holes'; }
+    },
+    {
+      id: 's-stenciltext', label: 'Stencil text', hint: 'generateStencilTextSvg',
+      run: () => generateStencilTextSvg('SR-42').slice(0, 80) + '…'
+    },
+    {
+      id: 's-diffrev', label: 'PCB revision diff', hint: 'diffPcbRevisions',
+      run: () => { const d = diffPcbRevisions({ parts: [{ ref: 'R1', x: 0, y: 0 }, { ref: 'R2', x: 1, y: 1 }], traces: 3, vias: 1 }, { parts: [{ ref: 'R1', x: 2, y: 0 }, { ref: 'R3', x: 3, y: 3 }], traces: 4, vias: 2 }); return 'added ' + d.added.join(',') + ' · removed ' + d.removed.join(',') + ' · moved ' + d.moved.join(',') + ' · Δtrace ' + d.traceDelta; }
+    },
+    {
+      id: 's-assembly', label: 'Assembly guide', hint: 'buildAssemblyGuideMarkdown',
+      run: () => buildAssemblyGuideMarkdown('Blink LED', [{ ref: 'R1', value: '220Ω', footprint: '0603' }, { ref: 'D1', value: 'Red LED' }]).split('\n').slice(0, 3).join(' / ')
+    },
+    {
+      id: 's-schsymbol', label: 'Schematic symbol SVG', hint: 'exportSchematicSymbolSvg',
+      run: () => exportSchematicSymbolSvg('NE555', ['GND', 'TRIG'], ['VCC', 'OUT', 'DIS']).length + ' chars'
+    },
+    {
+      id: 's-fpsvg', label: 'PCB footprint SVG', hint: 'exportPcbFootprintSvg',
+      run: () => exportPcbFootprintSvg('0603', [{ xMm: 0.8, yMm: 1, wMm: 0.8, hMm: 0.95 }, { xMm: 2.4, yMm: 1, wMm: 0.8, hMm: 0.95 }]).length + ' chars'
+    },
+    {
+      id: 's-bboverlay', label: 'Breadboard overlay', hint: 'buildBreadboardOverlaySvg',
+      run: () => buildBreadboardOverlaySvg([{ label: 'GND', xMm: 10, yMm: 10 }, { label: '5V', xMm: 20, yMm: 10 }]).length + ' chars'
+    },
+    {
+      id: 's-clisummary', label: 'CLI summary', hint: 'formatCliCheckSummary',
+      run: () => { const s = formatCliCheckSummary(1, 0, 3); return s.line + ' · exit ' + s.exitCode; }
+    },
+    {
+      id: 's-pinoutcard', label: 'Pocket pinout card', hint: 'buildPocketPinoutCardSvg',
+      run: () => buildPocketPinoutCardSvg('Arduino Uno', [{ num: 1, label: 'D1/TX' }, { num: 2, label: 'D0/RX' }]).length + ' chars'
+    },
+    {
+      id: 's-pid', label: 'PID controller', hint: 'PidController',
+      run: () => { const pid = new PidController(2, 0.5, 0.1); pid.step(10, 0, 0.1); const out = pid.step(10, 4, 0.1); pid.reset(); return 'step output ' + out.toFixed(2) + ' · after reset ' + pid.step(0, 0, 0.1).toFixed(2); }
     }
   ];
 
