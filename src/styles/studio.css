@@ -616,3 +616,6 @@ svg.cam-moving .comp-body{filter:none!important} /* SVG filters re-rasterize eve
 .menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px}
 .menu-grid button{min-width:0}
 .menu-grid button svg{flex:0 0 auto}
+
+[data-theme=''light''] .studio-ctx-menu{background:rgba(255,255,255,.96);border-color:rgba(0,0,0,.14)}
+[data-theme=''light''] .studio-probe,[data-theme=''light''] .studio-ctx-bar,[data-theme=''light''] .studio-cam-hud{background:rgba(255,255,255,.94);border-color:rgba(0,0,0,.14);color:var(--text-1);box-shadow:0 8px 22px rgba(0,0,0,.14)}
