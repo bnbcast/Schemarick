@@ -32,7 +32,7 @@ import { FormatOnSavePolicy, ZenModeState, exportExamplesBundleJson, OnboardingT
 import { scopeMathChannel, measurePwmSignal } from './studio/sim-analysis.ts';
 import { ARDUINO_WIRE_COLORS, IEC_60446_COLORS, DIN_47100_COLORS } from './studio/wire-presets.ts';
 import { evaluateWatches, inspectMemoryArray, evaluateBreakpointCondition, formatLogpoint, HitCountTracker, TimeTravelBuffer, detectCircularIncludes, findMissingVolatileInIsr, detectPinConflicts, BOARD_PROFILES } from './studio/debugger-core.ts';
-import { TelemetryHudState, visibilityThrottleMultiplier, SpatialGridIndex, TrigramSearchIndex } from './studio/perf-utils.ts';
+import { TelemetryHudState, visibilityThrottleMultiplier, SpatialGridIndex, TrigramSearchIndex, CrashSafeAutosave } from './studio/perf-utils.ts';
 import { buildZip, downloadBytes } from './studio/zip.ts';
 import SchemPcbView from './studio/SchemPcbView.tsx';
 import { findUnusedIncludes, buildPinOwnershipMatrix, exportPlatformIoFiles, exportArduinoIdeFiles, exportCMakeLists, suggestIncludeForToken } from './studio/library-tools.ts';
@@ -1105,6 +1105,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const undoRef = useRef([]);
   const redoRef = useRef([]);
   const autosaveRef = useRef({ last: 0, timer: null, dirty: false });
+  const autosaveBufRef = useRef(new CrashSafeAutosave()); // holds the pending payload until the localStorage write succeeds
   function snapshotCircuit() { return cloneSnapshot(serializeCircuit()); }
   function pushUndo(snap) {
     markDirty(); // structural-edit choke point: every pushUndo caller is an edit worth autosaving
@@ -1119,14 +1120,20 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const delay = force ? 250 : Math.max(250, 5000 - (now - a.last)); // 5s throttle (was 900ms re-armed by every paint)
     a.timer = setTimeout(() => {
       a.timer = null; // audit R8: without this the pending-guard above blocked all future autosaves
-      if (!a.dirty) { a.last = Date.now(); return; } // nothing edited since last write (running sim paints no longer serialize)
+      if (!a.dirty && !autosaveBufRef.current.hasRecovery()) { a.last = Date.now(); return; } // nothing edited since last write (running sim paints no longer serialize)
       a.last = Date.now();
       try {
-        const payload = JSON.stringify(serializeCircuit());
-        if (S.current._loadSig && payload === S.current._loadSig) { a.dirty = false; return; }
-        if (payload.length < 900000) { localStorage.setItem('schemarick:autosave', payload); S.current._loadSig = payload; }
-        a.dirty = false;
-      } catch (e) {} // dirty stays set on throw; next markDirty retries
+        if (a.dirty) { autosaveBufRef.current.save(JSON.stringify(serializeCircuit())); a.dirty = false; }
+        const recovery = autosaveBufRef.current.getRecovery();
+        const payload = recovery ? recovery.data : '';
+        if (!payload) return;
+        if (S.current._loadSig && payload === S.current._loadSig) { autosaveBufRef.current.clear(); return; }
+        if (payload.length < 900000) {
+          localStorage.setItem('schemarick:autosave', payload);
+          S.current._loadSig = payload;
+          autosaveBufRef.current.clear();
+        }
+      } catch (e) { /* keep the buffered snapshot; the next autosave retries the write */ }
     }, delay);
   }
   function markLoaded() {

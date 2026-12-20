@@ -9,6 +9,8 @@ import {
 import { RunningAverage, DebounceButtonShim, PinnedLibraryStore, resolveLibraryDependencies, parseLibraryManifest, checkLicenseCompliance, flagDeprecatedApis, compareLibraryFootprint, getStarterForLanguage } from './library-shims.ts';
 import { SandboxPermissionSet, calcTypeScriptCoveragePct } from './ide-platform-extras.ts';
 import { validateCircuitJson, buildEmbedIframeHtml, validateCustomSvg, convertLength, generateGenericIc, generatePinHeader, generateConnectorSpec, generateScrewTerminal, computeCourtyardRect, SUBCIRCUIT_SNIPPETS } from './part-generators.ts';
+import { DirtySubgraphTracker, adaptiveTimestepSec } from './perf-utils.ts';
+import { batteryLoadedVoltage, solarCellCurrentA, rcChargeVoltage, lcTankResonance, detectHBridgeShootThrough, quantizeAdcSample, sampleFunctionGenerator, solveBenchPowerSupply, SeededReplayRng } from './sim-instruments.ts';
 import { NeoPixelStrip, Max7219Matrix, escPwmToThrottle, differentialDriveMix, RfidCardEmulator, VirtualSdFs, soilMoistureToAdc, gasPpmToVoltage, solenoidStrokePosition, RPI_40PIN_GPIO_MAP } from './robotics-sensors.ts';
 import { LcdCgramBuffer, SEVEN_SEG_FONT, encodeSevenSegDigit, STEPPER_HALF_STEP_SEQ, dcMotorStep, encodeNecIrFrame, buildModbusRtuFrame, hx711WeightToAdc, pressureToAltitudeM, peltierSideTemps, ssrZeroCrossGate, optocouplerOutputMa, RtcClockState } from './sensor-models.ts';
 import { decodeI2cFrame, decodeSpiFrame, decodeUartBytes, QuadratureEncoder, formatNmeaGpgga, SchmittTrigger, AnalogMux16, ShiftRegisterChain, evaluateLipoBms, USB_PD_PROFILES, negotiateUsbPd } from './protocol-decoders.ts';
@@ -854,6 +856,50 @@ export function ShimLab() {
     {
       id: 'subcircuit', label: 'Sub-circuit snippets', hint: 'SUBCIRCUIT_SNIPPETS',
       run: () => SUBCIRCUIT_SNIPPETS.length + ' snippets · ' + SUBCIRCUIT_SNIPPETS.slice(0, 3).map((s) => s.name).join(' · ')
+    },
+    {
+      id: 'dirtygraph', label: 'Dirty subgraph', hint: 'DirtySubgraphTracker',
+      run: () => { const d = new DirtySubgraphTracker(); d.markDirty('netA'); d.markMany(['netB', 'netC']); const drained = d.drain(); return drained.length + ' dirty → ' + drained.join(',') + ' · after drain ' + d.hasDirty(); }
+    },
+    {
+      id: 'adaptivedt', label: 'Adaptive timestep', hint: 'adaptiveTimestepSec',
+      run: () => [1, 60, 1000].map((f) => f + ' Hz → ' + (adaptiveTimestepSec(f) * 1000).toFixed(3) + ' ms').join(' · ')
+    },
+    {
+      id: 'battloaded', label: 'Loaded battery', hint: 'batteryLoadedVoltage',
+      run: () => 'SOC 80% @ 500 mA → ' + batteryLoadedVoltage(0.8, 0.5) + ' V'
+    },
+    {
+      id: 'solar', label: 'Solar cell I–V', hint: 'solarCellCurrentA',
+      run: () => '1000 W/m² at 3V → ' + solarCellCurrentA(3, 1000) + ' A · at 5.9V → ' + solarCellCurrentA(5.9, 1000) + ' A'
+    },
+    {
+      id: 'rccharge', label: 'RC charge voltage', hint: 'rcChargeVoltage',
+      run: () => '0→5V, 1k+1µF, t=τ → ' + rcChargeVoltage(0, 5, 1000, 1e-6, 1e-3) + ' V'
+    },
+    {
+      id: 'lctank', label: 'LC tank resonance', hint: 'lcTankResonance',
+      run: () => { const r = lcTankResonance(1e-3, 1e-6, 1); return r.f0Hz.toFixed(0) + ' Hz · Q ' + r.qFactor; }
+    },
+    {
+      id: 'hbridge', label: 'H-bridge shoot-through', hint: 'detectHBridgeShootThrough',
+      run: () => { const a = detectHBridgeShootThrough({ leftHigh: true, leftLow: true, rightHigh: true, rightLow: false }); return a.fault ? 'FAULT on ' + a.legs.join(',') : 'ok'; }
+    },
+    {
+      id: 'adcquant', label: 'ADC quantization', hint: 'quantizeAdcSample',
+      run: () => { const r = quantizeAdcSample(2.503, 5, 10); return '2.503V → code ' + r.code + ' · ' + r.quantizedV + ' V · err ' + (r.errorV * 1000).toFixed(2) + ' mV'; }
+    },
+    {
+      id: 'fungen', label: 'Function generator', hint: 'sampleFunctionGenerator',
+      run: () => (['sine', 'square', 'tri', 'saw'] as const).map((w) => w + ' ' + sampleFunctionGenerator(w, 0.00125, 100).toFixed(2)).join(' · ')
+    },
+    {
+      id: 'benchpsu', label: 'Bench PSU CV/CC', hint: 'solveBenchPowerSupply',
+      run: () => { const cv = solveBenchPowerSupply(5, 1, 100); const cc = solveBenchPowerSupply(5, 1, 2); return '100Ω: ' + cv.mode + ' ' + cv.outVoltageV + 'V/' + cv.outCurrentA + 'A · 2Ω: ' + cc.mode + ' ' + cc.outVoltageV + 'V/' + cc.outCurrentA + 'A'; }
+    },
+    {
+      id: 'seededrng', label: 'Seeded replay RNG', hint: 'SeededReplayRng',
+      run: () => { const r = new SeededReplayRng(42); const first = [r.next(), r.next()].map((x) => x.toFixed(3)).join(', '); r.reset(); const replay = [r.next(), r.next()].map((x) => x.toFixed(3)).join(', '); return first + ' · replay ' + replay + ' · ' + (first === replay ? 'deterministic' : 'MISMATCH'); }
     }
   ];
 

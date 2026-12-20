@@ -8,6 +8,7 @@ import { download } from '../studio/helpers.ts';
 import { buildZip, downloadBytes } from '../studio/zip.ts';
 import { idbEstimateBytes } from '../studio/idb-store.ts';
 import { PRIVACY_GUARANTEE_META, RECOMMENDED_CSP_HEADER } from '../studio/ide-polish.ts';
+import { buildOpenGraphSvg } from '../studio/perf-utils.ts';
 import {
   AVATAR_COLORS,
   computeProfileBadges,
@@ -225,6 +226,15 @@ export default function ProfileView({ onToast }: ProfileViewProps) {
               <a className="btn btn-sm" href={BASE_NOSLASH + '/studio'} onPointerEnter={loadStudio}><Icon name="studio" size={12} /> Open Studio</a>
               <button type="button" className="btn btn-sm" onClick={handleBackupAllZip}><Icon name="download" size={12} /> Backup ZIP</button>
               <button type="button" className="btn btn-sm" onClick={handleExportProfileJson}>Export JSON</button>
+              <button type="button" className="btn btn-sm" title="Download a 1200×630 OpenGraph share card (SVG)" onClick={() => {
+                const svg = buildOpenGraphSvg(profile.name || 'Maker Profile', '@' + (profile.handle || 'maker') + ' · Schemarick profile', 'MAKER PROFILE');
+                const blob = new Blob([svg], { type: 'image/svg+xml' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = 'schemarick-share-card.svg';
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+              }}><Icon name="share" size={12} /> Share Card</button>
               <button type="button" className="btn btn-sm" onClick={() => restoreInputRef.current?.click()}><Icon name="upload" size={12} /> Restore</button>
               <input ref={restoreInputRef} type="file" accept=".json" hidden onChange={(e: any) => {
                 const f = e.target.files?.[0];
