@@ -34,7 +34,7 @@ export const PIN_COLORS: Record<string, string> = {
   signal: '#A7ADB8'
 };
 
-export const pinFillOf = (p: PinLike): string =>
+const pinFillOf = (p: PinLike): string =>
   /^GND/i.test(p.id) ? PIN_COLORS.gnd : (PIN_COLORS[p.type] || '#888');
 
 const ESC_MAP: Record<string, string> = {

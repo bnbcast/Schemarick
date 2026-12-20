@@ -29,6 +29,16 @@ import { generateBreakawayTabsSvg, generateStencilTextSvg, diffPcbRevisions, bui
 import { AnnotatedTour, explainBuiltinFunction, runCodingChallengeTests, compareSolutionMetrics, HintLadder, suggestNonBlockingMillis, formatPointerDiagram, buildHandoutMarkdown, DAILY_PROMPTS, getDailyPrompt, filterShowcaseByTag } from './learning-extras.ts';
 import { buildGoogleFontUrl, rgbToHexString, hexToRgbTuple, computeAnaglyphRgb, evalQuadraticBezierPatch, SKETCH_CONTROL_OVERLAY_KEYS, VIRTUAL_DPAD_LAYOUT, VirtualDataFolder, AnimationTimeline, buildBarcodeSvg, buildSketchPwaManifest } from './creative-extras.ts';
 import { TEXTURE_CONFIG, PingPongBufferState, sdfCircle2d, sdfBox2d, fftToEqualizerBars, imuAccelToPitchRoll, ultrasonicToCameraZoom, MSAA_SAMPLE_PRESETS, sliceScalarVolume, estimateMotionVector, canMuxCanvasAudio } from './creative-shader-extras.ts';
+import { applyWarningPolicy, assertEqual, assertNear, CycleCounter, LineCoverageTracker, RecursionGuard, safeArrayAt, safeIntDiv, WatchdogTimer } from './debugger-core.ts';
+import { SketchConsole, formatConsoleTable, FrameProfiler, getHeapSnapshot } from './sketch-utils.ts';
+import { computeImageHistogram, findFoldableRanges, rainbowBracketDepths, simulateColorBlind } from './ide-helpers.ts';
+import { extractColumnSelection, P5_LIFECYCLE_HOOKS } from './ide-platform-extras.ts';
+import { findColorCentroid, requestCanvasPointerLock, setCanvasCursor } from './serial-tools.ts';
+import { b64urlDecodeBytes, b64urlEncodeBytes } from './share.ts';
+import { worldToScreen } from './camera.ts';
+import { catIcon } from './constants.ts';
+import { idbGet, idbSet } from './idb-store.ts';
+import { summarizeLogicChannels } from './studio-wiring.ts';
 import { generateStripboardTracks, generatePerfboardPads, StripboardTrackCuts, getWireLayerOrder, buildRibbonCableOffsets, twistedPairPaths, ComponentLockRegistry, ComponentGroupRegistry, rotatePointArbitrary, LED_COLOR_HEX } from './breadboard-extras.ts';
 import { flipBreadboardX, detectMisalignedIcLegs, getConnectedRailHoles, filterBreadboardRatsnest, daisyChainPowerRails, busEntryTapSvg, splitMultiUnitIc, dimensionCalloutSvg, buildPropertiesTableRows, renderDnpCrossOverlaySvg } from './breadboard-visual-extras.ts';
 import { CommentThreadStore, gradeRubric, createProjectMetadata, hasRolePermission, UndoTree, ShortcutRemapper } from './collab-tools.ts';
@@ -2207,6 +2217,110 @@ export function ShimLab() {
     {
       id: 'vr-dotvelocity', label: 'Current dot speed', hint: 'currentDotVelocityPxPerSec',
       run: () => [100, -250].map((i) => i + 'mA → ' + currentDotVelocityPxPerSec(i) + ' px/s').join(' · ') + ' · electron ' + currentDotVelocityPxPerSec(100, true)
+    },
+    {
+      id: 'dg-warnpolicy', label: 'Warning policy', hint: 'applyWarningPolicy',
+      run: () => applyWarningPolicy([{ severity: 'warning', message: 'unused var' }, { severity: 'error', message: 'syntax' }], { wError: true }).map((d) => d.severity + ':' + d.message).join(' · ')
+    },
+    {
+      id: 'dg-asserts', label: 'Assertions', hint: 'assertEqual · assertNear',
+      run: () => { const a = assertEqual(2, 2); const b = assertNear(1.0004, 1, 0.001); const c = assertEqual(1, 2); return [a, b, c].map((r) => (r.pass ? 'pass' : 'fail: ' + r.message)).join(' · '); }
+    },
+    {
+      id: 'dg-cyclecounter', label: 'Cycle counter', hint: 'CycleCounter',
+      run: () => { const c = new CycleCounter(); c.tick(10); c.tick(5); const last = c.endLoop(); return 'current ' + c.current + ' · last loop ' + last; }
+    },
+    {
+      id: 'dg-coverage', label: 'Line coverage', hint: 'LineCoverageTracker',
+      run: () => { const t = new LineCoverageTracker(); [3, 3, 7].forEach((l) => t.mark(l)); return 'lines ' + t.executedLines().join(',') + ' · L3 hits ' + t.count(3); }
+    },
+    {
+      id: 'dg-recursion', label: 'Recursion guard', hint: 'RecursionGuard',
+      run: () => { const g = new RecursionGuard(4); try { for (let i = 0; i < 6; i++) g.enter('fib'); } catch (e) { return 'depth ' + g.currentDepth + ' → threw: ' + (e as Error).message.slice(0, 40); } return 'no guard trigger'; }
+    },
+    {
+      id: 'dg-safearray', label: 'Safe array', hint: 'safeArrayAt',
+      run: () => { const a = [10, 20, 30]; const ok = safeArrayAt(a, 1, 'a'); try { safeArrayAt(a, 9, 'a'); } catch (e) { return 'a[1] = ' + ok + ' · a[9] threw: ' + (e as Error).message; } return ''; }
+    },
+    {
+      id: 'dg-safeintdiv', label: 'Safe integer div', hint: 'safeIntDiv',
+      run: () => safeIntDiv(7, 2) + ' · ' + safeIntDiv(-7, 2) + ' · ' + (() => { try { safeIntDiv(1, 0); } catch (e) { return 'div0 → ' + (e as Error).message; } return ''; })()
+    },
+    {
+      id: 'dg-watchdog', label: 'Watchdog', hint: 'WatchdogTimer',
+      run: () => { const w = new WatchdogTimer(50); w.pet(100); return 'expired @120 ' + w.expired(120) + ' · @200 ' + w.expired(200); }
+    },
+    {
+      id: 'su-console', label: 'Sketch console', hint: 'SketchConsole',
+      run: () => { const c = new SketchConsole(3); c.print('he'); c.println('llo'); c.println('warn', 'warn'); c.println('e', 'error'); c.println('x'); const en = c.getEntries(); return en.length + ' entries · first “' + en[0].text + '” · last “' + en[en.length - 1].text + '”'; }
+    },
+    {
+      id: 'su-table', label: 'Console table', hint: 'formatConsoleTable',
+      run: () => formatConsoleTable([{ pin: 'D9', v: 5 }, { pin: 'A0', v: 2.5 }]).split('\n').slice(0, 3).join(' / ')
+    },
+    {
+      id: 'su-frameprofiler', label: 'Frame profiler', hint: 'FrameProfiler',
+      run: () => { const f = new FrameProfiler(); f.record(1.5, 2.5); f.record(2, 3); const s = f.summary(); return 'avg ' + s.avgTotalMs.toFixed(2) + ' ms · max ' + s.maxTotalMs + ' · ~' + s.estFps.toFixed(0) + ' fps'; }
+    },
+    {
+      id: 'su-heap', label: 'Heap snapshot', hint: 'getHeapSnapshot',
+      run: () => { const h = getHeapSnapshot(); return h ? h.usedMB + ' / ' + h.limitMB + ' MB used' : 'performance.memory not exposed'; }
+    },
+    {
+      id: 'ih-histogram', label: 'Image histogram', hint: 'computeImageHistogram',
+      run: () => { const h = computeImageHistogram(new Uint8ClampedArray([255, 0, 0, 255, 0, 255, 0, 255])); return 'red 255 → ' + h.r[255] + ' · green 255 → ' + h.g[255] + ' · luma 0 → ' + h.luma[0]; }
+    },
+    {
+      id: 'ih-foldranges', label: 'Fold ranges', hint: 'findFoldableRanges',
+      run: () => findFoldableRanges('void setup() {\n  int x = 1;\n}\nvoid loop() {\n}\n').map(([a, b]) => a + '-' + b).join(', ')
+    },
+    {
+      id: 'ih-rainbow', label: 'Rainbow brackets', hint: 'rainbowBracketDepths',
+      run: () => rainbowBracketDepths('if ((a)) { b; }').map((bk) => bk.char + bk.colorIdx).join(' ')
+    },
+    {
+      id: 'ih-colorblind', label: 'Color-blind sim', hint: 'simulateColorBlind',
+      run: () => 'red → deuteranopia ' + simulateColorBlind(255, 0, 0, 'deuteranopia').join(',') + ' · protanopia ' + simulateColorBlind(255, 0, 0, 'protanopia').join(',')
+    },
+    {
+      id: 'ip-columnsel', label: 'Column selection', hint: 'extractColumnSelection',
+      run: () => extractColumnSelection('abcd\nefgh\nijkl', 1, 3, 1, 3).join(' | ')
+    },
+    {
+      id: 'ip-p5hooks', label: 'p5 lifecycle hooks', hint: 'P5_LIFECYCLE_HOOKS',
+      run: () => P5_LIFECYCLE_HOOKS.join(', ')
+    },
+    {
+      id: 'st-colorcentroid', label: 'Color centroid', hint: 'findColorCentroid',
+      run: () => { const data = new Uint8ClampedArray([255, 0, 0, 255, 0, 0, 0, 255, 255, 0, 0, 255, 0, 0, 0, 255]); const c = findColorCentroid(data, 2, 2, [255, 0, 0], 60); return c ? 'centroid ' + c.x + ',' + c.y + ' (' + c.count + ' px)' : 'none'; }
+    },
+    {
+      id: 'st-pointerlock', label: 'Pointer lock', hint: 'requestCanvasPointerLock',
+      run: () => { const cv = document.createElement('canvas'); try { requestCanvasPointerLock(cv); return 'requested (needs a user gesture and an attached canvas)'; } catch { return 'blocked without user gesture'; } }
+    },
+    {
+      id: 'st-cursor', label: 'Canvas cursor', hint: 'setCanvasCursor',
+      run: () => { const cv = document.createElement('canvas'); setCanvasCursor(cv, 'CROSS'); const a = cv.style.cursor; setCanvasCursor(cv, 'NONE'); return a + ' → ' + cv.style.cursor; }
+    },
+    {
+      id: 'sh-b64', label: 'Base64url bytes', hint: 'b64urlEncodeBytes · b64urlDecodeBytes',
+      run: () => { const bytes = new Uint8Array([72, 105, 255]); const enc = b64urlEncodeBytes(bytes); const dec = b64urlDecodeBytes(enc); return enc + ' → ' + Array.from(dec).join(','); }
+    },
+    {
+      id: 'cam-worldscreen', label: 'World → screen', hint: 'worldToScreen',
+      run: () => worldToScreen(100, 50, { x: 10, y: 5, k: 2 }).join(',')
+    },
+    {
+      id: 'const-caticon', label: 'Category icon', hint: 'catIcon',
+      run: () => catIcon('Sensors').join(' ') + ' · unknown ' + catIcon('???').join(' ')
+    },
+    {
+      id: 'idb-get', label: 'IndexedDB get', hint: 'idbGet',
+      run: async () => { await idbSet('schemarick:lab-demo', { n: 7 }); const v = await idbGet<{ n: number }>('schemarick:lab-demo'); return 'read back ' + JSON.stringify(v); }
+    },
+    {
+      id: 'sw-logicsummary', label: 'Logic summary', hint: 'summarizeLogicChannels',
+      run: () => { const s = summarizeLogicChannels([[0, 1, 1, 0, 1], [1, 0, 1, 0, 0]]); return 'hint ' + s.protocolHint + ' · ' + JSON.stringify(s).slice(0, 70); }
     }
   ];
 

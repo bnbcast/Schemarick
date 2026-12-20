@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import PinoutPoster from '../PinoutPoster.tsx';
 import { Icon, catMeta } from '../icons.tsx';
-import { CATALOG, bySlug, norm, subcatOf } from '../catalog.ts';
+import { CATALOG, bySlug, norm, subcatOf, buildDatasheetLinks } from '../catalog.ts';
 import type { IndexedComponent } from '../catalog.ts';
 import { PIN_COLORS } from '../shared.ts';
 import { BASE_NOSLASH, reducedMotion } from './routing.ts';
@@ -461,6 +461,22 @@ export default function Article({ slug, onToast }: { slug: string; onToast?: (ms
             <h2>Datasheet &amp; Documentation</h2>
           </div>
           <DatasheetCard ds={ds} status={dsStatus} name={c.name} specs={specs} voltage={voltageTxt} pinCount={pins.length} buses={busList.length ? busList.join(' · ') : ''} />
+          {(() => {
+            const fam = c.familySlug ? bySlug.get(c.familySlug) : null;
+            const links = buildDatasheetLinks(c, fam);
+            if (!links.length) return null;
+            return (
+              <div className="mac-group prod-refs" style={{ marginTop: 8 }}>
+                <ol>
+                  {links.map((l, i) => (
+                    <li key={i}>
+                      <a href={l.url} target="_blank" rel="noopener noreferrer">{l.label} <span className="muted">· {l.host} · {l.kind}</span> <Icon name="external" size={12} /></a>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            );
+          })()}
           <div className="mac-group prod-refs">
             <ol>
               <li>Manufacturer reference: <a href={(c.datasheet || {}).url || '#'} target="_blank" rel="noopener noreferrer">{(c.datasheet || {}).label || 'Datasheet search'} <Icon name="external" size={12} /></a></li>

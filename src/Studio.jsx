@@ -8,7 +8,7 @@ import { hardwareNativeSize, pcbFillOf } from './hardware-art.js';
 import { Icon } from './icons.tsx';
 import { CATALOG, bySlug, norm, cmpCoreFirst, cmpNameAsc } from './catalog.ts';
 import { PIN_COLORS, esc, fmtCtlValue } from './shared.ts';
-import { CAT_ICON, CAT_SHORT, ROLE_RAIL, QUICK_SLUGS, CTX_QUICK_SLUGS, WIRE_SWATCHES, defaultPresetWireColor, SKETCH_TEMPLATES, CODE_BY_MODE } from './studio/constants.ts';
+import { CAT_ICON, CAT_SHORT, ROLE_RAIL, QUICK_SLUGS, CTX_QUICK_SLUGS, WIRE_SWATCHES, defaultPresetWireColor, SKETCH_TEMPLATES, CODE_BY_MODE, PRESET_SIGNAL_PALETTE } from './studio/constants.ts';
 import { parseEngValue, download, csvCell, codeHTML, quantizeStateKey, labelFontSize, paramsKey, mixNum, hashStr, studioLayers, sweepAxis, sweepRow } from './studio/helpers.ts';
 import { isBreadboardSlug, SVG_DEFS, _compNodeCache, getStudioHardware, getPartThumb } from './studio/svg-art.ts';
 import { ProjectsModal, NewFileModal, LibraryViewModal, ExamplesModal, DiffModal } from './studio/StudioModals.tsx';
@@ -23,7 +23,7 @@ import { explainIssue, computeLintFix } from './studio/lint-helper.ts';
 import { moveLine, toggleLineComment, findMatchingBracket, quickOpenFiles, extractSymbolOutline, findMissingReturns, findUnreachableCode, findIsrWarnings, findTypeMismatches, findUninitializedLocals, formatBraceCode, autoClosePair, getBreadcrumbPath, estimateSketchMemory, explainCompilerError, CODE_SNIPPETS, getSignatureHint, EDITOR_THEMES, duplicateLine, SnippetLibrary, projectSearchReplace, groupDiagnosticsByFile, exportStandaloneHtml, applyIndentWidth, API_HOVER_DOCS, computeScopeDepths, findAllReferences, renameSymbolInFiles, findDefinition } from './studio/ide-helpers.ts';
 import { findStickyEnclosingHeader, tokenizeSyntaxLine, buildMinimapMarkers, extractFunctionSignatures, benchmarkTickFn } from './studio/ide-platform-extras.ts';
 import { buildDiagnosticBundle } from './studio/diagnostics.ts';
-import { VIEW_W, VIEW_H, K_MIN, K_MAX, WORLD_MIN_X, WORLD_MAX_X, WORLD_MIN_Y, WORLD_MAX_Y, clampCamera } from './studio/camera.ts';
+import { VIEW_W, VIEW_H, K_MIN, K_MAX, WORLD_MIN_X, WORLD_MAX_X, WORLD_MIN_Y, WORLD_MAX_Y, clampCamera, screenToWorld } from './studio/camera.ts';
 import { cloneSnapshot, pushHistory, popUndo as popUndoSnap, popRedo as popRedoSnap } from './studio/history.ts';
 import { computeScopeWindow, computeCursorReadout, formatScopeCsv, parseZipStoredEntries, formatGitProjectText } from './studio/studio-wiring.ts';
 import { attachScopeCapture } from './studio/profile-store.ts';
@@ -2325,7 +2325,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       ctx.fillText(lbl, 3, y + 4);
     });
     const chOn = scopeChannelsOnRef.current || { A0: true, A1: true, D9: true, D13: true };
-    const chColors = { A0: '#30D158', A1: '#64D2FF', D9: '#FF9F0A', D13: '#BF5AF2' };
+    const chColors = { A0: PRESET_SIGNAL_PALETTE[0], A1: PRESET_SIGNAL_PALETTE[4], D9: PRESET_SIGNAL_PALETTE[5], D13: PRESET_SIGNAL_PALETTE[3] };
     const chPlot = S.current.chPlot || {};
     const trigV = scopeTriggerVRef.current;
     // Trigger reference line if configured
@@ -2559,7 +2559,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const s = Math.min(r.width / VIEW_W, r.height / VIEW_H) || 1;
     const vx = (cx - r.left - (r.width - VIEW_W * s) / 2) / s;
     const vy = (cy - r.top - (r.height - VIEW_H * s) / 2) / s;
-    return [cam.x + vx / cam.k, cam.y + vy / cam.k];
+    return screenToWorld(vx, vy, cam);
   }
   function pointToWorld(cx, cy, el) {
     if (el && el !== svgRef.current) {
