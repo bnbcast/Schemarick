@@ -48,6 +48,9 @@ interface StudioToolbarProps {
   onCopyShareLink: () => void;
   onCopyShareCode: () => void;
   onCopyEmbed: () => void;
+  onSaveLayout: () => void;
+  onRestoreLayout: () => void;
+  layoutSaved: boolean;
   onOpenProjects: () => void;
   onExportBom: () => void;
   onExportPlatformIo: () => void;
@@ -70,7 +73,7 @@ export function StudioToolbar({
   onStep, simSpeed, onCycleSpeed, clockRef, clockShortRef, onResetTimer,
   toolMode, switchTool, canUndo, canRedo, onUndo, onRedo,
   fileMenuOpen, setFileMenuOpen, onNewBlank, onExportJson, onImportJson, onExportSvg,
-  onCopyShareLink, onCopyShareCode, onCopyEmbed, onOpenProjects, onExportBom, onExportPlatformIo, onExportArduinoIde, onExportCMake, onExportStandaloneHtml, onClearWires,
+  onCopyShareLink, onCopyShareCode, onCopyEmbed, onSaveLayout, onRestoreLayout, layoutSaved, onOpenProjects, onExportBom, onExportPlatformIo, onExportArduinoIde, onExportCMake, onExportStandaloneHtml, onClearWires,
   rightOpen, onToggleRight, zenActive, onToggleZen, projectorMode, onToggleProjector
 }: StudioToolbarProps) {
   const menuWrapRef = useRef<HTMLDivElement>(null);
@@ -207,6 +210,10 @@ export function StudioToolbar({
                   <Icon name="sun" size={13} /> Projector Mode: {projectorMode ? 'On' : 'Off'}
                 </button>
               )}
+              <div className="menu-div" />
+              <div className="menu-lbl">Workspace</div>
+              <button type="button" role="menuitem" onClick={onSaveLayout}><Icon name="layers" size={13} /> Save Layout</button>
+              <button type="button" role="menuitem" onClick={onRestoreLayout} disabled={!layoutSaved}><Icon name="layers" size={13} /> Restore Layout</button>
               <div className="menu-div" />
               <button type="button" role="menuitem" className="danger" onClick={onClearWires}><Icon name="trash" size={13} /> Clear All Wires</button>
               <div className="menu-foot">Autosaves locally in your browser</div>

@@ -43,6 +43,7 @@ interface ProjectsModalProps {
   onExportAllZip?: () => void;
   onImportZipFile?: (file: File) => void;
   onExportGitText?: () => void;
+  onExportReadme?: (pr: SavedProjectSummary) => void;
 }
 
 export function ProjectsModal({
@@ -51,7 +52,7 @@ export function ProjectsModal({
   shareCodeText, setShareCodeText,
   saveNamedProject, renameProject, openProject, duplicateProject,
   exportProject, copyProjectCode, deleteProject,
-  copyShareCodeCurrent, importShareCode, onExportAllZip, onImportZipFile, onExportGitText
+  copyShareCodeCurrent, importShareCode, onExportAllZip, onImportZipFile, onExportGitText, onExportReadme
 }: ProjectsModalProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   useDialogA11y(cardRef, onClose);
@@ -99,6 +100,7 @@ export function ProjectsModal({
                       <button type="button" className="btn btn-sm" onClick={() => { setProjRename(pr.id); setProjRenameText(pr.name); }}>Rename</button>
                       <button type="button" className="btn btn-sm" onClick={() => duplicateProject(pr)}>Duplicate</button>
                       <button type="button" className="btn btn-sm" onClick={() => exportProject(pr)}>JSON</button>
+                      {onExportReadme && <button type="button" className="btn btn-sm" onClick={() => onExportReadme(pr)}>README</button>}
                       <button type="button" className="btn btn-sm" onClick={() => copyProjectCode(pr)}>Code</button>
                       <button type="button" className={'btn btn-sm' + (projArmDelete === pr.id ? ' btn-danger' : '')} onClick={() => deleteProject(pr)}>{projArmDelete === pr.id ? 'Confirm?' : 'Delete'}</button>
                     </span>

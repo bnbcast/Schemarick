@@ -32,9 +32,9 @@ import { recentSketches, completedExamples, exportExampleBundle, STARTER_EXAMPLE
 import { DEFAULT_EDITOR_TYPOGRAPHY, findAllOccurrences, findNextOccurrence, suggestQuickFixes, PinnedTabsManager, reorderFiles, computeLineDiffGutter, renderVisibleWhitespace, applyMultiCursorInsert, ProjectFileManager, snapshotPinStates } from './studio/ide-extras.ts';
 import { FormatOnSavePolicy, ZenModeState, exportExamplesBundleJson, OnboardingTourState, buildDiagnosticSquiggles, VimKeymapState } from './studio/ide-polish.ts';
 import { scopeMathChannel, measurePwmSignal } from './studio/sim-analysis.ts';
-import { describeNetlistForScreenReader } from './studio/collab-tools.ts';
+import { describeNetlistForScreenReader, WorkspaceLayoutStore, ProjectReadmeStore } from './studio/collab-tools.ts';
 import { COLORBLIND_WIRE_PALETTE } from './studio/collab-extras.ts';
-import { PresentationModeState, buildEmbedMarkdownSnippet } from './studio/collab-sync-extras.ts';
+import { PresentationModeState, buildEmbedMarkdownSnippet, LaserPointerTrail } from './studio/collab-sync-extras.ts';
 import { ARDUINO_WIRE_COLORS, IEC_60446_COLORS, DIN_47100_COLORS } from './studio/wire-presets.ts';
 import { evaluateWatches, inspectMemoryArray, evaluateBreakpointCondition, formatLogpoint, HitCountTracker, TimeTravelBuffer, detectCircularIncludes, findMissingVolatileInIsr, detectPinConflicts, BOARD_PROFILES } from './studio/debugger-core.ts';
 import { TelemetryHudState, visibilityThrottleMultiplier, SpatialGridIndex, TrigramSearchIndex, CrashSafeAutosave } from './studio/perf-utils.ts';
@@ -136,6 +136,10 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [docsDrawerOpen, setDocsDrawerOpen] = useState(false);
   const [projectorMode, setProjectorMode] = useState(false);
   const presentationRef = useRef(new PresentationModeState());
+  const laserRef = useRef(new LaserPointerTrail(24));
+  const [laserPts, setLaserPts] = useState([]);
+  const layoutStoreRef = useRef(new WorkspaceLayoutStore());
+  const [layoutSaved, setLayoutSaved] = useState(false);
   const scopeYScaleRef = useRef('5');
   const scopeWindowRef = useRef(140);
   const scopeTriggerVRef = useRef(null);
@@ -1231,6 +1235,26 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   function endTour() { setTourOpen(false); try { localStorage.setItem('schemarick:tour-done', '1'); } catch (e) {} }
   function skipTour() { tourRef.current.skip(); endTour(); }
   function nextTour() { tourRef.current.next(); if (tourRef.current.dismissed) endTour(); else setTourStep(tourRef.current.stepIndex); }
+  function saveWorkspaceLayout() {
+    layoutStoreRef.current.save({
+      name: 'default',
+      showCode: rightOpen && rightTab === 'code',
+      showInspector: rightOpen && rightTab === 'inspect',
+      showTerminal: termOpen,
+      splitRatio: rightWidth
+    });
+    setLayoutSaved(true);
+    onToast('Workspace layout saved.');
+  }
+  function restoreWorkspaceLayout() {
+    const l = layoutStoreRef.current.load('default');
+    if (!l) { onToast('No saved layout yet.'); return; }
+    setRightWidth(l.splitRatio);
+    if (l.showCode || l.showInspector) { setRightOpen(true); setRightTab(l.showCode ? 'code' : 'inspect'); }
+    else setRightOpen(false);
+    setTermOpen(l.showTerminal);
+    onToast('Workspace layout restored.');
+  }
   function toggleZen() {    const active = zenStateRef.current.toggle();
     setZenActive(active);
     const vis = zenStateRef.current.getVisiblePanels();
@@ -4427,6 +4451,14 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         download('schemarick-project.txt', txt, 'text/plain');
         onToast('Downloaded diff-friendly Git text project (.txt).');
       }}
+      onExportReadme={(pr) => {
+        const store = new ProjectReadmeStore();
+        store.set('# ' + pr.name + '\n');
+        store.append('Saved ' + new Date(pr.ts).toLocaleDateString() + ' · ' + pr.count + ' parts');
+        store.append('Open in Schemarick Circuit Studio to edit and re-export.');
+        download(pr.name.replace(/[^A-Za-z0-9-_]+/g, '-') + '-README.md', store.markdown, 'text/markdown');
+        onToast('README exported for “' + pr.name + '”.');
+      }}
     />
   ) : null;
 
@@ -5432,6 +5464,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           const md = buildEmbedMarkdownSnippet(S.current.codeTitle || 'Schemarick Circuit', location.origin + BASE_NOSLASH + '/studio');
           if (navigator.clipboard) navigator.clipboard.writeText(md).then(() => onToast('Embed Markdown copied.'), () => onToast('Copy failed.'));
         }}
+        onSaveLayout={() => { setFileMenuOpen(false); saveWorkspaceLayout(); }}
+        onRestoreLayout={() => { setFileMenuOpen(false); restoreWorkspaceLayout(); }}
+        layoutSaved={layoutSaved}
         onOpenProjects={() => { setFileMenuOpen(false); setProjects(loadProjectsIndex()); setProjectsOpen(true); }}
         onExportBom={() => {
           setFileMenuOpen(false);
@@ -5582,6 +5617,17 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         {/* ---------- Interactive Canvas Stage ---------- */}
         <section className="studio-stage" aria-label="Circuit Canvas">
           <div className="canvas-wrap" ref={canvasWrapRef}
+            onPointerMove={(e) => {
+              if (!projectorMode) return;
+              const rect = e.currentTarget.getBoundingClientRect();
+              const pts = laserRef.current.getPoints();
+              const last = pts[pts.length - 1];
+              const x = e.clientX - rect.left, y = e.clientY - rect.top;
+              if (last && Math.hypot(last.x - x, last.y - y) < 6) return;
+              laserRef.current.add(x, y);
+              setLaserPts(laserRef.current.getPoints().slice());
+            }}
+            onPointerLeave={() => { if (projectorMode) { laserRef.current.clear(); setLaserPts([]); } }}
             onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; }}
             onDrop={(e) => {
               e.preventDefault();
@@ -5601,6 +5647,15 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
 
             {/* Live Hover Voltage Probe HUD */}
             <div className="studio-probe" ref={probeRef} aria-hidden="true" />
+
+            {/* Presenter laser trail (projector mode) */}
+            {projectorMode && laserPts.length > 1 && (
+              <svg className="laser-trail" aria-hidden="true">
+                {laserPts.map((p, i) => (
+                  <circle key={p.ts + ':' + i} cx={p.x} cy={p.y} r={3 + (i / laserPts.length) * 6} fill="#ff453a" opacity={((i + 1) / laserPts.length) * 0.75} />
+                ))}
+              </svg>
+            )}
 
             {/* Floating Top-Center Context Action Bar */}
             {st.pendingPin ? (() => {
