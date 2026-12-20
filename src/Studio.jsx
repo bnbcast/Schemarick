@@ -32,7 +32,7 @@ import { FormatOnSavePolicy, ZenModeState, exportExamplesBundleJson, OnboardingT
 import { scopeMathChannel, measurePwmSignal } from './studio/sim-analysis.ts';
 import { ARDUINO_WIRE_COLORS, IEC_60446_COLORS, DIN_47100_COLORS } from './studio/wire-presets.ts';
 import { evaluateWatches, inspectMemoryArray, evaluateBreakpointCondition, formatLogpoint, HitCountTracker, TimeTravelBuffer, detectCircularIncludes, findMissingVolatileInIsr, detectPinConflicts, BOARD_PROFILES } from './studio/debugger-core.ts';
-import { TelemetryHudState, visibilityThrottleMultiplier } from './studio/perf-utils.ts';
+import { TelemetryHudState, visibilityThrottleMultiplier, SpatialGridIndex, TrigramSearchIndex } from './studio/perf-utils.ts';
 import { buildZip, downloadBytes } from './studio/zip.ts';
 import SchemPcbView from './studio/SchemPcbView.tsx';
 import { findUnusedIncludes, buildPinOwnershipMatrix, exportPlatformIoFiles, exportArduinoIdeFiles, exportCMakeLists, suggestIncludeForToken } from './studio/library-tools.ts';
@@ -41,6 +41,7 @@ const BASE_NOSLASH = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 const L = window.SchemarickLogic;
 const D = window.SCHEMARICK_DATA;
 const SK = window.SchemarickSketch;
+let _studioTrigramCache = null; // survives Studio remounts; the catalog haystacks are cached on the entries
 const SIM = window.SchemarickStudioSim;
 const LEARN = window.SCHEMARICK_LEARN || null;
 
@@ -553,6 +554,19 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [palFilter, setPalFilter] = useState('');
   const [palCat, setPalCat] = useState('');
   const [palLimit, setPalLimit] = useState(96); // library tiles render in batches (hundreds of inline SVGs at once = tab-switch jank)
+  const trigramIndexRef = useRef(null);
+  useEffect(() => { // build the trigram index once, off the critical path
+    if (_studioTrigramCache) { trigramIndexRef.current = _studioTrigramCache; return; }
+    const build = () => {
+      if (_studioTrigramCache) { trigramIndexRef.current = _studioTrigramCache; return; }
+      const idx = new TrigramSearchIndex();
+      for (const c of CATALOG) idx.add(c.slug, c._hay || (c._hay = norm(c.name + ' ' + c.slug + ' ' + (c.aliases || []).join(' '))));
+      _studioTrigramCache = idx;
+      trigramIndexRef.current = idx;
+    };
+    if (typeof requestIdleCallback === 'function') { const id = requestIdleCallback(build, { timeout: 5000 }); return () => cancelIdleCallback(id); }
+    const t = setTimeout(build, 2000); return () => clearTimeout(t);
+  }, []);
   useEffect(() => { setPalLimit(96); }, [palFilter, palCat]);
   const deferredPalQ = useDeferredValue(palFilter);
   const [wireFrom, setWireFrom] = useState('');
@@ -3460,7 +3474,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         return;
       }
       const wp0 = svgPoint(e);
-      selRectRef.current = { pointerId: e.pointerId, x0: wp0[0], y0: wp0[1], sx: e.clientX, sy: e.clientY, additive: !!e.shiftKey, base: [...(st.selIds || [])], moved: false };
+      const sgi = new SpatialGridIndex(128); // marquee hit-testing index, built once per drag
+      st.instances.forEach((i) => { const d = effDims(i); sgi.insert({ id: i.id, minX: i.x, minY: i.y, maxX: i.x + d.w, maxY: i.y + d.h }); });
+      selRectRef.current = { pointerId: e.pointerId, x0: wp0[0], y0: wp0[1], sx: e.clientX, sy: e.clientY, additive: !!e.shiftKey, base: [...(st.selIds || [])], moved: false, index: sgi };
       showSelRect({ x0: wp0[0], y0: wp0[1], x1: wp0[0], y1: wp0[1] });
       return;
     }
@@ -3700,7 +3716,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       if (sr2.moved) {
         const cur = st.mouseXY || [sr2.x0, sr2.y0];
         const rx0 = Math.min(sr2.x0, cur[0]), ry0 = Math.min(sr2.y0, cur[1]), rx1 = Math.max(sr2.x0, cur[0]), ry1 = Math.max(sr2.y0, cur[1]);
-        const inRect = st.instances.filter((i) => { const d = effDims(i); return i.x < rx1 && i.x + d.w > rx0 && i.y < ry1 && i.y + d.h > ry0; }).map((i) => i.id);
+        const inRect = sr2.index
+          ? sr2.index.query(rx0, ry0, rx1, ry1).map((b) => b.id)
+          : st.instances.filter((i) => { const d = effDims(i); return i.x < rx1 && i.x + d.w > rx0 && i.y < ry1 && i.y + d.h > ry0; }).map((i) => i.id);
         setSelection(sr2.additive ? [...new Set([...sr2.base, ...inRect])] : inRect);
       } else if (!sr2.additive) clearSelection();
       return;
@@ -3780,8 +3798,14 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const toks = q.split(/\s+/);
     const coreHits = [], varHits = [];
     let matchTotal = 0;
-    for (let i = 0; i < CATALOG.length; i++) {
-      const c = CATALOG[i];
+    const idx = trigramIndexRef.current;
+    // Single-token queries of 3+ chars go through the trigram index; exact substring filtering below
+    // keeps the results identical (an exact match shares every trigram, so it is always a candidate).
+    const pool = (idx && toks.length === 1 && toks[0].length >= 3)
+      ? idx.search(toks[0], CATALOG.length).map((slug) => bySlug.get(slug)).filter(Boolean)
+      : CATALOG;
+    for (let i = 0; i < pool.length; i++) {
+      const c = pool[i];
       if (palCat && c.cat !== palCat) continue;
       // PERF (audit R5): reuse the shared precomputed haystack (App/catalog build c._hay on these same
       // objects); build once and cache on the entry instead of NFD-normalizing 12k entries per keystroke.
