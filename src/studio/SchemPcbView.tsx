@@ -549,7 +549,7 @@ export default function SchemPcbView({
       style={{ position: 'absolute', inset: 0, zIndex: 25, background: 'var(--bg-canvas)', display: 'flex', flexDirection: 'column' }}>
       <div ref={barRef} style={{
         display: 'flex', alignItems: 'center', flexWrap: 'nowrap', gap: 4, padding: '6px 8px', minHeight: 42,
-        borderBottom: '1px solid rgba(255,255,255,.08)', background: 'rgba(13,17,24,.96)',
+        borderBottom: '1px solid var(--stroke)', background: 'var(--bg-window)',
         fontSize: 11.5, position: 'relative', zIndex: 30, overflow: 'visible'
       }}>
         <b style={{ whiteSpace: 'nowrap' }}>{viewMode === 'schematic' ? 'Schematic' : 'PCB'}</b>

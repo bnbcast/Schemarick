@@ -26,6 +26,7 @@ export function HardwareBridgePanel({ onClose, onSerialLine }: { onClose: () => 
   const [serialIn, setSerialIn] = useState('');
   const [micLevel, setMicLevel] = useState('');
   const [recCount, setRecCount] = useState(0);
+  const [camOn, setCamOn] = useState(false);
   const serialRef = useRef<Awaited<ReturnType<typeof openWebSerial>>>(null);
   const midiRef = useRef<Awaited<ReturnType<typeof openWebMidi>>>(null);
   const bleRef = useRef<Awaited<ReturnType<typeof openWebBluetooth>>>(null);
@@ -117,10 +118,11 @@ export function HardwareBridgePanel({ onClose, onSerialLine }: { onClose: () => 
       if (!stream) { setMsg('cam', 'getUserMedia not supported'); return; }
       camStreamRef.current = stream;
       if (videoRef.current) { videoRef.current.srcObject = stream; await videoRef.current.play().catch(() => { /* autoplay */ }); }
+      setCamOn(true);
       setMsg('cam', 'live');
     } catch { setMsg('cam', 'permission denied'); }
   };
-  const closeCam = () => { camStreamRef.current?.getTracks().forEach((t) => t.stop()); camStreamRef.current = null; setMsg('cam', 'stopped'); };
+  const closeCam = () => { camStreamRef.current?.getTracks().forEach((t) => t.stop()); camStreamRef.current = null; setCamOn(false); setMsg('cam', 'stopped'); };
   const openMic = async () => {
     try {
       const h = await openAudioInput();
@@ -151,7 +153,11 @@ export function HardwareBridgePanel({ onClose, onSerialLine }: { onClose: () => 
 
   const row = (key: string, title: string, actions: ReactNode, extra?: ReactNode) => (
     <div className="hw-row">
-      <div className="hw-main"><b>{title}</b><span className="hw-status">{status[key] || 'idle'}</span>{extra}</div>
+      <div className="hw-main">
+        <b>{title}</b>
+        {status[key] && <span className="hw-status">{status[key]}</span>}
+        {extra}
+      </div>
       <div className="hw-actions">{actions}</div>
     </div>
   );
@@ -215,7 +221,7 @@ export function HardwareBridgePanel({ onClose, onSerialLine }: { onClose: () => 
               <button type="button" className="btn btn-sm btn-primary" onClick={openCam}>Open</button>
               <button type="button" className="btn btn-sm" onClick={closeCam}>Stop</button>
             </>,
-            <video ref={videoRef} className="hw-video" muted playsInline />
+            <video ref={videoRef} className="hw-video" style={{ display: camOn ? 'block' : 'none' }} muted playsInline />
           )}
           {row('mic', 'Microphone',
             <>

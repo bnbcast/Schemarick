@@ -28,7 +28,7 @@ import { cloneSnapshot, pushHistory, popUndo as popUndoSnap, popRedo as popRedoS
 import { computeScopeWindow, computeCursorReadout, formatScopeCsv, parseZipStoredEntries, formatGitProjectText } from './studio/studio-wiring.ts';
 import { attachScopeCapture } from './studio/profile-store.ts';
 import { parseSerialPlotLine, serialSamplesToCsv, formatHexDump, formatSerialTimestamp, DEFAULT_SERIAL_MACROS } from './studio/serial-tools.ts';
-import { saveFrame, saveStrings, saveBytes, startCanvasWebmRecorder } from './studio/sketch-data.ts';
+import { saveFrame, saveBytes, startCanvasWebmRecorder } from './studio/sketch-data.ts';
 import { recentSketches, completedExamples, exportExampleBundle, STARTER_EXAMPLES } from './studio/examples-catalog.ts';
 import { DEFAULT_EDITOR_TYPOGRAPHY, findAllOccurrences, findNextOccurrence, suggestQuickFixes, PinnedTabsManager, reorderFiles, computeLineDiffGutter, renderVisibleWhitespace, applyMultiCursorInsert, ProjectFileManager, snapshotPinStates } from './studio/ide-extras.ts';
 import { FormatOnSavePolicy, ZenModeState, exportExamplesBundleJson, OnboardingTourState, buildDiagnosticSquiggles, VimKeymapState } from './studio/ide-polish.ts';
@@ -4655,7 +4655,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           {codeMenuOpen && (
             <div className="code-more-menu" role="menu">
               <div className="menu-lbl">Sketch</div>
-              <label className="code-more-item" role="menuitem" style={{ cursor: 'pointer' }} title="Open sketch/header files into the project"><Icon name="upload" size={13} /> Open file…<input type="file" accept=".ino,.cpp,.h,.hpp,.txt" multiple hidden onChange={(e) => {
+              <label className="code-more-item" role="menuitem" style={{ cursor: 'pointer' }} title="Open sketch/header files into the project">Open file…<input type="file" accept=".ino,.cpp,.h,.hpp,.txt" multiple hidden onChange={(e) => {
                 const fl = Array.from(e.target.files || []); if (!fl.length) return;
                 Promise.all(fl.map((f) => f.text().then((txt) => [f.name, txt], () => null))).then((pairs) => {
                   const ok = pairs.filter(Boolean);
@@ -4671,7 +4671,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 });
                 e.target.value = '';
               }} /></label>
-              <button type="button" role="menuitem" onClick={() => { setExamplesOpen(true); setCodeMenuOpen(false); }}><Icon name="learn" size={13} /> Examples…</button>
+              <button type="button" role="menuitem" onClick={() => { setExamplesOpen(true); setCodeMenuOpen(false); }}>Examples…</button>
               <label className="code-more-row"><span>Template</span>
                 <select className="code-more-sel" aria-label="Sketch template" value="" onChange={(e) => {
                   const t = SKETCH_TEMPLATES.find((x) => x.id === e.target.value);
@@ -4683,15 +4683,15 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               </label>
               <div className="menu-div" />
               <div className="menu-lbl">File</div>
-              <button type="button" role="menuitem" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(S.current.code || code).then(() => onToast('Copied ' + (S.current.activeFile || 'main.ino') + '.')); setCodeMenuOpen(false); }}><Icon name="copy" size={13} /> Copy active file</button>
-              <button type="button" role="menuitem" onClick={() => { download(S.current.activeFile || 'main.ino', S.current.code || code, 'text/plain'); setCodeMenuOpen(false); }}><Icon name="download" size={13} /> Download active file</button>
+              <button type="button" role="menuitem" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(S.current.code || code).then(() => onToast('Copied ' + (S.current.activeFile || 'main.ino') + '.')); setCodeMenuOpen(false); }}>Copy active file</button>
+              <button type="button" role="menuitem" onClick={() => { download(S.current.activeFile || 'main.ino', S.current.code || code, 'text/plain'); setCodeMenuOpen(false); }}>Download active file</button>
               <div className="menu-div" />
               <div className="menu-lbl">Editor</div>
-              <button type="button" role="menuitem" onClick={() => { const formatted = formatBraceCode(applyIndentWidth(code, indentWidth), indentWidth); if (formatted !== code) commitCode(formatted, 0, 0); setCodeMenuOpen(false); }}><Icon name="check" size={13} /> Format code</button>
-              <button type="button" role="menuitem" disabled={!/^[A-Za-z_]\w*$/.test(acWord)} onClick={() => { setRenameVal(acWord); setRenameOpen(true); setCodeMenuOpen(false); }}><Icon name="code" size={13} /> Rename “{acWord || '…'}”…</button>
-              <button type="button" role="menuitem" onClick={() => { const next = !fmtOnSave; fmtOnSaveRef.current.enabled = next; setFmtOnSave(next); }}><Icon name="check" size={13} /> Format on save: {fmtOnSave ? 'On' : 'Off'}</button>
-              <button type="button" role="menuitem" onClick={() => toggleVim()}><Icon name="code" size={13} /> Vim keys: {vimOn ? 'On' : 'Off'}</button>
-              <button type="button" role="menuitem" disabled={!S.current._runnerSrc} onClick={() => { setDiffOpen(true); setCodeMenuOpen(false); }}><Icon name="code" size={13} /> Diff with last run</button>
+              <button type="button" role="menuitem" onClick={() => { const formatted = formatBraceCode(applyIndentWidth(code, indentWidth), indentWidth); if (formatted !== code) commitCode(formatted, 0, 0); setCodeMenuOpen(false); }}>Format code</button>
+              <button type="button" role="menuitem" disabled={!/^[A-Za-z_]\w*$/.test(acWord)} onClick={() => { setRenameVal(acWord); setRenameOpen(true); setCodeMenuOpen(false); }}>Rename “{acWord || '…'}”…</button>
+              <button type="button" role="menuitem" onClick={() => { const next = !fmtOnSave; fmtOnSaveRef.current.enabled = next; setFmtOnSave(next); }}>Format on save: {fmtOnSave ? 'On' : 'Off'}</button>
+              <button type="button" role="menuitem" onClick={() => toggleVim()}>Vim keys: {vimOn ? 'On' : 'Off'}</button>
+              <button type="button" role="menuitem" disabled={!S.current._runnerSrc} onClick={() => { setDiffOpen(true); setCodeMenuOpen(false); }}>Diff with last run</button>
               <div className="menu-div" />
               <div className="menu-lbl">Appearance</div>
               <label className="code-more-row"><span>Theme</span>
@@ -5263,7 +5263,6 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             {termLines.some((l) => l.kind === 'warn') && <span className="term-badge warn">{termLines.filter((l) => l.kind === 'warn').length}⚠</span>}
           </button>
           {termOpen && <button type="button" className="term-clear" title="Copy terminal output" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(termLines.map((l) => l.text).join('\n')).then(() => onToast('Terminal output copied.'), () => onToast('Copy failed.')); }}>Copy</button>}
-          {termOpen && <button type="button" className="term-clear" title="Download the terminal log" onClick={() => saveStrings('terminal.log', termLines.map((l) => '[' + l.time + '] ' + l.text))}>Save</button>}
           {termOpen && <button type="button" className="term-clear" title="Clear terminal" onClick={() => setTermLines([])}>Clear</button>}
         </div>
         {termOpen && (

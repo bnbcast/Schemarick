@@ -4,6 +4,7 @@ import { codeHTML } from './helpers.ts';
 import { useDialogA11y } from './dialog-a11y.ts';
 import { filterLibraries, searchLibraries, favoriteLibraries, BUILTIN_LIBRARY_INDEX } from './library-tools.ts';
 import { pairSplitEditorLines } from './ide-polish.ts';
+import { saveStrings } from './sketch-data.ts';
 import { LIBRARY_QUALITY_BADGES } from './ide-platform-extras.ts';
 import { filterSavedProjects, StarredCircuitsStore } from './collab-extras.ts';
 
@@ -426,7 +427,11 @@ export function DiffModal({ left, right, leftLabel = 'Before', rightLabel = 'Aft
             <div className="lib-view-title">Changes since last run</div>
             <div className="lib-view-sub">{changed.length} changed line{changed.length === 1 ? '' : 's'} · {leftLabel} ↔ {rightLabel}</div>
           </div>
-          <button type="button" className="btn btn-sm" onClick={onClose}>Close</button>
+          <span style={{ display: 'flex', gap: 6 }}>
+            <button type="button" className="btn btn-sm" disabled={!changed.length} title="Download the changed lines as a .diff text file"
+              onClick={() => saveStrings('schemarick-changes.diff', changed.map((r) => '@@ line ' + r.line + ' @@\n- ' + r.left + '\n+ ' + r.right))}>Export diff</button>
+            <button type="button" className="btn btn-sm" onClick={onClose}>Close</button>
+          </span>
         </div>
         <div className="nf-body diff-body mono">
           {!changed.length && <div className="small muted">No changes since the last compiled run.</div>}
