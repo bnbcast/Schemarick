@@ -4672,15 +4672,16 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 e.target.value = '';
               }} /></label>
               <button type="button" role="menuitem" onClick={() => { setExamplesOpen(true); setCodeMenuOpen(false); }}>Examples…</button>
-              <label className="code-more-row"><span>Template</span>
-                <select className="code-more-sel" aria-label="Sketch template" value="" onChange={(e) => {
-                  const t = SKETCH_TEMPLATES.find((x) => x.id === e.target.value);
-                  if (t) { resetProject(t.code); S.current.codeTitle = 'main.ino — ' + t.name; setCodeTitle(S.current.codeTitle); resetCodeHist(); setSketchErr(''); setSketchWarn(''); onToast('Loaded template: ' + t.name); setCodeMenuOpen(false); }
-                }}>
-                  <option value="" disabled>Templates…</option>
-                  {SKETCH_TEMPLATES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-                </select>
-              </label>
+              <div className="menu-lbl">Templates</div>
+              {SKETCH_TEMPLATES.map((t) => (
+                <button key={t.id} type="button" role="menuitem" onClick={() => {
+                  resetProject(t.code);
+                  S.current.codeTitle = 'main.ino — ' + t.name; setCodeTitle(S.current.codeTitle);
+                  resetCodeHist(); setSketchErr(''); setSketchWarn('');
+                  onToast('Loaded template: ' + t.name);
+                  setCodeMenuOpen(false);
+                }}>{t.name}</button>
+              ))}
               <div className="menu-div" />
               <div className="menu-lbl">File</div>
               <button type="button" role="menuitem" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(S.current.code || code).then(() => onToast('Copied ' + (S.current.activeFile || 'main.ino') + '.')); setCodeMenuOpen(false); }}>Copy active file</button>
