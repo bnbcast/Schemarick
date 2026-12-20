@@ -282,6 +282,16 @@ svg.cam-moving .comp-body{filter:none!important} /* SVG filters re-rasterize eve
 .sk-hover-sig{color:var(--accent-bright);font-weight:700;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sk-hover-txt{color:var(--text-2)}
 .lib-quality-badge{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;border:1px solid;border-radius:999px;padding:1px 6px;white-space:nowrap}
+.sk-minimap{width:46px;flex:0 0 46px;border-left:1px solid var(--stroke);background:var(--surface-2);position:relative;overflow:hidden;padding:8px 5px;display:flex;flex-direction:column;gap:1px;cursor:pointer}
+.sk-minimap:hover{background:var(--surface-3)}
+.mm-line{height:2px;border-radius:1px;background:rgba(148,163,184,.35);min-width:2px;flex:0 0 2px}
+.mm-keyword{background:rgba(191,90,242,.6)}
+.mm-number{background:rgba(255,159,10,.6)}
+.mm-ident{background:rgba(148,163,184,.42)}
+.mm-symbol{background:rgba(148,163,184,.22)}
+.mm-marker{position:absolute;right:1px;width:4px;height:2px;border-radius:1px}
+.mm-marker.error{background:#FF453A}
+.mm-marker.warning{background:#FF9F0A}
 .serial-macros{display:flex;gap:4px;flex-wrap:wrap;padding:4px 6px 0;flex:none}
 .serial-macro{height:22px;min-height:22px;padding:0 6px;font-size:10.5px}
 .ex-card{max-width:860px}

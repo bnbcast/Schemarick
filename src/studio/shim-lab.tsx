@@ -7,6 +7,7 @@ import {
   DotStarStripShim, gpsDistanceMeters, IrRemoteShim, PreferencesNvsShim, ads1115VoltsToRaw
 } from './library-builtins.ts';
 import { RunningAverage, DebounceButtonShim, PinnedLibraryStore, resolveLibraryDependencies, parseLibraryManifest, checkLicenseCompliance, flagDeprecatedApis, compareLibraryFootprint, getStarterForLanguage } from './library-shims.ts';
+import { SandboxPermissionSet, calcTypeScriptCoveragePct } from './ide-platform-extras.ts';
 import { NeoPixelStrip, Max7219Matrix, escPwmToThrottle, differentialDriveMix, RfidCardEmulator, VirtualSdFs, soilMoistureToAdc, gasPpmToVoltage, solenoidStrokePosition, RPI_40PIN_GPIO_MAP } from './robotics-sensors.ts';
 import { LcdCgramBuffer, SEVEN_SEG_FONT, encodeSevenSegDigit, STEPPER_HALF_STEP_SEQ, dcMotorStep, encodeNecIrFrame, buildModbusRtuFrame, hx711WeightToAdc, pressureToAltitudeM, peltierSideTemps, ssrZeroCrossGate, optocouplerOutputMa, RtcClockState } from './sensor-models.ts';
 import { decodeI2cFrame, decodeSpiFrame, decodeUartBytes, QuadratureEncoder, formatNmeaGpgga, SchmittTrigger, AnalogMux16, ShiftRegisterChain, evaluateLipoBms, USB_PD_PROFILES, negotiateUsbPd } from './protocol-decoders.ts';
@@ -804,6 +805,14 @@ export function ShimLab() {
     {
       id: 'starterlang', label: 'Starter by language', hint: 'getStarterForLanguage',
       run: () => (['cpp', 'micropython', 'js'] as const).map((l) => l + ': ' + getStarterForLanguage(l).split('\n')[0]).join(' · ')
+    },
+    {
+      id: 'sandboxperms', label: 'Sandbox permissions', hint: 'SandboxPermissionSet',
+      run: () => { const p = new SandboxPermissionSet(); p.grant('serial'); p.grant('webcam'); p.revoke('webcam'); return 'serial ' + p.has('serial') + ' · webcam ' + p.has('webcam'); }
+    },
+    {
+      id: 'tscoverage', label: 'TS coverage', hint: 'calcTypeScriptCoveragePct',
+      run: () => calcTypeScriptCoveragePct(['App.tsx', 'studio/helpers.ts', 'core/logic.js', 'main.tsx']) + '% of scripts are TypeScript'
     }
   ];
 

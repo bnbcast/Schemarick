@@ -20,7 +20,7 @@ import { sanitizeFiles, sanitizeParams, encodeShareCode, decodeShareCode } from 
 import { MAX_PROJECTS, loadProjectsIndex, saveProjectsIndex as persistProjectsIndex, createProjectEntry, renameProjectEntry, removeProjectEntry } from './studio/projects.ts';
 import { explainIssue, computeLintFix } from './studio/lint-helper.ts';
 import { moveLine, toggleLineComment, findMatchingBracket, quickOpenFiles, extractSymbolOutline, findMissingReturns, findUnreachableCode, findIsrWarnings, findTypeMismatches, findUninitializedLocals, formatBraceCode, autoClosePair, getBreadcrumbPath, estimateSketchMemory, explainCompilerError, CODE_SNIPPETS, getSignatureHint, EDITOR_THEMES, duplicateLine, SnippetLibrary, projectSearchReplace, groupDiagnosticsByFile, exportStandaloneHtml, applyIndentWidth, API_HOVER_DOCS, computeScopeDepths, findAllReferences, renameSymbolInFiles, findDefinition } from './studio/ide-helpers.ts';
-import { findStickyEnclosingHeader } from './studio/ide-platform-extras.ts';
+import { findStickyEnclosingHeader, tokenizeSyntaxLine, buildMinimapMarkers, extractFunctionSignatures, benchmarkTickFn } from './studio/ide-platform-extras.ts';
 import { VIEW_W, VIEW_H, K_MIN, K_MAX, WORLD_MIN_X, WORLD_MAX_X, WORLD_MIN_Y, WORLD_MAX_Y, clampCamera } from './studio/camera.ts';
 import { cloneSnapshot, pushHistory, popUndo as popUndoSnap, popRedo as popRedoSnap } from './studio/history.ts';
 import { computeScopeWindow, computeCursorReadout, formatScopeCsv, parseZipStoredEntries, formatGitProjectText } from './studio/studio-wiring.ts';
@@ -266,6 +266,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [renameOpen, setRenameOpen] = useState(false);
   const [renameVal, setRenameVal] = useState('');
   const [qpRefs, setQpRefs] = useState([]); // symbol references shown by the quick-pick
+  const [benchUs, setBenchUs] = useState(null); // last lint benchmark result (µs/call)
   function toggleVim() {
     const next = !vimOn;
     setVimOn(next);
@@ -4424,6 +4425,22 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const orderedFileTabs = pinnedTabsMgrRef.current.sortTabs(baseTabs);
   const diffByLine = new Map(computeLineDiffGutter(S.current._runnerSrc || '', code).map((m) => [m.line, m]));
   const scopeDepths = computeScopeDepths(code);
+  const mmStep = Math.max(1, Math.ceil(codeLineCount / 240));
+  const mmLines = useMemo(() => {
+    const rows = code.split('\n');
+    const out = [];
+    for (let i = 0; i < rows.length; i += mmStep) {
+      const line = rows[i] || '';
+      const toks = tokenizeSyntaxLine(line);
+      const lead = toks.find((tk) => tk.kind === 'keyword') || toks.find((tk) => tk.kind === 'number') || toks.find((tk) => tk.kind === 'ident');
+      out.push({ i, w: Math.min(100, (line.trim().length / 60) * 100), k: lead ? lead.kind : 'symbol' });
+    }
+    return out;
+  }, [code, mmStep]);
+  const mmMarkers = useMemo(
+    () => buildMinimapMarkers(codeLineCount, lintIssues.map((x) => ({ line: x.line || 0, severity: x.kind === 'error' ? 'error' : 'warning' }))),
+    [codeLineCount, lintIssues]
+  );
 
   const codeBody = (
     <div className="right-pane right-pane-code">
@@ -4946,6 +4963,11 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             </div>
           )}
         </div>
+        <div className="sk-minimap" aria-hidden="true" title="Minimap — click to scroll"
+          onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); const ratio = Math.max(0, Math.min(1, (e.clientY - r.top) / Math.max(1, r.height))); if (taRef.current) taRef.current.scrollTop = ratio * (taRef.current.scrollHeight - taRef.current.clientHeight); }}>
+          {mmLines.map((r) => <span key={r.i} className={'mm-line mm-' + r.k} style={{ width: Math.max(3, r.w) + '%' }} />)}
+          {mmMarkers.map((mk, i) => <span key={'mk' + i} className={'mm-marker ' + mk.severity} style={{ top: (mk.ratio01 * 100).toFixed(2) + '%' }} />)}
+        </div>
       </div>
       {(bpPausedUi || bpWatchNames.length > 0 || bpTimeInfo.len > 0) && (
         <div className="dbg-panel" aria-label="Debugger">
@@ -4980,6 +5002,10 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             <label htmlFor="dbg-cond-input" className="dbg-cond-lbl">Break when{bpHit.line ? ' (L' + bpHit.line + ')' : ''}:</label>
             <input id="dbg-cond-input" className="sk-find-input mono" value={bpCond} placeholder="i == 5 · hit 5 · log i={i}" disabled={!bpHit.line}
               onChange={(e) => { setBpCond(e.target.value); if (bpHit.line) persistBpCond({ ...bpCondRef.current, [bpHit.line]: e.target.value }); }} />
+          </div>
+          <div className="dbg-row">
+            <button type="button" className="btn btn-sm" title="Measure lint time for the current sketch" onClick={() => setBenchUs(benchmarkTickFn(() => { try { SK.lint(code); } catch (e) {} }, 20))}>Bench lint</button>
+            {benchUs != null && <span className="small muted mono">{benchUs} µs/call</span>}
           </div>
           {(() => { for (const [k, val] of Object.entries(bpVars)) { if (Array.isArray(val) && val.length) return (
             <div className="dbg-mem">
@@ -5245,6 +5271,10 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             PWM: D3, D5, D6, D9, D10, D11<br />
             I2C: A4 (SDA), A5 (SCL)<br />
             SPI: D10–D13 · UART: D0/D1
+          </div>
+          <div className="small muted" style={{ marginBottom: 6 }}>Functions in this sketch</div>
+          <div className="mono small" style={{ background: 'var(--surface-2)', padding: 8, borderRadius: 8, marginBottom: 10, lineHeight: 1.65, maxHeight: 110, overflowY: 'auto' }}>
+            {(() => { const sigs = extractFunctionSignatures(code); return sigs.length ? sigs.slice(0, 14).map((sg, i) => <div key={i}>{sg}</div>) : <span className="muted">None detected.</span>; })()}
           </div>
           <div className="small muted" style={{ marginBottom: 6 }}>Active Circuit Guides</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
