@@ -4866,9 +4866,18 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           <pre ref={hlRef} className="sk-hl" aria-hidden="true"><code ref={hlCodeRef} dangerouslySetInnerHTML={{ __html: hlHTML }} /></pre>
           <div className="sk-squiggles" ref={squiggleRef} aria-hidden="true">
             {squiggleMarks.map((sq, i) => (
-              <span key={i} className={'sk-squiggle ' + sq.severity}
+              <span key={'u' + i} className={'sk-squiggle ' + sq.severity}
                 style={{ top: 8 + (sq.line - 1) * lineHeightPx + lineHeightPx - 3, left: 12 + (sq.startCol - 1) * charW, width: Math.max(6, (sq.endCol - sq.startCol) * charW) }} />
             ))}
+            {(() => {
+              const seen = new Set();
+              return squiggleMarks.filter((sq) => { if (seen.has(sq.line)) return false; seen.add(sq.line); return true; }).map((sq, i) => (
+                <span key={'l' + i} className={'sk-inline-diag ' + sq.severity}
+                  style={{ top: 8 + (sq.line - 1) * lineHeightPx + 1, left: 12 + sq.endCol * charW + 10 }}>
+                  {sq.severity === 'error' ? '⛔' : '⚠'} {sq.message}
+                </span>
+              ));
+            })()}
           </div>
           {ghostSuffix && (
             <pre className="sk-hl sk-ghost-layer" aria-hidden="true">
@@ -5149,12 +5158,11 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           {mmMarkers.map((mk, i) => <span key={'mk' + i} className={'mm-marker ' + mk.severity} style={{ top: (mk.ratio01 * 100).toFixed(2) + '%' }} />)}
         </div>
       </div>
-      <div className={'sketch-err-slot' + (sketchErr || liveLintErr || sketchWarn ? '' : ' empty')} aria-live="polite">
-        {sketchErr ? <>
+      <div className={'sketch-err-slot' + (((!sketchErr || /^Line \d+:/.test(sketchErr)) && !sketchWarn) ? ' empty' : '')} aria-live="polite">
+        {sketchErr && !/^Line \d+:/.test(sketchErr) ? <>
             <div className="warn-bar show" style={{ borderRadius: 8 }} role="alert"><Icon name="alert" size={14} /> {sketchErr}</div>
             <div className="sk-err-explain">{(() => { const qf = suggestQuickFixes(sketchErr); return explainCompilerError(sketchErr) + (qf.length ? ' Suggested: ' + qf.join(' · ') : ''); })()}</div>
           </>
-          : liveLintErr ? <div className="warn-bar show" style={{ borderRadius: 8 }} role="alert"><Icon name="alert" size={14} /> {'Line ' + liveLintErr.line + ': ' + liveLintErr.message}</div>
           : sketchWarn ? <div className="warn-bar show stress" style={{ borderRadius: 8 }} role="status"><Icon name="alert" size={14} /> {sketchWarn}</div> : null}
       </div>
       {(!helperHiddenState && (lintIssues.length > 0 || ledSug || selInst)) && (
@@ -5257,7 +5265,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       )}
       <div className={'term-panel' + (termOpen ? ' open' : '')}>
         <div className="term-head">
-          <button type="button" className="term-toggle" onClick={() => setTermOpen((o) => !o)} aria-expanded={termOpen} title="Toggle terminal">
+          <button type="button" className="term-toggle" onClick={() => setTermOpen((o) => !o)} aria-expanded={termOpen} title={'Toggle terminal · ' + codeTitle}>
             <span>{termOpen ? '▾' : '▸'} Terminal</span>
             {termLines.some((l) => l.kind === 'err') && <span className="term-badge err">{termLines.filter((l) => l.kind === 'err').length}✕</span>}
             {termLines.some((l) => l.kind === 'warn') && <span className="term-badge warn">{termLines.filter((l) => l.kind === 'warn').length}⚠</span>}
@@ -5279,7 +5287,6 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         )}
         {termOpen && (
           <div className="term-status mono">
-            <span className="term-status-file">{codeTitle}</span>
             <span>Ln {caret.ln}, Col {caret.col}</span>
             <span className="term-status-mem" title={'Estimated Uno usage — Flash ' + sketchMem.flashBytes + ' / 32,256 B · SRAM ' + sketchMem.sramBytes + ' / 2,048 B · F() strings ' + estimateProgmemSavings(code).fStringCount + ' (~' + estimateProgmemSavings(code).sramSavedBytes + ' B SRAM saved)'}>⚡ {sketchMem.flashPct}% · {sketchMem.sramPct}%</span>
             <button type="button" className="term-status-problems" onClick={() => {

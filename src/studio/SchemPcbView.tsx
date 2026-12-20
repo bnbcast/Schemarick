@@ -105,7 +105,7 @@ export default function SchemPcbView({
   const [thicknessMm, setThicknessMm] = useState<number>(1.6);
   const [copperOz, setCopperOz] = useState<number>(1);
   const [fabPreset, setFabPreset] = useState<FabPresetId>('jlcpcb');
-  const [schemTheme, setSchemTheme] = useState<SchematicTheme>(() => (typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'light') ? 'paper' : 'dark');
+  const [schemTheme, setSchemTheme] = useState<SchematicTheme>('dark'); // canvas stays dark in light mode; switch via the theme menu
   const [schemFrame, setSchemFrame] = useState(false);
   const [measuring, setMeasuring] = useState(false);
   const [measurePts, setMeasurePts] = useState<Array<[number, number]>>([]);
@@ -546,7 +546,7 @@ export default function SchemPcbView({
 
   return (
     <div role="region" aria-label={viewMode === 'schematic' ? 'Schematic view' : 'PCB preview'}
-      style={{ position: 'absolute', inset: 0, zIndex: 25, background: 'var(--bg-canvas)', display: 'flex', flexDirection: 'column' }}>
+      style={{ position: 'absolute', inset: 0, zIndex: 25, background: '#0b0f14', display: 'flex', flexDirection: 'column' }}>
       <div ref={barRef} style={{
         display: 'flex', alignItems: 'center', flexWrap: 'nowrap', gap: 4, padding: '6px 8px', minHeight: 42,
         borderBottom: '1px solid var(--stroke)', background: 'var(--bg-window)',
@@ -801,7 +801,7 @@ export default function SchemPcbView({
                         onChange={(e: any) => { const v = parseFloat(e.target.value); if (Number.isFinite(v) && v >= 0.1) setIpcTraceWidth(v); }}
                         style={{ width: 108, padding: '2px 6px', textAlign: 'right' }} />
                     </label>
-                    <div className="mono" style={{ fontSize: 10.5, lineHeight: 1.45, padding: '6px 8px', borderRadius: 6, background: 'rgba(148,163,184,.08)', color: '#cbd5e1' }}>
+                    <div className="mono" style={{ fontSize: 10.5, lineHeight: 1.45, padding: '6px 8px', borderRadius: 6, background: 'var(--surface-2)', color: 'var(--text-1)' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Load</span><span>{ipc.currentA.toFixed(2)} A</span></div>
                       <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>IPC min</span><span>{ipc.minWidthMm.toFixed(3)} mm</span></div>
                       <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Rec. (+20%)</span><span>{ipc.recommendedWidthMm.toFixed(2)} mm</span></div>
@@ -866,16 +866,16 @@ export default function SchemPcbView({
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                     {findings.map((f, i) => {
-                      const col = f.kind === 'error' ? '#ff5f56' : f.kind === 'warn' ? '#ff9f0a' : '#64d2ff';
+                      const col = f.kind === 'error' ? 'var(--red)' : f.kind === 'warn' ? 'var(--orange)' : 'var(--accent-bright)';
                       return (
-                        <div key={i} style={{ display: 'flex', gap: 7, alignItems: 'flex-start', padding: '6px 8px', borderRadius: 6, background: 'rgba(255,255,255,.04)', fontSize: 11.5, lineHeight: 1.35 }}>
+                        <div key={i} style={{ display: 'flex', gap: 7, alignItems: 'flex-start', padding: '6px 8px', borderRadius: 6, background: 'var(--surface-2)', fontSize: 11.5, lineHeight: 1.35 }}>
                           <span style={{ width: 7, height: 7, borderRadius: '50%', background: col, marginTop: 4, flexShrink: 0 }} />
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 2 }}>
                               <span className="mono" style={{ fontSize: 9.5, textTransform: 'uppercase', color: col, fontWeight: 700 }}>{f.source}</span>
                               {f.rule && <span className="muted mono" style={{ fontSize: 9.5 }}>{f.rule}</span>}
                             </div>
-                            <div style={{ color: '#e2e8f0' }}>{f.message}</div>
+                            <div style={{ color: 'var(--text-1)' }}>{f.message}</div>
                           </div>
                           {f.net != null && setActiveNet && (
                             <button type="button" className="btn btn-sm mono" onClick={() => { setActiveNet(f.net as number); setOpenMenu(null); }}

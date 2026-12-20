@@ -205,7 +205,7 @@ svg.cam-moving .comp-body{filter:none!important} /* SVG filters re-rasterize eve
 @media (prefers-reduced-motion:reduce){.fx-ping,.fx-spin,.fx-smoke,.warn-bar.danger{animation:none}}
 .cam-zoom-wrap{position:relative}
 .cam-div{width:1px;height:16px;background:var(--stroke-strong);margin:0 3px;flex:0 0 1px}
-.studio-shortcuts-pop{position:absolute;right:0;bottom:calc(100% + 10px);width:236px;padding:12px 14px;border-radius:12px;background:var(--surface-1);border:1px solid var(--stroke-strong);box-shadow:var(--shadow-pop);z-index:60;display:flex;flex-direction:column;gap:7px;font-size:12px}
+.studio-shortcuts-pop{position:absolute;right:0;bottom:calc(100% + 10px);width:288px;max-height:min(68vh,540px);overflow-y:auto;overscroll-behavior:contain;padding:12px 14px;border-radius:12px;background:var(--surface-1);border:1px solid var(--stroke-strong);box-shadow:var(--shadow-pop);z-index:60;display:flex;flex-direction:column;gap:7px;font-size:12px}
 .studio-shortcuts-pop h4{margin:0 0 4px;font-size:12.5px;color:var(--text-1)}
 .studio-shortcuts-pop>div{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--text-2)}
 .minimap{position:absolute;left:12px;bottom:12px;width:152px;height:auto;background:var(--bg-window);border:1px solid var(--stroke-strong);border-radius:10px;touch-action:none;cursor:pointer;box-shadow:var(--shadow-card);z-index:12}
@@ -301,7 +301,7 @@ svg.cam-moving .comp-body{filter:none!important} /* SVG filters re-rasterize eve
 .serial-macro{height:22px;min-height:22px;padding:0 6px;font-size:10.5px}
 .parts-search-x{border:0;background:transparent;color:var(--text-3);font-size:15px;line-height:1;cursor:pointer;padding:0 2px}
 .code-more-wrap{position:relative}
-.code-more-menu{position:absolute;right:0;top:calc(100% + 6px);width:264px;max-width:calc(100vw - 24px);padding:5px;border-radius:11px;background:var(--surface-1);border:1px solid var(--stroke-strong);box-shadow:var(--shadow-pop);z-index:70;display:flex;flex-direction:column;gap:1px;direction:ltr;text-align:left;overflow:visible;animation:menuPop .12s var(--ease-out)}
+.code-more-menu{position:absolute;left:0;right:auto;top:calc(100% + 6px);width:min(264px, calc(100vw - 24px));padding:5px;border-radius:11px;background:var(--surface-1);border:1px solid var(--stroke-strong);box-shadow:var(--shadow-pop);z-index:70;display:flex;flex-direction:column;gap:1px;direction:ltr;text-align:left;overflow:visible;animation:menuPop .12s var(--ease-out)}
 .code-more-menu button,.code-more-menu .code-more-item{display:block;width:100%;box-sizing:border-box;border:0;background:transparent;color:var(--text-1);text-align:left;padding:6px 10px;border-radius:7px;font-size:12px;font-weight:500;white-space:nowrap;direction:ltr}
 .code-more-menu button:hover:not(:disabled),.code-more-menu .code-more-item:hover{background:var(--accent);color:#fff}
 .code-more-menu button:disabled{opacity:.4;cursor:default}
@@ -515,7 +515,7 @@ svg.cam-moving .comp-body{filter:none!important} /* SVG filters re-rasterize eve
 .serial-check{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;color:var(--text-2);cursor:pointer;white-space:nowrap}
 .serial-tag{margin-left:auto;font-size:10.5px;color:var(--text-3);white-space:nowrap}
 .serial-pane-box{flex:1 1 auto;overflow:auto;background:var(--bg-canvas);border:1px solid var(--stroke);border-radius:10px;padding:10px 12px}
-[data-theme="light"] .serial-pane-box{background:#11141a;color:#7ee2a0}
+[data-theme="light"] .serial-pane-box{background:var(--surface-2);color:#0B6E3A}
 .serial-send-row{display:flex;gap:6px;flex:0 0 auto}
 .serial-send-row .txt-in{flex:1;min-width:0;height:32px}
 .serial-send-row .btn-sm{height:32px;min-height:32px;padding:0 12px}
@@ -662,3 +662,10 @@ svg.cam-moving .comp-body{filter:none!important} /* SVG filters re-rasterize eve
 .hw-inline .btn{height:24px;min-height:24px;padding:0 8px;font-size:11px}
 .hw-video{width:100%;height:90px}
 .hw-inline{margin-top:2px}
+
+.sk-inline-diag{position:absolute;font-size:10px;line-height:15px;padding:0 5px;border-radius:4px;white-space:nowrap;max-width:46%;overflow:hidden;text-overflow:ellipsis;pointer-events:none;font-family:var(--mono)}
+.sk-inline-diag.error{background:rgba(255,69,58,.16);color:var(--red);border:1px solid rgba(255,69,58,.4)}
+.sk-inline-diag.warning{background:rgba(255,159,10,.14);color:var(--orange);border:1px solid rgba(255,159,10,.38)}
+
+[data-theme="light"] .serial-view{color:#0B6E3A}
+[data-theme="light"] .serial-check{color:var(--text-2)}

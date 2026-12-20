@@ -34,7 +34,7 @@ function StudioShortcutsPopover() {
       <div><span>Format code</span><kbd>⇧Alt+F</kbd></div>
       <div><span>Format &amp; autosave</span><kbd>⌘S</kbd></div>
       <div><span>Toggle this cheat-sheet</span><kbd>?</kbd></div>
-      {KEYBOARD_SHORTCUTS.map((sc, i) => (
+      {KEYBOARD_SHORTCUTS.filter((sc) => !['Shift+Alt+F', 'Ctrl+/'].includes(sc.keys)).map((sc, i) => (
         <div key={'ks' + i}><span>{sc.action} <span className="muted">({sc.scope})</span></span><kbd>{sc.keys}</kbd></div>
       ))}
     </div>
