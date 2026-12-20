@@ -1,5 +1,7 @@
 /* Small JSX text formatting helpers shared by App views. */
+import { Fragment } from 'react';
 import type { ReactNode } from 'react';
+import { jsxs } from 'react/jsx-runtime';
 import { norm } from '../catalog.ts';
 
 export function mdNodes(text: unknown): ReactNode[] {
@@ -15,13 +17,8 @@ export function hlNodes(text: string, q: string): ReactNode {
   if (!t) return text;
   const i = norm(text).indexOf(t);
   if (i < 0) return text;
-  return (
-    <>
-      {text.slice(0, i)}
-      <mark>{text.slice(i, i + t.length)}</mark>
-      {text.slice(i + t.length)}
-    </>
-  );
+  // Multi-child fragment assembled with the automatic JSX runtime directly (what <>…</> compiles to).
+  return jsxs(Fragment, { children: [text.slice(0, i), <mark key="m">{text.slice(i, i + t.length)}</mark>, text.slice(i + t.length)] });
 }
 
 /* CL: second-level facet labels for the two mega-buckets (keys computed in catalog.ts). */
