@@ -13,6 +13,7 @@ import { mdNodes } from './format.tsx';
 import MiniSim from './MiniSim.tsx';
 import DatasheetCard, { allDatasheetUrl, octopartUrl, pdfSearchUrl } from './DatasheetCard.tsx';
 import type { PinDef } from '../types/schemarick.d.ts';
+import { buildJsonLdSchema } from '../studio/perf-utils.ts';
 
 interface ArticleComponent extends IndexedComponent {
   lead?: string;
@@ -216,6 +217,14 @@ export default function Article({ slug, onToast }: { slug: string; onToast?: (ms
 
   return (
     <div className="view prod-view">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{
+        __html: buildJsonLdSchema({
+          name: c.name,
+          description: c.summary || c._sub || c.cat,
+          url: (typeof location !== 'undefined' ? location.origin : '') + BASE_NOSLASH + '/c/' + c.slug,
+          category: c.cat
+        })
+      }} />
       <nav className="crumb prod-crumb" aria-label="Breadcrumb">
         <a href={BASE_NOSLASH + '/'}>Home</a>
         <Icon name="chevronRight" size={12} />

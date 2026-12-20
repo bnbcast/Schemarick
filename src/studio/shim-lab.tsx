@@ -8,6 +8,7 @@ import {
 } from './library-builtins.ts';
 import { RunningAverage, DebounceButtonShim, PinnedLibraryStore, resolveLibraryDependencies, parseLibraryManifest, checkLicenseCompliance, flagDeprecatedApis, compareLibraryFootprint, getStarterForLanguage } from './library-shims.ts';
 import { SandboxPermissionSet, calcTypeScriptCoveragePct } from './ide-platform-extras.ts';
+import { validateCircuitJson, buildEmbedIframeHtml, validateCustomSvg, convertLength, generateGenericIc, generatePinHeader, generateConnectorSpec, generateScrewTerminal, computeCourtyardRect, SUBCIRCUIT_SNIPPETS } from './part-generators.ts';
 import { NeoPixelStrip, Max7219Matrix, escPwmToThrottle, differentialDriveMix, RfidCardEmulator, VirtualSdFs, soilMoistureToAdc, gasPpmToVoltage, solenoidStrokePosition, RPI_40PIN_GPIO_MAP } from './robotics-sensors.ts';
 import { LcdCgramBuffer, SEVEN_SEG_FONT, encodeSevenSegDigit, STEPPER_HALF_STEP_SEQ, dcMotorStep, encodeNecIrFrame, buildModbusRtuFrame, hx711WeightToAdc, pressureToAltitudeM, peltierSideTemps, ssrZeroCrossGate, optocouplerOutputMa, RtcClockState } from './sensor-models.ts';
 import { decodeI2cFrame, decodeSpiFrame, decodeUartBytes, QuadratureEncoder, formatNmeaGpgga, SchmittTrigger, AnalogMux16, ShiftRegisterChain, evaluateLipoBms, USB_PD_PROFILES, negotiateUsbPd } from './protocol-decoders.ts';
@@ -813,6 +814,46 @@ export function ShimLab() {
     {
       id: 'tscoverage', label: 'TS coverage', hint: 'calcTypeScriptCoveragePct',
       run: () => calcTypeScriptCoveragePct(['App.tsx', 'studio/helpers.ts', 'core/logic.js', 'main.tsx']) + '% of scripts are TypeScript'
+    },
+    {
+      id: 'genjson', label: 'Validate circuit JSON', hint: 'validateCircuitJson',
+      run: () => { const ok = validateCircuitJson({ parts: [{ id: 'p1', slug: 'led', x: 0, y: 0 }], wires: [] }); const bad = validateCircuitJson({ parts: [{ id: '', slug: 'led', x: 0 }] }); return (ok.valid ? 'valid' : 'invalid') + ' · bad input: ' + bad.errors.length + ' error(s)'; }
+    },
+    {
+      id: 'embediframe', label: 'Embed iframe', hint: 'buildEmbedIframeHtml',
+      run: () => buildEmbedIframeHtml('https://schemarick.app/#/studio', { height: 360, title: 'Blink demo' }).slice(0, 72) + '…'
+    },
+    {
+      id: 'svgspec', label: 'Validate custom SVG', hint: 'validateCustomSvg',
+      run: () => { const r = validateCustomSvg('<svg viewBox="0 0 10 10" width="10mm"><g id="schematic"/></svg>'); return (r.valid ? 'valid' : 'invalid') + ' · units ' + r.units + ' · layers ' + r.layers.join(',') + ' · ' + r.warnings.length + ' warning(s)'; }
+    },
+    {
+      id: 'lenconv', label: 'Length conversion', hint: 'convertLength',
+      run: () => '100 mil → ' + convertLength(100, 'mil', 'mm') + ' mm · 2.54 mm → ' + convertLength(2.54, 'mm', 'px') + ' px'
+    },
+    {
+      id: 'genericic', label: 'Generic IC', hint: 'generateGenericIc',
+      run: () => { const ic = generateGenericIc(8, 'DIP'); return ic.name + ' · ' + ic.pins.length + ' pins · ' + ic.widthMm + '×' + ic.heightMm + ' mm'; }
+    },
+    {
+      id: 'pinheader', label: 'Pin header', hint: 'generatePinHeader',
+      run: () => { const h = generatePinHeader(8, 2, { rightAngle: true }); return h.name + ' · ' + h.pins.length + ' pins · ' + h.widthMm + ' mm wide'; }
+    },
+    {
+      id: 'connspec', label: 'Connector spec', hint: 'generateConnectorSpec',
+      run: () => { const c = generateConnectorSpec('JST-PH', 4); return c.name + ' · pitch ' + c.pitchMm + ' mm · ' + c.widthMm + '×' + c.heightMm + ' mm'; }
+    },
+    {
+      id: 'screwterm', label: 'Screw terminal', hint: 'generateScrewTerminal',
+      run: () => { const t = generateScrewTerminal(3); return t.name + ' · ' + t.package + ' · ' + t.pins.map((p) => p.label).join(','); }
+    },
+    {
+      id: 'courtyard', label: 'Courtyard rect', hint: 'computeCourtyardRect',
+      run: () => { const r = computeCourtyardRect(10, 20, 6, 4, 0.25); return 'x ' + r.x + ' y ' + r.y + ' · ' + r.w + '×' + r.h + ' mm'; }
+    },
+    {
+      id: 'subcircuit', label: 'Sub-circuit snippets', hint: 'SUBCIRCUIT_SNIPPETS',
+      run: () => SUBCIRCUIT_SNIPPETS.length + ' snippets · ' + SUBCIRCUIT_SNIPPETS.slice(0, 3).map((s) => s.name).join(' · ')
     }
   ];
 

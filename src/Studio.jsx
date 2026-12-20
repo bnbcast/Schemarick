@@ -15,7 +15,7 @@ import { ProjectsModal, NewFileModal, LibraryViewModal, ExamplesModal, DiffModal
 import { PartTile, SerialPane, PlotPane } from './studio/StudioPanes.tsx';
 import { CameraHud } from './studio/StudioHud.tsx';
 import { StudioToolbar, TutorBanner } from './studio/StudioToolbar.tsx';
-import { exportSpiceNetlist, runErc } from './studio/schematic.ts';
+import { exportSpiceNetlist, runErc, buildBomRows } from './studio/schematic.ts';
 import { sanitizeFiles, sanitizeParams, encodeShareCode, decodeShareCode } from './studio/share.ts';
 import { MAX_PROJECTS, loadProjectsIndex, saveProjectsIndex as persistProjectsIndex, createProjectEntry, renameProjectEntry, removeProjectEntry } from './studio/projects.ts';
 import { explainIssue, computeLintFix } from './studio/lint-helper.ts';
@@ -32,6 +32,7 @@ import { FormatOnSavePolicy, ZenModeState, exportExamplesBundleJson, OnboardingT
 import { scopeMathChannel, measurePwmSignal } from './studio/sim-analysis.ts';
 import { ARDUINO_WIRE_COLORS, IEC_60446_COLORS, DIN_47100_COLORS } from './studio/wire-presets.ts';
 import { evaluateWatches, inspectMemoryArray, evaluateBreakpointCondition, formatLogpoint, HitCountTracker, TimeTravelBuffer, detectCircularIncludes, findMissingVolatileInIsr, detectPinConflicts, BOARD_PROFILES } from './studio/debugger-core.ts';
+import { TelemetryHudState, visibilityThrottleMultiplier } from './studio/perf-utils.ts';
 import { buildZip, downloadBytes } from './studio/zip.ts';
 import SchemPcbView from './studio/SchemPcbView.tsx';
 import { findUnusedIncludes, buildPinOwnershipMatrix, exportPlatformIoFiles, exportArduinoIdeFiles, exportCMakeLists, suggestIncludeForToken } from './studio/library-tools.ts';
@@ -57,6 +58,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const sliderDirtyRef = useRef(false); // slider drag in progress -> commit setBump on release
   const paramSnapRef = useRef(null); // pre-drag circuit snapshot so slider commits are undoable
   const serialStickRef = useRef(true); // serial view pinned to bottom until the user scrolls up to read history
+  const telemetryHudRef = useRef(new TelemetryHudState());
+  const telemetryElRef = useRef(null);
+  const hiddenSkipRef = useRef(0);
   const [serialView, setSerialView] = useState({ time: false, hex: false, ws: false }); // Serial pane display modes (wall-clock stamps / hex dump / visible whitespace)
   function serialDisplayText(raw) {
     const text = raw || '';
@@ -1219,6 +1223,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   }
 
   function tick(advance) {
+    const teleT0 = performance.now();
     try { SIM.tick(S.current, advance, studioHooks()); } catch (e) {
       stopSim();
       termLog('err', 'error: Simulation error: ' + (e && e.message ? e.message : e));
@@ -1255,6 +1260,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       }
       if (plotRef.current && rightTabRef.current === 'plot') drawPlot(plotRef.current);
     }
+    const teleSnap = telemetryHudRef.current.recordFrame(performance.now(), performance.now() - teleT0, S.current.nets ? S.current.nets.list.length : 0);
+    if (telemetryElRef.current) telemetryElRef.current.textContent = '⚡ ' + Math.round(teleSnap.fps) + ' fps · ' + teleSnap.tickMs.toFixed(1) + ' ms';
   }
   function logSerial(line) { const h = studioHooks(); SIM.logLine(S.current, line, h); SIM.flushSerial(S.current, h); } // out-of-tick callers flush immediately; in-tick logs coalesce per tick
   function studioHooks() {
@@ -2349,6 +2356,10 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     st.running = true; setRunningUi(true);
     if (!st.serial.length) logSerial('Schemarick sim boot · nodal solver active · ' + spd + 'x');
     st.timer = setInterval(() => {
+      if (document.hidden) { // background tab: conserve battery by advancing only every Nth tick
+        hiddenSkipRef.current++;
+        if (hiddenSkipRef.current % visibilityThrottleMultiplier(true) !== 0) return;
+      } else hiddenSkipRef.current = 0;
       try { tick(true); } catch (e) { stopSim(); logSerial('⚠ Simulation error: ' + (e && e.message ? e.message : e)); onToast('Simulation error — see Serial tab.'); }
     }, Math.round(100 / spd));
   }
@@ -5047,6 +5058,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               });
             }} title={lintIssues.length ? lintIssues.slice(0, 6).map((i) => (i.kind === 'error' ? 'Error' : 'Warning') + ' (line ' + i.line + '): ' + i.message).join('\n') + (lintIssues.length > 6 ? '\n… +' + (lintIssues.length - 6) + ' more in terminal' : '') : 'No problems — click to open terminal'}>{lintErrN} err · {lintWarnN} warn</button>
             <span className={'term-status-run' + (sketchRunning ? ' on' : '')}>{sketchRunning ? '● running' : '○ stopped'}</span>
+            <span className="term-status-tele" ref={telemetryElRef} title="Simulation frame rate and tick time" />
           </span>
           {termOpen && <button type="button" className="term-clear" title="Copy terminal output" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(termLines.map((l) => l.text).join('\n')).then(() => onToast('Terminal output copied.'), () => onToast('Copy failed.')); }}>Copy</button>}
           {termOpen && <button type="button" className="term-clear" title="Clear terminal" onClick={() => setTermLines([])}>Clear</button>}
@@ -5368,16 +5380,13 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         onOpenProjects={() => { setFileMenuOpen(false); setProjects(loadProjectsIndex()); setProjectsOpen(true); }}
         onExportBom={() => {
           setFileMenuOpen(false);
-          const rows = [['Ref', 'Type', 'Value', 'Family'].join(',')];
-          S.current.instances.forEach((i) => {
-            const c = bySlug.get(i.slug);
-            let val = '';
-            if (i.params.ohms || i.params.totalOhms) val = L.fmtOhms(Math.round(i.params.ohms || i.params.totalOhms)); // pots migrated to totalOhms
-            else if (i.params.cFarad) val = L.fmtFarad(i.params.cFarad);
-            rows.push([i.k, c.name, val, c.cat].map(csvCell).join(','));
-          });
-          download('bom.csv', rows.join('\n'), 'text/csv');
-          onToast('BOM CSV downloaded.');
+          const rows = buildBomRows(S.current.instances, bySlug, L);
+          if (!rows.length) { onToast('Nothing to export.'); return; }
+          const csv = [['Part', 'Value', 'Qty', 'Refs', 'Footprint', 'Slug'].join(',')]
+            .concat(rows.map((r) => [r.part, r.value, r.qty, r.refs.join(' '), r.footprint, r.slug].map(csvCell).join(',')))
+            .join('\n');
+          download('bom.csv', csv, 'text/csv');
+          onToast('BOM CSV downloaded (' + rows.length + ' grouped rows).');
         }}
         onExportPlatformIo={() => {
           setFileMenuOpen(false);
