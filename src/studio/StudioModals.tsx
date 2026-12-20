@@ -2,10 +2,12 @@
 import { useMemo, useRef, useState } from 'react';
 import { codeHTML } from './helpers.ts';
 import { useDialogA11y } from './dialog-a11y.ts';
-import { filterLibraries, searchLibraries, favoriteLibraries } from './library-tools.ts';
+import { filterLibraries, searchLibraries, favoriteLibraries, BUILTIN_LIBRARY_INDEX } from './library-tools.ts';
 import { pairSplitEditorLines } from './ide-polish.ts';
 import { LIBRARY_QUALITY_BADGES } from './ide-platform-extras.ts';
 import { filterSavedProjects, StarredCircuitsStore } from './collab-extras.ts';
+
+const PROTOCOL_OPTIONS = Array.from(new Set(BUILTIN_LIBRARY_INDEX.flatMap((l) => l.protocols))).sort();
 import {
   STARTER_EXAMPLES, filterExamples, searchExamples, randomExample, recentSketches,
   pinnedExamples, completedExamples, remixExample, CURATED_LEARNING_PATHS,
@@ -258,7 +260,7 @@ export function LibraryViewModal({
             <input type="text" className="txt-in mono lib-tree-filter" placeholder="Filter libraries…" aria-label="Filter libraries" value={libQuery} onChange={(e: any) => setLibQuery(e.target.value)} />
             <select className="txt-in mono lib-tree-filter" aria-label="Filter by bus protocol" value={proto} onChange={(e: any) => setProto(e.target.value)}>
               <option value="">All protocols</option>
-              {['I2C', 'SPI', 'UART', '1-Wire', 'BLE', 'GPIO'].map((p) => <option key={p} value={p}>{p}</option>)}
+              {PROTOCOL_OPTIONS.map((p) => <option key={p} value={p}>{p}</option>)}
             </select>
             {visibleLibs.map((n) => {
               const info = SK.librarySource ? SK.librarySource(n) : null;

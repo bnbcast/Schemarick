@@ -1,6 +1,6 @@
 /* Bounded undo/redo snapshot stack helper for Schemarick Studio (strict TypeScript). */
 
-export const MAX_UNDO = 40;
+const MAX_UNDO = 40;
 
 export function cloneSnapshot<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;

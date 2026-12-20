@@ -57,6 +57,7 @@ interface StudioToolbarProps {
   onExportArduinoIde: () => void;
   onExportCMake: () => void;
   onExportStandaloneHtml: () => void;
+  onExportDiagnostics: () => void;
   onClearWires: () => void;
   rightOpen: boolean;
   onToggleRight: () => void;
@@ -73,7 +74,7 @@ export function StudioToolbar({
   onStep, simSpeed, onCycleSpeed, clockRef, clockShortRef, onResetTimer,
   toolMode, switchTool, canUndo, canRedo, onUndo, onRedo,
   fileMenuOpen, setFileMenuOpen, onNewBlank, onExportJson, onImportJson, onExportSvg,
-  onCopyShareLink, onCopyShareCode, onCopyEmbed, onSaveLayout, onRestoreLayout, layoutSaved, onOpenProjects, onExportBom, onExportPlatformIo, onExportArduinoIde, onExportCMake, onExportStandaloneHtml, onClearWires,
+  onCopyShareLink, onCopyShareCode, onCopyEmbed, onSaveLayout, onRestoreLayout, layoutSaved, onOpenProjects, onExportBom, onExportPlatformIo, onExportArduinoIde, onExportCMake, onExportStandaloneHtml, onExportDiagnostics, onClearWires,
   rightOpen, onToggleRight, zenActive, onToggleZen, projectorMode, onToggleProjector
 }: StudioToolbarProps) {
   const menuWrapRef = useRef<HTMLDivElement>(null);
@@ -200,6 +201,7 @@ export function StudioToolbar({
               <button type="button" role="menuitem" onClick={onExportArduinoIde}><Icon name="file" size={13} /> Export Arduino IDE Sketch</button>
               <button type="button" role="menuitem" onClick={onExportCMake}><Icon name="layers" size={13} /> Export CMakeLists.txt</button>
               <button type="button" role="menuitem" onClick={onExportStandaloneHtml}><Icon name="share" size={13} /> Export Standalone HTML</button>
+              <button type="button" role="menuitem" onClick={onExportDiagnostics}><Icon name="alert" size={13} /> Download Diagnostic Bundle</button>
               <div className="menu-div" />
               <div className="menu-lbl">Share &amp; Display</div>
               <button type="button" role="menuitem" onClick={onCopyShareLink}><Icon name="share" size={13} /> Copy Share Link</button>

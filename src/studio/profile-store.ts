@@ -1,10 +1,10 @@
 /* Local Maker Profile, attached oscilloscope CSV captures, reference build photos, and achievements. */
 import { idbSet } from './idb-store.ts';
 
-export const PROFILE_KEY = 'schemarick:profile:v1';
-export const CAPTURES_KEY = 'schemarick:captures:v1';
-export const PHOTOS_KEY = 'schemarick:photos:v1';
-export const PINNED_KEY = 'schemarick:pinned:v1';
+const PROFILE_KEY = 'schemarick:profile:v1';
+const CAPTURES_KEY = 'schemarick:captures:v1';
+const PHOTOS_KEY = 'schemarick:photos:v1';
+const PINNED_KEY = 'schemarick:pinned:v1';
 
 export interface MakerProfile {
   name: string;
@@ -44,7 +44,7 @@ interface ProfileBadge {
 
 export const AVATAR_COLORS = ['#0A84FF', '#30D158', '#BF5AF2', '#FF9F0A', '#64D2FF', '#FF5F56'];
 
-export const DEFAULT_PROFILE: MakerProfile = {
+const DEFAULT_PROFILE: MakerProfile = {
   name: 'Maker Bench',
   handle: 'maker',
   bio: 'Building Arduino, ESP32, and analog circuits inside Schemarick.',
@@ -54,7 +54,7 @@ export const DEFAULT_PROFILE: MakerProfile = {
   updatedAt: 0
 };
 
-export function sanitizeProfileData(raw: Partial<MakerProfile> | null | undefined): MakerProfile {
+function sanitizeProfileData(raw: Partial<MakerProfile> | null | undefined): MakerProfile {
   const src = raw && typeof raw === 'object' ? raw : {};
   const cleanHandle = String(src.handle || DEFAULT_PROFILE.handle)
     .toLowerCase()

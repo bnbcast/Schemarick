@@ -1,7 +1,7 @@
 /* Explore/catalog browser view with virtualized rows and facets. */
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon, catMeta } from '../icons.tsx';
-import { CATALOG, CATALOG_CORE_SORTED, getCatalogAz, bySlug, COUNTS, fullSpecs, norm } from '../catalog.ts';
+import { CATALOG, CATALOG_CORE_SORTED, getCatalogAz, bySlug, COUNTS, fullSpecs, norm, SUBCATS_BY_CAT, FACETS_BY_KEY } from '../catalog.ts';
 import type { IndexedComponent } from '../catalog.ts';
 import { BASE_NOSLASH, go } from './routing.ts';
 import { loadStudio } from './lazy.ts';
@@ -55,23 +55,11 @@ export default function Explore({ initialCat }: { initialCat?: string }) {
   const vpRef = useRef<HTMLDivElement | null>(null);
   const scrollRaf = useRef(0);
 
-  const subCounts = useMemo(() => {
-    const m: Record<string, number> = {};
-    for (let i = 0; i < CATALOG.length; i++) {
-      const c = CATALOG[i];
-      if (!cat || c.cat === cat) m[c._sub] = (m[c._sub] || 0) + 1;
-    }
-    return Object.entries(m).sort((a, b) => b[1] - a[1]);
-  }, [cat]);
+  const subCounts = useMemo(() => SUBCATS_BY_CAT[cat || ''] || [], [cat]); // precomputed at catalog build time
 
   const facetCounts = useMemo(() => {
     if (sub !== 'Capacitors' && sub !== 'Resistors & fuses') return [] as Array<[string, number]>;
-    const m: Record<string, number> = {};
-    for (let i = 0; i < CATALOG.length; i++) {
-      const c = CATALOG[i];
-      if ((!cat || c.cat === cat) && c._sub === sub && c._facet) m[c._facet] = (m[c._facet] || 0) + 1;
-    }
-    return Object.entries(m).sort((a, b) => b[1] - a[1]);
+    return FACETS_BY_KEY[(cat || '') + '|' + sub] || [];
   }, [cat, sub]);
 
   const dq = useDeferredValue(q);

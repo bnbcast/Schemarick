@@ -1,6 +1,6 @@
 /* Local browser-saved circuit projects index (strict TypeScript, zero backend). */
 
-export const PROJECTS_KEY = 'schemarick:projects:v1';
+const PROJECTS_KEY = 'schemarick:projects:v1';
 export const MAX_PROJECTS = 20;
 
 interface SavedProject {

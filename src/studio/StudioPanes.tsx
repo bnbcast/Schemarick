@@ -106,6 +106,8 @@ interface PlotPaneProps {
   onScopeMathOpChange?: (v: string) => void;
   onExportCsv?: () => void;
   onExportPng?: () => void;
+  recording?: boolean;
+  onToggleRecording?: () => void;
   onAttachCsv?: () => void;
   scopeCursorsOn?: boolean;
   onToggleScopeCursors?: () => void;
@@ -134,6 +136,8 @@ export function PlotPane({
   onScopeMathOpChange,
   onExportCsv,
   onExportPng,
+  recording = false,
+  onToggleRecording,
   onAttachCsv,
   scopeCursorsOn = false,
   onToggleScopeCursors,
@@ -474,6 +478,7 @@ export function PlotPane({
             )}
             {onExportCsv && <button type="button" className="btn btn-sm" onClick={onExportCsv} title="Download oscilloscope CSV capture">CSV</button>}
             {onExportPng && <button type="button" className="btn btn-sm" onClick={onExportPng} title="Download the scope canvas as PNG">PNG</button>}
+            {onToggleRecording && <button type="button" className={'btn btn-sm' + (recording ? ' btn-danger' : '')} onClick={onToggleRecording} aria-pressed={recording} title="Record the scope canvas to a WebM video">{recording ? '■ Rec' : '● Rec'}</button>}
             {onAttachCsv && <button type="button" className="btn btn-sm" onClick={onAttachCsv} title="Attach CSV capture to Maker Profile">Attach</button>}
           </div>
           <div className="plot-ch-row">

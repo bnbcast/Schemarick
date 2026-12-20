@@ -99,7 +99,7 @@ export function Icon({ name, size = 15, className = '', style, strokeWidth = 1.5
   );
 }
 
-export const CAT_META: Record<string, { icon: string; color: string }> = {
+const CAT_META: Record<string, { icon: string; color: string }> = {
   'Microcontrollers': { icon: 'mcu', color: '#0A84FF' },
   'Sensors': { icon: 'sensor', color: '#30D158' },
   'Actuators & Displays': { icon: 'actuator', color: '#BF5AF2' },

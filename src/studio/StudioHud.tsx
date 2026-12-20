@@ -1,8 +1,9 @@
 /* Extracted floating camera HUD and keyboard shortcuts popover for Studio. */
 import type { Dispatch, RefObject, SetStateAction } from 'react';
 import { Icon } from '../icons.tsx';
+import { KEYBOARD_SHORTCUTS } from './examples-catalog.ts';
 
-export function StudioShortcutsPopover() {
+function StudioShortcutsPopover() {
   return (
     <div className="studio-shortcuts-pop" role="dialog" aria-label="Keyboard shortcuts">
       <h4>Studio Shortcuts</h4>
@@ -32,6 +33,9 @@ export function StudioShortcutsPopover() {
       <div><span>Format code</span><kbd>⇧Alt+F</kbd></div>
       <div><span>Format &amp; autosave</span><kbd>⌘S</kbd></div>
       <div><span>Toggle this cheat-sheet</span><kbd>?</kbd></div>
+      {KEYBOARD_SHORTCUTS.map((sc, i) => (
+        <div key={'ks' + i}><span>{sc.action} <span className="muted">({sc.scope})</span></span><kbd>{sc.keys}</kbd></div>
+      ))}
     </div>
   );
 }

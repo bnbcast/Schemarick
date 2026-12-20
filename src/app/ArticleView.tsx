@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import PinoutPoster from '../PinoutPoster.tsx';
 import { Icon, catMeta } from '../icons.tsx';
-import { CATALOG, bySlug, norm } from '../catalog.ts';
+import { CATALOG, bySlug, norm, subcatOf } from '../catalog.ts';
 import type { IndexedComponent } from '../catalog.ts';
 import { PIN_COLORS } from '../shared.ts';
 import { BASE_NOSLASH, reducedMotion } from './routing.ts';
@@ -89,6 +89,7 @@ const ARTICLE_TOC: Array<[string, string, string]> = [
 
 export default function Article({ slug, onToast }: { slug: string; onToast?: (msg: string) => void }) {
   const c = bySlug.get(slug) as ArticleComponent | undefined;
+  const subcat = subcatOf(c);
   const [tipId, setTipId] = useState<string | null>(null);
   const [activeToc, setActiveToc] = useState('pinout');
   const [ibMode, setIbMode] = useState<'hardware' | 'photo'>('hardware');
@@ -229,7 +230,7 @@ export default function Article({ slug, onToast }: { slug: string; onToast?: (ms
         <a href={BASE_NOSLASH + '/'}>Home</a>
         <Icon name="chevronRight" size={12} />
         <a href={BASE_NOSLASH + '/explore?cat=' + encodeURIComponent(c.cat)}>{c.cat}</a>
-        {c._sub && <><Icon name="chevronRight" size={12} /><span>{c._sub}</span></>}
+        {c._sub && <><Icon name="chevronRight" size={12} /><span>{subcat}</span></>}
         <Icon name="chevronRight" size={12} />
         <span className="crumb-cur">{c.name}</span>
       </nav>
@@ -239,7 +240,7 @@ export default function Article({ slug, onToast }: { slug: string; onToast?: (ms
           <div className="prod-meta">
             <span className="prod-cat-ic" style={{ color: cm.color }}><Icon name={cm.icon} size={14} /></span>
             <span>{c.cat}</span>
-            {c._sub && <><span aria-hidden="true">·</span><span>{c._sub}</span></>}
+            {c._sub && <><span aria-hidden="true">·</span><span>{subcat}</span></>}
             {c.core && <><span aria-hidden="true">·</span><span style={{ color: 'var(--accent-bright)' }}>Deep Reference</span></>}
           </div>
           <h1>{c.name}</h1>

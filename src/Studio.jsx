@@ -6,7 +6,7 @@ import './studio-sim.js';
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { hardwareNativeSize, pcbFillOf } from './hardware-art.js';
 import { Icon } from './icons.tsx';
-import { CATALOG, bySlug, norm } from './catalog.ts';
+import { CATALOG, bySlug, norm, cmpCoreFirst, cmpNameAsc } from './catalog.ts';
 import { PIN_COLORS, esc, fmtCtlValue } from './shared.ts';
 import { CAT_ICON, CAT_SHORT, ROLE_RAIL, QUICK_SLUGS, CTX_QUICK_SLUGS, WIRE_SWATCHES, defaultPresetWireColor, SKETCH_TEMPLATES, CODE_BY_MODE } from './studio/constants.ts';
 import { parseEngValue, download, csvCell, codeHTML, quantizeStateKey, labelFontSize, paramsKey, mixNum, hashStr, studioLayers, sweepAxis, sweepRow } from './studio/helpers.ts';
@@ -22,12 +22,13 @@ import { MAX_PROJECTS, loadProjectsIndex, saveProjectsIndex as persistProjectsIn
 import { explainIssue, computeLintFix } from './studio/lint-helper.ts';
 import { moveLine, toggleLineComment, findMatchingBracket, quickOpenFiles, extractSymbolOutline, findMissingReturns, findUnreachableCode, findIsrWarnings, findTypeMismatches, findUninitializedLocals, formatBraceCode, autoClosePair, getBreadcrumbPath, estimateSketchMemory, explainCompilerError, CODE_SNIPPETS, getSignatureHint, EDITOR_THEMES, duplicateLine, SnippetLibrary, projectSearchReplace, groupDiagnosticsByFile, exportStandaloneHtml, applyIndentWidth, API_HOVER_DOCS, computeScopeDepths, findAllReferences, renameSymbolInFiles, findDefinition } from './studio/ide-helpers.ts';
 import { findStickyEnclosingHeader, tokenizeSyntaxLine, buildMinimapMarkers, extractFunctionSignatures, benchmarkTickFn } from './studio/ide-platform-extras.ts';
+import { buildDiagnosticBundle } from './studio/diagnostics.ts';
 import { VIEW_W, VIEW_H, K_MIN, K_MAX, WORLD_MIN_X, WORLD_MAX_X, WORLD_MIN_Y, WORLD_MAX_Y, clampCamera } from './studio/camera.ts';
 import { cloneSnapshot, pushHistory, popUndo as popUndoSnap, popRedo as popRedoSnap } from './studio/history.ts';
 import { computeScopeWindow, computeCursorReadout, formatScopeCsv, parseZipStoredEntries, formatGitProjectText } from './studio/studio-wiring.ts';
 import { attachScopeCapture } from './studio/profile-store.ts';
 import { parseSerialPlotLine, serialSamplesToCsv, formatHexDump, formatSerialTimestamp, DEFAULT_SERIAL_MACROS } from './studio/serial-tools.ts';
-import { saveFrame, saveStrings } from './studio/sketch-data.ts';
+import { saveFrame, saveStrings, saveBytes, startCanvasWebmRecorder } from './studio/sketch-data.ts';
 import { recentSketches, completedExamples, exportExampleBundle, STARTER_EXAMPLES } from './studio/examples-catalog.ts';
 import { DEFAULT_EDITOR_TYPOGRAPHY, findAllOccurrences, findNextOccurrence, suggestQuickFixes, PinnedTabsManager, reorderFiles, computeLineDiffGutter, renderVisibleWhitespace, applyMultiCursorInsert, ProjectFileManager, snapshotPinStates } from './studio/ide-extras.ts';
 import { FormatOnSavePolicy, ZenModeState, exportExamplesBundleJson, OnboardingTourState, buildDiagnosticSquiggles, VimKeymapState } from './studio/ide-polish.ts';
@@ -566,6 +567,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
 
   const [palFilter, setPalFilter] = useState('');
   const [palCat, setPalCat] = useState('');
+  const [palSort, setPalSort] = useState('default');
   const [palLimit, setPalLimit] = useState(96); // library tiles render in batches (hundreds of inline SVGs at once = tab-switch jank)
   const trigramIndexRef = useRef(null);
   useEffect(() => { // build the trigram index once, off the critical path
@@ -1267,6 +1269,27 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       setPartsOpen(zenPrevRef.current.parts); setRightOpen(zenPrevRef.current.right); setTermOpen(zenPrevRef.current.term);
     }
     onToast(active ? 'Zen mode on — Esc exits.' : 'Zen mode off.');
+  }
+  const [recording, setRecording] = useState(false);
+  const scopeRecRef = useRef(null);
+  async function toggleScopeRecording() {
+    if (scopeRecRef.current) { // stop and save
+      const rec = scopeRecRef.current;
+      scopeRecRef.current = null;
+      setRecording(false);
+      const blob = await rec.stop();
+      if (blob && blob.size > 0) {
+        saveBytes('scope-recording.webm', new Uint8Array(await blob.arrayBuffer()));
+        onToast('Scope recording saved (webm).');
+      } else onToast('Recording produced no frames.');
+      return;
+    }
+    if (!plotRef.current) return;
+    const rec = startCanvasWebmRecorder(plotRef.current, 30);
+    if (!rec) { onToast('Canvas recording is not supported in this browser.'); return; }
+    scopeRecRef.current = rec;
+    setRecording(true);
+    onToast('Recording the scope — press Rec again to stop.');
   }
   function stopSketch() { // terminal stop line emitted by the paintDynamic watcher (covers manual + auto stops)
     S.current._bpPaused = false; setBpPausedUi(false);
@@ -3830,10 +3853,12 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
 
   /* ---------- parts drawer search across ALL 13,365 components ---------- */
   const partsResults = useMemo(() => {
+    const sortItems = (arr) => palSort === 'core' ? arr.slice().sort(cmpCoreFirst) : palSort === 'az' ? arr.slice().sort(cmpNameAsc) : arr;
     const q = norm(deferredPalQ).trim();
     if (!q) {
       const list = palCat ? D.CORE.filter((c) => c.cat === palCat) : D.CORE;
-      return { items: list, total: list.length, isSearch: false };
+      const sorted = sortItems(list);
+      return { items: sorted, total: sorted.length, isSearch: false };
     }
     const toks = q.split(/\s+/);
     const coreHits = [], varHits = [];
@@ -3856,8 +3881,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       }
     }
     const all = coreHits.concat(varHits);
-    return { items: all.slice(0, 80), total: matchTotal, isSearch: true };
-  }, [deferredPalQ, palCat]);
+    return { items: sortItems(all).slice(0, 80), total: matchTotal, isSearch: true };
+  }, [deferredPalQ, palCat, palSort]);
 
   function addPartAtViewportCenter(c) {
     const cam = S.current.cam;
@@ -5315,6 +5340,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         saveFrame(plotRef.current, 'scope-' + Date.now() + '.png');
         onToast('Oscilloscope PNG exported.');
       }}
+      recording={recording}
+      onToggleRecording={toggleScopeRecording}
       onAttachCsv={() => {
         const ch = S.current.chPlot || {};
         const a0 = (ch.A0 && ch.A0.length) ? ch.A0 : S.current.plot;
@@ -5519,6 +5546,12 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           download('schemarick-sketch.html', exportStandaloneHtml(S.current.codeTitle || 'Schemarick Sketch', jsBody), 'text/html');
           onToast('Standalone HTML exported.');
         }}
+        onExportDiagnostics={() => {
+          setFileMenuOpen(false);
+          const bundle = buildDiagnosticBundle(S.current.instances, S.current.wires, termLines.filter((l) => l.kind === 'err').map((l) => l.text));
+          download('schemarick-diagnostics.json', JSON.stringify(bundle, null, 2), 'application/json');
+          onToast('Diagnostic bundle downloaded.');
+        }}
         onClearWires={() => {
           setFileMenuOpen(false);
           if (!S.current.wires.length) { onToast('No wires to clear.'); return; }
@@ -5578,6 +5611,11 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                       <button key={lbl} type="button" role="tab" aria-selected={palCat === val} className={palCat === val ? 'on' : ''} onClick={() => setPalCat(val)}>{lbl}</button>
                     ))}
                   </div>
+                  <select className="txt-in mono" aria-label="Sort parts" title="Sort the parts list" value={palSort} onChange={(e) => setPalSort(e.target.value)} style={{ height: 26, fontSize: 11.5 }}>
+                    <option value="default">Sort: catalog order</option>
+                    <option value="core">Core articles first</option>
+                    <option value="az">Name A–Z</option>
+                  </select>
                   <div className="parts-meta">
                     {partsResults.isSearch
                       ? `${partsResults.total.toLocaleString()} matches · drag or click to place`

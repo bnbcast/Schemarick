@@ -1,6 +1,6 @@
 /* Shared TypeScript domain declarations for Schemarick (incremental JS → TS migration). */
 
-export type CategoryName =
+type CategoryName =
   | 'Microcontrollers'
   | 'Sensors'
   | 'Actuators & Displays'
@@ -48,7 +48,7 @@ export interface CircuitInstance {
   state?: Record<string, unknown>;
 }
 
-export interface WireEndpoint {
+interface WireEndpoint {
   inst: string | null;
   pin?: string;
   x?: number;
@@ -62,7 +62,7 @@ export interface CircuitWire {
   waypoints?: Array<[number, number]>;
 }
 
-export interface NetInfo {
+interface NetInfo {
   pins: Array<{ inst: string; pin: string }>;
   volts: number | null;
 }
@@ -78,7 +78,7 @@ export interface ErcFinding {
   message: string;
 }
 
-export interface LintFix {
+interface LintFix {
   type: 'pinMode' | 'serialBegin' | 'addDelay' | 'removeLines';
   pin?: string;
   line?: number;
@@ -134,7 +134,7 @@ export interface NodalEdge {
   ohms: number;
 }
 
-export interface NodalSolverFn {
+interface NodalSolverFn {
   (nCount: number, edges: NodalEdge[], fixed: Map<number, number>): { volts: Array<number | null>; short: boolean };
 }
 
