@@ -21,6 +21,7 @@ import { extractTemplateNames, parseDefaultParams, countLambdaExpressions, SafeP
 import { DebugStepController, CallStackTracker, formatGhostValueHint, ErrorPauseState, AUnitSuite, generatePinFuzzVectors, resolveOverloadKey, evalIfdefDirective, HardwareTimerState } from './compiler-runtime.ts';
 import { opticalEncoderRpm, tmcMicrostepAngleDeg, VirtualMqttBroker, BleGattRegistry, formatCanFrame, OV2640_SAMPLE_SCENES, vibrationIntensity01, SpiFlashMemory, OscPacketMonitor, MidiNoteTracker } from './comms-buses.ts';
 import { Hub75FrameBuffer, mapTouchToDisplay, chooseEpaperRefreshMode, OledPageBuffer, parseGlslCompileErrors, extractGlslUniforms, POST_FX_PRESETS, downsamplePointCloud, GpuFrameStats, WebGlRecoveryState } from './display-shader-helpers.ts';
+import { scoreSketchStyle, EASING_FUNCTIONS, bitmapToProgmemC, rgbToRgb565, imageDataToRgb565Header, crc16Modbus, generateCrc16CSnippet, bitBreakdown, calcPwmStats, hexToColorConstants, pcmSamplesToCArray, analyzePidStepResponse, formatBezierSnippet, glyphToCArray } from './codegen-tools.ts';
 import { colorHsl, noiseSeed, noiseDetail, fbm1D, noise1D, noise2D, noise3D, generatePalette, Turtle2D, drawRadialSymmetry, Particle2D, applySpringForce, drawPrintGuides, drawOnionSkin, drawShutterFlash, findThresholdBlobs, polylinesToGcode, lerpColorHex, bezierPoint, curvePoint, drawBezier, randomGaussian, PVector, PShape, parseSvgPathToShape, PImage, createSketch2D } from './creative2d.ts';
 import { perspectiveMatrix, orthoMatrix, lookAtMatrix, buildPlaneMesh, buildBoxMesh, buildSphereMesh, buildCylinderMesh, buildConeMesh, buildTorusMesh, intersectRaySphere, exportMeshObj, exportMeshStl, computeMeshBounds, parseObjMesh, parseAsciiStlMesh, buildTerrainMesh, computeVertexNormals, extractWireframeEdges, MeshBuilder3D, Quat, toneMap, exportToShadertoy } from './creative3d.ts';
 import { OrbitCameraState, createLight, defaultThreePointLights, createMaterial, shininessToRoughness, createShaderUniforms, linearFogFactor, expandLSystem, buildVectorFieldArrows, buildInstanceMatrices } from './creative3d-extras.ts';
@@ -1657,6 +1658,58 @@ export function ShimLab() {
     {
       id: 'ds-webgl', label: 'WebGL recovery', hint: 'WebGlRecoveryState',
       run: () => { const w = new WebGlRecoveryState(); w.onContextLost(); const lost = w.contextLost + '/' + w.lossCount; w.onContextRestored(); return 'lost ' + lost + ' → restored ' + w.contextLost; }
+    },
+    {
+      id: 'cg-style', label: 'Sketch style score', hint: 'scoreSketchStyle',
+      run: () => { const a = scoreSketchStyle('void setup(){ pinMode(13, OUTPUT); }\nvoid loop(){ digitalWrite(13, HIGH); delay(500); }'); const b = scoreSketchStyle('const int LED = 13; // blink\nvoid setup(){ pinMode(LED, OUTPUT); }\nvoid loop(){ digitalWrite(LED, HIGH); }'); return 'delay+magic pin: ' + a.score + ' · commented const: ' + b.score; }
+    },
+    {
+      id: 'cg-easing', label: 'Easing functions', hint: 'EASING_FUNCTIONS',
+      run: () => Object.entries(EASING_FUNCTIONS).map(([k, f]) => k + '(.5)=' + f(0.5).toFixed(2)).join(' · ')
+    },
+    {
+      id: 'cg-bitmap', label: 'Bitmap → PROGMEM', hint: 'bitmapToProgmemC',
+      run: () => bitmapToProgmemC('heart', [[false, true, true, false], [true, false, false, true], [true, true, true, true], [true, false, false, true]]).split('\n').slice(0, 2).join(' / ')
+    },
+    {
+      id: 'cg-rgb565', label: 'RGB565 pack', hint: 'rgbToRgb565',
+      run: () => [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 255]].map(([r, g, b]) => 'rgb(' + r + ',' + g + ',' + b + ')=0x' + rgbToRgb565(r, g, b).toString(16).padStart(4, '0')).join(' · ')
+    },
+    {
+      id: 'cg-img565', label: 'ImageData → RGB565 header', hint: 'imageDataToRgb565Header',
+      run: () => imageDataToRgb565Header('sprite', new Uint8ClampedArray([255, 0, 0, 255, 0, 255, 0, 255]), 2, 1).split('\n').slice(0, 3).join(' / ')
+    },
+    {
+      id: 'cg-crc', label: 'Modbus CRC-16', hint: 'crc16Modbus · generateCrc16CSnippet',
+      run: () => { const crc = crc16Modbus(new Uint8Array([0x01, 0x03, 0x00, 0x00, 0x00, 0x0A])); return '0x' + crc.toString(16).toUpperCase() + ' · snippet ' + generateCrc16CSnippet().split('\n').length + ' lines'; }
+    },
+    {
+      id: 'cg-bits', label: 'Bit breakdown', hint: 'bitBreakdown',
+      run: () => { const b = bitBreakdown(0xB4, 8); return b.dec + ' · ' + b.hex + ' · ' + b.bin + ' · bits ' + b.bits.map((x) => (x ? 1 : 0)).join(''); }
+    },
+    {
+      id: 'cg-pwm', label: 'PWM stats', hint: 'calcPwmStats',
+      run: () => { const p = calcPwmStats(128, 490, 5); return p.dutyPct + '% · ' + p.avgVoltage + ' V avg · ' + p.highUs + '/' + p.lowUs + ' µs'; }
+    },
+    {
+      id: 'cg-colorconst', label: 'Color constants', hint: 'hexToColorConstants',
+      run: () => { const c = hexToColorConstants('#FF8800'); return 'rgb(' + c.rgb.join(',') + ') · ' + c.fastLed + ' · ' + c.uint32; }
+    },
+    {
+      id: 'cg-pcm', label: 'PCM → C array', hint: 'pcmSamplesToCArray',
+      run: () => pcmSamplesToCArray('beep', [0, 0.5, -0.5, 1]).split('\n').slice(0, 3).join(' / ')
+    },
+    {
+      id: 'cg-pid', label: 'PID step response', hint: 'analyzePidStepResponse',
+      run: () => { const r = analyzePidStepResponse([{ tMs: 0, value: 0 }, { tMs: 10, value: 4 }, { tMs: 20, value: 6 }, { tMs: 30, value: 5.2 }, { tMs: 40, value: 5 }, { tMs: 50, value: 5 }], 5); return 'overshoot ' + r.overshootPct + '% · peak ' + r.peak + ' · settling ' + r.settlingMs + ' ms'; }
+    },
+    {
+      id: 'cg-bezier', label: 'Bezier snippet', hint: 'formatBezierSnippet',
+      run: () => formatBezierSnippet(10, 80, 40, 10, 80, 10, 110, 80)
+    },
+    {
+      id: 'cg-glyph', label: 'Glyph → C array', hint: 'glyphToCArray',
+      run: () => glyphToCArray('A', [[false, true, false], [true, false, true], [true, true, true], [true, false, true], [true, false, true]]).split('\n')[0] + ' ' + glyphToCArray('A', [[false, true, false], [true, false, true], [true, true, true], [true, false, true], [true, false, true]]).split('\n')[1]
     }
   ];
 
