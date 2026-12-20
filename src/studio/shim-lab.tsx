@@ -19,6 +19,8 @@ import { SOLDER_DEFECT_GUIDE, ESD_SAFETY_CHECKLIST, rankLeaderboard, ACHIEVEMENT
 import { guardNullDeref, estimateHeapFragmentation, LineProfiler, STRICT_WARNING_PRESETS, extractCppStructs, VirtualEeprom, detectLibraryVersionConflicts } from './debugger-extras.ts';
 import { extractTemplateNames, parseDefaultParams, countLambdaExpressions, SafePointerBox, splitCompilationUnits, InterruptControllerSim, SleepModeTracker, ProcessingColorCompat, validateStateMachineGraph, PWA_FILE_HANDLERS } from './compiler-cpp-extras.ts';
 import { DebugStepController, CallStackTracker, formatGhostValueHint, ErrorPauseState, AUnitSuite, generatePinFuzzVectors, resolveOverloadKey, evalIfdefDirective, HardwareTimerState } from './compiler-runtime.ts';
+import { opticalEncoderRpm, tmcMicrostepAngleDeg, VirtualMqttBroker, BleGattRegistry, formatCanFrame, OV2640_SAMPLE_SCENES, vibrationIntensity01, SpiFlashMemory, OscPacketMonitor, MidiNoteTracker } from './comms-buses.ts';
+import { Hub75FrameBuffer, mapTouchToDisplay, chooseEpaperRefreshMode, OledPageBuffer, parseGlslCompileErrors, extractGlslUniforms, POST_FX_PRESETS, downsamplePointCloud, GpuFrameStats, WebGlRecoveryState } from './display-shader-helpers.ts';
 import { colorHsl, noiseSeed, noiseDetail, fbm1D, noise1D, noise2D, noise3D, generatePalette, Turtle2D, drawRadialSymmetry, Particle2D, applySpringForce, drawPrintGuides, drawOnionSkin, drawShutterFlash, findThresholdBlobs, polylinesToGcode, lerpColorHex, bezierPoint, curvePoint, drawBezier, randomGaussian, PVector, PShape, parseSvgPathToShape, PImage, createSketch2D } from './creative2d.ts';
 import { perspectiveMatrix, orthoMatrix, lookAtMatrix, buildPlaneMesh, buildBoxMesh, buildSphereMesh, buildCylinderMesh, buildConeMesh, buildTorusMesh, intersectRaySphere, exportMeshObj, exportMeshStl, computeMeshBounds, parseObjMesh, parseAsciiStlMesh, buildTerrainMesh, computeVertexNormals, extractWireframeEdges, MeshBuilder3D, Quat, toneMap, exportToShadertoy } from './creative3d.ts';
 import { OrbitCameraState, createLight, defaultThreePointLights, createMaterial, shininessToRoughness, createShaderUniforms, linearFogFactor, expandLSystem, buildVectorFieldArrows, buildInstanceMatrices } from './creative3d-extras.ts';
@@ -1575,6 +1577,86 @@ export function ShimLab() {
     {
       id: 'rt-hwtimer', label: 'Hardware timer', hint: 'HardwareTimerState',
       run: () => { const tm = new HardwareTimerState(16e6); tm.totalCycles = 16000; return '16k cycles @16MHz → ' + tm.millis().toFixed(3) + ' ms'; }
+    },
+    {
+      id: 'cb-encoder', label: 'Optical encoder', hint: 'opticalEncoderRpm',
+      run: () => opticalEncoderRpm(40, 1000) + ' rpm (40 pulses/s, 20 ppr)'
+    },
+    {
+      id: 'cb-stepper', label: 'Microstep angle', hint: 'tmcMicrostepAngleDeg',
+      run: () => '16 µsteps, 100 steps → ' + tmcMicrostepAngleDeg(100) + '° · 32 µsteps → ' + tmcMicrostepAngleDeg(100, 32) + '°'
+    },
+    {
+      id: 'cb-mqtt', label: 'MQTT broker', hint: 'VirtualMqttBroker',
+      run: () => { const b = new VirtualMqttBroker(); const got: string[] = []; b.subscribe('home/temp', (_t, p) => got.push(p)); b.publish('home/temp', '22.5'); b.publish('home/hum', '45'); return got.join(',') + ' received · history ' + b.history.length; }
+    },
+    {
+      id: 'cb-ble', label: 'BLE GATT registry', hint: 'BleGattRegistry',
+      run: () => { const r = new BleGattRegistry(); r.write('2A19', new Uint8Array([87])); const val = r.read('2a19'); return r.listUuids().join(',') + ' → ' + (val ? Array.from(val).join(',') : 'none'); }
+    },
+    {
+      id: 'cb-can', label: 'CAN frame format', hint: 'formatCanFrame',
+      run: () => formatCanFrame({ id: 0x123, data: [0xDE, 0xAD, 0xBE, 0xEF] }) + ' · ext ' + formatCanFrame({ id: 0x18FF50E5, extended: true, data: [1, 2] })
+    },
+    {
+      id: 'cb-ov2640', label: 'OV2640 scenes', hint: 'OV2640_SAMPLE_SCENES',
+      run: () => OV2640_SAMPLE_SCENES.map((s) => s.id + '@' + s.resolution).join(' · ')
+    },
+    {
+      id: 'cb-vibration', label: 'Haptic intensity', hint: 'vibrationIntensity01',
+      run: () => 'PWM 64 → ' + vibrationIntensity01(64) + ' · 255 → ' + vibrationIntensity01(255)
+    },
+    {
+      id: 'cb-spiflash', label: 'SPI flash', hint: 'SpiFlashMemory',
+      run: () => { const f = new SpiFlashMemory(32); f.writeBytes(4, [0xAA, 0xBB]); const rd = f.readBytes(4, 2).map((b) => b.toString(16)).join(' '); f.eraseAll(); return rd + ' · after erase 0x' + f.readBytes(4, 1)[0].toString(16); }
+    },
+    {
+      id: 'cb-osc', label: 'OSC packets', hint: 'OscPacketMonitor',
+      run: () => { const o = new OscPacketMonitor(); o.record('/led', [1], 0); o.record('/freq', [440], 10); return o.packets.length + ' packets · ' + o.packets[1].address + ' ' + o.packets[1].args.join(','); }
+    },
+    {
+      id: 'cb-midi', label: 'MIDI notes', hint: 'MidiNoteTracker',
+      run: () => { const m = new MidiNoteTracker(); m.noteOn(60, 100); m.noteOn(64, 80); m.noteOff(60); m.setCc(7, 127); return 'active ' + Array.from(m.activeNotes.keys()).join(',') + ' · CC7 ' + m.ccValues.get(7); }
+    },
+    {
+      id: 'ds-hub75', label: 'HUB75 framebuffer', hint: 'Hub75FrameBuffer',
+      run: () => { const fb = new Hub75FrameBuffer(8, 4); fb.setPixel(2, 1, 255, 128, 0); return 'px(2,1) = rgb(' + fb.getPixel(2, 1).join(',') + ') · oob ' + fb.getPixel(99, 99).join(','); }
+    },
+    {
+      id: 'ds-touch', label: 'Touch mapping', hint: 'mapTouchToDisplay',
+      run: () => { const t = mapTouchToDisplay(2000, 1900); return 'raw(2000,1900) → (' + t.x + ',' + t.y + ')'; }
+    },
+    {
+      id: 'ds-epaper', label: 'E-paper refresh', hint: 'chooseEpaperRefreshMode',
+      run: () => '9 partials → ' + chooseEpaperRefreshMode(9) + ' · 10 → ' + chooseEpaperRefreshMode(10)
+    },
+    {
+      id: 'ds-oled', label: 'OLED page buffer', hint: 'OledPageBuffer',
+      run: () => { const o = new OledPageBuffer(128, 64); o.setPixel(10, 12, true); return 'px(10,12) ' + o.getPixel(10, 12) + ' · pages ' + o.pages + ' · neighbor ' + o.getPixel(10, 13); }
+    },
+    {
+      id: 'ds-glsl', label: 'GLSL errors', hint: 'parseGlslCompileErrors',
+      run: () => parseGlslCompileErrors('ERROR: 0:12: syntax error\nWARNING: x\nERROR: 0:20: undeclared identifier').map((e) => 'L' + e.line + ' ' + e.message).join(' · ')
+    },
+    {
+      id: 'ds-uniforms', label: 'GLSL uniforms', hint: 'extractGlslUniforms',
+      run: () => extractGlslUniforms('uniform float u_time;\nuniform vec3 u_color;\nfloat x;').map((u) => u.type + ' ' + u.name).join(' · ')
+    },
+    {
+      id: 'ds-postfx', label: 'Post-FX presets', hint: 'POST_FX_PRESETS',
+      run: () => Object.entries(POST_FX_PRESETS).map(([k, v]) => k + '(' + Object.keys(v).length + ')').join(' · ')
+    },
+    {
+      id: 'ds-pointcloud', label: 'Point-cloud downsample', hint: 'downsamplePointCloud',
+      run: () => downsamplePointCloud([[0, 0, 0], [1, 1, 1], [2, 2, 2], [3, 3, 3]], 2).length + ' of 4 points kept'
+    },
+    {
+      id: 'ds-gpustats', label: 'GPU frame stats', hint: 'GpuFrameStats',
+      run: () => { const g = new GpuFrameStats(); g.recordDraw(120); g.recordDraw(80); return g.drawCalls + ' draws · ' + g.triangles + ' tris'; }
+    },
+    {
+      id: 'ds-webgl', label: 'WebGL recovery', hint: 'WebGlRecoveryState',
+      run: () => { const w = new WebGlRecoveryState(); w.onContextLost(); const lost = w.contextLost + '/' + w.lossCount; w.onContextRestored(); return 'lost ' + lost + ' → restored ' + w.contextLost; }
     }
   ];
 
