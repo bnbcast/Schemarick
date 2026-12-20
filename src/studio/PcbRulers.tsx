@@ -22,13 +22,14 @@ export function PcbTopRuler({ widthPx, mmPerPx, zoom, cursorX }: Pick<PcbRulersP
       aria-hidden="true"
       style={{
         position: 'relative',
-        height: 18,
-        marginLeft: 18,
+        height: 20,
+        marginLeft: 20,
         background: 'var(--bg-window, #f8fafc)',
         borderBottom: '1px solid var(--stroke, rgba(15,23,42,.18))',
         overflow: 'hidden',
         flexShrink: 0,
         fontSize: 9.5,
+        lineHeight: '10px',
         color: 'var(--muted, #64748b)',
         fontFamily: 'monospace'
       }}
@@ -39,12 +40,13 @@ export function PcbTopRuler({ widthPx, mmPerPx, zoom, cursorX }: Pick<PcbRulersP
           style={{
             position: 'absolute',
             left: t.px,
+            top: 0,
             bottom: 0,
-            height: t.major ? 10 : 5,
-            borderLeft: '1px solid var(--stroke, rgba(15,23,42,.28))'
+            borderLeft: t.major ? '1px solid var(--stroke, rgba(15,23,42,.32))' : '1px solid transparent'
           }}
         >
-          {t.major && <span style={{ position: 'absolute', top: -7, left: 2 }}>{t.mm}</span>}
+          {t.major && <span style={{ position: 'absolute', top: 2, left: 3, whiteSpace: 'nowrap' }}>{t.mm}</span>}
+          {!t.major && <span style={{ position: 'absolute', bottom: 0, left: 0, width: 1, height: 5, background: 'var(--stroke, rgba(15,23,42,.24))' }} />}
         </div>
       ))}
       {cursorX != null && (
@@ -61,7 +63,7 @@ export function PcbLeftRuler({ heightPx, mmPerPx, zoom, cursorY }: Pick<PcbRuler
       aria-hidden="true"
       style={{
         position: 'relative',
-        width: 18,
+        width: 20,
         background: 'var(--bg-window, #f8fafc)',
         borderRight: '1px solid var(--stroke, rgba(15,23,42,.18))',
         overflow: 'hidden',

@@ -1031,36 +1031,59 @@ export default function SchemPcbView({
         onImportLogo={() => logoInputRef.current?.click()}
         onResetLayout={() => { setUndoStack((s) => [...s.slice(-24), { mode: viewMode, pos: posMap }]); setPosMap({}); onToast('Auto-layout reset.'); }}
       />
-      <PcbTopRuler widthPx={1400} mmPerPx={MM_PER_PX} zoom={viewZoom} cursorX={rulerCursor.x} />
       <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
-        <PcbLeftRuler heightPx={900} mmPerPx={MM_PER_PX} zoom={viewZoom} cursorY={rulerCursor.y} />
-        <div
-          ref={svgWrapRef}
-          onPointerDown={onPointerDown}
-          onPointerMove={(e: { clientX: number; clientY: number }) => {
-            const rect = svgWrapRef.current?.getBoundingClientRect();
-            if (rect) setRulerCursor({ x: e.clientX - rect.left, y: e.clientY - rect.top });
-            onPointerMove(e as any);
-          }}
-          onPointerLeave={() => setRulerCursor({ x: null, y: null })}
-          onPointerUp={endDrag}
-          onPointerCancel={endDrag}
-          title={traceTool !== 'none' ? `Click start & end to draw ${traceTool === 'top' ? 'F.Cu' : 'B.Cu'} trace` : (measuring ? 'Click two points to measure mm distance' : (viewMode === 'pcb' && pcb3d ? 'Exit 3D mode to drag components' : 'Drag any component to rearrange (auto-saved)'))}
-          style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: 12, display: (viewMode === 'pcb' && pcb3d) ? 'grid' : 'block', placeItems: 'center', cursor: (measuring || traceTool !== 'none') ? 'crosshair' : ((viewMode === 'pcb' && pcb3d) ? 'default' : 'grab') }}
-        >
-          {viewMode === 'pcb' && outlinePreset !== 'rect' && !pcb3d ? (
-            <div style={{ width: '100%', height: '100%', display: 'grid', placeItems: 'center' }}
-              dangerouslySetInnerHTML={{
-                __html: renderCustomPcbOutlineSvg(buildPcbOutline(outlinePreset), {
-                  maskColor: maskColor === 'red' ? '#b91c1c' : maskColor === 'blue' ? '#1d4ed8' : maskColor === 'black' ? '#18181b' : '#15803d',
-                  showDimensions: true,
-                  lightMode: appIsLight
-                })
+        {viewMode === 'pcb' && !pcb3d && (
+          <PcbStudioDock
+            traceTool={traceTool}
+            setTraceTool={setTraceTool}
+            measuring={measuring}
+            setMeasuring={setMeasuring}
+            showTop={showTop}
+            setShowTop={setShowTop}
+            showBottom={showBottom}
+            setShowBottom={setShowBottom}
+            showSilk={showSilk}
+            setShowSilk={setShowSilk}
+            showRatsnest={showRatsnest}
+            setShowRatsnest={setShowRatsnest}
+            outlinePreset={outlinePreset}
+            setOutlinePreset={setOutlinePreset}
+            onImportLogo={() => logoInputRef.current?.click()}
+          />
+        )}
+        <div style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+          <PcbTopRuler widthPx={1400} mmPerPx={MM_PER_PX} zoom={viewZoom} cursorX={rulerCursor.x} />
+          <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
+            <PcbLeftRuler heightPx={900} mmPerPx={MM_PER_PX} zoom={viewZoom} cursorY={rulerCursor.y} />
+            <div
+              ref={svgWrapRef}
+              onPointerDown={onPointerDown}
+              onPointerMove={(e: { clientX: number; clientY: number }) => {
+                const rect = svgWrapRef.current?.getBoundingClientRect();
+                if (rect) setRulerCursor({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+                onPointerMove(e as any);
               }}
-            />
-          ) : (
-            <div style={boardStyle} dangerouslySetInnerHTML={{ __html: displaySvgMarkup }} />
-          )}
+              onPointerLeave={() => setRulerCursor({ x: null, y: null })}
+              onPointerUp={endDrag}
+              onPointerCancel={endDrag}
+              title={traceTool !== 'none' ? `Click start & end to draw ${traceTool === 'top' ? 'F.Cu' : 'B.Cu'} trace` : (measuring ? 'Click two points to measure mm distance' : (viewMode === 'pcb' && pcb3d ? 'Exit 3D mode to drag components' : 'Drag any component to rearrange (auto-saved)'))}
+              style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: 12, display: (viewMode === 'pcb' && pcb3d) ? 'grid' : 'block', placeItems: 'center', cursor: (measuring || traceTool !== 'none') ? 'crosshair' : ((viewMode === 'pcb' && pcb3d) ? 'default' : 'grab') }}
+            >
+              {viewMode === 'pcb' && outlinePreset !== 'rect' && !pcb3d ? (
+                <div style={{ width: '100%', height: '100%', display: 'grid', placeItems: 'center' }}
+                  dangerouslySetInnerHTML={{
+                    __html: renderCustomPcbOutlineSvg(buildPcbOutline(outlinePreset), {
+                      maskColor: maskColor === 'red' ? '#b91c1c' : maskColor === 'blue' ? '#1d4ed8' : maskColor === 'black' ? '#18181b' : '#15803d',
+                      showDimensions: true,
+                      lightMode: appIsLight
+                    })
+                  }}
+                />
+              ) : (
+                <div style={boardStyle} dangerouslySetInnerHTML={{ __html: displaySvgMarkup }} />
+              )}
+            </div>
+          </div>
         </div>
       </div>
       <DesignManagerPanel
@@ -1072,25 +1095,6 @@ export default function SchemPcbView({
         activeNet={activeNet}
         onSelectNet={setActiveNet}
       />
-      {viewMode === 'pcb' && !pcb3d && (
-        <PcbStudioDock
-          traceTool={traceTool}
-          setTraceTool={setTraceTool}
-          measuring={measuring}
-          setMeasuring={setMeasuring}
-          showTop={showTop}
-          setShowTop={setShowTop}
-          showBottom={showBottom}
-          setShowBottom={setShowBottom}
-          showSilk={showSilk}
-          setShowSilk={setShowSilk}
-          showRatsnest={showRatsnest}
-          setShowRatsnest={setShowRatsnest}
-          outlinePreset={outlinePreset}
-          setOutlinePreset={setOutlinePreset}
-          onImportLogo={() => logoInputRef.current?.click()}
-        />
-      )}
       <IndustrialConsole
         open={indOpen}
         onClose={() => setIndOpen(false)}

@@ -571,7 +571,6 @@ export function renderPcbSvg(
 
   const svgMarkup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${maxX} ${maxY}" width="100%" height="100%">` +
     defs +
-    `<rect width="${maxX}" height="${maxY}" fill="#080c12"/><rect width="${maxX}" height="${maxY}" fill="url(#pcb-mat)"/>` +
     `<g filter="url(#pcb-shadow)"><rect x="10" y="10" width="${maxX - 20}" height="${maxY - 20}" rx="15" fill="url(#pcb-mask)" stroke="${maskTheme.border}" stroke-width="1.8"/></g>` +
     `<rect x="11" y="11" width="${maxX - 22}" height="${maxY - 22}" rx="14" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="0.7" pointer-events="none"/>` +
     `<rect x="14" y="14" width="${maxX - 28}" height="${maxY - 28}" rx="11" fill="url(#pcb-pour)"/>` +
