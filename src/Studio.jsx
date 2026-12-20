@@ -19,7 +19,7 @@ import { exportSpiceNetlist, runErc } from './studio/schematic.ts';
 import { sanitizeFiles, sanitizeParams, encodeShareCode, decodeShareCode } from './studio/share.ts';
 import { MAX_PROJECTS, loadProjectsIndex, saveProjectsIndex as persistProjectsIndex, createProjectEntry, renameProjectEntry, removeProjectEntry } from './studio/projects.ts';
 import { explainIssue, computeLintFix } from './studio/lint-helper.ts';
-import { moveLine, toggleLineComment, findMatchingBracket, quickOpenFiles, extractSymbolOutline, findMissingReturns, findUnreachableCode, findIsrWarnings, findTypeMismatches, findUninitializedLocals, formatBraceCode, autoClosePair, getBreadcrumbPath, estimateSketchMemory, explainCompilerError, CODE_SNIPPETS, getSignatureHint, EDITOR_THEMES, duplicateLine, SnippetLibrary, projectSearchReplace, groupDiagnosticsByFile, exportStandaloneHtml, applyIndentWidth } from './studio/ide-helpers.ts';
+import { moveLine, toggleLineComment, findMatchingBracket, quickOpenFiles, extractSymbolOutline, findMissingReturns, findUnreachableCode, findIsrWarnings, findTypeMismatches, findUninitializedLocals, formatBraceCode, autoClosePair, getBreadcrumbPath, estimateSketchMemory, explainCompilerError, CODE_SNIPPETS, getSignatureHint, EDITOR_THEMES, duplicateLine, SnippetLibrary, projectSearchReplace, groupDiagnosticsByFile, exportStandaloneHtml, applyIndentWidth, API_HOVER_DOCS, computeScopeDepths, findAllReferences, renameSymbolInFiles, findDefinition } from './studio/ide-helpers.ts';
 import { findStickyEnclosingHeader } from './studio/ide-platform-extras.ts';
 import { VIEW_W, VIEW_H, K_MIN, K_MAX, WORLD_MIN_X, WORLD_MAX_X, WORLD_MIN_Y, WORLD_MAX_Y, clampCamera } from './studio/camera.ts';
 import { cloneSnapshot, pushHistory, popUndo as popUndoSnap, popRedo as popRedoSnap } from './studio/history.ts';
@@ -262,6 +262,10 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [indentWidth, setIndentWidth] = useState(() => { try { return parseInt(localStorage.getItem('schemarick:indent') || '', 10) === 4 ? 4 : 2; } catch (e) { return 2; } });
   const [stickyHead, setStickyHead] = useState('');
   const stickyHeadRef = useRef('');
+  const [hoverDoc, setHoverDoc] = useState(null); // API hover card {word,sig,doc,x,y}
+  const [renameOpen, setRenameOpen] = useState(false);
+  const [renameVal, setRenameVal] = useState('');
+  const [qpRefs, setQpRefs] = useState([]); // symbol references shown by the quick-pick
   function toggleVim() {
     const next = !vimOn;
     setVimOn(next);
@@ -4389,13 +4393,20 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         hint: name === (S.current.mainFile || 'main.ino') ? 'main' : 'project file',
         run: () => switchActiveFile(name)
       }))
-    : extractSymbolOutline(code)
-        .filter((sym) => !qpQ.trim() || sym.name.toLowerCase().includes(qpQ.trim().toLowerCase()))
-        .map((sym) => ({
-          id: 's:' + sym.line + ':' + sym.name, label: sym.name,
-          hint: sym.kind + ' · line ' + sym.line,
-          run: () => gotoTermLine(sym.line)
-        }));
+    : qpMode === 'refs'
+      ? qpRefs
+          .filter((r) => !qpQ.trim() || (r.file + ':' + r.line).toLowerCase().includes(qpQ.trim().toLowerCase()))
+          .map((r) => ({
+            id: 'r:' + r.file + ':' + r.line + ':' + r.col, label: r.file + ':' + r.line, hint: 'col ' + r.col,
+            run: () => { switchActiveFile(r.file); setTimeout(() => gotoTermLine(r.line), 80); }
+          }))
+      : extractSymbolOutline(code)
+          .filter((sym) => !qpQ.trim() || sym.name.toLowerCase().includes(qpQ.trim().toLowerCase()))
+          .map((sym) => ({
+            id: 's:' + sym.line + ':' + sym.name, label: sym.name,
+            hint: sym.kind + ' · line ' + sym.line,
+            run: () => gotoTermLine(sym.line)
+          }));
   function runQuickPick(it) {
     const pick = it || qpItems[Math.min(qpIdx, Math.max(0, qpItems.length - 1))];
     if (!pick) return;
@@ -4412,6 +4423,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   })();
   const orderedFileTabs = pinnedTabsMgrRef.current.sortTabs(baseTabs);
   const diffByLine = new Map(computeLineDiffGutter(S.current._runnerSrc || '', code).map((m) => [m.line, m]));
+  const scopeDepths = computeScopeDepths(code);
 
   const codeBody = (
     <div className="right-pane right-pane-code">
@@ -4610,6 +4622,27 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           <button type="button" className="btn btn-sm" onClick={() => { setGotoOpen(false); if (taRef.current) taRef.current.focus(); }}>✕</button>
         </form>
       )}
+      {renameOpen && (
+        <form className="sk-goto mono" onSubmit={(e) => {
+          e.preventDefault();
+          const newName = renameVal.trim();
+          if (!acWord || !newName || newName === acWord) { setRenameOpen(false); return; }
+          const res = renameSymbolInFiles(projectFiles(), acWord, newName);
+          if (!res.count) { onToast('No references to “' + acWord + '”.'); setRenameOpen(false); return; }
+          S.current.files = res.files;
+          const act = S.current.activeFile || S.current.mainFile || 'main.ino';
+          S.current.code = res.files[act] || ''; setCode(S.current.code);
+          resetCodeHist(); setBump((b) => b + 1); markDirty(); setRenameOpen(false);
+          onToast('Renamed ' + acWord + ' → ' + newName + ' (' + res.count + ' occurrence' + (res.count === 1 ? '' : 's') + ').');
+        }}>
+          <label htmlFor="sk-rename-input">Rename “{acWord}” to:</label>
+          <input id="sk-rename-input" className="sk-goto-input mono" autoFocus value={renameVal}
+            onChange={(e) => setRenameVal(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Escape') { setRenameOpen(false); if (taRef.current) taRef.current.focus(); } }} />
+          <button type="submit" className="btn btn-sm btn-green">Rename</button>
+          <button type="button" className="btn btn-sm" onClick={() => { setRenameOpen(false); if (taRef.current) taRef.current.focus(); }}>✕</button>
+        </form>
+      )}
       {qpOpen && (
         <div className="sk-quickpick mono">
           <input className="sk-find-input" type="text" autoFocus spellCheck={false}
@@ -4636,7 +4669,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       )}
       <div className="sketch-editor sketch-editor-full" style={{ ...(editorThemeStyle || {}), '--sk-font': editorFontPx + 'px', '--sk-lh': Math.round(editorFontPx * 1.52) + 'px' }}>
         {stickyHead && <div className="sk-sticky-head mono" aria-hidden="true">{stickyHead}</div>}
-        <div className="sk-nums"><div className="sk-nums-inner" ref={numsInnerRef}>{Array.from({ length: codeLineCount }, (_, i) => { const ln = i + 1; const iss = lintIssues.filter((x) => x.line === ln); const errHere = sketchErr && (+((/^Line (\d+):/.exec(sketchErr) || [])[1]) === ln) ? sketchErr : ''; const tip = [...(errHere ? ['Error: ' + errHere.replace(/^Line \d+:\s*/, '')] : []), ...iss.map((x) => (x.kind === 'error' ? 'Error: ' : 'Warning: ') + x.message), 'Line ' + ln + ' — click to toggle breakpoint'].join('\n'); return <div key={i} className={[bps.has(ln) ? 'bkpt' : '', diffByLine.has(ln) ? 'sk-diff' : ''].join(' ').trim() || undefined} title={tip + (diffByLine.has(ln) ? '\n' + diffByLine.get(ln).kind + ' since last run' : '')} onClick={() => toggleBreakpoint(ln)}>{ln}</div>; })}</div></div>
+        <div className="sk-nums"><div className="sk-nums-inner" ref={numsInnerRef}>{Array.from({ length: codeLineCount }, (_, i) => { const ln = i + 1; const iss = lintIssues.filter((x) => x.line === ln); const errHere = sketchErr && (+((/^Line (\d+):/.exec(sketchErr) || [])[1]) === ln) ? sketchErr : ''; const tip = [...(errHere ? ['Error: ' + errHere.replace(/^Line \d+:\s*/, '')] : []), ...iss.map((x) => (x.kind === 'error' ? 'Error: ' : 'Warning: ') + x.message), 'Line ' + ln + ' — click to toggle breakpoint'].join('\n'); return <div key={i} className={[bps.has(ln) ? 'bkpt' : '', diffByLine.has(ln) ? 'sk-diff' : ''].join(' ').trim() || undefined} title={tip + (diffByLine.has(ln) ? '\n' + diffByLine.get(ln).kind + ' since last run' : '')} onClick={() => toggleBreakpoint(ln)}><span className="sk-scope-guides" style={{ width: Math.min(4, scopeDepths[i] || 0) * 5 }} aria-hidden="true" />{ln}</div>; })}</div></div>
         <div className="sk-wrap">
           <div className="sk-exec-band" ref={execBandRef} style={{ display: 'none' }} aria-hidden="true" />
           <pre ref={hlRef} className="sk-hl" aria-hidden="true"><code ref={hlCodeRef} dangerouslySetInnerHTML={{ __html: hlHTML }} /></pre>
@@ -4664,6 +4697,22 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               if (e.ctrlKey || e.metaKey) openLibraryAt(e.currentTarget.value, e.currentTarget.selectionStart);
               else if (e.altKey) setExtraCursors((c) => Array.from(new Set([...c, e.currentTarget.selectionStart])));
             }}
+            onMouseMove={(e) => { // API hover documentation card
+              const t = e.currentTarget;
+              try {
+                const cp = document.caretPositionFromPoint ? document.caretPositionFromPoint(e.clientX, e.clientY) : null;
+                if (!cp || cp.offsetNode !== t) { if (hoverDoc) setHoverDoc(null); return; }
+                const before = t.value.slice(0, cp.offset), after = t.value.slice(cp.offset);
+                const word = ((before.match(/[A-Za-z_]\w*$/) || [''])[0]) + ((after.match(/^\w+/) || [''])[0]);
+                const info = API_HOVER_DOCS[word];
+                if (!info) { if (hoverDoc) setHoverDoc(null); return; }
+                if (!hoverDoc || hoverDoc.word !== word) {
+                  const rect = t.getBoundingClientRect();
+                  setHoverDoc({ word, sig: info.sig, doc: info.doc, x: e.clientX - rect.left, y: e.clientY - rect.top });
+                }
+              } catch (err) { /* hover docs are best-effort */ }
+            }}
+            onMouseLeave={() => { if (hoverDoc) setHoverDoc(null); }}
             onSelect={(e) => updCaret(e.currentTarget)}
             onChange={(e) => {
               const h = codeHistRef.current;
@@ -4777,6 +4826,27 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               }
               if (mod && !e.altKey && e.shiftKey && e.key.toLowerCase() === 'o') { e.preventDefault(); setQpMode('symbol'); setQpQ(''); setQpIdx(0); setQpOpen(true); return; } // Ctrl+Shift+O: symbol outline
               if (mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'p') { e.preventDefault(); setQpMode('file'); setQpQ(''); setQpIdx(0); setQpOpen(true); return; } // Ctrl+P: quick open file
+              if (e.key === 'F12') { // F12 definition · Shift+F12 references
+                e.preventDefault();
+                if (!acWord) { onToast('Put the caret on a symbol first.'); return; }
+                if (e.shiftKey) {
+                  const refs = findAllReferences(projectFiles(), acWord);
+                  if (!refs.length) { onToast('No references to “' + acWord + '”.'); return; }
+                  setQpRefs(refs); setQpMode('refs'); setQpQ(''); setQpIdx(0); setQpOpen(true);
+                } else {
+                  const def = findDefinition(projectFiles(), acWord);
+                  if (!def) { onToast('Definition not found for “' + acWord + '”.'); return; }
+                  switchActiveFile(def.file);
+                  setTimeout(() => gotoTermLine(def.line), 80);
+                }
+                return;
+              }
+              if (e.key === 'F2') { // F2 rename symbol across project files
+                e.preventDefault();
+                if (!acWord) { onToast('Put the caret on a symbol first.'); return; }
+                setRenameVal(acWord); setRenameOpen(true);
+                return;
+              }
               if (mod && !e.altKey && e.key.toLowerCase() === 's') { // Ctrl+S: format (when enabled) and autosave
                 e.preventDefault();
                 const ext = (S.current.activeFile || 'main.ino').split('.').pop() || 'ino';
@@ -4869,6 +4939,12 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 }
               }
             }} />
+          {hoverDoc && (
+            <div className="sk-hover-doc mono" role="tooltip" style={{ left: Math.max(6, Math.min(hoverDoc.x, 220)), top: hoverDoc.y + 20 }}>
+              <div className="sk-hover-sig">{hoverDoc.sig}</div>
+              <div className="sk-hover-txt">{hoverDoc.doc}</div>
+            </div>
+          )}
         </div>
       </div>
       {(bpPausedUi || bpWatchNames.length > 0 || bpTimeInfo.len > 0) && (

@@ -277,6 +277,11 @@ svg.cam-moving .comp-body{filter:none!important} /* SVG filters re-rasterize eve
 .dbg-pin.float{background:rgba(255,159,10,.14);color:var(--orange)}
 .sk-file-rename{width:96px;font-family:var(--mono);font-size:11px;background:var(--bg-canvas);color:var(--text-1);border:1px solid var(--accent);border-radius:4px;padding:0 4px;outline:none}
 .sk-sticky-head{position:absolute;top:0;left:0;right:0;z-index:4;padding:1px 12px 2px 44px;font-size:10.5px;color:var(--text-2);background:linear-gradient(to bottom,rgba(15,18,25,.96),rgba(15,18,25,.82));border-bottom:1px solid var(--stroke);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;backdrop-filter:blur(8px)}
+.sk-scope-guides{align-self:stretch;flex:0 0 auto;margin-right:4px;background-image:repeating-linear-gradient(90deg,rgba(148,163,184,.3) 0 1px,transparent 1px 5px);border-left:1px solid rgba(148,163,184,.3)}
+.sk-hover-doc{position:absolute;z-index:6;max-width:280px;padding:6px 9px;border-radius:8px;background:rgba(15,18,25,.97);border:1px solid var(--stroke-strong);box-shadow:var(--shadow-pop);pointer-events:none;font-size:10.5px;line-height:1.45}
+.sk-hover-sig{color:var(--accent-bright);font-weight:700;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sk-hover-txt{color:var(--text-2)}
+.lib-quality-badge{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;border:1px solid;border-radius:999px;padding:1px 6px;white-space:nowrap}
 .serial-macros{display:flex;gap:4px;flex-wrap:wrap;padding:4px 6px 0;flex:none}
 .serial-macro{height:22px;min-height:22px;padding:0 6px;font-size:10.5px}
 .ex-card{max-width:860px}

@@ -4,6 +4,7 @@ import { codeHTML } from './helpers.ts';
 import { useDialogA11y } from './dialog-a11y.ts';
 import { filterLibraries, searchLibraries, favoriteLibraries } from './library-tools.ts';
 import { pairSplitEditorLines } from './ide-polish.ts';
+import { LIBRARY_QUALITY_BADGES } from './ide-platform-extras.ts';
 import {
   STARTER_EXAMPLES, filterExamples, searchExamples, randomExample, recentSketches,
   pinnedExamples, completedExamples, remixExample, CURATED_LEARNING_PATHS,
@@ -232,7 +233,8 @@ export function LibraryViewModal({
             <div className="lib-view-title mono">{libView.header}</div>
             <div className="lib-view-sub mono">{libView.name} · {libView.kind === 'global' ? 'core global' : 'library'} · in-app simulator source</div>
           </div>
-          <span style={{ display: 'flex', gap: 6 }}>
+          <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+            <span className="lib-quality-badge" style={{ color: LIBRARY_QUALITY_BADGES['pure-js'], borderColor: LIBRARY_QUALITY_BADGES['pure-js'] + '66' }} title="The in-app simulator source is plain JavaScript">pure JS</span>
             <button type="button" className="btn btn-sm" title="Pin this library as a favorite" onClick={() => setFavs(favoriteLibraries.toggle(libView.name))}>
               {favs.includes(libView.name) ? '★' : '☆'} Favorite
             </button>
