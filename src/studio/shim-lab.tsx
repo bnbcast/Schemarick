@@ -26,6 +26,9 @@ import { STACKUP_LAYERS, createViaSpec, computeDiffPairOffsets, generateHatchedP
 import { createRectBoardOutline, buildRoundedRectOutline, buildCircularOutline, addBoardCutout, generateViaStitchingGrid, miterBend45, computeTeardropPolygon, generateSerpentineMeander, generateThermalReliefSpokes, autoPlaceRefdesLabel, countRatsnestAirwires } from './pcb-export-helpers.ts';
 import { findNearestSnapPin, stretchRubberBandWire, routeOrthogonalOr45, wireBridgeHopArcPath, checkFloatingDigitalInputs, CONNECTOR_CUTOUT_SPECS, UNO_R3_SHIELD_HEADERS, flipFootprintToBottom, computePadClearanceRing, walkAroundObstaclePath } from './pcb-footprint-extras.ts';
 import { generateBreakawayTabsSvg, generateStencilTextSvg, diffPcbRevisions, buildAssemblyGuideMarkdown, exportSchematicSymbolSvg, exportPcbFootprintSvg, buildBreadboardOverlaySvg, formatCliCheckSummary, buildPocketPinoutCardSvg, PidController } from './pcb-svg-library.ts';
+import { AnnotatedTour, explainBuiltinFunction, runCodingChallengeTests, compareSolutionMetrics, HintLadder, suggestNonBlockingMillis, formatPointerDiagram, buildHandoutMarkdown, DAILY_PROMPTS, getDailyPrompt, filterShowcaseByTag } from './learning-extras.ts';
+import { buildGoogleFontUrl, rgbToHexString, hexToRgbTuple, computeAnaglyphRgb, evalQuadraticBezierPatch, SKETCH_CONTROL_OVERLAY_KEYS, VIRTUAL_DPAD_LAYOUT, VirtualDataFolder, AnimationTimeline, buildBarcodeSvg, buildSketchPwaManifest } from './creative-extras.ts';
+import { TEXTURE_CONFIG, PingPongBufferState, sdfCircle2d, sdfBox2d, fftToEqualizerBars, imuAccelToPitchRoll, ultrasonicToCameraZoom, MSAA_SAMPLE_PRESETS, sliceScalarVolume, estimateMotionVector, canMuxCanvasAudio } from './creative-shader-extras.ts';
 import { colorHsl, noiseSeed, noiseDetail, fbm1D, noise1D, noise2D, noise3D, generatePalette, Turtle2D, drawRadialSymmetry, Particle2D, applySpringForce, drawPrintGuides, drawOnionSkin, drawShutterFlash, findThresholdBlobs, polylinesToGcode, lerpColorHex, bezierPoint, curvePoint, drawBezier, randomGaussian, PVector, PShape, parseSvgPathToShape, PImage, createSketch2D } from './creative2d.ts';
 import { perspectiveMatrix, orthoMatrix, lookAtMatrix, buildPlaneMesh, buildBoxMesh, buildSphereMesh, buildCylinderMesh, buildConeMesh, buildTorusMesh, intersectRaySphere, exportMeshObj, exportMeshStl, computeMeshBounds, parseObjMesh, parseAsciiStlMesh, buildTerrainMesh, computeVertexNormals, extractWireframeEdges, MeshBuilder3D, Quat, toneMap, exportToShadertoy } from './creative3d.ts';
 import { OrbitCameraState, createLight, defaultThreePointLights, createMaterial, shininessToRoughness, createShaderUniforms, linearFogFactor, expandLSystem, buildVectorFieldArrows, buildInstanceMatrices } from './creative3d-extras.ts';
@@ -1878,6 +1881,130 @@ export function ShimLab() {
     {
       id: 's-pid', label: 'PID controller', hint: 'PidController',
       run: () => { const pid = new PidController(2, 0.5, 0.1); pid.step(10, 0, 0.1); const out = pid.step(10, 4, 0.1); pid.reset(); return 'step output ' + out.toFixed(2) + ' · after reset ' + pid.step(0, 0, 0.1).toFixed(2); }
+    },
+    {
+      id: 'ln-tour', label: 'Annotated tour', hint: 'AnnotatedTour',
+      run: () => { const t = new AnnotatedTour([{ line: 1, title: 'Setup', explanation: 'Runs once' }, { line: 5, title: 'Loop', explanation: 'Runs forever' }]); const first = t.current(); t.next(); return first?.title + ' → ' + t.current()?.title + ' → prev ' + t.prev()?.title; }
+    },
+    {
+      id: 'ln-builtin', label: 'Builtin docs', hint: 'explainBuiltinFunction',
+      run: () => explainBuiltinFunction('millis') + ' | unknown: ' + explainBuiltinFunction('nope')
+    },
+    {
+      id: 'ln-challenge', label: 'Challenge tests', hint: 'runCodingChallengeTests',
+      run: () => { const r = runCodingChallengeTests((n: number) => n * 2, [{ label: 'double 3', input: 3, expected: 6 }, { label: 'double 0', input: 0, expected: 1 }]); return r.passed + '/' + r.total + ' passed · first fail ' + (r.results.find((x) => !x.ok)?.label || 'none'); }
+    },
+    {
+      id: 'ln-metrics', label: 'Solution metrics', hint: 'compareSolutionMetrics',
+      run: () => { const m = compareSolutionMetrics('void setup(){ delay(500); }\nvoid loop(){}', 'const int L = 13;\nvoid setup(){}\nvoid loop(){ millis(); }'); return 'user ' + m.userLines + ' lines/' + m.userDelays + ' delays vs ref ' + m.refLines + '/' + m.refDelays; }
+    },
+    {
+      id: 'ln-hints', label: 'Hint ladder', hint: 'HintLadder',
+      run: () => { const h = new HintLadder(['Check wiring', 'Check polarity', 'Check resistor value']); h.revealNext(); h.revealNext(); return h.revealedCount() + ' revealed · next: ' + h.revealNext() + ' · again: ' + h.revealNext(); }
+    },
+    {
+      id: 'ln-millis', label: 'Millis refactor', hint: 'suggestNonBlockingMillis',
+      run: () => (suggestNonBlockingMillis('void loop(){ delay(250); }') || '(no delay)').split('\n').slice(0, 3).join(' / ')
+    },
+    {
+      id: 'ln-pointerdiag', label: 'Pointer diagram', hint: 'formatPointerDiagram',
+      run: () => formatPointerDiagram([{ name: 'x', address: 0x1F, value: '42' }, { name: 'p', address: 0x20, value: '0x1F', pointsTo: 'x' }]).map((r) => r.name + '@' + r.hexAddr + '=' + r.value).join(' · ')
+    },
+    {
+      id: 'ln-handout', label: 'Workshop handout', hint: 'buildHandoutMarkdown',
+      run: () => buildHandoutMarkdown('Blink Workshop', ['Arduino Uno', 'LED', '220Ω'], 'void setup() {}').split('\n').slice(0, 4).join(' / ')
+    },
+    {
+      id: 'ln-prompts', label: 'Daily prompts list', hint: 'DAILY_PROMPTS',
+      run: () => DAILY_PROMPTS.length + ' prompts · ' + DAILY_PROMPTS.map((p) => p.tag).join(',')
+    },
+    {
+      id: 'ln-dailyprompt', label: 'Daily prompt', hint: 'getDailyPrompt',
+      run: () => { const p = getDailyPrompt('2026-12-20'); return p.title + ' [' + p.tag + ']'; }
+    },
+    {
+      id: 'ln-showcase', label: 'Showcase filter', hint: 'filterShowcaseByTag',
+      run: () => filterShowcaseByTag([{ tags: ['led', 'pwm'], t: 'a' }, { tags: ['servo'], t: 'b' }], 'pwm').map((i) => i.t).join(',')
+    },
+    {
+      id: 'cr-fonturl', label: 'Google Font URL', hint: 'buildGoogleFontUrl',
+      run: () => buildGoogleFontUrl('Inter', [400, 700])
+    },
+    {
+      id: 'cr-hexcolor', label: 'RGB ↔ hex', hint: 'rgbToHexString · hexToRgbTuple',
+      run: () => rgbToHexString(255, 128, 0) + ' → ' + JSON.stringify(hexToRgbTuple('#FF8000'))
+    },
+    {
+      id: 'cr-anaglyph', label: 'Anaglyph pixel', hint: 'computeAnaglyphRgb',
+      run: () => computeAnaglyphRgb([255, 0, 0], [0, 255, 255]).join(',')
+    },
+    {
+      id: 'cr-patch', label: 'Bezier patch', hint: 'evalQuadraticBezierPatch',
+      run: () => evalQuadraticBezierPatch([[[0, 0, 0], [0, 1, 0], [0, 2, 0]], [[1, 0, 0], [1, 1, 0], [1, 2, 0]], [[2, 0, 0], [2, 1, 0], [2, 2, 0]]], 0.5, 0.5).map((x) => x.toFixed(2)).join(',')
+    },
+    {
+      id: 'cr-overlaykeys', label: 'Overlay keys', hint: 'SKETCH_CONTROL_OVERLAY_KEYS',
+      run: () => SKETCH_CONTROL_OVERLAY_KEYS.slice(0, 3).map((k) => k.key + ':' + k.action).join(' · ')
+    },
+    {
+      id: 'cr-dpad', label: 'Virtual D-pad', hint: 'VIRTUAL_DPAD_LAYOUT',
+      run: () => VIRTUAL_DPAD_LAYOUT.map((d) => d.id + d.label).join(' ')
+    },
+    {
+      id: 'cr-datafolder', label: 'Virtual data folder', hint: 'VirtualDataFolder',
+      run: () => { const f = new VirtualDataFolder(); f.put('notes.txt', 'hi'); f.put('img.bin', new Uint8Array([1, 2])); const got = f.get('notes.txt'); f.remove('img.bin'); return f.list().join(',') + ' · notes=' + got; }
+    },
+    {
+      id: 'cr-timeline', label: 'Animation timeline', hint: 'AnimationTimeline',
+      run: () => { const t = new AnimationTimeline(120); t.seek(30); const s = t.step(); return 'frame ' + s + ' · ' + (t.progress01() * 100).toFixed(1) + '%'; }
+    },
+    {
+      id: 'cr-barcode', label: 'Barcode SVG', hint: 'buildBarcodeSvg',
+      run: () => { const s = buildBarcodeSvg('SR42'); return s.length + ' chars · ' + (s.match(/<rect/g) || []).length + ' rects'; }
+    },
+    {
+      id: 'cr-pwamanifest', label: 'PWA manifest', hint: 'buildSketchPwaManifest',
+      run: () => buildSketchPwaManifest('Blink Sketch').slice(0, 60) + '…'
+    },
+    {
+      id: 'sh-texconfig', label: 'Texture config', hint: 'TEXTURE_CONFIG',
+      run: () => TEXTURE_CONFIG.modes.join('/') + ' · ' + TEXTURE_CONFIG.wraps.join('/')
+    },
+    {
+      id: 'sh-pingpong', label: 'Ping-pong buffers', hint: 'PingPongBufferState',
+      run: () => { const p = new PingPongBufferState(); const a = p.readIndex + '→' + p.writeIndex; p.swap(); return a + ' · after swap ' + p.readIndex + '→' + p.writeIndex; }
+    },
+    {
+      id: 'sh-sdf', label: 'SDF shapes', hint: 'sdfCircle2d · sdfBox2d',
+      run: () => 'circle r5 @(3,4) = ' + sdfCircle2d(3, 4, 5).toFixed(2) + ' · box 10×6 @(7,4) = ' + sdfBox2d(7, 4, 10, 6).toFixed(2)
+    },
+    {
+      id: 'sh-eq', label: 'Equalizer bars', hint: 'fftToEqualizerBars',
+      run: () => fftToEqualizerBars([10, 20, 30, 40, 50, 60, 70, 80], 8).map((v) => v.toFixed(1)).join(',')
+    },
+    {
+      id: 'sh-imu', label: 'IMU pitch/roll', hint: 'imuAccelToPitchRoll',
+      run: () => { const flat = imuAccelToPitchRoll(0, 0, 9.8); const tilt = imuAccelToPitchRoll(4.9, 0, 8.5); return 'flat → pitch ' + flat.pitchDeg.toFixed(1) + '° roll ' + flat.rollDeg.toFixed(1) + '° · tilted pitch ' + tilt.pitchDeg.toFixed(1) + '°'; }
+    },
+    {
+      id: 'sh-ultrasonic', label: 'Ultrasonic zoom', hint: 'ultrasonicToCameraZoom',
+      run: () => [10, 60, 200].map((d) => d + 'cm→' + ultrasonicToCameraZoom(d).toFixed(1)).join(' · ')
+    },
+    {
+      id: 'sh-msaa', label: 'MSAA presets', hint: 'MSAA_SAMPLE_PRESETS',
+      run: () => MSAA_SAMPLE_PRESETS.join(', ') + ' samples'
+    },
+    {
+      id: 'sh-volume', label: 'Volume slice', hint: 'sliceScalarVolume',
+      run: () => sliceScalarVolume((x, y, z) => x + y + z, 4, 1).join(',')
+    },
+    {
+      id: 'sh-motion', label: 'Motion vector', hint: 'estimateMotionVector',
+      run: () => { const w = 4, h = 4; const prev = Array(w * h).fill(0); const curr = Array(w * h).fill(0); prev[2 * 4 + 1] = 1; curr[2 * 4 + 2] = 1; const mv = estimateMotionVector(prev, curr, w, h, 1); return 'shift → dx ' + mv.dx + ' dy ' + mv.dy; }
+    },
+    {
+      id: 'sh-muxaudio', label: 'Canvas audio mux', hint: 'canMuxCanvasAudio',
+      run: () => String(canMuxCanvasAudio()) + ' (MediaStream/MediaRecorder available)'
     }
   ];
 
