@@ -287,6 +287,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [benchUs, setBenchUs] = useState(null); // last lint benchmark result (µs/call)
   const [codeMenuOpen, setCodeMenuOpen] = useState(false);
   const codeMenuRef = useRef(null);
+  const squiggleRef = useRef(null);
   function toggleVim() {
     const next = !vimOn;
     setVimOn(next);
@@ -296,6 +297,17 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   }
   const [editorTheme, setEditorTheme] = useState(() => { try { return localStorage.getItem('schemarick:editor-theme') || ''; } catch (e) { return ''; } });
   const [editorFontPx, setEditorFontPx] = useState(() => { try { const v = parseInt(localStorage.getItem('schemarick:editor-font') || '', 10); if (isFinite(v) && v >= 11 && v <= 18) return v; } catch (e) {} return DEFAULT_EDITOR_TYPOGRAPHY.fontSizePx; });
+  const [charW, setCharW] = useState(editorFontPx * 0.6); // monospace advance width, measured from the real editor font
+  useLayoutEffect(() => {
+    const el = hlCodeRef.current;
+    if (!el) { setCharW(editorFontPx * 0.6); return; }
+    try {
+      const c = document.createElement('canvas').getContext('2d');
+      if (!c) return;
+      c.font = getComputedStyle(el).font;
+      setCharW(c.measureText('MMMMMMMMMM').width / 10);
+    } catch (e) { setCharW(editorFontPx * 0.6); }
+  }, [editorFontPx]);
   const [fmtOnSave, setFmtOnSave] = useState(true);
   const fmtOnSaveRef = useRef(new FormatOnSavePolicy());
   const zenStateRef = useRef(new ZenModeState());
@@ -4592,6 +4604,14 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const orderedFileTabs = pinnedTabsMgrRef.current.sortTabs(baseTabs);
   const diffByLine = new Map((S.current._runnerSrc ? computeLineDiffGutter(S.current._runnerSrc, code) : []).map((m) => [m.line, m]));
   const scopeDepths = computeScopeDepths(code);
+  const lineHeightPx = Math.round(editorFontPx * 1.52);
+  const squiggleMarks = useMemo(() => { // inline error/warning underlines under the offending tokens
+    const diags = [];
+    const em = sketchErr ? /^Line (\d+):\s*(.*)$/.exec(sketchErr) : null;
+    if (em) diags.push({ line: parseInt(em[1], 10), severity: 'error', message: em[2] });
+    lintIssues.forEach((i) => { if (i.line > 0) diags.push({ line: i.line, severity: i.kind === 'error' ? 'error' : 'warning', message: i.message }); });
+    try { return buildDiagnosticSquiggles(code, diags).slice(0, 80); } catch (e) { return []; }
+  }, [code, sketchErr, lintIssues]);
   const mmStep = Math.max(1, Math.ceil(codeLineCount / 240));
   const mmLines = useMemo(() => {
     const rows = code.split('\n');
@@ -4741,51 +4761,6 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           return <button type="button" className="sk-breadcrumb-inc mono" title="Insert this #include at the top of the file" onClick={() => { commitCode(sug + '\n' + code, 0, 0); onToast('Added ' + sug); }}>＋ {sug}</button>;
         })()}
       </div>
-      <div className={'sketch-err-slot' + (sketchErr || liveLintErr || sketchWarn ? '' : ' empty')} aria-live="polite">
-        {sketchErr ? <>
-            <div className="warn-bar show" style={{ borderRadius: 8 }} role="alert"><Icon name="alert" size={14} /> {sketchErr}</div>
-            <div className="sk-err-explain">{(() => { const qf = suggestQuickFixes(sketchErr); return explainCompilerError(sketchErr) + (qf.length ? ' Suggested: ' + qf.join(' · ') : ''); })()}</div>
-          </>
-          : liveLintErr ? <div className="warn-bar show" style={{ borderRadius: 8 }} role="alert"><Icon name="alert" size={14} /> {'Line ' + liveLintErr.line + ': ' + liveLintErr.message}</div>
-          : sketchWarn ? <div className="warn-bar show stress" style={{ borderRadius: 8 }} role="status"><Icon name="alert" size={14} /> {sketchWarn}</div> : null}
-      </div>
-      {(!helperHiddenState && (lintIssues.length > 0 || ledSug || selInst)) && (
-        <div className="helper-panel" aria-label="Built-in helper — plain-language explanations and one-click fixes">
-          <div className="helper-head"><span className="helper-title">💡 Helper</span><button type="button" className="helper-close" onClick={() => setHelperHidden(true)} aria-label="Hide helper panel" title="Hide helper — reopen anytime from the code toolbar">✕</button></div>
-          <div className="helper-body">
-            {lintIssues.slice(0, 6).map((iss, ii) => { const ex = explainIssue(iss); return (
-              <div key={ii} className={'helper-issue ' + (iss.kind === 'error' ? 'err' : 'warn')}>
-                <button type="button" className="helper-issue-main" onClick={() => { if (iss.line > 0) gotoTermLine(iss.line); }} title={iss.line > 0 ? 'Go to line ' + iss.line : undefined}>
-                  <span className="helper-badge">{iss.kind === 'error' ? 'Error' : 'Warning'}{iss.line > 0 ? ' · line ' + iss.line : ''}</span>
-                  <span className="helper-explain">{ex.text}</span>
-                </button>
-                {iss.fix && <button type="button" className="btn btn-sm btn-green helper-fix" onClick={() => applyLintFix(iss)} title="Apply this fix (undoable with Ctrl+Z)">Fix: {ex.fixLabel || 'Apply fix'}</button>}
-              </div>); })}
-            {lintIssues.length > 6 && <div className="helper-more">+{lintIssues.length - 6} more — open the Terminal below for the full list.</div>}
-            {ledSug && (
-              <div className="helper-issue led">
-                <span className="helper-issue-main static" title="Series-resistor sizing for this LED">
-                  <span className="helper-badge">LED</span>
-                  <span className="helper-explain">{ledSug.led.k}: Vf≈{ledSug.vf} V on a ~{ledSug.supply.toFixed(1)} V supply needs ≈{L.fmtOhms(ledSug.ideal)} → E24 {L.fmtOhms(ledSug.snapped)} for ~10 mA.{ledSug.series ? '' : ' Wire a resistor in series with the anode (A) to apply it.'}</span>
-                </span>
-                {ledSug.series && <button type="button" className="btn btn-sm btn-green helper-fix" onClick={applyLedFix} title="Set the series resistor to the E24 value (undoable)">Use {L.fmtOhms(ledSug.snapped)} on {ledSug.series.k}</button>}
-              </div>
-            )}
-            {selInst && selDef && (
-              <div className="helper-ctx">
-                <span className="helper-badge ctx">Part</span>
-                <span className="helper-ctx-text"><b>{selDef.c.name}</b> ({selInst.k}) · {selDef.pins.length} pins{selCtxLead ? ' — ' + selCtxLead.slice(0, 170) + (selCtxLead.length > 170 ? '…' : '') : ''}{(selDef.c.specs || []).slice(0, 3).map((s) => ' · ' + s[0] + ': ' + s[1]).join('')}</span>
-                <span className="helper-ctx-links">
-                  <a href={BASE_NOSLASH + '/c/' + selInst.slug} target="_blank" rel="noopener noreferrer" title="Full encyclopedia page — pinout, specs, wiring">Article ↗</a>
-                  {selDef.c.datasheet && selDef.c.datasheet.url && <a href={selDef.c.datasheet.url} target="_blank" rel="noopener noreferrer" title="Catalog datasheet link for this part">{selDef.c.datasheet.label || 'Datasheet'} ↗</a>}
-                  {selDef.c.wiringNote && <button type="button" className="helper-tip-btn" aria-expanded={wiringTipOpen} onClick={() => setWiringTipOpen((o) => !o)}>Wiring tip ⓘ</button>}
-                </span>
-                {selDef.c.wiringNote && wiringTipOpen && <div className="helper-tip-note" role="note"><b>Wiring:</b> {selDef.c.wiringNote}</div>}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
       {compList.length > 0 && (
         <span className="sr-only" aria-live="polite">Suggestion: {ghostMatch} ({compSel + 1} of {compList.length}). Press Tab to accept.</span>
       )}
@@ -4877,6 +4852,12 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         <div className="sk-wrap">
           <div className="sk-exec-band" ref={execBandRef} style={{ display: 'none' }} aria-hidden="true" />
           <pre ref={hlRef} className="sk-hl" aria-hidden="true"><code ref={hlCodeRef} dangerouslySetInnerHTML={{ __html: hlHTML }} /></pre>
+          <div className="sk-squiggles" ref={squiggleRef} aria-hidden="true">
+            {squiggleMarks.map((sq, i) => (
+              <span key={i} className={'sk-squiggle ' + sq.severity}
+                style={{ top: 8 + (sq.line - 1) * lineHeightPx + lineHeightPx - 3, left: 12 + (sq.startCol - 1) * charW, width: Math.max(6, (sq.endCol - sq.startCol) * charW) }} />
+            ))}
+          </div>
           {ghostSuffix && (
             <pre className="sk-hl sk-ghost-layer" aria-hidden="true">
               <code ref={ghostCodeRef} style={{ transform: taRef.current ? 'translate(' + (-taRef.current.scrollLeft) + 'px,' + (-taRef.current.scrollTop) + 'px)' : undefined }}>
@@ -4924,7 +4905,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               if (Date.now() - h.last > 800) { h.undo.push({ v: S.current.code, s: e.target.selectionStart, e: e.target.selectionEnd }); if (h.undo.length > 100) h.undo.shift(); h.last = Date.now(); }
               setCode(e.target.value); S.current.code = e.target.value; markDirty(); setExecDom(0); if (sketchErr) setSketchErr(''); setSketchWarn(''); updCaret(e.currentTarget); /* editing invalidates the running snapshot's trace and the now-stale error */
             }}
-            onScroll={(e) => { const t = e.currentTarget; const tf = 'translate(' + (-t.scrollLeft) + 'px,' + (-t.scrollTop) + 'px)'; if (hlCodeRef.current) hlCodeRef.current.style.transform = tf; if (ghostCodeRef.current) ghostCodeRef.current.style.transform = tf; if (numsInnerRef.current) numsInnerRef.current.style.transform = 'translateY(' + (-t.scrollTop) + 'px)'; if (execBandRef.current) execBandRef.current.style.transform = 'translateY(' + (-t.scrollTop) + 'px)'; const lh = Math.round(editorFontPx * 1.52); const sh = findStickyEnclosingHeader(code, Math.floor(t.scrollTop / Math.max(1, lh)) + 1) || ''; if (sh !== stickyHeadRef.current) { stickyHeadRef.current = sh; setStickyHead(sh); } }}
+            onScroll={(e) => { const t = e.currentTarget; const tf = 'translate(' + (-t.scrollLeft) + 'px,' + (-t.scrollTop) + 'px)'; if (hlCodeRef.current) hlCodeRef.current.style.transform = tf; if (ghostCodeRef.current) ghostCodeRef.current.style.transform = tf; if (squiggleRef.current) squiggleRef.current.style.transform = tf; if (numsInnerRef.current) numsInnerRef.current.style.transform = 'translateY(' + (-t.scrollTop) + 'px)'; if (execBandRef.current) execBandRef.current.style.transform = 'translateY(' + (-t.scrollTop) + 'px)'; const lh = Math.round(editorFontPx * 1.52); const sh = findStickyEnclosingHeader(code, Math.floor(t.scrollTop / Math.max(1, lh)) + 1) || ''; if (sh !== stickyHeadRef.current) { stickyHeadRef.current = sh; setStickyHead(sh); } }}
             onKeyDown={(e) => {
               if (e.nativeEvent.isComposing || e.keyCode === 229 || composingRef.current) return;
               const t = e.currentTarget, v = t.value, s = t.selectionStart, en = t.selectionEnd;
@@ -5156,6 +5137,51 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           {mmMarkers.map((mk, i) => <span key={'mk' + i} className={'mm-marker ' + mk.severity} style={{ top: (mk.ratio01 * 100).toFixed(2) + '%' }} />)}
         </div>
       </div>
+      <div className={'sketch-err-slot' + (sketchErr || liveLintErr || sketchWarn ? '' : ' empty')} aria-live="polite">
+        {sketchErr ? <>
+            <div className="warn-bar show" style={{ borderRadius: 8 }} role="alert"><Icon name="alert" size={14} /> {sketchErr}</div>
+            <div className="sk-err-explain">{(() => { const qf = suggestQuickFixes(sketchErr); return explainCompilerError(sketchErr) + (qf.length ? ' Suggested: ' + qf.join(' · ') : ''); })()}</div>
+          </>
+          : liveLintErr ? <div className="warn-bar show" style={{ borderRadius: 8 }} role="alert"><Icon name="alert" size={14} /> {'Line ' + liveLintErr.line + ': ' + liveLintErr.message}</div>
+          : sketchWarn ? <div className="warn-bar show stress" style={{ borderRadius: 8 }} role="status"><Icon name="alert" size={14} /> {sketchWarn}</div> : null}
+      </div>
+      {(!helperHiddenState && (lintIssues.length > 0 || ledSug || selInst)) && (
+        <div className="helper-panel" aria-label="Built-in helper — plain-language explanations and one-click fixes">
+          <div className="helper-head"><span className="helper-title">💡 Helper</span><button type="button" className="helper-close" onClick={() => setHelperHidden(true)} aria-label="Hide helper panel" title="Hide helper — reopen anytime from the code toolbar">✕</button></div>
+          <div className="helper-body">
+            {lintIssues.slice(0, 6).map((iss, ii) => { const ex = explainIssue(iss); return (
+              <div key={ii} className={'helper-issue ' + (iss.kind === 'error' ? 'err' : 'warn')}>
+                <button type="button" className="helper-issue-main" onClick={() => { if (iss.line > 0) gotoTermLine(iss.line); }} title={iss.line > 0 ? 'Go to line ' + iss.line : undefined}>
+                  <span className="helper-badge">{iss.kind === 'error' ? 'Error' : 'Warning'}{iss.line > 0 ? ' · line ' + iss.line : ''}</span>
+                  <span className="helper-explain">{ex.text}</span>
+                </button>
+                {iss.fix && <button type="button" className="btn btn-sm btn-green helper-fix" onClick={() => applyLintFix(iss)} title="Apply this fix (undoable with Ctrl+Z)">Fix: {ex.fixLabel || 'Apply fix'}</button>}
+              </div>); })}
+            {lintIssues.length > 6 && <div className="helper-more">+{lintIssues.length - 6} more — open the Terminal below for the full list.</div>}
+            {ledSug && (
+              <div className="helper-issue led">
+                <span className="helper-issue-main static" title="Series-resistor sizing for this LED">
+                  <span className="helper-badge">LED</span>
+                  <span className="helper-explain">{ledSug.led.k}: Vf≈{ledSug.vf} V on a ~{ledSug.supply.toFixed(1)} V supply needs ≈{L.fmtOhms(ledSug.ideal)} → E24 {L.fmtOhms(ledSug.snapped)} for ~10 mA.{ledSug.series ? '' : ' Wire a resistor in series with the anode (A) to apply it.'}</span>
+                </span>
+                {ledSug.series && <button type="button" className="btn btn-sm btn-green helper-fix" onClick={applyLedFix} title="Set the series resistor to the E24 value (undoable)">Use {L.fmtOhms(ledSug.snapped)} on {ledSug.series.k}</button>}
+              </div>
+            )}
+            {selInst && selDef && (
+              <div className="helper-ctx">
+                <span className="helper-badge ctx">Part</span>
+                <span className="helper-ctx-text"><b>{selDef.c.name}</b> ({selInst.k}) · {selDef.pins.length} pins{selCtxLead ? ' — ' + selCtxLead.slice(0, 170) + (selCtxLead.length > 170 ? '…' : '') : ''}{(selDef.c.specs || []).slice(0, 3).map((s) => ' · ' + s[0] + ': ' + s[1]).join('')}</span>
+                <span className="helper-ctx-links">
+                  <a href={BASE_NOSLASH + '/c/' + selInst.slug} target="_blank" rel="noopener noreferrer" title="Full encyclopedia page — pinout, specs, wiring">Article ↗</a>
+                  {selDef.c.datasheet && selDef.c.datasheet.url && <a href={selDef.c.datasheet.url} target="_blank" rel="noopener noreferrer" title="Catalog datasheet link for this part">{selDef.c.datasheet.label || 'Datasheet'} ↗</a>}
+                  {selDef.c.wiringNote && <button type="button" className="helper-tip-btn" aria-expanded={wiringTipOpen} onClick={() => setWiringTipOpen((o) => !o)}>Wiring tip ⓘ</button>}
+                </span>
+                {selDef.c.wiringNote && wiringTipOpen && <div className="helper-tip-note" role="note"><b>Wiring:</b> {selDef.c.wiringNote}</div>}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
       {(bpPausedUi || bpWatchNames.length > 0 || bpTimeInfo.len > 0) && (
         <div className="dbg-panel" aria-label="Debugger">
           <div className="dbg-head">

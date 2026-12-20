@@ -279,6 +279,10 @@ svg.cam-moving .comp-body{filter:none!important} /* SVG filters re-rasterize eve
 .sk-file-rename{width:96px;font-family:var(--mono);font-size:11px;background:var(--bg-canvas);color:var(--text-1);border:1px solid var(--accent);border-radius:4px;padding:0 4px;outline:none}
 .sk-sticky-head{position:absolute;top:0;left:0;right:0;z-index:4;padding:1px 12px 2px 44px;font-size:10.5px;color:var(--text-2);background:var(--bg-window);border-bottom:1px solid var(--stroke);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sk-scope-guides{align-self:stretch;flex:0 0 auto;margin-right:4px;background-image:repeating-linear-gradient(90deg,rgba(148,163,184,.3) 0 1px,transparent 1px 5px);border-left:1px solid rgba(148,163,184,.3)}
+.sk-squiggles{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1;will-change:transform}
+.sk-squiggle{position:absolute;height:3px;background-repeat:repeat-x;background-size:6px 3px;opacity:.9}
+.sk-squiggle.error{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='6' height='3'><path d='M0 2 Q1.5 0 3 2 T6 2' fill='none' stroke='%23FF453A' stroke-width='1'/></svg>")}
+.sk-squiggle.warning{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='6' height='3'><path d='M0 2 Q1.5 0 3 2 T6 2' fill='none' stroke='%23FF9F0A' stroke-width='1'/></svg>")}
 .sk-hover-doc{position:absolute;z-index:6;max-width:280px;padding:6px 9px;border-radius:8px;background:var(--surface-1);border:1px solid var(--stroke-strong);box-shadow:var(--shadow-pop);pointer-events:none;font-size:10.5px;line-height:1.45}
 .sk-hover-sig{color:var(--accent-bright);font-weight:700;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sk-hover-txt{color:var(--text-2)}
