@@ -595,4 +595,7 @@ export function decodeLogicFrames(lanes: number[][]): DecodedLogicReport {
   return { edges, protocolHint, decodedBytes, activeChannels: activeIndices.length };
 }
 
+export * from './roadmap-integration.ts';
+
+
 

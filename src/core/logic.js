@@ -1,9 +1,5 @@
-/* Schemarick pure logic: calculators, color codes, formatters. No DOM. UMD for browser + Node tests. */
-(function (root, factory) {
-  var api = factory();
-  if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  root.SchemarickLogic = api;
-})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+/* Schemarick pure logic: calculators, color codes, formatters. No DOM. Pure ESM for browser + Node tests. */
+const api = (function () {
   'use strict';
 
   var E24 = [10,11,12,13,15,16,18,20,22,24,27,30,33,36,39,43,47,51,56,62,68,75,82,91];
@@ -400,4 +396,6 @@
     solveNodal: solveNodal, setNodalWasmSolver: setNodalWasmSolver,
     PIN_TAG_COLORS: PIN_TAG_COLORS, pinTagOf: pinTagOf, pinColorOf: pinColorOf
   };
-});
+})();
+globalThis.SchemarickLogic = api;
+export default api;

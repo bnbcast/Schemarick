@@ -1,5 +1,5 @@
 'use strict';
-module.exports = function runLogicTests({ t, assert, approx, L, D, cat }) {
+export default function runLogicTests({ t, assert, approx, L, D, cat }) {
 /* --- Golden calculator values (Clusters M/R) --- */
 t('LED resistor 5V/Vf2.0/20mA = 150 ohm, 60 mW', () => {
   const r = L.ledResistor(5, 2.0, 20); approx(r.ohms, 150, 1e-9); approx(r.powerW, 0.06, 1e-9);

@@ -4,11 +4,9 @@
    The app shell boots identically everywhere; the router reads location.pathname.
    Asserts: built assets use the expected absolute base; every sitemap <loc> path has a shell. */
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { join, dirname } from 'node:path';
-const require = createRequire(import.meta.url);
-const D = require('../src/core/data.js');
-const LEARN = require('../src/core/learn.js');
+import D from '../src/core/data.js';
+import LEARN from '../src/core/learn.js';
 
 const BASE = (process.env.SCHEMARICK_BASE_URL || process.env.SITEMAP_BASE_URL || 'https://bnbcast.github.io/Schemarick').replace(/\/$/, '');
 const basePath = new URL(BASE).pathname.replace(/\/$/, ''); // '/Schemarick' or ''

@@ -105,7 +105,23 @@ export default function SchemPcbView({
   const [thicknessMm, setThicknessMm] = useState<number>(1.6);
   const [copperOz, setCopperOz] = useState<number>(1);
   const [fabPreset, setFabPreset] = useState<FabPresetId>('jlcpcb');
-  const [schemTheme, setSchemTheme] = useState<SchematicTheme>('dark'); // canvas stays dark in light mode; switch via the theme menu
+  const [appIsLight, setAppIsLight] = useState<boolean>(() =>
+    typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'light'
+  );
+  const [schemTheme, setSchemTheme] = useState<SchematicTheme>(() =>
+    typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'light' ? 'paper' : 'dark'
+  );
+  useEffect(() => {
+    if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return;
+    const syncTheme = () => {
+      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+      setAppIsLight(isLight);
+      setSchemTheme((prev) => (prev === 'blueprint' ? prev : (isLight ? 'paper' : 'dark')));
+    };
+    const mo = new MutationObserver(syncTheme);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => mo.disconnect();
+  }, []);
   const [schemFrame, setSchemFrame] = useState(false);
   const [measuring, setMeasuring] = useState(false);
   const [measurePts, setMeasurePts] = useState<Array<[number, number]>>([]);
@@ -546,7 +562,13 @@ export default function SchemPcbView({
 
   return (
     <div role="region" aria-label={viewMode === 'schematic' ? 'Schematic view' : 'PCB preview'}
-      style={{ position: 'absolute', inset: 0, zIndex: 25, background: '#0b0f14', display: 'flex', flexDirection: 'column' }}>
+      style={{
+        position: 'absolute', inset: 0, zIndex: 25,
+        background: viewMode === 'schematic'
+          ? (schemTheme === 'paper' ? '#eef1f5' : schemTheme === 'blueprint' ? '#072a4c' : '#0b0f14')
+          : (appIsLight ? '#e8edf3' : '#0b0f14'),
+        display: 'flex', flexDirection: 'column'
+      }}>
       <div ref={barRef} style={{
         display: 'flex', alignItems: 'center', flexWrap: 'nowrap', gap: 4, padding: '6px 8px', minHeight: 42,
         borderBottom: '1px solid var(--stroke)', background: 'var(--bg-window)',

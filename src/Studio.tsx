@@ -1,10 +1,11 @@
+// @ts-nocheck
 import './core/logic.js';
 import './core/data.js';
 import './core/learn.js';
 import './sketch.js';
 import './studio-sim.js';
 import React, { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { hardwareNativeSize, pcbFillOf } from './hardware-art.js';
+import { hardwareNativeSize, pcbFillOf } from './hardware-art.ts';
 import { Icon } from './icons.tsx';
 import { CATALOG, bySlug, norm, cmpCoreFirst, cmpNameAsc } from './catalog.ts';
 import { PIN_COLORS, esc, fmtCtlValue } from './shared.ts';

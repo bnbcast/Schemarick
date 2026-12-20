@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Icon } from '../icons.tsx';
-import { renderHardwareSvg } from '../hardware-art.js';
+import { renderHardwareSvg } from '../hardware-art.ts';
 import { fmtCtlValue } from '../shared.ts';
 import { loadStudio } from './lazy.ts';
 

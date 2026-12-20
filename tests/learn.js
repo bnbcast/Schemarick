@@ -1,7 +1,8 @@
 'use strict';
-module.exports = function runLearnTests({ t, assert, D, cat }) {
+import LEARN from '../src/core/learn.js';
+export default function runLearnTests({ t, assert, D, cat }) {
 /* --- Learn layer (learn.js) --- */
-const LEARN = require('../src/core/learn.js');
+
 t('learn: 12 concepts partition 3 tracks exactly once', () => {
   assert.equal(LEARN.CONCEPTS.length, 12);
   assert.equal(LEARN.TRACKS.length, 3);

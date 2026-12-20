@@ -2,18 +2,11 @@
    sketchApi/tickInner moved verbatim from Studio.jsx so Node tests can drive the real sim.
    UMD root-first (browser: window globals set by logic.js/data.js/sketch.js; Node: require).
    Studio.jsx keeps rendering/camera/wiring and delegates tick() here via hooks. */
-(function (root, factory) {
-  var api = factory(root);
-  if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  root.SchemarickStudioSim = api;
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (root) {
+import L from './core/logic.js';
+import D from './core/data.js';
+import SK from './sketch.js';
+const api = (function (root) {
   'use strict';
-  var L = root.SchemarickLogic;
-  var D = root.SCHEMARICK_DATA;
-  var SK = root.SchemarickSketch;
-  if (!L && typeof module !== 'undefined' && module.exports) { try { L = require('./core/logic.js'); } catch (e) {} }
-  if (!D && typeof module !== 'undefined' && module.exports) { try { D = require('./core/data.js'); } catch (e) {} }
-  if (!SK && typeof module !== 'undefined' && module.exports) { try { SK = require('./sketch.js'); } catch (e) {} }
   if (!L || !D || !SK) throw new Error('studio-sim: logic/data/sketch must load first');
   var bySlug = root.__SCHEMARICK_BY_SLUG || new Map(D.generateCatalog().map(function (c) { return [c.slug, c]; }));
 
@@ -1567,4 +1560,6 @@ function buildNetsFresh(st) {
     buildNets: buildNets, invalidateTopology: invalidateTopology, solvePass: solvePass, sketchApi: sketchApi, tick: tick, logLine: logLine, flushSerial: flushSerial,
     newInstance: newInstance, voltsOf: voltsOf, ROLES: ROLES, ROLE_RAIL: ROLE_RAIL, bySlug: bySlug
   };
-});
+})(globalThis);
+globalThis.SchemarickStudioSim = api;
+export default api;

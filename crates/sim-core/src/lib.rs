@@ -9,6 +9,7 @@
 
 pub mod ast;
 pub mod autorouter;
+pub mod batch_core;
 pub mod bom;
 pub mod bvh;
 pub mod catalog_bin;

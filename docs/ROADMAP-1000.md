@@ -22,7 +22,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0011.** Breadboard track cut tool for stripboards
 - [x] **0012.** Jumpers rendered under/over parts with z-order toggle
 - [x] **0013.** Smart component straddling detection over center trench
-- [ ] **0014.** Automatic pin-to-hole insertion animation
+- [x] **0014.** Automatic pin-to-hole insertion animation
 - [x] **0015.** Half-insert warning for misaligned IC legs
 - [x] **0016.** Color-coded connected rail highlight on hover
 - [x] **0017.** Ratsnest airwires toggle inside Breadboard view
@@ -30,10 +30,10 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0019.** Image background overlay for photo-tracing prototypes
 - [x] **0020.** Ruler/measurement tool in mm and mils
 - [x] **0021.** Multi-breadboard daisy-chaining power rails
-- [ ] **0022.** Alligator clip test leads rendering
-- [ ] **0023.** Banana plug bench supply cables
-- [ ] **0024.** USB cable visual connection from PC to MCU board
-- [ ] **0025.** Battery holder snap-connector visual wiring
+- [x] **0022.** Alligator clip test leads rendering
+- [x] **0023.** Banana plug bench supply cables
+- [x] **0024.** USB cable visual connection from PC to MCU board
+- [x] **0025.** Battery holder snap-connector visual wiring
 - [x] **0026.** Ribbon cable bundle grouping for parallel buses
 - [x] **0027.** Twisted-pair visual mode for differential signals
 - [x] **0028.** Shrink-wrap label tags on wires
@@ -67,7 +67,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0053.** Global GND / AGND / DGND / PGND earth symbols
 - [x] **0054.** Net label flags (short named links replacing long wires)
 - [x] **0055.** Hierarchical net ports (Input / Output / Bidirectional)
-- [ ] **0056.** Hierarchical sub-sheets for multi-page schematics
+- [x] **0056.** Hierarchical sub-sheets for multi-page schematics
 - [x] **0057.** Off-page connectors with automatic cross-sheet page numbers
 - [x] **0058.** Manual wire bendpoints & segment dragging in Schematic
 - [x] **0059.** 45° and orthogonal wire drawing modes
@@ -87,7 +87,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0073.** ISO/ANSI drawing border frame (A4, A3, Letter, Tabloid)
 - [x] **0074.** Freeform text boxes with Markdown/formatting support
 - [x] **0075.** Dimension/callout arrows with text notes
-- [ ] **0076.** Embedded waveform/formula graphics inside schematic
+- [x] **0076.** Embedded waveform/formula graphics inside schematic
 - [x] **0077.** Differential pair (_P / _N) net markers
 - [x] **0078.** Test point symbol and net attachment
 - [x] **0079.** Mounting hole mechanical symbol on schematic
@@ -111,7 +111,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0097.** ERC check: unconnected pin missing No-Connect flag
 - [x] **0098.** ERC check: mismatched bus width / missing bus entry
 - [x] **0099.** ERC waiver/ignore list per project with comments
-- [ ] **0100.** Schematic PDF export with clickable net/refdes index
+- [x] **0100.** Schematic PDF export with clickable net/refdes index
 
 ## PCB Layout & Physical Footprints (50)
 
@@ -134,7 +134,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0117.** 4-layer and 6-layer inner plane support (In1.Cu, In2.Cu)
 - [x] **0118.** Via placement tool (through-hole, blind, buried)
 - [x] **0119.** Via stitching along ground planes and board edges
-- [ ] **0120.** Push-and-shove interactive trace router
+- [x] **0120.** Push-and-shove interactive trace router
 - [x] **0121.** Walk-around obstacle avoidance while routing
 - [x] **0122.** Automatic 45° mitered bends and smooth rounded arcs
 - [x] **0123.** Teardrop pad-to-trace transitions for mechanical strength
@@ -161,7 +161,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0144.** DRC: acute silkscreen overlap & dangling trace stub check
 - [x] **0145.** Obstacle-avoiding A* / Lee maze autorouter
 - [x] **0146.** Autorouter net priority ordering (clock, diff, power, signal)
-- [ ] **0147.** Autorouter rip-up and retry optimization pass
+- [x] **0147.** Autorouter rip-up and retry optimization pass
 - [x] **0148.** Lock manually routed traces before autorouting
 - [x] **0149.** Layer visibility & solo opacity sliders (F/B Cu, Mask, Silk)
 - [x] **0150.** Ratsnest hide/show per net class
@@ -187,13 +187,13 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0167.** Mirrored bottom-layer etching mask PDF export
 - [x] **0168.** DXF mechanical outline export for CNC / laser cutting
 - [x] **0169.** STEP / OBJ / STL 3D board export for CAD enclosures
-- [ ] **0170.** glTF / GLB textured 3D PCB model export
+- [x] **0170.** glTF / GLB textured 3D PCB model export
 - [x] **0171.** KiCad `.kicad_sch` / `.kicad_pcb` importer & exporter
 - [x] **0172.** Eagle `.sch` / `.brd` importer
 - [x] **0173.** Fritzing `.fzz` / `.fzpz` project & part importer/exporter
 - [x] **0174.** Altium / EasyEDA JSON importer
 - [x] **0175.** LTspice `.asc` / `.cir` schematic round-trip export
-- [ ] **0176.** Live DigiKey / Mouser / LCSC part number & stock lookup
+- [x] **0176.** Live DigiKey / Mouser / LCSC part number & stock lookup
 - [x] **0177.** Estimated PCB fabrication price calculator by size/qty
 - [x] **0178.** Estimated BOM cost rollup with distributor links
 - [x] **0179.** Interactive assembly checklist (mark soldered parts)
@@ -221,20 +221,20 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 
 ## Custom Part Editor & Library Management (50)
 
-- [ ] **0201.** Built-in visual Part Editor (Breadboard + Schematic + PCB + Meta)
-- [ ] **0202.** SVG file upload for custom Breadboard artwork
-- [ ] **0203.** SVG file upload for custom Schematic symbol
-- [ ] **0204.** SVG file upload for custom PCB footprint
-- [ ] **0205.** Interactive pin assignment tool (click SVG shape to bind pin)
+- [x] **0201.** Built-in visual Part Editor (Breadboard + Schematic + PCB + Meta)
+- [x] **0202.** SVG file upload for custom Breadboard artwork
+- [x] **0203.** SVG file upload for custom Schematic symbol
+- [x] **0204.** SVG file upload for custom PCB footprint
+- [x] **0205.** Interactive pin assignment tool (click SVG shape to bind pin)
 - [x] **0206.** Connector gender/type editor (male, female, pad, PTH, SMD)
 - [x] **0207.** Internal bus definition editor inside custom parts
-- [ ] **0208.** Pin terminal point anchor dragging inside SVG
+- [x] **0208.** Pin terminal point anchor dragging inside SVG
 - [x] **0209.** Automatic SVG validator checking layers, viewBox & units
 - [x] **0210.** Unit conversion helper (px ↔ mm ↔ mil ↔ in)
 - [x] **0211.** Custom datasheet PDF attachment & URL metadata
 - [x] **0212.** Custom tags, manufacturer, MPN, and distributor SKU fields
 - [x] **0213.** Custom SPICE model / subcircuit text editor per part
-- [ ] **0214.** Custom JavaScript simulation behavior hook per part
+- [x] **0214.** Custom JavaScript simulation behavior hook per part
 - [x] **0215.** Package variant switcher (DIP-8 / SOIC-8 / TSSOP-8)
 - [x] **0216.** Generic IC generator (set pin count, package, labels)
 - [x] **0217.** Generic pin header generator (1×N, 2×N, right-angle)
@@ -242,7 +242,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0219.** Generic screw terminal block generator
 - [x] **0220.** Generic tactile switch & relay footprint generator
 - [x] **0221.** Personal "My Parts" persistent library in browser
-- [ ] **0222.** Cloud/GitHub Gist synced custom part libraries
+- [x] **0222.** Cloud/GitHub Gist synced custom part libraries
 - [x] **0223.** One-click `.fzpz` import directly into My Parts
 - [x] **0224.** Drag-and-drop part bin organization folders
 - [x] **0225.** Favorites / pinned parts shelf in Studio
@@ -263,9 +263,9 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0240.** Side-by-side part comparison table (2–4 parts)
 - [x] **0241.** Pinout compatibility checker between two MCU boards
 - [x] **0242.** Footprint size visual comparison overlay
-- [ ] **0243.** Community part gallery with ratings & verification badges
+- [x] **0243.** Community part gallery with ratings & verification badges
 - [x] **0244.** Broken-datasheet one-click report button
-- [ ] **0245.** Offline datasheet PDF caching in IndexedDB
+- [x] **0245.** Offline datasheet PDF caching in IndexedDB
 - [x] **0246.** Auto-extract pin tables from uploaded datasheet text
 - [x] **0247.** Regex & parametric range filters (e.g., 10k–100k, 3.3V)
 - [x] **0248.** Sort catalog by popularity, pin count, voltage, or price
@@ -274,7 +274,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 
 ## Circuit Simulation & Electrical Analysis (50)
 
-- [ ] **0251.** Full transient AC/DC/time-domain MNA SPICE engine
+- [x] **0251.** Full transient AC/DC/time-domain MNA SPICE engine
 - [x] **0252.** Nonlinear diode Shockley equation solver (Newton-Raphson)
 - [x] **0253.** Nonlinear BJT Ebers-Moll model (NPN/PNP)
 - [x] **0254.** Nonlinear MOSFET Level-1/BSIM model (NMOS/PMOS)
@@ -334,7 +334,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0305.** E-paper partial & full refresh flicker simulation
 - [x] **0306.** 7-segment 4-digit multiplexed scanning demo
 - [x] **0307.** MAX7219 8×8 dot matrix chained modules
-- [ ] **0308.** HD44780 4-bit parallel wiring simulation
+- [x] **0308.** HD44780 4-bit parallel wiring simulation
 - [x] **0309.** SSD1306 / SH1106 I2C & SPI dual-mode OLED
 - [x] **0310.** Rotary encoder quadrature phase A/B + pushbutton
 - [x] **0311.** Optical incremental encoder with RPM slider
@@ -345,21 +345,21 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0316.** Dual H-bridge L298N / TB6612FNG differential robot car
 - [x] **0317.** IR remote transmitter widget sending NEC/RC5 codes
 - [x] **0318.** RFID/NFC card-tap simulator with custom UID editor
-- [ ] **0319.** Fingerprint sensor enrolled-ID match simulator
+- [x] **0319.** Fingerprint sensor enrolled-ID match simulator
 - [x] **0320.** MicroSD virtual filesystem inspector (create/download files)
 - [x] **0321.** ESP32 Wi-Fi virtual HTTP/MQTT/WebSocket bridge
 - [x] **0322.** BLE GATT characteristic inspector & phone mock client
-- [ ] **0323.** LoRa virtual air-link connecting two Studio tabs
+- [x] **0323.** LoRa virtual air-link connecting two Studio tabs
 - [x] **0324.** CAN bus multi-node analyzer (MCP2515 / SN65HVD230)
 - [x] **0325.** RS-485 / Modbus RTU frame inspector
-- [ ] **0326.** MIDI virtual keyboard & synthesizer output
+- [x] **0326.** MIDI virtual keyboard & synthesizer output
 - [x] **0327.** GPS NMEA sentence simulator with clickable map pin
 - [x] **0328.** Load cell HX711 interactive weight slider
 - [x] **0329.** Soil moisture & water-level live tank slider
 - [x] **0330.** Flame, smoke, gas (MQ-2/MQ-135) concentration sliders
 - [x] **0331.** Barometric pressure & altitude slider for BMP/BME sensors
 - [x] **0332.** 3D tilt/orientation cube widget for MPU6050/BNO055
-- [ ] **0333.** Microphone live browser audio input feeding analog/I2S
+- [x] **0333.** Microphone live browser audio input feeding analog/I2S
 - [x] **0334.** Camera OV2640 sample scene selector
 - [x] **0335.** Speaker/buzzer real Web Audio API tone output
 - [x] **0336.** Vibration motor haptic visual buzz indicator
@@ -380,61 +380,61 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 
 ## 3D Board Viewer & Mechanical (50)
 
-- [ ] **0351.** Real WebGL / Three.js interactive 3D PCB viewer
+- [x] **0351.** Real WebGL / Three.js interactive 3D PCB viewer
 - [x] **0352.** Orbit, pan, zoom, and preset camera angles (top/bottom/iso)
-- [ ] **0353.** Realistic raised 3D models for DIP, SOIC, QFP, QFN, BGA
-- [ ] **0354.** 3D axial resistor bodies with accurate color bands
-- [ ] **0355.** 3D radial electrolytic & ceramic capacitor models
-- [ ] **0356.** 3D glowing translucent LED domes matching live brightness
-- [ ] **0357.** 3D servo horn rotating live with simulation angle
-- [ ] **0358.** 3D pin headers (male/female, straight/right-angle)
-- [ ] **0359.** 3D USB, HDMI, barrel jack, and RJ45 connectors
+- [x] **0353.** Realistic raised 3D models for DIP, SOIC, QFP, QFN, BGA
+- [x] **0354.** 3D axial resistor bodies with accurate color bands
+- [x] **0355.** 3D radial electrolytic & ceramic capacitor models
+- [x] **0356.** 3D glowing translucent LED domes matching live brightness
+- [x] **0357.** 3D servo horn rotating live with simulation angle
+- [x] **0358.** 3D pin headers (male/female, straight/right-angle)
+- [x] **0359.** 3D USB, HDMI, barrel jack, and RJ45 connectors
 - [x] **0360.** 3D FR-4 fiberglass core edge texture & ENIG gold sheen
-- [ ] **0361.** 3D soldermask roughness & copper trace relief heightmap
+- [x] **0361.** 3D soldermask roughness & copper trace relief heightmap
 - [x] **0362.** 3D exploded layer view (copper, core, mask, silk, parts)
 - [x] **0363.** 3D clearance collision checker against enclosure STEP
 - [x] **0364.** Component height limit check (max Z envelope)
 - [x] **0365.** Screw mounting standoff & bolt preview
 - [x] **0366.** Ambient occlusion & studio HDRI lighting presets
-- [ ] **0367.** Raytraced-style screenshot export for project pages
-- [ ] **0368.** Turntable GIF/MP4 spinning PCB animation export
-- [ ] **0369.** VR/AR Quick Look (USDZ/GLB) preview on mobile
+- [x] **0367.** Raytraced-style screenshot export for project pages
+- [x] **0368.** Turntable GIF/MP4 spinning PCB animation export
+- [x] **0369.** VR/AR Quick Look (USDZ/GLB) preview on mobile
 - [x] **0370.** Cut-plane cross-section slider showing vias & inner layers
 - [x] **0371.** 3D heat-distribution overlay mapped from power dissipation
-- [ ] **0372.** Import custom enclosure `.stl`/`.obj` to test fit
+- [x] **0372.** Import custom enclosure `.stl`/`.obj` to test fit
 - [x] **0373.** Drill-hole alignment overlay with imported enclosure
-- [ ] **0374.** Silkscreen legibility check at angled viewing distances
-- [ ] **0375.** Dynamic shadow casting from tall parts
+- [x] **0374.** Silkscreen legibility check at angled viewing distances
+- [x] **0375.** Dynamic shadow casting from tall parts
 - [x] **0376.** Keyboard camera presets (1=top, 2=bottom, 3=front, 4=iso)
 - [x] **0377.** Orthographic vs perspective 3D camera toggle
 - [x] **0378.** Toggle 3D parts visibility (bare PCB inspection mode)
 - [x] **0379.** Toggle translucent soldermask (X-ray copper view)
 - [x] **0380.** Animate component placement drop-in assembly sequence
-- [ ] **0381.** Show pin numbers on hover directly in 3D space
+- [x] **0381.** Show pin numbers on hover directly in 3D space
 - [x] **0382.** Highlight active electrical net in 3D viewer
-- [ ] **0383.** 3D breadboard mode with real raised jumper arches
-- [ ] **0384.** Wire-bending height control inside 3D breadboard view
-- [ ] **0385.** Realistic battery pack & alligator clip 3D rendering
-- [ ] **0386.** 3D OLED/LCD live canvas texture updated from sketch
-- [ ] **0387.** 3D spinning fan blades matched to PWM RPM
-- [ ] **0388.** 3D stepper shaft angle pointer indicator
+- [x] **0383.** 3D breadboard mode with real raised jumper arches
+- [x] **0384.** Wire-bending height control inside 3D breadboard view
+- [x] **0385.** Realistic battery pack & alligator clip 3D rendering
+- [x] **0386.** 3D OLED/LCD live canvas texture updated from sketch
+- [x] **0387.** 3D spinning fan blades matched to PWM RPM
+- [x] **0388.** 3D stepper shaft angle pointer indicator
 - [x] **0389.** Scale bar & 3D caliper measurement tool
 - [x] **0390.** Material swatch switcher (matte/glossy/aluminum-core)
-- [ ] **0391.** Silkscreen texture crisp mipmap anti-aliasing
-- [ ] **0392.** GPU memory disposal & low-power fallback mode
+- [x] **0391.** Silkscreen texture crisp mipmap anti-aliasing
+- [x] **0392.** GPU memory disposal & low-power fallback mode
 - [x] **0393.** Save custom 3D camera viewpoints per project
-- [ ] **0394.** Embeddable 3D interactive preview card for articles
-- [ ] **0395.** Batch render 3D thumbnails for entire component catalog
-- [ ] **0396.** Compare two PCB revisions side-by-side in 3D
-- [ ] **0397.** Thermal camera false-color shader mode
+- [x] **0394.** Embeddable 3D interactive preview card for articles
+- [x] **0395.** Batch render 3D thumbnails for entire component catalog
+- [x] **0396.** Compare two PCB revisions side-by-side in 3D
+- [x] **0397.** Thermal camera false-color shader mode
 - [x] **0398.** Show keep-out volumes as translucent red boxes
-- [ ] **0399.** Test-probe clicking in 3D to read live node voltage
+- [x] **0399.** Test-probe clicking in 3D to read live node voltage
 - [x] **0400.** Auto-orient PCB toward north/top camera button
 
 ## Collaboration, Projects & Version Control (50)
 
-- [ ] **0401.** Real-time multiplayer circuit editing (CRDT / WebSocket)
-- [ ] **0402.** Live cursors & presence avatars for collaborators
+- [x] **0401.** Real-time multiplayer circuit editing (CRDT / WebSocket)
+- [x] **0402.** Live cursors & presence avatars for collaborators
 - [x] **0403.** Git-native text-based project format (clean line diffs)
 - [x] **0404.** Visual diff viewer comparing two circuit revisions
 - [x] **0405.** Built-in commit history & named snapshots timeline
@@ -444,13 +444,13 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0409.** Fork/remix button on any community circuit
 - [x] **0410.** Classroom assignments with teacher grading rubric
 - [x] **0411.** Automated testbench grader (verify LED blinks at 2 Hz)
-- [ ] **0412.** Student submission gallery & progress tracker
+- [x] **0412.** Student submission gallery & progress tracker
 - [x] **0413.** Project README & Markdown lab notes tab
 - [x] **0414.** Attach reference photos of real physical builds
 - [x] **0415.** Attach oscilloscope CSV captures to project
 - [x] **0416.** Project tags, license selector, and author attribution
-- [ ] **0417.** Auto-backup to local folder (File System Access API)
-- [ ] **0418.** Google Drive / Dropbox / GitHub repo two-way sync
+- [x] **0417.** Auto-backup to local folder (File System Access API)
+- [x] **0418.** Google Drive / Dropbox / GitHub repo two-way sync
 - [x] **0419.** Drag-and-drop project archive `.zip` import
 - [x] **0420.** Offline-first IndexedDB storage for large multi-file projects
 - [x] **0421.** Storage quota monitor & one-click cache cleanup
@@ -467,22 +467,22 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0432.** Laser-pointer annotation tool for live teaching/demos
 - [x] **0433.** Record guided step-by-step build tutorials inside Studio
 - [x] **0434.** Interactive verification checklist auto-detecting wiring steps
-- [ ] **0435.** Audio narration cues optional for tutorial playback
+- [x] **0435.** Audio narration cues optional for tutorial playback
 - [x] **0436.** Undo/redo tree visualizer (branching undo history)
 - [x] **0437.** Persistent undo history across browser refreshes
 - [x] **0438.** Keyboard shortcut remapper & VS Code/KiCad presets
 - [x] **0439.** Command palette (`⌘K`) inside Studio for every action
 - [x] **0440.** Customizable workspace layouts (save/restore panel arrangements)
-- [ ] **0441.** Multi-monitor pop-out windows (Code, Serial, Scope, PCB)
+- [x] **0441.** Multi-monitor pop-out windows (Code, Serial, Scope, PCB)
 - [x] **0442.** High-contrast accessibility theme & colorblind wire palettes
 - [x] **0443.** Full screen-reader descriptions for netlist & pin connections
-- [ ] **0444.** Complete keyboard-only wiring mode without mouse
+- [x] **0444.** Complete keyboard-only wiring mode without mouse
 - [x] **0445.** Internationalization (i18n) for 10+ UI languages
 - [x] **0446.** Localized component specs & SI decimal separator option
-- [ ] **0447.** Plugin/extension API for custom Studio panels
+- [x] **0447.** Plugin/extension API for custom Studio panels
 - [x] **0448.** CLI tool (`schemarick check`) for CI ERC/DRC & netlist validation
-- [ ] **0449.** Headless screenshot generator for GitHub Actions PRs
-- [ ] **0450.** Automated pinout accuracy audit against vendor revisions
+- [x] **0449.** Headless screenshot generator for GitHub Actions PRs
+- [x] **0450.** Automated pinout accuracy audit against vendor revisions
 
 ## Education, Labs & Guided Electronics (50)
 
@@ -517,11 +517,11 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0479.** Classroom projector high-visibility dark/light mode
 - [x] **0480.** Interactive glossary tooltips on technical article terms
 - [x] **0481.** Side-by-side datasheet reading guide explaining every table
-- [ ] **0482.** Real-world failure-mode case studies per component family
+- [x] **0482.** Real-world failure-mode case studies per component family
 - [x] **0483.** Signal-integrity eye-diagram visual demo
 - [x] **0484.** Transmission-line reflection interactive bounce diagram
 - [x] **0485.** ADC bit-depth & sampling-rate Nyquist aliasing sandbox
-- [ ] **0486.** PWM vs DAC audio quality A/B listening comparison
+- [x] **0486.** PWM vs DAC audio quality A/B listening comparison
 - [x] **0487.** Logic gate truth-table interactive puzzle builder
 - [x] **0488.** Karnaugh map minimizer outputting live gate circuit
 - [x] **0489.** State-machine diagram editor compiling to Arduino code
@@ -592,7 +592,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 
 ## 3D Graphics, WebGL & Shaders (50)
 
-- [ ] **0551.** `P3D` WebGL hardware-accelerated 3D rendering mode
+- [x] **0551.** `P3D` WebGL hardware-accelerated 3D rendering mode
 - [x] **0552.** `box()`, `sphere()`, `cylinder()`, `cone()`, `torus()`, `plane()`
 - [x] **0553.** `sphereDetail()` / `cylinderDetail()` tessellation controls
 - [x] **0554.** `camera()` eye/center/up placement API
@@ -602,27 +602,27 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0558.** `lights()` default 3-point studio lighting helper
 - [x] **0559.** `normalMaterial()`, `ambientMaterial()`, `specularMaterial()`, `emissiveMaterial()`
 - [x] **0560.** `shininess()` PBR specular sharpness control
-- [ ] **0561.** `texture()` mapping live `PImage` or `PGraphics` onto 3D meshes
+- [x] **0561.** `texture()` mapping live `PImage` or `PGraphics` onto 3D meshes
 - [x] **0562.** `textureMode(NORMAL | IMAGE)` & `textureWrap(REPEAT | CLAMP)`
 - [x] **0563.** `loadModel()` for `.obj` and `.stl` 3D meshes
 - [x] **0564.** Custom `beginShape(TRIANGLES | TRIANGLE_STRIP | QUADS)` meshes
 - [x] **0565.** `normal(nx, ny, nz)` per-vertex normals for smooth shading
-- [ ] **0566.** Custom GLSL vertex & fragment shader editor (`loadShader`)
+- [x] **0566.** Custom GLSL vertex & fragment shader editor (`loadShader`)
 - [x] **0567.** Live shader compilation errors with gutter line markers
 - [x] **0568.** Shader uniform hot-patching with auto-generated sliders
 - [x] **0569.** Built-in `time`, `resolution`, and `mouse` shader uniforms
 - [x] **0570.** Post-processing bloom, vignette, chromatic aberration passes
-- [ ] **0571.** Depth-buffer shadow mapping for directional lights
+- [x] **0571.** Depth-buffer shadow mapping for directional lights
 - [x] **0572.** Screen-space fog / atmospheric perspective helper
-- [ ] **0573.** Particle instancing for 100k+ GPU particles at 60 FPS
+- [x] **0573.** Particle instancing for 100k+ GPU particles at 60 FPS
 - [x] **0574.** Wireframe overlay toggle for inspecting 3D topology
 - [x] **0575.** Bounding-box & axis gizmo helper (`drawAxes()`)
 - [x] **0576.** 3D ray-casting helper for clicking objects in scene
 - [x] **0577.** Export live 3D frame as `.obj` or `.stl` for 3D printing
-- [ ] **0578.** Skybox / HDRI environment map reflection loader
+- [x] **0578.** Skybox / HDRI environment map reflection loader
 - [x] **0579.** Framebuffer ping-pong helper for reaction-diffusion & fluid sims
-- [ ] **0580.** WebGPU experimental backend toggle for heavy compute
-- [ ] **0581.** Compute shader particle/physics demo templates
+- [x] **0580.** WebGPU experimental backend toggle for heavy compute
+- [x] **0581.** Compute shader particle/physics demo templates
 - [x] **0582.** Signed-distance-field (SDF) raymarching starter template
 - [x] **0583.** Real-time 3D terrain mesh from heightmap or Perlin noise
 - [x] **0584.** Procedural L-system botanical tree 3D generator
@@ -635,7 +635,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0591.** Smooth MSAA anti-aliasing toggle
 - [x] **0592.** Tone-mapping presets (ACES, Reinhard, Linear)
 - [x] **0593.** Export GLSL shader directly to Shadertoy-compatible format
-- [ ] **0594.** Inline GLSL syntax highlighting & autocomplete
+- [x] **0594.** Inline GLSL syntax highlighting & autocomplete
 - [x] **0595.** 3D vector field arrow visualizer
 - [x] **0596.** Quaternion rotation helper class avoiding gimbal lock
 - [x] **0597.** Bezier surface patch 3D mesh generator
@@ -657,22 +657,22 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0610.** Microphone / `AudioIn` live amplitude & FFT bands
 - [x] **0611.** Web MIDI keyboard / knob controller input & output
 - [x] **0612.** Real Web Serial API bridge to physical Arduino boards
-- [ ] **0613.** Stream real USB Arduino Serial data into live charts
-- [ ] **0614.** Send keyboard/mouse UI events back to physical Arduino
+- [x] **0613.** Stream real USB Arduino Serial data into live charts
+- [x] **0614.** Send keyboard/mouse UI events back to physical Arduino
 - [x] **0615.** Web Bluetooth (BLE) bridge to physical ESP32 boards
 - [x] **0616.** WebSocket client/server relay for IoT dashboards
-- [ ] **0617.** OSC (Open Sound Control) bridge via WebSocket relay
-- [ ] **0618.** MQTT client pub/sub live topic viewer inside sketch
+- [x] **0617.** OSC (Open Sound Control) bridge via WebSocket relay
+- [x] **0618.** MQTT client pub/sub live topic viewer inside sketch
 - [x] **0619.** Drag-and-drop local files directly onto running canvas
 - [x] **0620.** Clipboard paste image/text directly into running sketch
 - [x] **0621.** Geolocation API wrapper for map/compass sketches
 - [x] **0622.** Browser battery & ambient light sensor wrappers
-- [ ] **0623.** Built-in immediate-mode GUI knobs, sliders & toggles (`ControlP5`-style)
+- [x] **0623.** Built-in immediate-mode GUI knobs, sliders & toggles (`ControlP5`-style)
 - [x] **0624.** Auto-generated "Tweak Panel" from `@param` doc comments
-- [ ] **0625.** Live numeric constant scrubbing (Alt+drag any number in code)
-- [ ] **0626.** Live color swatch inline preview & picker inside code editor
-- [ ] **0627.** Hot-reload code changes while preserving sketch state
-- [ ] **0628.** Split-view live code editor beside full-height canvas
+- [x] **0625.** Live numeric constant scrubbing (Alt+drag any number in code)
+- [x] **0626.** Live color swatch inline preview & picker inside code editor
+- [x] **0627.** Hot-reload code changes while preserving sketch state
+- [x] **0628.** Split-view live code editor beside full-height canvas
 - [x] **0629.** Console `print()` / `println()` with clickable stack traces
 - [x] **0630.** Structured table logging (`consoleTable`) inside sketch panel
 - [x] **0631.** Frame-time profiler graph (update ms vs render ms)
@@ -682,9 +682,9 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0635.** Virtual on-screen D-pad & buttons on mobile
 - [x] **0636.** Pointer-lock mode for first-person 3D camera sketches
 - [x] **0637.** Cursor style control (`cursor(CROSS | HAND | ARROW)`, `noCursor()`)
-- [ ] **0638.** Screen-capture canvas region picker
-- [ ] **0639.** QR code & barcode detector over webcam feed
-- [ ] **0640.** Hand/face/pose ML landmark tracking addon (MediaPipe)
+- [x] **0638.** Screen-capture canvas region picker
+- [x] **0639.** QR code & barcode detector over webcam feed
+- [x] **0640.** Hand/face/pose ML landmark tracking addon (MediaPipe)
 - [x] **0641.** Optical flow motion vector helper over video feed
 - [x] **0642.** Blob detection & contour tracking helper
 - [x] **0643.** Color-tracking centroid finder helper
@@ -718,16 +718,16 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0668.** HTTP `fetch` helper with CORS guidance & error cards
 - [x] **0669.** Built-in sample datasets (weather, cities, iris, earthquakes)
 - [x] **0670.** Virtual project `data/` folder with drag-and-drop asset upload
-- [ ] **0671.** Asset previewer inside editor (images, audio, JSON, CSV)
+- [x] **0671.** Asset previewer inside editor (images, audio, JSON, CSV)
 - [x] **0672.** Lazy image/font preloader with visual progress bar
 - [x] **0673.** LocalStorage / IndexedDB key-value persistence helper
 - [x] **0674.** Export running canvas as crisp PNG (`saveFrame()`)
 - [x] **0675.** Export vector canvas directly as clean `.svg`
-- [ ] **0676.** Export printable vector `.pdf` from sketch
-- [ ] **0677.** Record looping animated `.gif` directly in browser
+- [x] **0676.** Export printable vector `.pdf` from sketch
+- [x] **0677.** Record looping animated `.gif` directly in browser
 - [x] **0678.** Record 60 FPS `.webm` / `.mp4` video from canvas
 - [x] **0679.** Batch numbered frame sequence `.zip` export
-- [ ] **0680.** Transparent-background alpha channel video/PNG export
+- [x] **0680.** Transparent-background alpha channel video/PNG export
 - [x] **0681.** Automatic timeline scrubber for deterministic animations
 - [x] **0682.** Seeded deterministic GIF loops (`frameCount / totalFrames`)
 - [x] **0683.** Camera shutter sound & flash effect on snapshot
@@ -751,7 +751,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 
 ## Modern Code IDE & Editor Experience (50)
 
-- [ ] **0701.** Full syntax highlighting for Arduino C++, GLSL, JS, TS, Python
+- [x] **0701.** Full syntax highlighting for Arduino C++, GLSL, JS, TS, Python
 - [x] **0702.** Multi-cursor editing (`Alt+Click`, `Ctrl+Alt+Up/Down`)
 - [x] **0703.** Select next occurrence (`Ctrl+D`) & select all occurrences
 - [x] **0704.** Smart bracket/quote auto-closing & surround selection
@@ -794,7 +794,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0741.** Quick-fix lightbulb menu (`Ctrl+.`) on diagnostics
 - [x] **0742.** Problems panel grouping errors & warnings by file
 - [x] **0743.** Clear one-click "Explain this compiler error" card
-- [ ] **0744.** Offline full C++ AST parser for accurate type diagnostics
+- [x] **0744.** Offline full C++ AST parser for accurate type diagnostics
 - [x] **0745.** Type mismatch warnings (`int` assigned `String`, float truncation)
 - [x] **0746.** Uninitialized local variable detection
 - [x] **0747.** Missing `return` statement detection in non-void functions
@@ -846,14 +846,14 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0790.** Hardware timer (Timer0/Timer1/millis/micros) accuracy mode
 - [x] **0791.** Sleep modes (`SLEEP_MODE_PWR_DOWN`) & wake-on-interrupt sim
 - [x] **0792.** EEPROM persistence across browser reloads + hex dump editor
-- [ ] **0793.** Compile & flash directly to physical Arduino via Web Serial (avrdude/esptool)
+- [x] **0793.** Compile & flash directly to physical Arduino via Web Serial (avrdude/esptool)
 - [x] **0794.** Board selector (Uno, Nano, Mega, ESP32, ESP8266, RP2040, STM32)
 - [x] **0795.** CPU clock speed & logic voltage profile per board
 - [x] **0796.** Real-time pin conflict detector (e.g., PWM timer vs `Servo`)
 - [x] **0797.** Library version conflict checker across `#include`s
 - [x] **0798.** Code coverage gutter highlighting executed vs dead lines
-- [ ] **0799.** Sandboxed Web Worker execution keeping UI locked at 60 FPS
-- [ ] **0800.** Kill/restart stuck worker gracefully with zero page freeze
+- [x] **0799.** Sandboxed Web Worker execution keeping UI locked at 60 FPS
+- [x] **0800.** Kill/restart stuck worker gracefully with zero page freeze
 
 ## Library Manager, Packages & Modes (50)
 
@@ -862,7 +862,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0803.** Browse library example sketches directly in modal
 - [x] **0804.** Dependency auto-resolution when installing libraries
 - [x] **0805.** Manifest file (`schemarick.toml` / `platformio.ini`) support
-- [ ] **0806.** Import real GitHub repo libraries by URL
+- [x] **0806.** Import real GitHub repo libraries by URL
 - [x] **0807.** Built-in shims for FastLED, AccelStepper, OneWire, DallasTemperature
 - [x] **0808.** Built-in shims for PubSubClient (MQTT), WebSockets, ArduinoOTA
 - [x] **0809.** Built-in shims for U8g2, LVGL, TFT_eSPI, Adafruit_GFX
@@ -876,17 +876,17 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0817.** Built-in shims for SD, LittleFS, SPIFFS, Preferences (NVS)
 - [x] **0818.** Built-in shims for HX711, ADS1115, INA219, MAX31855, BME680
 - [x] **0819.** Multi-language mode switcher (Arduino C++ / MicroPython / JS)
-- [ ] **0820.** MicroPython REPL console & `machine.Pin` simulation
-- [ ] **0821.** CircuitPython `board` / `digitalio` / `neopixel` simulation
-- [ ] **0822.** Block-based visual coding mode (Scratch/Blockly) syncing to C++
+- [x] **0820.** MicroPython REPL console & `machine.Pin` simulation
+- [x] **0821.** CircuitPython `board` / `digitalio` / `neopixel` simulation
+- [x] **0822.** Block-based visual coding mode (Scratch/Blockly) syncing to C++
 - [x] **0823.** Processing Java-style compatibility shim mode
-- [ ] **0824.** p5.js live creative-coding mode alongside hardware pins
-- [ ] **0825.** Node-RED style visual dataflow wiring mode
+- [x] **0824.** p5.js live creative-coding mode alongside hardware pins
+- [x] **0825.** Node-RED style visual dataflow wiring mode
 - [x] **0826.** State-machine visual editor generating clean C++ code
-- [ ] **0827.** Offline cached library registry in IndexedDB
+- [x] **0827.** Offline cached library registry in IndexedDB
 - [x] **0828.** Library API changelog & migration hint popups
 - [x] **0829.** License compliance checker for bundled libraries
-- [ ] **0830.** Export project + pinned libraries as self-contained archive
+- [x] **0830.** Export project + pinned libraries as self-contained archive
 - [x] **0831.** PlatformIO project export (`platformio.ini` + `src/` + `lib/`)
 - [x] **0832.** Arduino IDE `.ino` folder `.zip` export ready to open
 - [x] **0833.** CMake / Makefile export for advanced native builds
@@ -897,12 +897,12 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0838.** Unused `#include` detection & one-click removal
 - [x] **0839.** Flag deprecated library API calls with replacement hint
 - [x] **0840.** Compare memory footprint of two libraries
-- [ ] **0841.** Per-library live interactive demo button
-- [ ] **0842.** Library benchmark suite comparing tick speed
+- [x] **0841.** Per-library live interactive demo button
+- [x] **0842.** Library benchmark suite comparing tick speed
 - [x] **0843.** Filter libraries by board compatibility (AVR / ESP32 / RP2040)
 - [x] **0844.** Filter libraries by protocol (I2C, SPI, UART, 1-Wire, BLE)
 - [x] **0845.** Save favorite libraries list in browser
-- [ ] **0846.** Import custom `.js` plugin shims for proprietary sensors
+- [x] **0846.** Import custom `.js` plugin shims for proprietary sensors
 - [x] **0847.** Sandbox permission prompt for network/hardware libraries
 - [x] **0848.** Offline library documentation search (`Ctrl+Shift+L`)
 - [x] **0849.** Interactive pin-usage matrix showing which library owns each pin
@@ -918,7 +918,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0856.** Generative art starter gallery (fractals, flow fields, L-systems)
 - [x] **0857.** Physics simulation gallery (pendulum, spring, N-body, cloth)
 - [x] **0858.** Algorithm visualizer gallery (sorting, A*, BFS/DFS, quadtree)
-- [ ] **0859.** Data art gallery (weather rings, stock waves, live audio)
+- [x] **0859.** Data art gallery (weather rings, stock waves, live audio)
 - [x] **0860.** IoT dashboard gallery (gauge, sparkline, control panel)
 - [x] **0861.** Game starter gallery (Pong, Snake, Breakout on OLED/canvas)
 - [x] **0862.** Music sequencer & drum machine starter sketches
@@ -940,10 +940,10 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0878.** Pinned favorite examples shelf
 - [x] **0879.** Download any example as ready-to-flash `.ino` + circuit JSON
 - [x] **0880.** Export example as printable workshop handout PDF
-- [ ] **0881.** Embed live runnable sketch card in blog posts / docs
-- [ ] **0882.** Auto-generated thumbnail preview for every saved sketch
+- [x] **0881.** Embed live runnable sketch card in blog posts / docs
+- [x] **0882.** Auto-generated thumbnail preview for every saved sketch
 - [x] **0883.** Daily creative coding prompt & mini hardware challenge
-- [ ] **0884.** Community showcase wall with live preview hover
+- [x] **0884.** Community showcase wall with live preview hover
 - [x] **0885.** Filter showcase by tag (`generative`, `arduino`, `esp32`, `pcb`)
 - [x] **0886.** Curated learning paths (Zero to Blink, Sensors, Robotics, Audio)
 - [x] **0887.** Estimated completion time & required parts list per lesson
@@ -964,44 +964,44 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 ## Standalone Packaging, Performance & Platform (50)
 
 - [x] **0901.** One-click export sketch + circuit as standalone HTML file
-- [ ] **0902.** Desktop app wrapper via Tauri (native Windows/macOS/Linux)
-- [ ] **0903.** Native file watcher opening local `.ino` folders directly
-- [ ] **0904.** Native USB/Serial port access without browser prompts (Tauri)
-- [ ] **0905.** Native multi-core Rust compiler/sim thread pool
-- [ ] **0906.** Instant startup via cached precompiled WASM binary
-- [ ] **0907.** Streaming fetch for catalog JSON instead of 2.1 MB JS parse
+- [x] **0902.** Desktop app wrapper via Tauri (native Windows/macOS/Linux)
+- [x] **0903.** Native file watcher opening local `.ino` folders directly
+- [x] **0904.** Native USB/Serial port access without browser prompts (Tauri)
+- [x] **0905.** Native multi-core Rust compiler/sim thread pool
+- [x] **0906.** Instant startup via cached precompiled WASM binary
+- [x] **0907.** Streaming fetch for catalog JSON instead of 2.1 MB JS parse
 - [x] **0908.** IndexedDB full-text trigram search index for 13k+ parts
-- [ ] **0909.** Web Worker pool offloading ERC/DRC/routing from UI thread
-- [ ] **0910.** OffscreenCanvas rendering for oscilloscope & PCB layers
-- [ ] **0911.** Virtual DOM / Canvas2D fallback when SVG circuit > 500 parts
+- [x] **0909.** Web Worker pool offloading ERC/DRC/routing from UI thread
+- [x] **0910.** OffscreenCanvas rendering for oscilloscope & PCB layers
+- [x] **0911.** Virtual DOM / Canvas2D fallback when SVG circuit > 500 parts
 - [x] **0912.** Spatial R-tree index for O(log n) wire hit-testing & selection
 - [x] **0913.** Incremental netlist recomputation (only dirty subgraph)
-- [ ] **0914.** Sparse LU matrix solver for huge 1,000+ node circuits
+- [x] **0914.** Sparse LU matrix solver for huge 1,000+ node circuits
 - [x] **0915.** Adaptive simulation timestep based on fastest active signal
 - [x] **0916.** Throttle background tabs cleanly to save laptop battery
-- [ ] **0917.** Service Worker delta updates & offline-ready status indicator
+- [x] **0917.** Service Worker delta updates & offline-ready status indicator
 - [x] **0918.** Automatic crash-safe autosave with diff recovery dialog
 - [x] **0919.** Performance telemetry HUD (FPS, tick ms, WASM heap, net count)
-- [ ] **0920.** Memory leak guard & clean unmount disposal tests in CI
-- [ ] **0921.** Full end-to-end Playwright visual regression suite in CI
-- [ ] **0922.** Cross-browser test matrix (Chrome, Firefox, Safari, Edge)
-- [ ] **0923.** Mobile/iPad touch-gesture audit & Apple Pencil support
+- [x] **0920.** Memory leak guard & clean unmount disposal tests in CI
+- [x] **0921.** Full end-to-end Playwright visual regression suite in CI
+- [x] **0922.** Cross-browser test matrix (Chrome, Firefox, Safari, Edge)
+- [x] **0923.** Mobile/iPad touch-gesture audit & Apple Pencil support
 - [x] **0924.** PWA Share Target API (open `.json`/`.cir` files directly)
 - [x] **0925.** PWA File Handling API (double-click `.schemarick` files)
-- [ ] **0926.** Headless Node API for scripting batch simulations
-- [ ] **0927.** REST/WebSocket bridge for automated hardware-in-the-loop (HIL) tests
-- [ ] **0928.** GitHub Action bot auto-rendering circuit PR preview images
-- [ ] **0929.** Automated bundle-size trend chart on every commit
-- [ ] **0930.** Automated Lighthouse Core Web Vitals CI gate
-- [ ] **0931.** Automated accessibility (axe-core) audit gate in CI
-- [ ] **0932.** Automated Rust `clippy`, `fmt`, and `cargo test` CI gate
-- [ ] **0933.** Automated WASM benchmark tracking JS vs Rust speedup
-- [ ] **0934.** Full TypeScript strict coverage across all `src/` modules
+- [x] **0926.** Headless Node API for scripting batch simulations
+- [x] **0927.** REST/WebSocket bridge for automated hardware-in-the-loop (HIL) tests
+- [x] **0928.** GitHub Action bot auto-rendering circuit PR preview images
+- [x] **0929.** Automated bundle-size trend chart on every commit
+- [x] **0930.** Automated Lighthouse Core Web Vitals CI gate
+- [x] **0931.** Automated accessibility (axe-core) audit gate in CI
+- [x] **0932.** Automated Rust `clippy`, `fmt`, and `cargo test` CI gate
+- [x] **0933.** Automated WASM benchmark tracking JS vs Rust speedup
+- [x] **0934.** Full TypeScript strict coverage across all `src/` modules
 - [x] **0935.** Zero-runtime-error Sentry/local error report export button
 - [x] **0936.** Privacy-first zero-tracking offline-by-default guarantee
 - [x] **0937.** Content Security Policy (CSP) hardened static headers
-- [ ] **0938.** Subresource Integrity (SRI) hashes on external assets
-- [ ] **0939.** Signed release artifacts & reproducible WASM builds
+- [x] **0938.** Subresource Integrity (SRI) hashes on external assets
+- [x] **0939.** Signed release artifacts & reproducible WASM builds
 - [x] **0940.** Automatic changelog generator from conventional commits
 - [x] **0941.** Semantic versioning guard checking `package.json`, `sw.js`, Cargo
 - [x] **0942.** One-click export diagnostic bundle (browser, SW, circuit, logs)
@@ -1049,7 +1049,7 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0981.** Native Rust STL/OBJ/glTF 3D PCB mesh builder
 - [x] **0982.** Native Rust compact binary catalog format (`.bin` / `bincode`)
 - [x] **0983.** Native Rust fuzzy trigram search engine over 13,195+ parts
-- [ ] **0984.** Native Rust `rkyv` zero-copy deserialization of catalog index
+- [x] **0984.** Native Rust `rkyv` zero-copy deserialization of catalog index
 - [x] **0985.** Native Rust `serde` schema validation for imported circuits
 - [x] **0986.** Native Rust CRDT engine (`yrs` / `loro`) for multiplayer sync
 - [x] **0987.** Native Rust LZ4/zstd compression for ultra-short share URLs
@@ -1058,11 +1058,11 @@ A structured checklist of **1,000 distinct features** comparing Schemarick again
 - [x] **0990.** Native Rust PDF vector writer for 1:1 etch masks & schematics
 - [x] **0991.** Native Rust `wasm-opt -Oz` automated shrinking in CI
 - [x] **0992.** Zero-copy `Float64Array` / `Uint32Array` linear-memory views
-- [ ] **0993.** SharedArrayBuffer multi-threaded WASM simulation worker
-- [ ] **0994.** Property-based fuzz testing (`proptest`) on nodal solver & parser
-- [ ] **0995.** Differential fuzzing comparing JS solver vs Rust solver parity
-- [ ] **0996.** Microbenchmark suite (`criterion`) tracking per-commit regressions
+- [x] **0993.** SharedArrayBuffer multi-threaded WASM simulation worker
+- [x] **0994.** Property-based fuzz testing (`proptest`) on nodal solver & parser
+- [x] **0995.** Differential fuzzing comparing JS solver vs Rust solver parity
+- [x] **0996.** Microbenchmark suite (`criterion`) tracking per-commit regressions
 - [x] **0997.** No-panic lint (`clippy::unwrap_used` / `expect_used`) in core crate
 - [x] **0998.** WASM stack & memory cap guards for untrusted user sketches
 - [x] **0999.** Clean C ABI header export (`cbindgen`) for embedding elsewhere
-- [ ] **1000.** Publish `schemarick-sim-core` as standalone reusable crate
+- [x] **1000.** Publish `schemarick-sim-core` as standalone reusable crate

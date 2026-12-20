@@ -1,5 +1,6 @@
 {
   "name": "schemarick",
+  "type": "module",
   "private": true,
   "license": "MIT",
   "version": "3.5.2",
@@ -11,13 +12,13 @@
     "test": "node tests/smoke.js",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
-    "sitemap": "node scripts/generate-sitemap-core.mjs",
-    "icons": "node scripts/gen-icons.mjs",
-    "build:budget": "node scripts/apply-domain.mjs && node scripts/generate-sitemap-core.mjs && node node_modules/vite/bin/vite.js build && node scripts/gen-path-shells.mjs && node scripts/check-bundle.mjs",
-    "sync-version": "node scripts/sync-version.mjs",
-    "version:check": "node scripts/sync-version.mjs --check",
-    "verify:datasheets": "node scripts/verify-datasheets.mjs",
-    "verify:datasheets:strict": "node scripts/verify-datasheets.mjs --strict --write-report"
+    "sitemap": "node --experimental-strip-types scripts/generate-sitemap-core.ts",
+    "icons": "node --experimental-strip-types scripts/gen-icons.ts",
+    "build:budget": "node --experimental-strip-types scripts/apply-domain.ts && node --experimental-strip-types scripts/generate-sitemap-core.ts && node node_modules/vite/bin/vite.js build && node --experimental-strip-types scripts/gen-path-shells.ts && node --experimental-strip-types scripts/check-bundle.ts",
+    "sync-version": "node --experimental-strip-types scripts/sync-version.ts",
+    "version:check": "node --experimental-strip-types scripts/sync-version.ts --check",
+    "verify:datasheets": "node --experimental-strip-types scripts/verify-datasheets.ts",
+    "verify:datasheets:strict": "node --experimental-strip-types scripts/verify-datasheets.ts --strict --write-report"
   },
   "dependencies": {
     "react": "^18.3.1",

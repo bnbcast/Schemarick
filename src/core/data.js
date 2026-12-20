@@ -1,13 +1,8 @@
 /* Schemarick catalog data: hand-curated CORE articles + deterministic permutation generator.
    Generated variants inherit pins/specs template from their family core entry.
    UMD: browser window.SCHEMARICK_DATA, Node module.exports. */
-(function (root, factory) {
-  var resolved = root.SchemarickLogic;
-  if (!resolved && typeof require === 'function') { try { resolved = require('./logic.js'); } catch (e) {} }
-  var api = factory(resolved);
-  if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  root.SCHEMARICK_DATA = api;
-})(typeof self !== 'undefined' ? self : this, function (L) {
+import L from './logic.js';
+const api = (function (L) {
   'use strict';
   if (!L) throw new Error('logic.js must load before data.js');
 
@@ -8986,4 +8981,6 @@
     CORE: CORE, CORE_SLUGS: CORE_SLUGS, bySlugCore: bySlugCoreFn, generateCatalog: generateCatalog,
     bySlugAll: bySlugAll, PRESETS: PRESETS, PROJECTS: PROJECTS, CATEGORIES: CATEGORIES, dk: dk
   };
-});
+})(L);
+globalThis.SCHEMARICK_DATA = api;
+export default api;

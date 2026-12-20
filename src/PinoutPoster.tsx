@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { HARDWARE_DEFS, renderHardwareInner, renderHardwareLayout, renderHardwareSvg, hardwareNativeSize } from './hardware-art.js';
+import { HARDWARE_DEFS, renderHardwareInner, renderHardwareLayout, renderHardwareSvg, hardwareNativeSize } from './hardware-art.ts';
 import { Icon } from './icons.tsx';
 
 function chipTextOn(hex: any) {

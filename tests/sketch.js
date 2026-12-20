@@ -1,7 +1,8 @@
 'use strict';
-module.exports = function runSketchTests({ t, assert, L, cat }) {
+import SK from '../src/sketch.js';
+export default function runSketchTests({ t, assert, L, cat }) {
 /* --- Sketch interpreter (src/sketch.js) --- */
-const SK = require('../src/sketch.js');
+
 t('sketch interpreter: blink + delay + serial', () => {
   const outs = [], logs = [];
   const api = { millis: () => 0, log: (t2, nl) => logs.push(t2 + (nl ? '\n' : '')), setDigital: (p, v) => outs.push([p, v]), setPwm: () => {}, pinMode: () => {}, digitalRead: () => 0, analogRead: () => 512, pulseIn: () => 0, dhtTemperature: () => 24, dhtHumidity: () => 45 };

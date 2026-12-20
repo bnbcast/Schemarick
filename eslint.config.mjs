@@ -10,7 +10,7 @@ export default [
       'src/core/**',
       'src/sketch.js',
       'src/studio-sim.js',
-      'src/hardware-art.js'
+      'src/hardware-art.ts'
     ]
   },
   {

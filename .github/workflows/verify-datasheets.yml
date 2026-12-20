@@ -26,7 +26,7 @@ jobs:
         id: verify
         continue-on-error: true
         run: |
-          node scripts/verify-datasheets.mjs --strict --write-report --markdown datasheet-audit.md
+          node --experimental-strip-types scripts/verify-datasheets.ts --strict --write-report --markdown datasheet-audit.md
 
       - name: Publish job summary
         if: always()

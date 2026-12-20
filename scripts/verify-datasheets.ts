@@ -9,13 +9,9 @@
    Usage:
      node scripts/verify-datasheets.mjs [--dry-run] [--strict] [--limit N] [--write-report] [--markdown path]
 */
-import { createRequire } from 'node:module';
 import { writeFileSync } from 'node:fs';
-
-const require = createRequire(import.meta.url);
-// Ensure logic.js is loaded if data.js references global/logic helpers
-require('../src/core/logic.js');
-const D = require('../src/core/data.js');
+import '../src/core/logic.js';
+import D from '../src/core/data.js';
 
 const args = process.argv.slice(2);
 const DRY_RUN = args.includes('--dry-run');

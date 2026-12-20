@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import './core/logic.js';
 import './core/learn.js';
-import { renderHardwareSvg } from './hardware-art.js';
+import { renderHardwareSvg } from './hardware-art.ts';
 import { Icon, catMeta } from './icons.tsx';
 
 interface ConceptDef {

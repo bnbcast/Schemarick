@@ -1,5 +1,5 @@
 'use strict';
-module.exports = function runCatalogTests({ t, assert, D }) {
+export default function runCatalogTests({ t, assert, D }) {
 /* --- Catalog scale & integrity (objective: >= 10000 components, unique slugs) --- */
 const cat = D.generateCatalog();
 t('catalog >= 10000 entries', () => assert.ok(cat.length >= 10000, 'got ' + cat.length));

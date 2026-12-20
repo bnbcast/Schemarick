@@ -1,7 +1,9 @@
 'use strict';
-module.exports = function runStudioSimTests({ t, assert, approx, L, D, cat }) {
+import SIM from '../src/studio-sim.js';
+import SK_MOD from '../src/sketch.js';
+export default function runStudioSimTests({ t, assert, approx, L, D, cat }) {
 /* --- Studio sim core (src/studio-sim.js, CK extraction) --- */
-const SIM = require('../src/studio-sim.js');
+
 function simWire(st, a, pin, b, pin2) { st.wires.push({ a: { inst: a.id, pin }, b: { inst: b.id, pin: pin2 } }); SIM.invalidateTopology(st); }
 t('studio-sim CK1: blink LED voltages', () => {
   const st = SIM.createState();
@@ -50,19 +52,19 @@ t('studio-sim CK-WARN: duplicate declarations/functions warn but sketch still ru
   assert.equal(SIM.voltsOf(st, 'uno', 'D9'), 5, 'loop() drives D9 HIGH in first segment');
   const warns = st._runner && st._runner.warnings ? st._runner.warnings() : [];
   assert.equal(warns.length, 0, 'byte-identical re-pasted blocks are benign (no duplicate warnings): ' + JSON.stringify(warns));
-  const SK2 = require('../src/sketch.js');
+  const SK2 = SK_MOD;
   const diffCode = 'const int LED = 9;\nvoid setup() { pinMode(LED, OUTPUT); }\nvoid loop() { digitalWrite(LED, HIGH); delay(500); }\nconst int LED = 13;\nvoid loop() { digitalWrite(LED, LOW); delay(500); }\n';
   const diffWarns = SK2.lint(diffCode);
   assert.ok(diffWarns.some((i) => /Duplicate declaration of "LED"/.test(i.message)), 'differing duplicate declaration still warned: ' + JSON.stringify(diffWarns));
   assert.ok(diffWarns.some((i) => /Duplicate function "loop"/.test(i.message)), 'differing duplicate loop() still warned');
-  const SK = require('../src/sketch.js');
+  const SK = SK_MOD;
   let perr = null;
   try { SK.parse('int x = ;\nvoid loop() {}\n'); } catch (e) { perr = e; }
   assert.ok(perr && perr.line === 1 && perr.col > 0 && perr.code === 'syntax', 'parse error carries original line/col/code trace: ' + JSON.stringify({ l: perr && perr.line, c: perr && perr.col, code: perr && perr.code, m: perr && perr.message }));
 });
 
 t('studio-sim CK-LINT: static lint diagnostics (pinMode/delay/Serial/unknown/unused/parse)', () => {
-  const SK = require('../src/sketch.js');
+  const SK = SK_MOD;
   const has = (issues, re) => issues.some((i) => re.test(i.message));
   const bad = 'const int LED = 9;\nconst int UNUSEDV = 3;\nvoid setup() { Serial.print("hi"); }\nvoid loop() { digitalWrite(LED, HIGH); frobnicate(1); }\n';
   const iss = SK.lint(bad);

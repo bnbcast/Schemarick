@@ -2,14 +2,9 @@
    UMD (window.SCHEMARICK_LEARN / module.exports) like logic.js/data.js so Node tests can drive it.
    Determinism contract: generateQuiz is a pure function of (seed, conceptId|trackId, n) —
    answers always recomputed with logic.js, never hardcoded. No Math.random / Date.now here. */
-(function (root, factory) {
-  var api = factory(root);
-  if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  root.SCHEMARICK_LEARN = api;
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (root) {
+import L from './logic.js';
+const api = (function () {
   'use strict';
-  var L = root.SchemarickLogic;
-  if (!L && typeof module !== 'undefined' && module.exports) { try { L = require('./logic.js'); } catch (e) {} } // root-first: never evaluates require() in browsers (bundlers may rewrite typeof module)
 
   var TRACKS = [
     { id: 'foundations', title: 'Foundations', blurb: 'Voltage, current and the resistor arithmetic underneath everything else.', conceptIds: ['voltage-current', 'ohms-law', 'voltage-divider', 'led-current-limiting'] },
@@ -263,4 +258,6 @@
   }
 
   return { TRACKS: TRACKS, CONCEPTS: CONCEPTS, byId: byId, forPreset: forPreset, generateQuiz: generateQuiz, hashSeed: hashSeed };
-});
+})();
+globalThis.SCHEMARICK_LEARN = api;
+export default api;
