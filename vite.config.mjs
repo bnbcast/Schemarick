@@ -13,8 +13,8 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes('node_modules/react') || id.includes('node_modules/react-dom') || id.includes('node_modules/scheduler')) return 'react';
-          if (/(^|\/)((data|logic)\.js)$/.test(id)) return 'catalog';
-          if (/(^|\/)hardware-art\.js$/.test(id)) return 'hardware-art';
+          if (/(^|\/)((data|logic)\.(?:js|ts))$/.test(id)) return 'catalog';
+          if (/(^|\/)hardware-art\.(?:js|ts)$/.test(id)) return 'hardware-art';
         }
       }
     }

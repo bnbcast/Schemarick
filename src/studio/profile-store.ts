@@ -54,7 +54,7 @@ const DEFAULT_PROFILE: MakerProfile = {
   updatedAt: 0
 };
 
-function sanitizeProfileData(raw: Partial<MakerProfile> | null | undefined): MakerProfile {
+export function sanitizeProfileData(raw: Partial<MakerProfile> | null | undefined): MakerProfile {
   const src = raw && typeof raw === 'object' ? raw : {};
   const cleanHandle = String(src.handle || DEFAULT_PROFILE.handle)
     .toLowerCase()

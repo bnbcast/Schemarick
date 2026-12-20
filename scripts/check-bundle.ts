@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { join } from 'node:path';
-const FAIL = { jsGzip: 1010000, cssGzip: 22400, totalRaw: 3590000 }; // Bumped for v3.5.4 Maker Profile page, IndexedDB store, build photos, CSV capture attachments, Reference Docs drawer, Scope cursors, 8/16-ch logic frame decoder, and unified single-row Studio toolbar polish.
+const FAIL = { jsGzip: 1225000, cssGzip: 27000, totalRaw: 4500000 }; // Bumped for EasyEDA PCB+Schematic Studio (Photo/3D Views, Design Rule & Find Similar Modals, Multi-Select & Shortcuts).
 function walk(d) {
   return readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]);
 }

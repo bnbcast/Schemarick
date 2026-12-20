@@ -1,6 +1,7 @@
-/* Docked Desktop Studio Right-Side Property Inspector (EasyEDA Pro / Altium style).
- * Inspects every single component on the PCB down to 0603 SMD resistors/capacitors/LEDs,
- * mounting holes, silkscreen logos, headers, and traces with live-editable properties.
+/* EasyEDA-exact Right-Side Property Inspector Panel.
+ * Default open showing "Selected Objects 0" -> Canvas Properties, Grid, Other, and pinned Mouse-X/Y/DX/DY.
+ * Clicking any PCB component switches to "Selected Objects 1" -> Component Properties, Custom Properties,
+ * Add Parameter, and interactive Pins & Nets list.
  */
 import { useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
@@ -10,6 +11,7 @@ import type { GamepadGridSettings, GamepadLayerVisibility } from './PcbGamepadCa
 export interface PcbInspectorPanelProps {
   components: GamepadComponentSpec[];
   selectedId: string | null;
+  selectedCount?: number;
   onSelectComponent: (id: string | null) => void;
   onUpdateComponent: (id: string, patch: Partial<GamepadComponentSpec>) => void;
   onResetComponent: (id: string) => void;
@@ -17,47 +19,32 @@ export interface PcbInspectorPanelProps {
   onSelectNet: (netName: string | null) => void;
   grid: GamepadGridSettings;
   setGrid: (next: GamepadGridSettings) => void;
+  snapSize?: number;
+  onChangeSnapSize?: (mm: number) => void;
+  cursorMm?: { x: number; y: number } | null;
   layers: GamepadLayerVisibility;
   setLayers: (next: GamepadLayerVisibility) => void;
   boardStats: { vias: number; traces: number; nets: number };
   onCopyText: (label: string, text: string) => void;
+  defaultCollapsed?: boolean;
+  lightMode?: boolean;
+  width?: number;
 }
-
-const sectionTitle: CSSProperties = {
-  fontSize: 10,
-  fontWeight: 700,
-  letterSpacing: '0.07em',
-  textTransform: 'uppercase',
-  color: '#94a3b8',
-  padding: '6px 10px 4px',
-  background: 'rgba(255,255,255,0.03)',
-  borderTop: '1px solid rgba(255,255,255,0.07)',
-  borderBottom: '1px solid rgba(255,255,255,0.07)'
-};
 
 const rowStyle: CSSProperties = {
   display: 'grid',
-  gridTemplateColumns: '92px 1fr',
+  gridTemplateColumns: '104px 1fr',
   alignItems: 'center',
   gap: 6,
-  padding: '3px 10px',
-  fontSize: 11
-};
-
-const inputStyle: CSSProperties = {
-  width: '100%',
-  padding: '2px 5px',
-  borderRadius: 4,
-  border: '1px solid rgba(148,163,184,0.24)',
-  background: '#0f172a',
-  color: '#f8fafc',
-  fontSize: 11,
-  fontFamily: 'monospace'
+  padding: '4px 10px',
+  fontSize: 12,
+  borderBottom: '1px solid #f0f0f0'
 };
 
 export default function PcbInspectorPanel({
   components,
   selectedId,
+  selectedCount,
   onSelectComponent,
   onUpdateComponent,
   onResetComponent,
@@ -65,12 +52,23 @@ export default function PcbInspectorPanel({
   onSelectNet,
   grid,
   setGrid,
+  snapSize = 0.127,
+  onChangeSnapSize,
+  cursorMm,
   layers,
   setLayers,
   boardStats,
-  onCopyText
+  onCopyText,
+  defaultCollapsed = false,
+  width = 248
 }: PcbInspectorPanelProps) {
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(defaultCollapsed);
+  const [units, setUnits] = useState<'mm' | 'mil' | 'inch'>('mm');
+  const [routingAngle, setRoutingAngle] = useState('45°');
+  const [routingWidth, setRoutingWidth] = useState('0.254');
+  const [routingConflict, setRoutingConflict] = useState('Ignore');
+  const [removeLoop, setRemoveLoop] = useState('Yes');
+  const [customParams, setCustomParams] = useState<Array<{ key: string; value: string }>>([]);
   const [finderQuery, setFinderQuery] = useState('');
 
   const selected = useMemo(
@@ -85,26 +83,42 @@ export default function PcbInspectorPanel({
     );
   }, [components, finderQuery]);
 
+  const inputStyle: CSSProperties = {
+    width: '100%',
+    height: 24,
+    padding: '0 6px',
+    borderRadius: 2,
+    border: '1px solid #cccccc',
+    background: '#ffffff',
+    color: '#1f2329',
+    fontSize: 12
+  };
+
+  const sectionHdr: CSSProperties = {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 5,
+    padding: '6px 10px',
+    background: '#f2f2f2',
+    borderTop: '1px solid #dcdcdc',
+    borderBottom: '1px solid #dcdcdc',
+    fontWeight: 600,
+    fontSize: 12,
+    color: '#333333'
+  };
+
   if (collapsed) {
     return (
-      <div
-        style={{
-          width: 28,
-          flexShrink: 0,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          paddingTop: 8,
-          background: '#111827',
-          color: '#e2e8f0',
-          borderLeft: '1px solid rgba(148,163,184,0.18)'
-        }}
-      >
+      <div style={{
+        width: 24, flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center',
+        paddingTop: 8, background: '#f5f5f5', color: '#333333', borderLeft: '1px solid #d4d4d4'
+      }}>
         <button
           type="button"
           onClick={() => setCollapsed(false)}
           title="Expand Property Inspector"
-          style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'inherit', fontSize: 13, fontWeight: 700 }}
+          aria-label="Expand PCB Property Inspector"
+          style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#4b5563', fontSize: 13, fontWeight: 700 }}
         >
           «
         </button>
@@ -115,132 +129,74 @@ export default function PcbInspectorPanel({
   return (
     <aside
       aria-label="PCB Property Inspector"
+      data-testid="pcb-right-sidebar"
       style={{
-        width: 274,
+        width,
         flexShrink: 0,
         minHeight: 0,
         display: 'flex',
         flexDirection: 'column',
-        background: '#111827',
-        color: '#e2e8f0',
-        borderLeft: '1px solid rgba(148,163,184,0.18)',
-        fontSize: 11.5,
-        overflow: 'hidden'
+        background: '#ffffff',
+        color: '#262626',
+        borderLeft: '1px solid #d4d4d4',
+        fontSize: 12,
+        overflow: 'hidden',
+        colorScheme: 'light'
       }}
     >
-      {/* Inspector Header */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '6px 10px',
-          borderBottom: '1px solid rgba(148,163,184,0.16)',
-          background: '#0b1120',
-          fontWeight: 700,
-          fontSize: 11.5,
-          flexShrink: 0
-        }}
-      >
-        <span>{selected ? `Inspector — ${selected.prefix}` : 'Inspector & Canvas'}</span>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+      {/* Top Selected Objects Header */}
+      <div style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        padding: '7px 10px', background: '#e8e8e8', borderBottom: '1px solid #d4d4d4',
+        fontSize: 12, color: '#262626', flexShrink: 0
+      }}>
+        <span>Selected Objects <strong style={{ marginLeft: 8 }}>{selectedCount ?? (selected ? 1 : 0)}</strong></span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           {selected && (
             <button
               type="button"
               onClick={() => onSelectComponent(null)}
-              title="Deselect component (Esc)"
-              style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#94a3b8', fontSize: 11 }}
+              style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#2563eb', fontSize: 11 }}
             >
-              All
+              Clear
             </button>
           )}
           <button
             type="button"
             onClick={() => setCollapsed(true)}
             title="Collapse Inspector"
-            style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#94a3b8', fontSize: 13 }}
+            aria-label="Collapse PCB Property Inspector"
+            style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#666666', fontSize: 13 }}
           >
             »
           </button>
         </div>
       </div>
 
-      <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', paddingBottom: 14 }}>
+      {/* Scrollable Properties Body */}
+      <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
         {selected ? (
           <>
-            {/* Component Summary Banner */}
-            <div style={{ padding: '8px 10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-              <div style={{ minWidth: 0 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <span style={{ padding: '1px 6px', borderRadius: 4, background: 'rgba(250,204,21,0.18)', color: '#facc15', fontFamily: 'monospace', fontWeight: 700, fontSize: 12 }}>
-                    {selected.prefix}
-                  </span>
-                  <span style={{ fontSize: 10, textTransform: 'uppercase', color: '#38bdf8', fontFamily: 'monospace' }}>
-                    {selected.kind}
-                  </span>
-                </div>
-                <div style={{ fontSize: 11, color: '#cbd5e1', marginTop: 3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {selected.name}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => onUpdateComponent(selected.id, { locked: !selected.locked })}
-                style={{
-                  padding: '3px 7px',
-                  borderRadius: 4,
-                  fontSize: 10.5,
-                  cursor: 'pointer',
-                  border: '1px solid rgba(148,163,184,0.28)',
-                  background: selected.locked ? 'rgba(239,68,68,0.2)' : 'rgba(15,23,42,0.7)',
-                  color: selected.locked ? '#f87171' : '#cbd5e1'
-                }}
-              >
-                {selected.locked ? 'Locked' : 'Unlocked'}
-              </button>
-            </div>
-
-            {/* Basic Properties */}
-            <div style={sectionTitle}>Basic Properties</div>
+            <div style={sectionHdr}>▾ Component Properties</div>
             <div style={rowStyle}>
-              <span style={{ color: '#94a3b8' }}>Prefix</span>
-              <input
-                aria-label="Component Prefix"
-                style={inputStyle}
-                value={selected.prefix}
-                onChange={(e: { target: { value: string } }) => onUpdateComponent(selected.id, { prefix: e.target.value })}
-              />
+              <span style={{ color: '#595959' }}>Prefix</span>
+              <input aria-label="Component Prefix" style={inputStyle} value={selected.prefix} onChange={(e: { target: { value: string } }) => onUpdateComponent(selected.id, { prefix: e.target.value })} />
             </div>
             <div style={rowStyle}>
-              <span style={{ color: '#94a3b8' }}>Name</span>
-              <input
-                aria-label="Component Name"
-                style={inputStyle}
-                value={selected.name}
-                onChange={(e: { target: { value: string } }) => onUpdateComponent(selected.id, { name: e.target.value })}
-              />
+              <span style={{ color: '#595959' }}>Name</span>
+              <input aria-label="Component Name" style={inputStyle} value={selected.name} onChange={(e: { target: { value: string } }) => onUpdateComponent(selected.id, { name: e.target.value })} />
             </div>
             <div style={rowStyle}>
-              <span style={{ color: '#94a3b8' }}>Value</span>
-              <input
-                aria-label="Component Value"
-                style={inputStyle}
-                value={selected.value}
-                onChange={(e: { target: { value: string } }) => onUpdateComponent(selected.id, { value: e.target.value })}
-              />
+              <span style={{ color: '#595959' }}>Value</span>
+              <input aria-label="Component Value" style={inputStyle} value={selected.value} onChange={(e: { target: { value: string } }) => onUpdateComponent(selected.id, { value: e.target.value })} />
             </div>
             <div style={rowStyle}>
-              <span style={{ color: '#94a3b8' }}>Footprint</span>
-              <span style={{ fontFamily: 'monospace', color: '#f1f5f9', fontSize: 10.5 }}>{selected.footprint}</span>
+              <span style={{ color: '#595959' }}>Footprint</span>
+              <span style={{ fontFamily: 'monospace', fontSize: 11, overflow: 'hidden', textOverflow: 'ellipsis' }}>{selected.footprint}</span>
             </div>
             <div style={rowStyle}>
-              <span style={{ color: '#94a3b8' }}>Layer</span>
-              <select
-                aria-label="Component Layer"
-                style={inputStyle}
-                value={selected.layer}
-                onChange={(e: { target: { value: string } }) => onUpdateComponent(selected.id, { layer: e.target.value as PcbLayerName })}
-              >
+              <span style={{ color: '#595959' }}>Layer</span>
+              <select aria-label="Component Layer" style={inputStyle} value={selected.layer} onChange={(e: { target: { value: string } }) => onUpdateComponent(selected.id, { layer: e.target.value as PcbLayerName })}>
                 <option value="TopLayer">TopLayer</option>
                 <option value="BottomLayer">BottomLayer</option>
                 <option value="Multi-Layer">Multi-Layer</option>
@@ -249,18 +205,7 @@ export default function PcbInspectorPanel({
               </select>
             </div>
             <div style={rowStyle}>
-              <span style={{ color: '#94a3b8' }}>LCSC / Part</span>
-              <span style={{ fontFamily: 'monospace', color: '#7dd3fc', fontSize: 10.5 }}>{selected.lcsc}</span>
-            </div>
-            <div style={rowStyle}>
-              <span style={{ color: '#94a3b8' }}>Mfr</span>
-              <span style={{ color: '#cbd5e1', fontSize: 10.5 }}>{selected.manufacturer}</span>
-            </div>
-
-            {/* Placement & Geometry */}
-            <div style={sectionTitle}>Location &amp; Geometry</div>
-            <div style={rowStyle}>
-              <span style={{ color: '#94a3b8' }}>X (mm)</span>
+              <span style={{ color: '#595959' }}>Center-X (mm)</span>
               <input
                 aria-label="X position in mm"
                 type="number"
@@ -274,7 +219,7 @@ export default function PcbInspectorPanel({
               />
             </div>
             <div style={rowStyle}>
-              <span style={{ color: '#94a3b8' }}>Y (mm)</span>
+              <span style={{ color: '#595959' }}>Center-Y (mm)</span>
               <input
                 aria-label="Y position in mm"
                 type="number"
@@ -288,67 +233,67 @@ export default function PcbInspectorPanel({
               />
             </div>
             <div style={rowStyle}>
-              <span style={{ color: '#94a3b8' }}>Rotation (°)</span>
-              <select
-                aria-label="Component rotation"
-                style={inputStyle}
-                value={selected.rotationDeg}
-                onChange={(e: { target: { value: string } }) => onUpdateComponent(selected.id, { rotationDeg: parseInt(e.target.value, 10) || 0 })}
-              >
-                <option value={0}>0°</option>
-                <option value={90}>90°</option>
-                <option value={180}>180°</option>
-                <option value={270}>270°</option>
+              <span style={{ color: '#595959' }}>Rotation (°)</span>
+              <select aria-label="Component rotation" style={inputStyle} value={selected.rotationDeg} onChange={(e: { target: { value: string } }) => onUpdateComponent(selected.id, { rotationDeg: parseInt(e.target.value, 10) || 0 })}>
+                <option value={0}>0</option>
+                <option value={90}>90</option>
+                <option value={180}>180</option>
+                <option value={270}>270</option>
               </select>
             </div>
             <div style={rowStyle}>
-              <span style={{ color: '#94a3b8' }}>Size (mm)</span>
-              <span style={{ fontFamily: 'monospace', fontSize: 10.5 }}>{selected.widthMm.toFixed(1)} × {selected.heightMm.toFixed(1)}</span>
+              <span style={{ color: '#595959' }}>Lock</span>
+              <select aria-label="Lock component" style={inputStyle} value={selected.locked ? 'Yes' : 'No'} onChange={(e: { target: { value: string } }) => onUpdateComponent(selected.id, { locked: e.target.value === 'Yes' })}>
+                <option value="No">No</option>
+                <option value="Yes">Yes</option>
+              </select>
             </div>
             <div style={rowStyle}>
-              <span style={{ color: '#94a3b8' }}>Pads / Drill</span>
-              <span style={{ fontFamily: 'monospace', fontSize: 10.5 }}>
-                {selected.padCount} pads{selected.drillMm ? ` · Ø${selected.drillMm}mm` : ' · SMD'}
-              </span>
+              <span style={{ color: '#595959' }}>Display Prefix</span>
+              <select aria-label="Display Prefix" style={inputStyle} value={selected.prefixVisible ? 'Yes' : 'No'} onChange={(e: { target: { value: string } }) => onUpdateComponent(selected.id, { prefixVisible: e.target.value === 'Yes' })}>
+                <option value="Yes">Yes</option>
+                <option value="No">No</option>
+              </select>
             </div>
 
-            {/* Silkscreen */}
-            <div style={sectionTitle}>Silkscreen &amp; Visibility</div>
-            <div style={{ display: 'flex', gap: 12, padding: '5px 10px', fontSize: 11 }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 5, cursor: 'pointer' }}>
+            <div style={sectionHdr}>▾ Custom Properties</div>
+            <div style={rowStyle}><span style={{ color: '#595959' }}>Supplier Part</span><span style={{ color: '#2563eb', fontFamily: 'monospace', fontSize: 11 }}>{selected.lcsc}</span></div>
+            <div style={rowStyle}><span style={{ color: '#595959' }}>Manufacturer</span><span style={{ fontSize: 11 }}>{selected.manufacturer}</span></div>
+            {customParams.map((cp, idx) => (
+              <div key={idx} style={rowStyle}>
                 <input
-                  type="checkbox"
-                  checked={selected.prefixVisible}
-                  onChange={(e: { target: { checked: boolean } }) => onUpdateComponent(selected.id, { prefixVisible: e.target.checked })}
+                  style={{ ...inputStyle, fontSize: 11 }}
+                  value={cp.key}
+                  onChange={(e: { target: { value: string } }) => setCustomParams((prev) => prev.map((it, i) => (i === idx ? { ...it, key: e.target.value } : it)))}
                 />
-                <span>Show Prefix</span>
-              </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 5, cursor: 'pointer' }}>
                 <input
-                  type="checkbox"
-                  checked={selected.nameVisible}
-                  onChange={(e: { target: { checked: boolean } }) => onUpdateComponent(selected.id, { nameVisible: e.target.checked })}
+                  style={{ ...inputStyle, fontSize: 11 }}
+                  value={cp.value}
+                  onChange={(e: { target: { value: string } }) => setCustomParams((prev) => prev.map((it, i) => (i === idx ? { ...it, value: e.target.value } : it)))}
                 />
-                <span>Show Name</span>
-              </label>
+              </div>
+            ))}
+            <div style={{ padding: '6px 10px', display: 'flex', gap: 6 }}>
+              <button
+                type="button"
+                onClick={() => setCustomParams((prev) => [...prev, { key: `Param${prev.length + 1}`, value: '' }])}
+                style={{ flex: 1, padding: '4px 6px', borderRadius: 3, border: '1px solid #cccccc', background: '#f7f7f7', color: '#1f2329', cursor: 'pointer', fontSize: 11.5 }}
+              >
+                + Add Parameter
+              </button>
+              <button
+                type="button"
+                onClick={() => onResetComponent(selected.id)}
+                style={{ padding: '4px 8px', borderRadius: 3, border: '1px solid #cccccc', background: '#fff5f5', color: '#dc2626', cursor: 'pointer', fontSize: 11.5 }}
+              >
+                Reset
+              </button>
             </div>
 
-            {/* Electrical */}
-            <div style={sectionTitle}>Electrical Specification</div>
-            <div style={{ padding: '4px 10px 6px', fontSize: 10.5, color: '#cbd5e1', lineHeight: 1.45 }}>
-              {selected.tolerance && <div>Tolerance: <span style={{ fontFamily: 'monospace', color: '#f8fafc' }}>{selected.tolerance}</span></div>}
-              {selected.rating && <div>Rating: <span style={{ fontFamily: 'monospace', color: '#f8fafc' }}>{selected.rating}</span></div>}
-              <div style={{ marginTop: 4, color: '#94a3b8' }}>{selected.description}</div>
-            </div>
-
-            {/* Pinout & Nets */}
             {selected.pins.length > 0 && (
               <>
-                <div style={sectionTitle}>Pins &amp; Nets ({selected.pins.length})</div>
+                <div style={sectionHdr}>▾ Pins &amp; Nets ({selected.pins.length})</div>
                 <div style={{ padding: '4px 6px' }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: '42px 58px 1fr 34px', fontSize: 9.5, color: '#64748b', padding: '2px 4px', fontFamily: 'monospace' }}>
-                    <span>PIN</span><span>NAME</span><span>NET</span><span>TYPE</span>
-                  </div>
                   {selected.pins.map((p) => {
                     const isNetOn = activeNetName === p.net;
                     return (
@@ -357,25 +302,15 @@ export default function PcbInspectorPanel({
                         type="button"
                         onClick={() => onSelectNet(isNetOn ? null : p.net)}
                         style={{
-                          width: '100%',
-                          display: 'grid',
-                          gridTemplateColumns: '42px 58px 1fr 34px',
-                          alignItems: 'center',
-                          textAlign: 'left',
-                          padding: '3px 4px',
-                          border: 'none',
-                          borderRadius: 4,
-                          cursor: 'pointer',
-                          fontSize: 10,
-                          fontFamily: 'monospace',
-                          background: isNetOn ? 'rgba(56,189,248,0.2)' : 'transparent',
-                          color: isNetOn ? '#38bdf8' : '#e2e8f0'
+                          width: '100%', display: 'grid', gridTemplateColumns: '24px 1fr 1fr',
+                          padding: '3px 4px', border: 'none', borderRadius: 2, cursor: 'pointer',
+                          background: isNetOn ? '#eaf2ff' : 'transparent', color: isNetOn ? '#1d4ed8' : '#262626',
+                          fontSize: 11, fontFamily: 'monospace', textAlign: 'left'
                         }}
                       >
-                        <span style={{ color: '#94a3b8' }}>{p.pin}</span>
+                        <span style={{ color: '#8c8c8c' }}>{p.pin}</span>
                         <span>{p.name}</span>
-                        <span style={{ color: isNetOn ? '#38bdf8' : '#facc15', fontWeight: isNetOn ? 700 : 500 }}>{p.net}</span>
-                        <span style={{ color: '#64748b', fontSize: 9 }}>{p.type}</span>
+                        <span style={{ color: '#2563eb' }}>{p.net}</span>
                       </button>
                     );
                   })}
@@ -383,153 +318,168 @@ export default function PcbInspectorPanel({
               </>
             )}
 
-            {/* Quick Actions */}
-            <div style={{ display: 'flex', gap: 6, padding: '8px 10px 0' }}>
+            <div style={{ padding: '6px 10px' }}>
               <button
                 type="button"
                 onClick={() => onCopyText('coords', `${selected.prefix}: (${selected.xMm.toFixed(2)}mm, ${selected.yMm.toFixed(2)}mm)`)}
-                style={{ flex: 1, padding: '4px 6px', borderRadius: 4, border: '1px solid rgba(148,163,184,0.28)', background: '#1e293b', color: '#f8fafc', fontSize: 10.5, cursor: 'pointer' }}
+                style={{ width: '100%', padding: '4px 8px', borderRadius: 3, border: '1px solid #cccccc', background: '#ffffff', color: '#1f2329', cursor: 'pointer', fontSize: 11.5 }}
               >
-                Copy Coords
-              </button>
-              <button
-                type="button"
-                onClick={() => onResetComponent(selected.id)}
-                style={{ flex: 1, padding: '4px 6px', borderRadius: 4, border: '1px solid rgba(148,163,184,0.28)', background: '#1e293b', color: '#fca5a5', fontSize: 10.5, cursor: 'pointer' }}
-              >
-                Reset
+                Copy Coordinates
               </button>
             </div>
           </>
         ) : (
           <>
-            {/* Canvas & Grid Settings */}
-            <div style={sectionTitle}>Board Specification</div>
-            <div style={rowStyle}><span style={{ color: '#94a3b8' }}>Outline</span><span style={{ fontFamily: 'monospace' }}>150 × 85 mm</span></div>
-            <div style={rowStyle}><span style={{ color: '#94a3b8' }}>Layers</span><span style={{ fontFamily: 'monospace' }}>2 (Top / Bottom)</span></div>
-            <div style={rowStyle}><span style={{ color: '#94a3b8' }}>Stats</span><span style={{ fontFamily: 'monospace', fontSize: 10 }}>{components.length}p · {boardStats.traces}t · {boardStats.vias}v · {boardStats.nets}n</span></div>
-
-            <div style={sectionTitle}>Grid &amp; View Settings</div>
+            {/* Canvas Properties */}
+            <div style={sectionHdr}>▾ Canvas Properties</div>
             <div style={rowStyle}>
-              <span style={{ color: '#94a3b8' }}>Grid Size</span>
-              <select
-                aria-label="Grid size in mm"
-                style={inputStyle}
-                value={grid.sizeMm}
-                onChange={(e: { target: { value: string } }) => setGrid({ ...grid, sizeMm: parseFloat(e.target.value) || 1 })}
-              >
-                <option value={0.5}>0.5 mm (Ultra Fine)</option>
-                <option value={1}>1.0 mm (Dense)</option>
-                <option value={2}>2.0 mm</option>
-                <option value={2.54}>2.54 mm (100 mil)</option>
-                <option value={5}>5.0 mm</option>
+              <span style={{ color: '#595959' }}>Units</span>
+              <select aria-label="Canvas Units" style={inputStyle} value={units} onChange={(e: { target: { value: string } }) => setUnits(e.target.value as 'mm' | 'mil' | 'inch')}>
+                <option value="mm">mm</option>
+                <option value="mil">mil</option>
+                <option value="inch">inch</option>
               </select>
             </div>
             <div style={rowStyle}>
-              <span style={{ color: '#94a3b8' }}>Major Step</span>
-              <select
-                aria-label="Major grid multiplier"
-                style={inputStyle}
-                value={grid.majorMult}
-                onChange={(e: { target: { value: string } }) => setGrid({ ...grid, majorMult: parseInt(e.target.value, 10) || 5 })}
-              >
-                <option value={2}>Every 2 cells</option>
-                <option value={5}>Every 5 cells</option>
-                <option value={10}>Every 10 cells</option>
+              <span style={{ color: '#595959' }}>Grid Visible</span>
+              <select aria-label="Grid Visible" style={inputStyle} value={grid.brightness > 0.05 ? 'Yes' : 'No'} onChange={(e: { target: { value: string } }) => setGrid({ ...grid, brightness: e.target.value === 'Yes' ? 1.0 : 0 })}>
+                <option value="Yes">Yes</option>
+                <option value="No">No</option>
               </select>
             </div>
             <div style={rowStyle}>
-              <span style={{ color: '#94a3b8' }}>Grid Style</span>
-              <select
-                aria-label="Grid style"
-                style={inputStyle}
-                value={grid.style}
-                onChange={(e: { target: { value: string } }) => setGrid({ ...grid, style: e.target.value as 'lines' | 'dots' })}
-              >
-                <option value="lines">Lines</option>
-                <option value="dots">Dots</option>
+              <span style={{ color: '#595959' }}>Grid Style</span>
+              <select aria-label="Grid style" style={inputStyle} value={grid.style} onChange={(e: { target: { value: string } }) => setGrid({ ...grid, style: e.target.value as 'lines' | 'dots' })}>
+                <option value="lines">Line</option>
+                <option value="dots">Dot</option>
               </select>
             </div>
             <div style={rowStyle}>
-              <span style={{ color: '#94a3b8' }}>Contrast</span>
-              <input
-                aria-label="Grid brightness"
-                type="range"
-                min={0.4}
-                max={1.8}
-                step={0.1}
-                value={grid.brightness}
-                onChange={(e: { target: { value: string } }) => setGrid({ ...grid, brightness: parseFloat(e.target.value) })}
-              />
+              <span style={{ color: '#595959' }}>Routing Width</span>
+              <input aria-label="Routing Width" style={inputStyle} value={routingWidth} onChange={(e: { target: { value: string } }) => setRoutingWidth(e.target.value)} />
+            </div>
+            <div style={rowStyle}>
+              <span style={{ color: '#595959' }}>Routing Angle</span>
+              <select aria-label="Routing Angle" style={inputStyle} value={routingAngle} onChange={(e: { target: { value: string } }) => setRoutingAngle(e.target.value)}>
+                <option value="45°">45°</option>
+                <option value="90°">90°</option>
+                <option value="Free Angle">Free Angle</option>
+              </select>
+            </div>
+            <div style={rowStyle}>
+              <span style={{ color: '#595959' }}>Routing Conflict</span>
+              <select aria-label="Routing Conflict" style={inputStyle} value={routingConflict} onChange={(e: { target: { value: string } }) => setRoutingConflict(e.target.value)}>
+                <option value="Ignore">Ignore</option>
+                <option value="Block">Block</option>
+                <option value="RoundTrack">RoundTrack</option>
+              </select>
+            </div>
+            <div style={rowStyle}>
+              <span style={{ color: '#595959' }}>Remove Loop</span>
+              <select aria-label="Remove Loop" style={inputStyle} value={removeLoop} onChange={(e: { target: { value: string } }) => setRemoveLoop(e.target.value)}>
+                <option value="Yes">Yes</option>
+                <option value="No">No</option>
+              </select>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px 8px', padding: '6px 10px', fontSize: 10.5 }}>
+            {/* Grid Section */}
+            <div style={sectionHdr}>▾ Grid</div>
+            <div style={rowStyle}>
+              <span style={{ color: '#595959' }}>Grid Size</span>
+              <select aria-label="Grid size in mm" style={inputStyle} value={grid.sizeMm} onChange={(e: { target: { value: string } }) => setGrid({ ...grid, sizeMm: parseFloat(e.target.value) || 1 })}>
+                <option value={0.5}>0.5 mm</option>
+                <option value={1}>1 mm</option>
+                <option value={2}>2 mm</option>
+                <option value={2.54}>2.54 mm</option>
+                <option value={5}>5 mm</option>
+                <option value={10}>10 mm</option>
+              </select>
+            </div>
+            <div style={rowStyle}>
+              <span style={{ color: '#595959' }}>Snap Size</span>
+              <select
+                aria-label="Snap size in mm"
+                style={inputStyle}
+                value={snapSize}
+                onChange={(e: { target: { value: string } }) => onChangeSnapSize && onChangeSnapSize(parseFloat(e.target.value) || 0.127)}
+              >
+                <option value={0.0254}>0.0254 mm</option>
+                <option value={0.127}>0.127 mm</option>
+                <option value={0.254}>0.254 mm</option>
+                <option value={0.5}>0.5 mm</option>
+                <option value={1}>1 mm</option>
+                <option value={2.54}>2.54 mm</option>
+              </select>
+            </div>
+
+            {/* Other Section */}
+            <div style={sectionHdr}>▾ Other</div>
+            <div style={rowStyle}><span style={{ color: '#595959' }}>Board Size</span><span style={{ fontFamily: 'monospace', fontSize: 11 }}>150 × 85 mm</span></div>
+            <div style={rowStyle}><span style={{ color: '#595959' }}>Objects</span><span style={{ fontFamily: 'monospace', fontSize: 11 }}>{components.length}p · {boardStats.traces}t · {boardStats.vias}v</span></div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px 8px', padding: '6px 10px', fontSize: 11 }}>
               {([
                 ['copperPour', 'Copper Pour'],
                 ['dimensions', 'Dimensions'],
-                ['keepouts', 'Keepout Boxes'],
-                ['originAxes', 'Origin Axes'],
-                ['vias', 'Stitch Vias'],
-                ['tracks', 'Copper Tracks']
+                ['keepouts', 'Keepout'],
+                ['originAxes', 'Origin Axes']
               ] as const).map(([key, label]) => (
-                <label key={key} style={{ display: 'flex', alignItems: 'center', gap: 5, cursor: 'pointer' }}>
-                  <input
-                    type="checkbox"
-                    checked={layers[key]}
-                    onChange={(e: { target: { checked: boolean } }) => setLayers({ ...layers, [key]: e.target.checked })}
-                  />
+                <label key={key} style={{ display: 'flex', alignItems: 'center', gap: 4, cursor: 'pointer' }}>
+                  <input type="checkbox" checked={layers[key]} onChange={(e: { target: { checked: boolean } }) => setLayers({ ...layers, [key]: e.target.checked })} />
                   <span>{label}</span>
                 </label>
               ))}
             </div>
 
-            {/* Quick Component Finder for every tiny part */}
-            <div style={sectionTitle}>All Components ({filteredComponents.length})</div>
-            <div style={{ padding: '6px 8px 4px' }}>
+            {/* Quick Part Finder */}
+            <div style={sectionHdr}>▾ Components ({filteredComponents.length})</div>
+            <div style={{ padding: '5px 8px' }}>
               <input
                 type="search"
-                placeholder="Search R4, C7, LED1, U2, Y1…"
+                placeholder="Find U2, R4, LED1…"
                 value={finderQuery}
                 onChange={(e: { target: { value: string } }) => setFinderQuery(e.target.value)}
-                style={{ ...inputStyle, fontFamily: 'sans-serif', padding: '4px 7px' }}
+                style={{ ...inputStyle, height: 26 }}
               />
             </div>
-            <div style={{ display: 'grid', gap: 1, padding: '0 6px' }}>
-              {filteredComponents.map((comp) => (
+            <div style={{ maxHeight: 150, overflowY: 'auto' }}>
+              {filteredComponents.slice(0, 24).map((comp) => (
                 <button
                   key={comp.id}
                   type="button"
                   onClick={() => onSelectComponent(comp.id)}
                   style={{
-                    width: '100%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 6,
-                    padding: '4px 6px',
-                    border: 'none',
-                    borderRadius: 4,
-                    background: 'transparent',
-                    color: '#e2e8f0',
-                    cursor: 'pointer',
-                    fontSize: 10.5,
-                    textAlign: 'left'
+                    width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                    padding: '4px 10px', border: 'none', borderBottom: '1px solid #f5f5f5',
+                    background: '#ffffff', color: '#1f2329', cursor: 'pointer', fontSize: 11, textAlign: 'left'
                   }}
                 >
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-                    <strong style={{ color: '#facc15', fontFamily: 'monospace', minWidth: 42 }}>{comp.prefix}</strong>
-                    <span style={{ color: '#cbd5e1', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {comp.value}
-                    </span>
-                  </span>
-                  <span style={{ color: '#64748b', fontFamily: 'monospace', fontSize: 9.5, flexShrink: 0 }}>
-                    {comp.footprint}
-                  </span>
+                  <span><strong style={{ fontFamily: 'monospace', color: '#1f2329' }}>{comp.prefix}</strong> <span style={{ color: '#6b7280' }}>{comp.value}</span></span>
+                  <span style={{ color: '#9ca3af', fontFamily: 'monospace', fontSize: 10 }}>{comp.footprint}</span>
                 </button>
               ))}
             </div>
           </>
         )}
+      </div>
+
+      {/* Pinned Bottom EasyEDA Mouse Coordinate Readout */}
+      <div style={{
+        borderTop: '1px solid #d4d4d4',
+        background: '#f7f7f7',
+        padding: '6px 10px',
+        display: 'grid',
+        gridTemplateColumns: '1fr 1fr',
+        gap: '3px 8px',
+        fontSize: 11,
+        fontFamily: 'monospace',
+        color: '#434343',
+        flexShrink: 0
+      }}>
+        <div>Mouse-X: <strong>{cursorMm ? cursorMm.x.toFixed(2) : '0.00'}</strong></div>
+        <div>Mouse-Y: <strong>{cursorMm ? cursorMm.y.toFixed(2) : '0.00'}</strong></div>
+        <div>Mouse-DX: <strong>0.00</strong></div>
+        <div>Mouse-DY: <strong>0.00</strong></div>
       </div>
     </aside>
   );

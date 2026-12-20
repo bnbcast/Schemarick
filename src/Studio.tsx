@@ -9,7 +9,7 @@ import { hardwareNativeSize, pcbFillOf } from './hardware-art.ts';
 import { Icon } from './icons.tsx';
 import { CATALOG, bySlug, norm, cmpCoreFirst, cmpNameAsc } from './catalog.ts';
 import { PIN_COLORS, esc, fmtCtlValue } from './shared.ts';
-import { CAT_ICON, CAT_SHORT, ROLE_RAIL, QUICK_SLUGS, CTX_QUICK_SLUGS, WIRE_SWATCHES, defaultPresetWireColor, SKETCH_TEMPLATES, CODE_BY_MODE, PRESET_SIGNAL_PALETTE } from './studio/constants.ts';
+import { CAT_ICON, CAT_SHORT, ROLE_RAIL, QUICK_SLUGS, CTX_QUICK_SLUGS, WIRE_SWATCHES, defaultPresetWireColor, CODE_BY_MODE, PRESET_SIGNAL_PALETTE } from './studio/constants.ts';
 import { parseEngValue, download, csvCell, codeHTML, quantizeStateKey, labelFontSize, paramsKey, mixNum, hashStr, studioLayers, sweepAxis, sweepRow } from './studio/helpers.ts';
 import { isBreadboardSlug, SVG_DEFS, _compNodeCache, getStudioHardware, getPartThumb } from './studio/svg-art.ts';
 import { ProjectsModal, NewFileModal, LibraryViewModal, ExamplesModal, DiffModal } from './studio/StudioModals.tsx';
@@ -20,6 +20,25 @@ import { StudioToolbar, TutorBanner } from './studio/StudioToolbar.tsx';
 import { exportSpiceNetlist, runErc, buildBomRows } from './studio/schematic.ts';
 import { sanitizeFiles, sanitizeParams, encodeShareCode, decodeShareCode } from './studio/share.ts';
 import { MAX_PROJECTS, loadProjectsIndex, saveProjectsIndex as persistProjectsIndex, createProjectEntry, renameProjectEntry, removeProjectEntry } from './studio/projects.ts';
+import WorkspaceProjectPanel from './studio/WorkspaceProjectPanel.tsx';
+import WorkspaceStartPage from './studio/WorkspaceStartPage.tsx';
+import GitVcsModal from './studio/GitVcsModal.tsx';
+import {
+  checkoutCommit,
+  computeWorkspaceDiff,
+  createBranch,
+  createGitCommit,
+  deleteBranch,
+  getAllCommitsNewestFirst,
+  getHeadCommit,
+  loadGitRepo,
+  mergeBranchIntoCurrent,
+  saveGitRepo,
+  stageAllFiles,
+  switchBranch,
+  toggleStageFile,
+  unstageAllFiles
+} from './studio/git-vcs.ts';
 import { explainIssue, computeLintFix } from './studio/lint-helper.ts';
 import { moveLine, toggleLineComment, findMatchingBracket, quickOpenFiles, extractSymbolOutline, findMissingReturns, findUnreachableCode, findIsrWarnings, findTypeMismatches, findUninitializedLocals, formatBraceCode, autoClosePair, getBreadcrumbPath, estimateSketchMemory, explainCompilerError, CODE_SNIPPETS, getSignatureHint, EDITOR_THEMES, duplicateLine, SnippetLibrary, projectSearchReplace, groupDiagnosticsByFile, exportStandaloneHtml, applyIndentWidth, API_HOVER_DOCS, computeScopeDepths, findAllReferences, renameSymbolInFiles, findDefinition } from './studio/ide-helpers.ts';
 import { findStickyEnclosingHeader, tokenizeSyntaxLine, buildMinimapMarkers, extractFunctionSignatures, benchmarkTickFn } from './studio/ide-platform-extras.ts';
@@ -158,16 +177,40 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [snapUi, setSnapUi] = useState(true);
   const [showLabels, setShowLabels] = useState(true);
   const [simSpeed, setSimSpeed] = useState(1); // 0.5 | 1 | 2
-  const [partsTab, setPartsTab] = useState('lib'); // 'lib' | 'bom'
+  const [partsTab, setPartsTab] = useState('lib'); // 'project' | 'lib' | 'core' | 'bom'
+  const [boardDocTab, setBoardDocTab] = useState<'board' | 'start'>('board');
   const [activeWireColor, setActiveWireColor] = useState('#30D158');
   const activeWireColorRef = useRef('#30D158');
+  const [activeWireStyle, setActiveWireStyle] = useState<'ortho' | 'curved' | 'angled' | 'straight'>('ortho');
+  const activeWireStyleRef = useRef<'ortho' | 'curved' | 'angled' | 'straight'>('ortho');
+  const [activeWirePattern, setActiveWirePattern] = useState<'solid' | 'dashed' | 'striped' | 'glow'>('solid');
+  const activeWirePatternRef = useRef<'solid' | 'dashed' | 'striped' | 'glow'>('solid');
+  const [activeWireWidth, setActiveWireWidth] = useState<number>(3.2);
+  const activeWireWidthRef = useRef<number>(3.2);
   const pickActiveWireColor = (hex) => {
     activeWireColorRef.current = hex;
     setActiveWireColor(hex);
     if (S.current.pendingPin) paintWires();
   };
+  const pickActiveWireStyle = (style: 'ortho' | 'curved' | 'angled' | 'straight') => {
+    activeWireStyleRef.current = style;
+    setActiveWireStyle(style);
+    if (S.current.pendingPin) paintWires();
+  };
+  const pickActiveWirePattern = (pattern: 'solid' | 'dashed' | 'striped' | 'glow') => {
+    activeWirePatternRef.current = pattern;
+    setActiveWirePattern(pattern);
+    if (S.current.pendingPin) paintWires();
+  };
+  const pickActiveWireWidth = (width: number) => {
+    activeWireWidthRef.current = width;
+    setActiveWireWidth(width);
+    if (S.current.pendingPin) paintWires();
+  };
   const [selectedId, setSelectedId] = useState(null);
   const [viewMode, setViewMode] = useState('breadboard'); // 'breadboard' | 'schematic' | 'pcb'
+  const viewModeRef = useRef(viewMode);
+  viewModeRef.current = viewMode;
   const [activeNet, setActiveNet] = useState(null);
   const viewLayoutRef = useRef({ schPos: {}, pcbPos: {} });
   const [_selectedIds, setSelectedIds] = useState([]); // React mirror of S.selIds (re-render trigger; render derives count from S.current)
@@ -223,6 +266,21 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   /* Local projects index helpers live in src/studio/projects.ts */
   const [projectsOpen, setProjectsOpen] = useState(false);
   const [projects, setProjects] = useState(() => loadProjectsIndex());
+  const [gitOpen, setGitOpen] = useState(false);
+  const [gitRepo, setGitRepo] = useState(() => {
+    const first = D.PRESETS[0];
+    return loadGitRepo({
+      projectTitle: first ? first.title : 'Schemarick Workspace',
+      presetId: first ? first.id : null,
+      circuitJson: JSON.stringify({ schema: 'schemarick/circuit', version: 2, instances: [], wires: [], code: '' }),
+      instancesCount: 0,
+      wiresCount: 0,
+      schLayoutJson: '{}',
+      pcbLayoutJson: '{}',
+      codeFiles: { 'main.ino': '' },
+      mainFile: 'main.ino'
+    });
+  });
   const [projName, setProjName] = useState('');
   const [projRename, setProjRename] = useState(null);
   const [projRenameText, setProjRenameText] = useState('');
@@ -422,14 +480,15 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (execBandRef.current) execBandRef.current.style.transform = 'translateY(' + (-ta.scrollTop) + 'px)';
     setExecDom(n);
   }
-  const [lintIssues, setLintIssues] = useState([]); // live IDE lint (debounced): gutter tints + status counts, terminal gets them on Run
+  const [activeFile, setActiveFileState] = useState('main.ino'); // multifile sketch: mirrors S.current.activeFile for tab UI
+  const [lintIssues, setLintIssues] = useState([]); // live IDE lint (instant): inline squiggles + gutter tints + status counts
   useEffect(() => {
     // Live lint only runs on sketch translation units (.ino/.cpp/.c) — never on .txt notes or
     // .h headers (headers get checked as part of the combined build on Run, not standalone).
-    const activeName = S.current.activeFile || S.current.mainFile || 'main.ino';
+    const activeName = activeFile || S.current.activeFile || S.current.mainFile || 'main.ino';
     const isSketchSrc = /\.(ino|cpp|cc|cxx|c)$/i.test(activeName);
     if (!code || !isSketchSrc) { setLintIssues([]); return; }
-    const t = setTimeout(() => {
+    const runLiveLint = () => {
       try {
         const base = SK.lint(code);
         const extra = [];
@@ -438,8 +497,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         for (const x of findIsrWarnings(code)) extra.push({ line: x.line, kind: 'warn', message: x.message });
         for (const x of findTypeMismatches(code)) extra.push({ line: x.line, kind: 'warn', message: x.message });
         for (const x of findUninitializedLocals(code)) extra.push({ line: x.line, kind: 'warn', message: 'Local "' + x.name + '" is used before it is assigned.' });
-        for (const cyc of detectCircularIncludes(projectFiles())) extra.push({ line: 0, kind: 'error', message: 'Circular #include: ' + cyc.join(' → ') });
-        for (const msg of findMissingVolatileInIsr(code)) extra.push({ line: 0, kind: 'warn', message: msg });
+        for (const cyc of detectCircularIncludes(projectFiles())) extra.push({ line: 1, kind: 'error', message: 'Circular #include: ' + cyc.join(' → ') });
+        for (const msg of findMissingVolatileInIsr(code)) extra.push({ line: 1, kind: 'warn', message: msg });
         const boardId = (() => {
           const ctrlInst = S.current.instances.find((i) => { const d = bySlug.get(i.slug); return d && d.sim && d.sim.behavior === 'controller'; });
           const slug = ctrlInst ? ctrlInst.slug : '';
@@ -451,7 +510,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           if (/stm32|blue-?pill/.test(slug)) return 'stm32';
           return 'uno';
         })();
-        for (const msg of detectPinConflicts(code, boardId)) extra.push({ line: 0, kind: 'warn', message: BOARD_PROFILES[boardId].name + ': ' + msg });
+        for (const msg of detectPinConflicts(code, boardId)) extra.push({ line: 1, kind: 'warn', message: BOARD_PROFILES[boardId].name + ': ' + msg });
         const seen = new Set();
         setLintIssues([...base, ...extra].filter((i) => {
           const k = (i.line || 0) + '|' + i.message;
@@ -460,13 +519,13 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           return true;
         }));
       } catch (e) { setLintIssues([]); }
-    }, 700);
+    };
+    const t = setTimeout(runLiveLint, 90);
     return () => clearTimeout(t);
-  }, [code]);
+  }, [code, activeFile, rightTab]);
   const [serialDraft, setSerialDraft] = useState(''); // controlled serial send box: drafts survive tab switches
   const [libView, setLibView] = useState(null);
   const [libQuery, setLibQuery] = useState(''); // IDE-style library tree filter
-  const [activeFile, setActiveFileState] = useState('main.ino'); // multifile sketch: mirrors S.current.activeFile for tab UI
   const [newFileOpen, setNewFileOpen] = useState(false); // New File modal (replaces window.prompt)
   const [examplesOpen, setExamplesOpen] = useState(false); // Examples browser modal
   const [hwOpen, setHwOpen] = useState(false); // Hardware bridge panel
@@ -1478,7 +1537,42 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     }
     return { d: ptsToD(chamferWirePts(out)), lastDir, pts: out };
   }
-  function wirePath(pa, pb, waypoints, wi = 0) {
+  function wirePath(pa, pb, waypoints, wi = 0, style = 'ortho') {
+    if (style === 'straight') {
+      const pts = waypoints && waypoints.length ? [pa, ...waypoints, pb] : [pa, pb];
+      return ptsToD(pts);
+    }
+    if (style === 'curved') {
+      const pts = waypoints && waypoints.length ? [pa, ...waypoints, pb] : [pa, pb];
+      if (pts.length === 2) {
+        const [x1, y1] = pa, [x2, y2] = pb;
+        const dx = x2 - x1, dy = y2 - y1;
+        const sag = Math.min(46, Math.max(18, Math.hypot(dx, dy) * 0.24)) * (wi % 2 === 0 ? 1 : -1);
+        const c1x = Math.round((x1 + dx * 0.3) * 10) / 10;
+        const c1y = Math.round((y1 + dy * 0.15 + sag) * 10) / 10;
+        const c2x = Math.round((x1 + dx * 0.7) * 10) / 10;
+        const c2y = Math.round((y1 + dy * 0.85 + sag) * 10) / 10;
+        return `M ${Math.round(x1 * 10) / 10} ${Math.round(y1 * 10) / 10} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${Math.round(x2 * 10) / 10} ${Math.round(y2 * 10) / 10}`;
+      }
+      let d = `M ${Math.round(pts[0][0] * 10) / 10} ${Math.round(pts[0][1] * 10) / 10}`;
+      for (let i = 1; i < pts.length - 1; i++) {
+        const mx = Math.round(((pts[i][0] + pts[i + 1][0]) / 2) * 10) / 10;
+        const my = Math.round(((pts[i][1] + pts[i + 1][1]) / 2) * 10) / 10;
+        d += ` Q ${Math.round(pts[i][0] * 10) / 10} ${Math.round(pts[i][1] * 10) / 10}, ${mx} ${my}`;
+      }
+      const last = pts[pts.length - 1];
+      return d + ` L ${Math.round(last[0] * 10) / 10} ${Math.round(last[1] * 10) / 10}`;
+    }
+    if (style === 'angled') {
+      if (waypoints && waypoints.length) return ptsToD([pa, ...waypoints, pb]);
+      const [x1, y1] = pa, [x2, y2] = pb;
+      const dx = x2 - x1, dy = y2 - y1;
+      const adx = Math.abs(dx), ady = Math.abs(dy);
+      if (adx < 4 || ady < 4) return ptsToD([pa, pb]);
+      const diag = Math.min(adx, ady);
+      const mid = adx >= ady ? [x1 + Math.sign(dx) * diag, y2] : [x2, y1 + Math.sign(dy) * diag];
+      return ptsToD([pa, mid, pb]);
+    }
     if (!waypoints || !waypoints.length) return manhattan(pa[0], pa[1], pb[0], pb[1], wi);
     return orthoPoints([pa, ...waypoints, pb]).d;
   }
@@ -1518,6 +1612,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       if (!w.a.inst) { wh = mixNum(wh, Math.round(w.a.x || 0)); wh = mixNum(wh, Math.round(w.a.y || 0)); }
       if (!w.b.inst) { wh = mixNum(wh, Math.round(w.b.x || 0)); wh = mixNum(wh, Math.round(w.b.y || 0)); }
       wh = hashStr(w.color || '', wh);
+      wh = hashStr((w.style || 'ortho') + ':' + (w.pattern || 'solid') + ':' + (w.width || 3.2), wh);
       if (w.waypoints) { wh = mixNum(wh, w.waypoints.length); for (const p of w.waypoints) { wh = mixNum(wh, Math.round(p[0])); wh = mixNum(wh, Math.round(p[1])); } }
       const ni2 = nets ? nets.netOf(w.a.inst, w.a.pin) : -1; const vv = ni2 >= 0 && nets.list[ni2] ? nets.list[ni2].volts : null;
       wh = mixNum(wh, vv != null && vv > 0.3 && st.running ? 7 : 0);
@@ -1526,7 +1621,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (st.pendingWaypoints) for (const p of st.pendingWaypoints) { pendHash = mixNum(pendHash, Math.round(p[0])); pendHash = mixNum(pendHash, Math.round(p[1])); }
     const wireSig = (st.running ? 1 : 0) + '|' + (st.selWire == null ? '' : st.selWire) + '|' + activeNet + '|' +
       (st.pendingPin ? st.pendingPin.inst + ':' + st.pendingPin.pin : '') + '|' + (st.pendingFree ? 'F' + st.pendingFree.wi + st.pendingFree.end : '') + '|' + (((st.pendingPin || st.pendingFree) && st.mouseXY) ? st.mouseXY.join(',') : '') + '|' + // mouse only matters for pending preview (was poisoning sig on every move)
-      pendHash + '|' + (activeWireColorRef.current || '') + '|' + wh;
+      pendHash + '|' + (activeWireColorRef.current || '') + '|' + (activeWireStyleRef.current || '') + '|' + (activeWirePatternRef.current || '') + '|' + (activeWireWidthRef.current || 3.2) + '|' + wh;
     if (layer._sig === wireSig && (layer._lastHtml != null || layer._wireNodes)) return;
     layer._sig = wireSig;
     let uiHtml = '';
@@ -1539,7 +1634,10 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       const ni = (a && nets) ? nets.netOf(w.a.inst, w.a.pin) : -1;
       const volts = ni >= 0 && nets.list[ni] ? nets.list[ni].volts : null;
       const wps = w.waypoints && w.waypoints.length ? w.waypoints : null;
-      const d = wirePath(pa, pb, wps, wi);
+      const wStyle = w.style || 'ortho';
+      const wPattern = w.pattern || 'solid';
+      const wWidth = Number(w.width) || 3.2;
+      const d = wirePath(pa, pb, wps, wi, wStyle);
       const col = w.color || '#30D158';
       const isSel = st.selWire === wi;
       const sameNet = activeNet >= 0 && ni === activeNet;
@@ -1576,11 +1674,19 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       });
       const hitAl = 'Wire ' + epRefOf(w.a) + ' to ' + epRefOf(w.b);
       const hitFrag = `<path class="wire-hit" data-wire="${wi}" d="${d}" stroke="transparent" stroke-width="20" fill="none" pointer-events="stroke" tabindex="0" role="button" aria-label="Wire ${esc(epRefOf(w.a))} to ${esc(epRefOf(w.b))}"/>`;
-      const frag = `<path class="wire-case${isSel ? ' sel' : ''}${sameNet ? ' net-hi' : ''}" d="${d}" pointer-events="none"/>` +
-        `<path class="wire${isSel ? ' sel' : ''}${sameNet ? ' net-hi' : ''}" data-wire="${wi}" d="${d}" stroke="${col}"/>` +
+      const caseW = (wWidth + 2.2).toFixed(1);
+      const dashAttr = wPattern === 'dashed' ? ' stroke-dasharray="8 5"' : '';
+      const glowAttr = wPattern === 'glow' ? ` style="filter:drop-shadow(0 0 4px ${col})"` : '';
+      const stripeOverlay = wPattern === 'striped'
+        ? `<path d="${d}" fill="none" stroke="rgba(255,255,255,0.68)" stroke-width="${Math.max(1.4, wWidth * 0.55).toFixed(1)}" stroke-dasharray="5 6" stroke-linecap="butt" pointer-events="none"/>`
+        : '';
+      const termR = Math.max(2.6, Math.min(4.6, wWidth * 0.98)).toFixed(1);
+      const frag = `<path class="wire-case${isSel ? ' sel' : ''}${sameNet ? ' net-hi' : ''}" d="${d}" stroke-width="${caseW}" pointer-events="none"/>` +
+        `<path class="wire${isSel ? ' sel' : ''}${sameNet ? ' net-hi' : ''}" data-wire="${wi}" d="${d}" stroke="${col}" stroke-width="${wWidth}"${dashAttr}${glowAttr}/>` +
+        stripeOverlay +
         `<path class="wire-sheen" d="${d}" pointer-events="none"/>` +
-        `<circle class="wire-term" cx="${pa[0]}" cy="${pa[1]}" r="3.2" fill="${col}" pointer-events="none"/>` +
-        `<circle class="wire-term" cx="${pb[0]}" cy="${pb[1]}" r="3.2" fill="${col}" pointer-events="none"/>` + cpStatic + flow; // terminals filled with the wire colour (was default-black dots)
+        `<circle class="wire-term" cx="${pa[0]}" cy="${pa[1]}" r="${termR}" fill="${col}" pointer-events="none"/>` +
+        `<circle class="wire-term" cx="${pb[0]}" cy="${pb[1]}" r="${termR}" fill="${col}" pointer-events="none"/>` + cpStatic + flow;
       return { frag: frag, hitD: d, hitAl: hitAl, hitFrag: hitFrag };
     });
     let dotsHtml = '';
@@ -2886,6 +2992,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   /* keyboard shortcuts */
   useEffect(() => {
     const onKey = (e) => {
+      if (viewModeRef.current !== 'breadboard') return;
       const ae = document.activeElement; const tag = (ae && ae.tagName) || '';
       const typing = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || (ae && ae.isContentEditable);
       if (e.key === 'Escape') {
@@ -3335,7 +3442,14 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     }
     if (interior.length > 48) return 'Joining those wires would exceed the checkpoint limit.';
     if (!opts || opts.undo !== false) pushUndo();
-    const merged = { a: f1, b: f2, color: w1.color || w2.color || '#30D158' };
+    const merged = {
+      a: f1,
+      b: f2,
+      color: w1.color || w2.color || '#30D158',
+      style: w1.style || w2.style || activeWireStyleRef.current || 'ortho',
+      pattern: w1.pattern || w2.pattern || activeWirePatternRef.current || 'solid',
+      width: w1.width || w2.width || activeWireWidthRef.current || 3.2,
+    };
     if (interior.length) merged.waypoints = interior;
     const hi = Math.max(wi1, wi2), lo = Math.min(wi1, wi2);
     st.wires.splice(hi, 1);
@@ -3376,7 +3490,14 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         if (!hole) continue;
         if (st.wires.some((w) => (w.a.inst === bb.id && w.a.pin === hole) || (w.b.inst === bb.id && w.b.pin === hole))) continue;
         if (st.wires.some((w) => (w.a.inst === inst.id && w.a.pin === p.id) || (w.b.inst === inst.id && w.b.pin === p.id))) break;
-        st.wires.push({ a: { inst: inst.id, pin: p.id }, b: { inst: bb.id, pin: hole }, color: activeWireColorRef.current || '#30D158' });
+        st.wires.push({
+          a: { inst: inst.id, pin: p.id },
+          b: { inst: bb.id, pin: hole },
+          color: activeWireColorRef.current || '#30D158',
+          style: activeWireStyleRef.current || 'ortho',
+          pattern: activeWirePatternRef.current || 'solid',
+          width: activeWireWidthRef.current || 3.2,
+        });
         n++;
         break;
       }
@@ -3395,7 +3516,14 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const dup = st.wires.some((w) => (w.a.inst === A.inst && w.a.pin === A.pin && w.b.inst === B.inst && w.b.pin === B.pin) || (w.b.inst === A.inst && w.b.pin === A.pin && w.a.inst === B.inst && w.a.pin === B.pin));
     if (dup) return 'Those pins are already wired.';
     pushUndo();
-    const wireObj = { a: A, b: B, color: activeWireColorRef.current || '#30D158' };
+    const wireObj: any = {
+      a: A,
+      b: B,
+      color: activeWireColorRef.current || '#30D158',
+      style: activeWireStyleRef.current || 'ortho',
+      pattern: activeWirePatternRef.current || 'solid',
+      width: activeWireWidthRef.current || 3.2,
+    };
     if (waypoints && waypoints.length) wireObj.waypoints = waypoints.map((p) => [Math.round(p[0]), Math.round(p[1])]);
     st.wires.push(wireObj); SIM.invalidateTopology(st);
     try { evaluateTutor(); } catch (e) {}
@@ -4074,13 +4202,38 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 onChange={(e) => { selWireObj.color = e.target.value; pickActiveWireColor(e.target.value); paintWires(); paintMinimap(); markDirty(); setBump((b) => b + 1); }} />
             </label>
           </div>
+          <div className="wire-swatch-label" style={{ marginTop: 10 }}>Wire routing</div>
+          <div className="insp-seg cols-4" role="group" aria-label="Selected wire design">
+            {([['ortho', '90°'], ['curved', 'Curved'], ['angled', '45°'], ['straight', 'Straight']] as const).map(([stId, lbl]) => (
+              <button key={stId} type="button"
+                className={(selWireObj.style || 'ortho') === stId ? 'on' : ''}
+                onClick={() => { pushUndo(); selWireObj.style = stId; pickActiveWireStyle(stId); paintWires(); paintMinimap(); markDirty(); setBump((b) => b + 1); }}
+              >{lbl}</button>
+            ))}
+          </div>
+          <div className="wire-swatch-label" style={{ marginTop: 9 }}>Pattern &amp; gauge</div>
+          <div className="insp-seg cols-4" style={{ marginBottom: 6 }} role="group" aria-label="Selected wire pattern">
+            {([['solid', 'Solid'], ['dashed', 'Dashed'], ['striped', 'Striped'], ['glow', 'Glow']] as const).map(([pat, lbl]) => (
+              <button key={pat} type="button"
+                className={(selWireObj.pattern || 'solid') === pat ? 'on' : ''}
+                onClick={() => { pushUndo(); selWireObj.pattern = pat; pickActiveWirePattern(pat); paintWires(); markDirty(); setBump((b) => b + 1); }}
+              >{lbl}</button>
+            ))}
+          </div>
+          <div className="insp-seg cols-3" role="group" aria-label="Selected wire thickness">
+            {([[2.2, 'Thin'], [3.2, 'Normal'], [4.8, 'Thick']] as const).map(([wd, lbl]) => (
+              <button key={lbl} type="button"
+                className={(Number(selWireObj.width) || 3.2) === wd ? 'on' : ''}
+                onClick={() => { pushUndo(); selWireObj.width = wd; pickActiveWireWidth(wd); paintWires(); markDirty(); setBump((b) => b + 1); }}
+              >{lbl}</button>
+            ))}
+          </div>
           <div className="insp-btn-row" style={{ marginTop: 10 }}>
             {selWireObj.waypoints && selWireObj.waypoints.length > 0 && (
               <button className="btn btn-sm" onClick={() => resetWireRoute(st.selWire)}><Icon name="reset" size={12} /> Reset route ({selWireObj.waypoints.length})</button>
             )}
             <button className="btn btn-sm btn-danger" onClick={deleteSelectedWire}><Icon name="trash" size={12} /> Delete wire</button>
           </div>
-          <p className="small muted" style={{ margin: '8px 0 0' }}>Double-click wire to add a checkpoint, drag glowing nodes to reshape, or double-click a node to remove it.</p>
         </div>
       ) : selInst && selDef ? (
         <>
@@ -4254,28 +4407,54 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           </div>
         </>
       ) : (
-        <div className="mac-insp-card insp-overview">
+        <div className="mac-insp-card insp-overview" data-testid="board-inspect-overview">
           <div className="insp-title-row">
-            <h3>Circuit Overview</h3>
-            <span className={'insp-status' + (st.short ? ' err' : runningUi ? ' live' : '')}>
-              {st.short ? 'Short Detected' : runningUi ? 'Running' : 'Ready'}
-            </span>
+            <div className="insp-title-lead">
+              <h3>Circuit Overview</h3>
+              <span className={'insp-status' + (st.short ? ' err' : runningUi ? ' live' : '')}>
+                <span className="insp-status-dot" aria-hidden="true" />
+                {st.short ? 'Short' : runningUi ? 'Live' : 'Ready'}
+              </span>
+            </div>
             <span className="insp-title-actions">
               <button type="button" className="btn btn-sm" onClick={() => setRightTab('code')} title="Open the code editor">Code →</button>
               <button type="button" className="btn btn-sm" onClick={() => fitView()} title="Fit the circuit to the canvas">Fit</button>
             </span>
           </div>
-          <div className="insp-kpi-grid">
-            <div title="Parts placed on the canvas"><b>{st.instances.length}</b><span>Parts</span></div>
-            <div title="Wires drawn between pins"><b>{st.wires.length}</b><span>Wires</span></div>
-            <div title="Electrical nodes: pins joined by a wire share one net. Every unconnected pin is also its own net, so this is usually much larger than the wire count.">
-              <b>{st.nets ? st.nets.list.length : 0}</b>
-              <span>Nets</span>
-              <small className="kpi-sub">{st.nets ? st.nets.list.filter((n) => (n.pins || []).length > 1).length : 0} joined</small>
-            </div>
+          {(() => {
+            const netCount = st.nets ? st.nets.list.length : 0;
+            const joinedCount = st.nets ? st.nets.list.filter((n) => (n.pins || []).length > 1).length : 0;
+            return (
+              <div className="insp-kpi-grid">
+                <div title="Parts placed on the canvas"><b>{st.instances.length}</b><span>Parts</span></div>
+                <div title="Wires drawn between pins"><b>{st.wires.length}</b><span>Wires</span></div>
+                <div title={`${netCount} electrical nets (${joinedCount} joined by wires)`}>
+                  <b>{netCount}</b>
+                  <span>Nets<em className="kpi-joined"> · {joinedCount} joined</em></span>
+                </div>
+              </div>
+            );
+          })()}
+
+          <div className="wire-swatch-label">
+            <span>Wire Defaults</span>
+            <span className="mono insp-wire-meta">{activeWireStyle} · {activeWirePattern} · {activeWireWidth}px</span>
           </div>
-          <div className="wire-swatch-label" style={{ marginTop: 10 }}>New wire color</div>
-          <select className="txt-in" style={{ width: '100%', height: 26, fontSize: 11.5, marginBottom: 6 }} aria-label="Wire color standard" title="Load a standard wire color convention"
+          <div className="insp-wire-preview" aria-hidden="true">
+            <svg width="100%" height="12" viewBox="0 0 180 12" preserveAspectRatio="none">
+              <line
+                x1="2"
+                y1="6"
+                x2="178"
+                y2="6"
+                stroke={activeWireColor}
+                strokeWidth={Math.min(5, activeWireWidth)}
+                strokeLinecap="round"
+                strokeDasharray={activeWirePattern === 'dashed' ? '8 5' : activeWirePattern === 'striped' ? '4 4' : undefined}
+              />
+            </svg>
+          </div>
+          <select className="txt-in" style={{ width: '100%', height: 28, fontSize: 12, marginBottom: 8 }} aria-label="Wire color standard" title="Load a standard wire color convention"
             value={wirePalette} onChange={(e) => setWirePalette(e.target.value)}>
             <option value="default">Studio defaults</option>
             <option value="arduino">Arduino convention</option>
@@ -4301,7 +4480,47 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               <input type="color" aria-label="Custom wire color" value={activeWireColor} onChange={(e) => pickActiveWireColor(e.target.value)} />
             </label>
           </div>
-          <p className="small muted" style={{ margin: '10px 0' }}>Wire colors are purely for your organization — hover any pin or wire to probe live voltage.</p>
+
+          <div className="wire-swatch-label" style={{ marginTop: 10 }}>Routing</div>
+          <div className="insp-seg cols-4" role="group" aria-label="Default wire design">
+            {([['ortho', '90°'], ['curved', 'Curved'], ['angled', '45°'], ['straight', 'Straight']] as const).map(([stId, lbl]) => (
+              <button key={stId} type="button" className={activeWireStyle === stId ? 'on' : ''} onClick={() => pickActiveWireStyle(stId)}>
+                {lbl}
+              </button>
+            ))}
+          </div>
+
+          <div className="wire-swatch-label" style={{ marginTop: 9 }}>Pattern &amp; Gauge</div>
+          <div className="insp-seg cols-4" style={{ marginBottom: 6 }} role="group" aria-label="Default wire pattern">
+            {([['solid', 'Solid'], ['dashed', 'Dashed'], ['striped', 'Striped'], ['glow', 'Glow']] as const).map(([pat, lbl]) => (
+              <button key={pat} type="button" className={activeWirePattern === pat ? 'on' : ''} onClick={() => pickActiveWirePattern(pat)}>
+                {lbl}
+              </button>
+            ))}
+          </div>
+          <div className="insp-seg cols-3" style={{ marginBottom: 10 }} role="group" aria-label="Default wire thickness">
+            {([[2.2, 'Thin'], [3.2, 'Normal'], [4.8, 'Thick']] as const).map(([wd, lbl]) => (
+              <button key={lbl} type="button" className={activeWireWidth === wd ? 'on' : ''} onClick={() => pickActiveWireWidth(wd)}>
+                {lbl}
+              </button>
+            ))}
+          </div>
+          {st.wires.length > 0 && (
+            <button type="button" className="btn btn-sm" style={{ width: '100%' }} onClick={() => {
+              pushUndo();
+              st.wires.forEach((w) => {
+                w.style = activeWireStyleRef.current;
+                w.pattern = activeWirePatternRef.current;
+                w.width = activeWireWidthRef.current;
+              });
+              paintWires();
+              markDirty();
+              setBump((b) => b + 1);
+              onToast(`Applied ${activeWireStyle} / ${activeWirePattern} style to all ${st.wires.length} wires.`);
+            }}>
+              Apply style to all {st.wires.length} wires
+            </button>
+          )}
         </div>
       )}
       <div className="sr-only" aria-live="polite">
@@ -4310,25 +4529,41 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
 
       <div className="mac-insp-card">
         <h4>Quick Wire Connection</h4>
-        <div style={{ display: 'grid', gap: 6 }}>
-          <select aria-label="From pin" value={wireFrom} onChange={(e) => setWireFrom(e.target.value)}>
+        <div className="insp-qwire-grid">
+          <select className="insp-qw-from" aria-label="From pin" value={wireFrom} onChange={(e) => setWireFrom(e.target.value)}>
             <option value="">From pin…</option>
             {pinOpts.map((o) => { const key = o.inst.id + '::' + o.pin.id; return <option key={key} value={key}>{o.inst.k} · {o.pin.id} ({o.pin.name})</option>; })}
           </select>
-          <select aria-label="To pin" value={wireTo} onChange={(e) => setWireTo(e.target.value)}>
+          <button
+            type="button"
+            className="btn btn-sm insp-qw-swap"
+            aria-label="Swap From and To pins"
+            title="Swap From and To"
+            onClick={() => { const a = wireFrom; setWireFrom(wireTo); setWireTo(a); }}
+          >
+            ⇄
+          </button>
+          <select className="insp-qw-to" aria-label="To pin" value={wireTo} onChange={(e) => setWireTo(e.target.value)}>
             <option value="">To pin…</option>
             {pinOpts.map((o) => { const key = o.inst.id + '::' + o.pin.id; return <option key={key} value={key}>{o.inst.k} · {o.pin.id} ({o.pin.name})</option>; })}
           </select>
-          <button type="button" className="btn btn-sm" title="Swap From and To" onClick={() => { const a = wireFrom; setWireFrom(wireTo); setWireTo(a); }}>⇅ Swap pins</button>
-          <button className="btn btn-sm btn-primary" onClick={() => {
+        </div>
+        <button
+          type="button"
+          className="btn btn-sm btn-primary"
+          style={{ width: '100%' }}
+          disabled={!wireFrom || !wireTo || wireFrom === wireTo}
+          onClick={() => {
             const a = pinOpts.find((o) => o.inst.id + '::' + o.pin.id === wireFrom);
             const b = pinOpts.find((o) => o.inst.id + '::' + o.pin.id === wireTo);
             if (!a || !b) { onToast('Pick two different pins.'); return; }
             const reason = tryAddWire({ inst: a.inst.id, pin: a.pin.id }, { inst: b.inst.id, pin: b.pin.id });
             if (reason) { onToast(reason); return; }
             tick(false); onToast('Wired ' + a.inst.k + ':' + a.pin.id + ' → ' + b.inst.k + ':' + b.pin.id);
-          }}>Connect Pins</button>
-        </div>
+          }}
+        >
+          Connect Pins
+        </button>
       </div>
 
       <div className="mac-insp-card">
@@ -4338,11 +4573,12 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           const pins = Object.keys(matrix);
           if (!pins.length) return <p className="small muted" style={{ margin: 0 }}>No pinMode / analogWrite / Servo.attach calls in the active sketch.</p>;
           return (
-            <div className="pin-own-list">
+            <div className="pin-own-table">
               {pins.map((pin) => (
-                <span key={pin} className="pin-own-chip" title={matrix[pin].join(' · ')}>
-                  <b className="mono">{pin}</b> {matrix[pin].join(' · ')}
-                </span>
+                <div key={pin} className="pin-own-row" title={matrix[pin].join(' · ')}>
+                  <b className="mono">{pin}</b>
+                  <span className="muted" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{matrix[pin].join(' · ')}</span>
+                </div>
               ))}
             </div>
           );
@@ -4610,13 +4846,21 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const diffByLine = new Map((S.current._runnerSrc ? computeLineDiffGutter(S.current._runnerSrc, code) : []).map((m) => [m.line, m]));
   const scopeDepths = computeScopeDepths(code);
   const lineHeightPx = Math.round(editorFontPx * 1.52);
-  const squiggleMarks = useMemo(() => { // inline error/warning underlines under the offending tokens
+  const squiggleMarks = useMemo(() => { // inline error/warning underlines & messages directly inside code lines (including line-0 errors like missing loop())
     const diags = [];
-    const em = sketchErr ? /^Line (\d+):\s*(.*)$/.exec(sketchErr) : null;
-    if (em) diags.push({ line: parseInt(em[1], 10), severity: 'error', message: em[2] });
-    lintIssues.forEach((i) => { if (i.line > 0) diags.push({ line: i.line, severity: i.kind === 'error' ? 'error' : 'warning', message: i.message }); });
+    if (sketchErr) {
+      const em = /^Line (\d+):\s*(.*)$/.exec(sketchErr);
+      if (em) diags.push({ line: parseInt(em[1], 10), severity: 'error', message: em[2] });
+      else diags.push({ line: 1, severity: 'error', message: sketchErr.replace(/^⚠\s*/, '') });
+    }
+    if (sketchWarn) {
+      diags.push({ line: 1, severity: 'warning', message: sketchWarn.replace(/^⚠\s*/, '') });
+    }
+    lintIssues.forEach((i) => {
+      diags.push({ line: i.line > 0 ? i.line : 1, severity: i.kind === 'error' ? 'error' : 'warning', message: i.message });
+    });
     try { return buildDiagnosticSquiggles(code, diags).slice(0, 80); } catch (e) { return []; }
-  }, [code, sketchErr, lintIssues]);
+  }, [code, sketchErr, sketchWarn, lintIssues]);
   const mmStep = Math.max(1, Math.ceil(codeLineCount / 240));
   const mmLines = useMemo(() => {
     const rows = code.split('\n');
@@ -4638,7 +4882,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     <div className="right-pane right-pane-code">
       <div className="code-toolbar code-toolbar-v2">
         <button type="button" className={'btn btn-sm code-tb-btn' + (docsDrawerOpen ? ' btn-active-soft' : '')} title="Toggle side-by-side Reference Docs drawer" onClick={() => setDocsDrawerOpen((v) => !v)}><Icon name="help" size={13} /> Docs</button>
-        <button type="button" className={'btn btn-sm code-tb-btn' + (hwOpen ? ' btn-active-soft' : '')} title="Connect hardware: Serial, MIDI, Bluetooth, webcam, mic, gamepad" aria-expanded={hwOpen} onClick={() => setHwOpen((v) => !v)}><Icon name="power" size={13} /> Hardware</button>
+        <button type="button" className={'btn btn-sm code-tb-btn' + (hwOpen ? ' btn-active-soft' : '')} title="Connect hardware: Web Serial (USB), BLE UART, WebSocket Relay" aria-expanded={hwOpen} onClick={() => setHwOpen((v) => !v)}><Icon name="power" size={13} /> Hardware</button>
         {(() => {
           const unused = findUnusedIncludes(code);
           if (!unused.length) return null;
@@ -4673,16 +4917,6 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 e.target.value = '';
               }} /></label>
               <button type="button" role="menuitem" onClick={() => { setExamplesOpen(true); setCodeMenuOpen(false); }}>Examples…</button>
-              <div className="menu-lbl">Templates</div>
-              {SKETCH_TEMPLATES.map((t) => (
-                <button key={t.id} type="button" role="menuitem" onClick={() => {
-                  resetProject(t.code);
-                  S.current.codeTitle = 'main.ino — ' + t.name; setCodeTitle(S.current.codeTitle);
-                  resetCodeHist(); setSketchErr(''); setSketchWarn('');
-                  onToast('Loaded template: ' + t.name);
-                  setCodeMenuOpen(false);
-                }}>{t.name}</button>
-              ))}
               <div className="menu-div" />
               <div className="menu-lbl">File</div>
               <button type="button" role="menuitem" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(S.current.code || code).then(() => onToast('Copied ' + (S.current.activeFile || 'main.ino') + '.')); setCodeMenuOpen(false); }}>Copy active file</button>
@@ -4873,12 +5107,21 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             ))}
             {(() => {
               const seen = new Set();
-              return squiggleMarks.filter((sq) => { if (seen.has(sq.line)) return false; seen.add(sq.line); return true; }).map((sq, i) => (
-                <span key={'l' + i} className={'sk-inline-diag ' + sq.severity}
-                  style={{ top: 8 + (sq.line - 1) * lineHeightPx + 1, left: 12 + sq.endCol * charW + 10 }}>
-                  {sq.severity === 'error' ? '⛔' : '⚠'} {sq.message}
-                </span>
-              ));
+              const codeLines = code.split('\n');
+              return squiggleMarks.filter((sq) => { if (seen.has(sq.line)) return false; seen.add(sq.line); return true; }).map((sq, i) => {
+                const lineText = codeLines[sq.line - 1] || '';
+                const nextLineText = codeLines[sq.line];
+                const lineLen = lineText.length;
+                const placeBelow = lineLen > 18 && (nextLineText === undefined || nextLineText.trim() === '');
+                const topPx = placeBelow ? 8 + sq.line * lineHeightPx + 1 : 8 + (sq.line - 1) * lineHeightPx + 1;
+                const leftPx = placeBelow ? 12 : 12 + Math.max(sq.endCol, lineLen) * charW + 12;
+                return (
+                  <span key={'l' + i} className={'sk-inline-diag ' + sq.severity}
+                    style={{ top: topPx, left: leftPx }}>
+                    {placeBelow ? '↳ ' : ''}{sq.severity === 'error' ? '⛔' : '⚠'} {sq.message}
+                  </span>
+                );
+              });
             })()}
           </div>
           {ghostSuffix && (
@@ -5160,13 +5403,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           {mmMarkers.map((mk, i) => <span key={'mk' + i} className={'mm-marker ' + mk.severity} style={{ top: (mk.ratio01 * 100).toFixed(2) + '%' }} />)}
         </div>
       </div>
-      <div className={'sketch-err-slot' + (((!sketchErr || /^Line \d+:/.test(sketchErr)) && !sketchWarn) ? ' empty' : '')} aria-live="polite">
-        {sketchErr && !/^Line \d+:/.test(sketchErr) ? <>
-            <div className="warn-bar show" style={{ borderRadius: 8 }} role="alert"><Icon name="alert" size={14} /> {sketchErr}</div>
-            <div className="sk-err-explain">{(() => { const qf = suggestQuickFixes(sketchErr); return explainCompilerError(sketchErr) + (qf.length ? ' Suggested: ' + qf.join(' · ') : ''); })()}</div>
-          </>
-          : sketchWarn ? <div className="warn-bar show stress" style={{ borderRadius: 8 }} role="status"><Icon name="alert" size={14} /> {sketchWarn}</div> : null}
-      </div>
+      {/* Inline code diagnostics now render directly inside the code editor lines (no bottom banner box) */}
       {(!helperHiddenState && (lintIssues.length > 0 || ledSug || selInst)) && (
         <div className="helper-panel" aria-label="Built-in helper — plain-language explanations and one-click fixes">
           <div className="helper-head"><span className="helper-title">💡 Helper</span><button type="button" className="helper-close" onClick={() => setHelperHidden(true)} aria-label="Hide helper panel" title="Hide helper — reopen anytime from the code toolbar">✕</button></div>
@@ -5480,9 +5717,140 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     />
   );
 
+  const activePresetObj = D.PRESETS.find((x) => x.id === st.presetId) || D.PRESETS[0];
+  const activeProjectTitle = activePresetObj ? activePresetObj.title : 'Custom Circuit';
+  const activeBoardFileName = `*${activeProjectTitle.replace(/\s+/g, '_')}.brd`;
+  const startPresetItems = useMemo(
+    () => D.PRESETS.map((p) => ({
+      id: p.id,
+      title: p.title,
+      partsCount: Array.isArray(p.parts) ? p.parts.length : undefined,
+      wiresCount: Array.isArray(p.wires) ? p.wires.length : undefined
+    })),
+    []
+  );
+
+  const buildWorkspaceSnapshot = () => {
+    const payload = serializeCircuit();
+    const filesMap = projectFiles();
+    return {
+      projectTitle: activeProjectTitle,
+      presetId: S.current.presetId || null,
+      circuitJson: JSON.stringify(payload),
+      instancesCount: S.current.instances.length,
+      wiresCount: S.current.wires.length,
+      schLayoutJson: JSON.stringify(viewLayoutRef.current.schPos || {}),
+      pcbLayoutJson: JSON.stringify(viewLayoutRef.current.pcbPos || {}),
+      codeFiles: { ...filesMap },
+      mainFile: S.current.mainFile || 'main.ino'
+    };
+  };
+
+  const currentGitSnapshot = buildWorkspaceSnapshot();
+  const gitHeadCommit = getHeadCommit(gitRepo);
+  const gitWorkingDiffs = computeWorkspaceDiff(gitHeadCommit ? gitHeadCommit.snapshot : null, currentGitSnapshot);
+  const gitRecentCommits = getAllCommitsNewestFirst(gitRepo);
+  const gitDirtyCount = gitWorkingDiffs.length;
+
+  const updateGitRepo = (next) => {
+    setGitRepo(next);
+    saveGitRepo(next);
+  };
+
+  const restoreWorkspaceFromGitSnapshot = (snap, label) => {
+    try {
+      const parsed = JSON.parse(snap.circuitJson);
+      pushUndo();
+      stopSim();
+      if (loadCircuitData(parsed, label)) {
+        if (snap.presetId) S.current.presetId = snap.presetId;
+        if (snap.codeFiles && Object.keys(snap.codeFiles).length) {
+          S.current.files = { ...snap.codeFiles };
+          const mainName = snap.mainFile || Object.keys(snap.codeFiles)[0] || 'main.ino';
+          S.current.mainFile = mainName;
+          const mainTxt = snap.codeFiles[mainName] ?? '';
+          S.current.code = mainTxt;
+          setCode(mainTxt);
+          setActiveFile(mainName);
+        }
+        try {
+          viewLayoutRef.current = {
+            schPos: JSON.parse(snap.schLayoutJson || '{}'),
+            pcbPos: JSON.parse(snap.pcbLayoutJson || '{}')
+          };
+        } catch (e) {}
+        tick(false);
+        markDirty();
+        scheduleAutosave(true);
+        setBump((b) => b + 1);
+      }
+    } catch (e) {
+      onToast('Could not restore Git snapshot.');
+    }
+  };
+
+  const loadPresetById = (pid) => {
+    const p = D.PRESETS.find((x) => x.id === pid);
+    if (!p) return;
+    pushUndo(); stopSim(); loadPreset(p); tick(false); markLoaded();
+    onToast(p.title + ' loaded (⌘Z undoes)');
+  };
+
   return (
     <div className="studio-shell" data-projector={projectorMode ? 'on' : 'off'}>
-      {tourOpen && (
+      <GitVcsModal
+        open={gitOpen}
+        repo={gitRepo}
+        currentSnapshot={currentGitSnapshot}
+        onClose={() => setGitOpen(false)}
+        onToggleStage={(filePath) => updateGitRepo(toggleStageFile(gitRepo, filePath))}
+        onStageAll={(diffs) => updateGitRepo(stageAllFiles(gitRepo, diffs))}
+        onUnstageAll={() => updateGitRepo(unstageAllFiles(gitRepo))}
+        onCommit={(msg) => {
+          const { repo: nextRepo, commit } = createGitCommit(gitRepo, currentGitSnapshot, msg);
+          updateGitRepo(nextRepo);
+          onToast(`Committed ${commit.id} to ${nextRepo.currentBranch}`);
+        }}
+        onCreateBranch={(name) => {
+          const nextRepo = createBranch(gitRepo, name, true);
+          updateGitRepo(nextRepo);
+          onToast(`Switched to new branch "${nextRepo.currentBranch}"`);
+        }}
+        onSwitchBranch={(name) => {
+          const { repo: nextRepo, snapshot } = switchBranch(gitRepo, name);
+          updateGitRepo(nextRepo);
+          restoreWorkspaceFromGitSnapshot(snapshot, `branch ${name}`);
+          onToast(`Checked out branch "${name}"`);
+        }}
+        onMergeBranch={(source) => {
+          const { repo: nextRepo, commit, snapshot } = mergeBranchIntoCurrent(gitRepo, source);
+          updateGitRepo(nextRepo);
+          restoreWorkspaceFromGitSnapshot(snapshot, `merge ${source}`);
+          onToast(`Merged "${source}" into ${nextRepo.currentBranch} (${commit.id})`);
+        }}
+        onDeleteBranch={(name) => {
+          const nextRepo = deleteBranch(gitRepo, name);
+          updateGitRepo(nextRepo);
+          onToast(`Deleted branch "${name}"`);
+        }}
+        onCheckoutCommit={(commitId) => {
+          const { repo: nextRepo, snapshot } = checkoutCommit(gitRepo, commitId);
+          updateGitRepo(nextRepo);
+          restoreWorkspaceFromGitSnapshot(snapshot, `commit ${commitId}`);
+          onToast(`Restored synchronized snapshot ${commitId}`);
+        }}
+        onDiscardChanges={() => {
+          if (!gitHeadCommit) return;
+          restoreWorkspaceFromGitSnapshot(gitHeadCommit.snapshot, 'HEAD');
+          updateGitRepo(unstageAllFiles(gitRepo));
+          onToast(`Restored workspace to HEAD (${gitHeadCommit.id})`);
+        }}
+        onDownloadBundle={(filename, content) => {
+          download(filename, content, 'application/json');
+          onToast('Exported Git repository bundle.');
+        }}
+      />
+      {tourOpen && viewMode === 'breadboard' && (
         <div className="studio-tour" role="dialog" aria-label="Studio tour">
           <div className="studio-tour-top">
             <span className="studio-tour-badge">Tour {tourStep + 1}/{TOUR_STEPS.length}</span>
@@ -5556,7 +5924,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         e.target.value = '';
       }} />
 
-      {/* ---------- Unified Single-Row macOS Studio Toolbar ---------- */}
+      {/* ---------- Unified Single-Row macOS Studio Toolbar (Board mode only; Schematic & PCB use their own matched navbars) ---------- */}
+      {viewMode === 'breadboard' && (
       <StudioToolbar
         partsOpen={partsOpen}
         onToggleParts={() => setPartsOpen((o) => !o)}
@@ -5678,7 +6047,11 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         onToggleZen={toggleZen}
         projectorMode={projectorMode}
         onToggleProjector={() => { setFileMenuOpen(false); setProjectorMode(presentationRef.current.toggle()); }}
+        gitBranch={gitRepo.detachedHeadId ? `detached@${gitRepo.detachedHeadId}` : gitRepo.currentBranch}
+        gitDirtyCount={gitDirtyCount}
+        onOpenGit={() => setGitOpen(true)}
       />
+      )}
 
       {/* ---------- Guided Tutor Banner (if active) ---------- */}
       {tutor && LEARN && (() => {
@@ -5704,18 +6077,42 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
 
       {/* ---------- Main Full-Viewport 3-Zone Workbench ---------- */}
       <div className="studio-workbench">
-        {partsOpen && (
+        {partsOpen && viewMode === 'breadboard' && (
           <>
             <aside ref={partsSheetRef} className="studio-parts" style={{ width: partsWidth, flexBasis: partsWidth }} aria-label="Component Library"
               onKeyDown={(e) => { if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '')) { e.preventDefault(); if (partsSearchRef.current) partsSearchRef.current.focus(); } }}>
             <div className="parts-top-tabs" onPointerDown={startPartsDrag}>
-              <div className="segmented parts-mode-seg" role="tablist" aria-label="Parts view">
-                <button type="button" role="tab" aria-selected={partsTab === 'lib'} className={partsTab === 'lib' ? 'active' : ''} onClick={() => setPartsTab('lib')}>Library</button>
-                <button type="button" role="tab" aria-selected={partsTab === 'core'} className={partsTab === 'core' ? 'active' : ''} onClick={() => setPartsTab('core')}>Core</button>
-                <button type="button" role="tab" aria-selected={partsTab === 'bom'} className={partsTab === 'bom' ? 'active' : ''} onClick={() => setPartsTab('bom')}>In Circuit ({st.instances.length})</button>
+              <div
+                className="segmented parts-mode-seg"
+                role="tablist"
+                aria-label="Parts view"
+                style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', width: '100%', gap: 2 }}
+              >
+                <button type="button" role="tab" aria-selected={partsTab === 'project'} className={partsTab === 'project' ? 'active' : ''} onClick={() => setPartsTab('project')} style={{ padding: '4px 2px', fontSize: 11, whiteSpace: 'nowrap' }}>Project</button>
+                <button type="button" role="tab" aria-selected={partsTab === 'lib'} className={partsTab === 'lib' ? 'active' : ''} onClick={() => setPartsTab('lib')} style={{ padding: '4px 2px', fontSize: 11, whiteSpace: 'nowrap' }}>Library</button>
+                <button type="button" role="tab" aria-selected={partsTab === 'core'} className={partsTab === 'core' ? 'active' : ''} onClick={() => setPartsTab('core')} style={{ padding: '4px 2px', fontSize: 11, whiteSpace: 'nowrap' }}>Core</button>
+                <button type="button" role="tab" aria-selected={partsTab === 'bom'} className={partsTab === 'bom' ? 'active' : ''} onClick={() => setPartsTab('bom')} style={{ padding: '4px 2px', fontSize: 11, whiteSpace: 'nowrap' }}>Used ({st.instances.length})</button>
               </div>
             </div>
-            {partsTab !== 'bom' ? (
+            {partsTab === 'project' ? (
+              <WorkspaceProjectPanel
+                activeFile="board"
+                boardFileName={activeBoardFileName}
+                codeTitle={S.current.codeTitle || 'main.ino'}
+                savedProjects={projects}
+                testId="board-project-sidebar"
+                onOpenBoard={() => setBoardDocTab('board')}
+                onOpenSchematic={() => setViewMode('schematic')}
+                onOpenPcb={() => setViewMode('pcb')}
+                onOpenCode={() => { setRightOpen(true); setRightTab('code'); }}
+                onOpenSavedProject={(pr) => { openProject(pr); setBoardDocTab('board'); }}
+                onNewBlank={() => { clearBlankCanvas(); setBoardDocTab('board'); }}
+                onManageProjects={() => { setProjects(loadProjectsIndex()); setProjectsOpen(true); }}
+                gitBranch={gitRepo.detachedHeadId ? `detached@${gitRepo.detachedHeadId}` : gitRepo.currentBranch}
+                gitDirtyCount={gitDirtyCount}
+                onOpenGit={() => setGitOpen(true)}
+              />
+            ) : partsTab !== 'bom' ? (
               <>
                 <div className="parts-search-box">
                   <label className="search-field" style={{ flex: 'none', display: 'flex', padding: '6px 10px' }}>
@@ -5728,7 +6125,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                       <button key={lbl} type="button" role="tab" aria-selected={palCat === val} className={palCat === val ? 'on' : ''} onClick={() => setPalCat(val)}>{lbl}</button>
                     ))}
                   </div>
-                  <select className="txt-in mono" aria-label="Sort parts" title="Sort the parts list" value={palSort} onChange={(e) => setPalSort(e.target.value)} style={{ height: 26, fontSize: 11.5 }}>
+                  <select className="txt-in mono" aria-label="Sort parts" title="Sort the parts list" value={palSort} onChange={(e) => setPalSort(e.target.value)} style={{ height: 28, padding: '0 8px', lineHeight: '26px', fontSize: 11.5 }}>
                     <option value="default">Sort: catalog order</option>
                     <option value="core">Core articles first</option>
                     <option value="az">Name A–Z</option>
@@ -5791,7 +6188,103 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
 
         {/* ---------- Interactive Canvas Stage ---------- */}
         <section className="studio-stage" aria-label="Circuit Canvas">
-          <div className="canvas-wrap" ref={canvasWrapRef}
+          {/* EasyEDA-Matched Document Tab Strip: Start + Current Board Canvas File */}
+          {viewMode === 'breadboard' && (() => {
+            const curPreset = D.PRESETS.find((x) => x.id === st.presetId) || D.PRESETS[0];
+            const boardFileLabel = `*${(curPreset ? curPreset.title : 'Circuit_1').replace(/\s+/g, '_')}.brd`;
+            return (
+              <div
+                data-testid="board-doc-tabs"
+                style={{
+                  height: 28,
+                  background: '#e5e5e5',
+                  borderBottom: '1px solid #c8c8c8',
+                  display: 'flex',
+                  alignItems: 'flex-end',
+                  paddingLeft: 2,
+                  gap: 1,
+                  flexShrink: 0,
+                  userSelect: 'none',
+                  colorScheme: 'light'
+                }}
+              >
+                <button
+                  type="button"
+                  data-testid="board-tab-start"
+                  onClick={() => setBoardDocTab('start')}
+                  style={{
+                    height: 25,
+                    padding: '0 14px',
+                    border: 'none',
+                    borderRight: '1px solid #cccccc',
+                    background: boardDocTab === 'start' ? '#ffffff' : '#e5e5e5',
+                    color: '#333333',
+                    fontSize: 12,
+                    cursor: 'pointer'
+                  }}
+                >
+                  Start
+                </button>
+                <button
+                  type="button"
+                  data-testid="board-tab-current"
+                  onClick={() => setBoardDocTab('board')}
+                  style={{
+                    height: 26,
+                    padding: '0 12px',
+                    border: '1px solid #c8c8c8',
+                    borderBottom: 'none',
+                    borderRadius: '3px 3px 0 0',
+                    background: boardDocTab === 'board' ? '#ffffff' : '#dcdcdc',
+                    color: '#1f2329',
+                    fontSize: 12,
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6
+                  }}
+                >
+                  <span style={{ color: '#f59e0b', fontSize: 11 }} aria-hidden="true">▣</span>
+                  <span>{boardFileLabel}</span>
+                </button>
+              </div>
+            );
+          })()}
+
+          {/* Synchronized Workspace Start Page (identical across Board, Schematic, and PCB) */}
+          {viewMode === 'breadboard' && boardDocTab === 'start' && (
+            <WorkspaceStartPage
+              activeView="board"
+              testId="board-start-page"
+              projectTitle={activeProjectTitle}
+              boardFileName={activeBoardFileName}
+              codeTitle={S.current.codeTitle || 'main.ino'}
+              codeFileCount={Object.keys(projectFiles()).length}
+              partsCount={st.instances.length}
+              wiresCount={st.wires.length}
+              netsCount={st.nets ? st.nets.list.length : 0}
+              ercFindingsCount={runErc(st.instances, st.wires, st.nets, bySlug).length}
+              activePresetId={st.presetId}
+              presets={startPresetItems}
+              savedProjects={projects}
+              gitBranch={gitRepo.detachedHeadId ? `detached@${gitRepo.detachedHeadId}` : gitRepo.currentBranch}
+              gitDirtyCount={gitDirtyCount}
+              recentCommits={gitRecentCommits}
+              onResumeActive={() => setBoardDocTab('board')}
+              onOpenBoard={() => setBoardDocTab('board')}
+              onOpenSchematic={() => setViewMode('schematic')}
+              onOpenPcb={() => setViewMode('pcb')}
+              onOpenCode={() => { setBoardDocTab('board'); setRightOpen(true); setRightTab('code'); }}
+              onNewBlank={() => { clearBlankCanvas(); setBoardDocTab('board'); }}
+              onImportJson={() => { if (fileInputRef.current) fileInputRef.current.click(); }}
+              onLoadPreset={(pid) => { loadPresetById(pid); setBoardDocTab('board'); }}
+              onOpenSavedProject={(pr) => { openProject(pr); setBoardDocTab('board'); }}
+              onManageProjects={() => { setProjects(loadProjectsIndex()); setProjectsOpen(true); }}
+              onOpenGit={() => setGitOpen(true)}
+            />
+          )}
+
+          <div className="canvas-wrap" ref={canvasWrapRef} style={viewMode === 'breadboard' && boardDocTab === 'start' ? { display: 'none' } : undefined}
             onPointerMove={(e) => {
               if (!projectorMode) return;
               const rect = e.currentTarget.getBoundingClientRect();
@@ -6226,6 +6719,23 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 activeNet={activeNet}
                 setActiveNet={setActiveNet}
                 onLayoutChange={(lay) => { viewLayoutRef.current = lay; }}
+                boardFileName={activeBoardFileName}
+                projectTitle={activeProjectTitle}
+                codeTitle={S.current.codeTitle || 'main.ino'}
+                codeFileCount={Object.keys(projectFiles()).length}
+                activePresetId={st.presetId}
+                presets={startPresetItems}
+                savedProjects={projects}
+                onOpenSavedProject={(pr) => { openProject(pr); }}
+                onNewBlank={() => { clearBlankCanvas(); }}
+                onImportJson={() => { if (fileInputRef.current) fileInputRef.current.click(); }}
+                onLoadPreset={loadPresetById}
+                onManageProjects={() => { setProjects(loadProjectsIndex()); setProjectsOpen(true); }}
+                onOpenCode={() => { setViewMode('breadboard'); setRightOpen(true); setRightTab('code'); }}
+                gitBranch={gitRepo.detachedHeadId ? `detached@${gitRepo.detachedHeadId}` : gitRepo.currentBranch}
+                gitDirtyCount={gitDirtyCount}
+                recentCommits={gitRecentCommits}
+                onOpenGit={() => setGitOpen(true)}
               />
             )}
 
@@ -6238,7 +6748,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         </section>
 
         {/* ---------- Resizable Right Tabbed Workbench (Inspect | Code | Serial | Plot) ---------- */}
-        {rightOpen && (
+        {rightOpen && viewMode === 'breadboard' && (
           <>
             <div className="studio-resizer studio-resizer-right" role="separator" aria-orientation="vertical" aria-label="Resize workbench sidebar" onPointerDown={startRightResize} />
             <aside ref={rightSheetRef} className="studio-right" style={{ width: rightWidth, flexBasis: rightWidth }} aria-label="Studio Workbench Panel">

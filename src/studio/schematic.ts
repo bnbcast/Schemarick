@@ -178,10 +178,11 @@ function drawSymbolBody(beh: string, w: number, h: number, label: string, val: s
     `<text x="${cx}" y="17" text-anchor="middle" font-size="10.5" font-weight="700" font-family="monospace" fill="#f1f5f9">${esc(lbl)}</text>`;
 }
 
-export type SchematicTheme = 'dark' | 'paper' | 'blueprint';
+export type SchematicTheme = 'dark' | 'paper' | 'blueprint' | 'kicad';
 
 const SCHEM_THEMES: Record<SchematicTheme, { bg: string; gridMin: string; gridMaj: string; border: string; titleBg: string; titleInk: string; ink: string; inkSoft: string; boxBg: string; wire: string; junc: string }> = {
-  dark:      { bg: '#0c111a', gridMin: 'rgba(148,163,184,.08)', gridMaj: 'rgba(148,163,184,.16)', border: 'rgba(148,163,184,.28)', titleBg: 'rgba(15,23,42,.88)', titleInk: 'rgba(203,213,225,.85)', ink: '#e2e8f0', inkSoft: '#94a3b8', boxBg: '#11161f', wire: '#cbd5e1', junc: '#f8fafc' },
+  dark:      { bg: '#0c111a', gridMin: 'rgba(148,163,184,.08)', gridMaj: 'rgba(148,163,184,.16)', border: 'rgba(203,213,225,.58)', titleBg: 'rgba(15,23,42,.88)', titleInk: 'rgba(203,213,225,.88)', ink: '#e2e8f0', inkSoft: '#94a3b8', boxBg: '#11161f', wire: '#cbd5e1', junc: '#f8fafc' },
+  kicad:     { bg: '#f7f6f2', gridMin: 'rgba(130,126,115,.22)', gridMaj: 'rgba(130,126,115,.36)', border: '#840000',               titleBg: '#f7f6f2',             titleInk: '#840000',               ink: '#006464', inkSoft: '#840000', boxBg: '#ffffc2', wire: '#008400', junc: '#008400' },
   paper:     { bg: '#ffffff', gridMin: 'rgba(15,23,42,.06)',    gridMaj: 'rgba(15,23,42,.13)',    border: '#334155',               titleBg: '#f8fafc',             titleInk: '#0f172a',               ink: '#0f172a', inkSoft: '#475569', boxBg: '#f8fafc', wire: '#1e293b', junc: '#0f172a' },
   blueprint: { bg: '#0b3d6e', gridMin: 'rgba(255,255,255,.10)', gridMaj: 'rgba(255,255,255,.22)', border: 'rgba(255,255,255,.68)', titleBg: 'rgba(8,42,78,.92)',   titleInk: '#f0f9ff',               ink: '#f0f9ff', inkSoft: 'rgba(224,242,254,.82)', boxBg: '#0e4880', wire: '#e0f2fe', junc: '#ffffff' }
 };
@@ -250,7 +251,8 @@ export function renderSchematicSvg(
       const netAttr = netIdx >= 0 ? ` data-net="${netIdx}" style="cursor:pointer"` : '';
       const isHi = activeNet != null && netIdx === activeNet;
       const pinOp = activeNet != null && !isHi ? ' opacity="0.35"' : '';
-      return `<g${netAttr}${pinOp}><title>${tip}</title><line x1="${lp.x}" y1="${lp.y}" x2="${stubX}" y2="${lp.y}" stroke="${isHi ? '#38bdf8' : th.wire}" stroke-width="${isHi ? 2.2 : 1.4}"/>` +
+      const pinStubStroke = isHi ? '#38bdf8' : (theme === 'kicad' ? '#840000' : th.wire);
+      return `<g${netAttr}${pinOp}><title>${tip}</title><line x1="${lp.x}" y1="${lp.y}" x2="${stubX}" y2="${lp.y}" stroke="${pinStubStroke}" stroke-width="${isHi ? 2.2 : 1.4}"/>` +
         `<circle cx="${lp.x}" cy="${lp.y}" r="${isHi ? 3.2 : 2.2}" fill="${isHi ? '#38bdf8' : pCol}"/>` +
         `<text x="${lblX}" y="${lp.y + 3}" text-anchor="${anchor}" font-size="8.5" font-family="monospace" fill="${isHi ? '#38bdf8' : th.ink}" font-weight="${isHi ? '700' : '400'}">${esc(p.id)}</text></g>`;
     }).join('');
@@ -259,10 +261,16 @@ export function renderSchematicSvg(
     const rawBody = drawSymbolBody(beh, w, h, inst.k, val);
     const themedBody = theme === 'dark'
       ? rawBody
-      : rawBody
-          .replace(/#e2e8f0|#f1f5f9|#cbd5e1/g, th.ink)
-          .replace(/#94a3b8/g, th.inkSoft)
-          .replace(/#11161f/g, th.boxBg);
+      : theme === 'kicad'
+        ? rawBody
+            .replace(/#e2e8f0|#f1f5f9|#cbd5e1/g, '#840000')
+            .replace(/#94a3b8/g, '#006464')
+            .replace(/rgba\(148,163,184,\.24\)/g, 'rgba(132,0,0,.45)')
+            .replace(/#11161f/g, th.boxBg)
+        : rawBody
+            .replace(/#e2e8f0|#f1f5f9|#cbd5e1/g, th.ink)
+            .replace(/#94a3b8/g, th.inkSoft)
+            .replace(/#11161f/g, th.boxBg);
     placed.push({
       id: inst.id,
       x,
@@ -333,13 +341,21 @@ export function renderSchematicSvg(
     }
   });
 
-  const grid = '<defs>' +
-    `<pattern id="sch-grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0 H0 V20" fill="none" stroke="${th.gridMin}" stroke-width="0.6"/></pattern>` +
-    `<pattern id="sch-grid-maj" width="100" height="100" patternUnits="userSpaceOnUse"><rect width="100" height="100" fill="url(#sch-grid)"/><path d="M100 0 H0 V100" fill="none" stroke="${th.gridMaj}" stroke-width="0.9"/></pattern>` +
-    '</defs>';
+  const grid = theme === 'kicad'
+    ? '<defs>' +
+      `<pattern id="sch-grid" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="0.65" fill="${th.gridMin}"/></pattern>` +
+      `<pattern id="sch-grid-maj" width="60" height="60" patternUnits="userSpaceOnUse"><rect width="60" height="60" fill="url(#sch-grid)"/><circle cx="6" cy="6" r="1.05" fill="${th.gridMaj}"/></pattern>` +
+      '</defs>'
+    : '<defs>' +
+      `<pattern id="sch-grid" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M12 0 H0 V12" fill="none" stroke="${th.gridMin}" stroke-width="0.55"/></pattern>` +
+      `<pattern id="sch-grid-maj" width="60" height="60" patternUnits="userSpaceOnUse"><rect width="60" height="60" fill="url(#sch-grid)"/><path d="M60 0 H0 V60" fill="none" stroke="${th.gridMaj}" stroke-width="0.85"/></pattern>` +
+      '</defs>';
   const frameSvg = showFrame
     ? `<rect x="8" y="8" width="${maxX - 16}" height="${maxY - 16}" fill="none" stroke="${th.border}" stroke-width="1.6"/>` +
-      `<rect x="13" y="13" width="${maxX - 26}" height="${maxY - 26}" fill="none" stroke="${th.border}" stroke-width="0.8"/>`
+      `<rect x="13" y="13" width="${maxX - 26}" height="${maxY - 26}" fill="none" stroke="${th.border}" stroke-width="0.8"/>` +
+      (theme === 'kicad'
+        ? `<g font-family="monospace" font-size="7.5" fill="#840000" text-anchor="middle"><text x="${maxX - 10.5}" y="${Math.round(maxY * 0.25)}">A</text><text x="${maxX - 10.5}" y="${Math.round(maxY * 0.55)}">B</text><text x="${maxX - 10.5}" y="${Math.round(maxY * 0.85)}">C</text></g>`
+        : '')
     : '';
   const today = new Date().toISOString().slice(0, 10);
   const titleBlock = `<g font-family="monospace" font-size="8.2" fill="${th.titleInk}">` +
@@ -347,7 +363,7 @@ export function renderSchematicSvg(
     `<line x1="${maxX - 280}" y1="${maxY - 29}" x2="${maxX - 14}" y2="${maxY - 29}" stroke="${th.border}" stroke-width="0.7"/>` +
     `<text x="${maxX - 271}" y="${maxY - 34}" font-weight="700">SCHEMARICK · REV 1.0 · SHEET 1/1</text>` +
     `<text x="${maxX - 271}" y="${maxY - 18}">${instances.length} PARTS · ${wires.length} WIRES · ${today}</text></g>`;
-  const svgMarkup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${maxX} ${maxY}" width="100%" height="100%" style="color:${th.ink};font-family:system-ui,sans-serif">${grid}<rect width="${maxX}" height="${maxY}" fill="${th.bg}"/><rect width="${maxX}" height="${maxY}" fill="url(#sch-grid-maj)"/>${frameSvg}${wireSvg}${juncSvg}${placed.map((p) => p.svg).join('')}${titleBlock}</svg>`;
+  const svgMarkup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${maxX} ${maxY}" width="100%" height="100%" style="color:${th.ink};font-family:system-ui,sans-serif;user-select:none;-webkit-user-select:none">${grid}<rect width="${maxX}" height="${maxY}" fill="${th.bg}"/><rect width="${maxX}" height="${maxY}" fill="url(#sch-grid-maj)"/>${frameSvg}${wireSvg}${juncSvg}${placed.map((p) => p.svg).join('')}${titleBlock}</svg>`;
   return withMeta ? { svgMarkup, rects: placed.map(({ id, x, y, w, h }) => ({ id, x, y, w, h })) } : svgMarkup;
 }
 

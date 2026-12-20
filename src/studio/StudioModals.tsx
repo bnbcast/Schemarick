@@ -322,16 +322,24 @@ export function ExamplesModal({ onClose, onLoad, onInsert, onExport, onExportBun
   useDialogA11y(cardRef, onClose);
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('');
-  const [tab, setTab] = useState<'all' | 'recent' | 'pinned'>('all');
+  const [tab, setTab] = useState<'all' | 'recent' | 'pinned' | 'snippets'>('all');
   const [pathId, setPathId] = useState('');
   const [pins, setPins] = useState<string[]>(() => pinnedExamples.list());
   const [recents] = useState<string[]>(() => recentSketches.list());
   const [done] = useState<string[]>(() => completedExamples.list());
 
+  const snippetEntries = useMemo(() => {
+    const query = q.trim().toLowerCase();
+    const all = Object.entries(STARTER_GALLERY);
+    if (!query) return all;
+    return all.filter(([, g]) => g.title.toLowerCase().includes(query) || g.code.toLowerCase().includes(query));
+  }, [q]);
+
   const list = useMemo(() => {
     const byId = (ids: string[]) => ids.map((id) => STARTER_EXAMPLES.find((e) => e.id === id)).filter((e): e is Example => Boolean(e));
     if (tab === 'recent') return byId(recents);
     if (tab === 'pinned') return byId(pins);
+    if (tab === 'snippets') return [];
     const path = CURATED_LEARNING_PATHS.find((p) => p.id === pathId);
     let base: Example[] = path ? byId(path.exampleIds) : (cat ? filterExamples({ category: cat as 'Basics' | 'Analog' | 'Comm' | 'Display' | 'Motion' }) : STARTER_EXAMPLES.slice());
     const query = q.trim();
@@ -344,61 +352,159 @@ export function ExamplesModal({ onClose, onLoad, onInsert, onExport, onExportBun
 
   return (
     <div className="lib-view-overlay" onClick={onClose}>
-      <div ref={cardRef} tabIndex={-1} className="nf-card proj-card ex-card" role="dialog" aria-modal="true" aria-label="Example sketches" onClick={(e: any) => e.stopPropagation()}>
-        <div className="lib-view-head">
-          <div>
-            <div className="lib-view-title">Example sketches</div>
-            <div className="lib-view-sub">Starter programs, curated paths and creative snippets — loading one replaces your editable sketch.</div>
+      <div
+        ref={cardRef}
+        tabIndex={-1}
+        className="nf-card proj-card ex-card"
+        data-testid="examples-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Example sketches"
+        onClick={(e: any) => e.stopPropagation()}
+      >
+        <div className="lib-view-head ex-head">
+          <div style={{ minWidth: 0 }}>
+            <div className="lib-view-title">Example Sketches</div>
+            <div className="lib-view-sub">Load a starter sketch or insert a reusable snippet into your editor.</div>
           </div>
-          <button type="button" className="btn btn-sm" onClick={onClose}>Close</button>
+          <div className="ex-head-actions">
+            <button type="button" className="btn btn-sm ex-ghost-btn" title="Open a random example sketch" onClick={() => onLoad(randomExample())}>
+              Random
+            </button>
+            <button type="button" className="btn btn-sm ex-ghost-btn" title="Download the examples bundle as JSON" onClick={onExportBundle}>
+              Export JSON
+            </button>
+            <button type="button" className="btn btn-sm" onClick={onClose}>Close</button>
+          </div>
         </div>
-        <div className="nf-body">
-          <div className="ex-toolbar">
-            <input className="txt-in nf-input" type="text" placeholder="Search title, pin, library or tag…" aria-label="Search examples" value={q} onChange={(e: any) => setQ(e.target.value)} />
-            <button type="button" className="btn btn-sm" title="Open a random example" onClick={() => onLoad(randomExample())}>Random</button>
-            <button type="button" className="btn btn-sm" title="Download the examples bundle as JSON" onClick={onExportBundle}>Bundle JSON</button>
-          </div>
-          <div className="ex-tabs" role="tablist" aria-label="Example source">
-            {(['all', 'recent', 'pinned'] as const).map((k) => (
-              <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
-                {k === 'all' ? 'All' : k === 'recent' ? 'Recent' : 'Pinned'}
-              </button>
-            ))}
-            <select className="ex-path" aria-label="Learning path" value={pathId} onChange={(e: any) => setPathId(e.target.value)}>
-              <option value="">Learning paths…</option>
-              {CURATED_LEARNING_PATHS.map((p) => <option key={p.id} value={p.id}>{p.title} ({p.exampleIds.length})</option>)}
-            </select>
-          </div>
-          {tab === 'all' && (
-            <div className="ex-cats" role="group" aria-label="Category filter">
-              <button type="button" className={!cat ? 'on' : ''} onClick={() => setCat('')}>All</button>
-              {EXAMPLE_CATS.map((c) => <button key={c} type="button" className={cat === c ? 'on' : ''} onClick={() => setCat(cat === c ? '' : c)}>{c}</button>)}
-            </div>
-          )}
-          <div className="ex-list">
-            {list.map((ex) => (
-              <div key={ex.id} className="ex-row">
-                <div className="ex-main">
-                  <b>{ex.title}</b>
-                  <span className="small muted">{getExampleMetaSummary(ex)}{done.includes(ex.id) ? ' · ✓ completed' : ''}</span>
-                </div>
-                <div className="ex-actions">
-                  <button type="button" className="btn btn-sm btn-primary" onClick={() => onLoad(ex)}>Load</button>
-                  <button type="button" className="btn btn-sm" title="Fork as a remix" onClick={() => onLoad(remixExample(ex))}>Remix</button>
-                  <button type="button" className="btn btn-sm" title={pins.includes(ex.id) ? 'Unpin' : 'Pin'} onClick={() => setPins(pinnedExamples.toggle(ex.id))}>{pins.includes(ex.id) ? 'Pinned' : 'Pin'}</button>
-                  <button type="button" className="btn btn-sm" title="Download .ino + project.json as a zip" onClick={() => onExport(ex)}>Zip</button>
-                </div>
-              </div>
-            ))}
-            {!list.length && <div className="small muted" style={{ padding: 8 }}>No examples match this filter.</div>}
-          </div>
-          <div className="ex-gallery">
-            <div className="lib-tree-title mono">Creative snippets</div>
-            <div className="ex-gallery-grid">
-              {Object.entries(STARTER_GALLERY).map(([k, g]) => (
-                <button key={k} type="button" className="btn btn-sm" title={g.code.slice(0, 160)} onClick={() => { onInsert(g.code); onToast('Inserted “' + g.title + '” at the caret.'); }}>{g.title}</button>
+
+        <div className="nf-body ex-body">
+          <div className="ex-controls-bar">
+            <div className="ex-seg-tabs" role="tablist" aria-label="Example source">
+              {([
+                ['all', `Sketches (${STARTER_EXAMPLES.length})`],
+                ['recent', 'Recent'],
+                ['pinned', pins.length ? `Pinned (${pins.length})` : 'Pinned'],
+                ['snippets', `Snippets (${Object.keys(STARTER_GALLERY).length})`]
+              ] as const).map(([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === k}
+                  className={tab === k ? 'on' : ''}
+                  onClick={() => setTab(k)}
+                >
+                  {label}
+                </button>
               ))}
             </div>
+          </div>
+
+          <div className="ex-filter-bar">
+            <input
+              className="txt-in ex-search"
+              type="text"
+              placeholder={tab === 'snippets' ? 'Search code snippets…' : 'Search title, pin, library, or tag…'}
+              aria-label="Search examples"
+              value={q}
+              onChange={(e: any) => setQ(e.target.value)}
+            />
+            {tab === 'all' && (
+              <>
+                <select
+                  className="ex-select"
+                  aria-label="Category filter"
+                  value={cat}
+                  onChange={(e: any) => { setCat(e.target.value); if (e.target.value) setPathId(''); }}
+                >
+                  <option value="">All categories</option>
+                  {EXAMPLE_CATS.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+                <select
+                  className="ex-select"
+                  aria-label="Learning path"
+                  value={pathId}
+                  onChange={(e: any) => { setPathId(e.target.value); if (e.target.value) setCat(''); }}
+                >
+                  <option value="">All paths</option>
+                  {CURATED_LEARNING_PATHS.map((p) => <option key={p.id} value={p.id}>{p.title} ({p.exampleIds.length})</option>)}
+                </select>
+              </>
+            )}
+          </div>
+
+          {tab === 'snippets' ? (
+            <div className="ex-snippets-grid" data-testid="examples-snippets-grid">
+              {snippetEntries.map(([k, g]) => {
+                const preview = g.code.split('\n').find((line) => line.trim() && !line.trim().startsWith('//')) || g.code.split('\n')[0] || '';
+                return (
+                  <div key={k} className="ex-snippet-item">
+                    <div className="ex-snippet-info">
+                      <b>{g.title}</b>
+                      <code className="ex-snippet-code">{preview.trim().slice(0, 64)}</code>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-sm ex-insert-btn"
+                      onClick={() => { onInsert(g.code); onToast('Inserted “' + g.title + '” at the caret.'); }}
+                    >
+                      Insert
+                    </button>
+                  </div>
+                );
+              })}
+              {!snippetEntries.length && <div className="ex-empty">No snippets match “{q}”.</div>}
+            </div>
+          ) : (
+            <div className="ex-list" data-testid="examples-sketch-list">
+              {list.map((ex) => {
+                const isPinned = pins.includes(ex.id);
+                const isDone = done.includes(ex.id);
+                return (
+                  <div key={ex.id} className="ex-row">
+                    <div className="ex-main">
+                      <div className="ex-title-line">
+                        <b>{ex.title}</b>
+                        {isDone && <span className="ex-done-mark" title="Completed">✓</span>}
+                      </div>
+                      <span className="ex-meta">{getExampleMetaSummary(ex)}</span>
+                    </div>
+                    <div className="ex-actions">
+                      <button
+                        type="button"
+                        className={'ex-row-ghost' + (isPinned ? ' pinned' : '')}
+                        title={isPinned ? 'Unpin example' : 'Pin example'}
+                        aria-label={isPinned ? `Unpin ${ex.title}` : `Pin ${ex.title}`}
+                        onClick={() => setPins(pinnedExamples.toggle(ex.id))}
+                      >
+                        {isPinned ? '★' : '☆'}
+                      </button>
+                      <button type="button" className="ex-row-ghost" title="Fork as a remix" onClick={() => onLoad(remixExample(ex))}>
+                        Remix
+                      </button>
+                      <button type="button" className="ex-row-ghost" title="Download .ino + project.json as zip" onClick={() => onExport(ex)}>
+                        Zip
+                      </button>
+                      <button type="button" className="btn btn-sm btn-primary ex-load-btn" onClick={() => onLoad(ex)}>
+                        Load
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+              {!list.length && (
+                <div className="ex-empty">
+                  {tab === 'pinned' ? 'No pinned sketches yet. Click ☆ on any sketch to pin it.' : tab === 'recent' ? 'No recently opened sketches yet.' : 'No example sketches match this filter.'}
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="ex-footer-note">
+            {tab === 'snippets'
+              ? `${snippetEntries.length} reusable snippet${snippetEntries.length === 1 ? '' : 's'} · Inserts at your current cursor position`
+              : `Showing ${list.length} sketch${list.length === 1 ? '' : 'es'} · Loading replaces the active editor sketch`}
           </div>
         </div>
       </div>

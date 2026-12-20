@@ -1,9 +1,10 @@
-/* Interactive Schematic & 2-Layer PCB view overlay with:
-   - drag-to-rearrange parts with localStorage persistence + Undo + Snap Grid
-   - live voltage badges on schematic nets + power budget indicator
-   - lightweight CSS 3D board tilt toggle + layer visibility toggles (Top/Bot/Silk/Rat)
-   - PCB mm measurement tool + ERC/DRC checks (Rust/WASM when loaded)
-   - SVG / single-click Gerber ZIP / BOM CSV / KiCad .net / SPICE .cir exports */
+/* Interactive Schematic & 2-Layer PCB view overlay:
+   - Schematic Mode: preserves Schemarick toolbar, themes, ERC, exports, and drag-to-rearrange layout.
+   - PCB Mode: full-width EasyEDA PCB Editor workspace beneath the main app navbar:
+     merged 2-row white PCB navbar, 58px left icon rail + drawer, Document Tab Bar,
+     camera-synced millimeter rulers, infinite #000000 CAD canvas, floating draggable
+     PCB Tools & Layers and Objects windows + 21-row Layer Manager, MIN/MAX Library Modal,
+     Design Rule & Canvas Properties modals, and EasyEDA Right Property Inspector. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import {
@@ -44,9 +45,21 @@ import {
 import type { AnnotatedFinding, ManualTrace, SilkLogo } from './studio-wiring.ts';
 import { componentPowerColor } from './sim-instruments.ts';
 import { checkSegmentClearance, detectAcidTraps } from './pcb-tools.ts';
-import { CAMERA_PRESETS, cameraPresetForKey, thermalFalseColor } from './viewer3d-tools.ts';
 import IndustrialConsole from './IndustrialConsole.tsx';
 import LibraryBrowserModal from './LibraryBrowserModal.tsx';
+import PcbLibraryModal from './PcbLibraryModal.tsx';
+import PcbLeftSidebar from './PcbLeftSidebar.tsx';
+import type { DeletedPcbItem, LeftRailTab } from './PcbLeftSidebar.tsx';
+import { PcbDesignRuleModal, PcbCanvasPropertiesModal, PcbFindSimilarModal } from './PcbDialogs.tsx';
+import {
+  DEFAULT_PHOTO_SETTINGS,
+  DEFAULT_3D_SETTINGS,
+  PcbPhotoViewCanvas,
+  Pcb3DViewCanvas,
+  PcbPhotoInspector,
+  Pcb3DInspector
+} from './PcbPhotoAnd3DView.tsx';
+import type { PhotoViewSettings, View3DSettings } from './PcbPhotoAnd3DView.tsx';
 import PcbStudioDock from './PcbStudioDock.tsx';
 import PcbTopMenuBar from './PcbTopMenuBar.tsx';
 import DesignManagerPanel from './DesignManagerPanel.tsx';
@@ -54,11 +67,31 @@ import { PcbTopRuler, PcbLeftRuler } from './PcbRulers.tsx';
 import { buildPcbOutline, renderCustomPcbOutlineSvg } from './pcb-custom-shapes.ts';
 import type { PcbOutlinePresetId } from './pcb-custom-shapes.ts';
 import PcbGamepadCanvas from './PcbGamepadCanvas.tsx';
-import type { GamepadGridSettings, GamepadLayerVisibility } from './PcbGamepadCanvas.tsx';
+import type { GamepadGridSettings, GamepadLayerVisibility, PcbCamera } from './PcbGamepadCanvas.tsx';
 import PcbInspectorPanel from './PcbInspectorPanel.tsx';
 import { GAMEPAD_COMPONENTS, GAMEPAD_TRACES, GAMEPAD_VIAS } from './pcb-gamepad-data.ts';
 import type { GamepadComponentSpec } from './pcb-gamepad-data.ts';
+import {
+  CANVAS_SHORTCUT_LIST,
+  computePinchZoom,
+  computeWheelZoomFactor,
+  duplicateComponents,
+  flipComponents,
+  nudgeComponents,
+  PCB_MAX_ZOOM,
+  PCB_MIN_ZOOM,
+  resolveCanvasShortcut,
+  rotateComponents,
+  toggleSelectionId
+} from './pcb-shortcuts.ts';
 import type { CircuitInstance, CircuitWire, ComponentDef, Netlist } from '../types/schemarick.d.ts';
+import WorkspaceProjectPanel from './WorkspaceProjectPanel.tsx';
+import type { SavedProjectSummary } from './WorkspaceProjectPanel.tsx';
+import SidebarResizer from './SidebarResizer.tsx';
+import SchematicInspectorPanel from './SchematicInspectorPanel.tsx';
+import WorkspaceStartPage from './WorkspaceStartPage.tsx';
+import type { StartPresetItem } from './WorkspaceStartPage.tsx';
+import type { GitCommit } from './git-vcs.ts';
 
 function layoutKey(mode: string, instances: CircuitInstance[]): string {
   const sig = instances.map((i) => i.id + ':' + i.slug).sort().join(',');
@@ -99,11 +132,32 @@ interface SchemPcbViewProps {
   activeNet: number | null;
   setActiveNet?: (v: number | null | ((prev: number | null) => number | null)) => void;
   onLayoutChange?: (layout: { schPos: Record<string, PosEntry>; pcbPos: Record<string, PosEntry> }) => void;
+  boardFileName?: string;
+  projectTitle?: string;
+  codeTitle?: string;
+  codeFileCount?: number;
+  activePresetId?: string | null;
+  presets?: ReadonlyArray<StartPresetItem>;
+  savedProjects?: ReadonlyArray<SavedProjectSummary>;
+  onOpenSavedProject?: (pr: SavedProjectSummary) => void;
+  onNewBlank?: () => void;
+  onImportJson?: () => void;
+  onLoadPreset?: (presetId: string) => void;
+  onManageProjects?: () => void;
+  onOpenCode?: () => void;
+  gitBranch?: string;
+  gitDirtyCount?: number;
+  recentCommits?: ReadonlyArray<GitCommit>;
+  onOpenGit?: () => void;
 }
 
 export default function SchemPcbView({
-  viewMode, instances, wires, nets, bySlug, L, download, onToast,
-  activeNet, setActiveNet, onLayoutChange
+  viewMode, setViewMode, instances, wires, nets, bySlug, L, download, onToast,
+  activeNet, setActiveNet, onLayoutChange,
+  boardFileName = '*Circuit_1.brd', projectTitle = 'Active Circuit', codeTitle = 'main.ino', codeFileCount = 1,
+  activePresetId, presets = [], savedProjects = [],
+  onOpenSavedProject, onNewBlank, onImportJson, onLoadPreset, onManageProjects, onOpenCode,
+  gitBranch = 'main', gitDirtyCount = 0, recentCommits = [], onOpenGit
 }: SchemPcbViewProps) {
   const [viewZoom, setViewZoom] = useState(1);
   const [pcb3d, setPcb3d] = useState(false);
@@ -112,7 +166,7 @@ export default function SchemPcbView({
   const [showTop, setShowTop] = useState(true);
   const [showBottom, setShowBottom] = useState(true);
   const [showSilk, setShowSilk] = useState(true);
-  const [showRatsnest, setShowRatsnest] = useState(false);
+  const [showRatsnest, setShowRatsnest] = useState(true);
   const [maskColor, setMaskColor] = useState<PcbMaskColor>('green');
   const [finish, setFinish] = useState<PcbSurfaceFinish>('enig');
   const [thicknessMm, setThicknessMm] = useState<number>(1.6);
@@ -121,64 +175,178 @@ export default function SchemPcbView({
   const [appIsLight, setAppIsLight] = useState<boolean>(() =>
     typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'light'
   );
-  const [schemTheme, setSchemTheme] = useState<SchematicTheme>(() =>
-    typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'light' ? 'paper' : 'dark'
-  );
+  const [schemTheme, setSchemTheme] = useState<SchematicTheme>('dark');
   useEffect(() => {
     if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return;
     const syncTheme = () => {
-      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-      setAppIsLight(isLight);
-      setSchemTheme((prev) => (prev === 'blueprint' ? prev : (isLight ? 'paper' : 'dark')));
+      setAppIsLight(document.documentElement.getAttribute('data-theme') === 'light');
     };
     const mo = new MutationObserver(syncTheme);
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     return () => mo.disconnect();
   }, []);
-  const [schemFrame, setSchemFrame] = useState(false);
+  const [schemFrame, setSchemFrame] = useState(true);
   const [measuring, setMeasuring] = useState(false);
   const [measurePts, setMeasurePts] = useState<Array<[number, number]>>([]);
   const [traceTool, setTraceTool] = useState<'none' | 'top' | 'bottom'>('none');
   const [traceStart, setTraceStart] = useState<[number, number] | null>(null);
-  const [pcbOrtho, setPcbOrtho] = useState(false);
   const [showThermal, setShowThermal] = useState(false);
-  const [thermalFalse, setThermalFalse] = useState(false); // ironbow false-color thermal camera mapping
-  const [cam3d, setCam3d] = useState<ReturnType<typeof cameraPresetForKey>>(null); // 3D inspection camera pose preset (null = default tilt)
-  useEffect(() => { // Ctrl/Cmd + wheel zooms the schematic/PCB around its center
+
+  // EasyEDA PCB & Schematic camera, selection & UI state
+  const [pcbVp, setPcbVp] = useState({ w: 1080, h: 660 });
+  const [pcbCam, setPcbCam] = useState<PcbCamera>({ x: -340, y: -210, k: 1.55 });
+  const [docTab, setDocTab] = useState<'start' | 'pcb' | 'photo' | 'view3d'>('pcb');
+  const [extraTabs, setExtraTabs] = useState<Array<'photo' | 'view3d'>>([]);
+  const [photoSettings, setPhotoSettings] = useState<PhotoViewSettings>(() => ({ ...DEFAULT_PHOTO_SETTINGS }));
+  const [view3dSettings, setView3dSettings] = useState<View3DSettings>(() => ({
+    ...DEFAULT_3D_SETTINGS,
+    layers: { ...DEFAULT_3D_SETTINGS.layers }
+  }));
+  const [pcbLibOpen, setPcbLibOpen] = useState(false);
+  const [pcbLibEngine, setPcbLibEngine] = useState<'EasyEDA' | 'LCSC'>('EasyEDA');
+  const [layerMgrSignal, setLayerMgrSignal] = useState(0);
+  const [designRuleOpen, setDesignRuleOpen] = useState(false);
+  const [findSimilarOpen, setFindSimilarOpen] = useState(false);
+  const [canvasPropsOpen, setCanvasPropsOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [leftExtTab, setLeftExtTab] = useState<LeftRailTab>(null);
+  const [pcbSnapMm, setPcbSnapMm] = useState(0.127);
+  const [deletedParts, setDeletedParts] = useState<DeletedPcbItem[]>([]);
+  const [pcbCursorTool, setPcbCursorTool] = useState<'select' | 'pan' | 'crosshair'>('select');
+  const [pcbLeftOpen, setPcbLeftOpen] = useState(true);
+  const [pcbRightOpen, setPcbRightOpen] = useState(true);
+  const [schemProjectOpen, setSchemProjectOpen] = useState(true);
+  const [schemRightOpen, setSchemRightOpen] = useState(true);
+  const [leftSidebarW, setLeftSidebarW] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem('schemarick:sidebar:leftW'));
+      return saved >= 180 && saved <= 460 ? saved : 246;
+    } catch { return 246; }
+  });
+  const [rightSidebarW, setRightSidebarW] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem('schemarick:sidebar:rightW'));
+      return saved >= 210 && saved <= 480 ? saved : 256;
+    } catch { return 256; }
+  });
+  const updateLeftSidebarW = (nextW: number) => {
+    setLeftSidebarW(nextW);
+    try { localStorage.setItem('schemarick:sidebar:leftW', String(nextW)); } catch { /* ignore */ }
+  };
+  const updateRightSidebarW = (nextW: number) => {
+    setRightSidebarW(nextW);
+    try { localStorage.setItem('schemarick:sidebar:rightW', String(nextW)); } catch { /* ignore */ }
+  };
+  const [view3dZoomSig, setView3dZoomSig] = useState<{ seq: number; factor: number; reset?: boolean }>({ seq: 0, factor: 1 });
+
+  // Multi-selection, Undo/Redo, and Clipboard for PCB & Schematic
+  const [gpSelectedIds, setGpSelectedIds] = useState<string[]>([]);
+  const [gpAllSelected, setGpAllSelected] = useState(false);
+  const [gpUndoStack, setGpUndoStack] = useState<GamepadComponentSpec[][]>([]);
+  const [gpRedoStack, setGpRedoStack] = useState<GamepadComponentSpec[][]>([]);
+  const [gpClipboard, setGpClipboard] = useState<GamepadComponentSpec[]>([]);
+  const [schSelectedIds, setSchSelectedIds] = useState<string[]>([]);
+  const [schAllSelected, setSchAllSelected] = useState(false);
+  const [schPan, setSchPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const schPanRef = useRef<{ startX: number; startY: number; origX: number; origY: number; moved: boolean } | null>(null);
+  const schPointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const schPinchRef = useRef<{ startDist: number; startZoom: number; startMidX: number; startMidY: number; startPanX: number; startPanY: number } | null>(null);
+  const schSuppressClickRef = useRef(false);
+
+  const gpSelectedId = gpSelectedIds[0] ?? null;
+  const gpSelectedSet = useMemo(() => new Set(gpSelectedIds), [gpSelectedIds]);
+
+  const setGpSelectedId = (id: string | null, additive = false) => {
+    setGpAllSelected(false);
+    if (!id) {
+      setGpSelectedIds([]);
+      return;
+    }
+    setGpSelectedIds((prev) => toggleSelectionId(prev, id, additive));
+  };
+
+  const openPhotoViewTab = () => {
+    setExtraTabs((prev) => (prev.includes('photo') ? prev : [...prev, 'photo']));
+    setDocTab('photo');
+    setPcb3d(false);
+    setGpAllSelected(false);
+    setGpSelectedIds([]);
+  };
+
+  const open3dViewTab = () => {
+    setExtraTabs((prev) => (prev.includes('view3d') ? prev : [...prev, 'view3d']));
+    setDocTab('view3d');
+    setPcb3d(true);
+    setGpAllSelected(false);
+    setGpSelectedIds([]);
+  };
+
+  const closeExtraTab = (tab: 'photo' | 'view3d') => {
+    setExtraTabs((prev) => prev.filter((t) => t !== tab));
+    if (docTab === tab) {
+      setDocTab('pcb');
+      setPcb3d(false);
+    }
+  };
+
+  const fitPcbCamera = (vpSize = pcbVp) => {
+    const k = Math.max(0.8, Math.min(2.6, Math.min((vpSize.w * 0.56) / 172, (vpSize.h * 0.56) / 125)));
+    setPcbCam({ x: -vpSize.w / (2 * k), y: -vpSize.h / (2 * k), k: Number(k.toFixed(3)) });
+  };
+
+  const zoomPcbAroundCenter = (factor: number) => {
+    if (viewMode === 'pcb' && docTab === 'view3d') {
+      setView3dZoomSig((prev) => ({ seq: prev.seq + 1, factor }));
+      return;
+    }
+    const cx = pcbVp.w / 2;
+    const cy = pcbVp.h / 2;
+    setPcbCam((c) => {
+      const safeK = Math.max(0.05, c.k);
+      const wx = c.x + cx / safeK;
+      const wy = c.y + cy / safeK;
+      const nextK = Math.max(PCB_MIN_ZOOM, Math.min(PCB_MAX_ZOOM, Number((c.k * factor).toFixed(4))));
+      return {
+        x: Number((wx - cx / nextK).toFixed(4)),
+        y: Number((wy - cy / nextK).toFixed(4)),
+        k: nextK
+      };
+    });
+  };
+
+  useEffect(() => {
     const el = svgWrapRef.current;
-    if (!el) return;
+    if (!el || viewMode === 'pcb') return;
     const onWheel = (e: WheelEvent) => {
-      if (!(e.ctrlKey || e.metaKey)) return;
       e.preventDefault();
-      setViewZoom((z) => Math.max(0.5, Math.min(2.5, Math.round((z + (e.deltaY < 0 ? 0.1 : -0.1)) * 100) / 100)));
+      if (e.ctrlKey && typeof window !== 'undefined') window.getSelection()?.removeAllRanges();
+      const factor = computeWheelZoomFactor(e.deltaY, e.ctrlKey);
+      setViewZoom((z) => Math.max(0.45, Math.min(2.8, Math.round((z * factor) * 1000) / 1000)));
     };
+    const preventNative = (ev: Event) => { ev.preventDefault(); };
     el.addEventListener('wheel', onWheel, { passive: false });
-    return () => el.removeEventListener('wheel', onWheel);
-  }, []);
-  useEffect(() => { // number keys 1-4 snap the 3D camera to standard inspection angles
-    if (!(viewMode === 'pcb' && pcb3d)) return;
-    const onKey = (e: KeyboardEvent) => {
-      const tag = (e.target && (e.target as HTMLElement).tagName) || '';
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      const pose = cameraPresetForKey(e.key);
-      if (pose) setCam3d(pose);
+    el.addEventListener('gesturestart', preventNative, { passive: false });
+    el.addEventListener('gesturechange', preventNative, { passive: false });
+    el.addEventListener('selectstart', preventNative);
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+      el.removeEventListener('gesturestart', preventNative);
+      el.removeEventListener('gesturechange', preventNative);
+      el.removeEventListener('selectstart', preventNative);
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [viewMode, pcb3d]);
+  }, [viewMode]);
+
   const [electronFlow, setElectronFlow] = useState(false);
   const [silkLogo, setSilkLogo] = useState<SilkLogo | null>(null);
   const [showMarkers, setShowMarkers] = useState(true);
   const [ipcTempRise, setIpcTempRise] = useState<number>(10);
   const [ipcTraceWidth, setIpcTraceWidth] = useState<number>(0.25);
-  const [openMenu, setOpenMenu] = useState<'layers' | 'board' | 'export' | 'options' | 'erc' | null>(null);
   const [indOpen, setIndOpen] = useState(false);
   const [libOpen, setLibOpen] = useState(false);
   const [dmOpen, setDmOpen] = useState(false);
   const [rulerCursor, setRulerCursor] = useState<{ x: number | null; y: number | null }>({ x: null, y: null });
   const [outlinePreset, setOutlinePreset] = useState<PcbOutlinePresetId>('gamepad');
   const [gpComponents, setGpComponents] = useState<GamepadComponentSpec[]>(() => GAMEPAD_COMPONENTS.map((c) => ({ ...c })));
-  const [gpSelectedId, setGpSelectedId] = useState<string | null>('U2');
   const [gpActiveNetName, setGpActiveNetName] = useState<string | null>(null);
   const [gpCursorMm, setGpCursorMm] = useState<{ x: number; y: number } | null>(null);
   const [gpGrid, setGpGrid] = useState<GamepadGridSettings>({ sizeMm: 1, majorMult: 5, style: 'lines', brightness: 1.0 });
@@ -201,19 +369,22 @@ export default function SchemPcbView({
     keepouts: true,
     originAxes: true
   });
-  const gpUniqueNets = useMemo(() => {
+
+  const gpNetNames = useMemo(() => {
     const s = new Set<string>();
     gpComponents.forEach((c) => c.pins.forEach((p) => { if (p.net && p.net !== 'NC') s.add(p.net); }));
     GAMEPAD_TRACES.forEach((t) => s.add(t.net));
-    return s.size;
+    return Array.from(s).sort();
   }, [gpComponents]);
+
   const gpLayersSynced: GamepadLayerVisibility = {
     ...gpLayerFlags,
     topLayer: showTop,
     bottomLayer: showBottom,
     topSilk: showSilk
   };
-  const isGamepadStudio = viewMode === 'pcb' && outlinePreset === 'gamepad' && !pcb3d;
+  const isReadOnlyPcbTab = viewMode === 'pcb' && (docTab === 'photo' || docTab === 'view3d');
+  const isGamepadStudio = viewMode === 'pcb' && outlinePreset === 'gamepad' && docTab === 'pcb';
   const catalogList = useMemo(() => Array.from(bySlug.values()), [bySlug]);
   const [undoStack, setUndoStack] = useState<Array<{ mode: 'schematic' | 'pcb'; pos: Record<string, PosEntry> }>>([]);
   const schKey = useMemo(() => layoutKey('schematic', instances), [instances]);
@@ -226,17 +397,7 @@ export default function SchemPcbView({
   const [pcbPos, setPcbPos] = useState<Record<string, PosEntry>>(() => loadLayout(pcbKey));
   const dragRef = useRef<{ id: string; startX: number; startY: number; origX: number; origY: number } | null>(null);
   const svgWrapRef = useRef<HTMLDivElement | null>(null);
-  const barRef = useRef<HTMLDivElement | null>(null);
   const logoInputRef = useRef<HTMLInputElement | null>(null);
-
-  useEffect(() => {
-    if (!openMenu) return;
-    const onDocDown = (e: MouseEvent) => {
-      if (barRef.current && !barRef.current.contains(e.target as Node)) setOpenMenu(null);
-    };
-    document.addEventListener('mousedown', onDocDown);
-    return () => document.removeEventListener('mousedown', onDocDown);
-  }, [openMenu]);
 
   useEffect(() => { setSchPos(loadLayout(schKey)); }, [schKey]);
   useEffect(() => { setPcbPos(loadLayout(pcbKey)); }, [pcbKey]);
@@ -265,7 +426,6 @@ export default function SchemPcbView({
   }, [viewMode, instances, wires, nets, bySlug, L, posMap, activeNet, schemTheme, schemFrame, showTop, showBottom, showSilk, showRatsnest, maskColor, finish, thicknessMm, copperOz]);
 
   const powerMa = useMemo(() => estimatePowerMa(instances, bySlug), [instances, bySlug]);
-
   const ipc = useMemo(
     () => computeIpc2221Summary(powerMa, copperOz, ipcTempRise, ipcTraceWidth),
     [powerMa, copperOz, ipcTempRise, ipcTraceWidth]
@@ -299,7 +459,6 @@ export default function SchemPcbView({
       }
     }
     if (viewMode === 'pcb' && manualTraces.length) {
-      // Trace-geometry DRC in millimetres: segment clearance and acid-trap bends on chained traces.
       const tracesMm = manualTraces.map((t) => ({
         ...t,
         a: { x: t.x1 * MM_PER_PX, y: t.y1 * MM_PER_PX },
@@ -347,28 +506,50 @@ export default function SchemPcbView({
       const logoSvg = buildSilkLogoSvg(silkLogo, showSilk);
       if (logoSvg) extras.push(logoSvg);
       if (showThermal) {
-        const thermalSvg = buildThermalOverlaySvg(rects, instances, (watts, rated) => {
-          const base = componentPowerColor(watts, rated);
-          return thermalFalse ? { ...base, color: thermalFalseColor(base.ratio) } : base;
-        });
+        const thermalSvg = buildThermalOverlaySvg(rects, instances, (watts, rated) => componentPowerColor(watts, rated));
         if (thermalSvg) extras.push(thermalSvg);
       }
     } else if (viewMode === 'schematic') {
       const flowSvg = buildCurrentFlowOverlaySvg(svgMarkup, electronFlow);
       if (flowSvg) extras.push(flowSvg);
     }
+    if (viewMode === 'schematic' && (schAllSelected || schSelectedIds.length > 0)) {
+      const selSet = new Set(schSelectedIds);
+      const selRects = rects.filter((r) => schAllSelected || selSet.has(r.id));
+      const isLightTheme = schemTheme === 'paper' || schemTheme === 'kicad';
+      const selAccent = isLightTheme ? '#2563eb' : '#38bdf8';
+      const selFill = isLightTheme ? 'rgba(37,99,235,0.07)' : 'rgba(56,189,248,0.09)';
+      const shapeSelector = schAllSelected
+        ? '[data-inst] rect, [data-inst] path, [data-inst] line, [data-inst] polyline, [data-inst] polygon, [data-inst] circle, [data-inst] ellipse, [data-net] path'
+        : selRects
+            .map((r) =>
+              `[data-inst="${r.id}"] rect, [data-inst="${r.id}"] path, [data-inst="${r.id}"] line, [data-inst="${r.id}"] polyline, [data-inst="${r.id}"] polygon, [data-inst="${r.id}"] circle, [data-inst="${r.id}"] ellipse`
+            )
+            .join(', ');
+      const textSelector = schAllSelected
+        ? '[data-inst] text'
+        : selRects.map((r) => `[data-inst="${r.id}"] text`).join(', ');
+      const cssRules = `${shapeSelector} { stroke: ${selAccent} !important; } ${textSelector} { stroke: none !important; }`;
+      const selOverlay = selRects
+        .map((r) => `<rect x="${r.x - 4}" y="${r.y - 4}" width="${r.w + 8}" height="${r.h + 8}" rx="4" fill="${selFill}" stroke="${selAccent}" stroke-width="1.25" stroke-dasharray="4 3" pointer-events="none"/>`)
+        .join('');
+      extras.push(`<style>${cssRules}</style><g data-schem-selection="true">${selOverlay}</g>`);
+    }
     if (showMarkers) {
       const overlay = buildMarkerOverlaySvg(findings);
       if (overlay) extras.push(overlay);
     }
-    if (!extras.length) return svgMarkup;
-    return svgMarkup.replace(/<\/svg>\s*$/, extras.join('') + '</svg>');
-  }, [svgMarkup, viewMode, manualTraces, showTop, showBottom, silkLogo, showSilk, showThermal, thermalFalse, electronFlow, rects, instances, findings, showMarkers]);
+    let base = svgMarkup;
+    if (viewMode === 'schematic') {
+      base = base.replace(/<rect width="\d+(?:\.\d+)?" height="\d+(?:\.\d+)?" fill="[^"]+"\/>\s*<rect width="\d+(?:\.\d+)?" height="\d+(?:\.\d+)?" fill="url\(#sch-grid-maj\)"\/>/, '');
+    }
+    if (!extras.length) return base;
+    return base.replace(/<\/svg>\s*$/, extras.join('') + '</svg>');
+  }, [svgMarkup, viewMode, schemTheme, manualTraces, showTop, showBottom, silkLogo, showSilk, showThermal, electronFlow, rects, instances, findings, showMarkers, schAllSelected, schSelectedIds]);
 
   const ercErrs = findings.filter((f) => f.kind === 'error').length;
   const ercWarns = findings.filter((f) => f.kind === 'warn').length;
   const ercInfos = findings.filter((f) => f.kind === 'info').length;
-  const wasmReady = !!getSimCoreWasm();
 
   const clientToSvg = (clientX: number, clientY: number): [number, number] => {
     const svg = svgWrapRef.current ? svgWrapRef.current.querySelector('svg') : null;
@@ -418,6 +599,28 @@ export default function SchemPcbView({
       });
       return;
     }
+    if (viewMode === 'schematic' && typeof e.pointerId === 'number') {
+      schPointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (schPointersRef.current.size >= 2) {
+        if (e.preventDefault) e.preventDefault();
+        if (typeof window !== 'undefined') window.getSelection()?.removeAllRanges();
+        dragRef.current = null;
+        schPanRef.current = null;
+        schSuppressClickRef.current = true;
+        const pts = Array.from(schPointersRef.current.values());
+        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        schPinchRef.current = {
+          startDist: Math.max(10, dist),
+          startZoom: viewZoom,
+          startMidX: (pts[0].x + pts[1].x) / 2,
+          startMidY: (pts[0].y + pts[1].y) / 2,
+          startPanX: schPan.x,
+          startPanY: schPan.y
+        };
+        return;
+      }
+      if (schPinchRef.current || schSuppressClickRef.current) return;
+    }
     const netEl = e.target && e.target.closest ? e.target.closest('[data-net]') : null;
     if (netEl && setActiveNet) {
       const n = parseInt(netEl.getAttribute('data-net'), 10);
@@ -429,11 +632,19 @@ export default function SchemPcbView({
     if (viewMode === 'pcb' && pcb3d) return;
     const target = e.target && e.target.closest ? e.target.closest('[data-inst]') : null;
     if (!target) {
+      if (viewMode === 'schematic') {
+        if (e.preventDefault) e.preventDefault();
+        schPanRef.current = { startX: e.clientX, startY: e.clientY, origX: schPan.x, origY: schPan.y, moved: false };
+      }
       if (setActiveNet) setActiveNet(null);
       return;
     }
     const instId = target.getAttribute('data-inst');
     if (!instId) return;
+    if (viewMode === 'schematic') {
+      setSchAllSelected(false);
+      setSchSelectedIds((prev) => toggleSelectionId(prev, instId, Boolean(e.shiftKey)));
+    }
     const rec = rects.find((r) => r.id === instId);
     if (!rec) return;
     e.preventDefault();
@@ -445,6 +656,31 @@ export default function SchemPcbView({
   };
 
   const onPointerMove = (e: any) => {
+    if (viewMode === 'schematic' && typeof e.pointerId === 'number' && schPointersRef.current.has(e.pointerId)) {
+      schPointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+    if (viewMode === 'schematic' && schPinchRef.current && schPointersRef.current.size >= 2) {
+      if (e.preventDefault) e.preventDefault();
+      const pts = Array.from(schPointersRef.current.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const midX = (pts[0].x + pts[1].x) / 2;
+      const midY = (pts[0].y + pts[1].y) / 2;
+      const nextZoom = computePinchZoom(schPinchRef.current.startZoom, schPinchRef.current.startDist, dist, 0.45, 2.8);
+      setViewZoom(nextZoom);
+      setSchPan({
+        x: schPinchRef.current.startPanX + (midX - schPinchRef.current.startMidX),
+        y: schPinchRef.current.startPanY + (midY - schPinchRef.current.startMidY)
+      });
+      return;
+    }
+    const sp = schPanRef.current;
+    if (sp && viewMode === 'schematic') {
+      const dx = e.clientX - sp.startX;
+      const dy = e.clientY - sp.startY;
+      if (Math.hypot(dx, dy) > 4) sp.moved = true;
+      if (sp.moved) setSchPan({ x: sp.origX + dx, y: sp.origY + dy });
+      return;
+    }
     const d = dragRef.current;
     if (!d) return;
     const svg = svgWrapRef.current ? svgWrapRef.current.querySelector('svg') : null;
@@ -457,9 +693,51 @@ export default function SchemPcbView({
     setPosMap((prev) => ({ ...prev, [d.id]: { x: nx, y: ny } }));
   };
 
-  const endDrag = () => { dragRef.current = null; };
+  const endDrag = (e?: any) => {
+    if (e && typeof e.pointerId === 'number') {
+      schPointersRef.current.delete(e.pointerId);
+    }
+    if (schPinchRef.current) {
+      if (schPointersRef.current.size < 2) schPinchRef.current = null;
+      if (schPointersRef.current.size === 0) {
+        setTimeout(() => { schSuppressClickRef.current = false; }, 60);
+      }
+      schPanRef.current = null;
+      dragRef.current = null;
+      return;
+    }
+    if (schSuppressClickRef.current) {
+      if (schPointersRef.current.size === 0) schSuppressClickRef.current = false;
+      schPanRef.current = null;
+      dragRef.current = null;
+      return;
+    }
+    if (schPanRef.current) {
+      const moved = schPanRef.current.moved;
+      schPanRef.current = null;
+      if (!moved) {
+        setSchAllSelected(false);
+        setSchSelectedIds([]);
+      }
+    }
+    dragRef.current = null;
+  };
+
+  const pushPcbUndo = (snapshot = gpComponents) => {
+    setGpUndoStack((prev) => [...prev.slice(-29), snapshot.map((c) => ({ ...c }))]);
+    setGpRedoStack([]);
+  };
 
   const undoLayout = () => {
+    if (viewMode === 'pcb' && isGamepadStudio) {
+      const last = gpUndoStack[gpUndoStack.length - 1];
+      if (!last) { onToast('Nothing to undo.'); return; }
+      setGpRedoStack((r) => [...r.slice(-29), gpComponents.map((c) => ({ ...c }))]);
+      setGpUndoStack((s) => s.slice(0, -1));
+      setGpComponents(last);
+      onToast('Undid last PCB change.');
+      return;
+    }
     const last = undoStack[undoStack.length - 1];
     if (!last) return;
     setUndoStack((s) => s.slice(0, -1));
@@ -467,73 +745,205 @@ export default function SchemPcbView({
     else setPcbPos(last.pos);
   };
 
-  useEffect(() => { setOpenMenu(null); }, [viewMode]);
+  const redoLayout = () => {
+    if (viewMode === 'pcb' && isGamepadStudio) {
+      const next = gpRedoStack[gpRedoStack.length - 1];
+      if (!next) { onToast('Nothing to redo.'); return; }
+      setGpUndoStack((u) => [...u.slice(-29), gpComponents.map((c) => ({ ...c }))]);
+      setGpRedoStack((r) => r.slice(0, -1));
+      setGpComponents(next);
+      onToast('Redid PCB change.');
+    }
+  };
+
+  const selectAllObjects = () => {
+    if (viewMode === 'pcb') {
+      if (isReadOnlyPcbTab) return;
+      setGpAllSelected(true);
+      setGpSelectedIds(gpComponents.map((c) => c.id));
+      onToast(`Selected all ${gpComponents.length} PCB objects (Esc to clear).`);
+    } else {
+      setSchAllSelected(true);
+      setSchSelectedIds(instances.map((i) => i.id));
+      onToast(`Selected all ${instances.length} schematic symbols (Esc to clear).`);
+    }
+  };
+
+  const copySelectedPcb = () => {
+    const targets = gpComponents.filter((c) => gpAllSelected || gpSelectedSet.has(c.id));
+    if (!targets.length) { onToast('Select at least one component first.'); return; }
+    setGpClipboard(targets.map((c) => ({ ...c })));
+    onToast(`Copied ${targets.length} component${targets.length === 1 ? '' : 's'}.`);
+  };
+
+  const pasteClipboardPcb = () => {
+    const src = gpClipboard.length ? gpClipboard : gpComponents.filter((c) => gpSelectedSet.has(c.id));
+    if (!src.length) { onToast('Clipboard is empty.'); return; }
+    pushPcbUndo();
+    const { next, addedIds } = duplicateComponents(gpComponents, new Set(src.map((c) => c.id)), 4);
+    setGpComponents(next);
+    setGpAllSelected(false);
+    setGpSelectedIds(addedIds);
+    onToast(`Pasted ${addedIds.length} component${addedIds.length === 1 ? '' : 's'}.`);
+  };
+
+  const duplicateSelectedPcb = () => {
+    const ids = gpAllSelected ? new Set(gpComponents.map((c) => c.id)) : gpSelectedSet;
+    if (!ids.size) { onToast('Select a component to duplicate.'); return; }
+    pushPcbUndo();
+    const { next, addedIds } = duplicateComponents(gpComponents, ids, 4);
+    setGpComponents(next);
+    setGpAllSelected(false);
+    setGpSelectedIds(addedIds);
+    onToast(`Duplicated ${addedIds.length} component${addedIds.length === 1 ? '' : 's'}.`);
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const tag = (e.target && (e.target as HTMLElement).tagName) || '';
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+      const ae = document.activeElement as HTMLElement | null;
+      const tag = (ae && ae.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (ae && ae.isContentEditable)) return;
+
+      const hasSel = viewMode === 'pcb'
+        ? (gpAllSelected || gpSelectedIds.length > 0)
+        : (schAllSelected || schSelectedIds.length > 0);
+      const resolved = resolveCanvasShortcut(e, hasSel);
+      if (!resolved) return;
+
+      const { action, fast } = resolved;
+      if (action === 'shortcuts-help') {
         e.preventDefault();
-        undoLayout();
-      } else if (e.key === '+' || e.key === '=') {
-        setViewZoom((z) => Math.min(2.5, Math.round((z + 0.25) * 100) / 100));
-      } else if (e.key === '-') {
-        setViewZoom((z) => Math.max(0.5, Math.round((z - 0.25) * 100) / 100));
-      } else if (e.key === '0') {
-        setViewZoom(1);
-      } else if (e.key.toLowerCase() === 'g') {
-        setSnapGrid((g) => (g === 4 ? 10 : g === 10 ? 20 : 4));
-      } else if (e.key === 'Escape') {
-        if (openMenu) setOpenMenu(null);
-        else if (measuring) { setMeasuring(false); setMeasurePts([]); }
-        else if (setActiveNet) setActiveNet(null);
+        setShortcutsOpen((v) => !v);
+        return;
+      }
+      if (action === 'escape') {
+        setShortcutsOpen(false);
+        setDesignRuleOpen(false);
+        setFindSimilarOpen(false);
+        setCanvasPropsOpen(false);
+        setPcbLibOpen(false);
+        setMeasuring(false);
+        setMeasurePts([]);
+        setTraceTool('none');
+        setPcbCursorTool('crosshair');
+        setGpAllSelected(false);
+        setGpSelectedIds([]);
+        setGpActiveNetName(null);
+        setSchAllSelected(false);
+        setSchSelectedIds([]);
+        if (setActiveNet) setActiveNet(null);
+        return;
+      }
+      if (action === 'zoom-in') {
+        e.preventDefault();
+        if (viewMode === 'pcb') zoomPcbAroundCenter(1.25);
+        else setViewZoom((z) => Math.min(4.0, Math.round((z * 1.2) * 100) / 100));
+        return;
+      }
+      if (action === 'zoom-out') {
+        e.preventDefault();
+        if (viewMode === 'pcb') zoomPcbAroundCenter(1 / 1.25);
+        else setViewZoom((z) => Math.max(0.25, Math.round((z / 1.2) * 100) / 100));
+        return;
+      }
+      if (action === 'fit-view') {
+        e.preventDefault();
+        if (viewMode === 'pcb') {
+          if (docTab === 'view3d') setView3dZoomSig((prev) => ({ seq: prev.seq + 1, factor: 1, reset: true }));
+          else fitPcbCamera();
+        } else {
+          setViewZoom(1);
+          setSchPan({ x: 0, y: 0 });
+        }
+        return;
+      }
+      if (action === 'pan-left' || action === 'pan-right' || action === 'pan-up' || action === 'pan-down') {
+        e.preventDefault();
+        const step = fast ? 24 : 10;
+        const dx = action === 'pan-left' ? -step : action === 'pan-right' ? step : 0;
+        const dy = action === 'pan-up' ? -step : action === 'pan-down' ? step : 0;
+        if (viewMode === 'pcb') {
+          setPcbCam((c) => ({ ...c, x: Number((c.x + dx / Math.max(0.25, c.k)).toFixed(2)), y: Number((c.y + dy / Math.max(0.25, c.k)).toFixed(2)) }));
+        } else {
+          setSchPan((p) => ({ x: p.x - dx * 2, y: p.y - dy * 2 }));
+        }
+        return;
+      }
+
+      if (isReadOnlyPcbTab) return;
+
+      if (action === 'select-all') { e.preventDefault(); selectAllObjects(); return; }
+      if (action === 'undo') { e.preventDefault(); undoLayout(); return; }
+      if (action === 'redo') { e.preventDefault(); redoLayout(); return; }
+      if (action === 'open-library') {
+        e.preventDefault();
+        if (viewMode === 'pcb') { setPcbLibEngine('EasyEDA'); setPcbLibOpen(true); }
+        else setLibOpen(true);
+        return;
+      }
+      if (action === 'find-similar' && viewMode === 'pcb') { e.preventDefault(); setFindSimilarOpen(true); return; }
+      if (action === 'cycle-grid') {
+        e.preventDefault();
+        if (viewMode === 'pcb') {
+          setGpGrid((g) => {
+            const nextSize = g.sizeMm <= 0.5 ? 1 : g.sizeMm <= 1 ? 2 : g.sizeMm <= 2 ? 5 : 0.5;
+            onToast(`Grid size: ${nextSize} mm`);
+            return { ...g, sizeMm: nextSize };
+          });
+        } else {
+          setSnapGrid((g) => (g === 4 ? 10 : g === 10 ? 20 : 4));
+        }
+        return;
+      }
+      if (action === 'tool-select') { setPcbCursorTool('select'); setTraceTool('none'); setMeasuring(false); return; }
+      if (action === 'tool-pan') { setPcbCursorTool('pan'); setTraceTool('none'); setMeasuring(false); return; }
+      if (action === 'tool-track' && viewMode === 'pcb') { setTraceTool((t) => (t === 'top' ? 'none' : 'top')); return; }
+      if (action === 'tool-measure' && viewMode === 'pcb') { setMeasuring((v) => !v); return; }
+
+      if (viewMode === 'pcb' && isGamepadStudio) {
+        if (action === 'copy') { e.preventDefault(); copySelectedPcb(); return; }
+        if (action === 'cut') { e.preventDefault(); copySelectedPcb(); deleteSelectedPcbComp(); return; }
+        if (action === 'paste') { e.preventDefault(); pasteClipboardPcb(); return; }
+        if (action === 'duplicate') { e.preventDefault(); duplicateSelectedPcb(); return; }
+        if (action === 'delete') { e.preventDefault(); deleteSelectedPcbComp(); return; }
+        if (action === 'rotate-cw') { e.preventDefault(); rotateSelectedPcbComp(90); return; }
+        if (action === 'rotate-ccw') { e.preventDefault(); rotateSelectedPcbComp(-90); return; }
+        if (action === 'flip') { e.preventDefault(); flipSelectedPcbComp(); return; }
+        if (action === 'nudge-left' || action === 'nudge-right' || action === 'nudge-up' || action === 'nudge-down') {
+          e.preventDefault();
+          const step = Math.max(0.25, pcbSnapMm) * (fast ? 5 : 1);
+          const dx = action === 'nudge-left' ? -step : action === 'nudge-right' ? step : 0;
+          const dy = action === 'nudge-up' ? -step : action === 'nudge-down' ? step : 0;
+          pushPcbUndo();
+          setGpComponents((prev) => nudgeComponents(prev, gpAllSelected ? new Set(prev.map((c) => c.id)) : gpSelectedSet, dx, dy));
+        }
+      } else if (viewMode === 'schematic' && (action === 'nudge-left' || action === 'nudge-right' || action === 'nudge-up' || action === 'nudge-down')) {
+        e.preventDefault();
+        const step = snapGrid * (fast ? 4 : 1);
+        const dx = action === 'nudge-left' ? -step : action === 'nudge-right' ? step : 0;
+        const dy = action === 'nudge-up' ? -step : action === 'nudge-down' ? step : 0;
+        const ids = schAllSelected ? instances.map((i) => i.id) : schSelectedIds;
+        if (!ids.length) return;
+        setUndoStack((s) => [...s.slice(-24), { mode: 'schematic', pos: schPos }]);
+        setSchPos((prev) => {
+          const next = { ...prev };
+          ids.forEach((id) => {
+            const rec = rects.find((r) => r.id === id);
+            const cur = prev[id] || (rec ? { x: rec.x, y: rec.y } : { x: 80, y: 80 });
+            next[id] = { x: Math.max(20, cur.x + dx), y: Math.max(36, cur.y + dy) };
+          });
+          return next;
+        });
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  const measureText = measurePts.length === 2
-    ? `${(Math.hypot(measurePts[1][0] - measurePts[0][0], measurePts[1][1] - measurePts[0][1]) * MM_PER_PX).toFixed(2)} mm`
-    : measurePts.length === 1 ? 'Pick 2nd point…' : 'Pick 1st point…';
-
-  const powerCol = powerMa > 500 ? '#ff5f56' : powerMa > 350 ? '#ff9f0a' : '#64d2ff';
-  const boardStyle = (viewMode === 'pcb' && pcb3d)
-    ? {
-        transform: `${pcbOrtho ? '' : 'perspective(1200px) '}rotateX(${cam3d ? Math.max(0, 90 - cam3d.elevationDeg) : 44}deg) rotateZ(${cam3d ? -cam3d.azimuthDeg : -12}deg) scale(${viewZoom * 0.9 * (cam3d ? 140 / cam3d.distanceMm : 1)})${pcbFlip ? ' scaleX(-1)' : ''}`,
-        transformOrigin: 'center center',
-        borderRadius: 15,
-        overflow: 'hidden',
-        boxShadow: '0 6px 0 #1e293b, 0 18px 0 #0a2615, 0 42px 68px rgba(0,0,0,.78)',
-        transition: 'transform .35s ease, box-shadow .35s ease'
-      }
-    : {
-        transform: viewMode === 'pcb' && pcbFlip ? 'scaleX(-1)' : 'none',
-        transformOrigin: 'center center',
-        width: `${viewZoom * 100}%`,
-        height: `${viewZoom * 100}%`,
-        transition: 'width .2s ease, height .2s ease'
-      };
-
-  const menuStyle: CSSProperties = {
-    position: 'absolute', top: 'calc(100% + 6px)', right: 0, zIndex: 50,
-    minWidth: 204, padding: 8, borderRadius: 10,
-    background: 'var(--surface-1)', border: '1px solid var(--stroke-strong)',
-    boxShadow: '0 14px 36px rgba(0,0,0,.58)',
-    display: 'flex', flexDirection: 'column', gap: 4
-  };
-  const menuHdrStyle: CSSProperties = {
-    fontSize: 10, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase',
-    color: '#64748b', padding: '4px 6px 2px'
-  };
-  const menuItemStyle: CSSProperties = {
-    display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
-    width: '100%', padding: '5px 8px', borderRadius: 6, border: 'none',
-    background: 'transparent', color: 'var(--text-1)', fontSize: 12, textAlign: 'left', cursor: 'pointer'
-  };
-  const dividerStyle: CSSProperties = {
-    width: 1, height: 18, background: 'rgba(255,255,255,.1)', flexShrink: 0
+  const boardStyle: CSSProperties = {
+    transform: `translate(${schPan.x}px, ${schPan.y}px) scale(${viewZoom})`,
+    transformOrigin: 'center center',
+    transition: 'transform 0.06s linear'
   };
 
   const exportPng = () => {
@@ -589,7 +999,7 @@ export default function SchemPcbView({
       { name: 'etch-bottom-mirrored-1to1.svg', content: exportEtchMaskSvg(instances, wires, bySlug, pcbPos, 'bottom') }
     ]);
     downloadBytes('schemarick-gerber.zip', zipBytes);
-    onToast(`Exported schemarick-gerber.zip (15 files · ${g.drillCount} PTH + ${g.npthCount} NPTH + IPC + Legend + 1:1 Etch).`);
+    onToast(`Exported schemarick-gerber.zip (15 files · ${g.drillCount} PTH + ${g.npthCount} NPTH).`);
   };
 
   const exportFabZip = () => {
@@ -613,427 +1023,85 @@ export default function SchemPcbView({
       { name: 'design-rules.txt', content: formatFabRules(fabPreset, thicknessMm, copperOz) }
     ]);
     downloadBytes(`schemarick-${fabPreset}.zip`, zipBytes);
-    onToast(`Exported schemarick-${fabPreset}.zip (Gerbers + BOM + CPL + ${FAB_PRESETS[fabPreset].label} rules).`);
+    onToast(`Exported schemarick-${fabPreset}.zip (${FAB_PRESETS[fabPreset].label} rules).`);
+  };
+
+  const placeNewPcbComponent = (prefixBase: string, name: string, value: string, footprint: string, manufacturer = 'LCSC') => {
+    const nextIdx = gpComponents.length + 1;
+    const id = `${prefixBase}${nextIdx}`;
+    const newComp: GamepadComponentSpec = {
+      id,
+      prefix: id,
+      name,
+      value,
+      footprint,
+      kind: 'resistor',
+      layer: 'TopLayer',
+      xMm: 75 + ((nextIdx % 5) - 2) * 5,
+      yMm: 42 + ((Math.floor(nextIdx / 5) % 4) - 1.5) * 4,
+      widthMm: 3.2,
+      heightMm: 2.0,
+      rotationDeg: 0,
+      padCount: 2,
+      lcsc: 'C25804',
+      manufacturer,
+      description: `${name} (${footprint}) placed from Library`,
+      prefixVisible: true,
+      nameVisible: false,
+      locked: false,
+      pins: [
+        { pin: '1', name: '1', net: 'VCC', type: 'PWR' },
+        { pin: '2', name: '2', net: 'GND', type: 'GND' }
+      ]
+    };
+    pushPcbUndo();
+    setGpComponents((prev) => [...prev, newComp]);
+    setGpAllSelected(false);
+    setGpSelectedIds([id]);
+    setDocTab('pcb');
+    onToast(`Placed ${name} (${footprint}) as ${id} on PCB.`);
+  };
+
+  const deleteSelectedPcbComp = () => {
+    const ids = gpAllSelected ? new Set(gpComponents.map((c) => c.id)) : gpSelectedSet;
+    if (!ids.size) return;
+    const targets = gpComponents.filter((c) => ids.has(c.id) && !c.locked);
+    if (!targets.length) { onToast('Selected component(s) are locked.'); return; }
+    pushPcbUndo();
+    const delIds = new Set(targets.map((t) => t.id));
+    setGpComponents((prev) => prev.filter((c) => !delIds.has(c.id)));
+    const now = new Date().toLocaleTimeString();
+    setDeletedParts((prev) => [
+      ...targets.map((target) => ({ id: target.id + '_' + Date.now() + Math.random(), prefix: target.prefix, name: target.name, deletedAt: now, spec: target })),
+      ...prev
+    ]);
+    setGpAllSelected(false);
+    setGpSelectedIds([]);
+    onToast(`Moved ${targets.length === 1 ? targets[0].prefix : `${targets.length} components`} to Recycle Bin.`);
+  };
+
+  const rotateSelectedPcbComp = (deltaDeg: number) => {
+    const ids = gpAllSelected ? new Set(gpComponents.map((c) => c.id)) : gpSelectedSet;
+    if (!ids.size) return;
+    pushPcbUndo();
+    setGpComponents((prev) => rotateComponents(prev, ids, deltaDeg));
+  };
+
+  const flipSelectedPcbComp = () => {
+    const ids = gpAllSelected ? new Set(gpComponents.map((c) => c.id)) : gpSelectedSet;
+    if (!ids.size) return;
+    pushPcbUndo();
+    setGpComponents((prev) => flipComponents(prev, ids));
   };
 
   return (
     <div role="region" aria-label={viewMode === 'schematic' ? 'Schematic view' : 'PCB preview'}
       style={{
         position: 'absolute', inset: 0, zIndex: 25,
-        background: viewMode === 'schematic'
-          ? (schemTheme === 'paper' ? '#eef1f5' : schemTheme === 'blueprint' ? '#072a4c' : '#0b0f14')
-          : (appIsLight ? '#e8edf3' : '#0b0f14'),
+        background: '#e6e6e6',
+        colorScheme: 'light',
         display: 'flex', flexDirection: 'column'
       }}>
-      <div ref={barRef} style={{
-        display: 'flex', alignItems: 'center', flexWrap: 'nowrap', gap: 4, padding: '6px 8px', minHeight: 42,
-        borderBottom: '1px solid var(--stroke)', background: 'var(--bg-window)',
-        fontSize: 11.5, position: 'relative', zIndex: 30, overflow: 'visible'
-      }}>
-        <b style={{ whiteSpace: 'nowrap' }}>{viewMode === 'schematic' ? 'Schematic' : 'PCB'}</b>
-        {!(viewMode === 'pcb' && (pcb3d || traceTool !== 'none')) && (
-          <span className="muted mono" style={{ fontSize: 11, whiteSpace: 'nowrap' }}>
-            {instances.length}p · {wires.length}t
-          </span>
-        )}
-        <span className="mono" title={`Estimated active current draw vs 500 mA USB limit · ${wasmReady ? 'Rust/WASM solver' : 'JS solver'}`}
-          style={{ fontSize: 10.5, padding: '2px 6px', borderRadius: 6, background: 'rgba(148,163,184,.1)', color: powerCol, whiteSpace: 'nowrap' }}>
-          ~{powerMa} mA
-        </span>
-        {viewMode === 'pcb' && (
-          <button
-            type="button"
-            className="mono"
-            onClick={() => setOpenMenu((m) => (m === 'board' ? null : 'board'))}
-            title={`IPC-2221 (${copperOz} oz, ΔT ${ipcTempRise}°C): theoretical min ${ipc.minWidthMm.toFixed(3)} mm · rec ${ipc.recommendedWidthMm.toFixed(2)} mm · ${ipc.traceWidthMm.toFixed(2)} mm trace carries ${ipc.traceCapacityA.toFixed(2)} A`}
-            style={{
-              fontSize: 10.5,
-              padding: '2px 6px',
-              borderRadius: 6,
-              border: 'none',
-              cursor: 'pointer',
-              whiteSpace: 'nowrap',
-              flexShrink: 0,
-              background: ipc.status === 'under' ? 'rgba(255,95,86,.18)' : ipc.status === 'tight' ? 'rgba(255,159,10,.16)' : 'rgba(48,209,88,.14)',
-              color: ipc.status === 'under' ? '#ff5f56' : ipc.status === 'tight' ? '#ff9f0a' : '#30d158'
-            }}
-          >
-            ≥{ipc.recommendedWidthMm.toFixed(2)}mm
-          </button>
-        )}
-        {!(viewMode === 'pcb' && (pcb3d || traceTool !== 'none')) && (
-          <span className="mono" title={wasmReady ? 'Rust/WASM sim-core active' : 'Pure-JS fallback solver active'}
-            style={{ fontSize: 10, padding: '1px 5px', borderRadius: 5, background: wasmReady ? 'rgba(48,209,88,.14)' : 'rgba(148,163,184,.12)', color: wasmReady ? '#30d158' : '#9aa3b2', whiteSpace: 'nowrap', flexShrink: 0 }}>
-            {wasmReady ? 'WASM' : 'JS'}
-          </span>
-        )}
-        {viewMode === 'schematic' && (
-          <button type="button" className="mono" onClick={() => setElectronFlow((v) => !v)}
-            title="Toggle conventional current (+→−) vs electron flow (−→+)"
-            style={{ fontSize: 10, padding: '1px 6px', borderRadius: 5, border: 'none', cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0, background: electronFlow ? 'rgba(191,90,242,.2)' : 'rgba(148,163,184,.12)', color: electronFlow ? '#bf5af2' : '#9aa3b2' }}>
-            {electronFlow ? 'e⁻ −→+' : 'I +→−'}
-          </button>
-        )}
-        {viewMode === 'pcb' && traceTool !== 'none' && (
-          <button type="button" className="mono" onClick={() => { setTraceTool('none'); setTraceStart(null); }}
-            title="Click to exit manual trace drawing"
-            style={{ fontSize: 10, padding: '1px 5px', borderRadius: 5, border: 'none', cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0, background: traceTool === 'top' ? 'rgba(249,115,22,.22)' : 'rgba(56,189,248,.22)', color: traceTool === 'top' ? '#fb923c' : '#7dd3fc' }}>
-            {traceTool === 'top' ? 'F.Cu' : 'B.Cu'} {traceStart ? 'end' : 'pt'} ×
-          </button>
-        )}
-        {viewMode === 'pcb' && measuring && (
-          <span className="mono" style={{ fontSize: 11, padding: '2px 7px', borderRadius: 6, background: 'rgba(255,214,10,.16)', color: '#ffd60a', whiteSpace: 'nowrap' }}>
-            {measureText}
-          </span>
-        )}
-        {activeNet != null && (
-          <button type="button" className="btn btn-sm mono" onClick={() => setActiveNet && setActiveNet(null)} title="Clear highlighted net"
-            style={{ background: 'rgba(56,189,248,.16)', color: '#7dd3fc', borderColor: 'rgba(56,189,248,.35)', whiteSpace: 'nowrap' }}>
-            N{activeNet} ×
-          </button>
-        )}
-
-        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
-          <button type="button" className="btn btn-sm" style={{ whiteSpace: 'nowrap', padding: '4px 7px' }} onClick={() => setViewZoom((z) => Math.max(0.5, Math.round((z - 0.25) * 100) / 100))} title="Zoom out (−)">−</button>
-          <button type="button" className="btn btn-sm mono" onClick={() => setViewZoom(1)} title="Reset zoom to 100% (0) · Ctrl+scroll to zoom" style={{ minWidth: 44, whiteSpace: 'nowrap', padding: '4px 6px' }}>{Math.round(viewZoom * 100)}%</button>
-          <button type="button" className="btn btn-sm" style={{ whiteSpace: 'nowrap', padding: '4px 7px' }} onClick={() => setViewZoom((z) => Math.min(2.5, Math.round((z + 0.25) * 100) / 100))} title="Zoom in (+)">+</button>
-          <button type="button" className="btn btn-sm" style={{ whiteSpace: 'nowrap', padding: '4px 6px' }} disabled={!undoStack.length} onClick={undoLayout} title="Undo last layout move (Ctrl+Z)" aria-label="Undo">{viewMode === 'pcb' ? '↺' : 'Undo'}</button>
-          <button type="button" className={'btn btn-sm' + (indOpen ? ' btn-active-soft' : '')} style={{ whiteSpace: 'nowrap', padding: '4px 8px' }} onClick={() => setIndOpen(true)} title="Open Industrial Engineering Console">Eng</button>
-          <button type="button" className={'btn btn-sm' + (libOpen ? ' btn-active-soft' : '')} style={{ whiteSpace: 'nowrap', padding: '4px 8px' }} onClick={() => setLibOpen(true)} title="Open Component Library Browser">Lib</button>
-          <button type="button" className={'btn btn-sm' + (dmOpen ? ' btn-active-soft' : '')} style={{ whiteSpace: 'nowrap', padding: '4px 8px' }} onClick={() => setDmOpen((v) => !v)} title="Toggle Design Manager">DM</button>
-
-          <span style={dividerStyle} />
-
-          {viewMode === 'schematic' && (
-            <div style={{ position: 'relative' }}>
-              <button type="button" className={'btn btn-sm' + (openMenu === 'options' ? ' btn-active-soft' : '')}
-                style={{ whiteSpace: 'nowrap', padding: '4px 8px' }}
-                aria-expanded={openMenu === 'options'} onClick={() => setOpenMenu((m) => (m === 'options' ? null : 'options'))}>
-                View ▾
-              </button>
-              {openMenu === 'options' && (
-                <div style={menuStyle}>
-                  <div style={menuHdrStyle}>Theme</div>
-                  <select aria-label="Schematic theme" className="btn btn-sm" value={schemTheme}
-                    onChange={(e: any) => setSchemTheme(e.target.value as SchematicTheme)}
-                    style={{ width: '100%', padding: '4px 6px', cursor: 'pointer' }}>
-                    <option value="dark">Dark</option>
-                    <option value="paper">Paper</option>
-                    <option value="blueprint">Blueprint</option>
-                  </select>
-                  <button type="button" style={menuItemStyle} onClick={() => setSchemFrame((v) => !v)}>
-                    <span>Border Frame</span><span className="mono muted">{schemFrame ? 'On' : 'Off'}</span>
-                  </button>
-                  <button type="button" style={menuItemStyle} onClick={() => setElectronFlow((v) => !v)}>
-                    <span>Current Flow</span><span className="mono muted">{electronFlow ? 'e⁻ (−→+)' : 'Conv (+→−)'}</span>
-                  </button>
-                  <div style={menuHdrStyle}>Layout</div>
-                  <button type="button" style={menuItemStyle} onClick={() => setSnapGrid((g) => (g === 4 ? 10 : g === 10 ? 20 : 4))}>
-                    <span>Snap Grid</span><span className="mono muted">{snapGrid}px</span>
-                  </button>
-                  <button type="button" style={menuItemStyle} onClick={() => { setUndoStack((s) => [...s.slice(-24), { mode: viewMode, pos: posMap }]); setPosMap({}); setOpenMenu(null); onToast('Auto-layout reset.'); }}>
-                    <span>Reset Auto-Layout</span>
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-
-          {viewMode === 'pcb' && (
-            <>
-              <div style={{ position: 'relative' }}>
-                <button type="button" className={'btn btn-sm' + (openMenu === 'layers' ? ' btn-active-soft' : '')}
-                  style={{ whiteSpace: 'nowrap', padding: '4px 8px' }}
-                  aria-expanded={openMenu === 'layers'} onClick={() => setOpenMenu((m) => (m === 'layers' ? null : 'layers'))}>
-                  Layers ▾
-                </button>
-                {openMenu === 'layers' && (
-                  <div style={menuStyle}>
-                    <div style={menuHdrStyle}>Visibility</div>
-                    <button type="button" style={menuItemStyle} onClick={() => setShowTop((v) => !v)}>
-                      <span>Top Copper</span><span className="mono muted">{showTop ? 'On' : 'Off'}</span>
-                    </button>
-                    <button type="button" style={menuItemStyle} onClick={() => setShowBottom((v) => !v)}>
-                      <span>Bottom Copper</span><span className="mono muted">{showBottom ? 'On' : 'Off'}</span>
-                    </button>
-                    <button type="button" style={menuItemStyle} onClick={() => setShowSilk((v) => !v)}>
-                      <span>Silkscreen</span><span className="mono muted">{showSilk ? 'On' : 'Off'}</span>
-                    </button>
-                    <button type="button" style={menuItemStyle} onClick={() => setShowRatsnest((v) => !v)}>
-                      <span>Ratsnest</span><span className="mono muted">{showRatsnest ? 'On' : 'Off'}</span>
-                    </button>
-                    <button type="button" style={menuItemStyle} onClick={() => setShowThermal((v) => !v)}>
-                      <span>Thermal Map</span><span className="mono muted">{showThermal ? 'On' : 'Off'}</span>
-                    </button>
-                    <button type="button" style={menuItemStyle} onClick={() => setThermalFalse((v) => !v)}>
-                      <span>Thermal False Color</span><span className="mono muted">{thermalFalse ? 'On' : 'Off'}</span>
-                    </button>
-                    <div style={menuHdrStyle}>Manual Traces</div>
-                    <button type="button" style={menuItemStyle} onClick={() => { setTraceTool((t) => (t === 'top' ? 'none' : 'top')); setTraceStart(null); setOpenMenu(null); }}>
-                      <span>Draw F.Cu (Top)</span><span className="mono muted">{traceTool === 'top' ? 'On' : 'Off'}</span>
-                    </button>
-                    <button type="button" style={menuItemStyle} onClick={() => { setTraceTool((t) => (t === 'bottom' ? 'none' : 'bottom')); setTraceStart(null); setOpenMenu(null); }}>
-                      <span>Draw B.Cu (Bot)</span><span className="mono muted">{traceTool === 'bottom' ? 'On' : 'Off'}</span>
-                    </button>
-                    {manualTraces.length > 0 && (
-                      <button type="button" style={menuItemStyle} onClick={() => { setManualTraces([]); setTraceStart(null); onToast('Manual traces cleared.'); }}>
-                        <span>Clear Traces ({manualTraces.length})</span><span className="mono muted">×</span>
-                      </button>
-                    )}
-                    <div style={menuHdrStyle}>Tools</div>
-                    <button type="button" style={menuItemStyle} onClick={() => { setMeasuring((v) => !v); setMeasurePts([]); setOpenMenu(null); }}>
-                      <span>Measure (mm)</span><span className="mono muted">{measuring ? 'On' : 'Off'}</span>
-                    </button>
-                    <button type="button" style={menuItemStyle} onClick={() => setPcbFlip((v) => !v)}>
-                      <span>Flip Bottom</span><span className="mono muted">{pcbFlip ? 'On' : 'Off'}</span>
-                    </button>
-                    <button type="button" style={menuItemStyle} onClick={() => setPcb3d((v) => !v)}>
-                      <span>3D Preview</span><span className="mono muted">{pcb3d ? 'On' : 'Off'}</span>
-                    </button>
-                    <button type="button" style={menuItemStyle} onClick={() => setPcbOrtho((v) => !v)}>
-                      <span>3D Projection</span><span className="mono muted">{pcbOrtho ? 'Ortho' : 'Persp'}</span>
-                    </button>
-                    <button type="button" style={menuItemStyle} onClick={() => setSnapGrid((g) => (g === 4 ? 10 : g === 10 ? 20 : 4))}>
-                      <span>Snap Grid</span><span className="mono muted">{snapGrid}px</span>
-                    </button>
-                    <button type="button" style={menuItemStyle} onClick={() => { setUndoStack((s) => [...s.slice(-24), { mode: viewMode, pos: posMap }]); setPosMap({}); setOpenMenu(null); onToast('Auto-layout reset.'); }}>
-                      <span>Reset Auto-Layout</span>
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              <div style={{ position: 'relative' }}>
-                <button type="button" className={'btn btn-sm' + (openMenu === 'board' ? ' btn-active-soft' : '')}
-                  style={{ whiteSpace: 'nowrap', padding: '4px 8px' }}
-                  aria-expanded={openMenu === 'board'} onClick={() => setOpenMenu((m) => (m === 'board' ? null : 'board'))}>
-                  Board ▾
-                </button>
-                {openMenu === 'board' && (
-                  <div style={{ ...menuStyle, minWidth: 216, gap: 6 }}>
-                    <div style={menuHdrStyle}>Fabrication Spec</div>
-                    <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: '#cbd5e1', padding: '0 4px' }}>
-                      <span>Mask</span>
-                      <select aria-label="Solder mask color" className="btn btn-sm" value={maskColor} onChange={(e: any) => setMaskColor(e.target.value as PcbMaskColor)} style={{ width: 108, padding: '2px 4px' }}>
-                        <option value="green">Green</option>
-                        <option value="black">Black</option>
-                        <option value="matte">Matte Blk</option>
-                        <option value="white">White</option>
-                        <option value="red">Red</option>
-                        <option value="blue">Blue</option>
-                        <option value="purple">Purple</option>
-                      </select>
-                    </label>
-                    <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: '#cbd5e1', padding: '0 4px' }}>
-                      <span>Finish</span>
-                      <select aria-label="Surface finish" className="btn btn-sm" value={finish} onChange={(e: any) => setFinish(e.target.value as PcbSurfaceFinish)} style={{ width: 108, padding: '2px 4px' }}>
-                        <option value="enig">ENIG</option>
-                        <option value="hasl">HASL</option>
-                        <option value="osp">OSP</option>
-                      </select>
-                    </label>
-                    <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: '#cbd5e1', padding: '0 4px' }}>
-                      <span>Thickness</span>
-                      <select aria-label="Board thickness" className="btn btn-sm" value={thicknessMm} onChange={(e: any) => setThicknessMm(parseFloat(e.target.value))} style={{ width: 108, padding: '2px 4px' }}>
-                        <option value="0.8">0.8 mm</option>
-                        <option value="1.0">1.0 mm</option>
-                        <option value="1.2">1.2 mm</option>
-                        <option value="1.6">1.6 mm</option>
-                        <option value="2.0">2.0 mm</option>
-                      </select>
-                    </label>
-                    <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: '#cbd5e1', padding: '0 4px' }}>
-                      <span>Copper</span>
-                      <select aria-label="Copper weight" className="btn btn-sm" value={copperOz} onChange={(e: any) => setCopperOz(parseFloat(e.target.value))} style={{ width: 108, padding: '2px 4px' }}>
-                        <option value="0.5">0.5 oz</option>
-                        <option value="1">1 oz</option>
-                        <option value="2">2 oz</option>
-                      </select>
-                    </label>
-                    <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: '#cbd5e1', padding: '0 4px' }}>
-                      <span>Fab Preset</span>
-                      <select aria-label="Fab house preset" className="btn btn-sm" value={fabPreset} onChange={(e: any) => {
-                        const id = e.target.value as FabPresetId;
-                        setFabPreset(id);
-                        const fp = FAB_PRESETS[id];
-                        setMaskColor(fp.mask);
-                        setFinish(fp.finish);
-                        onToast(`${fp.label} rules applied: trace ≥ ${fp.minTraceMm}mm, drill ≥ ${fp.minDrillMm}mm.`);
-                      }} style={{ width: 108, padding: '2px 4px' }}>
-                        <option value="jlcpcb">JLCPCB</option>
-                        <option value="oshpark">OSH Park</option>
-                        <option value="pcbway">PCBWay</option>
-                        <option value="aisler">AISLER</option>
-                      </select>
-                    </label>
-                    <div style={{ height: 1, background: 'rgba(255,255,255,.08)', margin: '2px 0' }} />
-                    <div style={menuHdrStyle}>IPC-2221 Trace Width</div>
-                    <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: '#cbd5e1', padding: '0 4px' }}>
-                      <span>Temp Rise</span>
-                      <select aria-label="IPC-2221 temperature rise" className="btn btn-sm" value={ipcTempRise} onChange={(e: any) => setIpcTempRise(parseFloat(e.target.value))} style={{ width: 108, padding: '2px 4px' }}>
-                        <option value="10">10 °C</option>
-                        <option value="20">20 °C</option>
-                        <option value="30">30 °C</option>
-                      </select>
-                    </label>
-                    <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: '#cbd5e1', padding: '0 4px' }}>
-                      <span>Trace (mm)</span>
-                      <input aria-label="Trace width in millimeters" className="btn btn-sm mono" type="number" min="0.1" max="5" step="0.05" value={ipcTraceWidth}
-                        onChange={(e: any) => { const v = parseFloat(e.target.value); if (Number.isFinite(v) && v >= 0.1) setIpcTraceWidth(v); }}
-                        style={{ width: 108, padding: '2px 6px', textAlign: 'right' }} />
-                    </label>
-                    <div className="mono" style={{ fontSize: 10.5, lineHeight: 1.45, padding: '6px 8px', borderRadius: 6, background: 'var(--surface-2)', color: 'var(--text-1)' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Load</span><span>{ipc.currentA.toFixed(2)} A</span></div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>IPC min</span><span>{ipc.minWidthMm.toFixed(3)} mm</span></div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Rec. (+20%)</span><span>{ipc.recommendedWidthMm.toFixed(2)} mm</span></div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', color: ipc.status === 'under' ? '#ff5f56' : ipc.status === 'tight' ? '#ff9f0a' : '#30d158' }}>
-                        <span>Capacity</span><span>{ipc.traceCapacityA.toFixed(2)} A</span>
-                      </div>
-                    </div>
-                    <div style={{ height: 1, background: 'rgba(255,255,255,.08)', margin: '2px 0' }} />
-                    <div style={menuHdrStyle}>Silkscreen Logo</div>
-                    <button type="button" style={menuItemStyle} onClick={() => logoInputRef.current && logoInputRef.current.click()}>
-                      <span>Import PNG/SVG Logo</span><span className="mono muted">{silkLogo ? 'Replace' : 'Add'}</span>
-                    </button>
-                    {silkLogo && (
-                      <button type="button" style={menuItemStyle} onClick={() => { setSilkLogo(null); onToast('Silkscreen logo removed.'); }}>
-                        <span>Remove Logo</span><span className="mono muted">×</span>
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              <button type="button" className={'btn btn-sm' + (pcb3d ? ' btn-active-soft' : '')} style={{ whiteSpace: 'nowrap', padding: '4px 8px' }} aria-pressed={pcb3d} onClick={() => setPcb3d((v) => !v)} title="Toggle isometric 3D board preview">3D</button>
-              {pcb3d && (
-                <button type="button" className="btn btn-sm mono" style={{ whiteSpace: 'nowrap', padding: '4px 6px', fontSize: 10.5 }} onClick={() => setPcbOrtho((v) => !v)} title="Toggle perspective vs orthographic 3D projection">
-                  {pcbOrtho ? 'Ortho' : 'Persp'}
-                </button>
-              )}
-              {pcb3d && (['top', 'iso', 'front', 'bottom'] as const).map((k) => (
-                <button key={k} type="button" className={'btn btn-sm mono' + (cam3d === CAMERA_PRESETS[k] ? ' btn-active-soft' : '')} style={{ whiteSpace: 'nowrap', padding: '4px 6px', fontSize: 10.5 }}
-                  title={'Camera: ' + CAMERA_PRESETS[k].name}
-                  onClick={() => setCam3d(cam3d === CAMERA_PRESETS[k] ? null : CAMERA_PRESETS[k])}>
-                  {CAMERA_PRESETS[k].name.slice(0, 3)}
-                </button>
-              ))}
-            </>
-          )}
-
-          <span style={dividerStyle} />
-
-          <div style={{ position: 'relative' }}>
-            <button type="button" className={'btn btn-sm' + (ercErrs ? ' btn-danger' : (openMenu === 'erc' ? ' btn-active-soft' : ''))}
-              style={{ whiteSpace: 'nowrap', padding: '4px 8px' }}
-              aria-expanded={openMenu === 'erc'}
-              title="Open ERC/DRC findings and marker controls"
-              onClick={() => setOpenMenu((m) => (m === 'erc' ? null : 'erc'))}>
-              {viewMode === 'pcb' ? 'DRC' : 'ERC'}: {findings.length ? findings.length : 'OK'} ▾
-            </button>
-            {openMenu === 'erc' && (
-              <div role="dialog" aria-label="ERC and DRC findings" style={{ ...menuStyle, minWidth: 288, maxWidth: 340, maxHeight: 320, overflowY: 'auto' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '2px 4px 4px' }}>
-                  <span style={{ ...menuHdrStyle, padding: 0 }}>
-                    {ercErrs} err · {ercWarns} warn · {ercInfos} info
-                  </span>
-                  <button type="button" className="btn btn-sm" onClick={() => setShowMarkers((v) => !v)} style={{ padding: '2px 7px', fontSize: 10.5 }}>
-                    Markers: {showMarkers ? 'On' : 'Off'}
-                  </button>
-                </div>
-                {!findings.length ? (
-                  <div style={{ fontSize: 12, color: '#30d158', padding: '10px 8px', background: 'rgba(48,209,88,.08)', borderRadius: 6 }}>
-                    All ERC/DRC checks passed — 0 issues found.
-                  </div>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                    {findings.map((f, i) => {
-                      const col = f.kind === 'error' ? 'var(--red)' : f.kind === 'warn' ? 'var(--orange)' : 'var(--accent-bright)';
-                      return (
-                        <div key={i} style={{ display: 'flex', gap: 7, alignItems: 'flex-start', padding: '6px 8px', borderRadius: 6, background: 'var(--surface-2)', fontSize: 11.5, lineHeight: 1.35 }}>
-                          <span style={{ width: 7, height: 7, borderRadius: '50%', background: col, marginTop: 4, flexShrink: 0 }} />
-                          <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 2 }}>
-                              <span className="mono" style={{ fontSize: 9.5, textTransform: 'uppercase', color: col, fontWeight: 700 }}>{f.source}</span>
-                              {f.rule && <span className="muted mono" style={{ fontSize: 9.5 }}>{f.rule}</span>}
-                            </div>
-                            <div style={{ color: 'var(--text-1)' }}>{f.message}</div>
-                          </div>
-                          {f.net != null && setActiveNet && (
-                            <button type="button" className="btn btn-sm mono" onClick={() => { setActiveNet(f.net as number); setOpenMenu(null); }}
-                              style={{ padding: '1px 5px', fontSize: 10, flexShrink: 0 }}>
-                              N{f.net}
-                            </button>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div style={{ position: 'relative' }}>
-            <button type="button" className={'btn btn-sm btn-primary'}
-              style={{ whiteSpace: 'nowrap', padding: '4px 9px' }}
-              aria-expanded={openMenu === 'export'} onClick={() => setOpenMenu((m) => (m === 'export' ? null : 'export'))}>
-              Export ▾
-            </button>
-            {openMenu === 'export' && (
-              <div style={{ ...menuStyle, minWidth: 210 }}>
-                <div style={menuHdrStyle}>Image</div>
-                <button type="button" style={menuItemStyle} onClick={() => { setOpenMenu(null); download(`schemarick-${viewMode}.svg`, svgMarkup, 'image/svg+xml'); onToast(`Exported ${viewMode} SVG.`); }}>
-                  <span>Vector SVG</span><span className="mono muted">.svg</span>
-                </button>
-                <button type="button" style={menuItemStyle} onClick={() => { setOpenMenu(null); exportPng(); }}>
-                  <span>High-DPI PNG (3×)</span><span className="mono muted">.png</span>
-                </button>
-
-                {viewMode === 'pcb' && (
-                  <>
-                    <div style={menuHdrStyle}>Fabrication</div>
-                    <button type="button" style={menuItemStyle} onClick={() => { setOpenMenu(null); exportGerberZip(); }}>
-                      <span>Gerber + Drills (15)</span><span className="mono muted">.zip</span>
-                    </button>
-                    <button type="button" style={menuItemStyle} onClick={() => { setOpenMenu(null); exportFabZip(); }}>
-                      <span>Fab Pack ({FAB_PRESETS[fabPreset].label})</span><span className="mono muted">.zip</span>
-                    </button>
-                    <button type="button" style={menuItemStyle} onClick={() => { setOpenMenu(null); download('schemarick-cpl.csv', exportCplCsv(instances, bySlug, L, pcbPos), 'text/csv'); onToast('Exported Pick-and-Place CPL (.csv).'); }}>
-                      <span>Pick-and-Place CPL</span><span className="mono muted">.csv</span>
-                    </button>
-                    <button type="button" style={menuItemStyle} onClick={() => { setOpenMenu(null); download('schemarick-outline.dxf', exportDxfOutline(instances, bySlug, pcbPos), 'application/dxf'); onToast('Exported mechanical outline (.dxf).'); }}>
-                      <span>Outline DXF</span><span className="mono muted">.dxf</span>
-                    </button>
-                    <button type="button" style={menuItemStyle} onClick={() => { setOpenMenu(null); download('schemarick-board.stl', exportBoardStl(instances, bySlug, pcbPos, thicknessMm), 'model/stl'); onToast(`Exported 3D PCB slab (.stl, ${thicknessMm.toFixed(1)}mm thick).`); }}>
-                      <span>3D Board Slab</span><span className="mono muted">.stl</span>
-                    </button>
-                    <button type="button" style={menuItemStyle} onClick={() => { setOpenMenu(null); download('schemarick-ibom.html', exportInteractiveHtmlBom(instances, bySlug, L), 'text/html'); onToast('Exported interactive HTML BOM checklist.'); }}>
-                      <span>Interactive BOM</span><span className="mono muted">.html</span>
-                    </button>
-                  </>
-                )}
-
-                <div style={menuHdrStyle}>Netlists & Lists</div>
-                <button type="button" style={menuItemStyle} onClick={() => { setOpenMenu(null); download('schemarick-bom.csv', exportBomCsv(instances, bySlug, L), 'text/csv'); onToast('Exported Bill of Materials (.csv).'); }}>
-                  <span>Bill of Materials</span><span className="mono muted">.csv</span>
-                </button>
-                <button type="button" style={menuItemStyle} onClick={() => { setOpenMenu(null); download('schemarick-wire-cutlist.csv', exportWireCutListCsv(instances, wires), 'text/csv'); onToast('Exported jumper-wire cut list (.csv).'); }}>
-                  <span>Wire Cut List</span><span className="mono muted">.csv</span>
-                </button>
-                <button type="button" style={menuItemStyle} onClick={() => { setOpenMenu(null); download('schemarick-circuit.net', exportKicadNetlist(instances, nets, bySlug, L), 'text/plain'); onToast('Exported KiCad netlist (.net).'); }}>
-                  <span>KiCad Netlist</span><span className="mono muted">.net</span>
-                </button>
-                <button type="button" style={menuItemStyle} onClick={() => { setOpenMenu(null); download('schemarick-circuit.cir', exportSpiceNetlist(instances, nets, bySlug), 'text/plain'); onToast('Exported SPICE netlist (.cir).'); }}>
-                  <span>SPICE Netlist</span><span className="mono muted">.cir</span>
-                </button>
-                <button type="button" style={menuItemStyle} onClick={() => { setOpenMenu(null); download('schemarick-circuit.asc', exportLtspiceAsc(instances, bySlug, L, schPos), 'text/plain'); onToast('Exported LTspice schematic (.asc).'); }}>
-                  <span>LTspice Schematic</span><span className="mono muted">.asc</span>
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
       <input
         ref={logoInputRef}
         type="file"
@@ -1054,68 +1122,403 @@ export default function SchemPcbView({
           e.target.value = '';
         }}
       />
+
+      {/* Unified 2-Row EasyEDA Top Navbar (Mode-Matched for Schematic & PCB with [Board | Schematic | PCB] Switcher) */}
       <PcbTopMenuBar
         viewMode={viewMode}
+        setViewMode={setViewMode}
+        hasSelection={viewMode === 'pcb' ? (gpAllSelected || gpSelectedIds.length > 0) : (schAllSelected || schSelectedIds.length > 0)}
+        photoView={viewMode === 'pcb' && docTab === 'photo'}
+        pcb3d={viewMode === 'pcb' && docTab === 'view3d'}
+        readOnlyView={isReadOnlyPcbTab}
+        measuring={measuring}
+        traceTool={traceTool}
+        schemTheme={schemTheme}
+        schemFrame={schemFrame}
+        electronFlow={electronFlow}
+        ercLabel={`ERC: ${findings.length ? findings.length : 'OK'}`}
+        ercHasErrors={ercErrs > 0}
+        leftSidebarOpen={viewMode === 'pcb' ? pcbLeftOpen : schemProjectOpen}
+        onToggleLeftSidebar={() => {
+          if (viewMode === 'pcb') setPcbLeftOpen((v) => !v);
+          else setSchemProjectOpen((v) => !v);
+        }}
+        rightSidebarOpen={viewMode === 'pcb' ? pcbRightOpen : schemRightOpen}
+        onToggleRightSidebar={() => {
+          if (viewMode === 'pcb') setPcbRightOpen((v) => !v);
+          else setSchemRightOpen((v) => !v);
+        }}
+        gitBranch={gitBranch}
+        gitDirtyCount={gitDirtyCount}
+        onOpenGit={onOpenGit}
+        cursorTool={pcbCursorTool}
+        onChangeCursorTool={(t) => {
+          setPcbCursorTool(t);
+          setTraceTool('none');
+          setMeasuring(false);
+        }}
+        canUndo={viewMode === 'pcb' ? gpUndoStack.length > 0 : undoStack.length > 0}
+        canRedo={viewMode === 'pcb' ? gpRedoStack.length > 0 : false}
         onUndo={undoLayout}
-        onZoomIn={() => setViewZoom((z) => Math.min(2.5, Math.round((z + 0.25) * 100) / 100))}
-        onZoomOut={() => setViewZoom((z) => Math.max(0.5, Math.round((z - 0.25) * 100) / 100))}
-        onZoomReset={() => setViewZoom(1)}
-        onToggle3d={() => { if (viewMode === 'pcb') setPcb3d((v) => !v); }}
+        onRedo={redoLayout}
+        onSelectAll={selectAllObjects}
+        onZoomIn={() => {
+          if (viewMode === 'pcb') zoomPcbAroundCenter(1.3);
+          else setViewZoom((z) => Math.min(4.0, Math.round((z * 1.2) * 100) / 100));
+        }}
+        onZoomOut={() => {
+          if (viewMode === 'pcb') zoomPcbAroundCenter(1 / 1.3);
+          else setViewZoom((z) => Math.max(0.25, Math.round((z / 1.2) * 100) / 100));
+        }}
+        onZoomReset={() => {
+          if (viewMode === 'pcb') {
+            if (docTab === 'view3d') setView3dZoomSig((prev) => ({ seq: prev.seq + 1, factor: 1, reset: true }));
+            else fitPcbCamera();
+          } else {
+            setViewZoom(1);
+            setSchPan({ x: 0, y: 0 });
+          }
+        }}
+        onToggle2d={() => {
+          if (viewMode === 'pcb') openPhotoViewTab();
+        }}
+        onToggle3d={() => {
+          if (viewMode === 'pcb') open3dViewTab();
+        }}
         onToggleMeasure={() => setMeasuring((v) => !v)}
         onToggleTopTrace={() => setTraceTool((t) => (t === 'top' ? 'none' : 'top'))}
         onToggleBottomTrace={() => setTraceTool((t) => (t === 'bottom' ? 'none' : 'bottom'))}
-        onToggleDesignManager={() => setDmOpen((v) => !v)}
-        onOpenLibrary={() => setLibOpen(true)}
+        onToggleDesignManager={() => {
+          if (viewMode === 'pcb') setLeftExtTab('design-manager');
+          else setDmOpen(true);
+        }}
+        onOpenLibrary={() => {
+          if (viewMode === 'pcb') { setPcbLibEngine('EasyEDA'); setPcbLibOpen(true); }
+          else setLibOpen(true);
+        }}
         onOpenIndustrial={() => setIndOpen(true)}
+        onOpenLayerManager={() => setLayerMgrSignal((s) => s + 1)}
+        onOpenDesignRule={() => setDesignRuleOpen(true)}
+        onOpenFindSimilar={() => setFindSimilarOpen(true)}
+        onOpenCanvasProps={() => setCanvasPropsOpen(true)}
+        onOpenShortcuts={() => setShortcutsOpen(true)}
+        onRotateSelected={rotateSelectedPcbComp}
+        onFlipSelected={flipSelectedPcbComp}
+        onDeleteSelected={deleteSelectedPcbComp}
+        onDuplicateSelected={duplicateSelectedPcb}
+        onCycleSchemTheme={() => setSchemTheme((t) => (t === 'dark' ? 'kicad' : t === 'kicad' ? 'paper' : t === 'paper' ? 'blueprint' : 'dark'))}
+        onToggleSchemFrame={() => setSchemFrame((v) => !v)}
+        onToggleElectronFlow={() => setElectronFlow((v) => !v)}
+        onExportSvg={() => { download(`schemarick-${viewMode}.svg`, svgMarkup, 'image/svg+xml'); onToast(`Exported ${viewMode} SVG.`); }}
+        onExportPng={exportPng}
+        onExportSpice={() => { download('schemarick-circuit.cir', exportSpiceNetlist(instances, nets, bySlug), 'text/plain'); onToast('Exported SPICE netlist (.cir).'); }}
+        onExportKicad={() => { download('schemarick-circuit.net', exportKicadNetlist(instances, nets, bySlug, L), 'text/plain'); onToast('Exported KiCad netlist (.net).'); }}
+        onExportLtspice={() => { download('schemarick-circuit.asc', exportLtspiceAsc(instances, bySlug, L, schPos), 'text/plain'); onToast('Exported LTspice schematic (.asc).'); }}
+        onExportWireCutList={() => { download('schemarick-wire-cutlist.csv', exportWireCutListCsv(instances, wires), 'text/csv'); onToast('Exported wire cut list (.csv).'); }}
         onExportGerberZip={exportGerberZip}
-        onExportBom={() => download('schemarick-bom.csv', exportBomCsv(instances, bySlug, L), 'text/csv')}
-        onExportCpl={() => download('schemarick-cpl.csv', exportCplCsv(instances, bySlug, L, pcbPos), 'text/csv')}
+        onExportBom={() => { download('schemarick-bom.csv', exportBomCsv(instances, bySlug, L), 'text/csv'); onToast('Exported BOM (.csv).'); }}
+        onExportCpl={() => { download('schemarick-cpl.csv', exportCplCsv(instances, bySlug, L, pcbPos), 'text/csv'); onToast('Exported Pick & Place CPL (.csv).'); }}
         onImportLogo={() => logoInputRef.current?.click()}
-        onResetLayout={() => { setUndoStack((s) => [...s.slice(-24), { mode: viewMode, pos: posMap }]); setPosMap({}); onToast('Auto-layout reset.'); }}
+        onResetLayout={() => {
+          if (viewMode === 'pcb') {
+            pushPcbUndo();
+            setGpComponents(GAMEPAD_COMPONENTS.map((c) => ({ ...c })));
+            fitPcbCamera();
+            onToast('Reset PCB layout & view.');
+          } else {
+            setUndoStack((s) => [...s.slice(-24), { mode: viewMode, pos: posMap }]);
+            setPosMap({});
+            setViewZoom(1);
+            setSchPan({ x: 0, y: 0 });
+            onToast('Schematic auto-layout reset.');
+          }
+        }}
+        onToast={onToast}
       />
+
+      {/* Main Workspace Row */}
       <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
-        {viewMode === 'pcb' && !pcb3d && (
-          <PcbStudioDock
-            traceTool={traceTool}
-            setTraceTool={setTraceTool}
-            measuring={measuring}
-            setMeasuring={setMeasuring}
-            showTop={showTop}
-            setShowTop={setShowTop}
-            showBottom={showBottom}
-            setShowBottom={setShowBottom}
-            showSilk={showSilk}
-            setShowSilk={setShowSilk}
-            showRatsnest={showRatsnest}
-            setShowRatsnest={setShowRatsnest}
-            outlinePreset={outlinePreset}
-            setOutlinePreset={setOutlinePreset}
-            onImportLogo={() => logoInputRef.current?.click()}
-            darkStudio={isGamepadStudio}
-            onLayerExtraChange={(extra) => setGpLayerFlags((prev) => ({
-              ...prev,
-              bottomSilk: extra.bottomSilk ?? prev.bottomSilk,
-              outline: extra.outline ?? prev.outline,
-              multiLayer: extra.multi ?? prev.multiLayer,
-              doc: extra.doc ?? prev.doc,
-              topAsm: extra.topAsm ?? prev.topAsm
-            }))}
-            onObjectVisChange={(obj) => setGpLayerFlags((prev) => ({
-              ...prev,
-              prefixes: obj.prefix?.visible ?? prev.prefixes,
-              names: obj.name?.visible ?? prev.names,
-              tracks: obj.track?.visible ?? prev.tracks,
-              pads: obj.pad?.visible ?? prev.pads,
-              vias: obj.via?.visible ?? prev.vias,
-              copperPour: obj.copperArea?.visible ?? prev.copperPour
-            }))}
+        {/* EasyEDA Left Icon Rail + Collapsible Drawer (PCB — toggled by top-left Parts button) */}
+        {viewMode === 'pcb' && pcbLeftOpen && (
+          <PcbLeftSidebar
+            components={gpComponents}
+            selectedId={gpSelectedId}
+            onSelectComponent={(id) => setGpSelectedId(id)}
+            activeNetName={gpActiveNetName}
+            onSelectNet={setGpActiveNetName}
+            deletedItems={deletedParts}
+            onRestoreItem={(delId) => {
+              const found = deletedParts.find((d) => d.id === delId);
+              if (!found) return;
+              pushPcbUndo();
+              setGpComponents((prev) => [...prev, found.spec]);
+              setDeletedParts((prev) => prev.filter((d) => d.id !== delId));
+              onToast(`Restored ${found.prefix} to PCB.`);
+            }}
+            onOpenLibraryModal={(eng) => {
+              setPcbLibEngine(eng ?? 'EasyEDA');
+              setPcbLibOpen(true);
+            }}
+            onPlaceCommonPart={(label, variant, footprint) => {
+              placeNewPcbComponent(label.slice(0, 1).toUpperCase(), variant, variant, footprint);
+            }}
+            onToast={onToast}
+            externalOpenTab={leftExtTab}
+            onClearExternalTab={() => setLeftExtTab(null)}
+            drawerWidth={leftSidebarW}
+            onChangeDrawerWidth={updateLeftSidebarW}
+            projectPanel={(
+              <WorkspaceProjectPanel
+                activeFile="pcb"
+                boardFileName={boardFileName}
+                codeTitle={codeTitle}
+                savedProjects={savedProjects}
+                lightSurface={true}
+                testId="pcb-project-sidebar"
+                onOpenBoard={() => setViewMode && setViewMode('breadboard')}
+                onOpenSchematic={() => setViewMode && setViewMode('schematic')}
+                onOpenPcb={() => setDocTab('pcb')}
+                onOpenCode={onOpenCode}
+                onOpenSavedProject={onOpenSavedProject}
+                onNewBlank={onNewBlank}
+                onManageProjects={onManageProjects}
+                gitBranch={gitBranch}
+                gitDirtyCount={gitDirtyCount}
+                onOpenGit={onOpenGit}
+              />
+            )}
           />
         )}
-        <div style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-          <PcbTopRuler widthPx={1400} mmPerPx={MM_PER_PX} zoom={viewZoom} cursorX={rulerCursor.x} />
-          <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
-            <PcbLeftRuler heightPx={900} mmPerPx={MM_PER_PX} zoom={viewZoom} cursorY={rulerCursor.y} />
-            {isGamepadStudio ? (
+
+        {/* Schematic Project Sidebar (identical Workspace Files & Saved Projects panel as Board & PCB, resizable + toggled by top-left Parts button) */}
+        {viewMode === 'schematic' && schemProjectOpen && (
+          <>
+            <aside
+              aria-label="Schematic Project Sidebar"
+              data-testid="schematic-project-sidebar"
+              style={{
+                width: leftSidebarW,
+                flexShrink: 0,
+                background: '#ffffff',
+                color: '#1f2329',
+                borderRight: '1px solid #d4d4d4',
+                display: 'flex',
+                flexDirection: 'column',
+                minHeight: 0,
+                userSelect: 'none',
+                colorScheme: 'light'
+              }}
+            >
+              <div style={{
+                height: 29,
+                padding: '0 10px',
+                background: '#f5f6f8',
+                borderBottom: '1px solid #e0e0e0',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                fontSize: 12,
+                fontWeight: 600
+              }}>
+                <span>Project</span>
+                <button
+                  type="button"
+                  aria-label="Hide Project Sidebar"
+                  onClick={() => setSchemProjectOpen(false)}
+                  style={{ border: 'none', background: 'transparent', color: '#64748b', cursor: 'pointer', fontSize: 14, lineHeight: 1 }}
+                >
+                  ×
+                </button>
+              </div>
+              <WorkspaceProjectPanel
+                activeFile="schematic"
+                boardFileName={boardFileName}
+                codeTitle={codeTitle}
+                savedProjects={savedProjects}
+                lightSurface={true}
+                testId="schematic-project-panel"
+                onOpenBoard={() => setViewMode && setViewMode('breadboard')}
+                onOpenSchematic={() => setDocTab('pcb')}
+                onOpenPcb={() => setViewMode && setViewMode('pcb')}
+                onOpenCode={onOpenCode}
+                onOpenSavedProject={onOpenSavedProject}
+                onNewBlank={onNewBlank}
+                onManageProjects={onManageProjects}
+                gitBranch={gitBranch}
+                gitDirtyCount={gitDirtyCount}
+                onOpenGit={onOpenGit}
+              />
+            </aside>
+            <SidebarResizer
+              side="left"
+              width={leftSidebarW}
+              minWidth={180}
+              maxWidth={460}
+              defaultWidth={246}
+              onChangeWidth={updateLeftSidebarW}
+              ariaLabel="Resize schematic project sidebar"
+              testId="schematic-left-resizer"
+            />
+          </>
+        )}
+
+        {/* Center Canvas Column */}
+        <div style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', position: 'relative' }}>
+          {/* EasyEDA Document Tab Strip (Start + Current File across both Schematic & PCB) */}
+          <div style={{
+            height: 28, background: '#e5e5e5', borderBottom: '1px solid #c8c8c8',
+            display: 'flex', alignItems: 'flex-end', paddingLeft: 2, gap: 1, flexShrink: 0, userSelect: 'none'
+          }}>
+            <button
+              type="button"
+              data-testid={viewMode === 'pcb' ? 'pcb-tab-start' : 'schematic-tab-start'}
+              onClick={() => { setDocTab('start'); setPcb3d(false); }}
+              style={{
+                height: 25, padding: '0 14px', border: 'none',
+                borderRight: '1px solid #cccccc',
+                background: docTab === 'start' ? '#ffffff' : '#e5e5e5',
+                color: '#333333', fontSize: 12, cursor: 'pointer'
+              }}
+            >
+              Start
+            </button>
+            <button
+              type="button"
+              data-testid={viewMode === 'pcb' ? 'pcb-tab-current' : 'schematic-tab-current'}
+              onClick={() => { setDocTab('pcb'); setPcb3d(false); }}
+              style={{
+                height: 26, padding: '0 12px', border: '1px solid #c8c8c8', borderBottom: 'none',
+                borderRadius: '3px 3px 0 0',
+                background: docTab === 'pcb' ? '#ffffff' : '#dcdcdc',
+                color: '#1f2329', fontSize: 12, cursor: 'pointer',
+                display: 'inline-flex', alignItems: 'center', gap: 6
+              }}
+            >
+              <span style={{ color: viewMode === 'pcb' ? '#22c55e' : '#3b82f6', fontSize: 11 }} aria-hidden="true">▣</span>
+              <span>{viewMode === 'pcb' ? '*2.4G_Telecontr...' : '*Schematic_1'}</span>
+            </button>
+            {viewMode === 'pcb' && extraTabs.map((tab) => {
+                const isActive = docTab === tab;
+                const label = tab === 'photo' ? 'Photo View' : '3D View';
+                return (
+                  <div
+                    key={tab}
+                    style={{
+                      height: 26,
+                      padding: '0 8px 0 12px',
+                      border: '1px solid #c8c8c8',
+                      borderBottom: 'none',
+                      borderRadius: '3px 3px 0 0',
+                      background: isActive ? '#ffffff' : '#dcdcdc',
+                      color: '#1f2329',
+                      fontSize: 12,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 7
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => { setDocTab(tab); setPcb3d(tab === 'view3d'); }}
+                      style={{
+                        border: 'none', background: 'transparent', color: '#1f2329',
+                        cursor: 'pointer', fontSize: 12, padding: 0,
+                        display: 'inline-flex', alignItems: 'center', gap: 5
+                      }}
+                    >
+                      {tab === 'photo' && <span style={{ color: '#22c55e', fontSize: 11 }} aria-hidden="true">▣</span>}
+                      <span>{label}</span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Close ${label}`}
+                      onClick={() => closeExtraTab(tab)}
+                      style={{
+                        border: 'none', background: 'transparent', color: '#7a7a7a',
+                        cursor: 'pointer', fontSize: 12, padding: '0 2px', lineHeight: 1
+                      }}
+                    >
+                      ×
+                    </button>
+                  </div>
+                );
+            })}
+          </div>
+
+          {/* Top Ruler (shown in editable PCB, Schematic, and 2D Photo View; hidden in Start & 3D View) */}
+          {(docTab === 'pcb' || docTab === 'photo') && (
+            <PcbTopRuler
+              widthPx={pcbVp.w}
+              mmPerPx={MM_PER_PX}
+              zoom={viewZoom}
+              cursorX={rulerCursor.x}
+              worldStartMm={viewMode === 'pcb' ? pcbCam.x : -schPan.x / Math.max(0.25, viewZoom) * MM_PER_PX - 120}
+              pxPerMm={viewMode === 'pcb' ? pcbCam.k : viewZoom / MM_PER_PX * 0.28}
+              lightEasyEda={true}
+            />
+          )}
+
+          {/* Left Ruler + Canvas + Floating Toolboxes */}
+          <div style={{ flex: 1, minHeight: 0, display: 'flex', position: 'relative' }}>
+            {(docTab === 'pcb' || docTab === 'photo') && (
+              <PcbLeftRuler
+                heightPx={pcbVp.h}
+                mmPerPx={MM_PER_PX}
+                zoom={viewZoom}
+                cursorY={rulerCursor.y}
+                worldStartMm={viewMode === 'pcb' ? pcbCam.y : -schPan.y / Math.max(0.25, viewZoom) * MM_PER_PX - 80}
+                pxPerMm={viewMode === 'pcb' ? pcbCam.k : viewZoom / MM_PER_PX * 0.28}
+                invertY={true}
+                lightEasyEda={true}
+              />
+            )}
+
+            {docTab === 'start' ? (
+              <WorkspaceStartPage
+                activeView={viewMode === 'pcb' ? 'pcb' : 'schematic'}
+                testId={viewMode === 'pcb' ? 'pcb-start-page' : 'schematic-start-page'}
+                projectTitle={projectTitle}
+                boardFileName={boardFileName}
+                codeTitle={codeTitle}
+                codeFileCount={codeFileCount}
+                partsCount={instances.length}
+                wiresCount={wires.length}
+                netsCount={(nets?.list ?? []).length}
+                ercFindingsCount={findings.filter((f) => f.source === 'erc').length}
+                activePresetId={activePresetId}
+                presets={presets}
+                savedProjects={savedProjects}
+                gitBranch={gitBranch}
+                gitDirtyCount={gitDirtyCount}
+                recentCommits={recentCommits}
+                onResumeActive={() => setDocTab('pcb')}
+                onOpenBoard={() => setViewMode && setViewMode('breadboard')}
+                onOpenSchematic={() => {
+                  if (viewMode === 'schematic') setDocTab('pcb');
+                  else if (setViewMode) setViewMode('schematic');
+                }}
+                onOpenPcb={() => {
+                  if (viewMode === 'pcb') setDocTab('pcb');
+                  else if (setViewMode) setViewMode('pcb');
+                }}
+                onOpenCode={() => onOpenCode && onOpenCode()}
+                onNewBlank={() => {
+                  if (onNewBlank) onNewBlank();
+                  setDocTab('pcb');
+                }}
+                onImportJson={onImportJson}
+                onLoadPreset={(pid) => {
+                  if (onLoadPreset) onLoadPreset(pid);
+                  setDocTab('pcb');
+                }}
+                onOpenSavedProject={(pr) => {
+                  if (onOpenSavedProject) onOpenSavedProject(pr);
+                  setDocTab('pcb');
+                }}
+                onManageProjects={() => onManageProjects && onManageProjects()}
+                onOpenGit={() => onOpenGit && onOpenGit()}
+              />
+            ) : viewMode === 'pcb' && docTab === 'photo' ? (
               <div
                 ref={svgWrapRef}
                 onMouseMove={(e: { clientX: number; clientY: number }) => {
@@ -1123,24 +1526,118 @@ export default function SchemPcbView({
                   if (rect) setRulerCursor({ x: e.clientX - rect.left, y: e.clientY - rect.top });
                 }}
                 onMouseLeave={() => setRulerCursor({ x: null, y: null })}
-                style={{ flex: 1, minHeight: 0, overflow: 'hidden', background: '#090909' }}
+                style={{ flex: 1, minHeight: 0, overflow: 'hidden', background: photoSettings.background, position: 'relative' }}
+              >
+                <PcbPhotoViewCanvas
+                  settings={photoSettings}
+                  camera={pcbCam}
+                  onCameraChange={setPcbCam}
+                  onViewportSize={(sz) => {
+                    setPcbVp((prev) => (prev.w === sz.w && prev.h === sz.h ? prev : sz));
+                  }}
+                  onCursorMm={setGpCursorMm}
+                />
+              </div>
+            ) : viewMode === 'pcb' && docTab === 'view3d' ? (
+              <div style={{ flex: 1, minHeight: 0, overflow: 'hidden', background: view3dSettings.background, position: 'relative' }}>
+                <Pcb3DViewCanvas settings={view3dSettings} zoomDeltaSignal={view3dZoomSig} />
+              </div>
+            ) : isGamepadStudio ? (
+              <div
+                ref={svgWrapRef}
+                onMouseMove={(e: { clientX: number; clientY: number }) => {
+                  const rect = svgWrapRef.current?.getBoundingClientRect();
+                  if (rect) setRulerCursor({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+                }}
+                onMouseLeave={() => setRulerCursor({ x: null, y: null })}
+                style={{ flex: 1, minHeight: 0, overflow: 'hidden', background: '#000000', position: 'relative' }}
               >
                 <PcbGamepadCanvas
                   components={gpComponents}
                   selectedId={gpSelectedId}
+                  selectedIds={gpSelectedSet}
+                  allSelected={gpAllSelected}
                   onSelectComponent={setGpSelectedId}
+                  onSelectAll={selectAllObjects}
+                  onDragStartCommit={() => pushPcbUndo()}
+                  onMoveSelected={(dxMm, dyMm) => {
+                    setGpComponents((prev) => nudgeComponents(prev, gpAllSelected ? new Set(prev.map((c) => c.id)) : gpSelectedSet, dxMm, dyMm));
+                  }}
+                  cursorMode={pcbCursorTool}
                   activeNetName={gpActiveNetName}
                   onSelectNet={setGpActiveNetName}
                   layers={gpLayersSynced}
                   grid={gpGrid}
+                  onChangeGrid={setGpGrid}
+                  snapSizeMm={pcbSnapMm}
+                  onChangeSnapSize={setPcbSnapMm}
                   maskColorOverride={maskColor === 'blue' ? '#0038a8' : maskColor === 'green' ? '#ff0000' : maskColor === 'black' ? '#18181b' : maskColor === 'purple' ? '#581c87' : '#ff0000'}
                   zoom={viewZoom}
+                  camera={pcbCam}
+                  onCameraChange={setPcbCam}
+                  onViewportSize={(sz) => {
+                    setPcbVp((prev) => {
+                      if (prev.w === sz.w && prev.h === sz.h) return prev;
+                      return sz;
+                    });
+                  }}
                   onCursorMm={setGpCursorMm}
+                  onFitView={() => fitPcbCamera()}
+                  onOpenFindSimilar={() => setFindSimilarOpen(true)}
+                  onOpenLibrary={() => { setPcbLibEngine('EasyEDA'); setPcbLibOpen(true); }}
+                  onOpenDesignRule={() => setDesignRuleOpen(true)}
+                  onOpenLayerManager={() => setLayerMgrSignal((s) => s + 1)}
+                  onOpenCanvasProperties={() => setCanvasPropsOpen(true)}
+                  onPasteComponent={pasteClipboardPcb}
+                  onToast={onToast}
+                />
+
+                {/* Floating, Draggable PCB Tools & Layers and Objects Windows (NEVER docked) */}
+                <PcbStudioDock
+                  traceTool={traceTool}
+                  setTraceTool={setTraceTool}
+                  measuring={measuring}
+                  setMeasuring={setMeasuring}
+                  showTop={showTop}
+                  setShowTop={setShowTop}
+                  showBottom={showBottom}
+                  setShowBottom={setShowBottom}
+                  showSilk={showSilk}
+                  setShowSilk={setShowSilk}
+                  showRatsnest={showRatsnest}
+                  setShowRatsnest={setShowRatsnest}
+                  outlinePreset={outlinePreset}
+                  setOutlinePreset={setOutlinePreset}
+                  onImportLogo={() => logoInputRef.current?.click()}
+                  defaultToolsMin={true}
+                  defaultLayersMin={true}
+                  openLayerManagerSignal={layerMgrSignal}
+                  onLayerExtraChange={(extra) => setGpLayerFlags((prev) => ({
+                    ...prev,
+                    bottomSilk: extra.bottomSilk ?? prev.bottomSilk,
+                    outline: extra.outline ?? prev.outline,
+                    multiLayer: extra.multi ?? prev.multiLayer,
+                    doc: extra.doc ?? prev.doc,
+                    topAsm: extra.topAsm ?? prev.topAsm
+                  }))}
+                  onObjectVisChange={(obj) => setGpLayerFlags((prev) => ({
+                    ...prev,
+                    prefixes: obj.prefix?.visible ?? prev.prefixes,
+                    names: obj.name?.visible ?? prev.names,
+                    tracks: obj.track?.visible ?? prev.tracks,
+                    pads: obj.pad?.visible ?? prev.pads,
+                    vias: obj.via?.visible ?? prev.vias,
+                    copperPour: obj.copperArea?.visible ?? prev.copperPour
+                  }))}
+                  onToast={onToast}
                 />
               </div>
             ) : (
               <div
                 ref={svgWrapRef}
+                data-testid="schematic-cad-canvas"
+                data-all-selected={schAllSelected ? 'true' : 'false'}
+                data-selected-count={schAllSelected ? instances.length : schSelectedIds.length}
                 onPointerDown={onPointerDown}
                 onPointerMove={(e: { clientX: number; clientY: number }) => {
                   const rect = svgWrapRef.current?.getBoundingClientRect();
@@ -1150,9 +1647,32 @@ export default function SchemPcbView({
                 onPointerLeave={() => setRulerCursor({ x: null, y: null })}
                 onPointerUp={endDrag}
                 onPointerCancel={endDrag}
-                title={traceTool !== 'none' ? `Click start & end to draw ${traceTool === 'top' ? 'F.Cu' : 'B.Cu'} trace` : (measuring ? 'Click two points to measure mm distance' : (viewMode === 'pcb' && pcb3d ? 'Exit 3D mode to drag components' : 'Drag any component to rearrange (auto-saved)'))}
-                style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: 12, display: (viewMode === 'pcb' && pcb3d) ? 'grid' : 'block', placeItems: 'center', cursor: (measuring || traceTool !== 'none') ? 'crosshair' : ((viewMode === 'pcb' && pcb3d) ? 'default' : 'grab') }}
+                style={{
+                  flex: 1,
+                  minHeight: 0,
+                  overflow: 'hidden',
+                  position: 'relative',
+                  display: 'grid',
+                  placeItems: 'center',
+                  userSelect: 'none',
+                  WebkitUserSelect: 'none',
+                  touchAction: 'none',
+                  cursor: pcbCursorTool === 'pan' ? 'grab' : 'crosshair',
+                  backgroundColor: schemTheme === 'kicad' ? '#f7f6f2' : schemTheme === 'paper' ? '#f8fafc' : schemTheme === 'blueprint' ? '#072a4c' : '#000000',
+                  backgroundImage: schemTheme === 'kicad'
+                    ? 'radial-gradient(circle, rgba(120,115,104,0.48) 1px, transparent 1px)'
+                    : schemTheme === 'paper'
+                      ? 'linear-gradient(to right, rgba(15,23,42,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(15,23,42,0.08) 1px, transparent 1px), linear-gradient(to right, rgba(15,23,42,0.16) 1px, transparent 1px), linear-gradient(to bottom, rgba(15,23,42,0.16) 1px, transparent 1px)'
+                      : 'linear-gradient(to right, rgba(255,255,255,0.13) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.13) 1px, transparent 1px), linear-gradient(to right, rgba(255,255,255,0.26) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.26) 1px, transparent 1px)',
+                  backgroundSize: schemTheme === 'kicad'
+                    ? `${10 * viewZoom}px ${10 * viewZoom}px`
+                    : `${8 * viewZoom}px ${8 * viewZoom}px, ${8 * viewZoom}px ${8 * viewZoom}px, ${40 * viewZoom}px ${40 * viewZoom}px, ${40 * viewZoom}px ${40 * viewZoom}px`,
+                  backgroundPosition: `${schPan.x}px ${schPan.y}px`
+                }}
               >
+                {/* Origin X=0 / Y=0 Crosshair Axes matching PCB CAD Canvas */}
+                <div style={{ position: 'absolute', left: `calc(50% + ${schPan.x}px)`, top: 0, bottom: 0, width: 1, background: schemTheme === 'kicad' ? 'rgba(132,0,0,0.18)' : schemTheme === 'paper' ? 'rgba(100,116,139,0.35)' : 'rgba(140,140,140,0.55)', pointerEvents: 'none' }} />
+                <div style={{ position: 'absolute', top: `calc(50% + ${schPan.y}px)`, left: 0, right: 0, height: 1, background: schemTheme === 'kicad' ? 'rgba(132,0,0,0.18)' : schemTheme === 'paper' ? 'rgba(100,116,139,0.35)' : 'rgba(140,140,140,0.55)', pointerEvents: 'none' }} />
                 {viewMode === 'pcb' && outlinePreset !== 'rect' && !pcb3d ? (
                   <div style={{ width: '100%', height: '100%', display: 'grid', placeItems: 'center' }}
                     dangerouslySetInnerHTML={{
@@ -1164,67 +1684,90 @@ export default function SchemPcbView({
                     }}
                   />
                 ) : (
-                  <div style={boardStyle} dangerouslySetInnerHTML={{ __html: displaySvgMarkup }} />
+                  <div style={{ ...boardStyle, width: 'min(86%, 1040px)', position: 'relative', zIndex: 2, userSelect: 'none', WebkitUserSelect: 'none' }} dangerouslySetInnerHTML={{ __html: displaySvgMarkup }} />
                 )}
               </div>
             )}
           </div>
-          {isGamepadStudio && (
-            <div
-              role="status"
-              style={{
-                height: 24,
-                flexShrink: 0,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 12,
-                padding: '0 10px',
-                background: '#0b1120',
-                color: '#cbd5e1',
-                borderTop: '1px solid rgba(148,163,184,0.18)',
-                fontSize: 10.5,
-                fontFamily: 'monospace'
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <span>X: <strong style={{ color: '#f8fafc' }}>{gpCursorMm ? gpCursorMm.x.toFixed(2) : '—'}</strong> mm</span>
-                <span>Y: <strong style={{ color: '#f8fafc' }}>{gpCursorMm ? gpCursorMm.y.toFixed(2) : '—'}</strong> mm</span>
-                <span>Grid: <strong style={{ color: '#38bdf8' }}>{gpGrid.sizeMm.toFixed(2)} mm</strong> (×{gpGrid.majorMult})</span>
-                <span>Zoom: <strong>{Math.round(viewZoom * 100)}%</strong></span>
-                <span style={{ color: traceTool === 'bottom' ? '#60a5fa' : '#f87171' }}>
-                  Active: {traceTool === 'bottom' ? 'BottomLayer' : 'TopLayer'}
-                </span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                {gpActiveNetName && (
-                  <span style={{ color: '#38bdf8' }}>NET: <strong>{gpActiveNetName}</strong></span>
-                )}
-                {gpSelectedId && (
-                  <span style={{ color: '#facc15' }}>SEL: <strong>{gpSelectedId}</strong></span>
-                )}
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                  <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#ff0000' }} title="TopLayer" />
-                  <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#0000ff' }} title="BottomLayer" />
-                  <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#ffff00' }} title="TopSilkLayer" />
-                  <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#0d7a5f' }} title="TopAssembly" />
-                  <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#7c3aed' }} title="BoardOutLine" />
-                </span>
-              </div>
-            </div>
-          )}
         </div>
-        {isGamepadStudio && (
+
+        {/* Resizable Right Property Inspector (Schematic Inspector / PCB CAD / Photo / 3D — toggled by top-right Workbench button) */}
+        {viewMode === 'schematic' && schemRightOpen && (
+          <>
+            <SidebarResizer
+              side="right"
+              width={rightSidebarW}
+              minWidth={210}
+              maxWidth={480}
+              defaultWidth={256}
+              onChangeWidth={updateRightSidebarW}
+              ariaLabel="Resize schematic right inspector"
+              testId="schematic-right-resizer"
+            />
+            <SchematicInspectorPanel
+              width={rightSidebarW}
+              instances={instances}
+              nets={nets ?? null}
+              bySlug={bySlug}
+              findings={findings}
+              activeNet={activeNet != null ? `N${activeNet}` : null}
+              onSelectNet={(name) => {
+                if (!setActiveNet) return;
+                if (!name) { setActiveNet(null); return; }
+                const idx = Number.parseInt(name.replace(/^N/i, ''), 10);
+                setActiveNet(Number.isFinite(idx) && idx >= 0 && idx < (nets?.list?.length ?? 0) ? idx : null);
+              }}
+              schemTheme={schemTheme}
+              onChangeTheme={setSchemTheme}
+              schemFrame={schemFrame}
+              onToggleFrame={() => setSchemFrame((v) => !v)}
+              electronFlow={electronFlow}
+              onToggleElectronFlow={() => setElectronFlow((v) => !v)}
+              onClose={() => setSchemRightOpen(false)}
+            />
+          </>
+        )}
+        {pcbRightOpen && viewMode === 'pcb' && (docTab === 'photo' || docTab === 'view3d' || isGamepadStudio) && (
+          <SidebarResizer
+            side="right"
+            width={rightSidebarW}
+            minWidth={210}
+            maxWidth={480}
+            defaultWidth={256}
+            onChangeWidth={updateRightSidebarW}
+            ariaLabel="Resize PCB right inspector"
+            testId="pcb-right-resizer"
+          />
+        )}
+        {pcbRightOpen && viewMode === 'pcb' && docTab === 'photo' && (
+          <PcbPhotoInspector
+            settings={photoSettings}
+            onChange={setPhotoSettings}
+            cursorMm={gpCursorMm}
+            width={rightSidebarW}
+          />
+        )}
+        {pcbRightOpen && viewMode === 'pcb' && docTab === 'view3d' && (
+          <Pcb3DInspector
+            settings={view3dSettings}
+            onChange={setView3dSettings}
+            width={rightSidebarW}
+          />
+        )}
+        {pcbRightOpen && isGamepadStudio && (
           <PcbInspectorPanel
             components={gpComponents}
             selectedId={gpSelectedId}
-            onSelectComponent={setGpSelectedId}
+            selectedCount={gpAllSelected ? gpComponents.length : gpSelectedIds.length}
+            onSelectComponent={(id) => setGpSelectedId(id)}
             onUpdateComponent={(id, patch) => {
+              pushPcbUndo();
               setGpComponents((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c)));
             }}
             onResetComponent={(id) => {
               const orig = GAMEPAD_COMPONENTS.find((c) => c.id === id);
               if (!orig) return;
+              pushPcbUndo();
               setGpComponents((prev) => prev.map((c) => (c.id === id ? { ...orig } : c)));
               onToast(`Reset ${orig.prefix} to factory placement.`);
             }}
@@ -1232,9 +1775,15 @@ export default function SchemPcbView({
             onSelectNet={setGpActiveNetName}
             grid={gpGrid}
             setGrid={setGpGrid}
+            snapSize={pcbSnapMm}
+            onChangeSnapSize={setPcbSnapMm}
+            cursorMm={gpCursorMm}
             layers={gpLayerFlags}
             setLayers={setGpLayerFlags}
-            boardStats={{ vias: GAMEPAD_VIAS.length, traces: GAMEPAD_TRACES.length, nets: gpUniqueNets }}
+            boardStats={{ vias: GAMEPAD_VIAS.length, traces: GAMEPAD_TRACES.length, nets: gpNetNames.length }}
+            defaultCollapsed={false}
+            lightMode={true}
+            width={rightSidebarW}
             onCopyText={(label, text) => {
               if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).catch(() => {});
               onToast(`Copied ${label}: ${text}`);
@@ -1242,6 +1791,8 @@ export default function SchemPcbView({
           />
         )}
       </div>
+
+      {/* Modals */}
       <DesignManagerPanel
         open={dmOpen}
         onClose={() => setDmOpen(false)}
@@ -1264,6 +1815,73 @@ export default function SchemPcbView({
         catalog={catalogList}
         onPlace={(part) => onToast(`Selected ${part.name} (${part.slug})`)}
       />
+      <PcbLibraryModal
+        open={pcbLibOpen}
+        initialEngine={pcbLibEngine}
+        onClose={() => setPcbLibOpen(false)}
+        onPlacePart={(part) => placeNewPcbComponent('U', part.partNo, part.value, part.footprint, part.manufacturer)}
+        onToast={onToast}
+      />
+      <PcbDesignRuleModal
+        open={designRuleOpen}
+        nets={gpNetNames}
+        onClose={() => setDesignRuleOpen(false)}
+        onApply={(summary) => onToast(summary)}
+      />
+      <PcbFindSimilarModal
+        open={findSimilarOpen}
+        components={gpComponents}
+        onClose={() => setFindSimilarOpen(false)}
+        onSelectMatches={(ids, summary) => {
+          setGpAllSelected(false);
+          setGpSelectedIds(ids);
+          onToast(summary);
+        }}
+      />
+      <PcbCanvasPropertiesModal
+        open={canvasPropsOpen}
+        grid={gpGrid}
+        snapSizeMm={pcbSnapMm}
+        onClose={() => setCanvasPropsOpen(false)}
+        onUpdate={(nextGrid, nextSnap) => {
+          setGpGrid(nextGrid);
+          setPcbSnapMm(nextSnap);
+          onToast(`Canvas properties updated (Grid ${nextGrid.sizeMm}mm, Snap ${nextSnap}mm).`);
+        }}
+      />
+      {shortcutsOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Keyboard Shortcuts"
+          onClick={() => setShortcutsOpen(false)}
+          style={{
+            position: 'fixed', inset: 0, zIndex: 1350, background: 'rgba(15,23,42,0.45)',
+            display: 'grid', placeItems: 'center', colorScheme: 'light'
+          }}
+        >
+          <div
+            onClick={(e: { stopPropagation: () => void }) => e.stopPropagation()}
+            style={{
+              width: 440, maxWidth: '92vw', background: '#ffffff', color: '#1f2329',
+              border: '1px solid #c6c6c6', borderRadius: 6, boxShadow: '0 14px 36px rgba(0,0,0,0.28)', overflow: 'hidden'
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 12px', background: '#f2f3f5', borderBottom: '1px solid #d4d4d4', fontSize: 13, fontWeight: 600 }}>
+              <span>Keyboard Shortcuts ({viewMode === 'pcb' ? 'PCB' : 'Schematic'})</span>
+              <button type="button" aria-label="Close shortcuts" onClick={() => setShortcutsOpen(false)} style={{ border: 'none', background: 'transparent', fontSize: 16, cursor: 'pointer', color: '#555' }}>×</button>
+            </div>
+            <div style={{ padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12 }}>
+              {CANVAS_SHORTCUT_LIST.map((row) => (
+                <div key={row.keys} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, borderBottom: '1px solid #f1f5f9', paddingBottom: 4 }}>
+                  <kbd style={{ fontFamily: 'monospace', fontSize: 11, padding: '2px 6px', borderRadius: 3, background: '#f3f4f6', border: '1px solid #d1d5db', color: '#111827', whiteSpace: 'nowrap' }}>{row.keys}</kbd>
+                  <span style={{ color: '#4b5563', textAlign: 'right' }}>{row.desc}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
