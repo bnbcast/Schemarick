@@ -32,6 +32,7 @@ import { mirrorPoint, disconnectAllWires, swapComponentVariant, swapIcGatePins, 
 import { StickyNoteStore, formatWireLabelTag, KeypadMatrix4x4, SpiceSubcircuitStore, extractPinsFromText, LIBRARY_EXAMPLE_INDEX, getLibraryMigrationHint, scaffoldLibraryFiles, generateLibraryMarkdownDocs, searchLibraryDocs } from './io-extras.ts';
 import { NetLabelRegistry, createHierarchicalPort, expandBusNotation, NoConnectRegistry, PowerFlagRegistry, pairDifferentialNets, createNetTie, snapSchematicGrid, exportKicadNetlistSExpr, buildSilkscreenTagSvg } from './eda-format-tools.ts';
 import { buildOdbManifest, inspectGerberLayer, parseEaglePartList, parseFritzingInstances, parseEasyEdaSummary, getExportBackgroundFill, diffGerberLayers, bundleCircuitAndSketchHtml, isSupportedShareFile, HOSTING_DOMAIN_CHECKLIST } from './eda-interchange.ts';
+import { parseParamAnnotations } from './hardware-bridge.ts';
 import { MyPartsLibrary, FavoritePartsShelf, RecentPartsHistory, forkCatalogPart, PART_LIFECYCLE_BADGES, parseInventoryCsv, InventoryQuantityTracker, filterPartsOwned, comparePartsTable, checkPinoutCompatibility } from './part-library-tools.ts';
 import { createConnectorPin, InternalBusMap, createDatasheetMeta, SWITCH_RELAY_FOOTPRINTS, parseFzpMetadata, PartVersionLog, qfnPadWizard, create3dModelLink, compareFootprintSizes, buildBrokenDatasheetIssueUrl } from './part-editor-extras.ts';
 import { createPartVendorMeta, IC8_PACKAGE_VARIANTS, PartBinTree, ipc7351SmdPadWizard, checkOperatingRatings, estimateJunctionTempC, findDropInAlternatives, filterCatalogParametric, sortCatalogBy, matchesQuickAddQuery } from './part-ratings.ts';
@@ -1315,6 +1316,10 @@ export function ShimLab() {
     {
       id: 'ad-fault', label: 'Fault injector', hint: 'FaultInjector',
       run: () => { const f = new FaultInjector(); f.inject('U1', 'stuck-high'); f.inject('net5', 'open'); f.clear('net5'); return f.list().map((x) => x.targetId + ':' + x.kind).join(',') + ' · U1 = ' + f.get('U1') + ' · net5 = ' + f.get('net5'); }
+    },
+    {
+      id: 'paramannot', label: 'Param annotations', hint: 'parseParamAnnotations',
+      run: () => parseParamAnnotations('// @param speed 0 255 128\n// @param gain 0.0 1.0 0.5').map((p) => p.name + ' ' + p.min + '–' + p.max + ' def ' + p.defaultValue).join(' · ')
     }
   ];
 

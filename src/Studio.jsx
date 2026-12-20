@@ -12,6 +12,7 @@ import { CAT_ICON, CAT_SHORT, ROLE_RAIL, QUICK_SLUGS, CTX_QUICK_SLUGS, WIRE_SWAT
 import { parseEngValue, download, csvCell, codeHTML, quantizeStateKey, labelFontSize, paramsKey, mixNum, hashStr, studioLayers, sweepAxis, sweepRow } from './studio/helpers.ts';
 import { isBreadboardSlug, SVG_DEFS, _compNodeCache, getStudioHardware, getPartThumb } from './studio/svg-art.ts';
 import { ProjectsModal, NewFileModal, LibraryViewModal, ExamplesModal, DiffModal } from './studio/StudioModals.tsx';
+import { HardwareBridgePanel } from './studio/hardware-panel.tsx';
 import { PartTile, SerialPane, PlotPane } from './studio/StudioPanes.tsx';
 import { CameraHud } from './studio/StudioHud.tsx';
 import { StudioToolbar, TutorBanner } from './studio/StudioToolbar.tsx';
@@ -442,6 +443,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [activeFile, setActiveFileState] = useState('main.ino'); // multifile sketch: mirrors S.current.activeFile for tab UI
   const [newFileOpen, setNewFileOpen] = useState(false); // New File modal (replaces window.prompt)
   const [examplesOpen, setExamplesOpen] = useState(false); // Examples browser modal
+  const [hwOpen, setHwOpen] = useState(false); // Hardware bridge panel
   const [newFileName, setNewFileName] = useState('pins.h');
   const [newFileErr, setNewFileErr] = useState('');
   /* Ctrl/Cmd+click a library name in the editor → view its in-app source (batch 38). Resolves
@@ -4499,6 +4501,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         <button type="button" className="btn btn-sm code-tb-btn" title={"Download " + (S.current.activeFile || 'main.ino')} onClick={() => download(S.current.activeFile || 'main.ino', S.current.code || code, 'text/plain')}><Icon name="download" size={13} /> File</button>
         <button type="button" className={'btn btn-sm code-tb-btn' + (docsDrawerOpen ? ' btn-active-soft' : '')} title="Toggle side-by-side Reference Docs drawer" onClick={() => setDocsDrawerOpen((v) => !v)}><Icon name="help" size={13} /> Docs</button>
         <button type="button" className={'btn btn-sm code-tb-btn' + (examplesOpen ? ' btn-active-soft' : '')} title="Browse example sketches, learning paths and snippets" aria-expanded={examplesOpen} onClick={() => setExamplesOpen((v) => !v)}><Icon name="learn" size={13} /> Examples</button>
+        <button type="button" className={'btn btn-sm code-tb-btn' + (hwOpen ? ' btn-active-soft' : '')} title="Connect hardware: Serial, MIDI, Bluetooth, webcam, mic, gamepad" aria-expanded={hwOpen} onClick={() => setHwOpen((v) => !v)}><Icon name="power" size={13} /> Hardware</button>
         {(() => {
           const unused = findUnusedIncludes(code);
           if (!unused.length) return null;
@@ -5150,6 +5153,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         />
       )}
       {diffOpen && <DiffModal left={S.current._runnerSrc || ''} right={code} leftLabel="Last run" rightLabel="Editor" onClose={() => setDiffOpen(false)} />}
+      {hwOpen && <HardwareBridgePanel onClose={() => setHwOpen(false)} onSerialLine={(line) => logSerial('[HW] ' + line)} />}
       {libView && (
         <LibraryViewModal
           libView={libView} setLibView={setLibView}

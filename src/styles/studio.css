@@ -312,6 +312,18 @@ svg.cam-moving .comp-body{filter:none!important} /* SVG filters re-rasterize eve
 .ex-actions{display:flex;gap:4px;flex:0 0 auto}
 .ex-gallery{display:flex;flex-direction:column;gap:5px}
 .ex-gallery-grid{display:flex;gap:5px;flex-wrap:wrap}
+.hw-card{max-width:760px}
+.hw-body{gap:3px}
+.hw-row{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:8px;border-bottom:1px solid var(--stroke)}
+.hw-row:hover{background:var(--surface-2)}
+.hw-main{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.hw-main b{font-size:12.5px}
+.hw-status{font-size:10.5px;color:var(--text-3)}
+.hw-actions{display:flex;gap:4px;align-items:center;flex:0 0 auto;flex-wrap:wrap;justify-content:flex-end}
+.hw-log{font-size:10px;color:var(--green);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.hw-inline{display:flex;gap:4px;margin-top:3px}
+.hw-in{height:22px;font-size:11px;flex:1;min-width:70px}
+.hw-video{width:120px;height:68px;border-radius:6px;background:#000;object-fit:cover}
 .sk-err-explain{font-size:11px;line-height:1.4;color:var(--text-2,#8E8E93);padding:4px 8px 6px;background:rgba(255,159,10,.06);border-radius:0 0 8px 8px}
 .term-status-mem{opacity:.75}
 .dbg-panel{flex:none;display:flex;flex-direction:column;gap:5px;padding:6px 8px;border-top:1px solid var(--border,rgba(128,128,128,.25));background:var(--surface-1,#17181C);font-size:11.5px;max-height:230px;overflow-y:auto}
