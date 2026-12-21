@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import D from '../src/core/data.ts';
+import { BUILTIN_LIBRARY_INDEX } from '../src/studio/library-tools.ts';
+import { CURATED_LEARNING_PATHS, STARTER_EXAMPLES, STARTER_GALLERY, exportExampleBundle } from '../src/studio/examples-catalog.ts';
+
+const catalog = D.generateCatalog();
+const uno = catalog.find((c: { slug: string; pins: Array<{ id: string }> }) => c.slug === 'arduino-uno')!;
+
+test('0846: built-in examples reference real Uno pins and real library headers', () => {
+  const unoPins = new Set(uno.pins.map((p: { id: string }) => p.id));
+  const headers = new Set(BUILTIN_LIBRARY_INDEX.map((l) => l.header));
+  for (const example of STARTER_EXAMPLES) {
+    for (const pin of example.pins) assert.ok(unoPins.has(pin), `${example.id}: unknown Uno pin ${pin}`);
+    for (const lib of example.libraries) assert.ok(headers.has(lib), `${example.id}: unknown library ${lib}`);
+    assert.ok(example.code.length > 0);
+    const includes = [...example.code.matchAll(/#include\s*<([^>]+)>/g)].map((m) => m[1]).filter((x): x is string => Boolean(x));
+    for (const inc of includes) assert.ok(headers.has(inc), `${example.id}: code includes unknown ${inc}`);
+  }
+  for (const path of CURATED_LEARNING_PATHS) {
+    for (const id of path.exampleIds) assert.ok(STARTER_EXAMPLES.some((e) => e.id === id), `learning path ${path.id} references missing example ${id}`);
+  }
+  for (const [key, entry] of Object.entries(STARTER_GALLERY)) {
+    assert.ok(entry.title && entry.code, key);
+    for (const inc of [...entry.code.matchAll(/#include\s*<([^>]+)>/g)].map((m) => m[1]).filter((x): x is string => Boolean(x))) {
+      assert.ok(headers.has(inc), `gallery ${key}: unknown library ${inc}`);
+    }
+  }
+  const first = STARTER_EXAMPLES[0]!;
+  const bundle = exportExampleBundle(first);
+  assert.equal(bundle.length, 2);
+  assert.ok(bundle.every((f) => f.name.startsWith(`${first.id}/`)));
+});
+
+test('0846: starter examples are code snippets, not circuits, so ERC does not apply', () => {
+  for (const example of STARTER_EXAMPLES) {
+    const record = example as unknown as Record<string, unknown>;
+    assert.equal(record.parts, undefined, `${example.id} unexpectedly has parts`);
+    assert.equal(record.wires, undefined, `${example.id} unexpectedly has wires`);
+    assert.equal(record.nets, undefined, `${example.id} unexpectedly has nets`);
+  }
+});

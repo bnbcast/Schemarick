@@ -6,6 +6,7 @@ import {
   auditHeightMetadata,
   auditLicenseManifest,
   auditThermalMetadata,
+  buildCatalogAssetLicenseManifest,
   buildLibraryCoverageReport,
   esdMslForPart,
   estimatePartWeightG,
@@ -208,6 +209,13 @@ test('0823: license manifest requires license, attribution and https datasheet s
   assert.ok(bad.errors.some((e) => /requires attribution/.test(e)));
   assert.ok(bad.errors.some((e) => /https URL/.test(e)));
   assert.ok(bad.errors.some((e) => /Duplicate asset/.test(e)));
+  const manifest = buildCatalogAssetLicenseManifest(catalog);
+  const real = auditLicenseManifest(manifest);
+  assert.equal(real.ok, true, real.errors.slice(0, 5).join('; '));
+  assert.equal(real.byKind.symbol, catalog.length);
+  assert.equal(real.byKind.footprint, catalog.length);
+  assert.equal(real.byKind.datasheet, new Set(catalog.map((c) => c.datasheet?.url)).size);
+  assert.ok(manifest.filter((a) => a.kind === 'datasheet').every((a) => a.redistributed === false && a.license === 'vendor-hosted'));
 });
 
 test('0850: coverage report is deterministic and internally consistent', () => {

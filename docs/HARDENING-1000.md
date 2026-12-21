@@ -907,10 +907,10 @@ A concrete, numbered engineering checklist of **1,000 hardening items** across *
 - [x] **0820.** Support custom part creation (`part-editor-extras.ts`) with live pin-to-pad consistency check before saving.
 - [x] **0821.** Prevent saving custom footprints with overlapping different-net pads, zero-size drills, or missing courtyards.
 - [x] **0822.** Support importing third-party parts cleanly (SnapEDA, Ultra Librarian, KiCad libs, SamacSys) with validation gate.
-- [ ] **0823.** Maintain exact license/attribution metadata for every bundled datasheet, symbol, footprint, and 3D model.
+- [x] **0823.** Maintain exact license/attribution metadata for every bundled datasheet, symbol, footprint, and 3D model.
 - [ ] **0824.** Verify thermal resistance ($\theta_{JA}$, $\theta_{JC}$) parameters are populated for power regulators, MOSFETs, and LEDs.
 - [ ] **0825.** Ensure `DatasheetCard.tsx` gracefully handles missing/offline datasheet URLs with cached summary specs.
-- [ ] **0826.** Validate SPICE model bindings attached to catalog parts produce convergent DC/transient behavior in smoke tests.
+- [x] **0826.** Validate SPICE model bindings attached to catalog parts produce convergent DC/transient behavior in smoke tests.
 - [ ] **0827.** Flag deprecated/obsolete parts prominently during placement in `LibraryBrowserModal.tsx`.
 - [x] **0828.** Support bulk CSV editing of custom part attributes (MPN, Cost, Supplier, Stock, Notes) with validation preview.
 - [x] **0829.** Support price-break & MOQ metadata in BOM cost rollup calculations with explicit currency tags.

@@ -293,6 +293,31 @@ export interface LicenseAudit {
 }
 
 /**
+ * Build the license/attribution manifest for every catalog asset: per-part symbol
+ * and footprint (MIT, project-owned), unique datasheet links (vendor-hosted, never
+ * redistributed) and any bundled 3D model reference.
+ */
+export function buildCatalogAssetLicenseManifest(entries: readonly CatalogMetaEntry[]): LibraryAssetLicense[] {
+  const assets: LibraryAssetLicense[] = [];
+  const datasheets = new Set<string>();
+  for (const entry of entries) {
+    assets.push({ assetId: `${entry.slug}:symbol`, kind: 'symbol', license: 'MIT', attribution: 'Schemarick Studio', redistributed: true });
+    assets.push({ assetId: `${entry.slug}:footprint`, kind: 'footprint', license: 'MIT', attribution: 'Schemarick Studio', redistributed: true });
+    const url = entry.datasheet?.url;
+    if (url && !datasheets.has(url)) {
+      datasheets.add(url);
+      let host = 'unknown';
+      try { host = new URL(url).hostname; } catch { /* keep unknown */ }
+      assets.push({ assetId: url, kind: 'datasheet', license: 'vendor-hosted', attribution: `Vendor document hosted by ${host}; linked, not redistributed`, sourceUrl: url, redistributed: false });
+    }
+    if (typeof entry.params?.model3d === 'string' && entry.params.model3d) {
+      assets.push({ assetId: `${entry.slug}:model3d`, kind: 'model3d', license: 'proprietary', attribution: `3D model supplied by ${entry.params.model3d}`, sourceUrl: entry.params.model3d, redistributed: false });
+    }
+  }
+  return assets;
+}
+
+/**
  * Validate license metadata: every asset needs a license, redistributed assets need
  * attribution, and linked datasheets must point at an https vendor URL.
  */

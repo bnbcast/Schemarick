@@ -8,6 +8,9 @@
 
    Usage:
      node scripts/verify-datasheets.mjs [--dry-run] [--strict] [--limit N] [--write-report] [--markdown path]
+                                       [--checksums datasheet-checksums.json] [--snapshot datasheet-catalog-snapshot.json] [--update-snapshot]
+   The checksum manifest and catalog snapshot are picked up automatically from the working
+   directory when present, so the strict CI gate verifies spec drift without extra flags.
 */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import '../src/core/logic.ts';
@@ -35,9 +38,11 @@ const LIMIT = limitIdx !== -1 ? Math.max(1, parseInt(args[limitIdx + 1] ?? '', 1
 const mdIdx = args.indexOf('--markdown');
 const MD_PATH = mdIdx !== -1 ? args[mdIdx + 1] ?? '' : '';
 const checksumsIdx = args.indexOf('--checksums');
-const CHECKSUMS_PATH = checksumsIdx !== -1 ? (args[checksumsIdx + 1] ?? '') : '';
+const DEFAULT_CHECKSUMS_PATH = 'datasheet-checksums.json';
+const CHECKSUMS_PATH = checksumsIdx !== -1 ? (args[checksumsIdx + 1] ?? '') : (existsSync(DEFAULT_CHECKSUMS_PATH) ? DEFAULT_CHECKSUMS_PATH : '');
 const snapshotIdx = args.indexOf('--snapshot');
-const SNAPSHOT_PATH = snapshotIdx !== -1 ? (args[snapshotIdx + 1] ?? '') : '';
+const DEFAULT_SNAPSHOT_PATH = 'datasheet-catalog-snapshot.json';
+const SNAPSHOT_PATH = snapshotIdx !== -1 ? (args[snapshotIdx + 1] ?? '') : (UPDATE_SNAPSHOT || existsSync(DEFAULT_SNAPSHOT_PATH) ? DEFAULT_SNAPSHOT_PATH : '');
 
 /** Content prefixes fetched per URL, kept out of the JSON report and used for checksum checks. */
 const contentPrefixes = new Map<string, Uint8Array>();
