@@ -98,7 +98,7 @@ test('0778: panels pan with a finger while only canvases capture the gesture', (
 
 test('0794: grid density/style and mm/mil/inch units share one conversion', () => {
   /* The canvas properties dialog converts what it displays and parses it back. */
-  const dialogs = read('src/studio/PcbDialogs.tsx');
+  const dialogs = read('src/studio/PcbCanvasPropertiesModal.tsx');
   assert.match(dialogs, /changeUnits/);
   assert.match(dialogs, /parseLength\(d\.gridSize, d\.units\)/);
   assert.match(dialogs, /parseLength\(committed\.gridSize, committed\.units\)/);

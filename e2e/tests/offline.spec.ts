@@ -22,8 +22,10 @@ test('cold boot and Studio editing work with the network disabled after SW insta
     for (const mode of modes) await switchWorkspaceMode(page, mode);
 
     // An offline edit (adding a part) still updates the board.
-    await page.getByTestId('studio-parts-toggle').click();
     const tile = page.locator('.part-tile').first();
+    if (!(await tile.isVisible().catch(() => false))) {
+      await page.getByTestId('studio-parts-toggle').click();
+    }
     await expect(tile).toBeVisible();
     await tile.click();
   } finally {

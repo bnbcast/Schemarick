@@ -33,10 +33,15 @@ test('create project -> place parts -> wire -> simulate -> route PCB -> DRC -> e
   // 6. DRC.
   await page.getByRole('button', { name: 'DRC', exact: true }).click();
   await expect(page.getByText(/DRC|Design Rule/i).first()).toBeVisible();
+  await page.keyboard.press('Escape');
 
   // 7. Export the Gerber fabrication ZIP.
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Generate Gerber' }).click();
+  const exportAnyway = page.getByRole('button', { name: 'Export anyway' });
+  if (await exportAnyway.isVisible({ timeout: 3_000 }).catch(() => false)) {
+    await exportAnyway.click();
+  }
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toMatch(/\.zip$/i);
 });

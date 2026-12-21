@@ -50,13 +50,14 @@ test.describe('visual regression', () => {
 
   test('key modals: keyboard shortcuts and design manager', async ({ page }) => {
     await openWorkspace(page);
-    await page.getByRole('button', { name: 'Keyboard Shortcuts' }).click();
-    const shortcuts = page.getByRole('dialog').first();
+    await switchWorkspaceMode(page, 'PCB');
+    await page.getByRole('button', { name: 'Keyboard Shortcuts', exact: true }).click();
+    const shortcuts = page.getByRole('dialog', { name: 'Keyboard Shortcuts' });
     await expect(shortcuts).toBeVisible();
     await expect(shortcuts).toHaveScreenshot('modal-shortcuts.png', { maxDiffPixelRatio: 0.02 });
     await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: 'Design Manager' }).click();
-    const manager = page.getByRole('dialog').first();
+    await page.getByRole('button', { name: 'Design Manager' }).first().click();
+    const manager = page.getByTestId('pcb-left-drawer');
     await expect(manager).toBeVisible();
     await expect(manager).toHaveScreenshot('modal-design-manager.png', { maxDiffPixelRatio: 0.02 });
   });

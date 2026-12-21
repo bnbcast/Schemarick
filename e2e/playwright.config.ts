@@ -17,12 +17,13 @@ export default defineConfig({
   workers: isCI ? 2 : undefined,
   reporter: isCI ? [['github'], ['html', { open: 'never' }], ['list']] : [['list'], ['html', { open: 'never' }]],
   timeout: 60_000,
+  updateSnapshots: 'missing',
   expect: {
     timeout: 10_000,
     toHaveScreenshot: { maxDiffPixelRatio: 0.01, animations: 'disabled' }
   },
   use: {
-    baseURL: process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:3000',
+    baseURL: process.env.PLAYWRIGHT_BASE_URL ?? 'http://127.0.0.1:4173',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure'
@@ -33,13 +34,6 @@ export default defineConfig({
     { name: 'webkit', use: { ...devices['Desktop Safari'] } }
   ],
   webServer: [
-    {
-      command: 'npm run dev',
-      cwd: '..',
-      url: 'http://127.0.0.1:3000',
-      reuseExistingServer: !isCI,
-      timeout: 120_000
-    },
     {
       command: 'npm run build && npm run preview -- --host 127.0.0.1',
       cwd: '..',

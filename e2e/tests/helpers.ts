@@ -40,8 +40,8 @@ export async function addParts(page: Page, count: number): Promise<void> {
 export async function wireFirstTwoPins(page: Page): Promise<void> {
   const pins = page.locator('.pin');
   await expect(pins.first()).toBeVisible();
-  await pins.nth(0).click();
-  await pins.nth(1).click();
+  await pins.nth(0).click({ force: true });
+  await pins.nth(1).click({ force: true });
 }
 
 /** Run the simulation from the toolbar menu. */

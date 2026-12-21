@@ -70,8 +70,8 @@ self.addEventListener('fetch', (e) => {
         safePut(STATIC, SHELL_PAGE, r);
         return r;
       }
-      return caches.match(SHELL_PAGE).then((hit) => hit || r);
-    }).catch(() => caches.match(SHELL_PAGE).then((hit) => hit || fetch(SHELL_PAGE, { cache: 'no-cache' })).catch(() => new Response('', { status: 504, statusText: 'Offline' }))));
+      return caches.match(SHELL_PAGE, { ignoreVary: true }).then((hit) => hit || r);
+    }).catch(() => caches.match(SHELL_PAGE, { ignoreVary: true }).then((hit) => hit || fetch(SHELL_PAGE, { cache: 'no-cache' })).catch(() => new Response('', { status: 504, statusText: 'Offline' }))));
     return;
   }
   const isWasm = url.pathname.endsWith('.wasm');
@@ -82,7 +82,7 @@ self.addEventListener('fetch', (e) => {
         ? 'application/javascript'
         : request.destination === 'style' ? 'text/css' : 'application/octet-stream';
     e.respondWith(
-      caches.match(request)
+      caches.match(request, { ignoreVary: true })
         .catch(() => undefined)
         .then((hit) => hit || fetch(request).then((r) => {
           if (r.ok) safePut(RUNTIME, request, r);
