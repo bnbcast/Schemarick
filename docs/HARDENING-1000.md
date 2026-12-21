@@ -984,7 +984,7 @@ A concrete, numbered engineering checklist of **1,000 hardening items** across *
 - [x] **0892.** Add linker/dead-route check crawling every internal route and sitemap entry in `dist/`.
 - [ ] **0893.** Add schema migration fixtures archiving real sample projects from every historical major version (`v1`, `v2`, `v3`).
 - [ ] **0894.** Test export compatibility by running external CLI validators (`gerbv`, `kicad-cli` if available) on generated outputs.
-- [ ] **0895.** Verify zero unexpected `console.error`, `console.warn`, or unhandled promise rejections occur during full E2E run.
+- [x] **0895.** Verify zero unexpected `console.error`, `console.warn`, or unhandled promise rejections occur during full E2E run.
 - [ ] **0896.** Add randomized differential testing comparing JS fallback engine outputs vs Rust/WASM `sim-core` outputs.
 - [x] **0897.** Verify `tests/industrial-engine.test.ts` covers edge cases: zero current, negative power, missing MPN, EOL parts, HV creepage.
 - [x] **0898.** Verify `tests/pcb-custom-shapes.test.ts` covers concave polygons, holes, rotation, flip, and paste/mask offsets.
