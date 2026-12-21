@@ -3,6 +3,7 @@ import { reportCaughtError } from './error-reporting.ts';
 import { esc } from '../shared.ts';
 import { sanitizeZipEntryName } from './zip.ts';
 import { escapeCsvCell } from './industrial-engine.ts';
+import { canonicalJson } from './canonical-json.ts';
 
 interface ControlLike {
   id?: string;
@@ -54,31 +55,7 @@ export function csvCell(v: unknown): string {
  *  order, so persisted records, diffs and checksums stay stable. Mirrors JSON.stringify
  *  semantics for undefined/NaN/Infinity and throws on circular structures or BigInt. */
 export function stableStringify(value: unknown): string {
-  const seen = new WeakSet<object>();
-  const norm = (v: unknown): unknown => {
-    if (v === null || typeof v !== 'object') {
-      if (typeof v === 'number' && !Number.isFinite(v)) return null;
-      if (typeof v === 'function' || typeof v === 'symbol' || v === undefined) return undefined;
-      if (typeof v === 'bigint') throw new TypeError('stableStringify does not support BigInt');
-      return v;
-    }
-    if (seen.has(v)) throw new TypeError('Converting circular structure to JSON');
-    seen.add(v);
-    let out: unknown;
-    if (Array.isArray(v)) {
-      out = v.map((x) => norm(x));
-    } else {
-      const obj: Record<string, unknown> = {};
-      for (const k of Object.keys(v as Record<string, unknown>).sort()) {
-        const nv = norm((v as Record<string, unknown>)[k]);
-        if (nv !== undefined) obj[k] = nv;
-      }
-      out = obj;
-    }
-    seen.delete(v);
-    return out;
-  };
-  return JSON.stringify(norm(value));
+  return canonicalJson(value);
 }
 
 export function codeHTML(code: string): string {

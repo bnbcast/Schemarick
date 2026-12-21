@@ -3,6 +3,7 @@
  * runs through `migrateProjectDocument` so old files are upgraded in order and
  * files from a newer app are rejected cleanly instead of being half-parsed.
  * Pure and dependency-free so Node tests can exercise every version step. */
+import type { Result } from './result.ts';
 
 export const PROJECT_SCHEMA_NAME = 'schemarick/circuit';
 /** v1: legacy flat circuit (code string, no rot/scale/files). v2: current document. */
@@ -203,4 +204,68 @@ export function checkProjectRevision(doc: ProjectDocument, expected: number): Re
 export function assertProjectRevision(doc: ProjectDocument, expected: number): void {
   const check = checkProjectRevision(doc, expected);
   if (!check.ok) throw new Error(check.message);
+}
+
+export interface ProjectRevisionSessionOptions extends ProjectRevisionMeta {
+  /** Clock used for updatedAt when a commit does not pass one explicitly. */
+  now?: () => Date;
+}
+
+/**
+ * In-memory document session that owns the monotonic revision counter:
+ * every commit checks the expected revision, applies the mutation and bumps
+ * once. A stale commit fails without touching the document.
+ */
+export class ProjectRevisionSession {
+  private doc: ProjectDocument;
+  private readonly options: ProjectRevisionSessionOptions;
+
+  constructor(doc: ProjectDocument, options: ProjectRevisionSessionOptions = {}) {
+    this.doc = { ...doc, revision: projectRevision(doc) };
+    this.options = options;
+  }
+
+  get document(): ProjectDocument {
+    return this.doc;
+  }
+
+  get revision(): number {
+    return projectRevision(this.doc);
+  }
+
+  check(expected: number): RevisionCheck {
+    return checkProjectRevision(this.doc, expected);
+  }
+
+  /**
+   * Apply one mutation atomically. Throws on a revision conflict, leaving the
+   * session unchanged. Returns the new document.
+   */
+  commit(mutate: (doc: ProjectDocument) => ProjectDocument, expected = this.revision): ProjectDocument {
+    assertProjectRevision(this.doc, expected);
+    const updatedAt = this.options.updatedAt ?? this.options.now?.().toISOString();
+    const next = bumpProjectRevision(mutate(this.doc), {
+      ...(updatedAt !== undefined ? { updatedAt } : {}),
+      ...(this.options.writerId !== undefined ? { writerId: this.options.writerId } : {})
+    });
+    this.doc = next;
+    return next;
+  }
+
+  /** Result-returning commit for callers that branch instead of catching. */
+  tryCommit(
+    mutate: (doc: ProjectDocument) => ProjectDocument,
+    expected = this.revision
+  ): Result<ProjectDocument, { code: string; message: string }> {
+    const check = checkProjectRevision(this.doc, expected);
+    if (!check.ok) return { ok: false, error: { code: check.code, message: check.message } };
+    return { ok: true, value: this.commit(mutate, expected) };
+  }
+
+  /** Accept a remote write only when it is strictly newer than this session. */
+  acceptRemote(remote: ProjectDocument): boolean {
+    if (projectRevision(remote) <= this.revision) return false;
+    this.doc = { ...remote, revision: projectRevision(remote) };
+    return true;
+  }
 }

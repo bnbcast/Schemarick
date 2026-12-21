@@ -10,6 +10,7 @@
 import {
   planIdRemap,
   remapReferencesDeep,
+  type EntityKind,
   type IdRemapPlan
 } from './entity-ids.ts';
 
@@ -31,7 +32,7 @@ export interface ClipboardWire {
 export interface ClipboardNet {
   id: string;
   name?: string;
-  pins?: Array<{ inst: string; pin?: string }>;
+  pins?: Array<Record<string, unknown>>;
   [key: string]: unknown;
 }
 
@@ -58,6 +59,8 @@ export interface ClipboardRemapOptions {
   reservedDesignators?: Iterable<string>;
   /** Salt for deterministic id generation across independent pastes. */
   seed?: string;
+  /** Kind hint for ids that are not already prefixed (`N1` -> net ULID). */
+  kindOf?: (id: string) => EntityKind | undefined;
 }
 
 export interface DesignatorAssignment {
@@ -162,7 +165,8 @@ export function remapClipboardFragment(
   const original = fragment;
   const idPlan = planIdRemap(collectEntityIds(original), {
     reserved: options.reservedIds ?? [],
-    ...(options.seed !== undefined ? { seed: options.seed } : {})
+    ...(options.seed !== undefined ? { seed: options.seed } : {}),
+    ...(options.kindOf !== undefined ? { kindOf: options.kindOf } : {})
   });
   const referenceMap = idPlan.referenceMap;
   const remapped = remapReferencesDeep(original, referenceMap);

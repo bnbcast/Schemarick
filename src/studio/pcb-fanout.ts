@@ -8,6 +8,7 @@
  */
 
 import { pointToSegmentDistance, type Segment } from './pcb-si-integrity.ts';
+import { clamp } from './numeric.ts';
 
 export interface Pt {
   x: number;
@@ -21,10 +22,6 @@ function finiteOr(value: number, fallback: number): number {
 function round(value: number, digits = 3): number {
   const f = 10 ** digits;
   return Math.round(value * f) / f;
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
 }
 
 // ---------------------------------------------------------------------------

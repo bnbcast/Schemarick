@@ -23,7 +23,12 @@ import {
   readNavigationVitals
 } from '../src/studio/perf-vitals.ts';
 import { formatPerfOverlayLines, PerfOverlayState } from '../src/studio/perf-utils.ts';
-import { K_MAX, K_MIN, clampCamera, zoomToFit } from '../src/studio/camera.ts';
+import {
+  CanvasSurfaceController,
+  isSoftwareRenderer,
+  probeRendererSupport
+} from '../src/studio/display-shader-helpers.ts';
+import { K_MAX, K_MIN, clampCamera, planViewportExport, zoomToFit } from '../src/studio/camera.ts';
 import { audit3dFeatureAlignment, compute3dFitScale } from '../src/studio/viewer3d-tools.ts';
 import { buildViewer3dRenderPlan } from '../src/studio/viewer3d-extras.ts';
 
@@ -228,6 +233,21 @@ test('camera clamps respect explicit zoom limits', () => {
   assert.ok(defaultFit.k >= K_MIN);
 });
 
+test('export viewport plan never mutates the live camera and clamps the copy', () => {
+  const live = { x: 120, y: -40, k: 2 };
+  const plan = planViewportExport(live, { w: 800, h: 600 }, { dpr: 2, maxDim: 4096, zoomLimits: { minK: 0.08, maxK: 120 } });
+  assert.deepEqual(live, { x: 120, y: -40, k: 2 }, 'live camera must be untouched');
+  assert.notEqual(plan.camera, live);
+  assert.deepEqual(plan.camera, { x: 120, y: -40, k: 2 });
+  assert.deepEqual(plan.viewBox, { x: 120, y: -40, w: 400, h: 300 });
+  assert.deepEqual(plan.backing, { width: 1600, height: 1200, dpr: 2 });
+
+  const clamped = planViewportExport({ x: Number.NaN, y: 0, k: 1000 }, { w: 100, h: 100 }, { dpr: 9, maxDim: 150 });
+  assert.equal(clamped.camera.k, K_MAX);
+  assert.equal(clamped.backing.dpr, 3);
+  assert.deepEqual([clamped.backing.width, clamped.backing.height], [150, 150]);
+});
+
 /* ---------- 3D fit & alignment audit ---------- */
 
 test('3D fit scale frames the board inside the viewport within scale clamps', () => {
@@ -258,6 +278,109 @@ test('alignment audit reports per-kind max error and worst offenders', () => {
   const clean = audit3dFeatureAlignment(features.slice(0, 4), 0.25);
   assert.equal(clean.ok, true);
   assert.deepEqual(audit3dFeatureAlignment([], 0.05).byKind.pad, { count: 0, maxErrorMm: 0, worstId: null });
+});
+
+/* ---------- canvas backend probe & context recovery ---------- */
+
+type ContextEvent = { preventDefault?: () => void };
+
+function fakeCanvas(contexts: Record<string, unknown>) {
+  const listeners = new Map<string, Set<(ev: ContextEvent) => void>>();
+  return {
+    getContext: (type: string) => contexts[type] ?? null,
+    addEventListener: (type: string, fn: (ev: ContextEvent) => void) => {
+      if (!listeners.has(type)) listeners.set(type, new Set());
+      listeners.get(type)!.add(fn);
+    },
+    removeEventListener: (type: string, fn: (ev: ContextEvent) => void) => {
+      listeners.get(type)?.delete(fn);
+    },
+    dispatch: (type: string, ev: ContextEvent) => {
+      for (const fn of listeners.get(type) ?? []) fn(ev);
+    },
+    listenerCount: () => [...listeners.values()].reduce((n, set) => n + set.size, 0)
+  };
+}
+
+function fakeGl(renderer: string) {
+  return {
+    getExtension: (name: string) => (name === 'WEBGL_debug_renderer_info' ? { UNMASKED_RENDERER_WEBGL: 37446 } : null),
+    getParameter: () => renderer
+  };
+}
+
+test('renderer support probes WebGL2, WebGL1 and 2D fallback on a scratch canvas', () => {
+  assert.equal(probeRendererSupport(() => fakeCanvas({ webgl2: {} })).backend, 'webgl2');
+  assert.equal(probeRendererSupport(() => fakeCanvas({ webgl: {} })).backend, 'webgl1');
+  assert.equal(probeRendererSupport(() => fakeCanvas({})).backend, 'canvas2d');
+  const software = probeRendererSupport(() => fakeCanvas({ webgl2: fakeGl('Google SwiftShader') }));
+  assert.equal(software.backend, 'canvas2d');
+  assert.equal(software.software, true);
+  assert.equal(probeRendererSupport(() => null).backend, 'canvas2d');
+  assert.equal(probeRendererSupport(() => { throw new Error('no document'); }).backend, 'canvas2d');
+});
+
+test('software renderers are detected and treated as unavailable', () => {
+  assert.equal(isSoftwareRenderer(fakeGl('ANGLE (NVIDIA GeForce RTX 3060)')), false);
+  assert.equal(isSoftwareRenderer(fakeGl('Google SwiftShader')), true);
+  assert.equal(isSoftwareRenderer(fakeGl('Mesa llvmpipe (LLVM 15.0.7)')), true);
+  assert.equal(isSoftwareRenderer(null), false);
+  assert.equal(isSoftwareRenderer({}), false);
+  assert.equal(isSoftwareRenderer({ getExtension: () => { throw new Error('lost'); }, getParameter: () => '' }), false);
+});
+
+test('canvas surface controller acquires a backend and recovers from context loss', () => {
+  const gl = { id: 'gl2' };
+  const canvas = fakeCanvas({ webgl2: gl });
+  const scratch = fakeCanvas({ webgl2: {} });
+  const events: string[] = [];
+  let disposedWith: unknown = null;
+  let invalidated = 0;
+  let backendAtInit: string | null = null;
+  const controller = new CanvasSurfaceController({
+    canvas,
+    scratchCanvas: () => scratch,
+    shaderCache: { invalidate: () => { invalidated++; return 1; } },
+    resources: { disposeAll: (ctx) => { disposedWith = ctx; return 0; } },
+    onBackend: (backend, context) => { backendAtInit = backend; events.push(`backend:${backend}:${context === gl ? 'gl' : 'other'}`); },
+    onLost: () => events.push('lost'),
+    onRestored: (backend) => events.push(`restored:${backend}`)
+  });
+  assert.equal(controller.currentBackend, 'webgl2');
+  assert.equal(controller.currentContext, gl);
+  assert.equal(backendAtInit, 'webgl2');
+
+  let prevented = false;
+  canvas.dispatch('webglcontextlost', { preventDefault: () => { prevented = true; } });
+  assert.equal(prevented, true);
+  assert.equal(controller.recovery.contextLost, true);
+  assert.equal(invalidated, 1);
+  assert.equal(disposedWith, gl);
+  assert.deepEqual(events, ['backend:webgl2:gl', 'lost']);
+
+  canvas.dispatch('webglcontextrestored', {});
+  assert.equal(controller.recovery.contextLost, false);
+  assert.deepEqual(events, ['backend:webgl2:gl', 'lost', 'restored:webgl2']);
+
+  controller.dispose();
+  assert.equal(canvas.listenerCount(), 0);
+  canvas.dispatch('webglcontextlost', {});
+  assert.equal(controller.recovery.lossCount, 1);
+});
+
+test('canvas surface controller falls back to 2D when no WebGL context can be created', () => {
+  const ctx2d = { id: '2d' };
+  const canvas = fakeCanvas({ '2d': ctx2d });
+  const seen: string[] = [];
+  const controller = new CanvasSurfaceController({
+    canvas,
+    scratchCanvas: () => fakeCanvas({}),
+    onBackend: (backend) => seen.push(backend)
+  });
+  assert.equal(controller.currentBackend, 'canvas2d');
+  assert.equal(controller.currentContext, ctx2d);
+  assert.deepEqual(seen, ['canvas2d']);
+  controller.dispose();
 });
 
 /* ---------- 3D render plan (mask / cutaway / thermal) ---------- */

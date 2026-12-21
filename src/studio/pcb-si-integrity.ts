@@ -10,6 +10,8 @@
  * documented where they are heuristic rather than closed-form. Strict TS.
  */
 
+import { clamp } from './numeric.ts';
+
 export interface Pt {
   x: number;
   y: number;
@@ -24,10 +26,6 @@ export interface Segment {
 
 function finiteOr(value: number, fallback: number): number {
   return Number.isFinite(value) ? value : fallback;
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
 }
 
 function round(value: number, digits = 3): number {

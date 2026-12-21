@@ -5,6 +5,7 @@
 
 import { reportCaughtError } from './error-reporting.ts';
 import { sha256Hex } from './git-hash.ts';
+import { canonicalJson } from './canonical-json.ts';
 
 export interface WorkspaceSnapshot {
   projectTitle: string;
@@ -64,34 +65,7 @@ const STORAGE_KEY = 'schemarick:git:v1';
 
 /** Stable JSON with recursively sorted object keys, so key order never shows up as a diff. */
 export function stableStringify(value: unknown, indent = 0): string {
-  const seen = new Set<object>();
-  const walk = (v: unknown, depth: number): string => {
-    if (v === null) return 'null';
-    if (typeof v === 'number') return Number.isFinite(v) ? String(v) : 'null';
-    if (typeof v === 'boolean') return v ? 'true' : 'false';
-    if (typeof v === 'string') return JSON.stringify(v);
-    if (Array.isArray(v)) {
-      const items = v.map((item) => walk(item, depth + 1));
-      return items.length === 0 ? '[]' : `[${items.join(',')}]`;
-    }
-    if (v && typeof v === 'object') {
-      if (seen.has(v)) throw new Error('Cannot stable-stringify a cyclic structure.');
-      seen.add(v);
-      const record = v as Record<string, unknown>;
-      const keys = Object.keys(record).filter((k) => record[k] !== undefined).sort();
-      if (keys.length === 0) {
-        seen.delete(v);
-        return '{}';
-      }
-      const pad = indent > 0 ? '\n' + ' '.repeat(indent * (depth + 1)) : '';
-      const closePad = indent > 0 ? '\n' + ' '.repeat(indent * depth) : '';
-      const body = keys.map((k) => `${JSON.stringify(k)}:${indent > 0 ? ' ' : ''}${walk(record[k], depth + 1)}`).join(',');
-      seen.delete(v);
-      return `{${pad}${body}${closePad}}`;
-    }
-    return 'null';
-  };
-  return walk(value, 0);
+  return canonicalJson(value, { indent, bigint: 'null' });
 }
 
 /** Canonicalize an arbitrary JSON string; returns the input unchanged when it is not JSON. */

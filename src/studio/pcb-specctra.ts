@@ -17,6 +17,7 @@ import {
   sexpName,
   type SexpNode
 } from './interop-sexpr.ts';
+import { canonicalJson } from './canonical-json.ts';
 
 export interface SpecctraPad {
   id: string;
@@ -328,19 +329,6 @@ export function importSes(text: string): SpecctraImportResult<SpecctraSession> {
 // ---------------------------------------------------------------------------
 // 4. Round-trip helpers
 // ---------------------------------------------------------------------------
-
-function canonicalJson(value: unknown): string {
-  const walk = (v: unknown): unknown => {
-    if (Array.isArray(v)) return v.map(walk);
-    if (v && typeof v === 'object') {
-      const out: Record<string, unknown> = {};
-      for (const key of Object.keys(v as Record<string, unknown>).sort()) out[key] = walk((v as Record<string, unknown>)[key]);
-      return out;
-    }
-    return v;
-  };
-  return JSON.stringify(walk(value));
-}
 
 function dsnBoardsEqual(a: SpecctraBoard, b: SpecctraBoard): boolean {
   return canonicalJson(a) === canonicalJson(b);

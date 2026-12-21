@@ -9,6 +9,7 @@
  * seed and iteration budget (wall-clock budgets are opt-in and injected).
  */
 import { DEFAULT_NET_CLASSES } from './industrial-engine.ts';
+import { clamp } from './numeric.ts';
 import {
   canRipUpItem,
   checkPathObstacles,
@@ -91,10 +92,6 @@ export const DEFAULT_ROUTE_CLASSES: readonly RouteNetClassRule[] = DEFAULT_NET_C
 
 function finiteOr(value: number, fallback: number): number {
   return Number.isFinite(value) ? value : fallback;
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
 }
 
 function round(value: number, digits = 3): number {

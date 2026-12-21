@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseEngValue, stableStringify } from '../src/studio/helpers.ts';
+import { resolveInitialTheme } from '../src/studio/ide-polish.ts';
 import { normalizeAngleDeg, screenToMathAngleDeg, mathToScreenAngleDeg, windingFromSignedArea, arcSweepDeg } from '../src/studio/coordinate-conventions.ts';
 
 test('stableStringify sorts object keys recursively but preserves array order', () => {
@@ -22,8 +23,7 @@ test('stableStringify rejects circular structures and BigInt instead of hanging'
   assert.throws(() => stableStringify({ n: 10n }), /BigInt/);
 });
 
-test('parseEngValue keeps the SI case distinction: M is mega, m is milli', () => {
-  assert.equal(parseEngValue('1M'), 1e6);
+test('parseEngValue keeps the SI case distinction: M is mega, m is milli', () => {  assert.equal(parseEngValue('1M'), 1e6);
   assert.equal(parseEngValue('4M7'), 4.7e6);
   assert.equal(parseEngValue('1m'), 1e-3);
   assert.equal(parseEngValue('2m2'), 2.2e-3);
@@ -49,4 +49,12 @@ test('coordinate conventions: frame conversion, winding and arc sweep', () => {
   assert.equal(arcSweepDeg(350, 10, 'ccw'), 20);
   assert.equal(arcSweepDeg(350, 10, 'cw'), -340);
   assert.equal(arcSweepDeg(10, 10, 'ccw'), 360);
+});
+
+test('resolveInitialTheme honors a saved choice over the OS scheme and defaults to it', () => {
+  assert.equal(resolveInitialTheme('light', true), 'light');
+  assert.equal(resolveInitialTheme('dark', false), 'dark');
+  assert.equal(resolveInitialTheme(null, true), 'dark');
+  assert.equal(resolveInitialTheme(null, false), 'light');
+  assert.equal(resolveInitialTheme('bogus', false), 'light');
 });

@@ -8,6 +8,7 @@
  * validation, oversized/malformed peer message rejection, a 30-minute network
  * partition merge helper, and a seeded 5-client convergence simulation.
  */
+import { canonicalJson as canonicalJsonImpl } from './canonical-json.ts';
 
 /* ========================================================================== */
 /* 0661. Hybrid Logical Clocks (HLC)                                           */
@@ -401,26 +402,7 @@ export class CircuitCrdtDocument {
 
 /** Canonical JSON with recursively sorted object keys (stable snapshots and diffs). */
 export function canonicalJson(value: unknown): string {
-  const seen = new Set<object>();
-  const walk = (v: unknown): string => {
-    if (v === null) return 'null';
-    if (typeof v === 'number') return Number.isFinite(v) ? String(v) : 'null';
-    if (typeof v === 'boolean') return v ? 'true' : 'false';
-    if (typeof v === 'string') return JSON.stringify(v);
-    if (Array.isArray(v)) return `[${v.map(walk).join(',')}]`;
-    if (v && typeof v === 'object') {
-      if (seen.has(v)) throw new Error('Cannot canonicalize a cyclic structure.');
-      seen.add(v);
-      const entries = Object.keys(v as Record<string, unknown>)
-        .filter((k) => !FORBIDDEN_KEYS.has(k) && (v as Record<string, unknown>)[k] !== undefined)
-        .sort()
-        .map((k) => `${JSON.stringify(k)}:${walk((v as Record<string, unknown>)[k])}`);
-      seen.delete(v);
-      return `{${entries.join(',')}}`;
-    }
-    return 'null';
-  };
-  return walk(value);
+  return canonicalJsonImpl(value, { forbiddenKeys: FORBIDDEN_KEYS, bigint: 'null' });
 }
 
 export function serializeCircuitCrdt(doc: CircuitCrdtDocument): string {

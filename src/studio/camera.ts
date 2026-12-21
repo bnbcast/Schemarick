@@ -1,5 +1,7 @@
 /* Pure camera viewport bounds and clamping math for Studio canvas. */
 
+import { clampFinite } from './numeric.ts';
+
 export const VIEW_W = 980;
 export const VIEW_H = 620;
 export const K_MIN = 0.25;
@@ -26,19 +28,15 @@ function resolveLimits(limits?: ZoomLimits): { minK: number; maxK: number } {
   return { minK: lo, maxK: hi };
 }
 
-function clamp(v: number, lo: number, hi: number): number {
-  if (!Number.isFinite(v)) return lo;
-  return Math.max(lo, Math.min(hi, v));
-}
 
 /** Clamp camera zoom & pan in place and return visible world viewport dimensions. */
 export function clampCamera(c: CameraState, limits?: ZoomLimits): { vw: number; vh: number } {
   const { minK, maxK } = resolveLimits(limits);
-  c.k = clamp(Number.isFinite(c.k) ? c.k : 1, minK, maxK);
+  c.k = clampFinite(Number.isFinite(c.k) ? c.k : 1, minK, maxK);
   const vw = VIEW_W / c.k;
   const vh = VIEW_H / c.k;
-  c.x = clamp(Number.isFinite(c.x) ? c.x : 0, WORLD_MIN_X - vw * 0.5, WORLD_MAX_X);
-  c.y = clamp(Number.isFinite(c.y) ? c.y : 0, WORLD_MIN_Y - vh * 0.5, WORLD_MAX_Y);
+  c.x = clampFinite(Number.isFinite(c.x) ? c.x : 0, WORLD_MIN_X - vw * 0.5, WORLD_MAX_X);
+  c.y = clampFinite(Number.isFinite(c.y) ? c.y : 0, WORLD_MIN_Y - vh * 0.5, WORLD_MAX_Y);
   return { vw, vh };
 }
 
@@ -101,8 +99,43 @@ export function zoomToFit(
   const availW = Math.max(1, (Number.isFinite(viewW) ? viewW : VIEW_W) - pad * 2);
   const availH = Math.max(1, (Number.isFinite(viewH) ? viewH : VIEW_H) - pad * 2);
   const { minK, maxK } = resolveLimits(limits);
-  const k = clamp(Math.min(availW / w, availH / h), minK, maxK);
+  const k = clampFinite(Math.min(availW / w, availH / h), minK, maxK);
   const cam: CameraState = { x: (minX + maxX) / 2 - (viewW / k) / 2, y: (minY + maxY) / 2 - (viewH / k) / 2, k };
   clampCamera(cam, limits);
   return cam;
+}
+
+export interface ViewportExportPlan {
+  /** Throwaway camera clone used for the export pass; never the live object. */
+  camera: CameraState;
+  viewBox: { x: number; y: number; w: number; h: number };
+  backing: { width: number; height: number; dpr: number };
+}
+
+/**
+ * Plan a high-DPI screenshot/export render without touching the live viewport
+ * camera: the camera is cloned, clamped on the copy, and only the copy is used
+ * to derive the SVG viewBox and the backing-store pixel size.
+ */
+export function planViewportExport(
+  camera: CameraState,
+  viewport: { w: number; h: number },
+  opts: { dpr?: number; maxDim?: number; zoomLimits?: ZoomLimits } = {}
+): ViewportExportPlan {
+  const vw = Number.isFinite(viewport.w) ? Math.max(1, viewport.w) : 1;
+  const vh = Number.isFinite(viewport.h) ? Math.max(1, viewport.h) : 1;
+  const dpr = clampFinite(Number.isFinite(opts.dpr) ? (opts.dpr as number) : 1, 1, 3);
+  const maxDim = Number.isFinite(opts.maxDim) && (opts.maxDim as number) > 0 ? Math.floor(opts.maxDim as number) : 8192;
+  return withIsolatedCamera(camera, (copy) => {
+    clampCamera(copy, opts.zoomLimits);
+    return {
+      camera: { ...copy },
+      viewBox: { x: copy.x, y: copy.y, w: vw / copy.k, h: vh / copy.k },
+      backing: {
+        width: Math.min(maxDim, Math.max(1, Math.round(vw * dpr))),
+        height: Math.min(maxDim, Math.max(1, Math.round(vh * dpr))),
+        dpr
+      }
+    };
+  });
 }

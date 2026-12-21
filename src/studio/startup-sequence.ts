@@ -8,7 +8,7 @@
  */
 import { reportCaughtError } from './error-reporting.ts';
 import { toStructuredError, type StructuredError } from './errors.ts';
-import { withTimeout } from './async-guard.ts';
+import { abortReason, withTimeout } from './async-guard.ts';
 
 export type StartupStepStatus = 'pending' | 'running' | 'ok' | 'failed' | 'timed-out' | 'skipped';
 
@@ -27,12 +27,15 @@ export interface StartupStep {
   required?: boolean;
   /** Per-step deadline; falls back to the sequence default. */
   timeoutMs?: number;
+  /** Extra attempts after the first failure/timeout (default 0). */
+  retries?: number;
   run: (context: StartupStepContext) => void | Promise<void>;
 }
 
 export type StartupPhase =
   | 'start'
   | 'step-start'
+  | 'step-retry'
   | 'step-ok'
   | 'step-failed'
   | 'step-timeout'
@@ -47,6 +50,8 @@ export interface StartupProgress {
   stepId?: string;
   label?: string;
   status?: StartupStepStatus;
+  /** Completion 0..100 (index / total). */
+  percent: number;
   elapsedMs: number;
   message?: string;
 }
@@ -56,6 +61,8 @@ export interface StartupStepResult {
   label: string;
   status: StartupStepStatus;
   elapsedMs: number;
+  /** Number of attempts actually made (0 for skipped steps). */
+  attempts: number;
   error?: StructuredError;
 }
 
@@ -111,9 +118,10 @@ export async function runStartupSequence(
   let blocked = false;
   let stopped = false;
 
-  const emit = (progress: Omit<StartupProgress, 'elapsedMs'>): void => {
+  const emit = (progress: Omit<StartupProgress, 'elapsedMs' | 'percent'>): void => {
+    const percent = progress.total > 0 ? Math.round((progress.index / progress.total) * 100) : 100;
     try {
-      options.onProgress?.({ ...progress, elapsedMs: Math.max(0, now() - startedAt) });
+      options.onProgress?.({ ...progress, percent, elapsedMs: Math.max(0, now() - startedAt) });
     } catch (caught) { reportCaughtError('studio-startup-sequence', caught); /* a broken progress listener must not break startup */ }
   };
 
@@ -124,7 +132,7 @@ export async function runStartupSequence(
     if (!step) continue;
 
     if (stopped || signal?.aborted) {
-      results.push({ id: step.id, label: step.label, status: 'skipped', elapsedMs: 0 });
+      results.push({ id: step.id, label: step.label, status: 'skipped', elapsedMs: 0, attempts: 0 });
       emit({ phase: 'step-skipped', index, total, stepId: step.id, label: step.label, status: 'skipped' });
       aborted = aborted || !!signal?.aborted;
       continue;
@@ -133,41 +141,82 @@ export async function runStartupSequence(
     const stepStartedAt = now();
     emit({ phase: 'step-start', index, total, stepId: step.id, label: step.label, status: 'running' });
     const timeoutMs = Math.max(1, step.timeoutMs ?? defaultTimeout);
-    try {
-      await withTimeout(
-        Promise.resolve().then(() => step.run({ stepId: step.id, index, signal })),
-        timeoutMs,
-        { message: `${step.label} timed out after ${timeoutMs} ms`, ...(signal ? { signal } : {}) }
-      );
-      const elapsedMs = Math.max(0, now() - stepStartedAt);
-      results.push({ id: step.id, label: step.label, status: 'ok', elapsedMs });
-      emit({ phase: 'step-ok', index, total, stepId: step.id, label: step.label, status: 'ok' });
-    } catch (error) {
-      const elapsedMs = Math.max(0, now() - stepStartedAt);
-      if (signal?.aborted) {
-        results.push({ id: step.id, label: step.label, status: 'skipped', elapsedMs });
-        emit({ phase: 'step-skipped', index, total, stepId: step.id, label: step.label, status: 'skipped', message: 'startup aborted' });
-        aborted = true;
-        continue;
+    const maxAttempts = Math.max(1, Math.floor(step.retries ?? 0) + 1);
+    let attempts = 0;
+    let status: StartupStepStatus = 'skipped';
+    let failure: StructuredError | undefined;
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      if (signal?.aborted) break;
+      if (attempt > 1) {
+        emit({ phase: 'step-retry', index, total, stepId: step.id, label: step.label, status: 'running', message: `Retry ${attempt}/${maxAttempts}` });
       }
-      const structured = toStructuredError(error);
-      const timedOut = structured.category === 'timeout';
-      const status: StartupStepStatus = timedOut ? 'timed-out' : 'failed';
-      results.push({ id: step.id, label: step.label, status, elapsedMs, error: structured });
-      emit({
-        phase: timedOut ? 'step-timeout' : 'step-failed',
-        index, total, stepId: step.id, label: step.label, status,
-        message: structured.message
-      });
-      const required = step.required ?? true;
-      if (required && !options.allowDegraded) {
-        stopped = true;
-        blocked = true;
-        recovery.push(`${step.label} failed: retry startup or open an empty project.`);
-      } else {
-        degraded = true;
-        recovery.push(`${step.label} unavailable: continuing with reduced functionality.`);
+      attempts = attempt;
+      // Each attempt gets its own signal: timeout/outer abort cancels the step.
+      const controller = new AbortController();
+      const onOuterAbort = (): void => controller.abort(abortReason(signal));
+      if (signal) {
+        if (signal.aborted) controller.abort(abortReason(signal));
+        else signal.addEventListener('abort', onOuterAbort, { once: true });
       }
+      try {
+        await withTimeout(
+          Promise.resolve().then(() => step.run({ stepId: step.id, index, signal: controller.signal })),
+          timeoutMs,
+          { message: `${step.label} timed out after ${timeoutMs} ms`, signal: controller.signal }
+        );
+        status = 'ok';
+        failure = undefined;
+      } catch (error) {
+        if (signal?.aborted) {
+          status = 'skipped';
+          failure = undefined;
+        } else {
+          failure = toStructuredError(error);
+          status = failure.category === 'timeout' ? 'timed-out' : 'failed';
+          if (status === 'timed-out') controller.abort(error);
+        }
+      } finally {
+        signal?.removeEventListener('abort', onOuterAbort);
+      }
+      if (status === 'ok' || status === 'skipped') break;
+    }
+
+    const elapsedMs = Math.max(0, now() - stepStartedAt);
+    if (status === 'ok') {
+      results.push({ id: step.id, label: step.label, status, elapsedMs, attempts });
+      emit({ phase: 'step-ok', index, total, stepId: step.id, label: step.label, status });
+      continue;
+    }
+    if (status === 'skipped') {
+      results.push({ id: step.id, label: step.label, status, elapsedMs, attempts });
+      emit({ phase: 'step-skipped', index, total, stepId: step.id, label: step.label, status, message: 'startup aborted' });
+      aborted = true;
+      continue;
+    }
+
+    const structured = failure ?? toStructuredError(new Error(`${step.label} failed`));
+    results.push({
+      id: step.id,
+      label: step.label,
+      status,
+      elapsedMs,
+      attempts,
+      error: structured
+    });
+    emit({
+      phase: status === 'timed-out' ? 'step-timeout' : 'step-failed',
+      index, total, stepId: step.id, label: step.label, status,
+      message: structured.message
+    });
+    const required = step.required ?? true;
+    if (required && !options.allowDegraded) {
+      stopped = true;
+      blocked = true;
+      recovery.push(`${step.label} failed: retry startup or open an empty project.`);
+    } else {
+      degraded = true;
+      recovery.push(`${step.label} unavailable: continuing with reduced functionality.`);
     }
   }
 
@@ -187,4 +236,13 @@ export async function runStartupSequence(
     totalElapsedMs,
     recovery
   };
+}
+
+/** One-line startup status for the loading screen / diagnostics log. */
+export function summarizeStartupReport(report: StartupReport): string {
+  if (report.aborted) return `startup aborted (${report.steps.filter((step) => step.status === 'ok').length}/${report.steps.length} steps done)`;
+  const failed = report.steps.filter((step) => step.status === 'failed' || step.status === 'timed-out');
+  if (failed.length === 0) return `startup OK (${report.steps.length} steps, ${report.totalElapsedMs} ms)`;
+  const detail = failed.map((step) => `${step.id}=${step.status}${step.attempts > 1 ? `(${step.attempts} tries)` : ''}`).join('; ');
+  return `startup ${report.ok ? 'degraded' : 'blocked'}: ${detail}`;
 }

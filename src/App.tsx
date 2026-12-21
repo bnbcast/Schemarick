@@ -41,7 +41,7 @@ const D = (window as any).SCHEMARICK_DATA as any;
 
 export default function App() {
   const [route, setRoute] = useState(() => parseHash());
-  const [theme, setTheme] = useState(() => { try { return resolveInitialTheme(localStorage.getItem('schemarick:theme'), true); } catch (e) { return 'dark'; } }); // dark-first product default; an explicit saved choice still wins
+  const [theme, setTheme] = useState(() => { try { const prefersDark = typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches; return resolveInitialTheme(localStorage.getItem('schemarick:theme'), prefersDark); } catch (e) { return 'dark'; } }); // dark-first product default; an explicit saved choice still wins
   const [sidebarOpen, setSidebarOpen] = useState(() => {
     const r = parseHash();
     if (r.parts[0] === 'studio') return false;

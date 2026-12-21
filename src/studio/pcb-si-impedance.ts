@@ -10,16 +10,14 @@
  * Strict TypeScript, zero dependencies.
  */
 
+import { clamp } from './numeric.ts';
+
 export const VACUUM_IMPEDANCE_OHM = 376.730313668;
 export const VACUUM_PERMITTIVITY_F_PER_M = 8.8541878128e-12;
 export const SPEED_OF_LIGHT_MM_PER_PS = 0.299792458;
 
 function finiteOr(value: number, fallback: number): number {
   return Number.isFinite(value) ? value : fallback;
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
 }
 
 function round(value: number, digits = 3): number {

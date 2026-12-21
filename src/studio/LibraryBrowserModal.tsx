@@ -64,6 +64,9 @@ const LIBRARY_TREE: ReadonlyArray<{ category: string; subs: string[] }> = [
 const TYPES = ['Symbol', 'Footprint', 'Spice Symbol', 'SCH Module', 'PCB Module', '3D Model'] as const;
 const CLASSES = ['LCSC', 'JLCPCB Assembled', 'System'] as const;
 
+/** Fixed row height (px) of one flattened category-tree row. */
+const TREE_ROW_HEIGHT = 25;
+
 export default function LibraryBrowserModal({ open, onClose, catalog, onPlace }: LibraryBrowserModalProps) {
   const [engine, setEngine] = useState<'EasyEDA' | 'LCSC'>('EasyEDA');
   const [activeType, setActiveType] = useState<string>('Symbol');
@@ -74,6 +77,7 @@ export default function LibraryBrowserModal({ open, onClose, catalog, onPlace }:
   const [selectedSub, setSelectedSub] = useState<string>('');
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
   const [tableScroll, setTableScroll] = useState({ top: 0, height: 420 });
+  const [treeScroll, setTreeScroll] = useState({ top: 0, height: 480 });
 
   const visibleTree = useMemo(() => {
     const q = catFilter.trim().toLowerCase();
@@ -85,6 +89,29 @@ export default function LibraryBrowserModal({ open, onClose, catalog, onPlace }:
       }))
       .filter((g) => g.subs.length > 0 || g.category.toLowerCase().includes(q));
   }, [catFilter]);
+
+  // Flatten the accordion into uniform rows so hundreds of expanded sub-categories can be virtualized.
+  const treeRows = useMemo(() => {
+    const rows: Array<{ key: string; label: string; category: string; sub?: string }> = [];
+    const filtering = catFilter.trim().length > 0;
+    for (const g of visibleTree) {
+      const openCat = expandedCat === g.category || filtering;
+      rows.push({ key: `cat:${g.category}`, label: g.category, category: g.category });
+      if (openCat) for (const sub of g.subs) rows.push({ key: `sub:${g.category}:${sub}`, label: sub, category: g.category, sub });
+    }
+    return rows;
+  }, [visibleTree, expandedCat, catFilter]);
+  const treeWindow = useMemo(
+    () =>
+      computeVirtualWindow({
+        itemCount: treeRows.length,
+        rowHeight: TREE_ROW_HEIGHT,
+        viewportHeight: treeScroll.height,
+        scrollTop: treeScroll.top,
+        overscan: 6
+      }),
+    [treeRows.length, treeScroll]
+  );
 
   const debouncedQuery = useDebouncedValue(query, 150);
   // Normalize the (possibly 13k+) catalog once; each keystroke only scans cached lowercase text.
@@ -192,45 +219,54 @@ export default function LibraryBrowserModal({ open, onClose, catalog, onPlace }:
                 style={{ width: '100%', padding: '3px 7px', borderRadius: 5, border: '1px solid var(--stroke, rgba(15,23,42,.2))', background: 'transparent', color: 'inherit', fontSize: 11.5 }}
               />
             </div>
-            <div style={{ flex: 1, overflowY: 'auto', padding: '0 6px 8px' }}>
-              {visibleTree.map((g) => {
-                const openCat = expandedCat === g.category || catFilter.trim().length > 0;
-                return (
-                  <div key={g.category} style={{ marginBottom: 3, border: '1px solid var(--stroke, rgba(15,23,42,.12))', borderRadius: 4, overflow: 'hidden' }}>
+            <div
+              style={{ flex: 1, overflowY: 'auto', padding: '0 6px 8px' }}
+              onScroll={(e: { currentTarget: { scrollTop: number; clientHeight: number } }) => {
+                const el = e.currentTarget;
+                setTreeScroll((prev) => (prev.top === el.scrollTop && prev.height === el.clientHeight ? prev : { top: el.scrollTop, height: el.clientHeight }));
+              }}
+            >
+              {treeWindow.offsetTop > 0 && <div aria-hidden="true" style={{ height: treeWindow.offsetTop }} />}
+              {treeRows.slice(treeWindow.startIndex, treeWindow.endIndex).map((row) => {
+                if (row.sub !== undefined) {
+                  return (
                     <button
+                      key={row.key}
                       type="button"
-                      onClick={() => { setExpandedCat(expandedCat === g.category ? '' : g.category); setSelectedSub(''); }}
+                      onClick={() => setSelectedSub(selectedSub === row.sub ? '' : row.sub as string)}
                       style={{
-                        width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                        padding: '5px 8px', border: 'none', cursor: 'pointer', fontWeight: 700, fontSize: 11.5,
-                        background: openCat ? '#3b82f6' : 'transparent',
-                        color: openCat ? '#fff' : 'inherit'
+                        width: '100%', textAlign: 'left', border: 'none', height: TREE_ROW_HEIGHT,
+                        padding: '4px 12px', cursor: 'pointer', fontSize: 11.5,
+                        background: selectedSub === row.sub ? 'rgba(59,130,246,.14)' : 'transparent',
+                        color: selectedSub === row.sub ? '#2563eb' : 'inherit'
                       }}
                     >
-                      <span>{g.category}</span>
-                      <span>{openCat ? '−' : '+'}</span>
+                      {row.label}
                     </button>
-                    {openCat && (
-                      <div style={{ display: 'flex', flexDirection: 'column' }}>
-                        {g.subs.map((sub) => (
-                          <button
-                            key={sub}
-                            type="button"
-                            onClick={() => setSelectedSub(selectedSub === sub ? '' : sub)}
-                            style={{
-                              textAlign: 'left', border: 'none', padding: '4px 12px', cursor: 'pointer', fontSize: 11.5,
-                              background: selectedSub === sub ? 'rgba(59,130,246,.14)' : 'transparent',
-                              color: selectedSub === sub ? '#2563eb' : 'inherit'
-                            }}
-                          >
-                            {sub}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                  );
+                }
+                const openCat = expandedCat === row.category || catFilter.trim().length > 0;
+                return (
+                  <button
+                    key={row.key}
+                    type="button"
+                    onClick={() => { setExpandedCat(expandedCat === row.category ? '' : row.category); setSelectedSub(''); }}
+                    style={{
+                      width: '100%', height: TREE_ROW_HEIGHT - 3, marginBottom: 3, display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                      padding: '5px 8px', cursor: 'pointer', fontWeight: 700, fontSize: 11.5, borderRadius: 4,
+                      border: '1px solid var(--stroke, rgba(15,23,42,.12))',
+                      background: openCat ? '#3b82f6' : 'transparent',
+                      color: openCat ? '#fff' : 'inherit'
+                    }}
+                  >
+                    <span>{row.label}</span>
+                    <span>{openCat ? '−' : '+'}</span>
+                  </button>
                 );
               })}
+              {trailingSpacerHeight(treeWindow, TREE_ROW_HEIGHT) > 0 && (
+                <div aria-hidden="true" style={{ height: trailingSpacerHeight(treeWindow, TREE_ROW_HEIGHT) }} />
+              )}
             </div>
           </div>
 

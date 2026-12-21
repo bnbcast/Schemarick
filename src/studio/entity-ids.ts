@@ -276,9 +276,9 @@ function deterministicChars(seed: string): string[] {
   return out;
 }
 
-function deterministicReplacement(oldId: string, index: number, attempt: number, seed: string): string {
+function deterministicReplacement(oldId: string, index: number, attempt: number, seed: string, kindHint?: EntityKind): string {
   const parsed = parseEntityId(oldId);
-  const kind = parsed?.kind ?? 'component';
+  const kind = parsed?.kind ?? kindHint ?? 'component';
   const time = parsed ? (ulidTimestamp(parsed.ulid) ?? 0) : 0;
   const tail = deterministicChars(`${seed}|${oldId}|${index}|${attempt}`).join('');
   return makeEntityId(kind, encodeTime(time) + tail);
@@ -289,6 +289,8 @@ export interface IdRemapOptions {
   reserved?: Iterable<string>;
   /** Salt so two independent remaps never produce the same ids. */
   seed?: string;
+  /** Kind hint for ids that are not already prefixed (`N1` -> net ULID). */
+  kindOf?: (oldId: string) => EntityKind | undefined;
 }
 
 /**
@@ -315,11 +317,12 @@ export function planIdRemap(ids: readonly string[], options: IdRemapOptions = {}
       assignments.push({ index, oldId, newId: oldId, reason: 'kept' });
       return;
     }
+    const kindHint = options.kindOf?.(oldId);
     let attempt = 0;
-    let newId = deterministicReplacement(oldId, index, attempt, seed);
+    let newId = deterministicReplacement(oldId, index, attempt, seed, kindHint);
     while (used.has(newId)) {
       attempt += 1;
-      newId = deterministicReplacement(oldId, index, attempt, seed);
+      newId = deterministicReplacement(oldId, index, attempt, seed, kindHint);
     }
     used.add(newId);
     if (reason === 'reserved') reservedCount += 1;

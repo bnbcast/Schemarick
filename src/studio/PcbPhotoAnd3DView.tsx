@@ -13,7 +13,7 @@ import {
   GAMEPAD_VIAS
 } from './pcb-gamepad-data.ts';
 import type { PcbCamera } from './PcbGamepadCanvas.tsx';
-import { resetCamera, zoomToFit } from './camera.ts';
+import { planViewportExport, resetCamera, zoomToFit } from './camera.ts';
 import {
   buildPcbGridPaths,
   computeWheelZoomFactor,
@@ -24,6 +24,8 @@ import {
 } from './pcb-shortcuts.ts';
 import { normalizeWheelDeltaY } from './perf-input.ts';
 import { compute3dFitScale } from './viewer3d-tools.ts';
+import { CanvasSurfaceController } from './display-shader-helpers.ts';
+import type { CanvasBackend, CanvasLike } from './display-shader-helpers.ts';
 
 export type PhotoBoardColor = 'Blue' | 'Green' | 'Red' | 'Black' | 'White' | 'Purple' | 'Yellow';
 export type PhotoSurfaceFinish = 'Gold' | 'Silver';
@@ -911,6 +913,131 @@ export function PcbPhotoBoardSvg({
 /* ============================================================================
  * 1. READ-ONLY 2D PHOTO VIEW CANVAS
  * ========================================================================== */
+
+/**
+ * Board minimap: WebGL2 -> WebGL1 -> 2D Canvas fallback with context-loss
+ * recovery. Renders the board outline plus the current camera viewport.
+ */
+function PcbMiniMap({
+  camera,
+  viewport,
+  boardW,
+  boardH
+}: {
+  camera: PcbCamera;
+  viewport: { w: number; h: number };
+  boardW: number;
+  boardH: number;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const controllerRef = useRef<CanvasSurfaceController | null>(null);
+  const [backend, setBackend] = useState<CanvasBackend>('canvas2d');
+  const [contextLost, setContextLost] = useState(false);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const controller = new CanvasSurfaceController({
+      canvas: canvas as unknown as CanvasLike,
+      scratchCanvas: () => (typeof document !== 'undefined' ? document.createElement('canvas') : null),
+      onBackend: (next) => setBackend(next),
+      onLost: () => setContextLost(true),
+      onRestored: () => setContextLost(false)
+    });
+    controllerRef.current = controller;
+    setBackend(controller.currentBackend);
+    return () => {
+      controller.dispose();
+      controllerRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const controller = controllerRef.current;
+    if (!canvas || !controller || contextLost) return;
+    const ctx = controller.currentContext;
+    if (!ctx) return;
+    const activeBackend = controller.currentBackend;
+    const dpr = typeof window !== 'undefined' ? Math.max(1, Math.min(2, window.devicePixelRatio || 1)) : 1;
+    const cssW = 148;
+    const cssH = 96;
+    const pxW = Math.round(cssW * dpr);
+    const pxH = Math.round(cssH * dpr);
+    if (canvas.width !== pxW) canvas.width = pxW;
+    if (canvas.height !== pxH) canvas.height = pxH;
+    canvas.style.width = `${cssW}px`;
+    canvas.style.height = `${cssH}px`;
+
+    const margin = 6;
+    const scale = Math.min((cssW - margin * 2) / boardW, (cssH - margin * 2) / boardH);
+    const toPx = (wx: number, wy: number): [number, number] => [margin + (wx + boardW / 2) * scale, margin + (wy + boardH / 2) * scale];
+    const [bx, by] = toPx(-boardW / 2, -boardH / 2);
+    const bw = boardW * scale;
+    const bh = boardH * scale;
+    const [vx, vy] = toPx(camera.x, camera.y);
+    const vw = Math.max(2, (viewport.w / Math.max(0.05, camera.k)) * scale);
+    const vh = Math.max(2, (viewport.h / Math.max(0.05, camera.k)) * scale);
+
+    if (activeBackend === 'canvas2d') {
+      const c2d = ctx as CanvasRenderingContext2D;
+      c2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+      c2d.clearRect(0, 0, cssW, cssH);
+      c2d.fillStyle = 'rgba(2,6,23,.82)';
+      c2d.fillRect(0, 0, cssW, cssH);
+      c2d.fillStyle = 'rgba(37,99,235,.55)';
+      c2d.fillRect(bx, by, bw, bh);
+      c2d.strokeStyle = '#f8fafc';
+      c2d.lineWidth = 1;
+      c2d.strokeRect(vx + 0.5, vy + 0.5, vw, vh);
+      return;
+    }
+
+    const gl = ctx as WebGLRenderingContext;
+    const flipY = (y: number, h: number) => Math.round(pxH - (y + h) * dpr);
+    gl.viewport(0, 0, pxW, pxH);
+    gl.disable(gl.SCISSOR_TEST);
+    gl.clearColor(0.008, 0.024, 0.09, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(Math.round(bx * dpr), flipY(by, bh), Math.max(1, Math.round(bw * dpr)), Math.max(1, Math.round(bh * dpr)));
+    gl.clearColor(0.145, 0.388, 0.922, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.clearColor(0.973, 0.98, 0.988, 1);
+    const t = Math.max(1, Math.round(dpr));
+    const vxp = Math.round(vx * dpr);
+    const vyp = flipY(vy, vh);
+    const vwp = Math.max(2, Math.round(vw * dpr));
+    const vhp = Math.max(2, Math.round(vh * dpr));
+    gl.scissor(vxp, vyp, vwp, t);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.scissor(vxp, vyp + vhp - t, vwp, t);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.scissor(vxp, vyp, t, vhp);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.scissor(vxp + vwp - t, vyp, t, vhp);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.disable(gl.SCISSOR_TEST);
+  }, [camera, viewport, backend, contextLost, boardW, boardH]);
+
+  return (
+    <div style={{ position: 'absolute', left: 10, bottom: 10, display: 'grid', gap: 4, zIndex: 30 }}>
+      <canvas
+        ref={canvasRef}
+        data-testid="pcb-minimap"
+        data-backend={backend}
+        role="img"
+        aria-label="Board minimap"
+        style={{ borderRadius: 8, border: '1px solid rgba(255,255,255,.18)', display: 'block' }}
+      />
+      {contextLost && (
+        <span role="status" style={{ fontSize: 10, color: '#f8fafc', background: 'rgba(2,6,23,.8)', padding: '2px 6px', borderRadius: 4 }}>
+          GPU context lost – restoring…
+        </span>
+      )}
+    </div>
+  );
+}
 export interface PcbPhotoViewCanvasProps {
   settings: PhotoViewSettings;
   camera: PcbCamera;
@@ -927,6 +1054,7 @@ export function PcbPhotoViewCanvas({
   onCursorMm
 }: PcbPhotoViewCanvasProps) {
   const wrapRef = useRef<HTMLDivElement | null>(null);
+  const svgRef = useRef<SVGSVGElement | null>(null);
   const [vp, setVp] = useState({ w: 960, h: 640 });
   const panRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(null);
   const camRef = useRef<PcbCamera>(camera);
@@ -1031,6 +1159,44 @@ export function PcbPhotoViewCanvas({
     [vbX, vbY, vbW, vbH, camera.k, settings.gridSizeMm]
   );
 
+  // High-DPI PNG export through an isolated camera plan: the live viewport camera is never touched.
+  const exportViewPng = () => {
+    const svg = svgRef.current;
+    if (!svg || typeof window === 'undefined') return;
+    const plan = planViewportExport(camera, vp, {
+      dpr: window.devicePixelRatio || 1,
+      zoomLimits: { minK: PCB_MIN_ZOOM, maxK: PCB_MAX_ZOOM }
+    });
+    const clone = svg.cloneNode(true) as SVGSVGElement;
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    clone.setAttribute('viewBox', `${plan.viewBox.x} ${plan.viewBox.y} ${plan.viewBox.w} ${plan.viewBox.h}`);
+    clone.setAttribute('width', String(plan.backing.width));
+    clone.setAttribute('height', String(plan.backing.height));
+    const markup = new XMLSerializer().serializeToString(clone);
+    const svgUrl = URL.createObjectURL(new Blob([markup], { type: 'image/svg+xml' }));
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(svgUrl);
+      const canvas = document.createElement('canvas');
+      canvas.width = plan.backing.width;
+      canvas.height = plan.backing.height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'pcb-photo-view.png';
+        a.click();
+        URL.revokeObjectURL(url);
+      }, 'image/png');
+    };
+    img.onerror = () => URL.revokeObjectURL(svgUrl);
+    img.src = svgUrl;
+  };
+
   return (
     <div
       ref={wrapRef}
@@ -1087,6 +1253,7 @@ export function PcbPhotoViewCanvas({
       }}
     >
       <svg
+        ref={svgRef}
         xmlns="http://www.w3.org/2000/svg"
         width="100%"
         height="100%"
@@ -1151,6 +1318,9 @@ export function PcbPhotoViewCanvas({
         </g>
       </svg>
       <div style={{ position: 'absolute', right: 10, bottom: 10, display: 'flex', gap: 6 }}>
+        <button type="button" aria-label="Export view as PNG" title="Export PNG" onClick={exportViewPng} style={viewBtnStyle}>
+          PNG
+        </button>
         <button
           type="button"
           aria-label="Zoom to fit board"
@@ -1178,6 +1348,7 @@ export function PcbPhotoViewCanvas({
           100%
         </button>
       </div>
+      <PcbMiniMap camera={camera} viewport={vp} boardW={GAMEPAD_BOARD_WIDTH_MM} boardH={GAMEPAD_BOARD_HEIGHT_MM} />
     </div>
   );
 }

@@ -1,6 +1,9 @@
 /* Shared geometry, hashing and validation helpers for the Schemarick DRC suite.
  * Pure TypeScript, zero dependencies, deterministic (no Date/Math.random here).
  */
+import { clamp } from './numeric.ts';
+
+export { clamp } from './numeric.ts';
 
 export interface Point2 {
   x: number;
@@ -12,10 +15,6 @@ export interface Aabb2 {
   minY: number;
   maxX: number;
   maxY: number;
-}
-
-export function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
 }
 
 export function finiteOr(value: number | undefined | null, fallback: number): number {

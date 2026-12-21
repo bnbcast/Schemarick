@@ -14,6 +14,9 @@ import { computeVirtualWindow, trailingSpacerHeight } from './perf-list.ts';
 /** Fixed row height (px) of one library row; drives the virtualized table window. */
 const LIB_ROW_HEIGHT = 27;
 
+/** Fixed row height (px) of one flattened library category-tree row. */
+const LIB_TREE_ROW_HEIGHT = 28;
+
 interface LibraryRow {
   key: string;
   part: EasyEdaLibraryPart;
@@ -195,6 +198,7 @@ export default function PcbLibraryModal({
   const [favorites, setFavorites] = useState<Record<string, boolean>>({});
   const [minScroll, setMinScroll] = useState({ top: 0, height: 300 });
   const [maxScroll, setMaxScroll] = useState({ top: 0, height: 420 });
+  const [treeScroll, setTreeScroll] = useState({ top: 0, height: 420 });
 
   const activeCategory = useMemo(
     () => CATEGORIES.find((c) => c.id === expandedCatId) ?? null,
@@ -208,6 +212,21 @@ export default function PcbLibraryModal({
       (c) => c.label.toLowerCase().includes(q) || c.subs.some((s) => s.toLowerCase().includes(q))
     );
   }, [catFilter]);
+  const treeRows = useMemo(() => {
+    const rows: Array<{ key: string; label: string; id: string; sub?: string }> = [];
+    for (const cat of visibleCategories) {
+      rows.push({ key: `cat:${cat.id}`, label: cat.label, id: cat.id });
+      if (expandedCatId === cat.id) for (const sub of cat.subs) rows.push({ key: `sub:${cat.id}:${sub}`, label: sub, id: cat.id, sub });
+    }
+    return rows;
+  }, [visibleCategories, expandedCatId]);
+  const treeWindow = computeVirtualWindow({
+    itemCount: treeRows.length,
+    rowHeight: LIB_TREE_ROW_HEIGHT,
+    viewportHeight: treeScroll.height,
+    scrollTop: treeScroll.top,
+    overscan: 6
+  });
 
   const debouncedKeywords = useDebouncedValue(keywords, 150);
   const filteredParts = useMemo(() => LIBRARY_PART_INDEX.search(debouncedKeywords), [debouncedKeywords]);
@@ -593,66 +612,59 @@ export default function PcbLibraryModal({
                 }}
               />
             </div>
-            <div style={{ flex: 1, overflowY: 'auto', padding: '5px 5px 10px' }}>
-              {visibleCategories.map((cat) => {
-                const isOpen = expandedCatId === cat.id;
-                return (
-                  <div key={cat.id} style={{ marginBottom: 4 }}>
+            <div
+              style={{ flex: 1, overflowY: 'auto', padding: '5px 5px 10px' }}
+              onScroll={(e: { currentTarget: { scrollTop: number; clientHeight: number } }) => {
+                const el = e.currentTarget;
+                setTreeScroll((prev) => (prev.top === el.scrollTop && prev.height === el.clientHeight ? prev : { top: el.scrollTop, height: el.clientHeight }));
+              }}
+            >
+              {treeWindow.offsetTop > 0 && <div aria-hidden="true" style={{ height: treeWindow.offsetTop }} />}
+              {treeRows.slice(treeWindow.startIndex, treeWindow.endIndex).map((row) => {
+                if (row.sub !== undefined) {
+                  return (
                     <button
+                      key={row.key}
                       type="button"
-                      onClick={() => {
-                        setExpandedCatId(isOpen ? '' : cat.id);
-                        setSelectedSub('');
-                      }}
+                      onClick={() => setSelectedSub(selectedSub === row.sub ? '' : row.sub as string)}
                       style={{
-                        width: '100%',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        padding: '8px 10px',
-                        border: isOpen ? '1px solid #4d88ff' : '1px solid #dfdfdf',
-                        background: isOpen ? '#4d88ff' : '#ffffff',
-                        color: isOpen ? '#ffffff' : '#262626',
-                        fontWeight: 700,
-                        fontSize: 13.5,
-                        cursor: 'pointer',
-                        textAlign: 'left'
+                        width: '100%', height: LIB_TREE_ROW_HEIGHT, textAlign: 'left', padding: '5px 8px 5px 20px',
+                        border: 'none', background: selectedSub === row.sub ? '#eaf2ff' : 'transparent',
+                        color: selectedSub === row.sub ? '#1d4ed8' : '#262626', fontSize: 12, cursor: 'pointer',
+                        overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'
                       }}
                     >
-                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cat.label}</span>
-                      <span style={{ fontSize: 18, fontWeight: 300, lineHeight: 1, color: isOpen ? '#ffffff' : '#a3a3a3', marginLeft: 6 }}>
-                        {isOpen ? '−' : '+'}
-                      </span>
+                      {row.label}
                     </button>
-                    {isOpen && (
-                      <div style={{ padding: '4px 0 4px 12px', display: 'flex', flexDirection: 'column', gap: 1 }}>
-                        {cat.subs.map((sub) => (
-                          <button
-                            key={sub}
-                            type="button"
-                            onClick={() => setSelectedSub(selectedSub === sub ? '' : sub)}
-                            style={{
-                              width: '100%',
-                              textAlign: 'left',
-                              padding: '5px 8px',
-                              border: 'none',
-                              background: selectedSub === sub ? '#eaf2ff' : 'transparent',
-                              color: selectedSub === sub ? '#1d4ed8' : '#262626',
-                              fontSize: 12,
-                              cursor: 'pointer',
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis',
-                              whiteSpace: 'nowrap'
-                            }}
-                          >
-                            {sub}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                  );
+                }
+                const isOpen = expandedCatId === row.id;
+                return (
+                  <button
+                    key={row.key}
+                    type="button"
+                    onClick={() => {
+                      setExpandedCatId(isOpen ? '' : row.id);
+                      setSelectedSub('');
+                    }}
+                    style={{
+                      width: '100%', height: LIB_TREE_ROW_HEIGHT - 4, marginBottom: 4,
+                      display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                      padding: '4px 10px', border: isOpen ? '1px solid #4d88ff' : '1px solid #dfdfdf',
+                      background: isOpen ? '#4d88ff' : '#ffffff', color: isOpen ? '#ffffff' : '#262626',
+                      fontWeight: 700, fontSize: 13, cursor: 'pointer', textAlign: 'left'
+                    }}
+                  >
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{row.label}</span>
+                    <span style={{ fontSize: 18, fontWeight: 300, lineHeight: 1, color: isOpen ? '#ffffff' : '#a3a3a3', marginLeft: 6 }}>
+                      {isOpen ? '−' : '+'}
+                    </span>
+                  </button>
                 );
               })}
+              {trailingSpacerHeight(treeWindow, LIB_TREE_ROW_HEIGHT) > 0 && (
+                <div aria-hidden="true" style={{ height: trailingSpacerHeight(treeWindow, LIB_TREE_ROW_HEIGHT) }} />
+              )}
             </div>
           </div>
 

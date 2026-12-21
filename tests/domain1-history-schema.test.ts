@@ -4,7 +4,7 @@ import { HistoryManager, LinkedHistory, snapshotsEqual, pushHistory, popUndo, po
 import {
   migrateProjectDocument, serializeProjectDocument, parseProjectDocument, roundTripProjectDocument,
   projectRevision, withProjectRevision, bumpProjectRevision, checkProjectRevision, assertProjectRevision,
-  KNOWN_PROJECT_FIELDS
+  ProjectRevisionSession, KNOWN_PROJECT_FIELDS
 } from '../src/studio/project-schema.ts';
 
 /* -------------------------- Immutable snapshots -------------------------- */
@@ -180,4 +180,34 @@ test('Project revisions: monotonic bump, conflict detection and typed messages',
   assert.doesNotThrow(() => assertProjectRevision(bumped, 1));
   assert.throws(() => withProjectRevision(doc, -1), /Invalid project revision/);
   assert.deepEqual(withProjectRevision(doc, 7), { version: 2, instances: [], revision: 7 });
+});
+
+test('ProjectRevisionSession: commits bump once, stale commits leave the document untouched', () => {
+  const session = new ProjectRevisionSession(
+    { version: 2, instances: [], revision: 3 },
+    { writerId: 'tab-7', now: () => new Date('2026-01-02T03:04:05.000Z') }
+  );
+  assert.equal(session.revision, 3);
+  const committed = session.commit((current) => ({ ...current, code: 'v1' }), 3);
+  assert.equal(committed.revision, 4);
+  assert.equal(committed.writerId, 'tab-7');
+  assert.equal(committed.updatedAt, '2026-01-02T03:04:05.000Z');
+  assert.throws(() => session.commit((current) => ({ ...current, code: 'stale' }), 3), /changed elsewhere/);
+  assert.equal(session.document.code, 'v1');
+  assert.equal(session.revision, 4);
+
+  const stale = session.tryCommit((current) => current, 0);
+  assert.equal(stale.ok, false);
+  if (!stale.ok) assert.equal(stale.error.code, 'stale-write');
+  const future = session.tryCommit((current) => current, 99);
+  assert.equal(future.ok, false);
+  if (!future.ok) assert.equal(future.error.code, 'future-write');
+  const succeeded = session.tryCommit((current) => ({ ...current, code: 'v2' }), 4);
+  assert.equal(succeeded.ok, true);
+  if (succeeded.ok) assert.equal(succeeded.value.revision, 5);
+
+  assert.equal(session.acceptRemote({ instances: [], revision: 5 }), false, 'equal revision is not newer');
+  assert.equal(session.acceptRemote({ instances: [], revision: 6, remote: true }), true);
+  assert.equal(session.revision, 6);
+  assert.equal(session.document.remote, true);
 });

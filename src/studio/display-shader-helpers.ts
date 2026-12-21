@@ -418,6 +418,150 @@ export function readMaxTextureSize(gl: TextureLimitApi, fallback = 4096): number
 }
 
 /* ---------------------------------------------------------------------------
+ * Canvas backend selection: WebGL2 -> WebGL1 -> 2D Canvas fallback plus
+ * context-loss/restore recovery for real canvases.
+ * ------------------------------------------------------------------------- */
+
+export type CanvasBackend = 'webgl2' | 'webgl1' | 'canvas2d';
+
+export interface CanvasLike extends ContextEventTarget {
+  getContext(type: string, attrs?: unknown): unknown;
+}
+
+/** Detect a software-rendered WebGL context (SwiftShader / llvmpipe / Basic Render). */
+export function isSoftwareRenderer(gl: unknown): boolean {
+  if (!gl || typeof gl !== 'object') return false;
+  const g = gl as { getExtension?: (name: string) => unknown; getParameter?: (p: number) => unknown };
+  try {
+    if (typeof g.getExtension !== 'function' || typeof g.getParameter !== 'function') return false;
+    const ext = g.getExtension('WEBGL_debug_renderer_info') as { UNMASKED_RENDERER_WEBGL?: number } | null | undefined;
+    if (!ext || ext.UNMASKED_RENDERER_WEBGL === undefined) return false;
+    const renderer = String(g.getParameter(ext.UNMASKED_RENDERER_WEBGL) ?? '');
+    return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer);
+  } catch {
+    return false;
+  }
+}
+
+export interface RendererSupport {
+  backend: CanvasBackend;
+  webgl2: boolean;
+  webgl1: boolean;
+  software: boolean;
+}
+
+/**
+ * Probe a scratch canvas for WebGL2 / WebGL1 support and pick the best backend.
+ * Software-rendered GL is treated as unavailable so the 2D fallback stays smooth.
+ * Uses a throwaway canvas because a canvas can only ever hand out one context type.
+ */
+export function probeRendererSupport(createScratchCanvas: () => { getContext(type: string): unknown } | null): RendererSupport {
+  const tryContext = (canvas: { getContext(type: string): unknown } | null, type: string): unknown => {
+    if (!canvas) return null;
+    try {
+      return canvas.getContext(type) ?? null;
+    } catch {
+      return null;
+    }
+  };
+  const canvas = (() => {
+    try {
+      return createScratchCanvas();
+    } catch {
+      return null;
+    }
+  })();
+  const gl2 = tryContext(canvas, 'webgl2');
+  const gl1 = gl2 ? null : tryContext(canvas, 'webgl');
+  const software = isSoftwareRenderer(gl2 ?? gl1);
+  const backend: CanvasBackend = software ? 'canvas2d' : gl2 ? 'webgl2' : gl1 ? 'webgl1' : 'canvas2d';
+  return { backend, webgl2: gl2 !== null, webgl1: gl1 !== null, software };
+}
+
+export interface CanvasSurfaceOptions {
+  canvas: CanvasLike;
+  /** Scratch canvas factory used to probe support without consuming the real canvas' context. */
+  scratchCanvas?: () => { getContext(type: string): unknown } | null;
+  /** Shader program cache to invalidate when the GPU context is lost. */
+  shaderCache?: { invalidate(gl?: { deleteProgram?: (program: never) => void }): number };
+  /** Tracked GPU resources to dispose on context loss. */
+  resources?: { disposeAll(gl: unknown): number };
+  onBackend?: (backend: CanvasBackend, context: unknown) => void;
+  onLost?: () => void;
+  onRestored?: (backend: CanvasBackend, context: unknown) => void;
+}
+
+/**
+ * Acquires the best drawing backend for a real canvas (WebGL2 -> WebGL1 -> 2D)
+ * and handles `webglcontextlost` / `webglcontextrestored`: shader programs are
+ * invalidated, tracked GPU resources disposed, and the owner is asked to re-init
+ * on restore. `dispose()` detaches every listener.
+ */
+export class CanvasSurfaceController {
+  readonly recovery = new WebGlRecoveryState();
+  private readonly canvas: CanvasLike;
+  private readonly options: CanvasSurfaceOptions;
+  private detach: (() => void) | null = null;
+  private backend: CanvasBackend = 'canvas2d';
+  private context: unknown = null;
+
+  constructor(options: CanvasSurfaceOptions) {
+    this.canvas = options.canvas;
+    this.options = options;
+    const support = probeRendererSupport(() => options.scratchCanvas?.() ?? null);
+    this.acquire(support.backend);
+    this.detach = attachWebGlContextRecovery(this.canvas, this.recovery, {
+      onLost: () => {
+        options.shaderCache?.invalidate();
+        if (this.context) options.resources?.disposeAll(this.context);
+        options.onLost?.();
+      },
+      onRestored: () => {
+        options.onRestored?.(this.backend, this.context);
+      }
+    });
+  }
+
+  private acquire(preferred: CanvasBackend): unknown {
+    const order: CanvasBackend[] = preferred === 'webgl2'
+      ? ['webgl2', 'webgl1', 'canvas2d']
+      : preferred === 'webgl1'
+        ? ['webgl1', 'canvas2d']
+        : ['canvas2d'];
+    for (const backend of order) {
+      try {
+        const context = this.canvas.getContext(backend === 'canvas2d' ? '2d' : backend);
+        if (context) {
+          this.backend = backend;
+          this.context = context;
+          this.options.onBackend?.(backend, context);
+          return context;
+        }
+      } catch (caught) {
+        reportCaughtError('studio-display-shader-helpers', caught); /* try the next backend */
+      }
+    }
+    this.backend = 'canvas2d';
+    this.context = null;
+    this.options.onBackend?.('canvas2d', null);
+    return null;
+  }
+
+  get currentBackend(): CanvasBackend {
+    return this.backend;
+  }
+
+  get currentContext(): unknown {
+    return this.context;
+  }
+
+  dispose(): void {
+    this.detach?.();
+    this.detach = null;
+  }
+}
+
+/* ---------------------------------------------------------------------------
  * Shader source hardening: length caps, #include path validation, and
  * compile-error capture so a hostile shader cannot hang the GPU compiler or
  * pull in arbitrary files.

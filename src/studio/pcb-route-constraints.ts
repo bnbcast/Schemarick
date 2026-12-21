@@ -7,6 +7,7 @@
  */
 import { DEFAULT_NET_CLASSES, classifyNetName, type NetClassRule } from './industrial-engine.ts';
 import { creepageRequirementMm, pointToSegmentDistance, segmentToSegmentDistance, type Pt, type Segment } from './pcb-si-integrity.ts';
+import { clamp } from './numeric.ts';
 
 export type CopperLayer =
   | 'F.Cu'
@@ -31,10 +32,6 @@ export const COPPER_LAYER_ORDER: readonly CopperLayer[] = [
 
 function finiteOr(value: number, fallback: number): number {
   return Number.isFinite(value) ? value : fallback;
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
 }
 
 function round(value: number, digits = 3): number {

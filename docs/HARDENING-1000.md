@@ -22,17 +22,17 @@ A concrete, numbered engineering checklist of **1,000 hardening items** across *
 - [x] **0014.** Centralize all feature flags and experimental toggles in a single typed config registry.
 - [x] **0015.** Remove direct `window.*` global state mutations in favor of typed module stores or context providers.
 - [x] **0016.** Gate legacy code paths (`legacy/*`) out of production bundles and runtime imports completely.
-- [ ] **0017.** Deduplicate overlapping helper modules (`pcb-ui-helpers.ts`, `helpers.ts`, `sketch-utils.ts`) behind clear domain boundaries.
-- [ ] **0018.** Enforce stable, globally unique entity IDs (UUIDv4/ULID) for components, nets, wires, traces, vias, and pads.
-- [ ] **0019.** Reject duplicate entity IDs during import, paste, and merge operations with automatic deterministic remapping.
+- [x] **0017.** Deduplicate overlapping helper modules (`pcb-ui-helpers.ts`, `helpers.ts`, `sketch-utils.ts`) behind clear domain boundaries.
+- [x] **0018.** Enforce stable, globally unique entity IDs (UUIDv4/ULID) for components, nets, wires, traces, vias, and pads.
+- [x] **0019.** Reject duplicate entity IDs during import, paste, and merge operations with automatic deterministic remapping.
 - [x] **0020.** Validate canonical project schema version and run sequential migrations on load.
 - [x] **0021.** Preserve unknown future schema fields during round-trip save/load for forward compatibility.
-- [ ] **0022.** Implement a single source of truth for component selection, hover, highlight, and locked state.
+- [x] **0022.** Implement a single source of truth for component selection, hover, highlight, and locked state.
 - [ ] **0023.** Guard all array indexing and map lookups on entity IDs against deleted/dangling references.
-- [ ] **0024.** Run automatic referential-integrity sweeps after delete, cut, paste, and swap operations.
-- [ ] **0025.** Ensure copy/paste across projects remaps net IDs, designators, and hierarchical sheet references safely.
+- [x] **0024.** Run automatic referential-integrity sweeps after delete, cut, paste, and swap operations.
+- [x] **0025.** Ensure copy/paste across projects remaps net IDs, designators, and hierarchical sheet references safely.
 - [x] **0026.** Guarantee deterministic ordering of serialized object keys so diffs and checksums are stable.
-- [ ] **0027.** Add monotonic revision counters to project documents to detect concurrent or stale writes.
+- [x] **0027.** Add monotonic revision counters to project documents to detect concurrent or stale writes.
 - [x] **0028.** Separate transient UI viewport state (pan, zoom, active tool, hover) from persisted document state.
 - [x] **0029.** Prevent background simulation ticks from triggering full React tree re-renders.
 - [ ] **0030.** Memoize expensive derived selectors (netlist, BOM, ratsnest, DRC summary) with structural cache keys.
@@ -53,7 +53,7 @@ A concrete, numbered engineering checklist of **1,000 hardening items** across *
 - [x] **0046.** Prevent cross-project state leakage in shared module-level caches (`pcb-ui-state.ts`, `studio-wiring.ts`).
 - [x] **0047.** Enforce clear layering: `src/core` → `src/wasm` → `src/studio/domain` → `src/studio/ui`.
 - [ ] **0048.** Document and enforce module ownership boundaries for all `batch*-extras.ts` files, folding stable logic into named domains.
-- [ ] **0049.** Guarantee deterministic startup sequence with explicit loading progress and timeout recovery.
+- [x] **0049.** Guarantee deterministic startup sequence with explicit loading progress and timeout recovery.
 - [x] **0050.** Add a startup self-check verifying critical invariants (schema registry, WASM ABI version, storage availability).
 
 ---
@@ -780,8 +780,8 @@ A concrete, numbered engineering checklist of **1,000 hardening items** across *
 - [x] **0703.** Batch canvas draw calls by layer/style/stroke width to minimize state switches.
 - [x] **0704.** Support level-of-detail (LOD) rendering hiding micro-text, pad labels, and minor textures when zoomed far out.
 - [x] **0705.** Scale `<canvas>` backing stores accurately by `devicePixelRatio` (clamped at 2–3×) for crisp HiDPI rendering without VRAM blowup.
-- [ ] **0706.** Handle `webglcontextlost` and `webglcontextrestored` cleanly in `PcbPhotoAnd3DView.tsx` and shader canvases (`creative3d.ts`).
-- [ ] **0707.** Provide automatic 2D Canvas fallback when WebGL2 is unavailable, blocked, or software-rendered.
+- [x] **0706.** Handle `webglcontextlost` and `webglcontextrestored` cleanly in `PcbPhotoAnd3DView.tsx` and shader canvases (`creative3d.ts`).
+- [x] **0707.** Provide automatic 2D Canvas fallback when WebGL2 is unavailable, blocked, or software-rendered.
 - [x] **0708.** Dispose every WebGL texture, VBO, VAO, FBO, shader program, and geometry buffer explicitly on unmount/project switch.
 - [x] **0709.** Track GPU/memory allocations in dev diagnostics and verify zero growth across 50 repeated project open/close cycles.
 - [x] **0710.** Cache rasterized/compiled static layers (board outline, copper pours, background grid) and invalidate only dirty regions.
@@ -790,7 +790,7 @@ A concrete, numbered engineering checklist of **1,000 hardening items** across *
 - [x] **0713.** Cap maximum offscreen canvas / texture dimensions against `gl.MAX_TEXTURE_SIZE`.
 - [ ] **0714.** Prevent long tasks (>50 ms) on the main thread during layout, autoroute, DRC, pour rebuild, and export.
 - [x] **0715.** Pause or throttle background animation/simulation RAF loops when `document.hidden === true`.
-- [ ] **0716.** Virtualize long lists in `LibraryBrowserModal.tsx`, `PcbLibraryModal.tsx`, BOM tables, and `IndustrialConsole.tsx`.
+- [x] **0716.** Virtualize long lists in `LibraryBrowserModal.tsx`, `PcbLibraryModal.tsx`, BOM tables, and `IndustrialConsole.tsx`.
 - [x] **0717.** Debounce live search inputs and cache normalized search indices so filtering 10,000+ parts stays <16 ms.
 - [x] **0718.** Handle `ResizeObserver` smoothly on split-pane resizing (`SidebarResizer.tsx`) without layout thrashing.
 - [x] **0719.** Prevent camera zoom/pan from producing `NaN`, `0`, or infinite scale matrices (`camera.ts`).
@@ -818,7 +818,7 @@ A concrete, numbered engineering checklist of **1,000 hardening items** across *
 - [ ] **0741.** Enforce hard performance budgets in CI (e.g., DRC < 500 ms for 500-part board, cold load < 2.5 s).
 - [ ] **0742.** Test rendering across Chromium, Firefox, Safari (WebKit), and low-end integrated GPUs / Chromebooks.
 - [x] **0743.** Ensure reduced-motion preference (`prefers-reduced-motion`) disables non-essential animations smoothly.
-- [ ] **0744.** Ensure high-DPI screenshot/export rendering (`png.rs` / canvas export) never mutates the live viewport camera.
+- [x] **0744.** Ensure high-DPI screenshot/export rendering (`png.rs` / canvas export) never mutates the live viewport camera.
 - [x] **0745.** Optimize `breadboard-visual-extras.ts` wire shadow/bezier rendering so 200+ jumper wires stay fluid.
 - [ ] **0746.** Avoid `filter: blur()` / expensive CSS box-shadows over animated full-screen canvases.
 - [x] **0747.** Verify WebGL shader compilation caches compiled programs and falls back cleanly on precision errors (`highp` vs `mediump`).
@@ -863,7 +863,7 @@ A concrete, numbered engineering checklist of **1,000 hardening items** across *
 - [ ] **0781.** Keep command palette / quick-search (`Ctrl+K`) covering all tools, views, settings, parts, and commands.
 - [ ] **0782.** Prevent double-submission on slow actions (export, compile, save, release) with disabled/loading states.
 - [ ] **0783.** Show determinate progress bars and Cancel buttons for any operation taking >500 ms.
-- [ ] **0784.** Respect `prefers-color-scheme` on initial load and allow instant, flicker-free theme switching.
+- [x] **0784.** Respect `prefers-color-scheme` on initial load and allow instant, flicker-free theme switching.
 - [x] **0785.** Ensure print stylesheets (`@media print`) produce clean, legible documentation and schematics.
 - [x] **0786.** Support screen-reader accessible summary tables alongside oscilloscope/Bode/thermal charts.
 - [ ] **0787.** Verify tooltip positioning clamps inside viewport edges and never obstructs active drag targets.

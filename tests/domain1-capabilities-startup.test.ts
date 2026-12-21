@@ -4,7 +4,7 @@ import {
   detectBrowserCapabilities, currentBrowserEnvironment, hasCapability,
   describeCapabilities, type BrowserEnvironment
 } from '../src/studio/browser-capabilities.ts';
-import { runStartupSequence, type StartupProgress, type StartupStep } from '../src/studio/startup-sequence.ts';
+import { runStartupSequence, summarizeStartupReport, type StartupProgress, type StartupStep } from '../src/studio/startup-sequence.ts';
 import { LifecycleController, LifecycleRegistry } from '../src/studio/lifecycle.ts';
 import { SelectionStore } from '../src/studio/selection-state.ts';
 
@@ -155,6 +155,58 @@ test('Startup: pre-aborted signal skips every step without running it', async ()
   assert.equal(report.aborted, true);
   assert.equal(report.ok, false);
   assert.deepEqual(report.steps.map((step) => step.status), ['skipped', 'skipped']);
+});
+
+test('Startup: retries recover a flaky step and report the attempt count', async () => {
+  let calls = 0;
+  const phases: string[] = [];
+  const report = await runStartupSequence([
+    {
+      id: 'flaky',
+      label: 'Flaky',
+      retries: 2,
+      run: () => { calls += 1; if (calls < 3) throw new Error('try again'); }
+    }
+  ], { onProgress: (progress) => phases.push(progress.phase) });
+  assert.equal(calls, 3);
+  assert.equal(report.ok, true);
+  assert.equal(report.steps[0]?.attempts, 3);
+  assert.deepEqual(report.steps[0]?.status, 'ok');
+  assert.equal(phases.filter((phase) => phase === 'step-retry').length, 2);
+  assert.match(summarizeStartupReport(report), /startup OK/);
+});
+
+test('Startup: a timed-out step is cancelled through its per-step AbortSignal', async () => {
+  let sawAbort = false;
+  const report = await runStartupSequence([
+    {
+      id: 'hang',
+      label: 'Hanging',
+      required: false,
+      timeoutMs: 10,
+      run: ({ signal }) => new Promise<void>((resolve) => {
+        signal?.addEventListener('abort', () => { sawAbort = true; resolve(); }, { once: true });
+      })
+    }
+  ]);
+  assert.equal(sawAbort, true);
+  assert.equal(report.steps[0]?.status, 'timed-out');
+  assert.match(summarizeStartupReport(report), /startup degraded: hang=timed-out/);
+});
+
+test('Startup: progress carries a monotonic percent and mid-sequence abort skips the rest', async () => {
+  const percents: number[] = [];
+  const controller = new AbortController();
+  const report = await runStartupSequence([
+    { id: 'first', label: 'First', run: () => { controller.abort(); } },
+    { id: 'second', label: 'Second', run: () => { throw new Error('must not run'); } }
+  ], { signal: controller.signal, onProgress: (progress) => percents.push(progress.percent) });
+  assert.equal(report.aborted, true);
+  assert.deepEqual(report.steps.map((step) => step.status), ['skipped', 'skipped']);
+  assert.equal(percents[0], 0);
+  assert.equal(percents.at(-1), 100);
+  assert.deepEqual(percents, [...percents].sort((a, b) => a - b));
+  assert.match(summarizeStartupReport(report), /aborted/);
 });
 
 test('Startup: duplicate step ids are rejected and a throwing progress listener is ignored', async () => {

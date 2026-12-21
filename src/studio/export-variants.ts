@@ -2,7 +2,8 @@
  * distinct BOM, CPL and assembly documents from one design.
  */
 
-import { bomToCsv, bomToJson, groupBomLines, type BomItem, type BomLine } from './export-bom.ts';
+import { bomToCsv, bomToJson, type BomItem, type BomLine } from './export-bom.ts';
+import { memoizedGroupBomLines } from './derived-selectors.ts';
 import { buildCplRecords, cplToCsv, CPL_PRESETS, type CplPresetId, type CplSourcePart } from './export-cpl.ts';
 import { buildAssemblyDrawingSvg, type AssemblyPart } from './export-drawings.ts';
 
@@ -53,7 +54,7 @@ export function resolveVariantDnpRefs(variant: ExportVariant): string[] {
 }
 
 function bomForVariant(items: readonly BomItem[], dnp: ReadonlySet<string>): BomLine[] {
-  return groupBomLines(items.map((item) => ({
+  return memoizedGroupBomLines(items.map((item) => ({
     ...item,
     attrs: { ...item.attrs, dnp: dnp.has(item.ref.toUpperCase()) || item.attrs.dnp === true }
   })));

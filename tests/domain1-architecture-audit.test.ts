@@ -101,7 +101,11 @@ test('0042: geometry/EDA core modules import no React/.tsx and touch no DOM glob
     'src/studio/import-graph.ts',
     'src/studio/module-ownership.ts',
     'src/studio/drc-contracts.ts',
-    'src/studio/derived-selectors.ts'
+    'src/studio/derived-selectors.ts',
+    'src/studio/canonical-json.ts',
+    'src/studio/numeric.ts',
+    'src/studio/helper-domains.ts',
+    'src/studio/project-operations.ts'
   ];
   const edaCore = allPaths.filter((path) => {
     if (!path.startsWith('src/studio/') || path.endsWith('.tsx')) return false;
@@ -113,8 +117,11 @@ test('0042: geometry/EDA core modules import no React/.tsx and touch no DOM glob
   const pureSet = new Set(pureModules);
   const domEdges = findDomOrReactImports(fullGraph).filter((edge) => pureSet.has(edge.from));
   assert.deepEqual(domEdges, [], domEdges.map((edge) => `${edge.from} -> ${edge.specifier}`).join('; '));
-  const domPattern = /\b(?:document|window|navigator|localStorage|sessionStorage|HTMLCanvasElement|OffscreenCanvas|requestAnimationFrame)\s*[.(]/;
+  const domPattern = /\b(?:document|window|navigator|localStorage|sessionStorage)\s*\.|\b(?:HTMLCanvasElement|OffscreenCanvas)\b|\brequestAnimationFrame\s*\(/;
+  // Capability detection is the one module allowed to name browser APIs (it only probes them).
+  const capabilityProbe = 'src/studio/browser-capabilities.ts';
   for (const file of readFiles(pureModules)) {
+    if (file.path === capabilityProbe) continue;
     assert.doesNotMatch(maskSourceLiterals(file.source), domPattern, `${file.path} must stay runnable in Node`);
   }
 });

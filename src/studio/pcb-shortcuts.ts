@@ -1,4 +1,5 @@
 /* Pure selection, multi-transform, and Board-Studio-aligned keyboard shortcut logic for PCB & Schematic views. */
+import { SelectionStore } from './selection-state.ts';
 
 export type CanvasShortcutAction =
   | 'select-all'
@@ -104,13 +105,15 @@ export function resolveCanvasShortcut(
   return null;
 }
 
+/** Selection shortcut backed by the shared SelectionStore (single source of truth). */
 export function toggleSelectionId(
   current: ReadonlyArray<string>,
   id: string,
   additive: boolean
 ): string[] {
-  if (!additive) return [id];
-  return current.includes(id) ? current.filter((x) => x !== id) : [...current, id];
+  const store = new SelectionStore({ selected: new Set(current) });
+  store.select(id, additive ? { toggle: true } : {});
+  return [...store.get().selected];
 }
 
 export function nudgeComponents<T extends { id: string; xMm: number; yMm: number; locked?: boolean }>(
