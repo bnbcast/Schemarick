@@ -26,7 +26,7 @@ function walk(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     if (entry.isDirectory()) {
       // Build output and dependencies are generated, not shipped source.
-      if (entry.name === 'target' || entry.name === 'node_modules' || entry.name === 'dist' || entry.name === '.git') return [];
+      if (entry.name === 'target' || entry.name === 'pkg' || entry.name === 'node_modules' || entry.name === 'dist' || entry.name === '.git') return [];
       return walk(join(dir, entry.name));
     }
     return [join(dir, entry.name)];

@@ -68,7 +68,12 @@ jobs:
       - name: Test (smoke suite)
         run: npm test
       - name: Test (unit suites)
-        run: npm run test:unit
+        run: |
+          set -o pipefail
+          if ! npm run test:unit | tee test-output.tap; then
+            node -e "const t = require('fs').readFileSync('test-output.tap','utf8').split('\n'); for (let i = 0; i < t.length; i++) if (t[i].startsWith('not ok ')) console.log('::error::' + t.slice(i, i + 15).join(' | ').replace(/\r/g,''));"
+            exit 1
+          fi
       - name: Solver verification report (published on every release)
         run: npm run verify:solver
       - name: Upload solver verification report
