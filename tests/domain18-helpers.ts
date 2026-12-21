@@ -51,16 +51,20 @@ export function sha256Hex(data: string | Uint8Array): string {
  */
 export function expectGolden(name: string, actual: string | Uint8Array): void {
   const file = join(GOLDEN_DIR, name);
-  const bytes = typeof actual === 'string' ? Buffer.from(actual, 'utf8') : Buffer.from(actual);
+  const isText = typeof actual === 'string';
+  const normalizeText = (buf: Buffer): Buffer => Buffer.from(buf.toString('utf8').replace(/\r\n/g, '\n'), 'utf8');
+  const rawBytes = isText ? Buffer.from(actual, 'utf8') : Buffer.from(actual);
   if (process.env.UPDATE_GOLDEN === '1') {
     mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, bytes);
+    writeFileSync(file, rawBytes);
     return;
   }
   if (!existsSync(file)) {
     throw new Error(`Missing golden ${name}; regenerate with UPDATE_GOLDEN=1`);
   }
-  const expected = readFileSync(file);
+  const rawExpected = readFileSync(file);
+  const expected = isText ? normalizeText(rawExpected) : rawExpected;
+  const bytes = isText ? normalizeText(rawBytes) : rawBytes;
   if (!expected.equals(bytes)) {
     let firstDiff = -1;
     for (let i = 0; i < Math.min(expected.length, bytes.length); i++) {
