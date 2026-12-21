@@ -38,6 +38,9 @@ jobs:
       - name: Static security check
         run: npm run security:check -- --warn-inner-html
 
+      - name: Dependency audit (npm runtime, blocks high/critical)
+        run: node --experimental-strip-types scripts/audit-dependencies.ts --npm
+
       - name: Typecheck (TypeScript)
         run: npm run typecheck
 

@@ -94,11 +94,11 @@ container run flags live in `docs/security/TRANSPORT-HEADERS.md`.
   and total-expanded-size caps.
 - **No dynamic code execution**: `npm run security:check` fails on `eval()`,
   `new Function()`, `document.write()`, `.innerHTML =` writes, `.outerHTML =`, and
-  likely hardcoded secrets. `App.tsx` and `ArticleView.tsx` no longer use
-  `dangerouslySetInnerHTML` (SVG is sanitized, parsed, and imported through the DOM;
-  JSON-LD is written with `textContent`). Remaining sinks are in `Studio.tsx`,
-  `PinoutPoster.tsx`, and other legacy renderer files, reported as 34 tracked
-  `innerHTML` warnings (`--warn-inner-html`, the CI mode) until item 0556 closes.
+  likely hardcoded secrets. It currently reports 0 blocking findings and 0
+  `innerHTML` writes. Markup injection goes through `src/studio/dom-safe.ts`
+  (`setHtmlMarkup`/`setSvgMarkup`: DOMParser + allowlist sanitizer + node import)
+  and the React wrappers in `SafeMarkup.tsx`; `App.tsx`/`ArticleView.tsx` use no
+  `dangerouslySetInnerHTML`, and JSON-LD is written with `textContent`.
   `tests/domain12-audits.test.ts` also bans string-bodied timers and verifies shader
   `#include` directives cannot reference paths.
 

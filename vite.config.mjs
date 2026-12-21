@@ -104,7 +104,10 @@ export default defineConfig(({ command }) => {
     base: process.env.VITE_BASE || '/',
     plugins: [react(), bundleStatsPlugin()],
     // src/core/{logic,data}.js are the tested pure core (UMD); imported as side effects.
-    server: { host: '0.0.0.0', port: 3000, allowedHosts: true },
+    // DNS-rebinding protection: only local hostnames are trusted (IP access for LAN
+    // hardware testing is unaffected - Vite skips Host checks for IP addresses).
+    server: { host: '0.0.0.0', port: 3000, allowedHosts: ['localhost', '127.0.0.1', '[::1]'] },
+    preview: { allowedHosts: ['localhost', '127.0.0.1', '[::1]'] },
     build: {
       chunkSizeWarningLimit: 250,
       // Hidden maps: symbolication in Sentry/support without a public sourceMappingURL.

@@ -43,6 +43,11 @@ jobs:
         run: cargo clippy --manifest-path crates/sim-core/Cargo.toml --lib -- -D warnings -D clippy::unwrap_used -D clippy::expect_used
       - name: Run unit tests (native)
         run: cargo test --manifest-path crates/sim-core/Cargo.toml
+      - name: Cargo audit (RustSec advisories)
+        run: |
+          cargo install cargo-audit --locked
+          cargo generate-lockfile --manifest-path crates/sim-core/Cargo.toml
+          cargo audit --file crates/sim-core/Cargo.lock
       - name: Build WASM cdylib (release, opt-level=z)
         run: cargo build --manifest-path crates/sim-core/Cargo.toml --target wasm32-unknown-unknown --features wasm --release
       - name: Install wasm-pack

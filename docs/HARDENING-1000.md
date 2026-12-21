@@ -633,8 +633,8 @@ A concrete, numbered engineering checklist of **1,000 hardening items** across *
 - [x] **0571.** Protect all URL-hash shared projects (`share.ts`) against decompression bombs and oversized payload DoS.
 - [x] **0572.** Guard `hardware-bridge.ts` WebSerial/WebUSB/WebBLE prompts with explicit user gesture requirements and origin checks.
 - [x] **0573.** Never automatically reconnect to or flash physical hardware without explicit user confirmation.
-- [ ] **0574.** Run `npm audit --omit=dev` and block CI builds on high/critical runtime vulnerabilities.
-- [ ] **0575.** Run `cargo audit` on `crates/sim-core/Cargo.lock` in CI on every push and nightly.
+- [x] **0574.** Run `npm audit --omit=dev` and block CI builds on high/critical runtime vulnerabilities.
+- [x] **0575.** Run `cargo audit` on `crates/sim-core/Cargo.lock` in CI on every push and nightly.
 - [ ] **0576.** Pin GitHub Actions workflow steps in `.github/workflows/*.yml` to immutable commit SHAs instead of floating tags.
 - [ ] **0577.** Apply least-privilege `permissions:` blocks to every GitHub Actions job (`contents: read` default).
 - [ ] **0578.** Enable Dependabot or Renovate with grouped security updates and automated CI validation.
@@ -653,7 +653,7 @@ A concrete, numbered engineering checklist of **1,000 hardening items** across *
 - [x] **0591.** Implement automated XSS, prototype-pollution, and path-traversal regression tests in `tests/`.
 - [x] **0592.** Verify zero source-map leakage of private credentials or internal paths in production builds.
 - [x] **0593.** Configure HTTPS-only enforcement and HSTS headers on production hosting.
-- [ ] **0594.** Restrict `vite.config.mjs` `allowedHosts` strictly in non-local environments (`dev` vs `preview`).
+- [x] **0594.** Restrict `vite.config.mjs` `allowedHosts` strictly in non-local environments (`dev` vs `preview`).
 - [ ] **0595.** Ensure production Docker/static-server configs run as non-root with read-only filesystems where applicable.
 - [x] **0596.** Publish a clear `SECURITY.md` with vulnerability disclosure contact, SLA, and supported versions.
 - [ ] **0597.** Conduct regular dependency license audit ensuring MIT/Apache/BSD compatibility across JS and Rust crates.
