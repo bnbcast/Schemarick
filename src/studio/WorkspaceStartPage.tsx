@@ -12,6 +12,7 @@ import { buildProjectListing, type ProjectSort } from './persistence-listing.ts'
 import { buildWorkspaceBackup } from './persistence-backup.ts';
 import { detectSafariItp, readLastBackupAt, recordBackupExported, safeLocalStorage } from './persistence-storage.ts';
 import { downloadBytes } from './zip.ts';
+import { formatUiNumber, formatUiRelativeFromNow, uiLocale } from './i18n-format.ts';
 
 export interface StartPresetItem {
   id: string;
@@ -51,12 +52,8 @@ export interface WorkspaceStartPageProps {
   testId?: string;
 }
 
-function formatRelTime(iso: string): string {
-  const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
-  if (diffSec < 60) return 'just now';
-  if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
-  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
-  return `${Math.floor(diffSec / 86400)}d ago`;
+function formatRelTime(iso: string, locale: string): string {
+  return formatUiRelativeFromNow(locale, new Date(iso).getTime());
 }
 
 /* 0779: first-run onboarding is a dismissible inline checklist. It never blocks
@@ -122,6 +119,8 @@ export default function WorkspaceStartPage({
   const [projectPage, setProjectPage] = useState(1);
   const [itpDismissed, setItpDismissed] = useState(false);
   const [onboarding, setOnboarding] = useState<OnboardingState>(readOnboarding);
+  /* 0775: numbers and dates follow the user's locale; EDA files never do. */
+  const locale = uiLocale();
 
   const completeOnboardingStep = (step: string): void => {
     setOnboarding((prev) => {
@@ -255,13 +254,13 @@ export default function WorkspaceStartPage({
                 fontVariantNumeric: 'tabular-nums'
               }}
             >
-              <span>{partsCount} parts</span>
+              <span>{formatUiNumber(locale, partsCount)} parts</span>
               <span aria-hidden="true">·</span>
-              <span>{wiresCount} wires</span>
+              <span>{formatUiNumber(locale, wiresCount)} wires</span>
               <span aria-hidden="true">·</span>
-              <span>{netsCount} nets</span>
+              <span>{formatUiNumber(locale, netsCount)} nets</span>
               <span aria-hidden="true">·</span>
-              <span>{codeFileCount} firmware {codeFileCount === 1 ? 'file' : 'files'}</span>
+              <span>{formatUiNumber(locale, codeFileCount)} firmware {codeFileCount === 1 ? 'file' : 'files'}</span>
               <span aria-hidden="true">·</span>
               <button
                 type="button"
@@ -463,7 +462,7 @@ export default function WorkspaceStartPage({
                 {boardFileName}
               </div>
               <div style={{ fontSize: 11.5, color: '#64748b', fontVariantNumeric: 'tabular-nums' }}>
-                {partsCount} parts · {wiresCount} wires
+                {formatUiNumber(locale, partsCount)} parts · {formatUiNumber(locale, wiresCount)} wires
               </div>
             </button>
 
@@ -477,7 +476,7 @@ export default function WorkspaceStartPage({
               </div>
               <div style={{ fontSize: 12, color: '#334155', fontFamily: 'monospace' }}>*Schematic_1.sch</div>
               <div style={{ fontSize: 11.5, color: ercFindingsCount > 0 ? '#b45309' : '#64748b', fontVariantNumeric: 'tabular-nums' }}>
-                {netsCount} nets · {ercFindingsCount > 0 ? `${ercFindingsCount} ERC alerts` : 'ERC clean'}
+                {formatUiNumber(locale, netsCount)} nets · {ercFindingsCount > 0 ? `${formatUiNumber(locale, ercFindingsCount)} ERC alerts` : 'ERC clean'}
               </div>
             </button>
 
@@ -507,7 +506,7 @@ export default function WorkspaceStartPage({
                 {codeTitle || 'main.ino'}
               </div>
               <div style={{ fontSize: 11.5, color: '#64748b', fontVariantNumeric: 'tabular-nums' }}>
-                {codeFileCount} {codeFileCount === 1 ? 'source file' : 'source files'} tracked in Git
+                {formatUiNumber(locale, codeFileCount)} {codeFileCount === 1 ? 'source file' : 'source files'} tracked in Git
               </div>
             </button>
           </div>
@@ -518,7 +517,7 @@ export default function WorkspaceStartPage({
           {/* Left: Starter Circuits */}
           <section aria-label="Starter circuits" style={{ gridColumn: 'span 1' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 10 }}>
-              <h2 style={{ ...secTitleStyle, margin: 0 }}>Starter Circuits ({filteredPresets.length})</h2>
+              <h2 style={{ ...secTitleStyle, margin: 0 }}>Starter Circuits ({formatUiNumber(locale, filteredPresets.length)})</h2>
               <input
                 type="search"
                 aria-label="Filter starter circuits"
@@ -563,8 +562,8 @@ export default function WorkspaceStartPage({
                       {p.title}
                     </span>
                     <span style={{ fontSize: 11.5, color: '#64748b', fontVariantNumeric: 'tabular-nums' }}>
-                      {p.partsCount != null ? `${p.partsCount} parts` : 'Circuit preset'}
-                      {p.wiresCount != null ? ` · ${p.wiresCount} wires` : ''}
+                      {p.partsCount != null ? `${formatUiNumber(locale, p.partsCount)} parts` : 'Circuit preset'}
+                      {p.wiresCount != null ? ` · ${formatUiNumber(locale, p.wiresCount)} wires` : ''}
                       {isActive ? ' · Loaded' : ''}
                     </span>
                   </button>
@@ -582,7 +581,7 @@ export default function WorkspaceStartPage({
           <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
             <section aria-label="Saved projects">
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-                <h2 style={{ ...secTitleStyle, margin: 0 }}>Saved Projects ({savedProjects.length})</h2>
+                <h2 style={{ ...secTitleStyle, margin: 0 }}>Saved Projects ({formatUiNumber(locale, savedProjects.length)})</h2>
                 <button
                   type="button"
                   onClick={onManageProjects}
@@ -650,7 +649,7 @@ export default function WorkspaceStartPage({
                       }}
                     >
                       <span style={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pr.name}</span>
-                      <span style={{ fontSize: 11.5, color: '#64748b', fontFamily: 'monospace', flexShrink: 0 }}>{pr.count} parts</span>
+                      <span style={{ fontSize: 11.5, color: '#64748b', fontFamily: 'monospace', flexShrink: 0 }}>{formatUiNumber(locale, pr.count)} parts</span>
                     </button>
                   ))
                 ) : savedProjects.length > 0 ? (
@@ -692,7 +691,7 @@ export default function WorkspaceStartPage({
                     >
                       ‹ Prev
                     </button>
-                    <span aria-live="polite" style={{ fontVariantNumeric: 'tabular-nums' }}>Page {projectListing.page} / {projectListing.pageCount} · {projectListing.total} total</span>
+                    <span aria-live="polite" style={{ fontVariantNumeric: 'tabular-nums' }}>Page {formatUiNumber(locale, projectListing.page)} / {formatUiNumber(locale, projectListing.pageCount)} · {formatUiNumber(locale, projectListing.total)} total</span>
                     <button
                       type="button"
                       aria-label="Next projects page"
@@ -752,7 +751,7 @@ export default function WorkspaceStartPage({
                       <span style={{ color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.message}</span>
                     </div>
                     <span style={{ fontSize: 11, color: '#64748b', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
-                      {formatRelTime(c.timestamp)}
+                      {formatRelTime(c.timestamp, locale)}
                     </span>
                   </div>
                 ))}

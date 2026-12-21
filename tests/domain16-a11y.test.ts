@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import {
   contrastRatio,
   pcbLayerContrast,
@@ -15,6 +15,7 @@ import {
 } from '../src/studio/a11y-palette.ts';
 import { rovingTabIndex, tabIndexForKey, clampContextMenu } from '../src/studio/a11y-popup.ts';
 import { sharedBodyScrollLock } from '../src/studio/a11y-dialog.ts';
+import { formatEdaNumber, formatUiNumber, formatUiRelativeFromNow, parseEdaNumber, uiLocale } from '../src/studio/i18n-format.ts';
 
 const read = (relative: string): string => readFileSync(new URL(relative, import.meta.url), 'utf8');
 
@@ -231,6 +232,48 @@ test('context menu clamping keeps items reachable at every edge', () => {
 /* 0792 helper: the shared lock is a no-op without a DOM (SSR/unit tests). */
 test('shared body scroll lock is safe outside a browser', () => {
   assert.equal(sharedBodyScrollLock(), null);
+});
+
+/* ------------------------------------------------------------------ */
+/* 0775: locale-aware UI formatting, strict ASCII for EDA files        */
+/* ------------------------------------------------------------------ */
+
+test('UI formatting follows the locale while EDA numbers stay ASCII', () => {
+  assert.equal(uiLocale({ language: 'de-DE' }), 'de-DE');
+  assert.equal(uiLocale({}), 'en-US');
+  assert.equal(uiLocale(null), 'en-US');
+  assert.equal(formatUiNumber('de-DE', 1234.5), '1.234,5');
+  assert.equal(formatUiNumber('en-US', 1234.5), '1,234.5');
+
+  const now = Date.UTC(2026, 0, 1, 12, 0, 0);
+  assert.equal(formatUiRelativeFromNow('en', now - 3 * 60_000, now), '3 minutes ago');
+  assert.equal(formatUiRelativeFromNow('en', now - 2 * 3600_000, now), '2 hours ago');
+  assert.equal(formatUiRelativeFromNow('en', now - 5 * 86400_000, now), '5 days ago');
+  assert.equal(formatUiRelativeFromNow('en', Number.NaN, now), '—');
+
+  for (const locale of ['de-DE', 'fr-FR', 'ar-EG']) {
+    assert.equal(formatEdaNumber(1234.5), '1234.5', locale);
+    assert.equal(parseEdaNumber('1234.5'), 1234.5, locale);
+    assert.equal(parseEdaNumber('1.234,5'), null, locale);
+  }
+});
+
+test('localized UI formatting is never imported by non-UI modules', () => {
+  const uiOnly = /(formatUiNumber|formatUiDateTime|formatUiRelativeTime|formatUiRelativeFromNow|parseLocalizedNumber)/;
+  const offenders: string[] = [];
+  const walk = (dir: string): void => {
+    for (const entry of readdirSync(new URL(dir, import.meta.url))) {
+      const path = `${dir}/${entry}`;
+      const stat = statSync(new URL(path, import.meta.url));
+      if (stat.isDirectory()) { walk(path); continue; }
+      if (!/\.ts$/.test(entry) || entry.endsWith('.d.ts')) continue;
+      const source = readFileSync(new URL(path, import.meta.url), 'utf8');
+      const importLine = source.split('\n').find((line) => /from ['"][^'"]*i18n-format\.ts['"]/.test(line));
+      if (importLine && uiOnly.test(importLine)) offenders.push(path);
+    }
+  };
+  walk('../src');
+  assert.deepEqual(offenders, []);
 });
 
 /* ------------------------------------------------------------------ */

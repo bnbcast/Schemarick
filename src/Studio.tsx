@@ -48,6 +48,7 @@ import { initializeTelemetry } from './studio/observability-telemetry.ts';
 import SystemHealthPanel from './studio/SystemHealthPanel.tsx';
 import TelemetrySettingsPanel from './studio/TelemetrySettingsPanel.tsx';
 import { runStartupSelfCheck, summarizeStartupReport } from './studio/startup-self-check.ts';
+import { detectBrowserCapabilities, describeCapabilities } from './studio/browser-capabilities.ts';
 import { getWasmStatus } from './wasm/sim-core-loader.ts';
 import { migrateProjectDocument } from './studio/project-schema.ts';
 import { DialogStack } from './studio/dialog-stack.ts';
@@ -3004,14 +3005,16 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         try { const parsed = JSON.parse(savedProjects[0].json); latestProjectSchema = parsed && typeof parsed.version === 'number' ? parsed.version : null; } catch (e) { latestProjectSchema = null; }
       }
       const wasmStatus = getWasmStatus();
+      const capabilities = detectBrowserCapabilities();
       const startupReport = runStartupSelfCheck({
         catalogSize: CATALOG.length,
-        storage: { localStorage: typeof localStorage !== 'undefined', indexedDb: typeof indexedDB !== 'undefined' },
+        storage: { localStorage: capabilities.capabilities['local-storage'].supported, indexedDb: capabilities.capabilities.indexeddb.supported },
         wasm: { loaded: wasmStatus.loaded, faultCount: wasmStatus.faultCount, disabledDueToFaults: wasmStatus.disabledDueToFaults },
         latestProjectSchema,
         supportedProjectSchema: 2 // serializeCircuit emits schema version 2
       });
       logEvent(startupReport.status === 'fail' ? 'ERROR' : startupReport.status === 'degraded' ? 'WARN' : 'INFO', 'startup', summarizeStartupReport(startupReport));
+      if (capabilities.missing.length) logEvent('INFO', 'startup', describeCapabilities(capabilities));
     } catch (e) { reportCaughtError('Studio', e); /* self-check is diagnostic only and must never block startup */ }
     let ok = false;
     const hashM = /#p=([A-Za-z0-9._-]+)/.exec(location.hash || '');

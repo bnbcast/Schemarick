@@ -8,6 +8,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import type { GamepadComponentSpec } from './pcb-gamepad-data.ts';
 import SidebarResizer from './SidebarResizer.tsx';
 import { clampContextMenu, menuIndexForKey } from './a11y-popup.ts';
+import { formatUiNumber, uiLocale } from './i18n-format.ts';
 
 export type LeftRailTab =
   | 'project'
@@ -792,7 +793,7 @@ export default function PcbLeftSidebar({
                         {dmExpanded.components ? '▾' : '▸'}
                       </span>
                       <FolderIcon />
-                      <span>Components ({filteredComponents.length})</span>
+                      <span>Components ({formatUiNumber(uiLocale(), filteredComponents.length)})</span>
                       <button
                         type="button"
                         title="Refresh Components"
@@ -866,7 +867,7 @@ export default function PcbLeftSidebar({
                           </svg>
                         )}
                       </button>
-                      <span>Nets ({filteredNets.length} / {uniqueNets.length})</span>
+                      <span>Nets ({formatUiNumber(uiLocale(), filteredNets.length)} / {formatUiNumber(uiLocale(), uniqueNets.length)})</span>
                       <button
                         type="button"
                         title="Refresh Nets"

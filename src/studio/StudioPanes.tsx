@@ -6,6 +6,7 @@ import { Icon } from '../icons.tsx';
 import { getPartThumb } from './svg-art.ts';
 import { computeLogBodeSweep, decodeLogicFrames, formatFreq } from './studio-wiring.ts';
 import { dcSweep, temperatureSweep, diodeShockleyCurrent, bjtEbersMollIc, mosfetLevel1Id, parametricSweep, monteCarloTolerance } from './sim-analysis.ts';
+import { formatUiNumber, uiLocale } from './i18n-format.ts';
 import type { ScopeYScale } from './studio-wiring.ts';
 import type { ComponentDef } from '../types/schemarick.d.ts';
 
@@ -623,10 +624,10 @@ export function PlotPane({
             )}
           </div>
           <div className="scope-stats mono">
-            <span>CH <b>{logicChCount}</b></span>
+            <span>CH <b>{formatUiNumber(uiLocale(), logicChCount)}</b></span>
             <span>PROTO <b style={{ color: '#64D2FF' }}>{logicInfo.hint}</b></span>
-            <span>EDGES <b>{logicInfo.edges.reduce((a, b) => a + b, 0)}</b></span>
-            <span>BYTES <b>{logicInfo.bytes.length}</b></span>
+            <span>EDGES <b>{formatUiNumber(uiLocale(), logicInfo.edges.reduce((a, b) => a + b, 0))}</b></span>
+            <span>BYTES <b>{formatUiNumber(uiLocale(), logicInfo.bytes.length)}</b></span>
           </div>
           <canvas ref={logicRef} width="640" height={logicChCount === 16 ? 320 : 260} className="plot-canvas" role="img" aria-label={`${logicChCount}-channel digital logic analyzer`} />
           <ChartDataTable

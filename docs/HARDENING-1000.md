@@ -49,7 +49,7 @@ A concrete, numbered engineering checklist of **1,000 hardening items** across *
 - [x] **0042.** Decouple pure geometry/EDA logic from DOM/Canvas/React imports so 100% of core logic runs in Node tests.
 - [ ] **0043.** Add explicit lifecycle hooks (`mount`, `dispose`, `suspend`, `resume`) for every background engine/worker.
 - [x] **0044.** Guarantee idempotent initialization of Studio singletons (`audio-synth.ts`, `sim-core-loader.ts`, `idb-store.ts`).
-- [ ] **0045.** Ensure graceful degradation when optional browser APIs (WebGL2, WebGPU, WebSerial, SharedArrayBuffer, OffscreenCanvas) are missing.
+- [x] **0045.** Ensure graceful degradation when optional browser APIs (WebGL2, WebGPU, WebSerial, SharedArrayBuffer, OffscreenCanvas) are missing.
 - [x] **0046.** Prevent cross-project state leakage in shared module-level caches (`pcb-ui-state.ts`, `studio-wiring.ts`).
 - [x] **0047.** Enforce clear layering: `src/core` → `src/wasm` → `src/studio/domain` → `src/studio/ui`.
 - [ ] **0048.** Document and enforce module ownership boundaries for all `batch*-extras.ts` files, folding stable logic into named domains.
@@ -77,7 +77,7 @@ A concrete, numbered engineering checklist of **1,000 hardening items** across *
 - [ ] **0065.** Add ESLint rule forbidding raw `console.log` in production modules (route through logger).
 - [ ] **0066.** Validate all external JSON inputs (imports, URL hashes, localStorage, IndexedDB, postMessage) with runtime schema guards.
 - [ ] **0067.** Generate TypeScript bindings for `crates/sim-core` FFI/WASM structures automatically from a single schema.
-- [ ] **0068.** Eliminate duplicate `.js` and `.ts` sibling files in `src/core` and `scripts/` or verify parity in CI.
+- [x] **0068.** Eliminate duplicate `.js` and `.ts` sibling files in `src/core` and `scripts/` or verify parity in CI.
 - [ ] **0069.** Enforce finite-number checks (`Number.isFinite`) at every numeric input and geometry boundary.
 - [ ] **0070.** Eliminate floating-point equality checks (`===`) on coordinates in favor of tolerance helpers (`EPSILON`).
 - [x] **0071.** Add JSDoc unit annotations to every physical/electrical calculation function in `ee-calculators.ts` and `industrial-engine.ts`.
@@ -854,7 +854,7 @@ A concrete, numbered engineering checklist of **1,000 hardening items** across *
 - [x] **0772.** Ensure `SidebarResizer.tsx` supports keyboard arrow resizing and persists sane min/max bounds.
 - [ ] **0773.** Support resetting workspace layout ("Restore Default Panels") if panes are accidentally collapsed or misplaced.
 - [ ] **0774.** Externalize all UI strings into typed i18n message catalogs so localization is clean and zero text is hard-coded.
-- [ ] **0775.** Support locale-aware number/date formatting in UI while strictly preserving ASCII `.` decimal format in EDA files.
+- [x] **0775.** Support locale-aware number/date formatting in UI while strictly preserving ASCII `.` decimal format in EDA files.
 - [x] **0776.** Verify RTL layout readiness for future Arabic/Hebrew localization where appropriate (keep schematics/PCBs LTR).
 - [ ] **0777.** Ensure long component names, MPNs, and net names truncate gracefully with full-text tooltips.
 - [ ] **0778.** Support touch/stylus gestures cleanly on tablets without accidental drags while scrolling panels.
@@ -879,7 +879,7 @@ A concrete, numbered engineering checklist of **1,000 hardening items** across *
 - [ ] **0797.** Run automated `axe-core` accessibility audits against every major Studio view and modal in CI.
 - [ ] **0798.** Test complete core workflow (create → place → wire → sim → PCB → DRC → export) using keyboard only.
 - [ ] **0799.** Collect structured usability feedback on top confusing workflows (routing, pours, BOM, git) and remove friction.
-- [ ] **0800.** Document WCAG conformance level, keyboard reference, and known accessibility gaps in a VPAT/accessibility note.
+- [x] **0800.** Document WCAG conformance level, keyboard reference, and known accessibility gaps in a VPAT/accessibility note.
 
 ---
 

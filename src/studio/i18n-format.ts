@@ -42,6 +42,25 @@ export function formatUiRelativeTime(
   }
 }
 
+/** The BCP-47 locale of the running UI (navigator.language), en-US outside a browser. */
+export function uiLocale(nav?: { language?: string } | null): string {
+  const language = nav === undefined ? (typeof navigator !== 'undefined' ? navigator.language : '') : nav?.language || '';
+  return language || 'en-US';
+}
+
+/** Pick the largest sensible unit for an elapsed time and format it relative to now. */
+export function formatUiRelativeFromNow(locale: string, timestampMs: number, nowMs = Date.now()): string {
+  if (!Number.isFinite(timestampMs)) return '—';
+  const diffSec = Math.round((timestampMs - nowMs) / 1000);
+  const abs = Math.abs(diffSec);
+  if (abs < 60) return formatUiRelativeTime(locale, diffSec, 'second');
+  if (abs < 3600) return formatUiRelativeTime(locale, Math.round(diffSec / 60), 'minute');
+  if (abs < 86400) return formatUiRelativeTime(locale, Math.round(diffSec / 3600), 'hour');
+  if (abs < 30 * 86400) return formatUiRelativeTime(locale, Math.round(diffSec / 86400), 'day');
+  if (abs < 365 * 86400) return formatUiRelativeTime(locale, Math.round(diffSec / (30 * 86400)), 'month');
+  return formatUiRelativeTime(locale, Math.round(diffSec / (365 * 86400)), 'year');
+}
+
 export interface EdaNumberOptions {
   precision?: number;
   trimZeros?: boolean;
