@@ -82,7 +82,10 @@ jobs:
       - name: Unit suites
         run: |
           set -o pipefail
-          npm run test:unit | tee test-output.tap
+          if ! npm run test:unit | tee test-output.tap; then
+            node -e "const t = require('fs').readFileSync('test-output.tap','utf8').split('\n'); for (let i = 0; i < t.length; i++) if (t[i].startsWith('not ok ')) console.log('::error::' + t.slice(i, i + 15).join(' | ').replace(/\r/g,''));"
+            exit 1
+          fi
 
       - name: Unit coverage (c8 JSON + global floors)
         run: |
