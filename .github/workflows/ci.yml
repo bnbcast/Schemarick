@@ -86,7 +86,7 @@ jobs:
 
       - name: Upload bundle stats
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: bundle-stats
           path: |
@@ -98,7 +98,7 @@ jobs:
 
       - name: Upload test + coverage output
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-output
           path: |

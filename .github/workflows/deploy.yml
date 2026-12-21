@@ -75,7 +75,7 @@ jobs:
         run: npm run build:budget
       - name: Upload bundle stats
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: bundle-stats
           path: |
@@ -85,7 +85,7 @@ jobs:
           include-hidden-files: true
           retention-days: 14
       - name: Upload hidden source maps (private artifact)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: sourcemaps
           path: dist/**/*.map
