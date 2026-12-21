@@ -2,6 +2,7 @@
  * scripts/check-build-bases.ts; these assertions cover its pure logic. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { join, resolve } from 'node:path';
 import { assetRefs, resolveServedPath, validateBaseRefs } from '../scripts/check-build-bases.ts';
 
 const html = (prefix: string) => [
@@ -31,9 +32,10 @@ test('0890: asset references are extracted per deploy base and validated', () =>
 });
 
 test('0890: served paths resolve inside the output directory only', () => {
-  const out = 'C:\\site\\dist';
-  assert.equal(resolveServedPath('/assets/a.js', '/', out), 'C:\\site\\dist\\assets\\a.js');
-  assert.equal(resolveServedPath('/Schemarick/assets/a.js?v=1', '/Schemarick/', out), 'C:\\site\\dist\\assets\\a.js');
+  const out = resolve('site', 'dist');
+  const expected = join(out, 'assets', 'a.js');
+  assert.equal(resolveServedPath('/assets/a.js', '/', out), expected);
+  assert.equal(resolveServedPath('/Schemarick/assets/a.js?v=1', '/Schemarick/', out), expected);
   assert.equal(resolveServedPath('/other/assets/a.js', '/Schemarick/', out), null);
   assert.equal(resolveServedPath('/Schemarick/../secret.txt', '/Schemarick/', out), null, 'path traversal is rejected');
   assert.equal(resolveServedPath('/Schemarick/%2e%2e/secret.txt', '/Schemarick/', out), null);
