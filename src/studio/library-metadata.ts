@@ -1,6 +1,7 @@
 /* Physical & commercial metadata for library parts: height, weight, ESD/MSL,
  * thermal parameters, license manifests and the coverage report
  * (hardening domain 17: 0823 / 0824 / 0842 / 0843 / 0844 / 0850). */
+import { reportCaughtError } from './error-reporting.ts';
 
 export interface CatalogMetaEntry {
   slug: string;
@@ -307,7 +308,7 @@ export function buildCatalogAssetLicenseManifest(entries: readonly CatalogMetaEn
     if (url && !datasheets.has(url)) {
       datasheets.add(url);
       let host = 'unknown';
-      try { host = new URL(url).hostname; } catch { /* keep unknown */ }
+      try { host = new URL(url).hostname; } catch (caught) { reportCaughtError('studio-library-metadata', caught); /* keep unknown */ }
       assets.push({ assetId: url, kind: 'datasheet', license: 'vendor-hosted', attribution: `Vendor document hosted by ${host}; linked, not redistributed`, sourceUrl: url, redistributed: false });
     }
     if (typeof entry.params?.model3d === 'string' && entry.params.model3d) {

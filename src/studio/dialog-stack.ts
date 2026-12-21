@@ -237,3 +237,31 @@ export class DialogDraft<T> {
     this.current = this.clone(next);
   }
 }
+
+/**
+ * Lifecycle wrapper for a modal edit: `reset()` when the dialog opens,
+ * `commit()` only from the explicit Apply/Place action, `discard()` from
+ * Cancel/Escape/outside-click. The dialog never mutates the document itself.
+ */
+export class DialogDraftSession<T> {
+  private readonly draft: DialogDraft<T>;
+
+  constructor(initial: T, options: DialogDraftOptions<T> = {}) {
+    this.draft = new DialogDraft(initial, options);
+  }
+
+  get value(): T { return this.draft.value; }
+  get initial(): T { return this.draft.initial; }
+  get dirty(): boolean { return this.draft.dirty; }
+
+  update(next: T | ((current: T) => T)): T { return this.draft.update(next); }
+
+  /** Explicit commit: the returned value is what the caller may apply. */
+  commit(): T { return this.draft.commit(); }
+
+  /** Cancel/Escape/outside click: returns the untouched baseline. */
+  discard(): T { return this.draft.discard(); }
+
+  /** Re-baseline when the dialog opens (or switches the edited entity). */
+  reset(next: T): void { this.draft.reset(next); }
+}

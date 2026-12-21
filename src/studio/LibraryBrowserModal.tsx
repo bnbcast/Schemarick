@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { ComponentDef } from '../types/schemarick.d.ts';
 import { NormalizedSearchIndex } from './perf-utils.ts';
 import { computeVirtualWindow, trailingSpacerHeight } from './perf-list.ts';
+import { useDialogDraft } from './use-dialog-draft.ts';
 
 /** Fixed row height (px) of one part row; drives the virtualized table window. */
 const PART_ROW_HEIGHT = 28;
@@ -68,19 +69,28 @@ const CLASSES = ['LCSC', 'JLCPCB Assembled', 'System'] as const;
 const TREE_ROW_HEIGHT = 25;
 
 export default function LibraryBrowserModal({ open, onClose, catalog, onPlace }: LibraryBrowserModalProps) {
-  const [engine, setEngine] = useState<'EasyEDA' | 'LCSC'>('EasyEDA');
-  const [activeType, setActiveType] = useState<string>('Symbol');
-  const [activeClass, setActiveClass] = useState<string>('LCSC');
-  const [query, setQuery] = useState('');
-  const [catFilter, setCatFilter] = useState('');
-  const [expandedCat, setExpandedCat] = useState<string>('Amplifiers');
-  const [selectedSub, setSelectedSub] = useState<string>('');
-  const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
+  interface LibraryDraft {
+    engine: 'EasyEDA' | 'LCSC';
+    activeType: string;
+    activeClass: string;
+    query: string;
+    catFilter: string;
+    expandedCat: string;
+    selectedSub: string;
+    selectedSlug: string | null;
+  }
+  const draft = useDialogDraft<LibraryDraft>(open, {
+    engine: 'EasyEDA', activeType: 'Symbol', activeClass: 'LCSC',
+    query: '', catFilter: '', expandedCat: 'Amplifiers', selectedSub: '', selectedSlug: null
+  });
+  const d = draft.value;
+  const patch = (next: Partial<LibraryDraft>) => draft.update((current) => ({ ...current, ...next }));
+  const cancel = () => { draft.discard(); onClose(); };
   const [tableScroll, setTableScroll] = useState({ top: 0, height: 420 });
   const [treeScroll, setTreeScroll] = useState({ top: 0, height: 480 });
 
   const visibleTree = useMemo(() => {
-    const q = catFilter.trim().toLowerCase();
+    const q = d.catFilter.trim().toLowerCase();
     if (!q) return LIBRARY_TREE;
     return LIBRARY_TREE
       .map((g) => ({
@@ -88,19 +98,19 @@ export default function LibraryBrowserModal({ open, onClose, catalog, onPlace }:
         subs: g.subs.filter((s) => s.toLowerCase().includes(q) || g.category.toLowerCase().includes(q))
       }))
       .filter((g) => g.subs.length > 0 || g.category.toLowerCase().includes(q));
-  }, [catFilter]);
+  }, [d.catFilter]);
 
   // Flatten the accordion into uniform rows so hundreds of expanded sub-categories can be virtualized.
   const treeRows = useMemo(() => {
     const rows: Array<{ key: string; label: string; category: string; sub?: string }> = [];
-    const filtering = catFilter.trim().length > 0;
+    const filtering = d.catFilter.trim().length > 0;
     for (const g of visibleTree) {
-      const openCat = expandedCat === g.category || filtering;
+      const openCat = d.expandedCat === g.category || filtering;
       rows.push({ key: `cat:${g.category}`, label: g.category, category: g.category });
       if (openCat) for (const sub of g.subs) rows.push({ key: `sub:${g.category}:${sub}`, label: sub, category: g.category, sub });
     }
     return rows;
-  }, [visibleTree, expandedCat, catFilter]);
+  }, [visibleTree, d.expandedCat, d.catFilter]);
   const treeWindow = useMemo(
     () =>
       computeVirtualWindow({
@@ -113,16 +123,16 @@ export default function LibraryBrowserModal({ open, onClose, catalog, onPlace }:
     [treeRows.length, treeScroll]
   );
 
-  const debouncedQuery = useDebouncedValue(query, 150);
+  const debouncedQuery = useDebouncedValue(d.query, 150);
   // Normalize the (possibly 13k+) catalog once; each keystroke only scans cached lowercase text.
   const searchIndex = useMemo(
     () => new NormalizedSearchIndex(catalog, (p) => `${p.name ?? ''} ${p.slug ?? ''} ${p.cat ?? ''}`),
     [catalog]
   );
   const results = useMemo(() => {
-    const sub = selectedSub.trim().toLowerCase().split(' ')[0] ?? '';
+    const sub = d.selectedSub.trim().toLowerCase().split(' ')[0] ?? '';
     return searchIndex.search(sub ? `${debouncedQuery} ${sub}` : debouncedQuery, MAX_SEARCH_RESULTS);
-  }, [searchIndex, debouncedQuery, selectedSub]);
+  }, [searchIndex, debouncedQuery, d.selectedSub]);
 
   // Only the visible slice of a 500-row result set is mounted in the DOM.
   const partWindow = useMemo(
@@ -141,7 +151,7 @@ export default function LibraryBrowserModal({ open, onClose, catalog, onPlace }:
     [results, partWindow.startIndex, partWindow.endIndex]
   );
 
-  const selectedPart = useMemo(() => results.find((r) => r.slug === selectedSlug) ?? results[0] ?? null, [results, selectedSlug]);
+  const selectedPart = useMemo(() => results.find((r) => r.slug === d.selectedSlug) ?? results[0] ?? null, [results, d.selectedSlug]);
 
   if (!open) return null;
 
@@ -154,7 +164,7 @@ export default function LibraryBrowserModal({ open, onClose, catalog, onPlace }:
         position: 'fixed', inset: 0, zIndex: 1210, display: 'flex', alignItems: 'center', justifyContent: 'center',
         background: 'rgba(2,6,23,.62)', padding: 14
       }}
-      onMouseDown={(e: { target: unknown; currentTarget: unknown }) => { if (e.target === e.currentTarget) onClose(); }}
+      onMouseDown={(e: { target: unknown; currentTarget: unknown }) => { if (e.target === e.currentTarget) cancel(); }}
     >
       <div style={{
         width: 'min(1120px, 97vw)', height: 'min(700px, 88vh)', display: 'flex', flexDirection: 'column',
@@ -165,7 +175,7 @@ export default function LibraryBrowserModal({ open, onClose, catalog, onPlace }:
         {/* Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 14px', borderBottom: '1px solid var(--stroke, rgba(15,23,42,.14))' }}>
           <strong style={{ fontSize: 13.5 }}>Library Browser</strong>
-          <button type="button" onClick={onClose} aria-label="Close" style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'inherit', fontSize: 15 }}>✕</button>
+          <button type="button" onClick={cancel} aria-label="Close" style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'inherit', fontSize: 15 }}>✕</button>
         </div>
 
         {/* Filter Bar */}
@@ -173,24 +183,24 @@ export default function LibraryBrowserModal({ open, onClose, catalog, onPlace }:
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <span className="muted" style={{ minWidth: 84 }}>Search Engine</span>
             {(['EasyEDA', 'LCSC'] as const).map((eng) => (
-              <button key={eng} type="button" onClick={() => setEngine(eng)}
-                style={{ padding: '3px 10px', borderRadius: 5, fontSize: 11.5, cursor: 'pointer', border: `1px solid ${engine === eng ? '#2563eb' : 'var(--stroke, rgba(15,23,42,.18))'}`, background: engine === eng ? 'rgba(37,99,235,.12)' : 'transparent', color: engine === eng ? '#2563eb' : 'inherit' }}>
+              <button key={eng} type="button" onClick={() => patch({ engine: eng })}
+                style={{ padding: '3px 10px', borderRadius: 5, fontSize: 11.5, cursor: 'pointer', border: `1px solid ${d.engine === eng ? '#2563eb' : 'var(--stroke, rgba(15,23,42,.18))'}`, background: d.engine === eng ? 'rgba(37,99,235,.12)' : 'transparent', color: d.engine === eng ? '#2563eb' : 'inherit' }}>
                 {eng === 'LCSC' ? 'LCSC Electronics' : 'EasyEDA'}
               </button>
             ))}
             <input
               type="search"
               placeholder="Keywords (e.g. STM32, 0603, op-amp, USB)..."
-              value={query}
-              onChange={(e: { target: { value: string } }) => setQuery(e.target.value)}
+              value={d.query}
+              onChange={(e: { target: { value: string } }) => patch({ query: e.target.value })}
               style={{ flex: 1, minWidth: 200, padding: '4px 9px', borderRadius: 6, border: '1px solid var(--stroke, rgba(15,23,42,.22))', background: 'transparent', color: 'inherit' }}
             />
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
             <span className="muted" style={{ minWidth: 84 }}>Types</span>
             {TYPES.map((t) => (
-              <button key={t} type="button" onClick={() => setActiveType(t)}
-                style={{ padding: '2px 8px', borderRadius: 4, fontSize: 11, cursor: 'pointer', border: `1px solid ${activeType === t ? '#2563eb' : 'transparent'}`, background: activeType === t ? 'rgba(37,99,235,.12)' : 'transparent', color: activeType === t ? '#2563eb' : 'inherit' }}>
+              <button key={t} type="button" onClick={() => patch({ activeType: t })}
+                style={{ padding: '2px 8px', borderRadius: 4, fontSize: 11, cursor: 'pointer', border: `1px solid ${d.activeType === t ? '#2563eb' : 'transparent'}`, background: d.activeType === t ? 'rgba(37,99,235,.12)' : 'transparent', color: d.activeType === t ? '#2563eb' : 'inherit' }}>
                 {t}
               </button>
             ))}
@@ -198,8 +208,8 @@ export default function LibraryBrowserModal({ open, onClose, catalog, onPlace }:
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
             <span className="muted" style={{ minWidth: 84 }}>Classes</span>
             {CLASSES.map((c) => (
-              <button key={c} type="button" onClick={() => setActiveClass(c)}
-                style={{ padding: '2px 8px', borderRadius: 4, fontSize: 11, cursor: 'pointer', border: `1px solid ${activeClass === c ? '#2563eb' : 'transparent'}`, background: activeClass === c ? 'rgba(37,99,235,.12)' : 'transparent', color: activeClass === c ? '#2563eb' : 'inherit' }}>
+              <button key={c} type="button" onClick={() => patch({ activeClass: c })}
+                style={{ padding: '2px 8px', borderRadius: 4, fontSize: 11, cursor: 'pointer', border: `1px solid ${d.activeClass === c ? '#2563eb' : 'transparent'}`, background: d.activeClass === c ? 'rgba(37,99,235,.12)' : 'transparent', color: d.activeClass === c ? '#2563eb' : 'inherit' }}>
                 {c}
               </button>
             ))}
@@ -214,8 +224,8 @@ export default function LibraryBrowserModal({ open, onClose, catalog, onPlace }:
               <input
                 type="search"
                 placeholder="Keyword to Filter"
-                value={catFilter}
-                onChange={(e: { target: { value: string } }) => setCatFilter(e.target.value)}
+                value={d.catFilter}
+                onChange={(e: { target: { value: string } }) => patch({ catFilter: e.target.value })}
                 style={{ width: '100%', padding: '3px 7px', borderRadius: 5, border: '1px solid var(--stroke, rgba(15,23,42,.2))', background: 'transparent', color: 'inherit', fontSize: 11.5 }}
               />
             </div>
@@ -233,24 +243,24 @@ export default function LibraryBrowserModal({ open, onClose, catalog, onPlace }:
                     <button
                       key={row.key}
                       type="button"
-                      onClick={() => setSelectedSub(selectedSub === row.sub ? '' : row.sub as string)}
+                      onClick={() => patch({ selectedSub: d.selectedSub === row.sub ? '' : row.sub as string })}
                       style={{
                         width: '100%', textAlign: 'left', border: 'none', height: TREE_ROW_HEIGHT,
                         padding: '4px 12px', cursor: 'pointer', fontSize: 11.5,
-                        background: selectedSub === row.sub ? 'rgba(59,130,246,.14)' : 'transparent',
-                        color: selectedSub === row.sub ? '#2563eb' : 'inherit'
+                        background: d.selectedSub === row.sub ? 'rgba(59,130,246,.14)' : 'transparent',
+                        color: d.selectedSub === row.sub ? '#2563eb' : 'inherit'
                       }}
                     >
                       {row.label}
                     </button>
                   );
                 }
-                const openCat = expandedCat === row.category || catFilter.trim().length > 0;
+                const openCat = d.expandedCat === row.category || d.catFilter.trim().length > 0;
                 return (
                   <button
                     key={row.key}
                     type="button"
-                    onClick={() => { setExpandedCat(expandedCat === row.category ? '' : row.category); setSelectedSub(''); }}
+                    onClick={() => { patch({ expandedCat: d.expandedCat === row.category ? '' : row.category, selectedSub: '' }); }}
                     style={{
                       width: '100%', height: TREE_ROW_HEIGHT - 3, marginBottom: 3, display: 'flex', justifyContent: 'space-between', alignItems: 'center',
                       padding: '5px 8px', cursor: 'pointer', fontWeight: 700, fontSize: 11.5, borderRadius: 4,
@@ -297,7 +307,7 @@ export default function LibraryBrowserModal({ open, onClose, catalog, onPlace }:
                   return (
                     <tr
                       key={part.slug}
-                      onClick={() => setSelectedSlug(part.slug)}
+                      onClick={() => patch({ selectedSlug: part.slug })}
                       style={{
                         cursor: 'pointer',
                         height: PART_ROW_HEIGHT,
@@ -334,19 +344,19 @@ export default function LibraryBrowserModal({ open, onClose, catalog, onPlace }:
         {/* Footer */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '7px 14px', borderTop: '1px solid var(--stroke, rgba(15,23,42,.14))', fontSize: 11.5 }}>
           <span className="muted">
-            {engine} &gt; {activeType} &gt; {activeClass}{expandedCat ? ` > ${expandedCat}` : ''}{selectedSub ? ` > ${selectedSub}` : ''} ({results.length} shown)
+            {d.engine} &gt; {d.activeType} &gt; {d.activeClass}{d.expandedCat ? ` > ${d.expandedCat}` : ''}{d.selectedSub ? ` > ${d.selectedSub}` : ''} ({results.length} shown)
           </span>
           <div style={{ display: 'flex', gap: 8 }}>
             <button
               type="button"
               className="btn-primary"
               disabled={!selectedPart || !onPlace}
-              onClick={() => { if (selectedPart && onPlace) { onPlace(selectedPart); onClose(); } }}
+              onClick={() => { if (selectedPart && onPlace) { draft.commit(); onPlace(selectedPart); onClose(); } }}
               style={{ padding: '4px 14px', borderRadius: 6, fontSize: 12 }}
             >
               Place
             </button>
-            <button type="button" className="btn-ghost" onClick={onClose} style={{ padding: '4px 12px', borderRadius: 6, fontSize: 12 }}>Cancel</button>
+            <button type="button" className="btn-ghost" onClick={cancel} style={{ padding: '4px 12px', borderRadius: 6, fontSize: 12 }}>Cancel</button>
           </div>
         </div>
       </div>

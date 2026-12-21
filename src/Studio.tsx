@@ -56,7 +56,9 @@ import { migrateProjectDocument } from './studio/project-schema.ts';
 import { DialogStack } from './studio/dialog-stack.ts';
 import { useDialogEntry, closeTopDialog } from './studio/use-dialog-stack.ts';
 import { VIEW_W, VIEW_H, K_MIN, K_MAX, WORLD_MIN_X, WORLD_MAX_X, WORLD_MIN_Y, WORLD_MAX_Y, clampCamera, screenToWorld } from './studio/camera.ts';
-import { cloneSnapshot, HistoryManager, snapshotsEqual } from './studio/history.ts';
+import { cloneSnapshot, HistoryManager } from './studio/history.ts';
+import { ProjectStore, projectDocumentsEqual, projectDocumentFacade, readLegacyProjectDocument, projectSelectors } from './studio/project-store.ts';
+import type { ProjectDocument } from './studio/project-store.ts';
 import { createAbortScope, abortable, isCancellation } from './studio/async-guard.ts';
 import { LifecycleController, LifecycleRegistry } from './studio/lifecycle.ts';
 import { runStartupSequence, summarizeStartupReport as summarizeStartupSequence } from './studio/startup-sequence.ts';
@@ -83,6 +85,7 @@ import { buildZip, downloadBytes } from './studio/zip.ts';
 import SchemPcbView from './studio/SchemPcbView.tsx';
 import ErrorBoundary from './app/ErrorBoundary.tsx';
 import { findUnusedIncludes, buildPinOwnershipMatrix, exportPlatformIoFiles, exportArduinoIdeFiles, exportCMakeLists, suggestIncludeForToken } from './studio/library-tools.ts';
+import type { CircuitInstance, CircuitWire } from './types/schemarick.d.ts';
 
 const BASE_NOSLASH = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 const L = window.SchemarickLogic;
@@ -278,6 +281,32 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   }, [viewMode]);
   const [activeNet, setActiveNet] = useState(null);
   const viewLayoutRef = useRef({ schPos: {}, pcbPos: {} });
+  const [viewLayoutUi, setViewLayoutUi] = useState(() => ({ schPos: {}, pcbPos: {} }));
+  const [layoutRevision, setLayoutRevision] = useState(0);
+  /* 0002: one project-document store feeds the Breadboard, Schematic, PCB and 3D views.
+     S.current stays the mutable engine/compatibility layer; only this store's document is rendered. */
+  const projectStoreRef = useRef<ProjectStore<ProjectDocument> | null>(null);
+  if (!projectStoreRef.current) {
+    projectStoreRef.current = new ProjectStore(readLegacyProjectDocument(S.current, viewLayoutRef.current), { equals: projectDocumentsEqual });
+  }
+  function syncProjectDocument(cause = 'sync') {
+    const store = projectStoreRef.current;
+    if (!store) return readLegacyProjectDocument(S.current, viewLayoutRef.current);
+    store.commit(readLegacyProjectDocument(S.current, viewLayoutRef.current), cause);
+    return store.current;
+  }
+  function viewState() {
+    const store = projectStoreRef.current;
+    if (!store) return S.current;
+    syncProjectDocument('view-read');
+    return projectDocumentFacade(S.current, store);
+  }
+  function publishViewLayout(layout, cause = 'layout') {
+    viewLayoutRef.current = layout;
+    setViewLayoutUi(layout);
+    setLayoutRevision((r) => r + 1);
+    syncProjectDocument(cause);
+  }
   const [_selectedIds, setSelectedIds] = useState([]); // React mirror of S.selIds (re-render trigger; render derives count from S.current)
   const [runningUi, setRunningUi] = useState(false);
   const [rightTab, setRightTab] = useState('inspect'); // 'inspect' | 'code' | 'serial' | 'plot'
@@ -1172,6 +1201,10 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     st.presetId = '';
     setCodeTitle(st.codeTitle); resetCodeHist();
     setSelectedId(null);
+    if (data.viewLayout && typeof data.viewLayout === 'object') {
+      const pos = (raw) => (raw && typeof raw === 'object' ? raw : {});
+      publishViewLayout({ schPos: pos(data.viewLayout.schPos), pcbPos: pos(data.viewLayout.pcbPos) }, 'load-layout');
+    }
     fitView(50, false);
     markLoaded();
     if (skipped) onToast('Imported with ' + skipped + ' invalid part(s) skipped.');
@@ -1330,9 +1363,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       if (h.gestureActive) return;
       const next = snap || snapshotCircuit();
       // 0004: a second push of the same "before" state (double handler, render re-entry) is not a new transaction.
-      if (!h.canRedo && lastUndoSnapRef.current && snapshotsEqual(lastUndoSnapRef.current, next)) return;
-      h.push(next);
-      lastUndoSnapRef.current = cloneSnapshot(next);
+      if (h.pushIfChanged(next)) lastUndoSnapRef.current = cloneSnapshot(next);
     } catch (e) { console.error('Undo history push failed', e); }
     setBump((b) => b + 1);
   }
@@ -1396,6 +1427,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (!snap) return false;
     stopSim();
     try { if (!loadCircuitData(snap, 'undo snapshot')) return false; } catch (e) { onToast('Could not restore snapshot.'); return false; }
+    // 0008: undo/redo restores layout positions too, so the linked views stay on one revision.
+    publishViewLayout(snap.viewLayout || { schPos: {}, pcbPos: {} }, 'undo-layout');
     tick(false); markDirty(); scheduleAutosave(true); setBump((b) => b + 1);
     return true;
   }
@@ -1770,7 +1803,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const layer = layers.wires; if (!layer) return;
     const hitLayer = layers.wiresHit; // hit targets stay UNDER components; visual wires render OVER them
     const uiLayer = layers.wireUi;
-    const st = S.current; const nets = st.nets;
+    const st = viewState(); const nets = st.nets;
     const activeNet = st.selWire != null && st.wires[st.selWire] && nets
       ? nets.netOf(st.wires[st.selWire].a.inst, st.wires[st.selWire].a.pin)
       : (st.pendingPin && nets ? nets.netOf(st.pendingPin.inst, st.pendingPin.pin)
@@ -2023,7 +2056,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   }
 
   function compVisual(inst) {
-    const st = S.current;
+    const st = viewState();
     const def = compDef(inst.slug), c = def.c, beh = c.sim.behavior;
     const sel = st.selIds ? st.selIds.has(inst.id) : st.selected === inst.id;
     const selCls = sel ? ' selected' : '';
@@ -2462,7 +2495,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
 
   function paintDynamic() {
     const svg = svgRef.current; if (!svg) return;
-    const st = S.current;
+    const st = viewState();
     const comps = studioLayers(svg).comps; // layer nodes are static for the svg's lifetime — querySelector per tick was pure waste
     const paintLblFs = labelFontSize(st.cam && st.cam.k); // hoisted: was recomputed per instance per tick
     const ae0 = document.activeElement;
@@ -2569,7 +2602,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
 
   function paintInspectorPins() {
     const el = pinsRef.current; if (!el) return;
-    const st = S.current;
+    const st = viewState();
     const inst = instById(st.selected);
     if (!inst || !st.nets || (st.selIds && st.selIds.size > 1)) { if (el._lastHtml) { el.replaceChildren(); el._lastHtml = ''; el._inspSig = ''; } return; } // pin volts are single-part only
     const def = compDef(inst.slug);
@@ -2976,7 +3009,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   function endMm(e) { if (mmDragRef.current === e.pointerId) { mmDragRef.current = null; mmGrabRef.current = null; paintMinimap(); } }
   function paintMinimap() {
     const mm = minimapRef.current; if (!mm) return;
-    const st2 = S.current;
+    const st2 = viewState();
     try {
       const cam = st2.cam;
       let x0 = cam.x, y0 = cam.y, x1 = cam.x + VIEW_W / cam.k, y1 = cam.y + VIEW_H / cam.k;
@@ -4475,6 +4508,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
 
   /* ---------- derived selection state ---------- */
   const st = S.current;
+  // 0002: every view prop below is read from the project store, never from S.current directly.
+  const viewDoc = syncProjectDocument('render');
   const selInst = selectedId ? instById(selectedId) : null;
   const selCount = st.selIds ? st.selIds.size : 0; const isMulti = selCount > 1;
   const selDef = selInst ? compDef(selInst.slug) : null;
@@ -6128,10 +6163,10 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           setActiveFile(mainName);
         }
         try {
-          viewLayoutRef.current = {
+          publishViewLayout({
             schPos: JSON.parse(snap.schLayoutJson || '{}'),
             pcbPos: JSON.parse(snap.pcbLayoutJson || '{}')
-          };
+          }, 'git-layout');
         } catch (e) { reportCaughtError('Studio', e); }
         tick(false);
         markDirty();
@@ -7078,9 +7113,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               <SchemPcbView
                 viewMode={viewMode}
                 setViewMode={switchViewMode}
-                instances={S.current.instances}
-                wires={S.current.wires}
-                nets={S.current.nets}
+                instances={projectSelectors.instances(viewDoc) as CircuitInstance[]}
+                wires={projectSelectors.wires(viewDoc) as CircuitWire[]}
+                nets={projectSelectors.nets(viewDoc)}
                 bySlug={bySlug}
                 L={L}
                 download={download}
@@ -7088,6 +7123,18 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 activeNet={activeNet}
                 setActiveNet={setActiveNet}
                 onLayoutChange={(lay) => { viewLayoutRef.current = lay; }}
+                layout={projectSelectors.viewLayout(viewDoc)}
+                layoutRevision={layoutRevision}
+                onLayoutCommit={(before, after, label) => {
+                  try {
+                    const { viewLayout: _currentLayout, ...base } = serializeCircuit();
+                    const hasBefore = Object.keys(before.schPos || {}).length > 0 || Object.keys(before.pcbPos || {}).length > 0;
+                    pushUndo(hasBefore ? { ...base, viewLayout: before } : base);
+                    publishViewLayout(after, 'layout-commit');
+                    markDirty();
+                    onToast(label + ' (⌘Z undoes)');
+                  } catch (e) { reportCaughtError('Studio', e); }
+                }}
                 boardFileName={activeBoardFileName}
                 projectTitle={activeProjectTitle}
                 codeTitle={S.current.codeTitle || 'main.ino'}

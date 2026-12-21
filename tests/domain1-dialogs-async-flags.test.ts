@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DialogStack, DialogDraft } from '../src/studio/dialog-stack.ts';
+import { readFileSync } from 'node:fs';
+import { DialogStack, DialogDraft, DialogDraftSession } from '../src/studio/dialog-stack.ts';
 import {
   AbortScope, createAbortScope, abortable, withTimeout, linkSignals, abortableSleep,
   StaleGuard, guardAsync, isCancellation
@@ -69,7 +70,33 @@ test('DialogDraft: isolates edits until commit and returns defensive copies', ()
   assert.deepEqual(draft.initial, { name: 'C1', nested: { x: 0 } });
 });
 
-/* ------------------------------ Async guards ------------------------------ */
+test('DialogDraftSession: edits stay isolated until commit, cancel restores baseline', () => {
+  const document = { trackWidth: 0.2, clearance: 0.2 };
+  const session = new DialogDraftSession(document);
+  session.update({ trackWidth: 0.3, clearance: 0.25 });
+  assert.equal(session.dirty, true);
+  assert.deepEqual(document, { trackWidth: 0.2, clearance: 0.2 }, 'the document is untouched while editing');
+  assert.deepEqual(session.discard(), { trackWidth: 0.2, clearance: 0.2 });
+  assert.equal(session.dirty, false);
+  session.update((current) => ({ ...current, trackWidth: 0.4 }));
+  assert.deepEqual(session.commit(), { trackWidth: 0.4, clearance: 0.2 });
+  assert.equal(session.dirty, false);
+  // A later cancel returns the committed baseline, not the original open value.
+  session.update({ trackWidth: 9, clearance: 9 });
+  assert.deepEqual(session.discard(), { trackWidth: 0.4, clearance: 0.2 });
+  session.reset({ trackWidth: 0.1, clearance: 0.1 });
+  assert.deepEqual(session.value, { trackWidth: 0.1, clearance: 0.1 });
+});
+
+test('0034: the PCB/library modals isolate editable state with DialogDraft', () => {
+  for (const file of ['PcbDialogs.tsx', 'LibraryBrowserModal.tsx', 'PcbLibraryModal.tsx']) {
+    const source = readFileSync(new URL(`../src/studio/${file}`, import.meta.url), 'utf8');
+    assert.match(source, /useDialogDraft/, `${file} must use the dialog draft hook`);
+    assert.match(source, /\.commit\(\)/, `${file} must commit explicitly`);
+    assert.match(source, /\.discard\(\)/, `${file} must discard on cancel`);
+    assert.match(source, /const cancel = \(\) => \{[^}]*discard\(\)[^}]*onClose\(\)/, `${file} must discard before closing`);
+  }
+});
 
 test('AbortScope: parent abort propagates to children and dispose aborts the tree', () => {
   const parent = createAbortScope(undefined, 'pane unmounted');

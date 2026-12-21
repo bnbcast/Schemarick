@@ -96,6 +96,8 @@ import SidebarResizer from './SidebarResizer.tsx';
 import { detectPlatform, shouldIgnoreShortcut } from './a11y-shortcuts.ts';
 import { useDialogA11y } from './dialog-a11y.ts';
 import { sharedBodyScrollLock } from './a11y-dialog.ts';
+import { LayoutCommitTracker } from './layout-history.ts';
+import type { ViewLayoutSnapshot } from './layout-history.ts';
 import { copyTextToClipboard } from './helpers.ts';import SchematicInspectorPanel from './SchematicInspectorPanel.tsx';
 import WorkspaceStartPage from './WorkspaceStartPage.tsx';
 import type { StartPresetItem } from './WorkspaceStartPage.tsx';
@@ -135,6 +137,8 @@ function useModalScrollLock(active: boolean): void {
   }, [active]);
 }
 
+export type { ViewLayoutSnapshot } from './layout-history.ts';
+
 interface SchemPcbViewProps {
   viewMode: 'schematic' | 'pcb';
   setViewMode: (mode: 'breadboard' | 'schematic' | 'pcb') => void;
@@ -147,7 +151,12 @@ interface SchemPcbViewProps {
   onToast: (msg: string) => void;
   activeNet: number | null;
   setActiveNet?: (v: number | null | ((prev: number | null) => number | null)) => void;
-  onLayoutChange?: (layout: { schPos: Record<string, PosEntry>; pcbPos: Record<string, PosEntry> }) => void;
+  onLayoutChange?: (layout: ViewLayoutSnapshot) => void;
+  /** Authoritative layout from the project store; applied when layoutRevision changes (0008). */
+  layout?: ViewLayoutSnapshot;
+  layoutRevision?: number;
+  /** Called once per completed layout edit so Studio can push exactly one undo entry. */
+  onLayoutCommit?: (before: ViewLayoutSnapshot, after: ViewLayoutSnapshot, label: string) => void;
   boardFileName?: string;
   projectTitle?: string;
   codeTitle?: string;
@@ -169,7 +178,7 @@ interface SchemPcbViewProps {
 
 export default function SchemPcbView({
   viewMode, setViewMode, instances, wires, nets, bySlug, L, download, onToast,
-  activeNet, setActiveNet, onLayoutChange,
+  activeNet, setActiveNet, onLayoutChange, layout, layoutRevision, onLayoutCommit,
   boardFileName = '*Circuit_1.brd', projectTitle = 'Active Circuit', codeTitle = 'main.ino', codeFileCount = 1,
   activePresetId, presets = [], savedProjects = [],
   onOpenSavedProject, onNewBlank, onImportJson, onLoadPreset, onManageProjects, onOpenCode,
@@ -412,6 +421,24 @@ export default function SchemPcbView({
   });
   const [schPos, setSchPos] = useState<Record<string, PosEntry>>(() => loadLayout(schKey));
   const [pcbPos, setPcbPos] = useState<Record<string, PosEntry>>(() => loadLayout(pcbKey));
+  const schPosRef = useRef(schPos); schPosRef.current = schPos;
+  const pcbPosRef = useRef(pcbPos); pcbPosRef.current = pcbPos;
+  const layoutTrackerRef = useRef(new LayoutCommitTracker());
+  const appliedLayoutRevisionRef = useRef(0);
+  // 0008: undo/redo in Studio publishes an authoritative layout; apply it once per revision.
+  useEffect(() => {
+    if (layoutRevision == null || layoutRevision <= appliedLayoutRevisionRef.current) return;
+    appliedLayoutRevisionRef.current = layoutRevision;
+    setSchPos(layout?.schPos || {});
+    setPcbPos(layout?.pcbPos || {});
+  }, [layoutRevision, layout]);
+  const currentLayout = (): ViewLayoutSnapshot => ({ schPos: { ...schPosRef.current }, pcbPos: { ...pcbPosRef.current } });
+  const beginLayoutCommit = (label: string) => { layoutTrackerRef.current.begin(currentLayout(), label); };
+  const commitLayoutEdit = () => {
+    const commit = layoutTrackerRef.current.commit(currentLayout());
+    if (commit && onLayoutCommit) onLayoutCommit(commit.before, commit.after, commit.label);
+  };
+  const cancelLayoutEdit = () => { layoutTrackerRef.current.cancel(); };
   const dragRef = useRef<{ id: string; startX: number; startY: number; origX: number; origY: number } | null>(null);
   const svgWrapRef = useRef<HTMLDivElement | null>(null);
   const shortcutsRef = useRef<HTMLDivElement | null>(null);
@@ -766,6 +793,7 @@ export default function SchemPcbView({
     if (!rec) return;
     e.preventDefault();
     setUndoStack((s) => [...s.slice(-24), { mode: viewMode, pos: posMap }]);
+    beginLayoutCommit(viewMode === 'pcb' ? 'Move PCB footprint' : 'Move schematic symbol');
     if (svgWrapRef.current && svgWrapRef.current.setPointerCapture) {
       try { svgWrapRef.current.setPointerCapture(e.pointerId); } catch (caught) { reportCaughtError('studio-SchemPcbView', caught); /* ignore */ }
     }
@@ -809,7 +837,11 @@ export default function SchemPcbView({
     }
     const nx = Math.max(20, Math.round((d.origX + (e.clientX - d.startX) / scale) / snapGrid) * snapGrid);
     const ny = Math.max(36, Math.round((d.origY + (e.clientY - d.startY) / scale) / snapGrid) * snapGrid);
-    setPosMap((prev) => ({ ...prev, [d.id]: { x: nx, y: ny } }));
+    setPosMap((prev) => {
+      const next = { ...prev, [d.id]: { x: nx, y: ny } };
+      if (viewMode === 'schematic') schPosRef.current = next; else pcbPosRef.current = next;
+      return next;
+    });
   };
 
   const endDrag = (e?: any) => {
@@ -823,12 +855,14 @@ export default function SchemPcbView({
       }
       schPanRef.current = null;
       dragRef.current = null;
+      cancelLayoutEdit();
       return;
     }
     if (schSuppressClickRef.current) {
       if (schPointersRef.current.size === 0) schSuppressClickRef.current = false;
       schPanRef.current = null;
       dragRef.current = null;
+      cancelLayoutEdit();
       return;
     }
     if (schPanRef.current) {
@@ -839,7 +873,10 @@ export default function SchemPcbView({
         setSchSelectedIds([]);
       }
     }
-    dragRef.current = null;
+    if (dragRef.current) {
+      dragRef.current = null;
+      commitLayoutEdit();
+    }
   };
 
   const pushPcbUndo = (snapshot = gpComponents) => {
@@ -860,8 +897,8 @@ export default function SchemPcbView({
     const last = undoStack[undoStack.length - 1];
     if (!last) return;
     setUndoStack((s) => s.slice(0, -1));
-    if (last.mode === 'schematic') setSchPos(last.pos);
-    else setPcbPos(last.pos);
+    if (last.mode === 'schematic') { schPosRef.current = last.pos; setSchPos(last.pos); }
+    else { pcbPosRef.current = last.pos; setPcbPos(last.pos); }
   };
 
   const redoLayout = () => {
@@ -1043,16 +1080,17 @@ export default function SchemPcbView({
         const dy = action === 'nudge-up' ? -step : action === 'nudge-down' ? step : 0;
         const ids = schAllSelected ? instances.map((i) => i.id) : schSelectedIds;
         if (!ids.length) return;
+        const before = currentLayout();
         setUndoStack((s) => [...s.slice(-24), { mode: 'schematic', pos: schPos }]);
-        setSchPos((prev) => {
-          const next = { ...prev };
-          ids.forEach((id) => {
-            const rec = rects.find((r) => r.id === id);
-            const cur = prev[id] || (rec ? { x: rec.x, y: rec.y } : { x: 80, y: 80 });
-            next[id] = { x: Math.max(20, cur.x + dx), y: Math.max(36, cur.y + dy) };
-          });
-          return next;
+        const next = { ...schPosRef.current };
+        ids.forEach((id) => {
+          const rec = rects.find((r) => r.id === id);
+          const cur = next[id] || (rec ? { x: rec.x, y: rec.y } : { x: 80, y: 80 });
+          next[id] = { x: Math.max(20, cur.x + dx), y: Math.max(36, cur.y + dy) };
         });
+        schPosRef.current = next;
+        setSchPos(next);
+        if (onLayoutCommit) onLayoutCommit(before, { schPos: next, pcbPos: { ...pcbPosRef.current } }, 'Nudge schematic symbols');
       }
     };
     window.addEventListener('keydown', onKey);
@@ -1347,10 +1385,13 @@ export default function SchemPcbView({
             fitPcbCamera();
             onToast('Reset PCB layout & view.');
           } else {
+            const before = currentLayout();
             setUndoStack((s) => [...s.slice(-24), { mode: viewMode, pos: posMap }]);
+            schPosRef.current = {};
             setPosMap({});
             setViewZoom(1);
             setSchPan({ x: 0, y: 0 });
+            if (onLayoutCommit) onLayoutCommit(before, currentLayout(), 'Reset schematic layout');
             onToast('Schematic auto-layout reset.');
           }
         }}

@@ -5,6 +5,7 @@ import type { GamepadGridSettings } from './PcbGamepadCanvas.tsx';
 import type { GamepadComponentSpec } from './pcb-gamepad-data.ts';
 import { useDialogA11y } from './dialog-a11y.ts';
 import { sharedBodyScrollLock } from './a11y-dialog.ts';
+import { useDialogDraft } from './use-dialog-draft.ts';
 
 export interface PcbDesignRuleModalProps {
   open: boolean;
@@ -72,31 +73,43 @@ function useModalScrollLock(active: boolean): void {
 }
 
 export function PcbDesignRuleModal({ open, nets, onClose, onApply }: PcbDesignRuleModalProps) {
-  const [rules, setRules] = useState<RuleRow[]>([
-    { name: 'Default', trackWidth: '0.2', clearance: '0.2', viaDia: '0.6', viaDrill: '0.3', trackLengthMax: '' }
-  ]);
+  interface DesignRuleDraft {
+    rules: RuleRow[];
+    realtimeDrc: boolean;
+    drcBoundary: boolean;
+    applyWhileRouting: boolean;
+    checkBoardOutline: boolean;
+    outlineClearance: string;
+    netRuleMap: Record<string, string>;
+  }
+  const draft = useDialogDraft<DesignRuleDraft>(open, {
+    rules: [{ name: 'Default', trackWidth: '0.2', clearance: '0.2', viaDia: '0.6', viaDrill: '0.3', trackLengthMax: '' }],
+    realtimeDrc: true,
+    drcBoundary: true,
+    applyWhileRouting: false,
+    checkBoardOutline: false,
+    outlineClearance: '',
+    netRuleMap: {}
+  });
+  const dr = draft.value;
+  const patch = (next: Partial<DesignRuleDraft>) => draft.update((current) => ({ ...current, ...next }));
+  const cancel = () => { draft.discard(); onClose(); };
   const [selectedRule, setSelectedRule] = useState('Default');
-  const [realtimeDrc, setRealtimeDrc] = useState(true);
-  const [drcBoundary, setDrcBoundary] = useState(true);
-  const [applyWhileRouting, setApplyWhileRouting] = useState(false);
-  const [checkBoardOutline, setCheckBoardOutline] = useState(false);
-  const [outlineClearance, setOutlineClearance] = useState('');
 
   const allNetNames = Array.from(new Set([...TELECONTROL_DEFAULT_NETS, ...nets])).sort();
-  const [netRuleMap, setNetRuleMap] = useState<Record<string, string>>({});
   const [selectedNets, setSelectedNets] = useState<Record<string, boolean>>({});
   const [ruleFilter, setRuleFilter] = useState('All');
   const [netSearch, setNetSearch] = useState('');
   const [assignRuleName, setAssignRuleName] = useState('Default');
 
   const cardRef = useRef<HTMLDivElement | null>(null);
-  useDialogA11y(cardRef, onClose, open);
+  useDialogA11y(cardRef, cancel, open);
   useModalScrollLock(open);
 
   if (!open) return null;
 
   const visibleNets = allNetNames.filter((n) => {
-    const assigned = netRuleMap[n] ?? 'Default';
+    const assigned = dr.netRuleMap[n] ?? 'Default';
     if (ruleFilter !== 'All' && assigned !== ruleFilter) return false;
     if (netSearch.trim() && !n.toLowerCase().includes(netSearch.trim().toLowerCase())) return false;
     return true;
@@ -126,7 +139,7 @@ export function PcbDesignRuleModal({ open, nets, onClose, onApply }: PcbDesignRu
         display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
         colorScheme: 'light'
       }}
-      onMouseDown={(e: { target: unknown; currentTarget: unknown }) => { if (e.target === e.currentTarget) onClose(); }}
+      onMouseDown={(e: { target: unknown; currentTarget: unknown }) => { if (e.target === e.currentTarget) cancel(); }}
     >
       <div style={{
         width: 'min(856px, 96vw)', background: '#f8f8f8', color: '#262626',
@@ -139,7 +152,7 @@ export function PcbDesignRuleModal({ open, nets, onClose, onApply }: PcbDesignRu
           padding: '8px 14px', background: '#efefef', borderBottom: '1px solid #dcdcdc'
         }}>
           <span style={{ fontWeight: 400, color: '#595959', fontSize: 13 }}>Design Rule</span>
-          <button type="button" aria-label="Close Design Rule" onClick={onClose} style={{ border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 16, color: '#666666', lineHeight: 1 }}>✕</button>
+          <button type="button" aria-label="Close Design Rule" onClick={cancel} style={{ border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 16, color: '#666666', lineHeight: 1 }}>✕</button>
         </div>
 
         {/* Main 2-Column Body */}
@@ -164,7 +177,7 @@ export function PcbDesignRuleModal({ open, nets, onClose, onApply }: PcbDesignRu
                   </tr>
                 </thead>
                 <tbody>
-                  {rules.map((r, idx) => (
+                  {dr.rules.map((r, idx) => (
                     <tr
                       key={r.name}
                       onClick={() => setSelectedRule(r.name)}
@@ -182,7 +195,7 @@ export function PcbDesignRuleModal({ open, nets, onClose, onApply }: PcbDesignRu
                             value={r[field]}
                             onChange={(e: { target: { value: string } }) => {
                               const v = e.target.value;
-                              setRules((prev) => prev.map((row, i) => (i === idx ? { ...row, [field]: v } : row)));
+                              patch({ rules: dr.rules.map((row, i) => (i === idx ? { ...row, [field]: v } : row)) });
                             }}
                             style={cellInputStyle}
                           />
@@ -199,8 +212,8 @@ export function PcbDesignRuleModal({ open, nets, onClose, onApply }: PcbDesignRu
               <button
                 type="button"
                 onClick={() => {
-                  const n = `Rule${rules.length}`;
-                  setRules((prev) => [...prev, { name: n, trackWidth: '0.25', clearance: '0.2', viaDia: '0.6', viaDrill: '0.3', trackLengthMax: '' }]);
+                  const n = `Rule${dr.rules.length}`;
+                  patch({ rules: [...dr.rules, { name: n, trackWidth: '0.25', clearance: '0.2', viaDia: '0.6', viaDrill: '0.3', trackLengthMax: '' }] });
                   setSelectedRule(n);
                   setAssignRuleName(n);
                 }}
@@ -212,7 +225,7 @@ export function PcbDesignRuleModal({ open, nets, onClose, onApply }: PcbDesignRu
                 type="button"
                 disabled={selectedRule === 'Default'}
                 onClick={() => {
-                  setRules((prev) => prev.filter((r) => r.name !== selectedRule));
+                  patch({ rules: dr.rules.filter((r) => r.name !== selectedRule) });
                   setSelectedRule('Default');
                   setAssignRuleName('Default');
                 }}
@@ -237,30 +250,30 @@ export function PcbDesignRuleModal({ open, nets, onClose, onApply }: PcbDesignRu
 
               <div style={{ display: 'flex', alignItems: 'center', gap: 28, flexWrap: 'wrap' }}>
                 <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer', minWidth: 185 }}>
-                  <input type="checkbox" checked={realtimeDrc} onChange={(e: { target: { checked: boolean } }) => setRealtimeDrc(e.target.checked)} style={{ accentColor: '#2563eb' }} />
+                  <input type="checkbox" checked={dr.realtimeDrc} onChange={(e: { target: { checked: boolean } }) => patch({ realtimeDrc: e.target.checked })} style={{ accentColor: '#2563eb' }} />
                   <span>Realtime DRC</span>
                 </label>
                 <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
-                  <input type="checkbox" checked={applyWhileRouting} onChange={(e: { target: { checked: boolean } }) => setApplyWhileRouting(e.target.checked)} style={{ accentColor: '#2563eb' }} />
+                  <input type="checkbox" checked={dr.applyWhileRouting} onChange={(e: { target: { checked: boolean } }) => patch({ applyWhileRouting: e.target.checked })} style={{ accentColor: '#2563eb' }} />
                   <span>Apply Design Rule While Routing and Auto Placing Via</span>
                 </label>
               </div>
 
               <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
-                <input type="checkbox" checked={drcBoundary} onChange={(e: { target: { checked: boolean } }) => setDrcBoundary(e.target.checked)} style={{ accentColor: '#2563eb' }} />
+                <input type="checkbox" checked={dr.drcBoundary} onChange={(e: { target: { checked: boolean } }) => patch({ drcBoundary: e.target.checked })} style={{ accentColor: '#2563eb' }} />
                 <span>Show DRC Boundary while Routing</span>
               </label>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
-                  <input type="checkbox" checked={checkBoardOutline} onChange={(e: { target: { checked: boolean } }) => setCheckBoardOutline(e.target.checked)} style={{ accentColor: '#2563eb' }} />
+                  <input type="checkbox" checked={dr.checkBoardOutline} onChange={(e: { target: { checked: boolean } }) => patch({ checkBoardOutline: e.target.checked })} style={{ accentColor: '#2563eb' }} />
                   <span>Check Object to Board Outline</span>
                 </label>
                 <input
                   type="text"
                   aria-label="Board outline clearance"
-                  value={outlineClearance}
-                  onChange={(e: { target: { value: string } }) => setOutlineClearance(e.target.value)}
+                  value={dr.outlineClearance}
+                  onChange={(e: { target: { value: string } }) => patch({ outlineClearance: e.target.value })}
                   style={{ width: 42, height: 26, border: '1px solid #d4d4d4', borderRadius: 2, background: '#ffffff', color: '#1f2329', padding: '0 5px', fontSize: 12 }}
                 />
               </div>
@@ -276,7 +289,7 @@ export function PcbDesignRuleModal({ open, nets, onClose, onApply }: PcbDesignRu
               style={{ height: 30, border: '1px solid #d4d4d4', borderRadius: 3, background: '#ffffff', color: '#1f2329', padding: '0 8px', fontSize: 12.5 }}
             >
               <option value="All">All</option>
-              {rules.map((r) => (
+              {dr.rules.map((r) => (
                 <option key={r.name} value={r.name}>{r.name}</option>
               ))}
             </select>
@@ -322,7 +335,7 @@ export function PcbDesignRuleModal({ open, nets, onClose, onApply }: PcbDesignRu
                         }}
                       >
                         <td style={{ padding: '5px 8px', borderRight: '1px solid #e5e5e5', color: '#262626' }}>{net}</td>
-                        <td style={{ padding: '5px 8px', color: '#262626' }}>{netRuleMap[net] ?? 'Default'}</td>
+                        <td style={{ padding: '5px 8px', color: '#262626' }}>{dr.netRuleMap[net] ?? 'Default'}</td>
                       </tr>
                     );
                   })}
@@ -338,7 +351,7 @@ export function PcbDesignRuleModal({ open, nets, onClose, onApply }: PcbDesignRu
                 onChange={(e: { target: { value: string } }) => setAssignRuleName(e.target.value)}
                 style={{ flex: 1, height: 28, border: '1px solid #d4d4d4', borderRadius: 3, background: '#ffffff', color: '#1f2329', padding: '0 6px', fontSize: 12 }}
               >
-                {rules.map((r) => (
+                {dr.rules.map((r) => (
                   <option key={r.name} value={r.name}>{r.name}</option>
                 ))}
               </select>
@@ -347,10 +360,12 @@ export function PcbDesignRuleModal({ open, nets, onClose, onApply }: PcbDesignRu
                 onClick={() => {
                   const chosen = Object.keys(selectedNets).filter((k) => selectedNets[k]);
                   if (chosen.length === 0) return;
-                  setNetRuleMap((prev) => {
-                    const next = { ...prev };
-                    chosen.forEach((n) => { next[n] = assignRuleName; });
-                    return next;
+                  patch({
+                    netRuleMap: (() => {
+                      const next = { ...dr.netRuleMap };
+                      chosen.forEach((n) => { next[n] = assignRuleName; });
+                      return next;
+                    })()
                   });
                 }}
                 style={{ ...tealOutlineBtn, minWidth: 56, padding: '0 10px' }}
@@ -369,7 +384,8 @@ export function PcbDesignRuleModal({ open, nets, onClose, onApply }: PcbDesignRu
           <button
             type="button"
             onClick={() => {
-              onApply(`Design Rule updated (${rules.length} rule${rules.length > 1 ? 's' : ''}, Realtime DRC ${realtimeDrc ? 'On' : 'Off'}).`);
+              const committed = draft.commit();
+              onApply(`Design Rule updated (${committed.rules.length} rule${committed.rules.length > 1 ? 's' : ''}, Realtime DRC ${committed.realtimeDrc ? 'On' : 'Off'}).`);
               onClose();
             }}
             style={blueFooterBtn}
@@ -377,7 +393,7 @@ export function PcbDesignRuleModal({ open, nets, onClose, onApply }: PcbDesignRu
             <span>✓</span>
             <span>Setting</span>
           </button>
-          <button type="button" onClick={onClose} style={blueFooterBtn}>
+          <button type="button" onClick={cancel} style={blueFooterBtn}>
             Cancel
           </button>
           <button
@@ -412,34 +428,55 @@ export interface PcbFindSimilarModalProps {
 type MatchOp = 'Any' | 'Same' | 'Different';
 
 export function PcbFindSimilarModal({ open, components, onClose, onSelectMatches }: PcbFindSimilarModalProps) {
-  const [kind, setKind] = useState('Component');
-  const [layerOp, setLayerOp] = useState<MatchOp>('Any');
-  const [layerVal, setLayerVal] = useState('TopLayer');
-  const [prefixOp, setPrefixOp] = useState<MatchOp>('Any');
-  const [prefixVal, setPrefixVal] = useState('');
-  const [dispPrefixOp, setDispPrefixOp] = useState<MatchOp>('Any');
-  const [dispPrefixVal, setDispPrefixVal] = useState('Yes');
-  const [nameOp, setNameOp] = useState<MatchOp>('Any');
-  const [nameVal, setNameVal] = useState('');
-  const [dispNameOp, setDispNameOp] = useState<MatchOp>('Any');
-  const [dispNameVal, setDispNameVal] = useState('Yes');
-  const [xOp, setXOp] = useState<MatchOp>('Any');
-  const [xVal, setXVal] = useState('');
-  const [yOp, setYOp] = useState<MatchOp>('Any');
-  const [yVal, setYVal] = useState('');
-  const [rotOp, setRotOp] = useState<MatchOp>('Any');
-  const [rotVal, setRotVal] = useState('');
-  const [bomOp, setBomOp] = useState<MatchOp>('Any');
-  const [bomVal, setBomVal] = useState('Yes');
-  const [lockedOp, setLockedOp] = useState<MatchOp>('Any');
-  const [lockedVal, setLockedVal] = useState('Yes');
-  const [idOp, setIdOp] = useState<MatchOp>('Any');
-  const [idVal, setIdVal] = useState('');
-  const [fpOp, setFpOp] = useState<MatchOp>('Any');
-  const [fpVal, setFpVal] = useState('');
+  interface FindFilters {
+    kind: string; layerOp: MatchOp; layerVal: string; prefixOp: MatchOp; prefixVal: string;
+    dispPrefixOp: MatchOp; dispPrefixVal: string; nameOp: MatchOp; nameVal: string;
+    dispNameOp: MatchOp; dispNameVal: string; xOp: MatchOp; xVal: string; yOp: MatchOp; yVal: string;
+    rotOp: MatchOp; rotVal: string; bomOp: MatchOp; bomVal: string; lockedOp: MatchOp; lockedVal: string;
+    idOp: MatchOp; idVal: string; fpOp: MatchOp; fpVal: string;
+  }
+  const draft = useDialogDraft<FindFilters>(open, {
+    kind: 'Component', layerOp: 'Any', layerVal: 'TopLayer', prefixOp: 'Any', prefixVal: '',
+    dispPrefixOp: 'Any', dispPrefixVal: 'Yes', nameOp: 'Any', nameVal: '',
+    dispNameOp: 'Any', dispNameVal: 'Yes', xOp: 'Any', xVal: '', yOp: 'Any', yVal: '',
+    rotOp: 'Any', rotVal: '', bomOp: 'Any', bomVal: 'Yes', lockedOp: 'Any', lockedVal: 'Yes',
+    idOp: 'Any', idVal: '', fpOp: 'Any', fpVal: ''
+  });
+  const {
+    kind, layerOp, layerVal, prefixOp, prefixVal, dispPrefixOp, dispPrefixVal, nameOp, nameVal,
+    dispNameOp, dispNameVal, xOp, xVal, yOp, yVal, rotOp, rotVal, bomOp, bomVal, lockedOp, lockedVal,
+    idOp, idVal, fpOp, fpVal
+  } = draft.value;
+  const patch = (next: Partial<FindFilters>) => draft.update((current) => ({ ...current, ...next }));
+  const setKind = (v: string) => patch({ kind: v });
+  const setLayerOp = (v: MatchOp) => patch({ layerOp: v });
+  const setLayerVal = (v: string) => patch({ layerVal: v });
+  const setPrefixOp = (v: MatchOp) => patch({ prefixOp: v });
+  const setPrefixVal = (v: string) => patch({ prefixVal: v });
+  const setDispPrefixOp = (v: MatchOp) => patch({ dispPrefixOp: v });
+  const setDispPrefixVal = (v: string) => patch({ dispPrefixVal: v });
+  const setNameOp = (v: MatchOp) => patch({ nameOp: v });
+  const setNameVal = (v: string) => patch({ nameVal: v });
+  const setDispNameOp = (v: MatchOp) => patch({ dispNameOp: v });
+  const setDispNameVal = (v: string) => patch({ dispNameVal: v });
+  const setXOp = (v: MatchOp) => patch({ xOp: v });
+  const setXVal = (v: string) => patch({ xVal: v });
+  const setYOp = (v: MatchOp) => patch({ yOp: v });
+  const setYVal = (v: string) => patch({ yVal: v });
+  const setRotOp = (v: MatchOp) => patch({ rotOp: v });
+  const setRotVal = (v: string) => patch({ rotVal: v });
+  const setBomOp = (v: MatchOp) => patch({ bomOp: v });
+  const setBomVal = (v: string) => patch({ bomVal: v });
+  const setLockedOp = (v: MatchOp) => patch({ lockedOp: v });
+  const setLockedVal = (v: string) => patch({ lockedVal: v });
+  const setIdOp = (v: MatchOp) => patch({ idOp: v });
+  const setIdVal = (v: string) => patch({ idVal: v });
+  const setFpOp = (v: MatchOp) => patch({ fpOp: v });
+  const setFpVal = (v: string) => patch({ fpVal: v });
+  const cancel = () => { draft.discard(); onClose(); };
 
   const cardRef = useRef<HTMLDivElement | null>(null);
-  useDialogA11y(cardRef, onClose, open);
+  useDialogA11y(cardRef, cancel, open);
   useModalScrollLock(open);
 
   if (!open) return null;
@@ -494,6 +531,7 @@ export function PcbFindSimilarModal({ open, components, onClose, onSelectMatches
       if (!matchField(fpOp, c.footprint, fpVal)) return false;
       return true;
     });
+    draft.commit();
     onSelectMatches(
       matched.map((m) => m.id),
       `Find Similar Objects (${kind}): matched ${matched.length} object${matched.length === 1 ? '' : 's'}.`
@@ -520,7 +558,7 @@ export function PcbFindSimilarModal({ open, components, onClose, onSelectMatches
         display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
         colorScheme: 'light'
       }}
-      onMouseDown={(e: { target: unknown; currentTarget: unknown }) => { if (e.target === e.currentTarget) onClose(); }}
+      onMouseDown={(e: { target: unknown; currentTarget: unknown }) => { if (e.target === e.currentTarget) cancel(); }}
     >
       <div style={{
         width: 'min(470px, 95vw)',
@@ -541,7 +579,7 @@ export function PcbFindSimilarModal({ open, components, onClose, onSelectMatches
           padding: '8px 14px', background: '#efefef', borderBottom: '1px solid #dcdcdc', flexShrink: 0
         }}>
           <span style={{ color: '#6b7280', fontSize: 13 }}>Find Similar Objects</span>
-          <button type="button" aria-label="Close Find Similar Objects" onClick={onClose} style={{ border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 16, color: '#666666', lineHeight: 1 }}>✕</button>
+          <button type="button" aria-label="Close Find Similar Objects" onClick={cancel} style={{ border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 16, color: '#666666', lineHeight: 1 }}>✕</button>
         </div>
 
         {/* Scrollable Properties List */}
@@ -658,7 +696,7 @@ export function PcbFindSimilarModal({ open, components, onClose, onSelectMatches
           <button type="button" onClick={handleFind} style={blueFooterBtn}>
             Find
           </button>
-          <button type="button" onClick={onClose} style={blueFooterBtn}>
+          <button type="button" onClick={cancel} style={blueFooterBtn}>
             Cancel
           </button>
           <button
@@ -698,15 +736,25 @@ export function PcbCanvasPropertiesModal({
   onClose,
   onUpdate
 }: PcbCanvasPropertiesModalProps) {
-  const [units, setUnits] = useState('mm');
-  const [gridVisible, setGridVisible] = useState(true);
-  const [gridStyle, setGridStyle] = useState<'lines' | 'dots'>(grid.style);
-  const [gridSize, setGridSize] = useState(String(grid.sizeMm));
-  const [snapSize, setSnapSize] = useState(String(snapSizeMm));
-  const [routingAngle, setRoutingAngle] = useState('45°');
+  interface CanvasDraft {
+    units: string;
+    gridVisible: boolean;
+    gridStyle: 'lines' | 'dots';
+    gridSize: string;
+    snapSize: string;
+    routingAngle: string;
+  }
+  const initialDraft: CanvasDraft = {
+    units: 'mm', gridVisible: true, gridStyle: grid.style,
+    gridSize: String(grid.sizeMm), snapSize: String(snapSizeMm), routingAngle: '45°'
+  };
+  const draft = useDialogDraft<CanvasDraft>(open, initialDraft);
+  const d = draft.value;
+  const patch = (next: Partial<CanvasDraft>) => draft.update((current) => ({ ...current, ...next }));
+  const cancel = () => { draft.discard(); onClose(); };
 
   const cardRef = useRef<HTMLDivElement | null>(null);
-  useDialogA11y(cardRef, onClose, open);
+  useDialogA11y(cardRef, cancel, open);
   useModalScrollLock(open);
 
   if (!open) return null;
@@ -727,7 +775,7 @@ export function PcbCanvasPropertiesModal({
         display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
         colorScheme: 'light'
       }}
-      onMouseDown={(e: { target: unknown; currentTarget: unknown }) => { if (e.target === e.currentTarget) onClose(); }}
+      onMouseDown={(e: { target: unknown; currentTarget: unknown }) => { if (e.target === e.currentTarget) cancel(); }}
     >
       <div style={{
         width: 390, background: '#ffffff', color: '#262626',
@@ -739,13 +787,13 @@ export function PcbCanvasPropertiesModal({
           padding: '8px 14px', background: '#f2f2f2', borderBottom: '1px solid #dadada'
         }}>
           <span style={{ fontWeight: 500 }}>Canvas Properties</span>
-          <button type="button" aria-label="Close Canvas Properties" onClick={onClose} style={{ border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 16, color: '#666666' }}>✕</button>
+          <button type="button" aria-label="Close Canvas Properties" onClick={cancel} style={{ border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 16, color: '#666666' }}>✕</button>
         </div>
 
         <div style={{ padding: 14, display: 'grid', gap: 9 }}>
           <label style={{ display: 'grid', gridTemplateColumns: '120px 1fr', alignItems: 'center' }}>
             <span>Units</span>
-            <select value={units} onChange={(e: { target: { value: string } }) => setUnits(e.target.value)} style={ctrlStyle}>
+            <select value={d.units} onChange={(e: { target: { value: string } }) => patch({ units: e.target.value })} style={ctrlStyle}>
               <option value="mm">mm</option>
               <option value="mil">mil</option>
               <option value="inch">inch</option>
@@ -753,29 +801,29 @@ export function PcbCanvasPropertiesModal({
           </label>
           <label style={{ display: 'grid', gridTemplateColumns: '120px 1fr', alignItems: 'center' }}>
             <span>Grid Visible</span>
-            <select value={gridVisible ? 'Yes' : 'No'} onChange={(e: { target: { value: string } }) => setGridVisible(e.target.value === 'Yes')} style={ctrlStyle}>
+            <select value={d.gridVisible ? 'Yes' : 'No'} onChange={(e: { target: { value: string } }) => patch({ gridVisible: e.target.value === 'Yes' })} style={ctrlStyle}>
               <option value="Yes">Yes</option>
               <option value="No">No</option>
             </select>
           </label>
           <label style={{ display: 'grid', gridTemplateColumns: '120px 1fr', alignItems: 'center' }}>
             <span>Grid Style</span>
-            <select value={gridStyle} onChange={(e: { target: { value: string } }) => setGridStyle(e.target.value as 'lines' | 'dots')} style={ctrlStyle}>
+            <select value={d.gridStyle} onChange={(e: { target: { value: string } }) => patch({ gridStyle: e.target.value as 'lines' | 'dots' })} style={ctrlStyle}>
               <option value="lines">Line</option>
               <option value="dots">Dot</option>
             </select>
           </label>
           <label style={{ display: 'grid', gridTemplateColumns: '120px 1fr', alignItems: 'center' }}>
             <span>Grid Size (mm)</span>
-            <input type="number" step="0.254" value={gridSize} onChange={(e: { target: { value: string } }) => setGridSize(e.target.value)} style={{ ...ctrlStyle, padding: '0 8px' }} />
+            <input type="number" step="0.254" value={d.gridSize} onChange={(e: { target: { value: string } }) => patch({ gridSize: e.target.value })} style={{ ...ctrlStyle, padding: '0 8px' }} />
           </label>
           <label style={{ display: 'grid', gridTemplateColumns: '120px 1fr', alignItems: 'center' }}>
             <span>Snap Size (mm)</span>
-            <input type="number" step="0.127" value={snapSize} onChange={(e: { target: { value: string } }) => setSnapSize(e.target.value)} style={{ ...ctrlStyle, padding: '0 8px' }} />
+            <input type="number" step="0.127" value={d.snapSize} onChange={(e: { target: { value: string } }) => patch({ snapSize: e.target.value })} style={{ ...ctrlStyle, padding: '0 8px' }} />
           </label>
           <label style={{ display: 'grid', gridTemplateColumns: '120px 1fr', alignItems: 'center' }}>
             <span>Routing Angle</span>
-            <select value={routingAngle} onChange={(e: { target: { value: string } }) => setRoutingAngle(e.target.value)} style={ctrlStyle}>
+            <select value={d.routingAngle} onChange={(e: { target: { value: string } }) => patch({ routingAngle: e.target.value })} style={ctrlStyle}>
               <option value="45°">45°</option>
               <option value="90°">90°</option>
               <option value="Free Angle">Free Angle</option>
@@ -787,16 +835,17 @@ export function PcbCanvasPropertiesModal({
           <button
             type="button"
             onClick={() => {
-              const g = Math.max(0.1, parseFloat(gridSize) || grid.sizeMm);
-              const s = Math.max(0.01, parseFloat(snapSize) || snapSizeMm);
-              onUpdate({ ...grid, sizeMm: g, style: gridStyle, brightness: gridVisible ? Math.max(0.4, grid.brightness) : 0 }, s);
+              const committed = draft.commit();
+              const g = Math.max(0.1, parseFloat(committed.gridSize) || grid.sizeMm);
+              const s = Math.max(0.01, parseFloat(committed.snapSize) || snapSizeMm);
+              onUpdate({ ...grid, sizeMm: g, style: committed.gridStyle, brightness: committed.gridVisible ? Math.max(0.4, grid.brightness) : 0 }, s);
               onClose();
             }}
             style={blueFooterBtn}
           >
             ✓ Update
           </button>
-          <button type="button" onClick={onClose} style={blueFooterBtn}>
+          <button type="button" onClick={cancel} style={blueFooterBtn}>
             Cancel
           </button>
         </div>

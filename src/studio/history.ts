@@ -144,6 +144,23 @@ export class HistoryManager<T> {
     this.assertInvariants();
   }
 
+  /**
+   * 0004: push only when it is a real new transaction. A duplicate handler or a
+   * render re-entry that pushes the same "before" state cannot create a second
+   * undo entry for one user action.
+   */
+  pushIfChanged(snapshot: T): boolean {
+    const next = this.prepare(snapshot);
+    const top = this.undoStack[this.undoStack.length - 1];
+    if (top !== undefined && snapshotsEqual(top, next)) {
+      this.assertInvariants();
+      return false;
+    }
+    pushHistory(this.undoStack, this.redoStack, next, this.maxEntries, this.maxBytes, false);
+    this.assertInvariants();
+    return true;
+  }
+
   undo(current: T): T | null {
     const snap = popUndo(this.undoStack, this.redoStack, this.prepare(current), false);
     this.assertInvariants();

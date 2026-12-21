@@ -7,13 +7,13 @@ A concrete, numbered engineering checklist of **1,000 hardening items** across *
 ## 1. Architecture, State Management & Undo/Redo Reliability (0001–0050)
 
 - [x] **0001.** Eliminate circular imports between `src/studio/*` modules via an ESLint `import/no-cycle` rule.
-- [ ] **0002.** Enforce strict unidirectional data flow from project store to Breadboard, Schematic, PCB, and 3D views.
+- [x] **0002.** Enforce strict unidirectional data flow from project store to Breadboard, Schematic, PCB, and 3D views.
 - [x] **0003.** Replace ad-hoc mutable object edits in `history.ts` with immutable structural snapshots or command patches.
-- [ ] **0004.** Guarantee every mutating user action pushes exactly one atomic undo/redo transaction.
+- [x] **0004.** Guarantee every mutating user action pushes exactly one atomic undo/redo transaction.
 - [x] **0005.** Coalesce high-frequency drag/slider events into a single undo entry using gesture begin/commit boundaries.
 - [x] **0006.** Cancel in-flight drag transactions cleanly on `Escape`, `blur`, or `pointercancel` without corrupting state.
 - [x] **0007.** Enforce a configurable memory cap on the undo/redo stack (bytes + entry count) with LRU eviction.
-- [ ] **0008.** Keep undo history synchronized across linked Breadboard, Schematic, and PCB cross-view mutations.
+- [x] **0008.** Keep undo history synchronized across linked Breadboard, Schematic, and PCB cross-view mutations.
 - [x] **0009.** Validate undo/redo state invariants in dev/test builds after every pop/push operation.
 - [x] **0010.** Prevent stale React closure reads inside `requestAnimationFrame` loops by reading latest refs or store selectors.
 - [x] **0011.** Isolate React ErrorBoundaries around each major pane (`StudioPanes.tsx`, `PcbStudioDock.tsx`, `PcbPhotoAnd3DView.tsx`, `IndustrialConsole.tsx`).
@@ -39,7 +39,7 @@ A concrete, numbered engineering checklist of **1,000 hardening items** across *
 - [x] **0031.** Handle rapid tab/mode switching (`Breadboard` ↔ `Schematic` ↔ `PCB` ↔ `3D`) without losing focus or dirty flags.
 - [x] **0032.** Maintain an explicit dirty-state tracker that distinguishes unsaved edits from camera/UI toggles.
 - [x] **0033.** Warn on `beforeunload` when dirty state exists and autosave has not flushed.
-- [ ] **0034.** Ensure modal dialogs (`StudioModals.tsx`, `PcbDialogs.tsx`, `LibraryBrowserModal.tsx`) isolate state until explicit commit.
+- [x] **0034.** Ensure modal dialogs (`StudioModals.tsx`, `PcbDialogs.tsx`, `LibraryBrowserModal.tsx`) isolate state until explicit commit.
 - [x] **0035.** Prevent nested modal focus/state collisions with a centralized dialog stack manager.
 - [x] **0036.** Guard all async operations with `AbortController` so unmounted views never call `setState` on stale work.
 - [ ] **0037.** Define explicit state machines for multi-step interactive tools (route, polygon draw, measure, mirror, align).

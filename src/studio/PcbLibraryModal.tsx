@@ -10,6 +10,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { NormalizedSearchIndex } from './perf-utils.ts';
 import { computeVirtualWindow, trailingSpacerHeight } from './perf-list.ts';
+import { useDialogDraft } from './use-dialog-draft.ts';
 
 /** Fixed row height (px) of one library row; drives the virtualized table window. */
 const LIB_ROW_HEIGHT = 27;
@@ -193,12 +194,15 @@ export default function PcbLibraryModal({
   const [catFilter, setCatFilter] = useState('');
   const [expandedCatId, setExpandedCatId] = useState<string>('others');
   const [selectedSub, setSelectedSub] = useState<string>('');
-  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hoveredPart, setHoveredPart] = useState<{ part: EasyEdaLibraryPart; x: number; y: number } | null>(null);
   const [favorites, setFavorites] = useState<Record<string, boolean>>({});
   const [minScroll, setMinScroll] = useState({ top: 0, height: 300 });
   const [maxScroll, setMaxScroll] = useState({ top: 0, height: 420 });
   const [treeScroll, setTreeScroll] = useState({ top: 0, height: 420 });
+  const selectionDraft = useDialogDraft<string | null>(open, null);
+  const selectedId = selectionDraft.value;
+  const setSelectedId = (id: string | null) => { selectionDraft.update(id); };
+  const cancel = () => { selectionDraft.discard(); onClose(); };
 
   const activeCategory = useMemo(
     () => CATEGORIES.find((c) => c.id === expandedCatId) ?? null,
@@ -303,7 +307,7 @@ export default function PcbLibraryModal({
             <button
               type="button"
               aria-label="Close Library"
-              onClick={onClose}
+              onClick={cancel}
               style={{ border: 'none', background: 'transparent', color: '#666666', fontSize: 16, cursor: 'pointer', lineHeight: 1 }}
             >
               ✕
@@ -402,7 +406,7 @@ export default function PcbLibraryModal({
                     <tr
                       key={row.key}
                       onClick={() => setSelectedId(p.id)}
-                      onDoubleClick={() => { onPlacePart(p); onClose(); }}
+                      onDoubleClick={() => { selectionDraft.commit(); onPlacePart(p); onClose(); }}
                       style={{
                         cursor: 'pointer',
                         height: LIB_ROW_HEIGHT,
@@ -424,7 +428,7 @@ export default function PcbLibraryModal({
                   <tr
                     key={row.key}
                     onClick={() => setSelectedId(p.id)}
-                    onDoubleClick={() => { onPlacePart(p); onClose(); }}
+                    onDoubleClick={() => { selectionDraft.commit(); onPlacePart(p); onClose(); }}
                     style={{
                       cursor: 'pointer',
                       height: LIB_ROW_HEIGHT,
@@ -470,7 +474,7 @@ export default function PcbLibraryModal({
               </div>
               <button
                 type="button"
-                onClick={() => { onPlacePart(selectedPart); onClose(); }}
+                onClick={() => { if (selectedPart) { selectionDraft.commit(); onPlacePart(selectedPart); onClose(); } }}
                 style={{
                   padding: '5px 14px', borderRadius: 3, border: 'none',
                   background: '#4d88ff', color: '#ffffff', fontWeight: 500, cursor: 'pointer', fontSize: 12
@@ -503,7 +507,7 @@ export default function PcbLibraryModal({
         justifyContent: 'center',
         padding: 16
       }}
-      onMouseDown={(e: { target: unknown; currentTarget: unknown }) => { if (e.target === e.currentTarget) onClose(); }}
+      onMouseDown={(e: { target: unknown; currentTarget: unknown }) => { if (e.target === e.currentTarget) cancel(); }}
     >
       <div
         style={{
@@ -543,7 +547,7 @@ export default function PcbLibraryModal({
             <button
               type="button"
               aria-label="Close Library"
-              onClick={onClose}
+              onClick={cancel}
               style={{ border: 'none', background: 'transparent', color: '#666666', fontSize: 16, cursor: 'pointer', lineHeight: 1 }}
             >
               ✕
@@ -704,7 +708,7 @@ export default function PcbLibraryModal({
                       <tr
                         key={row.key}
                         onClick={() => setSelectedId(p.id)}
-                        onDoubleClick={() => { onPlacePart(p); onClose(); }}
+                        onDoubleClick={() => { selectionDraft.commit(); onPlacePart(p); onClose(); }}
                         style={{
                           cursor: 'pointer',
                           height: LIB_ROW_HEIGHT,
@@ -726,7 +730,7 @@ export default function PcbLibraryModal({
                     <tr
                       key={row.key}
                       onClick={() => setSelectedId(p.id)}
-                      onDoubleClick={() => { onPlacePart(p); onClose(); }}
+                      onDoubleClick={() => { selectionDraft.commit(); onPlacePart(p); onClose(); }}
                       onMouseEnter={(e: { currentTarget: HTMLElement }) => {
                         const r = e.currentTarget.getBoundingClientRect();
                         setHoveredPart({ part: p, x: r.left + 120, y: r.bottom + 2 });
@@ -906,7 +910,7 @@ export default function PcbLibraryModal({
             <button
               type="button"
               disabled={!selectedPart}
-              onClick={() => { if (selectedPart) { onPlacePart(selectedPart); onClose(); } }}
+              onClick={() => { if (selectedPart) { selectionDraft.commit(); onPlacePart(selectedPart); onClose(); } }}
               style={{
                 padding: '6px 18px', borderRadius: 4, border: 'none',
                 background: selectedPart ? '#4d88ff' : '#a9c4fa',
@@ -927,7 +931,7 @@ export default function PcbLibraryModal({
             </button>
             <button
               type="button"
-              onClick={onClose}
+              onClick={cancel}
               style={{
                 padding: '6px 16px', borderRadius: 4, border: 'none',
                 background: '#4d88ff', color: '#ffffff', fontSize: 12.5, cursor: 'pointer'
