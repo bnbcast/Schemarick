@@ -4527,7 +4527,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             {Array.from(new Set(S.current.instances.map((i) => i.slug))).map((sl) => {
               const d = bySlug.get(sl);
               return (
-                <a key={sl} href={BASE_NOSLASH + '/c/' + sl} target="_blank" rel="noreferrer" className="btn btn-sm" style={{ justifyContent: 'space-between' }}>
+                <a key={sl} href={BASE_NOSLASH + '/c/' + sl} target="_blank" rel="noopener noreferrer" className="btn btn-sm" style={{ justifyContent: 'space-between' }}>
                   <span>{d ? d.name.split('(')[0].trim() : sl}</span>
                   <Icon name="external" size={11} />
                 </a>

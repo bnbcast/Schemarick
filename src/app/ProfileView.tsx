@@ -327,7 +327,7 @@ export default function ProfileView({ onToast }: ProfileViewProps) {
                 e.target.value = '';
               }} />
               {profile.website && (
-                <a className="btn btn-sm" href={profile.website} target="_blank" rel="noreferrer"><Icon name="external" size={12} /> Link</a>
+                <a className="btn btn-sm" href={profile.website} target="_blank" rel="noopener noreferrer"><Icon name="external" size={12} /> Link</a>
               )}
             </div>
           </div>

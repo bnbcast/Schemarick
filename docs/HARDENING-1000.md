@@ -619,7 +619,7 @@ A concrete, numbered engineering checklist of **1,000 hardening items** across *
 - [x] **0557.** Sanitize all user-supplied SVG artwork (`svg-art.ts`, custom parts, imported logos) using an allowlist sanitizer.
 - [x] **0558.** Sanitize markdown/HTML rendering in component datasheets, notes, and learning articles (`ArticleView.tsx`).
 - [ ] **0559.** Validate every URL rendered in `<a href>` / `<img src>` to allow only `https:`, `http:`, `mailto:`, or safe relative paths (block `javascript:` / `data:text/html`).
-- [ ] **0560.** Add `rel="noopener noreferrer"` to every external link opening in a new tab.
+- [x] **0560.** Add `rel="noopener noreferrer"` to every external link opening in a new tab.
 - [x] **0561.** Sandbox user-written JavaScript/Processing/creative sketches (`compiler-runtime.ts`, `creative2d.ts`, `creative3d.ts`) in isolated Web Workers or sandboxed `iframe`s.
 - [x] **0562.** Strip access to parent DOM, `localStorage`, IndexedDB, cookies, and network APIs from untrusted sketch sandboxes.
 - [x] **0563.** Enforce CPU execution timeouts and infinite-loop protection on user code execution.
