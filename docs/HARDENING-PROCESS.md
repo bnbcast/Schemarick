@@ -43,9 +43,11 @@ Every wave ends with `npm run typecheck` + `npm run test:unit` (+ Rust when touc
 
 The checklist is the source of truth for counts. Domain 20 (observability, SRE,
 compliance, release governance) was worked in the current pass: the code-backed
-observability items (0954, 0956, 0961, 0962, 0966) now ship with tests, while
-operational, conditional, and externally-signed items remain open with exact
-reasons in the final report and their supporting documents in `docs/`.
+items (0954, 0956, 0961, 0962, 0966, 0968) ship with tests, and supporting
+tooling for the remaining items was added (synthetic monitoring probe,
+traceability manifest generator/verifier, retention controller). Operational,
+conditional, and externally-signed items remain open with exact reasons in the
+final report and their supporting documents in `docs/`.
 
 Item **1000** (this ongoing program) stays unchecked until every critical
 manufacturing and reliability gate is green. Each wave repeats the inventory,

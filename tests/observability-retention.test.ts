@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getLogRetention } from '../src/studio/diagnostics.ts';
+import { clearLogs, getLogRetention, getRecentLogs, logEvent, pruneLogs } from '../src/studio/diagnostics.ts';
 import {
   DEFAULT_RETENTION_SETTINGS,
   RETENTION_DATA_CLASSES,
   RETENTION_SETTINGS_KEY,
+  RetentionController,
   applyRetentionSettings,
   applyRetentionToEntries,
   describeRetentionSettings,
@@ -13,6 +14,8 @@ import {
   resolveRetention,
   sanitizeRetentionSettings,
   saveRetentionSettings,
+  splitRetention,
+  type RetentionDataClass,
   type RetentionStorage
 } from '../src/studio/observability-retention.ts';
 
@@ -101,14 +104,76 @@ test('entry trimming drops expired records and keeps the newest N', () => {
   const kept = applyRetentionToEntries(entries, { maxAgeDays: 30, maxEntries: 2 }, (entry) => entry.at, now);
   assert.deepEqual(kept.map((entry) => entry.id), ['new', 'newest']);
 
+  const split = splitRetention(entries, { maxAgeDays: 30, maxEntries: 2 }, (entry) => entry.at, now);
+  assert.deepEqual(split.keep.map((entry) => entry.id), ['new', 'newest']);
+  assert.deepEqual(split.remove.map((entry) => entry.id), ['old', 'mid']);
+
   const unlimited = applyRetentionToEntries(entries, { maxAgeDays: null, maxEntries: null }, (entry) => entry.at, now);
   assert.equal(unlimited.length, 4);
+});
+
+test('age-based log pruning removes only entries older than the policy', () => {
+  const day = 24 * 60 * 60 * 1000;
+  const now = 100 * day;
+  clearLogs();
+  logEvent('INFO', 'test', 'old entry', 10 * day);
+  logEvent('INFO', 'test', 'recent entry', 99 * day);
+  assert.equal(getRecentLogs(10).length, 2);
+  assert.equal(pruneLogs(30, now), 1);
+  assert.deepEqual(getRecentLogs(10).map((entry) => entry.message), ['recent entry']);
+  assert.equal(pruneLogs(null, now), 0);
+  clearLogs();
+});
+
+test('the controller applies every data-class policy to registered stores', () => {
+  const day = 24 * 60 * 60 * 1000;
+  const now = 100 * day;
+  const settings = sanitizeRetentionSettings({
+    autosave: { maxAgeDays: 30, maxEntries: 2 },
+    diagnostic_logs: { maxAgeDays: null, maxEntries: 10 },
+    captures: { maxAgeDays: 30, maxEntries: null },
+    collab_history: { maxAgeDays: null, maxEntries: 2 }
+  });
+  const controller = new RetentionController(settings);
+  const makeStore = (dataClass: RetentionDataClass, entries: Array<{ id: string; at: number }>) => {
+    const removed: string[] = [];
+    const adapter = {
+      dataClass,
+      list: () => entries,
+      timestampOf: (entry: { id: string; at: number }) => entry.at,
+      remove: (items: readonly { id: string; at: number }[]) => {
+        for (const item of items) removed.push(item.id);
+      }
+    };
+    return { adapter, removed };
+  };
+  const autosave = makeStore('autosave', [{ id: 'a-old', at: 10 * day }, { id: 'a-mid', at: 80 * day }, { id: 'a-new', at: 90 * day }]);
+  const logs = makeStore('diagnostic_logs', Array.from({ length: 12 }, (_v, i) => ({ id: `l${i}`, at: (89 + i) * day })));
+  const captures = makeStore('captures', [{ id: 'c-old', at: 10 * day }, { id: 'c-new', at: 90 * day }]);
+  const collab = makeStore('collab_history', [{ id: 'h1', at: 90 * day }, { id: 'h2', at: 91 * day }, { id: 'h3', at: 92 * day }]);
+  for (const store of [autosave, logs, captures, collab]) controller.register(store.adapter);
+
+  const results = controller.run(now);
+  assert.deepEqual(results.map((result) => [result.dataClass, result.removed, result.skipped]), [
+    ['autosave', 1, false],
+    ['diagnostic_logs', 2, false],
+    ['captures', 1, false],
+    ['collab_history', 1, false]
+  ]);
+  assert.deepEqual(autosave.removed, ['a-old']);
+  assert.deepEqual(logs.removed, ['l0', 'l1']);
+  assert.deepEqual(captures.removed, ['c-old']);
+  assert.deepEqual(collab.removed, ['h1']);
+
+  const unregister = controller.register(makeStore('captures', []).adapter);
+  unregister();
+  assert.equal(controller.run(now).find((result) => result.dataClass === 'captures')?.skipped, true);
 });
 
 test('applying settings wires the diagnostic log ring and can be restored', () => {
   const previous = getLogRetention();
   const settings = sanitizeRetentionSettings({ diagnostic_logs: { maxEntries: 50 } });
-  assert.deepEqual(applyRetentionSettings(settings), { logEntries: 50 });
+  assert.deepEqual(applyRetentionSettings(settings), { logEntries: 50, prunedLogs: 0 });
   assert.equal(getLogRetention(), 50);
   applyRetentionSettings(DEFAULT_RETENTION_SETTINGS);
   assert.equal(getLogRetention(), DEFAULT_RETENTION_SETTINGS.policies.diagnostic_logs.maxEntries ?? previous);

@@ -6,7 +6,7 @@
  * capture, and collaborative-history stores can call resolveRetention() from
  * their own modules without changing this model.
  */
-import { getLogRetention, setLogRetention } from './diagnostics.ts';
+import { getLogRetention, pruneLogs, setLogRetention } from './diagnostics.ts';
 
 export type RetentionDataClass = 'autosave' | 'diagnostic_logs' | 'captures' | 'collab_history';
 
@@ -162,16 +162,122 @@ export function applyRetentionToEntries<T>(
   timestampOf: (entry: T) => number,
   nowMs: number = Date.now()
 ): T[] {
-  const fresh = entries.filter((entry) => !isRetentionExpired(timestampOf(entry), policy.maxAgeDays, nowMs));
-  if (policy.maxEntries === null) return fresh.slice();
-  return fresh.slice(Math.max(0, fresh.length - policy.maxEntries));
+  return splitRetention(entries, policy, timestampOf, nowMs).keep;
+}
+
+export interface RetentionSplit<T> {
+  keep: T[];
+  remove: T[];
+}
+
+/**
+ * Split entries into kept and removed according to the policy. Entries are
+ * assumed oldest-first; the newest N survive the entry cap.
+ */
+export function splitRetention<T>(
+  entries: readonly T[],
+  policy: RetentionPolicy,
+  timestampOf: (entry: T) => number,
+  nowMs: number = Date.now()
+): RetentionSplit<T> {
+  const freshIndices: number[] = [];
+  entries.forEach((entry, index) => {
+    if (!isRetentionExpired(timestampOf(entry), policy.maxAgeDays, nowMs)) freshIndices.push(index);
+  });
+  const keepIndices = policy.maxEntries === null
+    ? freshIndices
+    : freshIndices.slice(Math.max(0, freshIndices.length - policy.maxEntries));
+  const keepSet = new Set(keepIndices);
+  const keep: T[] = [];
+  for (const index of keepIndices) {
+    const entry = entries[index];
+    if (entry !== undefined) keep.push(entry);
+  }
+  const remove = entries.filter((_entry, index) => !keepSet.has(index));
+  return { keep, remove };
 }
 
 /** Wire the diagnostic log ring (the one in-scope store) to the policy. */
-export function applyRetentionSettings(settings: RetentionSettings): { logEntries: number } {
+export function applyRetentionSettings(settings: RetentionSettings): { logEntries: number; prunedLogs: number } {
   const resolved = resolveRetention('diagnostic_logs', settings);
   setLogRetention(resolved.maxEntries ?? getLogRetention());
-  return { logEntries: getLogRetention() };
+  return { logEntries: getLogRetention(), prunedLogs: pruneLogs(resolved.maxAgeDays) };
+}
+
+/* ------------------------------------------------------------------ *
+ * Store-agnostic controller: register one adapter per data class and
+ * run the configured policy against all of them.
+ * ------------------------------------------------------------------ */
+
+export interface RetentionStoreAdapter<T = unknown> {
+  dataClass: RetentionDataClass;
+  /** Entries oldest-first. */
+  list(): readonly T[];
+  timestampOf(entry: T): number;
+  remove(entries: readonly T[]): void;
+}
+
+export interface RetentionRunResult {
+  dataClass: RetentionDataClass;
+  policy: ResolvedRetention;
+  inspected: number;
+  kept: number;
+  removed: number;
+  skipped: boolean;
+  error?: string;
+}
+
+export class RetentionController {
+  private settings: RetentionSettings;
+  private adapters = new Map<RetentionDataClass, RetentionStoreAdapter>();
+
+  constructor(settings: RetentionSettings = DEFAULT_RETENTION_SETTINGS) {
+    this.settings = sanitizeRetentionSettings(settings);
+  }
+
+  setSettings(settings: RetentionSettings): void {
+    this.settings = sanitizeRetentionSettings(settings);
+  }
+
+  getSettings(): RetentionSettings {
+    return sanitizeRetentionSettings(this.settings);
+  }
+
+  /** Register (or replace) the adapter for its data class; returns an unregister function. */
+  register<T>(adapter: RetentionStoreAdapter<T>): () => void {
+    const stored = adapter as RetentionStoreAdapter;
+    this.adapters.set(adapter.dataClass, stored);
+    return () => {
+      if (this.adapters.get(adapter.dataClass) === stored) this.adapters.delete(adapter.dataClass);
+    };
+  }
+
+  /** Apply every policy. Unregistered stores are reported as skipped, never silently ignored. */
+  run(nowMs: number = Date.now()): RetentionRunResult[] {
+    return RETENTION_DATA_CLASSES.map((dataClass) => {
+      const policy = resolveRetention(dataClass, this.settings);
+      const adapter = this.adapters.get(dataClass);
+      if (!adapter) {
+        return { dataClass, policy, inspected: 0, kept: 0, removed: 0, skipped: true };
+      }
+      try {
+        const entries = adapter.list();
+        const split = splitRetention(entries, policy, (entry) => adapter.timestampOf(entry), nowMs);
+        if (split.remove.length) adapter.remove(split.remove);
+        return { dataClass, policy, inspected: entries.length, kept: split.keep.length, removed: split.remove.length, skipped: false };
+      } catch (error) {
+        return {
+          dataClass,
+          policy,
+          inspected: 0,
+          kept: 0,
+          removed: 0,
+          skipped: false,
+          error: error instanceof Error ? error.message : String(error)
+        };
+      }
+    });
+  }
 }
 
 /** Short human-readable summary used by the Settings UI. */

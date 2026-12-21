@@ -14,6 +14,35 @@ infrastructure; this is the supporting plan).
 | Export smoke | export Gerber ZIP for a fixed sample board | 7 expected files, non-zero sizes | hourly |
 | Datasheet link health | sampled datasheet URLs | warn on 4xx/5xx (external links are best-effort) | daily |
 
+## Probe script (implemented)
+
+`scripts/synthetic-monitor.ts` is the executable probe:
+
+```bash
+node --experimental-strip-types scripts/synthetic-monitor.ts https://<origin>/ \
+  [--json] [--timeout 10000] [--skip-assets] [--expect-title Schemarick]
+```
+
+It checks, over plain HTTP with no browser dependency:
+
+- **availability** - HTTP 200, `text/html`, and the expected title marker;
+- **studio-shell** - `#root` and a script entry are present (boot precondition);
+- **assets** - every same-origin `src`/`href` referenced by `index.html`
+  responds 200 with a non-empty body (capped at 50, extras warned);
+- **service-worker / manifest** - served and well-formed (missing = warn);
+- **wasm** - the solver binary is served as `application/wasm` (missing = warn,
+  JS fallback).
+
+Exit codes: `0` pass (warnings allowed), `1` probe failure, `2` usage. `--json`
+emits a `schemarick.synthetic-monitor/v1` record with a summary and the derived
+severity. The probe never schedules itself - cron, CI, or an uptime service must
+invoke it.
+
+The pure parts (`parseMonitorArgs`, `normalizeBaseUrl`, `extractAssetUrls`,
+`severityForFailures`, `summarizeProbeResults`, `formatProbeResults`,
+`runSyntheticChecks`) are covered by
+`tests/observability-synthetic-monitor.test.ts` against a local HTTP server.
+
 ## Where to run it
 
 - GitHub Actions scheduled workflow (`on: schedule`) is the cheapest option, but
@@ -33,5 +62,12 @@ See `docs/legal/TRUST-STATUS-PAGE.md`. There is no hosted status page yet.
 
 ## Status
 
-No automated 24/7 probes are configured in this repository; the checkbox stays
-open until the workflow or external monitor exists.
+The probe script exists and passes its tests, but no automated 24/7 probes are
+scheduled in this repository: that needs a workflow (outside this task's file
+scope) or an external uptime service. The checkbox stays open until one runs.
+
+## Studio boot / sim / export smoke
+
+The script covers the served shell and assets. A real headless browser boot,
+simulation tick, and Gerber export smoke need the app runtime; run them from the
+release checklist or the export CLI until a browser-based probe is added.

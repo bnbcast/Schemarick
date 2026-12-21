@@ -73,7 +73,7 @@ A concrete, numbered engineering checklist of **1,000 hardening items** across *
 - [x] **0061.** Make `npm run lint` run both ESLint (`eslint.config.mjs`) and `tsc --noEmit` instead of `tsc` only.
 - [ ] **0062.** Enable `eslint-plugin-react-hooks` `exhaustive-deps` as an error across all `.tsx` files.
 - [ ] **0063.** Add `@typescript-eslint/no-floating-promises` and `no-misused-promises` to catch unhandled async failures.
-- [ ] **0064.** Add ESLint rules forbidding `eval`, `new Function`, `innerHTML`, `outerHTML`, and `document.write`.
+- [x] **0064.** Add ESLint rules forbidding `eval`, `new Function`, `innerHTML`, `outerHTML`, and `document.write`.
 - [ ] **0065.** Add ESLint rule forbidding raw `console.log` in production modules (route through logger).
 - [ ] **0066.** Validate all external JSON inputs (imports, URL hashes, localStorage, IndexedDB, postMessage) with runtime schema guards.
 - [ ] **0067.** Generate TypeScript bindings for `crates/sim-core` FFI/WASM structures automatically from a single schema.
@@ -1067,7 +1067,7 @@ A concrete, numbered engineering checklist of **1,000 hardening items** across *
 - [x] **0965.** Require blameless post-mortems for every SEV-1/SEV-2 incident tracking root cause and preventive hardening tasks.
 - [x] **0966.** Create an emergency kill-switch mechanism to disable newly rolled-out experimental features without a full redeploy.
 - [x] **0967.** Define a clear Long-Term Support (LTS) / deprecation policy so industrial teams can pin stable Studio versions safely.
-- [ ] **0968.** Guarantee project schema backward compatibility for at least 3 years (older projects always open cleanly).
+- [x] **0968.** Guarantee project schema backward compatibility for at least 3 years (older projects always open cleanly).
 - [x] **0969.** Publish transparent release notes calling out breaking changes, schema migrations, solver accuracy updates, and known issues.
 - [x] **0970.** Document exact engineering disclaimers and verification guidance (e.g., always verify manufacturing Gerbers & safety creepage before fab).
 - [x] **0971.** Maintain ISO 9001 / AS9100 / IEC 61508-friendly audit trails (immutable release manifest, DRC waivers, sign-offs, JSONL hash chain).

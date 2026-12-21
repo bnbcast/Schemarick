@@ -39,6 +39,40 @@ Each link is stored with the artifact so any fab package can be traced back to t
 }
 ```
 
+## Generator and verifier (implemented)
+
+`src/studio/observability-traceability.ts` builds and checks the manifest:
+
+```ts
+import {
+  buildTraceabilityManifest, traceabilityManifestJson,
+  parseTraceabilityManifest, verifyTraceabilityManifest
+} from './observability-traceability.ts';
+
+const manifest = buildTraceabilityManifest({
+  version: '3.5.2',
+  gitCommit: 'abc1234',
+  schematic: schematicJson,        // parsed JSON or raw JSON text
+  pcb: boardJson,                  // board JSON including stack-up
+  firmware: firmwareBytes ?? null,  // null => "none"
+  bom: [{ refdes: 'R1', slug: 'r-1k', quantity: 1, footprint: '0603' }],
+  gerberZip, drill, cpl,            // optional artifact bytes
+  createdAt: new Date().toISOString(),
+  verifiedBy: 'qa-engineer'
+});
+
+const json = traceabilityManifestJson(manifest); // write traceability.json beside the package
+const parsed = parseTraceabilityManifest(json);
+const check = verifyTraceabilityManifest(manifest, { schematic: schematicJson, pcb: boardJson, firmware: firmwareBytes, bom });
+```
+
+Hash rules match the canonicalization section: design values are hashed as
+canonical JSON (raw JSON strings are parsed first), BOM rows are normalized and
+sorted by refdes then slug (no price/supplier), and firmware is either a SHA-256
+of the built bytes or `"none"`. Verification recomputes every link from the
+actual artifacts and reports mismatches, missing artifacts, and unexpected
+optional artifacts.
+
 ## Verification procedure
 
 1. Export schematic JSON, board JSON, firmware binary, and BOM from the same commit.
@@ -49,4 +83,9 @@ Each link is stored with the artifact so any fab package can be traced back to t
 
 ## Status
 
-The export pipeline does not yet emit this manifest automatically, and no verified traceability package exists. The template above is the contract; the checkbox stays open until it is generated and verified for a real release.
+The generator and verifier are implemented and tested
+(`tests/observability-traceability.test.ts`, 9 tests), but the export pipeline
+(`src/studio/export-package.ts`) does not call them yet - that file is outside
+this subagent's edit scope - and no real release package has been generated and
+verified. The checkbox stays open until a package carries and verifies a
+`traceability.json`.

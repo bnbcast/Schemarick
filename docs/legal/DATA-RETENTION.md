@@ -32,16 +32,21 @@ store is not implemented; see "Status" at the end.
   by the retention model.
 - Retention policy model (`src/studio/observability-retention.ts`): typed
   per-class policies with safety limits, persistence helpers, an expiry
-  predicate, an entry-trimming helper, and `applyRetentionSettings()` which
-  wires the diagnostic log ring end-to-end.
+  predicate, `splitRetention()` planning, and a `RetentionController` that
+  applies the configured age + entry caps to any registered store adapter
+  (autosave, captures, collaboration history) and reports unregistered stores as
+  skipped instead of silently ignoring them.
+- Diagnostic log ring: both `maxEntries` and `maxAgeDays` are enforced via
+  `applyRetentionSettings()` (`setLogRetention` + `pruneLogs`).
 - Everything else is deleted through the app's existing UI or the browser's
   site-data controls.
 
 ## Status
 
-Partially implemented. The policy model and the diagnostic log ring are done
-and tested (`tests/observability-retention.test.ts`), but autosave, capture,
-and collaborative-history stores are not yet individually configurable.
-Wiring those stores requires changes in `src/studio/idb-store.ts`,
-`projects.ts`, and the collaboration modules, which are outside this hardening
-task's file scope, so the checkbox stays open.
+Partially implemented. The policy model, the `RetentionController`, and the
+diagnostic log ring are done and tested
+(`tests/observability-retention.test.ts`), but the autosave, capture, and
+collaborative-history stores do not register their adapters yet. Wiring those
+stores requires changes in `src/studio/idb-store.ts`, `projects.ts`, and the
+collaboration modules, which are outside this hardening task's file scope, so
+the checkbox stays open.

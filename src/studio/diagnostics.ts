@@ -44,16 +44,17 @@ export function redactSensitiveText(input: string): string {
     .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '<EMAIL>');
 }
 
-export function logEvent(level: LogLevel, module: string, message: string): void {
+export function logEvent(level: LogLevel, module: string, message: string, atMs: number = Date.now()): void {
   const cleanMsg = redactSensitiveText(message).slice(0, 1000);
+  const ts = new Date(atMs).toISOString();
   const last = logRing[logRing.length - 1];
   if (last && last.level === level && last.module === module && last.message === cleanMsg) {
     last.count = (last.count ?? 1) + 1;
-    last.ts = new Date().toISOString();
+    last.ts = ts;
     return;
   }
   logRing.push({
-    ts: new Date().toISOString(),
+    ts,
     level,
     module,
     message: cleanMsg
@@ -87,6 +88,22 @@ export function getLogRetention(): number {
 /** Current ring occupancy (entries kept vs configured capacity). */
 export function getLogRingStats(): { entries: number; capacity: number } {
   return { entries: logRing.length, capacity: maxLogRing };
+}
+
+/** Drop log entries older than maxAgeDays (null keeps all). Returns the removed count. */
+export function pruneLogs(maxAgeDays: number | null, nowMs: number = Date.now()): number {
+  if (maxAgeDays === null) return 0;
+  const cutoff = nowMs - maxAgeDays * 24 * 60 * 60 * 1000;
+  let removed = 0;
+  while (logRing.length > 0) {
+    const oldest = logRing[0];
+    if (!oldest) break;
+    const ts = Date.parse(oldest.ts);
+    if (!Number.isFinite(ts) || ts >= cutoff) break;
+    logRing.shift();
+    removed++;
+  }
+  return removed;
 }
 
 /** Install global window.onerror and unhandledrejection listeners once (idempotent). */
