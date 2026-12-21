@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { HARDWARE_DEFS, renderHardwareInner, renderHardwareLayout, renderHardwareSvg, hardwareNativeSize } from './hardware-art.ts';
 import { HtmlMarkup, SvgMarkup } from './studio/SafeMarkup.tsx';
 import { Icon } from './icons.tsx';
+import { useDialogA11y, useModalScrollLock } from './studio/dialog-a11y.ts';
 
 function chipTextOn(hex: any) {
   if (!hex || hex[0] !== '#') return '#fff';
@@ -41,6 +42,9 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
   const [busFilter, setBusFilter] = useState('All');
   const [viewMode, setViewMode] = useState('diagram'); // 'diagram' | 'compare'
   const [zoomOpen, setZoomOpen] = useState(false);
+  const lightboxRef = useRef<HTMLDivElement | null>(null);
+  useDialogA11y(lightboxRef, () => setZoomOpen(false), zoomOpen);
+  useModalScrollLock(zoomOpen);
   const [photoErr, setPhotoErr] = useState(false);
   const [photoLoaded, setPhotoLoaded] = useState(false);
   const svgWrapRef = useRef<HTMLDivElement | null>(null);
@@ -652,7 +656,7 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
       </div>
 
       {zoomOpen && (
-        <div className="pinout-lightbox" role="dialog" aria-modal="true" aria-label={`${c.name} fullscreen pinout`} onClick={(e: any) => { if (e.target === e.currentTarget) setZoomOpen(false); }}>
+        <div ref={lightboxRef} className="pinout-lightbox" role="dialog" aria-modal="true" aria-label={`${c.name} fullscreen pinout`} onClick={(e: any) => { if (e.target === e.currentTarget) setZoomOpen(false); }}>
           <div className="pinout-lightbox-card glass">
             <div className="pinout-lightbox-head">
               <strong>{c.name} — Hardware Pinout Reference</strong>

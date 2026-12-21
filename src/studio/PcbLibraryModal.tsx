@@ -7,9 +7,10 @@
  *   [SMT] + blue shield + cart icons, row hover with ♡ / ⚠ + dark EasyEDA hover tooltip card,
  *   right preview pane, breadcrumb, and Apply New Part / Report Error / Edit / Place / More / Cancel footer.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { NormalizedSearchIndex } from './perf-utils.ts';
 import { computeVirtualWindow, trailingSpacerHeight } from './perf-list.ts';
+import { useDialogA11y, useModalScrollLock } from './dialog-a11y.ts';
 import { useDialogDraft } from './use-dialog-draft.ts';
 
 /** Fixed row height (px) of one library row; drives the virtualized table window. */
@@ -255,6 +256,11 @@ export default function PcbLibraryModal({
     [selectedId]
   );
 
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  /* The min-mode panel floats over the canvas (non-modal); only max mode traps focus and locks scroll. */
+  useDialogA11y(cardRef, onClose, open && mode === 'max');
+  useModalScrollLock(open && mode === 'max');
+
   if (!open) return null;
 
   const toast = (m: string) => onToast && onToast(m);
@@ -263,6 +269,7 @@ export default function PcbLibraryModal({
   if (mode === 'min') {
     return (
       <div
+        ref={cardRef}
         role="dialog"
         aria-label="Library"
         style={{
@@ -494,6 +501,7 @@ export default function PcbLibraryModal({
   // ---------------- MAX MODE (Full EasyEDA Component Library Browser) ----------------
   return (
     <div
+      ref={cardRef}
       role="dialog"
       aria-modal="true"
       aria-label="Library"

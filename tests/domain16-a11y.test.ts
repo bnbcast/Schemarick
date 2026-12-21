@@ -235,6 +235,49 @@ test('shared body scroll lock is safe outside a browser', () => {
 });
 
 /* ------------------------------------------------------------------ */
+/* 0751 + 0792: focus trap, Escape, restore and scroll lock in modals  */
+/* ------------------------------------------------------------------ */
+
+test('every modal dialog has focus trapping, Escape handling and a body scroll lock', () => {
+  const tsxFiles: string[] = [];
+  const walk = (dir: string): void => {
+    for (const entry of readdirSync(new URL(dir, import.meta.url))) {
+      const path = `${dir}/${entry}`;
+      if (statSync(new URL(path, import.meta.url)).isDirectory()) walk(path);
+      else if (/\.tsx$/.test(entry)) tsxFiles.push(path);
+    }
+  };
+  walk('../src');
+  const modals = tsxFiles.filter((path) => /aria-modal="true"/.test(readFileSync(new URL(path, import.meta.url), 'utf8')));
+  assert.ok(modals.length >= 11, `expected all modal dialogs, found ${modals.length}`);
+  for (const path of modals) {
+    const source = readFileSync(new URL(path, import.meta.url), 'utf8');
+    assert.match(source, /useDialogA11y\(/, `${path} must trap focus and restore it`);
+    assert.match(source, /useModalScrollLock\(/, `${path} must lock body scroll`);
+  }
+  /* The shared helper really implements Tab cycling, Escape close and focus restore. */
+  const helper = read('../src/studio/dialog-a11y.ts');
+  assert.match(helper, /e\.key === 'Escape'/);
+  assert.match(helper, /e\.key !== 'Tab'/);
+  assert.match(helper, /prev\.focus\(\)/);
+});
+
+/* ------------------------------------------------------------------ */
+/* 0761: live-region announcements for key state changes               */
+/* ------------------------------------------------------------------ */
+
+test('key state changes are announced through aria-live regions', () => {
+  /* One polite toast host receives DRC, save, simulation and tool messages. */
+  const app = read('../src/App.tsx');
+  assert.match(app, /role="status" aria-live="polite"/);
+  assert.match(read('../src/Studio.tsx'), /onToast\('Simulation error/);
+  assert.match(read('../src/studio/PcbLeftSidebar.tsx'), /onToast\('DRC Check passed/);
+  assert.match(read('../src/studio/PcbStudioDock.tsx'), /onToast\(`Active PCB tool/);
+  /* Save failures surface in the project panel's live status line. */
+  assert.match(read('../src/studio/WorkspaceProjectPanel.tsx'), /role="status"[\s\S]{0,120}aria-live="polite"/);
+});
+
+/* ------------------------------------------------------------------ */
 /* 0775: locale-aware UI formatting, strict ASCII for EDA files        */
 /* ------------------------------------------------------------------ */
 

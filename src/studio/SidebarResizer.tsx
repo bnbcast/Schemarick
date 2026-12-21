@@ -75,6 +75,7 @@ export default function SidebarResizer({
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', cleanup);
       window.removeEventListener('pointercancel', cleanup);
+      window.removeEventListener('blur', cleanup);
       cleanupDragRef.current = null;
     };
     cleanupDragRef.current = cleanup;
@@ -82,6 +83,7 @@ export default function SidebarResizer({
     window.addEventListener('pointermove', onMove, { passive: true });
     window.addEventListener('pointerup', cleanup);
     window.addEventListener('pointercancel', cleanup);
+    window.addEventListener('blur', cleanup);
   };
 
   const active = dragging || hovered;

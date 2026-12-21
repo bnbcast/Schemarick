@@ -18,6 +18,7 @@ import ErrorBoundary from './app/ErrorBoundary.tsx';
 import { resolveInitialTheme } from './studio/ide-polish.ts';
 import { buildFeatureVoteIssueUrl } from './studio/collab-sync-extras.ts';
 import { safeExternalUrl } from './studio/part-generators.ts';
+import { useDialogA11y, useModalScrollLock } from './studio/dialog-a11y.ts';
 
 const Studio: ComponentType = lazy(loadStudio as any);
 const Learn: ComponentType = lazy(loadLearn as any);
@@ -67,6 +68,9 @@ export default function App() {
   const palInputRef = useRef<any>(null);
   const palReturnFocus = useRef<any>(null);
   const toastTimer = useRef<any>(null);
+  const palDialogRef = useRef<any>(null);
+  useDialogA11y(palDialogRef, closePalette, palOpen);
+  useModalScrollLock(palOpen);
 
   function startSidebarResize(e: any) {
     e.preventDefault();
@@ -88,9 +92,13 @@ export default function App() {
       sidebarResizeRef.current = null;
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      window.removeEventListener('blur', onUp);
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    window.addEventListener('blur', onUp);
   }
 
   useEffect(() => {
@@ -364,7 +372,7 @@ export default function App() {
 
       {/* macOS Spotlight 2-Pane Search Palette */}
       {palOpen && (
-        <div className="palette-back open" role="dialog" aria-modal="true" aria-label="Spotlight search" onClick={(e: any) => { if (e.target === e.currentTarget) closePalette(); }}>
+        <div ref={palDialogRef} className="palette-back open" role="dialog" aria-modal="true" aria-label="Spotlight search" onClick={(e: any) => { if (e.target === e.currentTarget) closePalette(); }}>
           <div className="palette spotlight">
             <div className="spot-head">
               <span className="spot-ic" aria-hidden="true"><Icon name="search" size={17} /></span>

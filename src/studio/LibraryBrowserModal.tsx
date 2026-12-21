@@ -4,11 +4,12 @@
  * live part/footprint table with SMT badges, multi-unit rows, and Place/Close controls.
  * Theme-aware (light & dark CSS variables).
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentDef } from '../types/schemarick.d.ts';
 import { NormalizedSearchIndex } from './perf-utils.ts';
 import { computeVirtualWindow, trailingSpacerHeight } from './perf-list.ts';
 import { useDialogDraft } from './use-dialog-draft.ts';
+import { useDialogA11y, useModalScrollLock } from './dialog-a11y.ts';
 
 /** Fixed row height (px) of one part row; drives the virtualized table window. */
 const PART_ROW_HEIGHT = 28;
@@ -86,6 +87,9 @@ export default function LibraryBrowserModal({ open, onClose, catalog, onPlace }:
   const d = draft.value;
   const patch = (next: Partial<LibraryDraft>) => draft.update((current) => ({ ...current, ...next }));
   const cancel = () => { draft.discard(); onClose(); };
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  useDialogA11y(cardRef, cancel, open);
+  useModalScrollLock(open);
   const [tableScroll, setTableScroll] = useState({ top: 0, height: 420 });
   const [treeScroll, setTreeScroll] = useState({ top: 0, height: 480 });
 
@@ -157,6 +161,7 @@ export default function LibraryBrowserModal({ open, onClose, catalog, onPlace }:
 
   return (
     <div
+      ref={cardRef}
       role="dialog"
       aria-modal="true"
       aria-label="Component Library Browser"

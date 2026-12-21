@@ -1241,6 +1241,8 @@ export function PcbPhotoViewCanvas({
         panRef.current = null;
         if (panRafRef.current || panPendingRef.current.cam) flushPan();
       }}
+      onPointerCancel={() => { panRef.current = null; }}
+      onLostPointerCapture={() => { panRef.current = null; }}
       onPointerLeave={() => {
         panRef.current = null;
         if (panRafRef.current) {
@@ -1530,6 +1532,8 @@ export function Pcb3DViewCanvas({ settings, zoomDeltaSignal }: Pcb3DViewCanvasPr
         }
       }}
       onPointerUp={() => { dragRef.current = null; }}
+      onPointerCancel={() => { dragRef.current = null; }}
+      onLostPointerCapture={() => { dragRef.current = null; }}
       onPointerLeave={() => { dragRef.current = null; }}
       style={{
         position: 'relative',

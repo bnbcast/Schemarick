@@ -9,8 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { PcbOutlinePresetId } from './pcb-custom-shapes.ts';
 import { PCB_LAYER_PALETTE, STATUS_STYLES } from './a11y-palette.ts';
 import { menuIndexForKey, tabIndexForKey } from './a11y-popup.ts';
-import { useDialogA11y } from './dialog-a11y.ts';
-import { sharedBodyScrollLock } from './a11y-dialog.ts';
+import { useDialogA11y, useModalScrollLock } from './dialog-a11y.ts';
 
 export interface PcbStudioDockProps {
   traceTool: 'none' | 'top' | 'bottom';
@@ -81,16 +80,6 @@ function saveDockState(workspaceKey: string, state: StoredDockState): void {
   try {
     localStorage.setItem(dockStorageKey(workspaceKey), JSON.stringify(state));
   } catch (caught) { reportCaughtError('studio-PcbStudioDock', caught); /* quota or privacy mode: dock state simply is not persisted */ }
-}
-
-/** Hold the shared body scroll lock while a modal is open (0792). */
-function useModalScrollLock(active: boolean): void {
-  useEffect(() => {
-    if (!active) return;
-    const lock = sharedBodyScrollLock();
-    if (!lock) return;
-    return lock.lock();
-  }, [active]);
 }
 
 interface LayerDef {

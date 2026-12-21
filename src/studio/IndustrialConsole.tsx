@@ -12,6 +12,7 @@ import {
   formatSignOffMarkdown
 } from './industrial-engine.ts';
 import type { ThermalPartInput } from './industrial-engine.ts';
+import { useDialogA11y, useModalScrollLock } from './dialog-a11y.ts';
 import { PerfOverlayState, formatPerfOverlayLines } from './perf-utils.ts';
 import { readNavigationVitals, rateWebVital } from './perf-vitals.ts';
 import type { WebVitalName } from './perf-vitals.ts';
@@ -52,6 +53,9 @@ export default function IndustrialConsole({
   entityCount = 0,
   onDownload
 }: IndustrialConsoleProps) {
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  useDialogA11y(cardRef, onClose, open);
+  useModalScrollLock(open);
   const [tab, setTab] = useState<TabId>('gate');
   const [ambientC, setAmbientC] = useState(25);
   const [probeNet, setProbeNet] = useState('USB_DP');
@@ -156,6 +160,7 @@ export default function IndustrialConsole({
 
   return (
     <div
+      ref={cardRef}
       role="dialog"
       aria-modal="true"
       aria-label="Industrial Engineering Console"

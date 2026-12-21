@@ -1,10 +1,9 @@
 /* EasyEDA-exact Design Rule, Find Similar Objects, and Canvas Properties Modal Dialogs. */
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { GamepadGridSettings } from './PcbGamepadCanvas.tsx';
 import type { GamepadComponentSpec } from './pcb-gamepad-data.ts';
-import { useDialogA11y } from './dialog-a11y.ts';
-import { sharedBodyScrollLock } from './a11y-dialog.ts';
+import { useDialogA11y, useModalScrollLock } from './dialog-a11y.ts';
 import { useDialogDraft } from './use-dialog-draft.ts';
 
 export interface PcbDesignRuleModalProps {
@@ -61,16 +60,6 @@ const tealOutlineBtn: CSSProperties = {
   fontSize: 12.5,
   fontWeight: 500
 };
-
-/** Hold the shared body scroll lock while a modal is open (0792). */
-function useModalScrollLock(active: boolean): void {
-  useEffect(() => {
-    if (!active) return;
-    const lock = sharedBodyScrollLock();
-    if (!lock) return;
-    return lock.lock();
-  }, [active]);
-}
 
 export function PcbDesignRuleModal({ open, nets, onClose, onApply }: PcbDesignRuleModalProps) {
   interface DesignRuleDraft {

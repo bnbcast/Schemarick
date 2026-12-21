@@ -94,11 +94,11 @@ import WorkspaceProjectPanel from './WorkspaceProjectPanel.tsx';
 import type { SavedProjectSummary } from './WorkspaceProjectPanel.tsx';
 import SidebarResizer from './SidebarResizer.tsx';
 import { detectPlatform, shouldIgnoreShortcut } from './a11y-shortcuts.ts';
-import { useDialogA11y } from './dialog-a11y.ts';
-import { sharedBodyScrollLock } from './a11y-dialog.ts';
+import { useDialogA11y, useModalScrollLock } from './dialog-a11y.ts';
 import { LayoutCommitTracker } from './layout-history.ts';
 import type { ViewLayoutSnapshot } from './layout-history.ts';
-import { copyTextToClipboard } from './helpers.ts';import SchematicInspectorPanel from './SchematicInspectorPanel.tsx';
+import { copyTextToClipboard } from './helpers.ts';
+import SchematicInspectorPanel from './SchematicInspectorPanel.tsx';
 import WorkspaceStartPage from './WorkspaceStartPage.tsx';
 import type { StartPresetItem } from './WorkspaceStartPage.tsx';
 import type { GitCommit } from './git-vcs.ts';
@@ -126,16 +126,6 @@ function saveLayout(key: string, pos: Record<string, PosEntry>): void {
 }
 
 const MM_PER_PX = 2.54 / 18;
-
-/** Hold the shared body scroll lock while a modal is open (0792). */
-function useModalScrollLock(active: boolean): void {
-  useEffect(() => {
-    if (!active) return;
-    const lock = sharedBodyScrollLock();
-    if (!lock) return;
-    return lock.lock();
-  }, [active]);
-}
 
 export type { ViewLayoutSnapshot } from './layout-history.ts';
 

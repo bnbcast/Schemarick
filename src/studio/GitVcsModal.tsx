@@ -2,10 +2,9 @@
  * Provides Staging/Changes + Live Line Diff, Commit History (Checkout/Inspect), Branch Management
  * (Create, Switch, Merge, Delete), Discard Working Changes, and Git Bundle JSON Export.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { useDialogA11y } from './dialog-a11y.ts';
-import { sharedBodyScrollLock } from './a11y-dialog.ts';
+import { useDialogA11y, useModalScrollLock } from './dialog-a11y.ts';
 import {
   analyzeSnapshotConflicts,
   computeWorkspaceDiff,
@@ -54,16 +53,6 @@ function fmtDate(iso: string): string {
   } catch {
     return iso;
   }
-}
-
-/** Hold the shared body scroll lock while a modal is open (0792). */
-function useModalScrollLock(active: boolean): void {
-  useEffect(() => {
-    if (!active) return;
-    const lock = sharedBodyScrollLock();
-    if (!lock) return;
-    return lock.lock();
-  }, [active]);
 }
 
 export default function GitVcsModal({

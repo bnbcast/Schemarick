@@ -1,9 +1,8 @@
 /* Extracted dialog modals for Studio: Projects, New File, and Library Source Viewer. */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { codeHTML, copyTextToClipboard } from './helpers.ts';
 import { CodeMarkup } from './SafeMarkup.tsx';
-import { useDialogA11y } from './dialog-a11y.ts';
-import { sharedBodyScrollLock } from './a11y-dialog.ts';
+import { useDialogA11y, useModalScrollLock } from './dialog-a11y.ts';
 import { filterLibraries, searchLibraries, favoriteLibraries, BUILTIN_LIBRARY_INDEX } from './library-tools.ts';
 import { pairSplitEditorLines } from './ide-polish.ts';
 import { saveStrings } from './sketch-data.ts';
@@ -11,16 +10,6 @@ import { LIBRARY_QUALITY_BADGES } from './ide-platform-extras.ts';
 import { filterSavedProjects, StarredCircuitsStore } from './collab-extras.ts';
 
 const PROTOCOL_OPTIONS = Array.from(new Set(BUILTIN_LIBRARY_INDEX.flatMap((l) => l.protocols))).sort();
-
-/** Hold the shared body scroll lock while a modal is open (0792). */
-function useModalScrollLock(active: boolean): void {
-  useEffect(() => {
-    if (!active) return;
-    const lock = sharedBodyScrollLock();
-    if (!lock) return;
-    return lock.lock();
-  }, [active]);
-}
 
 import {
   STARTER_EXAMPLES, filterExamples, searchExamples, randomExample, recentSketches,

@@ -830,7 +830,7 @@ A concrete, numbered engineering checklist of **1,000 hardening items** across *
 
 ## 16. Accessibility, Keyboard Navigation, i18n & UX Resilience (0751–0800)
 
-- [ ] **0751.** Audit all Studio dialogs using `dialog-a11y.ts` for focus trapping, `aria-modal`, Escape close, and focus restoration.
+- [x] **0751.** Audit all Studio dialogs using `dialog-a11y.ts` for focus trapping, `aria-modal`, Escape close, and focus restoration.
 - [x] **0752.** Ensure every icon-only toolbar button (`StudioToolbar.tsx`, `PcbTopMenuBar.tsx`) has an accessible `aria-label` and tooltip.
 - [ ] **0753.** Verify keyboard-only navigation reaches every menu, sidebar panel, inspector input, modal, and action button.
 - [x] **0754.** Maintain visible, high-contrast `:focus-visible` outlines across both light and dark themes.
@@ -840,7 +840,7 @@ A concrete, numbered engineering checklist of **1,000 hardening items** across *
 - [x] **0758.** Resolve all keyboard shortcut collisions (`pcb-shortcuts.ts`) across Windows/Linux (`Ctrl`) and macOS (`Cmd`).
 - [x] **0759.** Never intercept browser-critical shortcuts (`Ctrl+T`, `Ctrl+W`, `Ctrl+R`, `Ctrl+Shift+I`, `F12`) or input-field typing (`Ctrl+Z`/`Ctrl+A`).
 - [ ] **0760.** Provide a searchable, customizable keyboard shortcuts cheat-sheet overlay (`?` key).
-- [ ] **0761.** Announce key live state changes (DRC complete, save failed, simulation error, tool switched) via `aria-live` regions.
+- [x] **0761.** Announce key live state changes (DRC complete, save failed, simulation error, tool switched) via `aria-live` regions.
 - [ ] **0762.** Use semantic HTML (`<button>`, `<nav>`, `<main>`, `<table>`, `<label>`) instead of clickable `<div>`/`<span>` elements.
 - [x] **0763.** Validate numeric inspector inputs smoothly without swallowing `-`, `.`, or intermediate scientific notation while typing.
 - [x] **0764.** Support unit suffix typing directly in numeric inputs (`10mil`, `0.25mm`, `4k7`, `100nF`, `3.3V`) with instant normalization.
@@ -871,7 +871,7 @@ A concrete, numbered engineering checklist of **1,000 hardening items** across *
 - [ ] **0789.** Keep Undo/Redo toolbar tooltips descriptive (`Undo: Move R4 (Ctrl+Z)`).
 - [ ] **0790.** Ensure right-click context menus clamp to viewport, support keyboard navigation, and dismiss cleanly on click-outside.
 - [x] **0791.** Prevent accidental page navigation from browser Back/Forward swipe gestures inside horizontal canvas pans.
-- [ ] **0792.** Verify modal scroll locking prevents background canvas scrolling while browsing libraries or settings.
+- [x] **0792.** Verify modal scroll locking prevents background canvas scrolling while browsing libraries or settings.
 - [x] **0793.** Ensure dark-mode canvas colors preserve clear visual hierarchy between copper, mask, silk, courtyard, and selection.
 - [ ] **0794.** Support configurable grid density, dot/line style, and metric/imperial (`mm` / `mil`) toggle everywhere consistently.
 - [ ] **0795.** Ensure copy-to-clipboard actions have clear success feedback and fallback when Clipboard API is restricted.

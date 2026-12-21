@@ -2,6 +2,7 @@
    Used by the Studio modals so keyboard/screen-reader users can't tab out behind an open dialog. */
 import { useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
+import { sharedBodyScrollLock } from './a11y-dialog.ts';
 
 const FOCUSABLE = [
   'a[href]', 'button:not([disabled])', 'textarea:not([disabled])',
@@ -39,4 +40,17 @@ export function useDialogA11y(ref: RefObject<HTMLElement | null>, onClose: () =>
       if (prev && prev.focus) prev.focus();
     };
   }, [ref, active]);
+}
+
+/**
+ * Hold the shared reference-counted body scroll lock while a modal is open (0792).
+ * Nested dialogs release in any order without unlocking the page early.
+ */
+export function useModalScrollLock(active: boolean): void {
+  useEffect(() => {
+    if (!active) return;
+    const lock = sharedBodyScrollLock();
+    if (!lock) return;
+    return lock.lock();
+  }, [active]);
 }
