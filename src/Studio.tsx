@@ -56,7 +56,10 @@ import { migrateProjectDocument } from './studio/project-schema.ts';
 import { DialogStack } from './studio/dialog-stack.ts';
 import { useDialogEntry, closeTopDialog } from './studio/use-dialog-stack.ts';
 import { VIEW_W, VIEW_H, K_MIN, K_MAX, WORLD_MIN_X, WORLD_MAX_X, WORLD_MIN_Y, WORLD_MAX_Y, clampCamera, screenToWorld } from './studio/camera.ts';
-import { cloneSnapshot, HistoryManager } from './studio/history.ts';
+import { cloneSnapshot, HistoryManager, snapshotsEqual } from './studio/history.ts';
+import { createAbortScope, abortable, isCancellation } from './studio/async-guard.ts';
+import { LifecycleController, LifecycleRegistry } from './studio/lifecycle.ts';
+import { runStartupSequence, summarizeStartupReport as summarizeStartupSequence } from './studio/startup-sequence.ts';
 import { computeScopeWindow, computeCursorReadout, formatScopeCsv, parseZipStoredEntries, formatGitProjectText } from './studio/studio-wiring.ts';
 import { attachScopeCapture } from './studio/profile-store.ts';
 import { beginSession, endSession } from './studio/session-guard.ts';
@@ -78,6 +81,7 @@ import { evaluateWatches, inspectMemoryArray, evaluateBreakpointCondition, forma
 import { TelemetryHudState, visibilityThrottleMultiplier, SpatialGridIndex, TrigramSearchIndex, CrashSafeAutosave } from './studio/perf-utils.ts';
 import { buildZip, downloadBytes } from './studio/zip.ts';
 import SchemPcbView from './studio/SchemPcbView.tsx';
+import ErrorBoundary from './app/ErrorBoundary.tsx';
 import { findUnusedIncludes, buildPinOwnershipMatrix, exportPlatformIoFiles, exportArduinoIdeFiles, exportCMakeLists, suggestIncludeForToken } from './studio/library-tools.ts';
 
 const BASE_NOSLASH = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
@@ -165,6 +169,10 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const partsResizeRef = useRef(null);
   const rightResizeRef = useRef(null);
   const mountedRef = useRef(true);
+  const abortScopeRef = useRef(null); // 0036: Studio-lifetime AbortScope for async continuations
+  const lifecycleRef = useRef(null); // 0043: background-engine lifecycle registry
+  const startupProgressRef = useRef(null); // 0049: latest startup progress (diagnostics)
+  const [startupPhase, setStartupPhase] = useState(''); // exposed as data-startup on the shell for diagnostics/tests
   const probeRef = useRef(null);
   const moveRafRef = useRef(null); // rAF-coalesced pointermove (was full handler per raw event, up to ~1kHz mice)
   const moveEvRef = useRef(null);
@@ -232,6 +240,42 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [viewMode, setViewMode] = useState('breadboard'); // 'breadboard' | 'schematic' | 'pcb'
   const viewModeRef = useRef(viewMode);
   viewModeRef.current = viewMode;
+  const viewFocusRef = useRef({}); // 0031: last focused control per view, restored after rapid mode switches
+  function describeFocus() {
+    const ae = document.activeElement;
+    if (!ae || ae === document.body || !ae.getAttribute) return null;
+    return { id: ae.id || '', aria: ae.getAttribute('aria-label') || '', testId: ae.getAttribute('data-testid') || '', tag: ae.tagName || '', text: (ae.textContent || '').trim().slice(0, 48) };
+  }
+  function findFocus(desc) {
+    if (!desc) return null;
+    try {
+      if (desc.id) { const el = document.getElementById(desc.id); if (el) return el; }
+      if (desc.testId) { const el = document.querySelector(`[data-testid="${desc.testId}"]`); if (el) return el; }
+      if (desc.aria) { const el = document.querySelector(`[aria-label="${desc.aria.replace(/["\\]/g, '\\$&')}"]`); if (el) return el; }
+      if (desc.text && desc.tag) {
+        const el = [...document.querySelectorAll(desc.tag.toLowerCase())].find((node) => (node.textContent || '').trim().slice(0, 48) === desc.text);
+        if (el) return el;
+      }
+    } catch (e) { reportCaughtError('Studio', e); }
+    return null;
+  }
+  /* 0031: switching views never resets dirty state (autosave/save status live in refs outside the
+     view tree); focus is remembered per view and restored when the user comes back. */
+  function switchViewMode(next) {
+    if (!next || next === viewModeRef.current) return;
+    viewFocusRef.current[viewModeRef.current] = describeFocus();
+    viewModeRef.current = next; // rapid back-to-back switches see the newest mode immediately
+    setViewMode(next);
+  }
+  useEffect(() => {
+    const desc = viewFocusRef.current[viewMode];
+    if (!desc) return;
+    const raf = requestAnimationFrame(() => {
+      const el = findFocus(desc);
+      if (el && typeof el.focus === 'function') { try { el.focus({ preventScroll: true }); } catch (e) { reportCaughtError('Studio', e); } }
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [viewMode]);
   const [activeNet, setActiveNet] = useState(null);
   const viewLayoutRef = useRef({ schPos: {}, pcbPos: {} });
   const [_selectedIds, setSelectedIds] = useState([]); // React mirror of S.selIds (re-render trigger; render derives count from S.current)
@@ -897,12 +941,15 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const ids = (st.selIds && st.selIds.size) ? [...st.selIds] : (st.selected ? [st.selected] : []);
     const targets = ids.map(instById).filter((i) => i && !isBreadboardSlug(i.slug));
     if (!targets.length) { onToast('Select a part to resize.'); return; }
-    if (!scaleSnapRef.current) scaleSnapRef.current = snapshotCircuit();
+    if (!scaleSnapRef.current) { scaleSnapRef.current = snapshotCircuit(); beginUndoGesture(scaleSnapRef.current); }
     targets.forEach((i) => setInstanceScale(i, instScale(i) * factor, { noUndo: true, quiet: true }));
     setBump((b) => b + 1);
   }
   function commitScaleGesture() {
-    if (scaleSnapRef.current) { pushUndo(scaleSnapRef.current); scaleSnapRef.current = null; }
+    if (!scaleSnapRef.current) return;
+    if (historyRef.current.gestureActive) commitUndoGesture();
+    else pushUndo(scaleSnapRef.current);
+    scaleSnapRef.current = null;
   }
 
   /* ---------- tutor step verification ---------- */
@@ -1269,10 +1316,45 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [saveStatus, setSaveStatus] = useState(saveStatusRef.current.get());
   const publishSaveStatus = () => setSaveStatus(saveStatusRef.current.get());
   function snapshotCircuit() { return cloneSnapshot(serializeCircuit()); }
+  /* 0036: async continuations check this before touching state/DOM after an await. */
+  function isStudioLive() {
+    const scope = abortScopeRef.current;
+    return mountedRef.current && !(scope && scope.signal.aborted);
+  }
+  const lastUndoSnapRef = useRef(null); // 0004: last pushed "before" snapshot, so one action can never enqueue two identical entries
   function pushUndo(snap) {
     markDirty(); // structural-edit choke point: every pushUndo caller is an edit worth autosaving
-    try { historyRef.current.push(snap || snapshotCircuit()); } catch (e) { console.error('Undo history push failed', e); }
+    try {
+      const h = historyRef.current;
+      // 0005: while a gesture is open it owns the single undo entry for the whole drag.
+      if (h.gestureActive) return;
+      const next = snap || snapshotCircuit();
+      // 0004: a second push of the same "before" state (double handler, render re-entry) is not a new transaction.
+      if (!h.canRedo && lastUndoSnapRef.current && snapshotsEqual(lastUndoSnapRef.current, next)) return;
+      h.push(next);
+      lastUndoSnapRef.current = cloneSnapshot(next);
+    } catch (e) { console.error('Undo history push failed', e); }
     setBump((b) => b + 1);
+  }
+  /* 0005: gesture boundaries. A drag/slider opens one gesture and commits once at the end,
+     so hundreds of intermediate updates coalesce into exactly one undo entry. */
+  function beginUndoGesture(base) {
+    const h = historyRef.current;
+    if (h.gestureActive) return false;
+    try { h.beginGesture(base || snapshotCircuit()); return true; } catch (e) { reportCaughtError('Studio', e); return false; }
+  }
+  function commitUndoGesture() {
+    const h = historyRef.current;
+    if (!h.gestureActive) return false;
+    let changed = false;
+    try { changed = h.commitGesture(snapshotCircuit()); } catch (e) { reportCaughtError('Studio', e); try { h.cancelGesture(); } catch (e2) { reportCaughtError('Studio', e2); } }
+    if (changed) { lastUndoSnapRef.current = null; markDirty(); setBump((b) => b + 1); }
+    return changed;
+  }
+  function cancelUndoGesture() {
+    const h = historyRef.current;
+    if (!h.gestureActive) return null;
+    try { return h.cancelGesture(); } catch (e) { reportCaughtError('Studio', e); return null; }
   }
   function markDirty() { autosaveRef.current.dirty = true; saveStatusRef.current.markDirty(); publishSaveStatus(); scheduleAutosave(false); }
   function scheduleAutosave(force) {
@@ -1319,11 +1401,13 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   }
   function undo() {
     const snap = historyRef.current.undo(snapshotCircuit());
+    lastUndoSnapRef.current = null;
     if (!snap) { onToast('Nothing to undo.'); return; }
     if (applySnapshot(snap)) onToast('Undone.');
   }
   function redo() {
     const snap = historyRef.current.redo(snapshotCircuit());
+    lastUndoSnapRef.current = null;
     if (!snap) { onToast('Nothing to redo.'); return; }
     if (applySnapshot(snap)) onToast('Redone.');
   }
@@ -2392,7 +2476,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       // PERF: reuse DOM nodes per instance — only changed parts get rebuilt/replaced; unchanged SVG subtrees
       // are never torn down (the old full-layer innerHTML rebuild at 10-20 Hz was the main Studio lag).
       const orderSig = st.instances.map((i) => i.id).join(',') + '|' + [...(st.selIds || [])].sort().join(',');
-      if (!comps._orderArr || comps._orderSig !== orderSig) { comps._orderArr = st.instances.slice().sort((a2, b2) => ((st.selIds && st.selIds.has(a2.id)) ? 1 : 0) - ((st.selIds && st.selIds.has(b2.id)) ? 1 : 0)); comps._orderSig = orderSig; }
+      // _orderSrc guards against undo/redo: loadCircuitData rebuilds instances with the same ids,
+      // so the id signature alone would keep painting stale pre-undo objects forever.
+      if (!comps._orderArr || comps._orderSig !== orderSig || comps._orderSrc !== st.instances) { comps._orderArr = st.instances.slice().sort((a2, b2) => ((st.selIds && st.selIds.has(a2.id)) ? 1 : 0) - ((st.selIds && st.selIds.has(b2.id)) ? 1 : 0)); comps._orderSig = orderSig; comps._orderSrc = st.instances; }
       const sortedInst = comps._orderArr;
       const existing = new Map(); // from the node cache (no per-tick DOM query); fall back to one scan if cache is cold
       _compNodeCache.forEach((rec, id) => { if (rec.el && rec.el.isConnected) existing.set(id, rec.el); });
@@ -3001,83 +3087,159 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   useEffect(() => {
     mountedRef.current = true;
     let autoTimer = null;
-    (async () => {
-    try {
-      initializeTelemetry({
-        storage: typeof localStorage !== 'undefined' ? localStorage : null,
-        endpoint: (import.meta.env && import.meta.env.VITE_TELEMETRY_ENDPOINT) || null
-      });
-    } catch (e) { logEvent('WARN', 'startup', 'Telemetry init failed: ' + (e && e.message ? e.message : String(e))); }
-    try {
-      const savedProjects = loadProjectsIndex();
-      let latestProjectSchema = null;
-      if (savedProjects.length) {
-        try { const parsed = JSON.parse(savedProjects[0].json); latestProjectSchema = parsed && typeof parsed.version === 'number' ? parsed.version : null; } catch (e) { latestProjectSchema = null; }
-      }
-      const wasmStatus = getWasmStatus();
-      const capabilities = detectBrowserCapabilities();
-      const startupReport = runStartupSelfCheck({
-        catalogSize: CATALOG.length,
-        storage: { localStorage: capabilities.capabilities['local-storage'].supported, indexedDb: capabilities.capabilities.indexeddb.supported },
-        wasm: { loaded: wasmStatus.loaded, faultCount: wasmStatus.faultCount, disabledDueToFaults: wasmStatus.disabledDueToFaults },
-        latestProjectSchema,
-        supportedProjectSchema: 2 // serializeCircuit emits schema version 2
-      });
-      logEvent(startupReport.status === 'fail' ? 'ERROR' : startupReport.status === 'degraded' ? 'WARN' : 'INFO', 'startup', summarizeStartupReport(startupReport));
-      if (capabilities.missing.length) logEvent('INFO', 'startup', describeCapabilities(capabilities));
-    } catch (e) { reportCaughtError('Studio', e); /* self-check is diagnostic only and must never block startup */ }
-    let ok = false;
-    const hashM = /#p=([A-Za-z0-9._-]+)/.exec(location.hash || '');
-    const shareCode = (hashM && hashM[1]) || shareState;
-    if (shareCode) {
-      try {
-        const data = (shareCode.startsWith('S1.') || shareCode.startsWith('S0.'))
-          ? await decodeShareCode(shareCode)
-          : JSON.parse(decodeURIComponent(escape(atob(shareCode.replace(/-/g, '+').replace(/_/g, '/')))));
-        ok = loadCircuitData(data, 'shared link');
-        if (ok) { onToast('Shared circuit loaded.'); if (hashM) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { reportCaughtError('Studio', e); } } }
-      } catch (e) { onToast('Could not decode shared circuit link.'); }
-    }
-    if (!ok && presetId) {
-      const p = D.PRESETS.find((x) => x.id === presetId);
-      if (p) { loadPreset(p); ok = true; }
-    }
-    if (!ok && addSlug && bySlug.has(addSlug)) {
-      loadPreset(D.PRESETS[0]); ok = true;
-      const inst = newInstance(addSlug, 620, 260, {});
-      if (inst) { selectInstance(inst.id); onToast('Added ' + bySlug.get(addSlug).name + ' — click two pins to wire.'); }
-    }
-    if (!ok && !addSlug && !presetId) {
-      try {
-        const storage = typeof localStorage !== 'undefined' ? localStorage : null;
-        const session = beginSession(storage, sessionIdRef.current);
-        let saved = null;
-        if (storage) {
-          const raw = storage.getItem('schemarick:autosave');
-          if (raw) { const parsed = JSON.parse(raw); if (parsed && Array.isArray(parsed.instances) && parsed.instances.length) saved = parsed; }
+    // 0036: async continuations are tied to this Studio instance's lifetime.
+    const abortScope = createAbortScope(undefined, 'Studio unmounted');
+    abortScopeRef.current = abortScope;
+    // 0043: background engines get explicit mount/suspend/resume/dispose hooks.
+    const lifecycle = new LifecycleRegistry();
+    lifecycleRef.current = lifecycle;
+    let simSuspended = false;
+    lifecycle.register(new LifecycleController('autosave', {
+      suspend: () => flushAutosaveRef.current(),
+      dispose: () => { const a = autosaveRef.current; if (a.timer) { clearTimeout(a.timer); a.timer = null; } }
+    }));
+    lifecycle.register(new LifecycleController('simulation-loop', {
+      suspend: () => { simSuspended = !!S.current.running; if (S.current.timer) { clearInterval(S.current.timer); S.current.timer = null; } },
+      resume: () => { if (simSuspended) startSim(); simSuspended = false; },
+      dispose: () => { stopSim(); }
+    }));
+    lifecycle.register(new LifecycleController('camera-motion', {
+      dispose: () => { cancelCamAnim(); if (camIdleTimerRef.current) { clearTimeout(camIdleTimerRef.current); camIdleTimerRef.current = null; } }
+    }));
+    void lifecycle.mountAll();
+    const onLifecycleVisibility = () => { if (document.visibilityState === 'hidden') void lifecycle.suspendAll(); else void lifecycle.resumeAll(); };
+    document.addEventListener('visibilitychange', onLifecycleVisibility);
+
+    // 0049: deterministic startup sequence with explicit progress and timeout recovery.
+    let restored = false;
+    const startupSteps = [
+      {
+        id: 'telemetry', label: 'Telemetry', required: false,
+        run: () => {
+          try {
+            initializeTelemetry({
+              storage: typeof localStorage !== 'undefined' ? localStorage : null,
+              endpoint: (import.meta.env && import.meta.env.VITE_TELEMETRY_ENDPOINT) || null
+            });
+          } catch (e) { logEvent('WARN', 'startup', 'Telemetry init failed: ' + (e && e.message ? e.message : String(e))); }
         }
-        if (!saved && session.crashed) {
-          const recovered = await idbRestoreLatestRecovery('studio');
-          saved = typeof recovered === 'string' ? JSON.parse(recovered) : recovered;
+      },
+      {
+        id: 'self-check', label: 'Startup self-check', required: false,
+        run: () => {
+          try {
+            const savedProjects = loadProjectsIndex();
+            let latestProjectSchema = null;
+            if (savedProjects.length) {
+              try { const parsed = JSON.parse(savedProjects[0].json); latestProjectSchema = parsed && typeof parsed.version === 'number' ? parsed.version : null; } catch (e) { latestProjectSchema = null; }
+            }
+            const wasmStatus = getWasmStatus();
+            const capabilities = detectBrowserCapabilities();
+            const startupReport = runStartupSelfCheck({
+              catalogSize: CATALOG.length,
+              storage: { localStorage: capabilities.capabilities['local-storage'].supported, indexedDb: capabilities.capabilities.indexeddb.supported },
+              wasm: { loaded: wasmStatus.loaded, faultCount: wasmStatus.faultCount, disabledDueToFaults: wasmStatus.disabledDueToFaults },
+              latestProjectSchema,
+              supportedProjectSchema: 2 // serializeCircuit emits schema version 2
+            });
+            logEvent(startupReport.status === 'fail' ? 'ERROR' : startupReport.status === 'degraded' ? 'WARN' : 'INFO', 'startup', summarizeStartupReport(startupReport));
+            if (capabilities.missing.length) logEvent('INFO', 'startup', describeCapabilities(capabilities));
+          } catch (e) { reportCaughtError('Studio', e); /* self-check is diagnostic only and must never block startup */ }
         }
-        if (saved) {
-          const keep = !session.crashed || window.confirm('Schemarick did not close cleanly last time. Recover your unsaved circuit?');
-          if (keep) {
-            ok = loadCircuitData(saved, session.crashed ? 'recovered circuit' : 'autosaved circuit');
-            if (ok) onToast(session.crashed ? 'Recovered unsaved work from the previous session.' : 'Restored your last circuit.');
+      },
+      {
+        id: 'restore-project', label: 'Restore project', timeoutMs: 20000,
+        run: async ({ signal }) => {
+          let ok = false;
+          const hashM = /#p=([A-Za-z0-9._-]+)/.exec(location.hash || '');
+          const shareCode = (hashM && hashM[1]) || shareState;
+          if (shareCode) {
+            try {
+              const data = (shareCode.startsWith('S1.') || shareCode.startsWith('S0.'))
+                ? await abortable(decodeShareCode(shareCode), signal)
+                : JSON.parse(decodeURIComponent(escape(atob(shareCode.replace(/-/g, '+').replace(/_/g, '/')))));
+              if (!signal?.aborted) {
+                ok = loadCircuitData(data, 'shared link');
+                if (ok) { onToast('Shared circuit loaded.'); if (hashM) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { reportCaughtError('Studio', e); } } }
+              }
+            } catch (e) { if (!isCancellation(e)) onToast('Could not decode shared circuit link.'); }
+          }
+          if (!ok && presetId) {
+            const p = D.PRESETS.find((x) => x.id === presetId);
+            if (p) { loadPreset(p); ok = true; }
+          }
+          if (!ok && addSlug && bySlug.has(addSlug)) {
+            loadPreset(D.PRESETS[0]); ok = true;
+            const inst = newInstance(addSlug, 620, 260, {});
+            if (inst) { selectInstance(inst.id); onToast('Added ' + bySlug.get(addSlug).name + ' — click two pins to wire.'); }
+          }
+          if (!ok && !addSlug && !presetId) {
+            try {
+              const storage = typeof localStorage !== 'undefined' ? localStorage : null;
+              const session = beginSession(storage, sessionIdRef.current);
+              let saved = null;
+              if (storage) {
+                const raw = storage.getItem('schemarick:autosave');
+                if (raw) { const parsed = JSON.parse(raw); if (parsed && Array.isArray(parsed.instances) && parsed.instances.length) saved = parsed; }
+              }
+              if (!saved && session.crashed) {
+                const recovered = await abortable(idbRestoreLatestRecovery('studio'), signal);
+                saved = typeof recovered === 'string' ? JSON.parse(recovered) : recovered;
+              }
+              if (signal?.aborted) return;
+              if (saved) {
+                const keep = !session.crashed || window.confirm('Schemarick did not close cleanly last time. Recover your unsaved circuit?');
+                if (keep) {
+                  ok = loadCircuitData(saved, session.crashed ? 'recovered circuit' : 'autosaved circuit');
+                  if (ok) onToast(session.crashed ? 'Recovered unsaved work from the previous session.' : 'Restored your last circuit.');
+                }
+              }
+            } catch (e) { if (!isCancellation(e)) reportCaughtError('Studio', e); /* crash recovery is best-effort and must never block startup */ }
+          }
+          if (!ok) loadPreset(D.PRESETS[0]);
+          restored = true;
+        }
+      },
+      {
+        id: 'first-paint', label: 'Render workspace',
+        run: () => {
+          if (!mountedRef.current || abortScope.signal.aborted) return;
+          tick(false);
+          applyCam();
+          if (presetId && !tutor && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            autoTimer = setTimeout(() => { if (mountedRef.current) startSim(); }, 350);
           }
         }
-      } catch (e) { reportCaughtError('Studio', e); /* crash recovery is best-effort and must never block startup */ }
-    }
-    if (!ok) loadPreset(D.PRESETS[0]);
-    if (!mountedRef.current) return;
-    tick(false);
-    applyCam();
-    if (presetId && !tutor && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      autoTimer = setTimeout(() => { if (mountedRef.current) startSim(); }, 350);
-    }
-    })();
-    return () => { mountedRef.current = false; cancelCamAnim(); if (camIdleTimerRef.current) clearTimeout(camIdleTimerRef.current); if (autoTimer) clearTimeout(autoTimer); stopSim(); };
+      }
+    ];
+    void runStartupSequence(startupSteps, {
+      signal: abortScope.signal,
+      defaultTimeoutMs: 15000,
+      onProgress: (progress) => {
+        startupProgressRef.current = progress;
+        if (!abortScope.signal.aborted) setStartupPhase(progress.phase + ':' + progress.percent);
+        if (progress.phase === 'step-failed' || progress.phase === 'step-timeout') {
+          logEvent('WARN', 'startup', (progress.label || progress.stepId || 'step') + ': ' + (progress.message || progress.status || 'failed'));
+        }
+      }
+    }).then((report) => {
+      if (abortScope.signal.aborted) return;
+      if (!report.ok) { // timeout recovery: never leave an empty shell
+        if (!restored) { try { loadPreset(D.PRESETS[0]); } catch (e) { reportCaughtError('Studio', e); } }
+        try { tick(false); applyCam(); } catch (e) { reportCaughtError('Studio', e); }
+      }
+      if (report.recovery.length) onToast('Startup: ' + report.recovery[0]);
+      logEvent(report.ok ? 'INFO' : 'WARN', 'startup', summarizeStartupSequence(report));
+    }).catch((e) => reportCaughtError('Studio', e));
+    return () => {
+      mountedRef.current = false;
+      abortScope.dispose();
+      if (abortScopeRef.current === abortScope) abortScopeRef.current = null;
+      document.removeEventListener('visibilitychange', onLifecycleVisibility);
+      void lifecycle.disposeAll();
+      if (lifecycleRef.current === lifecycle) lifecycleRef.current = null;
+      cancelCamAnim(); if (camIdleTimerRef.current) clearTimeout(camIdleTimerRef.current); if (autoTimer) clearTimeout(autoTimer);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -3128,12 +3290,19 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   /* keyboard shortcuts */
   useEffect(() => {
     const onKey = (e) => {
+      const ae0 = document.activeElement; const tag0 = (ae0 && ae0.tagName) || '';
+      const typing0 = tag0 === 'INPUT' || tag0 === 'SELECT' || tag0 === 'TEXTAREA' || (ae0 && ae0.isContentEditable);
+      // 0008: one shared undo history across linked views - Ctrl/Cmd+Z works from Breadboard, Schematic and PCB alike.
+      if (!typing0 && (e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
+      if (!typing0 && (e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
       if (viewModeRef.current !== 'breadboard') return;
       const ae = document.activeElement; const tag = (ae && ae.tagName) || '';
       const typing = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || (ae && ae.isContentEditable);
       if (e.key === 'Escape') {
         if (zenStateRef.current.active) { toggleZen(); return; }
         setFileMenuOpen(false); setZoomMenuOpen(false); setCtxMenu(null); setShortcutsOpen(false); setDocsDrawerOpen(false);
+        if (dragRef.current || cpDragRef.current || freeDragRef.current) { cancelActiveDrags(); return; } // 0006: abort the drag, restore geometry, record nothing
+        if (paramSnapRef.current) { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); else { commitUndoGesture(); paramSnapRef.current = null; } return; } // in-flight slider edit: settle as one entry
         if (selRectRef.current) { selRectRef.current = null; hideSelRect(); return; } // cancel drag-select (selection untouched)
         if (S.current.pendingPin || S.current.pendingFree) { cancelWiring(); return; }
       }
@@ -3145,8 +3314,6 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'p') { e.preventDefault(); setQpMode('actions'); setQpQ(''); setQpIdx(0); setQpOpen(true); return; } // Ctrl+Shift+P: action palette
       if (typing) return;
       if (e.key === '?') { e.preventDefault(); setShortcutsOpen((o) => !o); return; } // ? toggles the shortcut cheat-sheet
-      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
-      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'a') { e.preventDefault(); setSelection(S.current.instances.map((i) => i.id)); return; } // select all parts (typing guard above keeps editor Ctrl+A native)
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'c') { e.preventDefault(); copySelection(); return; }
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'x') { e.preventDefault(); cutSelection(); return; }
@@ -3155,7 +3322,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key === 'Enter') { e.preventDefault(); setRightOpen(true); setRightTab('code'); openLibraryBrowser(); return; } // Ctrl+Enter = browse ALL library sources
       if (e.key === '[') { scaleSelection(0.9); return; }
       if (e.key === ']') { scaleSelection(1 / 0.9); return; }
-      if (e.key === 'Escape' && scaleSnapRef.current) { scaleSnapRef.current = null; }
+      if (e.key === 'Escape' && scaleSnapRef.current) { commitScaleGesture(); } // settle the resize as one entry instead of dropping it
       if (e.key === 'v' || e.key === 'V') { switchTool('select'); return; }
       if (e.key === 'h' || e.key === 'H') { switchTool('pan'); return; }
       if (e.key === 'b' || e.key === 'B') { switchTool(S.current.toolMode === 'hole' ? 'select' : 'hole'); return; }
@@ -3187,7 +3354,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       }
     };
     const onKeyUp = (e) => { if (e.code === 'Space') { spaceRef.current = false; if (svgRef.current) svgRef.current.classList.remove('space-pan'); } if (e.key === '[' || e.key === ']') commitScaleGesture(); };
-    const onBlur = () => { spaceRef.current = false; if (svgRef.current) { svgRef.current.classList.remove('space-pan'); delete svgRef.current.dataset.drag; } if (longPressRef.current) { clearTimeout(longPressRef.current.timer); longPressRef.current = null; } pointersRef.current.clear(); pinchRef.current = null; panRef.current = null; dragRef.current = null; cpDragRef.current = null; freeDragRef.current = null; selRectRef.current = null; hideSelRect(); setCtxMenu(null); };
+    const onBlur = () => { spaceRef.current = false; if (svgRef.current) { svgRef.current.classList.remove('space-pan'); delete svgRef.current.dataset.drag; } if (longPressRef.current) { clearTimeout(longPressRef.current.timer); longPressRef.current = null; } pointersRef.current.clear(); pinchRef.current = null; panRef.current = null; cancelActiveDrags(); selRectRef.current = null; hideSelRect(); setCtxMenu(null); };
     const onWinPointerEnd = (e) => { pointersRef.current.delete(e.pointerId); if (mmDragRef.current === e.pointerId) mmDragRef.current = null; };
     document.addEventListener('keydown', onKey);
     document.addEventListener('keyup', onKeyUp);
@@ -3707,9 +3874,10 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const pts = [...pointersRef.current.values()];
     if (pts.length === 2) {
       if (longPressRef.current) { clearTimeout(longPressRef.current.timer); longPressRef.current = null; }
-      if (dragRef.current && dragRef.current.moved && dragRef.current.snapshot) pushUndo(dragRef.current.snapshot);
-      if (cpDragRef.current && cpDragRef.current.moved && cpDragRef.current.snapshot) pushUndo(cpDragRef.current.snapshot); /* checkpoint drag cut short by pinch stays undoable */
-      if (freeDragRef.current && freeDragRef.current.moved && freeDragRef.current.snapshot) pushUndo(freeDragRef.current.snapshot); /* loose-end drag cut short by pinch stays undoable (end stays where dropped) */
+      if (dragRef.current || cpDragRef.current || freeDragRef.current) { // pinch starts: close the drag as ONE entry (or cancel it) before handing over to the pinch
+        const anyMoved = [dragRef.current, cpDragRef.current, freeDragRef.current].some((d) => d && d.moved);
+        if (anyMoved) commitUndoGesture(); else cancelUndoGesture();
+      }
       dragRef.current = null; cpDragRef.current = null; freeDragRef.current = null; panRef.current = null; selRectRef.current = null; hideSelRect();
       pinchRef.current = { prevD: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1, prevMidX: (pts[0].x + pts[1].x) / 2, prevMidY: (pts[0].y + pts[1].y) / 2 };
       return;
@@ -3749,6 +3917,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       const ci = +cpEl.getAttribute('data-cp-idx');
       if (st.wires[wi] && st.wires[wi].waypoints && st.wires[wi].waypoints[ci]) {
         cpDragRef.current = { wi, ci, pointerId: e.pointerId, moved: false, snapshot: snapshotCircuit(), orig: [...st.wires[wi].waypoints[ci]] };
+        beginUndoGesture(cpDragRef.current.snapshot);
         return;
       }
     }
@@ -3765,6 +3934,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         st.pendingFree = null; // drag (or click re-arm/disarm on release) supersedes any armed reconnect
         st.selWire = wi; st.selected = null; st.selIds = new Set(); setSelectedId(null); setSelectedIds([]);
         freeDragRef.current = { wi, end, pointerId: e.pointerId, moved: false, sx: e.clientX, sy: e.clientY, snapshot: snapshotCircuit(), orig: { x: w[end].x || 0, y: w[end].y || 0 }, wasPending, prevPending };
+        beginUndoGesture(freeDragRef.current.snapshot);
         paintDynamic(); setBump((b) => b + 1);
         return;
       }
@@ -3818,6 +3988,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       selectInstance(id);
       const pt = svgPoint(e);
       dragRef.current = { id, dx: pt[0] - inst.x, dy: pt[1] - inst.y, pointerId: e.pointerId, moved: false, startX: pt[0], startY: pt[1], ix: inst.x, iy: inst.y, snapshot: snapshotCircuit(), el: compEl, bbHole: isBreadboardSlug(inst.slug) && !inst.rot ? L.bbNearestHole(pt[0] - inst.x, pt[1] - inst.y, Math.max(12, 16 / worldPerPx()), L.bbSizeFor(inst.slug)) : null }; // cache node: was querySelector per move; ix/iy = pointercancel rollback point; bbHole arms tap-to-wire on breadboards
+      beginUndoGesture(dragRef.current.snapshot); // 0005: the whole drag commits as one undo entry
       return;
     }
     if (st.toolMode === 'select') { // empty-canvas drag in Select mode: pans by default (touch + mouse + Alt); Shift+drag = rubber-band multi-select
@@ -4001,9 +4172,10 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (fd2 && (!e || e.pointerId == null || e.pointerId === fd2.pointerId)) {
       const w = st.wires[fd2.wi];
       freeDragRef.current = null;
-      if (!w || !w[fd2.end] || w[fd2.end].inst) return;
-      if (cancelled) { w[fd2.end].x = fd2.orig.x; w[fd2.end].y = fd2.orig.y; paintWires(); return; } /* abort: restore loose end, no undo entry */
+      if (!w || !w[fd2.end] || w[fd2.end].inst) { cancelUndoGesture(); return; }
+      if (cancelled) { w[fd2.end].x = fd2.orig.x; w[fd2.end].y = fd2.orig.y; cancelUndoGesture(); paintWires(); return; } /* abort: restore loose end, no undo entry */
       if (!fd2.moved) { // plain click: arm click-click reconnect — clicking ANOTHER loose end joins the two
+        cancelUndoGesture(); // nothing moved: any merge below records its own single entry
         if (fd2.prevPending) {
           const reason = mergeLooseEnds(fd2.prevPending.wi, fd2.prevPending.end, fd2.wi, fd2.end);
           if (!reason) { st.selWire = null; tick(false); onToast('Loose wire ends joined into one wire.'); }
@@ -4023,7 +4195,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       if (snap && snap.type === 'pin') {
         const reason = attachFreeEnd(fd2.wi, fd2.end, snap.inst, snap.pin, { undo: false });
         if (!reason) {
-          if (fd2.snapshot) pushUndo(fd2.snapshot);
+          commitUndoGesture();
           const ib2 = instById(snap.inst);
           tick(false);
           onToast('Reconnected loose wire end → ' + (ib2 ? ib2.k : snap.inst) + ':' + snap.pin);
@@ -4033,7 +4205,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       } else if (snap && snap.type === 'free' && snap.wi !== fd2.wi) {
         const reason = mergeLooseEnds(fd2.wi, fd2.end, snap.wi, snap.end, { undo: false });
         if (!reason) {
-          if (fd2.snapshot) pushUndo(fd2.snapshot);
+          commitUndoGesture();
           st.selWire = null;
           tick(false);
           onToast('Loose wire ends joined into one wire.');
@@ -4043,22 +4215,23 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       } else if (snap && snap.type === 'wire') {
         const reason = junctionTap(fd2.wi, fd2.end, snap.wi, snap.pt, snap.segIdx, { undo: false });
         if (!reason) {
-          if (fd2.snapshot) pushUndo(fd2.snapshot);
+          commitUndoGesture();
           tick(false);
           onToast('Tapped loose end into wire — ends joined.');
           return;
         }
         onToast(reason);
       }
-      if (fd2.snapshot) pushUndo(fd2.snapshot);
+      commitUndoGesture();
       paintMinimap(); markDirty(); paintWires();
       onToast('Loose wire end moved — drag it onto a pin to reconnect.');
       return;
     }
     const cpd = cpDragRef.current;
     if (cpd && (!e || e.pointerId == null || e.pointerId === cpd.pointerId)) {
-      if (cancelled) { const w0 = st.wires[cpd.wi]; if (w0 && w0.waypoints && cpd.orig) { w0.waypoints[cpd.ci] = cpd.orig; paintWires(); } } /* abort: restore checkpoint, no undo entry */
-      else if (cpd.moved && cpd.snapshot) { pushUndo(cpd.snapshot); paintMinimap(); markDirty(); }
+      if (cancelled) { const w0 = st.wires[cpd.wi]; if (w0 && w0.waypoints && cpd.orig) { w0.waypoints[cpd.ci] = cpd.orig; paintWires(); } cancelUndoGesture(); } /* abort: restore checkpoint, no undo entry */
+      else if (cpd.moved && cpd.snapshot) { commitUndoGesture(); paintMinimap(); markDirty(); }
+      else cancelUndoGesture();
       cpDragRef.current = null; freeDragRef.current = null; return;
     }
     const sr2 = selRectRef.current;
@@ -4090,11 +4263,43 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     }
     if (dragRef.current && (!e || e.pointerId == null || e.pointerId === dragRef.current.pointerId)) {
       const drag = dragRef.current;
-      if (cancelled) { const inst0 = instById(drag.id); if (inst0 && drag.ix != null) { inst0.x = drag.ix; inst0.y = drag.iy; let g0 = drag.el; if (!g0 || !g0.isConnected) g0 = svgRef.current.querySelector(`[data-inst="${drag.id}"]`); if (g0) g0.setAttribute('transform', compTransform(inst0)); paintWires(); } } /* abort: restore part position, no undo entry */
-      else if (drag.moved && drag.snapshot) { const na = autoConnectToBreadboard(drag.id); pushUndo(drag.snapshot); if (na) onToast('Connected ' + na + ' leg' + (na === 1 ? '' : 's') + ' to breadboard.'); }
-      else if (!drag.moved && drag.bbHole) { const hid = drag.id, hole = drag.bbHole; dragRef.current = null; togglePin(hid, hole); return; } /* tap a breadboard hole = start/complete a wire from it (no Alt/tool needed, touch-friendly) */
+      if (cancelled) { const inst0 = instById(drag.id); if (inst0 && drag.ix != null) { inst0.x = drag.ix; inst0.y = drag.iy; let g0 = drag.el; if (!g0 || !g0.isConnected) g0 = svgRef.current.querySelector(`[data-inst="${drag.id}"]`); if (g0) g0.setAttribute('transform', compTransform(inst0)); paintWires(); } cancelUndoGesture(); } /* abort: restore part position, no undo entry */
+      else if (drag.moved && drag.snapshot) { const na = autoConnectToBreadboard(drag.id); commitUndoGesture(); if (na) onToast('Connected ' + na + ' leg' + (na === 1 ? '' : 's') + ' to breadboard.'); }
+      else if (!drag.moved && drag.bbHole) { const hid = drag.id, hole = drag.bbHole; dragRef.current = null; cancelUndoGesture(); togglePin(hid, hole); return; } /* tap a breadboard hole = start/complete a wire from it (no Alt/tool needed, touch-friendly) */
+      else cancelUndoGesture();
       dragRef.current = null; tick(false);
     }
+  }
+  /* 0012: one-click pane recovery. Resets transient interaction state and repaints from the
+     live project document (which is never touched), so an open project survives a pane crash. */
+  function recoverPanes() {
+    try {
+      cancelActiveDrags();
+      cancelUndoGesture();
+      if (moveRafRef.current) { cancelAnimationFrame(moveRafRef.current); moveRafRef.current = null; moveEvRef.current = null; }
+      paintDynamic(); paintWires();
+    } catch (e) { reportCaughtError('Studio', e); }
+  }
+  /* 0006: Escape / window blur / pointercancel abort an in-flight drag without corrupting state:
+     geometry is restored to its pre-drag value and the open undo gesture records nothing. */
+  function cancelActiveDrags() {
+    const st = S.current;
+    const d = dragRef.current;
+    if (d) {
+      const inst = instById(d.id);
+      if (inst && d.ix != null) {
+        inst.x = d.ix; inst.y = d.iy;
+        let g = d.el; if (!g || !g.isConnected) g = svgRef.current && svgRef.current.querySelector(`[data-inst="${d.id}"]`);
+        if (g) g.setAttribute('transform', compTransform(inst));
+      }
+    }
+    const c = cpDragRef.current;
+    if (c) { const w = st.wires[c.wi]; if (w && w.waypoints && c.orig) w.waypoints[c.ci] = c.orig; }
+    const f = freeDragRef.current;
+    if (f) { const w = st.wires[f.wi]; if (w && w[f.end] && !w[f.end].inst) { w[f.end].x = f.orig.x; w[f.end].y = f.orig.y; } }
+    const hadDrag = !!(d || c || f);
+    dragRef.current = null; cpDragRef.current = null; freeDragRef.current = null;
+    if (hadDrag) { cancelUndoGesture(); paintWires(); setBump((b) => b + 1); }
   }
   function onSvgDoubleClick(e) {
     const cpEl = e.target.closest('.wire-cp-handle');
@@ -4122,6 +4327,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const partId = pinEl ? pinEl.getAttribute('data-pin-inst') : compEl ? compEl.getAttribute('data-inst') : null;
     if (partId && e.key.indexOf('Arrow') === 0) {
       const inst = instById(S.current.selected || partId); if (!inst) return;
+      pushUndo(); // keyboard nudge is a document mutation too: one entry per keypress
       const stepN = e.shiftKey ? 1 : (S.current.snap ? 5 : 1);
       if (e.key === 'ArrowLeft') inst.x -= stepN;
       else if (e.key === 'ArrowRight') inst.x += stepN;
@@ -4421,9 +4627,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 tick(false); // live sim/tutor feedback during drag; React commit deferred for sliders
               };
               const onParam = (e) => { if (ctl.kind === 'toggle') pushUndo(); applyParam(e); markDirty(); setBump((b) => b + 1); };
-              const onSlider = (e) => { if (!sliderDirtyRef.current) paramSnapRef.current = snapshotCircuit(); applyParam(e); sliderDirtyRef.current = true; const t = e.currentTarget; t.style.setProperty('--fill', ((t.value - t.min) / (t.max - t.min) * 100) + '%'); const row = t.closest('.ctl-row'); if (row) { const fv = fmtCtlValue(ctl, selInst.params[ctl.id]); const o = row.querySelector('output'); if (o) o.textContent = fv; const num = row.querySelector('.ctl-num'); if (num) num.value = fv; } }; /* live readout+fill during drag: React commit stays deferred to release; inputs are UNCONTROLLED (defaultValue+key) so no re-render can snap the thumb back mid-hold */
-              const commitSlider = () => { if (!sliderDirtyRef.current) return; sliderDirtyRef.current = false; if (paramSnapRef.current) { pushUndo(paramSnapRef.current); paramSnapRef.current = null; } markDirty(); setBump((b) => b + 1); };
-              const commitNum = (raw) => { const n = parseEngValue(raw, ctl); if (n == null || !isFinite(n)) { setBump((b) => b + 1); return; } if (paramSnapRef.current) { pushUndo(paramSnapRef.current); paramSnapRef.current = null; } else pushUndo(); selInst.params[ctl.id] = Math.max(ctl.min, Math.min(ctl.max, n)); markDirty(); tick(false); setBump((b) => b + 1); };
+              const onSlider = (e) => { if (!sliderDirtyRef.current) { paramSnapRef.current = snapshotCircuit(); beginUndoGesture(paramSnapRef.current); } applyParam(e); sliderDirtyRef.current = true; const t = e.currentTarget; t.style.setProperty('--fill', ((t.value - t.min) / (t.max - t.min) * 100) + '%'); const row = t.closest('.ctl-row'); if (row) { const fv = fmtCtlValue(ctl, selInst.params[ctl.id]); const o = row.querySelector('output'); if (o) o.textContent = fv; const num = row.querySelector('.ctl-num'); if (num) num.value = fv; } }; /* live readout+fill during drag: React commit stays deferred to release; inputs are UNCONTROLLED (defaultValue+key) so no re-render can snap the thumb back mid-hold */
+              const commitSlider = () => { if (!sliderDirtyRef.current) return; sliderDirtyRef.current = false; if (paramSnapRef.current) { if (historyRef.current.gestureActive) commitUndoGesture(); else pushUndo(paramSnapRef.current); paramSnapRef.current = null; } markDirty(); setBump((b) => b + 1); };
+              const commitNum = (raw) => { const n = parseEngValue(raw, ctl); if (n == null || !isFinite(n)) { setBump((b) => b + 1); return; } if (paramSnapRef.current) { if (historyRef.current.gestureActive) commitUndoGesture(); else pushUndo(paramSnapRef.current); paramSnapRef.current = null; } else pushUndo(); selInst.params[ctl.id] = Math.max(ctl.min, Math.min(ctl.max, n)); markDirty(); tick(false); setBump((b) => b + 1); };
               const liveNum = (e) => { const n = parseEngValue(e.currentTarget.value, ctl); if (n == null || !isFinite(n)) return; selInst.params[ctl.id] = Math.max(ctl.min, Math.min(ctl.max, n)); tick(false); const row = e.currentTarget.closest('.ctl-row'); const o = row && row.querySelector('output'); if (o) o.textContent = fmtCtlValue(ctl, selInst.params[ctl.id]); }; // live re-solve while typing: pin/wire voltages track every keystroke
               const numInput = (<input className="txt-in ctl-num" aria-label={ctl.label + ' value'} title="Type a value (e.g. 4k7, 10k, 1M, 100u) — applies live as you type, Enter/blur commits one undo step" key={String(val)} defaultValue={fmtCtlValue(ctl, val)} onFocus={() => { if (!paramSnapRef.current) paramSnapRef.current = snapshotCircuit(); }} onChange={liveNum} onBlur={(e) => commitNum(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { commitNum(e.target.value); e.currentTarget.blur(); } }} />);
               if (ctl.kind === 'toggle') return <div className="ctl-row" key={ctl.id}><label><input type="checkbox" checked={(val || 0) > 0.5} onChange={onParam} /> {ctl.label}</label></div>;
@@ -4457,7 +4663,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               { id: 'r0', label: 'R₀ @25°C', fmt: (v) => L.fmtOhms(Math.round(v)), min: 1, max: 1e6 },
               { id: 'beta', label: 'Beta (K)', fmt: (v) => String(Math.round(v)), min: 0, max: 10000 }]
               .filter((f) => selInst.params[f.id] != null && !(selDef.c.sim.controls || []).some((c) => c.id === f.id))
-              .map((f) => { const v = selInst.params[f.id]; const commitExtra = (raw) => { const n = parseEngValue(raw, f); if (n == null || !isFinite(n)) { setBump((b) => b + 1); return; } if (paramSnapRef.current) { pushUndo(paramSnapRef.current); paramSnapRef.current = null; } else pushUndo(); selInst.params[f.id] = Math.max(f.min, Math.min(f.max, n)); markDirty(); tick(false); setBump((b) => b + 1); };
+              .map((f) => { const v = selInst.params[f.id]; const commitExtra = (raw) => { const n = parseEngValue(raw, f); if (n == null || !isFinite(n)) { setBump((b) => b + 1); return; } if (paramSnapRef.current) { if (historyRef.current.gestureActive) commitUndoGesture(); else pushUndo(paramSnapRef.current); paramSnapRef.current = null; } else pushUndo(); selInst.params[f.id] = Math.max(f.min, Math.min(f.max, n)); markDirty(); tick(false); setBump((b) => b + 1); };
                 const liveExtra = (e) => { const n = parseEngValue(e.currentTarget.value, f); if (n == null || !isFinite(n)) return; selInst.params[f.id] = Math.max(f.min, Math.min(f.max, n)); tick(false); const o = e.currentTarget.closest('.ctl-row') && e.currentTarget.closest('.ctl-row').querySelector('output'); if (o) o.textContent = f.fmt(selInst.params[f.id]); };
                 return (<div className="ctl-row" key={f.id}><div className="ctl-head"><label>{f.label}</label><output aria-live="polite">{f.fmt(v)}</output><input className="txt-in ctl-num" aria-label={f.label + ' value'} title="Type a value (e.g. 100u, 4k7) — applies live as you type" key={String(v)} defaultValue={f.fmt(v)} onFocus={() => { if (!paramSnapRef.current) paramSnapRef.current = snapshotCircuit(); }} onChange={liveExtra} onBlur={(e) => commitExtra(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { commitExtra(e.target.value); e.currentTarget.blur(); } }} /></div></div>); })}
             {(selDef.c.sim.behavior === 'button' || selDef.c.sim.behavior === 'switch') && (
@@ -4854,6 +5060,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       }}
       onImportZipFile={(file) => {
         file.arrayBuffer().then((buf) => {
+          if (!isStudioLive()) return; // 0036: Studio unmounted while the file was being read
           const entries = parseZipStoredEntries(new Uint8Array(buf));
           const jsonEntries = entries.filter((en) => /\.json$/i.test(en.name));
           if (!jsonEntries.length) { onToast('No .json project files found in ZIP.'); return; }
@@ -5039,6 +5246,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               <label className="code-more-item" role="menuitem" style={{ cursor: 'pointer' }} title="Open sketch/header files into the project">Open file…<input type="file" accept=".ino,.cpp,.h,.hpp,.txt" multiple hidden onChange={(e) => {
                 const fl = Array.from(e.target.files || []); if (!fl.length) return;
                 Promise.all(fl.map((f) => f.text().then((txt) => [f.name, txt], () => null))).then((pairs) => {
+                  if (!isStudioLive()) return; // 0036: files finished reading after the Studio unmounted
                   const ok = pairs.filter(Boolean);
                   if (!ok.length) { onToast('Could not read file.'); return; }
                   const files = projectFiles();
@@ -5690,13 +5898,16 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         )}
       </div>
       {newFileOpen && (
+        <ErrorBoundary label="New File Dialog" onReset={recoverPanes}>
         <NewFileModal
           newFileName={newFileName} setNewFileName={setNewFileName}
           newFileErr={newFileErr} setNewFileErr={setNewFileErr}
           onCreate={createProjectFile} onClose={() => setNewFileOpen(false)}
         />
+        </ErrorBoundary>
       )}
       {examplesOpen && (
+        <ErrorBoundary label="Examples Dialog" onReset={recoverPanes}>
         <ExamplesModal
           onClose={() => setExamplesOpen(false)}
           onLoad={(ex) => {
@@ -5720,10 +5931,12 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           }}
           onToast={onToast}
         />
+        </ErrorBoundary>
       )}
-      {diffOpen && <DiffModal left={S.current._runnerSrc || ''} right={code} leftLabel="Last run" rightLabel="Editor" onClose={() => setDiffOpen(false)} />}
+      {diffOpen && <ErrorBoundary label="Diff Dialog" onReset={recoverPanes}><DiffModal left={S.current._runnerSrc || ''} right={code} leftLabel="Last run" rightLabel="Editor" onClose={() => setDiffOpen(false)} /></ErrorBoundary>}
       {hwOpen && <HardwareBridgePanel onClose={() => setHwOpen(false)} onSerialLine={(line) => logSerial('[HW] ' + line)} />}
       {libView && (
+        <ErrorBoundary label="Library Browser Dialog" onReset={recoverPanes}>
         <LibraryViewModal
           libView={libView} setLibView={setLibView}
           libQuery={libQuery} setLibQuery={setLibQuery}
@@ -5739,6 +5952,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             onToast('Inserted #include <' + header + '> into ' + act + '.');
           }}
         />
+        </ErrorBoundary>
       )}
     </div>
   );
@@ -5937,7 +6151,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   };
 
   return (
-    <div className="studio-shell" data-projector={projectorMode ? 'on' : 'off'}>
+    <div className="studio-shell" data-projector={projectorMode ? 'on' : 'off'} data-startup={startupPhase || undefined}>
       <GitVcsModal
         open={gitOpen}
         repo={gitRepo}
@@ -6060,11 +6274,12 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           </div>
         </aside>
       )}
-      {projectsModal}
+      <ErrorBoundary label="Project Dialogs" onReset={recoverPanes}>{projectsModal}</ErrorBoundary>
       <datalist id="bb-hole-list">{L.bbAllHoles().map((h) => <option key={h} value={h} />)}</datalist>
       <input ref={fileInputRef} type="file" accept=".json" hidden onChange={(e) => {
         const f = e.target.files[0]; if (!f) return;
         f.text().then((txt) => {
+          if (!isStudioLive()) return; // 0036: import finished after the Studio unmounted
           try {
             const data = JSON.parse(txt);
             pushUndo();
@@ -6091,7 +6306,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           stopSim(); loadPreset(p); tick(false); onToast('Reset to starter circuit (⌘Z undoes)');
         }}
         viewMode={viewMode}
-        setViewMode={setViewMode}
+        setViewMode={switchViewMode}
         onExportSpice={() => {
           setFileMenuOpen(false);
           const cir = exportSpiceNetlist(S.current.instances, S.current.nets, bySlug);
@@ -6229,6 +6444,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       <div className="studio-workbench">
         {partsOpen && viewMode === 'breadboard' && (
           <>
+            <ErrorBoundary label="Component Library" onReset={recoverPanes}>
             <aside ref={partsSheetRef} className="studio-parts" style={{ width: partsWidth, flexBasis: partsWidth }} aria-label="Component Library"
               onKeyDown={(e) => { if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '')) { e.preventDefault(); if (partsSearchRef.current) partsSearchRef.current.focus(); } }}>
             <div className="parts-top-tabs" onPointerDown={startPartsDrag}>
@@ -6253,8 +6469,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 saveStatus={saveStatus}
                 testId="board-project-sidebar"
                 onOpenBoard={() => setBoardDocTab('board')}
-                onOpenSchematic={() => setViewMode('schematic')}
-                onOpenPcb={() => setViewMode('pcb')}
+                onOpenSchematic={() => switchViewMode('schematic')}
+                onOpenPcb={() => switchViewMode('pcb')}
                 onOpenCode={() => { setRightOpen(true); setRightTab('code'); }}
                 onOpenSavedProject={(pr) => { openProject(pr); setBoardDocTab('board'); }}
                 onNewBlank={() => { clearBlankCanvas(); setBoardDocTab('board'); }}
@@ -6333,6 +6549,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               </div>
             )}
             </aside>
+            </ErrorBoundary>
             <div className="studio-resizer studio-resizer-left" role="separator" aria-orientation="vertical" aria-label="Resize parts sidebar" onPointerDown={startPartsResize} />
           </>
         )}
@@ -6423,8 +6640,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               recentCommits={gitRecentCommits}
               onResumeActive={() => setBoardDocTab('board')}
               onOpenBoard={() => setBoardDocTab('board')}
-              onOpenSchematic={() => setViewMode('schematic')}
-              onOpenPcb={() => setViewMode('pcb')}
+              onOpenSchematic={() => switchViewMode('schematic')}
+              onOpenPcb={() => switchViewMode('pcb')}
               onOpenCode={() => { setBoardDocTab('board'); setRightOpen(true); setRightTab('code'); }}
               onNewBlank={() => { clearBlankCanvas(); setBoardDocTab('board'); }}
               onImportJson={() => { if (fileInputRef.current) fileInputRef.current.click(); }}
@@ -6435,6 +6652,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             />
           )}
 
+          <ErrorBoundary label="Circuit Canvas" onReset={recoverPanes}>
           <div className="canvas-wrap" ref={canvasWrapRef} style={viewMode === 'breadboard' && boardDocTab === 'start' ? { display: 'none' } : undefined}
             onPointerMove={(e) => {
               if (!projectorMode) return;
@@ -6856,9 +7074,10 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             />
 
             {viewMode !== 'breadboard' && (
+              <ErrorBoundary label="Schematic / PCB / 3D View" onReset={recoverPanes}>
               <SchemPcbView
                 viewMode={viewMode}
-                setViewMode={setViewMode}
+                setViewMode={switchViewMode}
                 instances={S.current.instances}
                 wires={S.current.wires}
                 nets={S.current.nets}
@@ -6881,12 +7100,13 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 onImportJson={() => { if (fileInputRef.current) fileInputRef.current.click(); }}
                 onLoadPreset={loadPresetById}
                 onManageProjects={() => { setProjects(loadProjectsIndex()); setProjectsOpen(true); }}
-                onOpenCode={() => { setViewMode('breadboard'); setRightOpen(true); setRightTab('code'); }}
+                onOpenCode={() => { switchViewMode('breadboard'); setRightOpen(true); setRightTab('code'); }}
                 gitBranch={gitRepo.detachedHeadId ? `detached@${gitRepo.detachedHeadId}` : gitRepo.currentBranch}
                 gitDirtyCount={gitDirtyCount}
                 recentCommits={gitRecentCommits}
                 onOpenGit={() => setGitOpen(true)}
               />
+              </ErrorBoundary>
             )}
 
             {st.instances.length === 0 && viewMode === 'breadboard' && (
@@ -6895,6 +7115,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               </div>
             )}
           </div>
+          </ErrorBoundary>
         </section>
 
         {/* ---------- Resizable Right Tabbed Workbench (Inspect | Code | Serial | Plot) ---------- */}
@@ -6913,10 +7134,10 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 </div>
               </div>
               <div className="right-body">
-                {rightTab === 'inspect' && inspectorBody}
-                {rightTab === 'code' && codeBody}
-                {rightTab === 'serial' && serialBody}
-                {rightTab === 'plot' && plotBody}
+                {rightTab === 'inspect' && <ErrorBoundary label="Inspector Pane" onReset={recoverPanes}>{inspectorBody}</ErrorBoundary>}
+                {rightTab === 'code' && <ErrorBoundary label="Code Editor Pane" onReset={recoverPanes}>{codeBody}</ErrorBoundary>}
+                {rightTab === 'serial' && <ErrorBoundary label="Serial Monitor Pane" onReset={recoverPanes}>{serialBody}</ErrorBoundary>}
+                {rightTab === 'plot' && <ErrorBoundary label="Plot Pane" onReset={recoverPanes}>{plotBody}</ErrorBoundary>}
               </div>
             </aside>
           </>

@@ -27,10 +27,13 @@ import {
   formatFabRules,
   exportWireCutListCsv,
   exportGerber,
+  dpiRasterScale,
   estimatePowerMa,
   runErc
 } from './schematic.ts';
 import type { FabPresetId, LogicFmtLike, PcbMaskColor, PcbSurfaceFinish, PosEntry, RectBox, SchematicTheme } from './schematic.ts';
+import { compareNetlistChecksums, computeErcFocus, diffAnnotationSets, evaluateErcReleaseGate, summarizeErcSeverities } from './schematic-tools.ts';
+import type { ErcIssue } from './schematic-tools.ts';
 import { getSimCoreWasm } from '../wasm/sim-core-loader.ts';
 import { buildZip, downloadBytes } from './zip.ts';
 import {
@@ -173,6 +176,7 @@ export default function SchemPcbView({
   gitBranch = 'main', gitDirtyCount = 0, recentCommits = [], onOpenGit
 }: SchemPcbViewProps) {
   const [viewZoom, setViewZoom] = useState(1);
+  const [exportDpi, setExportDpi] = useState<300 | 600>(300);
   const [pcb3d, setPcb3d] = useState(false);
   const [pcbFlip, setPcbFlip] = useState(false);
   const [snapGrid, setSnapGrid] = useState(4);
@@ -590,9 +594,74 @@ export default function SchemPcbView({
     return base.replace(/<\/svg>\s*$/, extras.join('') + '</svg>');
   }, [svgMarkup, viewMode, schemTheme, manualTraces, showTop, showBottom, silkLogo, showSilk, showThermal, electronFlow, rects, instances, findings, showMarkers, schAllSelected, schSelectedIds]);
 
-  const ercErrs = findings.filter((f) => f.kind === 'error').length;
-  const ercWarns = findings.filter((f) => f.kind === 'warn').length;
-  const ercInfos = findings.filter((f) => f.kind === 'info').length;
+  const ercFindingsForSummary = findings.filter((f) => f.source === 'erc');
+  const ercSeverity = summarizeErcSeverities(ercFindingsForSummary);
+  const ercIssues: ErcIssue[] = ercFindingsForSummary.map((f) => ({
+    rule: f.rule ?? 'ERC',
+    severity: f.kind === 'error' ? 'error' : f.kind === 'warn' ? 'warning' : 'info',
+    message: f.message,
+    ...(f.net != null ? { location: { net: `N${f.net}` } } : f.ref ? { location: { instanceId: f.ref } } : {})
+  }));
+  const ercErrs = ercSeverity.error;
+  const ercWarns = ercSeverity.warning;
+  const ercInfos = ercSeverity.info;
+  const ercGate = evaluateErcReleaseGate(ercIssues);
+  const pcbNetGroups = (() => {
+    const map = new Map<string, string[]>();
+    for (const comp of gpComponents) {
+      for (const pin of comp.pins) {
+        if (!pin.net || pin.net === 'NC') continue;
+        map.set(pin.net, [...(map.get(pin.net) ?? []), `${comp.id}.${pin.pin}`]);
+      }
+    }
+    return [...map.entries()].map(([id, pins]) => ({ id, pins }));
+  })();
+  const netlistParity = compareNetlistChecksums(
+    { groups: (nets?.list ?? []).map((n, i) => ({ id: i, pins: n.pins.map((p) => `${p.inst}.${p.pin}`) })) },
+    { groups: pcbNetGroups }
+  );
+  const confirmErcRelease = (): boolean => {
+    const reasons: string[] = [];
+    if (!ercGate.pass) reasons.push(`ERC: ${ercGate.summary}`);
+    if (!netlistParity.equal) {
+      reasons.push(`Netlist checksum mismatch (Schematic ${netlistParity.checksumA} vs PCB ${netlistParity.checksumB})`);
+    }
+    if (!reasons.length) return true;
+    const proceed =
+      typeof window !== 'undefined' && typeof window.confirm === 'function'
+        ? window.confirm(`${reasons.join('\n')}\n\nExport manufacturing files anyway?`)
+        : false;
+    if (!proceed) onToast(`Export blocked by release gate (${reasons.join('; ')}).`);
+    return proceed;
+  };
+
+  const focusErcFinding = (finding: AnnotatedFinding) => {
+    const rect = svgWrapRef.current?.getBoundingClientRect();
+    const target = computeErcFocus(finding, { width: rect?.width ?? 0, height: rect?.height ?? 0 }, viewZoom);
+    if (target.net != null && setActiveNet) setActiveNet(target.net);
+    setViewZoom(target.zoom);
+    if (target.panX != null && target.panY != null) setSchPan({ x: target.panX, y: target.panY });
+    setSchemRightOpen(true);
+  };
+
+  const annotationDiff = {
+    forward: diffAnnotationSets(
+      instances.map((inst) => ({
+        ref: inst.k,
+        slug: inst.slug,
+        ...(typeof inst.params?.footprint === 'string' ? { footprint: inst.params.footprint } : {})
+      })),
+      gpComponents.map((comp) => ({ ref: comp.id, slug: comp.kind, footprint: comp.footprint, value: comp.value }))
+    ),
+    backward: diffAnnotationSets(
+      gpComponents.map((comp) => ({ ref: comp.id, slug: comp.kind, footprint: comp.footprint, value: comp.value })),
+      instances.map((inst) => ({
+        ref: inst.k,
+        slug: inst.slug,
+        ...(typeof inst.params?.footprint === 'string' ? { footprint: inst.params.footprint } : {})
+      }))
+    )
+  };
 
   const clientToSvg = (clientX: number, clientY: number): [number, number] => {
     const svg = svgWrapRef.current ? svgWrapRef.current.querySelector('svg') : null;
@@ -1004,7 +1073,7 @@ export default function SchemPcbView({
       const vbMatch = svgMarkup.match(/viewBox="0 0 (\d+(?:\.\d+)?) (\d+(?:\.\d+)?)"/);
       const w = vbMatch ? parseFloat(vbMatch[1] ?? '') : 800;
       const h = vbMatch ? parseFloat(vbMatch[2] ?? '') : 500;
-      const scale = 3;
+      const scale = dpiRasterScale(exportDpi);
       const canvas = document.createElement('canvas');
       canvas.width = Math.round(w * scale);
       canvas.height = Math.round(h * scale);
@@ -1030,6 +1099,7 @@ export default function SchemPcbView({
   };
 
   const exportGerberZip = () => {
+    if (!confirmErcRelease()) return;
     const g = exportGerber(instances, wires, bySlug, pcbPos);
     const zipBytes = buildZip([
       { name: 'schemarick-top.gtl', content: g.gerber },
@@ -1053,6 +1123,7 @@ export default function SchemPcbView({
   };
 
   const exportFabZip = () => {
+    if (!confirmErcRelease()) return;
     const g = exportGerber(instances, wires, bySlug, pcbPos);
     const bom = exportJlcpcbBomCsv(instances, bySlug, L);
     const cpl = exportCplCsv(instances, bySlug, L, pcbPos);
@@ -1186,7 +1257,7 @@ export default function SchemPcbView({
         schemTheme={schemTheme}
         schemFrame={schemFrame}
         electronFlow={electronFlow}
-        ercLabel={`ERC: ${findings.length ? findings.length : 'OK'}`}
+        ercLabel={`ERC: ${ercSeverity.label}`}
         ercHasErrors={ercErrs > 0}
         leftSidebarOpen={viewMode === 'pcb' ? pcbLeftOpen : schemProjectOpen}
         onToggleLeftSidebar={() => {
@@ -1767,6 +1838,11 @@ export default function SchemPcbView({
                 const idx = Number.parseInt(name.replace(/^N/i, ''), 10);
                 setActiveNet(Number.isFinite(idx) && idx >= 0 && idx < (nets?.list?.length ?? 0) ? idx : null);
               }}
+              onFocusFinding={focusErcFinding}
+              annotationDiff={annotationDiff}
+              netlistParity={netlistParity}
+              exportDpi={exportDpi}
+              onChangeExportDpi={setExportDpi}
               schemTheme={schemTheme}
               onChangeTheme={setSchemTheme}
               schemFrame={schemFrame}

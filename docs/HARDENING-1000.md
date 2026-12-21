@@ -10,14 +10,14 @@ A concrete, numbered engineering checklist of **1,000 hardening items** across *
 - [ ] **0002.** Enforce strict unidirectional data flow from project store to Breadboard, Schematic, PCB, and 3D views.
 - [x] **0003.** Replace ad-hoc mutable object edits in `history.ts` with immutable structural snapshots or command patches.
 - [ ] **0004.** Guarantee every mutating user action pushes exactly one atomic undo/redo transaction.
-- [ ] **0005.** Coalesce high-frequency drag/slider events into a single undo entry using gesture begin/commit boundaries.
-- [ ] **0006.** Cancel in-flight drag transactions cleanly on `Escape`, `blur`, or `pointercancel` without corrupting state.
+- [x] **0005.** Coalesce high-frequency drag/slider events into a single undo entry using gesture begin/commit boundaries.
+- [x] **0006.** Cancel in-flight drag transactions cleanly on `Escape`, `blur`, or `pointercancel` without corrupting state.
 - [x] **0007.** Enforce a configurable memory cap on the undo/redo stack (bytes + entry count) with LRU eviction.
 - [ ] **0008.** Keep undo history synchronized across linked Breadboard, Schematic, and PCB cross-view mutations.
 - [x] **0009.** Validate undo/redo state invariants in dev/test builds after every pop/push operation.
 - [x] **0010.** Prevent stale React closure reads inside `requestAnimationFrame` loops by reading latest refs or store selectors.
-- [ ] **0011.** Isolate React ErrorBoundaries around each major pane (`StudioPanes.tsx`, `PcbStudioDock.tsx`, `PcbPhotoAnd3DView.tsx`, `IndustrialConsole.tsx`).
-- [ ] **0012.** Provide one-click "Recover / Reset Pane" fallback inside each ErrorBoundary without losing the open project.
+- [x] **0011.** Isolate React ErrorBoundaries around each major pane (`StudioPanes.tsx`, `PcbStudioDock.tsx`, `PcbPhotoAnd3DView.tsx`, `IndustrialConsole.tsx`).
+- [x] **0012.** Provide one-click "Recover / Reset Pane" fallback inside each ErrorBoundary without losing the open project.
 - [x] **0013.** Ensure switching projects cancels all pending timers, workers, WebSerial streams, and RAF callbacks from the previous project.
 - [x] **0014.** Centralize all feature flags and experimental toggles in a single typed config registry.
 - [x] **0015.** Remove direct `window.*` global state mutations in favor of typed module stores or context providers.
@@ -36,18 +36,18 @@ A concrete, numbered engineering checklist of **1,000 hardening items** across *
 - [x] **0028.** Separate transient UI viewport state (pan, zoom, active tool, hover) from persisted document state.
 - [x] **0029.** Prevent background simulation ticks from triggering full React tree re-renders.
 - [ ] **0030.** Memoize expensive derived selectors (netlist, BOM, ratsnest, DRC summary) with structural cache keys.
-- [ ] **0031.** Handle rapid tab/mode switching (`Breadboard` ↔ `Schematic` ↔ `PCB` ↔ `3D`) without losing focus or dirty flags.
+- [x] **0031.** Handle rapid tab/mode switching (`Breadboard` ↔ `Schematic` ↔ `PCB` ↔ `3D`) without losing focus or dirty flags.
 - [x] **0032.** Maintain an explicit dirty-state tracker that distinguishes unsaved edits from camera/UI toggles.
 - [x] **0033.** Warn on `beforeunload` when dirty state exists and autosave has not flushed.
 - [ ] **0034.** Ensure modal dialogs (`StudioModals.tsx`, `PcbDialogs.tsx`, `LibraryBrowserModal.tsx`) isolate state until explicit commit.
 - [x] **0035.** Prevent nested modal focus/state collisions with a centralized dialog stack manager.
-- [ ] **0036.** Guard all async operations with `AbortController` so unmounted views never call `setState` on stale work.
+- [x] **0036.** Guard all async operations with `AbortController` so unmounted views never call `setState` on stale work.
 - [ ] **0037.** Define explicit state machines for multi-step interactive tools (route, polygon draw, measure, mirror, align).
 - [x] **0038.** Ensure every interactive tool supports clean reset on tool change or project reload.
 - [x] **0039.** Ban silent `catch {}` blocks; require typed error categorization and structured reporting.- [ ] **0040.** Standardize Result/Option return shapes across pure engineering helpers in `src/studio/*`.
 - [x] **0041.** Freeze shared default constants (`DEFAULT_NET_CLASSES`, presets, catalogs) with deep immutability in dev mode.
 - [x] **0042.** Decouple pure geometry/EDA logic from DOM/Canvas/React imports so 100% of core logic runs in Node tests.
-- [ ] **0043.** Add explicit lifecycle hooks (`mount`, `dispose`, `suspend`, `resume`) for every background engine/worker.
+- [x] **0043.** Add explicit lifecycle hooks (`mount`, `dispose`, `suspend`, `resume`) for every background engine/worker.
 - [x] **0044.** Guarantee idempotent initialization of Studio singletons (`audio-synth.ts`, `sim-core-loader.ts`, `idb-store.ts`).
 - [x] **0045.** Ensure graceful degradation when optional browser APIs (WebGL2, WebGPU, WebSerial, SharedArrayBuffer, OffscreenCanvas) are missing.
 - [x] **0046.** Prevent cross-project state leakage in shared module-level caches (`pcb-ui-state.ts`, `studio-wiring.ts`).
@@ -245,34 +245,34 @@ A concrete, numbered engineering checklist of **1,000 hardening items** across *
 - [x] **0218.** Verify hierarchical sheet pins match child sheet port names, directions, and counts 1:1.
 - [x] **0219.** Detect cyclic hierarchical sheet instantiations and reject them cleanly with full cycle path.
 - [x] **0220.** Validate off-page connectors link to existing matching connectors and auto-update page numbers.
-- [ ] **0221.** Preserve full forward-annotation (Schematic → PCB) and back-annotation (PCB → Schematic) diff preview.
+- [x] **0221.** Preserve full forward-annotation (Schematic → PCB) and back-annotation (PCB → Schematic) diff preview.
 - [ ] **0222.** Never delete PCB routing silently during schematic sync without explicit user confirmation and diff summary.
 - [x] **0223.** Verify net name normalization is case-insensitive or explicitly configurable without silent merges.
 - [x] **0224.** Warn on dangling single-pin nets, single-node wires, and unconnected labels.
 - [ ] **0225.** Validate every schematic symbol has a valid, non-empty footprint mapping before PCB transfer.
 - [ ] **0226.** Verify symbol pin numbers match assigned footprint pad numbers 100% (flag unmapped/extra pins).
-- [ ] **0227.** Ensure rotating/mirroring symbols updates label readability (never upside-down or unreadable text).
+- [x] **0227.** Ensure rotating/mirroring symbols updates label readability (never upside-down or unreadable text).
 - [ ] **0228.** Support net-class directives attached directly to schematic nets and carry them through to PCB.
 - [x] **0229.** Preserve differential pair naming conventions (`_P`/`_N`, `+`/`-`) reliably across netlist export.
 - [x] **0230.** Support DNP (Do Not Populate) and variant-specific attributes carried faithfully into netlist, BOM, and assembly drawings.
 - [x] **0231.** Validate component value strings (`4k7`, `10uF`, `100n`, `2M2`) with strict SI-unit parsing.
 - [x] **0232.** Flag ambiguous value notations (`10M` resistor vs `10m` ohm, `F` vs `uF`) in ERC lint.
 - [x] **0233.** Support ERC exclusion markers tied to specific rule IDs and locations (never blank global disables) with audit reason.
-- [ ] **0234.** Display ERC issue count and severity breakdown persistently in status bar and release gate.
-- [ ] **0235.** Clicking any ERC issue zooms, pans, highlights the exact pin/net/sheet, and focuses the property inspector.
+- [x] **0234.** Display ERC issue count and severity breakdown persistently in status bar and release gate.
+- [x] **0235.** Clicking any ERC issue zooms, pans, highlights the exact pin/net/sheet, and focuses the property inspector.
 - [x] **0236.** Verify schematic title block fields (Revision, Author, Date, Company, Sheet X of Y, Approval) auto-populate and escape properly.
-- [ ] **0237.** Validate schematic-level pin swap and gate swap preserve electrical equivalence and back-annotate cleanly.
+- [x] **0237.** Validate schematic-level pin swap and gate swap preserve electrical equivalence and back-annotate cleanly.
 - [ ] **0238.** Ensure schematic undo/redo preserves hidden power pins and invisible metadata accurately.
-- [ ] **0239.** Support large multi-sheet schematics (50+ sheets, 5,000+ components) without UI jank or stack overflow.
+- [x] **0239.** Support large multi-sheet schematics (50+ sheets, 5,000+ components) without UI jank or stack overflow.
 - [x] **0240.** Deduplicate duplicate net aliases inside exported SPICE, KiCad, and IPC-D-356 netlists.
-- [ ] **0241.** Validate netlist checksums match between Schematic view and PCB view before manufacturing export.
+- [x] **0241.** Validate netlist checksums match between Schematic view and PCB view before manufacturing export.
 - [x] **0242.** Enforce ERC rule profile persistence per project (strict industrial vs relaxed prototyping preset).
-- [ ] **0243.** Add CLI/headless ERC runner for CI pipelines checking schematic commits automatically.
+- [x] **0243.** Add CLI/headless ERC runner for CI pipelines checking schematic commits automatically.
 - [x] **0244.** Export ERC reports in JSON, SARIF, and human-readable PDF/CSV formats.
 - [x] **0245.** Handle Unicode/international characters in comments and title blocks while keeping net/ref names ASCII-safe for EDA export.
 - [x] **0246.** Ensure copy/pasting hierarchical sheet blocks handles duplicate child sheet references safely.
 - [x] **0247.** Warn when a component has missing MPN, voltage rating, or power rating for industrial ERC profiles.
-- [ ] **0248.** Validate schematic symbol graphics remain crisp at arbitrary zoom and 300/600 DPI print export.
+- [x] **0248.** Validate schematic symbol graphics remain crisp at arbitrary zoom and 300/600 DPI print export.
 - [x] **0249.** Verify hidden pins on multi-gate logic ICs (`VCC`/`GND`) map explicitly to the active rail net or warn.
 - [x] **0250.** Test netlist round-trip equivalence (Schematic → Export → Re-import → Netlist diff === empty).
 

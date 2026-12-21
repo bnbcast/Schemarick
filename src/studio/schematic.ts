@@ -191,6 +191,47 @@ const SCHEM_THEMES: Record<SchematicTheme, { bg: string; gridMin: string; gridMa
   blueprint: { bg: '#0b3d6e', gridMin: 'rgba(255,255,255,.10)', gridMaj: 'rgba(255,255,255,.22)', border: 'rgba(255,255,255,.68)', titleBg: 'rgba(8,42,78,.92)',   titleInk: '#f0f9ff',               ink: '#f0f9ff', inkSoft: 'rgba(224,242,254,.82)', boxBg: '#0e4880', wire: '#e0f2fe', junc: '#ffffff' }
 };
 
+/** Rotate/mirror a symbol-local point into sheet coordinates (SVG order: scale, rotate, translate). */
+export function transformSchematicPoint(
+  point: { x: number; y: number },
+  origin: { x: number; y: number },
+  rot = 0,
+  flip = false
+): { x: number; y: number } {
+  const px = flip ? -point.x : point.x;
+  const py = point.y;
+  const rad = (rot * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  const round = (v: number) => (Math.abs(v) < 1e-9 ? 0 : Math.round(v * 1e6) / 1e6);
+  return { x: round(origin.x + px * cos - py * sin), y: round(origin.y + px * sin + py * cos) };
+}
+
+/**
+ * Counter-transform SVG text inside a rotated/mirrored symbol so labels stay
+ * upright and readable (the anchor point itself never moves).
+ */
+export function keepSvgTextReadable(svg: string, rot = 0, flip = false): string {
+  const normalized = ((Math.round(rot) % 360) + 360) % 360;
+  if (!normalized && !flip) return svg;
+  return svg.replace(/<text\b([^>]*)>([\s\S]*?)<\/text>/g, (full, attrs: string) => {
+    const x = Number(/x="([-\d.]+)"/.exec(attrs)?.[1] ?? 0);
+    const y = Number(/y="([-\d.]+)"/.exec(attrs)?.[1] ?? 0);
+    const parts = [`translate(${x} ${y})`];
+    if (normalized) parts.push(`rotate(${-normalized})`);
+    if (flip) parts.push('scale(-1 1)');
+    parts.push(`translate(${-x} ${-y})`);
+    return `<g transform="${parts.join(' ')}">${full}</g>`;
+  });
+}
+
+/** Raster scale factor for exporting at a target print DPI (CSS reference is 96 DPI). */
+export function dpiRasterScale(dpi: number, cssDpi = 96): number {
+  if (!Number.isFinite(dpi) || dpi <= 0) return 1;
+  const base = Number.isFinite(cssDpi) && cssDpi > 0 ? cssDpi : 96;
+  return Math.round((dpi / base) * 1000) / 1000;
+}
+
 /** Build an IEEE/IEC-style schematic SVG from the current Studio circuit. */
 export function renderSchematicSvg(
   instances: CircuitInstance[],
@@ -240,6 +281,8 @@ export function renderSchematicSvg(
     const targetRowH = rowHeights[rIdx] || h;
     const x = ov ? ov.x : curX;
     const y = ov ? ov.y : Math.round(curY + (targetRowH - h) / 2);
+    const rot = ov && typeof ov.rot === 'number' && Number.isFinite(ov.rot) ? Math.round(ov.rot) : 0;
+    const flip = !!ov?.flip;
     const pins = (c && c.pins) || [];
     const local = pinSideXY(pins, w, h);
     const isBox = !(beh === 'resistor' || beh === 'capacitor' || beh === 'inductor' || beh === 'led' || beh === 'diode' || beh === 'button' || beh === 'switch' || beh === 'battery');
@@ -247,7 +290,8 @@ export function renderSchematicSvg(
     const pSvg = pins.map((p: { id: string }) => {
       const lp = local[p.id];
       if (!lp) return '';
-      pinAbs.set(`${inst.id}:${p.id}`, { x: x + lp.x, y: y + lp.y, side: lp.side });
+      const abs = transformSchematicPoint(lp, { x, y }, rot, flip);
+      pinAbs.set(`${inst.id}:${p.id}`, { x: abs.x, y: abs.y, side: lp.side });
       if (!isBox) return '';
       const stubX = lp.side === 'L' ? 10 : w - 10;
       const lblX = lp.side === 'L' ? 15 : w - 15;
@@ -284,7 +328,9 @@ export function renderSchematicSvg(
       y,
       w,
       h,
-      svg: `<g transform="translate(${x} ${y})" data-inst="${esc(inst.id)}" style="cursor:move">${themedBody}${pSvg}</g>`
+      svg:
+        `<g transform="translate(${x} ${y})${rot ? ` rotate(${rot})` : ''}${flip ? ' scale(-1 1)' : ''}" data-inst="${esc(inst.id)}" style="cursor:move">` +
+        `${keepSvgTextReadable(themedBody + pSvg, rot, flip)}</g>`
     });
 
     rowH = Math.max(rowH, targetRowH);

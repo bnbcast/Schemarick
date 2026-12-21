@@ -1472,3 +1472,461 @@ export function checkIndustrialMetadata(
   }
   return issues;
 }
+
+/** Severity breakdown used by the ERC status bar, inspector, and release gate. */
+export function summarizeErcSeverities(
+  issues: ReadonlyArray<{ severity?: string; kind?: string }>
+): { error: number; warning: number; info: number; total: number; label: string } {
+  const counts = { error: 0, warning: 0, info: 0 };
+  for (const issue of issues) {
+    const severity =
+      issue.severity ??
+      (issue.kind === 'error' ? 'error' : issue.kind === 'warn' || issue.kind === 'warning' ? 'warning' : 'info');
+    if (severity === 'error') counts.error++;
+    else if (severity === 'warning') counts.warning++;
+    else counts.info++;
+  }
+  const total = counts.error + counts.warning + counts.info;
+  return {
+    ...counts,
+    total,
+    label: total ? `${total} (${counts.error}E/${counts.warning}W/${counts.info}I)` : 'OK'
+  };
+}
+
+export interface ErcReleaseGate {
+  pass: boolean;
+  blockers: ErcIssue[];
+  warnings: ErcIssue[];
+  summary: string;
+}
+
+/** Release gate: block manufacturing export while ERC errors remain (warnings optional). */
+export function evaluateErcReleaseGate(
+  issues: readonly ErcIssue[],
+  opts: { allowWarnings?: boolean; profile?: ErcProfileId } = {}
+): ErcReleaseGate {
+  const profile = opts.profile ? ERC_RULE_PROFILES[opts.profile] : undefined;
+  const normalized = profile
+    ? issues
+        .filter((issue) => !profile.disabledRules.includes(issue.rule))
+        .map((issue) => ({ ...issue, severity: profile.severityOverrides[issue.rule] ?? issue.severity }))
+    : issues.slice();
+  const blockers = normalized.filter((issue) => issue.severity === 'error');
+  const warnings = normalized.filter((issue) => issue.severity === 'warning');
+  const allowWarnings = opts.allowWarnings !== false;
+  const pass = blockers.length === 0 && (allowWarnings || warnings.length === 0);
+  return { pass, blockers, warnings, summary: `${blockers.length} blocker(s), ${warnings.length} warning(s)` };
+}
+
+export interface AnnotationEntry {
+  ref: string;
+  slug?: string;
+  footprint?: string;
+  value?: string;
+}
+
+export interface AnnotationDiff {
+  added: AnnotationEntry[];
+  removed: AnnotationEntry[];
+  changed: Array<{ ref: string; from: AnnotationEntry; to: AnnotationEntry; fields: string[] }>;
+  unchanged: number;
+  duplicateRefs: string[];
+  summary: string;
+}
+
+/** Diff two annotation sets (forward: Schematic → PCB; backward: PCB → Schematic). */
+export function diffAnnotationSets(
+  from: readonly AnnotationEntry[],
+  to: readonly AnnotationEntry[]
+): AnnotationDiff {
+  const group = (entries: readonly AnnotationEntry[]) => {
+    const map = new Map<string, AnnotationEntry[]>();
+    for (const entry of entries) {
+      const ref = String(entry.ref ?? '').trim().toUpperCase();
+      if (!ref) continue;
+      map.set(ref, [...(map.get(ref) ?? []), { ...entry, ref }]);
+    }
+    return map;
+  };
+  const fromMap = group(from);
+  const toMap = group(to);
+  const duplicateRefs = [...new Set([...fromMap.keys(), ...toMap.keys()])]
+    .filter((ref) => (fromMap.get(ref)?.length ?? 0) > 1 || (toMap.get(ref)?.length ?? 0) > 1)
+    .sort();
+  const added: AnnotationEntry[] = [];
+  const removed: AnnotationEntry[] = [];
+  const changed: AnnotationDiff['changed'] = [];
+  let unchanged = 0;
+  for (const ref of [...new Set([...fromMap.keys(), ...toMap.keys()])].sort()) {
+    const a = fromMap.get(ref)?.[0];
+    const b = toMap.get(ref)?.[0];
+    if (!a && b) { added.push(b); continue; }
+    if (a && !b) { removed.push(a); continue; }
+    if (!a || !b) continue;
+    const fields: string[] = [];
+    for (const key of ['slug', 'footprint', 'value'] as const) {
+      if (String(a[key] ?? '') !== String(b[key] ?? '')) fields.push(key);
+    }
+    if (fields.length) changed.push({ ref, from: a, to: b, fields });
+    else unchanged++;
+  }
+  const summary =
+    `${added.length} added, ${removed.length} removed, ${changed.length} changed, ${unchanged} unchanged` +
+    (duplicateRefs.length ? `, ${duplicateRefs.length} duplicate ref(s)` : '');
+  return { added, removed, changed, unchanged, duplicateRefs, summary };
+}
+
+export interface FocusableFinding {
+  net?: number | null;
+  x?: number;
+  y?: number;
+  w?: number;
+  h?: number;
+  instId?: string;
+  ref?: string;
+}
+
+export interface ErcFocusTarget {
+  net: number | null;
+  centerX: number | null;
+  centerY: number | null;
+  zoom: number;
+  panX: number | null;
+  panY: number | null;
+}
+
+/**
+ * Compute the zoom/pan needed to centre an ERC finding. The canvas transform
+ * uses `transform-origin: center`, so pan = zoom * (viewportCenter - target).
+ */
+export function computeErcFocus(
+  finding: FocusableFinding,
+  viewport: { width: number; height: number },
+  currentZoom = 1,
+  targetZoom = 1.6
+): ErcFocusTarget {
+  const net = typeof finding.net === 'number' && finding.net >= 0 ? finding.net : null;
+  const hasBox = Number.isFinite(finding.x) && Number.isFinite(finding.y);
+  const centerX = hasBox
+    ? (finding.x as number) + (Number.isFinite(finding.w) ? (finding.w as number) / 2 : 0)
+    : null;
+  const centerY = hasBox
+    ? (finding.y as number) + (Number.isFinite(finding.h) ? (finding.h as number) / 2 : 0)
+    : null;
+  const zoom = hasBox
+    ? Math.max(0.25, Math.min(4, Math.max(Number.isFinite(currentZoom) ? currentZoom : 1, targetZoom)))
+    : Number.isFinite(currentZoom)
+      ? currentZoom
+      : 1;
+  const vw = Number.isFinite(viewport.width) && viewport.width > 0 ? viewport.width : 0;
+  const vh = Number.isFinite(viewport.height) && viewport.height > 0 ? viewport.height : 0;
+  return {
+    net,
+    centerX,
+    centerY,
+    zoom,
+    panX: centerX != null && vw ? zoom * (vw / 2 - centerX) : null,
+    panY: centerY != null && vh ? zoom * (vh / 2 - centerY) : null
+  };
+}
+
+export interface NetlistChecksumInput {
+  groups: ReadonlyArray<{ id?: string | number; pins: readonly string[] }>;
+}
+
+export interface NetlistParity {
+  equal: boolean;
+  checksumA: string;
+  checksumB: string;
+  onlyInA: string[];
+  onlyInB: string[];
+  moved: Array<{ pin: string; from: string; to: string }>;
+}
+
+/** Canonicalize a netlist into sorted, deduplicated pin groups (net ids/order do not matter). */
+export function canonicalNetlistGroups(input: NetlistChecksumInput): Array<{ pins: string[] }> {
+  const groups = (input.groups ?? [])
+    .map((group) => [...new Set((group.pins ?? []).map((pin) => String(pin ?? '').trim()).filter(Boolean))].sort())
+    .filter((pins) => pins.length > 0);
+  const seen = new Set<string>();
+  const unique: Array<{ pins: string[] }> = [];
+  for (const pins of groups) {
+    const key = pins.join('\u0000');
+    if (seen.has(key)) continue;
+    seen.add(key);
+    unique.push({ pins });
+  }
+  return unique.sort((a, b) => a.pins.join('\u0000').localeCompare(b.pins.join('\u0000')));
+}
+
+function fnv1aHex(text: string): string {
+  let hash = 2166136261 >>> 0;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 16777619) >>> 0;
+  }
+  return hash.toString(16).padStart(8, '0');
+}
+
+/** Stable FNV-1a checksum over a canonical netlist. */
+export function netlistChecksum(input: NetlistChecksumInput): string {
+  return fnv1aHex(canonicalNetlistGroups(input).map((group) => group.pins.join(',')).join('\n'));
+}
+
+/** Compare two netlists by checksum and report pin-level differences. */
+export function compareNetlistChecksums(a: NetlistChecksumInput, b: NetlistChecksumInput): NetlistParity {
+  const groupsA = canonicalNetlistGroups(a);
+  const groupsB = canonicalNetlistGroups(b);
+  const checksumA = fnv1aHex(groupsA.map((group) => group.pins.join(',')).join('\n'));
+  const checksumB = fnv1aHex(groupsB.map((group) => group.pins.join(',')).join('\n'));
+  const pinGroup = (groups: Array<{ pins: string[] }>) => {
+    const map = new Map<string, string>();
+    for (const group of groups) for (const pin of group.pins) map.set(pin, group.pins.join(','));
+    return map;
+  };
+  const mapA = pinGroup(groupsA);
+  const mapB = pinGroup(groupsB);
+  const onlyInA = [...mapA.keys()].filter((pin) => !mapB.has(pin)).sort();
+  const onlyInB = [...mapB.keys()].filter((pin) => !mapA.has(pin)).sort();
+  const moved: Array<{ pin: string; from: string; to: string }> = [];
+  for (const [pin, from] of mapA) {
+    const to = mapB.get(pin);
+    if (to !== undefined && to !== from) moved.push({ pin, from, to });
+  }
+  moved.sort((x, y) => x.pin.localeCompare(y.pin));
+  return { equal: checksumA === checksumB, checksumA, checksumB, onlyInA, onlyInB, moved };
+}
+
+export interface GateUnitRef {
+  instanceId: string;
+  k: string;
+  unit?: string;
+  partGroup?: string;
+  pinNets?: Record<string, string>;
+}
+
+export interface PinAssignment {
+  instanceId: string;
+  pin: string;
+  net: string;
+}
+
+export interface PinSwapResult {
+  assignments: PinAssignment[];
+  ok: boolean;
+  errors: string[];
+  backAnnotation: Array<{ instanceId: string; pin: string; from: string; to: string }>;
+}
+
+/** Swap the nets of two pins on one instance (pin swap) and emit the back-annotation delta. */
+export function swapPinAssignments(
+  assignments: readonly PinAssignment[],
+  instanceId: string,
+  pinA: string,
+  pinB: string
+): PinSwapResult {
+  const copy = assignments.map((assignment) => ({ ...assignment }));
+  const a = copy.find((assignment) => assignment.instanceId === instanceId && assignment.pin === pinA);
+  const b = copy.find((assignment) => assignment.instanceId === instanceId && assignment.pin === pinB);
+  const errors: string[] = [];
+  if (pinA === pinB) errors.push('Cannot swap a pin with itself.');
+  if (!a || !b) errors.push('Both pins must exist on the instance.');
+  if (a && b && a.net === b.net) errors.push('Both pins are already on the same net; nothing to swap.');
+  if (errors.length || !a || !b) return { assignments: copy, ok: false, errors, backAnnotation: [] };
+  const fromA = a.net;
+  const fromB = b.net;
+  a.net = fromB;
+  b.net = fromA;
+  return {
+    assignments: copy,
+    ok: true,
+    errors: [],
+    backAnnotation: [
+      { instanceId, pin: pinA, from: fromA, to: fromB },
+      { instanceId, pin: pinB, from: fromB, to: fromA }
+    ]
+  };
+}
+
+export interface GateSwapResult {
+  instances: GateUnitRef[];
+  ok: boolean;
+  errors: string[];
+  swapped: [string, string] | null;
+  backAnnotation: Array<{ instanceId: string; from: string; to: string }>;
+}
+
+/**
+ * Swap two units of a multi-unit part (gate swap), keeping the base designator
+ * and validating that both units expose the same pin set before back-annotating.
+ */
+export function swapGateUnits(
+  instances: readonly GateUnitRef[],
+  instanceA: string,
+  instanceB: string
+): GateSwapResult {
+  const copy = instances.map((inst) => ({
+    ...inst,
+    ...(inst.pinNets ? { pinNets: { ...inst.pinNets } } : {})
+  }));
+  const a = copy.find((inst) => inst.instanceId === instanceA);
+  const b = copy.find((inst) => inst.instanceId === instanceB);
+  const errors: string[] = [];
+  if (!a || !b) errors.push('Both gate instances must exist.');
+  if (a && b) {
+    if (a.instanceId === b.instanceId) errors.push('Cannot swap a gate with itself.');
+    if (a.partGroup && b.partGroup && a.partGroup !== b.partGroup) errors.push('Gates belong to different parts.');
+    const unitA = String(a.unit ?? '').toUpperCase();
+    const unitB = String(b.unit ?? '').toUpperCase();
+    if (!unitA || !unitB) errors.push('Both gates need a unit letter.');
+    else if (unitA === unitB) errors.push('Both gates have the same unit letter.');
+    const pinsA = Object.keys(a.pinNets ?? {}).sort();
+    const pinsB = Object.keys(b.pinNets ?? {}).sort();
+    if (pinsA.length !== pinsB.length || pinsA.some((pin, i) => pin !== pinsB[i])) {
+      errors.push('Gates expose different pin sets; swapping would not preserve electrical equivalence.');
+    }
+  }
+  if (errors.length || !a || !b) {
+    return { instances: copy, ok: false, errors, swapped: null, backAnnotation: [] };
+  }
+  const unitA = String(a.unit ?? '').toUpperCase();
+  const unitB = String(b.unit ?? '').toUpperCase();
+  const baseOf = (k: string) => String(k ?? '').replace(/[A-Z]$/i, '');
+  a.unit = unitB;
+  b.unit = unitA;
+  a.k = `${baseOf(a.k)}${unitB}`;
+  b.k = `${baseOf(b.k)}${unitA}`;
+  return {
+    instances: copy,
+    ok: true,
+    errors: [],
+    swapped: [a.instanceId, b.instanceId],
+    backAnnotation: [
+      { instanceId: a.instanceId, from: unitA, to: unitB },
+      { instanceId: b.instanceId, from: unitB, to: unitA }
+    ]
+  };
+}
+
+export type HeadlessPinDirection =
+  | 'in'
+  | 'out'
+  | 'bi'
+  | 'tri'
+  | 'pwr_in'
+  | 'pwr_out'
+  | 'passive'
+  | 'open_collector'
+  | 'nc';
+
+export interface HeadlessPin {
+  instanceId: string;
+  pin: string;
+  net?: string;
+  direction?: HeadlessPinDirection;
+  noConnect?: boolean;
+  voltageV?: number;
+  tolerant5V?: boolean;
+  attachedWires?: number;
+  attachedLabels?: number;
+}
+
+export interface HeadlessErcInput {
+  instances?: ReadonlyArray<{
+    id: string;
+    k: string;
+    slug?: string;
+    footprint?: string;
+    params?: Record<string, unknown>;
+  }>;
+  pins?: ReadonlyArray<HeadlessPin>;
+  nets?: ReadonlyArray<{ id: number | string; pins: readonly string[]; labels?: readonly string[] }>;
+  wires?: ReadonlyArray<{ a: string; b: string }>;
+  labels?: ReadonlyArray<{ name: string; attachedPins: number }>;
+  noConnectPins?: ReadonlyArray<NoConnectPinState>;
+  values?: ReadonlyArray<{ ref: string; value: string }>;
+  industrial?: ReadonlyArray<IndustrialInstanceMeta>;
+  pwrFlagNets?: readonly string[];
+  profile?: ErcProfileId;
+}
+
+/**
+ * Pure headless ERC entry point shared by the CLI runner and tests: runs
+ * reference, pin-direction, No-Connect, dangling-net, footprint, value, and
+ * industrial metadata checks with a rule profile.
+ */
+export function runHeadlessErc(input: HeadlessErcInput): {
+  issues: ErcIssue[];
+  summary: { error: number; warning: number; info: number; total: number; label: string };
+} {
+  const instances = input.instances ?? [];
+  const issues: ErcIssue[] = [];
+
+  issues.push(...checkDuplicateRefdes(instances.map((inst) => ({ id: inst.id, k: inst.k }))));
+  issues.push(
+    ...validateFootprintMappings(
+      instances.map((inst) => ({
+        id: inst.id,
+        k: inst.k,
+        slug: inst.slug ?? '',
+        ...(inst.footprint !== undefined ? { footprint: inst.footprint } : {}),
+        ...(inst.params !== undefined ? { params: inst.params } : {})
+      }))
+    )
+  );
+
+  const pinNodes = (input.pins ?? []).map((pin) => ({
+    instanceId: pin.instanceId,
+    pin: pin.pin,
+    net: pin.net ?? '',
+    direction: pin.direction ?? 'passive',
+    ...(pin.voltageV !== undefined ? { voltageV: pin.voltageV } : {}),
+    ...(pin.tolerant5V !== undefined ? { tolerant5V: pin.tolerant5V } : {}),
+    ...(pin.noConnect !== undefined ? { noConnect: pin.noConnect } : {})
+  }));
+  const findingToIssue = (finding: ErcFinding): ErcIssue => ({
+    rule: finding.code,
+    severity: finding.severity,
+    message: finding.message,
+    ...(finding.net != null ? { location: { net: finding.net } } : {})
+  });
+  issues.push(...checkOutputConflicts(pinNodes).map(findingToIssue));
+  issues.push(
+    ...checkUndrivenPowerInputs(pinNodes, input.pwrFlagNets ? { pwrFlagNets: input.pwrFlagNets } : {}).map(findingToIssue)
+  );
+  issues.push(
+    ...checkNoConnectPins(
+      input.noConnectPins ??
+        (input.pins ?? [])
+          .filter((pin) => pin.noConnect)
+          .map((pin) => ({
+            instanceId: pin.instanceId,
+            pin: pin.pin,
+            noConnect: true,
+            ...(pin.attachedWires !== undefined ? { attachedWires: pin.attachedWires } : {}),
+            ...(pin.attachedLabels !== undefined ? { attachedLabels: pin.attachedLabels } : {})
+          }))
+    )
+  );
+  issues.push(
+    ...checkDanglingNets({
+      ...(input.nets ? { nets: input.nets } : {}),
+      ...(input.wires ? { wires: input.wires } : {}),
+      ...(input.labels ? { labels: input.labels } : {})
+    })
+  );
+  if (input.values) issues.push(...lintComponentValues(input.values));
+  if (input.industrial) {
+    issues.push(...checkIndustrialMetadata(input.industrial, input.profile ?? 'strict-industrial'));
+  }
+
+  const profile = ERC_RULE_PROFILES[input.profile ?? 'strict-industrial'];
+  const disabled = new Set(profile.disabledRules);
+  const ranked = { error: 0, warning: 1, info: 2 };
+  const reported = issues
+    .filter((issue) => !disabled.has(issue.rule))
+    .map((issue) => ({ ...issue, severity: profile.severityOverrides[issue.rule] ?? issue.severity }))
+    .sort((a, b) => ranked[a.severity] - ranked[b.severity] || a.rule.localeCompare(b.rule) || a.message.localeCompare(b.message));
+  return { issues: reported, summary: summarizeErcSeverities(reported) };
+}
