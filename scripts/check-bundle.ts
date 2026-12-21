@@ -46,7 +46,7 @@ if (existsSync(STATS)) {
 
 function categoryOf(norm: string): string {
   if (/\.map$/.test(norm)) return 'sourcemap';
-  if (/\.wasm$/.test(norm)) return 'wasm';
+  if (/\.wasm$/.test(norm) || /\/wasm\/[^/]+\.m?js$/.test(norm)) return 'wasm';
   if (/\.html$/.test(norm)) return 'shell'; // index.html (route shells are excluded by the caller)
   const name = nameByFile.get(norm);
   if (name) {

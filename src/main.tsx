@@ -47,7 +47,7 @@ class ErrorBoundary extends React.Component<RootErrProps, RootErrState> {
             <p style={{ margin: '0 0 6px', color: '#A8B0BE', fontSize: 14, lineHeight: 1.5 }}>This page hit an unexpected error. Your saved circuits are stored in this browser and are safe.</p>
             <p style={{ margin: '0 0 16px', color: '#FF9F0A', fontSize: 12.5, wordBreak: 'break-word' }}>{String((this.state.err && this.state.err.message) || this.state.err)}</p>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <button type="button" onClick={() => location.reload()} style={{ background: '#0A84FF', color: '#fff', border: 0, borderRadius: 10, padding: '10px 16px', fontWeight: 650, cursor: 'pointer' }}>Reload page</button>
+              <button type="button" onClick={() => location.reload()} style={{ background: '#0066CC', color: '#fff', border: 0, borderRadius: 10, padding: '10px 16px', fontWeight: 650, cursor: 'pointer' }}>Reload page</button>
               <button type="button" onClick={() => this.setState({ err: null })} style={{ background: 'transparent', color: '#C8CFD9', border: '1px solid rgba(255,255,255,.25)', borderRadius: 10, padding: '10px 16px', cursor: 'pointer' }}>Try again</button>
             </div>
           </div>
@@ -71,7 +71,7 @@ function showErrBanner(): void {
     txt.textContent = 'Something went wrong while loading — your saved circuits are safe in this browser.';
     const b = document.createElement('button');
     b.textContent = 'Reload';
-    b.style.cssText = 'background:#0A84FF;color:#fff;border:0;border-radius:9px;padding:8px 12px;font-weight:650;cursor:pointer';
+    b.style.cssText = 'background:#0066CC;color:#fff;border:0;border-radius:9px;padding:8px 12px;font-weight:650;cursor:pointer';
     b.onclick = () => location.reload();
     const x = document.createElement('button');
     x.textContent = 'Dismiss';
@@ -150,7 +150,7 @@ function showUpdateBanner(onReload: () => void): void {
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = 'Reload to update';
-    b.style.cssText = 'background:#0A84FF;color:#fff;border:0;border-radius:9px;padding:8px 12px;font-weight:650;cursor:pointer';
+    b.style.cssText = 'background:#0066CC;color:#fff;border:0;border-radius:9px;padding:8px 12px;font-weight:650;cursor:pointer';
     b.onclick = () => { d.remove(); onReload(); };
     const x = document.createElement('button');
     x.type = 'button';
