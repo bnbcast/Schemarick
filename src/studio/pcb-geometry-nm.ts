@@ -9,31 +9,36 @@ export type Nm = number;
 export type NmPoint = { x: Nm; y: Nm };
 export type NmPolygon = NmPoint[];
 
-export const NM_PER_MM = 1_000_000;
-export const NM_PER_MIL = 25_400;
-export const NM_PER_INCH = 25_400_000;
+export { NM_PER_MM, NM_PER_MIL, NM_PER_INCH } from './engineering-constants.ts';
+import { NM_PER_MM, NM_PER_MIL, ANGLE_STEP_DEG, FULL_TURN_DEG } from './engineering-constants.ts';
 
 /** Largest magnitude in nm that still fits an IEEE-754 safe integer (~9.0e6 mm). */
 export const MAX_SAFE_NM = Number.MAX_SAFE_INTEGER;
 
-/** Convert millimeters to integer nanometers (round-half-away-from-zero via Math.round). */
+/** Round half away from zero (Math.round rounds -0.5 toward +Infinity, giving -0). */
+function roundHalfAway(value: number): number {
+  const rounded = Math.round(Math.abs(value));
+  return value < 0 ? -rounded : rounded;
+}
+
+/** Convert millimeters to integer nanometers (round-half-away-from-zero). */
 export function mmToNm(mm: number): Nm {
-  return Number.isFinite(mm) ? Math.round(mm * NM_PER_MM) : 0;
+  return Number.isFinite(mm) ? roundHalfAway(mm * NM_PER_MM) : 0;
 }
 
 /** Convert integer nanometers to millimeters. */
 export function nmToMm(nm: Nm): number {
-  return nm / NM_PER_MM;
+  return Number.isFinite(nm) ? nm / NM_PER_MM : 0;
 }
 
 /** Convert mils (thou) to integer nanometers. 1 mil = 0.0254 mm exactly. */
 export function milToNm(mil: number): Nm {
-  return Number.isFinite(mil) ? Math.round(mil * NM_PER_MIL) : 0;
+  return Number.isFinite(mil) ? roundHalfAway(mil * NM_PER_MIL) : 0;
 }
 
 /** Convert integer nanometers to mils. */
 export function nmToMil(nm: Nm): number {
-  return nm / NM_PER_MIL;
+  return Number.isFinite(nm) ? nm / NM_PER_MIL : 0;
 }
 
 /** True when a value is an exact integer nanometer coordinate. */
@@ -44,7 +49,7 @@ export function isIntegerNm(v: number): boolean {
 /** Coerce any numeric input to a finite integer nanometer value. */
 export function normalizeNm(v: number): Nm {
   if (!Number.isFinite(v)) return 0;
-  return Math.round(Math.max(-MAX_SAFE_NM, Math.min(MAX_SAFE_NM, v)));
+  return roundHalfAway(Math.max(-MAX_SAFE_NM, Math.min(MAX_SAFE_NM, v)));
 }
 
 export function pointMmToNm(p: { x: number; y: number }): NmPoint {
@@ -69,7 +74,7 @@ export function scaleNm(p: NmPoint, factor: number): NmPoint {
 
 /** Exact Euclidean distance rounded to the nearest nanometer. */
 export function distanceNm(a: NmPoint, b: NmPoint): Nm {
-  return Math.round(Math.hypot(a.x - b.x, a.y - b.y));
+  return normalizeNm(Math.round(Math.hypot(normalizeNm(a.x) - normalizeNm(b.x), normalizeNm(a.y) - normalizeNm(b.y))));
 }
 
 /** Snap an integer nanometer value to the nearest grid multiple. */
@@ -77,18 +82,18 @@ export function snapNm(value: Nm, gridNm: Nm): Nm {
   const g = Math.abs(normalizeNm(gridNm));
   const v = normalizeNm(value);
   if (g === 0) return v;
-  return normalizeNm(Math.round(v / g) * g);
+  return normalizeNm(roundHalfAway(v / g) * g);
 }
 
 /** Quantize an angle in degrees to a fixed step (default 0.1°), normalized to [0, 360). */
-export function quantizeAngleDeg(angleDeg: number, stepDeg = 0.1): number {
+export function quantizeAngleDeg(angleDeg: number, stepDeg = ANGLE_STEP_DEG): number {
   if (!Number.isFinite(angleDeg) || !Number.isFinite(stepDeg) || stepDeg <= 0) return 0;
   const steps = Math.round(angleDeg / stepDeg);
   const q = steps * stepDeg;
-  const norm = ((q % 360) + 360) % 360;
+  const norm = ((q % FULL_TURN_DEG) + FULL_TURN_DEG) % FULL_TURN_DEG;
   const rounded = Math.round(norm / stepDeg) * stepDeg;
   // Avoid -0 and floating dust such as 359.99999999999994 wrapping to 360.
-  return rounded >= 360 ? 0 : Number(rounded.toFixed(6));
+  return rounded >= FULL_TURN_DEG ? 0 : Number(rounded.toFixed(6));
 }
 
 /** Rotate a point by `angleDeg` around `origin`, rounding the result back to nm. */
@@ -140,15 +145,17 @@ export function bboxNm(points: NmPolygon): { minX: Nm; minY: Nm; maxX: Nm; maxY:
   if (points.length === 0) return null;
   const first = points[0];
   if (!first) return null;
-  let minX = first.x;
-  let minY = first.y;
-  let maxX = first.x;
-  let maxY = first.y;
+  let minX = normalizeNm(first.x);
+  let minY = normalizeNm(first.y);
+  let maxX = minX;
+  let maxY = minY;
   for (const p of points) {
-    if (p.x < minX) minX = p.x;
-    if (p.y < minY) minY = p.y;
-    if (p.x > maxX) maxX = p.x;
-    if (p.y > maxY) maxY = p.y;
+    const x = normalizeNm(p.x);
+    const y = normalizeNm(p.y);
+    if (x < minX) minX = x;
+    if (y < minY) minY = y;
+    if (x > maxX) maxX = x;
+    if (y > maxY) maxY = y;
   }
   return { minX, minY, maxX, maxY };
 }

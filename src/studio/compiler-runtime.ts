@@ -929,7 +929,7 @@ export function runWithTimeout<T>(
       finish(() => reject(error));
       return;
     }
-    result.then(
+    void result.then(
       (value) => finish(() => {
         const elapsed = Date.now() - startedAt;
         if (elapsed > limit) reject(new PhaseTimeoutError(phase, limit));

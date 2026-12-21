@@ -1,5 +1,7 @@
 /* Search indexing, spatial hit-testing, adaptive timing, autosave & SEO helpers (strict TS, zero deps). */
 
+import { assertNever } from './invariants.ts';
+
 /** Inverted trigram index for fast substring/fuzzy search across 13k+ component records. */
 export class TrigramSearchIndex {
   private map = new Map<string, Set<string>>();
@@ -395,6 +397,8 @@ export function shouldRenderDetail(
       return lod === 'full';
     case 'pad-label':
       return lod !== 'coarse';
+    default:
+      return assertNever(kind);
   }
 }
 
@@ -792,14 +796,17 @@ export class FrameScratch {
   }
 }
 
+/** 0749: documented target ceiling (512 MB) for heap + GPU caches on a 2,000-part board. */
+export const DEFAULT_MEMORY_CEILING_BYTES = 512 * 1024 * 1024;
+
 /** Track named allocations against a hard ceiling (GPU buffers, cached bitmaps, heap). */
 export class MemoryBudget {
   readonly ceilingBytes: number;
   private used = 0;
   private readonly tags = new Map<string, number>();
 
-  constructor(ceilingBytes = 512 * 1024 * 1024) {
-    this.ceilingBytes = Number.isFinite(ceilingBytes) && ceilingBytes > 0 ? Math.floor(ceilingBytes) : 512 * 1024 * 1024;
+  constructor(ceilingBytes = DEFAULT_MEMORY_CEILING_BYTES) {
+    this.ceilingBytes = Number.isFinite(ceilingBytes) && ceilingBytes > 0 ? Math.floor(ceilingBytes) : DEFAULT_MEMORY_CEILING_BYTES;
   }
 
   /** Reserve bytes; returns false (and reserves nothing) when the ceiling would be exceeded. */
@@ -901,5 +908,275 @@ export function prefersReducedMotion(matchMedia?: (query: string) => { matches: 
   } catch {
     return false;
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* 0714/0725: cooperative long-task scheduling & diagnostics           */
+/* ------------------------------------------------------------------ */
+
+/** A main-thread task longer than this blocks input and counts as a "long task" (ms). */
+export const LONG_TASK_MS = 50;
+
+/** 0701: one 60 FPS frame budget in milliseconds. */
+export const FRAME_BUDGET_MS = 1000 / 60;
+
+export interface CooperativeRunStats {
+  steps: number;
+  yields: number;
+  elapsedMs: number;
+  /** Longest uninterrupted stretch between two yields. */
+  maxSliceMs: number;
+}
+
+/**
+ * Run an ordered list of independent steps while yielding whenever the time
+ * budget is exhausted. Every slice is kept under `budgetMs` (except when one
+ * step alone overruns), so heavy layout/routing/DRC/export phases can be split
+ * into sub-50 ms tasks instead of blocking the main thread.
+ */
+export async function runCooperativeSteps(
+  steps: Iterable<() => void | Promise<void>>,
+  opts: {
+    budgetMs?: number;
+    now?: () => number;
+    yieldFn?: () => Promise<void>;
+    onSlice?: (info: { steps: number; sliceMs: number }) => void;
+  } = {}
+): Promise<CooperativeRunStats> {
+  const budget = Number.isFinite(opts.budgetMs) ? Math.max(1, opts.budgetMs as number) : 8;
+  const now = opts.now ?? (() => (typeof performance !== 'undefined' ? performance.now() : Date.now()));
+  const yieldFn = opts.yieldFn ?? yieldToMainThread;
+  const started = now();
+  let sliceStart = started;
+  let completed = 0;
+  let yields = 0;
+  let maxSliceMs = 0;
+  for (const step of steps) {
+    const stepStart = now();
+    await step();
+    completed++;
+    const stepMs = Math.max(0, now() - stepStart);
+    const sliceMs = Math.max(0, now() - sliceStart);
+    if (sliceMs >= budget) {
+      maxSliceMs = Math.max(maxSliceMs, sliceMs);
+      opts.onSlice?.({ steps: completed, sliceMs });
+      await yieldFn();
+      yields++;
+      sliceStart = now();
+    } else if (stepMs > maxSliceMs) {
+      maxSliceMs = stepMs;
+    }
+  }
+  const finalSlice = Math.max(0, now() - sliceStart);
+  maxSliceMs = Math.max(maxSliceMs, finalSlice);
+  if (completed > 0) opts.onSlice?.({ steps: completed, sliceMs: finalSlice });
+  return { steps: completed, yields, elapsedMs: Math.max(0, now() - started), maxSliceMs };
+}
+
+export interface LongTaskStats {
+  samples: number;
+  overBudget: number;
+  worstMs: number;
+  p95Ms: number;
+  /** Total Blocking Time: sum of the time past 50 ms for every long task. */
+  totalBlockingMs: number;
+}
+
+/** Rolling recorder of main-thread task durations for the diagnostics overlay. */
+export class LongTaskRecorder {
+  private readonly samples: number[] = [];
+  private readonly capacity: number;
+  private cursor = 0;
+
+  constructor(capacity = 120) {
+    this.capacity = Number.isFinite(capacity) ? Math.max(4, Math.floor(capacity)) : 120;
+  }
+
+  /** Record one task duration; returns true when it counts as a long task. */
+  record(durationMs: number): boolean {
+    if (!Number.isFinite(durationMs) || durationMs < 0) return false;
+    const value = Math.round(durationMs * 100) / 100;
+    if (this.samples.length < this.capacity) this.samples.push(value);
+    else {
+      this.samples[this.cursor] = value;
+      this.cursor = (this.cursor + 1) % this.capacity;
+    }
+    return value > LONG_TASK_MS;
+  }
+
+  get stats(): LongTaskStats {
+    const n = this.samples.length;
+    if (!n) return { samples: 0, overBudget: 0, worstMs: 0, p95Ms: 0, totalBlockingMs: 0 };
+    const sorted = [...this.samples].sort((a, b) => a - b);
+    const idx = Math.min(n - 1, Math.max(0, Math.ceil(0.95 * n) - 1));
+    let overBudget = 0;
+    let blocking = 0;
+    for (const value of sorted) {
+      if (value > LONG_TASK_MS) {
+        overBudget++;
+        blocking += value - LONG_TASK_MS;
+      }
+    }
+    return {
+      samples: n,
+      overBudget,
+      worstMs: sorted[n - 1] ?? 0,
+      p95Ms: sorted[idx] ?? 0,
+      totalBlockingMs: Math.round(blocking * 100) / 100
+    };
+  }
+
+  reset(): void {
+    this.samples.length = 0;
+    this.cursor = 0;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* 0736: crisp sub-pixel strokes at fractional device pixel ratios     */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Snap the centre of a stroke so its edges land on whole device pixels.
+ * At 125%/150% OS scaling one CSS pixel is 1.25/1.5 device pixels, so the
+ * stroke is rendered at the nearest whole device width (1 CSS px stays 1 or 2
+ * device px instead of a blurry 1.25) and centred on that grid.
+ */
+export function crispStrokeCenter(value: number, strokeWidthPx = 1, dpr = 1): number {
+  const ratio = clampDevicePixelRatio(dpr);
+  const base = Number.isFinite(value) ? value : 0;
+  const width = Number.isFinite(strokeWidthPx) && strokeWidthPx > 0 ? strokeWidthPx : 1;
+  const deviceWidth = Math.max(1, Math.round(width * ratio));
+  const deviceCenter = base * ratio;
+  const snapped = Math.round(deviceCenter - deviceWidth / 2) + deviceWidth / 2;
+  return snapped / ratio;
+}
+
+/** True when the effectively rendered stroke covers whole device pixels. */
+export function isCrispStrokeCenter(value: number, strokeWidthPx = 1, dpr = 1, epsilon = 1e-6): boolean {
+  const ratio = clampDevicePixelRatio(dpr);
+  const width = Number.isFinite(strokeWidthPx) && strokeWidthPx > 0 ? strokeWidthPx : 1;
+  const deviceWidth = Math.max(1, Math.round(width * ratio));
+  const center = Number.isFinite(value) ? value : 0;
+  const startDevice = center * ratio - deviceWidth / 2;
+  const endDevice = center * ratio + deviceWidth / 2;
+  const nearInt = (n: number): boolean => Math.abs(n - Math.round(n)) <= epsilon;
+  return nearInt(startDevice) && nearInt(endDevice);
+}
+
+/* ------------------------------------------------------------------ */
+/* 0726: long-session leak auditing                                    */
+/* ------------------------------------------------------------------ */
+
+export interface LeakSample {
+  label: string;
+  /** Per-kind growth versus the baseline (only non-zero kinds). */
+  growth: Record<string, number>;
+  leakedTotal: number;
+}
+
+/**
+ * Compares periodic resource snapshots (live listeners, observers, detached
+ * DOM nodes, GPU handles…) against a baseline so a multi-hour session can be
+ * proven flat instead of relying on a one-off heap snapshot.
+ */
+export class SessionLeakAudit {
+  private readonly baseline: Record<string, number>;
+  private readonly history: LeakSample[] = [];
+  private peak = 0;
+
+  constructor(baseline: Readonly<Record<string, number>>) {
+    this.baseline = { ...baseline };
+  }
+
+  sample(label: string, snapshot: Readonly<Record<string, number>>): LeakSample {
+    const growth: Record<string, number> = {};
+    let leakedTotal = 0;
+    for (const [kind, count] of Object.entries(snapshot)) {
+      const delta = (Number.isFinite(count) ? count : 0) - (this.baseline[kind] ?? 0);
+      if (delta !== 0) {
+        growth[kind] = delta;
+        leakedTotal += Math.max(0, delta);
+      }
+    }
+    // A kind that dropped to zero still counts as growth if the baseline had entries.
+    for (const [kind, base] of Object.entries(this.baseline)) {
+      if (!(kind in snapshot) && base !== 0) {
+        growth[kind] = -base;
+      }
+    }
+    this.peak = Math.max(this.peak, leakedTotal);
+    const entry: LeakSample = { label, growth, leakedTotal };
+    this.history.push(entry);
+    return entry;
+  }
+
+  get clean(): boolean {
+    return this.history.every((entry) => entry.leakedTotal === 0);
+  }
+
+  get peakGrowth(): number {
+    return this.peak;
+  }
+
+  get samples(): readonly LeakSample[] {
+    return this.history;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* 0740/0741: explicit performance budgets                            */
+/* ------------------------------------------------------------------ */
+
+export interface PerfBudgetDefinition {
+  id: string;
+  label: string;
+  budgetMs: number;
+  /** `node` budgets are measurable in the test suite; `browser` need a real browser. */
+  scope: 'node' | 'browser';
+}
+
+export const PERF_BUDGETS: Readonly<Record<string, PerfBudgetDefinition>> = Object.freeze({
+  'cold-load': Object.freeze({ id: 'cold-load', label: 'Cold load (bundle download + parse + first paint)', budgetMs: 2500, scope: 'browser' as const }),
+  tti: Object.freeze({ id: 'tti', label: 'Time to interactive', budgetMs: 3500, scope: 'browser' as const }),
+  'pan-frame': Object.freeze({ id: 'pan-frame', label: 'Pan/zoom render-prep frame (2,000 components)', budgetMs: 16.7, scope: 'node' as const }),
+  'drc-500': Object.freeze({ id: 'drc-500', label: 'DRC on a 500-part board', budgetMs: 500, scope: 'node' as const }),
+  'gerber-export': Object.freeze({ id: 'gerber-export', label: 'Gerber layer-set export for 500 parts', budgetMs: 1500, scope: 'node' as const })
+});
+
+export interface PerfBudgetResult {
+  id: string;
+  ok: boolean;
+  budgetMs: number;
+  actualMs: number;
+  utilization: number;
+  status: 'pass' | 'fail' | 'unknown';
+  message: string;
+}
+
+/** Compare one measurement against its declared hard budget. */
+export function evaluatePerfBudget(id: string, actualMs: number): PerfBudgetResult {
+  const definition = PERF_BUDGETS[id];
+  if (!definition) {
+    return { id, ok: false, budgetMs: 0, actualMs: 0, utilization: 0, status: 'unknown', message: `Unknown performance budget "${id}".` };
+  }
+  const actual = Number.isFinite(actualMs) && actualMs >= 0 ? actualMs : Number.POSITIVE_INFINITY;
+  const ok = actual <= definition.budgetMs;
+  const utilization = Number.isFinite(actual) && definition.budgetMs > 0 ? Math.round((actual / definition.budgetMs) * 1000) / 1000 : 1;
+  return {
+    id,
+    ok,
+    budgetMs: definition.budgetMs,
+    actualMs: Number.isFinite(actual) ? Math.round(actual * 100) / 100 : Number.POSITIVE_INFINITY,
+    utilization,
+    status: ok ? 'pass' : 'fail',
+    message: `${definition.label}: ${Number.isFinite(actual) ? actual.toFixed(1) : '∞'} ms / ${definition.budgetMs} ms budget`
+  };
+}
+
+/** Format a budget table row for the diagnostics overlay / CI log. */
+export function formatPerfBudgetLine(result: PerfBudgetResult): string {
+  const mark = result.status === 'pass' ? 'PASS' : result.status === 'fail' ? 'FAIL' : 'UNKNOWN';
+  return `[${mark}] ${result.message}`;
 }
 

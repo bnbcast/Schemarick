@@ -9,7 +9,13 @@
 extern "C" {
 #endif
 
-/** Solve a resistive nodal network (returns 0 on success). */
+/** Solve a resistive nodal network (returns 0 on success).
+ *
+ *  Return codes: 0 = success, -1 = null/misaligned pointer, -2 = count above
+ *  the implementation cap. On success `out_volts` receives one voltage per net
+ *  (NaN when the net floats) and `out_valid` receives 1 (solved) or 0 (floating)
+ *  per net. All pointers are caller-owned; nothing is retained or freed.
+ */
 int32_t sch_solve_nodal_f64(
     size_t net_count,
     const uint32_t *edge_a,

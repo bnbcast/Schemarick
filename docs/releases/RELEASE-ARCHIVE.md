@@ -22,6 +22,29 @@ outside the repo; this is the procedure and manifest spec).
 Use `docs/compliance/templates/release-manifest.schema.json`. Every artifact needs
 `name`, `sha256`, and `bytes`; the manifest records check results and sign-offs.
 
+`src/studio/release-archive.ts` implements that contract:
+
+```ts
+import { buildReleaseManifest, releaseManifestJson, parseReleaseManifest, verifyReleaseArchive } from './release-archive.ts';
+
+const manifest = buildReleaseManifest({
+  version: '3.5.2', gitTag: 'v3.5.2', gitCommit: 'abc1234',
+  builtAt: new Date().toISOString(), nodeVersion: process.version,
+  artifacts: [{ name: 'dist-3.5.2.zip', content: distZip }, { name: 'sim-core.wasm', content: wasm }],
+  checks: { typecheck: 'pass', unitTests: 'pass', smokeTests: 'pass', rustTests: 'pass', securityScan: 'pass' },
+  signOff: { engineering: { ... }, qa: { ... }, security: { ... }, fabrication: { ... } }
+});
+const json = releaseManifestJson(manifest);          // archive/3.5.2/manifest.json
+const check = verifyReleaseArchive(manifest, restoredFiles); // after a restore
+```
+
+`buildReleaseManifest()` hashes every artifact, refuses duplicates/unsafe paths
+and missing required kinds (`dist`, `wasm`, `schema`, `test-report`), and
+validates the metadata. `verifyReleaseArchive()` recomputes the hashes from the
+restored files and reports missing, tampered, or unlisted files plus rejected
+sign-offs and a failing Rust gate
+(`tests/release-archive.test.ts`).
+
 ## Storage layout
 
 ```text
@@ -55,5 +78,8 @@ read-only after publication; corrections create a new manifest revision.
 
 ## Status
 
-No release archive exists in this repository (there are no release tags yet), so
-the checkbox stays open until the first release is archived and verified.
+The manifest builder, validator, and archive verifier are implemented and
+tested (`tests/release-archive.test.ts`). No release archive exists in this
+repository yet (there are no release tags with archived artifacts), so the
+checkbox stays open until the first release is archived with a manifest and
+restored/verified.

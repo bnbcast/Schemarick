@@ -35,6 +35,7 @@ import {
   assessExportFidelity,
   buildProjectArchive,
   compatibilityFor,
+  quarantine3dModelAssets,
   readProjectArchive,
   recordInteropTiming,
   renderCompatibilityMatrixMarkdown,
@@ -42,7 +43,18 @@ import {
   validate3dModel,
   validateIndustrialExport
 } from '../src/studio/interop-archive.ts';
-import { createInteropWorkerHandler, decodeWorkerMessage, encodeWorkerMessage, shouldUseImportWorker } from '../src/studio/interop-worker.ts';
+import {
+  createInteropWorkerClient,
+  createInteropWorkerHandler,
+  decodeWorkerMessage,
+  encodeWorkerMessage,
+  shouldUseImportWorker,
+  spawnInteropParseWorker,
+  type InteropWorkerHandle,
+  type InteropWorkerRequest,
+  type WorkerLike
+} from '../src/studio/interop-worker.ts';
+import { buildInteropParseHandlers } from '../src/studio/interop-parse.worker.ts';
 import {
   MAX_SHARE_URL_CHARS,
   OVERSIZED_SHARE_URL_WARN_CHARS,
@@ -332,6 +344,23 @@ test('Merge preview lists added, removed and changed entities before merging', (
   assert.equal(preview.hasChanges, true);
   assert.match(preview.summary, /1 added, 1 removed, 1 changed/);
   assert.equal(buildMergePreview({ A: '1' }, { A: '1' }).hasChanges, false);
+
+  // A staged sub-circuit can be previewed against the open project before commit.
+  const staging = new ImportStagingArea();
+  const current = { R1: '10k', R2: '1k' };
+  const staged = staging.stage('sub-circuit', 'schematic', 32, () => ({ R2: '2k', R3: '100nF' }));
+  const mergePreview = staging.previewMerge(staged.id, current);
+  assert.equal(mergePreview.ok, true);
+  assert.deepEqual(mergePreview.preview?.added, ['R3']);
+  assert.deepEqual(mergePreview.preview?.removed, ['R1']);
+  assert.deepEqual(mergePreview.preview?.changed, [{ key: 'R2', before: '1k', after: '2k' }]);
+  assert.deepEqual(current, { R1: '10k', R2: '1k' }, 'preview never mutates the open project');
+  assert.equal(staging.get(staged.id)?.status, 'staged');
+  assert.equal(staging.previewMerge('missing', current).ok, false);
+  const notObject = staging.stage('bad', 'schematic', 1, () => 'text');
+  assert.equal(staging.previewMerge(notObject.id, current).ok, false);
+  staging.discard(staged.id);
+  assert.equal(staging.previewMerge(staged.id, current).ok, false);
 });
 
 test('Duplicate names resolve with rename, skip and overwrite policies', () => {
@@ -490,6 +519,27 @@ test('3D models are structurally validated and quarantined instead of crashing',
   assert.equal(validate3dModel('unknown.xyz', enc.encode('hello')).quarantined, true);
 });
 
+test('Custom 3D models are quarantined in batches before reaching the viewer (0499)', () => {
+  const batch = quarantine3dModelAssets([
+    { name: 'good.obj', bytes: enc.encode('v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n') },
+    { name: 'bad.gltf', bytes: enc.encode('{bad json') },
+    { name: 'empty.step', bytes: new Uint8Array() },
+    { name: 'huge.obj', bytes: enc.encode('v 0 0 0\nf 1 2 3\n') }
+  ]);
+  assert.equal(batch.accepted.length, 1);
+  assert.equal(batch.accepted[0]?.name, 'good.obj');
+  assert.equal(batch.accepted[0]?.format, 'obj');
+  assert.equal(batch.quarantined.length, 3);
+  assert.deepEqual(batch.quarantined.map((q) => q.name), ['bad.gltf', 'empty.step', 'huge.obj']);
+  assert.ok(batch.quarantined.every((q) => q.errors.length > 0));
+  assert.equal(batch.quarantined[2]?.errors[0]?.includes('missing vertex'), true);
+  assert.deepEqual(quarantine3dModelAssets([]).quarantined, []);
+  // The 3D viewport must actually route custom models through the quarantine.
+  const viewer = readFileSync(join(process.cwd(), 'src', 'studio', 'PcbPhotoAnd3DView.tsx'), 'utf8');
+  assert.match(viewer, /quarantine3dModelAssets/);
+  assert.match(viewer, /pcb-3d-model-quarantine/);
+});
+
 test('Format compatibility matrix is complete, queryable and renders Markdown', () => {
   const ids = new Set<string>();
   for (const entry of FORMAT_COMPATIBILITY_MATRIX) {
@@ -581,6 +631,60 @@ test('Worker protocol dispatches tasks, captures errors and gates heavy imports'
   assert.ok(decodeWorkerMessage('not json').errors.length > 0);
   assert.ok(decodeWorkerMessage('{"id":1}').errors.length > 0);
   assert.ok(encodeWorkerMessage({ id: 1, kind: 'x' }, 5).errors.length > 0);
+});
+
+/** In-memory Worker double: dispatches posts synchronously through the real handler table. */
+class FakeWorker implements WorkerLike {
+  onmessage: ((event: { data: unknown }) => void) | null = null;
+  onerror: ((event: unknown) => void) | null = null;
+  readonly posted: InteropWorkerRequest[] = [];
+  terminated = false;
+  private readonly handle: InteropWorkerHandle;
+  constructor(handle: InteropWorkerHandle) { this.handle = handle; }
+  postMessage(message: unknown): void {
+    const request = message as InteropWorkerRequest;
+    this.posted.push(request);
+    const response = this.handle.handle(request);
+    queueMicrotask(() => this.onmessage?.({ data: response }));
+  }
+  terminate(): void { this.terminated = true; }
+}
+
+test('Heavy interop parsing is routed to the worker and light payloads stay in-process (0493)', async () => {
+  const handlers = buildInteropParseHandlers();
+  const fake = new FakeWorker(createInteropWorkerHandler(handlers));
+  const client = createInteropWorkerClient({ spawn: () => fake, fallbackHandlers: handlers, timeoutMs: 5000 });
+  const board = '(kicad_pcb (version 20240108) (generator pcbnew) (net 0 "") (net 1 "GND") (gr_line (start 0 0) (end 10 0) (layer "Edge.Cuts")))';
+  const heavy = await client.run('kicad', { text: board, name: 'board.kicad_pcb' }, 50 * 1024 * 1024);
+  assert.equal(heavy.ok, true);
+  assert.equal((heavy.result as { kind: string }).kind, 'pcb');
+  assert.equal(fake.posted.length, 1, '50 MB import goes through the worker');
+  const light = await client.run('kicad', { text: board }, 1024);
+  assert.equal(light.ok, true);
+  assert.equal(fake.posted.length, 1, 'small imports do not pay worker overhead');
+  const dxf = await client.run('dxf', { text: '0\nSECTION\n2\nENTITIES\n0\nEOF\n' }, 8 * 1024 * 1024);
+  assert.equal(dxf.ok, true);
+  assert.equal(fake.posted.length, 2);
+  const unknown = await client.run('nope', {}, 1024);
+  assert.equal(unknown.ok, false);
+  client.dispose();
+  assert.equal(fake.terminated, true);
+  assert.equal((await client.run('kicad', { text: board }, 1024)).ok, true, 'fallback still works after dispose');
+
+  const silent: WorkerLike = { onmessage: null, postMessage: () => {}, terminate: () => {} };
+  const timeoutClient = createInteropWorkerClient({ spawn: () => silent, fallbackHandlers: handlers, timeoutMs: 10 });
+  const timedOut = await timeoutClient.run('kicad', { text: board }, 50 * 1024 * 1024);
+  assert.equal(timedOut.ok, false);
+  assert.match(timedOut.error ?? '', /timed out/);
+  timeoutClient.dispose();
+
+  const noWorker = createInteropWorkerClient({ spawn: () => null, fallbackHandlers: handlers });
+  const fallback = await noWorker.run('kicad', { text: board }, 64 * 1024 * 1024);
+  assert.equal(fallback.ok, true, 'without a Worker the same handler runs in-process');
+  noWorker.dispose();
+
+  // Node has no global Worker, so spawning must safely return null.
+  assert.equal(spawnInteropParseWorker(), null);
 });
 
 /* ------------------------------------------------------------------ *

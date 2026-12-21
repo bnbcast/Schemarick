@@ -42,6 +42,13 @@ export function auditDockerfile(text: string): ContainerAudit {
   if (!runtime) {
     return { ok: false, errors: ['Dockerfile has no runtime stage.'], warnings, finalStageUser: null };
   }
+  // 0929: multi-stage keeps build toolchains out of the shipped image; every base
+  // image should be pinned by digest for reproducible pulls.
+  if (stages.length < 2) warnings.push('Single-stage build: use a multi-stage build so the runtime image excludes build toolchains.');
+  for (const stage of stages) {
+    const image = stage.from.replace(/^FROM\s+/i, '').trim().split(/\s+/).filter((t) => !t.startsWith('--'))[0] ?? '';
+    if (!/@sha256:[0-9a-f]{64}$/i.test(image)) warnings.push(`Base image is not pinned by digest: ${image || '(empty FROM)'}`);
+  }
   const users = runtime.lines.filter((l) => /^USER\s+/i.test(l));
   const lastUser = users.length ? (users[users.length - 1] ?? '').replace(/^USER\s+/i, '').trim() : null;
   if (!lastUser) errors.push('Runtime stage has no USER directive (runs as root by default).');

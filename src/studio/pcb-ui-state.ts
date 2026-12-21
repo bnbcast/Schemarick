@@ -106,13 +106,13 @@ export interface SnapResult {
 /** Highest priority first. */
 export const SNAP_PRIORITY: readonly SnapKind[] = ['intersection', 'pad-center', 'track-endpoint', 'midpoint', 'grid'];
 
-export const SNAP_COLORS: Record<SnapKind, string> = {
+export const SNAP_COLORS: Readonly<Record<SnapKind, string>> = Object.freeze({
   intersection: '#f59e0b',
   'pad-center': '#38bdf8',
   'track-endpoint': '#22c55e',
   midpoint: '#a855f7',
   grid: '#94a3b8'
-};
+});
 
 export function snapPriority(kind: SnapKind): number {
   const i = SNAP_PRIORITY.indexOf(kind);
@@ -225,19 +225,66 @@ export function visibleSelectedLayers(state: LayerViewState): string[] {
 }
 
 /** Items on hidden layers are never deletable, even when their ids are selected. */
-export function filterDeletableItems<T extends { id: string; layer: string }>(
+export function filterDeletableItems<T extends { id: string; layer: string; locked?: boolean }>(
   items: T[],
   selectedIds: ReadonlySet<string>,
   state: LayerViewState
-): { deletable: T[]; skipped: T[] } {
+): { deletable: T[]; skipped: T[]; locked: T[] } {
   const deletable: T[] = [];
   const skipped: T[] = [];
+  const locked: T[] = [];
   for (const item of items) {
     if (!selectedIds.has(item.id)) continue;
-    if (state.visible[item.layer] ?? true) deletable.push(item);
+    if (item.locked) locked.push(item);
+    else if (state.visible[item.layer] ?? true) deletable.push(item);
     else skipped.push(item);
   }
-  return { deletable, skipped };
+  return { deletable, skipped, locked };
+}
+
+/* ------------------------------------------------------------------ */
+/* 0274: locked footprints/traces/vias reject every mutation           */
+/* ------------------------------------------------------------------ */
+
+export type PcbLockableKind = 'footprint' | 'trace' | 'via';
+export type PcbEditOperation = 'move' | 'delete' | 'rotate' | 'flip' | 'shove' | 'autoroute';
+
+export interface PcbLockableItem {
+  id: string;
+  kind?: PcbLockableKind;
+  locked?: boolean;
+}
+
+export interface LockedEditGuard<T extends PcbLockableItem> {
+  operation: PcbEditOperation;
+  editable: T[];
+  blocked: T[];
+  messages: string[];
+}
+
+/** Human-readable explanation shown when an edit is refused. */
+export function lockedEditMessage(item: PcbLockableItem, operation: PcbEditOperation): string {
+  return `${item.kind ?? 'object'} ${item.id} is locked: ${operation} refused.`;
+}
+
+/**
+ * Split the selected items into editable and lock-blocked sets. A locked
+ * footprint, trace or via may not be moved, deleted, rotated, flipped, shoved
+ * or modified by the autorouter until it is explicitly unlocked.
+ */
+export function guardLockedEdits<T extends PcbLockableItem>(
+  items: ReadonlyArray<T>,
+  operation: PcbEditOperation,
+  selectedIds?: ReadonlySet<string>
+): LockedEditGuard<T> {
+  const editable: T[] = [];
+  const blocked: T[] = [];
+  for (const item of items) {
+    if (selectedIds && !selectedIds.has(item.id)) continue;
+    if (item.locked) blocked.push(item);
+    else editable.push(item);
+  }
+  return { operation, editable, blocked, messages: blocked.map((item) => lockedEditMessage(item, operation)) };
 }
 
 /* ------------------------------------------------------------------ */
@@ -296,7 +343,7 @@ export interface BoardOriginConfig {
   yMm: number;
 }
 
-export const DEFAULT_BOARD_ORIGIN: BoardOriginConfig = { mode: 'board', xMm: 0, yMm: 0 };
+export const DEFAULT_BOARD_ORIGIN: Readonly<BoardOriginConfig> = Object.freeze({ mode: 'board', xMm: 0, yMm: 0 });
 
 /** Board coordinates → export coordinates (origin is subtracted). */
 export function toExportPoint(p: { x: number; y: number }, origin: BoardOriginConfig): { x: number; y: number } {

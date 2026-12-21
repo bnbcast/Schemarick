@@ -517,9 +517,9 @@ export default function GitVcsModal({
               </div>
               <div style={{ flex: 1, overflow: 'auto', fontFamily: 'monospace', fontSize: 12, lineHeight: 1.55, padding: '8px 0' }}>
                 {activeDiff && activeDiff.lines.length > 0 ? (
-                  activeDiff.lines.map((line, i) => (
+                  activeDiff.lines.map((line) => (
                     <div
-                      key={i}
+                      key={`${line.kind}:${line.oldLine ?? ''}:${line.newLine ?? ''}`}
                       style={{
                         display: 'grid',
                         gridTemplateColumns: '42px 42px 18px minmax(0, 1fr)',

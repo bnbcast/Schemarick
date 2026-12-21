@@ -37,6 +37,7 @@ import {
   type ScopeCaptureRecord
 } from '../studio/profile-store.ts';
 import { encodeShareCode } from '../studio/share.ts';
+import { safeExternalUrl, safeImageSrc } from '../studio/part-generators.ts';
 
 interface ProfileViewProps {
   onToast: (msg: string) => void;
@@ -73,6 +74,8 @@ function Sparkline({ data }: { data: number[] }) {
 
 export default function ProfileView({ onToast }: ProfileViewProps) {
   const [profile, setProfile] = useState<MakerProfile>(() => loadProfile());
+  // Render-time allowlist even though the store sanitizes on save (defense in depth, 0559).
+  const safeWebsite = safeExternalUrl(profile.website, { allowHttp: true });
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<MakerProfile>(() => loadProfile());
   const [savedProjects, setSavedProjects] = useState(() => loadProjectsIndex());
@@ -95,7 +98,7 @@ export default function ProfileView({ onToast }: ProfileViewProps) {
   useEffect(() => {
     const fallback = () => idbEstimateBytes().then((b) => setStorage({ used: b, quota: 0 }));
     if (navigator.storage && navigator.storage.estimate) {
-      navigator.storage.estimate()
+      void navigator.storage.estimate()
         .then((est) => setStorage({ used: est.usage || 0, quota: est.quota || 0 }))
         .catch(fallback);
     } else fallback();
@@ -172,7 +175,7 @@ export default function ProfileView({ onToast }: ProfileViewProps) {
   };
 
   const handleRestoreProfile = (file: File) => {
-    file.text().then((txt) => {
+    void file.text().then((txt) => {
       try {
         const data = JSON.parse(txt);
         if (data.profile) {
@@ -247,7 +250,7 @@ export default function ProfileView({ onToast }: ProfileViewProps) {
   };
 
   const handleImportWorkspaceSettings = (file: File): void => {
-    file.text()
+    void file.text()
       .then((txt) => {
         const result = importWorkspaceSettings(txt);
         if (!result.ok || !result.settings) {
@@ -326,8 +329,8 @@ export default function ProfileView({ onToast }: ProfileViewProps) {
                 if (f) handleRestoreProfile(f);
                 e.target.value = '';
               }} />
-              {profile.website && (
-                <a className="btn btn-sm" href={profile.website} target="_blank" rel="noopener noreferrer"><Icon name="external" size={12} /> Link</a>
+              {safeWebsite && (
+                <a className="btn btn-sm" href={safeWebsite} target="_blank" rel="noopener noreferrer"><Icon name="external" size={12} /> Link</a>
               )}
             </div>
           </div>
@@ -488,9 +491,11 @@ export default function ProfileView({ onToast }: ProfileViewProps) {
             </div>
           ) : (
             <div className="proj-grid">
-              {photos.map((ph) => (
+              {photos.map((ph) => {
+                const safeDataUrl = safeImageSrc(ph.dataUrl);
+                return (
                 <article key={ph.id} className="glass proj-card" style={{ overflow: 'hidden' }}>
-                  <img src={ph.dataUrl} alt={ph.caption} style={{ width: '100%', height: 180, objectFit: 'cover', display: 'block', background: '#0b0f14' }} />
+                  {safeDataUrl && <img src={safeDataUrl} alt={ph.caption} style={{ width: '100%', height: 180, objectFit: 'cover', display: 'block', background: '#0b0f14' }} />}
                   <div style={{ padding: 12 }}>
                     <div style={{ fontWeight: 600, fontSize: 14 }}>{ph.caption}</div>
                     <div className="muted small mono" style={{ margin: '4px 0 8px' }}>{ph.projectTitle} · {new Date(ph.createdAt).toLocaleDateString()}</div>
@@ -501,7 +506,8 @@ export default function ProfileView({ onToast }: ProfileViewProps) {
                     }}><Icon name="trash" size={12} /> Remove</button>
                   </div>
                 </article>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

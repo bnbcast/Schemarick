@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import D from '../src/core/data.ts';
 import { BUILTIN_LIBRARY_INDEX } from '../src/studio/library-tools.ts';
-import { CURATED_LEARNING_PATHS, STARTER_EXAMPLES, STARTER_GALLERY, exportExampleBundle } from '../src/studio/examples-catalog.ts';
+import { CURATED_LEARNING_PATHS, STARTER_CIRCUITS, STARTER_EXAMPLES, STARTER_GALLERY, exportExampleBundle } from '../src/studio/examples-catalog.ts';
+import { runHeadlessErc } from '../src/studio/schematic-tools.ts';
 
 const catalog = D.generateCatalog();
 const uno = catalog.find((c: { slug: string; pins: Array<{ id: string }> }) => c.slug === 'arduino-uno')!;
@@ -38,5 +39,33 @@ test('0846: starter examples are code snippets, not circuits, so ERC does not ap
     assert.equal(record.parts, undefined, `${example.id} unexpectedly has parts`);
     assert.equal(record.wires, undefined, `${example.id} unexpectedly has wires`);
     assert.equal(record.nets, undefined, `${example.id} unexpectedly has nets`);
+  }
+});
+
+test('0846: every starter circuit uses catalog parts/pins and passes ERC', () => {
+  assert.ok(STARTER_CIRCUITS.length >= 3);
+  for (const circuit of STARTER_CIRCUITS) {
+    const declared = new Set(circuit.pins.map((p) => `${p.instance}.${p.pin}`));
+    for (const instance of circuit.instances) {
+      const part = catalog.find((c: { slug: string }) => c.slug === instance.slug);
+      assert.ok(part, `${circuit.id}: unknown catalog part ${instance.slug}`);
+      const pinIds = new Set(part.pins.map((p: { id: string }) => p.id));
+      const used = circuit.pins.filter((p) => p.instance === instance.id);
+      assert.ok(used.length > 0, `${circuit.id}: ${instance.id} has no connected pins`);
+      for (const pin of used) assert.ok(pinIds.has(pin.pin), `${circuit.id}: ${instance.slug} has no pin ${pin.pin}`);
+    }
+    for (const net of circuit.nets) {
+      assert.ok(net.pins.length >= 2, `${circuit.id}: net ${net.id} is dangling`);
+      for (const pin of net.pins) assert.ok(declared.has(pin), `${circuit.id}: net ${net.id} references undeclared ${pin}`);
+    }
+    const result = runHeadlessErc({
+      instances: circuit.instances,
+      pins: circuit.pins.map((p) => ({ instanceId: p.instance, pin: p.pin, net: p.net, ...(p.direction ? { direction: p.direction } : {}) })),
+      nets: circuit.nets,
+      ...(circuit.values ? { values: circuit.values } : {}),
+      ...(circuit.pwrFlagNets ? { pwrFlagNets: circuit.pwrFlagNets } : {})
+    });
+    assert.deepEqual(result.issues, [], `${circuit.id}: ${result.issues.map((i) => i.rule + ' ' + i.message).join('; ')}`);
+    assert.equal(result.summary.error, 0, circuit.id);
   }
 });

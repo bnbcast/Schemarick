@@ -5,6 +5,8 @@
    Pure TypeScript, zero dependencies - every routine is verifiable against an analytical
    reference in Node. */
 
+import { assertNever } from './invariants.ts';
+
 /* ------------------------------------------------------------------ settings */
 
 /** Bounds-checked array read: throws instead of returning `undefined` on an invariant violation. */
@@ -525,10 +527,11 @@ function makeUnionFind() {
   const find = (x: number): number => {
     let r = x;
     while (parent.get(r) !== undefined && parent.get(r) !== r) r = parent.get(r) as number;
-    while (parent.get(x) !== undefined && parent.get(x) !== r) {
-      const next = parent.get(x) as number;
-      parent.set(x, r);
-      x = next;
+    let cur = x;
+    while (parent.get(cur) !== undefined && parent.get(cur) !== r) {
+      const next = parent.get(cur) as number;
+      parent.set(cur, r);
+      cur = next;
     }
     return r;
   };
@@ -619,7 +622,7 @@ export function analyzeTopology(nodeCount: number, elements: TopologyElement[], 
     const groundRoot = conductanceUF.find(ground);
     byRoot.forEach((nodes, root) => {
       if (root === groundRoot) return;
-      const sorted = nodes.sort((a, b) => a - b);
+      const sorted = [...nodes].sort((a, b) => a - b);
       issues.push({
         kind: 'floating-node',
         nodes: sorted,
@@ -767,6 +770,8 @@ export function buildStaticMna(nodeCount: number, elements: StaticElement[]): St
           notes.push(`${id}: open switch is an open`);
         }
         break;
+      default:
+        assertNever(el);
     }
   });
 

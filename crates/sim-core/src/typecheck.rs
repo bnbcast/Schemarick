@@ -59,12 +59,14 @@ fn check_stmt(stmt: &Stmt, ret_ty: Ty, env: &mut BTreeMap<String, Ty>, errs: &mu
             let decl_ty = Ty::from_name(ty);
             if let Some(expr) = init {
                 let init_ty = infer_expr(expr, env, errs);
-                if decl_ty != Ty::Unknown && init_ty != Ty::Unknown && decl_ty != init_ty {
-                    if !(decl_ty == Ty::Float && init_ty == Ty::Int) {
-                        errs.push(TypeError {
-                            message: format!("Cannot assign {init_ty:?} to {decl_ty:?} variable `{name}`"),
-                        });
-                    }
+                if decl_ty != Ty::Unknown
+                    && init_ty != Ty::Unknown
+                    && decl_ty != init_ty
+                    && !(decl_ty == Ty::Float && init_ty == Ty::Int)
+                {
+                    errs.push(TypeError {
+                        message: format!("Cannot assign {init_ty:?} to {decl_ty:?} variable `{name}`"),
+                    });
                 }
             }
             env.insert(name.clone(), decl_ty);
@@ -78,12 +80,14 @@ fn check_stmt(stmt: &Stmt, ret_ty: Ty, env: &mut BTreeMap<String, Ty>, errs: &mu
                 errs.push(TypeError {
                     message: "Void function cannot return a value".to_string(),
                 });
-            } else if ret_ty != Ty::Unknown && actual != Ty::Unknown && ret_ty != actual {
-                if !(ret_ty == Ty::Float && actual == Ty::Int) {
-                    errs.push(TypeError {
-                        message: format!("Return type mismatch: expected {ret_ty:?}, got {actual:?}"),
-                    });
-                }
+            } else if ret_ty != Ty::Unknown
+                && actual != Ty::Unknown
+                && ret_ty != actual
+                && !(ret_ty == Ty::Float && actual == Ty::Int)
+            {
+                errs.push(TypeError {
+                    message: format!("Return type mismatch: expected {ret_ty:?}, got {actual:?}"),
+                });
             }
         }
         Stmt::Return(None) => {

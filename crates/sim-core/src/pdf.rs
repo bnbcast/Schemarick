@@ -52,12 +52,16 @@ impl PdfDoc {
         if !(x.is_finite() && y.is_finite() && size_pt.is_finite() && size_pt > 0.0) {
             return;
         }
-        let escaped = text
-            .replace('\\', "\\\\")
-            .replace('(', "\\(")
-            .replace(')', "\\)")
-            .replace('\r', " ")
-            .replace('\n', " ");
+        let mut escaped = String::with_capacity(text.len());
+        for ch in text.chars() {
+            match ch {
+                '\\' => escaped.push_str("\\\\"),
+                '(' => escaped.push_str("\\("),
+                ')' => escaped.push_str("\\)"),
+                '\r' | '\n' => escaped.push(' '),
+                _ => escaped.push(ch),
+            }
+        }
         self.ops.push_str(&format!(
             "BT /F1 {size_pt:.1} Tf {:.3} {:.3} Td ({escaped}) Tj ET\n",
             x * PT_PER_MM,

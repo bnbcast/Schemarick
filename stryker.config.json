@@ -1,0 +1,17 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stryker-mutator/stryker-js/master/packages/core/schema/stryker-schema.json",
+  "mutate": [
+    "src/studio/industrial-engine.ts"
+  ],
+  "testRunner": "command",
+  "commandRunner": {
+    "command": "node --experimental-strip-types --test tests/industrial-engine.test.ts tests/domain18-engines.test.ts"
+  },
+  "reporters": ["clear-text", "progress", "html", "json"],
+  "htmlReporter": { "fileName": "reports/mutation/industrial-engine.html" },
+  "jsonReporter": { "fileName": "reports/mutation/industrial-engine.json" },
+  "thresholds": { "high": 80, "low": 70, "break": 60 },
+  "timeoutMS": 120000,
+  "concurrency": 2,
+  "coverageAnalysis": "off"
+}

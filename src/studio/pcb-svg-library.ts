@@ -1,4 +1,5 @@
 /* Standalone SVG symbol/footprint exporters, stencil cutouts, assembly guide & PID loop (strict TS, zero deps). */
+import { nearlyEqual } from './numeric.ts';
 
 function esc(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -37,7 +38,7 @@ export function diffPcbRevisions(
   for (const [ref, p] of am) {
     const prev = bm.get(ref);
     if (!prev) added.push(ref);
-    else if (prev.x !== p.x || prev.y !== p.y) moved.push(ref);
+    else if (!nearlyEqual(prev.x, p.x) || !nearlyEqual(prev.y, p.y)) moved.push(ref);
   }
   for (const ref of bm.keys()) if (!am.has(ref)) removed.push(ref);
   return { added, removed, moved, traceDelta: after.traces - before.traces, viaDelta: after.vias - before.vias };
@@ -356,7 +357,7 @@ export function auditSchematicSymbolPinAlignment(leftPins: readonly string[], ri
   const lines = [...svg.matchAll(/<line\b[^>]*y1="([^"]+)"[^>]*y2="([^"]+)"[^>]*>/g)];
   const y1s = lines.map((m) => Number(m[1]));
   const y2s = lines.map((m) => Number(m[2]));
-  if (y1s.some((y, i) => y !== y2s[i])) issues.push('Pin stub is not horizontal');
+  if (y1s.some((y, i) => !nearlyEqual(y, y2s[i] ?? y))) issues.push('Pin stub is not horizontal');
   for (const y of expected) if (!y1s.includes(y)) issues.push(`Missing pin row at y=${y}`);
   if (y1s.length !== leftPins.length + rightPins.length) issues.push(`Expected ${leftPins.length + rightPins.length} pin stubs, found ${y1s.length}`);
   return { ...audit, ok: issues.length === 0, issues, pinRows: [...new Set(y1s)].sort((a, b) => a - b) };

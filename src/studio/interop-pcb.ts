@@ -376,17 +376,27 @@ export function checkFabricationSetAlignment(files: readonly ClassifiedFabricati
   const units = { mm: 0, inch: 0, unknown: 0 };
   const roles: Partial<Record<PcbLayerRole, string[]>> = {};
   const formats = new Set<string>();
+  // Gerber (4.6) and Excellon (3.3) coordinate formats describe different
+  // grids, so they are only compared within the same file format.
+  const formatsByKind = new Map<string, Set<string>>();
   for (const file of files) {
     if (file.units === 'mm') units.mm++;
     else if (file.units === 'inch') units.inch++;
     else units.unknown++;
-    if (file.coordinateFormat) formats.add(file.coordinateFormat);
+    if (file.coordinateFormat) {
+      formats.add(file.coordinateFormat);
+      const kindFormats = formatsByKind.get(file.format) ?? new Set<string>();
+      kindFormats.add(file.coordinateFormat);
+      formatsByKind.set(file.format, kindFormats);
+    }
     if (file.role !== 'unknown') (roles[file.role] ??= []).push(file.name);
   }
   if (!files.length) errors.push('No fabrication files were provided.');
   if (units.mm > 0 && units.inch > 0) errors.push('Fabrication set mixes millimeter and inch files; units must match.');
   if (units.unknown > 0) warnings.push(`${units.unknown} file(s) have unknown units.`);
-  if (formats.size > 1) errors.push(`Fabrication set mixes coordinate formats: ${[...formats].sort().join(', ')}.`);
+  for (const [kind, kindFormats] of formatsByKind) {
+    if (kindFormats.size > 1) errors.push(`${kind === 'unknown' ? 'Fabrication' : kind} files mix coordinate formats: ${[...kindFormats].sort().join(', ')}.`);
+  }
   const duplicates = (Object.keys(roles) as PcbLayerRole[]).filter((role) => (roles[role]?.length ?? 0) > 1).sort();
   for (const role of duplicates) errors.push(`Duplicate ${role} files: ${roles[role]?.join(', ')}.`);
   const missing: PcbLayerRole[] = [];

@@ -141,6 +141,16 @@ test('0807: THT plating allowance helper enforces lead + 0.05…0.10 mm', () => 
   assert.ok(loose.issues.some((i) => /exceeds lead/.test(i)));
   const tightRing = auditThruHolePlating({ id: '1', drill: 1.0, w: 1.1, h: 1.1 }, 0.95);
   assert.ok(tightRing.issues.some((i) => /annular ring/.test(i)));
+  // Built-in THT packages: derive the plated drill from the real lead diameter.
+  const THT_LEADS: Record<'TO-92' | 'TO-220', number> = { 'TO-92': 0.5, 'TO-220': 0.8 };
+  for (const [key, lead] of Object.entries(THT_LEADS) as Array<['TO-92' | 'TO-220', number]>) {
+    assert.equal(POWER_FOOTPRINTS[key].mount, 'THT');
+    const drill = platedDrillForLead(lead);
+    const audit = auditThruHolePlating({ id: key, drill, w: drill + 0.6, h: drill + 0.6 }, lead);
+    assert.equal(audit.ok, true, `${key}: ${audit.issues.join('; ')}`);
+    assert.ok(audit.allowanceMm >= 0.05 && audit.allowanceMm <= 0.1);
+  }
+  assert.equal(auditThruHolePlating({ id: 'TO-92', drill: 0.52, w: 1.2, h: 1.2 }, 0.5).ok, false);
 });
 
 test('0808: every parametric generator produces valid non-overlapping pad coordinates', () => {
@@ -278,6 +288,23 @@ test('0831: polar footprints need both pad and silkscreen orientation markers', 
   assert.deepEqual(auditPolarOrientation({ name: 'p', pads, polarity: 'polarized', silk: { pin1Marker: { x: -1, y: 0 } } }).issues, []);
   assert.equal(auditPolarOrientation({ name: 'p', pads, polarity: 'polarized' }).ok, false);
   assert.equal(auditPolarOrientation({ name: 'p', pads, polarity: 'none' }).ok, true);
+  // Every polar family the library ships (electrolytic/tantalum caps, diodes, LEDs, connectors)
+  // must carry both a pad-1 flag and a silkscreen marker.
+  for (const kind of ['polarized', 'diode', 'led', 'connector'] as const) {
+    const good = auditPolarOrientation({ name: kind, pads, polarity: kind, silk: { pin1Marker: { x: -1, y: 0 } } });
+    assert.deepEqual(good.issues, [], kind);
+    const bad = auditPolarOrientation({ name: kind, pads: pads.map((p) => ({ ...p, pin1: false })), polarity: kind });
+    assert.equal(bad.ok, false, kind);
+    assert.ok(bad.issues.some((i) => /pin-1 pad flag/.test(i)), kind);
+    assert.ok(bad.issues.some((i) => /silkscreen pin-1/.test(i)), kind);
+  }
+  const noPadOne = auditPolarOrientation({
+    name: 'conn',
+    polarity: 'connector',
+    pads: [{ id: 'A', x: 0, y: 0, w: 1, h: 1, pin1: true }, { id: 'B', x: 2, y: 0, w: 1, h: 1 }, { id: 'C', x: 4, y: 0, w: 1, h: 1 }],
+    silk: { pin1Marker: { x: -1, y: 0 } }
+  });
+  assert.ok(noPadOne.issues.some((i) => /No pad named "1"/.test(i)));
 });
 
 test('footprint geometry helpers agree on rects and pad distance', () => {

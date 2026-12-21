@@ -30,6 +30,16 @@ declare const ENTITY_ID_BRAND: unique symbol;
 /** A string id branded with its entity kind (compile-time only). */
 export type EntityId<K extends EntityKind = EntityKind> = string & { readonly [ENTITY_ID_BRAND]?: K };
 
+/* Named aliases (hardening 0058) so APIs read `PinId` instead of `EntityId<'pin'>`. */
+export type ComponentId = EntityId<'component'>;
+export type NetId = EntityId<'net'>;
+export type PinId = EntityId<'pin'>;
+export type SheetId = EntityId<'sheet'>;
+export type TraceId = EntityId<'trace'>;
+export type ViaId = EntityId<'via'>;
+export type WireId = EntityId<'wire'>;
+export type PadId = EntityId<'pad'>;
+
 const PREFIX_KIND: ReadonlyMap<string, EntityKind> = new Map(
   ENTITY_KINDS.map((kind) => [ENTITY_KIND_PREFIX[kind], kind] as const)
 );

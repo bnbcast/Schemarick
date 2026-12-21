@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   clampForDisplay,
   waveformToCsv,
   SolverVerificationReport,
   buildSolverVerificationReport
 } from '../src/studio/sim-verify.ts';
+import { solverVerificationArtifacts, verificationStepSummary } from '../scripts/solver-verification-report.ts';
 
 /* 0163 ---------------------------------------------------------------- */
 test('0163 display clamping flags off-scale and divergent values instead of hiding them', () => {
@@ -106,4 +108,21 @@ test('0200 solver verification report records analytical cases with tolerances',
   assert.equal(summary.passRate, 1);
   const ids = built.results().map((r) => r.id);
   for (const id of ['R-DIV', 'I-R', 'VCVS', 'RC-τ', 'RL-τ', 'AC-DB', 'P-SIN', 'LU']) assert.ok(ids.includes(id), `missing ${id}`);
+});
+
+test('0200 solver verification report is published on every release', () => {
+  const artifacts = solverVerificationArtifacts();
+  assert.equal(artifacts.ok, true);
+  assert.ok(artifacts.total >= 8, `report has ${artifacts.total} cases`);
+  assert.equal(artifacts.failed, 0);
+  assert.match(artifacts.markdown, /# Solver verification report/);
+  assert.equal(artifacts.csv.split('\n')[0], 'id,name,domain,expected,actual,tolerance,absolute,unit,error,passed');
+  const summary = verificationStepSummary(artifacts);
+  assert.match(summary, /## Solver verification report/);
+  assert.match(summary, /Status: PASS/);
+  assert.match(verificationStepSummary({ ...artifacts, ok: false, failed: 1 }), /Status: FAIL/);
+
+  const deploy = readFileSync(new URL('../.github/workflows/deploy.yml', import.meta.url), 'utf8');
+  assert.match(deploy, /run: npm run verify:solver/, 'release pipeline runs the report');
+  assert.match(deploy, /name: solver-verification-report/, 'report is uploaded as an artifact');
 });

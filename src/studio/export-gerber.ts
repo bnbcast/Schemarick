@@ -8,6 +8,8 @@
  * - Multi-quadrant arcs with full-circle handling, validated regions and aperture macros.
  */
 
+import { assertNever } from './invariants.ts';
+
 import type { ExportPoint, ExportTransform } from './export-transform.ts';
 import { applyExportTransform } from './export-transform.ts';
 
@@ -129,6 +131,8 @@ function apertureKey(shape: GerberApertureShape): string {
       return `polygon:${roundTo(shape.outerDiameterMm, 6)}x${shape.vertices}x${roundTo(shape.rotationDeg ?? 0, 6)}x${roundTo(shape.holeMm ?? 0, 6)}`;
     case 'macro':
       return `macro:${shape.name}`;
+    default:
+      return assertNever(shape);
   }
 }
 
@@ -146,6 +150,8 @@ function apertureDefinition(shape: GerberApertureShape): string {
     }
     case 'macro':
       return shape.name;
+    default:
+      return assertNever(shape);
   }
 }
 

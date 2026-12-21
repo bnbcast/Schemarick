@@ -127,13 +127,20 @@ pub fn tokenize(src: &str) -> Vec<Token<'_>> {
             });
             continue;
         }
-        // Punctuation / operator (keep common 2-char operators together)
+        // Punctuation / operator (keep common 2-char operators together).
+        // Advance by whole UTF-8 characters so arbitrary input can never split
+        // a multi-byte char boundary (fuzz regression, 0935).
         let start = i;
-        let two = if i + 1 < len { &src[i..i + 2] } else { "" };
+        let char_len = src[i..].chars().next().map_or(1, char::len_utf8);
+        let two = if char_len == 1 && i + 1 < len && bytes[i + 1].is_ascii() {
+            &src[i..i + 2]
+        } else {
+            ""
+        };
         if matches!(two, "==" | "!=" | "<=" | ">=" | "&&" | "||" | "++" | "--" | "+=" | "-=" | "*=" | "/=" | "<<" | ">>" | "->") {
             i += 2;
         } else {
-            i += 1;
+            i += char_len;
         }
         out.push(Token {
             kind: TokenKind::Punct,
@@ -155,5 +162,19 @@ mod tests {
         assert_eq!(toks[0].lexeme, "#define LED 13");
         assert!(toks.iter().any(|t| t.kind == TokenKind::Ident && t.lexeme == "pinMode"));
         assert!(toks.iter().any(|t| t.kind == TokenKind::Punct && t.lexeme == ";"));
+    }
+
+    #[test]
+    fn tokenizes_multibyte_punctuation_without_splitting_chars() {
+        let toks = tokenize("int x = 1; // caf\u{e9}\ncaf\u{e9} + \u{3b1} \u{1f600} == y");
+        let punct: Vec<&str> = toks
+            .iter()
+            .filter(|t| t.kind == TokenKind::Punct)
+            .map(|t| t.lexeme)
+            .collect();
+        assert!(punct.contains(&"\u{3b1}"));
+        assert!(punct.contains(&"\u{1f600}"));
+        assert!(punct.contains(&"=="));
+        assert!(toks.iter().any(|t| t.kind == TokenKind::Ident && t.lexeme == "caf"));
     }
 }

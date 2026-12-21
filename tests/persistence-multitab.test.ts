@@ -86,7 +86,7 @@ test('Web Locks: the second tab goes read-only (or merge), then takes over after
   assert.match(b.getReason(), /merge/i);
 
   await a.release();
-  await new Promise((resolve) => setTimeout(resolve, 0)); // lock release settles on a microtask
+  await new Promise((resolve) => setImmediate(resolve)); // let the lock release settle without a wall-clock sleep
   assert.equal(await b.tryAcquire(), 'editing');
   assert.equal(b.isPrimary(), true);
   assert.deepEqual(eventsA, ['editing', 'read-only']);

@@ -318,6 +318,125 @@ export function sanitizeSvgArtwork(markup: string): string {
 }
 
 /* ---------------------------------------------------------------------------
+ * Standalone SVG export (0421): allowlist-sanitize the artwork, rewrite every
+ * id (and the url(#id)/href references pointing at it) to a unique XML-safe
+ * token, keep entities escaped, and always emit an explicit viewBox plus
+ * physical mm width/height so the file prints and renders deterministically.
+ * ------------------------------------------------------------------------- */
+
+/** CSS reference resolution (96 px per inch) used to turn canvas pixels into millimeters. */
+export const SVG_MM_PER_PX = 25.4 / 96;
+
+export interface SvgExportOptions {
+  /** viewBox in user units; defaults to `0 0 widthMm heightMm`. */
+  viewBox?: string;
+  widthMm?: number;
+  heightMm?: number;
+  title?: string;
+}
+
+export interface SvgExportDocument {
+  svg: string;
+  viewBox: string;
+  widthMm: number;
+  heightMm: number;
+  ids: string[];
+}
+
+/** Sanitize one SVG id to `[A-Za-z_][A-Za-z0-9_.-]*`. */
+export function sanitizeSvgExportId(raw: string, fallback = 'id'): string {
+  const cleaned = String(raw ?? '').replace(/[^A-Za-z0-9_.-]/g, '_').replace(/^[^A-Za-z_]+/, '');
+  return cleaned || fallback;
+}
+
+function escapeSvgXml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+/** Escape bare ampersands while leaving existing character references intact. */
+function escapeBareAmpersands(text: string): string {
+  return text.replace(/&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-f]+);)/gi, '&amp;');
+}
+
+function parseSvgViewBox(value: string): [number, number, number, number] {
+  const parts = String(value ?? '').trim().split(/[\s,]+/).map(Number);
+  const [x, y, w, h] = parts;
+  if (parts.length !== 4 || [x, y, w, h].some((n) => n === undefined || !Number.isFinite(n)) || (w ?? 0) <= 0 || (h ?? 0) <= 0) {
+    throw new Error(`Invalid SVG viewBox "${value}".`);
+  }
+  return [x as number, y as number, w as number, h as number];
+}
+
+function formatSvgMm(value: number): string {
+  return String(Math.round(value * 1000) / 1000);
+}
+
+/**
+ * Serialize sanitized SVG artwork into a standalone document with unique ids,
+ * escaped entities, an explicit viewBox and physical millimeter dimensions.
+ */
+export function buildSvgExportDocument(markup: string, options: SvgExportOptions = {}): SvgExportDocument {
+  const sanitized = sanitizeSvgArtwork(markup);
+  if (!sanitized) throw new Error('SVG export is empty after sanitization.');
+  const root = /^\s*<svg\b([^>]*)>/i.exec(sanitized);
+  const rootAttrs = root?.[1] ?? '';
+  let body = root ? sanitized.slice(root[0].length) : sanitized;
+  if (root) body = body.replace(/<\/svg>\s*$/i, '');
+
+  const rootViewBox = /\bviewBox="([^"]+)"/.exec(rootAttrs)?.[1];
+  const rootWidthMm = /\bwidth="([\d.]+)mm"/.exec(rootAttrs)?.[1];
+  const rootHeightMm = /\bheight="([\d.]+)mm"/.exec(rootAttrs)?.[1];
+  const viewBoxRaw = options.viewBox ?? rootViewBox ??
+    (options.widthMm !== undefined && options.heightMm !== undefined ? `0 0 ${options.widthMm} ${options.heightMm}` : undefined);
+  if (!viewBoxRaw) throw new Error('SVG export needs an explicit viewBox or widthMm/heightMm.');
+  const [vbX, vbY, vbW, vbH] = parseSvgViewBox(viewBoxRaw);
+
+  const widthMm = options.widthMm ?? (rootWidthMm !== undefined ? Number(rootWidthMm) : undefined);
+  const heightMm = options.heightMm ?? (rootHeightMm !== undefined ? Number(rootHeightMm) : undefined);
+  if (widthMm === undefined || heightMm === undefined) {
+    throw new Error('SVG export must declare physical width and height in millimeters.');
+  }
+  if (!Number.isFinite(widthMm) || widthMm <= 0 || !Number.isFinite(heightMm) || heightMm <= 0) {
+    throw new Error(`Invalid SVG physical size ${String(widthMm)}x${String(heightMm)} mm.`);
+  }
+
+  const seen = new Map<string, number>();
+  const firstByRawId = new Map<string, string>();
+  const usedIds = new Set<string>();
+  body = body.replace(/\bid="([^"]*)"/g, (_match, raw: string) => {
+    const occurrence = (seen.get(raw) ?? 0) + 1;
+    seen.set(raw, occurrence);
+    const base = sanitizeSvgExportId(raw);
+    let safe = occurrence === 1 ? base : `${base}_${occurrence}`;
+    let suffix = occurrence;
+    while (usedIds.has(safe)) safe = `${base}_${++suffix}`;
+    usedIds.add(safe);
+    if (!firstByRawId.has(raw)) firstByRawId.set(raw, safe);
+    return `id="${safe}"`;
+  });
+  body = body.replace(
+    /(url\(\s*#)([^)\s]+)(\s*\))|((?:xlink:)?href="#)([^"]+)(")/g,
+    (_match, urlOpen?: string, urlId?: string, urlClose?: string, hrefOpen?: string, hrefId?: string, hrefClose?: string) => {
+      if (urlOpen !== undefined) return `${urlOpen}${firstByRawId.get(urlId ?? '') ?? urlId}${urlClose}`;
+      return `${hrefOpen}${firstByRawId.get(hrefId ?? '') ?? hrefId}${hrefClose}`;
+    }
+  );
+  body = escapeBareAmpersands(body);
+
+  const viewBox = `${vbX} ${vbY} ${vbW} ${vbH}`;
+  const title = options.title === undefined ? '' : `<title>${escapeSvgXml(options.title)}</title>`;
+  const svg = `<?xml version="1.0" encoding="UTF-8"?>\n` +
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" width="${formatSvgMm(widthMm)}mm" height="${formatSvgMm(heightMm)}mm">` +
+    `${title}${body}</svg>`;
+  return { svg, viewBox, widthMm, heightMm, ids: [...usedIds] };
+}
+
+/* ---------------------------------------------------------------------------
  * Safe rich-text helpers: markdown is tokenized into typed segments (never
  * raw HTML), and JSON destined for an inline <script> is escaped so it cannot
  * terminate the element.

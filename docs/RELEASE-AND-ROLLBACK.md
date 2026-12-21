@@ -19,12 +19,29 @@ set at all. The container image serves the same `dist/` with
 `Cache-Control: immutable` on hashed assets, `no-cache` on the shell, a real CSP,
 `application/wasm`, brotli/gzip negotiation and SPA fallback
 (`scripts/serve-dist.mjs`, verified by `scripts/post-deploy-health.ts --require-csp
---require-cache --require-compression` in `ci.yml`).
+--require-cache --require-compression` in `ci.yml`). The image is multi-stage, pins
+`node:22-alpine` by digest, runs as the unprivileged `node` user and strips
+npm/corepack/yarn from the runtime stage (`scripts/check-container-hardening.ts`).
 
 ## Rollback (0915, 0943)
 
-`deploy.yml` is manually dispatchable with an optional `ref` input, so any previous
-tag/commit can be rebuilt and redeployed:
+Every deploy archives its exact Pages tree as the immutable artifact
+`release-dist-<sha>` together with `dist.sha256` (and the SBOM/checksums
+artifacts). `rollback.yml` downloads a previous artifact by run id, re-verifies
+every file against the SHA-256 manifest and redeploys it through Pages without
+rebuilding:
+
+```sh
+gh workflow run rollback.yml -f run_id=<deploy-run-id> -f artifact=release-dist-<sha>
+gh run watch
+```
+
+For a rollback *drill*, pass `-f dry_run=true`: it downloads and verifies the
+artifact (no deployment) and records the elapsed time in the job summary. The
+target is under 5 minutes; the actual wall-clock figure must be observed on a
+real run, since it depends on the Pages deployment queue.
+
+Rebuilding a tag through `deploy.yml` is still supported as a fallback:
 
 ```sh
 gh workflow run deploy.yml -f ref=v3.5.1
@@ -32,13 +49,7 @@ gh run watch
 ```
 
 Pages keeps the previous deployment until the new one succeeds, so a failed
-rollback leaves the site untouched. Runbook drill (not yet executed):
-
-1. Pick the last known-good tag: `git tag --sort=-v:refname | head -1`.
-2. Dispatch `deploy.yml` with that ref; note the start time.
-3. Verify `https://bnbcast.github.io/Schemarick/` loads and `/healthz`-equivalent
-   asset checks pass (the workflow's post-deploy health check).
-4. Record wall-clock time; the target is < 5 minutes.
+rollback leaves the site untouched.
 
 ### Staged rollout / canary (0915)
 
@@ -52,18 +63,23 @@ rollback**, using the immutable Pages deployment history.
 
 Recommended standby, cheapest first:
 
-1. **Artifact mirror:** for every release tag, keep the built `dist/` (or the
-   container image) attached to the GitHub release. `deploy.yml` already uploads
-   `sourcemaps` and `bundle-stats`; add `dist` to the release workflow when
-   releases are cut. This guarantees an offline copy of exactly what shipped.
+1. **Artifact mirror:** every deploy now uploads `release-dist-<sha>` +
+   `dist.sha256` (90-day retention) and `sbom` + `release-checksums`; attach the
+   same files to the GitHub release when releases are cut for permanent storage.
+   This guarantees an offline copy of exactly what shipped, verifiable with
+   `scripts/release-checksums.ts --verify`.
 2. **Static mirror:** connect the same repository to Cloudflare Pages or Netlify
    (build command `npm run build`, output `dist/`, env `VITE_BASE=/`). Both serve
-   the app at their own URL with zero server maintenance.
+   the app at their own URL with zero server maintenance; `dist/_redirects` and
+   `dist/_headers` are generated for them.
 3. **DNS failover (only with a custom domain):** keep the primary CNAME at a low
    TTL (60 s) and point it at the mirror when the primary host is down. Verify the
    mirror with `scripts/post-deploy-health.ts <mirror-url>`.
 4. **Container standby:** for air-gapped/on-prem customers, the `Dockerfile` image
    is the mirror; push it to the customer registry and run behind their ingress.
+
+The actual mirror hosting account/DNS record is external infrastructure: it must
+be configured by a maintainer with access to Cloudflare/Netlify or the DNS zone.
 
 Health check any mirror before switching:
 
@@ -93,12 +109,16 @@ hermetically today).
 
 ## Release signing & provenance (0926, 0948)
 
+`deploy.yml` now writes `dist.sha256` (SHA-256 over the exact Pages artifact) via
+`scripts/release-checksums.ts` and archives it with the release artifacts; the
+rollback workflow refuses an artifact whose checksum manifest does not match.
+
 To make tags immutable and artifacts verifiable:
 
 1. **Immutable tags:** GitHub repository ruleset → target tags matching `v*` →
    block deletion and non-fast-forward updates.
-2. **Checksums:** release workflow writes `SHA256SUMS` over `dist/` and the
-   container image digest, attached to the release.
+2. **Checksums:** done for `dist/`; still to do: container image digest in the
+   release notes.
 3. **Signing:** `cosign sign-blob --yes dist.tar.gz` (keyless via GitHub OIDC) and
    `cosign sign <image>@<digest>` for the container.
 4. **SLSA provenance:** `slsa-framework/slsa-github-generator` must be pinned to a
@@ -106,5 +126,5 @@ To make tags immutable and artifacts verifiable:
 5. **Deploy only signed artifacts:** `deploy.yml` should refuse a tag whose
    signature/provenance does not verify (`cosign verify-blob --certificate ...`).
 
-These steps need repository admin rights and release secrets, so 0926/0948 are
-listed as blocked with this plan as the deliverable.
+Steps 1 and 3-5 need repository admin rights, release secrets and reviewed action
+pins, so 0926 (signing/provenance half) and 0948 remain blocked.

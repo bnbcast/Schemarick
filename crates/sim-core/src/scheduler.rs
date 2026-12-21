@@ -46,8 +46,17 @@ impl CycleScheduler {
 
     /// Pop all due events up to `target_us` in deterministic `(tick_us, task_id)` order.
     pub fn advance_to(&mut self, target_us: u64) -> Vec<ScheduledEvent> {
+        self.advance_to_bounded(target_us, usize::MAX)
+    }
+
+    /// [`advance_to`](Self::advance_to) with a hard cap on popped events.
+    ///
+    /// Events beyond the cap stay queued (nothing is lost) and the clock only
+    /// advances to the last popped tick, so WASM can never hang on a huge queue.
+    pub fn advance_to_bounded(&mut self, target_us: u64, max_events: usize) -> Vec<ScheduledEvent> {
         let mut due = Vec::new();
-        while let Some(&ev) = self.queue.peek() {
+        while due.len() < max_events {
+            let Some(&ev) = self.queue.peek() else { break };
             if ev.tick_us > target_us {
                 break;
             }
@@ -56,10 +65,15 @@ impl CycleScheduler {
                 due.push(popped);
             }
         }
-        if target_us > self.now_us {
+        if due.len() < max_events && target_us > self.now_us {
             self.now_us = target_us;
         }
         due
+    }
+
+    /// Number of events still waiting in the queue.
+    pub fn pending(&self) -> usize {
+        self.queue.len()
     }
 }
 
@@ -79,5 +93,21 @@ mod tests {
         assert_eq!((due[1].tick_us, due[1].task_id), (100, 1));
         assert_eq!((due[2].tick_us, due[2].task_id), (500, 2));
         assert_eq!(s.now_us(), 1000);
+    }
+
+    #[test]
+    fn bounded_advance_keeps_unprocessed_events_queued() {
+        let mut s = CycleScheduler::new();
+        for i in 0..10 {
+            s.schedule_after(10, i);
+        }
+        let due = s.advance_to_bounded(1000, 4);
+        assert_eq!(due.len(), 4);
+        assert_eq!(s.pending(), 6, "the cap must not drop events");
+        assert_eq!(s.now_us(), 10, "clock stops at the last popped tick when capped");
+        let rest = s.advance_to(1000);
+        assert_eq!(rest.len(), 6);
+        assert_eq!(s.now_us(), 1000);
+        assert_eq!(s.pending(), 0);
     }
 }

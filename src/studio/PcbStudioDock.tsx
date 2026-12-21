@@ -10,6 +10,7 @@ import type { PcbOutlinePresetId } from './pcb-custom-shapes.ts';
 import { PCB_LAYER_PALETTE, STATUS_STYLES } from './a11y-palette.ts';
 import { menuIndexForKey, tabIndexForKey } from './a11y-popup.ts';
 import { useDialogA11y, useModalScrollLock } from './dialog-a11y.ts';
+import { ToolSession, toolKindForUiTool } from './tool-state-machine.ts';
 
 export interface PcbStudioDockProps {
   traceTool: 'none' | 'top' | 'bottom';
@@ -345,6 +346,8 @@ export default function PcbStudioDock({
   const [layersPinned, setLayersPinned] = useState(true);
   const [layerTab, setLayerTab] = useState<LayerTab>(initialDock.layerTab ?? 'all');
   const [activeToolId, setActiveToolId] = useState<string>(initialDock.activeToolId ?? 'select');
+  /* 0037: one explicit gesture machine per tool; switching tools cancels the previous one. */
+  const [toolSession] = useState(() => new ToolSession());
   const [layerMgrOpen, setLayerMgrOpen] = useState(false);
   const [copperLayerCount, setCopperLayerCount] = useState('2');
   const layerTabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -457,6 +460,13 @@ export default function PcbStudioDock({
 
   const handleToolClick = (id: string, title: string) => {
     setActiveToolId(id);
+    const toolKind = toolKindForUiTool(id);
+    if (toolKind) {
+      const cancelled = toolSession.activate(toolKind);
+      if (cancelled.length > 0 && onToast) onToast(`Cancelled in-progress ${cancelled[0]?.tool ?? 'tool'} gesture.`);
+    } else {
+      toolSession.deactivate();
+    }
     if (id === 'track') { setTraceTool('top'); setMeasuring(false); }
     else if (id === 'via') { setTraceTool('bottom'); setMeasuring(false); }
     else if (id === 'measure' || id === 'dim') { setMeasuring(!measuring); setTraceTool('none'); }
@@ -796,24 +806,32 @@ export default function PcbStudioDock({
                   return (
                     <div
                       key={l.id}
-                      onClick={() => { if (l.id === 'top') setTraceTool('top'); if (l.id === 'bottom') setTraceTool('bottom'); }}
                       style={{
                         display: 'flex', alignItems: 'center', gap: 7, padding: '4px 8px',
                         borderBottom: '1px solid #f0f0f0',
-                        background: isAct ? '#eaf2ff' : '#ffffff',
-                        cursor: l.id === 'top' || l.id === 'bottom' ? 'pointer' : 'default'
+                        background: isAct ? '#eaf2ff' : '#ffffff'
                       }}
                     >
-                      <span style={{
-                        width: 18, height: 12, borderRadius: 2, background: layerColors[l.id] || l.color,
-                        border: '1px solid #cccccc', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                        fontSize: 8, color: isLightHex(layerColors[l.id] || l.color) ? '#111' : '#fff', flexShrink: 0
-                      }}>
-                        {isAct ? '✎' : ''}
-                      </span>
                       <button
                         type="button"
-                        onClick={(e: { stopPropagation: () => void }) => { e.stopPropagation(); toggleLayerVisible(l.id); }}
+                        disabled={l.id !== 'top' && l.id !== 'bottom'}
+                        aria-pressed={isAct}
+                        aria-label={l.id === 'top' || l.id === 'bottom' ? `Set active layer ${l.name}` : `${l.name} layer swatch`}
+                        title={l.id === 'top' || l.id === 'bottom' ? `Draw on ${l.name}` : undefined}
+                        onClick={() => { if (l.id === 'top' || l.id === 'bottom') setTraceTool(l.id); }}
+                        style={{ border: 'none', background: 'transparent', padding: 0, display: 'inline-flex', flexShrink: 0, cursor: l.id === 'top' || l.id === 'bottom' ? 'pointer' : 'default' }}
+                      >
+                        <span style={{
+                          width: 18, height: 12, borderRadius: 2, background: layerColors[l.id] || l.color,
+                          border: '1px solid #cccccc', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                          fontSize: 8, color: isLightHex(layerColors[l.id] || l.color) ? '#111' : '#fff', flexShrink: 0
+                        }}>
+                          {isAct ? '✎' : ''}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => toggleLayerVisible(l.id)}
                         title={on ? `Hide ${l.name}` : `Show ${l.name}`}
                         aria-label={on ? `Hide ${l.name}` : `Show ${l.name}`}
                         style={{

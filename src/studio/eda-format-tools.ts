@@ -305,8 +305,93 @@ export function findNetNameCollisions(
     .sort((a, b) => a.normalized.localeCompare(b.normalized));
 }
 
-/** Deterministic hierarchical prefix for a sheet path (`root/power` -> `/root/power`). */
-export function sheetScopedPrefix(sheetPath: string | readonly string[]): string {
+export const NET_CLASS_DIRECTIVE_PREFIX = '@class:';
+
+export interface NetClassDirectiveParse {
+  /** True when the label is a `@class:*` directive rather than a net name. */
+  isDirective: boolean;
+  classId: string | null;
+  error?: string;
+}
+
+/**
+ * 0228: parse a net-class directive attached directly to a schematic net,
+ * written as a dedicated label (`@class:high-speed`) on the same pins as the
+ * net label. Class ids are normalized to lowercase and restricted to EDA-safe
+ * characters so a malformed directive can never silently change a net class.
+ */
+export function parseNetClassDirective(label: string): NetClassDirectiveParse {
+  const raw = String(label ?? '').trim();
+  if (!/^@class\b/i.test(raw)) return { isDirective: false, classId: null };
+  if (!raw.toLowerCase().startsWith(NET_CLASS_DIRECTIVE_PREFIX)) {
+    return { isDirective: true, classId: null, error: `Malformed net-class directive "${raw}" (expected @class:<id>).` };
+  }
+  const classId = raw.slice(NET_CLASS_DIRECTIVE_PREFIX.length).trim().toLowerCase();
+  if (!classId) return { isDirective: true, classId: null, error: 'Net-class directive is missing a class id.' };
+  if (!/^[a-z0-9][a-z0-9_-]*$/.test(classId)) {
+    return { isDirective: true, classId: null, error: `Invalid net-class id "${classId}".` };
+  }
+  return { isDirective: true, classId };
+}
+
+export interface NetClassAssignment {
+  netIndex: number;
+  classId: string;
+  labels: string[];
+}
+
+export interface NetClassAssignmentResult {
+  assignments: NetClassAssignment[];
+  errors: string[];
+}
+
+/**
+ * 0228: resolve every `@class:<id>` label through the canonical netlist to the
+ * net index it belongs to. Conflicting directives on one net are reported and
+ * never merged silently (first class wins, deterministic by label order).
+ */
+export function collectNetClassAssignments(
+  labels: Record<string, readonly string[]>,
+  netOf: (instId: string, pinId: string) => number
+): NetClassAssignmentResult {
+  const errors: string[] = [];
+  const byNet = new Map<number, { classId: string; labels: Set<string> }>();
+  for (const label of Object.keys(labels).sort()) {
+    const parsed = parseNetClassDirective(label);
+    if (!parsed.isDirective) continue;
+    if (parsed.error || !parsed.classId) {
+      errors.push(parsed.error ?? `Net-class directive "${label}" is invalid.`);
+      continue;
+    }
+    for (const pinKey of labels[label] ?? []) {
+      const dot = String(pinKey).indexOf('.');
+      if (dot <= 0) {
+        errors.push(`Directive "${label}" is attached to malformed pin key "${pinKey}".`);
+        continue;
+      }
+      const netIndex = netOf(String(pinKey).slice(0, dot), String(pinKey).slice(dot + 1));
+      if (netIndex < 0) {
+        errors.push(`Directive "${label}" is attached to unconnected pin "${pinKey}".`);
+        continue;
+      }
+      const slot = byNet.get(netIndex);
+      if (!slot) {
+        byNet.set(netIndex, { classId: parsed.classId, labels: new Set([label]) });
+      } else if (slot.classId !== parsed.classId) {
+        errors.push(`Net ${netIndex} has conflicting net-class directives "${slot.classId}" and "${parsed.classId}".`);
+        slot.labels.add(label);
+      } else {
+        slot.labels.add(label);
+      }
+    }
+  }
+  const assignments = [...byNet.entries()]
+    .map(([netIndex, slot]) => ({ netIndex, classId: slot.classId, labels: [...slot.labels].sort() }))
+    .sort((a, b) => a.netIndex - b.netIndex);
+  return { assignments, errors };
+}
+
+/** Deterministic hierarchical prefix for a sheet path (`root/power` -> `/root/power`). */export function sheetScopedPrefix(sheetPath: string | readonly string[]): string {
   const parts = (Array.isArray(sheetPath) ? sheetPath : String(sheetPath ?? '').split('/'))
     .map((part) => String(part ?? '').trim())
     .filter(Boolean);

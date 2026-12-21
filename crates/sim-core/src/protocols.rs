@@ -137,4 +137,24 @@ mod tests {
         assert_eq!(bus.read_reg(0x68, 0x75), 0x68);
         assert_eq!(spi_transfer(0xaa, 0x55), (0x55, 0xaa));
     }
+
+    #[test]
+    fn peripheral_models_clamp_out_of_range_inputs() {
+        let mut ee = Eeprom::new(4);
+        ee.write(99, 1);
+        assert_eq!(ee.read(99), 0xff);
+
+        // Inverted pulse range and out-of-range angles must not panic or underflow.
+        let mut sv = Servo::new(2500, 500);
+        sv.write(-40);
+        assert_eq!(sv.read(), 0);
+        let _ = sv.pulse_us();
+        sv.write(999);
+        assert_eq!(sv.read(), 180);
+
+        let mut bus = I2cBus::default();
+        bus.write_reg(0xff, 0, 0x55); // masked to 7-bit address 0x7f
+        assert_eq!(bus.read_reg(0xff, 0), 0x55);
+        assert_eq!(bus.read_reg(0x00, 0), 0, "unknown device reads 0");
+    }
 }

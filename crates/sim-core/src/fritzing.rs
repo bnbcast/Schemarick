@@ -72,4 +72,33 @@ mod tests {
         assert_eq!(m.connectors.len(), 2);
         assert_eq!(m.connectors[1].name, "anode");
     }
+
+    #[test]
+    fn fzp_parser_survives_adversarial_input() {
+        // Deterministic xorshift corpus of tag soup: unterminated tags, stray
+        // quotes, multibyte text. Must never panic and never exceed the input.
+        let fragments = [
+            "<module", ">", "moduleId=\"", "\"", "<title>", "</title>", "<connector", "id=\"", "name=\"",
+            "é", "😀", "\0", "</connector>",
+        ];
+        let mut state = 0x9e37_79b9u32;
+        for _ in 0..500 {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            let len = (state % 60) as usize;
+            let mut xml = String::new();
+            for _ in 0..len {
+                state ^= state << 13;
+                state ^= state >> 17;
+                state ^= state << 5;
+                xml.push_str(fragments[(state as usize) % fragments.len()]);
+            }
+            let m = parse_fzp(&xml);
+            assert!(m.module_id.len() <= xml.len());
+            assert!(m.title.len() <= xml.len());
+            assert!(m.connectors.len() <= xml.len());
+            assert!(m.connectors.iter().all(|c| c.id.len() <= xml.len()));
+        }
+    }
 }

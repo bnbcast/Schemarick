@@ -19,52 +19,97 @@ concurrency:
   group: rust-sim-core-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  CARGO_TERM_COLOR: always
+
 jobs:
   check-and-test:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Cache cargo registry + target
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
+            ~/.cargo/bin
             crates/sim-core/target
-          key: ${{ runner.os }}-cargo-${{ hashFiles('crates/sim-core/Cargo.toml') }}
+          key: ${{ runner.os }}-cargo-${{ hashFiles('crates/sim-core/Cargo.toml', 'crates/sim-core/Cargo.lock') }}
           restore-keys: ${{ runner.os }}-cargo-
       - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
+          toolchain: "1.100.1"
           targets: wasm32-unknown-unknown
           components: clippy
       - name: Check no-panic clippy lints (unwrap/expect/warnings)
-        run: cargo clippy --manifest-path crates/sim-core/Cargo.toml --lib -- -D warnings -D clippy::unwrap_used -D clippy::expect_used
+        run: cargo clippy --locked --manifest-path crates/sim-core/Cargo.toml --lib -- -D warnings -D clippy::unwrap_used -D clippy::expect_used
+      - name: Feature/target build matrix (0131)
+        run: |
+          cargo check --locked --manifest-path crates/sim-core/Cargo.toml --no-default-features
+          cargo check --locked --manifest-path crates/sim-core/Cargo.toml --target wasm32-unknown-unknown --no-default-features
+          cargo check --locked --manifest-path crates/sim-core/Cargo.toml --target wasm32-unknown-unknown --features wasm
       - name: Run unit tests (native)
-        run: cargo test --manifest-path crates/sim-core/Cargo.toml
+        run: cargo test --locked --manifest-path crates/sim-core/Cargo.toml
+      - name: Install llvm-tools + cargo-llvm-cov
+        run: |
+          rustup component add llvm-tools-preview
+          cargo install cargo-llvm-cov --locked
+      - name: Rust coverage (cargo llvm-cov, >90% on safety engines)
+        run: cargo llvm-cov --manifest-path crates/sim-core/Cargo.toml --json --output-path rust-coverage.json
+      - name: Enforce per-module Rust coverage floors
+        run: node --experimental-strip-types scripts/check-rust-coverage.ts rust-coverage.json
+      - name: Build native static library for the C header check
+        run: cargo build --locked --manifest-path crates/sim-core/Cargo.toml
+      - name: C header compiles cleanly and links (-Wall -Wextra -Werror)
+        run: node --experimental-strip-types scripts/check-c-header.ts --require
       - name: Cargo audit (RustSec advisories)
         run: |
           cargo install cargo-audit --locked
-          cargo generate-lockfile --manifest-path crates/sim-core/Cargo.toml
           cargo audit --file crates/sim-core/Cargo.lock
+      - name: Cargo deny (licenses, bans, sources) (0130)
+        run: |
+          cargo install cargo-deny --locked
+          cargo deny --manifest-path crates/sim-core/Cargo.toml check
       - name: Build WASM cdylib (release, opt-level=z)
-        run: cargo build --manifest-path crates/sim-core/Cargo.toml --target wasm32-unknown-unknown --features wasm --release
+        run: cargo build --locked --manifest-path crates/sim-core/Cargo.toml --target wasm32-unknown-unknown --features wasm --release
       - name: Install wasm-pack
-        uses: jetli/wasm-pack-action@v0.4.0
+        uses: jetli/wasm-pack-action@0d096b08b4e5a7de8c28de67e11e945404e9eefa # v0.4.0
         with:
           version: v0.13.1
       - name: Package web WASM module
-        run: wasm-pack build crates/sim-core --target web --release -- --features wasm
-      - name: Shrink WASM with wasm-opt -Oz (if installed)
+        run: wasm-pack build crates/sim-core --target web --release -- --features wasm --locked
+      - name: wasm-bindgen tests (wasm32-unknown-unknown unit + integration)
+        run: wasm-pack test --node crates/sim-core --features wasm --locked
+      - name: Differential JS vs Rust/WASM nodal solver (0896) + 10k-call memory soak (0126)
+        run: |
+          wasm-pack build crates/sim-core --target nodejs --out-dir target/pkg-node --release -- --features wasm --locked
+          node --experimental-strip-types --test tests/domain18-differential.test.ts
+      - name: Install Binaryen (wasm-opt)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y binaryen
+      - name: Optimize WASM with wasm-opt -Oz + symbol map (0129/0146)
         run: |
           WASM=crates/sim-core/pkg/schemarick_sim_core_bg.wasm
-          if command -v wasm-opt >/dev/null 2>&1; then
-            wasm-opt -Oz "$WASM" -o "$WASM"
-            echo "wasm-opt -Oz completed"
+          wasm-opt --version
+          if wasm-opt -Oz --emit-symbol-map "$WASM" -o "$WASM.opt"; then
+            echo "wasm-opt -Oz completed with symbol map"
           else
-            echo "wasm-opt not present on runner; skipping"
+            echo "::warning::--emit-symbol-map unsupported by this Binaryen build; optimizing without a symbol map"
+            wasm-opt -Oz "$WASM" -o "$WASM.opt"
           fi
+          mv "$WASM.opt" "$WASM"
+          for map in "$WASM.opt.map" "$WASM.map"; do
+            if [ -f "$map" ]; then
+              mv "$map" crates/sim-core/pkg/schemarick_sim_core_bg.symbols.map
+            fi
+          done
+          ls -la crates/sim-core/pkg/*.map || true
       - name: Enforce WASM size budget (<= 512 KiB gzipped)
         run: |
           WASM=crates/sim-core/pkg/schemarick_sim_core_bg.wasm
@@ -75,8 +120,83 @@ jobs:
             echo "::error::WASM gzipped size ($GZ_BYTES bytes) exceeds 512 KiB budget!"
             exit 1
           fi
+      - name: Generate SHA-256 integrity manifest (0147)
+        run: |
+          WASM=crates/sim-core/pkg/schemarick_sim_core_bg.wasm
+          sha256sum "$WASM" | awk '{print $1}' > crates/sim-core/pkg/schemarick_sim_core_bg.wasm.sha256
+          cat crates/sim-core/pkg/schemarick_sim_core_bg.wasm.sha256
       - name: Upload WASM package artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: schemarick-sim-core-wasm
           path: crates/sim-core/pkg/
+
+  bench:
+    # 0141: Criterion benchmarks for every Rust kernel; compares each candidate
+    # mean against the cached main-branch baseline and fails on >10% regressions.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: "1.100.1"
+      - name: Cache cargo registry + bench target
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            crates/sim-core/target
+          key: ${{ runner.os }}-cargo-bench-${{ hashFiles('crates/sim-core/Cargo.toml', 'crates/sim-core/Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-cargo-bench-
+      - name: Restore main benchmark baseline (saved after the run on main)
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: crates/sim-core/target/criterion-baseline
+          key: ${{ runner.os }}-criterion-${{ hashFiles('crates/sim-core/Cargo.toml', 'crates/sim-core/Cargo.lock', 'crates/sim-core/benches/solver_bench.rs') }}
+          restore-keys: ${{ runner.os }}-criterion-
+      - name: Run Criterion benchmarks (all kernels)
+        run: cargo bench --locked --manifest-path crates/sim-core/Cargo.toml --bench solver_bench -- --save-baseline candidate
+      - name: Fail on >10% kernel benchmark regression
+        run: >-
+          node --experimental-strip-types scripts/check-rust-bench-regression.ts
+          --baseline-dir crates/sim-core/target/criterion-baseline
+          --candidate-dir crates/sim-core/target/criterion
+          --candidate-baseline candidate
+          --threshold 0.10
+          --bench-source crates/sim-core/benches/solver_bench.rs
+      - name: Persist benchmark baseline on main
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+        run: >-
+          node --experimental-strip-types scripts/check-rust-bench-regression.ts
+          --write-baseline-dir crates/sim-core/target/criterion-baseline
+          --candidate-dir crates/sim-core/target/criterion
+          --candidate-baseline candidate
+
+  miri:
+    # 0117: Miri over the unsafe/FFI boundary (the C ABI module). Nightly is
+    # required by Miri; the rest of the suite is covered by the native test job.
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Setup nightly Rust with Miri
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: nightly
+          components: miri
+      - name: Run Miri on the C ABI / unsafe boundary
+        env:
+          # The repo pins `stable` in rust-toolchain.toml, which would otherwise
+          # shadow the nightly toolchain Miri requires.
+          RUSTUP_TOOLCHAIN: nightly
+        run: |
+          cargo miri test --manifest-path crates/sim-core/Cargo.toml --lib -- c_abi::tests::

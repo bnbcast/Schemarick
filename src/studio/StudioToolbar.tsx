@@ -40,6 +40,11 @@ interface StudioToolbarProps {
   canRedo: boolean;
   onUndo: () => void;
   onRedo: () => void;
+  /** 0789: optional action labels for descriptive Undo/Redo tooltips ("Move R4"). */
+  undoLabel?: string | null;
+  redoLabel?: string | null;
+  /** 0782: non-null while a slow action is in flight; disables re-submission. */
+  busyAction?: string | null;
   fileMenuOpen: boolean;
   setFileMenuOpen: Dispatch<SetStateAction<boolean>>;
   onNewBlank: () => void;
@@ -62,6 +67,8 @@ interface StudioToolbarProps {
   onClearWires: () => void;
   rightOpen: boolean;
   onToggleRight: () => void;
+  /** 0773: restore the default panel arrangement after accidental collapse. */
+  onResetPanels?: () => void;
   zenActive?: boolean;
   onToggleZen?: () => void;
   projectorMode?: boolean;
@@ -78,10 +85,10 @@ export function StudioToolbar({
   viewMode, setViewMode, onExportSpice, onRunErc,
   runningUi, simMs, onToggleRun, bpPausedUi, sketchRunning, onResumeBp, onStopSketch, onRunSketch,
   onStep, simSpeed, onCycleSpeed, clockRef, clockShortRef, onResetTimer,
-  toolMode, switchTool, canUndo, canRedo, onUndo, onRedo,
+  toolMode, switchTool, canUndo, canRedo, onUndo, onRedo, undoLabel = null, redoLabel = null, busyAction = null,
   fileMenuOpen, setFileMenuOpen, onNewBlank, onExportJson, onImportJson, onExportSvg,
   onCopyShareLink, onCopyShareCode, onCopyEmbed, onSaveLayout, onRestoreLayout, layoutSaved, onOpenProjects, onExportBom, onExportPlatformIo, onExportArduinoIde, onExportCMake, onExportStandaloneHtml, onExportDiagnostics, onClearWires,
-  rightOpen, onToggleRight, zenActive, onToggleZen, projectorMode, onToggleProjector,
+  rightOpen, onToggleRight, onResetPanels, zenActive, onToggleZen, projectorMode, onToggleProjector,
   gitBranch = 'main', gitDirtyCount = 0, onOpenGit
 }: StudioToolbarProps) {
   const navRef = useRef<HTMLElement>(null);
@@ -369,10 +376,10 @@ export function StudioToolbar({
             {boardMenu === 'edit' && (
               <div style={ddBox}>
                 <button type="button" disabled={!canUndo} onClick={() => { setBoardMenu(null); onUndo(); }} style={ddItem(false, !canUndo)}>
-                  <span>Undo</span><span style={{ fontSize: 10.5, color: '#8c8c8c', fontFamily: 'monospace' }}>{undoKeys}</span>
+                  <span>Undo{undoLabel ? ': ' + undoLabel : ''}</span><span style={{ fontSize: 10.5, color: '#8c8c8c', fontFamily: 'monospace' }}>{undoKeys}</span>
                 </button>
                 <button type="button" disabled={!canRedo} onClick={() => { setBoardMenu(null); onRedo(); }} style={ddItem(false, !canRedo)}>
-                  <span>Redo</span><span style={{ fontSize: 10.5, color: '#8c8c8c', fontFamily: 'monospace' }}>{redoKeys}</span>
+                  <span>Redo{redoLabel ? ': ' + redoLabel : ''}</span><span style={{ fontSize: 10.5, color: '#8c8c8c', fontFamily: 'monospace' }}>{redoKeys}</span>
                 </button>
                 <button type="button" onClick={() => { setBoardMenu(null); onResetCircuit(); }} style={ddItem()}>
                   <span>Reset Starter Circuit</span>
@@ -411,6 +418,11 @@ export function StudioToolbar({
                 {onToggleProjector && (
                   <button type="button" onClick={() => { setBoardMenu(null); onToggleProjector(); }} style={ddItem()}>
                     <span>Projector Mode: {projectorMode ? 'On' : 'Off'}</span>
+                  </button>
+                )}
+                {onResetPanels && (
+                  <button type="button" onClick={() => { setBoardMenu(null); onResetPanels(); }} style={ddItem()}>
+                    <span>Restore Default Panels</span>
                   </button>
                 )}
               </div>
@@ -455,7 +467,9 @@ export function StudioToolbar({
               role="menuitem"
               data-testid="studio-export-nav"
               aria-expanded={boardMenu === 'export'}
-              onClick={() => { setFileMenuOpen(false); setBoardMenu((m) => (m === 'export' ? null : 'export')); }}
+              disabled={!!busyAction}
+              title={busyAction ? busyAction + ' in progress…' : 'Export, share and build tools'}
+              onClick={() => { if (busyAction) return; setFileMenuOpen(false); setBoardMenu((m) => (m === 'export' ? null : 'export')); }}
               style={menuBtnStyle(boardMenu === 'export')}
             >
               Export
@@ -652,10 +666,11 @@ export function StudioToolbar({
             ) : (
               <button
                 type="button"
+                disabled={!!busyAction}
                 onClick={onRunSketch}
                 aria-label="Check code and run sketch"
-                title="Check code, then run sketch"
-                style={{ ...tbBtn(), background: '#f0fdf4', color: '#15803d', border: '1px solid #bbf7d0', fontWeight: 600 }}
+                title={busyAction ? busyAction + ' in progress…' : 'Check code, then run sketch'}
+                style={{ ...tbBtn(false, !!busyAction), background: '#f0fdf4', color: '#15803d', border: '1px solid #bbf7d0', fontWeight: 600 }}
               >
                 <Icon name="play" size={11} /><span>Sketch</span>
               </button>
@@ -763,17 +778,23 @@ export function StudioToolbar({
 
           {/* History */}
           <div role="group" aria-label="History" style={{ display: 'inline-flex', alignItems: 'center', gap: 2, flexShrink: 0 }}>
-            <button type="button" disabled={!canUndo} title={`Undo: last edit (${undoKeys})`} aria-label={`Undo last edit, shortcut ${undoKeys}`} onClick={onUndo} style={{ ...tbBtn(false, !canUndo), padding: '0 5px' }}>
+            <button type="button" disabled={!canUndo} title={`Undo: ${undoLabel || 'last edit'} (${undoKeys})`} aria-label={`Undo${undoLabel ? ' ' + undoLabel : ' last edit'}, shortcut ${undoKeys}`} onClick={onUndo} style={{ ...tbBtn(false, !canUndo), padding: '0 5px' }}>
               <Icon name="undo" size={13} />
             </button>
-            <button type="button" disabled={!canRedo} title={`Redo: last undone edit (${redoKeys})`} aria-label={`Redo last undone edit, shortcut ${redoKeys}`} onClick={onRedo} style={{ ...tbBtn(false, !canRedo), padding: '0 5px' }}>
+            <button type="button" disabled={!canRedo} title={`Redo: ${redoLabel || 'last undone edit'} (${redoKeys})`} aria-label={`Redo${redoLabel ? ' ' + redoLabel : ' last undone edit'}, shortcut ${redoKeys}`} onClick={onRedo} style={{ ...tbBtn(false, !canRedo), padding: '0 5px' }}>
               <Icon name="redo" size={13} />
             </button>
           </div>
         </div>
 
-        {/* Right Zone: Zen Mode */}
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 3, justifySelf: 'end', flexShrink: 0 }}>
+        {/* Right Zone: Zen Mode + busy status */}
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, justifySelf: 'end', flexShrink: 0 }}>
+          {busyAction && (
+            <span role="status" aria-live="polite" aria-busy="true" data-testid="studio-busy" title={busyAction}
+              style={{ fontSize: 11, color: '#6b7280', maxWidth: 150, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {busyAction}…
+            </span>
+          )}
           {onToggleZen && (
             <button
               type="button"

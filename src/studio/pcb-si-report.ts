@@ -9,8 +9,11 @@
  * Strict TypeScript, zero dependencies.
  */
 import { escapeCsvCell } from './industrial-engine.ts';
+import { crossCheckMicrostripImpedance } from './pcb-si-impedance.ts';
 import type { ImpedanceCrossCheck } from './pcb-si-impedance.ts';
+import { checkStubLengths, creepageRequirementMm, dcIrDrop, estimateCrosstalk } from './pcb-si-integrity.ts';
 import type { CreepageResult, CrosstalkResult, EdgeEmiWarning, IrDropResult, StubWarning } from './pcb-si-integrity.ts';
+import { matchByteLaneDelays } from './pcb-diff-pair.ts';
 import type { ByteLaneMatchResult } from './pcb-diff-pair.ts';
 
 export type ReportValue = string | number | boolean | null;
@@ -195,6 +198,81 @@ export function buildSiReport(input: SiReportInput): SiReport {
     sections,
     summary: { warnings, errors, pass: errors === 0 }
   };
+}
+
+export interface ConsoleSiReportInput {
+  projectName: string;
+  traceWidthMm: number;
+  dielectricHeightMm: number;
+  pairGapMm: number;
+  lengthAMm: number;
+  lengthBMm: number;
+  irCurrentA: number;
+  creepageVoltageV: number;
+  probeNet: string;
+  psPerMm: number;
+  /** Copper weight for the IR-drop estimate (oz, default 1). */
+  copperOz?: number;
+  /** Relative permittivity for crosstalk estimation (default 4.4). */
+  er?: number;
+  /** Edge rise time for crosstalk estimation (ps, default 100). */
+  riseTimePs?: number;
+  /** Byte-lane skew budget (ps, default 50). */
+  maxSkewPs?: number;
+}
+
+/**
+ * Assemble the SI report from the values available in IndustrialConsole's SI
+ * tab, so the UI stays a thin shell around pure, testable aggregation.
+ */
+export function buildConsoleSiReport(input: ConsoleSiReportInput): SiReport {
+  const stubLengthMm = Math.abs(input.lengthAMm - input.lengthBMm);
+  const stubWarnings = checkStubLengths([
+    { netId: input.probeNet, stubLengthMm, psPerMm: input.psPerMm, kind: 'diff' }
+  ]);
+  return buildSiReport({
+    projectName: input.projectName,
+    impedance: [crossCheckMicrostripImpedance(input.traceWidthMm, input.dielectricHeightMm)],
+    irDrop: [
+      {
+        id: `IR:${input.probeNet}`,
+        result: dcIrDrop({
+          lengthMm: input.lengthAMm,
+          widthMm: input.traceWidthMm,
+          copperOz: input.copperOz ?? 1,
+          currentA: input.irCurrentA
+        })
+      }
+    ],
+    crosstalk: [
+      {
+        id: `XT:${input.probeNet}`,
+        result: estimateCrosstalk({
+          spacingMm: input.pairGapMm,
+          dielectricHeightMm: input.dielectricHeightMm,
+          er: input.er ?? 4.4,
+          coupledLengthMm: Math.min(input.lengthAMm, input.lengthBMm),
+          riseTimePs: input.riseTimePs ?? 100
+        })
+      }
+    ],
+    byteLanes: matchByteLaneDelays([
+      {
+        id: `PAIR:${input.probeNet}`,
+        psPerMm: input.psPerMm,
+        maxSkewPs: input.maxSkewPs ?? 50,
+        members: [
+          { net: 'A', lengthMm: input.lengthAMm },
+          { net: 'B', lengthMm: input.lengthBMm }
+        ]
+      }
+    ]),
+    creepage:
+      input.creepageVoltageV > 0
+        ? [{ id: input.probeNet, result: creepageRequirementMm(input.creepageVoltageV, { coated: false, pollutionDegree: 2 }) }]
+        : [],
+    stubWarnings
+  });
 }
 
 /** Stable JSON export (2-space indent, section/field insertion order). */

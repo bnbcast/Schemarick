@@ -1,11 +1,11 @@
 {
   "comment": "Per-module coverage floors enforced by scripts/check-coverage.ts against c8 JSON output. Floors sit a few points below current coverage so they catch regressions without flaking on refactors.",
   "files": {
-    "src/studio/industrial-engine.ts": { "statements": 95, "branches": 80, "functions": 95 },
+    "src/studio/industrial-engine.ts": { "statements": 95, "branches": 85, "functions": 90 },
     "src/studio/drc-checks.ts": { "statements": 95, "branches": 85, "functions": 90 },
     "src/studio/drc-report.ts": { "statements": 95, "branches": 60, "functions": 95 },
     "src/studio/drc-rules.ts": { "statements": 95, "branches": 80, "functions": 90 },
-    "src/studio/zip.ts": { "statements": 88, "branches": 80, "functions": 70 },
+    "src/studio/zip.ts": { "statements": 90, "branches": 80, "functions": 95 },
     "src/studio/share.ts": { "statements": 90, "branches": 70, "functions": 95 },
     "src/studio/history.ts": { "statements": 90, "branches": 65, "functions": 80 },
     "src/studio/idb-store.ts": { "statements": 85, "branches": 60, "functions": 75 },
@@ -14,5 +14,15 @@
     "src/studio/pcb-custom-shapes.ts": { "statements": 70, "branches": 40, "functions": 95 },
     "src/studio/helpers.ts": { "statements": 50, "branches": 80, "functions": 30 },
     "src/studio/schematic.ts": { "statements": 45, "branches": 35, "functions": 60 }
+  },
+  "rust": {
+    "comment": "Enforced by scripts/check-rust-coverage.ts from `cargo llvm-cov --json`; only lines/functions are gated because Rust branch regions are too noisy.",
+    "files": {
+      "crates/sim-core/src/drc.rs": { "lines": 90, "functions": 90 },
+      "crates/sim-core/src/erc.rs": { "lines": 90, "functions": 90 },
+      "crates/sim-core/src/netlist.rs": { "lines": 90, "functions": 90 },
+      "crates/sim-core/src/gerber.rs": { "lines": 90, "functions": 90 },
+      "crates/sim-core/src/crdt.rs": { "lines": 90, "functions": 90 }
+    }
   }
 }

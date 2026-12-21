@@ -1,0 +1,91 @@
+# Schemarick DRC cross-engine conformance corpus.
+#
+# Single source of truth for the primitive DRC rules shared by
+# crates/sim-core/src/drc.rs (Rust) and src/studio/drc-parity.ts (TypeScript).
+# Both engines parse this file, run every case and must produce exactly the
+# listed violations, so rule definitions and violation lists cannot drift.
+#
+# Format (whitespace separated, '#' starts a comment line):
+#   version <n>
+#   rule clearance <mm>
+#   rule board-edge <mm>
+#   rule min-drill <mm>
+#   rule acid-trap-min-angle <deg>
+#   case <name>
+#   board <width_mm> <height_mm>
+#   item <id> <min_x> <min_y> <max_x> <max_y>
+#   drill <id> <diameter_mm>
+#   bend <id> <ax> <ay> <corner_x> <corner_y> <bx> <by>
+#   expect <kind> <item_a> <item_b|-> <value_mm> <limit_mm>
+#   end
+#
+# Violations are compared as a canonicalized list (kind, item ids) with a
+# 1e-5 numeric tolerance, so declaration order inside a case is irrelevant.
+version 1
+rule clearance 0.15
+rule board-edge 0.3
+rule min-drill 0.3
+rule acid-trap-min-angle 60
+
+case clearance-inside
+board 50 50
+item 1 10 10 11 11
+item 2 11.05 10 12.05 11
+expect clearance 1 2 0.05 0.15
+end
+
+case clearance-exactly-at-limit-is-legal
+board 50 50
+item 1 10 10 11 11
+item 2 11.15 10 12.15 11
+end
+
+case clearance-diagonal-euclidean
+board 50 50
+item 1 10 10 11 11
+item 2 11.1 11.1 12.1 12.1
+expect clearance 1 2 0.141421 0.15
+end
+
+case corner-beyond-euclidean-clearance
+board 50 50
+item 1 10 10 11 11
+item 2 11.14 11.14 12.14 12.14
+end
+
+case clearance-chain
+board 50 50
+item 1 5 5 6 6
+item 2 6.05 5 7.05 6
+item 3 7.1 5 8.1 6
+expect clearance 1 2 0.05 0.15
+expect clearance 2 3 0.05 0.15
+end
+
+case board-edge-and-drill
+board 20 20
+item 1 0.1 5 1.1 6
+drill 7 0.2
+expect board-edge 1 - 0.1 0.3
+expect min-drill 7 - 0.2 0.3
+end
+
+case acid-trap
+board 50 50
+bend 9 10 0 0 0 10 1
+expect acid-trap 9 - 5.710593 60
+end
+
+case multi-violation
+board 10 10
+item 1 0.1 0.1 1.1 1.1
+item 2 1.2 0.5 2.2 1.5
+item 3 5 5 6 6
+drill 4 0.25
+drill 5 0.4
+bend 6 10 0 0 0 10 10
+expect clearance 1 2 0.1 0.15
+expect board-edge 1 - 0.1 0.3
+expect min-drill 4 - 0.25 0.3
+expect acid-trap 6 - 45 60
+end

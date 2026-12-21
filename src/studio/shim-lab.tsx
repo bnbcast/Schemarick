@@ -1,6 +1,8 @@
 /* Virtual-peripherals lab: interactive demos for the built-in library shims.
    Each row runs a real shim instance and shows its output, so the shims are exercised by the app UI. */
 import { useState } from 'react';
+import type { ChangeEvent } from 'react';
+import type { CircuitInstance, WebkitAudioWindow } from '../types/schemarick.d.ts';
 import { Icon } from '../icons.tsx';
 import {
   OneWireTempShim, MqttClientShim, GfxCanvasShim, TaskSchedulerShim, newPingDistanceToEchoUs,
@@ -28,7 +30,7 @@ import { createRectBoardOutline, buildRoundedRectOutline, buildCircularOutline, 
 import { findNearestSnapPin, stretchRubberBandWire, routeOrthogonalOr45, wireBridgeHopArcPath, checkFloatingDigitalInputs, CONNECTOR_CUTOUT_SPECS, UNO_R3_SHIELD_HEADERS, flipFootprintToBottom, computePadClearanceRing, walkAroundObstaclePath } from './pcb-footprint-extras.ts';
 import { generateBreakawayTabsSvg, generateStencilTextSvg, diffPcbRevisions, buildAssemblyGuideMarkdown, exportSchematicSymbolSvg, exportPcbFootprintSvg, buildBreadboardOverlaySvg, formatCliCheckSummary, buildPocketPinoutCardSvg, PidController } from './pcb-svg-library.ts';
 import { AnnotatedTour, explainBuiltinFunction, runCodingChallengeTests, compareSolutionMetrics, HintLadder, suggestNonBlockingMillis, formatPointerDiagram, buildHandoutMarkdown, DAILY_PROMPTS, getDailyPrompt, filterShowcaseByTag } from './learning-extras.ts';
-import { buildGoogleFontUrl, rgbToHexString, hexToRgbTuple, computeAnaglyphRgb, evalQuadraticBezierPatch, SKETCH_CONTROL_OVERLAY_KEYS, VIRTUAL_DPAD_LAYOUT, VirtualDataFolder, AnimationTimeline, buildBarcodeSvg, buildSketchPwaManifest } from './creative-extras.ts';
+import { buildLocalFontStack, rgbToHexString, hexToRgbTuple, computeAnaglyphRgb, evalQuadraticBezierPatch, SKETCH_CONTROL_OVERLAY_KEYS, VIRTUAL_DPAD_LAYOUT, VirtualDataFolder, AnimationTimeline, buildBarcodeSvg, buildSketchPwaManifest } from './creative-extras.ts';
 import { TEXTURE_CONFIG, PingPongBufferState, sdfCircle2d, sdfBox2d, fftToEqualizerBars, imuAccelToPitchRoll, ultrasonicToCameraZoom, MSAA_SAMPLE_PRESETS, sliceScalarVolume, estimateMotionVector, canMuxCanvasAudio } from './creative-shader-extras.ts';
 import { applyWarningPolicy, assertEqual, assertNear, CycleCounter, LineCoverageTracker, RecursionGuard, safeArrayAt, safeIntDiv, WatchdogTimer } from './debugger-core.ts';
 import { SketchConsole, formatConsoleTable, FrameProfiler, getHeapSnapshot } from './sketch-utils.ts';
@@ -83,7 +85,7 @@ export function ShimLab() {
     return c;
   };
   const mkAudio = (): AudioContext => {
-    const AC = window.AudioContext || (window as any).webkitAudioContext;
+    const AC = window.AudioContext || (window as WebkitAudioWindow).webkitAudioContext;
     if (!AC) throw new Error('Web Audio unavailable');
     return new AC();
   };
@@ -500,14 +502,14 @@ export function ShimLab() {
     {
       id: 'annotate', label: 'Auto annotate', hint: 'autoAnnotateInstances · annotateWithScheme',
       run: () => {
-        const insts = [{ id: 'a', slug: 'resistor', k: 'R?', x: 0, y: 10, params: {} }, { id: 'b', slug: 'resistor', k: 'R?', x: 0, y: 0, params: {} }, { id: 'c', slug: 'led', k: 'LED?', x: 5, y: 5, params: {} }] as any;
+        const insts: CircuitInstance[] = [{ id: 'a', slug: 'resistor', k: 'R?', x: 0, y: 10, params: {} }, { id: 'b', slug: 'resistor', k: 'R?', x: 0, y: 0, params: {} }, { id: 'c', slug: 'led', k: 'LED?', x: 5, y: 5, params: {} }];
         return 'auto: ' + autoAnnotateInstances(insts).map((i) => i.k).join(',') + ' · start@10: ' + annotateWithScheme(insts, { startIndex: 10 }).map((i) => i.k).join(',');
       }
     },
     {
       id: 'compsearch', label: 'Component search', hint: 'searchComponents · replaceComponentParamValue',
       run: () => {
-        const insts = [{ id: 'a', slug: 'resistor', k: 'R1', x: 0, y: 0, params: { value: '220' } }, { id: 'b', slug: 'led', k: 'D1', x: 1, y: 1, params: { value: 'red' } }] as any;
+        const insts: CircuitInstance[] = [{ id: 'a', slug: 'resistor', k: 'R1', x: 0, y: 0, params: { value: '220' } }, { id: 'b', slug: 'led', k: 'D1', x: 1, y: 1, params: { value: 'red' } }];
         const rep = replaceComponentParamValue(insts, 'value', '220', '470');
         return 'hits "220": ' + searchComponents(insts, '220').map((i) => i.k).join(',') + ' · replaced ' + rep.count;
       }
@@ -1944,8 +1946,8 @@ export function ShimLab() {
       run: () => filterShowcaseByTag([{ tags: ['led', 'pwm'], t: 'a' }, { tags: ['servo'], t: 'b' }], 'pwm').map((i) => i.t).join(',')
     },
     {
-      id: 'cr-fonturl', label: 'Google Font URL', hint: 'buildGoogleFontUrl',
-      run: () => buildGoogleFontUrl('Inter', [400, 700])
+      id: 'cr-fontstack', label: 'Local Font Stack', hint: 'buildLocalFontStack',
+      run: () => buildLocalFontStack('Inter', [400, 700])
     },
     {
       id: 'cr-hexcolor', label: 'RGB ↔ hex', hint: 'rgbToHexString · hexToRgbTuple',
@@ -2346,10 +2348,10 @@ export function ShimLab() {
               {out[d.id] && <span className="shim-out mono">{out[d.id]}</span>}
             </div>
             {d.id === 'ping' && (
-              <input className="txt-in mono shim-in" type="number" aria-label="Distance in cm" value={pingCm} onChange={(e: any) => setPingCm(e.target.value)} />
+              <input className="txt-in mono shim-in" type="number" aria-label="Distance in cm" value={pingCm} onChange={(e: ChangeEvent<HTMLInputElement>) => setPingCm(e.target.value)} />
             )}
             {d.id === 'ads' && (
-              <input className="txt-in mono shim-in" type="number" step="0.1" aria-label="Voltage for ADS1115" value={adsV} onChange={(e: any) => setAdsV(e.target.value)} />
+              <input className="txt-in mono shim-in" type="number" step="0.1" aria-label="Voltage for ADS1115" value={adsV} onChange={(e: ChangeEvent<HTMLInputElement>) => setAdsV(e.target.value)} />
             )}
             <button type="button" className="btn btn-sm" disabled={busy === d.id} onClick={() => run(d.id, d.run)}>{busy === d.id ? '…' : 'Run'}</button>
           </div>

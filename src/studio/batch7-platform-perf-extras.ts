@@ -19,18 +19,18 @@ export function buildTauriCapabilitiesManifest() {
 }
 
 // 0906. Instant startup via cached precompiled WASM binary
-export async function loadWasmModuleCached(url: string, cacheKey = 'schemarick-wasm-v1'): Promise<ArrayBuffer | null> {
+export async function loadWasmModuleCached(url: string, cacheKey = 'schemarick-wasm-v1', signal?: AbortSignal): Promise<ArrayBuffer | null> {
   try {
     if (typeof caches !== 'undefined') {
       const cache = await caches.open(cacheKey);
       const hit = await cache.match(url);
       if (hit) return await hit.arrayBuffer();
-      const resp = await fetch(url);
+      const resp = await fetch(url, signal ? { signal } : {});
       if (!resp.ok) return null;
       await cache.put(url, resp.clone());
       return await resp.arrayBuffer();
     }
-    const resp = await fetch(url);
+    const resp = await fetch(url, signal ? { signal } : {});
     return resp.ok ? await resp.arrayBuffer() : null;
   } catch {
     return null;
@@ -38,9 +38,9 @@ export async function loadWasmModuleCached(url: string, cacheKey = 'schemarick-w
 }
 
 // 0907. Streaming fetch for catalog JSON instead of 2.1 MB JS parse
-export async function streamCatalogJson<T = unknown>(url: string): Promise<T | null> {
+export async function streamCatalogJson<T = unknown>(url: string, signal?: AbortSignal): Promise<T | null> {
   try {
-    const resp = await fetch(url, { headers: { Accept: 'application/json' } });
+    const resp = await fetch(url, signal ? { headers: { Accept: 'application/json' }, signal } : { headers: { Accept: 'application/json' } });
     if (!resp.ok) return null;
     return (await resp.json()) as T;
   } catch {
@@ -70,7 +70,7 @@ export class ComputeWorkerPool {
           if (next) next();
         }
       };
-      if (this.active < this.maxConcurrency) run();
+      if (this.active < this.maxConcurrency) void run();
       else this.queue.push(run);
     });
   }

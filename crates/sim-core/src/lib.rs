@@ -6,12 +6,23 @@
 //! - explicit `Option<f64>` voltages so floating islands never silently turn into `NaN`.
 
 #![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used))]
+#![deny(unsafe_op_in_unsafe_fn)]
+
+/// Version of the WASM/C ABI surface. `src/wasm/sim-core-loader.ts` refuses a
+/// module whose `abi_version_wasm()` does not return this exact value.
+pub const ABI_VERSION: u32 = 1;
+
+/// Dense Gaussian elimination allocates `n * n` f64 cells; above this many
+/// unknowns callers should use the sparse solver in [`sparse`] instead.
+pub const MAX_DENSE_NODES: usize = 4096;
 
 pub mod ast;
 pub mod autorouter;
 pub mod batch_core;
 pub mod bom;
 pub mod bvh;
+pub mod c_abi;
+pub mod cancel;
 pub mod catalog_bin;
 pub mod clipper;
 pub mod codegen;
@@ -20,6 +31,7 @@ pub mod crdt;
 pub mod drc;
 pub mod dxf;
 pub mod erc;
+pub mod error;
 pub mod excellon;
 pub mod fft;
 pub mod fritzing;
@@ -102,6 +114,15 @@ impl DisjointSet {
     }
 }
 
+/// Number of `f64` cells for an `n x n` dense matrix, or `None` when `n`
+/// exceeds [`MAX_DENSE_NODES`] or the size computation would overflow.
+fn dense_matrix_len(n: usize) -> Option<usize> {
+    if n > MAX_DENSE_NODES {
+        return None;
+    }
+    n.checked_mul(n)
+}
+
 /// Solve resistive nodal voltages for `n_count` nets.
 ///
 /// - `edges`: resistive edges connecting nets `(a, b)` with resistance `ohms > 0`.
@@ -141,12 +162,17 @@ pub fn solve_nodal(n_count: usize, edges: &[Edge], fixed: &[(usize, f64)]) -> Ve
     if n == 0 {
         return volts;
     }
+    // Never let a pathological net count drive an unbounded dense allocation:
+    // fixed rails keep their voltage and everything else degrades to `None`.
+    let Some(dense_len) = dense_matrix_len(n) else {
+        return volts;
+    };
 
-    let mut a = vec![0.0f64; n * n];
+    let mut a = vec![0.0f64; dense_len];
     let mut b = vec![0.0f64; n];
 
     for e in edges {
-        if !(e.ohms > 0.0) || !e.ohms.is_finite() || e.a == e.b || e.a >= n_count || e.b >= n_count
+        if !e.ohms.is_finite() || e.ohms <= 0.0 || e.a == e.b || e.a >= n_count || e.b >= n_count
         {
             continue;
         }
@@ -245,20 +271,52 @@ pub fn solve_nodal_wasm(
     fixed_idx: &[u32],
     fixed_val: &[f64],
 ) -> Vec<f64> {
-    let e_len = edge_a.len().min(edge_b.len()).min(edge_ohms.len());
-    let mut edges = Vec::with_capacity(e_len);
-    for i in 0..e_len {
-        edges.push(Edge {
-            a: edge_a[i] as usize,
-            b: edge_b[i] as usize,
-            ohms: edge_ohms[i],
-        });
+    solve_nodal_flat(n_count, edge_a, edge_b, edge_ohms, fixed_idx, fixed_val)
+}
+
+/// ABI version handshake consumed by `src/wasm/sim-core-loader.ts`.
+#[cfg(feature = "wasm")]
+#[wasm_bindgen::prelude::wasm_bindgen]
+pub fn abi_version_wasm() -> u32 {
+    ABI_VERSION
+}
+
+/// Current WASM linear-memory size in bytes (0 on non-wasm targets).
+/// The loader samples this around solver calls to track growth and leaks.
+#[cfg(feature = "wasm")]
+#[wasm_bindgen::prelude::wasm_bindgen]
+pub fn memory_bytes_wasm() -> usize {
+    #[cfg(target_arch = "wasm32")]
+    {
+        core::arch::wasm32::memory_size::<0>().saturating_mul(65536)
     }
-    let f_len = fixed_idx.len().min(fixed_val.len());
-    let mut fixed = Vec::with_capacity(f_len);
-    for i in 0..f_len {
-        fixed.push((fixed_idx[i] as usize, fixed_val[i]));
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        0
     }
+}
+
+/// Length-validating body of [`solve_nodal_wasm`], kept feature-independent so
+/// mismatched and zero-length buffers can be unit-tested on native targets.
+#[cfg_attr(not(feature = "wasm"), allow(dead_code))]
+fn solve_nodal_flat(
+    n_count: usize,
+    edge_a: &[u32],
+    edge_b: &[u32],
+    edge_ohms: &[f64],
+    fixed_idx: &[u32],
+    fixed_val: &[f64],
+) -> Vec<f64> {
+    // Zip truncates to the shortest buffer: mismatched typed arrays never index
+    // out of bounds.
+    let edges: Vec<Edge> = edge_a
+        .iter()
+        .zip(edge_b)
+        .zip(edge_ohms)
+        .map(|((&a, &b), &ohms)| Edge { a: a as usize, b: b as usize, ohms })
+        .collect();
+    let fixed: Vec<(usize, f64)> =
+        fixed_idx.iter().zip(fixed_val).map(|(&k, &v)| (k as usize, v)).collect();
     solve_nodal(n_count, &edges, &fixed)
         .into_iter()
         .map(|v| v.unwrap_or(f64::NAN))
@@ -390,5 +448,80 @@ mod tests {
         assert_eq!(ds.find(3), ds.find(4));
         assert_ne!(ds.find(0), ds.find(3));
         assert_ne!(ds.find(5), ds.find(0));
+    }
+
+    #[test]
+    fn dense_matrix_len_is_checked_and_capped() {
+        assert_eq!(dense_matrix_len(0), Some(0));
+        assert_eq!(dense_matrix_len(3), Some(9));
+        assert_eq!(dense_matrix_len(MAX_DENSE_NODES), Some(MAX_DENSE_NODES * MAX_DENSE_NODES));
+        assert_eq!(dense_matrix_len(MAX_DENSE_NODES + 1), None);
+        assert_eq!(dense_matrix_len(usize::MAX), None);
+    }
+
+    #[test]
+    fn oversized_network_degrades_to_floating_instead_of_allocating() {
+        let n = MAX_DENSE_NODES + 2;
+        let edges: Vec<Edge> =
+            (0..n - 1).map(|i| Edge { a: i, b: i + 1, ohms: 1000.0 }).collect();
+        let volts = solve_nodal(n, &edges, &[(0, 5.0)]);
+        assert_eq!(volts.len(), n);
+        approx(volts[0], 5.0, 0.0);
+        assert!(volts.iter().skip(1).all(|v| v.is_none()), "unsolved nets stay floating instead of OOMing");
+    }
+
+    #[test]
+    fn flat_wasm_entrypoint_validates_buffer_lengths() {
+        // Zero-length buffers are accepted and produce an empty result.
+        assert!(solve_nodal_flat(0, &[], &[], &[], &[], &[]).is_empty());
+        // Mismatched typed arrays are truncated to the shortest length.
+        let flat = solve_nodal_flat(3, &[0, 1], &[1], &[1000.0, 1000.0], &[0], &[10.0, 0.0]);
+        assert_eq!(flat.len(), 3);
+        assert!((flat[0] - 10.0).abs() < 1e-12);
+        assert!(flat[2].is_nan());
+        // Out-of-range net indices are ignored rather than panicking.
+        let flat = solve_nodal_flat(1, &[0], &[99], &[1000.0], &[7], &[1.0]);
+        assert_eq!(flat.len(), 1);
+        assert!(flat[0].is_nan());
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn ten_thousand_repeated_solves_stay_consistent() {
+        // Mirrors the repeated JS↔WASM call soak: no accumulating state, no
+        // drift between runs (actual linear-memory accounting needs the wasm
+        // runtime and lives in the loader).
+        let edges = [Edge { a: 0, b: 1, ohms: 1000.0 }, Edge { a: 1, b: 2, ohms: 500.0 }];
+        let fixed = [(0, 12.0), (2, 0.0)];
+        let expected = solve_nodal(3, &edges, &fixed);
+        for _ in 0..10_000 {
+            assert_eq!(solve_nodal(3, &edges, &fixed), expected);
+        }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn concurrent_solver_instances_share_no_state() {
+        use std::sync::Arc;
+        let shared = Arc::new(sparse::CsrMatrix::from_triplets(
+            2,
+            &[(0, 0, 2.0), (0, 1, -1.0), (1, 0, -1.0), (1, 1, 2.0)],
+        ));
+        let handles: Vec<_> = (0..4)
+            .map(|k| {
+                let m = Arc::clone(&shared);
+                std::thread::spawn(move || {
+                    let edges = [Edge { a: 0, b: 1, ohms: 1000.0 + k as f64 }];
+                    let volts = solve_nodal(2, &edges, &[(0, 10.0), (1, 0.0)]);
+                    let cg = sparse::solve_cg(&m, &[10.0, 0.0], 1e-9, 32);
+                    (volts[1], cg[0])
+                })
+            })
+            .collect();
+        for handle in handles {
+            let (v, cg) = handle.join().expect("worker thread must not panic");
+            assert!(v.is_some());
+            assert!((cg - 20.0 / 3.0).abs() < 1e-6);
+        }
     }
 }

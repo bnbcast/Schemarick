@@ -6,8 +6,9 @@
      PCB Tools & Layers and Objects windows + 21-row Layer Manager, MIN/MAX Library Modal,
      Design Rule & Canvas Properties modals, and EasyEDA Right Property Inspector. */
 import { reportCaughtError } from './error-reporting.ts';
+import { arrayOf, isBoolean, isFiniteNumber, isString, objectOf, oneOf, optional, parseJsonWith, recordOf } from './schema-guards.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
+import type { ChangeEvent, CSSProperties, PointerEvent } from 'react';
 import {
   renderSchematicSvg,
   renderPcbSvg,
@@ -34,7 +35,7 @@ import {
 import type { FabPresetId, LogicFmtLike, PcbMaskColor, PcbSurfaceFinish, PosEntry, RectBox, SchematicTheme } from './schematic.ts';
 import { compareNetlistChecksums, computeErcFocus, diffAnnotationSets, evaluateErcReleaseGate, summarizeErcSeverities } from './schematic-tools.ts';
 import type { ErcIssue } from './schematic-tools.ts';
-import { getSimCoreWasm } from '../wasm/sim-core-loader.ts';
+import { getSimCoreWasm, checkDrcWasm } from '../wasm/sim-core-loader.ts';
 import { buildZip, downloadBytes } from './zip.ts';
 import {
   annotateFindings,
@@ -49,22 +50,23 @@ import {
 import type { AnnotatedFinding, ManualTrace, SilkLogo } from './studio-wiring.ts';
 import { componentPowerColor } from './sim-instruments.ts';
 import { checkSegmentClearance, detectAcidTraps } from './pcb-tools.ts';
-import IndustrialConsole from './IndustrialConsole.tsx';
-import LibraryBrowserModal from './LibraryBrowserModal.tsx';
+import { computeRouteHud } from './pcb-route-constraints.ts';
+import type { RouteHud } from './pcb-route-constraints.ts';
+import { DEFAULT_NET_CLASSES, computeMicrostripImpedance } from './industrial-engine.ts';
+import { DrcCrossProbe, probeTargetsFromFindings } from './drc-cross-probe.ts';
+import type { DrcProbeTarget } from './drc-cross-probe.ts';
 import { HtmlMarkup } from './SafeMarkup.tsx';
-import PcbLibraryModal from './PcbLibraryModal.tsx';
+import type { PcbLibraryModalProps } from './PcbLibraryModal.tsx';
 import PcbLeftSidebar from './PcbLeftSidebar.tsx';
 import type { DeletedPcbItem, LeftRailTab } from './PcbLeftSidebar.tsx';
 import { PcbDesignRuleModal, PcbCanvasPropertiesModal, PcbFindSimilarModal } from './PcbDialogs.tsx';
-import {
-  DEFAULT_PHOTO_SETTINGS,
-  DEFAULT_3D_SETTINGS,
-  PcbPhotoViewCanvas,
-  Pcb3DViewCanvas,
-  PcbPhotoInspector,
-  Pcb3DInspector
-} from './PcbPhotoAnd3DView.tsx';
-import type { PhotoViewSettings, View3DSettings } from './PcbPhotoAnd3DView.tsx';
+import { ConfirmDialog } from './ConfirmDialog.tsx';
+import { DEFAULT_PHOTO_SETTINGS, DEFAULT_3D_SETTINGS } from './pcb-view-settings.ts';
+import type { PhotoViewSettings, View3DSettings } from './pcb-view-settings.ts';
+import type { Pcb3DViewCanvasProps, PcbPhotoViewCanvasProps } from './PcbPhotoAnd3DView.tsx';
+import type { IndustrialConsoleProps } from './IndustrialConsole.tsx';
+import type { LibraryBrowserModalProps } from './LibraryBrowserModal.tsx';
+import { LazyPaneFallback, lazyWithRetry } from './LazyBoundary.tsx';
 import PcbStudioDock from './PcbStudioDock.tsx';
 import PcbTopMenuBar from './PcbTopMenuBar.tsx';
 import DesignManagerPanel from './DesignManagerPanel.tsx';
@@ -103,17 +105,77 @@ import WorkspaceStartPage from './WorkspaceStartPage.tsx';
 import type { StartPresetItem } from './WorkspaceStartPage.tsx';
 import type { GitCommit } from './git-vcs.ts';
 
+/* 0732: heavy panes are code-split on first use. Each lazy component retries a
+ * failed chunk request instead of leaving a blank panel (0733). */
+type PhotoInspectorProps = {
+  settings: PhotoViewSettings;
+  onChange: (next: PhotoViewSettings) => void;
+  cursorMm: { x: number; y: number } | null;
+  width?: number;
+};
+type View3DInspectorProps = {
+  settings: View3DSettings;
+  onChange: (next: View3DSettings) => void;
+  width?: number;
+};
+const PcbPhotoViewCanvas = lazyWithRetry<PcbPhotoViewCanvasProps>(
+  () => import('./PcbPhotoAnd3DView.tsx').then((m) => ({ default: m.PcbPhotoViewCanvas })),
+  { label: 'PCB photo view', fallback: <LazyPaneFallback label="PCB photo view" /> }
+);
+const Pcb3DViewCanvas = lazyWithRetry<Pcb3DViewCanvasProps>(
+  () => import('./PcbPhotoAnd3DView.tsx').then((m) => ({ default: m.Pcb3DViewCanvas })),
+  { label: 'PCB 3D view', fallback: <LazyPaneFallback label="PCB 3D view" /> }
+);
+const PcbPhotoInspector = lazyWithRetry<PhotoInspectorProps>(
+  () => import('./PcbPhotoAnd3DView.tsx').then((m) => ({ default: m.PcbPhotoInspector })),
+  { label: 'Photo inspector', fallback: <LazyPaneFallback label="photo inspector" /> }
+);
+const Pcb3DInspector = lazyWithRetry<View3DInspectorProps>(
+  () => import('./PcbPhotoAnd3DView.tsx').then((m) => ({ default: m.Pcb3DInspector })),
+  { label: '3D inspector', fallback: <LazyPaneFallback label="3D inspector" /> }
+);
+const IndustrialConsole = lazyWithRetry<IndustrialConsoleProps>(() => import('./IndustrialConsole.tsx'), {
+  label: 'Industrial console',
+  fallback: <LazyPaneFallback label="industrial console" />
+});
+const LibraryBrowserModal = lazyWithRetry<LibraryBrowserModalProps>(() => import('./LibraryBrowserModal.tsx'), {
+  label: 'Library browser',
+  fallback: <LazyPaneFallback label="library browser" />
+});
+const PcbLibraryModal = lazyWithRetry<PcbLibraryModalProps>(() => import('./PcbLibraryModal.tsx'), {
+  label: 'PCB library',
+  fallback: <LazyPaneFallback label="PCB library" />
+});
+
 function layoutKey(mode: string, instances: CircuitInstance[]): string {
   const sig = instances.map((i) => i.id + ':' + i.slug).sort().join(',');
   return `schemarick:layout:v1:${mode}:${sig}`;
 }
 
+/* External JSON (localStorage) is validated before use (0066). */
+const posEntryGuard = objectOf<PosEntry>({
+  x: isFiniteNumber,
+  y: isFiniteNumber,
+  rot: optional(isFiniteNumber),
+  flip: optional(isBoolean)
+});
+
+const manualTraceGuard = objectOf<ManualTrace>({
+  id: isString,
+  layer: oneOf(['top', 'bottom'] as const),
+  widthMm: isFiniteNumber,
+  x1: isFiniteNumber,
+  y1: isFiniteNumber,
+  x2: isFiniteNumber,
+  y2: isFiniteNumber
+});
+
 function loadLayout(key: string): Record<string, PosEntry> {
   try {
-    const raw = localStorage.getItem(key);
-    const parsed = raw ? JSON.parse(raw) : null;
-    return parsed && typeof parsed === 'object' ? (parsed as Record<string, PosEntry>) : {};
-  } catch {
+    const parsed = parseJsonWith(recordOf(posEntryGuard), localStorage.getItem(key), 'layout');
+    return parsed.ok ? parsed.value : {};
+  } catch (caught) {
+    reportCaughtError('studio-SchemPcbView', caught);
     return {};
   }
 }
@@ -206,6 +268,8 @@ export default function SchemPcbView({
   const [measurePts, setMeasurePts] = useState<Array<[number, number]>>([]);
   const [traceTool, setTraceTool] = useState<'none' | 'top' | 'bottom'>('none');
   const [traceStart, setTraceStart] = useState<[number, number] | null>(null);
+  /* 0333: live clearance halo + length/impedance tooltip while routing a trace. */
+  const [routeHud, setRouteHud] = useState<RouteHud | null>(null);
   const [showThermal, setShowThermal] = useState(false);
 
   // EasyEDA PCB & Schematic camera, selection & UI state
@@ -225,6 +289,8 @@ export default function SchemPcbView({
   const [findSimilarOpen, setFindSimilarOpen] = useState(false);
   const [canvasPropsOpen, setCanvasPropsOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const confirmReqRef = useRef<{ resolve: (ok: boolean) => void } | null>(null); // 0766
+  const [confirmRequest, setConfirmRequest] = useState<{ title: string; message: string; detail?: string | readonly string[]; confirmLabel?: string; cancelLabel?: string; danger?: boolean } | null>(null);
   const [leftExtTab, setLeftExtTab] = useState<LeftRailTab>(null);
   const [pcbSnapMm, setPcbSnapMm] = useState(0.127);
   const [deletedParts, setDeletedParts] = useState<DeletedPcbItem[]>([]);
@@ -358,6 +424,7 @@ export default function SchemPcbView({
   const [ipcTempRise, setIpcTempRise] = useState<number>(10);
   const [ipcTraceWidth, setIpcTraceWidth] = useState<number>(0.25);
   const [indOpen, setIndOpen] = useState(false);
+  const [drcProbe, setDrcProbe] = useState<DrcProbeTarget | null>(null);
   const [libOpen, setLibOpen] = useState(false);
   const [dmOpen, setDmOpen] = useState(false);
   const [rulerCursor, setRulerCursor] = useState<{ x: number | null; y: number | null }>({ x: null, y: null });
@@ -407,7 +474,13 @@ export default function SchemPcbView({
   const pcbKey = useMemo(() => layoutKey('pcb', instances), [instances]);
   const traceKey = useMemo(() => layoutKey('traces', instances), [instances]);
   const [manualTraces, setManualTraces] = useState<ManualTrace[]>(() => {
-    try { const raw = localStorage.getItem(layoutKey('traces', instances)); return raw ? JSON.parse(raw) : []; } catch { return []; }
+    try {
+      const parsed = parseJsonWith(arrayOf(manualTraceGuard, { maxLength: 20000 }), localStorage.getItem(layoutKey('traces', instances)), 'traces');
+      return parsed.ok ? parsed.value : [];
+    } catch (caught) {
+      reportCaughtError('studio-SchemPcbView', caught);
+      return [];
+    }
   });
   const [schPos, setSchPos] = useState<Record<string, PosEntry>>(() => loadLayout(schKey));
   const [pcbPos, setPcbPos] = useState<Record<string, PosEntry>>(() => loadLayout(pcbKey));
@@ -445,7 +518,7 @@ export default function SchemPcbView({
       schPinchRef.current = null;
       schPointersRef.current.clear();
     };
-    const onPointerCancel = (e: PointerEvent) => {
+    const onPointerCancel = (e: globalThis.PointerEvent) => {
       schPointersRef.current.delete(e.pointerId);
       if (schPointersRef.current.size === 0) releaseDrags();
     };
@@ -464,7 +537,13 @@ export default function SchemPcbView({
   useEffect(() => { setSchPos(loadLayout(schKey)); }, [schKey]);
   useEffect(() => { setPcbPos(loadLayout(pcbKey)); }, [pcbKey]);
   useEffect(() => {
-    try { const raw = localStorage.getItem(traceKey); setManualTraces(raw ? JSON.parse(raw) : []); } catch { setManualTraces([]); }
+    try {
+      const parsed = parseJsonWith(arrayOf(manualTraceGuard, { maxLength: 20000 }), localStorage.getItem(traceKey), 'traces');
+      setManualTraces(parsed.ok ? parsed.value : []);
+    } catch (caught) {
+      reportCaughtError('studio-SchemPcbView', caught);
+      setManualTraces([]);
+    }
   }, [traceKey]);
   useEffect(() => {
     try {
@@ -497,23 +576,26 @@ export default function SchemPcbView({
     const ercBase = annotateFindings(runErc(instances, wires, nets, bySlug), instances, nets, rects);
     if (viewMode === 'pcb' && rects && rects.length > 1) {
       const jsDrc = checkPcbRectDrc(rects, 6, MM_PER_PX);
-      const wasm = getSimCoreWasm();
-      if (wasm && typeof wasm.check_drc_wasm === 'function') {
+      const flat = new Int32Array(rects.length * 4);
+      rects.forEach((r, i) => {
+        flat[i * 4] = Math.round(r.x);
+        flat[i * 4 + 1] = Math.round(r.y);
+        flat[i * 4 + 2] = Math.round(r.w);
+        flat[i * 4 + 3] = Math.round(r.h);
+      });
+      const drcJson = checkDrcWasm(flat, 4);
+      if (drcJson !== null) {
         try {
-          const flat = new Int32Array(rects.length * 4);
-          rects.forEach((r, i) => {
-            flat[i * 4] = Math.round(r.x);
-            flat[i * 4 + 1] = Math.round(r.y);
-            flat[i * 4 + 2] = Math.round(r.w);
-            flat[i * 4 + 3] = Math.round(r.h);
-          });
-          const drc = JSON.parse((wasm.check_drc_wasm as any)(flat, 4));
+          const drc: unknown = JSON.parse(drcJson);
           if (Array.isArray(drc)) {
-            drc.forEach((d: any) => {
-              ercBase.push({ kind: d.kind || 'warn', source: 'drc', message: String(d.message || d), rule: 'wasm-drc' });
+            drc.forEach((d: unknown) => {
+              const finding: { kind?: string; message?: string } = d && typeof d === 'object' ? (d as { kind?: string; message?: string }) : {};
+              const kind = finding.kind === 'error' || finding.kind === 'info' ? finding.kind : 'warn';
+              ercBase.push({ kind, source: 'drc', message: String(finding.message ?? d), rule: 'wasm-drc' });
             });
           }
-        } catch {
+        } catch (caught) {
+          reportCaughtError('studio-schem-pcb', caught);
           ercBase.push(...jsDrc);
         }
       } else {
@@ -560,7 +642,27 @@ export default function SchemPcbView({
       });
     }
     return ercBase;
-  }, [viewMode, instances, wires, nets, bySlug, rects, manualTraces, svgMarkup]);
+  }, [viewMode, instances, wires, nets, bySlug, rects, manualTraces]);
+
+  // 0375: one DRC probe drives the Industrial Console row, the 2D PCB canvas and the 3D viewer.
+  const drcCrossProbe = useMemo(() => new DrcCrossProbe(), []);
+  const drcProbes = useMemo(() => probeTargetsFromFindings(findings.filter((f) => f.source === 'drc')), [findings]);
+  useEffect(() => {
+    if (drcProbe && !drcProbes.some((probe) => probe.key === drcProbe.key)) setDrcProbe(null);
+  }, [drcProbe, drcProbes]);
+  const drcProbeViews = drcProbe
+    ? drcCrossProbe.views({ components: gpComponents.map((component) => ({ ref: component.id, x: component.xMm, y: component.yMm })) })
+    : null;
+  const crossProbeDrc = (target: DrcProbeTarget) => {
+    drcCrossProbe.select(target);
+    setDrcProbe(target);
+    if (target.refs[0] !== undefined) setGpSelectedId(target.refs[0]);
+    if (target.nets[0] !== undefined) setGpActiveNetName(target.nets[0]);
+    onToast(`Cross-probed ${target.ruleId} in the PCB canvas and 3D viewer.`);
+  };
+  const pcbProbeOverlay = drcProbe
+    ? { refs: [...drcProbe.refs], point: drcProbeViews?.viewer3d.focus ?? null, label: drcProbe.message }
+    : null;
 
   const displaySvgMarkup = useMemo(() => {
     const extras: string[] = [];
@@ -637,19 +739,35 @@ export default function SchemPcbView({
     { groups: (nets?.list ?? []).map((n, i) => ({ id: i, pins: n.pins.map((p) => `${p.inst}.${p.pin}`) })) },
     { groups: pcbNetGroups }
   );
-  const confirmErcRelease = (): boolean => {
+  const confirmErcRelease = async (): Promise<boolean> => {
     const reasons: string[] = [];
     if (!ercGate.pass) reasons.push(`ERC: ${ercGate.summary}`);
     if (!netlistParity.equal) {
       reasons.push(`Netlist checksum mismatch (Schematic ${netlistParity.checksumA} vs PCB ${netlistParity.checksumB})`);
     }
     if (!reasons.length) return true;
-    const proceed =
-      typeof window !== 'undefined' && typeof window.confirm === 'function'
-        ? window.confirm(`${reasons.join('\n')}\n\nExport manufacturing files anyway?`)
-        : false;
+    const proceed = await askConfirm({
+      title: 'Release gate',
+      message: 'The board has unresolved checks. Export manufacturing files anyway?',
+      detail: reasons,
+      confirmLabel: 'Export anyway',
+      danger: true
+    });
     if (!proceed) onToast(`Export blocked by release gate (${reasons.join('; ')}).`);
     return proceed;
+  };
+  /* 0766: in-app confirmation instead of window.confirm. */
+  const askConfirm = (options: { title: string; message: string; detail?: string | readonly string[]; confirmLabel?: string; cancelLabel?: string; danger?: boolean }): Promise<boolean> => {
+    return new Promise((resolve) => {
+      confirmReqRef.current = { resolve };
+      setConfirmRequest(options);
+    });
+  };
+  const settleConfirm = (ok: boolean): void => {
+    const request = confirmReqRef.current;
+    confirmReqRef.current = null;
+    setConfirmRequest(null);
+    if (request) request.resolve(ok);
   };
 
   const focusErcFinding = (finding: AnnotatedFinding) => {
@@ -690,7 +808,50 @@ export default function SchemPcbView({
     return [(clientX - r.left) * sx, (clientY - r.top) * sy];
   };
 
-  const onPointerDown = (e: any) => {
+  /* 0333: recompute the routing HUD (halo radius, clearance status, length/Z0 tooltip)
+   * for the in-progress trace from the last click to the current cursor position. */
+  const updateRouteHud = (clientX: number, clientY: number) => {
+    if (viewMode !== 'pcb' || traceTool === 'none' || !traceStart) {
+      setRouteHud((prev) => (prev === null ? prev : null));
+      return;
+    }
+    const pt = clientToSvg(clientX, clientY);
+    const sx = Math.round(pt[0] / snapGrid) * snapGrid;
+    const sy = Math.round(pt[1] / snapGrid) * snapGrid;
+    const layer = traceTool === 'top' ? ('F.Cu' as const) : ('B.Cu' as const);
+    const obstacles = manualTraces
+      .filter((t) => (t.layer === 'top' ? 'F.Cu' : 'B.Cu') === layer)
+      .map((t) => ({
+        id: t.id,
+        netId: `trace:${t.id}`,
+        layer,
+        segment: { x1: t.x1 * MM_PER_PX, y1: t.y1 * MM_PER_PX, x2: t.x2 * MM_PER_PX, y2: t.y2 * MM_PER_PX }
+      }));
+    const rule = DEFAULT_NET_CLASSES[0] ?? {
+      id: 'default',
+      traceWidthMm: ipcTraceWidth,
+      clearanceMm: 0.15,
+      viaDrillMm: 0.3,
+      viaPadMm: 0.6
+    };
+    // Average dielectric height per copper layer (no stackup editor data is available here).
+    const copperLayers = Math.max(1, (showTop ? 1 : 0) + (showBottom ? 1 : 0));
+    const z0 = computeMicrostripImpedance({
+      traceWidthMm: ipcTraceWidth,
+      dielectricHeightMm: Math.max(0.05, thicknessMm / copperLayers)
+    }).z0Ohm;
+    setRouteHud(
+      computeRouteHud(
+        { x: sx * MM_PER_PX, y: sy * MM_PER_PX, layer },
+        [{ x: traceStart[0] * MM_PER_PX, y: traceStart[1] * MM_PER_PX }],
+        obstacles,
+        rule,
+        { impedanceOhm: z0, warnFactor: 2 }
+      )
+    );
+  };
+
+  const onPointerDown = (e: PointerEvent<SVGSVGElement>) => {
     /* Only the primary mouse button starts a drag; right/middle clicks belong to menus. */
     if (e.pointerType === 'mouse' && typeof e.button === 'number' && e.button !== 0) return;
     if (viewMode === 'pcb' && traceTool !== 'none') {
@@ -712,6 +873,7 @@ export default function SchemPcbView({
         };
         setManualTraces((prev) => [...prev, t]);
         setTraceStart(null);
+        setRouteHud(null);
         onToast(`Added ${traceTool === 'top' ? 'F.Cu' : 'B.Cu'} trace (${ipcTraceWidth.toFixed(2)} mm).`);
       }
       return;
@@ -757,7 +919,7 @@ export default function SchemPcbView({
     }
     const netEl = e.target && e.target.closest ? e.target.closest('[data-net]') : null;
     if (netEl && setActiveNet) {
-      const n = parseInt(netEl.getAttribute('data-net'), 10);
+      const n = parseInt(netEl.getAttribute('data-net') ?? '', 10);
       if (!Number.isNaN(n)) {
         setActiveNet((prev) => (prev === n ? null : n));
         return;
@@ -790,7 +952,7 @@ export default function SchemPcbView({
     dragRef.current = { id: instId, startX: e.clientX, startY: e.clientY, origX: rec.x, origY: rec.y };
   };
 
-  const onPointerMove = (e: any) => {
+  const onPointerMove = (e: PointerEvent<SVGSVGElement>) => {
     if (viewMode === 'schematic' && typeof e.pointerId === 'number' && schPointersRef.current.has(e.pointerId)) {
       schPointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     }
@@ -810,6 +972,7 @@ export default function SchemPcbView({
       });
       return;
     }
+    if (viewMode === 'pcb' && traceTool !== 'none') updateRouteHud(e.clientX, e.clientY);
     const sp = schPanRef.current;
     if (sp && viewMode === 'schematic') {
       const dx = e.clientX - sp.startX;
@@ -834,7 +997,7 @@ export default function SchemPcbView({
     });
   };
 
-  const endDrag = (e?: any) => {
+  const endDrag = (e?: PointerEvent<SVGSVGElement>) => {
     if (e && typeof e.pointerId === 'number') {
       schPointersRef.current.delete(e.pointerId);
     }
@@ -1126,8 +1289,8 @@ export default function SchemPcbView({
     img.src = url;
   };
 
-  const exportGerberZip = () => {
-    if (!confirmErcRelease()) return;
+  const exportGerberZip = async () => {
+    if (!(await confirmErcRelease())) return;
     const g = exportGerber(instances, wires, bySlug, pcbPos);
     const zipBytes = buildZip([
       { name: 'schemarick-top.gtl', content: g.gerber },
@@ -1150,8 +1313,8 @@ export default function SchemPcbView({
     onToast(`Exported schemarick-gerber.zip (15 files · ${g.drillCount} PTH + ${g.npthCount} NPTH).`);
   };
 
-  const exportFabZip = () => {
-    if (!confirmErcRelease()) return;
+  const exportFabZip = async () => {
+    if (!(await confirmErcRelease())) return;
     const g = exportGerber(instances, wires, bySlug, pcbPos);
     const bom = exportJlcpcbBomCsv(instances, bySlug, L);
     const cpl = exportCplCsv(instances, bySlug, L, pcbPos);
@@ -1256,7 +1419,7 @@ export default function SchemPcbView({
         type="file"
         accept=".png,.svg,.jpg,.jpeg,.webp"
         hidden
-        onChange={(e: any) => {
+        onChange={(e: ChangeEvent<HTMLInputElement>) => {
           const f = e.target.files && e.target.files[0];
           if (!f) return;
           const reader = new FileReader();
@@ -1688,11 +1851,12 @@ export default function SchemPcbView({
                     setPcbVp((prev) => (prev.w === sz.w && prev.h === sz.h ? prev : sz));
                   }}
                   onCursorMm={setGpCursorMm}
+                  probe={pcbProbeOverlay}
                 />
               </div>
             ) : viewMode === 'pcb' && docTab === 'view3d' ? (
               <div style={{ flex: 1, minHeight: 0, overflow: 'hidden', background: view3dSettings.background, position: 'relative' }}>
-                <Pcb3DViewCanvas settings={view3dSettings} zoomDeltaSignal={view3dZoomSig} />
+                <Pcb3DViewCanvas settings={view3dSettings} zoomDeltaSignal={view3dZoomSig} probe={pcbProbeOverlay} />
               </div>
             ) : isGamepadStudio ? (
               <div
@@ -1718,6 +1882,8 @@ export default function SchemPcbView({
                   cursorMode={pcbCursorTool}
                   activeNetName={gpActiveNetName}
                   onSelectNet={setGpActiveNetName}
+                  probeRefs={drcProbe?.refs ?? []}
+                  probeNets={drcProbe?.nets ?? []}
                   layers={gpLayersSynced}
                   grid={gpGrid}
                   onChangeGrid={setGpGrid}
@@ -1792,12 +1958,12 @@ export default function SchemPcbView({
                 data-all-selected={schAllSelected ? 'true' : 'false'}
                 data-selected-count={schAllSelected ? instances.length : schSelectedIds.length}
                 onPointerDown={onPointerDown}
-                onPointerMove={(e: { clientX: number; clientY: number }) => {
+                onPointerMove={(e: PointerEvent<SVGSVGElement>) => {
                   const rect = svgWrapRef.current?.getBoundingClientRect();
                   if (rect) setRulerCursor({ x: e.clientX - rect.left, y: e.clientY - rect.top });
-                  onPointerMove(e as any);
+                  onPointerMove(e);
                 }}
-                onPointerLeave={() => setRulerCursor({ x: null, y: null })}
+                onPointerLeave={() => { setRulerCursor({ x: null, y: null }); setRouteHud(null); }}
                 onPointerUp={endDrag}
                 onPointerCancel={endDrag}
                 style={{
@@ -1827,6 +1993,48 @@ export default function SchemPcbView({
                 {/* Origin X=0 / Y=0 Crosshair Axes matching PCB CAD Canvas */}
                 <div style={{ position: 'absolute', left: `calc(50% + ${schPan.x}px)`, top: 0, bottom: 0, width: 1, background: schemTheme === 'kicad' ? 'rgba(132,0,0,0.18)' : schemTheme === 'paper' ? 'rgba(100,116,139,0.35)' : 'rgba(140,140,140,0.55)', pointerEvents: 'none' }} />
                 <div style={{ position: 'absolute', top: `calc(50% + ${schPan.y}px)`, left: 0, right: 0, height: 1, background: schemTheme === 'kicad' ? 'rgba(132,0,0,0.18)' : schemTheme === 'paper' ? 'rgba(100,116,139,0.35)' : 'rgba(140,140,140,0.55)', pointerEvents: 'none' }} />
+                {viewMode === 'pcb' && traceTool !== 'none' && routeHud && rulerCursor.x !== null && rulerCursor.y !== null && (
+                  <>
+                    <div
+                      aria-hidden="true"
+                      data-testid="route-halo"
+                      style={{
+                        position: 'absolute',
+                        left: rulerCursor.x,
+                        top: rulerCursor.y,
+                        width: (routeHud.haloRadiusMm * 2) / MM_PER_PX,
+                        height: (routeHud.haloRadiusMm * 2) / MM_PER_PX,
+                        transform: 'translate(-50%, -50%)',
+                        borderRadius: '50%',
+                        border: `1.5px dashed ${routeHud.status === 'violation' ? '#dc2626' : routeHud.status === 'warn' ? '#d97706' : '#16a34a'}`,
+                        background: routeHud.status === 'violation' ? 'rgba(220,38,38,.10)' : routeHud.status === 'warn' ? 'rgba(217,119,6,.08)' : 'rgba(22,163,74,.07)',
+                        pointerEvents: 'none',
+                        zIndex: 4
+                      }}
+                    />
+                    <div
+                      data-testid="route-hud"
+                      data-status={routeHud.status}
+                      className="mono"
+                      style={{
+                        position: 'absolute',
+                        left: rulerCursor.x,
+                        top: rulerCursor.y,
+                        transform: 'translate(14px, 14px)',
+                        padding: '4px 8px',
+                        borderRadius: 6,
+                        fontSize: 11,
+                        whiteSpace: 'nowrap',
+                        color: '#e2e8f0',
+                        background: routeHud.status === 'violation' ? 'rgba(153,27,27,.92)' : routeHud.status === 'warn' ? 'rgba(146,64,14,.92)' : 'rgba(6,78,59,.92)',
+                        pointerEvents: 'none',
+                        zIndex: 5
+                      }}
+                    >
+                      {routeHud.status.toUpperCase()} · {routeHud.tooltip}
+                    </div>
+                  </>
+                )}
                 {viewMode === 'pcb' && outlinePreset !== 'rect' && !pcb3d ? (
                   <HtmlMarkup style={{ width: '100%', height: '100%', display: 'grid', placeItems: 'center' }}
                     html={renderCustomPcbOutlineSvg(buildPcbOutline(outlinePreset), {
@@ -1960,26 +2168,29 @@ export default function SchemPcbView({
         activeNet={activeNet}
         onSelectNet={setActiveNet}
       />
-      <IndustrialConsole
+      {indOpen && (<IndustrialConsole
         open={indOpen}
         onClose={() => setIndOpen(false)}
         ercErrors={findings.filter((f) => f.source === 'erc' && f.kind === 'error').length}
         drcErrors={findings.filter((f) => f.source === 'drc' && f.kind === 'error').length}
+        drcProbes={drcProbes}
+        activeProbeKey={drcProbe?.key ?? null}
+        onCrossProbe={crossProbeDrc}
         onDownload={download}
-      />
-      <LibraryBrowserModal
+      />)}
+      {libOpen && (<LibraryBrowserModal
         open={libOpen}
         onClose={() => setLibOpen(false)}
         catalog={catalogList}
         onPlace={(part) => onToast(`Selected ${part.name} (${part.slug})`)}
-      />
-      <PcbLibraryModal
+      />)}
+      {pcbLibOpen && (<PcbLibraryModal
         open={pcbLibOpen}
         initialEngine={pcbLibEngine}
         onClose={() => setPcbLibOpen(false)}
         onPlacePart={(part) => placeNewPcbComponent('U', part.partNo, part.value, part.footprint, part.manufacturer)}
         onToast={onToast}
-      />
+      />)}
       <PcbDesignRuleModal
         open={designRuleOpen}
         nets={gpNetNames}
@@ -2041,6 +2252,17 @@ export default function SchemPcbView({
           </div>
         </div>
       )}
+      <ConfirmDialog
+        open={!!confirmRequest}
+        title={confirmRequest?.title || 'Confirm'}
+        message={confirmRequest?.message || ''}
+        detail={confirmRequest?.detail}
+        confirmLabel={confirmRequest?.confirmLabel}
+        cancelLabel={confirmRequest?.cancelLabel}
+        danger={!!confirmRequest?.danger}
+        onConfirm={() => settleConfirm(true)}
+        onCancel={() => settleConfirm(false)}
+      />
     </div>
   );
 }

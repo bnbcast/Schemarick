@@ -1,0 +1,31 @@
+# cargo-deny policy for the sim-core crate (hardening 0130).
+# Run with: cargo deny --manifest-path crates/sim-core/Cargo.toml check
+[graph]
+# Check the whole crate graph for every target; wasm32 is a first-class target.
+targets = []
+
+[advisories]
+# Vulnerabilities and yanked crates block the build; unmaintained crates warn.
+yanked = "deny"
+
+[licenses]
+allow = [
+  "MIT",
+  "Apache-2.0",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "Unicode-3.0",
+  "Unicode-DFS-2016",
+  "Zlib",
+]
+confidence-threshold = 0.8
+
+[bans]
+# One version of each crate keeps the WASM binary small and reproducible.
+multiple-versions = "warn"
+wildcards = "deny"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

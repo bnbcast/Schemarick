@@ -45,10 +45,13 @@ The pure parts (`parseMonitorArgs`, `normalizeBaseUrl`, `extractAssetUrls`,
 
 ## Where to run it
 
-- GitHub Actions scheduled workflow (`on: schedule`) is the cheapest option, but
-  adding a workflow is outside this hardening task's allowed files.
-- Any external uptime service (Pingdom, UptimeRobot, Checkly) can hit the
-  availability probe today.
+- `.github/workflows/synthetic-monitor.yml` runs the probe every 15 minutes
+  (and on demand) against `vars.SCHEMARICK_BASE_URL`, defaulting to the GitHub
+  Pages origin. A red run is the alert.
+- GitHub schedules are best-effort (queued runs can be late, and schedules are
+  disabled after long repository inactivity). For real 24/7 paging, point an
+  external uptime service (Pingdom, UptimeRobot, Checkly, ...) at the same
+  origin; the probe is plain HTTP and needs no browser.
 
 ## Alerting
 
@@ -62,9 +65,10 @@ See `docs/legal/TRUST-STATUS-PAGE.md`. There is no hosted status page yet.
 
 ## Status
 
-The probe script exists and passes its tests, but no automated 24/7 probes are
-scheduled in this repository: that needs a workflow (outside this task's file
-scope) or an external uptime service. The checkbox stays open until one runs.
+The probe script exists, passes its tests, and is scheduled by
+`.github/workflows/synthetic-monitor.yml`. True 24/7 coverage (external uptime
+service, paging/on-call routing, recorded probe history) is still operational
+work outside the repository; the checkbox stays open until that is in place.
 
 ## Studio boot / sim / export smoke
 

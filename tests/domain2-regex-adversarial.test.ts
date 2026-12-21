@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /* Domain 2 (0095): adversarial regex / parser inputs for net classification and
  * string parsers. Every case must finish quickly (no catastrophic backtracking)
  * and return a well-formed value. */

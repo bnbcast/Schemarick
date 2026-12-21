@@ -4,7 +4,8 @@
  * domain, which made it unclear who owns a change. This registry assigns every
  * batch module to exactly one named domain and forbids direct imports from
  * anywhere except the aggregation point (`roadmap-integration.ts`) and tests.
- * A Node test reads the real directory and enforces both rules.
+ * A Node test reads the real directory and enforces both rules. The human
+ * explanation lives in docs/guides/MODULE-OWNERSHIP.md.
  */
 
 export type StudioDomain =

@@ -759,6 +759,13 @@ svg.cam-moving .comp-body{filter:none!important} /* SVG filters re-rasterize eve
 /* Screen-reader-only text. */
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 
+/* 0767: consistent empty states - title, next step and optional action. */
+.empty-state{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px 10px;color:var(--text-2);font-size:12px;border:1px dashed var(--stroke);border-radius:8px;margin:6px 0}
+.empty-state-icon{color:var(--text-3)}
+.empty-state-title{font-weight:600;color:var(--text-1);font-size:12.5px}
+.empty-state-hint{margin:0;color:var(--text-3);line-height:1.45}
+.empty-state .btn{margin-top:4px}
+
 /* 0791: a horizontal pan inside the canvas must not navigate browser history. */
 [data-testid="schematic-cad-canvas"],[data-testid="pcb-infinite-canvas"]{overscroll-behavior-x:contain}
 
@@ -815,3 +822,10 @@ html[dir="rtl"] body{text-align:start}
 @media (pointer:coarse){
   .studio-ctx-menu,.cam-zoom-menu,.studio-file-menu{max-width:calc(100vw - 16px)}
 }
+
+/* 0783: determinate startup progress with Cancel, shown only after 500 ms. */
+.startup-progress{position:absolute;z-index:80;left:50%;top:12px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--stroke-strong);box-shadow:var(--shadow-pop);font-size:12px;max-width:calc(100% - 24px)}
+.startup-progress-label{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.startup-progress-track{width:150px;height:6px;border-radius:3px;background:var(--surface-3,var(--stroke));overflow:hidden}
+.startup-progress-fill{height:100%;background:var(--accent-bright);transition:width .2s ease}
+@media (prefers-reduced-motion:reduce){.startup-progress-fill{transition:none}}

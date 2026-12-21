@@ -1,0 +1,8 @@
+{
+  "id": "proj-sensor-node",
+  "name": "Industrial Sensor Node",
+  "ts": 1700000000000,
+  "count": 3,
+  "schemaVersion": 1,
+  "json": "{\"parts\":[{\"id\":\"p1\",\"k\":\"U1\",\"slug\":\"mcu-esp32\",\"x\":120,\"y\":80},{\"id\":\"p2\",\"k\":\"R1\",\"slug\":\"r-10k\",\"x\":60,\"y\":140,\"params\":{\"ohms\":10000}},{\"id\":\"p3\",\"k\":\"C1\",\"slug\":\"c-100n\",\"x\":180,\"y\":140,\"params\":{\"farads\":0.0000001}}],\"wires\":[{\"from\":\"p1:gpio4\",\"to\":\"p2:1\"},{\"from\":\"p2:2\",\"to\":\"p3:1\"}]}"
+}

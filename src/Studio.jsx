@@ -8,6 +8,7 @@ import { hardwareNativeSize, pcbFillOf } from './hardware-art.js';
 import { Icon } from './icons.tsx';
 import { CATALOG, bySlug, norm } from './catalog.ts';
 import { PIN_COLORS, esc, fmtCtlValue } from './shared.ts';
+import { safeExternalUrl } from './studio/part-generators.ts';
 import { CAT_ICON, CAT_SHORT, ROLE_RAIL, QUICK_SLUGS, CTX_QUICK_SLUGS, WIRE_SWATCHES, defaultPresetWireColor, SKETCH_TEMPLATES, CODE_BY_MODE } from './studio/constants.ts';
 import { parseEngValue, download, csvCell, codeHTML, quantizeStateKey, labelFontSize, paramsKey, mixNum, hashStr, studioLayers, sweepAxis, sweepRow } from './studio/helpers.ts';
 import { isBreadboardSlug, SVG_DEFS, _compNodeCache, getStudioHardware, getPartThumb } from './studio/svg-art.ts';
@@ -4185,7 +4186,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 <span className="helper-ctx-text"><b>{selDef.c.name}</b> ({selInst.k}) · {selDef.pins.length} pins{selCtxLead ? ' — ' + selCtxLead.slice(0, 170) + (selCtxLead.length > 170 ? '…' : '') : ''}{(selDef.c.specs || []).slice(0, 3).map((s) => ' · ' + s[0] + ': ' + s[1]).join('')}</span>
                 <span className="helper-ctx-links">
                   <a href={BASE_NOSLASH + '/c/' + selInst.slug} target="_blank" rel="noopener noreferrer" title="Full encyclopedia page — pinout, specs, wiring">Article ↗</a>
-                  {selDef.c.datasheet && selDef.c.datasheet.url && <a href={selDef.c.datasheet.url} target="_blank" rel="noopener noreferrer" title="Catalog datasheet link for this part">{selDef.c.datasheet.label || 'Datasheet'} ↗</a>}
+                  {selDef.c.datasheet && selDef.c.datasheet.url && <a href={safeExternalUrl(selDef.c.datasheet.url, { allowHttp: true }) ?? '#'} target="_blank" rel="noopener noreferrer" title="Catalog datasheet link for this part">{selDef.c.datasheet.label || 'Datasheet'} ↗</a>}
                   {selDef.c.wiringNote && <button type="button" className="helper-tip-btn" aria-expanded={wiringTipOpen} onClick={() => setWiringTipOpen((o) => !o)}>Wiring tip ⓘ</button>}
                 </span>
                 {selDef.c.wiringNote && wiringTipOpen && <div className="helper-tip-note" role="note"><b>Wiring:</b> {selDef.c.wiringNote}</div>}

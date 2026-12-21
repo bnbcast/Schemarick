@@ -3,8 +3,9 @@
  * BOM grouping, ratsnest MST and the DRC summary are pure but recomputed from
  * freshly allocated arrays on every render. Wrapping them in structural-key
  * memoization makes repeated renders with equal data free while still
- * invalidating correctly when any field changes. The netlist selector lives in
- * Studio.tsx; `memoizeSelector` is exported for it.
+ * invalidating correctly when any field changes. The netlist itself is cached
+ * by the simulation core keyed on its topology version (`buildNets`), so it
+ * does not need a second memo layer here.
  */
 import { groupBomLines, type BomItem, type BomLine } from './export-bom.ts';
 import { computeRatsnestMst, type RatsnestPin, type RatsnestResult } from './pcb-geometry-connect.ts';

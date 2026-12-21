@@ -1,5 +1,5 @@
 /* Schematic annotation, component search/replace & ERC waiver helpers (strict TypeScript, zero deps). */
-import type { CircuitInstance } from '../types/schemarick.d.ts';
+import type { CircuitInstance, Netlist } from '../types/schemarick.d.ts';
 
 /** Derive standard IEEE/IEC reference designator prefix from a part slug. */
 export function refPrefixForSlug(slug: string): string {
@@ -919,6 +919,85 @@ export function checkPinPadMapping(
   return { ok: !unmappedPins.length && !extraPads.length && !duplicatePins.length, unmappedPins, extraPads, duplicatePins };
 }
 
+export interface PcbTransferPart {
+  id: string;
+  k: string;
+  slug: string;
+  footprint?: string;
+  params?: Record<string, unknown>;
+  /** Pin numbers/ids the symbol exposes; required to prove 1:1 pad coverage. */
+  symbolPins?: readonly string[];
+}
+
+export interface PcbTransferPinPadIssue {
+  instanceId: string;
+  k: string;
+  footprint: string;
+  unmappedPins: string[];
+  extraPads: string[];
+  duplicatePins: string[];
+}
+
+export interface PcbTransferGateResult {
+  ok: boolean;
+  blocked: boolean;
+  footprintIssues: ErcIssue[];
+  pinPadIssues: PcbTransferPinPadIssue[];
+  unverified: Array<{ instanceId: string; k: string; reason: string }>;
+  summary: string;
+}
+
+/**
+ * 0225/0226: hard gate before schematic -> PCB transfer. Every symbol needs a
+ * valid, non-empty footprint mapping AND its pin numbers must match the
+ * footprint pad numbers 1:1; a footprint whose pads cannot be resolved is
+ * blocked as unverified instead of being transferred on trust.
+ */
+export function gatePcbTransfer(
+  parts: readonly PcbTransferPart[],
+  opts: {
+    resolveFootprint?: (part: PcbTransferPart) => string | undefined;
+    resolvePads?: (part: PcbTransferPart, footprint: string) => readonly string[] | undefined;
+  } = {}
+): PcbTransferGateResult {
+  const footprintIssues = validateFootprintMappings(parts, opts.resolveFootprint);
+  const blockedIds = new Set(footprintIssues.map((issue) => issue.location?.instanceId).filter((id): id is string => !!id));
+  const pinPadIssues: PcbTransferPinPadIssue[] = [];
+  const unverified: PcbTransferGateResult['unverified'] = [];
+  for (const part of parts) {
+    if (blockedIds.has(part.id)) continue;
+    const footprint = String(
+      (opts.resolveFootprint ? opts.resolveFootprint(part) : part.footprint ?? part.params?.footprint) ?? ''
+    ).trim();
+    const symbolPins = (part.symbolPins ?? []).map((pin) => String(pin ?? '').trim()).filter(Boolean);
+    if (!symbolPins.length) {
+      unverified.push({ instanceId: part.id, k: part.k, reason: 'symbol exposes no pin numbers' });
+      continue;
+    }
+    const pads = opts.resolvePads?.(part, footprint);
+    if (!pads) {
+      unverified.push({ instanceId: part.id, k: part.k, reason: `no pad list available for footprint "${footprint}"` });
+      continue;
+    }
+    const mapping = checkPinPadMapping(symbolPins, pads);
+    if (!mapping.ok) {
+      pinPadIssues.push({
+        instanceId: part.id,
+        k: part.k,
+        footprint,
+        unmappedPins: mapping.unmappedPins,
+        extraPads: mapping.extraPads,
+        duplicatePins: mapping.duplicatePins
+      });
+    }
+  }
+  const blocked = footprintIssues.length > 0 || pinPadIssues.length > 0 || unverified.length > 0;
+  const summary = blocked
+    ? `PCB transfer blocked: ${footprintIssues.length} footprint issue(s), ${pinPadIssues.length} pin/pad mismatch(es), ${unverified.length} unverified part(s).`
+    : `PCB transfer ready: ${parts.length} part(s) verified.`;
+  return { ok: !blocked, blocked, footprintIssues, pinPadIssues, unverified, summary };
+}
+
 export type SiValueKind =
   | 'resistance'
   | 'capacitance'
@@ -1696,6 +1775,38 @@ export function compareNetlistChecksums(a: NetlistChecksumInput, b: NetlistCheck
   }
   moved.sort((x, y) => x.pin.localeCompare(y.pin));
   return { equal: checksumA === checksumB, checksumA, checksumB, onlyInA, onlyInB, moved };
+}
+
+export interface CanonicalNetlist {
+  groups: Array<{ id: number; pins: string[] }>;
+  checksum: string;
+}
+
+/**
+ * 0201: project the simulator's one Netlist into the canonical representation
+ * shared by ERC, PCB parity checks and every exporter. Pin keys stay
+ * `instanceId:pinId`, are deduplicated/sorted, and net ids are re-numbered
+ * deterministically so two equivalent netlists always checksum identically.
+ */
+export function canonicalNetlistFromNets(nets: Netlist | null | undefined): CanonicalNetlist {
+  const pinKey = (pin: unknown): string => {
+    if (typeof pin === 'string') return pin.trim();
+    if (pin && typeof pin === 'object') {
+      const p = pin as { inst?: unknown; pin?: unknown };
+      const inst = String(p.inst ?? '').trim();
+      const id = String(p.pin ?? '').trim();
+      return inst && id ? `${inst}:${id}` : '';
+    }
+    return '';
+  };
+  const raw = Array.isArray(nets?.list)
+    ? nets.list.map((net) => [...new Set((net?.pins ?? []).map(pinKey).filter(Boolean))].sort())
+    : [];
+  const groups = canonicalNetlistGroups({ groups: raw.map((pins) => ({ pins })) });
+  return {
+    groups: groups.map((group, id) => ({ id, pins: group.pins })),
+    checksum: netlistChecksum({ groups })
+  };
 }
 
 export interface GateUnitRef {

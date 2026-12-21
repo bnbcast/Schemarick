@@ -1,0 +1,63 @@
+name: E2E (Playwright)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['release/**', master, main]
+  pull_request:
+    paths:
+      - 'e2e/**'
+      - 'src/**'
+      - '.github/workflows/e2e.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  playwright:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      # 0856: Chromium, Firefox and WebKit on every run (release branches included).
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Setup Node (pinned via .nvmrc)
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install app dependencies (locked)
+        run: npm ci
+
+      - name: Install E2E dependencies (locked)
+        run: npm --prefix e2e ci
+
+      - name: Install Playwright ${{ matrix.browser }} + OS deps
+        run: cd e2e && npx playwright install --with-deps ${{ matrix.browser }}
+
+      - name: Run Playwright (${{ matrix.browser }})
+        run: cd e2e && npx playwright test --project=${{ matrix.browser }}
+
+      # 0888: failed runs keep traces, screenshots and video for instant debugging.
+      - name: Upload Playwright artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: playwright-${{ matrix.browser }}-${{ github.run_attempt }}
+          path: |
+            e2e/test-results/
+            e2e/playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14

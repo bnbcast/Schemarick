@@ -72,3 +72,23 @@ export function clampListScrollTop(scrollTop: number, itemCount: number, rowHeig
   const raw = Number.isFinite(scrollTop) ? scrollTop : 0;
   return Math.max(0, Math.min(maxScroll, raw));
 }
+
+/**
+ * 0734: content-derived React keys for reorderable lists. Keys follow the item,
+ * not its position, so reordering never remounts rows or loses local state.
+ * Duplicate identities get a `#n` suffix; items without an identity fall back
+ * to their index (the only case where an index key is unavoidable).
+ */
+export function stableListKeys<T>(
+  items: readonly T[],
+  keyOf: (item: T, index: number) => string | number | null | undefined
+): string[] {
+  const seen = new Map<string, number>();
+  return items.map((item, index) => {
+    const raw = keyOf(item, index);
+    const base = raw === null || raw === undefined || raw === '' ? `__index-${index}` : String(raw);
+    const count = (seen.get(base) ?? 0) + 1;
+    seen.set(base, count);
+    return count === 1 ? base : `${base}#${count}`;
+  });
+}

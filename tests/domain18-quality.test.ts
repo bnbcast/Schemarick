@@ -47,10 +47,7 @@ test('0875: waitFor polls deterministic event-loop turns and the scanner bans ar
   assert.deepEqual(scanForSleeps('await waitFor(() => ready);'), []);
   // The real suite is scanned too. A sleep may only remain when it is explicitly
   // recorded here (quarantine-style: never silently ignored) and stale entries fail.
-  const KNOWN_SLEEPS = new Map<string, string>([
-    ['persistence-multitab.test.ts', 'pre-existing setTimeout(0) for a lock microtask; owned by the persistence worker (not Domain 18)'],
-    ['domain1-dialogs-async-flags.test.ts', 'pre-existing 50 ms setTimeout inside an abortable() fixture; owned by the dialogs worker (not Domain 18)']
-  ]);
+  const KNOWN_SLEEPS = new Map<string, string>();
   const files = readdirSync(join(REPO_ROOT, 'tests')).filter((f) => f.endsWith('.test.ts'));
   const offenders = new Map<string, string[]>();
   for (const file of files) {

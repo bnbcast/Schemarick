@@ -50,6 +50,33 @@ routes.forEach(({ route, title }) => {
 // the router boots from location.pathname.
 writeFileSync(join('dist', '404.html'), html);
 
+/* Platform SPA fallback configs (hardening 0921). Netlify and Cloudflare Pages both
+   read _redirects/_headers from the publish root; GitHub Pages uses 404.html above.
+   Existing files win over the rewrite, so hashed assets are served normally. */
+const prefix = basePath; // '' for a root deploy, '/Schemarick' for the Pages project site
+writeFileSync(join('dist', '_redirects'), `${prefix}/*  ${prefix}/index.html  200\n`);
+const headerRules: Array<[string, string[]]> = [
+  [`${prefix}/assets/*`, ['Cache-Control: public, max-age=31536000, immutable']],
+  [`${prefix}/index.html`, ['Cache-Control: no-cache']],
+  [`${prefix}/`, ['Cache-Control: no-cache']],
+  [`${prefix}/sw.js`, ['Cache-Control: no-cache']],
+  [`${prefix}/manifest.webmanifest`, ['Cache-Control: no-cache']],
+  [`${prefix}/wasm/*`, ['Cache-Control: no-cache']]
+];
+writeFileSync(join('dist', '_headers'),
+  headerRules.map(([path, headers]) => `${path}\n${headers.map((h) => '  ' + h).join('\n')}`).join('\n\n') + '\n');
+
+// The 404 shell must actually boot the app (module entry), not just render.
+const notFound = readFileSync(join('dist', '404.html'), 'utf8');
+if (!/<script type="module"/.test(notFound)) {
+  console.error('FAIL gen-path-shells: dist/404.html is not a bootable app shell');
+  process.exit(1);
+}
+if (basePath && !notFound.includes(basePath + '/assets/')) {
+  console.error('FAIL gen-path-shells: dist/404.html does not reference assets under ' + basePath);
+  process.exit(1);
+}
+
 // Assert every sitemap <loc> path resolves to a shell (or root).
 const sitemap = readFileSync('public/sitemap-core.xml', 'utf8');
 const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).filter((u): u is string => u !== undefined);
@@ -63,4 +90,4 @@ locs.forEach((loc) => {
   if (!existsSync(file)) { console.error('FAIL gen-path-shells: no shell for sitemap path ' + p); missing++; }
 });
 if (missing) process.exit(1);
-console.log('gen-path-shells: ' + written + ' route shells + 404.html written; ' + locs.length + ' sitemap locs verified');
+console.log('gen-path-shells: ' + written + ' route shells + 404.html + _redirects/_headers written; ' + locs.length + ' sitemap locs verified');

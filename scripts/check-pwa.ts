@@ -28,6 +28,15 @@ check(/request\.headers\.has\('authorization'\)/.test(sw), 'authenticated reques
 check(/if \(request\.method !== 'GET'\) return;/.test(sw), 'non-GET requests bypass the cache');
 check(/application\/wasm/.test(sw), 'wasm fallback response uses application/wasm');
 
+// 0911: the new worker must wait for an explicit user reload, never skipWaiting on install.
+const mainTsx = readFileSync('src/main.tsx', 'utf8');
+check(!/addEventListener\('install'[\s\S]{0,300}?skipWaiting\(\)/.test(sw), 'install does not force skipWaiting');
+check(/if \(e\.data && e\.data\.type === 'SKIP_WAITING'\) self\.skipWaiting\(\)/.test(sw), 'sw.js still honors an explicit SKIP_WAITING message');
+check(/addEventListener\('controllerchange'/.test(mainTsx), 'page listens for controllerchange');
+check(/addEventListener\('updatefound'/.test(mainTsx), 'page listens for updatefound');
+check( /New version available/.test(mainTsx) && /Reload to update/.test(mainTsx), 'page shows a "New version available" reload prompt');
+check(/if \(accepted\) location\.reload\(\)/.test(mainTsx), 'page reloads only after the user accepts');
+
 const manifest = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8'));
 check(typeof manifest.name === 'string' && manifest.name.length > 0, 'manifest has a name');
 check(typeof manifest.short_name === 'string' && manifest.short_name.length <= 12, 'manifest has a short_name (<=12 chars)');

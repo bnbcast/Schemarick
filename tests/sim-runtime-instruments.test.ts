@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   VirtualClock,
   SimulationWatchdog,
@@ -11,6 +12,7 @@ import {
   cursorDeltaNs,
   formatTimeDelta,
   ConvergenceTelemetry,
+  buildConvergencePanel,
   guardPlotValue,
   sanitizePlotSamples
 } from '../src/studio/sim-runtime.ts';
@@ -454,6 +456,27 @@ test('0189 convergence telemetry aggregates iterations, rejected steps, step siz
   const csv = tel.toCsv().split('\n');
   assert.equal(csv[0], 'iterations,converged,rejected,step_s,kcl_residual');
   assert.equal(csv.length, 4);
+  assert.deepEqual(tel.recent(2).map((r) => r.iterations), [3, 5]);
+  assert.equal(tel.recent(1)[0]?.stepSec, 5e-7);
   tel.reset();
   assert.equal(tel.summary().solves, 0);
+
+  // Console panel model: aggregates, export payload and the newest records for the table.
+  const panel = buildConvergencePanel([
+    { iterations: 4, converged: true, rejected: false, stepSec: 1e-6, kclResidual: 1e-12 },
+    { iterations: 30, converged: false, rejected: true, stepSec: 2e-7, kclResidual: 1e-3 },
+    { iterations: 6, converged: true, rejected: false, stepSec: 8e-7, kclResidual: 1e-10 }
+  ], { recentLimit: 2 });
+  assert.equal(panel.summary.solves, 3);
+  assert.equal(panel.summary.rejectedSteps, 1);
+  assert.equal(panel.summary.failed, 1);
+  assert.match(panel.lines[0] ?? '', /solves=3 .*rejected=1/);
+  assert.equal(panel.csv.split('\n').length, 4);
+  assert.deepEqual(panel.recent.map((r) => r.iterations), [30, 6], 'newest records kept, oldest first');
+
+  // The Industrial Console renders the telemetry tab fed by solve records.
+  const consoleSource = readFileSync(new URL('../src/studio/IndustrialConsole.tsx', import.meta.url), 'utf8');
+  for (const needle of ['buildConvergencePanel', 'solveRecords', 'Rejected Steps', 'KCL Residual', 'Export Convergence CSV']) {
+    assert.ok(consoleSource.includes(needle), `IndustrialConsole is missing ${needle}`);
+  }
 });

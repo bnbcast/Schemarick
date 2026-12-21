@@ -1,6 +1,7 @@
 /* Component article/encyclopedia detail view. */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import PinoutPoster from '../PinoutPoster.tsx';
+import { LazyPaneFallback, lazyWithRetry } from '../studio/LazyBoundary.tsx';
+import type { PinoutPosterProps } from '../PinoutPoster.tsx';
 import { Icon, catMeta } from '../icons.tsx';
 import { CATALOG, bySlug, norm, subcatOf, buildDatasheetLinks } from '../catalog.ts';
 import type { IndexedComponent } from '../catalog.ts';
@@ -10,11 +11,18 @@ import { loadStudio } from './lazy.ts';
 import { useCommonsImage, prewarmImg, smallThumb } from './commons.ts';
 import { svgArt, Tile, HardwareTile } from './tiles.tsx';
 import MiniSim from './MiniSim.tsx';
-import DatasheetCard, { allDatasheetUrl, octopartUrl, pdfSearchUrl } from './DatasheetCard.tsx';
+import DatasheetCard, { safeAllDatasheetUrl, safeOctopartUrl, safePdfSearchUrl } from './DatasheetCard.tsx';
 import type { PinDef } from '../types/schemarick.d.ts';
 import { buildJsonLdSchema } from '../studio/perf-utils.ts';
 import { escapeJsonForInlineScript, parseSafeMarkdown, sanitizeSvgArtwork } from '../studio/svg-art.ts';
 import { safeExternalUrl, safeImageSrc } from '../studio/part-generators.ts';
+
+/* The pinout poster is the largest part of an article page; load it on demand
+ * so it stays out of the initial app shell chunk (retry prompt on failure). */
+const PinoutPoster = lazyWithRetry<PinoutPosterProps>(() => import('../PinoutPoster.tsx'), {
+  label: 'Pinout reference',
+  fallback: <LazyPaneFallback label="pinout reference" />
+});
 
 /** Render the supported markdown subset as React nodes; raw HTML is always text, never markup. */
 function SafeMarkdown({ text }: { text: unknown }) {
@@ -188,16 +196,16 @@ export default function Article({ slug, onToast }: { slug: string; onToast?: (ms
   }, [pins, pinQ, pinBus]);
 
   const photoInfo = useCommonsImage(c ? c.name : '', (c && c.img) || null);
-  const photoSrc = safeImageSrc(photoInfo && photoInfo.src, { allowHttp: true }) || '';
+  const safePhotoSrc = safeImageSrc(photoInfo && photoInfo.src, { allowHttp: true }) || '';
   useEffect(() => {
-    if (!photoSrc) return;
+    if (!safePhotoSrc) return;
     if (typeof requestIdleCallback === 'function') {
-      const h = requestIdleCallback(() => prewarmImg(photoSrc), { timeout: 1200 });
+      const h = requestIdleCallback(() => prewarmImg(safePhotoSrc), { timeout: 1200 });
       return () => cancelIdleCallback(h);
     }
-    const t = setTimeout(() => prewarmImg(photoSrc), 600);
+    const t = setTimeout(() => prewarmImg(safePhotoSrc), 600);
     return () => clearTimeout(t);
-  }, [photoSrc]);
+  }, [safePhotoSrc]);
 
   useEffect(() => {
     if (!c) return;
@@ -267,16 +275,16 @@ export default function Article({ slug, onToast }: { slug: string; onToast?: (ms
   const busTxt = busList.length ? busList.slice(0, 3).join(' · ') : (c._sub || c.cat);
   const studioHref = preset ? (BASE_NOSLASH + '/studio?preset=' + preset) : (BASE_NOSLASH + '/studio?add=' + c.slug);
   const dsHref = (dsStatus === 'pdf' || dsStatus === 'blocked')
-    ? (ds.url || allDatasheetUrl(c.name))
-    : allDatasheetUrl(c.name);
+    ? (ds.url || safeAllDatasheetUrl(c.name))
+    : safeAllDatasheetUrl(c.name);
   const dsLabel = dsStatus === 'pdf' ? 'Datasheet PDF' : dsStatus === 'blocked' ? 'Open Datasheet' : 'Find Datasheet';
 
   const copySummary = () => {
     const text = `${c.name} (${c.cat})\n${lead.split('\n')[0]}\n` + specs.slice(0, 6).map(([k, v]) => `- ${k}: ${v}`).join('\n');
-    if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => onToast && onToast('Copied part summary & specs'));
+    if (navigator.clipboard) void navigator.clipboard.writeText(text).then(() => onToast && onToast('Copied part summary & specs'));
   };
   const copySpec = (k: string, v: string) => {
-    if (navigator.clipboard) navigator.clipboard.writeText(`${k}: ${v}`).then(() => onToast && onToast(`Copied ${k}`));
+    if (navigator.clipboard) void navigator.clipboard.writeText(`${k}: ${v}`).then(() => onToast && onToast(`Copied ${k}`));
   };
 
   return (
@@ -318,15 +326,15 @@ export default function Article({ slug, onToast }: { slug: string; onToast?: (ms
         </div>
 
         <div className="prod-hero-stage">
-          {photoSrc && !ibPhotoErr && (
+          {safePhotoSrc && !ibPhotoErr && (
             <div className="ib-toggle prod-stage-seg" role="tablist" aria-label="Visual mode">
               <button type="button" role="tab" aria-selected={ibMode === 'hardware'} className={ibMode === 'hardware' ? 'on' : ''} onClick={() => setIbMode('hardware')}>Hardware</button>
-              <button type="button" role="tab" aria-selected={ibMode === 'photo'} className={ibMode === 'photo' ? 'on' : ''} onClick={() => setIbMode('photo')} onMouseEnter={() => prewarmImg(photoSrc)} onFocus={() => prewarmImg(photoSrc)}>Real Photo</button>
+              <button type="button" role="tab" aria-selected={ibMode === 'photo'} className={ibMode === 'photo' ? 'on' : ''} onClick={() => setIbMode('photo')} onMouseEnter={() => prewarmImg(safePhotoSrc)} onFocus={() => prewarmImg(safePhotoSrc)}>Real Photo</button>
             </div>
           )}
-          {photoSrc && !ibPhotoErr && ibMode === 'photo' ? (
+          {safePhotoSrc && !ibPhotoErr && ibMode === 'photo' ? (
             <div className="prod-stage-visual prod-stage-photo">
-              <img src={photoSrc} srcSet={smallThumb(photoSrc) !== photoSrc ? `${smallThumb(photoSrc)} 320w, ${photoSrc} 640w` : undefined} sizes="(max-width:760px) 92vw, 520px" alt={c.name + ' — real photograph'} referrerPolicy="no-referrer" loading="lazy" decoding="async" className={ibPhotoLoaded ? 'loaded' : ''} onLoad={() => setIbPhotoLoaded(true)} onError={() => setIbPhotoErr(true)} />
+              <img src={safePhotoSrc} srcSet={smallThumb(safePhotoSrc) !== safePhotoSrc ? `${smallThumb(safePhotoSrc)} 320w, ${safePhotoSrc} 640w` : undefined} sizes="(max-width:760px) 92vw, 520px" alt={c.name + ' — real photograph'} referrerPolicy="no-referrer" loading="lazy" decoding="async" className={ibPhotoLoaded ? 'loaded' : ''} onLoad={() => setIbPhotoLoaded(true)} onError={() => setIbPhotoErr(true)} />
               {(photoInfo?.page || c.imgCredit) && (
                 <div className="ib-credit">
                   {photoInfo?.page ? <>Photo: <a href={hrefFor(photoInfo.page)} target="_blank" rel="noopener noreferrer">{photoInfo.title.replace(/^File:/, '')}</a>{photoInfo.license ? ` · ${photoInfo.license}` : ''}</> : c.imgCredit}
@@ -334,10 +342,10 @@ export default function Article({ slug, onToast }: { slug: string; onToast?: (ms
               )}
             </div>
           ) : (
-            <div className="prod-stage-visual" onClick={() => scrollTo('pinout')} title="Jump to interactive pinout diagram" role="button" tabIndex={0} onKeyDown={(e: any) => { if (e.key === 'Enter') scrollTo('pinout'); }}>
+            <button type="button" className="prod-stage-visual" onClick={() => scrollTo('pinout')} title="Jump to interactive pinout diagram" style={{ background: 'transparent', border: 0, color: 'inherit', font: 'inherit' }}>
               <SvgMarkup className="prod-stage-art" markup={stageSvg} />
               <span className="prod-stage-hint"><Icon name="zoomIn" size={12} /> Inspect Interactive Pinout</span>
-            </div>
+            </button>
           )}
         </div>
       </header>
@@ -536,7 +544,7 @@ export default function Article({ slug, onToast }: { slug: string; onToast?: (ms
           <div className="mac-group prod-refs">
             <ol>
               <li>Manufacturer reference: <a href={hrefFor((c.datasheet || {}).url)} target="_blank" rel="noopener noreferrer">{(c.datasheet || {}).label || 'Datasheet search'} <Icon name="external" size={12} /></a></li>
-              <li>Datasheet mirrors for “{c.name}”: <a href={allDatasheetUrl(c.name)} target="_blank" rel="noopener noreferrer">AllDatasheet <Icon name="external" size={12} /></a> · <a href={octopartUrl(c.name)} target="_blank" rel="noopener noreferrer">Octopart <Icon name="external" size={12} /></a> · <a href={pdfSearchUrl(c.name)} target="_blank" rel="noopener noreferrer">Direct PDF Search <Icon name="external" size={12} /></a></li>
+              <li>Datasheet mirrors for “{c.name}”: <a href={safeAllDatasheetUrl(c.name)} target="_blank" rel="noopener noreferrer">AllDatasheet <Icon name="external" size={12} /></a> · <a href={safeOctopartUrl(c.name)} target="_blank" rel="noopener noreferrer">Octopart <Icon name="external" size={12} /></a> · <a href={safePdfSearchUrl(c.name)} target="_blank" rel="noopener noreferrer">Direct PDF Search <Icon name="external" size={12} /></a></li>
               <li>Schemarick hardware pinout &amp; nodal model — verify against your exact module revision before PCB fabrication.</li>
             </ol>
           </div>

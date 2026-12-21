@@ -13,11 +13,11 @@ if (!/(property="og:url" content=")[^"]+(")/.test(html) || !/(rel="canonical" hr
 }
 html = html
   .replace(/(property="og:url" content=")[^"]+(")/, '$1' + base + '/$2')
-  .replace(/(property="og:image" content=")[^"]+(")/, '$1' + base + '/og-image.svg$2')
+  .replace(/(property="og:image" content=")[^"]+(")/, '$1' + base + '/og-image.png$2')
   .replace(/(rel="canonical" href=")[^"]+(")/, '$1' + base + '/$2');
 
 // twitter:image mirrors og:image when present
-if (/name="twitter:image"/.test(html)) html = html.replace(/(name="twitter:image" content=")[^"]+(")/, '$1' + base + '/og-image.svg$2');
+if (/name="twitter:image"/.test(html)) html = html.replace(/(name="twitter:image" content=")[^"]+(")/, '$1' + base + '/og-image.png$2');
 writeFileSync('index.html', html);
 
 let robots = readFileSync('public/robots.txt', 'utf8');

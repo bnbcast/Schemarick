@@ -425,7 +425,39 @@ export class ConvergenceTelemetry {
     return lines.join('\n');
   }
 
+  /** Newest `limit` records (oldest first) as copies, for a console table. */
+  recent(limit = 20): SolveRecord[] {
+    const n = Math.max(0, Math.floor(limit));
+    return this.records.slice(Math.max(0, this.records.length - n)).map((r) => ({ ...r }));
+  }
+
   reset(): void { this.records.length = 0; }
+}
+
+export interface ConvergencePanel {
+  summary: ConvergenceSummary;
+  lines: string[];
+  csv: string;
+  recent: SolveRecord[];
+}
+
+/**
+ * Build the console convergence panel from solved-step records: aggregate
+ * counters, console lines, CSV export and the newest records for a table.
+ */
+export function buildConvergencePanel(
+  records: readonly SolveRecord[],
+  opts: { capacity?: number; recentLimit?: number } = {}
+): ConvergencePanel {
+  const capacity = Math.max(1, Math.floor(opts.capacity ?? Math.max(records.length, 1)));
+  const telemetry = new ConvergenceTelemetry(capacity);
+  for (const record of records) telemetry.record(record);
+  return {
+    summary: telemetry.summary(),
+    lines: telemetry.toConsoleLines(),
+    csv: telemetry.toCsv(),
+    recent: telemetry.recent(opts.recentLimit ?? 20)
+  };
 }
 
 /* ------------------------------------------------------- plot sanitising */

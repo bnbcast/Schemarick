@@ -203,6 +203,141 @@ export const CANVAS_SHORTCUT_LIST: ReadonlyArray<{ keys: string; desc: string }>
   { keys: 'Ctrl+F / Shift+F / ?', desc: 'Find Similar / Library / Shortcuts' }
 ];
 
+/* ------------------------------------------------------------------ */
+/* 0087: typed shortcut descriptors + conflict detection                */
+/* ------------------------------------------------------------------ */
+
+/** One documented key binding. The table is the machine-readable source of
+ *  the help overlay and is verified against `resolveCanvasShortcut`. */
+export interface CanvasShortcutBinding {
+  action: CanvasShortcutAction;
+  /** `KeyboardEvent.key` value. */
+  key: string;
+  /** Optional physical key (`KeyboardEvent.code`), e.g. Space. */
+  code?: string;
+  ctrl?: boolean;
+  shift?: boolean;
+  alt?: boolean;
+  /** True when the binding only resolves while something is selected. */
+  requiresSelection?: boolean;
+  fast?: boolean;
+}
+
+/**
+ * Compile-time completeness check (0085): the mapped type requires a key for
+ * every CanvasShortcutAction, so adding a union member without registering it
+ * here (and in the table below) fails `tsc`.
+ */
+const ACTION_REGISTRY: { readonly [A in CanvasShortcutAction]: true } = Object.freeze({
+  'select-all': true, 'escape': true, 'undo': true, 'redo': true, 'copy': true, 'cut': true,
+  'paste': true, 'duplicate': true, 'delete': true, 'rotate-cw': true, 'rotate-ccw': true,
+  'flip': true, 'zoom-in': true, 'zoom-out': true, 'fit-view': true, 'cycle-grid': true,
+  'tool-select': true, 'tool-pan': true, 'tool-track': true, 'tool-measure': true,
+  'find-similar': true, 'open-library': true, 'shortcuts-help': true,
+  'nudge-left': true, 'nudge-right': true, 'nudge-up': true, 'nudge-down': true,
+  'pan-left': true, 'pan-right': true, 'pan-up': true, 'pan-down': true
+});
+
+export const CANVAS_SHORTCUT_ACTIONS: ReadonlyArray<CanvasShortcutAction> =
+  Object.freeze(Object.keys(ACTION_REGISTRY) as CanvasShortcutAction[]);
+
+export const CANVAS_SHORTCUT_BINDINGS: ReadonlyArray<CanvasShortcutBinding> = Object.freeze([
+  { action: 'shortcuts-help', key: '?' },
+  { action: 'escape', key: 'Escape' },
+  { action: 'select-all', key: 'a', ctrl: true },
+  { action: 'undo', key: 'z', ctrl: true },
+  { action: 'redo', key: 'z', ctrl: true, shift: true },
+  { action: 'redo', key: 'y', ctrl: true },
+  { action: 'copy', key: 'c', ctrl: true },
+  { action: 'cut', key: 'x', ctrl: true },
+  { action: 'paste', key: 'v', ctrl: true },
+  { action: 'duplicate', key: 'd', ctrl: true },
+  { action: 'find-similar', key: 'f', ctrl: true },
+  { action: 'open-library', key: 'f', shift: true },
+  { action: 'delete', key: 'Delete' },
+  { action: 'delete', key: 'Backspace' },
+  { action: 'rotate-cw', key: 'r' },
+  { action: 'rotate-cw', key: ' ' },
+  { action: 'rotate-ccw', key: 'r', shift: true },
+  { action: 'rotate-ccw', key: ' ', shift: true },
+  { action: 'flip', key: 'x' },
+  { action: 'flip', key: 'y' },
+  { action: 'zoom-in', key: '+' },
+  { action: 'zoom-in', key: '=' },
+  { action: 'zoom-out', key: '-' },
+  { action: 'zoom-out', key: '_' },
+  { action: 'fit-view', key: '0' },
+  { action: 'fit-view', key: 'f' },
+  { action: 'fit-view', key: 'k' },
+  { action: 'fit-view', key: 'Home' },
+  { action: 'cycle-grid', key: 'g' },
+  { action: 'tool-select', key: 'v' },
+  { action: 'tool-pan', key: 'h' },
+  { action: 'tool-track', key: 't' },
+  { action: 'tool-measure', key: 'm' },
+  { action: 'tool-measure', key: 'm', alt: true },
+  { action: 'nudge-left', key: 'ArrowLeft', requiresSelection: true },
+  { action: 'nudge-right', key: 'ArrowRight', requiresSelection: true },
+  { action: 'nudge-up', key: 'ArrowUp', requiresSelection: true },
+  { action: 'nudge-down', key: 'ArrowDown', requiresSelection: true },
+  { action: 'nudge-left', key: 'ArrowLeft', shift: true, requiresSelection: true, fast: true },
+  { action: 'pan-left', key: 'ArrowLeft' },
+  { action: 'pan-right', key: 'ArrowRight' },
+  { action: 'pan-up', key: 'ArrowUp' },
+  { action: 'pan-down', key: 'ArrowDown' },
+  { action: 'pan-left', key: 'a' },
+  { action: 'pan-right', key: 'd' },
+  { action: 'pan-up', key: 'w' },
+  { action: 'pan-down', key: 's' },
+  { action: 'pan-left', key: 'ArrowLeft', shift: true, fast: true },
+  { action: 'pan-right', key: 'ArrowRight', shift: true, fast: true },
+  { action: 'pan-up', key: 'ArrowUp', shift: true, fast: true },
+  { action: 'pan-down', key: 'ArrowDown', shift: true, fast: true }
+]);
+
+/** Normalized chord id (modifiers + key/code + selection precondition). */
+export function shortcutChord(binding: CanvasShortcutBinding): string {
+  return [
+    binding.ctrl ? 'ctrl' : '',
+    binding.shift ? 'shift' : '',
+    binding.alt ? 'alt' : '',
+    (binding.code ?? binding.key).toLowerCase(),
+    binding.requiresSelection ? 'sel' : ''
+  ].filter(Boolean).join('+');
+}
+
+export interface ShortcutConflict {
+  chord: string;
+  actions: CanvasShortcutAction[];
+}
+
+/** Two bindings conflict when the same chord resolves to different actions. */
+export function detectShortcutConflicts(
+  bindings: ReadonlyArray<CanvasShortcutBinding>
+): ShortcutConflict[] {
+  const byChord = new Map<string, CanvasShortcutAction[]>();
+  for (const binding of bindings) {
+    const chord = shortcutChord(binding);
+    const actions = byChord.get(chord) ?? [];
+    if (!actions.includes(binding.action)) actions.push(binding.action);
+    byChord.set(chord, actions);
+  }
+  return [...byChord.entries()]
+    .filter(([, actions]) => actions.length > 1)
+    .map(([chord, actions]) => ({ chord, actions }));
+}
+
+/** Convert a descriptor into the event-like shape the resolver accepts. */
+export function shortcutEvent(binding: CanvasShortcutBinding): ShortcutKeyLike {
+  return {
+    key: binding.key,
+    ...(binding.code !== undefined ? { code: binding.code } : {}),
+    ...(binding.ctrl ? { ctrlKey: true } : {}),
+    ...(binding.shift ? { shiftKey: true } : {}),
+    ...(binding.alt ? { altKey: true } : {})
+  };
+}
+
 export function computePinchZoom(
   startZoom: number,
   startDist: number,

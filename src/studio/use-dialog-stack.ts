@@ -18,8 +18,9 @@ export function useDialogEntry(
 ): void {
   useEffect(() => {
     const stack = stackRef.current;
-    if (!stack) return;
-    closersRef.current[id] = close;
+    const closers = closersRef.current;
+    if (!stack || !closers) return;
+    closers[id] = close;
     if (open) {
       const entry: DialogStackEntry = { id, modal: options.modal ?? true };
       if (options.restoreFocusTo) entry.restoreFocusTo = options.restoreFocusTo;
@@ -28,7 +29,7 @@ export function useDialogEntry(
       stack.remove(id);
     }
     return () => {
-      delete closersRef.current[id];
+      delete closers[id];
       stack.remove(id);
     };
     // `close` is intentionally not a dependency: it is a stable setter wrapper and

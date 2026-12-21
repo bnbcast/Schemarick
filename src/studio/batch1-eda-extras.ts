@@ -73,16 +73,22 @@ export function renderBananaPlugCableSvg(
   polarity: 'pos' | 'neg' | 'earth' = 'pos'
 ): string {
   const color = polarity === 'pos' ? '#dc2626' : polarity === 'neg' ? '#18181b' : '#eab308';
+  /* 0756: polarity is never color alone - the plug carries +, − or ⏚ plus a title. */
+  const glyph = polarity === 'pos' ? '+' : polarity === 'neg' ? '−' : '⏚';
+  const glyphFill = polarity === 'earth' ? '#1f2329' : '#ffffff';
+  const polarityLabel = polarity === 'pos' ? 'positive' : polarity === 'neg' ? 'negative' : 'earth';
   const sag = Math.max(24, Math.hypot(x2 - x1, y2 - y1) * 0.28);
   const mx = (x1 + x2) / 2;
   const my = Math.max(y1, y2) + sag;
   const plug = (px: number, py: number) =>
     `<g transform="translate(${px},${py})">` +
     `<rect x="-5" y="-10" width="10" height="16" rx="2" fill="${color}" stroke="#475569" stroke-width="0.9"/>` +
+    `<text x="0" y="1.5" text-anchor="middle" font-size="8" font-weight="700" fill="${glyphFill}" aria-hidden="true">${glyph}</text>` +
     `<rect x="-2" y="6" width="4" height="6" rx="1.5" fill="#e2e8f0"/>` +
     `</g>`;
   return (
-    `<g class="banana-cable" data-polarity="${polarity}">` +
+    `<g class="banana-cable" data-polarity="${polarity}" role="img" aria-label="${polarityLabel} banana plug cable">` +
+    `<title>${polarityLabel} banana plug cable</title>` +
     `<path d="M ${x1} ${y1} Q ${mx} ${my} ${x2} ${y2}" fill="none" stroke="${color}" stroke-width="4" stroke-linecap="round"/>` +
     plug(x1, y1) +
     plug(x2, y2) +
@@ -319,17 +325,19 @@ export interface RoutedNetStatus {
   routed: boolean;
   lengthMm: number;
   conflicts: number;
+  /** Locked nets are never ripped up or re-routed by the autorouter. */
+  locked?: boolean;
 }
 
 export function ripUpAndRetryOrder(
   nets: ReadonlyArray<RoutedNetStatus>,
   maxPasses = 3
-): { passes: number; order: string[]; remainingConflicts: number } {
+): { passes: number; order: string[]; remainingConflicts: number; blockedLocked: string[] } {
   let working = nets.map((n) => ({ ...n }));
   const order: string[] = [];
   let passes = 0;
   for (let p = 0; p < maxPasses; p++) {
-    const failing = working.filter((n) => !n.routed || n.conflicts > 0);
+    const failing = working.filter((n) => (!n.routed || n.conflicts > 0) && !n.locked);
     if (failing.length === 0) break;
     passes++;
     failing.sort((a, b) => b.conflicts - a.conflicts || a.priority - b.priority);
@@ -341,7 +349,8 @@ export function ripUpAndRetryOrder(
     working = working.slice();
   }
   const remainingConflicts = working.reduce((sum, n) => sum + n.conflicts, 0);
-  return { passes, order, remainingConflicts };
+  const blockedLocked = working.filter((n) => n.locked && (!n.routed || n.conflicts > 0)).map((n) => n.net);
+  return { passes, order, remainingConflicts, blockedLocked };
 }
 
 // 0170. glTF / GLB textured 3D PCB model export

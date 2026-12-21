@@ -1,5 +1,7 @@
 /* Circuit simulation & electrical analysis solvers (strict TypeScript, zero deps). */
 
+import { assertNever } from './invariants.ts';
+
 /** Shockley diode current (Amps) given forward voltage Vd, saturation current Is, ideality n, and temperature (K). */
 export function diodeShockleyCurrent(vd: number, is = 1e-12, n = 1.7, tempK = 300.15): number {
   const vt = (1.380649e-23 * Math.max(1, tempK)) / 1.602176634e-19;
@@ -211,7 +213,10 @@ export function acSweep(
   });
   if (opts.phaseUnwrap !== false) {
     const phases = unwrapPhaseDeg(points.map((p) => p.phaseDeg));
-    points.forEach((p, i) => { const ph = phases[i]; if (ph !== undefined) p.phaseDeg = ph; });
+    return points.map((p, i) => {
+      const ph = phases[i];
+      return ph !== undefined && ph !== p.phaseDeg ? { ...p, phaseDeg: ph } : p;
+    });
   }
   return points;
 }
@@ -291,14 +296,18 @@ export interface FftResult {
 function windowCoefficient(kind: FftWindow, n: number, N: number): number {
   const x = N > 1 ? (2 * Math.PI * n) / (N - 1) : 0;
   switch (kind) {
+    case 'rect': return 1;
     case 'hann': return 0.5 - 0.5 * Math.cos(x);
     case 'hamming': return 0.54 - 0.46 * Math.cos(x);
     case 'blackman': return 0.42 - 0.5 * Math.cos(x) + 0.08 * Math.cos(2 * x);
-    default: return 1;
+    default: return assertNever(kind);
   }
 }
 
-function fftInPlace(re: number[], im: number[]): void {
+/** Radix-2 FFT returning new arrays: the inputs are never mutated. */
+function fft(reIn: readonly number[], imIn: readonly number[]): { re: number[]; im: number[] } {
+  const re = reIn.slice();
+  const im = imIn.slice();
   const n = re.length;
   const getRe = (i: number): number => re[i] ?? 0;
   const getIm = (i: number): number => im[i] ?? 0;
@@ -328,6 +337,7 @@ function fftInPlace(re: number[], im: number[]): void {
       }
     }
   }
+  return { re, im };
 }
 
 /**
@@ -349,13 +359,13 @@ export function fftSpectrum(samples: number[], opts: { window?: FftWindow; remov
     re[n] = ((samples[n] ?? 0) - mean) * w;
   }
   const coherentGain = windowSum / N;
-  fftInPlace(re, im);
+  const { re: spectrumRe, im: spectrumIm } = fft(re, im);
   const magnitude = new Array<number>(N).fill(0);
   for (let k = 0; k <= N / 2; k++) {
-    const amp = (k === 0 || k === N / 2 ? 1 : 2) * Math.hypot(re[k] ?? 0, im[k] ?? 0) / (N * Math.max(1e-12, coherentGain));
+    const amp = (k === 0 || k === N / 2 ? 1 : 2) * Math.hypot(spectrumRe[k] ?? 0, spectrumIm[k] ?? 0) / (N * Math.max(1e-12, coherentGain));
     magnitude[k] = amp;
   }
-  return { bins: N, re, im, magnitude, window, coherentGain, dcRemoved: removeDc };
+  return { bins: N, re: spectrumRe, im: spectrumIm, magnitude, window, coherentGain, dcRemoved: removeDc };
 }
 
 /** Coherent-sampling check: warns when the analysed signal does not fit a whole number of cycles. */

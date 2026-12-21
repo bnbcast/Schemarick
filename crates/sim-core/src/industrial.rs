@@ -119,6 +119,7 @@ pub fn compute_microstrip_impedance(
 }
 
 /// Evaluate pre-fab release gate readiness (`(ready, score_pct)`).
+#[allow(clippy::too_many_arguments)]
 pub fn evaluate_release_gate(
     erc_errors: u32,
     drc_errors: u32,

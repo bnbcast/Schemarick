@@ -1,0 +1,17 @@
+{
+  "name": "schemarick-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Playwright end-to-end, offline, accessibility and visual-regression suite for Schemarick Studio.",
+  "scripts": {
+    "test": "playwright test",
+    "test:chromium": "playwright test --project=chromium",
+    "test:visual": "playwright test tests/visual.spec.ts",
+    "update:snapshots": "playwright test tests/visual.spec.ts --update-snapshots",
+    "list": "playwright test --list"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.11.0",
+    "@playwright/test": "1.66.1"
+  }
+}

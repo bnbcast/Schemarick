@@ -102,6 +102,7 @@ test('0042: geometry/EDA core modules import no React/.tsx and touch no DOM glob
     'src/studio/module-ownership.ts',
     'src/studio/drc-contracts.ts',
     'src/studio/derived-selectors.ts',
+    'src/studio/tool-state-machine.ts',
     'src/studio/canonical-json.ts',
     'src/studio/numeric.ts',
     'src/studio/helper-domains.ts',

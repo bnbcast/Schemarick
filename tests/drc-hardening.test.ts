@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -36,6 +36,13 @@ import {
   normalizeDrcBoard, type DrcBoardInput, type DrcScheduler, type DrcReport
 } from '../src/studio/drc-checks.ts';
 import { Bvh2, countBroadPhasePairs, measureBvhScaling, makeScalingItems } from '../src/studio/drc-bvh.ts';
+import {
+  parseDrcParityCorpus, runDrcParityCase, compareDrcParity, verifyDrcParityCorpus, DrcParityError, DRC_PARITY_KINDS
+} from '../src/studio/drc-parity.ts';
+import {
+  DrcCrossProbe, probeFromDrcViolation, probeFromFinding, probeTargetsFromFindings,
+  groupDrcProbeTargets, drcProbeKey, type DrcProbeTarget
+} from '../src/studio/drc-cross-probe.ts';
 import {
   WaiverRegistry, createWaiver, verifyWaiverSignOff, evaluateBomComplianceGate,
   evaluateTestbenchGate, evaluateDrcReleaseGate, severityRank
@@ -710,6 +717,145 @@ test('0399: BVH broad phase scales sub-quadratically on large item sets', () => 
   const pairs = countBroadPhasePairs(makeScalingItems(64), 2.5);
   assert.ok(pairs.pairs > 0);
   assert.ok(pairs.nodeVisits > 0);
+
+  // 16x items must cost far less than 16x pairs *and* far less than 16x node visits.
+  const large = measureBvhScaling([400, 1600, 6400], 2.5);
+  assert.equal(large.subquadratic, true, large.details);
+  for (const sample of large.samples.slice(1)) {
+    assert.ok(sample.visitRatio < 16, `node-visit ratio ${sample.visitRatio} should beat quadratic 16x`);
+    assert.ok(sample.candidatePairs < (sample.n * (sample.n - 1)) / 8, 'BVH prunes the naive all-pairs space');
+  }
+
+  // Both engines really route their checks through the spatial index.
+  const checksSource = readFileSync(new URL('../src/studio/drc-checks.ts', import.meta.url), 'utf8');
+  assert.match(checksSource, /Bvh2\.build/);
+  const rustDrc = readFileSync(new URL('../crates/sim-core/src/drc.rs', import.meta.url), 'utf8');
+  assert.match(rustDrc, /Bvh2::build/);
+  assert.match(rustDrc, /query_clearance/);
+  const rustBvh = readFileSync(new URL('../crates/sim-core/src/bvh.rs', import.meta.url), 'utf8');
+  assert.match(rustBvh, /fn broad_phase_stays_subquadratic_on_large_sets/);
+  assert.match(rustBvh, /pub fn depth/);
+});
+
+// ---------------------------------------------------------------------------
+// Cross-engine parity with drc.rs (0351)
+// ---------------------------------------------------------------------------
+test('0351: drc.rs and JS DRC share rule definitions and yield identical violation lists', () => {
+  const corpusText = readFileSync(new URL('../crates/sim-core/include/drc-parity-corpus.txt', import.meta.url), 'utf8');
+  const corpus = parseDrcParityCorpus(corpusText);
+  assert.equal(corpus.version, 1);
+  assert.ok(corpus.cases.length >= 8, `expected a real corpus, got ${corpus.cases.length} cases`);
+  assert.equal(corpus.rules.clearanceMm, 0.15);
+  assert.equal(corpus.rules.boardEdgeMm, 0.3);
+  const coveredKinds = new Set(corpus.cases.flatMap((testCase) => testCase.expected.map((violation) => violation.kind)));
+  assert.deepEqual([...coveredKinds].sort(), [...DRC_PARITY_KINDS].sort(), 'corpus must exercise every shared rule kind');
+
+  for (const testCase of corpus.cases) {
+    const diff = compareDrcParity(runDrcParityCase(testCase, corpus.rules), testCase.expected);
+    assert.equal(diff.equal, true, `${testCase.name}: ${diff.mismatches.join('; ')}`);
+  }
+  const verified = verifyDrcParityCorpus(corpusText);
+  assert.equal(verified.pass, true);
+  assert.equal(verified.diffs.length, corpus.cases.length);
+
+  // Exactly-at-clearance is legal (strict '<' in both engines).
+  const atLimit = corpus.cases.find((testCase) => testCase.name === 'clearance-exactly-at-limit-is-legal');
+  assert.ok(atLimit);
+  assert.deepEqual(runDrcParityCase(atLimit, corpus.rules), []);
+
+  // Diagonal clearance uses the Euclidean AABB gap, not the Chebyshev broad-phase box:
+  // a corner pair the BVH returns as a candidate must not become a violation.
+  const diagonal = corpus.cases.find((testCase) => testCase.name === 'clearance-diagonal-euclidean');
+  assert.ok(diagonal);
+  const diagonalViolations = runDrcParityCase(diagonal, corpus.rules);
+  assert.equal(diagonalViolations.length, 1);
+  assert.ok(Math.abs((diagonalViolations[0]?.valueMm ?? 0) - Math.SQRT2 * 0.1) < 1e-5);
+  const corner = corpus.cases.find((testCase) => testCase.name === 'corner-beyond-euclidean-clearance');
+  assert.ok(corner);
+  assert.deepEqual(runDrcParityCase(corner, corpus.rules), []);
+
+  // The Rust engine consumes the very same corpus, so cargo test re-checks these goldens in CI.
+  const rustSource = readFileSync(new URL('../crates/sim-core/src/drc.rs', import.meta.url), 'utf8');
+  assert.match(rustSource, /include_str!\("\.\.\/include\/drc-parity-corpus\.txt"\)/);
+  assert.match(rustSource, /fn from_shared_corpus/);
+  assert.match(rustSource, /Self::from_shared_corpus\(PARITY_CORPUS\)/);
+  assert.match(rustSource, /fn shared_parity_corpus_matches_js_engine/);
+  for (const variant of ['Clearance', 'BoardEdge', 'MinDrill', 'AcidTrap']) {
+    assert.match(rustSource, new RegExp(`\\b${variant}\\b`), `drc.rs must model the ${variant} rule`);
+  }
+
+  // Malformed corpora fail loudly instead of silently dropping cases.
+  assert.throws(() => parseDrcParityCorpus('version 1\nrule clearance 0.15\ncase broken\nend\n'), DrcParityError);
+  assert.throws(() => parseDrcParityCorpus(corpusText.replace('version 1', 'version 2')), DrcParityError);
+  assert.throws(() => parseDrcParityCorpus(corpusText.replace('rule min-drill 0.3', 'rule min-drill nope')), DrcParityError);
+});
+
+// ---------------------------------------------------------------------------
+// Cross-probing DRC errors between console, 2D canvas and 3D viewer (0375)
+// ---------------------------------------------------------------------------
+test('0375: DRC errors cross-probe consistently between console, 2D canvas and 3D viewer', () => {
+  const violation = runDrc(twoDefectBoard()).violations.find((v) => v.ruleId === 'DRC-CLR-001');
+  assert.ok(violation);
+  const target = probeFromDrcViolation(violation);
+  assert.equal(target.source, 'drc');
+  assert.equal(target.ruleId, 'DRC-CLR-001');
+  assert.deepEqual(target.nets, ['A', 'B']);
+  assert.ok(target.refs.includes('A1') && target.refs.includes('A2'));
+  assert.ok(target.point);
+  assert.equal(target.key, drcProbeKey({ ruleId: target.ruleId, refs: target.refs, nets: target.nets, point: target.point }));
+  assert.equal(probeFromDrcViolation(violation).key, target.key, 'same violation keeps the same identity');
+
+  const probe = new DrcCrossProbe();
+  assert.equal(probe.views(), null);
+  probe.select(target);
+  assert.equal(probe.selection.componentId, 'A1');
+  assert.deepEqual(probe.views()?.viewer3d.focus, target.point);
+  assert.equal(probe.views({ components: [{ ref: 'ZZ9', x: 0, y: 0 }] })?.viewer3d.focus, null, 'unresolved refs never leak schematic coords into the 3D view');
+  const views = probe.views({ components: [{ ref: 'A1', x: 10, y: 10 }] });
+  assert.ok(views);
+  assert.equal(views.console.rowKey, target.key);
+  assert.equal(views.console.active, true);
+  assert.deepEqual(views.pcb2d.highlightRefs, target.refs);
+  assert.deepEqual(views.pcb2d.highlightNets, ['A', 'B']);
+  assert.deepEqual(views.viewer3d.focus, { x: 10, y: 10 });
+  assert.ok(views.viewer3d.cameraDistanceMm >= 40);
+  assert.equal(views.pcb2d.marker?.x, target.point?.x);
+
+  // Selecting the same key from the console list resolves to the same target.
+  assert.equal(probe.selectByKey(target.key, [target])?.key, target.key);
+
+  // Stale probes are dropped when a fresh DRC run no longer contains them.
+  assert.equal(probe.reconcile([]), false);
+  assert.equal(probe.selected, null);
+  assert.equal(probe.selection.componentId, null);
+
+  // Net-only targets drive the net cross-probe instead of a component.
+  const netOnly: DrcProbeTarget = {
+    key: 'net-only', ruleId: 'DRC-ELE-002', severity: 'ERROR', message: 'Short between distinct nets',
+    refs: [], nets: ['GND'], source: 'drc'
+  };
+  probe.select(netOnly);
+  assert.equal(probe.selection.componentId, null);
+  assert.equal(probe.selection.netName, 'GND');
+  assert.equal(probe.views()?.viewer3d.focus, null);
+
+  // Findings from the live board are grouped by severity and deduped for the console.
+  const findings = [
+    { kind: 'warn' as const, source: 'drc' as const, rule: 'clearance', message: 'Tight spacing', x: 4, y: 5, w: 2, h: 1, net: 3 },
+    { kind: 'warn' as const, source: 'drc' as const, rule: 'clearance', message: 'Tight spacing', x: 4, y: 5, w: 2, h: 1, net: 3 },
+    { kind: 'error' as const, source: 'drc' as const, rule: 'overlap', message: 'Overlap', x: 6, y: 7 }
+  ];
+  const targets = probeTargetsFromFindings(findings);
+  assert.equal(targets.length, 2);
+  const groups = groupDrcProbeTargets(targets);
+  assert.equal(groups[0]?.severity, 'ERROR');
+  assert.equal(groups[1]?.severity, 'WARNING');
+  const firstFinding = findings[0];
+  assert.ok(firstFinding);
+  const warned = probeFromFinding(firstFinding);
+  assert.deepEqual(warned.bounds, { x: 4, y: 5, w: 2, h: 1 });
+  assert.deepEqual(warned.nets, ['N3']);
+  assert.equal(warned.severity, 'WARNING');
 });
 
 // ---------------------------------------------------------------------------

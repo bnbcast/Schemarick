@@ -6,7 +6,7 @@ license = "MIT"
 description = "Typed Rust/WASM nodal solver and disjoint-set net builder for Schemarick."
 
 [lib]
-crate-type = ["cdylib", "rlib"]
+crate-type = ["cdylib", "rlib", "staticlib"]
 
 [features]
 default = []
@@ -15,7 +15,27 @@ wasm = ["dep:wasm-bindgen"]
 [dependencies]
 wasm-bindgen = { version = "0.2", optional = true }
 
+[dev-dependencies]
+wasm-bindgen-test = "0.3"
+criterion = { version = "0.8", default-features = false, features = ["cargo_bench_support"] }
+
+[[bench]]
+name = "solver_bench"
+harness = false
+
 [profile.release]
 opt-level = "z"
 lto = true
 codegen-units = 1
+# Ship a lean .wasm: debug info is stripped (symbol maps are CI artifacts).
+strip = "debuginfo"
+
+# Overflow checks are mandatory for every test/fuzz-style profile: arithmetic
+# bugs must fail loudly in CI instead of wrapping silently. Release stays
+# unchecked for size/speed, so any wrapping arithmetic in the crate must be
+# intentional and documented (see `noise::hash4`).
+[profile.dev]
+overflow-checks = true
+
+[profile.test]
+overflow-checks = true

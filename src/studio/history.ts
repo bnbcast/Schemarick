@@ -95,6 +95,12 @@ export interface HistoryStats {
   gestureActive: boolean;
 }
 
+/** 0789: snapshots optionally carry a human label ("Move R4") for toolbar tooltips. */
+interface HistoryEntry<T> {
+  value: T;
+  label?: string;
+}
+
 /**
  * Transactional undo/redo manager.
  * - Every mutating action is committed as exactly one atomic entry (`push`).
@@ -106,9 +112,9 @@ export interface HistoryStats {
  *   instead of silently corrupting history.
  */
 export class HistoryManager<T> {
-  private undoStack: T[] = [];
-  private redoStack: T[] = [];
-  private gestureBase: T | null = null;
+  private undoStack: HistoryEntry<T>[] = [];
+  private redoStack: HistoryEntry<T>[] = [];
+  private gestureBase: HistoryEntry<T> | null = null;
   private transactionDepth = 0;
   private readonly maxEntries: number;
   private readonly maxBytes: number;
@@ -127,6 +133,10 @@ export class HistoryManager<T> {
   get canUndo(): boolean { return this.undoStack.length > 0; }
   get canRedo(): boolean { return this.redoStack.length > 0; }
   get gestureActive(): boolean { return this.gestureBase !== null; }
+  /** 0789: label of the entry the next undo would revert, when one was supplied. */
+  get undoLabel(): string | null { const top = this.undoStack[this.undoStack.length - 1]; return top && top.label ? top.label : null; }
+  /** 0789: label of the entry the next redo would re-apply, when one was supplied. */
+  get redoLabel(): string | null { const top = this.redoStack[this.redoStack.length - 1]; return top && top.label ? top.label : null; }
 
   stats(): HistoryStats {
     return {
@@ -138,8 +148,8 @@ export class HistoryManager<T> {
     };
   }
 
-  push(snapshot: T): void {
-    const snap = this.prepare(snapshot);
+  push(snapshot: T, label?: string): void {
+    const snap = this.entry(snapshot, label);
     pushHistory(this.undoStack, this.redoStack, snap, this.maxEntries, this.maxBytes, false);
     this.assertInvariants();
   }
@@ -149,10 +159,10 @@ export class HistoryManager<T> {
    * render re-entry that pushes the same "before" state cannot create a second
    * undo entry for one user action.
    */
-  pushIfChanged(snapshot: T): boolean {
-    const next = this.prepare(snapshot);
+  pushIfChanged(snapshot: T, label?: string): boolean {
+    const next = this.entry(snapshot, label);
     const top = this.undoStack[this.undoStack.length - 1];
-    if (top !== undefined && snapshotsEqual(top, next)) {
+    if (top !== undefined && snapshotsEqual(top.value, next.value)) {
       this.assertInvariants();
       return false;
     }
@@ -162,21 +172,34 @@ export class HistoryManager<T> {
   }
 
   undo(current: T): T | null {
-    const snap = popUndo(this.undoStack, this.redoStack, this.prepare(current), false);
+    const entry = popUndo(this.undoStack, this.redoStack, this.entry(current), false);
+    if (entry && entry.label) this.relabelTop(this.redoStack, entry.label);
     this.assertInvariants();
-    return snap;
+    return entry ? entry.value : null;
   }
 
   redo(current: T): T | null {
-    const snap = popRedo(this.undoStack, this.redoStack, this.prepare(current), false);
+    const entry = popRedo(this.undoStack, this.redoStack, this.entry(current), false);
+    if (entry && entry.label) this.relabelTop(this.undoStack, entry.label);
     this.assertInvariants();
-    return snap;
+    return entry ? entry.value : null;
   }
 
-  beginGesture(base: T): void {
+  beginGesture(base: T, label?: string): void {
     if (this.gestureBase !== null) return; // nested gestures fold into the outer one
-    this.gestureBase = this.prepare(base);
+    this.gestureBase = this.entry(base, label);
     this.assertInvariants();
+  }
+
+  /** 0789: attach/replace the label of the open gesture (called right after begin). */
+  labelGesture(label: string): void {
+    if (this.gestureBase !== null) this.gestureBase = { value: this.gestureBase.value, label };
+  }
+
+  /** 0789: attach/replace the label of the newest undo entry. */
+  labelLastUndo(label: string): void {
+    const top = this.undoStack[this.undoStack.length - 1];
+    if (top) this.undoStack[this.undoStack.length - 1] = { value: top.value, label };
   }
 
   /** Commit the whole gesture as one entry. Returns false for a no-op gesture. */
@@ -184,11 +207,11 @@ export class HistoryManager<T> {
     if (this.gestureBase === null) return false;
     const base = this.gestureBase;
     this.gestureBase = null;
-    if (snapshotsEqual(base, current)) {
+    if (snapshotsEqual(base.value, current)) {
       this.assertInvariants();
       return false;
     }
-    this.push(base);
+    this.push(base.value, base.label);
     return true;
   }
 
@@ -197,7 +220,7 @@ export class HistoryManager<T> {
     const base = this.gestureBase;
     this.gestureBase = null;
     this.assertInvariants();
-    return base;
+    return base ? base.value : null;
   }
 
   clear(): void {
@@ -220,15 +243,15 @@ export class HistoryManager<T> {
     if (this.transactionDepth > 0) {
       return { value: action(this.prepare(current)), pushed: false };
     }
-    const before = this.prepare(current);
+    const before = this.entry(current);
     this.transactionDepth += 1;
     try {
       const value = action(this.prepare(current));
-      if (snapshotsEqual(before, value)) {
+      if (snapshotsEqual(before.value, value)) {
         this.assertInvariants();
         return { value, pushed: false };
       }
-      this.push(before);
+      this.push(before.value);
       return { value, pushed: true };
     } finally {
       this.transactionDepth -= 1;
@@ -254,6 +277,16 @@ export class HistoryManager<T> {
   private prepare(snapshot: T): T {
     const copy = this.cloneSnapshots ? cloneSnapshot(snapshot) : snapshot;
     return this.freezeSnapshots ? deepFreeze(copy) : copy;
+  }
+
+  private entry(snapshot: T, label?: string): HistoryEntry<T> {
+    const value = this.prepare(snapshot);
+    return label ? { value, label } : { value };
+  }
+
+  private relabelTop(stack: HistoryEntry<T>[], label: string): void {
+    const top = stack[stack.length - 1];
+    if (top) stack[stack.length - 1] = { value: top.value, label };
   }
 }
 

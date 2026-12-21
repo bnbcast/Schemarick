@@ -55,7 +55,7 @@ export function checkOutlineClosure(points: Pt[], toleranceNm = 1000): OutlineCl
   const gapMm = first && last && Number.isFinite(first.x) && Number.isFinite(last.x)
     ? Math.hypot(last.x - first.x, last.y - first.y)
     : Number.POSITIVE_INFINITY;
-  const gapNm = Number.isFinite(gapMm) ? Math.round(gapMm * 1e6) : Number.POSITIVE_INFINITY;
+  const gapNm = Number.isFinite(gapMm) ? mmToNm(gapMm) : Number.POSITIVE_INFINITY;
   const closed = points.length >= 3 && gapNm <= toleranceNm;
   if (!closed && Number.isFinite(gapNm)) {
     errors.push(`Outline is open by ${gapNm} nm (tolerance ${toleranceNm} nm).`);

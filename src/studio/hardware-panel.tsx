@@ -4,6 +4,8 @@ import { reportCaughtError } from './error-reporting.ts';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useDialogA11y, useModalScrollLock } from './dialog-a11y.ts';
+import { EmptyState } from './EmptyState.tsx';
+import { emptyStateFor } from './ux-resilience.ts';
 import {
   openWebSerial,
   openWebBluetooth,
@@ -73,7 +75,7 @@ export function HardwareBridgePanel({
           if (onSerialLine) onSerialLine(line);
         }
       };
-      loop().catch(() => {
+      void loop().catch(() => {
         setSerialConnected(false);
         setMsg('serial', 'Connection closed');
       });
@@ -247,6 +249,7 @@ export function HardwareBridgePanel({
               ) : (
                 <button type="button" className="btn btn-sm" onClick={closeSerial}>Disconnect</button>
               )}
+              {!serialConnected && (() => { const empty = emptyStateFor('serial'); return <EmptyState title={empty.title} hint={empty.hint} />; })()}
             </>,
             <>
               <div style={{ display: 'flex', gap: 6 }}>
@@ -257,7 +260,7 @@ export function HardwareBridgePanel({
                   onChange={(e: { target: { value: string } }) => setSerialIn(e.target.value)}
                   placeholder="Send command to board…"
                   aria-label="Serial send"
-                  onKeyDown={(e: { key: string }) => { if (e.key === 'Enter') sendSerial(); }}
+                  onKeyDown={(e: { key: string }) => { if (e.key === 'Enter') void sendSerial(); }}
                 />
                 <button type="button" className="btn btn-sm" disabled={!serialConnected} onClick={sendSerial}>Send</button>
               </div>

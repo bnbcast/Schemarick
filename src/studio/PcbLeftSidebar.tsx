@@ -9,6 +9,8 @@ import type { GamepadComponentSpec } from './pcb-gamepad-data.ts';
 import SidebarResizer from './SidebarResizer.tsx';
 import { clampContextMenu, menuIndexForKey } from './a11y-popup.ts';
 import { formatUiNumber, uiLocale } from './i18n-format.ts';
+import { EmptyState } from './EmptyState.tsx';
+import { emptyStateFor } from './ux-resilience.ts';
 
 export type LeftRailTab =
   | 'project'
@@ -829,23 +831,17 @@ export default function PcbLeftSidebar({
                               color: '#1f2329', textAlign: 'left', fontSize: 11.5
                             }}
                           >
-                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            <span className="truncate-with-tooltip" title={`${c.prefix} ${c.value}`} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                               <strong style={{ fontFamily: 'monospace', color: '#1f2329' }}>{c.prefix}</strong>{' '}
                               <span style={{ color: '#6b7280' }}>{c.value}</span>
                             </span>
-                            <span style={{ fontSize: 10, color: '#9ca3af', fontFamily: 'monospace', marginLeft: 4 }}>{c.footprint}</span>
+                            <span className="truncate-with-tooltip" title={c.footprint} style={{ fontSize: 10, color: '#9ca3af', fontFamily: 'monospace', marginLeft: 4, maxWidth: 90 }}>{c.footprint}</span>
                           </button>
                         ))}
-                        {filteredComponents.length === 0 && (
-                          <div style={{ padding: '6px 10px', color: '#6b7280', fontSize: 11.5 }}>
-                            No components match{dmSearch.trim() ? ` “${dmSearch.trim()}”` : ''}.
-                            {dmSearch.trim() && (
-                              <button type="button" onClick={() => setDmSearch('')} style={{ marginLeft: 6, border: 'none', background: 'transparent', color: '#2563eb', cursor: 'pointer', fontSize: 11.5, padding: 0 }}>
-                                Clear filter
-                              </button>
-                            )}
-                          </div>
-                        )}
+                        {filteredComponents.length === 0 && (() => {
+                          const empty = emptyStateFor('search');
+                          return <EmptyState title={empty.title} hint={empty.hint} actionLabel={dmSearch.trim() ? 'Clear filter' : undefined} onAction={dmSearch.trim() ? () => setDmSearch('') : undefined} />;
+                        })()}
                       </div>
                     )}
                   </div>

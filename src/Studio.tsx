@@ -9,13 +9,15 @@ import React, { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMe
 import { hardwareNativeSize, pcbFillOf } from './hardware-art.ts';
 import { Icon } from './icons.tsx';
 import { CATALOG, bySlug, norm, cmpCoreFirst, cmpNameAsc } from './catalog.ts';
-import { PIN_COLORS, esc, fmtCtlValue } from './shared.ts';
+import { PIN_COLORS, esc, fmtCtlValue, copyTextToClipboard } from './shared.ts';
+import { safeExternalUrl } from './studio/part-generators.ts';
 import { CAT_ICON, CAT_SHORT, ROLE_RAIL, QUICK_SLUGS, CTX_QUICK_SLUGS, WIRE_SWATCHES, defaultPresetWireColor, CODE_BY_MODE, PRESET_SIGNAL_PALETTE } from './studio/constants.ts';
 import { parseEngValue, download, csvCell, codeHTML, quantizeStateKey, labelFontSize, paramsKey, mixNum, hashStr, studioLayers, sweepAxis, sweepRow } from './studio/helpers.ts';
 import { isBreadboardSlug, SVG_DEFS, _compNodeCache, getStudioHardware, getPartThumb } from './studio/svg-art.ts';
 import { setHtmlMarkup, setSvgMarkup } from './studio/dom-safe.ts';
 import { CodeMarkup, HtmlMarkup } from './studio/SafeMarkup.tsx';
 import { ProjectsModal, NewFileModal, LibraryViewModal, ExamplesModal, DiffModal } from './studio/StudioModals.tsx';
+import { ConfirmDialog } from './studio/ConfirmDialog.tsx';
 import { HardwareBridgePanel } from './studio/hardware-panel.tsx';
 import { PartTile, SerialPane, PlotPane } from './studio/StudioPanes.tsx';
 import { CameraHud } from './studio/StudioHud.tsx';
@@ -25,7 +27,8 @@ import { sanitizeFiles, sanitizeParams, encodeShareCode, decodeShareCode } from 
 import { MAX_PROJECTS, loadProjectsIndex, saveProjectsIndex as persistProjectsIndex, createProjectEntry, renameProjectEntry, removeProjectEntry } from './studio/projects.ts';
 import WorkspaceProjectPanel from './studio/WorkspaceProjectPanel.tsx';
 import WorkspaceStartPage from './studio/WorkspaceStartPage.tsx';
-import GitVcsModal from './studio/GitVcsModal.tsx';
+import { LazyPaneFallback, lazyWithRetry } from './studio/LazyBoundary.tsx';
+import type { GitVcsModalProps } from './studio/GitVcsModal.tsx';
 import {
   checkoutCommit,
   computeWorkspaceDiff,
@@ -47,8 +50,9 @@ import { moveLine, toggleLineComment, findMatchingBracket, quickOpenFiles, extra
 import { findStickyEnclosingHeader, tokenizeSyntaxLine, buildMinimapMarkers, extractFunctionSignatures, benchmarkTickFn } from './studio/ide-platform-extras.ts';
 import { buildDiagnosticBundle, logEvent } from './studio/diagnostics.ts';
 import { initializeTelemetry } from './studio/observability-telemetry.ts';
+import { noteAutosaveTimestamp } from './studio/retention-storage.ts';
 import SystemHealthPanel from './studio/SystemHealthPanel.tsx';
-import TelemetrySettingsPanel from './studio/TelemetrySettingsPanel.tsx';
+import type { TelemetrySettingsPanelProps } from './studio/TelemetrySettingsPanel.tsx';
 import { runStartupSelfCheck, summarizeStartupReport } from './studio/startup-self-check.ts';
 import { detectBrowserCapabilities, describeCapabilities } from './studio/browser-capabilities.ts';
 import { getWasmStatus } from './wasm/sim-core-loader.ts';
@@ -60,6 +64,7 @@ import { cloneSnapshot, HistoryManager } from './studio/history.ts';
 import { ProjectStore, projectDocumentsEqual, projectDocumentFacade, readLegacyProjectDocument, projectSelectors } from './studio/project-store.ts';
 import type { ProjectDocument } from './studio/project-store.ts';
 import { createAbortScope, abortable, isCancellation } from './studio/async-guard.ts';
+import { clampContextMenu, clampPopupPosition, menuIndexForKey } from './studio/a11y-popup.ts';
 import { LifecycleController, LifecycleRegistry } from './studio/lifecycle.ts';
 import { runStartupSequence, summarizeStartupReport as summarizeStartupSequence } from './studio/startup-sequence.ts';
 import { computeScopeWindow, computeCursorReadout, formatScopeCsv, parseZipStoredEntries, formatGitProjectText } from './studio/studio-wiring.ts';
@@ -94,6 +99,66 @@ const SK = window.SchemarickSketch;
 let _studioTrigramCache = null; // survives Studio remounts; the catalog haystacks are cached on the entries
 const SIM = window.SchemarickStudioSim;
 const LEARN = window.SCHEMARICK_LEARN || null;
+
+/* 0732: the Git panel is code-split and only downloaded when opened (0733 retries a failed chunk). */
+const GitVcsModal = lazyWithRetry<GitVcsModalProps>(() => import('./studio/GitVcsModal.tsx'), {
+  label: 'Git panel',
+  fallback: <LazyPaneFallback label="Git panel" />
+});
+const TelemetrySettingsPanel = lazyWithRetry<TelemetrySettingsPanelProps>(() => import('./studio/TelemetrySettingsPanel.tsx'), {
+  label: 'Privacy settings',
+  fallback: <LazyPaneFallback label="privacy settings" />
+});
+
+/* 0790: shared shell for every right-click menu: clamps to the canvas viewport,
+ * takes roving focus, navigates with arrows/Home/End/PageUp/PageDown, closes on
+ * Escape/Tab/outside click/window blur and restores the previous focus. */
+function StudioContextMenu({ x, y, onClose, children }) {
+  const ref = useRef(null);
+  const restoreRef = useRef(null);
+  const [pos, setPos] = useState({ left: x, top: y });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    restoreRef.current = document.activeElement;
+    const parent = el.offsetParent || el.parentElement;
+    const bounds = parent ? parent.getBoundingClientRect() : { width: window.innerWidth, height: window.innerHeight };
+    setPos(clampContextMenu(x, y, { width: el.offsetWidth, height: el.offsetHeight }, { width: bounds.width, height: bounds.height }));
+    const first = el.querySelector('[role="menuitem"]:not([disabled])');
+    if (first && first.focus) { try { first.focus({ preventScroll: true }); } catch (caught) { reportCaughtError('Studio', caught); } }
+    return () => {
+      const back = restoreRef.current;
+      if (back && back.isConnected && back.focus && el.contains(document.activeElement)) {
+        try { back.focus({ preventScroll: true }); } catch (caught) { reportCaughtError('Studio', caught); }
+      }
+    };
+  }, [x, y]);
+  useEffect(() => {
+    const onDown = (e) => { if (ref.current && !ref.current.contains(e.target)) onClose(); };
+    const onBlur = () => onClose();
+    document.addEventListener('pointerdown', onDown, true);
+    window.addEventListener('blur', onBlur);
+    return () => { document.removeEventListener('pointerdown', onDown, true); window.removeEventListener('blur', onBlur); };
+  }, [onClose]);
+  const onKeyDown = (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onClose(); return; }
+    if (e.key === 'Tab') { onClose(); return; } // menu pattern: Tab dismisses and moves on
+    const el = ref.current;
+    if (!el) return;
+    const items = [...el.querySelectorAll('[role="menuitem"]:not([disabled])')].filter((node) => node.offsetParent !== null);
+    if (!items.length) return;
+    const next = menuIndexForKey(items.indexOf(document.activeElement), items.length, e.key);
+    if (next == null) return;
+    e.preventDefault();
+    items[next].focus();
+  };
+  return (
+    <div ref={ref} className="studio-ctx-menu" role="menu" style={{ left: pos.left, top: pos.top }}
+      onContextMenu={(e) => e.preventDefault()} onKeyDown={onKeyDown}>
+      {children}
+    </div>
+  );
+}
 
 export default function Studio({ presetId, addSlug, shareState, tutor, concept, onToast }) {
   const S = useRef({
@@ -176,6 +241,13 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const lifecycleRef = useRef(null); // 0043: background-engine lifecycle registry
   const startupProgressRef = useRef(null); // 0049: latest startup progress (diagnostics)
   const [startupPhase, setStartupPhase] = useState(''); // exposed as data-startup on the shell for diagnostics/tests
+  const [startupProgressUi, setStartupProgressUi] = useState(null); // 0783: live percent/label while restoring
+  const [startupSlow, setStartupSlow] = useState(false); // 0783: only surface the bar after 500 ms
+  const startupSlowTimerRef = useRef(null);
+  const busyRef = useRef({ key: null, label: '' }); // 0782: re-entrancy guard for slow actions
+  const [busyAction, setBusyAction] = useState(null);
+  const confirmReqRef = useRef(null); // 0766: pending in-app confirmation (replaces window.confirm)
+  const [confirmRequest, setConfirmRequest] = useState(null);
   const probeRef = useRef(null);
   const moveRafRef = useRef(null); // rAF-coalesced pointermove (was full handler per raw event, up to ~1kHz mice)
   const moveEvRef = useRef(null);
@@ -1272,22 +1344,22 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     try {
       const code = await encodeShareCode(serializeCircuit());
       const url = location.origin + BASE_NOSLASH + '/studio?s=' + code;
-      if (navigator.clipboard) { await navigator.clipboard.writeText(url); onToast(url.length > 1800 ? 'Share link copied (long — use Share Code or Export JSON for very large circuits).' : 'Share link copied!'); }
+      if (navigator.clipboard) { await copyWithFeedback(url, url.length > 1800 ? 'Share link copied (long — use Share Code or Export JSON for very large circuits).' : 'Share link copied!'); }
       else onToast('Share link: ' + url.slice(0, 60) + '…');
-    } catch (e) { onToast('Could not create share link.'); }
+    } catch (e) { reportCaughtError('Studio', e); onToast('Could not create share link. Shorten the circuit or use Export JSON instead.'); }
   }
   async function copyShareCodeCurrent() {
     try {
       const code = await encodeShareCode(serializeCircuit());
-      if (navigator.clipboard) { await navigator.clipboard.writeText(code); onToast('Share code copied (' + code.length + ' chars).'); }
+      if (navigator.clipboard) { await copyWithFeedback(code, 'Share code copied (' + code.length + ' chars).'); }
       else { setShareCodeText(code); setProjectsOpen(true); onToast('Share code ready below.'); }
-    } catch (e) { onToast('Could not encode share code.'); }
+    } catch (e) { reportCaughtError('Studio', e); onToast('Could not encode share code. Use Export JSON to share this circuit.'); }
   }
   async function importShareCode() {
     try {
       const data = await decodeShareCode(shareCodeText);
       if (loadCircuitData(data, 'share code')) { setProjectsOpen(false); onToast('Shared circuit loaded.'); }
-    } catch (e) { onToast('That share code could not be decoded.'); }
+    } catch (e) { reportCaughtError('Studio', e); onToast('That share code could not be decoded. Paste the full S1.… code, or ask for the JSON export.'); }
   }
 
   /* ---------- Phase 1 local Projects panel (named saves in localStorage; no account/server) ---------- */
@@ -1303,7 +1375,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (!saveProjectsIndex(trimmed)) return false;
     setProjects(trimmed); onToast('Saved “' + entry.name + '” locally.'); return true;
   }
-  function openProject(pr) { try { if (loadCircuitData(JSON.parse(pr.json), 'project “' + pr.name + '”')) { setProjectsOpen(false); onToast('Opened “' + pr.name + '”.'); } } catch (e) { onToast('Saved project is damaged.'); } }
+  function openProject(pr) { try { if (loadCircuitData(JSON.parse(pr.json), 'project “' + pr.name + '”')) { setProjectsOpen(false); onToast('Opened “' + pr.name + '”.'); } } catch (e) { reportCaughtError('Studio', e); onToast('Saved project is damaged. Export a backup JSON from another copy if you have one, then re-save the project.'); } }
   function duplicateProject(pr) { const list = loadProjectsIndex(); list.unshift(createProjectEntry(pr.name + ' copy', pr.count, pr.json)); const tr = list.slice(0, MAX_PROJECTS); if (saveProjectsIndex(tr)) { setProjects(tr); onToast('Duplicated.'); } }
   function renameProject(id, name) { const nm = String(name || '').trim(); if (!nm) return; const list = renameProjectEntry(loadProjectsIndex(), id, nm); if (saveProjectsIndex(list)) { setProjects(list); setProjRename(null); } }
   function deleteProject(pr) {
@@ -1312,7 +1384,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     saveProjectsIndex(list); setProjects(list); setProjArmDelete(null); onToast('Deleted “' + pr.name + '”.');
   }
   function exportProject(pr) { download(pr.name.replace(/[^A-Za-z0-9-_]+/g, '-') + '.schemarick.json', pr.json, 'application/json'); }
-  async function copyProjectCode(pr) { try { const code = await encodeShareCode(JSON.parse(pr.json)); if (navigator.clipboard) { await navigator.clipboard.writeText(code); onToast('Share code for “' + pr.name + '” copied.'); } } catch (e) { onToast('Could not encode share code.'); } }
+  async function copyProjectCode(pr) { try { const code = await encodeShareCode(JSON.parse(pr.json)); await copyWithFeedback(code, 'Share code for “' + pr.name + '” copied.'); } catch (e) { reportCaughtError('Studio', e); onToast('Could not encode share code. Use Export JSON for this project instead.'); } }
 
   function serializeCircuit() {
     const st = S.current;
@@ -1355,7 +1427,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     return mountedRef.current && !(scope && scope.signal.aborted);
   }
   const lastUndoSnapRef = useRef(null); // 0004: last pushed "before" snapshot, so one action can never enqueue two identical entries
-  function pushUndo(snap) {
+  function pushUndo(snap, label) {
     markDirty(); // structural-edit choke point: every pushUndo caller is an edit worth autosaving
     try {
       const h = historyRef.current;
@@ -1363,7 +1435,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       if (h.gestureActive) return;
       const next = snap || snapshotCircuit();
       // 0004: a second push of the same "before" state (double handler, render re-entry) is not a new transaction.
-      if (h.pushIfChanged(next)) lastUndoSnapRef.current = cloneSnapshot(next);
+      if (h.pushIfChanged(next, label)) lastUndoSnapRef.current = cloneSnapshot(next);
     } catch (e) { console.error('Undo history push failed', e); }
     setBump((b) => b + 1);
   }
@@ -1372,7 +1444,15 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   function beginUndoGesture(base) {
     const h = historyRef.current;
     if (h.gestureActive) return false;
-    try { h.beginGesture(base || snapshotCircuit()); return true; } catch (e) { reportCaughtError('Studio', e); return false; }
+    // 0789: name the gesture for the Undo/Redo tooltips from the interaction that opened it.
+    const d = dragRef.current, c = cpDragRef.current, f = freeDragRef.current;
+    const label = d ? 'Move ' + ((instById(d.id) || {}).k || 'part')
+      : c ? 'Move wire checkpoint'
+      : f ? 'Move wire end'
+      : scaleSnapRef.current ? 'Resize part'
+      : paramSnapRef.current ? 'Adjust part value'
+      : undefined;
+    try { h.beginGesture(base || snapshotCircuit(), label); return true; } catch (e) { reportCaughtError('Studio', e); return false; }
   }
   function commitUndoGesture() {
     const h = historyRef.current;
@@ -1407,6 +1487,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           saveStatusRef.current.startSave();
           publishSaveStatus();
           localStorage.setItem('schemarick:autosave', payload);
+          noteAutosaveTimestamp(localStorage);
           S.current._loadSig = payload;
           autosaveBufRef.current.clear();
           saveStatusRef.current.saveSucceeded();
@@ -1422,6 +1503,49 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   function markLoaded() {
     autosaveRef.current.dirty = false; // freshly loaded circuit is the clean baseline
     try { S.current._loadSig = JSON.stringify(serializeCircuit()); } catch (e) { S.current._loadSig = null; }
+  }
+  /* 0782: one slow action at a time. The flag flips synchronously so a double
+     click can never start the same export/compile/save twice; the work is
+     deferred one task so the disabled/loading state paints first. */
+  function runBusy(key, label, task) {
+    const b = busyRef.current;
+    if (b.key) { onToast('Still working: ' + b.label + '…'); return; }
+    b.key = key; b.label = label;
+    setBusyAction(label);
+    const finish = () => { b.key = null; b.label = ''; setBusyAction(null); };
+    setTimeout(() => {
+      try {
+        const out = task();
+        if (out && typeof out.then === 'function') void out.then(finish, (e) => { finish(); reportCaughtError('Studio', e); onToast(label + ' failed.'); });
+        else finish();
+      } catch (e) { finish(); reportCaughtError('Studio', e); onToast(label + ' failed.'); }
+    }, 0);
+  }
+  /* 0782: single-flight entry point for the slow sketch compile/run action. */
+  function runSketchBusy() {
+    runBusy('sketch', 'Running sketch', compileAndRunSketch);
+  }
+  /* 0795: copy with explicit success feedback and a restricted-Clipboard fallback. */  function copyWithFeedback(text, success) {
+    return copyTextToClipboard(text).then((res) => {
+      if (res.ok) onToast(success || 'Copied.');
+      else if (res.method === 'manual') onToast('Clipboard blocked — press Ctrl+C to copy' + (res.text ? ': ' + (res.text.length > 80 ? res.text.slice(0, 77) + '…' : res.text) : ''));
+      else onToast('Copy failed.');
+      return res;
+    });
+  }
+  /* 0766: promise-based in-app confirmation; resolves false on Escape/backdrop/cancel. */
+  function askConfirm(options) {
+    return new Promise((resolve) => {
+      const request = { ...options, resolve };
+      confirmReqRef.current = request;
+      setConfirmRequest(request);
+    });
+  }
+  function settleConfirm(ok) {
+    const request = confirmReqRef.current;
+    confirmReqRef.current = null;
+    setConfirmRequest(null);
+    if (request) request.resolve(ok);
   }
   function applySnapshot(snap) {
     if (!snap) return false;
@@ -1549,6 +1673,15 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     else setRightOpen(false);
     setTermOpen(l.showTerminal);
     onToast('Workspace layout restored.');
+  }
+  /* 0773: one-click escape hatch when panes were collapsed or dragged off-screen. */
+  function resetWorkspacePanels() {
+    setPartsOpen(true);
+    setRightOpen(true);
+    setRightTab('inspect');
+    setTermOpen(false);
+    setRightWidth(384);
+    onToast('Default panels restored.');
   }
   function toggleZen() {    const active = zenStateRef.current.toggle();
     setZenActive(active);
@@ -3123,6 +3256,13 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     // 0036: async continuations are tied to this Studio instance's lifetime.
     const abortScope = createAbortScope(undefined, 'Studio unmounted');
     abortScopeRef.current = abortScope;
+    /* 0783: only surface the progress bar once startup is actually slow (>500 ms). */
+    startupSlowTimerRef.current = setTimeout(() => { if (!abortScope.signal.aborted) setStartupSlow(true); }, 500);
+    const finishStartupProgress = () => {
+      if (startupSlowTimerRef.current) { clearTimeout(startupSlowTimerRef.current); startupSlowTimerRef.current = null; }
+      setStartupSlow(false);
+      setStartupProgressUi(null);
+    };
     // 0043: background engines get explicit mount/suspend/resume/dispose hooks.
     const lifecycle = new LifecycleRegistry();
     lifecycleRef.current = lifecycle;
@@ -3221,7 +3361,13 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               }
               if (signal?.aborted) return;
               if (saved) {
-                const keep = !session.crashed || window.confirm('Schemarick did not close cleanly last time. Recover your unsaved circuit?');
+                const keep = !session.crashed || await askConfirm({
+                  title: 'Recover unsaved work?',
+                  message: 'Schemarick did not close cleanly last time.',
+                  detail: 'Recover the autosaved circuit from the previous session, or discard it and start fresh.',
+                  confirmLabel: 'Recover',
+                  cancelLabel: 'Discard'
+                });
                 if (keep) {
                   ok = loadCircuitData(saved, session.crashed ? 'recovered circuit' : 'autosaved circuit');
                   if (ok) onToast(session.crashed ? 'Recovered unsaved work from the previous session.' : 'Restored your last circuit.');
@@ -3250,12 +3396,16 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       defaultTimeoutMs: 15000,
       onProgress: (progress) => {
         startupProgressRef.current = progress;
-        if (!abortScope.signal.aborted) setStartupPhase(progress.phase + ':' + progress.percent);
+        if (!abortScope.signal.aborted) {
+          setStartupPhase(progress.phase + ':' + progress.percent);
+          setStartupProgressUi({ percent: typeof progress.percent === 'number' ? progress.percent : null, label: progress.label || progress.stepId || progress.phase });
+        }
         if (progress.phase === 'step-failed' || progress.phase === 'step-timeout') {
           logEvent('WARN', 'startup', (progress.label || progress.stepId || 'step') + ': ' + (progress.message || progress.status || 'failed'));
         }
       }
     }).then((report) => {
+      finishStartupProgress();
       if (abortScope.signal.aborted) return;
       if (!report.ok) { // timeout recovery: never leave an empty shell
         if (!restored) { try { loadPreset(D.PRESETS[0]); } catch (e) { reportCaughtError('Studio', e); } }
@@ -3263,8 +3413,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       }
       if (report.recovery.length) onToast('Startup: ' + report.recovery[0]);
       logEvent(report.ok ? 'INFO' : 'WARN', 'startup', summarizeStartupSequence(report));
-    }).catch((e) => reportCaughtError('Studio', e));
+    }).catch((e) => { finishStartupProgress(); reportCaughtError('Studio', e); });
     return () => {
+      finishStartupProgress();
       mountedRef.current = false;
       abortScope.dispose();
       if (abortScopeRef.current === abortScope) abortScopeRef.current = null;
@@ -5094,7 +5245,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         onToast(`Exported ${entries.length} project${entries.length === 1 ? '' : 's'} to backup ZIP.`);
       }}
       onImportZipFile={(file) => {
-        file.arrayBuffer().then((buf) => {
+        void file.arrayBuffer().then((buf) => {
           if (!isStudioLive()) return; // 0036: Studio unmounted while the file was being read
           const entries = parseZipStoredEntries(new Uint8Array(buf));
           const jsonEntries = entries.filter((en) => /\.json$/i.test(en.name));
@@ -5154,7 +5305,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   } : undefined;
   const STUDIO_ACTIONS = [
     { id: 'run', label: runningUi ? 'Pause simulation' : 'Run simulation', hint: 'transport', run: () => { if (runningUi) { stopSim(); onToast('Paused'); } else { startSim(); onToast('Simulation running'); } } },
-    { id: 'sketch', label: 'Run sketch (compile)', hint: 'transport', run: () => compileAndRunSketch() },
+    { id: 'sketch', label: 'Run sketch (compile)', hint: 'transport', run: () => runSketchBusy() },
     { id: 'step', label: 'Step one tick', hint: 'transport', run: () => { tick(true); setBump((b) => b + 1); } },
     { id: 'stop', label: 'Stop sketch', hint: 'transport', run: () => stopSketch() },
     { id: 'reset', label: 'Reset to starter circuit', hint: 'circuit', run: () => { pushUndo(); const p = D.PRESETS.find((x) => x.id === S.current.presetId) || D.PRESETS[0]; stopSim(); loadPreset(p); tick(false); onToast('Reset to starter circuit (⌘Z undoes)'); } },
@@ -5173,7 +5324,19 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     { id: 'hardware', label: 'Hardware bridge', hint: 'connect', run: () => setHwOpen(true) },
     { id: 'format', label: 'Format code', hint: 'editor', run: () => { const formatted = formatBraceCode(applyIndentWidth(code, indentWidth), indentWidth); if (formatted !== code) commitCode(formatted, 0, 0); onToast('Formatted.'); } },
     { id: 'vim', label: 'Toggle Vim keys', hint: 'editor', run: () => toggleVim() },
-    { id: 'diff', label: 'Compare with last run', hint: 'editor', run: () => setDiffOpen(true) }
+    { id: 'diff', label: 'Compare with last run', hint: 'editor', run: () => setDiffOpen(true) },
+    /* 0781: settings and view commands live in the same palette as tools and parts. */
+    { id: 'view-breadboard', label: 'Switch to Breadboard view', hint: 'view', run: () => switchViewMode('breadboard') },
+    { id: 'view-schematic', label: 'Switch to Schematic view', hint: 'view', run: () => switchViewMode('schematic') },
+    { id: 'view-pcb', label: 'Switch to PCB view', hint: 'view', run: () => switchViewMode('pcb') },
+    { id: 'tool-select', label: 'Select tool', hint: 'tool', run: () => switchTool('select') },
+    { id: 'tool-pan', label: 'Pan tool', hint: 'tool', run: () => switchTool('pan') },
+    { id: 'tool-hole', label: 'Hole tool', hint: 'tool', run: () => switchTool('hole') },
+    { id: 'setting-grid-snap', label: 'Toggle grid snap', hint: 'setting', run: () => toggleSnap() },
+    { id: 'setting-shortcuts', label: 'Keyboard shortcuts cheat-sheet', hint: 'setting', run: () => setShortcutsOpen(true) },
+    { id: 'setting-health', label: 'System health', hint: 'setting', run: () => setHealthOpen(true) },
+    { id: 'setting-privacy', label: 'Telemetry & privacy', hint: 'setting', run: () => setPrivacyOpen(true) },
+    { id: 'part-add', label: 'Add a part from the library', hint: 'parts', run: () => { setPartsOpen(true); setTimeout(() => partsSearchRef.current?.focus(), 40); } }
   ];
   const qpItems = !qpOpen ? [] : qpMode === 'file'
     ? quickOpenFiles(Object.keys(projectFiles()), qpQ).map((name) => ({
@@ -5280,7 +5443,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               <div className="menu-lbl">Sketch</div>
               <label className="code-more-item" role="menuitem" style={{ cursor: 'pointer' }} title="Open sketch/header files into the project">Open file…<input type="file" accept=".ino,.cpp,.h,.hpp,.txt" multiple hidden onChange={(e) => {
                 const fl = Array.from(e.target.files || []); if (!fl.length) return;
-                Promise.all(fl.map((f) => f.text().then((txt) => [f.name, txt], () => null))).then((pairs) => {
+                void Promise.all(fl.map((f) => f.text().then((txt) => [f.name, txt], () => null))).then((pairs) => {
                   if (!isStudioLive()) return; // 0036: files finished reading after the Studio unmounted
                   const ok = pairs.filter(Boolean);
                   if (!ok.length) { onToast('Could not read file.'); return; }
@@ -5298,7 +5461,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               <button type="button" role="menuitem" onClick={() => { setExamplesOpen(true); setCodeMenuOpen(false); }}>Examples…</button>
               <div className="menu-div" />
               <div className="menu-lbl">File</div>
-              <button type="button" role="menuitem" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(S.current.code || code).then(() => onToast('Copied ' + (S.current.activeFile || 'main.ino') + '.')); setCodeMenuOpen(false); }}>Copy active file</button>
+              <button type="button" role="menuitem" onClick={() => { void copyWithFeedback(S.current.code || code, 'Copied ' + (S.current.activeFile || 'main.ino') + '.'); setCodeMenuOpen(false); }}>Copy active file</button>
               <button type="button" role="menuitem" onClick={() => { download(S.current.activeFile || 'main.ino', S.current.code || code, 'text/plain'); setCodeMenuOpen(false); }}>Download active file</button>
               <div className="menu-div" />
               <div className="menu-lbl">Editor</div>
@@ -5479,7 +5642,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       )}
       <div className="sketch-editor sketch-editor-full" style={{ ...(editorThemeStyle || {}), '--sk-font': editorFontPx + 'px', '--sk-lh': Math.round(editorFontPx * 1.52) + 'px' }}>
         {stickyHead && <div className="sk-sticky-head mono" aria-hidden="true">{stickyHead}</div>}
-        <div className="sk-nums"><div className="sk-nums-inner" ref={numsInnerRef}>{Array.from({ length: codeLineCount }, (_, i) => { const ln = i + 1; const iss = lintIssues.filter((x) => x.line === ln); const errHere = sketchErr && (+((/^Line (\d+):/.exec(sketchErr) || [])[1]) === ln) ? sketchErr : ''; const tip = [...(errHere ? ['Error: ' + errHere.replace(/^Line \d+:\s*/, '')] : []), ...iss.map((x) => (x.kind === 'error' ? 'Error: ' : 'Warning: ') + x.message), 'Line ' + ln + ' — click to toggle breakpoint'].join('\n'); return <div key={i} className={[bps.has(ln) ? 'bkpt' : '', diffByLine.has(ln) ? 'sk-diff' : ''].join(' ').trim() || undefined} title={tip + (diffByLine.has(ln) ? '\n' + diffByLine.get(ln).kind + ' since last run' : '')} onClick={() => toggleBreakpoint(ln)}><span className="sk-scope-guides" style={{ width: Math.min(4, scopeDepths[i] || 0) * 5 }} aria-hidden="true" />{ln}</div>; })}</div></div>
+        <div className="sk-nums" aria-hidden="true"><div className="sk-nums-inner" ref={numsInnerRef}>{Array.from({ length: codeLineCount }, (_, i) => { const ln = i + 1; const iss = lintIssues.filter((x) => x.line === ln); const errHere = sketchErr && (+((/^Line (\d+):/.exec(sketchErr) || [])[1]) === ln) ? sketchErr : ''; const tip = [...(errHere ? ['Error: ' + errHere.replace(/^Line \d+:\s*/, '')] : []), ...iss.map((x) => (x.kind === 'error' ? 'Error: ' : 'Warning: ') + x.message), 'Line ' + ln + ' — click to toggle breakpoint (F9)'].join('\n'); return <div key={i} aria-hidden="true" className={[bps.has(ln) ? 'bkpt' : '', diffByLine.has(ln) ? 'sk-diff' : ''].join(' ').trim() || undefined} title={tip + (diffByLine.has(ln) ? '\n' + diffByLine.get(ln).kind + ' since last run' : '')} onClick={() => toggleBreakpoint(ln)}><span className="sk-scope-guides" style={{ width: Math.min(4, scopeDepths[i] || 0) * 5 }} aria-hidden="true" />{ln}</div>; })}</div></div>
         <div className="sk-wrap">
           <div className="sk-exec-band" ref={execBandRef} style={{ display: 'none' }} aria-hidden="true" />
           <pre ref={hlRef} className="sk-hl" aria-hidden="true"><CodeMarkup html={hlHTML} hostRef={hlCodeRef} /></pre>
@@ -5558,6 +5721,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             onKeyDown={(e) => {
               if (e.nativeEvent.isComposing || e.keyCode === 229 || composingRef.current) return;
               const t = e.currentTarget, v = t.value, s = t.selectionStart, en = t.selectionEnd;
+              if (e.key === 'F9') { e.preventDefault(); toggleBreakpoint(v.slice(0, s).split('\n').length); return; } // 0762: keyboard path for the breakpoint gutter
               const mod = e.metaKey || e.ctrlKey;
               if (vimOn && (e.key.length === 1 || e.key === 'Escape')) { // opt-in Vim modal editing
                 const vs = vimStateRef.current;
@@ -5773,12 +5937,22 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 }
               }
             }} />
-          {hoverDoc && (
-            <div className="sk-hover-doc mono" role="tooltip" style={{ left: Math.max(6, Math.min(hoverDoc.x, 220)), top: hoverDoc.y + 20 }}>
-              <div className="sk-hover-sig">{hoverDoc.sig}</div>
-              <div className="sk-hover-txt">{hoverDoc.doc}</div>
-            </div>
-          )}
+          {hoverDoc && (() => {
+            /* 0787: hover docs flip and clamp inside the editor instead of running off the edge. */
+            const rect = taRef.current ? taRef.current.getBoundingClientRect() : null;
+            const place = clampPopupPosition(
+              { left: hoverDoc.x, top: hoverDoc.y, width: 0, height: 0 },
+              { width: 280, height: 64 },
+              { width: rect ? rect.width : window.innerWidth, height: rect ? rect.height : window.innerHeight },
+              { preferred: 'bottom' }
+            );
+            return (
+              <div className="sk-hover-doc mono" role="tooltip" style={{ left: place.left, top: place.top, maxWidth: place.maxWidth }}>
+                <div className="sk-hover-sig">{hoverDoc.sig}</div>
+                <div className="sk-hover-txt">{hoverDoc.doc}</div>
+              </div>
+            );
+          })()}
         </div>
         <div className="sk-minimap" aria-hidden="true" title="Minimap — click to scroll"
           onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); const ratio = Math.max(0, Math.min(1, (e.clientY - r.top) / Math.max(1, r.height))); if (taRef.current) taRef.current.scrollTop = ratio * (taRef.current.scrollHeight - taRef.current.clientHeight); }}>
@@ -5815,7 +5989,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 <span className="helper-ctx-text"><b>{selDef.c.name}</b> ({selInst.k}) · {selDef.pins.length} pins{selCtxLead ? ' — ' + selCtxLead.slice(0, 170) + (selCtxLead.length > 170 ? '…' : '') : ''}{(selDef.c.specs || []).slice(0, 3).map((s) => ' · ' + s[0] + ': ' + s[1]).join('')}</span>
                 <span className="helper-ctx-links">
                   <a href={BASE_NOSLASH + '/c/' + selInst.slug} target="_blank" rel="noopener noreferrer" title="Full encyclopedia page — pinout, specs, wiring">Article ↗</a>
-                  {selDef.c.datasheet && selDef.c.datasheet.url && <a href={selDef.c.datasheet.url} target="_blank" rel="noopener noreferrer" title="Catalog datasheet link for this part">{selDef.c.datasheet.label || 'Datasheet'} ↗</a>}
+                  {selDef.c.datasheet && selDef.c.datasheet.url && <a href={safeExternalUrl(selDef.c.datasheet.url, { allowHttp: true }) ?? '#'} target="_blank" rel="noopener noreferrer" title="Catalog datasheet link for this part">{selDef.c.datasheet.label || 'Datasheet'} ↗</a>}
                   {selDef.c.wiringNote && <button type="button" className="helper-tip-btn" aria-expanded={wiringTipOpen} onClick={() => setWiringTipOpen((o) => !o)}>Wiring tip ⓘ</button>}
                 </span>
                 {selDef.c.wiringNote && wiringTipOpen && <div className="helper-tip-note" role="note"><b>Wiring:</b> {selDef.c.wiringNote}</div>}
@@ -5892,7 +6066,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             {termLines.some((l) => l.kind === 'err') && <span className="term-badge err">{termLines.filter((l) => l.kind === 'err').length}✕</span>}
             {termLines.some((l) => l.kind === 'warn') && <span className="term-badge warn">{termLines.filter((l) => l.kind === 'warn').length}⚠</span>}
           </button>
-          {termOpen && <button type="button" className="term-clear" title="Copy terminal output" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(termLines.map((l) => l.text).join('\n')).then(() => onToast('Terminal output copied.'), () => onToast('Copy failed.')); }}>Copy</button>}
+          {termOpen && <button type="button" className="term-clear" title="Copy terminal output" onClick={() => { void copyWithFeedback(termLines.map((l) => l.text).join('\n'), 'Terminal output copied.'); }}>Copy</button>}
           {termOpen && <button type="button" className="term-clear" title="Clear terminal" onClick={() => setTermLines([])}>Clear</button>}
         </div>
         {termOpen && (
@@ -6001,7 +6175,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       serialInputRef={serialInputRef}
       serialDraft={serialDraft}
       setSerialDraft={setSerialDraft}
-      onCopy={() => { if (navigator.clipboard) navigator.clipboard.writeText(S.current.serial.join('\n')).then(() => onToast('Serial log copied.')); }}
+      onCopy={() => { void copyWithFeedback(S.current.serial.join('\n'), 'Serial log copied.'); }}
       onClear={() => { S.current.serial = []; S.current._serDirty = false; if (serialRef.current) serialRef.current.textContent = '- cleared -'; }}
       timeOn={serialView.time}
       hexOn={serialView.hex}
@@ -6187,7 +6361,23 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
 
   return (
     <div className="studio-shell" data-projector={projectorMode ? 'on' : 'off'} data-startup={startupPhase || undefined}>
-      <GitVcsModal
+      {startupSlow && startupProgressUi && (
+        <div className="startup-progress" role="status" aria-live="polite" aria-busy="true" data-testid="startup-progress">
+          <span className="startup-progress-label">
+            {startupProgressUi.label || 'Restoring workspace'}{startupProgressUi.percent != null ? ` · ${startupProgressUi.percent}%` : '…'}
+          </span>
+          <div className="startup-progress-track" role="progressbar" aria-label="Workspace startup progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={startupProgressUi.percent ?? undefined}>
+            <div className="startup-progress-fill" style={{ width: `${startupProgressUi.percent ?? 35}%` }} />
+          </div>
+          <button type="button" className="btn btn-sm" onClick={() => {
+            abortScopeRef.current?.abort('Startup cancelled by user');
+            setStartupSlow(false);
+            setStartupProgressUi(null);
+            onToast('Startup cancelled.');
+          }}>Cancel</button>
+        </div>
+      )}
+      {gitOpen && (<GitVcsModal
         open={gitOpen}
         repo={gitRepo}
         currentSnapshot={currentGitSnapshot}
@@ -6217,14 +6407,20 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           restoreWorkspaceFromGitSnapshot(snapshot, `merge ${source}`);
           onToast(`Merged "${source}" into ${nextRepo.currentBranch} (${commit.id})`);
         }}
-        onDeleteBranch={(name) => {
+        onDeleteBranch={async (name) => {
           try {
             const nextRepo = deleteBranch(gitRepo, name);
             updateGitRepo(nextRepo);
             onToast(`Deleted branch "${name}"`);
           } catch (err) {
             const msg = err instanceof Error ? err.message : String(err);
-            if (/not merged/.test(msg) && window.confirm(msg + ' Delete it anyway?')) {
+            if (/not merged/.test(msg) && await askConfirm({
+              title: 'Delete unmerged branch?',
+              message: `Branch "${name}" has commits that are not merged anywhere else.`,
+              detail: msg,
+              confirmLabel: 'Delete anyway',
+              danger: true
+            })) {
               updateGitRepo(deleteBranch(gitRepo, name, { force: true }));
               onToast(`Force-deleted branch "${name}".`);
             } else if (!/not merged/.test(msg)) {
@@ -6248,7 +6444,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           download(filename, content, 'application/json');
           onToast('Exported Git repository bundle.');
         }}
-      />
+      />)}
       {tourOpen && viewMode === 'breadboard' && (
         <div className="studio-tour" role="dialog" aria-label="Studio tour">
           <div className="studio-tour-top">
@@ -6313,7 +6509,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       <datalist id="bb-hole-list">{L.bbAllHoles().map((h) => <option key={h} value={h} />)}</datalist>
       <input ref={fileInputRef} type="file" accept=".json" hidden onChange={(e) => {
         const f = e.target.files[0]; if (!f) return;
-        f.text().then((txt) => {
+        void f.text().then((txt) => {
           if (!isStudioLive()) return; // 0036: import finished after the Studio unmounted
           try {
             const data = JSON.parse(txt);
@@ -6365,7 +6561,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         sketchRunning={sketchRunning}
         onResumeBp={resumeBreakpoint}
         onStopSketch={stopSketch}
-        onRunSketch={compileAndRunSketch}
+        onRunSketch={runSketchBusy}
         onStep={() => { tick(true); setBump((b) => b + 1); }}
         simSpeed={simSpeed}
         onCycleSpeed={cycleSimSpeed}
@@ -6376,64 +6572,80 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         switchTool={switchTool}
         canUndo={historyRef.current.canUndo}
         canRedo={historyRef.current.canRedo}
+        undoLabel={historyRef.current.undoLabel}
+        redoLabel={historyRef.current.redoLabel}
+        busyAction={busyAction}
         onUndo={undo}
         onRedo={redo}
         fileMenuOpen={fileMenuOpen}
         setFileMenuOpen={setFileMenuOpen}
         onNewBlank={() => { setFileMenuOpen(false); clearBlankCanvas(); }}
-        onExportJson={() => { setFileMenuOpen(false); const payload = serializeCircuit(); download('schemarick-circuit.json', JSON.stringify(payload, null, 2), 'application/json'); onToast('Exported JSON (' + payload.instances.length + ' parts)'); }}
+        onExportJson={() => { setFileMenuOpen(false); runBusy('export-json', 'Exporting JSON', () => { const payload = serializeCircuit(); download('schemarick-circuit.json', JSON.stringify(payload, null, 2), 'application/json'); onToast('Exported JSON (' + payload.instances.length + ' parts)'); }); }}
         onImportJson={() => { setFileMenuOpen(false); if (fileInputRef.current) fileInputRef.current.click(); }}
         onExportSvg={() => { setFileMenuOpen(false); exportSvgSnapshot(); }}
-        onCopyShareLink={() => { setFileMenuOpen(false); copyShareLink(); }}
-        onCopyShareCode={() => { setFileMenuOpen(false); copyShareCodeCurrent(); }}
+        onCopyShareLink={() => { setFileMenuOpen(false); void copyShareLink(); }}
+        onCopyShareCode={() => { setFileMenuOpen(false); void copyShareCodeCurrent(); }}
         onCopyEmbed={() => {
           setFileMenuOpen(false);
           const md = buildEmbedMarkdownSnippet(S.current.codeTitle || 'Schemarick Circuit', location.origin + BASE_NOSLASH + '/studio');
-          if (navigator.clipboard) navigator.clipboard.writeText(md).then(() => onToast('Embed Markdown copied.'), () => onToast('Copy failed.'));
+          if (navigator.clipboard) void copyWithFeedback(md, 'Embed Markdown copied.');
         }}
         onSaveLayout={() => { setFileMenuOpen(false); saveWorkspaceLayout(); }}
         onRestoreLayout={() => { setFileMenuOpen(false); restoreWorkspaceLayout(); }}
+        onResetPanels={resetWorkspacePanels}
         layoutSaved={layoutSaved}
         onOpenProjects={() => { setFileMenuOpen(false); setProjects(loadProjectsIndex()); setProjectsOpen(true); }}
         onExportBom={() => {
           setFileMenuOpen(false);
-          const rows = buildBomRows(S.current.instances, bySlug, L);
-          if (!rows.length) { onToast('Nothing to export.'); return; }
-          const csv = [['Part', 'Value', 'Qty', 'Refs', 'Footprint', 'Slug'].join(',')]
-            .concat(rows.map((r) => [r.part, r.value, r.qty, r.refs.join(' '), r.footprint, r.slug].map(csvCell).join(',')))
-            .join('\n');
-          download('bom.csv', csv, 'text/csv');
-          onToast('BOM CSV downloaded (' + rows.length + ' grouped rows).');
+          runBusy('export-bom', 'Exporting BOM', () => {
+            const rows = buildBomRows(S.current.instances, bySlug, L);
+            if (!rows.length) { onToast('Nothing to export.'); return; }
+            const csv = [['Part', 'Value', 'Qty', 'Refs', 'Footprint', 'Slug'].join(',')]
+              .concat(rows.map((r) => [r.part, r.value, r.qty, r.refs.join(' '), r.footprint, r.slug].map(csvCell).join(',')))
+              .join('\n');
+            download('bom.csv', csv, 'text/csv');
+            onToast('BOM CSV downloaded (' + rows.length + ' grouped rows).');
+          });
         }}
         onExportPlatformIo={() => {
           setFileMenuOpen(false);
-          const files = exportPlatformIoFiles(code);
-          downloadBytes('schemarick-platformio.zip', buildZip(files.map((f) => ({ name: f.name, content: f.content }))));
-          onToast('PlatformIO project exported (platformio.ini + src/main.cpp).');
+          runBusy('export-platformio', 'Exporting PlatformIO project', () => {
+            const files = exportPlatformIoFiles(code);
+            downloadBytes('schemarick-platformio.zip', buildZip(files.map((f) => ({ name: f.name, content: f.content }))));
+            onToast('PlatformIO project exported (platformio.ini + src/main.cpp).');
+          });
         }}
         onExportArduinoIde={() => {
           setFileMenuOpen(false);
-          const name = (S.current.codeTitle || 'sketch').replace(/\.[^.]+.*$/, '').trim() || 'sketch';
-          const files = exportArduinoIdeFiles(name, code);
-          downloadBytes(name + '.zip', buildZip(files.map((f) => ({ name: f.name, content: f.content }))));
-          onToast('Arduino IDE sketch folder exported.');
+          runBusy('export-arduino', 'Exporting Arduino sketch', () => {
+            const name = (S.current.codeTitle || 'sketch').replace(/\.[^.]+.*$/, '').trim() || 'sketch';
+            const files = exportArduinoIdeFiles(name, code);
+            downloadBytes(name + '.zip', buildZip(files.map((f) => ({ name: f.name, content: f.content }))));
+            onToast('Arduino IDE sketch folder exported.');
+          });
         }}
         onExportCMake={() => {
           setFileMenuOpen(false);
-          download('CMakeLists.txt', exportCMakeLists('schemarick_app'), 'text/plain');
-          onToast('CMakeLists.txt downloaded.');
+          runBusy('export-cmake', 'Exporting CMake project', () => {
+            download('CMakeLists.txt', exportCMakeLists('schemarick_app'), 'text/plain');
+            onToast('CMakeLists.txt downloaded.');
+          });
         }}
         onExportStandaloneHtml={() => {
           setFileMenuOpen(false);
-          const jsBody = 'const pre=document.createElement("pre");pre.style.cssText="padding:16px;white-space:pre-wrap;font:12px ui-monospace,monospace";pre.textContent=' + JSON.stringify(code) + ';document.body.appendChild(pre);';
-          download('schemarick-sketch.html', exportStandaloneHtml(S.current.codeTitle || 'Schemarick Sketch', jsBody), 'text/html');
-          onToast('Standalone HTML exported.');
+          runBusy('export-html', 'Exporting standalone HTML', () => {
+            const jsBody = 'const pre=document.createElement("pre");pre.style.cssText="padding:16px;white-space:pre-wrap;font:12px ui-monospace,monospace";pre.textContent=' + JSON.stringify(code) + ';document.body.appendChild(pre);';
+            download('schemarick-sketch.html', exportStandaloneHtml(S.current.codeTitle || 'Schemarick Sketch', jsBody), 'text/html');
+            onToast('Standalone HTML exported.');
+          });
         }}
         onExportDiagnostics={() => {
           setFileMenuOpen(false);
-          const bundle = buildDiagnosticBundle(S.current.instances, S.current.wires, termLines.filter((l) => l.kind === 'err').map((l) => l.text));
-          download('schemarick-diagnostics.json', JSON.stringify(bundle, null, 2), 'application/json');
-          onToast('Diagnostic bundle downloaded.');
+          runBusy('export-diagnostics', 'Building diagnostics bundle', () => {
+            const bundle = buildDiagnosticBundle(S.current.instances, S.current.wires, termLines.filter((l) => l.kind === 'err').map((l) => l.text));
+            download('schemarick-diagnostics.json', JSON.stringify(bundle, null, 2), 'application/json');
+            onToast('Diagnostic bundle downloaded.');
+          });
         }}
         onClearWires={() => {
           setFileMenuOpen(false);
@@ -6845,7 +7057,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 if (!inst || !def) return null;
                 const wireCnt = st.wires.filter((w) => w.a.inst === inst.id || w.b.inst === inst.id).length;
                 return (
-                  <div className="studio-ctx-menu" role="menu" style={{ left: ctxMenu.x, top: ctxMenu.y }} onContextMenu={(e) => e.preventDefault()}>
+                  <StudioContextMenu x={ctxMenu.x} y={ctxMenu.y} onClose={closeCtx}>
                     <div className="ctx-menu-head">
                       <span>{def.c.name.split('(')[0].trim()}</span>
                       <span className="mono">{inst.k}</span>
@@ -6898,7 +7110,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                     <button type="button" role="menuitem" className="ctx-menu-item danger" onClick={() => runCtx(() => deleteInstanceById(inst.id))}>
                       <Icon name="trash" size={13} /><span>Delete Part</span><kbd>Del</kbd>
                     </button>
-                  </div>
+                  </StudioContextMenu>
                 );
               }
               if (ctxMenu.kind === 'wire') {
@@ -6909,7 +7121,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 const v = ni >= 0 && st.nets.list[ni] ? st.nets.list[ni].volts : null;
                 const wpCnt = (w.waypoints && w.waypoints.length) || 0;
                 return (
-                  <div className="studio-ctx-menu" role="menu" style={{ left: ctxMenu.x, top: ctxMenu.y }} onContextMenu={(e) => e.preventDefault()}>
+                  <StudioContextMenu x={ctxMenu.x} y={ctxMenu.y} onClose={closeCtx}>
                     <div className="ctx-menu-head">
                       <span className="mono">{ia ? ia.k : '?'}:{w.a.pin} → {ib ? ib.k : '?'}:{w.b.pin}</span>
                       <span className="mono" style={{ color: wireColor(v, st.short) }}>{v == null ? 'float' : v.toFixed(1) + 'V'}</span>
@@ -6942,12 +7154,12 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                     <button type="button" role="menuitem" className="ctx-menu-item danger" onClick={() => runCtx(() => deleteWireByIdx(ctxMenu.wireIdx))}>
                       <Icon name="trash" size={13} /><span>Delete Wire</span><kbd>Del</kbd>
                     </button>
-                  </div>
+                  </StudioContextMenu>
                 );
               }
               if (ctxMenu.kind === 'cp') {
                 return (
-                  <div className="studio-ctx-menu" role="menu" style={{ left: ctxMenu.x, top: ctxMenu.y }} onContextMenu={(e) => e.preventDefault()}>
+                  <StudioContextMenu x={ctxMenu.x} y={ctxMenu.y} onClose={closeCtx}>
                     <div className="ctx-menu-head">
                       <span>Wire Checkpoint</span>
                       <span className="mono">#{ctxMenu.cpIdx + 1}</span>
@@ -6962,7 +7174,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                     <button type="button" role="menuitem" className="ctx-menu-item danger" onClick={() => runCtx(() => deleteWireByIdx(ctxMenu.wireIdx))}>
                       <Icon name="trash" size={13} /><span>Delete Wire</span><kbd>Del</kbd>
                     </button>
-                  </div>
+                  </StudioContextMenu>
                 );
               }
               if (ctxMenu.kind === 'pin') {
@@ -6974,7 +7186,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 const pinWireCnt = st.wires.filter((w) => (w.a.inst === ctxMenu.instId && w.a.pin === ctxMenu.pinId) || (w.b.inst === ctxMenu.instId && w.b.pin === ctxMenu.pinId)).length;
                 const isSamePending = st.pendingPin && st.pendingPin.inst === ctxMenu.instId && st.pendingPin.pin === ctxMenu.pinId;
                 return (
-                  <div className="studio-ctx-menu" role="menu" style={{ left: ctxMenu.x, top: ctxMenu.y }} onContextMenu={(e) => e.preventDefault()}>
+                  <StudioContextMenu x={ctxMenu.x} y={ctxMenu.y} onClose={closeCtx}>
                     <div className="ctx-menu-head">
                       <span className="mono">{pinTag}</span>
                       <span className="mono" style={{ color: wireColor(v, st.short) }}>{v == null ? 'float' : v.toFixed(2) + 'V'}</span>
@@ -6982,10 +7194,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                     <button type="button" role="menuitem" className="ctx-menu-item" onClick={() => runCtx(() => togglePin(ctxMenu.instId, ctxMenu.pinId))}>
                       <Icon name="studio" size={13} /><span>{st.pendingPin ? (isSamePending ? 'Cancel Wiring' : 'Connect Wire Here') : 'Start Wire From Pin'}</span>
                     </button>
-                    <button type="button" role="menuitem" className="ctx-menu-item" onClick={() => runCtx(() => {
-                      if (navigator.clipboard) navigator.clipboard.writeText(pinTag).then(() => onToast('Copied ' + pinTag), () => onToast(pinTag));
-                      else onToast(pinTag);
-                    })}>
+                    <button type="button" role="menuitem" className="ctx-menu-item" onClick={() => runCtx(() => { void copyWithFeedback(pinTag, 'Copied ' + pinTag); })}>
                       <Icon name="copy" size={13} /><span>Copy Pin Reference</span>
                     </button>
                     {pinWireCnt > 0 && (
@@ -6996,14 +7205,14 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                         </button>
                       </>
                     )}
-                  </div>
+                  </StudioContextMenu>
                 );
               }
               if (ctxMenu.kind === 'wiring') {
                 const pi = st.pendingPin ? instById(st.pendingPin.inst) : null;
                 const cpCnt = st.pendingWaypoints.length;
                 return (
-                  <div className="studio-ctx-menu" role="menu" style={{ left: ctxMenu.x, top: ctxMenu.y }} onContextMenu={(e) => e.preventDefault()}>
+                  <StudioContextMenu x={ctxMenu.x} y={ctxMenu.y} onClose={closeCtx}>
                     <div className="ctx-menu-head">
                       <span className="mono">Wiring {pi ? pi.k : '?'}:{st.pendingPin ? st.pendingPin.pin : ''}</span>
                       <span className="mono">{cpCnt} pt{cpCnt === 1 ? '' : 's'}</span>
@@ -7032,11 +7241,11 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                     <button type="button" role="menuitem" className="ctx-menu-item danger" onClick={() => runCtx(() => cancelWiring())}>
                       <Icon name="x" size={13} /><span>Cancel Wiring</span><kbd>Esc</kbd>
                     </button>
-                  </div>
+                  </StudioContextMenu>
                 );
               }
               return (
-                <div className="studio-ctx-menu" role="menu" style={{ left: ctxMenu.x, top: ctxMenu.y }} onContextMenu={(e) => e.preventDefault()}>
+                <StudioContextMenu x={ctxMenu.x} y={ctxMenu.y} onClose={closeCtx}>
                   <div className="ctx-menu-head">
                     <span>Quick Add Here</span>
                     <span className="mono">{Math.round(ctxMenu.wx)}, {Math.round(ctxMenu.wy)}</span>
@@ -7083,7 +7292,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                       </button>
                     </>
                   )}
-                </div>
+                </StudioContextMenu>
               );
             })()}
 
@@ -7190,8 +7399,19 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           </>
         )}
       </div>
-      <SystemHealthPanel open={healthOpen} onClose={() => setHealthOpen(false)} />
-      <TelemetrySettingsPanel open={privacyOpen} onClose={() => setPrivacyOpen(false)} />
+      {healthOpen && <SystemHealthPanel open={healthOpen} onClose={() => setHealthOpen(false)} />}
+      {privacyOpen && <TelemetrySettingsPanel open={privacyOpen} onClose={() => setPrivacyOpen(false)} />}
+      <ConfirmDialog
+        open={!!confirmRequest}
+        title={confirmRequest?.title || 'Confirm'}
+        message={confirmRequest?.message || ''}
+        detail={confirmRequest?.detail}
+        confirmLabel={confirmRequest?.confirmLabel}
+        cancelLabel={confirmRequest?.cancelLabel}
+        danger={!!confirmRequest?.danger}
+        onConfirm={() => settleConfirm(true)}
+        onCancel={() => settleConfirm(false)}
+      />
     </div>
   );
 }

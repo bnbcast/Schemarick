@@ -7,7 +7,7 @@ import type { IndexedComponent } from '../catalog.ts';
 import { BASE_NOSLASH } from './routing.ts';
 import { loadStudio, loadLearn } from './lazy.ts';
 import { svgArt } from './tiles.tsx';
-import { HtmlMarkup } from '../studio/SafeMarkup.tsx';
+import { AsyncThumb } from './AsyncThumb.tsx';
 
 interface ProjectItem {
   t: string;
@@ -138,8 +138,8 @@ export default function Projects() {
                   <span className="proj-num mono">{String(idx + 1).padStart(2, '0')}</span>
                   <div className="proj-stage-parts">
                     {partObjs.slice(0, 3).map((c) => (
-                      <HtmlMarkup key={c.slug} className="proj-thumb" title={c.name}
-                        html={svgArt(c, { width: 88, height: 54, pad: 4 })} />
+                      <AsyncThumb key={c.slug} cacheKey={`proj-thumb:${c.slug}:88x54`} generate={() => svgArt(c, { width: 88, height: 54, pad: 4 })}
+                        className="proj-thumb" title={c.name} width={88} height={54} />
                     ))}
                   </div>
                   <button type="button" className={'proj-done-btn' + (isDone ? ' on' : '')} aria-pressed={isDone}

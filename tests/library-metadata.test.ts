@@ -187,8 +187,15 @@ test('0824: thermal audit requires θJA/θJC for regulators, MOSFETs and LEDs', 
   assert.deepEqual(thermalParamsFor({ slug: 'x', name: 'X', specs: [['Thermal resistance θJA', '62 °C/W'], ['θJC', '5']] }), { thetaJaCPerW: 62, thetaJcCPerW: 5 });
   const audit = auditThermalMetadata(catalog);
   assert.ok(audit.required.length > 0);
-  assert.equal(audit.ok, false, 'the catalog does not publish θJA/θJC yet - the audit must say so');
-  assert.deepEqual(audit.missing.sort(), audit.required.sort());
+  assert.equal(audit.ok, false, 'most parts still lack vendor θJA/θJC - the audit must say so');
+  assert.ok(audit.missing.length < audit.required.length, 'θJA/θJC documented in catalog text must be detected');
+  const mp1584 = catalog.find((c) => c.slug === 'ic-mp1584en');
+  assert.ok(mp1584);
+  assert.deepEqual(thermalParamsFor(mp1584), { thetaJaCPerW: 50, thetaJcCPerW: 10 });
+  const sgm2212 = catalog.find((c) => c.slug === 'ic-sgm2212');
+  assert.ok(sgm2212);
+  assert.equal(thermalParamsFor(sgm2212).thetaJaCPerW, 117);
+  assert.equal(thermalParamsFor(sgm2212).thetaJcCPerW, null);
 });
 
 test('0823: license manifest requires license, attribution and https datasheet sources', () => {

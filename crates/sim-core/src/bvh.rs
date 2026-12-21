@@ -61,6 +61,9 @@ impl Bvh2 {
     }
 
     fn build_rec(nodes: &mut Vec<Node>, slice: &mut [Aabb2]) -> usize {
+        // Recursion is structurally bounded: the median split halves the slice,
+        // so depth <= ceil(log2(n)) + 1 for any n that fits in memory. No
+        // explicit cap is needed (and a cap would have to drop items).
         if slice.len() == 1 {
             let idx = nodes.len();
             nodes.push(Node {
@@ -121,6 +124,18 @@ impl Bvh2 {
         }
         hits
     }
+
+    /// Height of the tree (0 for an empty BVH). The median split keeps this
+    /// O(log n), which is what makes clearance queries scale on large boards.
+    pub fn depth(&self) -> usize {
+        fn measure(nodes: &[Node], index: Option<usize>) -> usize {
+            match index.and_then(|i| nodes.get(i)) {
+                None => 0,
+                Some(node) => 1 + measure(nodes, node.left).max(measure(nodes, node.right)),
+            }
+        }
+        measure(&self.nodes, self.root)
+    }
 }
 
 #[cfg(test)]
@@ -137,5 +152,53 @@ mod tests {
         let bvh = Bvh2::build(items.clone());
         assert_eq!(bvh.query_clearance(&items[0], 3.0), vec![1]);
         assert!(bvh.query_clearance(&items[0], 1.0).is_empty());
+    }
+
+    #[test]
+    fn broad_phase_stays_subquadratic_on_large_sets() {
+        let n = 2000usize;
+        let items: Vec<Aabb2> = (0..n)
+            .map(|i| {
+                let x = i as f64 * 2.0;
+                Aabb2 { id: i as u32, min_x: x, min_y: 0.0, max_x: x + 0.5, max_y: 0.5 }
+            })
+            .collect();
+        let bvh = Bvh2::build(items.clone());
+
+        let log2 = (n as f64).log2().ceil() as usize;
+        assert!(bvh.depth() <= log2 * 2 + 1, "depth {} should be O(log n) for n={n}", bvh.depth());
+
+        // Every query only returns the adjacent boxes: O(n) hits instead of n*(n-1)/2 pairs.
+        let total_hits: usize = items.iter().map(|item| bvh.query_clearance(item, 2.0).len()).sum();
+        assert!(total_hits > 0);
+        assert!(total_hits <= 2 * n, "broad phase returned {total_hits} hits for n={n}, expected O(n)");
+        assert_eq!(bvh.query_clearance(&items[0], 2.0), vec![1]);
+    }
+
+    #[test]
+    fn handles_empty_degenerate_duplicate_and_nan_inputs() {
+        let empty = Bvh2::build(Vec::new());
+        assert_eq!(empty.depth(), 0);
+        let probe = Aabb2 { id: 0, min_x: 0.0, min_y: 0.0, max_x: 0.0, max_y: 0.0 };
+        assert!(empty.query_clearance(&probe, 0.0).is_empty());
+
+        // Zero-area boxes with identical centroids must still split and query.
+        let point = Aabb2 { id: 7, min_x: 1.0, min_y: 1.0, max_x: 1.0, max_y: 1.0 };
+        let duplicates = vec![point, Aabb2 { id: 8, ..point }, Aabb2 { id: 9, ..point }];
+        let bvh = Bvh2::build(duplicates);
+        let hits = bvh.query_clearance(&point, 0.0);
+        assert_eq!(hits.len(), 2, "all duplicates within clearance, self excluded");
+        assert!(!hits.contains(&7));
+
+        // NaN coordinates must not panic or corrupt the arena.
+        let nan_items = vec![
+            Aabb2 { id: 0, min_x: f64::NAN, min_y: 0.0, max_x: 1.0, max_y: 1.0 },
+            Aabb2 { id: 1, min_x: 0.0, min_y: 0.0, max_x: 1.0, max_y: 1.0 },
+        ];
+        let bvh = Bvh2::build(nan_items);
+        assert_eq!(bvh.depth(), 2);
+        for id in bvh.query_clearance(&probe, 1.0) {
+            assert!(id <= 1, "query returned an item id that was never inserted: {id}");
+        }
     }
 }

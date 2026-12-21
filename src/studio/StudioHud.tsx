@@ -5,6 +5,17 @@ import { Icon } from '../icons.tsx';
 import { KEYBOARD_SHORTCUTS } from './examples-catalog.ts';
 import { STUDIO_MESSAGES } from './i18n-messages.ts';
 import { filterShortcutEntries } from './a11y-shortcuts.ts';
+import {
+  applyShortcutPreferences,
+  DEFAULT_SHORTCUT_PREFERENCES,
+  parseShortcutPreferences,
+  serializeShortcutPreferences,
+  shortcutEntryId
+} from './ux-resilience.ts';
+import type { ShortcutPreferences } from './ux-resilience.ts';
+import { reportCaughtError } from './error-reporting.ts';
+
+const SHORTCUT_PREFS_KEY = 'schemarick:shortcut-prefs:v1';
 
 interface ShortcutEntry {
   keys: string;
@@ -51,7 +62,29 @@ const ALL_SHORTCUTS: ReadonlyArray<ShortcutEntry> = [
 
 function StudioShortcutsPopover({ onClose }: { onClose: () => void }) {
   const [query, setQuery] = useState('');
-  const matches = useMemo(() => filterShortcutEntries(ALL_SHORTCUTS, query), [query]);
+  const [customizing, setCustomizing] = useState(false);
+  const [prefs, setPrefs] = useState<ShortcutPreferences>(() => {
+    try {
+      return parseShortcutPreferences(typeof localStorage === 'undefined' ? null : localStorage.getItem(SHORTCUT_PREFS_KEY));
+    } catch (caught) {
+      reportCaughtError('StudioHud', caught);
+      return { ...DEFAULT_SHORTCUT_PREFERENCES };
+    }
+  });
+  const updatePrefs = (next: ShortcutPreferences) => {
+    setPrefs(next);
+    try { localStorage.setItem(SHORTCUT_PREFS_KEY, serializeShortcutPreferences(next)); } catch (caught) { reportCaughtError('StudioHud', caught); }
+  };
+  const toggle = (list: 'hidden' | 'pinned', id: string) => {
+    const has = prefs[list].includes(id);
+    const other = list === 'hidden' ? 'pinned' : 'hidden';
+    updatePrefs({
+      ...prefs,
+      [list]: has ? prefs[list].filter((x) => x !== id) : [...prefs[list], id],
+      [other]: prefs[other].filter((x) => x !== id)
+    });
+  };
+  const matches = useMemo(() => applyShortcutPreferences(filterShortcutEntries(ALL_SHORTCUTS, query), prefs), [query, prefs]);
   return (
     <div
       className="studio-shortcuts-pop"
@@ -72,14 +105,37 @@ function StudioShortcutsPopover({ onClose }: { onClose: () => void }) {
       <div aria-live="polite" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>
         {matches.length} shortcuts
       </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '0 0 6px' }}>
+        <button type="button" aria-pressed={customizing} onClick={() => setCustomizing((c) => !c)} style={{ border: '1px solid var(--stroke, #d4d4d4)', background: 'transparent', color: 'inherit', borderRadius: 5, padding: '2px 8px', fontSize: 11, cursor: 'pointer' }}>
+          {customizing ? 'Done customizing' : 'Customize'}
+        </button>
+        {(prefs.hidden.length > 0 || prefs.pinned.length > 0) && (
+          <button type="button" onClick={() => updatePrefs({ ...DEFAULT_SHORTCUT_PREFERENCES })} style={{ border: 'none', background: 'transparent', color: 'var(--text-3, #888)', fontSize: 11, cursor: 'pointer' }}>
+            Reset {prefs.hidden.length + prefs.pinned.length} change(s)
+          </button>
+        )}
+      </div>
       {matches.length === 0 ? (
         <div className="muted" style={{ padding: '8px 2px' }}>{STUDIO_MESSAGES['shortcuts.noResults'].replace('{query}', query)}</div>
-      ) : matches.map((entry, i) => (
-        <div key={entry.keys + i}>
-          <span>{entry.action}{entry.scope ? <span className="muted"> ({entry.scope})</span> : null}</span>
-          <kbd>{entry.keys}</kbd>
-        </div>
-      ))}
+      ) : matches.map((entry) => {
+        const id = shortcutEntryId(entry);
+        const hidden = prefs.hidden.includes(id);
+        const pinned = prefs.pinned.includes(id);
+        return (
+          <div key={id} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {entry.action}{entry.scope ? <span className="muted"> ({entry.scope})</span> : null}
+            </span>
+            {customizing && (
+              <>
+                <button type="button" aria-label={`${pinned ? 'Unpin' : 'Pin'} ${entry.action}`} aria-pressed={pinned} title={pinned ? 'Unpin from top' : 'Pin to top'} onClick={() => toggle('pinned', id)} style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: pinned ? 'var(--accent-bright, #0a84ff)' : 'inherit', padding: 0 }}>★</button>
+                <button type="button" aria-label={`${hidden ? 'Show' : 'Hide'} ${entry.action}`} aria-pressed={hidden} title={hidden ? 'Show this shortcut' : 'Hide this shortcut'} onClick={() => toggle('hidden', id)} style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: 'inherit', padding: 0 }}>{hidden ? '＋' : '－'}</button>
+              </>
+            )}
+            <kbd style={{ flex: 'none' }}>{entry.keys}</kbd>
+          </div>
+        );
+      })}
     </div>
   );
 }

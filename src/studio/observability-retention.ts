@@ -62,7 +62,7 @@ export const DEFAULT_RETENTION_SETTINGS: Readonly<RetentionSettings> = Object.fr
   policies: Object.freeze({
     autosave: Object.freeze({ maxAgeDays: null, maxEntries: 50 }),
     diagnostic_logs: Object.freeze({ maxAgeDays: null, maxEntries: 200 }),
-    captures: Object.freeze({ maxAgeDays: null, maxEntries: null }),
+    captures: Object.freeze({ maxAgeDays: null, maxEntries: 20 }),
     collab_history: Object.freeze({ maxAgeDays: 90, maxEntries: null })
   }) as Record<RetentionDataClass, RetentionPolicy>
 });

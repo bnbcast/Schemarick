@@ -1,7 +1,7 @@
 /* Extracted side-pane and palette tile components for Studio. */
 import { reportCaughtError } from './error-reporting.ts';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import type { MutableRefObject, RefObject } from 'react';
+import type { ChangeEvent, CSSProperties, DragEvent, FormEvent, MutableRefObject, RefObject, UIEvent } from 'react';
 import { Icon } from '../icons.tsx';
 import { getPartThumb } from './svg-art.ts';
 import { HtmlMarkup } from './SafeMarkup.tsx';
@@ -9,7 +9,7 @@ import { computeLogBodeSweep, decodeLogicFrames, formatFreq } from './studio-wir
 import { dcSweep, temperatureSweep, diodeShockleyCurrent, bjtEbersMollIc, mosfetLevel1Id, parametricSweep, monteCarloTolerance } from './sim-analysis.ts';
 import { formatUiNumber, uiLocale } from './i18n-format.ts';
 import type { ScopeYScale } from './studio-wiring.ts';
-import type { ComponentDef } from '../types/schemarick.d.ts';
+import type { ComponentDef, WebkitAudioWindow } from '../types/schemarick.d.ts';
 
 interface PartTileProps {
   c: ComponentDef;
@@ -21,7 +21,7 @@ interface PartTileProps {
 export const PartTile = memo(function PartTile({ c, onAdd, showPins }: PartTileProps) {
   return (
     <button type="button" className="part-tile" draggable
-      onDragStart={(e: any) => { e.dataTransfer.setData('text/plain', c.slug); e.dataTransfer.effectAllowed = 'copy'; }}
+      onDragStart={(e: DragEvent<HTMLDivElement>) => { e.dataTransfer.setData('text/plain', c.slug); e.dataTransfer.effectAllowed = 'copy'; }}
       onClick={() => onAdd(c)} title={'Add or drag ' + c.name}>
       <HtmlMarkup className="part-tile-svg" html={getPartThumb(c)} />
       <span className="part-tile-nm">{(c.name.split('(')[0] ?? '').trim()}</span>
@@ -62,7 +62,7 @@ interface SerialPaneProps {
   setSerialDraft: (v: string) => void;
   onCopy: () => void;
   onClear: () => void;
-  onSend: (e: any) => void;
+  onSend: (e: FormEvent<HTMLFormElement>) => void;
   timeOn: boolean;
   hexOn: boolean;
   wsOn: boolean;
@@ -84,7 +84,7 @@ export function SerialPane({
       <div className="serial-toolbar">
         <div className="serial-modes" role="group" aria-label="Serial display options">
           <label className="serial-check" title="Keep the view pinned to the newest line">
-            <input type="checkbox" checked={autoscroll !== false} onChange={(e: any) => onToggleAutoscroll(e.target.checked)} /> Auto-scroll
+            <input type="checkbox" checked={autoscroll !== false} onChange={(e: ChangeEvent<HTMLInputElement>) => onToggleAutoscroll(e.target.checked)} /> Auto-scroll
           </label>
           <label className="serial-check" title="Prefix every line with a wall-clock timestamp">
             <input type="checkbox" checked={timeOn} onChange={onToggleTime} /> Time
@@ -102,9 +102,9 @@ export function SerialPane({
           <button type="button" className="btn btn-sm" onClick={onClear} title="Clear the log">Clear</button>
         </div>
       </div>
-      <pre className="serial-view serial-pane-box" ref={serialRef} role="log" aria-live="polite" aria-label="Serial monitor" tabIndex={0} onScroll={(e: any) => { const el = e.currentTarget; serialStickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48; }}>— waiting for output —</pre>
+      <pre className="serial-view serial-pane-box" ref={serialRef} role="log" aria-live="polite" aria-label="Serial monitor" tabIndex={0} onScroll={(e: UIEvent<HTMLPreElement>) => { const el = e.currentTarget; serialStickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48; }}>— waiting for output —</pre>
       <form className="serial-send-row" onSubmit={onSend}>
-        <input className="txt-in mono" type="text" placeholder="Send line to Serial.read()…" aria-label="Serial transmit input" ref={serialInputRef} value={serialDraft} onChange={(e: any) => setSerialDraft(e.target.value)} />
+        <input className="txt-in mono" type="text" placeholder="Send line to Serial.read()…" aria-label="Serial transmit input" ref={serialInputRef} value={serialDraft} onChange={(e: ChangeEvent<HTMLInputElement>) => setSerialDraft(e.target.value)} />
         <button type="submit" className="btn btn-sm btn-primary"><Icon name="send" size={12} /> Send</button>
       </form>
       <div className="serial-macros" role="group" aria-label="Serial macro commands">
@@ -201,7 +201,7 @@ export function PlotPane({
   const toggleTone = () => {
     if (toneActive) { stopTone(); return; }
     try {
-      const AC = window.AudioContext || (window as any).webkitAudioContext;
+      const AC = window.AudioContext || (window as WebkitAudioWindow).webkitAudioContext;
       if (!AC) return;
       const ctx = new AC();
       const osc = ctx.createOscillator();
@@ -498,7 +498,7 @@ export function PlotPane({
           <div className="plot-ctrl-grid">
             <label className="plot-ctrl"><span>Volts</span>
               <select aria-label="Oscilloscope vertical scale" className="plot-sel mono" value={scopeYScale}
-                onChange={(e: any) => onScopeYScaleChange && onScopeYScaleChange(e.target.value as ScopeYScale)}>
+                onChange={(e: ChangeEvent<HTMLSelectElement>) => onScopeYScaleChange && onScopeYScaleChange(e.target.value as ScopeYScale)}>
                 <option value="3.3">0–3.3 V</option>
                 <option value="5">0–5 V</option>
                 <option value="12">0–12 V</option>
@@ -507,7 +507,7 @@ export function PlotPane({
             </label>
             <label className="plot-ctrl"><span>Time</span>
               <select aria-label="Oscilloscope timebase window" className="plot-sel mono" value={scopeWindow}
-                onChange={(e: any) => onScopeWindowChange && onScopeWindowChange(parseInt(e.target.value, 10))}>
+                onChange={(e: ChangeEvent<HTMLSelectElement>) => onScopeWindowChange && onScopeWindowChange(parseInt(e.target.value, 10))}>
                 <option value="40">4 s</option>
                 <option value="80">8 s</option>
                 <option value="140">14 s</option>
@@ -515,7 +515,7 @@ export function PlotPane({
             </label>
             <label className="plot-ctrl"><span>Trigger</span>
               <select aria-label="Oscilloscope trigger level" className="plot-sel mono" value={scopeTriggerV == null ? '' : String(scopeTriggerV)}
-                onChange={(e: any) => onScopeTriggerChange && onScopeTriggerChange(e.target.value ? parseFloat(e.target.value) : null)}>
+                onChange={(e: ChangeEvent<HTMLSelectElement>) => onScopeTriggerChange && onScopeTriggerChange(e.target.value ? parseFloat(e.target.value) : null)}>
                 <option value="">off</option>
                 <option value="1.6">1.6 V</option>
                 <option value="2.5">2.5 V</option>
@@ -524,7 +524,7 @@ export function PlotPane({
             </label>
             <label className="plot-ctrl"><span>Math</span>
               <select aria-label="Oscilloscope math channel" className="plot-sel mono" value={scopeMathOp}
-                onChange={(e: any) => onScopeMathOpChange && onScopeMathOpChange(e.target.value)}>
+                onChange={(e: ChangeEvent<HTMLSelectElement>) => onScopeMathOpChange && onScopeMathOpChange(e.target.value)}>
                 <option value="off">off</option>
                 <option value="sub">A0 − A1</option>
                 <option value="add">A0 + A1</option>
@@ -562,19 +562,19 @@ export function PlotPane({
                 <button key={ch} type="button" className={'plot-ch-btn mono' + (on ? ' on' : '')}
                   aria-pressed={on}
                   onClick={() => onToggleScopeChannel && onToggleScopeChannel(ch)}
-                  style={{ '--ch': col } as any}>
+                  style={{ '--ch': col } as CSSProperties}>
                   <i aria-hidden="true" />{ch}
                 </button>
               );
             })}
             <button type="button" className={'plot-ch-btn plot-tone mono' + (toneActive ? ' on' : '')}
               onClick={toggleTone}
-              style={{ '--ch': '#30D158' } as any}
+              style={{ '--ch': '#30D158' } as CSSProperties}
               title="Play/stop Web Audio buzzer test tone">
               {toneActive ? '■ Tone' : '♪ Tone'}
             </button>
             <select aria-label="Buzzer tone frequency" className="plot-sel plot-sel-xs mono" value={toneFreq}
-              onChange={(e: any) => setToneFreq(parseInt(e.target.value, 10))}>
+              onChange={(e: ChangeEvent<HTMLSelectElement>) => setToneFreq(parseInt(e.target.value, 10))}>
               <option value="262">262Hz</option>
               <option value="440">440Hz</option>
               <option value="880">880Hz</option>
@@ -586,12 +586,12 @@ export function PlotPane({
               <label style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#64D2FF' }}>
                 <span className="mono">C1</span>
                 <input type="range" min="0" max="1" step="0.01" value={cursorA} aria-label="Cursor C1 position"
-                  onChange={(e: any) => onCursorAChange && onCursorAChange(parseFloat(e.target.value))} style={{ flex: 1 }} />
+                  onChange={(e: ChangeEvent<HTMLInputElement>) => onCursorAChange && onCursorAChange(parseFloat(e.target.value))} style={{ flex: 1 }} />
               </label>
               <label style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#BF5AF2' }}>
                 <span className="mono">C2</span>
                 <input type="range" min="0" max="1" step="0.01" value={cursorB} aria-label="Cursor C2 position"
-                  onChange={(e: any) => onCursorBChange && onCursorBChange(parseFloat(e.target.value))} style={{ flex: 1 }} />
+                  onChange={(e: ChangeEvent<HTMLInputElement>) => onCursorBChange && onCursorBChange(parseFloat(e.target.value))} style={{ flex: 1 }} />
               </label>
             </div>
           )}
@@ -650,7 +650,7 @@ export function PlotPane({
             <button type="button" className={'btn btn-sm' + (bodeType === 'highpass' ? ' btn-active-soft' : '')}
               onClick={() => setBodeType('highpass')}>High-pass</button>
             <select aria-label="Bode magnitude scale" className="btn btn-sm mono" value={bodeDbSpan}
-              onChange={(e: any) => setBodeDbSpan(parseInt(e.target.value, 10))} style={{ marginLeft: 'auto' }}>
+              onChange={(e: ChangeEvent<HTMLSelectElement>) => setBodeDbSpan(parseInt(e.target.value, 10))} style={{ marginLeft: 'auto' }}>
               <option value="20">-20 dB</option>
               <option value="40">-40 dB</option>
               <option value="60">-60 dB</option>
@@ -661,13 +661,13 @@ export function PlotPane({
               <span>R (Ω)</span>
               <input type="number" className="txt-in mono" min="10" max="10000000" step="100" value={bodeR}
                 aria-label="Filter resistance in ohms"
-                onChange={(e: any) => { const v = parseFloat(e.target.value); if (Number.isFinite(v) && v >= 1) setBodeR(v); }} />
+                onChange={(e: ChangeEvent<HTMLInputElement>) => { const v = parseFloat(e.target.value); if (Number.isFinite(v) && v >= 1) setBodeR(v); }} />
             </label>
             <label className="small muted" style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
               <span>C (µF)</span>
               <input type="number" className="txt-in mono" min="0.001" max="10000" step="0.1" value={bodeC}
                 aria-label="Filter capacitance in microfarads"
-                onChange={(e: any) => { const v = parseFloat(e.target.value); if (Number.isFinite(v) && v > 0) setBodeC(v); }} />
+                onChange={(e: ChangeEvent<HTMLInputElement>) => { const v = parseFloat(e.target.value); if (Number.isFinite(v) && v > 0) setBodeC(v); }} />
             </label>
           </div>
           <div className="scope-stats mono">

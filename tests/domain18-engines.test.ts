@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   DEFAULT_NET_CLASSES,
+  IndustrialAuditLog,
   analyzeBomRisk,
   analyzeThermalDerating,
   classifyNetName,
@@ -28,6 +29,34 @@ import {
   rotateItem,
   type PadStack
 } from '../src/studio/pcb-geometry-footprint.ts';
+
+/* ------------------------------------------------------------------ *
+ * 0854: audit-log ring buffer and tamper detection                   *
+ * ------------------------------------------------------------------ */
+
+test('0854: audit log trims to its capacity and verifyChain pinpoints tampering', () => {
+  const log = new IndustrialAuditLog(10);
+  for (let i = 0; i < 13; i++) log.record('INFO', 'test', `event ${i}`);
+  assert.equal(log.list().length, 10, 'entries are capped at maxEntries');
+  assert.deepEqual(log.verifyChain(), { valid: true, brokenIndex: null });
+
+  const hashTamper = new IndustrialAuditLog(10);
+  hashTamper.record('INFO', 'test', 'first');
+  hashTamper.record('WARN', 'test', 'second');
+  const second = hashTamper.list()[1];
+  assert.ok(second);
+  second.event = 'rewritten after the fact';
+  assert.deepEqual(hashTamper.verifyChain(), { valid: false, brokenIndex: 1 });
+
+  const chainTamper = new IndustrialAuditLog(10);
+  chainTamper.record('INFO', 'test', 'first');
+  chainTamper.record('INFO', 'test', 'second');
+  const chained = chainTamper.list()[1];
+  assert.ok(chained);
+  chained.prevHash = 'deadbeefdeadbeef';
+  assert.deepEqual(chainTamper.verifyChain(), { valid: false, brokenIndex: 1 });
+  assert.match(chainTamper.toJsonl(), /deadbeefdeadbeef/);
+});
 
 /* ------------------------------------------------------------------ *
  * 0897: industrial-engine edge cases                                 *

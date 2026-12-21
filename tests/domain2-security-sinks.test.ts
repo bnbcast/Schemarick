@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /* Domain 2 (0064): ESLint-free enforcement of banned dynamic-code / HTML sinks.
  * scripts/security-check.ts is the static scanner; these tests prove it both
  * catches every banned pattern and passes on the shipped src tree. */

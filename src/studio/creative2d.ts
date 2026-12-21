@@ -944,7 +944,7 @@ export function createSketch2D(
     frameRate: (fps: number) => { targetFps = Math.max(1, Math.min(120, fps)); },
     fullScreen: () => {
       if (canvas.requestFullscreen) {
-        canvas.requestFullscreen().catch(() => { /* ignore user-gesture blocks */ });
+        void canvas.requestFullscreen().catch(() => { /* ignore user-gesture blocks */ });
       }
     },
     colorMode: (mode: 'RGB' | 'HSB') => { cMode = mode; },

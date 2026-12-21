@@ -35,6 +35,10 @@ import {
   parseDxfDocument
 } from '../src/studio/interop-dxf.ts';
 import { importArduinoSketch, importLogicCapture, exportVcd, parseVcd } from '../src/studio/interop-captures.ts';
+import { GerberLayerBuilder } from '../src/studio/export-gerber.ts';
+import { buildExcellonSet } from '../src/studio/export-excellon.ts';
+import { fabricationToCanvas, importFabricationSet } from '../src/studio/interop-fabrication.ts';
+import { assessKicadRoundTrip } from '../src/studio/interop-roundtrip.ts';
 import { buildZip } from '../src/studio/zip.ts';
 import { diffKicadNetlists, exportKicadNetlistSExpr, parseKicadNetlistSExpr } from '../src/studio/eda-format-tools.ts';
 
@@ -132,6 +136,20 @@ test('KiCad document round-trips structurally through serialization', () => {
   assert.ok(sexpTreesEqual(rootA, rootB), 'tree equality after serialize/parse');
   assert.deepEqual(again.netCodes.map((n) => n.name), ['', 'GND', 'VCC']);
   assert.deepEqual(again.properties.Reference, ['R1']);
+});
+
+test('KiCad round-trip assessment reports malformed input instead of throwing', () => {
+  const good = assessKicadRoundTrip('good', KICAD_PCB);
+  assert.equal(good.ok, true);
+  assert.equal(good.facets.treesEqual, true);
+  assert.equal(good.facets.netCodesEqual, true);
+  assert.ok(good.serializedChars > 0);
+  const truncated = assessKicadRoundTrip('truncated', '(kicad_pcb (version 1) (footprint "x"');
+  assert.equal(truncated.ok, false);
+  assert.ok(truncated.errors.length > 0);
+  const empty = assessKicadRoundTrip('empty', '');
+  assert.equal(empty.ok, false);
+  assert.equal(empty.kind, 'unknown');
 });
 
 test('KiCad detects all four file kinds and warns on future version headers', () => {
@@ -494,6 +512,60 @@ test('Fabrication set alignment flags unit mixing, duplicates and missing layers
   assert.ok(duplicates.errors.some((e) => /Duplicate top-copper/.test(e)));
   assert.ok(duplicates.warnings.some((w) => /Missing drill/.test(w)));
   assert.equal(checkFabricationSetAlignment([]).ok, false);
+});
+
+test('Gerber + Excellon import back into the PCB canvas auto-classifies layers and checks alignment', () => {
+  const top = new GerberLayerBuilder({ title: 'F.Cu', fileFunction: 'Copper,L1,Top' });
+  top.drawLine({ xMm: 0, yMm: 0 }, { xMm: 10, yMm: 0 }, { kind: 'circle', diameterMm: 0.25 });
+  top.flash({ xMm: 5, yMm: 5 }, { kind: 'circle', diameterMm: 1.4 });
+  const bottom = new GerberLayerBuilder({ title: 'B.Cu', fileFunction: 'Copper,L2,Bot' });
+  bottom.drawLine({ xMm: 0, yMm: 2 }, { xMm: 10, yMm: 2 }, { kind: 'circle', diameterMm: 0.3 });
+  const outline = new GerberLayerBuilder({ title: 'Edge', fileFunction: 'Profile,NP' });
+  outline.region([{ xMm: -1, yMm: -1 }, { xMm: 20, yMm: -1 }, { xMm: 20, yMm: 20 }, { xMm: -1, yMm: 20 }]);
+  const drill = buildExcellonSet([{ xMm: 5, yMm: 5, diameterMm: 0.8 }], [], {});
+  const files = [
+    { name: 'board-F_Cu.gtl', content: top.finish() },
+    { name: 'board-B_Cu.gbl', content: new TextEncoder().encode(bottom.finish()) },
+    { name: 'board-Edge_Cuts.gm1', content: outline.finish() },
+    { name: 'board-PTH.drl', content: drill.pth.content }
+  ];
+  const result = importFabricationSet(files);
+  assert.deepEqual(result.errors, []);
+  assert.equal(result.ok, true);
+  assert.equal(result.alignment.ok, true);
+  assert.equal(result.alignment.drillPresent, true);
+  assert.equal(result.alignment.outlinePresent, true);
+  assert.deepEqual(result.files.map((f) => f.role), ['top-copper', 'bottom-copper', 'board-outline', 'drill']);
+  assert.ok(result.tracks.length >= 2);
+  assert.equal(result.pads.length, 1);
+  assert.equal(result.pads[0]?.shape?.kind, 'circle');
+  assert.equal(result.regions.length, 1);
+  assert.equal(result.drills.length, 1);
+  assert.deepEqual(result.stats, { files: 4, gerberLayers: 3, drillFiles: 1, tracks: result.tracks.length, pads: 1, regions: 1, drills: 1, slots: 0 });
+
+  const canvas = fabricationToCanvas(result);
+  assert.deepEqual(canvas.traces.map((t) => t.layer), ['TopLayer', 'BottomLayer']);
+  assert.equal(canvas.traces[1]?.widthMm, 0.3);
+  assert.equal(canvas.vias.length, 1);
+  assert.equal(canvas.vias[0]?.drillMm, 0.8);
+
+  // A drill hit outside the outline is an alignment error, not a silent import.
+  const offsetDrill = buildExcellonSet([{ xMm: 100, yMm: 100, diameterMm: 0.8 }], [], {});
+  const misaligned = importFabricationSet([...files.slice(0, 3), { name: 'board-PTH.drl', content: offsetDrill.pth.content }]);
+  assert.equal(misaligned.ok, false);
+  assert.ok(misaligned.errors.some((e) => /outside the board outline/.test(e)));
+
+  // Mixing inch and metric layers is rejected by the alignment check.
+  const inchTop = new GerberLayerBuilder({ title: 'F.Cu', fileFunction: 'Copper,L1,Top', units: 'in' });
+  inchTop.drawLine({ xMm: 0, yMm: 0 }, { xMm: 1, yMm: 0 }, { kind: 'circle', diameterMm: 0.25 });
+  const mixed = importFabricationSet([{ name: 'board-F_Cu.gtl', content: inchTop.finish() }, ...files.slice(1)]);
+  assert.ok(mixed.errors.some((e) => /mixes millimeter and inch/.test(e)));
+
+  // Malformed input never throws.
+  const malformed = importFabricationSet([{ name: 'broken.gtl', content: '%FSLAX46Y46*%\n%MOMM*%\nX' }]);
+  assert.equal(malformed.ok, false);
+  assert.ok(malformed.errors.length > 0);
+  assert.equal(importFabricationSet([]).ok, false);
 });
 
 test('Rotation conventions convert explicitly between KiCad, Eagle, Gerber, CPL and DXF', () => {

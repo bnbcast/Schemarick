@@ -22,13 +22,9 @@ Covers hardening item **0988** (verify examples, tutorials, and interactive docs
 - `docs/PLAN.md` described the pre-React-migration world (10,128 entries from
   `data.js`, `src/main.jsx`, `Studio.jsx`, `logic.js`, port 5173, roadmap items
   already shipped). It was rewritten to match the current architecture.
-
-## Found stale, not fixable here
-
-- `README.md` architecture table lists only four unit suites while eight exist,
-  and `docs/` is described without the governance docs added by this hardening
-  pass. These are incomplete lists, not false claims. Editing `README.md` is
-  outside this task's file scope.
+- `README.md` architecture table: the `tests/` row listed only four unit suites
+  and the `docs/` row omitted the governance documentation. Both rows now
+  describe the actual suite families and the docs tree.
 
 ## Not fully verified
 
@@ -36,5 +32,4 @@ Covers hardening item **0988** (verify examples, tutorials, and interactive docs
   existence, not exhaustively compared screen-by-screen with the production UI.
 - Browser-specific UI behaviour (Safari/iOS) was not exercised.
 
-Because the verification is not exhaustive and `README.md` could not be
-corrected, item 0988 stays open. This report is the evidence for the work done.
+Because the verification is not exhaustive, item 0988 stays open. This report is the evidence for the work done.

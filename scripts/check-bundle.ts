@@ -1,12 +1,14 @@
 /* Bundle budget gate over dist/ (hardening 0901/0902).
-   Separate gzip + brotli ceilings per bundle category:
-     shell      – initial app shell (entry JS + entry CSS)
+   Separate gzip + brotli ceilings per code bundle category:
+     shell      – initial app shell (entry JS + entry CSS + index.html)
      studio     – Studio core chunk
      viewer3d   – 3D viewer / PCB photo pane (heavy optional)
      catalog    – component catalog data
      wasm       – Rust sim-core .wasm binary
      vendor     – React/vendor runtime
-     hardware-art, optional – other lazy panes
+     hardware-art, optional – other lazy JS/CSS panes
+   Non-code static files (images, icons, sitemap, service worker, headers)
+   are reported separately and are not charged against the JS pane budgets.
    Chunk names come from node_modules/.cache/schemarick/bundle-stats.json
    (emitted by the schemarick:bundle-stats Vite plugin). Source maps are
    excluded: they are hidden, stripped from the deployed artifact and uploaded
@@ -57,8 +59,9 @@ function categoryOf(norm: string): string {
     return 'optional';
   }
   if (/\/index-[^/]+\.css$/.test(norm)) return 'shell';
-  if (/\.css$/.test(norm)) return 'optional';
-  return 'optional';
+  if (/\/sw\.js$/.test(norm)) return 'static';
+  if (/\.(css|m?js)$/.test(norm)) return 'optional';
+  return 'static';
 }
 
 let files: string[];
@@ -67,12 +70,14 @@ if (!files.some((f) => f.endsWith('.html'))) { console.error('FAIL no dist/index
 
 const totals: Record<string, { gzip: number; brotli: number; raw: number; files: number }> = {};
 let shellCount = 0;
+let staticCount = 0;
 for (const f of files) {
   const norm = f.replace(/\\/g, '/');
   // Generated per-route shells (gen-path-shells.ts) are copies of index.html.
   if (/dist\/(c|concepts|studio|explore|learn|quiz|tools|projects)(\/.+)?\/index\.html$/.test(norm) || /dist\/404\.html$/.test(norm)) { shellCount++; continue; }
   const cat = categoryOf(norm);
   if (cat === 'sourcemap') continue;
+  if (cat === 'static') { staticCount++; continue; }
   const b = readFileSync(f);
   const t = totals[cat] || (totals[cat] = { gzip: 0, brotli: 0, raw: 0, files: 0 });
   t.gzip += gzipSync(b).length;
@@ -101,7 +106,7 @@ for (const cat of Object.keys(BUDGETS)) {
 for (const [cat, t] of Object.entries(totals)) {
   if (!BUDGETS[cat]) console.log(`uncategorized ${cat}: files=${t.files} gzip=${t.gzip}`);
 }
-console.log(`route shells excluded: ${shellCount}`);
+console.log(`route shells excluded: ${shellCount}; static assets excluded: ${staticCount}`);
 if (fail) {
   console.error('BUNDLE FAIL');
   process.exit(1);

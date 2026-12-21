@@ -109,13 +109,13 @@ function commonsAccept(p: CommonsPage, queryCore: string): CommonsImageInfo | nu
   };
 }
 
-async function commonsSearch(q: string): Promise<CommonsResponse | null> {
+async function commonsSearch(q: string, signal?: AbortSignal): Promise<CommonsResponse | null> {
   const url = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&generator=search&gsrnamespace=6&gsrsearch=' +
     encodeURIComponent(q + ' filetype:bitmap') + '&gsrlimit=6&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=640&origin=*';
-  const r = await fetch(url);
+  const r = await fetch(url, signal ? { signal } : {});
   if (r.status === 429) {
     await new Promise((res) => setTimeout(res, 2000));
-    const r2 = await fetch(url);
+    const r2 = await fetch(url, signal ? { signal } : {});
     if (!r2.ok) return null;
     return (await r2.json()) as CommonsResponse;
   }
@@ -159,7 +159,7 @@ export function useCommonsImage(queryName?: string | null, directUrl?: string | 
     const core = queryName.replace(/\([^)]*\)/g, ' ').replace(/\s[—–-]\s.*$/, '').replace(/\s+/g, ' ').trim();
     const bare = (core.match(/[A-Za-z0-9][A-Za-z0-9\-]*/g) || []).sort((a, b) => b.length - a.length)[0] || core;
     const ladder = [...new Set([core, bare].filter(Boolean))];
-    schedulePhoto(async () => {
+    void schedulePhoto(async () => {
       let sawResponse = false;
       for (const q of ladder) {
         try {

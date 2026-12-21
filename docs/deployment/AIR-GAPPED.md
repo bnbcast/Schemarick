@@ -16,7 +16,9 @@ npm run build          # produces dist/
 Optional: `VITE_BASE=/schemarick/ npm run build` for a subpath.
 
 Verify the build (`npm run typecheck`, `npm run test:unit`, `npm test`) and record
-the artifact hashes (`docs/releases/RELEASE-ARCHIVE.md`).
+the artifact hashes (`docs/releases/RELEASE-ARCHIVE.md`). Generate the manifest
+with `node --experimental-strip-types scripts/release-checksums.ts --dir dist --out dist.sha256`
+and re-verify it on the target with `--verify dist.sha256 --dir dist`.
 
 ## Transfer
 

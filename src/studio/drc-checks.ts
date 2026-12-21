@@ -13,6 +13,7 @@ import {
 } from './drc-rules.ts';
 import { Bvh2, type BvhItem } from './drc-bvh.ts';
 import type { DrcWaiver } from './drc-contracts.ts';
+import { runCooperativeSteps, type CooperativeRunStats } from './perf-utils.ts';
 
 // ---------------------------------------------------------------------------
 // Board model
@@ -448,10 +449,6 @@ function buildCopperItems(board: DrcBoard): CopperItem[] {
   return items;
 }
 
-function sharedLayer(a: CopperItem, b: CopperItem): CopperLayer | undefined {
-  return a.layers.find((layer) => b.layers.includes(layer));
-}
-
 function itemPairBox(a: CopperItem, b: CopperItem): Aabb2 {
   return {
     minX: Math.min(a.box.minX, b.box.minX),
@@ -835,26 +832,47 @@ export function checkShorts(board: DrcBoard, stats?: DrcCheckStats): DrcViolatio
   const items = buildCopperItems(board);
   if (stats) stats.itemsChecked += items.length;
   const seen = new Set<string>();
-  for (let i = 0; i < items.length; i++) {
-    for (let j = i + 1; j < items.length; j++) {
-      const a = items[i];
-      const b = items[j];
-      if (a === undefined || b === undefined) continue;
-      if (a.net === b.net) continue;
-      const layer = sharedLayer(a, b);
-      if (!layer) continue;
-      if (shapeDistance(a.shape, b.shape) > 1e-6) continue;
-      const key = `${a.id}|${b.id}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      const viaInPad = (a.itemKind === 'via' && b.itemKind === 'pad') || (b.itemKind === 'via' && a.itemKind === 'pad');
-      const pourOverlap = a.itemKind === 'pour' && b.itemKind === 'pour';
-      out.push(makeViolation({
-        ruleId: 'DRC-ELE-002',
-        message: `Short on ${layer}: ${a.id} (${a.net}) overlaps ${b.id} (${b.net})${viaInPad ? ' [via-in-pad]' : pourOverlap ? ' [overlapping pours]' : ''}`,
-        x: (a.box.minX + b.box.maxX) / 2, y: (a.box.minY + b.box.maxY) / 2, layer,
-        itemA: a.id, itemB: b.id, nets: [a.net, b.net]
-      }));
+  const order = new Map<CopperItem, number>(items.map((item, index) => [item, index]));
+  const pairKey = (a: CopperItem, b: CopperItem): string => {
+    const ia = order.get(a) ?? 0;
+    const ib = order.get(b) ?? 0;
+    const [first, second, fi, si] = ia <= ib ? [a, b, ia, ib] : [b, a, ib, ia];
+    return `${first.id}|${second.id}|${fi}|${si}`;
+  };
+  /* 0714/0741: BVH broad phase per copper layer. Only bounding boxes that
+   * overlap can carry shapes closer than 1e-6, so the exact (and much more
+   * expensive) shapeDistance runs on candidates instead of every pair. */
+  const byLayer = new Map<CopperLayer, CopperItem[]>();
+  for (const item of items) {
+    for (const layer of item.layers) {
+      const list = byLayer.get(layer) ?? [];
+      list.push(item);
+      byLayer.set(layer, list);
+    }
+  }
+  for (const [layer, layerItems] of byLayer) {
+    if (layerItems.length < 2) continue;
+    const entries = layerItems.map((item, index) => ({ item, bvhId: `${index}:${item.id}` }));
+    const tree = Bvh2.build(entries.map(({ item, bvhId }): BvhItem => ({ id: bvhId, ...item.box })));
+    const byBvhId = new Map(entries.map(({ item, bvhId }) => [bvhId, item]));
+    for (const a of layerItems) {
+      for (const hit of tree.query(a.box, 1e-6)) {
+        const b = byBvhId.get(hit.id);
+        if (!b || b === a) continue;
+        if (a.net === b.net) continue;
+        if (shapeDistance(a.shape, b.shape) > 1e-6) continue;
+        const key = pairKey(a, b);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const viaInPad = (a.itemKind === 'via' && b.itemKind === 'pad') || (b.itemKind === 'via' && a.itemKind === 'pad');
+        const pourOverlap = a.itemKind === 'pour' && b.itemKind === 'pour';
+        out.push(makeViolation({
+          ruleId: 'DRC-ELE-002',
+          message: `Short on ${layer}: ${a.id} (${a.net}) overlaps ${b.id} (${b.net})${viaInPad ? ' [via-in-pad]' : pourOverlap ? ' [overlapping pours]' : ''}`,
+          x: (a.box.minX + b.box.maxX) / 2, y: (a.box.minY + b.box.maxY) / 2, layer,
+          itemA: a.id, itemB: b.id, nets: [a.net, b.net]
+        }));
+      }
     }
   }
   return out;
@@ -896,21 +914,47 @@ export function checkIslandsAndStubs(board: DrcBoard): DrcViolation[] {
     }
   }
   const connectedPoints = new Set<string>();
+  /* Spatial hash of track vertices so pads/vias only test nearby endpoints
+   * instead of every node (500-part boards have 1,000+ nodes). */
+  const CELL_MM = 5;
+  const cellKey = (x: number, y: number): string => `${Math.floor(x / CELL_MM)},${Math.floor(y / CELL_MM)}`;
+  const pointGrid = new Map<string, string[]>();
+  for (const key of adjacency.keys()) {
+    const p = pointOf.get(key);
+    if (!p) continue;
+    const bucket = pointGrid.get(cellKey(p.x, p.y)) ?? [];
+    bucket.push(key);
+    pointGrid.set(cellKey(p.x, p.y), bucket);
+  }
+  const forEachPointNear = (minX: number, minY: number, maxX: number, maxY: number, visit: (key: string, p: Point2) => void): void => {
+    const x0 = Math.floor(minX / CELL_MM);
+    const x1 = Math.floor(maxX / CELL_MM);
+    const y0 = Math.floor(minY / CELL_MM);
+    const y1 = Math.floor(maxY / CELL_MM);
+    for (let cx = x0; cx <= x1; cx++) {
+      for (let cy = y0; cy <= y1; cy++) {
+        for (const key of pointGrid.get(`${cx},${cy}`) ?? []) {
+          const p = pointOf.get(key);
+          if (p) visit(key, p);
+        }
+      }
+    }
+  };
   for (const pad of board.pads) {
     const key = endpointKey({ x: pad.x, y: pad.y });
     if (adjacency.has(key)) connectedPoints.add(key);
-    for (const existing of adjacency.keys()) {
-      const p = pointOf.get(existing);
-      if (p && pointInAabb(p, aabbFromCenter(pad.x, pad.y, pad.widthMm, pad.heightMm))) connectedPoints.add(existing);
-    }
+    const padBox = aabbFromCenter(pad.x, pad.y, pad.widthMm, pad.heightMm);
+    forEachPointNear(padBox.minX, padBox.minY, padBox.maxX, padBox.maxY, (existing, p) => {
+      if (pointInAabb(p, padBox)) connectedPoints.add(existing);
+    });
   }
   for (const via of board.vias) {
     const key = endpointKey({ x: via.x, y: via.y });
     if (adjacency.has(key)) connectedPoints.add(key);
-    for (const existing of adjacency.keys()) {
-      const p = pointOf.get(existing);
-      if (p && Math.hypot(p.x - via.x, p.y - via.y) <= via.padMm / 2) connectedPoints.add(existing);
-    }
+    const radius = via.padMm / 2;
+    forEachPointNear(via.x - radius, via.y - radius, via.x + radius, via.y + radius, (existing, p) => {
+      if (Math.hypot(p.x - via.x, p.y - via.y) <= radius) connectedPoints.add(existing);
+    });
   }
   for (const [key, neighbors] of adjacency) {
     if (neighbors.size === 1 && !connectedPoints.has(key)) {
@@ -1352,37 +1396,99 @@ export function runDrc(input: DrcBoardInput | DrcBoard, options: DrcRunOptions =
   const profile = resolveFabProfile(options.profile);
   const stats: DrcCheckStats = { itemsChecked: 0 };
   const raw: DrcViolation[] = [];
-  let checksRun = 0;
-  const run = (fn: () => DrcViolation[]): void => {
-    checksRun++;
-    raw.push(...fn());
-  };
-  run(() => checkCopperClearance(board, profile, { ...(options.region ? { region: options.region } : {}), ...(options.netVoltagesV ? { netVoltagesV: options.netVoltagesV } : {}), stats }));
-  run(() => checkMinTraceWidth(board, profile));
-  run(() => checkMinDrill(board, profile));
-  run(() => checkAnnularRing(board, profile));
-  run(() => checkHoleToHole(board, profile));
-  run(() => checkDrillAspectRatio(board, profile));
-  run(() => checkBoardEdgeClearance(board, profile, stats));
-  run(() => checkMaskSliver(board, profile));
-  run(() => checkSilkscreen(board));
-  run(() => checkCourtyardAndHeight(board));
-  run(() => checkAirwires(board));
-  run(() => checkShorts(board, stats));
-  run(() => checkIslandsAndStubs(board));
-  run(() => checkStarvedThermals(board, options.minThermalSpokes ?? 4));
-  run(() => checkPasteApertures(board));
-  run(() => checkViaInPad(board));
-  run(() => checkFiducials(board));
-  run(() => checkTestPointCoverage(board, options.testPointTargetPct ?? 0));
-  run(() => checkMountingHoles(board));
-  run(() => checkCopperBalance(board, options.copperBalanceThresholdPct ?? 15));
-  run(() => checkHolePlating(board));
-  run(() => checkTombstoneRisk(board));
-  if (options.dfmProcess) run(() => checkDfmProfiles(board, { process: options.dfmProcess as 'wave' | 'reflow', ...(options.waveDirectionDeg !== undefined ? { waveDirectionDeg: options.waveDirectionDeg } : {}) }));
-  run(() => checkImpedanceDocumentation(board, profile));
-  run(() => checkPowerTraces(board, options.power ?? {}));
+  const steps = buildDrcCheckSteps(board, profile, options, stats);
+  for (const step of steps) raw.push(...step.run());
+  return finalizeDrcReport(board, profile, raw, stats, steps.length, performance.now() - startedAt, options);
+}
 
+/**
+ * 0714: the same DRC checks, run cooperatively. Each independent check is one
+ * step; control yields to the main thread whenever the slice budget is spent,
+ * so a large board no longer produces one multi-hundred-millisecond task.
+ * `now`/`yieldFn` are injectable for deterministic tests.
+ */
+export async function runDrcCooperative(
+  input: DrcBoardInput | DrcBoard,
+  options: DrcRunOptions = {},
+  opts: {
+    budgetMs?: number;
+    now?: () => number;
+    yieldFn?: () => Promise<void>;
+    onSlice?: (info: { steps: number; sliceMs: number }) => void;
+  } = {}
+): Promise<{ report: DrcReport; stats: CooperativeRunStats }> {
+  const now = opts.now ?? (() => performance.now());
+  const startedAt = now();
+  const board = normalizeDrcBoard(input as DrcBoardInput);
+  const profile = resolveFabProfile(options.profile);
+  const stats: DrcCheckStats = { itemsChecked: 0 };
+  const raw: DrcViolation[] = [];
+  const steps = buildDrcCheckSteps(board, profile, options, stats);
+  const runStats = await runCooperativeSteps(
+    steps.map((step) => () => {
+      raw.push(...step.run());
+    }),
+    {
+      ...(opts.budgetMs !== undefined ? { budgetMs: opts.budgetMs } : {}),
+      now,
+      ...(opts.yieldFn ? { yieldFn: opts.yieldFn } : {}),
+      ...(opts.onSlice ? { onSlice: opts.onSlice } : {})
+    }
+  );
+  const report = finalizeDrcReport(board, profile, raw, stats, steps.length, now() - startedAt, options);
+  return { report, stats: runStats };
+}
+
+interface DrcCheckStep {
+  id: string;
+  run: () => DrcViolation[];
+}
+
+/** 0714: every independent DRC rule as a separately schedulable step. */
+function buildDrcCheckSteps(board: DrcBoard, profile: FabCapabilityProfile, options: DrcRunOptions, stats: DrcCheckStats): DrcCheckStep[] {
+  const steps: DrcCheckStep[] = [
+    { id: 'copper-clearance', run: () => checkCopperClearance(board, profile, { ...(options.region ? { region: options.region } : {}), ...(options.netVoltagesV ? { netVoltagesV: options.netVoltagesV } : {}), stats }) },
+    { id: 'min-trace-width', run: () => checkMinTraceWidth(board, profile) },
+    { id: 'min-drill', run: () => checkMinDrill(board, profile) },
+    { id: 'annular-ring', run: () => checkAnnularRing(board, profile) },
+    { id: 'hole-to-hole', run: () => checkHoleToHole(board, profile) },
+    { id: 'drill-aspect-ratio', run: () => checkDrillAspectRatio(board, profile) },
+    { id: 'board-edge-clearance', run: () => checkBoardEdgeClearance(board, profile, stats) },
+    { id: 'mask-sliver', run: () => checkMaskSliver(board, profile) },
+    { id: 'silkscreen', run: () => checkSilkscreen(board) },
+    { id: 'courtyard-height', run: () => checkCourtyardAndHeight(board) },
+    { id: 'airwires', run: () => checkAirwires(board) },
+    { id: 'shorts', run: () => checkShorts(board, stats) },
+    { id: 'islands-stubs', run: () => checkIslandsAndStubs(board) },
+    { id: 'starved-thermals', run: () => checkStarvedThermals(board, options.minThermalSpokes ?? 4) },
+    { id: 'paste-apertures', run: () => checkPasteApertures(board) },
+    { id: 'via-in-pad', run: () => checkViaInPad(board) },
+    { id: 'fiducials', run: () => checkFiducials(board) },
+    { id: 'test-point-coverage', run: () => checkTestPointCoverage(board, options.testPointTargetPct ?? 0) },
+    { id: 'mounting-holes', run: () => checkMountingHoles(board) },
+    { id: 'copper-balance', run: () => checkCopperBalance(board, options.copperBalanceThresholdPct ?? 15) },
+    { id: 'hole-plating', run: () => checkHolePlating(board) },
+    { id: 'tombstone-risk', run: () => checkTombstoneRisk(board) }
+  ];
+  if (options.dfmProcess) {
+    steps.push({ id: 'dfm-profiles', run: () => checkDfmProfiles(board, { process: options.dfmProcess as 'wave' | 'reflow', ...(options.waveDirectionDeg !== undefined ? { waveDirectionDeg: options.waveDirectionDeg } : {}) }) });
+  }
+  steps.push(
+    { id: 'impedance-documentation', run: () => checkImpedanceDocumentation(board, profile) },
+    { id: 'power-traces', run: () => checkPowerTraces(board, options.power ?? {}) }
+  );
+  return steps;
+}
+
+function finalizeDrcReport(
+  board: DrcBoard,
+  profile: FabCapabilityProfile,
+  raw: DrcViolation[],
+  stats: DrcCheckStats,
+  checksRun: number,
+  elapsedMs: number,
+  options: DrcRunOptions
+): DrcReport {
   let violations = dedupeViolations(raw)
     .map((v) => {
       const severity = options.severityOverrides?.[v.ruleId];
@@ -1415,7 +1521,7 @@ export function runDrc(input: DrcBoardInput | DrcBoard, options: DrcRunOptions =
       staleWaivers: staleWaivers.length,
       checksRun,
       itemsChecked: stats.itemsChecked,
-      elapsedMs: Math.round((performance.now() - startedAt) * 1000) / 1000,
+      elapsedMs: Math.round(Math.max(0, elapsedMs) * 1000) / 1000,
       cacheHit: false
     }
   };

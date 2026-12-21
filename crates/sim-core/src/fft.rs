@@ -3,9 +3,11 @@
 use std::f64::consts::PI;
 
 /// In-place radix-2 Cooley-Tukey FFT over `(re, im)` slices whose length must be a power of 2.
+///
+/// Operates on the shorter of the two slices and is a no-op for non-power-of-two
+/// lengths, so it can never index out of bounds or overflow its stage counter.
 pub fn fft_in_place(re: &mut [f64], im: &mut [f64]) {
-    let n = re.len();
-    assert_eq!(n, im.len());
+    let n = re.len().min(im.len());
     if n <= 1 || !n.is_power_of_two() {
         return;
     }
@@ -51,14 +53,20 @@ pub fn fft_in_place(re: &mut [f64], im: &mut [f64]) {
             }
             start += len;
         }
-        len <<= 1;
+        len = match len.checked_mul(2) {
+            Some(next) => next,
+            None => break,
+        };
     }
 }
 
 /// Compute single-sided magnitude spectrum of a real signal (length power of 2).
+///
+/// Returns an empty spectrum for empty, non-power-of-two, or non-finite input so
+/// a single NaN sample cannot silently poison every downstream bin.
 pub fn magnitude_spectrum(samples: &[f64]) -> Vec<f64> {
     let n = samples.len();
-    if n == 0 || !n.is_power_of_two() {
+    if n == 0 || !n.is_power_of_two() || samples.iter().any(|s| !s.is_finite()) {
         return Vec::new();
     }
     let mut re = samples.to_vec();
@@ -80,5 +88,36 @@ mod tests {
         assert_eq!(spec.len(), 8);
         assert!(spec[3] > 0.49);
         assert!(spec[1] < 1e-9);
+    }
+
+    #[test]
+    fn non_power_of_two_and_mismatched_lengths_are_safe_noops() {
+        let mut re = [1.0, 2.0, 3.0];
+        let mut im = [0.0; 5];
+        fft_in_place(&mut re, &mut im);
+        assert_eq!(re, [1.0, 2.0, 3.0], "non-power-of-two must not be touched");
+        assert!(magnitude_spectrum(&re).is_empty());
+
+        let mut re = [1.0, 2.0, 3.0, 4.0];
+        let mut im = [0.0, 0.0];
+        fft_in_place(&mut re, &mut im);
+        assert!(re.iter().all(|v| v.is_finite()));
+    }
+
+    #[test]
+    fn non_finite_samples_do_not_poison_the_spectrum() {
+        assert!(magnitude_spectrum(&[0.0, f64::NAN, 0.0, 0.0]).is_empty());
+        assert!(magnitude_spectrum(&[0.0, f64::INFINITY, 0.0, 0.0]).is_empty());
+    }
+
+    #[test]
+    fn impulse_has_flat_unit_spectrum() {
+        let mut samples = vec![0.0; 8];
+        samples[0] = 8.0;
+        let spec = magnitude_spectrum(&samples);
+        assert_eq!(spec.len(), 4);
+        for (k, mag) in spec.iter().enumerate() {
+            assert!((mag - 1.0).abs() < 1e-12, "bin {k} = {mag}");
+        }
     }
 }

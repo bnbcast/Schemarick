@@ -2,7 +2,7 @@ import { reportCaughtError } from './studio/error-reporting.ts';
 import './core/logic.ts';
 import './core/data.ts';
 import React, { Suspense, lazy, useDeferredValue, useEffect, useMemo, useRef, useState, Fragment } from 'react';
-import type { ComponentType, ReactElement, DependencyList } from 'react';
+import type { ComponentType, ReactElement } from 'react';
 import { Icon, BrandLogo, catMeta } from './icons.tsx';
 import { CATALOG, bySlug, COUNTS, fullSpecs, norm, searchCatalog } from './catalog.ts';
 import { BASE_NOSLASH, go, parseLocation, parseHash } from './app/routing.ts';
@@ -17,8 +17,11 @@ import Profile from './app/ProfileView.tsx';
 import ErrorBoundary from './app/ErrorBoundary.tsx';
 import { resolveInitialTheme } from './studio/ide-polish.ts';
 import { buildFeatureVoteIssueUrl } from './studio/collab-sync-extras.ts';
+import { buildUsabilityFeedbackUrl, classifyToastTone, ToastQueue } from './studio/ux-resilience.ts';
 import { safeExternalUrl } from './studio/part-generators.ts';
 import { useDialogA11y, useModalScrollLock } from './studio/dialog-a11y.ts';
+import { ToastStack } from './studio/ToastStack.tsx';
+import type { ToastInput, ToastItem } from './studio/ux-resilience.ts';
 
 const Studio: ComponentType = lazy(loadStudio as any);
 const Learn: ComponentType = lazy(loadLearn as any);
@@ -55,7 +58,10 @@ export default function App() {
   const wasStudioRef = useRef(route.parts[0] === 'studio');
   const sidebarBeforeStudioRef = useRef(typeof window === 'undefined' || window.innerWidth > 760);
   const sidebarResizeRef = useRef<any>(null);
-  const [toastMsg, setToastMsg] = useState('');
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const toastQueueRef = useRef<ToastQueue | null>(null);
+  if (!toastQueueRef.current) toastQueueRef.current = new ToastQueue();
+  const toastQueue = toastQueueRef.current;
   const [palOpen, setPalOpen] = useState(false);
   const [palQ, setPalQ] = useState('');
   const [palScope, setPalScope] = useState('all'); // 'all' | 'core' | 'circuits' | 'nav'
@@ -67,7 +73,6 @@ export default function App() {
   const mainRef = useRef<any>(null);
   const palInputRef = useRef<any>(null);
   const palReturnFocus = useRef<any>(null);
-  const toastTimer = useRef<any>(null);
   const palDialogRef = useRef<any>(null);
   useDialogA11y(palDialogRef, closePalette, palOpen);
   useModalScrollLock(palOpen);
@@ -141,7 +146,7 @@ export default function App() {
 
   /* Idle-preload lazy Studio, Learn & Tools chunks immediately after first paint so opening them is 0ms instant */
   useEffect(() => {
-    const prefetch = () => { loadStudio().catch(() => {}); loadLearn().catch(() => {}); loadTools().catch(() => {}); };
+    const prefetch = () => { void loadStudio().catch(() => {}); void loadLearn().catch(() => {}); void loadTools().catch(() => {}); };
     if (typeof requestIdleCallback === 'function') {
       const id = requestIdleCallback(prefetch, { timeout: 6000 });
       return () => cancelIdleCallback(id);
@@ -167,11 +172,20 @@ export default function App() {
     if (mainRef.current) mainRef.current.scrollTop = 0;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route]);
-  const toast = (msg: string) => {
-    setToastMsg(msg);
-    clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToastMsg(''), 2800);
+  const toast = (msg: string, options: Omit<ToastInput, 'message'> = {}) => {
+    toastQueue.push({ message: msg, tone: classifyToastTone(msg), ...options }, Date.now());
+    setToasts([...toastQueue.items()]);
   };
+  const pauseToasts = () => { toastQueue.pause(Date.now()); setToasts([...toastQueue.items()]); };
+  const resumeToasts = () => { toastQueue.resume(Date.now()); setToasts([...toastQueue.items()]); };
+  const dismissToast = (id: string) => { toastQueue.dismiss(id); setToasts([...toastQueue.items()]); };
+  useEffect(() => {
+    if (!toasts.some((t) => !t.critical && !t.paused)) return undefined;
+    const id = setInterval(() => {
+      if (toastQueue.tick(Date.now()).length) setToasts([...toastQueue.items()]);
+    }, 250);
+    return () => clearInterval(id);
+  }, [toasts, toastQueue]);
   useEffect(() => {
     const onKey = (e: any) => {
       if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) {
@@ -211,7 +225,6 @@ export default function App() {
     { kind: 'nav', id: 'nav-profile', title: 'Maker Profile', sub: 'Saved circuits, scope CSV captures, build photos & badges', ic: 'user', col: '#30D158', href: '#/profile' }
   ], []);
 
-  const palDeps: DependencyList = [deferredPalQ, palScope, QUICK_NAV];
   const palItems = useMemo(() => {
     const q = deferredPalQ.trim();
     const nq = norm(q);
@@ -244,7 +257,7 @@ export default function App() {
       QUICK_NAV.filter((x: any) => norm(x.title + ' ' + x.sub).includes(nq)).slice(0, 3).forEach((n) => out.push(n));
     }
     return out;
-  }, palDeps);
+  }, [deferredPalQ, palScope, QUICK_NAV]);
 
   useEffect(() => {
     if (!palOpen) return;
@@ -316,10 +329,10 @@ export default function App() {
         <div className="shell">
           <aside className={'sidebar' + (sidebarOpen ? ' open' : ' closed')} id="sidebar" style={sidebarOpen ? { width: sidebarWidth, flexBasis: sidebarWidth } : undefined} aria-label="Primary">
             <div className="sidebar-scroll">
-              <div className="brand" role="button" tabIndex={0} onClick={() => go('#/')} onKeyDown={(e: any) => { if (e.key === 'Enter') go('#/'); }} style={{ cursor: 'pointer' }}>
-                <div className="brand-mark" aria-hidden="true"><BrandLogo size={18} /></div>
-                <div><div className="brand-title">Schemarick</div><small>Encyclopedia &amp; Studio</small></div>
-              </div>
+              <button type="button" className="brand" onClick={() => go('#/')} style={{ cursor: 'pointer', background: 'transparent', border: 0, color: 'inherit', textAlign: 'left', width: '100%', font: 'inherit' }}>
+                <span className="brand-mark" aria-hidden="true"><BrandLogo size={18} /></span>
+                <span><span className="brand-title">Schemarick</span><small>Encyclopedia &amp; Studio</small></span>
+              </button>
               <nav aria-label="Main navigation">
                 {navMain.map(([href, icName, label, cnt]) => {
                   const active = href.slice(1) === (routeKey || '/');
@@ -363,7 +376,7 @@ export default function App() {
                 })}
               </nav>
             </div>
-            <div className="side-foot">{CATALOG.length.toLocaleString()} parts · {D.CORE.length} deep articles<br />Datasheets link to official PDFs<br /><a href={safeExternalUrl(buildFeatureVoteIssueUrl('bnbcast/Schemarick', 'Feature request', 'Describe the feature you would like to see:\n\n')) ?? '#'} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-bright)' }}>Request a feature ↗</a></div>
+            <div className="side-foot">{CATALOG.length.toLocaleString()} parts · {D.CORE.length} deep articles<br />Datasheets link to official PDFs<br /><a href={safeExternalUrl(buildFeatureVoteIssueUrl('bnbcast/Schemarick', 'Feature request', 'Describe the feature you would like to see:\n\n')) ?? '#'} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-bright)' }}>Request a feature ↗</a>{' · '}<a href={safeExternalUrl(buildUsabilityFeedbackUrl('bnbcast/Schemarick', { workflow: 'Studio (name the workflow)', whatHappened: 'Describe what confused you', expected: 'What you expected instead', severity: 'minor', ...(typeof navigator !== 'undefined' ? { browser: navigator.userAgent } : {}) })) ?? '#'} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-bright)' }}>Report a confusing workflow ↗</a></div>
           </aside>
           {sidebarOpen && <div className="sidebar-resizer" role="separator" aria-orientation="vertical" aria-label="Resize navigation sidebar" onPointerDown={startSidebarResize} />}
           <main id="main" tabIndex={-1} ref={mainRef}><div id="view"><ErrorBoundary key={routeKey}>{view}</ErrorBoundary></div></main>
@@ -479,7 +492,7 @@ export default function App() {
           </div>
         </div>
       )}
-      <div className={'toast' + (toastMsg ? ' show' : '')} role="status" aria-live="polite">{toastMsg}</div>
+      <ToastStack items={toasts} onDismiss={dismissToast} onPause={pauseToasts} onResume={resumeToasts} />
     </Fragment>
   );
 }

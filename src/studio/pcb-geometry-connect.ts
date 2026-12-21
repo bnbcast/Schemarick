@@ -215,7 +215,7 @@ export function detectSplitNets(segments: CopperSegment[], pads: PadLike[]): Spl
       const root = uf.find(i);
       groups.set(root, [...(groups.get(root) ?? []), p.id]);
     }
-    const padGroups = [...groups.values()].map((g) => g.sort());
+    const padGroups = [...groups.values()].map((g) => [...g].sort());
     reports.push({
       net,
       split: padGroups.length > 1,

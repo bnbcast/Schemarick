@@ -161,11 +161,11 @@ export interface FabSilkProfile {
   minTextHeightMm: number;
 }
 
-export const FAB_SILK_PROFILES: Record<'jlcpcb-standard' | 'oshpark' | 'pcbway-advanced', FabSilkProfile> = {
+export const FAB_SILK_PROFILES: Readonly<Record<'jlcpcb-standard' | 'oshpark' | 'pcbway-advanced', FabSilkProfile>> = Object.freeze({
   'jlcpcb-standard': { id: 'jlcpcb-standard', minLineWidthMm: 0.15, minTextHeightMm: 0.8 },
   oshpark: { id: 'oshpark', minLineWidthMm: 0.152, minTextHeightMm: 1.0 },
   'pcbway-advanced': { id: 'pcbway-advanced', minLineWidthMm: 0.1, minTextHeightMm: 0.7 }
-};
+});
 
 export interface SilkPrimitive {
   id: string;

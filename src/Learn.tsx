@@ -566,7 +566,7 @@ function QuizView({ params }: { params: Record<string, string | undefined> }) {
     if (params.track) sp.set('track', params.track);
     const url = window.location.origin + BASE_NOSLASH + '/quiz?' + sp.toString();
     if (navigator.clipboard) {
-      navigator.clipboard.writeText(url).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1800); }, () => {});
+      void navigator.clipboard.writeText(url).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1800); }, () => {});
     }
   };
 

@@ -25,9 +25,11 @@ function safePut(cacheName, key, response) {
   } catch (e) { /* body already used — skip caching this one */ }
 }
 
+/* A new worker installs and then WAITS: the page shows "New version available"
+   (src/main.tsx) and only posts SKIP_WAITING when the user accepts, so an update
+   never force-reloads mid-edit (hardening 0911). */
 self.addEventListener('install', (e) => {
-  e.waitUntil(Promise.allSettled(SHELL.map((u) => caches.open(STATIC).then((c) => c.add(u))))
-    .then(() => self.skipWaiting()));
+  e.waitUntil(Promise.allSettled(SHELL.map((u) => caches.open(STATIC).then((c) => c.add(u)))));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys()

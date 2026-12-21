@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "categories": {
+    "catalog": {
+      "gzip": 657545,
+      "brotli": 504334
+    },
+    "optional": {
+      "gzip": 152781,
+      "brotli": 131954
+    },
+    "hardware-art": {
+      "gzip": 78081,
+      "brotli": 62051
+    },
+    "shell": {
+      "gzip": 81426,
+      "brotli": 68186
+    },
+    "vendor": {
+      "gzip": 45421,
+      "brotli": 39692
+    },
+    "studio": {
+      "gzip": 283583,
+      "brotli": 230602
+    },
+    "viewer3d": {
+      "gzip": 36740,
+      "brotli": 31018
+    }
+  }
+}

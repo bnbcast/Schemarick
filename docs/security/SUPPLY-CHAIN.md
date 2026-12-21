@@ -2,18 +2,17 @@
 
 Covers hardening items **0574-0582** and **0597** in
 `docs/HARDENING-1000.md`. This document states the policy and the tooling that
-exists in the repository; items that require changes under `.github/` remain open
-because workflows are owned by the release/CI maintainers.
+exists in the repository, including the `.github/` workflow wiring.
 
 ## CI dependency and vulnerability gates
 
 | Gate | Command | Status |
 |---|---|---|
-| Runtime JS advisories | `npm audit --omit=dev` (fails on high/critical) | **Open** - needs a CI step |
-| Rust advisories | `cargo audit` on `crates/sim-core/Cargo.lock` | **Open** - needs a CI step (lockfile is generated at build time) |
+| Runtime JS advisories | `npm audit --omit=dev` (fails on high/critical) | Done (`ci.yml`, `nightly.yml`) |
+| Rust advisories | `cargo audit` on `crates/sim-core/Cargo.lock` | Done (`rust-sim-core.yml`, `nightly.yml`) |
 | Static sinks / secrets | `npm run security:check` | Done (CI + `.githooks/pre-commit`) |
-| License compatibility | `node --experimental-strip-types scripts/audit-licenses.ts --include-dev` | Done (script; CI wiring open) |
-| SBOM | `node --experimental-strip-types scripts/generate-sbom.ts --out sbom.cdx.json` | Done (script; per-release publication open) |
+| License compatibility | `node --experimental-strip-types scripts/audit-licenses.ts --include-dev` | Done (npm gated in `ci.yml`; Rust report in `nightly.yml`) |
+| SBOM | `node --experimental-strip-types scripts/generate-sbom.ts --release-dir sbom` | Done (`deploy.yml` publishes CycloneDX + SPDX + sha256 per release) |
 
 Never merge a high/critical runtime advisory without either an upgrade or a
 written, time-boxed exception in the release notes.
@@ -34,22 +33,22 @@ Rules:
 3. First-party actions (`actions/*`) are pinned too; the SHA is the trust anchor.
 4. A review step checks the SHA against the upstream release before merging.
 
-Current workflows still use tag pins, so **0576 remains open** until `.github/`
-is updated by its owners.
+All `.github/workflows/*.yml` actions are pinned to 40-character SHAs with the
+version in a trailing comment; Dependabot updates the SHA and comment together.
 
 ## Least privilege (0577)
 
 Every workflow starts from `permissions: contents: read` and each job adds only
 the scopes it needs (`pages: write`, `id-token: write`, `issues: write`, ...).
-The default `GITHUB_TOKEN` must never be write-all. Review is pending on the
-workflow set, so **0577 remains open**.
+The default `GITHUB_TOKEN` must never be write-all. Every workflow now has a
+top-level `contents: read` default and each job declares its own scopes (deploy:
+`pages: write` + `id-token: write`; issue-reporting jobs: `issues: write`).
 
 ## Automated dependency updates (0578)
 
 Dependabot is configured for npm, Cargo, GitHub Actions, and Docker in
-`.github/dependabot.yml`. Grouping, security-only update PRs, and the required
-CI validation are still to be confirmed by the CI owners, so **0578 remains
-open** here.
+`.github/dependabot.yml`, with grouped security updates plus grouped minor/patch
+version updates. Dependabot pull requests run the regular `ci.yml` workflow.
 
 ## Secret scanning (0582)
 
@@ -78,8 +77,9 @@ the final deploy artifact to also require zero `.map` files.
 
 `scripts/generate-sbom.ts` emits CycloneDX 1.5 or SPDX 2.3 JSON from
 `package-lock.json` and `Cargo.lock`, sorted and deduplicated for reproducible
-artifacts (`SOURCE_DATE_EPOCH` supported). Attach the SBOM to each release
-artifact once the release workflow is updated.
+artifacts (`SOURCE_DATE_EPOCH` supported). `deploy.yml` generates the SBOM with
+`SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)` and uploads `sbom/` as a
+90-day release artifact on every production deployment.
 
 ## License audit (0597)
 
@@ -87,7 +87,10 @@ artifact once the release workflow is updated.
 Unlicense, CC0-1.0, MIT-0, Blue Oak, Zlib, and WTFPL; MPL/LGPL/CC-BY are reported
 for human review and GPL/AGPL/SSPL/BUSL are denied. npm licenses are read from
 the lockfile plus `node_modules`; Rust licenses require `cargo metadata`
-(`--rust-metadata <file>`) because `Cargo.lock` has no license field.
+(`--rust-metadata <file>`) because `Cargo.lock` has no license field. `ci.yml`
+runs the npm audit with `--strict`; `nightly.yml` generates `cargo metadata` and
+runs the combined audit as a report until a cargo-capable maintainer signs off
+on the unknown/review buckets.
 
 ## Verification
 

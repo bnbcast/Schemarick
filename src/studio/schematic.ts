@@ -3,7 +3,7 @@
    ERC, orthogonal routing, and BOM CSV via the Rust/WASM `sim-core` module when loaded. */
 import { reportCaughtError } from './error-reporting.ts';
 import { esc } from '../shared.ts';
-import { getSimCoreWasm } from '../wasm/sim-core-loader.ts';
+import { getSimCoreWasm, runErcWasm } from '../wasm/sim-core-loader.ts';
 import { computeJunctionDots } from './schematic-extras.ts';
 import { sanitizeNetNameAscii } from './eda-format-tools.ts';
 import type {
@@ -934,13 +934,13 @@ export function runErc(
     }
   }
 
-  const wasm = getSimCoreWasm();
-  if (wasm && typeof wasm.run_erc_wasm === 'function') {
+  const counts = (nets && Array.isArray(nets.list))
+    ? new Uint32Array(nets.list.map((n) => (n && n.pins ? n.pins.length : 0)))
+    : new Uint32Array(0);
+  const ercJson = runErcWasm(new Uint32Array(railNets), new Uint32Array(gndNets), counts);
+  if (ercJson !== null) {
     try {
-      const counts = (nets && Array.isArray(nets.list))
-        ? new Uint32Array(nets.list.map((n) => (n && n.pins ? n.pins.length : 0)))
-        : new Uint32Array(0);
-      const parsed = JSON.parse((wasm.run_erc_wasm as any)(new Uint32Array(railNets), new Uint32Array(gndNets), counts));
+      const parsed = JSON.parse(ercJson);
       if (Array.isArray(parsed)) findings.push(...(parsed as ErcFinding[]));
     } catch (caught) { reportCaughtError('studio-schematic', caught); /* fall back to JS checks below */ }
   } else {

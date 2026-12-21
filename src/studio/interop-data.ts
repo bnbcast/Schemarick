@@ -7,6 +7,12 @@
  */
 
 import { sanitizeZipEntryName } from './zip.ts';
+import { nearlyEqual } from './numeric.ts';
+
+/** Compare optional millimetre coordinates with tolerance (0070). */
+function sameMm(a: number | undefined, b: number | undefined): boolean {
+  return a === undefined || b === undefined ? a === b : nearlyEqual(a, b);
+}
 
 /* ------------------------------------------------------------------------- *
  * Text encodings                                                            *
@@ -949,6 +955,28 @@ export class ImportStagingArea {
     }
   }
 
+  /**
+   * Diff a staged import against the current project entities before the
+   * caller commits it, so the merge can be previewed (added/removed/changed)
+   * instead of applied blind. Never mutates the staged payload or project.
+   */
+  previewMerge(id: string, current: Readonly<Record<string, string>>): { ok: boolean; preview: MergePreview | null; errors: string[] } {
+    const record = this.records.get(id);
+    if (!record) return { ok: false, preview: null, errors: [`Unknown staged import "${id}".`] };
+    if (record.meta.status !== 'staged' && record.meta.status !== 'validated') {
+      return { ok: false, preview: null, errors: [`Staged import "${id}" is ${record.meta.status}; only staged or validated imports can be previewed.`] };
+    }
+    const data = record.data;
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      return { ok: false, preview: null, errors: [`Staged import "${id}" is not a keyed entity record and cannot be diffed.`] };
+    }
+    const incoming: Record<string, string> = {};
+    for (const [key, value] of Object.entries(data as Record<string, unknown>)) {
+      incoming[key] = typeof value === 'string' ? value : JSON.stringify(value);
+    }
+    return { ok: true, preview: buildMergePreview(current, incoming), errors: [] };
+  }
+
   discard(id: string): boolean {
     const record = this.records.get(id);
     if (!record) return false;
@@ -1115,7 +1143,7 @@ export function validateFootprint(footprint: FootprintSpec): FootprintValidation
     }
     const key = String(pad.number ?? '');
     const previous = numbers.get(key);
-    if (previous && previous.xMm === pad.xMm && previous.yMm === pad.yMm && previous.shape === pad.shape) {
+    if (previous && sameMm(previous.xMm, pad.xMm) && sameMm(previous.yMm, pad.yMm) && previous.shape === pad.shape) {
       errors.push(`${tag} duplicates pad number ${key} at the same position.`);
     }
     numbers.set(key, pad);

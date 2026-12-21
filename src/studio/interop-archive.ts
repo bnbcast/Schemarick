@@ -7,6 +7,7 @@ import { crc32, buildZip, sanitizeZipEntryName } from './zip.ts';
 import { inspectZip, type ZipInspection } from './interop-xml.ts';
 import { stripLocalPaths } from './interop-data.ts';
 import { logEvent } from './diagnostics.ts';
+import { reportCaughtError } from './error-reporting.ts';
 
 /* ------------------------------------------------------------------------- *
  * Shareable project archives (.schemarick.zip)                              *
@@ -326,6 +327,52 @@ export function validate3dModel(name: string, bytes: Uint8Array, opts?: { maxByt
     }
   }
   return { ok: errors.length === 0, quarantined: errors.length > 0, format, errors, warnings, byteLength, stats };
+}
+
+export interface Custom3dModelAsset { name: string; bytes: Uint8Array }
+
+export interface Quarantined3dModelAsset {
+  name: string;
+  byteLength: number;
+  format: Model3dFormat | 'unknown';
+  errors: string[];
+}
+
+export interface Model3dQuarantineResult {
+  accepted: Array<{ name: string; byteLength: number; format: Model3dFormat; validation: Model3dValidation }>;
+  quarantined: Quarantined3dModelAsset[];
+  warnings: string[];
+}
+
+/**
+ * Validate a batch of custom 3D models before they reach the viewer. Anything
+ * malformed is quarantined with its errors; a validator that somehow throws is
+ * caught as well, so `PcbPhotoAnd3DView` can never crash on bad model data.
+ */
+export function quarantine3dModelAssets(
+  assets: readonly Custom3dModelAsset[],
+  opts?: { maxBytes?: number }
+): Model3dQuarantineResult {
+  const accepted: Model3dQuarantineResult['accepted'] = [];
+  const quarantined: Quarantined3dModelAsset[] = [];
+  const warnings: string[] = [];
+  for (const asset of assets) {
+    const name = String(asset?.name ?? 'unnamed');
+    const bytes = asset?.bytes ?? new Uint8Array();
+    try {
+      const validation = validate3dModel(name, bytes, opts);
+      warnings.push(...validation.warnings.map((w) => `${name}: ${w}`));
+      if (validation.ok && !validation.quarantined && validation.format !== 'unknown') {
+        accepted.push({ name, byteLength: bytes.byteLength, format: validation.format, validation });
+      } else {
+        quarantined.push({ name, byteLength: bytes.byteLength, format: validation.format, errors: validation.errors.length ? validation.errors : ['Model was quarantined.'] });
+      }
+    } catch (error) {
+      const reported = reportCaughtError('interop.model3d', error, { file: name });
+      quarantined.push({ name, byteLength: bytes.byteLength, format: 'unknown', errors: [reported.message] });
+    }
+  }
+  return { accepted, quarantined, warnings };
 }
 
 /* ------------------------------------------------------------------------- *

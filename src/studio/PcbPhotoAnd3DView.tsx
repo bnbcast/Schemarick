@@ -24,79 +24,23 @@ import {
 } from './pcb-shortcuts.ts';
 import { normalizeWheelDeltaY } from './perf-input.ts';
 import { compute3dFitScale } from './viewer3d-tools.ts';
+import { quarantine3dModelAssets, type Custom3dModelAsset } from './interop-archive.ts';
 import { CanvasSurfaceController } from './display-shader-helpers.ts';
 import type { CanvasBackend, CanvasLike } from './display-shader-helpers.ts';
+import { DEFAULT_3D_SETTINGS, DEFAULT_PHOTO_SETTINGS } from './pcb-view-settings.ts';
+import type {
+  PcbProbeOverlay,
+  PhotoBoardColor,
+  PhotoSurfaceFinish,
+  PhotoViewSettings,
+  View3DLayerFlags,
+  View3DSettings
+} from './pcb-view-settings.ts';
 
-export type PhotoBoardColor = 'Blue' | 'Green' | 'Red' | 'Black' | 'White' | 'Purple' | 'Yellow';
-export type PhotoSurfaceFinish = 'Gold' | 'Silver';
-
-export interface PhotoViewSettings {
-  background: string;
-  units: 'mm' | 'mil' | 'inch';
-  gridVisible: boolean;
-  gridStyle: 'Line' | 'Dot';
-  gridSizeMm: number;
-  boardSide: 'Top' | 'Bottom';
-  silkScreen: boolean;
-  boardColor: PhotoBoardColor;
-  surfaceFinish: PhotoSurfaceFinish;
-}
-
-export interface View3DLayerFlags {
-  model3d: boolean;
-  topSilk: boolean;
-  topSolderMask: boolean;
-  topPasteMask: boolean;
-  topLayer: boolean;
-  substrate1: boolean;
-  bottomLayer: boolean;
-  bottomPasteMask: boolean;
-  bottomSolderMask: boolean;
-  bottomSilk: boolean;
-}
-
-export interface View3DSettings {
-  units: 'mm' | 'mil' | 'inch';
-  background: string;
-  boardThicknessMm: number;
-  layerDistanceMm: number;
-  boardColor: PhotoBoardColor;
-  surfaceFinish: PhotoSurfaceFinish;
-  layers: View3DLayerFlags;
-}
-
-export const DEFAULT_PHOTO_SETTINGS: PhotoViewSettings = {
-  background: '#000000',
-  units: 'mm',
-  gridVisible: true,
-  gridStyle: 'Line',
-  gridSizeMm: 2,
-  boardSide: 'Top',
-  silkScreen: true,
-  boardColor: 'Blue',
-  surfaceFinish: 'Gold'
-};
-
-export const DEFAULT_3D_SETTINGS: View3DSettings = {
-  units: 'mm',
-  background: '#808080',
-  boardThicknessMm: 1.6,
-  layerDistanceMm: 0,
-  boardColor: 'Blue',
-  surfaceFinish: 'Gold',
-  layers: {
-    model3d: true,
-    topSilk: true,
-    topSolderMask: true,
-    topPasteMask: true,
-    topLayer: true,
-    substrate1: true,
-    bottomLayer: true,
-    bottomPasteMask: true,
-    bottomSolderMask: true,
-    bottomSilk: true
-  }
-};
+/* 0732: the settings model lives in pcb-view-settings.ts so panels can import
+ * it without pulling in this heavy viewer; keep the old import path working. */
+export { DEFAULT_3D_SETTINGS, DEFAULT_PHOTO_SETTINGS };
+export type { PcbProbeOverlay, PhotoBoardColor, PhotoSurfaceFinish, PhotoViewSettings, View3DLayerFlags, View3DSettings };
 
 const viewBtnStyle: CSSProperties = {
   padding: '3px 9px',
@@ -1044,6 +988,8 @@ export interface PcbPhotoViewCanvasProps {
   onCameraChange: (next: PcbCamera) => void;
   onViewportSize?: (size: { w: number; h: number }) => void;
   onCursorMm?: (pt: { x: number; y: number } | null) => void;
+  /** DRC cross-probe marker (board millimetres, origin top-left). */
+  probe?: PcbProbeOverlay | null;
 }
 
 export function PcbPhotoViewCanvas({
@@ -1051,7 +997,8 @@ export function PcbPhotoViewCanvas({
   camera,
   onCameraChange,
   onViewportSize,
-  onCursorMm
+  onCursorMm,
+  probe
 }: PcbPhotoViewCanvasProps) {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
@@ -1318,6 +1265,32 @@ export function PcbPhotoViewCanvas({
             showSilk={settings.silkScreen}
           />
         </g>
+
+        {/* DRC cross-probe marker (board coordinates centered on the photo view) */}
+        {probe?.point && (
+          <g data-probe-marker="drc" pointerEvents="none">
+            <circle
+              cx={probe.point.x - GAMEPAD_BOARD_WIDTH_MM / 2}
+              cy={probe.point.y - GAMEPAD_BOARD_HEIGHT_MM / 2}
+              r={2.4}
+              fill="none"
+              stroke="#f97316"
+              strokeWidth={1.2}
+              vectorEffect="non-scaling-stroke"
+            />
+            <circle cx={probe.point.x - GAMEPAD_BOARD_WIDTH_MM / 2} cy={probe.point.y - GAMEPAD_BOARD_HEIGHT_MM / 2} r={0.5} fill="#f97316" />
+            <text
+              x={probe.point.x - GAMEPAD_BOARD_WIDTH_MM / 2 + 3.4}
+              y={probe.point.y - GAMEPAD_BOARD_HEIGHT_MM / 2 - 2.6}
+              fontSize={3}
+              fill="#f97316"
+              fontWeight={700}
+              fontFamily="monospace"
+            >
+              {probe.refs.join(',') || 'DRC'}
+            </text>
+          </g>
+        )}
       </svg>
       <div style={{ position: 'absolute', right: 10, bottom: 10, display: 'flex', gap: 6 }}>
         <button type="button" aria-label="Export view as PNG" title="Export PNG" onClick={exportViewPng} style={viewBtnStyle}>
@@ -1362,9 +1335,16 @@ export interface Pcb3DViewCanvasProps {
   settings: View3DSettings;
   zoomSignal?: number;
   zoomDeltaSignal?: { seq: number; factor: number; reset?: boolean };
+  /** Custom STEP/OBJ/glTF models; malformed ones are quarantined, never rendered. */
+  modelAssets?: readonly Custom3dModelAsset[];
+  /** DRC cross-probe marker (board millimetres, origin top-left). */
+  probe?: PcbProbeOverlay | null;
 }
 
-export function Pcb3DViewCanvas({ settings, zoomDeltaSignal }: Pcb3DViewCanvasProps) {
+const NO_MODEL_ASSETS: readonly Custom3dModelAsset[] = [];
+
+export function Pcb3DViewCanvas({ settings, zoomDeltaSignal, modelAssets, probe }: Pcb3DViewCanvasProps) {
+  const modelQuarantine = useMemo(() => quarantine3dModelAssets(modelAssets ?? NO_MODEL_ASSETS), [modelAssets]);
   const [rotX, setRotX] = useState(24);
   const [rotY, setRotY] = useState(-14);
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -1513,6 +1493,7 @@ export function Pcb3DViewCanvas({ settings, zoomDeltaSignal }: Pcb3DViewCanvasPr
       ref={wrapRef}
       data-testid="pcb-3d-view"
       data-zoom={scale}
+      data-model-assets={modelQuarantine.accepted.map((a) => a.name).join(',')}
       onContextMenu={(e: { preventDefault: () => void }) => e.preventDefault()}
       onPointerDown={(e: { button: number; shiftKey: boolean; clientX: number; clientY: number }) => {
         setSmoothReset(false);
@@ -1605,6 +1586,15 @@ export function Pcb3DViewCanvas({ settings, zoomDeltaSignal }: Pcb3DViewCanvasPr
             show3dBodies={L.model3d}
             is3dShade={true}
           />
+          {probe?.point && (
+            <g data-probe-marker="drc" pointerEvents="none" transform={`translate(${probe.point.x}, ${probe.point.y})`}>
+              <circle r={5} fill="none" stroke="#f97316" strokeWidth={0.8} strokeDasharray="1.5 1" />
+              <circle r={1} fill="#f97316" />
+              {probe.refs.map((ref, index) => (
+                <text key={ref} x={6} y={-6 - index * 3} fontSize={2.6} fill="#f97316" fontWeight={700} fontFamily="monospace">{ref}</text>
+              ))}
+            </g>
+          )}
         </svg>
 
         {/* BACK (BOTTOM) FACE (rotated 180° around Y so it faces outward on the back!) */}
@@ -1632,6 +1622,32 @@ export function Pcb3DViewCanvas({ settings, zoomDeltaSignal }: Pcb3DViewCanvasPr
           />
         </svg>
       </div>
+
+      {/* Malformed custom 3D models are quarantined here; they never reach the viewport. */}
+      {modelQuarantine.quarantined.length > 0 && (
+        <div
+          data-testid="pcb-3d-model-quarantine"
+          role="status"
+          style={{
+            position: 'absolute',
+            top: 12,
+            left: 12,
+            right: 12,
+            maxHeight: 96,
+            overflow: 'hidden',
+            padding: '8px 10px',
+            borderRadius: 6,
+            background: 'rgba(127,29,29,.85)',
+            color: '#fee2e2',
+            font: '11px/1.4 ui-monospace, monospace',
+            pointerEvents: 'none'
+          }}
+        >
+          {modelQuarantine.quarantined.map((q) => (
+            <div key={q.name}>{q.name} quarantined: {q.errors[0]}</div>
+          ))}
+        </div>
+      )}
 
       {/* Bottom-Left EasyEDA 3D Reset / Flip Circular Arrow Button */}
       <button

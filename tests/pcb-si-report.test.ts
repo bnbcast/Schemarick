@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSiReport, siReportToJson, siReportToCsv, parseSiReportCsv } from '../src/studio/pcb-si-report.ts';
+import { buildSiReport, buildConsoleSiReport, siReportToJson, siReportToCsv, parseSiReportCsv } from '../src/studio/pcb-si-report.ts';
 import { crossCheckMicrostripImpedance } from '../src/studio/pcb-si-impedance.ts';
 import { creepageRequirementMm, dcIrDrop, estimateCrosstalk, boardEdgeEmiWarnings, checkStubLengths } from '../src/studio/pcb-si-integrity.ts';
 import { matchByteLaneDelays } from '../src/studio/pcb-diff-pair.ts';
@@ -49,6 +49,46 @@ test('0345 SI report aggregates findings and exports structured JSON and CSV', (
   assert.ok(csv.includes('"'));
   const basisRow = rows.find((r) => r.section === 'creepage' && r.field === 'basis');
   assert.ok(basisRow && basisRow.value.includes(','), 'creepage basis carries a comma and must round-trip');
+});
+
+test('0345 console SI report assembles the SI tab values into exportable sections', () => {
+  const report = buildConsoleSiReport({
+    projectName: 'Console',
+    traceWidthMm: 0.25,
+    dielectricHeightMm: 0.21,
+    pairGapMm: 0.2,
+    lengthAMm: 42,
+    lengthBMm: 43.2,
+    irCurrentA: 0.5,
+    creepageVoltageV: 50,
+    probeNet: 'USB_DP',
+    psPerMm: 6
+  });
+  assert.deepEqual(report.sections.map((s) => s.id), ['impedance', 'ir-drop', 'crosstalk', 'length-matching', 'creepage', 'stubs']);
+  const json = JSON.parse(siReportToJson(report)) as typeof report;
+  assert.equal(json.projectName, 'Console');
+  assert.equal(json.sections.find((s) => s.id === 'ir-drop')?.rows[0]?.item, 'IR:USB_DP');
+  assert.ok(Number(json.sections.find((s) => s.id === 'ir-drop')?.rows[0]?.fields.dropMv ?? 0) > 0);
+  const lanes = json.sections.find((s) => s.id === 'length-matching');
+  assert.equal(lanes?.rows[0]?.fields.skewPs, 7.2);
+  assert.equal(json.sections.find((s) => s.id === 'creepage')?.rows[0]?.fields.voltageV, 50);
+  assert.equal(json.sections.find((s) => s.id === 'stubs')?.rows[0]?.fields.stubLengthMm, 1.2);
+  const rows = parseSiReportCsv(siReportToCsv(report));
+  assert.ok(rows.some((r) => r.section === 'impedance' && r.field === 'withinTolerance'));
+  assert.ok(rows.some((r) => r.section === 'stubs' && r.field === 'severity'));
+  const noCreepage = buildConsoleSiReport({
+    projectName: 'Console',
+    traceWidthMm: 0.25,
+    dielectricHeightMm: 0.21,
+    pairGapMm: 0.2,
+    lengthAMm: 10,
+    lengthBMm: 10,
+    irCurrentA: 0,
+    creepageVoltageV: 0,
+    probeNet: 'N',
+    psPerMm: 6
+  });
+  assert.equal(noCreepage.sections.some((s) => s.id === 'creepage'), false);
 });
 
 test('0345 empty input produces a valid empty report', () => {

@@ -1,4 +1,8 @@
 //! Zero-dependency compact binary catalog format (`.bin`) encoder & decoder.
+//!
+//! Layout is explicitly little-endian: every multi-byte field is written with
+//! `to_le_bytes` and read byte-wise with `from_le_bytes`, so decoding makes no
+//! alignment assumptions and behaves identically on 32-bit wasm32 and 64-bit hosts.
 
 const MAGIC: &[u8; 4] = b"SCHB";
 const VERSION: u8 = 1;
@@ -70,6 +74,19 @@ pub fn decode_catalog(data: &[u8]) -> Result<Vec<BinPart>, &'static str> {
         pos = pin_end;
         parts.push(BinPart { slug, name, pin_count });
     }
+    // Optional integrity trailer: 4 little-endian CRC-32 bytes over everything
+    // before them. Absent trailer (legacy v1 payloads) is accepted; any other
+    // trailing garbage is rejected so dirty buffers never decode silently.
+    if pos < data.len() {
+        if data.len() - pos != 4 {
+            return Err("trailing bytes after catalog payload");
+        }
+        let expected = u32::from_le_bytes([data[pos], data[pos + 1], data[pos + 2], data[pos + 3]]);
+        let actual = crate::crc::crc32(&data[..pos]);
+        if expected != actual {
+            return Err("catalog crc mismatch");
+        }
+    }
     Ok(parts)
 }
 
@@ -87,5 +104,37 @@ mod tests {
         assert_eq!(&bin[0..4], b"SCHB");
         let decoded = decode_catalog(&bin).expect("valid SCHB");
         assert_eq!(decoded, src);
+    }
+
+    #[test]
+    fn accepts_optional_crc_trailer_and_rejects_corruption() {
+        let src = vec![BinPart { slug: "led".into(), name: "LED".into(), pin_count: 2 }];
+        let mut sealed = encode_catalog(&src);
+        let crc = crate::crc::crc32(&sealed);
+        sealed.extend_from_slice(&crc.to_le_bytes());
+        assert_eq!(decode_catalog(&sealed), Ok(src.clone()));
+
+        let last = sealed.len() - 1;
+        sealed[last] ^= 0xff;
+        assert_eq!(decode_catalog(&sealed), Err("catalog crc mismatch"));
+    }
+
+    #[test]
+    fn rejects_truncated_and_trailing_garbage() {
+        let bin = encode_catalog(&[BinPart { slug: "r".into(), name: "R".into(), pin_count: 2 }]);
+        assert!(decode_catalog(&bin[..bin.len() - 1]).is_err());
+        let mut dirty = bin.clone();
+        dirty.extend_from_slice(&[1, 2, 3]);
+        assert_eq!(decode_catalog(&dirty), Err("trailing bytes after catalog payload"));
+    }
+
+    #[test]
+    fn decodes_from_unaligned_slice() {
+        // A one-byte prefix forces the decoder to read from an odd address,
+        // proving the format uses explicit byte reads instead of aligned casts.
+        let bin = encode_catalog(&[BinPart { slug: "x".into(), name: "X".into(), pin_count: 1 }]);
+        let mut prefixed = vec![0u8];
+        prefixed.extend_from_slice(&bin);
+        assert_eq!(decode_catalog(&prefixed[1..]).expect("unaligned decode"), vec![BinPart { slug: "x".into(), name: "X".into(), pin_count: 1 }]);
     }
 }

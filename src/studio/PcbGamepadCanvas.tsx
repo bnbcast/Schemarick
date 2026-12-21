@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { screenToWorld } from './camera.ts';
+import { clampContextMenu, menuIndexForKey } from './a11y-popup.ts';
 import {
   EASYEDA_COLORS,
   GAMEPAD_BOARD_HEIGHT_MM,
@@ -79,6 +80,9 @@ export interface PcbGamepadCanvasProps {
   cursorMode?: 'select' | 'pan' | 'crosshair';
   activeNetName: string | null;
   onSelectNet: (netName: string | null) => void;
+  /** DRC cross-probe: component refs and nets highlighted across views (0375). */
+  probeRefs?: ReadonlyArray<string>;
+  probeNets?: ReadonlyArray<string>;
   layers: GamepadLayerVisibility;
   grid: GamepadGridSettings;
   onChangeGrid?: (next: GamepadGridSettings) => void;
@@ -146,6 +150,8 @@ export default function PcbGamepadCanvas({
   cursorMode = 'crosshair',
   activeNetName,
   onSelectNet,
+  probeRefs,
+  probeNets,
   layers,
   grid,
   onChangeGrid,
@@ -295,6 +301,9 @@ export default function PcbGamepadCanvas({
     };
     document.addEventListener('mousedown', onDown);
     window.addEventListener('keydown', onKey);
+    /* 0790: the menu takes focus so arrow keys work immediately. */
+    const first = ctxMenuRef.current ? ctxMenuRef.current.querySelector<HTMLElement>('[role="menuitem"]:not([disabled])') : null;
+    if (first) first.focus({ preventScroll: true });
     return () => {
       document.removeEventListener('mousedown', onDown);
       window.removeEventListener('keydown', onKey);
@@ -509,6 +518,7 @@ export default function PcbGamepadCanvas({
     const isSel = Boolean(allSelected || selectedId === comp.id || selectedIds?.has(comp.id));
     const isHov = hoveredId === comp.id;
     const netMatch = activeNetName != null && comp.pins.some((p) => p.net === activeNetName);
+    const isProbe = probeRefs?.includes(comp.id) ?? false;
     const padColor = isSel ? '#ffffff' : c.padMetal;
     const holeColor = isSel ? '#4b5563' : c.drillHole;
     const silk = isSel ? '#ffffff' : c.silkYellow;
@@ -563,16 +573,16 @@ export default function PcbGamepadCanvas({
       onMouseLeave: () => setHoveredId((prev) => (prev === comp.id ? null : prev))
     };
 
-    const selectionBox = ((isSel && !allSelected) || isHov || netMatch) && (
+    const selectionBox = ((isSel && !allSelected) || isHov || netMatch || isProbe) && (
       <rect
         x={-comp.widthMm / 2 - 0.9}
         y={-comp.heightMm / 2 - 0.9}
         width={comp.widthMm + 1.8}
         height={comp.heightMm + 1.8}
         rx={0.4}
-        fill={isSel ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 255, 255, 0.05)'}
-        stroke={isSel ? '#ffffff' : netMatch ? '#facc15' : '#e2e8f0'}
-        strokeWidth={isSel ? 0.45 : 0.32}
+        fill={isSel ? 'rgba(255, 255, 255, 0.08)' : isProbe ? 'rgba(249, 115, 22, 0.10)' : 'rgba(255, 255, 255, 0.05)'}
+        stroke={isSel ? '#ffffff' : isProbe ? '#f97316' : netMatch ? '#facc15' : '#e2e8f0'}
+        strokeWidth={isSel ? 0.45 : isProbe ? 0.42 : 0.32}
         strokeDasharray="1.2 0.8"
         pointerEvents="none"
       />
@@ -1157,14 +1167,15 @@ export default function PcbGamepadCanvas({
                 if (!visible) return null;
                 const isTraceSel = selectedTraceId === tr.id;
                 const isNetActive = activeNetName != null && tr.net === activeNetName;
+                const isProbeNet = probeNets?.includes(tr.net) ?? false;
                 const d = tr.points.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p[0]} ${p[1]}`).join(' ');
                 return (
                   <path
                     key={tr.id}
                     d={d}
                     fill="none"
-                    stroke={isTraceSel ? '#ffffff' : isNetActive ? '#38bdf8' : tr.layer === 'BottomLayer' ? c.bottomCopper : c.topCopperStroke}
-                    strokeWidth={isTraceSel || isNetActive ? tr.widthMm + 0.35 : tr.widthMm}
+                    stroke={isTraceSel ? '#ffffff' : isProbeNet ? '#f97316' : isNetActive ? '#38bdf8' : tr.layer === 'BottomLayer' ? c.bottomCopper : c.topCopperStroke}
+                    strokeWidth={isTraceSel || isNetActive || isProbeNet ? tr.widthMm + 0.35 : tr.widthMm}
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     style={{ cursor: 'pointer' }}
@@ -1184,9 +1195,10 @@ export default function PcbGamepadCanvas({
             <g>
               {GAMEPAD_VIAS.map((v) => {
                 const isNetActive = activeNetName != null && v.net === activeNetName;
+                const isProbeNet = probeNets?.includes(v.net) ?? false;
                 return (
                   <g key={v.id} style={{ cursor: 'pointer' }} onClick={(e: { stopPropagation: () => void }) => { e.stopPropagation(); onSelectNet(v.net); }}>
-                    <circle cx={v.xMm} cy={v.yMm} r={v.outerMm / 2} fill={allSelected ? '#ffffff' : isNetActive ? '#38bdf8' : '#737373'} stroke="#1f2937" strokeWidth={0.12} />
+                    <circle cx={v.xMm} cy={v.yMm} r={v.outerMm / 2} fill={allSelected ? '#ffffff' : isProbeNet ? '#f97316' : isNetActive ? '#38bdf8' : '#737373'} stroke="#1f2937" strokeWidth={0.12} />
                     <circle cx={v.xMm} cy={v.yMm} r={v.drillMm / 2} fill={allSelected ? '#52525b' : c.drillHole} />
                   </g>
                 );
@@ -1302,15 +1314,26 @@ export default function PcbGamepadCanvas({
       </div>
 
       {/* EasyEDA Canvas Right-Click Context Menu */}
-      {ctxMenu && (
+      {ctxMenu && (() => {
+        const viewport = { width: typeof window !== 'undefined' ? window.innerWidth : 1200, height: typeof window !== 'undefined' ? window.innerHeight : 800 };
+        const pos = clampContextMenu(ctxMenu.x, ctxMenu.y, { width: 196, height: 340 }, viewport);
+        return (
         <div
           ref={ctxMenuRef}
           role="menu"
           aria-label="PCB Canvas Context Menu"
+          onKeyDown={(e: { key: string; preventDefault: () => void }) => {
+            if (e.key === 'Escape') { e.preventDefault(); setCtxMenu(null); setOpenSub(null); return; }
+            const items = ctxMenuRef.current ? Array.from(ctxMenuRef.current.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])')).filter((el) => el.offsetParent !== null) : [];
+            const next = menuIndexForKey(items.indexOf(document.activeElement as HTMLElement), items.length, e.key);
+            if (next == null) return;
+            e.preventDefault();
+            items[next]?.focus();
+          }}
           style={{
             position: 'fixed',
-            left: Math.min(ctxMenu.x, (typeof window !== 'undefined' ? window.innerWidth : 1200) - 210),
-            top: Math.min(ctxMenu.y, (typeof window !== 'undefined' ? window.innerHeight : 800) - 340),
+            left: pos.left,
+            top: pos.top,
             width: 196,
             background: '#ffffff',
             border: '1px solid #c6c6c6',
@@ -1508,7 +1531,8 @@ export default function PcbGamepadCanvas({
             <span>Canvas Properties…</span>
           </button>
         </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

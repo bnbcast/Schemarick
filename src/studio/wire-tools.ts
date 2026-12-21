@@ -1,5 +1,7 @@
 /* Breadboard geometry, curved jumper wire, alignment & sizing helpers (strict TypeScript, zero deps). */
 
+import { assertNever } from './invariants.ts';
+
 interface WirePoint {
   x: number;
   y: number;
@@ -67,13 +69,13 @@ export function stripedWireSvg(
 type WireNetClass = 'signal' | 'power' | 'ground' | 'bus' | 'hv';
 
 /** Standard breadboard wire stroke width (px) per net class. */
-export const WIRE_THICKNESS_BY_CLASS: Record<WireNetClass, number> = {
+export const WIRE_THICKNESS_BY_CLASS: Readonly<Record<WireNetClass, number>> = Object.freeze({
   signal: 2.2,
   bus: 2.0,
   power: 3.4,
   ground: 3.4,
   hv: 4.0
-};
+});
 
 export function wireThicknessForClass(cls: WireNetClass): number {
   return WIRE_THICKNESS_BY_CLASS[cls] ?? WIRE_THICKNESS_BY_CLASS.signal;
@@ -169,6 +171,7 @@ export function alignPoints(points: WirePoint[], mode: AlignMode): WirePoint[] {
       case 'top': return { x: p.x, y: minY };
       case 'middle': return { x: p.x, y: midY };
       case 'bottom': return { x: p.x, y: maxY };
+      default: return assertNever(mode);
     }
   });
 }

@@ -181,6 +181,122 @@ for (const example of STARTER_EXAMPLES) {
 }
 Object.freeze(STARTER_EXAMPLES);
 
+/* ------------------------------------------------------------------------- *
+ * 0846 - built-in example circuits (catalog parts + nets, checked by ERC)   *
+ * ------------------------------------------------------------------------- */
+
+export interface StarterCircuitPin {
+  instance: string;
+  pin: string;
+  net: string;
+  direction?: 'in' | 'out' | 'bi' | 'tri' | 'pwr_in' | 'pwr_out' | 'passive' | 'open_collector' | 'nc';
+}
+
+export interface StarterCircuit {
+  id: string;
+  title: string;
+  description: string;
+  instances: Array<{ id: string; k: string; slug: string; footprint: string }>;
+  pins: StarterCircuitPin[];
+  nets: Array<{ id: string; pins: string[] }>;
+  values?: Array<{ ref: string; value: string }>;
+  /** Nets driven only by passive networks (e.g. a divider into an ADC) need a PWR_FLAG equivalent. */
+  pwrFlagNets?: string[];
+}
+
+/** Small, complete example circuits built only from catalog parts. */
+export const STARTER_CIRCUITS: StarterCircuit[] = [
+  {
+    id: 'led-current-limiter',
+    title: 'LED Current Limiter',
+    description: 'A 3.7 V cell drives a red LED through a 330 Ω series resistor.',
+    instances: [
+      { id: 'BT1', k: 'BT1', slug: 'cell-18650', footprint: 'BAT_18650' },
+      { id: 'R1', k: 'R1', slug: 'resistor', footprint: 'R_0805' },
+      { id: 'D1', k: 'D1', slug: 'led-5mm', footprint: 'LED_5MM' }
+    ],
+    pins: [
+      { instance: 'BT1', pin: '+', net: 'VCC' },
+      { instance: 'BT1', pin: '-', net: 'GND' },
+      { instance: 'R1', pin: '1', net: 'VCC' },
+      { instance: 'R1', pin: '2', net: 'LED_A' },
+      { instance: 'D1', pin: 'A', net: 'LED_A' },
+      { instance: 'D1', pin: 'K', net: 'GND' }
+    ],
+    nets: [
+      { id: 'VCC', pins: ['BT1.+', 'R1.1'] },
+      { id: 'LED_A', pins: ['R1.2', 'D1.A'] },
+      { id: 'GND', pins: ['BT1.-', 'D1.K'] }
+    ],
+    values: [{ ref: 'R1', value: '330' }]
+  },
+  {
+    id: 'adc-voltage-divider',
+    title: 'ADC Voltage Divider',
+    description: '2:1 divider scales a cell voltage into an Arduino Uno analog input.',
+    instances: [
+      { id: 'BT1', k: 'BT1', slug: 'cell-18650', footprint: 'BAT_18650' },
+      { id: 'R1', k: 'R1', slug: 'resistor', footprint: 'R_0805' },
+      { id: 'R2', k: 'R2', slug: 'resistor', footprint: 'R_0805' },
+      { id: 'U1', k: 'U1', slug: 'arduino-uno', footprint: 'UNO_R3_SHIELD' }
+    ],
+    pins: [
+      { instance: 'BT1', pin: '+', net: 'VIN' },
+      { instance: 'BT1', pin: '-', net: 'GND' },
+      { instance: 'R1', pin: '1', net: 'VIN' },
+      { instance: 'R1', pin: '2', net: 'VOUT' },
+      { instance: 'R2', pin: '1', net: 'VOUT' },
+      { instance: 'R2', pin: '2', net: 'GND' },
+      { instance: 'U1', pin: 'A0', net: 'VOUT', direction: 'in' },
+      { instance: 'U1', pin: 'GND', net: 'GND' }
+    ],
+    nets: [
+      { id: 'VIN', pins: ['BT1.+', 'R1.1'] },
+      { id: 'VOUT', pins: ['R1.2', 'R2.1', 'U1.A0'] },
+      { id: 'GND', pins: ['BT1.-', 'R2.2', 'U1.GND'] }
+    ],
+    values: [{ ref: 'R1', value: '10k' }, { ref: 'R2', value: '10k' }],
+    pwrFlagNets: ['VOUT']
+  },
+  {
+    id: 'i2c-pullups',
+    title: 'I2C Pull-Ups',
+    description: '4.7 kΩ pull-ups and a decoupling cap on an Arduino Uno I2C bus.',
+    instances: [
+      { id: 'U1', k: 'U1', slug: 'arduino-uno', footprint: 'UNO_R3_SHIELD' },
+      { id: 'R1', k: 'R1', slug: 'resistor', footprint: 'R_0805' },
+      { id: 'R2', k: 'R2', slug: 'resistor', footprint: 'R_0805' },
+      { id: 'C1', k: 'C1', slug: 'capacitor', footprint: 'C_0603' }
+    ],
+    pins: [
+      { instance: 'U1', pin: '5V', net: 'VCC', direction: 'pwr_out' },
+      { instance: 'U1', pin: 'GND', net: 'GND' },
+      { instance: 'U1', pin: 'SDA', net: 'SDA', direction: 'bi' },
+      { instance: 'U1', pin: 'SCL', net: 'SCL', direction: 'bi' },
+      { instance: 'R1', pin: '1', net: 'VCC' },
+      { instance: 'R1', pin: '2', net: 'SDA' },
+      { instance: 'R2', pin: '1', net: 'VCC' },
+      { instance: 'R2', pin: '2', net: 'SCL' },
+      { instance: 'C1', pin: '+', net: 'VCC' },
+      { instance: 'C1', pin: '-', net: 'GND' }
+    ],
+    nets: [
+      { id: 'VCC', pins: ['U1.5V', 'R1.1', 'R2.1', 'C1.+'] },
+      { id: 'GND', pins: ['U1.GND', 'C1.-'] },
+      { id: 'SDA', pins: ['U1.SDA', 'R1.2'] },
+      { id: 'SCL', pins: ['U1.SCL', 'R2.2'] }
+    ],
+    values: [{ ref: 'R1', value: '4.7k' }, { ref: 'R2', value: '4.7k' }]
+  }
+];
+for (const circuit of STARTER_CIRCUITS) {
+  for (const list of [circuit.instances, circuit.pins, circuit.nets]) Object.freeze(list);
+  if (circuit.values) Object.freeze(circuit.values);
+  for (const net of circuit.nets) Object.freeze(net.pins);
+  Object.freeze(circuit);
+}
+Object.freeze(STARTER_CIRCUITS);
+
 interface LearningPath {
   id: string;
   title: string;

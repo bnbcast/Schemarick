@@ -2,6 +2,8 @@
  * blind/buried/microvia span rules, copper-weight/dielectric/symmetry checks, and
  * Gerber/Excellon metadata for tenting and back-drilling (strict TS, zero deps).
  */
+import { mmToNm } from './pcb-geometry-nm.ts';
+import { roundTo } from './numeric.ts';
 
 export interface ViaSpec {
   id?: string;
@@ -221,7 +223,7 @@ export function buildViaExportMetadata(vias: ViaExportSpec[]): ViaExportMetadata
     if (![v.xMm, v.yMm, v.drillMm, v.padDiameterMm].every(Number.isFinite)) errors.push(`Via ${v.id} has non-finite geometry.`);
     if (!(v.drillMm > 0) || !(v.padDiameterMm >= v.drillMm)) errors.push(`Via ${v.id} has invalid drill/pad diameters.`);
     if (v.backDrillMm !== undefined && !(v.backDrillMm > 0)) errors.push(`Via ${v.id} back-drill depth must be positive.`);
-    const toolKey = Math.round(v.drillMm * 1e6) / 1e6;
+    const toolKey = roundTo(v.drillMm, 6);
     if (!tools.has(toolKey)) tools.set(toolKey, tools.size + 1);
     const tool = tools.get(toolKey) ?? 1;
     gerberAttributeLines.push(`%TO.C,${v.id}*%`);
@@ -233,8 +235,8 @@ export function buildViaExportMetadata(vias: ViaExportSpec[]): ViaExportMetadata
       gerberAttributeLines.push(`%TO.BackdrillDepth,${fmt(v.backDrillMm)}*%`);
       if (v.backDrillFromLayer) gerberAttributeLines.push(`%TO.BackdrillFrom,${v.backDrillFromLayer}*%`);
     }
-    const x = Math.round(v.xMm * 1e6);
-    const y = Math.round(v.yMm * 1e6);
+    const x = mmToNm(v.xMm);
+    const y = mmToNm(v.yMm);
     const lines = [`T${tool}`];
     lines.push(v.backDrillMm !== undefined ? '; #@! TA.AperFunction,BackDrill' : '; #@! TA.AperFunction,ViaDrill');
     if (v.tented) lines.push('; #@! TA.Mask,Tented');

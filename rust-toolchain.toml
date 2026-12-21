@@ -1,0 +1,11 @@
+# Rust toolchain pin (hardening 0128/0905).
+# Exact stable release for reproducible native/WASM builds; bump deliberately
+# in this file and the workflow toolchain inputs together.
+# The wasm32-unknown-unknown target is installed explicitly by the workflows that
+# build the WASM core (deploy.yml, rust-sim-core.yml).
+[toolchain]
+channel = "1.100.1"
+components = ["clippy", "rustfmt"]
+# Pinned so wasm builds are reproducible without per-workflow target installs.
+targets = ["wasm32-unknown-unknown"]
+profile = "minimal"

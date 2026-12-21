@@ -28,6 +28,9 @@ store is not implemented; see "Status" at the end.
 
 ## What is configurable today
 
+- Settings UI: **Telemetry & Privacy -> Local data retention**
+  (`src/studio/RetentionSettingsPanel.tsx`) edits and persists the per-class
+  policies with the model's safety limits.
 - Log ring size: `setLogRetention(n)` (`src/studio/diagnostics.ts`), also driven
   by the retention model.
 - Retention policy model (`src/studio/observability-retention.ts`): typed
@@ -38,15 +41,24 @@ store is not implemented; see "Status" at the end.
   skipped instead of silently ignoring them.
 - Diagnostic log ring: both `maxEntries` and `maxAgeDays` are enforced via
   `applyRetentionSettings()` (`setLogRetention` + `pruneLogs`).
+- Autosave snapshot (`src/studio/retention-storage.ts`): the timestamp is
+  recorded on every autosave write and a snapshot older than the configured age
+  is removed at startup.
+- Oscilloscope captures (`src/studio/profile-store.ts`): the configured age and
+  entry cap are applied on every capture write.
 - Everything else is deleted through the app's existing UI or the browser's
   site-data controls.
 
 ## Status
 
-Partially implemented. The policy model, the `RetentionController`, and the
-diagnostic log ring are done and tested
-(`tests/observability-retention.test.ts`), but the autosave, capture, and
-collaborative-history stores do not register their adapters yet. Wiring those
-stores requires changes in `src/studio/idb-store.ts`, `projects.ts`, and the
-collaboration modules, which are outside this hardening task's file scope, so
-the checkbox stays open.
+Partially implemented. The policy model, the Settings UI, the
+`RetentionController`, the diagnostic log ring, the autosave snapshot, and the
+captures store are implemented and tested
+(`tests/observability-retention.test.ts`,
+`tests/observability-retention-storage.test.ts`). Collaborative session history
+has no durable history store to prune yet: live history is bounded by CRDT
+compaction to the oldest peer acknowledgement (`compactCircuitCrdt`) and the
+offline op queue is bounded by `maxOps` + per-register coalescing
+(`OfflineOpQueue`). Applying an arbitrary age policy to unacknowledged
+collaboration ops would lose edits, so it is deliberately not done; the
+`collab_history` policy applies once a durable session-history store exists.

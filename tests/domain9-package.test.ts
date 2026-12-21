@@ -43,6 +43,7 @@ import { buildIpc356A } from '../src/studio/export-ipc.ts';
 import { bomToCsv, groupBomLines } from '../src/studio/export-bom.ts';
 import { CPL_PRESETS, buildCplRecords, cplToCsv } from '../src/studio/export-cpl.ts';
 import { buildAssemblyDrawingPdf } from '../src/studio/export-drawings.ts';
+import { parseTraceabilityManifest, verifyTraceabilityManifest } from '../src/studio/observability-traceability.ts';
 
 function concat(chunks: readonly Uint8Array[]): Uint8Array {
   const total = chunks.reduce((n, c) => n + c.length, 0);
@@ -449,4 +450,64 @@ test('0450: headless end-to-end manufacturing pipeline for a multi-layer referen
   assert.equal(manifest.files.length, files.length);
   assert.equal(manifest.stackup.copperLayers, 4);
   assert.equal(inspectZip(pkg1.zip).ok, true);
+});
+
+test('0997: release packages carry a verifiable schematic -> PCB -> firmware -> BOM traceability manifest', () => {
+  const files = [
+    { name: 'board-F_Cu.gtl', content: 'G04 top copper*' },
+    { name: 'board-PTH.drl', content: 'M48\nMETRIC,TZ\nM30\n' }
+  ];
+  const schematic = { instances: [{ id: 'R1', slug: 'r', value: '10k' }], wires: [] };
+  const pcb = { parts: [{ ref: 'R1', xMm: 10, yMm: 5 }], stackup: { copperLayers: 2 } };
+  const bom = [{ refdes: 'R1', slug: 'resistor', quantity: 1, footprint: '0603' }];
+  const firmware = new TextEncoder().encode('firmware-binary');
+  const traceability = {
+    version: '3.5.2',
+    gitCommit: 'abc1234',
+    schematic,
+    pcb,
+    firmware,
+    bom,
+    drill: files[1]?.content ?? '',
+    createdAt: '2026-12-21T00:00:00Z',
+    verifiedBy: 'Domain 20 hardening'
+  };
+  const input = {
+    files,
+    manifest: {
+      revision: 'C',
+      stackup: { copperLayers: 2, thicknessMm: 1.6, copperOz: 1 },
+      drc: { status: 'pass' as const, errors: 0, warnings: 0 },
+      files,
+      toolVersion: '3.5.2'
+    },
+    traceability
+  };
+  const pkg = buildManufacturingPackage(input, 'traced-board');
+  const again = buildManufacturingPackage(input, 'traced-board');
+  assert.equal(artifactSha256(pkg.zip), artifactSha256(again.zip), 'traceability stays deterministic');
+  assert.ok(pkg.traceabilityJson);
+  assert.equal(pkg.traceabilityJson, again.traceabilityJson);
+
+  const entries = readZipEntries(pkg.zip);
+  const rawTrace = entries.get('traceability.json');
+  assert.ok(rawTrace, 'traceability.json is in the ZIP');
+  const parsed = parseTraceabilityManifest(new TextDecoder().decode(rawTrace));
+  assert.equal(parsed.ok, true, parsed.ok ? '' : parsed.error);
+  if (!parsed.ok) return;
+  assert.equal(parsed.manifest.firmwareHash.length, 64);
+  assert.equal(parsed.manifest.bomHash.length, 64);
+
+  const verified = verifyTraceabilityManifest(parsed.manifest, { schematic, pcb, firmware, bom, drill: files[1]?.content ?? '' });
+  assert.equal(verified.ok, true, verified.errors.join(' '));
+  const tampered = verifyTraceabilityManifest(parsed.manifest, { schematic: { ...schematic, wires: [{ id: 'w1' }] }, pcb, firmware, bom });
+  assert.equal(tampered.ok, false);
+  assert.ok(tampered.errors.some((error) => /schematic mismatch/.test(error)));
+
+  const manifest = JSON.parse(new TextDecoder().decode(entries.get('manifest.json')));
+  assert.deepEqual(manifest.files.map((file: { name: string }) => file.name).sort(), ['board-F_Cu.gtl', 'board-PTH.drl', 'traceability.json']);
+
+  const plain = buildManufacturingPackage({ files, manifest: input.manifest }, 'plain-board');
+  assert.equal(plain.traceabilityJson, undefined);
+  assert.equal(readZipEntries(plain.zip).has('traceability.json'), false);
 });

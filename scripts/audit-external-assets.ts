@@ -7,7 +7,7 @@
  * Usage: node --experimental-strip-types scripts/audit-external-assets.ts
  *          [--root <dir>] [--origin <url>] [--strict] [--json]
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 export interface ExternalAssetFinding {
@@ -145,6 +145,64 @@ export function findFontReferences(files: Record<string, string>, options: Exter
   return out;
 }
 
+export interface ExternalCdnReference {
+  file: string;
+  line: number;
+  host: string;
+  url: string;
+  kind: 'font' | 'icon';
+}
+
+const ASSET_CDN_PATTERNS: ReadonlyArray<{ host: string; kind: 'font' | 'icon'; re: RegExp }> = [
+  { host: 'fonts.googleapis.com', kind: 'font', re: /fonts\.googleapis\.com/i },
+  { host: 'fonts.gstatic.com', kind: 'font', re: /fonts\.gstatic\.com/i },
+  { host: 'use.typekit.net', kind: 'font', re: /use\.typekit\.net/i },
+  { host: 'fast.fonts.net', kind: 'font', re: /fast\.fonts\.net/i },
+  { host: 'fontsource', kind: 'font', re: /(?:cdn\.jsdelivr\.net|unpkg\.com)\/[^\s'"`]*@fontsource/i },
+  { host: 'kit.fontawesome.com', kind: 'icon', re: /kit\.fontawesome\.com/i },
+  { host: 'use.fontawesome.com', kind: 'icon', re: /use\.fontawesome\.com/i },
+  { host: 'font-awesome', kind: 'icon', re: /cdnjs\.cloudflare\.com\/[^\s'"`]*font-awesome/i },
+  { host: 'iconify', kind: 'icon', re: /(?:cdn\.jsdelivr\.net|unpkg\.com)\/[^\s'"`]*@iconify/i }
+];
+
+/**
+ * Scan source text (TS/JS included) for third-party font/icon CDN references.
+ * The HTML/CSS scan above cannot see URLs assembled inside components, which
+ * is exactly how an external font or icon load can creep back in (item 0581).
+ */
+export function findExternalAssetCdnReferences(files: Record<string, string>): ExternalCdnReference[] {
+  const out: ExternalCdnReference[] = [];
+  for (const [file, content] of Object.entries(files)) {
+    String(content ?? '').split(/\r?\n/).forEach((line, index) => {
+      for (const pattern of ASSET_CDN_PATTERNS) {
+        if (!pattern.re.test(line)) continue;
+        const url = /(?:https?:)?\/\/[^\s'"`)]+/.exec(line)?.[0] ?? pattern.host;
+        out.push({ file, line: index + 1, host: pattern.host, url: url.slice(0, 2048), kind: pattern.kind });
+      }
+    });
+  }
+  return out;
+}
+
+function collectSourceFiles(root: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  const srcRoot = join(root, 'src');
+  if (!existsSync(srcRoot)) return out;
+  const walk = (dir: string): void => {
+    for (const entry of readdirSync(dir)) {
+      const full = join(dir, entry);
+      const st = statSync(full);
+      if (st.isDirectory()) {
+        if (entry !== 'node_modules') walk(full);
+      } else if (/\.(ts|tsx|js|jsx|mjs)$/i.test(entry)) {
+        out[relative(root, full).replace(/\\/g, '/')] = readFileSync(full, 'utf8');
+      }
+    }
+  };
+  walk(srcRoot);
+  return out;
+}
+
 function collectFiles(root: string): Record<string, string> {
   const out: Record<string, string> = {};
   const walk = (dir: string): void => {
@@ -171,22 +229,26 @@ function main(): void {
   const origin = originIdx >= 0 ? args[originIdx + 1] ?? 'https://schemarick.com' : 'https://schemarick.com';
   const strict = args.includes('--strict');
   const files = collectFiles(root);
+  const sourceFiles = collectSourceFiles(root);
   const findings = findExternalSubresources(files, { appOrigin: origin });
   const fonts = findFontReferences(files, { appOrigin: origin });
   const externalFonts = fonts.filter((f) => f.external);
+  const assetCdns = findExternalAssetCdnReferences(sourceFiles);
   if (args.includes('--json')) {
-    console.log(JSON.stringify({ root, origin, scanned: Object.keys(files), findings, fonts }, null, 2));
+    console.log(JSON.stringify({ root, origin, scanned: Object.keys(files), sourceScanned: Object.keys(sourceFiles), findings, fonts, assetCdns }, null, 2));
   } else {
-    console.log(`[external-assets] scanned ${Object.keys(files).length} HTML/CSS file(s) under ${root}`);
+    console.log(`[external-assets] scanned ${Object.keys(files).length} HTML/CSS file(s) and ${Object.keys(sourceFiles).length} source file(s) under ${root}`);
     for (const f of findings) console.log(`  ${f.severity.toUpperCase()} ${f.kind} ${f.url} (${f.origin}) in ${f.file}`);
     console.log(`[external-assets] font references: ${fonts.length} total, ${externalFonts.length} external`);
     for (const f of fonts) console.log(`  FONT ${f.external ? 'EXTERNAL' : 'local'} ${f.url}${f.origin ? ` (${f.origin})` : ''} in ${f.file}`);
+    console.log(`[external-assets] font/icon CDN references in source: ${assetCdns.length}`);
+    for (const f of assetCdns) console.log(`  ${f.kind.toUpperCase()}-CDN ${f.host} ${f.url} at ${f.file}:${f.line}`);
     const errors = findings.filter((f) => f.severity === 'error').length;
-    console.log(errors === 0 && externalFonts.length === 0
-      ? '[external-assets] PASS: zero third-party scripts/styles/fonts'
-      : `[external-assets] FAIL: ${errors} third-party subresource(s), ${externalFonts.length} external font(s)`);
+    console.log(errors === 0 && externalFonts.length === 0 && assetCdns.length === 0
+      ? '[external-assets] PASS: zero third-party scripts/styles/fonts/icons'
+      : `[external-assets] FAIL: ${errors} third-party subresource(s), ${externalFonts.length} external font(s), ${assetCdns.length} font/icon CDN reference(s)`);
   }
-  if (strict && (findings.some((f) => f.severity === 'error') || externalFonts.length > 0)) process.exit(1);
+  if (strict && (findings.some((f) => f.severity === 'error') || externalFonts.length > 0 || assetCdns.length > 0)) process.exit(1);
 }
 
 const invokedDirectly = process.argv[1] ? /audit-external-assets\.(?:ts|mjs|js)$/.test(process.argv[1].replace(/\\/g, '/')) : false;

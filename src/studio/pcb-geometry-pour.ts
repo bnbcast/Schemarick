@@ -2,7 +2,10 @@
  * deterministic, round-trip-safe pour priority ordering (strict TS, zero deps).
  */
 
-import { polygonSignedArea, type Polygon } from './pcb-geometry-polygon.ts';
+import { polygonBBox, polygonSignedArea, type Polygon } from './pcb-geometry-polygon.ts';
+import { Bvh2 } from './drc-bvh.ts';
+import { aabbOverlap, aabbUnion, type Aabb2 } from './drc-util.ts';
+import { runCooperativeSteps, type CooperativeRunStats } from './perf-utils.ts';
 
 export interface CopperIsland {
   id: string;
@@ -238,4 +241,241 @@ export function findPourPriorityConflicts(pours: readonly CopperPour[]): Array<{
     }
   }
   return conflicts.sort((a, b) => a.layer.localeCompare(b.layer) || a.priority - b.priority);
+}
+
+/* ------------------------------------------------------------------ */
+/* 0282: BVH-culled, dirty-region incremental repour with a time cap   */
+/* ------------------------------------------------------------------ */
+
+export interface PourRebuildRegion {
+  /** Pour id; must be unique within one plan. */
+  id: string;
+  points: Polygon;
+}
+
+export interface RepourPlan {
+  /** Regions overlapping at least one dirty box, in input (priority) order. */
+  rebuild: PourRebuildRegion[];
+  /** Regions culled by the BVH; their copper is untouched. */
+  untouched: PourRebuildRegion[];
+  /** Merged dirty boxes actually queried against the BVH. */
+  dirtyBoxes: Aabb2[];
+  /** Region boxes returned by BVH queries (the work a repour actually considers). */
+  bvhCandidates: number;
+  /** Tests an unculled dirty × region scan would perform. */
+  naiveCandidates: number;
+}
+
+function regionAabb(region: PourRebuildRegion): Aabb2 {
+  return polygonBBox(region.points) ?? { minX: 0, minY: 0, maxX: 0, maxY: 0 };
+}
+
+/** Merge overlapping or touching dirty boxes so the BVH is queried once per cluster. */
+export function mergeDirtyRegions(boxes: ReadonlyArray<Aabb2>): Aabb2[] {
+  const merged: Aabb2[] = [];
+  for (const box of boxes) {
+    if (![box.minX, box.minY, box.maxX, box.maxY].every(Number.isFinite)) continue;
+    let current: Aabb2 = { ...box };
+    for (let i = merged.length - 1; i >= 0; i--) {
+      const other = merged[i];
+      if (other && aabbOverlap(current, other)) {
+        current = aabbUnion(current, other);
+        merged.splice(i, 1);
+      }
+    }
+    merged.push(current);
+  }
+  return merged.sort((a, b) => a.minX - b.minX || a.minY - b.minY);
+}
+
+/**
+ * Plan an incremental copper-pour repour: a spatial BVH over pour bounding boxes
+ * culls every region that no dirty box touches, so only genuinely affected pours
+ * are rebuilt.
+ */
+export function planIncrementalRepour(
+  regions: ReadonlyArray<PourRebuildRegion>,
+  dirtyBoxes: ReadonlyArray<Aabb2>,
+  opts: { marginMm?: number } = {}
+): RepourPlan {
+  const margin = Math.max(0, opts.marginMm ?? 0);
+  const mergedDirty = mergeDirtyRegions(dirtyBoxes);
+  if (mergedDirty.length === 0 || regions.length === 0) {
+    return { rebuild: [], untouched: [...regions], dirtyBoxes: mergedDirty, bvhCandidates: 0, naiveCandidates: mergedDirty.length * regions.length };
+  }
+  const boxes = regions.map(regionAabb);
+  const tree = Bvh2.build(regions.map((region, i) => ({ id: region.id, ...boxes[i]! })));
+  const hitIds = new Set<string>();
+  let bvhCandidates = 0;
+  for (const dirty of mergedDirty) {
+    const hits = tree.query(dirty, margin);
+    bvhCandidates += hits.length;
+    for (const hit of hits) hitIds.add(hit.id);
+  }
+  const rebuild: PourRebuildRegion[] = [];
+  const untouched: PourRebuildRegion[] = [];
+  for (const region of regions) (hitIds.has(region.id) ? rebuild : untouched).push(region);
+  return { rebuild, untouched, dirtyBoxes: mergedDirty, bvhCandidates, naiveCandidates: mergedDirty.length * regions.length };
+}
+
+export interface RepourExecution {
+  completedIds: string[];
+  skippedIds: string[];
+  elapsedMs: number;
+  /** True when the time cap stopped the repour before every region was rebuilt. */
+  capped: boolean;
+}
+
+/**
+ * Execute a repour plan under a wall-clock cap. The budget is checked before each
+ * region, so a single region may overrun but no further work starts after it.
+ * `now` is injectable for deterministic tests.
+ */
+export function executeIncrementalRepour(
+  plan: RepourPlan,
+  rebuild: (region: PourRebuildRegion) => void,
+  opts: { maxRebuildMs?: number; now?: () => number } = {}
+): RepourExecution {
+  const now = opts.now ?? (() => (typeof performance !== 'undefined' ? performance.now() : Date.now()));
+  const maxMs = Math.max(0, opts.maxRebuildMs ?? Number.POSITIVE_INFINITY);
+  const started = now();
+  const completedIds: string[] = [];
+  let capped = false;
+  for (let i = 0; i < plan.rebuild.length; i++) {
+    const region = plan.rebuild[i];
+    if (!region) continue;
+    if (now() - started >= maxMs) {
+      capped = true;
+      return {
+        completedIds,
+        skippedIds: plan.rebuild.slice(i).map((r) => r.id),
+        elapsedMs: now() - started,
+        capped
+      };
+    }
+    rebuild(region);
+    completedIds.push(region.id);
+  }
+  return { completedIds, skippedIds: [], elapsedMs: now() - started, capped };
+}
+
+/**
+ * 0714: cooperative repour. Regions are rebuilt in time-sliced steps and the
+ * runner yields whenever the budget is spent, keeping each main-thread task
+ * short. The wall-clock cap behaves like executeIncrementalRepour.
+ */
+export async function executeIncrementalRepourCooperative(
+  plan: RepourPlan,
+  rebuild: (region: PourRebuildRegion) => void,
+  opts: { maxRebuildMs?: number; budgetMs?: number; now?: () => number; yieldFn?: () => Promise<void> } = {}
+): Promise<{ execution: RepourExecution; stats: CooperativeRunStats }> {
+  const now = opts.now ?? (() => (typeof performance !== 'undefined' ? performance.now() : Date.now()));
+  const maxMs = Math.max(0, opts.maxRebuildMs ?? Number.POSITIVE_INFINITY);
+  const started = now();
+  const completedIds: string[] = [];
+  let capped = false;
+  const regions = plan.rebuild;
+  const stats = await runCooperativeSteps(
+    regions.map((region) => () => {
+      if (now() - started >= maxMs) {
+        capped = true;
+        return;
+      }
+      rebuild(region);
+      completedIds.push(region.id);
+    }),
+    {
+      ...(opts.budgetMs !== undefined ? { budgetMs: opts.budgetMs } : {}),
+      now,
+      ...(opts.yieldFn ? { yieldFn: opts.yieldFn } : {})
+    }
+  );
+  const skippedIds = regions.map((r) => r.id).filter((id) => !completedIds.includes(id));
+  return { execution: { completedIds, skippedIds, elapsedMs: now() - started, capped }, stats };
+}
+
+/* ------------------------------------------------------------------ */
+/* 0283: cancellable repour (latest user edit wins, no stale results)  */
+/* ------------------------------------------------------------------ */
+
+export type RepourOutcome<T> =
+  | { status: 'idle'; generation: number }
+  | { status: 'cancelled'; generation: number; discardedIds: string[]; reason: 'superseded' | 'cancelled' }
+  | { status: 'applied'; generation: number; completedIds: string[]; results: T[] };
+
+/**
+ * Coordinates asynchronous copper-pour repours. A new edit supersedes the running
+ * job: it is cancelled cooperatively, its partial output is discarded (never
+ * applied), and its dirty regions are folded into the next generation so no
+ * change is lost.
+ */
+export class CopperPourRebuilder<T = unknown> {
+  private generation = 0;
+  private active: { generation: number; dirty: Aabb2[]; cancelled: boolean } | null = null;
+  private pendingDirty: Aabb2[] = [];
+  private appliedGeneration = 0;
+
+  get currentGeneration(): number {
+    return this.generation;
+  }
+
+  get lastAppliedGeneration(): number {
+    return this.appliedGeneration;
+  }
+
+  get busy(): boolean {
+    return this.active !== null;
+  }
+
+  /** Start (or supersede) a repour for the given dirty regions. Returns the new generation. */
+  begin(dirtyBoxes: ReadonlyArray<Aabb2>): number {
+    const carried = this.active ? [...this.active.dirty, ...this.pendingDirty] : this.pendingDirty;
+    this.pendingDirty = [];
+    if (this.active) this.active.cancelled = true;
+    this.generation++;
+    this.active = { generation: this.generation, dirty: mergeDirtyRegions([...carried, ...dirtyBoxes]), cancelled: false };
+    return this.generation;
+  }
+
+  /** Cooperative cancellation without a replacement edit. */
+  cancel(): void {
+    if (!this.active) return;
+    this.active.cancelled = true;
+    this.pendingDirty = mergeDirtyRegions([...this.pendingDirty, ...this.active.dirty]);
+  }
+
+  /**
+   * Run a plan for the active generation. Cancellation is checked before each
+   * region; on cancellation the collected results are discarded and the dirty
+   * regions stay pending for the next generation.
+   */
+  run(plan: RepourPlan, rebuild: (region: PourRebuildRegion) => T): RepourOutcome<T> {
+    const job = this.active;
+    if (!job) return { status: 'idle', generation: this.generation };
+    const results: T[] = [];
+    const completedIds: string[] = [];
+    const cancelled = (): RepourOutcome<T> => {
+      if (this.active === job) this.active = null; // explicit cancel: dirty regions already pending
+      return { status: 'cancelled', generation: job.generation, discardedIds: completedIds, reason: job.generation !== this.generation ? 'superseded' : 'cancelled' };
+    };
+    for (const region of plan.rebuild) {
+      if (job.cancelled || job.generation !== this.generation) return cancelled();
+      results.push(rebuild(region));
+      completedIds.push(region.id);
+    }
+    if (job.cancelled || job.generation !== this.generation) return cancelled();
+    this.appliedGeneration = job.generation;
+    this.active = null;
+    return { status: 'applied', generation: job.generation, completedIds, results };
+  }
+
+  /** Dirty regions carried over from a cancelled generation. */
+  pendingRegions(): Aabb2[] {
+    return [...this.pendingDirty];
+  }
+
+  /** Dirty regions the active generation (or the pending carry-over) must repour. */
+  inFlightRegions(): Aabb2[] {
+    return this.active ? [...this.active.dirty] : [...this.pendingDirty];
+  }
 }

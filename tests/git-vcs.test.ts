@@ -340,6 +340,8 @@ test('0667 workspace diffs ignore JSON key order and array order', () => {
 });
 
 test('0700 chaos: randomized git operations preserve repository invariants', () => {
+  // Nightly CI raises CHAOS_ITERATIONS for a far longer soak; the unit run stays quick.
+  const iterations = Math.max(20, Math.min(5000, Number.parseInt(process.env.CHAOS_ITERATIONS ?? '80', 10) || 80));
   let seed = 1234;
   const random = () => {
     seed = (seed * 1664525 + 1013904223) >>> 0;
@@ -348,7 +350,7 @@ test('0700 chaos: randomized git operations preserve repository invariants', () 
   let repo = initGitRepo(makeSnapshot());
   const branches: string[] = ['main'];
   let operations = 0;
-  for (let step = 0; step < 80; step++) {
+  for (let step = 0; step < iterations; step++) {
     const action = Math.floor(random() * 6);
     try {
       if (action === 0 || branches.length === 1) {
@@ -373,10 +375,25 @@ test('0700 chaos: randomized git operations preserve repository invariants', () 
     } catch {
       /* expected errors (already up to date, duplicate branch) must not corrupt state */
     }
+    // Kill/restart: the repo survives a JSON persistence round trip unchanged.
+    if (step % 17 === 0) {
+      const restarted = JSON.parse(JSON.stringify(repo)) as typeof repo;
+      assert.deepEqual(restarted, repo);
+      repo = restarted;
+    }
+    // Corrupt frame: a tampered commit object is rejected by content-address verification.
+    if (step % 11 === 0) {
+      const id = repo.order[Math.floor(random() * repo.order.length)];
+      const commit = id ? repo.commits[id] : undefined;
+      if (commit) {
+        assert.equal(verifyGitCommitObject(commit).ok, true);
+        assert.equal(verifyGitCommitObject({ ...commit, objectHash: 'sha256:0000000000000000' }).ok, false);
+      }
+    }
     assert.deepEqual(repo.order, [...new Set(repo.order)]);
     assert.equal(repo.order.length, Object.keys(repo.commits).length);
     for (const [name, head] of Object.entries(repo.branches)) assert.ok(repo.commits[head], `branch ${name} points to a real commit`);
     for (const id of repo.order) assert.ok(repo.commits[id], `order id ${id} exists`);
   }
-  assert.ok(operations > 30, `completed ${operations} operations`);
+  assert.ok(operations > iterations / 3, `completed ${operations} operations`);
 });

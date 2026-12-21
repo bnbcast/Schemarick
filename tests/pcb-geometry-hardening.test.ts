@@ -22,7 +22,8 @@ import {
 } from '../src/studio/pcb-geometry-outline.ts';
 import {
   resolvePourIslands, validateThermalRelief, generateValidatedThermalSpokes,
-  sortPoursByPriority, serializePours, deserializePours, findPourPriorityConflicts
+  sortPoursByPriority, serializePours, deserializePours, findPourPriorityConflicts,
+  mergeDirtyRegions, planIncrementalRepour, executeIncrementalRepour, CopperPourRebuilder
 } from '../src/studio/pcb-geometry-pour.ts';
 import {
   validateCourtyard, checkCourtyardOverlap, evaluateCourtyardAndCopper, rotateItem,
@@ -46,12 +47,19 @@ import {
 import {
   measureDistance, convertMm, formatMeasurement, SNAP_PRIORITY, resolveSnap, buildSnapCandidates,
   snapIndicator, layerOpacity, visibleSelectedLayers, filterDeletableItems, hitTestPads,
-  toExportPoint, fromExportPoint, formatGerberCoord, formatExcellonCoord, exportOriginSummary
+  toExportPoint, fromExportPoint, formatGerberCoord, formatExcellonCoord, exportOriginSummary,
+  guardLockedEdits, lockedEditMessage
 } from '../src/studio/pcb-ui-state.ts';
+import { pushAndShoveSegments, ripUpAndRetryOrder } from '../src/studio/batch1-eda-extras.ts';
+import { nudgeComponents, rotateComponents, flipComponents } from '../src/studio/pcb-shortcuts.ts';
 import {
   validatePcbDimension, validateInspectorDimensions, PCB_DIMENSION_RULES, planPanelLayout
 } from '../src/studio/pcb-tools.ts';
 import { diffPcbLayers, renderLayerDiffSvg, type PcbDiffPrimitive } from '../src/studio/pcb-svg-library.ts';
+import {
+  gamepadVisualScene, renderScene2dSvg, buildSceneRepresentations, buildSceneGerber,
+  parseSceneGerber, verifySceneParity, sceneSegments, componentFootprint2d
+} from '../src/studio/pcb-scene-parity.ts';
 
 const square = (size = 2, x = 0, y = 0): Polygon => [
   { x, y }, { x: x + size, y }, { x: x + size, y: y + size }, { x, y: y + size }
@@ -306,6 +314,85 @@ test('0255: pour priority ordering is deterministic and survives save/load', () 
   assert.equal(deserializePours('not json').ok, false);
   assert.equal(deserializePours('{"version":9,"pours":[]}').ok, false);
   assert.deepEqual(findPourPriorityConflicts(pours), [{ ids: ['a', 'b'], priority: 1, layer: 'F.Cu' }]);
+});
+
+test('0282: incremental repour is BVH-culled and capped by a rebuild time budget', () => {
+  const regions = Array.from({ length: 64 }, (_, i) => ({ id: `P${i}`, points: square(2, (i % 8) * 3, Math.floor(i / 8) * 3) }));
+  const dirty = [
+    { minX: 0.5, minY: 0.5, maxX: 2.5, maxY: 2.5 },
+    { minX: 0.6, minY: 0.6, maxX: 2.4, maxY: 2.4 }
+  ];
+  assert.deepEqual(mergeDirtyRegions(dirty), [{ minX: 0.5, minY: 0.5, maxX: 2.5, maxY: 2.5 }]);
+  const plan = planIncrementalRepour(regions, dirty);
+  assert.deepEqual(plan.rebuild.map((r) => r.id), ['P0']);
+  assert.equal(plan.untouched.length, 63);
+  assert.equal(plan.naiveCandidates, 64);
+  assert.ok(plan.bvhCandidates < plan.naiveCandidates);
+  const empty = planIncrementalRepour(regions, []);
+  assert.equal(empty.rebuild.length, 0);
+  assert.equal(empty.untouched.length, 64);
+  assert.equal(empty.bvhCandidates, 0);
+
+  // Deterministic fake clock: 6 ms per rebuilt region, 10 ms budget → exactly 2 regions.
+  let clock = 0;
+  const now = () => clock;
+  const everything = planIncrementalRepour(regions, [{ minX: -1, minY: -1, maxX: 100, maxY: 100 }]);
+  const capped = executeIncrementalRepour(everything, () => { clock += 6; }, { maxRebuildMs: 10, now });
+  assert.equal(capped.capped, true);
+  assert.equal(capped.completedIds.length, 2);
+  assert.equal(capped.skippedIds.length, 62);
+  assert.ok(capped.elapsedMs >= 10);
+  const unlimited = executeIncrementalRepour(everything, () => { clock += 6; }, { now });
+  assert.equal(unlimited.capped, false);
+  assert.equal(unlimited.completedIds.length, 64);
+  assert.equal(unlimited.skippedIds.length, 0);
+});
+
+test('0283: a new edit cancels the in-flight repour and discards its partial copper', () => {
+  const regions = [
+    { id: 'A', points: square(2, 0, 0) },
+    { id: 'B', points: square(2, 10, 0) },
+    { id: 'C', points: square(2, 20, 0) }
+  ];
+  const dirtyA = { minX: -0.1, minY: -0.1, maxX: 2.1, maxY: 2.1 };
+  const dirtyB = { minX: 9.9, minY: -0.1, maxX: 12.1, maxY: 2.1 };
+
+  const rebuilder = new CopperPourRebuilder<string>();
+  assert.equal(rebuilder.begin([dirtyA]), 1);
+  let supersededGeneration = 0;
+  const first = rebuilder.run(planIncrementalRepour(regions, [dirtyA]), (region) => {
+    if (region.id === 'A') supersededGeneration = rebuilder.begin([dirtyB]);
+    return `copper-${region.id}`;
+  });
+  assert.equal(first.status, 'cancelled');
+  if (first.status !== 'cancelled') throw new Error('expected cancellation');
+  assert.equal(first.reason, 'superseded');
+  assert.deepEqual(first.discardedIds, ['A']);
+  assert.equal(supersededGeneration, 2);
+  assert.equal(rebuilder.lastAppliedGeneration, 0, 'nothing from the cancelled generation is applied');
+  assert.equal(rebuilder.currentGeneration, 2);
+  assert.equal(rebuilder.busy, true, 'the replacement generation is still active');
+  assert.deepEqual(rebuilder.inFlightRegions(), [dirtyA, dirtyB], 'the new generation carries the old dirty region');
+
+  const second = rebuilder.run(planIncrementalRepour(regions, rebuilder.inFlightRegions()), (region) => `copper-${region.id}`);
+  assert.equal(second.status, 'applied');
+  if (second.status !== 'applied') throw new Error('expected apply');
+  assert.deepEqual(second.completedIds, ['A', 'B']);
+  assert.deepEqual(second.results, ['copper-A', 'copper-B']);
+  assert.equal(rebuilder.lastAppliedGeneration, 2);
+  assert.equal(rebuilder.run(planIncrementalRepour(regions, [dirtyA]), () => 'stale').status, 'idle');
+
+  const explicit = new CopperPourRebuilder<number>();
+  explicit.begin([dirtyA]);
+  const cancelled = explicit.run(planIncrementalRepour(regions, [dirtyA]), () => {
+    explicit.cancel();
+    return 1;
+  });
+  assert.equal(cancelled.status, 'cancelled');
+  if (cancelled.status !== 'cancelled') throw new Error('expected cancellation');
+  assert.equal(cancelled.reason, 'cancelled');
+  assert.deepEqual(explicit.pendingRegions(), [dirtyA]);
+  assert.equal(explicit.busy, false, 'an explicit cancel settles the job');
 });
 
 /* ------------------------------------------------------------------ */
@@ -637,6 +724,70 @@ test('0273: moving or rotating a pad keeps connected trace endpoints attached', 
   assert.equal(untouched.reattached.length, 0);
 });
 
+test('0274: locking blocks move, delete, rotate, flip, shove and autoroute edits', () => {
+  const items = [
+    { id: 'FP1', kind: 'footprint' as const, locked: true },
+    { id: 'T1', kind: 'trace' as const, locked: false },
+    { id: 'V1', kind: 'via' as const, locked: true }
+  ];
+  for (const op of ['move', 'delete', 'rotate', 'flip', 'shove', 'autoroute'] as const) {
+    const guard = guardLockedEdits(items, op);
+    assert.deepEqual(guard.editable.map((i) => i.id), ['T1'], `${op} must only edit unlocked items`);
+    assert.deepEqual(guard.blocked.map((i) => i.id), ['FP1', 'V1']);
+    assert.equal(guard.messages.length, 2);
+    assert.equal(guard.messages[0], `footprint FP1 is locked: ${op} refused.`);
+  }
+  assert.deepEqual(guardLockedEdits(items, 'move', new Set(['V1', 'T1'])).blocked.map((i) => i.id), ['V1']);
+  assert.equal(lockedEditMessage({ id: 'V9', kind: 'via', locked: true }, 'delete'), 'via V9 is locked: delete refused.');
+
+  // Deletion: locked items are reported, hidden unlocked ones stay skipped.
+  const state = { activeLayer: 'F.Cu', visible: { 'F.Cu': true, 'B.Cu': false }, selected: {} };
+  const del = filterDeletableItems(
+    [
+      { id: 'a', layer: 'F.Cu' },
+      { id: 'b', layer: 'B.Cu' },
+      { id: 'c', layer: 'F.Cu', locked: true }
+    ],
+    new Set(['a', 'b', 'c']),
+    state
+  );
+  assert.deepEqual(del.deletable.map((i) => i.id), ['a']);
+  assert.deepEqual(del.skipped.map((i) => i.id), ['b']);
+  assert.deepEqual(del.locked.map((i) => i.id), ['c']);
+
+  // Footprint transforms leave locked components untouched.
+  const comps = [
+    { id: 'R1', xMm: 1, yMm: 2, rotationDeg: 0, layer: 'TopLayer', locked: false },
+    { id: 'R2', xMm: 5, yMm: 6, rotationDeg: 45, layer: 'TopLayer', locked: true }
+  ];
+  const sel = new Set(['R1', 'R2']);
+  assert.deepEqual(nudgeComponents(comps, sel, 1, 1).map((c) => [c.xMm, c.yMm]), [[2, 3], [5, 6]]);
+  assert.deepEqual(rotateComponents(comps, sel, 90).map((c) => c.rotationDeg), [90, 45]);
+  assert.deepEqual(flipComponents(comps, sel).map((c) => c.layer), ['BottomLayer', 'TopLayer']);
+
+  // Shove: a locked neighbour blocks the push instead of being displaced.
+  const shoved = pushAndShoveSegments(
+    { id: 'active', net: 'N1', x1: 0, y1: 0, x2: 10, y2: 0, widthMm: 0.25 },
+    [
+      { id: 'locked', net: 'N2', x1: 0, y1: 0.1, x2: 10, y2: 0.1, widthMm: 0.25, locked: true },
+      { id: 'free', net: 'N2', x1: 0, y1: 0.1, x2: 10, y2: 0.1, widthMm: 0.25 }
+    ],
+    0.25
+  );
+  assert.deepEqual(shoved.blockedBy, ['locked']);
+  assert.equal(shoved.shovedCount, 1);
+  assert.equal(shoved.updated.find((s) => s.id === 'locked')?.y1, 0.1);
+
+  // Autoroute rip-up never touches a locked net.
+  const retry = ripUpAndRetryOrder([
+    { net: 'CLK', priority: 1, routed: false, lengthMm: 10, conflicts: 2, locked: true },
+    { net: 'SIG', priority: 3, routed: false, lengthMm: 4, conflicts: 1 }
+  ]);
+  assert.deepEqual(retry.order, ['SIG']);
+  assert.deepEqual(retry.blockedLocked, ['CLK']);
+  assert.equal(retry.remainingConflicts, 2);
+});
+
 test('0275: ratsnest uses an exact Euclidean MST', () => {
   const pins = [
     { id: 'A', net: 'N', x: 0, y: 0 },
@@ -916,6 +1067,47 @@ test('0294: board origin configuration is reflected in every export coordinate',
   assert.deepEqual(summary.gerber, { x: '10000000', y: '5000000' });
   assert.deepEqual(summary.excellon, { x: '10.000', y: '5.000' });
   assert.equal(summary.mode, 'drill');
+});
+
+/* ------------------------------------------------------------------ */
+/* 0284                                                              */
+/* ------------------------------------------------------------------ */
+
+test('0284: 2D canvas, Gerber output and 3D model agree on the same PCB scene', () => {
+  const scene = gamepadVisualScene();
+  assert.equal(scene.widthMm, 150);
+  assert.equal(scene.heightMm, 85);
+  assert.ok(scene.traces.length > 20 && scene.vias.length > 0 && scene.components.length > 0);
+
+  const reps = buildSceneRepresentations(scene);
+  const report = verifySceneParity(scene, reps);
+  assert.equal(report.ok, true, report.mismatches.join('\n'));
+  assert.ok(report.checks.length >= 8);
+  assert.ok(report.checks.every((c) => c.ok));
+  assert.deepEqual(report.mismatches, []);
+
+  const parsed = parseSceneGerber(reps.gerber);
+  assert.deepEqual(parsed.errors, []);
+  assert.equal(parsed.segments.length, sceneSegments(scene).length);
+  assert.equal(parsed.vias.length, scene.vias.length);
+  assert.equal(parsed.drills.length, scene.vias.length);
+  assert.deepEqual(parsed.outlineBBox, { minX: 0, minY: 0, maxX: 150, maxY: 85 });
+
+  // Every component's 2D rotated footprint is finite and ordered.
+  for (const c of scene.components) {
+    const box = componentFootprint2d(c);
+    assert.ok(box.maxX >= box.minX && box.maxY >= box.minY);
+    assert.ok([box.minX, box.minY, box.maxX, box.maxY].every(Number.isFinite));
+  }
+
+  // A representation that dropped a via is caught by the parity check.
+  const tampered = { ...reps, gerber: buildSceneGerber({ ...scene, vias: scene.vias.slice(1) }) };
+  const bad = verifySceneParity(scene, tampered);
+  assert.equal(bad.ok, false);
+  assert.ok(bad.mismatches.some((m) => m.startsWith('gerber-via-flashes')));
+  assert.ok(bad.mismatches.some((m) => m.startsWith('excellon-via-drills')));
+
+  assert.ok(renderScene2dSvg(scene).startsWith('<svg'));
 });
 
 /* ------------------------------------------------------------------ */

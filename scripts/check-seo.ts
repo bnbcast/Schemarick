@@ -78,6 +78,18 @@ if (existsSync(ogSvg)) {
   check(/^<svg[^>]+width="1200"[^>]+height="630"/.test(svg), 'og-image.svg is a 1200x630 SVG');
   check(/<text[^>]*>Schemarick<\/text>/.test(svg), 'og-image.svg contains the brand title');
 }
+// 0939: Slack/Teams/social previews do not render SVG, so the meta tag must point
+// at the PNG fallback, and that PNG must really be 1200x630.
+const ogPng = 'public/og-image.png';
+check(existsSync(ogPng), 'og-image.png fallback exists', ogPng);
+if (existsSync(ogPng)) {
+  const b = readFileSync(ogPng);
+  const isPng = b.length > 24 && b.readUInt32BE(0) === 0x89504e47;
+  check(isPng, 'og-image.png is a valid PNG');
+  check(isPng && b.readUInt32BE(16) === 1200 && b.readUInt32BE(20) === 630, 'og-image.png is 1200x630',
+    isPng ? `${b.readUInt32BE(16)}x${b.readUInt32BE(20)}` : 'not a PNG');
+}
+check(/\.png$/.test(ogImage), 'og:image points at the PNG fallback', ogImage);
 
 if (root === 'dist/') {
   const pubRobots = readFileSync('public/robots.txt', 'utf8');

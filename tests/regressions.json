@@ -1,0 +1,26 @@
+{
+  "comment": "Permanent regression tests for reported production bugs (hardening 0889). New entries must carry an issue reference; baseline entries predate the registry. scripts/check-regressions.ts verifies every entry still names a live test, so deleting or renaming a guard fails CI.",
+  "bugs": [
+    {
+      "id": "zip-slip",
+      "summary": "ZIP entries could escape the extraction root via ../ or absolute paths",
+      "test": "tests/hardening.test.ts",
+      "match": "zip entries cannot escape the extraction root",
+      "baseline": true
+    },
+    {
+      "id": "xss-sanitizers",
+      "summary": "Part names, notes, SVG artwork, CSV cells and share payloads were not consistently neutralized",
+      "test": "tests/domain18-quality.test.ts",
+      "match": "0882: HTML/CSV/SVG sanitizers neutralize",
+      "baseline": true
+    },
+    {
+      "id": "html-sinks-noopener",
+      "summary": "Owned views could reach raw HTML sinks and new-tab links lacked noopener noreferrer",
+      "test": "tests/domain12b-security.test.ts",
+      "match": "owned views have no HTML sinks",
+      "baseline": true
+    }
+  ]
+}

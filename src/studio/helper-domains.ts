@@ -34,7 +34,8 @@ export type HelperDomain =
   | 'errors'
   | 'invariants'
   | 'clipboard'
-  | 'derived-selectors';
+  | 'derived-selectors'
+  | 'tool-state';
 
 export interface HelperModuleOwnership {
   /** File name inside src/studio. */
@@ -68,7 +69,8 @@ export const HELPER_MODULE_OWNERS: readonly HelperModuleOwnership[] = Object.fre
   { module: 'errors.ts', domain: 'errors', purpose: 'Typed error base + categorization/reporting.' },
   { module: 'invariants.ts', domain: 'invariants', purpose: 'Invariant assertions and aggregated reports.' },
   { module: 'clipboard-remap.ts', domain: 'clipboard', purpose: 'Cross-project paste id/designator remapping.' },
-  { module: 'derived-selectors.ts', domain: 'derived-selectors', purpose: 'Memoized BOM/ratsnest/DRC summary selectors.' }
+  { module: 'derived-selectors.ts', domain: 'derived-selectors', purpose: 'Memoized BOM/ratsnest/DRC summary selectors.' },
+  { module: 'tool-state-machine.ts', domain: 'tool-state', purpose: 'Explicit state machines for multi-step interactive tools.' }
 ]);
 
 export interface HelperOwnershipProblem {

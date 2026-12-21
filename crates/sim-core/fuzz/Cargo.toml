@@ -1,0 +1,66 @@
+[package]
+name = "sim-core-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[workspace]
+
+[dependencies]
+libfuzzer-sys = "0.4"
+schemarick-sim-core = { path = ".." }
+
+[[bin]]
+name = "kicad"
+path = "fuzz_targets/kicad.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fritzing"
+path = "fuzz_targets/fritzing.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "gerber"
+path = "fuzz_targets/gerber.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "excellon"
+path = "fuzz_targets/excellon.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "dxf"
+path = "fuzz_targets/dxf.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "lz4"
+path = "fuzz_targets/lz4.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "schema"
+path = "fuzz_targets/schema.rs"
+test = false
+doc = false
+bench = false
+
+[profile.release]
+debug = 1

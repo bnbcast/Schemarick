@@ -2,6 +2,17 @@
 import { reportCaughtError } from './error-reporting.ts';
 import { idbSet } from './idb-store.ts';
 import { safeExternalUrl } from './part-generators.ts';
+import { retentionPolicyFor, splitRetention, type WebStorageLike } from './retention-storage.ts';
+
+/** localStorage when available (never throws in private/blocked contexts). */
+function browserStorage(): WebStorageLike | null {
+  try {
+    return typeof localStorage === 'undefined' ? null : localStorage;
+  } catch (caught) {
+    reportCaughtError('studio-profile-store', caught);
+    return null;
+  }
+}
 
 const PROFILE_KEY = 'schemarick:profile:v1';
 const CAPTURES_KEY = 'schemarick:captures:v1';
@@ -191,12 +202,18 @@ export function loadScopeCaptures(): ScopeCaptureRecord[] {
 }
 
 export function saveScopeCaptures(list: ScopeCaptureRecord[]): boolean {
-  const trimmed = list.slice(0, 20);
+  const storage = browserStorage();
+  // 0998: the configured capture retention (age + entry cap) is applied on
+  // every write; defaults preserve the previous 20-entry cap.
+  const policy = retentionPolicyFor('captures', storage);
+  const trimmed = splitRetention(list, policy, (capture) => capture.createdAt).keep;
   void idbSet(CAPTURES_KEY, trimmed);
+  if (!storage) return false;
   try {
-    localStorage.setItem(CAPTURES_KEY, JSON.stringify(trimmed));
+    storage.setItem(CAPTURES_KEY, JSON.stringify(trimmed));
     return true;
-  } catch {
+  } catch (caught) {
+    reportCaughtError('studio-profile-store', caught);
     return false;
   }
 }
@@ -211,7 +228,7 @@ export function attachScopeCapture(label: string, csv: string, preview: number[]
     preview: preview.slice(-60),
     csv
   };
-  const next = [rec, ...loadScopeCaptures()].slice(0, 20);
+  const next = [rec, ...loadScopeCaptures()];
   saveScopeCaptures(next);
   return rec;
 }

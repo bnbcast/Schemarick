@@ -1127,7 +1127,7 @@ const api = (function () {
         case 'switch': {
           var disc = evalExpr(stmt.expr, env);
           var startIdx = -1;
-          for (var ci3 = 0; ci3 < stmt.cases.length; ci3++) { var cs3 = stmt.cases[ci3]; if (cs3.test != null && evalExpr(cs3.test, env) == disc) { startIdx = ci3; break; } } // eslint-disable-line eqeqeq
+          for (var ci3 = 0; ci3 < stmt.cases.length; ci3++) { var cs3 = stmt.cases[ci3]; if (cs3.test != null && evalExpr(cs3.test, env) == disc) { startIdx = ci3; break; } }
           if (startIdx < 0) { for (var cj3 = 0; cj3 < stmt.cases.length; cj3++) if (stmt.cases[cj3].test == null) { startIdx = cj3; break; } }
           if (startIdx < 0) return null;
           for (var ck3 = startIdx; ck3 < stmt.cases.length; ck3++) {

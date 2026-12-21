@@ -1,5 +1,7 @@
 /* Bench instrument models, thermal/battery/solar physics & deterministic replay RNG (strict TS, zero deps). */
 
+import { assertNever } from './invariants.ts';
+
 /** Map component power ratio (watts / ratedWatts) to a thermal heatmap hex color (blue -> amber -> red). */
 export function componentPowerColor(watts: number, ratedWatts: number): { ratio: number; color: string; overLimit: boolean } {
   const safeW = Number.isFinite(watts) ? Math.max(0, watts) : 0;
@@ -112,6 +114,7 @@ export function sampleFunctionGenerator(
     case 'square': raw = p < 0.5 ? 1 : -1; break;
     case 'tri': raw = p < 0.5 ? -1 + 4 * p : 3 - 4 * p; break;
     case 'saw': raw = -1 + 2 * p; break;
+    default: assertNever(type);
   }
   return offset + amplitude * raw;
 }

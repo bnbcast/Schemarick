@@ -31,3 +31,20 @@ export function roundTo(value: number, decimals = 3): number {
   const factor = 10 ** Math.max(0, Math.floor(decimals));
   return Math.round(value * factor) / factor;
 }
+
+/** Reject NaN/Infinity at a numeric boundary (0069). Returns the value for chaining. */
+export function requireFinite(value: number, label = 'value'): number {
+  if (!Number.isFinite(value)) throw new RangeError(`${label} must be finite, got ${String(value)}`);
+  return value;
+}
+
+/** Float equality with a relative tolerance (0070): never compare coordinates with ===. */
+export function nearlyEqual(a: number, b: number, epsilon = EPSILON): boolean {
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return a === b;
+  return Math.abs(a - b) <= epsilon * Math.max(1, Math.abs(a), Math.abs(b));
+}
+
+/** True when a coordinate is within tolerance of zero (0070). */
+export function nearlyZero(value: number, epsilon = EPSILON): boolean {
+  return Number.isFinite(value) && Math.abs(value) <= epsilon;
+}

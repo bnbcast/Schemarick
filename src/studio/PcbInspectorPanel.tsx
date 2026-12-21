@@ -3,8 +3,9 @@
  * Clicking any PCB component switches to "Selected Objects 1" -> Component Properties, Custom Properties,
  * Add Parameter, and interactive Pins & Nets list.
  */
-import { useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
+import { arePcbInspectorPropsEqual } from './inspector-memo.ts';
 import type { GamepadComponentSpec, PcbLayerName } from './pcb-gamepad-data.ts';
 import type { GamepadGridSettings, GamepadLayerVisibility } from './PcbGamepadCanvas.tsx';
 import { validateNumericInput } from './a11y-numeric.ts';
@@ -56,6 +57,13 @@ interface UnitNumberInputProps {
 }
 
 let unitInputSeq = 0;
+let customParamSeq = 0;
+
+interface CustomParam {
+  id: string;
+  key: string;
+  value: string;
+}
 
 /**
  * Numeric field that accepts engineering suffixes (10mil, 0.25mm, 4k7, 100nF)
@@ -113,7 +121,7 @@ function UnitNumberInput({ label, value, unit, expected, min, max, step, style, 
   );
 }
 
-export default function PcbInspectorPanel({
+function PcbInspectorPanelBase({
   components,
   selectedId,
   selectedCount,
@@ -140,8 +148,17 @@ export default function PcbInspectorPanel({
   const [routingWidth, setRoutingWidth] = useState('0.254');
   const [routingConflict, setRoutingConflict] = useState('Ignore');
   const [removeLoop, setRemoveLoop] = useState('Yes');
-  const [customParams, setCustomParams] = useState<Array<{ key: string; value: string }>>([]);
+  const [customParams, setCustomParams] = useState<CustomParam[]>([]);
   const [finderQuery, setFinderQuery] = useState('');
+
+  /* Stable callbacks for the rows below: the per-row closures no longer
+   * invalidate the memoized rows when the panel re-renders (0735). */
+  const updateParam = useCallback((id: string, patch: Partial<Omit<CustomParam, 'id'>>) => {
+    setCustomParams((prev) => prev.map((it) => (it.id === id ? { ...it, ...patch } : it)));
+  }, []);
+  const addParam = useCallback(() => {
+    setCustomParams((prev) => [...prev, { id: `param-${++customParamSeq}`, key: `Param${prev.length + 1}`, value: '' }]);
+  }, []);
 
   const selected = useMemo(
     () => (selectedId ? components.find((c) => c.id === selectedId) ?? null : null),
@@ -327,24 +344,26 @@ export default function PcbInspectorPanel({
             <div style={sectionHdr}>▾ Custom Properties</div>
             <div style={rowStyle}><span style={{ color: '#595959' }}>Supplier Part</span><span style={{ color: '#2563eb', fontFamily: 'monospace', fontSize: 11 }} title={selected.lcsc}>{selected.lcsc}</span></div>
             <div style={rowStyle}><span style={{ color: '#595959' }}>Manufacturer</span><span style={{ fontSize: 11 }} title={selected.manufacturer}>{selected.manufacturer}</span></div>
-            {customParams.map((cp, idx) => (
-              <div key={idx} style={rowStyle}>
+            {customParams.map((cp) => (
+              <div key={cp.id} style={rowStyle}>
                 <input
+                  aria-label={`Custom parameter ${cp.key || 'name'}`}
                   style={{ ...inputStyle, fontSize: 11 }}
                   value={cp.key}
-                  onChange={(e: { target: { value: string } }) => setCustomParams((prev) => prev.map((it, i) => (i === idx ? { ...it, key: e.target.value } : it)))}
+                  onChange={(e: { target: { value: string } }) => updateParam(cp.id, { key: e.target.value })}
                 />
                 <input
+                  aria-label={`Custom parameter ${cp.key || 'value'}`}
                   style={{ ...inputStyle, fontSize: 11 }}
                   value={cp.value}
-                  onChange={(e: { target: { value: string } }) => setCustomParams((prev) => prev.map((it, i) => (i === idx ? { ...it, value: e.target.value } : it)))}
+                  onChange={(e: { target: { value: string } }) => updateParam(cp.id, { value: e.target.value })}
                 />
               </div>
             ))}
             <div style={{ padding: '6px 10px', display: 'flex', gap: 6 }}>
               <button
                 type="button"
-                onClick={() => setCustomParams((prev) => [...prev, { key: `Param${prev.length + 1}`, value: '' }])}
+                onClick={addParam}
                 style={{ flex: 1, padding: '4px 6px', borderRadius: 3, border: '1px solid #cccccc', background: '#f7f7f7', color: '#1f2329', cursor: 'pointer', fontSize: 11.5 }}
               >
                 + Add Parameter
@@ -503,7 +522,7 @@ export default function PcbInspectorPanel({
                 ['originAxes', 'Origin Axes']
               ] as const).map(([key, label]) => (
                 <label key={key} style={{ display: 'flex', alignItems: 'center', gap: 4, cursor: 'pointer' }}>
-                  <input type="checkbox" checked={layers[key]} onChange={(e: { target: { checked: boolean } }) => setLayers({ ...layers, [key]: e.target.checked })} />
+                  <input type="checkbox" aria-label={label} checked={layers[key]} onChange={(e: { target: { checked: boolean } }) => setLayers({ ...layers, [key]: e.target.checked })} />
                   <span>{label}</span>
                 </label>
               ))}
@@ -514,6 +533,7 @@ export default function PcbInspectorPanel({
             <div style={{ padding: '5px 8px' }}>
               <input
                 type="search"
+                aria-label="Find component"
                 placeholder="Find U2, R4, LED1…"
                 value={finderQuery}
                 onChange={(e: { target: { value: string } }) => setFinderQuery(e.target.value)}
@@ -562,3 +582,7 @@ export default function PcbInspectorPanel({
     </aside>
   );
 }
+
+/* 0735: the inspector re-renders on every pointer move; memo with a structural
+ * comparator keeps it from re-diffing hundreds of rows when nothing it shows changed. */
+export default memo(PcbInspectorPanelBase, arePcbInspectorPropsEqual);

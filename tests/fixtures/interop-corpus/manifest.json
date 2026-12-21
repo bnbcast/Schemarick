@@ -1,0 +1,210 @@
+{
+  "schema": "interop-corpus",
+  "schemaVersion": 1,
+  "source": "KiCad source mirror (demos + qa/data/pcbnew)",
+  "sourceRepo": "https://github.com/KiCad/kicad-source-mirror",
+  "revision": "58e3bec736b27868f2d94d16b1cac7c483b67a41",
+  "license": "KiCad demos and QA data are distributed with the KiCad source (GPL-3.0-or-later; individual demos may carry CC-BY-SA). Files are used verbatim for parser round-trip validation only.",
+  "entries": [
+    {
+      "id": "demo-constraints",
+      "kind": "demo",
+      "path": "demos/constraints/constraints.kicad_pcb",
+      "url": "https://raw.githubusercontent.com/KiCad/kicad-source-mirror/58e3bec736b27868f2d94d16b1cac7c483b67a41/demos/constraints/constraints.kicad_pcb",
+      "bytes": 37478,
+      "sha256": "edbb888d918401098fe87af52d79df770b43203c4429b28810dc5f0cce4b8648"
+    },
+    {
+      "id": "demo-microwave",
+      "kind": "demo",
+      "path": "demos/microwave/microwave.kicad_pcb",
+      "url": "https://raw.githubusercontent.com/KiCad/kicad-source-mirror/58e3bec736b27868f2d94d16b1cac7c483b67a41/demos/microwave/microwave.kicad_pcb",
+      "bytes": 85718,
+      "sha256": "7f17191488b51f8782efc0a3b9ce7b5748a4e771ff0babb34ec0369ffcf43be5"
+    },
+    {
+      "id": "demo-royalblue-nfc-antenna",
+      "kind": "demo",
+      "path": "demos/royalblue54L_feather/nfc_antenna/RoyalBlue54L-NFC-Antenna/RoyalBlue54L-NFC-Antenna.kicad_pcb",
+      "url": "https://raw.githubusercontent.com/KiCad/kicad-source-mirror/58e3bec736b27868f2d94d16b1cac7c483b67a41/demos/royalblue54L_feather/nfc_antenna/RoyalBlue54L-NFC-Antenna/RoyalBlue54L-NFC-Antenna.kicad_pcb",
+      "bytes": 147777,
+      "sha256": "cd87e6d1b20fe0d129d9a9c807af3118c67749eff44b1f032d85c047a814c6dc"
+    },
+    {
+      "id": "demo-ecc83",
+      "kind": "demo",
+      "path": "demos/ecc83/ecc83-pp.kicad_pcb",
+      "url": "https://raw.githubusercontent.com/KiCad/kicad-source-mirror/58e3bec736b27868f2d94d16b1cac7c483b67a41/demos/ecc83/ecc83-pp.kicad_pcb",
+      "bytes": 158878,
+      "sha256": "0ab45f4f8c90ac877e3313a1888d875107f2be3fc2b2f40cfb7927873b35260c"
+    },
+    {
+      "id": "demo-ecc83-v2",
+      "kind": "demo",
+      "path": "demos/ecc83/ecc83-pp_v2.kicad_pcb",
+      "url": "https://raw.githubusercontent.com/KiCad/kicad-source-mirror/58e3bec736b27868f2d94d16b1cac7c483b67a41/demos/ecc83/ecc83-pp_v2.kicad_pcb",
+      "bytes": 173660,
+      "sha256": "9be2caf4c257a93fc2b3904add1061a4d2e23cde502a7846513ae7db6b214c30"
+    },
+    {
+      "id": "demo-sonde-xilinx",
+      "kind": "demo",
+      "path": "demos/sonde xilinx/sonde xilinx.kicad_pcb",
+      "url": "https://raw.githubusercontent.com/KiCad/kicad-source-mirror/58e3bec736b27868f2d94d16b1cac7c483b67a41/demos/sonde%20xilinx/sonde%20xilinx.kicad_pcb",
+      "bytes": 336473,
+      "sha256": "d0dee876715fcdd3f656dd6a77cc1141c39bec4d6f8492a3784d38edd6b9a998"
+    },
+    {
+      "id": "demo-interf-u",
+      "kind": "demo",
+      "path": "demos/interf_u/interf_u.kicad_pcb",
+      "url": "https://raw.githubusercontent.com/KiCad/kicad-source-mirror/58e3bec736b27868f2d94d16b1cac7c483b67a41/demos/interf_u/interf_u.kicad_pcb",
+      "bytes": 622284,
+      "sha256": "a740ce7fde77ab6af191e23ece21e57d36bb3c29325879248520dcd9ab47b57e"
+    },
+    {
+      "id": "demo-pic-programmer",
+      "kind": "demo",
+      "path": "demos/pic_programmer/pic_programmer.kicad_pcb",
+      "url": "https://raw.githubusercontent.com/KiCad/kicad-source-mirror/58e3bec736b27868f2d94d16b1cac7c483b67a41/demos/pic_programmer/pic_programmer.kicad_pcb",
+      "bytes": 643403,
+      "sha256": "1ca70b620506818eb0227e2863bbd573d1fec1672072dc43d0dbe8475e69c8fb"
+    },
+    {
+      "id": "demo-complex-hierarchy",
+      "kind": "demo",
+      "path": "demos/complex_hierarchy/complex_hierarchy.kicad_pcb",
+      "url": "https://raw.githubusercontent.com/KiCad/kicad-source-mirror/58e3bec736b27868f2d94d16b1cac7c483b67a41/demos/complex_hierarchy/complex_hierarchy.kicad_pcb",
+      "bytes": 883812,
+      "sha256": "d5f4162d4c766448832723d139f9e0fcb88a17c82340f10f6f6dc6c2042f0d69"
+    },
+    {
+      "id": "demo-stickhub",
+      "kind": "demo",
+      "path": "demos/stickhub/StickHub.kicad_pcb",
+      "url": "https://raw.githubusercontent.com/KiCad/kicad-source-mirror/58e3bec736b27868f2d94d16b1cac7c483b67a41/demos/stickhub/StickHub.kicad_pcb",
+      "bytes": 1063630,
+      "sha256": "cee5a90f8803791cc55498d2576ed1f3416060d37701a02d4ec2937073c76051"
+    },
+    {
+      "id": "demo-multichannel-unrouted",
+      "kind": "demo",
+      "path": "demos/multichannel/multichannel_mixer-unrouted.kicad_pcb",
+      "url": "https://raw.githubusercontent.com/KiCad/kicad-source-mirror/58e3bec736b27868f2d94d16b1cac7c483b67a41/demos/multichannel/multichannel_mixer-unrouted.kicad_pcb",
+      "bytes": 1942567,
+      "sha256": "149b2dce16e0f59adb78f87068f4137b7dafca0e991a0b21fdd967c873fd5ee9"
+    },
+    {
+      "id": "demo-multichannel",
+      "kind": "demo",
+      "path": "demos/multichannel/multichannel_mixer.kicad_pcb",
+      "url": "https://raw.githubusercontent.com/KiCad/kicad-source-mirror/58e3bec736b27868f2d94d16b1cac7c483b67a41/demos/multichannel/multichannel_mixer.kicad_pcb",
+      "bytes": 2000139,
+      "sha256": "44b7c119a0d05c98e9f294659879184038a5f6c30073c04d9536990429ca413e"
+    },
+    {
+      "id": "demo-openair-max",
+      "kind": "demo",
+      "path": "demos/openair-max/One-Air-Max.kicad_pcb",
+      "url": "https://raw.githubusercontent.com/KiCad/kicad-source-mirror/58e3bec736b27868f2d94d16b1cac7c483b67a41/demos/openair-max/One-Air-Max.kicad_pcb",
+      "bytes": 2433726,
+      "sha256": "a577ba5e2b337c9b827f3c30256161a1893da8303d278fb7db10dba4f02ea810"
+    },
+    {
+      "id": "demo-kit-dev-coldfire",
+      "kind": "demo",
+      "path": "demos/kit-dev-coldfire-xilinx_5213/kit-dev-coldfire-xilinx_5213.kicad_pcb",
+      "url": "https://raw.githubusercontent.com/KiCad/kicad-source-mirror/58e3bec736b27868f2d94d16b1cac7c483b67a41/demos/kit-dev-coldfire-xilinx_5213/kit-dev-coldfire-xilinx_5213.kicad_pcb",
+      "bytes": 2770404,
+      "sha256": "392cf6bf4b9b62beb435f965ccd7671a46decb17f947b74bfde482acd2132a5e"
+    },
+    {
+      "id": "demo-cm5-minima",
+      "kind": "demo",
+      "path": "demos/cm5_minima/CM5_MINIMA_3.kicad_pcb",
+      "url": "https://raw.githubusercontent.com/KiCad/kicad-source-mirror/58e3bec736b27868f2d94d16b1cac7c483b67a41/demos/cm5_minima/CM5_MINIMA_3.kicad_pcb",
+      "bytes": 3382011,
+      "sha256": "123e209e6245cbcc344c1c70b425dcb44a12cd0a2d05f00a39d3f2e7ff307ffa"
+    },
+    {
+      "id": "demo-royalblue-feather",
+      "kind": "demo",
+      "path": "demos/royalblue54L_feather/RoyalBlue54L-Feather.kicad_pcb",
+      "url": "https://raw.githubusercontent.com/KiCad/kicad-source-mirror/58e3bec736b27868f2d94d16b1cac7c483b67a41/demos/royalblue54L_feather/RoyalBlue54L-Feather.kicad_pcb",
+      "bytes": 3549654,
+      "sha256": "535dbe212f43a8bab12b23277e176a94ac9694177258af2981c0e7b08e4b7252"
+    },
+    {
+      "id": "demo-tiny-tapeout",
+      "kind": "demo",
+      "path": "demos/tiny_tapeout/tinytapeout-demo.kicad_pcb",
+      "url": "https://raw.githubusercontent.com/KiCad/kicad-source-mirror/58e3bec736b27868f2d94d16b1cac7c483b67a41/demos/tiny_tapeout/tinytapeout-demo.kicad_pcb",
+      "bytes": 4541774,
+      "sha256": "0d26bf9b6d561e32cf610d428541d6433e60b45e1838f34f73467e25b9144814"
+    },
+    {
+      "id": "demo-video",
+      "kind": "demo",
+      "path": "demos/video/video.kicad_pcb",
+      "url": "https://raw.githubusercontent.com/KiCad/kicad-source-mirror/58e3bec736b27868f2d94d16b1cac7c483b67a41/demos/video/video.kicad_pcb",
+      "bytes": 5787523,
+      "sha256": "f620675158ddd5c61e5ce9e15f4c92b230ae1df1cbcec6c502b8ce266e4007ea"
+    },
+    {
+      "id": "qa-thirty-copper-layers",
+      "kind": "regression",
+      "path": "qa/data/pcbnew/ipc2581/thirty-copper-layers.kicad_pcb",
+      "url": "https://raw.githubusercontent.com/KiCad/kicad-source-mirror/58e3bec736b27868f2d94d16b1cac7c483b67a41/qa/data/pcbnew/ipc2581/thirty-copper-layers.kicad_pcb",
+      "bytes": 6075,
+      "sha256": "8b3b77777bafe54befae1bdc0ccf72f5beb3303d02e4e9839b6c7a6b6446598e"
+    },
+    {
+      "id": "qa-backdrill",
+      "kind": "regression",
+      "path": "qa/data/pcbnew/issue25021/backdrill.kicad_pcb",
+      "url": "https://raw.githubusercontent.com/KiCad/kicad-source-mirror/58e3bec736b27868f2d94d16b1cac7c483b67a41/qa/data/pcbnew/issue25021/backdrill.kicad_pcb",
+      "bytes": 5530,
+      "sha256": "a172325c00064f02f6c4f07c24553cd687dce3795cc3bfe4f03b4107713b7df5"
+    },
+    {
+      "id": "qa-padstacks-complex",
+      "kind": "regression",
+      "path": "qa/data/pcbnew/padstacks_complex.kicad_pcb",
+      "url": "https://raw.githubusercontent.com/KiCad/kicad-source-mirror/58e3bec736b27868f2d94d16b1cac7c483b67a41/qa/data/pcbnew/padstacks_complex.kicad_pcb",
+      "bytes": 10008,
+      "sha256": "b756198ba8cbbd70ab85184e7ca10e73a681b49a0df20e3c9f42a1ea56183f92"
+    },
+    {
+      "id": "qa-custom-fields",
+      "kind": "regression",
+      "path": "qa/data/pcbnew/custom_fields.kicad_pcb",
+      "url": "https://raw.githubusercontent.com/KiCad/kicad-source-mirror/58e3bec736b27868f2d94d16b1cac7c483b67a41/qa/data/pcbnew/custom_fields.kicad_pcb",
+      "bytes": 11476,
+      "sha256": "7ce0914f9e9c8efd6cd55c40a4740e2a7fec0cdab374171612a31c6c521f0f40"
+    },
+    {
+      "id": "qa-tracks-arcs-vias",
+      "kind": "regression",
+      "path": "qa/data/pcbnew/tracks_arcs_vias.kicad_pcb",
+      "url": "https://raw.githubusercontent.com/KiCad/kicad-source-mirror/58e3bec736b27868f2d94d16b1cac7c483b67a41/qa/data/pcbnew/tracks_arcs_vias.kicad_pcb",
+      "bytes": 10529,
+      "sha256": "6ba1d7ed76363a4bef505bf0c516ca2f20bee95944b4ad57d64207744b248c0b"
+    },
+    {
+      "id": "qa-variant-test",
+      "kind": "regression",
+      "path": "qa/data/pcbnew/variant_test/variant_test.kicad_pcb",
+      "url": "https://raw.githubusercontent.com/KiCad/kicad-source-mirror/58e3bec736b27868f2d94d16b1cac7c483b67a41/qa/data/pcbnew/variant_test/variant_test.kicad_pcb",
+      "bytes": 23322,
+      "sha256": "d5b8c10e6b76bd93cef75ba05fda720e1339f7ebd7b5d9a116e51a1045ccb73c"
+    },
+    {
+      "id": "qa-hatch-thermal",
+      "kind": "regression",
+      "path": "qa/data/pcbnew/hatch_thermal_connectivity/hatch_thermal_connectivity.kicad_pcb",
+      "url": "https://raw.githubusercontent.com/KiCad/kicad-source-mirror/58e3bec736b27868f2d94d16b1cac7c483b67a41/qa/data/pcbnew/hatch_thermal_connectivity/hatch_thermal_connectivity.kicad_pcb",
+      "bytes": 17238,
+      "sha256": "e5db334463649f80d02b931217fe3a8fc7d6f611c7c4df189af5c890e53e629c"
+    }
+  ]
+}

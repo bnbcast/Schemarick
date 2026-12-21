@@ -36,6 +36,11 @@ export interface ComponentDef {
   };
 }
 
+/** Safari used to expose the audio context only under the webkit prefix. */
+export interface WebkitAudioWindow extends Window {
+  webkitAudioContext?: typeof AudioContext;
+}
+
 export interface CircuitInstance {
   id: string;
   k: string;
@@ -94,28 +99,23 @@ export interface LintIssue {
   fix?: LintFix;
 }
 
-export interface SimCoreWasmModule {
+/* BEGIN GENERATED WASM BINDINGS - source: crates/sim-core/src/lib.rs (scripts/gen-wasm-bindings.ts) */
+export interface SimCoreWasmExports {
+  solve_nodal_wasm(nCount: number, edgeA: Uint32Array, edgeB: Uint32Array, edgeOhms: Float64Array, fixedIdx: Uint32Array, fixedVal: Float64Array): Float64Array;
+  abi_version_wasm(): number;
+  memory_bytes_wasm(): number;
+  lint_sketch_wasm(source: string): string;
+  run_erc_wasm(railNets: Uint32Array, gndNets: Uint32Array, netPinCounts: Uint32Array): string;
+  route_manhattan_wasm(ax: number, ay: number, bx: number, by: number, laneOffset: number): Int32Array;
+  check_drc_wasm(rectsFlat: Int32Array, minClearance: number): string;
+  export_bom_csv_wasm(itemsJson: string): string;
+  search_parts_wasm(query: string, namesNewline: string, limit: number): Uint32Array;
+}
+/* END GENERATED WASM BINDINGS */
+
+/** Loaded WASM module: the generated ABI plus wasm-bindgen's default initializer. */
+export interface SimCoreWasmModule extends Partial<SimCoreWasmExports> {
   default?: () => Promise<unknown>;
-  solve_nodal_wasm?: (
-    nCount: number,
-    edgeA: Uint32Array,
-    edgeB: Uint32Array,
-    edgeOhms: Float64Array,
-    fixedIdx: Uint32Array,
-    fixedVal: Float64Array
-  ) => Float64Array;
-  lint_sketch_wasm?: (source: string) => string;
-  run_erc_wasm?: (
-    netCount: number,
-    powersJson: string,
-    groundsJson: string,
-    voltagesJson: string
-  ) => string;
-  route_manhattan_wasm?: (x1: number, y1: number, x2: number, y2: number, midX: number) => Float64Array;
-  check_drc_wasm?: (rectsJson: string, minGap: number) => string;
-  export_bom_csv_wasm?: (itemsJson: string) => string;
-  export_spice_wasm?: (title: string, netsJson: string, partsJson: string) => string;
-  search_parts_wasm?: (query: string, namesJson: string, limit: number) => Uint32Array;
   [key: string]: unknown;
 }
 

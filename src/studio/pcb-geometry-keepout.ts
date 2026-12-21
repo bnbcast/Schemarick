@@ -9,6 +9,7 @@ import {
   type Polygon,
   type Pt
 } from './pcb-geometry-polygon.ts';
+import { nearlyZero } from './numeric.ts';
 
 /* ------------------------------------------------------------------ */
 /* 0268: keepout zones scoped by layer and object type                 */
@@ -185,7 +186,7 @@ export function validatePanelization(
     const tabW = plan.tabWidthMm ?? 0;
     if (!(tabW >= minTab)) errors.push(`Breakaway tab width ${tabW} mm is below the ${minTab} mm minimum.`);
   } else {
-    if (plan.gapMm !== 0) warnings.push('V-score panels normally have zero board gap.');
+    if (!nearlyZero(plan.gapMm)) warnings.push('V-score panels normally have zero board gap.');
     const expectedX = plan.cols + 1;
     const expectedY = plan.rows + 1;
     if (plan.vScoreLinesMm.x.length !== expectedX || plan.vScoreLinesMm.y.length !== expectedY) {

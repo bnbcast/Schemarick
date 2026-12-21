@@ -119,9 +119,12 @@ test('AbortScope: parent abort propagates to children and dispose aborts the tre
 test('abortable: resolves normally, rejects on abort and pre-aborted signals', async () => {
   assert.equal(await abortable(Promise.resolve(5)), 5);
   const controller = new AbortController();
-  const pending = abortable(new Promise<number>((resolve) => setTimeout(() => resolve(1), 50)), controller.signal);
+  let resolveLater!: (value: number) => void;
+  const later = new Promise<number>((resolve) => { resolveLater = resolve; });
+  const pending = abortable(later, controller.signal);
   controller.abort();
   await assert.rejects(pending, (error: unknown) => error instanceof CancelledError);
+  resolveLater(1);
   await assert.rejects(abortable(Promise.resolve(1), controller.signal), (error: unknown) => error instanceof CancelledError);
 });
 

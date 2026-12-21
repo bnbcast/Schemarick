@@ -207,11 +207,11 @@ export function createMetronome(bpm: number, onBeat: (beatIndex: number) => void
 }
 
 /** Lightweight `SoundFile` loader/player supporting WAV/MP3/OGG playback & scrubbing. */
-export async function loadSoundFile(ctx: AudioContext, url: string): Promise<{
+export async function loadSoundFile(ctx: AudioContext, url: string, signal?: AbortSignal): Promise<{
   duration: number;
   play: (offsetSec?: number, rate?: number) => AudioBufferSourceNode;
 }> {
-  const res = await fetch(url);
+  const res = await fetch(url, signal ? { signal } : {});
   if (!res.ok) throw new Error(`HTTP ${res.status} loading audio ${url}`);
   const buffer = await ctx.decodeAudioData(await res.arrayBuffer());
   return {

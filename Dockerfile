@@ -1,14 +1,16 @@
-# Optional self-hosted image for on-prem / air-gapped installs (hardening 0928).
+# Optional self-hosted image for on-prem / air-gapped installs (hardening 0928, 0929).
 # Multi-stage: Node builds dist/, the runtime image only carries dist/ + the
 # static server, runs as the unprivileged `node` user on port 8080.
 #
-# Base images are pinned to exact tags, not digests: a digest could not be
-# verified from this environment. Replace `node:22-alpine` with
-# `node:22-alpine@sha256:<verified digest>` for fully reproducible builds.
+# Base images are pinned by digest (the OCI image index for node:22-alpine,
+# resolved from the Docker Hub tag API on 2026-12-21). Re-pin with:
+#   docker buildx imagetools inspect node:22-alpine
 #
 # Build:  docker build -t schemarick .
-# Run:    docker run --rm -p 8080:8080 schemarick
-FROM node:22-alpine AS build
+# Run:    docker run --rm -p 8080:8080 --read-only --tmpfs /tmp \
+#           --cap-drop=ALL --security-opt=no-new-privileges \
+#           --pids-limit=128 --memory=512m schemarick
+FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -20,12 +22,18 @@ RUN npm run build
 # Hidden source maps stay out of the shipped image (deploy.yml archives them privately).
 RUN find dist -name '*.map' -delete
 
-FROM node:22-alpine AS runtime
+FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS runtime
 ENV NODE_ENV=production
 ENV PORT=8080
 WORKDIR /app
 COPY --from=build /app/dist ./dist
 COPY scripts/serve-dist.mjs ./scripts/serve-dist.mjs
+# Minimal runtime: the static server only needs `node`, so drop the package
+# managers that ship with the node image (npm/npx/corepack/yarn).
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+      /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-v* \
+    && node --version
 # node:alpine ships an unprivileged `node` user (uid 1000); 8080 needs no root.
 USER node
 EXPOSE 8080

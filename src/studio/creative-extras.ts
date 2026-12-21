@@ -1,10 +1,15 @@
-/* Google Fonts loader, color conversion, anaglyph, Bezier patch, data folder, timeline & PWA manifest (strict TS, zero deps). */
+/* Font stack helper, color conversion, anaglyph, Bezier patch, data folder, timeline & PWA manifest (strict TS, zero deps). */
 
-/** Build a Google Fonts stylesheet URL for a given font family name. */
-export function buildGoogleFontUrl(family: string, weights: number[] = [400, 700]): string {
-  const encoded = encodeURIComponent(family.trim()).replace(/%20/g, '+');
-  const w = weights.slice().sort((a, b) => a - b).join(';');
-  return `https://fonts.googleapis.com/css2?family=${encoded}:wght@${w}&display=swap`;
+/**
+ * Resolve a font family to a self-hosted/system CSS stack (hardening 0581).
+ * No third-party font CDN is ever contacted: the family name is sanitized and
+ * falls back to the platform UI font when unavailable.
+ */
+export function buildLocalFontStack(family: string, weights: number[] = [400, 700]): string {
+  const clean = family.trim().replace(/["'<>{}\\]/g, '').slice(0, 64) || 'Inter';
+  const usable = weights.filter((w) => Number.isFinite(w)).map((w) => Math.max(100, Math.min(900, Math.round(w))));
+  const weightCss = usable.length ? ` font-weight: ${usable.sort((a, b) => a - b).join(', ')};` : '';
+  return `font-family: "${clean}", "Segoe UI", system-ui, -apple-system, sans-serif;${weightCss}`;
 }
 
 /** Convert RGB bytes (`0..255`) to `#rrggbb` hex string. */

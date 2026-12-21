@@ -7,7 +7,7 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": ["node", "vite/client"]
   },
-  "include": ["tests/**/*.ts"],
+  "include": ["tests/**/*.ts", "src/types/react-shim.d.ts"],
   // Legacy smoke harness: plain-JS-style collections that drive @ts-nocheck
   // modules (studio-sim/sketch). They run under `npm test` but cannot be
   // strictly typed without rewriting those modules.

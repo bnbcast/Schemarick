@@ -6,6 +6,15 @@ import { sha256Hex } from './git-hash.ts';
 import { stableStringify } from './helpers.ts';
 import { buildZip, sanitizeZipEntryName, type ZipEntry } from './zip.ts';
 import { reconcileDrillCounts } from './export-excellon.ts';
+import {
+  buildTraceabilityManifest,
+  traceabilityManifestJson,
+  type TraceabilityInput,
+  type TraceabilityManifest
+} from './observability-traceability.ts';
+
+/** File name of the traceability manifest inside a release package (0997). */
+export const TRACEABILITY_ENTRY_NAME = 'traceability.json';
 
 export type ArtifactContent = string | Uint8Array;
 
@@ -389,6 +398,13 @@ export interface ManufacturingPackageInput {
     netlist?: VerifyExportInput['netlist'];
     allowedExtensions?: readonly string[];
   };
+  /**
+   * 0997: when supplied, a validated traceability.json (schematic -> PCB ->
+   * firmware -> BOM, plus optional fab artifacts) is added to the ZIP and the
+   * manifest file list. Pass the individual artifacts, never this package's own
+   * ZIP, to avoid a self-referential hash.
+   */
+  traceability?: TraceabilityInput;
 }
 
 export interface ManufacturingPackageResult {
@@ -398,14 +414,27 @@ export interface ManufacturingPackageResult {
   sums: string;
   filenames: string[];
   verification?: VerificationReport;
+  /** Present when the input carried traceability data (0997). */
+  traceabilityJson?: string;
+  traceabilityManifest?: TraceabilityManifest;
 }
 
 /** Assemble the deterministic manufacturing ZIP plus manifest and SHA256SUMS. */
 export function buildManufacturingPackage(input: ManufacturingPackageInput, baseName = 'manufacturing'): ManufacturingPackageResult {
-  const manifest = buildExportManifest({ ...input.manifest, toolVersion: input.toolVersion ?? input.manifest.toolVersion });
+  const traceabilityManifest = input.traceability ? buildTraceabilityManifest(input.traceability) : undefined;
+  const traceabilityJson = traceabilityManifest ? traceabilityManifestJson(traceabilityManifest) : undefined;
+  const manifestFiles = traceabilityJson
+    ? [...input.files, { name: TRACEABILITY_ENTRY_NAME, content: traceabilityJson }]
+    : input.files;
+  const manifest = buildExportManifest({
+    ...input.manifest,
+    files: manifestFiles,
+    toolVersion: input.toolVersion ?? input.manifest.toolVersion
+  });
   const manifestJson = manifestToJson(manifest);
   const entries: ZipEntry[] = input.files.map((f) => ({ name: sanitizeZipEntryName(f.name), content: f.content }));
   if (input.manifestInZip !== false) entries.push({ name: 'manifest.json', content: manifestJson });
+  if (traceabilityJson) entries.push({ name: TRACEABILITY_ENTRY_NAME, content: traceabilityJson });
   if (!entries.some((e) => e.name.toLowerCase().endsWith('.md'))) {
     entries.push({
       name: 'FABRICATION-NOTES.md',
@@ -435,6 +464,7 @@ export function buildManufacturingPackage(input: ManufacturingPackageInput, base
     manifestJson,
     sums,
     filenames: entries.map((e) => e.name),
-    ...(verification ? { verification } : {})
+    ...(verification ? { verification } : {}),
+    ...(traceabilityJson && traceabilityManifest ? { traceabilityJson, traceabilityManifest } : {})
   };
 }

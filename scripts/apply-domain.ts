@@ -17,10 +17,10 @@ function applyHtml(html: string, origin: string): string {
   }
   let out = html
     .replace(/(property="og:url" content=")[^"]+(")/, '$1' + origin + '/$2')
-    .replace(/(property="og:image" content=")[^"]+(")/, '$1' + origin + '/og-image.svg$2')
+    .replace(/(property="og:image" content=")[^"]+(")/, '$1' + origin + '/og-image.png$2')
     .replace(/(rel="canonical" href=")[^"]+(")/, '$1' + origin + '/$2');
   // twitter:image mirrors og:image when present
-  if (/name="twitter:image"/.test(out)) out = out.replace(/(name="twitter:image" content=")[^"]+(")/, '$1' + origin + '/og-image.svg$2');
+  if (/name="twitter:image"/.test(out)) out = out.replace(/(name="twitter:image" content=")[^"]+(")/, '$1' + origin + '/og-image.png$2');
   return out;
 }
 

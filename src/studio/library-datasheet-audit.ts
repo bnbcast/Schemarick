@@ -172,10 +172,18 @@ export function auditDatasheetMetadata(entries: readonly DatasheetEntryLike[], n
   };
 }
 
+/**
+ * Issues the strict CI gate must treat as hard failures: every error plus a
+ * "pdf" spec claimed without a verified date (0836). Warnings such as shared
+ * datasheet label variants stay informational.
+ */
+export function strictDatasheetFailures(audit: DatasheetMetadataAudit): DatasheetAuditIssue[] {
+  return audit.issues.filter((issue) => issue.severity === 'error' || issue.code === 'datasheet-pdf-unverified');
+}
+
 /* ------------------------------------------------------------------ */
 /* Content checksums                                                  */
 /* ------------------------------------------------------------------ */
-
 export interface ChecksumRecord {
   /** SHA-256 of the first `bytes` bytes of the fetched document. */
   sha256: string;

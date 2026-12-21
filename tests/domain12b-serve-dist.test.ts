@@ -33,6 +33,8 @@ interface RunningServer {
 async function startServer(env: Record<string, string> = {}): Promise<RunningServer> {
   const dir = mkdtempSync(join(tmpdir(), 'schemarick-headers-'));
   writeFileSync(join(dir, 'index.html'), '<!doctype html><html><body>ok</body></html>');
+  // Minimal WASM magic header: enough to verify the served MIME type (0941).
+  writeFileSync(join(dir, 'core.wasm'), Buffer.from([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00]));
   const port = await freePort();
   const child = spawn(process.execPath, ['scripts/serve-dist.mjs'], {
     cwd: REPO_ROOT,
@@ -85,6 +87,11 @@ test('0553-0555: production static server sends hardened response headers', asyn
     assert.match(csp, /frame-ancestors 'self'/);
     assert.match(csp, /script-src 'self' 'wasm-unsafe-eval'/);
     assert.equal(/script-src[^;]*'unsafe-(?:inline|eval)'/.test(csp), false);
+
+    // 0941: .wasm must be served as application/wasm for streaming instantiation.
+    const wasm = await fetch(`http://127.0.0.1:${server.port}/core.wasm`);
+    assert.equal(wasm.status, 200);
+    assert.equal(wasm.headers.get('content-type'), 'application/wasm');
   } finally {
     await server.stop();
   }

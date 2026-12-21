@@ -2,6 +2,7 @@
  * Pure TypeScript, zero dependencies, deterministic (no Date/Math.random here).
  */
 import { clamp } from './numeric.ts';
+import { MM_REPORT_DECIMALS } from './engineering-constants.ts';
 
 export { clamp } from './numeric.ts';
 
@@ -21,9 +22,11 @@ export function finiteOr(value: number | undefined | null, fallback: number): nu
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 }
 
-export function roundMm(value: number, decimals = 4): number {
-  const f = 10 ** decimals;
-  return Math.round(value * f) / f;
+export function roundMm(value: number, decimals = MM_REPORT_DECIMALS): number {
+  if (!Number.isFinite(value)) return 0;
+  const f = 10 ** Math.max(0, Math.floor(decimals));
+  const rounded = Math.round(value * f) / f;
+  return rounded === 0 ? 0 : rounded;
 }
 
 export function aabbFromCenter(x: number, y: number, width: number, height: number): Aabb2 {

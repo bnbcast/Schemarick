@@ -3,6 +3,8 @@
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
 
+use crate::cancel::CancelToken;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Node {
     idx: usize,
@@ -23,12 +25,55 @@ impl PartialOrd for Node {
 
 /// Route a Manhattan path on a `width x height` grid avoiding `blocked` cells (`true` = obstacle).
 /// Returns the ordered list of `(x, y)` cells from `start` to `goal`, or `None` if unroutable.
+///
+/// Uses [`route_astar_with_budget`] with a grid-scaled expansion budget so the
+/// search always terminates even on adversarial obstacle layouts.
 pub fn route_astar(
     width: usize,
     height: usize,
     blocked: &[bool],
     start: (usize, usize),
     goal: (usize, usize),
+) -> Option<Vec<(usize, usize)>> {
+    let budget = width.saturating_mul(height).saturating_mul(8).max(1024);
+    route_astar_with_budget(width, height, blocked, start, goal, budget)
+}
+
+/// [`route_astar`] with an explicit ceiling on popped nodes. Returns `None` when
+/// the budget is exhausted before the goal is reached.
+pub fn route_astar_with_budget(
+    width: usize,
+    height: usize,
+    blocked: &[bool],
+    start: (usize, usize),
+    goal: (usize, usize),
+    max_expansions: usize,
+) -> Option<Vec<(usize, usize)>> {
+    search(width, height, blocked, start, goal, max_expansions, None)
+}
+
+/// [`route_astar`] that polls a cooperative [`CancelToken`] every 64 expansions
+/// and returns `None` as soon as it is cancelled.
+pub fn route_astar_cancellable(
+    width: usize,
+    height: usize,
+    blocked: &[bool],
+    start: (usize, usize),
+    goal: (usize, usize),
+    cancel: &CancelToken,
+) -> Option<Vec<(usize, usize)>> {
+    let budget = width.saturating_mul(height).saturating_mul(8).max(1024);
+    search(width, height, blocked, start, goal, budget, Some(cancel))
+}
+
+fn search(
+    width: usize,
+    height: usize,
+    blocked: &[bool],
+    start: (usize, usize),
+    goal: (usize, usize),
+    max_expansions: usize,
+    cancel: Option<&CancelToken>,
 ) -> Option<Vec<(usize, usize)>> {
     let total = width.checked_mul(height)?;
     if blocked.len() != total || start.0 >= width || start.1 >= height || goal.0 >= width || goal.1 >= height {
@@ -48,8 +93,18 @@ pub fn route_astar(
     let h = |x: usize, y: usize| x.abs_diff(goal.0) + y.abs_diff(goal.1);
     g_score[s_idx] = 0;
     heap.push(Node { idx: s_idx, f_score: h(start.0, start.1) });
+    let mut expansions = 0usize;
 
     while let Some(Node { idx, .. }) = heap.pop() {
+        if expansions >= max_expansions {
+            return None;
+        }
+        expansions += 1;
+        if let Some(token) = cancel {
+            if (expansions == 1 || expansions.is_multiple_of(64)) && token.is_cancelled() {
+                return None;
+            }
+        }
         if idx == g_idx {
             let mut path = Vec::new();
             let mut cur = idx;
@@ -105,5 +160,37 @@ mod tests {
         assert_eq!(path.first().copied(), Some((0, 2)));
         assert_eq!(path.last().copied(), Some((4, 2)));
         assert!(!path.contains(&(2, 2)));
+    }
+
+    #[test]
+    fn expansion_budget_bounds_the_search() {
+        let blocked = vec![false; 25];
+        assert!(route_astar_with_budget(5, 5, &blocked, (0, 0), (4, 4), 4).is_none());
+        assert!(route_astar_with_budget(5, 5, &blocked, (0, 0), (4, 4), 100).is_some());
+        assert_eq!(route_astar_with_budget(5, 5, &blocked, (2, 2), (2, 2), 1), Some(vec![(2, 2)]));
+    }
+
+    #[test]
+    fn rejects_invalid_grids_without_panicking() {
+        assert!(route_astar(0, 0, &[], (0, 0), (0, 0)).is_none());
+        assert!(route_astar(5, 5, &[false; 3], (0, 0), (4, 4)).is_none());
+        assert!(route_astar(5, 5, &[false; 25], (5, 0), (4, 4)).is_none());
+        assert!(route_astar(usize::MAX, 2, &[], (0, 0), (1, 1)).is_none());
+    }
+
+    #[test]
+    fn cancellation_stops_a_long_search() {
+        let blocked = vec![false; 64 * 64];
+        let cancelled = CancelToken::new();
+        cancelled.cancel();
+        assert!(route_astar_cancellable(64, 64, &blocked, (0, 0), (63, 63), &cancelled).is_none());
+
+        let live = CancelToken::new();
+        assert!(route_astar_cancellable(64, 64, &blocked, (0, 0), (63, 63), &live).is_some());
+
+        // The first expansion is a checkpoint too, so a pre-cancelled token
+        // stops even a tiny search immediately.
+        let small = vec![false; 16];
+        assert!(route_astar_cancellable(4, 4, &small, (0, 0), (3, 3), &cancelled).is_none());
     }
 }

@@ -129,7 +129,8 @@ pub fn pcm_rms_and_peak_adc(samples: &[f32], bit_depth: u32) -> (f64, u32) {
     let mut sum_sq = 0.0_f64;
     let mut peak = 0_u32;
     for &raw in samples {
-        let s = (raw as f64).clamp(-1.0, 1.0);
+        // NaN/Inf would otherwise poison the RMS and silently map to ADC 0.
+        let s = if raw.is_finite() { (raw as f64).clamp(-1.0, 1.0) } else { 0.0 };
         sum_sq += s * s;
         let adc = (mid + s * mid).round().clamp(0.0, max_val) as u32;
         if adc > peak {
@@ -137,6 +138,43 @@ pub fn pcm_rms_and_peak_adc(samples: &[f32], bit_depth: u32) -> (f64, u32) {
         }
     }
     ((sum_sq / (samples.len() as f64)).sqrt(), peak)
+}
+
+/// Outcome of an isolated batch run: successful results and per-job failures.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BatchReport<T> {
+    pub results: Vec<(usize, T)>,
+    pub failures: Vec<(usize, String)>,
+}
+
+fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
+    if let Some(s) = payload.downcast_ref::<&str>() {
+        (*s).to_string()
+    } else if let Some(s) = payload.downcast_ref::<String>() {
+        s.clone()
+    } else {
+        "non-string panic payload".to_string()
+    }
+}
+
+/// Run every job, catching panics so one bad circuit cannot abort the batch.
+///
+/// On `wasm32` a panic aborts the module (`panic = "abort"`), so the real
+/// isolation boundary there is the JS worker; this helper makes native/CLI
+/// batches fault-tolerant and reports which job failed with what message.
+pub fn run_isolated_jobs<T, F>(jobs: &[F]) -> BatchReport<T>
+where
+    F: Fn(usize) -> T + std::panic::UnwindSafe,
+{
+    let mut results = Vec::new();
+    let mut failures = Vec::new();
+    for (i, job) in jobs.iter().enumerate() {
+        match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| job(i))) {
+            Ok(value) => results.push((i, value)),
+            Err(payload) => failures.push((i, panic_message(payload.as_ref()))),
+        }
+    }
+    BatchReport { results, failures }
 }
 
 #[cfg(test)]
@@ -171,5 +209,36 @@ mod tests {
         assert_eq!(r, 255);
         assert!(g > 0);
         let _ = b;
+    }
+
+    #[test]
+    fn batch_isolates_panicking_jobs() {
+        let jobs: [fn(usize) -> usize; 3] = [
+            |i| i * 10,
+            |i| if i == 1 { panic!("bad circuit") } else { i },
+            |i| i + 1,
+        ];
+        let report = run_isolated_jobs(&jobs);
+        assert_eq!(report.results, vec![(0, 0), (2, 3)]);
+        assert_eq!(report.failures.len(), 1);
+        assert_eq!(report.failures[0].0, 1);
+        assert!(report.failures[0].1.contains("bad circuit"));
+    }
+
+    #[test]
+    fn kernels_are_bitwise_deterministic() {
+        let a = solve_transient_rc(5.0, 1000.0, 1e-6, 0.005, 50);
+        let b = solve_transient_rc(5.0, 1000.0, 1e-6, 0.005, 50);
+        assert_eq!(a, b, "same inputs must give bit-identical traces");
+        let samples = [0.1f32, -0.2, 0.3];
+        assert_eq!(pcm_rms_and_peak_adc(&samples, 12), pcm_rms_and_peak_adc(&samples, 12));
+    }
+
+    #[test]
+    fn pcm_ignores_non_finite_samples() {
+        let clean = pcm_rms_and_peak_adc(&[0.5, -0.5], 8);
+        let dirty = pcm_rms_and_peak_adc(&[0.5, f32::NAN, -0.5, f32::INFINITY], 8);
+        assert!(dirty.0.is_finite() && clean.0.is_finite());
+        assert_eq!(dirty.1, clean.1);
     }
 }

@@ -68,7 +68,7 @@ export default function SystemHealthPanel({ open = true, onClose, embedded = fal
     if (!open) return;
     let cancelled = false;
     setLoading(true);
-    buildSystemHealthSnapshot()
+    void buildSystemHealthSnapshot()
       .then((next) => {
         if (cancelled) return;
         setSnapshot(next);

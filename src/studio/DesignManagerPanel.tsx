@@ -5,6 +5,8 @@ import { useMemo, useState } from 'react';
 import type { CircuitInstance, Netlist } from '../types/schemarick.d.ts';
 import type { AnnotatedFinding } from './studio-wiring.ts';
 import { summarizeDesignManager } from './pcb-ui-state.ts';
+import { explainFinding } from './a11y-diagnostics.ts';
+import { stableListKeys } from './perf-list.ts';
 export { summarizeDesignManager } from './pcb-ui-state.ts';
 
 export interface DesignManagerPanelProps {
@@ -43,6 +45,15 @@ export default function DesignManagerPanel({
   const filteredFindings = useMemo(
     () => findings.filter((f) => !q || f.message.toLowerCase().includes(q)),
     [findings, q]
+  );
+  /* 0734: keys follow the net/finding identity, not the row position. */
+  const netKeys = useMemo(
+    () => stableListKeys(filteredNets, ({ n, idx }) => `net:${(n as { name?: string }).name ?? ''}:${idx}`),
+    [filteredNets]
+  );
+  const findingKeys = useMemo(
+    () => stableListKeys(filteredFindings, (f) => `${f.source}:${f.rule ?? ''}:${f.message}`),
+    [filteredFindings]
   );
 
   if (!open) return null;
@@ -89,9 +100,9 @@ export default function DesignManagerPanel({
           style={{ textAlign: 'left', padding: '5px 7px', borderRadius: 5, border: 'none', cursor: 'pointer', background: 'rgba(148,163,184,.12)', color: 'inherit', fontWeight: 600 }}>
           {openSec === 'nets' ? '▾' : '▸'} Nets ({summary.netCount} / {summary.netCount})
         </button>
-        {openSec === 'nets' && filteredNets.map(({ n, idx }) => (
+        {openSec === 'nets' && filteredNets.map(({ n, idx }, row) => (
           <button
-            key={idx}
+            key={netKeys[row]}
             type="button"
             onClick={() => onSelectNet && onSelectNet(activeNet === idx ? null : idx)}
             className="mono"
@@ -110,11 +121,19 @@ export default function DesignManagerPanel({
           style={{ textAlign: 'left', padding: '5px 7px', borderRadius: 5, border: 'none', cursor: 'pointer', background: 'rgba(148,163,184,.12)', color: 'inherit', fontWeight: 600 }}>
           {openSec === 'drc' ? '▾' : '▸'} DRC / ERC Issues ({findings.length})
         </button>
-        {openSec === 'drc' && filteredFindings.map((f, i) => (
-          <div key={i} style={{ padding: '3px 14px', fontSize: 10.5, color: f.kind === 'error' ? '#dc2626' : '#d97706' }}>
-            [{f.source.toUpperCase()}] {f.message}
-          </div>
-        ))}
+        {openSec === 'drc' && filteredFindings.map((f, i) => {
+          const info = explainFinding(f);
+          return (
+            <details key={findingKeys[i]} style={{ padding: '1px 14px', fontSize: 10.5 }}>
+              <summary style={{ cursor: 'pointer', color: f.kind === 'error' ? '#dc2626' : '#d97706' }}>
+                [{f.source.toUpperCase()}] {f.message}
+              </summary>
+              <div style={{ color: '#475569', padding: '2px 0 4px', lineHeight: 1.45 }}>
+                {info.explanation}<br /><b>Fix:</b> {info.remediation}
+              </div>
+            </details>
+          );
+        })}
         {openSec === 'drc' && filteredFindings.length === 0 && (
           <div style={{ padding: '3px 14px', fontSize: 10.5, color: '#16a34a' }}>✓ Zero violations</div>
         )}

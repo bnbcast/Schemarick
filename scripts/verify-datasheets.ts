@@ -20,6 +20,7 @@ import {
   buildCatalogSnapshot,
   diffCatalogSnapshot,
   parseChecksumManifest,
+  strictDatasheetFailures,
   verifyChecksumManifest,
   type CatalogSnapshot,
   type ChecksumVerification,
@@ -548,6 +549,7 @@ async function main(): Promise<void> {
   const hasHardFailure = summary.securityFail > 0 || summary.broken > 0 || summary.missingDatasheet > 0
     || unexplainedSchemaErrors(schemaAudit).length > 0
     || metadataAudit.errors > 0
+    || strictDatasheetFailures(metadataAudit).length > 0
     || snapshotError !== ''
     || (specDrift !== null && !specDrift.ok)
     || (checksumCheck !== null && !checksumCheck.ok);

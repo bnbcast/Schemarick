@@ -79,14 +79,18 @@ export class ExportJob {
 /**
  * Consume the lazy ZIP stream, checking for cancellation between chunks.
  * On cancellation the partial archive is discarded and status is `cancelled`.
+ * 0714: `yieldFn` lets the caller interleave real main-thread yields so a large
+ * archive never becomes one long task.
  */
 export async function runStreamingZipJob(
   job: ExportJob,
   entries: readonly ZipEntry[],
-  onProgress?: (progress: ExportJobProgress) => void | Promise<void>
+  onProgress?: (progress: ExportJobProgress) => void | Promise<void>,
+  opts: { yieldFn?: () => Promise<void>; yieldEveryChunks?: number } = {}
 ): Promise<ExportJobResult> {
   const totalEntries = entries.length;
   const chunks: Uint8Array[] = [];
+  const yieldEvery = Number.isFinite(opts.yieldEveryChunks) ? Math.max(1, Math.floor(opts.yieldEveryChunks as number)) : 8;
   let bytes = 0;
   let produced = 0;
   try {
@@ -105,6 +109,7 @@ export async function runStreamingZipJob(
         percent: 100,
         phase: 'writing'
       });
+      if (opts.yieldFn && chunks.length % yieldEvery === 0) await opts.yieldFn();
     }
     job.throwIfCancelled();
     await onProgress?.({ jobId: job.id, entries: totalEntries, totalEntries, chunks: chunks.length, bytesWritten: bytes, percent: 100, phase: 'done' });

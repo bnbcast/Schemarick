@@ -39,6 +39,23 @@ for (const f of textFiles) {
   }
   for (const m of text.matchAll(LOCAL_PATH)) fail(`absolute developer path "${m[0]}" in ${f}`);
 }
+
+// --- 0923: no dev-only harness/debug artifacts may survive tree-shaking.
+const DEV_MARKERS: Array<[string, RegExp]> = [
+  ['unreplaced import.meta.env', /import\.meta\.env/g],
+  ['console.assert', /console\.assert\(/g],
+  ['Vite dev client', /@vite\/client/g],
+  ['React refresh runtime', /@react-refresh/g],
+  ['Vite HMR ping', /__vite_ping/g],
+  ['mock harness marker', /__(?:MOCK|TEST)_HARNESS__/g]
+];
+for (const f of textFiles.filter((t) => t.endsWith('.js'))) {
+  const text = readFileSync(f, 'utf8');
+  for (const [label, re] of DEV_MARKERS) {
+    const hits = [...text.matchAll(re)].length;
+    if (hits) fail(`${label} (${hits}x) survived in ${f}`);
+  }
+}
 for (const f of binaryFiles) {
   const raw = readFileSync(f).toString('latin1');
   for (const m of raw.matchAll(LOCAL_PATH)) fail(`absolute developer path "${m[0]}" in ${f}`);

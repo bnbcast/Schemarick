@@ -267,9 +267,10 @@ test('every modal dialog has focus trapping, Escape handling and a body scroll l
 /* ------------------------------------------------------------------ */
 
 test('key state changes are announced through aria-live regions', () => {
-  /* One polite toast host receives DRC, save, simulation and tool messages. */
-  const app = read('../src/App.tsx');
-  assert.match(app, /role="status" aria-live="polite"/);
+  /* The stacked toast host is the single live region: assertive for errors, polite otherwise. */
+  const toastHost = read('../src/studio/ToastStack.tsx');
+  assert.match(toastHost, /role=\{item\.tone === 'error' \? 'alert' : 'status'\}/);
+  assert.match(toastHost, /aria-live=\{item\.tone === 'error' \? 'assertive' : 'polite'\}/);
   assert.match(read('../src/Studio.tsx'), /onToast\('Simulation error/);
   assert.match(read('../src/studio/PcbLeftSidebar.tsx'), /onToast\('DRC Check passed/);
   assert.match(read('../src/studio/PcbStudioDock.tsx'), /onToast\(`Active PCB tool/);

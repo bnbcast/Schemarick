@@ -22,6 +22,7 @@ import {
   type FeatureResolution,
   type KillSwitchSources
 } from './observability-kill-switch.ts';
+import RetentionSettingsPanel from './RetentionSettingsPanel.tsx';
 
 export interface TelemetrySettingsPanelProps {
   open?: boolean;
@@ -178,6 +179,9 @@ export default function TelemetrySettingsPanel({ open = true, onClose, embedded 
         <div style={{ color: 'var(--ink-dim, #64748b)' }}>
           Active requires opt-in, a configured transport, connectivity, and the kill switch not disabling it.
         </div>
+
+        <div style={{ ...sectionStyle, ...labelStyle }}>Local data retention</div>
+        <RetentionSettingsPanel embedded storage={storage} />
 
         <div style={{ ...sectionStyle, ...labelStyle }}>Experimental features (kill switch)</div>
         <div style={{ color: 'var(--ink-dim, #64748b)', marginBottom: 4 }}>

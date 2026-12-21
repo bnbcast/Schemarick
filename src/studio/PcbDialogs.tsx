@@ -5,6 +5,8 @@ import type { GamepadGridSettings } from './PcbGamepadCanvas.tsx';
 import type { GamepadComponentSpec } from './pcb-gamepad-data.ts';
 import { useDialogA11y, useModalScrollLock } from './dialog-a11y.ts';
 import { useDialogDraft } from './use-dialog-draft.ts';
+import { mmToUnit, parseLength } from './ux-resilience.ts';
+import type { LengthUnit } from './ux-resilience.ts';
 
 export interface PcbDesignRuleModalProps {
   open: boolean;
@@ -726,7 +728,7 @@ export function PcbCanvasPropertiesModal({
   onUpdate
 }: PcbCanvasPropertiesModalProps) {
   interface CanvasDraft {
-    units: string;
+    units: LengthUnit;
     gridVisible: boolean;
     gridStyle: 'lines' | 'dots';
     gridSize: string;
@@ -740,6 +742,15 @@ export function PcbCanvasPropertiesModal({
   const draft = useDialogDraft<CanvasDraft>(open, initialDraft);
   const d = draft.value;
   const patch = (next: Partial<CanvasDraft>) => draft.update((current) => ({ ...current, ...next }));
+  /* 0794: the unit selector converts the displayed grid/snap values, so mm and
+     mil are the same physical setting in either notation. */
+  const changeUnits = (next: LengthUnit) => {
+    const gridMm = parseLength(d.gridSize, d.units) ?? grid.sizeMm;
+    const snapMm = parseLength(d.snapSize, d.units) ?? snapSizeMm;
+    const show = (mm: number) => String(Number(mmToUnit(mm, next).toFixed(4)));
+    patch({ units: next, gridSize: show(gridMm), snapSize: show(snapMm) });
+  };
+  const stepFor = (unit: LengthUnit) => (unit === 'mm' ? 0.254 : unit === 'mil' ? 10 : 0.01);
   const cancel = () => { draft.discard(); onClose(); };
 
   const cardRef = useRef<HTMLDivElement | null>(null);
@@ -782,7 +793,7 @@ export function PcbCanvasPropertiesModal({
         <div style={{ padding: 14, display: 'grid', gap: 9 }}>
           <label style={{ display: 'grid', gridTemplateColumns: '120px 1fr', alignItems: 'center' }}>
             <span>Units</span>
-            <select value={d.units} onChange={(e: { target: { value: string } }) => patch({ units: e.target.value })} style={ctrlStyle}>
+            <select value={d.units} onChange={(e: { target: { value: string } }) => changeUnits(e.target.value as LengthUnit)} style={ctrlStyle}>
               <option value="mm">mm</option>
               <option value="mil">mil</option>
               <option value="inch">inch</option>
@@ -803,12 +814,12 @@ export function PcbCanvasPropertiesModal({
             </select>
           </label>
           <label style={{ display: 'grid', gridTemplateColumns: '120px 1fr', alignItems: 'center' }}>
-            <span>Grid Size (mm)</span>
-            <input type="number" step="0.254" value={d.gridSize} onChange={(e: { target: { value: string } }) => patch({ gridSize: e.target.value })} style={{ ...ctrlStyle, padding: '0 8px' }} />
+            <span>Grid Size ({d.units})</span>
+            <input type="number" step={stepFor(d.units)} value={d.gridSize} onChange={(e: { target: { value: string } }) => patch({ gridSize: e.target.value })} style={{ ...ctrlStyle, padding: '0 8px' }} />
           </label>
           <label style={{ display: 'grid', gridTemplateColumns: '120px 1fr', alignItems: 'center' }}>
-            <span>Snap Size (mm)</span>
-            <input type="number" step="0.127" value={d.snapSize} onChange={(e: { target: { value: string } }) => patch({ snapSize: e.target.value })} style={{ ...ctrlStyle, padding: '0 8px' }} />
+            <span>Snap Size ({d.units})</span>
+            <input type="number" step={stepFor(d.units)} value={d.snapSize} onChange={(e: { target: { value: string } }) => patch({ snapSize: e.target.value })} style={{ ...ctrlStyle, padding: '0 8px' }} />
           </label>
           <label style={{ display: 'grid', gridTemplateColumns: '120px 1fr', alignItems: 'center' }}>
             <span>Routing Angle</span>
@@ -825,8 +836,8 @@ export function PcbCanvasPropertiesModal({
             type="button"
             onClick={() => {
               const committed = draft.commit();
-              const g = Math.max(0.1, parseFloat(committed.gridSize) || grid.sizeMm);
-              const s = Math.max(0.01, parseFloat(committed.snapSize) || snapSizeMm);
+              const g = Math.max(0.1, parseLength(committed.gridSize, committed.units) ?? grid.sizeMm);
+              const s = Math.max(0.01, parseLength(committed.snapSize, committed.units) ?? snapSizeMm);
               onUpdate({ ...grid, sizeMm: g, style: committed.gridStyle, brightness: committed.gridVisible ? Math.max(0.4, grid.brightness) : 0 }, s);
               onClose();
             }}

@@ -86,8 +86,13 @@ pub fn compress_block(input: &[u8]) -> Vec<u8> {
     out
 }
 
+/// Absolute ceiling on decompressed output regardless of the caller's limit,
+/// so a malicious block can never request an unbounded allocation.
+pub const MAX_DECOMPRESSED_BYTES: usize = 64 * 1024 * 1024;
+
 /// Decompress a raw LZ4 block with strict bounds checking and an output cap.
 pub fn decompress_block(src: &[u8], max_out: usize) -> Result<Vec<u8>, &'static str> {
+    let max_out = max_out.min(MAX_DECOMPRESSED_BYTES);
     let mut out = Vec::new();
     let mut pos = 0usize;
 
@@ -144,5 +149,31 @@ mod tests {
         assert!(packed.len() < sample.len());
         let unpacked = decompress_block(&packed, 4096).expect("valid lz4 block");
         assert_eq!(unpacked, sample);
+    }
+
+    #[test]
+    fn round_trips_empty_and_incompressible_input() {
+        assert_eq!(compress_block(&[]), vec![0u8]);
+        assert_eq!(decompress_block(&[0u8], 16), Ok(Vec::new()));
+        let noise: Vec<u8> = (0..=255u8).cycle().take(1000).collect();
+        let packed = compress_block(&noise);
+        assert_eq!(decompress_block(&packed, 1000), Ok(noise));
+    }
+
+    #[test]
+    fn rejects_truncated_streams_and_invalid_offsets() {
+        let packed = compress_block(b"aaaaaaaaaaaaaaaaaaaaaaaa");
+        for cut in 1..packed.len() {
+            let _ = decompress_block(&packed[..cut], 4096);
+        }
+        assert!(decompress_block(&packed[..packed.len() - 1], 4096).is_err() || packed.is_empty());
+
+        // Token with a match but offset 0.
+        let bad_offset = [0x10u8, b'a', 0x00, 0x00];
+        assert_eq!(decompress_block(&bad_offset, 4096), Err("invalid match offset"));
+
+        // Output cap is enforced before allocating.
+        let packed = compress_block(b"0123456789");
+        assert_eq!(decompress_block(&packed, 4), Err("output limit exceeded"));
     }
 }

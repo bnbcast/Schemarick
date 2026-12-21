@@ -122,7 +122,7 @@ export function createAbortScope(parent?: AbortScope | AbortSignal, reason?: str
 export function abortable<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
   if (!signal) return promise;
   if (signal.aborted) {
-    promise.catch(() => {
+    void promise.catch(() => {
       /* result is intentionally discarded */
     });
     return Promise.reject(abortReason(signal));
@@ -134,7 +134,7 @@ export function abortable<T>(promise: Promise<T>, signal?: AbortSignal): Promise
     };
     const cleanup = (): void => signal.removeEventListener('abort', onAbort);
     signal.addEventListener('abort', onAbort, { once: true });
-    promise.then(
+    void promise.then(
       (value) => { cleanup(); resolve(value); },
       (error) => { cleanup(); reject(error); }
     );
@@ -151,7 +151,7 @@ export function withTimeout<T>(promise: Promise<T>, ms: number, options: Timeout
   const timeoutMs = Math.max(0, Number.isFinite(ms) ? ms : 0);
   const signal = options.signal;
   if (signal?.aborted) {
-    promise.catch(() => {
+    void promise.catch(() => {
       /* discarded */
     });
     return Promise.reject(abortReason(signal));
@@ -172,7 +172,7 @@ export function withTimeout<T>(promise: Promise<T>, ms: number, options: Timeout
       if (finish()) reject(abortReason(signal));
     };
     signal?.addEventListener('abort', onAbort, { once: true });
-    promise.then(
+    void promise.then(
       (value) => { if (finish()) resolve(value); },
       (error) => { if (finish()) reject(error); }
     );

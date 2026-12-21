@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /* Domain 2 (0068): parity between the legacy UMD `.js` modules in src/core and
  * their TypeScript `.ts` siblings. The `.js` files are evaluated in a sandbox
  * (they are not Node-ESM importable) and compared with the real TS modules. */

@@ -83,9 +83,11 @@ optional artifacts.
 
 ## Status
 
-The generator and verifier are implemented and tested
-(`tests/observability-traceability.test.ts`, 9 tests), but the export pipeline
-(`src/studio/export-package.ts`) does not call them yet - that file is outside
-this subagent's edit scope - and no real release package has been generated and
-verified. The checkbox stays open until a package carries and verifies a
-`traceability.json`.
+The code half is complete: the generator and verifier are implemented and
+tested (`tests/observability-traceability.test.ts`), and
+`buildManufacturingPackage()` in `src/studio/export-package.ts` accepts a
+`traceability` input: it adds a validated `traceability.json` to the release ZIP
+and to the package manifest's file list, and returns the manifest on the result
+(`tests/domain9-package.test.ts`, test "0997"). Producing and archiving a real
+tagged release remains operational work tracked by `RELEASE-ARCHIVE.md` (0986)
+and the Go/No-Go review (0999).

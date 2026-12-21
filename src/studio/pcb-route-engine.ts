@@ -21,6 +21,7 @@ import {
   type RouteNetClassRule
 } from './pcb-route-constraints.ts';
 import { pointToSegmentDistance, segmentToSegmentDistance, type Segment } from './pcb-si-integrity.ts';
+import { runCooperativeSteps, type CooperativeRunStats } from './perf-utils.ts';
 
 export interface Pt {
   x: number;
@@ -609,39 +610,6 @@ interface IdAllocator {
   next: () => number;
 }
 
-function rasterizeSegment(cells: Set<string>, s: Segment, layer: number, radiusCells: number, width: number, height: number): void {
-  const len = Math.hypot(s.x2 - s.x1, s.y2 - s.y1);
-  const steps = Math.max(1, Math.ceil(len / 0.5));
-  const r2 = radiusCells * radiusCells;
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    const cx = Math.round(s.x1 + (s.x2 - s.x1) * t);
-    const cy = Math.round(s.y1 + (s.y2 - s.y1) * t);
-    for (let dx = -radiusCells; dx <= radiusCells; dx++) {
-      for (let dy = -radiusCells; dy <= radiusCells; dy++) {
-        if (dx * dx + dy * dy > r2) continue;
-        const x = cx + dx;
-        const y = cy + dy;
-        if (x < 0 || y < 0 || x >= width || y >= height) continue;
-        cells.add(`${x},${y},${layer}`);
-      }
-    }
-  }
-}
-
-function rasterizeCircle(cells: Set<string>, cx: number, cy: number, radiusCells: number, layer: number, width: number, height: number): void {
-  const r2 = radiusCells * radiusCells;
-  for (let dx = -radiusCells; dx <= radiusCells; dx++) {
-    for (let dy = -radiusCells; dy <= radiusCells; dy++) {
-      if (dx * dx + dy * dy > r2) continue;
-      const x = Math.round(cx) + dx;
-      const y = Math.round(cy) + dy;
-      if (x < 0 || y < 0 || x >= width || y >= height) continue;
-      cells.add(`${x},${y},${layer}`);
-    }
-  }
-}
-
 function buildBlockedSet(
   board: RouteBoard,
   routingNetId: string,
@@ -652,6 +620,38 @@ function buildBlockedSet(
   const grid = Math.max(0.05, opts.gridMm);
   const w = Math.round(board.width / grid);
   const h = Math.round(board.height / grid);
+  /* Rasterizers close over the local blocked set (0077: no argument mutation). */
+  const rasterizeSegment = (s: Segment, layer: number, radiusCells: number): void => {
+    const len = Math.hypot(s.x2 - s.x1, s.y2 - s.y1);
+    const steps = Math.max(1, Math.ceil(len / 0.5));
+    const r2 = radiusCells * radiusCells;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const cx = Math.round(s.x1 + (s.x2 - s.x1) * t);
+      const cy = Math.round(s.y1 + (s.y2 - s.y1) * t);
+      for (let dx = -radiusCells; dx <= radiusCells; dx++) {
+        for (let dy = -radiusCells; dy <= radiusCells; dy++) {
+          if (dx * dx + dy * dy > r2) continue;
+          const x = cx + dx;
+          const y = cy + dy;
+          if (x < 0 || y < 0 || x >= w || y >= h) continue;
+          blocked.add(`${x},${y},${layer}`);
+        }
+      }
+    }
+  };
+  const rasterizeCircle = (cx: number, cy: number, radiusCells: number, layer: number): void => {
+    const r2 = radiusCells * radiusCells;
+    for (let dx = -radiusCells; dx <= radiusCells; dx++) {
+      for (let dy = -radiusCells; dy <= radiusCells; dy++) {
+        if (dx * dx + dy * dy > r2) continue;
+        const x = Math.round(cx) + dx;
+        const y = Math.round(cy) + dy;
+        if (x < 0 || y < 0 || x >= w || y >= h) continue;
+        blocked.add(`${x},${y},${layer}`);
+      }
+    }
+  };
   const layerIndex = new Map(board.layers.map((l, i) => [l, i]));
   const ignore = opts.ignoreNetIds;
   const netById = new Map(board.nets.map((n) => [n.id, n]));
@@ -668,7 +668,7 @@ function buildBlockedSet(
     const clearance = clearanceOf(t.netId);
     const radius = Math.ceil((t.widthMm / 2 + clearance) / grid);
     const seg = trackSegment(t);
-    rasterizeSegment(blocked, { x1: seg.x1 / grid, y1: seg.y1 / grid, x2: seg.x2 / grid, y2: seg.y2 / grid }, li, radius, w, h);
+    rasterizeSegment({ x1: seg.x1 / grid, y1: seg.y1 / grid, x2: seg.x2 / grid, y2: seg.y2 / grid }, li, radius);
   }
   for (const v of board.vias) {
     if (v.netId === routingNetId || ignore?.has(v.netId)) continue;
@@ -678,7 +678,7 @@ function buildBlockedSet(
     const to = layerIndex.get(v.toLayer);
     const lo = from === undefined ? 0 : Math.min(from, to ?? from);
     const hi = to === undefined ? (from ?? 0) : Math.max(from ?? 0, to);
-    for (let li = lo; li <= hi; li++) rasterizeCircle(blocked, v.x / grid, v.y / grid, radius, li, w, h);
+    for (let li = lo; li <= hi; li++) rasterizeCircle(v.x / grid, v.y / grid, radius, li);
   }
   for (const net of board.nets) {
     if (net.id === routingNetId) continue;
@@ -688,7 +688,7 @@ function buildBlockedSet(
       const radius = Math.ceil((0.3 + clearance) / grid);
       for (const layer of layers) {
         const li = layerIndex.get(layer);
-        if (li !== undefined) rasterizeCircle(blocked, pad.x / grid, pad.y / grid, radius, li, w, h);
+        if (li !== undefined) rasterizeCircle(pad.x / grid, pad.y / grid, radius, li);
       }
     }
   }
@@ -1726,4 +1726,33 @@ export class ParallelRouteModel {
     }
     return { canceled: this.canceled, board: this.board, progress: this.progress, ticks: this.ticks };
   }
+}
+
+/**
+ * 0714: drive the worker-parallel autorouter cooperatively. Each scheduling
+ * tick is one step and control yields whenever the slice budget is spent, so
+ * routing never monopolizes the main thread; cancel() still stops between ticks.
+ */
+export async function driveParallelRouteCooperatively(
+  model: ParallelRouteModel,
+  opts: { budgetMs?: number; now?: () => number; yieldFn?: () => Promise<void>; maxTicks?: number } = {}
+): Promise<{ ticks: number; done: boolean; canceled: boolean; progress: ParallelProgress; stats: CooperativeRunStats }> {
+  const maxTicks = Number.isFinite(opts.maxTicks) ? Math.max(1, Math.floor(opts.maxTicks as number)) : 100000;
+  let ticks = 0;
+  let done = false;
+  const tickSteps = function* (): Generator<() => void> {
+    while (!done && ticks < maxTicks) {
+      yield () => {
+        const result = model.step();
+        ticks++;
+        done = result.done;
+      };
+    }
+  };
+  const stats = await runCooperativeSteps(tickSteps(), {
+    ...(opts.budgetMs !== undefined ? { budgetMs: opts.budgetMs } : {}),
+    ...(opts.now ? { now: opts.now } : {}),
+    ...(opts.yieldFn ? { yieldFn: opts.yieldFn } : {})
+  });
+  return { ticks, done, canceled: model.isCanceled, progress: model.progress, stats };
 }

@@ -4,6 +4,8 @@ import { HARDWARE_DEFS, renderHardwareInner, renderHardwareLayout, renderHardwar
 import { HtmlMarkup, SvgMarkup } from './studio/SafeMarkup.tsx';
 import { Icon } from './icons.tsx';
 import { useDialogA11y, useModalScrollLock } from './studio/dialog-a11y.ts';
+import { safeImageSrc } from './studio/part-generators.ts';
+import { SVG_MM_PER_PX, buildSvgExportDocument } from './studio/svg-art.ts';
 
 function chipTextOn(hex: any) {
   if (!hex || hex[0] !== '#') return '#fff';
@@ -36,7 +38,7 @@ function nameSegs(p: any) {
   return out;
 }
 
-interface PinoutPosterProps { c: any; fam: any; tipId: any; setTipId: (id: any) => void; photoInfo: any; baseNoslash: string; logic: any; }
+export interface PinoutPosterProps { c: any; fam: any; tipId: any; setTipId: (id: any) => void; photoInfo: any; baseNoslash: string; logic: any; }
 
 export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseNoslash, logic: L }: PinoutPosterProps) {
   const [busFilter, setBusFilter] = useState('All');
@@ -48,14 +50,14 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
   const [photoErr, setPhotoErr] = useState(false);
   const [photoLoaded, setPhotoLoaded] = useState(false);
   const svgWrapRef = useRef<HTMLDivElement | null>(null);
-  const photoSrc = (photoInfo && photoInfo.src) || '';
+  const safePhotoSrc = safeImageSrc(photoInfo && photoInfo.src, { allowHttp: true }) || '';
   useEffect(() => {
     setPhotoErr(false); setPhotoLoaded(false);
-    if (!photoSrc) return;
-    const warm = () => { try { const im = new Image(); im.referrerPolicy = 'no-referrer'; im.decoding = 'async'; im.src = photoSrc; } catch (e) { reportCaughtError('PinoutPoster', e); } };
+    if (!safePhotoSrc) return;
+    const warm = () => { try { const im = new Image(); im.referrerPolicy = 'no-referrer'; im.decoding = 'async'; im.src = safePhotoSrc; } catch (e) { reportCaughtError('PinoutPoster', e); } };
     if (typeof requestIdleCallback === 'function') { const h = requestIdleCallback(warm, { timeout: 1200 }); return () => cancelIdleCallback(h); }
     const t = setTimeout(warm, 600); return () => clearTimeout(t);
-  }, [photoSrc]);
+  }, [safePhotoSrc]);
 
   const isBB = String(c.slug).startsWith('breadboard-');
   const pins: any[] = useMemo(() => c.pins || [], [c.pins]);
@@ -96,13 +98,27 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
   }
 
   const tip = pins.find((p: any) => p.id === tipId) || null;
-  const hasRealPhoto = Boolean(photoInfo && photoInfo.src && !photoErr);
-  const smallSrc = hasRealPhoto ? photoInfo.src.replace(/\/\d+px-/, '/320px-') : '';
+  const hasRealPhoto = Boolean(safePhotoSrc && !photoErr);
+  const smallSrc = hasRealPhoto ? safePhotoSrc.replace(/\/\d+px-/, '/320px-') : '';
 
   const exportSvg = () => {
     const svgEl = svgWrapRef.current && svgWrapRef.current.querySelector('svg');
     if (!svgEl) return;
-    const xml = new XMLSerializer().serializeToString(svgEl);
+    const viewBox = svgEl.getAttribute('viewBox') ?? '';
+    const [, , vbW = '0', vbH = '0'] = viewBox.trim().split(/[\s,]+/);
+    const toMm = (px: string) => Math.round(Number(px) * SVG_MM_PER_PX * 100) / 100;
+    let xml: string;
+    try {
+      xml = buildSvgExportDocument(new XMLSerializer().serializeToString(svgEl), {
+        ...(viewBox ? { viewBox } : {}),
+        widthMm: toMm(vbW),
+        heightMm: toMm(vbH),
+        title: `${c.slug} pinout`
+      }).svg;
+    } catch (err) {
+      reportCaughtError('pinout.svg-export', err);
+      return;
+    }
     const blob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -585,7 +601,7 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
               Pinout Diagram
             </button>
             {hasRealPhoto && (
-              <button role="tab" aria-selected={viewMode === 'compare'} className={viewMode === 'compare' ? 'on' : ''} onClick={() => setViewMode('compare')} onMouseEnter={() => { try { const im = new Image(); im.referrerPolicy = 'no-referrer'; im.src = photoInfo.src; } catch (e) { reportCaughtError('PinoutPoster', e); } }} onFocus={() => { try { const im = new Image(); im.referrerPolicy = 'no-referrer'; im.src = photoInfo.src; } catch (e) { reportCaughtError('PinoutPoster', e); } }}>
+              <button role="tab" aria-selected={viewMode === 'compare'} className={viewMode === 'compare' ? 'on' : ''} onClick={() => setViewMode('compare')} onMouseEnter={() => { try { const im = new Image(); im.referrerPolicy = 'no-referrer'; im.src = safePhotoSrc; } catch (e) { reportCaughtError('PinoutPoster', e); } }} onFocus={() => { try { const im = new Image(); im.referrerPolicy = 'no-referrer'; im.src = safePhotoSrc; } catch (e) { reportCaughtError('PinoutPoster', e); } }}>
                 Compare Real Photo
               </button>
             )}
@@ -621,7 +637,7 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
           </div>
           {viewMode === 'compare' && hasRealPhoto && (
             <figure className="pinout-photo-pane">
-              <img src={photoInfo.src} srcSet={smallSrc && smallSrc !== photoInfo.src ? `${smallSrc} 320w, ${photoInfo.src} 640w` : undefined} sizes="(max-width:760px) 92vw, 560px" alt={`${c.name} — reference hardware photograph`} referrerPolicy="no-referrer" loading="lazy" decoding="async" className={photoLoaded ? 'loaded' : ''}
+              <img src={safePhotoSrc} srcSet={smallSrc && smallSrc !== safePhotoSrc ? `${smallSrc} 320w, ${safePhotoSrc} 640w` : undefined} sizes="(max-width:760px) 92vw, 560px" alt={`${c.name} — reference hardware photograph`} referrerPolicy="no-referrer" loading="lazy" decoding="async" className={photoLoaded ? 'loaded' : ''}
                 onLoad={() => setPhotoLoaded(true)} onError={() => setPhotoErr(true)} />
               <figcaption className="small muted">
                 Real reference hardware{c.imgCredit ? ` · ${c.imgCredit.replace(/^Photo:\s*/i, '')}` : photoInfo.artist ? ` · ${photoInfo.artist}` : ''}

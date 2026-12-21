@@ -85,8 +85,8 @@ export function matchAllStr(str: string, pattern: string | RegExp): string[] | n
 }
 
 /** Load & parse JSON from URL (`loadJSONObject` / `loadJSONArray`). */
-export async function loadJSON<T = unknown>(url: string): Promise<T> {
-  const res = await fetch(url);
+export async function loadJSON<T = unknown>(url: string, signal?: AbortSignal): Promise<T> {
+  const res = await fetch(url, signal ? { signal } : {});
   if (!res.ok) throw new Error(`HTTP ${res.status} loading ${url}`);
   return (await res.json()) as T;
 }
@@ -112,8 +112,8 @@ export function serializeXML(node: Node): string {
 }
 
 /** Load plain text file split into lines (`loadStrings`). */
-export async function loadStrings(url: string): Promise<string[]> {
-  const res = await fetch(url);
+export async function loadStrings(url: string, signal?: AbortSignal): Promise<string[]> {
+  const res = await fetch(url, signal ? { signal } : {});
   if (!res.ok) throw new Error(`HTTP ${res.status} loading ${url}`);
   return (await res.text()).split(/\r?\n/);
 }
@@ -129,8 +129,8 @@ export function saveStrings(filename: string, lines: string[]): void {
 }
 
 /** Load binary bytes (`loadBytes`). */
-export async function loadBytes(url: string): Promise<Uint8Array> {
-  const res = await fetch(url);
+export async function loadBytes(url: string, signal?: AbortSignal): Promise<Uint8Array> {
+  const res = await fetch(url, signal ? { signal } : {});
   if (!res.ok) throw new Error(`HTTP ${res.status} loading ${url}`);
   return new Uint8Array(await res.arrayBuffer());
 }
@@ -309,9 +309,9 @@ export function testRegex(pattern: string, flags: string, input: string): {
 }
 
 /** HTTP fetch helper returning clear CORS guidance when browser blocks cross-origin reads. */
-export async function safeFetchText(url: string): Promise<{ ok: boolean; text: string; error: string | null }> {
+export async function safeFetchText(url: string, signal?: AbortSignal): Promise<{ ok: boolean; text: string; error: string | null }> {
   try {
-    const res = await fetch(url);
+    const res = await fetch(url, signal ? { signal } : {});
     if (!res.ok) return { ok: false, text: '', error: `HTTP ${res.status} ${res.statusText}` };
     return { ok: true, text: await res.text(), error: null };
   } catch (e) {

@@ -64,9 +64,9 @@ No backend, no accounts — static hosting (HTTPS) is enough.
 | `src/sketch.ts` + `src/studio-sim.ts` | Arduino-subset sketch interpreter & state-parameterised simulation engine (with typed facade `src/runtime-core.ts` and `*-types.ts`). |
 | `crates/sim-core/` | Zero-dependency, no-panic Rust/WASM simulation & EDA core (including `batch_core.rs` and `industrial.rs`), built & tested automatically via `.github/workflows/rust-sim-core.yml` and `deploy.yml`. |
 | `src/styles/` | Design tokens, vibrancy/glass, light + dark themes, coarse-pointer targets, reduced-motion. |
-| `tests/` | `smoke.ts` (`npm test`) plus unit suites (`roadmap-batches.test.ts`, `industrial-engine.test.ts`, `pcb-custom-shapes.test.ts`, `pcb-ui-modules.test.ts`). |
+| `tests/` | Smoke suite (`npm test`) plus Node unit suites (`npm run test:unit`) covering roadmap batches, PCB/geometry, persistence, security, interop, simulation, accessibility and export packages. |
 | `scripts/` | TypeScript CLI scripts for domain rewriting, sitemap generation, icons, bundle gate, version sync, and datasheet verification. |
-| `docs/` | Roadmap (`ROADMAP-1000.md`), planning docs (`PLAN.md`), and agent roster (`agents.json`). |
+| `docs/` | Roadmap and hardening backlogs (`ROADMAP-1000.md`, `HARDENING-1000.md`), planning (`PLAN.md`), ADRs, SRE/compliance/release/legal governance, and agent roster (`agents.json`). |
 | `legacy/` | Pre-framework vanilla reference implementation (not built). |
 
 ## Offline / PWA

@@ -1,0 +1,38 @@
+name: Synthetic monitor
+
+# Scheduled availability probes against the deployed Studio origin (hardening
+# 0993). The probe itself is scripts/synthetic-monitor.ts; this workflow only
+# schedules it. A red run is the alert (GitHub notifies watchers); true 24/7
+# paging still needs an external uptime service - see docs/sre/SYNTHETIC-MONITORING.md.
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: synthetic-monitor
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Setup Node (pinned via .nvmrc)
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Probe the deployed Studio
+        env:
+          SCHEMARICK_BASE_URL: ${{ vars.SCHEMARICK_BASE_URL || 'https://bnbcast.github.io/Schemarick' }}
+        run: node --experimental-strip-types scripts/synthetic-monitor.ts "$SCHEMARICK_BASE_URL" --json

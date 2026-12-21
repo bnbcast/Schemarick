@@ -43,12 +43,12 @@ interface NetClassSpec {
 }
 
 /** Standard PCB trace width & clearance presets per net class. */
-export const NET_CLASS_PRESETS: Record<NetClassSpec['id'], NetClassSpec> = {
+export const NET_CLASS_PRESETS: Readonly<Record<NetClassSpec['id'], NetClassSpec>> = Object.freeze({
   signal: { id: 'signal', traceMm: 0.20, clearanceMm: 0.15, viaDrillMm: 0.30 },
   power: { id: 'power', traceMm: 0.60, clearanceMm: 0.25, viaDrillMm: 0.40 },
   usb: { id: 'usb', traceMm: 0.25, clearanceMm: 0.15, viaDrillMm: 0.30 },
   hv: { id: 'hv', traceMm: 0.50, clearanceMm: 1.50, viaDrillMm: 0.45 }
-};
+});
 
 /** IPC-2221 external-layer trace current capacity (Amps). */
 export function ipc2221CurrentCapacityA(widthMm: number, copperOz = 1, tempRiseC = 10): number {

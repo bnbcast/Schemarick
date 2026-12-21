@@ -10,6 +10,22 @@ import { NormalizedSearchIndex } from './perf-utils.ts';
 import { computeVirtualWindow, trailingSpacerHeight } from './perf-list.ts';
 import { useDialogDraft } from './use-dialog-draft.ts';
 import { useDialogA11y, useModalScrollLock } from './dialog-a11y.ts';
+import { placementWarning } from './library-search.ts';
+import { isDeprecatedLifecycle, lifecycleBadge, type PartLifecycleStatus } from './part-library-tools.ts';
+
+const LIFECYCLE_STATES: readonly PartLifecycleStatus[] = ['Active', 'NRND', 'EOL', 'Obsolete', 'Custom'];
+
+/** Lifecycle is optional on catalog entries; narrow the untyped field once. */
+function lifecycleOf(part: ComponentDef): PartLifecycleStatus | undefined {
+  const raw = (part as ComponentDef & { lifecycle?: unknown }).lifecycle;
+  return LIFECYCLE_STATES.find((state) => state === raw);
+}
+
+/** Prominent pre-placement warning for obsolete/NRND/EOL parts (0827). */
+function placementWarningFor(part: ComponentDef): string | null {
+  const lifecycle = lifecycleOf(part);
+  return placementWarning({ slug: part.slug, ...(lifecycle ? { lifecycle } : {}) });
+}
 
 /** Fixed row height (px) of one part row; drives the virtualized table window. */
 const PART_ROW_HEIGHT = 28;
@@ -156,6 +172,7 @@ export default function LibraryBrowserModal({ open, onClose, catalog, onPlace }:
   );
 
   const selectedPart = useMemo(() => results.find((r) => r.slug === d.selectedSlug) ?? results[0] ?? null, [results, d.selectedSlug]);
+  const selectedWarning = selectedPart ? placementWarningFor(selectedPart) : null;
 
   if (!open) return null;
 
@@ -309,6 +326,9 @@ export default function LibraryBrowserModal({ open, onClose, catalog, onPlace }:
                 )}
                 {visibleResults.map((part) => {
                   const sel = selectedPart?.slug === part.slug;
+                  const lifecycle = lifecycleOf(part);
+                  const warning = placementWarningFor(part);
+                  const badge = lifecycleBadge(lifecycle);
                   return (
                     <tr
                       key={part.slug}
@@ -320,7 +340,11 @@ export default function LibraryBrowserModal({ open, onClose, catalog, onPlace }:
                         background: sel ? 'rgba(37,99,235,.10)' : 'transparent'
                       }}
                     >
-                      <td style={{ padding: '5px 10px' }}><strong>{part.name}</strong> <span className="muted mono" style={{ fontSize: 10.5 }}>({part.slug})</span></td>
+                      <td style={{ padding: '5px 10px' }}><strong>{part.name}</strong> <span className="muted mono" style={{ fontSize: 10.5 }}>({part.slug})</span>
+                        {lifecycle && isDeprecatedLifecycle(lifecycle) && (
+                          <span title={warning ?? ''} style={{ marginLeft: 6, fontSize: 9.5, padding: '1px 4px', borderRadius: 3, border: `1px solid ${badge.color}`, color: badge.color, fontWeight: 700 }}>⚠ {badge.label}</span>
+                        )}
+                      </td>
                       <td style={{ padding: '5px 8px' }}>
                         <span className="mono" style={{ fontSize: 9.5, padding: '1px 4px', borderRadius: 3, border: '1px solid #3b82f6', color: '#2563eb', marginRight: 4 }}>SMT</span>
                         <span style={{ color: '#2563eb' }}>✓</span>
@@ -349,6 +373,7 @@ export default function LibraryBrowserModal({ open, onClose, catalog, onPlace }:
         {/* Footer */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '7px 14px', borderTop: '1px solid var(--stroke, rgba(15,23,42,.14))', fontSize: 11.5 }}>
           <span className="muted">
+            {selectedWarning && <strong style={{ color: '#f97316' }}>⚠ {selectedWarning} </strong>}
             {d.engine} &gt; {d.activeType} &gt; {d.activeClass}{d.expandedCat ? ` > ${d.expandedCat}` : ''}{d.selectedSub ? ` > ${d.selectedSub}` : ''} ({results.length} shown)
           </span>
           <div style={{ display: 'flex', gap: 8 }}>
@@ -359,7 +384,7 @@ export default function LibraryBrowserModal({ open, onClose, catalog, onPlace }:
               onClick={() => { if (selectedPart && onPlace) { draft.commit(); onPlace(selectedPart); onClose(); } }}
               style={{ padding: '4px 14px', borderRadius: 6, fontSize: 12 }}
             >
-              Place
+              {selectedWarning ? 'Place anyway' : 'Place'}
             </button>
             <button type="button" className="btn-ghost" onClick={cancel} style={{ padding: '4px 12px', borderRadius: 6, fontSize: 12 }}>Cancel</button>
           </div>

@@ -1,0 +1,6 @@
+# cargo-mutants configuration for the safety engines (hardening 0859).
+# Run from crates/sim-core: cargo mutants
+file = ["src/drc.rs", "src/erc.rs"]
+timeout_multiplier = 2.0
+minimum_test_timeout = 60
+exclude_globs = ["src/lib.rs"]

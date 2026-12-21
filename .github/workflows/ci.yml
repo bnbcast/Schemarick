@@ -17,14 +17,16 @@ jobs:
   build-test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0 # conventional-commit range needs the PR base commit
 
       - name: Setup Node (pinned via .nvmrc)
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -41,11 +43,20 @@ jobs:
       - name: Dependency audit (npm runtime, blocks high/critical)
         run: node --experimental-strip-types scripts/audit-dependencies.ts --npm
 
+      - name: License audit (npm, permissive-only)
+        run: node --experimental-strip-types scripts/audit-licenses.ts --include-dev --strict
+
       - name: Typecheck (TypeScript)
         run: npm run typecheck
 
       - name: Lint (ESLint)
         run: node node_modules/eslint/bin/eslint.js src tests scripts --max-warnings=0
+
+      - name: Dead-export and unused-file audit (0073)
+        run: npm run audit:dead-code
+
+      - name: SPDX license-header audit (0097)
+        run: npm run audit:spdx
 
       - name: Cross-platform npm scripts
         run: node --experimental-strip-types scripts/check-crossplatform.ts
@@ -55,6 +66,9 @@ jobs:
 
       - name: Domain rewrite idempotency
         run: node --experimental-strip-types scripts/apply-domain.ts --self-test
+
+      - name: Regression-test registry (every fixed bug keeps a guard)
+        run: node --experimental-strip-types scripts/check-regressions.ts
 
       - name: Conventional commit check (PR only)
         if: github.event_name == 'pull_request'
@@ -70,10 +84,13 @@ jobs:
           set -o pipefail
           npm run test:unit | tee test-output.tap
 
-      - name: Unit coverage
+      - name: Unit coverage (c8 JSON + global floors)
         run: |
           set -o pipefail
-          node --experimental-strip-types --experimental-test-coverage --test $(node -p "JSON.parse(require('fs').readFileSync('package.json','utf8')).scripts['test:unit'].split('--test ')[1]") | tee coverage-output.tap
+          npx c8 --reporter=json --reporter=text-summary --exclude=tests/** --exclude=node_modules/** --check-coverage --lines 40 --functions 40 --branches 55 node --experimental-strip-types --test $(node -p "JSON.parse(require('fs').readFileSync('package.json','utf8')).scripts['test:unit'].split('--test ')[1]") | tee coverage-output.tap
+
+      - name: Per-module coverage gate (>90% on core engines)
+        run: npm run coverage:check
 
       - name: Build + bundle budgets
         env:
@@ -89,7 +106,7 @@ jobs:
 
       - name: Upload bundle stats
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: bundle-stats
           path: |
@@ -101,7 +118,7 @@ jobs:
 
       - name: Upload test + coverage output
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: test-output
           path: |
@@ -117,12 +134,14 @@ jobs:
   container:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Setup Node (pinned via .nvmrc)
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .nvmrc
 
@@ -131,7 +150,7 @@ jobs:
 
       - name: Run container and wait for health
         run: |
-          docker run -d --name schemarick-ci -p 8080:8080 schemarick:ci
+          docker run -d --name schemarick-ci -p 8080:8080 --read-only --tmpfs /tmp --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=128 --memory=512m schemarick:ci
           timeout 90 bash -c 'until curl -sf http://127.0.0.1:8080/healthz >/dev/null; do sleep 1; done'
 
       - name: Verify non-root runtime user

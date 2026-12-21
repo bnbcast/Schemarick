@@ -2,11 +2,11 @@
 
 type CopperLayerId = 'F.Cu' | 'In1.Cu' | 'In2.Cu' | 'In3.Cu' | 'In4.Cu' | 'B.Cu';
 
-export const STACKUP_LAYERS: Record<2 | 4 | 6, CopperLayerId[]> = {
+export const STACKUP_LAYERS: Readonly<Record<2 | 4 | 6, CopperLayerId[]>> = Object.freeze({
   2: ['F.Cu', 'B.Cu'],
   4: ['F.Cu', 'In1.Cu', 'In2.Cu', 'B.Cu'],
   6: ['F.Cu', 'In1.Cu', 'In2.Cu', 'In3.Cu', 'In4.Cu', 'B.Cu']
-};
+});
 
 interface ViaSpec {
   x: number;

@@ -103,6 +103,10 @@ export default defineConfig(({ command }) => {
     // Default to '/' for root deploys (AI Studio); override with VITE_BASE=/Schemarick/ for GitHub Pages subpath.
     base: process.env.VITE_BASE || '/',
     plugins: [react(), bundleStatsPlugin()],
+    // 0923: dev-only debugger statements are dropped from production bundles;
+    // `if (import.meta.env.DEV)` blocks are already dead-code-eliminated by Vite.
+    // check-dist.ts fails the build if dev markers survive into dist/.
+    esbuild: command === 'build' ? { drop: ['debugger'] } : {},
     // src/core/{logic,data}.js are the tested pure core (UMD); imported as side effects.
     // DNS-rebinding protection: only local hostnames are trusted (IP access for LAN
     // hardware testing is unaffected - Vite skips Host checks for IP addresses).

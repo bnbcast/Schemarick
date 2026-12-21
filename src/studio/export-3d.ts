@@ -92,7 +92,8 @@ interface Triangle {
   c: Vec3;
 }
 
-function prism(cx: number, cy: number, w: number, d: number, rotationDeg: number, z0: number, z1: number): Triangle[] {
+/** Rotated rectangle corners (XY, board millimetres) for a placed component. */
+function rotatedRectCorners(cx: number, cy: number, w: number, d: number, rotationDeg: number): Array<[number, number]> {
   const rad = (rotationDeg * Math.PI) / 180;
   const cos = Math.cos(rad);
   const sin = Math.sin(rad);
@@ -102,7 +103,37 @@ function prism(cx: number, cy: number, w: number, d: number, rotationDeg: number
     [w / 2, d / 2],
     [-w / 2, d / 2]
   ];
-  const bottom: Vec3[] = corners.map(([x, y]) => ({ x: cx + x * cos - y * sin, y: cy + x * sin + y * cos, z: z0 }));
+  return corners.map(([x, y]) => [cx + x * cos - y * sin, cy + x * sin + y * cos]);
+}
+
+export interface FootprintAabb2 {
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+}
+
+/**
+ * XY footprint of a component in the 3D model, after origin shift and rotation.
+ * Shared with the 2D canvas parity check (0284) so both views place parts alike.
+ */
+export function componentFootprint3d(c: Board3DComponent, model?: Pick<Board3DModel, 'originXMm' | 'originYMm'>): FootprintAabb2 {
+  const corners = rotatedRectCorners(c.xMm - (model?.originXMm ?? 0), c.yMm - (model?.originYMm ?? 0), c.widthMm, c.depthMm, c.rotationDeg ?? 0);
+  let minX = Number.POSITIVE_INFINITY;
+  let minY = Number.POSITIVE_INFINITY;
+  let maxX = Number.NEGATIVE_INFINITY;
+  let maxY = Number.NEGATIVE_INFINITY;
+  for (const [x, y] of corners) {
+    minX = Math.min(minX, x);
+    minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x);
+    maxY = Math.max(maxY, y);
+  }
+  return { minX, minY, maxX, maxY };
+}
+
+function prism(cx: number, cy: number, w: number, d: number, rotationDeg: number, z0: number, z1: number): Triangle[] {
+  const bottom: Vec3[] = rotatedRectCorners(cx, cy, w, d, rotationDeg).map(([x, y]) => ({ x, y, z: z0 }));
   const top: Vec3[] = bottom.map((p) => ({ ...p, z: z1 }));
   const tris: Triangle[] = [];
   const pushTri = (a: Vec3 | undefined, b: Vec3 | undefined, c: Vec3 | undefined): void => {
@@ -112,8 +143,8 @@ function prism(cx: number, cy: number, w: number, d: number, rotationDeg: number
   // top (CCW from +z) and bottom (reversed)
   for (let i = 1; i + 1 < top.length; i++) pushTri(top[0], top[i], top[i + 1]);
   for (let i = 1; i + 1 < bottom.length; i++) pushTri(bottom[0], bottom[i + 1], bottom[i]);
-  for (let i = 0; i < corners.length; i++) {
-    const j = (i + 1) % corners.length;
+  for (let i = 0; i < 4; i++) {
+    const j = (i + 1) % 4;
     pushTri(bottom[i], bottom[j], top[j]);
     pushTri(bottom[i], top[j], top[i]);
   }

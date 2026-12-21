@@ -120,10 +120,10 @@ export function collectNpmLicenses(lock: unknown, options: { includeDev?: boolea
   return entries;
 }
 
-/** Parse Cargo.lock into entries, attaching licenses from Cargo.toml / cargo metadata when available. */
+/** Parse Cargo.lock into entries, attaching licenses from Cargo.toml / cargo metadata / committed map when available. */
 export function collectCargoLicenses(
   cargoLockText: string,
-  options: { workspaceLicenses?: Record<string, string>; metadata?: unknown } = {}
+  options: { workspaceLicenses?: Record<string, string>; metadata?: unknown; licenseMap?: Record<string, string> | undefined } = {}
 ): LicenseEntry[] {
   const entries: LicenseEntry[] = [];
   const metadataLicenses = new Map<string, string>();
@@ -138,6 +138,7 @@ export function collectCargoLicenses(
     const version = /^version\s*=\s*"([^"]+)"/m.exec(block)?.[1];
     if (!name || !version) continue;
     const license = metadataLicenses.get(`${name}@${version}`)
+      ?? options.licenseMap?.[`${name}@${version}`]
       ?? options.workspaceLicenses?.[name]
       ?? '';
     entries.push({ name, version, license, ecosystem: 'cargo' });
@@ -160,6 +161,14 @@ function main(): void {
     let metadata: unknown;
     const metaPath = args[metaIdx + 1];
     if (metaIdx >= 0 && metaPath !== undefined && existsSync(metaPath)) metadata = JSON.parse(readFileSync(metaPath, 'utf8'));
+    // Offline fallback: the committed map covers every package in Cargo.lock so
+    // local/CI unit audits do not require cargo metadata to be generated first.
+    let licenseMap: Record<string, string> | undefined;
+    const licenseMapPath = join(root, 'crates', 'sim-core', 'cargo-licenses.json');
+    if (existsSync(licenseMapPath)) {
+      const parsed = JSON.parse(readFileSync(licenseMapPath, 'utf8')) as { packages?: Record<string, string> };
+      if (parsed.packages) licenseMap = parsed.packages;
+    }
     const cargoToml = join(root, 'crates', 'sim-core', 'Cargo.toml');
     const workspaceLicenses: Record<string, string> = {};
     if (existsSync(cargoToml)) {
@@ -168,7 +177,7 @@ function main(): void {
       const license = /^license\s*=\s*"([^"]+)"/m.exec(text)?.[1];
       if (name && license) workspaceLicenses[name] = license;
     }
-    entries.push(...collectCargoLicenses(readFileSync(cargoLock, 'utf8'), { workspaceLicenses, metadata }));
+    entries.push(...collectCargoLicenses(readFileSync(cargoLock, 'utf8'), { workspaceLicenses, metadata, licenseMap }));
   }
   const result = auditLicenseEntries(entries);
   if (args.includes('--json')) {

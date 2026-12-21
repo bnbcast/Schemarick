@@ -281,6 +281,20 @@ test('0426: dark/clear polarity commands round-trip through the preview model', 
   const regionPreview = parseGerberPreview(regionBuilder.finish());
   assert.equal(regionPreview.primitives[0]?.kind, 'region');
   assert.equal(regionPreview.primitives[0]?.polarity, 'dark');
+
+  // Thermal relief (clear ring around a pad) and a clear copper cutout region.
+  const thermal = new GerberLayerBuilder({ title: 'Thermal', fileFunction: 'Copper,L1,Top' });
+  thermal.flash({ xMm: 4, yMm: 4 }, circle(2));
+  thermal.setPolarity('clear');
+  thermal.flash({ xMm: 4, yMm: 4 }, circle(1));
+  thermal.region([{ xMm: 8, yMm: 8 }, { xMm: 12, yMm: 8 }, { xMm: 12, yMm: 12 }, { xMm: 8, yMm: 12 }]);
+  thermal.setPolarity('dark');
+  thermal.flash({ xMm: 4, yMm: 4 }, circle(0.4));
+  const thermalText = thermal.finish();
+  assert.equal(validateGerberLayer(thermalText).ok, true);
+  const thermalPreview = parseGerberPreview(thermalText);
+  assert.deepEqual(thermalPreview.errors, []);
+  assert.deepEqual(thermalPreview.primitives.map((p) => `${p.kind}:${p.polarity}`), ['flash:dark', 'flash:clear', 'region:clear', 'flash:dark']);
 });
 
 /* ----------------------------- Excellon ----------------------------- */

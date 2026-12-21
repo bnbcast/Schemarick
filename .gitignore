@@ -1,5 +1,6 @@
 node_modules/
 dist/
+target/
 .DS_Store
 *.local
 *.log
@@ -18,3 +19,7 @@ dist/
 *.keystore
 secrets.json
 credentials.json
+
+# Playwright artifacts (baselines under e2e/tests/__screenshots__ stay committed)
+e2e/test-results/
+e2e/playwright-report/

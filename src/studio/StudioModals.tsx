@@ -1,8 +1,11 @@
 /* Extracted dialog modals for Studio: Projects, New File, and Library Source Viewer. */
 import { useMemo, useRef, useState } from 'react';
+import type { ChangeEvent, DragEvent, KeyboardEvent, MouseEvent } from 'react';
 import { codeHTML, copyTextToClipboard } from './helpers.ts';
 import { CodeMarkup } from './SafeMarkup.tsx';
 import { useDialogA11y, useModalScrollLock } from './dialog-a11y.ts';
+import { EmptyState } from './EmptyState.tsx';
+import { emptyStateFor } from './ux-resilience.ts';
 import { filterLibraries, searchLibraries, favoriteLibraries, BUILTIN_LIBRARY_INDEX } from './library-tools.ts';
 import { pairSplitEditorLines } from './ide-polish.ts';
 import { saveStrings } from './sketch-data.ts';
@@ -68,7 +71,7 @@ export function ProjectsModal({
   const visibleProjects = filterSavedProjects(projects.map((pr) => ({ ...pr, title: pr.name })), projQ);
   return (
     <div className="lib-view-overlay" onClick={onClose}>
-      <div ref={cardRef} tabIndex={-1} className="nf-card proj-card" role="dialog" aria-modal="true" aria-label="Saved projects" onClick={(e: any) => e.stopPropagation()}>
+      <div ref={cardRef} tabIndex={-1} className="nf-card proj-card" role="dialog" aria-modal="true" aria-label="Saved projects" onClick={(e: MouseEvent<HTMLDivElement>) => e.stopPropagation()}>
         <div className="lib-view-head">
           <div>
             <div className="lib-view-title">Projects (this browser)</div>
@@ -80,26 +83,27 @@ export function ProjectsModal({
           <label htmlFor="proj-name">Save current circuit</label>
           <div className="proj-save-row">
             <input id="proj-name" className="txt-in nf-input" type="text" placeholder="e.g. Blink + DHT22 logger" value={projName} maxLength={60}
-              onChange={(e: any) => setProjName(e.target.value)}
-              onKeyDown={(e: any) => { if (e.key === 'Enter') { e.preventDefault(); if (saveNamedProject(projName)) setProjName(''); } }} />
+              onChange={(e: ChangeEvent<HTMLInputElement>) => setProjName(e.target.value)}
+              onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Enter') { e.preventDefault(); if (saveNamedProject(projName)) setProjName(''); } }} />
             <button type="button" className="btn btn-sm btn-primary" onClick={() => { if (saveNamedProject(projName)) setProjName(''); }}>Save</button>
           </div>
-          {projects.length === 0 && <div className="small muted">No saved projects yet — your work also autosaves locally as you edit.</div>}
+          {projects.length === 0 && (() => { const empty = emptyStateFor('projects'); return <EmptyState title={empty.title} hint={empty.hint} />; })()}
           {projects.length > 0 && (
-            <input className="txt-in nf-input" type="text" placeholder="Filter projects…" aria-label="Filter saved projects" value={projQ} onChange={(e: any) => setProjQ(e.target.value)} />
+            <input className="txt-in nf-input" type="text" placeholder="Filter projects…" aria-label="Filter saved projects" value={projQ} onChange={(e: ChangeEvent<HTMLInputElement>) => setProjQ(e.target.value)} />
           )}
+          {projects.length > 0 && visibleProjects.length === 0 && (() => { const empty = emptyStateFor('search'); return <EmptyState title={empty.title} hint={empty.hint} actionLabel="Clear filter" onAction={() => setProjQ('')} />; })()}
           <div className="proj-list">
             {visibleProjects.map((pr) => (
               <div key={pr.id} className="proj-row">
                 {projRename === pr.id ? (
                   <span className="proj-rename">
-                    <input className="txt-in nf-input" value={projRenameText} maxLength={60} autoFocus onChange={(e: any) => setProjRenameText(e.target.value)} onKeyDown={(e: any) => { if (e.key === 'Enter') renameProject(pr.id, projRenameText); if (e.key === 'Escape') setProjRename(null); }} />
+                    <input className="txt-in nf-input" value={projRenameText} maxLength={60} autoFocus onChange={(e: ChangeEvent<HTMLInputElement>) => setProjRenameText(e.target.value)} onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Enter') renameProject(pr.id, projRenameText); if (e.key === 'Escape') setProjRename(null); }} />
                     <button type="button" className="btn btn-sm btn-primary" onClick={() => renameProject(pr.id, projRenameText)}>Save</button>
                     <button type="button" className="btn btn-sm" onClick={() => setProjRename(null)}>Cancel</button>
                   </span>
                 ) : (
                   <>
-                    <span className="proj-name" title={pr.name}>{pr.name}<span className="small muted"> · {new Date(pr.ts).toLocaleDateString()} · {pr.count} parts</span></span>
+                    <span className="proj-name truncate-with-tooltip" title={pr.name}>{pr.name}<span className="small muted"> · {new Date(pr.ts).toLocaleDateString()} · {pr.count} parts</span></span>
                     <span className="proj-actions">
                       <button type="button" className="btn btn-sm" title={starred.includes(pr.id) ? 'Unstar project' : 'Star project'} onClick={() => { starredRef.current.toggle(pr.id); setStarred(starredRef.current.list()); }}>{starred.includes(pr.id) ? '★' : '☆'}</button>
                       <button type="button" className="btn btn-sm" onClick={() => openProject(pr)}>Open</button>
@@ -116,15 +120,15 @@ export function ProjectsModal({
             ))}
           </div>
           <label htmlFor="proj-code">Import from share code</label>
-          <textarea id="proj-code" className="txt-in mono proj-code-in" rows={3} placeholder="Paste an S1.… share code here" value={shareCodeText} onChange={(e: any) => setShareCodeText(e.target.value)} spellCheck={false} />
+          <textarea id="proj-code" className="txt-in mono proj-code-in" rows={3} placeholder="Paste an S1.… share code here" value={shareCodeText} onChange={(e: ChangeEvent<HTMLTextAreaElement>) => setShareCodeText(e.target.value)} spellCheck={false} />
           <div className="nf-foot" style={{ padding: '2px 0 8px' }}>
             <button type="button" className="btn btn-sm" onClick={() => copyShareCodeCurrent()}>Copy current share code</button>
             <button type="button" className="btn btn-sm btn-primary" onClick={() => importShareCode()}>Load code</button>
           </div>
           {(onExportAllZip || onImportZipFile || onExportGitText) && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, borderTop: '1px solid var(--stroke)', paddingTop: 10, marginTop: 4 }}
-              onDragOver={(e: any) => { e.preventDefault(); }}
-              onDrop={(e: any) => {
+              onDragOver={(e: DragEvent<HTMLDivElement>) => { e.preventDefault(); }}
+              onDrop={(e: DragEvent<HTMLDivElement>) => {
                 e.preventDefault();
                 const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
                 if (f && onImportZipFile) onImportZipFile(f);
@@ -135,7 +139,7 @@ export function ProjectsModal({
               {onImportZipFile && (
                 <label className="btn btn-sm" style={{ cursor: 'pointer' }}>
                   Import Archive (.zip)
-                  <input type="file" accept=".zip" hidden onChange={(e: any) => {
+                  <input type="file" accept=".zip" hidden onChange={(e: ChangeEvent<HTMLInputElement>) => {
                     const f = e.target.files && e.target.files[0];
                     if (f) onImportZipFile(f);
                     e.target.value = '';
@@ -168,7 +172,7 @@ export function NewFileModal({ newFileName, setNewFileName, newFileErr, setNewFi
   useModalScrollLock(true);
   return (
     <div className="lib-view-overlay" onClick={onClose}>
-      <div ref={cardRef} tabIndex={-1} className="nf-card" role="dialog" aria-modal="true" aria-label="New project file" onClick={(e: any) => e.stopPropagation()}>
+      <div ref={cardRef} tabIndex={-1} className="nf-card" role="dialog" aria-modal="true" aria-label="New project file" onClick={(e: MouseEvent<HTMLDivElement>) => e.stopPropagation()}>
         <div className="lib-view-head">
           <div>
             <div className="lib-view-title">New project file</div>
@@ -179,8 +183,8 @@ export function NewFileModal({ newFileName, setNewFileName, newFileErr, setNewFi
         <div className="nf-body">
           <label htmlFor="nf-name">File name</label>
           <input id="nf-name" className="txt-in mono nf-input" type="text" value={newFileName} autoFocus spellCheck={false}
-            onChange={(e: any) => { setNewFileName(e.target.value); if (newFileErr) setNewFileErr(''); }}
-            onKeyDown={(e: any) => { if (e.key === 'Enter') { e.preventDefault(); onCreate(); } else if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }} />
+            onChange={(e: ChangeEvent<HTMLInputElement>) => { setNewFileName(e.target.value); if (newFileErr) setNewFileErr(''); }}
+            onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Enter') { e.preventDefault(); onCreate(); } else if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }} />
           <div className="nf-chips" role="group" aria-label="File type">
             {([['.h', 'Header'], ['.cpp', 'Source'], ['.ino', 'Sketch'], ['.txt', 'Text']] as Array<[string, string]>).map(([ext, lbl]) => (
               <button type="button" key={ext} className="nf-chip mono" title={lbl + ' file'} onClick={() => {
@@ -246,7 +250,7 @@ export function LibraryViewModal({
   });
   return (
     <div className="lib-view-overlay" onClick={() => setLibView(null)}>
-      <div ref={cardRef} tabIndex={-1} className="lib-view-card lib-view-card-vs" role="dialog" aria-modal="true" aria-label={libView.name + ' library source'} onClick={(e: any) => e.stopPropagation()}>
+      <div ref={cardRef} tabIndex={-1} className="lib-view-card lib-view-card-vs" role="dialog" aria-modal="true" aria-label={libView.name + ' library source'} onClick={(e: MouseEvent<HTMLDivElement>) => e.stopPropagation()}>
         <div className="lib-view-head">
           <div>
             <div className="lib-view-title mono">{libView.header}</div>
@@ -263,8 +267,8 @@ export function LibraryViewModal({
         <div className="lib-view-vs">
           <div className="lib-tree" role="tree" aria-label="Library files">
             <div className="lib-tree-title mono">LIBRARIES</div>
-            <input type="text" className="txt-in mono lib-tree-filter" placeholder="Filter libraries…" aria-label="Filter libraries" value={libQuery} onChange={(e: any) => setLibQuery(e.target.value)} />
-            <select className="txt-in mono lib-tree-filter" aria-label="Filter by bus protocol" value={proto} onChange={(e: any) => setProto(e.target.value)}>
+            <input type="text" className="txt-in mono lib-tree-filter" placeholder="Filter libraries…" aria-label="Filter libraries" value={libQuery} onChange={(e: ChangeEvent<HTMLInputElement>) => setLibQuery(e.target.value)} />
+            <select className="txt-in mono lib-tree-filter" aria-label="Filter by bus protocol" value={proto} onChange={(e: ChangeEvent<HTMLSelectElement>) => setProto(e.target.value)}>
               <option value="">All protocols</option>
               {PROTOCOL_OPTIONS.map((p) => <option key={p} value={p}>{p}</option>)}
             </select>
@@ -370,7 +374,7 @@ export function ExamplesModal({ onClose, onLoad, onInsert, onExport, onExportBun
         role="dialog"
         aria-modal="true"
         aria-label="Example sketches"
-        onClick={(e: any) => e.stopPropagation()}
+        onClick={(e: MouseEvent<HTMLDivElement>) => e.stopPropagation()}
       >
         <div className="lib-view-head ex-head">
           <div style={{ minWidth: 0 }}>
@@ -418,7 +422,7 @@ export function ExamplesModal({ onClose, onLoad, onInsert, onExport, onExportBun
               placeholder={tab === 'snippets' ? 'Search code snippets…' : 'Search title, pin, library, or tag…'}
               aria-label="Search examples"
               value={q}
-              onChange={(e: any) => setQ(e.target.value)}
+              onChange={(e: ChangeEvent<HTMLInputElement>) => setQ(e.target.value)}
             />
             {tab === 'all' && (
               <>
@@ -426,7 +430,7 @@ export function ExamplesModal({ onClose, onLoad, onInsert, onExport, onExportBun
                   className="ex-select"
                   aria-label="Category filter"
                   value={cat}
-                  onChange={(e: any) => { setCat(e.target.value); if (e.target.value) setPathId(''); }}
+                  onChange={(e: ChangeEvent<HTMLSelectElement>) => { setCat(e.target.value); if (e.target.value) setPathId(''); }}
                 >
                   <option value="">All categories</option>
                   {EXAMPLE_CATS.map((c) => <option key={c} value={c}>{c}</option>)}
@@ -435,7 +439,7 @@ export function ExamplesModal({ onClose, onLoad, onInsert, onExport, onExportBun
                   className="ex-select"
                   aria-label="Learning path"
                   value={pathId}
-                  onChange={(e: any) => { setPathId(e.target.value); if (e.target.value) setCat(''); }}
+                  onChange={(e: ChangeEvent<HTMLSelectElement>) => { setPathId(e.target.value); if (e.target.value) setCat(''); }}
                 >
                   <option value="">All paths</option>
                   {CURATED_LEARNING_PATHS.map((p) => <option key={p.id} value={p.id}>{p.title} ({p.exampleIds.length})</option>)}
@@ -538,7 +542,7 @@ export function DiffModal({ left, right, leftLabel = 'Before', rightLabel = 'Aft
   const changed = pairSplitEditorLines(left, right).filter((r) => r.changed);
   return (
     <div className="lib-view-overlay" onClick={onClose}>
-      <div ref={cardRef} tabIndex={-1} className="nf-card diff-card" role="dialog" aria-modal="true" aria-label="Editor changes since last run" onClick={(e: any) => e.stopPropagation()}>
+      <div ref={cardRef} tabIndex={-1} className="nf-card diff-card" role="dialog" aria-modal="true" aria-label="Editor changes since last run" onClick={(e: MouseEvent<HTMLDivElement>) => e.stopPropagation()}>
         <div className="lib-view-head">
           <div>
             <div className="lib-view-title">Changes since last run</div>

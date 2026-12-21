@@ -30,9 +30,26 @@ pub struct FunctionDef {
 struct Parser<'a> {
     toks: Vec<Token<'a>>,
     pos: usize,
+    depth: usize,
 }
 
+/// Maximum recursive descent depth (nested blocks/call expressions).
+const MAX_PARSE_DEPTH: usize = 128;
+
 impl<'a> Parser<'a> {
+    fn enter(&mut self) -> bool {
+        if self.depth >= MAX_PARSE_DEPTH {
+            false
+        } else {
+            self.depth += 1;
+            true
+        }
+    }
+
+    fn leave(&mut self) {
+        self.depth = self.depth.saturating_sub(1);
+    }
+
     fn peek(&self) -> Option<Token<'a>> {
         self.toks.get(self.pos).copied()
     }
@@ -105,6 +122,9 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_block_inner(&mut self) -> Vec<Stmt> {
+        if !self.enter() {
+            return Vec::new();
+        }
         let mut stmts = Vec::new();
         while let Some(t) = self.peek() {
             if t.kind == TokenKind::Punct && t.lexeme == "}" {
@@ -117,6 +137,7 @@ impl<'a> Parser<'a> {
                 self.pos += 1;
             }
         }
+        self.leave();
         stmts
     }
 
@@ -156,6 +177,15 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_expr(&mut self) -> Option<Expr> {
+        if !self.enter() {
+            return None;
+        }
+        let result = self.parse_expr_inner();
+        self.leave();
+        result
+    }
+
+    fn parse_expr_inner(&mut self) -> Option<Expr> {
         let mut left = self.parse_primary()?;
         while let Some(t) = self.peek() {
             if t.kind == TokenKind::Punct && matches!(t.lexeme, "+" | "-" | "*" | "/" | "==" | "!=" | "<" | ">" | "<=" | ">=") {
@@ -210,6 +240,7 @@ pub fn parse_sketch_functions(src: &str) -> Vec<FunctionDef> {
     let mut p = Parser {
         toks: tokenize(src),
         pos: 0,
+        depth: 0,
     };
     p.parse_program()
 }
@@ -226,5 +257,23 @@ mod tests {
         assert_eq!(funcs.len(), 1);
         assert_eq!(funcs[0].name, "setup");
         assert_eq!(funcs[0].body.len(), 2);
+    }
+
+    #[test]
+    fn deeply_nested_blocks_are_capped_without_stack_overflow() {
+        let src = format!("void f() {{ {} }}", "{".repeat(10_000));
+        let funcs = parse_sketch_functions(&src);
+        assert_eq!(funcs.len(), 1, "the outer function must still parse");
+    }
+
+    #[test]
+    fn deeply_nested_calls_are_capped_without_stack_overflow() {
+        let mut src = String::from("int main() { return ");
+        src.push_str(&"f(".repeat(10_000));
+        src.push('1');
+        src.push_str(&")".repeat(10_000));
+        src.push_str("; }");
+        let funcs = parse_sketch_functions(&src);
+        assert_eq!(funcs.len(), 1);
     }
 }

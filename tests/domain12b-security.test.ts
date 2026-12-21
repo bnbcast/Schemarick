@@ -76,7 +76,7 @@ test('0595: Dockerfile audit requires a non-root runtime user and rejects unsafe
   const real = auditDockerfile(readFileSync(join(REPO_ROOT, 'Dockerfile'), 'utf8'));
   assert.equal(real.ok, true, real.errors.join(' '));
   assert.equal(real.finalStageUser, 'node');
-  assert.ok(real.warnings.some((w) => /read-only/.test(w)), 'run-command hardening remains a deployment warning');
+  assert.deepEqual(real.warnings, [], 'Dockerfile documents the hardened run command');
 });
 
 test('0595: docker run audit flags privileged containers and missing read-only rootfs', () => {
@@ -89,6 +89,13 @@ test('0595: docker run audit flags privileged containers and missing read-only r
   assert.equal(auditDockerRunCommand('docker run --privileged --read-only schemarick').ok, false);
   assert.equal(auditDockerRunCommand('docker run --read-only --user root schemarick').ok, false);
   assert.equal(auditDockerRunCommand('podman run --read-only x').ok, false);
+
+  const ci = readFileSync(join(REPO_ROOT, '.github', 'workflows', 'ci.yml'), 'utf8');
+  const runLine = ci.split(/\r?\n/).find((line) => /docker run -d --name schemarick-ci/.test(line));
+  assert.ok(runLine, 'ci.yml starts the container');
+  const deployed = auditDockerRunCommand(runLine.trim());
+  assert.equal(deployed.ok, true, deployed.errors.join(' '));
+  assert.deepEqual(deployed.warnings, [], 'CI runs the container read-only with dropped capabilities and resource limits');
 });
 
 test('0556/0560: owned views have no HTML sinks and every new-tab link carries noopener noreferrer', () => {
@@ -120,6 +127,8 @@ test('0594: allowedHosts policy flags permissive dev-server configs', () => {
   assert.equal(evaluateHostAllowlist("server: { host: '0.0.0.0', allowedHosts: ['localhost'] }").findings.some((f) => f.id === 'bind-all-interfaces'), true);
 
   const current = evaluateHostAllowlist(readFileSync(join(REPO_ROOT, 'vite.config.mjs'), 'utf8'));
-  assert.equal(current.ok, false, 'current config still uses allowedHosts: true');
-  assert.ok(current.findings.some((f) => f.id === 'allowed-hosts-true'));
+  assert.equal(current.ok, true, 'current config restricts allowedHosts to local hosts');
+  assert.equal(current.findings.some((f) => f.id === 'allowed-hosts-true'), false);
+  assert.equal(current.findings.some((f) => f.id === 'allowed-hosts-public'), false);
+  assert.ok(current.findings.some((f) => f.id === 'bind-all-interfaces'), '0.0.0.0 binding for LAN hardware testing stays tracked');
 });

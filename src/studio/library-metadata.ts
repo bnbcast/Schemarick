@@ -12,6 +12,12 @@ export interface CatalogMetaEntry {
   sim?: { behavior?: string };
   datasheet?: { url?: string; verified?: string | null; status?: string | null };
   lifecycle?: string;
+  /** Long-form catalog documentation fields; thermal ratings are often stated there. */
+  how?: string;
+  lead?: string;
+  wiringNote?: string;
+  summary?: string;
+  description?: string;
 }
 
 function specValue(entry: CatalogMetaEntry, re: RegExp): string | null {
@@ -242,10 +248,17 @@ export interface ThermalParams {
   thetaJcCPerW: number | null;
 }
 
-/** Extract θJA / θJC from spec rows (`Thermal resistance θJA`) or params. */
+/** Extract θJA / θJC from spec rows, params, or the long-form catalog text. */
 export function thermalParamsFor(entry: CatalogMetaEntry): ThermalParams {
-  const ja = firstNumber(typeof entry.params?.thetaJa === 'number' ? String(entry.params.thetaJa) : specValue(entry, /(θJA|theta\s*JA|thermal resistance.*junction.*ambient)/i));
-  const jc = firstNumber(typeof entry.params?.thetaJc === 'number' ? String(entry.params.thetaJc) : specValue(entry, /(θJC|theta\s*JC|thermal resistance.*junction.*case)/i));
+  const text = [entry.how, entry.lead, entry.wiringNote, entry.summary, entry.description]
+    .filter((value): value is string => typeof value === 'string' && value.length > 0)
+    .join('\n');
+  const fromText = (kind: 'JA' | 'JC'): number | null => {
+    const match = new RegExp(`θ\\s*${kind}[^.\\n]{0,48}?(\\d+(?:\\.\\d+)?)\\s*(?:°\\s*C|C|K)\\s*\\/\\s*W`, 'i').exec(text);
+    return match?.[1] !== undefined ? Number(match[1]) : null;
+  };
+  const ja = firstNumber(typeof entry.params?.thetaJa === 'number' ? String(entry.params.thetaJa) : specValue(entry, /(θJA|theta\s*JA|thermal resistance.*junction.*ambient)/i)) ?? fromText('JA');
+  const jc = firstNumber(typeof entry.params?.thetaJc === 'number' ? String(entry.params.thetaJc) : specValue(entry, /(θJC|theta\s*JC|thermal resistance.*junction.*case)/i)) ?? fromText('JC');
   return { thetaJaCPerW: ja, thetaJcCPerW: jc };
 }
 

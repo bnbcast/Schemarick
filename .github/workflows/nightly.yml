@@ -8,7 +8,6 @@ on:
 
 permissions:
   contents: read
-  issues: write
 
 concurrency:
   group: nightly
@@ -18,12 +17,15 @@ jobs:
   audit-soak:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: read
+      issues: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Setup Node (pinned via .nvmrc)
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -35,29 +37,46 @@ jobs:
         run: npm audit --audit-level=high
 
       - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: "1.100.1"
 
       - name: Cache cargo registry + audit binary
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             ~/.cargo/bin
             crates/sim-core/target
-          key: ${{ runner.os }}-nightly-cargo-${{ hashFiles('crates/sim-core/Cargo.toml') }}
+          key: ${{ runner.os }}-nightly-cargo-${{ hashFiles('crates/sim-core/Cargo.toml', 'crates/sim-core/Cargo.lock') }}
           restore-keys: ${{ runner.os }}-nightly-cargo-
 
       - name: Cargo audit (RustSec advisories)
         run: |
           cargo install cargo-audit --locked
-          cargo generate-lockfile --manifest-path crates/sim-core/Cargo.toml
           cargo audit --file crates/sim-core/Cargo.lock
 
-      # Rust fuzzing is intentionally not wired yet: crates/sim-core has no
-      # cargo-fuzz targets, so 0935 stays open. Release tests are the soak here.
+      # License audit across npm and the Rust crate graph (hardening 0597).
+      # Rust runs as a report (no --strict) until a maintainer with cargo signs
+      # off on the unknown/review buckets; npm is gated in ci.yml.
+      - name: License audit (npm + Rust crates)
+        run: |
+          cargo metadata --locked --manifest-path crates/sim-core/Cargo.toml --format-version 1 > cargo-metadata.json
+          node --experimental-strip-types scripts/audit-licenses.ts --include-dev --rust-metadata cargo-metadata.json
+
+      # 0935: deterministic Rust parser fuzzing with a much larger iteration
+      # budget than the normal Rust CI run (crates/sim-core/tests/fuzz_parsers.rs).
+      - name: Rust parser fuzzing (extended)
+        run: cargo test --locked --manifest-path crates/sim-core/Cargo.toml --release --test fuzz_parsers
+        env:
+          SCHEMARICK_FUZZ_ITERS: '100000'
+
       - name: Rust soak (release test suite)
-        run: cargo test --manifest-path crates/sim-core/Cargo.toml --release
+        run: cargo test --locked --manifest-path crates/sim-core/Cargo.toml --release
+        env:
+          # 0700: larger randomized chaos budget for crdt.rs (kills, delays, corrupt frames).
+          CHAOS_ITERATIONS: '1000'
 
       - name: Frontend soak (3x unit suites)
         run: |
@@ -67,6 +86,30 @@ jobs:
             echo "::endgroup::"
           done
 
+      # 0700: randomized Git VCS chaos (kills, delays, corrupt frames) with a
+      # larger budget than the unit run; the test scales via CHAOS_ITERATIONS.
+      - name: Git VCS chaos soak
+        run: node --experimental-strip-types --test tests/git-vcs.test.ts
+        env:
+          CHAOS_ITERATIONS: '400'
+
+      # 0500: fuzz every external-format parser with a much larger iteration
+      # budget than the unit run. Deterministic seeds keep failures reproducible.
+      - name: Interop parser fuzzing (extended)
+        run: node --experimental-strip-types --test tests/interop-fuzz.test.ts
+        env:
+          INTEROP_FUZZ_ITERATIONS: '500'
+
+      # 0476: download the pinned 25-board open-source KiCad corpus and verify
+      # KiCad -> Schemarick -> KiCad round-trip fidelity.
+      - name: Fetch interop round-trip corpus
+        run: npm run corpus:fetch
+
+      - name: KiCad round-trip fidelity corpus
+        run: node --experimental-strip-types --test tests/interop-roundtrip-corpus.test.ts
+        env:
+          INTEROP_CORPUS_REQUIRED: '1'
+
       - name: Datasheet verification (strict, network)
         id: datasheets
         continue-on-error: true
@@ -74,7 +117,7 @@ jobs:
 
       - name: Upload datasheet audit artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: nightly-datasheet-audit
           path: |
@@ -85,7 +128,7 @@ jobs:
 
       - name: Open or update nightly failure issue
         if: failure()
-        uses: actions/github-script@v7
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7.1.0
         with:
           script: |
             const { owner, repo } = context.repo;
@@ -103,3 +146,125 @@ jobs:
             } else {
               await github.rest.issues.create({ owner, repo, title: 'Nightly CI failure', body, labels: [label] });
             }
+
+  mutation:
+    # 0859: mutation testing is periodic (nightly) - far too slow for every PR.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Setup Node (pinned via .nvmrc)
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies (locked)
+        run: npm ci
+
+      - name: JS mutation testing (Stryker on industrial-engine.ts)
+        run: |
+          npm install --no-save --no-audit --no-fund @stryker-mutator/core@10.2.0
+          npx stryker run
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: "1.100.1"
+
+      - name: Rust mutation testing (cargo-mutants on drc.rs + erc.rs)
+        run: |
+          cargo install cargo-mutants --locked
+          cd crates/sim-core
+          cargo mutants
+
+      - name: Upload mutation reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: mutation-reports
+          path: |
+            reports/mutation/
+            crates/sim-core/mutants.out/
+          if-no-files-found: warn
+          retention-days: 30
+
+  fuzz:
+    # 0865: libFuzzer smoke-runs every Rust parser target each night.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Setup nightly Rust toolchain
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: nightly
+
+      - name: Cache cargo registry + fuzz target
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            crates/sim-core/fuzz/target
+          key: ${{ runner.os }}-fuzz-cargo-${{ hashFiles('crates/sim-core/fuzz/Cargo.toml') }}
+          restore-keys: ${{ runner.os }}-fuzz-cargo-
+
+      - name: Install cargo-fuzz
+        run: cargo install cargo-fuzz --locked
+
+      - name: Build and smoke-run every parser fuzz target
+        run: |
+          cd crates/sim-core
+          for target in kicad fritzing gerber excellon dxf lz4 schema; do
+            cargo fuzz build "$target"
+            cargo fuzz run "$target" -- -max_total_time=30 -rss_limit_mb=2048
+          done
+
+      - name: Upload fuzz artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: fuzz-artifacts-${{ github.run_attempt }}
+          path: |
+            crates/sim-core/fuzz/artifacts/
+            crates/sim-core/fuzz/corpus/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  export-validators:
+    # 0894: independent CLI validation of the generated fabrication outputs.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Setup Node (pinned via .nvmrc)
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies (locked)
+        run: npm ci
+
+      - name: Install external Gerber validator (gerbv)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gerbv
+
+      - name: Validate generated Gerber/Excellon with gerbv
+        run: node --experimental-strip-types scripts/check-export-validators.ts --require=gerbv

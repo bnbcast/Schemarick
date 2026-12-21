@@ -29,6 +29,70 @@ declare module 'react' {
     | ((props: P) => ReactNode)
     | (new (props: P) => Component<P>);
 
+  /* Minimal synthetic-event surface, mirroring @types/react's exported names.
+     Generic parameters follow @types/react: <T> is the element type, and the
+     native event is available as `nativeEvent`. */
+  export interface BaseSyntheticEvent<E = Event, C = Element, T = Element> {
+    nativeEvent: E;
+    currentTarget: C & EventTarget;
+    target: T & EventTarget;
+    bubbles: boolean;
+    cancelable: boolean;
+    defaultPrevented: boolean;
+    eventPhase: number;
+    isTrusted: boolean;
+    preventDefault(): void;
+    isDefaultPrevented(): boolean;
+    stopPropagation(): void;
+    isPropagationStopped(): boolean;
+    persist(): void;
+    timeStamp: number;
+    type: string;
+  }
+  export type SyntheticEvent<T = Element, E = Event> = BaseSyntheticEvent<E, T, T>;
+  export interface ChangeEvent<T = Element> extends BaseSyntheticEvent<Event, T, T> {}
+  export interface FormEvent<T = Element> extends BaseSyntheticEvent<Event, T, T> {}
+  export interface UIEvent<T = Element, E = globalThis.UIEvent> extends BaseSyntheticEvent<E, T, T> {}
+  export interface MouseEvent<T = Element, E = globalThis.MouseEvent> extends BaseSyntheticEvent<E, T, T> {
+    altKey: boolean;
+    button: number;
+    buttons: number;
+    clientX: number;
+    clientY: number;
+    ctrlKey: boolean;
+    metaKey: boolean;
+    movementX: number;
+    movementY: number;
+    pageX: number;
+    pageY: number;
+    relatedTarget: EventTarget | null;
+    screenX: number;
+    screenY: number;
+    shiftKey: boolean;
+  }
+  export interface PointerEvent<T = Element, E = globalThis.PointerEvent> extends MouseEvent<T, E> {
+    height: number;
+    isPrimary: boolean;
+    pointerId: number;
+    pointerType: string;
+    pressure: number;
+    width: number;
+  }
+  export interface KeyboardEvent<T = Element> extends BaseSyntheticEvent<globalThis.KeyboardEvent, T, T> {
+    altKey: boolean;
+    charCode: number;
+    code: string;
+    ctrlKey: boolean;
+    key: string;
+    keyCode: number;
+    metaKey: boolean;
+    repeat: boolean;
+    shiftKey: boolean;
+  }
+  export interface DragEvent<T = Element> extends MouseEvent<T, globalThis.DragEvent> {
+    dataTransfer: DataTransfer;
+  }
+
   export class Component<P = {}, S = {}> {
     props: Readonly<P>;
     state: Readonly<S>;
@@ -47,7 +111,7 @@ declare module 'react' {
   export function useRef<T>(initialValue: T): MutableRefObject<T>;
   export function useRef<T>(initialValue: T | null): RefObject<T>;
   export function useRef<T = undefined>(): MutableRefObject<T | undefined>;
-  export function memo<P>(component: ComponentType<P>): ComponentType<P>;
+  export function memo<P>(component: ComponentType<P>, areEqual?: (prev: P, next: P) => boolean): ComponentType<P>;
   export function lazy<T extends ComponentType<any>>(factory: () => Promise<{ default: T }>): T;
   export function Suspense(props: { fallback?: ReactNode; children?: ReactNode }): ReactElement;
   export function StrictMode(props: { children?: ReactNode }): ReactElement;

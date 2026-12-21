@@ -85,7 +85,7 @@ export default function Tools({ onToast }: { onToast?: (msg: string) => void }) 
   const copyText = (txt: string, label: string) => {
     if (!txt) return;
     if (navigator.clipboard) {
-      navigator.clipboard.writeText(txt).then(
+      void navigator.clipboard.writeText(txt).then(
         () => onToast && onToast(`Copied ${label} result`),
         () => onToast && onToast('Copied to clipboard')
       );

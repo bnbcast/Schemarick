@@ -150,12 +150,12 @@ export async function openAudioInput(fftSize = 256): Promise<AudioMeterHandle | 
       },
       dispose: () => {
         stream.getTracks().forEach((t) => t.stop());
-        ctx?.close().catch(() => { /* ignore */ });
+        void ctx?.close().catch(() => { /* ignore */ });
       }
     };
   } catch (err) {
     stream.getTracks().forEach((t) => t.stop());
-    ctx?.close().catch(() => { /* ignore */ });
+    void ctx?.close().catch(() => { /* ignore */ });
     throw err;
   }
 }
@@ -503,17 +503,34 @@ interface WebBleHandle {
   disconnect: () => void;
 }
 
+/* Minimal Web Bluetooth surface (not part of lib.dom): only what this bridge uses. */
+interface BleCharacteristic extends EventTarget {
+  value?: DataView;
+  startNotifications(): Promise<BleCharacteristic>;
+  writeValue(value: BufferSource): Promise<void>;
+}
+interface BleService { getCharacteristic(uuid: string): Promise<BleCharacteristic>; }
+interface BleServer { getPrimaryService(uuid: string): Promise<BleService>; }
+interface BleDevice {
+  gatt?: { connected?: boolean; connect(): Promise<BleServer>; disconnect(): void };
+}
+interface BluetoothLike {
+  requestDevice(options: { filters: Array<{ services: string[] }> }): Promise<BleDevice>;
+}
+interface NavigatorWithBluetooth extends Navigator { bluetooth?: BluetoothLike; }
+
 /** Connect to an ESP32 BLE device exposing the Nordic UART Service (`6e400001-...`). */
 export async function openWebBluetooth(onLine?: (line: string) => void, options?: HardwarePromptOptions): Promise<WebBleHandle | null> {
   if (typeof navigator === 'undefined') return null;
-  const bt = (navigator as unknown as { bluetooth?: { requestDevice: (opts: unknown) => Promise<any> } }).bluetooth;
+  const bt = (navigator as NavigatorWithBluetooth).bluetooth;
   if (!bt || typeof bt.requestDevice !== 'function') return null;
   assertHardwarePromptAllowed('Web Bluetooth', options);
   const NUS = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
   const TX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
   const RX = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
   const device = await bt.requestDevice({ filters: [{ services: [NUS] }] });
-  const server = await device.gatt.connect();
+  const server = await device.gatt?.connect();
+  if (!server) return null;
   const svc = await server.getPrimaryService(NUS);
   const txChar = await svc.getCharacteristic(TX);
   const rxChar = await svc.getCharacteristic(RX);
@@ -521,8 +538,8 @@ export async function openWebBluetooth(onLine?: (line: string) => void, options?
   const enc = new TextEncoder();
   if (onLine) {
     await rxChar.startNotifications();
-    rxChar.addEventListener('characteristicvaluechanged', (ev: any) => {
-      const val = ev?.target?.value;
+    rxChar.addEventListener('characteristicvaluechanged', (ev: Event) => {
+      const val = (ev.target as BleCharacteristic | null)?.value;
       if (val) onLine(dec.decode(val));
     });
   }

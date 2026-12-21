@@ -5,9 +5,11 @@
 <title>Schemarick</title>
 <script>
   // GitHub Pages SPA fallback: /Schemarick/c/arduino-uno -> /Schemarick/#/c/arduino-uno
+  // Also works for a root deploy: the project-site base is only assumed when the
+  // path actually starts with it.
   (function () {
     var p = location.pathname;
-    var base = '/Schemarick/';
+    var base = p.indexOf('/Schemarick/') === 0 ? '/Schemarick/' : '/';
     var rest = p.indexOf(base) === 0 ? p.slice(base.length) : p.replace(/^\/+/, '');
     location.replace(location.origin + base + '#/' + rest + location.search + location.hash);
   })();

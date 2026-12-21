@@ -89,4 +89,28 @@ mod tests {
         assert!(toks.iter().any(|t| t == "R1"));
         assert!(toks.iter().any(|t| t == "AXIAL-0.3"));
     }
+
+    #[test]
+    fn sexp_tokenizer_survives_adversarial_input() {
+        // Deterministic xorshift corpus: unbalanced parens, escapes, quotes,
+        // multibyte unicode. The tokenizer must never panic and stays bounded.
+        let alphabet = ['(', ')', '"', '\\', ' ', '\n', '\t', 'a', 'é', 'µ', '😀'];
+        let mut state = 0x1234_5678u32;
+        for _ in 0..500 {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            let len = (state % 200) as usize;
+            let mut src = String::new();
+            for _ in 0..len {
+                state ^= state << 13;
+                state ^= state >> 17;
+                state ^= state << 5;
+                src.push(alphabet[(state as usize) % alphabet.len()]);
+            }
+            let toks = parse_sexp_tokens(&src);
+            assert!(toks.len() <= src.chars().count() + 1);
+            assert!(toks.iter().all(|t| t.len() <= src.len()));
+        }
+    }
 }
