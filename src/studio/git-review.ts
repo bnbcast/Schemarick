@@ -155,7 +155,8 @@ export class DesignReviewStore {
       if (query.anchorKind && head.anchor.kind !== query.anchorKind) continue;
       if (query.resolved !== undefined && Boolean(head.resolvedAtIso) !== query.resolved) continue;
       if (query.author && !thread.some((c) => c.author === query.author)) continue;
-      if (query.text && !thread.some((c) => c.text.toLowerCase().includes(query.text!.toLowerCase()))) continue;
+      const queryText = query.text;
+      if (queryText && !thread.some((c) => c.text.toLowerCase().includes(queryText.toLowerCase()))) continue;
       out.push(...thread.map((c) => this.clone(c)));
     }
     return out;

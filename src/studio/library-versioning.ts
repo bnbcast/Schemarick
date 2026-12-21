@@ -242,7 +242,9 @@ export class PartIdAliasRegistry {
     let cursor = canonical;
     while (cursor && this.records.has(cursor) && !seen.has(cursor)) {
       seen.add(cursor);
-      const next = this.records.get(cursor)!.newId;
+      const record = this.records.get(cursor);
+      if (!record) break;
+      const next = record.newId;
       if (!next) break;
       canonical = next;
       cursor = next;

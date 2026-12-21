@@ -336,7 +336,8 @@ export function findFoldableRanges(source: string): Array<[number, number]> {
     for (const ch of line) {
       if (ch === '{') stack.push(idx + 1);
       else if (ch === '}' && stack.length) {
-        const start = stack.pop()!;
+        const start = stack.pop();
+        if (start === undefined) continue;
         if (idx + 1 > start) ranges.push([start, idx + 1]);
       }
     }

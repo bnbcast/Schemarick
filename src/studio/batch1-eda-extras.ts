@@ -168,7 +168,8 @@ export class SchematicHierarchyTree {
     const queue = this.getChildren(null);
     const seen = new Set<string>();
     while (queue.length > 0) {
-      const cur = queue.shift()!;
+      const cur = queue.shift();
+      if (!cur) continue;
       if (seen.has(cur.id)) continue;
       seen.add(cur.id);
       out.push(cur);

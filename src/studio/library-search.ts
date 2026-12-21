@@ -198,7 +198,8 @@ export function matchesParametricFilters(part: SearchablePart, filters: Parametr
   const a = derivePartAttributes(part);
   if (filters.category && (part.cat ?? '').toLowerCase() !== filters.category.toLowerCase()) return false;
   if (filters.package?.length) {
-    if (!a.package || !filters.package.some((p) => p.toLowerCase() === a.package!.toLowerCase())) return false;
+    const pkg = a.package;
+    if (!pkg || !filters.package.some((p) => p.toLowerCase() === pkg.toLowerCase())) return false;
   }
   if (filters.minVoltageV !== undefined || filters.maxVoltageV !== undefined) {
     if (a.voltageV === null) return false;
@@ -209,7 +210,8 @@ export function matchesParametricFilters(part: SearchablePart, filters: Parametr
     if (a.tolerancePct === null || a.tolerancePct > filters.tolerancePct) return false;
   }
   if (filters.dielectric?.length) {
-    if (!a.dielectric || !filters.dielectric.some((d) => d.toLowerCase() === a.dielectric!.toLowerCase())) return false;
+    const dielectric = a.dielectric;
+    if (!dielectric || !filters.dielectric.some((d) => d.toLowerCase() === dielectric.toLowerCase())) return false;
   }
   if (filters.minTempC !== undefined || filters.maxTempC !== undefined) {
     if (a.tempRangeC === null) return false;
@@ -369,12 +371,14 @@ export class LazyCatalogIndex<T extends SearchablePart> {
 
   get(slug: string): T | null {
     this.ensureBuilt();
-    return this.slugMap!.get(slug) ?? null;
+    return this.slugMap?.get(slug) ?? null;
   }
 
   resolve(query: string): T[] {
     this.ensureBuilt();
-    return resolvePartAlias(this.aliasIndex!, query).map((slug) => this.slugMap!.get(slug)).filter((p): p is T => Boolean(p));
+    const aliasIndex = this.aliasIndex;
+    if (!aliasIndex) return [];
+    return resolvePartAlias(aliasIndex, query).map((slug) => this.slugMap?.get(slug)).filter((p): p is T => Boolean(p));
   }
 
   search(query = '', filters: ParametricFilters = {}): T[] {

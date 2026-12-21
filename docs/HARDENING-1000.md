@@ -40,7 +40,7 @@ A concrete, numbered engineering checklist of **1,000 hardening items** across *
 - [x] **0032.** Maintain an explicit dirty-state tracker that distinguishes unsaved edits from camera/UI toggles.
 - [x] **0033.** Warn on `beforeunload` when dirty state exists and autosave has not flushed.
 - [ ] **0034.** Ensure modal dialogs (`StudioModals.tsx`, `PcbDialogs.tsx`, `LibraryBrowserModal.tsx`) isolate state until explicit commit.
-- [ ] **0035.** Prevent nested modal focus/state collisions with a centralized dialog stack manager.
+- [x] **0035.** Prevent nested modal focus/state collisions with a centralized dialog stack manager.
 - [ ] **0036.** Guard all async operations with `AbortController` so unmounted views never call `setState` on stale work.
 - [ ] **0037.** Define explicit state machines for multi-step interactive tools (route, polygon draw, measure, mirror, align).
 - [x] **0038.** Ensure every interactive tool supports clean reset on tool change or project reload.

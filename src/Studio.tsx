@@ -50,6 +50,8 @@ import TelemetrySettingsPanel from './studio/TelemetrySettingsPanel.tsx';
 import { runStartupSelfCheck, summarizeStartupReport } from './studio/startup-self-check.ts';
 import { getWasmStatus } from './wasm/sim-core-loader.ts';
 import { migrateProjectDocument } from './studio/project-schema.ts';
+import { DialogStack } from './studio/dialog-stack.ts';
+import { useDialogEntry, closeTopDialog } from './studio/use-dialog-stack.ts';
 import { VIEW_W, VIEW_H, K_MIN, K_MAX, WORLD_MIN_X, WORLD_MAX_X, WORLD_MIN_Y, WORLD_MAX_Y, clampCamera, screenToWorld } from './studio/camera.ts';
 import { cloneSnapshot, HistoryManager } from './studio/history.ts';
 import { computeScopeWindow, computeCursorReadout, formatScopeCsv, parseZipStoredEntries, formatGitProjectText } from './studio/studio-wiring.ts';
@@ -543,6 +545,30 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [hwOpen, setHwOpen] = useState(false); // Hardware bridge panel
   const [newFileName, setNewFileName] = useState('pins.h');
   const [newFileErr, setNewFileErr] = useState('');
+
+  /* Centralized dialog stack (0035): every modal registers here, so Escape closes
+     exactly the top-most dialog and background dialogs can never be closed by mistake. */
+  const dialogStackRef = useRef(null);
+  if (!dialogStackRef.current) dialogStackRef.current = new DialogStack();
+  const dialogClosersRef = useRef({});
+  useDialogEntry(dialogStackRef, dialogClosersRef, 'projects', projectsOpen, () => setProjectsOpen(false));
+  useDialogEntry(dialogStackRef, dialogClosersRef, 'git', gitOpen, () => setGitOpen(false));
+  useDialogEntry(dialogStackRef, dialogClosersRef, 'diff', diffOpen, () => setDiffOpen(false));
+  useDialogEntry(dialogStackRef, dialogClosersRef, 'examples', examplesOpen, () => setExamplesOpen(false));
+  useDialogEntry(dialogStackRef, dialogClosersRef, 'new-file', newFileOpen, () => setNewFileOpen(false));
+  useDialogEntry(dialogStackRef, dialogClosersRef, 'hardware', hwOpen, () => setHwOpen(false));
+  useDialogEntry(dialogStackRef, dialogClosersRef, 'health', healthOpen, () => setHealthOpen(false));
+  useDialogEntry(dialogStackRef, dialogClosersRef, 'privacy', privacyOpen, () => setPrivacyOpen(false));
+  useDialogEntry(dialogStackRef, dialogClosersRef, 'library', libView !== null, () => setLibView(null));
+  useDialogEntry(dialogStackRef, dialogClosersRef, 'shortcuts', shortcutsOpen, () => setShortcutsOpen(false));
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (closeTopDialog(dialogStackRef, dialogClosersRef)) e.preventDefault();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
   /* Ctrl/Cmd+click a library name in the editor → view its in-app source (batch 38). Resolves
      #include lines, library types/globals, declared object variables, and member calls (obj.method). */
   function libWordAt(text, pos) {
