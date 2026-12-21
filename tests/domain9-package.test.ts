@@ -111,8 +111,14 @@ test('0415/0416: ZIP CRC-32, UTF-8 flags, Zip64 guards and real unzip compatibil
     writeFileSync(zipPath, zip);
     const tarOut = join(dir, 'tar');
     mkdirSync(tarOut);
-    const tar = spawnSync('tar', ['-xf', zipPath, '-C', tarOut], { encoding: 'utf8' });
-    assert.equal(tar.status, 0, `tar failed: ${tar.stderr}`);
+    if (process.platform === 'win32') {
+      const tar = spawnSync('tar', ['-xf', zipPath, '-C', tarOut], { encoding: 'utf8' });
+      assert.equal(tar.status, 0, `tar failed: ${tar.stderr}`);
+    } else {
+      // GNU tar on Linux does not read ZIP archives; verify via Python's stdlib zipfile alongside unzip.
+      const py = spawnSync('python3', ['-m', 'zipfile', '-e', zipPath, tarOut], { encoding: 'utf8' });
+      assert.equal(py.status, 0, `python3 zipfile failed: ${py.stderr}`);
+    }
     assert.equal(readFileSync(join(tarOut, 'a.txt'), 'utf8'), 'hello');
 
     const psOut = join(dir, 'powershell');
