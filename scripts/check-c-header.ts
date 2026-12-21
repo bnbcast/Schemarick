@@ -70,7 +70,13 @@ function main(): void {
       console.error('C HEADER FAIL: header_smoke.c did not compile/link cleanly');
       process.exit(1);
     }
-    const run = spawnSync(out, [], { encoding: 'utf8' });
+    const libEnvKey = process.platform === 'darwin' ? 'DYLD_LIBRARY_PATH' : 'LD_LIBRARY_PATH';
+    const existingLibPath = process.env[libEnvKey];
+    const runEnv = {
+      ...process.env,
+      [libEnvKey]: existingLibPath ? `${lib.dir}:${existingLibPath}` : lib.dir
+    };
+    const run = spawnSync(out, [], { encoding: 'utf8', env: runEnv });
     if (run.status !== 0) {
       console.error(run.stdout + run.stderr);
       console.error('C HEADER FAIL: header_smoke executable failed');

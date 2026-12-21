@@ -29,7 +29,7 @@ const Tools: ComponentType = lazy(loadTools as any);
 
 function ViewSkeleton() {
   return (
-    <div className="view view-skeleton" aria-busy="true" aria-label="Loading view">
+    <div className="view view-skeleton" role="status" aria-busy="true" aria-label="Loading view">
       <div className="skel skel-title" />
       <div className="skel skel-line" />
       <div className="skel skel-line short" />

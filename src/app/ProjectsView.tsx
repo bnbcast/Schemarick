@@ -152,7 +152,7 @@ export default function Projects() {
                 <div className="proj-body">
                   <div className="proj-meta-row">
                     <span className="proj-tier" style={{ color: levelTone(lvl) }}>
-                      <span className="proj-stars" aria-label={lvl + ' of 4 difficulty'}>
+                      <span className="proj-stars" role="img" aria-label={lvl + ' of 4 difficulty'}>
                         {[1, 2, 3, 4].map((n) => <Icon key={n} name="star" size={11} className={n <= lvl ? 'on' : 'off'} />)}
                       </span>
                       {levelLabel(lvl)}

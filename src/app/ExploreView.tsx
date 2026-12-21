@@ -235,7 +235,7 @@ export default function Explore({ initialCat }: { initialCat?: string }) {
             <span>{list.length ? `Showing ${start + 1}–${end} of ${list.length.toLocaleString()}` : '0 results'}</span>
             <span className="exp-hint-desktop">Hover or select to Quick Look · click to open</span>
           </div>
-          <div className="vp" ref={vpRef} tabIndex={0} role="listbox" aria-label="Components — showing windowed results" aria-rowcount={list.length}
+          <div className="vp" ref={vpRef} tabIndex={0} role="listbox" aria-label="Components — showing windowed results"
             onScroll={onVpScroll}
             onKeyDown={(e: any) => {
               const el = vpRef.current;
@@ -252,7 +252,7 @@ export default function Explore({ initialCat }: { initialCat?: string }) {
                   const isPrev = activePreview && activePreview.slug === c.slug;
                   return (
                     <button key={c.slug} type="button" className={'vrow' + (isPrev ? ' vrow-active' : '')} role="option"
-                      aria-rowindex={start + i + 1} aria-selected={isPrev}
+                      aria-selected={isPrev}
                       onMouseEnter={() => setPreviewSlug(c.slug)}
                       onFocus={() => setPreviewSlug(c.slug)}
                       onClick={() => go('#/c/' + c.slug)}>

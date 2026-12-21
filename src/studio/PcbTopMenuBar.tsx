@@ -326,7 +326,7 @@ export default function PcbTopMenuBar(props: PcbTopMenuBarProps) {
     >
       {/* Row 1: Unified Left-Anchored [Board | Schematic | PCB] + File + Mode Menus + Bell */}
       <div
-        role="menubar"
+        role="toolbar"
         aria-label={isPcb ? 'PCB Editor Menu' : 'Schematic Editor Menu'}
         style={{
           display: 'flex',
@@ -400,7 +400,6 @@ export default function PcbTopMenuBar(props: PcbTopMenuBarProps) {
             <div key={m.id} style={{ position: 'relative', flexShrink: 0 }}>
               <button
                 type="button"
-                role="menuitem"
                 data-testid={m.id === 'file' ? 'studio-file-nav' : undefined}
                 aria-expanded={open === m.id}
                 onClick={() => { setNotifOpen(false); setOpen(open === m.id ? null : m.id); }}

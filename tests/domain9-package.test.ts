@@ -117,8 +117,13 @@ test('0415/0416: ZIP CRC-32, UTF-8 flags, Zip64 guards and real unzip compatibil
 
     const psOut = join(dir, 'powershell');
     mkdirSync(psOut);
-    const ps = spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', `Expand-Archive -LiteralPath '${zipPath}' -DestinationPath '${psOut}' -Force`], { encoding: 'utf8' });
-    assert.equal(ps.status, 0, `Expand-Archive failed: ${ps.stderr}`);
+    if (process.platform === 'win32') {
+      const ps = spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', `Expand-Archive -LiteralPath '${zipPath}' -DestinationPath '${psOut}' -Force`], { encoding: 'utf8' });
+      assert.equal(ps.status, 0, `Expand-Archive failed: ${ps.stderr}`);
+    } else {
+      const unzip = spawnSync('unzip', ['-o', zipPath, '-d', psOut], { encoding: 'utf8' });
+      assert.equal(unzip.status, 0, `unzip failed: ${unzip.stderr}`);
+    }
     assert.equal(readFileSync(join(psOut, 'a.txt'), 'utf8'), 'hello');
   } finally {
     rmSync(dir, { recursive: true, force: true });

@@ -239,7 +239,7 @@ export function StudioToolbar({
     >
       {/* Row 1: Unified Left-Anchored [Board | Schematic | PCB] + File + Board Menus (exact same geometry as Schematic & PCB) */}
       <div
-        role="menubar"
+        role="toolbar"
         aria-label="Board Studio Menu"
         style={{
           display: 'flex',
@@ -313,7 +313,6 @@ export function StudioToolbar({
             <button
               ref={fileBtnRef}
               type="button"
-              role="menuitem"
               data-testid="studio-file-nav"
               aria-expanded={fileMenuOpen}
               aria-haspopup="menu"
@@ -366,7 +365,6 @@ export function StudioToolbar({
           <div style={{ position: 'relative', flexShrink: 0 }}>
             <button
               type="button"
-              role="menuitem"
               aria-expanded={boardMenu === 'edit'}
               onClick={() => { setFileMenuOpen(false); setBoardMenu((m) => (m === 'edit' ? null : 'edit')); }}
               style={menuBtnStyle(boardMenu === 'edit')}
@@ -395,7 +393,6 @@ export function StudioToolbar({
           <div style={{ position: 'relative', flexShrink: 0 }}>
             <button
               type="button"
-              role="menuitem"
               aria-expanded={boardMenu === 'view'}
               onClick={() => { setFileMenuOpen(false); setBoardMenu((m) => (m === 'view' ? null : 'view')); }}
               style={menuBtnStyle(boardMenu === 'view')}
@@ -433,7 +430,6 @@ export function StudioToolbar({
           <div style={{ position: 'relative', flexShrink: 0 }}>
             <button
               type="button"
-              role="menuitem"
               aria-expanded={boardMenu === 'simulate'}
               onClick={() => { setFileMenuOpen(false); setBoardMenu((m) => (m === 'simulate' ? null : 'simulate')); }}
               style={menuBtnStyle(boardMenu === 'simulate')}
@@ -464,7 +460,6 @@ export function StudioToolbar({
           <div style={{ position: 'relative', flexShrink: 0 }}>
             <button
               type="button"
-              role="menuitem"
               data-testid="studio-export-nav"
               aria-expanded={boardMenu === 'export'}
               disabled={!!busyAction}

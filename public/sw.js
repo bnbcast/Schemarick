@@ -13,6 +13,9 @@ const BASE = new URL('./', self.location.href).pathname;
 const DYNAMIC_PATH = /^\/(api|auth|collab|collaboration|socket|rtc|graphql|oauth)(\/|$)/;
 const SHELL = [BASE, BASE + 'index.html', BASE + 'manifest.webmanifest', BASE + 'favicon.svg',
   BASE + 'icons/icon-192.png', BASE + 'icons/icon-512.png', BASE + 'icons/icon-maskable-512.png'];
+// Build-time injected list of hashed bundle assets (relative to BASE) so a cold
+// offline reload boots the app shell without relying on a prior runtime fetch.
+const PRECACHE = /* __SCHEMARICK_PRECACHE__ */ [];
 const SHELL_PAGE = BASE + 'index.html';
 
 /* Cache a response without ever throwing: clone() can fail when the body was already disturbed
@@ -29,7 +32,8 @@ function safePut(cacheName, key, response) {
    (src/main.tsx) and only posts SKIP_WAITING when the user accepts, so an update
    never force-reloads mid-edit (hardening 0911). */
 self.addEventListener('install', (e) => {
-  e.waitUntil(Promise.allSettled(SHELL.map((u) => caches.open(STATIC).then((c) => c.add(u)))));
+  const urls = SHELL.concat(PRECACHE.map((path) => BASE + path));
+  e.waitUntil(Promise.allSettled(urls.map((u) => caches.open(STATIC).then((c) => c.add(u)))));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys()

@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { gzipSync, brotliCompressSync } from 'node:zlib';
 
 /* ---------------------------------------------------------------------------
@@ -97,12 +97,44 @@ function bundleStatsPlugin() {
   };
 }
 
+/* 0910/0869: inject the hashed bundle asset list into dist/sw.js so the worker
+ * precaches the whole app shell during install. Without this, a cold offline
+ * reload serves index.html from cache but its JS chunks were never fetched
+ * through the worker, so the app cannot boot. */
+function serviceWorkerPrecachePlugin() {
+  return {
+    name: 'schemarick:sw-precache',
+    apply: 'build',
+    closeBundle() {
+      const distDir = 'dist';
+      const swPath = `${distDir}/sw.js`;
+      if (!existsSync(swPath)) return;
+      const assets = [];
+      const walk = (dir, prefix) => {
+        for (const entry of readdirSync(dir, { withFileTypes: true })) {
+          const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+          if (entry.isDirectory()) walk(`${dir}/${entry.name}`, rel);
+          else if (!entry.name.endsWith('.map')) assets.push(rel);
+        }
+      };
+      if (existsSync(`${distDir}/assets`)) walk(`${distDir}/assets`, 'assets');
+      assets.sort();
+      const sw = readFileSync(swPath, 'utf8');
+      const marker = '/* __SCHEMARICK_PRECACHE__ */ []';
+      if (!sw.includes(marker)) {
+        throw new Error('sw.js precache marker missing; cannot inject build asset manifest');
+      }
+      writeFileSync(swPath, sw.replace(marker, JSON.stringify(assets)));
+    }
+  };
+}
+
 export default defineConfig(({ command }) => {
   if (command === 'build') validateBuildEnv(process.env);
   return {
     // Default to '/' for root deploys (AI Studio); override with VITE_BASE=/Schemarick/ for GitHub Pages subpath.
     base: process.env.VITE_BASE || '/',
-    plugins: [react(), bundleStatsPlugin()],
+    plugins: [react(), bundleStatsPlugin(), serviceWorkerPrecachePlugin()],
     // 0923: dev-only debugger statements are dropped from production bundles;
     // `if (import.meta.env.DEV)` blocks are already dead-code-eliminated by Vite.
     // check-dist.ts fails the build if dev markers survive into dist/.
