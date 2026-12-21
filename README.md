@@ -42,8 +42,8 @@ npm install
 npm run dev          # http://localhost:3000
 npm test             # catalog integrity + calculators + solver + sketch + learn (ESM TypeScript)
 npm run test:unit    # Node unit suites: roadmap batches, industrial engine, PCB outlines & UI state
-npm run typecheck    # strict TypeScript check (tsc --noEmit)
-npm run lint         # tsc --noEmit
+npm run typecheck    # strict TypeScript check (app, node, and test tsconfigs)
+npm run lint         # eslint . --max-warnings=0 && npm run typecheck
 npm run version:check
 npm run build        # production build to dist/
 npm run preview      # serve dist/
@@ -54,7 +54,7 @@ No backend, no accounts — static hosting (HTTPS) is enough.
 
 ## Architecture
 
-100% native **ESM + TypeScript** across `src/`, `scripts/`, and `tests/` (zero `.js`/`.jsx`/`.mjs` files remaining):
+Native **ESM + TypeScript** across `src/`, `scripts/`, and `tests/` (with parity `.js`/`.jsx`/`.mjs` shims and ESLint rule helpers retained where still needed):
 
 | Path | Role |
 |---|---|

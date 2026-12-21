@@ -118,4 +118,31 @@ mod tests {
         assert!(issues.iter().any(|i| i.kind == ErcKind::LogicLevelMismatch));
         assert!(issues.iter().any(|i| i.kind == ErcKind::UndrivenPower));
     }
+
+    #[test]
+    fn flags_floating_pin_and_respects_no_connect() {
+        let pins = [
+            ErcPin { net_id: 1, refdes: "U1", pin_name: "NC", dir: PinDir::Input, voltage_mv: 3300, no_connect: true },
+            ErcPin { net_id: 2, refdes: "U1", pin_name: "D3", dir: PinDir::Input, voltage_mv: 3300, no_connect: false },
+        ];
+        let issues = run_erc(&pins);
+        assert_eq!(issues.len(), 1);
+        assert_eq!(issues[0].kind, ErcKind::FloatingPin);
+        assert_eq!(issues[0].net_id, 2);
+        assert!(issues[0].message.contains("U1:D3"));
+    }
+
+    #[test]
+    fn flags_output_conflict_and_accepts_driven_power_net() {
+        let pins = [
+            ErcPin { net_id: 1, refdes: "U1", pin_name: "TX", dir: PinDir::Output, voltage_mv: 3300, no_connect: false },
+            ErcPin { net_id: 1, refdes: "U2", pin_name: "TX", dir: PinDir::Output, voltage_mv: 3300, no_connect: false },
+            ErcPin { net_id: 2, refdes: "VR1", pin_name: "OUT", dir: PinDir::PowerOut, voltage_mv: 3300, no_connect: false },
+            ErcPin { net_id: 2, refdes: "U1", pin_name: "VDD", dir: PinDir::PowerIn, voltage_mv: 3300, no_connect: false },
+        ];
+        let issues = run_erc(&pins);
+        assert_eq!(issues.len(), 1);
+        assert_eq!(issues[0].kind, ErcKind::OutputConflict);
+        assert_eq!(issues[0].net_id, 1);
+    }
 }

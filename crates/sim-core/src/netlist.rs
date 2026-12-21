@@ -164,4 +164,28 @@ mod tests {
         assert!(out[0].message.contains("#0 and #1"));
         assert!(check_drc_footprints(&rects, 2).is_empty());
     }
+
+    #[test]
+    fn erc_handles_single_floating_pin_and_serializes_json() {
+        let findings = run_erc(&[1], &[1], &[1, 2]);
+        assert!(findings.iter().any(|f| f.message.contains("1 pin is")));
+        let warn = ErcFinding {
+            kind: ErcKind::Warn,
+            net: None,
+            message: "quote \" and \\ slash".to_string(),
+        };
+        let mut all = findings;
+        all.push(warn);
+        let json = erc_to_json(&all);
+        assert!(json.starts_with('[') && json.ends_with(']'));
+        assert!(json.contains("\"kind\":\"error\",\"net\":1"));
+        assert!(json.contains("\"kind\":\"info\",\"net\":null"));
+        assert!(json.contains("\"kind\":\"warn\",\"net\":null"));
+        assert!(json.contains("\\\" and \\\\ slash"));
+    }
+
+    #[test]
+    fn erc_to_json_handles_empty_slice() {
+        assert_eq!(erc_to_json(&[]), "[]");
+    }
 }

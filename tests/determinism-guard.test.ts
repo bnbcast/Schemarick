@@ -11,6 +11,7 @@ const DETERMINISTIC_ENGINES = [
   'src/studio/industrial-engine.ts',
   'src/studio/collab-tools.ts',
   'src/studio/git-vcs.ts',
+  'src/studio/git-vcs-conflicts.ts',
   'src/studio/drc-checks.ts',
   'src/studio/drc-rules.ts',
   'src/studio/pcb-geometry-nm.ts',
@@ -24,7 +25,7 @@ const ALLOWED: Array<{ file: string; pattern: RegExp; reason: string }> = [
     reason: 'HLC clock is injectable; Date.now is only the production default'
   },
   {
-    file: 'src/studio/git-vcs.ts',
+    file: 'src/studio/git-vcs-conflicts.ts',
     pattern: /constructor\(cooldownMs: number = 750, now: \(\) => number = \(\) => Date\.now\(\)\)/,
     reason: 'DuplicateActionGuard cooldown clock is injectable; Date.now is only the production default'
   }
