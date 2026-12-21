@@ -1,3 +1,4 @@
+import { reportCaughtError } from './error-reporting.ts';
 /* Datasheet verification building blocks used by `scripts/verify-datasheets.ts`:
  * catalog metadata audit, content checksums (pure SHA-256) and spec-drift snapshots
  * (hardening domain 17: 0803 / 0836 / 0850). */
@@ -110,7 +111,7 @@ export function auditDatasheetMetadata(entries: readonly DatasheetEntryLike[], n
       continue;
     }
     let parsed: URL | null = null;
-    try { parsed = new URL(ds.url); } catch { /* handled below */ }
+    try { parsed = new URL(ds.url); } catch (caught) { reportCaughtError('studio-library-datasheet-audit', caught); /* handled below */ }
     if (!parsed) {
       issues.push({ code: 'datasheet-url-invalid', severity: 'error', message: `${entry.slug} has an invalid datasheet URL "${ds.url}"`, url: ds.url, slugs: [entry.slug] });
       continue;

@@ -1,3 +1,4 @@
+import { reportCaughtError } from './error-reporting.ts';
 /* Renderer backend selection, OffscreenCanvas fallback and GPU memory accounting.
  * Pure helpers with injectable probes so they run in Node tests. */
 
@@ -57,9 +58,7 @@ export function createGraphicsSurface<T>(width: number, height: number, opts: Gr
   if (Ctor) {
     try {
       return { surface: new Ctor(w, h), offscreen: true, width: w, height: h };
-    } catch {
-      /* constructor blocked (e.g. disabled in insecure context) -> fall through */
-    }
+    } catch (caught) { reportCaughtError('studio-perf-renderer', caught); /* constructor blocked (e.g. disabled in insecure context) -> fall through */ }
   }
   return { surface: opts.fallback(w, h), offscreen: false, width: w, height: h };
 }

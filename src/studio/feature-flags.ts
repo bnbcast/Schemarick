@@ -9,6 +9,7 @@
  *   - persistence helpers bound to a storage object (localStorage in the app).
  * No network access and no browser globals: Node tests inject storage.
  */
+import { reportCaughtError } from './error-reporting.ts';
 import {
   DEFAULT_FEATURES,
   KILL_SWITCH_STORAGE_KEY,
@@ -179,9 +180,7 @@ export class FeatureFlagRegistry {
     for (const listener of [...this.listeners]) {
       try {
         listener(snapshot);
-      } catch {
-        /* subscriber errors must not break flag resolution */
-      }
+      } catch (caught) { reportCaughtError('studio-feature-flags', caught); /* subscriber errors must not break flag resolution */ }
     }
   }
 }

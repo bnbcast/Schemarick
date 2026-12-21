@@ -2,6 +2,7 @@
  * Displays live synchronized workspace metrics, 1-click document switches (.brd, .sch, .pcb, firmware),
  * global Git branch & recent commits summary, starter circuits (loadable from any view), and saved projects.
  */
+import { reportCaughtError } from './error-reporting.ts';
 import { useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { Icon } from '../icons.tsx';
@@ -83,9 +84,7 @@ function readOnboarding(): OnboardingState {
 function writeOnboarding(state: OnboardingState): void {
   try {
     localStorage.setItem(ONBOARDING_KEY, JSON.stringify(state));
-  } catch {
-    /* private mode: the guide simply reappears next session */
-  }
+  } catch (caught) { reportCaughtError('studio-WorkspaceStartPage', caught); /* private mode: the guide simply reappears next session */ }
 }
 
 export default function WorkspaceStartPage({

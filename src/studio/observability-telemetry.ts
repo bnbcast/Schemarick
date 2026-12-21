@@ -8,6 +8,7 @@
  *   - an HTTP JSON transport can be registered without shipping a vendor SDK;
  *   - offline, opt-out, and kill-switch states all stop forwarding cleanly.
  */
+import { reportCaughtError } from './error-reporting.ts';
 import {
   buildTelemetryPayload,
   forwardTelemetry,
@@ -255,9 +256,7 @@ export function createHttpTelemetrySink(endpoint: string, options: HttpTelemetry
     const report = (outcome: TelemetrySendOutcome): void => {
       try {
         options.onResult?.(outcome);
-      } catch {
-        /* observer faults must not break the caller */
-      }
+      } catch (caught) { reportCaughtError('studio-observability-telemetry', caught); /* observer faults must not break the caller */ }
     };
     try {
       void fetchImpl(url, {

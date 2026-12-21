@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { reportCaughtError } from './studio/error-reporting.ts';
 import './core/logic.ts';
 import './core/data.ts';
 import './core/learn.ts';
@@ -227,7 +228,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [rightTab, setRightTab] = useState('inspect'); // 'inspect' | 'code' | 'serial' | 'plot'
   const [partsOpen, setPartsOpen] = useState(() => typeof window === 'undefined' || window.innerWidth > 1060);
   const [partsWidth, setPartsWidth] = useState(() => {
-    try { const v = parseInt(localStorage.getItem('schemarick:parts-w') || '', 10); if (isFinite(v) && v >= 190 && v <= 460) return v; } catch (e) {}
+    try { const v = parseInt(localStorage.getItem('schemarick:parts-w') || '', 10); if (isFinite(v) && v >= 190 && v <= 460) return v; } catch (e) { reportCaughtError('Studio', e); }
     return 252;
   });
   const [rightOpen, setRightOpen] = useState(() => typeof window === 'undefined' || window.innerWidth > 1080); // mobile: start closed so the canvas + bottom dock are usable on load
@@ -265,7 +266,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
   }
   const [rightWidth, setRightWidth] = useState(() => {
-    try { const v = parseInt(localStorage.getItem('schemarick:right-w') || '', 10); if (isFinite(v) && v >= 270 && v <= 680) return v; } catch (e) {}
+    try { const v = parseInt(localStorage.getItem('schemarick:right-w') || '', 10); if (isFinite(v) && v >= 270 && v <= 680) return v; } catch (e) { reportCaughtError('Studio', e); }
     return 384;
   });
   const [minimapOpen, setMinimapOpen] = useState(true);
@@ -328,8 +329,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const bpHitRef = useRef(new HitCountTracker());
   const bpTimeRef = useRef(new TimeTravelBuffer(64));
   const [bpTimeInfo, setBpTimeInfo] = useState({ len: 0, cur: -1 });
-  function persistBpWatches(next) { setBpWatchNames(next); try { localStorage.setItem('schemarick:bp-watches', JSON.stringify(next)); } catch (e) {} }
-  function persistBpCond(next) { bpCondRef.current = next; try { localStorage.setItem('schemarick:bp-conds', JSON.stringify(next)); } catch (e) {} }
+  function persistBpWatches(next) { setBpWatchNames(next); try { localStorage.setItem('schemarick:bp-watches', JSON.stringify(next)); } catch (e) { reportCaughtError('Studio', e); } }
+  function persistBpCond(next) { bpCondRef.current = next; try { localStorage.setItem('schemarick:bp-conds', JSON.stringify(next)); } catch (e) { reportCaughtError('Studio', e); } }
   const [compIdx, setCompIdx] = useState(0);
   const [compDismissWord, setCompDismissWord] = useState('');
   const [frOpen, setFrOpen] = useState(false); // Ctrl+H find & replace bar
@@ -361,12 +362,12 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   function toggleVim() {
     const next = !vimOn;
     setVimOn(next);
-    try { localStorage.setItem('schemarick:vim', next ? '1' : '0'); } catch (e) {}
+    try { localStorage.setItem('schemarick:vim', next ? '1' : '0'); } catch (e) { reportCaughtError('Studio', e); }
     vimStateRef.current = new VimKeymapState();
     setVimMode('normal');
   }
   const [editorTheme, setEditorTheme] = useState(() => { try { return localStorage.getItem('schemarick:editor-theme') || ''; } catch (e) { return ''; } });
-  const [editorFontPx, setEditorFontPx] = useState(() => { try { const v = parseInt(localStorage.getItem('schemarick:editor-font') || '', 10); if (isFinite(v) && v >= 11 && v <= 18) return v; } catch (e) {} return DEFAULT_EDITOR_TYPOGRAPHY.fontSizePx; });
+  const [editorFontPx, setEditorFontPx] = useState(() => { try { const v = parseInt(localStorage.getItem('schemarick:editor-font') || '', 10); if (isFinite(v) && v >= 11 && v <= 18) return v; } catch (e) { reportCaughtError('Studio', e); } return DEFAULT_EDITOR_TYPOGRAPHY.fontSizePx; });
   const [charW, setCharW] = useState(editorFontPx * 0.6); // monospace advance width, measured from the real editor font
   useLayoutEffect(() => {
     const el = hlCodeRef.current;
@@ -394,10 +395,10 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const tourRef = useRef(new OnboardingTourState(4));
   const [tourOpen, setTourOpen] = useState(() => { try { return localStorage.getItem('schemarick:tour-done') !== '1'; } catch (e) { return false; } });
   const [tourStep, setTourStep] = useState(0);
-  function setEditorThemePersist(v) { setEditorTheme(v); try { localStorage.setItem('schemarick:editor-theme', v); } catch (e) {} }
+  function setEditorThemePersist(v) { setEditorTheme(v); try { localStorage.setItem('schemarick:editor-theme', v); } catch (e) { reportCaughtError('Studio', e); } }
   const [helperHiddenState, setHelperHiddenState] = useState(() => { try { return localStorage.getItem('schemarick:helper-hidden') === '1'; } catch (e) { return false; } }); // ✕ dismisses the Helper panel (persisted; reopen from code toolbar)
   const [wiringTipOpen, setWiringTipOpen] = useState(false);
-  function setHelperHidden(v) { setHelperHiddenState(v); try { localStorage.setItem('schemarick:helper-hidden', v ? '1' : '0'); } catch (e) {} }
+  function setHelperHidden(v) { setHelperHiddenState(v); try { localStorage.setItem('schemarick:helper-hidden', v ? '1' : '0'); } catch (e) { reportCaughtError('Studio', e); } }
   function updCaret(ta) { if (!ta) return; const upto = ta.value.slice(0, ta.selectionStart); const ls = upto.split('\n'); setCaret({ ln: ls.length, col: ls[ls.length - 1].length + 1, off: ta.selectionStart }); }
   function toggleBreakpoint(line) {
     const st = S.current;
@@ -482,7 +483,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const lines = code.split('\n');
     let off = 0; for (let i = 1; i < n && i <= lines.length; i++) off += lines[i - 1].length + 1;
     ta.focus();
-    try { ta.setSelectionRange(off, off); } catch (e) {}
+    try { ta.setSelectionRange(off, off); } catch (e) { reportCaughtError('Studio', e); }
     const lh = parseFloat(getComputedStyle(ta).lineHeight) || 17;
     ta.scrollTop = Math.max(0, (n - 3) * lh);
     if (hlCodeRef.current) hlCodeRef.current.style.transform = 'translate(' + (-ta.scrollLeft) + 'px,' + (-ta.scrollTop) + 'px)';
@@ -583,7 +584,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         onToast('Project file "' + q[1] + '" not found — add it with + File.');
         return true;
       }
-    } catch (e) {}
+    } catch (e) { reportCaughtError('Studio', e); }
     const lib = resolveLibraryAt(text, pos);
     if (!lib || !SK.librarySource) return false;
     const info = SK.librarySource(lib);
@@ -600,7 +601,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     try {
       const ta = taRef.current;
       if (ta) { const lib = resolveLibraryAt(ta.value, ta.selectionStart || 0); if (lib) info = SK.librarySource(lib); }
-    } catch (e) {}
+    } catch (e) { reportCaughtError('Studio', e); }
     if (!info) info = SK.librarySource(SK.LIBRARY_NAMES[0]);
     if (info) setLibView(info);
   }
@@ -733,7 +734,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       const ta = taRef.current;
       if (ta) {
         ta.focus();
-        try { ta.setSelectionRange(entry.s, entry.e); } catch (e) {}
+        try { ta.setSelectionRange(entry.s, entry.e); } catch (e) { reportCaughtError('Studio', e); }
       }
     });
   }
@@ -748,7 +749,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     S.current.code = nextVal; markDirty();
     requestAnimationFrame(() => {
       if (taRef.current) {
-        try { taRef.current.setSelectionRange(selStart, selEnd); } catch (e) {}
+        try { taRef.current.setSelectionRange(selStart, selEnd); } catch (e) { reportCaughtError('Studio', e); }
       }
     });
   }
@@ -1018,7 +1019,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       st.wires.push({ a: { inst: idmap[w[0]], pin: w[1] }, b: { inst: idmap[w[2]], pin: w[3] }, color: defaultPresetWireColor(w[1], w[3], wi) });
     });
     let savedSketch = null;
-    try { savedSketch = localStorage.getItem('schemarick:sketch:' + preset.id); } catch (e) {}
+    try { savedSketch = localStorage.getItem('schemarick:sketch:' + preset.id); } catch (e) { reportCaughtError('Studio', e); }
     resetProject(savedSketch || preset.code);
     st.codeTitle = 'main.ino — ' + preset.title + (savedSketch ? ' (saved)' : '');
     setCodeTitle(st.codeTitle); setSketchErr(''); setSketchWarn(''); setLintIssues([]); resetCodeHist();
@@ -1078,7 +1079,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       st.wires.push(wireObj); SIM.invalidateTopology(st);
     });
     let restoredSketch = null;
-    try { restoredSketch = localStorage.getItem('schemarick:sketch:custom'); } catch (e) {}
+    try { restoredSketch = localStorage.getItem('schemarick:sketch:custom'); } catch (e) { reportCaughtError('Studio', e); }
     const importedFiles = sanitizeFiles(data.files);
     const mainCode = (typeof data.code === 'string' && data.code) ? data.code : (importedFiles['main.ino'] || restoredSketch || CODE_BY_MODE.blink);
     resetProject(mainCode, importedFiles);
@@ -1262,9 +1263,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           autosaveBufRef.current.clear();
           saveStatusRef.current.saveSucceeded();
           publishSaveStatus();
-          try { void idbPushRecoverySnapshot('studio', JSON.parse(payload)); } catch (e) { /* recovery ring buffer is best-effort */ }
+          try { void idbPushRecoverySnapshot('studio', JSON.parse(payload)); } catch (e) { reportCaughtError('Studio', e); /* recovery ring buffer is best-effort */ }
         }
-      } catch (e) { /* keep the buffered snapshot; the next autosave retries the write */
+      } catch (e) { reportCaughtError('Studio', e); /* keep the buffered snapshot; the next autosave retries the write */
         saveStatusRef.current.saveFailed(e instanceof Error ? e.message : String(e));
         publishSaveStatus();
       }
@@ -1293,7 +1294,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   }
   // Keep the latest flush handler without re-subscribing listeners every render (stale-closure safe).
   const flushAutosaveRef = useRef(() => {});
-  flushAutosaveRef.current = () => { try { scheduleAutosave(true); } catch (e) { /* autosave keeps the buffered snapshot for the next attempt */ } };
+  flushAutosaveRef.current = () => { try { scheduleAutosave(true); } catch (e) { reportCaughtError('Studio', e); /* autosave keeps the buffered snapshot for the next attempt */ } };
   useEffect(() => {
     const onBeforeUnload = (e) => {
       if (!autosaveRef.current.dirty) return;
@@ -1330,8 +1331,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     }
     let codeWarns = [];
     try { const r = SK.createRunner(combined.code, SIM.sketchApi(S.current, ctrl, studioHooks())); r.compile(); codeWarns = r.warnings ? r.warnings() : []; }
-    catch (e) {
-      /* Halt coherently: a failed compile must not leave the PREVIOUS sketch running
+    catch (e) { reportCaughtError('Studio', e); /* Halt coherently: a failed compile must not leave the PREVIOUS sketch running
          under the error banner (was the 'weird' stale-output behavior). */
       S.current._runner = null; S.current._runnerSrc = undefined; S.current.sketchStopped = true;
       setExecDom(0); stopSim(); setSketchWarn('');
@@ -1343,7 +1343,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           termLog('err', String(sq.line).padStart(3, ' ') + ' | ' + srcLine);
           termLog('err', '    | ' + ' '.repeat(Math.max(0, sq.startCol - 1)) + '^'.repeat(Math.max(1, sq.endCol - sq.startCol)) + ' ' + sq.message);
         }
-      } catch (err) { /* diagnostics are best-effort */ }
+      } catch (err) { reportCaughtError('Studio', err); /* diagnostics are best-effort */ }
       setSketchErr((e.line ? 'Line ' + e.line + ': ' : '') + e.message);
       setRightOpen(true); setRightTab('code');
       onToast('Sketch compile error — see the Code tab.');
@@ -1353,7 +1353,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     try { // merge static lint findings (pinMode/delay/Serial/unknown/unused…) into the same warning log
       const seenW = new Set(codeWarns.map((w) => (w.line || 0) + ':' + w.message));
       (SK.lint(combined.code) || []).forEach((i) => { if (i.kind === 'warn' && !seenW.has((i.line || 0) + ':' + i.message)) codeWarns.push({ line: i.line || 0, col: i.col || 0, message: i.message }); });
-    } catch (e) {}
+    } catch (e) { reportCaughtError('Studio', e); }
     codeWarns.forEach((w) => termLog('warn', 'warning[lint]: ' + w.message + (w.line ? ' (line ' + w.line + ')' : '') + sketchFrame(combined.code, w.line || 0, w.col || 0), w.line || 0));
     termLog('ok', codeWarns.length ? '✓ check passed with ' + codeWarns.length + ' warning(s) — running anyway.' : '✓ check passed — no issues.');
     setSketchWarn(codeWarns.length ? 'Code check: ' + codeWarns[0].message + (codeWarns.length > 1 ? ' (+' + (codeWarns.length - 1) + ' more warning' + (codeWarns.length > 2 ? 's' : '') + ')' : '') + ' — running anyway.' : '');
@@ -1362,7 +1362,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     else { delete ctrl.params.files; ctrl.params.mainFile = 'main.ino'; }
     S.current._runner = null; S.current._runnerSrc = undefined; S.current._sketchErrShown = false; S.current._serBuf = ''; S.current._serialIn = ''; S.current.sketchStopped = false; S.current._sketchT0 = S.current.simMs;
     ctrl._pinModes = {}; markDirty();
-    try { localStorage.setItem('schemarick:sketch:' + (S.current.presetId || 'custom'), (S.current.files || {})[S.current.mainFile || 'main.ino'] || combined.code); } catch (e) {}
+    try { localStorage.setItem('schemarick:sketch:' + (S.current.presetId || 'custom'), (S.current.files || {})[S.current.mainFile || 'main.ino'] || combined.code); } catch (e) { reportCaughtError('Studio', e); }
     selectInstance(ctrl.id);
     tick(false);
     if (!S.current.running) startSim();
@@ -1375,7 +1375,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     { title: 'Workbench', text: 'The right pane holds the Code editor, Serial monitor, Scope, Inspect and Debugger. Drag the divider to resize it.' },
     { title: 'Runs & history', text: 'Run or pause from the toolbar, undo with Ctrl+Z, open the File menu for exports, and press ? for shortcuts.' }
   ];
-  function endTour() { setTourOpen(false); try { localStorage.setItem('schemarick:tour-done', '1'); } catch (e) {} }
+  function endTour() { setTourOpen(false); try { localStorage.setItem('schemarick:tour-done', '1'); } catch (e) { reportCaughtError('Studio', e); } }
   function skipTour() { tourRef.current.skip(); endTour(); }
   function nextTour() { tourRef.current.next(); if (tourRef.current.dismissed) endTour(); else setTourStep(tourRef.current.stepIndex); }
   function saveWorkspaceLayout() {
@@ -1445,7 +1445,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       termLog('err', 'error: Simulation error: ' + (e && e.message ? e.message : e));
       logSerial('⚠ Simulation error: ' + (e && e.message ? e.message : e));
       onToast('Simulation error — see Serial tab.');
-      try { paintDynamic(); } catch (e2) {}
+      try { paintDynamic(); } catch (e2) { reportCaughtError('Studio', e2); }
     }
     if (advance && S.current.nets) {
       const st = S.current;
@@ -1527,7 +1527,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         termLog('info', '■ Breakpoint hit at line ' + line + ' (hit ' + count + '×) — press Resume (top bar) or type continue in the terminal.');
       },
       onSketchError: (m) => { setSketchErr(m); onToast('Sketch error — see the Code tab.'); }, // terminal line written by the paintDynamic watcher (single source, deduped)
-      evaluateTutor: () => { try { evaluateTutor(); } catch (e) {} }
+      evaluateTutor: () => { try { evaluateTutor(); } catch (e) { reportCaughtError('Studio', e); } }
     };
   }
   function wireColor(volts, isShort) {
@@ -2749,7 +2749,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   }
   function pointToWorld(cx, cy, el) {
     if (el && el !== svgRef.current) {
-      try { const m = el.getScreenCTM(); if (m) { const p = new DOMPoint(cx, cy).matrixTransform(m.inverse()); return [p.x, p.y]; } } catch (e) {}
+      try { const m = el.getScreenCTM(); if (m) { const p = new DOMPoint(cx, cy).matrixTransform(m.inverse()); return [p.x, p.y]; } } catch (e) { reportCaughtError('Studio', e); }
     }
     const r = getSvgRect(true); // cached rect (was fresh gBCR per pointermove -> forced layout on every move)
     return clientToWorldWithCam(cx, cy, S.current.cam, r);
@@ -2842,7 +2842,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     mmGrabRef.current = { x: cam.x + VIEW_W / cam.k / 2 - wx, y: cam.y + VIEW_H / cam.k / 2 - wy };
     centreCamAt(wx + mmGrabRef.current.x, wy + mmGrabRef.current.y);
     mmDragRef.current = e.pointerId;
-    try { minimapRef.current.setPointerCapture(e.pointerId); } catch (err) {}
+    try { minimapRef.current.setPointerCapture(e.pointerId); } catch (err) { reportCaughtError('Studio', err); }
   }
   function onMmMove(e) {
     if (mmDragRef.current !== e.pointerId) return;
@@ -2861,7 +2861,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       const padX = (x1 - x0) * 0.08 + 20, padY = (y1 - y0) * 0.08 + 20;
       const vb = `${(x0 - padX).toFixed(1)} ${(y0 - padY).toFixed(1)} ${(x1 - x0 + padX * 2).toFixed(1)} ${(y1 - y0 + padY * 2).toFixed(1)}`;
       if (!mmDragRef.current && mm._vb !== vb) { mm.setAttribute('viewBox', vb); mm._vb = vb; }
-    } catch (e) {}
+    } catch (e) { reportCaughtError('Studio', e); }
     if (!mm._mml) mm._mml = { comps: mm.querySelector('#mm-comps'), wires: mm.querySelector('#mm-wires') };
     const comps = mm._mml.comps; const wires = mm._mml.wires;
     // PERF: minimap geometry only changes with layout/selection — skip DOM rebuilds on plain sim ticks.
@@ -2923,7 +2923,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       handle.classList.remove('dragging');
       document.body.style.cursor = '';
       if (partsResizeRef.current) {
-        setPartsWidth((w) => { try { localStorage.setItem('schemarick:parts-w', String(w)); } catch (err) {} return w; });
+        setPartsWidth((w) => { try { localStorage.setItem('schemarick:parts-w', String(w)); } catch (err) { reportCaughtError('Studio', err); } return w; });
       }
       partsResizeRef.current = null;
       svgRectRef.current = null;
@@ -2949,7 +2949,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       handle.classList.remove('dragging');
       document.body.style.cursor = '';
       if (rightResizeRef.current) {
-        setRightWidth((w) => { try { localStorage.setItem('schemarick:right-w', String(w)); } catch (err) {} return w; });
+        setRightWidth((w) => { try { localStorage.setItem('schemarick:right-w', String(w)); } catch (err) { reportCaughtError('Studio', err); } return w; });
       }
       rightResizeRef.current = null;
       svgRectRef.current = null;
@@ -2986,7 +2986,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         supportedProjectSchema: 2 // serializeCircuit emits schema version 2
       });
       logEvent(startupReport.status === 'fail' ? 'ERROR' : startupReport.status === 'degraded' ? 'WARN' : 'INFO', 'startup', summarizeStartupReport(startupReport));
-    } catch (e) { /* self-check is diagnostic only and must never block startup */ }
+    } catch (e) { reportCaughtError('Studio', e); /* self-check is diagnostic only and must never block startup */ }
     let ok = false;
     const hashM = /#p=([A-Za-z0-9._-]+)/.exec(location.hash || '');
     const shareCode = (hashM && hashM[1]) || shareState;
@@ -2996,7 +2996,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           ? await decodeShareCode(shareCode)
           : JSON.parse(decodeURIComponent(escape(atob(shareCode.replace(/-/g, '+').replace(/_/g, '/')))));
         ok = loadCircuitData(data, 'shared link');
-        if (ok) { onToast('Shared circuit loaded.'); if (hashM) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} } }
+        if (ok) { onToast('Shared circuit loaded.'); if (hashM) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { reportCaughtError('Studio', e); } } }
       } catch (e) { onToast('Could not decode shared circuit link.'); }
     }
     if (!ok && presetId) {
@@ -3028,7 +3028,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             if (ok) onToast(session.crashed ? 'Recovered unsaved work from the previous session.' : 'Restored your last circuit.');
           }
         }
-      } catch (e) { /* crash recovery is best-effort and must never block startup */ }
+      } catch (e) { reportCaughtError('Studio', e); /* crash recovery is best-effort and must never block startup */ }
     }
     if (!ok) loadPreset(D.PRESETS[0]);
     if (!mountedRef.current) return;
@@ -3623,7 +3623,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     };
     if (waypoints && waypoints.length) wireObj.waypoints = waypoints.map((p) => [Math.round(p[0]), Math.round(p[1])]);
     st.wires.push(wireObj); SIM.invalidateTopology(st);
-    try { evaluateTutor(); } catch (e) {}
+    try { evaluateTutor(); } catch (e) { reportCaughtError('Studio', e); }
     return null;
   }
   function togglePin(instId, pinId) {
@@ -3664,7 +3664,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     setFileMenuOpen(false); setZoomMenuOpen(false); setCtxMenu(null);
     cancelCamAnim();
     pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    try { svgRef.current.setPointerCapture(e.pointerId); } catch (err) {}
+    try { svgRef.current.setPointerCapture(e.pointerId); } catch (err) { reportCaughtError('Studio', err); }
     const pts = [...pointersRef.current.values()];
     if (pts.length === 2) {
       if (longPressRef.current) { clearTimeout(longPressRef.current.timer); longPressRef.current = null; }
@@ -4828,7 +4828,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 list.unshift(createProjectEntry(nm, data.instances.length, en.content));
                 imported++;
               }
-            } catch { /* skip invalid entry */ }
+            } catch (caught) { reportCaughtError('Studio', caught); /* skip invalid entry */ }
           });
           if (!imported) { onToast('ZIP contained no valid Schemarick projects.'); return; }
           const trimmed = list.slice(0, MAX_PROJECTS);
@@ -5038,12 +5038,12 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 </select>
               </label>
               <label className="code-more-row"><span>Font size</span>
-                <select className="code-more-sel" aria-label="Editor font size" value={editorFontPx} onChange={(e) => { const v = parseInt(e.target.value, 10); setEditorFontPx(v); try { localStorage.setItem('schemarick:editor-font', String(v)); } catch (err) {} }}>
+                <select className="code-more-sel" aria-label="Editor font size" value={editorFontPx} onChange={(e) => { const v = parseInt(e.target.value, 10); setEditorFontPx(v); try { localStorage.setItem('schemarick:editor-font', String(v)); } catch (err) { reportCaughtError('Studio', err); } }}>
                   {[11, 12, 13, 15, 17].map((n) => <option key={n} value={n}>{n}px</option>)}
                 </select>
               </label>
               <label className="code-more-row"><span>Indent</span>
-                <select className="code-more-sel" aria-label="Format indent width" value={indentWidth} onChange={(e) => { const v = parseInt(e.target.value, 10) === 4 ? 4 : 2; setIndentWidth(v); try { localStorage.setItem('schemarick:indent', String(v)); } catch (err) {} }}>
+                <select className="code-more-sel" aria-label="Format indent width" value={indentWidth} onChange={(e) => { const v = parseInt(e.target.value, 10) === 4 ? 4 : 2; setIndentWidth(v); try { localStorage.setItem('schemarick:indent', String(v)); } catch (err) { reportCaughtError('Studio', err); } }}>
                   <option value={2}>2 spaces</option>
                   <option value={4}>4 spaces</option>
                 </select>
@@ -5242,7 +5242,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               if (!(e.ctrlKey || e.metaKey)) return;
               const t = e.currentTarget;
               let opened = false;
-              try { const cp = document.caretPositionFromPoint && document.caretPositionFromPoint(e.clientX, e.clientY); if (cp && cp.offsetNode === t && typeof cp.offset === 'number') opened = openLibraryAt(t.value, cp.offset); } catch (_) { /* fall through to click */ }
+              try { const cp = document.caretPositionFromPoint && document.caretPositionFromPoint(e.clientX, e.clientY); if (cp && cp.offsetNode === t && typeof cp.offset === 'number') opened = openLibraryAt(t.value, cp.offset); } catch (_) { reportCaughtError('Studio', _); /* fall through to click */ }
               if (opened) e.preventDefault();
             }}
             onClick={(e) => {
@@ -5262,7 +5262,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                   const rect = t.getBoundingClientRect();
                   setHoverDoc({ word, sig: info.sig, doc: info.doc, x: e.clientX - rect.left, y: e.clientY - rect.top });
                 }
-              } catch (err) { /* hover docs are best-effort */ }
+              } catch (err) { reportCaughtError('Studio', err); /* hover docs are best-effort */ }
             }}
             onMouseLeave={() => { if (hoverDoc) setHoverDoc(null); }}
             onSelect={(e) => updCaret(e.currentTarget)}
@@ -5581,7 +5581,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               onChange={(e) => { setBpCond(e.target.value); if (bpHit.line) persistBpCond({ ...bpCondRef.current, [bpHit.line]: e.target.value }); }} />
           </div>
           <div className="dbg-row">
-            <button type="button" className="btn btn-sm" title="Measure lint time for the current sketch" onClick={() => setBenchUs(benchmarkTickFn(() => { try { SK.lint(code); } catch (e) {} }, 20))}>Bench lint</button>
+            <button type="button" className="btn btn-sm" title="Measure lint time for the current sketch" onClick={() => setBenchUs(benchmarkTickFn(() => { try { SK.lint(code); } catch (e) { reportCaughtError('Studio', e); } }, 20))}>Bench lint</button>
             {benchUs != null && <span className="small muted mono">{benchUs} µs/call</span>}
           </div>
           {(() => { for (const [k, val] of Object.entries(bpVars)) { if (Array.isArray(val) && val.length) return (
@@ -5879,7 +5879,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
             schPos: JSON.parse(snap.schLayoutJson || '{}'),
             pcbPos: JSON.parse(snap.pcbLayoutJson || '{}')
           };
-        } catch (e) {}
+        } catch (e) { reportCaughtError('Studio', e); }
         tick(false);
         markDirty();
         scheduleAutosave(true);

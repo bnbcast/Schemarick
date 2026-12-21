@@ -1,4 +1,5 @@
 /* Route-level React error boundary for Schemarick views. */
+import { reportCaughtError } from '../studio/error-reporting.ts';
 import React from 'react';
 import type { ReactNode } from 'react';
 import { BASE_NOSLASH } from './routing.ts';
@@ -30,9 +31,7 @@ export default class ErrorBoundary extends React.Component<ErrorBoundaryProps, E
     logEvent('FATAL', scope, err?.message || String(err));
     try {
       console.error(`[schemarick:${scope}]`, err);
-    } catch {
-      /* ignore console failures */
-    }
+    } catch (caught) { reportCaughtError('app-ErrorBoundary', caught); /* ignore console failures */ }
   }
   override render(): ReactNode {
     if (this.state.err) {
@@ -57,7 +56,7 @@ export default class ErrorBoundary extends React.Component<ErrorBoundaryProps, E
               a.download = 'schemarick-error-report.json';
               a.click();
               setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-            } catch { /* ignore */ }
+            } catch (caught) { reportCaughtError('app-ErrorBoundary', caught); /* ignore */ }
           }}>Download error report</button>{' '}
           <a className="btn" href={BASE_NOSLASH + '/explore'}>Back to catalog</a>
         </div>

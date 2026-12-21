@@ -44,8 +44,7 @@ A concrete, numbered engineering checklist of **1,000 hardening items** across *
 - [ ] **0036.** Guard all async operations with `AbortController` so unmounted views never call `setState` on stale work.
 - [ ] **0037.** Define explicit state machines for multi-step interactive tools (route, polygon draw, measure, mirror, align).
 - [x] **0038.** Ensure every interactive tool supports clean reset on tool change or project reload.
-- [ ] **0039.** Ban silent `catch {}` blocks; require typed error categorization and structured reporting.
-- [ ] **0040.** Standardize Result/Option return shapes across pure engineering helpers in `src/studio/*`.
+- [x] **0039.** Ban silent `catch {}` blocks; require typed error categorization and structured reporting.- [ ] **0040.** Standardize Result/Option return shapes across pure engineering helpers in `src/studio/*`.
 - [x] **0041.** Freeze shared default constants (`DEFAULT_NET_CLASSES`, presets, catalogs) with deep immutability in dev mode.
 - [x] **0042.** Decouple pure geometry/EDA logic from DOM/Canvas/React imports so 100% of core logic runs in Node tests.
 - [ ] **0043.** Add explicit lifecycle hooks (`mount`, `dispose`, `suspend`, `resume`) for every background engine/worker.

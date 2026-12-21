@@ -1,4 +1,5 @@
 /* Runnable projects workbench view. */
+import { reportCaughtError } from '../studio/error-reporting.ts';
 import { useMemo, useState } from 'react';
 import { Icon, catMeta } from '../icons.tsx';
 import { bySlug, norm } from '../catalog.ts';
@@ -44,7 +45,7 @@ export default function Projects() {
   const toggleBuilt = (title: string) => {
     setBuilt((prev) => {
       const next = Object.assign({}, prev, { [title]: !prev[title] });
-      try { localStorage.setItem('schemarick:projects:done', JSON.stringify(next)); } catch { /* ignore */ }
+      try { localStorage.setItem('schemarick:projects:done', JSON.stringify(next)); } catch (caught) { reportCaughtError('app-ProjectsView', caught); /* ignore */ }
       return next;
     });
   };

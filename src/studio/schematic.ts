@@ -1,6 +1,7 @@
 /* Fritzing-style Schematic View, 2-layer PCB View, SPICE/KiCad/BOM/Gerber export, and ERC checks.
    Reuses the live circuit state (`instances`, `wires`, `nets`, `bySlug`) and accelerates
    ERC, orthogonal routing, and BOM CSV via the Rust/WASM `sim-core` module when loaded. */
+import { reportCaughtError } from './error-reporting.ts';
 import { esc } from '../shared.ts';
 import { getSimCoreWasm } from '../wasm/sim-core-loader.ts';
 import { computeJunctionDots } from './schematic-extras.ts';
@@ -788,9 +789,7 @@ export function exportBomCsv(
   if (!opts.dnpIds && wasm && typeof wasm.export_bom_csv_wasm === 'function') {
     try {
       return wasm.export_bom_csv_wasm(JSON.stringify(rows));
-    } catch {
-      /* fall through to TS formatter */
-    }
+    } catch (caught) { reportCaughtError('studio-schematic', caught); /* fall through to TS formatter */ }
   }
   const q = (s: unknown) => {
     const str = String(s ?? '');
@@ -897,9 +896,7 @@ export function runErc(
         : new Uint32Array(0);
       const parsed = JSON.parse((wasm.run_erc_wasm as any)(new Uint32Array(railNets), new Uint32Array(gndNets), counts));
       if (Array.isArray(parsed)) findings.push(...(parsed as ErcFinding[]));
-    } catch {
-      /* fall back to JS checks below */
-    }
+    } catch (caught) { reportCaughtError('studio-schematic', caught); /* fall back to JS checks below */ }
   } else {
     for (const ni of railNets) {
       if (gndNets.has(ni)) {

@@ -1,3 +1,4 @@
+import { reportCaughtError } from './error-reporting.ts';
 /* Zero-dependency Web Audio API synthesizer & analyzer helpers (strict TypeScript).
    Processing Sound-inspired primitives: oscillators, noise, ADSR, filters, delay, FFT & waveform. */
 
@@ -249,9 +250,7 @@ export async function resumeAudioContext(ctx: AudioContextLike): Promise<string>
   if (ctx.state === 'running' || ctx.state === 'closed') return ctx.state;
   try {
     await ctx.resume?.();
-  } catch {
-    /* autoplay blocked until the next gesture */
-  }
+  } catch (caught) { reportCaughtError('studio-audio-synth', caught); /* autoplay blocked until the next gesture */ }
   return ctx.state;
 }
 
@@ -263,14 +262,10 @@ export async function disposeAudioContext(ctx: AudioContextLike): Promise<void> 
   if (ctx.state === 'closed') return;
   try {
     if (ctx.state === 'running') await ctx.suspend?.();
-  } catch {
-    /* ignore */
-  }
+  } catch (caught) { reportCaughtError('studio-audio-synth', caught); /* ignore */ }
   try {
     await ctx.close?.();
-  } catch {
-    /* already closed or interrupted */
-  }
+  } catch (caught) { reportCaughtError('studio-audio-synth', caught); /* already closed or interrupted */ }
 }
 
 /**

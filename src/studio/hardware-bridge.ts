@@ -1,3 +1,4 @@
+import { reportCaughtError } from './error-reporting.ts';
 /* Browser hardware-bridge wrappers for interactive sketches & physical boards (strict TypeScript, zero deps).
    Gracefully degrades when APIs are unavailable (SSR / unsupported browsers). */
 
@@ -264,7 +265,7 @@ export class HardwareSessionState {
   private disposeAll(): number {
     let released = 0;
     for (const fn of Array.from(this.disposers)) {
-      try { fn(); released++; } catch { /* cleanup must not throw */ }
+      try { fn(); released++; } catch (caught) { reportCaughtError('studio-hardware-bridge', caught); /* cleanup must not throw */ }
       this.disposers.delete(fn);
     }
     return released;
@@ -291,7 +292,7 @@ export class ListenerRegistry {
 
   private remove(entry: { target: MinimalEventTarget; type: string; handler: (event: unknown) => void }): void {
     if (!this.entries.delete(entry)) return;
-    try { entry.target.removeEventListener(entry.type, entry.handler); } catch { /* target gone */ }
+    try { entry.target.removeEventListener(entry.type, entry.handler); } catch (caught) { reportCaughtError('studio-hardware-bridge', caught); /* target gone */ }
   }
 
   removeAll(): number {
@@ -320,7 +321,7 @@ export class SubscriptionRegistry {
     const fn = this.entries.get(key);
     if (!fn) return false;
     this.entries.delete(key);
-    try { fn(); } catch { /* unsubscribe must not throw */ }
+    try { fn(); } catch (caught) { reportCaughtError('studio-hardware-bridge', caught); /* unsubscribe must not throw */ }
     return true;
   }
 
@@ -378,7 +379,7 @@ export async function openWebSerial(settings: number | Partial<SerialSettings> =
     flowControl: cfg.flowControl
   });
   if (port.setSignals) {
-    try { await port.setSignals({ dataTerminalReady: cfg.dtr, requestToSend: cfg.rts }); } catch { /* signals unsupported */ }
+    try { await port.setSignals({ dataTerminalReady: cfg.dtr, requestToSend: cfg.rts }); } catch (caught) { reportCaughtError('studio-hardware-bridge', caught); /* signals unsupported */ }
   }
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
@@ -393,17 +394,17 @@ export async function openWebSerial(settings: number | Partial<SerialSettings> =
     state = 'unplugged';
     session.unplug(reason);
     for (const cb of unplugListeners) {
-      try { cb(reason); } catch { /* listener faults must not break cleanup */ }
+      try { cb(reason); } catch (caught) { reportCaughtError('studio-hardware-bridge', caught); /* listener faults must not break cleanup */ }
     }
     unplugListeners.clear();
     // Release locks in the background; the browser has already closed the port.
     void releaseStreamLocks({ reader, writer }).catch(() => { /* ignore */ });
   };
   const onPortDisconnect = () => notifyUnplug('USB cable unplugged');
-  try { port.addEventListener?.('disconnect', onPortDisconnect); } catch { /* unsupported */ }
+  try { port.addEventListener?.('disconnect', onPortDisconnect); } catch (caught) { reportCaughtError('studio-hardware-bridge', caught); /* unsupported */ }
   const session = new HardwareSessionState();
   session.connect();
-  session.onDispose(() => { try { port.removeEventListener?.('disconnect', onPortDisconnect); } catch { /* ignore */ } });
+  session.onDispose(() => { try { port.removeEventListener?.('disconnect', onPortDisconnect); } catch (caught) { reportCaughtError('studio-hardware-bridge', caught); /* ignore */ } });
 
   return {
     settings: cfg,
@@ -441,9 +442,9 @@ export async function openWebSerial(settings: number | Partial<SerialSettings> =
       closePromise = (async () => {
         session.close();
         if (state === 'open') state = 'closed';
-        try { port.removeEventListener?.('disconnect', onPortDisconnect); } catch { /* ignore */ }
+        try { port.removeEventListener?.('disconnect', onPortDisconnect); } catch (caught) { reportCaughtError('studio-hardware-bridge', caught); /* ignore */ }
         await releaseStreamLocks({ reader, writer });
-        try { await port.close(); } catch { /* already closed by unplug */ }
+        try { await port.close(); } catch (caught) { reportCaughtError('studio-hardware-bridge', caught); /* already closed by unplug */ }
       })();
       return closePromise;
     }
@@ -537,9 +538,7 @@ export function validateRelayUrl(url: string): string {
     const parsed = new URL(String(url));
     const local = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1' || parsed.hostname === '[::1]';
     if (parsed.protocol === 'wss:' || (parsed.protocol === 'ws:' && local)) return parsed.toString();
-  } catch {
-    /* fall through to the error below */
-  }
+  } catch (caught) { reportCaughtError('studio-hardware-bridge', caught); /* fall through to the error below */ }
   throw new Error('WebSocket relay URL must use wss:// (ws:// is allowed only on localhost).');
 }
 

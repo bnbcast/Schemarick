@@ -1,3 +1,4 @@
+import { reportCaughtError } from './studio/error-reporting.ts';
 import './core/logic.ts';
 import './core/data.ts';
 import React, { Suspense, lazy, useDeferredValue, useEffect, useMemo, useRef, useState, Fragment } from 'react';
@@ -47,7 +48,7 @@ export default function App() {
     return typeof window === 'undefined' || window.innerWidth > 760;
   });
   const [sidebarWidth, setSidebarWidth] = useState<number>(() => {
-    try { const v = parseInt(localStorage.getItem('schemarick:sidebar-w') || '', 10); if (isFinite(v) && v >= 190 && v <= 420) return v; } catch (e) {}
+    try { const v = parseInt(localStorage.getItem('schemarick:sidebar-w') || '', 10); if (isFinite(v) && v >= 190 && v <= 420) return v; } catch (e) { reportCaughtError('App', e); }
     return 262;
   });
   const wasStudioRef = useRef(route.parts[0] === 'studio');
@@ -82,7 +83,7 @@ export default function App() {
       handle.classList.remove('dragging');
       document.body.style.cursor = '';
       if (sidebarResizeRef.current) {
-        setSidebarWidth((w) => { try { localStorage.setItem('schemarick:sidebar-w', String(w)); } catch (err) {} return w; });
+        setSidebarWidth((w) => { try { localStorage.setItem('schemarick:sidebar-w', String(w)); } catch (err) { reportCaughtError('App', err); } return w; });
       }
       sidebarResizeRef.current = null;
       window.removeEventListener('pointermove', onMove);
@@ -98,7 +99,7 @@ export default function App() {
        freeze transitions for two frames, swap the theme vars, then release. */
     root.classList.add('theme-switching');
     root.setAttribute('data-theme', theme);
-    try { localStorage.setItem('schemarick:theme', theme); } catch (e) {}
+    try { localStorage.setItem('schemarick:theme', theme); } catch (e) { reportCaughtError('App', e); }
     requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')));
   }, [theme]);
 
@@ -188,7 +189,7 @@ export default function App() {
     if (!t || t.length < 2) return;
     setRecentQ((prev) => {
       const next = [t].concat(prev.filter((x: any) => x.toLowerCase() !== t.toLowerCase())).slice(0, 5);
-      try { localStorage.setItem('schemarick:recent-search', JSON.stringify(next)); } catch (e) {}
+      try { localStorage.setItem('schemarick:recent-search', JSON.stringify(next)); } catch (e) { reportCaughtError('App', e); }
       return next;
     });
   }

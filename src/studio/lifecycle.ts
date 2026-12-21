@@ -6,6 +6,7 @@
  * makes them idempotent, and the registry disposes in reverse registration
  * order while isolating failures from one engine.
  */
+import { reportCaughtError } from './error-reporting.ts';
 import { toStructuredError, type StructuredError } from './errors.ts';
 
 export type LifecycleState = 'created' | 'mounted' | 'suspended' | 'resumed' | 'disposed';
@@ -102,9 +103,7 @@ export class LifecycleController {
     for (const listener of [...this.listeners]) {
       try {
         listener(transition);
-      } catch {
-        /* listeners must not break lifecycle transitions */
-      }
+      } catch (caught) { reportCaughtError('studio-lifecycle', caught); /* listeners must not break lifecycle transitions */ }
     }
   }
 }

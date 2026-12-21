@@ -1,3 +1,4 @@
+import { reportCaughtError } from './error-reporting.ts';
 /* MQTT, BLE GATT, CAN bus, SPI Flash, OSC, MIDI & encoder/stepper helpers (strict TS, zero deps). */
 
 /** Compute optical incremental encoder RPM from pulse count over elapsed milliseconds. */
@@ -34,9 +35,7 @@ export class VirtualMqttBroker {
     for (const h of this.subs.get(topic) ?? []) {
       try {
         h(topic, payload);
-      } catch {
-        /* isolate subscriber faults */
-      }
+      } catch (caught) { reportCaughtError('studio-comms-buses', caught); /* isolate subscriber faults */ }
     }
   }
 }

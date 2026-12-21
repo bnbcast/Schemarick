@@ -1,3 +1,4 @@
+import { reportCaughtError } from './error-reporting.ts';
 /* Crash-sentinel bookkeeping for the Studio autosave: a small marker in
  * localStorage is written as "dirty" while a session runs and flipped to
  * "clean" on pagehide/beforeunload. If the next launch finds a dirty marker the
@@ -59,9 +60,7 @@ export function writeSessionMarker(storage: MarkerStorage | null | undefined, ma
 export function clearSessionMarker(storage: MarkerStorage | null | undefined): void {
   try {
     storage?.removeItem(SESSION_MARKER_KEY);
-  } catch {
-    /* storage unavailable */
-  }
+  } catch (caught) { reportCaughtError('studio-session-guard', caught); /* storage unavailable */ }
 }
 
 /** Begin a session: reports whether the previous one crashed, then marks this one dirty. */

@@ -1,5 +1,6 @@
 /* Shared, single-pass catalog index & ultra-fast ASCII search for Schemarick.
    Eliminates triple D.generateCatalog() + repeated normalize/localeCompare overhead across App, Studio, and StudioSim. */
+import { reportCaughtError } from './studio/error-reporting.ts';
 import './core/logic.ts';
 import './core/data.ts';
 import type { ComponentDef } from './types/schemarick.d.ts';
@@ -260,7 +261,7 @@ export function buildDatasheetLinks(c: IndexedComponent | null | undefined, fam?
     if (seen.has(entry.url) || links.length >= 4) return;
     seen.add(entry.url);
     let host = '';
-    try { host = new URL(entry.url).hostname.replace(/^www\./, ''); } catch { /* ignore invalid URL */ }
+    try { host = new URL(entry.url).hostname.replace(/^www\./, ''); } catch (caught) { reportCaughtError('catalog', caught); /* ignore invalid URL */ }
     const status = L.datasheetStatus(entry);
     links.push({
       label: entry.label || 'Datasheet',

@@ -5,6 +5,7 @@
      camera-synced millimeter rulers, infinite #000000 CAD canvas, floating draggable
      PCB Tools & Layers and Objects windows + 21-row Layer Manager, MIN/MAX Library Modal,
      Design Rule & Canvas Properties modals, and EasyEDA Right Property Inspector. */
+import { reportCaughtError } from './error-reporting.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import {
@@ -113,9 +114,7 @@ function saveLayout(key: string, pos: Record<string, PosEntry>): void {
   try {
     if (!Object.keys(pos).length) localStorage.removeItem(key);
     else localStorage.setItem(key, JSON.stringify(pos));
-  } catch {
-    /* ignore quota errors */
-  }
+  } catch (caught) { reportCaughtError('studio-SchemPcbView', caught); /* ignore quota errors */ }
 }
 
 const MM_PER_PX = 2.54 / 18;
@@ -232,11 +231,11 @@ export default function SchemPcbView({
   });
   const updateLeftSidebarW = (nextW: number) => {
     setLeftSidebarW(nextW);
-    try { localStorage.setItem('schemarick:sidebar:leftW', String(nextW)); } catch { /* ignore */ }
+    try { localStorage.setItem('schemarick:sidebar:leftW', String(nextW)); } catch (caught) { reportCaughtError('studio-SchemPcbView', caught); /* ignore */ }
   };
   const updateRightSidebarW = (nextW: number) => {
     setRightSidebarW(nextW);
-    try { localStorage.setItem('schemarick:sidebar:rightW', String(nextW)); } catch { /* ignore */ }
+    try { localStorage.setItem('schemarick:sidebar:rightW', String(nextW)); } catch (caught) { reportCaughtError('studio-SchemPcbView', caught); /* ignore */ }
   };
   const [view3dZoomSig, setView3dZoomSig] = useState<{ seq: number; factor: number; reset?: boolean }>({ seq: 0, factor: 1 });
 
@@ -433,7 +432,7 @@ export default function SchemPcbView({
     try {
       if (!manualTraces.length) localStorage.removeItem(traceKey);
       else localStorage.setItem(traceKey, JSON.stringify(manualTraces));
-    } catch { /* ignore quota */ }
+    } catch (caught) { reportCaughtError('studio-SchemPcbView', caught); /* ignore quota */ }
   }, [traceKey, manualTraces]);
   useEffect(() => { saveLayout(schKey, schPos); if (onLayoutChange) onLayoutChange({ schPos, pcbPos }); }, [schKey, schPos, pcbPos, onLayoutChange]);
   useEffect(() => { saveLayout(pcbKey, pcbPos); if (onLayoutChange) onLayoutChange({ schPos, pcbPos }); }, [pcbKey, pcbPos, schPos, onLayoutChange]);
@@ -682,7 +681,7 @@ export default function SchemPcbView({
     e.preventDefault();
     setUndoStack((s) => [...s.slice(-24), { mode: viewMode, pos: posMap }]);
     if (svgWrapRef.current && svgWrapRef.current.setPointerCapture) {
-      try { svgWrapRef.current.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+      try { svgWrapRef.current.setPointerCapture(e.pointerId); } catch (caught) { reportCaughtError('studio-SchemPcbView', caught); /* ignore */ }
     }
     dragRef.current = { id: instId, startX: e.clientX, startY: e.clientY, origX: rec.x, origY: rec.y };
   };

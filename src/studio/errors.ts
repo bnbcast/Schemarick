@@ -216,9 +216,7 @@ export function reportError(
   if (sink) {
     try {
       sink(entry);
-    } catch {
-      /* a broken reporter must never mask the original failure */
-    }
+    } catch { /* a broken reporter must never mask the original failure */ }
   }
   return entry;
 }

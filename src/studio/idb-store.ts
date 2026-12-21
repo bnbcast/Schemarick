@@ -2,6 +2,7 @@
  * Hardened with singleton connection reuse, onversionchange/onblocked handling, transaction timeout
  * guards, quota monitoring, persistent storage request, and structured error reporting.
  */
+import { reportCaughtError } from './error-reporting.ts';
 import { crc32 } from './zip.ts';
 import {
   APP_MIGRATIONS,
@@ -63,9 +64,7 @@ function openDb(): Promise<IDBDatabase | null> {
           if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
           // The meta store must exist before the pre-migration backup can be written into it.
           if (!db.objectStoreNames.contains(META_STORE_NAME)) db.createObjectStore(META_STORE_NAME);
-        } catch {
-          /* store creation is retried by the migration below */
-        }
+        } catch (caught) { reportCaughtError('studio-idb-store', caught); /* store creation is retried by the migration below */ }
         const runMigrations = () => {
           if (!tx) return;
           try {
@@ -75,14 +74,14 @@ function openDb(): Promise<IDBDatabase | null> {
               SCHEMA_VERSION_KEY
             );
           } catch {
-            try { tx.abort(); } catch { /* already aborted */ }
+            try { tx.abort(); } catch (caught) { reportCaughtError('studio-idb-store', caught); /* already aborted */ }
           }
         };
         if (oldVersion >= 1 && tx && db.objectStoreNames.contains(STORE_NAME)) {
           // 0519: raw pre-migration backup commits in the same upgrade transaction.
           void backupStoreBeforeMigration(tx, STORE_NAME, META_STORE_NAME, oldVersion, DB_VERSION).then((res) => {
             if (res.entries < 0) {
-              try { tx.abort(); } catch { /* already aborted */ }
+              try { tx.abort(); } catch (caught) { reportCaughtError('studio-idb-store', caught); /* already aborted */ }
               return;
             }
             runMigrations();
@@ -100,7 +99,7 @@ function openDb(): Promise<IDBDatabase | null> {
         const db = req.result;
         if (settled) {
           // A blocked/timed-out open may still complete later: never leak that connection.
-          try { db.close(); } catch { /* ignore */ }
+          try { db.close(); } catch (caught) { reportCaughtError('studio-idb-store', caught); /* ignore */ }
           return;
         }
         db.onversionchange = () => {
@@ -130,7 +129,7 @@ export function closeIdbConnection(): void {
   const p = cachedDbPromise;
   resetCachedDb();
   void p.then((db) => {
-    try { db?.close(); } catch { /* ignore */ }
+    try { db?.close(); } catch (caught) { reportCaughtError('studio-idb-store', caught); /* ignore */ }
   });
 }
 
@@ -253,9 +252,7 @@ export async function idbEstimateBytes(): Promise<number> {
       const est = await navigator.storage.estimate();
       return Math.round(est.usage || 0);
     }
-  } catch {
-    /* ignore */
-  }
+  } catch (caught) { reportCaughtError('studio-idb-store', caught); /* ignore */ }
   return 0;
 }
 
@@ -275,9 +272,7 @@ export async function idbGetStorageQuota(): Promise<StorageQuotaInfo> {
             : 'OK';
       return { usageBytes, quotaBytes, utilizationPct, pressure };
     }
-  } catch {
-    /* ignore */
-  }
+  } catch (caught) { reportCaughtError('studio-idb-store', caught); /* ignore */ }
   return { usageBytes: 0, quotaBytes: 0, utilizationPct: 0, pressure: 'UNKNOWN' };
 }
 
@@ -286,9 +281,7 @@ export async function idbRequestPersistence(): Promise<boolean> {
     if (typeof navigator !== 'undefined' && navigator.storage && typeof navigator.storage.persist === 'function') {
       return await navigator.storage.persist();
     }
-  } catch {
-    /* ignore */
-  }
+  } catch (caught) { reportCaughtError('studio-idb-store', caught); /* ignore */ }
   return false;
 }
 

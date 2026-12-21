@@ -1,5 +1,6 @@
 /* Debugger stepper, call stack, ghost values, safe watch eval, AUnit & Timer0/1 helpers (strict TS, zero deps). */
 
+import { reportCaughtError } from './error-reporting.ts';
 import { SchemarickError } from './errors.ts';
 
 /** Track Step Over / Step Into / Step Out target call depth for a sketch debugger. */
@@ -458,17 +459,13 @@ export class SketchSandboxRunner {
     if (worker) {
       try {
         worker.postMessage(this.buildMessage('dispose', {}));
-      } catch {
-        /* worker already gone */
-      }
+      } catch (caught) { reportCaughtError('studio-compiler-runtime', caught); /* worker already gone */ }
       worker.removeEventListener('message', this.onMessage);
       worker.removeEventListener('error', this.onWorkerError);
       worker.removeEventListener('messageerror', this.onWorkerError);
       try {
         worker.terminate();
-      } catch {
-        /* already terminated */
-      }
+      } catch (caught) { reportCaughtError('studio-compiler-runtime', caught); /* already terminated */ }
     }
   }
 
@@ -562,9 +559,7 @@ export class SketchSandboxRunner {
       worker.removeEventListener('messageerror', this.onWorkerError);
       try {
         worker.terminate();
-      } catch {
-        /* already gone */
-      }
+      } catch (caught) { reportCaughtError('studio-compiler-runtime', caught); /* already gone */ }
     }
     this.options.onError?.(error);
   }
@@ -606,7 +601,7 @@ export function buildSketchSandboxBootstrapSource(options: SketchSandboxBootstra
           get: function () { throw new Error('blocked in sketch sandbox: ' + name); }
         });
       } catch (err) {
-        try { self[name] = undefined; } catch (err2) { /* non-configurable host global */ }
+        try { self[name] = undefined; } catch (err2) { reportCaughtError('studio-compiler-runtime', err2); /* non-configurable host global */ }
       }
     })(BLOCKED[i]);
   }
@@ -630,7 +625,7 @@ export function buildSketchSandboxBootstrapSource(options: SketchSandboxBootstra
         self.close();
         return false;
       }
-    } catch (err) { /* performance.memory is Chromium-only */ }
+    } catch (err) { reportCaughtError('studio-compiler-runtime', err); /* performance.memory is Chromium-only */ }
     return true;
   }
   self.addEventListener('message', function (event) {
@@ -985,7 +980,7 @@ export class CompileWorkerSupervisor {
     if (!job) return false;
     this.current = null;
     for (const handler of this.cancelHandlers) {
-      try { handler(job); } catch { /* cancellation handlers must not break recompiles */ }
+      try { handler(job); } catch (caught) { reportCaughtError('studio-compiler-runtime', caught); /* cancellation handlers must not break recompiles */ }
     }
     return true;
   }

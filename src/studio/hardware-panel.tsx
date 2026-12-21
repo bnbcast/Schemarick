@@ -1,5 +1,6 @@
 /* Hardware Bridge panel: streamlined real microcontroller connections
    (Web Serial USB, Web Bluetooth BLE UART, WebSocket Relay). */
+import { reportCaughtError } from './error-reporting.ts';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useDialogA11y } from './dialog-a11y.ts';
@@ -42,9 +43,9 @@ export function HardwareBridgePanel({
   useEffect(() => () => {
     subsRef.current?.releaseAll();
     subsRef.current = null;
-    try { serialRef.current?.close(); } catch { /* ignore */ }
-    try { bleRef.current?.disconnect(); } catch { /* ignore */ }
-    try { wsRef.current?.close(); } catch { /* ignore */ }
+    try { serialRef.current?.close(); } catch (caught) { reportCaughtError('studio-hardware-panel', caught); /* ignore */ }
+    try { bleRef.current?.disconnect(); } catch (caught) { reportCaughtError('studio-hardware-panel', caught); /* ignore */ }
+    try { wsRef.current?.close(); } catch (caught) { reportCaughtError('studio-hardware-panel', caught); /* ignore */ }
   }, []);
 
   const connectSerial = async () => {
@@ -95,7 +96,7 @@ export function HardwareBridgePanel({
     subsRef.current?.delete('serial-unplug');
     const h = serialRef.current;
     serialRef.current = null;
-    try { await h?.close(); } catch { /* ignore */ }
+    try { await h?.close(); } catch (caught) { reportCaughtError('studio-hardware-panel', caught); /* ignore */ }
     setSerialConnected(false);
     setMsg('serial', 'Disconnected');
   };
@@ -120,7 +121,7 @@ export function HardwareBridgePanel({
   };
 
   const closeBle = () => {
-    try { bleRef.current?.disconnect(); } catch { /* ignore */ }
+    try { bleRef.current?.disconnect(); } catch (caught) { reportCaughtError('studio-hardware-panel', caught); /* ignore */ }
     bleRef.current = null;
     setBleConnected(false);
     setMsg('ble', 'Disconnected');
@@ -142,7 +143,7 @@ export function HardwareBridgePanel({
   };
 
   const closeWs = () => {
-    try { wsRef.current?.close(); } catch { /* ignore */ }
+    try { wsRef.current?.close(); } catch (caught) { reportCaughtError('studio-hardware-panel', caught); /* ignore */ }
     wsRef.current = null;
     setWsConnected(false);
     setMsg('ws', 'Disconnected');

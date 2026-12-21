@@ -1,3 +1,4 @@
+import { reportCaughtError } from './studio/error-reporting.ts';
 import React from 'react';
 import type { ErrorInfo, ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -73,9 +74,7 @@ function showErrBanner(): void {
     d.appendChild(b);
     d.appendChild(x);
     document.body.appendChild(d);
-  } catch {
-    /* never let the handler itself throw */
-  }
+  } catch (caught) { reportCaughtError('main', caught); /* never let the handler itself throw */ }
 }
 
 window.addEventListener('error', (e) => {

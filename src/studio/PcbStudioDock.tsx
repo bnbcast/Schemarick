@@ -4,6 +4,7 @@
  * 3. Exact 21-Row EasyEDA "Layer Manager" Modal (rows 1..21 including BottomAssembly..DRCError,
  *    ComponentShapeLayer 40% transparency, Ratlines blank transparency, Copper Layer selector).
  */
+import { reportCaughtError } from './error-reporting.ts';
 import { useEffect, useRef, useState } from 'react';
 import type { PcbOutlinePresetId } from './pcb-custom-shapes.ts';
 import { PCB_LAYER_PALETTE, STATUS_STYLES } from './a11y-palette.ts';
@@ -79,9 +80,7 @@ function loadDockState(workspaceKey: string): StoredDockState {
 function saveDockState(workspaceKey: string, state: StoredDockState): void {
   try {
     localStorage.setItem(dockStorageKey(workspaceKey), JSON.stringify(state));
-  } catch {
-    /* quota or privacy mode: dock state simply is not persisted */
-  }
+  } catch (caught) { reportCaughtError('studio-PcbStudioDock', caught); /* quota or privacy mode: dock state simply is not persisted */ }
 }
 
 interface LayerDef {

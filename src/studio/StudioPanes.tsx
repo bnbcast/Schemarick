@@ -1,4 +1,5 @@
 /* Extracted side-pane and palette tile components for Studio. */
+import { reportCaughtError } from './error-reporting.ts';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import type { MutableRefObject, RefObject } from 'react';
 import { Icon } from '../icons.tsx';
@@ -189,7 +190,7 @@ export function PlotPane({
 
   const stopTone = () => {
     if (audioRef.current) {
-      try { audioRef.current.osc.stop(); audioRef.current.ctx.close(); } catch { /* ignore */ }
+      try { audioRef.current.osc.stop(); audioRef.current.ctx.close(); } catch (caught) { reportCaughtError('studio-StudioPanes', caught); /* ignore */ }
       audioRef.current = null;
     }
     setToneActive(false);

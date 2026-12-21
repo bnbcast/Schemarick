@@ -1,4 +1,5 @@
 /* Pure formatting, export, fingerprinting, and layout helpers for Studio. */
+import { reportCaughtError } from './error-reporting.ts';
 import { esc } from '../shared.ts';
 import { sanitizeZipEntryName } from './zip.ts';
 import { escapeCsvCell } from './industrial-engine.ts';
@@ -262,9 +263,7 @@ export async function copyTextToClipboard(text: string, deps: ClipboardDeps = {}
     try {
       await writeText(value);
       return 'clipboard';
-    } catch {
-      /* fall through to execCommand */
-    }
+    } catch (caught) { reportCaughtError('studio-helpers', caught); /* fall through to execCommand */ }
   }
   const execCommand = deps.execCommand
     ?? (typeof document !== 'undefined' && typeof document.execCommand === 'function' ? (cmd: 'copy') => document.execCommand(cmd) : undefined);
@@ -285,9 +284,7 @@ export async function copyTextToClipboard(text: string, deps: ClipboardDeps = {}
       el.remove();
       el = null;
       if (ok) return 'fallback';
-    } catch {
-      /* ignore and report failure */
-    } finally {
+    } catch (caught) { reportCaughtError('studio-helpers', caught); /* ignore and report failure */ } finally {
       if (el) el.remove();
     }
   }

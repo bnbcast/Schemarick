@@ -2,6 +2,7 @@
  * guards against double-clicks (0534), typed-confirmation factory reset
  * (0535) and read-only released revisions (0543).
  */
+import { reportCaughtError } from './error-reporting.ts';
 import type { KeyValueStorageLike } from './persistence-settings.ts';
 import { SchemarickError } from './errors.ts';
 
@@ -110,7 +111,7 @@ export function purgeExpiredTrash(storage: KeyValueStorageLike | null | undefine
 export function emptyTrash(storage: KeyValueStorageLike | null | undefined): number {
   const count = readTrash(storage).length;
   if (storage) {
-    try { storage.removeItem(TRASH_KEY); } catch { /* ignore */ }
+    try { storage.removeItem(TRASH_KEY); } catch (caught) { reportCaughtError('studio-persistence-safety', caught); /* ignore */ }
   }
   return count;
 }
@@ -224,7 +225,7 @@ export async function factoryReset(typedConfirmation: string, deps: FactoryReset
     return result;
   }
   const errors: string[] = [];
-  try { await deps.beforeDelete?.(); } catch { /* close errors are non-fatal */ }
+  try { await deps.beforeDelete?.(); } catch (caught) { reportCaughtError('studio-persistence-safety', caught); /* close errors are non-fatal */ }
   for (const name of deps.databaseNames ?? ['schemarick-local-db']) {
     if (!deps.indexedDb) break;
     if (await deleteDatabase(deps.indexedDb, name)) result.deletedDatabases.push(name);

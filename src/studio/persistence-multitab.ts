@@ -1,3 +1,4 @@
+import { reportCaughtError } from './error-reporting.ts';
 /* Multi-tab project editing coordination (0510/0511).
  *
  * Web Locks is the primary mechanism when available: a tab acquires an
@@ -74,7 +75,7 @@ export function createMultiTabCoordinator(options: MultiTabCoordinatorOptions): 
   const peers = new Map<string, number>();
 
   const notify = (): void => {
-    try { options.onModeChange?.(mode, reason); } catch { /* listener errors never break coordination */ }
+    try { options.onModeChange?.(mode, reason); } catch (caught) { reportCaughtError('studio-persistence-multitab', caught); /* listener errors never break coordination */ }
   };
 
   const setMode = (next: TabEditMode, why: string): TabEditMode => {
@@ -88,7 +89,7 @@ export function createMultiTabCoordinator(options: MultiTabCoordinatorOptions): 
   const blockedMode = (why: string): TabEditMode => setMode(mergeRequested ? 'merge' : 'read-only', why);
 
   const post = (type: ClaimMessage['type']): void => {
-    try { channel?.postMessage({ type, projectId, tabId, claimedAt: type === RELEASE ? 0 : claimedAt } satisfies ClaimMessage); } catch { /* channel closed */ }
+    try { channel?.postMessage({ type, projectId, tabId, claimedAt: type === RELEASE ? 0 : claimedAt } satisfies ClaimMessage); } catch (caught) { reportCaughtError('studio-persistence-multitab', caught); /* channel closed */ }
   };
 
   const prunePeers = (): void => {
@@ -193,7 +194,7 @@ export function createMultiTabCoordinator(options: MultiTabCoordinatorOptions): 
     tryAcquire,
     async release(): Promise<void> {
       post(RELEASE);
-      try { channel?.close(); } catch { /* already closed */ }
+      try { channel?.close(); } catch (caught) { reportCaughtError('studio-persistence-multitab', caught); /* already closed */ }
       channel = null;
       releaseLock?.();
       releaseLock = null;

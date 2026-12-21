@@ -1,3 +1,4 @@
+import { reportCaughtError } from './error-reporting.ts';
 /* Batch 5: USB Serial chart streaming & UI event relay, OSC & MQTT bridges, immediate-mode GUI,
  * numeric scrubbing, inline color swatches, hot-reload state, split view, screen-capture & QR/ML stubs,
  * asset previewer, vector PDF & GIF/alpha export, multi-lang tokenizer, C++ AST diagnostics,
@@ -281,7 +282,7 @@ export class SandboxWorkerSupervisor {
 
   restart(): ManagedWorkerHandle {
     if (this.worker) {
-      try { this.worker.terminate(); } catch { /* ignore */ }
+      try { this.worker.terminate(); } catch (caught) { reportCaughtError('studio-batch5-bridge-ide-extras', caught); /* ignore */ }
       this.worker = null;
     }
     this.restarts++;

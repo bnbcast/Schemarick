@@ -3,6 +3,7 @@
  * across commits, branches, staging, unified line diffs, merges, checkouts, and reverts.
  */
 
+import { reportCaughtError } from './error-reporting.ts';
 import { sha256Hex } from './git-hash.ts';
 
 export interface WorkspaceSnapshot {
@@ -733,9 +734,7 @@ export function loadGitRepo(fallbackSnapshot: WorkspaceSnapshot): GitRepoState {
         }
       }
     }
-  } catch {
-    /* fall through to fresh init */
-  }
+  } catch (caught) { reportCaughtError('studio-git-vcs', caught); /* fall through to fresh init */ }
   return initGitRepo(fallbackSnapshot);
 }
 
@@ -747,9 +746,7 @@ export function saveGitRepo(repo: GitRepoState): void {
         localStorage.setItem(STORAGE_KEY, serialized);
       }
     }
-  } catch {
-    /* ignore quota errors */
-  }
+  } catch (caught) { reportCaughtError('studio-git-vcs', caught); /* ignore quota errors */ }
 }
 
 export function formatGitBundleJson(repo: GitRepoState, exportedAtIso: string = new Date().toISOString()): string {

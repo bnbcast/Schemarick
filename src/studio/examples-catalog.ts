@@ -1,3 +1,4 @@
+import { reportCaughtError } from './error-reporting.ts';
 /* Starter examples catalog, filtering, search, recents & favorites (strict TypeScript, zero deps). */
 
 type ExampleCategory = 'Basics' | 'Analog' | 'Comm' | 'Display' | 'Motion';
@@ -112,7 +113,7 @@ function makeStringListStore(key: string, maxItems = 20) {
     } catch { return []; }
   };
   const write = (items: string[]) => {
-    try { localStorage.setItem(key, JSON.stringify(items.slice(0, maxItems))); } catch { /* ignore */ }
+    try { localStorage.setItem(key, JSON.stringify(items.slice(0, maxItems))); } catch (caught) { reportCaughtError('studio-examples-catalog', caught); /* ignore */ }
   };
   return {
     list: read,
@@ -145,9 +146,7 @@ function cloneSuffix(): string {
   try {
     const c = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
     if (c && typeof c.randomUUID === 'function') return c.randomUUID().slice(0, 8);
-  } catch {
-    /* fall through */
-  }
+  } catch (caught) { reportCaughtError('studio-examples-catalog', caught); /* fall through */ }
   return `${Date.now().toString(36)}${Math.floor(Math.random() * 0xffff).toString(36)}`;
 }
 

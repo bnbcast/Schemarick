@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { reportCaughtError } from './studio/error-reporting.ts';
 /* Schemarick Sketch interpreter: sandboxed Arduino-subset running inside the Studio tick.
    Generator-based: delay(ms) yields, the Studio advances virtual time per 100 ms tick.
    UMD (window.SchemarickSketch / module.exports) so Node tests can drive it with a mock API. */
@@ -1085,7 +1086,7 @@ const api = (function () {
             else if (!d.isArr && stmt.type && LIB_FACTORIES[stmt.type]) v = LIB_FACTORIES[stmt.type](api, []);
             else v = 0;
             v = d.isArr ? v : coerceVal(v, stmt.type);
-            if (env.vars.has(d.name)) { var prevVal, sameVal = false; try { prevVal = env.vars.get(d.name); sameVal = JSON.stringify(prevVal) === JSON.stringify(v); } catch (e) {} if (!sameVal) warn(d.line, 'Duplicate declaration of "' + d.name + '" — the later value replaces the earlier one.'); }
+            if (env.vars.has(d.name)) { var prevVal, sameVal = false; try { prevVal = env.vars.get(d.name); sameVal = JSON.stringify(prevVal) === JSON.stringify(v); } catch (e) { reportCaughtError('sketch', e); } if (!sameVal) warn(d.line, 'Duplicate declaration of "' + d.name + '" — the later value replaces the earlier one.'); }
             env.declare(d.name, v, stmt.type, stmt.wordsRaw);
           });
           return null;

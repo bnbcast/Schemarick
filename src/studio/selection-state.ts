@@ -1,3 +1,4 @@
+import { reportCaughtError } from './error-reporting.ts';
 /* Single source of truth for selection / hover / highlight / lock (hardening 0022).
  *
  * Breadboard, Schematic, PCB and 3D views used to keep their own ad-hoc flags,
@@ -211,9 +212,7 @@ export class SelectionStore {
     for (const listener of [...this.listeners]) {
       try {
         listener(next, previous);
-      } catch {
-        /* view listener errors must not corrupt the store */
-      }
+      } catch (caught) { reportCaughtError('studio-selection-state', caught); /* view listener errors must not corrupt the store */ }
     }
     return next;
   }

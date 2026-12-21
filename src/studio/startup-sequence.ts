@@ -6,6 +6,7 @@
  * (required) or degrades gracefully with an explicit recovery hint. Aborting
  * (project close, fatal error) stops the sequence without leaving work running.
  */
+import { reportCaughtError } from './error-reporting.ts';
 import { toStructuredError, type StructuredError } from './errors.ts';
 import { withTimeout } from './async-guard.ts';
 
@@ -113,9 +114,7 @@ export async function runStartupSequence(
   const emit = (progress: Omit<StartupProgress, 'elapsedMs'>): void => {
     try {
       options.onProgress?.({ ...progress, elapsedMs: Math.max(0, now() - startedAt) });
-    } catch {
-      /* a broken progress listener must not break startup */
-    }
+    } catch (caught) { reportCaughtError('studio-startup-sequence', caught); /* a broken progress listener must not break startup */ }
   };
 
   emit({ phase: 'start', index: 0, total, message: `Starting ${total} step(s)` });

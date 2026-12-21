@@ -1,6 +1,7 @@
 /* Structured client logger, PII/path redactor, global error deduplicator, and
  * one-click diagnostic bundle builder (strict TypeScript, zero deps).
  */
+import { LEVEL_BY_CATEGORY, reportCaughtError, setCaughtErrorSink } from './error-reporting.ts';
 import type { CircuitInstance, CircuitWire } from '../types/schemarick.d.ts';
 import { isFeatureKilled } from './observability-kill-switch.ts';
 import { setSimCoreLogSink } from '../wasm/sim-core-loader.ts';
@@ -178,9 +179,7 @@ function newSessionId(): string {
   if (c && typeof c.randomUUID === 'function') {
     try {
       return c.randomUUID();
-    } catch {
-      /* non-secure contexts can throw; fall back to a random suffix */
-    }
+    } catch (caught) { reportCaughtError('studio-diagnostics', caught); /* non-secure contexts can throw; fall back to a random suffix */ }
   }
   return `sess-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
@@ -487,9 +486,7 @@ export class AnomalyDetector {
     for (const listener of this.listeners) {
       try {
         listener(alert);
-      } catch {
-        /* subscriber faults must not break diagnostics */
-      }
+      } catch (caught) { reportCaughtError('studio-diagnostics', caught); /* subscriber faults must not break diagnostics */ }
     }
     return alert;
   }
@@ -759,9 +756,7 @@ export async function buildSystemHealthSnapshot(): Promise<SystemHealthSnapshot>
       if (typeof estimate.quota === 'number') quotaMb = Math.round((estimate.quota / (1024 * 1024)) * 100) / 100;
     }
     if (storageApi && typeof storageApi.persisted === 'function') persisted = await storageApi.persisted();
-  } catch {
-    /* storage estimate is best-effort */
-  }
+  } catch (caught) { reportCaughtError('studio-diagnostics', caught); /* storage estimate is best-effort */ }
   const state = (ok: boolean): CapabilityState => (ok ? 'available' : 'unavailable');
   return {
     timestamp: context.timestamp,
@@ -819,3 +814,8 @@ export function formatBugReportInfo(): string {
     '<!-- Attach the Support Bundle JSON from File > Export Diagnostics if useful. -->'
   ].join('\n');
 }
+
+// Route caught-error reports (0039) through the structured logger instead of the console sink.
+setCaughtErrorSink((scope, entry) => {
+  logEvent(LEVEL_BY_CATEGORY[entry.category] ?? 'WARN', scope, `${entry.category}/${entry.code}: ${entry.message}`);
+});

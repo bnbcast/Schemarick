@@ -1,3 +1,4 @@
+import { reportCaughtError } from '../studio/error-reporting.ts';
 /* SPA path/query routing helpers for Schemarick (TypeScript). */
 export const BASE_URL: string = import.meta.env.BASE_URL || '/';
 export const BASE_NOSLASH: string = BASE_URL.replace(/\/$/, '');
@@ -37,9 +38,7 @@ export function parseLocation(): ParsedRoute {
     if (location.hash && location.hash.startsWith('#/')) {
       history.replaceState(null, '', BASE_NOSLASH + location.hash.slice(1));
     }
-  } catch {
-    /* ignore restricted history contexts */
-  }
+  } catch (caught) { reportCaughtError('app-routing', caught); /* ignore restricted history contexts */ }
   let p = location.pathname || '/';
   if (BASE_NOSLASH && (p === BASE_NOSLASH || p.startsWith(BASE_NOSLASH + '/'))) {
     p = p.slice(BASE_NOSLASH.length) || '/';

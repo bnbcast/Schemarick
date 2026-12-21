@@ -1,3 +1,4 @@
+import { reportCaughtError } from './error-reporting.ts';
 /* Batch 3: 3D PCB Viewer scene descriptors, procedural component meshes (IC/R/C/LED/servo/headers/connectors),
  * relief heightmap, raytraced/turntable/AR export, enclosure STL/OBJ import, legibility & shadow configs,
  * 3D breadboard jumpers, live OLED texture, spinning fan, stepper pointer, GPU disposal & thermal shader.
@@ -273,7 +274,7 @@ export class GpuResourcePool {
   disposeAll(): number {
     const count = this.items.length;
     for (const r of this.items) {
-      try { r.dispose(); } catch { /* ignore */ }
+      try { r.dispose(); } catch (caught) { reportCaughtError('studio-batch3-viewer3d-extras', caught); /* ignore */ }
     }
     this.items = [];
     return count;

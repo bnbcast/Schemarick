@@ -1,5 +1,6 @@
 /* Real reference photos via Wikimedia Commons (CC-licensed product photos).
    Serial spaced queue (Commons 429s aggressively) + persistent localStorage cache. */
+import { reportCaughtError } from '../studio/error-reporting.ts';
 import { useEffect, useState } from 'react';
 import type { CommonsImageInfo } from '../types/schemarick.d.ts';
 
@@ -53,9 +54,7 @@ function photoCacheGet(key: string): CommonsImageInfo | null | undefined {
       commonsMem.set(key, ent.info);
       return ent.info;
     }
-  } catch {
-    /* ignore storage errors */
-  }
+  } catch (caught) { reportCaughtError('app-commons', caught); /* ignore storage errors */ }
   return undefined;
 }
 
@@ -68,9 +67,7 @@ function photoCacheSet(key: string, info: CommonsImageInfo | null, ttlMs: number
     const keys = Object.keys(store);
     if (keys.length > 300) keys.slice(0, keys.length - 300).forEach((k) => delete store[k]);
     localStorage.setItem('schemarick:photos:v2', JSON.stringify(store));
-  } catch {
-    /* ignore storage errors */
-  }
+  } catch (caught) { reportCaughtError('app-commons', caught); /* ignore storage errors */ }
 }
 
 function stripMeta(v: string | undefined): string {
@@ -133,9 +130,7 @@ export function prewarmImg(src: string | null | undefined): void {
     im.referrerPolicy = 'no-referrer';
     im.decoding = 'async';
     im.src = src;
-  } catch {
-    /* ignore preload errors */
-  }
+  } catch (caught) { reportCaughtError('app-commons', caught); /* ignore preload errors */ }
 }
 
 export function smallThumb(src: string | null | undefined): string | null | undefined {
@@ -179,9 +174,7 @@ export function useCommonsImage(queryName?: string | null, directUrl?: string | 
               return;
             }
           }
-        } catch {
-          /* next rung / negative cache below */
-        }
+        } catch (caught) { reportCaughtError('app-commons', caught); /* next rung / negative cache below */ }
       }
       photoCacheSet(queryName, null, sawResponse ? 7 * 864e5 : 12 * 36e5);
       if (alive) setInfo(null);

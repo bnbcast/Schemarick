@@ -2,6 +2,7 @@
  * Hardened with schema validation, corrupt-entry filtering, collision-free IDs,
  * safe localStorage fallback, and atomic write-ahead saves with CRC32 verification.
  */
+import { reportCaughtError } from './error-reporting.ts';
 import { stableStringify } from './helpers.ts';
 import { crc32 } from './zip.ts';
 
@@ -192,9 +193,7 @@ function freshProjectUuid(): string {
   try {
     const c = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
     if (c && typeof c.randomUUID === 'function') return c.randomUUID();
-  } catch {
-    /* fall through */
-  }
+  } catch (caught) { reportCaughtError('studio-projects', caught); /* fall through */ }
   idSeq = (idSeq + 1) % 0xfffff;
   return `p${Date.now().toString(36)}-${idSeq.toString(36).padStart(4, '0')}-${Math.floor(Math.random() * 0xffffff).toString(36)}`;
 }

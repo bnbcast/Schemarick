@@ -1,3 +1,4 @@
+import { reportCaughtError } from './error-reporting.ts';
 /* Centralized dialog stack + draft isolation (hardening 0034/0035).
  *
  * Modals used to coordinate through ad-hoc booleans, which allowed two
@@ -150,9 +151,7 @@ export class DialogStack {
     for (const listener of [...this.listeners]) {
       try {
         listener(change);
-      } catch {
-        /* a throwing listener must not corrupt the stack */
-      }
+      } catch (caught) { reportCaughtError('studio-dialog-stack', caught); /* a throwing listener must not corrupt the stack */ }
     }
   }
 }

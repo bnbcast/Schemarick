@@ -1,3 +1,4 @@
+import { reportCaughtError } from './studio/error-reporting.ts';
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import './core/logic.ts';
@@ -90,9 +91,7 @@ function saveProgress(doneMap: Record<string, boolean>): void {
     const p = JSON.parse(window.localStorage.getItem('schemarick:learn:v1') || '{}');
     p.done = doneMap;
     window.localStorage.setItem('schemarick:learn:v1', JSON.stringify(p));
-  } catch {
-    /* ignore */
-  }
+  } catch (caught) { reportCaughtError('Learn', caught); /* ignore */ }
 }
 
 function markDone(conceptId: string): void {

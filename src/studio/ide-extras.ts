@@ -1,3 +1,4 @@
+import { reportCaughtError } from './error-reporting.ts';
 /* Multi-cursor edits, occurrences, diff gutter, file/tab management & quick-fixes (strict TS, zero deps). */
 
 /** Insert text at multiple sorted-safe character offsets in a single pass. */
@@ -376,7 +377,7 @@ export class EditorAutosave {
     const out: AutosaveSnapshot[] = [];
     for (const [file, content] of this.pending) {
       const snapshot: AutosaveSnapshot = { file, content, savedAtMs };
-      try { this.save(snapshot); out.push(snapshot); this.savedCount++; } catch { /* storage full: keep pending for retry */ }
+      try { this.save(snapshot); out.push(snapshot); this.savedCount++; } catch (caught) { reportCaughtError('studio-ide-extras', caught); /* storage full: keep pending for retry */ }
     }
     for (const snapshot of out) this.pending.delete(snapshot.file);
     return out;

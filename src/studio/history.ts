@@ -1,6 +1,7 @@
 /* Bounded undo/redo snapshot stack helper for Schemarick Studio (strict TypeScript).
  * Hardened with entry-count AND byte-budget LRU eviction plus structuredClone fast path.
  */
+import { reportCaughtError } from './error-reporting.ts';
 import { deepFreeze } from './immutable.ts';
 
 export { deepFreeze };
@@ -13,9 +14,7 @@ export function cloneSnapshot<T>(value: T): T {
     if (typeof structuredClone === 'function') {
       return structuredClone(value);
     }
-  } catch {
-    /* fall through to JSON clone for non-cloneable edge objects */
-  }
+  } catch (caught) { reportCaughtError('studio-history', caught); /* fall through to JSON clone for non-cloneable edge objects */ }
   return JSON.parse(JSON.stringify(value)) as T;
 }
 

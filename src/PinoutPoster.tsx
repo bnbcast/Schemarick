@@ -1,3 +1,4 @@
+import { reportCaughtError } from './studio/error-reporting.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { HARDWARE_DEFS, renderHardwareInner, renderHardwareLayout, renderHardwareSvg, hardwareNativeSize } from './hardware-art.ts';
 import { Icon } from './icons.tsx';
@@ -46,7 +47,7 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
   useEffect(() => {
     setPhotoErr(false); setPhotoLoaded(false);
     if (!photoSrc) return;
-    const warm = () => { try { const im = new Image(); im.referrerPolicy = 'no-referrer'; im.decoding = 'async'; im.src = photoSrc; } catch (e) {} };
+    const warm = () => { try { const im = new Image(); im.referrerPolicy = 'no-referrer'; im.decoding = 'async'; im.src = photoSrc; } catch (e) { reportCaughtError('PinoutPoster', e); } };
     if (typeof requestIdleCallback === 'function') { const h = requestIdleCallback(warm, { timeout: 1200 }); return () => cancelIdleCallback(h); }
     const t = setTimeout(warm, 600); return () => clearTimeout(t);
   }, [photoSrc]);
@@ -579,7 +580,7 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
               Pinout Diagram
             </button>
             {hasRealPhoto && (
-              <button role="tab" aria-selected={viewMode === 'compare'} className={viewMode === 'compare' ? 'on' : ''} onClick={() => setViewMode('compare')} onMouseEnter={() => { try { const im = new Image(); im.referrerPolicy = 'no-referrer'; im.src = photoInfo.src; } catch (e) {} }} onFocus={() => { try { const im = new Image(); im.referrerPolicy = 'no-referrer'; im.src = photoInfo.src; } catch (e) {} }}>
+              <button role="tab" aria-selected={viewMode === 'compare'} className={viewMode === 'compare' ? 'on' : ''} onClick={() => setViewMode('compare')} onMouseEnter={() => { try { const im = new Image(); im.referrerPolicy = 'no-referrer'; im.src = photoInfo.src; } catch (e) { reportCaughtError('PinoutPoster', e); } }} onFocus={() => { try { const im = new Image(); im.referrerPolicy = 'no-referrer'; im.src = photoInfo.src; } catch (e) { reportCaughtError('PinoutPoster', e); } }}>
                 Compare Real Photo
               </button>
             )}

@@ -2,6 +2,7 @@
  * health summarization, storage formatting, and clipboard copy with fallback.
  * Kept free of React/DOM so they run in Node tests.
  */
+import { reportCaughtError } from './error-reporting.ts';
 import type { AnomalyCategory, CapabilityState, LatencySummary, SystemHealthSnapshot, WorkerHealthReport } from './diagnostics.ts';
 
 export type HealthTone = 'ok' | 'warn' | 'bad';
@@ -149,9 +150,7 @@ export async function copyTextToClipboard(
     try {
       await clipboard.writeText(value);
       return true;
-    } catch {
-      /* fall through to the legacy path */
-    }
+    } catch (caught) { reportCaughtError('studio-observability-support', caught); /* fall through to the legacy path */ }
   }
   if (legacyCopy) {
     try {

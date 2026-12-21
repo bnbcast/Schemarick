@@ -1,4 +1,5 @@
 /* Local Maker Profile, attached oscilloscope CSV captures, reference build photos, and achievements. */
+import { reportCaughtError } from './error-reporting.ts';
 import { idbSet } from './idb-store.ts';
 import { safeExternalUrl } from './part-generators.ts';
 
@@ -52,9 +53,7 @@ export function clearWorkspaceProjectCache(storage: ClearableStorage | null | un
       const key = storage.key(i);
       if (key != null) keys.push(key);
     }
-  } catch {
-    /* enumeration unavailable */
-  }
+  } catch (caught) { reportCaughtError('studio-profile-store', caught); /* enumeration unavailable */ }
   for (const key of keys) {
     if (preserved.has(key)) {
       result.preserved.push(key);
@@ -64,9 +63,7 @@ export function clearWorkspaceProjectCache(storage: ClearableStorage | null | un
       try {
         storage.removeItem(key);
         result.cleared.push(key);
-      } catch {
-        /* ignore */
-      }
+      } catch (caught) { reportCaughtError('studio-profile-store', caught); /* ignore */ }
     }
   }
   return result;
@@ -179,7 +176,7 @@ export function loadProfile(): MakerProfile {
 
 export function saveProfile(profile: MakerProfile): MakerProfile {
   const clean = sanitizeProfileData({ ...profile, updatedAt: Date.now() });
-  try { localStorage.setItem(PROFILE_KEY, JSON.stringify(clean)); } catch { /* ignore */ }
+  try { localStorage.setItem(PROFILE_KEY, JSON.stringify(clean)); } catch (caught) { reportCaughtError('studio-profile-store', caught); /* ignore */ }
   void idbSet(PROFILE_KEY, clean);
   return clean;
 }
@@ -248,5 +245,5 @@ export function loadPinnedProjects(): Record<string, boolean> {
 }
 
 export function savePinnedProjects(map: Record<string, boolean>): void {
-  try { localStorage.setItem(PINNED_KEY, JSON.stringify(map)); } catch { /* ignore */ }
+  try { localStorage.setItem(PINNED_KEY, JSON.stringify(map)); } catch (caught) { reportCaughtError('studio-profile-store', caught); /* ignore */ }
 }

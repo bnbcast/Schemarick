@@ -1,3 +1,4 @@
+import { reportCaughtError } from './error-reporting.ts';
 /* HUB75, touch display, e-paper, SSD1306 page buffer, GLSL error/uniform parsers & WebGL recovery (strict TS, zero deps). */
 
 /** HUB75 RGB LED matrix framebuffer storing packed RGB bytes. */
@@ -205,9 +206,7 @@ export class WebGlResourceTracker {
         try {
           del.call(gl, resource);
           count++;
-        } catch {
-          /* context already lost: resource is gone with the context */
-        }
+        } catch (caught) { reportCaughtError('studio-display-shader-helpers', caught); /* context already lost: resource is gone with the context */ }
       }
       this.disposed += set.size;
       set.clear();
@@ -340,9 +339,7 @@ export class ShaderProgramCache {
       for (const program of this.cache.values()) {
         try {
           (gl.deleteProgram as (p: unknown) => void)(program);
-        } catch {
-          /* context gone */
-        }
+        } catch (caught) { reportCaughtError('studio-display-shader-helpers', caught); /* context gone */ }
       }
     }
     this.cache.clear();

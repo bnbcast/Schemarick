@@ -3,6 +3,7 @@
    sketchApi/tickInner moved verbatim from Studio.jsx so Node tests can drive the real sim.
    UMD root-first (browser: window globals set by logic.js/data.js/sketch.js; Node: require).
    Studio.jsx keeps rendering/camera/wiring and delegates tick() here via hooks. */
+import { reportCaughtError } from './studio/error-reporting.ts';
 import L from './core/logic.ts';
 import D from './core/data.ts';
 import SK from './sketch.ts';
@@ -1255,7 +1256,7 @@ function buildNetsFresh(st) {
       const snap = {};
       nets.list.forEach((net) => { const v = net.volts; net.pins.forEach((k) => { snap[k] = v; }); }); // iterate grouped nets (was P x netOf)
       st._prevPinVolts = snap;
-    } catch (e) {}
+    } catch (e) { reportCaughtError('studio-sim', e); }
     const stressWarn = []; const dangerSet = new Set(st.dangerInsts || []);
     st.instances.forEach((inst) => {
       const beh = compDef(inst.slug).c.sim.behavior;
@@ -1559,7 +1560,7 @@ function buildNetsFresh(st) {
     st.dangerInsts = stressWarn.length ? [...dangerSet] : (st.warnings.length ? (st.dangerInsts || []) : []);
     st.instances.forEach((ii) => { ii.state.danger = st.dangerInsts.includes(ii.id); });
     flushSerial(st, hooks); if (hooks && hooks.onExecLine) hooks.onExecLine(ctrl && ctrl.params.mode === 'sketch' ? (st._execLine || 0) : 0); paintDynamic();
-    try { if (hooks && hooks.evaluateTutor) hooks.evaluateTutor(); } catch (e) {} // CJ: every tick funnels here (interval, Step, all edits)
+    try { if (hooks && hooks.evaluateTutor) hooks.evaluateTutor(); } catch (e) { reportCaughtError('studio-sim', e); } // CJ: every tick funnels here (interval, Step, all edits)
   }
 
   return {

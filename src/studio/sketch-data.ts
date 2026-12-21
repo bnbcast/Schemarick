@@ -1,3 +1,4 @@
+import { reportCaughtError } from './error-reporting.ts';
 /* Processing-inspired data, table, map projection, date & string helpers (strict TypeScript, zero deps). */
 
 interface CsvTable {
@@ -155,10 +156,10 @@ export const kvStore = {
     } catch { return fallback; }
   },
   set: (key: string, val: unknown): void => {
-    try { localStorage.setItem(key, JSON.stringify(val)); } catch { /* ignore quota */ }
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (caught) { reportCaughtError('studio-sketch-data', caught); /* ignore quota */ }
   },
   remove: (key: string): void => {
-    try { localStorage.removeItem(key); } catch { /* ignore */ }
+    try { localStorage.removeItem(key); } catch (caught) { reportCaughtError('studio-sketch-data', caught); /* ignore */ }
   }
 };
 

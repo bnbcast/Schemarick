@@ -1,3 +1,4 @@
+import { reportCaughtError } from './error-reporting.ts';
 /* Library index, unused-#include detector & PlatformIO / Arduino IDE / CMake exporters (strict TypeScript, zero deps). */
 
 type BoardArch = 'avr' | 'esp32' | 'rp2040';
@@ -126,7 +127,7 @@ export const favoriteLibraries = {
   toggle: (name: string): string[] => {
     const cur = favoriteLibraries.list();
     const next = cur.includes(name) ? cur.filter((x) => x !== name) : [...cur, name];
-    try { localStorage.setItem(FAV_LIB_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+    try { localStorage.setItem(FAV_LIB_KEY, JSON.stringify(next)); } catch (caught) { reportCaughtError('studio-library-tools', caught); /* ignore */ }
     return next;
   }
 };

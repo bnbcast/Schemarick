@@ -4,6 +4,7 @@
  * validation, dirty-branch-switch planning, binary asset references, repository
  * growth caps, .gitignore-style matching, and virtualized history windows.
  */
+import { reportCaughtError } from './error-reporting.ts';
 import {
   canonicalizeJsonString,
   isSafeGitRefName,
@@ -681,9 +682,7 @@ export function parseGitignore(text: string): GitignoreRule[] {
     const suffix = dirOnly ? '(?:/.*)?$' : '$';
     try {
       rules.push({ pattern: rawLine.trim(), negated, dirOnly, anchored, regex: new RegExp(`${prefix}${body}${suffix}`) });
-    } catch {
-      /* skip malformed patterns */
-    }
+    } catch (caught) { reportCaughtError('studio-git-hardening', caught); /* skip malformed patterns */ }
   }
   return rules;
 }

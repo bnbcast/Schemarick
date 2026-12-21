@@ -1,3 +1,4 @@
+import { reportCaughtError } from './error-reporting.ts';
 /* Compressed circuit share-code codec (S1 gzip / S0 raw / legacy plain base64url) & sanitizers. */
 
 const MAX_SHARE_CODE_CHARS = 2_000_000;
@@ -109,9 +110,7 @@ export async function encodeShareCode(payload: unknown): Promise<string> {
       const buf = await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
       return 'S1.' + b64urlEncodeBytes(new Uint8Array(buf));
     }
-  } catch {
-    /* fall back to uncompressed S0 */
-  }
+  } catch (caught) { reportCaughtError('studio-share', caught); /* fall back to uncompressed S0 */ }
   return 'S0.' + b64urlEncodeBytes(bytes);
 }
 
