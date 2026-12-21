@@ -4,6 +4,7 @@ import { reportCaughtError } from './error-reporting.ts';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useDialogA11y } from './dialog-a11y.ts';
+import { sharedBodyScrollLock } from './a11y-dialog.ts';
 import {
   openWebSerial,
   openWebBluetooth,
@@ -11,6 +12,16 @@ import {
   describeSerialSettings,
   SubscriptionRegistry
 } from './hardware-bridge.ts';
+
+/** Hold the shared body scroll lock while a modal is open (0792). */
+function useModalScrollLock(active: boolean): void {
+  useEffect(() => {
+    if (!active) return;
+    const lock = sharedBodyScrollLock();
+    if (!lock) return;
+    return lock.lock();
+  }, [active]);
+}
 
 export function HardwareBridgePanel({
   onClose,
@@ -21,6 +32,7 @@ export function HardwareBridgePanel({
 }) {
   const cardRef = useRef<HTMLDivElement>(null);
   useDialogA11y(cardRef, onClose);
+  useModalScrollLock(true);
   const [status, setStatus] = useState<Record<string, string>>({});
   const [baud, setBaud] = useState(9600);
   const [serialConnected, setSerialConnected] = useState(false);

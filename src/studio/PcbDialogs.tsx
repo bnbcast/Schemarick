@@ -1,8 +1,10 @@
 /* EasyEDA-exact Design Rule, Find Similar Objects, and Canvas Properties Modal Dialogs. */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { GamepadGridSettings } from './PcbGamepadCanvas.tsx';
 import type { GamepadComponentSpec } from './pcb-gamepad-data.ts';
+import { useDialogA11y } from './dialog-a11y.ts';
+import { sharedBodyScrollLock } from './a11y-dialog.ts';
 
 export interface PcbDesignRuleModalProps {
   open: boolean;
@@ -59,6 +61,16 @@ const tealOutlineBtn: CSSProperties = {
   fontWeight: 500
 };
 
+/** Hold the shared body scroll lock while a modal is open (0792). */
+function useModalScrollLock(active: boolean): void {
+  useEffect(() => {
+    if (!active) return;
+    const lock = sharedBodyScrollLock();
+    if (!lock) return;
+    return lock.lock();
+  }, [active]);
+}
+
 export function PcbDesignRuleModal({ open, nets, onClose, onApply }: PcbDesignRuleModalProps) {
   const [rules, setRules] = useState<RuleRow[]>([
     { name: 'Default', trackWidth: '0.2', clearance: '0.2', viaDia: '0.6', viaDrill: '0.3', trackLengthMax: '' }
@@ -76,6 +88,10 @@ export function PcbDesignRuleModal({ open, nets, onClose, onApply }: PcbDesignRu
   const [ruleFilter, setRuleFilter] = useState('All');
   const [netSearch, setNetSearch] = useState('');
   const [assignRuleName, setAssignRuleName] = useState('Default');
+
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  useDialogA11y(cardRef, onClose, open);
+  useModalScrollLock(open);
 
   if (!open) return null;
 
@@ -101,6 +117,7 @@ export function PcbDesignRuleModal({ open, nets, onClose, onApply }: PcbDesignRu
 
   return (
     <div
+      ref={cardRef}
       role="dialog"
       aria-modal="true"
       aria-label="Design Rule"
@@ -421,6 +438,10 @@ export function PcbFindSimilarModal({ open, components, onClose, onSelectMatches
   const [fpOp, setFpOp] = useState<MatchOp>('Any');
   const [fpVal, setFpVal] = useState('');
 
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  useDialogA11y(cardRef, onClose, open);
+  useModalScrollLock(open);
+
   if (!open) return null;
 
   const opSelectStyle: CSSProperties = {
@@ -490,6 +511,7 @@ export function PcbFindSimilarModal({ open, components, onClose, onSelectMatches
 
   return (
     <div
+      ref={cardRef}
       role="dialog"
       aria-modal="true"
       aria-label="Find Similar Objects"
@@ -683,6 +705,10 @@ export function PcbCanvasPropertiesModal({
   const [snapSize, setSnapSize] = useState(String(snapSizeMm));
   const [routingAngle, setRoutingAngle] = useState('45°');
 
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  useDialogA11y(cardRef, onClose, open);
+  useModalScrollLock(open);
+
   if (!open) return null;
 
   const ctrlStyle: CSSProperties = {
@@ -692,6 +718,7 @@ export function PcbCanvasPropertiesModal({
 
   return (
     <div
+      ref={cardRef}
       role="dialog"
       aria-modal="true"
       aria-label="Canvas Properties"

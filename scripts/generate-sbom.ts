@@ -11,6 +11,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
+import { createHash } from 'node:crypto';
 
 export interface SbomComponent {
   name: string;
@@ -162,6 +163,8 @@ function main(): void {
   const root = rootIdx >= 0 ? args[rootIdx + 1] ?? process.cwd() : process.cwd();
   const outIdx = args.indexOf('--out');
   const out = outIdx >= 0 ? args[outIdx + 1] ?? '' : '';
+  const releaseIdx = args.indexOf('--release-dir');
+  const releaseDir = releaseIdx >= 0 ? args[releaseIdx + 1] ?? '' : '';
   const formatIdx = args.indexOf('--format');
   const format = formatIdx >= 0 ? args[formatIdx + 1] ?? 'cyclonedx' : 'cyclonedx';
   const includeDev = args.includes('--include-dev');
@@ -190,8 +193,24 @@ function main(): void {
     mkdirSync(dirname(out), { recursive: true });
     writeFileSync(out, json);
     console.log(`[sbom] wrote ${format} SBOM with ${components.length} component(s) to ${out}`);
-  } else {
+  } else if (!releaseDir) {
     process.stdout.write(json);
+  }
+  if (releaseDir) {
+    // Release wiring: emit both standardized formats plus a checksum manifest
+    // that the release workflow can sign/attach as supply-chain evidence.
+    mkdirSync(releaseDir, { recursive: true });
+    const files: Array<[string, string]> = [
+      ['sbom.cdx.json', JSON.stringify(buildCycloneDxBom(components, meta), null, 2) + '\n'],
+      ['sbom.spdx.json', JSON.stringify(buildSpdxDocument(components, meta), null, 2) + '\n']
+    ];
+    const checksums: string[] = [];
+    for (const [name, content] of files) {
+      writeFileSync(join(releaseDir, name), content);
+      checksums.push(`${createHash('sha256').update(content).digest('hex')}  ${name}`);
+    }
+    writeFileSync(join(releaseDir, 'sbom.sha256'), checksums.join('\n') + '\n');
+    console.log(`[sbom] wrote CycloneDX + SPDX SBOM and sha256 manifest to ${releaseDir}`);
   }
 }
 

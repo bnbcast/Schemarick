@@ -19,13 +19,13 @@ const START = Date.now();
 
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'",
+  "script-src 'self' 'wasm-unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https:",
-  "font-src 'self' data:",
-  "connect-src 'self' https: ws: wss:",
+  "img-src 'self' data: blob: https://commons.wikimedia.org https://upload.wikimedia.org",
+  "font-src 'self'",
+  "connect-src 'self' wss:",
+  "media-src 'self' blob: mediastream:",
   "worker-src 'self' blob:",
-  "media-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -64,12 +64,22 @@ function cacheControl(pathname) {
   return 'public, max-age=3600';
 }
 
+const HSTS = 'max-age=31536000; includeSubDomains';
+
 function securityHeaders(extra) {
   return {
     'Content-Security-Policy': CSP,
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
-    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+    // The hardware bridge needs serial/Bluetooth/USB and creative sketches use
+    // camera/microphone; `()` would block those features for the app itself.
+    'Permissions-Policy': 'camera=(self), microphone=(self), geolocation=(self), serial=(self), bluetooth=(self), usb=(self)',
+    'Cross-Origin-Opener-Policy': 'same-origin',
+    // sim-core needs no SharedArrayBuffer; keeping COEP off lets sandboxed
+    // cross-origin datasheet iframes load.
+    'Cross-Origin-Embedder-Policy': 'unsafe-none',
+    // Ignored on plain HTTP; honored once the TLS-terminating proxy serves HTTPS.
+    'Strict-Transport-Security': HSTS,
     ...extra
   };
 }
@@ -100,6 +110,25 @@ const server = createServer(async (req, res) => {
       res.writeHead(200, securityHeaders({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }));
       res.end(req.method === 'HEAD' ? undefined : body);
       return;
+    }
+    // HTTPS-only enforcement when the TLS-terminating proxy reports a plain-HTTP request.
+    const forwardedProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+    if (forwardedProto === 'http') {
+      const publicOrigin = process.env.PUBLIC_ORIGIN || '';
+      const host = String(req.headers.host || '');
+      const hostOk = /^[A-Za-z0-9.-]+(?::\d{1,5})?$/.test(host) || /^\[[0-9a-fA-F:]+\](?::\d{1,5})?$/.test(host);
+      let target = null;
+      try {
+        if (publicOrigin) target = new URL(req.url || '/', publicOrigin);
+        else if (hostOk) target = new URL(req.url || '/', `https://${host}`);
+      } catch (e) {
+        target = null;
+      }
+      if (target && target.protocol === 'https:') {
+        res.writeHead(301, securityHeaders({ Location: target.toString(), 'Content-Type': 'text/plain; charset=utf-8' }));
+        res.end(req.method === 'HEAD' ? undefined : 'HTTPS required');
+        return;
+      }
     }
     // Path traversal guard: resolve inside DIST only.
     const rel = normalize(pathname).replace(/^([/\\])+/, '');

@@ -29,10 +29,14 @@ Notes:
 
 ## HTTPS-only + HSTS (0593)
 
-1. Redirect every `http://` request to `https://` with a 301 at the edge.
-2. Send `Strict-Transport-Security: max-age=31536000; includeSubDomains` on the
-   HTTPS response (add `preload` only after the whole domain tree is HTTPS and
-   you intend to submit to hstspreload.org).
+1. The production static server sends `Strict-Transport-Security:
+   max-age=31536000; includeSubDomains` and answers a plain-HTTP request with a
+   301 to HTTPS when the TLS-terminating proxy reports
+   `X-Forwarded-Proto: http` (set `PUBLIC_ORIGIN` to pin the redirect target;
+   `/healthz` stays reachable). Set `includeSubDomains`/`preload` only after the
+   whole domain tree is HTTPS.
+2. The reverse proxy should also redirect every `http://` request to `https://`
+   at the edge.
 3. Never serve the app over plain HTTP except `localhost` development.
 
 ## Platform snippets
@@ -135,20 +139,19 @@ docker run --rm -p 8080:8080 \
 `node --experimental-strip-types scripts/check-container-hardening.ts --run "docker run ..."` validates
 both the Dockerfile and the run command.
 
-## Notes on the in-repo static server
+## In-repo static server
 
-`scripts/serve-dist.mjs` currently sends `script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'`,
-which is weaker than the shipped meta CSP. Running the verifier against it:
-
-```
-[headers] http://127.0.0.1:8123/ -> 200
-  ERROR csp-unsafe-eval: script-src allows 'unsafe-eval'.
-  ERROR csp-unsafe-inline-script: script-src allows 'unsafe-inline'.
-  WARN csp-style-unsafe-inline: style-src allows 'unsafe-inline' (documented React inline-style limit).
-```
-
-The server owner should tighten `script-src` to `'self' 'wasm-unsafe-eval'` and
-add HSTS/COOP/COEP at the edge.
+`scripts/serve-dist.mjs` sends the hardened header set: CSP without script
+`'unsafe-inline'`/`'unsafe-eval'` (style `'unsafe-inline'` remains for React),
+`nosniff`, `Referrer-Policy`, a `Permissions-Policy` that allows
+camera/microphone/geolocation/serial/Bluetooth/USB for the app itself,
+`Cross-Origin-Opener-Policy: same-origin`, explicit
+`Cross-Origin-Embedder-Policy: unsafe-none` (sim-core needs no SharedArrayBuffer,
+and cross-origin datasheet iframes keep working), `frame-ancestors 'self'`
+(same-origin embeds only), HSTS, and an `X-Forwarded-Proto: http` → HTTPS 301.
+`post-deploy-health.ts` verifies the header policy in the container CI job.
+Verifier output is `[headers] PASS` with only the documented
+`style-src 'unsafe-inline'` warning.
 
 ## Data retention (0588)
 

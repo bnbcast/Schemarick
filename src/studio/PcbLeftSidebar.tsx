@@ -783,11 +783,19 @@ export default function PcbLeftSidebar({
                 {(dmFilterIcon === 'all' || dmFilterIcon === 'components') && (
                   <div>
                     <div
+                      role="button"
+                      tabIndex={0}
+                      aria-expanded={dmExpanded.components}
                       style={{
                         display: 'flex', alignItems: 'center', gap: 6, padding: '5px 10px',
                         cursor: 'pointer', fontSize: 13, color: '#262626'
                       }}
                       onClick={() => setDmExpanded((prev) => ({ ...prev, components: !prev.components }))}
+                      onKeyDown={(e: { key: string; preventDefault: () => void }) => {
+                        if (e.key !== 'Enter' && e.key !== ' ') return;
+                        e.preventDefault();
+                        setDmExpanded((prev) => ({ ...prev, components: !prev.components }));
+                      }}
                     >
                       <span style={{ fontSize: 9, color: '#6b7280', width: 10, textAlign: 'center' }}>
                         {dmExpanded.components ? '▾' : '▸'}
@@ -828,6 +836,16 @@ export default function PcbLeftSidebar({
                             <span style={{ fontSize: 10, color: '#9ca3af', fontFamily: 'monospace', marginLeft: 4 }}>{c.footprint}</span>
                           </button>
                         ))}
+                        {filteredComponents.length === 0 && (
+                          <div style={{ padding: '6px 10px', color: '#6b7280', fontSize: 11.5 }}>
+                            No components match{dmSearch.trim() ? ` “${dmSearch.trim()}”` : ''}.
+                            {dmSearch.trim() && (
+                              <button type="button" onClick={() => setDmSearch('')} style={{ marginLeft: 6, border: 'none', background: 'transparent', color: '#2563eb', cursor: 'pointer', fontSize: 11.5, padding: 0 }}>
+                                Clear filter
+                              </button>
+                            )}
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
@@ -837,11 +855,19 @@ export default function PcbLeftSidebar({
                 {(dmFilterIcon === 'all' || dmFilterIcon === 'nets') && (
                   <div>
                     <div
+                      role="button"
+                      tabIndex={0}
+                      aria-expanded={dmExpanded.nets}
                       style={{
                         display: 'flex', alignItems: 'center', gap: 6, padding: '5px 10px',
                         cursor: 'pointer', fontSize: 13, color: '#262626'
                       }}
                       onClick={() => setDmExpanded((prev) => ({ ...prev, nets: !prev.nets }))}
+                      onKeyDown={(e: { key: string; preventDefault: () => void }) => {
+                        if (e.key !== 'Enter' && e.key !== ' ') return;
+                        e.preventDefault();
+                        setDmExpanded((prev) => ({ ...prev, nets: !prev.nets }));
+                      }}
                     >
                       <span style={{ fontSize: 9, color: '#6b7280', width: 10, textAlign: 'center' }}>
                         {dmExpanded.nets ? '▾' : '▸'}
@@ -899,6 +925,16 @@ export default function PcbLeftSidebar({
                             <span style={{ color: '#2563eb' }}>{activeNetName === net ? '●' : ''}</span>
                           </button>
                         ))}
+                        {filteredNets.length === 0 && (
+                          <div style={{ padding: '6px 10px', color: '#6b7280', fontSize: 11.5 }}>
+                            No nets match{dmSearch.trim() ? ` “${dmSearch.trim()}”` : ''}.
+                            {dmSearch.trim() && (
+                              <button type="button" onClick={() => setDmSearch('')} style={{ marginLeft: 6, border: 'none', background: 'transparent', color: '#2563eb', cursor: 'pointer', fontSize: 11.5, padding: 0 }}>
+                                Clear filter
+                              </button>
+                            )}
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
@@ -908,12 +944,20 @@ export default function PcbLeftSidebar({
                 {(dmFilterIcon === 'all' || dmFilterIcon === 'drc') && (
                   <div>
                     <div
+                      role="button"
+                      tabIndex={0}
+                      aria-expanded={dmExpanded.drc}
                       style={{
                         display: 'flex', alignItems: 'center', gap: 6, padding: '5px 10px',
                         cursor: 'pointer', fontSize: 13, color: '#262626',
                         background: dmExpanded.drc ? '#f3f4f6' : '#f7f7f7'
                       }}
                       onClick={() => setDmExpanded((prev) => ({ ...prev, drc: !prev.drc }))}
+                      onKeyDown={(e: { key: string; preventDefault: () => void }) => {
+                        if (e.key !== 'Enter' && e.key !== ' ') return;
+                        e.preventDefault();
+                        setDmExpanded((prev) => ({ ...prev, drc: !prev.drc }));
+                      }}
                     >
                       <span style={{ fontSize: 9, color: '#6b7280', width: 10, textAlign: 'center' }}>
                         {dmExpanded.drc ? '▾' : '▸'}

@@ -612,9 +612,9 @@ A concrete, numbered engineering checklist of **1,000 hardening items** across *
 
 - [x] **0551.** Ship a strict Content Security Policy (CSP) header blocking `unsafe-eval`, inline scripts, and untrusted origins.
 - [ ] **0552.** Remove any reliance on `unsafe-inline` styles/scripts via hashed nonces or extracted CSS bundles.
-- [ ] **0553.** Add `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Permissions-Policy`.
-- [ ] **0554.** Configure `Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy` intentionally (matching WASM/iframe needs).
-- [ ] **0555.** Configure `frame-ancestors` to prevent clickjacking of the studio interface.
+- [x] **0553.** Add `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Permissions-Policy`.
+- [x] **0554.** Configure `Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy` intentionally (matching WASM/iframe needs).
+- [x] **0555.** Configure `frame-ancestors` to prevent clickjacking of the studio interface.
 - [ ] **0556.** Eliminate every `dangerouslySetInnerHTML`, `innerHTML`, and unescaped DOM template injection across `src/`.
 - [x] **0557.** Sanitize all user-supplied SVG artwork (`svg-art.ts`, custom parts, imported logos) using an allowlist sanitizer.
 - [x] **0558.** Sanitize markdown/HTML rendering in component datasheets, notes, and learning articles (`ArticleView.tsx`).
@@ -647,18 +647,18 @@ A concrete, numbered engineering checklist of **1,000 hardening items** across *
 - [x] **0585.** Ensure `git-vcs.ts` rejects unsafe remote URLs, sanitizes branch/tag names, and never logs auth tokens.
 - [x] **0586.** Validate WebSocket/WebRTC signaling messages in `collab-tools.ts` with authentication, origin checks, and rate limits.
 - [x] **0587.** Enforce room-level access control (Owner / Editor / Viewer) server-side for collaborative sessions.
-- [ ] **0588.** Encrypt collaborative traffic in transit (TLS 1.3 / WSS / DTLS-SRTP) and document data retention policy.
+- [x] **0588.** Encrypt collaborative traffic in transit (TLS 1.3 / WSS / DTLS-SRTP) and document data retention policy.
 - [x] **0589.** Redact sensitive local paths, emails, tokens, and project internals from crash/diagnostic logs before export.
 - [x] **0590.** Add rate limiting and payload size caps on any telemetry, sharing, or collaboration backend endpoints.
 - [x] **0591.** Implement automated XSS, prototype-pollution, and path-traversal regression tests in `tests/`.
 - [x] **0592.** Verify zero source-map leakage of private credentials or internal paths in production builds.
-- [ ] **0593.** Configure HTTPS-only enforcement and HSTS headers on production hosting.
+- [x] **0593.** Configure HTTPS-only enforcement and HSTS headers on production hosting.
 - [ ] **0594.** Restrict `vite.config.mjs` `allowedHosts` strictly in non-local environments (`dev` vs `preview`).
 - [ ] **0595.** Ensure production Docker/static-server configs run as non-root with read-only filesystems where applicable.
 - [x] **0596.** Publish a clear `SECURITY.md` with vulnerability disclosure contact, SLA, and supported versions.
 - [ ] **0597.** Conduct regular dependency license audit ensuring MIT/Apache/BSD compatibility across JS and Rust crates.
 - [x] **0598.** Test air-gapped offline operation confirming no blocked external network call breaks core Studio flows.
-- [ ] **0599.** Add automated security-header verification test against the built preview server in CI.
+- [x] **0599.** Add automated security-header verification test against the built preview server in CI.
 - [ ] **0600.** Perform periodic third-party penetration testing / threat-model review before major industrial releases.
 
 ---

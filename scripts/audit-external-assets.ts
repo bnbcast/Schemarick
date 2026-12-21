@@ -26,6 +26,8 @@ export interface ExternalAssetAuditOptions {
 const SUBRESOURCE_TAG_RE = /<(script|link|img|source|video|audio|iframe|embed|object|use)\b[^>]*?\b(src|href|data|poster)\s*=\s*["']([^"']+)["'][^>]*>/gi;
 const CSS_URL_RE = /url\(\s*['"]?([^'")]+)['"]?\s*\)/gi;
 const CSS_IMPORT_RE = /@import\s+(?:url\(\s*)?['"]([^'"]+)['"]/gi;
+const FONT_FILE_RE = /\.(?:woff2?|ttf|otf|eot)(?:[?#]|$)/i;
+const FONT_HOST_RE = /fonts\.(?:googleapis|gstatic)\.com/i;
 
 function classifyUrl(raw: string, appOrigin: string): { external: boolean; origin: string } {
   const url = raw.trim();
@@ -103,6 +105,46 @@ export function findExternalSubresources(
   });
 }
 
+export interface FontReference {
+  file: string;
+  url: string;
+  external: boolean;
+  origin: string;
+}
+
+/**
+ * Inventory every font reference in HTML/CSS (`@font-face`, `url(...)`, font
+ * preconnect/stylesheet links) and flag the ones that leave the app origin.
+ * This is the self-hosting audit for item 0581.
+ */
+export function findFontReferences(files: Record<string, string>, options: ExternalAssetAuditOptions = {}): FontReference[] {
+  const appOrigin = options.appOrigin ?? 'https://schemarick.com';
+  const out: FontReference[] = [];
+  const seen = new Set<string>();
+  const push = (file: string, raw: string) => {
+    const url = raw.trim();
+    if (!url) return;
+    if (!FONT_FILE_RE.test(url) && !FONT_HOST_RE.test(url) && !/font/i.test(url)) return;
+    const cls = classifyUrl(url, appOrigin);
+    const key = `${file}\u0000${url}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ file, url: url.slice(0, 2048), external: cls.external, origin: cls.origin });
+  };
+  for (const [file, content] of Object.entries(files)) {
+    if (!/\.(css|html)$/i.test(file)) continue;
+    for (const m of content.matchAll(CSS_URL_RE)) push(file, m[1] ?? '');
+    for (const block of content.matchAll(/@font-face[\s\S]*?\}/gi)) {
+      for (const m of block[0].matchAll(CSS_URL_RE)) push(file, m[1] ?? '');
+    }
+    for (const tag of content.matchAll(/<link\b[^>]*>/gi)) {
+      if (!/font/i.test(tag[0])) continue;
+      for (const m of tag[0].matchAll(/href\s*=\s*["']([^"']+)["']/gi)) push(file, m[1] ?? '');
+    }
+  }
+  return out;
+}
+
 function collectFiles(root: string): Record<string, string> {
   const out: Record<string, string> = {};
   const walk = (dir: string): void => {
@@ -130,15 +172,21 @@ function main(): void {
   const strict = args.includes('--strict');
   const files = collectFiles(root);
   const findings = findExternalSubresources(files, { appOrigin: origin });
+  const fonts = findFontReferences(files, { appOrigin: origin });
+  const externalFonts = fonts.filter((f) => f.external);
   if (args.includes('--json')) {
-    console.log(JSON.stringify({ root, origin, scanned: Object.keys(files), findings }, null, 2));
+    console.log(JSON.stringify({ root, origin, scanned: Object.keys(files), findings, fonts }, null, 2));
   } else {
     console.log(`[external-assets] scanned ${Object.keys(files).length} HTML/CSS file(s) under ${root}`);
     for (const f of findings) console.log(`  ${f.severity.toUpperCase()} ${f.kind} ${f.url} (${f.origin}) in ${f.file}`);
+    console.log(`[external-assets] font references: ${fonts.length} total, ${externalFonts.length} external`);
+    for (const f of fonts) console.log(`  FONT ${f.external ? 'EXTERNAL' : 'local'} ${f.url}${f.origin ? ` (${f.origin})` : ''} in ${f.file}`);
     const errors = findings.filter((f) => f.severity === 'error').length;
-    console.log(errors === 0 ? '[external-assets] PASS: zero third-party scripts/styles/fonts' : `[external-assets] FAIL: ${errors} third-party subresource(s)`);
+    console.log(errors === 0 && externalFonts.length === 0
+      ? '[external-assets] PASS: zero third-party scripts/styles/fonts'
+      : `[external-assets] FAIL: ${errors} third-party subresource(s), ${externalFonts.length} external font(s)`);
   }
-  if (strict && findings.some((f) => f.severity === 'error')) process.exit(1);
+  if (strict && (findings.some((f) => f.severity === 'error') || externalFonts.length > 0)) process.exit(1);
 }
 
 const invokedDirectly = process.argv[1] ? /audit-external-assets\.(?:ts|mjs|js)$/.test(process.argv[1].replace(/\\/g, '/')) : false;

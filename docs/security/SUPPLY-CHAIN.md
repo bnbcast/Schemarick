@@ -95,6 +95,7 @@ the lockfile plus `node_modules`; Rust licenses require `cargo metadata`
 npm run security:check
 node --experimental-strip-types scripts/audit-licenses.ts --include-dev
 node --experimental-strip-types scripts/generate-sbom.ts --out sbom.cdx.json
+node --experimental-strip-types scripts/generate-sbom.ts --release-dir release/sbom
 node --experimental-strip-types scripts/audit-external-assets.ts --root .
 node --experimental-strip-types scripts/check-sourcemap-leak.ts --dir dist
 node --experimental-strip-types scripts/audit-dependencies.ts --npm
@@ -125,13 +126,13 @@ commands to add once the items above are to be closed.
 **0579 - SBOM per release:**
 
 ```yaml
-- name: Generate SBOM (CycloneDX)
-  run: node --experimental-strip-types scripts/generate-sbom.ts --format cyclonedx --out sbom.cdx.json
+- name: Generate SBOM (CycloneDX + SPDX + checksums)
+  run: node --experimental-strip-types scripts/generate-sbom.ts --release-dir sbom
 - name: Upload SBOM
   uses: actions/upload-artifact@<pinned-sha> # v4
   with:
     name: sbom
-    path: sbom.cdx.json
+    path: sbom/
     retention-days: 90
 ```
 

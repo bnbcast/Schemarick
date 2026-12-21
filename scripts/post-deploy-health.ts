@@ -2,6 +2,8 @@
    Fetches a deployed origin and verifies:
      - HTTP 200 + correct MIME types (text/html, JS, CSS, application/wasm)
      - CSP header (warn by default; --require-csp enforces)
+     - security header policy (nosniff, Referrer-Policy, Permissions-Policy,
+       COOP/COEP, frame-ancestors; errors are warnings unless --require-csp)
      - asset hashes in /assets/* filenames and that every referenced asset resolves
      - immutable caching on hashed assets, no-cache on index.html/sw.js/manifest
        (warn by default; --require-cache enforces)
@@ -9,6 +11,7 @@
    Usage: node --experimental-strip-types scripts/post-deploy-health.ts <base-url>
             [--require-csp] [--require-cache] [--require-compression]
    Exit codes: 0 healthy, 1 unhealthy, 2 usage. */
+import { evaluateSecurityHeaders } from './check-security-headers.ts';
 const args = process.argv.slice(2);
 const flags = new Set(args.filter((a) => a.startsWith('--')));
 const target = args.find((a) => !a.startsWith('--'));
@@ -47,8 +50,14 @@ const indexRes = await get(BASE);
 if (indexRes) {
   record(indexRes.status === 200, 'index.html responds 200', String(indexRes.status));
   record(/text\/html/.test(indexRes.headers.get('content-type') || ''), 'index.html content-type is text/html', indexRes.headers.get('content-type') || '');
-  const csp = indexRes.headers.get('content-security-policy');
-  record(!!csp, 'Content-Security-Policy header present', csp ? '' : 'host does not send one', !strict('--require-csp'));
+  const headerReport = evaluateSecurityHeaders(indexRes.headers, { requireHsts: BASE.startsWith('https:') });
+  for (const finding of headerReport.findings) {
+    if (finding.severity === 'error') {
+      record(false, 'security header: ' + finding.id, finding.message, !strict('--require-csp'));
+    } else {
+      console.log('WARN security header: ' + finding.id + ' — ' + finding.message);
+    }
+  }
   record(/no-cache|max-age=0/.test(indexRes.headers.get('cache-control') || ''), 'index.html is not cached', indexRes.headers.get('cache-control') || '', !strict('--require-cache'));
   const html = await indexRes.text();
   const refs = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map((m) => m[1] ?? '')

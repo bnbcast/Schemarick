@@ -48,8 +48,11 @@ Cross-Origin-Embedder-Policy: credentialless
 Strict-Transport-Security: max-age=31536000; includeSubDomains
 ```
 
-These header-level controls are not enforceable from repository files alone and are
-tracked as open deployment items in `docs/HARDENING-1000.md`.
+The self-hosted production server (`scripts/serve-dist.mjs`) sends these headers, and
+`scripts/post-deploy-health.ts` verifies the policy in the container CI job (errors are
+fatal there under `--require-csp`). The GitHub Pages deployment cannot set response
+headers, so HSTS/HTTPS enforcement (0593) remains a reverse-proxy concern documented
+in `docs/security/TRANSPORT-HEADERS.md`.
 
 The policy is verified by `scripts/check-security-headers.ts` (pure evaluator covered by
 `tests/domain12-scripts.test.ts`): it checks CSP directives, `nosniff`, `Referrer-Policy`,
@@ -59,8 +62,8 @@ The policy is verified by `scripts/check-security-headers.ts` (pure evaluator co
 node --experimental-strip-types scripts/check-security-headers.ts https://example.com --require-hsts
 ```
 
-Delivering these headers is a hosting concern; items 0553-0555 and 0593 remain open until
-the deployment origin is configured and verified (0599 wires that check into CI).
+Delivering these headers on every host is a deployment concern; 0593 (HSTS/HTTPS-only)
+remains open until the reverse proxy is configured and verified.
 Exact nginx/Caddy/Netlify snippets, the HSTS policy, the `allowedHosts` proposal, and
 container run flags live in `docs/security/TRANSPORT-HEADERS.md`.
 
@@ -156,8 +159,8 @@ compiler path.
 ### Transport and data retention
 
 - Collaboration traffic must use `wss:` (TLS in transit); plain `ws:` is loopback-only.
-  TLS termination, HSTS, and certificate management are deployment responsibilities -
-  no backend is hosted from this repository.
+  The production static server sends HSTS and redirects proxied HTTP requests to HTTPS;
+  certificate management stays with the deployment. No backend is hosted from this repository.
 - Signaling messages are validated in memory and are not persisted.
 - Projects, comments, and notes live in the user's browser storage until the user
   deletes them; there is no Schemarick telemetry or analytics upload.

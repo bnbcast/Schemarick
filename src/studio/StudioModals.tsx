@@ -1,7 +1,8 @@
 /* Extracted dialog modals for Studio: Projects, New File, and Library Source Viewer. */
-import { useMemo, useRef, useState } from 'react';
-import { codeHTML } from './helpers.ts';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { codeHTML, copyTextToClipboard } from './helpers.ts';
 import { useDialogA11y } from './dialog-a11y.ts';
+import { sharedBodyScrollLock } from './a11y-dialog.ts';
 import { filterLibraries, searchLibraries, favoriteLibraries, BUILTIN_LIBRARY_INDEX } from './library-tools.ts';
 import { pairSplitEditorLines } from './ide-polish.ts';
 import { saveStrings } from './sketch-data.ts';
@@ -9,6 +10,17 @@ import { LIBRARY_QUALITY_BADGES } from './ide-platform-extras.ts';
 import { filterSavedProjects, StarredCircuitsStore } from './collab-extras.ts';
 
 const PROTOCOL_OPTIONS = Array.from(new Set(BUILTIN_LIBRARY_INDEX.flatMap((l) => l.protocols))).sort();
+
+/** Hold the shared body scroll lock while a modal is open (0792). */
+function useModalScrollLock(active: boolean): void {
+  useEffect(() => {
+    if (!active) return;
+    const lock = sharedBodyScrollLock();
+    if (!lock) return;
+    return lock.lock();
+  }, [active]);
+}
+
 import {
   STARTER_EXAMPLES, filterExamples, searchExamples, randomExample, recentSketches,
   pinnedExamples, completedExamples, remixExample, CURATED_LEARNING_PATHS,
@@ -59,6 +71,7 @@ export function ProjectsModal({
 }: ProjectsModalProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   useDialogA11y(cardRef, onClose);
+  useModalScrollLock(true);
   const [projQ, setProjQ] = useState('');
   const [starred, setStarred] = useState<string[]>([]);
   const starredRef = useRef(new StarredCircuitsStore());
@@ -162,6 +175,7 @@ interface NewFileModalProps {
 export function NewFileModal({ newFileName, setNewFileName, newFileErr, setNewFileErr, onCreate, onClose }: NewFileModalProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   useDialogA11y(cardRef, onClose);
+  useModalScrollLock(true);
   return (
     <div className="lib-view-overlay" onClick={onClose}>
       <div ref={cardRef} tabIndex={-1} className="nf-card" role="dialog" aria-modal="true" aria-label="New project file" onClick={(e: any) => e.stopPropagation()}>
@@ -226,6 +240,7 @@ export function LibraryViewModal({
 }: LibraryViewModalProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   useDialogA11y(cardRef, () => setLibView(null));
+  useModalScrollLock(true);
   const [proto, setProto] = useState('');
   const [favs, setFavs] = useState<string[]>(() => favoriteLibraries.list());
   const libMeta = useMemo(() => new Map(searchLibraries('').map((l) => [l.name, l])), []);
@@ -293,7 +308,11 @@ export function LibraryViewModal({
             <div className="lib-view-foot">
               <span>This is the exact implementation executing your sketch calls in Circuit Studio.</span>
               <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                <button type="button" className="btn btn-sm" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(libView.source).then(() => onToast('Library source copied.'), () => onToast('Copy failed.')); }}>Copy source</button>
+                <button type="button" className="btn btn-sm" onClick={() => {
+                  void copyTextToClipboard(libView.source).then((result) =>
+                    onToast(result === 'failed' ? 'Copy failed - select the source and press Ctrl+C.' : 'Library source copied.')
+                  );
+                }}>Copy source</button>
                 <button type="button" className="btn btn-sm btn-primary" title={'Insert #include <' + libView.header + '> at the top of the active file'} onClick={() => onInsertInclude(libView.header)}>Insert #include</button>
               </span>
             </div>
@@ -320,6 +339,7 @@ interface ExamplesModalProps {
 export function ExamplesModal({ onClose, onLoad, onInsert, onExport, onExportBundle, onToast }: ExamplesModalProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   useDialogA11y(cardRef, onClose);
+  useModalScrollLock(true);
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('');
   const [tab, setTab] = useState<'all' | 'recent' | 'pinned' | 'snippets'>('all');
@@ -524,6 +544,7 @@ interface DiffModalProps {
 export function DiffModal({ left, right, leftLabel = 'Before', rightLabel = 'After', onClose }: DiffModalProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   useDialogA11y(cardRef, onClose);
+  useModalScrollLock(true);
   const changed = pairSplitEditorLines(left, right).filter((r) => r.changed);
   return (
     <div className="lib-view-overlay" onClick={onClose}>

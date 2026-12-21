@@ -83,6 +83,16 @@ function saveDockState(workspaceKey: string, state: StoredDockState): void {
   } catch (caught) { reportCaughtError('studio-PcbStudioDock', caught); /* quota or privacy mode: dock state simply is not persisted */ }
 }
 
+/** Hold the shared body scroll lock while a modal is open (0792). */
+function useModalScrollLock(active: boolean): void {
+  useEffect(() => {
+    if (!active) return;
+    const lock = sharedBodyScrollLock();
+    if (!lock) return;
+    return lock.lock();
+  }, [active]);
+}
+
 interface LayerDef {
   num: number;
   id: string;
@@ -403,12 +413,7 @@ export default function PcbStudioDock({
   useDialogA11y(layerMgrRef, () => setLayerMgrOpen(false), layerMgrOpen);
 
   /* 0792: lock background canvas scrolling while the layer manager is open. */
-  useEffect(() => {
-    if (!layerMgrOpen) return;
-    const lock = sharedBodyScrollLock();
-    if (!lock) return;
-    return lock.lock();
-  }, [layerMgrOpen]);
+  useModalScrollLock(layerMgrOpen);
 
   useEffect(() => {
     const onMove = (e: PointerEvent) => {

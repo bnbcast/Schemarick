@@ -90,7 +90,9 @@ import WorkspaceProjectPanel from './WorkspaceProjectPanel.tsx';
 import type { SavedProjectSummary } from './WorkspaceProjectPanel.tsx';
 import SidebarResizer from './SidebarResizer.tsx';
 import { detectPlatform, shouldIgnoreShortcut } from './a11y-shortcuts.ts';
-import SchematicInspectorPanel from './SchematicInspectorPanel.tsx';
+import { useDialogA11y } from './dialog-a11y.ts';
+import { sharedBodyScrollLock } from './a11y-dialog.ts';
+import { copyTextToClipboard } from './helpers.ts';import SchematicInspectorPanel from './SchematicInspectorPanel.tsx';
 import WorkspaceStartPage from './WorkspaceStartPage.tsx';
 import type { StartPresetItem } from './WorkspaceStartPage.tsx';
 import type { GitCommit } from './git-vcs.ts';
@@ -118,6 +120,16 @@ function saveLayout(key: string, pos: Record<string, PosEntry>): void {
 }
 
 const MM_PER_PX = 2.54 / 18;
+
+/** Hold the shared body scroll lock while a modal is open (0792). */
+function useModalScrollLock(active: boolean): void {
+  useEffect(() => {
+    if (!active) return;
+    const lock = sharedBodyScrollLock();
+    if (!lock) return;
+    return lock.lock();
+  }, [active]);
+}
 
 interface SchemPcbViewProps {
   viewMode: 'schematic' | 'pcb';
@@ -397,6 +409,10 @@ export default function SchemPcbView({
   const [pcbPos, setPcbPos] = useState<Record<string, PosEntry>>(() => loadLayout(pcbKey));
   const dragRef = useRef<{ id: string; startX: number; startY: number; origX: number; origY: number } | null>(null);
   const svgWrapRef = useRef<HTMLDivElement | null>(null);
+  const shortcutsRef = useRef<HTMLDivElement | null>(null);
+
+  useDialogA11y(shortcutsRef, () => setShortcutsOpen(false), shortcutsOpen);
+  useModalScrollLock(shortcutsOpen);
 
   /* 0788: a drag must not stay glued to the cursor when the window loses focus or
    * the OS cancels the pointer (e.g. alt-tab, pen leaving range, browser gesture). */
@@ -1819,9 +1835,10 @@ export default function SchemPcbView({
             defaultCollapsed={false}
             lightMode={true}
             width={rightSidebarW}
-            onCopyText={(label, text) => {
-              if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).catch(() => {});
-              onToast(`Copied ${label}: ${text}`);
+            onCopyText={async (label, text) => {
+              /* 0795: fall back to execCommand when the Clipboard API is restricted, and never claim success blindly. */
+              const result = await copyTextToClipboard(text);
+              onToast(result === 'failed' ? `Copy failed for ${label} - select the text and press Ctrl+C.` : `Copied ${label}: ${text}`);
             }}
           />
         )}
@@ -1886,6 +1903,7 @@ export default function SchemPcbView({
       />
       {shortcutsOpen && (
         <div
+          ref={shortcutsRef}
           role="dialog"
           aria-modal="true"
           aria-label="Keyboard Shortcuts"
