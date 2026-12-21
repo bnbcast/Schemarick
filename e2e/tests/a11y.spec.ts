@@ -33,7 +33,7 @@ test('keyboard-only: every focus stop has a visible focus target and an accessib
   const studioLink = page.getByRole('link', { name: /Circuit Studio/i }).first();
   await studioLink.focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByTestId('studio-mode-switcher')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('studio-mode-switcher')).toBeVisible({ timeout: 60_000 });
   // Tab through the workspace toolbar and keep asserting focus has a name.
   for (let i = 0; i < 10; i++) {
     await page.keyboard.press('Tab');

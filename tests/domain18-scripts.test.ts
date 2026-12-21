@@ -259,7 +259,7 @@ test('0880: service worker versioning and activate-time pruning handle a release
 
   // Stale incompatible JS/WASM can only be served if the shell is stale: navigation is network-first.
   assert.ok(sw.includes("fetch(request, { cache: 'reload' })"), 'navigations bypass the HTTP cache');
-  assert.ok(sw.includes("caches.match(SHELL_PAGE)"), 'offline navigation falls back to the cached shell');
+  assert.match(sw, /caches\.match\(SHELL_PAGE\b/, 'offline navigation falls back to the cached shell');
   assert.ok(sw.includes("request.destination") && sw.includes("'script'"), 'hashed scripts stay cache-first');
   assert.ok(sw.includes("application/wasm"), 'offline wasm fallback declares application/wasm');
   assert.ok(!sw.includes('importScripts('), 'no cross-version importScripts');

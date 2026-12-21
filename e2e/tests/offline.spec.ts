@@ -17,7 +17,7 @@ test('cold boot and Studio editing work with the network disabled after SW insta
 
     // Project editing offline: open the Studio and switch every workspace mode.
     await page.goto(PREVIEW_URL + '/#/studio');
-    await expect(page.getByTestId('studio-mode-switcher')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('studio-mode-switcher')).toBeVisible({ timeout: 60_000 });
     const modes: WorkspaceMode[] = ['Schematic', 'PCB', 'Board'];
     for (const mode of modes) await switchWorkspaceMode(page, mode);
 

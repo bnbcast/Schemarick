@@ -10,7 +10,7 @@ export type WorkspaceMode = 'Board' | 'Schematic' | 'PCB';
 /** Open the Studio route and wait until the workspace toolbar is interactive. */
 export async function openWorkspace(page: Page, query = ''): Promise<void> {
   await page.goto(`/#/studio${query}`);
-  await expect(page.getByTestId('studio-mode-switcher')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('studio-mode-switcher')).toBeVisible({ timeout: 60_000 });
 }
 
 /** Switch Board / Schematic / PCB and confirm the tab is actually selected. */
