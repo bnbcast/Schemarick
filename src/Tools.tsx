@@ -78,7 +78,7 @@ export default function Tools({ onToast }: { onToast?: (msg: string) => void }) 
   const set = (k: string) => (e: any) => setF((s) => ({ ...s, [k]: e.target.value }));
   const patch = (obj: Partial<ToolFields>) => setF((s) => ({ ...s, ...(obj as ToolFields) }));
   const n = (k: string, d: number) => {
-    const v = parseFloat(f[k]);
+    const v = parseFloat(f[k] ?? '');
     return isNaN(v) ? d : v;
   };
 
@@ -92,9 +92,9 @@ export default function Tools({ onToast }: { onToast?: (msg: string) => void }) 
     }
   };
 
-  const V_in = f.v === '' ? null : parseFloat(f.v);
-  const I_in = f.i === '' ? null : parseFloat(f.i);
-  const R_in = f.r === '' ? null : parseFloat(f.r);
+  const V_in = f.v === '' ? null : parseFloat(f.v ?? '');
+  const I_in = f.i === '' ? null : parseFloat(f.i ?? '');
+  const R_in = f.r === '' ? null : parseFloat(f.r ?? '');
   let ohm: { v: number; i: number; r: number; power: number } | null = null;
   if (V_in != null && !isNaN(V_in) && I_in != null && !isNaN(I_in)) ohm = L.ohmLaw({ v: V_in, i: I_in });
   else if (V_in != null && !isNaN(V_in) && R_in != null && !isNaN(R_in)) ohm = L.ohmLaw({ v: V_in, r: R_in });

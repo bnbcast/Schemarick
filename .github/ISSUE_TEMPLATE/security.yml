@@ -1,0 +1,58 @@
+name: Security concern
+description: Report a security concern WITHOUT publishing exploit details.
+title: "[Security]: "
+labels: ["security", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not disclose vulnerability details in a public issue.**
+
+        Use GitHub's private security advisory channel instead:
+        https://github.com/bnbcast/Schemarick/security/advisories/new
+
+        This public form is only for non-sensitive items: hardening requests,
+        dependency advisory tracking, or asking where to report something.
+
+  - type: input
+    id: area
+    attributes:
+      label: Affected area
+      placeholder: "e.g. Gerber ZIP import, share-link decoding, service worker"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - Dependency advisory (public CVE)
+        - Hardening request
+        - Question about the disclosure process
+        - I found a vulnerability (I will use the private advisory)
+    validations:
+      required: true
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Public-safe summary
+      description: No payloads, no steps to exploit, no secrets.
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: App version / commit
+
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Confirmations
+      options:
+        - label: This report contains no exploit details or secrets.
+          required: true
+        - label: I read SECURITY.md.
+          required: true

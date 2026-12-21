@@ -381,6 +381,40 @@ const api = (function () {
     return { volts: volts, short: false };
   }
 
+  /* ---- 4-state digital logic (0/1/X/Z) ---- */
+  var LOGIC_X = 'X', LOGIC_Z = 'Z';
+  function logicValue(v) {
+    if (v === 0 || v === false || v === '0') return 0;
+    if (v === 1 || v === true || v === '1') return 1;
+    if (v === 'Z' || v === 'z' || v === 3) return 'Z';
+    return 'X';
+  }
+  function logicNot(a) { a = logicValue(a); return a === 0 ? 1 : a === 1 ? 0 : 'X'; }
+  function logicAnd(a, b) { a = logicValue(a); b = logicValue(b); if (a === 0 || b === 0) return 0; if (a === 1 && b === 1) return 1; return 'X'; }
+  function logicOr(a, b) { a = logicValue(a); b = logicValue(b); if (a === 1 || b === 1) return 1; if (a === 0 && b === 0) return 0; return 'X'; }
+  function logicXor(a, b) { a = logicValue(a); b = logicValue(b); if ((a === 0 || a === 1) && (b === 0 || b === 1)) return (a ^ b); return 'X'; }
+  function logicNand(a, b) { return logicNot(logicAnd(a, b)); }
+  function logicNor(a, b) { return logicNot(logicOr(a, b)); }
+  function logicXnor(a, b) { return logicNot(logicXor(a, b)); }
+  function resolveWiredLogic(drivers) { // multiple drivers on one net: Z = no drive, 0+1 = contention
+    var has0 = false, has1 = false, hasX = false;
+    (drivers || []).forEach(function (d) { d = logicValue(d); if (d === 0) has0 = true; else if (d === 1) has1 = true; else if (d === 'X') hasX = true; });
+    if (has0 && has1) return { value: 'X', contention: true };
+    if (hasX) return { value: 'X', contention: false };
+    if (has1) return { value: 1, contention: false };
+    if (has0) return { value: 0, contention: false };
+    return { value: 'Z', contention: false };
+  }
+  function checkSetupHold(dataChangeSec, clockEdgeSec, setupSec, holdSec) {
+    var setupSlack = clockEdgeSec - dataChangeSec - setupSec;
+    var holdSlack = dataChangeSec - clockEdgeSec - holdSec;
+    var violation = null;
+    if (dataChangeSec <= clockEdgeSec) { if (setupSlack < 0) violation = 'setup'; }
+    else if (holdSlack < 0) violation = 'hold';
+    return { ok: !violation, setupSlack: setupSlack, holdSlack: holdSlack, violation: violation };
+  }
+  /* ---- end 4-state digital logic ---- */
+
   return {
     E24: E24, E12: E12, E6: E6, mantissaValues: mantissaValues,
     fmtOhms: fmtOhms, fmtFarad: fmtFarad, fmtHenry: fmtHenry, slugify: slugify,
@@ -395,6 +429,9 @@ const api = (function () {
     BB_COL_Y: BB_COL_Y, BB_RAIL_Y: BB_RAIL_Y, BB_W: BB_W, BB_H: BB_H, BB_SIZES: BB_SIZES, bbSizeFor: bbSizeFor,
     bbParseHole: bbParseHole, bbStripKey: bbStripKey, bbHolePos: bbHolePos, bbLegacyPin: bbLegacyPin, bbAllHoles: bbAllHoles, bbNearestHole: bbNearestHole,
     solveNodal: solveNodal, setNodalWasmSolver: setNodalWasmSolver,
+    logicValue: logicValue, logicNot: logicNot, logicAnd: logicAnd, logicOr: logicOr, logicXor: logicXor,
+    logicNand: logicNand, logicNor: logicNor, logicXnor: logicXnor, resolveWiredLogic: resolveWiredLogic,
+    checkSetupHold: checkSetupHold, LOGIC_X: LOGIC_X, LOGIC_Z: LOGIC_Z,
     PIN_TAG_COLORS: PIN_TAG_COLORS, pinTagOf: pinTagOf, pinColorOf: pinColorOf
   };
 })();

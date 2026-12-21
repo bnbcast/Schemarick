@@ -17,13 +17,14 @@ interface AdsrParams {
 export function createOsc(ctx: AudioContext, wave: OscWave = 'sine', freqHz = 440): OscillatorNode {
   const osc = ctx.createOscillator();
   osc.type = wave;
-  osc.frequency.value = Math.max(0, freqHz);
+  osc.frequency.value = Number.isFinite(freqHz) ? Math.max(0, Math.min(24000, freqHz)) : 440;
   return osc;
 }
 
-/** Generate a mono `AudioBuffer` of white, pink, or brown noise. */
+/** Generate a mono `AudioBuffer` of white, pink, or brown noise (capped at 30 s). */
 export function createNoiseBuffer(ctx: AudioContext, color: NoiseColor = 'white', seconds = 2): AudioBuffer {
-  const len = Math.max(1, Math.round(ctx.sampleRate * seconds));
+  const safeSec = Number.isFinite(seconds) ? Math.max(0.01, Math.min(30, seconds)) : 2;
+  const len = Math.max(1, Math.round(ctx.sampleRate * safeSec));
   const buf = ctx.createBuffer(1, len, ctx.sampleRate);
   const data = buf.getChannelData(0);
   let last = 0;
@@ -90,13 +91,14 @@ export function createDelayFx(ctx: AudioContext, timeSec = 0.25, feedback = 0.35
   return { input: delay, output: out };
 }
 
-/** Build a soft-clipping waveshaper curve for distortion effects. */
+/** Build a soft-clipping waveshaper curve for distortion effects (capped at 65536 samples). */
 export function createDistortionCurve(amount = 20, samples = 1024): Float32Array {
-  const k = Math.max(0, amount);
-  const curve = new Float32Array(samples);
+  const k = Number.isFinite(amount) ? Math.max(0, amount) : 20;
+  const n = Number.isFinite(samples) ? Math.max(2, Math.min(65536, Math.floor(samples))) : 1024;
+  const curve = new Float32Array(n);
   const deg = Math.PI / 180;
-  for (let i = 0; i < samples; i++) {
-    const x = (i * 2) / samples - 1;
+  for (let i = 0; i < n; i++) {
+    const x = (i * 2) / n - 1;
     curve[i] = ((3 + k) * x * 20 * deg) / (Math.PI + k * Math.abs(x));
   }
   return curve;
@@ -132,7 +134,7 @@ export function createWaveformAnalyzer(ctx: AudioContext, fftSize = 512): {
       node.getByteTimeDomainData(buf);
       let sum = 0;
       for (let i = 0; i < buf.length; i++) {
-        const v = (buf[i] - 128) / 128;
+        const v = ((buf[i] ?? 128) - 128) / 128;
         sum += v * v;
       }
       return Math.sqrt(sum / Math.max(1, buf.length));
@@ -182,7 +184,7 @@ export function encodeWavPcm16(samples: Float32Array, sampleRate = 44100): Uint8
   writeStr(36, 'data');
   view.setUint32(40, dataBytes, true);
   for (let i = 0; i < numSamples; i++) {
-    const clamped = Math.max(-1, Math.min(1, samples[i]));
+    const clamped = Math.max(-1, Math.min(1, samples[i] ?? 0));
     view.setInt16(44 + i * 2, clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff, true);
   }
   return new Uint8Array(buf);
@@ -229,4 +231,100 @@ export function createStereoPanner(ctx: AudioContext, pan = 0): StereoPannerNode
   const node = ctx.createStereoPanner();
   node.pan.value = Math.max(-1, Math.min(1, pan));
   return node;
+}
+
+/** Minimal AudioContext surface used by lifecycle helpers (injectable for tests). */
+export interface AudioContextLike {
+  state: string;
+  resume?: () => Promise<void>;
+  suspend?: () => Promise<void>;
+  close?: () => Promise<void>;
+}
+
+/**
+ * Resume an AudioContext from a user gesture, swallowing autoplay-policy rejections.
+ * Returns the resulting state so callers can show a "tap to enable audio" hint.
+ */
+export async function resumeAudioContext(ctx: AudioContextLike): Promise<string> {
+  if (ctx.state === 'running' || ctx.state === 'closed') return ctx.state;
+  try {
+    await ctx.resume?.();
+  } catch {
+    /* autoplay blocked until the next gesture */
+  }
+  return ctx.state;
+}
+
+/**
+ * Cleanly suspend then close an AudioContext on unmount/project switch.
+ * Idempotent, and never throws when the context is already closed.
+ */
+export async function disposeAudioContext(ctx: AudioContextLike): Promise<void> {
+  if (ctx.state === 'closed') return;
+  try {
+    if (ctx.state === 'running') await ctx.suspend?.();
+  } catch {
+    /* ignore */
+  }
+  try {
+    await ctx.close?.();
+  } catch {
+    /* already closed or interrupted */
+  }
+}
+
+/**
+ * Bounded voice pool for oscillators/buffer sources: caps simultaneous voices,
+ * steals the oldest voice when full, and tracks active ids so nothing leaks.
+ */
+export class VoiceLimiter {
+  readonly maxVoices: number;
+  private order: string[] = [];
+  private stolen = 0;
+
+  constructor(maxVoices = 8) {
+    this.maxVoices = Number.isFinite(maxVoices) ? Math.max(1, Math.floor(maxVoices)) : 8;
+  }
+
+  /** Ask for a voice slot. Returns `{ allowed, stolenId }`; refused only when the id is already active. */
+  acquire(id: string): { allowed: boolean; stolenId: string | null } {
+    const existing = this.order.indexOf(id);
+    if (existing >= 0) return { allowed: false, stolenId: null };
+    let stolenId: string | null = null;
+    while (this.order.length >= this.maxVoices) {
+      stolenId = this.order.shift() ?? null;
+      if (stolenId) this.stolen++;
+    }
+    this.order.push(id);
+    return { allowed: true, stolenId };
+  }
+
+  release(id: string): boolean {
+    const i = this.order.indexOf(id);
+    if (i < 0) return false;
+    this.order.splice(i, 1);
+    return true;
+  }
+
+  releaseAll(): string[] {
+    const ids = this.order;
+    this.order = [];
+    return ids;
+  }
+
+  has(id: string): boolean {
+    return this.order.includes(id);
+  }
+
+  get activeCount(): number {
+    return this.order.length;
+  }
+
+  get activeIds(): readonly string[] {
+    return this.order;
+  }
+
+  get stealCount(): number {
+    return this.stolen;
+  }
 }

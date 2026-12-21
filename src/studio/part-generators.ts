@@ -5,6 +5,80 @@ interface CircuitValidationResult {
   errors: string[];
 }
 
+/* ---------------------------------------------------------------------------
+ * URL allowlisting for values rendered into href/src attributes.
+ * ------------------------------------------------------------------------- */
+
+export interface SafeUrlOptions {
+  allowHttp?: boolean;
+  allowMailto?: boolean;
+  allowRelative?: boolean;
+  allowedHosts?: readonly string[];
+  maxLength?: number;
+}
+
+const URL_CONTROL_RE = /[\u0000-\u001f\u007f]/;
+
+/**
+ * Return a normalized URL only when it is https, an allowed http/mailto URL,
+ * or a safe relative path. Blocks javascript:, data:, file:, blob:, vbscript:,
+ * embedded credentials, control characters, and protocol-relative tricks.
+ */
+export function safeExternalUrl(raw: unknown, options: SafeUrlOptions = {}): string | null {
+  const text = String(raw ?? '').trim();
+  const maxLength = options.maxLength ?? 2048;
+  if (!text || text.length > maxLength || URL_CONTROL_RE.test(text)) return null;
+  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(text);
+  if (!scheme) {
+    if (options.allowRelative === false) return null;
+    if (/\\/.test(text)) return null;
+    if (/%3a/i.test(text.slice(0, 16))) return null;
+    if (text.startsWith('//')) {
+      try {
+        const parsed = new URL('https:' + text);
+        return parsed.protocol === 'https:' ? parsed.toString() : null;
+      } catch {
+        return null;
+      }
+    }
+    return text;
+  }
+  const protocol = (scheme[1] ?? '').toLowerCase();
+  if (protocol === 'mailto') {
+    if (!options.allowMailto) return null;
+    const address = text.slice(scheme[0].length);
+    return /^[^\s<>"'@]+@[^\s<>"'@]+\.[^\s<>"'@]+(?:\?[^\s<>"']*)?$/.test(address) ? text : null;
+  }
+  if (protocol !== 'https' && !(protocol === 'http' && options.allowHttp)) return null;
+  try {
+    const parsed = new URL(text);
+    if (parsed.username || parsed.password) return null;
+    if (options.allowedHosts && !options.allowedHosts.includes(parsed.hostname)) return null;
+    const normalized = parsed.toString();
+    return normalized.length <= maxLength ? normalized : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Allow only raster data URLs or safe https/http/relative image sources (never data:text/html or SVG). */
+export function safeImageSrc(raw: unknown, options: SafeUrlOptions = {}): string | null {
+  const text = String(raw ?? '').trim();
+  if (/^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+$/i.test(text)) {
+    return text.length <= 8 * 1024 * 1024 ? text : null;
+  }
+  if (text.startsWith('#')) return null;
+  return safeExternalUrl(text, { ...options, allowMailto: false });
+}
+
+function escapeHtmlAttr(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
 /** Validate an imported circuit JSON object against the Schemarick studio schema. */
 export function validateCircuitJson(data: unknown): CircuitValidationResult {
   const errors: string[] = [];
@@ -29,12 +103,17 @@ export function validateCircuitJson(data: unknown): CircuitValidationResult {
 }
 
 /** Generate an embeddable read-only iframe HTML snippet for a Schemarick circuit URL. */
-export function buildEmbedIframeHtml(url: string, opts?: { width?: number | string; height?: number; title?: string }): string {
-  const w = opts?.width ?? '100%';
-  const h = opts?.height ?? 420;
-  const title = (opts?.title ?? 'Schemarick Circuit').replace(/"/g, '&quot;');
-  const safeUrl = url.replace(/"/g, '&quot;');
-  return `<iframe src="${safeUrl}" width="${w}" height="${h}" title="${title}" loading="lazy" style="border:1px solid #334155;border-radius:8px;background:#0f172a"></iframe>`;
+export function buildEmbedIframeHtml(url: string, opts?: { width?: number | string; height?: number; title?: string; sandbox?: string }): string {
+  const safeUrl = safeExternalUrl(url, { allowHttp: false, allowMailto: false, allowRelative: true });
+  if (!safeUrl) throw new Error('Embed URL must be a safe https or relative URL.');
+  const rawWidth = opts?.width ?? '100%';
+  const w = typeof rawWidth === 'number'
+    ? String(Math.max(1, Math.min(4096, Math.floor(rawWidth))))
+    : (/^\d{1,4}(%|px)?$/.test(rawWidth) ? rawWidth : '100%');
+  const h = Math.max(120, Math.min(2160, Math.floor(opts?.height ?? 420)));
+  const title = escapeHtmlAttr(opts?.title ?? 'Schemarick Circuit');
+  const sandbox = escapeHtmlAttr(opts?.sandbox ?? 'allow-scripts');
+  return `<iframe src="${escapeHtmlAttr(safeUrl)}" width="${w}" height="${h}" title="${title}" loading="lazy" sandbox="${sandbox}" referrerpolicy="no-referrer" style="border:1px solid #334155;border-radius:8px;background:#0f172a"></iframe>`;
 }
 
 interface SvgValidationReport {
@@ -53,7 +132,8 @@ export function validateCustomSvg(svgMarkup: string): SvgValidationReport {
   const hasViewBox = /\bviewBox\s*=\s*["'][^"']+["']/i.test(svgMarkup);
   if (!hasViewBox) warnings.push('Missing viewBox attribute');
   const unitMatch = /\bwidth\s*=\s*["'][\d.]+(mm|cm|in|px|pt|mil)["']/i.exec(svgMarkup);
-  const units = unitMatch ? unitMatch[1].toLowerCase() : null;
+  const unitRaw = unitMatch?.[1];
+  const units = unitRaw ? unitRaw.toLowerCase() : null;
   if (!units) warnings.push('No explicit physical unit detected on width attribute');
   const layers: string[] = [];
   for (const id of ['breadboard', 'schematic', 'pcb', 'copper0', 'copper1', 'silkscreen']) {

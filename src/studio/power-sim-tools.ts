@@ -5,7 +5,9 @@ export function checkThermalWattageExceeded(watts: number, ratedWatts: number): 
   status: 'ok' | 'warm' | 'scorch';
   utilizationPct: number;
 } {
-  const pct = (Math.max(0, watts) / Math.max(1e-6, ratedWatts)) * 100;
+  const safeW = Number.isFinite(watts) ? Math.max(0, watts) : 0;
+  const safeRated = Number.isFinite(ratedWatts) ? Math.max(1e-6, ratedWatts) : 1;
+  const pct = (safeW / safeRated) * 100;
   const status = pct >= 100 ? 'scorch' : pct >= 70 ? 'warm' : 'ok';
   return { status, utilizationPct: Math.round(pct * 10) / 10 };
 }
@@ -13,13 +15,16 @@ export function checkThermalWattageExceeded(watts: number, ratedWatts: number): 
 /** Simulation model for a one-shot glass fuse or resettable PTC polyfuse. */
 export class FuseModel {
   public tripped = false;
+  public readonly tripCurrentA: number;
+  public readonly resettable: boolean;
 
-  constructor(
-    public readonly tripCurrentA: number,
-    public readonly resettable = false
-  ) {}
+  constructor(tripCurrentA: number, resettable = false) {
+    this.tripCurrentA = Number.isFinite(tripCurrentA) && tripCurrentA > 0 ? tripCurrentA : 1;
+    this.resettable = Boolean(resettable);
+  }
 
   step(currentA: number): boolean {
+    if (!Number.isFinite(currentA)) return this.tripped;
     if (Math.abs(currentA) >= this.tripCurrentA) {
       this.tripped = true;
     } else if (this.resettable && Math.abs(currentA) < this.tripCurrentA * 0.25) {
@@ -86,9 +91,14 @@ export function bridgeRectifierOutputV(acRmsV: number, diodeDropV = 0.7, loadCur
   dcPeakV: number;
   rippleVpp: number;
 } {
-  const dcPeakV = Math.max(0, acRmsV * Math.SQRT2 - 2 * diodeDropV);
-  const rippleVpp = filterCapF > 0 && loadCurrentA > 0
-    ? loadCurrentA / (2 * mainsHz * filterCapF)
+  const safeAc = Number.isFinite(acRmsV) ? Math.max(0, acRmsV) : 0;
+  const safeDrop = Number.isFinite(diodeDropV) ? Math.max(0, diodeDropV) : 0.7;
+  const safeLoad = Number.isFinite(loadCurrentA) ? Math.max(0, loadCurrentA) : 0;
+  const safeCap = Number.isFinite(filterCapF) ? Math.max(0, filterCapF) : 0;
+  const safeHz = Number.isFinite(mainsHz) && mainsHz > 0 ? mainsHz : 60;
+  const dcPeakV = Math.max(0, safeAc * Math.SQRT2 - 2 * safeDrop);
+  const rippleVpp = safeCap > 0 && safeLoad > 0
+    ? safeLoad / (2 * safeHz * safeCap)
     : 0;
   return {
     dcPeakV: Math.round(dcPeakV * 100) / 100,

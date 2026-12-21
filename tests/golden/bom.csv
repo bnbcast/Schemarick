@@ -1,0 +1,6 @@
+Qty,Reference,Part,Value,Slug,Footprint
+1,C1,Capacitor 100n,1e-7F,c-100n,THT-2P
+1,U1,Op-Amp 8,—,opamp-8,MOD-8P
+1,D1,Red LED,—,led-red,THT-2P
+1,R1,Resistor 1k,1000Ω,r-1k,THT-2P
+1,R2,Resistor 1k,2200Ω,r-1k,THT-2P

@@ -29,9 +29,9 @@ interface LightSpec {
   type: 'ambient' | 'directional' | 'point' | 'spot';
   color: [number, number, number];
   intensity: number;
-  position?: [number, number, number];
-  direction?: [number, number, number];
-  coneAngleDeg?: number;
+  position?: [number, number, number] | undefined;
+  direction?: [number, number, number] | undefined;
+  coneAngleDeg?: number | undefined;
 }
 
 export function createLight(type: LightSpec['type'], opts?: Partial<Omit<LightSpec, 'type'>>): LightSpec {
@@ -133,7 +133,9 @@ export function buildInstanceMatrices(positions: Array<[number, number, number]>
   const mats = new Float32Array(positions.length * 16);
   for (let i = 0; i < positions.length; i++) {
     const o = i * 16;
-    const [x, y, z] = positions[i];
+    const p = positions[i];
+    if (p === undefined) continue;
+    const [x, y, z] = p;
     mats[o] = 1; mats[o + 5] = 1; mats[o + 10] = 1; mats[o + 15] = 1;
     mats[o + 12] = x; mats[o + 13] = y; mats[o + 14] = z;
   }

@@ -6,6 +6,10 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import type { PcbOutlinePresetId } from './pcb-custom-shapes.ts';
+import { PCB_LAYER_PALETTE, STATUS_STYLES } from './a11y-palette.ts';
+import { menuIndexForKey, tabIndexForKey } from './a11y-popup.ts';
+import { useDialogA11y } from './dialog-a11y.ts';
+import { sharedBodyScrollLock } from './a11y-dialog.ts';
 
 export interface PcbStudioDockProps {
   traceTool: 'none' | 'top' | 'bottom';
@@ -31,9 +35,54 @@ export interface PcbStudioDockProps {
   onLayerExtraChange?: (extra: Record<string, boolean>) => void;
   onObjectVisChange?: (obj: Record<string, { selected: boolean; visible: boolean }>) => void;
   onToast?: (msg: string) => void;
+  /** Workspace/project identity so dock pane selection is restored per workspace (0796). */
+  workspaceKey?: string;
 }
 
 type LayerTab = 'all' | 'copper' | 'non-copper' | 'object';
+
+const LAYER_TABS: ReadonlyArray<{ id: LayerTab; label: string }> = [
+  { id: 'all', label: 'All' },
+  { id: 'copper', label: 'Copper' },
+  { id: 'non-copper', label: 'Non-Copper' },
+  { id: 'object', label: 'Object' }
+];
+
+interface StoredDockState {
+  activeToolId?: string;
+  layerTab?: LayerTab;
+  toolsMin?: boolean;
+  layersMin?: boolean;
+}
+
+function dockStorageKey(workspaceKey: string): string {
+  return `schemarick:pcb-dock:v1:${workspaceKey || 'default'}`;
+}
+
+function loadDockState(workspaceKey: string): StoredDockState {
+  try {
+    const raw = localStorage.getItem(dockStorageKey(workspaceKey));
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, unknown> | null;
+    if (!parsed || typeof parsed !== 'object') return {};
+    const out: StoredDockState = {};
+    if (typeof parsed.activeToolId === 'string') out.activeToolId = parsed.activeToolId;
+    if (LAYER_TABS.some((t) => t.id === parsed.layerTab)) out.layerTab = parsed.layerTab as LayerTab;
+    if (typeof parsed.toolsMin === 'boolean') out.toolsMin = parsed.toolsMin;
+    if (typeof parsed.layersMin === 'boolean') out.layersMin = parsed.layersMin;
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+function saveDockState(workspaceKey: string, state: StoredDockState): void {
+  try {
+    localStorage.setItem(dockStorageKey(workspaceKey), JSON.stringify(state));
+  } catch {
+    /* quota or privacy mode: dock state simply is not persisted */
+  }
+}
 
 interface LayerDef {
   num: number;
@@ -47,18 +96,18 @@ interface LayerDef {
 }
 
 export const EASYEDA_21_LAYERS: ReadonlyArray<LayerDef> = [
-  { num: 1, id: 'top', name: 'TopLayer', type: 'Signal', kind: 'copper', color: '#FF0000', defaultVisible: true, defaultTransparency: 0 },
-  { num: 2, id: 'bottom', name: 'BottomLayer', type: 'Signal', kind: 'copper', color: '#0000FF', defaultVisible: true, defaultTransparency: 0 },
-  { num: 3, id: 'silk', name: 'TopSilkLayer', type: 'Non-Signal', kind: 'non-copper', color: '#FFFF00', defaultVisible: true, defaultTransparency: 0 },
-  { num: 4, id: 'bottomSilk', name: 'BottomSilkLayer', type: 'Non-Signal', kind: 'non-copper', color: '#66CC33', defaultVisible: true, defaultTransparency: 0 },
-  { num: 5, id: 'topPaste', name: 'TopPasteMaskLayer', type: 'Non-Signal', kind: 'non-copper', color: '#808080', defaultVisible: true, defaultTransparency: 0 },
+  { num: 1, id: 'top', name: 'TopLayer', type: 'Signal', kind: 'copper', color: PCB_LAYER_PALETTE.light.topCopper, defaultVisible: true, defaultTransparency: 0 },
+  { num: 2, id: 'bottom', name: 'BottomLayer', type: 'Signal', kind: 'copper', color: PCB_LAYER_PALETTE.light.bottomCopper, defaultVisible: true, defaultTransparency: 0 },
+  { num: 3, id: 'silk', name: 'TopSilkLayer', type: 'Non-Signal', kind: 'non-copper', color: PCB_LAYER_PALETTE.light.topSilk, defaultVisible: true, defaultTransparency: 0 },
+  { num: 4, id: 'bottomSilk', name: 'BottomSilkLayer', type: 'Non-Signal', kind: 'non-copper', color: PCB_LAYER_PALETTE.light.bottomSilk, defaultVisible: true, defaultTransparency: 0 },
+  { num: 5, id: 'topPaste', name: 'TopPasteMaskLayer', type: 'Non-Signal', kind: 'non-copper', color: PCB_LAYER_PALETTE.light.paste, defaultVisible: true, defaultTransparency: 0 },
   { num: 6, id: 'bottomPaste', name: 'BottomPasteMaskLayer', type: 'Non-Signal', kind: 'non-copper', color: '#800000', defaultVisible: true, defaultTransparency: 0 },
-  { num: 7, id: 'topMask', name: 'TopSolderMaskLayer', type: 'Non-Signal', kind: 'non-copper', color: '#800080', defaultVisible: true, defaultTransparency: 0 },
+  { num: 7, id: 'topMask', name: 'TopSolderMaskLayer', type: 'Non-Signal', kind: 'non-copper', color: PCB_LAYER_PALETTE.light.solderMask, defaultVisible: true, defaultTransparency: 0 },
   { num: 8, id: 'bottomMask', name: 'BottomSolderMaskLayer', type: 'Non-Signal', kind: 'non-copper', color: '#00CCFF', defaultVisible: true, defaultTransparency: 0 },
-  { num: 9, id: 'rats', name: 'Ratlines', type: 'Other', kind: 'non-copper', color: '#6464FF', defaultVisible: true, defaultTransparency: null },
-  { num: 10, id: 'outline', name: 'BoardOutLine', type: 'Other', kind: 'non-copper', color: '#FF00FF', defaultVisible: true, defaultTransparency: 0 },
+  { num: 9, id: 'rats', name: 'Ratlines', type: 'Other', kind: 'non-copper', color: PCB_LAYER_PALETTE.light.ratsnest, defaultVisible: true, defaultTransparency: null },
+  { num: 10, id: 'outline', name: 'BoardOutLine', type: 'Other', kind: 'non-copper', color: PCB_LAYER_PALETTE.light.edgeCuts, defaultVisible: true, defaultTransparency: 0 },
   { num: 11, id: 'multi', name: 'Multi-Layer', type: 'Signal', kind: 'copper', color: '#C0C0C0', defaultVisible: true, defaultTransparency: 0 },
-  { num: 12, id: 'doc', name: 'Document', type: 'Other', kind: 'non-copper', color: '#FFFFFF', defaultVisible: true, defaultTransparency: 0 },
+  { num: 12, id: 'doc', name: 'Document', type: 'Other', kind: 'non-copper', color: '#4B5563', defaultVisible: true, defaultTransparency: 0 },
   { num: 13, id: 'topAsm', name: 'TopAssembly', type: 'Other', kind: 'non-copper', color: '#33CC99', defaultVisible: true, defaultTransparency: 0 },
   { num: 14, id: 'bottomAsm', name: 'BottomAssembly', type: 'Other', kind: 'non-copper', color: '#5555FF', defaultVisible: false, defaultTransparency: 0 },
   { num: 15, id: 'mechanical', name: 'Mechanical', type: 'Other', kind: 'non-copper', color: '#F022F0', defaultVisible: false, defaultTransparency: 0 },
@@ -66,8 +115,8 @@ export const EASYEDA_21_LAYERS: ReadonlyArray<LayerDef> = [
   { num: 17, id: 'compShape', name: 'ComponentShapeLayer', type: 'Other', kind: 'non-copper', color: '#00CCCC', defaultVisible: false, defaultTransparency: 40 },
   { num: 18, id: 'leadShape', name: 'LeadShapeLayer', type: 'Other', kind: 'non-copper', color: '#CC9999', defaultVisible: false, defaultTransparency: 0 },
   { num: 19, id: 'compMark', name: 'ComponentMarkingLayer', type: 'Other', kind: 'non-copper', color: '#66FFCC', defaultVisible: false, defaultTransparency: 0 },
-  { num: 20, id: 'hole', name: 'Hole', type: 'Other', kind: 'non-copper', color: '#222222', defaultVisible: true, defaultTransparency: 0 },
-  { num: 21, id: 'drcError', name: 'DRCError', type: 'Other', kind: 'non-copper', color: '#FFFFFF', defaultVisible: true, defaultTransparency: 0 }
+  { num: 20, id: 'hole', name: 'Hole', type: 'Other', kind: 'non-copper', color: PCB_LAYER_PALETTE.light.drill, defaultVisible: true, defaultTransparency: 0 },
+  { num: 21, id: 'drcError', name: 'DRCError', type: 'Other', kind: 'non-copper', color: STATUS_STYLES.error.lightColor, defaultVisible: true, defaultTransparency: 0 }
 ];
 
 const OBJECT_LABELS: ReadonlyArray<[string, string]> = [
@@ -289,15 +338,19 @@ export default function PcbStudioDock({
   openLayerManagerSignal = 0,
   onLayerExtraChange,
   onObjectVisChange,
-  onToast
+  onToast,
+  workspaceKey = 'default'
 }: PcbStudioDockProps) {
-  const [toolsMin, setToolsMin] = useState(defaultToolsMin);
-  const [layersMin, setLayersMin] = useState(defaultLayersMin);
+  const [initialDock] = useState(() => loadDockState(workspaceKey));
+  const [toolsMin, setToolsMin] = useState(initialDock.toolsMin ?? defaultToolsMin);
+  const [layersMin, setLayersMin] = useState(initialDock.layersMin ?? defaultLayersMin);
   const [layersPinned, setLayersPinned] = useState(true);
-  const [layerTab, setLayerTab] = useState<LayerTab>('all');
-  const [activeToolId, setActiveToolId] = useState<string>('select');
+  const [layerTab, setLayerTab] = useState<LayerTab>(initialDock.layerTab ?? 'all');
+  const [activeToolId, setActiveToolId] = useState<string>(initialDock.activeToolId ?? 'select');
   const [layerMgrOpen, setLayerMgrOpen] = useState(false);
   const [copperLayerCount, setCopperLayerCount] = useState('2');
+  const layerTabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const layerMgrRef = useRef<HTMLDivElement | null>(null);
 
   const [toolsPos, setToolsPos] = useState({ x: 96, y: 12 });
   const [layersPos, setLayersPos] = useState({ x: 468, y: 12 });
@@ -343,6 +396,21 @@ export default function PcbStudioDock({
     if (openLayerManagerSignal > 0) setLayerMgrOpen(true);
   }, [openLayerManagerSignal]);
 
+  /* 0796: persist the active dock pane per workspace so switching files/views does not reset it. */
+  useEffect(() => {
+    saveDockState(workspaceKey, { activeToolId, layerTab, toolsMin, layersMin });
+  }, [workspaceKey, activeToolId, layerTab, toolsMin, layersMin]);
+
+  useDialogA11y(layerMgrRef, () => setLayerMgrOpen(false), layerMgrOpen);
+
+  /* 0792: lock background canvas scrolling while the layer manager is open. */
+  useEffect(() => {
+    if (!layerMgrOpen) return;
+    const lock = sharedBodyScrollLock();
+    if (!lock) return;
+    return lock.lock();
+  }, [layerMgrOpen]);
+
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
       const d = dragRef.current;
@@ -355,9 +423,13 @@ export default function PcbStudioDock({
     const onUp = () => { dragRef.current = null; };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    window.addEventListener('blur', onUp);
     return () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      window.removeEventListener('blur', onUp);
     };
   }, []);
 
@@ -472,6 +544,7 @@ export default function PcbStudioDock({
                   type="button"
                   title={tool.title}
                   aria-label={tool.title}
+                  aria-pressed={active}
                   onClick={() => handleToolClick(tool.id, tool.title)}
                   style={{
                     width: 28,
@@ -563,13 +636,28 @@ export default function PcbStudioDock({
 
         {!layersMin && (
           <div style={{ background: '#ffffff', position: 'relative' }}>
-            <div style={{ display: 'flex', borderBottom: '1px solid #d4d4d4', fontSize: 11.5, background: '#e4e4e4' }}>
-              {([['all', 'All'], ['copper', 'Copper'], ['non-copper', 'Non-Copper'], ['object', 'Object']] as const).map(([id, label]) => {
+            <div role="tablist" aria-label="Layer categories" style={{ display: 'flex', borderBottom: '1px solid #d4d4d4', fontSize: 11.5, background: '#e4e4e4' }}>
+              {LAYER_TABS.map(({ id, label }, index) => {
                 const active = layerTab === id;
                 return (
                   <button
                     key={id}
+                    ref={(el: HTMLButtonElement | null) => { layerTabRefs.current[id] = el; }}
                     type="button"
+                    role="tab"
+                    id={`pcb-layer-tab-${id}`}
+                    aria-selected={active}
+                    aria-controls={`pcb-layer-panel-${id}`}
+                    tabIndex={active ? 0 : -1}
+                    onKeyDown={(e: { key: string; preventDefault: () => void }) => {
+                      const nextIndex = tabIndexForKey(index, LAYER_TABS.length, e.key, 'horizontal');
+                      if (nextIndex == null) return;
+                      e.preventDefault();
+                      const next = LAYER_TABS[nextIndex];
+                      if (!next) return;
+                      setLayerTab(next.id);
+                      layerTabRefs.current[next.id]?.focus();
+                    }}
                     onClick={() => setLayerTab(id)}
                     style={{
                       flex: id === 'non-copper' ? 1.45 : 1,
@@ -588,6 +676,8 @@ export default function PcbStudioDock({
                 );
               })}
             </div>
+
+            <div role="tabpanel" id={`pcb-layer-panel-${layerTab}`} aria-labelledby={`pcb-layer-tab-${layerTab}`} tabIndex={0}>
 
             {layerTab === 'object' ? (
               <div style={{ maxHeight: 432, overflowY: 'auto', background: '#ffffff', padding: '4px 4px 10px' }}>
@@ -746,6 +836,7 @@ export default function PcbStudioDock({
                 })}
               </div>
             )}
+            </div>
 
             {/* Subtle bottom-right EasyEDA resize grip */}
             <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style={{ position: 'absolute', right: 2, bottom: 2, pointerEvents: 'none' }}>
@@ -758,6 +849,7 @@ export default function PcbStudioDock({
       {/* 3. Exact 21-Row EasyEDA "Layer Manager" Modal */}
       {layerMgrOpen && (
         <div
+          ref={layerMgrRef}
           role="dialog"
           aria-modal="true"
           aria-label="Layer Manager"

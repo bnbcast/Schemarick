@@ -175,7 +175,7 @@ export default function Projects() {
                       {partObjs.map((c) => (
                         <a key={c.slug} className="proj-part-link" href={BASE_NOSLASH + '/c/' + c.slug}>
                           <span className="proj-part-dot" style={{ background: catMeta(c.cat).color }} />
-                          <span>{c.name.split('(')[0].trim()}</span>
+                          <span>{(c.name.split('(')[0] ?? '').trim()}</span>
                         </a>
                       ))}
                     </div>

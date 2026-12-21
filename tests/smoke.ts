@@ -7,17 +7,18 @@ import runLogicTests from './logic.ts';
 import runSketchTests from './sketch.ts';
 import runStudioSimTests from './studio-sim.ts';
 import runLearnTests from './learn.ts';
+import type { SmokeContext } from './smoke-context.ts';
 
 let failures = 0;
-function t(name, fn) {
+function t(name: string, fn: () => void): void {
   try { fn(); console.log('PASS  ' + name); }
-  catch (e) { failures++; console.log('FAIL  ' + name + ' :: ' + e.message); }
+  catch (e) { failures++; console.log('FAIL  ' + name + ' :: ' + (e instanceof Error ? e.message : String(e))); }
 }
-function approx(a, b, eps) { assert.ok(Math.abs(a - b) <= (eps == null ? 1e-6 : eps), a + ' !~= ' + b); }
+function approx(a: number, b: number, eps?: number): void { assert.ok(Math.abs(a - b) <= (eps == null ? 1e-6 : eps), a + ' !~= ' + b); }
 
-const ctx = { t, assert, approx, L, D };
-const cat = runCatalogTests(ctx);
-ctx.cat = cat;
+const cat = D.generateCatalog();
+const ctx: SmokeContext = { t, assert, approx, L, D, cat };
+runCatalogTests(ctx);
 runLogicTests(ctx);
 runSketchTests(ctx);
 runStudioSimTests(ctx);

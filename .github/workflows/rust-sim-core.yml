@@ -15,19 +15,32 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: rust-sim-core-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check-and-test:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Cache cargo registry + target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            crates/sim-core/target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('crates/sim-core/Cargo.toml') }}
+          restore-keys: ${{ runner.os }}-cargo-
       - name: Setup Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
           components: clippy
-      - name: Check no-panic clippy lints (unwrap/expect)
-        run: cargo clippy --manifest-path crates/sim-core/Cargo.toml --lib -- -D clippy::unwrap_used -D clippy::expect_used
+      - name: Check no-panic clippy lints (unwrap/expect/warnings)
+        run: cargo clippy --manifest-path crates/sim-core/Cargo.toml --lib -- -D warnings -D clippy::unwrap_used -D clippy::expect_used
       - name: Run unit tests (native)
         run: cargo test --manifest-path crates/sim-core/Cargo.toml
       - name: Build WASM cdylib (release, opt-level=z)
@@ -47,11 +60,16 @@ jobs:
           else
             echo "wasm-opt not present on runner; skipping"
           fi
-      - name: Report WASM size (raw + gzip)
+      - name: Enforce WASM size budget (<= 512 KiB gzipped)
         run: |
           WASM=crates/sim-core/pkg/schemarick_sim_core_bg.wasm
           ls -lh "$WASM"
-          echo "gzip bytes: $(gzip -c "$WASM" | wc -c)"
+          GZ_BYTES=$(gzip -c "$WASM" | wc -c)
+          echo "gzip bytes: $GZ_BYTES"
+          if [ "$GZ_BYTES" -gt 524288 ]; then
+            echo "::error::WASM gzipped size ($GZ_BYTES bytes) exceeds 512 KiB budget!"
+            exit 1
+          fi
       - name: Upload WASM package artifact
         uses: actions/upload-artifact@v4
         with:

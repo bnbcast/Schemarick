@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemarick.example/schemas/release-manifest.schema.json",
+  "title": "Schemarick release manifest",
+  "description": "Immutable record of a released Studio build (hardening 0971/0986).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "version", "gitTag", "gitCommit", "builtAt", "artifacts", "checks", "signOff"],
+  "properties": {
+    "schema": { "const": "schemarick.release-manifest/v1" },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "gitTag": { "type": "string", "minLength": 1 },
+    "gitCommit": { "type": "string", "pattern": "^[0-9a-f]{7,40}$" },
+    "builtAt": { "type": "string", "format": "date-time" },
+    "nodeVersion": { "type": "string" },
+    "artifacts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "sha256", "bytes"],
+        "properties": {
+          "name": { "type": "string" },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "bytes": { "type": "integer", "minimum": 0 },
+          "kind": { "enum": ["dist", "wasm", "source-tag", "sbom", "schema", "test-report", "fab-sample"] }
+        }
+      }
+    },
+    "checks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["typecheck", "unitTests", "smokeTests", "rustTests", "securityScan"],
+      "properties": {
+        "typecheck": { "enum": ["pass", "fail"] },
+        "unitTests": { "enum": ["pass", "fail"] },
+        "smokeTests": { "enum": ["pass", "fail"] },
+        "rustTests": { "enum": ["pass", "fail", "not-run"] },
+        "securityScan": { "enum": ["pass", "fail"] },
+        "coveragePercent": { "type": "number", "minimum": 0, "maximum": 100 },
+        "drcCorpusPassRate": { "type": "number", "minimum": 0, "maximum": 100 }
+      }
+    },
+    "sbom": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": { "enum": ["CycloneDX", "SPDX"] },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "signed": { "type": "boolean" }
+      }
+    },
+    "signOff": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["engineering", "qa", "security", "fabrication"],
+      "properties": {
+        "engineering": { "$ref": "#/$defs/signature" },
+        "qa": { "$ref": "#/$defs/signature" },
+        "security": { "$ref": "#/$defs/signature" },
+        "fabrication": { "$ref": "#/$defs/signature" }
+      }
+    },
+    "knownIssues": { "type": "array", "items": { "type": "string" } },
+    "drcWaivers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["rule", "location", "justification", "approvedBy"],
+        "properties": {
+          "rule": { "type": "string" },
+          "location": { "type": "string" },
+          "justification": { "type": "string" },
+          "approvedBy": { "type": "string" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "role", "date"],
+      "properties": {
+        "name": { "type": "string" },
+        "role": { "type": "string" },
+        "date": { "type": "string", "format": "date" },
+        "decision": { "enum": ["approved", "approved-with-exception", "rejected"] },
+        "note": { "type": "string" }
+      }
+    }
+  }
+}

@@ -1,0 +1,76 @@
+name: DRC/ERC false positive or false negative
+description: A design-rule or electrical-rule check reports a violation that is not real, or misses a real one.
+title: "[DRC/ERC]: "
+labels: ["drc", "erc", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not paste proprietary layouts or net names.** Use board dimensions, layer, generic geometry,
+        and the exact rule message. A false negative (missed violation) is treated as SEV-1/2.
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - False positive (reports a violation that is not there)
+        - False negative (misses a real violation)
+        - Crash / error during check
+    validations:
+      required: true
+
+  - type: dropdown
+    id: checker
+    attributes:
+      label: Checker
+      options:
+        - DRC (PCB)
+        - ERC (schematic)
+        - Both / not sure
+    validations:
+      required: true
+
+  - type: input
+    id: rule
+    attributes:
+      label: Rule / message
+      placeholder: "Clearance: pad U1-3 to trace (0.12 mm < 0.15 mm)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: geometry
+    attributes:
+      label: Minimal geometry
+      description: Coordinates, layer, track width, pad size, spacing.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected-actual
+    attributes:
+      label: Expected vs actual
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: App version / commit
+    validations:
+      required: true
+
+  - type: textarea
+    id: bundle
+    attributes:
+      label: Support bundle / rule settings
+      description: Net class settings, custom rules, and the DRC summary.
+
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Confirmations
+      options:
+        - label: I removed proprietary design data and net names.
+          required: true

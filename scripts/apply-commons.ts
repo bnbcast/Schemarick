@@ -1,7 +1,7 @@
 /* Pin exact-class Wikimedia Commons photos (Cluster BB research) into data.js as
    img: Special:FilePath URL + imgCredit attribution. Idempotent per slug line. */
 import { readFileSync, writeFileSync } from 'node:fs';
-const PHOTOS = {
+const PHOTOS: Record<string, [string, string, string]> = {
   'arduino-uno': ['Arduino Uno - R3.jpg', 'SparkFun Electronics', 'CC BY 2.0'],
   'arduino-nano': ['Arduino Nano.jpg', 'David Mellis', 'CC BY 2.0'],
   'esp32-devkit': ['ESP32 Dev Board.jpg', 'Edwiyanto', 'CC BY-SA 4.0'],
@@ -46,7 +46,7 @@ const PHOTOS = {
   'breadboard-830': ['Electronics-White-Breadboard.jpg', 'Evan-Amos', 'Public domain']
 };
 let src = readFileSync('src/core/data.js', 'utf8');
-let applied = 0; const missing = [];
+let applied = 0; const missing: string[] = [];
 for (const [slug, [file, artist, license]] of Object.entries(PHOTOS)) {
   const url = 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(file.replace(/ /g, '_')) + '?width=800';
   const credit = `Photo: ${file.replace(/^File:/, '')}${artist ? ' by ' + artist : ''} · ${license} · Wikimedia Commons`;

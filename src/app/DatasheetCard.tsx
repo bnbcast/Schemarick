@@ -1,6 +1,7 @@
 /* Datasheet card and external lookup URL builders. */
 import { useState } from 'react';
 import { Icon } from '../icons.tsx';
+import { safeExternalUrl } from '../studio/part-generators.ts';
 
 function cleanPartQuery(name: unknown): string {
   return String(name || '').replace(/[—–].*$/, '').replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim() || String(name || '');
@@ -27,8 +28,10 @@ interface DatasheetCardProps {
 
 export default function DatasheetCard({ ds, status, name, specs, voltage, pinCount, buses }: DatasheetCardProps) {
   const [preview, setPreview] = useState(false);
-  const url = (ds && ds.url) || '';
-  const host = (() => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; } })();
+  const rawUrl = (ds && ds.url) || '';
+  const url = safeExternalUrl(rawUrl, { allowHttp: true }) || '';
+  const href = url || allDatasheetUrl(name);
+  const host = (() => { try { return new URL(href).hostname.replace(/^www\./, ''); } catch { return ''; } })();
   const isSearch = /(alldatasheet|octopart|google|digikey)\.com$/.test(host);
   const verifiedTxt = ds && ds.verified ? 'Verified ' + ds.verified : '';
   const statusLabel = status === 'pdf' ? 'Direct PDF' : status === 'blocked' ? (isSearch ? 'Datasheet Directory' : 'Publisher Page') : status === 'dead' ? 'Link Unreachable' : 'Datasheet Lookup';
@@ -48,7 +51,7 @@ export default function DatasheetCard({ ds, status, name, specs, voltage, pinCou
         {status === 'pdf' && (
           <div style={{ display: 'flex', gap: 6 }}>
             <button className="btn btn-sm" onClick={() => setPreview((v) => !v)}>{preview ? 'Hide Preview' : 'Preview PDF'}</button>
-            <a className="btn btn-sm btn-primary" href={url} target="_blank" rel="noopener noreferrer">Open PDF <Icon name="external" size={12} /></a>
+            <a className="btn btn-sm btn-primary" href={href} target="_blank" rel="noopener noreferrer">Open PDF <Icon name="external" size={12} /></a>
           </div>
         )}
       </header>
@@ -66,7 +69,7 @@ export default function DatasheetCard({ ds, status, name, specs, voltage, pinCou
           </tbody>
         </table>
       </div>
-      {status === 'pdf' && preview && (
+      {status === 'pdf' && preview && url && (
         <>
           <iframe className="ds-frame" src={url} title={name + ' datasheet PDF'} loading="lazy" sandbox="allow-same-origin allow-downloads" referrerPolicy="strict-origin-when-cross-origin" />
           <p className="ds-meta" style={{ marginTop: 6 }}>Embedded datasheet preview — if it stays blank, the publisher blocks embedding; use Open PDF above.</p>
@@ -80,7 +83,7 @@ export default function DatasheetCard({ ds, status, name, specs, voltage, pinCou
               : 'This publisher disables inline PDF embedding — open directly in a new tab.'}
           </span>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            <a className="btn btn-sm btn-primary" href={isSearch ? allDatasheetUrl(name) : url} target="_blank" rel="noopener noreferrer">
+            <a className="btn btn-sm btn-primary" href={isSearch ? allDatasheetUrl(name) : href} target="_blank" rel="noopener noreferrer">
               {isSearch ? 'AllDatasheet' : 'Open at Publisher'} <Icon name="external" size={12} />
             </a>
             <a className="btn btn-sm" href={octopartUrl(name)} target="_blank" rel="noopener noreferrer">Octopart <Icon name="external" size={12} /></a>
@@ -108,7 +111,7 @@ export default function DatasheetCard({ ds, status, name, specs, voltage, pinCou
           </div>
         </div>
       )}
-      <p className="ds-print-link2">Datasheet: <a href={url || allDatasheetUrl(name)} target="_blank" rel="noopener noreferrer">{url || allDatasheetUrl(name)}</a>{verifiedTxt ? ' · ' + verifiedTxt : ''} <button type="button" className="btn btn-sm" style={{ marginLeft: 8 }} onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(url || allDatasheetUrl(name)); }}>Copy link</button></p>
+      <p className="ds-print-link2">Datasheet: <a href={href} target="_blank" rel="noopener noreferrer">{href}</a>{verifiedTxt ? ' · ' + verifiedTxt : ''} <button type="button" className="btn btn-sm" style={{ marginLeft: 8 }} onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(href); }}>Copy link</button></p>
     </section>
   );
 }

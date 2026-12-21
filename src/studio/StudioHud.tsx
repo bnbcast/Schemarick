@@ -1,41 +1,84 @@
 /* Extracted floating camera HUD and keyboard shortcuts popover for Studio. */
+import { useMemo, useState } from 'react';
 import type { Dispatch, RefObject, SetStateAction } from 'react';
 import { Icon } from '../icons.tsx';
 import { KEYBOARD_SHORTCUTS } from './examples-catalog.ts';
+import { STUDIO_MESSAGES } from './i18n-messages.ts';
+import { filterShortcutEntries } from './a11y-shortcuts.ts';
 
-function StudioShortcutsPopover() {
+interface ShortcutEntry {
+  keys: string;
+  action: string;
+  scope?: string;
+}
+
+const BASE_SHORTCUTS: ReadonlyArray<ShortcutEntry> = [
+  { keys: 'Right-Click', action: 'Context menu' },
+  { keys: 'Click Canvas', action: 'Wire checkpoint' },
+  { keys: 'Backspace', action: 'Undo checkpoint' },
+  { keys: 'Drag empty · Space+Drag', action: 'Pan canvas' },
+  { keys: 'Wheel · ⇧+Wheel · Alt+Drag', action: 'Scroll / pan (Select mode)' },
+  { keys: 'Drag empty canvas', action: 'Pan canvas (touch)' },
+  { keys: 'R / ⇧R', action: 'Rotate selected part' },
+  { keys: 'F / C', action: 'Fit all / Center part' },
+  { keys: '+ / − / 0 · ⌃+Wheel', action: 'Zoom in / out / 100%' },
+  { keys: '⌘Z / ⌘⇧Z', action: 'Undo / Redo' },
+  { keys: 'Del', action: 'Delete part or wire' },
+  { keys: '⇧+Drag empty · ⇧Click · ⌘A', action: 'Select parts (multi)' },
+  { keys: 'WASD / Arrows', action: 'Pan camera (keys)' },
+  { keys: '2×Click wire', action: 'Wiring checkpoint on wire' },
+  { keys: 'Esc · 2×Click empty · far Click', action: 'Cancel wiring' },
+  { keys: '⌘⏎ (in editor)', action: 'Run sketch' },
+  { keys: '⌘F / ⌘H', action: 'Find / Replace' },
+  { keys: 'Alt+↑ / Alt+↓', action: 'Move line up / down' },
+  { keys: '⌘/', action: 'Toggle line comment' },
+  { keys: '⌘⇧\\', action: 'Jump to matching bracket' },
+  { keys: '⌘G', action: 'Go to line' },
+  { keys: '⌘P', action: 'Quick open file' },
+  { keys: '⌘⇧P', action: 'Action palette' },
+  { keys: '⌘⇧O', action: 'Go to symbol' },
+  { keys: '⇧Alt+F', action: 'Format code' },
+  { keys: '⌘S', action: 'Format & autosave' },
+  { keys: '?', action: 'Toggle this cheat-sheet' }
+];
+
+const ALL_SHORTCUTS: ReadonlyArray<ShortcutEntry> = [
+  ...BASE_SHORTCUTS,
+  ...KEYBOARD_SHORTCUTS
+    .filter((sc) => !['Shift+Alt+F', 'Ctrl+/'].includes(sc.keys))
+    .map((sc) => ({ keys: sc.keys, action: sc.action, scope: sc.scope }))
+];
+
+function StudioShortcutsPopover({ onClose }: { onClose: () => void }) {
+  const [query, setQuery] = useState('');
+  const matches = useMemo(() => filterShortcutEntries(ALL_SHORTCUTS, query), [query]);
   return (
-    <div className="studio-shortcuts-pop" role="dialog" aria-label="Keyboard shortcuts">
-      <h4>Studio Shortcuts</h4>
-      <div><span>Context menu</span><kbd>Right-Click</kbd></div>
-      <div><span>Wire checkpoint</span><kbd>Click Canvas</kbd></div>
-      <div><span>Undo checkpoint</span><kbd>Backspace</kbd></div>
-      <div><span>Pan canvas</span><kbd>Drag empty · Space+Drag</kbd></div>
-      <div><span>Scroll / pan (Select mode)</span><kbd>Wheel · ⇧+Wheel · Alt+Drag</kbd></div>
-      <div><span>Pan canvas (touch)</span><kbd>Drag empty canvas</kbd></div>
-      <div><span>Rotate selected part</span><kbd>R / ⇧R</kbd></div>
-      <div><span>Fit all / Center part</span><kbd>F / C</kbd></div>
-      <div><span>Zoom in / out / 100%</span><kbd>+ / − / 0 · ⌃+Wheel</kbd></div>
-      <div><span>Undo / Redo</span><kbd>⌘Z / ⌘⇧Z</kbd></div>
-      <div><span>Delete part or wire</span><kbd>Del</kbd></div>
-      <div><span>Select parts (multi)</span><kbd>⇧+Drag empty · ⇧Click · ⌘A</kbd></div>
-      <div><span>Pan camera (keys)</span><kbd>WASD / Arrows</kbd></div>
-      <div><span>Wiring checkpoint on wire</span><kbd>2×Click wire</kbd></div>
-      <div><span>Cancel wiring</span><kbd>Esc · 2×Click empty · far Click</kbd></div>
-      <div><span>Run sketch</span><kbd>⌘⏎ (in editor)</kbd></div>
-      <div><span>Find / Replace</span><kbd>⌘F / ⌘H</kbd></div>
-      <div><span>Move line up / down</span><kbd>Alt+↑ / Alt+↓</kbd></div>
-      <div><span>Toggle line comment</span><kbd>⌘/</kbd></div>
-      <div><span>Jump to matching bracket</span><kbd>⌘⇧\</kbd></div>
-      <div><span>Go to line</span><kbd>⌘G</kbd></div>
-      <div><span>Quick open file</span><kbd>⌘P</kbd></div>
-      <div><span>Action palette</span><kbd>⌘⇧P</kbd></div>
-      <div><span>Go to symbol</span><kbd>⌘⇧O</kbd></div>
-      <div><span>Format code</span><kbd>⇧Alt+F</kbd></div>
-      <div><span>Format &amp; autosave</span><kbd>⌘S</kbd></div>
-      <div><span>Toggle this cheat-sheet</span><kbd>?</kbd></div>
-      {KEYBOARD_SHORTCUTS.filter((sc) => !['Shift+Alt+F', 'Ctrl+/'].includes(sc.keys)).map((sc, i) => (
-        <div key={'ks' + i}><span>{sc.action} <span className="muted">({sc.scope})</span></span><kbd>{sc.keys}</kbd></div>
+    <div
+      className="studio-shortcuts-pop"
+      role="dialog"
+      aria-label={STUDIO_MESSAGES['shortcuts.title']}
+      onKeyDown={(e: { key: string; stopPropagation: () => void }) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }}
+    >
+      <h4>{STUDIO_MESSAGES['shortcuts.title']}</h4>
+      <input
+        type="search"
+        autoFocus
+        aria-label={STUDIO_MESSAGES['shortcuts.search']}
+        placeholder={STUDIO_MESSAGES['shortcuts.search']}
+        value={query}
+        onChange={(e: { target: { value: string } }) => setQuery(e.target.value)}
+        style={{ width: '100%', margin: '2px 0 8px', height: 26, padding: '0 8px', borderRadius: 5, border: '1px solid var(--stroke-strong, #cfcfcf)', background: 'transparent', color: 'inherit', font: 'inherit' }}
+      />
+      <div aria-live="polite" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>
+        {matches.length} shortcuts
+      </div>
+      {matches.length === 0 ? (
+        <div className="muted" style={{ padding: '8px 2px' }}>{STUDIO_MESSAGES['shortcuts.noResults'].replace('{query}', query)}</div>
+      ) : matches.map((entry, i) => (
+        <div key={entry.keys + i}>
+          <span>{entry.action}{entry.scope ? <span className="muted"> ({entry.scope})</span> : null}</span>
+          <kbd>{entry.keys}</kbd>
+        </div>
       ))}
     </div>
   );
@@ -84,7 +127,7 @@ export function CameraHud({
       <button className={'cam-btn' + (minimapOpen ? ' on' : '')} aria-pressed={minimapOpen} title="Toggle Minimap" onClick={() => setMinimapOpen((o) => !o)}><Icon name="map" size={12} /> Map</button>
       <div className="cam-zoom-wrap">
         <button className={'cam-btn cam-step' + (shortcutsOpen ? ' on' : '')} aria-expanded={shortcutsOpen} title="Keyboard shortcuts" aria-label="Keyboard shortcuts" onClick={() => setShortcutsOpen((o) => !o)}><Icon name="help" size={13} /></button>
-        {shortcutsOpen && <StudioShortcutsPopover />}
+        {shortcutsOpen && <StudioShortcutsPopover onClose={() => setShortcutsOpen(false)} />}
       </div>
     </div>
   );

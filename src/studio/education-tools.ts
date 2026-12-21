@@ -71,12 +71,12 @@ export function resistorBandsFromOhms(ohms: number, toleranceColor: 'gold' | 'si
   const d1 = Math.max(0, Math.min(9, Math.floor(sig / 10)));
   const d2 = Math.max(0, Math.min(9, sig % 10));
   const multIdx = Math.max(0, Math.min(9, exp));
-  return [BAND_COLORS[d1], BAND_COLORS[d2], BAND_COLORS[multIdx], toleranceColor];
+  return [BAND_COLORS[d1] ?? 'black', BAND_COLORS[d2] ?? 'black', BAND_COLORS[multIdx] ?? 'black', toleranceColor];
 }
 
-/** Recommend standard decoupling capacitors for each IC power pin count. */
+/** Recommend standard decoupling capacitors for each IC power pin count (capped at 1024). */
 export function recommendDecouplingCaps(powerPinCount: number, highSpeed = false): string[] {
-  const count = Math.max(1, Math.floor(powerPinCount));
+  const count = Number.isFinite(powerPinCount) ? Math.min(1024, Math.max(1, Math.floor(powerPinCount))) : 1;
   const caps = Array.from({ length: count }, () => '100nF ceramic (X7R, <= 3mm from pin)');
   if (highSpeed) caps.push('10uF bulk electrolytic/ceramic near power entry');
   return caps;
@@ -92,7 +92,7 @@ export function simplifyKarnaugh2Var(m0: 0 | 1, m1: 0 | 1, m2: 0 | 1, m3: 0 | 1)
   else if (m2 && m3) terms.push('A');
   if (m0 && m2) terms.push('!B');
   else if (m1 && m3) terms.push('B');
-  if (terms.length > 0 && ((m0 ? 1 : 0) + (m1 ? 1 : 0) + (m2 ? 1 : 0) + (m3 ? 1 : 0) === 2)) return terms[0];
+  if (terms.length > 0 && ((m0 ? 1 : 0) + (m1 ? 1 : 0) + (m2 ? 1 : 0) + (m3 ? 1 : 0) === 2)) return terms[0] ?? '';
   if (terms.length === 0) {
     if (m0) terms.push('!A & !B');
     if (m1) terms.push('!A & B');

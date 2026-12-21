@@ -6,7 +6,9 @@ import { useDialogA11y } from './dialog-a11y.ts';
 import {
   openWebSerial,
   openWebBluetooth,
-  openWebSocketBridge
+  openWebSocketBridge,
+  describeSerialSettings,
+  SubscriptionRegistry
 } from './hardware-bridge.ts';
 
 export function HardwareBridgePanel({
@@ -30,12 +32,16 @@ export function HardwareBridgePanel({
   const [bleLog, setBleLog] = useState('');
 
   const serialRef = useRef<Awaited<ReturnType<typeof openWebSerial>>>(null);
+  const subsRef = useRef<SubscriptionRegistry | null>(null);
   const bleRef = useRef<Awaited<ReturnType<typeof openWebBluetooth>>>(null);
   const wsRef = useRef<ReturnType<typeof openWebSocketBridge> | null>(null);
 
   const setMsg = (k: string, v: string) => setStatus((s) => ({ ...s, [k]: v }));
+  const subscriptions = (): SubscriptionRegistry => (subsRef.current ??= new SubscriptionRegistry());
 
   useEffect(() => () => {
+    subsRef.current?.releaseAll();
+    subsRef.current = null;
     try { serialRef.current?.close(); } catch { /* ignore */ }
     try { bleRef.current?.disconnect(); } catch { /* ignore */ }
     try { wsRef.current?.close(); } catch { /* ignore */ }
@@ -50,7 +56,13 @@ export function HardwareBridgePanel({
       }
       serialRef.current = h;
       setSerialConnected(true);
-      setMsg('serial', `Connected @ ${baud} baud`);
+      setMsg('serial', `Connected · ${describeSerialSettings(h.settings)}`);
+      subscriptions().set('serial-unplug', h.onUnplug(() => {
+        subsRef.current?.delete('serial-unplug');
+        serialRef.current = null;
+        setSerialConnected(false);
+        setMsg('serial', 'USB unplugged - port and stream locks released');
+      }));
       const loop = async () => {
         while (serialRef.current) {
           const line = await serialRef.current.readLine();
@@ -63,9 +75,9 @@ export function HardwareBridgePanel({
         setSerialConnected(false);
         setMsg('serial', 'Connection closed');
       });
-    } catch {
+    } catch (error) {
       setSerialConnected(false);
-      setMsg('serial', 'Connection cancelled or permission denied');
+      setMsg('serial', error instanceof Error ? error.message : 'Connection cancelled or permission denied');
     }
   };
 
@@ -80,6 +92,7 @@ export function HardwareBridgePanel({
   };
 
   const closeSerial = async () => {
+    subsRef.current?.delete('serial-unplug');
     const h = serialRef.current;
     serialRef.current = null;
     try { await h?.close(); } catch { /* ignore */ }
@@ -223,6 +236,9 @@ export function HardwareBridgePanel({
                 <option value={9600}>9600 baud</option>
                 <option value={57600}>57600 baud</option>
                 <option value={115200}>115200 baud</option>
+                <option value={230400}>230400 baud</option>
+                <option value={921600}>921600 baud</option>
+                <option value={2000000}>2000000 baud</option>
               </select>
               {!serialConnected ? (
                 <button type="button" className="btn btn-sm btn-primary" onClick={connectSerial}>Connect</button>

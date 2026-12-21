@@ -1,114 +1,93 @@
-# Schemarick — Plan & Architecture
+# Schemarick Studio — Plan & Architecture
 
-**Wikipedia × Wokwi/Tinkercad electronics encyclopedia + live circuit simulator.**
-React + Vite SPA (hash routing, works from `dist/` static hosting). macOS UI principles:
-vibrancy sidebar, traffic-light chrome, grouped inset lists, segmented controls, ⌘K palette,
-spring motion, dark/light themes.
+Current as of **3.5.2** (`package.json`). Historical roadmap items live in
+`docs/ROADMAP-1000.md`; production hardening is tracked in `docs/HARDENING-1000.md`.
+
+## Product
+
+Schemarick is an electronics encyclopedia, live circuit simulator, and
+schematic/PCB Studio in one React + Vite SPA:
+
+- **Encyclopedia** — 13,195 addressable components (810 hand-written core
+  articles expanded by deterministic permutations) with pinouts, specs,
+  datasheet links, and mini simulations.
+- **Circuit Studio** — drag-and-place parts, pin-to-pin wiring, 10 Hz nodal
+  simulation (JS solver + Rust/WASM core), serial monitor, plotter, sketch
+  interpreter, JSON export/import, share links, BOM CSV.
+- **Schematic & PCB Studio** — schematic capture, ERC, PCB layout with DRC,
+  autorouter, board outlines, layer stack, Design Manager, Library Browser,
+  Industrial Engineering Console, 3D/photo views, and fabrication exports
+  (Gerber, Excellon, CPL, BOM, IPC-D-356, DXF, STL, KiCad, SPICE).
+
+The app is local-first and works as a static deployment (hash routing).
 
 ## Run
 
+```bash
+npm ci
+npm run dev        # http://localhost:3000
+npm run typecheck
+npm run test:unit
+npm test
+npm run build      # dist/
+npm run preview
 ```
-npm install
-npm run dev      # http://localhost:5173
-npm run build    # dist/
-npm test         # node test-smoke.js — catalog integrity + calculator goldens + solver cases
-```
 
-Legacy vanilla build preserved as `legacy-app.js` / `legacy-index.html` (reference only;
-`index.html` is now the Vite entry). Pure core libs `logic.js` + `data.js` (UMD) are shared
-by the React app and the Node tests — no build step needed for them.
+Requires Node 22+ for `--experimental-strip-types`. Optional Rust toolchain +
+`wasm-pack` for the WASM core.
 
-## Catalog: 10,128 entries from 42 core articles
+## Architecture
 
-Hand-written core articles (pins, specs, lead/how/wiring, datasheet, sim behaviour) act as
-family templates. `data.js:generateCatalog()` deterministically expands permutations —
-every generated variant is addressable, inherits family pins/behaviour/datasheet, and carries
-its own value/tolerance/rating/package specs:
+| Path | Role |
+|---|---|
+| `src/core/` | Pure catalog, learning, and logic core (typed facade + types). |
+| `src/app/` | React shell, router, Home/Explore/Article/Projects/Profile, ErrorBoundary. |
+| `src/Studio.tsx` + `src/studio/` | Circuit engine, SVG canvas, Schematic/PCB/3D Studio, industrial engine, diagnostics, domain helpers (`batch1–7`, `roadmap-integration`). |
+| `src/sketch.ts`, `src/studio-sim.ts` | Arduino-subset interpreter and simulation engine. |
+| `src/wasm/` | WASM loader with pure-JS fallback. |
+| `crates/sim-core/` | Zero-dependency, no-panic Rust solver and EDA core (DRC/ERC, Gerber, Excellon, KiCad, Fritzing, SPICE, CRDT, geometry, …). |
+| `src/styles/` | Design tokens, themes, accessibility rules. |
+| `scripts/` | Build, sitemap, icons, bundle budget, version sync, datasheet verification, security scan. |
+| `tests/` | Smoke suite (`npm test`) plus Node unit suites (`npm run test:unit`). |
+| `docs/` | Roadmap, hardening backlog, SRE/compliance/release governance, ADRs, guides. |
+| `legacy/` | Pre-framework vanilla reference (not built). |
 
-| Family | Entries | Permutation axes |
-|---|---:|---|
-| Resistors (+fuses) | 4,092 | E24 × 7 decades × tol {1,5%} × power {125m–1W} × pkg {Axial,0805,1206} (+fuse ratings) |
-| Capacitors | 3,780 | ceramic E12×WV×pkg×dielectric (2,700) · electrolytic (696) · film (384) |
-| Inductors | 648 | E12 × 6 decades × tol × pkg |
-| LEDs | 360 | 8 colors × 5 pkg × 3 lens × 3 drive class (Vf per color) |
-| Potentiometers | 156 | 13 values × taper × size × mount |
-| Diodes/Zeners | 72 | 12 types × pkg + 12 Vz × pkg |
-| Transistors | 72 | 12 families × pkg × grade |
-| Batteries | 96 | 4 chemistries × 8 sizes × 3 classes |
-| Crystals | 96 | 16 freq × 3 load × 2 pkg |
-| Switches | 96 | 8 types × 6 colors × 2 mount |
-| MCU boards | 120 | 20 boards × form × headers (6 core templates rotate) |
-| Sensor modules | 450 | 30 modules × 5 interfaces × 3 supplies (6 templates rotate) |
-| Actuator modules | 48 | 16 modules × 3 variants |
-| **Core deep articles** | **42** | Uno, ESP32, Pico, NodeMCU, Nano, STM32, DHT22/11, BME280, HC-SR04, PIR, MPU6050, soil, MQ-2, LDR, LED, SG90, OLED, LCD, buzzer, relay, L298N, DC motor, stepper, WS2812B, resistor, capacitor, pot, pushbutton, NE555, 74HC595, 2N2222, 1N4148, inductor, LM7805, 18650, TP4056, HC-05, NEO-6M, RC522, DS3231, breadboard |
+Layering rule: `src/core` → `src/wasm` → `src/studio` domain helpers → UI.
 
-Explore is a **virtualized list** (~30 DOM rows for 10k entries), faceted by category/protocol,
-full-text search over name/slug/aliases/specs. Each entry (core or variant) renders a
-Wikipedia-style article: lead, infobox, TOC with scroll-spy, interactive pinout SVG + pin table,
-specs, wiring steps, live mini-simulation widget, datasheet PDF links, references, categories.
+## Simulation model
 
-Datasheet policy: direct manufacturer PDFs where verified live (TI NE555/74HC595/SLVS056,
-ST L298/STM32F103, Espressif ESP32/ESP8266, Raspberry Pi RP2040, Bosch BME280, SparkFun DHT22/HC-SR04,
-Adafruit-hosted SSD1306/WS2812B, Vishay 1N4148, ST 2N2222A); DigiKey datasheet-library search
-otherwise. SG90/TP4056 have no verifiable manufacturer PDF — search links used rather than guessed URLs.
+Two-pass 10 Hz tick: rails pass (fixed sources, short detection) then behaviour
+pass (MCU sketch modes, 555 astable, regulator dropout, sensor/actuator models),
+followed by a resistive nodal solve. Floating nets stay `null` (dashed wires).
+This is a behavioural + resistive model, not a certified SPICE engine.
 
-## Circuit Studio (simulation)
+## Data & features
 
-SVG schematic canvas: palette (42 core families, click-to-add in view), drag parts,
-click-pin→click-pin wiring (Manhattan routing, fat hit areas, CTM-correct pointer mapping),
-plus a keyboard wire-by-list fallback. 10 Hz two-pass tick:
+- 13,195 catalog entries, 810 core articles.
+- 8 pre-wired presets, 12-project curriculum.
+- Projects saved in `localStorage`/IndexedDB, with autosave recovery.
+- Diagnostics: structured log ring, redaction, support bundle, consent-gated
+  error tracking (`src/studio/diagnostics.ts`).
 
-1. **Rails pass** — controller 5 V/3.3 V pins, GND, battery, PIR/sensor-analog sources fixed;
-   fixed-voltage conflicts on a net = short warning, sim halts.
-2. **Behaviour pass** — controller sketch modes (blink, traffic, servo-from-A0, env-sensor→Serial+OLED,
-   ultrasonic zones, LDR dimmer, PIR burglar alarm, analog logger) use a per-board pin-role map
-   (Uno/ESP32/NodeMCU/Pico/STM32); NE555 astable output from R/C params; LM7805 dropout model.
-3. **Resistive nodal solve** (`logic.js:solveNodal`, Gaussian elimination) with resistor, pot-wiper,
-   LDR, LED-approx and button edges; floating nets stay `null` (dashed red wires).
-4. **Actuators** — LED brightness from anode−cathode volts vs Vf, servo slew toward PWM-duty angle,
-   OLED/LCD text mirroring, buzzer/relay/motor/stepper state — all painted from solver state.
+## Quality gates
 
-8 pre-wired presets (blink, traffic, servo-pot, temp station, ultrasonic parking, LDR dimmer,
-555 RC timer, burglar alarm) with equivalent Arduino sketches, serial monitor, A0 plotter,
-JSON export/import, base64 share links, BOM CSV download.
-
-## Files
-
-- `index.html` — Vite entry (meta/OG, favicon)
-- `src/main.jsx`, `src/App.jsx` — shell, router, Home/Explore/Article/Tools/Projects/About, ⌘K palette
-- `src/Studio.jsx` — circuit engine + canvas + inspector + dock
-- `logic.js` — pure calculators, color bands, nodal solver (UMD; Node-tested)
-- `data.js` — 42 core articles + permutation generator + presets + projects (UMD; Node-tested)
-- `styles.css` — macOS design tokens (dark/light), vibrancy, glass, virtual list, studio, a11y/coarse-pointer/reduced-motion
-- `test-smoke.js` — golden values, catalog integrity (≥10,000, unique slugs), preset pin resolution
-- `agents.json` — the 100-role swarm manifest
-
-## 100-agent swarm
-
-Planned and executed as parallel subagent clusters in waves (41 clusters launched):
-(1) domain research A–J — MCUs, sensors, actuators, passives, power/comms, Wokwi/Tinkercad UX,
-Wikipedia/macOS IA, datasheets, architecture; (2) K–T — virtualization, generator, physics,
-netlist, SVG art, code/serial UX, a11y, QA goldens, curriculum, motion design;
-(3) U–AD — breadboard pedagogy, analog deep-dive, battery safety, export/share, PWA/perf,
-article writing, component codes, SEO, perfection audit; (4) AE–AI — datasheet verification
-retry, breadboard-mode spec, op-amp spec, touch audit, independent perfection review
-(its P0/P1 findings are fixed in the React port); (5) AJ–AO — production readiness,
-breadboard/op-amp implementation plans, SEO prerender, perf measurement, visual QA.
-Waves repeat until audits report zero P0/P1.
-
-## Roadmap (next waves)
-
-- **Breadboard mode** (Cluster AF/AK): MB-102 geometry as union-find strip nets feeding the same
-  solver; click-hole wiring; hint ladder. Phase A ≈ geometry + wiring + generic faults.
-- **Op-amp parts** (Cluster AG/AL): LM358/LM393/TL431 via output-probing over the nodal solver;
-  pure helpers `opAmpSolve/lm393Sink/tl431Target` with golden tests.
-- **Production**: PWA manifest + service worker, `robots.txt`/`sitemap-core.xml`, JSON-LD meta
-  manager, bundle-size budget in CI (`npm test` + size check).
+- `npm run typecheck` (strict TypeScript).
+- `npm run test:unit` and `npm test`.
+- `npm run security:check -- --warn-inner-html`.
+- Rust: `cargo test` + clippy `-D warnings -D clippy::unwrap_used -D clippy::expect_used`.
+- Bundle budget (`npm run build:budget`).
+- Release governance: `docs/releases/RELEASE-READINESS-GATE.md`.
 
 ## Known limitations
 
-- Generated sensor/board variants inherit a rotating family template's pinout (disclosed on-page);
-  core 42 pinouts are hand-verified.
-- Simulation is behavioral + resistive-nodal, not SPICE: capacitors/inductors are open at DC,
-  LED/diode are 240 Ω/120 Ω linearized edges, radios (Wi-Fi/BLE/GPS/RFID) are state models.
-- Hash routing (`#/c/...`) is not crawlable per-page; SEO wave adds prerendered shells for core URLs.
+- Generated component variants inherit a rotating family template (disclosed in the UI).
+- Simulation is behavioural + resistive, not SPICE; radios are state models.
+- Hash routing (`#/c/...`) is not per-page crawlable without prerendered shells.
+- No accounts or cloud sync: data lives in the browser and must be exported for backup.
+- WASM has memory limits; the JS fallback takes over on failure.
+
+## Roadmap
+
+- `docs/ROADMAP-1000.md` — feature roadmap (1,000 items, complete).
+- `docs/HARDENING-1000.md` — industrial production hardening (in progress).
+- `docs/risk/RISK-REGISTER.md` — known risks and mitigations.

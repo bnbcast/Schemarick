@@ -202,10 +202,16 @@ export function intersectRaySphere(origin: Vec3, dir: Vec3, center: Vec3, radius
 export function exportMeshObj(mesh: Mesh3D, name = 'schemarick_mesh'): string {
   const lines = [`# ${name}`];
   for (let i = 0; i < mesh.positions.length; i += 3) {
-    lines.push(`v ${mesh.positions[i].toFixed(4)} ${mesh.positions[i + 1].toFixed(4)} ${mesh.positions[i + 2].toFixed(4)}`);
+    const x = mesh.positions[i] ?? 0;
+    const y = mesh.positions[i + 1] ?? 0;
+    const z = mesh.positions[i + 2] ?? 0;
+    lines.push(`v ${x.toFixed(4)} ${y.toFixed(4)} ${z.toFixed(4)}`);
   }
   for (let i = 0; i < mesh.indices.length; i += 3) {
-    lines.push(`f ${mesh.indices[i] + 1} ${mesh.indices[i + 1] + 1} ${mesh.indices[i + 2] + 1}`);
+    const a = mesh.indices[i] ?? 0;
+    const b = mesh.indices[i + 1] ?? 0;
+    const c = mesh.indices[i + 2] ?? 0;
+    lines.push(`f ${a + 1} ${b + 1} ${c + 1}`);
   }
   return lines.join('\n') + '\n';
 }
@@ -214,19 +220,22 @@ export function exportMeshObj(mesh: Mesh3D, name = 'schemarick_mesh'): string {
 export function exportMeshStl(mesh: Mesh3D, name = 'schemarick_mesh'): string {
   const lines = [`solid ${name}`];
   for (let i = 0; i < mesh.indices.length; i += 3) {
-    const a = mesh.indices[i] * 3;
-    const b = mesh.indices[i + 1] * 3;
-    const c = mesh.indices[i + 2] * 3;
+    const a = (mesh.indices[i] ?? 0) * 3;
+    const b = (mesh.indices[i + 1] ?? 0) * 3;
+    const c = (mesh.indices[i + 2] ?? 0) * 3;
     const p = mesh.positions;
-    const ab = sub3([p[b], p[b + 1], p[b + 2]], [p[a], p[a + 1], p[a + 2]]);
-    const ac = sub3([p[c], p[c + 1], p[c + 2]], [p[a], p[a + 1], p[a + 2]]);
+    const pa: Vec3 = [p[a] ?? 0, p[a + 1] ?? 0, p[a + 2] ?? 0];
+    const pb: Vec3 = [p[b] ?? 0, p[b + 1] ?? 0, p[b + 2] ?? 0];
+    const pc: Vec3 = [p[c] ?? 0, p[c + 1] ?? 0, p[c + 2] ?? 0];
+    const ab = sub3(pb, pa);
+    const ac = sub3(pc, pa);
     const n = norm3(cross3(ab, ac));
     lines.push(
-      `facet normal ${n[0].toFixed(4)} ${n[1].toFixed(4)} ${n[2].toFixed(4)}`,
+      `facet normal ${(n[0] ?? 0).toFixed(4)} ${(n[1] ?? 0).toFixed(4)} ${(n[2] ?? 0).toFixed(4)}`,
       '  outer loop',
-      `    vertex ${p[a].toFixed(4)} ${p[a + 1].toFixed(4)} ${p[a + 2].toFixed(4)}`,
-      `    vertex ${p[b].toFixed(4)} ${p[b + 1].toFixed(4)} ${p[b + 2].toFixed(4)}`,
-      `    vertex ${p[c].toFixed(4)} ${p[c + 1].toFixed(4)} ${p[c + 2].toFixed(4)}`,
+      `    vertex ${pa[0].toFixed(4)} ${pa[1].toFixed(4)} ${pa[2].toFixed(4)}`,
+      `    vertex ${pb[0].toFixed(4)} ${pb[1].toFixed(4)} ${pb[2].toFixed(4)}`,
+      `    vertex ${pc[0].toFixed(4)} ${pc[1].toFixed(4)} ${pc[2].toFixed(4)}`,
       '  endloop',
       'endfacet'
     );
@@ -242,9 +251,12 @@ export function computeMeshBounds(mesh: Mesh3D): { min: Vec3; max: Vec3; center:
   let minX = Infinity, minY = Infinity, minZ = Infinity;
   let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
   for (let i = 0; i < p.length; i += 3) {
-    if (p[i] < minX) minX = p[i]; if (p[i] > maxX) maxX = p[i];
-    if (p[i + 1] < minY) minY = p[i + 1]; if (p[i + 1] > maxY) maxY = p[i + 1];
-    if (p[i + 2] < minZ) minZ = p[i + 2]; if (p[i + 2] > maxZ) maxZ = p[i + 2];
+    const x = p[i] ?? 0;
+    const y = p[i + 1] ?? 0;
+    const z = p[i + 2] ?? 0;
+    if (x < minX) minX = x; if (x > maxX) maxX = x;
+    if (y < minY) minY = y; if (y > maxY) maxY = y;
+    if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
   }
   return {
     min: [minX, minY, minZ],
@@ -263,10 +275,10 @@ export function parseObjMesh(objText: string): Mesh3D {
     if (!line || line.startsWith('#')) continue;
     const parts = line.split(/\s+/);
     if (parts[0] === 'v' && parts.length >= 4) {
-      pos.push(parseFloat(parts[1]) || 0, parseFloat(parts[2]) || 0, parseFloat(parts[3]) || 0);
+      pos.push(parseFloat(parts[1] ?? '') || 0, parseFloat(parts[2] ?? '') || 0, parseFloat(parts[3] ?? '') || 0);
     } else if (parts[0] === 'f' && parts.length >= 4) {
-      const fIdx = parts.slice(1).map((t) => Math.max(0, (parseInt(t.split('/')[0], 10) || 1) - 1));
-      for (let i = 1; i + 1 < fIdx.length; i++) idx.push(fIdx[0], fIdx[i], fIdx[i + 1]);
+      const fIdx = parts.slice(1).map((t) => Math.max(0, (parseInt(t.split('/')[0] ?? '', 10) || 1) - 1));
+      for (let i = 1; i + 1 < fIdx.length; i++) idx.push(fIdx[0] ?? 0, fIdx[i] ?? 0, fIdx[i + 1] ?? 0);
     }
   }
   return { positions: new Float32Array(pos), normals: new Float32Array(pos.length), indices: new Uint32Array(idx) };
@@ -281,7 +293,7 @@ export function parseAsciiStlMesh(stlText: string): Mesh3D {
   let m: RegExpExecArray | null;
   let count = 0;
   while ((m = vRe.exec(stlText)) !== null) {
-    pos.push(parseFloat(m[1]), parseFloat(m[2]), parseFloat(m[3]));
+    pos.push(parseFloat(m[1] ?? '') || 0, parseFloat(m[2] ?? '') || 0, parseFloat(m[3] ?? '') || 0);
     nrm.push(0, 1, 0);
     idx.push(count++);
   }
@@ -325,19 +337,24 @@ export function computeVertexNormals(mesh: Mesh3D): Float32Array {
   const p = mesh.positions;
   const idx = mesh.indices;
   for (let i = 0; i < idx.length; i += 3) {
-    const a = idx[i] * 3;
-    const b = idx[i + 1] * 3;
-    const c = idx[i + 2] * 3;
-    const ab = sub3([p[b], p[b + 1], p[b + 2]], [p[a], p[a + 1], p[a + 2]]);
-    const ac = sub3([p[c], p[c + 1], p[c + 2]], [p[a], p[a + 1], p[a + 2]]);
+    const a = (idx[i] ?? 0) * 3;
+    const b = (idx[i + 1] ?? 0) * 3;
+    const c = (idx[i + 2] ?? 0) * 3;
+    const pa: Vec3 = [p[a] ?? 0, p[a + 1] ?? 0, p[a + 2] ?? 0];
+    const pb: Vec3 = [p[b] ?? 0, p[b + 1] ?? 0, p[b + 2] ?? 0];
+    const pc: Vec3 = [p[c] ?? 0, p[c + 1] ?? 0, p[c + 2] ?? 0];
+    const ab = sub3(pb, pa);
+    const ac = sub3(pc, pa);
     const fn = cross3(ab, ac);
-    nrm[a] += fn[0]; nrm[a + 1] += fn[1]; nrm[a + 2] += fn[2];
-    nrm[b] += fn[0]; nrm[b + 1] += fn[1]; nrm[b + 2] += fn[2];
-    nrm[c] += fn[0]; nrm[c + 1] += fn[1]; nrm[c + 2] += fn[2];
+    const fx = fn[0] ?? 0, fy = fn[1] ?? 0, fz = fn[2] ?? 0;
+    nrm[a] = (nrm[a] ?? 0) + fx; nrm[a + 1] = (nrm[a + 1] ?? 0) + fy; nrm[a + 2] = (nrm[a + 2] ?? 0) + fz;
+    nrm[b] = (nrm[b] ?? 0) + fx; nrm[b + 1] = (nrm[b + 1] ?? 0) + fy; nrm[b + 2] = (nrm[b + 2] ?? 0) + fz;
+    nrm[c] = (nrm[c] ?? 0) + fx; nrm[c + 1] = (nrm[c + 1] ?? 0) + fy; nrm[c + 2] = (nrm[c + 2] ?? 0) + fz;
   }
   for (let i = 0; i < nrm.length; i += 3) {
-    const l = Math.hypot(nrm[i], nrm[i + 1], nrm[i + 2]);
-    if (l > 1e-12) { nrm[i] /= l; nrm[i + 1] /= l; nrm[i + 2] /= l; }
+    const x = nrm[i] ?? 0, y = nrm[i + 1] ?? 0, z = nrm[i + 2] ?? 0;
+    const l = Math.hypot(x, y, z);
+    if (l > 1e-12) { nrm[i] = x / l; nrm[i + 1] = y / l; nrm[i + 2] = z / l; }
   }
   return nrm;
 }
@@ -352,7 +369,7 @@ export function extractWireframeEdges(mesh: Mesh3D): Uint32Array {
     if (!seen.has(key)) { seen.add(key); edges.push(a, b); }
   };
   for (let i = 0; i < mesh.indices.length; i += 3) {
-    const a = mesh.indices[i], b = mesh.indices[i + 1], c = mesh.indices[i + 2];
+    const a = mesh.indices[i] ?? 0, b = mesh.indices[i + 1] ?? 0, c = mesh.indices[i + 2] ?? 0;
     add(a, b); add(b, c); add(c, a);
   }
   return new Uint32Array(edges);

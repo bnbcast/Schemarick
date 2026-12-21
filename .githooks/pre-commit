@@ -1,0 +1,20 @@
+#!/bin/sh
+# Schemarick pre-commit gate: typecheck, lint, formatting/secrets, security scan.
+# Enable once per clone:  git config core.hooksPath .githooks
+# (on macOS/Linux also:    chmod +x .githooks/pre-commit)
+set -e
+cd "$(git rev-parse --show-toplevel)"
+
+echo "[pre-commit] typecheck"
+npm run typecheck
+
+echo "[pre-commit] eslint"
+node node_modules/eslint/bin/eslint.js . --max-warnings=0
+
+echo "[pre-commit] formatting + secret scan"
+node --experimental-strip-types scripts/precommit-check.ts
+
+echo "[pre-commit] security scan"
+npm run security:check
+
+echo "[pre-commit] all checks passed"

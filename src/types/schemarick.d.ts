@@ -11,7 +11,7 @@ type CategoryName =
 export interface PinDef {
   id: string;
   name: string;
-  type: 'power' | 'gnd' | 'digital' | 'analog-in' | 'analog-out' | 'pwm' | 'i2c' | 'spi' | 'uart' | 'signal';
+  type: 'power' | 'gnd' | 'digital' | 'analog-in' | 'analog-out' | 'pwm' | 'i2c' | 'spi' | 'uart' | 'signal' | 'passive';
   desc?: string;
   pos?: [number, number];
 }
@@ -135,7 +135,7 @@ export interface NodalEdge {
 }
 
 interface NodalSolverFn {
-  (nCount: number, edges: NodalEdge[], fixed: Map<number, number>): { volts: Array<number | null>; short: boolean };
+  (nCount: number, edges: NodalEdge[], fixed: Map<number, number>): { volts: Array<number | null>; short: boolean } | null;
 }
 
 declare global {

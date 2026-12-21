@@ -82,3 +82,66 @@ export function renderDnpCrossOverlaySvg(x: number, y: number, w: number, h: num
     `</g>`
   );
 }
+
+export interface JumperWireSpec {
+  id: string;
+  from: [number, number];
+  to: [number, number];
+  color?: string;
+  strokeWidth?: number;
+}
+
+export interface BatchedWirePath {
+  key: string;
+  color: string;
+  strokeWidth: number;
+  d: string;
+  count: number;
+}
+
+/**
+ * Build a SVG path `d` for one jumper wire. At low zoom `simplified` collapses the
+ * sagging bezier to a straight segment (LOD), which keeps 200+ wires cheap.
+ */
+export function jumperWirePath(
+  from: [number, number],
+  to: [number, number],
+  opts: { sag?: number | undefined; simplified?: boolean } = {}
+): string {
+  const x1 = Number.isFinite(from[0]) ? from[0] : 0;
+  const y1 = Number.isFinite(from[1]) ? from[1] : 0;
+  const x2 = Number.isFinite(to[0]) ? to[0] : 0;
+  const y2 = Number.isFinite(to[1]) ? to[1] : 0;
+  if (opts.simplified) return `M${x1} ${y1}L${x2} ${y2}`;
+  const sag = Number.isFinite(opts.sag) ? Math.abs(opts.sag as number) : Math.min(28, Math.hypot(x2 - x1, y2 - y1) * 0.18);
+  const cx = (x1 + x2) / 2;
+  const cy = (y1 + y2) / 2 + sag;
+  const f = (n: number) => Math.round(n * 10) / 10;
+  return `M${f(x1)} ${f(y1)}Q${f(cx)} ${f(cy)} ${f(x2)} ${f(y2)}`;
+}
+
+/**
+ * Merge hundreds of jumper wires into one path per color/stroke-width so the SVG
+ * only commits a handful of nodes instead of one `<path>` per wire.
+ */
+export function batchJumperWirePaths(
+  wires: ReadonlyArray<JumperWireSpec>,
+  opts: { zoom?: number; sag?: number } = {}
+): BatchedWirePath[] {
+  const zoom = Number.isFinite(opts.zoom) ? (opts.zoom as number) : 1;
+  const simplified = zoom < 0.5;
+  const batches = new Map<string, BatchedWirePath>();
+  for (const wire of wires) {
+    const color = wire.color ?? '#22c55e';
+    const strokeWidth = Number.isFinite(wire.strokeWidth) ? Math.max(0.1, wire.strokeWidth as number) : 2;
+    const key = `${color}|${strokeWidth}`;
+    let batch = batches.get(key);
+    if (!batch) {
+      batch = { key, color, strokeWidth, d: '', count: 0 };
+      batches.set(key, batch);
+    }
+    batch.d += jumperWirePath(wire.from, wire.to, { sag: opts.sag, simplified });
+    batch.count++;
+  }
+  return Array.from(batches.values());
+}

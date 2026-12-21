@@ -2,10 +2,14 @@
 
 /** HUB75 RGB LED matrix framebuffer storing packed RGB bytes. */
 export class Hub75FrameBuffer {
+  readonly width: number;
+  readonly height: number;
   private buf: Uint8Array;
 
-  constructor(public readonly width = 64, public readonly height = 32) {
-    this.buf = new Uint8Array(Math.max(1, width) * Math.max(1, height) * 3);
+  constructor(width = 64, height = 32) {
+    this.width = Math.max(1, width);
+    this.height = Math.max(1, height);
+    this.buf = new Uint8Array(this.width * this.height * 3);
   }
 
   setPixel(x: number, y: number, r: number, g: number, b: number): void {
@@ -19,7 +23,7 @@ export class Hub75FrameBuffer {
   getPixel(x: number, y: number): [number, number, number] {
     if (x < 0 || y < 0 || x >= this.width || y >= this.height) return [0, 0, 0];
     const o = (y * this.width + x) * 3;
-    return [this.buf[o], this.buf[o + 1], this.buf[o + 2]];
+    return [this.buf[o] ?? 0, this.buf[o + 1] ?? 0, this.buf[o + 2] ?? 0];
   }
 }
 
@@ -46,25 +50,29 @@ export function chooseEpaperRefreshMode(partialCount: number, maxPartialsBeforeF
 
 /** SSD1306 / SH1106 1-bit page-addressed monochrome OLED framebuffer. */
 export class OledPageBuffer {
-  public readonly pages: number;
+  readonly width: number;
+  readonly height: number;
+  readonly pages: number;
   private data: Uint8Array;
 
-  constructor(public readonly width = 128, public readonly height = 64) {
-    this.pages = Math.ceil(height / 8);
-    this.data = new Uint8Array(width * this.pages);
+  constructor(width = 128, height = 64) {
+    this.width = Math.max(1, width);
+    this.height = Math.max(1, height);
+    this.pages = Math.ceil(this.height / 8);
+    this.data = new Uint8Array(this.width * this.pages);
   }
 
   setPixel(x: number, y: number, on: boolean): void {
     if (x < 0 || y < 0 || x >= this.width || y >= this.height) return;
     const idx = (y >> 3) * this.width + x;
     const bit = 1 << (y & 7);
-    if (on) this.data[idx] |= bit;
-    else this.data[idx] &= ~bit;
+    if (on) this.data[idx] = (this.data[idx] ?? 0) | bit;
+    else this.data[idx] = (this.data[idx] ?? 0) & ~bit;
   }
 
   getPixel(x: number, y: number): boolean {
     if (x < 0 || y < 0 || x >= this.width || y >= this.height) return false;
-    return (this.data[(y >> 3) * this.width + x] & (1 << (y & 7))) !== 0;
+    return ((this.data[(y >> 3) * this.width + x] ?? 0) & (1 << (y & 7))) !== 0;
   }
 }
 
@@ -73,7 +81,7 @@ export function parseGlslCompileErrors(log: string): Array<{ line: number; messa
   const out: Array<{ line: number; message: string }> = [];
   for (const raw of log.split(/\r?\n/)) {
     const m = /^ERROR:\s*\d+:(\d+):\s*(.+)$/.exec(raw.trim());
-    if (m) out.push({ line: parseInt(m[1], 10), message: m[2].trim() });
+    if (m) out.push({ line: parseInt(m[1] ?? '', 10), message: (m[2] ?? '').trim() });
   }
   return out;
 }
@@ -83,7 +91,7 @@ export function extractGlslUniforms(source: string): Array<{ type: string; name:
   const out: Array<{ type: string; name: string }> = [];
   const re = /^\s*uniform\s+(float|int|vec2|vec3|vec4|bool)\s+([A-Za-z_]\w*)\s*;/gm;
   let m: RegExpExecArray | null;
-  while ((m = re.exec(source)) !== null) out.push({ type: m[1], name: m[2] });
+  while ((m = re.exec(source)) !== null) out.push({ type: m[1] ?? '', name: m[2] ?? '' });
   return out;
 }
 
@@ -133,4 +141,417 @@ export class WebGlRecoveryState {
   onContextRestored(): void {
     this.contextLost = false;
   }
+}
+
+export type WebGlResourceKind = 'texture' | 'buffer' | 'vertexArray' | 'framebuffer' | 'renderbuffer' | 'program' | 'shader';
+
+export interface WebGlDisposeApi {
+  deleteTexture?: (resource: never) => void;
+  deleteBuffer?: (resource: never) => void;
+  deleteVertexArray?: (resource: never) => void;
+  deleteFramebuffer?: (resource: never) => void;
+  deleteRenderbuffer?: (resource: never) => void;
+  deleteProgram?: (resource: never) => void;
+  deleteShader?: (resource: never) => void;
+}
+
+const DISPOSE_METHOD: Record<WebGlResourceKind, keyof WebGlDisposeApi> = {
+  texture: 'deleteTexture',
+  buffer: 'deleteBuffer',
+  vertexArray: 'deleteVertexArray',
+  framebuffer: 'deleteFramebuffer',
+  renderbuffer: 'deleteRenderbuffer',
+  program: 'deleteProgram',
+  shader: 'deleteShader'
+};
+
+/**
+ * Tracks every GPU allocation (textures, VBOs, VAOs, FBOs, renderbuffers, programs,
+ * shaders) so a viewport can dispose them explicitly on unmount/project switch and
+ * so dev diagnostics can assert zero growth across repeated open/close cycles.
+ */
+export class WebGlResourceTracker {
+  private readonly live = new Map<WebGlResourceKind, Set<object>>();
+  private allocated = 0;
+  private disposed = 0;
+
+  constructor() {
+    for (const kind of Object.keys(DISPOSE_METHOD) as WebGlResourceKind[]) this.live.set(kind, new Set());
+  }
+
+  track<K extends WebGlResourceKind, R extends object>(kind: K, resource: R | null | undefined): R | null {
+    if (!resource) return null;
+    this.live.get(kind)?.add(resource);
+    this.allocated++;
+    return resource;
+  }
+
+  trackTexture<R extends object>(r: R | null | undefined): R | null { return this.track('texture', r); }
+  trackBuffer<R extends object>(r: R | null | undefined): R | null { return this.track('buffer', r); }
+  trackVertexArray<R extends object>(r: R | null | undefined): R | null { return this.track('vertexArray', r); }
+  trackFramebuffer<R extends object>(r: R | null | undefined): R | null { return this.track('framebuffer', r); }
+  trackRenderbuffer<R extends object>(r: R | null | undefined): R | null { return this.track('renderbuffer', r); }
+  trackProgram<R extends object>(r: R | null | undefined): R | null { return this.track('program', r); }
+  trackShader<R extends object>(r: R | null | undefined): R | null { return this.track('shader', r); }
+
+  /** Delete every tracked resource through the GL object and clear the registry. */
+  disposeAll(gl: WebGlDisposeApi): number {
+    let count = 0;
+    for (const [kind, set] of this.live) {
+      const method = DISPOSE_METHOD[kind];
+      const del = gl[method] as ((resource: object) => void) | undefined;
+      if (!del) continue;
+      for (const resource of set) {
+        try {
+          del.call(gl, resource);
+          count++;
+        } catch {
+          /* context already lost: resource is gone with the context */
+        }
+      }
+      this.disposed += set.size;
+      set.clear();
+    }
+    return count;
+  }
+
+  get liveCount(): number {
+    let n = 0;
+    for (const set of this.live.values()) n += set.size;
+    return n;
+  }
+
+  liveCountOf(kind: WebGlResourceKind): number {
+    return this.live.get(kind)?.size ?? 0;
+  }
+
+  get stats(): { live: number; allocated: number; disposed: number; byKind: Record<WebGlResourceKind, number> } {
+    const byKind = {} as Record<WebGlResourceKind, number>;
+    for (const [kind, set] of this.live) byKind[kind] = set.size;
+    return { live: this.liveCount, allocated: this.allocated, disposed: this.disposed, byKind };
+  }
+}
+
+export interface ShaderCompileApi {
+  createShader(type: number): unknown;
+  shaderSource(shader: unknown, source: string): void;
+  compileShader(shader: unknown): void;
+  getShaderParameter(shader: unknown, pname: number): boolean;
+  getShaderInfoLog(shader: unknown): string | null;
+  deleteShader(shader: unknown): void;
+  createProgram(): unknown;
+  attachShader(program: unknown, shader: unknown): void;
+  linkProgram(program: unknown): void;
+  getProgramParameter(program: unknown, pname: number): boolean;
+  getProgramInfoLog(program: unknown): string | null;
+  deleteProgram(program: unknown): void;
+  VERTEX_SHADER: number;
+  FRAGMENT_SHADER: number;
+  COMPILE_STATUS: number;
+  LINK_STATUS: number;
+}
+
+/**
+ * Compiles shader programs once per (vertex, fragment) source pair and reuses them.
+ * `invalidate()` is called on webglcontextlost so a restored context recompiles.
+ */
+export class ShaderProgramCache {
+  private readonly cache = new Map<string, unknown>();
+  private hits = 0;
+  private misses = 0;
+  private failures = 0;
+  private lastErrors: string[] = [];
+  private readonly gl: ShaderCompileApi;
+
+  constructor(gl: ShaderCompileApi) {
+    this.gl = gl;
+  }
+
+  getOrCompile(vertexSource: string, fragmentSource: string): unknown | null {
+    const vertexCheck = validateShaderSource(vertexSource);
+    const fragmentCheck = validateShaderSource(fragmentSource);
+    if (!vertexCheck.ok || !fragmentCheck.ok) {
+      this.failures++;
+      this.lastErrors = [...vertexCheck.errors.map((e) => `vertex: ${e}`), ...fragmentCheck.errors.map((e) => `fragment: ${e}`)];
+      return null;
+    }
+    const key = `${vertexSource.length}:${vertexSource}\u0000${fragmentSource}`;
+    const cached = this.cache.get(key);
+    if (cached) {
+      this.hits++;
+      return cached;
+    }
+    this.misses++;
+    const program = this.compile(vertexSource, fragmentSource);
+    if (!program) {
+      this.failures++;
+      if (this.lastErrors.length === 0) this.lastErrors = ['Shader compilation or linking failed.'];
+      return null;
+    }
+    this.lastErrors = [];
+    this.cache.set(key, program);
+    return program;
+  }
+
+  private compile(vertexSource: string, fragmentSource: string): unknown | null {
+    const gl = this.gl;
+    const vs = gl.createShader(gl.VERTEX_SHADER);
+    const fs = gl.createShader(gl.FRAGMENT_SHADER);
+    if (!vs || !fs) return null;
+    gl.shaderSource(vs, vertexSource);
+    gl.compileShader(vs);
+    if (!gl.getShaderParameter(vs, gl.COMPILE_STATUS)) {
+      this.lastErrors = parseGlslCompileErrors(gl.getShaderInfoLog(vs) ?? '').map((e) => `vertex ${e.line}: ${e.message}`);
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
+      return null;
+    }
+    gl.shaderSource(fs, fragmentSource);
+    gl.compileShader(fs);
+    if (!gl.getShaderParameter(fs, gl.COMPILE_STATUS)) {
+      this.lastErrors = parseGlslCompileErrors(gl.getShaderInfoLog(fs) ?? '').map((e) => `fragment ${e.line}: ${e.message}`);
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
+      return null;
+    }
+    const program = gl.createProgram();
+    if (!program) {
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
+      return null;
+    }
+    gl.attachShader(program, vs);
+    gl.attachShader(program, fs);
+    gl.linkProgram(program);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      this.lastErrors = [gl.getProgramInfoLog(program) ?? 'Program link failed.'];
+      gl.deleteProgram(program);
+      return null;
+    }
+    return program;
+  }
+
+  /** Drop every cached program (call on context loss/restore or hot reload). */
+  invalidate(gl?: { deleteProgram?: (program: never) => void }): number {
+    const count = this.cache.size;
+    if (gl?.deleteProgram) {
+      for (const program of this.cache.values()) {
+        try {
+          (gl.deleteProgram as (p: unknown) => void)(program);
+        } catch {
+          /* context gone */
+        }
+      }
+    }
+    this.cache.clear();
+    return count;
+  }
+
+  get lastError(): string | null {
+    return this.lastErrors.length ? this.lastErrors.join(' ') : null;
+  }
+
+  get stats(): { size: number; hits: number; misses: number; failures: number } {
+    return { size: this.cache.size, hits: this.hits, misses: this.misses, failures: this.failures };
+  }
+}
+
+export interface PrecisionApi {
+  FRAGMENT_SHADER: number;
+  HIGH_FLOAT: number;
+  getShaderPrecisionFormat(shaderType: number, precisionType: number): { precision: number; rangeMin: number; rangeMax: number } | null;
+}
+
+/** Pick `highp` only when the fragment shader actually supports it, else fall back to `mediump`. */
+export function chooseFragmentPrecision(gl: PrecisionApi): 'highp' | 'mediump' {
+  try {
+    const fmt = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT);
+    return fmt && fmt.precision > 0 ? 'highp' : 'mediump';
+  } catch {
+    return 'mediump';
+  }
+}
+
+export interface ContextEventTarget {
+  addEventListener(type: string, listener: (event: { preventDefault?: () => void }) => void, options?: boolean | { passive?: boolean }): void;
+  removeEventListener(type: string, listener: (event: { preventDefault?: () => void }) => void, options?: boolean | { passive?: boolean }): void;
+}
+
+/**
+ * Attach `webglcontextlost` / `webglcontextrestored` handlers to a canvas.
+ * Returns a detach function for unmount cleanup.
+ */
+export function attachWebGlContextRecovery(
+  target: ContextEventTarget,
+  recovery: WebGlRecoveryState,
+  handlers: { onLost?: () => void; onRestored?: () => void } = {}
+): () => void {
+  const onLost = (ev: { preventDefault?: () => void }) => {
+    ev.preventDefault?.();
+    recovery.onContextLost();
+    handlers.onLost?.();
+  };
+  const onRestored = () => {
+    recovery.onContextRestored();
+    handlers.onRestored?.();
+  };
+  target.addEventListener('webglcontextlost', onLost);
+  target.addEventListener('webglcontextrestored', onRestored);
+  return () => {
+    target.removeEventListener('webglcontextlost', onLost);
+    target.removeEventListener('webglcontextrestored', onRestored);
+  };
+}
+
+export interface TextureLimitApi {
+  MAX_TEXTURE_SIZE: number;
+  getParameter(pname: number): unknown;
+}
+
+/** Read `gl.MAX_TEXTURE_SIZE` safely (falls back for software/unsupported contexts). */
+export function readMaxTextureSize(gl: TextureLimitApi, fallback = 4096): number {
+  try {
+    const value = Number(gl.getParameter(gl.MAX_TEXTURE_SIZE));
+    return Number.isFinite(value) && value > 0 ? Math.floor(value) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Shader source hardening: length caps, #include path validation, and
+ * compile-error capture so a hostile shader cannot hang the GPU compiler or
+ * pull in arbitrary files.
+ * ------------------------------------------------------------------------- */
+
+export const SHADER_MAX_SOURCE_CHARS = 64 * 1024;
+export const SHADER_MAX_INCLUDE_DIRECTIVES = 16;
+
+export interface ShaderSourceOptions {
+  maxChars?: number;
+  maxIncludes?: number;
+  /** Exact chunk names the host is able to resolve; anything else is rejected. */
+  allowedIncludes?: readonly string[];
+}
+
+export interface ShaderSourceValidation {
+  ok: boolean;
+  errors: string[];
+  warnings: string[];
+  includes: string[];
+  chars: number;
+}
+
+const SHADER_INCLUDE_NAME_RE = /^[A-Za-z0-9_.-]{1,64}$/;
+
+/**
+ * Validate GLSL source before it reaches `gl.shaderSource`: bounded length,
+ * no NUL/control bytes, and `#include` directives restricted to named local
+ * chunks (never URLs, absolute paths, or `..` traversal).
+ */
+export function validateShaderSource(source: string, options: ShaderSourceOptions = {}): ShaderSourceValidation {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const includes: string[] = [];
+  const src = typeof source === 'string' ? source : '';
+  const maxChars = Math.max(1, options.maxChars ?? SHADER_MAX_SOURCE_CHARS);
+  const maxIncludes = Math.max(0, options.maxIncludes ?? SHADER_MAX_INCLUDE_DIRECTIVES);
+  if (!src.trim()) errors.push('Shader source is empty.');
+  if (src.length > maxChars) errors.push(`Shader source is ${src.length} characters (limit ${maxChars}).`);
+  const badControls = src.match(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g);
+  if (badControls) errors.push(`Shader source contains ${badControls.length} control character(s).`);
+
+  let inBlockComment = false;
+  let sawDirective = false;
+  const lines = src.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    let line = lines[i] ?? '';
+    if (inBlockComment) {
+      const end = line.indexOf('*/');
+      if (end < 0) continue;
+      line = line.slice(end + 2);
+      inBlockComment = false;
+    }
+    const blockStart = line.indexOf('/*');
+    if (blockStart >= 0) {
+      const end = line.indexOf('*/', blockStart + 2);
+      if (end < 0) { inBlockComment = true; line = line.slice(0, blockStart); }
+      else line = line.slice(0, blockStart) + line.slice(end + 2);
+    }
+    const lineComment = line.indexOf('//');
+    if (lineComment >= 0) line = line.slice(0, lineComment);
+    const directive = /^\s*#\s*([A-Za-z_]+)\b(.*)$/.exec(line);
+    if (!directive) continue;
+    const name = directive[1] ?? '';
+    const rest = (directive[2] ?? '').trim();
+    if (name === 'version') {
+      if (sawDirective) warnings.push(`#version must be the first directive (line ${i + 1}).`);
+      sawDirective = true;
+      continue;
+    }
+    sawDirective = true;
+    if (name !== 'include') continue;
+    const quoted = /^"([^"]*)"$/.exec(rest);
+    const angled = /^<([^>]*)>$/.exec(rest);
+    if (angled || !quoted) {
+      errors.push(`Shader #include must use a quoted local chunk name (line ${i + 1}).`);
+      continue;
+    }
+    const chunk = quoted[1] ?? '';
+    if (!SHADER_INCLUDE_NAME_RE.test(chunk) || chunk.includes('..') || chunk.startsWith('.')) {
+      errors.push(`Shader #include "${chunk.slice(0, 64)}" is not a safe chunk name (line ${i + 1}).`);
+      continue;
+    }
+    if (options.allowedIncludes && !options.allowedIncludes.includes(chunk)) {
+      errors.push(`Shader #include "${chunk}" is not in the allowed chunk list (line ${i + 1}).`);
+      continue;
+    }
+    includes.push(chunk);
+    if (includes.length > maxIncludes) {
+      errors.push(`Shader exceeds the ${maxIncludes}-include limit.`);
+      break;
+    }
+  }
+  return { ok: errors.length === 0, errors, warnings, includes, chars: src.length };
+}
+
+/** Validate and return the shader source, throwing a descriptive error when unsafe. */
+export function assertSafeShaderSource(source: string, options: ShaderSourceOptions = {}): string {
+  const result = validateShaderSource(source, options);
+  if (!result.ok) throw new Error('Unsafe shader source: ' + result.errors.join(' '));
+  return source;
+}
+
+export interface GuardedShaderCompile {
+  ok: boolean;
+  shader: unknown | null;
+  log: string;
+  errors: Array<{ line: number; message: string }>;
+  validation: ShaderSourceValidation;
+}
+
+/**
+ * Validate, compile, and inspect one shader stage. On failure the shader object
+ * is deleted immediately so a broken program cannot leak GPU resources.
+ */
+export function compileShaderGuarded(
+  gl: ShaderCompileApi,
+  type: number,
+  source: string,
+  options: ShaderSourceOptions = {}
+): GuardedShaderCompile {
+  const validation = validateShaderSource(source, options);
+  if (!validation.ok) return { ok: false, shader: null, log: validation.errors.join('\n'), errors: [], validation };
+  const shader = gl.createShader(type);
+  if (!shader) return { ok: false, shader: null, log: 'createShader returned null', errors: [], validation };
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    const log = gl.getShaderInfoLog(shader) ?? 'Shader compilation failed.';
+    gl.deleteShader(shader);
+    return { ok: false, shader: null, log, errors: parseGlslCompileErrors(log), validation };
+  }
+  return { ok: true, shader, log: '', errors: [], validation };
 }

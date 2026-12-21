@@ -21,9 +21,11 @@ const domains = [
   ['Studio UI implementation', 'STUDIO', 'completed']
 ];
 const roles = ['Research', 'Data model', 'Simulation behavior', 'UX design', 'QA'];
-const agents = [];
+const agents: Array<{ agent: string; domain: string; role: string; cluster: string; wave: number; status: string; prompt: string }> = [];
 for (let di = 0; di < domains.length; di++) {
-  const [dom, cluster, status] = domains[di];
+  const entry = domains[di];
+  if (!entry) continue;
+  const [dom = '', cluster = '', status = ''] = entry;
   for (const role of roles) {
     const n = agents.length + 1;
     agents.push({

@@ -1,6 +1,7 @@
 'use strict';
 import SK from '../src/sketch.ts';
-export default function runSketchTests({ t, assert, L, cat }) {
+import type { SmokeContext } from './smoke-context.ts';
+export default function runSketchTests({ t, assert, L, cat }: SmokeContext) {
 /* --- Sketch interpreter (src/sketch.js) --- */
 
 t('sketch interpreter: blink + delay + serial', () => {

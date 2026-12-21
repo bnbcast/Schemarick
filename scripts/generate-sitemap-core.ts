@@ -4,7 +4,7 @@ import { writeFileSync } from 'node:fs';
 import D from '../src/core/data.ts';
 const BASE = (process.env.SCHEMARICK_BASE_URL || process.env.SITEMAP_BASE_URL || 'https://bnbcast.github.io/Schemarick').replace(/\/$/, '');
 const DATE = process.env.SITEMAP_DATE || '2026-12-12';
-function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function esc(s: unknown): string { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 const urls = [
   { loc: BASE + '/', p: '1.0' },
   { loc: BASE + '/studio/', p: '0.9' },

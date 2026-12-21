@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import type { GamepadComponentSpec } from './pcb-gamepad-data.ts';
 import SidebarResizer from './SidebarResizer.tsx';
+import { clampContextMenu, menuIndexForKey } from './a11y-popup.ts';
 
 export type LeftRailTab =
   | 'project'
@@ -396,6 +397,15 @@ export default function PcbLeftSidebar({
   const [variantMenu, setVariantMenu] = useState<{ part: CommonPartDef; x: number; y: number } | null>(null);
   const [selectedVariantByPart, setSelectedVariantByPart] = useState<Record<string, string>>({});
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const menuItemRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const variantTriggerRef = useRef<HTMLElement | null>(null);
+
+  const closeVariantMenu = () => {
+    setVariantMenu(null);
+    const trigger = variantTriggerRef.current;
+    variantTriggerRef.current = null;
+    if (trigger && trigger.focus) trigger.focus();
+  };
 
   useEffect(() => {
     if (externalOpenTab) {
@@ -411,6 +421,8 @@ export default function PcbLeftSidebar({
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) setVariantMenu(null);
     };
     document.addEventListener('mousedown', onDown);
+    /* Focus the first variant so arrow keys work immediately after opening. */
+    menuItemRefs.current[0]?.focus();
     return () => document.removeEventListener('mousedown', onDown);
   }, [variantMenu]);
 
@@ -426,6 +438,19 @@ export default function PcbLeftSidebar({
   });
 
   const filteredNets = uniqueNets.filter((n) => !dmSearch.trim() || n.toLowerCase().includes(dmSearch.trim().toLowerCase()));
+
+  /* 0790: keep the variant context menu reachable at every viewport edge. */
+  const variantMenuPos = variantMenu
+    ? clampContextMenu(
+        variantMenu.x,
+        variantMenu.y,
+        { width: 156, height: Math.min(320, variantMenu.part.variants.length * 26 + 10) },
+        {
+          width: typeof window !== 'undefined' ? window.innerWidth : 1200,
+          height: typeof window !== 'undefined' ? window.innerHeight : 800
+        }
+      )
+    : null;
 
   const railBtn = (active: boolean): CSSProperties => ({
     width: '100%',
@@ -932,11 +957,16 @@ export default function PcbLeftSidebar({
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
                     {cat.items.map((item, idx) => {
                       const activeVar = selectedVariantByPart[item.id] ?? item.variants[0];
+                      const placeActive = () => {
+                        if (activeVar === undefined) return;
+                        onPlaceCommonPart(item.label, activeVar, item.footprint);
+                      };
                       return (
                         <div
                           key={item.id}
                           onContextMenu={(e: { preventDefault: () => void; clientX: number; clientY: number }) => {
                             e.preventDefault();
+                            variantTriggerRef.current = null;
                             setVariantMenu({ part: item, x: e.clientX, y: e.clientY });
                           }}
                           style={{
@@ -954,7 +984,7 @@ export default function PcbLeftSidebar({
                         >
                           <button
                             type="button"
-                            onClick={() => onPlaceCommonPart(item.label, activeVar, item.footprint)}
+                            onClick={placeActive}
                             title={`Place ${activeVar} (${item.footprint}) · Right-click for variants`}
                             style={{
                               width: '100%', flex: 1, border: 'none', background: 'transparent', cursor: 'pointer',
@@ -979,6 +1009,7 @@ export default function PcbLeftSidebar({
                             onClick={(e: { stopPropagation: () => void; currentTarget: HTMLElement }) => {
                               e.stopPropagation();
                               const rect = e.currentTarget.getBoundingClientRect();
+                              variantTriggerRef.current = e.currentTarget;
                               setVariantMenu({ part: item, x: rect.right, y: rect.bottom });
                             }}
                             style={{
@@ -1049,15 +1080,24 @@ export default function PcbLeftSidebar({
       )}
 
       {/* Common Library Variant Dropdown Menu */}
-      {variantMenu && (
+      {variantMenu && variantMenuPos && (
         <div
           ref={menuRef}
           role="menu"
           aria-label={`${variantMenu.part.label} Variants`}
+          onKeyDown={(e: { key: string; preventDefault: () => void }) => {
+            if (e.key === 'Escape') { e.preventDefault(); closeVariantMenu(); return; }
+            const items = menuItemRefs.current.filter((el): el is HTMLButtonElement => Boolean(el));
+            const current = items.indexOf(document.activeElement as HTMLButtonElement);
+            const next = menuIndexForKey(current, items.length, e.key);
+            if (next == null) return;
+            e.preventDefault();
+            items[next]?.focus();
+          }}
           style={{
             position: 'fixed',
-            left: Math.min(variantMenu.x, (typeof window !== 'undefined' ? window.innerWidth : 1200) - 180),
-            top: Math.min(variantMenu.y, (typeof window !== 'undefined' ? window.innerHeight : 800) - 200),
+            left: variantMenuPos.left,
+            top: variantMenuPos.top,
             minWidth: 156,
             background: '#ffffff',
             border: '1px solid #cfcfcf',
@@ -1067,11 +1107,12 @@ export default function PcbLeftSidebar({
             zIndex: 1300
           }}
         >
-          {variantMenu.part.variants.map((v) => {
+          {variantMenu.part.variants.map((v, index) => {
             const current = (selectedVariantByPart[variantMenu.part.id] ?? variantMenu.part.variants[0]) === v;
             return (
               <button
                 key={v}
+                ref={(el: HTMLButtonElement | null) => { menuItemRefs.current[index] = el; }}
                 type="button"
                 role="menuitemradio"
                 aria-checked={current}
@@ -1079,6 +1120,7 @@ export default function PcbLeftSidebar({
                   setSelectedVariantByPart((prev) => ({ ...prev, [variantMenu.part.id]: v }));
                   onPlaceCommonPart(variantMenu.part.label, v, variantMenu.part.footprint);
                   setVariantMenu(null);
+                  variantTriggerRef.current = null;
                 }}
                 style={{
                   width: '100%',

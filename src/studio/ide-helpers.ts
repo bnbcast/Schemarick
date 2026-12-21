@@ -10,10 +10,11 @@ export function simulateColorBlind(r: number, g: number, b: number, mode: ColorB
       ? [0.95, 0.05, 0, 0, 0.433, 0.567, 0, 0.475, 0.525]
       : [0.625, 0.375, 0, 0.7, 0.3, 0, 0, 0.3, 0.7];
   const clamp = (v: number) => Math.max(0, Math.min(255, Math.round(v)));
+  const at = (i: number): number => m[i] ?? 0;
   return [
-    clamp(r * m[0] + g * m[1] + b * m[2]),
-    clamp(r * m[3] + g * m[4] + b * m[5]),
-    clamp(r * m[6] + g * m[7] + b * m[8])
+    clamp(r * at(0) + g * at(1) + b * at(2)),
+    clamp(r * at(3) + g * at(4) + b * at(5)),
+    clamp(r * at(6) + g * at(7) + b * at(8))
   ];
 }
 
@@ -31,9 +32,12 @@ export function computeImageHistogram(data: Uint8ClampedArray): Histogram256 {
   const b = new Uint32Array(256);
   const luma = new Uint32Array(256);
   for (let i = 0; i + 3 < data.length; i += 4) {
-    const rv = data[i], gv = data[i + 1], bv = data[i + 2];
-    r[rv]++; g[gv]++; b[bv]++;
-    luma[Math.min(255, Math.round(0.299 * rv + 0.587 * gv + 0.114 * bv))]++;
+    const rv = data[i] ?? 0, gv = data[i + 1] ?? 0, bv = data[i + 2] ?? 0;
+    r[rv] = (r[rv] ?? 0) + 1;
+    g[gv] = (g[gv] ?? 0) + 1;
+    b[bv] = (b[bv] ?? 0) + 1;
+    const lumaBin = Math.min(255, Math.round(0.299 * rv + 0.587 * gv + 0.114 * bv));
+    luma[lumaBin] = (luma[lumaBin] ?? 0) + 1;
   }
   return { r, g, b, luma };
 }
@@ -50,20 +54,80 @@ export function exportStandaloneHtml(title: string, jsBody: string, css = ''): s
   ].join('\n');
 }
 
-/** Lightweight brace-aware auto-formatter for C++/Arduino/JS/GLSL code. */
+/**
+ * Brace-aware auto-formatter for C++/Arduino/JS/GLSL code that preserves
+ * comment text, string/char literals and preprocessor directives. Braces inside
+ * comments or strings never affect indentation, and `#...` stays at column 0.
+ */
 export function formatBraceCode(source: string, indentSize = 2): string {
-  const padUnit = ' '.repeat(Math.max(1, indentSize));
+  const size = Number.isFinite(indentSize) ? Math.min(8, Math.max(1, Math.floor(indentSize))) : 2;
+  const padUnit = ' '.repeat(size);
+  const lines = String(source ?? '').split(/\r?\n/);
+  const out: string[] = [];
   let depth = 0;
-  return source.split(/\r?\n/).map((raw) => {
-    const line = raw.trim();
-    if (!line) return '';
-    if (line.startsWith('}') || line.startsWith(']')) depth = Math.max(0, depth - 1);
-    const out = padUnit.repeat(depth) + line;
-    const opens = (line.match(/[{]/g) || []).length;
-    const closes = (line.match(/[}]/g) || []).length;
-    depth = Math.max(0, depth + opens - closes + (line.startsWith('}') ? 1 : 0));
-    return out;
-  }).join('\n');
+  let inBlockComment = false;
+  let inMultilineString = false;
+  let inPreprocessor = false;
+  for (const raw of lines) {
+    if (!raw.trim()) { out.push(''); continue; }
+    if (inBlockComment) {
+      out.push(raw);
+      if (raw.includes('*/')) inBlockComment = false;
+      continue;
+    }
+    if (inMultilineString) {
+      out.push(raw);
+      if (/(?<!\\)"/.test(raw)) inMultilineString = false;
+      continue;
+    }
+    if (inPreprocessor) {
+      out.push(raw);
+      inPreprocessor = /\\\s*$/.test(raw);
+      continue;
+    }
+    const trimmed = raw.trim();
+    if (/^#/.test(trimmed)) {
+      out.push(trimmed);
+      inPreprocessor = /\\\s*$/.test(trimmed);
+      continue;
+    }
+    const leadingClose = /^[}\]]/.test(trimmed) ? 1 : 0;
+    out.push(padUnit.repeat(Math.max(0, depth - leadingClose)) + trimmed);
+    const scan = scanBracesAndState(trimmed);
+    depth = Math.max(0, depth + scan.opens - scan.closes);
+    if (scan.endsInBlockComment) inBlockComment = true;
+    if (scan.endsInString) inMultilineString = true;
+  }
+  return out.join('\n');
+}
+
+/** Count real braces in one line, ignoring comments, strings and char literals. */
+function scanBracesAndState(line: string): { opens: number; closes: number; endsInBlockComment: boolean; endsInString: boolean } {
+  let opens = 0;
+  let closes = 0;
+  let state: 'code' | 'block' | 'string' | 'char' = 'code';
+  let escaped = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    const next = line[i + 1];
+    if (state === 'block') {
+      if (ch === '*' && next === '/') { state = 'code'; i++; }
+      continue;
+    }
+    if (state === 'string' || state === 'char') {
+      if (escaped) { escaped = false; continue; }
+      if (ch === '\\') { escaped = true; continue; }
+      if ((state === 'string' && ch === '"') || (state === 'char' && ch === "'")) state = 'code';
+      continue;
+    }
+    if (ch === '/' && next === '/') break;
+    if (ch === '/' && next === '*') { state = 'block'; i++; continue; }
+    if (ch === '"') { state = 'string'; continue; }
+    if (ch === "'") { state = 'char'; continue; }
+    if (ch === '{') opens++;
+    else if (ch === '}') closes++;
+  }
+  return { opens, closes, endsInBlockComment: state === 'block', endsInString: state === 'string' };
 }
 
 interface EditorTheme {
@@ -141,7 +205,7 @@ export function findMissingReturns(source: string): Array<{ name: string; line: 
     const body = source.slice(m.index + m[0].length, i - 1);
     if (!/\breturn\b/.test(body)) {
       const line = source.slice(0, m.index).split('\n').length;
-      issues.push({ name: m[2], line });
+      issues.push({ name: m[2] ?? '', line });
     }
   }
   return issues;
@@ -152,8 +216,8 @@ export function findUnreachableCode(source: string): number[] {
   const lines = source.split(/\r?\n/);
   const flagged: number[] = [];
   for (let i = 0; i < lines.length - 1; i++) {
-    const cur = lines[i].trim();
-    const next = lines[i + 1].trim();
+    const cur = (lines[i] ?? '').trim();
+    const next = (lines[i + 1] ?? '').trim();
     if (/^(return\b[^;]*;|break;|continue;)$/.test(cur) && next && !next.startsWith('}') && !next.startsWith('//') && !/^case\b|^default:/.test(next)) {
       flagged.push(i + 2);
     }
@@ -185,6 +249,7 @@ export function findIsrWarnings(source: string): Array<{ line: number; message: 
 /** Find the index of the matching bracket (`()`, `[]`, `{}`) for `pos`, or `-1` if unmatched. */
 export function findMatchingBracket(source: string, pos: number): number {
   const ch = source[pos];
+  if (ch === undefined) return -1;
   const pairs: Record<string, [string, number]> = {
     '(': [')', 1], '{': ['}', 1], '[': [']', 1],
     ')': ['(', -1], '}': ['{', -1], ']': ['[', -1]
@@ -208,7 +273,9 @@ export function moveLine(source: string, lineIdx: number, dir: -1 | 1): { text: 
   const lines = source.split('\n');
   const next = lineIdx + dir;
   if (lineIdx < 0 || lineIdx >= lines.length || next < 0 || next >= lines.length) return { text: source, lineIdx };
-  [lines[lineIdx], lines[next]] = [lines[next], lines[lineIdx]];
+  const a = lines[lineIdx], b = lines[next];
+  if (a === undefined || b === undefined) return { text: source, lineIdx };
+  lines[lineIdx] = b; lines[next] = a;
   return { text: lines.join('\n'), lineIdx: next };
 }
 
@@ -216,7 +283,7 @@ export function moveLine(source: string, lineIdx: number, dir: -1 | 1): { text: 
 export function duplicateLine(source: string, lineIdx: number): string {
   const lines = source.split('\n');
   if (lineIdx < 0 || lineIdx >= lines.length) return source;
-  lines.splice(lineIdx + 1, 0, lines[lineIdx]);
+  lines.splice(lineIdx + 1, 0, lines[lineIdx] ?? '');
   return lines.join('\n');
 }
 
@@ -227,10 +294,11 @@ export function toggleLineComment(source: string, startLine: number, endLine = s
   const hi = Math.min(lines.length - 1, Math.max(startLine, endLine));
   const allCommented = lines.slice(lo, hi + 1).every((l) => !l.trim() || l.trimStart().startsWith(prefix));
   for (let i = lo; i <= hi; i++) {
-    if (!lines[i].trim()) continue;
+    const cur = lines[i];
+    if (cur === undefined || !cur.trim()) continue;
     lines[i] = allCommented
-      ? lines[i].replace(new RegExp(`^(\\s*)${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s?`), '$1')
-      : `${prefix} ${lines[i]}`;
+      ? cur.replace(new RegExp(`^(\\s*)${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s?`), '$1')
+      : `${prefix} ${cur}`;
   }
   return lines.join('\n');
 }
@@ -242,9 +310,9 @@ export function extractSymbolOutline(source: string): Array<{ name: string; kind
   lines.forEach((raw, idx) => {
     const t = raw.trim();
     const sc = t.match(/^(struct|class)\s+([A-Za-z_]\w*)/);
-    if (sc) { out.push({ name: sc[2], kind: sc[1] as 'struct' | 'class', line: idx + 1 }); return; }
+    if (sc) { out.push({ name: sc[2] ?? '', kind: (sc[1] ?? 'struct') as 'struct' | 'class', line: idx + 1 }); return; }
     const fn = t.match(/^(?:void|int|long|float|double|bool|char|String|function|auto)\s+([A-Za-z_]\w*)\s*\(/);
-    if (fn && !/^(if|for|while|switch)$/.test(fn[1])) out.push({ name: fn[1], kind: 'function', line: idx + 1 });
+    if (fn && !/^(if|for|while|switch)$/.test(fn[1] ?? '')) out.push({ name: fn[1] ?? '', kind: 'function', line: idx + 1 });
   });
   return out;
 }
@@ -361,8 +429,8 @@ interface FileDiagnostic {
 export function groupDiagnosticsByFile(diags: FileDiagnostic[]): Record<string, FileDiagnostic[]> {
   const grouped: Record<string, FileDiagnostic[]> = {};
   for (const d of diags) {
-    if (!grouped[d.file]) grouped[d.file] = [];
-    grouped[d.file].push(d);
+    const bucket = grouped[d.file] ?? (grouped[d.file] = []);
+    bucket.push(d);
   }
   return grouped;
 }
@@ -372,7 +440,7 @@ export function findUninitializedLocals(source: string): Array<{ name: string; l
   const out: Array<{ name: string; line: number }> = [];
   source.split(/\r?\n/).forEach((raw, idx) => {
     const m = raw.match(/^\s+(int|long|float|double|bool|char)\s+([A-Za-z_]\w*)\s*;/);
-    if (m) out.push({ name: m[2], line: idx + 1 });
+    if (m) out.push({ name: m[2] ?? '', line: idx + 1 });
   });
   return out;
 }
@@ -439,7 +507,7 @@ export function getSignatureHint(source: string, cursorPos: number): string | nu
   const before = source.slice(0, cursorPos);
   const m = before.match(/([A-Za-z_]\w*)\s*\([^()]*$/);
   if (!m) return null;
-  const info = API_HOVER_DOCS[m[1]];
+  const info = API_HOVER_DOCS[m[1] ?? ''];
   return info ? info.sig : null;
 }
 

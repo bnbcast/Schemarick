@@ -137,14 +137,17 @@ export function buildPocketPinoutCardSvg(boardName: string, pins: Array<{ num: n
 
 /** Discrete PID feedback controller for live motor/heater tuning sandboxes. */
 export class PidController {
+  public kp: number;
+  public ki: number;
+  public kd: number;
   private integral = 0;
   private prevError = 0;
 
-  constructor(
-    public kp = 1.0,
-    public ki = 0.0,
-    public kd = 0.0
-  ) {}
+  constructor(kp = 1.0, ki = 0.0, kd = 0.0) {
+    this.kp = kp;
+    this.ki = ki;
+    this.kd = kd;
+  }
 
   reset(): void {
     this.integral = 0;
@@ -159,5 +162,203 @@ export class PidController {
     this.prevError = err;
     return this.kp * err + this.ki * this.integral + this.kd * deriv;
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* 0299: visual layer-diff comparison (copper / drill / silk)          */
+/* ------------------------------------------------------------------ */
+
+export type PcbDiffLayer = 'copper' | 'drill' | 'silk';
+
+export type PcbDiffShape =
+  | { kind: 'line'; a: { x: number; y: number }; b: { x: number; y: number }; widthMm: number }
+  | { kind: 'circle'; center: { x: number; y: number }; radiusMm: number }
+  | { kind: 'rect'; x: number; y: number; wMm: number; hMm: number };
+
+export interface PcbDiffPrimitive {
+  id: string;
+  layer: PcbDiffLayer;
+  shape: PcbDiffShape;
+}
+
+export type PcbDiffStatus = 'added' | 'removed' | 'changed';
+
+export interface PcbDiffEntry {
+  id: string;
+  layer: PcbDiffLayer;
+  status: PcbDiffStatus;
+  before?: PcbDiffShape;
+  after?: PcbDiffShape;
+}
+
+export interface PcbLayerDiff {
+  entries: PcbDiffEntry[];
+  counts: Record<PcbDiffLayer, Record<PcbDiffStatus, number>>;
+  identical: boolean;
+}
+
+function shapeKey(s: PcbDiffShape): string {
+  return JSON.stringify(s);
+}
+
+/** Compare two PCB revisions primitive-by-primitive, grouped per copper/drill/silk layer. */
+export function diffPcbLayers(before: PcbDiffPrimitive[], after: PcbDiffPrimitive[]): PcbLayerDiff {
+  const counts: Record<PcbDiffLayer, Record<PcbDiffStatus, number>> = {
+    copper: { added: 0, removed: 0, changed: 0 },
+    drill: { added: 0, removed: 0, changed: 0 },
+    silk: { added: 0, removed: 0, changed: 0 }
+  };
+  const bMap = new Map(before.map((p) => [`${p.layer}:${p.id}`, p]));
+  const aMap = new Map(after.map((p) => [`${p.layer}:${p.id}`, p]));
+  const entries: PcbDiffEntry[] = [];
+  for (const [key, a] of aMap) {
+    const b = bMap.get(key);
+    if (!b) {
+      entries.push({ id: a.id, layer: a.layer, status: 'added', after: a.shape });
+      counts[a.layer].added++;
+    } else if (shapeKey(a.shape) !== shapeKey(b.shape)) {
+      entries.push({ id: a.id, layer: a.layer, status: 'changed', before: b.shape, after: a.shape });
+      counts[a.layer].changed++;
+    }
+  }
+  for (const [key, b] of bMap) {
+    if (!aMap.has(key)) {
+      entries.push({ id: b.id, layer: b.layer, status: 'removed', before: b.shape });
+      counts[b.layer].removed++;
+    }
+  }
+  entries.sort((x, y) => x.layer.localeCompare(y.layer) || x.id.localeCompare(y.id));
+  return { entries, counts, identical: entries.length === 0 };
+}
+
+const DIFF_COLORS: Record<PcbDiffStatus, string> = {
+  added: '#22c55e',
+  removed: '#ef4444',
+  changed: '#f59e0b'
+};
+
+function shapeToSvg(s: PcbDiffShape, color: string, dash: string): string {
+  if (s.kind === 'line') {
+    return `<line x1="${s.a.x}" y1="${s.a.y}" x2="${s.b.x}" y2="${s.b.y}" stroke="${color}" stroke-width="${s.widthMm}" stroke-dasharray="${dash}"/>`;
+  }
+  if (s.kind === 'circle') {
+    return `<circle cx="${s.center.x}" cy="${s.center.y}" r="${s.radiusMm}" fill="none" stroke="${color}" stroke-width="0.2" stroke-dasharray="${dash}"/>`;
+  }
+  return `<rect x="${s.x}" y="${s.y}" width="${s.wMm}" height="${s.hMm}" fill="none" stroke="${color}" stroke-width="0.2" stroke-dasharray="${dash}"/>`;
+}
+
+/**
+ * Render a highlighted SVG overlay of layer changes: green = added, red = removed,
+ * amber = changed. Removed shapes are dashed so overlapping revisions stay readable.
+ */
+export function renderLayerDiffSvg(
+  diff: PcbLayerDiff,
+  opts?: { widthMm?: number; heightMm?: number; title?: string }
+): string {
+  const w = opts?.widthMm ?? 100;
+  const h = opts?.heightMm ?? 80;
+  const title = esc(opts?.title ?? 'PCB layer diff');
+  const body = diff.entries.map((e) => {
+    const titleTag = `<title>${esc(`${e.layer} ${e.id}: ${e.status}`)}</title>`;
+    if (e.status === 'added' && e.after) return `<g>${titleTag}${shapeToSvg(e.after, DIFF_COLORS.added, 'none')}</g>`;
+    if (e.status === 'removed' && e.before) return `<g>${titleTag}${shapeToSvg(e.before, DIFF_COLORS.removed, '0.6 0.4')}</g>`;
+    return `<g>${titleTag}${e.before ? shapeToSvg(e.before, DIFF_COLORS.removed, '0.6 0.4') : ''}${e.after ? shapeToSvg(e.after, DIFF_COLORS.changed, 'none') : ''}</g>`;
+  }).join('');
+  const legend = (['added', 'removed', 'changed'] as PcbDiffStatus[])
+    .map((s, i) => `<text x="${4 + i * 28}" y="${h - 8}" font-size="3" fill="${DIFF_COLORS[s]}">■ ${s} (${diff.entries.filter((e) => e.status === s).length})</text>`)
+    .join('');
+  const layerLegend = (['copper', 'drill', 'silk'] as PcbDiffLayer[])
+    .map((layer, i) => {
+      const c = diff.counts[layer];
+      return `<text x="${4 + i * 32}" y="${h - 3}" font-size="2.6" fill="#cbd5e1">${layer}: +${c.added} ~${c.changed} -${c.removed}</text>`;
+    })
+    .join('');
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}">` +
+    `<rect width="${w}" height="${h}" fill="#0b1220"/>` +
+    `<text x="4" y="5" font-size="4" fill="#e2e8f0" font-family="monospace">${title}</text>` +
+    body +
+    legend +
+    layerLegend +
+    `</svg>`
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* 0848: SVG symbol audit (viewBox, stroke weights, pin alignment)     */
+/* ------------------------------------------------------------------ */
+
+/** Canonical stroke weights used by the SVG library exporters (px). */
+export const SVG_STROKE_WEIGHTS = { hairline: 0.1, thin: 0.12, regular: 0.2, bold: 0.25, board: 0.3, pin: 1.5, outline: 2 } as const;
+
+export interface SvgAudit {
+  ok: boolean;
+  issues: string[];
+  viewBox: [number, number, number, number] | null;
+  strokeWidths: number[];
+  elementCount: number;
+}
+
+/**
+ * Audit an SVG symbol/footprint for an exact viewBox, finite coordinates,
+ * consistent stroke weights and text metrics.
+ */
+export function auditSymbolSvg(svg: string, opts: { allowedStrokeWidths?: number[]; requireViewBox?: boolean } = {}): SvgAudit {
+  const issues: string[] = [];
+  const text = String(svg ?? '');
+  const allowed = new Set(opts.allowedStrokeWidths ?? Object.values(SVG_STROKE_WEIGHTS));
+  const root = /<svg\b([^>]*)>/i.exec(text);
+  let viewBox: SvgAudit['viewBox'] = null;
+  if (!root) {
+    if (opts.requireViewBox !== false) issues.push('Missing <svg> root element');
+  } else {
+    const rootAttrs = root[1] ?? '';
+    const vb = /\bviewBox\s*=\s*"([^"]+)"/i.exec(rootAttrs);
+    if (!vb) issues.push('Missing viewBox');
+    else {
+      const vbText = vb[1] ?? '';
+      const nums = vbText.trim().split(/[\s,]+/).map(Number);
+      if (nums.length !== 4 || nums.some((n) => !Number.isFinite(n)) || (nums[2] ?? 0) <= 0 || (nums[3] ?? 0) <= 0) issues.push(`Invalid viewBox "${vbText}"`);
+      else viewBox = nums as [number, number, number, number];
+    }
+    const width = /\bwidth\s*=\s*"([^"]+)"/i.exec(rootAttrs);
+    if (!width) issues.push('Missing width attribute');
+    const height = /\bheight\s*=\s*"([^"]+)"/i.exec(rootAttrs);
+    if (!height) issues.push('Missing height attribute');
+  }
+  const strokeWidths: number[] = [];
+  for (const m of text.matchAll(/\bstroke-width\s*=\s*"([^"]+)"/g)) {
+    const v = Number(m[1]);
+    if (!Number.isFinite(v) || v <= 0) issues.push(`Invalid stroke-width "${m[1]}"`);
+    else {
+      strokeWidths.push(v);
+      if (!allowed.has(v)) issues.push(`Non-standard stroke-width ${v}`);
+    }
+  }
+  const elementCount = (text.match(/<(?:line|rect|circle|path|text|polyline|polygon)\b/g) ?? []).length;
+  for (const m of text.matchAll(/\b(?:x|y|x1|y1|x2|y2|cx|cy|r|width|height|font-size)\s*=\s*"([^"]+)"/g)) {
+    const attr = m[1] ?? '';
+    const raw = attr.replace(/mm$/, '');
+    const n = Number(raw);
+    if (raw.trim() !== '' && Number.isNaN(n) && !/[a-z%]/i.test(raw)) issues.push(`Non-numeric attribute value "${attr}"`);
+  }
+  if (/\b(?:NaN|undefined|null)\b/.test(text)) issues.push('SVG contains NaN/undefined/null coordinates');
+  return { ok: issues.length === 0, issues, viewBox, strokeWidths, elementCount };
+}
+
+/** Verify schematic-symbol pin stubs are horizontal, evenly spaced and aligned across sides. */
+export function auditSchematicSymbolPinAlignment(leftPins: readonly string[], rightPins: readonly string[], pitch = 18, firstY = 26): SvgAudit & { pinRows: number[] } {
+  const svg = exportSchematicSymbolSvg('AUDIT', leftPins.slice(), rightPins.slice());
+  const audit = auditSymbolSvg(svg);
+  const issues = [...audit.issues];
+  const rows = Math.max(leftPins.length, rightPins.length);
+  const expected = Array.from({ length: rows }, (_, i) => firstY + i * pitch);
+  const lines = [...svg.matchAll(/<line\b[^>]*y1="([^"]+)"[^>]*y2="([^"]+)"[^>]*>/g)];
+  const y1s = lines.map((m) => Number(m[1]));
+  const y2s = lines.map((m) => Number(m[2]));
+  if (y1s.some((y, i) => y !== y2s[i])) issues.push('Pin stub is not horizontal');
+  for (const y of expected) if (!y1s.includes(y)) issues.push(`Missing pin row at y=${y}`);
+  if (y1s.length !== leftPins.length + rightPins.length) issues.push(`Expected ${leftPins.length + rightPins.length} pin stubs, found ${y1s.length}`);
+  return { ...audit, ok: issues.length === 0, issues, pinRows: [...new Set(y1s)].sort((a, b) => a - b) };
 }
 

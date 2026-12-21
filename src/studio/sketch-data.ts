@@ -27,7 +27,7 @@ export function parseCsvTable(text: string): CsvTable {
     out.push(cur);
     return out;
   };
-  return { headers: splitLine(lines[0]), rows: lines.slice(1).map(splitLine) };
+  return { headers: splitLine(lines[0] ?? ''), rows: lines.slice(1).map(splitLine) };
 }
 
 /** Serialize a `CsvTable` back to CSV text. */
@@ -60,7 +60,7 @@ export function nf(num: number, left = 0, right = 0): string {
   const neg = num < 0 ? '-' : '';
   const abs = Math.abs(num);
   if (right > 0) {
-    const [intPart, fracPart = ''] = abs.toFixed(right).split('.');
+    const [intPart = '', fracPart = ''] = abs.toFixed(right).split('.');
     return `${neg}${intPart.padStart(left, '0')}.${fracPart}`;
   }
   return `${neg}${Math.trunc(abs).toString().padStart(left, '0')}`;

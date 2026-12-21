@@ -131,7 +131,7 @@ function newInstance(st, slug, x, y, params, k, rot) {
     st.instances.push(inst); invalidateTopology(st);
     return inst;
   }
-  
+
 function invalidateTopology(st) { st._topoVer = (st._topoVer || 0) + 1; } // bump at every wire/instance topology funnel (Studio.jsx + newInstance)
 function buildNets(st) {
   if (st.nets && st._netsVer === (st._topoVer || 0)) return st.nets; // cached: topology unchanged since last build
@@ -219,6 +219,12 @@ function buildNetsFresh(st) {
     const sol = L.solveNodal(nets.list.length, edges, fixed);
     nets.list.forEach((net, i) => { net.volts = sol.volts[i]; });
     return sol;
+  }
+  function pushPlotSample(st, value) {
+    if (typeof value !== 'number' || !isFinite(value)) return false; // 0196: NaN/Infinity never reach the scope plotter
+    st.plot.push(value);
+    if (st.plot.length > 140) st.plot.shift();
+    return true;
   }
   function sketchApi(st, inst, hooks) {
     function roleOf(pinNum) { const nn = Math.round(+pinNum || 0); return nn >= 14 && nn <= 19 ? 'a' + (nn - 14) : 'd' + nn; }
@@ -1543,7 +1549,7 @@ function buildNetsFresh(st) {
       }
     });
     const ctrl = st.instances.find((i) => compDef(i.slug).c.sim.behavior === 'controller');
-    if (advance !== false && ctrl && ctrl.state.a0v != null) { st.plot.push(ctrl.state.a0v); if (st.plot.length > 140) st.plot.shift(); }
+    if (advance !== false && ctrl && ctrl.state.a0v != null) pushPlotSample(st, ctrl.state.a0v);
     // Overvoltage/stress warnings HOLD for 1.5s after the condition clears so the status
     // never strobes on/off when a voltage hovers at the trip threshold (DOM/UI flap fix).
     if (stressWarn.length) { st._stressHold = { msgs: stressWarn.slice(0, 4), until: st.simMs + 1500 }; st.warnings = st._stressHold.msgs; }
@@ -1555,10 +1561,11 @@ function buildNetsFresh(st) {
     flushSerial(st, hooks); if (hooks && hooks.onExecLine) hooks.onExecLine(ctrl && ctrl.params.mode === 'sketch' ? (st._execLine || 0) : 0); paintDynamic();
     try { if (hooks && hooks.evaluateTutor) hooks.evaluateTutor(); } catch (e) {} // CJ: every tick funnels here (interval, Step, all edits)
   }
-  
+
   return {
     createState: createState, compDef: compDef, instById: findInst, instByK: instByK, rolePin: rolePin,
     buildNets: buildNets, invalidateTopology: invalidateTopology, solvePass: solvePass, sketchApi: sketchApi, tick: tick, logLine: logLine, flushSerial: flushSerial,
+    pushPlotSample: pushPlotSample,
     newInstance: newInstance, voltsOf: voltsOf, ROLES: ROLES, ROLE_RAIL: ROLE_RAIL, bySlug: bySlug
   };
 })(globalThis);

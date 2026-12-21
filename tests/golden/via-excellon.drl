@@ -1,0 +1,16 @@
+M48
+;TYPE=PLATED
+METRIC
+T1C0.3
+%
+G90
+G05
+T1
+; #@! TA.AperFunction,ViaDrill
+; #@! TA.Mask,Tented
+X12500000Y8250000
+T1
+; #@! TA.AperFunction,BackDrill
+X40000000Y20000000
+; Backdrill depth 0.2 mm from B.Cu
+M30

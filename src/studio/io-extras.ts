@@ -71,7 +71,11 @@ export function extractPinsFromText(text: string): Array<{ num: number; name: st
   const out: Array<{ num: number; name: string }> = [];
   for (const raw of text.split(/\r?\n/)) {
     const m = /^\s*(\d{1,3})\s+([A-Za-z0-9_/+~-]+)\b/.exec(raw);
-    if (m) out.push({ num: parseInt(m[1], 10), name: m[2] });
+    if (!m) continue;
+    const numRaw = m[1];
+    const name = m[2];
+    if (numRaw === undefined || name === undefined) continue;
+    out.push({ num: parseInt(numRaw, 10), name });
   }
   return out;
 }

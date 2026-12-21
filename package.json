@@ -10,26 +10,38 @@
     "build": "node node_modules/vite/bin/vite.js build",
     "preview": "node node_modules/vite/bin/vite.js preview",
     "test": "node --experimental-strip-types tests/smoke.ts",
-    "test:unit": "node --experimental-strip-types --test tests/roadmap-batches.test.ts tests/industrial-engine.test.ts tests/pcb-custom-shapes.test.ts tests/pcb-ui-modules.test.ts",
-    "lint": "tsc --noEmit",
-    "typecheck": "tsc --noEmit",
+    "test:unit": "node --experimental-strip-types --test tests/roadmap-batches.test.ts tests/industrial-engine.test.ts tests/pcb-custom-shapes.test.ts tests/pcb-ui-modules.test.ts tests/git-vcs.test.ts tests/pcb-shortcuts.test.ts tests/studio-wiring.test.ts tests/hardening.test.ts tests/history.test.ts tests/helpers.test.ts tests/serial-tools.test.ts tests/protocol-decoders.test.ts tests/idb-store.test.ts tests/projects.test.ts tests/session-guard.test.ts tests/pcb-geometry-hardening.test.ts tests/pcb-geometry-stress.test.ts tests/schematic-hardening.test.ts tests/a11y-diagnostics.test.ts tests/a11y-dialog.test.ts tests/a11y-helpers.test.ts tests/a11y-numeric.test.ts tests/a11y-palette.test.ts tests/a11y-popup.test.ts tests/a11y-shortcuts.test.ts tests/a11y-toolbar-audit.test.ts tests/i18n.test.ts tests/drc-hardening.test.ts tests/perf-hardening.test.ts tests/library-footprint.test.ts tests/library-metadata.test.ts tests/library-schema-search.test.ts tests/library-supply-versioning.test.ts tests/library-svg-audit.test.ts tests/interop-formats.test.ts tests/interop-data.test.ts tests/determinism-guard.test.ts tests/persistence-backup.test.ts tests/persistence-files.test.ts tests/persistence-listing.test.ts tests/persistence-migrations.test.ts tests/persistence-multitab.test.ts tests/persistence-recovery.test.ts tests/persistence-safety.test.ts tests/persistence-settings.test.ts tests/persistence-storage.test.ts tests/collab-crdt.test.ts tests/collab-presence.test.ts tests/git-hardening.test.ts tests/startup-self-check.test.ts tests/domain12-security.test.ts tests/domain12-audits.test.ts tests/domain12-scripts.test.ts tests/pcb-route-constraints.test.ts tests/pcb-route-engine.test.ts tests/pcb-diff-pair.test.ts tests/pcb-si-impedance.test.ts tests/pcb-si-integrity.test.ts tests/pcb-si-report.test.ts tests/pcb-fanout.test.ts tests/pcb-specctra.test.ts tests/pcb-route-benchmark.test.ts tests/domain9-export.test.ts tests/domain9-package.test.ts tests/domain13-ide-hardware.test.ts tests/domain13-fuzz.test.ts tests/sim-devices-analysis.test.ts tests/sim-logic-gates.test.ts tests/sim-mna.test.ts tests/sim-runtime-instruments.test.ts tests/sim-verify.test.ts tests/project-schema.test.ts tests/nounchecked-hardening.test.ts tests/exact-optional-hardening.test.ts tests/domain15-perf-extras.test.ts tests/domain16-a11y.test.ts tests/domain1-architecture-audit.test.ts tests/domain1-capabilities-startup.test.ts tests/domain1-core-utils.test.ts tests/domain1-dialogs-async-flags.test.ts tests/domain1-entity-integrity.test.ts tests/domain1-history-schema.test.ts tests/domain1-selectors.test.ts",
+    "test:coverage": "c8 --reporter=text-summary --exclude=tests/** --exclude=node_modules/** --check-coverage --lines 40 --functions 40 --branches 55 node --experimental-strip-types --test tests/roadmap-batches.test.ts tests/industrial-engine.test.ts tests/pcb-custom-shapes.test.ts tests/pcb-ui-modules.test.ts tests/git-vcs.test.ts tests/pcb-shortcuts.test.ts tests/studio-wiring.test.ts tests/hardening.test.ts tests/history.test.ts tests/helpers.test.ts tests/serial-tools.test.ts tests/protocol-decoders.test.ts tests/idb-store.test.ts tests/projects.test.ts",
+    "lint": "eslint . --max-warnings=0 && npm run typecheck",
+    "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.test.json",
     "sitemap": "node --experimental-strip-types scripts/generate-sitemap-core.ts",
     "icons": "node --experimental-strip-types scripts/gen-icons.ts",
     "build:budget": "node --experimental-strip-types scripts/apply-domain.ts && node --experimental-strip-types scripts/generate-sitemap-core.ts && node node_modules/vite/bin/vite.js build && node --experimental-strip-types scripts/gen-path-shells.ts && node --experimental-strip-types scripts/check-bundle.ts",
     "sync-version": "node --experimental-strip-types scripts/sync-version.ts",
     "version:check": "node --experimental-strip-types scripts/sync-version.ts --check",
     "verify:datasheets": "node --experimental-strip-types scripts/verify-datasheets.ts",
-    "verify:datasheets:strict": "node --experimental-strip-types scripts/verify-datasheets.ts --strict --write-report"
+    "verify:datasheets:strict": "node --experimental-strip-types scripts/verify-datasheets.ts --strict --write-report",
+    "security:check": "node --experimental-strip-types scripts/security-check.ts",
+    "test:domain18": "node --experimental-strip-types scripts/test-domain18.ts",
+    "test:split": "node --experimental-strip-types scripts/test-split.ts --check",
+    "test:quarantine": "node --experimental-strip-types scripts/test-quarantine.ts --check",
+    "test:slow-report": "node --experimental-strip-types scripts/test-slow-report.ts",
+    "coverage:check": "node --experimental-strip-types scripts/check-coverage.ts",
+    "build:bases": "node --experimental-strip-types scripts/check-build-bases.ts",
+    "dist:routes": "node --experimental-strip-types scripts/check-dead-routes.ts"
   },
   "dependencies": {
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
   },
   "devDependencies": {
-    "@vitejs/plugin-react": "^4.3.1",
-    "eslint": "^10.17.0",
-    "eslint-plugin-react-hooks": "^7.1.1",
-    "typescript": "^7.1.2",
-    "vite": "^5.4.0"
+    "@types/node": "26.6.12",
+    "@vitejs/plugin-react": "4.7.0",
+    "c8": "^12.0.0",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "fake-indexeddb": "^6.2.9",
+    "typescript": "7.1.2",
+    "vite": "5.4.21"
   }
 }

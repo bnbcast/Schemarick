@@ -1,0 +1,12 @@
+node_modules
+dist
+coverage
+.git
+.github
+crates/sim-core/target
+crates/sim-core/pkg
+*.log
+*.tap
+.env
+.env.*
+!.env.example

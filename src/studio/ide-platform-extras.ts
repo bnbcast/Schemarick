@@ -10,7 +10,7 @@ const LANG_KEYWORDS: Record<string, Set<string>> = {
 
 /** Lightweight syntax tokenizer classifying tokens into `keyword`, `number`, `ident`, or `symbol`. */
 export function tokenizeSyntaxLine(line: string, lang: 'cpp' | 'glsl' | 'js' | 'ts' | 'py' = 'cpp'): Array<{ text: string; kind: 'keyword' | 'number' | 'ident' | 'symbol' }> {
-  const kw = LANG_KEYWORDS[lang] ?? LANG_KEYWORDS.cpp;
+  const kw = LANG_KEYWORDS[lang] ?? LANG_KEYWORDS.cpp ?? new Set<string>();
   const parts = line.match(/[A-Za-z_]\w*|\d+(?:\.\d+)?|\s+|./g) ?? [];
   return parts.map((text) => {
     if (/^\d/.test(text)) return { text, kind: 'number' };
@@ -29,8 +29,10 @@ export function buildMinimapMarkers(totalLines: number, diags: Array<{ line: num
 export function findStickyEnclosingHeader(source: string, topVisibleLine: number): string | null {
   const lines = source.split(/\r?\n/);
   for (let i = Math.min(lines.length - 1, topVisibleLine - 1); i >= 0; i--) {
-    if (/^(?:void|int|float|double|bool|char|String|function|def)\s+[A-Za-z_]\w*\s*\(/.test(lines[i].trim())) {
-      return lines[i].trim();
+    const line = lines[i];
+    if (line === undefined) continue;
+    if (/^(?:void|int|float|double|bool|char|String|function|def)\s+[A-Za-z_]\w*\s*\(/.test(line.trim())) {
+      return line.trim();
     }
   }
   return null;

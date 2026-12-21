@@ -95,28 +95,34 @@ pub fn decompress_block(src: &[u8], max_out: usize) -> Result<Vec<u8>, &'static 
         let token = src[pos];
         pos += 1;
         let lit_len = read_len(src, &mut pos, (token >> 4) as usize)?;
-        if pos + lit_len > src.len() {
+        let lit_end = pos.checked_add(lit_len).ok_or("literal length overflow")?;
+        if lit_end > src.len() {
             return Err("truncated literals");
         }
-        if out.len() + lit_len > max_out {
+        let next_out_lit = out.len().checked_add(lit_len).ok_or("output length overflow")?;
+        if next_out_lit > max_out {
             return Err("output limit exceeded");
         }
-        out.extend_from_slice(&src[pos..pos + lit_len]);
-        pos += lit_len;
+        out.extend_from_slice(&src[pos..lit_end]);
+        pos = lit_end;
 
         if pos >= src.len() {
             break;
         }
-        if pos + 2 > src.len() {
+        let off_end = pos.checked_add(2).ok_or("offset length overflow")?;
+        if off_end > src.len() {
             return Err("truncated offset");
         }
         let off = u16::from_le_bytes([src[pos], src[pos + 1]]) as usize;
-        pos += 2;
+        pos = off_end;
         if off == 0 || off > out.len() {
             return Err("invalid match offset");
         }
-        let match_len = read_len(src, &mut pos, (token & 0x0f) as usize)? + 4;
-        if out.len() + match_len > max_out {
+        let match_len = read_len(src, &mut pos, (token & 0x0f) as usize)?
+            .checked_add(4)
+            .ok_or("match length overflow")?;
+        let next_out_match = out.len().checked_add(match_len).ok_or("output length overflow")?;
+        if next_out_match > max_out {
             return Err("output limit exceeded");
         }
         for _ in 0..match_len {

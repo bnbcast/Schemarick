@@ -9,8 +9,9 @@ export function computeMagnitudeSpectrum(samples: number[]): number[] {
     let re = 0; let im = 0;
     for (let t = 0; t < n; t++) {
       const ang = (2 * Math.PI * k * t) / n;
-      re += samples[t] * Math.cos(ang);
-      im -= samples[t] * Math.sin(ang);
+      const sample = samples[t] ?? 0;
+      re += sample * Math.cos(ang);
+      im -= sample * Math.sin(ang);
     }
     mags.push(Math.round((Math.hypot(re, im) / Math.max(1, n)) * 10000) / 10000);
   }
@@ -20,8 +21,10 @@ export function computeMagnitudeSpectrum(samples: number[]): number[] {
 /** Find first rising or falling edge crossing `level` in a sampled oscilloscope trace. */
 export function findScopeTriggerIndex(samples: number[], level: number, edge: 'rising' | 'falling' = 'rising'): number {
   for (let i = 1; i < samples.length; i++) {
-    if (edge === 'rising' && samples[i - 1] < level && samples[i] >= level) return i;
-    if (edge === 'falling' && samples[i - 1] > level && samples[i] <= level) return i;
+    const prev = samples[i - 1] ?? 0;
+    const cur = samples[i] ?? 0;
+    if (edge === 'rising' && prev < level && cur >= level) return i;
+    if (edge === 'falling' && prev > level && cur <= level) return i;
   }
   return -1;
 }
@@ -29,7 +32,7 @@ export function findScopeTriggerIndex(samples: number[], level: number, edge: 'r
 /** Build XY Lissajous coordinate pairs from two synchronized scope channels. */
 export function buildLissajousPairs(chX: number[], chY: number[]): Array<{ x: number; y: number }> {
   const n = Math.min(chX.length, chY.length);
-  return Array.from({ length: n }, (_, i) => ({ x: chX[i], y: chY[i] }));
+  return Array.from({ length: n }, (_, i) => ({ x: chX[i] ?? 0, y: chY[i] ?? 0 }));
 }
 
 /** Decode a DHT/OneWire high-pulse duration (µs) into a logical bit (`0` vs `1`). */

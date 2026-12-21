@@ -4,6 +4,9 @@ import { createRoot } from 'react-dom/client';
 import './styles/styles.css';
 import App from './App.tsx';
 import { initSimCoreWasm } from './wasm/sim-core-loader.ts';
+import { installGlobalErrorHandlers } from './studio/diagnostics.ts';
+
+installGlobalErrorHandlers();
 
 interface RootErrProps {
   children?: ReactNode;
@@ -24,7 +27,7 @@ class ErrorBoundary extends React.Component<RootErrProps, RootErrState> {
   componentDidCatch(err: Error, info: ErrorInfo): void {
     console.error('[schemarick] render error', err, info);
   }
-  render(): ReactNode {
+  override render(): ReactNode {
     if (this.state.err) {
       return (
         <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: 20, fontFamily: 'system-ui,sans-serif', background: '#0C0F14', color: '#F5F7FA' }}>

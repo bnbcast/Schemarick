@@ -3,10 +3,12 @@
  * Clicking any PCB component switches to "Selected Objects 1" -> Component Properties, Custom Properties,
  * Add Parameter, and interactive Pins & Nets list.
  */
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { GamepadComponentSpec, PcbLayerName } from './pcb-gamepad-data.ts';
 import type { GamepadGridSettings, GamepadLayerVisibility } from './PcbGamepadCanvas.tsx';
+import { validateNumericInput } from './a11y-numeric.ts';
+import type { UnitKind } from './a11y-numeric.ts';
 
 export interface PcbInspectorPanelProps {
   components: GamepadComponentSpec[];
@@ -40,6 +42,76 @@ const rowStyle: CSSProperties = {
   fontSize: 12,
   borderBottom: '1px solid #f0f0f0'
 };
+
+interface UnitNumberInputProps {
+  label: string;
+  value: number;
+  unit: string;
+  expected?: UnitKind;
+  min?: number;
+  max?: number;
+  step?: number;
+  style?: CSSProperties;
+  onCommit: (value: number) => void;
+}
+
+let unitInputSeq = 0;
+
+/**
+ * Numeric field that accepts engineering suffixes (10mil, 0.25mm, 4k7, 100nF)
+ * without swallowing intermediate typing, and explains range errors inline.
+ */
+function UnitNumberInput({ label, value, unit, expected, min, max, step, style, onCommit }: UnitNumberInputProps) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const errorIdRef = useRef<string>('');
+  if (!errorIdRef.current) errorIdRef.current = `pcb-unit-error-${++unitInputSeq}`;
+  const errorId = errorIdRef.current;
+  const text = draft ?? String(value);
+  const validation = validateNumericInput(text, { min, max, unit, step }, expected);
+
+  const commit = () => {
+    if (draft == null) return;
+    const check = validateNumericInput(draft, { min, max, unit, step }, expected);
+    if (check.value != null && !check.error) {
+      onCommit(check.value);
+      setDraft(null);
+    } else if (check.draft.state === 'empty') {
+      setDraft(null);
+    }
+    /* Invalid drafts stay visible with their inline error until fixed or escaped. */
+  };
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+      <input
+        aria-label={label}
+        aria-invalid={validation.error ? true : undefined}
+        aria-describedby={validation.error ? errorId : undefined}
+        inputMode="text"
+        style={{ ...style, borderColor: validation.error ? '#dc2626' : undefined }}
+        value={text}
+        onChange={(e: { target: { value: string } }) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e: { key: string; preventDefault: () => void; currentTarget: { blur: () => void } }) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            commit();
+            if (!validation.error) e.currentTarget.blur();
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            setDraft(null);
+          }
+        }}
+        title={validation.error || `Accepts ${unit}, mil, in and SI suffixes (4k7, 100nF, 3.3V)`}
+      />
+      {validation.error ? (
+        <span id={errorId} role="alert" style={{ color: '#b91c1c', fontSize: 10.5, lineHeight: 1.25 }}>{validation.error}</span>
+      ) : draft != null && validation.normalized ? (
+        <span style={{ color: '#047857', fontSize: 10.5, lineHeight: 1.25 }}>{validation.normalized}</span>
+      ) : null}
+    </div>
+  );
+}
 
 export default function PcbInspectorPanel({
   components,
@@ -192,7 +264,7 @@ export default function PcbInspectorPanel({
             </div>
             <div style={rowStyle}>
               <span style={{ color: '#595959' }}>Footprint</span>
-              <span style={{ fontFamily: 'monospace', fontSize: 11, overflow: 'hidden', textOverflow: 'ellipsis' }}>{selected.footprint}</span>
+              <span style={{ fontFamily: 'monospace', fontSize: 11, overflow: 'hidden', textOverflow: 'ellipsis' }} title={selected.footprint}>{selected.footprint}</span>
             </div>
             <div style={rowStyle}>
               <span style={{ color: '#595959' }}>Layer</span>
@@ -206,30 +278,26 @@ export default function PcbInspectorPanel({
             </div>
             <div style={rowStyle}>
               <span style={{ color: '#595959' }}>Center-X (mm)</span>
-              <input
-                aria-label="X position in mm"
-                type="number"
-                step="0.5"
-                style={inputStyle}
+              <UnitNumberInput
+                label="X position in mm"
                 value={selected.xMm}
-                onChange={(e: { target: { value: string } }) => {
-                  const v = parseFloat(e.target.value);
-                  if (Number.isFinite(v)) onUpdateComponent(selected.id, { xMm: v });
-                }}
+                unit="mm"
+                expected="length"
+                step={0.5}
+                style={inputStyle}
+                onCommit={(v) => onUpdateComponent(selected.id, { xMm: v })}
               />
             </div>
             <div style={rowStyle}>
               <span style={{ color: '#595959' }}>Center-Y (mm)</span>
-              <input
-                aria-label="Y position in mm"
-                type="number"
-                step="0.5"
-                style={inputStyle}
+              <UnitNumberInput
+                label="Y position in mm"
                 value={selected.yMm}
-                onChange={(e: { target: { value: string } }) => {
-                  const v = parseFloat(e.target.value);
-                  if (Number.isFinite(v)) onUpdateComponent(selected.id, { yMm: v });
-                }}
+                unit="mm"
+                expected="length"
+                step={0.5}
+                style={inputStyle}
+                onCommit={(v) => onUpdateComponent(selected.id, { yMm: v })}
               />
             </div>
             <div style={rowStyle}>
@@ -257,8 +325,8 @@ export default function PcbInspectorPanel({
             </div>
 
             <div style={sectionHdr}>▾ Custom Properties</div>
-            <div style={rowStyle}><span style={{ color: '#595959' }}>Supplier Part</span><span style={{ color: '#2563eb', fontFamily: 'monospace', fontSize: 11 }}>{selected.lcsc}</span></div>
-            <div style={rowStyle}><span style={{ color: '#595959' }}>Manufacturer</span><span style={{ fontSize: 11 }}>{selected.manufacturer}</span></div>
+            <div style={rowStyle}><span style={{ color: '#595959' }}>Supplier Part</span><span style={{ color: '#2563eb', fontFamily: 'monospace', fontSize: 11 }} title={selected.lcsc}>{selected.lcsc}</span></div>
+            <div style={rowStyle}><span style={{ color: '#595959' }}>Manufacturer</span><span style={{ fontSize: 11 }} title={selected.manufacturer}>{selected.manufacturer}</span></div>
             {customParams.map((cp, idx) => (
               <div key={idx} style={rowStyle}>
                 <input
@@ -356,7 +424,17 @@ export default function PcbInspectorPanel({
             </div>
             <div style={rowStyle}>
               <span style={{ color: '#595959' }}>Routing Width</span>
-              <input aria-label="Routing Width" style={inputStyle} value={routingWidth} onChange={(e: { target: { value: string } }) => setRoutingWidth(e.target.value)} />
+              <UnitNumberInput
+                label="Routing Width"
+                value={Number.parseFloat(routingWidth) || 0.254}
+                unit="mm"
+                expected="length"
+                min={0.05}
+                max={10}
+                step={0.01}
+                style={inputStyle}
+                onCommit={(v) => setRoutingWidth(String(v))}
+              />
             </div>
             <div style={rowStyle}>
               <span style={{ color: '#595959' }}>Routing Angle</span>

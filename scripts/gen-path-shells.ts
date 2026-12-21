@@ -17,7 +17,7 @@ if (basePath && !html.includes(basePath + '/assets/')) {
   process.exit(1);
 }
 
-function shellFor(routePath, title) {
+function shellFor(routePath: string, title?: string): string {
   let h = html;
   h = h.replace(/(rel="canonical" href=")[^"]+(")/, '$1' + BASE + routePath + '$2');
   h = h.replace(/(property="og:url" content=")[^"]+(")/, '$1' + BASE + routePath + '$2');
@@ -52,7 +52,7 @@ writeFileSync(join('dist', '404.html'), html);
 
 // Assert every sitemap <loc> path resolves to a shell (or root).
 const sitemap = readFileSync('public/sitemap-core.xml', 'utf8');
-const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).filter((u): u is string => u !== undefined);
 let missing = 0;
 locs.forEach((loc) => {
   let p;

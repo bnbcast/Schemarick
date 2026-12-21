@@ -25,17 +25,23 @@ export const EASING_FUNCTIONS: Record<'linear' | 'easeInOutQuad' | 'easeOutCubic
   }
 };
 
+function sanitizeCIdent(name: string, fallback: string): string {
+  const cleaned = String(name || '').replace(/[^A-Za-z0-9_]/g, '_') || fallback;
+  return /^[0-9]/.test(cleaned) ? `_${cleaned}` : cleaned;
+}
+
 /** Convert a 1-bit pixel matrix (rows of `0`/`1`) into an Arduino `PROGMEM` byte array header. */
 export function bitmapToProgmemC(name: string, rows: Array<Array<0 | 1 | boolean>>): string {
-  const safe = name.replace(/[^A-Za-z0-9_]/g, '_') || 'icon';
+  const safe = sanitizeCIdent(name, 'icon');
   const h = rows.length;
-  const w = h ? rows[0].length : 0;
+  const w = h ? rows[0]?.length ?? 0 : 0;
   const bytes: string[] = [];
   for (let y = 0; y < h; y++) {
+    const row = rows[y];
     for (let x = 0; x < w; x += 8) {
       let b = 0;
       for (let bit = 0; bit < 8; bit++) {
-        if (x + bit < w && rows[y][x + bit]) b |= 1 << (7 - bit);
+        if (x + bit < w && row?.[x + bit]) b |= 1 << (7 - bit);
       }
       bytes.push(`0x${b.toString(16).padStart(2, '0')}`);
     }
@@ -53,7 +59,7 @@ export function imageDataToRgb565Header(name: string, data: Uint8ClampedArray, w
   const safe = name.replace(/[^A-Za-z0-9_]/g, '_') || 'sprite';
   const vals: string[] = [];
   for (let i = 0; i + 3 < data.length; i += 4) {
-    vals.push(`0x${rgbToRgb565(data[i], data[i + 1], data[i + 2]).toString(16).padStart(4, '0')}`);
+    vals.push(`0x${rgbToRgb565(data[i] ?? 0, data[i + 1] ?? 0, data[i + 2] ?? 0).toString(16).padStart(4, '0')}`);
   }
   return `// ${width}x${height} RGB565\nconst uint16_t ${safe}[] PROGMEM = {\n  ${vals.join(', ')}\n};\n`;
 }
@@ -62,7 +68,7 @@ export function imageDataToRgb565Header(name: string, data: Uint8ClampedArray, w
 export function crc16Modbus(bytes: Uint8Array): number {
   let crc = 0xffff;
   for (let i = 0; i < bytes.length; i++) {
-    crc ^= bytes[i];
+    crc ^= bytes[i] ?? 0;
     for (let b = 0; b < 8; b++) {
       crc = (crc & 1) ? ((crc >>> 1) ^ 0xa001) : (crc >>> 1);
     }
@@ -85,17 +91,19 @@ export function generateCrc16CSnippet(): string {
   ].join('\n');
 }
 
-/** Return 8-bit binary, hex, decimal & individual bit array for bit-manipulation visualizers. */
+/** Return N-bit binary, hex, decimal & individual bit array for bit-manipulation visualizers (1..30 bits). */
 export function bitBreakdown(value: number, bits = 8): {
   dec: number;
   hex: string;
   bin: string;
   bits: boolean[];
 } {
-  const mask = (1 << bits) - 1;
-  const v = Math.trunc(value) & mask;
+  const n = Number.isFinite(bits) ? Math.max(1, Math.min(30, Math.floor(bits))) : 8;
+  const safeVal = Number.isFinite(value) ? value : 0;
+  const mask = (1 << n) - 1;
+  const v = Math.trunc(safeVal) & mask;
   const arr: boolean[] = [];
-  for (let i = bits - 1; i >= 0; i--) arr.push(((v >>> i) & 1) === 1);
+  for (let i = n - 1; i >= 0; i--) arr.push(((v >>> i) & 1) === 1);
   return {
     dec: v,
     hex: `0x${v.toString(16).toUpperCase().padStart(Math.ceil(bits / 4), '0')}`,
@@ -138,7 +146,7 @@ export function pcmSamplesToCArray(name: string, samples: ArrayLike<number>): st
   const safe = name.replace(/[^A-Za-z0-9_]/g, '_') || 'sfx';
   const vals: string[] = [];
   for (let i = 0; i < samples.length; i++) {
-    vals.push(String(Math.max(-128, Math.min(127, Math.round(samples[i] * 127)))));
+    vals.push(String(Math.max(-128, Math.min(127, Math.round((samples[i] ?? 0) * 127)))));
   }
   return `// ${samples.length} samples (signed 8-bit PCM)\nconst int8_t ${safe}[] PROGMEM = {\n  ${vals.join(', ')}\n};\n`;
 }
@@ -149,13 +157,14 @@ export function analyzePidStepResponse(
   setpoint: number
 ): { overshootPct: number; settlingMs: number | null; peak: number } {
   if (!samples.length || setpoint === 0) return { overshootPct: 0, settlingMs: null, peak: 0 };
-  let peak = samples[0].value;
+  let peak = samples[0]?.value ?? 0;
   for (const s of samples) if (s.value > peak) peak = s.value;
   const overshootPct = Math.max(0, ((peak - setpoint) / Math.abs(setpoint)) * 100);
   const band = Math.abs(setpoint) * 0.02;
   let lastOutsideIdx = -1;
   samples.forEach((s, i) => { if (Math.abs(s.value - setpoint) > band) lastOutsideIdx = i; });
-  const settlingMs = lastOutsideIdx < samples.length - 1 ? samples[lastOutsideIdx + 1].tMs : null;
+  const nextSample = samples[lastOutsideIdx + 1];
+  const settlingMs = lastOutsideIdx < samples.length - 1 && nextSample ? nextSample.tMs : null;
   return { overshootPct: Math.round(overshootPct * 100) / 100, settlingMs, peak };
 }
 
@@ -174,7 +183,7 @@ export function glyphToCArray(charLabel: string, rows: Array<Array<0 | 1 | boole
   for (let x = 0; x < cols; x++) {
     let b = 0;
     for (let y = 0; y < Math.min(8, rows.length); y++) {
-      if (rows[y][x]) b |= 1 << y;
+      if (rows[y]?.[x]) b |= 1 << y;
     }
     colBytes.push(`0x${b.toString(16).padStart(2, '0')}`);
   }

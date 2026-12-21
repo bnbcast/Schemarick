@@ -1,0 +1,71 @@
+name: Wrong simulation result
+description: The simulator shows an incorrect voltage, current, state, or convergence failure.
+title: "[Sim]: "
+labels: ["simulation", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not paste proprietary schematics or net names.** Describe the circuit with generic references
+        (e.g. "5 V source, 10k/10k divider") or attach a minimal non-proprietary example.
+
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Solver mode
+      options:
+        - wasm (Rust core)
+        - js-fallback
+        - unknown
+    validations:
+      required: true
+
+  - type: textarea
+    id: circuit
+    attributes:
+      label: Minimal circuit
+      description: Parts, values, connections, and source voltages.
+      placeholder: "V1=5V -> R1 10k -> node A -> R2 10k -> GND; expected A=2.5V"
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected-actual
+    attributes:
+      label: Expected vs actual
+      placeholder: |
+        Expected: node A = 2.5 V
+        Actual: node A = 0 V (floating, dashed wire)
+    validations:
+      required: true
+
+  - type: textarea
+    id: why-wrong
+    attributes:
+      label: Why do you believe it is wrong?
+      description: Hand calculation, datasheet, another simulator, or measured hardware.
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: App version / commit
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Console logs / support bundle
+      description: Include lines with module `wasm.sim-core` if relevant.
+
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Confirmations
+      options:
+        - label: The example contains no proprietary design data.
+          required: true
+        - label: I understand this is a behavioural solver, not certified SPICE (docs/guides/IPC-REFERENCE.md).
+          required: true

@@ -283,7 +283,6 @@ export function pcbFillOf(c) {
 function buildHardwareCanvas(c, live = {}) {
   const L = getLogic();
   const slug = String((c && c.slug) || '');
-  const fam = String((c && c.familySlug) || '');
   const name = String((c && c.name) || slug);
   const beh = (c && c.sim && c.sim.behavior) || '';
   const p = Object.assign({}, (c && c.sim && c.sim.params) || {}, (c && c.params) || {}, live.params || {});
@@ -1196,7 +1195,6 @@ function buildHardwareCanvas(c, live = {}) {
     // CU4/CU25: blue board (cited-photo sampled), landscape ~4:3, faceted Fresnel dome (no spokes/target rings),
     // edge-on orange pots peeking below dome rim, yellow L/H jumper, centred 3-pin header. Lens never changes colour — an LED indicates.
     const W = 170, H = 134;
-    const mot = (p.motion || 0) > 0.5;
     const cx = 85, cy = 58, R = 56;
     let s = pcbBoard(W, H, 'hw-pcb-blue', 7);
     // Mounting holes at midpoints of the two SHORT edges (28mm apart); thick WHITE square base plate under the dome (photo audit)
@@ -2659,7 +2657,6 @@ function buildHardwareCanvas(c, live = {}) {
     }
     for (let r = 0; r < rows; r++) for (let col = 0; col < cols; col++) {
       const cx = x0 + 4 + (col + 0.5) * pitch, cy = y0 + 5 + (r + 0.5) * pitch;
-      const isPin1 = r === 0 && col === 0;
       const fh = pitch * 0.72; // female socket mouth ~0.72×pitch wide, gold leaf glint deep inside
       s += isFem
         ? `<rect x="${cx - fh / 2}" y="${cy - fh / 2}" width="${fh}" height="${fh}" rx="0.8" fill="#06070A" stroke="#5A6372" stroke-width="0.8"/><rect x="${cx - 1.6}" y="${cy + fh * 0.18}" width="3.2" height="2.2" fill="url(#hw-gold)"/>`
@@ -2890,7 +2887,6 @@ function buildHardwareCanvas(c, live = {}) {
   if (slug === 'inductor' || slug.startsWith('inductor-')) {
     const W = 210, H = 108;
     const hVal = p.henry || 1e-4;
-    const fmtH = L && hVal ? L.fmtHenry(hVal) : '100 µH';
     const eiaCode = (() => {
       const uh = hVal * 1e6;
       if (uh < 1) return 'R' + Math.round(uh * 100);
@@ -3160,7 +3156,7 @@ function buildHardwareCanvas(c, live = {}) {
     const W = 220, H = 150;
     let s = `<rect x="14" y="14" width="192" height="30" rx="5" fill="url(#hw-metal-h)" stroke="#626A78" stroke-width="1.2"/>` +
       `<rect x="26" y="44" width="168" height="62" rx="4" fill="url(#hw-ic)" stroke="#484E5A"/>` +
-      Array.from({ length: 15 }, (_, i) => 18 + i * 13.5).map((lx) => `<rect x="${lx - 2.5}" y="106" width="5" height="${i === 7 ? 36 : 28}" rx="1" fill="url(#hw-metal-v)" stroke="#69717F" stroke-width="0.5"/>`).join('') +
+      Array.from({ length: 15 }, (_, i) => 18 + i * 13.5).map((lx, i) => `<rect x="${lx - 2.5}" y="106" width="5" height="${i === 7 ? 36 : 28}" rx="1" fill="url(#hw-metal-v)" stroke="#69717F" stroke-width="0.5"/>`).join('') +
       `<circle cx="36" cy="56" r="3" fill="#0B0D12"/>` +
       (inStudio ? '' : `<text x="110" y="82" text-anchor="middle" fill="#D5DBE4" font-family="monospace" font-size="11" font-weight="700">L298</text><text x="110" y="146" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="6" font-weight="700">SenseA Out1 Out2 VS In1 ENA In2 GND VSS In3 ENB In4 Out3 Out4 SenseB</text>`);
     return { w: W, h: H, svg: s };

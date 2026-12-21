@@ -6,7 +6,9 @@ import { useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { useDialogA11y } from './dialog-a11y.ts';
 import {
+  analyzeSnapshotConflicts,
   computeWorkspaceDiff,
+  DuplicateActionGuard,
   formatGitBundleJson,
   getAllCommitsNewestFirst,
   getHeadCommit,
@@ -15,6 +17,16 @@ import {
   type WorkspaceFileDiff,
   type WorkspaceSnapshot
 } from './git-vcs.ts';
+import {
+  applyHardwareConflictChoices,
+  buildHardwareConflicts,
+  computeSemanticHardwareDiff,
+  computeVirtualWindow,
+  type ConflictChoice
+} from './git-hardening.ts';
+
+const HISTORY_ROW_HEIGHT = 80;
+const HISTORY_VIEWPORT_HEIGHT = 460;
 
 export interface GitVcsModalProps {
   open: boolean;
@@ -69,6 +81,10 @@ export default function GitVcsModal({
   const [selectedDiffPath, setSelectedDiffPath] = useState<string | null>(null);
   const [selectedCommitId, setSelectedCommitId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
+  const [historyScrollTop, setHistoryScrollTop] = useState(0);
+  const [conflictChoices, setConflictChoices] = useState<Record<string, ConflictChoice>>({});
+  const [inspectingConflict, setInspectingConflict] = useState<string | null>(null);
+  const commitGuardRef = useRef(new DuplicateActionGuard(750));
 
   const headCommit = useMemo(() => getHeadCommit(repo), [repo]);
   const workingDiffs = useMemo(
@@ -80,12 +96,12 @@ export default function GitVcsModal({
 
   const activeDiff: WorkspaceFileDiff | null = useMemo(() => {
     if (!workingDiffs.length) return null;
-    return workingDiffs.find((d) => d.path === selectedDiffPath) ?? workingDiffs[0];
+    return workingDiffs.find((d) => d.path === selectedDiffPath) ?? workingDiffs[0] ?? null;
   }, [workingDiffs, selectedDiffPath]);
 
   const inspectedCommit: GitCommit | null = useMemo(() => {
     if (!allCommits.length) return null;
-    return (selectedCommitId ? repo.commits[selectedCommitId] : null) ?? headCommit ?? allCommits[0];
+    return (selectedCommitId ? repo.commits[selectedCommitId] : null) ?? headCommit ?? allCommits[0] ?? null;
   }, [allCommits, selectedCommitId, repo.commits, headCommit]);
 
   const inspectedCommitDiffs = useMemo(() => {
@@ -93,6 +109,37 @@ export default function GitVcsModal({
     const parent = inspectedCommit.parentId ? repo.commits[inspectedCommit.parentId] : null;
     return computeWorkspaceDiff(parent?.snapshot ?? null, inspectedCommit.snapshot);
   }, [inspectedCommit, repo.commits]);
+
+  const inspectedSemanticDiff = useMemo(() => {
+    if (!inspectedCommit) return null;
+    const parent = inspectedCommit.parentId ? repo.commits[inspectedCommit.parentId] : null;
+    return computeSemanticHardwareDiff(parent?.snapshot ?? null, inspectedCommit.snapshot);
+  }, [inspectedCommit, repo.commits]);
+
+  const mergeConflicts = useMemo(() => {
+    if (!inspectedCommit?.mergeParentId) return [];
+    const parent = inspectedCommit.parentId ? repo.commits[inspectedCommit.parentId] : null;
+    const mergeParent = repo.commits[inspectedCommit.mergeParentId];
+    if (!mergeParent) return [];
+    return buildHardwareConflicts(parent?.snapshot ?? null, inspectedCommit.snapshot, mergeParent.snapshot);
+  }, [inspectedCommit, repo.commits]);
+
+  const conflictResolution = useMemo(
+    () => applyHardwareConflictChoices(mergeConflicts, conflictChoices),
+    [mergeConflicts, conflictChoices]
+  );
+
+  const historyWindow = useMemo(
+    () =>
+      computeVirtualWindow({
+        total: allCommits.length,
+        scrollTop: historyScrollTop,
+        viewportHeight: HISTORY_VIEWPORT_HEIGHT,
+        rowHeight: HISTORY_ROW_HEIGHT,
+        overscan: 4
+      }),
+    [allCommits.length, historyScrollTop]
+  );
 
   if (!open) return null;
 
@@ -102,6 +149,18 @@ export default function GitVcsModal({
     const trimmed = commitMsg.trim();
     if (!trimmed) {
       setErrorMsg('Enter a commit message describing your Board, Schematic, PCB, or firmware changes.');
+      return;
+    }
+    const conflicts = analyzeSnapshotConflicts(currentSnapshot);
+    if (conflicts.blocked) {
+      const first = conflicts.markers[0];
+      setErrorMsg(
+        `Resolve merge conflicts before committing: ${first ? `${first.path}:${first.line}` : conflicts.structural[0] ?? 'conflicting files'}`
+      );
+      return;
+    }
+    if (commitGuardRef.current.shouldBlock(`commit:${headCommit?.id ?? 'root'}:${trimmed}`)) {
+      setErrorMsg('This commit is already being created. Wait a moment before committing again.');
       return;
     }
     setErrorMsg('');
@@ -488,50 +547,60 @@ export default function GitVcsModal({
         {/* TAB 2: COMMIT HISTORY */}
         {tab === 'history' && (
           <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: '360px minmax(0, 1fr)' }}>
-            <div style={{ borderRight: '1px solid #e2e8f0', overflowY: 'auto', background: '#fcfcfd' }}>
-              {allCommits.map((c) => {
-                const isHead = headCommit?.id === c.id;
-                const isSel = inspectedCommit?.id === c.id;
-                const branchLabels = Object.entries(repo.branches)
-                  .filter(([, id]) => id === c.id)
-                  .map(([name]) => name);
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => setSelectedCommitId(c.id)}
-                    style={{
-                      width: '100%',
-                      padding: '10px 14px',
-                      border: 'none',
-                      borderBottom: '1px solid #f1f5f9',
-                      background: isSel ? '#eff6ff' : '#ffffff',
-                      textAlign: 'left',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 4
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-                        <code style={{ fontFamily: 'monospace', fontSize: 11.5, fontWeight: 700, color: '#2563eb' }}>{c.id}</code>
-                        {isHead && <span style={{ fontSize: 11, fontWeight: 600, color: '#15803d' }}>HEAD</span>}
-                        {branchLabels.map((b) => (
-                          <span key={b} style={{ fontSize: 11, fontFamily: 'monospace', color: '#475569' }}>[{b}]</span>
-                        ))}
-                      </div>
-                      <span style={{ fontSize: 11, color: '#64748b', flexShrink: 0 }}>{fmtDate(c.timestamp)}</span>
-                    </div>
-                    <div style={{ fontSize: 12.5, fontWeight: 600, color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {c.message}
-                    </div>
-                    <div style={{ fontSize: 11, color: '#64748b' }}>
-                      {c.snapshot.instancesCount} parts · {c.snapshot.wiresCount} wires · {Object.keys(c.snapshot.codeFiles).length} code files
-                    </div>
-                  </button>
-                );
-              })}
+            <div
+              data-testid="git-history-list"
+              onScroll={(e: { currentTarget: { scrollTop: number } }) => setHistoryScrollTop(e.currentTarget.scrollTop)}
+              style={{ borderRight: '1px solid #e2e8f0', overflowY: 'auto', background: '#fcfcfd', position: 'relative' }}
+            >
+              <div style={{ height: historyWindow.totalHeight, position: 'relative' }}>
+                <div style={{ position: 'absolute', top: historyWindow.offsetY, left: 0, right: 0 }}>
+                  {allCommits.slice(historyWindow.startIndex, historyWindow.endIndex).map((c) => {
+                    const isHead = headCommit?.id === c.id;
+                    const isSel = inspectedCommit?.id === c.id;
+                    const branchLabels = Object.entries(repo.branches)
+                      .filter(([, id]) => id === c.id)
+                      .map(([name]) => name);
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => setSelectedCommitId(c.id)}
+                        style={{
+                          width: '100%',
+                          minHeight: HISTORY_ROW_HEIGHT,
+                          boxSizing: 'border-box',
+                          padding: '10px 14px',
+                          border: 'none',
+                          borderBottom: '1px solid #f1f5f9',
+                          background: isSel ? '#eff6ff' : '#ffffff',
+                          textAlign: 'left',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 4
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                            <code style={{ fontFamily: 'monospace', fontSize: 11.5, fontWeight: 700, color: '#2563eb' }}>{c.id}</code>
+                            {isHead && <span style={{ fontSize: 11, fontWeight: 600, color: '#15803d' }}>HEAD</span>}
+                            {branchLabels.map((b) => (
+                              <span key={b} style={{ fontSize: 11, fontFamily: 'monospace', color: '#475569' }}>[{b}]</span>
+                            ))}
+                          </div>
+                          <span style={{ fontSize: 11, color: '#64748b', flexShrink: 0 }}>{fmtDate(c.timestamp)}</span>
+                        </div>
+                        <div style={{ fontSize: 12.5, fontWeight: 600, color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {c.message}
+                        </div>
+                        <div style={{ fontSize: 11, color: '#64748b' }}>
+                          {c.snapshot.instancesCount} parts · {c.snapshot.wiresCount} wires · {Object.keys(c.snapshot.codeFiles).length} code files
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', minHeight: 0, overflowY: 'auto', padding: 16, gap: 14 }}>
@@ -580,6 +649,95 @@ export default function GitVcsModal({
                       )}
                     </div>
                   </div>
+
+                  {inspectedSemanticDiff && (
+                    <div data-testid="git-semantic-diff">
+                      <div style={{ fontSize: 12, fontWeight: 600, color: '#334155', marginBottom: 8 }}>Semantic hardware diff</div>
+                      <div style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid #e2e8f0', background: '#f8fafc', fontSize: 12, color: '#334155' }}>
+                        {inspectedSemanticDiff.summary}
+                      </div>
+                      {[
+                        ['Added parts', inspectedSemanticDiff.partsAdded],
+                        ['Removed parts', inspectedSemanticDiff.partsRemoved],
+                        ['Moved parts', inspectedSemanticDiff.partsMoved.map((m) => `${m.id} (${m.from.x},${m.from.y}) → (${m.to.x},${m.to.y})`)],
+                        ['Changed values', inspectedSemanticDiff.valuesChanged.map((v) => `${v.id}: ${v.from} → ${v.to}`)],
+                        ['Net changes', inspectedSemanticDiff.netsChanged.map((n) => `${n.id}: ${n.from || '∅'} → ${n.to || '∅'}`)],
+                        ['Bendpoints', inspectedSemanticDiff.bendpointsChanged],
+                        ['New DRC issues', inspectedSemanticDiff.drcDelta.added],
+                        ['Resolved DRC issues', inspectedSemanticDiff.drcDelta.resolved]
+                      ]
+                        .filter(([, values]) => (values as string[]).length > 0)
+                        .map(([label, values]) => (
+                          <div key={label as string} style={{ marginTop: 6, fontSize: 11.5, color: '#475569' }}>
+                            <strong>{label as string}:</strong> {(values as string[]).join(', ')}
+                          </div>
+                        ))}
+                    </div>
+                  )}
+
+                  {mergeConflicts.length > 0 && (
+                    <div data-testid="git-conflict-resolution">
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                        <div style={{ fontSize: 12, fontWeight: 600, color: '#334155' }}>Merge conflict resolution</div>
+                        <div style={{ fontSize: 11.5, color: '#64748b' }}>
+                          {conflictResolution.resolved} resolved · {conflictResolution.unresolved.length} unresolved
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                        {mergeConflicts.map((conflict) => (
+                          <div key={conflict.key} style={{ border: '1px solid #e2e8f0', borderRadius: 6, padding: '8px 10px', background: '#ffffff' }}>
+                            <div style={{ fontSize: 12, fontWeight: 600, color: '#0f172a', fontFamily: 'monospace' }}>
+                              {conflict.kind} {conflict.id} · {conflict.field}
+                            </div>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginTop: 6, fontSize: 11.5, fontFamily: 'monospace' }}>
+                              <span style={{ color: '#15803d', background: '#f0fdf4', padding: '3px 6px', borderRadius: 4 }}>{conflict.oursLine}</span>
+                              <span style={{ color: '#1d4ed8', background: '#eff6ff', padding: '3px 6px', borderRadius: 4 }}>{conflict.theirsLine}</span>
+                            </div>
+                            <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
+                              {(['ours', 'theirs'] as const).map((choice) => (
+                                <button
+                                  key={choice}
+                                  type="button"
+                                  onClick={() => setConflictChoices((prev) => ({ ...prev, [conflict.key]: choice }))}
+                                  style={{
+                                    height: 26,
+                                    padding: '0 9px',
+                                    borderRadius: 5,
+                                    border: `1px solid ${conflictChoices[conflict.key] === choice ? '#2563eb' : '#cbd5e1'}`,
+                                    background: conflictChoices[conflict.key] === choice ? '#eff6ff' : '#ffffff',
+                                    color: '#0f172a',
+                                    fontSize: 11.5,
+                                    cursor: 'pointer'
+                                  }}
+                                >
+                                  Keep {choice === 'ours' ? 'Ours' : 'Theirs'}
+                                </button>
+                              ))}
+                              <button
+                                type="button"
+                                onClick={() => setInspectingConflict((prev) => (prev === conflict.key ? null : conflict.key))}
+                                style={{ height: 26, padding: '0 9px', borderRadius: 5, border: '1px solid #cbd5e1', background: '#ffffff', color: '#0f172a', fontSize: 11.5, cursor: 'pointer' }}
+                              >
+                                Inspect Diff
+                              </button>
+                              {conflictChoices[conflict.key] && (
+                                <span style={{ alignSelf: 'center', fontSize: 11.5, color: '#15803d' }}>
+                                  resolved → {String(conflictChoices[conflict.key])}
+                                </span>
+                              )}
+                            </div>
+                            {inspectingConflict === conflict.key && (
+                              <pre style={{ margin: '6px 0 0', padding: 8, background: '#0f172a', color: '#e2e8f0', borderRadius: 5, fontSize: 11, overflowX: 'auto' }}>
+{`base:   ${String(conflict.base === undefined ? '∅' : conflict.base)}
+ours:   ${String(conflict.ours === undefined ? '∅' : conflict.ours)}
+theirs: ${String(conflict.theirs === undefined ? '∅' : conflict.theirs)}`}
+                              </pre>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </>
               ) : null}
             </div>
@@ -633,7 +791,8 @@ export default function GitVcsModal({
             <div style={{ border: '1px solid #e2e8f0', borderRadius: 8, overflow: 'hidden' }}>
               {branchNames.map((name, idx) => {
                 const isCurrent = name === repo.currentBranch && !repo.detachedHeadId;
-                const commit = repo.commits[repo.branches[name]];
+                const branchHead = repo.branches[name];
+                const commit = branchHead !== undefined ? repo.commits[branchHead] : undefined;
                 return (
                   <div
                     key={name}

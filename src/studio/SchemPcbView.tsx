@@ -88,6 +88,7 @@ import type { CircuitInstance, CircuitWire, ComponentDef, Netlist } from '../typ
 import WorkspaceProjectPanel from './WorkspaceProjectPanel.tsx';
 import type { SavedProjectSummary } from './WorkspaceProjectPanel.tsx';
 import SidebarResizer from './SidebarResizer.tsx';
+import { detectPlatform, shouldIgnoreShortcut } from './a11y-shortcuts.ts';
 import SchematicInspectorPanel from './SchematicInspectorPanel.tsx';
 import WorkspaceStartPage from './WorkspaceStartPage.tsx';
 import type { StartPresetItem } from './WorkspaceStartPage.tsx';
@@ -397,6 +398,30 @@ export default function SchemPcbView({
   const [pcbPos, setPcbPos] = useState<Record<string, PosEntry>>(() => loadLayout(pcbKey));
   const dragRef = useRef<{ id: string; startX: number; startY: number; origX: number; origY: number } | null>(null);
   const svgWrapRef = useRef<HTMLDivElement | null>(null);
+
+  /* 0788: a drag must not stay glued to the cursor when the window loses focus or
+   * the OS cancels the pointer (e.g. alt-tab, pen leaving range, browser gesture). */
+  useEffect(() => {
+    const releaseDrags = () => {
+      dragRef.current = null;
+      schPanRef.current = null;
+      schPinchRef.current = null;
+      schPointersRef.current.clear();
+    };
+    const onPointerCancel = (e: PointerEvent) => {
+      schPointersRef.current.delete(e.pointerId);
+      if (schPointersRef.current.size === 0) releaseDrags();
+    };
+    const onVisibility = () => { if (document.visibilityState === 'hidden') releaseDrags(); };
+    window.addEventListener('blur', releaseDrags);
+    window.addEventListener('pointercancel', onPointerCancel);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('blur', releaseDrags);
+      window.removeEventListener('pointercancel', onPointerCancel);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
   const logoInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => { setSchPos(loadLayout(schKey)); }, [schKey]);
@@ -467,6 +492,7 @@ export default function SchemPcbView({
       for (let i = 0; i < tracesMm.length; i++) {
         for (let j = i + 1; j < tracesMm.length; j++) {
           const A = tracesMm[i], B = tracesMm[j];
+          if (A === undefined || B === undefined) continue;
           if (A.layer !== B.layer) continue;
           const cl = checkSegmentClearance(A.a, A.b, A.widthMm, B.a, B.b, B.widthMm);
           if (!cl.ok) ercBase.push({ kind: 'warn', source: 'drc', rule: 'trace-clearance', message: 'Trace clearance ' + cl.clearanceMm.toFixed(2) + ' mm < 0.15 mm (' + A.id + ' ↔ ' + B.id + ')' });
@@ -482,9 +508,10 @@ export default function SchemPcbView({
         while (grew) {
           grew = false;
           const last = pts[pts.length - 1];
+          if (last === undefined) break;
           for (let j = 0; j < tracesMm.length; j++) {
-            if (usedT.has(j) || tracesMm[j].layer !== t0.layer) continue;
             const o = tracesMm[j];
+            if (o === undefined || usedT.has(j) || o.layer !== t0.layer) continue;
             if (Math.hypot(o.a.x - last.x, o.a.y - last.y) < 0.02) { pts.push(o.b); usedT.add(j); grew = true; break; }
             if (Math.hypot(o.b.x - last.x, o.b.y - last.y) < 0.02) { pts.push(o.a); usedT.add(j); grew = true; break; }
           }
@@ -562,6 +589,8 @@ export default function SchemPcbView({
   };
 
   const onPointerDown = (e: any) => {
+    /* Only the primary mouse button starts a drag; right/middle clicks belong to menus. */
+    if (e.pointerType === 'mouse' && typeof e.button === 'number' && e.button !== 0) return;
     if (viewMode === 'pcb' && traceTool !== 'none') {
       const pt = clientToSvg(e.clientX, e.clientY);
       const sx = Math.round(pt[0] / snapGrid) * snapGrid;
@@ -588,12 +617,13 @@ export default function SchemPcbView({
     if (viewMode === 'pcb' && measuring) {
       const pt = clientToSvg(e.clientX, e.clientY);
       setMeasurePts((prev) => {
-        if (prev.length === 1) {
-          const dx = Math.abs(pt[0] - prev[0][0]) * MM_PER_PX;
-          const dy = Math.abs(pt[1] - prev[0][1]) * MM_PER_PX;
+        const p0 = prev[0];
+        if (prev.length === 1 && p0 !== undefined) {
+          const dx = Math.abs(pt[0] - p0[0]) * MM_PER_PX;
+          const dy = Math.abs(pt[1] - p0[1]) * MM_PER_PX;
           const dist = Math.hypot(dx, dy);
           onToast(`Distance: ${dist.toFixed(2)} mm (ΔX ${dx.toFixed(2)} mm, ΔY ${dy.toFixed(2)} mm)`);
-          return [prev[0], pt];
+          return [p0, pt];
         }
         return [pt];
       });
@@ -608,12 +638,14 @@ export default function SchemPcbView({
         schPanRef.current = null;
         schSuppressClickRef.current = true;
         const pts = Array.from(schPointersRef.current.values());
-        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        const p0 = pts[0], p1 = pts[1];
+        if (p0 === undefined || p1 === undefined) return;
+        const dist = Math.hypot(p1.x - p0.x, p1.y - p0.y);
         schPinchRef.current = {
           startDist: Math.max(10, dist),
           startZoom: viewZoom,
-          startMidX: (pts[0].x + pts[1].x) / 2,
-          startMidY: (pts[0].y + pts[1].y) / 2,
+          startMidX: (p0.x + p1.x) / 2,
+          startMidY: (p0.y + p1.y) / 2,
           startPanX: schPan.x,
           startPanY: schPan.y
         };
@@ -662,9 +694,11 @@ export default function SchemPcbView({
     if (viewMode === 'schematic' && schPinchRef.current && schPointersRef.current.size >= 2) {
       if (e.preventDefault) e.preventDefault();
       const pts = Array.from(schPointersRef.current.values());
-      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
-      const midX = (pts[0].x + pts[1].x) / 2;
-      const midY = (pts[0].y + pts[1].y) / 2;
+      const p0 = pts[0], p1 = pts[1];
+      if (p0 === undefined || p1 === undefined) return;
+      const dist = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+      const midX = (p0.x + p1.x) / 2;
+      const midY = (p0.y + p1.y) / 2;
       const nextZoom = computePinchZoom(schPinchRef.current.startZoom, schPinchRef.current.startDist, dist, 0.45, 2.8);
       setViewZoom(nextZoom);
       setSchPan({
@@ -801,8 +835,8 @@ export default function SchemPcbView({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const ae = document.activeElement as HTMLElement | null;
-      const tag = (ae && ae.tagName) || '';
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (ae && ae.isContentEditable)) return;
+      /* Never swallow browser-critical shortcuts, and let text fields keep native typing. */
+      if (shouldIgnoreShortcut(e, ae, detectPlatform(navigator.userAgent))) return;
 
       const hasSel = viewMode === 'pcb'
         ? (gpAllSelected || gpSelectedIds.length > 0)
@@ -952,8 +986,8 @@ export default function SchemPcbView({
     const img = new Image();
     img.onload = () => {
       const vbMatch = svgMarkup.match(/viewBox="0 0 (\d+(?:\.\d+)?) (\d+(?:\.\d+)?)"/);
-      const w = vbMatch ? parseFloat(vbMatch[1]) : 800;
-      const h = vbMatch ? parseFloat(vbMatch[2]) : 500;
+      const w = vbMatch ? parseFloat(vbMatch[1] ?? '') : 800;
+      const h = vbMatch ? parseFloat(vbMatch[2] ?? '') : 500;
       const scale = 3;
       const canvas = document.createElement('canvas');
       canvas.width = Math.round(w * scale);
@@ -1077,7 +1111,7 @@ export default function SchemPcbView({
     ]);
     setGpAllSelected(false);
     setGpSelectedIds([]);
-    onToast(`Moved ${targets.length === 1 ? targets[0].prefix : `${targets.length} components`} to Recycle Bin.`);
+    onToast(`Moved ${targets.length === 1 ? (targets[0]?.prefix ?? '') : `${targets.length} components`} to Recycle Bin.`);
   };
 
   const rotateSelectedPcbComp = (deltaDeg: number) => {
@@ -1611,6 +1645,7 @@ export default function SchemPcbView({
                   onImportLogo={() => logoInputRef.current?.click()}
                   defaultToolsMin={true}
                   defaultLayersMin={true}
+                  workspaceKey={`${projectTitle}:${boardFileName}`}
                   openLayerManagerSignal={layerMgrSignal}
                   onLayerExtraChange={(extra) => setGpLayerFlags((prev) => ({
                     ...prev,
@@ -1657,6 +1692,7 @@ export default function SchemPcbView({
                   userSelect: 'none',
                   WebkitUserSelect: 'none',
                   touchAction: 'none',
+                  overscrollBehaviorX: 'contain',
                   cursor: pcbCursorTool === 'pan' ? 'grab' : 'crosshair',
                   backgroundColor: schemTheme === 'kicad' ? '#f7f6f2' : schemTheme === 'paper' ? '#f8fafc' : schemTheme === 'blueprint' ? '#072a4c' : '#000000',
                   backgroundImage: schemTheme === 'kicad'

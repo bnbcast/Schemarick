@@ -11,17 +11,22 @@ pub struct PdfDoc {
 
 impl PdfDoc {
     pub fn new_mm(width_mm: f64, height_mm: f64) -> Self {
+        let w = if width_mm.is_finite() { width_mm.max(10.0) } else { 100.0 };
+        let h = if height_mm.is_finite() { height_mm.max(10.0) } else { 100.0 };
         Self {
-            width_pt: width_mm.max(10.0) * PT_PER_MM,
-            height_pt: height_mm.max(10.0) * PT_PER_MM,
+            width_pt: w * PT_PER_MM,
+            height_pt: h * PT_PER_MM,
             ops: String::new(),
         }
     }
 
     pub fn line_mm(&mut self, x1: f64, y1: f64, x2: f64, y2: f64, stroke_mm: f64) {
+        if !(x1.is_finite() && y1.is_finite() && x2.is_finite() && y2.is_finite() && stroke_mm.is_finite()) {
+            return;
+        }
         self.ops.push_str(&format!(
             "{:.3} w {:.3} {:.3} m {:.3} {:.3} l S\n",
-            stroke_mm * PT_PER_MM,
+            stroke_mm.max(0.01) * PT_PER_MM,
             x1 * PT_PER_MM,
             y1 * PT_PER_MM,
             x2 * PT_PER_MM,
@@ -30,9 +35,12 @@ impl PdfDoc {
     }
 
     pub fn rect_mm(&mut self, x: f64, y: f64, w: f64, h: f64, stroke_mm: f64) {
+        if !(x.is_finite() && y.is_finite() && w.is_finite() && h.is_finite() && stroke_mm.is_finite()) {
+            return;
+        }
         self.ops.push_str(&format!(
             "{:.3} w {:.3} {:.3} {:.3} {:.3} re S\n",
-            stroke_mm * PT_PER_MM,
+            stroke_mm.max(0.01) * PT_PER_MM,
             x * PT_PER_MM,
             y * PT_PER_MM,
             w * PT_PER_MM,
@@ -41,7 +49,15 @@ impl PdfDoc {
     }
 
     pub fn text_mm(&mut self, x: f64, y: f64, size_pt: f64, text: &str) {
-        let escaped = text.replace('\\', "\\\\").replace('(', "\\(").replace(')', "\\)");
+        if !(x.is_finite() && y.is_finite() && size_pt.is_finite() && size_pt > 0.0) {
+            return;
+        }
+        let escaped = text
+            .replace('\\', "\\\\")
+            .replace('(', "\\(")
+            .replace(')', "\\)")
+            .replace('\r', " ")
+            .replace('\n', " ");
         self.ops.push_str(&format!(
             "BT /F1 {size_pt:.1} Tf {:.3} {:.3} Td ({escaped}) Tj ET\n",
             x * PT_PER_MM,

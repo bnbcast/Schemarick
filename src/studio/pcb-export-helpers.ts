@@ -168,3 +168,36 @@ export function countRatsnestAirwires(airwires: Array<{ net: string }>): { total
   for (const w of airwires) byNet[w.net] = (byNet[w.net] ?? 0) + 1;
   return { total: airwires.length, byNet };
 }
+
+/** Validate geometric invariants of a PCB board outline before Gerber/Excellon export. */
+export function validateBoardOutline(outline: BoardOutline): { valid: boolean; errors: string[] } {
+  const errors: string[] = [];
+  if (!Number.isFinite(outline.widthMm) || outline.widthMm <= 0) errors.push('Board width must be a positive finite number.');
+  if (!Number.isFinite(outline.heightMm) || outline.heightMm <= 0) errors.push('Board height must be a positive finite number.');
+  if (!Array.isArray(outline.vertices) || outline.vertices.length < 3) {
+    errors.push('Board outline requires at least 3 vertices.');
+    return { valid: false, errors };
+  }
+  let area2 = 0;
+  for (let i = 0; i < outline.vertices.length; i++) {
+    const a = outline.vertices[i];
+    const b = outline.vertices[(i + 1) % outline.vertices.length];
+    if (!a || !b) continue;
+    if (!Number.isFinite(a.x) || !Number.isFinite(a.y)) {
+      errors.push(`Vertex ${i} contains non-finite coordinates.`);
+      continue;
+    }
+    area2 += a.x * b.y - b.x * a.y;
+  }
+  if (Math.abs(area2) < 1e-4) {
+    errors.push('Board outline has zero or degenerate enclosed area.');
+  }
+  for (let i = 0; i < outline.cutouts.length; i++) {
+    const c = outline.cutouts[i];
+    if (!c) continue;
+    if (!Number.isFinite(c.xMm) || !Number.isFinite(c.yMm) || !Number.isFinite(c.wMm) || !Number.isFinite(c.hMm) || c.wMm <= 0 || c.hMm <= 0) {
+      errors.push(`Cutout ${i} has invalid dimensions.`);
+    }
+  }
+  return { valid: errors.length === 0, errors };
+}

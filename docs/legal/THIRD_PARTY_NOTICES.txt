@@ -1,0 +1,44 @@
+SCHEMARICK STUDIO - THIRD-PARTY NOTICES
+=======================================
+
+Schemarick Studio itself is licensed under the MIT License. See LICENSE.
+
+This file summarizes third-party components and content. The authoritative
+machine-readable dependency set is package-lock.json (npm) and
+crates/sim-core/Cargo.lock (Rust). When they disagree with this summary, the
+lockfiles win.
+
+DIRECT NPM DEPENDENCIES
+----------------------
+react               MIT
+react-dom           MIT
+@vitejs/plugin-react MIT
+vite                MIT
+typescript          Apache-2.0
+eslint              MIT
+eslint-plugin-react-hooks MIT
+
+Transitive npm dependencies carry their own licenses. Review them with:
+  npx license-checker --summary
+or inspect package-lock.json.
+
+RUST
+----
+crates/sim-core is first-party code. Its Cargo.lock lists any transitive
+crates together with their licenses. Run:
+  cargo metadata --manifest-path crates/sim-core/Cargo.toml
+
+CONTENT AND TRADEMARKS
+---------------------
+- Component reference photographs are fetched from Wikimedia Commons at
+  runtime and attributed in the UI to their source. They are not bundled.
+- Manufacturer datasheet PDFs are linked from vendor sites, not
+  redistributed, except where a public-domain file is stored under
+  docs/datasheets/.
+- Arduino, ESP32, Raspberry Pi, STM32, KiCad, Gerber, IPC and all other product
+  and standard names are trademarks of their respective owners and are used
+  descriptively only.
+
+FONTS
+-----
+The UI uses system font stacks; no font binaries are bundled.

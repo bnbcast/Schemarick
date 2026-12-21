@@ -1,6 +1,7 @@
 'use strict';
 import LEARN from '../src/core/learn.ts';
-export default function runLearnTests({ t, assert, D, cat }) {
+import type { SmokeContext } from './smoke-context.ts';
+export default function runLearnTests({ t, assert, D, cat }: SmokeContext) {
 /* --- Learn layer (learn.js) --- */
 
 t('learn: 12 concepts partition 3 tracks exactly once', () => {

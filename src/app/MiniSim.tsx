@@ -74,7 +74,7 @@ export default function MiniSim({ c, studioHref }: { c: MiniSimComponent; studio
     const deg = vals.targetDeg != null ? vals.targetDeg : 90;
     readout = `PWM ${(1 + deg / 180).toFixed(2)} ms / 20 ms · target ${Math.round(deg)}°`;
   } else if (beh === 'sensor-env') {
-    readout = `Temp ${(+vals.tempC).toFixed(1)} °C` +
+    readout = `Temp ${(+(vals.tempC ?? 0)).toFixed(1)} °C` +
       (vals.humidity != null ? ` · RH ${Math.round(vals.humidity)}%` : '') +
       (vals.pressureHPa != null ? ` · ${(+vals.pressureHPa).toFixed(1)} hPa (~${Math.round(44330 * (1 - Math.pow(vals.pressureHPa / 1013.25, 0.1903)))} m)` : '');
   } else if (beh === 'sensor-distance') {
@@ -106,7 +106,7 @@ export default function MiniSim({ c, studioHref }: { c: MiniSimComponent; studio
     const vout = L.voltageDivider(5, ohms2, 10000);
     readout = `${vals.lux} lux → R ≈ ${L.fmtOhms(Math.round(ohms2))} → divider (10 kΩ) = ${vout.toFixed(2)} V · ADC ≈ ${L.voltageToAdc(vout, 10, 5)}`;
   } else if (beh === 'sensor-motion') {
-    readout = vals.motion > 0.5 ? 'MOTION DETECTED — OUT = HIGH (3.3 V)' : 'Idle — OUT = LOW (0.0 V)';
+    readout = (vals.motion ?? 0) > 0.5 ? 'MOTION DETECTED — OUT = HIGH (3.3 V)' : 'Idle — OUT = LOW (0.0 V)';
   } else if (beh === 'capacitor') {
     const cv = vals.chargeV || 3;
     readout = `470 µF @ ${cv.toFixed(1)} V → E = ½CV² = ${(L.capEnergy(470e-6, cv) * 1000).toFixed(2)} mJ`;
@@ -121,7 +121,7 @@ export default function MiniSim({ c, studioHref }: { c: MiniSimComponent; studio
     readout = `Vin ${vin.toFixed(1)} V → Vout ${vout.toFixed(1)} V · Pd = ${Math.max(0, (vin - vout) * il).toFixed(2)} W`;
     if (vin < 7) warnTxt = 'Below dropout voltage (7 V min for 5 V regulation)';
   } else {
-    readout = Object.keys(vals).map((k) => `${k}=${(+vals[k]).toFixed(1)}`).join(' · ') || 'Wire this part in Circuit Studio to inspect live nodal behavior.';
+    readout = Object.keys(vals).map((k) => `${k}=${(+(vals[k] ?? 0)).toFixed(1)}`).join(' · ') || 'Wire this part in Circuit Studio to inspect live nodal behavior.';
   }
 
   let liveState: Record<string, number> = {};
@@ -154,14 +154,14 @@ export default function MiniSim({ c, studioHref }: { c: MiniSimComponent; studio
           <div className="ms-controls">
             {controls.map((ctl) => {
               const isLog = ctl.kind === 'logselect';
-              const sliderVal = isLog ? (logIdx[ctl.id] != null ? logIdx[ctl.id] : 500) : vals[ctl.id];
-              const pct = isLog ? sliderVal / 10 : ((vals[ctl.id] - ctl.min) / (ctl.max - ctl.min) * 100);
+              const sliderVal = isLog ? (logIdx[ctl.id] ?? 500) : (vals[ctl.id] ?? ctl.min);
+              const pct = isLog ? sliderVal / 10 : (((vals[ctl.id] ?? ctl.min) - ctl.min) / (ctl.max - ctl.min) * 100);
               return (
                 <div className="ctl-row" key={ctl.id}>
                   <label htmlFor={'ms-' + ctl.id}>{ctl.label}</label>
                   <input type="range" id={'ms-' + ctl.id} min={isLog ? 0 : ctl.min} max={isLog ? 1000 : ctl.max} step={isLog ? 1 : (ctl.step || (ctl.max - ctl.min) / 100)} value={sliderVal}
                     style={{ '--fill': pct + '%' }} onChange={(e: any) => setCtl(ctl, e.target.value)} />
-                  <output>{fmtCtlValue(ctl, vals[ctl.id])}</output>
+                  <output>{fmtCtlValue(ctl, vals[ctl.id] ?? ctl.min)}</output>
                 </div>
               );
             })}

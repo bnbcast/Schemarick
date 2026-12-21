@@ -103,9 +103,9 @@ function commonsAccept(p: CommonsPage, queryCore: string): CommonsImageInfo | nu
   const attrReq = em.AttributionRequired && em.AttributionRequired.value === 'true';
   if (attrReq && !artist) return null;
   return {
-    src: ii.thumburl.split('?')[0],
+    src: (ii.thumburl ?? '').split('?')[0] ?? '',
     title,
-    page: (ii.descriptionurl || '').split('?')[0],
+    page: (ii.descriptionurl || '').split('?')[0] ?? '',
     artist,
     license: lic,
     licenseUrl: (em.LicenseUrl && em.LicenseUrl.value) || ''

@@ -14,7 +14,7 @@ export interface DesignManagerPanelProps {
   nets: Netlist | null | undefined;
   findings: AnnotatedFinding[];
   activeNet: number | null;
-  onSelectNet?: (idx: number | null) => void;
+  onSelectNet?: ((idx: number | null) => void) | undefined;
 }
 
 export default function DesignManagerPanel({

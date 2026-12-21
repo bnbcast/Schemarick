@@ -87,7 +87,7 @@ export class HintLadder {
 
   revealNext(): string | null {
     if (this.revealed >= this.hints.length) return this.hints[this.hints.length - 1] ?? null;
-    return this.hints[this.revealed++];
+    return this.hints[this.revealed++] ?? null;
   }
 
   revealedCount(): number {
@@ -133,7 +133,7 @@ export const DAILY_PROMPTS: ReadonlyArray<{ id: string; title: string; tag: stri
 export function getDailyPrompt(dateIso = new Date().toISOString().slice(0, 10)): { id: string; title: string; tag: string } {
   let hash = 0;
   for (let i = 0; i < dateIso.length; i++) hash = (hash * 31 + dateIso.charCodeAt(i)) >>> 0;
-  return DAILY_PROMPTS[hash % DAILY_PROMPTS.length];
+  return DAILY_PROMPTS[hash % DAILY_PROMPTS.length] ?? { id: 'none', title: 'No prompt available', tag: 'none' };
 }
 
 /** Filter community showcase items by tag (`generative`, `arduino`, `esp32`, `pcb`). */

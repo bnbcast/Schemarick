@@ -1,5 +1,7 @@
 /* Pure formatting, export, fingerprinting, and layout helpers for Studio. */
 import { esc } from '../shared.ts';
+import { sanitizeZipEntryName } from './zip.ts';
+import { escapeCsvCell } from './industrial-engine.ts';
 
 interface ControlLike {
   id?: string;
@@ -15,13 +17,15 @@ export function parseEngValue(str: unknown, ctl?: ControlLike | null): number | 
     const n = parseFloat(s);
     return isFinite(n) ? n : null;
   }
-  const mant = parseFloat(m[1]);
+  const mant = parseFloat(m[1] ?? '');
   if (!isFinite(mant)) return null;
   let suf = (m[2] || '').toLowerCase();
-  if (suf.length > 1 && 'kmunp'.includes(suf[0])) suf = suf[0];
+  const suf0 = suf[0];
+  if (suf.length > 1 && suf0 !== undefined && 'kmunp'.includes(suf0)) suf = suf0;
+  const upperMega = (m[2] || '')[0] === 'M'; // SI is case-sensitive: M = mega, m = milli
   let scale = 1;
   if (suf === 'k') scale = 1e3;
-  else if (suf === 'm') scale = (ctl && ctl.id === 'ohms') ? 1e6 : 1e-3;
+  else if (suf === 'm') scale = upperMega ? 1e6 : (ctl && ctl.id === 'ohms') ? 1e6 : 1e-3;
   else if (suf === 'u') scale = 1e-6;
   else if (suf === 'n') scale = 1e-9;
   else if (suf === 'p') scale = 1e-12;
@@ -31,18 +35,49 @@ export function parseEngValue(str: unknown, ctl?: ControlLike | null): number | 
 }
 
 export function download(name: string, text: string, type: string): void {
+  const safeName = sanitizeZipEntryName(name).split('/').pop() || 'download.txt';
   const blob = new Blob([text], { type });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = name;
+  a.download = safeName;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
 export function csvCell(v: unknown): string {
-  let s = String(v == null ? '' : v);
-  if (/^[=+@-]/.test(s)) s = "'" + s;
-  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  return escapeCsvCell(v as string | number | boolean | null | undefined);
+}
+
+/** Deterministic JSON serialization: object keys sorted recursively, arrays keep order.
+ *  Structurally equal values produce byte-identical output regardless of key insertion
+ *  order, so persisted records, diffs and checksums stay stable. Mirrors JSON.stringify
+ *  semantics for undefined/NaN/Infinity and throws on circular structures or BigInt. */
+export function stableStringify(value: unknown): string {
+  const seen = new WeakSet<object>();
+  const norm = (v: unknown): unknown => {
+    if (v === null || typeof v !== 'object') {
+      if (typeof v === 'number' && !Number.isFinite(v)) return null;
+      if (typeof v === 'function' || typeof v === 'symbol' || v === undefined) return undefined;
+      if (typeof v === 'bigint') throw new TypeError('stableStringify does not support BigInt');
+      return v;
+    }
+    if (seen.has(v)) throw new TypeError('Converting circular structure to JSON');
+    seen.add(v);
+    let out: unknown;
+    if (Array.isArray(v)) {
+      out = v.map((x) => norm(x));
+    } else {
+      const obj: Record<string, unknown> = {};
+      for (const k of Object.keys(v as Record<string, unknown>).sort()) {
+        const nv = norm((v as Record<string, unknown>)[k]);
+        if (nv !== undefined) obj[k] = nv;
+      }
+      out = obj;
+    }
+    seen.delete(v);
+    return out;
+  };
+  return JSON.stringify(norm(value));
 }
 
 export function codeHTML(code: string): string {
@@ -151,20 +186,27 @@ export function sweepAxis(vals: number[], gap: number): number[] {
   const n = vals.length;
   if (n < 2) return vals.slice();
   const out = vals.slice();
-  const first = out[0];
-  const last = out[n - 1];
+  const first = out[0] ?? 0;
+  const last = out[n - 1] ?? 0;
   const need = gap * (n - 1);
   const span = last - first;
   if (span < need) {
     const over = need - span;
     for (let i = 0; i < n; i++) {
-      const t = span > 0 ? (out[i] - first) / span : (n > 1 ? i / (n - 1) : 0.5);
-      out[i] = out[i] + (t - 0.5) * over;
+      const v = out[i] ?? 0;
+      const t = span > 0 ? (v - first) / span : (n > 1 ? i / (n - 1) : 0.5);
+      out[i] = v + (t - 0.5) * over;
     }
   }
   for (let pass = 0; pass < 2; pass++) {
-    for (let i = 1; i < n; i++) if (out[i] < out[i - 1] + gap) out[i] = out[i - 1] + gap;
-    for (let i = n - 2; i >= 0; i--) if (out[i] > out[i + 1] - gap) out[i] = out[i + 1] - gap;
+    for (let i = 1; i < n; i++) {
+      const cur = out[i] ?? 0, prev = out[i - 1] ?? 0;
+      if (cur < prev + gap) out[i] = prev + gap;
+    }
+    for (let i = n - 2; i >= 0; i--) {
+      const cur = out[i] ?? 0, next = out[i + 1] ?? 0;
+      if (cur > next - gap) out[i] = next - gap;
+    }
   }
   return out;
 }
@@ -175,13 +217,124 @@ export function sweepRow(centers: number[], halfWidths: number[], gapX: number):
   const out = centers.slice();
   for (let pass = 0; pass < 3; pass++) {
     for (let i = 1; i < n; i++) {
-      const need = halfWidths[i - 1] + halfWidths[i] + gapX;
-      if (out[i] < out[i - 1] + need) out[i] = out[i - 1] + need;
+      const need = (halfWidths[i - 1] ?? 0) + (halfWidths[i] ?? 0) + gapX;
+      const cur = out[i] ?? 0, prev = out[i - 1] ?? 0;
+      if (cur < prev + need) out[i] = prev + need;
     }
     for (let i = n - 2; i >= 0; i--) {
-      const need = halfWidths[i] + halfWidths[i + 1] + gapX;
-      if (out[i] > out[i + 1] - need) out[i] = out[i + 1] - need;
+      const need = (halfWidths[i] ?? 0) + (halfWidths[i + 1] ?? 0) + gapX;
+      const cur = out[i] ?? 0, next = out[i + 1] ?? 0;
+      if (cur > next - need) out[i] = next - need;
     }
   }
   return out;
+}
+
+/* ---------- Clipboard with fallback (0795) ---------- */
+
+export interface ClipboardTextarea {
+  value: string;
+  style: { position: string; left: string; top: string; opacity: string };
+  setAttribute(name: string, value: string): void;
+  select(): void;
+  remove(): void;
+}
+
+export interface ClipboardDeps {
+  writeText?: (text: string) => Promise<void>;
+  execCommand?: (command: 'copy') => boolean;
+  createTextarea?: () => ClipboardTextarea;
+  appendToBody?: (el: ClipboardTextarea) => void;
+}
+
+export type ClipboardResult = 'clipboard' | 'fallback' | 'failed';
+
+/**
+ * Copy text using the async Clipboard API, then a hidden-textarea execCommand
+ * fallback for restricted contexts (permissions denied, insecure origin).
+ * Returns which path succeeded so the UI can show honest feedback.
+ */
+export async function copyTextToClipboard(text: string, deps: ClipboardDeps = {}): Promise<ClipboardResult> {
+  const value = String(text == null ? '' : text);
+  const writeText = deps.writeText
+    ?? (typeof navigator !== 'undefined' && navigator.clipboard ? (t: string) => navigator.clipboard.writeText(t) : undefined);
+  if (writeText) {
+    try {
+      await writeText(value);
+      return 'clipboard';
+    } catch {
+      /* fall through to execCommand */
+    }
+  }
+  const execCommand = deps.execCommand
+    ?? (typeof document !== 'undefined' && typeof document.execCommand === 'function' ? (cmd: 'copy') => document.execCommand(cmd) : undefined);
+  const createTextarea = deps.createTextarea ?? (typeof document !== 'undefined' ? () => document.createElement('textarea') : undefined);
+  if (execCommand && createTextarea) {
+    let el: ClipboardTextarea | null = null;
+    try {
+      el = createTextarea();
+      el.value = value;
+      el.setAttribute('readonly', '');
+      el.style.position = 'fixed';
+      el.style.left = '-9999px';
+      el.style.top = '0';
+      el.style.opacity = '0';
+      (deps.appendToBody ?? ((node: ClipboardTextarea) => document.body.appendChild(node as unknown as HTMLElement)))(el);
+      el.select();
+      const ok = execCommand('copy');
+      el.remove();
+      el = null;
+      if (ok) return 'fallback';
+    } catch {
+      /* ignore and report failure */
+    } finally {
+      if (el) el.remove();
+    }
+  }
+  return 'failed';
+}
+
+/* ---------- Keyboard-resizable panels (0772) ---------- */
+
+/** Clamp a panel width to sane bounds, tolerating NaN and inverted bounds. */
+export function clampPanelWidth(width: number, min: number, max: number, fallback?: number): number {
+  const lo = Number.isFinite(min) ? Math.max(0, min) : 0;
+  const hi = Number.isFinite(max) ? Math.max(lo, max) : Number.MAX_SAFE_INTEGER;
+  const base = Number.isFinite(width) ? width : Number.isFinite(fallback) ? Number(fallback) : lo;
+  return Math.round(Math.max(lo, Math.min(hi, base)));
+}
+
+export interface PanelResizeKeyOptions {
+  side: 'left' | 'right';
+  min: number;
+  max: number;
+  step?: number;
+  largeStep?: number;
+}
+
+/**
+ * Arrow/Home/End resizing for SidebarResizer. Moving the divider toward the
+ * panel grows it: ArrowRight grows a left panel, ArrowLeft grows a right panel.
+ * Returns null for keys that are not resize keys.
+ */
+export function resizePanelWidthByKey(width: number, key: string, options: PanelResizeKeyOptions): number | null {
+  const { side, min, max, step = 10, largeStep = 50 } = options;
+  const sign = side === 'left' ? 1 : -1;
+  const clamp = (w: number) => clampPanelWidth(w, min, max);
+  switch (key) {
+    case 'ArrowRight':
+      return clamp(width + sign * step);
+    case 'ArrowLeft':
+      return clamp(width - sign * step);
+    case 'PageDown':
+      return clamp(width + largeStep);
+    case 'PageUp':
+      return clamp(width - largeStep);
+    case 'Home':
+      return clamp(min);
+    case 'End':
+      return clamp(max);
+    default:
+      return null;
+  }
 }

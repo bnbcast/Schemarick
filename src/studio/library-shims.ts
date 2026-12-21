@@ -53,12 +53,16 @@ export function parseLibraryManifest(text: string): Array<{ name: string; versio
     const line = raw.trim();
     if (!line || line.startsWith('#') || line.startsWith(';') || line.startsWith('[')) continue;
     const eq = /^([A-Za-z0-9_/-]+)\s*=\s*"?([^"]+)"?$/.exec(line);
-    if (eq && eq[1] !== 'platform' && eq[1] !== 'board' && eq[1] !== 'framework') {
-      deps.push({ name: eq[1], version: eq[2].trim() });
+    const eqName = eq?.[1];
+    const eqVersion = eq?.[2];
+    if (eqName !== undefined && eqVersion !== undefined && eqName !== 'platform' && eqName !== 'board' && eqName !== 'framework') {
+      deps.push({ name: eqName, version: eqVersion.trim() });
       continue;
     }
     const at = /^([A-Za-z0-9_/-]+)@([0-9.^~>=<]+)$/.exec(line);
-    if (at) deps.push({ name: at[1], version: at[2] });
+    const atName = at?.[1];
+    const atVersion = at?.[2];
+    if (atName !== undefined && atVersion !== undefined) deps.push({ name: atName, version: atVersion });
   }
   return deps;
 }
@@ -66,8 +70,11 @@ export function parseLibraryManifest(text: string): Array<{ name: string; versio
 /** Lightweight `RunningAverage` sliding-window filter shim. */
 export class RunningAverage {
   private buf: number[] = [];
+  private readonly windowSize: number;
 
-  constructor(private readonly windowSize = 8) {}
+  constructor(windowSize = 8) {
+    this.windowSize = windowSize;
+  }
 
   add(val: number): number {
     this.buf.push(val);
@@ -91,8 +98,11 @@ export class DebounceButtonShim {
   private fellFlag = false;
   private roseFlag = false;
   private lastChangeMs = 0;
+  private readonly intervalMs: number;
 
-  constructor(private readonly intervalMs = 20) {}
+  constructor(intervalMs = 20) {
+    this.intervalMs = intervalMs;
+  }
 
   update(rawPressed: boolean, nowMs: number): void {
     this.fellFlag = false;
@@ -141,6 +151,80 @@ export function compareLibraryFootprint(
   const sramDelta = a.sramBytes - b.sramBytes;
   const lighter = a.flashBytes + a.sramBytes <= b.flashBytes + b.sramBytes ? a.name : b.name;
   return { flashDelta, sramDelta, lighter };
+}
+
+/* ---------------------------------------------------------------------------
+ * Shim support matrix + compile warnings for unsupported peripherals (0626).
+ * ------------------------------------------------------------------------- */
+
+export type ShimSupportLevel = 'full' | 'partial' | 'simulated-only' | 'unsupported';
+
+export interface ShimSupportEntry {
+  library: string;
+  header: string;
+  level: ShimSupportLevel;
+  /** Hardware peripherals touched by the shim (or absent from it). */
+  peripherals: string[];
+  notes: string;
+}
+
+export const SHIM_SUPPORT_MATRIX: ReadonlyArray<ShimSupportEntry> = Object.freeze([
+  { library: 'Wire', header: 'Wire.h', level: 'simulated-only', peripherals: ['I2C'], notes: 'I2C is simulated; no real bus timing, clock stretching is modeled by the decoder only.' },
+  { library: 'SPI', header: 'SPI.h', level: 'simulated-only', peripherals: ['SPI'], notes: 'SPI transactions are simulated; DMA and interrupts are not modeled.' },
+  { library: 'Servo', header: 'Servo.h', level: 'simulated-only', peripherals: ['Timer1 PWM'], notes: 'On Uno/Nano the Servo library disables analogWrite() on pins 9 and 10.' },
+  { library: 'EEPROM', header: 'EEPROM.h', level: 'simulated-only', peripherals: ['EEPROM'], notes: 'Backed by VirtualEeprom; wear levelling and write endurance are not modeled.' },
+  { library: 'SoftwareSerial', header: 'SoftwareSerial.h', level: 'partial', peripherals: ['GPIO UART'], notes: 'AVR-focused shim; only RX/TX at low baud is realistic.' },
+  { library: 'LiquidCrystal_I2C', header: 'LiquidCrystal_I2C.h', level: 'simulated-only', peripherals: ['I2C', 'HD44780'], notes: 'Text output only; timing-sensitive init sequences are simplified.' },
+  { library: 'Adafruit_SSD1306', header: 'Adafruit_SSD1306.h', level: 'simulated-only', peripherals: ['I2C', 'SPI'], notes: 'Framebuffer drawing is recorded; hardware DMA and page timing are not modeled.' },
+  { library: 'Stepper', header: 'Stepper.h', level: 'simulated-only', peripherals: ['GPIO'], notes: 'Step timing is modeled without real coil current.' },
+  { library: 'ArduinoJson', header: 'ArduinoJson.h', level: 'partial', peripherals: [], notes: 'Subset of the v6/v7 API; custom allocators are not supported.' },
+  { library: 'DallasTemperature', header: 'OneWire.h', level: 'partial', peripherals: ['1-Wire'], notes: 'Fixed temperature shim; no device discovery or CRC on the wire.' },
+  { library: 'PubSubClient', header: 'PubSubClient.h', level: 'partial', peripherals: ['TCP'], notes: 'publish() records messages; real TCP/TLS sockets are absent by design.' },
+  { library: 'Adafruit_GFX', header: 'Adafruit_GFX.h', level: 'partial', peripherals: ['Display'], notes: 'Only pixel/line/rect primitives are recorded.' },
+  { library: 'TaskScheduler', header: 'TaskScheduler.h', level: 'partial', peripherals: [], notes: 'Interval-based cooperative runner only.' },
+  { library: 'NewPing', header: 'NewPing.h', level: 'partial', peripherals: ['Ultrasonic'], notes: 'Distance-to-echo conversion only; no interrupt timing.' },
+  { library: 'Adafruit_DotStar', header: 'Adafruit_DotStar.h', level: 'simulated-only', peripherals: ['SPI'], notes: 'Pixel buffer only; no real LED protocol timing.' },
+  { library: 'TinyGPS++', header: 'TinyGPS++.h', level: 'partial', peripherals: ['UART'], notes: 'Distance math only; NMEA parsing is not modeled.' },
+  { library: 'IRremote', header: 'IRremote.h', level: 'partial', peripherals: ['IR'], notes: 'NEC send/decode queue only.' },
+  { library: 'Preferences', header: 'Preferences.h', level: 'simulated-only', peripherals: ['NVS'], notes: 'In-memory key/value store; no flash wear or power-loss persistence.' },
+  { library: 'Adafruit_ADS1X15', header: 'Adafruit_ADS1X15.h', level: 'partial', peripherals: ['I2C', 'ADC'], notes: 'Voltage-to-raw conversion only.' },
+  { library: 'Bounce2', header: 'Bounce2.h', level: 'partial', peripherals: ['GPIO'], notes: 'Debounce state machine only; no pin reads.' }
+]);
+
+/** Look up the support entry for an `#include` header. */
+export function shimSupportForHeader(header: string): ShimSupportEntry | null {
+  const h = String(header ?? '').trim().toLowerCase();
+  return SHIM_SUPPORT_MATRIX.find((e) => e.header.toLowerCase() === h) ?? null;
+}
+
+/** Compile-time style warnings for every shimmed/unsupported `#include`. */
+export function shimCompileWarnings(headers: string[]): Array<{ severity: 'warning' | 'info'; header: string; message: string }> {
+  const out: Array<{ severity: 'warning' | 'info'; header: string; message: string }> = [];
+  for (const raw of headers ?? []) {
+    const header = String(raw ?? '').trim();
+    if (!header) continue;
+    const entry = shimSupportForHeader(header);
+    if (!entry) {
+      out.push({ severity: 'info', header, message: `No Schemarick shim for <${header}>; the real library (if installed) is used.` });
+      continue;
+    }
+    if (entry.level !== 'full') {
+      out.push({ severity: 'warning', header, message: `${entry.library} is ${entry.level}: ${entry.notes}` });
+    }
+  }
+  return out;
+}
+
+/** Extract include headers from sketch source for shim warnings. */
+export function includesToShimWarnings(source: string): Array<{ severity: 'warning' | 'info'; header: string; message: string }> {
+  const headers: string[] = [];
+  const re = /#\s*include\s*[<"]([^>"]+)[>"]/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(String(source ?? ''))) !== null) {
+    const header = m[1];
+    if (header !== undefined) headers.push(header);
+  }
+  return shimCompileWarnings(headers);
 }
 
 /** Return a minimal Blink starter sketch for Arduino C++, MicroPython, or JavaScript. */

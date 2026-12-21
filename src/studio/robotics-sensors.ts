@@ -1,11 +1,13 @@
 /* NeoPixel, MAX7219, ESC/diff-drive, RFID, virtual SD, gas/soil sensors & RPi GPIO map (strict TS, zero deps). */
 
-/** Addressable WS2812B / NeoPixel RGB pixel buffer. */
+/** Addressable WS2812B / NeoPixel RGB pixel buffer (capped at 4096 LEDs). */
 export class NeoPixelStrip {
   private pixels: Array<[number, number, number]>;
+  public readonly count: number;
 
-  constructor(public readonly count: number) {
-    this.pixels = Array.from({ length: Math.max(1, count) }, () => [0, 0, 0]);
+  constructor(count: number) {
+    this.count = Number.isFinite(count) ? Math.min(4096, Math.max(1, Math.floor(count))) : 1;
+    this.pixels = Array.from({ length: this.count }, () => [0, 0, 0]);
   }
 
   setPixel(index: number, r: number, g: number, b: number): void {
@@ -15,7 +17,7 @@ export class NeoPixelStrip {
   }
 
   clear(): void {
-    this.pixels.fill([0, 0, 0]);
+    for (let i = 0; i < this.pixels.length; i++) this.pixels[i] = [0, 0, 0];
   }
 
   getPixel(index: number): [number, number, number] {
@@ -23,12 +25,14 @@ export class NeoPixelStrip {
   }
 }
 
-/** MAX7219 8x8 dot-matrix chained frame buffer (1 byte per row per module). */
+/** MAX7219 8x8 dot-matrix chained frame buffer (1 byte per row per module, capped at 64). */
 export class Max7219Matrix {
   private rows: Uint8Array;
+  public readonly modules: number;
 
-  constructor(public readonly modules = 1) {
-    this.rows = new Uint8Array(Math.max(1, modules) * 8);
+  constructor(modules = 1) {
+    this.modules = Number.isFinite(modules) ? Math.min(64, Math.max(1, Math.floor(modules))) : 1;
+    this.rows = new Uint8Array(this.modules * 8);
   }
 
   setRow(moduleIndex: number, row: number, bits: number): void {
@@ -75,12 +79,21 @@ export class RfidCardEmulator {
   }
 }
 
+const MAX_SD_FILES = 256;
+const MAX_SD_FILE_BYTES = 1024 * 1024;
+
 /** Virtual MicroSD card filesystem inspector for simulation sketches. */
 export class VirtualSdFs {
   private files = new Map<string, string>();
 
-  write(path: string, content: string): void {
-    this.files.set(path, content);
+  write(path: string, content: string): boolean {
+    const clean = String(path || '').replace(/\0/g, '').replace(/\\/g, '/').trim();
+    if (!clean || clean.includes('..')) return false;
+    if (!this.files.has(clean) && this.files.size >= MAX_SD_FILES) return false;
+    const text = String(content ?? '');
+    if (text.length > MAX_SD_FILE_BYTES) return false;
+    this.files.set(clean, text);
+    return true;
   }
 
   read(path: string): string | null {

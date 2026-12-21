@@ -1,9 +1,10 @@
 /* Share links, blink testbench grader, templates, command palette, Okabe-Ito palette & i18n (strict TS, zero deps). */
+import type { CollaborationRole } from './collab-presence.ts';
 
 interface ShareLinkMeta {
   url: string;
   readOnly: boolean;
-  expiresAtIso?: string;
+  expiresAtIso?: string | undefined;
 }
 
 /** Construct share-link metadata and check whether an expiring link is still valid. */
@@ -19,8 +20,61 @@ export function forkProjectSnapshot<T extends { id: string; title: string }>(
   source: T,
   newId: string,
   author?: string
-): T & { forkedFrom: string; author?: string } {
+): T & { forkedFrom: string; author?: string | undefined } {
   return { ...source, id: newId, title: `${source.title} (Remix)`, forkedFrom: source.id, author };
+}
+
+/* ---------------------------------------------------------------------------
+ * 0664. Read-only share links and viewer-role enforcement.
+ * ------------------------------------------------------------------------- */
+
+export type ShareLinkMode = 'view' | 'comment' | 'edit';
+
+const SHARE_MODE_RANK: Record<ShareLinkMode, number> = { view: 0, comment: 1, edit: 2 };
+
+export interface ShareLinkMetaLike {
+  url: string;
+  readOnly?: boolean;
+  mode?: ShareLinkMode;
+  expiresAtIso?: string;
+}
+
+export interface ShareLinkAccess {
+  mode: ShareLinkMode;
+  requestedMode: ShareLinkMode;
+  role: CollaborationRole;
+  readOnly: boolean;
+  expired: boolean;
+}
+
+/** Resolves the effective capabilities of a share link for a given viewer role. */
+export function resolveShareLinkAccess(meta: ShareLinkMetaLike, viewerRole: CollaborationRole, nowMs = Date.now()): ShareLinkAccess {
+  const requestedMode: ShareLinkMode = meta.mode ?? (meta.readOnly === false ? 'edit' : 'view');
+  const readOnly = meta.readOnly !== false;
+  const expired = Boolean(meta.expiresAtIso) && new Date(meta.expiresAtIso as string).getTime() <= nowMs;
+  const roleCap: ShareLinkMode = viewerRole === 'viewer' ? 'view' : viewerRole === 'commenter' ? 'comment' : 'edit';
+  let effective: ShareLinkMode = SHARE_MODE_RANK[requestedMode] <= SHARE_MODE_RANK[roleCap] ? requestedMode : roleCap;
+  if (readOnly && SHARE_MODE_RANK[effective] > SHARE_MODE_RANK.view) effective = 'view';
+  return { mode: expired ? 'view' : effective, requestedMode, role: viewerRole, readOnly, expired };
+}
+
+/** Reviewers on a read-only link can never mutate the board, even with an editor role. */
+export function canMutateThroughShareLink(access: ShareLinkAccess): boolean {
+  return !access.expired && access.mode === 'edit';
+}
+
+export function enforceShareLinkPermission(
+  access: ShareLinkAccess,
+  action: 'read' | 'comment' | 'edit'
+): { allowed: boolean; reason?: string } {
+  if (access.expired) return { allowed: false, reason: 'Share link has expired.' };
+  if (action === 'read') return { allowed: true };
+  if (action === 'comment') {
+    return SHARE_MODE_RANK[access.mode] >= SHARE_MODE_RANK.comment
+      ? { allowed: true }
+      : { allowed: false, reason: 'This share link is view-only.' };
+  }
+  return canMutateThroughShareLink(access) ? { allowed: true } : { allowed: false, reason: 'This share link is read-only.' };
 }
 
 /** Automated testbench grader verifying whether a sampled digital pin toggles near a target frequency (Hz). */
@@ -35,7 +89,7 @@ export function evaluateBlinkTestbench(
     if (!samples[i - 1] && samples[i]) edges.push(i);
   }
   if (edges.length < 2 || sampleRateHz <= 0) return { passed: false, measuredHz: 0, targetHz };
-  const avgPeriodSec = ((edges[edges.length - 1] - edges[0]) / (edges.length - 1)) / sampleRateHz;
+  const avgPeriodSec = (((edges[edges.length - 1] ?? 0) - (edges[0] ?? 0)) / (edges.length - 1)) / sampleRateHz;
   const measuredHz = avgPeriodSec > 0 ? Math.round((1 / avgPeriodSec) * 100) / 100 : 0;
   const errPct = Math.abs(measuredHz - targetHz) / Math.max(1e-6, targetHz) * 100;
   return { passed: errPct <= tolerancePct, measuredHz, targetHz };
@@ -119,7 +173,7 @@ const UI_STRINGS: Record<string, Record<string, string>> = {
 /** Look up a localized UI label falling back gracefully to English. */
 export function tUi(key: string, locale = 'en'): string {
   const lang = locale.slice(0, 2).toLowerCase();
-  return UI_STRINGS[lang]?.[key] ?? UI_STRINGS.en[key] ?? key;
+  return UI_STRINGS[lang]?.[key] ?? UI_STRINGS.en?.[key] ?? key;
 }
 
 /** Format a numeric spec using a chosen locale decimal separator. */

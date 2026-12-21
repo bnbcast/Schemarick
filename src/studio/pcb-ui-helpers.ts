@@ -46,9 +46,12 @@ export function swapIcGatePins(
   for (let i = 0; i < n; i++) {
     const a = gateAPins[i];
     const b = gateBPins[i];
-    const tmp = next[a];
-    next[a] = next[b];
-    next[b] = tmp;
+    if (a === undefined || b === undefined) continue;
+    const aVal = next[a];
+    const bVal = next[b];
+    if (aVal === undefined || bVal === undefined) continue;
+    next[a] = bVal;
+    next[b] = aVal;
   }
   return next;
 }
@@ -56,8 +59,11 @@ export function swapIcGatePins(
 /** Momentary vs latching pushbutton state machine. */
 export class ButtonControlState {
   public closed = false;
+  public mode: 'momentary' | 'latching';
 
-  constructor(public mode: 'momentary' | 'latching' = 'momentary') {}
+  constructor(mode: 'momentary' | 'latching' = 'momentary') {
+    this.mode = mode;
+  }
 
   press(): boolean {
     this.closed = this.mode === 'latching' ? !this.closed : true;
@@ -73,21 +79,27 @@ export class ButtonControlState {
 /** Multi-throw rotary switch position model (`0..throws-1`). */
 export class RotarySwitchState {
   public position = 0;
+  public readonly throws: number;
 
-  constructor(public readonly throws = 4) {}
+  constructor(throws = 4) {
+    this.throws = Number.isFinite(throws) ? Math.max(1, Math.floor(throws)) : 4;
+  }
 
   select(pos: number): number {
-    this.position = Math.max(0, Math.min(Math.max(1, this.throws) - 1, Math.floor(pos)));
+    if (!Number.isFinite(pos)) return this.position;
+    this.position = Math.max(0, Math.min(this.throws - 1, Math.floor(pos)));
     return this.position;
   }
 }
 
-/** Per-pole toggle bank representing a DIP switch array. */
+/** Per-pole toggle bank representing a DIP switch array (capped at 30 poles for safe 32-bit masks). */
 export class DipSwitchBank {
   private poles: boolean[];
+  public readonly count: number;
 
-  constructor(public readonly count = 4) {
-    this.poles = new Array<boolean>(Math.max(1, count)).fill(false);
+  constructor(count = 4) {
+    this.count = Number.isFinite(count) ? Math.min(30, Math.max(1, Math.floor(count))) : 4;
+    this.poles = new Array<boolean>(this.count).fill(false);
   }
 
   toggle(index: number): boolean {
@@ -104,10 +116,14 @@ export class DipSwitchBank {
 /** Potentiometer knob angle (`-135°..+135°`) and normalized wiper resistance helper. */
 export class PotentiometerKnob {
   public norm01 = 0.5;
+  public readonly totalOhms: number;
 
-  constructor(public readonly totalOhms = 10000) {}
+  constructor(totalOhms = 10000) {
+    this.totalOhms = Number.isFinite(totalOhms) && totalOhms >= 0 ? totalOhms : 10000;
+  }
 
   setNorm(v: number): void {
+    if (!Number.isFinite(v)) return;
     this.norm01 = Math.max(0, Math.min(1, v));
   }
 

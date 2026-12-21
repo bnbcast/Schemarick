@@ -12,6 +12,9 @@ export function tmcMicrostepAngleDeg(steps: number, microsteps: 1 | 2 | 4 | 8 | 
   return Math.round(steps * degPerStep * 1000) / 1000;
 }
 
+const MAX_MQTT_HISTORY = 500;
+const MAX_SPI_FLASH_BYTES = 16 * 1024 * 1024;
+
 /** Lightweight in-memory MQTT pub/sub broker for virtual ESP32/IoT sketches. */
 export class VirtualMqttBroker {
   private subs = new Map<string, Array<(topic: string, payload: string) => void>>();
@@ -25,7 +28,16 @@ export class VirtualMqttBroker {
 
   publish(topic: string, payload: string): void {
     this.history.push({ topic, payload });
-    for (const h of this.subs.get(topic) ?? []) h(topic, payload);
+    if (this.history.length > MAX_MQTT_HISTORY) {
+      this.history.splice(0, this.history.length - MAX_MQTT_HISTORY);
+    }
+    for (const h of this.subs.get(topic) ?? []) {
+      try {
+        h(topic, payload);
+      } catch {
+        /* isolate subscriber faults */
+      }
+    }
   }
 }
 
@@ -76,12 +88,15 @@ export class SpiFlashMemory {
   private mem: Uint8Array;
 
   constructor(sizeBytes = 4096) {
-    this.mem = new Uint8Array(Math.max(16, sizeBytes)).fill(0xff);
+    const safeSize = Number.isFinite(sizeBytes)
+      ? Math.min(MAX_SPI_FLASH_BYTES, Math.max(16, Math.floor(sizeBytes)))
+      : 4096;
+    this.mem = new Uint8Array(safeSize).fill(0xff);
   }
 
   writeBytes(addr: number, bytes: number[]): void {
     for (let i = 0; i < bytes.length; i++) {
-      if (addr + i >= 0 && addr + i < this.mem.length) this.mem[addr + i] = bytes[i] & 0xff;
+      if (addr + i >= 0 && addr + i < this.mem.length) this.mem[addr + i] = (bytes[i] ?? 0) & 0xff;
     }
   }
 

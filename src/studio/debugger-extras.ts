@@ -54,7 +54,10 @@ export function extractCppStructs(code: string): string[] {
   const names: string[] = [];
   const re = /\b(?:struct|class)\s+([A-Za-z_]\w*)\s*(?:[:{])/g;
   let m: RegExpExecArray | null;
-  while ((m = re.exec(code)) !== null) names.push(m[1]);
+  while ((m = re.exec(code)) !== null) {
+    const name = m[1];
+    if (name !== undefined) names.push(name);
+  }
   return names;
 }
 
@@ -63,7 +66,10 @@ export function extractCppEnums(code: string): string[] {
   const names: string[] = [];
   const re = /\benum(?:\s+class)?\s+([A-Za-z_]\w*)\s*[{:]/g;
   let m: RegExpExecArray | null;
-  while ((m = re.exec(code)) !== null) names.push(m[1]);
+  while ((m = re.exec(code)) !== null) {
+    const name = m[1];
+    if (name !== undefined) names.push(name);
+  }
   return names;
 }
 
@@ -87,7 +93,7 @@ export function estimateProgmemSavings(code: string): { fStringCount: number; sr
   let m: RegExpExecArray | null;
   while ((m = re.exec(code)) !== null) {
     count++;
-    bytes += m[1].length + 1;
+    bytes += (m[1] ?? '').length + 1;
   }
   return { fStringCount: count, sramSavedBytes: bytes };
 }
@@ -111,7 +117,7 @@ export class VirtualEeprom {
   hexDump(start = 0, length = 32): string {
     const end = Math.min(this.data.length, start + length);
     const bytes: string[] = [];
-    for (let i = start; i < end; i++) bytes.push(this.data[i].toString(16).toUpperCase().padStart(2, '0'));
+    for (let i = start; i < end; i++) bytes.push((this.data[i] ?? 0).toString(16).toUpperCase().padStart(2, '0'));
     return bytes.join(' ');
   }
 

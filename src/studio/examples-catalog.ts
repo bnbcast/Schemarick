@@ -98,7 +98,9 @@ export function searchExamples(query: string): StarterExample[] {
 }
 
 export function randomExample(): StarterExample {
-  return STARTER_EXAMPLES[Math.floor(Math.random() * STARTER_EXAMPLES.length)];
+  const example = STARTER_EXAMPLES[Math.floor(Math.random() * STARTER_EXAMPLES.length)];
+  if (!example) throw new Error('No starter examples available.');
+  return example;
 }
 
 function makeStringListStore(key: string, maxItems = 20) {
@@ -134,6 +136,51 @@ export function remixExample(example: StarterExample): StarterExample {
     tags: example.tags.slice()
   };
 }
+
+/* ------------------------------------------------------------------------- *
+ * 0538 - Read-only catalog vs. mutable user copies                          *
+ * ------------------------------------------------------------------------- */
+
+function cloneSuffix(): string {
+  try {
+    const c = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
+    if (c && typeof c.randomUUID === 'function') return c.randomUUID().slice(0, 8);
+  } catch {
+    /* fall through */
+  }
+  return `${Date.now().toString(36)}${Math.floor(Math.random() * 0xffff).toString(36)}`;
+}
+
+/**
+ * Editing a catalog example always starts from this deep-copied clone with a
+ * fresh id, so the shipped catalog can never be mutated by user edits.
+ */
+export function cloneExampleForEdit(example: StarterExample): StarterExample {
+  return {
+    ...example,
+    id: `edit-${example.id}-${cloneSuffix()}`,
+    pins: example.pins.slice(),
+    libraries: example.libraries.slice(),
+    tags: example.tags.slice()
+  };
+}
+
+export function isCatalogExample(id: string): boolean {
+  return STARTER_EXAMPLES.some((e) => e.id === id);
+}
+
+export function isEditableClone(id: string): boolean {
+  return !isCatalogExample(id);
+}
+
+// Freeze the catalog (entries and list fields) so accidental mutation fails loudly in strict mode.
+for (const example of STARTER_EXAMPLES) {
+  Object.freeze(example.pins);
+  Object.freeze(example.libraries);
+  Object.freeze(example.tags);
+  Object.freeze(example);
+}
+Object.freeze(STARTER_EXAMPLES);
 
 interface LearningPath {
   id: string;

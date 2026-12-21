@@ -29,17 +29,17 @@ test('checkPcbRectDrc reports overlap error and tight clearance warning', () => 
     { id: 'r1', x: 140, y: 110, w: 30, h: 20 }
   ]);
   assert.equal(overlapping.length, 1);
-  assert.equal(overlapping[0].kind, 'error');
-  assert.equal(overlapping[0].source, 'drc');
-  assert.equal(overlapping[0].rule, 'overlap');
+  assert.equal(overlapping[0]?.kind, 'error');
+  assert.equal(overlapping[0]?.source, 'drc');
+  assert.equal(overlapping[0]?.rule, 'overlap');
 
   const tight = checkPcbRectDrc([
     { id: 'u1', x: 100, y: 100, w: 60, h: 40 },
     { id: 'r1', x: 163, y: 100, w: 30, h: 40 }
   ], 6);
   assert.equal(tight.length, 1);
-  assert.equal(tight[0].kind, 'warn');
-  assert.equal(tight[0].rule, 'clearance');
+  assert.equal(tight[0]?.kind, 'warn');
+  assert.equal(tight[0]?.rule, 'clearance');
 
   const clean = checkPcbRectDrc([
     { id: 'u1', x: 100, y: 100, w: 60, h: 40 },
@@ -63,8 +63,8 @@ test('annotateFindings attaches component bounds and buildMarkerOverlaySvg rende
     null,
     rects
   );
-  assert.equal(out[0].instId, 'i1');
-  assert.equal(out[0].x, 80);
+  assert.equal(out[0]?.instId, 'i1');
+  assert.equal(out[0]?.x, 80);
   const svg = buildMarkerOverlaySvg(out);
   assert.ok(svg.includes('data-layer="drc-erc-markers"'));
   assert.ok(svg.includes('stroke="#ff9f0a"'));
@@ -155,10 +155,10 @@ test('buildZip and parseZipStoredEntries round-trip project archives cleanly', (
   ]);
   const parsed = parseZipStoredEntries(bytes);
   assert.equal(parsed.length, 2);
-  assert.equal(parsed[0].name, 'blink.json');
-  assert.equal(parsed[0].content, '{"instances":[]}');
-  assert.equal(parsed[1].name, 'notes.txt');
-  assert.equal(parsed[1].content, 'hello schemarick');
+  assert.equal(parsed[0]?.name, 'blink.json');
+  assert.equal(parsed[0]?.content, '{"instances":[]}');
+  assert.equal(parsed[1]?.name, 'notes.txt');
+  assert.equal(parsed[1]?.content, 'hello schemarick');
 });
 
 test('formatGitProjectText emits deterministic sorted line-diffable output', () => {

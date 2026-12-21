@@ -143,7 +143,9 @@ function facetOf(c: IndexedComponent): string {
 }
 
 for (let i = 0; i < CATALOG.length; i++) {
-  bySlug.set(CATALOG[i].slug, CATALOG[i]);
+  const c = CATALOG[i];
+  if (c === undefined) continue;
+  bySlug.set(c.slug, c);
 }
 
 const _subCountAll: Record<string, number> = {};
@@ -152,6 +154,7 @@ const _facetCountByKey: Record<string, Record<string, number>> = {};
 
 for (let i = 0; i < CATALOG.length; i++) {
   const c = CATALOG[i];
+  if (c === undefined) continue;
   COUNTS[c.cat] = (COUNTS[c.cat] || 0) + 1;
 
   const sc = subcatOf(c);
@@ -168,7 +171,7 @@ for (let i = 0; i < CATALOG.length; i++) {
   );
   c._proto = (c.pins || []).map((p) => p.type).join(' ');
   c._v = c.voltage || '';
-  c._specLine = fs.length ? fs[0][1] + (fs[1] ? ' · ' + fs[1][1] : '') : c.cat;
+  c._specLine = fs.length ? (fs[0]?.[1] ?? '') + (fs[1] ? ' · ' + fs[1][1] : '') : c.cat;
 
   _subCountAll[sc] = (_subCountAll[sc] || 0) + 1;
   let byC = _subCountByCat[c.cat];
@@ -189,12 +192,12 @@ for (let i = 0; i < CATALOG.length; i++) {
 
 SUBCATS_BY_CAT[''] = Object.entries(_subCountAll).sort((a, b) => b[1] - a[1]);
 Object.keys(_subCountByCat).forEach((cat) => {
-  const sorted = Object.entries(_subCountByCat[cat]).sort((a, b) => b[1] - a[1]);
+  const sorted = Object.entries(_subCountByCat[cat] ?? {}).sort((a, b) => b[1] - a[1]);
   SUBCATS_BY_CAT[cat] = sorted;
   TOP_SUBCATS_BY_CAT[cat] = sorted.slice(0, 3);
 });
 Object.keys(_facetCountByKey).forEach((k) => {
-  FACETS_BY_KEY[k] = Object.entries(_facetCountByKey[k]).sort((a, b) => b[1] - a[1]);
+  FACETS_BY_KEY[k] = Object.entries(_facetCountByKey[k] ?? {}).sort((a, b) => b[1] - a[1]);
 });
 
 export function cmpNameAsc(a: IndexedComponent, b: IndexedComponent): number {
@@ -227,11 +230,12 @@ export function searchCatalog(query: string, limit = 48, catFilter = ''): { item
 
   for (let i = 0; i < CATALOG.length; i++) {
     const c = CATALOG[i];
+    if (c === undefined) continue;
     if (catFilter && c.cat !== catFilter) continue;
     const hay = c._hay;
     let ok = true;
     for (let j = 0; j < tLen; j++) {
-      if (hay.indexOf(toks[j]) < 0) { ok = false; break; }
+      if (hay.indexOf(toks[j] ?? '') < 0) { ok = false; break; }
     }
     if (!ok) continue;
     total++;

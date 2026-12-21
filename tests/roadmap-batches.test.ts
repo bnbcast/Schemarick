@@ -90,8 +90,8 @@ import {
 
 test('batch1: breadboard, schematic, PCB and export helpers', () => {
   const frames = computePinInsertionFrames([{ pinId: 'p1', targetHole: 'a1' }], 240);
-  assert.equal(frames[0].seated, true);
-  assert.equal(frames[0].offsetY, 0);
+  assert.equal(frames[0]?.seated, true);
+  assert.equal(frames[0]?.offsetY, 0);
   assert.ok(renderAlligatorClipLeadSvg(0, 0, 50, 50).includes('alligator-lead'));
   assert.ok(renderBananaPlugCableSvg(0, 0, 50, 50, 'pos').includes('banana-cable'));
   assert.ok(renderUsbCableSvg(0, 0, 80, 20, 'USB-C').includes('USB-C'));
@@ -127,26 +127,26 @@ test('batch2: part editor, transient MNA solver & peripherals', () => {
   assert.ok(!attached.draft.svgs.schematic.includes('<script'));
   draft = bindSvgShapeToPin(attached.draft, 'VCC', 'rect-1', 10, 20);
   draft = movePinTerminalAnchor(draft, 'VCC', 13, 24, 5);
-  assert.equal(draft.pins[0].x, 15);
-  assert.equal(draft.pins[0].y, 25);
+  assert.equal(draft.pins[0]?.x, 15);
+  assert.equal(draft.pins[0]?.y, 25);
 
   const hooks = new CustomPartSimHookRegistry();
   hooks.register('gain2', (inp) => ({ out: (inp.in ?? 0) * 2 }));
   assert.equal(hooks.evaluate('gain2', { in: 1.5 }, {}, 0.01)?.out, 3);
 
   assert.ok(buildCustomLibraryGistPayload('Bench', [draft]).files['bench.json']);
-  assert.equal(sortCommunityParts([{ slug: 'a', name: 'A', author: 'u', downloads: 5, rating: 4, verified: false, tags: [] }, { slug: 'b', name: 'B', author: 'u', downloads: 2, rating: 5, verified: true, tags: [] }])[0].slug, 'b');
+  assert.equal(sortCommunityParts([{ slug: 'a', name: 'A', author: 'u', downloads: 5, rating: 4, verified: false, tags: [] }, { slug: 'b', name: 'B', author: 'u', downloads: 2, rating: 5, verified: true, tags: [] }])[0]?.slug, 'b');
   cacheDatasheetPdf('ne555', new Uint8Array([1, 2, 3]));
   assert.equal(getCachedDatasheetPdf('ne555')?.length, 3);
 
   const rc = solveTransientMnaRc(5, 1000, 1e-6, 0.005, 50);
-  assert.ok(rc.nodeVoltagesV[rc.nodeVoltagesV.length - 1] > 4.9);
+  assert.ok((rc.nodeVoltagesV[rc.nodeVoltagesV.length - 1] ?? NaN) > 4.9);
 
   const lcd = new Hd44780FourBitSim(16, 2);
   const code = 'A'.charCodeAt(0);
   lcd.pulseEnable(true, code >> 4);
   lcd.pulseEnable(true, code & 0xf);
-  assert.equal(lcd.getLines()[0][0], 'A');
+  assert.equal(lcd.getLines()[0]?.[0], 'A');
 
   const fp = new FingerprintSensorSim();
   fp.enroll(7, 'abc');
@@ -184,7 +184,7 @@ test('batch4: collab, education & WebGL shader helpers', () => {
   const crdt = new LwwCircuitCrdt();
   const op = crdt.localUpsert('p1', 'R1', { x: 10 });
   assert.equal(crdt.apply(op), true);
-  assert.equal(crdt.snapshot().R1.x, 10);
+  assert.equal(crdt.snapshot().R1?.x, 10);
   assert.equal(pruneStalePresence([{ peerId: 'a', name: 'A', color: '#fff', x: 0, y: 0, lastSeenMs: 1000 }], 20000).length, 0);
   assert.equal(summarizeClassProgress([{ studentId: 's1', name: 'S', assignmentId: 'a', score: 90, passedChecks: 2, totalChecks: 2, submittedAt: 0 }]).passRate, 100);
   const kw = stepKeyboardWiringCursor({ pinIndex: 0, sourcePin: null, totalPins: 2 }, 'Enter', ['p1', 'p2']);
@@ -207,11 +207,11 @@ test('batch5, batch6 & batch7: bridge, IDE, modes, perf & capabilities', () => {
   const gui = new ImmediateGuiState();
   assert.equal(gui.slider('gain', 2, 0, 1), 1);
   assert.equal(scrubNumericToken('x = 10;', 4, 6, 5), 'x = 15;');
-  assert.equal(extractInlineHexColors('color = "#ff00aa"')[0].hex, '#ff00aa');
+  assert.equal(extractInlineHexColors('color = "#ff00aa"')[0]?.hex, '#ff00aa');
   assert.equal(mergeHotReloadState({ a: 5 }, { a: 1, b: 2 }).a, 5);
   assert.equal(detectAssetPreviewKind('tone.wav'), 'audio');
   assert.ok(wrapSvgAsMinimalVectorPdf('Plot').includes('%PDF-1.4'));
-  assert.equal(tokenizeCodeLine('void setup() {}', 'cpp')[0].kind, 'keyword');
+  assert.equal(tokenizeCodeLine('void setup() {}', 'cpp')[0]?.kind, 'keyword');
   assert.ok(analyzeCppAstDiagnostics('int x = "oops";').length >= 1);
   assert.equal(buildStk500PageCommand(0, new Uint8Array([1, 2])).length, 7);
   const sup = new SandboxWorkerSupervisor(() => ({ terminate: () => {}, postMessage: () => {} }));
@@ -244,7 +244,7 @@ test('batch5, batch6 & batch7: bridge, IDE, modes, perf & capabilities', () => {
 
   assert.equal(selectCircuitRendererMode(600), 'canvas2d');
   const sol = solveSparseLinearSystem([[2, 1], [1, 3]], [5, 5]);
-  assert.ok(Math.abs(sol[0] - 2) < 1e-6 && Math.abs(sol[1] - 1) < 1e-6);
+  assert.ok(Math.abs((sol[0] ?? NaN) - 2) < 1e-6 && Math.abs((sol[1] ?? NaN) - 1) < 1e-6);
   assert.equal(createSwOfflineStatus(true, false, 'v1').offlineReady, true);
   assert.equal(runHeadlessBatchSummary([{ circuitId: 'c1', ticks: 10, dtMs: 5 }]).estimatedSimMs, 50);
   assert.equal(buildHilCommandEnvelope('reset', {}).protocol, 'schemarick-hil/v1');

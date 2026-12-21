@@ -25,11 +25,15 @@ export function createViaSpec(
   type: ViaSpec['type'],
   opts?: { drillMm?: number; diameterMm?: number; fromLayer?: CopperLayerId; toLayer?: CopperLayerId }
 ): ViaSpec {
-  const drillMm = opts?.drillMm ?? 0.3;
-  const diameterMm = opts?.diameterMm ?? Math.max(drillMm + 0.3, 0.6);
+  const safeX = Number.isFinite(x) ? x : 0;
+  const safeY = Number.isFinite(y) ? y : 0;
+  const rawDrill = opts?.drillMm ?? 0.3;
+  const drillMm = Number.isFinite(rawDrill) ? Math.max(0.1, rawDrill) : 0.3;
+  const rawDiam = opts?.diameterMm ?? Math.max(drillMm + 0.3, 0.6);
+  const diameterMm = Number.isFinite(rawDiam) ? Math.max(drillMm, rawDiam) : Math.max(drillMm + 0.3, 0.6);
   const fromLayer = opts?.fromLayer ?? (type === 'buried' ? 'In1.Cu' : 'F.Cu');
   const toLayer = opts?.toLayer ?? (type === 'blind' ? 'In1.Cu' : type === 'buried' ? 'In2.Cu' : 'B.Cu');
-  return { x, y, type, drillMm, diameterMm, fromLayer, toLayer };
+  return { x: safeX, y: safeY, type, drillMm, diameterMm, fromLayer, toLayer };
 }
 
 /** Offset a centerline polyline into paired `+P` and `-N` differential trace polylines. */
@@ -42,18 +46,22 @@ export function computeDiffPairOffsets(
   const pos: Array<{ x: number; y: number }> = [];
   const neg: Array<{ x: number; y: number }> = [];
   for (let i = 0; i < centerline.length; i++) {
-    const prev = centerline[Math.max(0, i - 1)];
-    const next = centerline[Math.min(centerline.length - 1, i + 1)];
+    const cur = centerline[i];
+    if (!cur) continue;
+    const prev = centerline[Math.max(0, i - 1)] ?? cur;
+    const next = centerline[Math.min(centerline.length - 1, i + 1)] ?? cur;
     const dx = next.x - prev.x;
     const dy = next.y - prev.y;
     const len = Math.hypot(dx, dy) || 1;
     const nx = -dy / len;
     const ny = dx / len;
-    pos.push({ x: Math.round((centerline[i].x + nx * halfOffset) * 1000) / 1000, y: Math.round((centerline[i].y + ny * halfOffset) * 1000) / 1000 });
-    neg.push({ x: Math.round((centerline[i].x - nx * halfOffset) * 1000) / 1000, y: Math.round((centerline[i].y - ny * halfOffset) * 1000) / 1000 });
+    pos.push({ x: Math.round((cur.x + nx * halfOffset) * 1000) / 1000, y: Math.round((cur.y + ny * halfOffset) * 1000) / 1000 });
+    neg.push({ x: Math.round((cur.x - nx * halfOffset) * 1000) / 1000, y: Math.round((cur.y - ny * halfOffset) * 1000) / 1000 });
   }
   return { pos, neg };
 }
+
+const MAX_HATCH_LINES = 5000;
 
 /** Generate diagonal 45° hatched copper-pour line segments across a rectangular zone. */
 export function generateHatchedPourLines(
@@ -63,9 +71,12 @@ export function generateHatchedPourLines(
   h: number,
   pitchMm = 1.0
 ): Array<{ x1: number; y1: number; x2: number; y2: number }> {
-  const step = Math.max(0.25, pitchMm);
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) {
+    return [];
+  }
+  const step = Number.isFinite(pitchMm) ? Math.max(0.25, pitchMm) : 1.0;
   const lines: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
-  for (let offset = -h; offset <= w + h; offset += step) {
+  for (let offset = -h; offset <= w + h && lines.length < MAX_HATCH_LINES; offset += step) {
     const x1 = Math.max(x, x + offset);
     const y1 = Math.max(y, y - offset);
     const x2 = Math.min(x + w, x + offset + h);

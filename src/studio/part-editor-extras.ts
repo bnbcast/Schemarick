@@ -26,8 +26,8 @@ export class InternalBusMap {
 }
 
 interface PartDatasheetMeta {
-  url?: string;
-  localFile?: string;
+  url?: string | undefined;
+  localFile?: string | undefined;
   revision?: string;
 }
 

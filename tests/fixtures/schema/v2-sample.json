@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 2,
+  "description": "Historical IndexedDB v2 fixture: kv + meta stores, meta carries the schema version record written by the v1->v2 migration.",
+  "records": [
+    { "key": "project:demo-board", "value": { "id": "demo-board", "name": "Demo Board v2", "parts": [{ "slug": "c-100n", "k": "C1" }] } },
+    { "key": "asset:demo-photo", "value": { "kind": "photo", "bytes": [9, 8, 7] } }
+  ],
+  "meta": [
+    { "key": "schema:version", "value": { "schemaVersion": 2, "fromVersion": 1, "migratedAt": 1700000000000, "notes": ["v2: Add meta store for schema version and migration backups"] } }
+  ]
+}

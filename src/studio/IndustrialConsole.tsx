@@ -1,7 +1,7 @@
 /* Theme-aware Industrial Engineering Console modal for Schemarick Studio.
  * Uses CSS variables (--bg-window, --stroke, --ink, --muted, --accent) so both light & dark themes render cleanly.
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   DEFAULT_NET_CLASSES,
   classifyNetName,
@@ -12,6 +12,13 @@ import {
   formatSignOffMarkdown
 } from './industrial-engine.ts';
 import type { ThermalPartInput } from './industrial-engine.ts';
+import { PerfOverlayState, formatPerfOverlayLines } from './perf-utils.ts';
+import { readNavigationVitals, rateWebVital } from './perf-vitals.ts';
+import type { WebVitalName } from './perf-vitals.ts';
+import { computeVirtualWindow, trailingSpacerHeight } from './perf-list.ts';
+
+/** Fixed height (px) of one thermal card; drives the virtualized thermal list. */
+const THERMAL_ROW_HEIGHT = 58;
 
 export interface IndustrialConsoleProps {
   open: boolean;
@@ -21,10 +28,12 @@ export interface IndustrialConsoleProps {
   drcErrors?: number;
   unroutedAirwires?: number;
   thermalParts?: ThermalPartInput[];
+  /** Entities currently drawn on the canvas, shown in the diagnostics overlay. */
+  entityCount?: number;
   onDownload?: (filename: string, content: string, mime: string) => void;
 }
 
-type TabId = 'gate' | 'nets' | 'thermal' | 'si';
+type TabId = 'gate' | 'nets' | 'thermal' | 'si' | 'perf';
 
 const SAMPLE_THERMAL: ThermalPartInput[] = [
   { ref: 'U1', name: 'ATmega328P / MCU', powerW: 0.12, thetaJaCPerW: 95, maxJunctionC: 105 },
@@ -40,6 +49,7 @@ export default function IndustrialConsole({
   drcErrors = 0,
   unroutedAirwires = 0,
   thermalParts,
+  entityCount = 0,
   onDownload
 }: IndustrialConsoleProps) {
   const [tab, setTab] = useState<TabId>('gate');
@@ -54,6 +64,12 @@ export default function IndustrialConsole({
   const [silkChecked, setSilkChecked] = useState(true);
   const [fiducials, setFiducials] = useState(false);
   const [gerbersReady, setGerbersReady] = useState(false);
+  const [perfEnabled, setPerfEnabled] = useState(false);
+  const [perfSnap, setPerfSnap] = useState({ visible: false, fps: 60, p95Ms: 16.7, entityCount: 0 });
+  const [thermalScroll, setThermalScroll] = useState({ top: 0, height: 320 });
+  const [vitals, setVitals] = useState<Partial<Record<WebVitalName, number>>>({});
+  const perfRef = useRef<PerfOverlayState | null>(null);
+  if (perfRef.current === null) perfRef.current = new PerfOverlayState();
 
   const thermal = useMemo(
     () => analyzeThermalDerating(thermalParts && thermalParts.length ? thermalParts : SAMPLE_THERMAL, ambientC),
@@ -80,6 +96,53 @@ export default function IndustrialConsole({
   const skew = useMemo(() => checkLengthSkewPs(lenA, lenB, si.propDelayPsPerMm, 50), [lenA, lenB, si.propDelayPsPerMm]);
   const matchedClass = useMemo(() => classifyNetName(probeNet), [probeNet]);
 
+  // FPS/frame-time sampling for the diagnostics overlay (React re-renders twice a second, not per frame).
+  useEffect(() => {
+    if (!open || !perfEnabled) return;
+    const perf = perfRef.current;
+    if (!perf) return;
+    perf.toggle(true);
+    perf.setEntityCount(entityCount);
+    let raf = 0;
+    let last = 0;
+    const loop = (now: number) => {
+      if (last > 0) perf.recordFrame(now - last);
+      last = now;
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    const id = window.setInterval(() => setPerfSnap({ ...perf.snapshot() }), 500);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearInterval(id);
+    };
+  }, [open, perfEnabled, entityCount]);
+
+  // Buffered TTFB/FCP are readable without observers; LCP/INP/CLS need live PerformanceObservers.
+  useEffect(() => {
+    if (!open) return;
+    try {
+      const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+      const paint = performance.getEntriesByType('paint');
+      setVitals(readNavigationVitals({ navigation: nav ?? null, paint: paint.map((e) => ({ name: e.name, startTime: e.startTime })) }));
+    } catch {
+      setVitals({});
+    }
+  }, [open]);
+
+  const thermalWindow = useMemo(
+    () =>
+      computeVirtualWindow({
+        itemCount: thermal.length,
+        rowHeight: THERMAL_ROW_HEIGHT,
+        viewportHeight: thermalScroll.height,
+        scrollTop: thermalScroll.top,
+        overscan: 4
+      }),
+    [thermal.length, thermalScroll]
+  );
+  const overlayLines = formatPerfOverlayLines(perfSnap);
+
   if (!open) return null;
 
   const exportSignOff = () => {
@@ -98,7 +161,7 @@ export default function IndustrialConsole({
       aria-label="Industrial Engineering Console"
       style={{
         position: 'fixed', inset: 0, zIndex: 1200, display: 'flex', alignItems: 'center', justifyContent: 'center',
-        background: 'rgba(2,6,23,.52)', backdropFilter: 'blur(4px)', padding: 16
+        background: 'rgba(2,6,23,.62)', padding: 16
       }}
       onMouseDown={(e: { target: unknown; currentTarget: unknown }) => { if (e.target === e.currentTarget) onClose(); }}
     >
@@ -106,7 +169,7 @@ export default function IndustrialConsole({
         width: 'min(920px, 96vw)', maxHeight: '86vh', display: 'flex', flexDirection: 'column',
         background: 'var(--bg-window, #ffffff)', color: 'var(--ink, #0f172a)',
         border: '1px solid var(--stroke, rgba(15,23,42,.16))', borderRadius: 12,
-        boxShadow: '0 24px 64px rgba(0,0,0,.35)', overflow: 'hidden'
+        boxShadow: '0 24px 64px rgba(0,0,0,.35)', overflow: 'hidden', position: 'relative'
       }}>
         <div style={{
           display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px',
@@ -133,7 +196,8 @@ export default function IndustrialConsole({
             ['gate', 'Release Gate'],
             ['nets', 'Net Classes'],
             ['thermal', 'Thermal Derating'],
-            ['si', 'Signal Integrity']
+            ['si', 'Signal Integrity'],
+            ['perf', 'Performance']
           ] as const).map(([id, label]) => (
             <button
               key={id}
@@ -229,22 +293,45 @@ export default function IndustrialConsole({
                 Ambient Ta: <strong className="mono">{ambientC} °C</strong>
                 <input type="range" min={0} max={85} value={ambientC} onChange={(e: { target: { value: string } }) => setAmbientC(Number(e.target.value))} style={{ flex: 1 }} />
               </label>
-              {thermal.map((t) => (
-                <div key={t.ref} style={{ padding: '10px 12px', borderRadius: 8, border: '1px solid var(--stroke, rgba(15,23,42,.12))' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-                    <strong>{t.ref} · {t.name}</strong>
-                    <span className="mono" style={{ color: t.status === 'OVER_TEMP' ? '#dc2626' : t.status === 'DERATE_WARN' ? '#d97706' : '#16a34a' }}>
-                      Tj {t.junctionC}°C (margin {t.marginC}°C) · {t.status}
-                    </span>
+              <div
+                data-testid="thermal-virtual-list"
+                style={{ maxHeight: 320, overflowY: 'auto' }}
+                onScroll={(e: { currentTarget: { scrollTop: number; clientHeight: number } }) => {
+                  const el = e.currentTarget;
+                  setThermalScroll((prev) => (prev.top === el.scrollTop && prev.height === el.clientHeight ? prev : { top: el.scrollTop, height: el.clientHeight }));
+                }}
+              >
+                {thermalWindow.offsetTop > 0 && <div aria-hidden="true" style={{ height: thermalWindow.offsetTop }} />}
+                {thermal.slice(thermalWindow.startIndex, thermalWindow.endIndex).map((t) => (
+                  <div
+                    key={t.ref}
+                    style={{
+                      height: THERMAL_ROW_HEIGHT,
+                      boxSizing: 'border-box',
+                      padding: '10px 12px',
+                      borderRadius: 8,
+                      border: '1px solid var(--stroke, rgba(15,23,42,.12))',
+                      marginBottom: 4
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+                      <strong>{t.ref} · {t.name}</strong>
+                      <span className="mono" style={{ color: t.status === 'OVER_TEMP' ? '#dc2626' : t.status === 'DERATE_WARN' ? '#d97706' : '#16a34a' }}>
+                        Tj {t.junctionC}°C (margin {t.marginC}°C) · {t.status}
+                      </span>
+                    </div>
+                    <div style={{ height: 6, borderRadius: 99, background: 'rgba(148,163,184,.2)', overflow: 'hidden' }}>
+                      <div style={{
+                        width: `${Math.min(100, Math.max(2, t.utilizationPct))}%`, height: '100%',
+                        background: t.status === 'OVER_TEMP' ? '#dc2626' : t.status === 'DERATE_WARN' ? '#f59e0b' : '#22c55e'
+                      }} />
+                    </div>
                   </div>
-                  <div style={{ height: 6, borderRadius: 99, background: 'rgba(148,163,184,.2)', overflow: 'hidden' }}>
-                    <div style={{
-                      width: `${Math.min(100, Math.max(2, t.utilizationPct))}%`, height: '100%',
-                      background: t.status === 'OVER_TEMP' ? '#dc2626' : t.status === 'DERATE_WARN' ? '#f59e0b' : '#22c55e'
-                    }} />
-                  </div>
-                </div>
-              ))}
+                ))}
+                {trailingSpacerHeight(thermalWindow, THERMAL_ROW_HEIGHT) > 0 && (
+                  <div aria-hidden="true" style={{ height: trailingSpacerHeight(thermalWindow, THERMAL_ROW_HEIGHT) }} />
+                )}
+              </div>
             </div>
           )}
 
@@ -279,7 +366,70 @@ export default function IndustrialConsole({
               </div>
             </div>
           )}
+
+          {tab === 'perf' && (
+            <div style={{ display: 'grid', gap: 12 }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <input
+                  type="checkbox"
+                  checked={perfEnabled}
+                  onChange={(e: { target: { checked: boolean } }) => setPerfEnabled(e.target.checked)}
+                />
+                Show FPS / frame-time p95 / entity-count diagnostics overlay
+              </label>
+              <div className="mono" style={{ display: 'grid', gap: 3, padding: 10, borderRadius: 8, border: '1px solid var(--stroke, rgba(15,23,42,.12))' }}>
+                <span>{overlayLines.fps}</span>
+                <span>{overlayLines.p95}</span>
+                <span>{overlayLines.entities}</span>
+              </div>
+              <div style={{ display: 'grid', gap: 4 }}>
+                <strong>Session Web Vitals</strong>
+                <table style={{ borderCollapse: 'collapse', fontSize: 12 }}>
+                  <thead>
+                    <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--stroke, rgba(15,23,42,.16))' }}>
+                      <th style={{ padding: '4px 6px' }}>Metric</th>
+                      <th>Value</th>
+                      <th>Rating</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(['TTFB', 'FCP', 'LCP', 'INP', 'CLS'] as const).map((name) => {
+                      const value = vitals[name];
+                      const rating = value === undefined ? null : rateWebVital(name, value);
+                      return (
+                        <tr key={name} style={{ borderBottom: '1px solid var(--stroke, rgba(15,23,42,.08))' }}>
+                          <td style={{ padding: '4px 6px' }} className="mono">{name}</td>
+                          <td className="mono">{value === undefined ? 'collecting…' : name === 'CLS' ? value.toFixed(3) : `${value} ms`}</td>
+                          <td className="mono" style={{ color: rating === 'good' ? '#16a34a' : rating === 'needs-improvement' ? '#d97706' : rating === 'poor' ? '#dc2626' : 'inherit' }}>
+                            {rating ?? '—'}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+                <span className="muted" style={{ fontSize: 11 }}>
+                  LCP/INP/CLS require live PerformanceObservers; TTFB/FCP come from buffered entries.
+                </span>
+              </div>
+            </div>
+          )}
         </div>
+
+        {perfEnabled && (
+          <div
+            data-testid="perf-overlay"
+            style={{
+              position: 'absolute', right: 12, bottom: 12, zIndex: 5, pointerEvents: 'none',
+              display: 'grid', gap: 1, padding: '6px 10px', borderRadius: 8,
+              background: 'rgba(2,6,23,.82)', color: '#e2e8f0', fontFamily: 'monospace', fontSize: 11, lineHeight: 1.5
+            }}
+          >
+            <span>{overlayLines.fps}</span>
+            <span>{overlayLines.p95}</span>
+            <span>{overlayLines.entities}</span>
+          </div>
+        )}
       </div>
     </div>
   );

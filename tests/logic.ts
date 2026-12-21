@@ -1,5 +1,6 @@
 'use strict';
-export default function runLogicTests({ t, assert, approx, L, D, cat }) {
+import type { SmokeContext } from './smoke-context.ts';
+export default function runLogicTests({ t, assert, approx, L, D, cat }: SmokeContext) {
 /* --- Golden calculator values (Clusters M/R) --- */
 t('LED resistor 5V/Vf2.0/20mA = 150 ohm, 60 mW', () => {
   const r = L.ledResistor(5, 2.0, 20); approx(r.ohms, 150, 1e-9); approx(r.powerW, 0.06, 1e-9);

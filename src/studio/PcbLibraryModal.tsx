@@ -7,7 +7,38 @@
  *   [SMT] + blue shield + cart icons, row hover with ♡ / ⚠ + dark EasyEDA hover tooltip card,
  *   right preview pane, breadcrumb, and Apply New Part / Report Error / Edit / Place / More / Cancel footer.
  */
-import { Fragment, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { NormalizedSearchIndex } from './perf-utils.ts';
+import { computeVirtualWindow, trailingSpacerHeight } from './perf-list.ts';
+
+/** Fixed row height (px) of one library row; drives the virtualized table window. */
+const LIB_ROW_HEIGHT = 27;
+
+interface LibraryRow {
+  key: string;
+  part: EasyEdaLibraryPart;
+  sub?: string;
+}
+
+/** Flatten parts + their sub-units into one uniform-height row list for virtualization. */
+function flattenPartRows(parts: readonly EasyEdaLibraryPart[]): LibraryRow[] {
+  const rows: LibraryRow[] = [];
+  for (const p of parts) {
+    rows.push({ key: p.id, part: p });
+    for (const sub of p.subUnits ?? []) rows.push({ key: `${p.id}:${sub}`, part: p, sub });
+  }
+  return rows;
+}
+
+/** Debounce a rapidly-changing value (live search keystrokes) without dropping the final update. */
+function useDebouncedValue<T>(value: T, delayMs = 150): T {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const id = window.setTimeout(() => setDebounced(value), delayMs);
+    return () => window.clearTimeout(id);
+  }, [value, delayMs]);
+  return debounced;
+}
 
 export interface EasyEdaLibraryPart {
   id: string;
@@ -58,6 +89,11 @@ const LIBRARY_PARTS: ReadonlyArray<EasyEdaLibraryPart> = [
   { id: 'p24', partNo: 'CY8C4026LQI-T412', footprint: 'WQFN-24_L4.0-W4.0-P0.50-TL-EP2.7', value: 'PSoC 4 MCU', jlcClass: 'Extended Part', manufacturer: 'Infineon', smt: true, verified: true, category: 'Embedded Proce...' },
   { id: 'p25', partNo: 'BX-0.8-12PWT', footprint: 'CONN-SMD_12P-P0.80_BX-0.8-12PWT', value: '12P 0.8mm Conn', jlcClass: 'Extended Part', manufacturer: 'BX', smt: true, verified: true, category: 'Connectors' }
 ];
+
+const LIBRARY_PART_INDEX = new NormalizedSearchIndex(
+  LIBRARY_PARTS,
+  (p) => `${p.partNo} ${p.footprint} ${p.value} ${p.manufacturer} ${p.category} ${p.subCategory ?? ''}`
+);
 
 const CATEGORIES: ReadonlyArray<{ id: string; label: string; subs: string[] }> = [
   { id: 'amp', label: 'Amplifiers', subs: ['Audio Power OpAmps', 'Comparators', 'Operational Amplifiers', 'Precision OpAmps'] },
@@ -157,6 +193,8 @@ export default function PcbLibraryModal({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hoveredPart, setHoveredPart] = useState<{ part: EasyEdaLibraryPart; x: number; y: number } | null>(null);
   const [favorites, setFavorites] = useState<Record<string, boolean>>({});
+  const [minScroll, setMinScroll] = useState({ top: 0, height: 300 });
+  const [maxScroll, setMaxScroll] = useState({ top: 0, height: 420 });
 
   const activeCategory = useMemo(
     () => CATEGORIES.find((c) => c.id === expandedCatId) ?? null,
@@ -171,16 +209,23 @@ export default function PcbLibraryModal({
     );
   }, [catFilter]);
 
-  const filteredParts = useMemo(() => {
-    const q = keywords.trim().toLowerCase();
-    return LIBRARY_PARTS.filter((p) => {
-      if (q.length >= 1) {
-        const hay = `${p.partNo} ${p.footprint} ${p.value} ${p.manufacturer} ${p.category}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-  }, [keywords]);
+  const debouncedKeywords = useDebouncedValue(keywords, 150);
+  const filteredParts = useMemo(() => LIBRARY_PART_INDEX.search(debouncedKeywords), [debouncedKeywords]);
+  const partRows = useMemo(() => flattenPartRows(filteredParts), [filteredParts]);
+  const minWindow = computeVirtualWindow({
+    itemCount: partRows.length,
+    rowHeight: LIB_ROW_HEIGHT,
+    viewportHeight: minScroll.height,
+    scrollTop: minScroll.top,
+    overscan: 8
+  });
+  const maxWindow = computeVirtualWindow({
+    itemCount: partRows.length,
+    rowHeight: LIB_ROW_HEIGHT,
+    viewportHeight: maxScroll.height,
+    scrollTop: maxScroll.top,
+    overscan: 8
+  });
 
   const selectedPart = useMemo(
     () => LIBRARY_PARTS.find((p) => p.id === selectedId) ?? null,
@@ -306,7 +351,13 @@ export default function PcbLibraryModal({
         </div>
 
         {/* Title(PartNO) | Footprint Table */}
-        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', borderTop: '1px solid #cfcfcf', borderBottom: '1px solid #d4d4d4' }}>
+        <div
+          style={{ flex: 1, minHeight: 0, overflowY: 'auto', borderTop: '1px solid #cfcfcf', borderBottom: '1px solid #d4d4d4' }}
+          onScroll={(e: { currentTarget: { scrollTop: number; clientHeight: number } }) => {
+            const el = e.currentTarget;
+            setMinScroll((prev) => (prev.top === el.scrollTop && prev.height === el.clientHeight ? prev : { top: el.scrollTop, height: el.clientHeight }));
+          }}
+        >
           <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', fontSize: 12 }}>
             <thead style={{ position: 'sticky', top: 0, background: '#ededed', zIndex: 2 }}>
               <tr>
@@ -319,52 +370,66 @@ export default function PcbLibraryModal({
               </tr>
             </thead>
             <tbody>
-              {filteredParts.map((p) => {
+              {minWindow.offsetTop > 0 && (
+                <tr aria-hidden="true" style={{ height: minWindow.offsetTop }}>
+                  <td colSpan={2} style={{ padding: 0, border: 0 }} />
+                </tr>
+              )}
+              {partRows.slice(minWindow.startIndex, minWindow.endIndex).map((row) => {
+                const p = row.part;
                 const isSel = selectedId === p.id;
-                return (
-                  <Fragment key={p.id}>
+                if (row.sub) {
+                  return (
                     <tr
+                      key={row.key}
                       onClick={() => setSelectedId(p.id)}
                       onDoubleClick={() => { onPlacePart(p); onClose(); }}
                       style={{
                         cursor: 'pointer',
-                        background: isSel ? '#e6f0ff' : '#ffffff',
+                        height: LIB_ROW_HEIGHT,
+                        background: isSel ? '#f0f6ff' : '#ffffff',
                         borderBottom: '1px solid #ebebeb'
                       }}
                     >
-                      <td style={{ padding: '6px 6px', borderRight: '1px solid #ebebeb', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, maxWidth: '100%' }}>
+                      <td style={{ padding: '5px 6px 5px 22px', borderRight: '1px solid #ebebeb', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                           <ChipIcon />
-                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.partNo}</span>
+                          <span>{row.sub}</span>
                         </span>
                       </td>
-                      <td style={{ padding: '6px 6px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#333333' }}>
-                        {p.footprint}
-                      </td>
+                      <td style={{ padding: '5px 6px' }} />
                     </tr>
-                    {p.subUnits?.map((sub) => (
-                      <tr
-                        key={sub}
-                        onClick={() => setSelectedId(p.id)}
-                        onDoubleClick={() => { onPlacePart(p); onClose(); }}
-                        style={{
-                          cursor: 'pointer',
-                          background: isSel ? '#f0f6ff' : '#ffffff',
-                          borderBottom: '1px solid #ebebeb'
-                        }}
-                      >
-                        <td style={{ padding: '5px 6px 5px 22px', borderRight: '1px solid #ebebeb', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                            <ChipIcon />
-                            <span>{sub}</span>
-                          </span>
-                        </td>
-                        <td style={{ padding: '5px 6px' }} />
-                      </tr>
-                    ))}
-                  </Fragment>
+                  );
+                }
+                return (
+                  <tr
+                    key={row.key}
+                    onClick={() => setSelectedId(p.id)}
+                    onDoubleClick={() => { onPlacePart(p); onClose(); }}
+                    style={{
+                      cursor: 'pointer',
+                      height: LIB_ROW_HEIGHT,
+                      background: isSel ? '#e6f0ff' : '#ffffff',
+                      borderBottom: '1px solid #ebebeb'
+                    }}
+                  >
+                    <td style={{ padding: '6px 6px', borderRight: '1px solid #ebebeb', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, maxWidth: '100%' }}>
+                        <ChipIcon />
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.partNo}</span>
+                      </span>
+                    </td>
+                    <td style={{ padding: '6px 6px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#333333' }}>
+                      {p.footprint}
+                    </td>
+                  </tr>
                 );
               })}
+              {trailingSpacerHeight(minWindow, LIB_ROW_HEIGHT) > 0 && (
+                <tr aria-hidden="true" style={{ height: trailingSpacerHeight(minWindow, LIB_ROW_HEIGHT) }}>
+                  <td colSpan={2} style={{ padding: 0, border: 0 }} />
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
@@ -595,6 +660,10 @@ export default function PcbLibraryModal({
           <div
             style={{ overflowY: 'auto', minHeight: 0, borderRight: '1px solid #d4d4d4', position: 'relative' }}
             onMouseLeave={() => setHoveredPart(null)}
+            onScroll={(e: { currentTarget: { scrollTop: number; clientHeight: number } }) => {
+              const el = e.currentTarget;
+              setMaxScroll((prev) => (prev.top === el.scrollTop && prev.height === el.clientHeight ? prev : { top: el.scrollTop, height: el.clientHeight }));
+            }}
           >
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
               <thead style={{ position: 'sticky', top: 0, background: 'linear-gradient(180deg, #e5e5e5, #d9d9d9)', zIndex: 2 }}>
@@ -608,106 +677,120 @@ export default function PcbLibraryModal({
                 </tr>
               </thead>
               <tbody>
-                {filteredParts.map((p) => {
+                {maxWindow.offsetTop > 0 && (
+                  <tr aria-hidden="true" style={{ height: maxWindow.offsetTop }}>
+                    <td colSpan={2} style={{ padding: 0, border: 0 }} />
+                  </tr>
+                )}
+                {partRows.slice(maxWindow.startIndex, maxWindow.endIndex).map((row) => {
+                  const p = row.part;
                   const isSel = selectedId === p.id;
                   const isHov = hoveredPart?.part.id === p.id;
                   const isFav = Boolean(favorites[p.id]);
-                  return (
-                    <Fragment key={p.id}>
+                  if (row.sub) {
+                    return (
                       <tr
+                        key={row.key}
                         onClick={() => setSelectedId(p.id)}
                         onDoubleClick={() => { onPlacePart(p); onClose(); }}
-                        onMouseEnter={(e: { currentTarget: HTMLElement }) => {
-                          const r = e.currentTarget.getBoundingClientRect();
-                          setHoveredPart({ part: p, x: r.left + 120, y: r.bottom + 2 });
-                        }}
                         style={{
                           cursor: 'pointer',
-                          background: isSel ? '#dceaff' : isHov ? '#f5f8fc' : '#ffffff',
+                          height: LIB_ROW_HEIGHT,
+                          background: isSel ? '#ecf4ff' : '#ffffff',
                           borderBottom: '1px solid #efefef'
                         }}
                       >
-                        <td style={{ padding: '6px 8px', borderRight: '1px solid #f0f0f0' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-                              <ChipIcon />
-                              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.partNo}</span>
-                            </span>
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
-                              {p.smt && (
-                                <span style={{
-                                  fontSize: 9, lineHeight: '11px', padding: '1px 3px',
-                                  border: '1px solid #60a5fa', borderRadius: 2, color: '#2563eb', fontWeight: 600
-                                }}>
-                                  SMT
-                                </span>
-                              )}
-                              {p.verified && <ShieldIcon />}
-                              <CartIcon />
-                            </span>
-                          </div>
+                        <td style={{ padding: '5px 8px 5px 28px', borderRight: '1px solid #f0f0f0' }}>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                            <ChipIcon />
+                            <span>{row.sub}</span>
+                          </span>
                         </td>
-                        <td style={{ padding: '6px 8px' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.footprint}</span>
-                            {isHov && (
-                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-                                <button
-                                  type="button"
-                                  aria-label={`Favorite ${p.partNo}`}
-                                  onClick={(e: { stopPropagation: () => void }) => {
-                                    e.stopPropagation();
-                                    setFavorites((prev) => ({ ...prev, [p.id]: !prev[p.id] }));
-                                  }}
-                                  style={{
-                                    border: 'none', background: 'transparent', cursor: 'pointer',
-                                    color: '#ef4444', fontSize: 15, lineHeight: 1, padding: 0
-                                  }}
-                                >
-                                  {isFav ? '♥' : '♡'}
-                                </button>
-                                <button
-                                  type="button"
-                                  aria-label={`Report error for ${p.partNo}`}
-                                  onClick={(e: { stopPropagation: () => void }) => {
-                                    e.stopPropagation();
-                                    toast(`Reported symbol/footprint check for ${p.partNo}.`);
-                                  }}
-                                  style={{
-                                    border: 'none', background: 'transparent', cursor: 'pointer',
-                                    color: '#eab308', fontSize: 15, lineHeight: 1, padding: 0
-                                  }}
-                                >
-                                  ⚠
-                                </button>
+                        <td style={{ padding: '5px 8px' }} />
+                      </tr>
+                    );
+                  }
+                  return (
+                    <tr
+                      key={row.key}
+                      onClick={() => setSelectedId(p.id)}
+                      onDoubleClick={() => { onPlacePart(p); onClose(); }}
+                      onMouseEnter={(e: { currentTarget: HTMLElement }) => {
+                        const r = e.currentTarget.getBoundingClientRect();
+                        setHoveredPart({ part: p, x: r.left + 120, y: r.bottom + 2 });
+                      }}
+                      style={{
+                        cursor: 'pointer',
+                        height: LIB_ROW_HEIGHT,
+                        background: isSel ? '#dceaff' : isHov ? '#f5f8fc' : '#ffffff',
+                        borderBottom: '1px solid #efefef'
+                      }}
+                    >
+                      <td style={{ padding: '6px 8px', borderRight: '1px solid #f0f0f0' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                            <ChipIcon />
+                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.partNo}</span>
+                          </span>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
+                            {p.smt && (
+                              <span style={{
+                                fontSize: 9, lineHeight: '11px', padding: '1px 3px',
+                                border: '1px solid #60a5fa', borderRadius: 2, color: '#2563eb', fontWeight: 600
+                              }}>
+                                SMT
                               </span>
                             )}
-                          </div>
-                        </td>
-                      </tr>
-                      {p.subUnits?.map((sub) => (
-                        <tr
-                          key={sub}
-                          onClick={() => setSelectedId(p.id)}
-                          onDoubleClick={() => { onPlacePart(p); onClose(); }}
-                          style={{
-                            cursor: 'pointer',
-                            background: isSel ? '#ecf4ff' : '#ffffff',
-                            borderBottom: '1px solid #efefef'
-                          }}
-                        >
-                          <td style={{ padding: '5px 8px 5px 28px', borderRight: '1px solid #f0f0f0' }}>
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                              <ChipIcon />
-                              <span>{sub}</span>
+                            {p.verified && <ShieldIcon />}
+                            <CartIcon />
+                          </span>
+                        </div>
+                      </td>
+                      <td style={{ padding: '6px 8px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.footprint}</span>
+                          {isHov && (
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                              <button
+                                type="button"
+                                aria-label={`Favorite ${p.partNo}`}
+                                onClick={(e: { stopPropagation: () => void }) => {
+                                  e.stopPropagation();
+                                  setFavorites((prev) => ({ ...prev, [p.id]: !prev[p.id] }));
+                                }}
+                                style={{
+                                  border: 'none', background: 'transparent', cursor: 'pointer',
+                                  color: '#ef4444', fontSize: 15, lineHeight: 1, padding: 0
+                                }}
+                              >
+                                {isFav ? '♥' : '♡'}
+                              </button>
+                              <button
+                                type="button"
+                                aria-label={`Report error for ${p.partNo}`}
+                                onClick={(e: { stopPropagation: () => void }) => {
+                                  e.stopPropagation();
+                                  toast(`Reported symbol/footprint check for ${p.partNo}.`);
+                                }}
+                                style={{
+                                  border: 'none', background: 'transparent', cursor: 'pointer',
+                                  color: '#eab308', fontSize: 15, lineHeight: 1, padding: 0
+                                }}
+                              >
+                                ⚠
+                              </button>
                             </span>
-                          </td>
-                          <td style={{ padding: '5px 8px' }} />
-                        </tr>
-                      ))}
-                    </Fragment>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
                   );
                 })}
+                {trailingSpacerHeight(maxWindow, LIB_ROW_HEIGHT) > 0 && (
+                  <tr aria-hidden="true" style={{ height: trailingSpacerHeight(maxWindow, LIB_ROW_HEIGHT) }}>
+                    <td colSpan={2} style={{ padding: 0, border: 0 }} />
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>

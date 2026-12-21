@@ -1,0 +1,23 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // Tests run under Node (@types/node) but import browser-facing src modules,
+    // so the DOM lib stays available transitively; test code itself must not
+    // reference document/window/navigator globals.
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["node", "vite/client"]
+  },
+  "include": ["tests/**/*.ts"],
+  // Legacy smoke harness: plain-JS-style collections that drive @ts-nocheck
+  // modules (studio-sim/sketch). They run under `npm test` but cannot be
+  // strictly typed without rewriting those modules.
+  "exclude": [
+    "tests/smoke.ts",
+    "tests/studio-sim.ts",
+    "tests/sketch.ts",
+    "tests/logic.ts",
+    "tests/learn.ts",
+    "tests/catalog.ts",
+    "tests/smoke-context.ts"
+  ]
+}

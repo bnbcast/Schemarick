@@ -5,6 +5,10 @@ import type { CSSProperties } from 'react';
 import type { CircuitInstance, ComponentDef, Netlist } from '../types/schemarick.d.ts';
 import type { AnnotatedFinding } from './studio-wiring.ts';
 import type { SchematicTheme } from './schematic.ts';
+import { Icon } from '../icons.tsx';
+import { explainFinding, findingTone } from './a11y-diagnostics.ts';
+import { statusStyle } from './a11y-palette.ts';
+import { STUDIO_MESSAGES } from './i18n-messages.ts';
 
 export interface SchematicInspectorPanelProps {
   width: number;
@@ -146,19 +150,35 @@ export default function SchematicInspectorPanel({
 
         <div style={secHdr}>
           <span>ERC Diagnostics</span>
-          <span style={{ fontSize: 11, color: ercFindings.length ? '#dc2626' : '#16a34a' }}>
-            {ercFindings.length ? `${ercFindings.length} issues` : 'Clean'}
+          <span
+            aria-live="polite"
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, color: ercFindings.length ? '#b91c1c' : '#166534' }}
+          >
+            <span aria-hidden="true"><Icon name={ercFindings.length ? 'alert' : 'check'} size={12} /></span>
+            {ercFindings.length ? STUDIO_MESSAGES['inspector.ercIssues'].replace('{count}', String(ercFindings.length)) : 'Clean'}
           </span>
         </div>
         <div style={{ padding: '6px 10px' }}>
           {ercFindings.length === 0 ? (
-            <div style={{ color: '#16a34a', fontSize: 11.5 }}>0 ERC errors · All connected nets verified.</div>
+            <div style={{ color: '#166534', fontSize: 11.5 }}>{STUDIO_MESSAGES['inspector.ercClean']}</div>
           ) : (
-            ercFindings.slice(0, 8).map((f, idx) => (
-              <div key={idx} style={{ fontSize: 11.5, color: f.kind === 'error' ? '#dc2626' : '#b45309', padding: '3px 0', borderBottom: '1px solid #f5f5f5' }}>
-                {f.message}
-              </div>
-            ))
+            ercFindings.slice(0, 8).map((f, idx) => {
+              const tone = statusStyle(findingTone(f), 'light');
+              const info = explainFinding(f);
+              return (
+                <div key={idx} style={{ padding: '4px 0', borderBottom: '1px solid #f5f5f5' }}>
+                  <div style={{ display: 'flex', gap: 6, alignItems: 'flex-start', fontSize: 11.5 }}>
+                    <span aria-hidden="true" style={{ color: tone.resolvedColor, lineHeight: '16px' }}><Icon name={tone.icon} size={12} /></span>
+                    <span style={{ color: f.kind === 'error' ? '#b91c1c' : '#92400e' }}>{f.message}</span>
+                  </div>
+                  <details style={{ marginLeft: 18, marginTop: 2 }}>
+                    <summary style={{ cursor: 'pointer', color: '#1d4ed8', fontSize: 11 }}>{STUDIO_MESSAGES['inspector.explain']} this rule</summary>
+                    <p style={{ margin: '3px 0', fontSize: 11, color: '#475569' }}>{info.explanation}</p>
+                    <p style={{ margin: '2px 0', fontSize: 11, color: '#166534' }}><strong>Fix:</strong> {info.remediation}</p>
+                  </details>
+                </div>
+              );
+            })
           )}
         </div>
 
@@ -171,7 +191,9 @@ export default function SchematicInspectorPanel({
           )}
         </div>
         <div style={{ maxHeight: 170, overflowY: 'auto' }}>
-          {netList.slice(0, 40).map((n, idx) => {
+          {netList.length === 0 ? (
+            <div style={{ padding: '8px 10px', fontSize: 11.5, color: '#64748b' }}>{STUDIO_MESSAGES['inspector.noNets']}</div>
+          ) : netList.slice(0, 40).map((n, idx) => {
             const name = `N${idx}`;
             const isActive = activeNet === name;
             return (
@@ -206,8 +228,11 @@ export default function SchematicInspectorPanel({
           <span>Symbols ({instances.length})</span>
         </div>
         <div>
-          {instances.map((inst) => {
+          {instances.length === 0 ? (
+            <div style={{ padding: '8px 10px', fontSize: 11.5, color: '#64748b' }}>{STUDIO_MESSAGES['inspector.noSymbols']}</div>
+          ) : instances.map((inst) => {
             const def = bySlug.get(inst.slug);
+            const name = def?.name || inst.slug;
             return (
               <div
                 key={inst.id}
@@ -222,8 +247,11 @@ export default function SchematicInspectorPanel({
                 }}
               >
                 <strong style={{ fontFamily: 'monospace', color: '#0f172a' }}>{inst.k}</strong>
-                <span style={{ color: '#475569', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {def?.name || inst.slug}
+                <span
+                  title={name}
+                  style={{ color: '#475569', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                >
+                  {name}
                 </span>
               </div>
             );

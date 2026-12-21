@@ -19,7 +19,7 @@ interface ControlLike {
   unit?: string;
 }
 
-const L = (window as unknown as { SchemarickLogic: LogicApi }).SchemarickLogic;
+const L = (globalThis as unknown as { SchemarickLogic: LogicApi }).SchemarickLogic;
 
 export const PIN_COLORS: Record<string, string> = {
   power: '#FF9F0A',
@@ -35,7 +35,7 @@ export const PIN_COLORS: Record<string, string> = {
 };
 
 const pinFillOf = (p: PinLike): string =>
-  /^GND/i.test(p.id) ? PIN_COLORS.gnd : (PIN_COLORS[p.type] || '#888');
+  /^GND/i.test(p.id) ? (PIN_COLORS.gnd ?? '#888') : (PIN_COLORS[p.type] || '#888');
 
 const ESC_MAP: Record<string, string> = {
   '&': '&amp;',
@@ -46,7 +46,7 @@ const ESC_MAP: Record<string, string> = {
 };
 
 export function esc(s: unknown): string {
-  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ESC_MAP[c]);
+  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ESC_MAP[c] ?? c);
 }
 
 export function fmtCtlValue(ctl: ControlLike, v: number): string {

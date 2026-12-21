@@ -8,7 +8,10 @@
 export function parseGitHubRepoUrl(url: string): { owner: string; repo: string; branch: string } | null {
   const m = url.trim().match(/^https?:\/\/github\.com\/([^/\s]+)\/([^/\s#?]+?)(?:\.git)?(?:\/tree\/([^/\s#?]+))?\/?$/i);
   if (!m) return null;
-  return { owner: m[1], repo: m[2], branch: m[3] || 'main' };
+  const owner = m[1];
+  const repo = m[2];
+  if (owner === undefined || repo === undefined) return null;
+  return { owner, repo, branch: m[3] || 'main' };
 }
 
 // 0820. MicroPython REPL console & machine.Pin simulation

@@ -3,7 +3,7 @@
  * - 3D View: read-only #808080 studio viewport with smooth 360° orbit (Front & Back sides), pan/zoom,
  *   real 3D FR-4 board thickness + Layer Distance explosion, bottom-left reset arrow, and EasyEDA Right Inspectors.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import {
   GAMEPAD_BOARD_HEIGHT_MM,
@@ -13,6 +13,7 @@ import {
   GAMEPAD_VIAS
 } from './pcb-gamepad-data.ts';
 import type { PcbCamera } from './PcbGamepadCanvas.tsx';
+import { resetCamera, zoomToFit } from './camera.ts';
 import {
   buildPcbGridPaths,
   computeWheelZoomFactor,
@@ -21,6 +22,8 @@ import {
   PCB_MAX_ZOOM,
   PCB_MIN_ZOOM
 } from './pcb-shortcuts.ts';
+import { normalizeWheelDeltaY } from './perf-input.ts';
+import { compute3dFitScale } from './viewer3d-tools.ts';
 
 export type PhotoBoardColor = 'Blue' | 'Green' | 'Red' | 'Black' | 'White' | 'Purple' | 'Yellow';
 export type PhotoSurfaceFinish = 'Gold' | 'Silver';
@@ -93,8 +96,19 @@ export const DEFAULT_3D_SETTINGS: View3DSettings = {
   }
 };
 
-const BOARD_PALETTES: Record<PhotoBoardColor, { mask: string; trace: string; edge: string; dark: string; silk: string }> = {
-  Blue: { mask: '#0051a5', trace: '#003e84', edge: '#193b6b', dark: '#00326b', silk: '#ffffff' },
+const viewBtnStyle: CSSProperties = {
+  padding: '3px 9px',
+  borderRadius: 6,
+  border: '1px solid rgba(255,255,255,.28)',
+  background: 'rgba(15,23,42,.55)',
+  color: '#f8fafc',
+  fontSize: 11.5,
+  fontWeight: 600,
+  cursor: 'pointer',
+  backdropFilter: 'none'
+};
+
+const BOARD_PALETTES: Record<PhotoBoardColor, { mask: string; trace: string; edge: string; dark: string; silk: string }> = {  Blue: { mask: '#0051a5', trace: '#003e84', edge: '#193b6b', dark: '#00326b', silk: '#ffffff' },
   Green: { mask: '#0d6b38', trace: '#09522a', edge: '#1b4d2e', dark: '#063d1e', silk: '#ffffff' },
   Red: { mask: '#a81919', trace: '#851111', edge: '#691515', dark: '#5e0b0b', silk: '#ffffff' },
   Black: { mask: '#1c1f24', trace: '#121519', edge: '#2a2e35', dark: '#0d0f12', silk: '#f3f4f6' },
@@ -187,7 +201,7 @@ export function PcbPhotoBoardSvg({
       {showCopper && (
         <>
           {/* 4 large square mounting lugs */}
-          {[[-6.5, -6.3], [6.5, -6.3], [-6.5, 6.3], [6.5, 6.3]].map(([px, py], i) => (
+          {[[-6.5, -6.3], [6.5, -6.3], [-6.5, 6.3], [6.5, 6.3]].map(([px = 0, py = 0], i) => (
             <g key={`lug_${i}`}>
               <rect x={px - 1.5} y={py - 1.5} width={3.0} height={3.0} rx={0.25} fill={padMain} stroke={padStroke} strokeWidth={0.16} />
               <circle cx={px} cy={py} r={0.78} fill={drill} />
@@ -397,7 +411,7 @@ export function PcbPhotoBoardSvg({
         {/* Through-hole Joystick Lugs & Pins (Both Grips, Back Side) */}
         {showCopper && [mx(36.8), mx(113.2)].map((jx, ji) => (
           <g key={`bj_${ji}`} transform={`translate(${jx}, 28.5)`}>
-            {[[-6.5, -6.3], [6.5, -6.3], [-6.5, 6.3], [6.5, 6.3]].map(([px, py], i) => (
+            {[[-6.5, -6.3], [6.5, -6.3], [-6.5, 6.3], [6.5, 6.3]].map(([px = 0, py = 0], i) => (
               <g key={`blug_${i}`}>
                 <rect x={px - 1.5} y={py - 1.5} width={3.0} height={3.0} rx={0.25} fill={padMain} stroke={padStroke} strokeWidth={0.16} />
                 <circle cx={px} cy={py} r={0.78} fill={drill} />
@@ -919,6 +933,30 @@ export function PcbPhotoViewCanvas({
   camRef.current = camera;
   const onCamRef = useRef(onCameraChange);
   onCamRef.current = onCameraChange;
+  const onCursorRef = useRef(onCursorMm);
+  onCursorRef.current = onCursorMm;
+  const panRafRef = useRef(0);
+  const panPendingRef = useRef<{ cam: PcbCamera | null; cursor: { x: number; y: number } | null }>({ cam: null, cursor: null });
+
+  // Coalesce pointer panning/cursor readouts into one render pass per frame.
+  const flushPan = () => {
+    panRafRef.current = 0;
+    const pending = panPendingRef.current;
+    if (pending.cam) {
+      const nextCam = pending.cam;
+      pending.cam = null;
+      onCamRef.current(nextCam);
+    }
+    if (pending.cursor) {
+      const nextCursor = pending.cursor;
+      pending.cursor = null;
+      onCursorRef.current?.(nextCursor);
+    }
+  };
+
+  useEffect(() => () => {
+    if (panRafRef.current) window.cancelAnimationFrame(panRafRef.current);
+  }, []);
 
   useEffect(() => {
     const el = wrapRef.current;
@@ -960,7 +998,7 @@ export function PcbPhotoViewCanvas({
       const safeK = Math.max(0.05, cur.k);
       const wx = cur.x + sx / safeK;
       const wy = cur.y + sy / safeK;
-      const factor = computeWheelZoomFactor(e.deltaY, e.ctrlKey);
+      const factor = computeWheelZoomFactor(normalizeWheelDeltaY(e), e.ctrlKey);
       const nextK = Math.max(PCB_MIN_ZOOM, Math.min(PCB_MAX_ZOOM, Number((cur.k * factor).toFixed(4))));
       const next: PcbCamera = {
         x: Number((wx - sx / nextK).toFixed(4)),
@@ -1015,23 +1053,37 @@ export function PcbPhotoViewCanvas({
       onPointerMove={(e: { clientX: number; clientY: number }) => {
         const rect = wrapRef.current?.getBoundingClientRect();
         const safeK = Math.max(0.05, camera.k);
-        if (rect && onCursorMm) {
+        const pending = panPendingRef.current;
+        if (rect && onCursorRef.current) {
           const sx = e.clientX - rect.left;
           const sy = e.clientY - rect.top;
-          onCursorMm({ x: camera.x + sx / safeK, y: -(camera.y + sy / safeK) });
+          pending.cursor = { x: camera.x + sx / safeK, y: -(camera.y + sy / safeK) };
         }
         const p = panRef.current;
-        if (!p) return;
-        onCameraChange({
-          ...camera,
-          x: p.origX - (e.clientX - p.startX) / safeK,
-          y: p.origY - (e.clientY - p.startY) / safeK
-        });
+        if (p) {
+          pending.cam = {
+            ...camera,
+            x: p.origX - (e.clientX - p.startX) / safeK,
+            y: p.origY - (e.clientY - p.startY) / safeK
+          };
+        }
+        if ((pending.cam || pending.cursor) && !panRafRef.current) {
+          panRafRef.current = window.requestAnimationFrame(flushPan);
+        }
       }}
-      onPointerUp={() => { panRef.current = null; }}
+      onPointerUp={() => {
+        panRef.current = null;
+        if (panRafRef.current || panPendingRef.current.cam) flushPan();
+      }}
       onPointerLeave={() => {
         panRef.current = null;
-        if (onCursorMm) onCursorMm(null);
+        if (panRafRef.current) {
+          window.cancelAnimationFrame(panRafRef.current);
+          panRafRef.current = 0;
+        }
+        panPendingRef.current.cam = null;
+        panPendingRef.current.cursor = null;
+        onCursorRef.current?.(null);
       }}
     >
       <svg
@@ -1098,6 +1150,34 @@ export function PcbPhotoViewCanvas({
           />
         </g>
       </svg>
+      <div style={{ position: 'absolute', right: 10, bottom: 10, display: 'flex', gap: 6 }}>
+        <button
+          type="button"
+          aria-label="Zoom to fit board"
+          title="Zoom to fit"
+          onClick={() =>
+            onCamRef.current(
+              zoomToFit(
+                {
+                  minX: -GAMEPAD_BOARD_WIDTH_MM / 2,
+                  minY: -GAMEPAD_BOARD_HEIGHT_MM / 2,
+                  maxX: GAMEPAD_BOARD_WIDTH_MM / 2,
+                  maxY: GAMEPAD_BOARD_HEIGHT_MM / 2
+                },
+                vp.w,
+                vp.h,
+                28
+              )
+            )
+          }
+          style={viewBtnStyle}
+        >
+          Fit
+        </button>
+        <button type="button" aria-label="Reset view to 100%" title="Reset view" onClick={() => onCamRef.current(resetCamera())} style={viewBtnStyle}>
+          100%
+        </button>
+      </div>
     </div>
   );
 }
@@ -1121,6 +1201,38 @@ export function Pcb3DViewCanvas({ settings, zoomDeltaSignal }: Pcb3DViewCanvasPr
   scaleRef.current = scale;
   const dragRef = useRef<{ mode: 'orbit' | 'pan'; startX: number; startY: number; rx: number; ry: number; px: number; py: number } | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
+  const resetTimerRef = useRef(0);
+  const spaceHeldRef = useRef(false);
+
+  useEffect(() => () => {
+    if (resetTimerRef.current) window.clearTimeout(resetTimerRef.current);
+  }, []);
+
+  // Spacebar = temporary hand tool (space-drag pans instead of orbiting).
+  useEffect(() => {
+    const isTypingTarget = (target: EventTarget | null): boolean => {
+      const el = target as HTMLElement | null;
+      if (!el || !el.tagName) return false;
+      const tag = el.tagName.toLowerCase();
+      return tag === 'input' || tag === 'textarea' || tag === 'select' || el.isContentEditable === true;
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.code !== 'Space' && e.key !== ' ') || isTypingTarget(e.target)) return;
+      spaceHeldRef.current = true;
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.code === 'Space' || e.key === ' ') spaceHeldRef.current = false;
+    };
+    const onBlur = () => { spaceHeldRef.current = false; };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, []);
 
   useEffect(() => {
     if (!zoomDeltaSignal || zoomDeltaSignal.seq === 0) return;
@@ -1129,8 +1241,9 @@ export function Pcb3DViewCanvas({ settings, zoomDeltaSignal }: Pcb3DViewCanvasPr
       setPan({ x: 0, y: 0 });
       setScale(1.0);
       scaleRef.current = 1.0;
-      const t = window.setTimeout(() => setSmoothReset(false), 260);
-      return () => window.clearTimeout(t);
+      if (resetTimerRef.current) window.clearTimeout(resetTimerRef.current);
+      resetTimerRef.current = window.setTimeout(() => setSmoothReset(false), 260);
+      return;
     }
     setSmoothReset(false);
     const next = Math.max(PCB_3D_MIN_SCALE, Math.min(PCB_3D_MAX_SCALE, Number((scaleRef.current * zoomDeltaSignal.factor).toFixed(4))));
@@ -1155,7 +1268,7 @@ export function Pcb3DViewCanvas({ settings, zoomDeltaSignal }: Pcb3DViewCanvasPr
       e.preventDefault();
       setSmoothReset(false);
       const cur = pendingScale ?? scaleRef.current;
-      const factor = computeWheelZoomFactor(e.deltaY, e.ctrlKey);
+      const factor = computeWheelZoomFactor(normalizeWheelDeltaY(e), e.ctrlKey);
       const next = Math.max(PCB_3D_MIN_SCALE, Math.min(PCB_3D_MAX_SCALE, Number((cur * factor).toFixed(4))));
       scaleRef.current = next;
       pendingScale = next;
@@ -1196,7 +1309,30 @@ export function Pcb3DViewCanvas({ settings, zoomDeltaSignal }: Pcb3DViewCanvasPr
     setPan({ x: 0, y: 0 });
     scaleRef.current = 1.0;
     setScale(1.0);
-    window.setTimeout(() => setSmoothReset(false), 260);
+    if (resetTimerRef.current) window.clearTimeout(resetTimerRef.current);
+    resetTimerRef.current = window.setTimeout(() => setSmoothReset(false), 260);
+  };
+
+  const reset3dView = () => {
+    setSmoothReset(true);
+    setRotX(24);
+    setRotY(-14);
+    setPan({ x: 0, y: 0 });
+    scaleRef.current = 1.0;
+    setScale(1.0);
+    if (resetTimerRef.current) window.clearTimeout(resetTimerRef.current);
+    resetTimerRef.current = window.setTimeout(() => setSmoothReset(false), 260);
+  };
+
+  const fit3dView = () => {
+    const rect = wrapRef.current?.getBoundingClientRect();
+    const next = compute3dFitScale(rect?.width ?? 960, rect?.height ?? 640, boardW, boardH, 0.08, PCB_3D_MIN_SCALE, PCB_3D_MAX_SCALE);
+    setSmoothReset(true);
+    setPan({ x: 0, y: 0 });
+    scaleRef.current = next;
+    setScale(next);
+    if (resetTimerRef.current) window.clearTimeout(resetTimerRef.current);
+    resetTimerRef.current = window.setTimeout(() => setSmoothReset(false), 260);
   };
 
   return (
@@ -1207,7 +1343,7 @@ export function Pcb3DViewCanvas({ settings, zoomDeltaSignal }: Pcb3DViewCanvasPr
       onContextMenu={(e: { preventDefault: () => void }) => e.preventDefault()}
       onPointerDown={(e: { button: number; shiftKey: boolean; clientX: number; clientY: number }) => {
         setSmoothReset(false);
-        const mode = e.button === 2 || e.shiftKey ? 'pan' : 'orbit';
+        const mode = e.button === 2 || e.button === 1 || e.shiftKey || spaceHeldRef.current ? 'pan' : 'orbit';
         dragRef.current = { mode, startX: e.clientX, startY: e.clientY, rx: rotX, ry: rotY, px: pan.x, py: pan.y };
       }}
       onPointerMove={(e: { clientX: number; clientY: number }) => {
@@ -1280,8 +1416,7 @@ export function Pcb3DViewCanvas({ settings, zoomDeltaSignal }: Pcb3DViewCanvasPr
             width: '100%',
             height: '100%',
             transform: `translateZ(${thicknessPx / 2 + 0.6 + layerGapPx}px)`,
-            backfaceVisibility: 'hidden',
-            filter: 'drop-shadow(0 18px 28px rgba(0,0,0,0.38))'
+            backfaceVisibility: 'hidden'
           }}
         >
           <PcbPhotoBoardSvg
@@ -1306,8 +1441,7 @@ export function Pcb3DViewCanvas({ settings, zoomDeltaSignal }: Pcb3DViewCanvasPr
             width: '100%',
             height: '100%',
             transform: `translateZ(${-thicknessPx / 2 - 0.6 - layerGapPx}px) rotateY(180deg)`,
-            backfaceVisibility: 'hidden',
-            filter: 'drop-shadow(0 18px 28px rgba(0,0,0,0.38))'
+            backfaceVisibility: 'hidden'
           }}
         >
           <PcbPhotoBoardSvg
@@ -1355,6 +1489,16 @@ export function Pcb3DViewCanvas({ settings, zoomDeltaSignal }: Pcb3DViewCanvasPr
           <path d="M 27.5 5.5 V 12.2 H 20.8" />
         </svg>
       </button>
+
+      {/* One-click Fit / Reset view controls */}
+      <div style={{ position: 'absolute', right: 10, bottom: 10, display: 'flex', gap: 6 }}>
+        <button type="button" aria-label="Zoom to fit 3D board" title="Zoom to fit" onClick={fit3dView} style={viewBtnStyle}>
+          Fit
+        </button>
+        <button type="button" aria-label="Reset 3D view" title="Reset view" onClick={reset3dView} style={viewBtnStyle}>
+          Reset
+        </button>
+      </div>
     </div>
   );
 }
@@ -1397,7 +1541,7 @@ const propInputStyle: CSSProperties = {
   colorScheme: 'light'
 };
 
-export function PcbPhotoInspector({
+export const PcbPhotoInspector = memo(function PcbPhotoInspector({
   settings,
   onChange,
   cursorMm,
@@ -1579,9 +1723,9 @@ export function PcbPhotoInspector({
       </div>
     </aside>
   );
-}
+});
 
-export function Pcb3DInspector({
+export const Pcb3DInspector = memo(function Pcb3DInspector({
   settings,
   onChange,
   width = 266
@@ -1747,4 +1891,4 @@ export function Pcb3DInspector({
       </div>
     </aside>
   );
-}
+});

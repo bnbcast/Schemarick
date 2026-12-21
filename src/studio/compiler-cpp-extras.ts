@@ -1,11 +1,15 @@
 /* C++ template/default/lambda helpers, safe pointers, interrupts, sleep & Processing compat (strict TS, zero deps). */
+import { lineColumnToOffset, offsetToLineColumn } from './compiler-runtime.ts';
 
 /** Extract C++ `template<...>` declaration names from sketch source. */
 export function extractTemplateNames(code: string): string[] {
   const out: string[] = [];
   const re = /\btemplate\s*<[^>]+>\s*(?:class|struct|[A-Za-z_]\w*)\s+([A-Za-z_]\w*)/g;
   let m: RegExpExecArray | null;
-  while ((m = re.exec(code)) !== null) out.push(m[1]);
+  while ((m = re.exec(code)) !== null) {
+    const name = m[1];
+    if (name !== undefined) out.push(name);
+  }
   return out;
 }
 
@@ -13,7 +17,7 @@ export function extractTemplateNames(code: string): string[] {
 export function parseDefaultParams(paramList: string): Array<{ name: string; defaultVal: string | null }> {
   if (!paramList.trim()) return [];
   return paramList.split(',').map((raw) => {
-    const [lhs, rhs] = raw.split('=');
+    const [lhs = '', rhs] = raw.split('=');
     const tokens = lhs.trim().split(/\s+/);
     return { name: tokens[tokens.length - 1] ?? '', defaultVal: rhs !== undefined ? rhs.trim() : null };
   });
@@ -26,13 +30,23 @@ export function countLambdaExpressions(code: string): number {
 
 /** Bounds-checked virtual pointer wrapper over a typed buffer. */
 export class SafePointerBox<T> {
-  constructor(private readonly buffer: T[], public readonly offset = 0) {}
+  private readonly buffer: T[];
+  public readonly offset: number;
+
+  constructor(buffer: T[], offset = 0) {
+    this.buffer = buffer;
+    this.offset = offset;
+  }
 
   deref(): T {
     if (this.offset < 0 || this.offset >= this.buffer.length) {
       throw new Error(`Pointer out of bounds at offset ${this.offset} (size ${this.buffer.length}).`);
     }
-    return this.buffer[this.offset];
+    const value = this.buffer[this.offset];
+    if (value === undefined) {
+      throw new Error(`Pointer at offset ${this.offset} holds no value.`);
+    }
+    return value;
   }
 
   add(delta: number): SafePointerBox<T> {
@@ -96,6 +110,48 @@ export const ProcessingColorCompat = {
 export function validateStateMachineGraph(nodes: string[], edges: Array<{ from: string; to: string }>): boolean {
   const valid = new Set(nodes);
   return edges.every((e) => valid.has(e.from) && valid.has(e.to));
+}
+
+export interface CppErrorExcerpt {
+  file: string | null;
+  line: number;
+  column: number;
+  endColumn: number;
+  severity: 'ERROR' | 'WARNING' | 'INFO';
+  message: string;
+  /** The exact source line text (without the line terminator). */
+  excerpt: string;
+  /** Caret marker aligned under the reported column. */
+  caret: string;
+}
+
+const CPP_ERROR_RE = /^(.+?):(\d+)(?::(\d+))?:\s*(fatal error|error|warning|note|info)\s*:\s*(.*)$/;
+
+/**
+ * Map a raw gcc/clang error onto the exact source line/column, returning the
+ * excerpt and a caret marker. Columns are clamped to the real line length so
+ * stale compiler positions can never point past the edited source (0601).
+ */
+export function locateCppDiagnostic(rawError: string, source: string): CppErrorExcerpt | null {
+  const line = String(rawError || '').replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, '').split(/\r?\n/).find((l) => CPP_ERROR_RE.test(l.trim()));
+  if (!line) return null;
+  const m = CPP_ERROR_RE.exec(line.trim());
+  if (!m) return null;
+  const [, fileRaw = '', lineRaw = '', colRaw, severityRaw, messageRaw = ''] = m;
+  const file = fileRaw.trim();
+  const lineNo = Math.max(1, parseInt(lineRaw, 10) || 1);
+  const requestedCol = colRaw != null ? Math.max(1, parseInt(colRaw, 10) || 1) : 1;
+  const severity = severityRaw === 'warning' ? 'WARNING' : severityRaw === 'note' || severityRaw === 'info' ? 'INFO' : 'ERROR';
+  const message = messageRaw.trim();
+  const sourceLines = String(source ?? '').split(/\r?\n/);
+  const lineText = sourceLines[Math.min(sourceLines.length - 1, lineNo - 1)] ?? '';
+  const column = Math.min(Math.max(1, requestedCol), Math.max(1, lineText.length + 1));
+  const offset = lineColumnToOffset(source, lineNo, column);
+  const resolved = offsetToLineColumn(source, offset);
+  const tokenLen = Math.max(1, Math.min(message.split(/\s+/)[0]?.length || 1, Math.max(1, lineText.length - column + 1)));
+  const endColumn = column + tokenLen;
+  const caret = ' '.repeat(Math.max(0, resolved.visualColumn - 1)) + '^'.repeat(Math.max(1, Math.min(tokenLen, 40)));
+  return { file, line: lineNo, column, endColumn, severity, message, excerpt: lineText, caret };
 }
 
 /** PWA File Handling API manifest descriptor for `.schemarick` project files. */

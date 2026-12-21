@@ -1,0 +1,93 @@
+name: Bug report
+description: Something is broken or behaves unexpectedly (not simulation, DRC, or export - use the dedicated forms).
+title: "[Bug]: "
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. **Do not paste proprietary schematics, net names, MPNs, or source code.**
+        Attach the Support Bundle JSON (File > Export Diagnostics) instead.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Actual behaviour, including any error message.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Click ...
+        3. Observe ...
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: App version / commit
+      description: From Help/About, the footer, or package.json.
+      placeholder: "3.5.2 (abc1234)"
+    validations:
+      required: true
+
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and OS
+      placeholder: "Chrome 131 / Windows 11"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: wasm
+    attributes:
+      label: WASM mode
+      options:
+        - wasm (Rust core active)
+        - js-fallback
+        - unknown
+        - not applicable
+    validations:
+      required: true
+
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity (see docs/sre/INCIDENT-SEVERITY.md)
+      options:
+        - "SEV-1: data loss or wrong manufacturing output"
+        - "SEV-2: core workflow broken"
+        - "SEV-3: minor / workaround exists"
+        - "SEV-4: cosmetic"
+    validations:
+      required: true
+
+  - type: textarea
+    id: support-bundle
+    attributes:
+      label: Support bundle / logs
+      description: Paste redacted log lines or attach the exported JSON. Never attach design files.
+
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Confirmations
+      options:
+        - label: I removed proprietary design data, net names, MPNs, and personal data.
+          required: true
+        - label: I searched existing issues.
+          required: true

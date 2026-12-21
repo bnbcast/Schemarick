@@ -3,7 +3,7 @@
 interface PartVendorMeta {
   manufacturer: string;
   mpn: string;
-  sku?: string;
+  sku?: string | undefined;
   tags: string[];
 }
 

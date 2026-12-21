@@ -1,12 +1,21 @@
 /* Personal part library, favorites, recent history, inventory & comparison tools (strict TS, zero deps). */
 
+import { validateCustomPartRecord, type SchemaIssue } from './library-schema.ts';
+
+export type PartLifecycleStatus = 'Active' | 'NRND' | 'EOL' | 'Obsolete' | 'Custom';
+
 interface CustomPartRecord {
   id: string;
   name: string;
   category: string;
   pins: string[];
-  lifecycle?: 'Active' | 'NRND' | 'Obsolete';
+  /** Pad numbers/ids, one per pin when the part has a footprint. */
+  pads?: string[] | undefined;
+  lifecycle?: PartLifecycleStatus;
   forkedFrom?: string;
+  /** Independent symbol/footprint revisions (see library-versioning.ts). */
+  symbolVersion?: string;
+  footprintVersion?: string;
 }
 
 /** Personal "My Parts" in-memory/serializable custom part library. */
@@ -14,7 +23,14 @@ export class MyPartsLibrary {
   private parts = new Map<string, CustomPartRecord>();
 
   save(part: CustomPartRecord): void {
-    this.parts.set(part.id, { ...part, pins: part.pins.slice() });
+    this.parts.set(part.id, { ...part, pins: part.pins.slice(), pads: part.pads?.slice() });
+  }
+
+  /** Validate a part (schema + pin/pad consistency) and only persist it when clean. */
+  saveChecked(part: CustomPartRecord): { ok: boolean; issues: SchemaIssue[] } {
+    const issues = validateCustomPartForSave(part);
+    if (issues.length === 0) this.save(part);
+    return { ok: issues.length === 0, issues };
   }
 
   get(id: string): CustomPartRecord | null {
@@ -59,8 +75,11 @@ export class FavoritePartsShelf {
 /** Bounded LRU-like recently used parts history strip. */
 export class RecentPartsHistory {
   private items: string[] = [];
+  private readonly maxItems: number;
 
-  constructor(private readonly maxItems = 12) {}
+  constructor(maxItems = 12) {
+    this.maxItems = Number.isFinite(maxItems) ? Math.max(1, Math.floor(maxItems)) : 12;
+  }
 
   record(slug: string): void {
     this.items = [slug, ...this.items.filter((s) => s !== slug)].slice(0, this.maxItems);
@@ -78,27 +97,123 @@ export function forkCatalogPart(source: CustomPartRecord, newId: string, newName
     id: newId,
     name: newName ?? `${source.name} (Custom)`,
     pins: source.pins.slice(),
+    pads: source.pads?.slice(),
     forkedFrom: source.id
   };
 }
 
-/** Badge styling metadata for component lifecycle status. */
-export const PART_LIFECYCLE_BADGES: Record<'Active' | 'NRND' | 'Obsolete', { label: string; color: string }> = {
+/** Badge styling metadata for component lifecycle status (0814). */
+export const PART_LIFECYCLE_BADGES: Record<PartLifecycleStatus, { label: string; color: string }> = {
   Active: { label: 'Active', color: '#22c55e' },
   NRND: { label: 'NRND', color: '#eab308' },
-  Obsolete: { label: 'Obsolete', color: '#ef4444' }
+  EOL: { label: 'EOL', color: '#f97316' },
+  Obsolete: { label: 'Obsolete', color: '#ef4444' },
+  Custom: { label: 'Custom', color: '#38bdf8' }
 };
+
+/** Lifecycle states that should warn before placement (0827). */
+export function isDeprecatedLifecycle(status: PartLifecycleStatus | undefined): boolean {
+  return status === 'NRND' || status === 'EOL' || status === 'Obsolete';
+}
+
+/** Return the badge for a lifecycle state, defaulting to `Custom` when absent. */
+export function lifecycleBadge(status: PartLifecycleStatus | undefined): { label: string; color: string } {
+  return PART_LIFECYCLE_BADGES[status ?? 'Custom'];
+}
+
+/* ------------------------------------------------------------------ */
+/* 0809: verified-industrial vs community/unverified review flags      */
+/* ------------------------------------------------------------------ */
+
+export type PartVerificationLevel = 'verified-industrial' | 'community-unverified';
+
+export interface PartReviewRecord {
+  slug: string;
+  level: PartVerificationLevel;
+  reviewer?: string;
+  reviewedAt?: string;
+  notes?: string;
+}
+
+/** Create a review record. Only an explicit approval yields `verified-industrial`. */
+export function createPartReviewRecord(
+  slug: string,
+  approved: boolean,
+  meta: { reviewer?: string; reviewedAt?: string; notes?: string } = {}
+): PartReviewRecord {
+  const record: PartReviewRecord = { slug, level: approved ? 'verified-industrial' : 'community-unverified' };
+  if (meta.reviewer) record.reviewer = meta.reviewer;
+  if (meta.reviewedAt) record.reviewedAt = meta.reviewedAt;
+  if (meta.notes) record.notes = meta.notes;
+  return record;
+}
+
+/** A part is only "Verified Industrial" with an explicit approval record. */
+export function isVerifiedIndustrial(record: PartReviewRecord | null | undefined): boolean {
+  return record?.level === 'verified-industrial';
+}
+
+export const VERIFICATION_BADGES: Record<PartVerificationLevel, { label: string; color: string }> = {
+  'verified-industrial': { label: 'Verified Industrial', color: '#22c55e' },
+  'community-unverified': { label: 'Community / Unverified', color: '#94a3b8' }
+};
+
+/* ------------------------------------------------------------------ */
+/* 0820: live pin-to-pad consistency before saving a custom part        */
+/* ------------------------------------------------------------------ */
+
+export interface PinPadConsistency {
+  ok: boolean;
+  issues: string[];
+}
+
+/** Every pin needs exactly one pad and every pad exactly one pin. */
+export function checkPinPadConsistency(part: { pins?: string[]; pads?: string[] | undefined }): PinPadConsistency {
+  const pins = part.pins ?? [];
+  const pads = part.pads ?? [];
+  const issues: string[] = [];
+  if (pads.length === 0) {
+    if (pins.length > 0) issues.push(`Part has ${pins.length} pin(s) but no pads.`);
+    return { ok: issues.length === 0, issues };
+  }
+  if (pins.length !== pads.length) issues.push(`Pin count (${pins.length}) does not match pad count (${pads.length}).`);
+  const dupPins = pins.filter((p, i) => pins.indexOf(p) !== i);
+  if (dupPins.length) issues.push(`Duplicate pin ids: ${[...new Set(dupPins)].join(', ')}.`);
+  const dupPads = pads.filter((p, i) => pads.indexOf(p) !== i);
+  if (dupPads.length) issues.push(`Duplicate pad ids: ${[...new Set(dupPads)].join(', ')}.`);
+  const orphanPads = pads.filter((p, i) => pins[i] === undefined && pads.indexOf(p) === i);
+  if (orphanPads.length && pins.length < pads.length) issues.push(`Pads without a matching pin: ${orphanPads.join(', ')}.`);
+  return { ok: issues.length === 0, issues };
+}
+
+/** Full pre-save gate for custom parts: schema plus pin/pad consistency. */
+export function validateCustomPartForSave(part: unknown): SchemaIssue[] {
+  const issues = validateCustomPartRecord(part);
+  if (issues.length === 0) {
+    const p = part as CustomPartRecord;
+    for (const message of checkPinPadConsistency(p).issues) {
+      issues.push({ path: 'pads', code: 'pin-pad-mismatch', severity: 'error', message });
+    }
+  }
+  return issues;
+}
+
+const MAX_INVENTORY_ROWS = 50_000;
 
 /** Parse a bulk inventory CSV (`slug,qty`) into a slug-to-quantity map. */
 export function parseInventoryCsv(csv: string): Array<{ slug: string; qty: number }> {
   const rows: Array<{ slug: string; qty: number }> = [];
-  for (const raw of csv.split(/\r?\n/)) {
-    const line = raw.trim();
+  if (typeof csv !== 'string' || csv.length === 0) return rows;
+  const lines = csv.split(/\r?\n/);
+  for (let i = 0; i < lines.length && rows.length < MAX_INVENTORY_ROWS; i++) {
+    const line = (lines[i] ?? '').trim();
     if (!line || /^slug\s*,/i.test(line)) continue;
     const [slugPart, qtyPart] = line.split(',');
-    const slug = (slugPart ?? '').trim();
-    const qty = Math.max(0, Math.floor(Number(qtyPart)));
-    if (slug && Number.isFinite(qty)) rows.push({ slug, qty });
+    const slug = (slugPart ?? '').trim().slice(0, 128);
+    const parsedQty = Number(qtyPart);
+    if (!slug || !Number.isFinite(parsedQty)) continue;
+    const qty = Math.max(0, Math.floor(parsedQty));
+    rows.push({ slug, qty });
   }
   return rows;
 }
@@ -108,6 +223,7 @@ export class InventoryQuantityTracker {
   private qty = new Map<string, number>();
 
   set(slug: string, count: number): void {
+    if (!Number.isFinite(count)) return;
     const n = Math.max(0, Math.floor(count));
     if (n === 0) this.qty.delete(slug);
     else this.qty.set(slug, n);

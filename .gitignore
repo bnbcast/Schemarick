@@ -3,3 +3,18 @@ dist/
 .DS_Store
 *.local
 *.log
+
+# Local environment overrides and secrets (never commit real credentials)
+.env
+.env.*
+!.env.example
+
+# Keys, certificates, and credential stores
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+secrets.json
+credentials.json

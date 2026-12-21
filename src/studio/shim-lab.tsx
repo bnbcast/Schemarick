@@ -7,6 +7,7 @@ import {
   DotStarStripShim, gpsDistanceMeters, IrRemoteShim, PreferencesNvsShim, ads1115VoltsToRaw
 } from './library-builtins.ts';
 import { RunningAverage, DebounceButtonShim, PinnedLibraryStore, resolveLibraryDependencies, parseLibraryManifest, checkLicenseCompliance, flagDeprecatedApis, compareLibraryFootprint, getStarterForLanguage } from './library-shims.ts';
+import { runHeadlessShimSuite, shimSuiteFingerprint } from './hw-shim-sim.ts';
 import { SandboxPermissionSet, calcTypeScriptCoveragePct } from './ide-platform-extras.ts';
 import { validateCircuitJson, buildEmbedIframeHtml, validateCustomSvg, convertLength, generateGenericIc, generatePinHeader, generateConnectorSpec, generateScrewTerminal, computeCourtyardRect, SUBCIRCUIT_SNIPPETS } from './part-generators.ts';
 import { DirtySubgraphTracker, adaptiveTimestepSec } from './perf-utils.ts';
@@ -193,7 +194,7 @@ export function ShimLab() {
     },
     {
       id: 'stepper', label: 'Stepper sequence', hint: 'STEPPER_HALF_STEP_SEQ',
-      run: () => STEPPER_HALF_STEP_SEQ.length + ' half-steps · first [' + STEPPER_HALF_STEP_SEQ[0].join(',') + ']'
+      run: () => STEPPER_HALF_STEP_SEQ.length + ' half-steps · first [' + (STEPPER_HALF_STEP_SEQ[0]?.join(',') ?? '') + ']'
     },
     {
       id: 'dcmotor', label: 'DC motor step', hint: 'dcMotorStep',
@@ -285,7 +286,7 @@ export function ShimLab() {
     },
     {
       id: 'shiftreg', label: 'Shift register', hint: 'ShiftRegisterChain',
-      run: () => { const sr = new ShiftRegisterChain(1); for (let i = 0; i < 8; i++) sr.shiftIn(((0xB4 >> i) & 1) === 1); sr.latch(); return 'latched 0x' + sr.readBytes()[0].toString(16).toUpperCase(); }
+      run: () => { const sr = new ShiftRegisterChain(1); for (let i = 0; i < 8; i++) sr.shiftIn(((0xB4 >> i) & 1) === 1); sr.latch(); return 'latched 0x' + (sr.readBytes()[0] ?? 0).toString(16).toUpperCase(); }
     },
     {
       id: 'lipo', label: 'LiPo BMS', hint: 'evaluateLipoBms',
@@ -365,11 +366,11 @@ export function ShimLab() {
     },
     {
       id: 'glossary', label: 'Glossary terms', hint: 'GLOSSARY_TERMS',
-      run: () => Object.keys(GLOSSARY_TERMS).length + ' terms · pullup: ' + GLOSSARY_TERMS.pullup.slice(0, 48) + '…'
+      run: () => Object.keys(GLOSSARY_TERMS).length + ' terms · pullup: ' + (GLOSSARY_TERMS.pullup ?? '').slice(0, 48) + '…'
     },
     {
       id: 'dsguide', label: 'Datasheet sections', hint: 'DATASHEET_SECTION_GUIDE',
-      run: () => DATASHEET_SECTION_GUIDE.length + ' sections · first: ' + DATASHEET_SECTION_GUIDE[0].section
+      run: () => DATASHEET_SECTION_GUIDE.length + ' sections · first: ' + (DATASHEET_SECTION_GUIDE[0]?.section ?? '')
     },
     {
       id: 'commgnd', label: 'Common ground check', hint: 'checkCommonGroundConnected',
@@ -402,7 +403,7 @@ export function ShimLab() {
     },
     {
       id: 'truthtable', label: 'Truth table XOR', hint: 'buildTruthTable',
-      run: () => buildTruthTable(2, (b) => ((b[0] ^ b[1]) as 0 | 1)).map((r) => r.inputs.join('') + '→' + r.output).join(' ')
+      run: () => buildTruthTable(2, (b) => (((b[0] ?? 0) ^ (b[1] ?? 0)) as 0 | 1)).map((r) => r.inputs.join('') + '→' + r.output).join(' ')
     },
     {
       id: 'imu', label: 'Complementary IMU', hint: 'ComplementaryImuFilter',
@@ -634,7 +635,7 @@ export function ShimLab() {
     },
     {
       id: 'libindex', label: 'Library example index', hint: 'LIBRARY_EXAMPLE_INDEX',
-      run: () => Object.keys(LIBRARY_EXAMPLE_INDEX).length + ' libs · Servo: ' + LIBRARY_EXAMPLE_INDEX.Servo.join(', ')
+      run: () => Object.keys(LIBRARY_EXAMPLE_INDEX).length + ' libs · Servo: ' + (LIBRARY_EXAMPLE_INDEX.Servo ?? []).join(', ')
     },
     {
       id: 'migration', label: 'Migration hint', hint: 'getLibraryMigrationHint',
@@ -646,7 +647,7 @@ export function ShimLab() {
     },
     {
       id: 'libdocs', label: 'Library README', hint: 'generateLibraryMarkdownDocs',
-      run: () => generateLibraryMarkdownDocs({ name: 'MySensor', version: '1.0.0', description: 'Reads a sensor.', methods: ['begin()', 'read()'] }).split('\n')[0]
+      run: () => generateLibraryMarkdownDocs({ name: 'MySensor', version: '1.0.0', description: 'Reads a sensor.', methods: ['begin()', 'read()'] }).split('\n')[0] ?? ''
     },
     {
       id: 'libsearch', label: 'Search library docs', hint: 'searchLibraryDocs',
@@ -730,7 +731,7 @@ export function ShimLab() {
     },
     {
       id: 'hostchecklist', label: 'Hosting checklist', hint: 'HOSTING_DOMAIN_CHECKLIST',
-      run: () => HOSTING_DOMAIN_CHECKLIST.length + ' items · first: ' + HOSTING_DOMAIN_CHECKLIST[0].slice(0, 44) + '…'
+      run: () => HOSTING_DOMAIN_CHECKLIST.length + ' items · first: ' + (HOSTING_DOMAIN_CHECKLIST[0] ?? '').slice(0, 44) + '…'
     },
     {
       id: 'myparts', label: 'My parts library', hint: 'MyPartsLibrary',
@@ -794,7 +795,7 @@ export function ShimLab() {
     },
     {
       id: 'qfnwizard', label: 'QFN pad wizard', hint: 'qfnPadWizard',
-      run: () => { const pads = qfnPadWizard(5, 8); return pads.length + ' pads · pad0 (' + pads[0].xMm + ', ' + pads[0].yMm + ')'; }
+      run: () => { const pads = qfnPadWizard(5, 8); const p0 = pads[0]; return pads.length + ' pads · pad0 (' + (p0?.xMm ?? 0) + ', ' + (p0?.yMm ?? 0) + ')'; }
     },
     {
       id: 'model3d', label: '3D model link', hint: 'create3dModelLink',
@@ -1049,7 +1050,7 @@ export function ShimLab() {
       run: () => {
         const w = 8, h = 8, data = new Uint8ClampedArray(w * h * 4);
         const setPx = (x: number, y: number) => { const i = (y * w + x) * 4; data[i] = data[i + 1] = data[i + 2] = 255; data[i + 3] = 255; };
-        [[1, 1], [2, 1], [1, 2], [2, 2], [6, 6], [6, 7]].forEach(([x, y]) => setPx(x, y));
+        [[1, 1], [2, 1], [1, 2], [2, 2], [6, 6], [6, 7]].forEach(([x, y]) => setPx(x ?? 0, y ?? 0));
         return findThresholdBlobs(data, w, h, 200).map((b) => b.w + '×' + b.h + ' @' + b.x + ',' + b.y + ' (' + b.pixels + 'px)').join(' · ');
       }
     },
@@ -1059,7 +1060,7 @@ export function ShimLab() {
     },
     {
       id: 'c2-shape', label: 'PShape from SVG', hint: 'parseSvgPathToShape · PShape',
-      run: () => { const sh = parseSvgPathToShape('M0 0 L10 0 L10 10 Z'); sh.translate(5, 5).scale(2); return sh.vertices.length + ' vertices · closed ' + sh.closed + ' · first ' + sh.vertices[0].join(','); }
+      run: () => { const sh = parseSvgPathToShape('M0 0 L10 0 L10 10 Z'); sh.translate(5, 5).scale(2); return sh.vertices.length + ' vertices · closed ' + sh.closed + ' · first ' + (sh.vertices[0]?.join(',') ?? ''); }
     },
     {
       id: 'c2-image', label: 'PImage ops', hint: 'PImage',
@@ -1077,11 +1078,11 @@ export function ShimLab() {
     },
     {
       id: 'c3-proj', label: 'Projection matrices', hint: 'perspectiveMatrix · orthoMatrix',
-      run: () => { const p = perspectiveMatrix(Math.PI / 3, 16 / 9, 0.1, 100); const o = orthoMatrix(-1, 1, -1, 1, 0.1, 100); return 'perspective[0] ' + p[0].toFixed(3) + ' [5] ' + p[5].toFixed(3) + ' · ortho[0] ' + o[0].toFixed(3) + ' [15] ' + o[15]; }
+      run: () => { const p = perspectiveMatrix(Math.PI / 3, 16 / 9, 0.1, 100); const o = orthoMatrix(-1, 1, -1, 1, 0.1, 100); return 'perspective[0] ' + (p[0] ?? 0).toFixed(3) + ' [5] ' + (p[5] ?? 0).toFixed(3) + ' · ortho[0] ' + (o[0] ?? 0).toFixed(3) + ' [15] ' + (o[15] ?? 0); }
     },
     {
       id: 'c3-lookat', label: 'lookAt view', hint: 'lookAtMatrix',
-      run: () => { const m = lookAtMatrix([0, 0, 5], [0, 0, 0]); return 'eye(0,0,5) → m[14] ' + m[14].toFixed(2) + ' · m[15] ' + m[15]; }
+      run: () => { const m = lookAtMatrix([0, 0, 5], [0, 0, 0]); return 'eye(0,0,5) → m[14] ' + (m[14] ?? 0).toFixed(2) + ' · m[15] ' + (m[15] ?? 0); }
     },
     {
       id: 'c3-meshes', label: 'Mesh builders', hint: 'buildPlaneMesh · buildBoxMesh · buildSphereMesh · buildCylinderMesh · buildConeMesh · buildTorusMesh',
@@ -1131,7 +1132,7 @@ export function ShimLab() {
     },
     {
       id: 'c3-quat', label: 'Quaternion', hint: 'Quat',
-      run: () => { const q = new Quat(0, 0, 0, 2).normalize(); const m = q.toMat4(); return 'normalized w ' + q.w.toFixed(3) + ' · mat4[0] ' + m[0].toFixed(3) + ' · q×q w ' + q.multiply(q).w.toFixed(3); }
+      run: () => { const q = new Quat(0, 0, 0, 2).normalize(); const m = q.toMat4(); return 'normalized w ' + q.w.toFixed(3) + ' · mat4[0] ' + (m[0] ?? 0).toFixed(3) + ' · q×q w ' + q.multiply(q).w.toFixed(3); }
     },
     {
       id: 'c3-tonemap', label: 'Tone mapping', hint: 'toneMap',
@@ -1167,7 +1168,7 @@ export function ShimLab() {
     },
     {
       id: 'c3-vectorfield', label: 'Vector field', hint: 'buildVectorFieldArrows',
-      run: () => { const arrows = buildVectorFieldArrows((x, y, z) => [-y, x, z * 0], -1, 1, 1, 0.5); return arrows.length + ' arrows · first tip ' + arrows[0].tip.map((v) => v.toFixed(2)).join(','); }
+      run: () => { const arrows = buildVectorFieldArrows((x, y, z) => [-y, x, z * 0], -1, 1, 1, 0.5); return arrows.length + ' arrows · first tip ' + (arrows[0]?.tip.map((v) => v.toFixed(2)).join(',') ?? ''); }
     },
     {
       id: 'c3-instancing', label: 'Instancing', hint: 'buildInstanceMatrices',
@@ -1243,7 +1244,7 @@ export function ShimLab() {
     },
     {
       id: 'sd-preload', label: 'preloadImages', hint: 'preloadImages',
-      run: async () => { const imgs = await preloadImages(['data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==']); return imgs.length + ' image(s) · ' + imgs[0].width + '×' + imgs[0].height; }
+      run: async () => { const imgs = await preloadImages(['data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==']); const img0 = imgs[0]; return imgs.length + ' image(s) · ' + (img0?.width ?? 0) + '×' + (img0?.height ?? 0); }
     },
     {
       id: 'sd-wrapsvg', label: 'Wrap SVG', hint: 'wrapSvgDoc',
@@ -1275,7 +1276,7 @@ export function ShimLab() {
     },
     {
       id: 'au-dist', label: 'Distortion curve', hint: 'createDistortionCurve',
-      run: () => { const c = createDistortionCurve(20, 256); return c.length + ' samples · mid ' + c[128].toFixed(3) + ' · max ' + Math.max(...Array.from(c)).toFixed(3); }
+      run: () => { const c = createDistortionCurve(20, 256); return c.length + ' samples · mid ' + (c[128] ?? 0).toFixed(3) + ' · max ' + Math.max(...Array.from(c)).toFixed(3); }
     },
     {
       id: 'au-fft', label: 'FFT analyzer', hint: 'createFftAnalyzer',
@@ -1320,7 +1321,7 @@ export function ShimLab() {
     },
     {
       id: 'ad-lissajous', label: 'Lissajous pairs', hint: 'buildLissajousPairs',
-      run: () => { const p = buildLissajousPairs([0, 1, 0, -1], [1, 0, -1, 0]); return p.length + ' pairs · first (' + p[0].x + ',' + p[0].y + ')'; }
+      run: () => { const p = buildLissajousPairs([0, 1, 0, -1], [1, 0, -1, 0]); const p0 = p[0]; return p.length + ' pairs · first (' + (p0?.x ?? 0) + ',' + (p0?.y ?? 0) + ')'; }
     },
     {
       id: 'ad-onewire', label: 'OneWire pulse decode', hint: 'decodeOneWirePulseUs',
@@ -1364,7 +1365,7 @@ export function ShimLab() {
     },
     {
       id: 'v3-height', label: 'Enclosure height check', hint: 'checkMaxComponentHeight',
-      run: () => { const r = checkMaxComponentHeight([{ ref: 'U1', heightMm: 12 }, { ref: 'C1', heightMm: 4 }], 10); return r.ok ? 'fits' : r.violations.length + ' over: ' + r.violations[0].ref + ' +' + r.violations[0].overMm + ' mm'; }
+      run: () => { const r = checkMaxComponentHeight([{ ref: 'U1', heightMm: 12 }, { ref: 'C1', heightMm: 4 }], 10); const v0 = r.violations[0]; return r.ok ? 'fits' : r.violations.length + ' over: ' + (v0?.ref ?? '') + ' +' + (v0?.overMm ?? 0) + ' mm'; }
     },
     {
       id: 'v3-clipz', label: 'Slice at Z', hint: 'clipItemsByPlaneZ',
@@ -1460,11 +1461,11 @@ export function ShimLab() {
     },
     {
       id: 'ex-solder', label: 'Solder defect guide', hint: 'SOLDER_DEFECT_GUIDE',
-      run: () => SOLDER_DEFECT_GUIDE.length + ' defects · ' + SOLDER_DEFECT_GUIDE[0].title + ': ' + SOLDER_DEFECT_GUIDE[0].fix.slice(0, 40) + '…'
+      run: () => SOLDER_DEFECT_GUIDE.length + ' defects · ' + (SOLDER_DEFECT_GUIDE[0]?.title ?? '') + ': ' + (SOLDER_DEFECT_GUIDE[0]?.fix.slice(0, 40) ?? '') + '…'
     },
     {
       id: 'ex-esd', label: 'ESD checklist', hint: 'ESD_SAFETY_CHECKLIST',
-      run: () => ESD_SAFETY_CHECKLIST.length + ' items · first: ' + ESD_SAFETY_CHECKLIST[0].item.slice(0, 42) + '…'
+      run: () => ESD_SAFETY_CHECKLIST.length + ' items · first: ' + (ESD_SAFETY_CHECKLIST[0]?.item.slice(0, 42) ?? '') + '…'
     },
     {
       id: 'ex-leaderboard', label: 'Leaderboard rank', hint: 'rankLeaderboard',
@@ -1496,7 +1497,7 @@ export function ShimLab() {
     },
     {
       id: 'ex-bjt', label: 'BJT region', hint: 'classifyBjtRegion',
-      run: () => [[0.4, 5], [0.7, 0.2], [0.7, 5]].map(([a, b]) => 'Vbe ' + a + '/Vce ' + b + ' → ' + classifyBjtRegion(a, b)).join(' · ')
+      run: () => [[0.4, 5], [0.7, 0.2], [0.7, 5]].map(([a, b]) => 'Vbe ' + a + '/Vce ' + b + ' → ' + classifyBjtRegion(a ?? 0, b ?? 0)).join(' · ')
     },
     {
       id: 'dbg-nullguard', label: 'Null guard', hint: 'guardNullDeref',
@@ -1572,7 +1573,7 @@ export function ShimLab() {
     },
     {
       id: 'rt-callstack', label: 'Call stack', hint: 'CallStackTracker',
-      run: () => { const cs = new CallStackTracker(); cs.push('setup', 10); cs.push('readSensor', 42); return 'depth ' + cs.depth() + ' · top ' + cs.list()[0].fn; }
+      run: () => { const cs = new CallStackTracker(); cs.push('setup', 10); cs.push('readSensor', 42); return 'depth ' + cs.depth() + ' · top ' + (cs.list()[0]?.fn ?? ''); }
     },
     {
       id: 'rt-ghosthint', label: 'Ghost value hint', hint: 'formatGhostValueHint',
@@ -1588,7 +1589,7 @@ export function ShimLab() {
     },
     {
       id: 'rt-fuzz', label: 'Pin fuzz vectors', hint: 'generatePinFuzzVectors',
-      run: () => { const rows = generatePinFuzzVectors(3, 4, 7); return rows.length + ' samples · first [' + rows[0].join(', ') + ']'; }
+      run: () => { const rows = generatePinFuzzVectors(3, 4, 7); return rows.length + ' samples · first [' + (rows[0]?.join(', ') ?? '') + ']'; }
     },
     {
       id: 'rt-overloadkey', label: 'Overload key', hint: 'resolveOverloadKey',
@@ -1632,11 +1633,11 @@ export function ShimLab() {
     },
     {
       id: 'cb-spiflash', label: 'SPI flash', hint: 'SpiFlashMemory',
-      run: () => { const f = new SpiFlashMemory(32); f.writeBytes(4, [0xAA, 0xBB]); const rd = f.readBytes(4, 2).map((b) => b.toString(16)).join(' '); f.eraseAll(); return rd + ' · after erase 0x' + f.readBytes(4, 1)[0].toString(16); }
+      run: () => { const f = new SpiFlashMemory(32); f.writeBytes(4, [0xAA, 0xBB]); const rd = f.readBytes(4, 2).map((b) => b.toString(16)).join(' '); f.eraseAll(); return rd + ' · after erase 0x' + (f.readBytes(4, 1)[0] ?? 0).toString(16); }
     },
     {
       id: 'cb-osc', label: 'OSC packets', hint: 'OscPacketMonitor',
-      run: () => { const o = new OscPacketMonitor(); o.record('/led', [1], 0); o.record('/freq', [440], 10); return o.packets.length + ' packets · ' + o.packets[1].address + ' ' + o.packets[1].args.join(','); }
+      run: () => { const o = new OscPacketMonitor(); o.record('/led', [1], 0); o.record('/freq', [440], 10); const p1 = o.packets[1]; return o.packets.length + ' packets · ' + (p1?.address ?? '') + ' ' + (p1?.args.join(',') ?? ''); }
     },
     {
       id: 'cb-midi', label: 'MIDI notes', hint: 'MidiNoteTracker',
@@ -1696,7 +1697,7 @@ export function ShimLab() {
     },
     {
       id: 'cg-rgb565', label: 'RGB565 pack', hint: 'rgbToRgb565',
-      run: () => [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 255]].map(([r, g, b]) => 'rgb(' + r + ',' + g + ',' + b + ')=0x' + rgbToRgb565(r, g, b).toString(16).padStart(4, '0')).join(' · ')
+      run: () => [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 255]].map(([r, g, b]) => 'rgb(' + r + ',' + g + ',' + b + ')=0x' + rgbToRgb565(r ?? 0, g ?? 0, b ?? 0).toString(16).padStart(4, '0')).join(' · ')
     },
     {
       id: 'cg-img565', label: 'ImageData → RGB565 header', hint: 'imageDataToRgb565Header',
@@ -1788,11 +1789,11 @@ export function ShimLab() {
     },
     {
       id: 'pcb-cutout', label: 'Board cutout', hint: 'addBoardCutout',
-      run: () => { const o = addBoardCutout(createRectBoardOutline(20, 10), 5, 4, 6, 2); return o.cutouts.length + ' cutout: ' + o.cutouts[0].wMm + '×' + o.cutouts[0].hMm + ' mm'; }
+      run: () => { const o = addBoardCutout(createRectBoardOutline(20, 10), 5, 4, 6, 2); const c0 = o.cutouts[0]; return o.cutouts.length + ' cutout: ' + (c0?.wMm ?? 0) + '×' + (c0?.hMm ?? 0) + ' mm'; }
     },
     {
       id: 'pcb-viastitch', label: 'Via stitching', hint: 'generateViaStitchingGrid',
-      run: () => { const g = generateViaStitchingGrid(40, 30); return g.length + ' stitching vias · first ' + g[0].x + ',' + g[0].y; }
+      run: () => { const g = generateViaStitchingGrid(40, 30); const g0 = g[0]; return g.length + ' stitching vias · first ' + (g0?.x ?? 0) + ',' + (g0?.y ?? 0); }
     },
     {
       id: 'pcb-miter', label: '45° miter', hint: 'miterBend45',
@@ -1804,11 +1805,11 @@ export function ShimLab() {
     },
     {
       id: 'pcb-serpentine', label: 'Serpentine', hint: 'generateSerpentineMeander',
-      run: () => { const m = generateSerpentineMeander(0, 0, 10, 1.5, 1.2); return m.length + ' points · second x ' + m[1].x + ' y ' + m[1].y; }
+      run: () => { const m = generateSerpentineMeander(0, 0, 10, 1.5, 1.2); const m1 = m[1]; return m.length + ' points · second x ' + (m1?.x ?? 0) + ' y ' + (m1?.y ?? 0); }
     },
     {
       id: 'pcb-thermal', label: 'Thermal spokes', hint: 'generateThermalReliefSpokes',
-      run: () => { const s = generateThermalReliefSpokes({ x: 0, y: 0 }, 1, 2); return s.length + ' spokes · width ' + s[0].widthMm + ' mm'; }
+      run: () => { const s = generateThermalReliefSpokes({ x: 0, y: 0 }, 1, 2); return s.length + ' spokes · width ' + (s[0]?.widthMm ?? 0) + ' mm'; }
     },
     {
       id: 'pcb-refdes', label: 'Refdes placement', hint: 'autoPlaceRefdesLabel',
@@ -2024,11 +2025,11 @@ export function ShimLab() {
     },
     {
       id: 'bb-striptracks', label: 'Stripboard tracks', hint: 'generateStripboardTracks',
-      run: () => { const t = generateStripboardTracks(10, 20); return t.length + ' strips · last y ' + t[9].yMm + ' mm · width ' + t[0].xEndMm + ' mm'; }
+      run: () => { const t = generateStripboardTracks(10, 20); return t.length + ' strips · last y ' + (t[9]?.yMm ?? 0) + ' mm · width ' + (t[0]?.xEndMm ?? 0) + ' mm'; }
     },
     {
       id: 'bb-perfpads', label: 'Perfboard pads', hint: 'generatePerfboardPads',
-      run: () => { const pads = generatePerfboardPads(5, 8); const last = pads[pads.length - 1]; return pads.length + ' pads · last row' + last.row + ' col' + last.col + ' @' + last.xMm + ',' + last.yMm; }
+      run: () => { const pads = generatePerfboardPads(5, 8); const last = pads[pads.length - 1]; return pads.length + ' pads · last row' + (last?.row ?? 0) + ' col' + (last?.col ?? 0) + ' @' + (last?.xMm ?? 0) + ',' + (last?.yMm ?? 0); }
     },
     {
       id: 'bb-trackcuts', label: 'Track cuts', hint: 'StripboardTrackCuts',
@@ -2104,7 +2105,7 @@ export function ShimLab() {
     },
     {
       id: 'cl-comments', label: 'Comment threads', hint: 'CommentThreadStore',
-      run: () => { const cs = new CommentThreadStore(); const a = cs.add('D1', 'Ada', 'Polarity?'); cs.add('D1', 'Ben', 'Check anode'); cs.resolve(a.id); const list = cs.forTarget('D1'); return list.length + ' comments · first resolved ' + list[0].resolved; }
+      run: () => { const cs = new CommentThreadStore(); const a = cs.add('D1', 'Ada', 'Polarity?'); cs.add('D1', 'Ben', 'Check anode'); cs.resolve(a.id); const list = cs.forTarget('D1'); return list.length + ' comments · first resolved ' + (list[0]?.resolved ?? false); }
     },
     {
       id: 'cl-rubric', label: 'Rubric grade', hint: 'gradeRubric',
@@ -2196,7 +2197,7 @@ export function ShimLab() {
     },
     {
       id: 'vr-groundpour', label: 'Ground pour', hint: 'buildGroundPourRect',
-      run: () => { const g = buildGroundPourRect('F.Cu', 20, 10); return g.layer + ' ' + g.net + ' · ' + g.vertices.length + ' vertices · second ' + g.vertices[1].x + ',' + g.vertices[1].y; }
+      run: () => { const g = buildGroundPourRect('F.Cu', 20, 10); const v1 = g.vertices[1]; return g.layer + ' ' + g.net + ' · ' + g.vertices.length + ' vertices · second ' + (v1?.x ?? 0) + ',' + (v1?.y ?? 0); }
     },
     {
       id: 'vr-silkclip', label: 'Silk clip', hint: 'clipSilkscreenFromPads',
@@ -2252,7 +2253,7 @@ export function ShimLab() {
     },
     {
       id: 'su-console', label: 'Sketch console', hint: 'SketchConsole',
-      run: () => { const c = new SketchConsole(3); c.print('he'); c.println('llo'); c.println('warn', 'warn'); c.println('e', 'error'); c.println('x'); const en = c.getEntries(); return en.length + ' entries · first “' + en[0].text + '” · last “' + en[en.length - 1].text + '”'; }
+      run: () => { const c = new SketchConsole(3); c.print('he'); c.println('llo'); c.println('warn', 'warn'); c.println('e', 'error'); c.println('x'); const en = c.getEntries(); return en.length + ' entries · first “' + (en[0]?.text ?? '') + '” · last “' + (en[en.length - 1]?.text ?? '') + '”'; }
     },
     {
       id: 'su-table', label: 'Console table', hint: 'formatConsoleTable',
@@ -2321,6 +2322,10 @@ export function ShimLab() {
     {
       id: 'sw-logicsummary', label: 'Logic summary', hint: 'summarizeLogicChannels',
       run: () => { const s = summarizeLogicChannels([[0, 1, 1, 0, 1], [1, 0, 1, 0, 0]]); return 'hint ' + s.protocolHint + ' · ' + JSON.stringify(s).slice(0, 70); }
+    },
+    {
+      id: 'headless-suite', label: 'Headless determinism suite', hint: 'runHeadlessShimSuite',
+      run: () => { const results = runHeadlessShimSuite(); return results.length + ' sims · ' + results.filter((r) => r.ok).length + ' ok · fingerprint ' + shimSuiteFingerprint(results); }
     }
   ];
 
@@ -2354,3 +2359,22 @@ export function ShimLab() {
     </section>
   );
 }
+
+/**
+ * Documented limits of the shims shown in this lab (also surfaced as compile
+ * warnings by `shimCompileWarnings()` in library-shims.ts):
+ * - I2C/SPI/1-Wire are simulated at the protocol level; real bus capacitance,
+ *   clock stretching and interrupt latency are not modeled.
+ * - Wi-Fi/TCP/TLS are intentionally absent: PubSubClient records publishes but
+ *   never opens a socket; use the WebSocket relay for real networking.
+ * - Preferences/NVS is in-memory only (no flash wear or power-loss persistence).
+ * - Servo/Timer PWM conflicts are reported, but analogWrite timers are not fully simulated.
+ * - Display shims record draw calls; they do not render pixel-perfect hardware timing.
+ */
+export const SHIM_LAB_COMPAT_NOTES = [
+  { area: 'I2C/SPI/1-Wire', level: 'simulated-only', note: 'Protocol-level simulation; no bus capacitance, clock stretching or interrupt latency.' },
+  { area: 'Wi-Fi/TCP/TLS', level: 'unsupported', note: 'No real sockets; PubSubClient only records publishes. Use the WebSocket relay.' },
+  { area: 'Preferences/NVS', level: 'simulated-only', note: 'In-memory store without flash wear or power-loss persistence.' },
+  { area: 'Servo/PWM', level: 'partial', note: 'Timer conflicts are reported; PWM timers are not fully simulated.' },
+  { area: 'Displays', level: 'partial', note: 'Draw calls are recorded, not rendered with hardware timing.' }
+] as const;

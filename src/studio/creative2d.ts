@@ -1,6 +1,8 @@
 /* Processing-inspired 2D creative coding primitives for Schemarick (strict TypeScript, zero deps).
    Provides familiar `map`, `constrain`, `lerp`, `dist`, `radians`, `degrees`, `noise1D`,
    `PVector`, and a lightweight `createSketch2D` canvas host. */
+import { TextMetricsCache, canvasBackingStoreSize, capTextureSize, clampDevicePixelRatio } from './perf-utils.ts';
+import { createGraphicsSurface } from './perf-renderer.ts';
 
 export function mapRange(value: number, start1: number, stop1: number, start2: number, stop2: number): number {
   if (stop1 === start1) return start2;
@@ -270,7 +272,7 @@ export function findThresholdBlobs(
   const blobs: Array<{ x: number; y: number; w: number; h: number; pixels: number }> = [];
   const isBright = (x: number, y: number) => {
     const i = (y * width + x) * 4;
-    return 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2] >= threshold;
+    return 0.299 * (data[i] ?? 0) + 0.587 * (data[i + 1] ?? 0) + 0.114 * (data[i + 2] ?? 0) >= threshold;
   };
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
@@ -280,13 +282,15 @@ export function findThresholdBlobs(
       visited[idx] = 1;
       let minX = x, maxX = x, minY = y, maxY = y, pixels = 0;
       while (stack.length) {
-        const cur = stack.pop()!;
+        const cur = stack.pop();
+        if (cur === undefined) break;
         const cx = cur % width;
         const cy = (cur / width) | 0;
         pixels++;
         if (cx < minX) minX = cx; if (cx > maxX) maxX = cx;
         if (cy < minY) minY = cy; if (cy > maxY) maxY = cy;
         for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          if (dx === undefined || dy === undefined) continue;
           const nx = cx + dx, ny = cy + dy;
           if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
           const nIdx = ny * width + nx;
@@ -309,10 +313,14 @@ export function polylinesToGcode(
   const lines = ['G21 ; mm', 'G90 ; absolute', `G0 Z${penUpZ}`];
   for (const pts of paths) {
     if (!pts.length) continue;
-    lines.push(`G0 X${pts[0][0].toFixed(2)} Y${pts[0][1].toFixed(2)}`);
+    const p0 = pts[0];
+    if (p0 === undefined) continue;
+    lines.push(`G0 X${(p0[0] ?? 0).toFixed(2)} Y${(p0[1] ?? 0).toFixed(2)}`);
     lines.push(`G1 Z${penDownZ} F${feedRate}`);
     for (let i = 1; i < pts.length; i++) {
-      lines.push(`G1 X${pts[i][0].toFixed(2)} Y${pts[i][1].toFixed(2)}`);
+      const pi = pts[i];
+      if (pi === undefined) continue;
+      lines.push(`G1 X${(pi[0] ?? 0).toFixed(2)} Y${(pi[1] ?? 0).toFixed(2)}`);
     }
     lines.push(`G0 Z${penUpZ}`);
   }
@@ -481,8 +489,12 @@ export class PShape {
     if (!this.vertices.length) return;
     ctx.save();
     ctx.beginPath();
-    ctx.moveTo(this.vertices[0][0], this.vertices[0][1]);
-    for (let i = 1; i < this.vertices.length; i++) ctx.lineTo(this.vertices[i][0], this.vertices[i][1]);
+    ctx.moveTo(this.vertices[0]?.[0] ?? 0, this.vertices[0]?.[1] ?? 0);
+    for (let i = 1; i < this.vertices.length; i++) {
+      const v = this.vertices[i];
+      if (v === undefined) continue;
+      ctx.lineTo(v[0] ?? 0, v[1] ?? 0);
+    }
     if (this.closed) ctx.closePath();
     if (this.fill) { ctx.fillStyle = this.fill; ctx.fill(); }
     if (this.stroke) { ctx.strokeStyle = this.stroke; ctx.lineWidth = this.strokeWeight; ctx.stroke(); }
@@ -500,7 +512,7 @@ export function parseSvgPathToShape(d: string): PShape {
   let y = 0;
   const num = () => parseFloat(tokens[i++] || '0');
   while (i < tokens.length) {
-    if (/^[a-zA-Z]$/.test(tokens[i])) cmd = tokens[i++];
+    if (/^[a-zA-Z]$/.test(tokens[i] ?? '')) cmd = tokens[i++] ?? '';
     if (cmd === 'M') { x = num(); y = num(); shape.vertex(x, y); cmd = 'L'; }
     else if (cmd === 'm') { x += num(); y += num(); shape.vertex(x, y); cmd = 'l'; }
     else if (cmd === 'L') { x = num(); y = num(); shape.vertex(x, y); }
@@ -522,8 +534,9 @@ export class PImage {
 
   constructor(width: number, height: number) {
     this.canvas = document.createElement('canvas');
-    this.canvas.width = Math.max(1, Math.round(width));
-    this.canvas.height = Math.max(1, Math.round(height));
+    // Cap against the safe hardware texture limit so huge sketches cannot blow up VRAM.
+    this.canvas.width = capTextureSize(Math.max(1, Math.round(width)), 8192);
+    this.canvas.height = capTextureSize(Math.max(1, Math.round(height)), 8192);
     const ctx = this.canvas.getContext('2d');
     if (!ctx) throw new Error('PImage 2D context unavailable');
     this.ctx = ctx;
@@ -603,7 +616,7 @@ interface Sketch2DContext {
   noClip: () => void;
   size: (w: number, h: number) => void;
   pixelDensity: (dpr?: number) => number;
-  createGraphics: (w: number, h: number) => HTMLCanvasElement;
+  createGraphics: (w: number, h: number) => HTMLCanvasElement | OffscreenCanvas;
   strokeCap: (cap: CanvasLineCap) => void;
   strokeJoin: (join: CanvasLineJoin) => void;
   beginShape: () => void;
@@ -684,10 +697,15 @@ export function createSketch2D(
   let iMode: 'CORNER' | 'CENTER' = 'CORNER';
   let fontFamily = 'system-ui, sans-serif';
   let fontSizePx = 14;
+  let currentFont = `${fontSizePx}px ${fontFamily}`;
   let pixelImg: ImageData | null = null;
   let targetFps = 60;
   let lastFrameMs = 0;
   let cMode: 'RGB' | 'HSB' = 'RGB';
+  let density = 1;
+  let logicalW = Math.max(1, canvas.width);
+  let logicalH = Math.max(1, canvas.height);
+  const metrics = new TextMetricsCache(1024);
   const snapshots: string[] = [];
 
   const p: Sketch2DContext = {
@@ -797,71 +815,105 @@ export function createSketch2D(
     },
     noClip: () => { ctx.restore(); },
     size: (w: number, h: number) => {
-      canvas.width = Math.max(1, Math.round(w));
-      canvas.height = Math.max(1, Math.round(h));
-      p.width = canvas.width;
-      p.height = canvas.height;
+      const cssW = Math.max(1, Math.round(w));
+      const cssH = Math.max(1, Math.round(h));
+      const backing = canvasBackingStoreSize(cssW, cssH, density);
+      canvas.width = backing.width;
+      canvas.height = backing.height;
+      if (canvas.style) {
+        canvas.style.width = `${cssW}px`;
+        canvas.style.height = `${cssH}px`;
+      }
+      ctx.setTransform(backing.dpr, 0, 0, backing.dpr, 0, 0);
+      logicalW = cssW;
+      logicalH = cssH;
+      p.width = cssW;
+      p.height = cssH;
     },
     pixelDensity: (dpr?: number) => {
-      const ratio = dpr ?? (typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1);
-      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-      return ratio;
+      density = clampDevicePixelRatio(dpr ?? (typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1));
+      const backing = canvasBackingStoreSize(logicalW, logicalH, density);
+      canvas.width = backing.width;
+      canvas.height = backing.height;
+      if (canvas.style) {
+        canvas.style.width = `${logicalW}px`;
+        canvas.style.height = `${logicalH}px`;
+      }
+      ctx.setTransform(backing.dpr, 0, 0, backing.dpr, 0, 0);
+      return density;
     },
     createGraphics: (w: number, h: number) => {
-      const off = document.createElement('canvas');
-      off.width = Math.max(1, Math.round(w));
-      off.height = Math.max(1, Math.round(h));
-      return off;
+      // Prefer OffscreenCanvas where supported (cheap to hand to a worker), else main-thread canvas.
+      const g = createGraphicsSurface<HTMLCanvasElement | OffscreenCanvas>(w, h, {
+        OffscreenCanvasCtor: typeof OffscreenCanvas !== 'undefined' ? OffscreenCanvas : null,
+        fallback: (width, height) => {
+          const off = document.createElement('canvas');
+          off.width = width;
+          off.height = height;
+          return off;
+        },
+        maxDim: 8192
+      });
+      return g.surface;
     },
     strokeCap: (cap: CanvasLineCap) => { ctx.lineCap = cap; },
     strokeJoin: (join: CanvasLineJoin) => { ctx.lineJoin = join; },
-    beginShape: () => { shapeVerts = []; contourVerts = []; inContour = false; },
+    beginShape: () => { shapeVerts.length = 0; contourVerts.length = 0; inContour = false; },
     vertex: (x: number, y: number) => {
-      if (inContour && contourVerts.length) contourVerts[contourVerts.length - 1].push([x, y]);
+      const lastContour = contourVerts[contourVerts.length - 1];
+      if (inContour && lastContour !== undefined) lastContour.push([x, y]);
       else shapeVerts.push([x, y]);
     },
     endShape: (close = false, fill?: string, stroke?: string) => {
       if (!shapeVerts.length) return;
       ctx.beginPath();
-      ctx.moveTo(shapeVerts[0][0], shapeVerts[0][1]);
-      for (let i = 1; i < shapeVerts.length; i++) ctx.lineTo(shapeVerts[i][0], shapeVerts[i][1]);
+      const sv0 = shapeVerts[0];
+      ctx.moveTo(sv0?.[0] ?? 0, sv0?.[1] ?? 0);
+      for (let i = 1; i < shapeVerts.length; i++) {
+        const sv = shapeVerts[i];
+        if (sv === undefined) continue;
+        ctx.lineTo(sv[0] ?? 0, sv[1] ?? 0);
+      }
       if (close) ctx.closePath();
       for (const hole of contourVerts) {
         if (!hole.length) continue;
-        ctx.moveTo(hole[0][0], hole[0][1]);
-        for (let i = 1; i < hole.length; i++) ctx.lineTo(hole[i][0], hole[i][1]);
+        const h0 = hole[0];
+        ctx.moveTo(h0?.[0] ?? 0, h0?.[1] ?? 0);
+        for (let i = 1; i < hole.length; i++) {
+          const hp = hole[i];
+          if (hp === undefined) continue;
+          ctx.lineTo(hp[0] ?? 0, hp[1] ?? 0);
+        }
         ctx.closePath();
       }
       const f = fill ?? activeFill;
       const s = stroke ?? activeStroke;
       if (f) { ctx.fillStyle = f; ctx.fill(contourVerts.length ? 'evenodd' : 'nonzero'); }
       if (s) { ctx.strokeStyle = s; ctx.stroke(); }
-      shapeVerts = [];
-      contourVerts = [];
+      shapeVerts.length = 0;
+      contourVerts.length = 0;
       inContour = false;
     },
     text: (str: string, x: number, y: number, fill?: string) => {
-      ctx.font = `${fontSizePx}px ${fontFamily}`;
+      ctx.font = currentFont;
       const f = fill ?? activeFill ?? '#e2e8f0';
       ctx.fillStyle = f;
       ctx.fillText(str, x, y);
     },
     textSize: (px: number) => {
       fontSizePx = Math.max(1, px);
-      ctx.font = `${fontSizePx}px ${fontFamily}`;
+      currentFont = `${fontSizePx}px ${fontFamily}`;
+      ctx.font = currentFont;
     },
-    textWidth: (str: string) => {
-      ctx.font = `${fontSizePx}px ${fontFamily}`;
-      return ctx.measureText(str).width;
-    },
-    getPixel: (x: number, y: number) => ctx.getImageData(Math.round(x), Math.round(y), 1, 1).data,
+    textWidth: (str: string) => metrics.measure(ctx, str, currentFont),
+    getPixel: (x: number, y: number) => ctx.getImageData(Math.round(x * density), Math.round(y * density), 1, 1).data,
     setPixel: (x: number, y: number, cssColor: string) => {
       ctx.fillStyle = cssColor;
       ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
     },
     pixels: new Uint8ClampedArray(0),
     loadPixels: () => {
-      pixelImg = ctx.getImageData(0, 0, Math.max(1, p.width), Math.max(1, p.height));
+      pixelImg = ctx.getImageData(0, 0, Math.max(1, canvas.width), Math.max(1, canvas.height));
       p.pixels = pixelImg.data;
       return pixelImg.data;
     },
@@ -872,12 +924,15 @@ export function createSketch2D(
       const data = p.loadPixels();
       const th = constrain(threshold, 0, 1) * 255;
       for (let i = 0; i < data.length; i += 4) {
+        const r = data[i] ?? 0;
+        const g = data[i + 1] ?? 0;
+        const b = data[i + 2] ?? 0;
         if (kind === 'INVERT') {
-          data[i] = 255 - data[i];
-          data[i + 1] = 255 - data[i + 1];
-          data[i + 2] = 255 - data[i + 2];
+          data[i] = 255 - r;
+          data[i + 1] = 255 - g;
+          data[i + 2] = 255 - b;
         } else {
-          const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
           const v = kind === 'THRESHOLD' ? (lum >= th ? 255 : 0) : Math.round(lum);
           data[i] = v;
           data[i + 1] = v;
@@ -925,7 +980,8 @@ export function createSketch2D(
     },
     textFont: (family: string) => {
       fontFamily = family || 'system-ui, sans-serif';
-      ctx.font = `${fontSizePx}px ${fontFamily}`;
+      currentFont = `${fontSizePx}px ${fontFamily}`;
+      ctx.font = currentFont;
     },
     copy: (src, sx, sy, sw, sh, dx, dy, dw, dh) => {
       ctx.drawImage(src, sx, sy, sw, sh, dx, dy, dw, dh);
@@ -946,8 +1002,7 @@ export function createSketch2D(
       for (let gy = s; gy < p.height; gy += s) { ctx.moveTo(0, gy); ctx.lineTo(p.width, gy); }
       ctx.stroke();
       const label = `(${Math.round(p.mouseX)}, ${Math.round(p.mouseY)}) · f${p.frameCount}`;
-      ctx.font = '11px monospace';
-      const tw = ctx.measureText(label).width + 12;
+      const tw = metrics.measure(ctx, label, '11px monospace') + 12;
       ctx.fillStyle = 'rgba(15,23,42,0.82)';
       ctx.fillRect(8, 8, tw, 20);
       ctx.fillStyle = '#e2e8f0';
@@ -988,12 +1043,26 @@ export function createSketch2D(
     if (!disposed && hooks.keyReleased) hooks.keyReleased(p, e);
   };
   const syncTouches = (e: TouchEvent) => {
-    p.touches = Array.from(e.touches).map((t) => {
-      const [tx, ty] = toCanvas(t.clientX, t.clientY);
-      return { id: t.identifier, x: tx, y: ty };
-    });
+    const touches = p.touches;
+    for (let i = 0; i < e.touches.length; i++) {
+      const t = e.touches[i];
+      if (t === undefined) continue;
+      const [tx = 0, ty = 0] = toCanvas(t.clientX, t.clientY);
+      const slot = touches[i];
+      if (slot) {
+        slot.id = t.identifier;
+        slot.x = tx;
+        slot.y = ty;
+      } else {
+        touches.push({ id: t.identifier, x: tx, y: ty });
+      }
+    }
+    touches.length = e.touches.length;
   };
   const onResize = () => { if (!disposed && hooks.windowResized) hooks.windowResized(p); };
+  const onVisibility = () => {
+    if (!disposed && !(typeof document !== 'undefined' && document.hidden) && running && !raf) schedule();
+  };
 
   canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerdown', onDown);
@@ -1007,14 +1076,25 @@ export function createSketch2D(
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
   window.addEventListener('resize', onResize);
+  document.addEventListener('visibilitychange', onVisibility);
 
   const tick = (now = 0) => {
     if (disposed) return;
+    // Pause the draw loop entirely in hidden tabs; visibilitychange restarts it.
+    if (typeof document !== 'undefined' && document.hidden) {
+      raf = 0;
+      return;
+    }
     const minDelta = 1000 / targetFps;
     if (lastFrameMs === 0 || now - lastFrameMs >= minDelta - 1) {
       lastFrameMs = now;
-      p.width = canvas.width;
-      p.height = canvas.height;
+      if (density === 1 && (canvas.width !== logicalW || canvas.height !== logicalH)) {
+        // Adopt external canvas resizes (legacy behavior) when no HiDPI transform is active.
+        logicalW = Math.max(1, canvas.width);
+        logicalH = Math.max(1, canvas.height);
+      }
+      p.width = logicalW;
+      p.height = logicalH;
       p.frameCount++;
       if (hooks.draw) hooks.draw(p);
     }
@@ -1054,6 +1134,7 @@ export function createSketch2D(
       disposed = true;
       running = false;
       if (raf) cancelAnimationFrame(raf);
+      raf = 0;
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerdown', onDown);
       canvas.removeEventListener('click', onClick);
@@ -1066,6 +1147,10 @@ export function createSketch2D(
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('resize', onResize);
+      document.removeEventListener('visibilitychange', onVisibility);
+      snapshots.length = 0;
+      pixelImg = null;
+      metrics.clear();
     }
   };
 }

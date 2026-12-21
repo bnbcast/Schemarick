@@ -6,7 +6,16 @@ import { loadStudio } from './lazy.ts';
 import { loadProjectsIndex, saveProjectsIndex } from '../studio/projects.ts';
 import { download } from '../studio/helpers.ts';
 import { buildZip, downloadBytes } from '../studio/zip.ts';
-import { idbEstimateBytes } from '../studio/idb-store.ts';
+import { closeIdbConnection, idbEstimateBytes } from '../studio/idb-store.ts';
+import {
+  DEFAULT_WORKSPACE_SETTINGS,
+  exportWorkspaceSettings,
+  importWorkspaceSettings,
+  loadWorkspaceSettings,
+  saveSettingsWithCredentialGuard,
+  type WorkspaceSettings
+} from '../studio/persistence-settings.ts';
+import { FACTORY_RESET_PHRASE, factoryReset, verifyTypedConfirmation } from '../studio/persistence-safety.ts';
 import { PRIVACY_GUARANTEE_META, RECOMMENDED_CSP_HEADER } from '../studio/ide-polish.ts';
 import { buildOpenGraphSvg } from '../studio/perf-utils.ts';
 import { saveJSON } from '../studio/sketch-data.ts';
@@ -34,6 +43,14 @@ interface ProfileViewProps {
 }
 
 const D = (window as unknown as { SCHEMARICK_DATA?: { PROJECTS?: Array<{ t: string }> } }).SCHEMARICK_DATA;
+
+function safeLocalStorage(): Storage | null {
+  try {
+    return typeof window === 'undefined' ? null : window.localStorage;
+  } catch {
+    return null;
+  }
+}
 
 function Sparkline({ data }: { data: number[] }) {
   if (!data.length) return <div className="muted small">No waveform preview</div>;
@@ -66,8 +83,14 @@ export default function ProfileView({ onToast }: ProfileViewProps) {
   const [photoProject, setPhotoProject] = useState('Blink LED');
   const [tab, setTab] = useState<'circuits' | 'captures' | 'photos' | 'badges'>('circuits');
   const [storage, setStorage] = useState<{ used: number; quota: number }>({ used: 0, quota: 0 });
+  const [workspaceSettings, setWorkspaceSettings] = useState<WorkspaceSettings>(() => loadWorkspaceSettings(safeLocalStorage()));
+  const [settingsMsg, setSettingsMsg] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  const [resetPhrase, setResetPhrase] = useState('');
+  const [resetting, setResetting] = useState(false);
+  const [resetError, setResetError] = useState<string | null>(null);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const restoreInputRef = useRef<HTMLInputElement | null>(null);
+  const settingsInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     const fallback = () => idbEstimateBytes().then((b) => setStorage({ used: b, quota: 0 }));
@@ -201,6 +224,65 @@ export default function ProfileView({ onToast }: ProfileViewProps) {
       }
     };
     reader.readAsDataURL(file);
+  };
+
+  /* 0530 - workspace settings export/import (credentials are refused). */
+  const handleSaveWorkspaceSettings = (): void => {
+    const storageRef = safeLocalStorage();
+    if (!storageRef) {
+      setSettingsMsg({ kind: 'error', text: 'Browser storage is unavailable; settings cannot be saved.' });
+      return;
+    }
+    const result = saveSettingsWithCredentialGuard(storageRef, workspaceSettings);
+    setSettingsMsg(result.ok ? { kind: 'ok', text: 'Workspace settings saved locally.' } : { kind: 'error', text: result.error ?? 'Could not save settings.' });
+  };
+
+  const handleExportWorkspaceSettings = (): void => {
+    try {
+      download('schemarick-workspace-settings.json', exportWorkspaceSettings(workspaceSettings), 'application/json');
+      setSettingsMsg({ kind: 'ok', text: 'Exported workspace settings JSON.' });
+    } catch (err) {
+      setSettingsMsg({ kind: 'error', text: err instanceof Error ? err.message : String(err) });
+    }
+  };
+
+  const handleImportWorkspaceSettings = (file: File): void => {
+    file.text()
+      .then((txt) => {
+        const result = importWorkspaceSettings(txt);
+        if (!result.ok || !result.settings) {
+          setSettingsMsg({ kind: 'error', text: result.errors[0] ?? 'Invalid settings file.' });
+          return;
+        }
+        setWorkspaceSettings(result.settings);
+        const storageRef = safeLocalStorage();
+        if (storageRef) saveSettingsWithCredentialGuard(storageRef, result.settings);
+        setSettingsMsg({ kind: 'ok', text: result.warnings[0] ?? 'Workspace settings imported.' });
+      })
+      .catch(() => setSettingsMsg({ kind: 'error', text: 'Failed to read settings file.' }));
+  };
+
+  /* 0535 - factory reset only after the exact typed phrase. */
+  const handleFactoryReset = async (): Promise<void> => {
+    if (!verifyTypedConfirmation(resetPhrase)) {
+      setResetError(`Type "${FACTORY_RESET_PHRASE}" exactly to confirm.`);
+      return;
+    }
+    setResetting(true);
+    setResetError(null);
+    const result = await factoryReset(resetPhrase, {
+      indexedDb: typeof window !== 'undefined' && window.indexedDB ? window.indexedDB : null,
+      databaseNames: ['schemarick-local-db'],
+      localStorage: safeLocalStorage(),
+      cacheStorage: typeof caches !== 'undefined' ? caches : null,
+      beforeDelete: closeIdbConnection
+    });
+    setResetting(false);
+    if (!result.ok) {
+      setResetError(result.error ?? 'Factory reset failed.');
+      return;
+    }
+    window.location.reload();
   };
 
   return (
@@ -448,6 +530,101 @@ export default function ProfileView({ onToast }: ProfileViewProps) {
           ))}
         </div>
       )}
+
+      <section className="glass" style={{ padding: 18, borderRadius: 14, marginBottom: 18 }} aria-label="Workspace settings">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 4 }}>
+          <Icon name="check" size={16} />
+          <h3 style={{ margin: 0, fontSize: 15 }}>Workspace settings</h3>
+        </div>
+        <p className="muted small" style={{ margin: '4px 0 12px', lineHeight: 1.5 }}>
+          Editor preferences are stored separately from project data, so clearing the workspace cache never loses them. Import/export the JSON to move settings between devices.
+        </p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12.5 }}>
+            <span className="muted">Theme</span>
+            <select className="txt-in" value={workspaceSettings.theme} onChange={(e: any) => setWorkspaceSettings({ ...workspaceSettings, theme: e.target.value })}>
+              <option value="dark">Dark</option>
+              <option value="light">Light</option>
+              <option value="system">System</option>
+            </select>
+          </label>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12.5 }}>
+            <span className="muted">Editor font size</span>
+            <input className="txt-in" type="number" min={8} max={32} value={workspaceSettings.editorFontSize} onChange={(e: any) => setWorkspaceSettings({ ...workspaceSettings, editorFontSize: Number(e.target.value) })} />
+          </label>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12.5 }}>
+            <span className="muted">Autosave interval (ms)</span>
+            <input className="txt-in" type="number" min={500} max={60000} step={100} value={workspaceSettings.autosaveMs} onChange={(e: any) => setWorkspaceSettings({ ...workspaceSettings, autosaveMs: Number(e.target.value) })} />
+          </label>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12.5 }}>
+            <span className="muted">Snap grid (px)</span>
+            <select className="txt-in" value={workspaceSettings.snapGrid} onChange={(e: any) => setWorkspaceSettings({ ...workspaceSettings, snapGrid: Number(e.target.value) as WorkspaceSettings['snapGrid'] })}>
+              <option value={4}>4</option>
+              <option value={10}>10</option>
+              <option value={20}>20</option>
+            </select>
+          </label>
+          <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12.5 }}>
+            <span className="muted">Language tag</span>
+            <input className="txt-in mono" value={workspaceSettings.language} placeholder="en" onChange={(e: any) => setWorkspaceSettings({ ...workspaceSettings, language: e.target.value })} />
+          </label>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, alignSelf: 'end', height: 32 }}>
+            <input type="checkbox" checked={workspaceSettings.showGrid} onChange={(e: any) => setWorkspaceSettings({ ...workspaceSettings, showGrid: !!e.target.checked })} />
+            <span>Show canvas grid</span>
+          </label>
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 12 }}>
+          <button type="button" className="btn btn-primary btn-sm" onClick={handleSaveWorkspaceSettings}><Icon name="check" size={12} /> Save settings</button>
+          <button type="button" className="btn btn-sm" onClick={handleExportWorkspaceSettings} aria-label="Export workspace settings JSON"><Icon name="download" size={12} /> Export JSON</button>
+          <button type="button" className="btn btn-sm" onClick={() => settingsInputRef.current?.click()} aria-label="Import workspace settings JSON"><Icon name="upload" size={12} /> Import JSON</button>
+          <button type="button" className="btn btn-sm" onClick={() => setWorkspaceSettings({ ...DEFAULT_WORKSPACE_SETTINGS })}>Reset to defaults</button>
+          <input
+            ref={settingsInputRef}
+            type="file"
+            accept=".json,application/json"
+            hidden
+            aria-label="Choose workspace settings JSON file"
+            onChange={(e: any) => {
+              const file = e.target.files?.[0];
+              if (file) handleImportWorkspaceSettings(file);
+              e.target.value = '';
+            }}
+          />
+        </div>
+        {settingsMsg && (
+          <p role="status" aria-live="polite" className="small" style={{ margin: '8px 0 0', color: settingsMsg.kind === 'error' ? '#dc2626' : '#16a34a' }}>
+            {settingsMsg.text}
+          </p>
+        )}
+
+        <div style={{ marginTop: 18, paddingTop: 14, borderTop: '1px solid var(--stroke)' }} aria-label="Factory reset">
+          <h4 style={{ margin: 0, fontSize: 14, color: '#dc2626' }}>Factory reset</h4>
+          <p className="muted small" style={{ margin: '4px 0 8px', lineHeight: 1.5 }}>
+            Permanently deletes every saved project, setting, cache and IndexedDB record in this browser. Type <code className="mono">{FACTORY_RESET_PHRASE}</code> to confirm.
+          </p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+            <input
+              className="txt-in mono"
+              style={{ flex: '1 1 220px', maxWidth: 320 }}
+              aria-label={`Type ${FACTORY_RESET_PHRASE} to confirm factory reset`}
+              placeholder={FACTORY_RESET_PHRASE}
+              value={resetPhrase}
+              onChange={(e: any) => setResetPhrase(e.target.value)}
+            />
+            <button
+              type="button"
+              className="btn btn-sm"
+              disabled={!verifyTypedConfirmation(resetPhrase) || resetting}
+              onClick={() => void handleFactoryReset()}
+              aria-label="Permanently erase all local Schemarick data"
+              style={{ color: '#dc2626', borderColor: '#dc2626', opacity: !verifyTypedConfirmation(resetPhrase) || resetting ? 0.5 : 1 }}
+            >
+              <Icon name="trash" size={12} /> {resetting ? 'Resetting…' : 'Erase everything'}
+            </button>
+          </div>
+          {resetError && <p role="alert" className="small" style={{ margin: '8px 0 0', color: '#dc2626' }}>{resetError}</p>}
+        </div>
+      </section>
 
       <section className="glass" style={{ padding: 18, borderRadius: 14 }} aria-label="Privacy and security">
         <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 4 }}>

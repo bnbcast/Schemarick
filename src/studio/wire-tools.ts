@@ -18,11 +18,20 @@ export function curvedWireBezierPath(
   return `M ${a.x} ${a.y} C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${b.x} ${b.y}`;
 }
 
+function escAttr(v: string | number): string {
+  return String(v).replace(/[&<>"']/g, (c) => (
+    c === '&' ? '&amp;' : c === '<' ? '&lt;' : c === '>' ? '&gt;' : c === '"' ? '&quot;' : '&#39;'
+  ));
+}
+
 /** Snap a point to the standard 0.1" (2.54 mm) breadboard pitch grid. */
 export function snapToBreadboardGrid(p: WirePoint, pitchPx = 10): WirePoint {
+  const pitch = Number.isFinite(pitchPx) && pitchPx > 0 ? pitchPx : 10;
+  const x = Number.isFinite(p.x) ? p.x : 0;
+  const y = Number.isFinite(p.y) ? p.y : 0;
   return {
-    x: Math.round(p.x / pitchPx) * pitchPx,
-    y: Math.round(p.y / pitchPx) * pitchPx
+    x: Math.round(x / pitch) * pitch,
+    y: Math.round(y / pitch) * pitch
   };
 }
 
@@ -42,10 +51,15 @@ export function stripedWireSvg(
   strokeWidth = 3,
   dashArray = '6 6'
 ): string {
+  const safeD = escAttr(pathD);
+  const safeBase = escAttr(baseColor);
+  const safeStripe = escAttr(stripeColor);
+  const safeWidth = Number.isFinite(strokeWidth) ? Math.max(0.5, Math.min(20, strokeWidth)) : 3;
+  const safeDash = escAttr(dashArray);
   return (
     `<g class="striped-wire">` +
-    `<path d="${pathD}" fill="none" stroke="${baseColor}" stroke-width="${strokeWidth}" stroke-linecap="round"/>` +
-    `<path d="${pathD}" fill="none" stroke="${stripeColor}" stroke-width="${strokeWidth}" stroke-dasharray="${dashArray}" stroke-linecap="round"/>` +
+    `<path d="${safeD}" fill="none" stroke="${safeBase}" stroke-width="${safeWidth}" stroke-linecap="round"/>` +
+    `<path d="${safeD}" fill="none" stroke="${safeStripe}" stroke-width="${safeWidth}" stroke-dasharray="${safeDash}" stroke-linecap="round"/>` +
     `</g>`
   );
 }
@@ -82,8 +96,8 @@ export function generateBreadboardLayout(
   pitchMm = 2.54,
   trenchWidthMm = 7.62
 ): BreadboardGridSpec {
-  const r = Math.max(1, Math.floor(rows));
-  const c = Math.max(1, Math.floor(colsPerSide));
+  const r = Number.isFinite(rows) ? Math.min(200, Math.max(1, Math.floor(rows))) : 30;
+  const c = Number.isFinite(colsPerSide) ? Math.min(50, Math.max(1, Math.floor(colsPerSide))) : 5;
   const holes: BreadboardGridSpec['holes'] = [];
   for (let row = 0; row < r; row++) {
     const yMm = Math.round(row * pitchMm * 100) / 100;
@@ -163,12 +177,17 @@ export function alignPoints(points: WirePoint[], mode: AlignMode): WirePoint[] {
 export function distributePoints(points: WirePoint[], axis: 'x' | 'y'): WirePoint[] {
   if (points.length <= 2) return points.map((p) => ({ ...p }));
   const sorted = points.map((p, i) => ({ p: { ...p }, i })).sort((a, b) => a.p[axis] - b.p[axis]);
-  const start = sorted[0].p[axis];
-  const end = sorted[sorted.length - 1].p[axis];
+  const first = sorted[0];
+  const last = sorted[sorted.length - 1];
+  if (!first || !last) return points.map((p) => ({ ...p }));
+  const start = first.p[axis];
+  const end = last.p[axis];
   const step = (end - start) / (sorted.length - 1);
   const out = points.map((p) => ({ ...p }));
   sorted.forEach((item, idx) => {
-    out[item.i][axis] = Math.round((start + idx * step) * 100) / 100;
+    const target = out[item.i];
+    if (!target) return;
+    target[axis] = Math.round((start + idx * step) * 100) / 100;
   });
   return out;
 }

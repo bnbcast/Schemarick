@@ -102,12 +102,77 @@ export function resolveInitialTheme(stored: string | null, prefersDark: boolean)
   return prefersDark ? 'dark' : 'light';
 }
 
+/* ---------------------------------------------------------------------------
+ * Clipboard & IME composition helpers (0634).
+ * ------------------------------------------------------------------------- */
+
+/** True while a keyboard event belongs to an IME composition (CJK, accents, dead keys). */
+export function isComposingKeyEvent(event: { isComposing?: boolean; key?: string; keyCode?: number } | null | undefined): boolean {
+  if (!event) return false;
+  return event.isComposing === true || event.key === 'Process' || event.keyCode === 229;
+}
+
+/** Tracks IME composition so shortcuts never fire mid-composition. */
+export class ImeCompositionState {
+  private _composing = false;
+  private _data = '';
+
+  get composing(): boolean { return this._composing; }
+  get data(): string { return this._data; }
+
+  start(data = ''): void { this._composing = true; this._data = String(data); }
+  update(data: string): void { if (this._composing) this._data = String(data); }
+
+  /** End composition and return the committed text ('' when cancelled). */
+  end(committed?: string): string {
+    const text = committed !== undefined ? String(committed) : this._data;
+    this._composing = false;
+    this._data = '';
+    return text;
+  }
+
+  /** Whether the editor should act on this key: never during composition, except Escape (cancel). */
+  shouldHandleKey(key: string): boolean {
+    if (!this._composing) return true;
+    return key === 'Escape';
+  }
+}
+
+/** Normalize pasted text: strip ANSI, unify line endings, drop NULs, cap runaway size. */
+export function normalizePasteText(text: unknown, maxLength = 1_000_000): { text: string; hadAnsi: boolean; lineEndings: 'none' | 'lf' | 'crlf' | 'cr' | 'mixed'; lineCount: number } {
+  let s = String(text == null ? '' : text);
+  const hadAnsi = /\u001b\[[0-?]*[ -/]*[@-~]|\u001b\]/.test(s);
+  s = s.replace(/\u001b\][\s\S]*?(?:\u0007|\u001b\\)/g, '').replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, '');
+  s = s.replace(/\u0000/g, '');
+  const crlf = (s.match(/\r\n/g) || []).length;
+  const lf = (s.match(/(?<!\r)\n/g) || []).length;
+  const cr = (s.match(/\r(?!\n)/g) || []).length;
+  const kinds = [crlf, lf, cr].filter((n) => n > 0).length;
+  const lineEndings = kinds === 0 ? 'none' : kinds > 1 ? 'mixed' : crlf > 0 ? 'crlf' : lf > 0 ? 'lf' : 'cr';
+  s = s.replace(/\r\n|\r/g, '\n');
+  const cap = Number.isFinite(maxLength) && maxLength > 0 ? Math.floor(maxLength) : 1_000_000;
+  if (s.length > cap) s = s.slice(0, cap);
+  return { text: s, hadAnsi, lineEndings, lineCount: s.split('\n').length };
+}
+
+/** Replace a selection range with inserted text and return the new cursor offset. */
+export function insertTextAtSelection(source: string, start: number, end: number, insert: string): { text: string; cursor: number } {
+  const s = String(source ?? '');
+  const a = Math.max(0, Math.min(s.length, Math.trunc(Number.isFinite(start) ? start : 0)));
+  const b = Math.max(a, Math.min(s.length, Math.trunc(Number.isFinite(end) ? end : a)));
+  const text = s.slice(0, a) + String(insert ?? '') + s.slice(b);
+  return { text, cursor: a + String(insert ?? '').length };
+}
+
 /** Skippable onboarding tour state for first-time visitors. */
 export class OnboardingTourState {
   public stepIndex = 0;
   public dismissed = false;
+  public readonly totalSteps: number;
 
-  constructor(public readonly totalSteps = 4) {}
+  constructor(totalSteps = 4) {
+    this.totalSteps = totalSteps;
+  }
 
   next(): void {
     if (this.stepIndex < this.totalSteps - 1) this.stepIndex++;

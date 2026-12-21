@@ -28,9 +28,9 @@ export function useDialogA11y(ref: RefObject<HTMLElement | null>, onClose: () =>
       if (!list.length) { e.preventDefault(); return; }
       const idx = list.indexOf(document.activeElement as HTMLElement);
       if (e.shiftKey) {
-        if (idx <= 0) { e.preventDefault(); list[list.length - 1].focus(); }
+        if (idx <= 0) { e.preventDefault(); list[list.length - 1]?.focus(); }
       } else if (idx === -1 || idx === list.length - 1) {
-        e.preventDefault(); list[0].focus();
+        e.preventDefault(); list[0]?.focus();
       }
     };
     document.addEventListener('keydown', onKey, true);

@@ -1,0 +1,6 @@
+Designator,Val,Package,Mid X,Mid Y,Rotation,Layer
+R1,1000Ω,AXIAL-0.3,6.632mm,6.914mm,0,Top
+R2,2200Ω,AXIAL-0.3,20.743mm,6.914mm,0,Top
+C1,1e-7F,AXIAL-0.3,6.632mm,22.437mm,0,Top
+D1,Red LED,AXIAL-0.3,20.743mm,22.437mm,0,Top
+U1,Op-Amp 8,DIP-8,37.536mm,15.946mm,90,Top

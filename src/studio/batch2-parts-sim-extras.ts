@@ -313,7 +313,7 @@ export function pcmSamplesToAnalogAdc(samples: Float32Array, bitDepth: 10 | 12 |
   let peakAdc = 0;
   const samplesAdc = new Array<number>(samples.length);
   for (let i = 0; i < samples.length; i++) {
-    const s = Math.max(-1, Math.min(1, samples[i]));
+    const s = Math.max(-1, Math.min(1, samples[i] ?? 0));
     sumSq += s * s;
     const adc = Math.round(mid + s * mid);
     samplesAdc[i] = adc;

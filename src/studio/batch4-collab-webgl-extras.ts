@@ -128,6 +128,7 @@ export function stepKeyboardWiringCursor(
     return { state: { ...state, sourcePin: null } };
   }
   const active = pinIds[state.pinIndex];
+  if (active === undefined) return { state };
   if (!state.sourcePin) {
     return { state: { ...state, sourcePin: active } };
   }

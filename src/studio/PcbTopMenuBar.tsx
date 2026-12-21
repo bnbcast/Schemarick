@@ -4,6 +4,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
+import { detectPlatform, formatShortcut } from './a11y-shortcuts.ts';
 
 export interface PcbTopMenuBarProps {
   viewMode: 'schematic' | 'pcb';
@@ -67,7 +68,7 @@ export interface PcbTopMenuBarProps {
   onToast?: (msg: string) => void;
   gitBranch?: string;
   gitDirtyCount?: number;
-  onOpenGit?: () => void;
+  onOpenGit?: (() => void) | undefined;
 }
 
 type MenuKey =
@@ -97,6 +98,9 @@ export default function PcbTopMenuBar(props: PcbTopMenuBarProps) {
   const [open, setOpen] = useState<MenuKey | null>(null);
   const [notifOpen, setNotifOpen] = useState(false);
   const ref = useRef<HTMLDivElement | null>(null);
+  const platform = detectPlatform(typeof navigator === 'undefined' ? '' : navigator.userAgent);
+  const undoKeys = formatShortcut('Mod+Z', platform);
+  const redoKeys = formatShortcut('Mod+Shift+Z', platform);
 
   useEffect(() => {
     if (!open && !notifOpen) return;
@@ -663,8 +667,8 @@ export default function PcbTopMenuBar(props: PcbTopMenuBarProps) {
             <div role="group" aria-label="History" data-testid="cad-history-group" style={{ display: 'inline-flex', alignItems: 'center', gap: 1, flexShrink: 0, marginLeft: 2 }}>
               <button
                 type="button"
-                title="Undo (Ctrl+Z)"
-                aria-label="Undo"
+                title={`Undo: last edit (${undoKeys})`}
+                aria-label={`Undo last edit, shortcut ${undoKeys}`}
                 disabled={props.canUndo === false}
                 onClick={props.onUndo}
                 style={tbBtn(false, props.canUndo === false)}
@@ -676,8 +680,8 @@ export default function PcbTopMenuBar(props: PcbTopMenuBarProps) {
               </button>
               <button
                 type="button"
-                title="Redo (Ctrl+Y)"
-                aria-label="Redo"
+                title={`Redo: last undone edit (${redoKeys})`}
+                aria-label={`Redo last undone edit, shortcut ${redoKeys}`}
                 disabled={props.canRedo === false}
                 onClick={() => (props.onRedo ? props.onRedo() : toast('Nothing to redo.'))}
                 style={tbBtn(false, props.canRedo === false)}

@@ -101,3 +101,138 @@ export function getNorthUpCameraPose(distanceMm = 140): {
 } {
   return { azimuthDeg: 0, elevationDeg: 90, distanceMm, target: [0, 0, 0] };
 }
+
+/** Dimensioned bounding-box stand-in shown when a 3D component model is missing or broken. */
+export function buildMissingModelStandIn(
+  ref: string,
+  sizeMm: { w: number; h: number; d: number },
+  opts: { colorHex?: string; opacity?: number } = {}
+): {
+  ref: string;
+  kind: 'standin';
+  box: Box3D;
+  sizeMm: { w: number; h: number; d: number };
+  colorHex: string;
+  opacity: number;
+  label: string;
+} {
+  const safe = (v: number) => (Number.isFinite(v) ? Math.max(0.05, Math.abs(v)) : 0.05);
+  const w = safe(sizeMm.w);
+  const h = safe(sizeMm.h);
+  const d = safe(sizeMm.d);
+  const opacity = Number.isFinite(opts.opacity) ? Math.max(0.05, Math.min(1, opts.opacity as number)) : 0.35;
+  return {
+    ref,
+    kind: 'standin',
+    box: { minX: -w / 2, minY: -h / 2, minZ: 0, maxX: w / 2, maxY: h / 2, maxZ: d },
+    sizeMm: { w, h, d },
+    colorHex: opts.colorHex ?? '#f59e0b',
+    opacity,
+    label: `${ref} · ${w.toFixed(2)}×${h.toFixed(2)}×${d.toFixed(2)} mm (model missing)`
+  };
+}
+
+type StackLayer = { id: string; zMm: number; transparent?: boolean };
+
+/**
+ * Order 3D stack layers for transparency: opaque layers front-to-back, transparent
+ * layers back-to-front, with per-layer polygon offsets so coplanar masks never z-fight.
+ */
+export function resolveTransparentLayerOrder(layers: StackLayer[]): Array<{ id: string; order: number; polygonOffset: { factor: number; units: number } }> {
+  const sorted = layers
+    .map((l, i) => ({ ...l, i }))
+    .sort((a, b) => {
+      const at = a.transparent ? 1 : 0;
+      const bt = b.transparent ? 1 : 0;
+      if (at !== bt) return at - bt;
+      return a.transparent ? a.zMm - b.zMm : b.zMm - a.zMm;
+    });
+  return sorted.map((l, order) => ({
+    id: l.id,
+    order,
+    polygonOffset: l.transparent ? { factor: -1, units: -order } : { factor: 1, units: order }
+  }));
+}
+
+/** Clamp a cross-section cut plane to the physical board span (mm) so cutaways never invert. */
+export function clampCutawayPlane(cutZMm: number, boardThicknessMm: number): number {
+  const t = Number.isFinite(boardThicknessMm) ? Math.max(0, boardThicknessMm) : 0;
+  const z = Number.isFinite(cutZMm) ? cutZMm : 0;
+  return Math.max(-t / 2, Math.min(t / 2, z));
+}
+
+export type Viewer3dLayerKind = 'mask' | 'copper' | 'silk' | 'substrate' | 'body';
+
+export interface Viewer3dLayer {
+  id: string;
+  zMm: number;
+  kind?: Viewer3dLayerKind;
+  transparent?: boolean;
+}
+
+export interface Viewer3dRenderStep {
+  id: string;
+  order: number;
+  opacity: number;
+  /** Applied to the material so coplanar layers never z-fight. */
+  polygonOffset: { factor: number; units: number };
+  /** Layer is above the cut plane and must be section-clipped. */
+  clipped: boolean;
+  /** Thermal false-color overlay step (drawn last, slightly in front). */
+  thermal: boolean;
+}
+
+export interface Viewer3dRenderPlanOptions {
+  /** Cross-section plane in mm; when set, layers above it are clipped. */
+  cutawayZMm?: number;
+  boardThicknessMm?: number;
+  /** Draw the ironbow thermal overlay on top of the stack. */
+  thermalOverlay?: boolean;
+  /** X-ray mode lowers mask opacity so copper is visible. */
+  xray?: boolean;
+}
+
+/**
+ * Compose the full 3D viewer render plan: transparent solder mask, cutaway inner
+ * layers and an optional thermal overlay, each with a unique polygon offset so
+ * coplanar surfaces never z-fight.
+ */
+export function buildViewer3dRenderPlan(
+  layers: readonly Viewer3dLayer[],
+  opts: Viewer3dRenderPlanOptions = {}
+): Viewer3dRenderStep[] {
+  const thickness = Number.isFinite(opts.boardThicknessMm) ? Math.max(0, opts.boardThicknessMm as number) : 1.6;
+  const hasCut = opts.cutawayZMm !== undefined && Number.isFinite(opts.cutawayZMm);
+  const cutZ = hasCut ? clampCutawayPlane(opts.cutawayZMm as number, thickness) : 0;
+  const xray = opts.xray === true;
+  const ordered = resolveTransparentLayerOrder(
+    layers.map((l) => ({ id: l.id, zMm: Number.isFinite(l.zMm) ? l.zMm : 0, transparent: l.transparent || l.kind === 'mask' }))
+  );
+  const byId = new Map(layers.map((l) => [l.id, l]));
+  const steps: Viewer3dRenderStep[] = ordered.map((entry, order) => {
+    const layer = byId.get(entry.id);
+    const kind = layer?.kind ?? 'substrate';
+    const opacity = kind === 'mask' ? getSoldermaskOpacity(xray) : layer?.transparent ? 0.5 : 1;
+    return {
+      id: entry.id,
+      order,
+      opacity,
+      polygonOffset: entry.polygonOffset,
+      clipped: hasCut && (layer?.zMm ?? 0) > cutZ,
+      thermal: false
+    };
+  });
+  if (opts.thermalOverlay) {
+    // Thermal overlay sits in front of every other layer with its own offset slot.
+    const order = steps.length;
+    steps.push({
+      id: '__thermal__',
+      order,
+      opacity: 0.72,
+      polygonOffset: { factor: -2, units: -order },
+      clipped: false,
+      thermal: true
+    });
+  }
+  return steps;
+}

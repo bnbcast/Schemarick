@@ -19,7 +19,7 @@ const normSeg = (s: any) => String(s || '').toLowerCase().replace(/\./g, '').tri
 /* CU19 G1: display the silkscreen label, not the internal duplicate id (GND2, 3V3L, GNDR2, RST2...).
    Ids stay untouched for Studio wiring/keys; only the printed pill uses the silk name. */
 function dispOf(p: any) {
-  const rawFirst = String(p.name || '').split('/')[0].replace(/\(([^)]*)\)/g, '$1').trim();
+  const rawFirst = (String(p.name || '').split('/')[0] ?? '').replace(/\(([^)]*)\)/g, '$1').trim();
   if (rawFirst && normSeg(rawFirst) !== normSeg(p.id) && /^(GND|3V3|RST|EN)/i.test(String(p.id))) return rawFirst;
   return String(p.id);
 }
@@ -143,7 +143,7 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
             <text x={lx + 14} y={VH - 15} fill="#3A4250" fontSize="9.5" fontWeight="700" fontFamily="sans-serif">{t}</text>
           </g>
         );
-        lx += lw[i] + 8;
+        lx += (lw[i] ?? 0) + 8;
       });
     }
     const maxChars = Math.max(10, Math.floor((VW - 200) / 7.4));
@@ -213,14 +213,16 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
     const centeredTagYs = (ys: number[], minGap: number) => {
       const n = ys.length;
       if (n <= 1) return ys.slice();
-      const span = ys[n - 1] - ys[0];
-      if (span < (n - 1) * minGap) return ys.map((_, i) => ys[0] + (span * i) / (n - 1));
+      const first = ys[0] ?? 0;
+      const last = ys[n - 1] ?? 0;
+      const span = last - first;
+      if (span < (n - 1) * minGap) return ys.map((_, i) => first + (span * i) / (n - 1));
       const out = ys.slice();
-      for (let i = 1; i < n; i++) out[i] = Math.max(out[i], out[i - 1] + minGap);
-      if (out[n - 1] > ys[n - 1]) {
-        out[n - 1] = ys[n - 1];
-        for (let i = n - 2; i >= 0; i--) out[i] = Math.min(out[i], out[i + 1] - minGap);
-        if (out[0] < ys[0]) { out[0] = ys[0]; for (let i = 1; i < n; i++) out[i] = Math.max(out[i], out[i - 1] + minGap); }
+      for (let i = 1; i < n; i++) out[i] = Math.max(out[i] ?? 0, (out[i - 1] ?? 0) + minGap);
+      if ((out[n - 1] ?? 0) > last) {
+        out[n - 1] = last;
+        for (let i = n - 2; i >= 0; i--) out[i] = Math.min(out[i] ?? 0, (out[i + 1] ?? 0) - minGap);
+        if ((out[0] ?? 0) < first) { out[0] = first; for (let i = 1; i < n; i++) out[i] = Math.max(out[i] ?? 0, (out[i - 1] ?? 0) + minGap); }
       }
       return out;
     };
@@ -305,9 +307,9 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
           <g filter="url(#hw-shadow)" dangerouslySetInnerHTML={{ __html: layS.svg }} />
           {sorted.map((r: any, i2: number) => {
             // Dots on the drawn JR-connector sockets (pos fractions), not fixed right-edge heights.
-            const wy = wyOf[i2];
+            const wy = wyOf[i2] ?? 0;
             const wx = r.p.pos ? layS.dx + (r.rx / simW) * layS.bw : BX + HW - 8;
-            return renderHorizontalRow(r, wx, wy, BX + HW + 28, tagYS[i2], 'right');
+            return renderHorizontalRow(r, wx, wy, BX + HW + 28, tagYS[i2] ?? 0, 'right');
           })}
         </svg>
       );
@@ -320,8 +322,10 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
       // rows near the ends and routes their tags across the chip. Classify by column instead.
       const fx0 = r.rx / simW;
       if ((fx0 < 0.4 || fx0 > 0.6) && pinPos.every((q: any) => { const qf = q.rx / simW; return qf < 0.4 || qf > 0.6; })) return fx0 < 0.5 ? 'left' : 'right';
-      const d = [['left', r.rx / simW], ['right', 1 - r.rx / simW], ['top', r.ry / simH], ['bottom', 1 - r.ry / simH]];
-      return d.reduce((a, b) => (b[1] < a[1] ? b : a))[0];
+      const d: Array<[string, number]> = [['left', r.rx / simW], ['right', 1 - r.rx / simW], ['top', r.ry / simH], ['bottom', 1 - r.ry / simH]];
+      let best: [string, number] = d[0] ?? ['left', 0];
+      for (const cand of d) if (cand[1] < best[1]) best = cand;
+      return best[0];
     };
     const edgesUsed = withPos.length >= 4 ? new Set(withPos.map(edgeOf)) : new Set();
     const isDIPTwoColumn = withPos.length >= 8 && pinPos.every((q: any) => { const qf = q.rx / simW; return qf < 0.4 || qf > 0.6; }); // narrow-DIP lead columns must never take the horiz/B layouts (tags would cross the chip body)
@@ -334,7 +338,7 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
       let HW = Math.min(340, Math.max(176, Math.round(scaleH * (nat.w / nat.h))));
       let HH = Math.max(120, Math.round(HW * nat.h / nat.w));
       const groups: Record<string, any[]> = { left: [], right: [], top: [], bottom: [] };
-      pinPos.forEach((r) => groups[edgeOf(r)].push(r));
+      pinPos.forEach((r) => { const g = groups[edgeOf(r)]; if (g) g.push(r); });
       Object.values(groups).forEach((g) => g.sort((a: any, b: any) => a.rx - b.rx || a.ry - b.ry || a.ix - b.ix));
       // Grow the board so dense sides reach ~17px pin pitch at poster scale (20px pills stacked at
       // ~11px pitch on ESP32-S3 DevKitC-1). Cap growth ×2.2; two-column stagger (below) covers the rest.
@@ -342,7 +346,7 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
         const gaps: number[] = [];
         Object.values(groups).forEach((g) => {
           const fr = g.map((r: any) => r.ry / Math.max(1, simH)).sort((a: any, b: any) => a - b);
-          for (let i = 1; i < fr.length; i++) if (fr[i] - fr[i - 1] > 0.001) gaps.push(fr[i] - fr[i - 1]);
+          for (let i = 1; i < fr.length; i++) { const d = (fr[i] ?? 0) - (fr[i - 1] ?? 0); if (d > 0.001) gaps.push(d); }
         });
         const minGapF = gaps.length ? Math.min(...gaps) : 0.05;
         const growF = Math.max(1, Math.min(2.2, (17 / minGapF) / HH));
@@ -351,22 +355,26 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
       }
       const sideStats: Record<string, any> = {};
       ['left', 'right'].forEach((side) => {
-        const rows = groups[side].slice().sort((a: any, b: any) => a.ry - b.ry || a.ix - b.ix);
+        const rows = (groups[side] ?? []).slice().sort((a: any, b: any) => a.ry - b.ry || a.ix - b.ix);
         const fr = rows.map((r: any) => r.ry / Math.max(1, simH));
-        const avgF = rows.length > 1 ? (fr[fr.length - 1] - fr[0]) / (rows.length - 1) : 1;
+        const avgF = rows.length > 1 ? ((fr[fr.length - 1] ?? 0) - (fr[0] ?? 0)) / (rows.length - 1) : 1;
         const stagger = rows.length > 4 && avgF * HH < 17;
         const effPitch = avgF * HH * (stagger ? 2 : 1);
         sideStats[side] = { rows, stagger, pillH: Math.max(12, Math.min(20, effPitch * 0.92)), colW: rows.length ? Math.max(...rows.map((r: any) => r.rowW)) + 10 : 0 };
       });
       const leaderGap = 30;
-      const LC = groups.left.length ? Math.max(...groups.left.map((r: any) => r.rowW)) + leaderGap + 14 + (sideStats.left.stagger ? sideStats.left.colW : 0) : 28;
-      const RC = groups.right.length ? Math.max(...groups.right.map((r: any) => r.rowW)) + leaderGap + 14 + (sideStats.right.stagger ? sideStats.right.colW : 0) : 28;
-      const topStep = groups.top.length ? Math.max(56, Math.max(...groups.top.map((r: any) => r.rowW)) + 12) : 0;
-      const botStep = groups.bottom.length ? Math.max(56, Math.max(...groups.bottom.map((r: any) => r.rowW)) + 12) : 0;
+      const gLeft = groups.left ?? [];
+      const gRight = groups.right ?? [];
+      const gTop = groups.top ?? [];
+      const gBottom = groups.bottom ?? [];
+      const LC = gLeft.length ? Math.max(...gLeft.map((r: any) => r.rowW)) + leaderGap + 14 + (sideStats.left.stagger ? sideStats.left.colW : 0) : 28;
+      const RC = gRight.length ? Math.max(...gRight.map((r: any) => r.rowW)) + leaderGap + 14 + (sideStats.right.stagger ? sideStats.right.colW : 0) : 28;
+      const topStep = gTop.length ? Math.max(56, Math.max(...gTop.map((r: any) => r.rowW)) + 12) : 0;
+      const botStep = gBottom.length ? Math.max(56, Math.max(...gBottom.map((r: any) => r.rowW)) + 12) : 0;
       const baseVW = LC + HW + RC;
-      const VW = Math.max(baseVW, groups.top.length * topStep + 36, groups.bottom.length * botStep + 36);
-      const BY = (groups.top.length ? 66 : 18) + SHEET_HDR;
-      let VH = BY + HH + 36 + (groups.bottom.length ? 52 : 0) + SHEET_FOOT;
+      const VW = Math.max(baseVW, gTop.length * topStep + 36, gBottom.length * botStep + 36);
+      const BY = (gTop.length ? 66 : 18) + SHEET_HDR;
+      let VH = BY + HH + 36 + (gBottom.length ? 52 : 0) + SHEET_FOOT;
       // Anchor board at LC + half the top/bottom-driven extra only. Centring the board in VW
       // (old max(LC,(VW-HW)/2)) shifted it right whenever RC > LC — right tags then broke
       // through the sheet's right edge by (RC-LC)/2.
@@ -382,17 +390,17 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
           [0, 1].forEach((par) => {
             const sub = info.rows.filter((_: any, i2: number) => i2 % 2 === par);
             const tys = centeredTagYs(sub.map((r: any) => padFor(r)[1]), 23);
-            sub.forEach((r: any, i2: number) => tagYAdj.set(r, tys[i2]));
+            sub.forEach((r: any, i2: number) => { const ty = tys[i2]; if (ty !== undefined) tagYAdj.set(r, ty); });
           });
         } else {
           const tys = centeredTagYs(info.rows.map((r: any) => padFor(r)[1]), Math.max(23, info.pillH + 3));
-          info.rows.forEach((r: any, i2: number) => tagYAdj.set(r, tys[i2]));
+          info.rows.forEach((r: any, i2: number) => { const ty = tys[i2]; if (ty !== undefined) tagYAdj.set(r, ty); });
         }
       });
       if (tagYAdj.size) { const maxTy = Math.max(...tagYAdj.values()); if (maxTy > VH - 16) VH = Math.ceil(maxTy + 16); }
       // Bottom-edge tags sit on a fixed row below the art; keep them clear of swept side tags (corner collisions).
-      const botTagY = groups.bottom.length ? Math.max(BY + HH + 40, tagYAdj.size ? Math.max(...tagYAdj.values()) + 23 : 0) : BY + HH + 40;
-      if (groups.bottom.length && botTagY + 10 + SHEET_FOOT + 8 > VH) VH = Math.ceil(botTagY + 10 + SHEET_FOOT + 8);
+      const botTagY = gBottom.length ? Math.max(BY + HH + 40, tagYAdj.size ? Math.max(...tagYAdj.values()) + 23 : 0) : BY + HH + 40;
+      if (gBottom.length && botTagY + 10 + SHEET_FOOT + 8 > VH) VH = Math.ceil(botTagY + 10 + SHEET_FOOT + 8);
       const renderEdgeGroup = (rows: any[], isTop: boolean) => {
         if (!rows.length) return null;
         const step = isTop ? topStep : botStep;
@@ -432,8 +440,8 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
           <g filter="url(#hw-shadow)" dangerouslySetInnerHTML={{ __html: lay.svg }} />
           {sideStats.left.rows.map((r: any, i2: number) => { const [px, py] = padFor(r); const stx = px - leaderGap - r.rowW - (sideStats.left.stagger && i2 % 2 === 1 ? sideStats.left.colW : 0); return renderHorizontalRow(r, px, py, stx, tagYAdj.get(r) != null ? tagYAdj.get(r) : py, 'left', { pillH: sideStats.left.pillH, fs: sideStats.left.pillH * 0.52 }); })}
           {sideStats.right.rows.map((r: any, i2: number) => { const [px, py] = padFor(r); const stx = px + leaderGap + (sideStats.right.stagger && i2 % 2 === 1 ? sideStats.right.colW : 0); return renderHorizontalRow(r, px, py, stx, tagYAdj.get(r) != null ? tagYAdj.get(r) : py, 'right', { pillH: sideStats.right.pillH, fs: sideStats.right.pillH * 0.52 }); })}
-          {renderEdgeGroup(groups.top, true)}
-          {renderEdgeGroup(groups.bottom, false)}
+          {renderEdgeGroup(gTop, true)}
+          {renderEdgeGroup(gBottom, false)}
         </svg>
       );
     }
@@ -525,15 +533,17 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
     const pillOf = new Map();
     let tagOverflow = 0;
     [leftRows, rightRows].forEach((rows, si) => {
-      if (!rows.length) return;
+      if (!rows || !rows.length) return;
       const ys = rows.map(padYOf);
-      const avgPitch = rows.length > 1 ? (ys[ys.length - 1] - ys[0]) / (rows.length - 1) : 24;
+      const avgPitch = rows.length > 1 ? ((ys[ys.length - 1] ?? 0) - (ys[0] ?? 0)) / (rows.length - 1) : 24;
       const pillH = Math.max(12, Math.min(20, avgPitch * 0.92));
       pillOf.set(si === 0 ? 'left' : 'right', pillH);
       const tys = centeredTagYs(ys, pillH + 3);
       rows.forEach((r: any, i2: number) => {
-        spacedY.set(r, tys[i2]);
-        if (tys[i2] > BY + BH - 10) tagOverflow = Math.max(tagOverflow, tys[i2] - (BY + BH - 10));
+        const ty = tys[i2];
+        if (ty === undefined) return;
+        spacedY.set(r, ty);
+        if (ty > BY + BH - 10) tagOverflow = Math.max(tagOverflow, ty - (BY + BH - 10));
       });
     });
     const VW = LC + BW + RC, VH = BH + 36 + SHEET_HDR + SHEET_FOOT + tagOverflow;

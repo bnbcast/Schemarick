@@ -22,6 +22,21 @@ fn push_chunk(out: &mut Vec<u8>, chunk_type: &[u8; 4], data: &[u8]) {
     out.extend_from_slice(&crc.to_be_bytes());
 }
 
+const MAX_PNG_DIM: u32 = 16_384;
+
+/// Fallible RGBA8 PNG encoder enforcing dimension limits and overflow-checked buffer sizing.
+pub fn try_encode_rgba_png(width: u32, height: u32, rgba: &[u8]) -> Result<Vec<u8>, &'static str> {
+    if width == 0 || height == 0 || width > MAX_PNG_DIM || height > MAX_PNG_DIM {
+        return Err("PNG dimensions out of allowed bounds (1..=16384)");
+    }
+    let row_bytes = (width as usize).checked_mul(4).ok_or("row size overflow")?;
+    let expected = row_bytes.checked_mul(height as usize).ok_or("image size overflow")?;
+    if rgba.len() != expected {
+        return Err("RGBA buffer length does not match width * height * 4");
+    }
+    Ok(encode_rgba_png(width, height, rgba))
+}
+
 /// Encode an RGBA8 buffer (`width * height * 4` bytes) into a valid PNG byte vector
 /// using stored (uncompressed) zlib/DEFLATE blocks.
 pub fn encode_rgba_png(width: u32, height: u32, rgba: &[u8]) -> Vec<u8> {

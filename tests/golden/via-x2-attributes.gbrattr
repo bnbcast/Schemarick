@@ -1,0 +1,9 @@
+%TO.C,V1*%
+%TA.AperFunction,ViaPad*%
+%TA.Mask,Tented*%
+%TO.C,V2*%
+%TA.AperFunction,ViaPad*%
+%TA.Mask,Open*%
+%TA.AperFunction,BackDrill*%
+%TO.BackdrillDepth,0.2*%
+%TO.BackdrillFrom,B.Cu*%

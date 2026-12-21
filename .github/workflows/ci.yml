@@ -1,0 +1,146 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # conventional-commit range needs the PR base commit
+
+      - name: Setup Node (pinned via .nvmrc)
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies (locked)
+        run: npm ci
+
+      - name: Version consistency
+        run: npm run version:check
+
+      - name: Static security check
+        run: npm run security:check -- --warn-inner-html
+
+      - name: Typecheck (TypeScript)
+        run: npm run typecheck
+
+      - name: Lint (ESLint)
+        run: node node_modules/eslint/bin/eslint.js src tests scripts --max-warnings=0
+
+      - name: Cross-platform npm scripts
+        run: node --experimental-strip-types scripts/check-crossplatform.ts
+
+      - name: PWA service worker + manifest
+        run: node --experimental-strip-types scripts/check-pwa.ts
+
+      - name: Domain rewrite idempotency
+        run: node --experimental-strip-types scripts/apply-domain.ts --self-test
+
+      - name: Conventional commit check (PR only)
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags origin ${{ github.base_ref }}
+          node --experimental-strip-types scripts/gen-changelog.ts --check --range=origin/${{ github.base_ref }}..HEAD
+
+      - name: Smoke suite
+        run: npm test
+
+      - name: Unit suites
+        run: |
+          set -o pipefail
+          npm run test:unit | tee test-output.tap
+
+      - name: Unit coverage
+        run: |
+          set -o pipefail
+          node --experimental-strip-types --experimental-test-coverage --test $(node -p "JSON.parse(require('fs').readFileSync('package.json','utf8')).scripts['test:unit'].split('--test ')[1]") | tee coverage-output.tap
+
+      - name: Build + bundle budgets
+        env:
+          VITE_BASE: /Schemarick/
+          SCHEMARICK_BASE_URL: https://bnbcast.github.io/Schemarick
+        run: npm run build:budget
+
+      - name: Dist hygiene (dev URLs, local paths, orphan assets)
+        run: node --experimental-strip-types scripts/check-dist.ts
+
+      - name: SEO + canonical sitemap
+        run: node --experimental-strip-types scripts/check-seo.ts
+
+      - name: Upload bundle stats
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bundle-stats
+          path: |
+            node_modules/.cache/schemarick/bundle-stats.json
+            node_modules/.cache/schemarick/bundle-report.md
+          if-no-files-found: warn
+          include-hidden-files: true
+          retention-days: 14
+
+      - name: Upload test + coverage output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-output
+          path: |
+            test-output.tap
+            coverage-output.tap
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Step summary
+        if: always()
+        run: node --experimental-strip-types scripts/ci-summary.ts
+
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node (pinned via .nvmrc)
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Build container image (multi-stage)
+        run: docker build -t schemarick:ci .
+
+      - name: Run container and wait for health
+        run: |
+          docker run -d --name schemarick-ci -p 8080:8080 schemarick:ci
+          timeout 90 bash -c 'until curl -sf http://127.0.0.1:8080/healthz >/dev/null; do sleep 1; done'
+
+      - name: Verify non-root runtime user
+        run: test "$(docker inspect -f '{{.Config.User}}' schemarick:ci)" = "node"
+
+      - name: Post-deploy health check (strict CSP, caching, compression)
+        run: node --experimental-strip-types scripts/post-deploy-health.ts http://127.0.0.1:8080/ --require-csp --require-cache --require-compression
+
+      - name: Container logs
+        if: failure()
+        run: docker logs schemarick-ci
+
+      - name: Stop container
+        if: always()
+        run: docker rm -f schemarick-ci || true

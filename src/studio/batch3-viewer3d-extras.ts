@@ -134,7 +134,7 @@ export const CONNECTOR_3D_SPECS: Readonly<Record<'USB-C' | 'Micro-USB' | 'HDMI' 
 export function generateCopperReliefHeightmap(width: number, height: number, traceMask: Uint8Array, reliefMm = 0.035): Float32Array {
   const out = new Float32Array(width * height);
   for (let i = 0; i < out.length && i < traceMask.length; i++) {
-    out[i] = traceMask[i] > 0 ? reliefMm : 0;
+    out[i] = (traceMask[i] ?? 0) > 0 ? reliefMm : 0;
   }
   return out;
 }

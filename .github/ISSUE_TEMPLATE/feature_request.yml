@@ -1,0 +1,62 @@
+name: Feature request
+description: Suggest a new capability or an improvement.
+title: "[Feature]: "
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / use case
+      description: What are you trying to do, and what gets in the way?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Circuit simulation
+        - Schematic capture / ERC
+        - PCB layout / DRC / autoroute
+        - Manufacturing export
+        - Component library / datasheets
+        - Learn / tutorials
+        - Performance / accessibility
+        - Diagnostics / release / compliance
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: impact
+    attributes:
+      label: Impact
+      options:
+        - Blocks me completely
+        - Costs me significant time
+        - Nice to have
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Confirmations
+      options:
+        - label: I searched existing requests.
+          required: true
+        - label: This request contains no proprietary design data.
+          required: true

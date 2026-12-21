@@ -12,8 +12,11 @@ export function parseSerialChartLine(line: string): Record<string, number> {
   parts.forEach((p, idx) => {
     const kv = p.split(':');
     if (kv.length === 2) {
-      const val = Number(kv[1]);
-      if (Number.isFinite(val)) out[kv[0].trim()] = val;
+      const key = kv[0];
+      const raw = kv[1];
+      if (key === undefined || raw === undefined) return;
+      const val = Number(raw);
+      if (Number.isFinite(val)) out[key.trim()] = val;
     } else {
       const val = Number(p);
       if (Number.isFinite(val)) out[`ch${idx + 1}`] = val;

@@ -93,29 +93,35 @@ export function solveSparseLinearSystem(matrix: number[][], rhs: number[]): numb
   const n = rhs.length;
   const a = matrix.map((row) => row.slice());
   const b = rhs.slice();
+  const cellOf = (m: number[][], r: number, c: number): number => m[r]?.[c] ?? 0;
   for (let i = 0; i < n; i++) {
     let pivotRow = i;
     for (let r = i + 1; r < n; r++) {
-      if (Math.abs(a[r][i]) > Math.abs(a[pivotRow][i])) pivotRow = r;
+      if (Math.abs(cellOf(a, r, i)) > Math.abs(cellOf(a, pivotRow, i))) pivotRow = r;
     }
     if (pivotRow !== i) {
-      [a[i], a[pivotRow]] = [a[pivotRow], a[i]];
-      [b[i], b[pivotRow]] = [b[pivotRow], b[i]];
+      const rowI = a[i], rowP = a[pivotRow];
+      if (rowI !== undefined && rowP !== undefined) { a[i] = rowP; a[pivotRow] = rowI; }
+      const bI = b[i], bP = b[pivotRow];
+      if (bI !== undefined && bP !== undefined) { b[i] = bP; b[pivotRow] = bI; }
     }
-    const diag = a[i][i];
+    const diag = cellOf(a, i, i);
     if (Math.abs(diag) < 1e-12) continue;
     for (let r = i + 1; r < n; r++) {
-      const factor = a[r][i] / diag;
+      const factor = cellOf(a, r, i) / diag;
       if (factor === 0) continue;
-      for (let c = i; c < n; c++) a[r][c] -= factor * a[i][c];
-      b[r] -= factor * b[i];
+      const ar = a[r], ai = a[i];
+      if (ar === undefined || ai === undefined) continue;
+      for (let c = i; c < n; c++) ar[c] = (ar[c] ?? 0) - factor * (ai[c] ?? 0);
+      b[r] = (b[r] ?? 0) - factor * (b[i] ?? 0);
     }
   }
   const x = new Array<number>(n).fill(0);
   for (let i = n - 1; i >= 0; i--) {
-    let sum = b[i];
-    for (let c = i + 1; c < n; c++) sum -= a[i][c] * x[c];
-    x[i] = Math.abs(a[i][i]) < 1e-12 ? 0 : sum / a[i][i];
+    let sum = b[i] ?? 0;
+    for (let c = i + 1; c < n; c++) sum -= cellOf(a, i, c) * (x[c] ?? 0);
+    const diag = cellOf(a, i, i);
+    x[i] = Math.abs(diag) < 1e-12 ? 0 : sum / diag;
   }
   return x;
 }

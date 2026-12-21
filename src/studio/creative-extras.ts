@@ -45,7 +45,7 @@ export function evalQuadraticBezierPatch(
   let x = 0; let y = 0; let z = 0;
   for (let i = 0; i < 3; i++) {
     for (let j = 0; j < 3; j++) {
-      const w = bu[i] * bv[j];
+      const w = (bu[i] ?? 0) * (bv[j] ?? 0);
       const pt = grid[i]?.[j] ?? [0, 0, 0];
       x += pt[0] * w; y += pt[1] * w; z += pt[2] * w;
     }
@@ -94,8 +94,11 @@ export class VirtualDataFolder {
 export class AnimationTimeline {
   public frame = 0;
   public playing = false;
+  public readonly totalFrames: number;
 
-  constructor(public readonly totalFrames = 120) {}
+  constructor(totalFrames = 120) {
+    this.totalFrames = totalFrames;
+  }
 
   seek(frameIndex: number): number {
     this.frame = Math.max(0, Math.min(this.totalFrames - 1, Math.floor(frameIndex)));
@@ -114,20 +117,23 @@ export class AnimationTimeline {
 
 /** Generate a compact barcode-style SVG encoding ASCII text bits as vertical bars. */
 export function buildBarcodeSvg(text: string, height = 48, barWidth = 2): string {
+  const src = String(text ?? '').slice(0, 512);
+  const h = Number.isFinite(height) ? Math.max(8, Math.min(512, Math.round(height))) : 48;
+  const bw = Number.isFinite(barWidth) ? Math.max(1, Math.min(16, Math.round(barWidth))) : 2;
   let x = 8;
   const rects: string[] = [];
-  for (let i = 0; i < text.length; i++) {
-    const code = text.charCodeAt(i);
+  for (let i = 0; i < src.length; i++) {
+    const code = src.charCodeAt(i);
     for (let b = 7; b >= 0; b--) {
       if ((code >> b) & 1) {
-        rects.push(`<rect x="${x}" y="6" width="${barWidth}" height="${height - 12}" fill="#0f172a"/>`);
+        rects.push(`<rect x="${x}" y="6" width="${bw}" height="${h - 12}" fill="#0f172a"/>`);
       }
-      x += barWidth;
+      x += bw;
     }
-    x += barWidth;
+    x += bw;
   }
   const width = x + 8;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="${width}" height="${height}" fill="#ffffff"/>${rects.join('')}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${h}" viewBox="0 0 ${width} ${h}"><rect width="${width}" height="${h}" fill="#ffffff"/>${rects.join('')}</svg>`;
 }
 
 /** Build a standalone installable PWA `manifest.webmanifest` JSON string for an exported sketch. */

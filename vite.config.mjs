@@ -1,22 +1,138 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { gzipSync, brotliCompressSync } from 'node:zlib';
 
-export default defineConfig({
-  // Default to '/' for root deploys (AI Studio); override with VITE_BASE=/Schemarick/ for GitHub Pages subpath.
-  base: process.env.VITE_BASE || '/',
-  plugins: [react()],
-  // src/core/{logic,data}.js are the tested pure core (UMD); imported as side effects.
-  server: { host: '0.0.0.0', port: 3000, allowedHosts: true },
-  build: {
-    chunkSizeWarningLimit: 250,
-    rollupOptions: {
-      output: {
-        manualChunks(id) {
-          if (id.includes('node_modules/react') || id.includes('node_modules/react-dom') || id.includes('node_modules/scheduler')) return 'react';
-          if (/(^|\/)((data|logic)\.(?:js|ts))$/.test(id)) return 'catalog';
-          if (/(^|\/)hardware-art\.(?:js|ts)$/.test(id)) return 'hardware-art';
-        }
+/* ---------------------------------------------------------------------------
+   Build-time environment validation (hardening 0922).
+   Every VITE_* / origin variable the build consumes is checked here so a typo
+   fails the build in seconds instead of shipping a broken base path.
+   ------------------------------------------------------------------------- */
+function validateBuildEnv(env) {
+  const problems = [];
+  const base = env.VITE_BASE;
+  if (base !== undefined && base !== '') {
+    if (!base.startsWith('/') || !base.endsWith('/') || base.includes('//') || /\s/.test(base)) {
+      problems.push(`VITE_BASE must be an absolute path with a trailing slash, e.g. "/" or "/Schemarick/" (got "${base}")`);
+    }
+  }
+  const origin = env.SCHEMARICK_BASE_URL || env.SITEMAP_BASE_URL;
+  if (origin) {
+    let url;
+    try { url = new URL(origin); } catch (e) { problems.push(`SCHEMARICK_BASE_URL is not a valid absolute URL (got "${origin}")`); }
+    if (url) {
+      if (url.protocol !== 'https:' && url.protocol !== 'http:') problems.push(`SCHEMARICK_BASE_URL must be http(s) (got "${origin}")`);
+      if (url.search || url.hash) problems.push(`SCHEMARICK_BASE_URL must not contain a query or fragment (got "${origin}")`);
+      if (base) {
+        const p = url.pathname.endsWith('/') ? url.pathname : url.pathname + '/';
+        if (p !== base) problems.push(`VITE_BASE ("${base}") does not match the path of SCHEMARICK_BASE_URL ("${p}")`);
       }
     }
   }
+  if (problems.length) {
+    throw new Error('Schemarick build environment validation failed:\n - ' + problems.join('\n - '));
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Bundle stats / visualizer feed (hardening 0903, 0904).
+   Writes node_modules/.cache/schemarick/bundle-{stats.json,report.md}:
+   per-chunk gzip/brotli sizes, module attribution and duplicate-module
+   detection. CI uploads it as an artifact; scripts/check-bundle.ts reads it.
+   ------------------------------------------------------------------------- */
+function bundleStatsPlugin() {
+  return {
+    name: 'schemarick:bundle-stats',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      const cwd = process.cwd().replace(/\\/g, '/');
+      const rel = (id) => id.replace(/\\/g, '/').replace(cwd + '/', '');
+      const chunks = [];
+      const assets = [];
+      const seen = new Map();
+      const duplicates = [];
+      for (const [file, item] of Object.entries(bundle)) {
+        if (item.type === 'asset') {
+          const src = item.source;
+          assets.push({ file, bytes: typeof src === 'string' ? Buffer.byteLength(src) : src.length });
+          continue;
+        }
+        const modules = Object.entries(item.modules || {})
+          .map(([id, m]) => ({ id: rel(id), renderedLength: m.renderedLength || 0 }))
+          .sort((a, b) => b.renderedLength - a.renderedLength);
+        for (const m of modules) {
+          if (seen.has(m.id)) duplicates.push({ module: m.id, chunks: [seen.get(m.id), file] });
+          else seen.set(m.id, file);
+        }
+        const code = item.code || '';
+        chunks.push({
+          file,
+          name: item.name,
+          isEntry: !!item.isEntry,
+          isDynamicEntry: !!item.isDynamicEntry,
+          imports: item.imports || [],
+          dynamicImports: item.dynamicImports || [],
+          rawBytes: Buffer.byteLength(code),
+          gzipBytes: gzipSync(code).length,
+          brotliBytes: brotliCompressSync(code).length,
+          modules
+        });
+      }
+      chunks.sort((a, b) => a.file.localeCompare(b.file));
+      assets.sort((a, b) => a.file.localeCompare(b.file));
+      const outDir = 'node_modules/.cache/schemarick';
+      mkdirSync(outDir, { recursive: true });
+      writeFileSync(`${outDir}/bundle-stats.json`, JSON.stringify({ version: 1, chunks, assets, duplicates }, null, 2));
+      const kib = (n) => (n / 1024).toFixed(1) + ' KiB';
+      const lines = ['# Bundle report', '', '| chunk | gzip | brotli | raw |', '| --- | ---: | ---: | ---: |',
+        ...chunks.map((c) => `| ${c.name} (\`${c.file}\`) | ${kib(c.gzipBytes)} | ${kib(c.brotliBytes)} | ${kib(c.rawBytes)} |`)];
+      if (duplicates.length) {
+        lines.push('', '## Duplicate modules across chunks', '', ...duplicates.map((d) => `- \`${d.module}\` in ${d.chunks.join(', ')}`));
+      }
+      writeFileSync(`${outDir}/bundle-report.md`, lines.join('\n') + '\n');
+      if (duplicates.length) {
+        this.error(`bundle stats: ${duplicates.length} module(s) emitted in more than one chunk (see ${outDir}/bundle-report.md)`);
+      }
+    }
+  };
+}
+
+export default defineConfig(({ command }) => {
+  if (command === 'build') validateBuildEnv(process.env);
+  return {
+    // Default to '/' for root deploys (AI Studio); override with VITE_BASE=/Schemarick/ for GitHub Pages subpath.
+    base: process.env.VITE_BASE || '/',
+    plugins: [react(), bundleStatsPlugin()],
+    // src/core/{logic,data}.js are the tested pure core (UMD); imported as side effects.
+    server: { host: '0.0.0.0', port: 3000, allowedHosts: true },
+    build: {
+      chunkSizeWarningLimit: 250,
+      // Hidden maps: symbolication in Sentry/support without a public sourceMappingURL.
+      // deploy.yml strips *.map from the Pages artifact and uploads them as a private artifact.
+      sourcemap: 'hidden',
+      rollupOptions: {
+        onwarn(warning, warn) {
+          if (warning.code === 'UNRESOLVED_IMPORT') {
+            throw new Error(`Rollup unresolved import: ${warning.message}`);
+          }
+          if (warning.code === 'CIRCULAR_DEPENDENCY' && /chunk/i.test(warning.message)) {
+            throw new Error(`Rollup circular chunk dependency: ${warning.message}`);
+          }
+          warn(warning);
+        },
+        output: {
+          manualChunks(id) {
+            const n = id.replace(/\\/g, '/');
+            if (n.includes('/node_modules/')) {
+              if (/\/(react|react-dom|scheduler)\//.test(n)) return 'react';
+              return 'vendor';
+            }
+            if (/(^|\/)((data|logic)\.(?:js|ts))$/.test(n)) return 'catalog';
+            if (/(^|\/)hardware-art\.(?:js|ts)$/.test(n)) return 'hardware-art';
+            if (/(^|\/)(viewer3d-tools|viewer3d-extras|batch3-viewer3d-extras|PcbPhotoAnd3DView)\.(?:js|jsx|ts|tsx)$/.test(n)) return 'viewer3d';
+          }
+        }
+      }
+    }
+  };
 });

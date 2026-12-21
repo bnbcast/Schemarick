@@ -42,7 +42,7 @@ export function formatConsoleTable(rows: Array<Record<string, unknown>>): string
   if (!rows.length) return '(empty table)';
   const cols = Array.from(new Set(rows.flatMap((r) => Object.keys(r))));
   const widths = cols.map((c) => Math.max(c.length, ...rows.map((r) => String(r[c] ?? '').length)));
-  const fmt = (vals: string[]) => vals.map((v, i) => v.padEnd(widths[i])).join(' | ');
+  const fmt = (vals: string[]) => vals.map((v, i) => v.padEnd(widths[i] ?? 0)).join(' | ');
   const sep = widths.map((w) => '-'.repeat(w)).join('-+-');
   return [fmt(cols), sep, ...rows.map((r) => fmt(cols.map((c) => String(r[c] ?? ''))))].join('\n');
 }

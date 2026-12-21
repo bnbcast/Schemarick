@@ -1,6 +1,8 @@
 /* Pure helpers wiring existing DRC, ERC, IPC-2221, Bode & Oscilloscope modules into Studio UI. */
 import { ipc2221CurrentCapacityA, ipc2221MinTraceWidthMm } from './pcb-tools.ts';
 import { rcBodeSweep } from './sim-analysis.ts';
+import { sanitizeZipEntryName } from './zip.ts';
+import { safeImageSrc } from './part-generators.ts';
 import type { BodePoint } from './sim-analysis.ts';
 import type { RectBox } from './schematic.ts';
 import type { CircuitInstance, ErcFinding, Netlist } from '../types/schemarick.d.ts';
@@ -26,8 +28,10 @@ export function checkPcbRectDrc(
   if (!rects || rects.length < 2) return out;
   for (let i = 0; i < rects.length; i++) {
     const a = rects[i];
+    if (a === undefined) continue;
     for (let j = i + 1; j < rects.length; j++) {
       const b = rects[j];
+      if (b === undefined) continue;
       const gapX = Math.max(b.x - (a.x + a.w), a.x - (b.x + b.w));
       const gapY = Math.max(b.y - (a.y + a.h), a.y - (b.y + b.h));
       const gapPx = Math.max(gapX, gapY);
@@ -81,9 +85,10 @@ export function annotateFindings(
 
   return ercFindings.map((f) => {
     const base: AnnotatedFinding = { ...f, source: 'erc' };
-    if (f.net != null && nets && nets.list && nets.list[f.net] && nets.list[f.net].pins.length) {
-      const firstPin = nets.list[f.net].pins[0];
-      const r = rectById.get(firstPin.inst);
+    const netEntry = f.net != null && nets && nets.list ? nets.list[f.net] : undefined;
+    if (netEntry && netEntry.pins.length) {
+      const firstPin = netEntry.pins[0];
+      const r = firstPin ? rectById.get(firstPin.inst) : undefined;
       if (r) {
         base.instId = r.id;
         base.x = r.x;
@@ -97,7 +102,7 @@ export function annotateFindings(
     const msg = String(f.message || '');
     const dupMatch = msg.match(/Duplicate reference designator:\s*([A-Za-z0-9_]+)/i);
     if (dupMatch) {
-      const ref = dupMatch[1].toUpperCase();
+      const ref = (dupMatch[1] ?? '').toUpperCase();
       base.ref = ref;
       base.rule = 'dup-ref';
       const matches = (instances || []).filter((i) => String(i.k || '').toUpperCase() === ref);
@@ -115,7 +120,7 @@ export function annotateFindings(
 
     const ledMatch = msg.match(/^([A-Za-z0-9_]+)\s+is connected straight across power/i);
     if (ledMatch) {
-      const ref = ledMatch[1].toUpperCase();
+      const ref = (ledMatch[1] ?? '').toUpperCase();
       base.ref = ref;
       base.rule = 'led-resistor';
       const inst = instByRef.get(ref);
@@ -132,12 +137,13 @@ export function annotateFindings(
 
     const shortMatch = msg.match(/net\s+N(\d+)/i);
     if (shortMatch) {
-      const ni = parseInt(shortMatch[1], 10);
-      base.net = Number.isNaN(ni) ? base.net : ni;
+      const ni = parseInt(shortMatch[1] ?? '', 10);
+      if (!Number.isNaN(ni)) base.net = ni;
       base.rule = 'short';
-      if (nets && nets.list && nets.list[ni] && nets.list[ni].pins.length) {
-        const firstPin = nets.list[ni].pins[0];
-        const r = rectById.get(firstPin.inst);
+      const shortNet = nets && nets.list ? nets.list[ni] : undefined;
+      if (shortNet && shortNet.pins.length) {
+        const firstPin = shortNet.pins[0];
+        const r = firstPin ? rectById.get(firstPin.inst) : undefined;
         if (r) {
           base.instId = r.id;
           base.x = r.x;
@@ -290,8 +296,9 @@ export function computeScopeWindow(
     let mn = Infinity;
     let mx = -Infinity;
     for (let i = 0; i < slice.length; i++) {
-      if (slice[i] < mn) mn = slice[i];
-      if (slice[i] > mx) mx = slice[i];
+      const v = slice[i] ?? 0;
+      if (v < mn) mn = v;
+      if (v > mx) mx = v;
     }
     const span = Math.max(0.4, mx - mn);
     const pad = span * 0.15;
@@ -354,9 +361,14 @@ export interface SilkLogo {
 /** Build SVG image element for an imported PNG/SVG logo on the PCB silkscreen layer. */
 export function buildSilkLogoSvg(logo: SilkLogo | null, showSilk: boolean): string {
   if (!logo || !showSilk || !logo.dataUrl) return '';
-  const safeHref = escapeXml(logo.dataUrl);
+  const safeSrc = safeImageSrc(logo.dataUrl);
+  if (!safeSrc) return '';
+  const safeHref = escapeXml(safeSrc);
+  const x = Number.isFinite(logo.x) ? logo.x : 0;
+  const y = Number.isFinite(logo.y) ? logo.y : 0;
+  const size = Number.isFinite(logo.size) ? Math.max(1, Math.min(4096, logo.size)) : 64;
   return `<g data-layer="silk-logo" pointer-events="none">` +
-    `<image href="${safeHref}" x="${logo.x}" y="${logo.y}" width="${logo.size}" height="${logo.size}" preserveAspectRatio="xMidYMid meet" opacity="0.9"/>` +
+    `<image href="${safeHref}" x="${x}" y="${y}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid meet" opacity="0.9"/>` +
     `</g>`;
 }
 
@@ -420,26 +432,36 @@ export function summarizeLogicChannels(lanes: number[][]): LogicSummary {
   const edges = lanes.map((samples) => {
     let count = 0;
     for (let i = 1; i < samples.length; i++) {
-      if ((samples[i] > 0.5) !== (samples[i - 1] > 0.5)) count++;
+      const cur = samples[i] ?? 0;
+      const prev = samples[i - 1] ?? 0;
+      if ((cur > 0.5) !== (prev > 0.5)) count++;
     }
     return count;
   });
   const total = edges.reduce((a, b) => a + b, 0);
+  const edge = (i: number): number => edges[i] ?? 0;
   const protocolHint =
     total === 0 ? 'IDLE' :
-    (edges[0] > 4 && edges[1] > 4) ? 'UART/CLK' :
-    (edges[7] > 0) ? 'PWM/LED' :
+    (edge(0) > 4 && edge(1) > 4) ? 'UART/CLK' :
+    (edge(7) > 0) ? 'PWM/LED' :
     'DIGITAL';
   return { edges, protocolHint };
 }
 
 /** Parse STORE-method (uncompressed) `.zip` entries created by Schemarick's buildZip(). */
-export function parseZipStoredEntries(bytes: Uint8Array): Array<{ name: string; content: string }> {
+export function parseZipStoredEntries(
+  bytes: Uint8Array,
+  options: { maxEntries?: number; maxTotalBytes?: number } = {}
+): Array<{ name: string; content: string }> {
+  const maxEntries = Math.max(1, options.maxEntries ?? 10_000);
+  const maxTotalBytes = Math.max(1, options.maxTotalBytes ?? 256 * 1024 * 1024);
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const dec = new TextDecoder();
   const out: Array<{ name: string; content: string }> = [];
   let offset = 0;
+  let totalBytes = 0;
   while (offset + 30 <= bytes.byteLength) {
+    if (out.length >= maxEntries) throw new Error(`ZIP archive has more than ${maxEntries} entries.`);
     const sig = view.getUint32(offset, true);
     if (sig !== 0x04034b50) break;
     const method = view.getUint16(offset + 8, true);
@@ -450,8 +472,10 @@ export function parseZipStoredEntries(bytes: Uint8Array): Array<{ name: string; 
     const dataStart = nameStart + nameLen + extraLen;
     const dataEnd = dataStart + compSize;
     if (dataEnd > bytes.byteLength) break;
+    totalBytes += compSize;
+    if (totalBytes > maxTotalBytes) throw new Error(`ZIP archive expands beyond the ${maxTotalBytes}-byte limit.`);
     if (method === 0) {
-      const name = dec.decode(bytes.subarray(nameStart, nameStart + nameLen));
+      const name = sanitizeZipEntryName(dec.decode(bytes.subarray(nameStart, nameStart + nameLen)));
       const content = dec.decode(bytes.subarray(dataStart, dataEnd));
       out.push({ name, content });
     }
@@ -562,7 +586,9 @@ export function decodeLogicFrames(lanes: number[][]): DecodedLogicReport {
   const edges = lanes.map((lane) => {
     let c = 0;
     for (let i = 1; i < lane.length; i++) {
-      if ((lane[i] > 0.5) !== (lane[i - 1] > 0.5)) c++;
+      const cur = lane[i] ?? 0;
+      const prev = lane[i - 1] ?? 0;
+      if ((cur > 0.5) !== (prev > 0.5)) c++;
     }
     return c;
   });
@@ -576,19 +602,20 @@ export function decodeLogicFrames(lanes: number[][]): DecodedLogicReport {
   // Decode bytes latched on rising edges of the fastest toggling channel (clock line) or LSB-first UART-style bursts
   const decodedBytes: string[] = [];
   if (activeIndices.length >= 1) {
-    const clkIdx = activeIndices.reduce((best, i) => (edges[i] > edges[best] ? i : best), activeIndices[0]);
+    const firstActive = activeIndices[0] ?? 0;
+    const clkIdx = activeIndices.reduce((best, i) => ((edges[i] ?? 0) > (edges[best] ?? 0) ? i : best), firstActive);
     const dataIdx = activeIndices.find((i) => i !== clkIdx) ?? clkIdx;
-    const clk = lanes[clkIdx] || [];
-    const data = lanes[dataIdx] || [];
+    const clk = lanes[clkIdx] ?? [];
+    const data = lanes[dataIdx] ?? [];
     const bits: number[] = [];
     for (let i = 1; i < clk.length && i < data.length; i++) {
-      if (clk[i - 1] <= 0.5 && clk[i] > 0.5) {
-        bits.push(data[i] > 0.5 ? 1 : 0);
+      if ((clk[i - 1] ?? 0) <= 0.5 && (clk[i] ?? 0) > 0.5) {
+        bits.push((data[i] ?? 0) > 0.5 ? 1 : 0);
       }
     }
     for (let b = 0; b + 8 <= bits.length && decodedBytes.length < 6; b += 8) {
       let val = 0;
-      for (let k = 0; k < 8; k++) val = (val << 1) | bits[b + k];
+      for (let k = 0; k < 8; k++) val = (val << 1) | (bits[b + k] ?? 0);
       decodedBytes.push('0x' + val.toString(16).toUpperCase().padStart(2, '0'));
     }
   }

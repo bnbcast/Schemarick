@@ -4,8 +4,25 @@
  * live part/footprint table with SMT badges, multi-unit rows, and Place/Close controls.
  * Theme-aware (light & dark CSS variables).
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { ComponentDef } from '../types/schemarick.d.ts';
+import { NormalizedSearchIndex } from './perf-utils.ts';
+import { computeVirtualWindow, trailingSpacerHeight } from './perf-list.ts';
+
+/** Fixed row height (px) of one part row; drives the virtualized table window. */
+const PART_ROW_HEIGHT = 28;
+/** Hard cap on rendered search results before virtualization kicks in. */
+const MAX_SEARCH_RESULTS = 500;
+
+/** Debounce a rapidly-changing value (live search keystrokes) without dropping the final update. */
+function useDebouncedValue<T>(value: T, delayMs = 150): T {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const id = window.setTimeout(() => setDebounced(value), delayMs);
+    return () => window.clearTimeout(id);
+  }, [value, delayMs]);
+  return debounced;
+}
 
 export interface LibraryBrowserModalProps {
   open: boolean;
@@ -56,6 +73,7 @@ export default function LibraryBrowserModal({ open, onClose, catalog, onPlace }:
   const [expandedCat, setExpandedCat] = useState<string>('Amplifiers');
   const [selectedSub, setSelectedSub] = useState<string>('');
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
+  const [tableScroll, setTableScroll] = useState({ top: 0, height: 420 });
 
   const visibleTree = useMemo(() => {
     const q = catFilter.trim().toLowerCase();
@@ -68,17 +86,33 @@ export default function LibraryBrowserModal({ open, onClose, catalog, onPlace }:
       .filter((g) => g.subs.length > 0 || g.category.toLowerCase().includes(q));
   }, [catFilter]);
 
+  const debouncedQuery = useDebouncedValue(query, 150);
+  // Normalize the (possibly 13k+) catalog once; each keystroke only scans cached lowercase text.
+  const searchIndex = useMemo(
+    () => new NormalizedSearchIndex(catalog, (p) => `${p.name ?? ''} ${p.slug ?? ''} ${p.cat ?? ''}`),
+    [catalog]
+  );
   const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const sub = selectedSub.trim().toLowerCase();
-    const filtered = catalog.filter((p) => {
-      const hay = `${p.name ?? ''} ${p.slug ?? ''} ${p.cat ?? ''}`.toLowerCase();
-      if (q && !hay.includes(q)) return false;
-      if (sub && !hay.includes(sub.split(' ')[0])) return false;
-      return true;
-    });
-    return filtered.slice(0, 80);
-  }, [catalog, query, selectedSub]);
+    const sub = selectedSub.trim().toLowerCase().split(' ')[0] ?? '';
+    return searchIndex.search(sub ? `${debouncedQuery} ${sub}` : debouncedQuery, MAX_SEARCH_RESULTS);
+  }, [searchIndex, debouncedQuery, selectedSub]);
+
+  // Only the visible slice of a 500-row result set is mounted in the DOM.
+  const partWindow = useMemo(
+    () =>
+      computeVirtualWindow({
+        itemCount: results.length,
+        rowHeight: PART_ROW_HEIGHT,
+        viewportHeight: tableScroll.height,
+        scrollTop: tableScroll.top,
+        overscan: 6
+      }),
+    [results.length, tableScroll]
+  );
+  const visibleResults = useMemo(
+    () => results.slice(partWindow.startIndex, partWindow.endIndex),
+    [results, partWindow.startIndex, partWindow.endIndex]
+  );
 
   const selectedPart = useMemo(() => results.find((r) => r.slug === selectedSlug) ?? results[0] ?? null, [results, selectedSlug]);
 
@@ -91,7 +125,7 @@ export default function LibraryBrowserModal({ open, onClose, catalog, onPlace }:
       aria-label="Component Library Browser"
       style={{
         position: 'fixed', inset: 0, zIndex: 1210, display: 'flex', alignItems: 'center', justifyContent: 'center',
-        background: 'rgba(2,6,23,.52)', backdropFilter: 'blur(4px)', padding: 14
+        background: 'rgba(2,6,23,.62)', padding: 14
       }}
       onMouseDown={(e: { target: unknown; currentTarget: unknown }) => { if (e.target === e.currentTarget) onClose(); }}
     >
@@ -201,7 +235,13 @@ export default function LibraryBrowserModal({ open, onClose, catalog, onPlace }:
           </div>
 
           {/* Part Table */}
-          <div style={{ overflowY: 'auto', minHeight: 0 }}>
+          <div
+            style={{ overflowY: 'auto', minHeight: 0 }}
+            onScroll={(e: { currentTarget: { scrollTop: number; clientHeight: number } }) => {
+              const el = e.currentTarget;
+              setTableScroll((prev) => (prev.top === el.scrollTop && prev.height === el.clientHeight ? prev : { top: el.scrollTop, height: el.clientHeight }));
+            }}
+          >
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11.5 }}>
               <thead style={{ position: 'sticky', top: 0, background: 'var(--bg-window, #fff)', borderBottom: '1px solid var(--stroke, rgba(15,23,42,.16))' }}>
                 <tr style={{ textAlign: 'left' }}>
@@ -211,7 +251,12 @@ export default function LibraryBrowserModal({ open, onClose, catalog, onPlace }:
                 </tr>
               </thead>
               <tbody>
-                {results.map((part) => {
+                {partWindow.offsetTop > 0 && (
+                  <tr aria-hidden="true" style={{ height: partWindow.offsetTop }}>
+                    <td colSpan={3} style={{ padding: 0, border: 0 }} />
+                  </tr>
+                )}
+                {visibleResults.map((part) => {
                   const sel = selectedPart?.slug === part.slug;
                   return (
                     <tr
@@ -219,6 +264,7 @@ export default function LibraryBrowserModal({ open, onClose, catalog, onPlace }:
                       onClick={() => setSelectedSlug(part.slug)}
                       style={{
                         cursor: 'pointer',
+                        height: PART_ROW_HEIGHT,
                         borderBottom: '1px solid var(--stroke, rgba(15,23,42,.08))',
                         background: sel ? 'rgba(37,99,235,.10)' : 'transparent'
                       }}
@@ -232,6 +278,11 @@ export default function LibraryBrowserModal({ open, onClose, catalog, onPlace }:
                     </tr>
                   );
                 })}
+                {trailingSpacerHeight(partWindow, PART_ROW_HEIGHT) > 0 && (
+                  <tr aria-hidden="true" style={{ height: trailingSpacerHeight(partWindow, PART_ROW_HEIGHT) }}>
+                    <td colSpan={3} style={{ padding: 0, border: 0 }} />
+                  </tr>
+                )}
                 {results.length === 0 && (
                   <tr>
                     <td colSpan={3} style={{ padding: 24, textAlign: 'center' }} className="muted">

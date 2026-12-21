@@ -10,12 +10,13 @@ import { loadStudio, loadLearn, loadTools } from './app/lazy.ts';
 import { svgArt } from './app/tiles.tsx';
 import Home from './app/HomeView.tsx';
 import Explore from './app/ExploreView.tsx';
-import Article from './app/ArticleView.tsx';
+import Article, { SvgMarkup } from './app/ArticleView.tsx';
 import Projects from './app/ProjectsView.tsx';
 import Profile from './app/ProfileView.tsx';
 import ErrorBoundary from './app/ErrorBoundary.tsx';
 import { resolveInitialTheme } from './studio/ide-polish.ts';
 import { buildFeatureVoteIssueUrl } from './studio/collab-sync-extras.ts';
+import { safeExternalUrl } from './studio/part-generators.ts';
 
 const Studio: ComponentType = lazy(loadStudio as any);
 const Learn: ComponentType = lazy(loadLearn as any);
@@ -151,7 +152,7 @@ export default function App() {
     }
     wasStudioRef.current = isStudio;
     const titles: Record<string, string> = { '': 'Schemarick — Electronics encyclopedia & circuit simulator', explore: `Explore ${CATALOG.length.toLocaleString()} components | Schemarick`, studio: 'Circuit Studio | Schemarick', learn: 'Learn electronics | Schemarick', concepts: 'Concepts | Schemarick', quiz: 'Quiz | Schemarick', tools: 'Calculators | Schemarick', projects: 'Projects | Schemarick' };
-    if (parts[0] === 'c') { const c = bySlug.get(parts[1]); document.title = c ? c.name + ' | Schemarick' : 'Not found | Schemarick'; }
+    if (parts[0] === 'c') { const slug = parts[1]; const c = slug !== undefined ? bySlug.get(slug) : undefined; document.title = c ? c.name + ' | Schemarick' : 'Not found | Schemarick'; }
     else document.title = titles[parts[0] || ''] || 'Schemarick';
     if (parts[0] !== 'studio' && mainRef.current) mainRef.current.focus({ preventScroll: true });
     if (mainRef.current) mainRef.current.scrollTop = 0;
@@ -260,7 +261,7 @@ export default function App() {
   };
 
   const routeKey = '/' + route.parts.join('/');
-  const navMain = [
+  const navMain: Array<[href: string, icon: string, label: string, count: string]> = [
     ['#/', 'home', 'Home', ''],
     ['#/explore', 'search', 'Explore catalog', CATALOG.length.toLocaleString()],
     ['#/studio', 'studio', 'Circuit Studio', ''],
@@ -353,7 +354,7 @@ export default function App() {
                 })}
               </nav>
             </div>
-            <div className="side-foot">{CATALOG.length.toLocaleString()} parts · {D.CORE.length} deep articles<br />Datasheets link to official PDFs<br /><a href={buildFeatureVoteIssueUrl('bnbcast/Schemarick', 'Feature request', 'Describe the feature you would like to see:\n\n')} target="_blank" rel="noreferrer" style={{ color: 'var(--accent-bright)' }}>Request a feature ↗</a></div>
+            <div className="side-foot">{CATALOG.length.toLocaleString()} parts · {D.CORE.length} deep articles<br />Datasheets link to official PDFs<br /><a href={safeExternalUrl(buildFeatureVoteIssueUrl('bnbcast/Schemarick', 'Feature request', 'Describe the feature you would like to see:\n\n')) ?? '#'} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-bright)' }}>Request a feature ↗</a></div>
           </aside>
           {sidebarOpen && <div className="sidebar-resizer" role="separator" aria-orientation="vertical" aria-label="Resize navigation sidebar" onPointerDown={startSidebarResize} />}
           <main id="main" tabIndex={-1} ref={mainRef}><div id="view"><ErrorBoundary key={routeKey}>{view}</ErrorBoundary></div></main>
@@ -375,7 +376,7 @@ export default function App() {
                   else if (e.key === 'Tab') {
                     e.preventDefault();
                     const scopes = ['all', 'core', 'circuits', 'nav'];
-                    setPalScope(scopes[(scopes.indexOf(palScope) + 1) % scopes.length]);
+                    setPalScope(scopes[(scopes.indexOf(palScope) + 1) % scopes.length] ?? 'all');
                     setPalIdx(0);
                   }
                   else if (e.key === 'Enter') openPalItem(activePalItem, e.metaKey || e.ctrlKey);
@@ -387,7 +388,7 @@ export default function App() {
             </div>
 
             <div className="spot-scopes" role="tablist" aria-label="Search scope">
-              {[['all', 'All'], ['core', 'Deep Guides'], ['circuits', 'Circuits'], ['nav', 'Pages & Tools']].map(([k, lbl]) => (
+              {[['all', 'All'], ['core', 'Deep Guides'], ['circuits', 'Circuits'], ['nav', 'Pages & Tools']].map(([k = '', lbl = '']) => (
                 <button key={k} type="button" role="tab" aria-selected={palScope === k} className={palScope === k ? 'on' : ''}
                   onClick={() => { setPalScope(k); setPalIdx(0); if (palInputRef.current) palInputRef.current.focus(); }}>
                   {lbl}
@@ -434,7 +435,7 @@ export default function App() {
               <div className="spot-preview" aria-label="Quick Look preview">
                 {activePalItem && activePalItem.comp ? (
                   <>
-                    <div className="spot-prev-stage" dangerouslySetInnerHTML={{ __html: activePalSvg }} />
+                    <SvgMarkup className="spot-prev-stage" markup={activePalSvg} />
                     <div className="spot-prev-meta">{activePalItem.comp.cat} · {(activePalItem.comp.pins || []).length} pins</div>
                     <h4>{activePalItem.comp.name}</h4>
                     <p>{activePalItem.comp.summary}</p>

@@ -29,9 +29,9 @@ test('thermal derating flags OK, DERATE_WARN and OVER_TEMP accurately', () => {
     { ref: 'U1', name: 'LDO', powerW: 1.0, thetaJaCPerW: 90, maxJunctionC: 125 },
     { ref: 'U2', name: 'HOT', powerW: 2.0, thetaJaCPerW: 80, maxJunctionC: 125 }
   ], 25);
-  assert.equal(res[0].status, 'OK');
-  assert.equal(res[1].status, 'DERATE_WARN');
-  assert.equal(res[2].status, 'OVER_TEMP');
+  assert.equal(res[0]?.status, 'OK');
+  assert.equal(res[1]?.status, 'DERATE_WARN');
+  assert.equal(res[2]?.status, 'OVER_TEMP');
 });
 
 test('microstrip SI impedance and length skew budget calculations', () => {

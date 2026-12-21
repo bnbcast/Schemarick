@@ -1,0 +1,86 @@
+name: Export defect (Gerber / drill / CPL / BOM)
+description: Manufacturing output is missing, wrong, mirrored, offset, or otherwise unusable.
+title: "[Export]: "
+labels: ["export", "fab-defect", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This is treated as a release blocker** (docs/releases/FABRICATION-DEFECT-POLICY.md).
+        Stop the fabrication order first. Then describe the archive only - never paste the schematic.
+        If it is exploitable, use the private security advisory instead.
+
+  - type: dropdown
+    id: output
+    attributes:
+      label: Affected output
+      multiple: true
+      options:
+        - Gerber copper
+        - Soldermask
+        - Silkscreen
+        - Board outline / edge
+        - Excellon drill
+        - CPL / pick-and-place
+        - BOM
+        - IPC-D-356
+        - DXF / STL / other
+        - ZIP archive itself
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong?
+      description: Layer file names, expected vs actual, tool sizes, rotations, quantities.
+    validations:
+      required: true
+
+  - type: textarea
+    id: how-checked
+    attributes:
+      label: How was it checked?
+      description: Independent Gerber viewer, fab DFM check, assembly viewer, board dimensions.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: reached-fab
+    attributes:
+      label: Did it reach fabrication?
+      options:
+        - "No - caught before ordering"
+        - "Yes - boards ordered"
+        - "Yes - boards manufactured (bad)"
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: App version / commit
+    validations:
+      required: true
+
+  - type: input
+    id: fab
+    attributes:
+      label: Fab / assembler (if known)
+      placeholder: "JLCPCB"
+
+  - type: textarea
+    id: archive-hash
+    attributes:
+      label: Archive SHA-256 and file list
+      description: Hash of the exported ZIP and list of contained files (no design data).
+
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Confirmations
+      options:
+        - label: I stopped the order (if not yet manufactured).
+          required: true
+        - label: I removed proprietary design data, net names, MPNs, and personal data.
+          required: true

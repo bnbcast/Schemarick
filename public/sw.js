@@ -8,6 +8,9 @@ const STATIC = `schemarick-static-v${SCHEMARICK_VERSION}`;
 const RUNTIME = `schemarick-runtime-v${SCHEMARICK_VERSION}`;
 // Scope-relative paths so the SW works at '/' and under a '/Schemarick/' subpath (GitHub Pages).
 const BASE = new URL('./', self.location.href).pathname;
+// Dynamic API / auth / collaboration endpoints are never cached: they are per-user,
+// per-session and must always hit the network (hardening 0912).
+const DYNAMIC_PATH = /^\/(api|auth|collab|collaboration|socket|rtc|graphql|oauth)(\/|$)/;
 const SHELL = [BASE, BASE + 'index.html', BASE + 'manifest.webmanifest', BASE + 'favicon.svg',
   BASE + 'icons/icon-192.png', BASE + 'icons/icon-512.png', BASE + 'icons/icon-maskable-512.png'];
 const SHELL_PAGE = BASE + 'index.html';
@@ -28,7 +31,8 @@ self.addEventListener('install', (e) => {
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys()
-    .then((ks) => Promise.all(ks.filter((k) => k !== STATIC && k !== RUNTIME).map((k) => caches.delete(k))))
+    // Only prune this app's own versioned caches; the origin may host other Schemarick apps.
+    .then((ks) => Promise.all(ks.filter((k) => k.startsWith('schemarick-') && k !== STATIC && k !== RUNTIME).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 self.addEventListener('message', (e) => { if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting(); });
@@ -37,6 +41,9 @@ self.addEventListener('fetch', (e) => {
   const { request } = e;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
+  // Never cache dynamic API/auth/collaboration traffic or authenticated requests.
+  const path = url.pathname.startsWith(BASE) ? url.pathname.slice(BASE.length - 1) : url.pathname;
+  if (DYNAMIC_PATH.test(path) || request.headers.has('authorization')) return;
   if (url.hostname.endsWith('wikimedia.org') && request.destination === 'image') {
     // Real-photo thumbnails: cache-first so repeat Compare views are instant offline too.
     e.respondWith(caches.match(request).then((hit) => hit || fetch(request).then((r) => {
@@ -61,10 +68,13 @@ self.addEventListener('fetch', (e) => {
     }).catch(() => caches.match(SHELL_PAGE).then((hit) => hit || fetch(SHELL_PAGE, { cache: 'no-cache' })).catch(() => new Response('', { status: 504, statusText: 'Offline' }))));
     return;
   }
-  if (['script', 'style', 'font', 'image', 'worker'].includes(request.destination)) {
-    const emptyMime = request.destination === 'script' || request.destination === 'worker'
-      ? 'application/javascript'
-      : request.destination === 'style' ? 'text/css' : 'application/octet-stream';
+  const isWasm = url.pathname.endsWith('.wasm');
+  if (isWasm || ['script', 'style', 'font', 'image', 'worker'].includes(request.destination)) {
+    const emptyMime = isWasm
+      ? 'application/wasm'
+      : request.destination === 'script' || request.destination === 'worker'
+        ? 'application/javascript'
+        : request.destination === 'style' ? 'text/css' : 'application/octet-stream';
     e.respondWith(
       caches.match(request)
         .catch(() => undefined)

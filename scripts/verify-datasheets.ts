@@ -9,18 +9,38 @@
    Usage:
      node scripts/verify-datasheets.mjs [--dry-run] [--strict] [--limit N] [--write-report] [--markdown path]
 */
-import { writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import '../src/core/logic.ts';
 import D from '../src/core/data.ts';
+import {
+  auditDatasheetMetadata,
+  buildCatalogSnapshot,
+  diffCatalogSnapshot,
+  parseChecksumManifest,
+  verifyChecksumManifest,
+  type CatalogSnapshot,
+  type ChecksumVerification,
+  type SpecDrift
+} from '../src/studio/library-datasheet-audit.ts';
+import { validateCatalog, unexplainedSchemaErrors } from '../src/studio/library-schema.ts';
+import { buildLibraryCoverageReport } from '../src/studio/library-metadata.ts';
 
 const args = process.argv.slice(2);
 const DRY_RUN = args.includes('--dry-run');
 const STRICT = args.includes('--strict');
 const WRITE_REPORT = args.includes('--write-report');
+const UPDATE_SNAPSHOT = args.includes('--update-snapshot');
 const limitIdx = args.indexOf('--limit');
-const LIMIT = limitIdx !== -1 ? Math.max(1, parseInt(args[limitIdx + 1], 10) || 0) : 0;
+const LIMIT = limitIdx !== -1 ? Math.max(1, parseInt(args[limitIdx + 1] ?? '', 10) || 0) : 0;
 const mdIdx = args.indexOf('--markdown');
-const MD_PATH = mdIdx !== -1 ? args[mdIdx + 1] : '';
+const MD_PATH = mdIdx !== -1 ? args[mdIdx + 1] ?? '' : '';
+const checksumsIdx = args.indexOf('--checksums');
+const CHECKSUMS_PATH = checksumsIdx !== -1 ? (args[checksumsIdx + 1] ?? '') : '';
+const snapshotIdx = args.indexOf('--snapshot');
+const SNAPSHOT_PATH = snapshotIdx !== -1 ? (args[snapshotIdx + 1] ?? '') : '';
+
+/** Content prefixes fetched per URL, kept out of the JSON report and used for checksum checks. */
+const contentPrefixes = new Map<string, Uint8Array>();
 
 const CONCURRENCY = 6;
 const TIMEOUT_MS = 12000;
@@ -49,16 +69,16 @@ const MALICIOUS_HTML_PATTERNS = [
   { id: 'hidden-iframe', rx: /<iframe[^>]+(?:width\s*=\s*["']?0|height\s*=\s*["']?0|display\s*:\s*none|visibility\s*:\s*hidden)[^>]+src\s*=\s*["']https?:\/\//i }
 ];
 
-function isIpLiteral(hostname) {
+function isIpLiteral(hostname: string): boolean {
   if (/^\d{1,3}(\.\d{1,3}){3}$/.test(hostname)) return true;
   if (hostname.startsWith('[') && hostname.endsWith(']')) return true;
   if (/^[0-9a-f:]+$/i.test(hostname) && hostname.includes(':')) return true;
   return false;
 }
 
-function validateUrlStatic(raw) {
-  const issues = [];
-  let parsed;
+function validateUrlStatic(raw: string): { ok: boolean; issues: string[]; parsed: URL | null } {
+  const issues: string[] = [];
+  let parsed: URL;
   try {
     parsed = new URL(raw);
   } catch {
@@ -78,9 +98,9 @@ function validateUrlStatic(raw) {
   return { ok: issues.length === 0, issues, parsed };
 }
 
-async function readPrefix(res, maxBytes) {
+async function readPrefix(res: Response, maxBytes: number): Promise<Buffer> {
   if (!res.body) return Buffer.alloc(0);
-  const chunks = [];
+  const chunks: Buffer[] = [];
   let total = 0;
   const reader = res.body.getReader();
   try {
@@ -99,8 +119,8 @@ async function readPrefix(res, maxBytes) {
   return Buffer.concat(chunks, total);
 }
 
-function inspectHtmlSecurity(htmlText, finalHost) {
-  const findings = [];
+function inspectHtmlSecurity(htmlText: string, finalHost: string): string[] {
+  const findings: string[] = [];
   for (const rule of MALICIOUS_HTML_PATTERNS) {
     if (rule.rx.test(htmlText)) findings.push(rule.id);
   }
@@ -120,7 +140,7 @@ function inspectHtmlSecurity(htmlText, finalHost) {
   return findings;
 }
 
-async function verifyOneUrl(entry) {
+async function verifyOneUrl(entry: { url: string; slugs: string[] }) {
   const { url, slugs } = entry;
   const staticCheck = validateUrlStatic(url);
   if (!staticCheck.ok) {
@@ -196,6 +216,7 @@ async function verifyOneUrl(entry) {
 
       const contentType = (res.headers.get('content-type') || '').toLowerCase();
       const buf = await readPrefix(res, MAX_SNIFF_BYTES);
+      contentPrefixes.set(url, buf);
       const isExpectedPdf = /\.pdf(?:$|[?#])/i.test(url) || /\.pdf(?:$|[?#])/i.test(current) || contentType.includes('application/pdf');
 
       if (res.status === 403 || res.status === 429) {
@@ -219,7 +240,7 @@ async function verifyOneUrl(entry) {
         };
       }
 
-      const issues = [];
+      const issues: string[] = [];
       const headAscii = buf.subarray(0, 16).toString('ascii');
       if (isExpectedPdf) {
         if (!headAscii.includes('%PDF-')) {
@@ -247,11 +268,21 @@ async function verifyOneUrl(entry) {
       return {
         url, slugCount: slugs.length, sampleSlugs: slugs.slice(0, 4),
         status: 'ok', httpStatus: res.status, finalUrl: current,
-        contentType, isPdf: headAscii.includes('%PDF-'), issues, hops
+        contentType, isPdf: headAscii.includes('%PDF-'), issues, hops,
+        contentBytes: buf.length
       };
     }
+    return {
+      url, slugCount: slugs.length, sampleSlugs: slugs.slice(0, 4),
+      status: 'broken', httpStatus: null, finalUrl: current,
+      issues: ['redirect-loop'], hops
+    };
   } catch (err) {
-    const msg = err?.name === 'AbortError' ? 'timeout' : (err?.code || err?.message || 'network-error');
+    const msg = err instanceof Error && err.name === 'AbortError'
+      ? 'timeout'
+      : err instanceof Error
+        ? String((err as Error & { code?: unknown }).code ?? err.message)
+        : String(err);
     return {
       url, slugCount: slugs.length, sampleSlugs: slugs.slice(0, 4),
       status: 'broken', httpStatus: null, finalUrl: current,
@@ -262,20 +293,53 @@ async function verifyOneUrl(entry) {
   }
 }
 
-async function runPool(items, worker, concurrency) {
-  const results = new Array(items.length);
+async function runPool<T, R>(items: readonly T[], worker: (item: T) => Promise<R>, concurrency: number): Promise<R[]> {
+  const results: R[] = new Array(items.length);
   let idx = 0;
-  async function next() {
+  async function next(): Promise<void> {
     while (idx < items.length) {
       const i = idx++;
-      results[i] = await worker(items[i]);
+      const item = items[i];
+      if (item === undefined) continue;
+      results[i] = await worker(item);
     }
   }
   await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, next));
   return results;
 }
 
-function buildMarkdown(report) {
+interface DatasheetCheckResult {
+  url: string;
+  slugCount: number;
+  sampleSlugs: string[];
+  status: string;
+  httpStatus: number | null;
+  finalUrl: string;
+  issues: string[];
+}
+
+interface DatasheetVerificationReport {
+  generatedAt: string;
+  mode: string;
+  summary: {
+    totalComponents: number;
+    missingDatasheet: number;
+    uniqueUrls: number;
+    totalUniqueInCatalog: number;
+    ok: number;
+    wafBlocked: number;
+    broken: number;
+    securityFail: number;
+  };
+  schema?: { valid: boolean; entries: number; errors: number; warnings: number; byCode: Record<string, number> } | null;
+  datasheetMetadata?: { uniqueUrls: number; missingDatasheet: number; errors: number; warnings: number; byCode: Record<string, number> } | null;
+  coverage: ReturnType<typeof buildLibraryCoverageReport> | null;
+  specDrift: SpecDrift | null;
+  checksumCheck: ChecksumVerification | null;
+  results: DatasheetCheckResult[];
+}
+
+function buildMarkdown(report: DatasheetVerificationReport): string {
   const { summary, results } = report;
   const bad = results.filter((r) => r.status === 'security-fail' || r.status === 'broken');
   const waf = results.filter((r) => r.status === 'waf-blocked');
@@ -292,6 +356,44 @@ function buildMarkdown(report) {
     `- **Security failures (malvertising / parked / hijacked PDF / non-HTTPS):** ${summary.securityFail}`,
     ''
   ];
+  if (report.schema) {
+    lines.push('## Catalog Schema', '', `- Valid: **${report.schema.valid}** (${report.schema.errors} errors, ${report.schema.warnings} warnings across ${report.schema.entries} entries)`, '');
+  }
+  if (report.coverage) {
+    const c = report.coverage;
+    lines.push(
+      '## Verified Library Coverage',
+      '',
+      '| Metric | Count | % | Definition |',
+      '|---|---:|---:|---|',
+      `| Total parts | ${c.totalParts} | 100 | generated catalog |`,
+      `| Datasheet verified | ${c.datasheetVerified.count} | ${c.datasheetVerified.pct} | ${c.datasheetVerified.definition} |`,
+      `| IPC-7351 land pattern | ${c.ipc7351.count} | ${c.ipc7351.pct} | ${c.ipc7351.definition} |`,
+      `| 3D model | ${c.model3d.count} | ${c.model3d.pct} | ${c.model3d.definition} |`,
+      `| SPICE primitive | ${c.spice.count} | ${c.spice.pct} | ${c.spice.definition} |`,
+      `| Height metadata | ${c.heightMetadata.count} | ${c.heightMetadata.pct} | resolved from package/body or category default |`,
+      ''
+    );
+  }
+  if (report.datasheetMetadata) {
+    const m = report.datasheetMetadata;
+    lines.push('## Datasheet Metadata Audit', '', `- Errors: **${m.errors}**, warnings: ${m.warnings}, unique URLs: ${m.uniqueUrls}`, '');
+    for (const [code, count] of Object.entries(m.byCode)) lines.push(`- \`${code}\`: ${count}`);
+    lines.push('');
+  }
+  if (report.specDrift) {
+    const d = report.specDrift;
+    lines.push('## Spec Drift vs Snapshot', '', d.ok ? 'No drift detected.' : `Drift detected: +${d.added.length} added, -${d.removed.length} removed, ~${d.changed.length} changed`, '');
+    for (const c of d.changed.slice(0, 25)) lines.push(`- \`${c.slug}\`: ${c.fields.join(', ')}`);
+    if (d.changed.length > 25) lines.push(`- … ${d.changed.length - 25} more`);
+    lines.push('');
+  }
+  if (report.checksumCheck) {
+    const c = report.checksumCheck;
+    lines.push('## Datasheet Content Checksums', '', `- OK: **${c.ok}** (${c.matched.length} matched, ${c.mismatched.length} mismatched, ${c.missingContent.length} missing content)`, '');
+    for (const m of c.mismatched.slice(0, 25)) lines.push(`- MISMATCH ${m.url}: expected ${m.expected.slice(0, 16)}… got ${m.actual.slice(0, 16)}…`);
+    lines.push('');
+  }
   if (bad.length) {
     lines.push('## Action Required', '', '| Status | HTTP | Issues | URL | Affected Slugs |', '|---|---:|---|---|---|');
     for (const r of bad) {
@@ -311,10 +413,39 @@ function buildMarkdown(report) {
   return lines.join('\n');
 }
 
-async function main() {
+async function main(): Promise<void> {
   const catalog = D.generateCatalog();
-  const byUrl = new Map();
+  const byUrl = new Map<string, { url: string; slugs: string[] }>();
   let missingDatasheet = 0;
+
+  const schemaAudit = validateCatalog(catalog);
+  const metadataAudit = auditDatasheetMetadata(catalog);
+  const coverage = buildLibraryCoverageReport(catalog);
+  console.log(`[verify-datasheets] schema entries=${catalog.length} valid=${schemaAudit.valid} errors=${schemaAudit.errors.length} warnings=${schemaAudit.warnings.length}`);
+  console.log(`[verify-datasheets] datasheet-metadata unique=${metadataAudit.uniqueUrls} errors=${metadataAudit.errors} warnings=${metadataAudit.warnings}`);
+  for (const issue of metadataAudit.issues.filter((i) => i.severity === 'error').slice(0, 20)) console.error(`  [${issue.code}] ${issue.message}`);
+
+  let specDrift: SpecDrift | null = null;
+  let snapshotError = '';
+  if (SNAPSHOT_PATH) {
+    const current = buildCatalogSnapshot(catalog, new Date().toISOString());
+    if (existsSync(SNAPSHOT_PATH) && !UPDATE_SNAPSHOT) {
+      try {
+        const prev = JSON.parse(readFileSync(SNAPSHOT_PATH, 'utf8')) as CatalogSnapshot;
+        if (prev.format !== 'schemarick-catalog-snapshot' || prev.formatVersion !== 1) throw new Error('unrecognized snapshot format');
+        specDrift = diffCatalogSnapshot(prev, catalog);
+        console.log(`[verify-datasheets] spec-drift ok=${specDrift.ok} added=${specDrift.added.length} removed=${specDrift.removed.length} changed=${specDrift.changed.length}`);
+        for (const c of specDrift.changed.slice(0, 20)) console.error(`  [spec-drift] ${c.slug}: ${c.fields.join(', ')}`);
+      } catch (err) {
+        snapshotError = `cannot read snapshot ${SNAPSHOT_PATH}: ${err instanceof Error ? err.message : String(err)}`;
+        console.error(`[verify-datasheets] ${snapshotError}`);
+      }
+    }
+    if (UPDATE_SNAPSHOT || !existsSync(SNAPSHOT_PATH)) {
+      writeFileSync(SNAPSHOT_PATH, JSON.stringify(current, null, 2) + '\n');
+      console.log(`[verify-datasheets] wrote catalog snapshot ${SNAPSHOT_PATH}`);
+    }
+  }
 
   for (const c of catalog) {
     const raw = (typeof c.datasheet === 'string' ? c.datasheet : c.datasheet?.url || '').trim();
@@ -345,10 +476,47 @@ async function main() {
     securityFail: results.filter((r) => r.status === 'security-fail').length
   };
 
-  const report = {
+  let checksumCheck: ChecksumVerification | null = null;
+  if (CHECKSUMS_PATH) {
+    if (DRY_RUN) {
+      console.log('[verify-datasheets] checksum check skipped in dry-run (no content fetched)');
+    } else if (!existsSync(CHECKSUMS_PATH)) {
+      console.error(`[verify-datasheets] checksum manifest not found: ${CHECKSUMS_PATH}`);
+    } else {
+      try {
+        const manifest = parseChecksumManifest(JSON.parse(readFileSync(CHECKSUMS_PATH, 'utf8')));
+        if (!manifest) throw new Error('malformed checksum manifest');
+        checksumCheck = verifyChecksumManifest(manifest, contentPrefixes);
+        console.log(`[verify-datasheets] checksums ok=${checksumCheck.ok} matched=${checksumCheck.matched.length} mismatched=${checksumCheck.mismatched.length} missing=${checksumCheck.missingContent.length}`);
+        for (const m of checksumCheck.mismatched.slice(0, 20)) console.error(`  [checksum] ${m.url}: expected ${m.expected.slice(0, 16)}… got ${m.actual.slice(0, 16)}…`);
+      } catch (err) {
+        console.error(`[verify-datasheets] checksum verification failed: ${err instanceof Error ? err.message : String(err)}`);
+        checksumCheck = { ok: false, matched: [], mismatched: [], missingContent: [], unrecorded: [] };
+      }
+    }
+  }
+
+  const report: DatasheetVerificationReport = {
     generatedAt: new Date().toISOString(),
     mode: DRY_RUN ? 'dry-run-static' : 'live-network',
     summary,
+    schema: {
+      valid: schemaAudit.valid,
+      entries: schemaAudit.entries,
+      errors: schemaAudit.errors.length,
+      warnings: schemaAudit.warnings.length,
+      byCode: schemaAudit.byCode
+    },
+    datasheetMetadata: {
+      uniqueUrls: metadataAudit.uniqueUrls,
+      missingDatasheet: metadataAudit.missingDatasheet,
+      errors: metadataAudit.errors,
+      warnings: metadataAudit.warnings,
+      byCode: metadataAudit.byCode
+    },
+    coverage,
+    specDrift,
+    checksumCheck,
     results
   };
 
@@ -372,8 +540,14 @@ async function main() {
     console.log(`[verify-datasheets] wrote ${MD_PATH}`);
   }
 
-  const hasHardFailure = summary.securityFail > 0 || summary.broken > 0 || summary.missingDatasheet > 0;
+  const hasHardFailure = summary.securityFail > 0 || summary.broken > 0 || summary.missingDatasheet > 0
+    || unexplainedSchemaErrors(schemaAudit).length > 0
+    || metadataAudit.errors > 0
+    || snapshotError !== ''
+    || (specDrift !== null && !specDrift.ok)
+    || (checksumCheck !== null && !checksumCheck.ok);
   if (STRICT && hasHardFailure) {
+    console.error('[verify-datasheets] strict gate failed');
     process.exit(1);
   }
   if (summary.securityFail > 0) {

@@ -257,10 +257,14 @@ export function checkDrillClearance(
 export function detectAcidTraps(points: Point2D[], minAngleDeg = 90): Array<{ index: number; angleDeg: number }> {
   const hits: Array<{ index: number; angleDeg: number }> = [];
   for (let i = 1; i < points.length - 1; i++) {
-    const ux = points[i - 1].x - points[i].x;
-    const uy = points[i - 1].y - points[i].y;
-    const vx = points[i + 1].x - points[i].x;
-    const vy = points[i + 1].y - points[i].y;
+    const prev = points[i - 1];
+    const cur = points[i];
+    const next = points[i + 1];
+    if (!prev || !cur || !next) continue;
+    const ux = prev.x - cur.x;
+    const uy = prev.y - cur.y;
+    const vx = next.x - cur.x;
+    const vy = next.y - cur.y;
     const mag = Math.hypot(ux, uy) * Math.hypot(vx, vy);
     if (mag < 1e-9) continue;
     const cos = Math.max(-1, Math.min(1, (ux * vx + uy * vy) / mag));
@@ -268,4 +272,64 @@ export function detectAcidTraps(points: Point2D[], minAngleDeg = 90): Array<{ in
     if (angleDeg < minAngleDeg) hits.push({ index: i, angleDeg });
   }
   return hits;
+}
+
+/* ------------------------------------------------------------------ */
+/* 0287: reject negative/zero trace widths, drills and mask expansions */
+/* ------------------------------------------------------------------ */
+
+export interface PcbDimensionRule {
+  label: string;
+  minMm: number;
+  maxMm: number;
+  allowZero?: boolean;
+}
+
+export interface PcbDimensionResult {
+  ok: boolean;
+  valueMm: number;
+  error?: string;
+}
+
+export const PCB_DIMENSION_RULES: Record<'traceWidth' | 'drill' | 'maskExpansion' | 'pasteReduction' | 'clearance', PcbDimensionRule> = {
+  traceWidth: { label: 'Trace width', minMm: 0.05, maxMm: 10 },
+  drill: { label: 'Drill size', minMm: 0.1, maxMm: 6.5 },
+  maskExpansion: { label: 'Mask expansion', minMm: 0, maxMm: 1, allowZero: true },
+  pasteReduction: { label: 'Paste reduction', minMm: 0, maxMm: 1, allowZero: true },
+  clearance: { label: 'Clearance', minMm: 0.05, maxMm: 5 }
+};
+
+/** Validate one property-inspector dimension, rejecting NaN, negative and zero-where-invalid values. */
+export function validatePcbDimension(value: number, rule: PcbDimensionRule): PcbDimensionResult {
+  if (!Number.isFinite(value)) return { ok: false, valueMm: 0, error: `${rule.label} must be a finite number.` };
+  if (value < 0) return { ok: false, valueMm: 0, error: `${rule.label} must not be negative.` };
+  if (value === 0 && !rule.allowZero) return { ok: false, valueMm: 0, error: `${rule.label} must be greater than zero.` };
+  if (value < rule.minMm) return { ok: false, valueMm: value, error: `${rule.label} ${value} mm is below the ${rule.minMm} mm minimum.` };
+  if (value > rule.maxMm) return { ok: false, valueMm: value, error: `${rule.label} ${value} mm exceeds the ${rule.maxMm} mm maximum.` };
+  return { ok: true, valueMm: value };
+}
+
+/** Validate a batch of inspector fields at once, returning sanitized values and errors. */
+export function validateInspectorDimensions(input: {
+  traceWidthMm?: number;
+  drillMm?: number;
+  maskExpansionMm?: number;
+  pasteReductionMm?: number;
+}): { ok: boolean; errors: string[]; values: Record<string, number> } {
+  const errors: string[] = [];
+  const values: Record<string, number> = {};
+  const checks: Array<[keyof typeof PCB_DIMENSION_RULES, keyof typeof input]> = [
+    ['traceWidth', 'traceWidthMm'],
+    ['drill', 'drillMm'],
+    ['maskExpansion', 'maskExpansionMm'],
+    ['pasteReduction', 'pasteReductionMm']
+  ];
+  for (const [ruleKey, inputKey] of checks) {
+    const raw = input[inputKey];
+    if (raw === undefined) continue;
+    const res = validatePcbDimension(raw, PCB_DIMENSION_RULES[ruleKey]);
+    if (res.ok) values[inputKey] = res.valueMm;
+    else errors.push(res.error ?? 'Invalid dimension.');
+  }
+  return { ok: errors.length === 0, errors, values };
 }

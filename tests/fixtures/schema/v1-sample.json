@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "description": "Historical IndexedDB v1 fixture: only the kv object store exists (no meta store, no schema version record).",
+  "records": [
+    { "key": "project:demo-board", "value": { "id": "demo-board", "name": "Demo Board", "parts": [{ "slug": "r-1k", "k": "R1" }] } },
+    { "key": "asset:demo-photo", "value": { "kind": "photo", "bytes": [1, 2, 3, 4] } },
+    { "key": "recovery:demo-board:000000001-0", "value": { "name": "Demo Board (snapshot)" } }
+  ]
+}

@@ -49,23 +49,23 @@ test('multi-selection toggle and transforms respect locked state', () => {
   const sel = new Set(['R1', 'R2']);
 
   const nudged = nudgeComponents(items, sel, 2.5, -1.5);
-  assert.equal(nudged[0].xMm, 12.5);
-  assert.equal(nudged[0].yMm, 18.5);
-  assert.equal(nudged[1].xMm, 30);
+  assert.equal(nudged[0]?.xMm, 12.5);
+  assert.equal(nudged[0]?.yMm, 18.5);
+  assert.equal(nudged[1]?.xMm, 30);
 
   const rotated = rotateComponents(items, sel, 90);
-  assert.equal(rotated[0].rotationDeg, 90);
-  assert.equal(rotated[1].rotationDeg, 90);
+  assert.equal(rotated[0]?.rotationDeg, 90);
+  assert.equal(rotated[1]?.rotationDeg, 90);
 
   const flipped = flipComponents(items, sel);
-  assert.equal(flipped[0].layer, 'BottomLayer');
-  assert.equal(flipped[1].layer, 'TopLayer');
+  assert.equal(flipped[0]?.layer, 'BottomLayer');
+  assert.equal(flipped[1]?.layer, 'TopLayer');
 
   const dup = duplicateComponents(items, new Set(['R1']), 5);
   assert.equal(dup.next.length, 3);
   assert.equal(dup.addedIds.length, 1);
-  assert.equal(dup.next[2].xMm, 15);
-  assert.equal(dup.next[2].yMm, 25);
+  assert.equal(dup.next[2]?.xMm, 15);
+  assert.equal(dup.next[2]?.yMm, 25);
 });
 
 test('computePinchZoom, computeWheelZoomFactor, and buildPcbGridPaths work smoothly across zoom bounds', () => {

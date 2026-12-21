@@ -1,0 +1,7 @@
+# Enforce focused review on safety-critical engineering, WASM, and CI paths.
+/crates/sim-core/ @bnbcast
+/src/wasm/ @bnbcast
+/src/studio/industrial-engine.ts @bnbcast
+/src/studio/drc* @bnbcast
+/.github/ @bnbcast
+/scripts/security-check.ts @bnbcast

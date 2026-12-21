@@ -1,5 +1,5 @@
 /* Component article/encyclopedia detail view. */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import PinoutPoster from '../PinoutPoster.tsx';
 import { Icon, catMeta } from '../icons.tsx';
 import { CATALOG, bySlug, norm, subcatOf, buildDatasheetLinks } from '../catalog.ts';
@@ -9,11 +9,61 @@ import { BASE_NOSLASH, reducedMotion } from './routing.ts';
 import { loadStudio } from './lazy.ts';
 import { useCommonsImage, prewarmImg, smallThumb } from './commons.ts';
 import { svgArt, Tile, HardwareTile } from './tiles.tsx';
-import { mdNodes } from './format.tsx';
 import MiniSim from './MiniSim.tsx';
 import DatasheetCard, { allDatasheetUrl, octopartUrl, pdfSearchUrl } from './DatasheetCard.tsx';
 import type { PinDef } from '../types/schemarick.d.ts';
 import { buildJsonLdSchema } from '../studio/perf-utils.ts';
+import { escapeJsonForInlineScript, parseSafeMarkdown, sanitizeSvgArtwork } from '../studio/svg-art.ts';
+import { safeExternalUrl, safeImageSrc } from '../studio/part-generators.ts';
+
+/** Render the supported markdown subset as React nodes; raw HTML is always text, never markup. */
+function SafeMarkdown({ text }: { text: unknown }) {
+  return (
+    <>
+      {parseSafeMarkdown(text).map((segment, i) => {
+        if (segment.kind === 'bold') return <b key={i}>{segment.text}</b>;
+        if (segment.kind === 'italic') return <em key={i}>{segment.text}</em>;
+        if (segment.kind === 'code') return <code key={i}>{segment.text}</code>;
+        return <span key={i}>{segment.text}</span>;
+      })}
+    </>
+  );
+}
+
+/** Allowlist a URL before it reaches an href/src attribute. */
+function hrefFor(url: unknown, fallback = '#'): string {
+  return safeExternalUrl(url, { allowHttp: true, allowMailto: true }) ?? fallback;
+}
+
+function sanitizedSvg(markup: string): string {
+  try {
+    return sanitizeSvgArtwork(markup);
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Render sanitized SVG markup through the DOM parser instead of an HTML sink.
+ * The allowlist sanitizer runs first; the parsed node is imported only when it
+ * is a real <svg> root (DOMParser never executes scripts).
+ */
+export function SvgMarkup({ markup, className }: { markup: string; className?: string }) {
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+    host.replaceChildren();
+    if (!markup) return;
+    const clean = sanitizedSvg(markup);
+    if (!clean) return;
+    const doc = new DOMParser().parseFromString(clean, 'image/svg+xml');
+    const root = doc.documentElement;
+    if (!root || root.nodeName.toLowerCase() !== 'svg') return;
+    host.appendChild(document.importNode(root, true));
+  }, [markup]);
+  return <div ref={hostRef} className={className} />;
+}
 
 interface ArticleComponent extends IndexedComponent {
   lead?: string;
@@ -138,7 +188,7 @@ export default function Article({ slug, onToast }: { slug: string; onToast?: (ms
   }, [pins, pinQ, pinBus]);
 
   const photoInfo = useCommonsImage(c ? c.name : '', (c && c.img) || null);
-  const photoSrc = (photoInfo && photoInfo.src) || '';
+  const photoSrc = safeImageSrc(photoInfo && photoInfo.src, { allowHttp: true }) || '';
   useEffect(() => {
     if (!photoSrc) return;
     if (typeof requestIdleCallback === 'function') {
@@ -164,6 +214,19 @@ export default function Article({ slug, onToast }: { slug: string; onToast?: (ms
     main.addEventListener('scroll', onScroll, { passive: true });
     return () => main.removeEventListener('scroll', onScroll);
   }, [c, slug]);
+
+  const jsonLd = useMemo(() => (c ? escapeJsonForInlineScript(buildJsonLdSchema({
+    name: c.name,
+    description: c.summary || c._sub || c.cat,
+    url: (typeof location !== 'undefined' ? location.origin : '') + BASE_NOSLASH + '/c/' + c.slug,
+    category: c.cat
+  })) : ''), [c]);
+  const jsonLdRef = useRef<HTMLScriptElement | null>(null);
+  useEffect(() => {
+    const el = jsonLdRef.current;
+    if (el) el.textContent = jsonLd;
+  }, [jsonLd]);
+  const stageSvg = useMemo(() => (c ? svgArt(c, { width: 400, height: 244, pad: 12 }) : ''), [c]);
 
   if (!c) {
     return (
@@ -218,14 +281,7 @@ export default function Article({ slug, onToast }: { slug: string; onToast?: (ms
 
   return (
     <div className="view prod-view">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{
-        __html: buildJsonLdSchema({
-          name: c.name,
-          description: c.summary || c._sub || c.cat,
-          url: (typeof location !== 'undefined' ? location.origin : '') + BASE_NOSLASH + '/c/' + c.slug,
-          category: c.cat
-        })
-      }} />
+      <script ref={jsonLdRef} type="application/ld+json" />
       <nav className="crumb prod-crumb" aria-label="Breadcrumb">
         <a href={BASE_NOSLASH + '/'}>Home</a>
         <Icon name="chevronRight" size={12} />
@@ -245,7 +301,7 @@ export default function Article({ slug, onToast }: { slug: string; onToast?: (ms
           </div>
           <h1>{c.name}</h1>
           {hat && <p className="hatnote">{hat}</p>}
-          <p className="prod-lead">{mdNodes(lead.split('\n')[0])}</p>
+          <p className="prod-lead"><SafeMarkdown text={lead.split('\n')[0]} /></p>
 
           <div className="prod-kpi-strip" role="list" aria-label="Key hardware metrics">
             <div role="listitem"><span>Voltage</span><b className="mono">{voltageTxt}</b></div>
@@ -256,30 +312,30 @@ export default function Article({ slug, onToast }: { slug: string; onToast?: (ms
 
           <div className="prod-hero-actions">
             <a className="btn btn-primary prod-cta" href={studioHref} onPointerEnter={loadStudio}><Icon name="play" size={13} /> {preset ? 'Run Pre-Wired Circuit' : 'Open in Circuit Studio'}</a>
-            <a className="btn prod-cta-sec" href={dsHref} target="_blank" rel="noopener noreferrer"><Icon name="file" size={14} /> {dsLabel} <Icon name="external" size={12} /></a>
+            <a className="btn prod-cta-sec" href={hrefFor(dsHref)} target="_blank" rel="noopener noreferrer"><Icon name="file" size={14} /> {dsLabel} <Icon name="external" size={12} /></a>
             <button type="button" className="btn btn-sm prod-copy-btn" onClick={copySummary} title="Copy part summary & key specs"><Icon name="copy" size={13} /> Copy Specs</button>
           </div>
         </div>
 
         <div className="prod-hero-stage">
-          {photoInfo && photoInfo.src && !ibPhotoErr && (
+          {photoSrc && !ibPhotoErr && (
             <div className="ib-toggle prod-stage-seg" role="tablist" aria-label="Visual mode">
               <button type="button" role="tab" aria-selected={ibMode === 'hardware'} className={ibMode === 'hardware' ? 'on' : ''} onClick={() => setIbMode('hardware')}>Hardware</button>
-              <button type="button" role="tab" aria-selected={ibMode === 'photo'} className={ibMode === 'photo' ? 'on' : ''} onClick={() => setIbMode('photo')} onMouseEnter={() => prewarmImg(photoInfo.src)} onFocus={() => prewarmImg(photoInfo.src)}>Real Photo</button>
+              <button type="button" role="tab" aria-selected={ibMode === 'photo'} className={ibMode === 'photo' ? 'on' : ''} onClick={() => setIbMode('photo')} onMouseEnter={() => prewarmImg(photoSrc)} onFocus={() => prewarmImg(photoSrc)}>Real Photo</button>
             </div>
           )}
-          {photoInfo && photoInfo.src && !ibPhotoErr && ibMode === 'photo' ? (
+          {photoSrc && !ibPhotoErr && ibMode === 'photo' ? (
             <div className="prod-stage-visual prod-stage-photo">
-              <img src={photoInfo.src} srcSet={smallThumb(photoInfo.src) !== photoInfo.src ? `${smallThumb(photoInfo.src)} 320w, ${photoInfo.src} 640w` : undefined} sizes="(max-width:760px) 92vw, 520px" alt={c.name + ' — real photograph'} referrerPolicy="no-referrer" loading="lazy" decoding="async" className={ibPhotoLoaded ? 'loaded' : ''} onLoad={() => setIbPhotoLoaded(true)} onError={() => setIbPhotoErr(true)} />
-              {(photoInfo.page || c.imgCredit) && (
+              <img src={photoSrc} srcSet={smallThumb(photoSrc) !== photoSrc ? `${smallThumb(photoSrc)} 320w, ${photoSrc} 640w` : undefined} sizes="(max-width:760px) 92vw, 520px" alt={c.name + ' — real photograph'} referrerPolicy="no-referrer" loading="lazy" decoding="async" className={ibPhotoLoaded ? 'loaded' : ''} onLoad={() => setIbPhotoLoaded(true)} onError={() => setIbPhotoErr(true)} />
+              {(photoInfo?.page || c.imgCredit) && (
                 <div className="ib-credit">
-                  {photoInfo.page ? <>Photo: <a href={photoInfo.page} target="_blank" rel="noopener noreferrer">{photoInfo.title.replace(/^File:/, '')}</a>{photoInfo.license ? ` · ${photoInfo.license}` : ''}</> : c.imgCredit}
+                  {photoInfo?.page ? <>Photo: <a href={hrefFor(photoInfo.page)} target="_blank" rel="noopener noreferrer">{photoInfo.title.replace(/^File:/, '')}</a>{photoInfo.license ? ` · ${photoInfo.license}` : ''}</> : c.imgCredit}
                 </div>
               )}
             </div>
           ) : (
             <div className="prod-stage-visual" onClick={() => scrollTo('pinout')} title="Jump to interactive pinout diagram" role="button" tabIndex={0} onKeyDown={(e: any) => { if (e.key === 'Enter') scrollTo('pinout'); }}>
-              <div className="prod-stage-art" dangerouslySetInnerHTML={{ __html: svgArt(c, { width: 400, height: 244, pad: 12 }) }} />
+              <SvgMarkup className="prod-stage-art" markup={stageSvg} />
               <span className="prod-stage-hint"><Icon name="zoomIn" size={12} /> Inspect Interactive Pinout</span>
             </div>
           )}
@@ -307,7 +363,7 @@ export default function Article({ slug, onToast }: { slug: string; onToast?: (ms
       <div className="prod-body-v2">
         {how && how !== lead.split('\n')[0] && (
           <section className="prod-overview-copy">
-            <p className="prod-prose">{mdNodes(how)}</p>
+            <p className="prod-prose"><SafeMarkdown text={how} /></p>
           </section>
         )}
 
@@ -341,7 +397,7 @@ export default function Article({ slug, onToast }: { slug: string; onToast?: (ms
                   </thead>
                   <tbody>
                     {filteredPins.map((p) => {
-                      const col = (L.PIN_TAG_COLORS && L.PIN_TAG_COLORS[L.pinTagOf(p)[0]]) || (PIN_COLORS as Record<string, string>)[p.type] || '#888';
+                      const col = (L.PIN_TAG_COLORS && L.PIN_TAG_COLORS[L.pinTagOf(p)[0] ?? '']) || (PIN_COLORS as Record<string, string>)[p.type] || '#888';
                       const active = tipId === p.id;
                       return (
                         <tr key={p.id} className={active ? 'pin-row-on' : ''} onMouseEnter={() => setTipId(p.id)} onClick={() => setTipId(active ? null : p.id)}>
@@ -423,11 +479,11 @@ export default function Article({ slug, onToast }: { slug: string; onToast?: (ms
               <h2>Wiring &amp; Hookup Guide</h2>
               <span className="prod-sec-sub">Voltage-safe checklist</span>
             </div>
-            {wiring && <p className="prod-prose" style={{ marginBottom: 10 }}>{mdNodes(wiring)}</p>}
+            {wiring && <p className="prod-prose" style={{ marginBottom: 10 }}><SafeMarkdown text={wiring} /></p>}
             <div className="mac-group mac-steps">
               <ol>
                 {wiringStepsFor(c).map((s, i) => (
-                  <li key={i}><span className="step-num">{i + 1}</span><span>{mdNodes(s)}</span></li>
+                  <li key={i}><span className="step-num">{i + 1}</span><span><SafeMarkdown text={s} /></span></li>
                 ))}
               </ol>
             </div>
@@ -470,7 +526,7 @@ export default function Article({ slug, onToast }: { slug: string; onToast?: (ms
                 <ol>
                   {links.map((l, i) => (
                     <li key={i}>
-                      <a href={l.url} target="_blank" rel="noopener noreferrer">{l.label} <span className="muted">· {l.host} · {l.kind}</span> <Icon name="external" size={12} /></a>
+                      <a href={hrefFor(l.url)} target="_blank" rel="noopener noreferrer">{l.label} <span className="muted">· {l.host} · {l.kind}</span> <Icon name="external" size={12} /></a>
                     </li>
                   ))}
                 </ol>
@@ -479,7 +535,7 @@ export default function Article({ slug, onToast }: { slug: string; onToast?: (ms
           })()}
           <div className="mac-group prod-refs">
             <ol>
-              <li>Manufacturer reference: <a href={(c.datasheet || {}).url || '#'} target="_blank" rel="noopener noreferrer">{(c.datasheet || {}).label || 'Datasheet search'} <Icon name="external" size={12} /></a></li>
+              <li>Manufacturer reference: <a href={hrefFor((c.datasheet || {}).url)} target="_blank" rel="noopener noreferrer">{(c.datasheet || {}).label || 'Datasheet search'} <Icon name="external" size={12} /></a></li>
               <li>Datasheet mirrors for “{c.name}”: <a href={allDatasheetUrl(c.name)} target="_blank" rel="noopener noreferrer">AllDatasheet <Icon name="external" size={12} /></a> · <a href={octopartUrl(c.name)} target="_blank" rel="noopener noreferrer">Octopart <Icon name="external" size={12} /></a> · <a href={pdfSearchUrl(c.name)} target="_blank" rel="noopener noreferrer">Direct PDF Search <Icon name="external" size={12} /></a></li>
               <li>Schemarick hardware pinout &amp; nodal model — verify against your exact module revision before PCB fabrication.</li>
             </ol>

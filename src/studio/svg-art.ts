@@ -24,7 +24,8 @@ interface StudioHardwareLive {
   state?: Record<string, unknown>;
 }
 
-const L = window.SchemarickLogic as unknown as LogicBbLike;
+const L = ((typeof window !== 'undefined' ? (window as unknown as { SchemarickLogic?: LogicBbLike }).SchemarickLogic : undefined) ??
+  (globalThis as unknown as { SchemarickLogic?: LogicBbLike }).SchemarickLogic) as LogicBbLike;
 
 export const isBreadboardSlug = (s: unknown): s is string => typeof s === 'string' && s.startsWith('breadboard-');
 const bbHolePathD = (slug: string): string => L.bbAllHoles(slug).map((id) => {
@@ -32,7 +33,7 @@ const bbHolePathD = (slug: string): string => L.bbAllHoles(slug).map((id) => {
   return `M${p[0] - 3} ${p[1]}a3 3 0 1 1 6 0a3 3 0 1 1 -6 0`;
 }).join('');
 const BB_LETTER_COL = (x: number): string => 'abcdefghij'.split('').map((ch) =>
-  `<text x="${x}" y="${L.BB_COL_Y[ch] + 3}" text-anchor="middle" font-size="9" font-weight="700" fill="#55555A">${ch}</text>`
+  `<text x="${x}" y="${(L.BB_COL_Y[ch] ?? 0) + 3}" text-anchor="middle" font-size="9" font-weight="700" fill="#55555A">${ch}</text>`
 ).join('');
 
 const bbSymbolFor = (slug: string): string => {
@@ -92,11 +93,276 @@ export function getPartThumb(c: ComponentDef | null | undefined): string {
   if (!c) return '';
   const hit = _thumbCache.get(c.slug);
   if (hit) return hit;
-  const svg: string = renderHardwareSvg(c, { width: 64, height: 38, pad: 2 }) || '';
+  const svg: string = sanitizeSvgArtwork(renderHardwareSvg(c, { width: 64, height: 38, pad: 2 }) || '');
   if (_thumbCache.size > 160) {
     const oldest = _thumbCache.keys().next().value;
     if (oldest !== undefined) _thumbCache.delete(oldest);
   }
   _thumbCache.set(c.slug, svg);
   return svg;
+}
+
+/* ---------------------------------------------------------------------------
+ * Allowlist SVG sanitizer for user-supplied artwork (custom parts, imported
+ * logos, shared thumbnails). Strips scripts, foreignObject, event handlers,
+ * external/JS URLs, and unsafe CSS while keeping the drawing primitives that
+ * schematics and hardware art actually use.
+ * ------------------------------------------------------------------------- */
+
+const SVG_MAX_LENGTH = 512 * 1024;
+const SVG_MAX_DEPTH = 64;
+/** Hard ceiling on emitted DOM nodes so hostile/degenerate artwork cannot bloat the document. */
+const SVG_MAX_NODES = 20000;
+
+const SVG_ALLOWED_ELEMENTS = new Set([
+  'svg', 'g', 'defs', 'symbol', 'use', 'a', 'title', 'desc', 'metadata',
+  'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon',
+  'text', 'tspan', 'textPath', 'linearGradient', 'radialGradient', 'stop', 'pattern',
+  'clipPath', 'mask', 'filter', 'marker',
+  'feBlend', 'feColorMatrix', 'feComponentTransfer', 'feComposite', 'feDropShadow', 'feFlood',
+  'feFuncA', 'feFuncB', 'feFuncG', 'feFuncR', 'feGaussianBlur', 'feMerge', 'feMergeNode',
+  'feOffset', 'feTurbulence'
+]);
+
+const SVG_ALLOWED_ATTRS = new Set([
+  'id', 'class', 'style', 'transform', 'viewBox', 'width', 'height', 'x', 'y', 'x1', 'y1', 'x2', 'y2',
+  'cx', 'cy', 'r', 'rx', 'ry', 'd', 'points', 'fill', 'fill-opacity', 'fill-rule', 'stroke', 'stroke-width',
+  'stroke-opacity', 'stroke-linecap', 'stroke-linejoin', 'stroke-dasharray', 'stroke-dashoffset',
+  'opacity', 'font-family', 'font-size', 'font-weight', 'font-style', 'text-anchor', 'dominant-baseline',
+  'letter-spacing', 'paint-order', 'clip-path', 'clip-rule', 'mask', 'filter', 'offset', 'stop-color',
+  'stop-opacity', 'gradientUnits', 'gradientTransform', 'patternUnits', 'patternContentUnits',
+  'preserveAspectRatio', 'xmlns', 'xmlns:xlink', 'role', 'aria-label', 'aria-hidden', 'focusable',
+  'pointer-events', 'vector-effect', 'shape-rendering', 'visibility', 'display', 'overflow', 'href'
+]);
+
+const SVG_ELEMENT_CANON = new Map(Array.from(SVG_ALLOWED_ELEMENTS, (n) => [n.toLowerCase(), n] as const));
+const SVG_ATTR_CANON = new Map(Array.from(SVG_ALLOWED_ATTRS, (a) => [a.toLowerCase(), a] as const));
+const SVG_VOID_ELEMENTS = new Set(['path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'stop', 'feDropShadow', 'feGaussianBlur', 'feOffset', 'feMergeNode', 'feFlood', 'feTurbulence', 'use']);
+const SVG_TEXT_CONTAINERS = new Set(['text', 'tspan', 'textPath', 'title', 'desc']);
+const SVG_URL_ATTRS = new Set(['fill', 'stroke', 'filter', 'clip-path', 'mask', 'marker-start', 'marker-mid', 'marker-end']);
+const SVG_HREF_ATTRS = new Set(['href', 'xlink:href']);
+
+const SAFE_STYLE_PROPS = new Set([
+  'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'stroke-dasharray', 'stroke-opacity',
+  'fill-opacity', 'opacity', 'font-family', 'font-size', 'font-weight', 'font-style', 'text-anchor',
+  'dominant-baseline', 'paint-order', 'color', 'display', 'visibility', 'vector-effect', 'shape-rendering'
+]);
+
+function escapeSvgText(text: string): string {
+  return text.replace(/[&<>]/g, (ch) => (ch === '&' ? '&amp;' : ch === '<' ? '&lt;' : '&gt;'));
+}
+
+function isLocalSvgUrl(value: string): boolean {
+  return /^\s*url\(\s*['"]?#[A-Za-z0-9_-]{1,128}['"]?\s*\)\s*$/.test(value);
+}
+
+function isSafeSvgHref(value: string): boolean {
+  const v = value.trim();
+  if (/^#[A-Za-z0-9_-]{1,128}$/.test(v)) return true;
+  if (/^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+$/i.test(v)) return true;
+  return /^https:\/\/[^\s"'<>]+$/i.test(v);
+}
+
+function sanitizeStyleAttr(style: string): string | null {
+  const out: string[] = [];
+  for (const decl of style.split(';')) {
+    const idx = decl.indexOf(':');
+    if (idx < 0) continue;
+    const prop = decl.slice(0, idx).trim().toLowerCase();
+    const val = decl.slice(idx + 1).trim();
+    if (!SAFE_STYLE_PROPS.has(prop) || !val) continue;
+    if (/url\s*\(/i.test(val) && !isLocalSvgUrl(val)) continue;
+    if (/(expression|javascript:|vbscript:|behavior|-moz-binding|@import)/i.test(val)) continue;
+    out.push(`${prop}:${val}`);
+  }
+  return out.length ? out.join(';') : null;
+}
+
+function sanitizeSvgAttrName(rawName: string): string | null {
+  const lower = rawName.toLowerCase();
+  if (lower.startsWith('on')) return null;
+  return SVG_ATTR_CANON.get(lower) ?? null;
+}
+
+function sanitizeSvgAttrValue(name: string, rawValue: string): string | null {
+  const value = String(rawValue ?? '');
+  if (value.length > 8192) return null;
+  if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(value)) return null;
+  const lower = value.toLowerCase();
+  if (lower.includes('javascript:') || lower.includes('vbscript:') || lower.includes('data:text/html')) return null;
+  if (name === 'style') return sanitizeStyleAttr(value);
+  if (SVG_HREF_ATTRS.has(name.toLowerCase())) return isSafeSvgHref(value) ? value : null;
+  if (SVG_URL_ATTRS.has(name.toLowerCase()) && /url\s*\(/i.test(value) && !isLocalSvgUrl(value)) return null;
+  return value;
+}
+
+function findTagEnd(src: string, start: number): number {
+  let quote = '';
+  for (let i = start + 1; i < src.length; i++) {
+    const ch = src[i];
+    if (quote) {
+      if (ch === quote) quote = '';
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === '>') {
+      return i;
+    }
+  }
+  return -1;
+}
+
+/** Allowlist-sanitize untrusted SVG markup before it is injected into the DOM. */
+export function sanitizeSvgArtwork(markup: string): string {
+  const src = String(markup ?? '');
+  if (!src) return '';
+  if (src.length > SVG_MAX_LENGTH) throw new Error('SVG artwork exceeds the 512 KiB safety limit.');
+  let out = '';
+  const stack: string[] = [];
+  const skipStack: string[] = [];
+  let nodes = 0;
+  let i = 0;
+  while (i < src.length) {
+    const lt = src.indexOf('<', i);
+    const textEnd = lt < 0 ? src.length : lt;
+    if (textEnd > i) {
+      const text = src.slice(i, textEnd);
+      const parent = stack[stack.length - 1];
+      if (skipStack.length === 0 && parent && SVG_TEXT_CONTAINERS.has(parent)) out += escapeSvgText(text);
+    }
+    if (lt < 0) break;
+    i = lt;
+    if (src.startsWith('<!--', i)) {
+      const end = src.indexOf('-->', i + 4);
+      i = end < 0 ? src.length : end + 3;
+      continue;
+    }
+    if (src.startsWith('<![CDATA[', i)) {
+      const end = src.indexOf(']]>', i + 9);
+      const text = src.slice(i + 9, end < 0 ? src.length : end);
+      const parent = stack[stack.length - 1];
+      if (skipStack.length === 0 && parent && SVG_TEXT_CONTAINERS.has(parent)) out += escapeSvgText(text);
+      i = end < 0 ? src.length : end + 3;
+      continue;
+    }
+    if (src.startsWith('<?', i)) {
+      const end = src.indexOf('?>', i + 2);
+      i = end < 0 ? src.length : end + 2;
+      continue;
+    }
+    if (/^<!doctype/i.test(src.slice(i, i + 9))) {
+      const end = src.indexOf('>', i);
+      i = end < 0 ? src.length : end + 1;
+      continue;
+    }
+    const gt = findTagEnd(src, i);
+    if (gt < 0) break;
+    const rawTag = src.slice(i, gt + 1);
+    i = gt + 1;
+    const nameMatch = /^<\s*\/?\s*([A-Za-z][A-Za-z0-9:_-]*)/.exec(rawTag);
+    if (!nameMatch) continue;
+    const closing = /^<\s*\//.test(rawTag);
+    const rawLower = (nameMatch[1] ?? '').toLowerCase();
+    const canonical = SVG_ELEMENT_CANON.get(rawLower);
+    if (skipStack.length > 0) {
+      const selfClosing = /\/>\s*$/.test(rawTag) || (canonical ? SVG_VOID_ELEMENTS.has(canonical) : false);
+      if (closing) {
+        if (rawLower === skipStack[skipStack.length - 1]) skipStack.pop();
+      } else if (!selfClosing) {
+        skipStack.push(rawLower);
+      }
+      continue;
+    }
+    if (!canonical) {
+      if (!closing && !/\/>\s*$/.test(rawTag)) {
+        if (rawLower === 'script' || rawLower === 'style') {
+          const closeIdx = src.toLowerCase().indexOf(`</${rawLower}`, i);
+          const end = closeIdx < 0 ? -1 : src.indexOf('>', closeIdx);
+          i = end < 0 ? src.length : end + 1;
+        } else {
+          skipStack.push(rawLower);
+        }
+      }
+      continue;
+    }
+    if (closing) {
+      const idx = stack.lastIndexOf(canonical);
+      if (idx >= 0) {
+        while (stack.length > idx) out += `</${stack.pop()}>`;
+      }
+      continue;
+    }
+    if (stack.length >= SVG_MAX_DEPTH) continue;
+    if (nodes >= SVG_MAX_NODES) break;
+    nodes++;
+    const selfClosing = /\/>\s*$/.test(rawTag) || SVG_VOID_ELEMENTS.has(canonical);
+    let attrs = '';
+    const attrRe = /([A-Za-z_:][A-Za-z0-9_:.-]*)\s*=\s*("([^"]*)"|'([^']*)'|([^\s"'>]+))/g;
+    const body = rawTag.slice(nameMatch[0].length);
+    let am: RegExpExecArray | null;
+    while ((am = attrRe.exec(body)) !== null) {
+      const attrRaw = am[1];
+      if (attrRaw === undefined) continue;
+      const attrName = sanitizeSvgAttrName(attrRaw);
+      if (!attrName) continue;
+      const rawValue = am[3] ?? am[4] ?? am[5] ?? '';
+      if ((canonical === 'use' || canonical === 'textPath') && SVG_HREF_ATTRS.has(attrName.toLowerCase()) && !/^#[A-Za-z0-9_-]{1,128}$/.test(rawValue.trim())) continue;
+      const safeValue = sanitizeSvgAttrValue(attrName, rawValue);
+      if (safeValue === null) continue;
+      attrs += ` ${attrName}="${safeValue.replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}"`;
+    }
+    out += `<${canonical}${attrs}${selfClosing ? '/>' : '>'}`;
+    if (!selfClosing) stack.push(canonical);
+  }
+  while (stack.length) out += `</${stack.pop()}>`;
+  return out;
+}
+
+/* ---------------------------------------------------------------------------
+ * Safe rich-text helpers: markdown is tokenized into typed segments (never
+ * raw HTML), and JSON destined for an inline <script> is escaped so it cannot
+ * terminate the element.
+ * ------------------------------------------------------------------------- */
+
+export interface SafeMarkdownSegment {
+  kind: 'text' | 'bold' | 'italic' | 'code';
+  text: string;
+}
+
+/**
+ * Tokenize a small markdown subset (`**bold**`, `*italic*`, `` `code` ``) into
+ * typed segments for React rendering. Raw HTML is deliberately kept as text:
+ * the renderer never interprets it, so `<script>` can never become an element.
+ */
+export function parseSafeMarkdown(text: unknown, maxLength = 200_000): SafeMarkdownSegment[] {
+  const src = String(text ?? '').slice(0, Math.max(0, maxLength));
+  const out: SafeMarkdownSegment[] = [];
+  const re = /(\*\*[^*\n]+\*\*|`[^`\n]+`|\*[^*\n]+\*)/g;
+  let last = 0;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(src)) !== null) {
+    if (match.index > last) out.push({ kind: 'text', text: src.slice(last, match.index) });
+    const token = match[0];
+    if (token.startsWith('**')) out.push({ kind: 'bold', text: token.slice(2, -2) });
+    else if (token.startsWith('`')) out.push({ kind: 'code', text: token.slice(1, -1) });
+    else out.push({ kind: 'italic', text: token.slice(1, -1) });
+    last = match.index + token.length;
+  }
+  if (last < src.length) out.push({ kind: 'text', text: src.slice(last) });
+  return out;
+}
+
+/** Serialize a value as JSON with `<`, `>`, `&`, U+2028, and U+2029 escaped for inline scripts. */
+export function escapeJsonForInlineScript(value: unknown): string {
+  let json: string;
+  try {
+    json = JSON.stringify(value) ?? 'null';
+  } catch {
+    json = 'null';
+  }
+  return json
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
 }

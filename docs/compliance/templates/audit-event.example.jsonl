@@ -1,0 +1,5 @@
+{"ts":"2026-01-15T10:00:00.000Z","level":"INFO","subsystem":"release","event":"release-gate-opened","meta":{"version":"3.5.2"},"prevHash":"0000000000000000","hash":"<sha256>"}
+{"ts":"2026-01-15T10:05:00.000Z","level":"INFO","subsystem":"drc","event":"drc-complete","meta":{"errors":0,"warnings":4},"prevHash":"<sha256>","hash":"<sha256>"}
+{"ts":"2026-01-15T10:06:00.000Z","level":"WARN","subsystem":"drc","event":"waiver-accepted","meta":{"waiverId":"DRCW-2026-001","rule":"silk-over-pad"},"prevHash":"<sha256>","hash":"<sha256>"}
+{"ts":"2026-01-15T10:10:00.000Z","level":"INFO","subsystem":"export","event":"gerber-zip-built","meta":{"files":9,"sha256":"<artifact sha256>"},"prevHash":"<sha256>","hash":"<sha256>"}
+{"ts":"2026-01-15T10:15:00.000Z","level":"INFO","subsystem":"release","event":"signed-off","meta":{"roles":["engineering","qa","security","fabrication"]},"prevHash":"<sha256>","hash":"<sha256>"}

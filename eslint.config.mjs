@@ -88,6 +88,9 @@ export default [
       'no-debugger': 'error',
       'no-duplicate-case': 'error',
       'no-dupe-keys': 'error',
+      'no-eval': 'error',
+      'no-implied-eval': 'error',
+      'no-new-func': 'error',
       'no-unreachable': 'warn',
       'eqeqeq': ['off']
     }

@@ -22,7 +22,11 @@ export function parseEaglePartList(xml: string): Array<{ name: string; deviceset
   const out: Array<{ name: string; deviceset: string }> = [];
   const re = /<part\b[^>]*name="([^"]+)"[^>]*deviceset="([^"]+)"/g;
   let m: RegExpExecArray | null;
-  while ((m = re.exec(xml)) !== null) out.push({ name: m[1], deviceset: m[2] });
+  while ((m = re.exec(xml)) !== null) {
+    const name = m[1];
+    const deviceset = m[2];
+    if (name !== undefined && deviceset !== undefined) out.push({ name, deviceset });
+  }
   return out;
 }
 
@@ -31,7 +35,11 @@ export function parseFritzingInstances(xml: string): Array<{ moduleIdRef: string
   const out: Array<{ moduleIdRef: string; modelIndex: string }> = [];
   const re = /<instance\b[^>]*moduleIdRef="([^"]+)"[^>]*modelIndex="([^"]+)"/g;
   let m: RegExpExecArray | null;
-  while ((m = re.exec(xml)) !== null) out.push({ moduleIdRef: m[1], modelIndex: m[2] });
+  while ((m = re.exec(xml)) !== null) {
+    const moduleIdRef = m[1];
+    const modelIndex = m[2];
+    if (moduleIdRef !== undefined && modelIndex !== undefined) out.push({ moduleIdRef, modelIndex });
+  }
   return out;
 }
 

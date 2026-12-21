@@ -6,7 +6,7 @@
   --sidebar-fallback:#1C1E23;
   --stroke:rgba(255,255,255,.08); --stroke-strong:rgba(255,255,255,.16);
   --text-1:#F5F6F8; --text-2:#A7ADB8; --text-3:#9DA3AD;
-  --accent:#0A84FF; --accent-bright:#409CFF; --purple:#BF5AF2; --orange:#FF9F0A; --red:#FF453A; --green:#30D158; --yellow:#FFD60A; --pink:#FF6482; --teal:#64D2FF;
+  --accent:#0A84FF; --accent-bright:#409CFF; --accent-fill:#0066CC; --accent-fill-hover:#005BB5; --purple:#BF5AF2; --orange:#FF9F0A; --red:#FF453A; --green:#30D158; --yellow:#FFD60A; --pink:#FF6482; --teal:#64D2FF;
   --brand:linear-gradient(120deg,#0A84FF,#BF5AF2 55%,#FF9F0A);
   --r-xs:6px; --r-sm:8px; --r-md:12px; --r-lg:16px; --r-xl:20px; --r-pill:999px;
   --shadow-card:0 8px 24px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.06);
@@ -23,7 +23,9 @@
   --sidebar-fallback:#ECECF0;
   --stroke:rgba(0,0,0,.09); --stroke-strong:rgba(0,0,0,.18);
   --text-1:#1D1D1F; --text-2:#5A5A60; --text-3:#5E5E62;
-  --accent:#007AFF; --accent-bright:#007AFF;
+  --accent:#0066CC; --accent-bright:#0066CC; --accent-fill:#0066CC; --accent-fill-hover:#005BB5;
+  /* Semantic status colors need a darker ink variant on white (WCAG AA) */
+  --green:#0B6B33; --red:#B00020; --orange:#8A5A00; --yellow:#6B5A00; --purple:#6D28D9; --teal:#005E8F; --pink:#9D174D;
   --shadow-card:0 8px 24px rgba(0,0,0,.10), inset 0 1px 0 rgba(255,255,255,.7);
   --shadow-pop:0 24px 64px rgba(0,0,0,.22), 0 4px 16px rgba(0,0,0,.12);
 }
@@ -66,8 +68,8 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--surface-3);border:1p
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--stroke-strong);background:var(--surface-2);color:var(--text-1);border-radius:9px;padding:7px 14px;font-size:13px;font-weight:600;transition:transform .18s var(--ease-out),box-shadow .18s}
 .btn:hover{transform:translateY(-1px);box-shadow:var(--shadow-card)}
 .btn:active{transform:scale(.98)}
-.btn-primary{background:var(--accent);border-color:transparent;color:#fff}
-.btn-primary:hover{background:var(--accent-bright)}
+.btn-primary{background:var(--accent-fill);border-color:transparent;color:#fff}
+.btn-primary:hover{background:var(--accent-fill-hover)}
 .btn-green{background:var(--green);border-color:transparent;color:#04150a}
 .btn-danger{background:transparent;border-color:rgba(255,69,58,.5);color:var(--red)}
 .btn-sm{padding:5px 12px;min-height:32px;font-size:12px;border-radius:7px}
@@ -95,11 +97,11 @@ kbd{font-family:var(--mono);font-size:11px;background:var(--surface-3);border:1p
 .nav-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:0;color:var(--text-1);
   padding:6px 10px;border-radius:7px;font-size:13.5px;font-weight:500;margin:1px 0;transition:background .15s var(--ease-out),color .15s}
 .nav-item:hover{background:rgba(128,128,128,.14)}
-.nav-item.active{background:var(--accent);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+.nav-item.active{background:var(--accent-fill);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
 .nav-item .ic{width:22px;text-align:center;font-size:15px;flex:0 0 22px;display:inline-flex;align-items:center;justify-content:center}
 .nav-item .nav-lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nav-item .cnt{margin-left:auto;font-size:11px;color:var(--text-3);font-variant-numeric:tabular-nums}
-.nav-item.active .cnt{color:rgba(255,255,255,.88)}
+.nav-item.active .cnt{color:#fff}
 .nav-item-calc{padding:7px 10px;border-radius:8px;font-weight:550;border:1px solid transparent;transition:background .16s var(--ease-out),border-color .16s,color .16s,transform .12s}
 .nav-item-calc .ic{color:var(--teal)}
 .nav-item-calc:hover{background:rgba(100,210,255,.11);border-color:rgba(100,210,255,.22)}
@@ -141,3 +143,17 @@ main{flex:1;min-width:0;overflow-y:auto;scroll-behavior:smooth;position:relative
 .chip.blue{background:rgba(10,132,255,.16);color:var(--accent-bright);border-color:rgba(10,132,255,.3)}
 .chip.green{background:rgba(48,209,88,.14);color:var(--green);border-color:rgba(48,209,88,.3)}
 
+
+/* ---------- Motion accessibility: honor the OS reduced-motion preference ---------- */
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{
+    animation-duration:.001ms!important;
+    animation-iteration-count:1!important;
+    transition-duration:.001ms!important;
+    scroll-behavior:auto!important;
+  }
+  .wire-flow,.fx-ping,.fx-spin,.fx-smoke,.warn-bar.danger,.skel,.studio-tour,
+  .studio-ctx-bar,.studio-ctx-menu,.studio-file-menu,.cam-zoom-menu,.code-more-menu{
+    animation:none!important;
+  }
+}

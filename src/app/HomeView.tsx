@@ -76,7 +76,7 @@ export default function Home({ onOpenSearch }: { onOpenSearch: () => void }) {
             {heroParts.map((p) => (
               <a key={p.slug} className="bench-cell" href={BASE_NOSLASH + '/c/' + p.slug}>
                 <div className="bench-svg" dangerouslySetInnerHTML={{ __html: svgArt(p, { width: 176, height: 96, pad: 6 }) }} />
-                <span className="bench-lbl">{p.name.split('(')[0].trim()}</span>
+                <span className="bench-lbl">{(p.name.split('(')[0] ?? '').trim()}</span>
               </a>
             ))}
           </div>
@@ -98,7 +98,8 @@ export default function Home({ onOpenSearch }: { onOpenSearch: () => void }) {
       <div className="fam-grid">
         {D.CATEGORIES.map((cat) => {
           const cm = catMeta(cat);
-          const rep = bySlug.get(FAMILY_THUMB[cat]);
+          const thumbSlug = FAMILY_THUMB[cat];
+          const rep = thumbSlug !== undefined ? bySlug.get(thumbSlug) : undefined;
           const subs = TOP_SUBCATS_BY_CAT[cat] || [];
           return (
             <button key={cat} type="button" className="glass fam-card" onClick={() => go('#/explore?cat=' + encodeURIComponent(cat))}>

@@ -55,7 +55,7 @@ export class StripboardTrackCuts {
 
   list(): Array<{ row: number; col: number }> {
     return Array.from(this.cuts).map((k) => {
-      const [row, col] = k.split(',').map(Number);
+      const [row = 0, col = 0] = k.split(',').map(Number);
       return { row, col };
     });
   }

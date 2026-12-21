@@ -1,10 +1,76 @@
 /* Local Maker Profile, attached oscilloscope CSV captures, reference build photos, and achievements. */
 import { idbSet } from './idb-store.ts';
+import { safeExternalUrl } from './part-generators.ts';
 
 const PROFILE_KEY = 'schemarick:profile:v1';
 const CAPTURES_KEY = 'schemarick:captures:v1';
 const PHOTOS_KEY = 'schemarick:photos:v1';
 const PINNED_KEY = 'schemarick:pinned:v1';
+
+/** Keys owned by the maker profile; workspace-cache clearing must preserve them (0528). */
+export const PROFILE_STORAGE_KEYS: readonly string[] = Object.freeze([PROFILE_KEY, CAPTURES_KEY, PHOTOS_KEY, PINNED_KEY]);
+
+const WORKSPACE_CACHE_PREFIXES: readonly string[] = Object.freeze([
+  'schemarick:projects',
+  'schemarick:workspace-cache',
+  'schemarick:project',
+  'schemarick:autosave',
+  'schemarick:recovery',
+  'schemarick:trash',
+  'schemarick:session',
+  'project:',
+  'recovery:',
+  'trash:',
+  'quarantine:',
+  'asset:'
+]);
+
+export interface ClearableStorage {
+  readonly length: number;
+  key(index: number): string | null;
+  getItem(key: string): string | null;
+  removeItem(key: string): void;
+}
+
+export interface ClearCacheResult {
+  cleared: string[];
+  preserved: string[];
+}
+
+/**
+ * Clear workspace/project caches while keeping profile preferences isolated
+ * (0528). With key enumeration unavailable only the known project keys are
+ * removed, and profile keys are never touched.
+ */
+export function clearWorkspaceProjectCache(storage: ClearableStorage | null | undefined): ClearCacheResult {
+  const result: ClearCacheResult = { cleared: [], preserved: [] };
+  if (!storage) return result;
+  const preserved = new Set<string>(PROFILE_STORAGE_KEYS);
+  const keys: string[] = [];
+  try {
+    for (let i = 0; i < storage.length; i++) {
+      const key = storage.key(i);
+      if (key != null) keys.push(key);
+    }
+  } catch {
+    /* enumeration unavailable */
+  }
+  for (const key of keys) {
+    if (preserved.has(key)) {
+      result.preserved.push(key);
+      continue;
+    }
+    if (WORKSPACE_CACHE_PREFIXES.some((prefix) => key.startsWith(prefix))) {
+      try {
+        storage.removeItem(key);
+        result.cleared.push(key);
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+  return result;
+}
 
 export interface MakerProfile {
   name: string;
@@ -64,7 +130,7 @@ export function sanitizeProfileData(raw: Partial<MakerProfile> | null | undefine
     ? String(src.avatarColor)
     : DEFAULT_PROFILE.avatarColor;
   const rawUrl = String(src.website || '').trim();
-  const safeWebsite = /^https?:\/\//i.test(rawUrl) ? rawUrl : '';
+  const safeWebsite = safeExternalUrl(rawUrl, { allowHttp: true, allowRelative: false, maxLength: 256 }) ?? '';
   return {
     name: String(src.name || DEFAULT_PROFILE.name).trim().slice(0, 48) || DEFAULT_PROFILE.name,
     handle: cleanHandle,
@@ -78,9 +144,11 @@ export function sanitizeProfileData(raw: Partial<MakerProfile> | null | undefine
 
 export function initialsOf(name: string): string {
   const words = String(name || 'M').trim().split(/\s+/).filter(Boolean);
-  if (!words.length) return 'M';
-  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
-  return (words[0][0] + words[words.length - 1][0]).toUpperCase();
+  const first = words[0];
+  if (!first) return 'M';
+  if (words.length === 1) return first.slice(0, 2).toUpperCase();
+  const last = words[words.length - 1];
+  return ((first[0] ?? '') + (last?.[0] ?? '')).toUpperCase();
 }
 
 export function computeProfileBadges(stats: {

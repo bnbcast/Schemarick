@@ -16,6 +16,23 @@ import {
 } from './pcb-gamepad-data.ts';
 import type { GamepadComponentSpec } from './pcb-gamepad-data.ts';
 import { buildPcbGridPaths, computePinchZoom, computeWheelZoomFactor, PCB_MAX_ZOOM, PCB_MIN_ZOOM } from './pcb-shortcuts.ts';
+import { normalizeWheelDeltaY, resolveDragIntent } from './perf-input.ts';
+import { zoomToFit } from './camera.ts';
+import { PerfOverlayState, formatPerfOverlayLines } from './perf-utils.ts';
+
+/** Default view of the 150×85mm gamepad board (also used by the one-click Reset). */
+const DEFAULT_GAMEPAD_CAMERA: PcbCamera = { x: -340, y: -195, k: 1.35 };
+
+const viewBtnStyle: CSSProperties = {
+  padding: '3px 9px',
+  borderRadius: 6,
+  border: '1px solid rgba(255,255,255,.28)',
+  background: 'rgba(15,23,42,.55)',
+  color: '#f8fafc',
+  fontSize: 11.5,
+  fontWeight: 600,
+  cursor: 'pointer'
+};
 
 export interface PcbCamera {
   x: number; // world mm at left edge of viewport
@@ -151,16 +168,48 @@ export default function PcbGamepadCanvas({
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const ctxMenuRef = useRef<HTMLDivElement | null>(null);
   const [vp, setVp] = useState({ w: 960, h: 640 });
-  const [internalCam, setInternalCam] = useState<PcbCamera>({ x: -340, y: -195, k: 1.35 });
+  const [internalCam, setInternalCam] = useState<PcbCamera>({ ...DEFAULT_GAMEPAD_CAMERA });
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [selectedTraceId, setSelectedTraceId] = useState<string | null>(null);
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number } | null>(null);
   const [openSub, setOpenSub] = useState<SubMenuId>(null);
   const panRef = useRef<{ startX: number; startY: number; origX: number; origY: number; moved: boolean } | null>(null);
+  const panRafRef = useRef(0);
+  const panPendingRef = useRef<PcbCamera | null>(null);
+  const suppressTimerRef = useRef(0);
   const compDragRef = useRef<{ lastX: number; lastY: number; accX: number; accY: number; moved: boolean; committed: boolean } | null>(null);
   const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
   const pinchRef = useRef<{ startDist: number; startK: number; worldMidX: number; worldMidY: number } | null>(null);
   const suppressClickRef = useRef(false);
+  const spaceHeldRef = useRef(false);
+  const [perfVisible, setPerfVisible] = useState(false);
+  const [perfSnap, setPerfSnap] = useState({ visible: false, fps: 60, p95Ms: 16.7, entityCount: 0 });
+  const perfStateRef = useRef<PerfOverlayState | null>(null);
+  if (perfStateRef.current === null) perfStateRef.current = new PerfOverlayState();
+  const entityTotal = components.length + GAMEPAD_TRACES.length + GAMEPAD_VIAS.length;
+
+  // FPS / p95 / entity-count diagnostics overlay: samples every frame, re-renders twice a second.
+  useEffect(() => {
+    if (!perfVisible) return;
+    const perf = perfStateRef.current;
+    if (!perf) return;
+    perf.toggle(true);
+    perf.setEntityCount(entityTotal);
+    let raf = 0;
+    let last = 0;
+    const loop = (now: number) => {
+      if (last > 0) perf.recordFrame(now - last);
+      last = now;
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    const id = window.setInterval(() => setPerfSnap({ ...perf.snapshot() }), 500);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearInterval(id);
+    };
+  }, [perfVisible, entityTotal]);
+  const perfLines = formatPerfOverlayLines(perfSnap);
 
   const cam = camera ?? internalCam;
   const camRef = useRef<PcbCamera>(cam);
@@ -172,6 +221,46 @@ export default function PcbGamepadCanvas({
   };
   const setCamRef = useRef(setCam);
   setCamRef.current = setCam;
+
+  // Coalesce pointer panning into one camera commit per frame; clean everything up on unmount.
+  const flushPan = () => {
+    panRafRef.current = 0;
+    const next = panPendingRef.current;
+    panPendingRef.current = null;
+    if (next) setCamRef.current(next);
+  };
+
+  useEffect(() => () => {
+    if (panRafRef.current) window.cancelAnimationFrame(panRafRef.current);
+    if (suppressTimerRef.current) window.clearTimeout(suppressTimerRef.current);
+  }, []);
+
+  // Spacebar = temporary hand tool (space-drag pan), released on keyup/blur.
+  useEffect(() => {
+    const isTypingTarget = (target: EventTarget | null): boolean => {
+      const el = target as HTMLElement | null;
+      if (!el || !el.tagName) return false;
+      const tag = el.tagName.toLowerCase();
+      return tag === 'input' || tag === 'textarea' || tag === 'select' || el.isContentEditable === true;
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' && e.key !== ' ') return;
+      if (isTypingTarget(e.target)) return;
+      spaceHeldRef.current = true;
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.code === 'Space' || e.key === ' ') spaceHeldRef.current = false;
+    };
+    const onBlur = () => { spaceHeldRef.current = false; };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, []);
 
   useEffect(() => {
     const el = wrapRef.current;
@@ -234,7 +323,7 @@ export default function PcbGamepadCanvas({
       const sy = e.clientY - rect.top;
       const cur = pendingCam || camRef.current;
       const [wx, wy] = screenToWorld(sx, sy, cur);
-      const factor = computeWheelZoomFactor(e.deltaY, e.ctrlKey);
+      const factor = computeWheelZoomFactor(normalizeWheelDeltaY(e), e.ctrlKey);
       const nextK = Math.max(PCB_MIN_ZOOM, Math.min(PCB_MAX_ZOOM, Number((cur.k * factor).toFixed(4))));
       const next: PcbCamera = {
         x: Number((wx - sx / nextK).toFixed(4)),
@@ -285,7 +374,8 @@ export default function PcbGamepadCanvas({
   );
 
   const handlePointerDown = (e: { pointerId?: number; pointerType?: string; button: number; target: unknown; clientX: number; clientY: number; preventDefault?: () => void }) => {
-    if (e.button !== 0 && e.button !== 1 && e.pointerType !== 'touch') return;
+    const intent = resolveDragIntent({ button: e.button, spaceHeld: spaceHeldRef.current, cursorMode, surface: 'pan' });
+    if (intent === 'ignore' && e.pointerType !== 'touch') return;
     if (typeof e.pointerId === 'number') {
       pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pointersRef.current.size >= 2) {
@@ -295,16 +385,18 @@ export default function PcbGamepadCanvas({
         compDragRef.current = null;
         suppressClickRef.current = true;
         const pts = Array.from(pointersRef.current.values());
-        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        const p0 = pts[0], p1 = pts[1];
+        if (p0 === undefined || p1 === undefined) return;
+        const dist = Math.hypot(p1.x - p0.x, p1.y - p0.y);
         const rect = wrapRef.current?.getBoundingClientRect();
-        const midX = (pts[0].x + pts[1].x) / 2 - (rect?.left ?? 0);
-        const midY = (pts[0].y + pts[1].y) / 2 - (rect?.top ?? 0);
+        const midX = (p0.x + p1.x) / 2 - (rect?.left ?? 0);
+        const midY = (p0.y + p1.y) / 2 - (rect?.top ?? 0);
         const [wx, wy] = screenToWorld(midX, midY, cam);
         pinchRef.current = { startDist: Math.max(10, dist), startK: cam.k, worldMidX: wx, worldMidY: wy };
         return;
       }
     }
-    if ((e.target as Element)?.closest('[data-pcb-part]')) return;
+    if (intent !== 'pan' && (e.target as Element)?.closest('[data-pcb-part]')) return;
     panRef.current = { startX: e.clientX, startY: e.clientY, origX: cam.x, origY: cam.y, moved: false };
   };
 
@@ -315,10 +407,12 @@ export default function PcbGamepadCanvas({
     if (pinchRef.current && pointersRef.current.size >= 2) {
       if (e.preventDefault) e.preventDefault();
       const pts = Array.from(pointersRef.current.values());
-      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const p0 = pts[0], p1 = pts[1];
+      if (p0 === undefined || p1 === undefined) return;
+      const dist = Math.hypot(p1.x - p0.x, p1.y - p0.y);
       const rect = wrapRef.current?.getBoundingClientRect();
-      const midX = (pts[0].x + pts[1].x) / 2 - (rect?.left ?? 0);
-      const midY = (pts[0].y + pts[1].y) / 2 - (rect?.top ?? 0);
+      const midX = (p0.x + p1.x) / 2 - (rect?.left ?? 0);
+      const midY = (p0.y + p1.y) / 2 - (rect?.top ?? 0);
       const nextK = computePinchZoom(pinchRef.current.startK, pinchRef.current.startDist, dist, PCB_MIN_ZOOM, PCB_MAX_ZOOM);
       setCam({
         x: pinchRef.current.worldMidX - midX / nextK,
@@ -361,22 +455,24 @@ export default function PcbGamepadCanvas({
     const dy = e.clientY - p.startY;
     if (Math.hypot(dx, dy) > 4) p.moved = true;
     if (p.moved) {
-      setCam({
+      panPendingRef.current = {
         x: p.origX - dx / Math.max(0.05, cam.k),
         y: p.origY - dy / Math.max(0.05, cam.k),
         k: cam.k
-      });
+      };
+      if (!panRafRef.current) panRafRef.current = window.requestAnimationFrame(flushPan);
     }
   };
 
   const handlePointerUp = (e?: { pointerId?: number }) => {
+    if (panRafRef.current || panPendingRef.current) flushPan();
     if (e && typeof e.pointerId === 'number') {
       pointersRef.current.delete(e.pointerId);
     }
     if (pinchRef.current) {
       if (pointersRef.current.size < 2) pinchRef.current = null;
       if (pointersRef.current.size === 0) {
-        setTimeout(() => { suppressClickRef.current = false; }, 60);
+        suppressTimerRef.current = window.setTimeout(() => { suppressClickRef.current = false; }, 60);
       }
       panRef.current = null;
       compDragRef.current = null;
@@ -435,10 +531,12 @@ export default function PcbGamepadCanvas({
             panRef.current = null;
             suppressClickRef.current = true;
             const pts = Array.from(pointersRef.current.values());
-            const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+            const p0 = pts[0], p1 = pts[1];
+            if (p0 === undefined || p1 === undefined) return;
+            const dist = Math.hypot(p1.x - p0.x, p1.y - p0.y);
             const rect = wrapRef.current?.getBoundingClientRect();
-            const midX = (pts[0].x + pts[1].x) / 2 - (rect?.left ?? 0);
-            const midY = (pts[0].y + pts[1].y) / 2 - (rect?.top ?? 0);
+            const midX = (p0.x + p1.x) / 2 - (rect?.left ?? 0);
+            const midY = (p0.y + p1.y) / 2 - (rect?.top ?? 0);
             const [wx, wy] = screenToWorld(midX, midY, cam);
             pinchRef.current = { startDist: Math.max(10, dist), startK: cam.k, worldMidX: wx, worldMidY: wy };
             e.stopPropagation();
@@ -449,7 +547,7 @@ export default function PcbGamepadCanvas({
           e.stopPropagation();
           return;
         }
-        if (e.button !== 0 || cursorMode === 'pan') return;
+        if (e.button !== 0 || cursorMode === 'pan' || spaceHeldRef.current) return;
         e.stopPropagation();
         setSelectedTraceId(null);
         const already = isSel && !e.shiftKey;
@@ -756,10 +854,10 @@ export default function PcbGamepadCanvas({
               )}
               {layers.pads && (
                 <>
-                  {[[-6.6, -6.6], [6.6, -6.6], [-6.6, 6.6], [6.6, 6.6]].map(([px, py]) => (
-                    <g key={`${px}_${py}`}>
-                      <rect x={px - 1.5} y={py - 1.5} width={3.0} height={3.0} rx={0.25} fill={padColor} stroke="#1f2937" strokeWidth={0.2} />
-                      <circle cx={px} cy={py} r={0.85} fill={holeColor} />
+                  {[[-6.6, -6.6], [6.6, -6.6], [-6.6, 6.6], [6.6, 6.6]].map((ptPair) => (
+                    <g key={`${ptPair[0] ?? 0}_${ptPair[1] ?? 0}`}>
+                      <rect x={(ptPair[0] ?? 0) - 1.5} y={(ptPair[1] ?? 0) - 1.5} width={3.0} height={3.0} rx={0.25} fill={padColor} stroke="#1f2937" strokeWidth={0.2} />
+                      <circle cx={ptPair[0] ?? 0} cy={ptPair[1] ?? 0} r={0.85} fill={holeColor} />
                     </g>
                   ))}
                   {[-2.5, 0, 2.5].map((px) => (
@@ -892,6 +990,7 @@ export default function PcbGamepadCanvas({
         overflow: 'hidden',
         userSelect: 'none',
         WebkitUserSelect: 'none',
+        overscrollBehaviorX: 'contain',
         touchAction: 'none'
       }}
       onContextMenu={(e: { preventDefault: () => void; clientX: number; clientY: number }) => {
@@ -1120,6 +1219,22 @@ export default function PcbGamepadCanvas({
         </g>
       </svg>
 
+      {/* FPS / frame-time p95 / entity-count diagnostics overlay */}
+      {perfVisible && (
+        <div
+          data-testid="pcb-perf-overlay"
+          style={{
+            position: 'absolute', top: 10, right: 10, zIndex: 32, pointerEvents: 'none',
+            display: 'grid', gap: 1, padding: '6px 10px', borderRadius: 8,
+            background: 'rgba(2,6,23,.82)', color: '#e2e8f0', fontFamily: 'monospace', fontSize: 11, lineHeight: 1.5
+          }}
+        >
+          <span>{perfLines.fps}</span>
+          <span>{perfLines.p95}</span>
+          <span>{perfLines.entities}</span>
+        </div>
+      )}
+
       {/* Subtle Component Hover Badge */}
       {hoveredComp && !ctxMenu && (
         <div
@@ -1147,6 +1262,44 @@ export default function PcbGamepadCanvas({
           <span style={{ color: '#94a3b8' }}>({hoveredComp.footprint})</span>
         </div>
       )}
+
+      {/* One-click Fit / Reset view controls */}
+      <div style={{ position: 'absolute', right: 10, bottom: 10, display: 'flex', gap: 6, zIndex: 31 }}>
+        <button
+          type="button"
+          aria-label="Zoom to fit board"
+          title="Zoom to fit"
+          onClick={() => {
+            if (onFitView) { onFitView(); return; }
+            setCam(
+              zoomToFit(
+                {
+                  minX: -GAMEPAD_BOARD_WIDTH_MM / 2,
+                  minY: -GAMEPAD_BOARD_HEIGHT_MM / 2,
+                  maxX: GAMEPAD_BOARD_WIDTH_MM / 2,
+                  maxY: GAMEPAD_BOARD_HEIGHT_MM / 2
+                },
+                vp.w,
+                vp.h,
+                28,
+                { minK: PCB_MIN_ZOOM, maxK: PCB_MAX_ZOOM }
+              )
+            );
+          }}
+          style={viewBtnStyle}
+        >
+          Fit
+        </button>
+        <button
+          type="button"
+          aria-label="Reset view"
+          title="Reset view"
+          onClick={() => setCam({ ...DEFAULT_GAMEPAD_CAMERA })}
+          style={viewBtnStyle}
+        >
+          Reset
+        </button>
+      </div>
 
       {/* EasyEDA Canvas Right-Click Context Menu */}
       {ctxMenu && (
@@ -1191,6 +1344,10 @@ export default function PcbGamepadCanvas({
           </button>
           <button type="button" role="menuitem" style={ctxBtnStyle} onClick={() => { setCtxMenu(null); onFitView && onFitView(); }}>
             <span>Fit in Window</span><span style={{ color: '#9ca3af', fontSize: 10.5 }}>K</span>
+          </button>
+          <button type="button" role="menuitem" style={ctxBtnStyle} onClick={() => { setCtxMenu(null); setPerfVisible((v) => !v); }}>
+            <span>{perfVisible ? 'Hide' : 'Show'} Performance Overlay</span>
+            <span style={{ color: '#9ca3af', fontSize: 10.5 }}>{entityTotal}</span>
           </button>
           <div style={{ height: 1, background: '#e5e7eb', margin: '3px 0' }} />
 

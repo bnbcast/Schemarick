@@ -1,0 +1,1103 @@
+# Schemarick Studio — 1,000-Item Industrial Production Hardening Checklist
+
+A concrete, numbered engineering checklist of **1,000 hardening items** across **20 domains (50 items each)** to take Schemarick Studio (`src/studio/*`, `crates/sim-core/*`, `src/wasm/*`, `src/core/*`, `scripts/*`, `.github/workflows/*`) to industrial production readiness.
+
+---
+
+## 1. Architecture, State Management & Undo/Redo Reliability (0001–0050)
+
+- [x] **0001.** Eliminate circular imports between `src/studio/*` modules via an ESLint `import/no-cycle` rule.
+- [ ] **0002.** Enforce strict unidirectional data flow from project store to Breadboard, Schematic, PCB, and 3D views.
+- [x] **0003.** Replace ad-hoc mutable object edits in `history.ts` with immutable structural snapshots or command patches.
+- [ ] **0004.** Guarantee every mutating user action pushes exactly one atomic undo/redo transaction.
+- [ ] **0005.** Coalesce high-frequency drag/slider events into a single undo entry using gesture begin/commit boundaries.
+- [ ] **0006.** Cancel in-flight drag transactions cleanly on `Escape`, `blur`, or `pointercancel` without corrupting state.
+- [x] **0007.** Enforce a configurable memory cap on the undo/redo stack (bytes + entry count) with LRU eviction.
+- [ ] **0008.** Keep undo history synchronized across linked Breadboard, Schematic, and PCB cross-view mutations.
+- [x] **0009.** Validate undo/redo state invariants in dev/test builds after every pop/push operation.
+- [x] **0010.** Prevent stale React closure reads inside `requestAnimationFrame` loops by reading latest refs or store selectors.
+- [ ] **0011.** Isolate React ErrorBoundaries around each major pane (`StudioPanes.tsx`, `PcbStudioDock.tsx`, `PcbPhotoAnd3DView.tsx`, `IndustrialConsole.tsx`).
+- [ ] **0012.** Provide one-click "Recover / Reset Pane" fallback inside each ErrorBoundary without losing the open project.
+- [x] **0013.** Ensure switching projects cancels all pending timers, workers, WebSerial streams, and RAF callbacks from the previous project.
+- [x] **0014.** Centralize all feature flags and experimental toggles in a single typed config registry.
+- [x] **0015.** Remove direct `window.*` global state mutations in favor of typed module stores or context providers.
+- [x] **0016.** Gate legacy code paths (`legacy/*`) out of production bundles and runtime imports completely.
+- [ ] **0017.** Deduplicate overlapping helper modules (`pcb-ui-helpers.ts`, `helpers.ts`, `sketch-utils.ts`) behind clear domain boundaries.
+- [ ] **0018.** Enforce stable, globally unique entity IDs (UUIDv4/ULID) for components, nets, wires, traces, vias, and pads.
+- [ ] **0019.** Reject duplicate entity IDs during import, paste, and merge operations with automatic deterministic remapping.
+- [x] **0020.** Validate canonical project schema version and run sequential migrations on load.
+- [x] **0021.** Preserve unknown future schema fields during round-trip save/load for forward compatibility.
+- [ ] **0022.** Implement a single source of truth for component selection, hover, highlight, and locked state.
+- [ ] **0023.** Guard all array indexing and map lookups on entity IDs against deleted/dangling references.
+- [ ] **0024.** Run automatic referential-integrity sweeps after delete, cut, paste, and swap operations.
+- [ ] **0025.** Ensure copy/paste across projects remaps net IDs, designators, and hierarchical sheet references safely.
+- [x] **0026.** Guarantee deterministic ordering of serialized object keys so diffs and checksums are stable.
+- [ ] **0027.** Add monotonic revision counters to project documents to detect concurrent or stale writes.
+- [x] **0028.** Separate transient UI viewport state (pan, zoom, active tool, hover) from persisted document state.
+- [x] **0029.** Prevent background simulation ticks from triggering full React tree re-renders.
+- [ ] **0030.** Memoize expensive derived selectors (netlist, BOM, ratsnest, DRC summary) with structural cache keys.
+- [ ] **0031.** Handle rapid tab/mode switching (`Breadboard` ↔ `Schematic` ↔ `PCB` ↔ `3D`) without losing focus or dirty flags.
+- [x] **0032.** Maintain an explicit dirty-state tracker that distinguishes unsaved edits from camera/UI toggles.
+- [x] **0033.** Warn on `beforeunload` when dirty state exists and autosave has not flushed.
+- [ ] **0034.** Ensure modal dialogs (`StudioModals.tsx`, `PcbDialogs.tsx`, `LibraryBrowserModal.tsx`) isolate state until explicit commit.
+- [ ] **0035.** Prevent nested modal focus/state collisions with a centralized dialog stack manager.
+- [ ] **0036.** Guard all async operations with `AbortController` so unmounted views never call `setState` on stale work.
+- [ ] **0037.** Define explicit state machines for multi-step interactive tools (route, polygon draw, measure, mirror, align).
+- [x] **0038.** Ensure every interactive tool supports clean reset on tool change or project reload.
+- [ ] **0039.** Ban silent `catch {}` blocks; require typed error categorization and structured reporting.
+- [ ] **0040.** Standardize Result/Option return shapes across pure engineering helpers in `src/studio/*`.
+- [x] **0041.** Freeze shared default constants (`DEFAULT_NET_CLASSES`, presets, catalogs) with deep immutability in dev mode.
+- [x] **0042.** Decouple pure geometry/EDA logic from DOM/Canvas/React imports so 100% of core logic runs in Node tests.
+- [ ] **0043.** Add explicit lifecycle hooks (`mount`, `dispose`, `suspend`, `resume`) for every background engine/worker.
+- [x] **0044.** Guarantee idempotent initialization of Studio singletons (`audio-synth.ts`, `sim-core-loader.ts`, `idb-store.ts`).
+- [ ] **0045.** Ensure graceful degradation when optional browser APIs (WebGL2, WebGPU, WebSerial, SharedArrayBuffer, OffscreenCanvas) are missing.
+- [x] **0046.** Prevent cross-project state leakage in shared module-level caches (`pcb-ui-state.ts`, `studio-wiring.ts`).
+- [x] **0047.** Enforce clear layering: `src/core` → `src/wasm` → `src/studio/domain` → `src/studio/ui`.
+- [ ] **0048.** Document and enforce module ownership boundaries for all `batch*-extras.ts` files, folding stable logic into named domains.
+- [ ] **0049.** Guarantee deterministic startup sequence with explicit loading progress and timeout recovery.
+- [x] **0050.** Add a startup self-check verifying critical invariants (schema registry, WASM ABI version, storage availability).
+
+---
+
+## 2. TypeScript Strictness, Static Analysis & Code Hygiene (0051–0100)
+
+- [ ] **0051.** Enable `strict: true` across the entire `tsconfig.json` with zero `@ts-ignore` suppressions.
+- [x] **0052.** Enable `noUncheckedIndexedAccess: true` to catch undefined array/record reads at compile time.
+- [x] **0053.** Enable `exactOptionalPropertyTypes: true` to eliminate ambiguous `undefined` vs omitted fields.
+- [x] **0054.** Enable `noImplicitOverride: true` and `noFallthroughCasesInSwitch: true`.
+- [x] **0055.** Enable `useUnknownInCatchVariables: true` and narrow every caught error explicitly.
+- [ ] **0056.** Replace all remaining `any` casts in `src/studio/*` with strict interfaces or discriminated unions.
+- [ ] **0057.** Use branded types for units (`Mm`, `Mil`, `Nm`, `Rad`, `Deg`, `Ohm`, `Volt`, `Amp`, `Hz`, `Second`).
+- [ ] **0058.** Use branded types for IDs (`ComponentId`, `NetId`, `PinId`, `SheetId`, `TraceId`, `ViaId`).
+- [ ] **0059.** Enforce exhaustive `switch` checks with `assertNever` on all discriminated unions.
+- [ ] **0060.** Eliminate non-null assertions (`!`) in production code paths; replace with explicit runtime guards.
+- [x] **0061.** Make `npm run lint` run both ESLint (`eslint.config.mjs`) and `tsc --noEmit` instead of `tsc` only.
+- [ ] **0062.** Enable `eslint-plugin-react-hooks` `exhaustive-deps` as an error across all `.tsx` files.
+- [ ] **0063.** Add `@typescript-eslint/no-floating-promises` and `no-misused-promises` to catch unhandled async failures.
+- [ ] **0064.** Add ESLint rules forbidding `eval`, `new Function`, `innerHTML`, `outerHTML`, and `document.write`.
+- [ ] **0065.** Add ESLint rule forbidding raw `console.log` in production modules (route through logger).
+- [ ] **0066.** Validate all external JSON inputs (imports, URL hashes, localStorage, IndexedDB, postMessage) with runtime schema guards.
+- [ ] **0067.** Generate TypeScript bindings for `crates/sim-core` FFI/WASM structures automatically from a single schema.
+- [ ] **0068.** Eliminate duplicate `.js` and `.ts` sibling files in `src/core` and `scripts/` or verify parity in CI.
+- [ ] **0069.** Enforce finite-number checks (`Number.isFinite`) at every numeric input and geometry boundary.
+- [ ] **0070.** Eliminate floating-point equality checks (`===`) on coordinates in favor of tolerance helpers (`EPSILON`).
+- [x] **0071.** Add JSDoc unit annotations to every physical/electrical calculation function in `ee-calculators.ts` and `industrial-engine.ts`.
+- [ ] **0072.** Ban magic numbers for clearances, grid pitches, tolerances, and timeouts; centralize in `constants.ts`.
+- [ ] **0073.** Detect and remove dead exports and unused files with a dead-code analyzer (e.g., Knip/ts-prune).
+- [ ] **0074.** Detect and eliminate duplicate logic blocks across `pcb-*`, `schematic-*`, and `batch*` modules.
+- [x] **0075.** Pin exact TypeScript, ESLint, Vite, and React versions in `package-lock.json` and audit upgrades.
+- [ ] **0076.** Ensure `src/wasm/sim-core-loader.ts` exposes strictly typed wrappers with no untyped pointer arithmetic in callers.
+- [ ] **0077.** Enforce pure-function lint guidelines on simulation kernels and geometry helpers (no hidden mutation of args).
+- [x] **0078.** Standardize coordinate conventions (`origin`, `+Y` direction, CW vs CCW angle) in one documented module.
+- [ ] **0079.** Enforce explicit rounding rules (`mmToNm` integer nanometers) for internal PCB/DRC geometry math.
+- [x] **0080.** Ban `Date.now()` / `Math.random()` inside deterministic engines (solver, autorouter, exporters, CRDT replay).
+- [x] **0081.** Replace `parseInt(x)` without radix with `Number.parseInt(x, 10)` or strict numeric parsers.
+- [x] **0082.** Enforce locale-independent decimal parsing (`.` separator) for all EDA/SPICE/Gerber/CSV numbers.
+- [ ] **0083.** Validate string lengths and regex complexity to prevent ReDoS on user-supplied net/part names and search queries.
+- [ ] **0084.** Type all `postMessage` worker request/response envelopes as versioned discriminated unions.
+- [ ] **0085.** Add compile-time checks verifying every icon/shortcut/command ID maps to a real handler.
+- [ ] **0086.** Enforce consistent `AbortSignal` parameter forwarding on all async I/O and worker calls.
+- [ ] **0087.** Add strict typing for keyboard shortcut descriptors in `pcb-shortcuts.ts` with conflict detection.
+- [x] **0088.** Ensure all custom errors extend a base `SchemarickError` with machine-readable `code`, `context`, and `recoverable`.
+- [x] **0089.** Enforce zero warnings policy in `tsc` and `eslint` within CI pull-request checks.
+- [x] **0090.** Add pre-commit hooks checking typecheck, lint, formatting (`.editorconfig`), and secret scanning.
+- [ ] **0091.** Split overly large `.tsx`/`.ts` files (>800 lines) into focused, cohesive modules.
+- [x] **0092.** Eliminate implicit global DOM types inside Node-executed test and script modules.
+- [x] **0093.** Separate `tsconfig.app.json`, `tsconfig.node.json`, and `tsconfig.test.json` cleanly.
+- [x] **0094.** Ensure `npm run version:check` verifies `package.json`, `Cargo.toml`, manifest, and UI version strings match.
+- [ ] **0095.** Validate all regex patterns used in `classifyNetName` and parsers against adversarial edge cases.
+- [x] **0096.** Remove stale `TODO`/`FIXME` stubs or convert them into tracked issue IDs with owners.
+- [ ] **0097.** Add automated license-header and SPDX compliance checks for all source files.
+- [ ] **0098.** Enforce `readonly` on interface array/object properties returned from shared caches and stores.
+- [ ] **0099.** Enforce consistent naming conventions for `mm`, `mil`, `px`, and `nm` suffixes across every coordinate variable.
+- [ ] **0100.** Run `cargo clippy -- -D warnings` and `tsc --noEmit` together as mandatory gates on every merge.
+
+---
+
+## 3. Rust/WASM Simulation Core (`crates/sim-core`) Hardening (0101–0150)
+
+- [ ] **0101.** Audit every `unsafe` block in `crates/sim-core` and document safety invariants with `// SAFETY:` comments.
+- [ ] **0102.** Eliminate unnecessary `unsafe` blocks and enable `#![deny(unsafe_op_in_unsafe_fn)]`.
+- [ ] **0103.** Check all FFI entry points against null pointers, misaligned pointers, and zero-length slices.
+- [ ] **0104.** Guard all pointer/offset arithmetic against integer overflow with `checked_add`/`checked_mul`/`checked_sub`.
+- [ ] **0105.** Catch Rust panics at the WASM/C ABI boundary or eliminate `.unwrap()`/`.expect()` across all library modules.
+- [ ] **0106.** Replace every `.unwrap()` in `src/*.rs` with typed `Result<T, SimCoreError>` error propagation.
+- [ ] **0107.** Verify `schemarick_sim_core.h` C header matches exported Rust symbols and struct layouts automatically in CI.
+- [ ] **0108.** Add ABI version handshake between `src/wasm/sim-core-loader.ts` and `crates/sim-core/src/lib.rs`.
+- [ ] **0109.** Validate all incoming byte buffers (lengths, magic headers, CRC32 via `crc.rs`) before deserializing.
+- [ ] **0110.** Cap maximum allocation sizes in `lz4.rs`, `catalog_bin.rs`, and parsers to prevent OOM/zip-bomb crashes.
+- [x] **0111.** Guarantee `lz4.rs` decompression rejects truncated streams, invalid offsets, and runaway output sizes.
+- [ ] **0112.** Verify `crc.rs` matches standard IEEE CRC-32 test vectors and fuzz against random byte sequences.
+- [ ] **0113.** Add explicit step/iteration budgets to `newton.rs`, `autorouter.rs`, and `scheduler.rs` so WASM never hangs.
+- [ ] **0114.** Support cooperative cancellation tokens from JS into long-running Rust/WASM operations.
+- [ ] **0115.** Validate `NaN`/`Inf` handling across `math.rs`, `fft.rs`, `noise.rs`, and `newton.rs` (zero silent NaN propagation).
+- [ ] **0116.** Ensure `fft.rs` validates power-of-two lengths (or handles arbitrary lengths safely) and avoids overflow.
+- [ ] **0117.** Run `cargo miri test` on unsafe/FFI data structures in CI.
+- [ ] **0118.** Enable `overflow-checks = true` in test/fuzz profiles and audit wrapping math in release builds.
+- [ ] **0119.** Enforce deterministic floating-point behavior and seedable PRNGs in `noise.rs` and `batch_core.rs`.
+- [ ] **0120.** Verify `bvh.rs` handles empty sets, degenerate zero-area bounds, duplicate centroids, and NaN coordinates.
+- [ ] **0121.** Cap recursion depth in `bvh.rs`, `ast.rs`, and `clipper.rs` to prevent WASM stack overflow.
+- [ ] **0122.** Test `sim-core` WASM binary loading in Safari, Firefox, Chromium, and headless Node.
+- [x] **0123.** Provide a clean JS fallback path when WASM compilation/instantiation fails or is blocked by CSP.
+- [ ] **0124.** Implement streaming WASM instantiation (`WebAssembly.instantiateStreaming`) with MIME-type fallback.
+- [ ] **0125.** Track WASM linear memory growth and add memory-pressure warnings / automatic buffer reuse pools.
+- [ ] **0126.** Verify no linear-memory leaks occur across 10,000 repeated JS↔WASM calls (freed allocations check).
+- [ ] **0127.** Zero/recycle scratch buffers cleanly between runs to avoid leaking previous project data.
+- [ ] **0128.** Pin exact Rust toolchain version via `rust-toolchain.toml` for reproducible WASM builds.
+- [ ] **0129.** Add `wasm-opt -Oz` size/speed verification and enforce a strict `.wasm` byte-size budget in CI.
+- [ ] **0130.** Run `cargo audit` and `cargo deny` in `rust-sim-core.yml` to block vulnerable or unlicensed crates.
+- [ ] **0131.** Check `schemarick_sim_core` builds cleanly with `--no-default-features` and on `wasm32-unknown-unknown`.
+- [ ] **0132.** Validate `schema.rs` rejects unknown major versions and malformed varints/UTF-8 cleanly.
+- [ ] **0133.** Harden `ast.rs` and `codegen.rs` against deeply nested expressions and identifier injection.
+- [ ] **0134.** Fuzz `kicad.rs`, `fritzing.rs`, `gerber.rs`, `excellon.rs`, and `dxf.rs` parsers with `cargo-fuzz`/libFuzzer.
+- [ ] **0135.** Ensure `protocol_analyzer.rs` and `protocols.rs` handle partial/corrupted frames and baud-rate drift gracefully.
+- [ ] **0136.** Verify `batch_core.rs` isolates per-job failures so one bad circuit cannot abort the entire batch.
+- [ ] **0137.** Move heavy WASM execution off the UI thread into a dedicated Web Worker with transferable `ArrayBuffer`s.
+- [ ] **0138.** Handle Web Worker crashes (`onerror`) with automatic restart and last-known-good state recovery.
+- [ ] **0139.** Guard `SharedArrayBuffer`/Atomics usage behind `crossOriginIsolated` checks with non-SAB fallback.
+- [ ] **0140.** Add structured error codes shared identically between Rust `SimCoreError` and TypeScript error handlers.
+- [ ] **0141.** Benchmark every Rust kernel (`criterion`) in CI to catch performance regressions >10%.
+- [x] **0142.** Ensure `pdf.rs` escapes all special PDF string characters and validates page coordinates/bounds.
+- [x] **0143.** Ensure `png.rs` enforces maximum image dimensions to prevent allocation bombs.
+- [ ] **0144.** Ensure `meander.rs` and `net_shove.rs` maintain clearance invariants even when no valid detour exists.
+- [ ] **0145.** Validate `catalog_bin.rs` endianness explicitly and verify alignment on 32-bit WASM targets.
+- [ ] **0146.** Strip debug symbols in release `.wasm` builds while keeping symbol maps as CI artifacts for crash triage.
+- [ ] **0147.** Generate reproducible checksums for published `.wasm` artifacts and verify SRI/integrity at load time.
+- [ ] **0148.** Test multi-threaded/concurrent worker access to `sim-core` instances for zero shared-state races.
+- [ ] **0149.** Verify `crdt.rs` handles duplicate operations, out-of-order delivery, and clock skew without divergence.
+- [ ] **0150.** Document exact public ABI contract, memory ownership rules, and panic policy in `crates/sim-core/README.md`.
+
+---
+
+## 4. Electrical Simulation Solver Accuracy & Convergence (0151–0200)
+
+- [x] **0151.** Verify Modified Nodal Analysis (MNA) stamps against analytical solutions for R, C, L, voltage/current sources, and dependent sources.
+- [x] **0152.** Detect singular matrices cleanly and report exact floating nodes or voltage-source/inductor loops to the user.
+- [x] **0153.** Add configurable `gmin` stepping to help DC operating-point convergence on stiff nonlinear circuits.
+- [x] **0154.** Add source stepping fallback when direct Newton-Raphson fails to converge.
+- [x] **0155.** Implement damped Newton-Raphson with voltage-step limiting (`pnjlim`/`fetlim`) for diodes, BJTs, and MOSFETs.
+- [x] **0156.** Enforce explicit maximum Newton iterations per timestep with clear convergence diagnostic warnings.
+- [x] **0157.** Add adaptive timestep control using local truncation error (LTE) estimation for stiff transient circuits.
+- [x] **0158.** Support trapezoidal and Gear/Backward-Euler integration modes to eliminate trapezoidal ringing on reactive loads.
+- [x] **0159.** Detect groundless circuits automatically and guide users rather than producing NaN node voltages.
+- [x] **0160.** Validate AC small-signal sweep phase unwrapping, dB scaling, and frequency grid endpoints (DC/0 Hz guarded).
+- [x] **0161.** Validate FFT windowing (Hann, Hamming, Blackman), DC offset removal, and coherent sampling warnings.
+- [x] **0162.** Verify conservation of charge (KCL residual) and energy bounds at every accepted simulation step.
+- [x] **0163.** Clamp extreme currents/voltages only for display safety; never silently hide solver divergence.
+- [x] **0164.** Handle zero-ohm shorts, ideal switches, and zero-value resistors/inductors gracefully without divide-by-zero.
+- [x] **0165.** Handle switching bounce, PWMs, and fast digital edges with event-aligned breakpoint insertion.
+- [x] **0166.** Model parasitic ESR/ESL options for realistic power-rail and decoupling capacitor simulations.
+- [x] **0167.** Verify thermal noise and shot noise spectral densities against textbook $4kTR$ and $2qI$ values.
+- [x] **0168.** Support deterministic Monte Carlo tolerance sweeps (1%, 5%, 10% Gaussian/uniform) with reproducible seeds.
+- [x] **0169.** Support worst-case corner analysis across temperature, supply voltage, and component tolerance bounds.
+- [x] **0170.** Flag components exceeding rated voltage, current, power, or junction temperature live during simulation.
+- [x] **0171.** Validate op-amp rail clipping, slew-rate limiting, input offset, and gain-bandwidth product behavior.
+- [x] **0172.** Validate BJT/MOSFET saturation, cutoff, linear, and breakdown regions against SPICE golden reference waveforms.
+- [x] **0173.** Validate digital logic gates (`logic.ts`) for unknown (`X`), high-Z (`Z`), contention, and setup/hold violations.
+- [x] **0174.** Prevent infinite combinational oscillation loops in mixed-signal/digital simulation with delta-cycle caps.
+- [x] **0175.** Verify ADC/DAC quantization, reference voltage, sampling rate, and aliasing behavior.
+- [x] **0176.** Ensure oscilloscope/logic-analyzer ring buffers (`sim-instruments.ts`) cap memory and never drop trigger markers.
+- [x] **0177.** Verify timebase and vertical scale readouts match actual simulated SI units under zoom and pause.
+- [x] **0178.** Synchronize mixed-mode analog/digital timestamps so cursor deltas are exact across probes.
+- [x] **0179.** Validate MCU/firmware simulation timing (`compiler-runtime.ts`) against deterministic virtual clock ticks.
+- [x] **0180.** Isolate user simulation time from wall-clock jitter so tests produce identical waveforms on every machine.
+- [x] **0181.** Add watchdogs preventing runaway simulation speed settings from freezing the browser tab.
+- [x] **0182.** Allow pausing, single-stepping, rewinding, and snapshotting simulation state cleanly.
+- [x] **0183.** Verify transient restart after topology edit resets internal capacitor/inductor/filter history cleanly.
+- [ ] **0184.** Cross-validate at least 50 reference circuits against ngspice/LTspice golden outputs within documented tolerance.
+- [x] **0185.** Support SPICE `.subckt` / `.model` parameter bounds validation before solver stamping.
+- [x] **0186.** Reject negative resistance/capacitance/inductance values unless explicitly enabled for modeling.
+- [x] **0187.** Validate mutual inductance coupling coefficient $|k| < 1$ to guarantee positive-definite inductance matrices.
+- [x] **0188.** Verify power dissipation integration ($P = VI$, RMS, average, peak) over complete periodic cycles.
+- [ ] **0189.** Add simulation convergence telemetry (iterations, rejected steps, step size, KCL residual) to `IndustrialConsole.tsx`.
+- [x] **0190.** Detect and report algebraic loops in behavioral/control blocks (`control-logic-tools.ts`).
+- [x] **0191.** Support CSV waveform export with exact ISO units, precision, and metadata header (solver, timestep, tolerances).
+- [x] **0192.** Verify frequency-domain Bode plot gain/phase margin calculations on canonical RLC and op-amp feedback loops.
+- [x] **0193.** Ensure transient initial conditions (`IC=...`) and `UIC` behave predictably and match documentation.
+- [x] **0194.** Validate sensor models (`sensor-models.ts`, `robotics-sensors.ts`) stay within physical operating ranges.
+- [x] **0195.** Handle multi-rate simulation (fast electrical loop + slower thermal/mechanical loop) without drift.
+- [x] **0196.** Prevent NaN/Infinity values from entering Canvas/WebGL oscilloscope plotters.
+- [x] **0197.** Add automated solver soak tests running 1,000,000 timesteps without drift, leak, or crash.
+- [x] **0198.** Verify simulation accuracy at extreme scales (femtoamps to kiloamps, picoseconds to kiloseconds).
+- [x] **0199.** Expose configurable `reltol`, `abstol`, `vntol`, and `maxStep` in advanced simulation settings.
+- [ ] **0200.** Publish a solver verification report comparing Schemarick results to analytical and ngspice benchmarks on every release.
+
+---
+
+## 5. Schematic Capture, Netlist & ERC Integrity (0201–0250)
+
+- [ ] **0201.** Guarantee single canonical netlist extraction used identically by Simulator, ERC, PCB sync, and Exports.
+- [x] **0202.** Handle global power rails (`VCC`, `3V3`, `5V`, `12V`, `VBAT`, `GND`, `AGND`, `DGND`, `PGND`) with explicit domain rules.
+- [x] **0203.** Prevent accidental silent shorting of distinct ground domains (`AGND` vs `DGND`) unless connected via net-tie.
+- [x] **0204.** Resolve net-label name collisions across hierarchical sub-sheets with deterministic sheet-scoped prefixes.
+- [x] **0205.** Flag duplicate reference designators (`R1`, `U2`) across all sheets as ERC errors.
+- [x] **0206.** Ensure annotation preserves locked designators and handles multi-unit IC parts (`U1A`, `U1B`, `U1C`) correctly.
+- [x] **0207.** Detect conflicting multi-unit assignments (missing power unit, duplicate unit letter, mismatched symbol/footprint).
+- [x] **0208.** Verify wire junction dots appear if and only if 3+ wire/pin endpoints genuinely connect.
+- [ ] **0209.** Prevent visual wire crossings without junction dots from ever merging electrically.
+- [x] **0210.** Snap pins and wire endpoints strictly to the schematic grid; flag off-grid pins in ERC.
+- [x] **0211.** Detect overlapping zero-length wire segments and redundant collinear vertices; auto-clean safely.
+- [x] **0212.** Validate bus syntax (`D[0..7]`, `ADDR[15:0]`) strictly and flag mismatched bus widths or invalid indices.
+- [x] **0213.** Verify every bus entry connects a valid scalar net name to an existing member of its parent bus.
+- [x] **0214.** Enforce pin electrical types (Input, Output, Bidirectional, Tri-state, Passive, Power In, Power Out, Open Collector, NC).
+- [x] **0215.** Catch Output-to-Output and Power-Out-to-Power-Out conflicts with configurable severity (Error/Warning).
+- [x] **0216.** Catch undriven Input and Power-In pins unless explicitly satisfied by `PWR_FLAG`.
+- [x] **0217.** Enforce that pins marked No-Connect (`X`) have zero attached wires or labels.
+- [x] **0218.** Verify hierarchical sheet pins match child sheet port names, directions, and counts 1:1.
+- [x] **0219.** Detect cyclic hierarchical sheet instantiations and reject them cleanly with full cycle path.
+- [x] **0220.** Validate off-page connectors link to existing matching connectors and auto-update page numbers.
+- [ ] **0221.** Preserve full forward-annotation (Schematic → PCB) and back-annotation (PCB → Schematic) diff preview.
+- [ ] **0222.** Never delete PCB routing silently during schematic sync without explicit user confirmation and diff summary.
+- [x] **0223.** Verify net name normalization is case-insensitive or explicitly configurable without silent merges.
+- [x] **0224.** Warn on dangling single-pin nets, single-node wires, and unconnected labels.
+- [ ] **0225.** Validate every schematic symbol has a valid, non-empty footprint mapping before PCB transfer.
+- [ ] **0226.** Verify symbol pin numbers match assigned footprint pad numbers 100% (flag unmapped/extra pins).
+- [ ] **0227.** Ensure rotating/mirroring symbols updates label readability (never upside-down or unreadable text).
+- [ ] **0228.** Support net-class directives attached directly to schematic nets and carry them through to PCB.
+- [x] **0229.** Preserve differential pair naming conventions (`_P`/`_N`, `+`/`-`) reliably across netlist export.
+- [x] **0230.** Support DNP (Do Not Populate) and variant-specific attributes carried faithfully into netlist, BOM, and assembly drawings.
+- [x] **0231.** Validate component value strings (`4k7`, `10uF`, `100n`, `2M2`) with strict SI-unit parsing.
+- [x] **0232.** Flag ambiguous value notations (`10M` resistor vs `10m` ohm, `F` vs `uF`) in ERC lint.
+- [x] **0233.** Support ERC exclusion markers tied to specific rule IDs and locations (never blank global disables) with audit reason.
+- [ ] **0234.** Display ERC issue count and severity breakdown persistently in status bar and release gate.
+- [ ] **0235.** Clicking any ERC issue zooms, pans, highlights the exact pin/net/sheet, and focuses the property inspector.
+- [x] **0236.** Verify schematic title block fields (Revision, Author, Date, Company, Sheet X of Y, Approval) auto-populate and escape properly.
+- [ ] **0237.** Validate schematic-level pin swap and gate swap preserve electrical equivalence and back-annotate cleanly.
+- [ ] **0238.** Ensure schematic undo/redo preserves hidden power pins and invisible metadata accurately.
+- [ ] **0239.** Support large multi-sheet schematics (50+ sheets, 5,000+ components) without UI jank or stack overflow.
+- [x] **0240.** Deduplicate duplicate net aliases inside exported SPICE, KiCad, and IPC-D-356 netlists.
+- [ ] **0241.** Validate netlist checksums match between Schematic view and PCB view before manufacturing export.
+- [x] **0242.** Enforce ERC rule profile persistence per project (strict industrial vs relaxed prototyping preset).
+- [ ] **0243.** Add CLI/headless ERC runner for CI pipelines checking schematic commits automatically.
+- [x] **0244.** Export ERC reports in JSON, SARIF, and human-readable PDF/CSV formats.
+- [x] **0245.** Handle Unicode/international characters in comments and title blocks while keeping net/ref names ASCII-safe for EDA export.
+- [x] **0246.** Ensure copy/pasting hierarchical sheet blocks handles duplicate child sheet references safely.
+- [x] **0247.** Warn when a component has missing MPN, voltage rating, or power rating for industrial ERC profiles.
+- [ ] **0248.** Validate schematic symbol graphics remain crisp at arbitrary zoom and 300/600 DPI print export.
+- [x] **0249.** Verify hidden pins on multi-gate logic ICs (`VCC`/`GND`) map explicitly to the active rail net or warn.
+- [x] **0250.** Test netlist round-trip equivalence (Schematic → Export → Re-import → Netlist diff === empty).
+
+---
+
+## 6. PCB Layout, Geometry, Clipper & Copper Pour Robustness (0251–0300)
+
+- [x] **0251.** Store all internal PCB coordinates in integer nanometers (`nm`) to eliminate floating-point drift.
+- [ ] **0252.** Validate `clipper.rs` polygon offsetting handles concave corners, holes, self-intersections, and collinear edges.
+- [x] **0253.** Prevent copper pour islands (dead/floating copper) from remaining silently unless explicitly permitted.
+- [x] **0254.** Guarantee copper pour thermal relief spokes respect minimum spoke width, gap, and pad clearance.
+- [x] **0255.** Ensure polygon pour priority ordering is deterministic and survives save/load round-trips.
+- [x] **0256.** Detect and reject degenerate board outlines (open loops, self-intersecting edges, zero-area cutouts).
+- [x] **0257.** Enforce board outline closure within strict tolerance (e.g., ≤1 µm) before Gerber export.
+- [x] **0258.** Support internal milled slots, non-plated holes, and routed cutouts with explicit clearance rules.
+- [x] **0259.** Verify courtyard polygons exist and accurately bound every footprint (including overhanging connectors).
+- [x] **0260.** Detect courtyard-to-courtyard overlaps separately from copper-to-copper clearances.
+- [x] **0261.** Support arbitrary angle rotation (0.1° precision) for pads, footprints, keepouts, and silkscreen with exact rotated bounding boxes.
+- [x] **0262.** Guarantee pad-to-mask expansion and solder-paste reduction calculations handle custom pad shapes (`pcb-custom-shapes.ts`).
+- [x] **0263.** Validate custom polygon pads are simple, non-self-intersecting, and properly wound (CCW outer, CW holes).
+- [x] **0264.** Handle pad stacks with distinct pad geometries per layer (top/inner/bottom) and teardrop transitions.
+- [x] **0265.** Ensure vias validate drill ≤ finished hole ≤ pad diameter with minimum annular ring enforcement.
+- [x] **0266.** Support blind/buried/microvia span definitions strictly validated against the board layer stackup.
+- [x] **0267.** Verify layer stackup editor enforces valid copper weights, dielectric thicknesses, and symmetry warnings.
+- [x] **0268.** Support keepout zones scoped by layer and object type (no copper, no vias, no footprints, no pour).
+- [x] **0269.** Ensure silkscreen clipping against solder mask openings prevents ink-on-pad defects automatically.
+- [x] **0270.** Enforce minimum silkscreen line width and text height for legibility per fab capability profile.
+- [x] **0271.** Validate footprint polarity markers (pin-1 dot, diode cathode bar, capacitor `+`, IC notch) stay correctly oriented on flip/mirror.
+- [x] **0272.** Guarantee flipping a footprint to Bottom layer mirrors pads, silkscreen, paste, mask, and courtyard accurately.
+- [x] **0273.** Preserve connected trace endpoints cleanly when nudging, moving, or rotating components.
+- [ ] **0274.** Ensure locking a footprint/trace/via prevents accidental move, delete, shove, or autoroute modification.
+- [x] **0275.** Validate ratsnest/airwire computation uses exact minimum-spanning-tree (MST) on live copper connectivity.
+- [x] **0276.** Detect split nets (copper islands of the same net) accurately after trace delete or pour repour.
+- [x] **0277.** Handle net ties and star-ground footprints cleanly without false short-circuit DRC errors.
+- [x] **0278.** Enforce fiducial markers and tooling holes support with keepout clearance from SMD pads and edges.
+- [x] **0279.** Support panelization metadata (V-score lines, mouse-bites, rails, breakaway tabs) with edge-clearance validation.
+- [x] **0280.** Validate board edge clearance separately for copper tracks, copper pours, SMD pads, and THT holes.
+- [x] **0281.** Ensure arc segments serialize cleanly without turning into jagged chords or inverted sweeps.
+- [ ] **0282.** Cap copper pour rebuild time via spatial BVH culling and dirty-region incremental repour.
+- [ ] **0283.** Guarantee copper pour repour cancels cleanly when the user edits again before completion.
+- [ ] **0284.** Maintain exact visual parity between 2D PCB canvas (`PcbGamepadCanvas.tsx`), Gerber output, and 3D board view.
+- [x] **0285.** Validate DXF-imported board outlines handle bulges, splines, layers, and unit scaling (mm vs inch).
+- [x] **0286.** Handle zero-thickness or duplicate overlapping tracks during editing with automatic cleanup option.
+- [x] **0287.** Prevent negative/zero trace widths, drill sizes, and mask expansions in property inspectors (`PcbInspectorPanel.tsx`).
+- [x] **0288.** Verify paste-mask apertures support windowed/segmented stencils for large exposed thermal pads.
+- [x] **0289.** Support solder-mask bridge check between fine-pitch QFN/BGA/TSSOP pads.
+- [x] **0290.** Ensure ruler and measurement tools (`PcbRulers.tsx`) report exact center-to-center and edge-to-edge distances in mm/mil.
+- [x] **0291.** Support snap priorities (grid, pad center, track endpoint, midpoint, intersection) with clear visual snap indicators.
+- [x] **0292.** Handle multi-layer selection and active-layer dimming consistently without accidentally deleting hidden layers.
+- [x] **0293.** Enforce zoom-safe hit testing using screen-space tolerance so fine-pitch pads remain selectable.
+- [x] **0294.** Support board origin (grid/drill/Gerber auxiliary origin) configuration and reflect it accurately in all exports.
+- [x] **0295.** Validate thermal via arrays under QFN/DPAK pads keep mask/paste tenting rules consistent.
+- [x] **0296.** Guarantee back-drilling/tenting flags on vias export accurately to Gerber/Excellon metadata.
+- [x] **0297.** Test PCB geometry engine with extreme aspect ratios (5 mm × 5 mm wearable to 500 mm × 500 mm backplane).
+- [x] **0298.** Test high-density boards (1,000+ components, 10,000+ segments, 8+ layers) for responsiveness and zero corruption.
+- [x] **0299.** Add visual layer-diff comparison tool highlighting copper/drill/silk changes between two PCB revisions.
+- [x] **0300.** Add automated geometric invariant checks verifying no NaN coordinates, zero-length arcs, or unclosed outlines exist.
+
+---
+
+## 7. Autorouter, Differential Pairs & Signal Integrity (0301–0350)
+
+- [x] **0301.** Guarantee `autorouter.rs` / `pcb-autoroute.ts` strictly respects all net-class trace widths, clearances, and via rules.
+- [x] **0302.** Ensure autorouter never violates keepout zones, board edge clearances, or locked tracks/vias.
+- [x] **0303.** Enforce deterministic routing order and seed so identical boards produce identical routed output.
+- [x] **0304.** Support hard iteration/time budgets with graceful partial-result return and progress reporting.
+- [x] **0305.** Preserve user-routed tracks identically during rip-up-and-retry autorouting unless explicitly unlocked.
+- [x] **0306.** Run post-route DRC automatically after every autoroute pass and report exact completion percentage.
+- [x] **0307.** Support rip-up-and-retry with congestion cost maps rather than leaving simple blockages unrouted.
+- [x] **0308.** Minimize via count and layer transitions with configurable via-cost penalties.
+- [x] **0309.** Add post-route beautification pass removing staircases, acute angles, redundant vias, and acid traps.
+- [ ] **0310.** Ensure `net_shove.rs` push-and-shove router never creates new shorts or clearance violations while shoving.
+- [x] **0311.** Implement interactive rollback when push-and-shove reaches a deadlock instead of leaving illegal geometry.
+- [x] **0312.** Support paired differential routing maintaining constant gap, symmetric entries/exits, and coupled bends.
+- [x] **0313.** Flag differential-pair uncoupled length, phase skew, and asymmetric via transitions accurately.
+- [ ] **0314.** Verify `meander.rs` length-tuning serpentines respect self-clearance, amplitude bounds, and rounded bend radius.
+- [x] **0315.** Include via barrel length ($Z$-axis stackup thickness) in total electrical net length and delay calculations.
+- [x] **0316.** Support pin-to-pin delay matching across byte lanes (e.g., DDR/QSPI/RMII groups) with live HUD deltas.
+- [x] **0317.** Validate microstrip and stripline impedance equations (`industrial-engine.ts`) against IPC-2141 / Waddell reference values.
+- [x] **0318.** Validate edge-coupled differential impedance calculations against field-solver benchmarks within documented accuracy.
+- [x] **0319.** Account for copper thickness, solder mask coating, and dielectric $\varepsilon_r$ frequency dispersion in SI estimates.
+- [x] **0320.** Detect reference-plane discontinuities (traces crossing ground-plane splits) and warn on return-path loops.
+- [x] **0321.** Recommend stitching vias automatically near high-speed signal layer transitions.
+- [x] **0322.** Estimate crosstalk risk for parallel aggressor/victim traces exceeding configurable coupling length thresholds.
+- [x] **0323.** Support trace-width tapering when entering fine-pitch BGA/QFN neck-down regions.
+- [x] **0324.** Enforce maximum stub length warnings for high-speed differential and clock nets.
+- [x] **0325.** Calculate DC IR drop across power traces and planes based on net current and copper weight.
+- [x] **0326.** Highlight current-density hotspots exceeding IPC-2221 temperature-rise limits on the PCB canvas.
+- [x] **0327.** Estimate trace and via loop inductance for decoupling and switching-node layout review.
+- [x] **0328.** Support BGA fanout generator respecting pad pitch, via drill, and escape channel widths.
+- [x] **0329.** Validate guard-ring/via-fence generation around RF/analog traces keeps clearance rules intact.
+- [x] **0330.** Compute propagation delay in `ps/mm` per layer using effective $\varepsilon_r$ for both outer and inner layers.
+- [x] **0331.** Prevent autorouter from routing signal traces through switching-regulator hot loops or under crystal oscillators when flagged.
+- [x] **0332.** Support class-to-class clearance matrix (e.g., High-Voltage ↔ Low-Voltage creepage/clearance).
+- [ ] **0333.** Ensure interactive route mode shows real-time clearance halo and length/impedance tooltip.
+- [x] **0334.** Handle 45°, 90° (with arc/miter), and free-angle routing cleanly without self-intersecting miter corners.
+- [x] **0335.** Verify Specctra DSN/SES export/import round-trip compatibility for external industrial autorouters (e.g., FreeRouting).
+- [x] **0336.** Validate autorouter handles zero-length unrouted nets and already-complete boards instantaneously.
+- [x] **0337.** Support multi-core/Worker execution for autorouting with live canvas preview and clean cancel.
+- [x] **0338.** Measure autorouter completion rate, wirelength, and via count across a benchmark suite of 20 reference PCBs.
+- [x] **0339.** Detect and reject cyclic/impossible clearance rules before invoking the autorouter.
+- [x] **0340.** Ensure teardrop generation respects nearby pads and never causes copper shorts.
+- [x] **0341.** Flag acute-angle trace junctions (<90° inside angle) that can cause manufacturing acid traps.
+- [x] **0342.** Validate high-voltage creepage calculations distinguish coated vs uncoated PCB surfaces and pollution degree.
+- [x] **0343.** Add automatic net-class assignment audit flagging ambiguous net names missed by `classifyNetName`.
+- [x] **0344.** Ensure custom user net-class rules override default regex classification cleanly and persist in project files.
+- [ ] **0345.** Expose SI/impedance/IR-drop reports as structured JSON/CSV exportable from `IndustrialConsole.tsx`.
+- [x] **0346.** Warn when high-speed traces run too close to the board edge (EMI fringing risk).
+- [x] **0347.** Verify single-layer and 2-layer routing modes never silently emit unauthorized inner-layer tracks.
+- [x] **0348.** Test length-tuning meander insertion inside tight corridors with graceful fallback when space is insufficient.
+- [x] **0349.** Support undo of an entire autoroute session in a single Ctrl+Z operation.
+- [x] **0350.** Verify autorouter memory usage scales predictably on dense 6–8 layer boards without OOM.
+
+---
+
+## 8. DRC, Manufacturing Rules & IPC Compliance (`industrial-engine.ts`) (0351–0400)
+
+- [ ] **0351.** Ensure `drc.rs` and JS DRC checks share identical rule definitions and yield identical violation lists.
+- [x] **0352.** Support switchable fab capability profiles (JLCPCB, PCBWay, OSH Park, Eurocircuits, IPC Class 2/3, custom JSON).
+- [x] **0353.** Enforce IPC-2221 trace width / current-carrying capacity calculations for both internal and external copper layers.
+- [x] **0354.** Enforce IPC-2221 high-voltage spacing tables across DC/AC peak voltages and altitudes.
+- [x] **0355.** Enforce IPC-2152 optional updated thermal derating curve for power trace validation.
+- [x] **0356.** Check minimum annular ring per IPC-6012 Class 2 (0.05 mm) and Class 3 (0.05–0.125 mm / teardrop).
+- [x] **0357.** Check hole-to-hole clearance (same-net and different-net) to prevent drill wall blowout.
+- [x] **0358.** Check drill aspect ratio (board thickness / smallest drill) against fab limits (typically 8:1 or 10:1).
+- [x] **0359.** Check minimum trace width, minimum spacing, minimum pad-to-pad, and pad-to-trace clearances.
+- [x] **0360.** Check copper-to-board-edge clearance separately for routed edges vs V-scored edges.
+- [x] **0361.** Check solder mask sliver width between adjacent pads and mask-to-copper registration margin.
+- [x] **0362.** Check silkscreen-over-pad, silkscreen-over-via (untented), and silkscreen-outside-board-outline defects.
+- [x] **0363.** Check minimum courtyard clearance and tall-component mechanical collision bounds.
+- [x] **0364.** Detect unrouted airwires (ratsnest count > 0) as release-blocking errors.
+- [x] **0365.** Detect short circuits between distinct nets including via-in-pad and overlapping polygon pours.
+- [x] **0366.** Detect isolated/unconnected copper islands and dangling trace stubs (antenna stubs).
+- [x] **0367.** Detect starved thermals (fewer than minimum relief spokes connected to a pad on a plane).
+- [x] **0368.** Detect pads lacking solder paste aperture (or paste aperture unexpectedly on non-SMD pads).
+- [x] **0369.** Validate thermal derating (`analyzeThermalDerating` in `industrial-engine.ts`) handles zero/negative `thetaJa` and ambient temps > max junction.
+- [x] **0370.** Include copper-plane heat spreading factor options and derating margin thresholds (IPC/MIL-HDBK).
+- [x] **0371.** Enforce DRC rule waiver system requiring approver name, timestamp, reason, and target violation fingerprint.
+- [x] **0372.** Invalidate stale waivers automatically if the underlying geometry or net changes.
+- [x] **0373.** Track waiver count and require explicit sign-off in the release-readiness gate.
+- [x] **0374.** Display DRC violations grouped by severity (`BLOCKER`, `ERROR`, `WARNING`, `INFO`) and category.
+- [ ] **0375.** Cross-probe DRC errors cleanly between `IndustrialConsole.tsx`, 2D PCB canvas, and 3D viewer.
+- [x] **0376.** Support incremental DRC checks on modified bounding regions for instant feedback during dragging.
+- [x] **0377.** Always run a full uncached DRC sweep before allowing manufacturing release export.
+- [x] **0378.** Export DRC reports in JSON, CSV, SARIF, and PDF with coordinates, layer, nets, actual vs required value.
+- [x] **0379.** Validate component height clearance against user-defined enclosure Z-height envelope.
+- [x] **0380.** Check fiducial presence/count/diameter for boards containing fine-pitch SMD (<0.65 mm pitch) or BGA.
+- [x] **0381.** Check test-point coverage percentage against configurable DFT (Design for Test) targets.
+- [x] **0382.** Check mounting-hole clearance to conductive copper/vias for screw head & washer diameters.
+- [x] **0383.** Validate minimum copper balance between top/bottom and inner layers to warn of board bow/twist warp.
+- [x] **0384.** Check plated vs non-plated hole tagging so mounting holes are not erroneously plated or shorted.
+- [x] **0385.** Enforce BOM risk/lifecycle rollup gates blocking EOL/NRND parts unless explicitly waived.
+- [x] **0386.** Enforce RoHS/REACH/conflict-mineral compliance metadata flags on BOM release gates.
+- [x] **0387.** Add JSONL audit log (`industrial-engine.ts`) tamper-evident hash chaining for release-gate decisions.
+- [x] **0388.** Verify testbench assertions execute deterministically and fail the release gate on any unmet spec.
+- [x] **0389.** Support custom company design-rule packs importable/exportable as versioned JSON files.
+- [x] **0390.** Validate DRC engine detects intentional synthetic defects across a dedicated 100-board negative test suite.
+- [x] **0391.** Verify zero false positives across a 20-board known-good industrial reference suite.
+- [x] **0392.** Check SMD pad orientation/spacing guidelines for wave vs reflow soldering DFM profiles.
+- [x] **0393.** Detect tombstone risk (asymmetric thermal mass on two-pad passives like 0402/0201 connected to planes).
+- [x] **0394.** Check via-in-pad plating/capping requirement warnings (POFV / resin fill) when vias land inside SMD pads.
+- [x] **0395.** Check impedance-controlled layer documentation presence (target Ω, width, layer, ref plane) in fab notes.
+- [x] **0396.** Enforce headless CLI DRC execution returning non-zero exit code on errors for CI/CD gates.
+- [x] **0397.** Rate-limit/debounce live DRC during continuous edits so UI frame rate stays ≥60 FPS.
+- [x] **0398.** Display exact rule ID and IPC/fab reference link for every DRC violation to speed remediation.
+- [ ] **0399.** Verify DRC checks scale via `bvh.rs` spatial indexing in $O(n \log n)$ rather than $O(n^2)$ on large boards.
+- [x] **0400.** Lock release bundle generation behind a signed pass/waived DRC + ERC + BOM + Testbench summary report.
+
+---
+
+## 9. Gerber, Excellon, BOM & Export Determinism (0401–0450)
+
+- [x] **0401.** Output strict Gerber RS-274X / Gerber X2 with explicit units (`%MOMM*%` or `%MOIN*%`), format (`%FSLAX46Y46*%`), and polarity.
+- [x] **0402.** Include Gerber X2 file function attributes (`%TF.FileFunction,...*%`) and part/polarity headers accurately.
+- [x] **0403.** Validate every exported Gerber layer contains valid aperture definitions (`%ADD`), valid `M02*` EOF, and zero NaN coordinates.
+- [ ] **0404.** Test exported Gerber packages in at least 2 external viewers (KiCad GerbView, gerbv, or fab online viewers) in CI.
+- [x] **0405.** Guarantee consistent coordinate origin and mirroring across all copper, mask, paste, silk, outline, and drill files.
+- [x] **0406.** Output Excellon drill files with explicit header, `METRIC,TZ` (or `LZ`), tool table (`T1C...`), and separate PTH/NPTH files.
+- [x] **0407.** Handle routed slots (`G85` or routed outline commands) explicitly in Excellon drill export.
+- [x] **0408.** Generate IPC-D-356A electrical test netlist matching Gerber copper/pad coordinates exactly for bare-board E-test.
+- [x] **0409.** Export Pick-and-Place (CPL/Centroid) CSV with exact midpoint X/Y, rotation (normalized 0–360°), side (`Top`/`Bottom`), and DNP filtering.
+- [x] **0410.** Support fab-specific CPL rotation/header presets (JLCPCB, PCBWay, MacroFab, generic IPC).
+- [x] **0411.** Export BOM CSV/XLSX/JSON with Designators, Qty, Value, Footprint, MPN, Manufacturer, LCSC/DigiKey/Mouser PN, Lifecycle, DNP.
+- [x] **0412.** Properly RFC-4180 escape CSV fields containing commas, quotes, newlines, and guard against CSV formula injection (`=`, `+`, `-`, `@`).
+- [x] **0413.** Guarantee consolidated BOM grouping never merges parts with differing values, tolerances, ratings, footprints, or MPNs.
+- [x] **0414.** Generate deterministic ZIP archives (`zip.ts`) with fixed timestamps/ordering so identical builds yield identical SHA-256 hashes.
+- [x] **0415.** Validate `zip.ts` CRC32 checksums, UTF-8 filename flags, and compatibility with Windows Explorer, macOS Archive, and `unzip`.
+- [x] **0416.** Guard `zip.ts` against Zip64/large-file overflow limits and invalid compression sizes.
+- [x] **0417.** Include a machine-readable `manifest.json` inside every manufacturing ZIP listing file hashes, stackup, revision, and DRC status.
+- [x] **0418.** Include a clear fabrication README/notes sheet specifying thickness, copper oz, surface finish, solder mask color, silk color, impedance, and IPC class.
+- [ ] **0419.** Generate vector PDF schematic and PCB assembly drawings (`pdf.rs`) with embedded standard fonts and selectable text.
+- [x] **0420.** Support exact 1:1 scale printing calibration grid and mirror toggle for toner-transfer/transparency outputs.
+- [ ] **0421.** Ensure `svg-art.ts` SVG exports sanitize IDs, escape XML entities, set explicit `viewBox`, and include physical `mm` dimensions.
+- [x] **0422.** Support high-DPI PNG rendering exports (`png.rs`) with bounded memory dimensions and accurate scale bar.
+- [x] **0423.** Export STEP/OBJ/STL/glTF 3D board models accurately aligned with PCB origin and real component heights.
+- [x] **0424.** Ensure SPICE netlist export quotes/sanitizes node names and preserves model cards and parameter units.
+- [x] **0425.** Export wire cut-list BOMs for breadboard/harness builds with exact length allowances and stripping lengths.
+- [ ] **0426.** Verify negative/clear polarity layers (`%LPC*%` / `%LPD*%`) render identically in viewers for thermal reliefs and cutouts.
+- [x] **0427.** Handle Gerber arc commands (`G02`/`G03`, `G75*`) with exact center offsets and full-circle edge cases.
+- [x] **0428.** Verify polygon regions (`G36*` / `G37*`) never leave unclosed contours or self-intersecting loops.
+- [x] **0429.** Validate aperture macro (`%AM`) expressions remain strictly supported across RS-274X parsers.
+- [x] **0430.** Export separate solder paste stencil files (`.GTP`, `.GBP`) with optional edge-frame markers.
+- [x] **0431.** Export fabrication drawing layer with board dimensions, hole chart, and drill symbols table.
+- [x] **0432.** Support variant-specific export (e.g., `RevB-Full` vs `RevB-NoWiFi`) generating distinct BOM/CPL/assembly docs.
+- [x] **0433.** Embed project git commit hash, schema version, and export timestamp (outside deterministic core payload) in release metadata.
+- [x] **0434.** Run automated post-export self-verification checking non-empty files, valid extensions, drill count match, and netlist match.
+- [x] **0435.** Provide interactive Gerber preview/re-import right inside Studio to verify exactly what goes to the fab.
+- [x] **0436.** Ensure no duplicate aperture numbers or truncated floating-point digits appear in Gerber output.
+- [x] **0437.** Support configurable coordinate resolution (4.6 mm standard / 2.5 in legacy) with explicit rounding check.
+- [x] **0438.** Export assembly drawings distinguishing Top vs Bottom side with clear reference designator placement and pin-1 markers.
+- [x] **0439.** Export test-point coordinate CSV (net name, X, Y, side, diameter, type) for ICT/flying-probe fixtures.
+- [x] **0440.** Handle empty optional layers (e.g., no Bottom silkscreen) cleanly with explicit comment or omission per fab profile.
+- [x] **0441.** Stream large archive exports progressively so browser memory does not spike on huge boards.
+- [x] **0442.** Cancel in-flight export jobs cleanly if user closes the export dialog.
+- [x] **0443.** Verify exported filename templates sanitize path traversal characters (`/`, `\`, `..`, `:`, `*`, `?`).
+- [x] **0444.** Add golden-file snapshot tests for Gerber, Excellon, IPC-D-356, BOM, CPL, and PDF exports.
+- [x] **0445.** Compare exported drill hole counts against PCB pad+via+mounting-hole counts automatically on every export.
+- [x] **0446.** Verify BOM total part count equals schematic populated instance count (minus DNP/mechanical/virtual symbols).
+- [x] **0447.** Warn clearly when exporting a manufacturing package with unrun/outdated DRC or unresolved blocker errors.
+- [x] **0448.** Support cryptographic SHA-256 checksum file (`SHA256SUMS.txt`) alongside every manufacturing ZIP.
+- [x] **0449.** Retain export job history and downloadable release artifacts inside the project's release log.
+- [x] **0450.** Test full export pipeline end-to-end in headless CI for a multi-layer reference industrial PCB.
+
+---
+
+## 10. KiCad, Fritzing, DXF & Third-Party Format Interop (0451–0500)
+
+- [x] **0451.** Support KiCad 6/7/8 `.kicad_sch`, `.kicad_pcb`, `.kicad_sym`, and `.kicad_mod` S-expression parsing (`kicad.rs`).
+- [x] **0452.** Enforce strict recursion depth and token limits in the S-expression parser to prevent DoS on malformed files.
+- [x] **0453.** Preserve exact UUIDs, layer mappings, net codes, and custom properties during KiCad import/export.
+- [x] **0454.** Map KiCad user layers (`Eco1.User`, `Eco2.User`, `User.Drawings`, `B.CrtYd`, `F.Fab`) cleanly without data loss.
+- [x] **0455.** Report a structured import summary listing every mapped, approximated, or unsupported entity type.
+- [x] **0456.** Validate Fritzing `.fzz` / `.fz` / `.fzp` import (`fritzing.rs`, `eda-format-tools.ts`) against XXE and zip-slip attacks.
+- [x] **0457.** Disable external XML entity resolution and DTD fetching in every XML/SVG/Fritzing/Eagle parser.
+- [x] **0458.** Sanitize imported Fritzing/custom SVG graphics by stripping `<script>`, event handlers, `foreignObject`, and external URLs.
+- [x] **0459.** Validate imported Eagle `.sch`/`.brd`/`.lbr` unit scaling (mm vs mil) and polygon fill polarity.
+- [ ] **0460.** Support Gerber + Excellon import back into PCB canvas with auto-layer classification and alignment check.
+- [x] **0461.** Support DXF import (`dxf.rs`) for mechanical outlines, cutouts, mounting holes, and silkscreen logos.
+- [x] **0462.** Validate DXF entity handling (`LINE`, `ARC`, `CIRCLE`, `LWPOLYLINE`, `POLYLINE`, `SPLINE`) and flag unsupported entities.
+- [x] **0463.** Export DXF mechanical outlines preserving exact units (`$INSUNITS`) and closed loops for CAD tools (Fusion, SolidWorks, FreeCAD).
+- [x] **0464.** Support CSV/TSV BOM import with fuzzy column mapping, encoding detection (UTF-8/BOM), and validation preview.
+- [x] **0465.** Validate SPICE `.cir`/`.lib`/`.sub`/`.mod` import against recursive `.include` bombs and excessive line counts.
+- [x] **0466.** Support IPC-2581 / ODB++ export roadmap validation hooks for tier-1 industrial EMS manufacturers.
+- [x] **0467.** Preserve character encoding cleanly across UTF-8, Latin-1, and Windows-1252 legacy CAD imports.
+- [x] **0468.** Enforce maximum import file size limits with clear user-facing guidance and streaming progress.
+- [x] **0469.** Guarantee failed or partial imports never corrupt the currently open project (import into staging buffer first).
+- [ ] **0470.** Provide visual diff/preview before merging an imported sub-circuit or library into an existing project.
+- [x] **0471.** Validate imported pin numbers, pad shapes, and drill sizes immediately on ingest; quarantine invalid parts.
+- [x] **0472.** Handle duplicate library/footprint names on import with explicit rename / skip / overwrite choices.
+- [x] **0473.** Support importing Arduino/PlatformIO sketches (`.ino`, `.cpp`, `.h`) preserving folder structure and library dependencies.
+- [x] **0474.** Support importing JSON/CSV logic-analyzer and oscilloscope captures (`protocol-decoders.ts`) with timestamp validation.
+- [x] **0475.** Export VCD (Value Change Dump) files compatible with GTKWave and PulseView for logic analyzer captures.
+- [ ] **0476.** Validate round-trip fidelity for KiCad ↔ Schemarick ↔ KiCad on a corpus of 25 real-world open-source boards.
+- [x] **0477.** Test import parsers against truncated files, binary garbage, empty files, and BOM-prefixed files.
+- [x] **0478.** Never crash when encountering newer KiCad/Fritzing format version headers; warn and best-effort parse.
+- [x] **0479.** Escape all special characters in S-expression, XML, DXF, JSON, and CSV exports.
+- [x] **0480.** Ensure imported custom footprints immediately undergo courtyard/pad/drill sanity checks.
+- [x] **0481.** Normalize imported line endings (`\r\n`, `\r`, `\n`) consistently across all text-based formats.
+- [x] **0482.** Strip or remap absolute local filesystem paths (`C:\...`, `/Users/...`) embedded in imported files for privacy.
+- [x] **0483.** Validate imported ZIP archives (`fzz`, `zip`) against zip-slip (`../`), symlinks, and decompression-ratio bombs.
+- [x] **0484.** Add automated round-trip tests checking netlist equality after format conversion.
+- [x] **0485.** Export shareable project archives (`.schemarick.zip`) containing project JSON, custom parts, assets, and version manifest.
+- [x] **0486.** Ensure `share.ts` URL-hash sharing validates decompression bounds, schema, and warns on oversized URLs.
+- [x] **0487.** Warn users clearly before exporting formats that lose fidelity (e.g., proprietary attributes, blind vias, rules).
+- [x] **0488.** Maintain a documented Format Compatibility Matrix detailing exact supported features per external format.
+- [x] **0489.** Preserve multi-line text blocks, font sizes, and justification accurately in schematic/PCB interop.
+- [x] **0490.** Support batch CLI conversion tool (`convert --from kicad --to gerber`) reusing exact core engines.
+- [x] **0491.** Validate rotation angle sign conventions (CW vs CCW) explicitly between KiCad, Eagle, Gerber, CPL, and DXF.
+- [x] **0492.** Validate arc midpoint/bulge/radius precision across DXF and Gerber conversions.
+- [ ] **0493.** Isolate heavy format parsing inside Web Workers so importing a 50 MB `.kicad_pcb` never freezes UI.
+- [x] **0494.** Log import/export timings and parser warnings cleanly into `diagnostics.ts`.
+- [x] **0495.** Test Unicode filenames and spaces in imported/exported archive entries.
+- [x] **0496.** Validate MIME types AND magic bytes rather than trusting file extensions alone on drag-and-drop import.
+- [x] **0497.** Support drag-and-drop multi-file ingest (e.g., dropping a full Gerber set or KiCad project folder).
+- [x] **0498.** Preserve original unmapped vendor metadata in an opaque `vendorExt` bag for lossless round-trips.
+- [ ] **0499.** Quarantine malformed custom 3D STEP/OBJ/glTF models cleanly without crashing `PcbPhotoAnd3DView.tsx`.
+- [ ] **0500.** Fuzz every external format parser continuously in CI nightly jobs.
+
+---
+
+## 11. Persistence, IndexedDB (`idb-store.ts`), Autosave & Recovery (0501–0550)
+
+- [x] **0501.** Reuse a cached singleton `IDBDatabase` connection in `idb-store.ts` instead of opening/closing per operation.
+- [x] **0502.** Handle `onversionchange` and `onblocked` IndexedDB events cleanly across multiple open tabs.
+- [x] **0503.** Request persistent storage (`navigator.storage.persist()`) with graceful fallback when denied.
+- [x] **0504.** Monitor storage quota (`idbEstimateBytes`) and warn proactively at 80% and 95% utilization.
+- [x] **0505.** Handle `QuotaExceededError` gracefully without losing the active in-memory project; offer instant download backup.
+- [x] **0506.** Make every project save atomic using write-ahead staging keys (`project:<id>:tmp` → checksum verify → swap).
+- [x] **0507.** Compute and verify CRC32/SHA-256 checksums on every persisted project record on write and read.
+- [x] **0508.** Maintain a rolling ring buffer of local recovery snapshots (e.g., last 10 autosaves + last 5 manual checkpoints).
+- [x] **0509.** Detect unclean shutdowns (crash sentinel flag) and offer one-click crash recovery on next launch.
+- [x] **0510.** Coordinate multi-tab editing of the same project using `BroadcastChannel` or Web Locks API to prevent silent overwrites.
+- [x] **0511.** Warn clearly and switch secondary tabs to read-only or merge mode when another tab holds the project lock.
+- [x] **0512.** Debounce autosave intelligently with a max-wait ceiling so continuous editing still flushes periodically.
+- [x] **0513.** Flush pending autosaves immediately on `visibilitychange` (`hidden`) and `pagehide`.
+- [x] **0514.** Store large binary assets (photos, 3D models, CSV captures) separately from project JSON metadata for fast listing.
+- [x] **0515.** Run periodic garbage collection for orphaned asset blobs no longer referenced by any project.
+- [x] **0516.** Compress large autosave snapshots optionally using `lz4.rs` or browser `CompressionStream`.
+- [x] **0517.** Handle `localStorage` unavailability (private browsing, strict enterprise policy) cleanly with in-memory fallback.
+- [x] **0518.** Enforce deterministic schema migrations in IndexedDB `onupgradeneeded` with automated migration tests from v1→latest.
+- [x] **0519.** Back up raw pre-migration project data before applying any breaking schema upgrade.
+- [x] **0520.** Validate deserialized IndexedDB records against runtime schema before hydrating React state.
+- [x] **0521.** Quarantine corrupted project records safely instead of blocking the entire workspace start page.
+- [x] **0522.** Provide one-click "Export All Projects Backup (.zip)" and "Restore Workspace Backup" in `WorkspaceProjectPanel.tsx`.
+- [x] **0523.** Support File System Access API (`showSaveFilePicker`) with seamless download fallback for direct disk saves.
+- [x] **0524.** Show explicit save status indicator (`Saved locally`, `Saving…`, `Unsaved changes`, `Save failed — Retry`).
+- [x] **0525.** Retry transient IndexedDB transaction failures with bounded exponential backoff before surfacing an error.
+- [x] **0526.** Never delete a user project without confirmation dialog (and optional 30-day local Trash/Recycle bin).
+- [x] **0527.** Handle `idb-store.ts` timeouts gracefully when browser storage backend hangs or is disk-full.
+- [x] **0528.** Keep `profile-store.ts` preferences isolated from project data so clearing workspace cache preserves settings.
+- [x] **0529.** Encrypt sensitive user tokens/API keys (if any ever stored) or refuse storing credentials in `localStorage`.
+- [x] **0530.** Support importing/exporting workspace settings JSON cleanly across devices.
+- [x] **0531.** Track project `createdAt`, `updatedAt`, `lastOpenedAt`, `schemaVersion`, and `byteSize` accurately.
+- [x] **0532.** Paginate or virtualize project listings in `WorkspaceStartPage.tsx` for users with 500+ projects.
+- [x] **0533.** Verify renaming or duplicating a project updates all cross-references and generates a fresh UUID.
+- [x] **0534.** Prevent double-click duplicate creation/deletion with idempotent action guards.
+- [x] **0535.** Ensure `clearAll` / factory-reset actions require typed confirmation and clear IndexedDB, localStorage, and caches cleanly.
+- [x] **0536.** Test IndexedDB persistence under simulated sudden tab kill, quota exhaustion, and corrupt payload injection.
+- [x] **0537.** Ensure offline edits survive browser restarts and service worker updates with zero data loss.
+- [x] **0538.** Separate read-only example catalog projects (`examples-catalog.ts`) from mutable user projects (clone-on-edit).
+- [x] **0539.** Surface exact disk usage breakdown (projects vs snapshots vs captured waveforms vs custom parts).
+- [x] **0540.** Handle Safari ITP / 7-day eviction warnings proactively by prompting periodic backup exports.
+- [x] **0541.** Guarantee `projects.ts` search/filter/sort remains instant and deterministic even with thousands of entries.
+- [x] **0542.** Ensure background simulation captures flush in chunks rather than building unbounded in-memory arrays.
+- [x] **0543.** Support read-only locked archive mode for released hardware revisions (`Rev 1.0 Released`).
+- [x] **0544.** Verify UTF-8 emoji/CJK characters in project names and descriptions round-trip identically in IndexedDB and ZIP.
+- [x] **0545.** Test upgrade path when two versions of the app briefly run concurrently against the same origin.
+- [x] **0546.** Never block initial app render waiting for non-critical IndexedDB cache warming.
+- [x] **0547.** Provide diagnostic export of storage health (DB version, quota, object counts, corrupted key list).
+- [x] **0548.** Verify `idbDelete` / cleanup functions remove all associated snapshots, thumbnails, and capture blobs.
+- [x] **0549.** Add unit/integration tests using `fake-indexeddb` covering every CRUD, migration, and failure branch.
+- [x] **0550.** Document backup, recovery, retention, and browser-storage caveats clearly in user documentation.
+
+---
+
+## 12. Security, Sandboxing, CSP & Supply-Chain Hardening (0551–0600)
+
+- [x] **0551.** Ship a strict Content Security Policy (CSP) header blocking `unsafe-eval`, inline scripts, and untrusted origins.
+- [ ] **0552.** Remove any reliance on `unsafe-inline` styles/scripts via hashed nonces or extracted CSS bundles.
+- [ ] **0553.** Add `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Permissions-Policy`.
+- [ ] **0554.** Configure `Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy` intentionally (matching WASM/iframe needs).
+- [ ] **0555.** Configure `frame-ancestors` to prevent clickjacking of the studio interface.
+- [ ] **0556.** Eliminate every `dangerouslySetInnerHTML`, `innerHTML`, and unescaped DOM template injection across `src/`.
+- [x] **0557.** Sanitize all user-supplied SVG artwork (`svg-art.ts`, custom parts, imported logos) using an allowlist sanitizer.
+- [x] **0558.** Sanitize markdown/HTML rendering in component datasheets, notes, and learning articles (`ArticleView.tsx`).
+- [ ] **0559.** Validate every URL rendered in `<a href>` / `<img src>` to allow only `https:`, `http:`, `mailto:`, or safe relative paths (block `javascript:` / `data:text/html`).
+- [ ] **0560.** Add `rel="noopener noreferrer"` to every external link opening in a new tab.
+- [x] **0561.** Sandbox user-written JavaScript/Processing/creative sketches (`compiler-runtime.ts`, `creative2d.ts`, `creative3d.ts`) in isolated Web Workers or sandboxed `iframe`s.
+- [x] **0562.** Strip access to parent DOM, `localStorage`, IndexedDB, cookies, and network APIs from untrusted sketch sandboxes.
+- [x] **0563.** Enforce CPU execution timeouts and infinite-loop protection on user code execution.
+- [x] **0564.** Enforce memory limits on user sketch runtimes to prevent tab-crashing allocations.
+- [x] **0565.** Validate all `postMessage` listeners check `event.origin` and exact typed payload schema.
+- [x] **0566.** Never pass user-supplied strings into `new Function`, `eval`, `setTimeout(string)`, or WebGL shader `#include` paths unchecked.
+- [x] **0567.** Validate GLSL shader source lengths and catch compile errors cleanly (`display-shader-helpers.ts`) to prevent GPU hang/DoS.
+- [x] **0568.** Neutralize CSV formula injection (`=`, `+`, `-`, `@`, `\t`, `\r`) in BOM, CPL, DRC, ERC, and waveform CSV exports.
+- [x] **0569.** Protect against prototype pollution (`__proto__`, `constructor`, `prototype`) in all JSON/merge/import helpers.
+- [x] **0570.** Enforce safe path normalization preventing zip-slip (`../`) on archive import and path traversal on export.
+- [x] **0571.** Protect all URL-hash shared projects (`share.ts`) against decompression bombs and oversized payload DoS.
+- [x] **0572.** Guard `hardware-bridge.ts` WebSerial/WebUSB/WebBLE prompts with explicit user gesture requirements and origin checks.
+- [x] **0573.** Never automatically reconnect to or flash physical hardware without explicit user confirmation.
+- [ ] **0574.** Run `npm audit --omit=dev` and block CI builds on high/critical runtime vulnerabilities.
+- [ ] **0575.** Run `cargo audit` on `crates/sim-core/Cargo.lock` in CI on every push and nightly.
+- [ ] **0576.** Pin GitHub Actions workflow steps in `.github/workflows/*.yml` to immutable commit SHAs instead of floating tags.
+- [ ] **0577.** Apply least-privilege `permissions:` blocks to every GitHub Actions job (`contents: read` default).
+- [ ] **0578.** Enable Dependabot or Renovate with grouped security updates and automated CI validation.
+- [ ] **0579.** Generate a Software Bill of Materials (SBOM in CycloneDX/SPDX format) for every production release.
+- [x] **0580.** Add Subresource Integrity (SRI) checks for any externally loaded fonts/scripts (or self-host 100% of assets).
+- [ ] **0581.** Self-host fonts and icons so zero third-party requests leak user activity or fail in air-gapped industrial networks.
+- [x] **0582.** Add secret scanning (e.g., gitleaks/trufflehog) in CI and pre-commit hooks.
+- [x] **0583.** Ensure `.env.example` contains zero real credentials and `.gitignore` excludes all local env/key files.
+- [x] **0584.** Audit `verify-datasheets.yml` and scripts for command injection when processing filenames or URLs.
+- [x] **0585.** Ensure `git-vcs.ts` rejects unsafe remote URLs, sanitizes branch/tag names, and never logs auth tokens.
+- [x] **0586.** Validate WebSocket/WebRTC signaling messages in `collab-tools.ts` with authentication, origin checks, and rate limits.
+- [x] **0587.** Enforce room-level access control (Owner / Editor / Viewer) server-side for collaborative sessions.
+- [ ] **0588.** Encrypt collaborative traffic in transit (TLS 1.3 / WSS / DTLS-SRTP) and document data retention policy.
+- [x] **0589.** Redact sensitive local paths, emails, tokens, and project internals from crash/diagnostic logs before export.
+- [x] **0590.** Add rate limiting and payload size caps on any telemetry, sharing, or collaboration backend endpoints.
+- [x] **0591.** Implement automated XSS, prototype-pollution, and path-traversal regression tests in `tests/`.
+- [x] **0592.** Verify zero source-map leakage of private credentials or internal paths in production builds.
+- [ ] **0593.** Configure HTTPS-only enforcement and HSTS headers on production hosting.
+- [ ] **0594.** Restrict `vite.config.mjs` `allowedHosts` strictly in non-local environments (`dev` vs `preview`).
+- [ ] **0595.** Ensure production Docker/static-server configs run as non-root with read-only filesystems where applicable.
+- [x] **0596.** Publish a clear `SECURITY.md` with vulnerability disclosure contact, SLA, and supported versions.
+- [ ] **0597.** Conduct regular dependency license audit ensuring MIT/Apache/BSD compatibility across JS and Rust crates.
+- [x] **0598.** Test air-gapped offline operation confirming no blocked external network call breaks core Studio flows.
+- [ ] **0599.** Add automated security-header verification test against the built preview server in CI.
+- [ ] **0600.** Perform periodic third-party penetration testing / threat-model review before major industrial releases.
+
+---
+
+## 13. IDE, Compiler Runtime, Debugger & Hardware Bridge (0601–0650)
+
+- [x] **0601.** Guarantee `compiler-runtime.ts` / `compiler-cpp-extras.ts` reports accurate line/column numbers on syntax and type errors.
+- [x] **0602.** Enforce strict compile-time and execution-time timeouts so pathological code cannot lock the editor.
+- [x] **0603.** Separate compile diagnostics (`ERROR`, `WARNING`, `INFO`) cleanly with clickable jump-to-source markers.
+- [x] **0604.** Support incremental parsing/linting (`lint-helper.ts`) without re-parsing entire multi-file projects per keystroke.
+- [x] **0605.** Ensure code formatter preserves comments, string literals, and preprocessor directives faithfully.
+- [x] **0606.** Verify `debugger-core.ts` breakpoints stay pinned accurately across edits and handle conditional breakpoints safely.
+- [x] **0607.** Guarantee Step Into, Step Over, Step Out, Pause, and Reset never leave the debugger in an inconsistent state.
+- [x] **0608.** Cap call-stack depth and watch-expression evaluation time in `debugger-core.ts` / `debugger-extras.ts`.
+- [x] **0609.** Protect watch-expression evaluation against side effects mutating simulation state unintentionally.
+- [x] **0610.** Handle variable inspection of large arrays/buffers with pagination/truncation rather than crashing the pane.
+- [x] **0611.** Ensure `hardware-bridge.ts` handles USB cable unplugging mid-session cleanly with immediate status update and resource release.
+- [x] **0612.** Properly close and release WebSerial `ReadableStream`/`WritableStream` locks on disconnect, error, or unmount.
+- [x] **0613.** Support configurable serial baud rates, data bits, parity, stop bits, and flow control (`DTR`/`RTS`).
+- [x] **0614.** Prevent high-rate serial floods (e.g., 2 Mbps UART spam) from freezing React by buffering/batching lines at 30–60 Hz.
+- [x] **0615.** Cap serial monitor scrollback buffer size (e.g., max lines / MB) with option to stream directly to disk/log file.
+- [x] **0616.** Sanitize ANSI escape codes and control characters in serial terminal output (`serial-tools.ts`).
+- [x] **0617.** Verify firmware upload/flashing protocols validate target board ID, binary checksum, and flash-size bounds before writing.
+- [x] **0618.** Implement strict erase/write/verify phases during firmware flashing with clear abort safety warnings.
+- [x] **0619.** Handle `protocol-decoders.ts` (I2C, SPI, UART, CAN, 1-Wire, I2S, SWD) cleanly on glitchy/noisy/partial captures.
+- [x] **0620.** Validate I2C decoder distinguishes START, repeated START, ACK/NACK, 7-bit/10-bit addresses, and clock stretching.
+- [x] **0621.** Validate SPI decoder respects all 4 CPOL/CPHA modes, MSB/LSB first, and chip-select framing.
+- [x] **0622.** Validate UART decoder handles framing errors, parity errors, break conditions, and autobaud limits.
+- [x] **0623.** Validate CAN decoder checks bit-stuffing, CRC-15, extended 29-bit IDs, and error frames.
+- [x] **0624.** Allow exporting decoded protocol frames to CSV/JSON with exact microsecond/nanosecond timestamps.
+- [x] **0625.** Verify `library-builtins.ts` and `library-shims.ts` match real Arduino/ESP32/RP2040/STM32 API signatures and pinouts.
+- [x] **0626.** Document every unsupported hardware peripheral or shimmed API clearly inside `shim-lab.tsx` and compile warnings.
+- [x] **0627.** Validate `library-tools.ts` dependency resolution detects version conflicts and circular library includes.
+- [x] **0628.** Enforce deterministic build flags and target MCU definitions (clock speed, flash/RAM size, ADC bits).
+- [x] **0629.** Report accurate SRAM/Flash usage estimates and warn when usage exceeds 85% / 95% of target MCU limits.
+- [x] **0630.** Isolate compiler/transpiler runtime in a dedicated Web Worker with clean cancel-on-recompile.
+- [x] **0631.** Support multi-file sketches (`.ino`, `.cpp`, `.h`, `.c`) with tab management and unsaved indicator dots.
+- [x] **0632.** Preserve editor cursor position, scroll offset, folding state, and undo stack when switching between tabs.
+- [x] **0633.** Support find/replace across all sketch files with regex safety guards and match previews.
+- [x] **0634.** Ensure copy/paste and IME composition (CJK, accented keys) work flawlessly in the code editor.
+- [x] **0635.** Add clear visual indicator separating simulated hardware output from live physical USB hardware output.
+- [x] **0636.** Handle browser permission denial for WebSerial/WebUSB/WebBLE with clear, actionable instructions.
+- [x] **0637.** Provide one-click hardware bridge diagnostics (supported APIs, active ports, baud rate, dropped bytes).
+- [x] **0638.** Throttle serial plotter redraws and cap point density using min-max decimation per pixel column.
+- [x] **0639.** Ensure `hardware-panel.tsx` never leaks event listeners across repeated connect/disconnect cycles.
+- [x] **0640.** Handle mixed line endings (`\r\n`, `\n`, `\r`) properly in serial monitor timestamps and CSV logging.
+- [x] **0641.** Support binary/hex dump view in serial monitor for raw embedded protocol debugging.
+- [x] **0642.** Verify bootloader reset sequences (1200-bps touch, DTR/RTS pulse) have explicit timeouts and retry limits.
+- [x] **0643.** Add fuzz tests feeding malformed C++/INO code into `compiler-runtime.ts` and `lint-helper.ts`.
+- [x] **0644.** Verify deterministic execution of `shim-lab.tsx` hardware simulation tests in headless Node CI.
+- [x] **0645.** Support keyboard-driven debugging (`F5` run, `F9` breakpoint, `F10` step over, `F11` step into, `Shift+F5` stop).
+- [x] **0646.** Warn users before overwriting existing firmware on a physical board whose signature differs from the project target.
+- [x] **0647.** Support importing/exporting PlatformIO `platformio.ini` metadata for seamless industrial firmware workflows.
+- [x] **0648.** Ensure editor autosaves unsaved code buffers locally alongside schematic/PCB state.
+- [x] **0649.** Track dropped serial bytes and decoder buffer overruns explicitly instead of silently skipping data.
+- [x] **0650.** Document supported MCUs, browsers, OS drivers (Windows/macOS/Linux udev), and known limitations.
+
+---
+
+## 14. Real-Time Collaboration, CRDT (`crdt.rs`) & Git VCS (0651–0700)
+
+- [ ] **0651.** Prove `crdt.rs` state convergence mathematically via property tests (commutativity, associativity, idempotency).
+- [ ] **0652.** Fuzz `crdt.rs` with random network reordering, duplication, packet loss, and concurrent delete-vs-edit conflicts.
+- [x] **0653.** Handle concurrent edits to the same component position, value, net, and wire bendpoints deterministically.
+- [x] **0654.** Define clear conflict-resolution semantics for delete-vs-modify on connected wires/traces (never leave dangling refs).
+- [x] **0655.** Compact CRDT tombstones and history logs safely via snapshot checkpoints without breaking offline peers.
+- [x] **0656.** Limit CRDT operation queue size and persist pending offline ops in IndexedDB until acknowledged.
+- [x] **0657.** Implement exponential backoff with jitter for WebSocket/WebRTC reconnection in `collab-tools.ts` / `collab-sync-extras.ts`.
+- [x] **0658.** Display unambiguous connection state (`Synced`, `Syncing`, `Offline — queued N edits`, `Conflict`, `Read-only`).
+- [x] **0659.** Show live remote collaborator cursors/selections throttled to ≤20 Hz without polluting undo history.
+- [x] **0660.** Scope local Undo/Redo strictly to the local user's own operations in collaborative mode.
+- [x] **0661.** Enforce deterministic server/peer clock handling using Hybrid Logical Clocks (HLC) instead of raw wall time.
+- [x] **0662.** Validate incoming remote CRDT ops strictly against project schema before applying to local state.
+- [x] **0663.** Reject oversized or malformed remote messages cleanly and disconnect misbehaving peers.
+- [x] **0664.** Support read-only share links and viewer-role enforcement so reviewers cannot mutate production boards.
+- [x] **0665.** Provide presence timeouts removing stale ghost cursors cleanly after disconnect or tab crash.
+- [x] **0666.** Test `git-vcs.ts` commit/branch/checkout/diff/merge/revert flows against complex real-world histories (`tests/git-vcs.test.ts`).
+- [x] **0667.** Ensure `git-vcs.ts` writes canonical, stably sorted JSON so diffs show only meaningful hardware changes.
+- [x] **0668.** Implement semantic hardware diffing (added/removed/moved parts, changed values, net changes, DRC delta) in `GitVcsModal.tsx`.
+- [x] **0669.** Detect binary/structural merge conflicts clearly and block committing unresolved conflict markers.
+- [x] **0670.** Provide visual conflict resolution (`Keep Ours`, `Keep Theirs`, `Inspect Diff`) per component/net.
+- [x] **0671.** Guarantee failed git checkouts/merges roll back atomically without leaving a half-mutated workspace.
+- [x] **0672.** Support signed release tags (`v1.0.0-revA`) linked to immutable DRC/ERC/BOM release manifests.
+- [x] **0673.** Enforce author name/email and non-empty commit message validation on release commits.
+- [x] **0674.** Warn when attempting to switch branches with unsaved or uncommitted changes (offer Stash/Commit/Discard).
+- [x] **0675.** Keep large binary captures/assets out of the VCS object store or store content-addressed references cleanly.
+- [x] **0676.** Verify `git-vcs.ts` object hashes are content-addressed SHA-256/SHA-1 and verified on read.
+- [x] **0677.** Cap local VCS repository growth with explicit prune/GC tooling and size display.
+- [x] **0678.** Support exporting VCS commit history/patch bundles for external GitHub/GitLab code review.
+- [x] **0679.** Add design-review comments/annotations anchored to specific component IDs, nets, coordinates, and revisions.
+- [x] **0680.** Support resolving, reopening, and filtering design-review threads with audit timestamps.
+- [x] **0681.** Warn on editing a revision marked `Released` / `In Fabrication` (prompt creating a new revision branch).
+- [x] **0682.** Verify collaborative sync survives 30-minute network partitions and merges cleanly upon reconnection.
+- [x] **0683.** Ensure collaborative simulation start/stop/probe controls have clear ownership or lock semantics.
+- [x] **0684.** Support graceful fallback to solo offline editing if the collaboration server is unreachable.
+- [x] **0685.** Add metrics tracking sync latency, pending op count, dropped packets, and CRDT document size.
+- [x] **0686.** Protect against message amplification / echo loops between connected peers.
+- [x] **0687.** Ensure switching projects tears down all active collaboration rooms and presence channels cleanly.
+- [x] **0688.** Validate permission revocation immediately disconnects or downgrades an active peer's write capability.
+- [x] **0689.** Support locking a sheet or board region temporarily for high-risk layout edits during team collaboration.
+- [x] **0690.** Add automated multi-client E2E sync test simulating 5 concurrent editors making conflicting PCB edits.
+- [x] **0691.** Support audit trail export showing who changed which component/rule/release gate and when.
+- [x] **0692.** Ensure `GitVcsModal.tsx` handles large histories (1,000+ commits) with virtualized scrolling.
+- [x] **0693.** Validate branch/tag names against strict Git ref rules (`check-ref-format`).
+- [x] **0694.** Ensure deleting a branch warns clearly if unmerged commits exist.
+- [x] **0695.** Support `.gitignore`-style exclusion patterns for temporary captures and scratch artifacts.
+- [x] **0696.** Prevent simultaneous double-clicks on Commit/Merge/Sync from creating duplicate commits or corrupt refs.
+- [ ] **0697.** Verify CRDT snapshot serialization round-trips identically through `lz4.rs` compression.
+- [x] **0698.** Document collaboration conflict rules, offline sync guarantees, and Git interop workflows clearly.
+- [x] **0699.** Support exporting a visual "Design Review Pack" PDF summarizing diffs, DRC status, and open comments.
+- [ ] **0700.** Test `crdt.rs` and `git-vcs.ts` under randomized chaos testing (kills, delays, corrupt frames) in nightly CI.
+
+---
+
+## 15. Rendering Performance, WebGL, 3D Viewer & Memory Discipline (0701–0750)
+
+- [ ] **0701.** Maintain locked 60 FPS panning/zooming on 2D Breadboard, Schematic, and PCB canvases with 2,000+ components.
+- [x] **0702.** Use spatial culling (BVH/quadtree via `bvh.rs`) so only viewport-visible entities are rendered each frame.
+- [x] **0703.** Batch canvas draw calls by layer/style/stroke width to minimize state switches.
+- [x] **0704.** Support level-of-detail (LOD) rendering hiding micro-text, pad labels, and minor textures when zoomed far out.
+- [x] **0705.** Scale `<canvas>` backing stores accurately by `devicePixelRatio` (clamped at 2–3×) for crisp HiDPI rendering without VRAM blowup.
+- [ ] **0706.** Handle `webglcontextlost` and `webglcontextrestored` cleanly in `PcbPhotoAnd3DView.tsx` and shader canvases (`creative3d.ts`).
+- [ ] **0707.** Provide automatic 2D Canvas fallback when WebGL2 is unavailable, blocked, or software-rendered.
+- [x] **0708.** Dispose every WebGL texture, VBO, VAO, FBO, shader program, and geometry buffer explicitly on unmount/project switch.
+- [x] **0709.** Track GPU/memory allocations in dev diagnostics and verify zero growth across 50 repeated project open/close cycles.
+- [x] **0710.** Cache rasterized/compiled static layers (board outline, copper pours, background grid) and invalidate only dirty regions.
+- [x] **0711.** Coalesce pointermove/wheel events into one `requestAnimationFrame` render pass; never re-render synchronously per mouse event.
+- [x] **0712.** Avoid allocating temporary arrays, objects, or strings inside hot render and simulation loops (`perf-utils.ts`).
+- [x] **0713.** Cap maximum offscreen canvas / texture dimensions against `gl.MAX_TEXTURE_SIZE`.
+- [ ] **0714.** Prevent long tasks (>50 ms) on the main thread during layout, autoroute, DRC, pour rebuild, and export.
+- [x] **0715.** Pause or throttle background animation/simulation RAF loops when `document.hidden === true`.
+- [ ] **0716.** Virtualize long lists in `LibraryBrowserModal.tsx`, `PcbLibraryModal.tsx`, BOM tables, and `IndustrialConsole.tsx`.
+- [x] **0717.** Debounce live search inputs and cache normalized search indices so filtering 10,000+ parts stays <16 ms.
+- [x] **0718.** Handle `ResizeObserver` smoothly on split-pane resizing (`SidebarResizer.tsx`) without layout thrashing.
+- [x] **0719.** Prevent camera zoom/pan from producing `NaN`, `0`, or infinite scale matrices (`camera.ts`).
+- [x] **0720.** Clamp min/max zoom levels and provide one-click "Zoom to Fit" / "Reset View" on every canvas.
+- [x] **0721.** Verify 3D PCB viewer (`viewer3d-tools.ts`, `viewer3d-extras.ts`) aligns pads, holes, silkscreen, and 3D bodies precisely.
+- [x] **0722.** Ensure 3D viewer supports transparent solder mask, cutaway inner layers, and thermal overlay modes without Z-fighting.
+- [x] **0723.** Tune near/far camera clip planes dynamically to prevent Z-buffer precision flickering on large/thin boards.
+- [x] **0724.** Handle missing/broken 3D component models gracefully with dimensioned bounding-box stand-ins.
+- [x] **0725.** Add FPS, frame-time p95, and entity-count diagnostics overlay togglable in performance settings.
+- [ ] **0726.** Profile heap snapshots under 4-hour simulated editing sessions confirming zero detached DOM nodes or listener leaks.
+- [x] **0727.** Ensure every `addEventListener`, `setInterval`, `setTimeout`, `ResizeObserver`, and `MutationObserver` is cleaned up on unmount.
+- [x] **0728.** Use passive wheel/touch listeners where appropriate while preventing accidental browser page zoom on canvas.
+- [x] **0729.** Support trackpad pinch-to-zoom, middle-mouse pan, space-drag pan, and high-resolution scroll wheels consistently.
+- [x] **0730.** Prevent text measurement (`measureText`) thrashing by caching glyph/label bounding boxes.
+- [x] **0731.** Optimize SVG art rendering (`svg-art.ts`) by precomputing static paths and limiting DOM SVG node counts.
+- [ ] **0732.** Lazy-load heavy Studio panes (`PcbPhotoAnd3DView`, `GitVcsModal`, `LibraryBrowserModal`, `IndustrialConsole`) on demand.
+- [ ] **0733.** Ensure lazy chunk loading failures (e.g., offline after deploy) show a clean retry prompt instead of white screen.
+- [ ] **0734.** Avoid React key-by-index on reorderable lists (layers, net classes, BOM rows, project cards).
+- [ ] **0735.** Use `React.memo` and stable callback refs strategically on high-frequency inspector panels (`PcbInspectorPanel.tsx`).
+- [ ] **0736.** Verify crisp sub-pixel alignment of 1px grid lines and orthogonal traces across 100%, 125%, 150%, and 200% OS scaling.
+- [x] **0737.** Verify audio synthesis (`audio-synth.ts`) suspends/closes `AudioContext` cleanly and handles autoplay blocks without errors.
+- [x] **0738.** Cap simultaneous Web Audio voices/oscillators to prevent audio clipping or CPU spikes.
+- [ ] **0739.** Ensure thumbnail generation for project cards runs asynchronously off the critical rendering path.
+- [ ] **0740.** Add automated performance benchmarks measuring initial cold load, TTI, pan FPS, DRC time, and Gerber export time.
+- [ ] **0741.** Enforce hard performance budgets in CI (e.g., DRC < 500 ms for 500-part board, cold load < 2.5 s).
+- [ ] **0742.** Test rendering across Chromium, Firefox, Safari (WebKit), and low-end integrated GPUs / Chromebooks.
+- [x] **0743.** Ensure reduced-motion preference (`prefers-reduced-motion`) disables non-essential animations smoothly.
+- [ ] **0744.** Ensure high-DPI screenshot/export rendering (`png.rs` / canvas export) never mutates the live viewport camera.
+- [x] **0745.** Optimize `breadboard-visual-extras.ts` wire shadow/bezier rendering so 200+ jumper wires stay fluid.
+- [ ] **0746.** Avoid `filter: blur()` / expensive CSS box-shadows over animated full-screen canvases.
+- [x] **0747.** Verify WebGL shader compilation caches compiled programs and falls back cleanly on precision errors (`highp` vs `mediump`).
+- [x] **0748.** Support `OffscreenCanvas` rendering inside Workers where browser support exists, with main-thread fallback.
+- [ ] **0749.** Verify memory usage stays under documented target ceiling (e.g., <512 MB heap for a 2,000-part board).
+- [ ] **0750.** Track Core Web Vitals (LCP, INP, CLS) in real production monitoring and alert on regressions.
+
+---
+
+## 16. Accessibility, Keyboard Navigation, i18n & UX Resilience (0751–0800)
+
+- [ ] **0751.** Audit all Studio dialogs using `dialog-a11y.ts` for focus trapping, `aria-modal`, Escape close, and focus restoration.
+- [x] **0752.** Ensure every icon-only toolbar button (`StudioToolbar.tsx`, `PcbTopMenuBar.tsx`) has an accessible `aria-label` and tooltip.
+- [ ] **0753.** Verify keyboard-only navigation reaches every menu, sidebar panel, inspector input, modal, and action button.
+- [x] **0754.** Maintain visible, high-contrast `:focus-visible` outlines across both light and dark themes.
+- [x] **0755.** Meet WCAG 2.1 AA contrast ratios (≥4.5:1 text, ≥3:1 UI controls) across all themes and status badges.
+- [ ] **0756.** Never convey critical state (Error/Pass/Warn, polarity, layer, net class) by color alone—pair with icons/shapes/text.
+- [x] **0757.** Provide colorblind-safe palettes (Okabe-Ito / deuteranopia / protanopia safe) for PCB layers, traces, and plots.
+- [x] **0758.** Resolve all keyboard shortcut collisions (`pcb-shortcuts.ts`) across Windows/Linux (`Ctrl`) and macOS (`Cmd`).
+- [x] **0759.** Never intercept browser-critical shortcuts (`Ctrl+T`, `Ctrl+W`, `Ctrl+R`, `Ctrl+Shift+I`, `F12`) or input-field typing (`Ctrl+Z`/`Ctrl+A`).
+- [ ] **0760.** Provide a searchable, customizable keyboard shortcuts cheat-sheet overlay (`?` key).
+- [ ] **0761.** Announce key live state changes (DRC complete, save failed, simulation error, tool switched) via `aria-live` regions.
+- [ ] **0762.** Use semantic HTML (`<button>`, `<nav>`, `<main>`, `<table>`, `<label>`) instead of clickable `<div>`/`<span>` elements.
+- [x] **0763.** Validate numeric inspector inputs smoothly without swallowing `-`, `.`, or intermediate scientific notation while typing.
+- [x] **0764.** Support unit suffix typing directly in numeric inputs (`10mil`, `0.25mm`, `4k7`, `100nF`, `3.3V`) with instant normalization.
+- [x] **0765.** Provide clear inline validation errors explaining valid ranges instead of silently reverting bad inputs.
+- [ ] **0766.** Replace native `alert()`/`confirm()`/`prompt()` dialogs with accessible, styled in-app confirmation modals.
+- [ ] **0767.** Design clear empty states for every panel (no projects, no search results, zero DRC errors, no serial ports).
+- [ ] **0768.** Provide actionable recovery messages on every error toast (never cryptic stack traces or silent failures).
+- [ ] **0769.** Ensure toast notifications stack cleanly, respect hover-to-pause, and persist critical errors until dismissed.
+- [ ] **0770.** Test responsive layouts across laptop (1280×720), ultrawide (3440×1440), tablet, and split-screen viewports.
+- [ ] **0771.** Prevent horizontal overflow, clipped labels, and unreachable modal buttons at 200% browser zoom.
+- [x] **0772.** Ensure `SidebarResizer.tsx` supports keyboard arrow resizing and persists sane min/max bounds.
+- [ ] **0773.** Support resetting workspace layout ("Restore Default Panels") if panes are accidentally collapsed or misplaced.
+- [ ] **0774.** Externalize all UI strings into typed i18n message catalogs so localization is clean and zero text is hard-coded.
+- [ ] **0775.** Support locale-aware number/date formatting in UI while strictly preserving ASCII `.` decimal format in EDA files.
+- [x] **0776.** Verify RTL layout readiness for future Arabic/Hebrew localization where appropriate (keep schematics/PCBs LTR).
+- [ ] **0777.** Ensure long component names, MPNs, and net names truncate gracefully with full-text tooltips.
+- [ ] **0778.** Support touch/stylus gestures cleanly on tablets without accidental drags while scrolling panels.
+- [x] **0779.** Provide interactive first-run onboarding and safe sample projects (`examples-catalog.ts`) without blocking power users.
+- [ ] **0780.** Add contextual "Explain this rule / error" links directly on ERC, DRC, thermal, and SI diagnostics.
+- [ ] **0781.** Keep command palette / quick-search (`Ctrl+K`) covering all tools, views, settings, parts, and commands.
+- [ ] **0782.** Prevent double-submission on slow actions (export, compile, save, release) with disabled/loading states.
+- [ ] **0783.** Show determinate progress bars and Cancel buttons for any operation taking >500 ms.
+- [ ] **0784.** Respect `prefers-color-scheme` on initial load and allow instant, flicker-free theme switching.
+- [x] **0785.** Ensure print stylesheets (`@media print`) produce clean, legible documentation and schematics.
+- [x] **0786.** Support screen-reader accessible summary tables alongside oscilloscope/Bode/thermal charts.
+- [ ] **0787.** Verify tooltip positioning clamps inside viewport edges and never obstructs active drag targets.
+- [ ] **0788.** Add pointer-cancel and drag-outside-window handling so dragged parts never get stuck glued to the cursor.
+- [ ] **0789.** Keep Undo/Redo toolbar tooltips descriptive (`Undo: Move R4 (Ctrl+Z)`).
+- [ ] **0790.** Ensure right-click context menus clamp to viewport, support keyboard navigation, and dismiss cleanly on click-outside.
+- [x] **0791.** Prevent accidental page navigation from browser Back/Forward swipe gestures inside horizontal canvas pans.
+- [ ] **0792.** Verify modal scroll locking prevents background canvas scrolling while browsing libraries or settings.
+- [x] **0793.** Ensure dark-mode canvas colors preserve clear visual hierarchy between copper, mask, silk, courtyard, and selection.
+- [ ] **0794.** Support configurable grid density, dot/line style, and metric/imperial (`mm` / `mil`) toggle everywhere consistently.
+- [ ] **0795.** Ensure copy-to-clipboard actions have clear success feedback and fallback when Clipboard API is restricted.
+- [x] **0796.** Keep `PcbStudioDock.tsx` tab order logical and persist active pane selection per workspace.
+- [ ] **0797.** Run automated `axe-core` accessibility audits against every major Studio view and modal in CI.
+- [ ] **0798.** Test complete core workflow (create → place → wire → sim → PCB → DRC → export) using keyboard only.
+- [ ] **0799.** Collect structured usability feedback on top confusing workflows (routing, pours, BOM, git) and remove friction.
+- [ ] **0800.** Document WCAG conformance level, keyboard reference, and known accessibility gaps in a VPAT/accessibility note.
+
+---
+
+## 17. Component Library, Datasheets & Supply-Chain Integrity (0801–0850)
+
+- [x] **0801.** Validate every built-in component in `src/core/data.ts` and `part-library-tools.ts` against a strict schema in CI.
+- [ ] **0802.** Verify 100% of pin numbers, pin names, electrical types, and symbol-to-footprint mappings match official datasheets.
+- [ ] **0803.** Extend `scripts/verify-datasheets.ts` (`verify-datasheets.yml`) to check checksums, dead links, and spec drift automatically.
+- [ ] **0804.** Verify `part-ratings.ts` absolute maximum voltage, current, power, and junction temp values against vendor PDFs.
+- [ ] **0805.** Audit every footprint against IPC-7351B nominal/least/most material pad dimensions and courtyard excess.
+- [x] **0806.** Validate solder paste stencil openings, mask expansions, and pin-1 orientation markers across every built-in footprint.
+- [ ] **0807.** Confirm drill hole sizes include proper plating allowance (+0.05 to +0.10 mm over lead diameter) for THT footprints.
+- [x] **0808.** Verify `pcb-footprint-extras.ts` and `part-generators.ts` produce valid non-self-intersecting pads for all parametric IC sizes.
+- [x] **0809.** Require explicit review/approval flags distinguishing "Verified Industrial" vs "Community / Unverified" parts.
+- [x] **0810.** Version every component symbol and footprint independently so library updates never silently break old designs.
+- [x] **0811.** Embed/snapshot used library parts inside project files so designs remain 100% reproducible years later.
+- [x] **0812.** Provide a "Library Sync / Diff" tool showing when an embedded part differs from a newer library revision.
+- [x] **0813.** Support alternate/second-source MPN lists per BOM line item for supply-chain resilience.
+- [x] **0814.** Track component lifecycle status (`Active`, `NRND`, `EOL`, `Obsolete`, `Custom`) with visual badges in BOM & picker.
+- [x] **0815.** Support custom company approved-vendor-list (AVL) and preferred-parts catalog imports.
+- [x] **0816.** Add automated checks flagging missing descriptions, footprints, packages, ratings, or MPNs in the core catalog.
+- [x] **0817.** Support parametric search filtering (package, voltage, tolerance, dielectric, temp range, mounting type, RoHS).
+- [x] **0818.** Validate `catalog_bin.rs` binary catalog generation is deterministic and verified by CRC32 checksum.
+- [x] **0819.** Handle duplicate aliases and part-number normalization (`10K` vs `10k`, `GRM188...`) cleanly in search.
+- [x] **0820.** Support custom part creation (`part-editor-extras.ts`) with live pin-to-pad consistency check before saving.
+- [x] **0821.** Prevent saving custom footprints with overlapping different-net pads, zero-size drills, or missing courtyards.
+- [x] **0822.** Support importing third-party parts cleanly (SnapEDA, Ultra Librarian, KiCad libs, SamacSys) with validation gate.
+- [ ] **0823.** Maintain exact license/attribution metadata for every bundled datasheet, symbol, footprint, and 3D model.
+- [ ] **0824.** Verify thermal resistance ($\theta_{JA}$, $\theta_{JC}$) parameters are populated for power regulators, MOSFETs, and LEDs.
+- [ ] **0825.** Ensure `DatasheetCard.tsx` gracefully handles missing/offline datasheet URLs with cached summary specs.
+- [ ] **0826.** Validate SPICE model bindings attached to catalog parts produce convergent DC/transient behavior in smoke tests.
+- [ ] **0827.** Flag deprecated/obsolete parts prominently during placement in `LibraryBrowserModal.tsx`.
+- [x] **0828.** Support bulk CSV editing of custom part attributes (MPN, Cost, Supplier, Stock, Notes) with validation preview.
+- [x] **0829.** Support price-break & MOQ metadata in BOM cost rollup calculations with explicit currency tags.
+- [x] **0830.** Handle missing/stale pricing data transparently (`Unknown / Quote Required` rather than `$0.00`).
+- [ ] **0831.** Verify polar components (electrolytic caps, tantalum caps, diodes, LEDs, connectors) have unmistakable orientation markings.
+- [ ] **0832.** Verify mechanical connectors include accurate PCB overhang, board-edge alignment, and mating clearance guides.
+- [ ] **0833.** Verify RF modules (ESP32, nRF52, LoRa, Wi-Fi/BLE antennas) include mandatory antenna keepout zones in their footprints.
+- [ ] **0834.** Verify high-voltage parts (relays, optocouplers, mains terminals, fuses) include proper creepage slots/keepouts.
+- [x] **0835.** Add automated unit tests checking every generated footprint (`part-generators.ts`) passes basic DRC self-checks.
+- [ ] **0836.** Ensure `verify-datasheets.ts --strict` runs cleanly in CI and blocks PRs introducing unverified specs.
+- [x] **0837.** Support organizing custom libraries into namespaced collections with exportable `.schemarick-lib.zip` bundles.
+- [x] **0838.** Prevent deleting a custom library part that is still referenced in the active project without safe replacement.
+- [x] **0839.** Ensure custom part search updates immediately after create, rename, edit, or import.
+- [x] **0840.** Verify footprint pad numbering supports alphanumeric BGA grids (`A1`, `B12`, `AA4`) without numeric-sort bugs.
+- [x] **0841.** Validate silkscreen designator placement defaults outside component bodies so labels remain readable after assembly.
+- [x] **0842.** Include realistic height metadata (mm) on every catalog footprint for 3D viewer and enclosure collision checks.
+- [x] **0843.** Include weight estimates (grams) optionally for total board mass rollup in aerospace/robotics projects.
+- [x] **0844.** Validate ESD/MSL (Moisture Sensitivity Level) tags optionally carried into assembly notes for sensitive ICs.
+- [x] **0845.** Test catalog loading memory footprint and lazy-index huge vendor libraries without blocking app startup.
+- [ ] **0846.** Add regression test ensuring every built-in example circuit (`examples-catalog.ts`) uses valid catalog parts and passes ERC.
+- [x] **0847.** Support marking virtual/non-physical parts (test flags, net ties, fiducials, mechanical frames) excluded from BOM cost.
+- [x] **0848.** Audit `pcb-svg-library.ts` SVG symbols for exact viewBox, consistent stroke weights, and pin alignment.
+- [x] **0849.** Maintain a clear deprecation policy when retiring or renaming catalog part IDs (aliases for old projects).
+- [x] **0850.** Publish a verified library coverage report (total parts, datasheet-verified %, IPC-7351 %, 3D-model %, SPICE %).
+
+---
+
+## 18. Automated Testing, Fuzzing, Property & Regression Suites (0851–0900)
+
+- [x] **0851.** Run the full `npm run test:unit` suite plus `git-vcs.test.ts`, `pcb-shortcuts.test.ts`, and `studio-wiring.test.ts` on every PR.
+- [x] **0852.** Run `tests/smoke.ts`, `catalog.ts`, `learn.ts`, `logic.ts`, `sketch.ts`, and `studio-sim.ts` uniformly in CI.
+- [x] **0853.** Add line, branch, and function coverage reporting (e.g., `c8`/`v8`) with enforced minimum thresholds on core modules.
+- [ ] **0854.** Require >90% test coverage on `industrial-engine.ts`, `drc.rs`, `erc.rs`, `netlist.rs`, `gerber.rs`, `zip.ts`, and `crdt.rs`.
+- [ ] **0855.** Add Playwright E2E tests covering create project → place parts → wire → simulate → route PCB → run DRC → export Gerber ZIP.
+- [ ] **0856.** Run Playwright E2E tests across Chromium, Firefox, and WebKit in CI on release branches.
+- [ ] **0857.** Add visual regression screenshot testing for Breadboard, Schematic, PCB, 3D viewer, and key modals.
+- [x] **0858.** Add property-based testing (e.g., `fast-check` / `proptest`) for geometry, unit conversions, polygon offsetting, and CRDTs.
+- [ ] **0859.** Add mutation testing periodically on critical safety engines (`drc.rs`, `erc.rs`, `industrial-engine.ts`) to catch weak assertions.
+- [ ] **0860.** Build a 50-circuit analog/digital simulation golden suite verified against ngspice/analytical outputs.
+- [x] **0861.** Build a 100-board synthetic negative DRC corpus where each board contains one known intentional violation.
+- [x] **0862.** Build a 20-board known-good industrial PCB corpus verified for zero false-positive DRC errors.
+- [x] **0863.** Add golden-file snapshot tests for Gerber X2, Excellon, IPC-D-356, BOM CSV, CPL CSV, KiCad, DXF, and PDF outputs.
+- [x] **0864.** Add round-trip tests (`export` → `import` → `canonical diff === empty`) for every lossless format.
+- [ ] **0865.** Add fuzzing targets (`cargo-fuzz`) for every Rust parser (`kicad`, `fritzing`, `gerber`, `excellon`, `dxf`, `lz4`, `schema`).
+- [x] **0866.** Add fuzzing tests for JS parsers (SPICE values, SI units, CSV import, URL share hash, SVG sanitizer).
+- [x] **0867.** Add concurrency & chaos tests for `idb-store.ts`, multi-tab locking, and `collab-tools.ts` reconnects.
+- [x] **0868.** Add soak/endurance tests running long simulation loops and thousands of undo/redo cycles checking memory stability.
+- [ ] **0869.** Add browser offline tests verifying full cold boot and project editing with network disabled after SW install.
+- [x] **0870.** Add `fake-indexeddb` tests covering quota exceeded, schema upgrade v1→latest, corrupted data, and transaction abort.
+- [ ] **0871.** Test every error branch (`ErrorBoundary`, failed WASM load, failed chunk load, WebGL context lost, WebSerial unplug).
+- [x] **0872.** Test extreme boundary inputs: empty project, 1-part board, 5,000-part board, 0 mm/10,000 mm coordinates, Unicode names.
+- [x] **0873.** Test determinism: identical input projects run twice yield byte-for-byte identical netlists, Gerbers, ZIPs, and hashes.
+- [x] **0874.** Test cross-platform path handling (Windows `\`, POSIX `/`, spaces, non-ASCII characters) in all scripts and tests.
+- [ ] **0875.** Eliminate flaky tests by banning arbitrary `setTimeout` sleeps in favor of deterministic condition waits and fake clocks.
+- [x] **0876.** Quarantine any flaky test automatically with issue tracking and fix SLA (never silently ignore).
+- [x] **0877.** Test `scripts/check-bundle.ts` against deliberately oversized chunks to verify the budget gate actually fails.
+- [x] **0878.** Test `scripts/sync-version.ts` drift detection in CI.
+- [x] **0879.** Test `scripts/gen-path-shells.ts` and `generate-sitemap-core.ts` produce valid HTML/XML with zero broken routes.
+- [x] **0880.** Test PWA service worker (`public/sw.js`) upgrade path from previous release version without serving stale incompatible JS/WASM.
+- [ ] **0881.** Add keyboard-only and `axe-core` accessibility tests inside the E2E suite.
+- [x] **0882.** Add security regression tests verifying XSS payloads in part names, notes, SVGs, CSVs, and URL hashes are neutralized.
+- [x] **0883.** Add performance regression benchmarks running on consistent CI runners with automated alert thresholds.
+- [ ] **0884.** Verify `crates/sim-core` unit and integration tests run under both native target and `wasm32-unknown-unknown` (`wasm-bindgen-test`).
+- [ ] **0885.** Verify exported C header (`schemarick_sim_core.h`) compiles cleanly with `gcc`/`clang -Wall -Wextra -Werror` and links.
+- [ ] **0886.** Test clean installation from scratch (`npm ci` + `cargo test`) on Linux, macOS, and Windows runners.
+- [x] **0887.** Separate fast unit checks (<30 s) from slow E2E/fuzz/soak suites (PR vs nightly schedules).
+- [ ] **0888.** Store failed Playwright traces, screenshots, and video artifacts on CI failure for instant debugging.
+- [ ] **0889.** Add test-case coverage checking that every reported production bug gets a permanent regression test.
+- [x] **0890.** Verify `npm run build` output works cleanly when served from both root (`/`) and subpath (`/Schemarick/`).
+- [x] **0891.** Add automated smoke test validating the actually deployed production URL post-deploy.
+- [x] **0892.** Add linker/dead-route check crawling every internal route and sitemap entry in `dist/`.
+- [ ] **0893.** Add schema migration fixtures archiving real sample projects from every historical major version (`v1`, `v2`, `v3`).
+- [ ] **0894.** Test export compatibility by running external CLI validators (`gerbv`, `kicad-cli` if available) on generated outputs.
+- [ ] **0895.** Verify zero unexpected `console.error`, `console.warn`, or unhandled promise rejections occur during full E2E run.
+- [ ] **0896.** Add randomized differential testing comparing JS fallback engine outputs vs Rust/WASM `sim-core` outputs.
+- [x] **0897.** Verify `tests/industrial-engine.test.ts` covers edge cases: zero current, negative power, missing MPN, EOL parts, HV creepage.
+- [x] **0898.** Verify `tests/pcb-custom-shapes.test.ts` covers concave polygons, holes, rotation, flip, and paste/mask offsets.
+- [x] **0899.** Add test-runtime reporting flagging slow unit tests (>2 s) to keep developer feedback loops fast.
+- [ ] **0900.** Publish a release QA sign-off checklist aggregating unit, E2E, fuzz, visual, security, and benchmark pass status.
+
+---
+
+## 19. Build Pipeline, Bundle Budgets, Offline PWA & CI/CD (0901–0950)
+
+- [x] **0901.** Enforce `npm run build:budget` (`scripts/check-bundle.ts`) as a blocking PR check with strict gzip/brotli ceilings.
+- [x] **0902.** Add separate bundle budgets for initial shell, Studio core, lazy 3D viewer, catalog data, and `.wasm` binary.
+- [x] **0903.** Ensure `vite.config.mjs` splits vendor, catalog, hardware-art, studio, and heavy optional panes cleanly with zero duplicate deps.
+- [x] **0904.** Integrate bundle visualizer output as an optional CI artifact to spot unexpected dependency bloat immediately.
+- [ ] **0905.** Guarantee reproducible builds (pinned `node` via `.nvmrc`/`.node-version`, `package-lock.json`, `Cargo.lock`, `rust-toolchain.toml`).
+- [x] **0906.** Use `npm ci` (never `npm install`) in all CI workflows (`deploy.yml`, `verify-datasheets.yml`).
+- [x] **0907.** Add concurrency cancellation in GitHub Actions workflows so superseded PR commits stop wasting runners.
+- [ ] **0908.** Require branch protection rules on `main`: passing CI, lint, typecheck, Rust tests, datasheet check, and PR review.
+- [x] **0909.** Build and cache `crates/sim-core` WASM cleanly in CI so frontend builds never depend on stale committed binaries.
+- [x] **0910.** Verify `public/sw.js` service worker uses strict versioned cache names and deletes stale caches on `activate`.
+- [ ] **0911.** Implement a clean "New version available — Reload to update" prompt without force-reloading mid-edit.
+- [x] **0912.** Never cache dynamic API/auth/collaboration endpoints blindly in the service worker.
+- [x] **0913.** Ensure `sw.js` precaches core shell, Studio runtime, fonts, and `.wasm` for reliable offline launch.
+- [x] **0914.** Validate `manifest.webmanifest` icons, colors, display mode, shortcuts, and `start_url` for both root and subpath deploys.
+- [ ] **0915.** Support staged rollout / canary deployments with instant rollback to the previous immutable artifact.
+- [x] **0916.** Run automated post-deploy health check verifying HTTP 200, valid MIME types (`application/wasm`), CSP headers, and asset hashes.
+- [x] **0917.** Configure long-lived immutable caching (`Cache-Control: public, max-age=31536000, immutable`) on hashed JS/CSS/WASM assets.
+- [x] **0918.** Configure `no-cache` / short TTL on `index.html`, `sw.js`, and `manifest.webmanifest` so updates propagate quickly.
+- [x] **0919.** Enable Brotli and Gzip compression on all static assets (`.js`, `.css`, `.svg`, `.json`, `.wasm`).
+- [x] **0920.** Generate hidden source maps for production error symbolication while restricting public exposure if desired.
+- [ ] **0921.** Verify `dist/404.html` and SPA fallback routing work cleanly on GitHub Pages, Cloudflare Pages, and Netlify.
+- [x] **0922.** Add explicit build-time environment validation failing fast when required `VITE_*` variables are missing or malformed.
+- [ ] **0923.** Strip dev-only debug panels, mock harnesses, and console assertions cleanly via tree-shaking in production builds.
+- [x] **0924.** Automate changelog generation (`scripts/gen-changelog.ts`) verified against conventional commits / PR labels.
+- [x] **0925.** Automate semantic version bumps with `scripts/sync-version.ts` updating `package.json`, `Cargo.toml`, and metadata atomically.
+- [ ] **0926.** Sign release artifacts and generate SLSA provenance / SHA-256 checksum manifests in the release workflow.
+- [ ] **0927.** Publish preview deployments for every pull request so reviewers can visually inspect live Studio changes.
+- [x] **0928.** Build an optional self-hosted container image (`Dockerfile` + nginx/caddy) for on-prem air-gapped industrial customers.
+- [ ] **0929.** Verify `Dockerfile` uses multi-stage build, pinned base image digests, minimal runtime image, and non-root user.
+- [ ] **0930.** Support optional desktop packaging (Tauri/Electron) sharing the exact built `dist/` bundle for offline industrial labs.
+- [ ] **0931.** Verify desktop builds sign binaries (Authenticode / Apple Notarization) and support safe auto-updates.
+- [x] **0932.** Check `package.json` `scripts` run cleanly on Windows PowerShell, macOS zsh, and Linux bash without POSIX-only assumptions.
+- [x] **0933.** Add automated check verifying no broken or orphaned `dist/` assets are accidentally committed to git if built in CI.
+- [ ] **0934.** Keep CI pipelines fast (<5 min PR turnaround) via dependency caching (`npm`, `cargo`, Playwright browsers).
+- [ ] **0935.** Add scheduled nightly CI running full Rust fuzzing, `cargo audit`, `npm audit`, datasheet verification, and soak tests.
+- [x] **0936.** Configure automated notifications on nightly CI failures so regressions never linger unnoticed.
+- [x] **0937.** Test `scripts/apply-domain.ts` idempotency so running it repeatedly never corrupts URLs or metadata.
+- [x] **0938.** Verify `dist/robots.txt` and `dist/sitemap-core.xml` are valid and reflect canonical production domain.
+- [ ] **0939.** Verify open-graph metadata (`og-image.svg` / PNG fallback) renders properly across social/Slack/Teams previews.
+- [x] **0940.** Pin Node/Vite/Rollup build plugins and fail build on circular chunk warnings or unresolved external imports.
+- [ ] **0941.** Verify CDN/edge deployment serves accurate `Content-Type: application/wasm` for streaming instantiation.
+- [x] **0942.** Add build-time check verifying zero absolute local developer paths leak into compiled JS/WASM bundles.
+- [ ] **0943.** Support feature-branch rollback drill verifying previous release can be redeployed cleanly in <5 minutes.
+- [ ] **0944.** Verify `npm run verify:datasheets:strict` artifacts are archived and diffable across releases.
+- [x] **0945.** Document exact local build, test, Rust/WASM compilation, and release commands in `CONTRIBUTING.md`.
+- [ ] **0946.** Ensure CI generates a clear step summary (bundle delta, test counts, coverage %, DRC corpus pass rate, WASM size).
+- [x] **0947.** Configure `CODEOWNERS` enforcing domain expert review on `crates/sim-core`, `industrial-engine.ts`, `drc.rs`, and `.github/`.
+- [ ] **0948.** Verify release tags are immutable and tied to passing signed CI artifacts.
+- [x] **0949.** Add automated smoke test checking built `dist/` contains no `localhost:3000` or dev URLs.
+- [ ] **0950.** Maintain documented backup/mirror deployment target for high availability during CDN/host outages.
+
+---
+
+## 20. Observability, Telemetry, SRE, Compliance & Release Governance (0951–1000)
+
+- [x] **0951.** Implement a structured client logger (`diagnostics.ts`) with severity levels (`DEBUG`, `INFO`, `WARN`, `ERROR`, `FATAL`), module tags, and timestamps.
+- [x] **0952.** Maintain an in-memory rolling ring buffer of recent diagnostic logs exportable as a single anonymized Support Bundle JSON.
+- [x] **0953.** Capture global `window.onerror` and `unhandledrejection` events cleanly, deduplicating repeated error storms.
+- [x] **0954.** Integrate optional, privacy-respecting error tracking (e.g., Sentry/OTel) disabled cleanly when offline or opted out.
+- [x] **0955.** Never collect proprietary schematics, PCB layouts, net names, MPNs, or source code in telemetry payloads.
+- [x] **0956.** Add explicit user opt-in/opt-out telemetry toggle in Settings with transparent description of collected fields.
+- [x] **0957.** Attach correlation/session IDs, app version, git commit, browser/OS, and WASM mode to every crash report.
+- [x] **0958.** Track key engineering SLOs: cold-load success ≥99.9%, crash-free sessions ≥99.5%, save success ≥99.99%, export success ≥99.9%.
+- [x] **0959.** Track latency percentiles (p50/p95/p99) for project load, save, DRC, ERC, autoroute, simulation step, and Gerber export.
+- [x] **0960.** Add automatic anomaly detection alerting on sudden spikes in `QuotaExceededError`, WASM traps, or WebGL context losses.
+- [x] **0961.** Provide a built-in "System Health / Diagnostics" panel showing browser capabilities, WASM status, storage quota, worker health, and build SHA.
+- [x] **0962.** Include a one-click "Copy Bug Report Info" button formatting non-sensitive environment details cleanly for GitHub issues.
+- [x] **0963.** Define clear Severity tiers (`SEV-1` data loss/wrong Gerber, `SEV-2` broken workflow, `SEV-3` minor UX) with response SLAs.
+- [x] **0964.** Maintain a formal Incident Response Runbook covering bad releases, corrupt exports, security advisories, and data-recovery steps.
+- [x] **0965.** Require blameless post-mortems for every SEV-1/SEV-2 incident tracking root cause and preventive hardening tasks.
+- [x] **0966.** Create an emergency kill-switch mechanism to disable newly rolled-out experimental features without a full redeploy.
+- [x] **0967.** Define a clear Long-Term Support (LTS) / deprecation policy so industrial teams can pin stable Studio versions safely.
+- [ ] **0968.** Guarantee project schema backward compatibility for at least 3 years (older projects always open cleanly).
+- [x] **0969.** Publish transparent release notes calling out breaking changes, schema migrations, solver accuracy updates, and known issues.
+- [x] **0970.** Document exact engineering disclaimers and verification guidance (e.g., always verify manufacturing Gerbers & safety creepage before fab).
+- [x] **0971.** Maintain ISO 9001 / AS9100 / IEC 61508-friendly audit trails (immutable release manifest, DRC waivers, sign-offs, JSONL hash chain).
+- [x] **0972.** Provide GDPR/CCPA privacy compliance documentation (local-first storage, data export, complete deletion).
+- [x] **0973.** Maintain a clear Terms of Service, Privacy Policy, and open-source `LICENSE` / `THIRD_PARTY_NOTICES.txt`.
+- [ ] **0974.** Publish an accurate Trust/Status page when hosting cloud collaboration or shared services.
+- [x] **0975.** Maintain an up-to-date Architecture Decision Record (ADR) directory capturing key design trade-offs.
+- [ ] **0976.** Conduct quarterly disaster-recovery drills verifying backups, rollback procedures, and offline archive reopening.
+- [ ] **0977.** Conduct quarterly dependency, security, and license compliance reviews across JS and Rust ecosystems.
+- [ ] **0978.** Maintain a versioned REST/CLI/SDK API contract if exposing headless DRC/ERC/export automation externally.
+- [ ] **0979.** Implement structured rate-limiting, quotas, and fair-use protection on any hosted API/collab/share endpoints.
+- [ ] **0980.** Support enterprise SSO (OIDC/SAML) and SCIM provisioning if deploying managed team workspaces.
+- [x] **0981.** Support customer-managed encryption keys (CMEK) or self-hosted air-gapped deployment for defense/aerospace/medical teams.
+- [x] **0982.** Track real-world user-reported fabrication defects (Gerber/drill/CPL/BOM mismatches) as top-priority release blockers.
+- [ ] **0983.** Build a closed-loop beta channel allowing power users to validate major solver/DRC/router releases before GA.
+- [x] **0984.** Maintain clear migration guides when upgrading major versions of Schemarick Studio or project schemas.
+- [x] **0985.** Enforce formal Release Readiness Gate requiring green CI, zero open SEV-1 bugs, signed SBOM, and verified sample fab export.
+- [ ] **0986.** Archive every released version's exact build artifact, source tag, WASM binary, schema spec, and test report.
+- [x] **0987.** Keep onboarding documentation, engineering guides, IPC reference docs, and troubleshooting FAQs version-synced.
+- [ ] **0988.** Verify all example projects, tutorials, and interactive docs (`docs/PLAN.md`, `README.md`) match the current production UI.
+- [x] **0989.** Maintain structured issue templates (Bug, Wrong Simulation, DRC False Positive/Negative, Export Defect, Security, Feature).
+- [ ] **0990.** Track engineering quality KPIs release-over-release (escape rate, regression count, DRC accuracy, coverage %, cold-load p95).
+- [ ] **0991.** Establish a formal vendor-support matrix listing verified browsers, OS versions, and fab houses.
+- [x] **0992.** Provide clear data portability commitment: users can always export projects in open JSON/KiCad/Gerber/CSV formats.
+- [ ] **0993.** Maintain automated uptime and synthetic end-to-end probes checking production Studio availability 24/7.
+- [x] **0994.** Establish strict change-control approval for any change affecting electrical math, DRC rules, or Gerber/Excellon output.
+- [x] **0995.** Keep a living Risk Register covering technical debt, single-maintainer bus factor, WASM limits, and browser API deprecations.
+- [ ] **0996.** Run annual external accessibility, security, and solver-accuracy audits for enterprise customer confidence.
+- [ ] **0997.** Verify export release packages include traceability links tying schematic revision → PCB revision → firmware hash → BOM hash.
+- [ ] **0998.** Support configurable retention policies for autosaves, logs, captures, and collaborative session history.
+- [ ] **0999.** Conduct formal Go/No-Go review across Engineering, QA, Security, and Hardware Fabrication leads before major releases.
+- [ ] **1000.** Continuously execute this 1,000-item hardening backlog in prioritized P0→P1→P2 waves until every critical manufacturing and reliability gate is green.

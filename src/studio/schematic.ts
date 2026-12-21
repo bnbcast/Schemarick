@@ -3,6 +3,8 @@
    ERC, orthogonal routing, and BOM CSV via the Rust/WASM `sim-core` module when loaded. */
 import { esc } from '../shared.ts';
 import { getSimCoreWasm } from '../wasm/sim-core-loader.ts';
+import { computeJunctionDots } from './schematic-extras.ts';
+import { sanitizeNetNameAscii } from './eda-format-tools.ts';
 import type {
   CircuitInstance,
   CircuitWire,
@@ -87,6 +89,7 @@ interface BomRow {
   qty: number;
   refs: string[];
   footprint: string;
+  dnp: boolean;
 }
 
 function fmtVal(L: LogicFmtLike, params?: Record<string, unknown> | null): string {
@@ -219,16 +222,19 @@ export function renderSchematicSvg(
   const rawPlaced: Array<{ inst: CircuitInstance; c: ComponentDef | undefined; beh: string; w: number; h: number; rIdx: number }> = [];
   for (let i = 0; i < instances.length; i++) {
     const inst = instances[i];
+    if (inst === undefined) continue;
     const c = bySlug.get(inst.slug);
     const beh = (c && c.sim && c.sim.behavior) || '';
     const { w, h } = symbolSize(c, beh);
     const rIdx = Math.floor(i / cols);
-    rowHeights[rIdx] = Math.max(rowHeights[rIdx] || 0, h);
+    rowHeights[rIdx] = Math.max(rowHeights[rIdx] ?? 0, h);
     rawPlaced.push({ inst, c, beh, w, h, rIdx });
   }
 
   for (let i = 0; i < rawPlaced.length; i++) {
-    const { inst, c, beh, w, h, rIdx } = rawPlaced[i];
+    const rawItem = rawPlaced[i];
+    if (rawItem === undefined) continue;
+    const { inst, c, beh, w, h, rIdx } = rawItem;
     const ov = posMap && posMap[inst.id];
     const targetRowH = rowHeights[rIdx] || h;
     const x = ov ? ov.x : curX;
@@ -237,7 +243,7 @@ export function renderSchematicSvg(
     const local = pinSideXY(pins, w, h);
     const isBox = !(beh === 'resistor' || beh === 'capacitor' || beh === 'inductor' || beh === 'led' || beh === 'diode' || beh === 'button' || beh === 'switch' || beh === 'battery');
 
-    const pSvg = pins.map((p) => {
+    const pSvg = pins.map((p: { id: string }) => {
       const lp = local[p.id];
       if (!lp) return '';
       pinAbs.set(`${inst.id}:${p.id}`, { x: x + lp.x, y: y + lp.y, side: lp.side });
@@ -298,11 +304,12 @@ export function renderSchematicSvg(
     maxY = Math.max(maxY, p.y + p.h + 76);
   }
 
-  const ptCount = new Map<string, number>();
+  const wireEndpoints: Array<{ x: number; y: number }> = [];
   const wireSvg = wires.map((w, wi) => {
     const a = w.a && w.a.inst && w.a.pin ? pinAbs.get(`${w.a.inst}:${w.a.pin}`) : null;
     const b = w.b && w.b.inst && w.b.pin ? pinAbs.get(`${w.b.inst}:${w.b.pin}`) : null;
     if (!a || !b) return '';
+    wireEndpoints.push({ x: a.x, y: a.y }, { x: b.x, y: b.y });
     const offset = ((wi % 3) - 1) * 10;
     const midX = Math.round((a.x + b.x) / 2 + offset);
     let d: string;
@@ -312,10 +319,6 @@ export function renderSchematicSvg(
     } else {
       d = `M${a.x} ${a.y} H${midX} V${b.y} H${b.x}`;
     }
-    const kA = `${a.x},${a.y}`;
-    const kB = `${b.x},${b.y}`;
-    ptCount.set(kA, (ptCount.get(kA) || 0) + 1);
-    ptCount.set(kB, (ptCount.get(kB) || 0) + 1);
     const ni = (nets && w.a && w.a.inst && w.a.pin) ? nets.netOf(w.a.inst, w.a.pin) : -1;
     const volts = (ni >= 0 && nets && nets.list && nets.list[ni]) ? nets.list[ni].volts : null;
     const colHex = th.wire;
@@ -333,13 +336,10 @@ export function renderSchematicSvg(
     return `<g${netAttr}><title>${tip}</title><path d="${d}" fill="none" stroke="transparent" stroke-width="10"/><path d="${d}" fill="none" stroke="${esc(wStroke)}" stroke-width="${wWidth}" stroke-linejoin="round" stroke-linecap="round" opacity="${wOp}"/>${vBadge}</g>`;
   }).join('');
 
-  let juncSvg = '';
-  ptCount.forEach((cnt, key) => {
-    if (cnt >= 2) {
-      const [jx, jy] = key.split(',');
-      juncSvg += `<circle cx="${jx}" cy="${jy}" r="3.4" fill="${th.junc}" stroke="${th.bg}" stroke-width="1"/>`;
-    }
-  });
+  const pinEndpoints = Array.from(pinAbs.values(), (p) => ({ x: p.x, y: p.y }));
+  const juncSvg = computeJunctionDots(wireEndpoints, pinEndpoints)
+    .map((dot) => `<circle cx="${dot.x}" cy="${dot.y}" r="3.4" fill="${th.junc}" stroke="${th.bg}" stroke-width="1"/>`)
+    .join('');
 
   const grid = theme === 'kicad'
     ? '<defs>' +
@@ -596,20 +596,89 @@ export function renderPcbSvg(
   return withMeta ? { svgMarkup, rects } : svgMarkup;
 }
 
+/** Optional netlist export inputs shared by SPICE/KiCad/IPC-D-356 emitters. */
+export interface NetlistExportOptions {
+  /** Human-readable net names keyed by net index; duplicate aliases are deterministically suffixed. */
+  netNames?: Map<number, string> | Record<number, string>;
+  /** Instance ids excluded from the export (for example DNP parts in the active variant). */
+  dnpIds?: ReadonlySet<string>;
+  /** Keep excluded parts as comments instead of dropping them silently. */
+  markDnp?: boolean;
+}
+
+function lookupNetAlias(aliases: NetlistExportOptions['netNames'], index: number): string | undefined {
+  if (!aliases) return undefined;
+  return aliases instanceof Map ? aliases.get(index) : aliases[index];
+}
+
+/** Resolve aliases to unique, ASCII-safe export names (duplicates get `_2`, `_3`, ...). */
+export function resolveExportNetNames(
+  netCount: number,
+  aliases?: NetlistExportOptions['netNames']
+): Map<number, string> {
+  const out = new Map<number, string>();
+  const used = new Map<string, number>();
+  const count = Number.isFinite(netCount) ? Math.max(0, Math.floor(netCount)) : 0;
+  for (let i = 0; i < count; i++) {
+    const raw = String(lookupNetAlias(aliases, i) ?? `N${i}`).trim() || `N${i}`;
+    const base = sanitizeNetNameAscii(raw, 'N');
+    const key = base.toUpperCase();
+    const seen = (used.get(key) ?? 0) + 1;
+    used.set(key, seen);
+    out.set(i, seen === 1 ? base : `${base}_${seen}`);
+  }
+  return out;
+}
+
+/**
+ * Derive net-index → label names from a label registry (`label -> ["inst.pin", ...]`).
+ * Deterministic (labels sorted) and first label wins per net, preserving names such
+ * as `USB_D+` / `USB_D-` through netlist export.
+ */
+export function netNameMapFromLabels(
+  nets: Netlist | null | undefined,
+  labels: Record<string, readonly string[]>
+): Map<number, string> {
+  const out = new Map<number, string>();
+  if (!nets) return out;
+  const taken = new Set<number>();
+  for (const label of Object.keys(labels).sort()) {
+    for (const pinKey of labels[label] ?? []) {
+      const dot = pinKey.indexOf('.');
+      if (dot <= 0) continue;
+      const instId = pinKey.slice(0, dot);
+      const pinId = pinKey.slice(dot + 1);
+      const ni = nets.netOf(instId, pinId);
+      if (ni < 0 || taken.has(ni)) continue;
+      out.set(ni, label);
+      taken.add(ni);
+    }
+  }
+  return out;
+}
+
 /** Export a SPICE-like netlist (`.cir`) for use in LTspice / KiCad / ngspice. */
 export function exportSpiceNetlist(
   instances: CircuitInstance[],
   nets: Netlist | null | undefined,
-  bySlug: Map<string, ComponentDef>
+  bySlug: Map<string, ComponentDef>,
+  opts: NetlistExportOptions = {}
 ): string {
   const lines = ['* Schemarick SPICE netlist', '* Generated from live Studio circuit', ''];
+  const names = resolveExportNetNames(nets?.list?.length ?? 0, opts.netNames);
   for (const inst of instances) {
+    if (opts.dnpIds?.has(inst.id)) {
+      if (opts.markDnp) lines.push(`* DNP ${inst.k}`);
+      continue;
+    }
     const c = bySlug.get(inst.slug);
     const beh = (c && c.sim && c.sim.behavior) || '';
     const pins = (c && c.pins) || [];
     const nodes = pins.map((p) => {
       const ni = nets ? nets.netOf(inst.id, p.id) : -1;
-      return ni >= 0 ? 'N' + ni : 'NC';
+      return ni >= 0
+        ? names.get(ni) ?? `N${ni}`
+        : `NC_${sanitizeNetNameAscii(`${inst.k}_${p.id}`, 'NC')}`;
     });
     if (beh === 'resistor') {
       const ohms = Math.round(typeof inst.params?.ohms === 'number' ? inst.params.ohms : 1000);
@@ -636,7 +705,8 @@ export function exportKicadNetlist(
   instances: CircuitInstance[],
   nets: Netlist | null | undefined,
   bySlug: Map<string, ComponentDef>,
-  L: LogicFmtLike
+  L: LogicFmtLike,
+  opts: NetlistExportOptions = {}
 ): string {
   const escSex = (s: string) => String(s || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"');
   const lines = [
@@ -647,13 +717,15 @@ export function exportKicadNetlist(
   for (const inst of instances) {
     const c = bySlug.get(inst.slug);
     const val = fmtVal(L, inst.params) || (c?.name || inst.slug);
-    lines.push(`    (comp (ref "${escSex(inst.k.toUpperCase())}") (value "${escSex(val)}") (footprint "${escSex(inst.slug)}"))`);
+    const dnp = opts.dnpIds?.has(inst.id) ? ' (property (name "dnp") (value "yes"))' : '';
+    lines.push(`    (comp (ref "${escSex(inst.k.toUpperCase())}") (value "${escSex(val)}") (footprint "${escSex(inst.slug)}")${dnp})`);
   }
   lines.push('  )', '  (nets');
   if (nets && Array.isArray(nets.list)) {
+    const names = resolveExportNetNames(nets.list.length, opts.netNames);
     nets.list.forEach((n, idx) => {
       if (!n || !n.pins || !n.pins.length) return;
-      lines.push(`    (net (code "${idx + 1}") (name "N${idx}")`);
+      lines.push(`    (net (code "${idx + 1}") (name "${escSex(names.get(idx) ?? `N${idx}`)}")`);
       for (const p of n.pins) {
         const inst = instances.find((i) => i.id === p.inst);
         const ref = inst ? inst.k.toUpperCase() : p.inst;
@@ -666,17 +738,25 @@ export function exportKicadNetlist(
   return lines.join('\n');
 }
 
+/** Variant-aware assembly options (DNP = do not populate). */
+export interface AssemblyVariantOptions {
+  dnpIds?: ReadonlySet<string>;
+  variant?: string;
+}
+
 /** Build grouped Bill of Materials rows. */
 export function buildBomRows(
   instances: CircuitInstance[],
   bySlug: Map<string, ComponentDef>,
-  L: LogicFmtLike
+  L: LogicFmtLike,
+  opts: AssemblyVariantOptions = {}
 ): BomRow[] {
   const map = new Map<string, BomRow>();
   for (const inst of instances) {
     const c = bySlug.get(inst.slug);
     const val = fmtVal(L, inst.params);
-    const key = `${inst.slug}|${val}`;
+    const dnp = opts.dnpIds?.has(inst.id) ?? false;
+    const key = `${inst.slug}|${val}|${dnp ? 'dnp' : 'pop'}`;
     const existing = map.get(key);
     if (existing) {
       existing.qty += 1;
@@ -688,22 +768,24 @@ export function buildBomRows(
         value: val || '—',
         qty: 1,
         refs: [inst.k.toUpperCase()],
-        footprint: (c?.pins?.length || 0) <= 2 ? 'THT-2P' : `MOD-${c?.pins?.length || 0}P`
+        footprint: (c?.pins?.length || 0) <= 2 ? 'THT-2P' : `MOD-${c?.pins?.length || 0}P`,
+        dnp
       });
     }
   }
-  return Array.from(map.values()).sort((a, b) => b.qty - a.qty || a.part.localeCompare(b.part));
+  return Array.from(map.values()).sort((a, b) => Number(a.dnp) - Number(b.dnp) || b.qty - a.qty || a.part.localeCompare(b.part));
 }
 
 /** Export grouped BOM as RFC 4180 CSV (uses Rust/WASM accelerator when loaded). */
 export function exportBomCsv(
   instances: CircuitInstance[],
   bySlug: Map<string, ComponentDef>,
-  L: LogicFmtLike
+  L: LogicFmtLike,
+  opts: AssemblyVariantOptions = {}
 ): string {
-  const rows = buildBomRows(instances, bySlug, L);
+  const rows = buildBomRows(instances, bySlug, L, opts);
   const wasm = getSimCoreWasm();
-  if (wasm && typeof wasm.export_bom_csv_wasm === 'function') {
+  if (!opts.dnpIds && wasm && typeof wasm.export_bom_csv_wasm === 'function') {
     try {
       return wasm.export_bom_csv_wasm(JSON.stringify(rows));
     } catch {
@@ -714,9 +796,14 @@ export function exportBomCsv(
     const str = String(s ?? '');
     return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
   };
-  const lines = ['Qty,Reference,Part,Value,Slug,Footprint'];
+  const withDnp = !!opts.dnpIds;
+  const withVariant = !!opts.variant;
+  const lines = [`Qty,Reference,Part,Value,Slug,Footprint${withDnp ? ',DNP' : ''}${withVariant ? ',Variant' : ''}`];
   for (const r of rows) {
-    lines.push([r.qty, r.refs.join(' '), r.part, r.value, r.slug, r.footprint].map(q).join(','));
+    const cells = [r.qty, r.refs.join(' '), r.part, r.value, r.slug, r.footprint];
+    if (withDnp) cells.push(r.dnp ? 'yes' : 'no');
+    if (withVariant) cells.push(opts.variant as string);
+    lines.push(cells.map(q).join(','));
   }
   return lines.join('\n') + '\n';
 }
@@ -757,7 +844,10 @@ export function exportWireCutListCsv(
     if (cb) pts.push(cb);
     let px = 0;
     for (let i = 1; i < pts.length; i++) {
-      px += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      const cur = pts[i];
+      const prev = pts[i - 1];
+      if (cur === undefined || prev === undefined) continue;
+      px += Math.hypot((cur[0] ?? 0) - (prev[0] ?? 0), (cur[1] ?? 0) - (prev[1] ?? 0));
     }
     const mm = Math.max(10, Math.round(px * MM_PER_PX));
     lines.push([`W${idx + 1}`, label(w.a), label(w.b), w.color || '#30D158', mm].map(q).join(','));
@@ -856,7 +946,14 @@ export function exportGerber(
 ): GerberBundle {
   const PITCH = 18;
   const MM_PER_PX = 2.54 / PITCH;
-  const toGerberCoord = (px: number) => Math.round(px * MM_PER_PX * 10000);
+  const GERBER_MAX_MM = 9999.9999; // X4.4 / Y4.4 integer field limit
+  const toGerberCoord = (px: number) => {
+    const mm = px * MM_PER_PX;
+    if (!Number.isFinite(mm) || Math.abs(mm) > GERBER_MAX_MM) {
+      throw new Error(`Gerber coordinate ${Number.isFinite(mm) ? mm.toFixed(4) : String(mm)} mm is outside the ±${GERBER_MAX_MM} mm X4.4 range.`);
+    }
+    return Math.round(mm * 10000);
+  };
   const cols = Math.max(2, Math.ceil(Math.sqrt(instances.length * 1.6)));
   let col = 0;
   let curX = 68;
@@ -1067,19 +1164,33 @@ export function exportCplCsv(
   instances: CircuitInstance[],
   bySlug: Map<string, ComponentDef>,
   L: LogicFmtLike,
-  posMap?: Record<string, PosEntry> | null
+  posMap?: Record<string, PosEntry> | null,
+  opts: AssemblyVariantOptions = {}
 ): string {
   const MM_PER_PX = 2.54 / 18;
   const q = (s: unknown) => {
     const str = String(s ?? '');
     return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
   };
-  const lines = ['Designator,Val,Package,Mid X,Mid Y,Rotation,Layer'];
+  const withDnp = !!opts.dnpIds;
+  const withVariant = !!opts.variant;
+  const lines = [`Designator,Val,Package,Mid X,Mid Y,Rotation,Layer${withDnp ? ',DNP' : ''}${withVariant ? ',Variant' : ''}`];
   for (const item of layoutFootprintCenters(instances, bySlug, posMap)) {
     const val = fmtVal(L, item.inst.params) || (item.def && item.def.name) || item.inst.slug;
     const mx = `${(item.cx * MM_PER_PX).toFixed(3)}mm`;
     const my = `${(item.cy * MM_PER_PX).toFixed(3)}mm`;
-    lines.push([item.inst.k.toUpperCase(), val, item.footprint, mx, my, Math.round(item.rot) % 360, 'Top'].map(q).join(','));
+    const cells: Array<string | number> = [
+      item.inst.k.toUpperCase(),
+      val,
+      item.footprint,
+      mx,
+      my,
+      Math.round(item.rot) % 360,
+      'Top'
+    ];
+    if (withDnp) cells.push(opts.dnpIds?.has(item.inst.id) ? 'yes' : 'no');
+    if (withVariant) cells.push(opts.variant as string);
+    lines.push(cells.map(q).join(','));
   }
   return lines.join('\n') + '\n';
 }
@@ -1115,15 +1226,21 @@ export function exportIpcD356(
   instances: CircuitInstance[],
   nets: Netlist | null | undefined,
   bySlug: Map<string, ComponentDef>,
-  posMap?: Record<string, PosEntry> | null
+  posMap?: Record<string, PosEntry> | null,
+  opts: NetlistExportOptions = {}
 ): string {
   const PITCH = 18;
   const MM_PER_PX = 2.54 / PITCH;
   const MIL_PER_MM = 1000 / 25.4;
   const fmtCoord = (px: number) => {
-    const tenthsMil = Math.round(px * MM_PER_PX * MIL_PER_MM * 10);
+    const mm = px * MM_PER_PX;
+    const tenthsMil = Math.round(mm * MIL_PER_MM * 10);
+    if (!Number.isFinite(tenthsMil) || Math.abs(tenthsMil) > 999_999) {
+      throw new Error(`IPC-D-356 coordinate ${Number.isFinite(mm) ? mm.toFixed(2) : String(mm)} mm exceeds the 6-digit tenths-of-mil field (±2539.99 mm).`);
+    }
     return (tenthsMil >= 0 ? '+' : '-') + String(Math.abs(tenthsMil)).padStart(6, '0');
   };
+  const netNames = resolveExportNetNames(nets?.list?.length ?? 0, opts.netNames);
   const lines = [
     'C  IPC-D-356 Bare-Board Test Netlist generated by Schemarick',
     'P  UNITS CUST 0',
@@ -1146,7 +1263,7 @@ export function exportIpcD356(
       const px = isTwoPin ? (x + 14 + i * (w - 28)) : (x + (isUno ? 24 : 18) + idx * PITCH);
       const py = isTwoPin ? (y + h / 2) : (isTop ? y + 12 : y + h - 12);
       const ni = nets ? nets.netOf(item.inst.id, p.id) : -1;
-      const netName = (ni >= 0 ? `N${ni}` : 'NC').padEnd(14, ' ').slice(0, 14);
+      const netName = (ni >= 0 ? netNames.get(ni) ?? `N${ni}` : 'NC').padEnd(14, ' ').slice(0, 14);
       const pinId = String(p.id || i + 1).padEnd(4, ' ').slice(0, 4);
       lines.push(`317${netName}${ref}-${pinId}D0315PA00X${fmtCoord(px)}Y${fmtCoord(py)}X0000Y0000R000 S3`);
     });
@@ -1192,7 +1309,7 @@ export function exportDxfOutline(
     line(x1, y0, x1, y1),
     line(x1, y1, x0, y1),
     line(x0, y1, x0, y0),
-    ...holes.map(([hx, hy]) => circle(hx * MM_PER_PX, hy * MM_PER_PX, 1.6)),
+    ...holes.map((hpair) => circle((hpair[0] ?? 0) * MM_PER_PX, (hpair[1] ?? 0) * MM_PER_PX, 1.6)),
     '0', 'ENDSEC', '0', 'EOF', ''
   ].join('\n');
 }
@@ -1201,9 +1318,10 @@ export function exportDxfOutline(
 export function exportInteractiveHtmlBom(
   instances: CircuitInstance[],
   bySlug: Map<string, ComponentDef>,
-  L: LogicFmtLike
+  L: LogicFmtLike,
+  opts: AssemblyVariantOptions = {}
 ): string {
-  const rows = buildBomRows(instances, bySlug, L);
+  const rows = buildBomRows(instances, bySlug, L, opts);
   const estUnitUsd = (slug: string): number => {
     if (/esp32|pico|stm32/.test(slug)) return 4.5;
     if (/arduino-uno|mega|nano/.test(slug)) return 8.0;
@@ -1217,9 +1335,9 @@ export function exportInteractiveHtmlBom(
   const tr = rows.map((r, i) => {
     const lineUsd = estUnitUsd(r.slug) * r.qty;
     totalUsd += lineUsd;
-    return `<tr><td><input type="checkbox" id="c${i}"></td><td class="m">${r.qty}</td><td class="m">${esc(r.refs.join(', '))}</td><td>${esc(r.part)}</td><td class="m">${esc(r.value)}</td><td class="m">${esc(r.footprint)}</td><td class="m">$${lineUsd.toFixed(2)}</td><td><a href="https://www.lcsc.com/search?q=${encodeURIComponent(r.value || r.part)}" target="_blank" rel="noopener" style="color:#60a5fa">LCSC</a></td></tr>`;
+    return `<tr class="${r.dnp ? 'dnp' : ''}"><td><input type="checkbox" id="c${i}"${r.dnp ? ' disabled' : ''}></td><td class="m">${r.qty}</td><td class="m">${esc(r.refs.join(', '))}</td><td>${esc(r.part)}</td><td class="m">${esc(r.value)}${r.dnp ? ' <b class="tag">DNP</b>' : ''}</td><td class="m">${esc(r.footprint)}</td><td class="m">$${lineUsd.toFixed(2)}</td><td><a href="https://www.lcsc.com/search?q=${encodeURIComponent(r.value || r.part)}" target="_blank" rel="noopener" style="color:#60a5fa">LCSC</a></td></tr>`;
   }).join('');
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Schemarick Interactive BOM</title><style>body{margin:0;font:13px/1.45 system-ui,sans-serif;background:#0b0f14;color:#e2e8f0;padding:20px}h1{font-size:18px;margin:0 0 6px}p{color:#94a3b8;margin:0 0 14px}table{width:100%;border-collapse:collapse;background:#111827;border-radius:10px;overflow:hidden}th,td{padding:8px 10px;border-bottom:1px solid #1f2937;text-align:left}th{background:#0f172a;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#94a3b8}.m{font-family:monospace}tr.done td{opacity:.42;text-decoration:line-through}</style></head><body><h1>Schemarick Interactive BOM</h1><p>${instances.length} parts · <span id="prog">0</span>/${rows.length} groups soldered · Est. BOM: <b>$${totalUsd.toFixed(2)}</b></p><table><thead><tr><th>✓</th><th>Qty</th><th>Refs</th><th>Part</th><th>Value</th><th>Footprint</th><th>Est.</th><th>Buy</th></tr></thead><tbody>${tr}</tbody></table><script>const cs=[...document.querySelectorAll('input[type=checkbox]')],p=document.getElementById('prog');function u(){let n=0;cs.forEach(c=>{c.closest('tr').classList.toggle('done',c.checked);if(c.checked)n++;});p.textContent=n;}cs.forEach(c=>c.addEventListener('change',u));</script></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Schemarick Interactive BOM</title><style>body{margin:0;font:13px/1.45 system-ui,sans-serif;background:#0b0f14;color:#e2e8f0;padding:20px}h1{font-size:18px;margin:0 0 6px}p{color:#94a3b8;margin:0 0 14px}table{width:100%;border-collapse:collapse;background:#111827;border-radius:10px;overflow:hidden}th,td{padding:8px 10px;border-bottom:1px solid #1f2937;text-align:left}th{background:#0f172a;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#94a3b8}.m{font-family:monospace}tr.done td{opacity:.42;text-decoration:line-through}tr.dnp td{opacity:.55}.tag{color:#f87171;font-size:10px}</style></head><body><h1>Schemarick Interactive BOM${opts.variant ? ` — ${esc(opts.variant)}` : ''}</h1><p>${instances.length} parts · <span id="prog">0</span>/${rows.length} groups soldered · Est. BOM: <b>$${totalUsd.toFixed(2)}</b></p><table><thead><tr><th>✓</th><th>Qty</th><th>Refs</th><th>Part</th><th>Value</th><th>Footprint</th><th>Est.</th><th>Buy</th></tr></thead><tbody>${tr}</tbody></table><script>const cs=[...document.querySelectorAll('input[type=checkbox]')],p=document.getElementById('prog');function u(){let n=0;cs.forEach(c=>{c.closest('tr').classList.toggle('done',c.checked);if(c.checked)n++;});p.textContent=n;}cs.forEach(c=>c.addEventListener('change',u));</script></body></html>`;
 }
 
 /** Export a watertight ASCII STL 3D PCB slab sized in mm for CAD enclosures. */
@@ -1247,19 +1365,21 @@ export function exportBoardStl(
   const wMm = Math.max(10, (maxX - 20) * MM_PER_PX);
   const hMm = Math.max(10, (maxY - 20) * MM_PER_PX);
   const t = thicknessMm;
-  const tri = (nx: number, ny: number, nz: number, a: number[], b: number[], c: number[]) =>
-    `facet normal ${nx} ${ny} ${nz}\n  outer loop\n    vertex ${a[0].toFixed(3)} ${a[1].toFixed(3)} ${a[2].toFixed(3)}\n    vertex ${b[0].toFixed(3)} ${b[1].toFixed(3)} ${b[2].toFixed(3)}\n    vertex ${c[0].toFixed(3)} ${c[1].toFixed(3)} ${c[2].toFixed(3)}\n  endloop\nendfacet`;
+  const tri = (nx: number, ny: number, nz: number, a: number[], b: number[], c: number[]) => {
+    const vtx = (v: number[]) => `${(v[0] ?? 0).toFixed(3)} ${(v[1] ?? 0).toFixed(3)} ${(v[2] ?? 0).toFixed(3)}`;
+    return `facet normal ${nx} ${ny} ${nz}\n  outer loop\n    vertex ${vtx(a)}\n    vertex ${vtx(b)}\n    vertex ${vtx(c)}\n  endloop\nendfacet`;
+  };
   const p = [
     [0, 0, 0], [wMm, 0, 0], [wMm, hMm, 0], [0, hMm, 0],
     [0, 0, t], [wMm, 0, t], [wMm, hMm, t], [0, hMm, t]
   ];
   const faces = [
-    tri(0, 0, -1, p[0], p[2], p[1]), tri(0, 0, -1, p[0], p[3], p[2]),
-    tri(0, 0, 1, p[4], p[5], p[6]), tri(0, 0, 1, p[4], p[6], p[7]),
-    tri(0, -1, 0, p[0], p[1], p[5]), tri(0, -1, 0, p[0], p[5], p[4]),
-    tri(1, 0, 0, p[1], p[2], p[6]), tri(1, 0, 0, p[1], p[6], p[5]),
-    tri(0, 1, 0, p[2], p[3], p[7]), tri(0, 1, 0, p[2], p[7], p[6]),
-    tri(-1, 0, 0, p[3], p[0], p[4]), tri(-1, 0, 0, p[3], p[4], p[7])
+    tri(0, 0, -1, p[0] ?? [], p[2] ?? [], p[1] ?? []), tri(0, 0, -1, p[0] ?? [], p[3] ?? [], p[2] ?? []),
+    tri(0, 0, 1, p[4] ?? [], p[5] ?? [], p[6] ?? []), tri(0, 0, 1, p[4] ?? [], p[6] ?? [], p[7] ?? []),
+    tri(0, -1, 0, p[0] ?? [], p[1] ?? [], p[5] ?? []), tri(0, -1, 0, p[0] ?? [], p[5] ?? [], p[4] ?? []),
+    tri(1, 0, 0, p[1] ?? [], p[2] ?? [], p[6] ?? []), tri(1, 0, 0, p[1] ?? [], p[6] ?? [], p[5] ?? []),
+    tri(0, 1, 0, p[2] ?? [], p[3] ?? [], p[7] ?? []), tri(0, 1, 0, p[2] ?? [], p[7] ?? [], p[6] ?? []),
+    tri(-1, 0, 0, p[3] ?? [], p[0] ?? [], p[4] ?? []), tri(-1, 0, 0, p[3] ?? [], p[4] ?? [], p[7] ?? [])
   ];
   return `solid schemarick_pcb\n${faces.join('\n')}\nendsolid schemarick_pcb\n`;
 }

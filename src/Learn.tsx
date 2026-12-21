@@ -129,7 +129,7 @@ function ConceptCard({
   c: ConceptDef;
   done: boolean;
   index?: number;
-  accent?: string;
+  accent?: string | undefined;
   onToggleDone?: (id: string) => void;
 }) {
   const stepCnt = (c.steps && c.steps.length) || 0;
@@ -178,7 +178,7 @@ function LearnHome() {
 
   const total = learn.CONCEPTS.length;
   const doneCount = learn.CONCEPTS.filter((c) => done[c.id]).length;
-  const nextConcept = learn.CONCEPTS.find((c) => !done[c.id]) || learn.CONCEPTS[0];
+  const nextConcept = learn.CONCEPTS.find((c) => !done[c.id]) ?? learn.CONCEPTS[0] ?? null;
   const nq = q.trim().toLowerCase();
 
   const visibleTracks = useMemo(() => {
@@ -205,7 +205,7 @@ function LearnHome() {
           <h1>Learn Electronics</h1>
           <p className="calc-sub">12 concise engineering lessons across 3 structured tracks — every concept connects straight to interactive Circuit Studio labs, live calculators, and deterministic formula-driven quizzes.</p>
           <div className="learn-hero-actions">
-            {doneCount < total ? (
+            {doneCount < total && nextConcept ? (
               <a className="btn btn-primary" href={BASE_NOSLASH + '/concepts/' + nextConcept.id}>
                 <Icon name="play" size={12} /> {doneCount === 0 ? 'Start: ' : 'Continue: '}{nextConcept.title}
               </a>

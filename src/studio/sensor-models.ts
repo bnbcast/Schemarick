@@ -22,7 +22,8 @@ export const SEVEN_SEG_FONT: Record<string, number> = {
 };
 
 export function encodeSevenSegDigit(ch: string, dp = false): number {
-  const base = SEVEN_SEG_FONT[ch.toUpperCase()] ?? 0;
+  const key = String(ch || '').toUpperCase();
+  const base = SEVEN_SEG_FONT[key] ?? 0;
   return dp ? base | 0x80 : base;
 }
 
@@ -39,11 +40,14 @@ export function dcMotorStep(
   dtSec: number,
   opts?: { kvRpmPerV?: number; tauSec?: number }
 ): { rpm: number; backEmfV: number } {
-  const kv = opts?.kvRpmPerV ?? 1000;
-  const tau = Math.max(0.01, opts?.tauSec ?? 0.25);
-  const targetRpm = voltageV * kv;
-  const alpha = 1 - Math.exp(-Math.max(0, dtSec) / tau);
-  const rpm = prevRpm + (targetRpm - prevRpm) * alpha;
+  const safePrev = Number.isFinite(prevRpm) ? prevRpm : 0;
+  const safeV = Number.isFinite(voltageV) ? voltageV : 0;
+  const safeDt = Number.isFinite(dtSec) ? Math.max(0, dtSec) : 0;
+  const kv = Number.isFinite(opts?.kvRpmPerV) && (opts?.kvRpmPerV ?? 0) > 0 ? (opts!.kvRpmPerV as number) : 1000;
+  const tau = Number.isFinite(opts?.tauSec) ? Math.max(0.01, opts!.tauSec as number) : 0.25;
+  const targetRpm = safeV * kv;
+  const alpha = 1 - Math.exp(-safeDt / tau);
+  const rpm = safePrev + (targetRpm - safePrev) * alpha;
   const backEmfV = rpm / kv;
   return {
     rpm: Math.round(rpm * 10) / 10,
@@ -77,7 +81,9 @@ export function hx711WeightToAdc(weightG: number, countsPerGram = 420, tareOffse
 
 /** Convert BMP/BME barometric pressure (hPa) to approximate altitude (m) using ISA formula. */
 export function pressureToAltitudeM(pressureHpa: number, seaLevelHpa = 1013.25): number {
-  const ratio = Math.max(0.01, pressureHpa / Math.max(1, seaLevelHpa));
+  const safeP = Number.isFinite(pressureHpa) ? pressureHpa : 1013.25;
+  const safeSea = Number.isFinite(seaLevelHpa) ? Math.max(1, seaLevelHpa) : 1013.25;
+  const ratio = Math.max(0.01, safeP / safeSea);
   return Math.round(44330 * (1 - Math.pow(ratio, 0.1903)) * 100) / 100;
 }
 
@@ -122,5 +128,60 @@ export class RtcClockState {
   now(): Date {
     return new Date(Date.now() + this.offsetMs);
   }
+}
+
+/* ------------------------------------------ physical operating ranges */
+
+export interface SensorRange {
+  name: string;
+  min: number;
+  max: number;
+  unit: string;
+}
+
+/** Datasheet-accurate physical operating ranges for the simulated sensors. */
+export const SENSOR_PHYSICAL_RANGES: Record<string, SensorRange> = {
+  temperatureC: { name: 'Temperature', min: -55, max: 150, unit: '°C' },
+  humidityPct: { name: 'Relative humidity', min: 0, max: 100, unit: '%' },
+  pressureHpa: { name: 'Barometric pressure', min: 10, max: 1200, unit: 'hPa' },
+  altitudeM: { name: 'Altitude', min: -500, max: 10000, unit: 'm' },
+  distanceCm: { name: 'Ultrasonic distance', min: 2, max: 400, unit: 'cm' },
+  lightLux: { name: 'Illuminance', min: 0, max: 120000, unit: 'lx' },
+  weightG: { name: 'Load-cell weight', min: -20000, max: 20000, unit: 'g' },
+  peltierHotC: { name: 'Peltier hot side', min: -40, max: 150, unit: '°C' },
+  peltierColdC: { name: 'Peltier cold side', min: -40, max: 150, unit: '°C' },
+  acVoltageV: { name: 'SSR AC voltage', min: -400, max: 400, unit: 'V' },
+  optoCurrentMa: { name: 'Optocoupler collector current', min: 0, max: 50, unit: 'mA' },
+  motorRpm: { name: 'DC motor speed', min: -30000, max: 30000, unit: 'rpm' }
+};
+
+export interface SensorReading {
+  sensor: string;
+  value: number;
+  inRange: boolean;
+  clamped: boolean;
+  unit: string;
+  note?: string;
+}
+
+/**
+ * Validate/clamp one sensor reading to its physical operating range. Out-of-range
+ * readings are flagged (never silently accepted) and clamped for display.
+ */
+export function validateSensorReading(sensor: string, value: number): SensorReading {
+  const range = SENSOR_PHYSICAL_RANGES[sensor];
+  if (!range) return { sensor, value, inRange: false, clamped: false, unit: '', note: `unknown sensor "${sensor}"` };
+  if (!Number.isFinite(value)) return { sensor, value: range.min, inRange: false, clamped: true, unit: range.unit, note: 'non-finite reading clamped to minimum' };
+  if (value < range.min || value > range.max) {
+    return {
+      sensor,
+      value: Math.max(range.min, Math.min(range.max, value)),
+      inRange: false,
+      clamped: true,
+      unit: range.unit,
+      note: `${value} ${range.unit} outside physical range [${range.min}, ${range.max}] ${range.unit}`
+    };
+  }
+  return { sensor, value, inRange: true, clamped: false, unit: range.unit };
 }
 

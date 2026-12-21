@@ -1,4 +1,5 @@
 /* Static UI, palette, and sketch template constants for Studio. */
+import { freezeInDev } from './immutable.ts';
 export const CAT_ICON: Record<string, [string, string]> = {
   'Microcontrollers': ['⬢', '#0A84FF'],
   'Sensors': ['◎', '#30D158'],
@@ -65,7 +66,7 @@ export function defaultPresetWireColor(pinA: string | null | undefined, pinB: st
   if (/\bGND\b|\bNEG\b|^-$/i.test(s)) return '#47505E';
   if (/\b(5V|VCC|VIN|VBUS|VDD|\+)\b/i.test(s)) return '#FF453A';
   if (/\b3V3|3\.3V\b/i.test(s)) return '#FF9F0A';
-  return PRESET_SIGNAL_PALETTE[idx % PRESET_SIGNAL_PALETTE.length];
+  return PRESET_SIGNAL_PALETTE[idx % PRESET_SIGNAL_PALETTE.length] ?? '#888888';
 }
 
 interface SketchTemplate {
@@ -95,3 +96,8 @@ export const CODE_BY_MODE: Record<string, string> = {
   burglar: 'if (digitalRead(2) == HIGH) { tone(9, 2000); digitalWrite(8,HIGH); }\nelse { noTone(9); digitalWrite(8,LOW); }\ndelay(100);',
   analogLog: 'void setup(){ Serial.begin(9600); }\nvoid loop(){\n  int raw = analogRead(A0);\n  Serial.println(raw); delay(500);\n}'
 };
+
+// Deep-freeze shared defaults in development so accidental in-place mutation fails loudly.
+for (const shared of [CAT_ICON, CAT_SHORT, ROLE_RAIL, QUICK_SLUGS, CTX_QUICK_SLUGS, WIRE_SWATCHES, PRESET_SIGNAL_PALETTE, SKETCH_TEMPLATES, CODE_BY_MODE]) {
+  freezeInDev(shared);
+}

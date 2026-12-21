@@ -42,12 +42,21 @@ import {
 import { explainIssue, computeLintFix } from './studio/lint-helper.ts';
 import { moveLine, toggleLineComment, findMatchingBracket, quickOpenFiles, extractSymbolOutline, findMissingReturns, findUnreachableCode, findIsrWarnings, findTypeMismatches, findUninitializedLocals, formatBraceCode, autoClosePair, getBreadcrumbPath, estimateSketchMemory, explainCompilerError, CODE_SNIPPETS, getSignatureHint, EDITOR_THEMES, duplicateLine, SnippetLibrary, projectSearchReplace, groupDiagnosticsByFile, exportStandaloneHtml, applyIndentWidth, API_HOVER_DOCS, computeScopeDepths, findAllReferences, renameSymbolInFiles, findDefinition } from './studio/ide-helpers.ts';
 import { findStickyEnclosingHeader, tokenizeSyntaxLine, buildMinimapMarkers, extractFunctionSignatures, benchmarkTickFn } from './studio/ide-platform-extras.ts';
-import { buildDiagnosticBundle } from './studio/diagnostics.ts';
+import { buildDiagnosticBundle, logEvent } from './studio/diagnostics.ts';
+import { initializeTelemetry } from './studio/observability-telemetry.ts';
+import SystemHealthPanel from './studio/SystemHealthPanel.tsx';
+import TelemetrySettingsPanel from './studio/TelemetrySettingsPanel.tsx';
+import { runStartupSelfCheck, summarizeStartupReport } from './studio/startup-self-check.ts';
+import { getWasmStatus } from './wasm/sim-core-loader.ts';
+import { migrateProjectDocument } from './studio/project-schema.ts';
 import { VIEW_W, VIEW_H, K_MIN, K_MAX, WORLD_MIN_X, WORLD_MAX_X, WORLD_MIN_Y, WORLD_MAX_Y, clampCamera, screenToWorld } from './studio/camera.ts';
-import { cloneSnapshot, pushHistory, popUndo as popUndoSnap, popRedo as popRedoSnap } from './studio/history.ts';
+import { cloneSnapshot, HistoryManager } from './studio/history.ts';
 import { computeScopeWindow, computeCursorReadout, formatScopeCsv, parseZipStoredEntries, formatGitProjectText } from './studio/studio-wiring.ts';
 import { attachScopeCapture } from './studio/profile-store.ts';
-import { parseSerialPlotLine, serialSamplesToCsv, formatHexDump, formatSerialTimestamp, DEFAULT_SERIAL_MACROS } from './studio/serial-tools.ts';
+import { beginSession, endSession } from './studio/session-guard.ts';
+import { createSaveStatusMachine } from './studio/persistence-recovery.ts';
+import { idbPushRecoverySnapshot, idbRestoreLatestRecovery } from './studio/idb-store.ts';
+import { parseSerialPlotLine, serialSamplesToCsv, formatHexDump, formatSerialTimestamp, DEFAULT_SERIAL_MACROS, sanitizeTerminalText } from './studio/serial-tools.ts';
 import { saveFrame, saveBytes, startCanvasWebmRecorder } from './studio/sketch-data.ts';
 import { recentSketches, completedExamples, exportExampleBundle, STARTER_EXAMPLES } from './studio/examples-catalog.ts';
 import { DEFAULT_EDITOR_TYPOGRAPHY, findAllOccurrences, findNextOccurrence, suggestQuickFixes, PinnedTabsManager, reorderFiles, computeLineDiffGutter, renderVisibleWhitespace, applyMultiCursorInsert, ProjectFileManager, snapshotPinStates } from './studio/ide-extras.ts';
@@ -92,8 +101,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const hiddenSkipRef = useRef(0);
   const [serialView, setSerialView] = useState({ time: false, hex: false, ws: false }); // Serial pane display modes (wall-clock stamps / hex dump / visible whitespace)
   function serialDisplayText(raw) {
-    const text = raw || '';
-    if (serialView.hex) return formatHexDump(new TextEncoder().encode(text || ' '));
+    const text = sanitizeTerminalText(raw || '');
+    if (serialView.hex) return formatHexDump(new TextEncoder().encode(raw || ' '));
     if (serialView.ws) return renderVisibleWhitespace(text);
     if (serialView.time) return text.split('\n').map((ln) => formatSerialTimestamp(ln)).join('\n');
     return text;
@@ -345,6 +354,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [qpRefs, setQpRefs] = useState([]); // symbol references shown by the quick-pick
   const [benchUs, setBenchUs] = useState(null); // last lint benchmark result (µs/call)
   const [codeMenuOpen, setCodeMenuOpen] = useState(false);
+  const [healthOpen, setHealthOpen] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
   const codeMenuRef = useRef(null);
   const squiggleRef = useRef(null);
   function toggleVim() {
@@ -1018,7 +1029,19 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   /* sanitizeParams lives in src/studio/share.ts */
   function loadCircuitData(data, sourceLabel) {
     const st = S.current;
-    if (!data || !Array.isArray(data.instances)) { onToast('Not a Schemarick circuit (' + sourceLabel + ').'); return false; }
+    const migrated = migrateProjectDocument(data);
+    if (!migrated.ok) { onToast('Cannot open circuit (' + sourceLabel + '): ' + migrated.error + '.'); return false; }
+    data = migrated.document;
+    // A project switch tears down everything the previous project had in flight (0013).
+    stopSim();
+    cancelCamAnim();
+    if (moveRafRef.current) { cancelAnimationFrame(moveRafRef.current); moveRafRef.current = null; }
+    moveEvRef.current = null;
+    if (camIdleTimerRef.current) { clearTimeout(camIdleTimerRef.current); camIdleTimerRef.current = null; }
+    if (autosaveRef.current.timer) { clearTimeout(autosaveRef.current.timer); autosaveRef.current.timer = null; }
+    if (longPressRef.current) { clearTimeout(longPressRef.current.timer); longPressRef.current = null; }
+    dragRef.current = null; cpDragRef.current = null; freeDragRef.current = null;
+    panRef.current = null; pinchRef.current = null; selRectRef.current = null;
     if (data.instances.length > 500 || (data.wires != null && !Array.isArray(data.wires)) || (Array.isArray(data.wires) && data.wires.length > 5000) || (typeof data.code === 'string' && data.code.length > 200000)) {
       onToast('Circuit file is too large or malformed (' + sourceLabel + ').');
       return false;
@@ -1200,17 +1223,22 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   }
 
   /* ---------- undo/redo + autosave ---------- */
-  const undoRef = useRef([]);
-  const redoRef = useRef([]);
+  const historyRef = useRef(null);
+  if (!historyRef.current) historyRef.current = new HistoryManager(40, 16 * 1024 * 1024, !!(import.meta.env && import.meta.env.DEV));
   const autosaveRef = useRef({ last: 0, timer: null, dirty: false });
   const autosaveBufRef = useRef(new CrashSafeAutosave()); // holds the pending payload until the localStorage write succeeds
+  const sessionIdRef = useRef(typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : 'session-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8));
+  const saveStatusRef = useRef(null);
+  if (!saveStatusRef.current) saveStatusRef.current = createSaveStatusMachine();
+  const [saveStatus, setSaveStatus] = useState(saveStatusRef.current.get());
+  const publishSaveStatus = () => setSaveStatus(saveStatusRef.current.get());
   function snapshotCircuit() { return cloneSnapshot(serializeCircuit()); }
   function pushUndo(snap) {
     markDirty(); // structural-edit choke point: every pushUndo caller is an edit worth autosaving
-    try { pushHistory(undoRef.current, redoRef.current, snap || snapshotCircuit()); } catch (e) {}
+    try { historyRef.current.push(snap || snapshotCircuit()); } catch (e) { console.error('Undo history push failed', e); }
     setBump((b) => b + 1);
   }
-  function markDirty() { autosaveRef.current.dirty = true; scheduleAutosave(false); }
+  function markDirty() { autosaveRef.current.dirty = true; saveStatusRef.current.markDirty(); publishSaveStatus(); scheduleAutosave(false); }
   function scheduleAutosave(force) {
     const now = Date.now(), a = autosaveRef.current;
     if (!force && a.timer) return; // PERF: a write is already pending (it serializes latest state when it fires)
@@ -1227,11 +1255,19 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         if (!payload) return;
         if (S.current._loadSig && payload === S.current._loadSig) { autosaveBufRef.current.clear(); return; }
         if (payload.length < 900000) {
+          saveStatusRef.current.startSave();
+          publishSaveStatus();
           localStorage.setItem('schemarick:autosave', payload);
           S.current._loadSig = payload;
           autosaveBufRef.current.clear();
+          saveStatusRef.current.saveSucceeded();
+          publishSaveStatus();
+          try { void idbPushRecoverySnapshot('studio', JSON.parse(payload)); } catch (e) { /* recovery ring buffer is best-effort */ }
         }
-      } catch (e) { /* keep the buffered snapshot; the next autosave retries the write */ }
+      } catch (e) { /* keep the buffered snapshot; the next autosave retries the write */
+        saveStatusRef.current.saveFailed(e instanceof Error ? e.message : String(e));
+        publishSaveStatus();
+      }
     }, delay);
   }
   function markLoaded() {
@@ -1246,15 +1282,35 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     return true;
   }
   function undo() {
-    const snap = popUndoSnap(undoRef.current, redoRef.current, snapshotCircuit());
+    const snap = historyRef.current.undo(snapshotCircuit());
     if (!snap) { onToast('Nothing to undo.'); return; }
     if (applySnapshot(snap)) onToast('Undone.');
   }
   function redo() {
-    const snap = popRedoSnap(undoRef.current, redoRef.current, snapshotCircuit());
+    const snap = historyRef.current.redo(snapshotCircuit());
     if (!snap) { onToast('Nothing to redo.'); return; }
     if (applySnapshot(snap)) onToast('Redone.');
   }
+  // Keep the latest flush handler without re-subscribing listeners every render (stale-closure safe).
+  const flushAutosaveRef = useRef(() => {});
+  flushAutosaveRef.current = () => { try { scheduleAutosave(true); } catch (e) { /* autosave keeps the buffered snapshot for the next attempt */ } };
+  useEffect(() => {
+    const onBeforeUnload = (e) => {
+      if (!autosaveRef.current.dirty) return;
+      e.preventDefault();
+      e.returnValue = ''; // browser shows its generic "unsaved changes" prompt
+    };
+    const onVisibility = () => { if (document.visibilityState === 'hidden') flushAutosaveRef.current(); };
+    const onPageHide = () => { flushAutosaveRef.current(); endSession(typeof localStorage !== 'undefined' ? localStorage : null, sessionIdRef.current); };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    window.addEventListener('pagehide', onPageHide);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('beforeunload', onBeforeUnload);
+      window.removeEventListener('pagehide', onPageHide);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
 
   /* ---------- nets + solver ---------- */
   function compileAndRunSketch() {
@@ -2835,6 +2891,15 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   }
 
   function switchTool(next) {
+    if (next === S.current.toolMode) return;
+    // Clean reset of any in-progress interaction before the tool changes (0038).
+    S.current.pendingPin = null; S.current.pendingFree = null; S.current.pendingWaypoints = [];
+    hideSelRect(); selRectRef.current = null;
+    dragRef.current = null; cpDragRef.current = null; freeDragRef.current = null;
+    panRef.current = null; pinchRef.current = null;
+    if (moveRafRef.current) { cancelAnimationFrame(moveRafRef.current); moveRafRef.current = null; }
+    moveEvRef.current = null;
+    if (longPressRef.current) { clearTimeout(longPressRef.current.timer); longPressRef.current = null; }
     setToolMode(next);
     S.current.toolMode = next;
     S.current.holeMode = next === 'hole';
@@ -2900,6 +2965,28 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     mountedRef.current = true;
     let autoTimer = null;
     (async () => {
+    try {
+      initializeTelemetry({
+        storage: typeof localStorage !== 'undefined' ? localStorage : null,
+        endpoint: (import.meta.env && import.meta.env.VITE_TELEMETRY_ENDPOINT) || null
+      });
+    } catch (e) { logEvent('WARN', 'startup', 'Telemetry init failed: ' + (e && e.message ? e.message : String(e))); }
+    try {
+      const savedProjects = loadProjectsIndex();
+      let latestProjectSchema = null;
+      if (savedProjects.length) {
+        try { const parsed = JSON.parse(savedProjects[0].json); latestProjectSchema = parsed && typeof parsed.version === 'number' ? parsed.version : null; } catch (e) { latestProjectSchema = null; }
+      }
+      const wasmStatus = getWasmStatus();
+      const startupReport = runStartupSelfCheck({
+        catalogSize: CATALOG.length,
+        storage: { localStorage: typeof localStorage !== 'undefined', indexedDb: typeof indexedDB !== 'undefined' },
+        wasm: { loaded: wasmStatus.loaded, faultCount: wasmStatus.faultCount, disabledDueToFaults: wasmStatus.disabledDueToFaults },
+        latestProjectSchema,
+        supportedProjectSchema: 2 // serializeCircuit emits schema version 2
+      });
+      logEvent(startupReport.status === 'fail' ? 'ERROR' : startupReport.status === 'degraded' ? 'WARN' : 'INFO', 'startup', summarizeStartupReport(startupReport));
+    } catch (e) { /* self-check is diagnostic only and must never block startup */ }
     let ok = false;
     const hashM = /#p=([A-Za-z0-9._-]+)/.exec(location.hash || '');
     const shareCode = (hashM && hashM[1]) || shareState;
@@ -2923,15 +3010,25 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     }
     if (!ok && !addSlug && !presetId) {
       try {
-        const raw = localStorage.getItem('schemarick:autosave');
-        if (raw) {
-          const saved = JSON.parse(raw);
-          if (saved && Array.isArray(saved.instances) && saved.instances.length) {
-            ok = loadCircuitData(saved, 'autosaved circuit');
-            if (ok) onToast('Restored your last circuit.');
+        const storage = typeof localStorage !== 'undefined' ? localStorage : null;
+        const session = beginSession(storage, sessionIdRef.current);
+        let saved = null;
+        if (storage) {
+          const raw = storage.getItem('schemarick:autosave');
+          if (raw) { const parsed = JSON.parse(raw); if (parsed && Array.isArray(parsed.instances) && parsed.instances.length) saved = parsed; }
+        }
+        if (!saved && session.crashed) {
+          const recovered = await idbRestoreLatestRecovery('studio');
+          saved = typeof recovered === 'string' ? JSON.parse(recovered) : recovered;
+        }
+        if (saved) {
+          const keep = !session.crashed || window.confirm('Schemarick did not close cleanly last time. Recover your unsaved circuit?');
+          if (keep) {
+            ok = loadCircuitData(saved, session.crashed ? 'recovered circuit' : 'autosaved circuit');
+            if (ok) onToast(session.crashed ? 'Recovered unsaved work from the previous session.' : 'Restored your last circuit.');
           }
         }
-      } catch (e) {}
+      } catch (e) { /* crash recovery is best-effort and must never block startup */ }
     }
     if (!ok) loadPreset(D.PRESETS[0]);
     if (!mountedRef.current) return;
@@ -4929,6 +5026,10 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               <button type="button" role="menuitem" onClick={() => toggleVim()}>Vim keys: {vimOn ? 'On' : 'Off'}</button>
               <button type="button" role="menuitem" disabled={!S.current._runnerSrc} onClick={() => { setDiffOpen(true); setCodeMenuOpen(false); }}>Diff with last run</button>
               <div className="menu-div" />
+              <div className="menu-lbl">Diagnostics</div>
+              <button type="button" role="menuitem" onClick={() => { setHealthOpen(true); setCodeMenuOpen(false); }}>System health…</button>
+              <button type="button" role="menuitem" onClick={() => { setPrivacyOpen(true); setCodeMenuOpen(false); }}>Telemetry &amp; privacy…</button>
+              <div className="menu-div" />
               <div className="menu-lbl">Appearance</div>
               <label className="code-more-row"><span>Theme</span>
                 <select className="code-more-sel" aria-label="Editor color theme" value={editorTheme} onChange={(e) => setEditorThemePersist(e.target.value)}>
@@ -5829,9 +5930,19 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           onToast(`Merged "${source}" into ${nextRepo.currentBranch} (${commit.id})`);
         }}
         onDeleteBranch={(name) => {
-          const nextRepo = deleteBranch(gitRepo, name);
-          updateGitRepo(nextRepo);
-          onToast(`Deleted branch "${name}"`);
+          try {
+            const nextRepo = deleteBranch(gitRepo, name);
+            updateGitRepo(nextRepo);
+            onToast(`Deleted branch "${name}"`);
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : String(err);
+            if (/not merged/.test(msg) && window.confirm(msg + ' Delete it anyway?')) {
+              updateGitRepo(deleteBranch(gitRepo, name, { force: true }));
+              onToast(`Force-deleted branch "${name}".`);
+            } else if (!/not merged/.test(msg)) {
+              onToast(msg);
+            }
+          }
         }}
         onCheckoutCommit={(commitId) => {
           const { repo: nextRepo, snapshot } = checkoutCommit(gitRepo, commitId);
@@ -5974,8 +6085,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         onResetTimer={() => { S.current.simMs = 0; S.current._sketchT0 = 0; tick(false); onToast('Timer reset to 0.0 s.'); }}
         toolMode={toolMode}
         switchTool={switchTool}
-        canUndo={!!undoRef.current.length}
-        canRedo={!!redoRef.current.length}
+        canUndo={historyRef.current.canUndo}
+        canRedo={historyRef.current.canRedo}
         onUndo={undo}
         onRedo={redo}
         fileMenuOpen={fileMenuOpen}
@@ -6100,6 +6211,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 boardFileName={activeBoardFileName}
                 codeTitle={S.current.codeTitle || 'main.ino'}
                 savedProjects={projects}
+                saveStatus={saveStatus}
                 testId="board-project-sidebar"
                 onOpenBoard={() => setBoardDocTab('board')}
                 onOpenSchematic={() => setViewMode('schematic')}
@@ -6663,10 +6775,10 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                     <Icon name="tag" size={13} /><span>Pin Labels</span>{showLabels && <Icon name="check" size={12} />}
                   </button>
                   <div className="ctx-menu-div" />
-                  <button type="button" role="menuitem" className="ctx-menu-item" disabled={!undoRef.current.length} onClick={() => runCtx(undo)}>
+                  <button type="button" role="menuitem" className="ctx-menu-item" disabled={!historyRef.current.canUndo} onClick={() => runCtx(undo)}>
                     <Icon name="undo" size={13} /><span>Undo</span><kbd>⌘Z</kbd>
                   </button>
-                  <button type="button" role="menuitem" className="ctx-menu-item" disabled={!redoRef.current.length} onClick={() => runCtx(redo)}>
+                  <button type="button" role="menuitem" className="ctx-menu-item" disabled={!historyRef.current.canRedo} onClick={() => runCtx(redo)}>
                     <Icon name="redo" size={13} /><span>Redo</span><kbd>⌘⇧Z</kbd>
                   </button>
                   {st.wires.length > 0 && (
@@ -6772,6 +6884,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           </>
         )}
       </div>
+      <SystemHealthPanel open={healthOpen} onClose={() => setHealthOpen(false)} />
+      <TelemetrySettingsPanel open={privacyOpen} onClose={() => setPrivacyOpen(false)} />
     </div>
   );
 }

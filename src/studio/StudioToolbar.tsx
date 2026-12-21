@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, Dispatch, RefObject, SetStateAction } from 'react';
 import { Icon } from '../icons.tsx';
+import { detectPlatform, formatShortcut } from './a11y-shortcuts.ts';
 
 interface StudioPresetSummary {
   id: string;
@@ -87,6 +88,9 @@ export function StudioToolbar({
   const menuWrapRef = useRef<HTMLDivElement>(null);
   const fileBtnRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const platform = detectPlatform(typeof navigator === 'undefined' ? '' : navigator.userAgent);
+  const undoKeys = formatShortcut('Mod+Z', platform);
+  const redoKeys = formatShortcut('Mod+Shift+Z', platform);
   const [boardMenu, setBoardMenu] = useState<BoardMenuKey>(null);
   const activePreset = presets.find((p) => p.id === (presetId || presets[0]?.id)) || presets[0];
 
@@ -122,16 +126,16 @@ export function StudioToolbar({
     const idx = items.indexOf(document.activeElement as HTMLButtonElement);
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      items[(idx + 1) % items.length].focus();
+      items[(idx + 1) % items.length]?.focus();
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      items[(idx - 1 + items.length) % items.length].focus();
+      items[(idx - 1 + items.length) % items.length]?.focus();
     } else if (e.key === 'Home') {
       e.preventDefault();
-      items[0].focus();
+      items[0]?.focus();
     } else if (e.key === 'End') {
       e.preventDefault();
-      items[items.length - 1].focus();
+      items[items.length - 1]?.focus();
     }
   };
 
@@ -365,10 +369,10 @@ export function StudioToolbar({
             {boardMenu === 'edit' && (
               <div style={ddBox}>
                 <button type="button" disabled={!canUndo} onClick={() => { setBoardMenu(null); onUndo(); }} style={ddItem(false, !canUndo)}>
-                  <span>Undo</span><span style={{ fontSize: 10.5, color: '#8c8c8c', fontFamily: 'monospace' }}>Ctrl+Z</span>
+                  <span>Undo</span><span style={{ fontSize: 10.5, color: '#8c8c8c', fontFamily: 'monospace' }}>{undoKeys}</span>
                 </button>
                 <button type="button" disabled={!canRedo} onClick={() => { setBoardMenu(null); onRedo(); }} style={ddItem(false, !canRedo)}>
-                  <span>Redo</span><span style={{ fontSize: 10.5, color: '#8c8c8c', fontFamily: 'monospace' }}>Ctrl+Y</span>
+                  <span>Redo</span><span style={{ fontSize: 10.5, color: '#8c8c8c', fontFamily: 'monospace' }}>{redoKeys}</span>
                 </button>
                 <button type="button" onClick={() => { setBoardMenu(null); onResetCircuit(); }} style={ddItem()}>
                   <span>Reset Starter Circuit</span>
@@ -759,10 +763,10 @@ export function StudioToolbar({
 
           {/* History */}
           <div role="group" aria-label="History" style={{ display: 'inline-flex', alignItems: 'center', gap: 2, flexShrink: 0 }}>
-            <button type="button" disabled={!canUndo} title="Undo (⌘Z)" aria-label="Undo" onClick={onUndo} style={{ ...tbBtn(false, !canUndo), padding: '0 5px' }}>
+            <button type="button" disabled={!canUndo} title={`Undo: last edit (${undoKeys})`} aria-label={`Undo last edit, shortcut ${undoKeys}`} onClick={onUndo} style={{ ...tbBtn(false, !canUndo), padding: '0 5px' }}>
               <Icon name="undo" size={13} />
             </button>
-            <button type="button" disabled={!canRedo} title="Redo (⌘⇧Z)" aria-label="Redo" onClick={onRedo} style={{ ...tbBtn(false, !canRedo), padding: '0 5px' }}>
+            <button type="button" disabled={!canRedo} title={`Redo: last undone edit (${redoKeys})`} aria-label={`Redo last undone edit, shortcut ${redoKeys}`} onClick={onRedo} style={{ ...tbBtn(false, !canRedo), padding: '0 5px' }}>
               <Icon name="redo" size={13} />
             </button>
           </div>

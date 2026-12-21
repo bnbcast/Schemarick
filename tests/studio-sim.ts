@@ -1,7 +1,8 @@
 'use strict';
 import SIM from '../src/studio-sim.ts';
 import SK_MOD from '../src/sketch.ts';
-export default function runStudioSimTests({ t, assert, approx, L, D, cat }) {
+import type { SmokeContext } from './smoke-context.ts';
+export default function runStudioSimTests({ t, assert, approx, L, D, cat }: SmokeContext) {
 /* --- Studio sim core (src/studio-sim.js, CK extraction) --- */
 
 function simWire(st, a, pin, b, pin2) { st.wires.push({ a: { inst: a.id, pin }, b: { inst: b.id, pin: pin2 } }); SIM.invalidateTopology(st); }

@@ -21,11 +21,33 @@ export const PartTile = memo(function PartTile({ c, onAdd, showPins }: PartTileP
       onDragStart={(e: any) => { e.dataTransfer.setData('text/plain', c.slug); e.dataTransfer.effectAllowed = 'copy'; }}
       onClick={() => onAdd(c)} title={'Add or drag ' + c.name}>
       <div className="part-tile-svg" dangerouslySetInnerHTML={{ __html: getPartThumb(c) }} />
-      <span className="part-tile-nm">{c.name.split('(')[0].trim()}</span>
+      <span className="part-tile-nm">{(c.name.split('(')[0] ?? '').trim()}</span>
       {showPins && <span className="part-tile-pins">{(c.pins || []).length}p</span>}
     </button>
   );
 });
+
+/* 0786: every canvas chart gets a real summary table (caption + scoped headers)
+ * so screen-reader users get the same gist as sighted users. Collapsed by default
+ * to keep the pane compact, but always in the accessibility tree. */
+function ChartDataTable({ caption, rows }: { caption: string; rows: ReadonlyArray<{ label: string; value: string }> }) {
+  return (
+    <details className="chart-data-table">
+      <summary>Data table</summary>
+      <table>
+        <caption>{caption}</caption>
+        <thead>
+          <tr><th scope="col">Series</th><th scope="col">Value</th></tr>
+        </thead>
+        <tbody>
+          {rows.map((row, index) => (
+            <tr key={row.label + index}><th scope="row">{row.label}</th><td>{row.value}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </details>
+  );
+}
 
 interface SerialPaneProps {
   autoscroll: boolean;
@@ -224,7 +246,7 @@ export function PlotPane({
       const cols = ['#30D158', '#64D2FF', '#FF9F0A', '#BF5AF2', '#FF5F56', '#FFD60A', '#34D399', '#38BDF8'];
       ctx.font = `${logicChCount === 16 ? 10 : 12}px ui-monospace, monospace`;
       for (let c = 0; c < logicChCount; c++) {
-        const col = cols[c % cols.length];
+        const col = cols[c % cols.length] ?? '#30D158';
         const yTop = 6 + c * laneH;
         const yMid = yTop + laneH - (logicChCount === 16 ? 3 : 5);
         const yHi = yTop + (logicChCount === 16 ? 3 : 5);
@@ -246,7 +268,7 @@ export function PlotPane({
             const y = v > 0.5 ? yHi : yMid;
             if (i === 0) ctx.moveTo(x, y);
             else {
-              const prevY = samples[i - 1] > 0.5 ? yHi : yMid;
+              const prevY = (samples[i - 1] ?? 0) > 0.5 ? yHi : yMid;
               if (prevY !== y) ctx.lineTo(x, prevY);
               ctx.lineTo(x, y);
             }
@@ -267,6 +289,31 @@ export function PlotPane({
   const bodeFcNominal = 1 / (2 * Math.PI * bodeR * bodeC * 1e-6);
   const bodeTol = useMemo(() => monteCarloTolerance(bodeFcNominal, 10, 200, (fc) => fc, 7), [bodeFcNominal]);
   const capSweep = useMemo(() => parametricSweep([1, 10, 47, 100], (c) => 1 / (2 * Math.PI * bodeR * c * 1e-6)), [bodeR]);
+  /* Nearest sampled point to the cutoff, used by both the marker and the data table. */
+  const bodeAtFc = useMemo(() => {
+    let best: (typeof bode.points)[number] | null = null;
+    for (const pt of bode.points) {
+      if (!best || Math.abs(pt.freqHz - bode.fcHz) < Math.abs(best.freqHz - bode.fcHz)) best = pt;
+    }
+    return best;
+  }, [bode]);
+
+  /* Sampled characteristic values for the curves summary table (0786). */
+  const curveTableRows = useMemo(() => {
+    if (curveKind === 'diode') {
+      return [0.3, 0.6, 0.9].map((v) => ({ label: `${v} V`, value: `${(diodeShockleyCurrent(v) * 1000).toFixed(3)} mA` }));
+    }
+    if (curveKind === 'bjt') {
+      return [0.3, 0.6, 0.9].map((v) => ({ label: `Vbe ${v} V`, value: `${(bjtEbersMollIc(v) * 1000).toFixed(3)} mA` }));
+    }
+    if (curveKind === 'mosfet') {
+      return [1, 3, 5].map((v) => {
+        const r = mosfetLevel1Id(3.5, v);
+        return { label: `Vds ${v} V`, value: `${(r.id * 1000).toFixed(2)} mA (${r.region})` };
+      });
+    }
+    return [-40, 25, 125].map((t) => ({ label: `${t} °C`, value: `${(10000 * Math.exp(3950 * (1 / (t + 273.15) - 1 / 298.15)) / 1000).toFixed(2)} kΩ` }));
+  }, [curveKind]);
 
   useEffect(() => {
     if (paneMode !== 'bode' || !bodeRef.current) return;
@@ -386,8 +433,11 @@ export function PlotPane({
           ? dcSweep(0, 5, 51, (vds) => mosfetLevel1Id(3.5, vds).id * 1000).map((p) => ({ x: p.vin, y: p.vout }))
           : temperatureSweep(-40, 125, 5, (t) => 10000 * Math.exp(3950 * (1 / (t + 273.15) - 1 / 298.15))).map((p) => ({ x: p.tempC, y: p.value / 1000 }));
     if (!series.length) return;
-    const xMin = series[0].x;
-    const xMax = series[series.length - 1].x;
+    const firstPoint = series[0];
+    const lastPoint = series[series.length - 1];
+    if (!firstPoint || !lastPoint) return;
+    const xMin = firstPoint.x;
+    const xMax = lastPoint.x;
     const yMax = Math.max(...series.map((p) => p.y)) || 1;
     ctx.font = '11px ui-monospace, monospace';
     for (let i = 0; i <= 4; i++) {
@@ -544,6 +594,20 @@ export function PlotPane({
           )}
           <div className="scope-stats mono" ref={plotStatsRef} />
           <canvas ref={plotRef} width="640" height="260" className="plot-canvas" role="img" aria-label="Multi-channel oscilloscope" />
+          <ChartDataTable
+            caption="Oscilloscope channel summary"
+            rows={[
+              ...(['A0', 'A1', 'D9', 'D13'] as const).map((ch) => ({ label: `Channel ${ch}`, value: scopeChannelsOn[ch] !== false ? 'shown' : 'hidden' })),
+              { label: 'Vertical scale', value: String(scopeYScale) === 'auto' ? 'auto' : `0-${scopeYScale} V` },
+              { label: 'Timebase', value: `${scopeWindow} samples` },
+              { label: 'Trigger', value: scopeTriggerV == null ? 'off' : `${scopeTriggerV} V` },
+              { label: 'Math', value: scopeMathOp },
+              ...(scopeCursorsOn ? [
+                { label: 'Cursor C1', value: `${Math.round((cursorA ?? 0) * 100)}%` },
+                { label: 'Cursor C2', value: `${Math.round((cursorB ?? 0) * 100)}%` }
+              ] : [])
+            ]}
+          />
           <p className="small muted" style={{ marginTop: 8 }}>Four traces sampled 10× per second. Freeze to inspect, Measure for cursors, Save to export.</p>
         </div>
 
@@ -564,6 +628,15 @@ export function PlotPane({
             <span>BYTES <b>{logicInfo.bytes.length}</b></span>
           </div>
           <canvas ref={logicRef} width="640" height={logicChCount === 16 ? 320 : 260} className="plot-canvas" role="img" aria-label={`${logicChCount}-channel digital logic analyzer`} />
+          <ChartDataTable
+            caption="Logic analyzer summary"
+            rows={[
+              { label: 'Channels', value: `${logicChCount} (${logicChCount === 16 ? 'D0-D15' : 'D2-D9'})` },
+              { label: 'Decoded protocol', value: logicInfo.hint },
+              { label: 'Total edges', value: String(logicInfo.edges.reduce((a, b) => a + b, 0)) },
+              { label: 'Decoded bytes', value: logicInfo.bytes.length ? logicInfo.bytes.join(' ') : 'none' }
+            ]}
+          />
           <p className="small muted" style={{ marginTop: 8 }}>8/16-channel analyzer ({logicChCount === 16 ? 'D0–D15' : 'D2–D9'}) with live edge counts & synchronous byte decoder.</p>
         </div>
 
@@ -601,7 +674,18 @@ export function PlotPane({
             <span>PHS <b style={{ color: '#64D2FF' }}>deg</b></span>
           </div>
           <canvas ref={bodeRef} width="640" height="260" className="plot-canvas" role="img" aria-label="RC filter Bode magnitude and phase plot" />
-          <p className="small muted" style={{ marginTop: 8 }}>1st-order RC AC sweep: green magnitude (dB), blue phase (°), dashed cutoff (−3 dB).</p>
+          <ChartDataTable
+            caption="RC filter Bode summary"
+            rows={[
+              { label: 'Resistance', value: `${bodeR} ohm` },
+              { label: 'Capacitance', value: `${bodeC} uF` },
+              { label: 'Filter type', value: bodeType === 'lowpass' ? 'Low-pass' : 'High-pass' },
+              { label: 'Cutoff frequency', value: formatFreq(bode.fcHz) },
+              { label: 'Magnitude at cutoff', value: bodeAtFc ? `${bodeAtFc.magDb.toFixed(2)} dB` : 'n/a' },
+              { label: 'Phase at cutoff', value: bodeAtFc ? `${bodeAtFc.phaseDeg.toFixed(1)} deg` : 'n/a' },
+              { label: 'fc with ±5% parts', value: `${formatFreq(bodeTol.min)} - ${formatFreq(bodeTol.max)}` }
+            ]}
+          />          <p className="small muted" style={{ marginTop: 8 }}>1st-order RC AC sweep: green magnitude (dB), blue phase (°), dashed cutoff (−3 dB).</p>
           <div className="small muted mono" style={{ marginTop: 2, lineHeight: 1.5 }} title="Monte Carlo over 10% combined R/C tolerance, and fc for standard capacitor values">
             fc parts ±5%: {formatFreq(bodeTol.min)}–{formatFreq(bodeTol.max)} (σ {formatFreq(bodeTol.stdDev)})<br />
             C sweep: {capSweep.map((p) => p.param + 'µF → ' + formatFreq(p.result)).join(' · ')}
@@ -631,6 +715,10 @@ export function PlotPane({
             </>}
           </div>
           <canvas ref={curvesRef} width="640" height="260" className="plot-canvas" role="img" aria-label={curveKind === 'diode' ? 'Diode current-voltage curve' : 'NTC thermistor resistance-temperature curve'} />
+          <ChartDataTable
+            caption={curveKind === 'diode' ? 'Diode I-V samples' : curveKind === 'bjt' ? 'BJT Ic-Vbe samples' : curveKind === 'mosfet' ? 'MOSFET Id-Vds samples at Vgs 3.5 V' : 'NTC resistance-temperature samples'}
+            rows={curveTableRows}
+          />
           <p className="small muted" style={{ marginTop: 8 }}>{curveKind === 'diode' ? 'Shockley I–V sweep (Is = 1 pA, n = 1.7) evaluated with dcSweep.' : '10 kΩ B3950 NTC resistance from −40 to 125 °C evaluated with temperatureSweep.'}</p>
         </div>
       </div>
