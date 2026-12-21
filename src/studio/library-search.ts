@@ -22,6 +22,8 @@ function normalizePrefix(p: string): string {
   return lower === 'r' ? '' : lower;
 }
 
+const MAX_PARSER_INPUT = 256;
+
 /** Canonicalize an SI-style token (`10K`, `4K7`, `0R1`, `100nF`) without changing its magnitude. */
 function normalizeSiValue(raw: string): string | null {
   const compact = raw.trim().replace(/\s+/g, '').replace(',', '.');
@@ -55,7 +57,7 @@ function trimNum(v: number): string {
 export function normalizePartNumber(raw: string): string {
   const s = String(raw ?? '').trim();
   if (!s) return '';
-  const si = normalizeSiValue(s);
+  const si = s.length <= MAX_PARSER_INPUT ? normalizeSiValue(s) : null;
   if (si) return si;
   return s.replace(/\s+/g, '').toUpperCase();
 }
@@ -124,6 +126,7 @@ export interface ParametricFilters {
 export function parseVoltageV(text: unknown): number | null {
   if (typeof text === 'number' && Number.isFinite(text)) return text;
   const s = String(text ?? '');
+  if (s.length > MAX_PARSER_INPUT) return null;
   const m = /(-?\d+(?:\.\d+)?)\s*([kKmM]?)\s*V\b/.exec(s);
   if (m) {
     const prefix = (m[2] ?? '').toLowerCase();
@@ -139,17 +142,20 @@ export function parseVoltageV(text: unknown): number | null {
 export function parseTempRangeC(text: unknown): [number, number] | null {
   const s = String(text ?? '').trim();
   if (!s) return null;
+  if (s.length > MAX_PARSER_INPUT) return null;
   if (/^-?\d+(?:\.\d+)?$/.test(s)) {
     const v = Number(s);
+    if (!Number.isFinite(v)) return null;
     return [v, v];
   }
   const range = /^(-?\d+(?:\.\d+)?)\s*(?:…|\.\.|to|~|–|—)\s*(-?\d+(?:\.\d+)?)\s*(?:°\s*C|C)?$/i.exec(s);
   if (range) {
     const a = Number(range[1]);
     const b = Number(range[2]);
+    if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
     return [Math.min(a, b), Math.max(a, b)];
   }
-  const nums = [...s.matchAll(/(-?\d+(?:\.\d+)?)\s*(?:°\s*C|C\b)/g)].map((m) => Number(m[1]));
+  const nums = [...s.matchAll(/(-?\d+(?:\.\d+)?)\s*(?:°\s*C|C\b)/g)].map((m) => Number(m[1])).filter((n) => Number.isFinite(n));
   const first = nums[0];
   const second = nums[1];
   if (first !== undefined && second !== undefined) return [Math.min(first, second), Math.max(first, second)];

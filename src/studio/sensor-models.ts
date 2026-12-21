@@ -43,8 +43,10 @@ export function dcMotorStep(
   const safePrev = Number.isFinite(prevRpm) ? prevRpm : 0;
   const safeV = Number.isFinite(voltageV) ? voltageV : 0;
   const safeDt = Number.isFinite(dtSec) ? Math.max(0, dtSec) : 0;
-  const kv = Number.isFinite(opts?.kvRpmPerV) && (opts?.kvRpmPerV ?? 0) > 0 ? (opts!.kvRpmPerV as number) : 1000;
-  const tau = Number.isFinite(opts?.tauSec) ? Math.max(0.01, opts!.tauSec as number) : 0.25;
+  const kvOpt = opts?.kvRpmPerV;
+  const kv = typeof kvOpt === 'number' && Number.isFinite(kvOpt) && kvOpt > 0 ? kvOpt : 1000;
+  const tauOpt = opts?.tauSec;
+  const tau = typeof tauOpt === 'number' && Number.isFinite(tauOpt) ? Math.max(0.01, tauOpt) : 0.25;
   const targetRpm = safeV * kv;
   const alpha = 1 - Math.exp(-safeDt / tau);
   const rpm = safePrev + (targetRpm - safePrev) * alpha;

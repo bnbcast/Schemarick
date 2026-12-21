@@ -69,7 +69,7 @@ A concrete, numbered engineering checklist of **1,000 hardening items** across *
 - [ ] **0057.** Use branded types for units (`Mm`, `Mil`, `Nm`, `Rad`, `Deg`, `Ohm`, `Volt`, `Amp`, `Hz`, `Second`).
 - [ ] **0058.** Use branded types for IDs (`ComponentId`, `NetId`, `PinId`, `SheetId`, `TraceId`, `ViaId`).
 - [ ] **0059.** Enforce exhaustive `switch` checks with `assertNever` on all discriminated unions.
-- [ ] **0060.** Eliminate non-null assertions (`!`) in production code paths; replace with explicit runtime guards.
+- [x] **0060.** Eliminate non-null assertions (`!`) in production code paths; replace with explicit runtime guards.
 - [x] **0061.** Make `npm run lint` run both ESLint (`eslint.config.mjs`) and `tsc --noEmit` instead of `tsc` only.
 - [ ] **0062.** Enable `eslint-plugin-react-hooks` `exhaustive-deps` as an error across all `.tsx` files.
 - [ ] **0063.** Add `@typescript-eslint/no-floating-promises` and `no-misused-promises` to catch unhandled async failures.
@@ -92,7 +92,7 @@ A concrete, numbered engineering checklist of **1,000 hardening items** across *
 - [x] **0080.** Ban `Date.now()` / `Math.random()` inside deterministic engines (solver, autorouter, exporters, CRDT replay).
 - [x] **0081.** Replace `parseInt(x)` without radix with `Number.parseInt(x, 10)` or strict numeric parsers.
 - [x] **0082.** Enforce locale-independent decimal parsing (`.` separator) for all EDA/SPICE/Gerber/CSV numbers.
-- [ ] **0083.** Validate string lengths and regex complexity to prevent ReDoS on user-supplied net/part names and search queries.
+- [x] **0083.** Validate string lengths and regex complexity to prevent ReDoS on user-supplied net/part names and search queries.
 - [ ] **0084.** Type all `postMessage` worker request/response envelopes as versioned discriminated unions.
 - [ ] **0085.** Add compile-time checks verifying every icon/shortcut/command ID maps to a real handler.
 - [ ] **0086.** Enforce consistent `AbortSignal` parameter forwarding on all async I/O and worker calls.
@@ -104,7 +104,7 @@ A concrete, numbered engineering checklist of **1,000 hardening items** across *
 - [x] **0092.** Eliminate implicit global DOM types inside Node-executed test and script modules.
 - [x] **0093.** Separate `tsconfig.app.json`, `tsconfig.node.json`, and `tsconfig.test.json` cleanly.
 - [x] **0094.** Ensure `npm run version:check` verifies `package.json`, `Cargo.toml`, manifest, and UI version strings match.
-- [ ] **0095.** Validate all regex patterns used in `classifyNetName` and parsers against adversarial edge cases.
+- [x] **0095.** Validate all regex patterns used in `classifyNetName` and parsers against adversarial edge cases.
 - [x] **0096.** Remove stale `TODO`/`FIXME` stubs or convert them into tracked issue IDs with owners.
 - [ ] **0097.** Add automated license-header and SPDX compliance checks for all source files.
 - [ ] **0098.** Enforce `readonly` on interface array/object properties returned from shared caches and stores.

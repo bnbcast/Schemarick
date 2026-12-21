@@ -42,7 +42,7 @@ function mimeFor(fileName: string, fallback: string): string {
   if (/\.json$/i.test(fileName)) return 'application/json';
   if (/\.zip$/i.test(fileName)) return 'application/zip';
   if (/\.csv$/i.test(fileName)) return 'text/csv';
-  if (/\.(png|jpg|jpeg|webp)$/i.test(fileName)) return 'image/' + fileName.split('.').pop()!.toLowerCase().replace('jpg', 'jpeg');
+  if (/\.(png|jpg|jpeg|webp)$/i.test(fileName)) return 'image/' + (fileName.split('.').pop() ?? '').toLowerCase().replace('jpg', 'jpeg');
   return fallback;
 }
 

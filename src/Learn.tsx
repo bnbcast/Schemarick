@@ -6,6 +6,11 @@ import './core/learn.ts';
 import { renderHardwareSvg } from './hardware-art.ts';
 import { Icon, catMeta } from './icons.tsx';
 
+function requireLearn(): NonNullable<typeof LEARN> {
+  if (!LEARN) throw new Error('Learn data failed to load.');
+  return LEARN;
+}
+
 interface ConceptDef {
   id: string;
   title: string;
@@ -162,7 +167,7 @@ function ConceptCard({
 }
 
 function LearnHome() {
-  const learn = LEARN!;
+  const learn = requireLearn();
   const [done, setDone] = useState<Record<string, boolean>>(() => loadProgress());
   const [activeTrack, setActiveTrack] = useState('all');
   const [q, setQ] = useState('');
@@ -291,7 +296,7 @@ function LearnHome() {
 }
 
 function ConceptsIndex() {
-  const learn = LEARN!;
+  const learn = requireLearn();
   const [track, setTrack] = useState('');
   const [status, setStatus] = useState('all');
   const [q, setQ] = useState('');
@@ -358,7 +363,7 @@ function ConceptsIndex() {
 }
 
 function ConceptDetail({ id }: { id: string }) {
-  const learn = LEARN!;
+  const learn = requireLearn();
   const c = learn.byId(id);
   const [doneMap, setDoneMap] = useState<Record<string, boolean>>(() => loadProgress());
 
@@ -522,7 +527,7 @@ function ConceptDetail({ id }: { id: string }) {
 }
 
 function QuizView({ params }: { params: Record<string, string | undefined> }) {
-  const learn = LEARN!;
+  const learn = requireLearn();
   const baseSeed = params.seed || 'schemarick-1';
   const initN = Math.max(1, Math.min(12, parseInt(params.n || '5', 10) || 5));
   const [qCount, setQCount] = useState(initN);

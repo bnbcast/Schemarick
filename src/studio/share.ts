@@ -178,7 +178,9 @@ export function validateSharePayload(
   if (stats.bytes > maxBytes) errors.push(`Share payload is ${stats.bytes} bytes, exceeding the ${maxBytes}-byte limit.`);
   const stack: Array<{ value: unknown; depth: number }> = [{ value: payload, depth: 0 }];
   while (stack.length) {
-    const { value, depth } = stack.pop()!;
+    const top = stack.pop();
+    if (!top) break;
+    const { value, depth } = top;
     stats.nodes++;
     stats.depth = Math.max(stats.depth, depth);
     if (stats.nodes > maxNodes) { errors.push(`Share payload exceeds the ${maxNodes}-node limit.`); break; }

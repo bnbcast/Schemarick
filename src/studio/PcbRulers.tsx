@@ -121,7 +121,7 @@ export function PcbTopRuler({
               )}
             </div>
           ))
-        : legacyTicks!.map((t) => (
+        : (legacyTicks ?? []).map((t) => (
             <div
               key={t.mm}
               style={{
@@ -201,7 +201,7 @@ export function PcbLeftRuler({
               )}
             </div>
           ))
-        : legacyTicks!.map((t) => (
+        : (legacyTicks ?? []).map((t) => (
             <div
               key={t.mm}
               style={{
