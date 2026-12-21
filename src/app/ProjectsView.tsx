@@ -7,6 +7,7 @@ import type { IndexedComponent } from '../catalog.ts';
 import { BASE_NOSLASH } from './routing.ts';
 import { loadStudio, loadLearn } from './lazy.ts';
 import { svgArt } from './tiles.tsx';
+import { HtmlMarkup } from '../studio/SafeMarkup.tsx';
 
 interface ProjectItem {
   t: string;
@@ -137,8 +138,8 @@ export default function Projects() {
                   <span className="proj-num mono">{String(idx + 1).padStart(2, '0')}</span>
                   <div className="proj-stage-parts">
                     {partObjs.slice(0, 3).map((c) => (
-                      <div key={c.slug} className="proj-thumb" title={c.name}
-                        dangerouslySetInnerHTML={{ __html: svgArt(c, { width: 88, height: 54, pad: 4 }) }} />
+                      <HtmlMarkup key={c.slug} className="proj-thumb" title={c.name}
+                        html={svgArt(c, { width: 88, height: 54, pad: 4 })} />
                     ))}
                   </div>
                   <button type="button" className={'proj-done-btn' + (isDone ? ' on' : '')} aria-pressed={isDone}

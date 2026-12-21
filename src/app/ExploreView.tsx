@@ -6,6 +6,7 @@ import type { IndexedComponent } from '../catalog.ts';
 import { BASE_NOSLASH, go } from './routing.ts';
 import { loadStudio } from './lazy.ts';
 import { svgArt } from './tiles.tsx';
+import { HtmlMarkup } from '../studio/SafeMarkup.tsx';
 import { hlNodes, FACET_LABELS } from './format.tsx';
 
 interface ExploreGuide {
@@ -285,7 +286,7 @@ export default function Explore({ initialCat }: { initialCat?: string }) {
 
         {activePreview && (
           <aside className="glass exp-preview" aria-label="Component Quick Look">
-            <div className="exp-prev-stage" dangerouslySetInnerHTML={{ __html: previewSvg }} />
+            <HtmlMarkup className="exp-prev-stage" html={previewSvg} />
             <div className="exp-prev-body">
               <div className="exp-prev-meta">
                 <span>{activePreview.cat}</span>

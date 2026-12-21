@@ -615,7 +615,7 @@ A concrete, numbered engineering checklist of **1,000 hardening items** across *
 - [x] **0553.** Add `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Permissions-Policy`.
 - [x] **0554.** Configure `Cross-Origin-Opener-Policy` and `Cross-Origin-Embedder-Policy` intentionally (matching WASM/iframe needs).
 - [x] **0555.** Configure `frame-ancestors` to prevent clickjacking of the studio interface.
-- [ ] **0556.** Eliminate every `dangerouslySetInnerHTML`, `innerHTML`, and unescaped DOM template injection across `src/`.
+- [x] **0556.** Eliminate every `dangerouslySetInnerHTML`, `innerHTML`, and unescaped DOM template injection across `src/`.
 - [x] **0557.** Sanitize all user-supplied SVG artwork (`svg-art.ts`, custom parts, imported logos) using an allowlist sanitizer.
 - [x] **0558.** Sanitize markdown/HTML rendering in component datasheets, notes, and learning articles (`ArticleView.tsx`).
 - [ ] **0559.** Validate every URL rendered in `<a href>` / `<img src>` to allow only `https:`, `http:`, `mailto:`, or safe relative paths (block `javascript:` / `data:text/html`).

@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import './core/logic.ts';
 import './core/learn.ts';
 import { renderHardwareSvg } from './hardware-art.ts';
+import { HtmlMarkup } from './studio/SafeMarkup.tsx';
 import { Icon, catMeta } from './icons.tsx';
 
 function requireLearn(): NonNullable<typeof LEARN> {
@@ -491,7 +492,7 @@ function ConceptDetail({ id }: { id: string }) {
               <div className="concept-hw-list">
                 {hwItems.map(({ c: part, svg }) => (
                   <a key={part.slug} className="concept-hw-row" href={BASE_NOSLASH + '/c/' + part.slug}>
-                    <div className="concept-hw-thumb" dangerouslySetInnerHTML={{ __html: svg }} />
+                    <HtmlMarkup className="concept-hw-thumb" html={svg} />
                     <div className="concept-hw-info">
                       <b>{part.name}</b>
                       <span><i style={{ background: catMeta(part.cat).color }} />{part.cat}</span>

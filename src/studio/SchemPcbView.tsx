@@ -48,6 +48,7 @@ import { componentPowerColor } from './sim-instruments.ts';
 import { checkSegmentClearance, detectAcidTraps } from './pcb-tools.ts';
 import IndustrialConsole from './IndustrialConsole.tsx';
 import LibraryBrowserModal from './LibraryBrowserModal.tsx';
+import { HtmlMarkup } from './SafeMarkup.tsx';
 import PcbLibraryModal from './PcbLibraryModal.tsx';
 import PcbLeftSidebar from './PcbLeftSidebar.tsx';
 import type { DeletedPcbItem, LeftRailTab } from './PcbLeftSidebar.tsx';
@@ -1725,17 +1726,15 @@ export default function SchemPcbView({
                 <div style={{ position: 'absolute', left: `calc(50% + ${schPan.x}px)`, top: 0, bottom: 0, width: 1, background: schemTheme === 'kicad' ? 'rgba(132,0,0,0.18)' : schemTheme === 'paper' ? 'rgba(100,116,139,0.35)' : 'rgba(140,140,140,0.55)', pointerEvents: 'none' }} />
                 <div style={{ position: 'absolute', top: `calc(50% + ${schPan.y}px)`, left: 0, right: 0, height: 1, background: schemTheme === 'kicad' ? 'rgba(132,0,0,0.18)' : schemTheme === 'paper' ? 'rgba(100,116,139,0.35)' : 'rgba(140,140,140,0.55)', pointerEvents: 'none' }} />
                 {viewMode === 'pcb' && outlinePreset !== 'rect' && !pcb3d ? (
-                  <div style={{ width: '100%', height: '100%', display: 'grid', placeItems: 'center' }}
-                    dangerouslySetInnerHTML={{
-                      __html: renderCustomPcbOutlineSvg(buildPcbOutline(outlinePreset), {
-                        maskColor: maskColor === 'red' ? '#b91c1c' : maskColor === 'blue' ? '#1d4ed8' : maskColor === 'black' ? '#18181b' : '#15803d',
-                        showDimensions: true,
-                        lightMode: appIsLight
-                      })
-                    }}
+                  <HtmlMarkup style={{ width: '100%', height: '100%', display: 'grid', placeItems: 'center' }}
+                    html={renderCustomPcbOutlineSvg(buildPcbOutline(outlinePreset), {
+                      maskColor: maskColor === 'red' ? '#b91c1c' : maskColor === 'blue' ? '#1d4ed8' : maskColor === 'black' ? '#18181b' : '#15803d',
+                      showDimensions: true,
+                      lightMode: appIsLight
+                    })}
                   />
                 ) : (
-                  <div style={{ ...boardStyle, width: 'min(86%, 1040px)', position: 'relative', zIndex: 2, userSelect: 'none', WebkitUserSelect: 'none' }} dangerouslySetInnerHTML={{ __html: displaySvgMarkup }} />
+                  <HtmlMarkup style={{ ...boardStyle, width: 'min(86%, 1040px)', position: 'relative', zIndex: 2, userSelect: 'none', WebkitUserSelect: 'none' }} html={displaySvgMarkup} />
                 )}
               </div>
             )}

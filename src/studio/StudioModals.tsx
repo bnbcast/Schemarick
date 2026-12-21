@@ -1,6 +1,7 @@
 /* Extracted dialog modals for Studio: Projects, New File, and Library Source Viewer. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { codeHTML, copyTextToClipboard } from './helpers.ts';
+import { CodeMarkup } from './SafeMarkup.tsx';
 import { useDialogA11y } from './dialog-a11y.ts';
 import { sharedBodyScrollLock } from './a11y-dialog.ts';
 import { filterLibraries, searchLibraries, favoriteLibraries, BUILTIN_LIBRARY_INDEX } from './library-tools.ts';
@@ -303,7 +304,7 @@ export function LibraryViewModal({
             {libView.methods.length > 0 && <div className="lib-view-methods mono">{libView.methods.map((mth) => <span key={mth} className="lib-view-method">{mth}</span>)}</div>}
             <div className="lib-view-sourcewrap">
               <div className="lib-nums mono" aria-hidden="true">{Array.from({ length: Math.min(6000, libView.source.split('\n').length) }, (_, i) => <div key={i}>{i + 1}</div>)}</div>
-              <pre className="lib-view-source mono"><code dangerouslySetInnerHTML={{ __html: codeHTML(libView.source) + '\n' }} /></pre>
+              <pre className="lib-view-source mono"><CodeMarkup html={codeHTML(libView.source) + '\n'} /></pre>
             </div>
             <div className="lib-view-foot">
               <span>This is the exact implementation executing your sketch calls in Circuit Studio.</span>

@@ -1,6 +1,7 @@
 import { reportCaughtError } from './studio/error-reporting.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { HARDWARE_DEFS, renderHardwareInner, renderHardwareLayout, renderHardwareSvg, hardwareNativeSize } from './hardware-art.ts';
+import { HtmlMarkup, SvgMarkup } from './studio/SafeMarkup.tsx';
 import { Icon } from './icons.tsx';
 
 function chipTextOn(hex: any) {
@@ -111,7 +112,7 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
       <div className="pinout-wrap">
         <div className="glass pinout-poster">
           <div className="pinout-stage" style={{ padding: 18 }}>
-            <div dangerouslySetInnerHTML={{ __html: renderHardwareSvg(c, { width: 520, height: 220, pad: 10 }) }} />
+            <HtmlMarkup html={renderHardwareSvg(c, { width: 520, height: 220, pad: 10 })} />
           </div>
           <div className="callout blue" style={{ margin: '0 14px 14px' }}>
             This is an 830-tie-point solderless breadboard. <a href={baseNoslash + '/studio?preset=blink'}>Open it in the Studio</a> and use <b>Hole wiring</b>: rows a–e and f–j are separate 5-hole terminal strips, and the red/blue power rails split at the center.
@@ -276,9 +277,9 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
       return (
         <svg viewBox={`0 0 ${VW} ${VH}`} width="100%" style={{ maxWidth: isLightbox ? 1040 : 780, margin: '0 auto', display: 'block' }}
           role="img" aria-label={'Hardware pinout diagram for ' + c.name} xmlns="http://www.w3.org/2000/svg">
-          <defs dangerouslySetInnerHTML={{ __html: HARDWARE_DEFS }} />
+          <SvgMarkup as="defs" html={HARDWARE_DEFS} />
           {sheetChrome(VW, VH)}
-          <g filter="url(#hw-shadow)" dangerouslySetInnerHTML={{ __html: artHtml }} />
+          <SvgMarkup filter="url(#hw-shadow)" html={artHtml} />
           {renderHorizontalRow(sorted[0], d0[0], d0[1], BX - 30 - sorted[0].rowW, d0[1], 'left')}
           {renderHorizontalRow(sorted[1], d1[0], d1[1], BX + HW + 30, d1[1], 'right')}
         </svg>
@@ -303,9 +304,9 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
       return (
         <svg viewBox={`0 0 ${VW} ${VH}`} width="100%" style={{ maxWidth: isLightbox ? 1020 : 760, margin: '0 auto', display: 'block' }}
           role="img" aria-label={'Hardware pinout diagram for ' + c.name} xmlns="http://www.w3.org/2000/svg">
-          <defs dangerouslySetInnerHTML={{ __html: HARDWARE_DEFS }} />
+          <SvgMarkup as="defs" html={HARDWARE_DEFS} />
           {sheetChrome(VW, VH)}
-          <g filter="url(#hw-shadow)" dangerouslySetInnerHTML={{ __html: layS.svg }} />
+          <SvgMarkup filter="url(#hw-shadow)" html={layS.svg} />
           {sorted.map((r: any, i2: number) => {
             // Dots on the drawn JR-connector sockets (pos fractions), not fixed right-edge heights.
             const wy = wyOf[i2] ?? 0;
@@ -436,9 +437,9 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
       return (
         <svg viewBox={`0 0 ${VW} ${VH}`} width="100%" style={{ maxWidth: isLightbox ? 1080 : Math.min(860, Math.round(VW * 1.4)), margin: '0 auto', display: 'block' }}
           role="img" aria-label={'Hardware pinout diagram for ' + c.name} xmlns="http://www.w3.org/2000/svg">
-          <defs dangerouslySetInnerHTML={{ __html: HARDWARE_DEFS }} />
+          <SvgMarkup as="defs" html={HARDWARE_DEFS} />
           {sheetChrome(VW, VH)}
-          <g filter="url(#hw-shadow)" dangerouslySetInnerHTML={{ __html: lay.svg }} />
+          <SvgMarkup filter="url(#hw-shadow)" html={lay.svg} />
           {sideStats.left.rows.map((r: any, i2: number) => { const [px, py] = padFor(r); const stx = px - leaderGap - r.rowW - (sideStats.left.stagger && i2 % 2 === 1 ? sideStats.left.colW : 0); return renderHorizontalRow(r, px, py, stx, tagYAdj.get(r) != null ? tagYAdj.get(r) : py, 'left', { pillH: sideStats.left.pillH, fs: sideStats.left.pillH * 0.52 }); })}
           {sideStats.right.rows.map((r: any, i2: number) => { const [px, py] = padFor(r); const stx = px + leaderGap + (sideStats.right.stagger && i2 % 2 === 1 ? sideStats.right.colW : 0); return renderHorizontalRow(r, px, py, stx, tagYAdj.get(r) != null ? tagYAdj.get(r) : py, 'right', { pillH: sideStats.right.pillH, fs: sideStats.right.pillH * 0.52 }); })}
           {renderEdgeGroup(gTop, true)}
@@ -472,9 +473,9 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
       return (
         <svg viewBox={`0 0 ${VW} ${VH}`} width="100%" style={{ maxWidth: isLightbox ? 1040 : 780, margin: '0 auto', display: 'block' }}
           role="img" aria-label={'Hardware pinout diagram for ' + c.name} xmlns="http://www.w3.org/2000/svg">
-          <defs dangerouslySetInnerHTML={{ __html: HARDWARE_DEFS }} />
+          <SvgMarkup as="defs" html={HARDWARE_DEFS} />
           {sheetChrome(VW, VH)}
-          <g filter="url(#hw-shadow)" dangerouslySetInnerHTML={{ __html: artHtml }} />
+          <SvgMarkup filter="url(#hw-shadow)" html={artHtml} />
           {sorted.map((r: any, i2: number) => {
             const col0 = tagColor(r.tags[0]);
             const dim = !matchesFilter(r);
@@ -554,9 +555,9 @@ export default function PinoutPoster({ c, fam, tipId, setTipId, photoInfo, baseN
     return (
       <svg viewBox={`0 0 ${VW} ${VH}`} width="100%" style={{ maxWidth: isLightbox ? 1080 : Math.min(820, Math.round(VW * 1.45)), margin: '0 auto', display: 'block' }}
         role="img" aria-label={'Hardware pinout diagram for ' + c.name} xmlns="http://www.w3.org/2000/svg">
-        <defs dangerouslySetInnerHTML={{ __html: HARDWARE_DEFS }} />
+        <SvgMarkup as="defs" html={HARDWARE_DEFS} />
           {sheetChrome(VW, VH)}
-        <g filter="url(#hw-shadow)" dangerouslySetInnerHTML={{ __html: artHtml }} />
+        <SvgMarkup filter="url(#hw-shadow)" html={artHtml} />
         {leftRows.map((r: any) => {
           const y = propsY(r);
           const dotX = Math.min(BX + BW - 4, Math.max(BX + 4, BX + (r.rx / simW) * BW)); // honour pin x-fraction (DIP leads inset from canvas edges)

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Icon } from '../icons.tsx';
 import { renderHardwareSvg } from '../hardware-art.ts';
+import { HtmlMarkup } from '../studio/SafeMarkup.tsx';
 import { fmtCtlValue } from '../shared.ts';
 import { loadStudio } from './lazy.ts';
 
@@ -136,7 +137,7 @@ export default function MiniSim({ c, studioHref }: { c: MiniSimComponent; studio
 
   const hasStage = ['led', 'servo', 'oled', 'lcd', 'resistor', 'ws2812', 'potentiometer', 'sensor-env', 'sensor-distance', 'sensor-motion', 'capacitor', 'ne555'].includes(beh);
   const stage = hasStage ? (
-    <div className="sim-stage" dangerouslySetInnerHTML={{ __html: renderHardwareSvg(c, { width: 290, height: 164, pad: 8, live: { params: vals, state: liveState, showReadout: true, running: true } }) }} />
+    <HtmlMarkup className="sim-stage" html={renderHardwareSvg(c, { width: 290, height: 164, pad: 8, live: { params: vals, state: liveState, showReadout: true, running: true } })} />
   ) : null;
   const hasControls = controls.length > 0 || beh === 'led';
 

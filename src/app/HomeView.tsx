@@ -6,6 +6,7 @@ import type { IndexedComponent } from '../catalog.ts';
 import { BASE_NOSLASH, go } from './routing.ts';
 import { loadStudio } from './lazy.ts';
 import { svgArt, HardwareTile } from './tiles.tsx';
+import { HtmlMarkup } from '../studio/SafeMarkup.tsx';
 
 interface PresetItem {
   id: string;
@@ -75,7 +76,7 @@ export default function Home({ onOpenSearch }: { onOpenSearch: () => void }) {
           <div className="bench-grid">
             {heroParts.map((p) => (
               <a key={p.slug} className="bench-cell" href={BASE_NOSLASH + '/c/' + p.slug}>
-                <div className="bench-svg" dangerouslySetInnerHTML={{ __html: svgArt(p, { width: 176, height: 96, pad: 6 }) }} />
+                <HtmlMarkup className="bench-svg" html={svgArt(p, { width: 176, height: 96, pad: 6 })} />
                 <span className="bench-lbl">{(p.name.split('(')[0] ?? '').trim()}</span>
               </a>
             ))}
@@ -104,7 +105,7 @@ export default function Home({ onOpenSearch }: { onOpenSearch: () => void }) {
           return (
             <button key={cat} type="button" className="glass fam-card" onClick={() => go('#/explore?cat=' + encodeURIComponent(cat))}>
               <div className="fam-card-top">
-                <div className="fam-thumb" dangerouslySetInnerHTML={{ __html: rep ? svgArt(rep, { width: 140, height: 74, pad: 6 }) : '' }} />
+                <HtmlMarkup className="fam-thumb" html={rep ? svgArt(rep, { width: 140, height: 74, pad: 6 }) : ''} />
                 <div className="fam-head-meta">
                   <span className="fam-dot" style={{ color: cm.color }}><Icon name={cm.icon} size={17} /></span>
                   <span className="fam-cnt">{(COUNTS[cat] || 0).toLocaleString()}</span>

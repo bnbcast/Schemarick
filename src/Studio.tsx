@@ -13,6 +13,8 @@ import { PIN_COLORS, esc, fmtCtlValue } from './shared.ts';
 import { CAT_ICON, CAT_SHORT, ROLE_RAIL, QUICK_SLUGS, CTX_QUICK_SLUGS, WIRE_SWATCHES, defaultPresetWireColor, CODE_BY_MODE, PRESET_SIGNAL_PALETTE } from './studio/constants.ts';
 import { parseEngValue, download, csvCell, codeHTML, quantizeStateKey, labelFontSize, paramsKey, mixNum, hashStr, studioLayers, sweepAxis, sweepRow } from './studio/helpers.ts';
 import { isBreadboardSlug, SVG_DEFS, _compNodeCache, getStudioHardware, getPartThumb } from './studio/svg-art.ts';
+import { setHtmlMarkup, setSvgMarkup } from './studio/dom-safe.ts';
+import { CodeMarkup, HtmlMarkup } from './studio/SafeMarkup.tsx';
 import { ProjectsModal, NewFileModal, LibraryViewModal, ExamplesModal, DiffModal } from './studio/StudioModals.tsx';
 import { HardwareBridgePanel } from './studio/hardware-panel.tsx';
 import { PartTile, SerialPane, PlotPane } from './studio/StudioPanes.tsx';
@@ -94,6 +96,12 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     nets: null, _topoVer: 0, _netsVer: -1, mouseXY: null, cam: { x: 0, y: 0, k: 1 }, snap: true, toolMode: 'select'
   });
   const svgRef = useRef(null);
+  // Inject the static <defs>/world layers as real nodes before any paint runs
+  // (callback refs fire during commit, ahead of layout effects).
+  const attachSvgRoot = useCallback((el) => {
+    svgRef.current = el;
+    if (el && !el._defsInjected) { el._defsInjected = true; setSvgMarkup(el, SVG_DEFS); }
+  }, []);
   const canvasWrapRef = useRef(null);
   const serialRef = useRef(null);
   const serialInputRef = useRef(null); // uncontrolled serial send box (no per-keystroke render)
@@ -1784,7 +1792,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       });
     });
     const holesLayer = svg.querySelector('#holes-layer');
-    if (holesLayer && holesLayer._lastHtml !== dotsHtml) { holesLayer.innerHTML = dotsHtml; holesLayer._lastHtml = dotsHtml; }
+    if (holesLayer && holesLayer._lastHtml !== dotsHtml) { setSvgMarkup(holesLayer, dotsHtml); holesLayer._lastHtml = dotsHtml; }
     let pfrag = ''; // pending-preview fragment in its own reused <g> (fast path: mouse moves only rewrite this subtree)
     if (st.pendingPin) {
       const inst = instById(st.pendingPin.inst);
@@ -1842,7 +1850,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       frags.forEach((fr, wi) => {
         let rec = layer._wireNodes.get(wi);
         if (!rec) { const g2 = document.createElementNS(SVGNS, 'g'); rec = { el: g2, frag: null }; layer._wireNodes.set(wi, rec); layer.appendChild(g2); }
-        if (rec.frag !== fr.frag) { rec.el.innerHTML = fr.frag; rec.frag = fr.frag; }
+        if (rec.frag !== fr.frag) { setSvgMarkup(rec.el, fr.frag); rec.frag = fr.frag; }
         let hr = layer._hitNodes.get(wi);
         if (!hr) {
           const hp = document.createElementNS(SVGNS, 'path');
@@ -1857,14 +1865,14 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       if (st.pendingPin || st.pendingFree) {
         if (!layer._pendEl) { const pg = document.createElementNS(SVGNS, 'g'); pg.setAttribute('class', 'wire-pending'); layer._pendEl = pg; }
         layer.appendChild(layer._pendEl); // keep preview on top of committed wires
-        if (layer._pendEl._frag !== pfrag) { layer._pendEl.innerHTML = pfrag; layer._pendEl._frag = pfrag; }
+        if (layer._pendEl._frag !== pfrag) { setSvgMarkup(layer._pendEl, pfrag); layer._pendEl._frag = pfrag; }
       } else if (layer._pendEl) { layer._pendEl.remove(); layer._pendEl = null; }
       layer._lastHtml = 'reused'; // sig-guard sentinel for the node-reuse path (fallback path compares real strings)
     } else {
       const html = frags.map((f) => f.hitFrag || '').join('') + frags.map((f) => f.frag).join('') + pfrag;
-      if (layer._lastHtml !== html) { layer.innerHTML = html; layer._lastHtml = html; }
+      if (layer._lastHtml !== html) { setSvgMarkup(layer, html); layer._lastHtml = html; }
     }
-    if (uiLayer && uiLayer._lastHtml !== uiHtml) { uiLayer.innerHTML = uiHtml; uiLayer._lastHtml = uiHtml; }
+    if (uiLayer && uiLayer._lastHtml !== uiHtml) { setSvgMarkup(uiLayer, uiHtml); uiLayer._lastHtml = uiHtml; }
   }
 
   /* HUD pill text for a part — mirrors the compVisual hud chain below (keep in sync).
@@ -2409,7 +2417,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         if (!mutated && (!el || !cached || cached.key !== key)) {
           const html = compVisual(inst);
           const holder = doc.createElementNS(SVGNS, 'g');
-          holder.innerHTML = html;
+          setSvgMarkup(holder, html);
           const node = holder.firstElementChild;
           if (!node) { if (el && el === cursor) cursor = cursor.nextElementSibling; continue; }
           const wasCursor = el && el === cursor;
@@ -2477,7 +2485,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const el = pinsRef.current; if (!el) return;
     const st = S.current;
     const inst = instById(st.selected);
-    if (!inst || !st.nets || (st.selIds && st.selIds.size > 1)) { if (el._lastHtml) { el.innerHTML = ''; el._lastHtml = ''; el._inspSig = ''; } return; } // pin volts are single-part only
+    if (!inst || !st.nets || (st.selIds && st.selIds.size > 1)) { if (el._lastHtml) { el.replaceChildren(); el._lastHtml = ''; el._inspSig = ''; } return; } // pin volts are single-part only
     const def = compDef(inst.slug);
     let rows;
     if (isBreadboardSlug(inst.slug)) {
@@ -2486,7 +2494,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       S.current.wires.forEach((w) => { [w.a, w.b].forEach((ep) => { if (ep.inst === inst.id && L.bbParseHole(ep.pin, bbRows) && !seen.has(ep.pin)) { seen.add(ep.pin); const ni = st.nets.netOf(inst.id, ep.pin); rows.push({ label: ep.pin, sub: 'strip ' + L.bbStripKey(ep.pin), v: ni >= 0 ? st.nets.list[ni].volts : null }); } }); });
       if (!rows.length) {
         const empty = '<p class="small muted">No holes wired yet — tap a hole to start a wire from the breadboard.</p>';
-        if (el._lastHtml !== empty) { el.innerHTML = empty; el._lastHtml = empty; el._inspSig = 'bb-empty'; }
+        if (el._lastHtml !== empty) { setHtmlMarkup(el, empty); el._lastHtml = empty; el._inspSig = 'bb-empty'; }
         return;
       }
     } else {
@@ -2496,10 +2504,11 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const sig = inst.id + '|' + rows.map((r) => (r.v == null ? 'f' : r.v.toFixed(2))).join(',');
     if (el._inspSig === sig && el._lastHtml) return;
     el._inspSig = sig;
+    let pinsHtml;
     if (isBreadboardSlug(inst.slug)) {
-      el.innerHTML = rows.map((r) => `<div class="insp-pin"><span><b>${esc(r.label)}</b> ${esc(r.sub)}</span><span class="mono" style="color:${wireColor(r.v, false)}">${r.v == null ? 'float' : r.v.toFixed(2) + ' V'}</span></div>`).join('');
+      pinsHtml = rows.map((r) => `<div class="insp-pin"><span><b>${esc(r.label)}</b> ${esc(r.sub)}</span><span class="mono" style="color:${wireColor(r.v, false)}">${r.v == null ? 'float' : r.v.toFixed(2) + ' V'}</span></div>`).join('');
     } else {
-      el.innerHTML = rows.map((r) => {
+      pinsHtml = rows.map((r) => {
         const pct = r.v == null ? 0 : Math.max(0, Math.min(100, (r.v / 5) * 100));
         const col = wireColor(r.v, false);
         /* Display-only readout (wave238): clicking a live-voltage row must NOT start wiring.
@@ -2510,7 +2519,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           `<span class="mono" style="color:${col}">${r.v == null ? 'float' : r.v.toFixed(2) + ' V'}</span></span></div>`;
       }).join('');
     }
-    el._lastHtml = el.innerHTML;
+    setHtmlMarkup(el, pinsHtml);
+    el._lastHtml = pinsHtml;
   }
 
   function drawPlot(pc) {
@@ -2556,7 +2566,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     if (!win.slice.length) {
       ctx.fillStyle = '#9aa3b2'; ctx.font = '14px sans-serif';
       ctx.fillText('Press ▶ Run on an analog circuit (A0) to stream live trace.', padL + 12, H - padB - 16);
-      if (plotStatsRef.current) plotStatsRef.current.innerHTML = '<span>NOW <b>—</b></span><span>MIN <b>—</b></span><span>MAX <b>—</b></span><span>AVG <b>—</b></span>';
+      if (plotStatsRef.current) setHtmlMarkup(plotStatsRef.current, '<span>NOW <b>—</b></span><span>MIN <b>—</b></span><span>MAX <b>—</b></span><span>AVG <b>—</b></span>');
       return;
     }
     let minV = 99, maxV = -99, sumV = 0;
@@ -2564,13 +2574,13 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const nowV = win.slice[win.slice.length - 1], avgV = sumV / win.slice.length;
     if (plotStatsRef.current) {
       const pwm = measurePwmSignal(chPlot.D9 || [], 10); // 10 Hz: one scope sample per 100 ms sim tick
-      plotStatsRef.current.innerHTML =
+      setHtmlMarkup(plotStatsRef.current,
         `<span>NOW <b style="color:#30D158">${nowV.toFixed(2)}V</b></span>` +
         `<span>MIN <b>${minV.toFixed(2)}V</b></span>` +
         `<span>MAX <b>${maxV.toFixed(2)}V</b></span>` +
         `<span>AVG <b>${avgV.toFixed(2)}V</b></span>` +
         `<span>ΔV <b>${(maxV - minV).toFixed(2)}V</b></span>` +
-        (pwm.dutyPct ? `<span title="D9 duty estimated from 10 Hz scope sampling${pwm.freqHz ? ' · ~' + pwm.freqHz + ' Hz (aliased)' : ''}">D9 <b style="color:#FF9F0A">${pwm.dutyPct}%</b></span>` : '');
+        (pwm.dutyPct ? `<span title="D9 duty estimated from 10 Hz scope sampling${pwm.freqHz ? ' · ~' + pwm.freqHz + ' Hz (aliased)' : ''}">D9 <b style="color:#FF9F0A">${pwm.dutyPct}%</b></span>` : ''));
     }
     const denom = Math.max(1, scopeWindowRef.current - 1);
     const drawTrace = (rawPts, color, fillGrad) => {
@@ -2621,11 +2631,11 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           ctx.restore();
         });
         if (plotStatsRef.current) {
-          plotStatsRef.current.innerHTML =
+          setHtmlMarkup(plotStatsRef.current,
             `<span>C1 <b style="color:#64D2FF">${cInfo.vA.toFixed(2)}V</b></span>` +
             `<span>C2 <b style="color:#BF5AF2">${cInfo.vB.toFixed(2)}V</b></span>` +
             `<span>ΔV <b>${cInfo.deltaV.toFixed(2)}V</b></span>` +
-            `<span>Δt <b>${cInfo.deltaSamples}t</b></span>`;
+            `<span>Δt <b>${cInfo.deltaSamples}t</b></span>`);
         }
       }
     }
@@ -2902,19 +2912,19 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const mmSig = String(mh);
     if (mm._sig === mmSig && comps && wires) return;
     mm._sig = mmSig;
-    if (comps) comps.innerHTML = st2.instances.map((i) => {
+    if (comps) setSvgMarkup(comps, st2.instances.map((i) => {
       const d = effDims(i); const sel = st2.selIds ? st2.selIds.has(i.id) : st2.selected === i.id;
       const fill = pcbFillOf(bySlug.get(i.slug)) || 'var(--surface-2)';
       return `<rect x="${i.x}" y="${i.y}" width="${d.w}" height="${d.h}" rx="12" fill="${fill}" stroke="${sel ? '#fff' : 'rgba(255,255,255,.35)'}" stroke-width="1.5" vector-effect="non-scaling-stroke" opacity="0.92" pointer-events="none"/>`;
-    }).join('');
-    if (wires) wires.innerHTML = st2.wires.map((w) => {
+    }).join(''));
+    if (wires) setSvgMarkup(wires, st2.wires.map((w) => {
       const pa = epPosOf(w.a), pb = epPosOf(w.b); // free ends OK (was pinPosOf(a,...) — crashes on null inst)
       if (w.waypoints && w.waypoints.length) {
         const pts = [pa, ...w.waypoints, pb].map((p) => `${p[0]},${p[1]}`).join(' ');
         return `<polyline points="${pts}" fill="none" stroke="${w.color || '#30D158'}" stroke-width="1.35" vector-effect="non-scaling-stroke" opacity="0.88" pointer-events="none"/>`;
       }
       return `<line x1="${pa[0]}" y1="${pa[1]}" x2="${pb[0]}" y2="${pb[1]}" stroke="${w.color || '#30D158'}" stroke-width="1.35" vector-effect="non-scaling-stroke" opacity="0.88" pointer-events="none"/>`;
-    }).join('');
+    }).join(''));
   }
 
   function switchTool(next) {
@@ -3930,9 +3940,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         const pkey = 'p:' + iid + ':' + pid + ':' + (v == null ? 'f' : v.toFixed(2));
         if (pr._pk !== pkey) {
           pr._pk = pkey;
-          pr.innerHTML = `<span class="probe-dot" style="background:${col}"></span><b>${esc(inst ? inst.k : iid)}:${esc(pid)}</b>` +
+          setHtmlMarkup(pr, `<span class="probe-dot" style="background:${col}"></span><b>${esc(inst ? inst.k : iid)}:${esc(pid)}</b>` +
             (pObj && pObj.name && pObj.name !== pid ? ` <span class="probe-nm">${esc(pObj.name)}</span>` : '') +
-            ` <span class="probe-v mono" style="color:${col}">${v == null ? 'float' : v.toFixed(2) + ' V'}</span>`;
+            ` <span class="probe-v mono" style="color:${col}">${v == null ? 'float' : v.toFixed(2) + ' V'}</span>`);
         }
         pr.classList.add('show');
       } else if (wireEl) {
@@ -3946,7 +3956,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           const wkey = 'w:' + wi + ':' + (v == null ? 'f' : v.toFixed(2));
           if (pr._pk !== wkey) {
             pr._pk = wkey;
-            pr.innerHTML = `<span class="probe-dot" style="background:${col}"></span><b>${esc(ia ? ia.k : '?')}:${esc(w.a.pin)} → ${esc(ib ? ib.k : '?')}:${esc(w.b.pin)}</b> <span class="probe-v mono" style="color:${col}">${v == null ? 'float' : v.toFixed(2) + ' V'}</span>`;
+            setHtmlMarkup(pr, `<span class="probe-dot" style="background:${col}"></span><b>${esc(ia ? ia.k : '?')}:${esc(w.a.pin)} → ${esc(ib ? ib.k : '?')}:${esc(w.b.pin)}</b> <span class="probe-v mono" style="color:${col}">${v == null ? 'float' : v.toFixed(2) + ' V'}</span>`);
           }
           pr.classList.add('show');
         }
@@ -4365,7 +4375,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         <>
           <div className="mac-insp-card">
             <div className="insp-part-head">
-              <div className="insp-thumb" dangerouslySetInnerHTML={{ __html: getPartThumb(selDef.c) }} />
+              <HtmlMarkup className="insp-thumb" html={getPartThumb(selDef.c)} />
               <div className="insp-part-meta">
                 <div className="insp-title-row">
                   <h3>{selDef.c.name}</h3>
@@ -5229,7 +5239,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         <div className="sk-nums"><div className="sk-nums-inner" ref={numsInnerRef}>{Array.from({ length: codeLineCount }, (_, i) => { const ln = i + 1; const iss = lintIssues.filter((x) => x.line === ln); const errHere = sketchErr && (+((/^Line (\d+):/.exec(sketchErr) || [])[1]) === ln) ? sketchErr : ''; const tip = [...(errHere ? ['Error: ' + errHere.replace(/^Line \d+:\s*/, '')] : []), ...iss.map((x) => (x.kind === 'error' ? 'Error: ' : 'Warning: ') + x.message), 'Line ' + ln + ' — click to toggle breakpoint'].join('\n'); return <div key={i} className={[bps.has(ln) ? 'bkpt' : '', diffByLine.has(ln) ? 'sk-diff' : ''].join(' ').trim() || undefined} title={tip + (diffByLine.has(ln) ? '\n' + diffByLine.get(ln).kind + ' since last run' : '')} onClick={() => toggleBreakpoint(ln)}><span className="sk-scope-guides" style={{ width: Math.min(4, scopeDepths[i] || 0) * 5 }} aria-hidden="true" />{ln}</div>; })}</div></div>
         <div className="sk-wrap">
           <div className="sk-exec-band" ref={execBandRef} style={{ display: 'none' }} aria-hidden="true" />
-          <pre ref={hlRef} className="sk-hl" aria-hidden="true"><code ref={hlCodeRef} dangerouslySetInnerHTML={{ __html: hlHTML }} /></pre>
+          <pre ref={hlRef} className="sk-hl" aria-hidden="true"><CodeMarkup html={hlHTML} hostRef={hlCodeRef} /></pre>
           <div className="sk-squiggles" ref={squiggleRef} aria-hidden="true">
             {squiggleMarks.map((sq, i) => (
               <span key={'u' + i} className={'sk-squiggle ' + sq.severity}
@@ -6311,7 +6321,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                   return (
                     <button key={inst.id} type="button" className={'bom-row' + (active ? ' active' : '')}
                       onClick={() => { selectInstance(inst.id); centerOnInstance(inst); }}>
-                      <div className="bom-thumb" dangerouslySetInnerHTML={{ __html: getPartThumb(c) }} />
+                      <HtmlMarkup className="bom-thumb" html={getPartThumb(c)} />
                       <div className="bom-info">
                         <b>{c ? c.name.split('(')[0].trim() : inst.slug}</b>
                         <span className="mono">{inst.k} · {compDef(inst.slug).pins.length} pins</span>
@@ -6446,9 +6456,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 addPartAtWorld(slug, wx, wy);
               }
             }}>
-            <svg id="studio-svg" ref={svgRef} viewBox="0 0 980 620" tabIndex={0} role="group"
+            <svg id="studio-svg" ref={attachSvgRoot} viewBox="0 0 980 620" tabIndex={0} role="group"
               aria-label="Circuit canvas — drag parts, click pins to wire, click canvas for checkpoints, right-click or long-press for menu, in Select mode drag empty canvas or scroll to pan both ways (Ctrl+scroll zooms), Shift+drag empty canvas to multi-select parts"
-              dangerouslySetInnerHTML={{ __html: SVG_DEFS }}
               onPointerDown={onSvgPointerDown} onPointerMove={onSvgPointerMove}
               onPointerLeave={() => { if (probeRef.current) probeRef.current.classList.remove('show'); }}
               onPointerUp={endDrag} onPointerCancel={endDrag} onLostPointerCapture={endDrag}

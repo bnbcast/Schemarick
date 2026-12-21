@@ -4,6 +4,7 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import type { MutableRefObject, RefObject } from 'react';
 import { Icon } from '../icons.tsx';
 import { getPartThumb } from './svg-art.ts';
+import { HtmlMarkup } from './SafeMarkup.tsx';
 import { computeLogBodeSweep, decodeLogicFrames, formatFreq } from './studio-wiring.ts';
 import { dcSweep, temperatureSweep, diodeShockleyCurrent, bjtEbersMollIc, mosfetLevel1Id, parametricSweep, monteCarloTolerance } from './sim-analysis.ts';
 import { formatUiNumber, uiLocale } from './i18n-format.ts';
@@ -22,7 +23,7 @@ export const PartTile = memo(function PartTile({ c, onAdd, showPins }: PartTileP
     <button type="button" className="part-tile" draggable
       onDragStart={(e: any) => { e.dataTransfer.setData('text/plain', c.slug); e.dataTransfer.effectAllowed = 'copy'; }}
       onClick={() => onAdd(c)} title={'Add or drag ' + c.name}>
-      <div className="part-tile-svg" dangerouslySetInnerHTML={{ __html: getPartThumb(c) }} />
+      <HtmlMarkup className="part-tile-svg" html={getPartThumb(c)} />
       <span className="part-tile-nm">{(c.name.split('(')[0] ?? '').trim()}</span>
       {showPins && <span className="part-tile-pins">{(c.pins || []).length}p</span>}
     </button>

@@ -1,6 +1,7 @@
 /* Shared hardware art SVG cache and catalog card tiles. */
 import React, { useMemo } from 'react';
 import { renderHardwareSvg } from '../hardware-art.ts';
+import { HtmlMarkup } from '../studio/SafeMarkup.tsx';
 import { Icon, catMeta } from '../icons.tsx';
 import { BASE_NOSLASH } from './routing.ts';
 import type { IndexedComponent } from '../catalog.ts';
@@ -39,7 +40,7 @@ export const HardwareTile = React.memo(function HardwareTile({ c }: { c: Indexed
   const pinCnt = (c.pins || []).length;
   return (
     <a className="glass hw-card" href={BASE_NOSLASH + '/c/' + c.slug}>
-      <div className="hw-card-stage" dangerouslySetInnerHTML={{ __html: artHtml }} />
+      <HtmlMarkup className="hw-card-stage" html={artHtml} />
       <div className="hw-card-body">
         <div className="hw-card-meta">
           <span>{c._sub || c.cat}</span>
