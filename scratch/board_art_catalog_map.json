@@ -1,0 +1,11 @@
+{
+  "_comment": "Explicit, conservative catalog-slug -> KiCad corpus board mapping for AI vector board art. Only exact/known-equivalent boards are mapped; canonical hardware-photos assets stay default.",
+  "b00300": ["arduino-leonardo"],
+  "b00301": ["arduino-mega-2560"],
+  "b00302": ["arduino-micro"],
+  "b00303": ["arduino-nano"],
+  "b00304": ["arduino-uno"],
+  "b00305": ["arduino-uno-r4-minima"],
+  "b00306": ["arduino-uno-r4-wifi"],
+  "b01255": ["attiny85"]
+}

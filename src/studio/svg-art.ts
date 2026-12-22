@@ -161,6 +161,7 @@ function isSafeSvgHref(value: string): boolean {
   if (/^#[A-Za-z0-9_-]{1,128}$/.test(v)) return true;
   if (/^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+$/i.test(v)) return true;
   if (/^\/?[A-Za-z0-9/_-]*hardware-photos\/[a-z0-9-]+\.webp$/i.test(v)) return true;
+  if (/^\/?[A-Za-z0-9/_-]*board-art\/boards\/[a-z0-9_-]+\.webp$/i.test(v)) return true;
   return /^https:\/\/[^\s"'<>]+$/i.test(v);
 }
 

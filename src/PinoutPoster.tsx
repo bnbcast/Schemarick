@@ -14,6 +14,13 @@ import {
   resolveNormalizedPins,
   type HardwareAssetRecord
 } from './studio/hardware-assets.ts';
+import {
+  findBoardArt,
+  getBoardArtSync,
+  isSafeBoardArtFile,
+  remapPinsForArt,
+  type BoardArtEntry
+} from './studio/board-art.ts';
 import { displayPinId, solvePinoutLayout } from './studio/pinout-layout-solver.ts';
 import type { IndexedComponent } from './catalog.ts';
 import type { PinDef } from './types/schemarick.d.ts';
@@ -77,16 +84,23 @@ export default function PinoutPoster({
   const [verifiedCutout, setVerifiedCutout] = useState<VerifiedPhotoInfo | null>(() =>
     getVerifiedPhotoSync(c.slug, c.familySlug)
   );
+  const [artEntry, setArtEntry] = useState<BoardArtEntry | null>(() => getBoardArtSync(c.slug, c.familySlug));
+  const [artVariant, setArtVariant] = useState(false);
 
   useEffect(() => {
     let active = true;
     setHwAsset(getHardwareAssetSync(c.slug, c.familySlug));
     setVerifiedCutout(getVerifiedPhotoSync(c.slug, c.familySlug));
+    setArtEntry(getBoardArtSync(c.slug, c.familySlug));
+    setArtVariant(false);
     void findHardwareAsset(c.slug, c.familySlug).then((rec) => {
       if (active && rec) setHwAsset(rec);
     });
     void findVerifiedPhoto(c.slug, c.familySlug).then((vp) => {
       if (active && vp) setVerifiedCutout(vp);
+    });
+    void findBoardArt(c.slug, c.familySlug).then((entry) => {
+      if (active) setArtEntry(entry);
     });
     return () => {
       active = false;
@@ -103,6 +117,9 @@ export default function PinoutPoster({
         ? verifiedCutout.file
         : '';
   const studioBoardHref = studioCutoutFile ? `${baseNoslash}/${studioCutoutFile}` : '';
+  const artAvailable = Boolean(artEntry && isSafeBoardArtFile(artEntry.file));
+  const showArt = artVariant && artAvailable && Boolean(artEntry);
+  const activeBoardHref = showArt && artEntry ? `${baseNoslash}/${artEntry.file}` : studioBoardHref;
 
   useEffect(() => {
     setPhotoErr(false);
@@ -140,6 +157,10 @@ export default function PinoutPoster({
   );
 
   const normalizedPins = useMemo(() => resolveNormalizedPins(c, hwAsset), [c, hwAsset]);
+  const artPins = useMemo(
+    () => (showArt && artEntry ? remapPinsForArt(normalizedPins, hwAsset?.bbox, artEntry.artBbox) : normalizedPins),
+    [showArt, artEntry, normalizedPins, hwAsset]
+  );
 
   const legendTags = useMemo(() => {
     const order = [
@@ -163,9 +184,9 @@ export default function PinoutPoster({
   }
 
   const tip = pins.find((p) => p.id === tipId) || null;
-  const comparePhotoSrc = studioBoardHref || safePhotoSrc;
+  const comparePhotoSrc = activeBoardHref || safePhotoSrc;
   const hasRealPhoto = Boolean(comparePhotoSrc && !photoErr);
-  const smallSrc = !studioBoardHref && hasRealPhoto ? safePhotoSrc.replace(/\/\d+px-/, '/320px-') : '';
+  const smallSrc = !activeBoardHref && hasRealPhoto ? safePhotoSrc.replace(/\/\d+px-/, '/320px-') : '';
 
   const exportSvg = async () => {
     const svgEl = svgWrapRef.current && svgWrapRef.current.querySelector('svg');
@@ -174,9 +195,9 @@ export default function PinoutPoster({
 
     // Inline 1:1 hardware WebP asset as base64 data URI so the downloaded SVG is 100% standalone offline
     const imgNode = clone.querySelector('image');
-    if (imgNode && studioBoardHref) {
+    if (imgNode && activeBoardHref) {
       try {
-        const res = await fetch(studioBoardHref);
+        const res = await fetch(activeBoardHref);
         if (res.ok) {
           const buf = await res.arrayBuffer();
           const bytes = new Uint8Array(buf);
@@ -220,19 +241,20 @@ export default function PinoutPoster({
       return { viewWidth: 520, viewHeight: 220, boardRect: { x: 0, y: 0, w: 520, h: 220 }, callouts: [] };
     }
     const nat = hardwareNativeSize(c);
-    const assetW = hwAsset?.w ?? verifiedCutout?.w ?? nat.w ?? 240;
-    const assetH = hwAsset?.h ?? verifiedCutout?.h ?? nat.h ?? 180;
+    const assetW = showArt && artEntry ? artEntry.w : (hwAsset?.w ?? verifiedCutout?.w ?? nat.w ?? 240);
+    const assetH = showArt && artEntry ? artEntry.h : (hwAsset?.h ?? verifiedCutout?.h ?? nat.h ?? 180);
+    const bbox = showArt && artEntry ? artEntry.artBbox : hwAsset?.bbox;
     return solvePinoutLayout({
-      pins: normalizedPins,
+      pins: artPins,
       assetWidth: assetW,
       assetHeight: assetH,
-      ...(hwAsset?.bbox ? { bbox: hwAsset.bbox } : {}),
+      ...(bbox ? { bbox } : {}),
       sheetHeaderHeight: SHEET_HDR,
       sheetFooterHeight: SHEET_FOOT,
       pinTagOf,
       tagColorOf: tagColor
     });
-  }, [isBB, pins.length, c, hwAsset, verifiedCutout, normalizedPins, pinTagOf, tagColor]);
+  }, [isBB, pins.length, c, hwAsset, verifiedCutout, artPins, showArt, artEntry, pinTagOf, tagColor]);
 
   if (isBB) {
     return (
@@ -290,7 +312,7 @@ export default function PinoutPoster({
 
   const renderPosterSvg = (isLightbox = false) => {
     const { viewWidth: VW, viewHeight: VH, boardRect, callouts } = solved;
-    const fallbackVectorLayout = !studioBoardHref
+    const fallbackVectorLayout = !activeBoardHref
       ? renderHardwareLayout(c, {
           x: boardRect.x,
           y: boardRect.y,
@@ -316,9 +338,9 @@ export default function PinoutPoster({
         <SvgMarkup as="defs" html={HARDWARE_DEFS} />
         {sheetChrome(VW, VH)}
 
-        {studioBoardHref ? (
+        {activeBoardHref ? (
           <image
-            href={studioBoardHref}
+            href={activeBoardHref}
             x={boardRect.x}
             y={boardRect.y}
             width={boardRect.w}
@@ -439,26 +461,50 @@ export default function PinoutPoster({
     <div className="pinout-wrap">
       <div className="glass pinout-poster">
         <div className="pinout-toolbar">
-          <div className="pinout-seg" role="tablist" aria-label="Pinout view mode">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={viewMode === 'diagram'}
-              className={viewMode === 'diagram' ? 'on' : ''}
-              onClick={() => setViewMode('diagram')}
-            >
-              {studioBoardHref ? '1:1 Studio Pinout' : 'Pinout Diagram'}
-            </button>
-            {hasRealPhoto && (
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            <div className="pinout-seg" role="tablist" aria-label="Pinout view mode">
               <button
                 type="button"
                 role="tab"
-                aria-selected={viewMode === 'compare'}
-                className={viewMode === 'compare' ? 'on' : ''}
-                onClick={() => setViewMode('compare')}
+                aria-selected={viewMode === 'diagram'}
+                className={viewMode === 'diagram' ? 'on' : ''}
+                onClick={() => setViewMode('diagram')}
               >
-                Compare Unlabeled Board
+                {activeBoardHref ? '1:1 Studio Pinout' : 'Pinout Diagram'}
               </button>
+              {hasRealPhoto && (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={viewMode === 'compare'}
+                  className={viewMode === 'compare' ? 'on' : ''}
+                  onClick={() => setViewMode('compare')}
+                >
+                  Compare Unlabeled Board
+                </button>
+              )}
+            </div>
+            {artAvailable && (
+              <div className="pinout-seg" role="group" aria-label="Board artwork source">
+                <button
+                  type="button"
+                  aria-pressed={!showArt}
+                  className={!showArt ? 'on' : ''}
+                  onClick={() => setArtVariant(false)}
+                  title="Canonical 1:1 studio hardware cutout"
+                >
+                  Studio Photo
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={showArt}
+                  className={showArt ? 'on' : ''}
+                  onClick={() => setArtVariant(true)}
+                  title="AI-CAD hybrid vector illustration (labelled additive variant)"
+                >
+                  AI Vector Art
+                </button>
+              </div>
             )}
           </div>
           <div className="pinout-tools-right">
@@ -540,6 +586,14 @@ export default function PinoutPoster({
             </span>
           )}
         </div>
+
+        {showArt && artEntry && (
+          <div className="pinout-foot">
+            <p className="small muted">
+              AI vector art variant (<code>ai-cad-hybrid</code>) — Qwen-Image-Edit-2511 restyle of the KiCad 10 layout and 3D render, with deterministic KiCad silkscreen overlay. Source layout: {artEntry.repo || 'KiCad corpus'} ({artEntry.license || 'see repo'}). The canonical studio photo stays the default.
+            </p>
+          </div>
+        )}
 
         {(pinTier !== 'own' || !hasPos) && (
           <div className="pinout-foot">
