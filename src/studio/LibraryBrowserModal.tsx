@@ -10,6 +10,7 @@ import { useDialogDraft } from './use-dialog-draft.ts';
 import { useDialogA11y, useModalScrollLock } from './dialog-a11y.ts';
 import { placementWarning } from './library-search.ts';
 import { isDeprecatedLifecycle, lifecycleBadge, type PartLifecycleStatus } from './part-library-tools.ts';
+import { fetchShardIndex, loadSchbShard } from './library-shard-loader.ts';
 
 const LIFECYCLE_STATES: readonly PartLifecycleStatus[] = ['Active', 'NRND', 'EOL', 'Obsolete', 'Custom'];
 
@@ -55,7 +56,7 @@ const TYPES = ['All', 'Symbol', 'Footprint', 'Spice Symbol', '3D Model'] as cons
 
 export default function LibraryBrowserModal({ open, onClose, catalog, onPlace }: LibraryBrowserModalProps) {
   interface LibraryDraft {
-    engine: 'Catalog' | 'LCSC';
+    engine: 'Catalog' | 'LCSC' | 'KiCad';
     activeType: string;
     query: string;
     catFilter: string;
@@ -73,15 +74,59 @@ export default function LibraryBrowserModal({ open, onClose, catalog, onPlace }:
   useDialogA11y(cardRef, cancel, open);
   useModalScrollLock(open);
   const [tableScroll, setTableScroll] = useState({ top: 0, height: 420 });
+  const [kicadParts, setKicadParts] = useState<ComponentDef[] | null>(null);
+  const [kicadLoading, setKicadLoading] = useState(false);
+  const kicadFetchStarted = useRef(false);
+
+  useEffect(() => {
+    if (!open || d.engine !== 'KiCad' || kicadFetchStarted.current) return;
+    kicadFetchStarted.current = true;
+    setKicadLoading(true);
+    const base = `${import.meta.env.BASE_URL ?? '/'}kicad-pack`;
+    void (async () => {
+      try {
+        const idx = await fetchShardIndex(base);
+        const entry = idx.schb[0];
+        if (!entry) {
+          setKicadParts([]);
+          return;
+        }
+        const binParts = await loadSchbShard(base, entry);
+        const mapped = binParts.map((bp) => ({
+          slug: bp.slug,
+          name: bp.name,
+          cat: 'KiCad Official',
+          summary: `${bp.pinCount} pins (official KiCad CC-BY-SA 4.0)`,
+          pins: Array.from({ length: Math.min(bp.pinCount, 2) }, (_, i) => ({
+            id: String(i + 1),
+            name: `P${i + 1}`,
+            type: 'signal' as const
+          }))
+        })) as unknown as ComponentDef[];
+        setKicadParts(mapped);
+      } catch (err) {
+        console.warn('KiCad official shard pack unavailable:', err);
+        kicadFetchStarted.current = false;
+        setKicadParts([]);
+      } finally {
+        setKicadLoading(false);
+      }
+    })();
+  }, [open, d.engine]);
+
+  const activeCatalog = useMemo(
+    () => (d.engine === 'KiCad' ? (kicadParts ?? []) : catalog),
+    [d.engine, kicadParts, catalog]
+  );
 
   const categories = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const p of catalog) {
+    for (const p of activeCatalog) {
       const cat = p.cat || 'Other';
       counts.set(cat, (counts.get(cat) ?? 0) + 1);
     }
     const list: Array<{ id: string; label: string; count: number }> = [
-      { id: 'All', label: 'All Components', count: catalog.length }
+      { id: 'All', label: 'All Components', count: activeCatalog.length }
     ];
     for (const c of CATALOG_CAT_ORDER) {
       const n = counts.get(c) ?? 0;
@@ -94,21 +139,21 @@ export default function LibraryBrowserModal({ open, onClose, catalog, onPlace }:
     }
     const q = d.catFilter.trim().toLowerCase();
     return q ? list.filter((g) => g.label.toLowerCase().includes(q)) : list;
-  }, [catalog, d.catFilter]);
+  }, [activeCatalog, d.catFilter]);
 
   const debouncedQuery = useDebouncedValue(d.query, 150);
   const searchIndex = useMemo(
-    () => new NormalizedSearchIndex(catalog, (p) => `${p.name ?? ''} ${p.slug ?? ''} ${p.cat ?? ''}`),
-    [catalog]
+    () => new NormalizedSearchIndex(activeCatalog, (p) => `${p.name ?? ''} ${p.slug ?? ''} ${p.cat ?? ''}`),
+    [activeCatalog]
   );
 
   const results = useMemo(() => {
     const base = debouncedQuery.trim()
       ? searchIndex.search(debouncedQuery, MAX_SEARCH_RESULTS)
-      : catalog;
+      : activeCatalog;
     if (d.activeCat === 'All') return base.slice(0, MAX_SEARCH_RESULTS);
     return base.filter((p) => (p.cat || 'Other') === d.activeCat).slice(0, MAX_SEARCH_RESULTS);
-  }, [catalog, searchIndex, debouncedQuery, d.activeCat]);
+  }, [activeCatalog, searchIndex, debouncedQuery, d.activeCat]);
 
   const partWindow = useMemo(
     () =>
@@ -158,7 +203,11 @@ export default function LibraryBrowserModal({ open, onClose, catalog, onPlace }:
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <strong style={{ fontSize: 14, fontFamily: 'var(--font-display)' }}>Component Library</strong>
             <span style={{ fontSize: 11.5, color: 'var(--text-3)', fontVariantNumeric: 'tabular-nums' }}>
-              {catalog.length.toLocaleString()} synchronized Catalog components
+              {d.engine === 'KiCad'
+                ? kicadLoading
+                  ? 'Loading official KiCad SCHB shard…'
+                  : `${activeCatalog.length.toLocaleString()} official KiCad symbols`
+                : `${catalog.length.toLocaleString()} synchronized Catalog components`}
             </span>
           </div>
           <button type="button" className="mac-float-icon-btn" onClick={cancel} aria-label="Close">✕</button>
@@ -171,14 +220,14 @@ export default function LibraryBrowserModal({ open, onClose, catalog, onPlace }:
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '1 1 320px' }}>
             <div className="sw-mode-switcher" role="group" aria-label="Library source">
-              {(['Catalog', 'LCSC'] as const).map((eng) => (
+              {(['Catalog', 'LCSC', 'KiCad'] as const).map((eng) => (
                 <button
                   key={eng}
                   type="button"
                   className={`sw-mode-tab${d.engine === eng ? ' active' : ''}`}
-                  onClick={() => patch({ engine: eng })}
+                  onClick={() => patch({ engine: eng, activeCat: 'All' })}
                 >
-                  {eng === 'LCSC' ? 'LCSC / SMT' : 'Catalog'}
+                  {eng === 'LCSC' ? 'LCSC / SMT' : eng === 'KiCad' ? 'KiCad (22.9k)' : 'Catalog'}
                 </button>
               ))}
             </div>

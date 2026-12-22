@@ -8,6 +8,7 @@ import { NormalizedSearchIndex } from './perf-utils.ts';
 import { computeVirtualWindow, trailingSpacerHeight } from './perf-list.ts';
 import { useDialogA11y, useModalScrollLock } from './dialog-a11y.ts';
 import { useDialogDraft } from './use-dialog-draft.ts';
+import { fetchShardIndex, loadSchbShard } from './library-shard-loader.ts';
 
 const LIB_ROW_HEIGHT = 28;
 const MAX_RENDERED_PARTS = 600;
@@ -88,7 +89,7 @@ const CATALOG_CAT_ORDER = [
   'Phones & Computers'
 ] as const;
 
-const TYPES = ['All', 'Catalog Sync', 'Symbol', 'Footprint', 'SMT / LCSC', '3D Model'] as const;
+const TYPES = ['All', 'Catalog Sync', 'Symbol', 'Footprint', 'SMT / LCSC', 'KiCad (22.9k)', '3D Model'] as const;
 
 function ChipIcon() {
   return (
@@ -132,6 +133,48 @@ export default function PcbLibraryModal({
   const selectedId = selectionDraft.value;
   const setSelectedId = (id: string | null) => { selectionDraft.update(id); };
   const cancel = () => { selectionDraft.discard(); onClose(); };
+  const [kicadParts, setKicadParts] = useState<EasyEdaLibraryPart[] | null>(null);
+  const [kicadLoading, setKicadLoading] = useState(false);
+  const kicadFetchStarted = useRef(false);
+
+  useEffect(() => {
+    const wantsKicad = activeType === 'KiCad (22.9k)' || activeCat === 'KiCad Official';
+    if (!open || !wantsKicad || kicadFetchStarted.current) return;
+    kicadFetchStarted.current = true;
+    setKicadLoading(true);
+    const base = `${import.meta.env.BASE_URL ?? '/'}kicad-pack`;
+    void (async () => {
+      try {
+        const idx = await fetchShardIndex(base);
+        const entry = idx.schb[0];
+        if (!entry) {
+          setKicadParts([]);
+          return;
+        }
+        const binParts = await loadSchbShard(base, entry);
+        setKicadParts(
+          binParts.map((bp) => ({
+            id: `kicad:${bp.slug}`,
+            catalogSlug: bp.slug,
+            partNo: bp.name,
+            footprint: `${bp.pinCount}-Pin Official KiCad`,
+            value: `${bp.pinCount} pins`,
+            jlcClass: 'Extended Part' as const,
+            manufacturer: 'KiCad Official (CC-BY-SA 4.0)',
+            smt: false,
+            verified: true,
+            category: 'KiCad Official'
+          }))
+        );
+      } catch (err) {
+        console.warn('KiCad official shard pack unavailable:', err);
+        kicadFetchStarted.current = false;
+        setKicadParts([]);
+      } finally {
+        setKicadLoading(false);
+      }
+    })();
+  }, [open, activeType, activeCat]);
 
   useEffect(() => {
     if (!open) return;
@@ -181,8 +224,8 @@ export default function PcbLibraryModal({
         category: cat
       };
     });
-    return [...synced, ...SMT_LIBRARY_PARTS];
-  }, [catalog]);
+    return [...synced, ...SMT_LIBRARY_PARTS, ...(kicadParts ?? [])];
+  }, [catalog, kicadParts]);
 
   // Build synchronized Category Source List with live counts
   const categoryList = useMemo(() => {
@@ -198,14 +241,20 @@ export default function PcbLibraryModal({
       if (n > 0) ordered.push({ id: c, label: c, count: n, isCatalog: true });
     }
     for (const [k, n] of counts.entries()) {
-      if (k !== 'SMT / LCSC' && !CATALOG_CAT_ORDER.includes(k as typeof CATALOG_CAT_ORDER[number])) {
+      if (k !== 'SMT / LCSC' && k !== 'KiCad Official' && !CATALOG_CAT_ORDER.includes(k as typeof CATALOG_CAT_ORDER[number])) {
         ordered.push({ id: k, label: k, count: n, isCatalog: true });
       }
     }
     ordered.push({ id: 'SMT / LCSC', label: 'SMT / LCSC Parts', count: SMT_LIBRARY_PARTS.length, isCatalog: false });
+    ordered.push({
+      id: 'KiCad Official',
+      label: kicadLoading ? 'KiCad Official…' : 'KiCad Official',
+      count: kicadParts ? kicadParts.length : 22910,
+      isCatalog: false
+    });
     const q = catFilter.trim().toLowerCase();
     return q ? ordered.filter((c) => c.label.toLowerCase().includes(q)) : ordered;
-  }, [allParts, catFilter]);
+  }, [allParts, catFilter, kicadLoading, kicadParts]);
 
   const searchIndex = useMemo(
     () =>
@@ -229,9 +278,11 @@ export default function PcbLibraryModal({
         if (minTab === 'smt' && p.catalogSlug) continue;
       } else {
         if (activeCat === 'SMT / LCSC') { if (p.catalogSlug) continue; }
+        else if (activeCat === 'KiCad Official') { if (p.category !== 'KiCad Official') continue; }
         else if (activeCat !== 'All' && p.category !== activeCat) continue;
-        if (activeType === 'Catalog Sync' && !p.catalogSlug) continue;
+        if (activeType === 'Catalog Sync' && (!p.catalogSlug || p.category === 'KiCad Official')) continue;
         if (activeType === 'SMT / LCSC' && p.catalogSlug) continue;
+        if (activeType === 'KiCad (22.9k)' && p.category !== 'KiCad Official') continue;
       }
       out.push(p);
       if (out.length >= MAX_RENDERED_PARTS) break;

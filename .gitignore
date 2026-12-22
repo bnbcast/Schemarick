@@ -23,3 +23,8 @@ credentials.json
 # Playwright artifacts (baselines under e2e/tests/__screenshots__ stay committed)
 e2e/test-results/
 e2e/playwright-report/
+
+# Local mega-catalog cache and generated shard exports
+.mega-cache/
+.mega-shards/
+public/kicad-pack/
