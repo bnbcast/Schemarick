@@ -292,20 +292,23 @@ export function renderSchematicSvg(
       if (!lp) return '';
       const abs = transformSchematicPoint(lp, { x, y }, rot, flip);
       pinAbs.set(`${inst.id}:${p.id}`, { x: abs.x, y: abs.y, side: lp.side });
-      if (!isBox) return '';
+      const netIdx = nets ? nets.netOf(inst.id, p.id) : -1;
+      const tip = `${esc(inst.k)} · ${esc(p.id)}${netIdx >= 0 ? ' (Net N' + netIdx + ')' : ''}`;
+      const hitPad = `<circle data-sch-inst="${esc(inst.id)}" data-sch-pin="${esc(p.id)}" data-abs-x="${abs.x}" data-abs-y="${abs.y}" cx="${lp.x}" cy="${lp.y}" r="5.5" fill="transparent" style="cursor:crosshair"><title>${tip}</title></circle>`;
+      if (!isBox) {
+        return `<g>${hitPad}<circle cx="${lp.x}" cy="${lp.y}" r="2.1" fill="${th.inkSoft}" pointer-events="none"/></g>`;
+      }
       const stubX = lp.side === 'L' ? 10 : w - 10;
       const lblX = lp.side === 'L' ? 15 : w - 15;
       const anchor = lp.side === 'L' ? 'start' : 'end';
       const pCol = th.inkSoft;
-      const netIdx = nets ? nets.netOf(inst.id, p.id) : -1;
-      const tip = `${esc(inst.k)} · ${esc(p.id)}${netIdx >= 0 ? ' (Net N' + netIdx + ')' : ''}`;
       const netAttr = netIdx >= 0 ? ` data-net="${netIdx}" style="cursor:pointer"` : '';
       const isHi = activeNet != null && netIdx === activeNet;
       const pinOp = activeNet != null && !isHi ? ' opacity="0.35"' : '';
       const pinStubStroke = isHi ? '#38bdf8' : (theme === 'kicad' ? '#840000' : th.wire);
       return `<g${netAttr}${pinOp}><title>${tip}</title><line x1="${lp.x}" y1="${lp.y}" x2="${stubX}" y2="${lp.y}" stroke="${pinStubStroke}" stroke-width="${isHi ? 2.2 : 1.4}"/>` +
         `<circle cx="${lp.x}" cy="${lp.y}" r="${isHi ? 3.2 : 2.2}" fill="${isHi ? '#38bdf8' : pCol}"/>` +
-        `<text x="${lblX}" y="${lp.y + 3}" text-anchor="${anchor}" font-size="8.5" font-family="monospace" fill="${isHi ? '#38bdf8' : th.ink}" font-weight="${isHi ? '700' : '400'}">${esc(p.id)}</text></g>`;
+        `<text x="${lblX}" y="${lp.y + 3}" text-anchor="${anchor}" font-size="8.5" font-family="monospace" fill="${isHi ? '#38bdf8' : th.ink}" font-weight="${isHi ? '700' : '400'}">${esc(p.id)}</text>${hitPad}</g>`;
     }).join('');
 
     const val = fmtVal(L, inst.params);
@@ -380,7 +383,7 @@ export function renderSchematicSvg(
       ? `<g pointer-events="none"><rect x="${midX - 15}" y="${vBadgeY - 6}" width="30" height="12" rx="3" fill="${th.bg}" stroke="${isHi ? '#38bdf8' : th.border}" stroke-width="0.7" opacity="${wOp}"/><text x="${midX}" y="${vBadgeY + 2.5}" text-anchor="middle" font-size="7.2" font-family="monospace" font-weight="600" fill="${isHi ? '#38bdf8' : th.ink}" opacity="${wOp}">${volts.toFixed(1)}V</text></g>`
       : '';
     const tip = `${esc(w.a.pin)} → ${esc(w.b.pin)}${volts != null ? ` (${volts.toFixed(2)} V)` : ''}${ni >= 0 ? ` · Net N${ni}` : ''}`;
-    return `<g${netAttr}><title>${tip}</title><path d="${d}" fill="none" stroke="transparent" stroke-width="10"/><path d="${d}" fill="none" stroke="${esc(wStroke)}" stroke-width="${wWidth}" stroke-linejoin="round" stroke-linecap="round" opacity="${wOp}"/>${vBadge}</g>`;
+    return `<g data-wire-idx="${wi}"${netAttr}><title>${tip}</title><path d="${d}" fill="none" stroke="transparent" stroke-width="10"/><path d="${d}" fill="none" stroke="${esc(wStroke)}" stroke-width="${wWidth}" stroke-linejoin="round" stroke-linecap="round" opacity="${wOp}"/>${vBadge}</g>`;
   }).join('');
 
   const pinEndpoints = Array.from(pinAbs.values(), (p) => ({ x: p.x, y: p.y }));

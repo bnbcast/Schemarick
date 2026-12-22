@@ -2,7 +2,7 @@
 /* Branch management tab extracted from GitVcsModal.tsx (0091). */
 import type { GitRepoState } from './git-vcs.ts';
 
-export interface GitBranchesTabProps {
+interface GitBranchesTabProps {
   repo: GitRepoState;
   branchNames: string[];
   newBranchName: string;

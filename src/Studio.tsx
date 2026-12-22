@@ -61,8 +61,22 @@ import { DialogStack } from './studio/dialog-stack.ts';
 import { useDialogEntry, closeTopDialog } from './studio/use-dialog-stack.ts';
 import { VIEW_W, VIEW_H, K_MIN, K_MAX, WORLD_MIN_X, WORLD_MAX_X, WORLD_MIN_Y, WORLD_MAX_Y, clampCamera, screenToWorld } from './studio/camera.ts';
 import { cloneSnapshot, HistoryManager } from './studio/history.ts';
-import { ProjectStore, projectDocumentsEqual, projectDocumentFacade, readLegacyProjectDocument, projectSelectors } from './studio/project-store.ts';
-import type { ProjectDocument } from './studio/project-store.ts';
+import { EMPTY_PCB_STATE, ProjectStore, projectDocumentsEqual, projectDocumentFacade, readLegacyProjectDocument, projectSelectors } from './studio/project-store.ts';
+import type { PcbDocumentState, ProjectDocument } from './studio/project-store.ts';
+import { buildGamepadPresetPcbSeed, planCircuitToPcbCopperSync, projectCircuitToPcbScene } from './studio/pcb-board-bridge.ts';
+import {
+  cmdAddFreePcbTrack,
+  cmdAddPartFromAnyView,
+  cmdConnectPinsBidirectional,
+  cmdDeletePartsEverywhere,
+  cmdDeletePcbTrack,
+  cmdDuplicatePartsEverywhere,
+  cmdSetPcbOutlinePreset,
+  cmdTransformPcbParts,
+  cmdUpdatePartEverywhere
+} from './studio/studio-sync-commands.ts';
+import StudioSplitStage, { type StudioSplitMode } from './studio/StudioSplitStage.tsx';
+import StudioUnifiedInspector from './studio/StudioUnifiedInspector.tsx';
 import { createAbortScope, abortable, isCancellation } from './studio/async-guard.ts';
 import { clampContextMenu, clampPopupPosition, menuIndexForKey } from './studio/a11y-popup.ts';
 import { LifecycleController, LifecycleRegistry } from './studio/lifecycle.ts';
@@ -337,7 +351,9 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   /* 0031: switching views never resets dirty state (autosave/save status live in refs outside the
      view tree); focus is remembered per view and restored when the user comes back. */
   function switchViewMode(next) {
-    if (!next || next === viewModeRef.current) return;
+    if (!next) return;
+    if (splitMode !== 'off') setSplitMode('off');
+    if (next === viewModeRef.current) return;
     viewFocusRef.current[viewModeRef.current] = describeFocus();
     viewModeRef.current = next; // rapid back-to-back switches see the newest mode immediately
     setViewMode(next);
@@ -351,20 +367,24 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     });
     return () => cancelAnimationFrame(raf);
   }, [viewMode]);
+  const [splitMode, setSplitMode] = useState<StudioSplitMode>('off');
+  const [focusedPane, setFocusedPane] = useState<'primary' | 'secondary'>('primary');
   const [activeNet, setActiveNet] = useState(null);
+  const [activePcbNetName, setActivePcbNetName] = useState<string | null>(null);
   const viewLayoutRef = useRef({ schPos: {}, pcbPos: {} });
+  const pcbStateRef = useRef<PcbDocumentState>(EMPTY_PCB_STATE);
   const [viewLayoutUi, setViewLayoutUi] = useState(() => ({ schPos: {}, pcbPos: {} }));
   const [layoutRevision, setLayoutRevision] = useState(0);
   /* 0002: one project-document store feeds the Breadboard, Schematic, PCB and 3D views.
      S.current stays the mutable engine/compatibility layer; only this store's document is rendered. */
   const projectStoreRef = useRef<ProjectStore<ProjectDocument> | null>(null);
   if (!projectStoreRef.current) {
-    projectStoreRef.current = new ProjectStore(readLegacyProjectDocument(S.current, viewLayoutRef.current), { equals: projectDocumentsEqual });
+    projectStoreRef.current = new ProjectStore(readLegacyProjectDocument(S.current, viewLayoutRef.current, pcbStateRef.current), { equals: projectDocumentsEqual });
   }
   function syncProjectDocument(cause = 'sync') {
     const store = projectStoreRef.current;
-    if (!store) return readLegacyProjectDocument(S.current, viewLayoutRef.current);
-    store.commit(readLegacyProjectDocument(S.current, viewLayoutRef.current), cause);
+    if (!store) return readLegacyProjectDocument(S.current, viewLayoutRef.current, pcbStateRef.current);
+    store.commit(readLegacyProjectDocument(S.current, viewLayoutRef.current, pcbStateRef.current), cause);
     return store.current;
   }
   function viewState() {
@@ -1207,6 +1227,14 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     st.codeTitle = 'main.ino — ' + preset.title + (savedSketch ? ' (saved)' : '');
     setCodeTitle(st.codeTitle); setSketchErr(''); setSketchWarn(''); setLintIssues([]); resetCodeHist();
     setSelectedId(null);
+    if (preset.id === 'gamepad-24g') {
+      const seed = buildGamepadPresetPcbSeed();
+      pcbStateRef.current = seed.pcb;
+      publishViewLayout({ schPos: {}, pcbPos: seed.pcbPos }, 'preset-gamepad');
+    } else {
+      pcbStateRef.current = EMPTY_PCB_STATE;
+      publishViewLayout({ schPos: {}, pcbPos: {} }, 'preset-load');
+    }
     fitView(50, false);
     markLoaded();
   }
@@ -1273,9 +1301,22 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     st.presetId = '';
     setCodeTitle(st.codeTitle); resetCodeHist();
     setSelectedId(null);
+    if (data.pcb && typeof data.pcb === 'object') {
+      pcbStateRef.current = {
+        outlinePreset: typeof data.pcb.outlinePreset === 'string' ? data.pcb.outlinePreset : 'rect',
+        widthMm: typeof data.pcb.widthMm === 'number' && isFinite(data.pcb.widthMm) ? data.pcb.widthMm : 100,
+        heightMm: typeof data.pcb.heightMm === 'number' && isFinite(data.pcb.heightMm) ? data.pcb.heightMm : 65,
+        tracks: Array.isArray(data.pcb.tracks) ? data.pcb.tracks : [],
+        vias: Array.isArray(data.pcb.vias) ? data.pcb.vias : []
+      };
+    } else {
+      pcbStateRef.current = EMPTY_PCB_STATE;
+    }
     if (data.viewLayout && typeof data.viewLayout === 'object') {
       const pos = (raw) => (raw && typeof raw === 'object' ? raw : {});
       publishViewLayout({ schPos: pos(data.viewLayout.schPos), pcbPos: pos(data.viewLayout.pcbPos) }, 'load-layout');
+    } else {
+      publishViewLayout({ schPos: {}, pcbPos: {} }, 'load-layout-empty');
     }
     fitView(50, false);
     markLoaded();
@@ -1406,7 +1447,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
       }),
       code: mainCode,
       ...(Object.keys(files).length > 1 ? { files } : null),
-      ...(Object.keys(viewLayoutRef.current.schPos || {}).length || Object.keys(viewLayoutRef.current.pcbPos || {}).length ? { viewLayout: viewLayoutRef.current } : null)
+      ...(Object.keys(viewLayoutRef.current.schPos || {}).length || Object.keys(viewLayoutRef.current.pcbPos || {}).length ? { viewLayout: viewLayoutRef.current } : null),
+      ...(pcbStateRef.current && (pcbStateRef.current.outlinePreset !== 'rect' || pcbStateRef.current.tracks.length > 0 || pcbStateRef.current.vias.length > 0) ? { pcb: pcbStateRef.current } : null)
     };
   }
 
@@ -3632,12 +3674,39 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   function deleteWireByIdx(wi) {
     const st = S.current;
     if (wi == null || !st.wires[wi]) return;
-    pushUndo();
-    st.wires.splice(wi, 1); SIM.invalidateTopology(st);
-    st.pendingFree = null;
-    if (st.selWire === wi) st.selWire = null;
-    else if (st.selWire != null && st.selWire > wi) st.selWire--;
-    tick(false); setBump((b) => b + 1); onToast('Wire deleted — ⌘Z to undo.');
+    const nextWires = st.wires.filter((_, idx) => idx !== wi);
+    const plan = planCircuitToPcbCopperSync(pcbStateRef.current, st.instances, nextWires, null, false);
+    const performDelete = (dropOrphanCopper) => {
+      pushUndo(undefined, 'Delete wire');
+      st.wires.splice(wi, 1);
+      if (dropOrphanCopper && plan.orphanNetIds.length > 0) {
+        const orphanSet = new Set(plan.orphanNetIds);
+        pcbStateRef.current = {
+          ...pcbStateRef.current,
+          tracks: pcbStateRef.current.tracks.filter((t) => !orphanSet.has(t.net)),
+          vias: pcbStateRef.current.vias.filter((v) => !orphanSet.has(v.net))
+        };
+      }
+      SIM.invalidateTopology(st);
+      st.pendingFree = null;
+      if (st.selWire === wi) st.selWire = null;
+      else if (st.selWire != null && st.selWire > wi) st.selWire--;
+      tick(false); setBump((b) => b + 1); onToast('Wire deleted across Board, Schematic & PCB — ⌘Z to undo.');
+    };
+    if (plan.requiresConfirmation) {
+      void askConfirm({
+        title: 'Synchronize PCB Copper Routing',
+        message: 'Removing this wire leaves routed copper on the PCB. Remove the orphaned PCB copper tracks too?',
+        detail: plan.summary,
+        confirmLabel: 'Remove Wire & PCB Copper',
+        cancelLabel: 'Cancel',
+        danger: true
+      }).then((ok) => {
+        if (ok) performDelete(true);
+      });
+      return;
+    }
+    performDelete(false);
   }
   /* DEFAULT delete behavior: the part is removed but its WIRES STAY EXACTLY AS-IS — each wire
      endpoint that was on the part becomes a free-floating end fixed at that pin's world position
@@ -4653,14 +4722,52 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
     const st2 = S.current;
     st2.instances = []; st2.wires = []; st2.selected = null; st2.selIds = new Set(); st2.selWire = null; st2.pendingPin = null; st2.pendingFree = null; st2.pendingWaypoints = []; SIM.invalidateTopology(st2);
     st2.serial = []; st2._serDirty = false; st2.plot = []; st2.simMs = 0; st2.warnings = []; st2.short = false;
+    pcbStateRef.current = EMPTY_PCB_STATE;
+    publishViewLayout({ schPos: {}, pcbPos: {} }, 'clear-blank');
     setSelectedId(null); tick(false); setBump((b) => b + 1);
     onToast('New blank canvas ready — drag parts from Library.');
+  }
+
+  /* ---------- Bidirectional Board <-> Schematic <-> PCB Sync Dispatcher ---------- */
+  function currentSyncState() {
+    return {
+      instances: S.current.instances,
+      wires: S.current.wires,
+      viewLayout: viewLayoutRef.current,
+      pcb: pcbStateRef.current
+    };
+  }
+  function commitSyncState(next, undoLabel, skipUndo = false) {
+    if (!skipUndo) pushUndo(undefined, undoLabel);
+    const st2 = S.current;
+    st2.instances = next.instances.slice();
+    let maxNumericId = st2.counter || 0;
+    st2.instances.forEach((inst) => {
+      const m = /^i(\d+)$/.exec(inst.id);
+      if (m && m[1]) maxNumericId = Math.max(maxNumericId, parseInt(m[1], 10));
+    });
+    st2.counter = maxNumericId;
+    st2.wires = next.wires.slice();
+    pcbStateRef.current = next.pcb;
+    publishViewLayout(next.viewLayout, undoLabel || 'sync-commit');
+    SIM.invalidateTopology(st2);
+    tick(false);
+    markDirty();
+    setBump((b) => b + 1);
   }
 
   /* ---------- derived selection state ---------- */
   const st = S.current;
   // 0002: every view prop below is read from the project store, never from S.current directly.
   const viewDoc = syncProjectDocument('render');
+  const livePcbScene = projectCircuitToPcbScene(
+    projectSelectors.instances(viewDoc) as CircuitInstance[],
+    projectSelectors.wires(viewDoc) as CircuitWire[],
+    projectSelectors.nets(viewDoc),
+    bySlug,
+    projectSelectors.viewLayout(viewDoc),
+    projectSelectors.pcb(viewDoc)
+  );
   const selInst = selectedId ? instById(selectedId) : null;
   const selCount = st.selIds ? st.selIds.size : 0; const isMulti = selCount > 1;
   const selDef = selInst ? compDef(selInst.slug) : null;
@@ -4691,9 +4798,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   }
   function deleteSelectedWire() {
     if (st.selWire == null || !st.wires[st.selWire]) return;
-    pushUndo();
-    S.current.wires.splice(st.selWire, 1); st.selWire = null; SIM.invalidateTopology(S.current);
-    tick(false); setBump((b) => b + 1); onToast('Wire deleted — ⌘Z to undo.');
+    deleteWireByIdx(st.selWire);
   }
 
   /* ---------- right sidebar tab contents ---------- */
@@ -6520,8 +6625,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         e.target.value = '';
       }} />
 
-      {/* ---------- Unified Single-Row macOS Studio Toolbar (Board mode only; Schematic & PCB use their own matched navbars) ---------- */}
-      {viewMode === 'breadboard' && (
+      {/* ---------- Unified Persistent Studio Top Chrome (All Modes + Split View) ---------- */}
       <StudioToolbar
         partsOpen={partsOpen}
         onToggleParts={() => setPartsOpen((o) => !o)}
@@ -6538,6 +6642,20 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         }}
         viewMode={viewMode}
         setViewMode={switchViewMode}
+        splitMode={splitMode}
+        onChangeSplitMode={(nextSplit) => {
+          setSplitMode(nextSplit);
+          if (nextSplit === 'board-pcb' || nextSplit === 'board-schematic') {
+            viewModeRef.current = 'breadboard';
+            setViewMode('breadboard');
+          } else if (nextSplit === 'schematic-pcb') {
+            viewModeRef.current = 'schematic';
+            setViewMode('schematic');
+          } else if (nextSplit === 'pcb-3d') {
+            viewModeRef.current = 'pcb';
+            setViewMode('pcb');
+          }
+        }}
         onExportSpice={() => {
           setFileMenuOpen(false);
           const cir = exportSpiceNetlist(S.current.instances, S.current.nets, bySlug);
@@ -6663,7 +6781,6 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
         gitDirtyCount={gitDirtyCount}
         onOpenGit={() => setGitOpen(true)}
       />
-      )}
 
       {/* ---------- Guided Tutor Banner (if active) ---------- */}
       {tutor && LEARN && (() => {
@@ -6689,7 +6806,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
 
       {/* ---------- Main Full-Viewport 3-Zone Workbench ---------- */}
       <div className="studio-workbench">
-        {partsOpen && viewMode === 'breadboard' && (
+        {partsOpen && (
           <>
             <ErrorBoundary label="Component Library" onReset={recoverPanes}>
             <aside ref={partsSheetRef} className="studio-parts" style={{ width: partsWidth, flexBasis: partsWidth }} aria-label="Component Library"
@@ -6801,106 +6918,268 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
           </>
         )}
 
-        {/* ---------- Interactive Canvas Stage ---------- */}
+        {/* ---------- Interactive Multi-View & Split-Screen Canvas Stage ---------- */}
         <section className="studio-stage" aria-label="Circuit Canvas">
-          {/* EasyEDA-Matched Document Tab Strip: Start + Current Board Canvas File */}
-          {viewMode === 'breadboard' && (() => {
+          {(() => {
+            const renderSyncedCadView = (cadMode: 'schematic' | 'pcb', initialTab: 'pcb' | 'view3d' = 'pcb', inSplit = false) => (
+              <ErrorBoundary label="Schematic / PCB / 3D View" onReset={recoverPanes}>
+                <SchemPcbView
+                  viewMode={cadMode}
+                  setViewMode={switchViewMode}
+                  embeddedInSplit={inSplit}
+                  initialDocTab={initialTab}
+                  instances={projectSelectors.instances(viewDoc) as CircuitInstance[]}
+                  wires={projectSelectors.wires(viewDoc) as CircuitWire[]}
+                  nets={projectSelectors.nets(viewDoc)}
+                  pcb={projectSelectors.pcb(viewDoc)}
+                  pcbScene={livePcbScene}
+                  bySlug={bySlug}
+                  L={L}
+                  download={download}
+                  onToast={onToast}
+                  selectedInstId={selectedId}
+                  onSelectInstId={(id) => selectInstance(id)}
+                  activeNet={activeNet}
+                  setActiveNet={setActiveNet}
+                  activePcbNetName={activePcbNetName}
+                  onSelectPcbNetName={setActivePcbNetName}
+                  canUndo={historyRef.current.canUndo}
+                  canRedo={historyRef.current.canRedo}
+                  onUndo={undo}
+                  onRedo={redo}
+                  onBeginUndoGesture={(lbl) => {
+                    try { historyRef.current.beginGesture(snapshotCircuit(), lbl); } catch (e) { reportCaughtError('Studio', e); }
+                  }}
+                  onCommitUndoGesture={() => { commitUndoGesture(); }}
+                  onLayoutChange={(lay) => { viewLayoutRef.current = lay; }}
+                  layout={projectSelectors.viewLayout(viewDoc)}
+                  layoutRevision={layoutRevision}
+                  onLayoutCommit={(before, after, label) => {
+                    try {
+                      const { viewLayout: _currentLayout, ...base } = serializeCircuit();
+                      const hasBefore = Object.keys(before.schPos || {}).length > 0 || Object.keys(before.pcbPos || {}).length > 0;
+                      pushUndo(hasBefore ? { ...base, viewLayout: before } : base, label);
+                      publishViewLayout(after, 'layout-commit');
+                      markDirty();
+                      onToast(label + ' (⌘Z undoes)');
+                    } catch (e) { reportCaughtError('Studio', e); }
+                  }}
+                  onAddPart={(input) => {
+                    const { next, added } = cmdAddPartFromAnyView(currentSyncState(), input, bySlug);
+                    commitSyncState(next, 'Add ' + added.k);
+                    selectInstance(added.id);
+                    onToast('Added ' + added.k + ' across Board, Schematic & PCB.');
+                  }}
+                  onDeleteParts={(targets) => {
+                    const { next, removed } = cmdDeletePartsEverywhere(currentSyncState(), targets);
+                    if (!removed.length) return;
+                    const lbl = removed.length === 1 ? removed[0].k : removed.length + ' parts';
+                    commitSyncState(next, 'Delete ' + lbl);
+                    clearSelection();
+                    onToast('Deleted ' + lbl + ' across Board, Schematic & PCB (⌘Z undoes).');
+                  }}
+                  onDuplicateParts={(targets) => {
+                    const { next, duplicated } = cmdDuplicatePartsEverywhere(currentSyncState(), targets);
+                    if (!duplicated.length) return;
+                    commitSyncState(next, 'Duplicate ' + duplicated[0].k);
+                    selectInstance(duplicated[0].id);
+                    onToast('Duplicated ' + duplicated.map((d) => d.k).join(', ') + ' across all views.');
+                  }}
+                  onPatchPart={(idOrRef, patch) => {
+                    const { next, updated, error } = cmdUpdatePartEverywhere(currentSyncState(), idOrRef, patch);
+                    if (error) { onToast(error); return; }
+                    if (updated) commitSyncState(next, 'Update ' + updated.k);
+                  }}
+                  onMovePcbParts={(refs, dxMm, dyMm) => {
+                    const posMap = new Map(livePcbScene.components.map((c) => [c.id, { x: c.xMm, y: c.yMm }]));
+                    const next = cmdTransformPcbParts(currentSyncState(), refs, { kind: 'move', dxMm, dyMm, currentPositions: posMap });
+                    commitSyncState(next, 'Move PCB footprint', historyRef.current.gestureActive);
+                  }}
+                  onRotatePcbParts={(refs, deltaDeg) => {
+                    const posMap = new Map(livePcbScene.components.map((c) => [c.id, { x: c.xMm, y: c.yMm, rot: c.rotationDeg }]));
+                    const next = cmdTransformPcbParts(currentSyncState(), refs, { kind: 'rotate', deltaDeg, currentPositions: posMap });
+                    commitSyncState(next, 'Rotate ' + (refs[0] || 'part'));
+                  }}
+                  onFlipPcbParts={(refs) => {
+                    const posMap = new Map(livePcbScene.components.map((c) => [c.id, { x: c.xMm, y: c.yMm, layer: c.layer === 'BottomLayer' ? 'BottomLayer' : 'TopLayer' }]));
+                    const next = cmdTransformPcbParts(currentSyncState(), refs, { kind: 'flip', currentPositions: posMap });
+                    commitSyncState(next, 'Flip ' + (refs[0] || 'part') + ' layer');
+                  }}
+                  onConnectPins={(from, to, pcbTrack) => {
+                    const { next, wireAdded, trackAdded } = cmdConnectPinsBidirectional(
+                      currentSyncState(),
+                      from,
+                      to,
+                      pcbTrack ? { pcbTrack } : {}
+                    );
+                    commitSyncState(next, trackAdded ? 'Route PCB track' : 'Connect pins');
+                    if (trackAdded && wireAdded) onToast('Routed PCB copper track & auto-connected Board wire!');
+                    else if (trackAdded) onToast('Routed PCB copper track.');
+                    else if (wireAdded) onToast('Connected wire across Schematic, Board & PCB.');
+                  }}
+                  onAddFreeTrack={(tr) => {
+                    const rec = { id: 'trk_' + Date.now().toString(36), layer: tr.layer, net: tr.net, widthMm: tr.widthMm, points: tr.points };
+                    commitSyncState(cmdAddFreePcbTrack(currentSyncState(), rec), 'Route copper track');
+                    onToast('Added ' + (tr.layer === 'TopLayer' ? 'F.Cu' : 'B.Cu') + ' copper track.');
+                  }}
+                  onDeleteTrack={(trackId, disconnectWire) => {
+                    const { next, removedTrack, removedWireCount } = cmdDeletePcbTrack(currentSyncState(), trackId, { disconnectWire });
+                    if (!removedTrack) return;
+                    commitSyncState(next, disconnectWire ? 'Disconnect track & wire' : 'Delete copper track');
+                    onToast(removedWireCount > 0 ? 'Removed copper track & disconnected Board wire (⌘Z undoes).' : 'Removed copper track (⌘Z undoes).');
+                  }}
+                  onDeleteWireIdx={(wi) => deleteWireByIdx(wi)}
+                  onChangeOutlinePreset={(preset) => {
+                    commitSyncState(cmdSetPcbOutlinePreset(currentSyncState(), preset), 'Change PCB outline');
+                    onToast('PCB outline updated to ' + preset + '.');
+                  }}
+                  boardFileName={activeBoardFileName}
+                  projectTitle={activeProjectTitle}
+                  codeTitle={S.current.codeTitle || 'main.ino'}
+                  codeFileCount={Object.keys(projectFiles()).length}
+                  activePresetId={st.presetId}
+                  presets={startPresetItems}
+                  savedProjects={projects}
+                  onOpenSavedProject={(pr) => { openProject(pr); }}
+                  onNewBlank={() => { clearBlankCanvas(); }}
+                  onImportJson={() => { if (fileInputRef.current) fileInputRef.current.click(); }}
+                  onLoadPreset={loadPresetById}
+                  onManageProjects={() => { setProjects(loadProjectsIndex()); setProjectsOpen(true); }}
+                  onOpenCode={() => { setRightOpen(true); setRightTab('code'); }}
+                  gitBranch={gitRepo.detachedHeadId ? `detached@${gitRepo.detachedHeadId}` : gitRepo.currentBranch}
+                  gitDirtyCount={gitDirtyCount}
+                  recentCommits={gitRecentCommits}
+                  onOpenGit={() => setGitOpen(true)}
+                />
+              </ErrorBoundary>
+            );
+
+            const showBoardInPrimary =
+              splitMode === 'board-pcb' ||
+              splitMode === 'board-schematic' ||
+              (splitMode === 'off' && viewMode === 'breadboard');
+
             const curPreset = D.PRESETS.find((x) => x.id === st.presetId) || D.PRESETS[0];
             const boardFileLabel = `*${(curPreset ? curPreset.title : 'Circuit_1').replace(/\s+/g, '_')}.brd`;
+
+            const primaryLabel =
+              splitMode === 'schematic-pcb' ? 'Schematic'
+              : splitMode === 'pcb-3d' ? '2D PCB Editor'
+              : viewMode === 'schematic' && splitMode === 'off' ? 'Schematic'
+              : viewMode === 'pcb' && splitMode === 'off' ? 'PCB Editor'
+              : 'Board (Build)';
+
+            const secondaryLabel =
+              splitMode === 'board-pcb' || splitMode === 'schematic-pcb' ? 'Live PCB Editor'
+              : splitMode === 'board-schematic' ? 'Interactive Schematic'
+              : splitMode === 'pcb-3d' ? '3D Orbit Assembly'
+              : '';
+
+            const secondaryNode =
+              splitMode === 'board-pcb' || splitMode === 'schematic-pcb' ? renderSyncedCadView('pcb', 'pcb', true)
+              : splitMode === 'board-schematic' ? renderSyncedCadView('schematic', 'pcb', true)
+              : splitMode === 'pcb-3d' ? renderSyncedCadView('pcb', 'view3d', true)
+              : undefined;
+
             return (
-              <div
-                data-testid="board-doc-tabs"
-                style={{
-                  height: 28,
-                  background: '#e5e5e5',
-                  borderBottom: '1px solid #c8c8c8',
-                  display: 'flex',
-                  alignItems: 'flex-end',
-                  paddingLeft: 2,
-                  gap: 1,
-                  flexShrink: 0,
-                  userSelect: 'none',
-                  colorScheme: 'light'
+              <StudioSplitStage
+                viewMode={viewMode}
+                splitMode={splitMode}
+                focusedPane={focusedPane}
+                onFocusPane={setFocusedPane}
+                onCloseSplit={() => setSplitMode('off')}
+                onPromoteSecondary={() => {
+                  const target = splitMode === 'board-schematic' ? 'schematic' : 'pcb';
+                  setSplitMode('off');
+                  switchViewMode(target);
                 }}
-              >
-                <button
-                  type="button"
-                  data-testid="board-tab-start"
-                  onClick={() => setBoardDocTab('start')}
-                  style={{
-                    height: 25,
-                    padding: '0 14px',
-                    border: 'none',
-                    borderRight: '1px solid #cccccc',
-                    background: boardDocTab === 'start' ? '#ffffff' : '#e5e5e5',
-                    color: '#333333',
-                    fontSize: 12,
-                    cursor: 'pointer'
-                  }}
-                >
-                  Start
-                </button>
-                <button
-                  type="button"
-                  data-testid="board-tab-current"
-                  onClick={() => setBoardDocTab('board')}
-                  style={{
-                    height: 26,
-                    padding: '0 12px',
-                    border: '1px solid #c8c8c8',
-                    borderBottom: 'none',
-                    borderRadius: '3px 3px 0 0',
-                    background: boardDocTab === 'board' ? '#ffffff' : '#dcdcdc',
-                    color: '#1f2329',
-                    fontSize: 12,
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6
-                  }}
-                >
-                  <span style={{ color: '#f59e0b', fontSize: 11 }} aria-hidden="true">▣</span>
-                  <span>{boardFileLabel}</span>
-                </button>
-              </div>
-            );
-          })()}
+                primaryLabel={primaryLabel}
+                secondaryLabel={secondaryLabel}
+                secondaryContent={secondaryNode}
+                primaryContent={(
+                  <>
+                    {showBoardInPrimary && splitMode === 'off' && (
+                      <div
+                        data-testid="board-doc-tabs"
+                        style={{
+                          height: 28,
+                          background: 'var(--bg-window)',
+                          borderBottom: '1px solid var(--stroke)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          paddingLeft: 8,
+                          gap: 4,
+                          flexShrink: 0,
+                          userSelect: 'none'
+                        }}
+                      >
+                        <button
+                          type="button"
+                          data-testid="board-tab-start"
+                          className={`sw-btn${boardDocTab === 'start' ? ' active' : ''}`}
+                          style={{ height: 22, fontSize: 11.5 }}
+                          onClick={() => setBoardDocTab('start')}
+                        >
+                          Start
+                        </button>
+                        <button
+                          type="button"
+                          data-testid="board-tab-current"
+                          className={`sw-btn${boardDocTab === 'board' ? ' active' : ''}`}
+                          style={{ height: 22, fontSize: 11.5 }}
+                          onClick={() => setBoardDocTab('board')}
+                        >
+                          <span style={{ color: 'var(--orange)', fontSize: 11 }} aria-hidden="true">▣</span>
+                          <span>{boardFileLabel}</span>
+                        </button>
+                      </div>
+                    )}
 
-          {/* Synchronized Workspace Start Page (identical across Board, Schematic, and PCB) */}
-          {viewMode === 'breadboard' && boardDocTab === 'start' && (
-            <WorkspaceStartPage
-              activeView="board"
-              testId="board-start-page"
-              projectTitle={activeProjectTitle}
-              boardFileName={activeBoardFileName}
-              codeTitle={S.current.codeTitle || 'main.ino'}
-              codeFileCount={Object.keys(projectFiles()).length}
-              partsCount={st.instances.length}
-              wiresCount={st.wires.length}
-              netsCount={st.nets ? st.nets.list.length : 0}
-              ercFindingsCount={runErc(st.instances, st.wires, st.nets, bySlug).length}
-              activePresetId={st.presetId}
-              presets={startPresetItems}
-              savedProjects={projects}
-              gitBranch={gitRepo.detachedHeadId ? `detached@${gitRepo.detachedHeadId}` : gitRepo.currentBranch}
-              gitDirtyCount={gitDirtyCount}
-              recentCommits={gitRecentCommits}
-              onResumeActive={() => setBoardDocTab('board')}
-              onOpenBoard={() => setBoardDocTab('board')}
-              onOpenSchematic={() => switchViewMode('schematic')}
-              onOpenPcb={() => switchViewMode('pcb')}
-              onOpenCode={() => { setBoardDocTab('board'); setRightOpen(true); setRightTab('code'); }}
-              onNewBlank={() => { clearBlankCanvas(); setBoardDocTab('board'); }}
-              onImportJson={() => { if (fileInputRef.current) fileInputRef.current.click(); }}
-              onLoadPreset={(pid) => { loadPresetById(pid); setBoardDocTab('board'); }}
-              onOpenSavedProject={(pr) => { openProject(pr); setBoardDocTab('board'); }}
-              onManageProjects={() => { setProjects(loadProjectsIndex()); setProjectsOpen(true); }}
-              onOpenGit={() => setGitOpen(true)}
-            />
-          )}
+                    {showBoardInPrimary && splitMode === 'off' && boardDocTab === 'start' && (
+                      <WorkspaceStartPage
+                        activeView="board"
+                        testId="board-start-page"
+                        projectTitle={activeProjectTitle}
+                        boardFileName={activeBoardFileName}
+                        codeTitle={S.current.codeTitle || 'main.ino'}
+                        codeFileCount={Object.keys(projectFiles()).length}
+                        partsCount={st.instances.length}
+                        wiresCount={st.wires.length}
+                        netsCount={st.nets ? st.nets.list.length : 0}
+                        ercFindingsCount={runErc(st.instances, st.wires, st.nets, bySlug).length}
+                        activePresetId={st.presetId}
+                        presets={startPresetItems}
+                        savedProjects={projects}
+                        gitBranch={gitRepo.detachedHeadId ? `detached@${gitRepo.detachedHeadId}` : gitRepo.currentBranch}
+                        gitDirtyCount={gitDirtyCount}
+                        recentCommits={gitRecentCommits}
+                        onResumeActive={() => setBoardDocTab('board')}
+                        onOpenBoard={() => setBoardDocTab('board')}
+                        onOpenSchematic={() => switchViewMode('schematic')}
+                        onOpenPcb={() => switchViewMode('pcb')}
+                        onOpenCode={() => { setBoardDocTab('board'); setRightOpen(true); setRightTab('code'); }}
+                        onNewBlank={() => { clearBlankCanvas(); setBoardDocTab('board'); }}
+                        onImportJson={() => { if (fileInputRef.current) fileInputRef.current.click(); }}
+                        onLoadPreset={(pid) => { loadPresetById(pid); setBoardDocTab('board'); }}
+                        onOpenSavedProject={(pr) => { openProject(pr); setBoardDocTab('board'); }}
+                        onManageProjects={() => { setProjects(loadProjectsIndex()); setProjectsOpen(true); }}
+                        onOpenGit={() => setGitOpen(true)}
+                      />
+                    )}
 
-          <ErrorBoundary label="Circuit Canvas" onReset={recoverPanes}>
-          <div className="canvas-wrap" ref={canvasWrapRef} style={viewMode === 'breadboard' && boardDocTab === 'start' ? { display: 'none' } : undefined}
+                    {!showBoardInPrimary && (
+                      splitMode === 'schematic-pcb'
+                        ? renderSyncedCadView('schematic', 'pcb', true)
+                        : splitMode === 'pcb-3d'
+                          ? renderSyncedCadView('pcb', 'pcb', true)
+                          : renderSyncedCadView(viewMode === 'schematic' ? 'schematic' : 'pcb', 'pcb', false)
+                    )}
+
+                    <ErrorBoundary label="Circuit Canvas" onReset={recoverPanes}>
+                    <div
+                      className="canvas-wrap"
+                      ref={canvasWrapRef}
+                      style={!showBoardInPrimary || (splitMode === 'off' && boardDocTab === 'start') ? { display: 'none' } : undefined}
             onPointerMove={(e) => {
               if (!projectorMode) return;
               const rect = e.currentTarget.getBoundingClientRect();
@@ -7317,65 +7596,22 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               shortcutsOpen={shortcutsOpen} setShortcutsOpen={setShortcutsOpen}
             />
 
-            {viewMode !== 'breadboard' && (
-              <ErrorBoundary label="Schematic / PCB / 3D View" onReset={recoverPanes}>
-              <SchemPcbView
-                viewMode={viewMode}
-                setViewMode={switchViewMode}
-                instances={projectSelectors.instances(viewDoc) as CircuitInstance[]}
-                wires={projectSelectors.wires(viewDoc) as CircuitWire[]}
-                nets={projectSelectors.nets(viewDoc)}
-                bySlug={bySlug}
-                L={L}
-                download={download}
-                onToast={onToast}
-                activeNet={activeNet}
-                setActiveNet={setActiveNet}
-                onLayoutChange={(lay) => { viewLayoutRef.current = lay; }}
-                layout={projectSelectors.viewLayout(viewDoc)}
-                layoutRevision={layoutRevision}
-                onLayoutCommit={(before, after, label) => {
-                  try {
-                    const { viewLayout: _currentLayout, ...base } = serializeCircuit();
-                    const hasBefore = Object.keys(before.schPos || {}).length > 0 || Object.keys(before.pcbPos || {}).length > 0;
-                    pushUndo(hasBefore ? { ...base, viewLayout: before } : base);
-                    publishViewLayout(after, 'layout-commit');
-                    markDirty();
-                    onToast(label + ' (⌘Z undoes)');
-                  } catch (e) { reportCaughtError('Studio', e); }
-                }}
-                boardFileName={activeBoardFileName}
-                projectTitle={activeProjectTitle}
-                codeTitle={S.current.codeTitle || 'main.ino'}
-                codeFileCount={Object.keys(projectFiles()).length}
-                activePresetId={st.presetId}
-                presets={startPresetItems}
-                savedProjects={projects}
-                onOpenSavedProject={(pr) => { openProject(pr); }}
-                onNewBlank={() => { clearBlankCanvas(); }}
-                onImportJson={() => { if (fileInputRef.current) fileInputRef.current.click(); }}
-                onLoadPreset={loadPresetById}
-                onManageProjects={() => { setProjects(loadProjectsIndex()); setProjectsOpen(true); }}
-                onOpenCode={() => { switchViewMode('breadboard'); setRightOpen(true); setRightTab('code'); }}
-                gitBranch={gitRepo.detachedHeadId ? `detached@${gitRepo.detachedHeadId}` : gitRepo.currentBranch}
-                gitDirtyCount={gitDirtyCount}
-                recentCommits={gitRecentCommits}
-                onOpenGit={() => setGitOpen(true)}
-              />
-              </ErrorBoundary>
-            )}
-
-            {st.instances.length === 0 && viewMode === 'breadboard' && (
+            {st.instances.length === 0 && showBoardInPrimary && (
               <div className="canvas-empty" aria-live="polite">
                 Drag any component from the Parts Library, right-click the canvas to quick-add, or pick a starter circuit above.
               </div>
             )}
           </div>
           </ErrorBoundary>
+                  </>
+                )}
+              />
+            );
+          })()}
         </section>
 
-        {/* ---------- Resizable Right Tabbed Workbench (Inspect | Code | Serial | Plot) ---------- */}
-        {rightOpen && viewMode === 'breadboard' && (
+        {/* ---------- Persistent Right Tabbed Workbench (Unified Tri-View Inspector | Code | Serial | Plot) ---------- */}
+        {rightOpen && (
           <>
             <div className="studio-resizer studio-resizer-right" role="separator" aria-orientation="vertical" aria-label="Resize workbench sidebar" onPointerDown={startRightResize} />
             <aside ref={rightSheetRef} className="studio-right" style={{ width: rightWidth, flexBasis: rightWidth }} aria-label="Studio Workbench Panel">
@@ -7390,7 +7626,47 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 </div>
               </div>
               <div className="right-body">
-                {rightTab === 'inspect' && <ErrorBoundary label="Inspector Pane" onReset={recoverPanes}>{inspectorBody}</ErrorBoundary>}
+                {rightTab === 'inspect' && (
+                  <ErrorBoundary label="Inspector Pane" onReset={recoverPanes}>
+                    <StudioUnifiedInspector
+                      instances={projectSelectors.instances(viewDoc) as CircuitInstance[]}
+                      wiresCount={projectSelectors.wires(viewDoc).length}
+                      nets={projectSelectors.nets(viewDoc)}
+                      bySlug={bySlug}
+                      pcbScene={livePcbScene}
+                      selectedInst={selInst}
+                      activeNetIndex={activeNet}
+                      activeNetName={activePcbNetName}
+                      onSelectNet={(ni, nName) => { setActiveNet(ni); setActivePcbNetName(nName); }}
+                      onSelectInstance={(instId) => selectInstance(instId)}
+                      onPatchComponent={(idOrRef, patch) => {
+                        const { next, updated, error } = cmdUpdatePartEverywhere(currentSyncState(), idOrRef, patch);
+                        if (error) { onToast(error); return; }
+                        if (updated) commitSyncState(next, 'Update ' + updated.k);
+                      }}
+                      onRotatePcb={(idOrRef, deltaDeg) => {
+                        const posMap = new Map(livePcbScene.components.map((c) => [c.id, { x: c.xMm, y: c.yMm, rot: c.rotationDeg }]));
+                        commitSyncState(cmdTransformPcbParts(currentSyncState(), [idOrRef], { kind: 'rotate', deltaDeg, currentPositions: posMap }), 'Rotate PCB part');
+                      }}
+                      onFlipPcbLayer={(idOrRef) => {
+                        const posMap = new Map(livePcbScene.components.map((c) => [c.id, { x: c.xMm, y: c.yMm, layer: c.layer === 'BottomLayer' ? 'BottomLayer' : 'TopLayer' }]));
+                        commitSyncState(cmdTransformPcbParts(currentSyncState(), [idOrRef], { kind: 'flip', currentPositions: posMap }), 'Flip PCB layer');
+                      }}
+                      onDuplicatePart={(idOrRef) => {
+                        const { next, duplicated } = cmdDuplicatePartsEverywhere(currentSyncState(), [idOrRef]);
+                        if (duplicated[0]) { commitSyncState(next, 'Duplicate ' + duplicated[0].k); selectInstance(duplicated[0].id); }
+                      }}
+                      onDeletePart={(idOrRef) => {
+                        const { next, removed } = cmdDeletePartsEverywhere(currentSyncState(), [idOrRef]);
+                        if (removed.length) { commitSyncState(next, 'Delete ' + removed[0].k); clearSelection(); }
+                      }}
+                      onChangeOutlinePreset={(preset) => {
+                        commitSyncState(cmdSetPcbOutlinePreset(currentSyncState(), preset), 'Change PCB outline');
+                      }}
+                    />
+                    {inspectorBody}
+                  </ErrorBoundary>
+                )}
                 {rightTab === 'code' && <ErrorBoundary label="Code Editor Pane" onReset={recoverPanes}>{codeBody}</ErrorBoundary>}
                 {rightTab === 'serial' && <ErrorBoundary label="Serial Monitor Pane" onReset={recoverPanes}>{serialBody}</ErrorBoundary>}
                 {rightTab === 'plot' && <ErrorBoundary label="Plot Pane" onReset={recoverPanes}>{plotBody}</ErrorBoundary>}

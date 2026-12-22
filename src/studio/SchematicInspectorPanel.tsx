@@ -80,46 +80,15 @@ export default function SchematicInspectorPanel({
     </div>
   );
 
-  const secHdr: CSSProperties = {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: '6px 10px',
-    background: '#f2f2f2',
-    borderTop: '1px solid #dcdcdc',
-    borderBottom: '1px solid #dcdcdc',
-    fontWeight: 600,
-    fontSize: 12,
-    color: '#333333'
-  };
-
-  const rowStyle: CSSProperties = {
-    display: 'grid',
-    gridTemplateColumns: '96px minmax(0, 1fr)',
-    alignItems: 'center',
-    gap: 6,
-    padding: '5px 10px',
-    fontSize: 12,
-    borderBottom: '1px solid #f0f0f0'
-  };
+  const secHdr: CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 10px', background: 'var(--surface-2)', borderBlock: '1px solid var(--stroke)', fontWeight: 600, fontSize: 11.5 };
+  const rowStyle: CSSProperties = { display: 'grid', gridTemplateColumns: '96px minmax(0, 1fr)', alignItems: 'center', gap: 8, padding: '5px 10px', borderBottom: '1px solid var(--stroke)' };
 
   return (
     <aside
       aria-label="Schematic Property Inspector"
       data-testid="schematic-right-sidebar"
-      style={{
-        width,
-        flexShrink: 0,
-        minHeight: 0,
-        display: 'flex',
-        flexDirection: 'column',
-        background: '#ffffff',
-        color: '#1f2329',
-        borderLeft: '1px solid #d4d4d4',
-        fontSize: 12,
-        overflow: 'hidden',
-        colorScheme: 'light'
-      }}
+      className="sw-inspector-aside"
+      style={{ width }}
     >
       <div
         style={{
@@ -127,8 +96,8 @@ export default function SchematicInspectorPanel({
           alignItems: 'center',
           justifyContent: 'space-between',
           padding: '7px 10px',
-          background: '#e8e8e8',
-          borderBottom: '1px solid #d4d4d4',
+          background: 'var(--surface-1)',
+          borderBottom: '1px solid var(--stroke)',
           fontSize: 12,
           fontWeight: 600,
           flexShrink: 0

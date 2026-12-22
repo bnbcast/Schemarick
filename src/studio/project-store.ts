@@ -7,13 +7,55 @@
  * store, and the store hands views read-only snapshots and selectors.
  */
 import { reportCaughtError } from './error-reporting.ts';
+import type { PcbOutlinePresetId } from './pcb-custom-shapes.ts';
 import type { CircuitInstance, CircuitWire, Netlist } from '../types/schemarick.d.ts';
 
-export interface ProjectPoint { x: number; y: number }
+export interface ProjectPoint {
+  x: number;
+  y: number;
+  rot?: number;
+  flip?: boolean;
+  layer?: 'TopLayer' | 'BottomLayer';
+  locked?: boolean;
+  prefixVisible?: boolean;
+  nameVisible?: boolean;
+}
 
 export interface ProjectViewLayout {
   schPos: Record<string, ProjectPoint>;
   pcbPos: Record<string, ProjectPoint>;
+}
+
+interface PcbTrackEndpointRef {
+  readonly k: string;
+  readonly pin: string;
+}
+
+export interface PcbTrackRecord {
+  readonly id: string;
+  readonly layer: 'TopLayer' | 'BottomLayer';
+  readonly net: string;
+  readonly widthMm: number;
+  readonly points: ReadonlyArray<readonly [number, number]>;
+  readonly from?: PcbTrackEndpointRef;
+  readonly to?: PcbTrackEndpointRef;
+}
+
+export interface PcbViaRecord {
+  readonly id: string;
+  readonly xMm: number;
+  readonly yMm: number;
+  readonly outerMm: number;
+  readonly drillMm: number;
+  readonly net: string;
+}
+
+export interface PcbDocumentState {
+  readonly outlinePreset: PcbOutlinePresetId;
+  readonly widthMm: number;
+  readonly heightMm: number;
+  readonly tracks: readonly PcbTrackRecord[];
+  readonly vias: readonly PcbViaRecord[];
 }
 
 /** Document fields shared by the Breadboard, Schematic, PCB and 3D views. */
@@ -24,6 +66,7 @@ export interface ProjectDocument {
   readonly files: Readonly<Record<string, string>>;
   readonly mainFile: string;
   readonly viewLayout: ProjectViewLayout;
+  readonly pcb: PcbDocumentState;
 }
 
 export interface ProjectStoreChange<T> {
@@ -41,6 +84,13 @@ export interface ProjectStoreOptions<T> {
 
 const EMPTY_FILES: Readonly<Record<string, string>> = Object.freeze({});
 const EMPTY_LAYOUT: ProjectViewLayout = Object.freeze({ schPos: Object.freeze({}), pcbPos: Object.freeze({}) });
+export const EMPTY_PCB_STATE: PcbDocumentState = Object.freeze({
+  outlinePreset: 'rect',
+  widthMm: 100,
+  heightMm: 65,
+  tracks: Object.freeze([]),
+  vias: Object.freeze([])
+});
 
 /** Shallow document equality: views re-render only when a document field changes. */
 export function projectDocumentsEqual(a: ProjectDocument, b: ProjectDocument): boolean {
@@ -51,7 +101,12 @@ export function projectDocumentsEqual(a: ProjectDocument, b: ProjectDocument): b
     && a.files === b.files
     && a.mainFile === b.mainFile
     && a.viewLayout.schPos === b.viewLayout.schPos
-    && a.viewLayout.pcbPos === b.viewLayout.pcbPos;
+    && a.viewLayout.pcbPos === b.viewLayout.pcbPos
+    && a.pcb.outlinePreset === b.pcb.outlinePreset
+    && a.pcb.widthMm === b.pcb.widthMm
+    && a.pcb.heightMm === b.pcb.heightMm
+    && a.pcb.tracks === b.pcb.tracks
+    && a.pcb.vias === b.pcb.vias;
 }
 
 export class ProjectStore<T> {
@@ -110,18 +165,23 @@ export interface LegacyProjectState {
 }
 
 /** Compatibility adapter: read the document fields out of mutable legacy state. */
-export function readLegacyProjectDocument(state: LegacyProjectState, viewLayout: ProjectViewLayout): ProjectDocument {
+export function readLegacyProjectDocument(
+  state: LegacyProjectState,
+  viewLayout: ProjectViewLayout,
+  pcb: PcbDocumentState = EMPTY_PCB_STATE
+): ProjectDocument {
   return {
     instances: state.instances,
     wires: state.wires,
     nets: state.nets ?? null,
     files: state.files || EMPTY_FILES,
     mainFile: state.mainFile || 'main.ino',
-    viewLayout: viewLayout || EMPTY_LAYOUT
+    viewLayout: viewLayout || EMPTY_LAYOUT,
+    pcb: pcb || EMPTY_PCB_STATE
   };
 }
 
-const DOCUMENT_FIELDS = ['instances', 'wires', 'nets', 'files', 'mainFile', 'viewLayout'] as const;
+const DOCUMENT_FIELDS = ['instances', 'wires', 'nets', 'files', 'mainFile', 'viewLayout', 'pcb'] as const;
 
 /**
  * Read-only facade over legacy state whose document fields come from the store.
@@ -155,6 +215,13 @@ export function freezeViewDocument(document: ProjectDocument): ProjectDocument {
     viewLayout: Object.freeze({
       schPos: Object.freeze({ ...document.viewLayout.schPos }),
       pcbPos: Object.freeze({ ...document.viewLayout.pcbPos })
+    }),
+    pcb: Object.freeze({
+      outlinePreset: document.pcb.outlinePreset,
+      widthMm: document.pcb.widthMm,
+      heightMm: document.pcb.heightMm,
+      tracks: Object.freeze(document.pcb.tracks.slice()),
+      vias: Object.freeze(document.pcb.vias.slice())
     })
   });
 }
@@ -169,7 +236,8 @@ export const projectSelectors = {
   code: (document: ProjectDocument) => document.files[document.mainFile] ?? '',
   viewLayout: (document: ProjectDocument) => document.viewLayout,
   schematicLayout: (document: ProjectDocument) => document.viewLayout.schPos,
-  pcbLayout: (document: ProjectDocument) => document.viewLayout.pcbPos
+  pcbLayout: (document: ProjectDocument) => document.viewLayout.pcbPos,
+  pcb: (document: ProjectDocument) => document.pcb
 } as const;
 
 export type ProjectSelectorId = keyof typeof projectSelectors;

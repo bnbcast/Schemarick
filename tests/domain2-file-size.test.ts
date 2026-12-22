@@ -31,14 +31,12 @@ const GRANDFATHERED: ReadonlyArray<string> = Object.freeze([
   'src/studio/PcbPhotoAnd3DView.tsx',
   'src/studio/pcb-route-engine.ts',
   'src/studio/PcbStudioDock.tsx',
-  'src/studio/PcbTopMenuBar.tsx',
   'src/studio/perf-utils.ts',
   'src/studio/schematic.ts',
   'src/studio/schematic-tools.ts',
   'src/studio/SchemPcbView.tsx',
   'src/studio/shim-lab.tsx',
-  'src/studio/sim-mna.ts',
-  'src/studio/StudioToolbar.tsx'
+  'src/studio/sim-mna.ts'
 ]);
 
 function walk(dir: string): string[] {

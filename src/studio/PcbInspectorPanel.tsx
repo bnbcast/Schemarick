@@ -34,15 +34,7 @@ export interface PcbInspectorPanelProps {
   width?: number;
 }
 
-const rowStyle: CSSProperties = {
-  display: 'grid',
-  gridTemplateColumns: '104px 1fr',
-  alignItems: 'center',
-  gap: 6,
-  padding: '4px 10px',
-  fontSize: 12,
-  borderBottom: '1px solid #f0f0f0'
-};
+const rowStyle: CSSProperties = { display: 'grid', gridTemplateColumns: '100px minmax(0, 1fr)', alignItems: 'center', gap: 6, padding: '5px 10px', borderBottom: '1px solid var(--stroke)' };
 
 interface UnitNumberInputProps {
   label: string;
@@ -174,40 +166,29 @@ function PcbInspectorPanelBase({
 
   const inputStyle: CSSProperties = {
     width: '100%',
-    height: 24,
-    padding: '0 6px',
-    borderRadius: 2,
-    border: '1px solid #cccccc',
-    background: '#ffffff',
-    color: '#1f2329',
+    height: 25,
+    padding: '0 7px',
+    borderRadius: 6,
+    border: '1px solid var(--stroke-strong)',
+    background: 'var(--surface-1)',
+    color: 'var(--text-1)',
     fontSize: 12
   };
 
-  const sectionHdr: CSSProperties = {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 5,
-    padding: '6px 10px',
-    background: '#f2f2f2',
-    borderTop: '1px solid #dcdcdc',
-    borderBottom: '1px solid #dcdcdc',
-    fontWeight: 600,
-    fontSize: 12,
-    color: '#333333'
-  };
+  const sectionHdr: CSSProperties = { display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', background: 'var(--surface-2)', borderBlock: '1px solid var(--stroke)', fontWeight: 600, fontSize: 11.5, color: 'var(--text-2)' };
 
   if (collapsed) {
     return (
       <div style={{
         width: 24, flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center',
-        paddingTop: 8, background: '#f5f5f5', color: '#333333', borderLeft: '1px solid #d4d4d4'
+        paddingTop: 8, background: 'var(--bg-window)', color: 'var(--text-2)', borderLeft: '1px solid var(--stroke)'
       }}>
         <button
           type="button"
           onClick={() => setCollapsed(false)}
           title="Expand Property Inspector"
           aria-label="Expand PCB Property Inspector"
-          style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#4b5563', fontSize: 13, fontWeight: 700 }}
+          style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--text-2)', fontSize: 13, fontWeight: 700 }}
         >
           «
         </button>
@@ -219,25 +200,14 @@ function PcbInspectorPanelBase({
     <aside
       aria-label="PCB Property Inspector"
       data-testid="pcb-right-sidebar"
-      style={{
-        width,
-        flexShrink: 0,
-        minHeight: 0,
-        display: 'flex',
-        flexDirection: 'column',
-        background: '#ffffff',
-        color: '#262626',
-        borderLeft: '1px solid #d4d4d4',
-        fontSize: 12,
-        overflow: 'hidden',
-        colorScheme: 'light'
-      }}
+      className="sw-inspector-aside"
+      style={{ width }}
     >
       {/* Top Selected Objects Header */}
       <div style={{
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        padding: '7px 10px', background: '#e8e8e8', borderBottom: '1px solid #d4d4d4',
-        fontSize: 12, color: '#262626', flexShrink: 0
+        padding: '7px 10px', background: 'var(--surface-1)', borderBottom: '1px solid var(--stroke)',
+        fontSize: 12, color: 'var(--text-1)', flexShrink: 0
       }}>
         <span>Selected Objects <strong style={{ marginLeft: 8 }}>{selectedCount ?? (selected ? 1 : 0)}</strong></span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>

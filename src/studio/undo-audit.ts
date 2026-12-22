@@ -35,7 +35,7 @@ export const UNDO_ACTIONS: readonly UndoActionSpec[] = [
   { id: 'add-wire-checkpoint', label: 'Add wire checkpoint', regions: [{ anchor: 'wps.splice(bestIdx, 0, pt);', before: 2 }], pushes: 1, transactions: 1 },
   { id: 'remove-wire-checkpoint', label: 'Remove wire checkpoint', regions: [{ anchor: 'w.waypoints.splice(ci, 1);', before: 2 }], pushes: 1, transactions: 1 },
   { id: 'clear-wire-checkpoints', label: 'Clear wire checkpoints', regions: [{ anchor: 'function resetWireRoute(wi) {', after: 5 }], pushes: 1, transactions: 1 },
-  { id: 'delete-wire', label: 'Delete wire', regions: [{ anchor: 'st.wires.splice(wi, 1); SIM.invalidateTopology(st);', before: 2 }], pushes: 1, transactions: 1 },
+  { id: 'delete-wire', label: 'Delete wire', regions: [{ anchor: "const performDelete = (dropOrphanCopper) => {", after: 3 }], pushes: 1, transactions: 1 },
   { id: 'delete-instance', label: 'Delete part', regions: [{ anchor: 'let keptWires = 0;', before: 2 }], pushes: 1, transactions: 1 },
   { id: 'delete-instances', label: 'Delete multi-selection', regions: [{ anchor: 'pushUndo(); // exactly ONE snapshot', after: 0 }], pushes: 1, transactions: 1 },
   { id: 'duplicate-instance', label: 'Duplicate part by id', regions: [{ anchor: 'function duplicateInstanceById(id) {', after: 6 }], pushes: 1, transactions: 1 },
@@ -54,7 +54,7 @@ export const UNDO_ACTIONS: readonly UndoActionSpec[] = [
   { id: 'add-part-at-point', label: 'Add part at pointer', regions: [{ anchor: 'const inst = newInstance(slug', before: 2 }], pushes: 1, transactions: 1 },
   { id: 'clear-canvas', label: 'New blank canvas', regions: [{ anchor: 'pushUndo(); stopSim();\n    const st2 = S.current;', after: 0 }], pushes: 1, transactions: 1 },
   { id: 'duplicate-selected', label: 'Duplicate selected part', regions: [{ anchor: 'const copy = newInstance(selInst.slug', before: 2 }], pushes: 1, transactions: 1 },
-  { id: 'delete-selected-wire', label: 'Delete selected wire', regions: [{ anchor: 'S.current.wires.splice(st.selWire, 1);', before: 2 }], pushes: 1, transactions: 1 },
+  { id: 'sync-commit', label: 'Bidirectional tri-view sync mutation', regions: [{ anchor: 'function commitSyncState(next, undoLabel, skipUndo = false) {', after: 2 }], pushes: 1, transactions: 1 },
   { id: 'wire-color-inspector', label: 'Change wire colour (inspector)', regions: [{ anchor: "className={'wire-swatch' + ((selWireObj.color || '#30D158')", after: 2 }, { anchor: "className={'wire-swatch sm' + ((selWireObj.color || '#30D158')", after: 2 }], pushes: 2, transactions: 1 },
   { id: 'wire-style', label: 'Change wire style', regions: [{ anchor: 'onClick={() => { pushUndo(); selWireObj.style = stId;' }], pushes: 1, transactions: 1 },
   { id: 'wire-pattern', label: 'Change wire pattern', regions: [{ anchor: 'onClick={() => { pushUndo(); selWireObj.pattern = pat;' }], pushes: 1, transactions: 1 },
@@ -79,7 +79,7 @@ export const UNDO_ACTIONS: readonly UndoActionSpec[] = [
   { id: 'clear-all-wires-file-menu', label: 'Clear all wires (File menu)', regions: [{ anchor: "if (!S.current.wires.length) { onToast('No wires to clear.'); return; }", after: 2 }], pushes: 1, transactions: 1 },
   { id: 'wire-color-context', label: 'Change wire colour (context menu)', regions: [{ anchor: 'runCtx(() => { pushUndo(); w.color = sw.id;' }], pushes: 1, transactions: 1 },
   { id: 'clear-all-wires-context', label: 'Clear all wires (context menu)', regions: [{ anchor: 'role="menuitem" className="ctx-menu-item danger" onClick={() => runCtx(() => {\n                        pushUndo();', after: 1 }], pushes: 1, transactions: 1 },
-  { id: 'layout-commit', label: 'Move/nudge/reset schematic or PCB layout', regions: [{ anchor: 'pushUndo(hasBefore ? { ...base, viewLayout: before } : base);' }], pushes: 1, transactions: 1 }
+  { id: 'layout-commit', label: 'Move/nudge/reset schematic or PCB layout', regions: [{ anchor: 'pushUndo(hasBefore ? { ...base, viewLayout: before } : base, label);' }], pushes: 1, transactions: 1 }
 ];
 
 interface UndoSite { index: number; line: number; kind: 'push' | 'gesture' }

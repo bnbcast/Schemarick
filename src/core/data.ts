@@ -8944,7 +8944,31 @@ const api = (function (L) {
         { k: 'buzz', slug: 'buzzer-active', x: 700, y: 180, params: { pitchHz: 2500 } }],
       wires: [['uno', '5V', 'pir', 'VCC'], ['pir', 'OUT', 'uno', 'D2'], ['pir', 'GND', 'uno', 'GND'],
               ['uno', 'D8', 'r1', '1'], ['r1', '2', 'led1', 'A'], ['led1', 'K', 'uno', 'GND'],
-              ['uno', 'D9', 'buzz', 'VCC'], ['buzz', 'GND', 'uno', 'GND']] }
+              ['uno', 'D9', 'buzz', 'VCC'], ['buzz', 'GND', 'uno', 'GND']] },
+    { id: 'gamepad-24g', title: '09 · 2.4G Wireless Gamepad PCB', difficulty: '★★★★☆', time: '120 min', node: 'esp32-devkit',
+      desc: 'Full 150x85 mm 2.4G wireless handheld controller reference design: MCU core, nRF24L01+ SPI radio, SSD1306 I2C OLED, dual analog thumbstick potentiometers, tactile action buttons, and status LED.',
+      code: 'void setup() {\n  Serial.begin(115200);\n  pinMode(2, OUTPUT);\n  pinMode(12, INPUT_PULLUP);\n  pinMode(14, INPUT_PULLUP);\n}\nvoid loop() {\n  int joyL = analogRead(34);\n  int joyR = analogRead(35);\n  digitalWrite(2, (joyL > 512) ? HIGH : LOW);\n  Serial.print("L:"); Serial.print(joyL); Serial.print(" R:"); Serial.println(joyR);\n  delay(80);\n}',
+      build: [
+        { k: 'U2', slug: 'esp32-devkit', x: 340, y: 120, params: {} },
+        { k: 'M1', slug: 'nrf24l01-module', x: 360, y: 20, params: {} },
+        { k: 'OLED1', slug: 'oled-ssd1306', x: 600, y: 30, params: {} },
+        { k: 'JOY_L', slug: 'potentiometer', x: 80, y: 110, params: { totalOhms: 10000, wiper: 50, footprint: 'JOY-ALPS-16x16' } },
+        { k: 'JOY_R', slug: 'potentiometer', x: 640, y: 130, params: { totalOhms: 10000, wiper: 50, footprint: 'JOY-ALPS-16x16' } },
+        { k: 'SW_A', slug: 'pushbutton', x: 640, y: 260, params: { footprint: 'SW-Tact-6mm' } },
+        { k: 'SW_UP', slug: 'pushbutton', x: 80, y: 260, params: { footprint: 'SW-Tact-6mm' } },
+        { k: 'R1', slug: 'resistor', x: 340, y: 320, params: { ohms: 330, footprint: 'R_0805' } },
+        { k: 'LED1', slug: 'led-5mm', x: 500, y: 320, params: { vf: 2.0, colorHex: '#30d158', footprint: 'LED_0805' } },
+        { k: 'C1', slug: 'capacitor', x: 200, y: 320, params: { cFarad: 1e-7, footprint: 'C_0805' } }],
+      wires: [
+        ['U2', '3V3', 'M1', 'VCC'], ['U2', 'GND', 'M1', 'GND'],
+        ['U2', 'GPIO18', 'M1', 'SCK'], ['U2', 'GPIO23', 'M1', 'MOSI'], ['U2', 'GPIO19', 'M1', 'MISO'], ['U2', 'GPIO5', 'M1', 'CSN'], ['U2', 'GPIO4', 'M1', 'CE'],
+        ['U2', '3V3', 'OLED1', 'VCC'], ['U2', 'GND', 'OLED1', 'GND'], ['U2', 'GPIO22', 'OLED1', 'SCL'], ['U2', 'GPIO21', 'OLED1', 'SDA'],
+        ['U2', '3V3', 'JOY_L', '1'], ['JOY_L', '2', 'U2', 'GPIO34'], ['JOY_L', '3', 'U2', 'GND'],
+        ['U2', '3V3', 'JOY_R', '1'], ['JOY_R', '2', 'U2', 'GPIO35'], ['JOY_R', '3', 'U2', 'GND'],
+        ['SW_UP', 'A1', 'U2', 'GPIO12'], ['SW_UP', 'B1', 'U2', 'GND'],
+        ['SW_A', 'A1', 'U2', 'GPIO14'], ['SW_A', 'B1', 'U2', 'GND'],
+        ['U2', 'GPIO2', 'R1', '1'], ['R1', '2', 'LED1', 'A'], ['LED1', 'K', 'U2', 'GND'],
+        ['U2', '3V3', 'C1', '+'], ['C1', '-', 'U2', 'GND']] }
   ];
   // fix rc555 preset CTRL wire (pin5 to GND via cap node is schematic-only; keep simple: tie pin5 to GND net through cap-)
   PRESETS.forEach(function (p) {

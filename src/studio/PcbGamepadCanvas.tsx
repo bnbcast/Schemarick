@@ -1,45 +1,50 @@
-/* Infinite #000000 EasyEDA PCB SVG Canvas with camera-driven pan/zoom, adaptive white CAD grid,
- * full-viewport X=0/Y=0 origin axes, centered 150×85mm Gamepad PCB wrapped in a dashed red box,
- * clickable/inspectable components, and the complete EasyEDA Canvas Right-Click Context Menu
- * (Grid Size ▸, Snap Size ▸, Copper Area ▸, Design Rule..., Layer Manager..., Canvas Properties...).
+// SPDX-License-Identifier: MIT
+/* Live Interactive 2-Layer PCB CAD Canvas with camera-driven pan/zoom, adaptive CAD grid,
+ * dynamic board outlines (Rect, Rounded, Badge, Uno Shield, 150x85mm Gamepad),
+ * live ratsnest airwires, interactive pad-to-pad & free copper track routing
+ * (bidirectionally synced with Board & Schematic), drag-and-drop catalog placement,
+ * and viewport-clamped keyboard-accessible context menu.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
-import { screenToWorld } from './camera.ts';
+import type { CSSProperties, DragEvent } from 'react';
 import { clampContextMenu, menuIndexForKey } from './a11y-popup.ts';
+import { screenToWorld, zoomToFit } from './camera.ts';
+import type { PcbLiveScene, PcbRatsnestAirwire } from './pcb-board-bridge.ts';
+import { buildPcbOutline, type PcbOutlineGeometry } from './pcb-custom-shapes.ts';
+import { computeComponentPadsMm, type PcbPadWorldMm } from './pcb-footprint-mapper.ts';
 import {
   EASYEDA_COLORS,
   GAMEPAD_BOARD_HEIGHT_MM,
   GAMEPAD_BOARD_WIDTH_MM,
-  GAMEPAD_OUTLINE_PATH_MM,
   GAMEPAD_TRACES,
-  GAMEPAD_VIAS
+  GAMEPAD_VIAS,
+  type GamepadComponentSpec
 } from './pcb-gamepad-data.ts';
-import type { GamepadComponentSpec } from './pcb-gamepad-data.ts';
-import { buildPcbGridPaths, computePinchZoom, computeWheelZoomFactor, PCB_MAX_ZOOM, PCB_MIN_ZOOM } from './pcb-shortcuts.ts';
-import { normalizeWheelDeltaY, resolveDragIntent } from './perf-input.ts';
-import { zoomToFit } from './camera.ts';
+import { buildPcbGridPaths, computePinchZoom, PCB_MAX_ZOOM, PCB_MIN_ZOOM } from './pcb-shortcuts.ts';
+import { resolveDragIntent } from './perf-input.ts';
 import { PerfOverlayState, formatPerfOverlayLines } from './perf-utils.ts';
+import type { PcbTrackRecord, PcbViaRecord } from './project-store.ts';
+import {
+  isEditableFormTarget,
+  usePcbWheelZoom,
+  useViewportSizeObserver,
+  type PcbCamera
+} from './use-pcb-canvas-hooks.ts';
 
-/** Default view of the 150×85mm gamepad board (also used by the one-click Reset). */
-const DEFAULT_GAMEPAD_CAMERA: PcbCamera = { x: -340, y: -195, k: 1.35 };
+export type { PcbCamera };
+
+const DEFAULT_CAMERA: PcbCamera = { x: -180, y: -120, k: 2.1 };
 
 const viewBtnStyle: CSSProperties = {
-  padding: '3px 9px',
-  borderRadius: 6,
-  border: '1px solid rgba(255,255,255,.28)',
-  background: 'rgba(15,23,42,.55)',
+  padding: '4px 10px',
+  borderRadius: 7,
+  border: '1px solid rgba(255,255,255,.22)',
+  background: 'rgba(15,23,42,.72)',
   color: '#f8fafc',
   fontSize: 11.5,
   fontWeight: 600,
   cursor: 'pointer'
 };
-
-export interface PcbCamera {
-  x: number; // world mm at left edge of viewport
-  y: number; // world mm at top edge of viewport
-  k: number; // pixels per mm
-}
 
 export interface GamepadLayerVisibility {
   topLayer: boolean;
@@ -65,11 +70,34 @@ export interface GamepadGridSettings {
   sizeMm: number;
   majorMult: number;
   style: 'lines' | 'dots';
-  brightness: number; // 0..1.8
+  brightness: number;
 }
 
 export interface PcbGamepadCanvasProps {
   components: GamepadComponentSpec[];
+  scene?: PcbLiveScene;
+  outlineGeometry?: PcbOutlineGeometry;
+  tracks?: ReadonlyArray<PcbTrackRecord>;
+  vias?: ReadonlyArray<PcbViaRecord>;
+  pads?: ReadonlyArray<PcbPadWorldMm>;
+  ratsnest?: ReadonlyArray<PcbRatsnestAirwire>;
+  showRatsnest?: boolean;
+  traceTool?: 'none' | 'top' | 'bottom';
+  traceWidthMm?: number;
+  onCancelTraceTool?: () => void;
+  onRouteConnectPads?: (
+    from: { ref: string; pin: string },
+    to: { ref: string; pin: string },
+    track: { layer: 'TopLayer' | 'BottomLayer'; widthMm: number; points: Array<[number, number]> }
+  ) => void;
+  onAddFreeTrack?: (track: {
+    layer: 'TopLayer' | 'BottomLayer';
+    net: string;
+    widthMm: number;
+    points: Array<[number, number]>;
+  }) => void;
+  onDeleteTrack?: (trackId: string, disconnectWire: boolean) => void;
+  onDropCatalogPart?: (slug: string, xMm: number, yMm: number) => void;
   selectedId: string | null;
   selectedIds?: ReadonlySet<string>;
   allSelected?: boolean;
@@ -80,7 +108,6 @@ export interface PcbGamepadCanvasProps {
   cursorMode?: 'select' | 'pan' | 'crosshair';
   activeNetName: string | null;
   onSelectNet: (netName: string | null) => void;
-  /** DRC cross-probe: component refs and nets highlighted across views (0375). */
   probeRefs?: ReadonlyArray<string>;
   probeNets?: ReadonlyArray<string>;
   layers: GamepadLayerVisibility;
@@ -104,42 +131,39 @@ export interface PcbGamepadCanvasProps {
   onToast?: (msg: string) => void;
 }
 
-const GRID_MIL_PRESETS: ReadonlyArray<{ label: string; mm: number }> = [
-  { label: '1.000mil | 0.025mm', mm: 0.0254 },
-  { label: '2.000mil | 0.051mm', mm: 0.0508 },
-  { label: '2.500mil | 0.064mm', mm: 0.0635 },
-  { label: '5.000mil | 0.127mm', mm: 0.127 },
-  { label: '10.00mil | 0.254mm', mm: 0.254 },
-  { label: '20.00mil | 0.508mm', mm: 0.508 },
-  { label: '25.00mil | 0.635mm', mm: 0.635 },
-  { label: '50.00mil | 1.270mm', mm: 1.27 },
-  { label: '100.0mil | 2.540mm', mm: 2.54 }
-];
-
 const GRID_MM_PRESETS: ReadonlyArray<{ label: string; mm: number }> = [
-  { label: '0.010mm | 0.394mil', mm: 0.01 },
-  { label: '0.025mm | 0.984mil', mm: 0.025 },
-  { label: '0.050mm | 1.969mil', mm: 0.05 },
-  { label: '0.100mm | 3.937mil', mm: 0.1 },
-  { label: '0.200mm | 7.874mil', mm: 0.2 },
-  { label: '0.250mm | 9.843mil', mm: 0.25 },
-  { label: '0.500mm | 19.685mil', mm: 0.5 },
-  { label: '1.000mm | 39.37mil', mm: 1.0 },
-  { label: '2.500mm | 98.425mil', mm: 2.5 },
-  { label: '5.000mm | 196.85mil', mm: 5.0 }
+  { label: '0.10mm', mm: 0.1 },
+  { label: '0.25mm', mm: 0.25 },
+  { label: '0.50mm', mm: 0.5 },
+  { label: '1.00mm', mm: 1.0 },
+  { label: '1.27mm (50mil)', mm: 1.27 },
+  { label: '2.54mm (100mil)', mm: 2.54 },
+  { label: '5.00mm', mm: 5.0 }
 ];
 
-const SNAP_MIL_PRESETS: ReadonlyArray<{ label: string; mm: number }> = [
-  { label: '0.100mil | 0.003mm', mm: 0.00254 },
-  { label: '0.200mil | 0.005mm', mm: 0.00508 },
-  { label: '0.500mil | 0.013mm', mm: 0.0127 },
-  ...GRID_MIL_PRESETS
-];
+type SubMenuId = 'grid' | 'snap' | null;
 
-type SubMenuId = 'grid' | 'snap' | 'copper' | null;
+interface RouteDraftState {
+  readonly startPad: PcbPadWorldMm | null;
+  readonly points: Array<[number, number]>;
+}
 
 export default function PcbGamepadCanvas({
   components,
+  scene,
+  outlineGeometry,
+  tracks,
+  vias,
+  pads,
+  ratsnest,
+  showRatsnest = true,
+  traceTool = 'none',
+  traceWidthMm = 0.3,
+  onCancelTraceTool,
+  onRouteConnectPads,
+  onAddFreeTrack,
+  onDeleteTrack,
+  onDropCatalogPart,
   selectedId,
   selectedIds,
   allSelected = false,
@@ -147,7 +171,7 @@ export default function PcbGamepadCanvas({
   onSelectAll,
   onMoveSelected,
   onDragStartCommit,
-  cursorMode = 'crosshair',
+  cursorMode = 'select',
   activeNetName,
   onSelectNet,
   probeRefs,
@@ -155,7 +179,7 @@ export default function PcbGamepadCanvas({
   layers,
   grid,
   onChangeGrid,
-  snapSizeMm = 0.127,
+  snapSizeMm = 0.25,
   onChangeSnapSize,
   maskColorOverride,
   camera,
@@ -174,11 +198,15 @@ export default function PcbGamepadCanvas({
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const ctxMenuRef = useRef<HTMLDivElement | null>(null);
   const [vp, setVp] = useState({ w: 960, h: 640 });
-  const [internalCam, setInternalCam] = useState<PcbCamera>({ ...DEFAULT_GAMEPAD_CAMERA });
+  const [internalCam, setInternalCam] = useState<PcbCamera>({ ...DEFAULT_CAMERA });
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [hoveredPadKey, setHoveredPadKey] = useState<string | null>(null);
   const [selectedTraceId, setSelectedTraceId] = useState<string | null>(null);
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number } | null>(null);
   const [openSub, setOpenSub] = useState<SubMenuId>(null);
+  const [routeDraft, setRouteDraft] = useState<RouteDraftState | null>(null);
+  const [boardCursorMm, setBoardCursorMm] = useState<{ x: number; y: number } | null>(null);
+
   const panRef = useRef<{ startX: number; startY: number; origX: number; origY: number; moved: boolean } | null>(null);
   const panRafRef = useRef(0);
   const panPendingRef = useRef<PcbCamera | null>(null);
@@ -188,13 +216,53 @@ export default function PcbGamepadCanvas({
   const pinchRef = useRef<{ startDist: number; startK: number; worldMidX: number; worldMidY: number } | null>(null);
   const suppressClickRef = useRef(false);
   const spaceHeldRef = useRef(false);
+
+  const activeOutline = useMemo<PcbOutlineGeometry>(
+    () => scene?.outline ?? outlineGeometry ?? buildPcbOutline('rect', 100, 65),
+    [scene?.outline, outlineGeometry]
+  );
+  const boardW = activeOutline.widthMm || GAMEPAD_BOARD_WIDTH_MM;
+  const boardH = activeOutline.heightMm || GAMEPAD_BOARD_HEIGHT_MM;
+
+  const activeTracks: ReadonlyArray<PcbTrackRecord> = useMemo(() => {
+    if (scene) return scene.tracks;
+    if (tracks) return tracks;
+    return GAMEPAD_TRACES.map((t) => ({
+      id: t.id,
+      layer: t.layer,
+      net: t.net,
+      widthMm: t.widthMm,
+      points: t.points
+    }));
+  }, [scene, tracks]);
+
+  const activeVias: ReadonlyArray<PcbViaRecord> = useMemo(() => {
+    if (scene) return scene.vias;
+    if (vias) return vias;
+    return GAMEPAD_VIAS;
+  }, [scene, vias]);
+
+  const activePads: ReadonlyArray<PcbPadWorldMm> = useMemo(() => {
+    if (scene) return scene.pads;
+    if (pads) return pads;
+    return components.flatMap((comp) => computeComponentPadsMm(comp, comp.id));
+  }, [scene, pads, components]);
+
+  const activeRatsnest: ReadonlyArray<PcbRatsnestAirwire> = useMemo(
+    () => scene?.ratsnest ?? ratsnest ?? [],
+    [scene?.ratsnest, ratsnest]
+  );
+
   const [perfVisible, setPerfVisible] = useState(false);
   const [perfSnap, setPerfSnap] = useState({ visible: false, fps: 60, p95Ms: 16.7, entityCount: 0 });
   const perfStateRef = useRef<PerfOverlayState | null>(null);
   if (perfStateRef.current === null) perfStateRef.current = new PerfOverlayState();
-  const entityTotal = components.length + GAMEPAD_TRACES.length + GAMEPAD_VIAS.length;
+  const entityTotal = components.length + activeTracks.length + activeVias.length + activeRatsnest.length;
 
-  // FPS / p95 / entity-count diagnostics overlay: samples every frame, re-renders twice a second.
+  useEffect(() => {
+    if (traceTool === 'none') setRouteDraft(null);
+  }, [traceTool]);
+
   useEffect(() => {
     if (!perfVisible) return;
     const perf = perfStateRef.current;
@@ -228,7 +296,6 @@ export default function PcbGamepadCanvas({
   const setCamRef = useRef(setCam);
   setCamRef.current = setCam;
 
-  // Coalesce pointer panning into one camera commit per frame; clean everything up on unmount.
   const flushPan = () => {
     panRafRef.current = 0;
     const next = panPendingRef.current;
@@ -241,23 +308,35 @@ export default function PcbGamepadCanvas({
     if (suppressTimerRef.current) window.clearTimeout(suppressTimerRef.current);
   }, []);
 
-  // Spacebar = temporary hand tool (space-drag pan), released on keyup/blur.
   useEffect(() => {
-    const isTypingTarget = (target: EventTarget | null): boolean => {
-      const el = target as HTMLElement | null;
-      if (!el || !el.tagName) return false;
-      const tag = el.tagName.toLowerCase();
-      return tag === 'input' || tag === 'textarea' || tag === 'select' || el.isContentEditable === true;
-    };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.code !== 'Space' && e.key !== ' ') return;
-      if (isTypingTarget(e.target)) return;
-      spaceHeldRef.current = true;
+      if (isEditableFormTarget(e.target)) return;
+      if (e.code === 'Space' || e.key === ' ') {
+        spaceHeldRef.current = true;
+        return;
+      }
+      if (e.key === 'Escape' && routeDraft) {
+        e.preventDefault();
+        setRouteDraft(null);
+        onCancelTraceTool?.();
+        return;
+      }
+      if ((e.key === 'Delete' || e.key === 'Backspace') && selectedTraceId && onDeleteTrack) {
+        e.preventDefault();
+        onDeleteTrack(selectedTraceId, Boolean(e.shiftKey));
+        setSelectedTraceId(null);
+      }
     };
     const onKeyUp = (e: KeyboardEvent) => {
       if (e.code === 'Space' || e.key === ' ') spaceHeldRef.current = false;
     };
-    const onBlur = () => { spaceHeldRef.current = false; };
+    const onBlur = () => {
+      spaceHeldRef.current = false;
+      panRef.current = null;
+      compDragRef.current = null;
+      pinchRef.current = null;
+      pointersRef.current.clear();
+    };
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     window.addEventListener('blur', onBlur);
@@ -266,24 +345,12 @@ export default function PcbGamepadCanvas({
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
     };
-  }, []);
+  }, [routeDraft, selectedTraceId, onDeleteTrack, onCancelTraceTool]);
 
-  useEffect(() => {
-    const el = wrapRef.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const update = () => {
-      const r = el.getBoundingClientRect();
-      if (r.width > 10 && r.height > 10) {
-        const next = { w: Math.round(r.width), h: Math.round(r.height) };
-        setVp(next);
-        if (onViewportSize) onViewportSize(next);
-      }
-    };
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [onViewportSize]);
+  useViewportSizeObserver(wrapRef, (next) => {
+    setVp(next);
+    if (onViewportSize) onViewportSize(next);
+  }, 10);
 
   useEffect(() => {
     if (!ctxMenu) return;
@@ -301,8 +368,7 @@ export default function PcbGamepadCanvas({
     };
     document.addEventListener('mousedown', onDown);
     window.addEventListener('keydown', onKey);
-    /* 0790: the menu takes focus so arrow keys work immediately. */
-    const first = ctxMenuRef.current ? ctxMenuRef.current.querySelector<HTMLElement>('[role="menuitem"]:not([disabled])') : null;
+    const first = ctxMenuRef.current?.querySelector<HTMLElement>('[role="menuitem"]:not([disabled])');
     if (first) first.focus({ preventScroll: true });
     return () => {
       document.removeEventListener('mousedown', onDown);
@@ -310,81 +376,116 @@ export default function PcbGamepadCanvas({
     };
   }, [ctxMenu]);
 
-  // Cursor-anchored wheel & trackpad-pinch zoom mounted ONCE (uses camRef to avoid listener churn & stale-closure jump/glitch)
-  useEffect(() => {
-    const el = wrapRef.current;
-    if (!el) return;
-    let rafId = 0;
-    let pendingCam: PcbCamera | null = null;
-    const flushCam = () => {
-      rafId = 0;
-      if (pendingCam) {
-        const next = pendingCam;
-        pendingCam = null;
-        setCamRef.current(next);
-      }
-    };
-    const onWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      if (e.ctrlKey && typeof window !== 'undefined') window.getSelection()?.removeAllRanges();
-      const rect = el.getBoundingClientRect();
-      const sx = e.clientX - rect.left;
-      const sy = e.clientY - rect.top;
-      const cur = pendingCam || camRef.current;
-      const [wx, wy] = screenToWorld(sx, sy, cur);
-      const factor = computeWheelZoomFactor(normalizeWheelDeltaY(e), e.ctrlKey);
-      const nextK = Math.max(PCB_MIN_ZOOM, Math.min(PCB_MAX_ZOOM, Number((cur.k * factor).toFixed(4))));
-      const next: PcbCamera = {
-        x: Number((wx - sx / nextK).toFixed(4)),
-        y: Number((wy - sy / nextK).toFixed(4)),
-        k: nextK
-      };
-      camRef.current = next;
-      pendingCam = next;
-      if (!rafId) rafId = window.requestAnimationFrame(flushCam);
-    };
-    const preventNative = (ev: Event) => {
-      ev.preventDefault();
-    };
-    el.addEventListener('wheel', onWheel, { passive: false });
-    el.addEventListener('gesturestart', preventNative, { passive: false });
-    el.addEventListener('gesturechange', preventNative, { passive: false });
-    el.addEventListener('selectstart', preventNative);
-    return () => {
-      if (rafId) window.cancelAnimationFrame(rafId);
-      el.removeEventListener('wheel', onWheel);
-      el.removeEventListener('gesturestart', preventNative);
-      el.removeEventListener('gesturechange', preventNative);
-      el.removeEventListener('selectstart', preventNative);
-    };
-  }, []);
+  usePcbWheelZoom(wrapRef, camRef, setCamRef);
 
   const c = EASYEDA_COLORS;
-  const copperFill = maskColorOverride || c.topCopper;
+  const copperFill = maskColorOverride || '#143d25';
 
   const vbX = cam.x;
   const vbY = cam.y;
   const vbW = vp.w / Math.max(0.05, cam.k);
   const vbH = vp.h / Math.max(0.05, cam.k);
 
-  // Explicit world-space CAD grid paths (zero nested SVG <pattern> cache tearing/glitching on zoom)
   const gridPaths = useMemo(
     () => buildPcbGridPaths(vbX, vbY, vbW, vbH, cam.k, grid.sizeMm, grid.majorMult, grid.brightness),
     [vbX, vbY, vbW, vbH, cam.k, grid.sizeMm, grid.majorMult, grid.brightness]
   );
-  const minorStep = gridPaths.minorStep;
-  const majorStep = gridPaths.majorStep;
-  const minorAlpha = gridPaths.minorAlpha;
-  const majorAlpha = gridPaths.majorAlpha;
 
   const hoveredComp = useMemo(
     () => (hoveredId ? components.find((item) => item.id === hoveredId) ?? null : null),
     [hoveredId, components]
   );
 
+  /** Convert client screen coordinates to board-local millimeters `(0..boardW, 0..boardH)`. */
+  const clientToBoardMm = (clientX: number, clientY: number): [number, number] => {
+    const rect = wrapRef.current?.getBoundingClientRect();
+    if (!rect) return [boardW / 2, boardH / 2];
+    const [wx, wy] = screenToWorld(clientX - rect.left, clientY - rect.top, camRef.current);
+    const step = Math.max(0.05, snapSizeMm);
+    const bx = Math.round((wx + boardW / 2) / step) * step;
+    const by = Math.round((wy + boardH / 2) / step) * step;
+    return [Number(bx.toFixed(3)), Number(by.toFixed(3))];
+  };
+
+  /** Find a physical pad within snap tolerance (`1.45 mm`) of board coordinates. */
+  const findNearestPad = (bxMm: number, byMm: number): PcbPadWorldMm | null => {
+    let best: PcbPadWorldMm | null = null;
+    let bestDist = 1.55;
+    for (const p of activePads) {
+      const d = Math.hypot(p.xMm - bxMm, p.yMm - byMm);
+      if (d <= bestDist) {
+        bestDist = d;
+        best = p;
+      }
+    }
+    return best;
+  };
+
+  /** Orthogonal + 45° chamfered PCB copper path builder between two mm points. */
+  const build45CopperSegment = (p0: [number, number], p1: [number, number]): Array<[number, number]> => {
+    const dx = p1[0] - p0[0];
+    const dy = p1[1] - p0[1];
+    const adx = Math.abs(dx);
+    const ady = Math.abs(dy);
+    if (adx < 0.05 || ady < 0.05 || Math.abs(adx - ady) < 0.05) {
+      return [p0, p1];
+    }
+    const diag = Math.min(adx, ady);
+    const midX = p0[0] + Math.sign(dx) * diag;
+    const midY = p0[1] + Math.sign(dy) * diag;
+    return [p0, [Number(midX.toFixed(3)), Number(midY.toFixed(3))], p1];
+  };
+
+  const handlePadRouteClick = (pad: PcbPadWorldMm) => {
+    const layerName: 'TopLayer' | 'BottomLayer' = traceTool === 'bottom' ? 'BottomLayer' : 'TopLayer';
+    if (!routeDraft) {
+      setRouteDraft({ startPad: pad, points: [[pad.xMm, pad.yMm]] });
+      onSelectNet(pad.net && pad.net !== 'NC' ? pad.net : null);
+      onToast?.(`Routing ${layerName === 'TopLayer' ? 'F.Cu' : 'B.Cu'} from ${pad.ref}:${pad.pin} — click target pad to connect.`);
+      return;
+    }
+    if (routeDraft.startPad && routeDraft.startPad.ref === pad.ref && routeDraft.startPad.pin === pad.pin) {
+      setRouteDraft(null);
+      return;
+    }
+    const lastPt = routeDraft.points[routeDraft.points.length - 1] ?? [pad.xMm, pad.yMm];
+    const seg = build45CopperSegment(lastPt, [pad.xMm, pad.yMm]);
+    const allPts: Array<[number, number]> = [...routeDraft.points, ...seg.slice(1)];
+
+    if (routeDraft.startPad && onRouteConnectPads) {
+      onRouteConnectPads(
+        { ref: routeDraft.startPad.ref, pin: routeDraft.startPad.pin },
+        { ref: pad.ref, pin: pad.pin },
+        { layer: layerName, widthMm: traceWidthMm, points: allPts }
+      );
+    } else if (onAddFreeTrack) {
+      onAddFreeTrack({
+        layer: layerName,
+        net: pad.net && pad.net !== 'NC' ? pad.net : 'NET_CU',
+        widthMm: traceWidthMm,
+        points: allPts
+      });
+    }
+    setRouteDraft(null);
+  };
+
+  const readPinchMetrics = (): { dist: number; midX: number; midY: number } | null => {
+    const pts = Array.from(pointersRef.current.values());
+    const p0 = pts[0];
+    const p1 = pts[1];
+    if (!p0 || !p1) return null;
+    const rect = wrapRef.current?.getBoundingClientRect();
+    return {
+      dist: Math.hypot(p1.x - p0.x, p1.y - p0.y),
+      midX: (p0.x + p1.x) / 2 - (rect?.left ?? 0),
+      midY: (p0.y + p1.y) / 2 - (rect?.top ?? 0)
+    };
+  };
+
   const handlePointerDown = (e: { pointerId?: number; pointerType?: string; button: number; target: unknown; clientX: number; clientY: number; preventDefault?: () => void }) => {
     const intent = resolveDragIntent({ button: e.button, spaceHeld: spaceHeldRef.current, cursorMode, surface: 'pan' });
     if (intent === 'ignore' && e.pointerType !== 'touch') return;
+
     if (typeof e.pointerId === 'number') {
       pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pointersRef.current.size >= 2) {
@@ -393,18 +494,48 @@ export default function PcbGamepadCanvas({
         panRef.current = null;
         compDragRef.current = null;
         suppressClickRef.current = true;
-        const pts = Array.from(pointersRef.current.values());
-        const p0 = pts[0], p1 = pts[1];
-        if (p0 === undefined || p1 === undefined) return;
-        const dist = Math.hypot(p1.x - p0.x, p1.y - p0.y);
-        const rect = wrapRef.current?.getBoundingClientRect();
-        const midX = (p0.x + p1.x) / 2 - (rect?.left ?? 0);
-        const midY = (p0.y + p1.y) / 2 - (rect?.top ?? 0);
-        const [wx, wy] = screenToWorld(midX, midY, cam);
-        pinchRef.current = { startDist: Math.max(10, dist), startK: cam.k, worldMidX: wx, worldMidY: wy };
+        const m = readPinchMetrics();
+        if (!m) return;
+        const [wx, wy] = screenToWorld(m.midX, m.midY, cam);
+        pinchRef.current = { startDist: Math.max(10, m.dist), startK: cam.k, worldMidX: wx, worldMidY: wy };
         return;
       }
     }
+
+    // Active copper routing mode (`traceTool !== 'none'`)
+    if (e.button === 0 && traceTool !== 'none' && !spaceHeldRef.current && cursorMode !== 'pan') {
+      const [bx, by] = clientToBoardMm(e.clientX, e.clientY);
+      const hitPad = findNearestPad(bx, by);
+      if (hitPad) {
+        handlePadRouteClick(hitPad);
+        return;
+      }
+      const layerName: 'TopLayer' | 'BottomLayer' = traceTool === 'bottom' ? 'BottomLayer' : 'TopLayer';
+      if (!routeDraft) {
+        setRouteDraft({ startPad: null, points: [[bx, by]] });
+        onToast?.(`${layerName === 'TopLayer' ? 'F.Cu' : 'B.Cu'} track started — click next point or target pad.`);
+      } else if (routeDraft.startPad) {
+        // Add intermediate bend waypoint while routing pad-to-pad!
+        const lastPt = routeDraft.points[routeDraft.points.length - 1] ?? [bx, by];
+        const seg = build45CopperSegment(lastPt, [bx, by]);
+        setRouteDraft({
+          startPad: routeDraft.startPad,
+          points: [...routeDraft.points, ...seg.slice(1)]
+        });
+      } else {
+        const lastPt = routeDraft.points[routeDraft.points.length - 1] ?? [bx, by];
+        const seg = build45CopperSegment(lastPt, [bx, by]);
+        onAddFreeTrack?.({
+          layer: layerName,
+          net: activeNetName ?? 'NET_CU',
+          widthMm: traceWidthMm,
+          points: [...routeDraft.points, ...seg.slice(1)]
+        });
+        setRouteDraft(null);
+      }
+      return;
+    }
+
     if (intent !== 'pan' && (e.target as Element)?.closest('[data-pcb-part]')) return;
     panRef.current = { startX: e.clientX, startY: e.clientY, origX: cam.x, origY: cam.y, moved: false };
   };
@@ -415,26 +546,26 @@ export default function PcbGamepadCanvas({
     }
     if (pinchRef.current && pointersRef.current.size >= 2) {
       if (e.preventDefault) e.preventDefault();
-      const pts = Array.from(pointersRef.current.values());
-      const p0 = pts[0], p1 = pts[1];
-      if (p0 === undefined || p1 === undefined) return;
-      const dist = Math.hypot(p1.x - p0.x, p1.y - p0.y);
-      const rect = wrapRef.current?.getBoundingClientRect();
-      const midX = (p0.x + p1.x) / 2 - (rect?.left ?? 0);
-      const midY = (p0.y + p1.y) / 2 - (rect?.top ?? 0);
-      const nextK = computePinchZoom(pinchRef.current.startK, pinchRef.current.startDist, dist, PCB_MIN_ZOOM, PCB_MAX_ZOOM);
+      const m = readPinchMetrics();
+      if (!m) return;
+      const nextK = computePinchZoom(pinchRef.current.startK, pinchRef.current.startDist, m.dist, PCB_MIN_ZOOM, PCB_MAX_ZOOM);
       setCam({
-        x: pinchRef.current.worldMidX - midX / nextK,
-        y: pinchRef.current.worldMidY - midY / nextK,
+        x: pinchRef.current.worldMidX - m.midX / nextK,
+        y: pinchRef.current.worldMidY - m.midY / nextK,
         k: nextK
       });
       return;
     }
     const el = wrapRef.current;
-    if (el && onCursorMm) {
+    if (el) {
       const rect = el.getBoundingClientRect();
       const [wx, wy] = screenToWorld(e.clientX - rect.left, e.clientY - rect.top, cam);
-      onCursorMm({ x: Number(wx.toFixed(2)), y: Number((-wy).toFixed(2)) });
+      if (onCursorMm) onCursorMm({ x: Number(wx.toFixed(2)), y: Number((-wy).toFixed(2)) });
+      if (traceTool !== 'none') {
+        const [bx, by] = clientToBoardMm(e.clientX, e.clientY);
+        const snapPad = findNearestPad(bx, by);
+        setBoardCursorMm(snapPad ? { x: snapPad.xMm, y: snapPad.yMm } : { x: bx, y: by });
+      }
     }
     const cd = compDragRef.current;
     if (cd && onMoveSelected) {
@@ -443,13 +574,13 @@ export default function PcbGamepadCanvas({
       cd.accY += (e.clientY - cd.lastY) / k;
       cd.lastX = e.clientX;
       cd.lastY = e.clientY;
-      const step = Math.max(0.25, snapSizeMm);
+      const step = Math.max(0.1, snapSizeMm);
       const sx = Math.trunc(cd.accX / step) * step;
       const sy = Math.trunc(cd.accY / step) * step;
       if (Math.abs(sx) >= step * 0.5 || Math.abs(sy) >= step * 0.5) {
         if (!cd.committed) {
           cd.committed = true;
-          if (onDragStartCommit) onDragStartCommit();
+          onDragStartCommit?.();
         }
         cd.moved = true;
         cd.accX -= sx;
@@ -475,9 +606,7 @@ export default function PcbGamepadCanvas({
 
   const handlePointerUp = (e?: { pointerId?: number }) => {
     if (panRafRef.current || panPendingRef.current) flushPan();
-    if (e && typeof e.pointerId === 'number') {
-      pointersRef.current.delete(e.pointerId);
-    }
+    if (e && typeof e.pointerId === 'number') pointersRef.current.delete(e.pointerId);
     if (pinchRef.current) {
       if (pointersRef.current.size < 2) pinchRef.current = null;
       if (pointersRef.current.size === 0) {
@@ -499,7 +628,7 @@ export default function PcbGamepadCanvas({
     }
     const p = panRef.current;
     panRef.current = null;
-    if (p && !p.moved) {
+    if (p && !p.moved && traceTool === 'none') {
       setSelectedTraceId(null);
       onSelectComponent(null);
       onSelectNet(null);
@@ -514,461 +643,150 @@ export default function PcbGamepadCanvas({
     setCam({ x: wx - cx / nextK, y: wy - cy / nextK, k: nextK });
   };
 
+  const padsByCompRef = useMemo(() => {
+    const map = new Map<string, PcbPadWorldMm[]>();
+    for (const p of activePads) {
+      const list = map.get(p.ref);
+      if (list) list.push(p);
+      else map.set(p.ref, [p]);
+    }
+    return map;
+  }, [activePads]);
+
   const renderComponent = (comp: GamepadComponentSpec) => {
+    const isBottom = comp.layer === 'BottomLayer';
+    if (isBottom && !layers.bottomLayer && !layers.bottomSilk) return null;
+    if (!isBottom && !layers.topLayer && !layers.topSilk) return null;
+
     const isSel = Boolean(allSelected || selectedId === comp.id || selectedIds?.has(comp.id));
     const isHov = hoveredId === comp.id;
     const netMatch = activeNetName != null && comp.pins.some((p) => p.net === activeNetName);
     const isProbe = probeRefs?.includes(comp.id) ?? false;
-    const padColor = isSel ? '#ffffff' : c.padMetal;
-    const holeColor = isSel ? '#4b5563' : c.drillHole;
-    const silk = isSel ? '#ffffff' : c.silkYellow;
-    const asmCol = isSel ? '#ffffff' : c.assemblyTeal;
-
-    const hitW = Math.max(comp.widthMm + 1.6, 3.6);
-    const hitH = Math.max(comp.heightMm + 1.6, 3.2);
-
-    const commonProps = {
-      'data-pcb-part': comp.id,
-      'data-selected': isSel ? 'true' : 'false',
-      transform: `translate(${comp.xMm}, ${comp.yMm}) rotate(${comp.rotationDeg})`,
-      style: { cursor: cursorMode === 'pan' ? 'grab' : 'pointer' },
-      onPointerDown: (e: { pointerId?: number; pointerType?: string; button: number; shiftKey?: boolean; stopPropagation: () => void; clientX: number; clientY: number }) => {
-        if (typeof e.pointerId === 'number') {
-          pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-          if (pointersRef.current.size >= 2) {
-            // Second finger joined on a component -> let pinch handler zoom instead of selecting!
-            compDragRef.current = null;
-            panRef.current = null;
-            suppressClickRef.current = true;
-            const pts = Array.from(pointersRef.current.values());
-            const p0 = pts[0], p1 = pts[1];
-            if (p0 === undefined || p1 === undefined) return;
-            const dist = Math.hypot(p1.x - p0.x, p1.y - p0.y);
-            const rect = wrapRef.current?.getBoundingClientRect();
-            const midX = (p0.x + p1.x) / 2 - (rect?.left ?? 0);
-            const midY = (p0.y + p1.y) / 2 - (rect?.top ?? 0);
-            const [wx, wy] = screenToWorld(midX, midY, cam);
-            pinchRef.current = { startDist: Math.max(10, dist), startK: cam.k, worldMidX: wx, worldMidY: wy };
-            e.stopPropagation();
-            return;
-          }
-        }
-        if (pinchRef.current || suppressClickRef.current) {
-          e.stopPropagation();
-          return;
-        }
-        if (e.button !== 0 || cursorMode === 'pan' || spaceHeldRef.current) return;
-        e.stopPropagation();
-        setSelectedTraceId(null);
-        const already = isSel && !e.shiftKey;
-        if (!already) onSelectComponent(comp.id, Boolean(e.shiftKey));
-        if (!comp.locked && onMoveSelected) {
-          compDragRef.current = { lastX: e.clientX, lastY: e.clientY, accX: 0, accY: 0, moved: false, committed: false };
-        }
-      },
-      onClick: (e: { stopPropagation: () => void }) => {
-        e.stopPropagation();
-      },
-      onMouseEnter: () => setHoveredId(comp.id),
-      onMouseLeave: () => setHoveredId((prev) => (prev === comp.id ? null : prev))
-    };
-
-    const selectionBox = ((isSel && !allSelected) || isHov || netMatch || isProbe) && (
-      <rect
-        x={-comp.widthMm / 2 - 0.9}
-        y={-comp.heightMm / 2 - 0.9}
-        width={comp.widthMm + 1.8}
-        height={comp.heightMm + 1.8}
-        rx={0.4}
-        fill={isSel ? 'rgba(255, 255, 255, 0.08)' : isProbe ? 'rgba(249, 115, 22, 0.10)' : 'rgba(255, 255, 255, 0.05)'}
-        stroke={isSel ? '#ffffff' : isProbe ? '#f97316' : netMatch ? '#facc15' : '#e2e8f0'}
-        strokeWidth={isSel ? 0.45 : isProbe ? 0.42 : 0.32}
-        strokeDasharray="1.2 0.8"
-        pointerEvents="none"
-      />
-    );
-
-    const renderBody = () => {
-      switch (comp.kind) {
-        case 'wireless': {
-          if (!layers.topAsm && !layers.bottomSilk) return null;
-          const pinLabels = ['GND', 'VDD', 'CE', 'CSN', 'SCK', 'MOSI', 'MISO', 'IRQ'];
-          return (
-            <>
-              <rect x={-7.4} y={-14.5} width={14.8} height={29.0} fill="none" stroke={asmCol} strokeWidth={0.38} />
-              <line x1={-7.4} y1={-4.8} x2={7.4} y2={-4.8} stroke={asmCol} strokeWidth={0.28} />
-              <line x1={-7.4} y1={2.5} x2={7.4} y2={2.5} stroke={asmCol} strokeWidth={0.28} />
-              <text x={-4.6} y={-1.0} fontSize={1.85} fill={asmCol} fontFamily="monospace" textAnchor="middle" transform="rotate(-90 -4.6 -1.0)">3.3V</text>
-              <text x={-0.6} y={-1.0} fontSize={1.7} fill={asmCol} fontFamily="monospace" textAnchor="middle" transform="rotate(-90 -0.6 -1.0)">Wireless-2.4G</text>
-              <text x={3.2} y={-1.0} fontSize={1.65} fill={asmCol} fontFamily="monospace" textAnchor="middle" transform="rotate(-90 3.2 -1.0)">NRF24L01+P-V2.0</text>
-              <rect x={-6.8} y={6.2} width={10.2} height={8.0} fill="none" stroke={asmCol} strokeWidth={0.28} />
-              {pinLabels.map((lbl, idx) => {
-                const col = idx % 4;
-                const row = Math.floor(idx / 4);
-                const px = -5.5 + col * 2.54;
-                const py = 10.6 + row * 2.54;
-                return (
-                  <g key={lbl}>
-                    <text x={px} y={8.3 + row * 0.1} fontSize={1.35} fill={asmCol} fontFamily="monospace" textAnchor="middle" transform={`rotate(-90 ${px} 8.3)`}>
-                      {lbl}
-                    </text>
-                    {layers.pads && (
-                      <>
-                        <rect x={px - 0.85} y={py - 0.85} width={1.7} height={1.7} rx={0.2} fill={padColor} stroke="#1f2937" strokeWidth={0.18} />
-                        <circle cx={px} cy={py} r={0.48} fill={holeColor} />
-                      </>
-                    )}
-                  </g>
-                );
-              })}
-              <circle cx={5.6} cy={13.0} r={1.8} fill="none" stroke={silk} strokeWidth={0.45} />
-              <circle cx={5.6} cy={13.0} r={0.95} fill={holeColor} />
-              {layers.prefixes && comp.prefixVisible && (
-                <text x={7.8} y={13.6} fontSize={1.7} fill={silk} fontFamily="monospace" fontWeight={700}>{comp.prefix}</text>
-              )}
-            </>
-          );
-        }
-
-        case 'header': {
-          if (comp.id === 'P4') {
-            const labels = ['GND', '3V3', 'TX', 'RX', 'PA13', 'PA14', 'GND', '3V3', 'SWDIO', 'SWCLK'];
-            return (
-              <>
-                {layers.topSilk && (
-                  <>
-                    <rect x={-10.8} y={-5.4} width={21.6} height={10.8} fill="none" stroke={silk} strokeWidth={0.4} />
-                    <line x1={-10.8} y1={-3.1} x2={10.8} y2={-3.1} stroke={silk} strokeWidth={0.32} />
-                  </>
-                )}
-                {labels.map((lbl, i) => {
-                  const px = -9.6 + i * 2.13;
-                  return (
-                    <g key={`${lbl}_${i}`}>
-                      {layers.topSilk && (
-                        <>
-                          <line x1={px + 1.06} y1={-3.1} x2={px + 1.06} y2={5.4} stroke={silk} strokeWidth={0.15} opacity={0.45} />
-                          <text x={px} y={1.5} fontSize={1.65} fill={silk} fontFamily="monospace" fontWeight={700} textAnchor="middle" transform={`rotate(-90 ${px} 1.5)`}>
-                            {lbl}
-                          </text>
-                        </>
-                      )}
-                      {layers.pads && (
-                        <>
-                          <circle cx={px} cy={-4.2} r={0.78} fill={padColor} stroke="#1f2937" strokeWidth={0.18} />
-                          <circle cx={px} cy={-4.2} r={0.42} fill={holeColor} />
-                        </>
-                      )}
-                    </g>
-                  );
-                })}
-                {layers.prefixes && comp.prefixVisible && (
-                  <text x={-11.2} y={-3.8} fontSize={1.6} fill={silk} fontFamily="monospace" fontWeight={700} textAnchor="end">{comp.prefix}</text>
-                )}
-              </>
-            );
-          }
-          if (comp.id === 'OLED1') {
-            const labels = ['GND', 'VCC', 'D0', 'D1', 'RES', 'DC', 'CS'];
-            return (
-              <>
-                {layers.topSilk && (
-                  <rect x={-9.0} y={-3.1} width={18.0} height={6.2} fill="none" stroke={silk} strokeWidth={0.32} />
-                )}
-                {labels.map((lbl, i) => {
-                  const px = -7.6 + i * 2.53;
-                  return (
-                    <g key={lbl}>
-                      {layers.pads && (
-                        <>
-                          <circle cx={px} cy={-1.8} r={0.72} fill={padColor} stroke="#1f2937" strokeWidth={0.15} />
-                          <circle cx={px} cy={-1.8} r={0.38} fill={holeColor} />
-                        </>
-                      )}
-                      {layers.topSilk && (
-                        <text x={px} y={1.2} fontSize={1.45} fill={silk} fontFamily="monospace" fontWeight={700} textAnchor="middle" transform={`rotate(-90 ${px} 1.2)`}>
-                          {lbl}
-                        </text>
-                      )}
-                    </g>
-                  );
-                })}
-              </>
-            );
-          }
-          return (
-            <>
-              {layers.topSilk && (
-                <rect x={-3.1} y={-4.1} width={6.2} height={8.2} fill="none" stroke={silk} strokeWidth={0.36} />
-              )}
-              {layers.pads && (
-                <>
-                  <rect x={-2.6} y={-2.5} width={5.2} height={1.4} fill={padColor} stroke="#1f2937" strokeWidth={0.16} />
-                  <rect x={-2.6} y={1.1} width={5.2} height={1.4} fill={padColor} stroke="#1f2937" strokeWidth={0.16} />
-                </>
-              )}
-              {layers.prefixes && comp.prefixVisible && (
-                <text x={0} y={-4.8} fontSize={1.55} fill={silk} fontFamily="monospace" fontWeight={700} textAnchor="middle">{comp.prefix}</text>
-              )}
-            </>
-          );
-        }
-
-        case 'switch':
-          return (
-            <>
-              {layers.topSilk && (
-                <rect x={-4.5} y={-2.4} width={9.0} height={4.8} fill="none" stroke={silk} strokeWidth={0.36} />
-              )}
-              {layers.pads && [-3.0, -1.0, 1.0, 3.0].map((px) => (
-                <g key={px}>
-                  <circle cx={px} cy={0} r={0.78} fill={padColor} stroke="#1f2937" strokeWidth={0.18} />
-                  <circle cx={px} cy={0} r={0.4} fill={holeColor} />
-                </g>
-              ))}
-              {layers.prefixes && comp.prefixVisible && (
-                <text x={0} y={-3.0} fontSize={1.55} fill={silk} fontFamily="monospace" fontWeight={700} textAnchor="middle">{comp.prefix}</text>
-              )}
-            </>
-          );
-
-        case 'usb':
-          return (
-            <>
-              {layers.topSilk && (
-                <>
-                  <rect x={-4.1} y={-3.7} width={8.2} height={7.4} fill="none" stroke={silk} strokeWidth={0.36} />
-                  <rect x={-2.6} y={-1.8} width={5.2} height={3.8} fill="none" stroke={silk} strokeWidth={0.22} opacity={0.7} />
-                </>
-              )}
-              {layers.pads && (
-                <>
-                  <rect x={-3.8} y={-3.2} width={1.5} height={2.0} rx={0.2} fill={padColor} />
-                  <rect x={2.3} y={-3.2} width={1.5} height={2.0} rx={0.2} fill={padColor} />
-                  <rect x={-3.8} y={1.4} width={1.5} height={2.0} rx={0.2} fill={padColor} />
-                  <rect x={2.3} y={1.4} width={1.5} height={2.0} rx={0.2} fill={padColor} />
-                  {[-1.3, -0.65, 0, 0.65, 1.3].map((px) => (
-                    <rect key={px} x={px - 0.2} y={2.1} width={0.4} height={1.4} fill={padColor} />
-                  ))}
-                </>
-              )}
-              {layers.prefixes && comp.prefixVisible && (
-                <text x={4.5} y={-2.4} fontSize={1.55} fill={silk} fontFamily="monospace" fontWeight={700}>{comp.prefix}</text>
-              )}
-            </>
-          );
-
-        case 'ldo':
-          return (
-            <>
-              {layers.topSilk && (
-                <rect x={-1.4} y={-1.55} width={2.8} height={3.1} fill="none" stroke={silk} strokeWidth={0.26} />
-              )}
-              {layers.pads && (
-                <>
-                  <rect x={-1.2} y={-2.0} width={0.55} height={0.9} fill={padColor} />
-                  <rect x={-0.28} y={-2.0} width={0.55} height={0.9} fill={padColor} />
-                  <rect x={0.65} y={-2.0} width={0.55} height={0.9} fill={padColor} />
-                  <rect x={-1.1} y={1.1} width={0.6} height={0.9} fill={padColor} />
-                  <rect x={0.5} y={1.1} width={0.6} height={0.9} fill={padColor} />
-                </>
-              )}
-              {layers.prefixes && comp.prefixVisible && (
-                <text x={0} y={-2.6} fontSize={1.5} fill={silk} fontFamily="monospace" fontWeight={700} textAnchor="middle">{comp.prefix}</text>
-              )}
-            </>
-          );
-
-        case 'mcu': {
-          const pinOffsets = Array.from({ length: 12 }, (_, i) => -2.75 + i * 0.5);
-          return (
-            <>
-              {layers.topSilk && (
-                <>
-                  <rect x={-3.5} y={-3.5} width={7.0} height={7.0} fill="none" stroke={silk} strokeWidth={0.32} />
-                  <circle cx={-2.6} cy={-2.6} r={0.35} fill={silk} />
-                  <circle cx={0} cy={0} r={1.8} fill="none" stroke={silk} strokeWidth={0.18} opacity={0.4} />
-                </>
-              )}
-              {layers.pads && pinOffsets.map((p, i) => (
-                <g key={i}>
-                  <rect x={p - 0.14} y={-4.45} width={0.28} height={1.0} fill={padColor} />
-                  <rect x={p - 0.14} y={3.45} width={0.28} height={1.0} fill={padColor} />
-                  <rect x={-4.45} y={p - 0.14} width={1.0} height={0.28} fill={padColor} />
-                  <rect x={3.45} y={p - 0.14} width={1.0} height={0.28} fill={padColor} />
-                </g>
-              ))}
-              {layers.prefixes && comp.prefixVisible && (
-                <text x={0} y={6.6} fontSize={1.8} fill={silk} fontFamily="monospace" fontWeight={700} textAnchor="middle">{comp.prefix}</text>
-              )}
-            </>
-          );
-        }
-
-        case 'crystal':
-          return (
-            <>
-              {layers.topSilk && (
-                <rect x={-5.3} y={-1.7} width={10.6} height={3.4} rx={1.1} fill="none" stroke={silk} strokeWidth={0.34} />
-              )}
-              {layers.pads && (
-                <>
-                  <rect x={-4.6} y={-1.2} width={2.2} height={2.4} rx={0.2} fill={padColor} />
-                  <rect x={2.4} y={-1.2} width={2.2} height={2.4} rx={0.2} fill={padColor} />
-                </>
-              )}
-              {layers.prefixes && comp.prefixVisible && (
-                <text x={0} y={-2.2} fontSize={1.45} fill={silk} fontFamily="monospace" fontWeight={700} textAnchor="middle">{comp.prefix}</text>
-              )}
-            </>
-          );
-
-        case 'resistor':
-        case 'capacitor':
-        case 'led':
-          return (
-            <>
-              {layers.topSilk && (
-                <rect x={-0.95} y={-0.55} width={1.9} height={1.1} fill="none" stroke={silk} strokeWidth={0.2} />
-              )}
-              {layers.pads && (
-                <>
-                  <rect x={-1.05} y={-0.48} width={0.58} height={0.96} fill={padColor} stroke="#1f2937" strokeWidth={0.1} />
-                  <rect x={0.47} y={-0.48} width={0.58} height={0.96} fill={padColor} stroke="#1f2937" strokeWidth={0.1} />
-                </>
-              )}
-              {comp.kind === 'led' && layers.topSilk && (
-                <polygon points="-0.2,-0.32 0.3,0 -0.2,0.32" fill={silk} opacity={0.85} />
-              )}
-              {layers.prefixes && comp.prefixVisible && (
-                <text x={comp.rotationDeg === 90 ? 0 : 1.55} y={comp.rotationDeg === 90 ? -1.1 : 0.45} fontSize={1.32} fill={silk} fontFamily="monospace" fontWeight={700} textAnchor={comp.rotationDeg === 90 ? 'middle' : 'start'}>
-                  {comp.prefix}
-                </text>
-              )}
-            </>
-          );
-
-        case 'joystick':
-          return (
-            <>
-              {layers.topSilk && (
-                <>
-                  <circle cx={0} cy={0} r={13.5} fill="none" stroke={silk} strokeWidth={0.48} />
-                  <rect x={-8.0} y={-7.8} width={16.0} height={15.6} fill="none" stroke={silk} strokeWidth={0.32} />
-                  <rect x={-4.6} y={-10.9} width={9.2} height={3.1} fill="none" stroke={silk} strokeWidth={0.38} />
-                  <text x={-5.3} y={-9.0} fontSize={1.5} fill={silk} fontFamily="monospace" fontWeight={700} textAnchor="end">VR2</text>
-                  <rect x={-10.9} y={-4.6} width={3.1} height={9.2} fill="none" stroke={silk} strokeWidth={0.38} />
-                  <text x={-9.4} y={-5.3} fontSize={1.5} fill={silk} fontFamily="monospace" fontWeight={700} textAnchor="middle">VR1</text>
-                  <rect x={7.8} y={-4.6} width={3.4} height={9.2} fill="none" stroke={silk} strokeWidth={0.34} />
-                </>
-              )}
-              {layers.pads && (
-                <>
-                  {[[-6.6, -6.6], [6.6, -6.6], [-6.6, 6.6], [6.6, 6.6]].map((ptPair) => (
-                    <g key={`${ptPair[0] ?? 0}_${ptPair[1] ?? 0}`}>
-                      <rect x={(ptPair[0] ?? 0) - 1.5} y={(ptPair[1] ?? 0) - 1.5} width={3.0} height={3.0} rx={0.25} fill={padColor} stroke="#1f2937" strokeWidth={0.2} />
-                      <circle cx={ptPair[0] ?? 0} cy={ptPair[1] ?? 0} r={0.85} fill={holeColor} />
-                    </g>
-                  ))}
-                  {[-2.5, 0, 2.5].map((px) => (
-                    <g key={`vr2_${px}`}>
-                      <circle cx={px} cy={-9.35} r={0.95} fill={padColor} stroke="#1f2937" strokeWidth={0.18} />
-                      <circle cx={px} cy={-9.35} r={0.5} fill={holeColor} />
-                    </g>
-                  ))}
-                  {[-2.5, 0, 2.5].map((py) => (
-                    <g key={`vr1_${py}`}>
-                      <circle cx={-9.35} cy={py} r={0.95} fill={padColor} stroke="#1f2937" strokeWidth={0.18} />
-                      <circle cx={-9.35} cy={py} r={0.5} fill={holeColor} />
-                    </g>
-                  ))}
-                  {[[8.6, -3.2], [10.4, -3.2], [8.6, 3.2], [10.4, 3.2]].map(([px, py]) => (
-                    <g key={`sw_${px}_${py}`}>
-                      <circle cx={px} cy={py} r={0.78} fill={padColor} stroke="#1f2937" strokeWidth={0.16} />
-                      <circle cx={px} cy={py} r={0.42} fill={holeColor} />
-                    </g>
-                  ))}
-                </>
-              )}
-              {layers.prefixes && comp.prefixVisible && (
-                <text x={11.8} y={0.8} fontSize={1.55} fill={silk} fontFamily="monospace" fontWeight={700}>{comp.prefix}</text>
-              )}
-            </>
-          );
-
-        case 'button':
-          return (
-            <>
-              {layers.topSilk && (
-                <>
-                  <rect x={-3.1} y={-3.1} width={6.2} height={6.2} rx={0.4} fill="none" stroke={silk} strokeWidth={0.42} />
-                  <circle cx={0} cy={0} r={1.85} fill="none" stroke={silk} strokeWidth={0.38} />
-                </>
-              )}
-              {layers.pads && [[-3.15, -2.25], [3.15, -2.25], [-3.15, 2.25], [3.15, 2.25]].map(([px, py]) => (
-                <g key={`${px}_${py}`}>
-                  <circle cx={px} cy={py} r={0.78} fill={padColor} stroke="#1f2937" strokeWidth={0.16} />
-                  <circle cx={px} cy={py} r={0.42} fill={holeColor} />
-                </g>
-              ))}
-              {comp.id === 'WKUP' && (
-                <circle cx={2.2} cy={-2.9} r={0.62} fill="#ffffff" />
-              )}
-              {layers.prefixes && comp.prefixVisible && (
-                <text
-                  x={comp.id === 'WKUP' ? -4.2 : comp.id === 'KEY_1' ? 4.3 : 0}
-                  y={comp.id === 'WKUP' || comp.id === 'KEY_1' ? 0.8 : -4.2}
-                  fontSize={comp.id === 'RESET' || comp.id === 'WKUP' || comp.id === 'KEY_1' ? 2.4 : 2.6}
-                  fill={silk}
-                  fontFamily="sans-serif"
-                  fontWeight={800}
-                  textAnchor={comp.id === 'WKUP' ? 'end' : comp.id === 'KEY_1' ? 'start' : 'middle'}
-                >
-                  {comp.prefix}
-                </text>
-              )}
-            </>
-          );
-
-        case 'hole':
-          return (
-            <>
-              <circle cx={0} cy={0} r={comp.widthMm / 2} fill={isSel ? '#ffffff' : c.padRing} stroke={isSel ? '#e5e7eb' : '#1e1e1e'} strokeWidth={0.35} />
-              <circle cx={0} cy={0} r={(comp.drillMm ?? 3.2) / 2} fill={isSel ? '#6b7280' : c.drillHole} />
-            </>
-          );
-
-        case 'bumper':
-          return (
-            <>
-              <circle cx={0} cy={0} r={comp.widthMm / 2} fill={isSel ? '#ffffff' : '#3f3f46'} stroke={isSel ? '#d4d4d8' : '#18181b'} strokeWidth={0.4} />
-              <circle cx={0} cy={0} r={(comp.drillMm ?? 5.2) / 2} fill={isSel ? '#6b7280' : '#52525b'} />
-            </>
-          );
-
-        case 'logo':
-          if (!layers.topSilk) return null;
-          return (
-            <>
-              <rect x={-3.9} y={-2.4} width={7.8} height={4.8} rx={0.25} fill={c.logoBlue} stroke={isSel ? '#ffffff' : c.logoBlue} strokeWidth={isSel ? 0.35 : 0.2} />
-              <text x={0} y={-0.1} fontSize={2.0} fill={silk} fontWeight={800} textAnchor="middle" fontFamily="sans-serif">技小新</text>
-              <text x={0} y={1.7} fontSize={1.35} fill={silk} fontWeight={700} textAnchor="middle" fontFamily="monospace">jixin.pro</text>
-            </>
-          );
-
-        default:
-          return null;
-      }
-    };
+    const silk = isSel ? '#ffffff' : isBottom ? c.bottomSilkGreen : c.silkYellow;
+    const hw = comp.widthMm / 2;
+    const hh = comp.heightMm / 2;
+    const hitW = Math.max(comp.widthMm + 1.5, 3.6);
+    const hitH = Math.max(comp.heightMm + 1.5, 3.2);
 
     return (
-      <g key={comp.id} {...commonProps}>
-        {renderBody()}
-        {selectionBox}
+      <g
+        key={comp.id}
+        data-pcb-part={comp.id}
+        data-selected={isSel ? 'true' : 'false'}
+        transform={`translate(${comp.xMm}, ${comp.yMm}) rotate(${comp.rotationDeg})`}
+        style={{ cursor: traceTool !== 'none' ? 'crosshair' : cursorMode === 'pan' ? 'grab' : 'pointer' }}
+        onPointerDown={(e: { pointerId?: number; button: number; shiftKey?: boolean; stopPropagation: () => void; clientX: number; clientY: number }) => {
+          if (traceTool !== 'none') return; // let canvas route handler snap to pad
+          if (typeof e.pointerId === 'number') {
+            pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            if (pointersRef.current.size >= 2) {
+              compDragRef.current = null;
+              panRef.current = null;
+              suppressClickRef.current = true;
+              e.stopPropagation();
+              return;
+            }
+          }
+          if (e.button !== 0 || cursorMode === 'pan' || spaceHeldRef.current) return;
+          e.stopPropagation();
+          setSelectedTraceId(null);
+          if (!(isSel && !e.shiftKey)) onSelectComponent(comp.id, Boolean(e.shiftKey));
+          if (!comp.locked && onMoveSelected) {
+            compDragRef.current = { lastX: e.clientX, lastY: e.clientY, accX: 0, accY: 0, moved: false, committed: false };
+          }
+        }}
+        onClick={(e: { stopPropagation: () => void }) => {
+          if (traceTool === 'none') e.stopPropagation();
+        }}
+        onMouseEnter={() => setHoveredId(comp.id)}
+        onMouseLeave={() => setHoveredId((prev) => (prev === comp.id ? null : prev))}
+      >
+        {/* Dynamic Package Silkscreen Outline */}
+        {(isBottom ? layers.bottomSilk : layers.topSilk) && (
+          <>
+            {comp.kind === 'led' && comp.footprint === 'LED-5mm' ? (
+              <>
+                <circle cx={0} cy={0} r={hw} fill="none" stroke={silk} strokeWidth={0.32} />
+                <line x1={hw * 0.72} y1={-hh * 0.7} x2={hw * 0.72} y2={hh * 0.7} stroke={silk} strokeWidth={0.38} />
+              </>
+            ) : comp.kind === 'joystick' && comp.footprint.includes('JOY') ? (
+              <>
+                <rect x={-hw} y={-hh} width={comp.widthMm} height={comp.heightMm} rx={0.8} fill="none" stroke={silk} strokeWidth={0.34} />
+                <circle cx={0} cy={0} r={Math.min(hw, hh) * 0.72} fill="none" stroke={silk} strokeWidth={0.28} />
+              </>
+            ) : comp.kind === 'button' ? (
+              <>
+                <rect x={-hw} y={-hh} width={comp.widthMm} height={comp.heightMm} rx={0.5} fill="none" stroke={silk} strokeWidth={0.34} />
+                <circle cx={0} cy={0} r={Math.min(hw, hh) * 0.52} fill="none" stroke={silk} strokeWidth={0.28} />
+              </>
+            ) : (
+              <>
+                <rect x={-hw} y={-hh} width={comp.widthMm} height={comp.heightMm} rx={0.45} fill="rgba(15,23,42,0.28)" stroke={silk} strokeWidth={0.3} />
+                {/* Pin-1 Notch / Polarity Marker */}
+                <circle cx={-hw + Math.min(1.4, comp.widthMm * 0.2)} cy={-hh + Math.min(1.4, comp.heightMm * 0.2)} r={0.38} fill={silk} />
+              </>
+            )}
+          </>
+        )}
+
+        {/* Reference Designator & Optional Value Label */}
+        {layers.prefixes && comp.prefixVisible && (
+          <text
+            x={0}
+            y={-hh - 0.85}
+            fontSize={Math.max(1.35, Math.min(2.3, comp.widthMm * 0.22))}
+            fill={silk}
+            fontFamily="monospace"
+            fontWeight={700}
+            textAnchor="middle"
+            pointerEvents="none"
+          >
+            {comp.prefix}
+          </text>
+        )}
+        {layers.names && (comp.nameVisible || comp.widthMm >= 12) && (
+          <text
+            x={0}
+            y={0.55}
+            fontSize={Math.max(1.15, Math.min(2.0, comp.widthMm * 0.12))}
+            fill={silk}
+            opacity={0.82}
+            fontFamily="monospace"
+            textAnchor="middle"
+            pointerEvents="none"
+          >
+            {comp.value}
+          </text>
+        )}
+
+        {/* Selection / Cross-Probe Halo */}
+        {((isSel && !allSelected) || isHov || netMatch || isProbe) && (
+          <rect
+            x={-hw - 0.9}
+            y={-hh - 0.9}
+            width={comp.widthMm + 1.8}
+            height={comp.heightMm + 1.8}
+            rx={0.5}
+            fill={isSel ? 'rgba(56, 189, 248, 0.11)' : isProbe ? 'rgba(249, 115, 22, 0.12)' : 'rgba(255, 255, 255, 0.05)'}
+            stroke={isSel ? '#38bdf8' : isProbe ? '#f97316' : netMatch ? '#facc15' : '#e2e8f0'}
+            strokeWidth={isSel ? 0.45 : 0.32}
+            strokeDasharray="1.2 0.8"
+            pointerEvents="none"
+          />
+        )}
         <rect x={-hitW / 2} y={-hitH / 2} width={hitW} height={hitH} fill="transparent" pointerEvents="all" />
       </g>
     );
   };
+
+  // Live copper route preview path
+  const routePreviewPath = useMemo(() => {
+    if (!routeDraft || !boardCursorMm || routeDraft.points.length === 0) return '';
+    const lastPt = routeDraft.points[routeDraft.points.length - 1] ?? [boardCursorMm.x, boardCursorMm.y];
+    const seg = build45CopperSegment(lastPt, [boardCursorMm.x, boardCursorMm.y]);
+    const full = [...routeDraft.points, ...seg.slice(1)];
+    return full.map((pt, idx) => `${idx === 0 ? 'M' : 'L'} ${pt[0]} ${pt[1]}`).join(' ');
+  }, [routeDraft, boardCursorMm]);
 
   const ctxBtnStyle: CSSProperties = {
     width: '100%',
@@ -976,10 +794,11 @@ export default function PcbGamepadCanvas({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 14,
-    padding: '5px 12px',
+    padding: '6px 12px',
     border: 'none',
+    borderRadius: 5,
     background: 'transparent',
-    color: '#1f2329',
+    color: 'var(--text-1, #f5f6f8)',
     fontSize: 12,
     textAlign: 'left',
     cursor: 'pointer'
@@ -988,25 +807,24 @@ export default function PcbGamepadCanvas({
   return (
     <div
       ref={wrapRef}
+      className="sw-cad-viewport"
       data-testid="pcb-infinite-canvas"
       data-zoom={cam.k}
       data-all-selected={allSelected ? 'true' : 'false'}
       data-selected-count={allSelected ? components.length : (selectedIds?.size ?? (selectedId ? 1 : 0))}
-      style={{
-        position: 'relative',
-        width: '100%',
-        height: '100%',
-        background: '#000000',
-        overflow: 'hidden',
-        userSelect: 'none',
-        WebkitUserSelect: 'none',
-        overscrollBehaviorX: 'contain',
-        touchAction: 'none'
-      }}
+      style={{ background: '#07090d' }}
       onContextMenu={(e: { preventDefault: () => void; clientX: number; clientY: number }) => {
         e.preventDefault();
         setCtxMenu({ x: e.clientX, y: e.clientY });
         setOpenSub(null);
+      }}
+      onDragOver={(e: DragEvent<HTMLDivElement>) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; }}
+      onDrop={(e: DragEvent<HTMLDivElement>) => {
+        e.preventDefault();
+        const droppedSlug = e.dataTransfer.getData('text/plain');
+        if (!droppedSlug || !onDropCatalogPart) return;
+        const [bx, by] = clientToBoardMm(e.clientX, e.clientY);
+        onDropCatalogPart(droppedSlug, bx, by);
       }}
     >
       <svg
@@ -1015,7 +833,15 @@ export default function PcbGamepadCanvas({
         height="100%"
         viewBox={`${vbX} ${vbY} ${vbW} ${vbH}`}
         preserveAspectRatio="none"
-        style={{ display: 'block', width: '100%', height: '100%', userSelect: 'none', WebkitUserSelect: 'none', touchAction: 'none', cursor: cursorMode === 'pan' ? 'grab' : cursorMode === 'select' ? 'default' : 'crosshair' }}
+        style={{
+          display: 'block',
+          width: '100%',
+          height: '100%',
+          userSelect: 'none',
+          WebkitUserSelect: 'none',
+          touchAction: 'none',
+          cursor: traceTool !== 'none' ? 'crosshair' : cursorMode === 'pan' ? 'grab' : 'default'
+        }}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
@@ -1025,22 +851,22 @@ export default function PcbGamepadCanvas({
             panRef.current = null;
             compDragRef.current = null;
           }
-          if (onCursorMm) onCursorMm(null);
+          setBoardCursorMm(null);
+          onCursorMm?.(null);
         }}
       >
         {grid.style === 'dots' && (
           <defs>
-            <pattern id="gp-grid-dots-minor" width={minorStep} height={minorStep} patternUnits="userSpaceOnUse">
-              <circle cx={0} cy={0} r={0.85 / Math.max(0.25, cam.k)} fill="#ffffff" opacity={minorAlpha} />
+            <pattern id="gp-grid-dots-minor" width={gridPaths.minorStep} height={gridPaths.minorStep} patternUnits="userSpaceOnUse">
+              <circle cx={0} cy={0} r={0.85 / Math.max(0.25, cam.k)} fill="#ffffff" opacity={gridPaths.minorAlpha} />
             </pattern>
-            <pattern id="gp-grid-dots-major" width={majorStep} height={majorStep} patternUnits="userSpaceOnUse">
-              <circle cx={0} cy={0} r={1.25 / Math.max(0.25, cam.k)} fill="#ffffff" opacity={majorAlpha} />
+            <pattern id="gp-grid-dots-major" width={gridPaths.majorStep} height={gridPaths.majorStep} patternUnits="userSpaceOnUse">
+              <circle cx={0} cy={0} r={1.25 / Math.max(0.25, cam.k)} fill="#ffffff" opacity={gridPaths.majorAlpha} />
             </pattern>
           </defs>
         )}
 
-        {/* Infinite Pure Black Background + Glitch-Free Screen-Sharp Multi-Tier CAD Grid */}
-        <rect x={vbX} y={vbY} width={vbW} height={vbH} fill="#000000" />
+        <rect x={vbX} y={vbY} width={vbW} height={vbH} fill="#07090d" />
         {grid.style === 'lines' ? (
           <g pointerEvents="none" shapeRendering="crispEdges">
             {gridPaths.subPath && (
@@ -1060,109 +886,35 @@ export default function PcbGamepadCanvas({
           </g>
         )}
 
-        {/* Full-Viewport X=0 / Y=0 Origin Axes */}
         {layers.originAxes && (
           <g pointerEvents="none" shapeRendering="crispEdges">
-            <line x1={0} y1={vbY} x2={0} y2={vbY + vbH} stroke="#8c8c8c" strokeWidth={1.1} vectorEffect="non-scaling-stroke" opacity={0.85} />
-            <line x1={vbX} y1={0} x2={vbX + vbW} y2={0} stroke="#8c8c8c" strokeWidth={1.1} vectorEffect="non-scaling-stroke" opacity={0.85} />
+            <line x1={0} y1={vbY} x2={0} y2={vbY + vbH} stroke="#64748b" strokeWidth={1} vectorEffect="non-scaling-stroke" opacity={0.55} />
+            <line x1={vbX} y1={0} x2={vbX + vbW} y2={0} stroke="#64748b" strokeWidth={1} vectorEffect="non-scaling-stroke" opacity={0.55} />
           </g>
         )}
 
-        {/* Centered 150×85mm Gamepad PCB Assembly (center at world 0,0) */}
-        <g transform={`translate(${-GAMEPAD_BOARD_WIDTH_MM / 2}, ${-GAMEPAD_BOARD_HEIGHT_MM / 2})`}>
-          {/* EasyEDA Dual Dashed Red + Dashed Blue Copper Pour Bounding Frames (turn crisp white on Ctrl+A) */}
-          {layers.keepouts && (
-            <g pointerEvents="none">
-              <rect
-                x={-13.5}
-                y={-24.5}
-                width={GAMEPAD_BOARD_WIDTH_MM + 27}
-                height={GAMEPAD_BOARD_HEIGHT_MM + 45}
-                fill="none"
-                stroke={allSelected ? '#ffffff' : '#1d4ed8'}
-                strokeWidth={1.05 / Math.max(0.25, cam.k)}
-                strokeDasharray={`${4 / Math.max(0.25, cam.k)} ${3 / Math.max(0.25, cam.k)}`}
-              />
-              <rect
-                x={-11}
-                y={-22}
-                width={GAMEPAD_BOARD_WIDTH_MM + 22}
-                height={GAMEPAD_BOARD_HEIGHT_MM + 40}
-                fill="none"
-                stroke={allSelected ? '#ffffff' : '#cc1f1f'}
-                strokeWidth={1.1 / Math.max(0.25, cam.k)}
-                strokeDasharray={`${4 / Math.max(0.25, cam.k)} ${3 / Math.max(0.25, cam.k)}`}
-              />
-              {allSelected && (
-                <>
-                  {/* Additional EasyEDA dashed module keepout frames highlighted white on Ctrl+A */}
-                  <rect
-                    x={31}
-                    y={-2.5}
-                    width={82}
-                    height={16}
-                    fill="none"
-                    stroke="#ffffff"
-                    strokeWidth={0.9 / Math.max(0.25, cam.k)}
-                    strokeDasharray={`${3.5 / Math.max(0.25, cam.k)} ${2.5 / Math.max(0.25, cam.k)}`}
-                    opacity={0.9}
-                  />
-                  <rect
-                    x={52}
-                    y={-11}
-                    width={46}
-                    height={63}
-                    fill="none"
-                    stroke="#ffffff"
-                    strokeWidth={0.9 / Math.max(0.25, cam.k)}
-                    strokeDasharray={`${3.5 / Math.max(0.25, cam.k)} ${2.5 / Math.max(0.25, cam.k)}`}
-                    opacity={0.9}
-                  />
-                </>
-              )}
-            </g>
-          )}
-
-          {/* Top-right peeking shoulder bumper cap (turns silver-grey + white highlight on Ctrl+A) */}
-          <circle
-            cx={121.8}
-            cy={5.2}
-            r={8.6}
-            fill={allSelected ? '#a3a3a3' : c.shoulderGreen}
-            stroke={allSelected ? '#ffffff' : 'none'}
-            strokeWidth={allSelected ? 0.4 : 0}
-            pointerEvents="none"
-          />
-
-          {/* Main Gamepad PCB silhouette */}
+        {/* Centered Dynamic PCB Board Assembly */}
+        <g transform={`translate(${-boardW / 2}, ${-boardH / 2})`}>
+          {/* Dynamic Board Substrate & Outline */}
           <path
-            d={GAMEPAD_OUTLINE_PATH_MM}
-            fill={layers.copperPour && layers.topLayer ? copperFill : '#1a0a0a'}
+            d={activeOutline.pathMm}
+            fill={layers.copperPour && layers.topLayer ? copperFill : '#111827'}
             stroke={layers.outline ? (allSelected ? '#ffffff' : c.outlinePurple) : 'none'}
-            strokeWidth={allSelected ? 0.6 : 0.5}
+            strokeWidth={allSelected ? 0.65 : 0.55}
           />
 
-          {/* Center MCU Core U2 silkscreen box + 4 corner mounting holes (turns crisp white when U2 or Ctrl+A selected) */}
-          {layers.topSilk && (() => {
-            const u2Sel = Boolean(allSelected || selectedId === 'U2' || selectedIds?.has('U2'));
-            const u2Stroke = u2Sel ? '#ffffff' : c.silkYellow;
-            return (
-              <g pointerEvents="none">
-                <rect x={60.2} y={13.0} width={31.2} height={28.8} rx={2.2} fill="none" stroke={u2Stroke} strokeWidth={0.55} />
-                {[[62.2, 15.0], [89.4, 15.0], [62.2, 39.8], [89.4, 39.8]].map(([hx, hy]) => (
-                  <g key={`u2h_${hx}_${hy}`}>
-                    <circle cx={hx} cy={hy} r={1.8} fill={u2Sel ? '#ffffff' : '#78716c'} stroke={u2Stroke} strokeWidth={0.35} />
-                    <circle cx={hx} cy={hy} r={0.9} fill={u2Sel ? '#52525b' : '#14532d'} />
-                  </g>
-                ))}
-              </g>
-            );
-          })()}
+          {/* Board Mounting Holes */}
+          {layers.multiLayer && activeOutline.mountingHoles.map((mh, idx) => (
+            <g key={`mh_${idx}_${mh.xMm}_${mh.yMm}`} pointerEvents="none">
+              <circle cx={mh.xMm} cy={mh.yMm} r={mh.padMm / 2} fill="#64748b" stroke="#1e293b" strokeWidth={0.22} />
+              <circle cx={mh.xMm} cy={mh.yMm} r={mh.drillMm / 2} fill="#07090d" />
+            </g>
+          ))}
 
-          {/* Copper Tracks (clicking a trace highlights it white + selects net) */}
+          {/* Copper Tracks */}
           {layers.tracks && (
             <g>
-              {GAMEPAD_TRACES.map((tr) => {
+              {activeTracks.map((tr) => {
                 const visible = tr.layer === 'BottomLayer' ? layers.bottomLayer : layers.topLayer;
                 if (!visible) return null;
                 const isTraceSel = selectedTraceId === tr.id;
@@ -1174,12 +926,13 @@ export default function PcbGamepadCanvas({
                     key={tr.id}
                     d={d}
                     fill="none"
-                    stroke={isTraceSel ? '#ffffff' : isProbeNet ? '#f97316' : isNetActive ? '#38bdf8' : tr.layer === 'BottomLayer' ? c.bottomCopper : c.topCopperStroke}
-                    strokeWidth={isTraceSel || isNetActive || isProbeNet ? tr.widthMm + 0.35 : tr.widthMm}
+                    stroke={isTraceSel ? '#ffffff' : isProbeNet ? '#f97316' : isNetActive ? '#38bdf8' : tr.layer === 'BottomLayer' ? '#3b82f6' : '#ef4444'}
+                    strokeWidth={isTraceSel || isNetActive || isProbeNet ? tr.widthMm + 0.32 : tr.widthMm}
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     style={{ cursor: 'pointer' }}
                     onClick={(e: { stopPropagation: () => void }) => {
+                      if (traceTool !== 'none') return;
                       e.stopPropagation();
                       setSelectedTraceId((prev) => (prev === tr.id ? null : tr.id));
                       onSelectNet(activeNetName === tr.net ? null : tr.net);
@@ -1193,52 +946,144 @@ export default function PcbGamepadCanvas({
           {/* Vias */}
           {layers.vias && (
             <g>
-              {GAMEPAD_VIAS.map((v) => {
+              {activeVias.map((v) => {
                 const isNetActive = activeNetName != null && v.net === activeNetName;
                 const isProbeNet = probeNets?.includes(v.net) ?? false;
                 return (
                   <g key={v.id} style={{ cursor: 'pointer' }} onClick={(e: { stopPropagation: () => void }) => { e.stopPropagation(); onSelectNet(v.net); }}>
-                    <circle cx={v.xMm} cy={v.yMm} r={v.outerMm / 2} fill={allSelected ? '#ffffff' : isProbeNet ? '#f97316' : isNetActive ? '#38bdf8' : '#737373'} stroke="#1f2937" strokeWidth={0.12} />
-                    <circle cx={v.xMm} cy={v.yMm} r={v.drillMm / 2} fill={allSelected ? '#52525b' : c.drillHole} />
+                    <circle cx={v.xMm} cy={v.yMm} r={v.outerMm / 2} fill={isProbeNet ? '#f97316' : isNetActive ? '#38bdf8' : '#cbd5e1'} stroke="#1e293b" strokeWidth={0.14} />
+                    <circle cx={v.xMm} cy={v.yMm} r={v.drillMm / 2} fill="#07090d" />
                   </g>
                 );
               })}
             </g>
           )}
 
-          {/* Components */}
+          {/* Component Silkscreen & Hit Bodies */}
           <g>{components.map(renderComponent)}</g>
 
-          {/* Dimensions (turn bright white on Ctrl+A) */}
+          {/* World-Space Physical Pads (Interactive for Net Inspection & Pad-to-Pad Routing!) */}
+          {layers.pads && (
+            <g>
+              {activePads.map((pad) => {
+                const padKey = `${pad.ref}:${pad.pin}`;
+                const isPadHov = hoveredPadKey === padKey;
+                const isRouteStart = routeDraft?.startPad?.ref === pad.ref && routeDraft.startPad.pin === pad.pin;
+                const isSameTargetNet = Boolean(
+                  routeDraft?.startPad?.net &&
+                  routeDraft.startPad.net !== 'NC' &&
+                  pad.net === routeDraft.startPad.net &&
+                  !isRouteStart
+                );
+                const isNetActive = activeNetName != null && pad.net === activeNetName;
+                const fillCol = isRouteStart || isSameTargetNet
+                  ? '#38bdf8'
+                  : isPadHov || isNetActive
+                    ? '#facc15'
+                    : pad.drillMm > 0
+                      ? '#d4af37'
+                      : '#cbd5e1';
+
+                return (
+                  <g
+                    key={padKey}
+                    data-pcb-pad={padKey}
+                    style={{ cursor: traceTool !== 'none' ? 'crosshair' : 'pointer' }}
+                    onMouseEnter={() => setHoveredPadKey(padKey)}
+                    onMouseLeave={() => setHoveredPadKey((prev) => (prev === padKey ? null : prev))}
+                    onPointerDown={(e: { button: number; stopPropagation: () => void }) => {
+                      if (e.button !== 0 || cursorMode === 'pan' || spaceHeldRef.current) return;
+                      if (traceTool !== 'none') {
+                        e.stopPropagation();
+                        handlePadRouteClick(pad);
+                      }
+                    }}
+                    onClick={(e: { stopPropagation: () => void }) => {
+                      e.stopPropagation();
+                      if (traceTool === 'none' && pad.net && pad.net !== 'NC') {
+                        onSelectNet(activeNetName === pad.net ? null : pad.net);
+                      }
+                    }}
+                  >
+                    <title>{`${pad.ref}:${pad.pin}${pad.net && pad.net !== 'NC' ? ` (${pad.net})` : ''}`}</title>
+                    {pad.drillMm > 0 ? (
+                      <>
+                        <circle cx={pad.xMm} cy={pad.yMm} r={Math.max(0.75, pad.wMm * 0.56)} fill={fillCol} stroke="#0f172a" strokeWidth={0.14} />
+                        <circle cx={pad.xMm} cy={pad.yMm} r={pad.drillMm * 0.45} fill="#07090d" />
+                      </>
+                    ) : (
+                      <rect x={pad.xMm - pad.wMm / 2} y={pad.yMm - pad.hMm / 2} width={pad.wMm} height={pad.hMm} rx={0.2} fill={fillCol} stroke="#0f172a" strokeWidth={0.13} />
+                    )}
+                    {(isRouteStart || isSameTargetNet || (traceTool !== 'none' && isPadHov)) && (
+                      <circle cx={pad.xMm} cy={pad.yMm} r={1.45} fill="none" stroke="#38bdf8" strokeWidth={0.28} />
+                    )}
+                  </g>
+                );
+              })}
+            </g>
+          )}
+
+          {/* Unrouted Ratsnest Airwires (Synced Live from Board & Schematic Wires!) */}
+          {showRatsnest && activeRatsnest.length > 0 && (
+            <g pointerEvents="none">
+              {activeRatsnest.map((air) => {
+                const hi = activeNetName != null && air.net === activeNetName;
+                return (
+                  <line
+                    key={air.id}
+                    x1={air.x1Mm}
+                    y1={air.y1Mm}
+                    x2={air.x2Mm}
+                    y2={air.y2Mm}
+                    stroke={hi ? '#38bdf8' : '#fde047'}
+                    strokeWidth={hi ? 0.36 : 0.22}
+                    strokeDasharray="0.9 0.65"
+                    opacity={hi ? 0.98 : 0.78}
+                  />
+                );
+              })}
+            </g>
+          )}
+
+          {/* Live Copper Track Route Preview */}
+          {routePreviewPath && (
+            <path
+              d={routePreviewPath}
+              fill="none"
+              stroke={traceTool === 'bottom' ? '#60a5fa' : '#f87171'}
+              strokeWidth={traceWidthMm}
+              strokeDasharray="1.1 0.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              pointerEvents="none"
+            />
+          )}
+
+          {/* Dynamic Millimeter Dimension Callouts */}
           {layers.dimensions && layers.doc && (
-            <g stroke={allSelected ? '#ffffff' : c.dimGray} strokeWidth={0.28} fill={allSelected ? '#ffffff' : c.dimGray} fontFamily="monospace" pointerEvents="none">
-              <line x1={0} y1={95.2} x2={GAMEPAD_BOARD_WIDTH_MM} y2={95.2} />
-              <line x1={0} y1={72} x2={0} y2={96.8} opacity={allSelected ? 0.9 : 0.55} />
-              <line x1={GAMEPAD_BOARD_WIDTH_MM} y1={72} x2={GAMEPAD_BOARD_WIDTH_MM} y2={96.8} opacity={allSelected ? 0.9 : 0.55} />
-              <text x={75} y={96.8} fontSize={4.8} textAnchor="middle" stroke="#000000" strokeWidth={0.9} paintOrder="stroke">
-                150mm
+            <g stroke={c.dimGray} strokeWidth={0.26} fill={c.dimGray} fontFamily="monospace" pointerEvents="none">
+              <line x1={0} y1={boardH + 6} x2={boardW} y2={boardH + 6} />
+              <line x1={0} y1={boardH + 1.5} x2={0} y2={boardH + 7.5} opacity={0.6} />
+              <line x1={boardW} y1={boardH + 1.5} x2={boardW} y2={boardH + 7.5} opacity={0.6} />
+              <text x={boardW / 2} y={boardH + 9.6} fontSize={3.6} textAnchor="middle" stroke="#07090d" strokeWidth={0.7} paintOrder="stroke">
+                {`${Number(boardW.toFixed(1))} mm`}
               </text>
-              <line x1={-6.8} y1={0} x2={-6.8} y2={GAMEPAD_BOARD_HEIGHT_MM} />
-              <text x={-5.3} y={42.5} fontSize={4.8} textAnchor="middle" transform="rotate(-90 -5.3 42.5)" stroke="#000000" strokeWidth={0.9} paintOrder="stroke">
-                85mm
-              </text>
-              <line x1={65.4} y1={-20} x2={65.4} y2={9.0} />
-              <text x={66.2} y={-5.5} fontSize={3.2} textAnchor="middle" transform="rotate(-90 66.2 -5.5)" stroke="#000000" strokeWidth={0.7} paintOrder="stroke">
-                29mm
+              <line x1={-6} y1={0} x2={-6} y2={boardH} />
+              <text x={-7.8} y={boardH / 2} fontSize={3.6} textAnchor="middle" transform={`rotate(-90 -7.8 ${boardH / 2})`} stroke="#07090d" strokeWidth={0.7} paintOrder="stroke">
+                {`${Number(boardH.toFixed(1))} mm`}
               </text>
             </g>
           )}
         </g>
       </svg>
 
-      {/* FPS / frame-time p95 / entity-count diagnostics overlay */}
       {perfVisible && (
         <div
           data-testid="pcb-perf-overlay"
           style={{
             position: 'absolute', top: 10, right: 10, zIndex: 32, pointerEvents: 'none',
             display: 'grid', gap: 1, padding: '6px 10px', borderRadius: 8,
-            background: 'rgba(2,6,23,.82)', color: '#e2e8f0', fontFamily: 'monospace', fontSize: 11, lineHeight: 1.5
+            background: 'rgba(2,6,23,.85)', color: '#e2e8f0', fontFamily: 'monospace', fontSize: 11, lineHeight: 1.5
           }}
         >
           <span>{perfLines.fps}</span>
@@ -1247,8 +1092,33 @@ export default function PcbGamepadCanvas({
         </div>
       )}
 
-      {/* Subtle Component Hover Badge */}
-      {hoveredComp && !ctxMenu && (
+      {/* Selected Copper Track Action Pill (supports bidirectional Board wire disconnect!) */}
+      {selectedTraceId && !ctxMenu && (
+        <div className="sw-floating-pill" role="toolbar" aria-label="Selected copper track actions">
+          <span>Copper track selected</span>
+          {onDeleteTrack && (
+            <>
+              <button
+                type="button"
+                className="sw-pill-btn"
+                onClick={() => { onDeleteTrack(selectedTraceId, false); setSelectedTraceId(null); }}
+              >
+                Delete Copper Only
+              </button>
+              <button
+                type="button"
+                className="sw-pill-btn danger"
+                onClick={() => { onDeleteTrack(selectedTraceId, true); setSelectedTraceId(null); }}
+              >
+                Delete &amp; Disconnect Wire
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Hover Component / Pad Readout Badge */}
+      {(hoveredComp || hoveredPadKey) && !ctxMenu && (
         <div
           style={{
             position: 'absolute',
@@ -1257,25 +1127,37 @@ export default function PcbGamepadCanvas({
             transform: 'translateX(-50%)',
             zIndex: 30,
             pointerEvents: 'none',
-            padding: '3px 10px',
-            borderRadius: 4,
-            background: 'rgba(20, 20, 20, 0.92)',
-            border: '1px solid #38bdf8',
+            padding: '4px 12px',
+            borderRadius: 999,
+            background: 'rgba(15, 23, 42, 0.92)',
+            border: '1px solid rgba(56, 189, 248, 0.45)',
             color: '#f8fafc',
-            fontSize: 11,
+            fontSize: 11.5,
             fontFamily: 'monospace',
             display: 'flex',
             alignItems: 'center',
             gap: 8
           }}
         >
-          <strong style={{ color: '#facc15' }}>{hoveredComp.prefix}</strong>
-          <span>{hoveredComp.name}</span>
-          <span style={{ color: '#94a3b8' }}>({hoveredComp.footprint})</span>
+          {hoveredPadKey ? (
+            <>
+              <strong style={{ color: '#38bdf8' }}>Pad {hoveredPadKey}</strong>
+              {(() => {
+                const p = activePads.find((item) => `${item.ref}:${item.pin}` === hoveredPadKey);
+                return p?.net && p.net !== 'NC' ? <span style={{ color: '#fde047' }}>Net: {p.net}</span> : <span style={{ color: '#94a3b8' }}>Unconnected</span>;
+              })()}
+            </>
+          ) : hoveredComp ? (
+            <>
+              <strong style={{ color: '#facc15' }}>{hoveredComp.prefix}</strong>
+              <span>{hoveredComp.name}</span>
+              <span style={{ color: '#94a3b8' }}>{hoveredComp.value} · {hoveredComp.footprint}</span>
+            </>
+          ) : null}
         </div>
       )}
 
-      {/* One-click Fit / Reset view controls */}
+      {/* Fit / Reset Camera Controls */}
       <div style={{ position: 'absolute', right: 10, bottom: 10, display: 'flex', gap: 6, zIndex: 31 }}>
         <button
           type="button"
@@ -1285,12 +1167,7 @@ export default function PcbGamepadCanvas({
             if (onFitView) { onFitView(); return; }
             setCam(
               zoomToFit(
-                {
-                  minX: -GAMEPAD_BOARD_WIDTH_MM / 2,
-                  minY: -GAMEPAD_BOARD_HEIGHT_MM / 2,
-                  maxX: GAMEPAD_BOARD_WIDTH_MM / 2,
-                  maxY: GAMEPAD_BOARD_HEIGHT_MM / 2
-                },
+                { minX: -boardW / 2, minY: -boardH / 2, maxX: boardW / 2, maxY: boardH / 2 },
                 vp.w,
                 vp.h,
                 28,
@@ -1306,231 +1183,156 @@ export default function PcbGamepadCanvas({
           type="button"
           aria-label="Reset view"
           title="Reset view"
-          onClick={() => setCam({ ...DEFAULT_GAMEPAD_CAMERA })}
+          onClick={() =>
+            setCam(
+              zoomToFit(
+                { minX: -boardW / 2, minY: -boardH / 2, maxX: boardW / 2, maxY: boardH / 2 },
+                vp.w,
+                vp.h,
+                36,
+                { minK: PCB_MIN_ZOOM, maxK: PCB_MAX_ZOOM }
+              )
+            )
+          }
           style={viewBtnStyle}
         >
           Reset
         </button>
       </div>
 
-      {/* EasyEDA Canvas Right-Click Context Menu */}
+      {/* Theme-Aware Viewport-Clamped Right-Click Context Menu */}
       {ctxMenu && (() => {
         const viewport = { width: typeof window !== 'undefined' ? window.innerWidth : 1200, height: typeof window !== 'undefined' ? window.innerHeight : 800 };
-        const pos = clampContextMenu(ctxMenu.x, ctxMenu.y, { width: 196, height: 340 }, viewport);
+        const pos = clampContextMenu(ctxMenu.x, ctxMenu.y, { width: 214, height: 340 }, viewport);
         return (
-        <div
-          ref={ctxMenuRef}
-          role="menu"
-          aria-label="PCB Canvas Context Menu"
-          onKeyDown={(e: { key: string; preventDefault: () => void }) => {
-            if (e.key === 'Escape') { e.preventDefault(); setCtxMenu(null); setOpenSub(null); return; }
-            const items = ctxMenuRef.current ? Array.from(ctxMenuRef.current.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])')).filter((el) => el.offsetParent !== null) : [];
-            const next = menuIndexForKey(items.indexOf(document.activeElement as HTMLElement), items.length, e.key);
-            if (next == null) return;
-            e.preventDefault();
-            items[next]?.focus();
-          }}
-          style={{
-            position: 'fixed',
-            left: pos.left,
-            top: pos.top,
-            width: 196,
-            background: '#ffffff',
-            border: '1px solid #c6c6c6',
-            borderRadius: 4,
-            boxShadow: '0 8px 26px rgba(0,0,0,0.28)',
-            padding: '4px 0',
-            zIndex: 1290
-          }}
-        >
-          <button type="button" role="menuitem" style={ctxBtnStyle} onClick={() => { setCtxMenu(null); if (onSelectAll) onSelectAll(); }}>
-            <span>Select All</span>
-            <span style={{ color: '#9ca3af', fontSize: 10.5 }}>Ctrl+A</span>
-          </button>
-          <button type="button" role="menuitem" style={ctxBtnStyle} onClick={() => { setCtxMenu(null); if (onOpenFindSimilar) onOpenFindSimilar(); else if (onToast) onToast('Find Similar Objects filter ready.'); }}>
-            <span>Find Similar Objects...</span>
-          </button>
-          <button type="button" role="menuitem" style={ctxBtnStyle} onClick={() => { setCtxMenu(null); onOpenLibrary && onOpenLibrary(); }}>
-            <span>Place Component...</span>
-          </button>
-          <div style={{ height: 1, background: '#e5e7eb', margin: '3px 0' }} />
-          <button type="button" role="menuitem" style={ctxBtnStyle} onClick={() => { setCtxMenu(null); onPasteComponent && onPasteComponent(); }}>
-            <span>Paste</span>
-            <span style={{ color: '#9ca3af', fontSize: 10.5 }}>Ctrl+V</span>
-          </button>
-          <div style={{ height: 1, background: '#e5e7eb', margin: '3px 0' }} />
-          <button type="button" role="menuitem" style={ctxBtnStyle} onClick={() => { zoomAroundCenter(1.25); setCtxMenu(null); }}>
-            <span>Zoom In</span><span style={{ color: '#9ca3af', fontSize: 10.5 }}>+</span>
-          </button>
-          <button type="button" role="menuitem" style={ctxBtnStyle} onClick={() => { zoomAroundCenter(0.8); setCtxMenu(null); }}>
-            <span>Zoom Out</span><span style={{ color: '#9ca3af', fontSize: 10.5 }}>−</span>
-          </button>
-          <button type="button" role="menuitem" style={ctxBtnStyle} onClick={() => { setCtxMenu(null); onFitView && onFitView(); }}>
-            <span>Fit in Window</span><span style={{ color: '#9ca3af', fontSize: 10.5 }}>K</span>
-          </button>
-          <button type="button" role="menuitem" style={ctxBtnStyle} onClick={() => { setCtxMenu(null); setPerfVisible((v) => !v); }}>
-            <span>{perfVisible ? 'Hide' : 'Show'} Performance Overlay</span>
-            <span style={{ color: '#9ca3af', fontSize: 10.5 }}>{entityTotal}</span>
-          </button>
-          <div style={{ height: 1, background: '#e5e7eb', margin: '3px 0' }} />
-
-          {/* Grid Size ▸ */}
-          <div style={{ position: 'relative' }} onMouseEnter={() => setOpenSub('grid')}>
-            <button
-              type="button"
-              role="menuitem"
-              style={{
-                ...ctxBtnStyle,
-                background: openSub === 'grid' ? '#4d88ff' : 'transparent',
-                color: openSub === 'grid' ? '#ffffff' : '#1f2329'
-              }}
-              onClick={() => setOpenSub(openSub === 'grid' ? null : 'grid')}
-            >
-              <span>Grid Size</span><span>▸</span>
+          <div
+            ref={ctxMenuRef}
+            role="menu"
+            aria-label="PCB Canvas Context Menu"
+            onKeyDown={(e: { key: string; preventDefault: () => void }) => {
+              if (e.key === 'Escape') { e.preventDefault(); setCtxMenu(null); setOpenSub(null); return; }
+              const items = ctxMenuRef.current ? Array.from(ctxMenuRef.current.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])')).filter((el) => el.offsetParent !== null) : [];
+              const next = menuIndexForKey(items.indexOf(document.activeElement as HTMLElement), items.length, e.key);
+              if (next == null) return;
+              e.preventDefault();
+              items[next]?.focus();
+            }}
+            style={{
+              position: 'fixed',
+              left: pos.left,
+              top: pos.top,
+              width: 214,
+              background: 'var(--surface-1, #1f2228)',
+              color: 'var(--text-1, #f5f6f8)',
+              border: '1px solid var(--stroke-strong, rgba(255,255,255,.16))',
+              borderRadius: 10,
+              boxShadow: 'var(--shadow-pop, 0 18px 48px rgba(0,0,0,0.45))',
+              padding: 5,
+              zIndex: 1290
+            }}
+          >
+            <button type="button" role="menuitem" style={ctxBtnStyle} onClick={() => { setCtxMenu(null); onSelectAll?.(); }}>
+              <span>Select All</span>
+              <span style={{ color: 'var(--text-3)', fontSize: 10.5 }}>Ctrl+A</span>
             </button>
-            {openSub === 'grid' && (
-              <div style={{
-                position: 'absolute', left: '100%', top: -120, width: 174, maxHeight: 480, overflowY: 'auto',
-                background: '#ffffff', border: '1px solid #c6c6c6', borderRadius: 2,
-                boxShadow: '0 8px 22px rgba(0,0,0,0.22)', padding: '4px 0', zIndex: 1300
-              }}>
-                {GRID_MIL_PRESETS.map((p) => {
-                  const active = Math.abs(grid.sizeMm - p.mm) < 0.004;
-                  return (
-                    <button
-                      key={p.label}
-                      type="button"
-                      onClick={() => {
-                        if (onChangeGrid) onChangeGrid({ ...grid, sizeMm: p.mm });
-                        setCtxMenu(null);
-                        setOpenSub(null);
-                        if (onToast) onToast(`Grid size set to ${p.label}.`);
-                      }}
-                      style={{ ...ctxBtnStyle, padding: '4px 12px', background: active ? '#eaf2ff' : 'transparent', color: active ? '#1d4ed8' : '#1f2329' }}
-                    >
-                      <span>{p.label}</span>
-                    </button>
-                  );
-                })}
-                <div style={{ height: 1, background: '#e5e7eb', margin: '4px 6px' }} />
-                {GRID_MM_PRESETS.map((p) => {
-                  const active = Math.abs(grid.sizeMm - p.mm) < 0.004;
-                  return (
-                    <button
-                      key={p.label}
-                      type="button"
-                      onClick={() => {
-                        if (onChangeGrid) onChangeGrid({ ...grid, sizeMm: p.mm });
-                        setCtxMenu(null);
-                        setOpenSub(null);
-                        if (onToast) onToast(`Grid size set to ${p.label}.`);
-                      }}
-                      style={{ ...ctxBtnStyle, padding: '4px 12px', background: active ? '#eaf2ff' : 'transparent', color: active ? '#1d4ed8' : '#1f2329' }}
-                    >
-                      <span>{p.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* Snap Size ▸ */}
-          <div style={{ position: 'relative' }} onMouseEnter={() => setOpenSub('snap')}>
-            <button
-              type="button"
-              role="menuitem"
-              style={{
-                ...ctxBtnStyle,
-                background: openSub === 'snap' ? '#4d88ff' : 'transparent',
-                color: openSub === 'snap' ? '#ffffff' : '#1f2329'
-              }}
-              onClick={() => setOpenSub(openSub === 'snap' ? null : 'snap')}
-            >
-              <span>Snap Size</span><span>▸</span>
+            <button type="button" role="menuitem" style={ctxBtnStyle} onClick={() => { setCtxMenu(null); onOpenLibrary?.(); }}>
+              <span>Place Component…</span>
+              <span style={{ color: 'var(--text-3)', fontSize: 10.5 }}>Shift+F</span>
             </button>
-            {openSub === 'snap' && (
-              <div style={{
-                position: 'absolute', left: '100%', top: -155, width: 174, maxHeight: 520, overflowY: 'auto',
-                background: '#ffffff', border: '1px solid #c6c6c6', borderRadius: 2,
-                boxShadow: '0 8px 22px rgba(0,0,0,0.22)', padding: '4px 0', zIndex: 1300
-              }}>
-                {SNAP_MIL_PRESETS.map((p) => {
-                  const active = Math.abs(snapSizeMm - p.mm) < 0.0015;
-                  return (
-                    <button
-                      key={p.label}
-                      type="button"
-                      onClick={() => {
-                        if (onChangeSnapSize) onChangeSnapSize(p.mm);
-                        setCtxMenu(null);
-                        setOpenSub(null);
-                        if (onToast) onToast(`Snap size set to ${p.label}.`);
-                      }}
-                      style={{ ...ctxBtnStyle, padding: '4px 12px', background: active ? '#eaf2ff' : 'transparent', color: active ? '#1d4ed8' : '#1f2329' }}
-                    >
-                      <span>{p.label}</span>
-                    </button>
-                  );
-                })}
-                <div style={{ height: 1, background: '#e5e7eb', margin: '4px 6px' }} />
-                {GRID_MM_PRESETS.map((p) => {
-                  const active = Math.abs(snapSizeMm - p.mm) < 0.0015;
-                  return (
-                    <button
-                      key={p.label}
-                      type="button"
-                      onClick={() => {
-                        if (onChangeSnapSize) onChangeSnapSize(p.mm);
-                        setCtxMenu(null);
-                        setOpenSub(null);
-                        if (onToast) onToast(`Snap size set to ${p.label}.`);
-                      }}
-                      style={{ ...ctxBtnStyle, padding: '4px 12px', background: active ? '#eaf2ff' : 'transparent', color: active ? '#1d4ed8' : '#1f2329' }}
-                    >
-                      <span>{p.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* Copper Area ▸ */}
-          <div style={{ position: 'relative' }} onMouseEnter={() => setOpenSub('copper')}>
-            <button type="button" role="menuitem" style={{ ...ctxBtnStyle, background: openSub === 'copper' ? '#eaf2ff' : 'transparent' }} onClick={() => setOpenSub(openSub === 'copper' ? null : 'copper')}>
-              <span>Copper Area</span><span>▸</span>
+            <button type="button" role="menuitem" style={ctxBtnStyle} onClick={() => { setCtxMenu(null); onOpenFindSimilar?.(); }}>
+              <span>Find Similar Objects…</span>
             </button>
-            {openSub === 'copper' && (
-              <div style={{
-                position: 'absolute', left: '100%', top: -4, width: 174,
-                background: '#ffffff', border: '1px solid #c6c6c6', borderRadius: 4,
-                boxShadow: '0 8px 22px rgba(0,0,0,0.22)', padding: '3px 0', zIndex: 1300
-              }}>
-                <button type="button" style={ctxBtnStyle} onClick={() => { setCtxMenu(null); setOpenSub(null); onToast && onToast('Rebuilt selected copper pour.'); }}>
-                  <span>Rebuild Selected</span>
+            <button type="button" role="menuitem" style={ctxBtnStyle} onClick={() => { setCtxMenu(null); onPasteComponent?.(); }}>
+              <span>Paste</span>
+              <span style={{ color: 'var(--text-3)', fontSize: 10.5 }}>Ctrl+V</span>
+            </button>
+            {selectedTraceId && onDeleteTrack && (
+              <>
+                <div style={{ height: 1, background: 'var(--stroke)', margin: '4px 6px' }} />
+                <button type="button" role="menuitem" style={ctxBtnStyle} onClick={() => { onDeleteTrack(selectedTraceId, false); setSelectedTraceId(null); setCtxMenu(null); }}>
+                  <span>Delete Copper Track</span>
                 </button>
-                <button type="button" style={ctxBtnStyle} onClick={() => { setCtxMenu(null); setOpenSub(null); onToast && onToast('Rebuilt all copper areas (TopLayer GND, BottomLayer GND).'); }}>
-                  <span>Rebuild All</span>
+                <button type="button" role="menuitem" style={{ ...ctxBtnStyle, color: 'var(--red, #ff453a)' }} onClick={() => { onDeleteTrack(selectedTraceId, true); setSelectedTraceId(null); setCtxMenu(null); }}>
+                  <span>Disconnect Track &amp; Board Wire</span>
                 </button>
-                <button type="button" style={ctxBtnStyle} onClick={() => { setCtxMenu(null); setOpenSub(null); onToast && onToast('Copper Area Manager: 2 pours active.'); }}>
-                  <span>Copper Area Manager…</span>
-                </button>
-              </div>
+              </>
             )}
-          </div>
+            <div style={{ height: 1, background: 'var(--stroke)', margin: '4px 6px' }} />
+            <button type="button" role="menuitem" style={ctxBtnStyle} onClick={() => { zoomAroundCenter(1.25); setCtxMenu(null); }}>
+              <span>Zoom In</span><span style={{ color: 'var(--text-3)', fontSize: 10.5 }}>+</span>
+            </button>
+            <button type="button" role="menuitem" style={ctxBtnStyle} onClick={() => { zoomAroundCenter(0.8); setCtxMenu(null); }}>
+              <span>Zoom Out</span><span style={{ color: 'var(--text-3)', fontSize: 10.5 }}>−</span>
+            </button>
+            <button type="button" role="menuitem" style={ctxBtnStyle} onClick={() => { setCtxMenu(null); onFitView?.(); }}>
+              <span>Fit in Window</span><span style={{ color: 'var(--text-3)', fontSize: 10.5 }}>F</span>
+            </button>
+            <button type="button" role="menuitem" style={ctxBtnStyle} onClick={() => { setCtxMenu(null); setPerfVisible((v) => !v); }}>
+              <span>{perfVisible ? 'Hide' : 'Show'} Performance HUD</span>
+              <span style={{ color: 'var(--text-3)', fontSize: 10.5 }}>{entityTotal}</span>
+            </button>
+            <div style={{ height: 1, background: 'var(--stroke)', margin: '4px 6px' }} />
 
-          <div style={{ height: 1, background: '#e5e7eb', margin: '3px 0' }} />
-          <button type="button" role="menuitem" style={ctxBtnStyle} onClick={() => { setCtxMenu(null); onOpenDesignRule && onOpenDesignRule(); }}>
-            <span>Design Rule…</span>
-          </button>
-          <button type="button" role="menuitem" style={ctxBtnStyle} onClick={() => { setCtxMenu(null); onOpenLayerManager && onOpenLayerManager(); }}>
-            <span>Layer Manager…</span>
-          </button>
-          <button type="button" role="menuitem" style={ctxBtnStyle} onClick={() => { setCtxMenu(null); onOpenCanvasProperties && onOpenCanvasProperties(); }}>
-            <span>Canvas Properties…</span>
-          </button>
-        </div>
+            {([
+              {
+                key: 'grid' as const,
+                title: `Grid Size (${grid.sizeMm}mm)`,
+                currentMm: grid.sizeMm,
+                commit: (mm: number, label: string) => {
+                  onChangeGrid?.({ ...grid, sizeMm: mm });
+                  onToast?.(`Grid size set to ${label}.`);
+                }
+              },
+              {
+                key: 'snap' as const,
+                title: `Snap Size (${snapSizeMm}mm)`,
+                currentMm: snapSizeMm,
+                commit: (mm: number, label: string) => {
+                  onChangeSnapSize?.(mm);
+                  onToast?.(`Snap size set to ${label}.`);
+                }
+              }
+            ]).map((sub) => (
+              <div key={sub.key} style={{ position: 'relative' }} onMouseEnter={() => setOpenSub(sub.key)}>
+                <button type="button" role="menuitem" style={ctxBtnStyle} onClick={() => setOpenSub(openSub === sub.key ? null : sub.key)}>
+                  <span>{sub.title}</span><span>▸</span>
+                </button>
+                {openSub === sub.key && (
+                  <div style={{
+                    position: 'absolute', left: '100%', top: -24, width: 156,
+                    background: 'var(--surface-1, #1f2228)', border: '1px solid var(--stroke-strong)', borderRadius: 8,
+                    boxShadow: 'var(--shadow-pop)', padding: 4, zIndex: 1300
+                  }}>
+                    {GRID_MM_PRESETS.map((p) => (
+                      <button
+                        key={p.label}
+                        type="button"
+                        style={{ ...ctxBtnStyle, color: Math.abs(sub.currentMm - p.mm) < 0.004 ? 'var(--accent-bright)' : 'var(--text-1)' }}
+                        onClick={() => {
+                          sub.commit(p.mm, p.label);
+                          setCtxMenu(null);
+                          setOpenSub(null);
+                        }}
+                      >
+                        <span>{p.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+
+            <div style={{ height: 1, background: 'var(--stroke)', margin: '4px 6px' }} />
+            <button type="button" role="menuitem" style={ctxBtnStyle} onClick={() => { setCtxMenu(null); onOpenDesignRule?.(); }}>
+              <span>Design Rules…</span>
+            </button>
+            <button type="button" role="menuitem" style={ctxBtnStyle} onClick={() => { setCtxMenu(null); onOpenLayerManager?.(); }}>
+              <span>Layer Manager…</span>
+            </button>
+            <button type="button" role="menuitem" style={ctxBtnStyle} onClick={() => { setCtxMenu(null); onOpenCanvasProperties?.(); }}>
+              <span>Canvas Properties…</span>
+            </button>
+          </div>
         );
       })()}
     </div>
