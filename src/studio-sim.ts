@@ -1,8 +1,7 @@
 // @ts-nocheck
 /* Schemarick Studio simulation core (CK extraction): state-parameterised buildNets/solvePass/
-   sketchApi/tickInner moved verbatim from Studio.jsx so Node tests can drive the real sim.
-   UMD root-first (browser: window globals set by logic.js/data.js/sketch.js; Node: require).
-   Studio.jsx keeps rendering/camera/wiring and delegates tick() here via hooks. */
+   sketchApi/tickInner extracted from Studio.tsx so Node tests can drive the real sim.
+   Pure ESM TypeScript module. Studio.tsx keeps rendering/camera/wiring and delegates tick() here via hooks. */
 import { reportCaughtError } from './studio/error-reporting.ts';
 import L from './core/logic.ts';
 import D from './core/data.ts';

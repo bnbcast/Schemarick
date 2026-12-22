@@ -86,7 +86,7 @@ test('0877: check-bundle passes within budget and fails when a chunk is oversize
 function versionFixture(dir: string, pkg: string, sw: string, cargo: string): void {
   writeTree(dir, {
     'package.json': JSON.stringify({ name: 'fixture', version: pkg }, null, 2) + '\n',
-    'public/sw.js': `const SCHEMARICK_VERSION = '${sw}';\n`,
+    'src/sw.ts': `const SCHEMARICK_VERSION = '${sw}';\n`,
     'crates/sim-core/Cargo.toml': `[package]\nname = "sim-core"\nversion = "${cargo}"\n`
   });
 }
@@ -102,7 +102,7 @@ test('0878: sync-version detects drift, bumps atomically and honours --check/--d
     versionFixture(dir, '1.2.3', '1.2.2', '1.2.3');
     const swDrift = runNode(SCRIPTS('sync-version.ts'), ['--check'], { cwd: dir });
     assert.equal(swDrift.status, 1);
-    assert.match(swDrift.combined, /version drift: package\.json=1\.2\.3 sw\.js=1\.2\.2/);
+    assert.match(swDrift.combined, /version drift: package\.json=1\.2\.3 sw\.ts=1\.2\.2/);
 
     versionFixture(dir, '1.2.3', '1.2.3', '1.2.1');
     const cargoDrift = runNode(SCRIPTS('sync-version.ts'), ['--check'], { cwd: dir });
@@ -123,7 +123,7 @@ test('0878: sync-version detects drift, bumps atomically and honours --check/--d
     const bump = runNode(SCRIPTS('sync-version.ts'), ['--bump=minor'], { cwd: dir });
     assert.equal(bump.status, 0, bump.combined);
     assert.equal(JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).version, '1.3.0');
-    assert.match(readFileSync(join(dir, 'public/sw.js'), 'utf8'), /SCHEMARICK_VERSION = '1\.3\.0'/);
+    assert.match(readFileSync(join(dir, 'src/sw.ts'), 'utf8'), /SCHEMARICK_VERSION = '1\.3\.0'/);
     assert.match(readFileSync(join(dir, 'crates/sim-core/Cargo.toml'), 'utf8'), /version = "1\.3\.0"/);
 
     const conflicting = runNode(SCRIPTS('sync-version.ts'), ['--check', '--bump=patch'], { cwd: dir });
@@ -234,9 +234,9 @@ test('0879: gen-path-shells writes 200-shells for every sitemap route plus a 404
 
 test('0880: service worker versioning and activate-time pruning handle a release upgrade', () => {
   const pkg = JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8')) as { version: string };
-  const sw = readFileSync(join(REPO_ROOT, 'public/sw.js'), 'utf8');
+  const sw = readFileSync(join(REPO_ROOT, 'src/sw.ts'), 'utf8');
   const versionMatch = sw.match(/const SCHEMARICK_VERSION = '([^']+)'/);
-  assert.ok(versionMatch, 'sw.js declares a version');
+  assert.ok(versionMatch, 'sw.ts declares a version');
   assert.equal(versionMatch![1], pkg.version, 'sw version matches package.json');
 
   const staticName = (v: string) => `schemarick-static-v${v}`;
@@ -293,7 +293,7 @@ test('0874: path sanitizers normalize Windows, POSIX, spaces and non-ASCII names
   try {
     writeTree(spaced, {
       'package.json': JSON.stringify({ version: '2.0.0' }),
-      'public/sw.js': "const SCHEMARICK_VERSION = '2.0.0';\n",
+      'src/sw.ts': "const SCHEMARICK_VERSION = '2.0.0';\n",
       'crates/sim-core/Cargo.toml': '[package]\nversion = "2.0.0"\n'
     });
     const res = runNode(SCRIPTS('sync-version.ts'), ['--check'], { cwd: spaced });

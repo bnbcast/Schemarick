@@ -1,4 +1,4 @@
-/* Typed TypeScript facade over src/sketch.js and src/studio-sim.js (UMD globals). */
+/* Typed TypeScript facade over src/sketch.ts and src/studio-sim.ts (pure ESM). */
 import './sketch.ts';
 import './studio-sim.ts';
 import type { SchemarickSketchApi } from './sketch-types.ts';

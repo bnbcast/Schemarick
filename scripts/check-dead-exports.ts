@@ -24,6 +24,7 @@ export const BASELINE_FILE = join(REPO_ROOT, '.dead-exports-baseline.json');
 /** Files that are entry points: their exports are consumed by the bundler. */
 export const ENTRY_POINTS: ReadonlyArray<string> = Object.freeze([
   'src/main.tsx',
+  'src/sw.ts',
   'src/Studio.tsx',
   'src/App.tsx',
   'src/shared.ts',

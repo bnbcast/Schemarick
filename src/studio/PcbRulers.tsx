@@ -65,8 +65,7 @@ export function PcbTopRuler({
   zoom,
   cursorX,
   worldStartMm,
-  pxPerMm,
-  lightEasyEda
+  pxPerMm
 }: Pick<PcbRulersProps, 'widthPx' | 'mmPerPx' | 'zoom' | 'cursorX' | 'worldStartMm' | 'pxPerMm' | 'lightEasyEda'>) {
   const useCam = typeof worldStartMm === 'number' && typeof pxPerMm === 'number';
   const camTicks = useCam ? buildCameraTicks(widthPx, worldStartMm, pxPerMm, false) : null;
@@ -79,14 +78,15 @@ export function PcbTopRuler({
         position: 'relative',
         height: 20,
         marginLeft: 20,
-        background: lightEasyEda ? '#f7f7f7' : 'var(--bg-window, #f8fafc)',
-        borderBottom: lightEasyEda ? '1px solid #c8c8c8' : '1px solid var(--stroke, rgba(15,23,42,.18))',
+        background: 'var(--mac-subbar-bg)',
+        borderBottom: '1px solid var(--mac-hairline)',
         overflow: 'hidden',
         flexShrink: 0,
         fontSize: 9.5,
         lineHeight: '10px',
-        color: lightEasyEda ? '#767676' : 'var(--muted, #64748b)',
-        fontFamily: 'sans-serif'
+        color: 'var(--text-3)',
+        fontFamily: 'var(--mono)',
+        fontVariantNumeric: 'tabular-nums'
       }}
     >
       {camTicks
@@ -103,8 +103,8 @@ export function PcbTopRuler({
             >
               {t.major && (
                 <>
-                  <span style={{ position: 'absolute', left: 0, top: 2, bottom: 0, width: 1, background: '#a3a3a3' }} />
-                  <span style={{ position: 'absolute', top: 2, left: 3, whiteSpace: 'nowrap' }}>{t.label}</span>
+                  <span style={{ position: 'absolute', left: 0, top: 2, bottom: 0, width: 1, background: 'var(--mac-hairline-strong)' }} />
+                  <span style={{ position: 'absolute', top: 3, left: 3, whiteSpace: 'nowrap' }}>{t.label}</span>
                 </>
               )}
               {!t.major && (
@@ -115,7 +115,7 @@ export function PcbTopRuler({
                     left: 0,
                     width: 1,
                     height: t.mid ? 7 : 4,
-                    background: '#bdbdbd'
+                    background: 'var(--mac-hairline-strong)'
                   }}
                 />
               )}
@@ -129,15 +129,15 @@ export function PcbTopRuler({
                 left: t.px,
                 top: 0,
                 bottom: 0,
-                borderLeft: t.major ? '1px solid var(--stroke, rgba(15,23,42,.32))' : '1px solid transparent'
+                borderLeft: t.major ? '1px solid var(--mac-hairline-strong)' : '1px solid transparent'
               }}
             >
-              {t.major && <span style={{ position: 'absolute', top: 2, left: 3, whiteSpace: 'nowrap' }}>{t.mm}</span>}
-              {!t.major && <span style={{ position: 'absolute', bottom: 0, left: 0, width: 1, height: 5, background: 'var(--stroke, rgba(15,23,42,.24))' }} />}
+              {t.major && <span style={{ position: 'absolute', top: 3, left: 3, whiteSpace: 'nowrap' }}>{t.mm}</span>}
+              {!t.major && <span style={{ position: 'absolute', bottom: 0, left: 0, width: 1, height: 5, background: 'var(--mac-hairline-strong)' }} />}
             </div>
           ))}
       {cursorX != null && (
-        <div style={{ position: 'absolute', left: cursorX, top: 0, bottom: 0, width: 1.5, background: '#2563eb' }} />
+        <div style={{ position: 'absolute', left: cursorX, top: 0, bottom: 0, width: 1.5, background: 'var(--accent)' }} />
       )}
     </div>
   );
@@ -150,8 +150,7 @@ export function PcbLeftRuler({
   cursorY,
   worldStartMm,
   pxPerMm,
-  invertY,
-  lightEasyEda
+  invertY
 }: Pick<PcbRulersProps, 'heightPx' | 'mmPerPx' | 'zoom' | 'cursorY' | 'worldStartMm' | 'pxPerMm' | 'invertY' | 'lightEasyEda'>) {
   const useCam = typeof worldStartMm === 'number' && typeof pxPerMm === 'number';
   const camTicks = useCam ? buildCameraTicks(heightPx, worldStartMm, pxPerMm, Boolean(invertY)) : null;
@@ -163,13 +162,14 @@ export function PcbLeftRuler({
       style={{
         position: 'relative',
         width: 20,
-        background: lightEasyEda ? '#f7f7f7' : 'var(--bg-window, #f8fafc)',
-        borderRight: lightEasyEda ? '1px solid #c8c8c8' : '1px solid var(--stroke, rgba(15,23,42,.18))',
+        background: 'var(--mac-subbar-bg)',
+        borderRight: '1px solid var(--mac-hairline)',
         overflow: 'hidden',
         flexShrink: 0,
         fontSize: 9,
-        color: lightEasyEda ? '#767676' : 'var(--muted, #64748b)',
-        fontFamily: 'sans-serif'
+        color: 'var(--text-3)',
+        fontFamily: 'var(--mono)',
+        fontVariantNumeric: 'tabular-nums'
       }}
     >
       {camTicks
@@ -181,7 +181,7 @@ export function PcbLeftRuler({
                 top: t.px,
                 right: 0,
                 width: t.major ? 18 : t.mid ? 7 : 4,
-                borderTop: t.major ? '1px solid #a3a3a3' : '1px solid #bdbdbd',
+                borderTop: '1px solid var(--mac-hairline-strong)',
                 pointerEvents: 'none'
               }}
             >
@@ -209,7 +209,7 @@ export function PcbLeftRuler({
                 top: t.px,
                 right: 0,
                 width: t.major ? 10 : 5,
-                borderTop: '1px solid var(--stroke, rgba(15,23,42,.28))'
+                borderTop: '1px solid var(--mac-hairline-strong)'
               }}
             >
               {t.major && (
@@ -220,7 +220,7 @@ export function PcbLeftRuler({
             </div>
           ))}
       {cursorY != null && (
-        <div style={{ position: 'absolute', top: cursorY, left: 0, right: 0, height: 1.5, background: '#2563eb' }} />
+        <div style={{ position: 'absolute', top: cursorY, left: 0, right: 0, height: 1.5, background: 'var(--accent)' }} />
       )}
     </div>
   );

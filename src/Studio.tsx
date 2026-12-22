@@ -174,7 +174,7 @@ function StudioContextMenu({ x, y, onClose, children }) {
   );
 }
 
-export default function Studio({ presetId, addSlug, shareState, tutor, concept, onToast }) {
+export default function Studio({ presetId, addSlug, shareState, tutor, concept, onToast, appChrome = null }) {
   const S = useRef({
     instances: [], wires: [], selected: null, selIds: new Set(), selWire: null, pendingPin: null, pendingWaypoints: [], pendingFree: null, breakpoints: new Set(), // selIds = multi-selection set (selected mirrors it when size===1); pendingFree = {wi,end} loose wire end awaiting a pin click; breakpoints = main-file line numbers
     running: false, simMs: 0, serial: [], plot: [], chPlot: { A0: [], A1: [], D9: [], D13: [] }, logicBuf: Array.from({ length: 16 }, () => []), counter: 0, autoscroll: true,
@@ -297,6 +297,8 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
   const [simSpeed, setSimSpeed] = useState(1); // 0.5 | 1 | 2
   const [partsTab, setPartsTab] = useState('lib'); // 'project' | 'lib' | 'core' | 'bom'
   const [boardDocTab, setBoardDocTab] = useState<'board' | 'start'>('board');
+  const [cadLeftSlotEl, setCadLeftSlotEl] = useState<HTMLDivElement | null>(null);
+  const [cadRightSlotEl, setCadRightSlotEl] = useState<HTMLDivElement | null>(null);
   const [activeWireColor, setActiveWireColor] = useState('#30D158');
   const activeWireColorRef = useRef('#30D158');
   const [activeWireStyle, setActiveWireStyle] = useState<'ortho' | 'curved' | 'angled' | 'straight'>('ortho');
@@ -6627,6 +6629,7 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
 
       {/* ---------- Unified Persistent Studio Top Chrome (All Modes + Split View) ---------- */}
       <StudioToolbar
+        appChrome={appChrome}
         partsOpen={partsOpen}
         onToggleParts={() => setPartsOpen((o) => !o)}
         presetId={st.presetId}
@@ -6804,9 +6807,12 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
 
       <div className="warn-bar" ref={warnRef} role="alert" />
 
-      {/* ---------- Main Full-Viewport 3-Zone Workbench ---------- */}
+      {/* ---------- Main Full-Viewport 3-Zone Workbench (Single Left Sidebar | Canvas | Single Right Sidebar) ---------- */}
       <div className="studio-workbench">
-        {partsOpen && (
+        {partsOpen && splitMode === 'off' && viewMode === 'pcb' && (
+          <div ref={setCadLeftSlotEl} className="studio-cad-left-slot" />
+        )}
+        {partsOpen && !(splitMode === 'off' && viewMode === 'pcb') && (
           <>
             <ErrorBoundary label="Component Library" onReset={recoverPanes}>
             <aside ref={partsSheetRef} className="studio-parts" style={{ width: partsWidth, flexBasis: partsWidth }} aria-label="Component Library"
@@ -7050,6 +7056,11 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                   gitDirtyCount={gitDirtyCount}
                   recentCommits={gitRecentCommits}
                   onOpenGit={() => setGitOpen(true)}
+                  leftSidebarSlot={!inSplit && cadMode === 'pcb' && partsOpen ? cadLeftSlotEl : null}
+                  rightInspectorSlot={!inSplit && rightOpen && rightTab === 'inspect' ? cadRightSlotEl : null}
+                  onEnsureLeftSidebarOpen={() => setPartsOpen(true)}
+                  onEnsureRightSidebarOpen={() => { setRightOpen(true); setRightTab('inspect'); }}
+                  onCloseRightSidebar={() => setRightOpen(false)}
                 />
               </ErrorBoundary>
             );
@@ -7098,42 +7109,52 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
                 secondaryContent={secondaryNode}
                 primaryContent={(
                   <>
-                    {showBoardInPrimary && splitMode === 'off' && (
-                      <div
-                        data-testid="board-doc-tabs"
-                        style={{
-                          height: 28,
-                          background: 'var(--bg-window)',
-                          borderBottom: '1px solid var(--stroke)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          paddingLeft: 8,
-                          gap: 4,
-                          flexShrink: 0,
-                          userSelect: 'none'
-                        }}
-                      >
-                        <button
-                          type="button"
-                          data-testid="board-tab-start"
-                          className={`sw-btn${boardDocTab === 'start' ? ' active' : ''}`}
-                          style={{ height: 22, fontSize: 11.5 }}
-                          onClick={() => setBoardDocTab('start')}
+                    {showBoardInPrimary && splitMode === 'off' && (() => {
+                      const isDirty = boardFileLabel.startsWith('*');
+                      const extMatch = boardFileLabel.match(/(\.[a-z0-9]+)$/i);
+                      const ext = extMatch ? extMatch[1] : '.brd';
+                      const cleanTitle = boardFileLabel.replace(/^\*/, '').replace(/\.[a-z0-9]+$/i, '').replace(/_+/g, ' ').replace(/\s+/g, ' ').trim();
+                      return (
+                        <div
+                          data-testid="board-doc-tabs"
+                          role="tablist"
+                          aria-label="Board Documents"
+                          className="mac-doc-tabs"
                         >
-                          Start
-                        </button>
-                        <button
-                          type="button"
-                          data-testid="board-tab-current"
-                          className={`sw-btn${boardDocTab === 'board' ? ' active' : ''}`}
-                          style={{ height: 22, fontSize: 11.5 }}
-                          onClick={() => setBoardDocTab('board')}
-                        >
-                          <span style={{ color: 'var(--orange)', fontSize: 11 }} aria-hidden="true">▣</span>
-                          <span>{boardFileLabel}</span>
-                        </button>
-                      </div>
-                    )}
+                          <button
+                            type="button"
+                            role="tab"
+                            aria-selected={boardDocTab === 'start'}
+                            data-testid="board-tab-start"
+                            className={`mac-doc-tab${boardDocTab === 'start' ? ' active' : ''}`}
+                            onClick={() => setBoardDocTab('start')}
+                          >
+                            <svg width="12.5" height="12.5" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <path d="M3.5 9.5L10 3.8l6.5 5.7" />
+                              <path d="M5.5 8.5v7.2a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1V8.5" />
+                            </svg>
+                            <span>Start</span>
+                          </button>
+                          <span className="mac-doc-sep" aria-hidden="true" />
+                          <button
+                            type="button"
+                            role="tab"
+                            aria-selected={boardDocTab === 'board'}
+                            data-testid="board-tab-current"
+                            className={`mac-doc-tab${boardDocTab === 'board' ? ' active' : ''}`}
+                            onClick={() => setBoardDocTab('board')}
+                          >
+                            <svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="var(--orange)" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <rect x="4" y="4" width="12" height="12" rx="2" />
+                              <path d="M8 8h4v4H8z" />
+                            </svg>
+                            <span className="mac-doc-tab-name">{cleanTitle}</span>
+                            <span className="mac-doc-ext">{ext}</span>
+                            {isDirty && <span className="mac-doc-dirty" title="Unsaved changes" aria-hidden="true" />}
+                          </button>
+                        </div>
+                      );
+                    })()}
 
                     {showBoardInPrimary && splitMode === 'off' && boardDocTab === 'start' && (
                       <WorkspaceStartPage
@@ -7628,43 +7649,49 @@ export default function Studio({ presetId, addSlug, shareState, tutor, concept, 
               <div className="right-body">
                 {rightTab === 'inspect' && (
                   <ErrorBoundary label="Inspector Pane" onReset={recoverPanes}>
-                    <StudioUnifiedInspector
-                      instances={projectSelectors.instances(viewDoc) as CircuitInstance[]}
-                      wiresCount={projectSelectors.wires(viewDoc).length}
-                      nets={projectSelectors.nets(viewDoc)}
-                      bySlug={bySlug}
-                      pcbScene={livePcbScene}
-                      selectedInst={selInst}
-                      activeNetIndex={activeNet}
-                      activeNetName={activePcbNetName}
-                      onSelectNet={(ni, nName) => { setActiveNet(ni); setActivePcbNetName(nName); }}
-                      onSelectInstance={(instId) => selectInstance(instId)}
-                      onPatchComponent={(idOrRef, patch) => {
-                        const { next, updated, error } = cmdUpdatePartEverywhere(currentSyncState(), idOrRef, patch);
-                        if (error) { onToast(error); return; }
-                        if (updated) commitSyncState(next, 'Update ' + updated.k);
-                      }}
-                      onRotatePcb={(idOrRef, deltaDeg) => {
-                        const posMap = new Map(livePcbScene.components.map((c) => [c.id, { x: c.xMm, y: c.yMm, rot: c.rotationDeg }]));
-                        commitSyncState(cmdTransformPcbParts(currentSyncState(), [idOrRef], { kind: 'rotate', deltaDeg, currentPositions: posMap }), 'Rotate PCB part');
-                      }}
-                      onFlipPcbLayer={(idOrRef) => {
-                        const posMap = new Map(livePcbScene.components.map((c) => [c.id, { x: c.xMm, y: c.yMm, layer: c.layer === 'BottomLayer' ? 'BottomLayer' : 'TopLayer' }]));
-                        commitSyncState(cmdTransformPcbParts(currentSyncState(), [idOrRef], { kind: 'flip', currentPositions: posMap }), 'Flip PCB layer');
-                      }}
-                      onDuplicatePart={(idOrRef) => {
-                        const { next, duplicated } = cmdDuplicatePartsEverywhere(currentSyncState(), [idOrRef]);
-                        if (duplicated[0]) { commitSyncState(next, 'Duplicate ' + duplicated[0].k); selectInstance(duplicated[0].id); }
-                      }}
-                      onDeletePart={(idOrRef) => {
-                        const { next, removed } = cmdDeletePartsEverywhere(currentSyncState(), [idOrRef]);
-                        if (removed.length) { commitSyncState(next, 'Delete ' + removed[0].k); clearSelection(); }
-                      }}
-                      onChangeOutlinePreset={(preset) => {
-                        commitSyncState(cmdSetPcbOutlinePreset(currentSyncState(), preset), 'Change PCB outline');
-                      }}
-                    />
-                    {inspectorBody}
+                    {splitMode === 'off' && (viewMode === 'pcb' || viewMode === 'schematic') ? (
+                      <div ref={setCadRightSlotEl} className="studio-cad-right-slot" />
+                    ) : (
+                      <>
+                        <StudioUnifiedInspector
+                          instances={projectSelectors.instances(viewDoc) as CircuitInstance[]}
+                          wiresCount={projectSelectors.wires(viewDoc).length}
+                          nets={projectSelectors.nets(viewDoc)}
+                          bySlug={bySlug}
+                          pcbScene={livePcbScene}
+                          selectedInst={selInst}
+                          activeNetIndex={activeNet}
+                          activeNetName={activePcbNetName}
+                          onSelectNet={(ni, nName) => { setActiveNet(ni); setActivePcbNetName(nName); }}
+                          onSelectInstance={(instId) => selectInstance(instId)}
+                          onPatchComponent={(idOrRef, patch) => {
+                            const { next, updated, error } = cmdUpdatePartEverywhere(currentSyncState(), idOrRef, patch);
+                            if (error) { onToast(error); return; }
+                            if (updated) commitSyncState(next, 'Update ' + updated.k);
+                          }}
+                          onRotatePcb={(idOrRef, deltaDeg) => {
+                            const posMap = new Map(livePcbScene.components.map((c) => [c.id, { x: c.xMm, y: c.yMm, rot: c.rotationDeg }]));
+                            commitSyncState(cmdTransformPcbParts(currentSyncState(), [idOrRef], { kind: 'rotate', deltaDeg, currentPositions: posMap }), 'Rotate PCB part');
+                          }}
+                          onFlipPcbLayer={(idOrRef) => {
+                            const posMap = new Map(livePcbScene.components.map((c) => [c.id, { x: c.xMm, y: c.yMm, layer: c.layer === 'BottomLayer' ? 'BottomLayer' : 'TopLayer' }]));
+                            commitSyncState(cmdTransformPcbParts(currentSyncState(), [idOrRef], { kind: 'flip', currentPositions: posMap }), 'Flip PCB layer');
+                          }}
+                          onDuplicatePart={(idOrRef) => {
+                            const { next, duplicated } = cmdDuplicatePartsEverywhere(currentSyncState(), [idOrRef]);
+                            if (duplicated[0]) { commitSyncState(next, 'Duplicate ' + duplicated[0].k); selectInstance(duplicated[0].id); }
+                          }}
+                          onDeletePart={(idOrRef) => {
+                            const { next, removed } = cmdDeletePartsEverywhere(currentSyncState(), [idOrRef]);
+                            if (removed.length) { commitSyncState(next, 'Delete ' + removed[0].k); clearSelection(); }
+                          }}
+                          onChangeOutlinePreset={(preset) => {
+                            commitSyncState(cmdSetPcbOutlinePreset(currentSyncState(), preset), 'Change PCB outline');
+                          }}
+                        />
+                        {inspectorBody}
+                      </>
+                    )}
                   </ErrorBoundary>
                 )}
                 {rightTab === 'code' && <ErrorBoundary label="Code Editor Pane" onReset={recoverPanes}>{codeBody}</ErrorBoundary>}

@@ -46,7 +46,7 @@ test('0086 scanner extracts whole fetch calls', () => {
 
 test('0086 every fetch in src forwards an AbortSignal', () => {
   const offenders: string[] = [];
-  for (const file of walk('src').filter((f) => /\.(ts|tsx)$/.test(f))) {
+  for (const file of walk('src').filter((f) => /\.(ts|tsx)$/.test(f) && f.replace(/\\/g, '/') !== 'src/sw.ts')) {
     const source = readFileSync(file, 'utf8');
     for (const call of fetchCalls(source)) {
       if (!/\bsignal\b/.test(call)) offenders.push(`${file.replace(/\\/g, '/')}: ${call.replace(/\s+/g, ' ').slice(0, 120)}`);

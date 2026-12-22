@@ -1,6 +1,4 @@
-/* Typed TypeScript facade over src/core/{logic,learn,data}.js so app code gets strict types
- * while Node CommonJS tests and build scripts continue to require() the UMD modules cleanly.
- */
+/* Typed TypeScript facade over src/core/{logic,learn,data}.ts (pure ESM). */
 import './logic.ts';
 import './learn.ts';
 import './data.ts';

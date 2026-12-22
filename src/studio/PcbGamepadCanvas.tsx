@@ -35,17 +35,6 @@ export type { PcbCamera };
 
 const DEFAULT_CAMERA: PcbCamera = { x: -180, y: -120, k: 2.1 };
 
-const viewBtnStyle: CSSProperties = {
-  padding: '4px 10px',
-  borderRadius: 7,
-  border: '1px solid rgba(255,255,255,.22)',
-  background: 'rgba(15,23,42,.72)',
-  color: '#f8fafc',
-  fontSize: 11.5,
-  fontWeight: 600,
-  cursor: 'pointer'
-};
-
 export interface GamepadLayerVisibility {
   topLayer: boolean;
   bottomLayer: boolean;
@@ -788,22 +777,6 @@ export default function PcbGamepadCanvas({
     return full.map((pt, idx) => `${idx === 0 ? 'M' : 'L'} ${pt[0]} ${pt[1]}`).join(' ');
   }, [routeDraft, boardCursorMm]);
 
-  const ctxBtnStyle: CSSProperties = {
-    width: '100%',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 14,
-    padding: '6px 12px',
-    border: 'none',
-    borderRadius: 5,
-    background: 'transparent',
-    color: 'var(--text-1, #f5f6f8)',
-    fontSize: 12,
-    textAlign: 'left',
-    cursor: 'pointer'
-  };
-
   return (
     <div
       ref={wrapRef}
@@ -1157,12 +1130,13 @@ export default function PcbGamepadCanvas({
         </div>
       )}
 
-      {/* Fit / Reset Camera Controls */}
-      <div style={{ position: 'absolute', right: 10, bottom: 10, display: 'flex', gap: 6, zIndex: 31 }}>
+      {/* macOS Fit / Reset Camera Pill */}
+      <div className="mac-canvas-pill" style={{ position: 'absolute', right: 12, bottom: 12, zIndex: 31 }}>
         <button
           type="button"
+          className="mac-canvas-pill-btn"
           aria-label="Zoom to fit board"
-          title="Zoom to fit"
+          title="Zoom to fit (F)"
           onClick={() => {
             if (onFitView) { onFitView(); return; }
             setCam(
@@ -1175,12 +1149,12 @@ export default function PcbGamepadCanvas({
               )
             );
           }}
-          style={viewBtnStyle}
         >
           Fit
         </button>
         <button
           type="button"
+          className="mac-canvas-pill-btn"
           aria-label="Reset view"
           title="Reset view"
           onClick={() =>
@@ -1194,20 +1168,20 @@ export default function PcbGamepadCanvas({
               )
             )
           }
-          style={viewBtnStyle}
         >
           Reset
         </button>
       </div>
 
-      {/* Theme-Aware Viewport-Clamped Right-Click Context Menu */}
+      {/* macOS Viewport-Clamped Right-Click Context Menu */}
       {ctxMenu && (() => {
         const viewport = { width: typeof window !== 'undefined' ? window.innerWidth : 1200, height: typeof window !== 'undefined' ? window.innerHeight : 800 };
-        const pos = clampContextMenu(ctxMenu.x, ctxMenu.y, { width: 214, height: 340 }, viewport);
+        const pos = clampContextMenu(ctxMenu.x, ctxMenu.y, { width: 224, height: 356 }, viewport);
         return (
           <div
             ref={ctxMenuRef}
             role="menu"
+            className="mac-menu mac-menu-fixed"
             aria-label="PCB Canvas Context Menu"
             onKeyDown={(e: { key: string; preventDefault: () => void }) => {
               if (e.key === 'Escape') { e.preventDefault(); setCtxMenu(null); setOpenSub(null); return; }
@@ -1218,60 +1192,53 @@ export default function PcbGamepadCanvas({
               items[next]?.focus();
             }}
             style={{
-              position: 'fixed',
               left: pos.left,
               top: pos.top,
-              width: 214,
-              background: 'var(--surface-1, #1f2228)',
-              color: 'var(--text-1, #f5f6f8)',
-              border: '1px solid var(--stroke-strong, rgba(255,255,255,.16))',
-              borderRadius: 10,
-              boxShadow: 'var(--shadow-pop, 0 18px 48px rgba(0,0,0,0.45))',
-              padding: 5,
+              width: 224,
               zIndex: 1290
             }}
           >
-            <button type="button" role="menuitem" style={ctxBtnStyle} onClick={() => { setCtxMenu(null); onSelectAll?.(); }}>
+            <button type="button" role="menuitem" className="mac-menu-item" onClick={() => { setCtxMenu(null); onSelectAll?.(); }}>
               <span>Select All</span>
-              <span style={{ color: 'var(--text-3)', fontSize: 10.5 }}>Ctrl+A</span>
+              <span className="mac-menu-kbd">⌘A</span>
             </button>
-            <button type="button" role="menuitem" style={ctxBtnStyle} onClick={() => { setCtxMenu(null); onOpenLibrary?.(); }}>
+            <button type="button" role="menuitem" className="mac-menu-item" onClick={() => { setCtxMenu(null); onOpenLibrary?.(); }}>
               <span>Place Component…</span>
-              <span style={{ color: 'var(--text-3)', fontSize: 10.5 }}>Shift+F</span>
+              <span className="mac-menu-kbd">⇧F</span>
             </button>
-            <button type="button" role="menuitem" style={ctxBtnStyle} onClick={() => { setCtxMenu(null); onOpenFindSimilar?.(); }}>
+            <button type="button" role="menuitem" className="mac-menu-item" onClick={() => { setCtxMenu(null); onOpenFindSimilar?.(); }}>
               <span>Find Similar Objects…</span>
             </button>
-            <button type="button" role="menuitem" style={ctxBtnStyle} onClick={() => { setCtxMenu(null); onPasteComponent?.(); }}>
+            <button type="button" role="menuitem" className="mac-menu-item" onClick={() => { setCtxMenu(null); onPasteComponent?.(); }}>
               <span>Paste</span>
-              <span style={{ color: 'var(--text-3)', fontSize: 10.5 }}>Ctrl+V</span>
+              <span className="mac-menu-kbd">⌘V</span>
             </button>
             {selectedTraceId && onDeleteTrack && (
               <>
-                <div style={{ height: 1, background: 'var(--stroke)', margin: '4px 6px' }} />
-                <button type="button" role="menuitem" style={ctxBtnStyle} onClick={() => { onDeleteTrack(selectedTraceId, false); setSelectedTraceId(null); setCtxMenu(null); }}>
+                <div className="mac-menu-div" role="separator" />
+                <button type="button" role="menuitem" className="mac-menu-item" onClick={() => { onDeleteTrack(selectedTraceId, false); setSelectedTraceId(null); setCtxMenu(null); }}>
                   <span>Delete Copper Track</span>
                 </button>
-                <button type="button" role="menuitem" style={{ ...ctxBtnStyle, color: 'var(--red, #ff453a)' }} onClick={() => { onDeleteTrack(selectedTraceId, true); setSelectedTraceId(null); setCtxMenu(null); }}>
+                <button type="button" role="menuitem" className="mac-menu-item danger" onClick={() => { onDeleteTrack(selectedTraceId, true); setSelectedTraceId(null); setCtxMenu(null); }}>
                   <span>Disconnect Track &amp; Board Wire</span>
                 </button>
               </>
             )}
-            <div style={{ height: 1, background: 'var(--stroke)', margin: '4px 6px' }} />
-            <button type="button" role="menuitem" style={ctxBtnStyle} onClick={() => { zoomAroundCenter(1.25); setCtxMenu(null); }}>
-              <span>Zoom In</span><span style={{ color: 'var(--text-3)', fontSize: 10.5 }}>+</span>
+            <div className="mac-menu-div" role="separator" />
+            <button type="button" role="menuitem" className="mac-menu-item" onClick={() => { zoomAroundCenter(1.25); setCtxMenu(null); }}>
+              <span>Zoom In</span><span className="mac-menu-kbd">+</span>
             </button>
-            <button type="button" role="menuitem" style={ctxBtnStyle} onClick={() => { zoomAroundCenter(0.8); setCtxMenu(null); }}>
-              <span>Zoom Out</span><span style={{ color: 'var(--text-3)', fontSize: 10.5 }}>−</span>
+            <button type="button" role="menuitem" className="mac-menu-item" onClick={() => { zoomAroundCenter(0.8); setCtxMenu(null); }}>
+              <span>Zoom Out</span><span className="mac-menu-kbd">−</span>
             </button>
-            <button type="button" role="menuitem" style={ctxBtnStyle} onClick={() => { setCtxMenu(null); onFitView?.(); }}>
-              <span>Fit in Window</span><span style={{ color: 'var(--text-3)', fontSize: 10.5 }}>F</span>
+            <button type="button" role="menuitem" className="mac-menu-item" onClick={() => { setCtxMenu(null); onFitView?.(); }}>
+              <span>Fit in Window</span><span className="mac-menu-kbd">F</span>
             </button>
-            <button type="button" role="menuitem" style={ctxBtnStyle} onClick={() => { setCtxMenu(null); setPerfVisible((v) => !v); }}>
+            <button type="button" role="menuitem" className="mac-menu-item" onClick={() => { setCtxMenu(null); setPerfVisible((v) => !v); }}>
               <span>{perfVisible ? 'Hide' : 'Show'} Performance HUD</span>
-              <span style={{ color: 'var(--text-3)', fontSize: 10.5 }}>{entityTotal}</span>
+              <span className="mac-menu-kbd">{entityTotal}</span>
             </button>
-            <div style={{ height: 1, background: 'var(--stroke)', margin: '4px 6px' }} />
+            <div className="mac-menu-div" role="separator" />
 
             {([
               {
@@ -1294,42 +1261,48 @@ export default function PcbGamepadCanvas({
               }
             ]).map((sub) => (
               <div key={sub.key} style={{ position: 'relative' }} onMouseEnter={() => setOpenSub(sub.key)}>
-                <button type="button" role="menuitem" style={ctxBtnStyle} onClick={() => setOpenSub(openSub === sub.key ? null : sub.key)}>
-                  <span>{sub.title}</span><span>▸</span>
+                <button type="button" role="menuitem" className="mac-menu-item" onClick={() => setOpenSub(openSub === sub.key ? null : sub.key)}>
+                  <span>{sub.title}</span><span className="mac-menu-kbd">▸</span>
                 </button>
                 {openSub === sub.key && (
-                  <div style={{
-                    position: 'absolute', left: '100%', top: -24, width: 156,
-                    background: 'var(--surface-1, #1f2228)', border: '1px solid var(--stroke-strong)', borderRadius: 8,
-                    boxShadow: 'var(--shadow-pop)', padding: 4, zIndex: 1300
-                  }}>
-                    {GRID_MM_PRESETS.map((p) => (
-                      <button
-                        key={p.label}
-                        type="button"
-                        style={{ ...ctxBtnStyle, color: Math.abs(sub.currentMm - p.mm) < 0.004 ? 'var(--accent-bright)' : 'var(--text-1)' }}
-                        onClick={() => {
-                          sub.commit(p.mm, p.label);
-                          setCtxMenu(null);
-                          setOpenSub(null);
-                        }}
-                      >
-                        <span>{p.label}</span>
-                      </button>
-                    ))}
+                  <div
+                    className="mac-menu"
+                    style={{
+                      position: 'absolute', left: '100%', top: -20, width: 162, zIndex: 1300
+                    }}
+                  >
+                    {GRID_MM_PRESETS.map((p) => {
+                      const isCur = Math.abs(sub.currentMm - p.mm) < 0.004;
+                      return (
+                        <button
+                          key={p.label}
+                          type="button"
+                          className="mac-menu-item"
+                          style={{ justifyContent: 'flex-start', gap: 6 }}
+                          onClick={() => {
+                            sub.commit(p.mm, p.label);
+                            setCtxMenu(null);
+                            setOpenSub(null);
+                          }}
+                        >
+                          <span className="mac-menu-check" aria-hidden="true">{isCur ? '✓' : ''}</span>
+                          <span>{p.label}</span>
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
               </div>
             ))}
 
-            <div style={{ height: 1, background: 'var(--stroke)', margin: '4px 6px' }} />
-            <button type="button" role="menuitem" style={ctxBtnStyle} onClick={() => { setCtxMenu(null); onOpenDesignRule?.(); }}>
+            <div className="mac-menu-div" role="separator" />
+            <button type="button" role="menuitem" className="mac-menu-item" onClick={() => { setCtxMenu(null); onOpenDesignRule?.(); }}>
               <span>Design Rules…</span>
             </button>
-            <button type="button" role="menuitem" style={ctxBtnStyle} onClick={() => { setCtxMenu(null); onOpenLayerManager?.(); }}>
+            <button type="button" role="menuitem" className="mac-menu-item" onClick={() => { setCtxMenu(null); onOpenLayerManager?.(); }}>
               <span>Layer Manager…</span>
             </button>
-            <button type="button" role="menuitem" style={ctxBtnStyle} onClick={() => { setCtxMenu(null); onOpenCanvasProperties?.(); }}>
+            <button type="button" role="menuitem" className="mac-menu-item" onClick={() => { setCtxMenu(null); onOpenCanvasProperties?.(); }}>
               <span>Canvas Properties…</span>
             </button>
           </div>

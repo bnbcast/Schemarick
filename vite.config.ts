@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, transformWithEsbuild, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { gzipSync, brotliCompressSync } from 'node:zlib';
@@ -110,18 +110,38 @@ function bundleStatsPlugin(): Plugin {
   };
 }
 
-/* 0910/0869: inject the hashed bundle asset list into dist/sw.js so the worker
- * precaches the whole app shell during install. Without this, a cold offline
- * reload serves index.html from cache but its JS chunks were never fetched
- * through the worker, so the app cannot boot. */
+/* 0910/0869: compile src/sw.ts into dist/sw.js (and serve /sw.js in dev) and
+ * inject the hashed bundle asset list so the worker precaches the whole app
+ * shell during install. Without this, a cold offline reload serves index.html
+ * from cache but its JS chunks were never fetched through the worker. */
 function serviceWorkerPrecachePlugin(): Plugin {
+  const swSourcePath = 'src/sw.ts';
+  const marker = '/* __SCHEMARICK_PRECACHE__ */ []';
   return {
     name: 'schemarick:sw-precache',
-    apply: 'build',
-    closeBundle() {
+    configureServer(server) {
+      server.middlewares.use(async (req, res, next) => {
+        const pathname = (req.url || '').split('?')[0] ?? '';
+        if (!pathname.endsWith('/sw.js') || !existsSync(swSourcePath)) return next();
+        try {
+          const tsSource = readFileSync(swSourcePath, 'utf8');
+          const result = await transformWithEsbuild(tsSource, swSourcePath, {
+            loader: 'ts',
+            target: 'es2020',
+            format: 'iife'
+          });
+          res.statusCode = 200;
+          res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+          res.setHeader('Cache-Control', 'no-cache');
+          res.end(result.code);
+        } catch (err) {
+          next(err);
+        }
+      });
+    },
+    async closeBundle() {
       const distDir = 'dist';
-      const swPath = `${distDir}/sw.js`;
-      if (!existsSync(swPath)) return;
+      if (!existsSync(swSourcePath) || !existsSync(distDir)) return;
       const assets: string[] = [];
       const walk = (dir: string, prefix: string): void => {
         for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -132,12 +152,17 @@ function serviceWorkerPrecachePlugin(): Plugin {
       };
       if (existsSync(`${distDir}/assets`)) walk(`${distDir}/assets`, 'assets');
       assets.sort();
-      const sw = readFileSync(swPath, 'utf8');
-      const marker = '/* __SCHEMARICK_PRECACHE__ */ []';
-      if (!sw.includes(marker)) {
-        throw new Error('sw.js precache marker missing; cannot inject build asset manifest');
+      const swTs = readFileSync(swSourcePath, 'utf8');
+      if (!swTs.includes(marker)) {
+        throw new Error('src/sw.ts precache marker missing; cannot inject build asset manifest');
       }
-      writeFileSync(swPath, sw.replace(marker, JSON.stringify(assets)));
+      const injectedTs = swTs.replace(marker, JSON.stringify(assets));
+      const compiled = await transformWithEsbuild(injectedTs, swSourcePath, {
+        loader: 'ts',
+        target: 'es2020',
+        format: 'iife'
+      });
+      writeFileSync(`${distDir}/sw.js`, compiled.code);
     }
   };
 }

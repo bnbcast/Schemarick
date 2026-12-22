@@ -437,15 +437,26 @@ export function buildPinNetNameLookup(
   const instById = new Map(instances.map((i) => [i.id, i]));
   nets.list.forEach((net, idx) => {
     let chosen = '';
-    for (const ep of net.pins) {
-      const upper = ep.pin.toUpperCase();
+    for (const rawEp of (net.pins ?? []) as ReadonlyArray<string | { inst?: string; pin?: string }>) {
+      let instId = '';
+      let pinId = '';
+      if (typeof rawEp === 'string') {
+        const sep = rawEp.indexOf(':');
+        instId = sep >= 0 ? rawEp.slice(0, sep) : '';
+        pinId = sep >= 0 ? rawEp.slice(sep + 1) : rawEp;
+      } else if (rawEp && typeof rawEp === 'object') {
+        instId = rawEp.inst ?? '';
+        pinId = rawEp.pin ?? '';
+      }
+      if (!pinId) continue;
+      const upper = pinId.toUpperCase();
       if (upper === 'GND' || upper === 'VSS' || upper === '-') { chosen = 'GND'; break; }
       if (upper === '5V' || upper === '+5V') chosen = chosen || '5V';
       else if (upper === '3V3' || upper === '3.3V') chosen = chosen || '3V3';
       else if (upper === 'VCC' || upper === 'VDD' || upper === 'VIN') chosen = chosen || 'VCC';
       else if (['SDA', 'SCL', 'MOSI', 'MISO', 'SCK', 'TX', 'RX'].includes(upper)) chosen = chosen || upper;
       else if (/^(?:D\d+|A\d+)$/.test(upper)) {
-        const owner = instById.get(ep.inst);
+        const owner = instById.get(instId);
         if (owner && /uno|esp|nano|mega|pico/i.test(owner.slug)) chosen = chosen || upper;
       }
     }

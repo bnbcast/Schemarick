@@ -16,6 +16,7 @@ export type LeftRailTab =
   | 'project'
   | 'design-manager'
   | 'common-library'
+  | 'jlcpcb'
   | 'recycle-bin'
   | null;
 
@@ -43,6 +44,12 @@ export interface PcbLeftSidebarProps {
   projectPanel?: ReactNode;
   drawerWidth?: number;
   onChangeDrawerWidth?: (nextWidth: number) => void;
+  hideCollapseButton?: boolean;
+  onExportGerberZip?: () => void;
+  onExportFabZip?: () => void;
+  onExportBom?: () => void;
+  onExportCpl?: () => void;
+  onOpenIndustrial?: () => void;
 }
 
 interface CommonPartDef {
@@ -385,7 +392,13 @@ export default function PcbLeftSidebar({
   onClearExternalTab,
   projectPanel,
   drawerWidth = 246,
-  onChangeDrawerWidth
+  onChangeDrawerWidth,
+  hideCollapseButton = false,
+  onExportGerberZip,
+  onExportFabZip,
+  onExportBom,
+  onExportCpl,
+  onOpenIndustrial
 }: PcbLeftSidebarProps) {
   const [railCollapsed, setRailCollapsed] = useState(false);
   const [activeTab, setActiveTab] = useState<LeftRailTab>(null);
@@ -456,34 +469,35 @@ export default function PcbLeftSidebar({
     : null;
 
   const railBtn = (active: boolean): CSSProperties => ({
-    width: '100%',
-    padding: '10px 2px 9px',
+    width: 'calc(100% - 8px)',
+    margin: '2px 4px',
+    padding: '7px 2px 6px',
     border: 'none',
-    borderBottom: '1px solid #d8d8d8',
-    background: active ? '#ffffff' : '#efefef',
-    color: active ? '#3b82f6' : '#333333',
+    borderRadius: 8,
+    background: active ? 'var(--mac-sel-bg)' : 'transparent',
+    color: active ? 'var(--accent-bright)' : 'var(--text-2)',
     cursor: 'pointer',
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
-    gap: 4,
+    gap: 3,
     fontSize: 10,
-    lineHeight: 1.2,
+    fontWeight: active ? 600 : 500,
+    lineHeight: 1.15,
     textAlign: 'center',
-    marginRight: active && activeTab ? -1 : 0,
     position: 'relative',
-    zIndex: active && activeTab ? 2 : 1
+    transition: 'background 0.13s ease, color 0.13s ease'
   });
 
   const FolderIcon = () => (
     <svg width="16" height="14" viewBox="0 0 18 15" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}>
-      <path d="M1.5 3A1.5 1.5 0 0 1 3 1.5h4l1.5 1.8H15A1.5 1.5 0 0 1 16.5 4.8v7.7A1.5 1.5 0 0 1 15 14H3a1.5 1.5 0 0 1-1.5-1.5V3Z" fill="#f7da74" stroke="#b58d24" strokeWidth="1.1" />
-      <path d="M1.5 5.2h15" stroke="#c9a336" strokeWidth="0.9" />
+      <path d="M1.5 3A1.5 1.5 0 0 1 3 1.5h4l1.5 1.8H15A1.5 1.5 0 0 1 16.5 4.8v7.7A1.5 1.5 0 0 1 15 14H3a1.5 1.5 0 0 1-1.5-1.5V3Z" fill="var(--accent-bright)" fillOpacity="0.22" stroke="var(--accent-bright)" strokeWidth="1.15" />
+      <path d="M1.5 5.2h15" stroke="var(--accent-bright)" strokeOpacity="0.45" strokeWidth="0.9" />
     </svg>
   );
 
   const RefreshIcon = () => (
-    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#16a34a" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="var(--green)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M13 8a5 5 0 1 1-1.35-3.4" />
       <path d="M13 2.5v2.7h-2.7" />
     </svg>
@@ -493,17 +507,18 @@ export default function PcbLeftSidebar({
     return (
       <div
         style={{
-          width: 22,
+          width: 26,
           flexShrink: 0,
-          background: '#efefef',
-          borderRight: '1px solid #d4d4d4',
+          background: 'var(--mac-sidebar-bg)',
+          backdropFilter: 'saturate(180%) blur(28px)',
+          WebkitBackdropFilter: 'saturate(180%) blur(28px)',
+          borderRight: '1px solid var(--mac-hairline)',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
           paddingTop: 8,
           zIndex: 28,
-          userSelect: 'none',
-          colorScheme: 'light'
+          userSelect: 'none'
         }}
       >
         <button
@@ -511,19 +526,8 @@ export default function PcbLeftSidebar({
           aria-label="Expand PCB Left Sidebar"
           title="Expand Left Sidebar"
           onClick={() => setRailCollapsed(false)}
-          style={{
-            width: 18,
-            height: 24,
-            border: 'none',
-            borderRadius: 3,
-            background: 'transparent',
-            color: '#4b5563',
-            cursor: 'pointer',
-            fontSize: 13,
-            fontWeight: 700,
-            padding: 0,
-            lineHeight: 1
-          }}
+          className="sw-btn"
+          style={{ width: 20, height: 24, minWidth: 20, padding: 0 }}
         >
           »
         </button>
@@ -532,45 +536,51 @@ export default function PcbLeftSidebar({
   }
 
   return (
-    <div style={{ display: 'flex', flexShrink: 0, minHeight: 0, position: 'relative', zIndex: 28, userSelect: 'none', colorScheme: 'light' }}>
-      {/* 62px EasyEDA Left Icon Rail (collapsible) */}
+    <div style={{ display: 'flex', flexShrink: 0, minHeight: 0, position: 'relative', zIndex: 28, userSelect: 'none' }}>
+      {/* 62px macOS Translucent Left Icon Rail (collapsible) */}
       <nav
         aria-label="PCB Left Navigation"
         style={{
           width: 62,
-          background: '#efefef',
-          borderRight: '1px solid #d4d4d4',
+          background: 'var(--mac-sidebar-bg)',
+          backdropFilter: 'saturate(180%) blur(28px)',
+          WebkitBackdropFilter: 'saturate(180%) blur(28px)',
+          borderRight: '1px solid var(--mac-hairline)',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
+          paddingBottom: 4,
           flexShrink: 0
         }}
       >
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          <button
-            type="button"
-            aria-label="Collapse PCB Left Sidebar"
-            title="Collapse Left Sidebar"
-            onClick={() => { setActiveTab(null); setRailCollapsed(true); }}
-            style={{
-              width: '100%',
-              height: 24,
-              border: 'none',
-              borderBottom: '1px solid #d8d8d8',
-              background: '#e6e6e6',
-              color: '#4b5563',
-              cursor: 'pointer',
-              fontSize: 12,
-              fontWeight: 700,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}
-          >
-            «
-          </button>
+        <div style={{ display: 'flex', flexDirection: 'column', paddingTop: hideCollapseButton ? 6 : 0 }}>
+          {!hideCollapseButton && (
+            <button
+              type="button"
+              aria-label="Collapse PCB Left Sidebar"
+              title="Collapse Left Sidebar"
+              onClick={() => { setActiveTab(null); setRailCollapsed(true); }}
+              style={{
+                width: '100%',
+                height: 26,
+                border: 'none',
+                borderBottom: '1px solid var(--mac-hairline)',
+                background: 'transparent',
+                color: 'var(--text-2)',
+                cursor: 'pointer',
+                fontSize: 12,
+                fontWeight: 600,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginBottom: 4
+              }}
+            >
+              «
+            </button>
+          )}
           <button type="button" onClick={() => toggleTab('project')} style={railBtn(activeTab === 'project')}>
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+            <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
               <path d="M3 5.5A1.5 1.5 0 0 1 4.5 4h3.5l1.5 1.5h6A1.5 1.5 0 0 1 17 7v7.5A1.5 1.5 0 0 1 15.5 16h-11A1.5 1.5 0 0 1 3 14.5v-9Z" />
               <path d="M5 7h10" strokeWidth="1.1" />
             </svg>
@@ -578,7 +588,7 @@ export default function PcbLeftSidebar({
           </button>
 
           <button type="button" onClick={() => toggleTab('design-manager')} style={railBtn(activeTab === 'design-manager')}>
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+            <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
               <circle cx="5.5" cy="5" r="2" />
               <circle cx="5.5" cy="15" r="2" />
               <path d="M5.5 7v6" />
@@ -588,7 +598,7 @@ export default function PcbLeftSidebar({
           </button>
 
           <button type="button" onClick={() => toggleTab('common-library')} style={railBtn(activeTab === 'common-library')}>
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+            <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
               <rect x="5" y="4" width="10" height="12" rx="1" />
               <path d="M2.5 7h2.5M2.5 10h2.5M2.5 13h2.5M15 7h2.5M15 10h2.5M15 13h2.5" strokeLinecap="round" />
             </svg>
@@ -596,7 +606,7 @@ export default function PcbLeftSidebar({
           </button>
 
           <button type="button" onClick={() => onOpenLibraryModal('EasyEDA')} style={railBtn(false)}>
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+            <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
               <circle cx="10" cy="10" r="6.5" />
               <rect x="7" y="7" width="6" height="6" rx="0.8" />
               <path d="M10 5v2M10 13v2M5 10h2M13 10h2" strokeLinecap="round" />
@@ -604,8 +614,26 @@ export default function PcbLeftSidebar({
             <span>Library</span>
           </button>
 
+          <button type="button" onClick={() => onOpenLibraryModal('LCSC')} style={railBtn(false)}>
+            <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+              <rect x="3.5" y="4.5" width="13" height="11" rx="2" />
+              <path d="M7 8.5h6M7 11.8h4" strokeLinecap="round" />
+            </svg>
+            <span>LCSC<br />Parts</span>
+          </button>
+
+          <button type="button" onClick={() => toggleTab('jlcpcb')} style={railBtn(activeTab === 'jlcpcb')}>
+            <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+              <rect x="3" y="4" width="14" height="12" rx="2" />
+              <circle cx="7" cy="8" r="1.4" />
+              <circle cx="13" cy="12" r="1.4" />
+              <path d="M8.4 8h2.2l1 4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span>JLCPCB</span>
+          </button>
+
           <button type="button" onClick={() => onToast('Right-click canvas for Grid/Snap/Design Rule/Layer Manager, scroll to zoom, drag to pan.')} style={railBtn(false)}>
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+            <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
               <circle cx="10" cy="10" r="7" />
               <path d="M8 8a2 2 0 1 1 2.8 1.8c-.6.3-.8.7-.8 1.4M10 14.2h.01" strokeLinecap="round" />
             </svg>
@@ -613,9 +641,9 @@ export default function PcbLeftSidebar({
           </button>
         </div>
 
-        <div style={{ borderTop: '1px solid #d8d8d8' }}>
-          <button type="button" onClick={() => toggleTab('recycle-bin')} style={{ ...railBtn(activeTab === 'recycle-bin'), borderBottom: 'none' }}>
-            <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+        <div style={{ borderTop: '1px solid var(--mac-hairline)', paddingTop: 4 }}>
+          <button type="button" onClick={() => toggleTab('recycle-bin')} style={railBtn(activeTab === 'recycle-bin')}>
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
               <path d="M4.5 6h11M7.5 6V4h5v2M6 6l.8 10h6.4l.8-10" />
             </svg>
             <span>Recycle<br />Bin{deletedItems.length > 0 ? ` (${deletedItems.length})` : ''}</span>
@@ -623,7 +651,7 @@ export default function PcbLeftSidebar({
         </div>
       </nav>
 
-      {/* Collapsible & Resizable Drawer */}
+      {/* Collapsible & Resizable macOS Source-List Drawer */}
       {activeTab && (
         <>
         <aside
@@ -631,9 +659,11 @@ export default function PcbLeftSidebar({
           data-testid="pcb-left-drawer"
           style={{
             width: drawerWidth,
-            background: '#ffffff',
-            color: '#1f2329',
-            borderRight: '1px solid #d4d4d4',
+            background: 'var(--mac-sidebar-bg)',
+            backdropFilter: 'saturate(180%) blur(28px)',
+            WebkitBackdropFilter: 'saturate(180%) blur(28px)',
+            color: 'var(--text-1)',
+            borderRight: '1px solid var(--mac-hairline)',
             display: 'flex',
             flexDirection: 'column',
             minHeight: 0,
@@ -641,26 +671,63 @@ export default function PcbLeftSidebar({
             fontSize: 12.5
           }}
         >
-          {/* Header only shown for non-Design-Manager tabs (Design Manager starts directly with Filter box matching EasyEDA) */}
           {activeTab !== 'design-manager' && (
             <div style={{
               display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-              padding: '7px 10px', background: '#f5f6f8', borderBottom: '1px solid #e0e0e0',
-              fontWeight: 600, fontSize: 12
+              padding: '8px 10px', background: 'transparent', borderBottom: '1px solid var(--mac-hairline)',
+              fontWeight: 600, fontSize: 12, color: 'var(--text-1)'
             }}>
               <span>
                 {activeTab === 'project' && 'Project'}
                 {activeTab === 'common-library' && 'Common Library'}
+                {activeTab === 'jlcpcb' && 'JLCPCB Fabrication'}
                 {activeTab === 'recycle-bin' && 'Recycle Bin'}
               </span>
               <button
                 type="button"
                 aria-label="Close Sidebar Drawer"
                 onClick={() => setActiveTab(null)}
-                style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#64748b', fontSize: 14, lineHeight: 1 }}
+                className="sw-btn"
+                style={{ width: 22, height: 22, minWidth: 22, padding: 0, color: 'var(--text-2)' }}
               >
                 ×
               </button>
+            </div>
+          )}
+
+          {activeTab === 'jlcpcb' && (
+            <div style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 10, overflowY: 'auto', flex: 1 }}>
+              <div style={{ padding: 10, border: '1px solid var(--mac-hairline)', borderRadius: 9, background: 'var(--surface-1)' }}>
+                <div style={{ fontWeight: 600, fontSize: 12.5, color: 'var(--text-1)' }}>2-Layer FR-4 Prototype</div>
+                <div style={{ fontSize: 11, color: 'var(--text-2)', marginTop: 3, fontVariantNumeric: 'tabular-nums' }}>
+                  1.6 mm · HASL Lead-Free · {components.length} components
+                </div>
+                <div style={{ fontSize: 11, color: 'var(--green)', marginTop: 4 }}>● Gerber RS-274X + Excellon Ready</div>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <button type="button" className="sw-btn primary" style={{ width: '100%', height: 30, justifyContent: 'center' }} onClick={() => onExportGerberZip?.()}>
+                  Generate Gerber &amp; Drill ZIP
+                </button>
+                {onExportFabZip && (
+                  <button type="button" className="sw-btn subtle" style={{ width: '100%', height: 28, justifyContent: 'center' }} onClick={() => onExportFabZip()}>
+                    JLCPCB Fab Bundle ZIP
+                  </button>
+                )}
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+                  <button type="button" className="sw-btn subtle" style={{ height: 28, justifyContent: 'center' }} onClick={() => onExportBom?.()}>
+                    Export BOM
+                  </button>
+                  <button type="button" className="sw-btn subtle" style={{ height: 28, justifyContent: 'center' }} onClick={() => onExportCpl?.()}>
+                    Export CPL
+                  </button>
+                </div>
+                <button type="button" className="sw-btn subtle" style={{ width: '100%', height: 28, justifyContent: 'center' }} onClick={() => onOpenIndustrial?.()}>
+                  Run DRC &amp; Release Gate…
+                </button>
+              </div>
+              <div style={{ fontSize: 11, color: 'var(--text-3)', lineHeight: 1.45 }}>
+                All footprints, BOM quantities, and pick-and-place coordinates stay live-synced with your Board and Schematic.
+              </div>
             </div>
           )}
 
@@ -670,20 +737,20 @@ export default function PcbLeftSidebar({
                 {projectPanel}
               </div>
             ) : (
-              <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <div style={{ padding: 10, border: '1px solid #e2e8f0', borderRadius: 4, background: '#f8fafc' }}>
-                  <div style={{ fontWeight: 600, fontSize: 12.5 }}>2.4G_Telecontrol</div>
-                  <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>PCB_2.4G_Telecontrol · 150×85 mm</div>
-                  <div style={{ fontSize: 11, color: '#16a34a', marginTop: 4 }}>● Local Workspace Active</div>
+              <div style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div style={{ padding: 10, border: '1px solid var(--mac-hairline)', borderRadius: 8, background: 'var(--surface-1)' }}>
+                  <div style={{ fontWeight: 600, fontSize: 12.5, color: 'var(--text-1)' }}>2.4G_Telecontrol</div>
+                  <div style={{ fontSize: 11, color: 'var(--text-2)', marginTop: 2 }}>PCB_2.4G_Telecontrol · 150×85 mm</div>
+                  <div style={{ fontSize: 11, color: 'var(--green)', marginTop: 4 }}>● Local Workspace Active</div>
                 </div>
               </div>
             )
           )}
 
           {activeTab === 'design-manager' && (
-            <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, background: '#ffffff' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
               {/* Top Filter Box */}
-              <div style={{ padding: '10px 10px 9px', borderBottom: '1px solid #e6e6e6' }}>
+              <div style={{ padding: '10px 10px 8px', borderBottom: '1px solid var(--mac-hairline)' }}>
                 <input
                   type="text"
                   aria-label="Filter design manager"
@@ -692,13 +759,13 @@ export default function PcbLeftSidebar({
                   onChange={(e: { target: { value: string } }) => setDmSearch(e.target.value)}
                   style={{
                     width: '100%',
-                    height: 30,
+                    height: 28,
                     padding: '0 9px',
-                    border: '1px solid #d1d5db',
-                    borderRadius: 3,
-                    background: '#ffffff',
-                    color: '#262626',
-                    fontSize: 13,
+                    border: '1px solid var(--mac-hairline-strong)',
+                    borderRadius: 7,
+                    background: 'var(--mac-field-bg)',
+                    color: 'var(--text-1)',
+                    fontSize: 12.5,
                     outline: 'none'
                   }}
                 />
@@ -709,8 +776,9 @@ export default function PcbLeftSidebar({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                gap: 18,
-                padding: '9px 10px 8px'
+                gap: 14,
+                padding: '7px 10px',
+                borderBottom: '1px solid var(--mac-hairline)'
               }}>
                 <button
                   type="button"
@@ -721,13 +789,13 @@ export default function PcbLeftSidebar({
                     setDmExpanded((prev) => ({ ...prev, components: true }));
                   }}
                   style={{
-                    width: 26, height: 24, borderRadius: 3, border: 'none', cursor: 'pointer',
-                    background: dmFilterIcon === 'components' ? '#e8f1ff' : 'transparent',
-                    color: dmFilterIcon === 'components' ? '#2563eb' : '#374151',
+                    width: 28, height: 24, borderRadius: 6, border: 'none', cursor: 'pointer',
+                    background: dmFilterIcon === 'components' ? 'var(--mac-sel-bg)' : 'transparent',
+                    color: dmFilterIcon === 'components' ? 'var(--accent-bright)' : 'var(--text-2)',
                     display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 0
                   }}
                 >
-                  <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.45" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.45" aria-hidden="true">
                     <rect x="5.5" y="4" width="9" height="12" rx="1" />
                     <path d="M2.5 7h3M2.5 10h3M2.5 13h3M14.5 7h3M14.5 10h3M14.5 13h3" strokeLinecap="round" />
                   </svg>
@@ -742,13 +810,13 @@ export default function PcbLeftSidebar({
                     setDmExpanded((prev) => ({ ...prev, nets: true }));
                   }}
                   style={{
-                    width: 26, height: 24, borderRadius: 3, border: 'none', cursor: 'pointer',
-                    background: dmFilterIcon === 'nets' ? '#e8f1ff' : 'transparent',
-                    color: dmFilterIcon === 'nets' ? '#2563eb' : '#374151',
+                    width: 28, height: 24, borderRadius: 6, border: 'none', cursor: 'pointer',
+                    background: dmFilterIcon === 'nets' ? 'var(--mac-sel-bg)' : 'transparent',
+                    color: dmFilterIcon === 'nets' ? 'var(--accent-bright)' : 'var(--text-2)',
                     display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 0
                   }}
                 >
-                  <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.45" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.45" aria-hidden="true">
                     <circle cx="5" cy="4.5" r="1.8" />
                     <circle cx="14.5" cy="9.5" r="1.8" />
                     <circle cx="5.5" cy="14" r="1.8" />
@@ -766,31 +834,31 @@ export default function PcbLeftSidebar({
                     setDmExpanded((prev) => ({ ...prev, drc: true }));
                   }}
                   style={{
-                    width: 26, height: 24, borderRadius: 3, border: 'none', cursor: 'pointer',
-                    background: dmFilterIcon === 'drc' ? '#e8f1ff' : 'transparent',
-                    color: dmFilterIcon === 'drc' ? '#2563eb' : '#374151',
+                    width: 28, height: 24, borderRadius: 6, border: 'none', cursor: 'pointer',
+                    background: dmFilterIcon === 'drc' ? 'var(--mac-sel-bg)' : 'transparent',
+                    color: dmFilterIcon === 'drc' ? 'var(--accent-bright)' : 'var(--text-2)',
                     display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 0
                   }}
                 >
-                  <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.45" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.45" aria-hidden="true">
                     <circle cx="10" cy="10" r="7" />
                     <path d="M10 6.2v4.8M10 13.8h.01" strokeLinecap="round" strokeWidth="1.6" />
                   </svg>
                 </button>
               </div>
 
-              {/* Collapsible EasyEDA Tree: Components / Nets / DRC Errors */}
-              <div style={{ flex: 1, overflowY: 'auto', paddingBottom: 10 }}>
+              {/* Collapsible macOS Source-List Tree: Components / Nets / DRC Errors */}
+              <div style={{ flex: 1, overflowY: 'auto', padding: '6px 6px 10px' }}>
                 {/* 1. Components Folder */}
                 {(dmFilterIcon === 'all' || dmFilterIcon === 'components') && (
-                  <div>
+                  <div style={{ marginBottom: 2 }}>
                     <div
                       role="button"
                       tabIndex={0}
                       aria-expanded={dmExpanded.components}
                       style={{
-                        display: 'flex', alignItems: 'center', gap: 6, padding: '5px 10px',
-                        cursor: 'pointer', fontSize: 13, color: '#262626'
+                        display: 'flex', alignItems: 'center', gap: 6, padding: '5px 8px', borderRadius: 6,
+                        cursor: 'pointer', fontSize: 12.5, fontWeight: 550, color: 'var(--text-1)'
                       }}
                       onClick={() => setDmExpanded((prev) => ({ ...prev, components: !prev.components }))}
                       onKeyDown={(e: { key: string; preventDefault: () => void }) => {
@@ -799,11 +867,11 @@ export default function PcbLeftSidebar({
                         setDmExpanded((prev) => ({ ...prev, components: !prev.components }));
                       }}
                     >
-                      <span style={{ fontSize: 9, color: '#6b7280', width: 10, textAlign: 'center' }}>
+                      <span style={{ fontSize: 9, color: 'var(--text-3)', width: 10, textAlign: 'center' }}>
                         {dmExpanded.components ? '▾' : '▸'}
                       </span>
                       <FolderIcon />
-                      <span>Components ({formatUiNumber(uiLocale(), filteredComponents.length)})</span>
+                      <span style={{ flex: 1, fontVariantNumeric: 'tabular-nums' }}>Components ({formatUiNumber(uiLocale(), filteredComponents.length)})</span>
                       <button
                         type="button"
                         title="Refresh Components"
@@ -818,7 +886,7 @@ export default function PcbLeftSidebar({
                       </button>
                     </div>
                     {dmExpanded.components && (
-                      <div style={{ paddingLeft: 26 }}>
+                      <div style={{ paddingLeft: 16 }}>
                         {filteredComponents.map((c) => (
                           <button
                             key={c.id}
@@ -826,16 +894,16 @@ export default function PcbLeftSidebar({
                             onClick={() => onSelectComponent(c.id)}
                             style={{
                               width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                              padding: '4px 10px 4px 6px', border: 'none', borderBottom: '1px solid #f4f4f4', cursor: 'pointer',
-                              background: selectedId === c.id ? '#e6f0ff' : '#ffffff',
-                              color: '#1f2329', textAlign: 'left', fontSize: 11.5
+                              padding: '4px 8px', border: 'none', borderRadius: 6, marginBottom: 1, cursor: 'pointer',
+                              background: selectedId === c.id ? 'var(--mac-sel-bg)' : 'transparent',
+                              color: selectedId === c.id ? 'var(--accent-bright)' : 'var(--text-1)', textAlign: 'left', fontSize: 11.5
                             }}
                           >
                             <span className="truncate-with-tooltip" title={`${c.prefix} ${c.value}`} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                              <strong style={{ fontFamily: 'monospace', color: '#1f2329' }}>{c.prefix}</strong>{' '}
-                              <span style={{ color: '#6b7280' }}>{c.value}</span>
+                              <strong style={{ fontFamily: 'var(--mono)', color: 'inherit' }}>{c.prefix}</strong>{' '}
+                              <span style={{ color: 'var(--text-2)' }}>{c.value}</span>
                             </span>
-                            <span className="truncate-with-tooltip" title={c.footprint} style={{ fontSize: 10, color: '#9ca3af', fontFamily: 'monospace', marginLeft: 4, maxWidth: 90 }}>{c.footprint}</span>
+                            <span className="truncate-with-tooltip" title={c.footprint} style={{ fontSize: 10, color: 'var(--text-3)', fontFamily: 'var(--mono)', marginLeft: 4, maxWidth: 90 }}>{c.footprint}</span>
                           </button>
                         ))}
                         {filteredComponents.length === 0 && (() => {
@@ -849,14 +917,14 @@ export default function PcbLeftSidebar({
 
                 {/* 2. Nets Folder */}
                 {(dmFilterIcon === 'all' || dmFilterIcon === 'nets') && (
-                  <div>
+                  <div style={{ marginBottom: 2 }}>
                     <div
                       role="button"
                       tabIndex={0}
                       aria-expanded={dmExpanded.nets}
                       style={{
-                        display: 'flex', alignItems: 'center', gap: 6, padding: '5px 10px',
-                        cursor: 'pointer', fontSize: 13, color: '#262626'
+                        display: 'flex', alignItems: 'center', gap: 6, padding: '5px 8px', borderRadius: 6,
+                        cursor: 'pointer', fontSize: 12.5, fontWeight: 550, color: 'var(--text-1)'
                       }}
                       onClick={() => setDmExpanded((prev) => ({ ...prev, nets: !prev.nets }))}
                       onKeyDown={(e: { key: string; preventDefault: () => void }) => {
@@ -865,7 +933,7 @@ export default function PcbLeftSidebar({
                         setDmExpanded((prev) => ({ ...prev, nets: !prev.nets }));
                       }}
                     >
-                      <span style={{ fontSize: 9, color: '#6b7280', width: 10, textAlign: 'center' }}>
+                      <span style={{ fontSize: 9, color: 'var(--text-3)', width: 10, textAlign: 'center' }}>
                         {dmExpanded.nets ? '▾' : '▸'}
                       </span>
                       <FolderIcon />
@@ -878,18 +946,19 @@ export default function PcbLeftSidebar({
                           if (dmNetsAllChecked) onSelectNet(null);
                         }}
                         style={{
-                          width: 14, height: 14, borderRadius: 2, border: '1.5px solid #4b5563',
-                          background: '#ffffff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                          width: 14, height: 14, borderRadius: 3.5, border: '1.5px solid var(--mac-hairline-strong)',
+                          background: dmNetsAllChecked ? 'var(--accent-fill)' : 'var(--mac-field-bg)',
+                          display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
                           padding: 0, cursor: 'pointer', flexShrink: 0
                         }}
                       >
                         {dmNetsAllChecked && (
-                          <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="#16a34a" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                             <path d="M2 6.5l2.8 2.8L10 3" />
                           </svg>
                         )}
                       </button>
-                      <span>Nets ({formatUiNumber(uiLocale(), filteredNets.length)} / {formatUiNumber(uiLocale(), uniqueNets.length)})</span>
+                      <span style={{ flex: 1, fontVariantNumeric: 'tabular-nums' }}>Nets ({formatUiNumber(uiLocale(), filteredNets.length)} / {formatUiNumber(uiLocale(), uniqueNets.length)})</span>
                       <button
                         type="button"
                         title="Refresh Nets"
@@ -904,7 +973,7 @@ export default function PcbLeftSidebar({
                       </button>
                     </div>
                     {dmExpanded.nets && (
-                      <div style={{ paddingLeft: 26 }}>
+                      <div style={{ paddingLeft: 16 }}>
                         {filteredNets.map((net) => (
                           <button
                             key={net}
@@ -912,20 +981,20 @@ export default function PcbLeftSidebar({
                             onClick={() => onSelectNet(activeNetName === net ? null : net)}
                             style={{
                               width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                              padding: '4px 10px 4px 6px', border: 'none', borderBottom: '1px solid #f4f4f4', cursor: 'pointer',
-                              background: activeNetName === net ? '#e6f0ff' : '#ffffff',
-                              color: '#1f2329', textAlign: 'left', fontSize: 11.5, fontFamily: 'monospace'
+                              padding: '4px 8px', border: 'none', borderRadius: 6, marginBottom: 1, cursor: 'pointer',
+                              background: activeNetName === net ? 'var(--mac-sel-bg)' : 'transparent',
+                              color: activeNetName === net ? 'var(--accent-bright)' : 'var(--text-1)', textAlign: 'left', fontSize: 11.5, fontFamily: 'var(--mono)'
                             }}
                           >
                             <span>{net}</span>
-                            <span style={{ color: '#2563eb' }}>{activeNetName === net ? '●' : ''}</span>
+                            <span style={{ color: 'var(--accent-bright)' }}>{activeNetName === net ? '●' : ''}</span>
                           </button>
                         ))}
                         {filteredNets.length === 0 && (
-                          <div style={{ padding: '6px 10px', color: '#6b7280', fontSize: 11.5 }}>
+                          <div style={{ padding: '6px 8px', color: 'var(--text-3)', fontSize: 11.5 }}>
                             No nets match{dmSearch.trim() ? ` “${dmSearch.trim()}”` : ''}.
                             {dmSearch.trim() && (
-                              <button type="button" onClick={() => setDmSearch('')} style={{ marginLeft: 6, border: 'none', background: 'transparent', color: '#2563eb', cursor: 'pointer', fontSize: 11.5, padding: 0 }}>
+                              <button type="button" onClick={() => setDmSearch('')} style={{ marginLeft: 6, border: 'none', background: 'transparent', color: 'var(--accent-bright)', cursor: 'pointer', fontSize: 11.5, padding: 0 }}>
                                 Clear filter
                               </button>
                             )}
@@ -944,9 +1013,9 @@ export default function PcbLeftSidebar({
                       tabIndex={0}
                       aria-expanded={dmExpanded.drc}
                       style={{
-                        display: 'flex', alignItems: 'center', gap: 6, padding: '5px 10px',
-                        cursor: 'pointer', fontSize: 13, color: '#262626',
-                        background: dmExpanded.drc ? '#f3f4f6' : '#f7f7f7'
+                        display: 'flex', alignItems: 'center', gap: 6, padding: '5px 8px', borderRadius: 6,
+                        cursor: 'pointer', fontSize: 12.5, fontWeight: 550, color: 'var(--text-1)',
+                        background: dmExpanded.drc ? 'var(--mac-hover)' : 'transparent'
                       }}
                       onClick={() => setDmExpanded((prev) => ({ ...prev, drc: !prev.drc }))}
                       onKeyDown={(e: { key: string; preventDefault: () => void }) => {
@@ -955,11 +1024,11 @@ export default function PcbLeftSidebar({
                         setDmExpanded((prev) => ({ ...prev, drc: !prev.drc }));
                       }}
                     >
-                      <span style={{ fontSize: 9, color: '#6b7280', width: 10, textAlign: 'center' }}>
+                      <span style={{ fontSize: 9, color: 'var(--text-3)', width: 10, textAlign: 'center' }}>
                         {dmExpanded.drc ? '▾' : '▸'}
                       </span>
                       <FolderIcon />
-                      <span>DRC Errors (0)</span>
+                      <span style={{ flex: 1 }}>DRC Errors (0)</span>
                       <button
                         type="button"
                         title="Refresh DRC Check"
@@ -974,8 +1043,8 @@ export default function PcbLeftSidebar({
                       </button>
                     </div>
                     {dmExpanded.drc && (
-                      <div style={{ padding: '6px 10px 6px 32px', color: '#16a34a', fontSize: 11.5 }}>
-                        ✓ 0 DRC errors detected on 2.4G_Telecontrol PCB.
+                      <div style={{ padding: '6px 10px 6px 26px', color: 'var(--green)', fontSize: 11.5 }}>
+                        ✓ 0 DRC errors detected on PCB.
                       </div>
                     )}
                   </div>
@@ -985,18 +1054,18 @@ export default function PcbLeftSidebar({
           )}
 
           {activeTab === 'common-library' && (
-            <div style={{ flex: 1, overflowY: 'auto', background: '#ffffff' }}>
+            <div style={{ flex: 1, overflowY: 'auto', padding: '0 0 8px' }}>
               {COMMON_CATEGORIES.map((cat) => (
                 <div key={cat.title}>
                   <div style={{
-                    fontSize: 12.5, fontWeight: 400, color: '#262626',
-                    padding: '6px 10px', background: '#f9f9f9',
-                    borderTop: '1px solid #e6e6e6', borderBottom: '1px solid #e6e6e6'
+                    fontSize: 11, fontWeight: 600, color: 'var(--text-2)',
+                    padding: '6px 10px', background: 'var(--mac-hover)',
+                    borderTop: '1px solid var(--mac-hairline)', borderBottom: '1px solid var(--mac-hairline)'
                   }}>
                     {cat.title}
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
-                    {cat.items.map((item, idx) => {
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, padding: 6 }}>
+                    {cat.items.map((item) => {
                       const activeVar = selectedVariantByPart[item.id] ?? item.variants[0];
                       const placeActive = () => {
                         if (activeVar === undefined) return;
@@ -1012,15 +1081,15 @@ export default function PcbLeftSidebar({
                           }}
                           style={{
                             position: 'relative',
-                            borderRight: idx % 2 === 0 ? '1px solid #ececec' : 'none',
-                            borderBottom: '1px solid #ececec',
-                            background: '#ffffff',
+                            border: '1px solid var(--mac-hairline)',
+                            borderRadius: 8,
+                            background: 'var(--surface-1)',
                             display: 'flex',
                             flexDirection: 'column',
                             alignItems: 'center',
                             justifyContent: 'space-between',
-                            minHeight: 102,
-                            padding: '8px 4px 6px'
+                            minHeight: 96,
+                            padding: '6px 4px 5px'
                           }}
                         >
                           <button
@@ -1030,14 +1099,14 @@ export default function PcbLeftSidebar({
                             style={{
                               width: '100%', flex: 1, border: 'none', background: 'transparent', cursor: 'pointer',
                               display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between',
-                              gap: 4, color: '#262626', padding: 0
+                              gap: 4, color: 'var(--text-1)', padding: 0
                             }}
                           >
-                            <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <div style={{ flex: 1, width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f5f6f9', borderRadius: 6, padding: 2 }}>
                               <CommonLibSymbolSvg icon={item.icon} />
                             </div>
                             <span style={{
-                              fontSize: 11.5, fontWeight: 400, color: '#262626',
+                              fontSize: 11, fontWeight: 500, color: 'var(--text-1)',
                               whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%'
                             }}>
                               {activeVar}
@@ -1054,8 +1123,8 @@ export default function PcbLeftSidebar({
                               setVariantMenu({ part: item, x: rect.right, y: rect.bottom });
                             }}
                             style={{
-                              position: 'absolute', top: 3, right: 3, width: 14, height: 14,
-                              border: 'none', background: 'transparent', color: '#9ca3af', cursor: 'pointer',
+                              position: 'absolute', top: 3, right: 3, width: 15, height: 15,
+                              border: 'none', borderRadius: 4, background: 'rgba(15,23,42,0.08)', color: '#475569', cursor: 'pointer',
                               fontSize: 9, lineHeight: 1, padding: 0
                             }}
                           >
@@ -1073,7 +1142,7 @@ export default function PcbLeftSidebar({
           {activeTab === 'recycle-bin' && (
             <div style={{ flex: 1, overflowY: 'auto', padding: 8 }}>
               {deletedItems.length === 0 ? (
-                <div style={{ color: '#6b7280', fontSize: 11.5, padding: 10, textAlign: 'center' }}>
+                <div style={{ color: 'var(--text-3)', fontSize: 11.5, padding: 12, textAlign: 'center' }}>
                   Recycle Bin is empty. Deleted PCB parts can be restored here.
                 </div>
               ) : (
@@ -1082,20 +1151,18 @@ export default function PcbLeftSidebar({
                     key={it.id}
                     style={{
                       display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                      padding: '6px 8px', borderBottom: '1px solid #f1f3f5'
+                      padding: '6px 8px', borderBottom: '1px solid var(--mac-hairline)'
                     }}
                   >
                     <div>
-                      <div style={{ fontWeight: 600, fontFamily: 'monospace' }}>{it.prefix}</div>
-                      <div style={{ fontSize: 10.5, color: '#6b7280' }}>{it.name}</div>
+                      <div style={{ fontWeight: 600, fontFamily: 'var(--mono)', color: 'var(--text-1)' }}>{it.prefix}</div>
+                      <div style={{ fontSize: 10.5, color: 'var(--text-2)' }}>{it.name}</div>
                     </div>
                     <button
                       type="button"
                       onClick={() => onRestoreItem(it.id)}
-                      style={{
-                        padding: '3px 8px', borderRadius: 3, border: '1px solid #3b82f6',
-                        background: '#eff6ff', color: '#1d4ed8', cursor: 'pointer', fontSize: 11
-                      }}
+                      className="sw-btn active"
+                      style={{ height: 24, padding: '0 8px', fontSize: 11 }}
                     >
                       Restore
                     </button>
@@ -1120,11 +1187,12 @@ export default function PcbLeftSidebar({
         </>
       )}
 
-      {/* Common Library Variant Dropdown Menu */}
+      {/* Common Library Variant Dropdown Menu (macOS Popover) */}
       {variantMenu && variantMenuPos && (
         <div
           ref={menuRef}
           role="menu"
+          className="mac-menu mac-menu-fixed"
           aria-label={`${variantMenu.part.label} Variants`}
           onKeyDown={(e: { key: string; preventDefault: () => void }) => {
             if (e.key === 'Escape') { e.preventDefault(); closeVariantMenu(); return; }
@@ -1136,15 +1204,9 @@ export default function PcbLeftSidebar({
             items[next]?.focus();
           }}
           style={{
-            position: 'fixed',
             left: variantMenuPos.left,
             top: variantMenuPos.top,
-            minWidth: 156,
-            background: '#ffffff',
-            border: '1px solid #cfcfcf',
-            borderRadius: 4,
-            boxShadow: '0 8px 22px rgba(0,0,0,0.18)',
-            padding: 4,
+            minWidth: 168,
             zIndex: 1300
           }}
         >
@@ -1157,28 +1219,16 @@ export default function PcbLeftSidebar({
                 type="button"
                 role="menuitemradio"
                 aria-checked={current}
+                className="mac-menu-item"
+                style={{ justifyContent: 'flex-start', gap: 6 }}
                 onClick={() => {
                   setSelectedVariantByPart((prev) => ({ ...prev, [variantMenu.part.id]: v }));
                   onPlaceCommonPart(variantMenu.part.label, v, variantMenu.part.footprint);
                   setVariantMenu(null);
                   variantTriggerRef.current = null;
                 }}
-                style={{
-                  width: '100%',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  padding: '5px 8px',
-                  border: 'none',
-                  borderRadius: 3,
-                  background: current ? '#eaf2ff' : 'transparent',
-                  color: current ? '#1d4ed8' : '#1f2329',
-                  cursor: 'pointer',
-                  fontSize: 12,
-                  textAlign: 'left'
-                }}
               >
-                <span style={{ width: 12, color: '#2563eb', fontSize: 11 }}>{current ? '◉' : ''}</span>
+                <span className="mac-menu-check" aria-hidden="true">{current ? '✓' : ''}</span>
                 <span>{v}</span>
               </button>
             );

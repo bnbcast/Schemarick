@@ -33,6 +33,7 @@ export interface SchematicInspectorPanelProps {
   electronFlow: boolean;
   onToggleElectronFlow: () => void;
   onClose: () => void;
+  hideCollapseButton?: boolean;
 }
 
 export default function SchematicInspectorPanel({
@@ -54,7 +55,8 @@ export default function SchematicInspectorPanel({
   onToggleFrame,
   electronFlow,
   onToggleElectronFlow,
-  onClose
+  onClose,
+  hideCollapseButton = false
 }: SchematicInspectorPanelProps) {
   const [focusedFinding, setFocusedFinding] = useState<string | null>(null);
   const netList = nets?.list ?? [];
@@ -62,26 +64,38 @@ export default function SchematicInspectorPanel({
   const severity = summarizeErcSeverities(ercFindings);
 
   const renderAnnotationDiff = (label: string, diff: AnnotationDiff) => (
-    <div key={label} style={{ padding: '4px 0', borderBottom: '1px solid #f5f5f5' }}>
-      <div style={{ fontWeight: 600, color: '#334155', fontSize: 11.5 }}>{label}</div>
-      <div style={{ color: '#475569', fontSize: 10.5, marginBottom: 2 }}>{diff.summary}</div>
+    <div key={label} style={{ padding: '4px 0', borderBottom: '1px solid var(--mac-hairline)' }}>
+      <div style={{ fontWeight: 600, color: 'var(--text-1)', fontSize: 11.5 }}>{label}</div>
+      <div style={{ color: 'var(--text-2)', fontSize: 10.5, marginBottom: 2 }}>{diff.summary}</div>
       {diff.added.map((e) => (
-        <div key={`a-${e.ref}`} style={{ color: '#166534', fontSize: 10.5, fontFamily: 'monospace' }}>+ {e.ref}{e.footprint ? ` · ${e.footprint}` : ''}</div>
+        <div key={`a-${e.ref}`} style={{ color: 'var(--green)', fontSize: 10.5, fontFamily: 'var(--mono)' }}>+ {e.ref}{e.footprint ? ` · ${e.footprint}` : ''}</div>
       ))}
       {diff.removed.map((e) => (
-        <div key={`r-${e.ref}`} style={{ color: '#b91c1c', fontSize: 10.5, fontFamily: 'monospace' }}>− {e.ref}{e.footprint ? ` · ${e.footprint}` : ''}</div>
+        <div key={`r-${e.ref}`} style={{ color: 'var(--red)', fontSize: 10.5, fontFamily: 'var(--mono)' }}>− {e.ref}{e.footprint ? ` · ${e.footprint}` : ''}</div>
       ))}
       {diff.changed.map((e) => (
-        <div key={`c-${e.ref}`} style={{ color: '#92400e', fontSize: 10.5, fontFamily: 'monospace' }}>~ {e.ref}: {e.fields.join(', ')}</div>
+        <div key={`c-${e.ref}`} style={{ color: 'var(--orange)', fontSize: 10.5, fontFamily: 'var(--mono)' }}>~ {e.ref}: {e.fields.join(', ')}</div>
       ))}
       {diff.duplicateRefs.map((ref) => (
-        <div key={`d-${ref}`} style={{ color: '#b91c1c', fontSize: 10.5, fontFamily: 'monospace' }}>! duplicate {ref}</div>
+        <div key={`d-${ref}`} style={{ color: 'var(--red)', fontSize: 10.5, fontFamily: 'var(--mono)' }}>! duplicate {ref}</div>
       ))}
     </div>
   );
 
-  const secHdr: CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 10px', background: 'var(--surface-2)', borderBlock: '1px solid var(--stroke)', fontWeight: 600, fontSize: 11.5 };
-  const rowStyle: CSSProperties = { display: 'grid', gridTemplateColumns: '96px minmax(0, 1fr)', alignItems: 'center', gap: 8, padding: '5px 10px', borderBottom: '1px solid var(--stroke)' };
+  const secHdr: CSSProperties = {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: '6px 10px',
+    background: 'var(--mac-hover)',
+    borderBlock: '1px solid var(--mac-hairline)',
+    fontWeight: 600,
+    fontSize: 11,
+    letterSpacing: '0.01em',
+    color: 'var(--text-2)'
+  };
+  const rowStyle: CSSProperties = { display: 'grid', gridTemplateColumns: '96px minmax(0, 1fr)', alignItems: 'center', gap: 8, padding: '5px 10px', borderBottom: '1px solid var(--mac-hairline)' };
+  const fieldStyle: CSSProperties = { height: 25, padding: '0 7px', borderRadius: 6, border: '1px solid var(--mac-hairline-strong)', background: 'var(--mac-field-bg)', color: 'var(--text-1)', fontSize: 12 };
 
   return (
     <aside
@@ -95,23 +109,27 @@ export default function SchematicInspectorPanel({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: '7px 10px',
-          background: 'var(--surface-1)',
-          borderBottom: '1px solid var(--stroke)',
+          padding: '8px 10px',
+          background: 'transparent',
+          borderBottom: '1px solid var(--mac-hairline)',
           fontSize: 12,
           fontWeight: 600,
+          color: 'var(--text-1)',
           flexShrink: 0
         }}
       >
         <span>Schematic Inspector</span>
-        <button
-          type="button"
-          aria-label="Collapse Schematic Property Inspector"
-          onClick={onClose}
-          style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#64748b', fontSize: 14, lineHeight: 1 }}
-        >
-          »
-        </button>
+        {!hideCollapseButton && (
+          <button
+            type="button"
+            aria-label="Collapse Schematic Property Inspector"
+            onClick={onClose}
+            className="sw-btn"
+            style={{ width: 22, height: 22, minWidth: 22, padding: 0, color: 'var(--text-2)' }}
+          >
+            »
+          </button>
+        )}
       </div>
 
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
@@ -119,16 +137,16 @@ export default function SchematicInspectorPanel({
           <span>Sheet Attributes</span>
         </div>
         <div style={rowStyle}>
-          <span style={{ color: '#475569' }}>Sheet</span>
-          <span style={{ fontFamily: 'monospace' }}>Schematic_1.sch</span>
+          <span style={{ color: 'var(--text-2)' }}>Sheet</span>
+          <span style={{ fontFamily: 'var(--mono)', color: 'var(--text-1)' }}>Schematic_1.sch</span>
         </div>
         <div style={rowStyle}>
-          <span style={{ color: '#475569' }}>Theme</span>
+          <span style={{ color: 'var(--text-2)' }}>Theme</span>
           <select
             aria-label="Schematic sheet theme"
             value={schemTheme}
             onChange={(e: { target: { value: string } }) => onChangeTheme(e.target.value as SchematicTheme)}
-            style={{ height: 24, padding: '0 6px', borderRadius: 3, border: '1px solid #cccccc', background: '#ffffff', color: '#1f2329', fontSize: 12 }}
+            style={fieldStyle}
           >
             <option value="dark">Dark CAD</option>
             <option value="kicad">KiCad Classic</option>
@@ -137,26 +155,26 @@ export default function SchematicInspectorPanel({
           </select>
         </div>
         <div style={rowStyle}>
-          <span style={{ color: '#475569' }}>Title Block</span>
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+          <span style={{ color: 'var(--text-2)' }}>Title Block</span>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer', color: 'var(--text-1)' }}>
             <input type="checkbox" checked={schemFrame} onChange={onToggleFrame} />
             <span>{schemFrame ? 'Visible' : 'Hidden'}</span>
           </label>
         </div>
         <div style={rowStyle}>
-          <span style={{ color: '#475569' }}>Current Flow</span>
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+          <span style={{ color: 'var(--text-2)' }}>Current Flow</span>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer', color: 'var(--text-1)' }}>
             <input type="checkbox" checked={electronFlow} onChange={onToggleElectronFlow} />
             <span>{electronFlow ? 'Animated' : 'Off'}</span>
           </label>
         </div>
         <div style={rowStyle}>
-          <span style={{ color: '#475569' }}>Print DPI</span>
+          <span style={{ color: 'var(--text-2)' }}>Print DPI</span>
           <select
             aria-label="Print export DPI"
             value={exportDpi}
             onChange={(e: { target: { value: string } }) => onChangeExportDpi?.(Number(e.target.value) === 600 ? 600 : 300)}
-            style={{ height: 24, padding: '0 6px', borderRadius: 3, border: '1px solid #cccccc', background: '#ffffff', color: '#1f2329', fontSize: 12 }}
+            style={fieldStyle}
           >
             <option value={300}>300 DPI</option>
             <option value={600}>600 DPI</option>
@@ -167,7 +185,7 @@ export default function SchematicInspectorPanel({
           <span>ERC Diagnostics</span>
           <span
             aria-live="polite"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, color: ercFindings.length ? '#b91c1c' : '#166534' }}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, color: ercFindings.length ? 'var(--red)' : 'var(--green)' }}
           >
             <span aria-hidden="true"><Icon name={ercFindings.length ? 'alert' : 'check'} size={12} /></span>
             {severity.total ? STUDIO_MESSAGES['inspector.ercIssues'].replace('{count}', String(severity.total)) : 'Clean'}
@@ -175,15 +193,15 @@ export default function SchematicInspectorPanel({
         </div>
         <div
           data-testid="erc-severity-breakdown"
-          style={{ display: 'flex', gap: 10, padding: '4px 10px', fontSize: 10.5, borderBottom: '1px solid #f0f0f0', background: '#fafafa' }}
+          style={{ display: 'flex', gap: 10, padding: '5px 10px', fontSize: 10.5, borderBottom: '1px solid var(--mac-hairline)', background: 'var(--mac-hover)', fontVariantNumeric: 'tabular-nums' }}
         >
-          <span style={{ color: '#b91c1c', fontWeight: 600 }}>Errors {severity.error}</span>
-          <span style={{ color: '#92400e', fontWeight: 600 }}>Warnings {severity.warning}</span>
-          <span style={{ color: '#475569', fontWeight: 600 }}>Info {severity.info}</span>
+          <span style={{ color: 'var(--red)', fontWeight: 600 }}>Errors {severity.error}</span>
+          <span style={{ color: 'var(--orange)', fontWeight: 600 }}>Warnings {severity.warning}</span>
+          <span style={{ color: 'var(--text-2)', fontWeight: 600 }}>Info {severity.info}</span>
         </div>
         <div style={{ padding: '6px 10px', maxHeight: 220, overflowY: 'auto' }}>
           {ercFindings.length === 0 ? (
-            <div style={{ color: '#166534', fontSize: 11.5 }}>{STUDIO_MESSAGES['inspector.ercClean']}</div>
+            <div style={{ color: 'var(--green)', fontSize: 11.5 }}>{STUDIO_MESSAGES['inspector.ercClean']}</div>
           ) : (
             ercFindings.map((f, idx) => {
               const tone = statusStyle(findingTone(f), 'light');
@@ -191,7 +209,7 @@ export default function SchematicInspectorPanel({
               const key = `${idx}:${f.rule ?? ''}:${f.message}`;
               const focused = focusedFinding === key;
               return (
-                <div key={key} style={{ padding: '4px 0', borderBottom: '1px solid #f5f5f5' }}>
+                <div key={key} style={{ padding: '4px 0', borderBottom: '1px solid var(--mac-hairline)' }}>
                   <button
                     type="button"
                     onClick={() => {
@@ -208,19 +226,19 @@ export default function SchematicInspectorPanel({
                       width: '100%',
                       textAlign: 'left',
                       border: 'none',
-                      borderRadius: 3,
-                      padding: '2px 4px',
-                      background: focused ? '#e8f0fe' : 'transparent',
+                      borderRadius: 6,
+                      padding: '3px 5px',
+                      background: focused ? 'var(--mac-sel-bg)' : 'transparent',
                       cursor: onFocusFinding ? 'pointer' : 'default'
                     }}
                   >
-                    <span aria-hidden="true" style={{ color: tone.resolvedColor, lineHeight: '16px' }}><Icon name={tone.icon} size={12} /></span>
-                    <span style={{ color: f.kind === 'error' ? '#b91c1c' : '#92400e' }}>{f.message}</span>
+                    <span aria-hidden="true" style={{ color: f.kind === 'error' ? 'var(--red)' : 'var(--orange)', lineHeight: '16px' }}><Icon name={tone.icon} size={12} /></span>
+                    <span style={{ color: f.kind === 'error' ? 'var(--red)' : 'var(--orange)' }}>{f.message}</span>
                   </button>
                   <details style={{ marginLeft: 18, marginTop: 2 }}>
-                    <summary style={{ cursor: 'pointer', color: '#1d4ed8', fontSize: 11 }}>{STUDIO_MESSAGES['inspector.explain']} this rule</summary>
-                    <p style={{ margin: '3px 0', fontSize: 11, color: '#475569' }}>{info.explanation}</p>
-                    <p style={{ margin: '2px 0', fontSize: 11, color: '#166534' }}><strong>Fix:</strong> {info.remediation}</p>
+                    <summary style={{ cursor: 'pointer', color: 'var(--accent-bright)', fontSize: 11 }}>{STUDIO_MESSAGES['inspector.explain']} this rule</summary>
+                    <p style={{ margin: '3px 0', fontSize: 11, color: 'var(--text-2)' }}>{info.explanation}</p>
+                    <p style={{ margin: '2px 0', fontSize: 11, color: 'var(--green)' }}><strong>Fix:</strong> {info.remediation}</p>
                   </details>
                 </div>
               );
@@ -245,24 +263,24 @@ export default function SchematicInspectorPanel({
             <div style={secHdr}>
               <span>Netlist Parity</span>
             </div>
-            <div style={{ padding: '5px 10px', fontSize: 10.5, borderBottom: '1px solid #f0f0f0' }}>
-              <div style={{ fontWeight: 600, color: netlistParity.equal ? '#166534' : '#b91c1c' }}>
+            <div style={{ padding: '5px 10px', fontSize: 10.5, borderBottom: '1px solid var(--mac-hairline)' }}>
+              <div style={{ fontWeight: 600, color: netlistParity.equal ? 'var(--green)' : 'var(--red)' }}>
                 {netlistParity.equal ? 'MATCH' : 'MISMATCH'} · {netlistParity.checksumA} / {netlistParity.checksumB}
               </div>
               {netlistParity.onlyInA.length > 0 && (
-                <div style={{ color: '#475569' }}>
+                <div style={{ color: 'var(--text-2)' }}>
                   Only schematic: {netlistParity.onlyInA.slice(0, 12).join(', ')}
                   {netlistParity.onlyInA.length > 12 ? ` +${netlistParity.onlyInA.length - 12}` : ''}
                 </div>
               )}
               {netlistParity.onlyInB.length > 0 && (
-                <div style={{ color: '#475569' }}>
+                <div style={{ color: 'var(--text-2)' }}>
                   Only PCB: {netlistParity.onlyInB.slice(0, 12).join(', ')}
                   {netlistParity.onlyInB.length > 12 ? ` +${netlistParity.onlyInB.length - 12}` : ''}
                 </div>
               )}
               {netlistParity.moved.slice(0, 8).map((entry) => (
-                <div key={entry.pin} style={{ color: '#92400e', fontFamily: 'monospace' }}>
+                <div key={entry.pin} style={{ color: 'var(--orange)', fontFamily: 'var(--mono)' }}>
                   {entry.pin}: {entry.from} → {entry.to}
                 </div>
               ))}
@@ -273,14 +291,14 @@ export default function SchematicInspectorPanel({
         <div style={secHdr}>
           <span>Nets ({netList.length})</span>
           {activeNet && (
-            <button type="button" onClick={() => onSelectNet(null)} style={{ border: 'none', background: 'none', color: '#2563eb', fontSize: 11, cursor: 'pointer', padding: 0 }}>
+            <button type="button" onClick={() => onSelectNet(null)} style={{ border: 'none', background: 'none', color: 'var(--accent-bright)', fontSize: 11, cursor: 'pointer', padding: 0 }}>
               Clear
             </button>
           )}
         </div>
-        <div style={{ maxHeight: 170, overflowY: 'auto' }}>
+        <div style={{ maxHeight: 170, overflowY: 'auto', padding: '4px 6px' }}>
           {netList.length === 0 ? (
-            <div style={{ padding: '8px 10px', fontSize: 11.5, color: '#64748b' }}>{STUDIO_MESSAGES['inspector.noNets']}</div>
+            <div style={{ padding: '8px 6px', fontSize: 11.5, color: 'var(--text-3)' }}>{STUDIO_MESSAGES['inspector.noNets']}</div>
           ) : netList.slice(0, 40).map((n, idx) => {
             const name = `N${idx}`;
             const isActive = activeNet === name;
@@ -294,19 +312,20 @@ export default function SchematicInspectorPanel({
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
-                  padding: '4px 10px',
+                  padding: '4px 8px',
                   border: 'none',
-                  borderBottom: '1px solid #f4f4f4',
-                  background: isActive ? '#e8f0fe' : '#ffffff',
-                  color: isActive ? '#1d4ed8' : '#1f2329',
+                  borderRadius: 6,
+                  marginBottom: 1,
+                  background: isActive ? 'var(--mac-sel-bg)' : 'transparent',
+                  color: isActive ? 'var(--accent-bright)' : 'var(--text-1)',
                   fontSize: 11.5,
-                  fontFamily: 'monospace',
+                  fontFamily: 'var(--mono)',
                   cursor: 'pointer',
                   textAlign: 'left'
                 }}
               >
                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
-                <span style={{ color: '#64748b', fontSize: 10.5 }}>{n.pins.length} pins</span>
+                <span style={{ color: 'var(--text-3)', fontSize: 10.5, fontVariantNumeric: 'tabular-nums' }}>{n.pins.length} pins</span>
               </button>
             );
           })}
@@ -315,9 +334,9 @@ export default function SchematicInspectorPanel({
         <div style={secHdr}>
           <span>Symbols ({instances.length})</span>
         </div>
-        <div>
+        <div style={{ padding: '4px 6px' }}>
           {instances.length === 0 ? (
-            <div style={{ padding: '8px 10px', fontSize: 11.5, color: '#64748b' }}>{STUDIO_MESSAGES['inspector.noSymbols']}</div>
+            <div style={{ padding: '8px 6px', fontSize: 11.5, color: 'var(--text-3)' }}>{STUDIO_MESSAGES['inspector.noSymbols']}</div>
           ) : instances.map((inst) => {
             const def = bySlug.get(inst.slug);
             const name = def?.name || inst.slug;
@@ -329,15 +348,15 @@ export default function SchematicInspectorPanel({
                   justifyContent: 'space-between',
                   alignItems: 'center',
                   gap: 6,
-                  padding: '5px 10px',
-                  borderBottom: '1px solid #f4f4f4',
+                  padding: '5px 8px',
+                  borderBottom: '1px solid var(--mac-hairline)',
                   fontSize: 11.5
                 }}
               >
-                <strong style={{ fontFamily: 'monospace', color: '#0f172a' }}>{inst.k}</strong>
+                <strong style={{ fontFamily: 'var(--mono)', color: 'var(--text-1)' }}>{inst.k}</strong>
                 <span
                   title={name}
-                  style={{ color: '#475569', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                  style={{ color: 'var(--text-2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
                 >
                   {name}
                 </span>

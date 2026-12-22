@@ -78,7 +78,7 @@
   .tb-search{min-width:0;flex:1}
   .tb-search kbd{display:none}
   .titlebar{gap:8px;padding:0 10px}
-  .sidebar{position:fixed;left:0;top:52px;bottom:0;z-index:60;width:262px!important;flex-basis:262px!important;transform:translateX(-105%);transition:transform .28s var(--ease-out);box-shadow:var(--shadow-pop)}
+  .sidebar{position:fixed;left:0;top:48px;bottom:0;z-index:60;width:254px!important;flex-basis:254px!important;transform:translateX(-105%);transition:transform .28s var(--ease-out);box-shadow:var(--shadow-pop)}
   .sidebar.open{transform:none}
   .sidebar.closed{visibility:hidden}
   .view{padding:18px 14px 64px}

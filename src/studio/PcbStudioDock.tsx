@@ -7,7 +7,7 @@
 import { reportCaughtError } from './error-reporting.ts';
 import { useEffect, useRef, useState } from 'react';
 import type { PcbOutlinePresetId } from './pcb-custom-shapes.ts';
-import { PCB_LAYER_PALETTE, STATUS_STYLES } from './a11y-palette.ts';
+import { STATUS_STYLES } from './a11y-palette.ts';
 import { menuIndexForKey, tabIndexForKey } from './a11y-popup.ts';
 import { useDialogA11y, useModalScrollLock } from './dialog-a11y.ts';
 import { ToolSession, toolKindForUiTool } from './tool-state-machine.ts';
@@ -94,28 +94,76 @@ interface LayerDef {
   defaultTransparency: number | null; // null = Ratlines blank cell
 }
 
+const MACOS_LAYER_SWATCH_DARK: Readonly<Record<string, string>> = {
+  top: '#FF453A',
+  bottom: '#0A84FF',
+  silk: '#FFD60A',
+  bottomSilk: '#30D158',
+  topPaste: '#98989D',
+  bottomPaste: '#FF9F0A',
+  topMask: '#BF5AF2',
+  bottomMask: '#64D2FF',
+  rats: '#5E5CE6',
+  outline: '#FF375F',
+  multi: '#D1D1D6',
+  doc: '#40C8E0',
+  topAsm: '#32D74B',
+  bottomAsm: '#5E5CE6',
+  mechanical: '#FF6482',
+  model3d: '#64D2FF',
+  compShape: '#40C8E0',
+  leadShape: '#AC8E68',
+  compMark: '#66D4CF',
+  hole: '#AEAEB2',
+  drcError: '#FF453A'
+};
+
+const MACOS_LAYER_SWATCH_LIGHT: Readonly<Record<string, string>> = {
+  top: '#D70015',
+  bottom: '#007AFF',
+  silk: '#B28700',
+  bottomSilk: '#248A3D',
+  topPaste: '#636366',
+  bottomPaste: '#C93400',
+  topMask: '#8944AB',
+  bottomMask: '#0071A4',
+  rats: '#3634A3',
+  outline: '#D30F45',
+  multi: '#8E8E93',
+  doc: '#0071A4',
+  topAsm: '#248A3D',
+  bottomAsm: '#3634A3',
+  mechanical: '#C71F5A',
+  model3d: '#0071A4',
+  compShape: '#008299',
+  leadShape: '#7F6545',
+  compMark: '#0C817B',
+  hole: '#636366',
+  drcError: '#D70015'
+};
+
 export const EASYEDA_21_LAYERS: ReadonlyArray<LayerDef> = [
-  { num: 1, id: 'top', name: 'TopLayer', type: 'Signal', kind: 'copper', color: PCB_LAYER_PALETTE.light.topCopper, defaultVisible: true, defaultTransparency: 0 },
-  { num: 2, id: 'bottom', name: 'BottomLayer', type: 'Signal', kind: 'copper', color: PCB_LAYER_PALETTE.light.bottomCopper, defaultVisible: true, defaultTransparency: 0 },
-  { num: 3, id: 'silk', name: 'TopSilkLayer', type: 'Non-Signal', kind: 'non-copper', color: PCB_LAYER_PALETTE.light.topSilk, defaultVisible: true, defaultTransparency: 0 },
-  { num: 4, id: 'bottomSilk', name: 'BottomSilkLayer', type: 'Non-Signal', kind: 'non-copper', color: PCB_LAYER_PALETTE.light.bottomSilk, defaultVisible: true, defaultTransparency: 0 },
-  { num: 5, id: 'topPaste', name: 'TopPasteMaskLayer', type: 'Non-Signal', kind: 'non-copper', color: PCB_LAYER_PALETTE.light.paste, defaultVisible: true, defaultTransparency: 0 },
-  { num: 6, id: 'bottomPaste', name: 'BottomPasteMaskLayer', type: 'Non-Signal', kind: 'non-copper', color: '#800000', defaultVisible: true, defaultTransparency: 0 },
-  { num: 7, id: 'topMask', name: 'TopSolderMaskLayer', type: 'Non-Signal', kind: 'non-copper', color: PCB_LAYER_PALETTE.light.solderMask, defaultVisible: true, defaultTransparency: 0 },
-  { num: 8, id: 'bottomMask', name: 'BottomSolderMaskLayer', type: 'Non-Signal', kind: 'non-copper', color: '#00CCFF', defaultVisible: true, defaultTransparency: 0 },
-  { num: 9, id: 'rats', name: 'Ratlines', type: 'Other', kind: 'non-copper', color: PCB_LAYER_PALETTE.light.ratsnest, defaultVisible: true, defaultTransparency: null },
-  { num: 10, id: 'outline', name: 'BoardOutLine', type: 'Other', kind: 'non-copper', color: PCB_LAYER_PALETTE.light.edgeCuts, defaultVisible: true, defaultTransparency: 0 },
-  { num: 11, id: 'multi', name: 'Multi-Layer', type: 'Signal', kind: 'copper', color: '#C0C0C0', defaultVisible: true, defaultTransparency: 0 },
-  { num: 12, id: 'doc', name: 'Document', type: 'Other', kind: 'non-copper', color: '#4B5563', defaultVisible: true, defaultTransparency: 0 },
-  { num: 13, id: 'topAsm', name: 'TopAssembly', type: 'Other', kind: 'non-copper', color: '#33CC99', defaultVisible: true, defaultTransparency: 0 },
-  { num: 14, id: 'bottomAsm', name: 'BottomAssembly', type: 'Other', kind: 'non-copper', color: '#5555FF', defaultVisible: false, defaultTransparency: 0 },
-  { num: 15, id: 'mechanical', name: 'Mechanical', type: 'Other', kind: 'non-copper', color: '#F022F0', defaultVisible: false, defaultTransparency: 0 },
-  { num: 16, id: 'model3d', name: '3DModel', type: 'Other', kind: 'non-copper', color: '#66CCFF', defaultVisible: false, defaultTransparency: 0 },
-  { num: 17, id: 'compShape', name: 'ComponentShapeLayer', type: 'Other', kind: 'non-copper', color: '#00CCCC', defaultVisible: false, defaultTransparency: 40 },
-  { num: 18, id: 'leadShape', name: 'LeadShapeLayer', type: 'Other', kind: 'non-copper', color: '#CC9999', defaultVisible: false, defaultTransparency: 0 },
-  { num: 19, id: 'compMark', name: 'ComponentMarkingLayer', type: 'Other', kind: 'non-copper', color: '#66FFCC', defaultVisible: false, defaultTransparency: 0 },
-  { num: 20, id: 'hole', name: 'Hole', type: 'Other', kind: 'non-copper', color: PCB_LAYER_PALETTE.light.drill, defaultVisible: true, defaultTransparency: 0 },
-  { num: 21, id: 'drcError', name: 'DRCError', type: 'Other', kind: 'non-copper', color: STATUS_STYLES.error.lightColor, defaultVisible: true, defaultTransparency: 0 }
+  { num: 1, id: 'top', name: 'TopLayer', type: 'Signal', kind: 'copper', color: MACOS_LAYER_SWATCH_DARK.top!, defaultVisible: true, defaultTransparency: 0 },
+  { num: 2, id: 'bottom', name: 'BottomLayer', type: 'Signal', kind: 'copper', color: MACOS_LAYER_SWATCH_DARK.bottom!, defaultVisible: true, defaultTransparency: 0 },
+  { num: 3, id: 'silk', name: 'TopSilkLayer', type: 'Non-Signal', kind: 'non-copper', color: MACOS_LAYER_SWATCH_DARK.silk!, defaultVisible: true, defaultTransparency: 0 },
+  { num: 4, id: 'bottomSilk', name: 'BottomSilkLayer', type: 'Non-Signal', kind: 'non-copper', color: MACOS_LAYER_SWATCH_DARK.bottomSilk!, defaultVisible: true, defaultTransparency: 0 },
+  { num: 5, id: 'topPaste', name: 'TopPasteMaskLayer', type: 'Non-Signal', kind: 'non-copper', color: MACOS_LAYER_SWATCH_DARK.topPaste!, defaultVisible: true, defaultTransparency: 0 },
+  { num: 6, id: 'bottomPaste', name: 'BottomPasteMaskLayer', type: 'Non-Signal', kind: 'non-copper', color: MACOS_LAYER_SWATCH_DARK.bottomPaste!, defaultVisible: true, defaultTransparency: 0 },
+  { num: 7, id: 'topMask', name: 'TopSolderMaskLayer', type: 'Non-Signal', kind: 'non-copper', color: MACOS_LAYER_SWATCH_DARK.topMask!, defaultVisible: true, defaultTransparency: 0 },
+  { num: 8, id: 'bottomMask', name: 'BottomSolderMaskLayer', type: 'Non-Signal', kind: 'non-copper', color: MACOS_LAYER_SWATCH_DARK.bottomMask!, defaultVisible: true, defaultTransparency: 0 },
+  { num: 9, id: 'rats', name: 'Ratlines', type: 'Other', kind: 'non-copper', color: MACOS_LAYER_SWATCH_DARK.rats!, defaultVisible: true, defaultTransparency: null },
+  { num: 10, id: 'outline', name: 'BoardOutLine', type: 'Other', kind: 'non-copper', color: MACOS_LAYER_SWATCH_DARK.outline!, defaultVisible: true, defaultTransparency: 0 },
+  { num: 11, id: 'multi', name: 'Multi-Layer', type: 'Signal', kind: 'copper', color: MACOS_LAYER_SWATCH_DARK.multi!, defaultVisible: true, defaultTransparency: 0 },
+  { num: 12, id: 'doc', name: 'Document', type: 'Other', kind: 'non-copper', color: MACOS_LAYER_SWATCH_DARK.doc!, defaultVisible: true, defaultTransparency: 0 },
+  { num: 13, id: 'topAsm', name: 'TopAssembly', type: 'Other', kind: 'non-copper', color: MACOS_LAYER_SWATCH_DARK.topAsm!, defaultVisible: true, defaultTransparency: 0 },
+  { num: 14, id: 'bottomAsm', name: 'BottomAssembly', type: 'Other', kind: 'non-copper', color: MACOS_LAYER_SWATCH_DARK.bottomAsm!, defaultVisible: false, defaultTransparency: 0 },
+  { num: 15, id: 'mechanical', name: 'Mechanical', type: 'Other', kind: 'non-copper', color: MACOS_LAYER_SWATCH_DARK.mechanical!, defaultVisible: false, defaultTransparency: 0 },
+  { num: 16, id: 'model3d', name: '3DModel', type: 'Other', kind: 'non-copper', color: MACOS_LAYER_SWATCH_DARK.model3d!, defaultVisible: false, defaultTransparency: 0 },
+  { num: 17, id: 'compShape', name: 'ComponentShapeLayer', type: 'Other', kind: 'non-copper', color: MACOS_LAYER_SWATCH_DARK.compShape!, defaultVisible: false, defaultTransparency: 40 },
+  { num: 18, id: 'leadShape', name: 'LeadShapeLayer', type: 'Other', kind: 'non-copper', color: MACOS_LAYER_SWATCH_DARK.leadShape!, defaultVisible: false, defaultTransparency: 0 },
+  { num: 19, id: 'compMark', name: 'ComponentMarkingLayer', type: 'Other', kind: 'non-copper', color: MACOS_LAYER_SWATCH_DARK.compMark!, defaultVisible: false, defaultTransparency: 0 },
+  { num: 20, id: 'hole', name: 'Hole', type: 'Other', kind: 'non-copper', color: MACOS_LAYER_SWATCH_DARK.hole!, defaultVisible: true, defaultTransparency: 0 },
+  { num: 21, id: 'drcError', name: 'DRCError', type: 'Other', kind: 'non-copper', color: STATUS_STYLES.error.color, defaultVisible: true, defaultTransparency: 0 }
 ];
 
 const OBJECT_LABELS: ReadonlyArray<[string, string]> = [
@@ -308,12 +356,18 @@ function PcbToolIcon({ id }: { id: string }) {
 }
 
 function EyeSvg({ visible }: { visible: boolean }) {
-  if (!visible) return null;
+  if (!visible) {
+    return (
+      <svg width="14" height="12" viewBox="0 0 20 14" fill="none" style={{ opacity: 0.42 }} aria-hidden="true">
+        <path d="M2 7c2-3.5 4.8-5 8-5 1.3 0 2.6.3 3.7.9M18 7c-2 3.5-4.8 5-8 5-1.4 0-2.7-.3-3.9-1" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+        <path d="M3.5 12.5L16.5 1.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      </svg>
+    );
+  }
   return (
-    <svg width="16" height="12" viewBox="0 0 20 14" fill="none" aria-hidden="true">
-      <path d="M1.5 7C3.5 3.3 6.5 1.8 10 1.8S16.5 3.3 18.5 7c-2 3.7-5 5.2-8.5 5.2S3.5 10.7 1.5 7Z" fill="#e5e7eb" stroke="#4b5563" strokeWidth="1.4" />
-      <circle cx="10" cy="7" r="2.7" fill="#374151" />
-      <circle cx="9.2" cy="6.2" r="0.8" fill="#ffffff" />
+    <svg width="14" height="12" viewBox="0 0 20 14" fill="none" aria-hidden="true">
+      <path d="M1.5 7C3.5 3.3 6.5 1.8 10 1.8S16.5 3.3 18.5 7c-2 3.7-5 5.2-8.5 5.2S3.5 10.7 1.5 7Z" fill="var(--mac-hover)" stroke="currentColor" strokeWidth="1.4" />
+      <circle cx="10" cy="7" r="2.3" fill="currentColor" />
     </svg>
   );
 }
@@ -353,8 +407,9 @@ export default function PcbStudioDock({
   const layerTabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const layerMgrRef = useRef<HTMLDivElement | null>(null);
 
-  const [toolsPos, setToolsPos] = useState({ x: 96, y: 12 });
-  const [layersPos, setLayersPos] = useState({ x: 468, y: 12 });
+  const [toolsPos, setToolsPos] = useState({ x: 16, y: 12 });
+  const [layersPos, setLayersPos] = useState<{ x: number | null; y: number }>({ x: null, y: 12 });
+  const layersPanelRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<{ target: 'tools' | 'layers'; startX: number; startY: number; origX: number; origY: number } | null>(null);
 
   const [extraVis, setExtraVis] = useState<Record<string, boolean>>(() => {
@@ -362,11 +417,25 @@ export default function PcbStudioDock({
     EASYEDA_21_LAYERS.forEach((l) => { init[l.id] = l.defaultVisible; });
     return init;
   });
-  const [layerColors, setLayerColors] = useState<Record<string, string>>(() => {
+  const [isLightTheme, setIsLightTheme] = useState<boolean>(() =>
+    typeof document !== 'undefined' && document.documentElement.dataset.theme === 'light'
+  );
+  useEffect(() => {
+    if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return;
+    const sync = () => setIsLightTheme(document.documentElement.dataset.theme === 'light');
+    sync();
+    const obs = new MutationObserver(sync);
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => obs.disconnect();
+  }, []);
+
+  const [layerColors] = useState<Record<string, string>>(() => {
     const init: Record<string, string> = {};
     EASYEDA_21_LAYERS.forEach((l) => { init[l.id] = l.color; });
     return init;
   });
+  const resolveLayerColor = (id: string, fallback: string) =>
+    (isLightTheme ? MACOS_LAYER_SWATCH_LIGHT[id] : MACOS_LAYER_SWATCH_DARK[id]) ?? layerColors[id] ?? fallback;
   const [layerTrans, setLayerTrans] = useState<Record<string, number | null>>(() => {
     const init: Record<string, number | null> = {};
     EASYEDA_21_LAYERS.forEach((l) => { init[l.id] = l.defaultTransparency; });
@@ -431,8 +500,12 @@ export default function PcbStudioDock({
 
   const startDrag = (target: 'tools' | 'layers', e: { target: unknown; clientX: number; clientY: number }) => {
     if ((e.target as HTMLElement).closest('button')) return;
-    const pos = target === 'tools' ? toolsPos : layersPos;
-    dragRef.current = { target, startX: e.clientX, startY: e.clientY, origX: pos.x, origY: pos.y };
+    if (target === 'tools') {
+      dragRef.current = { target, startX: e.clientX, startY: e.clientY, origX: toolsPos.x, origY: toolsPos.y };
+    } else {
+      const origX = layersPos.x ?? (layersPanelRef.current?.offsetLeft ?? 360);
+      dragRef.current = { target, startX: e.clientX, startY: e.clientY, origX, origY: layersPos.y };
+    }
   };
 
   const getLayerVisible = (id: string): boolean => {
@@ -486,128 +559,126 @@ export default function PcbStudioDock({
 
   return (
     <>
-      {/* 1. Floating Draggable "PCB Tools" Window (Exact EasyEDA 2x10 Rounded UI) */}
+      {/* 1. Floating Draggable macOS HUD "PCB Tools" Utility Panel */}
       <div
         role="region"
         aria-label="PCB Tools"
+        className="mac-float-panel"
         style={{
-          position: 'absolute',
           left: toolsPos.x,
           top: toolsPos.y,
-          width: toolsMin ? 228 : 332,
-          background: '#ffffff',
-          color: '#262626',
-          border: '1px solid #c6c6c6',
-          borderRadius: 6,
-          boxShadow: '0 4px 16px rgba(0,0,0,0.42)',
+          width: toolsMin ? 222 : 336,
           zIndex: 35,
-          userSelect: 'none',
-          overflow: 'hidden',
-          fontSize: 12.5,
-          colorScheme: 'light'
+          fontSize: 12
         }}
       >
         <div
+          className={`mac-float-head${toolsMin ? ' collapsed' : ''}`}
           onPointerDown={(e: { target: unknown; clientX: number; clientY: number }) => startDrag('tools', e)}
-          style={{
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-            padding: '5px 10px', background: '#efefef', borderBottom: toolsMin ? 'none' : '1px solid #d8d8d8',
-            cursor: 'move', fontWeight: 400, fontSize: 13, color: '#262626'
-          }}
         >
-          <span>PCB Tools</span>
+          <span className="mac-float-title-group">
+            <span className="mac-float-grip" aria-hidden="true" />
+            <span>PCB Tools</span>
+            <span className="mac-float-badge" aria-hidden="true">·</span>
+            <span className="mac-float-badge">
+              {traceTool === 'top' ? 'F.Cu' : traceTool === 'bottom' ? 'B.Cu' : measuring ? 'Measure' : (PCB_TOOL_BUTTONS.find((t) => t.id === activeToolId)?.title.split(' ')[0] ?? 'Select')}
+            </span>
+          </span>
           <button
             type="button"
+            className="mac-float-icon-btn"
             aria-label={toolsMin ? 'Expand PCB Tools' : 'Minimize PCB Tools'}
             title={toolsMin ? 'Expand' : 'Minimize'}
             onClick={() => setToolsMin((v) => !v)}
-            style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#595959', fontSize: 13, padding: '0 2px', lineHeight: 1 }}
           >
-            {toolsMin ? '□' : '—'}
+            {toolsMin ? '□' : '−'}
           </button>
         </div>
 
         {!toolsMin && (
-          <div style={{
-            padding: '9px 10px 10px',
-            display: 'grid',
-            gridTemplateColumns: 'repeat(10, 1fr)',
-            gap: '6px 4px',
-            background: '#ffffff'
-          }}>
-            {PCB_TOOL_BUTTONS.map((tool) => {
-              const active =
-                (tool.id === 'track' && traceTool === 'top') ||
-                (tool.id === 'via' && traceTool === 'bottom') ||
-                (tool.id === 'dim' && measuring) ||
-                activeToolId === tool.id;
-              return (
+          <>
+            <div style={{
+              padding: '8px 10px 9px',
+              display: 'grid',
+              gridTemplateColumns: 'repeat(10, 1fr)',
+              gap: '4px',
+              background: 'transparent'
+            }}>
+              {PCB_TOOL_BUTTONS.map((tool) => {
+                const active =
+                  (tool.id === 'track' && traceTool === 'top') ||
+                  (tool.id === 'via' && traceTool === 'bottom') ||
+                  (tool.id === 'dim' && measuring) ||
+                  activeToolId === tool.id;
+                return (
+                  <button
+                    key={tool.id}
+                    type="button"
+                    title={tool.title}
+                    aria-label={tool.title}
+                    aria-pressed={active}
+                    className={`mac-float-tool-btn${active ? ' active' : ''}`}
+                    onClick={() => handleToolClick(tool.id, tool.title)}
+                  >
+                    <PcbToolIcon id={tool.id} />
+                  </button>
+                );
+              })}
+            </div>
+            <div className="mac-float-footer">
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {traceTool === 'top'
+                  ? 'Top Copper Track (W)'
+                  : traceTool === 'bottom'
+                    ? 'Bottom Copper / Via'
+                    : measuring
+                      ? 'Measure Distance (M)'
+                      : (PCB_TOOL_BUTTONS.find((t) => t.id === activeToolId)?.title ?? 'Ready · Pick a CAD tool')}
+              </span>
+              {((activeToolId && activeToolId !== 'select') || traceTool !== 'none' || measuring) && (
                 <button
-                  key={tool.id}
                   type="button"
-                  title={tool.title}
-                  aria-label={tool.title}
-                  aria-pressed={active}
-                  onClick={() => handleToolClick(tool.id, tool.title)}
-                  style={{
-                    width: 28,
-                    height: 28,
-                    border: active ? '1px solid #3b82f6' : '1px solid transparent',
-                    borderRadius: 3,
-                    background: active ? '#eaf2ff' : 'transparent',
-                    color: active ? '#1d4ed8' : '#262626',
-                    cursor: 'pointer',
-                    padding: 0,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center'
-                  }}
+                  className="sw-btn"
+                  style={{ height: 19, minWidth: 19, padding: '0 6px', fontSize: 10 }}
+                  onClick={() => { setActiveToolId('select'); setTraceTool('none'); setMeasuring(false); }}
                 >
-                  <PcbToolIcon id={tool.id} />
+                  Esc
                 </button>
-              );
-            })}
-          </div>
+              )}
+            </div>
+          </>
         )}
       </div>
 
-      {/* 2. Floating Draggable "Layers and Objects" Window */}
+      {/* 2. Floating Draggable macOS HUD "Layers and Objects" Utility Panel */}
       <div
+        ref={layersPanelRef}
         role="region"
         aria-label="Layers and Objects"
+        className="mac-float-panel"
         style={{
-          position: 'absolute',
-          left: layersPos.x,
+          ...(layersPos.x === null ? { right: 12 } : { left: layersPos.x }),
           top: layersPos.y,
-          width: layersMin ? 200 : 254,
-          background: '#f7f7f7',
-          color: '#262626',
-          border: '1px solid #b8b8b8',
-          borderRadius: 2,
-          boxShadow: '0 4px 16px rgba(0,0,0,0.45)',
+          width: layersMin ? 242 : 264,
           zIndex: 35,
-          userSelect: 'none',
-          overflow: 'hidden',
-          fontSize: 12,
-          colorScheme: 'light'
+          fontSize: 12
         }}
       >
         <div
+          className={`mac-float-head${layersMin ? ' collapsed' : ''}`}
           onPointerDown={(e: { target: unknown; clientX: number; clientY: number }) => startDrag('layers', e)}
-          style={{
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-            padding: '5px 8px', background: '#ebebeb', borderBottom: layersMin ? 'none' : '1px solid #d4d4d4',
-            cursor: 'move', fontWeight: 400, fontSize: 12, color: '#262626'
-          }}
         >
-          <span>Layers and Objects</span>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+          <span className="mac-float-title-group">
+            <span className="mac-float-grip" aria-hidden="true" />
+            <span>Layers and Objects</span>
+          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
             <button
               type="button"
+              className={`mac-float-icon-btn${layersPinned ? ' active' : ''}`}
               aria-label="Pin Layers and Objects"
-              title="Pin window"
+              title={layersPinned ? 'Unpin window' : 'Pin window'}
               onClick={() => setLayersPinned((v) => !v)}
-              style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: layersPinned ? '#4b5563' : '#9ca3af', padding: 1, display: 'inline-flex' }}
             >
               <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
                 <path d="M9.8 2.2l4 4-1.2 1.2-1-.3-2.3 2.3.5 2-1 1-2.5-2.5-3.4 3.4-.9-.9 3.4-3.4L3 6.5l1-1 2 .5 2.3-2.3-.3-1 1.8-.5Z" />
@@ -615,10 +686,10 @@ export default function PcbStudioDock({
             </button>
             <button
               type="button"
+              className="mac-float-icon-btn"
               aria-label="Open Layer Manager"
               title="Layer Manager…"
               onClick={() => setLayerMgrOpen(true)}
-              style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#4b5563', padding: 1, display: 'inline-flex' }}
             >
               <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
                 <circle cx="8" cy="8" r="2.2" />
@@ -627,78 +698,73 @@ export default function PcbStudioDock({
             </button>
             <button
               type="button"
+              className="mac-float-icon-btn"
               aria-label={layersMin ? 'Expand Layers and Objects' : 'Minimize Layers and Objects'}
               title={layersMin ? 'Expand' : 'Minimize'}
               onClick={() => setLayersMin((v) => !v)}
-              style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: '#4b5563', fontSize: 12, padding: '0 2px', lineHeight: 1 }}
             >
-              {layersMin ? '□' : '—'}
+              {layersMin ? '□' : '−'}
             </button>
           </div>
         </div>
 
         {!layersMin && (
-          <div style={{ background: '#ffffff', position: 'relative' }}>
-            <div role="tablist" aria-label="Layer categories" style={{ display: 'flex', borderBottom: '1px solid #d4d4d4', fontSize: 11.5, background: '#e4e4e4' }}>
-              {LAYER_TABS.map(({ id, label }, index) => {
-                const active = layerTab === id;
-                return (
-                  <button
-                    key={id}
-                    ref={(el: HTMLButtonElement | null) => { layerTabRefs.current[id] = el; }}
-                    type="button"
-                    role="tab"
-                    id={`pcb-layer-tab-${id}`}
-                    aria-selected={active}
-                    aria-controls={`pcb-layer-panel-${id}`}
-                    tabIndex={active ? 0 : -1}
-                    onKeyDown={(e: { key: string; preventDefault: () => void }) => {
-                      const nextIndex = tabIndexForKey(index, LAYER_TABS.length, e.key, 'horizontal');
-                      if (nextIndex == null) return;
-                      e.preventDefault();
-                      const next = LAYER_TABS[nextIndex];
-                      if (!next) return;
-                      setLayerTab(next.id);
-                      layerTabRefs.current[next.id]?.focus();
-                    }}
-                    onClick={() => setLayerTab(id)}
-                    style={{
-                      flex: id === 'non-copper' ? 1.45 : 1,
-                      padding: '6px 4px',
-                      border: 'none',
-                      borderRight: '1px solid #d4d4d4',
-                      cursor: 'pointer',
-                      background: active ? '#ffffff' : '#e4e4e4',
-                      color: active ? '#2563eb' : '#262626',
-                      fontWeight: active ? 700 : 400,
-                      marginBottom: active ? -1 : 0
-                    }}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
+          <div style={{ position: 'relative' }}>
+            <div style={{ padding: '6px 8px', borderBottom: '1px solid var(--mac-hairline)' }}>
+              <div
+                role="tablist" aria-label="Layer categories"
+                className="sw-mode-switcher"
+                style={{ width: '100%', display: 'grid', gridTemplateColumns: '0.8fr 1fr 1.35fr 0.95fr' }}
+              >
+                {LAYER_TABS.map(({ id, label }, index) => {
+                  const active = layerTab === id;
+                  return (
+                    <button
+                      key={id}
+                      ref={(el: HTMLButtonElement | null) => { layerTabRefs.current[id] = el; }}
+                      type="button"
+                      role="tab"
+                      id={`pcb-layer-tab-${id}`}
+                      aria-selected={active}
+                      aria-controls={`pcb-layer-panel-${id}`}
+                      tabIndex={active ? 0 : -1}
+                      className={`sw-mode-tab${active ? ' active' : ''}`}
+                      style={{ height: 22, padding: '0 4px', fontSize: 11 }}
+                      onKeyDown={(e: { key: string; preventDefault: () => void }) => {
+                        const nextIndex = tabIndexForKey(index, LAYER_TABS.length, e.key, 'horizontal');
+                        if (nextIndex == null) return;
+                        e.preventDefault();
+                        const next = LAYER_TABS[nextIndex];
+                        if (!next) return;
+                        setLayerTab(next.id);
+                        layerTabRefs.current[next.id]?.focus();
+                      }}
+                      onClick={() => setLayerTab(id)}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <div role="tabpanel" id={`pcb-layer-panel-${layerTab}`} aria-labelledby={`pcb-layer-tab-${layerTab}`} tabIndex={0}>
-
             {layerTab === 'object' ? (
-              <div style={{ maxHeight: 432, overflowY: 'auto', background: '#ffffff', padding: '4px 4px 10px' }}>
-                {OBJECT_LABELS.map(([id, label], idx) => {
+              <div style={{ maxHeight: 380, overflowY: 'auto', padding: '4px 6px 8px' }}>
+                {OBJECT_LABELS.map(([id, label]) => {
                   const st = objectVis[id] ?? { selected: true, visible: true };
                   const isAllRow = id === 'all';
                   return (
                     <div
                       key={id}
+                      className="mac-float-layer-row"
                       style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        height: isAllRow ? 28 : 24,
-                        borderBottom: isAllRow ? '1.5px solid #4b5563' : 'none',
-                        marginBottom: isAllRow ? 1 : 0
+                        height: isAllRow ? 28 : 25,
+                        borderBottom: isAllRow ? '1px solid var(--mac-hairline-strong)' : 'none',
+                        marginBottom: isAllRow ? 3 : 1,
+                        padding: '0 4px'
                       }}
                     >
-                      {/* Left white check column */}
                       <button
                         type="button"
                         aria-label={`Toggle ${label} selectable`}
@@ -722,39 +788,27 @@ export default function PcbStudioDock({
                           }
                         }}
                         style={{
-                          width: 32,
+                          width: 24,
                           height: '100%',
                           border: 'none',
-                          background: '#ffffff',
+                          background: 'transparent',
                           cursor: 'pointer',
                           padding: 0,
                           display: 'inline-flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          flexShrink: 0
+                          flexShrink: 0,
+                          color: 'var(--accent-bright)'
                         }}
                       >
                         {st.selected && (
-                          <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="#1f2329" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <svg width="11" height="11" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                             <path d="M2.5 7.5l3 3 6-6.5" />
                           </svg>
                         )}
                       </button>
 
-                      {/* Right #dcdcdc grey eye + label column */}
-                      <div
-                        style={{
-                          flex: 1,
-                          height: '100%',
-                          background: '#dcdcdc',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 8,
-                          paddingLeft: 8,
-                          paddingRight: 8,
-                          borderTop: idx === 1 ? 'none' : undefined
-                        }}
-                      >
+                      <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 6, paddingLeft: 4 }}>
                         <button
                           type="button"
                           aria-label={isAllRow ? 'Toggle all objects visibility' : `Toggle ${label} visibility`}
@@ -782,6 +836,7 @@ export default function PcbStudioDock({
                             height: 20,
                             border: 'none',
                             background: 'transparent',
+                            color: st.visible ? 'var(--text-2)' : 'var(--text-3)',
                             cursor: 'pointer',
                             padding: 0,
                             display: 'inline-flex',
@@ -792,25 +847,22 @@ export default function PcbStudioDock({
                         >
                           {!isAllRow && <EyeSvg visible={st.visible} />}
                         </button>
-                        <span style={{ fontSize: 12, color: '#1f2329' }}>{label}</span>
+                        <span style={{ fontSize: 12, fontWeight: isAllRow ? 600 : 400, color: st.visible ? 'var(--text-1)' : 'var(--text-3)' }}>{label}</span>
                       </div>
                     </div>
                   );
                 })}
               </div>
             ) : (
-              <div style={{ maxHeight: 330, overflowY: 'auto' }}>
+              <div style={{ maxHeight: 330, overflowY: 'auto', padding: '4px 6px 8px' }}>
                 {visibleLayers.map((l) => {
                   const on = getLayerVisible(l.id);
                   const isAct = (l.id === 'top' && activeLayer === 'top') || (l.id === 'bottom' && activeLayer === 'bottom');
+                  const swatchHex = resolveLayerColor(l.id, l.color);
                   return (
                     <div
                       key={l.id}
-                      style={{
-                        display: 'flex', alignItems: 'center', gap: 7, padding: '4px 8px',
-                        borderBottom: '1px solid #f0f0f0',
-                        background: isAct ? '#eaf2ff' : '#ffffff'
-                      }}
+                      className={`mac-float-layer-row${isAct ? ' active' : ''}`}
                     >
                       <button
                         type="button"
@@ -821,43 +873,68 @@ export default function PcbStudioDock({
                         onClick={() => { if (l.id === 'top' || l.id === 'bottom') setTraceTool(l.id); }}
                         style={{ border: 'none', background: 'transparent', padding: 0, display: 'inline-flex', flexShrink: 0, cursor: l.id === 'top' || l.id === 'bottom' ? 'pointer' : 'default' }}
                       >
-                        <span style={{
-                          width: 18, height: 12, borderRadius: 2, background: layerColors[l.id] || l.color,
-                          border: '1px solid #cccccc', display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                          fontSize: 8, color: isLightHex(layerColors[l.id] || l.color) ? '#111' : '#fff', flexShrink: 0
-                        }}>
+                        <span
+                          className="mac-color-well"
+                          style={{
+                            background: swatchHex,
+                            color: isLightHex(swatchHex) ? '#111' : '#fff'
+                          }}
+                        >
                           {isAct ? '✎' : ''}
                         </span>
                       </button>
                       <button
                         type="button"
+                        className="mac-layer-eye"
                         onClick={() => toggleLayerVisible(l.id)}
                         title={on ? `Hide ${l.name}` : `Show ${l.name}`}
                         aria-label={on ? `Hide ${l.name}` : `Show ${l.name}`}
                         style={{
-                          width: 20, height: 16, border: 'none', background: 'transparent', cursor: 'pointer',
+                          width: 20, height: 18, border: 'none', background: 'transparent', cursor: 'pointer',
+                          color: on ? 'var(--text-2)' : 'var(--text-3)',
                           padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
                         }}
                       >
                         <EyeSvg visible={on} />
                       </button>
-                      <span style={{ fontSize: 11.5, color: '#262626', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{l.name}</span>
+                      <span
+                        className="mac-layer-name"
+                        style={{ fontSize: 11.5, fontWeight: isAct ? 600 : 400, color: on ? 'var(--text-1)' : 'var(--text-3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
+                      >
+                        {l.name}
+                      </span>
                     </div>
                   );
                 })}
               </div>
             )}
             </div>
-
-            {/* Subtle bottom-right EasyEDA resize grip */}
-            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style={{ position: 'absolute', right: 2, bottom: 2, pointerEvents: 'none' }}>
-              <path d="M11 3L3 11M11 6.5L6.5 11M11 9.5L9.5 11" stroke="#6b7280" strokeWidth="1.2" />
-            </svg>
+            <div className="mac-float-footer">
+              <span>Active: <strong style={{ color: 'var(--text-1)' }}>{activeLayer === 'top' ? 'TopLayer' : 'BottomLayer'}</strong></span>
+              <div style={{ display: 'inline-flex', gap: 4 }}>
+                <button
+                  type="button"
+                  className="sw-btn"
+                  style={{ height: 19, padding: '0 6px', fontSize: 10 }}
+                  onClick={() => { setShowTop(true); setShowBottom(true); setShowSilk(true); setShowRatsnest(true); }}
+                >
+                  All On
+                </button>
+                <button
+                  type="button"
+                  className="sw-btn subtle"
+                  style={{ height: 19, padding: '0 6px', fontSize: 10 }}
+                  onClick={() => setLayerMgrOpen(true)}
+                >
+                  Manager…
+                </button>
+              </div>
+            </div>
           </div>
         )}
       </div>
 
-      {/* 3. Exact 21-Row EasyEDA "Layer Manager" Modal */}
+      {/* 3. macOS 21-Row "Layer Manager" Sheet Modal */}
       {layerMgrOpen && (
         <div
           ref={layerMgrRef}
@@ -865,94 +942,94 @@ export default function PcbStudioDock({
           aria-modal="true"
           aria-label="Layer Manager"
           style={{
-            position: 'fixed', inset: 0, zIndex: 1260, background: 'rgba(0,0,0,0.42)',
+            position: 'fixed', inset: 0, zIndex: 1260, background: 'rgba(0,0,0,0.48)',
+            backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)',
             display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16
           }}
           onMouseDown={(e: { target: unknown; currentTarget: unknown }) => { if (e.target === e.currentTarget) setLayerMgrOpen(false); }}
         >
           <div style={{
             width: 'min(760px, 95vw)', height: 'min(610px, 88vh)',
-            background: '#ffffff', color: '#262626', border: '1px solid #b8b8b8', borderRadius: 4,
-            boxShadow: '0 20px 56px rgba(0,0,0,0.42)', display: 'flex', flexDirection: 'column', overflow: 'hidden', fontSize: 13,
-            colorScheme: 'light'
+            background: 'var(--mac-sheet-bg)', color: 'var(--text-1)',
+            backdropFilter: 'saturate(185%) blur(28px)', WebkitBackdropFilter: 'saturate(185%) blur(28px)',
+            border: '1px solid var(--mac-hairline-strong)', borderRadius: 12,
+            boxShadow: 'var(--shadow-pop)', display: 'flex', flexDirection: 'column', overflow: 'hidden', fontSize: 12.5
           }}>
             {/* Header */}
             <div style={{
               display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-              padding: '8px 14px', background: '#f2f2f2', borderBottom: '1px solid #dadada', flexShrink: 0
+              padding: '10px 16px', background: 'var(--mac-bar-bg)', borderBottom: '1px solid var(--mac-hairline)', flexShrink: 0
             }}>
-              <span style={{ fontWeight: 500, color: '#434343' }}>Layer Manager</span>
+              <span style={{ fontWeight: 600, fontSize: 13.5, color: 'var(--text-1)', fontFamily: 'var(--font-display)' }}>Layer Manager</span>
               <button
                 type="button"
+                className="mac-float-icon-btn"
                 aria-label="Close Layer Manager"
                 onClick={() => setLayerMgrOpen(false)}
-                style={{ border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 16, color: '#595959', lineHeight: 1 }}
               >
                 ✕
               </button>
             </div>
 
             {/* Copper Layer Selector */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', borderBottom: '1px solid #e0e0e0', flexShrink: 0 }}>
-              <label htmlFor="pcb-copper-layers" style={{ color: '#262626', fontSize: 13 }}>Copper Layer:</label>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 16px', borderBottom: '1px solid var(--mac-hairline)', flexShrink: 0 }}>
+              <label htmlFor="pcb-copper-layers" style={{ color: 'var(--text-2)', fontSize: 12.5, fontWeight: 500 }}>Copper Layers</label>
               <select
                 id="pcb-copper-layers"
                 value={copperLayerCount}
                 onChange={(e: { target: { value: string } }) => setCopperLayerCount(e.target.value)}
-                style={{
-                  width: 170, height: 30, padding: '0 8px', border: '1px solid #cccccc',
-                  borderRadius: 4, background: '#ffffff', color: '#1f2329', fontSize: 13
-                }}
+                className="sw-select"
+                style={{ width: 120 }}
               >
-                <option value="2">2</option>
-                <option value="4">4</option>
-                <option value="6">6</option>
+                <option value="2">2 Layers</option>
+                <option value="4">4 Layers</option>
+                <option value="6">6 Layers</option>
               </select>
             </div>
 
             {/* 21-Row Layer Table */}
             <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
                 <tbody>
                   {EASYEDA_21_LAYERS.map((l) => {
                     const checked = getLayerVisible(l.id);
-                    const hex = layerColors[l.id] || l.color;
+                    const hex = resolveLayerColor(l.id, l.color);
                     const trans = layerTrans[l.id];
                     const darkText = isLightHex(hex);
                     return (
-                      <tr key={l.num} style={{ borderBottom: '1px solid #dcdcdc', height: 34 }}>
-                        <td style={{ width: 38, textAlign: 'center', borderRight: '1px solid #dcdcdc', color: '#434343' }}>{l.num}</td>
-                        <td style={{ width: 108, textAlign: 'center', borderRight: '1px solid #dcdcdc' }}>
+                      <tr key={l.num} style={{ borderBottom: '1px solid var(--mac-hairline)', height: 34 }}>
+                        <td style={{ width: 40, textAlign: 'center', borderRight: '1px solid var(--mac-hairline)', color: 'var(--text-3)', fontFamily: 'var(--mono)', fontVariantNumeric: 'tabular-nums' }}>{l.num}</td>
+                        <td style={{ width: 76, textAlign: 'center', borderRight: '1px solid var(--mac-hairline)' }}>
                           <input
                             type="checkbox"
                             aria-label={`Toggle ${l.name} visibility`}
                             checked={checked}
                             onChange={() => toggleLayerVisible(l.id)}
-                            style={{ width: 15, height: 15, accentColor: '#1677ff', cursor: 'pointer' }}
+                            style={{ width: 14, height: 14, accentColor: 'var(--accent)', cursor: 'pointer' }}
                           />
                         </td>
-                        <td style={{ textAlign: 'center', borderRight: '1px solid #dcdcdc', color: '#262626', padding: '0 10px' }}>
+                        <td style={{ textAlign: 'left', borderRight: '1px solid var(--mac-hairline)', color: 'var(--text-1)', padding: '0 12px', fontWeight: 500 }}>
                           {l.name}
                         </td>
-                        <td style={{ width: 104, textAlign: 'center', borderRight: '1px solid #dcdcdc', color: '#262626' }}>
+                        <td style={{ width: 104, textAlign: 'center', borderRight: '1px solid var(--mac-hairline)', color: 'var(--text-2)' }}>
                           {l.type}
                         </td>
-                        <td style={{ width: 136, textAlign: 'center', padding: '3px 10px' }}>
+                        <td style={{ width: 132, textAlign: 'center', padding: '3px 10px' }}>
                           <span style={{
                             display: 'inline-block',
-                            minWidth: 82,
-                            padding: '3px 8px',
-                            borderRadius: 2,
+                            minWidth: 80,
+                            padding: '2px 8px',
+                            borderRadius: 5,
                             background: hex,
                             color: darkText ? '#111111' : '#ffffff',
-                            border: hex.toUpperCase() === '#FFFFFF' ? '1px solid #d4d4d4' : 'none',
-                            fontFamily: 'sans-serif',
-                            fontSize: 12.5
+                            border: '1px solid var(--mac-hairline-strong)',
+                            fontFamily: 'var(--mono)',
+                            fontSize: 11.5
                           }}>
                             {hex}
                           </span>
                         </td>
-                        <td style={{ width: 120, textAlign: 'center', padding: '3px 10px' }}>
+                        <td style={{ width: 110, textAlign: 'center', padding: '3px 10px' }}>
                           {trans !== null && (
                             <input
                               type="number"
@@ -966,8 +1043,9 @@ export default function PcbStudioDock({
                               }}
                               style={{
                                 width: 64, height: 24, padding: '0 6px', textAlign: 'center',
-                                border: '1px solid #cccccc', borderRadius: 3, fontSize: 12.5,
-                                background: '#ffffff', color: '#1f2329', colorScheme: 'light'
+                                border: '1px solid var(--mac-hairline-strong)', borderRadius: 6, fontSize: 12,
+                                fontFamily: 'var(--mono)', fontVariantNumeric: 'tabular-nums',
+                                background: 'var(--mac-field-bg)', color: 'var(--text-1)'
                               }}
                             />
                           )}
@@ -981,45 +1059,33 @@ export default function PcbStudioDock({
 
             {/* Footer */}
             <div style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8,
-              padding: '8px 14px', borderTop: '1px solid #e0e0e0', background: '#ffffff', flexShrink: 0
+              display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
+              padding: '10px 16px', borderTop: '1px solid var(--mac-hairline)', background: 'var(--mac-bar-bg)', flexShrink: 0
             }}>
               <button
                 type="button"
-                onClick={() => {
-                  setLayerMgrOpen(false);
-                  if (onToast) onToast(`Layer Manager settings applied (${copperLayerCount} copper layers, 21 layers configured).`);
-                }}
-                style={{
-                  padding: '6px 18px', borderRadius: 4, border: 'none',
-                  background: '#4d88ff', color: '#ffffff', fontSize: 13, cursor: 'pointer'
-                }}
-              >
-                ✓ Setting
-              </button>
-              <button
-                type="button"
-                onClick={() => setLayerMgrOpen(false)}
-                style={{
-                  padding: '6px 18px', borderRadius: 4, border: 'none',
-                  background: '#4d88ff', color: '#ffffff', fontSize: 13, cursor: 'pointer'
-                }}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
+                className="sw-btn subtle"
                 aria-label="Layer Manager Help"
                 title="Layer Manager Help"
-                onClick={() => onToast && onToast('Configure layer visibility, color hex, and transparency (0-100%).')}
-                style={{
-                  width: 22, height: 22, borderRadius: '50%', border: '2px solid #4d88ff',
-                  background: '#ffffff', color: '#4d88ff', fontWeight: 700, fontSize: 12, cursor: 'pointer',
-                  display: 'inline-flex', alignItems: 'center', justifyContent: 'center'
-                }}
+                onClick={() => onToast && onToast('Configure layer visibility, color hex, and transparency (0–100%).')}
               >
-                ?
+                Help
               </button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <button type="button" className="sw-btn subtle" onClick={() => setLayerMgrOpen(false)}>
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="sw-btn primary"
+                  onClick={() => {
+                    setLayerMgrOpen(false);
+                    if (onToast) onToast(`Layer Manager applied (${copperLayerCount} copper layers, 21 layers configured).`);
+                  }}
+                >
+                  Apply Settings
+                </button>
+              </div>
             </div>
           </div>
         </div>

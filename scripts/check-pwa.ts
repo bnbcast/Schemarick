@@ -13,11 +13,11 @@ function check(ok: boolean, label: string, detail = ''): void {
 }
 
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
-const sw = readFileSync('public/sw.js', 'utf8');
+const sw = readFileSync('src/sw.ts', 'utf8');
 
 const version = sw.match(/const SCHEMARICK_VERSION = '([^']+)'/);
-check(!!version, 'sw.js declares SCHEMARICK_VERSION');
-check(!!version && version[1] === pkg.version, 'sw.js version matches package.json', `${version?.[1]} != ${pkg.version}`);
+check(!!version, 'sw.ts declares SCHEMARICK_VERSION');
+check(!!version && version[1] === pkg.version, 'sw.ts version matches package.json', `${version?.[1]} != ${pkg.version}`);
 check(/const STATIC = `schemarick-static-v\$\{SCHEMARICK_VERSION\}`;/.test(sw), 'static cache name is versioned');
 check(/const RUNTIME = `schemarick-runtime-v\$\{SCHEMARICK_VERSION\}`;/.test(sw), 'runtime cache name is versioned');
 check(/addEventListener\('activate'/.test(sw) && /caches\.delete\(/.test(sw) && /startsWith\('schemarick-'\)/.test(sw),
@@ -31,7 +31,7 @@ check(/application\/wasm/.test(sw), 'wasm fallback response uses application/was
 // 0911: the new worker must wait for an explicit user reload, never skipWaiting on install.
 const mainTsx = readFileSync('src/main.tsx', 'utf8');
 check(!/addEventListener\('install'[\s\S]{0,300}?skipWaiting\(\)/.test(sw), 'install does not force skipWaiting');
-check(/if \(e\.data && e\.data\.type === 'SKIP_WAITING'\) self\.skipWaiting\(\)/.test(sw), 'sw.js still honors an explicit SKIP_WAITING message');
+check(/if \(e\.data && e\.data\.type === 'SKIP_WAITING'\) (?:void )?self\.skipWaiting\(\)/.test(sw), 'sw.ts still honors an explicit SKIP_WAITING message');
 check(/addEventListener\('controllerchange'/.test(mainTsx), 'page listens for controllerchange');
 check(/addEventListener\('updatefound'/.test(mainTsx), 'page listens for updatefound');
 check( /New version available/.test(mainTsx) && /Reload to update/.test(mainTsx), 'page shows a "New version available" reload prompt');

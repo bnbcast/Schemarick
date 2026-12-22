@@ -53,7 +53,6 @@ export default function WorkspaceProjectPanel({
   boardFileName,
   codeTitle,
   savedProjects = [],
-  lightSurface = false,
   onOpenBoard,
   onOpenSchematic,
   onOpenPcb,
@@ -71,13 +70,13 @@ export default function WorkspaceProjectPanel({
   const restoreInputRef = useRef<HTMLInputElement | null>(null);
   const [transfer, setTransfer] = useState<TransferStatus>({ kind: 'idle', message: '' });
   const [pendingRestore, setPendingRestore] = useState<{ projects: SavedProject[]; warnings: string[]; truncated: boolean } | null>(null);
-  const txtPrimary = lightSurface ? '#1f2329' : 'var(--text-1)';
-  const txtMuted = lightSurface ? '#6b7280' : 'var(--text-3, #6b7280)';
-  const borderCol = lightSurface ? '#e5e7eb' : 'var(--stroke)';
-  const activeBg = lightSurface ? '#e8f0fe' : 'var(--accent-soft, rgba(37,99,235,0.14))';
-  const activeColor = lightSurface ? '#1d4ed8' : 'var(--accent, #2563eb)';
-  const btnBg = lightSurface ? '#ffffff' : 'var(--surface-2)';
-  const btnBorder = lightSurface ? '#d1d5db' : 'var(--stroke-strong, var(--stroke))';
+  const txtPrimary = 'var(--text-1)';
+  const txtMuted = 'var(--text-3)';
+  const borderCol = 'var(--mac-hairline)';
+  const activeBg = 'var(--mac-sel-bg)';
+  const activeColor = 'var(--accent-bright)';
+  const btnBg = 'var(--mac-hover)';
+  const btnBorder = 'var(--mac-hairline-strong)';
 
   const rowStyle = (isActive: boolean): CSSProperties => ({
     width: '100%',
@@ -86,18 +85,19 @@ export default function WorkspaceProjectPanel({
     gap: 8,
     padding: '6px 9px',
     border: 'none',
-    borderRadius: 6,
+    borderRadius: 7,
     cursor: 'pointer',
     fontSize: 12,
     textAlign: 'left',
     background: isActive ? activeBg : 'transparent',
     color: isActive ? activeColor : txtPrimary,
-    fontWeight: isActive ? 600 : 500
+    fontWeight: isActive ? 600 : 500,
+    transition: 'background 0.12s ease, color 0.12s ease'
   });
 
   const actionBtnStyle: CSSProperties = {
     flex: 1,
-    height: 30,
+    height: 28,
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -107,8 +107,8 @@ export default function WorkspaceProjectPanel({
     background: btnBg,
     color: txtPrimary,
     cursor: 'pointer',
-    fontSize: 12,
-    fontWeight: 500
+    fontSize: 11.5,
+    fontWeight: 550
   };
 
   const backupProjects = savedProjects.map((p) => ({
@@ -173,7 +173,16 @@ export default function WorkspaceProjectPanel({
     else onManageProjects?.();
   };
 
-  const statusColor = transfer.kind === 'error' ? '#dc2626' : transfer.kind === 'ok' ? '#16a34a' : txtMuted;
+  const statusColor = transfer.kind === 'error' ? 'var(--red)' : transfer.kind === 'ok' ? 'var(--green)' : txtMuted;
+
+  const sectionLabelStyle = (withDivider = false): CSSProperties => ({
+    fontSize: 11,
+    fontWeight: 600,
+    color: txtMuted,
+    letterSpacing: '0.01em',
+    padding: withDivider ? '10px 8px 5px' : '0 8px 5px',
+    borderTop: withDivider ? `1px solid ${borderCol}` : undefined
+  });
 
   return (
     <div
@@ -184,20 +193,10 @@ export default function WorkspaceProjectPanel({
         overflowY: 'auto',
         padding: '10px 8px',
         fontSize: 12,
-        color: txtPrimary,
-        colorScheme: lightSurface ? 'light' : undefined
+        color: txtPrimary
       }}
     >
-      <div
-        style={{
-          fontSize: 10.5,
-          fontWeight: 700,
-          color: txtMuted,
-          textTransform: 'uppercase',
-          letterSpacing: '0.04em',
-          padding: '0 6px 6px'
-        }}
-      >
+      <div style={sectionLabelStyle(false)}>
         Workspace Files
       </div>
 
@@ -214,7 +213,7 @@ export default function WorkspaceProjectPanel({
 
         <button type="button" onClick={onOpenPcb} style={rowStyle(activeFile === 'pcb')}>
           <span style={{ color: '#22c55e', fontSize: 11, flexShrink: 0 }} aria-hidden="true">▣</span>
-          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>*2.4G_Telecontrol.pcb</span>
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{boardFileName.replace(/\.brd$/i, '.pcb')}</span>
         </button>
 
         {onOpenCode && (
@@ -227,17 +226,7 @@ export default function WorkspaceProjectPanel({
         )}
       </div>
 
-      <div
-        style={{
-          fontSize: 10.5,
-          fontWeight: 700,
-          color: txtMuted,
-          textTransform: 'uppercase',
-          letterSpacing: '0.04em',
-          padding: '10px 6px 6px',
-          borderTop: `1px solid ${borderCol}`
-        }}
-      >
+      <div style={sectionLabelStyle(true)}>
         Saved Projects ({savedProjects.length})
       </div>
 
@@ -289,7 +278,7 @@ export default function WorkspaceProjectPanel({
       )}
 
       <div style={{ marginTop: 12, paddingTop: 10, borderTop: `1px solid ${borderCol}` }} aria-label="Workspace backup and restore">
-        <div style={{ fontSize: 10.5, fontWeight: 700, color: txtMuted, textTransform: 'uppercase', letterSpacing: '0.04em', padding: '0 6px 6px' }}>
+        <div style={sectionLabelStyle(false)}>
           Backup &amp; Restore
         </div>
         <div style={{ display: 'flex', gap: 6, padding: '0 4px' }}>
@@ -322,10 +311,10 @@ export default function WorkspaceProjectPanel({
         {pendingRestore && (
           <div style={{ margin: '8px 4px 0', padding: 8, borderRadius: 6, border: `1px solid ${btnBorder}`, background: btnBg }} aria-label="Confirm workspace restore">
             <div style={{ fontSize: 11.5, fontWeight: 600 }}>Replace the current project list with {pendingRestore.projects.length} restored project(s)?</div>
-            {pendingRestore.truncated && <div style={{ fontSize: 11, color: '#b45309', marginTop: 4 }}>Only the first {pendingRestore.projects.length} projects fit the local limit; export the rest first.</div>}
+            {pendingRestore.truncated && <div style={{ fontSize: 11, color: 'var(--orange)', marginTop: 4 }}>Only the first {pendingRestore.projects.length} projects fit the local limit; export the rest first.</div>}
             {pendingRestore.warnings.slice(0, 2).map((w) => <div key={w} style={{ fontSize: 11, color: txtMuted, marginTop: 4 }}>{w}</div>)}
             <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
-              <button type="button" onClick={confirmRestore} style={{ ...actionBtnStyle, background: '#16a34a', borderColor: '#16a34a', color: '#fff' }}>Confirm restore</button>
+              <button type="button" onClick={confirmRestore} style={{ ...actionBtnStyle, background: 'var(--green)', borderColor: 'var(--green)', color: '#fff' }}>Confirm restore</button>
               <button type="button" onClick={() => setPendingRestore(null)} style={actionBtnStyle}>Cancel</button>
             </div>
           </div>
@@ -334,16 +323,7 @@ export default function WorkspaceProjectPanel({
 
       {onOpenGit && (
         <div style={{ marginTop: 12, paddingTop: 10, borderTop: `1px solid ${borderCol}` }}>
-          <div
-            style={{
-              fontSize: 10.5,
-              fontWeight: 700,
-              color: txtMuted,
-              textTransform: 'uppercase',
-              letterSpacing: '0.04em',
-              padding: '0 6px 6px'
-            }}
-          >
+          <div style={sectionLabelStyle(false)}>
             Source Control
           </div>
           <button
@@ -372,11 +352,11 @@ export default function WorkspaceProjectPanel({
                 <circle cx="14.5" cy="8.5" r="2.2" />
                 <path d="M6 7.2v5.6M6 7.5c0 2.5 2 3.5 6.3 1.5" />
               </svg>
-              <span style={{ fontFamily: 'monospace', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <span style={{ fontFamily: 'var(--mono)', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {gitBranch || 'main'}
               </span>
             </span>
-            <span style={{ fontSize: 11, color: gitDirtyCount > 0 ? '#d97706' : '#16a34a', fontWeight: 600, flexShrink: 0 }}>
+            <span style={{ fontSize: 11, color: gitDirtyCount > 0 ? 'var(--orange)' : 'var(--green)', fontWeight: 600, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>
               {gitDirtyCount > 0 ? `${gitDirtyCount} chg` : 'Synced'}
             </span>
           </button>
@@ -387,9 +367,9 @@ export default function WorkspaceProjectPanel({
           role="status"
           aria-live="polite"
           title={saveStatus.error || undefined}
-          style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '2px 2px 4px', fontSize: 11, color: saveStatus.status === 'error' ? '#dc2626' : saveStatus.status === 'saved' ? '#16a34a' : txtMuted }}
+          style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 6px 2px', fontSize: 11, color: saveStatus.status === 'error' ? 'var(--red)' : saveStatus.status === 'saved' ? 'var(--green)' : txtMuted }}
         >
-          <span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: '50%', flexShrink: 0, background: saveStatus.status === 'error' ? '#dc2626' : saveStatus.status === 'saved' ? '#16a34a' : saveStatus.status === 'saving' ? '#2563eb' : '#d97706' }} />
+          <span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: '50%', flexShrink: 0, background: saveStatus.status === 'error' ? 'var(--red)' : saveStatus.status === 'saved' ? 'var(--green)' : saveStatus.status === 'saving' ? 'var(--accent)' : 'var(--orange)' }} />
           {SAVE_STATUS_LABELS[saveStatus.status]}
           {saveStatus.status === 'error' && saveStatus.error ? ` (${saveStatus.error.slice(0, 60)})` : ''}
         </div>

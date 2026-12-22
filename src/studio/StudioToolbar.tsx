@@ -5,9 +5,20 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import type { Dispatch, RefObject, SetStateAction } from 'react';
-import { Icon } from '../icons.tsx';
+import { BrandLogo, Icon } from '../icons.tsx';
 import { detectPlatform, formatShortcut } from './a11y-shortcuts.ts';
 import type { StudioSplitMode, StudioViewMode } from './StudioSplitStage.tsx';
+
+interface StudioAppChrome {
+  onGoHome: () => void;
+  sidebarOpen: boolean;
+  onToggleAppSidebar: () => void;
+  onOpenSearch: () => void;
+  theme: string;
+  onToggleTheme: () => void;
+  onOpenProfile: () => void;
+  isMac: boolean;
+}
 
 interface StudioPresetSummary {
   id: string;
@@ -15,6 +26,7 @@ interface StudioPresetSummary {
 }
 
 interface StudioToolbarProps {
+  appChrome?: StudioAppChrome | null;
   partsOpen: boolean;
   onToggleParts: () => void;
   presetId: string | null;
@@ -93,6 +105,7 @@ const SPLIT_OPTIONS: ReadonlyArray<{ id: StudioSplitMode; label: string }> = [
 ];
 
 export function StudioToolbar({
+  appChrome = null,
   partsOpen,
   onToggleParts,
   presetId,
@@ -220,18 +233,47 @@ export function StudioToolbar({
     setActiveMenu((prev) => (prev === key ? null : key));
   };
 
+  const hasBoardCanvas = viewMode === 'breadboard' || splitMode === 'board-pcb' || splitMode === 'board-schematic';
+
   return (
-    <header ref={navRef} className="sw-header">
-      {/* Row 1: Unified Mode Switcher, Split-View Selector, Menus, Transport & Dock Controls */}
+    <header ref={navRef} className="sw-header" role={appChrome ? 'banner' : undefined}>
+      {/* Unified Single-Row Studio & App Workspace Header */}
       <div className="sw-topbar-row" role="toolbar" aria-label="Studio Workspace Header">
-        {/* Left Zone: Dock toggle + Tri-View Mode Tabs + Split-View + Menus */}
+        {/* Left Zone: Brand + Site Nav + Tri-View Mode Tabs + Split-View + Menus */}
         <div className="sw-cluster">
+          {appChrome && (
+            <>
+              <button
+                type="button"
+                className="sw-btn sw-brand-btn"
+                aria-label="Schemarick home"
+                title="Schemarick — go home"
+                onClick={appChrome.onGoHome}
+              >
+                <BrandLogo size={20} />
+              </button>
+              <button
+                type="button"
+                className={`sw-btn${appChrome.sidebarOpen ? ' active' : ''}`}
+                aria-label="Toggle site navigation"
+                title="Site navigation (Catalog, Learn, Projects, Tools)"
+                aria-expanded={appChrome.sidebarOpen}
+                onClick={appChrome.onToggleAppSidebar}
+              >
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+                  <path d="M2.5 4.2h11M2.5 8h11M2.5 11.8h11" />
+                </svg>
+              </button>
+              <span className="sw-sep" aria-hidden="true" />
+            </>
+          )}
+
           <button
             type="button"
             className={`sw-btn${partsOpen ? ' active' : ''}`}
             aria-pressed={partsOpen}
-            aria-label={partsOpen ? 'Hide left library dock' : 'Show left library dock'}
-            title={partsOpen ? 'Hide left library dock' : 'Show left library dock'}
+            aria-label={partsOpen ? 'Hide left sidebar' : 'Show left sidebar'}
+            title={partsOpen ? 'Hide left sidebar' : 'Show left sidebar'}
             onClick={onToggleParts}
           >
             <Icon name="sidebar" size={14} />
@@ -303,8 +345,10 @@ export function StudioToolbar({
                         onChangeSplitMode(opt.id);
                       }}
                     >
-                      <span>{opt.label}</span>
-                      {splitMode === opt.id && <span className="sw-dd-hint">●</span>}
+                      <span>
+                        <span className="mac-menu-check" aria-hidden="true">{splitMode === opt.id ? '✓' : ''}</span>
+                        {opt.label}
+                      </span>
                     </button>
                   ))}
                 </div>
@@ -322,6 +366,7 @@ export function StudioToolbar({
               className={`sw-btn${fileMenuOpen ? ' active' : ''}`}
               aria-haspopup="menu"
               aria-expanded={fileMenuOpen}
+              onMouseEnter={() => { if (activeMenu) { setActiveMenu(null); setFileMenuOpen(true); } }}
               onClick={() => { setActiveMenu(null); setFileMenuOpen((v) => !v); }}
               onKeyDown={(e: { key: string; preventDefault: () => void }) => {
                 if (e.key === 'ArrowDown') {
@@ -336,12 +381,15 @@ export function StudioToolbar({
             </button>
             {fileMenuOpen && (
               <div ref={menuRef} className="sw-dropdown" role="menu" aria-label="File menu" onKeyDown={onMenuKeyDown}>
+                <div className="sw-dd-sec">Project</div>
                 <button type="button" role="menuitem" className="sw-dd-item" onClick={() => { setFileMenuOpen(false); onNewBlank(); }}>
-                  <span>New Blank Project</span>
+                  <span>New Blank Project</span><span className="sw-dd-hint">⌘N</span>
                 </button>
                 <button type="button" role="menuitem" className="sw-dd-item" onClick={() => { setFileMenuOpen(false); onOpenProjects(); }}>
-                  <span>Saved Projects…</span>
+                  <span>Saved Projects…</span><span className="sw-dd-hint">⌘O</span>
                 </button>
+                <div className="sw-dd-div" />
+                <div className="sw-dd-sec">Circuit Data</div>
                 <button type="button" role="menuitem" className="sw-dd-item" disabled={!!busyAction} onClick={() => { setFileMenuOpen(false); onImportJson(); }}>
                   <span>Import Circuit JSON…</span>
                 </button>
@@ -349,6 +397,7 @@ export function StudioToolbar({
                   <span>Export Circuit JSON</span>
                 </button>
                 <div className="sw-dd-div" />
+                <div className="sw-dd-sec">Share</div>
                 <button type="button" role="menuitem" className="sw-dd-item" onClick={() => { setFileMenuOpen(false); onCopyShareLink(); }}>
                   <span>Copy Shareable Link</span>
                 </button>
@@ -374,6 +423,12 @@ export function StudioToolbar({
                 className={`sw-btn${activeMenu === menu.id ? ' active' : ''}`}
                 aria-haspopup="menu"
                 aria-expanded={activeMenu === menu.id}
+                onMouseEnter={() => {
+                  if (fileMenuOpen || (activeMenu && activeMenu !== menu.id)) {
+                    setFileMenuOpen(false);
+                    setActiveMenu(menu.id);
+                  }
+                }}
                 onClick={() => toggleNamedMenu(menu.id)}
               >
                 <span>{menu.label}</span>
@@ -397,32 +452,39 @@ export function StudioToolbar({
               )}
               {activeMenu === menu.id && menu.id === 'view' && (
                 <div className="sw-dropdown" role="menu" aria-label="View menu">
+                  <div className="sw-dd-sec">Sidebars</div>
                   <button type="button" role="menuitem" className="sw-dd-item" onClick={() => { setActiveMenu(null); onToggleParts(); }}>
-                    <span>{partsOpen ? 'Hide' : 'Show'} Left Library Dock</span>
+                    <span><span className="mac-menu-check" aria-hidden="true">{partsOpen ? '✓' : ''}</span>{partsOpen ? 'Hide' : 'Show'} Left Sidebar</span>
                   </button>
                   <button type="button" role="menuitem" className="sw-dd-item" onClick={() => { setActiveMenu(null); onToggleRight(); }}>
-                    <span>{rightOpen ? 'Hide' : 'Show'} Right Inspector &amp; Code</span>
+                    <span><span className="mac-menu-check" aria-hidden="true">{rightOpen ? '✓' : ''}</span>{rightOpen ? 'Hide' : 'Show'} Right Sidebar</span>
                   </button>
+                  <div className="sw-dd-div" />
+                  <div className="sw-dd-sec">Workspace Layout</div>
                   <button type="button" role="menuitem" className="sw-dd-item" onClick={() => { setActiveMenu(null); onSaveLayout(); }}>
-                    <span>Save Workspace Layout</span>
+                    <span><span className="mac-menu-check" aria-hidden="true" />Save Workspace Layout</span>
                   </button>
                   <button type="button" role="menuitem" className="sw-dd-item" disabled={!layoutSaved} onClick={() => { setActiveMenu(null); onRestoreLayout(); }}>
-                    <span>Restore Saved Layout</span>
+                    <span><span className="mac-menu-check" aria-hidden="true" />Restore Saved Layout</span>
                   </button>
                   {onResetPanels && (
                     <button type="button" role="menuitem" className="sw-dd-item" onClick={() => { setActiveMenu(null); onResetPanels(); }}>
-                      <span>Restore Default Panels</span>
+                      <span><span className="mac-menu-check" aria-hidden="true" />Restore Default Panels</span>
                     </button>
                   )}
                   {onToggleProjector && (
-                    <button type="button" role="menuitem" className="sw-dd-item" onClick={() => { setActiveMenu(null); onToggleProjector(); }}>
-                      <span>{projectorMode ? 'Exit' : 'Enter'} Presenter Laser Mode</span>
-                    </button>
+                    <>
+                      <div className="sw-dd-div" />
+                      <button type="button" role="menuitem" className="sw-dd-item" onClick={() => { setActiveMenu(null); onToggleProjector(); }}>
+                        <span><span className="mac-menu-check" aria-hidden="true">{projectorMode ? '✓' : ''}</span>{projectorMode ? 'Exit' : 'Enter'} Presenter Laser Mode</span>
+                      </button>
+                    </>
                   )}
                 </div>
               )}
               {activeMenu === menu.id && menu.id === 'export' && (
                 <div className="sw-dropdown" role="menu" aria-label="Export menu">
+                  <div className="sw-dd-sec">EDA &amp; Documentation</div>
                   <button type="button" role="menuitem" className="sw-dd-item" disabled={!!busyAction} onClick={() => { setActiveMenu(null); onExportBom(); }}>
                     <span>Bill of Materials (BOM CSV)</span>
                   </button>
@@ -433,6 +495,7 @@ export function StudioToolbar({
                     <span>SPICE Netlist (.cir)</span>
                   </button>
                   <div className="sw-dd-div" />
+                  <div className="sw-dd-sec">Firmware &amp; Bundles</div>
                   <button type="button" role="menuitem" className="sw-dd-item" disabled={!!busyAction} onClick={() => { setActiveMenu(null); onExportPlatformIo(); }}>
                     <span>PlatformIO Project (.zip)</span>
                   </button>
@@ -508,7 +571,7 @@ export function StudioToolbar({
               aria-label="Check code and run sketch"
               title={busyAction ? busyAction + ' in progress…' : 'Check code, then run sketch'}
             >
-              <Icon name="code" size={12} /><span>Build &amp; Run</span>
+              <Icon name="code" size={12} /><span>Build</span>
             </button>
           )}
 
@@ -578,30 +641,34 @@ export function StudioToolbar({
             </>
           )}
 
-          <button
-            type="button"
-            className="sw-btn"
-            disabled={!canUndo}
-            title={`Undo: ${undoLabel || 'last edit'} (${undoKeys})`}
-            aria-label={`Undo${undoLabel ? ' ' + undoLabel : ' last edit'}, shortcut ${undoKeys}`}
-            onClick={onUndo}
-          >
-            <Icon name="undo" size={14} />
-          </button>
-          <button
-            type="button"
-            className="sw-btn"
-            disabled={!canRedo}
-            title={`Redo: ${redoLabel || 'last undone edit'} (${redoKeys})`}
-            aria-label={`Redo${redoLabel ? ' ' + redoLabel : ' last undone edit'}, shortcut ${redoKeys}`}
-            onClick={onRedo}
-          >
-            <Icon name="redo" size={14} />
-          </button>
+          {viewMode === 'breadboard' && (
+            <>
+              <button
+                type="button"
+                className="sw-btn"
+                disabled={!canUndo}
+                title={`Undo: ${undoLabel || 'last edit'} (${undoKeys})`}
+                aria-label={`Undo${undoLabel ? ' ' + undoLabel : ' last edit'}, shortcut ${undoKeys}`}
+                onClick={onUndo}
+              >
+                <Icon name="undo" size={14} />
+              </button>
+              <button
+                type="button"
+                className="sw-btn"
+                disabled={!canRedo}
+                title={`Redo: ${redoLabel || 'last undone edit'} (${redoKeys})`}
+                aria-label={`Redo${redoLabel ? ' ' + redoLabel : ' last undone edit'}, shortcut ${redoKeys}`}
+                onClick={onRedo}
+              >
+                <Icon name="redo" size={14} />
+              </button>
 
-          <button type="button" className="sw-btn subtle" title="Run Electrical Rules Check (ERC)" onClick={onRunErc}>
-            <span>ERC</span>
-          </button>
+              <button type="button" className="sw-btn subtle" title="Run Electrical Rules Check (ERC)" onClick={onRunErc}>
+                <span>ERC</span>
+              </button>
+            </>
+          )}
 
           {onOpenGit && (
             <button type="button" className="sw-btn subtle" title={`Git VCS (${gitBranch})`} onClick={onOpenGit}>
@@ -640,12 +707,47 @@ export function StudioToolbar({
             type="button"
             className={`sw-btn${rightOpen ? ' active' : ''}`}
             aria-pressed={rightOpen}
-            aria-label={rightOpen ? 'Hide right inspector and code dock' : 'Show right inspector and code dock'}
-            title={rightOpen ? 'Hide right inspector and code dock' : 'Show right inspector and code dock'}
+            aria-label={rightOpen ? 'Hide right sidebar' : 'Show right sidebar'}
+            title={rightOpen ? 'Hide right sidebar' : 'Show right sidebar'}
             onClick={onToggleRight}
           >
             <Icon name="code" size={14} />
           </button>
+
+          {appChrome && (
+            <>
+              <span className="sw-sep" aria-hidden="true" />
+              <button
+                type="button"
+                className="sw-btn"
+                id="open-palette"
+                aria-haspopup="dialog"
+                aria-label="Spotlight search components"
+                title={`Search parts, pins & circuits (${appChrome.isMac ? '⌘K' : 'Ctrl+K'})`}
+                onClick={appChrome.onOpenSearch}
+              >
+                <Icon name="search" size={14} />
+              </button>
+              <button
+                type="button"
+                className="sw-btn"
+                aria-label="Toggle light or dark appearance"
+                title={`Switch to ${appChrome.theme === 'dark' ? 'light' : 'dark'} mode`}
+                onClick={appChrome.onToggleTheme}
+              >
+                <Icon name={appChrome.theme === 'dark' ? 'sun' : 'moon'} size={14} />
+              </button>
+              <button
+                type="button"
+                className="sw-btn"
+                aria-label="Maker profile"
+                title="Maker profile"
+                onClick={appChrome.onOpenProfile}
+              >
+                <Icon name="user" size={14} />
+              </button>
+            </>
+          )}
         </div>
       </div>
     </header>

@@ -32,6 +32,7 @@ export interface PcbInspectorPanelProps {
   defaultCollapsed?: boolean;
   lightMode?: boolean;
   width?: number;
+  hideCollapseButton?: boolean;
 }
 
 const rowStyle: CSSProperties = { display: 'grid', gridTemplateColumns: '100px minmax(0, 1fr)', alignItems: 'center', gap: 6, padding: '5px 10px', borderBottom: '1px solid var(--stroke)' };
@@ -132,7 +133,8 @@ function PcbInspectorPanelBase({
   boardStats,
   onCopyText,
   defaultCollapsed = false,
-  width = 248
+  width = 248,
+  hideCollapseButton = false
 }: PcbInspectorPanelProps) {
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const [units, setUnits] = useState<'mm' | 'mil' | 'inch'>('mm');
@@ -169,26 +171,40 @@ function PcbInspectorPanelBase({
     height: 25,
     padding: '0 7px',
     borderRadius: 6,
-    border: '1px solid var(--stroke-strong)',
-    background: 'var(--surface-1)',
+    border: '1px solid var(--mac-hairline-strong)',
+    background: 'var(--mac-field-bg)',
     color: 'var(--text-1)',
     fontSize: 12
   };
 
-  const sectionHdr: CSSProperties = { display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', background: 'var(--surface-2)', borderBlock: '1px solid var(--stroke)', fontWeight: 600, fontSize: 11.5, color: 'var(--text-2)' };
+  const sectionHdr: CSSProperties = {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 6,
+    padding: '6px 10px',
+    background: 'var(--mac-hover)',
+    borderBlock: '1px solid var(--mac-hairline)',
+    fontWeight: 600,
+    fontSize: 11,
+    letterSpacing: '0.01em',
+    color: 'var(--text-2)'
+  };
+
+  const lblStyle: CSSProperties = { color: 'var(--text-2)', fontSize: 11.5 };
 
   if (collapsed) {
     return (
       <div style={{
-        width: 24, flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center',
-        paddingTop: 8, background: 'var(--bg-window)', color: 'var(--text-2)', borderLeft: '1px solid var(--stroke)'
+        width: 26, flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center',
+        paddingTop: 8, background: 'var(--mac-inspector-bg)', color: 'var(--text-2)', borderLeft: '1px solid var(--mac-hairline)'
       }}>
         <button
           type="button"
           onClick={() => setCollapsed(false)}
           title="Expand Property Inspector"
           aria-label="Expand PCB Property Inspector"
-          style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--text-2)', fontSize: 13, fontWeight: 700 }}
+          className="sw-btn"
+          style={{ width: 22, height: 24, minWidth: 22, padding: 0 }}
         >
           «
         </button>
@@ -206,29 +222,33 @@ function PcbInspectorPanelBase({
       {/* Top Selected Objects Header */}
       <div style={{
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        padding: '7px 10px', background: 'var(--surface-1)', borderBottom: '1px solid var(--stroke)',
-        fontSize: 12, color: 'var(--text-1)', flexShrink: 0
+        padding: '8px 10px', background: 'transparent', borderBottom: '1px solid var(--mac-hairline)',
+        fontSize: 12, fontWeight: 600, color: 'var(--text-1)', flexShrink: 0
       }}>
-        <span>Selected Objects <strong style={{ marginLeft: 8 }}>{selectedCount ?? (selected ? 1 : 0)}</strong></span>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <span>Selected Objects <strong style={{ marginLeft: 6, fontVariantNumeric: 'tabular-nums' }}>{selectedCount ?? (selected ? 1 : 0)}</strong></span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
           {selected && (
             <button
               type="button"
               onClick={() => onSelectComponent(null)}
-              style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#2563eb', fontSize: 11 }}
+              className="sw-btn"
+              style={{ height: 22, padding: '0 6px', color: 'var(--accent-bright)', fontSize: 11 }}
             >
               Clear
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => setCollapsed(true)}
-            title="Collapse Inspector"
-            aria-label="Collapse PCB Property Inspector"
-            style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#666666', fontSize: 13 }}
-          >
-            »
-          </button>
+          {!hideCollapseButton && (
+            <button
+              type="button"
+              onClick={() => setCollapsed(true)}
+              title="Collapse Inspector"
+              aria-label="Collapse PCB Property Inspector"
+              className="sw-btn"
+              style={{ width: 22, height: 22, minWidth: 22, padding: 0, color: 'var(--text-2)' }}
+            >
+              »
+            </button>
+          )}
         </div>
       </div>
 
@@ -238,23 +258,23 @@ function PcbInspectorPanelBase({
           <>
             <div style={sectionHdr}>▾ Component Properties</div>
             <div style={rowStyle}>
-              <span style={{ color: '#595959' }}>Prefix</span>
+              <span style={lblStyle}>Prefix</span>
               <input aria-label="Component Prefix" style={inputStyle} value={selected.prefix} onChange={(e: { target: { value: string } }) => onUpdateComponent(selected.id, { prefix: e.target.value })} />
             </div>
             <div style={rowStyle}>
-              <span style={{ color: '#595959' }}>Name</span>
+              <span style={lblStyle}>Name</span>
               <input aria-label="Component Name" style={inputStyle} value={selected.name} onChange={(e: { target: { value: string } }) => onUpdateComponent(selected.id, { name: e.target.value })} />
             </div>
             <div style={rowStyle}>
-              <span style={{ color: '#595959' }}>Value</span>
+              <span style={lblStyle}>Value</span>
               <input aria-label="Component Value" style={inputStyle} value={selected.value} onChange={(e: { target: { value: string } }) => onUpdateComponent(selected.id, { value: e.target.value })} />
             </div>
             <div style={rowStyle}>
-              <span style={{ color: '#595959' }}>Footprint</span>
-              <span style={{ fontFamily: 'monospace', fontSize: 11, overflow: 'hidden', textOverflow: 'ellipsis' }} title={selected.footprint}>{selected.footprint}</span>
+              <span style={lblStyle}>Footprint</span>
+              <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--text-1)', overflow: 'hidden', textOverflow: 'ellipsis' }} title={selected.footprint}>{selected.footprint}</span>
             </div>
             <div style={rowStyle}>
-              <span style={{ color: '#595959' }}>Layer</span>
+              <span style={lblStyle}>Layer</span>
               <select aria-label="Component Layer" style={inputStyle} value={selected.layer} onChange={(e: { target: { value: string } }) => onUpdateComponent(selected.id, { layer: e.target.value as PcbLayerName })}>
                 <option value="TopLayer">TopLayer</option>
                 <option value="BottomLayer">BottomLayer</option>
@@ -264,7 +284,7 @@ function PcbInspectorPanelBase({
               </select>
             </div>
             <div style={rowStyle}>
-              <span style={{ color: '#595959' }}>Center-X (mm)</span>
+              <span style={lblStyle}>Center-X (mm)</span>
               <UnitNumberInput
                 label="X position in mm"
                 value={selected.xMm}
@@ -276,7 +296,7 @@ function PcbInspectorPanelBase({
               />
             </div>
             <div style={rowStyle}>
-              <span style={{ color: '#595959' }}>Center-Y (mm)</span>
+              <span style={lblStyle}>Center-Y (mm)</span>
               <UnitNumberInput
                 label="Y position in mm"
                 value={selected.yMm}
@@ -288,7 +308,7 @@ function PcbInspectorPanelBase({
               />
             </div>
             <div style={rowStyle}>
-              <span style={{ color: '#595959' }}>Rotation (°)</span>
+              <span style={lblStyle}>Rotation (°)</span>
               <select aria-label="Component rotation" style={inputStyle} value={selected.rotationDeg} onChange={(e: { target: { value: string } }) => onUpdateComponent(selected.id, { rotationDeg: parseInt(e.target.value, 10) || 0 })}>
                 <option value={0}>0</option>
                 <option value={90}>90</option>
@@ -297,14 +317,14 @@ function PcbInspectorPanelBase({
               </select>
             </div>
             <div style={rowStyle}>
-              <span style={{ color: '#595959' }}>Lock</span>
+              <span style={lblStyle}>Lock</span>
               <select aria-label="Lock component" style={inputStyle} value={selected.locked ? 'Yes' : 'No'} onChange={(e: { target: { value: string } }) => onUpdateComponent(selected.id, { locked: e.target.value === 'Yes' })}>
                 <option value="No">No</option>
                 <option value="Yes">Yes</option>
               </select>
             </div>
             <div style={rowStyle}>
-              <span style={{ color: '#595959' }}>Display Prefix</span>
+              <span style={lblStyle}>Display Prefix</span>
               <select aria-label="Display Prefix" style={inputStyle} value={selected.prefixVisible ? 'Yes' : 'No'} onChange={(e: { target: { value: string } }) => onUpdateComponent(selected.id, { prefixVisible: e.target.value === 'Yes' })}>
                 <option value="Yes">Yes</option>
                 <option value="No">No</option>
@@ -312,8 +332,8 @@ function PcbInspectorPanelBase({
             </div>
 
             <div style={sectionHdr}>▾ Custom Properties</div>
-            <div style={rowStyle}><span style={{ color: '#595959' }}>Supplier Part</span><span style={{ color: '#2563eb', fontFamily: 'monospace', fontSize: 11 }} title={selected.lcsc}>{selected.lcsc}</span></div>
-            <div style={rowStyle}><span style={{ color: '#595959' }}>Manufacturer</span><span style={{ fontSize: 11 }} title={selected.manufacturer}>{selected.manufacturer}</span></div>
+            <div style={rowStyle}><span style={lblStyle}>Supplier Part</span><span style={{ color: 'var(--accent-bright)', fontFamily: 'var(--mono)', fontSize: 11 }} title={selected.lcsc}>{selected.lcsc}</span></div>
+            <div style={rowStyle}><span style={lblStyle}>Manufacturer</span><span style={{ fontSize: 11, color: 'var(--text-1)' }} title={selected.manufacturer}>{selected.manufacturer}</span></div>
             {customParams.map((cp) => (
               <div key={cp.id} style={rowStyle}>
                 <input
@@ -334,14 +354,16 @@ function PcbInspectorPanelBase({
               <button
                 type="button"
                 onClick={addParam}
-                style={{ flex: 1, padding: '4px 6px', borderRadius: 3, border: '1px solid #cccccc', background: '#f7f7f7', color: '#1f2329', cursor: 'pointer', fontSize: 11.5 }}
+                className="sw-btn subtle"
+                style={{ flex: 1, height: 26 }}
               >
                 + Add Parameter
               </button>
               <button
                 type="button"
                 onClick={() => onResetComponent(selected.id)}
-                style={{ padding: '4px 8px', borderRadius: 3, border: '1px solid #cccccc', background: '#fff5f5', color: '#dc2626', cursor: 'pointer', fontSize: 11.5 }}
+                className="sw-btn danger"
+                style={{ height: 26, borderColor: 'rgba(255,69,58,.35)' }}
               >
                 Reset
               </button>
@@ -360,14 +382,15 @@ function PcbInspectorPanelBase({
                         onClick={() => onSelectNet(isNetOn ? null : p.net)}
                         style={{
                           width: '100%', display: 'grid', gridTemplateColumns: '24px 1fr 1fr',
-                          padding: '3px 4px', border: 'none', borderRadius: 2, cursor: 'pointer',
-                          background: isNetOn ? '#eaf2ff' : 'transparent', color: isNetOn ? '#1d4ed8' : '#262626',
-                          fontSize: 11, fontFamily: 'monospace', textAlign: 'left'
+                          padding: '4px 6px', border: 'none', borderRadius: 6, cursor: 'pointer',
+                          background: isNetOn ? 'var(--mac-sel-bg)' : 'transparent',
+                          color: isNetOn ? 'var(--accent-bright)' : 'var(--text-1)',
+                          fontSize: 11, fontFamily: 'var(--mono)', textAlign: 'left'
                         }}
                       >
-                        <span style={{ color: '#8c8c8c' }}>{p.pin}</span>
+                        <span style={{ color: 'var(--text-3)' }}>{p.pin}</span>
                         <span>{p.name}</span>
-                        <span style={{ color: '#2563eb' }}>{p.net}</span>
+                        <span style={{ color: 'var(--accent-bright)' }}>{p.net}</span>
                       </button>
                     );
                   })}
@@ -379,7 +402,8 @@ function PcbInspectorPanelBase({
               <button
                 type="button"
                 onClick={() => onCopyText('coords', `${selected.prefix}: (${selected.xMm.toFixed(2)}mm, ${selected.yMm.toFixed(2)}mm)`)}
-                style={{ width: '100%', padding: '4px 8px', borderRadius: 3, border: '1px solid #cccccc', background: '#ffffff', color: '#1f2329', cursor: 'pointer', fontSize: 11.5 }}
+                className="sw-btn subtle"
+                style={{ width: '100%', height: 26 }}
               >
                 Copy Coordinates
               </button>
@@ -390,7 +414,7 @@ function PcbInspectorPanelBase({
             {/* Canvas Properties */}
             <div style={sectionHdr}>▾ Canvas Properties</div>
             <div style={rowStyle}>
-              <span style={{ color: '#595959' }}>Units</span>
+              <span style={lblStyle}>Units</span>
               <select aria-label="Canvas Units" style={inputStyle} value={units} onChange={(e: { target: { value: string } }) => setUnits(e.target.value as 'mm' | 'mil' | 'inch')}>
                 <option value="mm">mm</option>
                 <option value="mil">mil</option>
@@ -398,21 +422,21 @@ function PcbInspectorPanelBase({
               </select>
             </div>
             <div style={rowStyle}>
-              <span style={{ color: '#595959' }}>Grid Visible</span>
+              <span style={lblStyle}>Grid Visible</span>
               <select aria-label="Grid Visible" style={inputStyle} value={grid.brightness > 0.05 ? 'Yes' : 'No'} onChange={(e: { target: { value: string } }) => setGrid({ ...grid, brightness: e.target.value === 'Yes' ? 1.0 : 0 })}>
                 <option value="Yes">Yes</option>
                 <option value="No">No</option>
               </select>
             </div>
             <div style={rowStyle}>
-              <span style={{ color: '#595959' }}>Grid Style</span>
+              <span style={lblStyle}>Grid Style</span>
               <select aria-label="Grid style" style={inputStyle} value={grid.style} onChange={(e: { target: { value: string } }) => setGrid({ ...grid, style: e.target.value as 'lines' | 'dots' })}>
                 <option value="lines">Line</option>
                 <option value="dots">Dot</option>
               </select>
             </div>
             <div style={rowStyle}>
-              <span style={{ color: '#595959' }}>Routing Width</span>
+              <span style={lblStyle}>Routing Width</span>
               <UnitNumberInput
                 label="Routing Width"
                 value={Number.parseFloat(routingWidth) || 0.254}
@@ -426,7 +450,7 @@ function PcbInspectorPanelBase({
               />
             </div>
             <div style={rowStyle}>
-              <span style={{ color: '#595959' }}>Routing Angle</span>
+              <span style={lblStyle}>Routing Angle</span>
               <select aria-label="Routing Angle" style={inputStyle} value={routingAngle} onChange={(e: { target: { value: string } }) => setRoutingAngle(e.target.value)}>
                 <option value="45°">45°</option>
                 <option value="90°">90°</option>
@@ -434,7 +458,7 @@ function PcbInspectorPanelBase({
               </select>
             </div>
             <div style={rowStyle}>
-              <span style={{ color: '#595959' }}>Routing Conflict</span>
+              <span style={lblStyle}>Routing Conflict</span>
               <select aria-label="Routing Conflict" style={inputStyle} value={routingConflict} onChange={(e: { target: { value: string } }) => setRoutingConflict(e.target.value)}>
                 <option value="Ignore">Ignore</option>
                 <option value="Block">Block</option>
@@ -442,7 +466,7 @@ function PcbInspectorPanelBase({
               </select>
             </div>
             <div style={rowStyle}>
-              <span style={{ color: '#595959' }}>Remove Loop</span>
+              <span style={lblStyle}>Remove Loop</span>
               <select aria-label="Remove Loop" style={inputStyle} value={removeLoop} onChange={(e: { target: { value: string } }) => setRemoveLoop(e.target.value)}>
                 <option value="Yes">Yes</option>
                 <option value="No">No</option>
@@ -452,7 +476,7 @@ function PcbInspectorPanelBase({
             {/* Grid Section */}
             <div style={sectionHdr}>▾ Grid</div>
             <div style={rowStyle}>
-              <span style={{ color: '#595959' }}>Grid Size</span>
+              <span style={lblStyle}>Grid Size</span>
               <select aria-label="Grid size in mm" style={inputStyle} value={grid.sizeMm} onChange={(e: { target: { value: string } }) => setGrid({ ...grid, sizeMm: parseFloat(e.target.value) || 1 })}>
                 <option value={0.5}>0.5 mm</option>
                 <option value={1}>1 mm</option>
@@ -463,7 +487,7 @@ function PcbInspectorPanelBase({
               </select>
             </div>
             <div style={rowStyle}>
-              <span style={{ color: '#595959' }}>Snap Size</span>
+              <span style={lblStyle}>Snap Size</span>
               <select
                 aria-label="Snap size in mm"
                 style={inputStyle}
@@ -481,10 +505,10 @@ function PcbInspectorPanelBase({
 
             {/* Other Section */}
             <div style={sectionHdr}>▾ Other</div>
-            <div style={rowStyle}><span style={{ color: '#595959' }}>Board Size</span><span style={{ fontFamily: 'monospace', fontSize: 11 }}>150 × 85 mm</span></div>
-            <div style={rowStyle}><span style={{ color: '#595959' }}>Objects</span><span style={{ fontFamily: 'monospace', fontSize: 11 }}>{components.length}p · {boardStats.traces}t · {boardStats.vias}v</span></div>
+            <div style={rowStyle}><span style={lblStyle}>Board Size</span><span style={{ fontFamily: 'var(--mono)', fontSize: 11, fontVariantNumeric: 'tabular-nums' }}>150 × 85 mm</span></div>
+            <div style={rowStyle}><span style={lblStyle}>Objects</span><span style={{ fontFamily: 'var(--mono)', fontSize: 11, fontVariantNumeric: 'tabular-nums' }}>{components.length}p · {boardStats.traces}t · {boardStats.vias}v</span></div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px 8px', padding: '6px 10px', fontSize: 11 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px 8px', padding: '6px 10px', fontSize: 11, color: 'var(--text-1)' }}>
               {([
                 ['copperPour', 'Copper Pour'],
                 ['dimensions', 'Dimensions'],
@@ -500,7 +524,7 @@ function PcbInspectorPanelBase({
 
             {/* Quick Part Finder */}
             <div style={sectionHdr}>▾ Components ({filteredComponents.length})</div>
-            <div style={{ padding: '5px 8px' }}>
+            <div style={{ padding: '6px 8px' }}>
               <input
                 type="search"
                 aria-label="Find component"
@@ -510,7 +534,7 @@ function PcbInspectorPanelBase({
                 style={{ ...inputStyle, height: 26 }}
               />
             </div>
-            <div style={{ maxHeight: 150, overflowY: 'auto' }}>
+            <div style={{ maxHeight: 150, overflowY: 'auto', padding: '0 6px 6px' }}>
               {filteredComponents.slice(0, 24).map((comp) => (
                 <button
                   key={comp.id}
@@ -518,12 +542,12 @@ function PcbInspectorPanelBase({
                   onClick={() => onSelectComponent(comp.id)}
                   style={{
                     width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                    padding: '4px 10px', border: 'none', borderBottom: '1px solid #f5f5f5',
-                    background: '#ffffff', color: '#1f2329', cursor: 'pointer', fontSize: 11, textAlign: 'left'
+                    padding: '4px 7px', border: 'none', borderRadius: 6, marginBottom: 1,
+                    background: 'transparent', color: 'var(--text-1)', cursor: 'pointer', fontSize: 11, textAlign: 'left'
                   }}
                 >
-                  <span><strong style={{ fontFamily: 'monospace', color: '#1f2329' }}>{comp.prefix}</strong> <span style={{ color: '#6b7280' }}>{comp.value}</span></span>
-                  <span style={{ color: '#9ca3af', fontFamily: 'monospace', fontSize: 10 }}>{comp.footprint}</span>
+                  <span><strong style={{ fontFamily: 'var(--mono)', color: 'var(--text-1)' }}>{comp.prefix}</strong> <span style={{ color: 'var(--text-2)' }}>{comp.value}</span></span>
+                  <span style={{ color: 'var(--text-3)', fontFamily: 'var(--mono)', fontSize: 10 }}>{comp.footprint}</span>
                 </button>
               ))}
             </div>
@@ -531,23 +555,24 @@ function PcbInspectorPanelBase({
         )}
       </div>
 
-      {/* Pinned Bottom EasyEDA Mouse Coordinate Readout */}
+      {/* Pinned Bottom macOS Coordinate Readout */}
       <div style={{
-        borderTop: '1px solid #d4d4d4',
-        background: '#f7f7f7',
+        borderTop: '1px solid var(--mac-hairline)',
+        background: 'var(--mac-hover)',
         padding: '6px 10px',
         display: 'grid',
         gridTemplateColumns: '1fr 1fr',
         gap: '3px 8px',
-        fontSize: 11,
-        fontFamily: 'monospace',
-        color: '#434343',
+        fontSize: 10.5,
+        fontFamily: 'var(--mono)',
+        fontVariantNumeric: 'tabular-nums',
+        color: 'var(--text-2)',
         flexShrink: 0
       }}>
-        <div>Mouse-X: <strong>{cursorMm ? cursorMm.x.toFixed(2) : '0.00'}</strong></div>
-        <div>Mouse-Y: <strong>{cursorMm ? cursorMm.y.toFixed(2) : '0.00'}</strong></div>
-        <div>Mouse-DX: <strong>0.00</strong></div>
-        <div>Mouse-DY: <strong>0.00</strong></div>
+        <div>X: <strong style={{ color: 'var(--text-1)' }}>{cursorMm ? cursorMm.x.toFixed(2) : '0.00'}</strong></div>
+        <div>Y: <strong style={{ color: 'var(--text-1)' }}>{cursorMm ? cursorMm.y.toFixed(2) : '0.00'}</strong></div>
+        <div>DX: <strong style={{ color: 'var(--text-1)' }}>0.00</strong></div>
+        <div>DY: <strong style={{ color: 'var(--text-1)' }}>0.00</strong></div>
       </div>
     </aside>
   );

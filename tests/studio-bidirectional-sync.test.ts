@@ -258,3 +258,29 @@ test('Unified Inspector & transform edits sync values, designators, footprints, 
   assert.equal(seed.pcb.heightMm, 85);
   assert.ok(seed.pcb.tracks.length > 10);
 });
+
+test('projectCircuitToPcbScene handles string-format studio-sim net.pins without throwing', () => {
+  let state = blankState();
+  const u1 = cmdAddPartFromAnyView(state, { slug: 'arduino-uno' }, MOCK_CATALOG);
+  state = u1.next;
+  const r1 = cmdAddPartFromAnyView(state, { slug: 'resistor' }, MOCK_CATALOG);
+  state = r1.next;
+
+  const simFormatNets = {
+    list: [
+      { id: 0, pins: [`${u1.added.id}:D9`, `${r1.added.id}:1`] },
+      { id: 1, pins: [`${u1.added.id}:GND`, `${r1.added.id}:2`] }
+    ],
+    netOf(instId: string, pinId: string): number {
+      const key = `${instId}:${pinId}`;
+      if (key === `${u1.added.id}:D9` || key === `${r1.added.id}:1`) return 0;
+      if (key === `${u1.added.id}:GND` || key === `${r1.added.id}:2`) return 1;
+      return -1;
+    }
+  } as unknown as Parameters<typeof projectCircuitToPcbScene>[2];
+
+  const scene = projectCircuitToPcbScene(state.instances, state.wires, simFormatNets, MOCK_CATALOG, state.viewLayout, state.pcb);
+  assert.ok(scene.pads.some((p) => p.net === 'D9'), 'resolves D9 net name from string-format pins');
+  assert.ok(scene.pads.some((p) => p.net === 'GND'), 'resolves GND net name from string-format pins');
+});
+

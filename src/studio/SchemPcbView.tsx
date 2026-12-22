@@ -6,6 +6,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { detectPlatform, shouldIgnoreShortcut } from './a11y-shortcuts.ts';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
 import DesignManagerPanel from './DesignManagerPanel.tsx';
@@ -43,6 +44,7 @@ import {
 import PcbStudioDock from './PcbStudioDock.tsx';
 import { checkSegmentClearance, detectAcidTraps } from './pcb-tools.ts';
 import PcbTopMenuBar from './PcbTopMenuBar.tsx';
+import type { PcbAlignOp } from './PcbTopMenuBar.tsx';
 import {
   DEFAULT_3D_SETTINGS,
   DEFAULT_PHOTO_SETTINGS,
@@ -241,6 +243,11 @@ interface SchemPcbViewProps {
   gitDirtyCount?: number;
   recentCommits?: ReadonlyArray<GitCommit>;
   onOpenGit?: () => void;
+  leftSidebarSlot?: HTMLElement | null;
+  rightInspectorSlot?: HTMLElement | null;
+  onEnsureLeftSidebarOpen?: () => void;
+  onEnsureRightSidebarOpen?: () => void;
+  onCloseRightSidebar?: () => void;
 }
 
 export default function SchemPcbView({
@@ -301,7 +308,12 @@ export default function SchemPcbView({
   gitBranch = 'main',
   gitDirtyCount = 0,
   recentCommits = [],
-  onOpenGit
+  onOpenGit,
+  leftSidebarSlot = null,
+  rightInspectorSlot = null,
+  onEnsureLeftSidebarOpen,
+  onEnsureRightSidebarOpen,
+  onCloseRightSidebar
 }: SchemPcbViewProps) {
   const [viewZoom, setViewZoom] = useState(1);
   const [exportDpi, setExportDpi] = useState<300 | 600>(300);
@@ -1077,10 +1089,10 @@ export default function SchemPcbView({
         electronFlow={electronFlow}
         ercLabel={`ERC: ${ercSeverity.label}${activeRouteHud ? ` · ${activeRouteHud.status}` : ''}`}
         ercHasErrors={ercSeverity.error > 0}
-        leftSidebarOpen={cadLeftOpen}
-        onToggleLeftSidebar={() => setCadLeftOpen((v) => !v)}
-        rightSidebarOpen={cadRightOpen}
-        onToggleRightSidebar={() => setCadRightOpen((v) => !v)}
+        leftSidebarOpen={Boolean(leftSidebarSlot) || cadLeftOpen}
+        onToggleLeftSidebar={onEnsureLeftSidebarOpen ? undefined : () => setCadLeftOpen((v) => !v)}
+        rightSidebarOpen={Boolean(rightInspectorSlot) || cadRightOpen}
+        onToggleRightSidebar={onEnsureRightSidebarOpen ? undefined : () => setCadRightOpen((v) => !v)}
         gitBranch={gitBranch}
         gitDirtyCount={gitDirtyCount}
         onOpenGit={onOpenGit}
@@ -1118,7 +1130,8 @@ export default function SchemPcbView({
         onToggleBottomTrace={() => setTraceTool((t) => (t === 'bottom' ? 'none' : 'bottom'))}
         onToggleDesignManager={() => {
           if (viewMode === 'pcb') {
-            setCadLeftOpen(true);
+            if (onEnsureLeftSidebarOpen) onEnsureLeftSidebarOpen();
+            else setCadLeftOpen(true);
             setLeftExtTab('design-manager');
           } else {
             setDmOpen(true);
@@ -1138,6 +1151,43 @@ export default function SchemPcbView({
         onFlipSelected={flipSelectedSynced}
         onDeleteSelected={deleteSelectedSynced}
         onDuplicateSelected={duplicateSelectedSynced}
+        onAlignSelected={(op: PcbAlignOp) => {
+          const selIds = gpAllSelected ? gpComponents.map((c) => c.id) : gpSelectedIds;
+          const targets = selIds.length >= 2
+            ? gpComponents.filter((c) => selIds.includes(c.id))
+            : gpComponents;
+          if (targets.length < 2) { onToast('Select at least 2 PCB components to align or distribute.'); return; }
+          const xs = targets.map((c) => c.xMm);
+          const ys = targets.map((c) => c.yMm);
+          const minX = Math.min(...xs), maxX = Math.max(...xs), midX = (minX + maxX) / 2;
+          const minY = Math.min(...ys), maxY = Math.max(...ys), midY = (minY + maxY) / 2;
+          if (op === 'dist-h') {
+            const sorted = [...targets].sort((a, b) => a.xMm - b.xMm);
+            const step = sorted.length > 1 ? (maxX - minX) / (sorted.length - 1) : 0;
+            sorted.forEach((c, idx) => onPatchPart?.(c.id, { xMm: Math.round((minX + step * idx) * 100) / 100 }));
+          } else if (op === 'dist-v') {
+            const sorted = [...targets].sort((a, b) => a.yMm - b.yMm);
+            const step = sorted.length > 1 ? (maxY - minY) / (sorted.length - 1) : 0;
+            sorted.forEach((c, idx) => onPatchPart?.(c.id, { yMm: Math.round((minY + step * idx) * 100) / 100 }));
+          } else {
+            targets.forEach((c) => {
+              if (op === 'left') onPatchPart?.(c.id, { xMm: minX });
+              else if (op === 'center-h') onPatchPart?.(c.id, { xMm: Math.round(midX * 100) / 100 });
+              else if (op === 'right') onPatchPart?.(c.id, { xMm: maxX });
+              else if (op === 'top') onPatchPart?.(c.id, { yMm: minY });
+              else if (op === 'middle-v') onPatchPart?.(c.id, { yMm: Math.round(midY * 100) / 100 });
+              else if (op === 'bottom') onPatchPart?.(c.id, { yMm: maxY });
+            });
+          }
+          onToast(`Aligned ${targets.length} components (${op}).`);
+        }}
+        onToggleCopperPour={() => {
+          setGpLayerFlags((prev) => {
+            const next = !prev.copperPour;
+            onToast(next ? 'Copper pour enabled.' : 'Copper pour hidden.');
+            return { ...prev, copperPour: next };
+          });
+        }}
         onCycleSchemTheme={() => setSchemTheme((t) => (t === 'dark' ? 'paper' : t === 'paper' ? 'kicad' : t === 'kicad' ? 'blueprint' : 'dark'))}
         onToggleSchemFrame={() => setSchemFrame((v) => !v)}
         onToggleElectronFlow={() => setElectronFlow((v) => !v)}
@@ -1173,9 +1223,76 @@ export default function SchemPcbView({
         onToast={onToast}
       />
 
+      {/* Portal PCB Left Sidebar into Studio's Single Left Sidebar Slot when active */}
+      {viewMode === 'pcb' && leftSidebarSlot && createPortal(
+        <PcbLeftSidebar
+          components={gpComponents}
+          selectedId={gpSelectedId}
+          onSelectComponent={(id) => selectPcbRef(id)}
+          activeNetName={effectivePcbNet}
+          onSelectNet={setEffectivePcbNet}
+          deletedItems={deletedParts}
+          onRestoreItem={(delId) => {
+            const found = deletedParts.find((d) => d.id === delId);
+            if (!found) return;
+            onAddPart?.({
+              name: found.spec.name,
+              value: found.spec.value,
+              footprint: found.spec.footprint,
+              manufacturer: found.spec.manufacturer,
+              lcsc: found.spec.lcsc,
+              designatorPrefix: found.spec.prefix.replace(/\d+$/, '') || 'U',
+              pcbMm: { xMm: found.spec.xMm, yMm: found.spec.yMm, layer: found.spec.layer === 'BottomLayer' ? 'BottomLayer' : 'TopLayer', rot: found.spec.rotationDeg }
+            });
+            setDeletedParts((prev) => prev.filter((d) => d.id !== delId));
+          }}
+          onOpenLibraryModal={(eng) => { setPcbLibEngine(eng ?? 'EasyEDA'); setPcbLibOpen(true); }}
+          onPlaceCommonPart={(label, variant, footprint) => {
+            onAddPart?.({
+              name: label,
+              value: variant,
+              footprint,
+              designatorPrefix: label.slice(0, 1).toUpperCase(),
+              pcbMm: { xMm: pcbScene.outline.widthMm / 2, yMm: pcbScene.outline.heightMm / 2 }
+            });
+          }}
+          onToast={onToast}
+          externalOpenTab={leftExtTab}
+          onClearExternalTab={() => setLeftExtTab(null)}
+          drawerWidth={leftSidebarW}
+          onChangeDrawerWidth={setLeftSidebarW}
+          hideCollapseButton
+          onExportGerberZip={() => { void exportGerberZip(); }}
+          onExportFabZip={() => { void exportFabZip(); }}
+          onExportBom={() => { download('schemarick-bom.csv', exportBomCsv(instances, bySlug, L), 'text/csv'); onToast('Exported BOM (.csv).'); }}
+          onExportCpl={() => { download('schemarick-cpl.csv', exportCplCsv(instances, bySlug, L, pcbPos), 'text/csv'); onToast('Exported Pick & Place CPL (.csv).'); }}
+          onOpenIndustrial={() => setIndOpen(true)}
+          projectPanel={(
+            <WorkspaceProjectPanel
+              activeFile="pcb"
+              boardFileName={boardFileName}
+              codeTitle={codeTitle}
+              savedProjects={savedProjects}
+              testId="pcb-project-sidebar"
+              onOpenBoard={() => setViewMode('breadboard')}
+              onOpenSchematic={() => setViewMode('schematic')}
+              onOpenPcb={() => setDocTab('pcb')}
+              onOpenCode={onOpenCode}
+              onOpenSavedProject={onOpenSavedProject}
+              onNewBlank={onNewBlank}
+              onManageProjects={onManageProjects}
+              gitBranch={gitBranch}
+              gitDirtyCount={gitDirtyCount}
+              onOpenGit={onOpenGit}
+            />
+          )}
+        />,
+        leftSidebarSlot
+      )}
+
       {/* Main CAD Workspace Body */}
       <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
-        {viewMode === 'pcb' && cadLeftOpen && (
+        {viewMode === 'pcb' && !leftSidebarSlot && !onEnsureLeftSidebarOpen && cadLeftOpen && (
           <PcbLeftSidebar
             components={gpComponents}
             selectedId={gpSelectedId}
@@ -1234,8 +1351,89 @@ export default function SchemPcbView({
           />
         )}
 
-        {/* Center Ruler + Canvas Stage */}
+        {/* Center Document Tabs + Ruler + Canvas Stage */}
         <div style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', position: 'relative' }}>
+          {!embeddedInSplit && (() => {
+            const rawName = boardFileName.replace(/\.brd$/i, viewMode === 'pcb' ? '.pcb' : '.sch');
+            const isDirty = rawName.startsWith('*');
+            const extMatch = rawName.match(/(\.[a-z0-9]+)$/i);
+            const ext = extMatch ? extMatch[1] : (viewMode === 'pcb' ? '.pcb' : '.sch');
+            const cleanTitle = rawName.replace(/^\*/, '').replace(/\.[a-z0-9]+$/i, '').replace(/_+/g, ' ').replace(/\s+/g, ' ').trim();
+            return (
+              <div className="mac-doc-tabs" role="tablist" aria-label={viewMode === 'pcb' ? 'PCB Documents' : 'Schematic Documents'} data-testid={viewMode === 'pcb' ? 'pcb-doc-tabs' : 'schematic-doc-tabs'}>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={docTab === 'start'}
+                  data-testid={viewMode === 'pcb' ? 'pcb-tab-start' : 'schematic-tab-start'}
+                  className={`mac-doc-tab${docTab === 'start' ? ' active' : ''}`}
+                  onClick={() => setDocTab('start')}
+                >
+                  <svg width="12.5" height="12.5" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M3.5 9.5L10 3.8l6.5 5.7" />
+                    <path d="M5.5 8.5v7.2a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1V8.5" />
+                  </svg>
+                  <span>Start</span>
+                </button>
+                <span className="mac-doc-sep" aria-hidden="true" />
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={docTab === 'pcb'}
+                  data-testid={viewMode === 'pcb' ? 'pcb-tab-current' : 'schematic-tab-current'}
+                  className={`mac-doc-tab${docTab === 'pcb' ? ' active' : ''}`}
+                  onClick={() => setDocTab('pcb')}
+                >
+                  {viewMode === 'pcb' ? (
+                    <svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="var(--green)" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="3" y="4" width="14" height="12" rx="2" />
+                      <circle cx="7" cy="10" r="1.4" />
+                      <circle cx="13" cy="10" r="1.4" />
+                      <path d="M8.4 10h3.2" />
+                    </svg>
+                  ) : (
+                    <svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="var(--accent-bright)" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="4" y="3" width="12" height="14" rx="2" />
+                      <path d="M7 8h6M7 11.5h4" />
+                    </svg>
+                  )}
+                  <span className="mac-doc-tab-name">{cleanTitle}</span>
+                  <span className="mac-doc-ext">{ext}</span>
+                  {isDirty && <span className="mac-doc-dirty" title="Unsaved changes" aria-hidden="true" />}
+                </button>
+                {viewMode === 'pcb' && docTab === 'photo' && (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={true}
+                    className="mac-doc-tab active"
+                    onClick={() => setDocTab('photo')}
+                  >
+                    <svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="var(--teal)" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect x="3" y="5" width="14" height="10" rx="2" />
+                      <circle cx="10" cy="10" r="2.5" />
+                    </svg>
+                    <span>2D Photo</span>
+                  </button>
+                )}
+                {viewMode === 'pcb' && docTab === 'view3d' && (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={true}
+                    className="mac-doc-tab active"
+                    onClick={() => setDocTab('view3d')}
+                  >
+                    <svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="var(--purple)" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M10 3l6.5 3.7v6.6L10 17l-6.5-3.7V6.7L10 3Z" />
+                      <path d="M10 10v7M10 10L3.5 6.7M10 10l6.5-3.3" />
+                    </svg>
+                    <span>3D View</span>
+                  </button>
+                )}
+              </div>
+            );
+          })()}
           {(docTab === 'pcb' || docTab === 'photo') && (
             <PcbTopRuler
               widthPx={pcbVp.w}
@@ -1475,88 +1673,102 @@ export default function SchemPcbView({
           </div>
         </div>
 
-        {/* Optional Local CAD Inspector (Photo / 3D / Advanced Schematic & PCB settings) */}
-        {cadRightOpen && viewMode === 'schematic' && (
-          <>
-            <SidebarResizer side="right" width={rightSidebarW} minWidth={210} maxWidth={480} defaultWidth={256} onChangeWidth={setRightSidebarW} ariaLabel="Resize schematic inspector" testId="schematic-right-resizer" />
-            <SchematicInspectorPanel
-              width={rightSidebarW}
-              instances={instances}
-              nets={nets ?? null}
-              bySlug={bySlug}
-              findings={findings}
-              activeNet={activeNet != null ? `N${activeNet}` : null}
-              onSelectNet={(name) => {
-                if (!setActiveNet) return;
-                if (!name) { setActiveNet(null); return; }
-                const idx = Number.parseInt(name.replace(/^N/i, ''), 10);
-                setActiveNet(Number.isFinite(idx) && idx >= 0 ? idx : null);
-              }}
-              onFocusFinding={(finding) => {
-                const rect = svgWrapRef.current?.getBoundingClientRect();
-                const target = computeErcFocus(finding, { width: rect?.width ?? 0, height: rect?.height ?? 0 }, viewZoom);
-                if (target.net != null) setActiveNet?.(target.net);
-                setViewZoom(target.zoom);
-                if (target.panX != null && target.panY != null) setSchPan({ x: target.panX, y: target.panY });
-              }}
-              annotationDiff={annotationDiff}
-              netlistParity={netlistParity}
-              exportDpi={exportDpi}
-              onChangeExportDpi={setExportDpi}
-              schemTheme={schemTheme}
-              onChangeTheme={setSchemTheme}
-              schemFrame={schemFrame}
-              onToggleFrame={() => setSchemFrame((v) => !v)}
-              electronFlow={electronFlow}
-              onToggleElectronFlow={() => setElectronFlow((v) => !v)}
-              onClose={() => setCadRightOpen(false)}
-            />
-          </>
-        )}
-        {cadRightOpen && viewMode === 'pcb' && docTab === 'photo' && (
-          <PcbPhotoInspector settings={photoSettings} onChange={setPhotoSettings} cursorMm={gpCursorMm} width={rightSidebarW} />
-        )}
-        {cadRightOpen && viewMode === 'pcb' && docTab === 'view3d' && (
-          <Pcb3DInspector settings={view3dSettings} onChange={setView3dSettings} width={rightSidebarW} />
-        )}
-        {cadRightOpen && viewMode === 'pcb' && docTab === 'pcb' && (
-          <PcbInspectorPanel
-            components={gpComponents}
-            selectedId={gpSelectedId}
-            selectedCount={gpAllSelected ? gpComponents.length : gpSelectedIds.length}
-            onSelectComponent={(id) => selectPcbRef(id)}
-            onUpdateComponent={(id, patch) => {
-              onPatchPart?.(id, {
-                ...(patch.prefix !== undefined ? { k: patch.prefix } : {}),
-                ...(patch.value !== undefined ? { value: patch.value } : {}),
-                ...(patch.footprint !== undefined ? { footprint: patch.footprint } : {}),
-                ...(patch.xMm !== undefined ? { xMm: patch.xMm } : {}),
-                ...(patch.yMm !== undefined ? { yMm: patch.yMm } : {}),
-                ...(patch.rotationDeg !== undefined ? { rotationDeg: patch.rotationDeg } : {}),
-                ...(patch.layer === 'TopLayer' || patch.layer === 'BottomLayer' ? { layer: patch.layer } : {}),
-                ...(patch.locked !== undefined ? { locked: patch.locked } : {}),
-                ...(patch.prefixVisible !== undefined ? { prefixVisible: patch.prefixVisible } : {}),
-                ...(patch.nameVisible !== undefined ? { nameVisible: patch.nameVisible } : {})
-              });
-            }}
-            onResetComponent={(id) => onPatchPart?.(id, { rotationDeg: 0, layer: 'TopLayer' })}
-            activeNetName={effectivePcbNet}
-            onSelectNet={setEffectivePcbNet}
-            grid={gpGrid}
-            setGrid={setGpGrid}
-            snapSize={pcbSnapMm}
-            onChangeSnapSize={setPcbSnapMm}
-            cursorMm={gpCursorMm}
-            layers={gpLayerFlags}
-            setLayers={setGpLayerFlags}
-            boardStats={{ vias: pcbScene.vias.length, traces: pcbScene.tracks.length, nets: gpNetNames.length }}
-            width={rightSidebarW}
-            onCopyText={async (label, text) => {
-              const result = await copyTextToClipboard(text);
-              onToast(result === 'failed' ? `Copy failed for ${label}` : `Copied ${label}: ${text}`);
-            }}
-          />
-        )}
+        {/* Unified Right CAD Inspector: Portals seamlessly into Studio's Single Right Sidebar */}
+        {(() => {
+          const activeInspectorNode =
+            viewMode === 'schematic' ? (
+              <SchematicInspectorPanel
+                width={rightSidebarW}
+                instances={instances}
+                nets={nets ?? null}
+                bySlug={bySlug}
+                findings={findings}
+                activeNet={activeNet != null ? `N${activeNet}` : null}
+                onSelectNet={(name) => {
+                  if (!setActiveNet) return;
+                  if (!name) { setActiveNet(null); return; }
+                  const idx = Number.parseInt(name.replace(/^N/i, ''), 10);
+                  setActiveNet(Number.isFinite(idx) && idx >= 0 ? idx : null);
+                }}
+                onFocusFinding={(finding) => {
+                  const rect = svgWrapRef.current?.getBoundingClientRect();
+                  const target = computeErcFocus(finding, { width: rect?.width ?? 0, height: rect?.height ?? 0 }, viewZoom);
+                  if (target.net != null) setActiveNet?.(target.net);
+                  setViewZoom(target.zoom);
+                  if (target.panX != null && target.panY != null) setSchPan({ x: target.panX, y: target.panY });
+                }}
+                annotationDiff={annotationDiff}
+                netlistParity={netlistParity}
+                exportDpi={exportDpi}
+                onChangeExportDpi={setExportDpi}
+                schemTheme={schemTheme}
+                onChangeTheme={setSchemTheme}
+                schemFrame={schemFrame}
+                onToggleFrame={() => setSchemFrame((v) => !v)}
+                electronFlow={electronFlow}
+                onToggleElectronFlow={() => setElectronFlow((v) => !v)}
+                onClose={() => { if (rightInspectorSlot && onCloseRightSidebar) onCloseRightSidebar(); else setCadRightOpen(false); }}
+                hideCollapseButton={Boolean(rightInspectorSlot)}
+              />
+            ) : docTab === 'photo' ? (
+              <PcbPhotoInspector settings={photoSettings} onChange={setPhotoSettings} cursorMm={gpCursorMm} width={rightSidebarW} />
+            ) : docTab === 'view3d' ? (
+              <Pcb3DInspector settings={view3dSettings} onChange={setView3dSettings} width={rightSidebarW} />
+            ) : (
+              <PcbInspectorPanel
+                components={gpComponents}
+                selectedId={gpSelectedId}
+                selectedCount={gpAllSelected ? gpComponents.length : gpSelectedIds.length}
+                onSelectComponent={(id) => selectPcbRef(id)}
+                onUpdateComponent={(id, patch) => {
+                  onPatchPart?.(id, {
+                    ...(patch.prefix !== undefined ? { k: patch.prefix } : {}),
+                    ...(patch.value !== undefined ? { value: patch.value } : {}),
+                    ...(patch.footprint !== undefined ? { footprint: patch.footprint } : {}),
+                    ...(patch.xMm !== undefined ? { xMm: patch.xMm } : {}),
+                    ...(patch.yMm !== undefined ? { yMm: patch.yMm } : {}),
+                    ...(patch.rotationDeg !== undefined ? { rotationDeg: patch.rotationDeg } : {}),
+                    ...(patch.layer === 'TopLayer' || patch.layer === 'BottomLayer' ? { layer: patch.layer } : {}),
+                    ...(patch.locked !== undefined ? { locked: patch.locked } : {}),
+                    ...(patch.prefixVisible !== undefined ? { prefixVisible: patch.prefixVisible } : {}),
+                    ...(patch.nameVisible !== undefined ? { nameVisible: patch.nameVisible } : {})
+                  });
+                }}
+                onResetComponent={(id) => onPatchPart?.(id, { rotationDeg: 0, layer: 'TopLayer' })}
+                activeNetName={effectivePcbNet}
+                onSelectNet={setEffectivePcbNet}
+                grid={gpGrid}
+                setGrid={setGpGrid}
+                snapSize={pcbSnapMm}
+                onChangeSnapSize={setPcbSnapMm}
+                cursorMm={gpCursorMm}
+                layers={gpLayerFlags}
+                setLayers={setGpLayerFlags}
+                boardStats={{ vias: pcbScene.vias.length, traces: pcbScene.tracks.length, nets: gpNetNames.length }}
+                width={rightSidebarW}
+                onCopyText={async (label, text) => {
+                  const result = await copyTextToClipboard(text);
+                  onToast(result === 'failed' ? `Copy failed for ${label}` : `Copied ${label}: ${text}`);
+                }}
+                hideCollapseButton={Boolean(rightInspectorSlot)}
+              />
+            );
+
+          if (rightInspectorSlot) {
+            return createPortal(activeInspectorNode, rightInspectorSlot);
+          }
+          if (!onEnsureRightSidebarOpen && cadRightOpen) {
+            return (
+              <>
+                {viewMode === 'schematic' && (
+                  <SidebarResizer side="right" width={rightSidebarW} minWidth={210} maxWidth={480} defaultWidth={256} onChangeWidth={setRightSidebarW} ariaLabel="Resize schematic inspector" testId="schematic-right-resizer" />
+                )}
+                {activeInspectorNode}
+              </>
+            );
+          }
+          return null;
+        })()}
       </div>
 
       {/* Modals */}
@@ -1591,16 +1803,24 @@ export default function SchemPcbView({
       {pcbLibOpen && (<PcbLibraryModal
         open={pcbLibOpen}
         initialEngine={pcbLibEngine}
+        catalog={catalogList}
         onClose={() => setPcbLibOpen(false)}
         onPlacePart={(part) => {
-          onAddPart?.({
-            partNo: part.partNo,
-            name: part.partNo,
-            value: part.value,
-            footprint: part.footprint,
-            manufacturer: part.manufacturer,
-            pcbMm: { xMm: pcbScene.outline.widthMm / 2, yMm: pcbScene.outline.heightMm / 2, layer: 'TopLayer' }
-          });
+          if (part.catalogSlug) {
+            onAddPart?.({
+              slug: part.catalogSlug,
+              pcbMm: { xMm: pcbScene.outline.widthMm / 2, yMm: pcbScene.outline.heightMm / 2, layer: 'TopLayer' }
+            });
+          } else {
+            onAddPart?.({
+              partNo: part.partNo,
+              name: part.partNo,
+              value: part.value,
+              footprint: part.footprint,
+              manufacturer: part.manufacturer,
+              pcbMm: { xMm: pcbScene.outline.widthMm / 2, yMm: pcbScene.outline.heightMm / 2, layer: 'TopLayer' }
+            });
+          }
         }}
         onToast={onToast}
       />)}

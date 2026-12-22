@@ -27,7 +27,6 @@ const GRANDFATHERED: ReadonlyArray<string> = Object.freeze([
   'src/studio/interop-data.ts',
   'src/studio/PcbGamepadCanvas.tsx',
   'src/studio/PcbLeftSidebar.tsx',
-  'src/studio/PcbLibraryModal.tsx',
   'src/studio/PcbPhotoAnd3DView.tsx',
   'src/studio/pcb-route-engine.ts',
   'src/studio/PcbStudioDock.tsx',

@@ -40,10 +40,10 @@ const pkg = JSON.parse(pkgRaw);
 const current: string = pkg.version;
 if (!SEMVER.test(current)) { console.error(`FAIL package.json version "${current}" is not semver`); process.exit(1); }
 
-const swPath = 'public/sw.js';
+const swPath = 'src/sw.ts';
 const sw = readFileSync(swPath, 'utf8');
 const m = sw.match(/const SCHEMARICK_VERSION = '([^']+)'/);
-if (!m) { console.error('FAIL SCHEMARICK_VERSION not found in public/sw.js'); process.exit(1); }
+if (!m) { console.error('FAIL SCHEMARICK_VERSION not found in src/sw.ts'); process.exit(1); }
 
 const cargoPath = 'crates/sim-core/Cargo.toml';
 const cargo = readFileSync(cargoPath, 'utf8');
@@ -51,7 +51,7 @@ const cm = cargo.match(/^version = "([^"]+)"/m);
 if (!cm) { console.error('FAIL version not found in crates/sim-core/Cargo.toml'); process.exit(1); }
 
 if (checkOnly) {
-  if (m[1] !== current) { console.error(`FAIL version drift: package.json=${current} sw.js=${m[1]}`); process.exit(1); }
+  if (m[1] !== current) { console.error(`FAIL version drift: package.json=${current} sw.ts=${m[1]}`); process.exit(1); }
   if (cm[1] !== current) { console.error(`FAIL version drift: package.json=${current} Cargo.toml=${cm[1]}`); process.exit(1); }
   console.log(`VERSION OK ${current}`);
   process.exit(0);

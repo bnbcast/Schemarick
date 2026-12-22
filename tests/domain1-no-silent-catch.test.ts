@@ -10,7 +10,8 @@ import { join } from 'node:path';
 const EMPTY_CATCH = /catch\s*(?:\([^)]*\))?\s*\{\s*(?:\/\*[\s\S]*?\*\/\s*)?\}/g;
 
 const ALLOWED: ReadonlyArray<{ file: string; max: number; reason: string }> = [
-  { file: 'src/core/logic.ts', max: 1, reason: 'UMD module.exports probe: a missing require is a supported browser path' },
+  { file: 'src/core/logic.ts', max: 1, reason: 'optional runtime feature probe in pure core logic' },
+  { file: 'src/sw.ts', max: 1, reason: 'service worker runs standalone outside the Studio bundle; disturbed response.clone() is intentionally best-effort' },
   { file: 'src/studio/error-reporting.ts', max: 2, reason: 'guards for an unavailable console and a throwing sink - reporting must never throw' },
   { file: 'src/studio/errors.ts', max: 1, reason: 'a broken reporter must not mask the original error' },
   { file: 'src/wasm/sim-core-loader.ts', max: 1, reason: 'a broken log sink must not break the WASM loader (layering forbids importing the studio reporter)' }

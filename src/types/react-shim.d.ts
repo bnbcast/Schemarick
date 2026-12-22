@@ -135,6 +135,11 @@ declare module 'react' {
   export default React;
 }
 
+declare module 'react-dom' {
+  import type { ReactNode, ReactElement } from 'react';
+  export function createPortal(children: ReactNode, container: Element | DocumentFragment, key?: string | null): ReactElement;
+}
+
 declare module 'react-dom/client' {
   import type { ReactNode } from 'react';
   export interface Root {

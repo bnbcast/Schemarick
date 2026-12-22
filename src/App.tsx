@@ -292,40 +292,52 @@ export default function App() {
     ['#/tools', 'calc', 'Calculators', '8']
   ];
   const featured: any[] = ['arduino-uno', 'esp32-devkit', 'dht22', 'ne555', 'oled-ssd1306', 'sg90-servo', 'nodemcu-esp8266'].map((s: string) => bySlug.get(s)).filter(Boolean);
+  const isStudioRoute = route.parts[0] === 'studio';
+  const isMac = typeof navigator !== 'undefined' && navigator.platform && navigator.platform.indexOf('Mac') !== -1;
+  const appChrome = {
+    onGoHome: () => go('#/'),
+    sidebarOpen,
+    onToggleAppSidebar: () => setSidebarOpen((o) => !o),
+    onOpenSearch: openPalette,
+    theme,
+    onToggleTheme: () => { const t = theme === 'dark' ? 'light' : 'dark'; setTheme(t); toast('Appearance: ' + t); },
+    onOpenProfile: () => go('#/profile'),
+    isMac: Boolean(isMac)
+  };
   let view: ReactElement;
   if (route.parts.length === 0) view = <Home onOpenSearch={openPalette} />;
   else if (route.parts[0] === 'explore') view = <Explore key={'exp' + (route.params.cat || '')} initialCat={route.params.cat || ''} />;
   else if (route.parts[0] === 'c' && route.parts[1]) view = <Article key={route.parts[1]} slug={route.parts[1]} onToast={toast} />;
-  else if (route.parts[0] === 'studio') view = <Suspense fallback={<ViewSkeleton />}><Studio key={'studio:' + (route.params.preset || route.params.add || route.params.s || 'def').slice(0, 40) + ':' + (route.params.tutor || '')} presetId={route.params.preset || ''} addSlug={route.params.add || ''} shareState={route.params.s || ''} tutor={route.params.tutor === '1'} concept={route.params.concept || ''} onToast={toast} /></Suspense>;
+  else if (isStudioRoute) view = <Suspense fallback={<ViewSkeleton />}><Studio key={'studio:' + (route.params.preset || route.params.add || route.params.s || 'def').slice(0, 40) + ':' + (route.params.tutor || '')} presetId={route.params.preset || ''} addSlug={route.params.add || ''} shareState={route.params.s || ''} tutor={route.params.tutor === '1'} concept={route.params.concept || ''} onToast={toast} appChrome={appChrome} /></Suspense>;
   else if (route.parts[0] === 'learn' || route.parts[0] === 'concepts' || route.parts[0] === 'quiz') view = <Suspense fallback={<ViewSkeleton />}><Learn key={routeKey + ':' + (route.params.seed || '') + ':' + (route.params.concept || '')} parts={route.parts} params={route.params} /></Suspense>;
   else if (route.parts[0] === 'tools') view = <Suspense fallback={<ViewSkeleton />}><Tools onToast={toast} /></Suspense>;
   else if (route.parts[0] === 'projects') view = <Projects />;
   else if (route.parts[0] === 'profile') view = <Profile onToast={toast} />;
   else view = <div className="view"><h2>Page not found</h2><p className="muted">“{routeKey}” doesn’t exist in the encyclopedia.</p><a className="btn" href={BASE_NOSLASH + '/explore'}>Browse the catalog</a></div>;
 
-  const isMac = typeof navigator !== 'undefined' && navigator.platform && navigator.platform.indexOf('Mac') !== -1;
-
   return (
     <Fragment>
       <a className="skip-link" href="#main" onClick={(e: any) => { e.preventDefault(); if (mainRef.current) mainRef.current.focus(); }}>Skip to content</a>
       <div id="app">
-        <header className="titlebar" role="banner">
-          <button type="button" className="brand-home-btn" aria-label="Schemarick home" title="Schemarick — go home" onClick={() => go('#/')}><BrandLogo size={22} /></button>
-          <button className="icon-btn" aria-label="Toggle sidebar" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen((o) => !o)}><Icon name="sidebar" size={16} /></button>
-          <div className="window-title"><b>Schemarick</b> · Electronics, explained &amp; simulated</div>
-          <button className="tb-search" id="open-palette" aria-haspopup="dialog" aria-label="Spotlight search components" onClick={openPalette}>
-            <span className="tb-search-ic" aria-hidden="true"><Icon name="search" size={14} /></span>
-            <span className="tb-search-text">Search {CATALOG.length.toLocaleString()} parts, pins, circuits…</span>
-            <kbd>{isMac ? '⌘K' : 'Ctrl K'}</kbd>
-          </button>
-          <button className="icon-btn" aria-label="Toggle light or dark appearance" title="Appearance" onClick={() => { const t = theme === 'dark' ? 'light' : 'dark'; setTheme(t); toast('Appearance: ' + t); }}>
-            <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={15} />
-          </button>
-          <button className={'icon-btn profile-btn' + (route.parts[0] === 'profile' ? ' active' : '')} aria-label="Maker profile" aria-current={route.parts[0] === 'profile' ? 'page' : undefined} title="Maker profile" onClick={() => go('#/profile')}>
-            <Icon name="user" size={15} />
-          </button>
-          <a className="btn btn-primary btn-sm" href={BASE_NOSLASH + '/studio'} onPointerEnter={loadStudio}><Icon name="play" size={11} /> Studio</a>
-        </header>
+        {!isStudioRoute && (
+          <header className="titlebar" role="banner">
+            <button type="button" className="brand-home-btn" aria-label="Schemarick home" title="Schemarick — go home" onClick={() => go('#/')}><BrandLogo size={22} /></button>
+            <button className="icon-btn" aria-label="Toggle sidebar" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen((o) => !o)}><Icon name="sidebar" size={16} /></button>
+            <div className="window-title"><b>Schemarick</b></div>
+            <button className="tb-search" id="open-palette" aria-haspopup="dialog" aria-label="Spotlight search components" onClick={openPalette}>
+              <span className="tb-search-ic" aria-hidden="true"><Icon name="search" size={14} /></span>
+              <span className="tb-search-text">Search {CATALOG.length.toLocaleString()} parts, pins, circuits…</span>
+              <kbd>{isMac ? '⌘K' : 'Ctrl K'}</kbd>
+            </button>
+            <button className="icon-btn" aria-label="Toggle light or dark appearance" title="Appearance" onClick={appChrome.onToggleTheme}>
+              <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={15} />
+            </button>
+            <button className={'icon-btn profile-btn' + (route.parts[0] === 'profile' ? ' active' : '')} aria-label="Maker profile" aria-current={route.parts[0] === 'profile' ? 'page' : undefined} title="Maker profile" onClick={() => go('#/profile')}>
+              <Icon name="user" size={15} />
+            </button>
+            <a className="btn btn-primary btn-sm" href={BASE_NOSLASH + '/studio'} onPointerEnter={loadStudio}><Icon name="play" size={11} /> Studio</a>
+          </header>
+        )}
         <div className="shell">
           <aside className={'sidebar' + (sidebarOpen ? ' open' : ' closed')} id="sidebar" style={sidebarOpen ? { width: sidebarWidth, flexBasis: sidebarWidth } : undefined} aria-label="Primary">
             <div className="sidebar-scroll">

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 /* Domain 2: the shipped ESLint configuration (0062/0065/0077).
  *
- * These tests run the real eslint.config.mjs through ESLint's Linter API, so a
+ * These tests run the real eslint.config.ts through ESLint's Linter API, so a
  * regression in the config (rule downgraded to warn, TS block removed, ...)
  * fails here and not just in CI.
  */
@@ -12,8 +12,7 @@ import eslintConfig from '../eslint.config.ts';
 import { assertNever, InvariantError } from '../src/studio/invariants.ts';
 
 const linter = new Linter({ configType: 'flat' });
-/* eslint.config.mjs is plain JS, so its inferred type is narrower than ESLint's
- * own Config type under exactOptionalPropertyTypes; the shapes match at runtime. */
+/* Cast eslintConfig to Linter's flat config parameter type under exactOptionalPropertyTypes. */
 const flatConfig = eslintConfig as unknown as Parameters<typeof linter.verify>[1];
 
 function lint(code: string, filename: string): Array<{ ruleId: string | null; message: string }> {
@@ -29,7 +28,7 @@ test('0062 exhaustive-deps is an error for every .tsx file', () => {
     (block: { files?: string[]; rules?: Record<string, unknown> }) =>
       Array.isArray(block.files) && block.files.includes('src/**/*.tsx')
   ) as { rules?: Record<string, unknown> } | undefined;
-  assert.ok(tsxBlock, 'eslint.config.mjs must configure src/**/*.tsx');
+  assert.ok(tsxBlock, 'eslint.config.ts must configure src/**/*.tsx');
   assert.equal(tsxBlock.rules?.['react-hooks/exhaustive-deps'], 'error');
 
   const messages = lint(

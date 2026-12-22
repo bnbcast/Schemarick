@@ -1,8 +1,8 @@
 // @ts-nocheck
 /* Schemarick Learn layer: 12 concepts in 3 tracks + deterministic seeded quiz generator.
-   UMD (window.SCHEMARICK_LEARN / module.exports) like logic.js/data.js so Node tests can drive it.
+   Pure ESM TypeScript module for browser and Node tests.
    Determinism contract: generateQuiz is a pure function of (seed, conceptId|trackId, n) —
-   answers always recomputed with logic.js, never hardcoded. No Math.random / Date.now here. */
+   answers always recomputed with logic.ts, never hardcoded. No Math.random / Date.now here. */
 import L from './logic.ts';
 const api = (function () {
   'use strict';

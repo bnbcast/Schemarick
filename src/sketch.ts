@@ -2,7 +2,7 @@
 import { reportCaughtError } from './studio/error-reporting.ts';
 /* Schemarick Sketch interpreter: sandboxed Arduino-subset running inside the Studio tick.
    Generator-based: delay(ms) yields, the Studio advances virtual time per 100 ms tick.
-   UMD (window.SchemarickSketch / module.exports) so Node tests can drive it with a mock API. */
+   Pure ESM TypeScript module for browser and Node tests. */
 const api = (function () {
   'use strict';
 

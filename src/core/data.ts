@@ -1,11 +1,11 @@
 // @ts-nocheck
 /* Schemarick catalog data: hand-curated CORE articles + deterministic permutation generator.
    Generated variants inherit pins/specs template from their family core entry.
-   UMD: browser window.SCHEMARICK_DATA, Node module.exports. */
+   Pure ESM TypeScript module. */
 import L from './logic.ts';
 const api = (function (L) {
   'use strict';
-  if (!L) throw new Error('logic.js must load before data.js');
+  if (!L) throw new Error('logic.ts must load before data.ts');
 
   function dk(q) {
     var clean = String(q || '').replace(/\([^)]*\)/g, ' ').replace(/\b(datasheet|search)\b/gi, ' ').replace(/\s+/g, ' ').trim();
