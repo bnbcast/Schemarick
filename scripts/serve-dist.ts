@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: MIT
 /* Minimal production static server for the self-hosted container image (hardening 0916-0919, 0921, 0928).
    Serves dist/ with:
      - application/wasm for .wasm, correct MIME types for hashed JS/CSS/SVG/JSON
@@ -6,8 +7,8 @@
      - brotli (preferred) / gzip compression for text and wasm assets
      - a real CSP + security headers
      - SPA fallback to index.html, and /healthz for container health checks
-   Usage: node scripts/serve-dist.mjs   (env: PORT, HOST, DIST_DIR) */
-import { createServer } from 'node:http';
+   Usage: node --experimental-strip-types scripts/serve-dist.ts   (env: PORT, HOST, DIST_DIR) */
+import { createServer, type OutgoingHttpHeaders } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { join, normalize, extname, sep, relative } from 'node:path';
 import { gzipSync, brotliCompressSync } from 'node:zlib';
@@ -32,7 +33,7 @@ const CSP = [
   "frame-ancestors 'self'"
 ].join('; ');
 
-const MIME = {
+const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8',
@@ -56,7 +57,7 @@ const MIME = {
 };
 const COMPRESSIBLE = /^(text\/|application\/(json|xml|manifest\+json|javascript|wasm)|image\/svg)/;
 
-function cacheControl(pathname) {
+function cacheControl(pathname: string): string {
   if (/\/assets\/[^/]+-[A-Za-z0-9_-]{8,}\.(js|css|woff2?)$/.test(pathname)) return 'public, max-age=31536000, immutable';
   if (pathname === '/index.html' || pathname.endsWith('/index.html') || pathname === '/sw.js' || pathname === '/manifest.webmanifest') return 'no-cache';
   // The sim-core .wasm filename is not content-hashed yet: revalidate instead of caching forever.
@@ -66,7 +67,7 @@ function cacheControl(pathname) {
 
 const HSTS = 'max-age=31536000; includeSubDomains';
 
-function securityHeaders(extra) {
+function securityHeaders(extra: OutgoingHttpHeaders): OutgoingHttpHeaders {
   return {
     'Content-Security-Policy': CSP,
     'X-Content-Type-Options': 'nosniff',
@@ -84,12 +85,12 @@ function securityHeaders(extra) {
   };
 }
 
-async function readFileOrNull(file) {
+async function readFileOrNull(file: string): Promise<Buffer | null> {
   try {
     const s = await stat(file);
     if (!s.isFile()) return null;
     return await readFile(file);
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -103,8 +104,8 @@ const server = createServer(async (req, res) => {
       return;
     }
     const url = new URL(req.url || '/', 'http://localhost');
-    let pathname;
-    try { pathname = decodeURIComponent(url.pathname); } catch (e) { pathname = url.pathname; }
+    let pathname: string;
+    try { pathname = decodeURIComponent(url.pathname); } catch { pathname = url.pathname; }
     if (pathname === '/healthz') {
       const body = JSON.stringify({ status: 'ok', uptimeSeconds: Math.round((Date.now() - START) / 1000) });
       res.writeHead(200, securityHeaders({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }));
@@ -112,16 +113,16 @@ const server = createServer(async (req, res) => {
       return;
     }
     // HTTPS-only enforcement when the TLS-terminating proxy reports a plain-HTTP request.
-    const forwardedProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+    const forwardedProto = (String(req.headers['x-forwarded-proto'] || '').split(',')[0] ?? '').trim().toLowerCase();
     if (forwardedProto === 'http') {
       const publicOrigin = process.env.PUBLIC_ORIGIN || '';
       const host = String(req.headers.host || '');
       const hostOk = /^[A-Za-z0-9.-]+(?::\d{1,5})?$/.test(host) || /^\[[0-9a-fA-F:]+\](?::\d{1,5})?$/.test(host);
-      let target = null;
+      let target: URL | null = null;
       try {
         if (publicOrigin) target = new URL(req.url || '/', publicOrigin);
         else if (hostOk) target = new URL(req.url || '/', `https://${host}`);
-      } catch (e) {
+      } catch {
         target = null;
       }
       if (target && target.protocol === 'https:') {
@@ -164,7 +165,7 @@ const server = createServer(async (req, res) => {
 
     const ext = extname(file).toLowerCase();
     const mime = MIME[ext] || 'application/octet-stream';
-    let payload = body;
+    let payload: Buffer = body;
     // Cache policy follows the file actually served (SPA fallbacks serve index.html).
     const servedPath = '/' + relative(DIST, file).replace(/\\/g, '/');
     const headers = securityHeaders({
@@ -195,6 +196,6 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(PORT, HOST, () => console.log(`serve-dist: http://${HOST}:${PORT} (dist=${DIST})`));
-for (const signal of ['SIGTERM', 'SIGINT']) {
+for (const signal of ['SIGTERM', 'SIGINT'] as const) {
   process.on(signal, () => server.close(() => process.exit(0)));
 }

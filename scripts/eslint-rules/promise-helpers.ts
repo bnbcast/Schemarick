@@ -9,8 +9,13 @@
  * so existing synchronous code stays clean.
  */
 
-export function unwrap(node) {
-  let current = node;
+export interface AstNode {
+  type: string;
+  [key: string]: unknown;
+}
+
+export function unwrap(node: unknown): AstNode | null {
+  let current = node as AstNode | null | undefined;
   while (current) {
     switch (current.type) {
       case 'TSAsExpression':
@@ -19,38 +24,42 @@ export function unwrap(node) {
       case 'TSSatisfiesExpression':
       case 'ChainExpression':
       case 'ParenthesizedExpression':
-        current = current.expression;
+        current = current.expression as AstNode | null | undefined;
         break;
       default:
         return current;
     }
   }
-  return current;
+  return null;
 }
 
-export function isAsyncFunction(node) {
-  return Boolean(node) && (node.type === 'FunctionExpression' || node.type === 'ArrowFunctionExpression') && node.async === true;
+export function isAsyncFunction(node: unknown): boolean {
+  const n = node as AstNode | null | undefined;
+  return Boolean(n) && (n?.type === 'FunctionExpression' || n?.type === 'ArrowFunctionExpression') && n.async === true;
 }
 
 /** Names of async functions declared in this file (top-level or nested). */
-export function collectAsyncNames(program) {
-  const names = new Set();
-  const stack = [program];
+export function collectAsyncNames(program: AstNode): Set<string> {
+  const names = new Set<string>();
+  const stack: AstNode[] = [program];
   while (stack.length) {
     const node = stack.pop();
     if (!node || typeof node !== 'object') continue;
-    if (node.type === 'FunctionDeclaration' && node.async && node.id && node.id.type === 'Identifier') {
-      names.add(node.id.name);
-    } else if (node.type === 'VariableDeclarator' && node.id && node.id.type === 'Identifier' && isAsyncFunction(node.init)) {
-      names.add(node.id.name);
+    const id = node.id as AstNode | null | undefined;
+    if (node.type === 'FunctionDeclaration' && node.async && id && id.type === 'Identifier' && typeof id.name === 'string') {
+      names.add(id.name);
+    } else if (node.type === 'VariableDeclarator' && id && id.type === 'Identifier' && typeof id.name === 'string' && isAsyncFunction(node.init)) {
+      names.add(id.name);
     }
     for (const key of Object.keys(node)) {
       if (key === 'parent' || key === 'loc' || key === 'range') continue;
       const value = node[key];
       if (Array.isArray(value)) {
-        for (const item of value) if (item && typeof item === 'object' && typeof item.type === 'string') stack.push(item);
-      } else if (value && typeof value === 'object' && typeof value.type === 'string') {
-        stack.push(value);
+        for (const item of value) {
+          if (item && typeof item === 'object' && typeof (item as AstNode).type === 'string') stack.push(item as AstNode);
+        }
+      } else if (value && typeof value === 'object' && typeof (value as AstNode).type === 'string') {
+        stack.push(value as AstNode);
       }
     }
   }
@@ -70,29 +79,30 @@ const ASYNC_PROPERTIES = new Set([
   'requestPermission'
 ]);
 
-function rootName(node) {
+function rootName(node: unknown): string {
   let current = unwrap(node);
   while (current && current.type === 'MemberExpression') current = unwrap(current.object);
-  return current && current.type === 'Identifier' ? current.name : '';
+  return current && current.type === 'Identifier' && typeof current.name === 'string' ? current.name : '';
 }
 
 /** True when the expression evaluates to a Promise by construction. */
-export function isPromiseExpression(node, asyncNames) {
+export function isPromiseExpression(node: unknown, asyncNames: ReadonlySet<string>): boolean {
   const expr = unwrap(node);
   if (!expr) return false;
   if (expr.type === 'AwaitExpression') return false;
-  if (expr.type === 'NewExpression' && unwrap(expr.callee)?.type === 'Identifier' && unwrap(expr.callee).name === 'Promise') {
-    return true;
+  if (expr.type === 'NewExpression') {
+    const c = unwrap(expr.callee);
+    if (c?.type === 'Identifier' && c.name === 'Promise') return true;
   }
   if (expr.type !== 'CallExpression' && expr.type !== 'OptionalCallExpression') return false;
   const callee = unwrap(expr.callee);
   if (!callee) return false;
-  if (callee.type === 'Identifier') {
+  if (callee.type === 'Identifier' && typeof callee.name === 'string') {
     return callee.name === 'fetch' || asyncNames.has(callee.name);
   }
   if (callee.type === 'MemberExpression' && !callee.computed) {
     const property = unwrap(callee.property);
-    const propName = property && property.type === 'Identifier' ? property.name : '';
+    const propName = property && property.type === 'Identifier' && typeof property.name === 'string' ? property.name : '';
     if (ASYNC_PROPERTIES.has(propName)) return true;
     const root = rootName(callee.object);
     if (root === 'Promise') return true;

@@ -45,7 +45,7 @@ const PHOTOS: Record<string, [string, string, string]> = {
   'thermistor-ntc': ['NTC bead.jpg', 'Ansgar Hellwig', 'CC BY-SA 2.0 de'],
   'breadboard-830': ['Electronics-White-Breadboard.jpg', 'Evan-Amos', 'Public domain']
 };
-let src = readFileSync('src/core/data.js', 'utf8');
+let src = readFileSync('src/core/data.ts', 'utf8');
 let applied = 0; const missing: string[] = [];
 for (const [slug, [file, artist, license]] of Object.entries(PHOTOS)) {
   const url = 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(file.replace(/ /g, '_')) + '?width=800';
@@ -55,5 +55,5 @@ for (const [slug, [file, artist, license]] of Object.entries(PHOTOS)) {
   src = src.replace(re, `$1 img: '${url}', imgCredit: '${credit.replace(/'/g, '')}',`);
   applied++;
 }
-writeFileSync('src/core/data.js', src);
+writeFileSync('src/core/data.ts', src);
 console.log('applied', applied, 'missing', missing);

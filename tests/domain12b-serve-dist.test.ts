@@ -36,7 +36,7 @@ async function startServer(env: Record<string, string> = {}): Promise<RunningSer
   // Minimal WASM magic header: enough to verify the served MIME type (0941).
   writeFileSync(join(dir, 'core.wasm'), Buffer.from([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00]));
   const port = await freePort();
-  const child = spawn(process.execPath, ['scripts/serve-dist.mjs'], {
+  const child = spawn(process.execPath, ['--experimental-strip-types', 'scripts/serve-dist.ts'], {
     cwd: REPO_ROOT,
     env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', DIST_DIR: dir, ...env },
     stdio: 'ignore'

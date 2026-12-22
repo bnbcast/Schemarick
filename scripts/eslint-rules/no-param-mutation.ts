@@ -16,30 +16,37 @@
  * The rule is deliberately conservative: it reports only the patterns above so
  * existing UI code (event handlers calling preventDefault etc.) stays clean.
  */
+import type { AstNode } from './promise-helpers.ts';
+
+interface RuleContext {
+  report(descriptor: { node: AstNode; messageId: string; data?: Record<string, string> }): void;
+}
+
 const MUTATING_METHODS = new Set([
   'push', 'pop', 'shift', 'unshift', 'splice', 'sort', 'reverse', 'fill',
   'copyWithin', 'set', 'add', 'delete', 'clear'
 ]);
 
-function paramNames(pattern, out) {
-  if (!pattern) return out;
-  switch (pattern.type) {
+function paramNames(pattern: unknown, out: Set<string>): Set<string> {
+  const p = pattern as AstNode | null | undefined;
+  if (!p) return out;
+  switch (p.type) {
     case 'Identifier':
-      out.add(pattern.name);
+      if (typeof p.name === 'string') out.add(p.name);
       break;
     case 'AssignmentPattern':
-      paramNames(pattern.left, out);
+      paramNames(p.left, out);
       break;
     case 'RestElement':
-      paramNames(pattern.argument, out);
+      paramNames(p.argument, out);
       break;
     case 'ObjectPattern':
-      for (const prop of pattern.properties) {
+      for (const prop of (Array.isArray(p.properties) ? p.properties : []) as AstNode[]) {
         paramNames(prop.type === 'RestElement' ? prop.argument : prop.value, out);
       }
       break;
     case 'ArrayPattern':
-      for (const element of pattern.elements) paramNames(element, out);
+      for (const element of (Array.isArray(p.elements) ? p.elements : [])) paramNames(element, out);
       break;
     default:
       break;
@@ -48,23 +55,21 @@ function paramNames(pattern, out) {
 }
 
 /** Root identifier of a member chain like a.b[c].d -> a (TS wrappers unwrapped). */
-function rootIdentifier(node) {
-  let current = node;
+function rootIdentifier(node: unknown): (AstNode & { name: string }) | null {
+  let current = node as AstNode | null | undefined;
   while (current) {
     switch (current.type) {
       case 'Identifier':
-        return current;
+        return typeof current.name === 'string' ? (current as AstNode & { name: string }) : null;
       case 'MemberExpression':
-        current = current.object;
+        current = current.object as AstNode | null | undefined;
         break;
       case 'TSAsExpression':
       case 'TSTypeAssertion':
       case 'TSNonNullExpression':
       case 'TSSatisfiesExpression':
-        current = current.expression;
-        break;
       case 'ChainExpression':
-        current = current.expression;
+        current = current.expression as AstNode | null | undefined;
         break;
       default:
         return null;
@@ -75,19 +80,19 @@ function rootIdentifier(node) {
 
 export const noParamMutation = {
   meta: {
-    type: 'problem',
+    type: 'problem' as const,
     docs: { description: 'Disallow hidden mutation of function arguments' },
     schema: [],
     messages: {
       mutated: "'{{name}}' is a function argument and must not be mutated (return a new value instead)."
     }
   },
-  create(context) {
-    const frames = [];
+  create(context: RuleContext) {
+    const frames: Array<Set<string>> = [];
 
-    function enterFunction(node) {
-      const names = new Set();
-      for (const param of node.params) paramNames(param, names);
+    function enterFunction(node: AstNode) {
+      const names = new Set<string>();
+      for (const param of (Array.isArray(node.params) ? node.params : [])) paramNames(param, names);
       frames.push(names);
     }
 
@@ -95,15 +100,15 @@ export const noParamMutation = {
       frames.pop();
     }
 
-    function isParam(name) {
+    function isParam(name: string): boolean {
       if (!name) return false;
       for (let i = frames.length - 1; i >= 0; i--) {
-        if (frames[i].has(name)) return true;
+        if (frames[i]?.has(name)) return true;
       }
       return false;
     }
 
-    function report(identifier) {
+    function report(identifier: AstNode & { name: string }) {
       context.report({ node: identifier, messageId: 'mutated', data: { name: identifier.name } });
     }
 
@@ -114,29 +119,32 @@ export const noParamMutation = {
       'FunctionExpression:exit': leaveFunction,
       ArrowFunctionExpression: enterFunction,
       'ArrowFunctionExpression:exit': leaveFunction,
-      AssignmentExpression(node) {
+      AssignmentExpression(node: AstNode) {
         const root = rootIdentifier(node.left);
         if (root && isParam(root.name)) report(root);
       },
-      UpdateExpression(node) {
+      UpdateExpression(node: AstNode) {
         const root = rootIdentifier(node.argument);
         if (root && isParam(root.name)) report(root);
       },
-      UnaryExpression(node) {
+      UnaryExpression(node: AstNode) {
         if (node.operator !== 'delete') return;
         const root = rootIdentifier(node.argument);
         if (root && isParam(root.name)) report(root);
       },
-      CallExpression(node) {
-        const callee = node.callee;
-        if (callee.type !== 'MemberExpression' || callee.computed) return;
-        const method = callee.property.type === 'Identifier' ? callee.property.name : '';
-        if (callee.object.type === 'Identifier' && callee.object.name === 'Object' && method === 'assign') {
-          const target = node.arguments[0] ? rootIdentifier(node.arguments[0]) : null;
+      CallExpression(node: AstNode) {
+        const callee = node.callee as AstNode | undefined;
+        if (!callee || callee.type !== 'MemberExpression' || callee.computed) return;
+        const prop = callee.property as AstNode | undefined;
+        const obj = callee.object as AstNode | undefined;
+        const method = prop && prop.type === 'Identifier' && typeof prop.name === 'string' ? prop.name : '';
+        const args = Array.isArray(node.arguments) ? node.arguments : [];
+        if (obj && obj.type === 'Identifier' && obj.name === 'Object' && method === 'assign') {
+          const target = args[0] ? rootIdentifier(args[0]) : null;
           if (target && isParam(target.name)) report(target);
           return;
         }
-        const root = rootIdentifier(callee.object);
+        const root = rootIdentifier(obj);
         if (!root || !isParam(root.name)) return;
         if (MUTATING_METHODS.has(method)) report(root);
       }

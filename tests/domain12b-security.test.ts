@@ -126,7 +126,7 @@ test('0594: allowedHosts policy flags permissive dev-server configs', () => {
   assert.equal(evaluateHostAllowlist("allowedHosts: ['localhost', 'evil.example.com']").findings.some((f) => f.id === 'allowed-hosts-public'), true);
   assert.equal(evaluateHostAllowlist("server: { host: '0.0.0.0', allowedHosts: ['localhost'] }").findings.some((f) => f.id === 'bind-all-interfaces'), true);
 
-  const current = evaluateHostAllowlist(readFileSync(join(REPO_ROOT, 'vite.config.mjs'), 'utf8'));
+  const current = evaluateHostAllowlist(readFileSync(join(REPO_ROOT, 'vite.config.ts'), 'utf8'));
   assert.equal(current.ok, true, 'current config restricts allowedHosts to local hosts');
   assert.equal(current.findings.some((f) => f.id === 'allowed-hosts-true'), false);
   assert.equal(current.findings.some((f) => f.id === 'allowed-hosts-public'), false);

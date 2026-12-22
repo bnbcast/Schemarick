@@ -3,9 +3,9 @@
  *
  * The Vite dev/preview server trusts the Host header unless allowedHosts is
  * restricted; `allowedHosts: true` re-enables DNS-rebinding attacks. This
- * script audits vite.config.mjs text without importing it.
+ * script audits vite.config.ts text without importing it.
  *
- * Usage: node --experimental-strip-types scripts/check-host-allowlist.ts [--config vite.config.mjs] [--json]
+ * Usage: node --experimental-strip-types scripts/check-host-allowlist.ts [--config vite.config.ts] [--json]
  */
 import { existsSync, readFileSync } from 'node:fs';
 
@@ -58,7 +58,7 @@ export function evaluateHostAllowlist(configText: string): HostPolicyResult {
 function main(): void {
   const args = process.argv.slice(2);
   const idx = args.indexOf('--config');
-  const config = idx >= 0 ? (args[idx + 1] ?? 'vite.config.mjs') : 'vite.config.mjs';
+  const config = idx >= 0 ? (args[idx + 1] ?? 'vite.config.ts') : 'vite.config.ts';
   if (!existsSync(config)) {
     console.error(`[host-policy] config not found: ${config}`);
     process.exit(2);

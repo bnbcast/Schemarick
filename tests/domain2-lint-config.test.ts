@@ -8,7 +8,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Linter } from 'eslint';
-import eslintConfig from '../eslint.config.mjs';
+import eslintConfig from '../eslint.config.ts';
 import { assertNever, InvariantError } from '../src/studio/invariants.ts';
 
 const linter = new Linter({ configType: 'flat' });

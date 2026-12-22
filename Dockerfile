@@ -27,7 +27,7 @@ ENV NODE_ENV=production
 ENV PORT=8080
 WORKDIR /app
 COPY --from=build /app/dist ./dist
-COPY scripts/serve-dist.mjs ./scripts/serve-dist.mjs
+COPY scripts/serve-dist.ts ./scripts/serve-dist.ts
 # Minimal runtime: the static server only needs `node`, so drop the package
 # managers that ship with the node image (npm/npx/corepack/yarn).
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
@@ -39,4 +39,4 @@ USER node
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||8080)+'/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
-CMD ["node", "scripts/serve-dist.mjs"]
+CMD ["node", "--experimental-strip-types", "scripts/serve-dist.ts"]

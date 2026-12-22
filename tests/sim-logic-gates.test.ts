@@ -56,20 +56,14 @@ test('0173 four-state gates handle X/Z, wired contention and setup/hold windows'
   assert.equal(late.ok, true);
 });
 
-/* 0173 parity: the 4-state block is duplicated verbatim in the UMD sibling logic.js. */
-test('0173 logic.ts and logic.js 4-state logic blocks stay in parity', () => {
-  const extract = (path: string): string => {
-    const text = readFileSync(path, 'utf8');
-    const start = text.indexOf('/* ---- 4-state digital logic');
-    const end = text.indexOf('/* ---- end 4-state digital logic');
-    assert.ok(start >= 0 && end > start, `markers missing in ${path}`);
-    return text.slice(start, end).replace(/\r\n/g, '\n');
-  };
-  const ts = extract('src/core/logic.ts');
-  const js = extract('src/core/logic.js');
-  assert.equal(ts, js, 'logic.ts and logic.js must keep identical 4-state implementations');
+/* 0173: the 4-state digital logic block lives in src/core/logic.ts (legacy logic.js removed). */
+test('0173 logic.ts exposes the full 4-state digital logic block', () => {
+  const text = readFileSync('src/core/logic.ts', 'utf8');
+  const start = text.indexOf('/* ---- 4-state digital logic');
+  const end = text.indexOf('/* ---- end 4-state digital logic');
+  assert.ok(start >= 0 && end > start, 'markers missing in src/core/logic.ts');
+  const ts = text.slice(start, end);
   for (const name of ['logicValue', 'logicNot', 'logicAnd', 'logicOr', 'logicXor', 'logicNand', 'logicNor', 'logicXnor', 'resolveWiredLogic', 'checkSetupHold']) {
-    assert.ok(ts.includes(`function ${name}(`), `${name} present in the shared block`);
-    assert.ok(js.includes(`function ${name}(`));
+    assert.ok(ts.includes(`function ${name}(`), `${name} present in the 4-state logic block`);
   }
 });

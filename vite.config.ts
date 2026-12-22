@@ -1,4 +1,5 @@
-import { defineConfig } from 'vite';
+// SPDX-License-Identifier: MIT
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { gzipSync, brotliCompressSync } from 'node:zlib';
@@ -8,8 +9,8 @@ import { gzipSync, brotliCompressSync } from 'node:zlib';
    Every VITE_* / origin variable the build consumes is checked here so a typo
    fails the build in seconds instead of shipping a broken base path.
    ------------------------------------------------------------------------- */
-function validateBuildEnv(env) {
-  const problems = [];
+function validateBuildEnv(env: NodeJS.ProcessEnv): void {
+  const problems: string[] = [];
   const base = env.VITE_BASE;
   if (base !== undefined && base !== '') {
     if (!base.startsWith('/') || !base.endsWith('/') || base.includes('//') || /\s/.test(base)) {
@@ -18,8 +19,8 @@ function validateBuildEnv(env) {
   }
   const origin = env.SCHEMARICK_BASE_URL || env.SITEMAP_BASE_URL;
   if (origin) {
-    let url;
-    try { url = new URL(origin); } catch (e) { problems.push(`SCHEMARICK_BASE_URL is not a valid absolute URL (got "${origin}")`); }
+    let url: URL | undefined;
+    try { url = new URL(origin); } catch { problems.push(`SCHEMARICK_BASE_URL is not a valid absolute URL (got "${origin}")`); }
     if (url) {
       if (url.protocol !== 'https:' && url.protocol !== 'http:') problems.push(`SCHEMARICK_BASE_URL must be http(s) (got "${origin}")`);
       if (url.search || url.hash) problems.push(`SCHEMARICK_BASE_URL must not contain a query or fragment (got "${origin}")`);
@@ -40,17 +41,28 @@ function validateBuildEnv(env) {
    per-chunk gzip/brotli sizes, module attribution and duplicate-module
    detection. CI uploads it as an artifact; scripts/check-bundle.ts reads it.
    ------------------------------------------------------------------------- */
-function bundleStatsPlugin() {
+function bundleStatsPlugin(): Plugin {
   return {
     name: 'schemarick:bundle-stats',
     apply: 'build',
     generateBundle(_options, bundle) {
       const cwd = process.cwd().replace(/\\/g, '/');
-      const rel = (id) => id.replace(/\\/g, '/').replace(cwd + '/', '');
-      const chunks = [];
-      const assets = [];
-      const seen = new Map();
-      const duplicates = [];
+      const rel = (id: string) => id.replace(/\\/g, '/').replace(cwd + '/', '');
+      const chunks: Array<{
+        file: string;
+        name: string;
+        isEntry: boolean;
+        isDynamicEntry: boolean;
+        imports: string[];
+        dynamicImports: string[];
+        rawBytes: number;
+        gzipBytes: number;
+        brotliBytes: number;
+        modules: Array<{ id: string; renderedLength: number }>;
+      }> = [];
+      const assets: Array<{ file: string; bytes: number }> = [];
+      const seen = new Map<string, string>();
+      const duplicates: Array<{ module: string; chunks: [string, string] }> = [];
       for (const [file, item] of Object.entries(bundle)) {
         if (item.type === 'asset') {
           const src = item.source;
@@ -61,7 +73,8 @@ function bundleStatsPlugin() {
           .map(([id, m]) => ({ id: rel(id), renderedLength: m.renderedLength || 0 }))
           .sort((a, b) => b.renderedLength - a.renderedLength);
         for (const m of modules) {
-          if (seen.has(m.id)) duplicates.push({ module: m.id, chunks: [seen.get(m.id), file] });
+          const prev = seen.get(m.id);
+          if (prev !== undefined) duplicates.push({ module: m.id, chunks: [prev, file] });
           else seen.set(m.id, file);
         }
         const code = item.code || '';
@@ -83,7 +96,7 @@ function bundleStatsPlugin() {
       const outDir = 'node_modules/.cache/schemarick';
       mkdirSync(outDir, { recursive: true });
       writeFileSync(`${outDir}/bundle-stats.json`, JSON.stringify({ version: 1, chunks, assets, duplicates }, null, 2));
-      const kib = (n) => (n / 1024).toFixed(1) + ' KiB';
+      const kib = (n: number) => (n / 1024).toFixed(1) + ' KiB';
       const lines = ['# Bundle report', '', '| chunk | gzip | brotli | raw |', '| --- | ---: | ---: | ---: |',
         ...chunks.map((c) => `| ${c.name} (\`${c.file}\`) | ${kib(c.gzipBytes)} | ${kib(c.brotliBytes)} | ${kib(c.rawBytes)} |`)];
       if (duplicates.length) {
@@ -101,7 +114,7 @@ function bundleStatsPlugin() {
  * precaches the whole app shell during install. Without this, a cold offline
  * reload serves index.html from cache but its JS chunks were never fetched
  * through the worker, so the app cannot boot. */
-function serviceWorkerPrecachePlugin() {
+function serviceWorkerPrecachePlugin(): Plugin {
   return {
     name: 'schemarick:sw-precache',
     apply: 'build',
@@ -109,8 +122,8 @@ function serviceWorkerPrecachePlugin() {
       const distDir = 'dist';
       const swPath = `${distDir}/sw.js`;
       if (!existsSync(swPath)) return;
-      const assets = [];
-      const walk = (dir, prefix) => {
+      const assets: string[] = [];
+      const walk = (dir: string, prefix: string): void => {
         for (const entry of readdirSync(dir, { withFileTypes: true })) {
           const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
           if (entry.isDirectory()) walk(`${dir}/${entry.name}`, rel);
@@ -139,7 +152,6 @@ export default defineConfig(({ command }) => {
     // `if (import.meta.env.DEV)` blocks are already dead-code-eliminated by Vite.
     // check-dist.ts fails the build if dev markers survive into dist/.
     esbuild: command === 'build' ? { drop: ['debugger'] } : {},
-    // src/core/{logic,data}.js are the tested pure core (UMD); imported as side effects.
     // DNS-rebinding protection: only local hostnames are trusted (IP access for LAN
     // hardware testing is unaffected - Vite skips Host checks for IP addresses).
     server: { host: '0.0.0.0', port: 3000, allowedHosts: ['localhost', '127.0.0.1', '[::1]'] },
@@ -169,6 +181,7 @@ export default defineConfig(({ command }) => {
             if (/(^|\/)((data|logic)\.(?:js|ts))$/.test(n)) return 'catalog';
             if (/(^|\/)hardware-art\.(?:js|ts)$/.test(n)) return 'hardware-art';
             if (/(^|\/)(viewer3d-tools|viewer3d-extras|batch3-viewer3d-extras|PcbPhotoAnd3DView)\.(?:js|jsx|ts|tsx)$/.test(n)) return 'viewer3d';
+            return undefined;
           }
         }
       }
