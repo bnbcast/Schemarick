@@ -2,8 +2,13 @@
 
 Use Google Colab to expand Schemarick's **component catalog, schematic symbols, IPC-7351B PCB footprints, and 3D package models (`.glb`)** without bloating the main JS bundle or wasting compute units.
 
-## Two notebooks included
+## Three notebooks included
 
+0. **[`schemarick_3pipeline_asset_factory.ipynb`](schemarick_3pipeline_asset_factory.ipynb)** — **1:1 Studio Hardware Asset Factory (GPU: L4 / A100 / T4)**
+   - **Pipeline A:** Open-source `.kicad_pcb` / `.step` / `.wrl` CAD → Headless **Blender 4.2 LTS Cycles GPU** (`golden_studio_rig.blend`) + automatic `3D → 2D` camera-matrix `pins.json` projection.
+   - **Pipeline B:** JEDEC / EIA / IEC 60062 parametric `bpy` generator → Cycles GPU (4/5-band resistors, MLCCs, radial electrolytics, toroids, glass diodes/LEDs, `TO-220`, `SOT-23`, `DIP`, `SOIC`, `QFP`, `QFN`, `MEMS_LGA`, `WROOM` RF shields).
+   - **Pipeline C:** Official manufacturer/Commons orthographic photo → OpenCV homography deskew & 5600K LAB studio normalization → **`ZhengPeng7/BiRefNet` (MIT)** transparent cutouts + interior mounting-hole alpha punch.
+   - **Stage 3 & 4:** `Qwen2.5-VL` + `CLIP ViT-L/14` 6-check Visual QA Gate, SQLite/Drive checkpointing (`manifest.sqlite`), and web-ready `hardware-assets.json` + `.webp` packaging. See [`../docs/hardware-asset-factory.md`](../docs/hardware-asset-factory.md).
 1. **[`schemarick_colab_expander.ipynb`](schemarick_colab_expander.ipynb)** — Starter pack generator (CPU-first)
    - Outputs `catalog-batch.json`, `footprints-batch.json`, `symbols/*.svg`, `models/*.glb`, and `models-manifest.json`.
    - Best for small curated batches (50–500 parts) and validating parametric IPC footprints & `.glb` packages.

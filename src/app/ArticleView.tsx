@@ -16,6 +16,7 @@ import type { PinDef } from '../types/schemarick.d.ts';
 import { buildJsonLdSchema } from '../studio/perf-utils.ts';
 import { escapeJsonForInlineScript, parseSafeMarkdown, sanitizeSvgArtwork } from '../studio/svg-art.ts';
 import { safeExternalUrl, safeImageSrc } from '../studio/part-generators.ts';
+import { findEdaEntryBySlug, edaRecordToComponent, getRelatedEdaEntries, findCore3dModel, findVerifiedPhoto, type EdaCatalogRecord, type Core3dModelInfo, type VerifiedPhotoInfo } from '../studio/eda-pack.ts';
 
 /* The pinout poster is the largest part of an article page; load it on demand
  * so it stays out of the initial app shell chunk (retry prompt on failure). */
@@ -146,8 +147,48 @@ const ARTICLE_TOC: Array<[string, string, string]> = [
 ];
 
 export default function Article({ slug, onToast }: { slug: string; onToast?: (msg: string) => void }) {
-  const c = bySlug.get(slug) as ArticleComponent | undefined;
-  const subcat = subcatOf(c);
+  const coreComponent = bySlug.get(slug) as ArticleComponent | undefined;
+  const [edaEntry, setEdaEntry] = useState<EdaCatalogRecord | null>(null);
+  const [edaChecked, setEdaChecked] = useState(false);
+  const [core3d, setCore3d] = useState<Core3dModelInfo | null>(null);
+  const [verifiedPhoto, setVerifiedPhoto] = useState<VerifiedPhotoInfo | null>(null);
+
+  useEffect(() => {
+    if (!coreComponent) { setCore3d(null); setVerifiedPhoto(null); return; }
+    let active = true;
+    void findCore3dModel(coreComponent.slug, coreComponent.familySlug).then((info) => {
+      if (active) setCore3d(info);
+    });
+    void findVerifiedPhoto(coreComponent.slug, coreComponent.familySlug).then((vp) => {
+      if (!active) return;
+      setVerifiedPhoto(vp);
+      if (vp) setIbMode('photo');
+    });
+    return () => { active = false; };
+  }, [coreComponent]);
+
+  useEffect(() => {
+    if (coreComponent) { setEdaEntry(null); setEdaChecked(false); return; }
+    let active = true;
+    setEdaChecked(false);
+    void findEdaEntryBySlug(slug).then((hit) => {
+      if (!active) return;
+      setEdaEntry(hit);
+      setEdaChecked(true);
+      if (typeof document !== 'undefined') {
+        document.title = hit ? `${hit.name} | Schemarick` : 'Not found | Schemarick';
+      }
+    });
+    return () => { active = false; };
+  }, [coreComponent, slug]);
+
+  const c = useMemo<ArticleComponent | undefined>(() => {
+    if (coreComponent) return coreComponent;
+    if (edaEntry) return edaRecordToComponent(edaEntry) as ArticleComponent;
+    return undefined;
+  }, [coreComponent, edaEntry]);
+
+  const subcat = (c && c.cat === 'EDA' && c._sub) ? c._sub : subcatOf(c);
   const [tipId, setTipId] = useState<string | null>(null);
   const [activeToc, setActiveToc] = useState('pinout');
   const [ibMode, setIbMode] = useState<'hardware' | 'photo'>('hardware');
@@ -165,7 +206,11 @@ export default function Article({ slug, onToast }: { slug: string; onToast?: (ms
     setPinBus('All');
   }, [slug]);
 
-  const related = useMemo(() => (c ? D.CORE.filter((x) => x.cat === c.cat && x.slug !== c.slug).slice(0, 4) : []), [c]);
+  const related = useMemo(() => {
+    if (!c) return [] as ArticleComponent[];
+    if (edaEntry) return getRelatedEdaEntries(edaEntry, 4).map((r) => edaRecordToComponent(r) as ArticleComponent);
+    return D.CORE.filter((x) => x.cat === c.cat && x.slug !== c.slug).slice(0, 4);
+  }, [c, edaEntry]);
   const siblings = useMemo(() => {
     if (!c) return [] as ArticleComponent[];
     const famSlug = c.familySlug || (c.core ? c.slug : '');
@@ -196,7 +241,8 @@ export default function Article({ slug, onToast }: { slug: string; onToast?: (ms
   }, [pins, pinQ, pinBus]);
 
   const photoInfo = useCommonsImage(c ? c.name : '', (c && c.img) || null);
-  const safePhotoSrc = safeImageSrc(photoInfo && photoInfo.src, { allowHttp: true }) || '';
+  const localCutoutSrc = verifiedPhoto ? `${BASE_NOSLASH}/${verifiedPhoto.file}` : '';
+  const safePhotoSrc = localCutoutSrc || safeImageSrc(photoInfo && photoInfo.src, { allowHttp: true }) || '';
   useEffect(() => {
     if (!safePhotoSrc) return;
     if (typeof requestIdleCallback === 'function') {
@@ -237,6 +283,15 @@ export default function Article({ slug, onToast }: { slug: string; onToast?: (ms
   const stageSvg = useMemo(() => (c ? svgArt(c, { width: 400, height: 244, pad: 12 }) : ''), [c]);
 
   if (!c) {
+    if (!edaChecked && (slug.startsWith('eda-') || slug.startsWith('kicad-'))) {
+      return (
+        <div className="view view-skeleton" role="status" aria-busy="true" aria-label="Loading EDA component">
+          <div className="skel skel-title" />
+          <div className="skel skel-line" />
+          <div className="skel skel-line short" />
+        </div>
+      );
+    }
     return (
       <div className="view">
         <h2>Component not found</h2>
@@ -257,7 +312,16 @@ export default function Article({ slug, onToast }: { slug: string; onToast?: (ms
     : /^board-pico-w/.test(c.slug) ? HATNOTES['pi-pico-w']
     : /^board-pico-2(?!-w)/.test(c.slug) ? HATNOTES['pi-pico-2'] : '';
   const hat = HATNOTES[c.slug] || boardHat || (!String(c.slug).startsWith('board-') && HATNOTES[fam.slug]) || '';
-  const specs: Array<[string, string]> = (fam !== c && c.generated) ? (fam.specs || []).concat(c.specs || []) : (c.specs || []);
+  const baseSpecs: Array<[string, string]> = (fam !== c && c.generated) ? (fam.specs || []).concat(c.specs || []) : (c.specs || []);
+  const specs: Array<[string, string]> = core3d
+    ? [
+        ...baseSpecs,
+        ...(core3d.footprintRef && !baseSpecs.some(([k]) => k === 'Footprint') ? [['Footprint', core3d.footprintRef] as [string, string]] : []),
+        ...(core3d.dimsMm && !baseSpecs.some(([k]) => k === '3D Body Size') ? [['3D Body Size', `${core3d.dimsMm[0].toFixed(2)} × ${core3d.dimsMm[1].toFixed(2)} × ${core3d.dimsMm[2].toFixed(2)} mm`] as [string, string]] : []),
+        ...(core3d.file && !baseSpecs.some(([k]) => k === '3D CAD Model') ? [['3D CAD Model', 'Verified 1:1 GLB'] as [string, string]] : [])
+      ]
+    : baseSpecs;
+  const cadSourceUrl = edaEntry?.modelSourceUrl || core3d?.sourceUrl;
   const ds = c.datasheet || fam.datasheet || {};
   const dsStatus = L.datasheetStatus(ds);
   const toc = ARTICLE_TOC;
@@ -321,6 +385,9 @@ export default function Article({ slug, onToast }: { slug: string; onToast?: (ms
           <div className="prod-hero-actions">
             <a className="btn btn-primary prod-cta" href={studioHref} onPointerEnter={loadStudio}><Icon name="play" size={13} /> {preset ? 'Run Pre-Wired Circuit' : 'Open in Circuit Studio'}</a>
             <a className="btn prod-cta-sec" href={hrefFor(dsHref)} target="_blank" rel="noopener noreferrer"><Icon name="file" size={14} /> {dsLabel} <Icon name="external" size={12} /></a>
+            {cadSourceUrl && safeExternalUrl(cadSourceUrl, { allowHttp: true }) && (
+              <a className="btn prod-cta-sec" href={safeExternalUrl(cadSourceUrl, { allowHttp: true })!} target="_blank" rel="noopener noreferrer"><Icon name="layers" size={14} /> 1:1 3D CAD <Icon name="external" size={12} /></a>
+            )}
             <button type="button" className="btn btn-sm prod-copy-btn" onClick={copySummary} title="Copy part summary & key specs"><Icon name="copy" size={13} /> Copy Specs</button>
           </div>
         </div>
@@ -328,14 +395,30 @@ export default function Article({ slug, onToast }: { slug: string; onToast?: (ms
         <div className="prod-hero-stage">
           {safePhotoSrc && !ibPhotoErr && (
             <div className="ib-toggle prod-stage-seg" role="tablist" aria-label="Visual mode">
-              <button type="button" role="tab" aria-selected={ibMode === 'hardware'} className={ibMode === 'hardware' ? 'on' : ''} onClick={() => setIbMode('hardware')}>Hardware</button>
-              <button type="button" role="tab" aria-selected={ibMode === 'photo'} className={ibMode === 'photo' ? 'on' : ''} onClick={() => setIbMode('photo')} onMouseEnter={() => prewarmImg(safePhotoSrc)} onFocus={() => prewarmImg(safePhotoSrc)}>Real Photo</button>
+              <button type="button" role="tab" aria-selected={ibMode === 'photo'} className={ibMode === 'photo' ? 'on' : ''} onClick={() => setIbMode('photo')} onMouseEnter={() => prewarmImg(safePhotoSrc)} onFocus={() => prewarmImg(safePhotoSrc)}>{localCutoutSrc ? '1:1 Real Photo' : 'Real Photo'}</button>
+              <button type="button" role="tab" aria-selected={ibMode === 'hardware'} className={ibMode === 'hardware' ? 'on' : ''} onClick={() => setIbMode('hardware')}>Vector Diagram</button>
             </div>
           )}
           {safePhotoSrc && !ibPhotoErr && ibMode === 'photo' ? (
             <div className="prod-stage-visual prod-stage-photo">
-              <img src={safePhotoSrc} srcSet={smallThumb(safePhotoSrc) !== safePhotoSrc ? `${smallThumb(safePhotoSrc)} 320w, ${safePhotoSrc} 640w` : undefined} sizes="(max-width:760px) 92vw, 520px" alt={c.name + ' — real photograph'} referrerPolicy="no-referrer" loading="lazy" decoding="async" className={ibPhotoLoaded ? 'loaded' : ''} onLoad={() => setIbPhotoLoaded(true)} onError={() => setIbPhotoErr(true)} />
-              {(photoInfo?.page || c.imgCredit) && (
+              <img
+                src={safePhotoSrc}
+                srcSet={!localCutoutSrc && smallThumb(safePhotoSrc) !== safePhotoSrc ? `${smallThumb(safePhotoSrc)} 320w, ${safePhotoSrc} 640w` : undefined}
+                sizes="(max-width:760px) 92vw, 520px"
+                alt={c.name + ' — real photograph'}
+                referrerPolicy="no-referrer"
+                loading="lazy"
+                decoding="async"
+                className={ibPhotoLoaded ? 'loaded' : ''}
+                style={localCutoutSrc ? { objectFit: 'contain', maxHeight: 244, filter: 'drop-shadow(0 10px 20px rgba(0,0,0,.38))' } : undefined}
+                onLoad={() => setIbPhotoLoaded(true)}
+                onError={() => setIbPhotoErr(true)}
+              />
+              {localCutoutSrc ? (
+                <div className="ib-credit">
+                  1:1 Verified Photo ({verifiedPhoto?.source}){verifiedPhoto?.sourceUrl && safeExternalUrl(verifiedPhoto.sourceUrl, { allowHttp: true }) ? <> · <a href={safeExternalUrl(verifiedPhoto.sourceUrl, { allowHttp: true })!} target="_blank" rel="noopener noreferrer">Source</a></> : ''}
+                </div>
+              ) : (photoInfo?.page || c.imgCredit) && (
                 <div className="ib-credit">
                   {photoInfo?.page ? <>Photo: <a href={hrefFor(photoInfo.page)} target="_blank" rel="noopener noreferrer">{photoInfo.title.replace(/^File:/, '')}</a>{photoInfo.license ? ` · ${photoInfo.license}` : ''}</> : c.imgCredit}
                 </div>

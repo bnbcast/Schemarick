@@ -203,7 +203,7 @@ const api = (function () {
     var push = function (t) { if (out.indexOf(t) === -1) out.push(t); };
     if (/\b\d?EN[AB]?\b/i.test(id + ' ' + nm)) push('EN');
     var spiPresent = ty === 'spi' || /\b(MOSI|MISO|SCK|SDI|NSS|SS)\b/.test(idNameU) || /\bSPI\d*\b/.test(idNameU + ' ' + dsClean);
-    var i2cPresent = /\b(SDA|SCL)\b/.test(idNameU) || (/\bI2C\d*\b/.test(dsClean) && !/\bNOT\s+I2C\b/.test(dsClean));
+    var i2cPresent = /\b(SDA|SCL)\b/.test(idNameU) || (/\bI2C\d*\b/.test(dsClean) && !/\bNOT\s+I2C\b/.test(dsClean) && !/\bNO\s+(?:[A-Z0-9_-]+\/)*I2C\b/.test(dsClean));
     if (ty === 'i2c') push('I2C'); else if (ty === 'spi') push('SPI'); else if (ty === 'uart') push('UART');
     if (ty !== 'i2c' && i2cPresent) push('I2C');
     if (ty !== 'spi' && spiPresent) push('SPI');
@@ -225,7 +225,7 @@ const api = (function () {
     if (ctrlDedicated) push('CTRL');
     if (!hasFamily && !ctrlDedicated) push(ty !== 'signal' && (gpioPat || ty === 'digital') ? 'GPIO' : 'Signal');
     if (ctrlSecondary && out.indexOf('CTRL') === -1) out.push('CTRL');
-    var pwm = ty === 'pwm' || /\bPWM[AB]?\b/i.test(id + ' ' + nm) || /\bPWM\b/.test(dsClean);
+    var pwm = ty === 'pwm' || /\bPWM[AB]?\b/i.test(id + ' ' + nm) || /(?:^|[\s/])~\d+\b/.test(nm) || /\bPWM\b/.test(dsClean);
     if (pwm && !/no pwm|without pwm/i.test(ds)) out.push('PWM');
     var ORDER = ['GND', 'Power', 'Touch', 'DAC', 'ADC', 'I2C', 'SPI', 'UART', 'EN', 'ANALOG', 'CTRL', 'GPIO', 'Signal', 'PWM'];
     out.sort(function (a, b) { return ORDER.indexOf(a) - ORDER.indexOf(b); });

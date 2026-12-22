@@ -3,6 +3,7 @@
    Generated variants inherit pins/specs template from their family core entry.
    Pure ESM TypeScript module. */
 import L from './logic.ts';
+import { EXPANSION_CORE_ENTRIES } from './esp32-lineup.ts';
 const api = (function (L) {
   'use strict';
   if (!L) throw new Error('logic.ts must load before data.ts');
@@ -6967,15 +6968,19 @@ const api = (function (L) {
       datasheet: { label: 'ATSAMD51J19 datasheet — Microchip (PDF)', url: dk('ATSAMD51J19 datasheet Microchip') },
       sim: { behavior: 'controller', w: 200, h: 250, controls: [], params: { mode: 'blink', rail: 3.3 } } }),
 
-    C({ slug: 'arduino-leonardo', name: 'Arduino Leonardo', cat: 'Microcontrollers', aliases: ['leonardo', 'arduino leonardo'],
-      voltage: '5V logic', summary: 'Arduino Leonardo (ATmega32U4 @ 16 MHz): Uno-format board with native USB (Micro-B) — appears as keyboard/mouse/CDC. Header labels match the Uno, plus A6–A11 analog aliases on D12/D10/D9/D8/D6/D4 and TX1/RX1 on D1/D0.',
-      lead: 'The **Arduino Leonardo** puts the ATmega32U4 @ 16 MHz on the Uno R3 header layout, but its USB is native: the 32U4 is a USB device in silicon, so the board enumerates as a CDC serial port, keyboard or mouse with no bridge chip. D0/D1 double as UART RX/TX (Serial1), and A6–A11 analog aliases hide on D12/D10/D9/D8/D6/D4.',
-      how: 'ATmega32U4 with 32 KB flash (4 KB seized by the Caterina bootloader), 2.5 KB SRAM. Native USB is driven by the chip itself — uploading resets the USB connection, and sketches can be USB HID devices. Reset sits at the NE corner by the USB port.',
-      wiringNote: '5V logic throughout, like the Uno. Vin takes 7–12V. Because Serial0 is the native USB CDC, use Serial1 for classic UART wiring on D0/D1.',
-      pins: [['NC','NC','digital','No-connect (header position 1)',9,78],['IOREF','IOREF','power','I/O reference voltage',9,89],['RESET','RESET','power','Board reset',9,100],['3V3','3V3','power','3.3V rail (max ~150 mA)',9,111],['5V','5V','power','Regulated 5V output rail',9,122],['GND','GND','power','Ground',9,133],['GND2','GND','power','Ground',9,144],['VIN','VIN','power','Raw supply input (7–12V)',9,155],['A0','A0','analog-in','Analog input 0',9,174],['A1','A1','analog-in','Analog input 1',9,185],['A2','A2','analog-in','Analog input 2',9,196],['A3','A3','analog-in','Analog input 3',9,207],['A4','A4','analog-in','Analog input 4 (SDA alias)',9,218],['A5','A5','analog-in','Analog input 5 (SCL alias)',9,229],['SCL','SCL','i2c','I2C clock (dedicated header pin)',192,52],['SDA','SDA','i2c','I2C data (dedicated header pin)',192,63],['AREF','AREF','power','Analog reference',192,74],['GND3','GND','power','Ground',192,85],['D13','D13','digital','Digital 13 (built-in LED)',192,96],['D12','D12','digital','Digital 12 / analog A11 alias',192,107],['D11','D11','digital','Digital 11 / PWM',192,118],['D10','D10','digital','Digital 10 / PWM / analog A8 alias',192,129],['D9','D9','digital','Digital 9 / PWM / analog A9 alias',192,140],['D8','D8','digital','Digital 8 / analog A10 alias',192,151],['D7','D7','digital','Digital 7',192,170],['D6','D6','digital','Digital 6 / PWM / analog A6 alias',192,181],['D5','D5','digital','Digital 5 / PWM',192,192],['D4','D4','digital','Digital 4 / analog A7 alias',192,203],['D3','D3','digital','Digital 3 / PWM',192,214],['D2','D2','digital','Digital 2 (interrupt 0)',192,225],['D1','D1','uart','Digital 1 / Serial1 TX',192,236],['D0','D0','uart','Digital 0 / Serial1 RX',192,247]],
-      specs: [['SoC', 'ATmega32U4 @ 16 MHz'], ['Memory', '32 KB flash · 2.5 KB SRAM'], ['USB', 'Micro-B (native USB CDC/HID, no bridge)'], ['Form factor', 'Uno R3 headers']],
-      datasheet: { label: 'ATmega32U4 datasheet — Microchip (PDF)', url: dk('ATmega32U4 datasheet Microchip') },
-      sim: { behavior: 'controller', w: 200, h: 250, controls: [], params: { mode: 'blink', rail: 5 } } }),
+    C({ slug: 'arduino-leonardo', name: 'Arduino Leonardo', cat: 'Microcontrollers', aliases: ['leonardo', 'arduino leonardo', 'atmega32u4'],
+      voltage: '5V logic · 7–12V input', summary: 'Arduino Leonardo (ATmega32U4 @ 16 MHz): Uno R3-format board with native USB (Micro-B) — appears as keyboard/mouse/CDC, 20 digital I/O (7 PWM incl. ~13), 12 analog channels, hardware I2C on D2/D3.',
+      lead: 'The **Arduino Leonardo** puts the ATmega32U4 @ 16 MHz on the notched Uno R3 header layout (68.6 × 53.3 mm), with native full-speed USB in silicon: the board enumerates directly as a CDC serial port, USB keyboard or mouse with no secondary USB-UART bridge chip. D0/D1 provide independent hardware UART (`Serial1`), D2/D3 carry hardware TWI/I2C (`SDA`/`SCL`), D3/D5/D6/D9/D10/D11/D13 provide 7 PWM channels (including `~13`), and A6–A11 analog inputs multiplex onto D4/D6/D8/D9/D10/D12.',
+      how: 'ATmega32U4 (TQFP-44 positioned in the lower-right quadrant) with 32 KB flash (4 KB used by Caterina bootloader), 2.5 KB SRAM and 1 KB EEPROM. SPI is routed exclusively to the 2×3 right-edge ICSP header (not D11–D13 as on Uno R3). Hardware I2C (`PD1`/`PD0`) sits on D2 (`SDA`) and D3 (`~3 / SCL`) and is mirrored to the dedicated top-left `SDA`/`SCL` R3 pins — A4/A5 are pure analog/GPIO (`PF1`/`PF0`), not I2C. Reset sits at the top-left corner above the Micro-B USB receptacle.',
+      wiringNote: '5V logic throughout. Vin / barrel jack accepts 7–12V. Because `Serial` is native USB CDC, use `Serial1` for hardware UART on D0 (`RX1`) / D1 (`TX1`), and wire SPI shields via the 6-pin ICSP header.',
+      pins: [
+        ['NC','NC','signal','Not connected (power header pin 1)',120,208],['IOREF','IOREF','power','I/O reference voltage (5V)',129,208],['RESET','RESET','power','Board reset (active-low)',138,208],['3V3','3.3V','power','Regulated 3.3V rail (max ~50 mA)',147,208],['5V','5V','power','Regulated 5V output rail',156,208],['GND','GND','power','Ground reference',165,208],['GND2','GND','power','Ground reference',174,208],['VIN','VIN','power','Unregulated input supply (7–12V)',183,208],
+        ['A0','A0','analog-in','Analog input 0 (PF7 / ADC7)',202,208],['A1','A1','analog-in','Analog input 1 (PF6 / ADC6)',211,208],['A2','A2','analog-in','Analog input 2 (PF5 / ADC5)',220,208],['A3','A3','analog-in','Analog input 3 (PF4 / ADC4)',229,208],['A4','A4','analog-in','Analog input 4 (PF1 / ADC1 — not I2C on 32U4)',239,208],['A5','A5','analog-in','Analog input 5 (PF0 / ADC0 — not I2C on 32U4)',248,208],
+        ['SCL','SCL','i2c','Dedicated I2C clock (wired to D3 / PD0)',90,17],['SDA','SDA','i2c','Dedicated I2C data (wired to D2 / PD1)',99,17],['AREF','AREF','power','Analog reference voltage',108,17],['GND3','GND','power','Ground reference',117,17],['D13','~13 / LED','pwm','Digital 13 / 10-bit PWM (PC7 / OC4A), onboard L LED',127,17],['D12','D12 / A11','digital','Digital 12 / Analog input A11 (PD6 / ADC9)',136,17],['D11','~11 / PWM','pwm','Digital 11 / 8-bit PWM (PB7 / OC0A / OC1C)',145,17],['D10','~10 / PWM / A10','pwm','Digital 10 / 16-bit PWM / Analog A10 (PB6 / OC1B)',154,17],['D9','~9 / PWM / A9','pwm','Digital 9 / 16-bit PWM / Analog A9 (PB5 / OC1A)',163,17],['D8','D8 / A8','digital','Digital 8 / Analog input A8 (PB4 / ADC11)',173,17],
+        ['D7','D7','digital','Digital 7 / External interrupt 4 (PE6 / INT6)',190,17],['D6','~6 / PWM / A7','pwm','Digital 6 / 10-bit PWM / Analog A7 (PD7 / #OC4D)',199,17],['D5','~5 / PWM','pwm','Digital 5 / 16-bit PWM (PC6 / OC3A)',209,17],['D4','D4 / A6','digital','Digital 4 / Analog input A6 (PD4 / ADC8)',218,17],['D3','~3 / PWM / SCL','pwm','Digital 3 / 8-bit PWM / Hardware I2C SCL / INT0 (PD0)',227,17],['D2','D2 / SDA','i2c','Digital 2 / Hardware I2C SDA / INT1 (PD1)',237,17],['D1','D1 / TX1','uart','Digital 1 / Hardware Serial1 TX / INT3 (PD3)',246,17],['D0','D0 / RX1','uart','Digital 0 / Hardware Serial1 RX / INT2 (PD2)',256,17]],
+      specs: [['Microcontroller', 'ATmega32U4 @ 16 MHz (TQFP-44)'], ['Flash / SRAM / EEPROM', '32 KB (4 KB bootloader) / 2.5 KB / 1 KB'], ['Digital I/O', '20 (7 PWM: D3, D5, D6, D9, D10, D11, D13)'], ['Analog inputs', '12 × 10-bit (A0–A5 + A6–A11 on D4/D6/D8/D9/D10/D12)'], ['Hardware I2C / SPI', 'SDA=D2, SCL=D3 · SPI on 6-pin ICSP header'], ['USB', 'Micro-B (native USB 2.0 CDC/HID, no bridge)'], ['Operating / Input voltage', '5 V logic · 7–12 V Vin'], ['Size', '68.6 × 53.3 mm']],
+      datasheet: { label: 'Arduino Leonardo official documentation', url: 'https://docs.arduino.cc/hardware/leonardo/' },
+      sim: { behavior: 'controller', w: 290, h: 225, controls: [], params: { mode: 'blink', rail: 5 } } }),
 
     C({ slug: 'esp32-cam', name: 'ESP32-CAM', cat: 'Microcontrollers', aliases: ['esp32cam', 'ai thinker esp32-cam'],
       voltage: '3.3V logic · 5V in via MB adapter', summary: 'ESP32 + OV2640 camera on a stamp-size module: the cheapest Wi-Fi camera node — needs a USB-TTL adapter to program.',
@@ -7590,6 +7595,13 @@ const api = (function (L) {
   ];
 
   /* ---------- Permutation generator ---------- */
+  var existingCoreSlugs = new Set(CORE.map(function (c) { return c.slug; }));
+  EXPANSION_CORE_ENTRIES.forEach(function (entry) {
+    if (!existingCoreSlugs.has(entry.slug)) {
+      CORE.push(entry);
+      existingCoreSlugs.add(entry.slug);
+    }
+  });
   var bySlug = {};
   CORE.forEach(function (c) { bySlug[c.slug] = c; });
   var CORE_SLUGS = CORE.map(function (c) { return c.slug; });

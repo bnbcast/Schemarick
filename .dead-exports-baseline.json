@@ -1,5 +1,5 @@
 {
-  "count": 1534,
+  "count": 1531,
   "exports": [
     "src/app/datasheet-card-model.ts:DatasheetCardDatasheet",
     "src/app/datasheet-card-model.ts:DatasheetCardModel",
@@ -822,7 +822,6 @@
     "src/studio/library-bundle.ts:ProjectPartReferences",
     "src/studio/library-bundle.ts:ThirdPartyFormat",
     "src/studio/library-bundle.ts:ThirdPartyImportResult",
-    "src/studio/library-catalog-bin.ts:BinPart",
     "src/studio/library-catalog-bin.ts:CATALOG_BIN_VERSION",
     "src/studio/library-datasheet-audit.ts:ChecksumManifest",
     "src/studio/library-datasheet-audit.ts:ChecksumRecord",
@@ -870,8 +869,6 @@
     "src/studio/library-metadata.ts:ThermalParams",
     "src/studio/library-schema.ts:CATALOG_SLUG_RE",
     "src/studio/library-schema.ts:CatalogDatasheetLike",
-    "src/studio/library-schema.ts:CatalogEntryLike",
-    "src/studio/library-schema.ts:CatalogPinLike",
     "src/studio/library-schema.ts:CatalogValidationReport",
     "src/studio/library-schema.ts:CompletenessGaps",
     "src/studio/library-schema.ts:CompletenessReport",

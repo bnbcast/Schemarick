@@ -1,0 +1,51 @@
+{
+  "schema": "schemarick.full-catalog-art-index",
+  "version": 1,
+  "generatedAt": "2026-12-22T13:22:19.544Z",
+  "counts": {
+    "totalRows": 38684,
+    "catalogCore": 865,
+    "catalogGenerated": 12385,
+    "catalogTotal": 13250,
+    "kicadSymbols": 22910,
+    "kicadSymbolsMappedTo3d": 18158,
+    "kicadSymbolsFallback": 4752,
+    "kicad3dModels": 2524,
+    "strictPhotoJobs": 326,
+    "uniqueCatalogArtKeys": 942,
+    "uniqueKicadArtKeys": 2524
+  },
+  "shards": [
+    {
+      "file": "shards/catalog-core.json",
+      "count": 865,
+      "bytes": 434117,
+      "sha256": "7a319ff7be403cef0ba2a9632a31a8b1eff1ae12c6d46c40c348b73dc66e8228"
+    },
+    {
+      "file": "shards/catalog-generated.json",
+      "count": 12385,
+      "bytes": 8435394,
+      "sha256": "6ad591df5e2408e6a05d10ea2191fd1961163377a5f21c4063ea8911b46d3801"
+    },
+    {
+      "file": "shards/kicad-symbols.json",
+      "count": 22910,
+      "bytes": 16864038,
+      "sha256": "9785d3a2c9874a85916e1c3dda7af2018c9893e2ffb94fb8a78e7f78ff7683f1"
+    },
+    {
+      "file": "shards/kicad-3d-models.json",
+      "count": 2524,
+      "bytes": 2200102,
+      "sha256": "bd01a79d0fe99fc5e54696ed4ea824aec8b3a18f708b8bad13e402c832e76b1b"
+    }
+  ],
+  "strictJobsFile": "strict_jobs.json",
+  "strictJobsCount": 326,
+  "provenance": {
+    "core": "existing Routes A/B/C (865)",
+    "generated": "mapped to canonical CORE artKey; deterministic marking transform where needed",
+    "kicad": "official KiCad symbols + 3D package models (CC-BY-SA-4.0)"
+  }
+}

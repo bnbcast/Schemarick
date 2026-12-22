@@ -105,7 +105,8 @@ const CAT_META: Record<string, { icon: string; color: string }> = {
   'Actuators & Displays': { icon: 'actuator', color: '#BF5AF2' },
   'Passive Components': { icon: 'passive', color: '#FF9F0A' },
   'Power & Modules': { icon: 'power', color: '#FFD60A' },
-  'Phones & Computers': { icon: 'phone', color: '#64D2FF' }
+  'Phones & Computers': { icon: 'phone', color: '#64D2FF' },
+  'EDA': { icon: 'chip', color: '#38BDF8' }
 };
 
 export function catMeta(cat: string): { icon: string; color: string } {

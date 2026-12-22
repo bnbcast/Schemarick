@@ -115,7 +115,7 @@ const SVG_MAX_DEPTH = 64;
 const SVG_MAX_NODES = 20000;
 
 const SVG_ALLOWED_ELEMENTS = new Set([
-  'svg', 'g', 'defs', 'symbol', 'use', 'a', 'title', 'desc', 'metadata',
+  'svg', 'g', 'defs', 'symbol', 'use', 'image', 'a', 'title', 'desc', 'metadata',
   'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon',
   'text', 'tspan', 'textPath', 'linearGradient', 'radialGradient', 'stop', 'pattern',
   'clipPath', 'mask', 'filter', 'marker',
@@ -137,7 +137,7 @@ const SVG_ALLOWED_ATTRS = new Set([
 
 const SVG_ELEMENT_CANON = new Map(Array.from(SVG_ALLOWED_ELEMENTS, (n) => [n.toLowerCase(), n] as const));
 const SVG_ATTR_CANON = new Map(Array.from(SVG_ALLOWED_ATTRS, (a) => [a.toLowerCase(), a] as const));
-const SVG_VOID_ELEMENTS = new Set(['path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'stop', 'feDropShadow', 'feGaussianBlur', 'feOffset', 'feMergeNode', 'feFlood', 'feTurbulence', 'use']);
+const SVG_VOID_ELEMENTS = new Set(['path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'stop', 'feDropShadow', 'feGaussianBlur', 'feOffset', 'feMergeNode', 'feFlood', 'feTurbulence', 'use', 'image']);
 const SVG_TEXT_CONTAINERS = new Set(['text', 'tspan', 'textPath', 'title', 'desc']);
 const SVG_URL_ATTRS = new Set(['fill', 'stroke', 'filter', 'clip-path', 'mask', 'marker-start', 'marker-mid', 'marker-end']);
 const SVG_HREF_ATTRS = new Set(['href', 'xlink:href']);
@@ -160,6 +160,7 @@ function isSafeSvgHref(value: string): boolean {
   const v = value.trim();
   if (/^#[A-Za-z0-9_-]{1,128}$/.test(v)) return true;
   if (/^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+$/i.test(v)) return true;
+  if (/^\/?[A-Za-z0-9/_-]*hardware-photos\/[a-z0-9-]+\.webp$/i.test(v)) return true;
   return /^https:\/\/[^\s"'<>]+$/i.test(v);
 }
 

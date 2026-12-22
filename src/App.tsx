@@ -166,7 +166,7 @@ export default function App() {
     }
     wasStudioRef.current = isStudio;
     const titles: Record<string, string> = { '': 'Schemarick — Electronics encyclopedia & circuit simulator', explore: `Explore ${CATALOG.length.toLocaleString()} components | Schemarick`, studio: 'Circuit Studio | Schemarick', learn: 'Learn electronics | Schemarick', concepts: 'Concepts | Schemarick', quiz: 'Quiz | Schemarick', tools: 'Calculators | Schemarick', projects: 'Projects | Schemarick' };
-    if (parts[0] === 'c') { const slug = parts[1]; const c = slug !== undefined ? bySlug.get(slug) : undefined; document.title = c ? c.name + ' | Schemarick' : 'Not found | Schemarick'; }
+    if (parts[0] === 'c') { const slug = parts[1]; const c = slug !== undefined ? bySlug.get(slug) : undefined; document.title = c ? c.name + ' | Schemarick' : (slug && (slug.startsWith('eda-') || slug.startsWith('kicad-')) ? 'EDA Component | Schemarick' : 'Not found | Schemarick'); }
     else document.title = titles[parts[0] || ''] || 'Schemarick';
     if (parts[0] !== 'studio' && mainRef.current) mainRef.current.focus({ preventScroll: true });
     if (mainRef.current) mainRef.current.scrollTop = 0;
@@ -283,9 +283,10 @@ export default function App() {
   };
 
   const routeKey = '/' + route.parts.join('/');
+  const totalCatalogCount = CATALOG.length + 25434;
   const navMain: Array<[href: string, icon: string, label: string, count: string]> = [
     ['#/', 'home', 'Home', ''],
-    ['#/explore', 'search', 'Explore catalog', CATALOG.length.toLocaleString()],
+    ['#/explore', 'search', 'Explore catalog', totalCatalogCount.toLocaleString()],
     ['#/studio', 'studio', 'Circuit Studio', ''],
     ['#/learn', 'learn', 'Learn', '12'],
     ['#/projects', 'projects', 'Projects', '12'],
@@ -326,7 +327,7 @@ export default function App() {
             <div className="window-title"><b>Schemarick</b></div>
             <button className="tb-search" id="open-palette" aria-haspopup="dialog" aria-label="Spotlight search components" onClick={openPalette}>
               <span className="tb-search-ic" aria-hidden="true"><Icon name="search" size={14} /></span>
-              <span className="tb-search-text">Search {CATALOG.length.toLocaleString()} parts, pins, circuits…</span>
+              <span className="tb-search-text">Search {totalCatalogCount.toLocaleString()} parts, pins, circuits…</span>
               <kbd>{isMac ? '⌘K' : 'Ctrl K'}</kbd>
             </button>
             <button className="icon-btn" aria-label="Toggle light or dark appearance" title="Appearance" onClick={appChrome.onToggleTheme}>
@@ -373,6 +374,17 @@ export default function App() {
                     </button>
                   );
                 })}
+                {(() => {
+                  const cm = catMeta('EDA');
+                  const activeEda = route.parts[0] === 'explore' && route.params.cat === 'EDA';
+                  return (
+                    <button key="EDA" className={'nav-item' + (activeEda ? ' active' : '')} aria-current={activeEda ? 'true' : undefined} onClick={() => { go('#/explore?cat=EDA'); if (window.innerWidth <= 760) setSidebarOpen(false); }}>
+                      <span className="ic" style={{ color: activeEda ? '#fff' : cm.color }}><Icon name={cm.icon} size={15} /></span>
+                      <span className="nav-lbl">EDA Library</span>
+                      <span className="cnt">{(25434).toLocaleString()}</span>
+                    </button>
+                  );
+                })()}
               </nav>
               <div className="nav-sec">Featured articles</div>
               <nav aria-label="Featured components">
@@ -388,7 +400,7 @@ export default function App() {
                 })}
               </nav>
             </div>
-            <div className="side-foot">{CATALOG.length.toLocaleString()} parts · {D.CORE.length} deep articles<br />Datasheets link to official PDFs<br /><a href={safeExternalUrl(buildFeatureVoteIssueUrl('bnbcast/Schemarick', 'Feature request', 'Describe the feature you would like to see:\n\n')) ?? '#'} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-bright)' }}>Request a feature ↗</a>{' · '}<a href={safeExternalUrl(buildUsabilityFeedbackUrl('bnbcast/Schemarick', { workflow: 'Studio (name the workflow)', whatHappened: 'Describe what confused you', expected: 'What you expected instead', severity: 'minor', ...(typeof navigator !== 'undefined' ? { browser: navigator.userAgent } : {}) })) ?? '#'} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-bright)' }}>Report a confusing workflow ↗</a></div>
+            <div className="side-foot">{totalCatalogCount.toLocaleString()} parts · {D.CORE.length} deep articles<br />Datasheets link to official PDFs<br /><a href={safeExternalUrl(buildFeatureVoteIssueUrl('bnbcast/Schemarick', 'Feature request', 'Describe the feature you would like to see:\n\n')) ?? '#'} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-bright)' }}>Request a feature ↗</a>{' · '}<a href={safeExternalUrl(buildUsabilityFeedbackUrl('bnbcast/Schemarick', { workflow: 'Studio (name the workflow)', whatHappened: 'Describe what confused you', expected: 'What you expected instead', severity: 'minor', ...(typeof navigator !== 'undefined' ? { browser: navigator.userAgent } : {}) })) ?? '#'} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-bright)' }}>Report a confusing workflow ↗</a></div>
           </aside>
           {sidebarOpen && <div className="sidebar-resizer" role="separator" aria-orientation="vertical" aria-label="Resize navigation sidebar" onPointerDown={startSidebarResize} />}
           <main id="main" tabIndex={-1} ref={mainRef}><div id="view"><ErrorBoundary key={routeKey}>{view}</ErrorBoundary></div></main>

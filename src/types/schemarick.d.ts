@@ -6,7 +6,8 @@ type CategoryName =
   | 'Actuators & Displays'
   | 'Passive Components'
   | 'Power & Modules'
-  | 'Phones & Computers';
+  | 'Phones & Computers'
+  | 'EDA';
 
 export interface PinDef {
   id: string;

@@ -10,7 +10,7 @@ import { useDialogDraft } from './use-dialog-draft.ts';
 import { useDialogA11y, useModalScrollLock } from './dialog-a11y.ts';
 import { placementWarning } from './library-search.ts';
 import { isDeprecatedLifecycle, lifecycleBadge, type PartLifecycleStatus } from './part-library-tools.ts';
-import { fetchShardIndex, loadSchbShard } from './library-shard-loader.ts';
+import { loadAllEdaEntries, edaRecordToComponent } from './eda-pack.ts';
 
 const LIFECYCLE_STATES: readonly PartLifecycleStatus[] = ['Active', 'NRND', 'EOL', 'Obsolete', 'Custom'];
 
@@ -82,30 +82,16 @@ export default function LibraryBrowserModal({ open, onClose, catalog, onPlace }:
     if (!open || d.engine !== 'KiCad' || kicadFetchStarted.current) return;
     kicadFetchStarted.current = true;
     setKicadLoading(true);
-    const base = `${import.meta.env.BASE_URL ?? '/'}kicad-pack`;
     void (async () => {
       try {
-        const idx = await fetchShardIndex(base);
-        const entry = idx.schb[0];
-        if (!entry) {
-          setKicadParts([]);
-          return;
-        }
-        const binParts = await loadSchbShard(base, entry);
-        const mapped = binParts.map((bp) => ({
-          slug: bp.slug,
-          name: bp.name,
-          cat: 'KiCad Official',
-          summary: `${bp.pinCount} pins (official KiCad CC-BY-SA 4.0)`,
-          pins: Array.from({ length: Math.min(bp.pinCount, 2) }, (_, i) => ({
-            id: String(i + 1),
-            name: `P${i + 1}`,
-            type: 'signal' as const
-          }))
-        })) as unknown as ComponentDef[];
+        const records = await loadAllEdaEntries();
+        const mapped = records.map((r) => {
+          const comp = edaRecordToComponent(r);
+          return { ...comp, cat: 'EDA Library' } as unknown as ComponentDef;
+        });
         setKicadParts(mapped);
       } catch (err) {
-        console.warn('KiCad official shard pack unavailable:', err);
+        console.warn('EDA shard pack unavailable:', err);
         kicadFetchStarted.current = false;
         setKicadParts([]);
       } finally {
@@ -205,8 +191,8 @@ export default function LibraryBrowserModal({ open, onClose, catalog, onPlace }:
             <span style={{ fontSize: 11.5, color: 'var(--text-3)', fontVariantNumeric: 'tabular-nums' }}>
               {d.engine === 'KiCad'
                 ? kicadLoading
-                  ? 'Loading official KiCad SCHB shard…'
-                  : `${activeCatalog.length.toLocaleString()} official KiCad symbols`
+                  ? 'Loading EDA symbol shard…'
+                  : `${activeCatalog.length.toLocaleString()} EDA components`
                 : `${catalog.length.toLocaleString()} synchronized Catalog components`}
             </span>
           </div>
@@ -227,7 +213,7 @@ export default function LibraryBrowserModal({ open, onClose, catalog, onPlace }:
                   className={`sw-mode-tab${d.engine === eng ? ' active' : ''}`}
                   onClick={() => patch({ engine: eng, activeCat: 'All' })}
                 >
-                  {eng === 'LCSC' ? 'LCSC / SMT' : eng === 'KiCad' ? 'KiCad (22.9k)' : 'Catalog'}
+                  {eng === 'LCSC' ? 'LCSC / SMT' : eng === 'KiCad' ? 'EDA Library' : 'Catalog'}
                 </button>
               ))}
             </div>

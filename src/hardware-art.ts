@@ -234,11 +234,24 @@ const sevenSeg = (x, y, w, h, ch, litOp = 0.95) => {
     : `<polygon points="${polys[k]}" fill="#C9CED6" opacity=".38"/>`).join('');
 };
 
+const autoCopperTraces = (w, h) => {
+  if (w < 48 || h < 48) return '';
+  const cx = Math.round(w * 0.5), cy = Math.round(h * 0.5);
+  const xL = Math.round(w * 0.14), xR = Math.round(w * 0.86);
+  const yT = Math.round(h * 0.16), yB = Math.round(h * 0.84);
+  return `<g stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1.1" fill="none" stroke-linecap="round" stroke-linejoin="round">` +
+    `<path d="M${xL} ${yT} H${cx - 10} L${cx} ${yT + 10} V${cy - 8} M${xL} ${yT + 8} H${cx - 16} L${cx - 6} ${yT + 18} V${cy - 4}"/>` +
+    `<path d="M${xR} ${yT} H${cx + 10} L${cx} ${yT + 10} M${xR} ${yB} H${cx + 12} L${cx + 2} ${yB - 10} V${cy + 8}"/>` +
+    `<path d="M${xL} ${yB} H${cx - 12} L${cx - 2} ${yB - 10} M${xL + 8} ${cy} H${xR - 8}"/>` +
+    `<circle cx="${xL + 6}" cy="${yT + 16}" r="1.8" stroke-opacity="0.24"/><circle cx="${xR - 6}" cy="${yT + 16}" r="1.8" stroke-opacity="0.24"/>` +
+    `<circle cx="${xL + 6}" cy="${yB - 16}" r="1.8" stroke-opacity="0.24"/><circle cx="${xR - 6}" cy="${yB - 16}" r="1.8" stroke-opacity="0.24"/>` +
+    `</g>`;
+};
 const pcbBoard = (w, h, gradId, rx = 8, traces = '') =>
   `<rect x="5" y="7" width="${w}" height="${h}" rx="${rx}" fill="#000000" opacity=".20"/>` +
   `<rect x="0" y="0" width="${w}" height="${h}" rx="${rx}" fill="url(#${gradId})" stroke="rgba(255,255,255,.22)" stroke-width="1.2"/>` +
   `<rect x="2" y="2" width="${w - 4}" height="${h - 4}" rx="${Math.max(2, rx - 1.5)}" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="0.9"/>` +
-  traces +
+  (traces || autoCopperTraces(w, h)) +
   `<rect x="0" y="0" width="${w}" height="${h}" rx="${rx}" fill="url(#hw-sheen)" pointer-events="none"/>`;
 
 const eiaSmdCode = (ohms, is1Pct = false) => {
@@ -293,15 +306,133 @@ function buildHardwareCanvas(c, live = {}) {
   const inStudio = Boolean(live.studio);
 
   /* ================= 1. MICROCONTROLLERS & DEV BOARDS ================= */
+  if (slug === 'arduino-leonardo' || /^board-arduino-leonardo/.test(slug)) {
+    // Museum-grade 1:1 Arduino Leonardo (68.6x53.3mm, horizontal orientation matching official board photo):
+    // Notched right-edge PCB, dense routed copper traces & vias, ATmega32U4 TQFP-44, Micro-USB, DC barrel,
+    // RESET tact, 501K polyfuse, LMV358, NCP1117, M7 diode, 4 status LEDs, full pin silkscreen & ICSP.
+    const W = 290, H = 225;
+    const outline = 'M8 6 H266 Q272 6 272 12 V54 L282 64 V196 L272 206 V213 Q272 219 266 219 H8 Q2 219 2 213 V12 Q2 6 8 6 Z';
+    let s = `<path d="${outline}" fill="url(#hw-pcb-teal)" stroke="#04474B" stroke-width="1.4"/>` +
+      `<path d="${outline}" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="0.9"/>`;
+    // Dense routed copper traces & stitched vias beneath soldermask (matching real Leonardo routing)
+    s += `<g stroke="#12B8B0" stroke-opacity="0.34" stroke-width="1.25" fill="none" stroke-linecap="round" stroke-linejoin="round">` +
+      // Radiating bus traces from ATmega32U4 (196,144) to digital & analog headers
+      `<path d="M174 128 L156 110 V76 L112 76 V22"/>` +
+      `<path d="M174 134 L150 110 V82 L122 82 V22"/>` +
+      `<path d="M174 140 L144 110 V88 L132 88 V22"/>` +
+      `<path d="M174 146 L138 110 V94 L142 94 V22"/>` +
+      `<path d="M174 152 L132 110 V100 L152 100 V22"/>` +
+      `<path d="M184 124 V92 L168 76 V22"/>` +
+      `<path d="M190 124 V96 L180 86 V22"/>` +
+      `<path d="M196 124 V96 L192 86 V22"/>` +
+      `<path d="M202 124 V96 L204 86 V22"/>` +
+      `<path d="M208 124 V96 L216 86 V22"/>` +
+      `<path d="M216 132 H242 L252 122 V22"/>` +
+      `<path d="M216 138 H246 L258 126 V22"/>` +
+      `<path d="M216 144 H250 L264 130 V22"/>` +
+      // Traces to bottom POWER & ANALOG IN headers
+      `<path d="M184 164 V196 L176 204"/>` +
+      `<path d="M192 164 V204"/>` +
+      `<path d="M200 164 V204"/>` +
+      `<path d="M208 164 V196 L216 204"/>` +
+      `<path d="M214 164 V192 L228 204"/>` +
+      `<path d="M218 158 H236 L242 164 V204"/>` +
+      // USB & power traces on left half
+      `<path d="M24 72 H52 L66 86 V122 H84"/>` +
+      `<path d="M24 80 H48 L60 92 V136 H76"/>` +
+      `<path d="M30 184 H62 L78 168 V152"/>` +
+      `<path d="M86 152 H112 L126 166 V204"/>` +
+      `</g>`;
+    // Stitched via rings along bus fanout & regulator thermal pad
+    const vias = [[116,104],[124,104],[132,104],[140,104],[148,104],[156,104],[44,132],[52,132],[60,132],[44,142],[52,142],[60,142],[44,152],[52,152],[60,152],[226,104],[234,104],[242,104],[164,178],[172,178]];
+    s += vias.map(([vx, vy]) => `<circle cx="${vx}" cy="${vy}" r="2.2" fill="#074E52" stroke="#8BE5DF" stroke-width="0.75"/>`).join('');
+    // 4 real plated mounting holes
+    s += hole(72, 20, 4.6) + hole(271, 76, 4.6) + hole(66, 205, 4.6) + hole(266, 204, 4.6);
+    // Top Digital female headers (10-pin + 8-pin split) with gold contacts
+    s += `<rect x="84" y="10" width="94" height="14" rx="1.5" fill="#17191E" stroke="#3A404B" stroke-width="0.8"/>` +
+      `<rect x="184" y="10" width="78" height="14" rx="1.5" fill="#17191E" stroke="#3A404B" stroke-width="0.8"/>` +
+      Array.from({ length: 10 }, (_, i) => `<rect x="${87 + i * 9.2}" y="13" width="5.5" height="8" rx="0.8" fill="#0B0D11" stroke="#3E4552" stroke-width="0.5"/><rect x="${88.5 + i * 9.2}" y="15.5" width="2.5" height="3" fill="url(#hw-gold)"/>`).join('') +
+      Array.from({ length: 8 }, (_, i) => `<rect x="${187 + i * 9.4}" y="13" width="5.5" height="8" rx="0.8" fill="#0B0D11" stroke="#3E4552" stroke-width="0.5"/><rect x="${188.5 + i * 9.4}" y="15.5" width="2.5" height="3" fill="url(#hw-gold)"/>`).join('');
+    // Top silkscreen pin labels + DIGITAL - PWM~ white bar
+    const topLbls = ['SCL','SDA','AREF','GND','~13','12','~11','~10','~9','8','7','~6','~5','4','~3','2','TX1','RX1'];
+    s += topLbls.map((t, i) => {
+      const lx = i < 10 ? 90 + i * 9.2 : 190 + (i - 10) * 9.4;
+      return `<text x="${lx}" y="38" text-anchor="end" fill="#FFFFFF" font-family="monospace" font-size="5.2" font-weight="700" transform="rotate(-90 ${lx} 38)">${t}</text>`;
+    }).join('') +
+      `<rect x="122" y="42" width="138" height="9" rx="1" fill="#FFFFFF" opacity="0.94"/>` +
+      `<text x="162" y="49" text-anchor="middle" fill="#006B70" font-family="sans-serif" font-size="6.4" font-weight="800" letter-spacing="0.6">DIGITAL - PWM~</text>`;
+    // Bottom POWER (8-pin) + ANALOG IN (6-pin) female headers
+    s += `<rect x="114" y="201" width="74" height="14" rx="1.5" fill="#17191E" stroke="#3A404B" stroke-width="0.8"/>` +
+      `<rect x="196" y="201" width="58" height="14" rx="1.5" fill="#17191E" stroke="#3A404B" stroke-width="0.8"/>` +
+      Array.from({ length: 8 }, (_, i) => `<rect x="${117 + i * 9}" y="204" width="5.5" height="8" rx="0.8" fill="#0B0D11" stroke="#3E4552" stroke-width="0.5"/><rect x="${118.5 + i * 9}" y="206.5" width="2.5" height="3" fill="url(#hw-gold)"/>`).join('') +
+      Array.from({ length: 6 }, (_, i) => `<rect x="${199 + i * 9.2}" y="204" width="5.5" height="8" rx="0.8" fill="#0B0D11" stroke="#3E4552" stroke-width="0.5"/><rect x="${200.5 + i * 9.2}" y="206.5" width="2.5" height="3" fill="url(#hw-gold)"/>`).join('');
+    const botLbls = ['NC','IOREF','RESET','3.3V','5V','GND','GND','Vin','A0','A1','A2','A3','A4','A5'];
+    s += botLbls.map((t, i) => {
+      const lx = i < 8 ? 120 + i * 9 : 202 + (i - 8) * 9.2;
+      return `<text x="${lx}" y="196" text-anchor="start" fill="#FFFFFF" font-family="monospace" font-size="5.0" font-weight="700" transform="rotate(-90 ${lx} 196)">${t}</text>`;
+    }).join('') +
+      `<rect x="164" y="174" width="28" height="8" rx="1" fill="#FFFFFF" opacity="0.94"/>` +
+      `<text x="178" y="180.5" text-anchor="middle" fill="#006B70" font-family="sans-serif" font-size="5.8" font-weight="800">POWER</text>` +
+      `<rect x="198" y="174" width="54" height="8" rx="1" fill="#FFFFFF" opacity="0.94"/>` +
+      `<text x="225" y="180.5" text-anchor="middle" fill="#006B70" font-family="sans-serif" font-size="5.8" font-weight="800">ANALOG IN</text>`;
+    // Left edge hardware: RESET tact (top-left), 501K polyfuse, Micro-USB, 4 LEDs (RX/TX/L/ON), DC Barrel Jack (bottom-left)
+    s += tact(16, 12, 22, 20, '#E8ECEF', '') +
+      `<text x="27" y="40" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="5.6" font-weight="800">RESET</text>` +
+      // Gold/white PTC polyfuse
+      `<rect x="48" y="36" width="18" height="13" rx="2" fill="#E5C25C" stroke="#9A761E" stroke-width="0.9"/><text x="57" y="45.5" text-anchor="middle" fill="#3B2D0B" font-family="monospace" font-size="6.5" font-weight="800">501K</text>` +
+      // Micro-USB on upper-left edge
+      `<rect x="-4" y="54" width="24" height="30" rx="2.5" fill="url(#hw-metal-h)" stroke="#5E6675" stroke-width="0.9"/>` +
+      `<rect x="0" y="60" width="16" height="18" rx="1.5" fill="#C4CBD6" stroke="#757D8C" stroke-width="0.6"/>` +
+      // 4 stacked status LEDs (RX, TX, L, ON) matching real Leonardo left column
+      smdLed(22, 102, '#FFB800', running, 'RX') +
+      smdLed(22, 118, '#FFB800', running, 'TX') +
+      smdLed(22, 134, '#FFB800', Boolean(st.led), 'L') +
+      smdLed(22, 150, '#30D158', true, 'ON') +
+      // DC Barrel Jack on bottom-left edge
+      `<rect x="-6" y="168" width="44" height="34" rx="3" fill="#17191E" stroke="#3A404B" stroke-width="1.1"/>` +
+      `<rect x="34" y="173" width="8" height="24" rx="1" fill="#232833" stroke="#4A515E" stroke-width="0.7"/>` +
+      `<circle cx="14" cy="185" r="8" fill="#0B0D11" stroke="#3E4552" stroke-width="0.8"/><circle cx="14" cy="185" r="3" fill="url(#hw-metal-h)"/>`;
+    // Power & analog support ICs: LMV358 SOIC-8, NCP1117 SOT-223, LP2985 SOT-23-5, M7 diode + brown MLCC caps
+    s += icChip(84, 72, 16, 16, '', '', 4, 'soic') +
+      `<rect x="64" y="138" width="20" height="24" rx="2" fill="#1B1E26" stroke="#4A515E" stroke-width="0.8"/>` +
+      `<rect x="54" y="142" width="10" height="16" rx="1" fill="url(#hw-metal-v)" stroke="#6A7382" stroke-width="0.6"/>` +
+      [0, 1, 2].map((i) => `<rect x="84" y="${141 + i * 7}" width="7" height="3.5" fill="url(#hw-metal-h)"/>`).join('') +
+      icChip(102, 144, 10, 14, '', '', 3, 'soic') +
+      `<rect x="86" y="182" width="14" height="22" rx="2" fill="#17191E" stroke="#4A515E" stroke-width="0.7"/><text x="93" y="196" text-anchor="middle" fill="#9AA3B2" font-family="monospace" font-size="6" font-weight="700">M7</text>` +
+      smd(70, 186, 10, 16, '#C89B6E', true) + smd(104, 186, 10, 16, '#C89B6E', true) + smd(50, 96, 14, 10, '#C89B6E');
+    // Official Arduino infinity logo + ARDUINO + white-boxed LEONARDO (ZERO overlap!)
+    s += `<circle cx="134" cy="68" r="11.5" fill="none" stroke="#FFFFFF" stroke-width="3.8"/>` +
+      `<circle cx="158" cy="68" r="11.5" fill="none" stroke="#FFFFFF" stroke-width="3.8"/>` +
+      `<rect x="129" y="66.5" width="10" height="3" fill="#FFFFFF"/>` +
+      `<path d="M158 63 V73 M153 68 H163" stroke="#FFFFFF" stroke-width="3"/>` +
+      `<text x="146" y="92" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="9.5" font-weight="800" letter-spacing="1.2">ARDUINO</text>` +
+      `<rect x="176" y="59" width="76" height="18" rx="1.5" fill="#FFFFFF" opacity="0.96"/>` +
+      `<text x="214" y="71.5" text-anchor="middle" fill="#006B70" font-family="sans-serif" font-size="10.5" font-weight="800" letter-spacing="1.4">LEONARDO</text>`;
+    // Main MCU: ATmega32U4 TQFP-44 (11 leads per side) + 16MHz crystal & decoupling caps right above
+    s += icChip(176, 126, 40, 40, '32U4', 'ATMEGA', 11, 'qfp') +
+      `<rect x="196" y="98" width="13" height="15" rx="2" fill="#ECEAE2" stroke="#8E96A4" stroke-width="0.9"/>` +
+      `<rect x="198.5" y="100.5" width="8" height="10" rx="1" fill="url(#hw-gold)" opacity="0.6"/>` +
+      smd(214, 102, 6, 10, '#C89B6E', true) + smd(224, 102, 6, 10, '#C89B6E', true) + smd(234, 102, 6, 10, '#232833', true);
+    // Right edge: 2x3 ICSP header + ICSP label + ARDUINO.CC silkscreen
+    s += `<text x="264" y="92" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="5.5" font-weight="800">ICSP</text>` +
+      `<rect x="254" y="96" width="20" height="28" rx="1.5" fill="#17191E" stroke="#3E4552" stroke-width="0.8"/>` +
+      Array.from({ length: 3 }, (_, r) => [0, 1].map((col) => `<circle cx="${260 + col * 8}" cy="${102 + r * 8}" r="2.1" fill="url(#hw-gold)"/>`).join('')).join('') +
+      `<text x="272" y="166" text-anchor="middle" fill="#FFFFFF" font-family="monospace" font-size="6" font-weight="800" transform="rotate(-90 272 166)">ARDUINO.CC</text>`;
+    s += `<path d="${outline}" fill="url(#hw-sheen)" pointer-events="none"/>`;
+    return { w: W, h: H, svg: s };
+  }
+
   if (slug === 'arduino-uno' || slug === 'arduino-uno-r4-wifi' || slug === 'arduino-uno-r4-minima' || slug === 'arduino-mega-2560' || slug === 'adafruit-metro-m4' || slug === 'arduino-leonardo' || /^board-(arduino-uno|sparkfun-redboard|adafruit-metro|arduino-leonardo|arduino-mega)/.test(slug)) {
     const isR4Minima = /r4-minima|minima/.test(slug), isR4Wifi = /r4/.test(slug) && !isR4Minima, isR4 = isR4Wifi || isR4Minima;
     const isRed = /redboard/.test(slug), isBlack = /metro/.test(slug), isMega = /mega/.test(slug), isLeo = /leonardo/.test(slug);
     const isR3 = slug === 'arduino-uno';
     const W = 200, H = isMega ? 330 : 250;
     const grad = isRed ? 'hw-pcb-red' : isBlack ? 'hw-pcb-black' : 'hw-pcb-teal';
-    const traces = `<g stroke="#ffffff" stroke-opacity=".09" stroke-width="1.2" fill="none">` +
-      `<path d="M52 54 V120 H88 M64 54 V105 H108 M142 62 V190 M152 72 V186 M30 140 H86 M30 158 H86"/>` +
-      `<path d="M100 180 L132 180 L144 192 M100 198 L132 198 L144 210"/></g>`;
+    const traces = `<g stroke="#ffffff" stroke-opacity=".14" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round">` +
+      `<path d="M46 54 V120 H84 M54 54 V112 H92 M62 54 V104 H100 M136 58 V192 M144 66 V188 M152 74 V184 M28 136 H82 M28 148 H82 M28 160 H82"/>` +
+      `<path d="M94 178 L128 178 L142 192 M94 190 L124 190 L138 204 M94 202 L120 202 L134 216"/>` +
+      [[46,84],[54,84],[62,84],[136,112],[144,112],[152,112],[76,178],[84,178]].map(([vx, vy]) => `<circle cx="${vx}" cy="${vy}" r="2" fill="none" stroke="#ffffff" stroke-opacity=".25" stroke-width="0.8"/>`).join('') +
+      `</g>`;
     const title = isR4Minima ? 'UNO R4' : isR4Wifi ? 'UNO R4 WiFi' : isRed ? 'RedBoard' : isBlack ? 'METRO M4' : isMega ? 'MEGA 2560' : isLeo ? 'LEONARDO' : 'UNO R3';
     const sub = isR4Minima ? 'MINIMA · RA4M1' : isR4Wifi ? 'WiFi · RA4M1' : isMega ? 'ATmega2560' : isLeo ? 'ATmega32U4' : isRed ? 'DEV-13975' : isBlack ? 'DESIGNED IN NYC' : 'MADE IN ITALY';
     // Uno R3 silhouette: single 45° SE chamfer + small SW chamfer (CU1, traced from A000066 pinout PDF)
@@ -484,11 +615,11 @@ function buildHardwareCanvas(c, live = {}) {
         `<text x="141" y="179" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="5.5" font-weight="700" opacity=".8">LEARN · GRADE · HACK</text>`;
     } else {
       // Filled ∞ logo as on genuine boards: two white discs (− and +) + UNO pill + ARDUINO bold sans beneath
-      s += `<circle cx="112" cy="160" r="10" fill="#FFFFFF"/><circle cx="136" cy="160" r="10" fill="#FFFFFF"/>` +
-        `<rect x="107" y="158.5" width="10" height="3" fill="#008187"/>` +
-        `<path d="M141 155 V165 M136 160 H146" stroke="#008187" stroke-width="3"/>` +
-        (isLeo ? `<text x="170" y="163" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="9" font-weight="800">LEONARDO</text>` : `<rect x="152" y="151" width="36" height="18" rx="9" fill="none" stroke="#FFFFFF" stroke-width="1.6"/><text x="170" y="164" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="9" font-weight="800">${isMega ? 'MEGA' : 'UNO'}</text>`) + // Leonardo silk has no UNO pill (was printing UNO under its LEONARDO title)
-        `<text x="140" y="184" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="9" font-weight="800" letter-spacing="1.5" opacity=".95">ARDUINO</text>`;
+      s += `<circle cx="98" cy="160" r="9.5" fill="#FFFFFF"/><circle cx="120" cy="160" r="9.5" fill="#FFFFFF"/>` +
+        `<rect x="93" y="158.5" width="10" height="3" fill="#008187"/>` +
+        `<path d="M120 155 V165 M115 160 H125" stroke="#008187" stroke-width="2.8"/>` +
+        `<rect x="134" y="151" width="36" height="18" rx="9" fill="none" stroke="#FFFFFF" stroke-width="1.6"/><text x="152" y="163.5" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="8.5" font-weight="800">${isMega ? 'MEGA' : 'UNO'}</text>` +
+        `<text x="126" y="182" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="8.5" font-weight="800" letter-spacing="1.4" opacity=".95">ARDUINO</text>`;
     }
     // ICSP: Mega = small VERTICAL 2x3 just SE of the MCU; others = 2x3 at bottom centre
     if (isMega) {
@@ -508,12 +639,67 @@ function buildHardwareCanvas(c, live = {}) {
     } else {
       s += hole(22, 232, 4.5) + hole(172, 232, 4.5) + hole(172, 26, 4.5);
     }
-    const titleY = isMega ? H - 52 : 229;
-    s += `<text x="52" y="${titleY}" fill="#FFFFFF" font-family="sans-serif" font-size="10.5" font-weight="800" letter-spacing="0.7" opacity=".94">${title}</text>` +
-      `<text x="52" y="${titleY + 11}" fill="#D4F2F4" font-family="monospace" font-size="5.6" letter-spacing="0.8" opacity=".84">${sub}</text>`;
+    const titleY = isMega ? H - 52 : 204;
+    s += `<text x="100" y="${titleY}" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="9.5" font-weight="800" letter-spacing="0.7" opacity=".95">${title}</text>` +
+      `<text x="100" y="${titleY + 10}" text-anchor="middle" fill="#D4F2F4" font-family="monospace" font-size="5.4" letter-spacing="0.8" opacity=".86">${sub}</text>`;
     return { w: W, h: H, svg: s };
   }
 
+  if (/^esp32-(wroom|wrover|mini|pico-mini|pico-v3-zero|solo|du1906)/.test(slug)) {
+    // Authentic 1:1 Espressif RF Module: dark PCB with copper traces, brushed metallic RF shield can,
+    // laser-etched Espressif logo + part number + FCC/CE, gold castellated pads, and exact antenna type
+    // (PCB meander, U.FL/IPEX coaxial connector on -u/-ue/-ie/-1u, or dual orthogonal PCB antennas on -da).
+    const isUfl = /-(u|ue|ie|ib|1u|02u)$/.test(slug);
+    const isDa = /-da$/.test(slug);
+    const isMini = /mini|zero/.test(slug);
+    const W = isDa ? 196 : (isMini ? 148 : 164);
+    const H = isUfl ? 174 : (isDa ? 216 : (isMini ? 184 : 214));
+    const modLbl = String(c.name || slug).toUpperCase().slice(0, 18);
+    let s = pcbBoard(W, H, 'hw-pcb-black', 4);
+    if (isDa) {
+      // Dual complementary orthogonal PCB antennas on top-left & top-right
+      s += `<path d="M16 44 V14 H34 V38 H52 V14 H70 V38" fill="none" stroke="url(#hw-gold)" stroke-width="3.5" stroke-linecap="square"/>` +
+        `<path d="M126 38 V14 H144 V38 H162 V14 H180 V44" fill="none" stroke="url(#hw-gold)" stroke-width="3.5" stroke-linecap="square"/>`;
+    } else if (isUfl) {
+      // External U.FL / IPEX coaxial antenna connector at top-right
+      s += `<rect x="${W - 44}" y="12" width="24" height="24" rx="3" fill="url(#hw-gold)" stroke="#7D5B14" stroke-width="0.9"/>` +
+        `<circle cx="${W - 32}" cy="24" r="8" fill="#E8ECEF" stroke="#6A7382" stroke-width="1.1"/><circle cx="${W - 32}" cy="24" r="2.8" fill="url(#hw-gold)"/>` +
+        `<text x="24" y="27" fill="#AEB6C4" font-family="monospace" font-size="6.5" font-weight="700">IPEX / U.FL</text>`;
+    } else {
+      // Classic Espressif 2.4 GHz gold PCB meander antenna at top
+      s += `<path d="M20 42 V14 H38 V36 H56 V14 H74 V36 H92 V14 H110 V36 H${W - 22} V14" fill="none" stroke="url(#hw-gold)" stroke-width="3.6" stroke-linecap="square"/>`;
+    }
+    // Brushed metallic RF shield can with embossed border & laser markings
+    const canY = isUfl ? 42 : 52, canH = H - canY - 22;
+    s += `<rect x="18" y="${canY}" width="${W - 36}" height="${canH}" rx="3" fill="url(#hw-rf-can)" stroke="#5E6675" stroke-width="1.2"/>` +
+      `<rect x="23" y="${canY + 5}" width="${W - 46}" height="${canH - 10}" rx="2" fill="none" stroke="rgba(255,255,255,.38)" stroke-width="0.7"/>` +
+      `<text x="${W / 2}" y="${canY + 26}" text-anchor="middle" fill="#232833" font-family="sans-serif" font-size="8" font-weight="800" letter-spacing="1.4">ESPRESSIF</text>` +
+      `<text x="${W / 2}" y="${canY + 46}" text-anchor="middle" fill="#1B1F27" font-family="monospace" font-size="8.5" font-weight="800">${esc(modLbl)}</text>` +
+      `<text x="${W / 2}" y="${canY + 64}" text-anchor="middle" fill="#4D5566" font-family="monospace" font-size="6.5">Wi-Fi · BLE · FCC · CE</text>` +
+      `<circle cx="30" cy="${canY + canH - 12}" r="2.8" fill="#3A404D"/>`;
+    // Castellated gold SMD pads along left, right & bottom edges
+    const sideCnt = Math.min(14, Math.max(8, Math.floor((H - canY - 12) / 10)));
+    for (let i = 0; i < sideCnt; i++) {
+      const py = canY + 4 + i * 10;
+      s += `<rect x="0" y="${py}" width="9" height="5.5" rx="1" fill="url(#hw-gold)" stroke="#7D5B14" stroke-width="0.4"/>` +
+        `<rect x="${W - 9}" y="${py}" width="9" height="5.5" rx="1" fill="url(#hw-gold)" stroke="#7D5B14" stroke-width="0.4"/>`;
+    }
+    const botCnt = Math.floor((W - 32) / 11);
+    for (let i = 0; i < botCnt; i++) {
+      s += `<rect x="${18 + i * 11}" y="${H - 9}" width="5.5" height="9" rx="1" fill="url(#hw-gold)" stroke="#7D5B14" stroke-width="0.4"/>`;
+    }
+    return { w: W, h: H, svg: s };
+  }
+
+  if (/^esp32-(d0wd|u4wdh|pico-v3|pico-d4|s0wd|s2|s31|c2|c5|c61|h4|h21|p4|e22)$/.test(slug)) {
+    // Authentic 1:1 Espressif Bare SoC QFN/LGA package with laser-etched Espressif part number & pin-1 dot
+    const isLarge = /p4|s2|s31|e22/.test(slug);
+    const per = isLarge ? 14 : 12;
+    const W = 186, H = 186;
+    const lbl = String(c.name || slug).replace(/\s*\([^)]*\)/g, '').toUpperCase().slice(0, 15);
+    let s = icChip(33, 33, 120, 120, lbl, 'ESPRESSIF', per, 'qfn');
+    return { w: W, h: H, svg: s };
+  }
   if (slug === 'esp-01' || /esp8266-01|esp-01/.test(slug)) {
     // Bare ESP-01 module (CU radios audit): NO shield can, NO USB/regulator/buttons — exposed ESP8266EX QFN,
     // SOIC-8 flash, silver crystal, gold monopole at far end, 2x4 DIP header at near end. (Was drawn as a full DevKit.)
@@ -547,7 +733,7 @@ function buildHardwareCanvas(c, live = {}) {
       `<rect x="22" y="28" width="126" height="98" rx="4" fill="#E8EAED" stroke="#9AA3B2"/>` +
       `<text x="${W / 2}" y="62" text-anchor="middle" fill="#242933" font-family="sans-serif" font-size="11" font-weight="800">seeed studio</text>` +
       `<text x="${W / 2}" y="78" text-anchor="middle" fill="#464E5D" font-family="monospace" font-size="7.5">Model: ${model}</text>` +
-      `<text x="${W / 2}" y="96" text-anchor="middle" fill="#242933" font-family="sans-serif" font-size="13" font-weight="800">FC&nbsp;&nbsp;CE</text>` +
+      `<text x="${W / 2}" y="96" text-anchor="middle" fill="#242933" font-family="sans-serif" font-size="13" font-weight="800">FC  CE</text>` +
       (isC3x ? `<text x="${W / 2}" y="112" text-anchor="middle" fill="#464E5D" font-family="monospace" font-size="6.5">FCC ID:Z4T-XIAOESP32C3</text>` : '') +
       hdr(0, 40, 7, 15, true, 'cast') + hdr(W - 8, 40, 7, 15, true, 'cast');
     if (isNrfx) {
@@ -3157,7 +3343,7 @@ function buildHardwareCanvas(c, live = {}) {
     const W = 220, H = 150;
     let s = `<rect x="14" y="14" width="192" height="30" rx="5" fill="url(#hw-metal-h)" stroke="#626A78" stroke-width="1.2"/>` +
       `<rect x="26" y="44" width="168" height="62" rx="4" fill="url(#hw-ic)" stroke="#484E5A"/>` +
-      Array.from({ length: 15 }, (_, i) => 18 + i * 13.5).map((lx) => `<rect x="${lx - 2.5}" y="106" width="5" height="${i === 7 ? 36 : 28}" rx="1" fill="url(#hw-metal-v)" stroke="#69717F" stroke-width="0.5"/>`).join('') +
+      Array.from({ length: 15 }, (_, i) => 18 + i * 13.5).map((lx, idx) => `<rect x="${lx - 2.5}" y="106" width="5" height="${idx === 7 ? 36 : 28}" rx="1" fill="url(#hw-metal-v)" stroke="#69717F" stroke-width="0.5"/>`).join('') +
       `<circle cx="36" cy="56" r="3" fill="#0B0D12"/>` +
       (inStudio ? '' : `<text x="110" y="82" text-anchor="middle" fill="#D5DBE4" font-family="monospace" font-size="11" font-weight="700">L298</text><text x="110" y="146" text-anchor="middle" fill="#DDEBFF" font-family="monospace" font-size="6" font-weight="700">SenseA Out1 Out2 VS In1 ENA In2 GND VSS In3 ENB In4 Out3 Out4 SenseB</text>`);
     return { w: W, h: H, svg: s };
@@ -4518,7 +4704,7 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
-  if (/^(atx-motherboard|motherboard-microatx|motherboard-mini-itx|motherboard-eatx)$/.test(slug)) {
+  if (/^(atx-motherboard|motherboard-.+)$/.test(slug)) {
     // ATX board (representative Z790-class): LGA1700 socket, 4 DIMM slots, 2 PCIe x16 slots, ATX24 west, EPS8 NW.
     const W = 320, H = 256;
     let s = pcbBoard(W, H, 'hw-pcb-blue', 8);
@@ -4554,13 +4740,13 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
-  if (/^(m2-nvme-2280|ssd-t700-2tb|ssd-t705-2tb|ssd-sn850x-2tb|ssd-990-pro-2tb|ssd-gx7100-2tb|ssd-990-evo-plus-2tb|ssd-renegade-g5-2tb|ssd-9100-pro-2tb|ssd-kc3000-2tb|ssd-optimus-5100-2tb|ssd-p310-2tb)$/.test(slug)) {
+  if (/^(m2-nvme-2280|ssd-t700-\d+tb|ssd-t705-\d+tb|ssd-sn850x-\d+tb|ssd-990-pro-\d+tb|ssd-gx7100-\d+tb|ssd-990-evo-plus-\d+tb|ssd-renegade-g5-\d+tb|ssd-9100-pro-\d+tb|ssd-kc3000-\d+tb|ssd-optimus-5100-\d+tb|ssd-p310-\d+tb)$/.test(slug)) {
     const W = 220, H = 64;
     let s = pcbBoard(W, H, 'hw-pcb-black', 4);
     for (let x = 8; x < 160; x += 6) { if (x > 54 && x < 68) continue; s += `<rect x="${x}" y="42" width="4" height="14" fill="url(#hw-gold)"/>`; } /* M-key notch gap */
     s += `<rect x="78" y="12" width="52" height="26" rx="2" fill="#14171C" stroke="#3A4048"/><rect x="140" y="12" width="52" height="26" rx="2" fill="#14171C" stroke="#3A4048"/>` +
       `<circle cx="202" cy="18" r="4" fill="none" stroke="#C8CFD9"/>`;
-    if (!inStudio) s += `<text x="140" y="52" text-anchor="middle" fill="#E8EDF2" font-family="monospace" font-size="8" font-weight="800">${slug === 'ssd-t705-2tb' ? 'T705 · GEN5 · M-KEY' : slug === 'ssd-t700-2tb' ? 'T700 · GEN5 · M-KEY' : slug === 'ssd-sn850x-2tb' ? 'SN850X · GEN4 · M-KEY' : slug === 'ssd-990-pro-2tb' ? '990 PRO · GEN4 · M-KEY' : slug === 'ssd-gx7100-2tb' ? 'GX 7100 · GEN4 · M-KEY' : slug === 'ssd-990-evo-plus-2tb' ? '990 EVO+ · GEN4/5 · M-KEY' : slug === 'ssd-renegade-g5-2tb' ? 'RENEGADE G5 · GEN5 · M-KEY' : slug === 'ssd-9100-pro-2tb' ? '9100 PRO · GEN5 · M-KEY' : slug === 'ssd-kc3000-2tb' ? 'KC3000 · GEN4 · M-KEY' : slug === 'ssd-optimus-5100-2tb' ? 'OPTIMUS 5100 · GEN4' : slug === 'ssd-p310-2tb' ? 'P310 · GEN4 · M-KEY' : 'NVME 2280 · M-KEY'}</text>`;
+    if (!inStudio) s += `<text x="140" y="52" text-anchor="middle" fill="#E8EDF2" font-family="monospace" font-size="8" font-weight="800">${slug === 'ssd-t705-2tb' ? 'T705 · GEN5 · M-KEY' : slug === 'ssd-t700-2tb' ? 'T700 · GEN5 · M-KEY' : slug.startsWith('ssd-sn850x-') ? 'SN850X · GEN4 · M-KEY' : slug.startsWith('ssd-990-pro-') ? '990 PRO · GEN4 · M-KEY' : slug === 'ssd-gx7100-2tb' ? 'GX 7100 · GEN4 · M-KEY' : slug === 'ssd-990-evo-plus-2tb' ? '990 EVO+ · GEN4/5 · M-KEY' : slug === 'ssd-renegade-g5-2tb' ? 'RENEGADE G5 · GEN5 · M-KEY' : slug === 'ssd-9100-pro-2tb' ? '9100 PRO · GEN5 · M-KEY' : slug === 'ssd-kc3000-2tb' ? 'KC3000 · GEN4 · M-KEY' : slug === 'ssd-optimus-5100-2tb' ? 'OPTIMUS 5100 · GEN4' : slug === 'ssd-p310-2tb' ? 'P310 · GEN4 · M-KEY' : 'NVME 2280 · M-KEY'}</text>`;
     return { w: W, h: H, svg: s };
   }
 
@@ -4576,29 +4762,50 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
-  if (/^(gpu-rtx(4070|4080-super|5060|5070|5070-ti|5080|5090)|gpu-rx7900xtx|gpu-rx7800xt|gpu-rx9070xt|gpu-arc-a770|gpu-arc-b580|gpu-voodoo-graphics|gpu-geforce-256|gpu-radeon-9700pro|gpu-8800-ultra|gpu-gtx480|gpu-gtx1080ti)$/.test(slug)) {
-    const W = 300, H = 140;
-    let s = `<rect x="10" y="16" width="256" height="104" rx="8" fill="#1D2129" stroke="#454C58" stroke-width="1.4"/>`;
-    [70, 170].forEach((fx) => {
-      s += `<circle cx="${fx}" cy="68" r="40" fill="#12151B" stroke="#3A4048" stroke-width="2"/>`;
-      for (let i = 0; i < 9; i++) s += `<path d="M${fx} 68 m-6 -4 q26 -16 40 -3 q-16 12 -32 10 z" fill="#2A303A" transform="rotate(${i * 40} ${fx} 68)"/>`;
-      s += `<circle cx="${fx}" cy="68" r="11" fill="#232833" stroke="#454C58"/>`;
+  if (/^(gpu-rtx(4070|4070-super|4080-super|5060|5070|5070-ti|5080|5090)|gpu-rx7900xtx|gpu-rx7800xt|gpu-rx9070|gpu-rx9070xt|gpu-arc-a770|gpu-arc-b580|gpu-voodoo-graphics|gpu-geforce-256|gpu-radeon-9700pro|gpu-8800-ultra|gpu-gtx480|gpu-gtx1080ti)$/.test(slug)) {
+    const W = 310, H = 148;
+    const isRadeon = /gpu-rx|radeon/.test(slug);
+    const isArc = /gpu-arc/.test(slug);
+    const accent = isRadeon ? '#C82A2E' : isArc ? '#2D7FF9' : '#76B900';
+    const fans = isRadeon ? [62, 138, 214] : [76, 198];
+    const fanR = isRadeon ? 31 : 40;
+    let s = `<rect x="10" y="18" width="264" height="106" rx="9" fill="#1B1F27" stroke="#565E6D" stroke-width="1.6"/>` +
+      // Dense aluminum heatsink fin stack visible behind shroud
+      Array.from({ length: 24 }, (_, i) => `<line x1="${20 + i * 10}" y1="22" x2="${20 + i * 10}" y2="120" stroke="#2D333F" stroke-width="1.5"/>`).join('') +
+      // Gunmetal shroud frame / X-frame accent
+      `<path d="M16 24 H268 L254 44 H30 Z" fill="#262B35" stroke="#4A5262" stroke-width="0.9"/>` +
+      `<path d="M16 118 H268 L254 98 H30 Z" fill="#262B35" stroke="#4A5262" stroke-width="0.9"/>` +
+      `<rect x="16" y="18" width="252" height="3" rx="1.5" fill="${accent}" opacity="0.85"/>`;
+    fans.forEach((fx) => {
+      s += `<circle cx="${fx}" cy="71" r="${fanR}" fill="#101318" stroke="#4A5262" stroke-width="2"/>`;
+      for (let i = 0; i < 9; i++) s += `<path d="M${fx} 71 m-5 -3 q${(fanR * 0.65).toFixed(1)} -13 ${(fanR * 0.94).toFixed(1)} -2 q-${(fanR * 0.4).toFixed(1)} 10 -${(fanR * 0.78).toFixed(1)} 8 z" fill="#2E3440" transform="rotate(${i * 40} ${fx} 71)"/>`;
+      s += `<circle cx="${fx}" cy="71" r="11" fill="url(#hw-metal-h)" stroke="#454C58"/><circle cx="${fx}" cy="71" r="6" fill="#1B1F27"/>`;
     });
-    s += `<rect x="266" y="16" width="24" height="104" fill="#C8CFD9"/>` +
-      `<rect x="120" y="2" width="64" height="16" rx="2" fill="#14171C" stroke="#3A4048"/>` +
-      `<rect x="40" y="124" width="90" height="12" fill="url(#hw-gold)"/>` +
-      `<rect x="272" y="36" width="16" height="14" fill="#0E1013"/><rect x="272" y="64" width="16" height="14" fill="#0E1013"/><rect x="272" y="92" width="16" height="14" fill="#0E1013"/>`;
-    if (!inStudio) s += `<text x="24" y="32" fill="#DCE4EE" font-family="sans-serif" font-size="10" font-weight="800">${esc(specVal(c, 'device') || 'RTX 4070')}</text>`;
+    // Stainless I/O bracket + 16-pin 12VHPWR power header + PCIe x16 gold fingers
+    s += `<rect x="274" y="12" width="24" height="118" rx="2" fill="url(#hw-metal-h)" stroke="#6A7382" stroke-width="1.1"/>` +
+      `<rect x="124" y="6" width="42" height="13" rx="2" fill="#14171C" stroke="#4A5262"/>` +
+      Array.from({ length: 6 }, (_, i) => `<rect x="${128 + i * 6}" y="9" width="3.5" height="7" fill="url(#hw-gold)"/>`).join('') +
+      `<rect x="36" y="124" width="140" height="14" rx="2" fill="#14171C"/>` +
+      Array.from({ length: 24 }, (_, i) => (i === 5 ? '' : `<rect x="${40 + i * 5.5}" y="126" width="3.4" height="11" fill="url(#hw-gold)"/>`)).join('') +
+      `<rect x="279" y="30" width="14" height="16" rx="1" fill="#0E1013"/><rect x="279" y="54" width="14" height="16" rx="1" fill="#0E1013"/><rect x="279" y="78" width="14" height="16" rx="1" fill="#0E1013"/><rect x="279" y="102" width="14" height="16" rx="1" fill="#0E1013"/>`;
+    if (!inStudio) s += `<text x="24" y="35" fill="#E8EDF2" font-family="sans-serif" font-size="9.5" font-weight="800">${esc(specVal(c, 'device') || c.name || 'GPU')}</text>`;
     return { w: W, h: H, svg: s };
   }
 
   if (/^soc-/.test(slug)) {
-    // Phone SoC BGA: substrate square with ball hints, centre die labelled from the Device spec.
+    // Flagship Mobile SoC PoP/FCBGA: dark substrate border with gold MLCC array, matte obsidian PoP epoxy top, laser vendor etching & pin-1 triangle
     const W = 200, H = 200;
-    let s = `<rect x="28" y="28" width="144" height="144" rx="8" fill="#1B2A3A" stroke="#2E4A63" stroke-width="1.4"/>` +
-      Array.from({ length: 10 }, (_, r) => Array.from({ length: 10 }, (_, c) => `<circle cx="${42 + c * 13}" cy="${42 + r * 13}" r="1.8" fill="url(#hw-gold)" opacity=".45"/>`).join('')).join('') +
-      `<rect x="62" y="62" width="76" height="76" rx="4" fill="#14171C" stroke="#3A4048"/>` +
-      `<text x="100" y="104" text-anchor="middle" fill="#E8EDF2" font-family="monospace" font-size="10" font-weight="800">${esc(specVal(c, 'device') || 'SOC')}</text>`;
+    const dev = String(specVal(c, 'device') || c.name || 'SOC').replace(/^Qualcomm |^MediaTek |^Apple |^Google |^Samsung /i, '').trim();
+    const vendor = /tensor/i.test(slug) ? 'GOOGLE' : /snapdragon/i.test(slug) ? 'QUALCOMM' : /dimensity/i.test(slug) ? 'MEDIATEK' : /apple|a1\d|m[1-4]/i.test(slug) ? 'APPLE' : /exynos/i.test(slug) ? 'SAMSUNG' : 'ARM SOC';
+    let s = `<rect x="18" y="18" width="164" height="164" rx="8" fill="#1B2822" stroke="#385447" stroke-width="1.4"/>` +
+      Array.from({ length: 9 }, (_, i) => smd(30 + i * 16, 22, 7, 3.5, '#C88D48') + smd(30 + i * 16, 174, 7, 3.5, '#C88D48')).join('') +
+      Array.from({ length: 7 }, (_, i) => smd(22, 42 + i * 17, 3.5, 7, '#C88D48', true) + smd(174, 42 + i * 17, 3.5, 7, '#C88D48', true)).join('') +
+      `<rect x="32" y="32" width="136" height="136" rx="5" fill="url(#hw-ic)" stroke="#4A515E" stroke-width="1.2"/>` +
+      `<rect x="38" y="38" width="124" height="124" rx="3" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="0.8"/>` +
+      `<polygon points="42,158 54,158 42,146" fill="#8E96A4" opacity="0.85"/>` +
+      `<text x="100" y="88" text-anchor="middle" fill="#9AA3B2" font-family="sans-serif" font-size="9" font-weight="800" letter-spacing="1.5">${esc(vendor)}</text>` +
+      `<text x="100" y="110" text-anchor="middle" fill="#E8EDF2" font-family="monospace" font-size="11" font-weight="800">${esc(dev.slice(0, 16))}</text>` +
+      `<text x="100" y="128" text-anchor="middle" fill="#6E7785" font-family="monospace" font-size="6.5">PoP FCBGA · ARM64</text>`;
     return { w: W, h: H, svg: s };
   }
 
@@ -4662,7 +4869,7 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
-  if (/-port$|-receptacle$|-socket$|-connector$|-jack$|-ph$/.test(slug)) {
+  if (/-port$|-receptacle$|-socket$|-connector$|-jack$|-ph$|-5521$|^conn-jst-/.test(slug)) {
     // Ports & connectors: recognisable shell per family + grouped pin strip/ticks aligned to data pin coords.
     const tick = (xs, y1, y2) => xs.map((x) => `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="#8A94A2" stroke-width="2"/>`).join('');
     const lbl = (t, x, y) => (!inStudio ? `<text x="${x}" y="${y}" text-anchor="middle" fill="#39404C" font-family="sans-serif" font-size="9" font-weight="800">${t}</text>` : '');
@@ -4828,6 +5035,32 @@ function buildHardwareCanvas(c, live = {}) {
         `<rect x="44" y="48" width="28" height="18" rx="2" fill="#14171C"/><rect x="104" y="48" width="28" height="18" rx="2" fill="#14171C"/>` +
         `<rect x="52" y="52" width="12" height="10" fill="url(#hw-gold)"/><rect x="112" y="52" width="12" height="10" fill="url(#hw-gold)"/>` +
         lbl('JST PH · 2.0MM', 90, 24);
+      return { w: W, h: H, svg: s };
+    }
+    if (slug === 'conn-jst-gh') {
+      const W = 210, H = 110;
+      let s = `<rect x="22" y="30" width="166" height="44" rx="4" fill="#F2EFE6" stroke="#9AA3AD" stroke-width="1.3"/>` +
+        `<rect x="76" y="22" width="58" height="12" rx="2" fill="#E2DEC8" stroke="#8E8A78"/>` +
+        Array.from({ length: 10 }, (_, i) => `<rect x="${32 + i * 15}" y="44" width="7" height="14" rx="1" fill="url(#hw-gold)"/>`).join('') +
+        lbl('JST GH · 1.25MM LOCKING', 105, 96);
+      return { w: W, h: H, svg: s };
+    }
+    if (slug === 'sd-express-connector') {
+      const W = 210, H = 128;
+      let s = `<rect x="20" y="22" width="170" height="78" rx="5" fill="url(#hw-metal-h)" stroke="#6A7382" stroke-width="1.4"/>` +
+        `<rect x="30" y="32" width="150" height="56" rx="3" fill="#171B22"/>` +
+        Array.from({ length: 9 }, (_, i) => `<rect x="${38 + i * 15}" y="40" width="9" height="12" fill="url(#hw-gold)"/>`).join('') +
+        Array.from({ length: 8 }, (_, i) => `<rect x="${44 + i * 15}" y="62" width="9" height="12" fill="url(#hw-gold)"/>`).join('') +
+        lbl('SD EXPRESS · PCIE/NVME', 105, 118);
+      return { w: W, h: H, svg: s };
+    }
+    if (slug === 'oculink-4i-connector') {
+      const W = 210, H = 114;
+      let s = `<rect x="24" y="28" width="162" height="44" rx="4" fill="url(#hw-metal-h)" stroke="#626A78" stroke-width="1.4"/>` +
+        `<rect x="34" y="36" width="142" height="28" rx="2" fill="#14171C"/>` +
+        `<rect x="42" y="46" width="126" height="8" rx="1" fill="#2B303A"/>` +
+        Array.from({ length: 12 }, (_, i) => `<rect x="${46 + i * 10}" y="44" width="5" height="3" fill="url(#hw-gold)"/><rect x="${46 + i * 10}" y="53" width="5" height="3" fill="url(#hw-gold)"/>`).join('') +
+        lbl('OCULINK 4I · SFF-8612', 105, 96);
       return { w: W, h: H, svg: s };
     }
   }
@@ -5136,27 +5369,185 @@ function buildHardwareCanvas(c, live = {}) {
     return { w: W, h: H, svg: s };
   }
 
+  if (/^chipset-/.test(slug)) {
+    // Desktop PCH/Chipset FCBGA (e.g. AMD X870E dual-die Promontory 21): green substrate, twin mirror silicon dies, MLCC ring
+    const W = 210, H = 180;
+    const lbl = (slug.replace(/^chipset-/, '').toUpperCase());
+    let s = `<rect x="22" y="16" width="166" height="148" rx="8" fill="url(#hw-pcb-green)" stroke="#2D6B42" stroke-width="1.5"/>` +
+      Array.from({ length: 8 }, (_, i) => smd(34 + i * 18, 26, 8, 4, '#C88D48') + smd(34 + i * 18, 150, 8, 4, '#C88D48')).join('') +
+      `<rect x="42" y="46" width="56" height="86" rx="3" fill="#262E3A" stroke="#7E8BA0" stroke-width="1.2"/>` +
+      `<rect x="112" y="46" width="56" height="86" rx="3" fill="#262E3A" stroke="#7E8BA0" stroke-width="1.2"/>` +
+      `<rect x="48" y="52" width="44" height="74" rx="2" fill="url(#hw-sheen)"/>` +
+      `<rect x="118" y="52" width="44" height="74" rx="2" fill="url(#hw-sheen)"/>` +
+      `<circle cx="34" cy="148" r="3" fill="url(#hw-gold)"/>` +
+      `<text x="105" y="174" text-anchor="middle" fill="#DCE4EE" font-family="monospace" font-size="9" font-weight="800">AMD ${esc(lbl)} CHIPSET</text>`;
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'sensor-ov5647') {
+    // OmniVision OV5647 5MP CSP camera sensor: dark package with iridescent CMOS pixel array window + gold bond pads
+    const W = 170, H = 140;
+    let s = `<rect x="22" y="18" width="126" height="104" rx="5" fill="url(#hw-ic)" stroke="#4A515E" stroke-width="1.2"/>` +
+      `<rect x="44" y="34" width="82" height="62" rx="3" fill="#1B2D47" stroke="#6E93C4" stroke-width="1.2"/>` +
+      `<rect x="54" y="42" width="62" height="46" rx="2" fill="#2E4F7A" opacity="0.85"/>` +
+      `<line x1="54" y1="56" x2="116" y2="56" stroke="#7DB2F0" stroke-width="0.6" opacity="0.4"/>` +
+      `<line x1="54" y1="72" x2="116" y2="72" stroke="#7DB2F0" stroke-width="0.6" opacity="0.4"/>` +
+      `<circle cx="32" cy="28" r="2.6" fill="url(#hw-gold)"/>` +
+      `<text x="85" y="113" text-anchor="middle" fill="#C8D0DC" font-family="monospace" font-size="8" font-weight="700">OV5647 5MP CMOS</text>`;
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'sensor-scd30') {
+    // Sensirion SCD30 NDIR CO2 sensor module: green PCB + white/gold optical waveguide cavity + 7-pin header
+    const W = 210, H = 148;
+    let s = pcbBoard(W, H, 'hw-pcb-green', 6) +
+      `<rect x="18" y="16" width="174" height="78" rx="6" fill="#F0F2F5" stroke="#A6AEBC" stroke-width="1.3"/>` +
+      `<rect x="30" y="26" width="72" height="58" rx="24" fill="url(#hw-gold)" stroke="#946D1B" stroke-width="1"/>` +
+      `<circle cx="66" cy="55" r="16" fill="#1D2129" stroke="#C99D38" stroke-width="1.2"/>` +
+      `<text x="146" y="50" text-anchor="middle" fill="#232833" font-family="sans-serif" font-size="9.5" font-weight="800">SENSIRION</text>` +
+      `<text x="146" y="65" text-anchor="middle" fill="#4D5566" font-family="monospace" font-size="8.5" font-weight="700">SCD30 CO2</text>` +
+      hdr(36, 128, 7, 22, false, 'gold');
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'module-hm10') {
+    // HMSoft HM-10 BLE 4.0 module: blue PCB, gold 2.4GHz PCB meander antenna at top, CC2541 QFN, 32MHz crystal, castellated pads
+    const W = 156, H = 220;
+    let s = pcbBoard(W, H, 'hw-pcb-blue', 5) +
+      `<path d="M26 40 V16 H44 V36 H62 V16 H80 V36 H98 V16 H116 V36 H130 V16" fill="none" stroke="url(#hw-gold)" stroke-width="4" stroke-linecap="square"/>` +
+      icChip(46, 74, 64, 64, 'CC2541', 'TI BLE', 8, 'qfn') +
+      `<rect x="58" y="152" width="40" height="22" rx="3" fill="url(#hw-metal-h)" stroke="#69717F"/>` +
+      `<text x="78" y="166" text-anchor="middle" fill="#232833" font-family="monospace" font-size="7" font-weight="700">32.000</text>` +
+      Array.from({ length: 13 }, (_, i) => `<rect x="0" y="${48 + i * 12}" width="8" height="6" rx="1" fill="url(#hw-gold)"/><rect x="${W - 8}" y="${48 + i * 12}" width="8" height="6" rx="1" fill="url(#hw-gold)"/>`).join('') +
+      `<text x="78" y="204" text-anchor="middle" fill="#E8EDF2" font-family="monospace" font-size="9" font-weight="800">HM-10 BLE 4.0</text>`;
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'sfa30') {
+    // Sensirion SFA30 formaldehyde electrochemical module: white housing with circular gas diffusion membrane + 7-pin edge
+    const W = 180, H = 140;
+    let s = `<rect x="18" y="14" width="144" height="108" rx="7" fill="#F2F4F7" stroke="#9AA3B2" stroke-width="1.4"/>` +
+      `<circle cx="66" cy="66" r="30" fill="#DCE1E8" stroke="#8D96A6" stroke-width="1.2"/>` +
+      `<circle cx="66" cy="66" r="22" fill="#FFFFFF" stroke="#B5BDC9" stroke-width="0.9"/>` +
+      `<text x="126" y="58" text-anchor="middle" fill="#232833" font-family="sans-serif" font-size="9" font-weight="800">SENSIRION</text>` +
+      `<text x="126" y="73" text-anchor="middle" fill="#4D5566" font-family="monospace" font-size="8.5" font-weight="700">SFA30</text>` +
+      `<text x="126" y="85" text-anchor="middle" fill="#6A7382" font-family="monospace" font-size="6.5">HCHO</text>` +
+      hdr(38, 126, 7, 16, false, 'gold');
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'sdp810') {
+    // Sensirion SDP810 differential pressure sensor: blue/black body + dual protruding barbed hose ports + 4-pin header
+    const W = 180, H = 156;
+    let s = `<rect x="48" y="8" width="18" height="34" rx="4" fill="#232833" stroke="#565E6E" stroke-width="1"/>` +
+      `<rect x="114" y="8" width="18" height="34" rx="4" fill="#232833" stroke="#565E6E" stroke-width="1"/>` +
+      `<rect x="28" y="38" width="124" height="86" rx="8" fill="url(#hw-pcb-blue)" stroke="#1C4E9E" stroke-width="1.4"/>` +
+      `<text x="90" y="74" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif" font-size="10" font-weight="800">SENSIRION</text>` +
+      `<text x="90" y="92" text-anchor="middle" fill="#DCEBFF" font-family="monospace" font-size="9" font-weight="700">SDP810</text>` +
+      hdr(54, 134, 4, 24, false, 'gold');
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'slf3s-0600f') {
+    // Sensirion SLF3S-0600F liquid flow sensor: white medical microfluidic body with inline dual fluid ports + 6-pin electrical tab
+    const W = 220, H = 120;
+    let s = `<rect x="10" y="48" width="32" height="24" rx="4" fill="#E3E7EE" stroke="#9AA3B2" stroke-width="1.2"/>` +
+      `<rect x="178" y="48" width="32" height="24" rx="4" fill="#E3E7EE" stroke="#9AA3B2" stroke-width="1.2"/>` +
+      `<rect x="40" y="24" width="140" height="72" rx="8" fill="#F5F7FA" stroke="#9AA3B2" stroke-width="1.4"/>` +
+      `<rect x="62" y="52" width="96" height="16" rx="8" fill="#D8E8F8" stroke="#7AA8D8" stroke-width="1"/>` +
+      `<text x="110" y="42" text-anchor="middle" fill="#232833" font-family="sans-serif" font-size="8.5" font-weight="800">SENSIRION SLF3S-0600F</text>` +
+      hdr(62, 102, 6, 18, false, 'gold');
+    return { w: W, h: H, svg: s };
+  }
+  if (slug === 'ic-sph0641' || slug === 'ic-sph0645') {
+    // Knowles MEMS microphone: brushed metallic acoustic shield can + gold acoustic port ring
+    const W = 180, H = 128;
+    const lbl = slug === 'ic-sph0641' ? 'SPH0641' : 'SPH0645';
+    let s = `<rect x="22" y="20" width="136" height="88" rx="5" fill="url(#hw-rf-can)" stroke="#6D7584" stroke-width="1.2"/>` +
+      `<rect x="27" y="25" width="126" height="78" rx="3" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="0.7"/>` +
+      `<circle cx="56" cy="64" r="16" fill="url(#hw-gold)" stroke="#7D5B14" stroke-width="1"/>` +
+      `<circle cx="56" cy="64" r="9.5" fill="#121419" stroke="#4A515E" stroke-width="0.8"/>` +
+      `<text x="112" y="58" text-anchor="middle" fill="#2A303C" font-family="monospace" font-size="10.5" font-weight="800">${lbl}</text>` +
+      `<text x="112" y="73" text-anchor="middle" fill="#4D5566" font-family="monospace" font-size="7">KNOWLES MEMS</text>` +
+      `<circle cx="144" cy="34" r="2.8" fill="#3A404D"/>`;
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'ic-ms5837' || slug === 'ic-ms4525do') {
+    // TE Connectivity ceramic base + stainless steel circular gel-filled pressure port cap
+    const W = 160, H = 160;
+    const lbl = slug === 'ic-ms5837' ? 'MS5837' : 'MS4525DO';
+    let s = `<rect x="24" y="24" width="112" height="112" rx="8" fill="#E5E1D6" stroke="#9A9486" stroke-width="1.2"/>` +
+      `<circle cx="80" cy="80" r="42" fill="url(#hw-can-top)" stroke="#6A7382" stroke-width="1.4"/>` +
+      `<circle cx="80" cy="80" r="28" fill="#252A34" stroke="#8C95A6" stroke-width="1"/>` +
+      `<circle cx="80" cy="80" r="22" fill="#3A5878" opacity="0.78"/>` +
+      `<ellipse cx="73" cy="72" rx="8" ry="4" fill="#FFFFFF" opacity="0.32" transform="rotate(-25 73 72)"/>` +
+      `<text x="80" y="148" text-anchor="middle" fill="#D5DBE4" font-family="monospace" font-size="8.5" font-weight="700">${lbl}</text>`;
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'ic-vl53l1x' || slug === 'ic-vl53l7cx') {
+    // ST Optical LGA Time-of-Flight sensor: dark matte housing + dual SPAD/VCSEL IR optical apertures
+    const W = 190, H = 120;
+    const lbl = slug === 'ic-vl53l1x' ? 'VL53L1X' : 'VL53L7CX';
+    let s = `<rect x="20" y="18" width="150" height="84" rx="5" fill="url(#hw-ic)" stroke="#4A515E" stroke-width="1.2"/>` +
+      `<circle cx="66" cy="60" r="18" fill="#1B1117" stroke="#6E4858" stroke-width="1.2"/>` +
+      `<circle cx="66" cy="60" r="11" fill="#4A192C" stroke="#944362" stroke-width="0.8"/>` +
+      `<circle cx="124" cy="60" r="14" fill="#17121E" stroke="#5D4B7A" stroke-width="1.2"/>` +
+      `<circle cx="124" cy="60" r="8" fill="#362154"/>` +
+      `<circle cx="33" cy="30" r="2.8" fill="url(#hw-gold)"/>` +
+      `<text x="95" y="95" text-anchor="middle" fill="#AEB6C4" font-family="monospace" font-size="8" font-weight="700">ST ${lbl} ToF</text>`;
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'ic-veml6075' || slug === 'ic-veml6070') {
+    // Vishay OPLGA UV sensor: dark frame with transparent quartz window & visible silicon die
+    const W = 160, H = 120;
+    const lbl = slug === 'ic-veml6075' ? 'VEML6075' : 'VEML6070';
+    let s = `<rect x="26" y="18" width="108" height="84" rx="4" fill="#1B1E26" stroke="#4A515E" stroke-width="1.1"/>` +
+      `<rect x="42" y="30" width="76" height="52" rx="3" fill="#26344A" stroke="#6B84A8" stroke-width="1"/>` +
+      `<rect x="58" y="42" width="24" height="24" rx="1.5" fill="#5E789E" stroke="#99B8E6" stroke-width="0.7"/>` +
+      `<rect x="88" y="46" width="16" height="16" rx="1" fill="#465C7D" stroke="#83A1CC" stroke-width="0.7"/>` +
+      `<circle cx="35" cy="28" r="2.4" fill="url(#hw-gold)"/>` +
+      `<text x="80" y="96" text-anchor="middle" fill="#C8D0DC" font-family="monospace" font-size="7.5" font-weight="700">${lbl}</text>`;
+    return { w: W, h: H, svg: s };
+  }
+
+  if (slug === 'ic-tgs2620') {
+    // Figaro TO-5 stainless-steel cylindrical gas sensor can with double flameproof mesh cap
+    const W = 150, H = 150;
+    let s = `<circle cx="75" cy="75" r="54" fill="url(#hw-can-top)" stroke="#687180" stroke-width="1.4"/>` +
+      `<circle cx="75" cy="75" r="40" fill="#1F242D" stroke="#8A93A3" stroke-width="1"/>` +
+      `<circle cx="75" cy="75" r="38" fill="url(#hw-mesh)"/>` +
+      `<rect x="122" y="69" width="12" height="12" rx="2" fill="url(#hw-metal-h)" stroke="#687180" stroke-width="0.8"/>` +
+      `<text x="75" y="142" text-anchor="middle" fill="#D5DBE4" font-family="monospace" font-size="8.5" font-weight="700">FIGARO TGS2620</text>`;
+    return { w: W, h: H, svg: s };
+  }
   /* ================= 6a. BARE-CHIP PACKAGE ART (1:1 package shape by verified pin count) =================
      For bare ICs/sensors with no dedicated branch: package family is read from the entry's own
      verified text (specs/lead), body proportions from the electrical pin count. EP/PAD entries
      don't count as perimeter pins. Modules with dedicated branches never reach here. */
   {
     const pkgText = ((c.specs || []).map((s) => s.join(' ')).join(' ') + ' ' + (c.lead || '') + ' ' + (c.how || '')).toLowerCase();
-    const isBare = /^ic-/.test(slug) || /^sensor-(sht|scd|vl53|bme|bmp|ccs|sgp|ina|ads|mcp|tmp|max|lm75|pcf|tca|tps|bq|dr?w|tpa|pcm|ina|acs|lis|icm|lsm|bmi|bma)/.test(slug) || /package|qfn|soic|tssop|ssop|dip|lqfp|vssop|lga|dfn|htsso|dsbga|sot/.test(pkgText);
+    const isEda = c && (c.cat === 'EDA' || /^eda-/.test(slug));
+    const isBare = isEda || /^ic-/.test(slug) || /^sensor-(sht|scd|vl53|bme|bmp|ccs|sgp|ina|ads|mcp|tmp|max|lm75|pcf|tca|tps|bq|dr?w|tpa|pcm|ina|acs|lis|icm|lsm|bmi|bma)/.test(slug) || /package|qfn|soic|tssop|ssop|dip|lqfp|vssop|lga|dfn|htsso|dsbga|sot/.test(pkgText);
     const elecPins = (c.pins || []).filter((p) => !/^(EP|PAD)$/i.test(p.id));
-    const hasEP = (c.pins || []).some((p) => /^(EP|PAD)$/i.test(p.id));
-    const pkgKind = /to-?263|to263/.test(pkgText) ? 'to263'
-      : /lqfp/.test(pkgText) ? 'qfp'
+    const hasEP = (c.pins || []).some((p) => /^(EP|PAD)$/i.test(p.id)) || /ep|thermalpad/.test(pkgText);
+    const inferredPinMatch = pkgText.match(/(?:lqfp|tqfp|qfp|qfn|wqfn|vqfn|dfn|soic|sop|ssop|tssop|msop|vssop|dip|pdip|bga|lga|sot-?23|to-?220|to-?252|to-?263|to-?92|pinheader_[12]x)[-_]?(\d{1,3})/);
+    const inferredPins = inferredPinMatch ? Math.min(144, Math.max(2, parseInt(inferredPinMatch[1], 10) || 0)) : 0;
+    const pinTotal = elecPins.length >= 3 ? elecPins.length : (isEda ? inferredPins : 0);
+    const pkgKind = /to-?263|to263|to-?220|to220|to-?252|to252|dpak|d2pak/.test(pkgText) ? 'to263'
+      : /lqfp|tqfp|qfp/.test(pkgText) ? 'qfp'
       : /htssop/.test(pkgText) ? 'htssop'
-      : /tssop/.test(pkgText) ? 'tssop'
+      : /tssop|msop/.test(pkgText) ? 'tssop'
       : /ssop/.test(pkgText) ? 'soic'
-      : /dsbga|qfn|dfn|lga|bga|wson/.test(pkgText) ? 'qfn4'
-      : /vssop|sot-?23|sot-?25|sot563|sot263/.test(pkgText) ? 'soic'
+      : /dsbga|qfn|dfn|lga|bga|wson|ufqfpn|vqfn/.test(pkgText) ? 'qfn4'
+      : /vssop|sot-?23|sot-?25|sot-?89|sot-?223|sot563|sot263|sc-?70/.test(pkgText) ? 'soic'
       : /soic|sop-?|so8|esop|spdip/.test(pkgText) ? 'soic'
-      : /pdip|dip/.test(pkgText) ? 'dip'
+      : /pdip|dip-?\d|\bdip\b/.test(pkgText) ? 'dip'
       : null;
-    if (isBare && pkgKind && elecPins.length >= 3) {
-      const mark = slug.replace(/^(ic-|sensor-)/, '').replace(/-/g, ' ').toUpperCase().slice(0, 12);
+    if (isBare && pkgKind && pinTotal >= 3) {
+      const mark = (isEda && c.name ? String(c.name).split(':').pop() : slug.replace(/^(ic-|sensor-|eda-)/, '').replace(/-/g, ' ')).toUpperCase().slice(0, 14);
       if (pkgKind === 'to263') {
         // TO-263-5L (XL6019): body + center tab (=SW) + 2 leads/side
         const W = 150, H = 180;
@@ -5170,8 +5561,8 @@ function buildHardwareCanvas(c, live = {}) {
         return { w: W, h: H, svg: s };
       }
       if (pkgKind === 'qfn4' || pkgKind === 'qfp') {
-        const per = Math.max(2, Math.ceil(elecPins.length / 4));
-        const pitch = pkgKind === 'qfp' ? 9 : 11;
+        const per = Math.min(20, Math.max(2, Math.ceil(pinTotal / 4)));
+        const pitch = pkgKind === 'qfp' ? (per > 12 ? 6.5 : 9) : (per > 10 ? 7.5 : 11);
         const body = per * pitch + 26;
         const W = body + 36, H = body + 36, bx = (W - body) / 2, by = (H - body) / 2;
         let s = '';
@@ -5180,14 +5571,32 @@ function buildHardwareCanvas(c, live = {}) {
         return { w: W, h: H, svg: s };
       }
       // dual-row packages (dip/soic/tssop/ssop/htssop/vssop/sot)
-      const sidePins = Math.max(1, Math.ceil(elecPins.length / 2));
+      const sidePins = Math.min(24, Math.max(2, Math.ceil(pinTotal / 2)));
       const pitch = pkgKind === 'dip' ? 11 : pkgKind === 'htssop' ? 13 : pkgKind === 'tssop' ? 8 : 10;
-      const bodyW = pkgKind === 'dip' ? 48 : pkgKind === 'htssop' ? 66 : pkgKind === 'tssop' ? 44 : 52;
+      const bodyW = pkgKind === 'dip' ? 52 : pkgKind === 'htssop' ? 66 : pkgKind === 'tssop' ? 46 : 54;
       const bodyH = sidePins * pitch + 18;
       const W = bodyW + 44, H = bodyH + 28, bx = (W - bodyW) / 2, by = 14;
       let s = '';
       if (hasEP) s += `<rect x="${bx - 4}" y="${by + 4}" width="${bodyW + 8}" height="${bodyH - 8}" rx="3" fill="#3A4048"/>`;
       s += icChip(bx, by, bodyW, bodyH, mark, '', sidePins, pkgKind === 'htssop' ? 'soic' : pkgKind);
+      return { w: W, h: H, svg: s };
+    }
+    if (isEda && /pinheader|connector|socket|terminal|jst|molex|usb/.test(pkgText)) {
+      const cols = Math.min(12, Math.max(2, pinTotal || 6));
+      const W = Math.max(150, cols * 16 + 36), H = 96;
+      const hx = (W - cols * 16) / 2;
+      let s = `<rect x="${hx - 6}" y="22" width="${cols * 16 + 12}" height="38" rx="4" fill="#1D2129" stroke="#484F5E" stroke-width="1"/>`;
+      s += hdr(hx + 8, 41, cols, 16, false, 'gold');
+      s += `<text x="${W / 2}" y="80" text-anchor="middle" fill="#D5DBE4" font-family="monospace" font-size="9" font-weight="700">${esc(String(c.name || '').split(':').pop().slice(0, 18))}</text>`;
+      return { w: W, h: H, svg: s };
+    }
+    if (isEda && /0402|0603|0805|1206|1210|2512|diode|resistor|capacitor|inductor/.test(pkgText)) {
+      const W = 160, H = 96;
+      const bodyCol = /capacitor/.test(pkgText) ? '#B87A3D' : /inductor/.test(pkgText) ? '#3A3F4B' : '#1E222A';
+      let s = `<rect x="28" y="24" width="104" height="40" rx="5" fill="url(#hw-metal-v)" stroke="#5E6675" stroke-width="0.9"/>` +
+        `<rect x="46" y="24" width="68" height="40" fill="${bodyCol}"/>` +
+        `<text x="80" y="48" text-anchor="middle" fill="#E6ECF2" font-family="monospace" font-size="9" font-weight="700">${esc(String(c.name || '').split(':').pop().slice(0, 12))}</text>` +
+        `<text x="80" y="82" text-anchor="middle" fill="#8C94A3" font-family="monospace" font-size="7.5">${esc((c._sub || 'SMD Component').slice(0, 22))}</text>`;
       return { w: W, h: H, svg: s };
     }
   }
@@ -5197,7 +5606,14 @@ function buildHardwareCanvas(c, live = {}) {
   const W = 176, H = 136;
   const nP = (c && c.pins && c.pins.length) || 4;
   const shortNm = name.split('—')[0].split('(')[0].trim().slice(0, 16);
-  const grad = c && c.cat === 'Microcontrollers' ? 'hw-pcb-teal' : c && c.cat === 'Sensors' ? 'hw-pcb-purple' : c && c.cat === 'Power & Modules' ? 'hw-pcb-blue' : 'hw-pcb-black';
+  const subTxt = String((c && c._sub) || '').toLowerCase();
+  const grad = c && (c.cat === 'Microcontrollers' || /microcontroller|fpga|processor|dsp/.test(subTxt)) ? 'hw-pcb-teal'
+    : c && (c.cat === 'Sensors' || /sensor/.test(subTxt)) ? 'hw-pcb-purple'
+    : c && (c.cat === 'Power & Modules' || /regulator|power|converter|battery/.test(subTxt)) ? 'hw-pcb-blue'
+    : /rf|wireless|interface/.test(subTxt) ? 'hw-pcb-navy'
+    : /amplifier|analog|audio|comparator/.test(subTxt) ? 'hw-pcb-green'
+    : /relay|driver|motor/.test(subTxt) ? 'hw-pcb-red'
+    : 'hw-pcb-black';
   let s = pcbBoard(W, H, grad, 7);
   s += hole(16, 16, 4.5) + hole(W - 16, 16, 4.5);
   s += icChip(W / 2 - 26, 30, 52, 42, shortNm.slice(0, 8).toUpperCase(), '', Math.min(6, Math.max(3, Math.ceil(nP / 2))), 'qfn');

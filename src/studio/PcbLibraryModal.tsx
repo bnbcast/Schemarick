@@ -8,7 +8,7 @@ import { NormalizedSearchIndex } from './perf-utils.ts';
 import { computeVirtualWindow, trailingSpacerHeight } from './perf-list.ts';
 import { useDialogA11y, useModalScrollLock } from './dialog-a11y.ts';
 import { useDialogDraft } from './use-dialog-draft.ts';
-import { fetchShardIndex, loadSchbShard } from './library-shard-loader.ts';
+import { loadAllEdaEntries } from './eda-pack.ts';
 
 const LIB_ROW_HEIGHT = 28;
 const MAX_RENDERED_PARTS = 600;
@@ -80,43 +80,21 @@ const SMT_LIBRARY_PARTS: ReadonlyArray<EasyEdaLibraryPart> = [
   { id: 'p15', partNo: 'CY8C4026LQI-T412', footprint: 'WQFN-24', value: 'PSoC 4 MCU', jlcClass: 'Extended Part', manufacturer: 'Infineon', smt: true, verified: true, category: 'SMT / LCSC' }
 ];
 
-const CATALOG_CAT_ORDER = [
-  'Microcontrollers',
-  'Sensors',
-  'Actuators & Displays',
-  'Passive Components',
-  'Power & Modules',
-  'Phones & Computers'
-] as const;
+const CATALOG_CAT_ORDER = ['Microcontrollers', 'Sensors', 'Actuators & Displays', 'Passive Components', 'Power & Modules', 'Phones & Computers'] as const;
+const TYPES = ['All', 'Catalog Sync', 'Symbol', 'Footprint', 'SMT / LCSC', 'EDA Library', '3D Model'] as const;
 
-const TYPES = ['All', 'Catalog Sync', 'Symbol', 'Footprint', 'SMT / LCSC', 'KiCad (22.9k)', '3D Model'] as const;
+const ChipIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 18 18" fill="none" stroke="var(--accent-bright)" strokeWidth="1.35" style={{ flexShrink: 0 }} aria-hidden="true">
+    <rect x="4.5" y="4.5" width="9" height="9" rx="1.5" /><path d="M7 2v2.5M11 2v2.5M7 13.5V16M11 13.5V16M2 7h2.5M2 11h2.5M13.5 7H16M13.5 11H16" />
+  </svg>
+);
+const ShieldIcon = () => (
+  <svg width="13" height="13" viewBox="0 0 18 18" fill="var(--accent)" style={{ flexShrink: 0 }} aria-hidden="true">
+    <path d="M9 1.5L3 4v4.6c0 3.7 2.55 7.1 6 7.9 3.45-.8 6-4.2 6-7.9V4L9 1.5z" /><path d="M6.3 9.1l1.8 1.8 3.6-3.7" stroke="#ffffff" strokeWidth="1.7" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
 
-function ChipIcon() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 18 18" fill="none" stroke="var(--accent-bright)" strokeWidth="1.35" style={{ flexShrink: 0 }} aria-hidden="true">
-      <rect x="4.5" y="4.5" width="9" height="9" rx="1.5" />
-      <path d="M7 2v2.5M11 2v2.5M7 13.5V16M11 13.5V16M2 7h2.5M2 11h2.5M13.5 7H16M13.5 11H16" />
-    </svg>
-  );
-}
-
-function ShieldIcon() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 18 18" fill="var(--accent)" style={{ flexShrink: 0 }} aria-hidden="true">
-      <path d="M9 1.5L3 4v4.6c0 3.7 2.55 7.1 6 7.9 3.45-.8 6-4.2 6-7.9V4L9 1.5z" />
-      <path d="M6.3 9.1l1.8 1.8 3.6-3.7" stroke="#ffffff" strokeWidth="1.7" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-export default function PcbLibraryModal({
-  open,
-  initialEngine = 'EasyEDA',
-  catalog = [],
-  onClose,
-  onPlacePart,
-  onToast
-}: PcbLibraryModalProps) {
+export default function PcbLibraryModal({ open, initialEngine = 'EasyEDA', catalog = [], onClose, onPlacePart, onToast }: PcbLibraryModalProps) {
   const [mode, setMode] = useState<'min' | 'max'>('max');
   const [minTab, setMinTab] = useState<'catalog' | 'smt'>('catalog');
   const [minShaded, setMinShaded] = useState(false);
@@ -138,41 +116,28 @@ export default function PcbLibraryModal({
   const kicadFetchStarted = useRef(false);
 
   useEffect(() => {
-    const wantsKicad = activeType === 'KiCad (22.9k)' || activeCat === 'KiCad Official';
+    const wantsKicad = activeType === 'EDA Library' || activeCat === 'EDA Library';
     if (!open || !wantsKicad || kicadFetchStarted.current) return;
     kicadFetchStarted.current = true;
     setKicadLoading(true);
-    const base = `${import.meta.env.BASE_URL ?? '/'}kicad-pack`;
     void (async () => {
       try {
-        const idx = await fetchShardIndex(base);
-        const entry = idx.schb[0];
-        if (!entry) {
-          setKicadParts([]);
-          return;
-        }
-        const binParts = await loadSchbShard(base, entry);
-        setKicadParts(
-          binParts.map((bp) => ({
-            id: `kicad:${bp.slug}`,
-            catalogSlug: bp.slug,
-            partNo: bp.name,
-            footprint: `${bp.pinCount}-Pin Official KiCad`,
-            value: `${bp.pinCount} pins`,
-            jlcClass: 'Extended Part' as const,
-            manufacturer: 'KiCad Official (CC-BY-SA 4.0)',
-            smt: false,
-            verified: true,
-            category: 'KiCad Official'
-          }))
-        );
+        const records = await loadAllEdaEntries();
+        setKicadParts(records.map((r) => ({
+          id: `eda:${r.slug}`, catalogSlug: r.slug, partNo: r.name,
+          footprint: r.footprint ? (r.footprint.includes(':') ? r.footprint.split(':').slice(1).join(':') : r.footprint)
+            : r.kind === '3d-model' ? (r.dimsMm ? `${r.dimsMm[0].toFixed(1)}×${r.dimsMm[1].toFixed(1)} mm 3D` : '1:1 3D CAD') : `${r.pinCount}-Pin EDA`,
+          value: r.kind === '3d-model' ? '3D CAD' : (r.subcat || `${r.pinCount} pins`),
+          jlcClass: 'Extended Part' as const,
+          manufacturer: r.library || (r.source ? r.source.split(':')[0] ?? 'EDA Library' : 'EDA Library (CC-BY-SA 4.0)'),
+          smt: Boolean(r.footprint && /SMD|SOIC|QFP|QFN|SOT|TSSOP|SSOP|BGA|DFN|LGA|0402|0603|0805|1206/i.test(r.footprint)),
+          verified: true, category: 'EDA Library', subCategory: r.subcat
+        })));
       } catch (err) {
-        console.warn('KiCad official shard pack unavailable:', err);
+        console.warn('EDA shard pack unavailable:', err);
         kicadFetchStarted.current = false;
         setKicadParts([]);
-      } finally {
-        setKicadLoading(false);
-      }
+      } finally { setKicadLoading(false); }
     })();
   }, [open, activeType, activeCat]);
 
@@ -212,27 +177,17 @@ export default function PcbLibraryModal({
       const pkgSpec = c.specs?.find(([k]) => /package|footprint/i.test(k))?.[1];
       const fp = pkgSpec || (pinsCount > 0 ? `${pinsCount}-Pin ${cat.split(' ')[0]}` : cat);
       return {
-        id: `cat:${c.slug}`,
-        catalogSlug: c.slug,
-        partNo: c.name,
-        footprint: fp,
-        value: c.sim?.behavior ? `${c.sim.behavior}` : cat,
-        jlcClass: 'Basic Part',
-        manufacturer: 'Schemarick Catalog',
-        smt: true,
-        verified: true,
-        category: cat
+        id: `cat:${c.slug}`, catalogSlug: c.slug, partNo: c.name, footprint: fp,
+        value: c.sim?.behavior ? `${c.sim.behavior}` : cat, jlcClass: 'Basic Part',
+        manufacturer: 'Schemarick Catalog', smt: true, verified: true, category: cat
       };
     });
     return [...synced, ...SMT_LIBRARY_PARTS, ...(kicadParts ?? [])];
   }, [catalog, kicadParts]);
 
-  // Build synchronized Category Source List with live counts
   const categoryList = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const p of allParts) {
-      counts.set(p.category, (counts.get(p.category) ?? 0) + 1);
-    }
+    for (const p of allParts) counts.set(p.category, (counts.get(p.category) ?? 0) + 1);
     const ordered: Array<{ id: string; label: string; count: number; isCatalog: boolean }> = [
       { id: 'All', label: 'All Components', count: allParts.length, isCatalog: true }
     ];
@@ -241,29 +196,17 @@ export default function PcbLibraryModal({
       if (n > 0) ordered.push({ id: c, label: c, count: n, isCatalog: true });
     }
     for (const [k, n] of counts.entries()) {
-      if (k !== 'SMT / LCSC' && k !== 'KiCad Official' && !CATALOG_CAT_ORDER.includes(k as typeof CATALOG_CAT_ORDER[number])) {
+      if (k !== 'SMT / LCSC' && k !== 'EDA Library' && !CATALOG_CAT_ORDER.includes(k as typeof CATALOG_CAT_ORDER[number])) {
         ordered.push({ id: k, label: k, count: n, isCatalog: true });
       }
     }
     ordered.push({ id: 'SMT / LCSC', label: 'SMT / LCSC Parts', count: SMT_LIBRARY_PARTS.length, isCatalog: false });
-    ordered.push({
-      id: 'KiCad Official',
-      label: kicadLoading ? 'KiCad Official…' : 'KiCad Official',
-      count: kicadParts ? kicadParts.length : 22910,
-      isCatalog: false
-    });
+    ordered.push({ id: 'EDA Library', label: kicadLoading ? 'EDA Library…' : 'EDA Library', count: kicadParts ? kicadParts.length : 24158, isCatalog: false });
     const q = catFilter.trim().toLowerCase();
     return q ? ordered.filter((c) => c.label.toLowerCase().includes(q)) : ordered;
   }, [allParts, catFilter, kicadLoading, kicadParts]);
 
-  const searchIndex = useMemo(
-    () =>
-      new NormalizedSearchIndex(
-        allParts,
-        (p) => `${p.partNo} ${p.catalogSlug ?? ''} ${p.footprint} ${p.value} ${p.manufacturer} ${p.category}`
-      ),
-    [allParts]
-  );
+  const searchIndex = useMemo(() => new NormalizedSearchIndex(allParts, (p) => `${p.partNo} ${p.catalogSlug ?? ''} ${p.footprint} ${p.value} ${p.manufacturer} ${p.category}`), [allParts]);
 
   const debouncedKeywords = useDebouncedValue(keywords, 150);
 
@@ -278,11 +221,11 @@ export default function PcbLibraryModal({
         if (minTab === 'smt' && p.catalogSlug) continue;
       } else {
         if (activeCat === 'SMT / LCSC') { if (p.catalogSlug) continue; }
-        else if (activeCat === 'KiCad Official') { if (p.category !== 'KiCad Official') continue; }
+        else if (activeCat === 'EDA Library') { if (p.category !== 'EDA Library') continue; }
         else if (activeCat !== 'All' && p.category !== activeCat) continue;
-        if (activeType === 'Catalog Sync' && (!p.catalogSlug || p.category === 'KiCad Official')) continue;
+        if (activeType === 'Catalog Sync' && (!p.catalogSlug || p.category === 'EDA Library')) continue;
         if (activeType === 'SMT / LCSC' && p.catalogSlug) continue;
-        if (activeType === 'KiCad (22.9k)' && p.category !== 'KiCad Official') continue;
+        if (activeType === 'EDA Library' && p.category !== 'EDA Library') continue;
       }
       out.push(p);
       if (out.length >= MAX_RENDERED_PARTS) break;

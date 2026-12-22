@@ -1,13 +1,15 @@
 /* Explore/catalog browser view with virtualized rows and facets. */
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon, catMeta } from '../icons.tsx';
-import { CATALOG, CATALOG_CORE_SORTED, getCatalogAz, bySlug, COUNTS, fullSpecs, norm, SUBCATS_BY_CAT, FACETS_BY_KEY } from '../catalog.ts';
+import { CATALOG, CATALOG_CORE_SORTED, getCatalogAz, cmpNameAsc, bySlug, COUNTS, fullSpecs, norm, SUBCATS_BY_CAT, FACETS_BY_KEY } from '../catalog.ts';
 import type { IndexedComponent } from '../catalog.ts';
 import { BASE_NOSLASH, go } from './routing.ts';
 import { loadStudio } from './lazy.ts';
 import { svgArt } from './tiles.tsx';
 import { HtmlMarkup } from '../studio/SafeMarkup.tsx';
 import { hlNodes, FACET_LABELS } from './format.tsx';
+import { safeImageSrc } from '../studio/part-generators.ts';
+import { loadAllEdaEntries, edaRecordToComponent, loadVerifiedPhotos, getVerifiedPhotoSync } from '../studio/eda-pack.ts';
 
 interface ExploreGuide {
   id: string;
@@ -37,7 +39,8 @@ const EXPLORE_GUIDES: ExploreGuide[] = [
   { id: 'passives', label: 'Resistors & Caps', desc: 'E24, E96, Ceramic, Electrolytic', cat: 'Passive Components', sub: 'Resistors & fuses', proto: '', core: false },
   { id: 'motion', label: 'Motors & Servos', desc: 'SG90, Steppers, Drivers', cat: 'Actuators & Displays', sub: 'Motors & motion', proto: '', core: false },
   { id: 'power', label: 'Power & Regs', desc: 'LM7805, TP4056, 18650', cat: 'Power & Modules', sub: '', proto: '', core: true },
-  { id: 'phones', label: 'Phones & Computers', desc: 'iPhone, Galaxy, PCs, Laptops', cat: 'Phones & Computers', sub: '', proto: '', core: true }
+  { id: 'phones', label: 'Phones & Computers', desc: 'iPhone, Galaxy, PCs, Laptops', cat: 'Phones & Computers', sub: '', proto: '', core: true },
+  { id: 'eda', label: 'EDA Library', desc: '25,434 symbols & real 3D CAD models', cat: 'EDA', sub: '', proto: '', core: false }
 ];
 
 const ROW_H = 58;
@@ -53,10 +56,57 @@ export default function Explore({ initialCat }: { initialCat?: string }) {
   const [coreOnly, setCoreOnly] = useState(false);
   const [st, setSt] = useState(0);
   const [previewSlug, setPreviewSlug] = useState('');
+  const [edaParts, setEdaParts] = useState<IndexedComponent[] | null>(null);
+  const [edaLoading, setEdaLoading] = useState(false);
+  const [photosReady, setPhotosReady] = useState(false);
+  const edaFetchStarted = useRef(false);
   const vpRef = useRef<HTMLDivElement | null>(null);
   const scrollRaf = useRef(0);
 
-  const subCounts = useMemo(() => SUBCATS_BY_CAT[cat || ''] || [], [cat]); // precomputed at catalog build time
+  useEffect(() => {
+    void loadVerifiedPhotos().then(() => setPhotosReady(true));
+  }, []);
+
+  useEffect(() => {
+    if (cat !== 'EDA' || edaFetchStarted.current) return;
+    edaFetchStarted.current = true;
+    setEdaLoading(true);
+    void (async () => {
+      try {
+        const records = await loadAllEdaEntries();
+        setEdaParts(records.map(edaRecordToComponent));
+      } catch (err) {
+        console.warn('EDA shard pack unavailable:', err);
+        edaFetchStarted.current = false;
+        setEdaParts([]);
+      } finally {
+        setEdaLoading(false);
+      }
+    })();
+  }, [cat]);
+
+  const edaBySlug = useMemo(() => {
+    const map = new Map<string, IndexedComponent>();
+    if (edaParts) {
+      for (let i = 0; i < edaParts.length; i++) {
+        const p = edaParts[i];
+        if (p) map.set(p.slug, p);
+      }
+    }
+    return map;
+  }, [edaParts]);
+
+  const edaSubCounts = useMemo(() => {
+    if (!edaParts) return [] as Array<[string, number]>;
+    const counts: Record<string, number> = {};
+    for (let i = 0; i < edaParts.length; i++) {
+      const sc = edaParts[i]?._sub || 'EDA Symbols';
+      counts[sc] = (counts[sc] || 0) + 1;
+    }
+    return Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  }, [edaParts]);
+
+  const subCounts = useMemo(() => (cat === 'EDA' ? edaSubCounts : (SUBCATS_BY_CAT[cat || ''] || [])), [cat, edaSubCounts]);
 
   const facetCounts = useMemo(() => {
     if (sub !== 'Capacitors' && sub !== 'Resistors & fuses') return [] as Array<[string, number]>;
@@ -65,6 +115,16 @@ export default function Explore({ initialCat }: { initialCat?: string }) {
 
   const dq = useDeferredValue(q);
   const list = useMemo(() => {
+    if (cat === 'EDA') {
+      let out = edaParts ?? [];
+      const nq = norm(dq).trim();
+      const toks = nq ? nq.split(/\s+/) : null;
+      if (toks) out = out.filter((c) => toks.every((t) => c._hay.indexOf(t) !== -1));
+      if (sub) out = out.filter((c) => c._sub === sub);
+      if (proto) out = out.filter((c) => c._proto.indexOf(proto) !== -1);
+      if (sort === 'az') out = out.slice().sort(cmpNameAsc);
+      return out;
+    }
     const base: IndexedComponent[] = sort === 'core' ? CATALOG_CORE_SORTED : sort === 'az' ? getCatalogAz() : CATALOG;
     const nq = norm(dq).trim();
     const toks = nq ? nq.split(/\s+/) : null;
@@ -77,7 +137,7 @@ export default function Explore({ initialCat }: { initialCat?: string }) {
     if (proto) out = out.filter((c) => c._proto.indexOf(proto) !== -1);
     if (coreOnly) out = out.filter((c) => c.core);
     return out;
-  }, [dq, cat, sub, facet, proto, coreOnly, sort]);
+  }, [dq, cat, sub, facet, proto, coreOnly, sort, edaParts]);
 
   useEffect(() => {
     if (vpRef.current) vpRef.current.scrollTop = 0;
@@ -86,12 +146,16 @@ export default function Explore({ initialCat }: { initialCat?: string }) {
 
   const activePreview = useMemo(() => {
     if (previewSlug) {
-      const found = bySlug.get(previewSlug);
+      const found = (cat === 'EDA' ? edaBySlug.get(previewSlug) : undefined) || bySlug.get(previewSlug) || edaBySlug.get(previewSlug);
       if (found) return found;
     }
     return list[0] || CATALOG[0];
-  }, [previewSlug, list]);
+  }, [previewSlug, list, cat, edaBySlug]);
 
+  const activePreviewPhoto = useMemo(() => {
+    if (!photosReady || !activePreview) return null;
+    return getVerifiedPhotoSync(activePreview.slug, activePreview.familySlug);
+  }, [photosReady, activePreview]);
   const previewSvg = useMemo(
     () => (activePreview ? svgArt(activePreview, { width: 300, height: 170, pad: 10 }) : ''),
     [activePreview]
@@ -164,6 +228,12 @@ export default function Explore({ initialCat }: { initialCat?: string }) {
             </button>
           );
         })}
+        <button type="button" className={'exp-cat-btn' + (cat === 'EDA' ? ' on' : '')}
+          onClick={() => { setCat(cat === 'EDA' ? '' : 'EDA'); setSub(''); setFacet(''); }}>
+          <span style={{ color: '#38bdf8', display: 'inline-flex' }} aria-hidden="true"><Icon name="chip" size={15} /></span>
+          <span>{edaLoading ? 'EDA…' : 'EDA'}</span>
+          <span className="exp-cat-cnt">{(edaParts ? edaParts.length : 25434).toLocaleString()}</span>
+        </button>
       </nav>
 
       {!q && !sub && (
@@ -286,7 +356,19 @@ export default function Explore({ initialCat }: { initialCat?: string }) {
 
         {activePreview && (
           <aside className="glass exp-preview" aria-label="Component Quick Look">
-            <HtmlMarkup className="exp-prev-stage" html={previewSvg} />
+            {activePreviewPhoto ? (
+              <div className="exp-prev-stage" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 170, padding: 10 }}>
+                <img
+                  src={safeImageSrc(`${BASE_NOSLASH}/${activePreviewPhoto.file}`) ?? ''}
+                  alt={`${activePreview.name} — 1:1 hardware photo`}
+                  loading="lazy"
+                  decoding="async"
+                  style={{ maxWidth: '100%', maxHeight: 150, objectFit: 'contain', filter: 'drop-shadow(0 8px 16px rgba(0,0,0,.35))' }}
+                />
+              </div>
+            ) : (
+              <HtmlMarkup className="exp-prev-stage" html={previewSvg} />
+            )}
             <div className="exp-prev-body">
               <div className="exp-prev-meta">
                 <span>{activePreview.cat}</span>
