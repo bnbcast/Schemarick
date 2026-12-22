@@ -126,6 +126,16 @@ def make_render(board: pathlib.Path, outdir: pathlib.Path, res: int,
         return False, dt, f"post: {e}"
 
 
+def _do_2d_task(task: tuple[str, str, int]) -> tuple[bool, float, str]:
+    """Worker for ProcessPoolExecutor (cairosvg is Python CPU-bound, needs processes)."""
+    board_s, outdir_s, res = task
+    outdir = pathlib.Path(outdir_s)
+    outdir.mkdir(parents=True, exist_ok=True)
+    if (outdir / "condition.png").exists() and (outdir / "condition.png").stat().st_size > 1000:
+        return True, 0.0, "cached"
+    return make_condition(pathlib.Path(board_s), outdir, res)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--svg-workers", type=int, default=8)
@@ -170,13 +180,6 @@ def main() -> None:
     def board_path(b: dict) -> pathlib.Path:
         return CORPUS / "boards" / b["relpath"]
 
-    def do_2d(b: dict):
-        d = DS / b["id"]
-        if (d / "condition.png").exists() and (d / "condition.png").stat().st_size > 1000:
-            return b["id"], True, 0.0, "cached"
-        ok, dt, err = make_condition(board_path(b), d, args.res)
-        return b["id"], ok, dt, err
-
     def do_3d(b: dict):
         d = DS / b["id"]
         if (d / "target.png").exists() and (d / "render.png").exists():
@@ -188,10 +191,24 @@ def main() -> None:
     if not args.skip_2d:
         log("=== pass 1: 2D layer composites for all boards ===")
         done = 0
-        with cf.ThreadPoolExecutor(max_workers=args.svg_workers) as ex:
-            futs = {ex.submit(do_2d, b): b["id"] for b in boards}
+        tasks: list[tuple[str, str, str]] = []
+        for b in boards:
+            d = DS / b["id"]
+            if (d / "condition.png").exists() and (d / "condition.png").stat().st_size > 1000:
+                metas[b["id"]]["condition"] = True
+                done += 1
+                continue
+            tasks.append((b["id"], str(board_path(b)), str(d)))
+        if done:
+            log(f"2D cached={done}")
+        with cf.ProcessPoolExecutor(max_workers=args.svg_workers) as ex:
+            futs = {ex.submit(_do_2d_task, (bp, dp, args.res)): bid for bid, bp, dp in tasks}
             for fut in cf.as_completed(futs):
-                bid, ok, dt, err = fut.result()
+                bid = futs[fut]
+                try:
+                    ok, dt, err = fut.result()
+                except Exception as e:  # noqa: BLE001
+                    ok, dt, err = False, 0.0, str(e)
                 metas[bid]["condition"] = ok
                 if not ok:
                     metas[bid]["condition_error"] = err

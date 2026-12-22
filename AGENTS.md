@@ -1,6 +1,6 @@
 # AGENTS.md — Current State (Schemarick MCU board-art AI pipeline)
 
-Last updated: 2026-12-22 ~23:30 local time.
+Last updated: 2026-12-23 ~01:50 local time.
 
 ## Goal
 
@@ -69,6 +69,37 @@ model trained on the harvested KiCad board corpus on Colab GPU, producing showca
     and then disconnected.
 - Next: check retry log / sessions; if A100 still failing, try L4 or other GPU;
   once a session is up, run setup + prepare + train + generate + publish.
+
+## Git push status (ALL pushed)
+
+- `4ec042e9` — code, docs, scripts, tests, `AGENTS.md`, 865 hardware photos, example image.
+- `c8b65dcf` — full deduped MCU KiCad dataset (1,320 boards + licenses, 3,210 files).
+- `22f74f9f` — remaining 12,412 files: KiCad vendor sources, manifests, proof renders,
+  GLB bundles, and split `.part-00..03` chunks for the two >100MB archives.
+- `scratch/mcu_ai_corpus.tar.gz` (272.4MB) and `scratch/kicad-mcu/vendor/easyduino.zip`
+  (250MB) exceed GitHub's 100MB blob limit; their full bytes are committed as
+  `.part-00..03` next to them (rejoin with `cat X.part-* > X`). Originals are in
+  `.gitignore` locally; `scratch/corpus.sha256` has the tar SHA-256
+  (`065dd50f009d0fd2b88651ce96c49e1053efc5d452d5f86f62be63f5c1307056`).
+
+## Colab status (A100 attached via CLI)
+
+- CLI attached to browser-created A100 session as `mcu-train`
+  (`gpu-a100-hm-ass1c0-23rx25ea1dksr`, A100 80GB High-RAM, 12 vCPU, 167GB RAM).
+  Attachment done by `scratch/colab_attach.py` (adds assignment to `sessions.json`).
+- Balance ~176 CU at 01:41, rate 13.10 CU/hr, 1 active assignment.
+- Setup done: KiCad 10.0.9, diffusers 0.43.0, 865 photos unpacked.
+- Dataset on Colab pulled directly from GitHub commit `c8b65dcf` (42s, 318.8MB
+  tarball) into `/content/mcu_ai_dataset` — 1,320 `.kicad_pcb` files, 1,258.4MB.
+- Prepare run 1 interrupted by a concurrent `colab exec --timeout 45` probe
+  (do NOT run `colab exec` while a long kernel job is running: timeout interrupts
+  the running cell). 50 boards got condition.png cached.
+- Prepare script fixed: 2D pass now uses `ProcessPoolExecutor` (cairosvg is
+  Python CPU-bound, ThreadPool serialized to ~4.1s/board). Benchmark single board:
+  SVG 1.07s + cairosvg 3.57s + basic 3D render 11.43s.
+- Next: upload updated `scripts/colab_mcu_ai_prepare.py`, run
+  `--svg-workers 12 --render-workers 10 --render-budget 2400 --quality basic --res 512`
+  in one `colab exec --timeout 0`; monitor with `colab ls` only.
 
 ## Training / generation scripts (written, py_compile OK, not yet run on GPU)
 

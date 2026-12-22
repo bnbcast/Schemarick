@@ -28,3 +28,8 @@ e2e/playwright-report/
 .mega-cache/
 .mega-shards/
 public/kicad-pack/
+
+# Oversized single-file archives (>100MB GitHub blob limit); the full bytes are
+# committed as split .part-* files next to them (rejoin with: cat X.part-* > X).
+scratch/mcu_ai_corpus.tar.gz
+scratch/kicad-mcu/vendor/easyduino.zip
