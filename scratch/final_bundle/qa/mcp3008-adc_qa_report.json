@@ -1,0 +1,18 @@
+{
+  "slug": "mcp3008-adc",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2369,
+  "clipNegMax": 0.2128,
+  "fgRatio": 0.6016,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "d3mk240zzrnosz.cloudfront.net",
+  "sourceUrl": "https://d3mk240zzrnosz.cloudfront.net/assets/ZK8868_mcp3008-8-channel-10-bit-adc-dip16_81716.jpg"
+}

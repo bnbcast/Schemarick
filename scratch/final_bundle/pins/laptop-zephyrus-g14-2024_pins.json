@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-zephyrus-g14-2024",
+  "name": "ASUS ROG Zephyrus G14 (2024)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    58.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 401,
+  "hiresW": 647,
+  "hiresH": 507,
+  "bbox": [
+    0.0495,
+    0.0631,
+    0.9505,
+    0.9369
+  ],
+  "source": "dlcdnwebimgs.asus.com",
+  "sourceUrl": "https://dlcdnwebimgs.asus.com/gain/6FEE43F4-FA1E-41BC-B046-8099506226DA/w1000/h732",
+  "clipScore": 0.2587,
+  "pins": [
+    {
+      "id": "BARREL",
+      "name": "Slim Power jack",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.172,
+      "y": 0.8408
+    },
+    {
+      "id": "USBC",
+      "name": "USB4 + USB-C",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2813,
+      "y": 0.8408
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.3907,
+      "y": 0.8408
+    },
+    {
+      "id": "DISPLAY",
+      "name": "14in OLED",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8408
+    },
+    {
+      "id": "RAM",
+      "name": "LPDDR5X",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6093,
+      "y": 0.8408
+    },
+    {
+      "id": "STORAGE",
+      "name": "M.2 slot",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7187,
+      "y": 0.8408
+    },
+    {
+      "id": "BATT",
+      "name": "73Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.828,
+      "y": 0.8408
+    }
+  ]
+}

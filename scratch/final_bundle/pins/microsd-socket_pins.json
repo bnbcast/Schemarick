@@ -1,0 +1,106 @@
+{
+  "slug": "microsd-socket",
+  "name": "microSD Socket (8-pin)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "HIGH_DENSITY_CONNECTOR",
+  "dimsMm": [
+    18,
+    8.5,
+    3.2
+  ],
+  "w": 512,
+  "h": 230,
+  "hiresW": 516,
+  "hiresH": 232,
+  "bbox": [
+    0.0504,
+    0.1121,
+    0.9496,
+    0.8879
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "DAT2",
+      "name": "DAT2 (1)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.172,
+      "y": 0.8464
+    },
+    {
+      "id": "DAT3",
+      "name": "DAT3 / CD (2)",
+      "type": "signal",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.2657,
+      "y": 0.8464
+    },
+    {
+      "id": "CMD",
+      "name": "CMD (3)",
+      "type": "signal",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.3594,
+      "y": 0.8464
+    },
+    {
+      "id": "VDD",
+      "name": "VDD (4)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.4531,
+      "y": 0.8464
+    },
+    {
+      "id": "CLK",
+      "name": "CLK (5)",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5469,
+      "y": 0.8464
+    },
+    {
+      "id": "VSS",
+      "name": "VSS (6)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.6406,
+      "y": 0.8464
+    },
+    {
+      "id": "DAT0",
+      "name": "DAT0 (7)",
+      "type": "signal",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.7343,
+      "y": 0.8464
+    },
+    {
+      "id": "DAT1",
+      "name": "DAT1 (8)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.828,
+      "y": 0.8464
+    }
+  ]
+}

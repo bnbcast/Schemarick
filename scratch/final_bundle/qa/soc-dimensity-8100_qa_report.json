@@ -1,0 +1,18 @@
+{
+  "slug": "soc-dimensity-8100",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.309,
+  "clipNegMax": 0.1654,
+  "fgRatio": 0.371,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "garumax.com",
+  "sourceUrl": "https://garumax.com/wp-content/uploads/2022/03/garumax-Dimensity-8100-release-1.jpg"
+}

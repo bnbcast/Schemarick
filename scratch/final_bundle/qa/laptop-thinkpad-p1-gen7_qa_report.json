@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-thinkpad-p1-gen7",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2385,
+  "clipNegMax": 0.1698,
+  "fgRatio": 0.3496,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "media.lenovonews.fiestic.com",
+  "sourceUrl": "https://media.lenovonews.fiestic.com/2024/04/08033409/06_ThinkPad_P1_Gen_7_Hero_Front_facing_top_view.png"
+}

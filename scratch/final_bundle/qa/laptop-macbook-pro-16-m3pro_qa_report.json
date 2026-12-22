@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-macbook-pro-16-m3pro",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.1987,
+  "clipNegMax": 0.1775,
+  "fgRatio": 0.5127,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "apple.com",
+  "sourceUrl": "https://www.apple.com/newsroom/images/2023/10/apple-unveils-new-macbook-pro-featuring-m3-chips/article/Apple-MacBook-Pro-top-view-231030_big.jpg.large_2x.jpg"
+}

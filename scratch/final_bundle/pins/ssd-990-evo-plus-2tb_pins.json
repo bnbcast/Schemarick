@@ -1,0 +1,107 @@
+{
+  "slug": "ssd-990-evo-plus-2tb",
+  "name": "Samsung 990 EVO Plus 2TB NVMe SSD",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    61.6,
+    17.9,
+    3.2
+  ],
+  "w": 512,
+  "h": 270,
+  "hiresW": 912,
+  "hiresH": 481,
+  "bbox": [
+    0.0493,
+    0.0936,
+    0.9507,
+    0.9064
+  ],
+  "source": "caltech.co.za",
+  "sourceUrl": "https://caltech.co.za/cdn/shop/files/Samsung_990_EVO_Plus_2TB.webp?v=1763385036&width=1445",
+  "clipScore": 0.1916,
+  "pins": [
+    {
+      "id": "P3V3",
+      "name": "+3.3V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.157,
+      "y": 0.7774
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2241,
+      "y": 0.7774
+    },
+    {
+      "id": "PETP0",
+      "name": "PETP0",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.2913,
+      "y": 0.7774
+    },
+    {
+      "id": "PETN0",
+      "name": "PETN0",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3584,
+      "y": 0.7774
+    },
+    {
+      "id": "PERP0",
+      "name": "PERP0",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.4254,
+      "y": 0.7774
+    },
+    {
+      "id": "PERN0",
+      "name": "PERN0",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.4925,
+      "y": 0.7774
+    },
+    {
+      "id": "CLKREQ",
+      "name": "CLKREQ#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.5596,
+      "y": 0.7774
+    },
+    {
+      "id": "PERST",
+      "name": "PERST#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.6267,
+      "y": 0.7774
+    }
+  ]
+}

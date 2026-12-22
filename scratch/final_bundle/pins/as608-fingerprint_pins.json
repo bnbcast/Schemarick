@@ -1,0 +1,77 @@
+{
+  "slug": "as608-fingerprint",
+  "name": "AS608 Optical Fingerprint Module",
+  "cat": "Power & Modules",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    44.8,
+    30.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 368,
+  "hiresW": 726,
+  "hiresH": 522,
+  "bbox": [
+    0.0496,
+    0.069,
+    0.9504,
+    0.931
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.3635,
+      "y": 0.8077
+    },
+    {
+      "id": "TXD",
+      "name": "TXD",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.4294,
+      "y": 0.8077
+    },
+    {
+      "id": "RXD",
+      "name": "RXD",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.5,
+      "y": 0.8077
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.5706,
+      "y": 0.8077
+    },
+    {
+      "id": "IRQ",
+      "name": "IRQ",
+      "type": "digital",
+      "buses": [
+        "Touch",
+        "CTRL"
+      ],
+      "x": 0.6365,
+      "y": 0.8077
+    }
+  ]
+}

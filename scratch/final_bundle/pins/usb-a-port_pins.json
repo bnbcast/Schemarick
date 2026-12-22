@@ -1,0 +1,96 @@
+{
+  "slug": "usb-a-port",
+  "name": "USB-A Port (Type-A)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "HIGH_DENSITY_CONNECTOR",
+  "dimsMm": [
+    18,
+    8.5,
+    3.2
+  ],
+  "w": 512,
+  "h": 250,
+  "hiresW": 516,
+  "hiresH": 252,
+  "bbox": [
+    0.0504,
+    0.1032,
+    0.9496,
+    0.8968
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VBUS",
+      "name": "VBUS (1)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1734,
+      "y": 0.8575
+    },
+    {
+      "id": "D_M",
+      "name": "D\u2212 (2)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.2823,
+      "y": 0.8575
+    },
+    {
+      "id": "D_P",
+      "name": "D+ (3)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3911,
+      "y": 0.8575
+    },
+    {
+      "id": "GND",
+      "name": "GND (4)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.5,
+      "y": 0.8575
+    },
+    {
+      "id": "SSRX",
+      "name": "SSR\u2212/+ (5-6)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6089,
+      "y": 0.8575
+    },
+    {
+      "id": "DRAIN",
+      "name": "GND_DRAIN (7)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.7177,
+      "y": 0.8575
+    },
+    {
+      "id": "SSTX",
+      "name": "SSTX\u2212/+ (8-9)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8266,
+      "y": 0.8575
+    }
+  ]
+}

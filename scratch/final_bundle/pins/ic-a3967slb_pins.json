@@ -1,0 +1,266 @@
+{
+  "slug": "ic-a3967slb",
+  "name": "Allegro A3967SLB Stepper Driver IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DIP",
+  "dimsMm": [
+    30.48,
+    7.62,
+    3.2
+  ],
+  "w": 182,
+  "h": 512,
+  "hiresW": 182,
+  "hiresH": 513,
+  "bbox": [
+    0.1374,
+    0.0487,
+    0.8626,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "REF",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1478,
+      "y": 0.1047
+    },
+    {
+      "id": "2",
+      "name": "RC2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1478,
+      "y": 0.1768
+    },
+    {
+      "id": "3",
+      "name": "SLEEP",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1478,
+      "y": 0.2488
+    },
+    {
+      "id": "4",
+      "name": "OUT2B",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1478,
+      "y": 0.3208
+    },
+    {
+      "id": "5",
+      "name": "LOAD SUPPLY2",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1478,
+      "y": 0.3928
+    },
+    {
+      "id": "6",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1478,
+      "y": 0.4649
+    },
+    {
+      "id": "7",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1478,
+      "y": 0.5369
+    },
+    {
+      "id": "8",
+      "name": "SENSE2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1478,
+      "y": 0.6089
+    },
+    {
+      "id": "9",
+      "name": "OUT2A",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1478,
+      "y": 0.6809
+    },
+    {
+      "id": "10",
+      "name": "STEP",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1478,
+      "y": 0.753
+    },
+    {
+      "id": "11",
+      "name": "DIR",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1478,
+      "y": 0.825
+    },
+    {
+      "id": "12",
+      "name": "MS1",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1478,
+      "y": 0.897
+    },
+    {
+      "id": "13",
+      "name": "MS2",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8522,
+      "y": 0.897
+    },
+    {
+      "id": "14",
+      "name": "LOGIC SUPPLY",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8522,
+      "y": 0.825
+    },
+    {
+      "id": "15",
+      "name": "ENABLE",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8522,
+      "y": 0.753
+    },
+    {
+      "id": "16",
+      "name": "OUT1A",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8522,
+      "y": 0.6809
+    },
+    {
+      "id": "17",
+      "name": "SENSE1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8522,
+      "y": 0.6089
+    },
+    {
+      "id": "18",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8522,
+      "y": 0.5369
+    },
+    {
+      "id": "19",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8522,
+      "y": 0.4649
+    },
+    {
+      "id": "20",
+      "name": "LOAD SUPPLY1",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8522,
+      "y": 0.3928
+    },
+    {
+      "id": "21",
+      "name": "OUT1B",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8522,
+      "y": 0.3208
+    },
+    {
+      "id": "22",
+      "name": "RESET",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.8522,
+      "y": 0.2488
+    },
+    {
+      "id": "23",
+      "name": "RC1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8522,
+      "y": 0.1768
+    },
+    {
+      "id": "24",
+      "name": "PFD",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8522,
+      "y": 0.1047
+    }
+  ]
+}

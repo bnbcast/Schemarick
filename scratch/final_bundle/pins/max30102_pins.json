@@ -1,0 +1,86 @@
+{
+  "slug": "max30102",
+  "name": "MAX30102 Pulse Oximeter",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    33.6,
+    30.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 474,
+  "hiresW": 726,
+  "hiresH": 672,
+  "bbox": [
+    0.0496,
+    0.0536,
+    0.9504,
+    0.9464
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VIN",
+      "name": "VIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2929,
+      "y": 0.8255
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.3745,
+      "y": 0.8255
+    },
+    {
+      "id": "SCL",
+      "name": "SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.4498,
+      "y": 0.8255
+    },
+    {
+      "id": "SDA",
+      "name": "SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.5251,
+      "y": 0.8255
+    },
+    {
+      "id": "INT",
+      "name": "INT",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.6067,
+      "y": 0.8255
+    },
+    {
+      "id": "RD",
+      "name": "RD",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.682,
+      "y": 0.8255
+    }
+  ]
+}

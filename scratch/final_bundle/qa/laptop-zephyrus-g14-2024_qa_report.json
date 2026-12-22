@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-zephyrus-g14-2024",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2587,
+  "clipNegMax": 0.1945,
+  "fgRatio": 0.3053,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "dlcdnwebimgs.asus.com",
+  "sourceUrl": "https://dlcdnwebimgs.asus.com/gain/6FEE43F4-FA1E-41BC-B046-8099506226DA/w1000/h732"
+}

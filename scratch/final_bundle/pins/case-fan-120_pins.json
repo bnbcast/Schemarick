@@ -1,0 +1,68 @@
+{
+  "slug": "case-fan-120",
+  "name": "120mm PWM Case Fan",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    120,
+    120,
+    25
+  ],
+  "w": 380,
+  "h": 380,
+  "hiresW": 380,
+  "hiresH": 380,
+  "bbox": [
+    0.05,
+    0.05,
+    0.95,
+    0.95
+  ],
+  "source": "netcodex.ph",
+  "sourceUrl": "https://netcodex.ph/wp-content/uploads/2026/04/Momentum-12_White_Front_3fc2a4-scaled-1-600x424.webp",
+  "clipScore": 0.2934,
+  "pins": [
+    {
+      "id": "FGND",
+      "name": "GND (black)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1417,
+      "y": 0.2953
+    },
+    {
+      "id": "P12V",
+      "name": "+12V (yellow)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1417,
+      "y": 0.4181
+    },
+    {
+      "id": "TACH",
+      "name": "TACH (green)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1417,
+      "y": 0.541
+    },
+    {
+      "id": "PWM",
+      "name": "PWM (blue)",
+      "type": "digital",
+      "buses": [
+        "GPIO",
+        "PWM"
+      ],
+      "x": 0.1417,
+      "y": 0.6638
+    }
+  ]
+}

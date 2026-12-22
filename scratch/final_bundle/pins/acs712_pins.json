@@ -1,0 +1,76 @@
+{
+  "slug": "acs712",
+  "name": "ACS712 Current Sensor Module",
+  "cat": "Power & Modules",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    44.8,
+    30.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 368,
+  "hiresW": 726,
+  "hiresH": 522,
+  "bbox": [
+    0.0496,
+    0.069,
+    0.9504,
+    0.931
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1565,
+      "y": 0.3363
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1565,
+      "y": 0.5328
+    },
+    {
+      "id": "OUT",
+      "name": "OUT",
+      "type": "analog-out",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.1565,
+      "y": 0.4345
+    },
+    {
+      "id": "VIN+",
+      "name": "VIN+",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8012,
+      "y": 0.428
+    },
+    {
+      "id": "VIN-",
+      "name": "VIN\u2212",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8012,
+      "y": 0.5328
+    }
+  ]
+}

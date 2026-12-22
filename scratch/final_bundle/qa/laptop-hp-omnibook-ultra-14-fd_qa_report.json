@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-hp-omnibook-ultra-14-fd",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2598,
+  "clipNegMax": 0.1841,
+  "fgRatio": 0.5148,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "cybersnap.de",
+  "sourceUrl": "https://cybersnap.de/wp-content/uploads/2024/09/24C2_HP_OmniBook_Ultra_14_MeteorSilver_IRCam_nonFPR_Win11_Front_01_d3e6.png"
+}

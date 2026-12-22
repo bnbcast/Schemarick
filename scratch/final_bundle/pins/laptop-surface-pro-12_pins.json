@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-surface-pro-12",
+  "name": "Microsoft Surface Pro 12 (Snapdragon X Plus, 2025)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    274,
+    190,
+    7.8
+  ],
+  "w": 512,
+  "h": 383,
+  "hiresW": 861,
+  "hiresH": 644,
+  "bbox": [
+    0.0499,
+    0.0668,
+    0.9501,
+    0.9332
+  ],
+  "source": "cdn.idealo.com",
+  "sourceUrl": "https://cdn.idealo.com/folder/Product/210815/2/210815289/s1_produktbild_max_5/microsoft-surface-pro-12-32gb-512gb-wifi-platin-ep2-54699.jpg",
+  "clipScore": 0.2694,
+  "pins": [
+    {
+      "id": "USBC",
+      "name": "2\u00d7 USB-C (charge)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1724,
+      "y": 0.8379
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2815,
+      "y": 0.8379
+    },
+    {
+      "id": "DISPLAY",
+      "name": "12in PixelSense LCD",
+      "type": "signal",
+      "buses": [
+        "Touch"
+      ],
+      "x": 0.3908,
+      "y": 0.8379
+    },
+    {
+      "id": "RAM",
+      "name": "LPDDR5x",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8379
+    },
+    {
+      "id": "STORAGE",
+      "name": "UFS (fused)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6092,
+      "y": 0.8379
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7185,
+      "y": 0.8379
+    },
+    {
+      "id": "BATT",
+      "name": "38Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8276,
+      "y": 0.8379
+    }
+  ]
+}

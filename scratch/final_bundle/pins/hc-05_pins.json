@@ -1,0 +1,87 @@
+{
+  "slug": "hc-05",
+  "name": "HC-05 Bluetooth Module",
+  "cat": "Power & Modules",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    41.4,
+    62.7,
+    3.2
+  ],
+  "w": 355,
+  "h": 512,
+  "hiresW": 504,
+  "hiresH": 726,
+  "bbox": [
+    0.0714,
+    0.0496,
+    0.9286,
+    0.9504
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "STATE",
+      "name": "STATE",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.2967,
+      "y": 0.853
+    },
+    {
+      "id": "RXD",
+      "name": "RXD",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.379,
+      "y": 0.853
+    },
+    {
+      "id": "TXD",
+      "name": "TXD",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.4613,
+      "y": 0.853
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.5435,
+      "y": 0.853
+    },
+    {
+      "id": "VCC",
+      "name": "VCC (+5V)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.6258,
+      "y": 0.853
+    },
+    {
+      "id": "KEY",
+      "name": "KEY (EN)",
+      "type": "digital",
+      "buses": [
+        "EN",
+        "CTRL"
+      ],
+      "x": 0.7081,
+      "y": 0.853
+    }
+  ]
+}

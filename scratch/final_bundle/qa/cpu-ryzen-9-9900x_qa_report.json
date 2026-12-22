@@ -1,0 +1,18 @@
+{
+  "slug": "cpu-ryzen-9-9900x",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2946,
+  "clipNegMax": 0.1892,
+  "fgRatio": 0.3592,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "netcodex.ph",
+  "sourceUrl": "https://netcodex.ph/wp-content/uploads/2025/05/12451_cpu_amd_ryzen_9_9900x___tray_new-1024x1024.jpg"
+}

@@ -1,0 +1,18 @@
+{
+  "slug": "soc-snapdragon-8-plus-gen-1",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2662,
+  "clipNegMax": 0.2106,
+  "fgRatio": 0.3735,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "notebookcheck.net",
+  "sourceUrl": "https://www.notebookcheck.net/fileadmin/Notebooks/News/_nc3/Qualcomm_Snapdragon_8_Gen_1_Notebookcheck_2_2.jpg"
+}

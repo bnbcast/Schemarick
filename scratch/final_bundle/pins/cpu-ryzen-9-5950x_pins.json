@@ -1,0 +1,87 @@
+{
+  "slug": "cpu-ryzen-9-5950x",
+  "name": "AMD Ryzen 9 5950X (AM4)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    56,
+    56,
+    3.2
+  ],
+  "w": 512,
+  "h": 497,
+  "hiresW": 779,
+  "hiresH": 756,
+  "bbox": [
+    0.0501,
+    0.0516,
+    0.9499,
+    0.9484
+  ],
+  "source": "tpucdn.com",
+  "sourceUrl": "https://tpucdn.com/cpu-specs/images/chips/2364-front.jpg",
+  "clipScore": 0.2984,
+  "pins": [
+    {
+      "id": "VCCIN",
+      "name": "VCCIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1397,
+      "y": 0.3368
+    },
+    {
+      "id": "VCORE",
+      "name": "VCORE",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1397,
+      "y": 0.5
+    },
+    {
+      "id": "VCCIO",
+      "name": "VCCIO",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1397,
+      "y": 0.6632
+    },
+    {
+      "id": "VSS",
+      "name": "VSS (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8603,
+      "y": 0.5
+    },
+    {
+      "id": "PLTRST",
+      "name": "PLTRST#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8603,
+      "y": 0.3368
+    },
+    {
+      "id": "BCLK",
+      "name": "BCLK",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8603,
+      "y": 0.6632
+    }
+  ]
+}

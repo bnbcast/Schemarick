@@ -1,0 +1,87 @@
+{
+  "slug": "soc-dimensity-9300",
+  "name": "MediaTek Dimensity 9300",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    56,
+    56,
+    3.2
+  ],
+  "w": 506,
+  "h": 251,
+  "hiresW": 506,
+  "hiresH": 251,
+  "bbox": [
+    0.0494,
+    0.0996,
+    0.9506,
+    0.9004
+  ],
+  "source": "timestech.in",
+  "sourceUrl": "https://timestech.in/wp-content/uploads/2023/11/Dimensity_9300_EN_Transparent_Combo_0823.png",
+  "clipScore": 0.3144,
+  "pins": [
+    {
+      "id": "VCCIN",
+      "name": "VCCIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2376,
+      "y": 0.3543
+    },
+    {
+      "id": "VCORE",
+      "name": "VCORE",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2376,
+      "y": 0.5
+    },
+    {
+      "id": "VCCIO",
+      "name": "VCCIO",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2376,
+      "y": 0.6457
+    },
+    {
+      "id": "VSS",
+      "name": "VSS (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.7624,
+      "y": 0.5
+    },
+    {
+      "id": "PLTRST",
+      "name": "PLTRST#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.7624,
+      "y": 0.3543
+    },
+    {
+      "id": "BCLK",
+      "name": "BCLK",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7624,
+      "y": 0.6457
+    }
+  ]
+}

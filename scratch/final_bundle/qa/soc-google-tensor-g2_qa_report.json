@@ -1,0 +1,18 @@
+{
+  "slug": "soc-google-tensor-g2",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2765,
+  "clipNegMax": 0.2065,
+  "fgRatio": 0.2822,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "phonesspecs.com",
+  "sourceUrl": "https://phonesspecs.com/wp-content/uploads/2023/03/google-tensor-2.webp"
+}

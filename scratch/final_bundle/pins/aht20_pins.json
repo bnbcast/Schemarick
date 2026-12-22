@@ -1,0 +1,67 @@
+{
+  "slug": "aht20",
+  "name": "AHT20 Humidity/Temperature Sensor",
+  "cat": "Sensors",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    33.6,
+    25.2,
+    3.2
+  ],
+  "w": 509,
+  "h": 373,
+  "hiresW": 509,
+  "hiresH": 373,
+  "bbox": [
+    0.0491,
+    0.067,
+    0.9509,
+    0.933
+  ],
+  "source": "robu.in",
+  "sourceUrl": "https://robu.in/wp-content/uploads/2024/09/Adafruit_AHT20_-_Temperature__amp__Humidity_Sensor_Breakout_Board_1-768x768.jpg",
+  "clipScore": 0.2229,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.3906,
+      "y": 0.8327
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.4658,
+      "y": 0.8327
+    },
+    {
+      "id": "SCL",
+      "name": "SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.5342,
+      "y": 0.8327
+    },
+    {
+      "id": "SDA",
+      "name": "SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.6094,
+      "y": 0.8327
+    }
+  ]
+}

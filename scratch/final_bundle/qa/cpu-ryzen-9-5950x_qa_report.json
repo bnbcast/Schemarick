@@ -1,0 +1,18 @@
+{
+  "slug": "cpu-ryzen-9-5950x",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2984,
+  "clipNegMax": 0.1775,
+  "fgRatio": 0.6045,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "tpucdn.com",
+  "sourceUrl": "https://tpucdn.com/cpu-specs/images/chips/2364-front.jpg"
+}

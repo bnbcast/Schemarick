@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-razer-blade-16-2025",
+  "name": "Razer Blade 16 (2025)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    58.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 390,
+  "hiresW": 1095,
+  "hiresH": 835,
+  "bbox": [
+    0.0493,
+    0.0647,
+    0.9507,
+    0.9353
+  ],
+  "source": "cdn.mos.cms.futurecdn.net",
+  "sourceUrl": "https://cdn.mos.cms.futurecdn.net/VYk7MFHeohPQyfAcBipRMi.jpg",
+  "clipScore": 0.274,
+  "pins": [
+    {
+      "id": "USBC",
+      "name": "2\u00d7 USB4 PD 100W",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1719,
+      "y": 0.8396
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2812,
+      "y": 0.8396
+    },
+    {
+      "id": "DISPLAY",
+      "name": "16in QHD+ OLED",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3907,
+      "y": 0.8396
+    },
+    {
+      "id": "RAM",
+      "name": "Soldered LPDDR5X-8000",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8396
+    },
+    {
+      "id": "STORAGE",
+      "name": "2\u00d7 M.2 (FAQ)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6093,
+      "y": 0.8396
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7188,
+      "y": 0.8396
+    },
+    {
+      "id": "BATT",
+      "name": "90WHr battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8281,
+      "y": 0.8396
+    }
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "slug": "displayport-port",
+  "name": "DisplayPort Port (20-pin)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "HIGH_DENSITY_CONNECTOR",
+  "dimsMm": [
+    18,
+    8.5,
+    3.2
+  ],
+  "w": 512,
+  "h": 198,
+  "hiresW": 516,
+  "hiresH": 200,
+  "bbox": [
+    0.0504,
+    0.13,
+    0.9496,
+    0.87
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "ML0",
+      "name": "ML_Lane0 \u00b1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.17,
+      "y": 0.8304
+    },
+    {
+      "id": "ML1",
+      "name": "ML_Lane1 \u00b1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.2433,
+      "y": 0.8304
+    },
+    {
+      "id": "ML2",
+      "name": "ML_Lane2 \u00b1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3167,
+      "y": 0.8304
+    },
+    {
+      "id": "ML3",
+      "name": "ML_Lane3 \u00b1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.39,
+      "y": 0.8304
+    },
+    {
+      "id": "CFG",
+      "name": "CONFIG1/2",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.4633,
+      "y": 0.8304
+    },
+    {
+      "id": "AUXP",
+      "name": "AUX+",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5367,
+      "y": 0.8304
+    },
+    {
+      "id": "AUXM",
+      "name": "AUX\u2212",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.61,
+      "y": 0.8304
+    },
+    {
+      "id": "HPD",
+      "name": "Hot_Plug_Detect",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.6833,
+      "y": 0.8304
+    },
+    {
+      "id": "PWR_RTN",
+      "name": "PWR return",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.7567,
+      "y": 0.8304
+    },
+    {
+      "id": "DP_PWR",
+      "name": "DP_PWR",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.83,
+      "y": 0.8304
+    }
+  ]
+}

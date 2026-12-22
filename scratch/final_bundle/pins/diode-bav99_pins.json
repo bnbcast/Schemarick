@@ -1,0 +1,57 @@
+{
+  "slug": "diode-bav99",
+  "name": "Nexperia BAV99 Dual Series Diode",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DO41_EPOXY_DIODE",
+  "dimsMm": [
+    17,
+    2.7,
+    3.2
+  ],
+  "w": 512,
+  "h": 127,
+  "hiresW": 516,
+  "hiresH": 128,
+  "bbox": [
+    0.0504,
+    0.2031,
+    0.9496,
+    0.7969
+  ],
+  "source": "blender-cycles-jedec",
+  "sourceUrl": "https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/255cd7ac37ae896268122e58f090fb2b20c4ef0e/Package_TO_SOT_SMD.3dshapes/SOT-23.step",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "A1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0711,
+      "y": 0.5
+    },
+    {
+      "id": "2",
+      "name": "K2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9289,
+      "y": 0.5
+    },
+    {
+      "id": "3",
+      "name": "K1/A2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.4745,
+      "y": 0.995
+    }
+  ]
+}

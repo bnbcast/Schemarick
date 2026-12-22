@@ -1,0 +1,46 @@
+{
+  "slug": "capacitor",
+  "name": "Capacitor (family)",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "ELECTROLYTIC_CAP",
+  "dimsMm": [
+    8,
+    16,
+    3.2
+  ],
+  "w": 246,
+  "h": 512,
+  "hiresW": 248,
+  "hiresH": 516,
+  "bbox": [
+    0.1048,
+    0.0504,
+    0.8952,
+    0.9496
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "+",
+      "name": "Positive (+)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6665,
+      "y": 0.9245
+    },
+    {
+      "id": "-",
+      "name": "Negative (\u2212)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3335,
+      "y": 0.8667
+    }
+  ]
+}

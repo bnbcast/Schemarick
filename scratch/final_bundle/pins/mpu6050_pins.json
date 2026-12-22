@@ -1,0 +1,107 @@
+{
+  "slug": "mpu6050",
+  "name": "MPU-6050 IMU",
+  "cat": "Sensors",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    33.6,
+    22.4,
+    3.2
+  ],
+  "w": 402,
+  "h": 512,
+  "hiresW": 1221,
+  "hiresH": 1554,
+  "bbox": [
+    0.0631,
+    0.0495,
+    0.9369,
+    0.9505
+  ],
+  "source": "commons.wikimedia.org",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/GY-521_MPU-6050_Module_3_Axis_Gyroscope_%2B_Accelerometer_0487.jpg?width=800",
+  "clipScore": 0.2287,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2217,
+      "y": 0.8484
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.3012,
+      "y": 0.8484
+    },
+    {
+      "id": "SCL",
+      "name": "SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.3807,
+      "y": 0.8484
+    },
+    {
+      "id": "SDA",
+      "name": "SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.4602,
+      "y": 0.8484
+    },
+    {
+      "id": "XDA",
+      "name": "XDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.7783,
+      "y": 0.8484
+    },
+    {
+      "id": "XCL",
+      "name": "XCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.6988,
+      "y": 0.8484
+    },
+    {
+      "id": "AD0",
+      "name": "AD0",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.7054,
+      "y": 0.8689
+    },
+    {
+      "id": "INT",
+      "name": "INT",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.7849,
+      "y": 0.8689
+    }
+  ]
+}

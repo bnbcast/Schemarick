@@ -1,0 +1,46 @@
+{
+  "slug": "inductor",
+  "name": "Inductor (family)",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "TOROID_INDUCTOR",
+  "dimsMm": [
+    13.5,
+    13.5,
+    3.2
+  ],
+  "w": 411,
+  "h": 512,
+  "hiresW": 412,
+  "hiresH": 513,
+  "bbox": [
+    0.0607,
+    0.0487,
+    0.9393,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "Terminal 1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.2781,
+      "y": 0.936
+    },
+    {
+      "id": "2",
+      "name": "Terminal 2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7219,
+      "y": 0.936
+    }
+  ]
+}

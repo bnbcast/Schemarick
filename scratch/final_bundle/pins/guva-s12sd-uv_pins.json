@@ -1,0 +1,57 @@
+{
+  "slug": "guva-s12sd-uv",
+  "name": "GUVA-S12SD UV Sensor",
+  "cat": "Sensors",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    23.5,
+    47,
+    3.2
+  ],
+  "w": 322,
+  "h": 191,
+  "hiresW": 322,
+  "hiresH": 191,
+  "bbox": [
+    0.0497,
+    0.0838,
+    0.9503,
+    0.9162
+  ],
+  "source": "cdn-shop.adafruit.com",
+  "sourceUrl": "https://cdn-shop.adafruit.com/413x309/1918-05.jpg",
+  "clipScore": 0.1911,
+  "pins": [
+    {
+      "id": "SIG",
+      "name": "SIG (OUT)",
+      "type": "analog-out",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.2854,
+      "y": 0.8337
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.5,
+      "y": 0.8337
+    },
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.7049,
+      "y": 0.8337
+    }
+  ]
+}

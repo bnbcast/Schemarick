@@ -1,0 +1,18 @@
+{
+  "slug": "ws2812b",
+  "status": "QA_PASSED",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "blender-cycles-jedec",
+  "vlmAudit": {
+    "vlmModel": "Qwen/Qwen2.5-VL-7B-Instruct",
+    "verdictRaw": "```json\n{\n  \"pure_hardware\": true,\n  \"studio_quality\": true,\n  \"notes\": \"A clean, 3D rendered image of a WS2812B NeoPixel LED matrix without any floating pinout labels or arrows.\"\n}\n```"
+  }
+}

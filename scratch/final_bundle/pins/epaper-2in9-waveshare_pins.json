@@ -1,0 +1,113 @@
+{
+  "slug": "epaper-2in9-waveshare",
+  "name": "2.9\" E-Paper Display Module (296\u00d7128 SPI)",
+  "cat": "Actuators & Displays",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    61.6,
+    50.4,
+    3.2
+  ],
+  "w": 512,
+  "h": 328,
+  "hiresW": 775,
+  "hiresH": 497,
+  "bbox": [
+    0.049,
+    0.0765,
+    0.951,
+    0.9235
+  ],
+  "source": "thinkrobotics.com",
+  "sourceUrl": "https://thinkrobotics.com/cdn/shop/products/2.9inch-e-paper-module-b-2_5_400x@2x.jpg?v=1681218885",
+  "clipScore": 0.2314,
+  "screenRect": [
+    0.1573,
+    0.2289,
+    0.8427,
+    0.7541
+  ],
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "3.3\u20135 V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.106,
+      "y": 0.2644
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "gnd",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.106,
+      "y": 0.4229
+    },
+    {
+      "id": "BUSY",
+      "name": "BUSY",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.106,
+      "y": 0.5814
+    },
+    {
+      "id": "RST",
+      "name": "RESET",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.106,
+      "y": 0.7398
+    },
+    {
+      "id": "DIN",
+      "name": "MOSI",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.894,
+      "y": 0.2644
+    },
+    {
+      "id": "CLK",
+      "name": "SCK",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.894,
+      "y": 0.4229
+    },
+    {
+      "id": "CS",
+      "name": "CS",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.894,
+      "y": 0.5814
+    },
+    {
+      "id": "DC",
+      "name": "D/C",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.894,
+      "y": 0.7398
+    }
+  ]
+}

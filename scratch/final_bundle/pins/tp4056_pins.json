@@ -1,0 +1,87 @@
+{
+  "slug": "tp4056",
+  "name": "TP4056 Charger Module",
+  "cat": "Power & Modules",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    50.4,
+    34.2,
+    3.2
+  ],
+  "w": 512,
+  "h": 330,
+  "hiresW": 935,
+  "hiresH": 602,
+  "bbox": [
+    0.0492,
+    0.0764,
+    0.9508,
+    0.9236
+  ],
+  "source": "shop.controllerstech.com",
+  "sourceUrl": "https://shop.controllerstech.com/cdn/shop/files/1_ef8dcfa8-16c5-4cd8-a23b-5fef4dcf1ea5.jpg?v=1713764650",
+  "clipScore": 0.2338,
+  "pins": [
+    {
+      "id": "IN+",
+      "name": "IN+",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1946,
+      "y": 0.2725
+    },
+    {
+      "id": "IN-",
+      "name": "IN-",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1946,
+      "y": 0.7275
+    },
+    {
+      "id": "B+",
+      "name": "B+",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.851,
+      "y": 0.4241
+    },
+    {
+      "id": "B-",
+      "name": "B-",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.851,
+      "y": 0.5759
+    },
+    {
+      "id": "OUT+",
+      "name": "OUT+",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.851,
+      "y": 0.2725
+    },
+    {
+      "id": "OUT-",
+      "name": "OUT-",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.851,
+      "y": 0.7275
+    }
+  ]
+}

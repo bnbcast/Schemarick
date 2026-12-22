@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-vivobook-pro-15-n6506",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2697,
+  "clipNegMax": 0.1723,
+  "fgRatio": 0.4529,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "media.ldlc.com",
+  "sourceUrl": "https://media.ldlc.com/r1600/ld/products/00/06/03/53/LD0006035317_0006069140.jpg"
+}

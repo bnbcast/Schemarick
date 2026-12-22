@@ -1,0 +1,87 @@
+{
+  "slug": "cpu-ryzen-7-1800x",
+  "name": "AMD Ryzen 7 1800X (AM4)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    56,
+    56,
+    3.2
+  ],
+  "w": 504,
+  "h": 504,
+  "hiresW": 504,
+  "hiresH": 504,
+  "bbox": [
+    0.0496,
+    0.0496,
+    0.9504,
+    0.9504
+  ],
+  "source": "bkimg.cdn.bcebos.com",
+  "sourceUrl": "https://bkimg.cdn.bcebos.com/smart/54fbb2fb43166d224f4ae78d1e7f1ef790529822742f-bkimg-process,v_1,rw_413,rh_252,maxl_827?x-bce-process=image/format,f_auto",
+  "clipScore": 0.2889,
+  "pins": [
+    {
+      "id": "VCCIN",
+      "name": "VCCIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1393,
+      "y": 0.3361
+    },
+    {
+      "id": "VCORE",
+      "name": "VCORE",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1393,
+      "y": 0.5
+    },
+    {
+      "id": "VCCIO",
+      "name": "VCCIO",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1393,
+      "y": 0.6639
+    },
+    {
+      "id": "VSS",
+      "name": "VSS (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8607,
+      "y": 0.5
+    },
+    {
+      "id": "PLTRST",
+      "name": "PLTRST#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8607,
+      "y": 0.3361
+    },
+    {
+      "id": "BCLK",
+      "name": "BCLK",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8607,
+      "y": 0.6639
+    }
+  ]
+}

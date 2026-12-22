@@ -1,0 +1,18 @@
+{
+  "slug": "arduino-giga-r1-wifi",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2447,
+  "clipNegMax": 0.1717,
+  "fgRatio": 0.8709,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "m.media-amazon.com",
+  "sourceUrl": "https://m.media-amazon.com/images/I/712SuXSesNL._AC_SL1000_.jpg"
+}

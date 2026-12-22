@@ -1,0 +1,137 @@
+{
+  "slug": "hdd-barracuda-4tb",
+  "name": "Seagate BarraCuda 4TB HDD (ST4000DM004)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    61.6,
+    53.2,
+    3.2
+  ],
+  "w": 361,
+  "h": 512,
+  "hiresW": 534,
+  "hiresH": 758,
+  "bbox": [
+    0.0712,
+    0.0501,
+    0.9288,
+    0.9499
+  ],
+  "source": "nvs.tn-cdn.net",
+  "sourceUrl": "https://nvs.tn-cdn.net/2024/09/o-cung-hdd-seagate-barracuda-4tb3-e1726561853351.jpg",
+  "clipScore": 0.3068,
+  "pins": [
+    {
+      "id": "SG1",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1665,
+      "y": 0.1854
+    },
+    {
+      "id": "SAP",
+      "name": "A+",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1665,
+      "y": 0.2544
+    },
+    {
+      "id": "SAN",
+      "name": "A\u2212",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1665,
+      "y": 0.3233
+    },
+    {
+      "id": "SG2",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1665,
+      "y": 0.3923
+    },
+    {
+      "id": "SBN",
+      "name": "B\u2212",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1665,
+      "y": 0.4612
+    },
+    {
+      "id": "SBP",
+      "name": "B+",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1665,
+      "y": 0.5301
+    },
+    {
+      "id": "SG3",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1665,
+      "y": 0.5992
+    },
+    {
+      "id": "P3V3",
+      "name": "+3.3V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1665,
+      "y": 0.6767
+    },
+    {
+      "id": "P5V",
+      "name": "+5V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1665,
+      "y": 0.7456
+    },
+    {
+      "id": "P12V",
+      "name": "+12V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1665,
+      "y": 0.8146
+    },
+    {
+      "id": "PGND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1665,
+      "y": 0.8835
+    }
+  ]
+}

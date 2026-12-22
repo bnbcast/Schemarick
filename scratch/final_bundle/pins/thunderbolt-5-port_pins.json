@@ -1,0 +1,116 @@
+{
+  "slug": "thunderbolt-5-port",
+  "name": "Thunderbolt 5 Port (USB-C)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "HIGH_DENSITY_CONNECTOR",
+  "dimsMm": [
+    18,
+    8.5,
+    3.2
+  ],
+  "w": 512,
+  "h": 212,
+  "hiresW": 516,
+  "hiresH": 214,
+  "bbox": [
+    0.0504,
+    0.1215,
+    0.9496,
+    0.8785
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "GND",
+      "name": "GND \u00d74",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1709,
+      "y": 0.8389
+    },
+    {
+      "id": "VBUS",
+      "name": "VBUS \u00d74",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2532,
+      "y": 0.8389
+    },
+    {
+      "id": "CC1",
+      "name": "CC1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3355,
+      "y": 0.8389
+    },
+    {
+      "id": "CC2",
+      "name": "CC2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.4177,
+      "y": 0.8389
+    },
+    {
+      "id": "D_P",
+      "name": "D+ (USB2)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8389
+    },
+    {
+      "id": "D_M",
+      "name": "D\u2212 (USB2)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5823,
+      "y": 0.8389
+    },
+    {
+      "id": "SBU1",
+      "name": "SBU1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6645,
+      "y": 0.8389
+    },
+    {
+      "id": "SBU2",
+      "name": "SBU2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7468,
+      "y": 0.8389
+    },
+    {
+      "id": "TXRX",
+      "name": "TX/RX PAM-3",
+      "type": "signal",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.8291,
+      "y": 0.8389
+    }
+  ]
+}

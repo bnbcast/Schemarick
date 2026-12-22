@@ -1,0 +1,23 @@
+{
+  "slug": "esp32-devkit",
+  "name": null,
+  "w": 350,
+  "h": 512,
+  "artBbox": [
+    27,
+    27,
+    350,
+    512
+  ],
+  "alphaCoverage": 0.76251,
+  "maxAlpha": 255,
+  "file": "photos/esp32-devkit.webp",
+  "bytes": 13082,
+  "route": "ROUTE_SELF_PROCEDURAL",
+  "referenceType": "procedural-3d-2.5d",
+  "license": "original-self-authored",
+  "source": "self-rendered procedural geometry (Pillow/NumPy)",
+  "roundtripMaxDiff": 138,
+  "qaPassed": true,
+  "renderSec": 11.54
+}

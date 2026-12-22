@@ -1,0 +1,18 @@
+{
+  "slug": "soc-snapdragon-8-elite",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.213,
+  "clipNegMax": 0.1793,
+  "fgRatio": 0.7666,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "notebookcheck.net",
+  "sourceUrl": "https://www.notebookcheck.net/fileadmin/Notebooks/Qualcomm/Snapdragon-8-Elite/snapdragon-8-elite-badge.jpeg"
+}

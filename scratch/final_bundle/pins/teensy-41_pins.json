@@ -1,0 +1,126 @@
+{
+  "slug": "teensy-41",
+  "name": "Teensy 4.1",
+  "cat": "Microcontrollers",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    61.6,
+    50.4,
+    3.2
+  ],
+  "w": 512,
+  "h": 429,
+  "hiresW": 726,
+  "hiresH": 608,
+  "bbox": [
+    0.0496,
+    0.0592,
+    0.9504,
+    0.9408
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "gnd",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1385,
+      "y": 0.2588
+    },
+    {
+      "id": "D0",
+      "name": "RX1",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.1385,
+      "y": 0.3774
+    },
+    {
+      "id": "D1",
+      "name": "TX1",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.1385,
+      "y": 0.5
+    },
+    {
+      "id": "D11",
+      "name": "MOSI",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.1385,
+      "y": 0.6226
+    },
+    {
+      "id": "D12",
+      "name": "MISO",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.1385,
+      "y": 0.7412
+    },
+    {
+      "id": "VIN",
+      "name": "VIN 5V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8615,
+      "y": 0.2588
+    },
+    {
+      "id": "3V3",
+      "name": "3.3 V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8615,
+      "y": 0.3774
+    },
+    {
+      "id": "D18",
+      "name": "SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.8615,
+      "y": 0.5
+    },
+    {
+      "id": "D19",
+      "name": "SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.8615,
+      "y": 0.6226
+    },
+    {
+      "id": "D13",
+      "name": "SCK/LED",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.8615,
+      "y": 0.7412
+    }
+  ]
+}

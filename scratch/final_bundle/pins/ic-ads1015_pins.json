@@ -1,0 +1,126 @@
+{
+  "slug": "ic-ads1015",
+  "name": "TI ADS1015 ADC IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "TSSOP",
+  "dimsMm": [
+    4.4,
+    4.4,
+    3.2
+  ],
+  "w": 512,
+  "h": 471,
+  "hiresW": 516,
+  "hiresH": 475,
+  "bbox": [
+    0.0504,
+    0.0547,
+    0.9496,
+    0.9453
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "ADDR",
+      "type": "digital",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.061,
+      "y": 0.1495
+    },
+    {
+      "id": "2",
+      "name": "ALERT/RDY",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.061,
+      "y": 0.3279
+    },
+    {
+      "id": "3",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.061,
+      "y": 0.5063
+    },
+    {
+      "id": "4",
+      "name": "AIN0",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.061,
+      "y": 0.6847
+    },
+    {
+      "id": "5",
+      "name": "AIN1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.061,
+      "y": 0.8631
+    },
+    {
+      "id": "6",
+      "name": "AIN2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.939,
+      "y": 0.8631
+    },
+    {
+      "id": "7",
+      "name": "AIN3",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.939,
+      "y": 0.6847
+    },
+    {
+      "id": "8",
+      "name": "VDD",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.939,
+      "y": 0.5063
+    },
+    {
+      "id": "9",
+      "name": "SDA",
+      "type": "signal",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.939,
+      "y": 0.3279
+    },
+    {
+      "id": "10",
+      "name": "SCL",
+      "type": "clock",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.939,
+      "y": 0.1495
+    }
+  ]
+}

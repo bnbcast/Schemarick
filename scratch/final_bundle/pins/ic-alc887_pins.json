@@ -1,0 +1,127 @@
+{
+  "slug": "ic-alc887",
+  "name": "Realtek ALC887 Audio Codec IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "QFP_TQFP",
+  "dimsMm": [
+    10,
+    10,
+    3.2
+  ],
+  "w": 511,
+  "h": 512,
+  "hiresW": 515,
+  "hiresH": 516,
+  "bbox": [
+    0.0505,
+    0.0504,
+    0.9495,
+    0.9496
+  ],
+  "source": "blender-cycles-jedec",
+  "sourceUrl": "https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/255cd7ac37ae896268122e58f090fb2b20c4ef0e/Package_QFP.3dshapes/LQFP-48_7x7mm_P0.5mm.step",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "AVDD1",
+      "name": "AVDD1 (25)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0694,
+      "y": 0.2864
+    },
+    {
+      "id": "AVSS1",
+      "name": "AVSS1 (26)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0694,
+      "y": 0.4288
+    },
+    {
+      "id": "AVDD2",
+      "name": "AVDD2 (38)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0694,
+      "y": 0.5712
+    },
+    {
+      "id": "AVSS2",
+      "name": "AVSS2 (42)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0694,
+      "y": 0.7136
+    },
+    {
+      "id": "BITCLK",
+      "name": "BITCLK (6)",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.2869,
+      "y": 0.9307
+    },
+    {
+      "id": "SYNC",
+      "name": "SYNC (10)",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.4296,
+      "y": 0.9307
+    },
+    {
+      "id": "SDI",
+      "name": "SDATA-OUT (5)",
+      "type": "signal",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.5723,
+      "y": 0.9307
+    },
+    {
+      "id": "SDO",
+      "name": "SDATA-IN (8)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.715,
+      "y": 0.9307
+    },
+    {
+      "id": "RST",
+      "name": "RESET# (11)",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.9325,
+      "y": 0.7136
+    },
+    {
+      "id": "IO",
+      "name": "Analog/digital I/O (rest)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9325,
+      "y": 0.5712
+    }
+  ]
+}

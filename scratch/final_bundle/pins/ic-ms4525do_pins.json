@@ -1,0 +1,108 @@
+{
+  "slug": "ic-ms4525do",
+  "name": "TE MS4525DO Pressure Transducer (8-pos)",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "QFN_DFN",
+  "dimsMm": [
+    7,
+    7,
+    3.2
+  ],
+  "w": 512,
+  "h": 474,
+  "hiresW": 516,
+  "hiresH": 478,
+  "bbox": [
+    0.0504,
+    0.0544,
+    0.9496,
+    0.9456
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "GND",
+      "name": "GND (1)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.0665,
+      "y": 0.1816
+    },
+    {
+      "id": "SUP",
+      "name": "SUPPLY (2)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.3939
+    },
+    {
+      "id": "SDA",
+      "name": "SDA/MISO (3)",
+      "type": "i2c",
+      "buses": [
+        "I2C",
+        "SPI"
+      ],
+      "x": 0.0665,
+      "y": 0.6061
+    },
+    {
+      "id": "SCL",
+      "name": "SCL/SCLK (4)",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.0665,
+      "y": 0.8184
+    },
+    {
+      "id": "INT",
+      "name": "INT/SS (5)",
+      "type": "digital",
+      "buses": [
+        "SPI",
+        "CTRL"
+      ],
+      "x": 0.9335,
+      "y": 0.8184
+    },
+    {
+      "id": "NC6",
+      "name": "NC (6)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9335,
+      "y": 0.6061
+    },
+    {
+      "id": "NC7",
+      "name": "NC (7)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9335,
+      "y": 0.3939
+    },
+    {
+      "id": "NC8",
+      "name": "NC (8)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9335,
+      "y": 0.1816
+    }
+  ]
+}

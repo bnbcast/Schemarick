@@ -1,0 +1,186 @@
+{
+  "slug": "ic-lis3dhh",
+  "name": "ST LIS3DHH Inclinometer IC (LGA-16)",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "MEMS_LGA_SENSOR",
+  "dimsMm": [
+    3,
+    3,
+    3.2
+  ],
+  "w": 512,
+  "h": 407,
+  "hiresW": 516,
+  "hiresH": 410,
+  "bbox": [
+    0.0504,
+    0.0634,
+    0.9496,
+    0.9366
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "SPC",
+      "name": "SPC (1)",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.0748,
+      "y": 0.1886
+    },
+    {
+      "id": "SDI",
+      "name": "SDI (2)",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.0748,
+      "y": 0.2776
+    },
+    {
+      "id": "SDO",
+      "name": "SDO (3)",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.0748,
+      "y": 0.3666
+    },
+    {
+      "id": "CS",
+      "name": "CS (4)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0748,
+      "y": 0.4555
+    },
+    {
+      "id": "INT2",
+      "name": "INT2 (5)",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.0748,
+      "y": 0.5445
+    },
+    {
+      "id": "INT1",
+      "name": "INT1 (6)",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.0748,
+      "y": 0.6334
+    },
+    {
+      "id": "VDDIO",
+      "name": "Vdd_IO (7)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0748,
+      "y": 0.7224
+    },
+    {
+      "id": "VDD",
+      "name": "Vdd (8)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0748,
+      "y": 0.8114
+    },
+    {
+      "id": "GND9",
+      "name": "GND (9)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.9252,
+      "y": 0.8114
+    },
+    {
+      "id": "RES10",
+      "name": "Reserved (10)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9252,
+      "y": 0.7224
+    },
+    {
+      "id": "RES11",
+      "name": "Reserved (11)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9252,
+      "y": 0.6334
+    },
+    {
+      "id": "RES12",
+      "name": "Reserved (12)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9252,
+      "y": 0.5445
+    },
+    {
+      "id": "RES13",
+      "name": "Reserved (13)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9252,
+      "y": 0.4555
+    },
+    {
+      "id": "RES14",
+      "name": "Reserved (14)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9252,
+      "y": 0.3666
+    },
+    {
+      "id": "RES15",
+      "name": "Reserved (15)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9252,
+      "y": 0.2776
+    },
+    {
+      "id": "RES16",
+      "name": "Reserved (16)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9252,
+      "y": 0.1886
+    }
+  ]
+}

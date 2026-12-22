@@ -1,0 +1,66 @@
+{
+  "slug": "trrs-jack",
+  "name": "3.5mm TRRS Jack (4-pole)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "HIGH_DENSITY_CONNECTOR",
+  "dimsMm": [
+    18,
+    8.5,
+    3.2
+  ],
+  "w": 512,
+  "h": 363,
+  "hiresW": 516,
+  "hiresH": 366,
+  "bbox": [
+    0.0504,
+    0.071,
+    0.9496,
+    0.929
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "TIP",
+      "name": "Tip \u00b7 L",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1808,
+      "y": 0.8866
+    },
+    {
+      "id": "RING1",
+      "name": "Ring 1 \u00b7 R",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3936,
+      "y": 0.8866
+    },
+    {
+      "id": "RING2",
+      "name": "Ring 2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6064,
+      "y": 0.8866
+    },
+    {
+      "id": "SLEEVE",
+      "name": "Sleeve",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8192,
+      "y": 0.8866
+    }
+  ]
+}

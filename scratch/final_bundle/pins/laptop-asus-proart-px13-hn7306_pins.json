@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-asus-proart-px13-hn7306",
+  "name": "ASUS ProArt PX13 (HN7306, Ryzen AI 9 HX 370)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    58.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 341,
+  "hiresW": 917,
+  "hiresH": 610,
+  "bbox": [
+    0.0491,
+    0.0738,
+    0.9509,
+    0.9262
+  ],
+  "source": "i.hinnavaatlus.ee",
+  "sourceUrl": "https://i.hinnavaatlus.ee/p/1200/14/0a/3658507.jpg",
+  "clipScore": 0.2351,
+  "pins": [
+    {
+      "id": "DCIN",
+      "name": "DC-in 200W",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1717,
+      "y": 0.8325
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2811,
+      "y": 0.8325
+    },
+    {
+      "id": "DISPLAY",
+      "name": "13.3in OLED touch",
+      "type": "signal",
+      "buses": [
+        "Touch"
+      ],
+      "x": 0.3906,
+      "y": 0.8325
+    },
+    {
+      "id": "RAM",
+      "name": "LPDDR5X on-board",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8325
+    },
+    {
+      "id": "STORAGE",
+      "name": "M.2 2230",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6094,
+      "y": 0.8325
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7189,
+      "y": 0.8325
+    },
+    {
+      "id": "BATT",
+      "name": "73Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8283,
+      "y": 0.8325
+    }
+  ]
+}

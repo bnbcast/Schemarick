@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-asus-zenbook-14-ux3405ma",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2653,
+  "clipNegMax": 0.2003,
+  "fgRatio": 0.2418,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "pisces.bbystatic.com",
+  "sourceUrl": "https://pisces.bbystatic.com/image2/BestBuy_US/images/products/0b051141-4467-482a-80cf-b7a2ee0c4140.jpg;maxHeight=1920;maxWidth=900?format=webp"
+}

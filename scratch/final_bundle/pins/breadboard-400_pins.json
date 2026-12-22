@@ -1,0 +1,57 @@
+{
+  "slug": "breadboard-400",
+  "name": "Breadboard 400 (Half-size)",
+  "cat": "Power & Modules",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    123.2,
+    73.9,
+    3.2
+  ],
+  "w": 512,
+  "h": 397,
+  "hiresW": 1312,
+  "hiresH": 1018,
+  "bbox": [
+    0.0495,
+    0.0639,
+    0.9505,
+    0.9361
+  ],
+  "source": "techexpress.co.nz",
+  "sourceUrl": "https://www.techexpress.co.nz/cdn/shop/files/white-solderless-breadboard-400-holes-8.5cm-x-5.5cm-nz-2_TATLKFPWP7AS.jpg?v=1721000988",
+  "clipScore": 0.2465,
+  "pins": [
+    {
+      "id": "+",
+      "name": "Rail +",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1348,
+      "y": 0.4398
+    },
+    {
+      "id": "-",
+      "name": "Rail \u2212",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1627,
+      "y": 0.4398
+    },
+    {
+      "id": "a1-e30",
+      "name": "Terminal field",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1907,
+      "y": 0.4398
+    }
+  ]
+}

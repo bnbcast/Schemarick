@@ -1,0 +1,18 @@
+{
+  "slug": "breadboard-830",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.3032,
+  "clipNegMax": 0.2363,
+  "fgRatio": 0.5577,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "busboard.com",
+  "sourceUrl": "http://www.busboard.com/images/products/BPS-BB830_Top.jpg"
+}

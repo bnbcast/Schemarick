@@ -1,0 +1,57 @@
+{
+  "slug": "gpu-radeon-9700pro",
+  "name": "ATI Radeon 9700 Pro (2002)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    39.2,
+    3.2
+  ],
+  "w": 512,
+  "h": 352,
+  "hiresW": 1034,
+  "hiresH": 711,
+  "bbox": [
+    0.0493,
+    0.0717,
+    0.9507,
+    0.9283
+  ],
+  "source": "upload.wikimedia.org",
+  "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/ATI-Radeon-9700-Pro.png/960px-ATI-Radeon-9700-Pro.png",
+  "clipScore": 0.3013,
+  "pins": [
+    {
+      "id": "PCIE_EDGE",
+      "name": "AGP edge",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.2539,
+      "y": 0.8563
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.336,
+      "y": 0.8563
+    },
+    {
+      "id": "IO",
+      "name": "Display outputs",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8582,
+      "y": 0.5055
+    }
+  ]
+}

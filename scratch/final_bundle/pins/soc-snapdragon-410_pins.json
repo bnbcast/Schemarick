@@ -1,0 +1,87 @@
+{
+  "slug": "soc-snapdragon-410",
+  "name": "Qualcomm Snapdragon 410",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    56,
+    56,
+    3.2
+  ],
+  "w": 483,
+  "h": 461,
+  "hiresW": 483,
+  "hiresH": 461,
+  "bbox": [
+    0.0497,
+    0.0521,
+    0.9503,
+    0.9479
+  ],
+  "source": "slashgear.com",
+  "sourceUrl": "https://www.slashgear.com/img/gallery/qualcomm-snapdragon-410-chipset-to-hit-emerging-markets-in-2014/intro-import.jpg",
+  "clipScore": 0.2247,
+  "pins": [
+    {
+      "id": "VCCIN",
+      "name": "VCCIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2377,
+      "y": 0.337
+    },
+    {
+      "id": "VCORE",
+      "name": "VCORE",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2377,
+      "y": 0.5
+    },
+    {
+      "id": "VCCIO",
+      "name": "VCCIO",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2377,
+      "y": 0.663
+    },
+    {
+      "id": "VSS",
+      "name": "VSS (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.7623,
+      "y": 0.5
+    },
+    {
+      "id": "PLTRST",
+      "name": "PLTRST#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.7623,
+      "y": 0.337
+    },
+    {
+      "id": "BCLK",
+      "name": "BCLK",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7623,
+      "y": 0.663
+    }
+  ]
+}

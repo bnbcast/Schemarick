@@ -1,0 +1,18 @@
+{
+  "slug": "dc-motor",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2667,
+  "clipNegMax": 0.1981,
+  "fgRatio": 0.3785,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "commons.wikimedia.org",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Mini_Motor_DC_(Vista_Lateral).png?width=800"
+}

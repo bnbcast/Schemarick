@@ -1,0 +1,18 @@
+{
+  "slug": "soc-snapdragon-8-gen-2",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2428,
+  "clipNegMax": 0.1719,
+  "fgRatio": 0.4232,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "gizmodo.com",
+  "sourceUrl": "https://gizmodo.com/app/uploads/2022/11/d40db4e5a7eeecd55b705ad0aa3442f0-1792x1100.jpg"
+}

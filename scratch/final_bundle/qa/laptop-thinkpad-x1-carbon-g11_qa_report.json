@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-thinkpad-x1-carbon-g11",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2321,
+  "clipNegMax": 0.1877,
+  "fgRatio": 0.4369,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "ictechdistribution.com",
+  "sourceUrl": "https://www.ictechdistribution.com/images/products/IC056658KP/Lenovo-ThinkPad-X1-Carbon-Gen-11-Core-i7-1355U-21HM000JUS-I687XE.webp"
+}

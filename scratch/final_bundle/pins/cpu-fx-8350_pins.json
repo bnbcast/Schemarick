@@ -1,0 +1,87 @@
+{
+  "slug": "cpu-fx-8350",
+  "name": "AMD FX-8350 (AM3+)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    56,
+    56,
+    3.2
+  ],
+  "w": 372,
+  "h": 370,
+  "hiresW": 372,
+  "hiresH": 370,
+  "bbox": [
+    0.0484,
+    0.0486,
+    0.9516,
+    0.9514
+  ],
+  "source": "tpucdn.com",
+  "sourceUrl": "https://tpucdn.com/cpu-specs/images/chips/1099-front.small.jpg",
+  "clipScore": 0.3374,
+  "pins": [
+    {
+      "id": "VCCIN",
+      "name": "VCCIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1383,
+      "y": 0.3357
+    },
+    {
+      "id": "VCORE",
+      "name": "VCORE",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1383,
+      "y": 0.5
+    },
+    {
+      "id": "VCCIO",
+      "name": "VCCIO",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1383,
+      "y": 0.6643
+    },
+    {
+      "id": "VSS",
+      "name": "VSS (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8617,
+      "y": 0.5
+    },
+    {
+      "id": "PLTRST",
+      "name": "PLTRST#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8617,
+      "y": 0.3357
+    },
+    {
+      "id": "BCLK",
+      "name": "BCLK",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8617,
+      "y": 0.6643
+    }
+  ]
+}

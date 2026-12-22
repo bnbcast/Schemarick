@@ -1,0 +1,96 @@
+{
+  "slug": "laptop-samsung-galaxy-book4-pro-16",
+  "name": "Samsung Galaxy Book4 Pro 16 (NP960XGK)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    355.4,
+    250.4,
+    12.5
+  ],
+  "w": 512,
+  "h": 512,
+  "hiresW": 726,
+  "hiresH": 726,
+  "bbox": [
+    0.0496,
+    0.0496,
+    0.9504,
+    0.9504
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "USBC",
+      "name": "2\u00d7 TB4 (charge)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1988,
+      "y": 0.8228
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2992,
+      "y": 0.8228
+    },
+    {
+      "id": "DISPLAY",
+      "name": "16in AMOLED touch",
+      "type": "signal",
+      "buses": [
+        "Touch"
+      ],
+      "x": 0.3996,
+      "y": 0.8228
+    },
+    {
+      "id": "RAM",
+      "name": "LPDDR5X on-board",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8228
+    },
+    {
+      "id": "STORAGE",
+      "name": "2\u00d7 NVMe slots",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6004,
+      "y": 0.8228
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7008,
+      "y": 0.8228
+    },
+    {
+      "id": "BATT",
+      "name": "76Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8012,
+      "y": 0.8228
+    }
+  ]
+}

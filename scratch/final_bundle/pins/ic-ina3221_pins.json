@@ -1,0 +1,186 @@
+{
+  "slug": "ic-ina3221",
+  "name": "TI INA3221 Triple-Channel Monitor IC (VQFN-16)",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "SOIC",
+  "dimsMm": [
+    10.16,
+    3.9,
+    3.2
+  ],
+  "w": 297,
+  "h": 512,
+  "hiresW": 298,
+  "hiresH": 513,
+  "bbox": [
+    0.0839,
+    0.0487,
+    0.9161,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "INM3",
+      "name": "IN\u22123 (1)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0968,
+      "y": 0.1312
+    },
+    {
+      "id": "INP3",
+      "name": "IN+3 (2)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0968,
+      "y": 0.2372
+    },
+    {
+      "id": "GND",
+      "name": "GND (3)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.0968,
+      "y": 0.3432
+    },
+    {
+      "id": "VS",
+      "name": "VS (4)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0968,
+      "y": 0.4492
+    },
+    {
+      "id": "A0",
+      "name": "A0 (5)",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.0968,
+      "y": 0.5552
+    },
+    {
+      "id": "SCL",
+      "name": "SCL (6)",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.0968,
+      "y": 0.6612
+    },
+    {
+      "id": "SDA",
+      "name": "SDA (7)",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.0968,
+      "y": 0.7672
+    },
+    {
+      "id": "WARN",
+      "name": "Warning (8)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0968,
+      "y": 0.8732
+    },
+    {
+      "id": "CRIT",
+      "name": "Critical (9)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9032,
+      "y": 0.8732
+    },
+    {
+      "id": "PV",
+      "name": "PV (10)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9032,
+      "y": 0.7672
+    },
+    {
+      "id": "INM1",
+      "name": "IN\u22121 (11)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9032,
+      "y": 0.6612
+    },
+    {
+      "id": "INP1",
+      "name": "IN+1 (12)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9032,
+      "y": 0.5552
+    },
+    {
+      "id": "TC",
+      "name": "TC (13)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9032,
+      "y": 0.4492
+    },
+    {
+      "id": "INM2",
+      "name": "IN\u22122 (14)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9032,
+      "y": 0.3432
+    },
+    {
+      "id": "INP2",
+      "name": "IN+2 (15)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9032,
+      "y": 0.2372
+    },
+    {
+      "id": "VPU",
+      "name": "VPU (16) \u26a0",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9032,
+      "y": 0.1312
+    }
+  ]
+}

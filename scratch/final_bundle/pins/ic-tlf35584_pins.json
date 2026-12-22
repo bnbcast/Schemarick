@@ -1,0 +1,97 @@
+{
+  "slug": "ic-tlf35584",
+  "name": "Infineon TLF35584 Safety Power IC (VQFN-48/LQFP-64)",
+  "cat": "Power & Modules",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "QFP_TQFP",
+  "dimsMm": [
+    10,
+    10,
+    3.2
+  ],
+  "w": 511,
+  "h": 512,
+  "hiresW": 515,
+  "hiresH": 516,
+  "bbox": [
+    0.0505,
+    0.0504,
+    0.9495,
+    0.9496
+  ],
+  "source": "blender-cycles-jedec",
+  "sourceUrl": "https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/255cd7ac37ae896268122e58f090fb2b20c4ef0e/Package_QFP.3dshapes/LQFP-64_10x10mm_P0.5mm.step",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "WDI",
+      "name": "WDI (16/21)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0694,
+      "y": 0.2864
+    },
+    {
+      "id": "ROT",
+      "name": "ROT (17/22)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0694,
+      "y": 0.4288
+    },
+    {
+      "id": "INT",
+      "name": "INT (18/23)",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.0694,
+      "y": 0.5712
+    },
+    {
+      "id": "ERR",
+      "name": "ERR (20/25)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0694,
+      "y": 0.7136
+    },
+    {
+      "id": "VSX",
+      "name": "VSx \u26a0",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2869,
+      "y": 0.9307
+    },
+    {
+      "id": "VBAT",
+      "name": "VBat \u26a0",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.4296,
+      "y": 0.9307
+    },
+    {
+      "id": "GND",
+      "name": "GND \u26a0",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.5723,
+      "y": 0.9307
+    }
+  ]
+}

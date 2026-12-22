@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-thinkpad-t16-gen3",
+  "name": "Lenovo ThinkPad T16 Gen 3 (Intel)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    359.7,
+    250.8,
+    19.64
+  ],
+  "w": 512,
+  "h": 450,
+  "hiresW": 648,
+  "hiresH": 569,
+  "bbox": [
+    0.0494,
+    0.0562,
+    0.9506,
+    0.9438
+  ],
+  "source": "p1-ofp.static.pub",
+  "sourceUrl": "https://p1-ofp.static.pub/fes/cms/2024/03/20/d03kqdwmcdhm5jlrd503v93y0hv72n243294.png",
+  "clipScore": 0.218,
+  "pins": [
+    {
+      "id": "USBC",
+      "name": "2\u00d7 TB4 (charge)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.172,
+      "y": 0.8462
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2813,
+      "y": 0.8462
+    },
+    {
+      "id": "DISPLAY",
+      "name": "16in 16:10",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3907,
+      "y": 0.8462
+    },
+    {
+      "id": "RAM",
+      "name": "2\u00d7 DDR5 SODIMM",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8462
+    },
+    {
+      "id": "STORAGE",
+      "name": "M.2 2280",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6093,
+      "y": 0.8462
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7187,
+      "y": 0.8462
+    },
+    {
+      "id": "BATT",
+      "name": "52.5/86Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.828,
+      "y": 0.8462
+    }
+  ]
+}

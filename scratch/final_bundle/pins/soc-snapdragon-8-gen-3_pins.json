@@ -1,0 +1,87 @@
+{
+  "slug": "soc-snapdragon-8-gen-3",
+  "name": "Qualcomm Snapdragon 8 Gen 3",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    56,
+    56,
+    3.2
+  ],
+  "w": 512,
+  "h": 466,
+  "hiresW": 793,
+  "hiresH": 721,
+  "bbox": [
+    0.0492,
+    0.0541,
+    0.9508,
+    0.9459
+  ],
+  "source": "cf-images.us-east-1.prod.boltdns.net",
+  "sourceUrl": "https://cf-images.us-east-1.prod.boltdns.net/v1/static/1414329538001/450d9315-37ed-4166-9439-749f39e8378d/09e969d7-3a5d-4dfb-b6a2-71443a2048a4/1280x720/match/image.jpg",
+  "clipScore": 0.2594,
+  "pins": [
+    {
+      "id": "VCCIN",
+      "name": "VCCIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2374,
+      "y": 0.3377
+    },
+    {
+      "id": "VCORE",
+      "name": "VCORE",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2374,
+      "y": 0.5
+    },
+    {
+      "id": "VCCIO",
+      "name": "VCCIO",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2374,
+      "y": 0.6623
+    },
+    {
+      "id": "VSS",
+      "name": "VSS (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.7626,
+      "y": 0.5
+    },
+    {
+      "id": "PLTRST",
+      "name": "PLTRST#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.7626,
+      "y": 0.3377
+    },
+    {
+      "id": "BCLK",
+      "name": "BCLK",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7626,
+      "y": 0.6623
+    }
+  ]
+}

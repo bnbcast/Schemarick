@@ -1,0 +1,18 @@
+{
+  "slug": "pir-hc-sr501",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2034,
+  "clipNegMax": 0.1677,
+  "fgRatio": 0.373,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "zaitronics.com.au",
+  "sourceUrl": "https://zaitronics.com.au/cdn/shop/files/HC-SR501-Adjust-IR-Pyroelectric-Infrared-PIR-Motion-Sensor-Detector-Module-Motion-Sensor-Detector-Module-HC_jpg.png?v=1727077116&width=800"
+}

@@ -1,0 +1,18 @@
+{
+  "slug": "ili9341-tft",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2381,
+  "clipNegMax": 0.1727,
+  "fgRatio": 0.7217,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "elecrow.com",
+  "sourceUrl": "https://www.elecrow.com/media/catalog/product/cache/b6b9577937e6a96f50e53ddc42983628/2/_/2.8inch_tft_spi_module.jpg"
+}

@@ -1,0 +1,18 @@
+{
+  "slug": "psu-corsair-hx1000i",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.276,
+  "clipNegMax": 0.1807,
+  "fgRatio": 0.5393,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "assets.corsair.com",
+  "sourceUrl": "https://assets.corsair.com/image/upload/c_pad,q_auto,h_1024,w_1024,f_auto/products/Power-Supply-Units/CP-9020074-UK/Gallery/HX1000i_001.webp"
+}

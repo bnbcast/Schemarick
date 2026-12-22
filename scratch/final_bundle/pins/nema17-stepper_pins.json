@@ -1,0 +1,67 @@
+{
+  "slug": "nema17-stepper",
+  "name": "NEMA17 Stepper Motor (42\u00d742)",
+  "cat": "Actuators & Displays",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    67.2,
+    53.2,
+    3.2
+  ],
+  "w": 512,
+  "h": 499,
+  "hiresW": 1170,
+  "hiresH": 1140,
+  "bbox": [
+    0.0496,
+    0.0509,
+    0.9504,
+    0.9491
+  ],
+  "source": "3d.nice-cdn.com",
+  "sourceUrl": "https://3d.nice-cdn.com/upload/image/product/large/default/bondtech-nema17-25mm-hybrid-stepper-motor-832300-fr.jpg",
+  "clipScore": 0.2421,
+  "pins": [
+    {
+      "id": "A+",
+      "name": "A+",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1584,
+      "y": 0.728
+    },
+    {
+      "id": "A-",
+      "name": "A\u2212",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1448,
+      "y": 0.7796
+    },
+    {
+      "id": "B+",
+      "name": "B+",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1858,
+      "y": 0.8226
+    },
+    {
+      "id": "B-",
+      "name": "B\u2212",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2131,
+      "y": 0.8485
+    }
+  ]
+}

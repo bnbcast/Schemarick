@@ -1,0 +1,86 @@
+{
+  "slug": "ic-tmp102",
+  "name": "TI TMP102 Temperature Sensor IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "QFN_DFN",
+  "dimsMm": [
+    7,
+    7,
+    3.2
+  ],
+  "w": 512,
+  "h": 474,
+  "hiresW": 516,
+  "hiresH": 478,
+  "bbox": [
+    0.0504,
+    0.0544,
+    0.9496,
+    0.9456
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "SCL",
+      "type": "clock",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.0665,
+      "y": 0.1816
+    },
+    {
+      "id": "2",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.0665,
+      "y": 0.5
+    },
+    {
+      "id": "3",
+      "name": "ALERT",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0665,
+      "y": 0.8184
+    },
+    {
+      "id": "4",
+      "name": "ADD0",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9335,
+      "y": 0.8184
+    },
+    {
+      "id": "5",
+      "name": "V+",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9335,
+      "y": 0.5
+    },
+    {
+      "id": "6",
+      "name": "SDA",
+      "type": "signal",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.9335,
+      "y": 0.1816
+    }
+  ]
+}

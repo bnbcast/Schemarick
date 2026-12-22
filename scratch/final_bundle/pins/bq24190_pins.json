@@ -1,0 +1,277 @@
+{
+  "slug": "bq24190",
+  "name": "BQ24190 Battery Charger IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DIP",
+  "dimsMm": [
+    4,
+    4,
+    3.2
+  ],
+  "w": 173,
+  "h": 512,
+  "hiresW": 173,
+  "hiresH": 513,
+  "bbox": [
+    0.1445,
+    0.0487,
+    0.8555,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "VBUS",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1539,
+      "y": 0.1007
+    },
+    {
+      "id": "2",
+      "name": "D+",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.1539,
+      "y": 0.1674
+    },
+    {
+      "id": "3",
+      "name": "D\u2212",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.1539,
+      "y": 0.234
+    },
+    {
+      "id": "4",
+      "name": "STAT",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1539,
+      "y": 0.3007
+    },
+    {
+      "id": "5",
+      "name": "SCL",
+      "type": "clock",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.1539,
+      "y": 0.3674
+    },
+    {
+      "id": "6",
+      "name": "SDA",
+      "type": "signal",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.1539,
+      "y": 0.4341
+    },
+    {
+      "id": "7",
+      "name": "INT",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.1539,
+      "y": 0.5007
+    },
+    {
+      "id": "8",
+      "name": "OTG",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1539,
+      "y": 0.5674
+    },
+    {
+      "id": "9",
+      "name": "CE",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1539,
+      "y": 0.6341
+    },
+    {
+      "id": "10",
+      "name": "ILIM",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.1539,
+      "y": 0.7008
+    },
+    {
+      "id": "11",
+      "name": "TS1",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.1539,
+      "y": 0.7674
+    },
+    {
+      "id": "12",
+      "name": "TS2",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.1539,
+      "y": 0.8341
+    },
+    {
+      "id": "13",
+      "name": "BAT",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1539,
+      "y": 0.9008
+    },
+    {
+      "id": "14",
+      "name": "BAT",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8403,
+      "y": 0.9008
+    },
+    {
+      "id": "15",
+      "name": "SYS",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8403,
+      "y": 0.8341
+    },
+    {
+      "id": "16",
+      "name": "SYS",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8403,
+      "y": 0.7674
+    },
+    {
+      "id": "17",
+      "name": "PGND",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8403,
+      "y": 0.7008
+    },
+    {
+      "id": "18",
+      "name": "PGND",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8403,
+      "y": 0.6341
+    },
+    {
+      "id": "19",
+      "name": "SW",
+      "type": "signal",
+      "buses": [
+        "CTRL",
+        "Signal"
+      ],
+      "x": 0.8403,
+      "y": 0.5674
+    },
+    {
+      "id": "20",
+      "name": "SW",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8403,
+      "y": 0.5007
+    },
+    {
+      "id": "21",
+      "name": "BTST",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8403,
+      "y": 0.4341
+    },
+    {
+      "id": "22",
+      "name": "REGN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8403,
+      "y": 0.3674
+    },
+    {
+      "id": "23",
+      "name": "PMID",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8403,
+      "y": 0.3007
+    },
+    {
+      "id": "24",
+      "name": "VBUS",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8403,
+      "y": 0.234
+    },
+    {
+      "id": "EP",
+      "name": "EP",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8403,
+      "y": 0.1674
+    }
+  ]
+}

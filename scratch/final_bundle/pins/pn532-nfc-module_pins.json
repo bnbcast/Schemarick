@@ -1,0 +1,146 @@
+{
+  "slug": "pn532-nfc-module",
+  "name": "PN532 NFC/RFID Module",
+  "cat": "Power & Modules",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    47.6,
+    33.6,
+    3.2
+  ],
+  "w": 512,
+  "h": 377,
+  "hiresW": 726,
+  "hiresH": 534,
+  "bbox": [
+    0.0496,
+    0.0674,
+    0.9504,
+    0.9326
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "SCL",
+      "name": "SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.2298,
+      "y": 0.8011
+    },
+    {
+      "id": "SDA",
+      "name": "SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.3228,
+      "y": 0.8011
+    },
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.4158,
+      "y": 0.8011
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.5089,
+      "y": 0.8011
+    },
+    {
+      "id": "SCK",
+      "name": "SCK",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.8411,
+      "y": 0.2591
+    },
+    {
+      "id": "MISO",
+      "name": "MISO",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.8411,
+      "y": 0.3374
+    },
+    {
+      "id": "MOSI",
+      "name": "MOSI",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.8411,
+      "y": 0.4157
+    },
+    {
+      "id": "SS",
+      "name": "SS (NSS)",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.8411,
+      "y": 0.494
+    },
+    {
+      "id": "VCC2",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8411,
+      "y": 0.5723
+    },
+    {
+      "id": "GND2",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8411,
+      "y": 0.6505
+    },
+    {
+      "id": "IRQ",
+      "name": "IRQ",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.8411,
+      "y": 0.7289
+    },
+    {
+      "id": "RSTO",
+      "name": "RSTO",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8411,
+      "y": 0.8071
+    }
+  ]
+}

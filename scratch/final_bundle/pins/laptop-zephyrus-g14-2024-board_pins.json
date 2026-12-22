@@ -1,0 +1,107 @@
+{
+  "slug": "laptop-zephyrus-g14-2024-board",
+  "name": "ASUS ROG Zephyrus G14 (2024) Motherboard",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    61.6,
+    3.2
+  ],
+  "w": 512,
+  "h": 374,
+  "hiresW": 1454,
+  "hiresH": 1062,
+  "bbox": [
+    0.0495,
+    0.0678,
+    0.9505,
+    0.9322
+  ],
+  "source": "i5.walmartimages.com",
+  "sourceUrl": "https://i5.walmartimages.com/seo/ASUS-ROG-Strix-G17-2023-17-3-QHD-240Hz-Gaming-Laptop-AMD-Ryzen-9-7845HX-NVIDIA-GeForce-RTX-4060-16GB-DDR5-RAM-1TB-SSD-Windows-11-G713PV-WS94_8a5257b2-883c-477e-8142-35b46352f92a.0b55fb46033257cd57f4aada7acef161.jpeg",
+  "clipScore": 0.2664,
+  "pins": [
+    {
+      "id": "BARREL",
+      "name": "Slim Power",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1557,
+      "y": 0.854
+    },
+    {
+      "id": "USBC",
+      "name": "USB4/USB-C",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2485,
+      "y": 0.854
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.3415,
+      "y": 0.854
+    },
+    {
+      "id": "RAM",
+      "name": "LPDDR5X",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.4344,
+      "y": 0.854
+    },
+    {
+      "id": "M2",
+      "name": "M.2 slot",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5273,
+      "y": 0.854
+    },
+    {
+      "id": "GPU",
+      "name": "RTX Laptop GPU",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6203,
+      "y": 0.854
+    },
+    {
+      "id": "BATT",
+      "name": "Battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.7132,
+      "y": 0.854
+    },
+    {
+      "id": "DISPLAY",
+      "name": "Display",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8061,
+      "y": 0.854
+    }
+  ]
+}

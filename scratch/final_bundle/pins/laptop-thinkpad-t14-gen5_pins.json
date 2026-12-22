@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-thinkpad-t14-gen5",
+  "name": "Lenovo ThinkPad T14 Gen 5 (Intel)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    315.9,
+    223.7,
+    17.7
+  ],
+  "w": 507,
+  "h": 399,
+  "hiresW": 507,
+  "hiresH": 399,
+  "bbox": [
+    0.0493,
+    0.0627,
+    0.9507,
+    0.9373
+  ],
+  "source": "product.hstatic.net",
+  "sourceUrl": "https://product.hstatic.net/200000266663/product/thinkpad_t14_gen_5_amd_ct2_01_57f12fadca704f379b1e55e53c7338fc.jpg",
+  "clipScore": 0.234,
+  "pins": [
+    {
+      "id": "USBC",
+      "name": "2\u00d7 TB4 (charge)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1719,
+      "y": 0.8412
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2812,
+      "y": 0.8412
+    },
+    {
+      "id": "DISPLAY",
+      "name": "14in 16:10",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3907,
+      "y": 0.8412
+    },
+    {
+      "id": "RAM",
+      "name": "2\u00d7 DDR5 SODIMM",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8412
+    },
+    {
+      "id": "STORAGE",
+      "name": "M.2 2280",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6093,
+      "y": 0.8412
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7188,
+      "y": 0.8412
+    },
+    {
+      "id": "BATT",
+      "name": "39.3/52.5Wh",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8281,
+      "y": 0.8412
+    }
+  ]
+}

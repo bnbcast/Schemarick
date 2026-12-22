@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-razer-blade-16-2025",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.274,
+  "clipNegMax": 0.2055,
+  "fgRatio": 0.405,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "cdn.mos.cms.futurecdn.net",
+  "sourceUrl": "https://cdn.mos.cms.futurecdn.net/VYk7MFHeohPQyfAcBipRMi.jpg"
+}

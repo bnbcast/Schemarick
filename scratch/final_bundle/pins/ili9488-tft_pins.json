@@ -1,0 +1,127 @@
+{
+  "slug": "ili9488-tft",
+  "name": "EastRising ER-TFTM035-6 ILI9488 3.5\u2033 TFT Module",
+  "cat": "Actuators & Displays",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    53.2,
+    48.2,
+    3.2
+  ],
+  "w": 512,
+  "h": 468,
+  "hiresW": 726,
+  "hiresH": 664,
+  "bbox": [
+    0.0496,
+    0.0542,
+    0.9504,
+    0.9458
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "GND",
+      "name": "GND (JP1-1)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.175,
+      "y": 0.2138
+    },
+    {
+      "id": "VDD",
+      "name": "VDD (JP1-2)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.175,
+      "y": 0.2745
+    },
+    {
+      "id": "RST",
+      "name": "/RESET (JP1-21)",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.175,
+      "y": 0.3352
+    },
+    {
+      "id": "CS",
+      "name": "LCD_/CS (JP1-23)",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.175,
+      "y": 0.3959
+    },
+    {
+      "id": "SCL",
+      "name": "SCL (JP1-24)",
+      "type": "clock",
+      "buses": [
+        "I2C",
+        "SPI"
+      ],
+      "x": 0.175,
+      "y": 0.4567
+    },
+    {
+      "id": "DC",
+      "name": "D/C (JP1-25)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.175,
+      "y": 0.5174
+    },
+    {
+      "id": "SDI",
+      "name": "LCD_SDI (JP1-27)",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.175,
+      "y": 0.5781
+    },
+    {
+      "id": "SDO",
+      "name": "LCD_SDO (JP1-28)",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.175,
+      "y": 0.6388
+    },
+    {
+      "id": "BL",
+      "name": "BL_ON/OFF (JP1-29)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.175,
+      "y": 0.6995
+    },
+    {
+      "id": "GND2",
+      "name": "GND (JP1-40)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.175,
+      "y": 0.7602
+    }
+  ]
+}

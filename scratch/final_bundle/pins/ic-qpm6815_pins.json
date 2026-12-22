@@ -1,0 +1,66 @@
+{
+  "slug": "ic-qpm6815",
+  "name": "Qualcomm QPM6815 RF Front-End Module",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "QFN_DFN",
+  "dimsMm": [
+    7,
+    7,
+    3.2
+  ],
+  "w": 512,
+  "h": 474,
+  "hiresW": 516,
+  "hiresH": 478,
+  "bbox": [
+    0.0504,
+    0.0544,
+    0.9496,
+    0.9456
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VBAT",
+      "name": "VBAT",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.1816
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.0665,
+      "y": 0.8184
+    },
+    {
+      "id": "CTRL",
+      "name": "CTRL",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9335,
+      "y": 0.8184
+    },
+    {
+      "id": "RF",
+      "name": "RF",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9335,
+      "y": 0.1816
+    }
+  ]
+}

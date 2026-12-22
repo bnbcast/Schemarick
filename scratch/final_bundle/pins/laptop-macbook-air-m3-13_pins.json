@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-macbook-air-m3-13",
+  "name": "Apple MacBook Air 13 (M3, 2024)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    304.1,
+    215,
+    11.3
+  ],
+  "w": 512,
+  "h": 378,
+  "hiresW": 1118,
+  "hiresH": 825,
+  "bbox": [
+    0.0492,
+    0.0667,
+    0.9508,
+    0.9333
+  ],
+  "source": "appleshop.com.pk",
+  "sourceUrl": "https://appleshop.com.pk/wp-content/uploads/2024/03/mba13-m3-starlight-gallery5.jpeg",
+  "clipScore": 0.2082,
+  "pins": [
+    {
+      "id": "MAGSAFE",
+      "name": "MagSafe 3",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1718,
+      "y": 0.838
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2812,
+      "y": 0.838
+    },
+    {
+      "id": "TB",
+      "name": "2\u00d7 Thunderbolt/USB4",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3906,
+      "y": 0.838
+    },
+    {
+      "id": "DISPLAY",
+      "name": "13.6in Liquid Retina",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.838
+    },
+    {
+      "id": "RAM",
+      "name": "Unified memory",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6094,
+      "y": 0.838
+    },
+    {
+      "id": "STORAGE",
+      "name": "Storage",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7188,
+      "y": 0.838
+    },
+    {
+      "id": "BATT",
+      "name": "52.6Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8282,
+      "y": 0.838
+    }
+  ]
+}

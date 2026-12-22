@@ -1,0 +1,77 @@
+{
+  "slug": "ds1302-rtc-module",
+  "name": "DS1302 RTC Module (with Battery)",
+  "cat": "Power & Modules",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    42,
+    30.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 294,
+  "hiresW": 985,
+  "hiresH": 566,
+  "bbox": [
+    0.0497,
+    0.0866,
+    0.9503,
+    0.9134
+  ],
+  "source": "rees52.com",
+  "sourceUrl": "https://rees52.com/cdn/shop/files/NA227-2.jpg?v=1711141895&width=1946",
+  "clipScore": 0.218,
+  "pins": [
+    {
+      "id": "CLK",
+      "name": "CLK (SCLK)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1285,
+      "y": 0.541
+    },
+    {
+      "id": "IO",
+      "name": "IO (DAT)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1285,
+      "y": 0.6573
+    },
+    {
+      "id": "RST",
+      "name": "RST (CE)",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.1285,
+      "y": 0.7736
+    },
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1285,
+      "y": 0.3085
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1285,
+      "y": 0.4248
+    }
+  ]
+}

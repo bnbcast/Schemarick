@@ -1,0 +1,67 @@
+{
+  "slug": "ic-sgm2212",
+  "name": "SGMICRO SGM2212 LDO (SOT-223-3)",
+  "cat": "Power & Modules",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "SOT223",
+  "dimsMm": [
+    6.5,
+    3.5,
+    3.2
+  ],
+  "w": 512,
+  "h": 484,
+  "hiresW": 516,
+  "hiresH": 488,
+  "bbox": [
+    0.0504,
+    0.0533,
+    0.9496,
+    0.9467
+  ],
+  "source": "blender-cycles-jedec",
+  "sourceUrl": "https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/255cd7ac37ae896268122e58f090fb2b20c4ef0e/Package_TO_SOT_SMD.3dshapes/SOT-223.step",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "GND",
+      "name": "GND (1)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1962,
+      "y": 0.9142
+    },
+    {
+      "id": "VOUT",
+      "name": "VOUT (2)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.5,
+      "y": 0.9142
+    },
+    {
+      "id": "VIN",
+      "name": "VIN (3)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8038,
+      "y": 0.9142
+    },
+    {
+      "id": "TAB",
+      "name": "TAB (VOUT)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.5,
+      "y": 0.0858
+    }
+  ]
+}

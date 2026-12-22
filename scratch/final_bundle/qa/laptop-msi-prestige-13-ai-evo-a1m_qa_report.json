@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-msi-prestige-13-ai-evo-a1m",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2617,
+  "clipNegMax": 0.2224,
+  "fgRatio": 0.2603,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "storage-asset.msi.com",
+  "sourceUrl": "https://storage-asset.msi.com/event/2023/NB/13thGen-Prestige13Evo/images/product-photo/white-01.png"
+}

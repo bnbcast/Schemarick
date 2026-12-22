@@ -1,0 +1,58 @@
+{
+  "slug": "mg996r",
+  "name": "MG996R High-Torque Servo",
+  "cat": "Actuators & Displays",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    47.6,
+    33,
+    3.2
+  ],
+  "w": 512,
+  "h": 453,
+  "hiresW": 810,
+  "hiresH": 716,
+  "bbox": [
+    0.0494,
+    0.0559,
+    0.9506,
+    0.9441
+  ],
+  "source": "askelectronics.co.ke",
+  "sourceUrl": "https://askelectronics.co.ke/wp-content/uploads/2018/10/260-556bf6.jpeg",
+  "clipScore": 0.2123,
+  "pins": [
+    {
+      "id": "SIG",
+      "name": "Signal (orange)",
+      "type": "pwm",
+      "buses": [
+        "Signal",
+        "PWM"
+      ],
+      "x": 0.8377,
+      "y": 0.6987
+    },
+    {
+      "id": "VCC",
+      "name": "VCC (red)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8473,
+      "y": 0.7192
+    },
+    {
+      "id": "GND",
+      "name": "GND (brown)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8377,
+      "y": 0.7397
+    }
+  ]
+}

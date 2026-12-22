@@ -1,0 +1,18 @@
+{
+  "slug": "gpu-rtx4080-super",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2543,
+  "clipNegMax": 0.1802,
+  "fgRatio": 0.5836,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "dlcdnwebimgs.asus.com",
+  "sourceUrl": "https://dlcdnwebimgs.asus.com/files/media/5057B6E8-5DFB-4556-AEC2-4800DC059B44/v1/img/kv/pd.png"
+}

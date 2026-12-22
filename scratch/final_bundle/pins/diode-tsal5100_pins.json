@@ -1,0 +1,46 @@
+{
+  "slug": "diode-tsal5100",
+  "name": "Vishay TSAL5100 IR Emitting Diode",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DO41_EPOXY_DIODE",
+  "dimsMm": [
+    17,
+    2.7,
+    3.2
+  ],
+  "w": 512,
+  "h": 127,
+  "hiresW": 516,
+  "hiresH": 128,
+  "bbox": [
+    0.0504,
+    0.2031,
+    0.9496,
+    0.7969
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "A",
+      "name": "Lead A (drawing)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0711,
+      "y": 0.5
+    },
+    {
+      "id": "K",
+      "name": "Lead K (drawing)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9289,
+      "y": 0.5
+    }
+  ]
+}

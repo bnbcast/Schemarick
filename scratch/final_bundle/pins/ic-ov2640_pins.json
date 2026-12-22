@@ -1,0 +1,266 @@
+{
+  "slug": "ic-ov2640",
+  "name": "OmniVision OV2640 Camera Module (24-pin FPC)",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "QFN_DFN",
+  "dimsMm": [
+    7,
+    7,
+    3.2
+  ],
+  "w": 512,
+  "h": 474,
+  "hiresW": 516,
+  "hiresH": 478,
+  "bbox": [
+    0.0504,
+    0.0544,
+    0.9496,
+    0.9456
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "Y0 (1)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0665,
+      "y": 0.1816
+    },
+    {
+      "id": "2",
+      "name": "Y1 (2)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0665,
+      "y": 0.2395
+    },
+    {
+      "id": "3",
+      "name": "Y4 (3)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0665,
+      "y": 0.2974
+    },
+    {
+      "id": "4",
+      "name": "Y3 (4)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0665,
+      "y": 0.3553
+    },
+    {
+      "id": "5",
+      "name": "Y5 (5)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0665,
+      "y": 0.4132
+    },
+    {
+      "id": "6",
+      "name": "Y2 (6)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0665,
+      "y": 0.4711
+    },
+    {
+      "id": "7",
+      "name": "Y6 (7)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0665,
+      "y": 0.5289
+    },
+    {
+      "id": "8",
+      "name": "PCLK (8)",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0665,
+      "y": 0.5868
+    },
+    {
+      "id": "9",
+      "name": "Y7 (9)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0665,
+      "y": 0.6447
+    },
+    {
+      "id": "10",
+      "name": "DGND (10)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.7026
+    },
+    {
+      "id": "11",
+      "name": "Y8 (11)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0665,
+      "y": 0.7605
+    },
+    {
+      "id": "12",
+      "name": "XCLK1 (12)",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0665,
+      "y": 0.8184
+    },
+    {
+      "id": "13",
+      "name": "Y9 (13)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9335,
+      "y": 0.8184
+    },
+    {
+      "id": "14",
+      "name": "DOVDD (14)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9335,
+      "y": 0.7605
+    },
+    {
+      "id": "15",
+      "name": "DVDD (15)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9335,
+      "y": 0.7026
+    },
+    {
+      "id": "16",
+      "name": "HREF (16)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9335,
+      "y": 0.6447
+    },
+    {
+      "id": "17",
+      "name": "PWDN (17)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9335,
+      "y": 0.5868
+    },
+    {
+      "id": "18",
+      "name": "VSYNC (18)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9335,
+      "y": 0.5289
+    },
+    {
+      "id": "19",
+      "name": "RESET (19)",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.9335,
+      "y": 0.4711
+    },
+    {
+      "id": "20",
+      "name": "SIO_C (20)",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.9335,
+      "y": 0.4132
+    },
+    {
+      "id": "21",
+      "name": "AVDD (21)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9335,
+      "y": 0.3553
+    },
+    {
+      "id": "22",
+      "name": "SIO_D (22)",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.9335,
+      "y": 0.2974
+    },
+    {
+      "id": "23",
+      "name": "AGND (23)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9335,
+      "y": 0.2395
+    },
+    {
+      "id": "24",
+      "name": "NC (24)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9335,
+      "y": 0.1816
+    }
+  ]
+}

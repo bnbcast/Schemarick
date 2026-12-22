@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-lenovo-loq-15iax9",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2372,
+  "clipNegMax": 0.1805,
+  "fgRatio": 0.3978,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "file.hstatic.net",
+  "sourceUrl": "https://file.hstatic.net/200000722513/file/gearvn-laptop-gaming-lenovo-loq-15iax9-83gs000fvn-1_f9cc39cb9519458faa51efc17019df63.png"
+}

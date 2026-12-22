@@ -1,0 +1,127 @@
+{
+  "slug": "arduino-due",
+  "name": "Arduino Due",
+  "cat": "Microcontrollers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    61.6,
+    50.4,
+    3.2
+  ],
+  "w": 512,
+  "h": 290,
+  "hiresW": 936,
+  "hiresH": 531,
+  "bbox": [
+    0.0491,
+    0.0866,
+    0.9509,
+    0.9134
+  ],
+  "source": "store-usa.arduino.cc",
+  "sourceUrl": "https://store-usa.arduino.cc/cdn/shop/files/A000062_00.front_934x700.jpg?v=1727102652",
+  "clipScore": 0.2555,
+  "pins": [
+    {
+      "id": "3V3",
+      "name": "3.3 V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1061,
+      "y": 0.2534
+    },
+    {
+      "id": "5V",
+      "name": "5 V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1061,
+      "y": 0.3746
+    },
+    {
+      "id": "A0",
+      "name": "A0",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1061,
+      "y": 0.5
+    },
+    {
+      "id": "DAC0",
+      "name": "DAC0",
+      "type": "analog-out",
+      "buses": [
+        "DAC"
+      ],
+      "x": 0.1061,
+      "y": 0.6254
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "gnd",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1061,
+      "y": 0.7466
+    },
+    {
+      "id": "D20",
+      "name": "SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.8939,
+      "y": 0.2534
+    },
+    {
+      "id": "D21",
+      "name": "SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.8939,
+      "y": 0.3746
+    },
+    {
+      "id": "TX0",
+      "name": "TX0",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.8939,
+      "y": 0.5
+    },
+    {
+      "id": "RX0",
+      "name": "RX0",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.8939,
+      "y": 0.6254
+    },
+    {
+      "id": "CANRX",
+      "name": "CANRX",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8939,
+      "y": 0.7466
+    }
+  ]
+}

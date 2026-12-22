@@ -1,0 +1,387 @@
+{
+  "slug": "arduino-mega-2560",
+  "name": "Arduino Mega 2560",
+  "cat": "Microcontrollers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    101.52,
+    53.3,
+    3.2
+  ],
+  "w": 512,
+  "h": 279,
+  "hiresW": 790,
+  "hiresH": 431,
+  "bbox": [
+    0.0494,
+    0.0905,
+    0.9506,
+    0.9095
+  ],
+  "source": "admin.techshopbd.com",
+  "sourceUrl": "https://admin.techshopbd.com/uploads/product/Arduino-Mega-2560-Top.jpg",
+  "clipScore": 0.2306,
+  "pins": [
+    {
+      "id": "5V",
+      "name": "5V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1268,
+      "y": 0.439
+    },
+    {
+      "id": "3V3",
+      "name": "3.3V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1268,
+      "y": 0.4187
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1268,
+      "y": 0.4616
+    },
+    {
+      "id": "GND2",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1268,
+      "y": 0.482
+    },
+    {
+      "id": "VIN",
+      "name": "VIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1268,
+      "y": 0.5045
+    },
+    {
+      "id": "A0",
+      "name": "A0",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1268,
+      "y": 0.5452
+    },
+    {
+      "id": "A1",
+      "name": "A1",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1268,
+      "y": 0.5655
+    },
+    {
+      "id": "A2",
+      "name": "A2",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1268,
+      "y": 0.5859
+    },
+    {
+      "id": "A3",
+      "name": "A3",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1268,
+      "y": 0.6061
+    },
+    {
+      "id": "A4",
+      "name": "A4",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1268,
+      "y": 0.6265
+    },
+    {
+      "id": "A5",
+      "name": "A5",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1268,
+      "y": 0.6468
+    },
+    {
+      "id": "A6",
+      "name": "A6",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1268,
+      "y": 0.6671
+    },
+    {
+      "id": "A7",
+      "name": "A7",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1268,
+      "y": 0.6874
+    },
+    {
+      "id": "A8",
+      "name": "A8",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1268,
+      "y": 0.7078
+    },
+    {
+      "id": "A15",
+      "name": "A15",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1268,
+      "y": 0.8501
+    },
+    {
+      "id": "SCL",
+      "name": "SCL / D21",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.8732,
+      "y": 0.2786
+    },
+    {
+      "id": "SDA",
+      "name": "SDA / D20",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.8732,
+      "y": 0.299
+    },
+    {
+      "id": "D13",
+      "name": "D13 / LED",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8732,
+      "y": 0.3645
+    },
+    {
+      "id": "D12",
+      "name": "D12 / PWM",
+      "type": "pwm",
+      "buses": [
+        "GPIO",
+        "PWM"
+      ],
+      "x": 0.8732,
+      "y": 0.3871
+    },
+    {
+      "id": "D11",
+      "name": "D11 / PWM / MOSI",
+      "type": "pwm",
+      "buses": [
+        "SPI",
+        "PWM"
+      ],
+      "x": 0.8732,
+      "y": 0.4074
+    },
+    {
+      "id": "D10",
+      "name": "D10 / PWM / SS",
+      "type": "pwm",
+      "buses": [
+        "SPI",
+        "PWM"
+      ],
+      "x": 0.8732,
+      "y": 0.43
+    },
+    {
+      "id": "D9",
+      "name": "D9 / PWM",
+      "type": "pwm",
+      "buses": [
+        "GPIO",
+        "PWM"
+      ],
+      "x": 0.8732,
+      "y": 0.4526
+    },
+    {
+      "id": "D8",
+      "name": "D8",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8732,
+      "y": 0.4729
+    },
+    {
+      "id": "D7",
+      "name": "D7",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8732,
+      "y": 0.5045
+    },
+    {
+      "id": "D6",
+      "name": "D6 / PWM",
+      "type": "pwm",
+      "buses": [
+        "GPIO",
+        "PWM"
+      ],
+      "x": 0.8732,
+      "y": 0.5248
+    },
+    {
+      "id": "D5",
+      "name": "D5 / PWM",
+      "type": "pwm",
+      "buses": [
+        "GPIO",
+        "PWM"
+      ],
+      "x": 0.8732,
+      "y": 0.5474
+    },
+    {
+      "id": "D4",
+      "name": "D4 / PWM",
+      "type": "pwm",
+      "buses": [
+        "GPIO",
+        "PWM"
+      ],
+      "x": 0.8732,
+      "y": 0.5677
+    },
+    {
+      "id": "D3",
+      "name": "D3 / PWM / INT1",
+      "type": "pwm",
+      "buses": [
+        "CTRL",
+        "PWM"
+      ],
+      "x": 0.8732,
+      "y": 0.5881
+    },
+    {
+      "id": "D2",
+      "name": "D2 / INT0",
+      "type": "digital",
+      "buses": [
+        "CTRL",
+        "GPIO",
+        "PWM"
+      ],
+      "x": 0.8732,
+      "y": 0.6107
+    },
+    {
+      "id": "D50",
+      "name": "D50 / MISO",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.7789,
+      "y": 0.8523
+    },
+    {
+      "id": "D51",
+      "name": "D51 / MOSI",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.7994,
+      "y": 0.8523
+    },
+    {
+      "id": "D52",
+      "name": "D52 / SCK",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.824,
+      "y": 0.8523
+    },
+    {
+      "id": "D53",
+      "name": "D53 / SS",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.8445,
+      "y": 0.8523
+    },
+    {
+      "id": "D0",
+      "name": "D0 / RX0",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.8732,
+      "y": 0.6536
+    },
+    {
+      "id": "D1",
+      "name": "D1 / TX0",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.8732,
+      "y": 0.631
+    }
+  ]
+}

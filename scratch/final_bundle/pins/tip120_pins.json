@@ -1,0 +1,67 @@
+{
+  "slug": "tip120",
+  "name": "onsemi TIP120 Darlington Transistor (TO-220)",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "TO220",
+  "dimsMm": [
+    10.2,
+    18.5,
+    3.2
+  ],
+  "w": 250,
+  "h": 512,
+  "hiresW": 252,
+  "hiresH": 516,
+  "bbox": [
+    0.1032,
+    0.0504,
+    0.8968,
+    0.9496
+  ],
+  "source": "blender-cycles-jedec",
+  "sourceUrl": "https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/255cd7ac37ae896268122e58f090fb2b20c4ef0e/Package_TO_SOT_THT.3dshapes/TO-220-3_Vertical.step",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "B",
+      "name": "B (1)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.209,
+      "y": 0.9337
+    },
+    {
+      "id": "C",
+      "name": "C (2)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.403,
+      "y": 0.9337
+    },
+    {
+      "id": "E",
+      "name": "E (3)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.597,
+      "y": 0.9337
+    },
+    {
+      "id": "TAB",
+      "name": "TAB (4) C",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.791,
+      "y": 0.9337
+    }
+  ]
+}

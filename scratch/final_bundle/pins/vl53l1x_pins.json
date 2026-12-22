@@ -1,0 +1,87 @@
+{
+  "slug": "vl53l1x",
+  "name": "VL53L1X Time-of-Flight Sensor",
+  "cat": "Sensors",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    47.6,
+    34.2,
+    3.2
+  ],
+  "w": 512,
+  "h": 244,
+  "hiresW": 822,
+  "hiresH": 391,
+  "bbox": [
+    0.0499,
+    0.1049,
+    0.9501,
+    0.8951
+  ],
+  "source": "quartzcomponents.com",
+  "sourceUrl": "https://quartzcomponents.com/cdn/shop/files/VL53L1XTime-of-Flight_ToF_DistanceSensorModule_1024x1024@2x.jpg?v=1755580267",
+  "clipScore": 0.1934,
+  "pins": [
+    {
+      "id": "VIN",
+      "name": "VIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2832,
+      "y": 0.7653
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.3699,
+      "y": 0.7653
+    },
+    {
+      "id": "SCL",
+      "name": "SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.4567,
+      "y": 0.7653
+    },
+    {
+      "id": "SDA",
+      "name": "SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.5433,
+      "y": 0.7653
+    },
+    {
+      "id": "GPIO1",
+      "name": "GPIO1",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.6301,
+      "y": 0.7653
+    },
+    {
+      "id": "XSHUT",
+      "name": "XSHUT",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.7168,
+      "y": 0.7653
+    }
+  ]
+}

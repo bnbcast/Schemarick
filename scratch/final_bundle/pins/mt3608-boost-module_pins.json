@@ -1,0 +1,66 @@
+{
+  "slug": "mt3608-boost-module",
+  "name": "MT3608 Boost Converter Module",
+  "cat": "Power & Modules",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    47.6,
+    28,
+    3.2
+  ],
+  "w": 512,
+  "h": 323,
+  "hiresW": 726,
+  "hiresH": 458,
+  "bbox": [
+    0.0496,
+    0.0786,
+    0.9504,
+    0.9214
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "IN+",
+      "name": "IN+",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.212,
+      "y": 0.3736
+    },
+    {
+      "id": "IN-",
+      "name": "IN\u2212",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.212,
+      "y": 0.6264
+    },
+    {
+      "id": "OUT+",
+      "name": "OUT+",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.788,
+      "y": 0.3736
+    },
+    {
+      "id": "OUT-",
+      "name": "OUT\u2212",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.788,
+      "y": 0.6264
+    }
+  ]
+}

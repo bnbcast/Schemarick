@@ -1,0 +1,18 @@
+{
+  "slug": "soc-snapdragon-425",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2405,
+  "clipNegMax": 0.1736,
+  "fgRatio": 0.5612,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "cdn.lesnumeriques.com",
+  "sourceUrl": "https://cdn.lesnumeriques.com/optim/news/39/39669/54e60aa27be78__1200_678__overflow.jpg"
+}

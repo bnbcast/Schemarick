@@ -1,0 +1,56 @@
+{
+  "slug": "ds18b20-waterproof",
+  "name": "DS18B20 Waterproof Probe",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    61.6,
+    30.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 282,
+  "hiresW": 726,
+  "hiresH": 400,
+  "bbox": [
+    0.0496,
+    0.09,
+    0.9504,
+    0.91
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VDD",
+      "name": "VDD (red)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8615,
+      "y": 0.2329
+    },
+    {
+      "id": "DQ",
+      "name": "DQ (yellow)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8615,
+      "y": 0.3447
+    },
+    {
+      "id": "GND",
+      "name": "GND (black)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8615,
+      "y": 0.4565
+    }
+  ]
+}

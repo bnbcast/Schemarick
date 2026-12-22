@@ -1,0 +1,18 @@
+{
+  "slug": "cooler-nh-u12a",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.308,
+  "clipNegMax": 0.1923,
+  "fgRatio": 0.7706,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "account.pugetsystems.com",
+  "sourceUrl": "https://account.pugetsystems.com/pic_disp.php?id=64316&height=1000&width=1000"
+}

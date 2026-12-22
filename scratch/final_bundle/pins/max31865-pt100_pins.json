@@ -1,0 +1,106 @@
+{
+  "slug": "max31865-pt100",
+  "name": "MAX31865 PT100 RTD Module",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    42,
+    32.2,
+    3.2
+  ],
+  "w": 512,
+  "h": 405,
+  "hiresW": 726,
+  "hiresH": 574,
+  "bbox": [
+    0.0496,
+    0.0627,
+    0.9504,
+    0.9373
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VIN",
+      "name": "VIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2138,
+      "y": 0.8016
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.3093,
+      "y": 0.8016
+    },
+    {
+      "id": "SCLK",
+      "name": "SCLK",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.4046,
+      "y": 0.8016
+    },
+    {
+      "id": "SDO",
+      "name": "SDO (MISO)",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.5,
+      "y": 0.8016
+    },
+    {
+      "id": "SDI",
+      "name": "SDI (MOSI)",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.5954,
+      "y": 0.8016
+    },
+    {
+      "id": "CS",
+      "name": "CS\u0305",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.6907,
+      "y": 0.8016
+    },
+    {
+      "id": "PT100+",
+      "name": "PT100 FORCE+",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7862,
+      "y": 0.2238
+    },
+    {
+      "id": "PT100-",
+      "name": "PT100 FORCE\u2212",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7862,
+      "y": 0.3254
+    }
+  ]
+}

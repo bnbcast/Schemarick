@@ -1,0 +1,18 @@
+{
+  "slug": "case-fan-120",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2934,
+  "clipNegMax": 0.2093,
+  "fgRatio": 0.391,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "netcodex.ph",
+  "sourceUrl": "https://netcodex.ph/wp-content/uploads/2026/04/Momentum-12_White_Front_3fc2a4-scaled-1-600x424.webp"
+}

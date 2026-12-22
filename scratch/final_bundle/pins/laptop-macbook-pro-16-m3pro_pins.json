@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-macbook-pro-16-m3pro",
+  "name": "Apple MacBook Pro 16 (M3 Pro, 2023)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    355.7,
+    248.1,
+    16.8
+  ],
+  "w": 512,
+  "h": 377,
+  "hiresW": 1082,
+  "hiresH": 797,
+  "bbox": [
+    0.0499,
+    0.0678,
+    0.9501,
+    0.9322
+  ],
+  "source": "apple.com",
+  "sourceUrl": "https://www.apple.com/newsroom/images/2023/10/apple-unveils-new-macbook-pro-featuring-m3-chips/article/Apple-MacBook-Pro-top-view-231030_big.jpg.large_2x.jpg",
+  "clipScore": 0.1987,
+  "pins": [
+    {
+      "id": "MAGSAFE",
+      "name": "MagSafe 3",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1723,
+      "y": 0.8372
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2815,
+      "y": 0.8372
+    },
+    {
+      "id": "TB",
+      "name": "3\u00d7 Thunderbolt 4",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3908,
+      "y": 0.8372
+    },
+    {
+      "id": "HDMI",
+      "name": "HDMI",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8372
+    },
+    {
+      "id": "SDXC",
+      "name": "SDXC slot",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6092,
+      "y": 0.8372
+    },
+    {
+      "id": "AUDIO",
+      "name": "Headphone jack",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7185,
+      "y": 0.8372
+    },
+    {
+      "id": "BATT",
+      "name": "100Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8277,
+      "y": 0.8372
+    }
+  ]
+}

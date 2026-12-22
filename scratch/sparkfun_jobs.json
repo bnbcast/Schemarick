@@ -1,0 +1,1577 @@
+[
+ {
+  "package": "sparkfun-12531",
+  "artKey": "kicad-model:sparkfun-12531",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12531/step/model.step",
+  "widthMm": 8.128,
+  "depthMm": 10.922,
+  "heightMm": 8.128,
+  "source": "sparkfun:products/12531/step/model.step"
+ },
+ {
+  "package": "sparkfun-12492",
+  "artKey": "kicad-model:sparkfun-12492",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12492/step/model.step",
+  "widthMm": 9.525,
+  "depthMm": 6.35,
+  "heightMm": 14.288,
+  "source": "sparkfun:products/12492/step/model.step"
+ },
+ {
+  "package": "sparkfun-12121",
+  "artKey": "kicad-model:sparkfun-12121",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12121/step/model.step",
+  "widthMm": 10.16,
+  "depthMm": 25.4,
+  "heightMm": 10.16,
+  "source": "sparkfun:products/12121/step/model.step"
+ },
+ {
+  "package": "sparkfun-13163",
+  "artKey": "kicad-model:sparkfun-13163",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/13163/step/model.step",
+  "widthMm": 10.16,
+  "depthMm": 25.4,
+  "heightMm": 10.16,
+  "source": "sparkfun:products/13163/step/model.step"
+ },
+ {
+  "package": "sparkfun-12462",
+  "artKey": "kicad-model:sparkfun-12462",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12462/step/model.step",
+  "widthMm": 33.02,
+  "depthMm": 3.175,
+  "heightMm": 6.096,
+  "source": "sparkfun:products/12462/step/model.step"
+ },
+ {
+  "package": "sparkfun-12746",
+  "artKey": "kicad-model:sparkfun-12746",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12746/step/model.step",
+  "widthMm": 32.837,
+  "depthMm": 3.175,
+  "heightMm": 10.16,
+  "source": "sparkfun:products/12746/step/model.step"
+ },
+ {
+  "package": "sparkfun-12545",
+  "artKey": "kicad-model:sparkfun-12545",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12545/step/model.step",
+  "widthMm": 13.257,
+  "depthMm": 7.112,
+  "heightMm": 9.525,
+  "source": "sparkfun:products/12545/step/model.step"
+ },
+ {
+  "package": "sparkfun-13161",
+  "artKey": "kicad-model:sparkfun-13161",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/13161/step/model.step",
+  "widthMm": 13.257,
+  "depthMm": 7.112,
+  "heightMm": 9.525,
+  "source": "sparkfun:products/13161/step/model.step"
+ },
+ {
+  "package": "sparkfun-12747",
+  "artKey": "kicad-model:sparkfun-12747",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12747/step/model.step",
+  "widthMm": 27.298,
+  "depthMm": 3.175,
+  "heightMm": 19.939,
+  "source": "sparkfun:products/12747/step/model.step"
+ },
+ {
+  "package": "sparkfun-12133",
+  "artKey": "kicad-model:sparkfun-12133",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12133/step/model.step",
+  "widthMm": 33.02,
+  "depthMm": 3.175,
+  "heightMm": 33.02,
+  "source": "sparkfun:products/12133/step/model.step"
+ },
+ {
+  "package": "sparkfun-12128",
+  "artKey": "kicad-model:sparkfun-12128",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12128/step/model.step",
+  "widthMm": 19.916,
+  "depthMm": 3.175,
+  "heightMm": 19.916,
+  "source": "sparkfun:products/12128/step/model.step"
+ },
+ {
+  "package": "sparkfun-12374",
+  "artKey": "kicad-model:sparkfun-12374",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12374/step/model.step",
+  "widthMm": 68.189,
+  "depthMm": 6.35,
+  "heightMm": 9.525,
+  "source": "sparkfun:products/12374/step/model.step"
+ },
+ {
+  "package": "sparkfun-12709",
+  "artKey": "kicad-model:sparkfun-12709",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12709/step/model.step",
+  "widthMm": 21.99,
+  "depthMm": 7,
+  "heightMm": 22,
+  "source": "sparkfun:products/12709/step/model.step"
+ },
+ {
+  "package": "sparkfun-12565",
+  "artKey": "kicad-model:sparkfun-12565",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12565/step/model.step",
+  "widthMm": 42.672,
+  "depthMm": 3.175,
+  "heightMm": 15.105,
+  "source": "sparkfun:products/12565/step/model.step"
+ },
+ {
+  "package": "sparkfun-12564",
+  "artKey": "kicad-model:sparkfun-12564",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12564/step/model.step",
+  "widthMm": 17.391,
+  "depthMm": 3.175,
+  "heightMm": 44.45,
+  "source": "sparkfun:products/12564/step/model.step"
+ },
+ {
+  "package": "sparkfun-12456",
+  "artKey": "kicad-model:sparkfun-12456",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12456/step/model.step",
+  "widthMm": 25.4,
+  "depthMm": 3.175,
+  "heightMm": 25.4,
+  "source": "sparkfun:products/12456/step/model.step"
+ },
+ {
+  "package": "sparkfun-12345",
+  "artKey": "kicad-model:sparkfun-12345",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12345/step/model.step",
+  "widthMm": 25.392,
+  "depthMm": 3.175,
+  "heightMm": 25.392,
+  "source": "sparkfun:products/12345/step/model.step"
+ },
+ {
+  "package": "sparkfun-12421",
+  "artKey": "kicad-model:sparkfun-12421",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12421/step/model.step",
+  "widthMm": 25.392,
+  "depthMm": 25.392,
+  "heightMm": 25.4,
+  "source": "sparkfun:products/12421/step/model.step"
+ },
+ {
+  "package": "sparkfun-12401",
+  "artKey": "kicad-model:sparkfun-12401",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12401/step/model.step",
+  "widthMm": 25.392,
+  "depthMm": 25.392,
+  "heightMm": 9.525,
+  "source": "sparkfun:products/12401/step/model.step"
+ },
+ {
+  "package": "sparkfun-12149",
+  "artKey": "kicad-model:sparkfun-12149",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12149/step/model.step",
+  "widthMm": 25.392,
+  "depthMm": 25.392,
+  "heightMm": 12.7,
+  "source": "sparkfun:products/12149/step/model.step"
+ },
+ {
+  "package": "sparkfun-12284",
+  "artKey": "kicad-model:sparkfun-12284",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12284/step/model.step",
+  "widthMm": 25.392,
+  "depthMm": 25.392,
+  "heightMm": 3.175,
+  "source": "sparkfun:products/12284/step/model.step"
+ },
+ {
+  "package": "sparkfun-12159",
+  "artKey": "kicad-model:sparkfun-12159",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12159/step/model.step",
+  "widthMm": 25.392,
+  "depthMm": 25.392,
+  "heightMm": 6.35,
+  "source": "sparkfun:products/12159/step/model.step"
+ },
+ {
+  "package": "sparkfun-12298",
+  "artKey": "kicad-model:sparkfun-12298",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12298/step/model.step",
+  "widthMm": 25.392,
+  "depthMm": 25.392,
+  "heightMm": 19.05,
+  "source": "sparkfun:products/12298/step/model.step"
+ },
+ {
+  "package": "sparkfun-12745",
+  "artKey": "kicad-model:sparkfun-12745",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12745/step/model.step",
+  "widthMm": 33.528,
+  "depthMm": 3.175,
+  "heightMm": 10.16,
+  "source": "sparkfun:products/12745/step/model.step"
+ },
+ {
+  "package": "sparkfun-12275",
+  "artKey": "kicad-model:sparkfun-12275",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12275/step/model.step",
+  "widthMm": 12.692,
+  "depthMm": 19.05,
+  "heightMm": 12.692,
+  "source": "sparkfun:products/12275/step/model.step"
+ },
+ {
+  "package": "sparkfun-12271",
+  "artKey": "kicad-model:sparkfun-12271",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12271/step/model.step",
+  "widthMm": 33.02,
+  "depthMm": 6.35,
+  "heightMm": 16.005,
+  "source": "sparkfun:products/12271/step/model.step"
+ },
+ {
+  "package": "sparkfun-12457",
+  "artKey": "kicad-model:sparkfun-12457",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12457/step/model.step",
+  "widthMm": 15.24,
+  "depthMm": 19.05,
+  "heightMm": 15.24,
+  "source": "sparkfun:products/12457/step/model.step"
+ },
+ {
+  "package": "sparkfun-12252",
+  "artKey": "kicad-model:sparkfun-12252",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12252/step/model.step",
+  "widthMm": 33.02,
+  "depthMm": 6.579,
+  "heightMm": 8.628,
+  "source": "sparkfun:products/12252/step/model.step"
+ },
+ {
+  "package": "sparkfun-12424",
+  "artKey": "kicad-model:sparkfun-12424",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12424/step/model.step",
+  "widthMm": 87.747,
+  "depthMm": 6.35,
+  "heightMm": 9.525,
+  "source": "sparkfun:products/12424/step/model.step"
+ },
+ {
+  "package": "sparkfun-12251",
+  "artKey": "kicad-model:sparkfun-12251",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12251/step/model.step",
+  "widthMm": 10.658,
+  "depthMm": 19.05,
+  "heightMm": 10.668,
+  "source": "sparkfun:products/12251/step/model.step"
+ },
+ {
+  "package": "sparkfun-12431",
+  "artKey": "kicad-model:sparkfun-12431",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12431/step/model.step",
+  "widthMm": 25.392,
+  "depthMm": 5.207,
+  "heightMm": 25.392,
+  "source": "sparkfun:products/12431/step/model.step"
+ },
+ {
+  "package": "sparkfun-12436",
+  "artKey": "kicad-model:sparkfun-12436",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12436/step/model.step",
+  "widthMm": 10.658,
+  "depthMm": 19.05,
+  "heightMm": 10.668,
+  "source": "sparkfun:products/12436/step/model.step"
+ },
+ {
+  "package": "sparkfun-12486",
+  "artKey": "kicad-model:sparkfun-12486",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12486/step/model.step",
+  "widthMm": 19.302,
+  "depthMm": 9.525,
+  "heightMm": 19.049,
+  "source": "sparkfun:products/12486/step/model.step"
+ },
+ {
+  "package": "sparkfun-12563",
+  "artKey": "kicad-model:sparkfun-12563",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12563/step/model.step",
+  "widthMm": 42.672,
+  "depthMm": 3.175,
+  "heightMm": 14.851,
+  "source": "sparkfun:products/12563/step/model.step"
+ },
+ {
+  "package": "sparkfun-12496",
+  "artKey": "kicad-model:sparkfun-12496",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12496/step/model.step",
+  "widthMm": 12.692,
+  "depthMm": 19.05,
+  "heightMm": 12.692,
+  "source": "sparkfun:products/12496/step/model.step"
+ },
+ {
+  "package": "sparkfun-12477",
+  "artKey": "kicad-model:sparkfun-12477",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12477/step/model.step",
+  "widthMm": 15.24,
+  "depthMm": 19.05,
+  "heightMm": 15.24,
+  "source": "sparkfun:products/12477/step/model.step"
+ },
+ {
+  "package": "sparkfun-12211",
+  "artKey": "kicad-model:sparkfun-12211",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12211/step/model.step",
+  "widthMm": 10.658,
+  "depthMm": 19.05,
+  "heightMm": 10.668,
+  "source": "sparkfun:products/12211/step/model.step"
+ },
+ {
+  "package": "sparkfun-12192",
+  "artKey": "kicad-model:sparkfun-12192",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12192/step/model.step",
+  "widthMm": 39.624,
+  "depthMm": 9.525,
+  "heightMm": 33.402,
+  "source": "sparkfun:products/12192/step/model.step"
+ },
+ {
+  "package": "sparkfun-12180",
+  "artKey": "kicad-model:sparkfun-12180",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12180/step/model.step",
+  "widthMm": 46.243,
+  "depthMm": 9.525,
+  "heightMm": 43.388,
+  "source": "sparkfun:products/12180/step/model.step"
+ },
+ {
+  "package": "sparkfun-12524",
+  "artKey": "kicad-model:sparkfun-12524",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12524/step/model.step",
+  "widthMm": 49.581,
+  "depthMm": 9.525,
+  "heightMm": 48.356,
+  "source": "sparkfun:products/12524/step/model.step"
+ },
+ {
+  "package": "sparkfun-12523",
+  "artKey": "kicad-model:sparkfun-12523",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12523/step/model.step",
+  "widthMm": 27.991,
+  "depthMm": 27.981,
+  "heightMm": 5.956,
+  "source": "sparkfun:products/12523/step/model.step"
+ },
+ {
+  "package": "sparkfun-12325",
+  "artKey": "kicad-model:sparkfun-12325",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12325/step/model.step",
+  "widthMm": 10.658,
+  "depthMm": 19.05,
+  "heightMm": 10.668,
+  "source": "sparkfun:products/12325/step/model.step"
+ },
+ {
+  "package": "sparkfun-12127",
+  "artKey": "kicad-model:sparkfun-12127",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12127/step/model.step",
+  "widthMm": 10.658,
+  "depthMm": 19.05,
+  "heightMm": 10.668,
+  "source": "sparkfun:products/12127/step/model.step"
+ },
+ {
+  "package": "sparkfun-12136",
+  "artKey": "kicad-model:sparkfun-12136",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12136/step/model.step",
+  "widthMm": 10.658,
+  "depthMm": 19.05,
+  "heightMm": 10.668,
+  "source": "sparkfun:products/12136/step/model.step"
+ },
+ {
+  "package": "sparkfun-12412",
+  "artKey": "kicad-model:sparkfun-12412",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12412/step/model.step",
+  "widthMm": 10.658,
+  "depthMm": 19.05,
+  "heightMm": 10.668,
+  "source": "sparkfun:products/12412/step/model.step"
+ },
+ {
+  "package": "sparkfun-12481",
+  "artKey": "kicad-model:sparkfun-12481",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12481/step/model.step",
+  "widthMm": 107.305,
+  "depthMm": 6.35,
+  "heightMm": 9.525,
+  "source": "sparkfun:products/12481/step/model.step"
+ },
+ {
+  "package": "sparkfun-12244",
+  "artKey": "kicad-model:sparkfun-12244",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12244/step/model.step",
+  "widthMm": 10.658,
+  "depthMm": 19.05,
+  "heightMm": 10.668,
+  "source": "sparkfun:products/12244/step/model.step"
+ },
+ {
+  "package": "sparkfun-12493",
+  "artKey": "kicad-model:sparkfun-12493",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12493/step/model.step",
+  "widthMm": 10.658,
+  "depthMm": 19.05,
+  "heightMm": 10.668,
+  "source": "sparkfun:products/12493/step/model.step"
+ },
+ {
+  "package": "sparkfun-12533",
+  "artKey": "kicad-model:sparkfun-12533",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12533/step/model.step",
+  "widthMm": 33.528,
+  "depthMm": 6.35,
+  "heightMm": 10.175,
+  "source": "sparkfun:products/12533/step/model.step"
+ },
+ {
+  "package": "sparkfun-12407",
+  "artKey": "kicad-model:sparkfun-12407",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12407/step/model.step",
+  "widthMm": 46.228,
+  "depthMm": 9.525,
+  "heightMm": 45.517,
+  "source": "sparkfun:products/12407/step/model.step"
+ },
+ {
+  "package": "sparkfun-12171",
+  "artKey": "kicad-model:sparkfun-12171",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12171/step/model.step",
+  "widthMm": 126.863,
+  "depthMm": 6.35,
+  "heightMm": 9.525,
+  "source": "sparkfun:products/12171/step/model.step"
+ },
+ {
+  "package": "sparkfun-12104",
+  "artKey": "kicad-model:sparkfun-12104",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12104/step/model.step",
+  "widthMm": 25.392,
+  "depthMm": 8.89,
+  "heightMm": 25.392,
+  "source": "sparkfun:products/12104/step/model.step"
+ },
+ {
+  "package": "sparkfun-12519",
+  "artKey": "kicad-model:sparkfun-12519",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12519/step/model.step",
+  "widthMm": 101.595,
+  "depthMm": 4.826,
+  "heightMm": 31.75,
+  "source": "sparkfun:products/12519/step/model.step"
+ },
+ {
+  "package": "sparkfun-12317",
+  "artKey": "kicad-model:sparkfun-12317",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12317/step/model.step",
+  "widthMm": 26.416,
+  "depthMm": 3.175,
+  "heightMm": 20.688,
+  "source": "sparkfun:products/12317/step/model.step"
+ },
+ {
+  "package": "sparkfun-12405",
+  "artKey": "kicad-model:sparkfun-12405",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12405/step/model.step",
+  "widthMm": 22.466,
+  "depthMm": 8.89,
+  "heightMm": 22.466,
+  "source": "sparkfun:products/12405/step/model.step"
+ },
+ {
+  "package": "sparkfun-12327",
+  "artKey": "kicad-model:sparkfun-12327",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12327/step/model.step",
+  "widthMm": 25.4,
+  "depthMm": 6.35,
+  "heightMm": 31.75,
+  "source": "sparkfun:products/12327/step/model.step"
+ },
+ {
+  "package": "sparkfun-12450",
+  "artKey": "kicad-model:sparkfun-12450",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12450/step/model.step",
+  "widthMm": 25.4,
+  "depthMm": 6.35,
+  "heightMm": 31.75,
+  "source": "sparkfun:products/12450/step/model.step"
+ },
+ {
+  "package": "sparkfun-12168",
+  "artKey": "kicad-model:sparkfun-12168",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12168/step/model.step",
+  "widthMm": 33.02,
+  "depthMm": 6.096,
+  "heightMm": 43.873,
+  "source": "sparkfun:products/12168/step/model.step"
+ },
+ {
+  "package": "sparkfun-12099",
+  "artKey": "kicad-model:sparkfun-12099",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12099/step/model.step",
+  "widthMm": 50.8,
+  "depthMm": 9.525,
+  "heightMm": 57.168,
+  "source": "sparkfun:products/12099/step/model.step"
+ },
+ {
+  "package": "sparkfun-12445",
+  "artKey": "kicad-model:sparkfun-12445",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12445/step/model.step",
+  "widthMm": 22.466,
+  "depthMm": 8.89,
+  "heightMm": 22.466,
+  "source": "sparkfun:products/12445/step/model.step"
+ },
+ {
+  "package": "sparkfun-12494",
+  "artKey": "kicad-model:sparkfun-12494",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12494/step/model.step",
+  "widthMm": 20.568,
+  "depthMm": 6.985,
+  "heightMm": 20.571,
+  "source": "sparkfun:products/12494/step/model.step"
+ },
+ {
+  "package": "sparkfun-12270",
+  "artKey": "kicad-model:sparkfun-12270",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12270/step/model.step",
+  "widthMm": 34.798,
+  "depthMm": 7.62,
+  "heightMm": 35.56,
+  "source": "sparkfun:products/12270/step/model.step"
+ },
+ {
+  "package": "sparkfun-12198",
+  "artKey": "kicad-model:sparkfun-12198",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12198/step/model.step",
+  "widthMm": 165.979,
+  "depthMm": 6.35,
+  "heightMm": 9.525,
+  "source": "sparkfun:products/12198/step/model.step"
+ },
+ {
+  "package": "sparkfun-12593",
+  "artKey": "kicad-model:sparkfun-12593",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12593/step/model.step",
+  "widthMm": 35.695,
+  "depthMm": 6.35,
+  "heightMm": 35.814,
+  "source": "sparkfun:products/12593/step/model.step"
+ },
+ {
+  "package": "sparkfun-12157",
+  "artKey": "kicad-model:sparkfun-12157",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12157/step/model.step",
+  "widthMm": 20.568,
+  "depthMm": 9.525,
+  "heightMm": 20.571,
+  "source": "sparkfun:products/12157/step/model.step"
+ },
+ {
+  "package": "sparkfun-12390",
+  "artKey": "kicad-model:sparkfun-12390",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12390/step/model.step",
+  "widthMm": 33.02,
+  "depthMm": 6.35,
+  "heightMm": 31.75,
+  "source": "sparkfun:products/12390/step/model.step"
+ },
+ {
+  "package": "sparkfun-12306",
+  "artKey": "kicad-model:sparkfun-12306",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12306/step/model.step",
+  "widthMm": 20.568,
+  "depthMm": 9.525,
+  "heightMm": 20.571,
+  "source": "sparkfun:products/12306/step/model.step"
+ },
+ {
+  "package": "sparkfun-12404",
+  "artKey": "kicad-model:sparkfun-12404",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12404/step/model.step",
+  "widthMm": 20.568,
+  "depthMm": 9.525,
+  "heightMm": 20.571,
+  "source": "sparkfun:products/12404/step/model.step"
+ },
+ {
+  "package": "sparkfun-12196",
+  "artKey": "kicad-model:sparkfun-12196",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12196/step/model.step",
+  "widthMm": 20.568,
+  "depthMm": 9.525,
+  "heightMm": 20.571,
+  "source": "sparkfun:products/12196/step/model.step"
+ },
+ {
+  "package": "sparkfun-12318",
+  "artKey": "kicad-model:sparkfun-12318",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12318/step/model.step",
+  "widthMm": 20.568,
+  "depthMm": 9.525,
+  "heightMm": 20.571,
+  "source": "sparkfun:products/12318/step/model.step"
+ },
+ {
+  "package": "sparkfun-12488",
+  "artKey": "kicad-model:sparkfun-12488",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12488/step/model.step",
+  "widthMm": 20.568,
+  "depthMm": 9.525,
+  "heightMm": 20.571,
+  "source": "sparkfun:products/12488/step/model.step"
+ },
+ {
+  "package": "sparkfun-12411",
+  "artKey": "kicad-model:sparkfun-12411",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12411/step/model.step",
+  "widthMm": 20.568,
+  "depthMm": 9.525,
+  "heightMm": 20.571,
+  "source": "sparkfun:products/12411/step/model.step"
+ },
+ {
+  "package": "sparkfun-12108",
+  "artKey": "kicad-model:sparkfun-12108",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12108/step/model.step",
+  "widthMm": 20.568,
+  "depthMm": 9.525,
+  "heightMm": 20.571,
+  "source": "sparkfun:products/12108/step/model.step"
+ },
+ {
+  "package": "sparkfun-12512",
+  "artKey": "kicad-model:sparkfun-12512",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12512/step/model.step",
+  "widthMm": 20.568,
+  "depthMm": 9.525,
+  "heightMm": 20.571,
+  "source": "sparkfun:products/12512/step/model.step"
+ },
+ {
+  "package": "sparkfun-12214",
+  "artKey": "kicad-model:sparkfun-12214",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12214/step/model.step",
+  "widthMm": 20.568,
+  "depthMm": 6.985,
+  "heightMm": 26.286,
+  "source": "sparkfun:products/12214/step/model.step"
+ },
+ {
+  "package": "sparkfun-12591",
+  "artKey": "kicad-model:sparkfun-12591",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12591/step/model.step",
+  "widthMm": 42.811,
+  "depthMm": 7.62,
+  "heightMm": 41.021,
+  "source": "sparkfun:products/12591/step/model.step"
+ },
+ {
+  "package": "sparkfun-12114",
+  "artKey": "kicad-model:sparkfun-12114",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12114/step/model.step",
+  "widthMm": 39.703,
+  "depthMm": 7.62,
+  "heightMm": 33.29,
+  "source": "sparkfun:products/12114/step/model.step"
+ },
+ {
+  "package": "sparkfun-12414",
+  "artKey": "kicad-model:sparkfun-12414",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12414/step/model.step",
+  "widthMm": 39.703,
+  "depthMm": 7.62,
+  "heightMm": 33.29,
+  "source": "sparkfun:products/12414/step/model.step"
+ },
+ {
+  "package": "sparkfun-12562",
+  "artKey": "kicad-model:sparkfun-12562",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12562/step/model.step",
+  "widthMm": 54.483,
+  "depthMm": 3.175,
+  "heightMm": 54.483,
+  "source": "sparkfun:products/12562/step/model.step"
+ },
+ {
+  "package": "sparkfun-12188",
+  "artKey": "kicad-model:sparkfun-12188",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12188/step/model.step",
+  "widthMm": 49.121,
+  "depthMm": 23.939,
+  "heightMm": 25.4,
+  "source": "sparkfun:products/12188/step/model.step"
+ },
+ {
+  "package": "sparkfun-12319",
+  "artKey": "kicad-model:sparkfun-12319",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12319/step/model.step",
+  "widthMm": 20.568,
+  "depthMm": 9.525,
+  "heightMm": 26.286,
+  "source": "sparkfun:products/12319/step/model.step"
+ },
+ {
+  "package": "sparkfun-12264",
+  "artKey": "kicad-model:sparkfun-12264",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12264/step/model.step",
+  "widthMm": 20.568,
+  "depthMm": 9.525,
+  "heightMm": 26.286,
+  "source": "sparkfun:products/12264/step/model.step"
+ },
+ {
+  "package": "sparkfun-12513",
+  "artKey": "kicad-model:sparkfun-12513",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12513/step/model.step",
+  "widthMm": 20.568,
+  "depthMm": 9.525,
+  "heightMm": 26.286,
+  "source": "sparkfun:products/12513/step/model.step"
+ },
+ {
+  "package": "sparkfun-12352",
+  "artKey": "kicad-model:sparkfun-12352",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12352/step/model.step",
+  "widthMm": 20.568,
+  "depthMm": 9.525,
+  "heightMm": 26.286,
+  "source": "sparkfun:products/12352/step/model.step"
+ },
+ {
+  "package": "sparkfun-12449",
+  "artKey": "kicad-model:sparkfun-12449",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12449/step/model.step",
+  "widthMm": 20.568,
+  "depthMm": 9.525,
+  "heightMm": 26.286,
+  "source": "sparkfun:products/12449/step/model.step"
+ },
+ {
+  "package": "sparkfun-12238",
+  "artKey": "kicad-model:sparkfun-12238",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12238/step/model.step",
+  "widthMm": 20.568,
+  "depthMm": 9.525,
+  "heightMm": 26.286,
+  "source": "sparkfun:products/12238/step/model.step"
+ },
+ {
+  "package": "sparkfun-12304",
+  "artKey": "kicad-model:sparkfun-12304",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12304/step/model.step",
+  "widthMm": 20.568,
+  "depthMm": 9.525,
+  "heightMm": 26.286,
+  "source": "sparkfun:products/12304/step/model.step"
+ },
+ {
+  "package": "sparkfun-12361",
+  "artKey": "kicad-model:sparkfun-12361",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12361/step/model.step",
+  "widthMm": 20.568,
+  "depthMm": 9.525,
+  "heightMm": 26.286,
+  "source": "sparkfun:products/12361/step/model.step"
+ },
+ {
+  "package": "sparkfun-12455",
+  "artKey": "kicad-model:sparkfun-12455",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12455/step/model.step",
+  "widthMm": 20.568,
+  "depthMm": 9.525,
+  "heightMm": 26.286,
+  "source": "sparkfun:products/12455/step/model.step"
+ },
+ {
+  "package": "sparkfun-12413",
+  "artKey": "kicad-model:sparkfun-12413",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12413/step/model.step",
+  "widthMm": 171.45,
+  "depthMm": 4.826,
+  "heightMm": 33.02,
+  "source": "sparkfun:products/12413/step/model.step"
+ },
+ {
+  "package": "sparkfun-12102",
+  "artKey": "kicad-model:sparkfun-12102",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12102/step/model.step",
+  "widthMm": 25.4,
+  "depthMm": 31.75,
+  "heightMm": 31.75,
+  "source": "sparkfun:products/12102/step/model.step"
+ },
+ {
+  "package": "sparkfun-12558",
+  "artKey": "kicad-model:sparkfun-12558",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12558/step/model.step",
+  "widthMm": 205.095,
+  "depthMm": 6.35,
+  "heightMm": 9.525,
+  "source": "sparkfun:products/12558/step/model.step"
+ },
+ {
+  "package": "sparkfun-12372",
+  "artKey": "kicad-model:sparkfun-12372",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12372/step/model.step",
+  "widthMm": 25.392,
+  "depthMm": 6.35,
+  "heightMm": 25.392,
+  "source": "sparkfun:products/12372/step/model.step"
+ },
+ {
+  "package": "sparkfun-12167",
+  "artKey": "kicad-model:sparkfun-12167",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12167/step/model.step",
+  "widthMm": 25.392,
+  "depthMm": 6.35,
+  "heightMm": 25.392,
+  "source": "sparkfun:products/12167/step/model.step"
+ },
+ {
+  "package": "sparkfun-12499",
+  "artKey": "kicad-model:sparkfun-12499",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12499/step/model.step",
+  "widthMm": 20.558,
+  "depthMm": 12.7,
+  "heightMm": 25.697,
+  "source": "sparkfun:products/12499/step/model.step"
+ },
+ {
+  "package": "sparkfun-12177",
+  "artKey": "kicad-model:sparkfun-12177",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12177/step/model.step",
+  "widthMm": 20.558,
+  "depthMm": 12.7,
+  "heightMm": 25.678,
+  "source": "sparkfun:products/12177/step/model.step"
+ },
+ {
+  "package": "sparkfun-12464",
+  "artKey": "kicad-model:sparkfun-12464",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12464/step/model.step",
+  "widthMm": 12.692,
+  "depthMm": 25.4,
+  "heightMm": 12.692,
+  "source": "sparkfun:products/12464/step/model.step"
+ },
+ {
+  "package": "sparkfun-12400",
+  "artKey": "kicad-model:sparkfun-12400",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12400/step/model.step",
+  "widthMm": 37.358,
+  "depthMm": 6.096,
+  "heightMm": 33.02,
+  "source": "sparkfun:products/12400/step/model.step"
+ },
+ {
+  "package": "sparkfun-12246",
+  "artKey": "kicad-model:sparkfun-12246",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12246/step/model.step",
+  "widthMm": 38.1,
+  "depthMm": 2.286,
+  "heightMm": 38.1,
+  "source": "sparkfun:products/12246/step/model.step"
+ },
+ {
+  "package": "sparkfun-12312",
+  "artKey": "kicad-model:sparkfun-12312",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12312/step/model.step",
+  "widthMm": 12.692,
+  "depthMm": 25.4,
+  "heightMm": 12.692,
+  "source": "sparkfun:products/12312/step/model.step"
+ },
+ {
+  "package": "sparkfun-12561",
+  "artKey": "kicad-model:sparkfun-12561",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12561/step/model.step",
+  "widthMm": 63.246,
+  "depthMm": 3.175,
+  "heightMm": 53.848,
+  "source": "sparkfun:products/12561/step/model.step"
+ },
+ {
+  "package": "sparkfun-12181",
+  "artKey": "kicad-model:sparkfun-12181",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12181/step/model.step",
+  "widthMm": 97.716,
+  "depthMm": 3.175,
+  "heightMm": 60.838,
+  "source": "sparkfun:products/12181/step/model.step"
+ },
+ {
+  "package": "sparkfun-12444",
+  "artKey": "kicad-model:sparkfun-12444",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12444/step/model.step",
+  "widthMm": 54.199,
+  "depthMm": 6.35,
+  "heightMm": 33.528,
+  "source": "sparkfun:products/12444/step/model.step"
+ },
+ {
+  "package": "sparkfun-12560",
+  "artKey": "kicad-model:sparkfun-12560",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12560/step/model.step",
+  "widthMm": 63.246,
+  "depthMm": 3.175,
+  "heightMm": 53.848,
+  "source": "sparkfun:products/12560/step/model.step"
+ },
+ {
+  "package": "sparkfun-12349",
+  "artKey": "kicad-model:sparkfun-12349",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12349/step/model.step",
+  "widthMm": 33.02,
+  "depthMm": 6.35,
+  "heightMm": 33.528,
+  "source": "sparkfun:products/12349/step/model.step"
+ },
+ {
+  "package": "sparkfun-12249",
+  "artKey": "kicad-model:sparkfun-12249",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12249/step/model.step",
+  "widthMm": 25.393,
+  "depthMm": 23.731,
+  "heightMm": 44.958,
+  "source": "sparkfun:products/12249/step/model.step"
+ },
+ {
+  "package": "sparkfun-12220",
+  "artKey": "kicad-model:sparkfun-12220",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12220/step/model.step",
+  "widthMm": 23.71,
+  "depthMm": 29.21,
+  "heightMm": 29.21,
+  "source": "sparkfun:products/12220/step/model.step"
+ },
+ {
+  "package": "sparkfun-12557",
+  "artKey": "kicad-model:sparkfun-12557",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12557/step/model.step",
+  "widthMm": 33.528,
+  "depthMm": 6.35,
+  "heightMm": 14.478,
+  "source": "sparkfun:products/12557/step/model.step"
+ },
+ {
+  "package": "sparkfun-12501",
+  "artKey": "kicad-model:sparkfun-12501",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12501/step/model.step",
+  "widthMm": 10.658,
+  "depthMm": 12.7,
+  "heightMm": 10.668,
+  "source": "sparkfun:products/12501/step/model.step"
+ },
+ {
+  "package": "sparkfun-12109",
+  "artKey": "kicad-model:sparkfun-12109",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12109/step/model.step",
+  "widthMm": 53.81,
+  "depthMm": 53.81,
+  "heightMm": 6.096,
+  "source": "sparkfun:products/12109/step/model.step"
+ },
+ {
+  "package": "sparkfun-12174",
+  "artKey": "kicad-model:sparkfun-12174",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12174/step/model.step",
+  "widthMm": 34.798,
+  "depthMm": 41.91,
+  "heightMm": 41.91,
+  "source": "sparkfun:products/12174/step/model.step"
+ },
+ {
+  "package": "sparkfun-12433",
+  "artKey": "kicad-model:sparkfun-12433",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12433/step/model.step",
+  "widthMm": 33.02,
+  "depthMm": 6.35,
+  "heightMm": 33.528,
+  "source": "sparkfun:products/12433/step/model.step"
+ },
+ {
+  "package": "sparkfun-12103",
+  "artKey": "kicad-model:sparkfun-12103",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12103/step/model.step",
+  "widthMm": 61.214,
+  "depthMm": 53.911,
+  "heightMm": 33.528,
+  "source": "sparkfun:products/12103/step/model.step"
+ },
+ {
+  "package": "sparkfun-12559",
+  "artKey": "kicad-model:sparkfun-12559",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12559/step/model.step",
+  "widthMm": 63.246,
+  "depthMm": 3.175,
+  "heightMm": 63.246,
+  "source": "sparkfun:products/12559/step/model.step"
+ },
+ {
+  "package": "sparkfun-12546",
+  "artKey": "kicad-model:sparkfun-12546",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12546/step/model.step",
+  "widthMm": 68.189,
+  "depthMm": 6.35,
+  "heightMm": 9.525,
+  "source": "sparkfun:products/12546/step/model.step"
+ },
+ {
+  "package": "sparkfun-12388",
+  "artKey": "kicad-model:sparkfun-12388",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12388/step/model.step",
+  "widthMm": 38.852,
+  "depthMm": 6.35,
+  "heightMm": 9.525,
+  "source": "sparkfun:products/12388/step/model.step"
+ },
+ {
+  "package": "sparkfun-12543",
+  "artKey": "kicad-model:sparkfun-12543",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12543/step/model.step",
+  "widthMm": 25.392,
+  "depthMm": 4.318,
+  "heightMm": 25.392,
+  "source": "sparkfun:products/12543/step/model.step"
+ },
+ {
+  "package": "sparkfun-12287",
+  "artKey": "kicad-model:sparkfun-12287",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12287/step/model.step",
+  "widthMm": 38.1,
+  "depthMm": 21.336,
+  "heightMm": 38.1,
+  "source": "sparkfun:products/12287/step/model.step"
+ },
+ {
+  "package": "sparkfun-12291",
+  "artKey": "kicad-model:sparkfun-12291",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12291/step/model.step",
+  "widthMm": 25.392,
+  "depthMm": 4.318,
+  "heightMm": 25.392,
+  "source": "sparkfun:products/12291/step/model.step"
+ },
+ {
+  "package": "sparkfun-12227",
+  "artKey": "kicad-model:sparkfun-12227",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12227/step/model.step",
+  "widthMm": 25.392,
+  "depthMm": 25.4,
+  "heightMm": 25.392,
+  "source": "sparkfun:products/12227/step/model.step"
+ },
+ {
+  "package": "sparkfun-12266",
+  "artKey": "kicad-model:sparkfun-12266",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12266/step/model.step",
+  "widthMm": 38.1,
+  "depthMm": 42.763,
+  "heightMm": 38.1,
+  "source": "sparkfun:products/12266/step/model.step"
+ },
+ {
+  "package": "sparkfun-12200",
+  "artKey": "kicad-model:sparkfun-12200",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12200/step/model.step",
+  "widthMm": 79.248,
+  "depthMm": 3.175,
+  "heightMm": 42.926,
+  "source": "sparkfun:products/12200/step/model.step"
+ },
+ {
+  "package": "sparkfun-12480",
+  "artKey": "kicad-model:sparkfun-12480",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12480/step/model.step",
+  "widthMm": 25.392,
+  "depthMm": 25.4,
+  "heightMm": 25.392,
+  "source": "sparkfun:products/12480/step/model.step"
+ },
+ {
+  "package": "sparkfun-12248",
+  "artKey": "kicad-model:sparkfun-12248",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12248/step/model.step",
+  "widthMm": 14.275,
+  "depthMm": 14.275,
+  "heightMm": 12.7,
+  "source": "sparkfun:products/12248/step/model.step"
+ },
+ {
+  "package": "sparkfun-12989",
+  "artKey": "kicad-model:sparkfun-12989",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12989/step/model.step",
+  "widthMm": 56.244,
+  "depthMm": 8.89,
+  "heightMm": 56.244,
+  "source": "sparkfun:products/12989/step/model.step"
+ },
+ {
+  "package": "sparkfun-12129",
+  "artKey": "kicad-model:sparkfun-12129",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12129/step/model.step",
+  "widthMm": 44.45,
+  "depthMm": 6.35,
+  "heightMm": 44.45,
+  "source": "sparkfun:products/12129/step/model.step"
+ },
+ {
+  "package": "sparkfun-12158",
+  "artKey": "kicad-model:sparkfun-12158",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12158/step/model.step",
+  "widthMm": 14.275,
+  "depthMm": 14.275,
+  "heightMm": 12.7,
+  "source": "sparkfun:products/12158/step/model.step"
+ },
+ {
+  "package": "sparkfun-12199",
+  "artKey": "kicad-model:sparkfun-12199",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12199/step/model.step",
+  "widthMm": 44.374,
+  "depthMm": 3.175,
+  "heightMm": 44.374,
+  "source": "sparkfun:products/12199/step/model.step"
+ },
+ {
+  "package": "sparkfun-12358",
+  "artKey": "kicad-model:sparkfun-12358",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12358/step/model.step",
+  "widthMm": 33.398,
+  "depthMm": 8.628,
+  "heightMm": 37.358,
+  "source": "sparkfun:products/12358/step/model.step"
+ },
+ {
+  "package": "sparkfun-12353",
+  "artKey": "kicad-model:sparkfun-12353",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12353/step/model.step",
+  "widthMm": 25.4,
+  "depthMm": 6.35,
+  "heightMm": 33.02,
+  "source": "sparkfun:products/12353/step/model.step"
+ },
+ {
+  "package": "sparkfun-12255",
+  "artKey": "kicad-model:sparkfun-12255",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12255/step/model.step",
+  "widthMm": 33.528,
+  "depthMm": 6.35,
+  "heightMm": 33.02,
+  "source": "sparkfun:products/12255/step/model.step"
+ },
+ {
+  "package": "sparkfun-12988",
+  "artKey": "kicad-model:sparkfun-12988",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12988/step/model.step",
+  "widthMm": 35.131,
+  "depthMm": 9.906,
+  "heightMm": 35.131,
+  "source": "sparkfun:products/12988/step/model.step"
+ },
+ {
+  "package": "sparkfun-12987",
+  "artKey": "kicad-model:sparkfun-12987",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12987/step/model.step",
+  "widthMm": 40.131,
+  "depthMm": 9.906,
+  "heightMm": 40.131,
+  "source": "sparkfun:products/12987/step/model.step"
+ },
+ {
+  "package": "sparkfun-12194",
+  "artKey": "kicad-model:sparkfun-12194",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12194/step/model.step",
+  "widthMm": 56.878,
+  "depthMm": 6.35,
+  "heightMm": 33.528,
+  "source": "sparkfun:products/12194/step/model.step"
+ },
+ {
+  "package": "sparkfun-12471",
+  "artKey": "kicad-model:sparkfun-12471",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12471/step/model.step",
+  "widthMm": 97.711,
+  "depthMm": 3.175,
+  "heightMm": 85.981,
+  "source": "sparkfun:products/12471/step/model.step"
+ },
+ {
+  "package": "sparkfun-12592",
+  "artKey": "kicad-model:sparkfun-12592",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12592/step/model.step",
+  "widthMm": 39.763,
+  "depthMm": 26.67,
+  "heightMm": 42.807,
+  "source": "sparkfun:products/12592/step/model.step"
+ },
+ {
+  "package": "sparkfun-12258",
+  "artKey": "kicad-model:sparkfun-12258",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12258/step/model.step",
+  "widthMm": 11.125,
+  "depthMm": 11.125,
+  "heightMm": 7.62,
+  "source": "sparkfun:products/12258/step/model.step"
+ },
+ {
+  "package": "sparkfun-12330",
+  "artKey": "kicad-model:sparkfun-12330",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12330/step/model.step",
+  "widthMm": 61.214,
+  "depthMm": 3.175,
+  "heightMm": 33.289,
+  "source": "sparkfun:products/12330/step/model.step"
+ },
+ {
+  "package": "sparkfun-12222",
+  "artKey": "kicad-model:sparkfun-12222",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12222/step/model.step",
+  "widthMm": 33.528,
+  "depthMm": 8.628,
+  "heightMm": 33.02,
+  "source": "sparkfun:products/12222/step/model.step"
+ },
+ {
+  "package": "sparkfun-12187",
+  "artKey": "kicad-model:sparkfun-12187",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12187/step/model.step",
+  "widthMm": 100.076,
+  "depthMm": 3.175,
+  "heightMm": 100.076,
+  "source": "sparkfun:products/12187/step/model.step"
+ },
+ {
+  "package": "sparkfun-12475",
+  "artKey": "kicad-model:sparkfun-12475",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12475/step/model.step",
+  "widthMm": 50.131,
+  "depthMm": 3.175,
+  "heightMm": 56.007,
+  "source": "sparkfun:products/12475/step/model.step"
+ },
+ {
+  "package": "sparkfun-12443",
+  "artKey": "kicad-model:sparkfun-12443",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12443/step/model.step",
+  "widthMm": 25.392,
+  "depthMm": 6.35,
+  "heightMm": 25.392,
+  "source": "sparkfun:products/12443/step/model.step"
+ },
+ {
+  "package": "sparkfun-12505",
+  "artKey": "kicad-model:sparkfun-12505",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12505/step/model.step",
+  "widthMm": 76.2,
+  "depthMm": 2.286,
+  "heightMm": 38.1,
+  "source": "sparkfun:products/12505/step/model.step"
+ },
+ {
+  "package": "sparkfun-12274",
+  "artKey": "kicad-model:sparkfun-12274",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12274/step/model.step",
+  "widthMm": 25.392,
+  "depthMm": 6.35,
+  "heightMm": 25.392,
+  "source": "sparkfun:products/12274/step/model.step"
+ },
+ {
+  "package": "sparkfun-12138",
+  "artKey": "kicad-model:sparkfun-12138",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12138/step/model.step",
+  "widthMm": 65.71,
+  "depthMm": 38.1,
+  "heightMm": 29.227,
+  "source": "sparkfun:products/12138/step/model.step"
+ },
+ {
+  "package": "sparkfun-12175",
+  "artKey": "kicad-model:sparkfun-12175",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12175/step/model.step",
+  "widthMm": 38.1,
+  "depthMm": 38.1,
+  "heightMm": 38.1,
+  "source": "sparkfun:products/12175/step/model.step"
+ },
+ {
+  "package": "sparkfun-12440",
+  "artKey": "kicad-model:sparkfun-12440",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12440/step/model.step",
+  "widthMm": 14.275,
+  "depthMm": 14.275,
+  "heightMm": 6.35,
+  "source": "sparkfun:products/12440/step/model.step"
+ },
+ {
+  "package": "sparkfun-12389",
+  "artKey": "kicad-model:sparkfun-12389",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12389/step/model.step",
+  "widthMm": 14.275,
+  "depthMm": 14.275,
+  "heightMm": 6.35,
+  "source": "sparkfun:products/12389/step/model.step"
+ },
+ {
+  "package": "sparkfun-12209",
+  "artKey": "kicad-model:sparkfun-12209",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12209/step/model.step",
+  "widthMm": 79.159,
+  "depthMm": 79.149,
+  "heightMm": 6.096,
+  "source": "sparkfun:products/12209/step/model.step"
+ },
+ {
+  "package": "sparkfun-12490",
+  "artKey": "kicad-model:sparkfun-12490",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12490/step/model.step",
+  "widthMm": 22.428,
+  "depthMm": 22.418,
+  "heightMm": 13.551,
+  "source": "sparkfun:products/12490/step/model.step"
+ },
+ {
+  "package": "sparkfun-12237",
+  "artKey": "kicad-model:sparkfun-12237",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12237/step/model.step",
+  "widthMm": 95.347,
+  "depthMm": 2.286,
+  "heightMm": 33.528,
+  "source": "sparkfun:products/12237/step/model.step"
+ },
+ {
+  "package": "sparkfun-12437",
+  "artKey": "kicad-model:sparkfun-12437",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12437/step/model.step",
+  "widthMm": 152.38,
+  "depthMm": 25.4,
+  "heightMm": 152.39,
+  "source": "sparkfun:products/12437/step/model.step"
+ },
+ {
+  "package": "sparkfun-12504",
+  "artKey": "kicad-model:sparkfun-12504",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12504/step/model.step",
+  "widthMm": 93.875,
+  "depthMm": 38.1,
+  "heightMm": 28.557,
+  "source": "sparkfun:products/12504/step/model.step"
+ },
+ {
+  "package": "sparkfun-12383",
+  "artKey": "kicad-model:sparkfun-12383",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12383/step/model.step",
+  "widthMm": 38.1,
+  "depthMm": 38.1,
+  "heightMm": 38.1,
+  "source": "sparkfun:products/12383/step/model.step"
+ },
+ {
+  "package": "sparkfun-12124",
+  "artKey": "kicad-model:sparkfun-12124",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12124/step/model.step",
+  "widthMm": 101.591,
+  "depthMm": 25.4,
+  "heightMm": 101.591,
+  "source": "sparkfun:products/12124/step/model.step"
+ },
+ {
+  "package": "sparkfun-12292",
+  "artKey": "kicad-model:sparkfun-12292",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12292/step/model.step",
+  "widthMm": 61.341,
+  "depthMm": 2.286,
+  "heightMm": 73.475,
+  "source": "sparkfun:products/12292/step/model.step"
+ },
+ {
+  "package": "sparkfun-12139",
+  "artKey": "kicad-model:sparkfun-12139",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12139/step/model.step",
+  "widthMm": 75.565,
+  "depthMm": 75.565,
+  "heightMm": 23.724,
+  "source": "sparkfun:products/12139/step/model.step"
+ },
+ {
+  "package": "sparkfun-12207",
+  "artKey": "kicad-model:sparkfun-12207",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12207/step/model.step",
+  "widthMm": 35.227,
+  "depthMm": 35.227,
+  "heightMm": 2.794,
+  "source": "sparkfun:products/12207/step/model.step"
+ },
+ {
+  "package": "sparkfun-12417",
+  "artKey": "kicad-model:sparkfun-12417",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12417/step/model.step",
+  "widthMm": 31.979,
+  "depthMm": 31.969,
+  "heightMm": 13.652,
+  "source": "sparkfun:products/12417/step/model.step"
+ },
+ {
+  "package": "sparkfun-12491",
+  "artKey": "kicad-model:sparkfun-12491",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12491/step/model.step",
+  "widthMm": 31.979,
+  "depthMm": 31.969,
+  "heightMm": 13.652,
+  "source": "sparkfun:products/12491/step/model.step"
+ },
+ {
+  "package": "sparkfun-12243",
+  "artKey": "kicad-model:sparkfun-12243",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12243/step/model.step",
+  "widthMm": 38.1,
+  "depthMm": 76.2,
+  "heightMm": 38.1,
+  "source": "sparkfun:products/12243/step/model.step"
+ },
+ {
+  "package": "sparkfun-12307",
+  "artKey": "kicad-model:sparkfun-12307",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12307/step/model.step",
+  "widthMm": 51.701,
+  "depthMm": 51.701,
+  "heightMm": 2.794,
+  "source": "sparkfun:products/12307/step/model.step"
+ },
+ {
+  "package": "sparkfun-12529",
+  "artKey": "kicad-model:sparkfun-12529",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12529/step/model.step",
+  "widthMm": 11.1,
+  "depthMm": 17.462,
+  "heightMm": 17.462,
+  "source": "sparkfun:products/12529/step/model.step"
+ },
+ {
+  "package": "sparkfun-12111",
+  "artKey": "kicad-model:sparkfun-12111",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12111/step/model.step",
+  "widthMm": 11.1,
+  "depthMm": 17.462,
+  "heightMm": 17.462,
+  "source": "sparkfun:products/12111/step/model.step"
+ },
+ {
+  "package": "sparkfun-12186",
+  "artKey": "kicad-model:sparkfun-12186",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12186/step/model.step",
+  "widthMm": 38.1,
+  "depthMm": 84.091,
+  "heightMm": 92.964,
+  "source": "sparkfun:products/12186/step/model.step"
+ },
+ {
+  "package": "sparkfun-12498",
+  "artKey": "kicad-model:sparkfun-12498",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12498/step/model.step",
+  "widthMm": 38.1,
+  "depthMm": 38.1,
+  "heightMm": 76.2,
+  "source": "sparkfun:products/12498/step/model.step"
+ },
+ {
+  "package": "sparkfun-12184",
+  "artKey": "kicad-model:sparkfun-12184",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12184/step/model.step",
+  "widthMm": 6.35,
+  "depthMm": 17.462,
+  "heightMm": 17.462,
+  "source": "sparkfun:products/12184/step/model.step"
+ },
+ {
+  "package": "sparkfun-12142",
+  "artKey": "kicad-model:sparkfun-12142",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12142/step/model.step",
+  "widthMm": 6.35,
+  "depthMm": 17.462,
+  "heightMm": 17.462,
+  "source": "sparkfun:products/12142/step/model.step"
+ },
+ {
+  "package": "sparkfun-12418",
+  "artKey": "kicad-model:sparkfun-12418",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12418/step/model.step",
+  "widthMm": 12.7,
+  "depthMm": 20.637,
+  "heightMm": 20.637,
+  "source": "sparkfun:products/12418/step/model.step"
+ },
+ {
+  "package": "sparkfun-12225",
+  "artKey": "kicad-model:sparkfun-12225",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12225/step/model.step",
+  "widthMm": 12.7,
+  "depthMm": 20.637,
+  "heightMm": 20.637,
+  "source": "sparkfun:products/12225/step/model.step"
+ },
+ {
+  "package": "sparkfun-12240",
+  "artKey": "kicad-model:sparkfun-12240",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12240/step/model.step",
+  "widthMm": 68.021,
+  "depthMm": 68.021,
+  "heightMm": 2.794,
+  "source": "sparkfun:products/12240/step/model.step"
+ },
+ {
+  "package": "sparkfun-12341",
+  "artKey": "kicad-model:sparkfun-12341",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12341/step/model.step",
+  "widthMm": 6.35,
+  "depthMm": 20.637,
+  "heightMm": 20.637,
+  "source": "sparkfun:products/12341/step/model.step"
+ },
+ {
+  "package": "sparkfun-12169",
+  "artKey": "kicad-model:sparkfun-12169",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12169/step/model.step",
+  "widthMm": 38.1,
+  "depthMm": 38.1,
+  "heightMm": 95.25,
+  "source": "sparkfun:products/12169/step/model.step"
+ },
+ {
+  "package": "sparkfun-12409",
+  "artKey": "kicad-model:sparkfun-12409",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12409/step/model.step",
+  "widthMm": 124.46,
+  "depthMm": 124.45,
+  "heightMm": 23.927,
+  "source": "sparkfun:products/12409/step/model.step"
+ },
+ {
+  "package": "sparkfun-12522",
+  "artKey": "kicad-model:sparkfun-12522",
+  "sourceUrl": "https://github.com/sparkfun/3D_Models/raw/53d298c3b8202cf8fce9ab61885855720c84c012/products/12522/step/model.step",
+  "widthMm": 84.301,
+  "depthMm": 84.301,
+  "heightMm": 2.794,
+  "source": "sparkfun:products/12522/step/model.step"
+ }
+]

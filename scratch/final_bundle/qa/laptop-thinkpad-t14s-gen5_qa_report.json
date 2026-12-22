@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-thinkpad-t14s-gen5",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2174,
+  "clipNegMax": 0.197,
+  "fgRatio": 0.7842,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "m.media-amazon.com",
+  "sourceUrl": "https://m.media-amazon.com/images/I/71CUP80TyEL._AC_.jpg"
+}

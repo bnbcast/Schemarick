@@ -1,0 +1,107 @@
+{
+  "slug": "ic-spd5118",
+  "name": "Renesas SPD5118 DDR5 SPD Hub",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "QFN_DFN",
+  "dimsMm": [
+    2,
+    3,
+    0.75
+  ],
+  "w": 512,
+  "h": 474,
+  "hiresW": 516,
+  "hiresH": 478,
+  "bbox": [
+    0.0504,
+    0.0544,
+    0.9496,
+    0.9456
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "LSDA",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0665,
+      "y": 0.1816
+    },
+    {
+      "id": "2",
+      "name": "HSDA",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0665,
+      "y": 0.3939
+    },
+    {
+      "id": "3",
+      "name": "HSCL",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0665,
+      "y": 0.6061
+    },
+    {
+      "id": "4",
+      "name": "LSCL",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0665,
+      "y": 0.8184
+    },
+    {
+      "id": "5",
+      "name": "VDDSPD",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9335,
+      "y": 0.8184
+    },
+    {
+      "id": "7",
+      "name": "VIO",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9335,
+      "y": 0.6061
+    },
+    {
+      "id": "8",
+      "name": "HSA",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG",
+        "CTRL"
+      ],
+      "x": 0.9335,
+      "y": 0.3939
+    },
+    {
+      "id": "9",
+      "name": "EP",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9335,
+      "y": 0.1816
+    }
+  ]
+}

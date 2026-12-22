@@ -1,0 +1,86 @@
+{
+  "slug": "max7219",
+  "name": "MAX7219 LED Display Driver",
+  "cat": "Actuators & Displays",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    79.5,
+    21.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 179,
+  "hiresW": 726,
+  "hiresH": 254,
+  "bbox": [
+    0.0496,
+    0.1417,
+    0.9504,
+    0.8583
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1385,
+      "y": 0.3714
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1385,
+      "y": 0.4546
+    },
+    {
+      "id": "DIN",
+      "name": "DIN",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.1385,
+      "y": 0.5378
+    },
+    {
+      "id": "CS",
+      "name": "CS / LOAD",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.1385,
+      "y": 0.6211
+    },
+    {
+      "id": "CLK",
+      "name": "CLK",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.1385,
+      "y": 0.7043
+    },
+    {
+      "id": "DOUT",
+      "name": "DOUT",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8615,
+      "y": 0.3714
+    }
+  ]
+}

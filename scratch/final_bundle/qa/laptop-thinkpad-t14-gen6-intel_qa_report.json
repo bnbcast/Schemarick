@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-thinkpad-t14-gen6-intel",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2211,
+  "clipNegMax": 0.1721,
+  "fgRatio": 0.5397,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "cdn.cs.1worldsync.com",
+  "sourceUrl": "https://cdn.cs.1worldsync.com/5e/1a/5e1a30cb-f871-49b5-bcdb-8696aff461fe.jpg"
+}

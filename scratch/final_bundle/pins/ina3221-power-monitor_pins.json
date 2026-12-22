@@ -1,0 +1,126 @@
+{
+  "slug": "ina3221-power-monitor",
+  "name": "INA3221 Triple Power Monitor",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    47.6,
+    39.2,
+    3.2
+  ],
+  "w": 512,
+  "h": 430,
+  "hiresW": 726,
+  "hiresH": 610,
+  "bbox": [
+    0.0496,
+    0.059,
+    0.9504,
+    0.941
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2209,
+      "y": 0.8269
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.3184,
+      "y": 0.8269
+    },
+    {
+      "id": "SCL",
+      "name": "SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.4158,
+      "y": 0.8269
+    },
+    {
+      "id": "SDA",
+      "name": "SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.5133,
+      "y": 0.8269
+    },
+    {
+      "id": "VIN1+",
+      "name": "VIN1+",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.788,
+      "y": 0.2469
+    },
+    {
+      "id": "VIN1-",
+      "name": "VIN1\u2212",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.788,
+      "y": 0.3313
+    },
+    {
+      "id": "VIN2+",
+      "name": "VIN2+",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.788,
+      "y": 0.4789
+    },
+    {
+      "id": "VIN2-",
+      "name": "VIN2\u2212",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.788,
+      "y": 0.5633
+    },
+    {
+      "id": "VIN3+",
+      "name": "VIN3+",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.788,
+      "y": 0.7109
+    },
+    {
+      "id": "VIN3-",
+      "name": "VIN3\u2212",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.788,
+      "y": 0.7952
+    }
+  ]
+}

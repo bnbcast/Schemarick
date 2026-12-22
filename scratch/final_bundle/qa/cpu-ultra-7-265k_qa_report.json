@@ -1,0 +1,18 @@
+{
+  "slug": "cpu-ultra-7-265k",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2401,
+  "clipNegMax": 0.2018,
+  "fgRatio": 0.266,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "dynaquestpc.com",
+  "sourceUrl": "https://dynaquestpc.com/cdn/shop/files/274_c672602d-71dc-47ca-be0d-4b9d88937b08.png?crop=center&height=1500&v=1748315645&width=1500"
+}

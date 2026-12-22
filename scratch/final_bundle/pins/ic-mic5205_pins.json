@@ -1,0 +1,77 @@
+{
+  "slug": "ic-mic5205",
+  "name": "Microchip MIC5205 LDO (SOT-23-5)",
+  "cat": "Power & Modules",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "SOT23",
+  "dimsMm": [
+    2.9,
+    1.6,
+    3.2
+  ],
+  "w": 458,
+  "h": 512,
+  "hiresW": 462,
+  "hiresH": 516,
+  "bbox": [
+    0.0563,
+    0.0504,
+    0.9437,
+    0.9496
+  ],
+  "source": "blender-cycles-jedec",
+  "sourceUrl": "https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/255cd7ac37ae896268122e58f090fb2b20c4ef0e/Package_TO_SOT_SMD.3dshapes/SOT-23-5.step",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "IN",
+      "name": "IN (1)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2182,
+      "y": 0.9204
+    },
+    {
+      "id": "GND",
+      "name": "GND (2)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.5,
+      "y": 0.9204
+    },
+    {
+      "id": "EN",
+      "name": "EN (3)",
+      "type": "digital",
+      "buses": [
+        "EN"
+      ],
+      "x": 0.7818,
+      "y": 0.9204
+    },
+    {
+      "id": "BYP",
+      "name": "BYP/ADJ (4)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7818,
+      "y": 0.0796
+    },
+    {
+      "id": "OUT",
+      "name": "OUT (5)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2182,
+      "y": 0.0796
+    }
+  ]
+}

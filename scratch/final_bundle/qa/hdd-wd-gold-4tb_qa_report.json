@@ -1,0 +1,18 @@
+{
+  "slug": "hdd-wd-gold-4tb",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2958,
+  "clipNegMax": 0.1772,
+  "fgRatio": 0.5086,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "bizweb.dktcdn.net",
+  "sourceUrl": "https://bizweb.dktcdn.net/thumb/1024x1024/100/329/122/products/wd-gold-4tb-03.jpg?v=1638854432390"
+}

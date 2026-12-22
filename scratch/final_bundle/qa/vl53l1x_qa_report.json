@@ -1,0 +1,18 @@
+{
+  "slug": "vl53l1x",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.1934,
+  "clipNegMax": 0.1822,
+  "fgRatio": 0.2543,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "quartzcomponents.com",
+  "sourceUrl": "https://quartzcomponents.com/cdn/shop/files/VL53L1XTime-of-Flight_ToF_DistanceSensorModule_1024x1024@2x.jpg?v=1755580267"
+}

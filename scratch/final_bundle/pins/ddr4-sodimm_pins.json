@@ -1,0 +1,107 @@
+{
+  "slug": "ddr4-sodimm",
+  "name": "DDR4 SO-DIMM 8GB (laptop)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    67.2,
+    22.4,
+    3.2
+  ],
+  "w": 512,
+  "h": 250,
+  "hiresW": 1248,
+  "hiresH": 609,
+  "bbox": [
+    0.0497,
+    0.1018,
+    0.9503,
+    0.8982
+  ],
+  "source": "a.allegroimg.com",
+  "sourceUrl": "https://a.allegroimg.com/original/29ebc9/ea4857ca449e9846e3dfb0351a53/Pamiec-RAM-Samsung-do-laptopa-SODIMM-DDR4-8-GB-3200-MHz-CL22-1-2V",
+  "clipScore": 0.2922,
+  "pins": [
+    {
+      "id": "VDD",
+      "name": "VDD",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1585,
+      "y": 0.7899
+    },
+    {
+      "id": "VSS",
+      "name": "VSS",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2609,
+      "y": 0.7899
+    },
+    {
+      "id": "CK_P",
+      "name": "CK+ (CK_t)",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3634,
+      "y": 0.7899
+    },
+    {
+      "id": "CK_N",
+      "name": "CK\u2212 (CK_c)",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.4658,
+      "y": 0.7899
+    },
+    {
+      "id": "CS_N",
+      "name": "CS#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.5683,
+      "y": 0.7899
+    },
+    {
+      "id": "CKE",
+      "name": "CKE",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.6707,
+      "y": 0.7899
+    },
+    {
+      "id": "ADDR",
+      "name": "ADDR (A/BA/BG)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.7732,
+      "y": 0.7899
+    },
+    {
+      "id": "DQ",
+      "name": "DQ0\u201363",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8688,
+      "y": 0.7899
+    }
+  ]
+}

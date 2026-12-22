@@ -1,0 +1,412 @@
+{
+  "slug": "esp32-devkitc",
+  "name": "ESP32-DevKitC (Espressif, V4)",
+  "cat": "Microcontrollers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    50.4,
+    84,
+    3.2
+  ],
+  "w": 220,
+  "h": 512,
+  "hiresW": 572,
+  "hiresH": 1332,
+  "bbox": [
+    0.1154,
+    0.0495,
+    0.8846,
+    0.9505
+  ],
+  "source": "m.media-amazon.com",
+  "sourceUrl": "https://m.media-amazon.com/images/I/61bj9ilpVGL._AC_SL1284_.jpg",
+  "clipScore": 0.2631,
+  "pins": [
+    {
+      "id": "3V3C",
+      "name": "3V3",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.164,
+      "y": 0.1557
+    },
+    {
+      "id": "EN",
+      "name": "EN",
+      "type": "digital",
+      "buses": [
+        "EN"
+      ],
+      "x": 0.164,
+      "y": 0.194
+    },
+    {
+      "id": "VP",
+      "name": "VP / GPIO36",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.164,
+      "y": 0.2295
+    },
+    {
+      "id": "VN",
+      "name": "VN / GPIO39",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.164,
+      "y": 0.2677
+    },
+    {
+      "id": "IO34",
+      "name": "IO34",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.164,
+      "y": 0.3032
+    },
+    {
+      "id": "IO35",
+      "name": "IO35",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.164,
+      "y": 0.3415
+    },
+    {
+      "id": "IO32",
+      "name": "IO32",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.164,
+      "y": 0.377
+    },
+    {
+      "id": "IO33",
+      "name": "IO33",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.164,
+      "y": 0.4153
+    },
+    {
+      "id": "IO25",
+      "name": "IO25 / DAC1",
+      "type": "analog-out",
+      "buses": [
+        "DAC"
+      ],
+      "x": 0.164,
+      "y": 0.4508
+    },
+    {
+      "id": "IO26",
+      "name": "IO26 / DAC2",
+      "type": "analog-out",
+      "buses": [
+        "DAC"
+      ],
+      "x": 0.164,
+      "y": 0.4891
+    },
+    {
+      "id": "IO27",
+      "name": "IO27",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.164,
+      "y": 0.5246
+    },
+    {
+      "id": "IO14",
+      "name": "IO14",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.164,
+      "y": 0.5629
+    },
+    {
+      "id": "IO12",
+      "name": "IO12",
+      "type": "digital",
+      "buses": [
+        "CTRL",
+        "GPIO"
+      ],
+      "x": 0.164,
+      "y": 0.5984
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.164,
+      "y": 0.6367
+    },
+    {
+      "id": "IO13",
+      "name": "IO13",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.164,
+      "y": 0.6722
+    },
+    {
+      "id": "D2",
+      "name": "D2 \u26a0 flash",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.164,
+      "y": 0.7104
+    },
+    {
+      "id": "D3",
+      "name": "D3 \u26a0 flash",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.164,
+      "y": 0.7459
+    },
+    {
+      "id": "CMD",
+      "name": "CMD \u26a0 flash",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.164,
+      "y": 0.7842
+    },
+    {
+      "id": "5V",
+      "name": "5V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.164,
+      "y": 0.8197
+    },
+    {
+      "id": "GND2",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.836,
+      "y": 0.1557
+    },
+    {
+      "id": "IO23",
+      "name": "IO23",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.836,
+      "y": 0.194
+    },
+    {
+      "id": "IO22",
+      "name": "IO22 / SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.836,
+      "y": 0.2295
+    },
+    {
+      "id": "TX",
+      "name": "TX0 / GPIO1",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.836,
+      "y": 0.2677
+    },
+    {
+      "id": "RX",
+      "name": "RX0 / GPIO3",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.836,
+      "y": 0.3032
+    },
+    {
+      "id": "IO21",
+      "name": "IO21 / SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.836,
+      "y": 0.3415
+    },
+    {
+      "id": "GND3",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.836,
+      "y": 0.377
+    },
+    {
+      "id": "IO19",
+      "name": "IO19",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.836,
+      "y": 0.4153
+    },
+    {
+      "id": "IO18",
+      "name": "IO18",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.836,
+      "y": 0.4508
+    },
+    {
+      "id": "IO5",
+      "name": "IO5",
+      "type": "digital",
+      "buses": [
+        "CTRL",
+        "GPIO"
+      ],
+      "x": 0.836,
+      "y": 0.4891
+    },
+    {
+      "id": "IO17",
+      "name": "IO17",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.836,
+      "y": 0.5246
+    },
+    {
+      "id": "IO16",
+      "name": "IO16",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.836,
+      "y": 0.5629
+    },
+    {
+      "id": "IO4",
+      "name": "IO4",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.836,
+      "y": 0.5984
+    },
+    {
+      "id": "IO0",
+      "name": "IO0",
+      "type": "digital",
+      "buses": [
+        "CTRL",
+        "GPIO"
+      ],
+      "x": 0.836,
+      "y": 0.6367
+    },
+    {
+      "id": "IO2",
+      "name": "IO2",
+      "type": "digital",
+      "buses": [
+        "CTRL",
+        "GPIO"
+      ],
+      "x": 0.836,
+      "y": 0.6722
+    },
+    {
+      "id": "IO15",
+      "name": "IO15",
+      "type": "digital",
+      "buses": [
+        "CTRL",
+        "GPIO"
+      ],
+      "x": 0.836,
+      "y": 0.7104
+    },
+    {
+      "id": "D1",
+      "name": "D1 \u26a0 flash",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.836,
+      "y": 0.7459
+    },
+    {
+      "id": "D0",
+      "name": "D0 \u26a0 flash",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.836,
+      "y": 0.7842
+    },
+    {
+      "id": "CLK",
+      "name": "CLK \u26a0 flash",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.836,
+      "y": 0.8197
+    }
+  ]
+}

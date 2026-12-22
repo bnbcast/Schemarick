@@ -1,0 +1,46 @@
+{
+  "slug": "varistor-mov",
+  "name": "Varistor (MOV)",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "MOV_VARISTOR",
+  "dimsMm": [
+    10.5,
+    14.5,
+    3.2
+  ],
+  "w": 318,
+  "h": 512,
+  "hiresW": 319,
+  "hiresH": 513,
+  "bbox": [
+    0.0784,
+    0.0487,
+    0.9216,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "Lead 1",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.301,
+      "y": 0.9342
+    },
+    {
+      "id": "2",
+      "name": "Lead 2",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.7022,
+      "y": 0.9342
+    }
+  ]
+}

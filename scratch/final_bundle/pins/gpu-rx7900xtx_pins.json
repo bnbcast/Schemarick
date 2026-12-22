@@ -1,0 +1,66 @@
+{
+  "slug": "gpu-rx7900xtx",
+  "name": "AMD Radeon RX 7900 XTX (24GB)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    39.2,
+    3.2
+  ],
+  "w": 512,
+  "h": 267,
+  "hiresW": 726,
+  "hiresH": 378,
+  "bbox": [
+    0.0496,
+    0.0952,
+    0.9504,
+    0.9048
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "PCIE_EDGE",
+      "name": "PCIe x16 edge",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.2741,
+      "y": 0.8085
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.3494,
+      "y": 0.8085
+    },
+    {
+      "id": "PWR12V",
+      "name": "2\u00d7 8-pin aux",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.5,
+      "y": 0.2011
+    },
+    {
+      "id": "IO",
+      "name": "Display outputs",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8289,
+      "y": 0.5048
+    }
+  ]
+}

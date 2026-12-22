@@ -1,0 +1,46 @@
+{
+  "slug": "inductor-shielded-4x4-lqh44pn",
+  "name": "Shielded Power Inductor 4\u00d74mm (Murata LQH44PN class)",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "SMD_POWER_INDUCTOR",
+  "dimsMm": [
+    4,
+    4,
+    3.2
+  ],
+  "w": 512,
+  "h": 454,
+  "hiresW": 516,
+  "hiresH": 458,
+  "bbox": [
+    0.0504,
+    0.0568,
+    0.9496,
+    0.9432
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "Terminal 1",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0868,
+      "y": 0.5
+    },
+    {
+      "id": "2",
+      "name": "Terminal 2",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9132,
+      "y": 0.5
+    }
+  ]
+}

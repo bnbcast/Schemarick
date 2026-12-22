@@ -1,0 +1,67 @@
+{
+  "slug": "gpu-rtx4080-super",
+  "name": "GeForce RTX 4080 SUPER (16GB)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    304,
+    137,
+    3.2
+  ],
+  "w": 512,
+  "h": 387,
+  "hiresW": 1346,
+  "hiresH": 1017,
+  "bbox": [
+    0.0498,
+    0.0659,
+    0.9502,
+    0.9341
+  ],
+  "source": "dlcdnwebimgs.asus.com",
+  "sourceUrl": "https://dlcdnwebimgs.asus.com/files/media/5057B6E8-5DFB-4556-AEC2-4800DC059B44/v1/img/kv/pd.png",
+  "clipScore": 0.2543,
+  "pins": [
+    {
+      "id": "PCIE_EDGE",
+      "name": "PCIe x16 edge",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.2542,
+      "y": 0.8612
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.3361,
+      "y": 0.8612
+    },
+    {
+      "id": "PWR12V",
+      "name": "Aux inlet",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.5,
+      "y": 0.1501
+    },
+    {
+      "id": "IO",
+      "name": "Display outputs",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8578,
+      "y": 0.5056
+    }
+  ]
+}

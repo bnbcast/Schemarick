@@ -1,0 +1,356 @@
+{
+  "slug": "waveshare-rp2040-zero",
+  "name": "Waveshare RP2040-Zero",
+  "cat": "Microcontrollers",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    18,
+    23,
+    3.2
+  ],
+  "w": 412,
+  "h": 512,
+  "hiresW": 584,
+  "hiresH": 726,
+  "bbox": [
+    0.0616,
+    0.0496,
+    0.9384,
+    0.9504
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "5V",
+      "name": "5V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1603,
+      "y": 0.2418
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1603,
+      "y": 0.3064
+    },
+    {
+      "id": "3V3",
+      "name": "3V3",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1603,
+      "y": 0.3709
+    },
+    {
+      "id": "GP29",
+      "name": "GP29",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1603,
+      "y": 0.4355
+    },
+    {
+      "id": "GP28",
+      "name": "GP28",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1603,
+      "y": 0.5
+    },
+    {
+      "id": "GP27",
+      "name": "GP27",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1603,
+      "y": 0.5645
+    },
+    {
+      "id": "GP26",
+      "name": "GP26",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1603,
+      "y": 0.6291
+    },
+    {
+      "id": "GP15",
+      "name": "GP15",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1603,
+      "y": 0.6936
+    },
+    {
+      "id": "GP14",
+      "name": "GP14",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1603,
+      "y": 0.7582
+    },
+    {
+      "id": "GP0",
+      "name": "GP0",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8397,
+      "y": 0.2311
+    },
+    {
+      "id": "GP1",
+      "name": "GP1",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8397,
+      "y": 0.2741
+    },
+    {
+      "id": "GP2",
+      "name": "GP2",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8397,
+      "y": 0.3225
+    },
+    {
+      "id": "GP3",
+      "name": "GP3",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8397,
+      "y": 0.3655
+    },
+    {
+      "id": "GP4",
+      "name": "GP4",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8397,
+      "y": 0.4086
+    },
+    {
+      "id": "GP5",
+      "name": "GP5",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8397,
+      "y": 0.4516
+    },
+    {
+      "id": "GP6",
+      "name": "GP6",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8397,
+      "y": 0.4947
+    },
+    {
+      "id": "GP7",
+      "name": "GP7",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8397,
+      "y": 0.543
+    },
+    {
+      "id": "GP8",
+      "name": "GP8",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8397,
+      "y": 0.5861
+    },
+    {
+      "id": "GP9",
+      "name": "GP9",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8397,
+      "y": 0.6291
+    },
+    {
+      "id": "GP10",
+      "name": "GP10",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8397,
+      "y": 0.6721
+    },
+    {
+      "id": "GP11",
+      "name": "GP11",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8397,
+      "y": 0.7151
+    },
+    {
+      "id": "GP12",
+      "name": "GP12",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8397,
+      "y": 0.7636
+    },
+    {
+      "id": "GP13",
+      "name": "GP13",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8397,
+      "y": 0.8066
+    },
+    {
+      "id": "GP17",
+      "name": "GP17",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.2136,
+      "y": 0.855
+    },
+    {
+      "id": "GP18",
+      "name": "GP18",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.2802,
+      "y": 0.855
+    },
+    {
+      "id": "GP19",
+      "name": "GP19",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.3401,
+      "y": 0.855
+    },
+    {
+      "id": "GP20",
+      "name": "GP20",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.4067,
+      "y": 0.855
+    },
+    {
+      "id": "GP21",
+      "name": "GP21",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.4667,
+      "y": 0.855
+    },
+    {
+      "id": "GP22",
+      "name": "GP22",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.5333,
+      "y": 0.855
+    },
+    {
+      "id": "GP23",
+      "name": "GP23",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.5933,
+      "y": 0.855
+    },
+    {
+      "id": "GP24",
+      "name": "GP24",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.6599,
+      "y": 0.855
+    },
+    {
+      "id": "GP25",
+      "name": "GP25",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.7198,
+      "y": 0.855
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.7864,
+      "y": 0.855
+    }
+  ]
+}

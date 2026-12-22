@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-acer-predator-helios-neo-14-phn14-51",
+  "name": "Acer Predator Helios Neo 14 (PHN14-51, 2024)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    324.1,
+    255.4,
+    20.9
+  ],
+  "w": 512,
+  "h": 417,
+  "hiresW": 1223,
+  "hiresH": 997,
+  "bbox": [
+    0.0499,
+    0.0612,
+    0.9501,
+    0.9388
+  ],
+  "source": "m.media-amazon.com",
+  "sourceUrl": "https://m.media-amazon.com/images/I/81+BYKUFf+L.jpg",
+  "clipScore": 0.2063,
+  "pins": [
+    {
+      "id": "DCIN",
+      "name": "DC-in (unlisted \u26a0)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1723,
+      "y": 0.8423
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2815,
+      "y": 0.8423
+    },
+    {
+      "id": "DISPLAY",
+      "name": "14.5in IPS",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3908,
+      "y": 0.8423
+    },
+    {
+      "id": "RAM",
+      "name": "LPDDR5X max 32GB",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8423
+    },
+    {
+      "id": "STORAGE",
+      "name": "M.2 NVMe",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6092,
+      "y": 0.8423
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7185,
+      "y": 0.8423
+    },
+    {
+      "id": "BATT",
+      "name": "76Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8277,
+      "y": 0.8423
+    }
+  ]
+}

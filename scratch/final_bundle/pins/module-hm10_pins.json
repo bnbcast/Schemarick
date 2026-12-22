@@ -1,0 +1,366 @@
+{
+  "slug": "module-hm10",
+  "name": "HMSoft HM-10 BLE Module",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DIP",
+  "dimsMm": [
+    27,
+    13,
+    2.2
+  ],
+  "w": 146,
+  "h": 512,
+  "hiresW": 146,
+  "hiresH": 513,
+  "bbox": [
+    0.1712,
+    0.0487,
+    0.8288,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "UART_TX",
+      "type": "signal",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.1857,
+      "y": 0.0891
+    },
+    {
+      "id": "2",
+      "name": "UART_RX",
+      "type": "signal",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.1857,
+      "y": 0.1405
+    },
+    {
+      "id": "3",
+      "name": "UART_CTS",
+      "type": "digital",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.1857,
+      "y": 0.1919
+    },
+    {
+      "id": "4",
+      "name": "UART_RTS",
+      "type": "digital",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.1857,
+      "y": 0.2433
+    },
+    {
+      "id": "5",
+      "name": "NC",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1857,
+      "y": 0.2947
+    },
+    {
+      "id": "6",
+      "name": "NC",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1857,
+      "y": 0.3461
+    },
+    {
+      "id": "7",
+      "name": "NC",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1857,
+      "y": 0.3975
+    },
+    {
+      "id": "8",
+      "name": "NC",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1857,
+      "y": 0.4489
+    },
+    {
+      "id": "9",
+      "name": "NC",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1857,
+      "y": 0.5004
+    },
+    {
+      "id": "10",
+      "name": "NC",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1857,
+      "y": 0.5518
+    },
+    {
+      "id": "11",
+      "name": "RESETB",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1857,
+      "y": 0.6032
+    },
+    {
+      "id": "12",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1857,
+      "y": 0.6546
+    },
+    {
+      "id": "13",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1857,
+      "y": 0.706
+    },
+    {
+      "id": "14",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1857,
+      "y": 0.7574
+    },
+    {
+      "id": "15",
+      "name": "USB_D-",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1857,
+      "y": 0.8088
+    },
+    {
+      "id": "16",
+      "name": "NC",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1857,
+      "y": 0.8602
+    },
+    {
+      "id": "17",
+      "name": "NC",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1857,
+      "y": 0.9116
+    },
+    {
+      "id": "18",
+      "name": "NC",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8143,
+      "y": 0.9116
+    },
+    {
+      "id": "19",
+      "name": "NC",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8143,
+      "y": 0.8602
+    },
+    {
+      "id": "20",
+      "name": "USB_D+",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8143,
+      "y": 0.8088
+    },
+    {
+      "id": "21",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8143,
+      "y": 0.7574
+    },
+    {
+      "id": "22",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8143,
+      "y": 0.706
+    },
+    {
+      "id": "23",
+      "name": "PIO0",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8143,
+      "y": 0.6546
+    },
+    {
+      "id": "24",
+      "name": "PIO1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8143,
+      "y": 0.6032
+    },
+    {
+      "id": "25",
+      "name": "PIO2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8143,
+      "y": 0.5518
+    },
+    {
+      "id": "26",
+      "name": "PIO3",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8143,
+      "y": 0.5004
+    },
+    {
+      "id": "27",
+      "name": "PIO4",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8143,
+      "y": 0.4489
+    },
+    {
+      "id": "28",
+      "name": "PIO5",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8143,
+      "y": 0.3975
+    },
+    {
+      "id": "29",
+      "name": "PIO6",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8143,
+      "y": 0.3461
+    },
+    {
+      "id": "30",
+      "name": "PIO7",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8143,
+      "y": 0.2947
+    },
+    {
+      "id": "31",
+      "name": "PIO8",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8143,
+      "y": 0.2433
+    },
+    {
+      "id": "32",
+      "name": "PIO9",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8143,
+      "y": 0.1919
+    },
+    {
+      "id": "33",
+      "name": "PIO10",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8143,
+      "y": 0.1405
+    },
+    {
+      "id": "34",
+      "name": "PIO11",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8143,
+      "y": 0.0891
+    }
+  ]
+}

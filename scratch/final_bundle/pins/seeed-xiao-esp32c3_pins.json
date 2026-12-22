@@ -1,0 +1,168 @@
+{
+  "slug": "seeed-xiao-esp32c3",
+  "name": "Seeed XIAO ESP32C3",
+  "cat": "Microcontrollers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    21,
+    17.8,
+    3.2
+  ],
+  "w": 425,
+  "h": 512,
+  "hiresW": 558,
+  "hiresH": 673,
+  "bbox": [
+    0.0591,
+    0.049,
+    0.9409,
+    0.951
+  ],
+  "source": "eckstein-shop.de",
+  "sourceUrl": "https://eckstein-shop.de/media/image/product/21194/lg/seeed-studio-xiao-esp32c3-tiny-mcu-board-with-wi-fi-and-ble~3.jpg",
+  "clipScore": 0.2719,
+  "pins": [
+    {
+      "id": "TX",
+      "name": "TX",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.1177,
+      "y": 0.2969
+    },
+    {
+      "id": "RX",
+      "name": "RX",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.1177,
+      "y": 0.3618
+    },
+    {
+      "id": "SDA",
+      "name": "SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.1177,
+      "y": 0.4265
+    },
+    {
+      "id": "SCL",
+      "name": "SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.1177,
+      "y": 0.4914
+    },
+    {
+      "id": "D0",
+      "name": "D0",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1177,
+      "y": 0.5561
+    },
+    {
+      "id": "D1",
+      "name": "D1",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1177,
+      "y": 0.621
+    },
+    {
+      "id": "D2",
+      "name": "D2",
+      "type": "analog-in",
+      "buses": [
+        "ADC",
+        "CTRL"
+      ],
+      "x": 0.1177,
+      "y": 0.6857
+    },
+    {
+      "id": "D3",
+      "name": "D3",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.8823,
+      "y": 0.2969
+    },
+    {
+      "id": "D4",
+      "name": "D4",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.8823,
+      "y": 0.3618
+    },
+    {
+      "id": "D5",
+      "name": "D5",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.8823,
+      "y": 0.4265
+    },
+    {
+      "id": "D6",
+      "name": "D6",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8823,
+      "y": 0.4914
+    },
+    {
+      "id": "D7",
+      "name": "D7",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8823,
+      "y": 0.5561
+    },
+    {
+      "id": "D8",
+      "name": "D8",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8823,
+      "y": 0.621
+    },
+    {
+      "id": "D9",
+      "name": "D9",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8823,
+      "y": 0.6857
+    }
+  ]
+}

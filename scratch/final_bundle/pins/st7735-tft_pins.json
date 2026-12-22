@@ -1,0 +1,114 @@
+{
+  "slug": "st7735-tft",
+  "name": "ST7735 1.8\u2033 TFT Display Module",
+  "cat": "Actuators & Displays",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    42,
+    65.8,
+    3.2
+  ],
+  "w": 349,
+  "h": 478,
+  "hiresW": 349,
+  "hiresH": 478,
+  "bbox": [
+    0.0688,
+    0.0502,
+    0.9312,
+    0.9498
+  ],
+  "source": "kuriosity.sg",
+  "sourceUrl": "https://kuriosity.sg/cdn/shop/files/LCD-TFT-1.8-ST7735.jpg?v=1731315467&width=2400",
+  "clipScore": 0.2307,
+  "screenRect": [
+    0.1723,
+    0.2121,
+    0.8277,
+    0.7699
+  ],
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2227,
+      "y": 0.1151
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2959,
+      "y": 0.1151
+    },
+    {
+      "id": "CS",
+      "name": "CS",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.3692,
+      "y": 0.1151
+    },
+    {
+      "id": "RST",
+      "name": "RST",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.4425,
+      "y": 0.1151
+    },
+    {
+      "id": "DC",
+      "name": "DC",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.5157,
+      "y": 0.1151
+    },
+    {
+      "id": "SDA",
+      "name": "SDA (MOSI)",
+      "type": "spi",
+      "buses": [
+        "I2C",
+        "SPI"
+      ],
+      "x": 0.5889,
+      "y": 0.1151
+    },
+    {
+      "id": "SCK",
+      "name": "SCK",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.6622,
+      "y": 0.1151
+    },
+    {
+      "id": "LED",
+      "name": "LED",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.7355,
+      "y": 0.1151
+    }
+  ]
+}

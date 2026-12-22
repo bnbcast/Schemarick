@@ -1,0 +1,492 @@
+{
+  "boards": {
+    "arduino-uno": {
+      "slug": "arduino-uno",
+      "source_repo": "Hanqaqa/Easyduino",
+      "source_path": "Atmega328p Arduino Uno/Easyduino_Atmega.kicad_pcb",
+      "stats": {
+        "kicad_version": "20260206",
+        "generator_version": "10.0",
+        "footprints": 38,
+        "segments": 391,
+        "vias": 106,
+        "zones": 9,
+        "nets": 0,
+        "models": 36,
+        "size_bytes": 994235
+      },
+      "layers": {
+        "F.Cu": {
+          "file": "layers/F_Cu.svg",
+          "bytes": 252321
+        },
+        "In1.Cu": {
+          "file": "layers/In1_Cu.svg",
+          "bytes": 90833
+        },
+        "In2.Cu": {
+          "file": "layers/In2_Cu.svg",
+          "bytes": 135110
+        },
+        "B.Cu": {
+          "file": "layers/B_Cu.svg",
+          "bytes": 89293
+        },
+        "F.Silkscreen": {
+          "file": "layers/F_Silkscreen.svg",
+          "bytes": 121300
+        },
+        "B.Silkscreen": {
+          "file": "layers/B_Silkscreen.svg",
+          "bytes": 28688
+        },
+        "F.Mask": {
+          "file": "layers/F_Mask.svg",
+          "bytes": 59962
+        },
+        "B.Mask": {
+          "file": "layers/B_Mask.svg",
+          "bytes": 9174
+        },
+        "Edge.Cuts": {
+          "file": "layers/Edge_Cuts.svg",
+          "bytes": 4568
+        },
+        "F.Paste": {
+          "file": "layers/F_Paste.svg",
+          "bytes": 53887
+        },
+        "B.Paste": {
+          "file": "layers/B_Paste.svg",
+          "bytes": 3403
+        }
+      },
+      "renders": {
+        "top": {
+          "file": "render_top.png",
+          "bytes": 280790,
+          "seconds": 99.9,
+          "ok": true
+        },
+        "iso": {
+          "file": "render_iso.png",
+          "bytes": 538203,
+          "seconds": 72.6,
+          "ok": true
+        }
+      },
+      "front_composite_svg": {
+        "file": "arduino-uno_front_composite.svg",
+        "bytes": 627664
+      },
+      "gerbers": {
+        "count": 32,
+        "dir": "gerbers"
+      }
+    },
+    "arduino-nano": {
+      "slug": "arduino-nano",
+      "source_repo": "Hanqaqa/Easyduino",
+      "source_path": "Atmega328p Arduino Nano/Easyduino_Atmega_Nano.kicad_pcb",
+      "stats": {
+        "kicad_version": "20260206",
+        "generator_version": "10.0",
+        "footprints": 31,
+        "segments": 332,
+        "vias": 57,
+        "zones": 3,
+        "nets": 0,
+        "models": 31,
+        "size_bytes": 455930
+      },
+      "layers": {
+        "F.Cu": {
+          "file": "layers/F_Cu.svg",
+          "bytes": 84273
+        },
+        "In1.Cu": {
+          "file": "layers/In1_Cu.svg",
+          "bytes": 67412
+        },
+        "In2.Cu": {
+          "file": "layers/In2_Cu.svg",
+          "bytes": 80228
+        },
+        "B.Cu": {
+          "file": "layers/B_Cu.svg",
+          "bytes": 16112
+        },
+        "F.Silkscreen": {
+          "file": "layers/F_Silkscreen.svg",
+          "bytes": 56959
+        },
+        "B.Silkscreen": {
+          "file": "layers/B_Silkscreen.svg",
+          "bytes": 34882
+        },
+        "F.Mask": {
+          "file": "layers/F_Mask.svg",
+          "bytes": 58906
+        },
+        "B.Mask": {
+          "file": "layers/B_Mask.svg",
+          "bytes": 7707
+        },
+        "Edge.Cuts": {
+          "file": "layers/Edge_Cuts.svg",
+          "bytes": 3421
+        },
+        "F.Paste": {
+          "file": "layers/F_Paste.svg",
+          "bytes": 57767
+        },
+        "B.Paste": {
+          "file": "layers/B_Paste.svg",
+          "bytes": 2837
+        }
+      },
+      "renders": {
+        "top": {
+          "file": "render_top.png",
+          "bytes": 279411,
+          "seconds": 73.1,
+          "ok": true
+        }
+      },
+      "front_composite_svg": {
+        "file": "arduino-nano_front_composite.svg",
+        "bytes": 324183
+      },
+      "gerbers": {
+        "count": 32,
+        "dir": "gerbers"
+      }
+    },
+    "esp32-devkit": {
+      "slug": "esp32-devkit",
+      "source_repo": "Hanqaqa/Easyduino",
+      "source_path": "ESP32/Easyduino_ESP32.kicad_pcb",
+      "stats": {
+        "kicad_version": "20260206",
+        "generator_version": "10.0",
+        "footprints": 29,
+        "segments": 372,
+        "vias": 64,
+        "zones": 6,
+        "nets": 0,
+        "models": 28,
+        "size_bytes": 708803
+      },
+      "layers": {
+        "F.Cu": {
+          "file": "layers/F_Cu.svg",
+          "bytes": 168617
+        },
+        "In1.Cu": {
+          "file": "layers/In1_Cu.svg",
+          "bytes": 76090
+        },
+        "In2.Cu": {
+          "file": "layers/In2_Cu.svg",
+          "bytes": 88786
+        },
+        "B.Cu": {
+          "file": "layers/B_Cu.svg",
+          "bytes": 60374
+        },
+        "F.Silkscreen": {
+          "file": "layers/F_Silkscreen.svg",
+          "bytes": 66508
+        },
+        "B.Silkscreen": {
+          "file": "layers/B_Silkscreen.svg",
+          "bytes": 28504
+        },
+        "F.Mask": {
+          "file": "layers/F_Mask.svg",
+          "bytes": 56668
+        },
+        "B.Mask": {
+          "file": "layers/B_Mask.svg",
+          "bytes": 8282
+        },
+        "Edge.Cuts": {
+          "file": "layers/Edge_Cuts.svg",
+          "bytes": 3423
+        },
+        "F.Paste": {
+          "file": "layers/F_Paste.svg",
+          "bytes": 55045
+        },
+        "B.Paste": {
+          "file": "layers/B_Paste.svg",
+          "bytes": 3107
+        }
+      },
+      "renders": {
+        "top": {
+          "file": "render_top.png",
+          "bytes": 371438,
+          "seconds": 143.2,
+          "ok": true
+        },
+        "iso": {
+          "file": "render_iso.png",
+          "bytes": 522900,
+          "seconds": 90.9,
+          "ok": true
+        }
+      },
+      "front_composite_svg": {
+        "file": "esp32-devkit_front_composite.svg",
+        "bytes": 429840
+      },
+      "gerbers": {
+        "count": 32,
+        "dir": "gerbers"
+      }
+    },
+    "esp32-s3-devkit": {
+      "slug": "esp32-s3-devkit",
+      "source_repo": "Hanqaqa/Easyduino",
+      "source_path": "ESP32S3/Easyduino_ESP32S3.kicad_pcb",
+      "stats": {
+        "kicad_version": "20260206",
+        "generator_version": "10.0",
+        "footprints": 35,
+        "segments": 703,
+        "vias": 137,
+        "zones": 5,
+        "nets": 0,
+        "models": 34,
+        "size_bytes": 1038890
+      },
+      "layers": {
+        "F.Cu": {
+          "file": "layers/F_Cu.svg",
+          "bytes": 231359
+        },
+        "In1.Cu": {
+          "file": "layers/In1_Cu.svg",
+          "bytes": 113195
+        },
+        "In2.Cu": {
+          "file": "layers/In2_Cu.svg",
+          "bytes": 148014
+        },
+        "B.Cu": {
+          "file": "layers/B_Cu.svg",
+          "bytes": 96334
+        },
+        "F.Silkscreen": {
+          "file": "layers/F_Silkscreen.svg",
+          "bytes": 83793
+        },
+        "B.Silkscreen": {
+          "file": "layers/B_Silkscreen.svg",
+          "bytes": 3821
+        },
+        "F.Mask": {
+          "file": "layers/F_Mask.svg",
+          "bytes": 60441
+        },
+        "B.Mask": {
+          "file": "layers/B_Mask.svg",
+          "bytes": 10601
+        },
+        "Edge.Cuts": {
+          "file": "layers/Edge_Cuts.svg",
+          "bytes": 4132
+        },
+        "F.Paste": {
+          "file": "layers/F_Paste.svg",
+          "bytes": 57032
+        },
+        "B.Paste": {
+          "file": "layers/B_Paste.svg",
+          "bytes": 3816
+        }
+      },
+      "renders": {
+        "top": {
+          "file": "render_top.png",
+          "bytes": 234869,
+          "seconds": 75.6,
+          "ok": true
+        }
+      },
+      "front_composite_svg": {
+        "file": "esp32-s3-devkit_front_composite.svg",
+        "bytes": 597549
+      },
+      "gerbers": {
+        "count": 32,
+        "dir": "gerbers"
+      }
+    },
+    "pi-pico": {
+      "slug": "pi-pico",
+      "source_repo": "Hanqaqa/Easyduino",
+      "source_path": "Raspberry Pi Pico 2040/Easyduino_RP2040.kicad_pcb",
+      "stats": {
+        "kicad_version": "20260206",
+        "generator_version": "10.0",
+        "footprints": 65,
+        "segments": 570,
+        "vias": 88,
+        "zones": 7,
+        "nets": 0,
+        "models": 47,
+        "size_bytes": 1040641
+      },
+      "layers": {
+        "F.Cu": {
+          "file": "layers/F_Cu.svg",
+          "bytes": 236523
+        },
+        "In1.Cu": {
+          "file": "layers/In1_Cu.svg",
+          "bytes": 96231
+        },
+        "In2.Cu": {
+          "file": "layers/In2_Cu.svg",
+          "bytes": 120515
+        },
+        "B.Cu": {
+          "file": "layers/B_Cu.svg",
+          "bytes": 96280
+        },
+        "F.Silkscreen": {
+          "file": "layers/F_Silkscreen.svg",
+          "bytes": 30535
+        },
+        "B.Silkscreen": {
+          "file": "layers/B_Silkscreen.svg",
+          "bytes": 97445
+        },
+        "F.Mask": {
+          "file": "layers/F_Mask.svg",
+          "bytes": 75817
+        },
+        "B.Mask": {
+          "file": "layers/B_Mask.svg",
+          "bytes": 10041
+        },
+        "Edge.Cuts": {
+          "file": "layers/Edge_Cuts.svg",
+          "bytes": 4115
+        },
+        "F.Paste": {
+          "file": "layers/F_Paste.svg",
+          "bytes": 70395
+        },
+        "B.Paste": {
+          "file": "layers/B_Paste.svg",
+          "bytes": 3531
+        }
+      },
+      "renders": {
+        "top": {
+          "file": "render_top.png",
+          "bytes": 309702,
+          "seconds": 81.5,
+          "ok": true
+        },
+        "iso": {
+          "file": "render_iso.png",
+          "bytes": 445007,
+          "seconds": 77.6,
+          "ok": true
+        }
+      },
+      "front_composite_svg": {
+        "file": "pi-pico_front_composite.svg",
+        "bytes": 527680
+      },
+      "gerbers": {
+        "count": 32,
+        "dir": "gerbers"
+      }
+    },
+    "stm32-bluepill": {
+      "slug": "stm32-bluepill",
+      "source_repo": "Hanqaqa/Easyduino",
+      "source_path": "STM32F103 Bluepill/Easyduino_STM32F103.kicad_pcb",
+      "stats": {
+        "kicad_version": "20260206",
+        "generator_version": "10.0",
+        "footprints": 30,
+        "segments": 484,
+        "vias": 75,
+        "zones": 6,
+        "nets": 0,
+        "models": 30,
+        "size_bytes": 791242
+      },
+      "layers": {
+        "F.Cu": {
+          "file": "layers/F_Cu.svg",
+          "bytes": 177047
+        },
+        "In1.Cu": {
+          "file": "layers/In1_Cu.svg",
+          "bytes": 81366
+        },
+        "In2.Cu": {
+          "file": "layers/In2_Cu.svg",
+          "bytes": 97786
+        },
+        "B.Cu": {
+          "file": "layers/B_Cu.svg",
+          "bytes": 78106
+        },
+        "F.Silkscreen": {
+          "file": "layers/F_Silkscreen.svg",
+          "bytes": 82169
+        },
+        "B.Silkscreen": {
+          "file": "layers/B_Silkscreen.svg",
+          "bytes": 11721
+        },
+        "F.Mask": {
+          "file": "layers/F_Mask.svg",
+          "bytes": 50778
+        },
+        "B.Mask": {
+          "file": "layers/B_Mask.svg",
+          "bytes": 9238
+        },
+        "Edge.Cuts": {
+          "file": "layers/Edge_Cuts.svg",
+          "bytes": 4154
+        },
+        "F.Paste": {
+          "file": "layers/F_Paste.svg",
+          "bytes": 44930
+        },
+        "B.Paste": {
+          "file": "layers/B_Paste.svg",
+          "bytes": 3390
+        }
+      },
+      "renders": {
+        "top": {
+          "file": "render_top.png",
+          "bytes": 329975,
+          "seconds": 80.6,
+          "ok": true
+        }
+      },
+      "front_composite_svg": {
+        "file": "stm32-bluepill_front_composite.svg",
+        "bytes": 459415
+      },
+      "gerbers": {
+        "count": 32,
+        "dir": "gerbers"
+      }
+    }
+  },
+  "kicad_cli_version": "10.0.9",
+  "kicad_3dmodels": "3.2G"
+}

@@ -1,0 +1,106 @@
+{
+  "slug": "laptop-framework-16-board",
+  "name": "Framework Laptop 16 Mainboard",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    61.6,
+    3.2
+  ],
+  "w": 512,
+  "h": 389,
+  "hiresW": 726,
+  "hiresH": 552,
+  "bbox": [
+    0.0496,
+    0.0652,
+    0.9504,
+    0.9348
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "DCIN",
+      "name": "USB-C in",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1837,
+      "y": 0.8268
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.269,
+      "y": 0.8268
+    },
+    {
+      "id": "SODIMM1",
+      "name": "SO-DIMM A",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3544,
+      "y": 0.8268
+    },
+    {
+      "id": "SODIMM2",
+      "name": "SO-DIMM B",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.4398,
+      "y": 0.8268
+    },
+    {
+      "id": "M2A",
+      "name": "M.2 2280",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5251,
+      "y": 0.8268
+    },
+    {
+      "id": "M2B",
+      "name": "M.2 2230",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6105,
+      "y": 0.8268
+    },
+    {
+      "id": "BAY",
+      "name": "Expansion Bay",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6958,
+      "y": 0.8268
+    },
+    {
+      "id": "BATT",
+      "name": "Battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.7811,
+      "y": 0.8268
+    }
+  ]
+}

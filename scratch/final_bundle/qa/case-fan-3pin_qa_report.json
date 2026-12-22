@@ -1,0 +1,18 @@
+{
+  "slug": "case-fan-3pin",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2496,
+  "clipNegMax": 0.1868,
+  "fgRatio": 0.8175,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "ecommerce.datablitz.com.ph",
+  "sourceUrl": "https://ecommerce.datablitz.com.ph/cdn/shop/files/zxc_d269a112-b6c4-4537-89bc-f2a473fd3878_1024x.jpg?v=1695275245"
+}

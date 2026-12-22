@@ -1,0 +1,18 @@
+{
+  "slug": "socket-lga1200",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2704,
+  "clipNegMax": 0.2101,
+  "fgRatio": 0.4498,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "kittech.pl",
+  "sourceUrl": "https://kittech.pl/231-medium_default/gniazdo-socket-cpu-intel-lga1200-lga-1200.jpg"
+}

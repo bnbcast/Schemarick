@@ -1,0 +1,18 @@
+{
+  "slug": "psu-corsair-rm750e",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.3325,
+  "clipNegMax": 0.1596,
+  "fgRatio": 0.5831,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "plecom.imgix.net",
+  "sourceUrl": "https://plecom.imgix.net/iit-424171-674366.png?fit=fillmax&fill=solid&fill-color=ffffff&auto=format&w=1000&h=1000"
+}

@@ -1,0 +1,67 @@
+{
+  "slug": "ws2812b",
+  "name": "WS2812B NeoPixel",
+  "cat": "Actuators & Displays",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "WS2812B_PLCC4",
+  "dimsMm": [
+    5,
+    5,
+    3.2
+  ],
+  "w": 512,
+  "h": 470,
+  "hiresW": 516,
+  "hiresH": 474,
+  "bbox": [
+    0.0504,
+    0.0549,
+    0.9496,
+    0.9451
+  ],
+  "source": "blender-cycles-jedec",
+  "sourceUrl": "https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/255cd7ac37ae896268122e58f090fb2b20c4ef0e/LED_SMD.3dshapes/LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm.step",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "5V",
+      "name": "VDD",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9061,
+      "y": 0.1994
+    },
+    {
+      "id": "DIN",
+      "name": "DIN",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9061,
+      "y": 0.8006
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.0939,
+      "y": 0.8006
+    },
+    {
+      "id": "DOUT",
+      "name": "DOUT",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0939,
+      "y": 0.1994
+    }
+  ]
+}

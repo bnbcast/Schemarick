@@ -1,0 +1,57 @@
+{
+  "slug": "pir-hc-sr501",
+  "name": "HC-SR501 PIR Motion",
+  "cat": "Sensors",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    30.8,
+    22.4,
+    3.2
+  ],
+  "w": 512,
+  "h": 435,
+  "hiresW": 755,
+  "hiresH": 642,
+  "bbox": [
+    0.049,
+    0.0576,
+    0.951,
+    0.9424
+  ],
+  "source": "zaitronics.com.au",
+  "sourceUrl": "https://zaitronics.com.au/cdn/shop/files/HC-SR501-Adjust-IR-Pyroelectric-Infrared-PIR-Motion-Sensor-Detector-Module-Motion-Sensor-Detector-Module-HC_jpg.png?v=1727077116&width=800",
+  "clipScore": 0.2034,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.4701,
+      "y": 0.8522
+    },
+    {
+      "id": "OUT",
+      "name": "OUT",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.5299,
+      "y": 0.8522
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.597,
+      "y": 0.8522
+    }
+  ]
+}

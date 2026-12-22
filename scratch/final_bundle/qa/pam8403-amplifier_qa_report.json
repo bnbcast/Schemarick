@@ -1,0 +1,18 @@
+{
+  "slug": "pam8403-amplifier",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.1973,
+  "clipNegMax": 0.1886,
+  "fgRatio": 0.3396,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "fluxelectronix.com",
+  "sourceUrl": "https://fluxelectronix.com/wp-content/uploads/2023/09/PAM8403-Audio-Amplifier-Module2-768x768.jpg"
+}

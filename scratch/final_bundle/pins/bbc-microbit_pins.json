@@ -1,0 +1,240 @@
+{
+  "slug": "bbc-microbit",
+  "name": "BBC micro:bit V2",
+  "cat": "Microcontrollers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    58.8,
+    47.6,
+    3.2
+  ],
+  "w": 512,
+  "h": 378,
+  "hiresW": 1265,
+  "hiresH": 935,
+  "bbox": [
+    0.0498,
+    0.0674,
+    0.9502,
+    0.9326
+  ],
+  "source": "makersupplies.sg",
+  "sourceUrl": "https://makersupplies.sg/cdn/shop/products/1_2e9ac54b-9d2d-4bed-9116-3113a7757144.jpg?v=1621397132&width=2000",
+  "clipScore": 0.3245,
+  "pins": [
+    {
+      "id": "P0",
+      "name": "P0",
+      "type": "analog-in",
+      "buses": [
+        "Touch",
+        "ANALOG"
+      ],
+      "x": 0.1528,
+      "y": 0.8381
+    },
+    {
+      "id": "P1",
+      "name": "P1",
+      "type": "analog-in",
+      "buses": [
+        "Touch",
+        "ANALOG"
+      ],
+      "x": 0.1878,
+      "y": 0.8381
+    },
+    {
+      "id": "P2",
+      "name": "P2",
+      "type": "analog-in",
+      "buses": [
+        "Touch",
+        "ANALOG"
+      ],
+      "x": 0.223,
+      "y": 0.8381
+    },
+    {
+      "id": "P3",
+      "name": "P3",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.2581,
+      "y": 0.8381
+    },
+    {
+      "id": "P4",
+      "name": "P4",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.2932,
+      "y": 0.8381
+    },
+    {
+      "id": "P5",
+      "name": "P5",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.3283,
+      "y": 0.8381
+    },
+    {
+      "id": "P6",
+      "name": "P6",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.3634,
+      "y": 0.8381
+    },
+    {
+      "id": "P7",
+      "name": "P7",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.3946,
+      "y": 0.8381
+    },
+    {
+      "id": "P8",
+      "name": "P8",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.4298,
+      "y": 0.8381
+    },
+    {
+      "id": "P9",
+      "name": "P9",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.4648,
+      "y": 0.8381
+    },
+    {
+      "id": "P10",
+      "name": "P10",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.5,
+      "y": 0.8381
+    },
+    {
+      "id": "P11",
+      "name": "P11",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.5352,
+      "y": 0.8381
+    },
+    {
+      "id": "P12",
+      "name": "P12",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.5702,
+      "y": 0.8381
+    },
+    {
+      "id": "P13",
+      "name": "P13",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.6054,
+      "y": 0.8381
+    },
+    {
+      "id": "P14",
+      "name": "P14",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.6366,
+      "y": 0.8381
+    },
+    {
+      "id": "P15",
+      "name": "P15",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.6717,
+      "y": 0.8381
+    },
+    {
+      "id": "P16",
+      "name": "P16",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.7068,
+      "y": 0.8381
+    },
+    {
+      "id": "P19",
+      "name": "P19",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.7419,
+      "y": 0.8381
+    },
+    {
+      "id": "P20",
+      "name": "P20",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.777,
+      "y": 0.8381
+    },
+    {
+      "id": "3V",
+      "name": "3V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8122,
+      "y": 0.8381
+    },
+    {
+      "id": "0V",
+      "name": "0V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8472,
+      "y": 0.8381
+    }
+  ]
+}

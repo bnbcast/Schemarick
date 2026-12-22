@@ -1,0 +1,87 @@
+{
+  "slug": "chipset-z890",
+  "name": "Intel Z890 Chipset",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    56,
+    56,
+    3.2
+  ],
+  "w": 367,
+  "h": 512,
+  "hiresW": 531,
+  "hiresH": 740,
+  "bbox": [
+    0.0697,
+    0.05,
+    0.9303,
+    0.95
+  ],
+  "source": "progenix.co.za",
+  "sourceUrl": "https://progenix.co.za/image/cache/catalog/motherboards/gigabyte/intel/z890/z890-eagle-wifi7/gigabyte-z890-eagle-wifi7-3-800x800-0.jpg",
+  "clipScore": 0.2556,
+  "pins": [
+    {
+      "id": "VCCIN",
+      "name": "Core power",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1554,
+      "y": 0.3362
+    },
+    {
+      "id": "PCIE",
+      "name": "24\u00d7 PCIe 4.0",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1554,
+      "y": 0.5
+    },
+    {
+      "id": "USB",
+      "name": "USB groups",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1554,
+      "y": 0.6638
+    },
+    {
+      "id": "VSS",
+      "name": "VSS (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8446,
+      "y": 0.5
+    },
+    {
+      "id": "DMI",
+      "name": "DMI 4.0 x8",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8446,
+      "y": 0.3362
+    },
+    {
+      "id": "SATA",
+      "name": "8\u00d7 SATA",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8446,
+      "y": 0.6638
+    }
+  ]
+}

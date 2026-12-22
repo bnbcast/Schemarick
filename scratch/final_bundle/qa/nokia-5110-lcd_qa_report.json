@@ -1,0 +1,18 @@
+{
+  "slug": "nokia-5110-lcd",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2576,
+  "clipNegMax": 0.1894,
+  "fgRatio": 0.4361,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "shop.controllerstech.com",
+  "sourceUrl": "https://shop.controllerstech.com/cdn/shop/files/nokia5110_2.jpg?v=1729662352&width=1445"
+}

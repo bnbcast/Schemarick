@@ -1,0 +1,18 @@
+{
+  "slug": "soc-dimensity-9400",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2864,
+  "clipNegMax": 0.1811,
+  "fgRatio": 0.4007,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "blog-nouvelles-technologies.fr",
+  "sourceUrl": "https://www.blog-nouvelles-technologies.fr/wp-content/uploads/2025/10/MediaTeks-new-Dimensity-9400-chi.webp"
+}

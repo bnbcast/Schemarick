@@ -1,0 +1,18 @@
+{
+  "slug": "soc-apple-a10-fusion",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2318,
+  "clipNegMax": 0.17,
+  "fgRatio": 0.6826,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "cdn.wccftech.com",
+  "sourceUrl": "https://cdn.wccftech.com/wp-content/uploads/2016/08/A10.jpg"
+}

@@ -1,0 +1,87 @@
+{
+  "slug": "chipset-x870e",
+  "name": "AMD X870E Chipset",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    56,
+    56,
+    3.2
+  ],
+  "w": 431,
+  "h": 512,
+  "hiresW": 810,
+  "hiresH": 962,
+  "bbox": [
+    0.0593,
+    0.0499,
+    0.9407,
+    0.9501
+  ],
+  "source": "flashtrend.co.nz",
+  "sourceUrl": "https://www.flashtrend.co.nz/assets/full/EXPD56-6342697.jpg?20260524010025",
+  "clipScore": 0.2183,
+  "pins": [
+    {
+      "id": "VCCIN",
+      "name": "Core power",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1471,
+      "y": 0.3362
+    },
+    {
+      "id": "PCIE",
+      "name": "PCIe lane groups",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1471,
+      "y": 0.5
+    },
+    {
+      "id": "USB",
+      "name": "USB groups",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1471,
+      "y": 0.6638
+    },
+    {
+      "id": "VSS",
+      "name": "VSS (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8529,
+      "y": 0.5
+    },
+    {
+      "id": "USB4",
+      "name": "USB 4.0 std",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8529,
+      "y": 0.3362
+    },
+    {
+      "id": "SATA",
+      "name": "8\u00d7 SATA",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8529,
+      "y": 0.6638
+    }
+  ]
+}

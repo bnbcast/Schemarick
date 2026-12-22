@@ -1,0 +1,23 @@
+{
+  "slug": "arduino-uno",
+  "name": null,
+  "w": 512,
+  "h": 379,
+  "artBbox": [
+    21,
+    27,
+    512,
+    363
+  ],
+  "alphaCoverage": 0.76666,
+  "maxAlpha": 255,
+  "file": "photos/arduino-uno.webp",
+  "bytes": 24666,
+  "route": "ROUTE_SELF_PROCEDURAL",
+  "referenceType": "procedural-3d-2.5d",
+  "license": "original-self-authored",
+  "source": "self-rendered procedural geometry (Pillow/NumPy)",
+  "roundtripMaxDiff": 169,
+  "qaPassed": true,
+  "renderSec": 15.69
+}

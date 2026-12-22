@@ -1,0 +1,116 @@
+{
+  "slug": "can-mcp2515-module",
+  "name": "MCP2515 + TJA1050 CAN Bus Transceiver Module",
+  "cat": "Power & Modules",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    61.6,
+    50.4,
+    3.2
+  ],
+  "w": 512,
+  "h": 429,
+  "hiresW": 726,
+  "hiresH": 608,
+  "bbox": [
+    0.0496,
+    0.0592,
+    0.9504,
+    0.9408
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "5 V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1385,
+      "y": 0.2752
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "gnd",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1385,
+      "y": 0.4264
+    },
+    {
+      "id": "INT",
+      "name": "INT",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.1385,
+      "y": 0.5777
+    },
+    {
+      "id": "CANH",
+      "name": "CAN High",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1385,
+      "y": 0.7289
+    },
+    {
+      "id": "SCK",
+      "name": "SCK",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.8615,
+      "y": 0.2588
+    },
+    {
+      "id": "SI",
+      "name": "MOSI",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.8615,
+      "y": 0.3774
+    },
+    {
+      "id": "SO",
+      "name": "MISO",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.8615,
+      "y": 0.5
+    },
+    {
+      "id": "CS",
+      "name": "CS",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.8615,
+      "y": 0.6226
+    },
+    {
+      "id": "CANL",
+      "name": "CAN Low",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8615,
+      "y": 0.7412
+    }
+  ]
+}

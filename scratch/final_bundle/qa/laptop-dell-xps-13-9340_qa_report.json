@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-dell-xps-13-9340",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2183,
+  "clipNegMax": 0.1883,
+  "fgRatio": 0.2653,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "newtechshop.vn",
+  "sourceUrl": "https://newtechshop.vn/wp-content/uploads/2025/02/dell-xps-13-9340-intel-core-ultra-7-16gb-512gb-1.jpg"
+}

@@ -1,0 +1,96 @@
+{
+  "slug": "laptop-macbook-air-15-m2",
+  "name": "Apple MacBook Air 15 (M2, 2023)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    340.4,
+    237.6,
+    11.5
+  ],
+  "w": 512,
+  "h": 512,
+  "hiresW": 726,
+  "hiresH": 726,
+  "bbox": [
+    0.0496,
+    0.0496,
+    0.9504,
+    0.9504
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "MAGSAFE",
+      "name": "MagSafe 3",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1988,
+      "y": 0.8228
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2992,
+      "y": 0.8228
+    },
+    {
+      "id": "TB",
+      "name": "2\u00d7 Thunderbolt/USB4",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3996,
+      "y": 0.8228
+    },
+    {
+      "id": "DISPLAY",
+      "name": "15.3in Liquid Retina",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8228
+    },
+    {
+      "id": "RAM",
+      "name": "Unified memory",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6004,
+      "y": 0.8228
+    },
+    {
+      "id": "STORAGE",
+      "name": "Storage",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7008,
+      "y": 0.8228
+    },
+    {
+      "id": "BATT",
+      "name": "66.5Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8012,
+      "y": 0.8228
+    }
+  ]
+}

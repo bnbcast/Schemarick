@@ -1,0 +1,66 @@
+{
+  "slug": "mq-7",
+  "name": "MQ-7 Carbon Monoxide Sensor",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    49.3,
+    34.2,
+    3.2
+  ],
+  "w": 512,
+  "h": 371,
+  "hiresW": 726,
+  "hiresH": 526,
+  "bbox": [
+    0.0496,
+    0.0684,
+    0.9504,
+    0.9316
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2818,
+      "y": 0.8014
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.3588,
+      "y": 0.8014
+    },
+    {
+      "id": "DO",
+      "name": "DO",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.4358,
+      "y": 0.8014
+    },
+    {
+      "id": "AO",
+      "name": "AO",
+      "type": "analog-out",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.5128,
+      "y": 0.8014
+    }
+  ]
+}

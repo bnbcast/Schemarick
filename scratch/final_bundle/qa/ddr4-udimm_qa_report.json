@@ -1,0 +1,18 @@
+{
+  "slug": "ddr4-udimm",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.233,
+  "clipNegMax": 0.1652,
+  "fgRatio": 0.1704,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "system-max.com",
+  "sourceUrl": "https://www.system-max.com/wp-content/uploads/2023/07/Crucial-16GB-DDR4-3200-UDIMM.jpg"
+}

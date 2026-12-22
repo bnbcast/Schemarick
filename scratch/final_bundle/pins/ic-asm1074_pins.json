@@ -1,0 +1,76 @@
+{
+  "slug": "ic-asm1074",
+  "name": "ASMedia ASM1074 USB Hub Controller IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "QFN_DFN",
+  "dimsMm": [
+    7,
+    7,
+    3.2
+  ],
+  "w": 512,
+  "h": 474,
+  "hiresW": 516,
+  "hiresH": 478,
+  "bbox": [
+    0.0504,
+    0.0544,
+    0.9496,
+    0.9456
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "UP",
+      "name": "Upstream port",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0665,
+      "y": 0.1816
+    },
+    {
+      "id": "DN1-4",
+      "name": "4\u00d7 downstream",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0665,
+      "y": 0.5
+    },
+    {
+      "id": "IO33",
+      "name": "IO 3.3V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.8184
+    },
+    {
+      "id": "CORE105",
+      "name": "Core 1.05V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9335,
+      "y": 0.8184
+    },
+    {
+      "id": "REG5",
+      "name": "5V\u21923.3V LDO in",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9335,
+      "y": 0.5
+    }
+  ]
+}

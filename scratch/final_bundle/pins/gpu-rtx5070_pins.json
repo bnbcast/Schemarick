@@ -1,0 +1,67 @@
+{
+  "slug": "gpu-rtx5070",
+  "name": "GeForce RTX 5070 (12GB)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    242,
+    112,
+    3.2
+  ],
+  "w": 512,
+  "h": 398,
+  "hiresW": 1491,
+  "hiresH": 1158,
+  "bbox": [
+    0.0496,
+    0.0639,
+    0.9504,
+    0.9361
+  ],
+  "source": "media.ldlc.com",
+  "sourceUrl": "https://media.ldlc.com/r1600/ld/products/00/06/21/48/LD0006214891.jpg",
+  "clipScore": 0.2885,
+  "pins": [
+    {
+      "id": "PCIE_EDGE",
+      "name": "PCIe x16 edge",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.2541,
+      "y": 0.8628
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.3361,
+      "y": 0.8628
+    },
+    {
+      "id": "PWR12V",
+      "name": "Aux inlet",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.5,
+      "y": 0.1485
+    },
+    {
+      "id": "IO",
+      "name": "Display outputs",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.858,
+      "y": 0.5056
+    }
+  ]
+}

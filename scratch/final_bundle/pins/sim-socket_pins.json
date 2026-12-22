@@ -1,0 +1,86 @@
+{
+  "slug": "sim-socket",
+  "name": "SIM Card Socket (ISO 7816)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "HIGH_DENSITY_CONNECTOR",
+  "dimsMm": [
+    18,
+    8.5,
+    3.2
+  ],
+  "w": 512,
+  "h": 278,
+  "hiresW": 516,
+  "hiresH": 280,
+  "bbox": [
+    0.0504,
+    0.0929,
+    0.9496,
+    0.9071
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "C1 \u00b7 VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1752,
+      "y": 0.8661
+    },
+    {
+      "id": "RST",
+      "name": "C2 \u00b7 RST",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.3051,
+      "y": 0.8661
+    },
+    {
+      "id": "CLK",
+      "name": "C3 \u00b7 CLK",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.435,
+      "y": 0.8661
+    },
+    {
+      "id": "GND",
+      "name": "C5 \u00b7 GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.565,
+      "y": 0.8661
+    },
+    {
+      "id": "VPP",
+      "name": "C6 \u00b7 VPP",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.6949,
+      "y": 0.8661
+    },
+    {
+      "id": "IO",
+      "name": "C7 \u00b7 I/O",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8248,
+      "y": 0.8661
+    }
+  ]
+}

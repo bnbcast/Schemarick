@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-asus-tuf-f15-2023",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.3304,
+  "clipNegMax": 0.1976,
+  "fgRatio": 0.4743,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "product.hstatic.net",
+  "sourceUrl": "https://product.hstatic.net/200000420363/product/laptop-asus-gaming-tuf-dash-fx517zc-hn077w_766b311a3fad495e8f52230858eab788_master.png"
+}

@@ -1,0 +1,126 @@
+{
+  "slug": "fpc-zif-connector",
+  "name": "FPC/FFC ZIF Connector (Hirose FH12 class)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "HIGH_DENSITY_CONNECTOR",
+  "dimsMm": [
+    18,
+    8.5,
+    3.2
+  ],
+  "w": 512,
+  "h": 198,
+  "hiresW": 516,
+  "hiresH": 200,
+  "bbox": [
+    0.0504,
+    0.13,
+    0.9496,
+    0.87
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "Contact 1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.17,
+      "y": 0.8304
+    },
+    {
+      "id": "2",
+      "name": "Contact 2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.2433,
+      "y": 0.8304
+    },
+    {
+      "id": "3",
+      "name": "Contact 3",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3167,
+      "y": 0.8304
+    },
+    {
+      "id": "4",
+      "name": "Contact 4",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.39,
+      "y": 0.8304
+    },
+    {
+      "id": "5",
+      "name": "Contact 5",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.4633,
+      "y": 0.8304
+    },
+    {
+      "id": "6",
+      "name": "Contact 6",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5367,
+      "y": 0.8304
+    },
+    {
+      "id": "7",
+      "name": "Contact 7",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.61,
+      "y": 0.8304
+    },
+    {
+      "id": "8",
+      "name": "Contact 8",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6833,
+      "y": 0.8304
+    },
+    {
+      "id": "9",
+      "name": "Contact 9",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7567,
+      "y": 0.8304
+    },
+    {
+      "id": "10",
+      "name": "Contact 10",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.83,
+      "y": 0.8304
+    }
+  ]
+}

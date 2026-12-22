@@ -1,0 +1,22 @@
+{
+  "slug": "stm32-bluepill",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2729,
+  "clipNegMax": 0.1912,
+  "fgRatio": 0.6201,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "shillehtek.com",
+  "sourceUrl": "https://shillehtek.com/cdn/shop/files/stm32_above.png?v=1768710610&width=1445",
+  "vlmAudit": {
+    "vlmModel": "Qwen/Qwen2.5-VL-7B-Instruct",
+    "verdictRaw": "```json\n{\n  \"pure_hardware\": true,\n  \"studio_quality\": true,\n  \"notes\": \"A clean, high-quality image of an STM32F103 Blue Pill microcontroller board with clear labeling and a professional appearance.\"\n}\n```"
+  }
+}

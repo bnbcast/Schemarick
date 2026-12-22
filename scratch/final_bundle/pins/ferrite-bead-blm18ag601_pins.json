@@ -1,0 +1,46 @@
+{
+  "slug": "ferrite-bead-blm18ag601",
+  "name": "Murata BLM18AG601SN1D Ferrite Bead (0603)",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "FERRITE_BEAD",
+  "dimsMm": [
+    1.6,
+    0.8,
+    0.8
+  ],
+  "w": 512,
+  "h": 155,
+  "hiresW": 516,
+  "hiresH": 156,
+  "bbox": [
+    0.0504,
+    0.1667,
+    0.9496,
+    0.8333
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "Terminal 1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0644,
+      "y": 0.5
+    },
+    {
+      "id": "2",
+      "name": "Terminal 2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9356,
+      "y": 0.5
+    }
+  ]
+}

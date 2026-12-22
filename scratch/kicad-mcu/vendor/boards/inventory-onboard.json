@@ -1,0 +1,11 @@
+{
+  "OnBoard": {
+    "repo": "https://github.com/hackclub/OnBoard.git",
+    "license": "see repo",
+    "files": 7454,
+    "kicad_pcb_total": 237,
+    "kicad_pcb_copied": 237,
+    "eagle_brd_total": 5,
+    "seconds": 97.2
+  }
+}

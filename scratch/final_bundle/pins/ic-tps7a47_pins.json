@@ -1,0 +1,86 @@
+{
+  "slug": "ic-tps7a47",
+  "name": "TI TPS7A4700/4701 RF LDO (VQFN-20)",
+  "cat": "Power & Modules",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "QFN_DFN",
+  "dimsMm": [
+    7,
+    7,
+    3.2
+  ],
+  "w": 512,
+  "h": 474,
+  "hiresW": 516,
+  "hiresH": 478,
+  "bbox": [
+    0.0504,
+    0.0544,
+    0.9496,
+    0.9456
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "IN",
+      "name": "IN \u26a0",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.1816
+    },
+    {
+      "id": "OUT",
+      "name": "OUT \u26a0",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.5
+    },
+    {
+      "id": "EN",
+      "name": "EN (13)",
+      "type": "digital",
+      "buses": [
+        "EN"
+      ],
+      "x": 0.0665,
+      "y": 0.8184
+    },
+    {
+      "id": "GND",
+      "name": "GND \u26a0",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.9335,
+      "y": 0.8184
+    },
+    {
+      "id": "EPAD",
+      "name": "EPAD (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.9335,
+      "y": 0.5
+    },
+    {
+      "id": "FBX",
+      "name": "FB/ANY-OUT \u26a0",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9335,
+      "y": 0.1816
+    }
+  ]
+}

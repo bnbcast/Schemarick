@@ -1,0 +1,18 @@
+{
+  "slug": "wd-blue-2tb-hdd",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.3267,
+  "clipNegMax": 0.1729,
+  "fgRatio": 0.3709,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "cdn2.cellphones.com.vn",
+  "sourceUrl": "https://cdn2.cellphones.com.vn/x/media/catalog/product/o/-/o-cung-hdd-wd-blue-2tb-3-5-sata-wd20ezbx_3_.png"
+}

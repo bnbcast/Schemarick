@@ -1,0 +1,22 @@
+{
+  "slug": "esp32-devkit",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2076,
+  "clipNegMax": 0.1867,
+  "fgRatio": 0.4291,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "s.alicdn.com",
+  "sourceUrl": "https://s.alicdn.com/@sc04/kf/Hf633e0d34c144345a780a8b033b4d7c4a.png_960x960q80.jpg",
+  "vlmAudit": {
+    "vlmModel": "Qwen/Qwen2.5-VL-7B-Instruct",
+    "verdictRaw": "```json\n{\n  \"pure_hardware\": true,\n  \"studio_quality\": true,\n  \"notes\": \"A clean, high-quality render of an ESP32 DevKit V1 microcontroller board with detailed labeling and connections.\"\n}\n```"
+  }
+}

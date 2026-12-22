@@ -1,0 +1,66 @@
+{
+  "slug": "soil-resistive-module",
+  "name": "Resistive Soil Moisture Module (HL-69)",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    67.2,
+    39.2,
+    3.2
+  ],
+  "w": 512,
+  "h": 320,
+  "hiresW": 726,
+  "hiresH": 454,
+  "bbox": [
+    0.0496,
+    0.0793,
+    0.9504,
+    0.9207
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "AO",
+      "name": "AO",
+      "type": "analog-out",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.6192,
+      "y": 0.6857
+    },
+    {
+      "id": "DO",
+      "name": "DO",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.6694,
+      "y": 0.6857
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.7197,
+      "y": 0.6857
+    },
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.7698,
+      "y": 0.6857
+    }
+  ]
+}

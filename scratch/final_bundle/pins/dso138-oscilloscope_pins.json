@@ -1,0 +1,66 @@
+{
+  "slug": "dso138-oscilloscope",
+  "name": "DSO138 DIY Oscilloscope Kit",
+  "cat": "Power & Modules",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    56,
+    42,
+    3.2
+  ],
+  "w": 512,
+  "h": 397,
+  "hiresW": 726,
+  "hiresH": 563,
+  "bbox": [
+    0.0496,
+    0.0639,
+    0.9504,
+    0.9361
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "5V",
+      "name": "5V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.6092,
+      "y": 0.1756
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2891,
+      "y": 0.8408
+    },
+    {
+      "id": "IN",
+      "name": "IN",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.18,
+      "y": 0.4863
+    },
+    {
+      "id": "TP",
+      "name": "TP (1kHz)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.387,
+      "y": 0.8408
+    }
+  ]
+}

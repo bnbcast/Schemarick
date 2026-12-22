@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-thinkpad-x1-carbon-gen13",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2086,
+  "clipNegMax": 0.1569,
+  "fgRatio": 0.5105,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "notebookcheck.net",
+  "sourceUrl": "https://www.notebookcheck.net/fileadmin/_processed_/c/7/csm_ThinkPad-X1-Carbon-G13-Aura-Edition_16_486b01303d.png"
+}

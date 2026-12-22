@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-msi-stealth-16-a13v",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2479,
+  "clipNegMax": 0.19,
+  "fgRatio": 0.4024,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "files.pccasegear.com",
+  "sourceUrl": "https://files.pccasegear.com/images/1693975867-STEALTH-16STUDIO-A13VF-220AU-thb.jpg"
+}

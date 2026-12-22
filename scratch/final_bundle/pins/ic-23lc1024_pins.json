@@ -1,0 +1,107 @@
+{
+  "slug": "ic-23lc1024",
+  "name": "Microchip 23LC1024 SPI SRAM (SOIC-8)",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "SOIC",
+  "dimsMm": [
+    5.08,
+    3.9,
+    3.2
+  ],
+  "w": 509,
+  "h": 512,
+  "hiresW": 510,
+  "hiresH": 513,
+  "bbox": [
+    0.049,
+    0.0487,
+    0.951,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "sourceUrl": "https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/255cd7ac37ae896268122e58f090fb2b20c4ef0e/Package_SO.3dshapes/SOIC-8_3.9x4.9mm_P1.27mm.step",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "CS",
+      "name": "CS (1)",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.0601,
+      "y": 0.202
+    },
+    {
+      "id": "SO",
+      "name": "SO/SIO1 (2)",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.0601,
+      "y": 0.404
+    },
+    {
+      "id": "SIO2",
+      "name": "SIO2 (3)",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.0601,
+      "y": 0.606
+    },
+    {
+      "id": "VSS",
+      "name": "VSS (4)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.0601,
+      "y": 0.808
+    },
+    {
+      "id": "SI",
+      "name": "SI/SIO0 (5)",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.9399,
+      "y": 0.808
+    },
+    {
+      "id": "SCK",
+      "name": "SCK (6)",
+      "type": "clock",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.9399,
+      "y": 0.606
+    },
+    {
+      "id": "HOLD",
+      "name": "HOLD/SIO3 (7)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9399,
+      "y": 0.404
+    },
+    {
+      "id": "VCC",
+      "name": "VCC (8)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9399,
+      "y": 0.202
+    }
+  ]
+}

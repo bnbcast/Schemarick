@@ -1,0 +1,306 @@
+{
+  "slug": "ic-ads1256",
+  "name": "TI ADS1256 ADC IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "TSSOP",
+  "dimsMm": [
+    9.1,
+    4.4,
+    3.2
+  ],
+  "w": 331,
+  "h": 512,
+  "hiresW": 332,
+  "hiresH": 513,
+  "bbox": [
+    0.0753,
+    0.0487,
+    0.9247,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "AVDD",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0854,
+      "y": 0.102
+    },
+    {
+      "id": "2",
+      "name": "AGND",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0854,
+      "y": 0.1637
+    },
+    {
+      "id": "3",
+      "name": "VREFN",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0854,
+      "y": 0.2255
+    },
+    {
+      "id": "4",
+      "name": "VREFP",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0854,
+      "y": 0.2872
+    },
+    {
+      "id": "5",
+      "name": "AINCOM",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0854,
+      "y": 0.3489
+    },
+    {
+      "id": "6",
+      "name": "AIN0",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0854,
+      "y": 0.4106
+    },
+    {
+      "id": "7",
+      "name": "AIN1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0854,
+      "y": 0.4723
+    },
+    {
+      "id": "8",
+      "name": "AIN2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0854,
+      "y": 0.534
+    },
+    {
+      "id": "9",
+      "name": "AIN3",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0854,
+      "y": 0.5957
+    },
+    {
+      "id": "10",
+      "name": "AIN4",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0854,
+      "y": 0.6574
+    },
+    {
+      "id": "11",
+      "name": "AIN5",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0854,
+      "y": 0.7192
+    },
+    {
+      "id": "12",
+      "name": "AIN6",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0854,
+      "y": 0.7809
+    },
+    {
+      "id": "13",
+      "name": "AIN7",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0854,
+      "y": 0.8426
+    },
+    {
+      "id": "14",
+      "name": "SYNC/PDWN",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0854,
+      "y": 0.9043
+    },
+    {
+      "id": "15",
+      "name": "RESET",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.9146,
+      "y": 0.9043
+    },
+    {
+      "id": "16",
+      "name": "DVDD",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9146,
+      "y": 0.8426
+    },
+    {
+      "id": "17",
+      "name": "DGND",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9146,
+      "y": 0.7809
+    },
+    {
+      "id": "18",
+      "name": "XTAL2",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9146,
+      "y": 0.7192
+    },
+    {
+      "id": "19",
+      "name": "XTAL1/CLKIN",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9146,
+      "y": 0.6574
+    },
+    {
+      "id": "20",
+      "name": "CS",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9146,
+      "y": 0.5957
+    },
+    {
+      "id": "21",
+      "name": "DRDY",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9146,
+      "y": 0.534
+    },
+    {
+      "id": "22",
+      "name": "DOUT",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9146,
+      "y": 0.4723
+    },
+    {
+      "id": "23",
+      "name": "DIN",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9146,
+      "y": 0.4106
+    },
+    {
+      "id": "24",
+      "name": "SCLK",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9146,
+      "y": 0.3489
+    },
+    {
+      "id": "25",
+      "name": "D0/CLKOUT",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9146,
+      "y": 0.2872
+    },
+    {
+      "id": "26",
+      "name": "D1",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9146,
+      "y": 0.2255
+    },
+    {
+      "id": "27",
+      "name": "D2",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9146,
+      "y": 0.1637
+    },
+    {
+      "id": "28",
+      "name": "D3",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9146,
+      "y": 0.102
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "slug": "bbc-microbit",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.3245,
+  "clipNegMax": 0.1757,
+  "fgRatio": 0.2799,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "makersupplies.sg",
+  "sourceUrl": "https://makersupplies.sg/cdn/shop/products/1_2e9ac54b-9d2d-4bed-9116-3113a7757144.jpg?v=1621397132&width=2000"
+}

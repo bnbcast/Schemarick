@@ -1,0 +1,18 @@
+{
+  "slug": "soc-apple-a17-pro",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2744,
+  "clipNegMax": 0.1714,
+  "fgRatio": 0.4455,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "ixbt.com",
+  "sourceUrl": "https://www.ixbt.com/img/n1/news/2023/9/1/iPhone-15-Pro-Max-logic-board_large.jpg"
+}

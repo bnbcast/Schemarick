@@ -1,0 +1,22 @@
+{
+  "slug": "arduino-uno-r4-wifi",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2569,
+  "clipNegMax": 0.1702,
+  "fgRatio": 0.7248,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "store.arduino.cc",
+  "sourceUrl": "https://store.arduino.cc/cdn/shop/files/ABX00087_00.front_934x700.jpg",
+  "vlmAudit": {
+    "vlmModel": "Qwen/Qwen2.5-VL-7B-Instruct",
+    "verdictRaw": "```json\n{\n  \"pure_hardware\": true,\n  \"studio_quality\": true,\n  \"notes\": \"A high-quality, detailed render of an Arduino Uno R4 WiFi microcontroller board.\"\n}\n```"
+  }
+}

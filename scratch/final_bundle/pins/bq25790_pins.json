@@ -1,0 +1,326 @@
+{
+  "slug": "bq25790",
+  "name": "BQ25790 Buck-Boost Charger IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DIP",
+  "dimsMm": [
+    2.9,
+    3.3,
+    3.2
+  ],
+  "w": 158,
+  "h": 512,
+  "hiresW": 158,
+  "hiresH": 513,
+  "bbox": [
+    0.1582,
+    0.0487,
+    0.8418,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VBUS",
+      "name": "VBUS",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1724,
+      "y": 0.0942
+    },
+    {
+      "id": "PMID",
+      "name": "PMID",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1724,
+      "y": 0.1522
+    },
+    {
+      "id": "SW1",
+      "name": "SW1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1724,
+      "y": 0.2103
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1724,
+      "y": 0.2683
+    },
+    {
+      "id": "SW2",
+      "name": "SW2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1724,
+      "y": 0.3264
+    },
+    {
+      "id": "SYS",
+      "name": "SYS",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1724,
+      "y": 0.3844
+    },
+    {
+      "id": "BAT",
+      "name": "BAT",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1724,
+      "y": 0.4425
+    },
+    {
+      "id": "BTST1",
+      "name": "BTST1",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1724,
+      "y": 0.5005
+    },
+    {
+      "id": "REGN",
+      "name": "REGN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1724,
+      "y": 0.5586
+    },
+    {
+      "id": "STAT",
+      "name": "STAT",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1724,
+      "y": 0.6166
+    },
+    {
+      "id": "BTST2",
+      "name": "BTST2",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1724,
+      "y": 0.6747
+    },
+    {
+      "id": "INT",
+      "name": "INT",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.1724,
+      "y": 0.7327
+    },
+    {
+      "id": "SCL",
+      "name": "SCL",
+      "type": "clock",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.1724,
+      "y": 0.7908
+    },
+    {
+      "id": "SDA",
+      "name": "SDA",
+      "type": "signal",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.1724,
+      "y": 0.8488
+    },
+    {
+      "id": "TS",
+      "name": "TS",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.1724,
+      "y": 0.9069
+    },
+    {
+      "id": "D_P",
+      "name": "D+ (F2)",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.8276,
+      "y": 0.9069
+    },
+    {
+      "id": "D_M",
+      "name": "D\u2212 (F3)",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.8276,
+      "y": 0.8488
+    },
+    {
+      "id": "ILIM",
+      "name": "ILIM_HIZ (F4)",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.8276,
+      "y": 0.7908
+    },
+    {
+      "id": "PROG",
+      "name": "PROG (F5)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8276,
+      "y": 0.7327
+    },
+    {
+      "id": "SDRV",
+      "name": "SDRV (F6)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8276,
+      "y": 0.6747
+    },
+    {
+      "id": "VAC2",
+      "name": "VAC2 (G1)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8276,
+      "y": 0.6166
+    },
+    {
+      "id": "ACDRV2",
+      "name": "ACDRV2 (G2)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8276,
+      "y": 0.5586
+    },
+    {
+      "id": "QON",
+      "name": "QON (G3)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8276,
+      "y": 0.5005
+    },
+    {
+      "id": "CE",
+      "name": "CE (G4)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8276,
+      "y": 0.4425
+    },
+    {
+      "id": "BATN",
+      "name": "BATN (G6)",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.8276,
+      "y": 0.3844
+    },
+    {
+      "id": "BATP",
+      "name": "BATP (G7)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8276,
+      "y": 0.3264
+    },
+    {
+      "id": "VAC1",
+      "name": "VAC1 (H1)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8276,
+      "y": 0.2683
+    },
+    {
+      "id": "ACDRV1",
+      "name": "ACDRV1 (H2)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8276,
+      "y": 0.2103
+    },
+    {
+      "id": "PG",
+      "name": "PG (H3)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8276,
+      "y": 0.1522
+    },
+    {
+      "id": "IBAT",
+      "name": "IBAT (H6)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8276,
+      "y": 0.0942
+    }
+  ]
+}

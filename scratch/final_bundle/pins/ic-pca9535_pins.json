@@ -1,0 +1,266 @@
+{
+  "slug": "ic-pca9535",
+  "name": "TI PCA9535 I2C IO Expander IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "TSSOP",
+  "dimsMm": [
+    7.800000000000001,
+    4.4,
+    3.2
+  ],
+  "w": 376,
+  "h": 512,
+  "hiresW": 377,
+  "hiresH": 513,
+  "bbox": [
+    0.0663,
+    0.0487,
+    0.9337,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "INT",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.0787,
+      "y": 0.1103
+    },
+    {
+      "id": "2",
+      "name": "A1",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0787,
+      "y": 0.1818
+    },
+    {
+      "id": "3",
+      "name": "A2",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0787,
+      "y": 0.2534
+    },
+    {
+      "id": "4",
+      "name": "P00",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0787,
+      "y": 0.3249
+    },
+    {
+      "id": "5",
+      "name": "P01",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0787,
+      "y": 0.3965
+    },
+    {
+      "id": "6",
+      "name": "P02",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0787,
+      "y": 0.468
+    },
+    {
+      "id": "7",
+      "name": "P03",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0787,
+      "y": 0.5396
+    },
+    {
+      "id": "8",
+      "name": "P04",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0787,
+      "y": 0.6111
+    },
+    {
+      "id": "9",
+      "name": "P05",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0787,
+      "y": 0.6827
+    },
+    {
+      "id": "10",
+      "name": "P06",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0787,
+      "y": 0.7543
+    },
+    {
+      "id": "11",
+      "name": "P07",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0787,
+      "y": 0.8258
+    },
+    {
+      "id": "12",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.0787,
+      "y": 0.8974
+    },
+    {
+      "id": "13",
+      "name": "P10",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.924,
+      "y": 0.8974
+    },
+    {
+      "id": "14",
+      "name": "P11",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.924,
+      "y": 0.8258
+    },
+    {
+      "id": "15",
+      "name": "P12",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.924,
+      "y": 0.7543
+    },
+    {
+      "id": "16",
+      "name": "P13",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.924,
+      "y": 0.6827
+    },
+    {
+      "id": "17",
+      "name": "P14",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.924,
+      "y": 0.6111
+    },
+    {
+      "id": "18",
+      "name": "P15",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.924,
+      "y": 0.5396
+    },
+    {
+      "id": "19",
+      "name": "P16",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.924,
+      "y": 0.468
+    },
+    {
+      "id": "20",
+      "name": "P17",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.924,
+      "y": 0.3965
+    },
+    {
+      "id": "21",
+      "name": "A0",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.924,
+      "y": 0.3249
+    },
+    {
+      "id": "22",
+      "name": "SCL",
+      "type": "clock",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.924,
+      "y": 0.2534
+    },
+    {
+      "id": "23",
+      "name": "SDA",
+      "type": "signal",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.924,
+      "y": 0.1818
+    },
+    {
+      "id": "24",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.924,
+      "y": 0.1103
+    }
+  ]
+}

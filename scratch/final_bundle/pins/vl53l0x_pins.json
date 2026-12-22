@@ -1,0 +1,87 @@
+{
+  "slug": "vl53l0x",
+  "name": "VL53L0X Time-of-Flight",
+  "cat": "Sensors",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    47.6,
+    34.2,
+    3.2
+  ],
+  "w": 468,
+  "h": 341,
+  "hiresW": 468,
+  "hiresH": 341,
+  "bbox": [
+    0.0491,
+    0.0674,
+    0.9509,
+    0.9326
+  ],
+  "source": "cdn-learn.adafruit.com",
+  "sourceUrl": "https://cdn-learn.adafruit.com/guides/images/000/001/516/medium640/VL53L0X_top.jpg",
+  "clipScore": 0.2265,
+  "pins": [
+    {
+      "id": "VIN",
+      "name": "VIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2828,
+      "y": 0.7904
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.3697,
+      "y": 0.7904
+    },
+    {
+      "id": "SCL",
+      "name": "SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.4566,
+      "y": 0.7904
+    },
+    {
+      "id": "SDA",
+      "name": "SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.5434,
+      "y": 0.7904
+    },
+    {
+      "id": "GPIO1",
+      "name": "GPIO1",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.6303,
+      "y": 0.7904
+    },
+    {
+      "id": "XSHUT",
+      "name": "XSHUT",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.7172,
+      "y": 0.7904
+    }
+  ]
+}

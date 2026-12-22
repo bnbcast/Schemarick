@@ -1,0 +1,18 @@
+{
+  "slug": "gpu-rtx5060",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.3212,
+  "clipNegMax": 0.1883,
+  "fgRatio": 0.215,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "computervillage.com.bd",
+  "sourceUrl": "https://www.computervillage.com.bd/image/cache/catalog/products_2024/nvidia-geforce-rtx-5060-8-gb-gddr7-graphics-card-1000x1000.jpg"
+}

@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-hp-elitebook-x-g1a",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2396,
+  "clipNegMax": 0.1783,
+  "fgRatio": 0.7073,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "sg-media.apjonlinecdn.com",
+  "sourceUrl": "https://sg-media.apjonlinecdn.com/catalog/product/cache/b3b166914d87ce343d4dc5ec5117b502/e/v/eviee-hp-elitebook-x-g1a-14-front.png"
+}

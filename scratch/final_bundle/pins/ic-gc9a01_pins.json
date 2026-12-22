@@ -1,0 +1,107 @@
+{
+  "slug": "ic-gc9a01",
+  "name": "Galaxycore GC9A01A Round-TFT Driver (bumped die)",
+  "cat": "Actuators & Displays",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "QFN_DFN",
+  "dimsMm": [
+    7,
+    7,
+    3.2
+  ],
+  "w": 512,
+  "h": 474,
+  "hiresW": 516,
+  "hiresH": 478,
+  "bbox": [
+    0.0504,
+    0.0544,
+    0.9496,
+    0.9456
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "IOVCC",
+      "name": "IOVCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.1816
+    },
+    {
+      "id": "VCI",
+      "name": "VCI",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.3939
+    },
+    {
+      "id": "SCL",
+      "name": "SCL",
+      "type": "clock",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.0665,
+      "y": 0.6061
+    },
+    {
+      "id": "SDA",
+      "name": "SDI/SDA",
+      "type": "spi",
+      "buses": [
+        "I2C",
+        "SPI"
+      ],
+      "x": 0.0665,
+      "y": 0.8184
+    },
+    {
+      "id": "SDO",
+      "name": "SDO",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.9335,
+      "y": 0.8184
+    },
+    {
+      "id": "CSX",
+      "name": "CSX (85)",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.9335,
+      "y": 0.6061
+    },
+    {
+      "id": "DCX",
+      "name": "DCX (86)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9335,
+      "y": 0.3939
+    },
+    {
+      "id": "RESX",
+      "name": "RESX (83)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9335,
+      "y": 0.1816
+    }
+  ]
+}

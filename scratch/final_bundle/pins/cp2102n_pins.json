@@ -1,0 +1,316 @@
+{
+  "slug": "cp2102n",
+  "name": "Silicon Labs CP2102N USB-UART IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DIP",
+  "dimsMm": [
+    38.1,
+    7.62,
+    3.2
+  ],
+  "w": 158,
+  "h": 512,
+  "hiresW": 158,
+  "hiresH": 513,
+  "bbox": [
+    0.1582,
+    0.0487,
+    0.8418,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "DCD",
+      "type": "digital",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.1724,
+      "y": 0.0942
+    },
+    {
+      "id": "2",
+      "name": "RI/CLK",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1724,
+      "y": 0.1522
+    },
+    {
+      "id": "3",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1724,
+      "y": 0.2103
+    },
+    {
+      "id": "4",
+      "name": "D+",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1724,
+      "y": 0.2683
+    },
+    {
+      "id": "5",
+      "name": "D-",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1724,
+      "y": 0.3264
+    },
+    {
+      "id": "6",
+      "name": "VDD",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1724,
+      "y": 0.3844
+    },
+    {
+      "id": "7",
+      "name": "VREGIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1724,
+      "y": 0.4425
+    },
+    {
+      "id": "8",
+      "name": "VBUS",
+      "type": "digital",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1724,
+      "y": 0.5005
+    },
+    {
+      "id": "9",
+      "name": "RSTb",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1724,
+      "y": 0.5586
+    },
+    {
+      "id": "10",
+      "name": "NC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1724,
+      "y": 0.6166
+    },
+    {
+      "id": "11",
+      "name": "SUSPENDb",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1724,
+      "y": 0.6747
+    },
+    {
+      "id": "12",
+      "name": "SUSPEND",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1724,
+      "y": 0.7327
+    },
+    {
+      "id": "13",
+      "name": "CHREN",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1724,
+      "y": 0.7908
+    },
+    {
+      "id": "14",
+      "name": "CHR1",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1724,
+      "y": 0.8488
+    },
+    {
+      "id": "15",
+      "name": "CHR0",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1724,
+      "y": 0.9069
+    },
+    {
+      "id": "16",
+      "name": "GPIO.3",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8276,
+      "y": 0.9069
+    },
+    {
+      "id": "17",
+      "name": "GPIO.2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8276,
+      "y": 0.8488
+    },
+    {
+      "id": "18",
+      "name": "GPIO.1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8276,
+      "y": 0.7908
+    },
+    {
+      "id": "19",
+      "name": "GPIO.0",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8276,
+      "y": 0.7327
+    },
+    {
+      "id": "20",
+      "name": "GPIO.6",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8276,
+      "y": 0.6747
+    },
+    {
+      "id": "21",
+      "name": "GPIO.5",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8276,
+      "y": 0.6166
+    },
+    {
+      "id": "22",
+      "name": "GPIO.4",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8276,
+      "y": 0.5586
+    },
+    {
+      "id": "23",
+      "name": "CTS",
+      "type": "digital",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.8276,
+      "y": 0.5005
+    },
+    {
+      "id": "24",
+      "name": "RTS",
+      "type": "digital",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.8276,
+      "y": 0.4425
+    },
+    {
+      "id": "25",
+      "name": "RXD",
+      "type": "digital",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.8276,
+      "y": 0.3844
+    },
+    {
+      "id": "26",
+      "name": "TXD",
+      "type": "signal",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.8276,
+      "y": 0.3264
+    },
+    {
+      "id": "27",
+      "name": "DSR",
+      "type": "digital",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.8276,
+      "y": 0.2683
+    },
+    {
+      "id": "28",
+      "name": "DTR",
+      "type": "digital",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.8276,
+      "y": 0.2103
+    },
+    {
+      "id": "EP",
+      "name": "EP (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8276,
+      "y": 0.1522
+    }
+  ]
+}

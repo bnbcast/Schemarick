@@ -1,0 +1,167 @@
+{
+  "slug": "seeed-xiao-rp2040",
+  "name": "Seeed XIAO RP2040",
+  "cat": "Microcontrollers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    21,
+    17.8,
+    3.2
+  ],
+  "w": 412,
+  "h": 512,
+  "hiresW": 824,
+  "hiresH": 1024,
+  "bbox": [
+    0.0619,
+    0.0498,
+    0.9381,
+    0.9502
+  ],
+  "source": "robocraze.com",
+  "sourceUrl": "https://robocraze.com/cdn/shop/files/1_Seeed_Studio_XIAO_RP2040_Development_Board_Supports_Arduino_MicroPython_and_CircuitPython_1000x.png?v=1757501810",
+  "clipScore": 0.1902,
+  "pins": [
+    {
+      "id": "TX",
+      "name": "TX (D0)",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.1201,
+      "y": 0.2973
+    },
+    {
+      "id": "RX",
+      "name": "RX (D1)",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.1201,
+      "y": 0.362
+    },
+    {
+      "id": "SDA",
+      "name": "SDA (D4)",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.1201,
+      "y": 0.4267
+    },
+    {
+      "id": "SCL",
+      "name": "SCL (D5)",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.1201,
+      "y": 0.4914
+    },
+    {
+      "id": "D0",
+      "name": "D0",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1201,
+      "y": 0.556
+    },
+    {
+      "id": "D1",
+      "name": "D1",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1201,
+      "y": 0.6208
+    },
+    {
+      "id": "D2",
+      "name": "D2",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1201,
+      "y": 0.6854
+    },
+    {
+      "id": "D3",
+      "name": "D3",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.8799,
+      "y": 0.2973
+    },
+    {
+      "id": "D4",
+      "name": "D4",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.8799,
+      "y": 0.362
+    },
+    {
+      "id": "D5",
+      "name": "D5",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.8799,
+      "y": 0.4267
+    },
+    {
+      "id": "D6",
+      "name": "D6",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8799,
+      "y": 0.4914
+    },
+    {
+      "id": "D7",
+      "name": "D7",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8799,
+      "y": 0.556
+    },
+    {
+      "id": "D8",
+      "name": "D8",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8799,
+      "y": 0.6208
+    },
+    {
+      "id": "D9",
+      "name": "D9",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8799,
+      "y": 0.6854
+    }
+  ]
+}

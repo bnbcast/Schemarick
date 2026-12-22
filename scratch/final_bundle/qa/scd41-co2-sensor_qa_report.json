@@ -1,0 +1,18 @@
+{
+  "slug": "scd41-co2-sensor",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2123,
+  "clipNegMax": 0.1653,
+  "fgRatio": 0.2421,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "cdn11.bigcommerce.com",
+  "sourceUrl": "https://cdn11.bigcommerce.com/s-3fd3md1ghs/images/stencil/1280x1280/products/31291/27332/ES-12130_001__43576.1766404886.jpg?c=2"
+}

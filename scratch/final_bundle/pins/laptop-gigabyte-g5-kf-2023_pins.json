@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-gigabyte-g5-kf-2023",
+  "name": "Gigabyte G5 KF (2023)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    58.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 415,
+  "hiresW": 930,
+  "hiresH": 753,
+  "bbox": [
+    0.0495,
+    0.0611,
+    0.9505,
+    0.9389
+  ],
+  "source": "smartbd.com",
+  "sourceUrl": "https://smartbd.com/wp-content/uploads/2023/07/Png-7.png",
+  "clipScore": 0.2895,
+  "pins": [
+    {
+      "id": "DCIN",
+      "name": "DC-in 150W",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.172,
+      "y": 0.8424
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1966,
+      "y": 0.5266
+    },
+    {
+      "id": "DISPLAY",
+      "name": "15.6in FHD 144Hz",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.2376,
+      "y": 0.5266
+    },
+    {
+      "id": "RAM",
+      "name": "2\u00d7 DDR4-3200",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.2786,
+      "y": 0.5266
+    },
+    {
+      "id": "STORAGE",
+      "name": "2\u00d7 M.2 2280",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3196,
+      "y": 0.5266
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3606,
+      "y": 0.5266
+    },
+    {
+      "id": "BATT",
+      "name": "54Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.4016,
+      "y": 0.5266
+    }
+  ]
+}

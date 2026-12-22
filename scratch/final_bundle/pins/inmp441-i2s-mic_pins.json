@@ -1,0 +1,87 @@
+{
+  "slug": "inmp441-i2s-mic",
+  "name": "INMP441 I2S MEMS Microphone Module",
+  "cat": "Sensors",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    36.4,
+    29.4,
+    3.2
+  ],
+  "w": 512,
+  "h": 480,
+  "hiresW": 664,
+  "hiresH": 622,
+  "bbox": [
+    0.0497,
+    0.0531,
+    0.9503,
+    0.9469
+  ],
+  "source": "bearingscanada.com",
+  "sourceUrl": "https://bearingscanada.com/cdn/shop/files/inmp441-mems-microphone-module-top-view.jpg?v=1776646134&width=1280",
+  "clipScore": 0.263,
+  "pins": [
+    {
+      "id": "VDD",
+      "name": "VDD",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2037,
+      "y": 0.8293
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.3235,
+      "y": 0.8293
+    },
+    {
+      "id": "SCK",
+      "name": "SCK (BCLK)",
+      "type": "signal",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.4433,
+      "y": 0.8293
+    },
+    {
+      "id": "WS",
+      "name": "WS (LRC)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.563,
+      "y": 0.8293
+    },
+    {
+      "id": "LR",
+      "name": "L/R",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.6828,
+      "y": 0.8293
+    },
+    {
+      "id": "SD",
+      "name": "SD",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8026,
+      "y": 0.8293
+    }
+  ]
+}

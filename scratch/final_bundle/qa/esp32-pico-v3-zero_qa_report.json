@@ -1,0 +1,18 @@
+{
+  "slug": "esp32-pico-v3-zero",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2388,
+  "clipNegMax": 0.1733,
+  "fgRatio": 0.3052,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "cdn11.bigcommerce.com",
+  "sourceUrl": "https://cdn11.bigcommerce.com/s-2fbyfnm8ev/images/stencil/500x659/products/2746/10019/pico-lipo-2-4_1024x1024__70283.1756350806.jpg?c=2"
+}

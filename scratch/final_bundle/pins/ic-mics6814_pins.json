@@ -1,0 +1,126 @@
+{
+  "slug": "ic-mics6814",
+  "name": "SGX MiCS-6814 Tri-Element Gas Sensor",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "QFN_DFN",
+  "dimsMm": [
+    7,
+    7,
+    3.2
+  ],
+  "w": 512,
+  "h": 474,
+  "hiresW": 516,
+  "hiresH": 478,
+  "bbox": [
+    0.0504,
+    0.0544,
+    0.9496,
+    0.9456
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "A",
+      "name": "Rs2 (A) \u26a0",
+      "type": "analog",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0665,
+      "y": 0.1816
+    },
+    {
+      "id": "B",
+      "name": "Rh1+Rs1 RED (B)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.3408
+    },
+    {
+      "id": "C",
+      "name": "Rh1 NH3 (C)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.5
+    },
+    {
+      "id": "D",
+      "name": "Rs1 NH3 (D)",
+      "type": "analog",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0665,
+      "y": 0.6592
+    },
+    {
+      "id": "E",
+      "name": "Rh2 NH3 (E)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.8184
+    },
+    {
+      "id": "F",
+      "name": "Rs2 NH3 (F)",
+      "type": "analog",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9335,
+      "y": 0.8184
+    },
+    {
+      "id": "G",
+      "name": "Rh2 RED (G)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9335,
+      "y": 0.6592
+    },
+    {
+      "id": "H",
+      "name": "Rs2 RED (H)",
+      "type": "analog",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9335,
+      "y": 0.5
+    },
+    {
+      "id": "J",
+      "name": "Rh1+Rs1 OX (J)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9335,
+      "y": 0.3408
+    },
+    {
+      "id": "K",
+      "name": "Rh2 OX (K)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9335,
+      "y": 0.1816
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "slug": "pms5003",
+  "name": "PMS5003 Dust Sensor",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    39.2,
+    30.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 413,
+  "hiresW": 726,
+  "hiresH": 586,
+  "bbox": [
+    0.0496,
+    0.0614,
+    0.9504,
+    0.9386
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "5V (+)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8335,
+      "y": 0.3734
+    },
+    {
+      "id": "GND",
+      "name": "GND (\u2212)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8335,
+      "y": 0.4134
+    },
+    {
+      "id": "TXD",
+      "name": "TXD",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.8335,
+      "y": 0.4467
+    },
+    {
+      "id": "RXD",
+      "name": "RXD",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.8335,
+      "y": 0.48
+    },
+    {
+      "id": "SET",
+      "name": "SET",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.8335,
+      "y": 0.5133
+    },
+    {
+      "id": "RESET",
+      "name": "RESET",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.8335,
+      "y": 0.5466
+    }
+  ]
+}

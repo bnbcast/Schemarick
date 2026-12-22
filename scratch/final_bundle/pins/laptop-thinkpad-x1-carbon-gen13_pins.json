@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-thinkpad-x1-carbon-gen13",
+  "name": "Lenovo ThinkPad X1 Carbon Gen 13 (Aura Edition)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    58.8,
+    3.2
+  ],
+  "w": 394,
+  "h": 512,
+  "hiresW": 880,
+  "hiresH": 1145,
+  "bbox": [
+    0.0648,
+    0.0498,
+    0.9352,
+    0.9502
+  ],
+  "source": "notebookcheck.net",
+  "sourceUrl": "https://www.notebookcheck.net/fileadmin/_processed_/c/7/csm_ThinkPad-X1-Carbon-G13-Aura-Edition_16_486b01303d.png",
+  "clipScore": 0.2086,
+  "pins": [
+    {
+      "id": "USBC",
+      "name": "2\u00d7 TB4 (charge)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1832,
+      "y": 0.8512
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2887,
+      "y": 0.8512
+    },
+    {
+      "id": "DISPLAY",
+      "name": "14in 16:10",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3944,
+      "y": 0.8512
+    },
+    {
+      "id": "RAM",
+      "name": "LPDDR5X soldered",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8512
+    },
+    {
+      "id": "STORAGE",
+      "name": "M.2 2280",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6056,
+      "y": 0.8512
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7113,
+      "y": 0.8512
+    },
+    {
+      "id": "BATT",
+      "name": "57Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8168,
+      "y": 0.8512
+    }
+  ]
+}

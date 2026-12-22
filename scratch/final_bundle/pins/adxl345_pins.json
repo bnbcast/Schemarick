@@ -1,0 +1,109 @@
+{
+  "slug": "adxl345",
+  "name": "ADXL345 Accelerometer",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    39.2,
+    28,
+    3.2
+  ],
+  "w": 512,
+  "h": 381,
+  "hiresW": 726,
+  "hiresH": 540,
+  "bbox": [
+    0.0496,
+    0.0667,
+    0.9504,
+    0.9333
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2364,
+      "y": 0.811
+    },
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.3117,
+      "y": 0.811
+    },
+    {
+      "id": "CS",
+      "name": "CS",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.387,
+      "y": 0.811
+    },
+    {
+      "id": "INT1",
+      "name": "INT1",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.4623,
+      "y": 0.811
+    },
+    {
+      "id": "INT2",
+      "name": "INT2",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.5377,
+      "y": 0.811
+    },
+    {
+      "id": "SDO",
+      "name": "SDO",
+      "type": "spi",
+      "buses": [
+        "I2C",
+        "SPI"
+      ],
+      "x": 0.613,
+      "y": 0.811
+    },
+    {
+      "id": "SDA",
+      "name": "SDA / SDI",
+      "type": "i2c",
+      "buses": [
+        "I2C",
+        "SPI"
+      ],
+      "x": 0.6883,
+      "y": 0.811
+    },
+    {
+      "id": "SCL",
+      "name": "SCL / SCK",
+      "type": "i2c",
+      "buses": [
+        "I2C",
+        "SPI"
+      ],
+      "x": 0.7636,
+      "y": 0.811
+    }
+  ]
+}

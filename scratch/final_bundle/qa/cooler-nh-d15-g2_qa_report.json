@@ -1,0 +1,18 @@
+{
+  "slug": "cooler-nh-d15-g2",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2807,
+  "clipNegMax": 0.1875,
+  "fgRatio": 0.7854,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "image.coolblue.nl",
+  "sourceUrl": "https://image.coolblue.nl/max/700xauto/products/2239790"
+}

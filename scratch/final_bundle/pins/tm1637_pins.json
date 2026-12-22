@@ -1,0 +1,66 @@
+{
+  "slug": "tm1637",
+  "name": "TM1637 4-Digit Display Module",
+  "cat": "Actuators & Displays",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    44.8,
+    28,
+    3.2
+  ],
+  "w": 512,
+  "h": 340,
+  "hiresW": 726,
+  "hiresH": 482,
+  "bbox": [
+    0.0496,
+    0.0747,
+    0.9504,
+    0.9253
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "CLK",
+      "name": "CLK",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1385,
+      "y": 0.337
+    },
+    {
+      "id": "DIO",
+      "name": "DIO",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1385,
+      "y": 0.4433
+    },
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1385,
+      "y": 0.5567
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1385,
+      "y": 0.663
+    }
+  ]
+}

@@ -1,0 +1,118 @@
+{
+  "slug": "ic-bmm350",
+  "name": "Bosch BMM350 Magnetometer (WLCSP-9)",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "QFN_DFN",
+  "dimsMm": [
+    7,
+    7,
+    3.2
+  ],
+  "w": 512,
+  "h": 474,
+  "hiresW": 516,
+  "hiresH": 478,
+  "bbox": [
+    0.0504,
+    0.0544,
+    0.9496,
+    0.9456
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "A1",
+      "name": "INT (A1)",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.0665,
+      "y": 0.1816
+    },
+    {
+      "id": "A2",
+      "name": "SDA (A2)",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.0665,
+      "y": 0.3408
+    },
+    {
+      "id": "A3",
+      "name": "SCK (A3)",
+      "type": "i2c",
+      "buses": [
+        "I2C",
+        "SPI"
+      ],
+      "x": 0.0665,
+      "y": 0.5
+    },
+    {
+      "id": "B1",
+      "name": "GND (B1)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.0665,
+      "y": 0.6592
+    },
+    {
+      "id": "B2",
+      "name": "ADSEL (B2)",
+      "type": "digital",
+      "buses": [
+        "CTRL",
+        "GPIO"
+      ],
+      "x": 0.0665,
+      "y": 0.8184
+    },
+    {
+      "id": "B3",
+      "name": "VDDIO (B3)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9335,
+      "y": 0.8184
+    },
+    {
+      "id": "C1",
+      "name": "VDD (C1)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9335,
+      "y": 0.6592
+    },
+    {
+      "id": "C2",
+      "name": "CRST (C2)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9335,
+      "y": 0.5
+    },
+    {
+      "id": "C3",
+      "name": "BYPASS (C3)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9335,
+      "y": 0.3408
+    }
+  ]
+}

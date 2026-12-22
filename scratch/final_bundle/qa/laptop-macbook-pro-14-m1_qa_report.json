@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-macbook-pro-14-m1",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2233,
+  "clipNegMax": 0.2142,
+  "fgRatio": 0.3834,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "img.freepik.com",
+  "sourceUrl": "https://img.freepik.com/premium-photo/isolated-apple-macbook-pro-laptop-front-view-showcasing-its-retin-white-background-clean_655090-800412.jpg?w=996"
+}

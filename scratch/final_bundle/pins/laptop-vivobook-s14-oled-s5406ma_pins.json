@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-vivobook-s14-oled-s5406ma",
+  "name": "ASUS Vivobook S 14 OLED (S5406MA, 2024)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    58.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 381,
+  "hiresW": 1119,
+  "hiresH": 833,
+  "bbox": [
+    0.0492,
+    0.066,
+    0.9508,
+    0.934
+  ],
+  "source": "s13emagst.akamaized.net",
+  "sourceUrl": "https://s13emagst.akamaized.net/products/69097/69096372/images/res_71ae5ea678712e963081a42c3c86804d.jpg",
+  "clipScore": 0.2565,
+  "pins": [
+    {
+      "id": "USBC",
+      "name": "USB-C charge",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1718,
+      "y": 0.8385
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2812,
+      "y": 0.8385
+    },
+    {
+      "id": "TB",
+      "name": "2\u00d7 Thunderbolt 4",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3906,
+      "y": 0.8385
+    },
+    {
+      "id": "DISPLAY",
+      "name": "14in OLED",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8385
+    },
+    {
+      "id": "RAM",
+      "name": "LPDDR5X",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6094,
+      "y": 0.8385
+    },
+    {
+      "id": "STORAGE",
+      "name": "M.2 2280",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7188,
+      "y": 0.8385
+    },
+    {
+      "id": "BATT",
+      "name": "75Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8282,
+      "y": 0.8385
+    }
+  ]
+}

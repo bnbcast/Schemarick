@@ -1,0 +1,306 @@
+{
+  "slug": "tlc5940",
+  "name": "TI TLC5940 LED Driver IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DIP",
+  "dimsMm": [
+    35.56,
+    7.62,
+    3.2
+  ],
+  "w": 164,
+  "h": 512,
+  "hiresW": 164,
+  "hiresH": 513,
+  "bbox": [
+    0.1524,
+    0.0487,
+    0.8476,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "OUT1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1627,
+      "y": 0.0972
+    },
+    {
+      "id": "2",
+      "name": "OUT2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1627,
+      "y": 0.1593
+    },
+    {
+      "id": "3",
+      "name": "OUT3",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1627,
+      "y": 0.2213
+    },
+    {
+      "id": "4",
+      "name": "OUT4",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1627,
+      "y": 0.2834
+    },
+    {
+      "id": "5",
+      "name": "OUT5",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1627,
+      "y": 0.3455
+    },
+    {
+      "id": "6",
+      "name": "OUT6",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1627,
+      "y": 0.4075
+    },
+    {
+      "id": "7",
+      "name": "OUT7",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1627,
+      "y": 0.4696
+    },
+    {
+      "id": "8",
+      "name": "OUT8",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1627,
+      "y": 0.5317
+    },
+    {
+      "id": "9",
+      "name": "OUT9",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1627,
+      "y": 0.5937
+    },
+    {
+      "id": "10",
+      "name": "OUT10",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1627,
+      "y": 0.6558
+    },
+    {
+      "id": "11",
+      "name": "OUT11",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1627,
+      "y": 0.7179
+    },
+    {
+      "id": "12",
+      "name": "OUT12",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1627,
+      "y": 0.7799
+    },
+    {
+      "id": "13",
+      "name": "OUT13",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1627,
+      "y": 0.842
+    },
+    {
+      "id": "14",
+      "name": "OUT14",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1627,
+      "y": 0.904
+    },
+    {
+      "id": "15",
+      "name": "OUT15",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8373,
+      "y": 0.904
+    },
+    {
+      "id": "16",
+      "name": "XERR",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8373,
+      "y": 0.842
+    },
+    {
+      "id": "17",
+      "name": "SOUT",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8373,
+      "y": 0.7799
+    },
+    {
+      "id": "18",
+      "name": "GSCLK",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8373,
+      "y": 0.7179
+    },
+    {
+      "id": "19",
+      "name": "DCPRG",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8373,
+      "y": 0.6558
+    },
+    {
+      "id": "20",
+      "name": "IREF",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.8373,
+      "y": 0.5937
+    },
+    {
+      "id": "21",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8373,
+      "y": 0.5317
+    },
+    {
+      "id": "22",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8373,
+      "y": 0.4696
+    },
+    {
+      "id": "23",
+      "name": "BLANK",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8373,
+      "y": 0.4075
+    },
+    {
+      "id": "24",
+      "name": "XLAT",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8373,
+      "y": 0.3455
+    },
+    {
+      "id": "25",
+      "name": "SCLK",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8373,
+      "y": 0.2834
+    },
+    {
+      "id": "26",
+      "name": "SIN",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8373,
+      "y": 0.2213
+    },
+    {
+      "id": "27",
+      "name": "VPRG",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8373,
+      "y": 0.1593
+    },
+    {
+      "id": "28",
+      "name": "OUT0",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8373,
+      "y": 0.0972
+    }
+  ]
+}

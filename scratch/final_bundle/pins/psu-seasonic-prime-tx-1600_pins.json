@@ -1,0 +1,107 @@
+{
+  "slug": "psu-seasonic-prime-tx-1600",
+  "name": "Seasonic PRIME TX-1600 PSU (1600W, ATX 3.1)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    67.2,
+    47.6,
+    3.2
+  ],
+  "w": 512,
+  "h": 235,
+  "hiresW": 1506,
+  "hiresH": 692,
+  "bbox": [
+    0.0498,
+    0.1084,
+    0.9502,
+    0.8916
+  ],
+  "source": "dekada.com",
+  "sourceUrl": "https://www.dekada.com/en/images/seasonic_prime_tx_1600_1300_side_panel_WH98yM.jpg",
+  "clipScore": 0.2763,
+  "pins": [
+    {
+      "id": "+12V",
+      "name": "+12V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1723,
+      "y": 0.8145
+    },
+    {
+      "id": "+5V",
+      "name": "+5V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2815,
+      "y": 0.8145
+    },
+    {
+      "id": "+3V3",
+      "name": "+3V3",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.3908,
+      "y": 0.8145
+    },
+    {
+      "id": "-12V",
+      "name": "\u221212V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.5,
+      "y": 0.8145
+    },
+    {
+      "id": "+5VSB",
+      "name": "+5VSB",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.6092,
+      "y": 0.8145
+    },
+    {
+      "id": "COM",
+      "name": "COM (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.7185,
+      "y": 0.8145
+    },
+    {
+      "id": "PS_ON",
+      "name": "PS_ON#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8005,
+      "y": 0.8145
+    },
+    {
+      "id": "PWR_OK",
+      "name": "PWR_OK",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8687,
+      "y": 0.8145
+    }
+  ]
+}

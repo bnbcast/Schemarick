@@ -1,0 +1,18 @@
+{
+  "slug": "ssd-990-evo-plus-2tb",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.1916,
+  "clipNegMax": 0.1753,
+  "fgRatio": 0.3202,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "caltech.co.za",
+  "sourceUrl": "https://caltech.co.za/cdn/shop/files/Samsung_990_EVO_Plus_2TB.webp?v=1763385036&width=1445"
+}

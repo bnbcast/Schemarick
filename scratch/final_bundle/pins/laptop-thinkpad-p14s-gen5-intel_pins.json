@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-thinkpad-p14s-gen5-intel",
+  "name": "Lenovo ThinkPad P14s Gen 5 (Intel)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    325.5,
+    227.6,
+    18.5
+  ],
+  "w": 512,
+  "h": 401,
+  "hiresW": 1294,
+  "hiresH": 1014,
+  "bbox": [
+    0.0495,
+    0.0631,
+    0.9505,
+    0.9369
+  ],
+  "source": "media.stockinthechannel.com",
+  "sourceUrl": "https://media.stockinthechannel.com/pic/eY_Uj6x5KkWSuZvy_L2I0A.r.jpg",
+  "clipScore": 0.2397,
+  "pins": [
+    {
+      "id": "USBC",
+      "name": "2\u00d7 TB4 (charge)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.172,
+      "y": 0.8408
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2813,
+      "y": 0.8408
+    },
+    {
+      "id": "DISPLAY",
+      "name": "14.5in 16:10",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3907,
+      "y": 0.8408
+    },
+    {
+      "id": "RAM",
+      "name": "2\u00d7 DDR5 SODIMM",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8408
+    },
+    {
+      "id": "STORAGE",
+      "name": "M.2 2280",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6093,
+      "y": 0.8408
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7187,
+      "y": 0.8408
+    },
+    {
+      "id": "BATT",
+      "name": "57/75Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.828,
+      "y": 0.8408
+    }
+  ]
+}

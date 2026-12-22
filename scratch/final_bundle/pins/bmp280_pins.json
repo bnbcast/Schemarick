@@ -1,0 +1,67 @@
+{
+  "slug": "bmp280",
+  "name": "BMP280 Pressure Sensor",
+  "cat": "Sensors",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    30.8,
+    32.2,
+    3.2
+  ],
+  "w": 512,
+  "h": 478,
+  "hiresW": 936,
+  "hiresH": 873,
+  "bbox": [
+    0.0491,
+    0.0527,
+    0.9509,
+    0.9473
+  ],
+  "source": "cdn.shopify.com",
+  "sourceUrl": "https://cdn.shopify.com/s/files/1/0174/1800/products/BMP280-1.jpg?v=1541434571",
+  "clipScore": 0.2123,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2688,
+      "y": 0.8575
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.3583,
+      "y": 0.8575
+    },
+    {
+      "id": "SCL",
+      "name": "SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.4553,
+      "y": 0.8575
+    },
+    {
+      "id": "SDA",
+      "name": "SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.5447,
+      "y": 0.8575
+    }
+  ]
+}

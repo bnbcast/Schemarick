@@ -1,0 +1,96 @@
+{
+  "slug": "sata-data-connector",
+  "name": "SATA Data Connector (7-pin)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "HIGH_DENSITY_CONNECTOR",
+  "dimsMm": [
+    18,
+    8.5,
+    3.2
+  ],
+  "w": 512,
+  "h": 250,
+  "hiresW": 516,
+  "hiresH": 252,
+  "bbox": [
+    0.0504,
+    0.1032,
+    0.9496,
+    0.8968
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "GND_A",
+      "name": "GND (1)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1734,
+      "y": 0.8575
+    },
+    {
+      "id": "A_P",
+      "name": "A+ (2)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.2823,
+      "y": 0.8575
+    },
+    {
+      "id": "A_M",
+      "name": "A- (3)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3911,
+      "y": 0.8575
+    },
+    {
+      "id": "GND_B",
+      "name": "GND (4)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.5,
+      "y": 0.8575
+    },
+    {
+      "id": "B_M",
+      "name": "B- (5)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6089,
+      "y": 0.8575
+    },
+    {
+      "id": "B_P",
+      "name": "B+ (6)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7177,
+      "y": 0.8575
+    },
+    {
+      "id": "GND_C",
+      "name": "GND (7)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8266,
+      "y": 0.8575
+    }
+  ]
+}

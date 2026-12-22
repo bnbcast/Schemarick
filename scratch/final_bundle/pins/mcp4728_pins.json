@@ -1,0 +1,126 @@
+{
+  "slug": "mcp4728",
+  "name": "Microchip MCP4728 Quad DAC IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DIP",
+  "dimsMm": [
+    12.7,
+    7.62,
+    3.2
+  ],
+  "w": 343,
+  "h": 512,
+  "hiresW": 344,
+  "hiresH": 513,
+  "bbox": [
+    0.0727,
+    0.0487,
+    0.9273,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "VDD",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0809,
+      "y": 0.1735
+    },
+    {
+      "id": "2",
+      "name": "SCL",
+      "type": "clock",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.0809,
+      "y": 0.3384
+    },
+    {
+      "id": "3",
+      "name": "SDA",
+      "type": "signal",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.0809,
+      "y": 0.5032
+    },
+    {
+      "id": "4",
+      "name": "LDAC",
+      "type": "digital",
+      "buses": [
+        "DAC"
+      ],
+      "x": 0.0809,
+      "y": 0.668
+    },
+    {
+      "id": "5",
+      "name": "RDY/BSY",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0809,
+      "y": 0.8329
+    },
+    {
+      "id": "6",
+      "name": "VOUTA",
+      "type": "analog-out",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.9191,
+      "y": 0.8329
+    },
+    {
+      "id": "7",
+      "name": "VOUTB",
+      "type": "analog-out",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.9191,
+      "y": 0.668
+    },
+    {
+      "id": "8",
+      "name": "VOUTC",
+      "type": "analog-out",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.9191,
+      "y": 0.5032
+    },
+    {
+      "id": "9",
+      "name": "VOUTD",
+      "type": "analog-out",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.9191,
+      "y": 0.3384
+    },
+    {
+      "id": "10",
+      "name": "VSS",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.9191,
+      "y": 0.1735
+    }
+  ]
+}

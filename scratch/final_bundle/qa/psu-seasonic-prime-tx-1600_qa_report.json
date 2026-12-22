@@ -1,0 +1,18 @@
+{
+  "slug": "psu-seasonic-prime-tx-1600",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2763,
+  "clipNegMax": 0.1975,
+  "fgRatio": 0.4969,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "dekada.com",
+  "sourceUrl": "https://www.dekada.com/en/images/seasonic_prime_tx_1600_1300_side_panel_WH98yM.jpg"
+}

@@ -1,0 +1,88 @@
+{
+  "slug": "ic-is31fl3731",
+  "name": "Lumissil IS31FL3731 LED Driver (QFN-28)",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "TSSOP",
+  "dimsMm": [
+    4.4,
+    4.4,
+    3.2
+  ],
+  "w": 512,
+  "h": 471,
+  "hiresW": 516,
+  "hiresH": 475,
+  "bbox": [
+    0.0504,
+    0.0547,
+    0.9496,
+    0.9453
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.061,
+      "y": 0.1495
+    },
+    {
+      "id": "GND",
+      "name": "GND \u26a0",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.061,
+      "y": 0.5063
+    },
+    {
+      "id": "AD",
+      "name": "AD (18)",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.061,
+      "y": 0.8631
+    },
+    {
+      "id": "SCL",
+      "name": "SCL \u26a0",
+      "type": "i2c",
+      "buses": [
+        "I2C",
+        "CTRL"
+      ],
+      "x": 0.939,
+      "y": 0.8631
+    },
+    {
+      "id": "SDA",
+      "name": "SDA \u26a0",
+      "type": "i2c",
+      "buses": [
+        "I2C",
+        "CTRL"
+      ],
+      "x": 0.939,
+      "y": 0.5063
+    },
+    {
+      "id": "EPAD",
+      "name": "EPAD \u26a0",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.939,
+      "y": 0.1495
+    }
+  ]
+}

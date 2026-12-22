@@ -1,0 +1,18 @@
+{
+  "slug": "mh-z19b",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2315,
+  "clipNegMax": 0.1887,
+  "fgRatio": 0.4645,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "imgaz3.staticbg.com",
+  "sourceUrl": "https://imgaz3.staticbg.com/thumb/view/oaupload/banggood/images/50/7F/7baf213e-7e68-42a2-9dea-fd4df79e8e29.JPG"
+}

@@ -1,0 +1,227 @@
+{
+  "slug": "ic-pcm5102a",
+  "name": "TI PCM5102A Audio DAC IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "TSSOP",
+  "dimsMm": [
+    6.5,
+    4.4,
+    3.2
+  ],
+  "w": 437,
+  "h": 512,
+  "hiresW": 440,
+  "hiresH": 516,
+  "bbox": [
+    0.0591,
+    0.0504,
+    0.9409,
+    0.9496
+  ],
+  "source": "blender-cycles-jedec",
+  "sourceUrl": "https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/255cd7ac37ae896268122e58f090fb2b20c4ef0e/Package_SO.3dshapes/TSSOP-20_4.4x6.5mm_P0.65mm.step",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "CPVDD",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0701,
+      "y": 0.1248
+    },
+    {
+      "id": "2",
+      "name": "CAPP",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0701,
+      "y": 0.2094
+    },
+    {
+      "id": "3",
+      "name": "CPGND",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0701,
+      "y": 0.2941
+    },
+    {
+      "id": "4",
+      "name": "CAPM",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0701,
+      "y": 0.3787
+    },
+    {
+      "id": "5",
+      "name": "VNEG",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0701,
+      "y": 0.4633
+    },
+    {
+      "id": "6",
+      "name": "OUTL",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0701,
+      "y": 0.548
+    },
+    {
+      "id": "7",
+      "name": "OUTR",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0701,
+      "y": 0.6326
+    },
+    {
+      "id": "8",
+      "name": "AVDD",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0701,
+      "y": 0.7172
+    },
+    {
+      "id": "9",
+      "name": "AGND",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0701,
+      "y": 0.8019
+    },
+    {
+      "id": "10",
+      "name": "DEMP",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0701,
+      "y": 0.8865
+    },
+    {
+      "id": "11",
+      "name": "FLT",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9299,
+      "y": 0.8865
+    },
+    {
+      "id": "12",
+      "name": "SCK",
+      "type": "clock",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.9299,
+      "y": 0.8019
+    },
+    {
+      "id": "13",
+      "name": "BCK",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9299,
+      "y": 0.7172
+    },
+    {
+      "id": "14",
+      "name": "DIN",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9299,
+      "y": 0.6326
+    },
+    {
+      "id": "15",
+      "name": "LRCK",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9299,
+      "y": 0.548
+    },
+    {
+      "id": "16",
+      "name": "FMT",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9299,
+      "y": 0.4633
+    },
+    {
+      "id": "17",
+      "name": "XSMT",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9299,
+      "y": 0.3787
+    },
+    {
+      "id": "18",
+      "name": "LDOO",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9299,
+      "y": 0.2941
+    },
+    {
+      "id": "19",
+      "name": "DGND",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9299,
+      "y": 0.2094
+    },
+    {
+      "id": "20",
+      "name": "DVDD",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9299,
+      "y": 0.1248
+    }
+  ]
+}

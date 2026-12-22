@@ -1,0 +1,87 @@
+{
+  "slug": "cpu-phenom-ii-x4-955",
+  "name": "AMD Phenom II X4 955 Black Edition (AM3)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    56,
+    56,
+    3.2
+  ],
+  "w": 511,
+  "h": 512,
+  "hiresW": 689,
+  "hiresH": 690,
+  "bbox": [
+    0.0493,
+    0.0493,
+    0.9507,
+    0.9507
+  ],
+  "source": "auctions.c.yimg.jp",
+  "sourceUrl": "https://auctions.c.yimg.jp/images.auctions.yahoo.co.jp/image/dr000/auc0405/users/82e2bf1fb181cd55c49ebd4d5acb82ccdd10981a/i-img1000x1000-1684355624otu7li19463.jpg",
+  "clipScore": 0.2529,
+  "pins": [
+    {
+      "id": "VCCIN",
+      "name": "VCCIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1391,
+      "y": 0.3359
+    },
+    {
+      "id": "VCORE",
+      "name": "VCORE",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1391,
+      "y": 0.5
+    },
+    {
+      "id": "VCCIO",
+      "name": "VCCIO",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1391,
+      "y": 0.6641
+    },
+    {
+      "id": "VSS",
+      "name": "VSS (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8609,
+      "y": 0.5
+    },
+    {
+      "id": "PLTRST",
+      "name": "PLTRST#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8609,
+      "y": 0.3359
+    },
+    {
+      "id": "BCLK",
+      "name": "BCLK",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8609,
+      "y": 0.6641
+    }
+  ]
+}

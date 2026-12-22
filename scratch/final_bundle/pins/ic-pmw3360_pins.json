@@ -1,0 +1,187 @@
+{
+  "slug": "ic-pmw3360",
+  "name": "PixArt PMW3360DM-T2QU Optical Sensor (DIP-16)",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DIP",
+  "dimsMm": [
+    20.32,
+    7.62,
+    3.2
+  ],
+  "w": 242,
+  "h": 512,
+  "hiresW": 242,
+  "hiresH": 513,
+  "bbox": [
+    0.1033,
+    0.0487,
+    0.8967,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "sourceUrl": "https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/255cd7ac37ae896268122e58f090fb2b20c4ef0e/Package_DIP.3dshapes/DIP-16_W7.62mm.step",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "NC1",
+      "name": "NC (1)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.112,
+      "y": 0.1303
+    },
+    {
+      "id": "NC2",
+      "name": "NC (2)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.112,
+      "y": 0.2365
+    },
+    {
+      "id": "VDDPIX",
+      "name": "VDDPIX (3)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.112,
+      "y": 0.3426
+    },
+    {
+      "id": "VDD",
+      "name": "VDD (4)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.112,
+      "y": 0.4487
+    },
+    {
+      "id": "VDDIO",
+      "name": "VDDIO (5)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.112,
+      "y": 0.5548
+    },
+    {
+      "id": "NC6",
+      "name": "NC (6)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.112,
+      "y": 0.6609
+    },
+    {
+      "id": "NRESET",
+      "name": "NRESET (7)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.112,
+      "y": 0.767
+    },
+    {
+      "id": "GND",
+      "name": "GND (8)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.112,
+      "y": 0.8731
+    },
+    {
+      "id": "NC16",
+      "name": "NC (16)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.888,
+      "y": 0.8731
+    },
+    {
+      "id": "LEDP",
+      "name": "LED_P (15)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.888,
+      "y": 0.767
+    },
+    {
+      "id": "NC14",
+      "name": "NC (14)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.888,
+      "y": 0.6609
+    },
+    {
+      "id": "NCS",
+      "name": "NCS (13)",
+      "type": "digital",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.888,
+      "y": 0.5548
+    },
+    {
+      "id": "MISO",
+      "name": "MISO (12)",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.888,
+      "y": 0.4487
+    },
+    {
+      "id": "MOSI",
+      "name": "MOSI (11)",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.888,
+      "y": 0.3426
+    },
+    {
+      "id": "SCLK",
+      "name": "SCLK (10)",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.888,
+      "y": 0.2365
+    },
+    {
+      "id": "MOTION",
+      "name": "MOTION (9)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.888,
+      "y": 0.1303
+    }
+  ]
+}

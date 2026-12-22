@@ -1,0 +1,97 @@
+{
+  "slug": "irf520-mosfet-module",
+  "name": "IRF520 MOSFET Switch Module",
+  "cat": "Power & Modules",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    50.4,
+    30.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 426,
+  "hiresW": 956,
+  "hiresH": 796,
+  "bbox": [
+    0.0492,
+    0.059,
+    0.9508,
+    0.941
+  ],
+  "source": "alphatronic.lk",
+  "sourceUrl": "https://alphatronic.lk/wp-content/uploads/2020/09/IRF520-MOSFET-Driver-Module1.png",
+  "clipScore": 0.2124,
+  "pins": [
+    {
+      "id": "IN",
+      "name": "IN",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.2128,
+      "y": 0.8356
+    },
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2949,
+      "y": 0.8356
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.3769,
+      "y": 0.8356
+    },
+    {
+      "id": "VIN+",
+      "name": "VIN+",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.5547,
+      "y": 0.2446
+    },
+    {
+      "id": "VIN-",
+      "name": "VIN\u2212",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.6277,
+      "y": 0.2446
+    },
+    {
+      "id": "LOAD+",
+      "name": "LOAD+",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.7553,
+      "y": 0.2446
+    },
+    {
+      "id": "LOAD-",
+      "name": "LOAD\u2212",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8282,
+      "y": 0.2446
+    }
+  ]
+}

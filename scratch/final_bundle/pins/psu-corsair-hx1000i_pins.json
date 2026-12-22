@@ -1,0 +1,107 @@
+{
+  "slug": "psu-corsair-hx1000i",
+  "name": "Corsair HX1000i PSU (1000W, ATX 3.1)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    67.2,
+    47.6,
+    3.2
+  ],
+  "w": 504,
+  "h": 374,
+  "hiresW": 504,
+  "hiresH": 374,
+  "bbox": [
+    0.0496,
+    0.0668,
+    0.9504,
+    0.9332
+  ],
+  "source": "assets.corsair.com",
+  "sourceUrl": "https://assets.corsair.com/image/upload/c_pad,q_auto,h_1024,w_1024,f_auto/products/Power-Supply-Units/CP-9020074-UK/Gallery/HX1000i_001.webp",
+  "clipScore": 0.276,
+  "pins": [
+    {
+      "id": "+12V",
+      "name": "+12V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1721,
+      "y": 0.8478
+    },
+    {
+      "id": "+5V",
+      "name": "+5V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2814,
+      "y": 0.8478
+    },
+    {
+      "id": "+3V3",
+      "name": "+3V3",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.3907,
+      "y": 0.8478
+    },
+    {
+      "id": "-12V",
+      "name": "\u221212V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.5,
+      "y": 0.8478
+    },
+    {
+      "id": "+5VSB",
+      "name": "+5VSB",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.6093,
+      "y": 0.8478
+    },
+    {
+      "id": "COM",
+      "name": "COM (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.7186,
+      "y": 0.8478
+    },
+    {
+      "id": "PS_ON",
+      "name": "PS_ON#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8006,
+      "y": 0.8478
+    },
+    {
+      "id": "PWR_OK",
+      "name": "PWR_OK",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8689,
+      "y": 0.8478
+    }
+  ]
+}

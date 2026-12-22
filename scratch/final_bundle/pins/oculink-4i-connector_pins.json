@@ -1,0 +1,106 @@
+{
+  "slug": "oculink-4i-connector",
+  "name": "OCuLink 4i Connector (SFF-8612)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "HIGH_DENSITY_CONNECTOR",
+  "dimsMm": [
+    18,
+    8.5,
+    3.2
+  ],
+  "w": 512,
+  "h": 230,
+  "hiresW": 516,
+  "hiresH": 232,
+  "bbox": [
+    0.0504,
+    0.1121,
+    0.9496,
+    0.8879
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "PER0",
+      "name": "RX lane0 PER\u00b1",
+      "type": "signal",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.172,
+      "y": 0.8464
+    },
+    {
+      "id": "PET0",
+      "name": "TX lane0 PET\u00b1",
+      "type": "signal",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.2657,
+      "y": 0.8464
+    },
+    {
+      "id": "REFCLK",
+      "name": "REFCLK\u00b1 (HCSL)",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3594,
+      "y": 0.8464
+    },
+    {
+      "id": "PERST",
+      "name": "PERST#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.4531,
+      "y": 0.8464
+    },
+    {
+      "id": "SMBUS",
+      "name": "2W-CLK/DATA",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.5469,
+      "y": 0.8464
+    },
+    {
+      "id": "P33",
+      "name": "3.3Vact TX/RX",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.6406,
+      "y": 0.8464
+    },
+    {
+      "id": "P5V",
+      "name": "5V #1/#2",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.7343,
+      "y": 0.8464
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.828,
+      "y": 0.8464
+    }
+  ]
+}

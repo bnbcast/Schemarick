@@ -1,0 +1,67 @@
+{
+  "slug": "sdp810",
+  "name": "Sensirion SDP810 Differential Pressure Sensor",
+  "cat": "Sensors",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    34.7,
+    28,
+    3.2
+  ],
+  "w": 512,
+  "h": 481,
+  "hiresW": 863,
+  "hiresH": 811,
+  "bbox": [
+    0.0498,
+    0.053,
+    0.9502,
+    0.947
+  ],
+  "source": "media.rs-online.com",
+  "sourceUrl": "https://media.rs-online.com/image/upload/bo_1.5px_solid_white,b_auto,c_pad,dpr_2,f_auto,h_399,q_auto,w_710/c_pad,h_399,w_710/R1331913-01?pgw=1",
+  "clipScore": 0.2508,
+  "pins": [
+    {
+      "id": "SCL",
+      "name": "SCL (1)",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.2622,
+      "y": 0.8254
+    },
+    {
+      "id": "VDD",
+      "name": "VDD (2)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.4207,
+      "y": 0.8254
+    },
+    {
+      "id": "GND",
+      "name": "GND (3)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.5793,
+      "y": 0.8254
+    },
+    {
+      "id": "SDA",
+      "name": "SDA (4)",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.7378,
+      "y": 0.8254
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-thinkpad-x1-nano-gen3",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2249,
+  "clipNegMax": 0.1816,
+  "fgRatio": 0.3468,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "newtechshop.vn",
+  "sourceUrl": "https://newtechshop.vn/wp-content/uploads/2024/08/New-Project-2-1-scaled.jpg"
+}

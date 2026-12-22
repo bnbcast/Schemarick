@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-acer-swift-14-ai",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2743,
+  "clipNegMax": 0.1972,
+  "fgRatio": 0.5978,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "hnau.imgix.net",
+  "sourceUrl": "https://hnau.imgix.net/media/catalog/product/a/c/acer-swift-14-ai-1_1.jpg"
+}

@@ -1,0 +1,427 @@
+{
+  "slug": "stm32-bluepill",
+  "name": "STM32F103 Blue Pill",
+  "cat": "Microcontrollers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    42.6,
+    70,
+    3.2
+  ],
+  "w": 227,
+  "h": 507,
+  "hiresW": 227,
+  "hiresH": 507,
+  "bbox": [
+    0.1101,
+    0.0493,
+    0.8899,
+    0.9507
+  ],
+  "source": "shillehtek.com",
+  "sourceUrl": "https://shillehtek.com/cdn/shop/files/stm32_above.png?v=1768710610&width=1445",
+  "clipScore": 0.2729,
+  "pins": [
+    {
+      "id": "PB12",
+      "name": "B12",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1872,
+      "y": 0.1785
+    },
+    {
+      "id": "PB13",
+      "name": "B13",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1872,
+      "y": 0.2146
+    },
+    {
+      "id": "PB14",
+      "name": "B14",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1872,
+      "y": 0.2506
+    },
+    {
+      "id": "PB15",
+      "name": "B15",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1872,
+      "y": 0.2835
+    },
+    {
+      "id": "PA8",
+      "name": "A8",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1872,
+      "y": 0.3195
+    },
+    {
+      "id": "PA9",
+      "name": "PA9 / TX1",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.1872,
+      "y": 0.3524
+    },
+    {
+      "id": "PA10",
+      "name": "PA10 / RX1",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.1872,
+      "y": 0.3884
+    },
+    {
+      "id": "PA11",
+      "name": "A11 / USBDM",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1872,
+      "y": 0.4245
+    },
+    {
+      "id": "PA12",
+      "name": "A12 / USBDP",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1872,
+      "y": 0.4573
+    },
+    {
+      "id": "PA15",
+      "name": "A15",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1872,
+      "y": 0.4934
+    },
+    {
+      "id": "PB3",
+      "name": "B3",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1872,
+      "y": 0.5262
+    },
+    {
+      "id": "PB4",
+      "name": "B4",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1872,
+      "y": 0.5623
+    },
+    {
+      "id": "PB5",
+      "name": "B5",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1872,
+      "y": 0.5984
+    },
+    {
+      "id": "PB6",
+      "name": "PB6 / SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.1872,
+      "y": 0.6312
+    },
+    {
+      "id": "PB7",
+      "name": "PB7 / SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.1872,
+      "y": 0.6673
+    },
+    {
+      "id": "PB8",
+      "name": "B8",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1872,
+      "y": 0.7001
+    },
+    {
+      "id": "PB9",
+      "name": "B9",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1872,
+      "y": 0.7362
+    },
+    {
+      "id": "5V",
+      "name": "5V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1872,
+      "y": 0.7723
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1872,
+      "y": 0.8051
+    },
+    {
+      "id": "3V3",
+      "name": "3.3V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1872,
+      "y": 0.8412
+    },
+    {
+      "id": "GND2",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8128,
+      "y": 0.1785
+    },
+    {
+      "id": "GND3",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8128,
+      "y": 0.2146
+    },
+    {
+      "id": "3V3B",
+      "name": "3.3V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8128,
+      "y": 0.2506
+    },
+    {
+      "id": "NRST",
+      "name": "R (NRST)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8128,
+      "y": 0.2835
+    },
+    {
+      "id": "PB11",
+      "name": "B11",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8128,
+      "y": 0.3195
+    },
+    {
+      "id": "PB10",
+      "name": "B10",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8128,
+      "y": 0.3524
+    },
+    {
+      "id": "PB1",
+      "name": "B1",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.8128,
+      "y": 0.3884
+    },
+    {
+      "id": "PB0",
+      "name": "B0",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.8128,
+      "y": 0.4245
+    },
+    {
+      "id": "PA7",
+      "name": "A7",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.8128,
+      "y": 0.4573
+    },
+    {
+      "id": "PA6",
+      "name": "A6",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.8128,
+      "y": 0.4934
+    },
+    {
+      "id": "PA5",
+      "name": "A5",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.8128,
+      "y": 0.5262
+    },
+    {
+      "id": "PA4",
+      "name": "A4",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.8128,
+      "y": 0.5623
+    },
+    {
+      "id": "PA3",
+      "name": "A3",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.8128,
+      "y": 0.5984
+    },
+    {
+      "id": "PA2",
+      "name": "A2",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.8128,
+      "y": 0.6312
+    },
+    {
+      "id": "PA1",
+      "name": "A1",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.8128,
+      "y": 0.6673
+    },
+    {
+      "id": "PA0",
+      "name": "PA0 / ADC",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.8128,
+      "y": 0.7001
+    },
+    {
+      "id": "PC15",
+      "name": "C15",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8128,
+      "y": 0.7362
+    },
+    {
+      "id": "PC14",
+      "name": "C14",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8128,
+      "y": 0.7723
+    },
+    {
+      "id": "PC13",
+      "name": "PC13",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8128,
+      "y": 0.8051
+    },
+    {
+      "id": "VBAT",
+      "name": "VB (VBAT)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8128,
+      "y": 0.8412
+    }
+  ]
+}

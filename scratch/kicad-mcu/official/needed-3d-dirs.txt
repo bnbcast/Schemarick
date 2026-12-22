@@ -1,0 +1,12 @@
+Module.3dshapes
+Package_BGA.3dshapes
+Package_CSP.3dshapes
+Package_DFN_QFN.3dshapes
+Package_DIP.3dshapes
+Package_LCC.3dshapes
+Package_LGA.3dshapes
+Package_QFP.3dshapes
+Package_SO.3dshapes
+Package_SON.3dshapes
+Package_TO_SOT_SMD.3dshapes
+RF_Module.3dshapes

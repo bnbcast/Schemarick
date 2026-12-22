@@ -1,0 +1,18 @@
+{
+  "slug": "gpu-rtx5070-ti",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2368,
+  "clipNegMax": 0.1823,
+  "fgRatio": 0.313,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "media.ldlc.com",
+  "sourceUrl": "https://media.ldlc.com/r1600/ld/products/00/06/24/04/LD0006240461.jpg"
+}

@@ -1,0 +1,66 @@
+{
+  "slug": "veml7700",
+  "name": "VEML7700 Ambient Light Sensor",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    6.8,
+    2.35,
+    3
+  ],
+  "w": 512,
+  "h": 446,
+  "hiresW": 726,
+  "hiresH": 632,
+  "bbox": [
+    0.0496,
+    0.057,
+    0.9504,
+    0.943
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "SCL",
+      "name": "SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.3996,
+      "y": 0.813
+    },
+    {
+      "id": "VDD",
+      "name": "VDD",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.4686,
+      "y": 0.813
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.5314,
+      "y": 0.813
+    },
+    {
+      "id": "SDA",
+      "name": "SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.6004,
+      "y": 0.813
+    }
+  ]
+}

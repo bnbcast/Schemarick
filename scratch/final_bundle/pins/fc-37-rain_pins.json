@@ -1,0 +1,66 @@
+{
+  "slug": "fc-37-rain",
+  "name": "FC-37 Rain/Wetness Board",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    67.2,
+    42,
+    3.2
+  ],
+  "w": 512,
+  "h": 340,
+  "hiresW": 726,
+  "hiresH": 482,
+  "bbox": [
+    0.0496,
+    0.0747,
+    0.9504,
+    0.9253
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8577,
+      "y": 0.3913
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8577,
+      "y": 0.4669
+    },
+    {
+      "id": "DO",
+      "name": "DO",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8577,
+      "y": 0.5425
+    },
+    {
+      "id": "AO",
+      "name": "AO",
+      "type": "analog-out",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.8577,
+      "y": 0.6182
+    }
+  ]
+}

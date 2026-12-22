@@ -1,0 +1,87 @@
+{
+  "slug": "ic-tca9548a",
+  "name": "TI TCA9548A I2C Multiplexer (24-pin)",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "TSSOP",
+  "dimsMm": [
+    4.4,
+    4.4,
+    3.2
+  ],
+  "w": 512,
+  "h": 471,
+  "hiresW": 516,
+  "hiresH": 475,
+  "bbox": [
+    0.0504,
+    0.0547,
+    0.9496,
+    0.9453
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "A0",
+      "name": "A0 (PW-1)",
+      "type": "digital",
+      "buses": [
+        "CTRL",
+        "GPIO"
+      ],
+      "x": 0.061,
+      "y": 0.1495
+    },
+    {
+      "id": "A1",
+      "name": "A1 (PW-2)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.061,
+      "y": 0.5063
+    },
+    {
+      "id": "A2",
+      "name": "A2 (PW-21)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.061,
+      "y": 0.8631
+    },
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.939,
+      "y": 0.8631
+    },
+    {
+      "id": "GND",
+      "name": "GND \u26a0",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.939,
+      "y": 0.5063
+    },
+    {
+      "id": "SDX",
+      "name": "SD0-7 \u26a0",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.939,
+      "y": 0.1495
+    }
+  ]
+}

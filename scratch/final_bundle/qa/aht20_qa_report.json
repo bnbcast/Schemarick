@@ -1,0 +1,18 @@
+{
+  "slug": "aht20",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2229,
+  "clipNegMax": 0.1606,
+  "fgRatio": 0.1869,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "robu.in",
+  "sourceUrl": "https://robu.in/wp-content/uploads/2024/09/Adafruit_AHT20_-_Temperature__amp__Humidity_Sensor_Breakout_Board_1-768x768.jpg"
+}

@@ -1,0 +1,196 @@
+{
+  "slug": "bq24074",
+  "name": "TI BQ24074 Battery Charger IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DIP",
+  "dimsMm": [
+    3,
+    3,
+    3.2
+  ],
+  "w": 223,
+  "h": 512,
+  "hiresW": 223,
+  "hiresH": 513,
+  "bbox": [
+    0.1121,
+    0.0487,
+    0.8879,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "TS",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.1206,
+      "y": 0.1219
+    },
+    {
+      "id": "2",
+      "name": "BAT",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1206,
+      "y": 0.2168
+    },
+    {
+      "id": "3",
+      "name": "BAT",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1206,
+      "y": 0.3117
+    },
+    {
+      "id": "4",
+      "name": "CE",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1206,
+      "y": 0.4066
+    },
+    {
+      "id": "5",
+      "name": "EN2",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1206,
+      "y": 0.5015
+    },
+    {
+      "id": "6",
+      "name": "EN1",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1206,
+      "y": 0.5963
+    },
+    {
+      "id": "7",
+      "name": "PGOOD",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1206,
+      "y": 0.6912
+    },
+    {
+      "id": "8",
+      "name": "VSS",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1206,
+      "y": 0.7861
+    },
+    {
+      "id": "9",
+      "name": "CHG",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1206,
+      "y": 0.881
+    },
+    {
+      "id": "10",
+      "name": "OUT",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.875,
+      "y": 0.881
+    },
+    {
+      "id": "11",
+      "name": "OUT",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.875,
+      "y": 0.7861
+    },
+    {
+      "id": "12",
+      "name": "ILIM",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.875,
+      "y": 0.6912
+    },
+    {
+      "id": "13",
+      "name": "IN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.875,
+      "y": 0.5963
+    },
+    {
+      "id": "14",
+      "name": "TMR",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.875,
+      "y": 0.5015
+    },
+    {
+      "id": "15",
+      "name": "ITERM",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.875,
+      "y": 0.4066
+    },
+    {
+      "id": "16",
+      "name": "ISET",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.875,
+      "y": 0.3117
+    },
+    {
+      "id": "EP",
+      "name": "EP (VSS)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.875,
+      "y": 0.2168
+    }
+  ]
+}

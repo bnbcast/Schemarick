@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-thinkpad-t480",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2284,
+  "clipNegMax": 0.1715,
+  "fgRatio": 0.5645,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "media.karousell.com",
+  "sourceUrl": "https://media.karousell.com/media/photos/products/2023/8/13/lenovo_thinkpad_t480_1691954178_6e2c4325_progressive.jpg"
+}

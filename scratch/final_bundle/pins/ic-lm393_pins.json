@@ -1,0 +1,106 @@
+{
+  "slug": "ic-lm393",
+  "name": "TI LM393 Dual Comparator IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DIP",
+  "dimsMm": [
+    10.16,
+    7.62,
+    3.2
+  ],
+  "w": 407,
+  "h": 512,
+  "hiresW": 408,
+  "hiresH": 513,
+  "bbox": [
+    0.0613,
+    0.0487,
+    0.9387,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "1OUT",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0698,
+      "y": 0.2004
+    },
+    {
+      "id": "2",
+      "name": "1IN-",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0698,
+      "y": 0.4029
+    },
+    {
+      "id": "3",
+      "name": "1IN+",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0698,
+      "y": 0.6053
+    },
+    {
+      "id": "4",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.0698,
+      "y": 0.8078
+    },
+    {
+      "id": "5",
+      "name": "2IN+",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9302,
+      "y": 0.8078
+    },
+    {
+      "id": "6",
+      "name": "2IN-",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9302,
+      "y": 0.6053
+    },
+    {
+      "id": "7",
+      "name": "2OUT",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9302,
+      "y": 0.4029
+    },
+    {
+      "id": "8",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9302,
+      "y": 0.2004
+    }
+  ]
+}

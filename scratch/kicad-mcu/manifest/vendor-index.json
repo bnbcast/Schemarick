@@ -1,0 +1,3093 @@
+{
+ "symbols": [
+  {
+   "name": "ESP32",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-C3",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-C3-MINI-1",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-C3-WROOM-02",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-C6",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-C6-MINI-1",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-C6-WROOM-1",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-C6FH4",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-DevKitC",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-MINI-1",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-PICO-MINI-02",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-PICO-V3",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S2",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S2-DevKitM",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S2-MINI-1",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S2-SOLO",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S2-Saola-1",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S2-WROOM",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S2-WROVER",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S3",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S3-DevKitC",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S3-MINI-1",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S3-WROOM-1",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S3-WROOM-2",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-WROOM-DA",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-WROOM-E",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-WROVER-E",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP8266",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP8285",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP8684",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP8685",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-C3",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-C3-MINI-1",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-C3-WROOM-02",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-C6",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-C6-MINI-1",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-C6-WROOM-1",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-C6FH4",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-DevKitC",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-MINI-1",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-PICO-MINI-02",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-PICO-V3",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S2",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S2-DevKitM",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S2-MINI-1",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S2-SOLO",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S2-Saola-1",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S2-WROOM",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S2-WROVER",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S3",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S3-DevKitC",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S3-MINI-1",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S3-WROOM-1",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S3-WROOM-2",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-WROOM-DA",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-WROOM-E",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-WROVER-E",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP8266",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP8285",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP8684",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP8685",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/libraries/Espressif.kicad_sym"
+  },
+  {
+   "name": "TestPoint",
+   "file": "easyduino/Easyduino-master/Raspberry Pi Pico 2040/RP2040.pretty/rp2040_lib.kicad_sym"
+  },
+  {
+   "name": "ESP32",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-C3",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-C3-DevKitC-02",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-C3-DevKitM-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-C3-MINI-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-C3-WROOM-02",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-C5",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-C5-DevKitC-1_v1.1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-C5-DevKitC-1_v1.2",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-C5-MINI-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-C5-MINI-1U",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-C5-WROOM-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-C5-WROOM-1U",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-C6",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-C6-DevKitC-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-C6-DevKitM-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-C6-MINI-1/U",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-C6-WROOM-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-C61",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-C61-WROOM-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-C61-WROOM-1U",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-C6FH4",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-D0WD-V3",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-DevKitC",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-DevKitM-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-H2",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-H2-MINI-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-H2-WROOM-02C",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-MINI-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-P4",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-P4X",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-PICO-MINI-02",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-PICO-V3",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S2",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S2-DevKitC-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S2-DevKitM",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S2-MINI-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S2-MINI-2",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S2-MINI-2U",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S2-SOLO",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S2-Saola-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S2-WROOM",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S2-WROVER",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S3",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S3-DevKitC",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S3-MINI-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S3-PICO-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S3-WROOM-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S3-WROOM-2",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S31",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S31-WROOM-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S31-WROOM-1U",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-S31-WROOM-3",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-U4WDH",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-WROOM-DA",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-WROOM-E",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-WROVER-E",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP8266",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP8285",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP8684",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP8684-WROOM-02C/U",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP8685",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP8685-WROOM-06",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-C3-MINI-1U",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "ESP32-C5-DevKitC-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/symbols/Espressif.kicad_sym"
+  },
+  {
+   "name": "XIAO-Add-On",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/Seeed_Studio_XIAO_Series.kicad_sym"
+  },
+  {
+   "name": "XIAO-Add-On-PRO",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/Seeed_Studio_XIAO_Series.kicad_sym"
+  },
+  {
+   "name": "XIAO-Add-On-Plus",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/Seeed_Studio_XIAO_Series.kicad_sym"
+  },
+  {
+   "name": "XIAO-ESP32-C3-SMD",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/Seeed_Studio_XIAO_Series.kicad_sym"
+  },
+  {
+   "name": "XIAO-ESP32-C5-SMD",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/Seeed_Studio_XIAO_Series.kicad_sym"
+  },
+  {
+   "name": "XIAO-ESP32-C6-SMD",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/Seeed_Studio_XIAO_Series.kicad_sym"
+  },
+  {
+   "name": "XIAO-ESP32-S3 Plus-SMD",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/Seeed_Studio_XIAO_Series.kicad_sym"
+  },
+  {
+   "name": "XIAO-ESP32-S3-SMD",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/Seeed_Studio_XIAO_Series.kicad_sym"
+  },
+  {
+   "name": "XIAO-MG24-SMD",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/Seeed_Studio_XIAO_Series.kicad_sym"
+  },
+  {
+   "name": "XIAO-RA4M1-SMD",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/Seeed_Studio_XIAO_Series.kicad_sym"
+  },
+  {
+   "name": "XIAO-RP2040-SMD",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/Seeed_Studio_XIAO_Series.kicad_sym"
+  },
+  {
+   "name": "XIAO-RP2350-DIP",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/Seeed_Studio_XIAO_Series.kicad_sym"
+  },
+  {
+   "name": "XIAO-RP2350-SMD",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/Seeed_Studio_XIAO_Series.kicad_sym"
+  },
+  {
+   "name": "XIAO-SAMD21-SMD",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/Seeed_Studio_XIAO_Series.kicad_sym"
+  },
+  {
+   "name": "XIAO-STM32C5-SMD",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/Seeed_Studio_XIAO_Series.kicad_sym"
+  },
+  {
+   "name": "XIAO-nRF52840-SMD",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/Seeed_Studio_XIAO_Series.kicad_sym"
+  },
+  {
+   "name": "XIAO-nRF52840_Plus_SMD",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/Seeed_Studio_XIAO_Series.kicad_sym"
+  },
+  {
+   "name": "XIAO-nRF54LM20A-DIP",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/Seeed_Studio_XIAO_Series.kicad_sym"
+  },
+  {
+   "name": "XIAO-nRF54LM20A-SMD",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/Seeed_Studio_XIAO_Series.kicad_sym"
+  },
+  {
+   "name": "XIAO-nRF54l15-SMD",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/Seeed_Studio_XIAO_Series.kicad_sym"
+  },
+  {
+   "name": "MOUDLE-SEEEDUINO-XIAO-ESP32C3",
+   "file": "seeed-xiao-esp32c3/Seeeduino xiao ESP32C3 KiCAD Library/MOUDLE-SEEEDUINO-XIAO-ESP32C3.kicad_sym"
+  },
+  {
+   "name": "MOUDLE-SEEEDUINO-XIAO-ESP32S3",
+   "file": "seeed-xiao-esp32s3/MOUDLE-SEEEDUINO-XIAO-ESP32S3.kicad_sym"
+  },
+  {
+   "name": "XIAO-ESP32-C3-DIP",
+   "file": "seeed-xiao-rp2040/Seeed_Studio_XIAO_Series.kicad_sym"
+  },
+  {
+   "name": "XIAO-ESP32-C3-SMD",
+   "file": "seeed-xiao-rp2040/Seeed_Studio_XIAO_Series.kicad_sym"
+  },
+  {
+   "name": "XIAO-ESP32-C6-SMD",
+   "file": "seeed-xiao-rp2040/Seeed_Studio_XIAO_Series.kicad_sym"
+  },
+  {
+   "name": "XIAO-ESP32-S3-DIP",
+   "file": "seeed-xiao-rp2040/Seeed_Studio_XIAO_Series.kicad_sym"
+  },
+  {
+   "name": "XIAO-ESP32-S3-SMD",
+   "file": "seeed-xiao-rp2040/Seeed_Studio_XIAO_Series.kicad_sym"
+  },
+  {
+   "name": "XIAO-MG24-DIP",
+   "file": "seeed-xiao-rp2040/Seeed_Studio_XIAO_Series.kicad_sym"
+  },
+  {
+   "name": "XIAO-MG24-SMD",
+   "file": "seeed-xiao-rp2040/Seeed_Studio_XIAO_Series.kicad_sym"
+  },
+  {
+   "name": "XIAO-RA4M1-DIP",
+   "file": "seeed-xiao-rp2040/Seeed_Studio_XIAO_Series.kicad_sym"
+  },
+  {
+   "name": "XIAO-RA4M1-SMD",
+   "file": "seeed-xiao-rp2040/Seeed_Studio_XIAO_Series.kicad_sym"
+  },
+  {
+   "name": "XIAO-RP2040-DIP",
+   "file": "seeed-xiao-rp2040/Seeed_Studio_XIAO_Series.kicad_sym"
+  },
+  {
+   "name": "XIAO-RP2040-SMD",
+   "file": "seeed-xiao-rp2040/Seeed_Studio_XIAO_Series.kicad_sym"
+  },
+  {
+   "name": "XIAO-RP2350-DIP",
+   "file": "seeed-xiao-rp2040/Seeed_Studio_XIAO_Series.kicad_sym"
+  },
+  {
+   "name": "XIAO-RP2350-SMD",
+   "file": "seeed-xiao-rp2040/Seeed_Studio_XIAO_Series.kicad_sym"
+  },
+  {
+   "name": "XIAO-SAMD21-DIP",
+   "file": "seeed-xiao-rp2040/Seeed_Studio_XIAO_Series.kicad_sym"
+  },
+  {
+   "name": "XIAO-SAMD21-SMD",
+   "file": "seeed-xiao-rp2040/Seeed_Studio_XIAO_Series.kicad_sym"
+  },
+  {
+   "name": "XIAO-nRF52840-DIP",
+   "file": "seeed-xiao-rp2040/Seeed_Studio_XIAO_Series.kicad_sym"
+  },
+  {
+   "name": "XIAO-nRF52840-SMD",
+   "file": "seeed-xiao-rp2040/Seeed_Studio_XIAO_Series.kicad_sym"
+  },
+  {
+   "name": "XIAO_ESP32-C6-DIP",
+   "file": "seeed-xiao-rp2040/Seeed_Studio_XIAO_Series.kicad_sym"
+  }
+ ],
+ "footprints": [
+  {
+   "lib": "Espressif",
+   "name": "ESP32-C3-MINI-1",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-C3-MINI-1.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-C3-MINI-1U",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-C3-MINI-1U.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-C3-MINI-1_HandSoldering",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-C3-MINI-1_HandSoldering.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-C3-WROOM-02",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-C3-WROOM-02.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-C3-WROOM-02U",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-C3-WROOM-02U.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-C6-MINI-1",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-C6-MINI-1.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-C6-WROOM-1",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-C6-WROOM-1.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-DevKitC",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-DevKitC.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-MINI-1",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-MINI-1.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-MINI-1U",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-MINI-1U.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-PICO-MINI-02",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-PICO-MINI-02.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-PICO-MINI-02U",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-PICO-MINI-02U.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-PICO-MINI-02_HandSoldering",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-PICO-MINI-02_HandSoldering.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S2-DevKitM",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-S2-DevKitM.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S2-MINI-1",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-S2-MINI-1.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S2-MINI-1U",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-S2-MINI-1U.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S2-MINI-1_HandSoldering",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-S2-MINI-1_HandSoldering.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S2-Saola-1",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-S2-Saola-1.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S2-SOLO",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-S2-SOLO.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S2-WROOM",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-S2-WROOM.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S2-WROVER",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-S2-WROVER.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S3-DevKitC",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-S3-DevKitC.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S3-MINI-1",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-S3-MINI-1.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S3-MINI-1U",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-S3-MINI-1U.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S3-WROOM-1",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-S3-WROOM-1.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S3-WROOM-1U",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-S3-WROOM-1U.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S3-WROOM-2",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-S3-WROOM-2.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-WROOM-32E",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-WROOM-32E.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-WROOM-32UE",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-WROOM-32UE.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-WROOM-DA",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-WROOM-DA.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-WROVER-E",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-WROVER-E.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-WROVER-E_ThermalVias",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-WROVER-E_ThermalVias.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-C3-MINI-1",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-C3-MINI-1.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-C3-MINI-1U",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-C3-MINI-1U.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-C3-MINI-1_HandSoldering",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-C3-MINI-1_HandSoldering.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-C3-WROOM-02",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-C3-WROOM-02.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-C3-WROOM-02U",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-C3-WROOM-02U.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-C6-MINI-1",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-C6-MINI-1.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-C6-WROOM-1",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-C6-WROOM-1.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-DevKitC",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-DevKitC.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-MINI-1",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-MINI-1.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-MINI-1U",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-MINI-1U.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-PICO-MINI-02",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-PICO-MINI-02.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-PICO-MINI-02U",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-PICO-MINI-02U.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-PICO-MINI-02_HandSoldering",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-PICO-MINI-02_HandSoldering.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S2-DevKitM",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-S2-DevKitM.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S2-MINI-1",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-S2-MINI-1.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S2-MINI-1U",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-S2-MINI-1U.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S2-MINI-1_HandSoldering",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-S2-MINI-1_HandSoldering.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S2-Saola-1",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-S2-Saola-1.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S2-SOLO",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-S2-SOLO.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S2-WROOM",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-S2-WROOM.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S2-WROVER",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-S2-WROVER.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S3-DevKitC",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-S3-DevKitC.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S3-MINI-1",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-S3-MINI-1.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S3-MINI-1U",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-S3-MINI-1U.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S3-WROOM-1",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-S3-WROOM-1.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S3-WROOM-1U",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-S3-WROOM-1U.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S3-WROOM-2",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-S3-WROOM-2.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-WROOM-32E",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-WROOM-32E.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-WROOM-32UE",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-WROOM-32UE.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-WROOM-DA",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-WROOM-DA.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-WROVER-E",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-WROVER-E.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-WROVER-E_ThermalVias",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/footprints/Espressif.pretty/ESP32-WROVER-E_ThermalVias.kicad_mod"
+  },
+  {
+   "lib": "RP2040",
+   "name": "ALPSALPINE_SKRPACE010",
+   "file": "easyduino/Easyduino-master/Raspberry Pi Pico 2040/RP2040.pretty/ALPSALPINE_SKRPACE010.kicad_mod"
+  },
+  {
+   "lib": "rp2040_lib",
+   "name": "ALPSALPINE_SKRPACE010",
+   "file": "easyduino/Easyduino-master/Raspberry Pi Pico 2040/RP2040.pretty/rp2040_lib.pretty/ALPSALPINE_SKRPACE010.kicad_mod"
+  },
+  {
+   "lib": "rp2040_lib",
+   "name": "Crystal_SMD_3225-4Pin_3.2x2.5mm",
+   "file": "easyduino/Easyduino-master/Raspberry Pi Pico 2040/RP2040.pretty/rp2040_lib.pretty/Crystal_SMD_3225-4Pin_3.2x2.5mm.kicad_mod"
+  },
+  {
+   "lib": "rp2040_lib",
+   "name": "C_0402_1005Metric",
+   "file": "easyduino/Easyduino-master/Raspberry Pi Pico 2040/RP2040.pretty/rp2040_lib.pretty/C_0402_1005Metric.kicad_mod"
+  },
+  {
+   "lib": "rp2040_lib",
+   "name": "D_SOD-123",
+   "file": "easyduino/Easyduino-master/Raspberry Pi Pico 2040/RP2040.pretty/rp2040_lib.pretty/D_SOD-123.kicad_mod"
+  },
+  {
+   "lib": "rp2040_lib",
+   "name": "LED_0402_1005Metric",
+   "file": "easyduino/Easyduino-master/Raspberry Pi Pico 2040/RP2040.pretty/rp2040_lib.pretty/LED_0402_1005Metric.kicad_mod"
+  },
+  {
+   "lib": "rp2040_lib",
+   "name": "MountingHole_2.2mm_M2",
+   "file": "easyduino/Easyduino-master/Raspberry Pi Pico 2040/RP2040.pretty/rp2040_lib.pretty/MountingHole_2.2mm_M2.kicad_mod"
+  },
+  {
+   "lib": "rp2040_lib",
+   "name": "PinHeader_1x01_P2.54mm_Vertical",
+   "file": "easyduino/Easyduino-master/Raspberry Pi Pico 2040/RP2040.pretty/rp2040_lib.pretty/PinHeader_1x01_P2.54mm_Vertical.kicad_mod"
+  },
+  {
+   "lib": "rp2040_lib",
+   "name": "PinHeader_1x03_P2.54mm_Vertical",
+   "file": "easyduino/Easyduino-master/Raspberry Pi Pico 2040/RP2040.pretty/rp2040_lib.pretty/PinHeader_1x03_P2.54mm_Vertical.kicad_mod"
+  },
+  {
+   "lib": "rp2040_lib",
+   "name": "PinHeader_1x20_P2.54mm_Vertical",
+   "file": "easyduino/Easyduino-master/Raspberry Pi Pico 2040/RP2040.pretty/rp2040_lib.pretty/PinHeader_1x20_P2.54mm_Vertical.kicad_mod"
+  },
+  {
+   "lib": "rp2040_lib",
+   "name": "QFN-56-1EP_7x7mm_P0.4mm_EP3.2x3.2mm",
+   "file": "easyduino/Easyduino-master/Raspberry Pi Pico 2040/RP2040.pretty/rp2040_lib.pretty/QFN-56-1EP_7x7mm_P0.4mm_EP3.2x3.2mm.kicad_mod"
+  },
+  {
+   "lib": "rp2040_lib",
+   "name": "R_0402_1005Metric",
+   "file": "easyduino/Easyduino-master/Raspberry Pi Pico 2040/RP2040.pretty/rp2040_lib.pretty/R_0402_1005Metric.kicad_mod"
+  },
+  {
+   "lib": "rp2040_lib",
+   "name": "SOT-23-3",
+   "file": "easyduino/Easyduino-master/Raspberry Pi Pico 2040/RP2040.pretty/rp2040_lib.pretty/SOT-23-3.kicad_mod"
+  },
+  {
+   "lib": "rp2040_lib",
+   "name": "TestPoint_pad",
+   "file": "easyduino/Easyduino-master/Raspberry Pi Pico 2040/RP2040.pretty/rp2040_lib.pretty/TestPoint_pad.kicad_mod"
+  },
+  {
+   "lib": "rp2040_lib",
+   "name": "USB_C_Receptacle_G-Switch_GT-USB-7010ASV",
+   "file": "easyduino/Easyduino-master/Raspberry Pi Pico 2040/RP2040.pretty/rp2040_lib.pretty/USB_C_Receptacle_G-Switch_GT-USB-7010ASV.kicad_mod"
+  },
+  {
+   "lib": "rp2040_lib",
+   "name": "W25Q16JVUXIQ",
+   "file": "easyduino/Easyduino-master/Raspberry Pi Pico 2040/RP2040.pretty/rp2040_lib.pretty/W25Q16JVUXIQ.kicad_mod"
+  },
+  {
+   "lib": "RP2040",
+   "name": "W25Q16JVUXIQ",
+   "file": "easyduino/Easyduino-master/Raspberry Pi Pico 2040/RP2040.pretty/W25Q16JVUXIQ.kicad_mod"
+  },
+  {
+   "lib": "Bluepill_Library",
+   "name": "ALPSALPINE_SKRPACE010",
+   "file": "easyduino/Easyduino-master/STM32F103 Bluepill/Bluepill_Library.pretty/ALPSALPINE_SKRPACE010.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-C3-DevKitC-02",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-C3-DevKitC-02.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-C3-DevKitM-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-C3-DevKitM-1.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-C3-MINI-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-C3-MINI-1.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-C3-MINI-1U",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-C3-MINI-1U.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-C3-MINI-1_HandSoldering",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-C3-MINI-1_HandSoldering.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-C3-WROOM-02",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-C3-WROOM-02.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-C3-WROOM-02U",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-C3-WROOM-02U.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-C5-DevKitC-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-C5-DevKitC-1.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-C5-DevKitC-1_v1.1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-C5-DevKitC-1_v1.1.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-C5-DevKitC-1_v1.2",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-C5-DevKitC-1_v1.2.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-C5-MINI-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-C5-MINI-1.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-C5-MINI-1U",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-C5-MINI-1U.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-C5-WROOM-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-C5-WROOM-1.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-C5-WROOM-1U",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-C5-WROOM-1U.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-C6-DevKitC-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-C6-DevKitC-1.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-C6-DevKitM-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-C6-DevKitM-1.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-C6-MINI-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-C6-MINI-1.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-C6-MINI-1U",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-C6-MINI-1U.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-C6-WROOM-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-C6-WROOM-1.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-C6-WROOM-1U",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-C6-WROOM-1U.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-C61-WROOM-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-C61-WROOM-1.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-C61-WROOM-1U",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-C61-WROOM-1U.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-DevKitC",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-DevKitC.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-DevKitM-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-DevKitM-1.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-H2-MINI-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-H2-MINI-1.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-H2-MINI-1U",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-H2-MINI-1U.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-H2-WROOM-02C",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-H2-WROOM-02C.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-MINI-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-MINI-1.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-MINI-1U",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-MINI-1U.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-P4",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-P4.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-PICO-MINI-02",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-PICO-MINI-02.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-PICO-MINI-02U",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-PICO-MINI-02U.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-PICO-MINI-02_HandSoldering",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-PICO-MINI-02_HandSoldering.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S2-DevKitC-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-S2-DevKitC-1.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S2-DevKitM",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-S2-DevKitM.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S2-MINI-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-S2-MINI-1.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S2-MINI-1U",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-S2-MINI-1U.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S2-MINI-1_HandSoldering",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-S2-MINI-1_HandSoldering.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S2-MINI-2",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-S2-MINI-2.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S2-MINI-2U",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-S2-MINI-2U.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S2-Saola-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-S2-Saola-1.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S2-SOLO-2U",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-S2-SOLO-2U.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S2-SOLO",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-S2-SOLO.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S2-WROOM",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-S2-WROOM.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S2-WROVER",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-S2-WROVER.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S3-DevKitC",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-S3-DevKitC.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S3-MINI-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-S3-MINI-1.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S3-MINI-1U",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-S3-MINI-1U.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S3-WROOM-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-S3-WROOM-1.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S3-WROOM-1U",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-S3-WROOM-1U.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S3-WROOM-2",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-S3-WROOM-2.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S31-WROOM-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-S31-WROOM-1.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S31-WROOM-1U",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-S31-WROOM-1U.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-S31-WROOM-3",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-S31-WROOM-3.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-WROOM-32E",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-WROOM-32E.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-WROOM-32UE",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-WROOM-32UE.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-WROOM-DA",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-WROOM-DA.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-WROVER-E",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-WROVER-E.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP32-WROVER-E_ThermalVias",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP32-WROVER-E_ThermalVias.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP8684-WROOM-02C",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP8684-WROOM-02C.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP8684-WROOM-02UC",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP8684-WROOM-02UC.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP8685-Wroom-05",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP8685-Wroom-05.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "ESP8685-WROOM-06",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/ESP8685-WROOM-06.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "LGA-56-1EP_7x7mm_P0.4mm_EP4x4mm",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/LGA-56-1EP_7x7mm_P0.4mm_EP4x4mm.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "QFN-32-1EP_4x4mm_P0.4mm_EP2.9x2.9mm",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/QFN-32-1EP_4x4mm_P0.4mm_EP2.9x2.9mm.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "QFN-40-1EP_5x5mm_P0.4mm_EP3.3x3.3mm",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/QFN-40-1EP_5x5mm_P0.4mm_EP3.3x3.3mm.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "QFN-48-1EP_5x5mm_P0.35mm_EP3.7x3.7mm",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/QFN-48-1EP_5x5mm_P0.35mm_EP3.7x3.7mm.kicad_mod"
+  },
+  {
+   "lib": "Espressif",
+   "name": "QFN-80-1EP_8x8mm_P0.35mm_EP6.5x6.5mm",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/footprints/Espressif.pretty/QFN-80-1EP_8x8mm_P0.35mm_EP6.5x6.5mm.kicad_mod"
+  },
+  {
+   "lib": "OPL_Capacitor",
+   "name": "AVX-A(1206)",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Capacitor.pretty/AVX-A(1206).kicad_mod"
+  },
+  {
+   "lib": "OPL_Capacitor",
+   "name": "AVX-B(1210)",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Capacitor.pretty/AVX-B(1210).kicad_mod"
+  },
+  {
+   "lib": "OPL_Capacitor",
+   "name": "AVX-C(2312)",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Capacitor.pretty/AVX-C(2312).kicad_mod"
+  },
+  {
+   "lib": "OPL_Capacitor",
+   "name": "AVX-D(2917)",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Capacitor.pretty/AVX-D(2917).kicad_mod"
+  },
+  {
+   "lib": "OPL_Capacitor",
+   "name": "C0402",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Capacitor.pretty/C0402.kicad_mod"
+  },
+  {
+   "lib": "OPL_Capacitor",
+   "name": "C0603",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Capacitor.pretty/C0603.kicad_mod"
+  },
+  {
+   "lib": "OPL_Capacitor",
+   "name": "C0805",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Capacitor.pretty/C0805.kicad_mod"
+  },
+  {
+   "lib": "OPL_Capacitor",
+   "name": "C1206",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Capacitor.pretty/C1206.kicad_mod"
+  },
+  {
+   "lib": "OPL_Capacitor",
+   "name": "CERAMIC-2.54",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Capacitor.pretty/CERAMIC-2.54.kicad_mod"
+  },
+  {
+   "lib": "OPL_Capacitor",
+   "name": "CP-D5x7MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Capacitor.pretty/CP-D5x7MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Capacitor",
+   "name": "ELECTRO-SMD-C-6MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Capacitor.pretty/ELECTRO-SMD-C-6MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Circuit_Protection",
+   "name": "D0603",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Circuit_Protection.pretty/D0603.kicad_mod"
+  },
+  {
+   "lib": "OPL_Circuit_Protection",
+   "name": "F1206",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Circuit_Protection.pretty/F1206.kicad_mod"
+  },
+  {
+   "lib": "OPL_Circuit_Protection",
+   "name": "F1812",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Circuit_Protection.pretty/F1812.kicad_mod"
+  },
+  {
+   "lib": "OPL_Circuit_Protection",
+   "name": "SOD-123",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Circuit_Protection.pretty/SOD-123.kicad_mod"
+  },
+  {
+   "lib": "OPL_Circuit_Protection",
+   "name": "SOT-23",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Circuit_Protection.pretty/SOT-23.kicad_mod"
+  },
+  {
+   "lib": "OPL_Connector",
+   "name": "AUDIO6P-SMD-3.5-14.0X6.4X5.0MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.pretty/AUDIO6P-SMD-3.5-14.0X6.4X5.0MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Connector",
+   "name": "AUDIO8P-SMD-3.5-14.5X6X5MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.pretty/AUDIO8P-SMD-3.5-14.5X6X5MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Connector",
+   "name": "BAT2P-13.5-CR1220",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.pretty/BAT2P-13.5-CR1220.kicad_mod"
+  },
+  {
+   "lib": "OPL_Connector",
+   "name": "DCJ3P-11.6X9.6X7.0MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.pretty/DCJ3P-11.6X9.6X7.0MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Connector",
+   "name": "DCJ3P-14.2X11.0X9.0MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.pretty/DCJ3P-14.2X11.0X9.0MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Connector",
+   "name": "GROVE-HW4-2.0-90D",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.pretty/GROVE-HW4-2.0-90D.kicad_mod"
+  },
+  {
+   "lib": "OPL_Connector",
+   "name": "GROVE-HW4-2.0",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.pretty/GROVE-HW4-2.0.kicad_mod"
+  },
+  {
+   "lib": "OPL_Connector",
+   "name": "GROVE-HW4-SMD-2.0-90D",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.pretty/GROVE-HW4-SMD-2.0-90D.kicad_mod"
+  },
+  {
+   "lib": "OPL_Connector",
+   "name": "GROVE-HW4-SMD-2.0",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.pretty/GROVE-HW4-SMD-2.0.kicad_mod"
+  },
+  {
+   "lib": "OPL_Connector",
+   "name": "H10-2.0",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.pretty/H10-2.0.kicad_mod"
+  },
+  {
+   "lib": "OPL_Connector",
+   "name": "H10-2.54",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.pretty/H10-2.54.kicad_mod"
+  },
+  {
+   "lib": "OPL_Connector",
+   "name": "H16-2.54",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.pretty/H16-2.54.kicad_mod"
+  },
+  {
+   "lib": "OPL_Connector",
+   "name": "H2-2.0-6X4.5MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.pretty/H2-2.0-6X4.5MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Connector",
+   "name": "H2-2.0-90D",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.pretty/H2-2.0-90D.kicad_mod"
+  },
+  {
+   "lib": "OPL_Connector",
+   "name": "H2-2.54",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.pretty/H2-2.54.kicad_mod"
+  },
+  {
+   "lib": "OPL_Connector",
+   "name": "H2-3.5-7.0X7.0MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.pretty/H2-3.5-7.0X7.0MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Connector",
+   "name": "H2-5.0-10.5X8.0MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.pretty/H2-5.0-10.5X8.0MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Connector",
+   "name": "H2X3-2.54",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.pretty/H2X3-2.54.kicad_mod"
+  },
+  {
+   "lib": "OPL_Connector",
+   "name": "H2X4-2.54",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.pretty/H2X4-2.54.kicad_mod"
+  },
+  {
+   "lib": "OPL_Connector",
+   "name": "H3-2.54-90D-MALE",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.pretty/H3-2.54-90D-MALE.kicad_mod"
+  },
+  {
+   "lib": "OPL_Connector",
+   "name": "H3-2.54",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.pretty/H3-2.54.kicad_mod"
+  },
+  {
+   "lib": "OPL_Connector",
+   "name": "H3-5.0-15.5X8.0MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.pretty/H3-5.0-15.5X8.0MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Connector",
+   "name": "H4-2.54",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.pretty/H4-2.54.kicad_mod"
+  },
+  {
+   "lib": "OPL_Connector",
+   "name": "H40-2.54",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.pretty/H40-2.54.kicad_mod"
+  },
+  {
+   "lib": "OPL_Connector",
+   "name": "H6-2.54-90D-MALE",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.pretty/H6-2.54-90D-MALE.kicad_mod"
+  },
+  {
+   "lib": "OPL_Connector",
+   "name": "H6-2.54",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.pretty/H6-2.54.kicad_mod"
+  },
+  {
+   "lib": "OPL_Connector",
+   "name": "H8-2.54",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.pretty/H8-2.54.kicad_mod"
+  },
+  {
+   "lib": "OPL_Connector",
+   "name": "HW10-2.0",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.pretty/HW10-2.0.kicad_mod"
+  },
+  {
+   "lib": "OPL_Connector",
+   "name": "HW2-SMD-1.0-90D",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.pretty/HW2-SMD-1.0-90D.kicad_mod"
+  },
+  {
+   "lib": "OPL_Connector",
+   "name": "HW2-SMD-2.0-90D",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.pretty/HW2-SMD-2.0-90D.kicad_mod"
+  },
+  {
+   "lib": "OPL_Connector",
+   "name": "MICRO-SD9+4P-SMD-16.1X14.5X1.85MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.pretty/MICRO-SD9+4P-SMD-16.1X14.5X1.85MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Connector",
+   "name": "MICRO-USB5+4P-SMD-0.65-B",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.pretty/MICRO-USB5+4P-SMD-0.65-B.kicad_mod"
+  },
+  {
+   "lib": "OPL_Connector",
+   "name": "MICRO-USB5+6P-SMD-0.65-AB",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.pretty/MICRO-USB5+6P-SMD-0.65-AB.kicad_mod"
+  },
+  {
+   "lib": "OPL_Connector",
+   "name": "MICRO-USB5+6P-SMD-0.65-B",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.pretty/MICRO-USB5+6P-SMD-0.65-B.kicad_mod"
+  },
+  {
+   "lib": "OPL_Connector",
+   "name": "MINIUSB5+4P-0.8-90D",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.pretty/MINIUSB5+4P-0.8-90D.kicad_mod"
+  },
+  {
+   "lib": "OPL_Connector",
+   "name": "RJ45-12+2P-16.3X15.4X11.5MM-IN",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.pretty/RJ45-12+2P-16.3X15.4X11.5MM-IN.kicad_mod"
+  },
+  {
+   "lib": "OPL_Connector",
+   "name": "SCK28-2.54-35.6X10MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.pretty/SCK28-2.54-35.6X10MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Connector",
+   "name": "U-FL3P-SMD-2.6X2.6X1.0MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.pretty/U-FL3P-SMD-2.6X2.6X1.0MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Connector",
+   "name": "USB4+2P-2.0-90D",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.pretty/USB4+2P-2.0-90D.kicad_mod"
+  },
+  {
+   "lib": "OPL_Crystal_Oscillator",
+   "name": "HC49US",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Crystal_Oscillator.pretty/HC49US.kicad_mod"
+  },
+  {
+   "lib": "OPL_Crystal_Oscillator",
+   "name": "L0402",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Crystal_Oscillator.pretty/L0402.kicad_mod"
+  },
+  {
+   "lib": "OPL_Crystal_Oscillator",
+   "name": "L0805",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Crystal_Oscillator.pretty/L0805.kicad_mod"
+  },
+  {
+   "lib": "OPL_Crystal_Oscillator",
+   "name": "X2-SMD-3.2X1.5X0.55MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Crystal_Oscillator.pretty/X2-SMD-3.2X1.5X0.55MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Crystal_Oscillator",
+   "name": "X2-SMD-5.0X3.2X1.3MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Crystal_Oscillator.pretty/X2-SMD-5.0X3.2X1.3MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Crystal_Oscillator",
+   "name": "X2-SMD-L2.0X1.2X0.55MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Crystal_Oscillator.pretty/X2-SMD-L2.0X1.2X0.55MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Crystal_Oscillator",
+   "name": "X3-SMD-3.6X1.3X0.8MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Crystal_Oscillator.pretty/X3-SMD-3.6X1.3X0.8MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Discrete_Semiconductor",
+   "name": "DO-214AA",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Discrete_Semiconductor.pretty/DO-214AA.kicad_mod"
+  },
+  {
+   "lib": "OPL_Discrete_Semiconductor",
+   "name": "DO-214AC",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Discrete_Semiconductor.pretty/DO-214AC.kicad_mod"
+  },
+  {
+   "lib": "OPL_Discrete_Semiconductor",
+   "name": "DO-41",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Discrete_Semiconductor.pretty/DO-41.kicad_mod"
+  },
+  {
+   "lib": "OPL_Discrete_Semiconductor",
+   "name": "LED-1206",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Discrete_Semiconductor.pretty/LED-1206.kicad_mod"
+  },
+  {
+   "lib": "OPL_Discrete_Semiconductor",
+   "name": "LL-34",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Discrete_Semiconductor.pretty/LL-34.kicad_mod"
+  },
+  {
+   "lib": "OPL_Discrete_Semiconductor",
+   "name": "SOD-123",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Discrete_Semiconductor.pretty/SOD-123.kicad_mod"
+  },
+  {
+   "lib": "OPL_Discrete_Semiconductor",
+   "name": "SOT-23",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Discrete_Semiconductor.pretty/SOT-23.kicad_mod"
+  },
+  {
+   "lib": "OPL_Discrete_Semiconductor",
+   "name": "TO-220",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Discrete_Semiconductor.pretty/TO-220.kicad_mod"
+  },
+  {
+   "lib": "OPL_Filters_and_Magnetic_Beads",
+   "name": "L0603",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Filters_and_Magnetic_Beads.pretty/L0603.kicad_mod"
+  },
+  {
+   "lib": "OPL_Filters_and_Magnetic_Beads",
+   "name": "L0806",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Filters_and_Magnetic_Beads.pretty/L0806.kicad_mod"
+  },
+  {
+   "lib": "OPL_Inductor",
+   "name": "L0402",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Inductor.pretty/L0402.kicad_mod"
+  },
+  {
+   "lib": "OPL_Inductor",
+   "name": "L0805",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Inductor.pretty/L0805.kicad_mod"
+  },
+  {
+   "lib": "OPL_Inductor",
+   "name": "L0806",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Inductor.pretty/L0806.kicad_mod"
+  },
+  {
+   "lib": "OPL_Inductor",
+   "name": "SMD-2P-L6.0XW6.0XH3.0MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Inductor.pretty/SMD-2P-L6.0XW6.0XH3.0MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Integrated_Circuit",
+   "name": "DFN6-0.5-1.5X1.0X0.72MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Integrated_Circuit.pretty/DFN6-0.5-1.5X1.0X0.72MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Integrated_Circuit",
+   "name": "DFN8G-0.5-2X2MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Integrated_Circuit.pretty/DFN8G-0.5-2X2MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Integrated_Circuit",
+   "name": "DFN8G-0.5-3X3MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Integrated_Circuit.pretty/DFN8G-0.5-3X3MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Integrated_Circuit",
+   "name": "DIP14-2.54-17.24X6.35MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Integrated_Circuit.pretty/DIP14-2.54-17.24X6.35MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Integrated_Circuit",
+   "name": "DIP28-2.54-34.7X7.62MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Integrated_Circuit.pretty/DIP28-2.54-34.7X7.62MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Integrated_Circuit",
+   "name": "MSOP8-0.65-3X3MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Integrated_Circuit.pretty/MSOP8-0.65-3X3MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Integrated_Circuit",
+   "name": "MSOP8G-0.65-3X3MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Integrated_Circuit.pretty/MSOP8G-0.65-3X3MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Integrated_Circuit",
+   "name": "QFN32G-0.5-5X5MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Integrated_Circuit.pretty/QFN32G-0.5-5X5MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Integrated_Circuit",
+   "name": "QFN44G-0.5-7X7MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Integrated_Circuit.pretty/QFN44G-0.5-7X7MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Integrated_Circuit",
+   "name": "QFN48G-0.4-6X6MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Integrated_Circuit.pretty/QFN48G-0.4-6X6MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Integrated_Circuit",
+   "name": "SOIC20G-1.27-16X11MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Integrated_Circuit.pretty/SOIC20G-1.27-16X11MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Integrated_Circuit",
+   "name": "SOIC8-1.27-5X4MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Integrated_Circuit.pretty/SOIC8-1.27-5X4MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Integrated_Circuit",
+   "name": "SOP20-1.27-12.7X7.65MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Integrated_Circuit.pretty/SOP20-1.27-12.7X7.65MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Integrated_Circuit",
+   "name": "SOT-223",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Integrated_Circuit.pretty/SOT-223.kicad_mod"
+  },
+  {
+   "lib": "OPL_Integrated_Circuit",
+   "name": "SOT-23-5",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Integrated_Circuit.pretty/SOT-23-5.kicad_mod"
+  },
+  {
+   "lib": "OPL_Integrated_Circuit",
+   "name": "SOT-23-6",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Integrated_Circuit.pretty/SOT-23-6.kicad_mod"
+  },
+  {
+   "lib": "OPL_Integrated_Circuit",
+   "name": "SOT-23-8",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Integrated_Circuit.pretty/SOT-23-8.kicad_mod"
+  },
+  {
+   "lib": "OPL_Integrated_Circuit",
+   "name": "SOT-23",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Integrated_Circuit.pretty/SOT-23.kicad_mod"
+  },
+  {
+   "lib": "OPL_Integrated_Circuit",
+   "name": "SOT-89",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Integrated_Circuit.pretty/SOT-89.kicad_mod"
+  },
+  {
+   "lib": "OPL_Integrated_Circuit",
+   "name": "SSOP16-0.635-5X4MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Integrated_Circuit.pretty/SSOP16-0.635-5X4MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Integrated_Circuit",
+   "name": "SSOP20-0.65-7.6X5.2MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Integrated_Circuit.pretty/SSOP20-0.65-7.6X5.2MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Integrated_Circuit",
+   "name": "SSOP24-0.65-8.9X5.3MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Integrated_Circuit.pretty/SSOP24-0.65-8.9X5.3MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Integrated_Circuit",
+   "name": "SSOP28-0.65-10.2X5.2MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Integrated_Circuit.pretty/SSOP28-0.65-10.2X5.2MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Integrated_Circuit",
+   "name": "TO-220",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Integrated_Circuit.pretty/TO-220.kicad_mod"
+  },
+  {
+   "lib": "OPL_Integrated_Circuit",
+   "name": "TO-252",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Integrated_Circuit.pretty/TO-252.kicad_mod"
+  },
+  {
+   "lib": "OPL_Integrated_Circuit",
+   "name": "TO-92",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Integrated_Circuit.pretty/TO-92.kicad_mod"
+  },
+  {
+   "lib": "OPL_Integrated_Circuit",
+   "name": "TQFP100-0.5-14X14MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Integrated_Circuit.pretty/TQFP100-0.5-14X14MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Integrated_Circuit",
+   "name": "TQFP32-0.8-7X7MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Integrated_Circuit.pretty/TQFP32-0.8-7X7MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Integrated_Circuit",
+   "name": "TQFP44-0.8-9.6X9.6MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Integrated_Circuit.pretty/TQFP44-0.8-9.6X9.6MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Integrated_Circuit",
+   "name": "TSSOP14-0.65-5X4.4MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Integrated_Circuit.pretty/TSSOP14-0.65-5X4.4MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Integrated_Circuit",
+   "name": "TSSOP20-0.65-6.5X4.4MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Integrated_Circuit.pretty/TSSOP20-0.65-6.5X4.4MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Integrated_Circuit",
+   "name": "TSSOP24-0.65-7.8X4.4MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Integrated_Circuit.pretty/TSSOP24-0.65-7.8X4.4MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Optoelectronics",
+   "name": "LCD12-2.54-30.0X14.0X7.3MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Optoelectronics.pretty/LCD12-2.54-30.0X14.0X7.3MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Optoelectronics",
+   "name": "LED-0402",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Optoelectronics.pretty/LED-0402.kicad_mod"
+  },
+  {
+   "lib": "OPL_Optoelectronics",
+   "name": "LED-0603",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Optoelectronics.pretty/LED-0603.kicad_mod"
+  },
+  {
+   "lib": "OPL_Optoelectronics",
+   "name": "LED-0805",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Optoelectronics.pretty/LED-0805.kicad_mod"
+  },
+  {
+   "lib": "OPL_Optoelectronics",
+   "name": "LED-10X2P-2.54-25.5X10.1X8.4MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Optoelectronics.pretty/LED-10X2P-2.54-25.5X10.1X8.4MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Optoelectronics",
+   "name": "LED2-2.54-D3.0MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Optoelectronics.pretty/LED2-2.54-D3.0MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Optoelectronics",
+   "name": "LED2-2.54-D5.0MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Optoelectronics.pretty/LED2-2.54-D5.0MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Optoelectronics",
+   "name": "LED4-2.0-D8.0MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Optoelectronics.pretty/LED4-2.0-D8.0MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Optoelectronics",
+   "name": "LED4-SMD-5050",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Optoelectronics.pretty/LED4-SMD-5050.kicad_mod"
+  },
+  {
+   "lib": "OPL_Relay",
+   "name": "REY5-19.0X15.0X15.0MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Relay.pretty/REY5-19.0X15.0X15.0MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Resistor",
+   "name": "ADJR2+3P-11.0X9.8X12.0MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Resistor.pretty/ADJR2+3P-11.0X9.8X12.0MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Resistor",
+   "name": "ADJR3-7.0X7.0X5.0MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Resistor.pretty/ADJR3-7.0X7.0X5.0MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Resistor",
+   "name": "ADJR3-9.5X9.5X10.5MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Resistor.pretty/ADJR3-9.5X9.5X10.5MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Resistor",
+   "name": "PR-D1.8_L3.3MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Resistor.pretty/PR-D1.8_L3.3MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Resistor",
+   "name": "PR-D2.3XL6.5MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Resistor.pretty/PR-D2.3XL6.5MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Resistor",
+   "name": "R0402",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Resistor.pretty/R0402.kicad_mod"
+  },
+  {
+   "lib": "OPL_Resistor",
+   "name": "R0603",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Resistor.pretty/R0603.kicad_mod"
+  },
+  {
+   "lib": "OPL_Resistor",
+   "name": "R0805",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Resistor.pretty/R0805.kicad_mod"
+  },
+  {
+   "lib": "OPL_Resistor",
+   "name": "R1206",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Resistor.pretty/R1206.kicad_mod"
+  },
+  {
+   "lib": "OPL_Resistor",
+   "name": "RA1206-8",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Resistor.pretty/RA1206-8.kicad_mod"
+  },
+  {
+   "lib": "OPL_Resistor",
+   "name": "SNR2-2.5-6.5X4.0MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Resistor.pretty/SNR2-2.5-6.5X4.0MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Sensor-Transducer",
+   "name": "DFN10-0.5-3.0X3.0MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Sensor-Transducer.pretty/DFN10-0.5-3.0X3.0MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Sensor-Transducer",
+   "name": "LGA14-0.8-5.0X3.0MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Sensor-Transducer.pretty/LGA14-0.8-5.0X3.0MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Sensor-Transducer",
+   "name": "PLCC16-0.5-3X3MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Sensor-Transducer.pretty/PLCC16-0.5-3X3MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Sensor-Transducer",
+   "name": "QFN24G-0.4-3X3MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Sensor-Transducer.pretty/QFN24G-0.4-3X3MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Sensor-Transducer",
+   "name": "SMD3528",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Sensor-Transducer.pretty/SMD3528.kicad_mod"
+  },
+  {
+   "lib": "OPL_Sensor-Transducer",
+   "name": "SNR2-3.0",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Sensor-Transducer.pretty/SNR2-3.0.kicad_mod"
+  },
+  {
+   "lib": "OPL_Sensor-Transducer",
+   "name": "SNR2-5.1-25.0X13.0X1.0MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Sensor-Transducer.pretty/SNR2-5.1-25.0X13.0X1.0MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Sensor-Transducer",
+   "name": "SNR3-D8.1XH4.2MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Sensor-Transducer.pretty/SNR3-D8.1XH4.2MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Sensor-Transducer",
+   "name": "SNR4-2.54-15.5X12.0X5.5MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Sensor-Transducer.pretty/SNR4-2.54-15.5X12.0X5.5MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Sensor-Transducer",
+   "name": "SNR4-2.54-25.0X15.0X7.0MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Sensor-Transducer.pretty/SNR4-2.54-25.0X15.0X7.0MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Sensor-Transducer",
+   "name": "SNR4-2.54-8.7X4.5X5.8MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Sensor-Transducer.pretty/SNR4-2.54-8.7X4.5X5.8MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Sensor-Transducer",
+   "name": "SOP16-1.27-10.0X5.0MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Sensor-Transducer.pretty/SOP16-1.27-10.0X5.0MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Sensor-Transducer",
+   "name": "TO-92-3",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Sensor-Transducer.pretty/TO-92-3.kicad_mod"
+  },
+  {
+   "lib": "OPL_Switch",
+   "name": "SW2-12.7-12.0X3.6X3.6MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Switch.pretty/SW2-12.7-12.0X3.6X3.6MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Switch",
+   "name": "SW2-2.6-3.0X2.5X1.2+0.4MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Switch.pretty/SW2-2.6-3.0X2.5X1.2+0.4MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Switch",
+   "name": "SW2-5.0-6.0X3.0X4.3MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Switch.pretty/SW2-5.0-6.0X3.0X4.3MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Switch",
+   "name": "SW4-6.0X6.0X5.0MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Switch.pretty/SW4-6.0X6.0X5.0MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Switch",
+   "name": "SW4-SMD-4.2X3.2X2.5MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Switch.pretty/SW4-SMD-4.2X3.2X2.5MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Switch",
+   "name": "SW4-SMD-5.2X5.2X1.5MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Switch.pretty/SW4-SMD-5.2X5.2X1.5MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Switch",
+   "name": "SW4-SMD-6.0X6.0X5.0MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Switch.pretty/SW4-SMD-6.0X6.0X5.0MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Switch",
+   "name": "SW4-SMD-7.0X3.5X3.5MM-90D",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Switch.pretty/SW4-SMD-7.0X3.5X3.5MM-90D.kicad_mod"
+  },
+  {
+   "lib": "OPL_Switch",
+   "name": "SW5-2.0-8.8X4.4X4.7MM-90D",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Switch.pretty/SW5-2.0-8.8X4.4X4.7MM-90D.kicad_mod"
+  },
+  {
+   "lib": "OPL_Switch",
+   "name": "SW6-2.54-9.0X3.5X3.2+2.0MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Switch.pretty/SW6-2.54-9.0X3.5X3.2+2.0MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Switch",
+   "name": "SW6-2.54-9.0X3.5X3.2MM-90D",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Switch.pretty/SW6-2.54-9.0X3.5X3.2MM-90D.kicad_mod"
+  },
+  {
+   "lib": "OPL_Switch",
+   "name": "SW6-2.54-SMD-7.0X3.5X1.5MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Switch.pretty/SW6-2.54-SMD-7.0X3.5X1.5MM.kicad_mod"
+  },
+  {
+   "lib": "OPL_Switch",
+   "name": "SW7-SMD-L6.7X2.7X3.2MM",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Switch.pretty/SW7-SMD-L6.7X2.7X3.2MM.kicad_mod"
+  },
+  {
+   "lib": "LoRa-E5",
+   "name": "LoRa-E5",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio Wio Series/Wio-E5/LoRa-E5_kicad/LoRa-E5.pretty/LoRa-E5.kicad_mod"
+  },
+  {
+   "lib": "LoRa-E5",
+   "name": "LoRa-E5",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio Wio Series/Wio-E5-LE/LoRa-E5_kicad/LoRa-E5.pretty/LoRa-E5.kicad_mod"
+  },
+  {
+   "lib": "Seeed Studio XIAO Series Library",
+   "name": "XIAO Landing page",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/XIAO Landing page.kicad_mod"
+  },
+  {
+   "lib": "Seeed Studio XIAO Series Library",
+   "name": "XIAO-14P-Add-On-PRO",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/XIAO-14P-Add-On-PRO.kicad_mod"
+  },
+  {
+   "lib": "Seeed Studio XIAO Series Library",
+   "name": "XIAO-14P-Add-On",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/XIAO-14P-Add-On.kicad_mod"
+  },
+  {
+   "lib": "Seeed Studio XIAO Series Library",
+   "name": "XIAO-23P-Add-On-Plus",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/XIAO-23P-Add-On-Plus.kicad_mod"
+  },
+  {
+   "lib": "Seeed Studio XIAO Series Library",
+   "name": "XIAO-23P-Add-On-PRO",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/XIAO-23P-Add-On-PRO.kicad_mod"
+  },
+  {
+   "lib": "Seeed Studio XIAO Series Library",
+   "name": "XIAO-26P-Add-On-Plus",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/XIAO-26P-Add-On-Plus.kicad_mod"
+  },
+  {
+   "lib": "Seeed Studio XIAO Series Library",
+   "name": "XIAO-26P-Add-On-PRO",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/XIAO-26P-Add-On-PRO.kicad_mod"
+  },
+  {
+   "lib": "Seeed Studio XIAO Series Library",
+   "name": "XIAO-Add-On",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/XIAO-Add-On.kicad_mod"
+  },
+  {
+   "lib": "Seeed Studio XIAO Series Library",
+   "name": "XIAO-ESP32-C3-DIP-SMD",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/XIAO-ESP32-C3-DIP-SMD.kicad_mod"
+  },
+  {
+   "lib": "Seeed Studio XIAO Series Library",
+   "name": "XIAO-ESP32-C3-DIP",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/XIAO-ESP32-C3-DIP.kicad_mod"
+  },
+  {
+   "lib": "Seeed Studio XIAO Series Library",
+   "name": "XIAO-ESP32-C3-SMD",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/XIAO-ESP32-C3-SMD.kicad_mod"
+  },
+  {
+   "lib": "Seeed Studio XIAO Series Library",
+   "name": "XIAO-ESP32-C5-DIP",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/XIAO-ESP32-C5-DIP.kicad_mod"
+  },
+  {
+   "lib": "Seeed Studio XIAO Series Library",
+   "name": "XIAO-ESP32-C5-SMD",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/XIAO-ESP32-C5-SMD.kicad_mod"
+  },
+  {
+   "lib": "Seeed Studio XIAO Series Library",
+   "name": "XIAO-ESP32-C6-DIP",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/XIAO-ESP32-C6-DIP.kicad_mod"
+  },
+  {
+   "lib": "Seeed Studio XIAO Series Library",
+   "name": "XIAO-ESP32-C6-SMD",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/XIAO-ESP32-C6-SMD.kicad_mod"
+  },
+  {
+   "lib": "Seeed Studio XIAO Series Library",
+   "name": "XIAO-ESP32-S3-DIP",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/XIAO-ESP32-S3-DIP.kicad_mod"
+  },
+  {
+   "lib": "Seeed Studio XIAO Series Library",
+   "name": "XIAO-ESP32-S3-Plus-SMD",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/XIAO-ESP32-S3-Plus-SMD.kicad_mod"
+  },
+  {
+   "lib": "Seeed Studio XIAO Series Library",
+   "name": "XIAO-ESP32-S3-SMD",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/XIAO-ESP32-S3-SMD.kicad_mod"
+  },
+  {
+   "lib": "Seeed Studio XIAO Series Library",
+   "name": "XIAO-ESP32-S3-SMD_PAD",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/XIAO-ESP32-S3-SMD_PAD.kicad_mod"
+  },
+  {
+   "lib": "Seeed Studio XIAO Series Library",
+   "name": "XIAO-MG24-DIP",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/XIAO-MG24-DIP.kicad_mod"
+  },
+  {
+   "lib": "Seeed Studio XIAO Series Library",
+   "name": "XIAO-MG24-SMD",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/XIAO-MG24-SMD.kicad_mod"
+  },
+  {
+   "lib": "Seeed Studio XIAO Series Library",
+   "name": "XIAO-nRF52840-DIP",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/XIAO-nRF52840-DIP.kicad_mod"
+  },
+  {
+   "lib": "Seeed Studio XIAO Series Library",
+   "name": "XIAO-nRF52840-Plus-SMD",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/XIAO-nRF52840-Plus-SMD.kicad_mod"
+  },
+  {
+   "lib": "Seeed Studio XIAO Series Library",
+   "name": "XIAO-nRF52840-SMD",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/XIAO-nRF52840-SMD.kicad_mod"
+  },
+  {
+   "lib": "Seeed Studio XIAO Series Library",
+   "name": "XIAO-nRF54l15-DIP",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/XIAO-nRF54l15-DIP.kicad_mod"
+  },
+  {
+   "lib": "Seeed Studio XIAO Series Library",
+   "name": "XIAO-nRF54l15-SMD",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/XIAO-nRF54l15-SMD.kicad_mod"
+  },
+  {
+   "lib": "Seeed Studio XIAO Series Library",
+   "name": "XIAO-nRF54LM20A-DIP",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/XIAO-nRF54LM20A-DIP.kicad_mod"
+  },
+  {
+   "lib": "Seeed Studio XIAO Series Library",
+   "name": "XIAO-nRF54LM20A-SMD",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/XIAO-nRF54LM20A-SMD.kicad_mod"
+  },
+  {
+   "lib": "Seeed Studio XIAO Series Library",
+   "name": "XIAO-R4-DIP",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/XIAO-R4-DIP.kicad_mod"
+  },
+  {
+   "lib": "Seeed Studio XIAO Series Library",
+   "name": "XIAO-R4-SMD",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/XIAO-R4-SMD.kicad_mod"
+  },
+  {
+   "lib": "Seeed Studio XIAO Series Library",
+   "name": "XIAO-RP2040-DIP",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/XIAO-RP2040-DIP.kicad_mod"
+  },
+  {
+   "lib": "Seeed Studio XIAO Series Library",
+   "name": "XIAO-RP2040-SMD",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/XIAO-RP2040-SMD.kicad_mod"
+  },
+  {
+   "lib": "Seeed Studio XIAO Series Library",
+   "name": "XIAO-RP2350-DIP",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/XIAO-RP2350-DIP.kicad_mod"
+  },
+  {
+   "lib": "Seeed Studio XIAO Series Library",
+   "name": "XIAO-RP2350-SMD",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/XIAO-RP2350-SMD.kicad_mod"
+  },
+  {
+   "lib": "Seeed Studio XIAO Series Library",
+   "name": "XIAO-SAMD21-DIP",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/XIAO-SAMD21-DIP.kicad_mod"
+  },
+  {
+   "lib": "Seeed Studio XIAO Series Library",
+   "name": "XIAO-SAMD21-SMD",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/XIAO-SAMD21-SMD.kicad_mod"
+  },
+  {
+   "lib": "Seeed Studio XIAO Series Library",
+   "name": "XIAO-STM32C5-SMD",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO Series Library/XIAO-STM32C5-SMD.kicad_mod"
+  },
+  {
+   "lib": "OPL_Kicad_Library-master",
+   "name": "XIAO-STM32C5-SMD",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/XIAO-STM32C5-SMD.kicad_mod"
+  },
+  {
+   "lib": "xiao ESP32C3_PCB",
+   "name": "MOUDLE14P-SMD-2.54-21X17.8MM",
+   "file": "seeed-xiao-esp32c3/Seeeduino xiao ESP32C3 KiCAD Library/xiao ESP32C3_PCB.pretty/MOUDLE14P-SMD-2.54-21X17.8MM.kicad_mod"
+  },
+  {
+   "lib": "xiao ESP32S3_PCB",
+   "name": "MOUDLE14P-SMD-2.54-21X17.8MM",
+   "file": "seeed-xiao-esp32s3/xiao ESP32S3_PCB.pretty/MOUDLE14P-SMD-2.54-21X17.8MM.kicad_mod"
+  },
+  {
+   "lib": "XIAO_PCB",
+   "name": "XIAO-RP2040-DIP",
+   "file": "seeed-xiao-rp2040/XIAO_PCB.pretty/XIAO-RP2040-DIP.kicad_mod"
+  },
+  {
+   "lib": "XIAO_PCB",
+   "name": "XIAO-RP2040-SMD",
+   "file": "seeed-xiao-rp2040/XIAO_PCB.pretty/XIAO-RP2040-SMD.kicad_mod"
+  }
+ ],
+ "models": [
+  {
+   "name": "EasyduinoAtmegaNano",
+   "file": "easyduino/Easyduino-master/Atmega328p Arduino Nano/Outputs/EasyduinoAtmegaNano.step"
+  },
+  {
+   "name": "EasyduinoAtmega",
+   "file": "easyduino/Easyduino-master/Atmega328p Arduino Uno/Outputs/EasyduinoAtmega.step"
+  },
+  {
+   "name": "ESP32-WROOM-32E",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/3d/ESP32-WROOM-32E.STEP"
+  },
+  {
+   "name": "ESP32-WROOM-32E",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/3d/ESP32-WROOM-32E.wrl"
+  },
+  {
+   "name": "ESP32-WROOM-32E_No-Cover",
+   "file": "easyduino/Easyduino-master/ESP32/Esp32_Kicad_libraries/3d/ESP32-WROOM-32E_No-Cover.STEP"
+  },
+  {
+   "name": "EasyduinoESP32",
+   "file": "easyduino/Easyduino-master/ESP32/Outputs/EasyduinoESP32.step"
+  },
+  {
+   "name": "ESP32-S3-MINI-1",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/3d/ESP32-S3-MINI-1.STEP"
+  },
+  {
+   "name": "ESP32-S3-WROOM-1",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/3d/ESP32-S3-WROOM-1.STEP"
+  },
+  {
+   "name": "ESP32-S3-WROOM-1U",
+   "file": "easyduino/Easyduino-master/ESP32S3/Esp32_Kicad_libraries/3d/ESP32-S3-WROOM-1U.STEP"
+  },
+  {
+   "name": "EasyduinoESP32S3",
+   "file": "easyduino/Easyduino-master/ESP32S3/Outputs/EasyduinoESP32S3.step"
+  },
+  {
+   "name": "EasyduinoSTM32F103",
+   "file": "easyduino/Easyduino-master/STM32F103 Bluepill/Outputs/EasyduinoSTM32F103.step"
+  },
+  {
+   "name": "ESP32-C3-MINI-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-C3-MINI-1.STEP"
+  },
+  {
+   "name": "ESP32-C3-MINI-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-C3-MINI-1.wrl"
+  },
+  {
+   "name": "ESP32-C3-MINI-1U",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-C3-MINI-1U.STEP"
+  },
+  {
+   "name": "ESP32-C3-WROOM-02",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-C3-WROOM-02.STEP"
+  },
+  {
+   "name": "ESP32-C3-WROOM-02",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-C3-WROOM-02.wrl"
+  },
+  {
+   "name": "ESP32-C3-WROOM-02U",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-C3-WROOM-02U.STEP"
+  },
+  {
+   "name": "ESP32-C5-MINI-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-C5-MINI-1.STEP"
+  },
+  {
+   "name": "ESP32-C5-MINI-1U",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-C5-MINI-1U.STEP"
+  },
+  {
+   "name": "esp32-c5-wroom-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/esp32-c5-wroom-1.step"
+  },
+  {
+   "name": "esp32-c5-wroom-1u",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/esp32-c5-wroom-1u.step"
+  },
+  {
+   "name": "ESP32-C6-MINI-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-C6-MINI-1.STEP"
+  },
+  {
+   "name": "ESP32-C6-MINI-1U",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-C6-MINI-1U.STEP"
+  },
+  {
+   "name": "ESP32-C6-WROOM-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-C6-WROOM-1.STEP"
+  },
+  {
+   "name": "ESP32-C6-WROOM-1U",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-C6-WROOM-1U.STEP"
+  },
+  {
+   "name": "ESP32-C61-MINI-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-C61-MINI-1.STEP"
+  },
+  {
+   "name": "ESP32-C61-MINI-1U",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-C61-MINI-1U.STEP"
+  },
+  {
+   "name": "ESP32-C61-WROOM-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-C61-WROOM-1.STEP"
+  },
+  {
+   "name": "ESP32-H2-MINI-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-H2-MINI-1.STEP"
+  },
+  {
+   "name": "ESP32-H2-MINI-1U",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-H2-MINI-1U.STEP"
+  },
+  {
+   "name": "ESP32-MINI-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-MINI-1.STEP"
+  },
+  {
+   "name": "ESP32-S2-MINI-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-S2-MINI-1.STEP"
+  },
+  {
+   "name": "ESP32-S2-MINI-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-S2-MINI-1.wrl"
+  },
+  {
+   "name": "ESP32-S2-MINI-1U",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-S2-MINI-1U.STEP"
+  },
+  {
+   "name": "ESP32-S2-MINI-2",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-S2-MINI-2.STEP"
+  },
+  {
+   "name": "ESP32-S2-MINI-2U",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-S2-MINI-2U.STEP"
+  },
+  {
+   "name": "ESP32-S2-SOLO-U",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-S2-SOLO-U.STEP"
+  },
+  {
+   "name": "ESP32-S2-SOLO",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-S2-SOLO.STEP"
+  },
+  {
+   "name": "ESP32-S2-WROOM",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-S2-WROOM.STEP"
+  },
+  {
+   "name": "ESP32-S2-WROOM",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-S2-WROOM.wrl"
+  },
+  {
+   "name": "ESP32-S2-WROVER",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-S2-WROVER.STEP"
+  },
+  {
+   "name": "ESP32-S2-WROVER",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-S2-WROVER.wrl"
+  },
+  {
+   "name": "ESP32-S3-MINI-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-S3-MINI-1.STEP"
+  },
+  {
+   "name": "ESP32-S3-MINI-1U",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-S3-MINI-1U.STEP"
+  },
+  {
+   "name": "ESP32-S3-WROOM-1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-S3-WROOM-1.STEP"
+  },
+  {
+   "name": "ESP32-S3-WROOM-1U",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-S3-WROOM-1U.STEP"
+  },
+  {
+   "name": "ESP32-S3-WROOM-2",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-S3-WROOM-2.STEP"
+  },
+  {
+   "name": "ESP32-S31-WROOM-1_V1_0",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-S31-WROOM-1_V1_0.STEP"
+  },
+  {
+   "name": "ESP32-S31-WROOM-3_V1_1",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-S31-WROOM-3_V1_1.STEP"
+  },
+  {
+   "name": "ESP32-WROOM-32E",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-WROOM-32E.STEP"
+  },
+  {
+   "name": "ESP32-WROOM-32E",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-WROOM-32E.wrl"
+  },
+  {
+   "name": "ESP32-WROOM-32E_No-Cover",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-WROOM-32E_No-Cover.STEP"
+  },
+  {
+   "name": "ESP32-WROOM-32UE",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-WROOM-32UE.STEP"
+  },
+  {
+   "name": "ESP32-WROOM-32UE",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-WROOM-32UE.wrl"
+  },
+  {
+   "name": "ESP32-WROVER-E",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-WROVER-E.STEP"
+  },
+  {
+   "name": "ESP32-WROVER-E",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/ESP32-WROVER-E.wrl"
+  },
+  {
+   "name": "esp8684-wroom-02c",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/esp8684-wroom-02c.step"
+  },
+  {
+   "name": "esp8684-wroom-02uc",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/esp8684-wroom-02uc.step"
+  },
+  {
+   "name": "QFN-80-1EP_8x8mm_P0.35mm_EP6.5x6.5mm",
+   "file": "espressif-kicad-libraries/kicad-libraries-main/3dmodels/espressif.3dshapes/QFN-80-1EP_8x8mm_P0.35mm_EP6.5x6.5mm.step"
+  },
+  {
+   "name": "rp2040_game_con",
+   "file": "pico-kicad-project/raspberry-pi-pico-with-kicad-main/eg/ch11/rp2040_game_con/rp2040_game_con.step"
+  },
+  {
+   "name": "himax",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Grove Vision AI V2 Library/himax.stp"
+  },
+  {
+   "name": "LoRa-E5-HF_3D_File",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio Wio Series/Wio-E5/LoRa-E5-HF_3D_File.stp"
+  },
+  {
+   "name": "LoRa-E5-LE-HF_3D_File",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio Wio Series/Wio-E5-LE/LoRa-E5-LE-HF_3D_File.stp"
+  },
+  {
+   "name": "Wio-SX1262_for_XIAO_3D_file",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio Wio Series/Wio-SX1262/Wio-SX1262_for_XIAO_3D_file.step"
+  },
+  {
+   "name": "629105150521 (rev1)",
+   "file": "stm32-devboard/stm32-devboard-main/629105150521 (rev1).stp"
+  }
+ ],
+ "projects": [
+  {
+   "kind": "kicad_pcb",
+   "file": "easyduino/Easyduino-master/Atmega328p Arduino Nano/Easyduino_Atmega_Nano.kicad_pcb"
+  },
+  {
+   "kind": "kicad_pro",
+   "file": "easyduino/Easyduino-master/Atmega328p Arduino Nano/Easyduino_Atmega_Nano.kicad_pro"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "easyduino/Easyduino-master/Atmega328p Arduino Nano/Easyduino_Atmega_Nano.kicad_sch"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "easyduino/Easyduino-master/Atmega328p Arduino Nano/References.kicad_sch"
+  },
+  {
+   "kind": "kicad_pcb",
+   "file": "easyduino/Easyduino-master/Atmega328p Arduino Uno/Easyduino_Atmega.kicad_pcb"
+  },
+  {
+   "kind": "kicad_pro",
+   "file": "easyduino/Easyduino-master/Atmega328p Arduino Uno/Easyduino_Atmega.kicad_pro"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "easyduino/Easyduino-master/Atmega328p Arduino Uno/Easyduino_Atmega.kicad_sch"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "easyduino/Easyduino-master/Atmega328p Arduino Uno/References.kicad_sch"
+  },
+  {
+   "kind": "kicad_pcb",
+   "file": "easyduino/Easyduino-master/ESP32/Easyduino_ESP32.kicad_pcb"
+  },
+  {
+   "kind": "kicad_pro",
+   "file": "easyduino/Easyduino-master/ESP32/Easyduino_ESP32.kicad_pro"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "easyduino/Easyduino-master/ESP32/Easyduino_ESP32.kicad_sch"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "easyduino/Easyduino-master/ESP32/References.kicad_sch"
+  },
+  {
+   "kind": "kicad_pcb",
+   "file": "easyduino/Easyduino-master/ESP32S3/Easyduino_ESP32S3.kicad_pcb"
+  },
+  {
+   "kind": "kicad_pro",
+   "file": "easyduino/Easyduino-master/ESP32S3/Easyduino_ESP32S3.kicad_pro"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "easyduino/Easyduino-master/ESP32S3/Easyduino_ESP32S3.kicad_sch"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "easyduino/Easyduino-master/ESP32S3/References.kicad_sch"
+  },
+  {
+   "kind": "kicad_pcb",
+   "file": "easyduino/Easyduino-master/Raspberry Pi Pico 2040/Easyduino_RP2040.kicad_pcb"
+  },
+  {
+   "kind": "kicad_pro",
+   "file": "easyduino/Easyduino-master/Raspberry Pi Pico 2040/Easyduino_RP2040.kicad_pro"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "easyduino/Easyduino-master/Raspberry Pi Pico 2040/Easyduino_RP2040.kicad_sch"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "easyduino/Easyduino-master/Raspberry Pi Pico 2040/References.kicad_sch"
+  },
+  {
+   "kind": "kicad_pcb",
+   "file": "easyduino/Easyduino-master/STM32F103 Bluepill/Easyduino_STM32F103.kicad_pcb"
+  },
+  {
+   "kind": "kicad_pro",
+   "file": "easyduino/Easyduino-master/STM32F103 Bluepill/Easyduino_STM32F103.kicad_pro"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "easyduino/Easyduino-master/STM32F103 Bluepill/Easyduino_STM32F103.kicad_sch"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "easyduino/Easyduino-master/STM32F103 Bluepill/References.kicad_sch"
+  },
+  {
+   "kind": "kicad_pcb",
+   "file": "pico-kicad-project/raspberry-pi-pico-with-kicad-main/eg/ch01/working_with_schematics.kicad_pcb"
+  },
+  {
+   "kind": "kicad_pro",
+   "file": "pico-kicad-project/raspberry-pi-pico-with-kicad-main/eg/ch01/working_with_schematics.kicad_pro"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "pico-kicad-project/raspberry-pi-pico-with-kicad-main/eg/ch01/working_with_schematics.kicad_sch"
+  },
+  {
+   "kind": "kicad_pcb",
+   "file": "pico-kicad-project/raspberry-pi-pico-with-kicad-main/eg/ch02/laying_out_a_pcb.kicad_pcb"
+  },
+  {
+   "kind": "kicad_pro",
+   "file": "pico-kicad-project/raspberry-pi-pico-with-kicad-main/eg/ch02/laying_out_a_pcb.kicad_pro"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "pico-kicad-project/raspberry-pi-pico-with-kicad-main/eg/ch02/laying_out_a_pcb.kicad_sch"
+  },
+  {
+   "kind": "kicad_pcb",
+   "file": "pico-kicad-project/raspberry-pi-pico-with-kicad-main/eg/ch03/stamp_and_module.kicad_pcb"
+  },
+  {
+   "kind": "kicad_pro",
+   "file": "pico-kicad-project/raspberry-pi-pico-with-kicad-main/eg/ch03/stamp_and_module.kicad_pro"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "pico-kicad-project/raspberry-pi-pico-with-kicad-main/eg/ch03/stamp_and_module.kicad_sch"
+  },
+  {
+   "kind": "kicad_pcb",
+   "file": "pico-kicad-project/raspberry-pi-pico-with-kicad-main/eg/ch04/h_bridge.kicad_pcb"
+  },
+  {
+   "kind": "kicad_pro",
+   "file": "pico-kicad-project/raspberry-pi-pico-with-kicad-main/eg/ch04/h_bridge.kicad_pro"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "pico-kicad-project/raspberry-pi-pico-with-kicad-main/eg/ch04/h_bridge.kicad_sch"
+  },
+  {
+   "kind": "kicad_pcb",
+   "file": "pico-kicad-project/raspberry-pi-pico-with-kicad-main/eg/ch05/KiCAD_Board_3_Minimal_Full_RP2040.kicad_pcb"
+  },
+  {
+   "kind": "kicad_pro",
+   "file": "pico-kicad-project/raspberry-pi-pico-with-kicad-main/eg/ch05/KiCAD_Board_3_Minimal_Full_RP2040.kicad_pro"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "pico-kicad-project/raspberry-pi-pico-with-kicad-main/eg/ch05/KiCAD_Board_3_Minimal_Full_RP2040.kicad_sch"
+  },
+  {
+   "kind": "kicad_pcb",
+   "file": "pico-kicad-project/raspberry-pi-pico-with-kicad-main/eg/ch10/rp2040_nema.kicad_pcb"
+  },
+  {
+   "kind": "kicad_pro",
+   "file": "pico-kicad-project/raspberry-pi-pico-with-kicad-main/eg/ch10/rp2040_nema.kicad_pro"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "pico-kicad-project/raspberry-pi-pico-with-kicad-main/eg/ch10/rp2040_nema.kicad_sch"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "pico-kicad-project/raspberry-pi-pico-with-kicad-main/eg/ch11/rp2040_game_con/con_button.kicad_sch"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "pico-kicad-project/raspberry-pi-pico-with-kicad-main/eg/ch11/rp2040_game_con/con_button1.kicad_sch"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "pico-kicad-project/raspberry-pi-pico-with-kicad-main/eg/ch11/rp2040_game_con/con_button2.kicad_sch"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "pico-kicad-project/raspberry-pi-pico-with-kicad-main/eg/ch11/rp2040_game_con/con_button3.kicad_sch"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "pico-kicad-project/raspberry-pi-pico-with-kicad-main/eg/ch11/rp2040_game_con/con_button4.kicad_sch"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "pico-kicad-project/raspberry-pi-pico-with-kicad-main/eg/ch11/rp2040_game_con/con_button5.kicad_sch"
+  },
+  {
+   "kind": "kicad_pcb",
+   "file": "pico-kicad-project/raspberry-pi-pico-with-kicad-main/eg/ch11/rp2040_game_con/rp2040_game_con.kicad_pcb"
+  },
+  {
+   "kind": "kicad_pro",
+   "file": "pico-kicad-project/raspberry-pi-pico-with-kicad-main/eg/ch11/rp2040_game_con/rp2040_game_con.kicad_pro"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "pico-kicad-project/raspberry-pi-pico-with-kicad-main/eg/ch11/rp2040_game_con/rp2040_game_con.kicad_sch"
+  },
+  {
+   "kind": "kicad_pcb",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Grove Vision AI V2 Library/Grove - Vision AI Module V2.kicad_pcb"
+  },
+  {
+   "kind": "kicad_pro",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Grove Vision AI V2 Library/Grove - Vision AI Module V2.kicad_pro"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Grove Vision AI V2 Library/Grove - Vision AI Module V2.kicad_sch"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio Wio LR1121 Module v0.9/1_01 Table of Contents.kicad_sch"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio Wio LR1121 Module v0.9/2_02 Block Diagram.kicad_sch"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio Wio LR1121 Module v0.9/3_03 Power IN & MCU GPIOs.kicad_sch"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio Wio LR1121 Module v0.9/4_04 PIN OUT.kicad_sch"
+  },
+  {
+   "kind": "kicad_pcb",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio Wio LR1121 Module v0.9/Wio LR1121 Module v0.9.kicad_pcb"
+  },
+  {
+   "kind": "kicad_pro",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio Wio LR1121 Module v0.9/Wio LR1121 Module v0.9.kicad_pro"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio Wio LR1121 Module v0.9/Wio LR1121 Module v0.9.kicad_sch"
+  },
+  {
+   "kind": "kicad_pcb",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio Wio SX1262 for XIAO ESP32S3/Wio-SX1262 for ESP32S3.kicad_pcb"
+  },
+  {
+   "kind": "kicad_pro",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio Wio SX1262 for XIAO ESP32S3/Wio-SX1262 for ESP32S3.kicad_pro"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio Wio SX1262 for XIAO ESP32S3/Wio-SX1262 for ESP32S3.kicad_sch"
+  },
+  {
+   "kind": "kicad_pcb",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio Wio SX1262 for XIAO nRF52840 v1.3/Wio-SX1262 for XIAO nRF52840.kicad_pcb"
+  },
+  {
+   "kind": "kicad_pro",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio Wio SX1262 for XIAO nRF52840 v1.3/Wio-SX1262 for XIAO nRF52840.kicad_pro"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio Wio SX1262 for XIAO nRF52840 v1.3/Wio-SX1262 for XIAO nRF52840.kicad_sch"
+  },
+  {
+   "kind": "kicad_pcb",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO ESP32S3/ESP32S3.kicad_pcb"
+  },
+  {
+   "kind": "kicad_pro",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO ESP32S3/ESP32S3.kicad_pro"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO ESP32S3/ESP32S3.kicad_sch"
+  },
+  {
+   "kind": "kicad_pcb",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO nRF52840 v1.3/Seeed Studio XIAO nRF52840 v1.3.kicad_pcb"
+  },
+  {
+   "kind": "kicad_pro",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO nRF52840 v1.3/Seeed Studio XIAO nRF52840 v1.3.kicad_pro"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio XIAO nRF52840 v1.3/Seeed Studio XIAO nRF52840 v1.3.kicad_sch"
+  },
+  {
+   "kind": "kicad_pcb",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/XIAO Family/XIAO.kicad_pcb"
+  },
+  {
+   "kind": "kicad_pro",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/XIAO Family/XIAO.kicad_pro"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/XIAO Family/XIAO.kicad_sch"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "seeed-xiao-esp32c6/01 Descriptions.kicad_sch"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "seeed-xiao-esp32c6/02 Block Diagram.kicad_sch"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "seeed-xiao-esp32c6/03 Power.kicad_sch"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "seeed-xiao-esp32c6/04 ESP32 C6.kicad_sch"
+  },
+  {
+   "kind": "kicad_pcb",
+   "file": "seeed-xiao-esp32c6/XIAO ESP32 C6.kicad_pcb"
+  },
+  {
+   "kind": "kicad_pro",
+   "file": "seeed-xiao-esp32c6/XIAO ESP32 C6.kicad_pro"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "seeed-xiao-esp32c6/XIAO ESP32 C6.kicad_sch"
+  },
+  {
+   "kind": "kicad_pcb",
+   "file": "stm32-devboard/stm32-devboard-main/stm32_board.kicad_pcb"
+  },
+  {
+   "kind": "kicad_pro",
+   "file": "stm32-devboard/stm32-devboard-main/stm32_board.kicad_pro"
+  },
+  {
+   "kind": "kicad_sch",
+   "file": "stm32-devboard/stm32-devboard-main/stm32_board.kicad_sch"
+  }
+ ],
+ "legacy": [
+  {
+   "name": "OPL_Capacitor",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Capacitor.lib"
+  },
+  {
+   "name": "OPL_Circuit_Protection",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Circuit_Protection.lib"
+  },
+  {
+   "name": "OPL_Connector",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Connector.lib"
+  },
+  {
+   "name": "OPL_Crystal_Oscillator",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Crystal_Oscillator.lib"
+  },
+  {
+   "name": "OPL_Discrete_Semiconductor",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Discrete_Semiconductor.lib"
+  },
+  {
+   "name": "OPL_Filters_and_Magnetic_Beads",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Filters_and_Magnetic_Beads.lib"
+  },
+  {
+   "name": "OPL_Inductor",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Inductor.lib"
+  },
+  {
+   "name": "OPL_Integrated_Circuit",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Integrated_Circuit.lib"
+  },
+  {
+   "name": "OPL_Optoelectronics",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Optoelectronics.lib"
+  },
+  {
+   "name": "OPL_Relay",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Relay.lib"
+  },
+  {
+   "name": "OPL_Resistor",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Resistor.lib"
+  },
+  {
+   "name": "OPL_Sensor-Transducer",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Sensor-Transducer.lib"
+  },
+  {
+   "name": "OPL_Switch",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Fusion Component Libraries for KiCad/OPL_Switch.lib"
+  },
+  {
+   "name": "LoRa-E5",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio Wio Series/Wio-E5/LoRa-E5_kicad/LoRa-E5.lib"
+  },
+  {
+   "name": "LoRa-E5",
+   "file": "seeed-opl-kicad-library/OPL_Kicad_Library-master/Seeed Studio Wio Series/Wio-E5-LE/LoRa-E5_kicad/LoRa-E5.lib"
+  }
+ ]
+}

@@ -1,0 +1,23 @@
+{
+  "slug": "pi-pico",
+  "name": null,
+  "w": 235,
+  "h": 512,
+  "artBbox": [
+    24,
+    31,
+    235,
+    512
+  ],
+  "alphaCoverage": 0.68336,
+  "maxAlpha": 255,
+  "file": "photos/pi-pico.webp",
+  "bytes": 10492,
+  "route": "ROUTE_SELF_PROCEDURAL",
+  "referenceType": "procedural-3d-2.5d",
+  "license": "original-self-authored",
+  "source": "self-rendered procedural geometry (Pillow/NumPy)",
+  "roundtripMaxDiff": 255,
+  "qaPassed": true,
+  "renderSec": 7.91
+}

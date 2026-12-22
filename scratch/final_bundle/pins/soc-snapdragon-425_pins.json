@@ -1,0 +1,87 @@
+{
+  "slug": "soc-snapdragon-425",
+  "name": "Qualcomm Snapdragon 425",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    56,
+    56,
+    3.2
+  ],
+  "w": 512,
+  "h": 354,
+  "hiresW": 1144,
+  "hiresH": 792,
+  "bbox": [
+    0.0498,
+    0.072,
+    0.9502,
+    0.928
+  ],
+  "source": "cdn.lesnumeriques.com",
+  "sourceUrl": "https://cdn.lesnumeriques.com/optim/news/39/39669/54e60aa27be78__1200_678__overflow.jpg",
+  "clipScore": 0.2405,
+  "pins": [
+    {
+      "id": "VCCIN",
+      "name": "VCCIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2378,
+      "y": 0.3442
+    },
+    {
+      "id": "VCORE",
+      "name": "VCORE",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2378,
+      "y": 0.5
+    },
+    {
+      "id": "VCCIO",
+      "name": "VCCIO",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2378,
+      "y": 0.6558
+    },
+    {
+      "id": "VSS",
+      "name": "VSS (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.7622,
+      "y": 0.5
+    },
+    {
+      "id": "PLTRST",
+      "name": "PLTRST#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.7622,
+      "y": 0.3442
+    },
+    {
+      "id": "BCLK",
+      "name": "BCLK",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7622,
+      "y": 0.6558
+    }
+  ]
+}

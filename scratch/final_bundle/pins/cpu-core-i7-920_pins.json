@@ -1,0 +1,87 @@
+{
+  "slug": "cpu-core-i7-920",
+  "name": "Intel Core i7-920 (LGA1366)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    56,
+    56,
+    3.2
+  ],
+  "w": 293,
+  "h": 318,
+  "hiresW": 293,
+  "hiresH": 318,
+  "bbox": [
+    0.0546,
+    0.0503,
+    0.9454,
+    0.9497
+  ],
+  "source": "c1.neweggimages.com",
+  "sourceUrl": "https://c1.neweggimages.com/ProductImage/19-115-202-05.jpg",
+  "clipScore": 0.2561,
+  "pins": [
+    {
+      "id": "VCCIN",
+      "name": "VCCIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1433,
+      "y": 0.3363
+    },
+    {
+      "id": "VCORE",
+      "name": "VCORE",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1433,
+      "y": 0.5
+    },
+    {
+      "id": "VCCIO",
+      "name": "VCCIO",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1433,
+      "y": 0.6637
+    },
+    {
+      "id": "VSS",
+      "name": "VSS (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8567,
+      "y": 0.5
+    },
+    {
+      "id": "PLTRST",
+      "name": "PLTRST#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8567,
+      "y": 0.3363
+    },
+    {
+      "id": "BCLK",
+      "name": "BCLK",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8567,
+      "y": 0.6637
+    }
+  ]
+}

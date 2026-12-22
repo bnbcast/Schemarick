@@ -1,0 +1,88 @@
+{
+  "slug": "ic-bma530",
+  "name": "Bosch BMA530 Accelerometer (WLCSP-6)",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "MEMS_LGA_SENSOR",
+  "dimsMm": [
+    3,
+    3,
+    3.2
+  ],
+  "w": 512,
+  "h": 407,
+  "hiresW": 516,
+  "hiresH": 410,
+  "bbox": [
+    0.0504,
+    0.0634,
+    0.9496,
+    0.9366
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "P1",
+      "name": "Pin 1 \u26a0",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0748,
+      "y": 0.1886
+    },
+    {
+      "id": "INT1",
+      "name": "INT1 (2)",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.0748,
+      "y": 0.5
+    },
+    {
+      "id": "INT2",
+      "name": "INT2/CSB (3)",
+      "type": "digital",
+      "buses": [
+        "I2C",
+        "SPI",
+        "CTRL"
+      ],
+      "x": 0.0748,
+      "y": 0.8114
+    },
+    {
+      "id": "SDA",
+      "name": "SDA (4)",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.9252,
+      "y": 0.8114
+    },
+    {
+      "id": "SCL",
+      "name": "SCL (5)",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.9252,
+      "y": 0.5
+    },
+    {
+      "id": "VDD",
+      "name": "VDD (6)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9252,
+      "y": 0.1886
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "slug": "hc-sr04",
+  "name": "HC-SR04 Ultrasonic",
+  "cat": "Sensors",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    42,
+    28,
+    3.2
+  ],
+  "w": 512,
+  "h": 326,
+  "hiresW": 802,
+  "hiresH": 510,
+  "bbox": [
+    0.0499,
+    0.0784,
+    0.9501,
+    0.9216
+  ],
+  "source": "commons.wikimedia.org",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/HC-SR04_ultrasonic_distance_sensor_module_pcb.jpg?width=1200",
+  "clipScore": 0.2095,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.4345,
+      "y": 0.8606
+    },
+    {
+      "id": "TRIG",
+      "name": "TRIG",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.4836,
+      "y": 0.8606
+    },
+    {
+      "id": "ECHO",
+      "name": "ECHO",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.5328,
+      "y": 0.8606
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.5819,
+      "y": 0.8606
+    }
+  ]
+}

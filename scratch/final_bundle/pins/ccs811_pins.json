@@ -1,0 +1,87 @@
+{
+  "slug": "ccs811",
+  "name": "CCS811 Air Quality Sensor",
+  "cat": "Sensors",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    36.4,
+    29.4,
+    3.2
+  ],
+  "w": 512,
+  "h": 377,
+  "hiresW": 679,
+  "hiresH": 500,
+  "bbox": [
+    0.0501,
+    0.068,
+    0.9499,
+    0.932
+  ],
+  "source": "cdn-shop.adafruit.com",
+  "sourceUrl": "https://cdn-shop.adafruit.com/970x728/3566-05.jpg",
+  "clipScore": 0.2466,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2796,
+      "y": 0.8407
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.3614,
+      "y": 0.8407
+    },
+    {
+      "id": "SCL",
+      "name": "SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.4433,
+      "y": 0.8407
+    },
+    {
+      "id": "SDA",
+      "name": "SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.5315,
+      "y": 0.8407
+    },
+    {
+      "id": "WAK",
+      "name": "WAKE",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.6134,
+      "y": 0.8407
+    },
+    {
+      "id": "INT",
+      "name": "INT",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.7016,
+      "y": 0.8407
+    }
+  ]
+}

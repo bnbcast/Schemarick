@@ -1,0 +1,57 @@
+{
+  "slug": "gpu-geforce-256",
+  "name": "NVIDIA GeForce 256 (1999)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    39.2,
+    3.2
+  ],
+  "w": 512,
+  "h": 334,
+  "hiresW": 1433,
+  "hiresH": 935,
+  "bbox": [
+    0.0495,
+    0.0759,
+    0.9505,
+    0.9241
+  ],
+  "source": "3dnews.ru",
+  "sourceUrl": "https://3dnews.ru/assets/external/illustrations/2024/10/11/1112346/GEFORCE-256-REFERENCE.jpg",
+  "clipScore": 0.2117,
+  "pins": [
+    {
+      "id": "PCIE_EDGE",
+      "name": "AGP edge",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.2541,
+      "y": 0.8528
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.336,
+      "y": 0.8528
+    },
+    {
+      "id": "IO",
+      "name": "Display outputs",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.858,
+      "y": 0.5055
+    }
+  ]
+}

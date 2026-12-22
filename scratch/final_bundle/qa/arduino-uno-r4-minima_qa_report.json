@@ -1,0 +1,18 @@
+{
+  "slug": "arduino-uno-r4-minima",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2513,
+  "clipNegMax": 0.1871,
+  "fgRatio": 0.3353,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "rapidroboticsaustralia.com.au",
+  "sourceUrl": "https://rapidroboticsaustralia.com.au/cdn/shop/files/DFR1085-datail-001_564x376_4311c9df-d1b7-41e1-80e1-9f72b01b7dae.jpg?v=1726967603&width=1946"
+}

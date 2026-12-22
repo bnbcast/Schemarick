@@ -1,0 +1,69 @@
+{
+  "slug": "tfmini-s",
+  "name": "TFmini-S LiDAR",
+  "cat": "Sensors",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    58.8,
+    22.4,
+    3.2
+  ],
+  "w": 512,
+  "h": 216,
+  "hiresW": 543,
+  "hiresH": 229,
+  "bbox": [
+    0.0497,
+    0.1179,
+    0.9503,
+    0.8821
+  ],
+  "source": "cdn.bodanius.com",
+  "sourceUrl": "https://cdn.bodanius.com/media/1/607158359_tfmini-s-micro-lidar-module_x.jpg",
+  "clipScore": 0.2164,
+  "pins": [
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.4258,
+      "y": 0.7086
+    },
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.4688,
+      "y": 0.7086
+    },
+    {
+      "id": "RX",
+      "name": "RXD / SDA",
+      "type": "uart",
+      "buses": [
+        "I2C",
+        "UART"
+      ],
+      "x": 0.5117,
+      "y": 0.7086
+    },
+    {
+      "id": "TX",
+      "name": "TXD / SCL",
+      "type": "uart",
+      "buses": [
+        "I2C",
+        "UART"
+      ],
+      "x": 0.5547,
+      "y": 0.7086
+    }
+  ]
+}

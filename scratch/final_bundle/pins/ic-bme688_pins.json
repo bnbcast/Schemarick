@@ -1,0 +1,109 @@
+{
+  "slug": "ic-bme688",
+  "name": "Bosch BME688 Bare Sensor IC (LGA-8)",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "MEMS_LGA_SENSOR",
+  "dimsMm": [
+    3,
+    3,
+    3.2
+  ],
+  "w": 512,
+  "h": 407,
+  "hiresW": 516,
+  "hiresH": 410,
+  "bbox": [
+    0.0504,
+    0.0634,
+    0.9496,
+    0.9366
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "GND",
+      "name": "GND (1)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.0748,
+      "y": 0.1886
+    },
+    {
+      "id": "CSB",
+      "name": "CSB (2)",
+      "type": "digital",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.0748,
+      "y": 0.3962
+    },
+    {
+      "id": "SDI",
+      "name": "SDI/SDA (3)",
+      "type": "i2c",
+      "buses": [
+        "I2C",
+        "SPI"
+      ],
+      "x": 0.0748,
+      "y": 0.6038
+    },
+    {
+      "id": "SCK",
+      "name": "SCK/SCL (4)",
+      "type": "i2c",
+      "buses": [
+        "I2C",
+        "SPI"
+      ],
+      "x": 0.0748,
+      "y": 0.8114
+    },
+    {
+      "id": "VDD",
+      "name": "VDD (8)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9252,
+      "y": 0.8114
+    },
+    {
+      "id": "GND2",
+      "name": "GND (7)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.9252,
+      "y": 0.6038
+    },
+    {
+      "id": "VDDIO",
+      "name": "VDDIO (6)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9252,
+      "y": 0.3962
+    },
+    {
+      "id": "SDO",
+      "name": "SDO (5)",
+      "type": "digital",
+      "buses": [
+        "CTRL",
+        "GPIO"
+      ],
+      "x": 0.9252,
+      "y": 0.1886
+    }
+  ]
+}

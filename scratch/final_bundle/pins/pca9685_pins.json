@@ -1,0 +1,86 @@
+{
+  "slug": "pca9685",
+  "name": "PCA9685 16-Channel PWM Driver",
+  "cat": "Actuators & Displays",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    61.6,
+    26.9,
+    3.2
+  ],
+  "w": 512,
+  "h": 253,
+  "hiresW": 726,
+  "hiresH": 359,
+  "bbox": [
+    0.0496,
+    0.1003,
+    0.9504,
+    0.8997
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1474,
+      "y": 0.3324
+    },
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1474,
+      "y": 0.4155
+    },
+    {
+      "id": "SCL",
+      "name": "SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.1474,
+      "y": 0.4986
+    },
+    {
+      "id": "SDA",
+      "name": "SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.1474,
+      "y": 0.5817
+    },
+    {
+      "id": "OE",
+      "name": "OE (overline)",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.1474,
+      "y": 0.6649
+    },
+    {
+      "id": "V+",
+      "name": "V+",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1474,
+      "y": 0.748
+    }
+  ]
+}

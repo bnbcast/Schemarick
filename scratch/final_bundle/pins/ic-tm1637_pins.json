@@ -1,0 +1,226 @@
+{
+  "slug": "ic-tm1637",
+  "name": "Titan Micro TM1637 LED Driver IC (DIP/SOP-20)",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DIP",
+  "dimsMm": [
+    25.4,
+    7.62,
+    3.2
+  ],
+  "w": 207,
+  "h": 512,
+  "hiresW": 207,
+  "hiresH": 513,
+  "bbox": [
+    0.1208,
+    0.0487,
+    0.8792,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "GND (1)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1296,
+      "y": 0.1151
+    },
+    {
+      "id": "2",
+      "name": "SG1/SEG1 (2)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1296,
+      "y": 0.2009
+    },
+    {
+      "id": "3",
+      "name": "SG2/SEG2 (3)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1296,
+      "y": 0.2867
+    },
+    {
+      "id": "4",
+      "name": "SG3/SEG3 (4)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1296,
+      "y": 0.3725
+    },
+    {
+      "id": "5",
+      "name": "SG4/SEG4 (5)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1296,
+      "y": 0.4583
+    },
+    {
+      "id": "6",
+      "name": "SG5/SEG5 (6)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1296,
+      "y": 0.5441
+    },
+    {
+      "id": "7",
+      "name": "SG6/SEG6 (7)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1296,
+      "y": 0.6299
+    },
+    {
+      "id": "8",
+      "name": "SG7/SEG7 (8)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1296,
+      "y": 0.7157
+    },
+    {
+      "id": "9",
+      "name": "SG8/SEG8 (9)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1296,
+      "y": 0.8015
+    },
+    {
+      "id": "10",
+      "name": "GRID1 (10)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1296,
+      "y": 0.8873
+    },
+    {
+      "id": "20",
+      "name": "K2 (20)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8656,
+      "y": 0.8873
+    },
+    {
+      "id": "19",
+      "name": "K1 (19)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8656,
+      "y": 0.8015
+    },
+    {
+      "id": "18",
+      "name": "CLK (18)",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8656,
+      "y": 0.7157
+    },
+    {
+      "id": "17",
+      "name": "DIO (17)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8656,
+      "y": 0.6299
+    },
+    {
+      "id": "16",
+      "name": "VDD (16)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8656,
+      "y": 0.5441
+    },
+    {
+      "id": "15",
+      "name": "GRID6 (15)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8656,
+      "y": 0.4583
+    },
+    {
+      "id": "14",
+      "name": "GRID5 (14)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8656,
+      "y": 0.3725
+    },
+    {
+      "id": "13",
+      "name": "GRID4 (13)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8656,
+      "y": 0.2867
+    },
+    {
+      "id": "12",
+      "name": "GRID3 (12)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8656,
+      "y": 0.2009
+    },
+    {
+      "id": "11",
+      "name": "GRID2 (11)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8656,
+      "y": 0.1151
+    }
+  ]
+}

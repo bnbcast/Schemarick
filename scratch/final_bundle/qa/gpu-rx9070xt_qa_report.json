@@ -1,0 +1,18 @@
+{
+  "slug": "gpu-rx9070xt",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.22,
+  "clipNegMax": 0.1822,
+  "fgRatio": 0.6723,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "m.media-amazon.com",
+  "sourceUrl": "https://m.media-amazon.com/images/I/71efFjNqm+L._AC_SL1500_.jpg"
+}

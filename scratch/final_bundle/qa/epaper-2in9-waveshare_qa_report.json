@@ -1,0 +1,18 @@
+{
+  "slug": "epaper-2in9-waveshare",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2314,
+  "clipNegMax": 0.2176,
+  "fgRatio": 0.2375,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "thinkrobotics.com",
+  "sourceUrl": "https://thinkrobotics.com/cdn/shop/products/2.9inch-e-paper-module-b-2_5_400x@2x.jpg?v=1681218885"
+}

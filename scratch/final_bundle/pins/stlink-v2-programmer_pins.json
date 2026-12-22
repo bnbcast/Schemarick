@@ -1,0 +1,86 @@
+{
+  "slug": "stlink-v2-programmer",
+  "name": "ST-LINK/V2 SWD Programmer",
+  "cat": "Power & Modules",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    47.6,
+    17.9,
+    3.2
+  ],
+  "w": 512,
+  "h": 226,
+  "hiresW": 726,
+  "hiresH": 320,
+  "bbox": [
+    0.0496,
+    0.1125,
+    0.9504,
+    0.8875
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "SWCLK",
+      "name": "SWCLK",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5842,
+      "y": 0.5
+    },
+    {
+      "id": "SWDIO",
+      "name": "SWDIO",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6374,
+      "y": 0.5
+    },
+    {
+      "id": "SWO",
+      "name": "SWO",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6904,
+      "y": 0.5
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.7436,
+      "y": 0.5
+    },
+    {
+      "id": "3V3",
+      "name": "3.3V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.7968,
+      "y": 0.5
+    },
+    {
+      "id": "RST",
+      "name": "RST",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.8499,
+      "y": 0.5
+    }
+  ]
+}

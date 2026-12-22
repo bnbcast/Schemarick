@@ -1,0 +1,18 @@
+{
+  "slug": "chipset-z890",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2556,
+  "clipNegMax": 0.1998,
+  "fgRatio": 0.4071,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "progenix.co.za",
+  "sourceUrl": "https://progenix.co.za/image/cache/catalog/motherboards/gigabyte/intel/z890/z890-eagle-wifi7/gigabyte-z890-eagle-wifi7-3-800x800-0.jpg"
+}

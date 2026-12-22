@@ -1,0 +1,47 @@
+{
+  "slug": "piezo-disc",
+  "name": "Piezo Disc (knock sensor)",
+  "cat": "Sensors",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    44.8,
+    41.4,
+    3.2
+  ],
+  "w": 409,
+  "h": 512,
+  "hiresW": 574,
+  "hiresH": 719,
+  "bbox": [
+    0.0627,
+    0.0501,
+    0.9373,
+    0.9499
+  ],
+  "source": "advanced.mu",
+  "sourceUrl": "https://advanced.mu/212-large_default/35mm-piezo-ceramic-elements-disc-with-wire.jpg",
+  "clipScore": 0.3084,
+  "pins": [
+    {
+      "id": "PLUS",
+      "name": "+ (centre)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.4105,
+      "y": 0.8541
+    },
+    {
+      "id": "MINUS",
+      "name": "\u2212 (rim)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6492,
+      "y": 0.8541
+    }
+  ]
+}

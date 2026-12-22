@@ -1,0 +1,107 @@
+{
+  "slug": "ic-lm75b",
+  "name": "NXP LM75B Temperature Sensor IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "SOIC",
+  "dimsMm": [
+    5.08,
+    3.9,
+    3.2
+  ],
+  "w": 509,
+  "h": 512,
+  "hiresW": 510,
+  "hiresH": 513,
+  "bbox": [
+    0.049,
+    0.0487,
+    0.951,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "sourceUrl": "https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/255cd7ac37ae896268122e58f090fb2b20c4ef0e/Package_SO.3dshapes/SOIC-8_3.9x4.9mm_P1.27mm.step",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "SDA",
+      "type": "signal",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.0601,
+      "y": 0.202
+    },
+    {
+      "id": "2",
+      "name": "SCL",
+      "type": "clock",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.0601,
+      "y": 0.404
+    },
+    {
+      "id": "3",
+      "name": "OS",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0601,
+      "y": 0.606
+    },
+    {
+      "id": "4",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.0601,
+      "y": 0.808
+    },
+    {
+      "id": "5",
+      "name": "A2",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9399,
+      "y": 0.808
+    },
+    {
+      "id": "6",
+      "name": "A1",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9399,
+      "y": 0.606
+    },
+    {
+      "id": "7",
+      "name": "A0",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9399,
+      "y": 0.404
+    },
+    {
+      "id": "8",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9399,
+      "y": 0.202
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-thinkpad-t14-gen6-intel",
+  "name": "Lenovo ThinkPad T14 Gen 6 (Intel)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    58.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 465,
+  "hiresW": 974,
+  "hiresH": 884,
+  "bbox": [
+    0.0493,
+    0.0543,
+    0.9507,
+    0.9457
+  ],
+  "source": "cdn.cs.1worldsync.com",
+  "sourceUrl": "https://cdn.cs.1worldsync.com/5e/1a/5e1a30cb-f871-49b5-bcdb-8696aff461fe.jpg",
+  "clipScore": 0.2211,
+  "pins": [
+    {
+      "id": "USBC",
+      "name": "2\u00d7 TB4 (charge)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1719,
+      "y": 0.8477
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2812,
+      "y": 0.8477
+    },
+    {
+      "id": "DISPLAY",
+      "name": "14in 16:10",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3907,
+      "y": 0.8477
+    },
+    {
+      "id": "RAM",
+      "name": "Slots or soldered",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8477
+    },
+    {
+      "id": "STORAGE",
+      "name": "M.2 2280",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6093,
+      "y": 0.8477
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7188,
+      "y": 0.8477
+    },
+    {
+      "id": "BATT",
+      "name": "52.5/57Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8281,
+      "y": 0.8477
+    }
+  ]
+}

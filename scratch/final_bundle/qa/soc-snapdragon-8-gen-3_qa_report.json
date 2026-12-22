@@ -1,0 +1,18 @@
+{
+  "slug": "soc-snapdragon-8-gen-3",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2594,
+  "clipNegMax": 0.1842,
+  "fgRatio": 0.352,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "cf-images.us-east-1.prod.boltdns.net",
+  "sourceUrl": "https://cf-images.us-east-1.prod.boltdns.net/v1/static/1414329538001/450d9315-37ed-4166-9439-749f39e8378d/09e969d7-3a5d-4dfb-b6a2-71443a2048a4/1280x720/match/image.jpg"
+}

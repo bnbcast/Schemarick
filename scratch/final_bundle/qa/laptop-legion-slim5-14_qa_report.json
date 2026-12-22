@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-legion-slim5-14",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.305,
+  "clipNegMax": 0.2199,
+  "fgRatio": 0.6083,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "i5.walmartimages.com",
+  "sourceUrl": "https://i5.walmartimages.com/asr/c8aa9927-5b27-4aea-9d19-0eafbfda92d9.daf93a5856db1a00f03f5a737ed641a0.jpeg"
+}

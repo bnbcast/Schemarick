@@ -1,0 +1,107 @@
+{
+  "slug": "psu-corsair-rm1200x-shift",
+  "name": "Corsair RM1200x SHIFT PSU (1200W, ATX 3.1)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    67.2,
+    47.6,
+    3.2
+  ],
+  "w": 512,
+  "h": 403,
+  "hiresW": 880,
+  "hiresH": 693,
+  "bbox": [
+    0.05,
+    0.0635,
+    0.95,
+    0.9365
+  ],
+  "source": "assets.msy.com.au",
+  "sourceUrl": "https://assets.msy.com.au/newsite/images/202506/source_img/Power-Supply-PSU-Corsair-1200W-RM1200x-Shift-80-Gold-Fully-Modular-ATX-Power-Supply-White-CP-9020276-AU-5.jpg",
+  "clipScore": 0.2634,
+  "pins": [
+    {
+      "id": "+12V",
+      "name": "+12V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1724,
+      "y": 0.8505
+    },
+    {
+      "id": "+5V",
+      "name": "+5V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2816,
+      "y": 0.8505
+    },
+    {
+      "id": "+3V3",
+      "name": "+3V3",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.3908,
+      "y": 0.8505
+    },
+    {
+      "id": "-12V",
+      "name": "\u221212V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.5,
+      "y": 0.8505
+    },
+    {
+      "id": "+5VSB",
+      "name": "+5VSB",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.6092,
+      "y": 0.8505
+    },
+    {
+      "id": "COM",
+      "name": "COM (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.7184,
+      "y": 0.8505
+    },
+    {
+      "id": "PS_ON",
+      "name": "PS_ON#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8003,
+      "y": 0.8505
+    },
+    {
+      "id": "PWR_OK",
+      "name": "PWR_OK",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8685,
+      "y": 0.8505
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "slug": "socket-am4",
+  "name": "AMD Socket AM4",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    56,
+    56,
+    3.2
+  ],
+  "w": 512,
+  "h": 371,
+  "hiresW": 659,
+  "hiresH": 477,
+  "bbox": [
+    0.0501,
+    0.0692,
+    0.9499,
+    0.9308
+  ],
+  "source": "starcomp.in",
+  "sourceUrl": "https://starcomp.in/wp-content/uploads/2025/02/716hajt1uul._sl1500__1_.jpg",
+  "clipScore": 0.2823,
+  "pins": [
+    {
+      "id": "VCCIN",
+      "name": "VCCIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1397,
+      "y": 0.3432
+    },
+    {
+      "id": "VCORE",
+      "name": "VCORE",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1397,
+      "y": 0.5
+    },
+    {
+      "id": "VCCIO",
+      "name": "VCCIO",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1397,
+      "y": 0.6568
+    },
+    {
+      "id": "VSS",
+      "name": "VSS (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8603,
+      "y": 0.5
+    },
+    {
+      "id": "PLTRST",
+      "name": "PLTRST#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8603,
+      "y": 0.3432
+    },
+    {
+      "id": "BCLK",
+      "name": "BCLK",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8603,
+      "y": 0.6568
+    }
+  ]
+}

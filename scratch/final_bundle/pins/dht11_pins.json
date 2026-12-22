@@ -1,0 +1,67 @@
+{
+  "slug": "dht11",
+  "name": "DHT11",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    38.1,
+    56,
+    3.2
+  ],
+  "w": 365,
+  "h": 512,
+  "hiresW": 518,
+  "hiresH": 726,
+  "bbox": [
+    0.0695,
+    0.0496,
+    0.9305,
+    0.9504
+  ],
+  "source": "blender-cycles-jedec",
+  "sourceUrl": "https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/255cd7ac37ae896268122e58f090fb2b20c4ef0e/Sensor.3dshapes/Aosong_DHT11_5.5x12.0_P2.54mm.step",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.3733,
+      "y": 0.7447
+    },
+    {
+      "id": "DAT",
+      "name": "DATA",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.4578,
+      "y": 0.7447
+    },
+    {
+      "id": "NC",
+      "name": "NC",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5422,
+      "y": 0.7447
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.6267,
+      "y": 0.7447
+    }
+  ]
+}

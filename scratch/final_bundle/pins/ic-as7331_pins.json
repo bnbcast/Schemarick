@@ -1,0 +1,86 @@
+{
+  "slug": "ic-as7331",
+  "name": "ams AS7331 UV Sensor IC (OLGA-16)",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "MEMS_LGA_SENSOR",
+  "dimsMm": [
+    3,
+    3,
+    3.2
+  ],
+  "w": 512,
+  "h": 407,
+  "hiresW": 516,
+  "hiresH": 410,
+  "bbox": [
+    0.0504,
+    0.0634,
+    0.9496,
+    0.9366
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VDD",
+      "name": "VDD/VDDA \u26a0",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0748,
+      "y": 0.1886
+    },
+    {
+      "id": "GND",
+      "name": "GND \u26a0",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.0748,
+      "y": 0.5
+    },
+    {
+      "id": "SCL",
+      "name": "SCL \u26a0",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.0748,
+      "y": 0.8114
+    },
+    {
+      "id": "SDA",
+      "name": "SDA \u26a0",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.9252,
+      "y": 0.8114
+    },
+    {
+      "id": "A1",
+      "name": "A1 (7)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9252,
+      "y": 0.5
+    },
+    {
+      "id": "A0",
+      "name": "A0 (14)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9252,
+      "y": 0.1886
+    }
+  ]
+}

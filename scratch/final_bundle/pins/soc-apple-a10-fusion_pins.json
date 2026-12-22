@@ -1,0 +1,87 @@
+{
+  "slug": "soc-apple-a10-fusion",
+  "name": "Apple A10 Fusion SoC",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    56,
+    56,
+    3.2
+  ],
+  "w": 500,
+  "h": 377,
+  "hiresW": 500,
+  "hiresH": 377,
+  "bbox": [
+    0.05,
+    0.0663,
+    0.95,
+    0.9337
+  ],
+  "source": "cdn.wccftech.com",
+  "sourceUrl": "https://cdn.wccftech.com/wp-content/uploads/2016/08/A10.jpg",
+  "clipScore": 0.2318,
+  "pins": [
+    {
+      "id": "VCCIN",
+      "name": "VCCIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2379,
+      "y": 0.3421
+    },
+    {
+      "id": "VCORE",
+      "name": "VCORE",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2379,
+      "y": 0.5
+    },
+    {
+      "id": "VCCIO",
+      "name": "VCCIO",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2379,
+      "y": 0.6579
+    },
+    {
+      "id": "VSS",
+      "name": "VSS (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.7621,
+      "y": 0.5
+    },
+    {
+      "id": "PLTRST",
+      "name": "PLTRST#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.7621,
+      "y": 0.3421
+    },
+    {
+      "id": "BCLK",
+      "name": "BCLK",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7621,
+      "y": 0.6579
+    }
+  ]
+}

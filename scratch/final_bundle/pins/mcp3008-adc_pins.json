@@ -1,0 +1,187 @@
+{
+  "slug": "mcp3008-adc",
+  "name": "MCP3008 8-Channel 10-bit ADC (DIP-16)",
+  "cat": "Sensors",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    38.1,
+    44.8,
+    3.2
+  ],
+  "w": 507,
+  "h": 263,
+  "hiresW": 507,
+  "hiresH": 263,
+  "bbox": [
+    0.0493,
+    0.0951,
+    0.9507,
+    0.9049
+  ],
+  "source": "d3mk240zzrnosz.cloudfront.net",
+  "sourceUrl": "https://d3mk240zzrnosz.cloudfront.net/assets/ZK8868_mcp3008-8-channel-10-bit-adc-dip16_81716.jpg",
+  "clipScore": 0.2369,
+  "pins": [
+    {
+      "id": "CH0",
+      "name": "CH0",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.3251,
+      "y": 0.2513
+    },
+    {
+      "id": "CH1",
+      "name": "CH1",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.3251,
+      "y": 0.3204
+    },
+    {
+      "id": "CH2",
+      "name": "CH2",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.3251,
+      "y": 0.3941
+    },
+    {
+      "id": "CH3",
+      "name": "CH3",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.3251,
+      "y": 0.4632
+    },
+    {
+      "id": "CH4",
+      "name": "CH4",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.3251,
+      "y": 0.5368
+    },
+    {
+      "id": "CH5",
+      "name": "CH5",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.3251,
+      "y": 0.6105
+    },
+    {
+      "id": "CH6",
+      "name": "CH6",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.3251,
+      "y": 0.6797
+    },
+    {
+      "id": "CH7",
+      "name": "CH7",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.3251,
+      "y": 0.7534
+    },
+    {
+      "id": "DGND",
+      "name": "DGND (9)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.6749,
+      "y": 0.7534
+    },
+    {
+      "id": "CS",
+      "name": "CS\u0305/SHDN (10)",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.6749,
+      "y": 0.6797
+    },
+    {
+      "id": "DIN",
+      "name": "DIN (11)",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.6749,
+      "y": 0.6105
+    },
+    {
+      "id": "DOUT",
+      "name": "DOUT (12)",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.6749,
+      "y": 0.5368
+    },
+    {
+      "id": "CLK",
+      "name": "CLK (13)",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.6749,
+      "y": 0.4632
+    },
+    {
+      "id": "AGND",
+      "name": "AGND (14)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.6749,
+      "y": 0.3941
+    },
+    {
+      "id": "VREF",
+      "name": "VREF (15)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.6749,
+      "y": 0.3204
+    },
+    {
+      "id": "VDD",
+      "name": "VDD (16)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.6749,
+      "y": 0.2513
+    }
+  ]
+}

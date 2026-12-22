@@ -1,0 +1,306 @@
+{
+  "slug": "ft232rl",
+  "name": "FTDI FT232RL USB-UART IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "SOIC",
+  "dimsMm": [
+    5.3,
+    10.2,
+    3.2
+  ],
+  "w": 196,
+  "h": 512,
+  "hiresW": 196,
+  "hiresH": 513,
+  "bbox": [
+    0.1276,
+    0.0487,
+    0.8724,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "TXD",
+      "type": "signal",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.1387,
+      "y": 0.0978
+    },
+    {
+      "id": "2",
+      "name": "DTR#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1387,
+      "y": 0.1598
+    },
+    {
+      "id": "3",
+      "name": "RTS#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1387,
+      "y": 0.2218
+    },
+    {
+      "id": "4",
+      "name": "VCCIO",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1387,
+      "y": 0.2838
+    },
+    {
+      "id": "5",
+      "name": "RXD",
+      "type": "digital",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.1387,
+      "y": 0.3459
+    },
+    {
+      "id": "6",
+      "name": "RI#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1387,
+      "y": 0.4079
+    },
+    {
+      "id": "7",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1387,
+      "y": 0.4699
+    },
+    {
+      "id": "8",
+      "name": "NC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1387,
+      "y": 0.5319
+    },
+    {
+      "id": "9",
+      "name": "DSR#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1387,
+      "y": 0.594
+    },
+    {
+      "id": "10",
+      "name": "DCD#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1387,
+      "y": 0.656
+    },
+    {
+      "id": "11",
+      "name": "CTS#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1387,
+      "y": 0.718
+    },
+    {
+      "id": "12",
+      "name": "CBUS4",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1387,
+      "y": 0.78
+    },
+    {
+      "id": "13",
+      "name": "CBUS2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1387,
+      "y": 0.8421
+    },
+    {
+      "id": "14",
+      "name": "CBUS3",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1387,
+      "y": 0.9041
+    },
+    {
+      "id": "15",
+      "name": "USBDP",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8613,
+      "y": 0.9041
+    },
+    {
+      "id": "16",
+      "name": "USBDM",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8613,
+      "y": 0.8421
+    },
+    {
+      "id": "17",
+      "name": "3V3OUT",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8613,
+      "y": 0.78
+    },
+    {
+      "id": "18",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8613,
+      "y": 0.718
+    },
+    {
+      "id": "19",
+      "name": "RESET#",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.8613,
+      "y": 0.656
+    },
+    {
+      "id": "20",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8613,
+      "y": 0.594
+    },
+    {
+      "id": "21",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8613,
+      "y": 0.5319
+    },
+    {
+      "id": "22",
+      "name": "CBUS1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8613,
+      "y": 0.4699
+    },
+    {
+      "id": "23",
+      "name": "CBUS0",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8613,
+      "y": 0.4079
+    },
+    {
+      "id": "24",
+      "name": "NC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8613,
+      "y": 0.3459
+    },
+    {
+      "id": "25",
+      "name": "AGND",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8613,
+      "y": 0.2838
+    },
+    {
+      "id": "26",
+      "name": "TEST",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8613,
+      "y": 0.2218
+    },
+    {
+      "id": "27",
+      "name": "OSCI",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8613,
+      "y": 0.1598
+    },
+    {
+      "id": "28",
+      "name": "OSCO",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8613,
+      "y": 0.0978
+    }
+  ]
+}

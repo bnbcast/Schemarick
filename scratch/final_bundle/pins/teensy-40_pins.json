@@ -1,0 +1,306 @@
+{
+  "slug": "teensy-40",
+  "name": "Teensy 4.0",
+  "cat": "Microcontrollers",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    39.2,
+    61.6,
+    3.2
+  ],
+  "w": 345,
+  "h": 512,
+  "hiresW": 489,
+  "hiresH": 726,
+  "bbox": [
+    0.0736,
+    0.0496,
+    0.9264,
+    0.9504
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "GND",
+      "name": "G",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1839,
+      "y": 0.2227
+    },
+    {
+      "id": "0",
+      "name": "0",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1839,
+      "y": 0.2672
+    },
+    {
+      "id": "1",
+      "name": "1",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1839,
+      "y": 0.3151
+    },
+    {
+      "id": "2",
+      "name": "2",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1839,
+      "y": 0.3596
+    },
+    {
+      "id": "3",
+      "name": "3",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1839,
+      "y": 0.4076
+    },
+    {
+      "id": "4",
+      "name": "4",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1839,
+      "y": 0.4521
+    },
+    {
+      "id": "5",
+      "name": "5",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1839,
+      "y": 0.5
+    },
+    {
+      "id": "6",
+      "name": "6",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1839,
+      "y": 0.5445
+    },
+    {
+      "id": "7",
+      "name": "7",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1839,
+      "y": 0.5924
+    },
+    {
+      "id": "8",
+      "name": "8",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1839,
+      "y": 0.6369
+    },
+    {
+      "id": "9",
+      "name": "9",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1839,
+      "y": 0.6849
+    },
+    {
+      "id": "10",
+      "name": "10",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1839,
+      "y": 0.7293
+    },
+    {
+      "id": "23",
+      "name": "23",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1839,
+      "y": 0.7773
+    },
+    {
+      "id": "VIN",
+      "name": "VIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1839,
+      "y": 0.8218
+    },
+    {
+      "id": "5V",
+      "name": "5V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8141,
+      "y": 0.2227
+    },
+    {
+      "id": "3V3",
+      "name": "3V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8141,
+      "y": 0.2672
+    },
+    {
+      "id": "22",
+      "name": "22",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8141,
+      "y": 0.3151
+    },
+    {
+      "id": "21",
+      "name": "21",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8141,
+      "y": 0.3596
+    },
+    {
+      "id": "20",
+      "name": "20",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8141,
+      "y": 0.4076
+    },
+    {
+      "id": "19",
+      "name": "19",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8141,
+      "y": 0.4521
+    },
+    {
+      "id": "18",
+      "name": "18 / SDA1",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.8141,
+      "y": 0.5
+    },
+    {
+      "id": "17",
+      "name": "17 / SCL1",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.8141,
+      "y": 0.5445
+    },
+    {
+      "id": "16",
+      "name": "16",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8141,
+      "y": 0.5924
+    },
+    {
+      "id": "15",
+      "name": "15",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8141,
+      "y": 0.6369
+    },
+    {
+      "id": "14",
+      "name": "14",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8141,
+      "y": 0.6849
+    },
+    {
+      "id": "13",
+      "name": "13 / LED",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8141,
+      "y": 0.7293
+    },
+    {
+      "id": "12",
+      "name": "12",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8141,
+      "y": 0.7773
+    },
+    {
+      "id": "11",
+      "name": "11",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8141,
+      "y": 0.8218
+    }
+  ]
+}

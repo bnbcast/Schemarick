@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-macbook-air-m4-15",
+  "name": "Apple MacBook Air 15 (M4, 2025)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    340.4,
+    237.6,
+    11.5
+  ],
+  "w": 512,
+  "h": 271,
+  "hiresW": 1093,
+  "hiresH": 578,
+  "bbox": [
+    0.0494,
+    0.0934,
+    0.9506,
+    0.9066
+  ],
+  "source": "store.storeimages.cdn-apple.com",
+  "sourceUrl": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/macbook-air-og-202503?wid=1200&hei=630&fmt=jpeg&qlt=95&.v=1739216814915",
+  "clipScore": 0.2385,
+  "pins": [
+    {
+      "id": "MAGSAFE",
+      "name": "MagSafe 3",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.172,
+      "y": 0.8171
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2813,
+      "y": 0.8171
+    },
+    {
+      "id": "TB",
+      "name": "2\u00d7 Thunderbolt 4",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3907,
+      "y": 0.8171
+    },
+    {
+      "id": "DISPLAY",
+      "name": "15.3in Liquid Retina",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8171
+    },
+    {
+      "id": "RAM",
+      "name": "Unified memory",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6093,
+      "y": 0.8171
+    },
+    {
+      "id": "STORAGE",
+      "name": "Storage",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7187,
+      "y": 0.8171
+    },
+    {
+      "id": "BATT",
+      "name": "66.5Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.828,
+      "y": 0.8171
+    }
+  ]
+}

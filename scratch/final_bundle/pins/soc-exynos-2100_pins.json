@@ -1,0 +1,87 @@
+{
+  "slug": "soc-exynos-2100",
+  "name": "Samsung Exynos 2100",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    56,
+    56,
+    3.2
+  ],
+  "w": 485,
+  "h": 512,
+  "hiresW": 748,
+  "hiresH": 790,
+  "bbox": [
+    0.0521,
+    0.0494,
+    0.9479,
+    0.9506
+  ],
+  "source": "androidauthority.com",
+  "sourceUrl": "https://www.androidauthority.com/wp-content/uploads/2021/01/Samsung-Exynos-2100-graphic-1536w-864h.jpg",
+  "clipScore": 0.2623,
+  "pins": [
+    {
+      "id": "VCCIN",
+      "name": "VCCIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2392,
+      "y": 0.336
+    },
+    {
+      "id": "VCORE",
+      "name": "VCORE",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2392,
+      "y": 0.5
+    },
+    {
+      "id": "VCCIO",
+      "name": "VCCIO",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2392,
+      "y": 0.664
+    },
+    {
+      "id": "VSS",
+      "name": "VSS (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.7608,
+      "y": 0.5
+    },
+    {
+      "id": "PLTRST",
+      "name": "PLTRST#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.7608,
+      "y": 0.336
+    },
+    {
+      "id": "BCLK",
+      "name": "BCLK",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7608,
+      "y": 0.664
+    }
+  ]
+}

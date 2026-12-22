@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-thinkpad-x13-gen5",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2244,
+  "clipNegMax": 0.16,
+  "fgRatio": 0.5795,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "p1-ofp.static.pub",
+  "sourceUrl": "https://p1-ofp.static.pub/fes/cms/2024/02/02/k2rokk8s72lnaz718nz7ultib2ivdk618449.jpg"
+}

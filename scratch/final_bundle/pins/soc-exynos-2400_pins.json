@@ -1,0 +1,87 @@
+{
+  "slug": "soc-exynos-2400",
+  "name": "Samsung Exynos 2400",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    56,
+    56,
+    3.2
+  ],
+  "w": 512,
+  "h": 391,
+  "hiresW": 513,
+  "hiresH": 392,
+  "bbox": [
+    0.0487,
+    0.0638,
+    0.9513,
+    0.9362
+  ],
+  "source": "images.droidsans.com",
+  "sourceUrl": "https://images.droidsans.com/wp-content/uploads/2023/10/photo1696566805.jpeg",
+  "clipScore": 0.2383,
+  "pins": [
+    {
+      "id": "VCCIN",
+      "name": "VCCIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2372,
+      "y": 0.3412
+    },
+    {
+      "id": "VCORE",
+      "name": "VCORE",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2372,
+      "y": 0.5
+    },
+    {
+      "id": "VCCIO",
+      "name": "VCCIO",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2372,
+      "y": 0.6588
+    },
+    {
+      "id": "VSS",
+      "name": "VSS (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.7628,
+      "y": 0.5
+    },
+    {
+      "id": "PLTRST",
+      "name": "PLTRST#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.7628,
+      "y": 0.3412
+    },
+    {
+      "id": "BCLK",
+      "name": "BCLK",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7628,
+      "y": 0.6588
+    }
+  ]
+}

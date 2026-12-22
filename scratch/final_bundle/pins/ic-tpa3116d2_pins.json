@@ -1,0 +1,350 @@
+{
+  "slug": "ic-tpa3116d2",
+  "name": "TI TPA3116D2 Class-D Amplifier IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "TSSOP",
+  "dimsMm": [
+    10.4,
+    4.4,
+    3.2
+  ],
+  "w": 300,
+  "h": 512,
+  "hiresW": 302,
+  "hiresH": 516,
+  "bbox": [
+    0.0861,
+    0.0504,
+    0.9139,
+    0.9496
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "MODSEL",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0989,
+      "y": 0.0991
+    },
+    {
+      "id": "2",
+      "name": "SDZ",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0989,
+      "y": 0.153
+    },
+    {
+      "id": "3",
+      "name": "FAULTZ",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0989,
+      "y": 0.207
+    },
+    {
+      "id": "4",
+      "name": "RINP",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0989,
+      "y": 0.2609
+    },
+    {
+      "id": "5",
+      "name": "RINN",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0989,
+      "y": 0.3148
+    },
+    {
+      "id": "6",
+      "name": "PLIMIT",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0989,
+      "y": 0.3688
+    },
+    {
+      "id": "7",
+      "name": "GVDD",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0989,
+      "y": 0.4227
+    },
+    {
+      "id": "8",
+      "name": "GAIN/SLV",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0989,
+      "y": 0.4767
+    },
+    {
+      "id": "9",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.0989,
+      "y": 0.5306
+    },
+    {
+      "id": "10",
+      "name": "LINP",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0989,
+      "y": 0.5845
+    },
+    {
+      "id": "11",
+      "name": "LINN",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0989,
+      "y": 0.6385
+    },
+    {
+      "id": "12",
+      "name": "MUTE",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0989,
+      "y": 0.6924
+    },
+    {
+      "id": "13",
+      "name": "AM2",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0989,
+      "y": 0.7464
+    },
+    {
+      "id": "14",
+      "name": "AM1",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0989,
+      "y": 0.8003
+    },
+    {
+      "id": "15",
+      "name": "AM0",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0989,
+      "y": 0.8542
+    },
+    {
+      "id": "16",
+      "name": "SYNC",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0989,
+      "y": 0.9082
+    },
+    {
+      "id": "17",
+      "name": "AVCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9011,
+      "y": 0.9082
+    },
+    {
+      "id": "18",
+      "name": "PVCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9011,
+      "y": 0.8542
+    },
+    {
+      "id": "19",
+      "name": "PVCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9011,
+      "y": 0.8003
+    },
+    {
+      "id": "20",
+      "name": "BSNL",
+      "type": "signal",
+      "buses": [
+        "CTRL",
+        "Signal"
+      ],
+      "x": 0.9011,
+      "y": 0.7464
+    },
+    {
+      "id": "21",
+      "name": "OUTNL",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9011,
+      "y": 0.6924
+    },
+    {
+      "id": "22",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.9011,
+      "y": 0.6385
+    },
+    {
+      "id": "23",
+      "name": "OUTPL",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9011,
+      "y": 0.5845
+    },
+    {
+      "id": "24",
+      "name": "BSPL",
+      "type": "signal",
+      "buses": [
+        "CTRL",
+        "Signal"
+      ],
+      "x": 0.9011,
+      "y": 0.5306
+    },
+    {
+      "id": "25",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.9011,
+      "y": 0.4767
+    },
+    {
+      "id": "26",
+      "name": "BSNR",
+      "type": "signal",
+      "buses": [
+        "CTRL",
+        "Signal"
+      ],
+      "x": 0.9011,
+      "y": 0.4227
+    },
+    {
+      "id": "27",
+      "name": "OUTNR",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9011,
+      "y": 0.3688
+    },
+    {
+      "id": "28",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.9011,
+      "y": 0.3148
+    },
+    {
+      "id": "29",
+      "name": "OUTPR",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9011,
+      "y": 0.2609
+    },
+    {
+      "id": "30",
+      "name": "BSPR",
+      "type": "signal",
+      "buses": [
+        "CTRL",
+        "Signal"
+      ],
+      "x": 0.9011,
+      "y": 0.207
+    },
+    {
+      "id": "31",
+      "name": "PVCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9011,
+      "y": 0.153
+    },
+    {
+      "id": "32",
+      "name": "PVCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9011,
+      "y": 0.0991
+    }
+  ]
+}

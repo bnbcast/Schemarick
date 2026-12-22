@@ -1,0 +1,18 @@
+{
+  "slug": "soc-exynos-980",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.3042,
+  "clipNegMax": 0.1821,
+  "fgRatio": 0.1846,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "external-preview.redd.it",
+  "sourceUrl": "https://external-preview.redd.it/9i_SQPjJhMaDPxR_Y-8n9fPcV1wu9hdzFYisgwgQ4WI.jpg?auto=webp&s=ca41fe9736ae89115d0de053c67c30da4b865f73"
+}

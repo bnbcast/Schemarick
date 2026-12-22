@@ -1,0 +1,96 @@
+{
+  "slug": "ic-asm1061",
+  "name": "ASMedia ASM1061 SATA Controller IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "QFN_DFN",
+  "dimsMm": [
+    7,
+    7,
+    3.2
+  ],
+  "w": 512,
+  "h": 474,
+  "hiresW": 516,
+  "hiresH": 478,
+  "bbox": [
+    0.0504,
+    0.0544,
+    0.9496,
+    0.9456
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "PCIE",
+      "name": "PCIe x1 upstream",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0665,
+      "y": 0.1816
+    },
+    {
+      "id": "SATA1",
+      "name": "SATA port 1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0665,
+      "y": 0.3939
+    },
+    {
+      "id": "SATA2",
+      "name": "SATA port 2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0665,
+      "y": 0.6061
+    },
+    {
+      "id": "PWR33",
+      "name": "3.3V supply",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.8184
+    },
+    {
+      "id": "PWR12",
+      "name": "1.2V (internal reg)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9335,
+      "y": 0.8184
+    },
+    {
+      "id": "XTAL",
+      "name": "20MHz crystal",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9335,
+      "y": 0.6061
+    },
+    {
+      "id": "SPIROM",
+      "name": "SPI option ROM",
+      "type": "signal",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.9335,
+      "y": 0.3939
+    }
+  ]
+}

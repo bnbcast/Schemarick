@@ -1,0 +1,96 @@
+{
+  "slug": "laptop-dell-latitude-7650",
+  "name": "Dell Latitude 7650 (16\u2033 clamshell)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    58.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 374,
+  "hiresW": 726,
+  "hiresH": 530,
+  "bbox": [
+    0.0496,
+    0.0679,
+    0.9504,
+    0.9321
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "USBC",
+      "name": "2\u00d7 TB4 (charge)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1988,
+      "y": 0.8095
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2992,
+      "y": 0.8095
+    },
+    {
+      "id": "DISPLAY",
+      "name": "16in FHD+",
+      "type": "signal",
+      "buses": [
+        "Touch"
+      ],
+      "x": 0.3996,
+      "y": 0.8095
+    },
+    {
+      "id": "RAM",
+      "name": "LPDDR5x integrated",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8095
+    },
+    {
+      "id": "STORAGE",
+      "name": "M.2 2230",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6004,
+      "y": 0.8095
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7008,
+      "y": 0.8095
+    },
+    {
+      "id": "BATT",
+      "name": "38/57Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8012,
+      "y": 0.8095
+    }
+  ]
+}

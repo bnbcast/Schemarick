@@ -1,0 +1,102 @@
+[
+ {
+  "slug": "arduino-leonardo",
+  "k": 0,
+  "url": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/images/1067/MFG_A000052.jpg",
+  "w": 640,
+  "h": 640,
+  "bytes": 85567
+ },
+ {
+  "slug": "arduino-leonardo",
+  "k": 1,
+  "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Arduino_Leonardo.jpg?width=1400",
+  "err": "HTTPError: HTTP Error 429: We suspect this request is automated: if so, please respect our robot policy (https://w.wiki/4wJS). If you think you were incorrectly blocked, please contact noc@wikimedia.org reporting this message (01f0bde)"
+ },
+ {
+  "slug": "arduino-uno",
+  "k": 0,
+  "url": "https://commons.wikimedia.org/wiki/Special:FilePath/ArduinoUno.svg?width=1200",
+  "err": "HTTPError: HTTP Error 429: We suspect this request is automated: if so, please respect our robot policy (https://w.wiki/4wJS). If you think you were incorrectly blocked, please contact noc@wikimedia.org reporting this message (01f0bde)"
+ },
+ {
+  "slug": "arduino-uno-r4-wifi",
+  "k": 0,
+  "url": "https://store.arduino.cc/cdn/shop/files/ABX00087_00.front_934x700.jpg",
+  "w": 933,
+  "h": 700,
+  "bytes": 245509
+ },
+ {
+  "slug": "arduino-mega-2560",
+  "k": 0,
+  "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Arduino_Mega_2560_board.jpg?width=1400",
+  "err": "HTTPError: HTTP Error 429: We suspect this request is automated: if so, please respect our robot policy (https://w.wiki/4wJS). If you think you were incorrectly blocked, please contact noc@wikimedia.org reporting this message (01f0bde)"
+ },
+ {
+  "slug": "esp32-devkit",
+  "k": 0,
+  "url": "https://commons.wikimedia.org/wiki/Special:FilePath/ESP32_Dev_Board.jpg?width=1200",
+  "err": "HTTPError: HTTP Error 429: We suspect this request is automated: if so, please respect our robot policy (https://w.wiki/4wJS). If you think you were incorrectly blocked, please contact noc@wikimedia.org reporting this message (01f0bde)"
+ },
+ {
+  "slug": "esp32-s3-devkitc",
+  "k": 0,
+  "url": "https://cdn-shop.adafruit.com/970x728/5336-00.jpg",
+  "w": 970,
+  "h": 728,
+  "bytes": 119201
+ },
+ {
+  "slug": "nodemcu-esp8266",
+  "k": 0,
+  "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Wemos_LoLin_NodeMCU_V3-2874.jpg?width=1200",
+  "err": "HTTPError: HTTP Error 429: We suspect this request is automated: if so, please respect our robot policy (https://w.wiki/4wJS). If you think you were incorrectly blocked, please contact noc@wikimedia.org reporting this message (01f0bde)"
+ },
+ {
+  "slug": "pi-pico",
+  "k": 0,
+  "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Raspberry_Pi_Pico_top.jpg?width=1200",
+  "err": "HTTPError: HTTP Error 429: We suspect this request is automated: if so, please respect our robot policy (https://w.wiki/4wJS). If you think you were incorrectly blocked, please contact noc@wikimedia.org reporting this message (01f0bde)"
+ },
+ {
+  "slug": "pi-pico-w",
+  "k": 0,
+  "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Raspberry_Pi_Pico_W.jpg?width=1200",
+  "err": "HTTPError: HTTP Error 429: We suspect this request is automated: if so, please respect our robot policy (https://w.wiki/4wJS). If you think you were incorrectly blocked, please contact noc@wikimedia.org reporting this message (01f0bde)"
+ },
+ {
+  "slug": "stm32-bluepill",
+  "k": 0,
+  "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Core_Learning_Board_module_Arduino_STM32_F103_C8T6.jpg?width=1200",
+  "err": "HTTPError: HTTP Error 429: We suspect this request is automated: if so, please respect our robot policy (https://w.wiki/4wJS). If you think you were incorrectly blocked, please contact noc@wikimedia.org reporting this message (01f0bde)"
+ },
+ {
+  "slug": "dht22",
+  "k": 0,
+  "url": "https://commons.wikimedia.org/wiki/Special:FilePath/AM2302_(DHT22)_digital_temperature_and_humidity_sensor_module.jpg?width=1200",
+  "err": "HTTPError: HTTP Error 429: We suspect this request is automated: if so, please respect our robot policy (https://w.wiki/4wJS). If you think you were incorrectly blocked, please contact noc@wikimedia.org reporting this message (01f0bde)"
+ },
+ {
+  "slug": "dht22",
+  "k": 1,
+  "url": "https://cdn-shop.adafruit.com/970x728/385-00.jpg",
+  "w": 970,
+  "h": 728,
+  "bytes": 163040
+ },
+ {
+  "slug": "oled-ssd1306",
+  "k": 0,
+  "url": "https://cdn-shop.adafruit.com/970x728/326-07.jpg",
+  "w": 970,
+  "h": 728,
+  "bytes": 176496
+ },
+ {
+  "slug": "hc-sr04",
+  "k": 0,
+  "url": "https://commons.wikimedia.org/wiki/Special:FilePath/HC-SR04_ultrasonic_distance_sensor_module_pcb.jpg?width=1200",
+  "err": "HTTPError: HTTP Error 429: We suspect this request is automated: if so, please respect our robot policy (https://w.wiki/4wJS). If you think you were incorrectly blocked, please contact noc@wikimedia.org reporting this message (01f0bde)"
+ }
+]

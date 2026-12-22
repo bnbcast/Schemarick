@@ -1,0 +1,97 @@
+{
+  "slug": "ic-esp32s3",
+  "name": "Espressif ESP32-S3 Bare Chip (QFN56)",
+  "cat": "Microcontrollers",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "QFN_DFN",
+  "dimsMm": [
+    7,
+    7,
+    3.2
+  ],
+  "w": 512,
+  "h": 474,
+  "hiresW": 516,
+  "hiresH": 478,
+  "bbox": [
+    0.0504,
+    0.0544,
+    0.9496,
+    0.9456
+  ],
+  "source": "blender-cycles-jedec",
+  "sourceUrl": "https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/255cd7ac37ae896268122e58f090fb2b20c4ef0e/RF_Module.3dshapes/ESP32-S3-WROOM-1.step",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VDDA",
+      "name": "VDDA",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.1816
+    },
+    {
+      "id": "VDD3P3",
+      "name": "VDD3P3",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.3939
+    },
+    {
+      "id": "VDDRTC",
+      "name": "VDD3P3_RTC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.6061
+    },
+    {
+      "id": "VDDCPU",
+      "name": "VDD3P3_CPU",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.8184
+    },
+    {
+      "id": "VDDSPI",
+      "name": "VDD_SPI",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9335,
+      "y": 0.8184
+    },
+    {
+      "id": "GND57",
+      "name": "GND (57)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.9335,
+      "y": 0.6061
+    },
+    {
+      "id": "GPIOX",
+      "name": "GPIO \u26a0",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9335,
+      "y": 0.3939
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "slug": "cpu-ultra-5-245kf",
+  "name": "Intel Core Ultra 5 245KF (FCLGA1851)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    56,
+    56,
+    3.2
+  ],
+  "w": 390,
+  "h": 512,
+  "hiresW": 433,
+  "hiresH": 568,
+  "bbox": [
+    0.0647,
+    0.0493,
+    0.9353,
+    0.9507
+  ],
+  "source": "ecommerce.datablitz.com.ph",
+  "sourceUrl": "https://ecommerce.datablitz.com.ph/cdn/shop/files/bxbcxxbc_1024x.jpg?v=1734584397",
+  "clipScore": 0.2507,
+  "pins": [
+    {
+      "id": "VCCIN",
+      "name": "VCCIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1514,
+      "y": 0.3359
+    },
+    {
+      "id": "VCORE",
+      "name": "VCORE",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1514,
+      "y": 0.5
+    },
+    {
+      "id": "VCCIO",
+      "name": "VCCIO",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1514,
+      "y": 0.6641
+    },
+    {
+      "id": "VSS",
+      "name": "VSS (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8486,
+      "y": 0.5
+    },
+    {
+      "id": "PLTRST",
+      "name": "PLTRST#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8486,
+      "y": 0.3359
+    },
+    {
+      "id": "BCLK",
+      "name": "BCLK",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8486,
+      "y": 0.6641
+    }
+  ]
+}

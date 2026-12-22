@@ -1,0 +1,87 @@
+{
+  "slug": "cpu-i7-13700k",
+  "name": "Intel Core i7-13700K (LGA1700)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    56,
+    56,
+    3.2
+  ],
+  "w": 512,
+  "h": 473,
+  "hiresW": 853,
+  "hiresH": 788,
+  "bbox": [
+    0.0492,
+    0.0533,
+    0.9508,
+    0.9467
+  ],
+  "source": "techpowerup.com",
+  "sourceUrl": "https://www.techpowerup.com/review/intel-core-i7-13700k/images/cpu-front.jpg",
+  "clipScore": 0.2791,
+  "pins": [
+    {
+      "id": "VCCIN",
+      "name": "VCCIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.139,
+      "y": 0.3374
+    },
+    {
+      "id": "VCORE",
+      "name": "VCORE",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.139,
+      "y": 0.5
+    },
+    {
+      "id": "VCCIO",
+      "name": "VCCIO",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.139,
+      "y": 0.6626
+    },
+    {
+      "id": "VSS",
+      "name": "VSS (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.861,
+      "y": 0.5
+    },
+    {
+      "id": "PLTRST",
+      "name": "PLTRST#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.861,
+      "y": 0.3374
+    },
+    {
+      "id": "BCLK",
+      "name": "BCLK",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.861,
+      "y": 0.6626
+    }
+  ]
+}

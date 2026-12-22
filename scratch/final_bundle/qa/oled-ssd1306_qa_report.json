@@ -1,0 +1,22 @@
+{
+  "slug": "oled-ssd1306",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.29,
+  "clipNegMax": 0.1787,
+  "fgRatio": 0.4084,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "artekit.eu",
+  "sourceUrl": "https://www.artekit.eu/wp-content/uploads/oled-main.jpg",
+  "vlmAudit": {
+    "vlmModel": "Qwen/Qwen2.5-VL-7B-Instruct",
+    "verdictRaw": "```json\n{\n  \"pure_hardware\": true,\n  \"studio_quality\": true,\n  \"notes\": \"A clean, high-quality render of an OLED display module with a blue PCB and a black screen.\"\n}\n```"
+  }
+}

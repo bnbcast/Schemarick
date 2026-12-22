@@ -1,0 +1,2466 @@
+[
+    {
+        "full_name":  "0x23/MicroManipulatorStepper",
+        "stars":  2290,
+        "size":  40759,
+        "license":  "NOASSERTION",
+        "desc":  "A sub-micrometer 3D motion control plattform.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "21isenough/LightningATM",
+        "stars":  342,
+        "size":  45499,
+        "license":  "MIT",
+        "desc":  "This ATM sends bitcoin over the Lightning Network - pretty fun. ",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "2262727886-stack/mspm0g-contest-skill",
+        "stars":  325,
+        "size":  50510,
+        "license":  null,
+        "desc":  null,
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "30350n/pcb2blender",
+        "stars":  811,
+        "size":  30248,
+        "license":  "GPL-3.0",
+        "desc":  "KiCad to Blender 3D model workflow",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "abhishek-kakkar/BeagleLogic",
+        "stars":  478,
+        "size":  1348,
+        "license":  "GPL-3.0",
+        "desc":  "A Software Suite that implements a logic analyzer with the PRU on the BeagleBone / BeagleBone Black.",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "adamb314/ServoProject",
+        "stars":  549,
+        "size":  106257,
+        "license":  "NOASSERTION",
+        "desc":  "Getting the most out of your hobby servo",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "adamws/kicad-kbplacer",
+        "stars":  553,
+        "size":  15950,
+        "license":  "GPL-3.0",
+        "desc":  "KiCad plugin for automatic keyboard\u0027s key placement and routing",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "ai4s-research/awesome-ai-for-science",
+        "stars":  2163,
+        "size":  1098,
+        "license":  "MIT",
+        "desc":  "A curated list of awesome AI tools, libraries, papers, datasets, and frameworks that accelerate scientific discovery GÇö from physics and chemistry to biology, materials, and beyond.",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "ai-boost/awesome-prompts",
+        "stars":  9520,
+        "size":  44403,
+        "license":  "GPL-3.0",
+        "desc":  "Curated prompts, frameworks and papers for LLMs and agents, with an engineering bias. Prompt engineering, context engineering, agent harnesses, red teaming.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "ajaymnk/open-electronics",
+        "stars":  778,
+        "size":  70,
+        "license":  null,
+        "desc":  "=ƒôÜ =ƒÆ+ Great Resources for Electronics Enthusiasts",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "aklofas/kicad-happy",
+        "stars":  2128,
+        "size":  18279,
+        "license":  "MIT",
+        "desc":  "KiCad design review for AI agents: schematics, PCB layouts, Gerbers, EMC, SPICE, parts sourcing and fab prep.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "Alarm-Siren/arduino-kicad-library",
+        "stars":  459,
+        "size":  687,
+        "license":  "CC-BY-SA-4.0",
+        "desc":  "KiCad Symbol \u0026 Footprint Library for Arduino Modules (Shields, Sockets and Tiles)",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "alphaSeclab/awesome-network-stuff",
+        "stars":  938,
+        "size":  191,
+        "license":  null,
+        "desc":  "Resources about network security, including: Proxy/GFW/ReverseProxy/Tunnel/VPN/Tor/I2P, and MiTM/PortKnocking/NetworkSniff/NetworkAnalysis/etcpÇéMore than 1700 open source tools for now. Post incoming.",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "alvarop/usb_c_cable_tester",
+        "stars":  810,
+        "size":  7653,
+        "license":  null,
+        "desc":  null,
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "AnasMalas/pcb-edge-usb-c",
+        "stars":  770,
+        "size":  81013,
+        "license":  "CC0-1.0",
+        "desc":  "Use your PCB itself as a USB C connector! Including 10,14, and 24 Pin versions",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "anbeime/skill",
+        "stars":  10677,
+        "size":  470903,
+        "license":  "NOASSERTION",
+        "desc":  "µö¦s+òµ£Çsà¿pÇüµ¢¦µû¦µ£Çs+½tÜäµèÇFâ+Skillssòås¦ùn+Üt¦+TÇësÄƒsê¢µèÇFâ+sîàn+êµ¦¦t¢ûµûçµíúsñätÉåpÇüsåàs«¦sê¢S+£pÇüt+ût¿ïs+ÇsÅæpÇüµ£¦sÖ¿s¡ªS¦ápÇüFç¬sè¿sîûs+ÑS+£µ¦ün+ën+îsà¿Tâ¿µëôsîàsÑ+sÅ»t¢¦µÄÑs«ëFúàS++tö¿n+üsÉîµù¦Fç¬sè¿µèôsÅûGitHubS+èS+çS+¬SkillsTí¦t¢«n+îµîësêåt¦+pÇüµ¢¦µû¦µù¦Tù¦pÇüStarµò¦TçÅµò¦tÉåpÇéThe most comprehensive and frequently updated AI Agent skill library, featuring curated skill packs across document processing, content creation, programming, machine learning, automated workflows, and many more domains.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "AngelLM/Thor",
+        "stars":  1695,
+        "size":  2857541,
+        "license":  "CC-BY-SA-4.0",
+        "desc":  "DIY 3D Printable Robotic Arm",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "AngusJohnson/Clipper2",
+        "stars":  2529,
+        "size":  12217,
+        "license":  "BSL-1.0",
+        "desc":  "Polygon Clipping, Offsetting \u0026 Triangulation in  C++, C# and Delphi",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "antirez/c64-hw-simulator",
+        "stars":  464,
+        "size":  3625,
+        "license":  "NOASSERTION",
+        "desc":  "Commodore 64 hardware simulator",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "antmicro/jetson-nano-baseboard",
+        "stars":  556,
+        "size":  300400,
+        "license":  "Apache-2.0",
+        "desc":  "Antmicro\u0027s open hardware baseboard for the NVIDIA Jetson Nano, TX2 NX and Xavier NX",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "antmicro/jetson-orin-baseboard",
+        "stars":  350,
+        "size":  1280967,
+        "license":  "Apache-2.0",
+        "desc":  "Baseboard targetting the NVIDIA Jetson Orin Nano and  Jetson Orin NX",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "aolofsson/awesome-opensource-hardware",
+        "stars":  2478,
+        "size":  128,
+        "license":  "MIT",
+        "desc":  "List of awesome open source hardware tools, generators, and reusable designs",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "apoluekt/OpenRPNCalc",
+        "stars":  431,
+        "size":  38323,
+        "license":  "CERN-OHL-P-2.0",
+        "desc":  "Open-source and open-hardware scientific RPN calculator",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "Arrow-air/project-quiver",
+        "stars":  788,
+        "size":  339444,
+        "license":  "CERN-OHL-S-2.0",
+        "desc":  "Project Quiver documentation, designs, and project artifacts.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "arturo182/BBQ10KBD",
+        "stars":  458,
+        "size":  22683,
+        "license":  null,
+        "desc":  null,
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "arwidcool/BetterSPICE",
+        "stars":  844,
+        "size":  1421847,
+        "license":  "NOASSERTION",
+        "desc":  "Free, open-source circuit simulator that runs while you draw. Wires show their voltage live, and full SPICE analyses match ngspice. Windows, macOS, Linux and the browser. KiCad, EasyEDA and LTspice import, MCP server for AI agents.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "atopile/atopile",
+        "stars":  4225,
+        "size":  163211,
+        "license":  "MIT",
+        "desc":  "Design circuit boards with code! G£¿ Get software-like design reuse =ƒÜÇ, validation, version control and collaboration in hardware; starting with electronics GÜín+Å",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "autonomous-ai/openharness",
+        "stars":  1606,
+        "size":  1051111,
+        "license":  "MIT",
+        "desc":  "The ultimate harness for coding agents and beyond. All your agents. All your machines. One command center. Start with code, then follow your curiosity and build across disciplines: CAD, circuits, robots, games and music.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "AxxAxx/AxxSolder",
+        "stars":  1762,
+        "size":  823700,
+        "license":  "GPL-3.0",
+        "desc":  "STM32 Based soldering station for JBC cartridges, 9-24 VDC and USB-PD power",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "BackplaneWorks/Backplane",
+        "stars":  1636,
+        "size":  449185,
+        "license":  "MIT",
+        "desc":  "Agentic hardware development with KiCad, written in Rust",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "BackplaneWorks/kistack",
+        "stars":  457,
+        "size":  278,
+        "license":  "NOASSERTION",
+        "desc":  "KiStack is a HUMAN WRITTEN bunch of skills for KiCad",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "badgeek/svg2shenzhen",
+        "stars":  877,
+        "size":  17567,
+        "license":  "GPL-3.0",
+        "desc":  "Convert Inkscape SVG drawings to KiCad PCB and footprint modules",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "baldengineer/bit-preserve",
+        "stars":  448,
+        "size":  172060,
+        "license":  "NOASSERTION",
+        "desc":  "Project for capturing vintage, classic, aka old computer schematics in KiCad.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "bbenchoff/OrthoRoute",
+        "stars":  443,
+        "size":  166323,
+        "license":  "MIT",
+        "desc":  "OrthoRoute: A GPU-accelerated PCB autorouter for KiCad",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "bbogush/nand_programmer",
+        "stars":  394,
+        "size":  4192,
+        "license":  "GPL-3.0",
+        "desc":  "NANDO - NAND Open programmer",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "beekeeb/piantor",
+        "stars":  870,
+        "size":  4566,
+        "license":  "GPL-3.0",
+        "desc":  "The Piantor Keyboard is a beginner-friendly, easy-to-solder, 42-key or 36-key, diodeless, low profile aggressive column staggered, hotswappable and non-hotswappable, programmable ergonomic mechanical split keyboard powered by Raspberry Pi Pico or other compatible RP2040 boards. It is based on the Cantor Keyboard.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "bennymeg/Fabrication-Toolkit",
+        "stars":  723,
+        "size":  1524,
+        "license":  "Apache-2.0",
+        "desc":  "An JLC PCB Fabrication Plugin for KiCad ",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "biologist79/ESPuino",
+        "stars":  453,
+        "size":  42130,
+        "license":  "GPL-3.0",
+        "desc":  "RFID-controlled musicplayer powered by ESP32",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "biomurph/Mouse",
+        "stars":  363,
+        "size":  50230,
+        "license":  "MIT",
+        "desc":  "Repository for Open Source Mouse Firmware and Hardware",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "bitaxeorg/bitaxeGamma",
+        "stars":  442,
+        "size":  98064,
+        "license":  "CERN-OHL-S-2.0",
+        "desc":  "Bitaxe based on the BM1370 from the S21 Pro",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "BlueSCSI/BlueSCSI-v2",
+        "stars":  471,
+        "size":  137895,
+        "license":  "GPL-3.0",
+        "desc":  "BlueSCSI v2/Ultra - an open source, open hardware, SCSI emulator using the Pi Pico PR2040 and Pico 2 RP2350",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "Bouni/kicad-jlcpcb-tools",
+        "stars":  2206,
+        "size":  32363,
+        "license":  "MIT",
+        "desc":  "Plugin to generate BOM + CPL files for JLCPCB, assigning LCSC part numbers directly from the plugin, query the JLCPCB parts database, lookup datasheets and much more.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "cajt/list_of_robot_electronics",
+        "stars":  477,
+        "size":  107,
+        "license":  "BSD-2-Clause",
+        "desc":  " A curated list of awesome open source electronic resources for robotics",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "cardonabits/haxo-hw",
+        "stars":  676,
+        "size":  36263,
+        "license":  "NOASSERTION",
+        "desc":  "Haxophone, an electronic musical instrument that resembles a saxophone",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "carlosperate/awesome-microbit",
+        "stars":  1215,
+        "size":  5162,
+        "license":  "CC0-1.0",
+        "desc":  "A curated list of BBC micro:bit resources.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "carrotIndustries/pluto",
+        "stars":  538,
+        "size":  9157,
+        "license":  "GPL-3.0",
+        "desc":  "Pluto is a programmable digital watch that re-uses case and LCD panel of the Casio-« F-91W. (Hardware)",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "catppuccin/catppuccin",
+        "stars":  20044,
+        "size":  12089,
+        "license":  "MIT",
+        "desc":  "=ƒÿ+ Soothing pastel theme for the high-spirited!",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "CDFER/JLCPCB-Kicad-Library",
+        "stars":  640,
+        "size":  103601,
+        "license":  "MIT",
+        "desc":  "A set of symbols, footprints and 3d models of the basic components from JLCPCB\u0027s smt assembly",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "Chestnut-Robotics/aero-hand-open",
+        "stars":  1166,
+        "size":  328777,
+        "license":  "NOASSERTION",
+        "desc":  "https://shop.tetheria.ai/",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "cheyao/icepi-sbc",
+        "stars":  357,
+        "size":  43636,
+        "license":  "NOASSERTION",
+        "desc":  "A low-cost H3 single-board computer capable of running Linux with DDR3",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "Chrismettal/EleLab_v2",
+        "stars":  528,
+        "size":  440391,
+        "license":  "GPL-3.0",
+        "desc":  "Cheap DIY lab system for hobbyists and the tinkering folk",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "Chrismettal/flipper-zero-backpacks",
+        "stars":  464,
+        "size":  107433,
+        "license":  "NOASSERTION",
+        "desc":  "Backpack-style addon boards for the Flipper Zero!",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "cnlohr/espusb",
+        "stars":  1554,
+        "size":  881,
+        "license":  "NOASSERTION",
+        "desc":  "Software-only ESP8266 USB Device",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "command-tab/awesome-n64-development",
+        "stars":  592,
+        "size":  700,
+        "license":  null,
+        "desc":  "A curated list of Nintendo 64 development resources including toolchains, documentation, emulators, example code, and more",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "copperheadhq/copperhead",
+        "stars":  790,
+        "size":  84484,
+        "license":  "Apache-2.0",
+        "desc":  "Hardware as fast as software.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "Correia-jpv/fucking-awesome-flipperzero",
+        "stars":  421,
+        "size":  161,
+        "license":  "CC0-1.0",
+        "desc":  "=ƒÉ¼ A collection of awesome resources for the Flipper Zero device. With repository starsG¡É and forks=ƒì¦",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "dangiu/PicoMemcard",
+        "stars":  700,
+        "size":  21506,
+        "license":  "GPL-3.0",
+        "desc":  "Emulating PSX Memory Card (or controller) using a Raspberry Pi Pico",
+        "default_branch":  "pmc+/release"
+    },
+    {
+        "full_name":  "daprice/keyswitches.pretty",
+        "stars":  1050,
+        "size":  1855,
+        "license":  "NOASSERTION",
+        "desc":  "KiCAD footprint library for kailh choc and MX-style mechanical switches and their associated sockets",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "delftopenhardware/awesome-open-hardware",
+        "stars":  1164,
+        "size":  165,
+        "license":  "CC0-1.0",
+        "desc":  "=ƒ¢áHelpful items for making open source hardware projects.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "devbisme/kicad-3rd-party-tools",
+        "stars":  853,
+        "size":  609,
+        "license":  null,
+        "desc":  "Software tools/utilities made by others to augment the KiCad PCB EDA suite.",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "devbisme/skidl",
+        "stars":  1764,
+        "size":  87142,
+        "license":  "MIT",
+        "desc":  "SKiDL is a library that lets you design electronic circuits using Python.",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "Digi-Key/digikey-kicad-library",
+        "stars":  1965,
+        "size":  2487,
+        "license":  "NOASSERTION",
+        "desc":  "An atomic parts  library for Ki-Cad.",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "diimdeep/awesome-split-keyboards",
+        "stars":  5913,
+        "size":  58907,
+        "license":  null,
+        "desc":  "A collection of ergonomic split keyboards Gî¿",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "diodeinc/pcb",
+        "stars":  557,
+        "size":  94299,
+        "license":  "MIT",
+        "desc":  "PCB tooling by Diode Computers, Inc.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "djsime1/awesome-flipperzero",
+        "stars":  24972,
+        "size":  248,
+        "license":  "CC0-1.0",
+        "desc":  "=ƒÉ¼ A collection of awesome resources for the Flipper Zero device.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "dojoe/Twonkie",
+        "stars":  418,
+        "size":  33439,
+        "license":  null,
+        "desc":  "A USB-PD sniffer/injector/sink based on Google\u0027s Twinkie, re-designed to be manufactured by mere mortals.",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "Domesday86/DomesdayDuplicator",
+        "stars":  336,
+        "size":  198142,
+        "license":  "GPL-3.0",
+        "desc":  "High-speed LaserDisc RF sampler",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "drandyhaas/KiCadRoutingTools",
+        "stars":  987,
+        "size":  111556,
+        "license":  "MIT",
+        "desc":  "A set of Python/Rust tools to aid routing and placement in KiCad",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "DustinWatts/esp32-touchdown",
+        "stars":  352,
+        "size":  52781,
+        "license":  "MIT",
+        "desc":  "ESP32 TouchDown",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "earthtojake/text-to-cad",
+        "stars":  29231,
+        "size":  423053,
+        "license":  "MIT",
+        "desc":  "Design physical products with AI",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "easyw/kicadStepUpMod",
+        "stars":  712,
+        "size":  234054,
+        "license":  null,
+        "desc":  "kicadStepUp: ECAD to MCAD FreeCAD WorkBench",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "easyw/RF-tools-KiCAD",
+        "stars":  844,
+        "size":  7687,
+        "license":  "GPL-3.0",
+        "desc":  "KiCAD RF tools: footprints wizard and round tracks, mask expander, via fencing",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "ebastler/marbastlib",
+        "stars":  621,
+        "size":  12339,
+        "license":  "CERN-OHL-P-2.0",
+        "desc":  "A library collecting MX and Choc style footprints, as well as various other parts used to design custom keyboards",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "ebastler/zmk-designguide",
+        "stars":  503,
+        "size":  2574,
+        "license":  "NOASSERTION",
+        "desc":  "A short hardware-designguide for ZMK keyboards",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "eez-open/modular-psu",
+        "stars":  401,
+        "size":  521273,
+        "license":  "NOASSERTION",
+        "desc":  "EEZ Bench Box 3 (BB3) Modular T\u0026M chassis",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "egnor/wt32-eth01",
+        "stars":  345,
+        "size":  5051,
+        "license":  null,
+        "desc":  "Bits and bobs related to Wireless-Tag\u0027s WT32-ETH01 board",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "electroniceel/protoboard",
+        "stars":  311,
+        "size":  15113,
+        "license":  "CC-BY-4.0",
+        "desc":  "Advanced protoboard layout with 1.27mm pitch for smd parts",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "El-EnderJ/NeoCalculator",
+        "stars":  397,
+        "size":  43483,
+        "license":  "NOASSERTION",
+        "desc":  "This project is a Graphing Scientific Calculator based on the ESP32 microcontroller, designed to compete with commercial models (Casio fx-991EX, TI-84) by means of a color TFT screen, natural display (correctly rendered mathematical formulas) and a modular application architecture.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "emard/ulx3s",
+        "stars":  475,
+        "size":  127774,
+        "license":  "NOASSERTION",
+        "desc":  "PCB for ULX3S FPGA R\u0026D board",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "engmung/Patternflow",
+        "stars":  373,
+        "size":  408069,
+        "license":  "NOASSERTION",
+        "desc":  "An open-source LED synthesizer. Play light patterns with your fingertips GÇö and every Patternflow plays every pattern we make.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "Erriez/ESPHomePCPowerControlHomeAssistant",
+        "stars":  402,
+        "size":  570,
+        "license":  "MIT",
+        "desc":  "ESPHome ESP8266/ESP32 PC Power Control via Home Assistant",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "espotek-org/Labrador",
+        "stars":  1166,
+        "size":  169559,
+        "license":  null,
+        "desc":  "EspoTek Labrador is a USB device that transforms your PC or smartphone into a fully-featured electronics lab.  This repo holds all of the source code!",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "espressif/kicad-libraries",
+        "stars":  1465,
+        "size":  73780,
+        "license":  "NOASSERTION",
+        "desc":  "KiCad libraries for Espressif SoCs, modules, and DevKits.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "esp-rs/awesome-esp-rust",
+        "stars":  1725,
+        "size":  117,
+        "license":  "CC0-1.0",
+        "desc":  "Curated list of resources for ESP32 development in the Rust programming language",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "esp-rs/esp-rust-board",
+        "stars":  653,
+        "size":  17348,
+        "license":  "NOASSERTION",
+        "desc":  "Open Hardware with ESP32-C3 compatible with Feather specification designed in KiCad",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "famichu/MagLev_Switch_MX",
+        "stars":  468,
+        "size":  6076,
+        "license":  "NOASSERTION",
+        "desc":  "The 3D printable magnetic levitation contactless switch with the linear output hall effect sensor.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "fanhao375/microduck-replica",
+        "stars":  2004,
+        "size":  224274,
+        "license":  "NOASSERTION",
+        "desc":  "Microduck sñìsê+n+ÜTúPtë¦ HD-1910 µò¦µ£¦s+¦s«Pµ£¦T¬îF»ün+êt½Öt½ïpÇüFíîF¦¦pÇüsëìµ+Üt++F¦+F¦½n+ëpÇéTò£sâÅpÇüStudio t+æTí¦S+¡µÄºpÇüCAD/BOMpÇüFúàTàìµòÖt¿ïpÇütö¦F+»s+Ñt¿ïS+ÄF«¡t+âs¦¦sÅ¦ | Microduck robot replica with real hardware demos.",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "foostan/kbd",
+        "stars":  547,
+        "size":  3802,
+        "license":  "MIT",
+        "desc":  "for building keyboard libraries",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "fossasia/pslab-hardware",
+        "stars":  1711,
+        "size":  137802,
+        "license":  "Apache-2.0",
+        "desc":  "PSLab Hardware Design and Schematics https://pslab.io",
+        "default_branch":  "pslab-v6"
+    },
+    {
+        "full_name":  "fossasia/pslab-scripts",
+        "stars":  1604,
+        "size":  28648,
+        "license":  "Apache-2.0",
+        "desc":  "Pocket Science Lab - Scripts for Sensor Experiments",
+        "default_branch":  "development"
+    },
+    {
+        "full_name":  "FOSSASystems/FOSSASAT-1",
+        "stars":  573,
+        "size":  38382,
+        "license":  "GPL-3.0",
+        "desc":  null,
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "FPGAwars/icezum",
+        "stars":  359,
+        "size":  177846,
+        "license":  "GPL-3.0",
+        "desc":  ":star2: IceZUM Alhambra: an Arduino-like Open FPGA electronic board",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "FradSer/dotclaude",
+        "stars":  600,
+        "size":  22501,
+        "license":  "MIT",
+        "desc":  "A comprehensive development environment with specialized AI agents for code review, security analysis, and technical leadership.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "FreeCAD/FreeCAD",
+        "stars":  36802,
+        "size":  3097382,
+        "license":  "LGPL-2.1",
+        "desc":  "Official source code of FreeCAD, a free and opensource multiplatform 3D parametric modeler.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "freerouting/freerouting",
+        "stars":  2413,
+        "size":  2743705,
+        "license":  "GPL-3.0",
+        "desc":  "Advanced PCB auto-router",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "FroggMaster/FlipperZero",
+        "stars":  1260,
+        "size":  88,
+        "license":  "GPL-3.0",
+        "desc":  "A Collection of Flipper Zero Scripts / Applications / ETC...  ",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "gbdev/awesome-gbdev",
+        "stars":  4568,
+        "size":  652,
+        "license":  "GPL-3.0",
+        "desc":  "A curated list of Game Boy development resources such as tools, docs, emulators, related projects and open-source ROMs.",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "GEIGEIGEIST/KLOR",
+        "stars":  1219,
+        "size":  90132,
+        "license":  "GPL-3.0",
+        "desc":  "KLOR is 36-42 keys column-staggered split keyboard. It supports a per key RGB matrix, encoders, OLED displays, haptic feedback, audio, a Pixart Paw3204 trackball and four different layouts, through brake off parts.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "GEIGEIGEIST/TOTEM",
+        "stars":  2107,
+        "size":  164303,
+        "license":  "NOASSERTION",
+        "desc":  "TOTEM is a 38 keys column-staggered split keyboard. It meant to be used with a SEEED XIAO BLE or RP2040",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "Gekkio/gb-hardware",
+        "stars":  381,
+        "size":  39425,
+        "license":  "CC-BY-4.0",
+        "desc":  "Game Boy -related custom hardware by gekkio",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "Gekkio/gb-schematics",
+        "stars":  713,
+        "size":  48850,
+        "license":  "CC-BY-4.0",
+        "desc":  "Game Boy -related schematics",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "Green-bms/SmartBMS",
+        "stars":  757,
+        "size":  30542,
+        "license":  "NOASSERTION",
+        "desc":  "Open source Smart Battery Management System",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "gregdavill/KiBuzzard",
+        "stars":  478,
+        "size":  8470,
+        "license":  "MIT",
+        "desc":  null,
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "groupgets/LeptonModule",
+        "stars":  342,
+        "size":  6518,
+        "license":  "BSD-2-Clause",
+        "desc":  "Code for getting started with the FLIR Lepton breakout board",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "gusmanb/logicanalyzer",
+        "stars":  5132,
+        "size":  208060,
+        "license":  "GPL-3.0",
+        "desc":  "24 channel, 100Msps logic analyzer hardware and software",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "hackclub/OnBoard",
+        "stars":  916,
+        "size":  767964,
+        "license":  null,
+        "desc":  " =ƒÆí Join 1,000 teenagers and make your first PCB with a $100 grant!",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "Hanqaqa/Easyduino",
+        "stars":  763,
+        "size":  238989,
+        "license":  "CERN-OHL-P-2.0",
+        "desc":  "Easily dive into different PCB KiCad designs of the most popular microcontroller devboards",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "Hanqaqa/PCB_Business_Card",
+        "stars":  408,
+        "size":  3274,
+        "license":  "GPL-3.0",
+        "desc":  "Elegant PCB Business Card made with Inkscape, Kicad and Svg2Shenzen.",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "hashgraph-online/awesome-ai-plugins",
+        "stars":  1263,
+        "size":  15412,
+        "license":  "Apache-2.0",
+        "desc":  "A curated list of the best awesome AI plugins for AI assistants including Claude Code, OpenAI Codex / ChatGPT, Gemini, Antigravity, Pi / Oh My Pi, Grok, OpenCodek DSH, Kimi and More. https://hol.org/plugins",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "hashgraph-online/awesome-codex-plugins",
+        "stars":  1722,
+        "size":  330258,
+        "license":  "Apache-2.0",
+        "desc":  "A curated list of awesome OpenAI Codex / ChatGPT plugins, skills, and resources. The #1 Codex Marketplace.  See live plugins at: https://hol.org/plugins/best-codex-plugins",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "help-14/mechanical-keyboard",
+        "stars":  3444,
+        "size":  8168,
+        "license":  null,
+        "desc":  "DIY mechanical keyboard and where to find them",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "hesreallyhim/awesome-claude-code",
+        "stars":  60535,
+        "size":  37464,
+        "license":  "NOASSERTION",
+        "desc":  "A hand-picked collection of the finest of resources for the most awesome of agents, Claude Code, the undisputed champion of coding companions, from the unstoppable team at Anthropic PBC (no affiliation). A delectable showcase of top tier skills, ambidextrous agents, scintillating status lines, top notch developer tooling, and also we have plugins",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "hildogjr/KiCost",
+        "stars":  630,
+        "size":  22373,
+        "license":  "MIT",
+        "desc":  "Build cost spreadsheet for a KiCad project.",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "HKUDS/CLI-Anything",
+        "stars":  75311,
+        "size":  42161,
+        "license":  "Apache-2.0",
+        "desc":  "\"CLI-Anything: Making ALL Software Agent-Native\" -- CLI-Hub: https://clianything.cc/",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "horizon-eda/horizon",
+        "stars":  1339,
+        "size":  15273,
+        "license":  "GPL-3.0",
+        "desc":  "Horizon is a free EDA package",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "hridaya423/kelvin",
+        "stars":  827,
+        "size":  413979,
+        "license":  "GPL-3.0",
+        "desc":  "PCB design, reimagined. A free, open-source PCB design tool in Rust that opens and saves KiCad 10 projects, with an MCP server for AI agents.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "iandchasse/silkscreen-pcb",
+        "stars":  616,
+        "size":  173300,
+        "license":  "CERN-OHL-S-2.0",
+        "desc":  "Silkscreen: open-hardware ESP32-S3 e-paper reader mainboard (KiCad 9). Formerly the de-link hub.",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "iDoka/awesome-canbus",
+        "stars":  3628,
+        "size":  300,
+        "license":  "CC0-1.0",
+        "desc":  ":articulated_lorry: Awesome CAN bus tools, hardware and resources for Cyber Security Researchers, Reverse Engineers, and Automotive Electronics Enthusiasts.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "Ileriayo/markdown-badges",
+        "stars":  17279,
+        "size":  1680,
+        "license":  "MIT",
+        "desc":  "The largest curated collection of markdown badges for your personal developer branding, profile, and projects.",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "imchipwood/dumbpad",
+        "stars":  529,
+        "size":  40815,
+        "license":  "GPL-2.0",
+        "desc":  "Simple 4x4 numpad with rotary encoder. Powered by QMK via ATmega32u4 Pro Micro",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "iMike78/home-mini-v1-drop-in-pcb",
+        "stars":  450,
+        "size":  47004,
+        "license":  "CERN-OHL-S-2.0",
+        "desc":  "Replacement PCB for the Google Home mini v1",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "iMike78/nest-mini-drop-in-pcb",
+        "stars":  670,
+        "size":  89292,
+        "license":  "CERN-OHL-S-2.0",
+        "desc":  "Drop-in PCB replacement for the Google Nest Mini v2 with ESP32-S3, ESP32-P4 and optional ESP32-C6. Inspired by Onju Voice and Home Assistant Voice PE.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "im-tomu/tomu-hardware",
+        "stars":  365,
+        "size":  4986,
+        "license":  "CC-BY-SA-4.0",
+        "desc":  "A tiny ARM microprocessor which fits in your USB port.",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "jamro/tiny-engineer",
+        "stars":  1329,
+        "size":  560411,
+        "license":  "NOASSERTION",
+        "desc":  "A small desktop robot that brings an AI coding assistant to life, physically acting out when it reads files, thinks, writes code, and finishes work.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "Jana-Marie/Otter-Iron",
+        "stars":  521,
+        "size":  30665,
+        "license":  "GPL-3.0",
+        "desc":  "A TS100 USB-PD replacement PCB.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "janelia-arduino/TMC2209",
+        "stars":  328,
+        "size":  9951,
+        "license":  "NOASSERTION",
+        "desc":  "The TMC2209 is an ultra-silent motor driver IC for two phase stepper motors with both UART serial and step and direction interfaces.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "jaromir-sukuba/nvm",
+        "stars":  460,
+        "size":  18679,
+        "license":  null,
+        "desc":  "Open source nanovoltmeter",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "jaseg/gerbolyze",
+        "stars":  422,
+        "size":  21583,
+        "license":  "AGPL-3.0",
+        "desc":  "Directly render SVG overlays into Gerber and Excellon files",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "JayHeng/pzh-mcu-bi-weekly",
+        "stars":  688,
+        "size":  194257,
+        "license":  "Apache-2.0",
+        "desc":  "tùPs¡ÉFíís¦îsàÑs+Åsìèµ£êsêèn+îsêåS¦½s¦îsàÑs+ÅTóåsƒƒµ£ëtö¿µ£ëF¦útÜäs+Ñsà+µêûTí¦t¢«S+ÑsÅèS+ÇS¦¢tâ¡té¦µû¦Tù+pÇéS+Ä2020s¦¦2µ£êF¦+n+îµ»ÅsìèS+¬µ£êsÅæs+âS+Çµ£ƒ",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "jdunmire/kicad-ESP8266",
+        "stars":  489,
+        "size":  2864,
+        "license":  "NOASSERTION",
+        "desc":  "Schematic symbols and PCB footprints for ESP8266 modules",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "Jean-MarcHarvengt/MCUME",
+        "stars":  569,
+        "size":  62967,
+        "license":  null,
+        "desc":  "Multi CompUter Machine Emulator for several MCUs",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "Jeija/bluefluff",
+        "stars":  583,
+        "size":  4006,
+        "license":  "MIT",
+        "desc":  "Reverse Engineering Furby Connect\u0027s Bluetooth Protocol and Update Format",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "jeroen94704/klepcbgen",
+        "stars":  422,
+        "size":  55,
+        "license":  "NOASSERTION",
+        "desc":  "Generates a KiCAD schematic and PCB layout using a Keyboard Layout Editor json file as input",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "jlcjak/sonic_camera",
+        "stars":  449,
+        "size":  44080,
+        "license":  null,
+        "desc":  "Open-hardware 64-channel ultrasonic acoustic camera (~$100 BOM): 148.6 mm Vogel-spiral MEMS array, Cyclone IV E FPGA, single USB-C, coaxial M12 camera. KiCad, CAD, Gerbers, BOM, assembly guide.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "joamatab/awesome_photonics",
+        "stars":  653,
+        "size":  232,
+        "license":  "CC0-1.0",
+        "desc":  "=ƒÿÄ curated list of open source photonics projects",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "joanbono/awesome-kicad",
+        "stars":  676,
+        "size":  388,
+        "license":  "GPL-3.0",
+        "desc":  "A curated list of awesome KiCad plugins and resources",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "joaocarvalhoopen/How_to_learn_modern_electronics",
+        "stars":  364,
+        "size":  173,
+        "license":  null,
+        "desc":  "A guide to the adventurer",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "joeycastillo/The-Open-Book",
+        "stars":  8115,
+        "size":  68083,
+        "license":  "CC-BY-SA-4.0",
+        "desc":  null,
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "joric/nrfmicro",
+        "stars":  1878,
+        "size":  52698,
+        "license":  "Unlicense",
+        "desc":  "A Pro Micro alternative for wireless keyboards",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "joshajohnson/Hub16",
+        "stars":  388,
+        "size":  75934,
+        "license":  "NOASSERTION",
+        "desc":  "A macro pad with 16 keys, two rotary encoders, a four port USB hub, and plenty of LEDs!",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "jotego/jtcores",
+        "stars":  353,
+        "size":  451224,
+        "license":  "GPL-3.0",
+        "desc":  "FPGA cores compatible with multiple arcade game machines and KiCAD schematics of arcade games. Working on MiSTer FPGA/Analogue Pocket",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "jrsteensen/OpenHornet",
+        "stars":  434,
+        "size":  15171779,
+        "license":  "NOASSERTION",
+        "desc":  "OpenHornet 1:1 F/A-18C Simulator Repository",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "kangyuzhe666/ZYNQ7010-7020_AD9363",
+        "stars":  627,
+        "size":  192735,
+        "license":  "Apache-2.0",
+        "desc":  "sƒ¦S¦ÄZYNQ+AD9363tÜäs+Çµ¦ÉSDRtí¼S+¦",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "keebio/Keebio-Parts.pretty",
+        "stars":  652,
+        "size":  1646,
+        "license":  "MIT",
+        "desc":  "Various KiCAD footprints for mechanical keyboard parts",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "kelu124/awesome-latticeFPGAs",
+        "stars":  368,
+        "size":  316,
+        "license":  null,
+        "desc":  ":book: List of FPGA Lattice boards using open tools",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "kelu124/echomods",
+        "stars":  473,
+        "size":  3082926,
+        "license":  "NOASSERTION",
+        "desc":  "Open source ultrasound processing modules and building blocks",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "KiCad/kicad-footprints",
+        "stars":  695,
+        "size":  23349,
+        "license":  "NOASSERTION",
+        "desc":  "Official KiCad Footprint Libraries for Kicad version 5",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "KiCad/kicad-library",
+        "stars":  817,
+        "size":  675106,
+        "license":  "NOASSERTION",
+        "desc":  "The schematic and 3D libraries for KiCad 4.0.  Note that the footprint libraries are the *.pretty repos themselves. This is an orphaned repo, the news about the v5 libs, http://kicad.org/post/kicad-official-libraries/.",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "KiCad/kicad-source-mirror",
+        "stars":  3340,
+        "size":  4670299,
+        "license":  "GPL-3.0",
+        "desc":  "This is an active mirror of the KiCad development branch, which is hosted at GitLab (updated every time something is pushed). Pull requests on GitHub are not accepted or watched.",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "KiCad/kicad-symbols",
+        "stars":  772,
+        "size":  21013,
+        "license":  "NOASSERTION",
+        "desc":  "Official KiCad schematic symbol libraries for Kicad 5",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "kiibohd/pcb",
+        "stars":  417,
+        "size":  14241,
+        "license":  "NOASSERTION",
+        "desc":  "PCB and PCB related bits",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "kinx-project/kint",
+        "stars":  377,
+        "size":  15093,
+        "license":  "NOASSERTION",
+        "desc":  "kinT keyboard controller (Kinesis controller replacement)",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "kiswitch/kiswitch",
+        "stars":  751,
+        "size":  9067,
+        "license":  "NOASSERTION",
+        "desc":  "Footprints for popular keyboard switches",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "kitspace/awesome-electronics",
+        "stars":  8492,
+        "size":  208,
+        "license":  "CC0-1.0",
+        "desc":  "A curated list of awesome resources for Electronic Engineers and hobbyists",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "krishna-swaroop/KiCAD-Prism",
+        "stars":  347,
+        "size":  294060,
+        "license":  "Apache-2.0",
+        "desc":  "Self-Hosted Platform for KiCAD Project Management",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "labtroll/KiCad-DesignRules",
+        "stars":  383,
+        "size":  30,
+        "license":  null,
+        "desc":  "JLCPCB Design Rules implemented as Custom Rules in a .kicad_dru file",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "lachlanA/eagle-to-kicad",
+        "stars":  428,
+        "size":  7486,
+        "license":  "GPL-2.0",
+        "desc":  "Eagle SCH/LIB to KiCad SCH/LIB  ULP conversion script",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "lamaalrajih/kicad-mcp",
+        "stars":  544,
+        "size":  287,
+        "license":  "MIT",
+        "desc":  "Model Context Protocol server for KiCad on Mac, Windows, and Linux",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "lcgamboa/picsimlab",
+        "stars":  701,
+        "size":  93481,
+        "license":  "GPL-2.0",
+        "desc":  "PICSimLab - Programmable IC Simulator Laboratory GÜán+Å Please note: The official distribution of the PICSimLab simulator binaries is available on github.com and SourceForge.net. Be cautious of unofficial sites, such as picsimlab.com, which do not disclose the owner.",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "leoheck/kiri",
+        "stars":  726,
+        "size":  4697,
+        "license":  "MIT",
+        "desc":  "Kiri is a visual tool designed for reviewing schematics and layouts of KiCad projects that are version-controlled with Git.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "lianlian33/InteractiveHtmlBomForAD",
+        "stars":  448,
+        "size":  1295,
+        "license":  null,
+        "desc":  null,
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "linklayer/cantact-hw",
+        "stars":  405,
+        "size":  198,
+        "license":  "NOASSERTION",
+        "desc":  "Hardware design files for the CANtact tool",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "lissy93/portainer-templates",
+        "stars":  2959,
+        "size":  7357,
+        "license":  "MIT",
+        "desc":  "=ƒÜó 800+ 1-click Portainer app templates",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "LNH-team/dspico-hardware",
+        "stars":  618,
+        "size":  23621,
+        "license":  "CC-BY-SA-4.0",
+        "desc":  "DSpico Hardware (PCB, shell, sticker, boxart)",
+        "default_branch":  "develop"
+    },
+    {
+        "full_name":  "lukas-w/font-logos",
+        "stars":  550,
+        "size":  6626,
+        "license":  "Unlicense",
+        "desc":  "An icon font providing popular linux distro\u0027s logos",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "luong-komorebi/Awesome-Linux-Software",
+        "stars":  25692,
+        "size":  6759,
+        "license":  null,
+        "desc":  "=ƒÉº A list of awesome Linux softwares ",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "luxonis/oak-hardware",
+        "stars":  566,
+        "size":  2318725,
+        "license":  "MIT",
+        "desc":  "Open Source OAK Hardware designs in Altium",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "Ly0n/awesome-robotic-tooling",
+        "stars":  3953,
+        "size":  1911,
+        "license":  "CC0-1.0",
+        "desc":  "Tooling for professional robotic development in C++ and Python with a touch of ROS, autonomous driving and aerospace.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "m3y54m/Embedded-Engineering-Roadmap",
+        "stars":  14196,
+        "size":  4306,
+        "license":  "CC-BY-SA-4.0",
+        "desc":  "Comprehensive roadmap for aspiring Embedded Systems Engineers, featuring a curated list of learning resources",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "m5stack/M5_Hardware",
+        "stars":  396,
+        "size":  140385,
+        "license":  "MIT",
+        "desc":  "M5Stack hardware related documents, etc.",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "MalphasWats/hawk",
+        "stars":  486,
+        "size":  18451,
+        "license":  null,
+        "desc":  "Tutorial for making an ARM dev board in KiCAD",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "maxritter/diy-thermocam",
+        "stars":  1238,
+        "size":  646922,
+        "license":  "NOASSERTION",
+        "desc":  "Build your own thermal camera: FLIR Lepton 3.5 or 3.1R, Teensy 4.1 and two ready-made boards, no soldering. Firmware and Studio for macOS, Windows and Linux.",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "mcore1976/antispy-jammer",
+        "stars":  527,
+        "size":  38082,
+        "license":  null,
+        "desc":  "Simplest ultrasonic ANTISPY voice recording jammer based on ARDUINO module with PWM (optionally AD8933 signal generator) with output MOSFET stage (or  H-bridge+MOSFETs)  driving piezo ultrasonic transducers + coils",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "mebs/CM4-NAS",
+        "stars":  470,
+        "size":  46211,
+        "license":  null,
+        "desc":  "Raspberry Pi CM4 based NAS solution board",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "mentalDetector/Quansheng_UV-K5_PCB_R51-V1.4_PCB_Reversing_Rev._0.9",
+        "stars":  421,
+        "size":  104448,
+        "license":  null,
+        "desc":  "Reverse engineering of the Quansheng UV-K5 V1.4 PCB in KiCad 7",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "Michael-Manning/E-Paper-Climate-Logger",
+        "stars":  462,
+        "size":  49655,
+        "license":  "MIT",
+        "desc":  "Firmware, PCB, and enclosure for the Weathergotchi E-Paper climate logger.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "MichaelRColton/PSDR",
+        "stars":  405,
+        "size":  188404,
+        "license":  "NOASSERTION",
+        "desc":  "PortableSDR - A Stand Alone HF Software Defined Transciever.",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "MitjaNemec/Kicad_action_plugins",
+        "stars":  419,
+        "size":  21110,
+        "license":  null,
+        "desc":  "Kicad action plugins",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "mitxela/kicad-round-tracks",
+        "stars":  896,
+        "size":  149,
+        "license":  "Apache-2.0",
+        "desc":  null,
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "mixelpixx/KiCAD-MCP-Server",
+        "stars":  4059,
+        "size":  6541,
+        "license":  "MIT",
+        "desc":  "KiCAD MCP is a Model Context Protocol (MCP) implementation that enables Large Language Models (LLMs) like Claude to directly interact with KiCAD for printed circuit board design.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "mixelpixx/Konnect",
+        "stars":  1467,
+        "size":  6540,
+        "license":  "AGPL-3.0",
+        "desc":  "AI-assisted PCB design for KiCAD 10. Native KiCAD plugin GÇö a single Rust binary exposing 217 schematic, layout, routing, placement, design-review, and manufacturing tools to Claude, or the LLM of your choosing",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "mntmn/amiga2000-gfxcard",
+        "stars":  1022,
+        "size":  17825,
+        "license":  null,
+        "desc":  "MNT VA2000, an Open Source Amiga 2/3/4000 Graphics Card (Zorro II/III), written in Verilog",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "MobinX/awesome-mcp-list",
+        "stars":  932,
+        "size":  5782,
+        "license":  "CC0-1.0",
+        "desc":  "A concise list for mcp servers",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "Modos-Labs/Glider",
+        "stars":  2750,
+        "size":  99450,
+        "license":  "NOASSERTION",
+        "desc":  "Open-source E-ink monitor. Mirror of https://gitlab.com/zephray/glider",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "mustbeperfect/definitive-opensource",
+        "stars":  3760,
+        "size":  12509,
+        "license":  "MIT",
+        "desc":  "The definitive list of the best of (consumer facing) open source.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "mx3353672833-debug/moto-gps-waveshare",
+        "stars":  677,
+        "size":  59863,
+        "license":  "NOASSERTION",
+        "desc":  "MOTO GPS -+ Waveshare ESP32-S3 1.75C s£ås¦Ås»+Fê¬ + iPhone App | Author: Maler X | Noncommercial, attribution required | Experimental",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "ncarandini/KiCad-RP-Pico",
+        "stars":  614,
+        "size":  3903,
+        "license":  "NOASSERTION",
+        "desc":  "A simple repository of files needed to add a 3D footprint of the Raspberry Pi Pico board to KiCad.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "Neumi/ethersweep",
+        "stars":  588,
+        "size":  193384,
+        "license":  "NOASSERTION",
+        "desc":  "Open Source, easy to use Ethernet connected stepper motor controller. Built in FreeCAD, KiCAD and Arduino.",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "Neumi/open_echo",
+        "stars":  558,
+        "size":  285300,
+        "license":  null,
+        "desc":  "Open Source echo sounder / depth sounder / SONAR for bathymetry and research. Arduino based and compatible.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "newdigate/eurorack-awesome",
+        "stars":  523,
+        "size":  238,
+        "license":  "MIT",
+        "desc":  "awesome eurorack diy and opensource",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "nhivp/Awesome-Embedded",
+        "stars":  9451,
+        "size":  289,
+        "license":  "Unlicense",
+        "desc":  "A curated list of awesome embedded programming.",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "Nicholas-L-Johnson/flip-card",
+        "stars":  1931,
+        "size":  63861,
+        "license":  "MIT",
+        "desc":  null,
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "NilujePerchut/kicad_scripts",
+        "stars":  587,
+        "size":  140,
+        "license":  "BSD-3-Clause",
+        "desc":  "Some kicad scripts",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "nkitanov/iaq_board",
+        "stars":  397,
+        "size":  17804,
+        "license":  null,
+        "desc":  "IAQ Board is a DIY (Do-It-Yourself) device for measuring internal air quality",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "notaroomba/keybytes",
+        "stars":  488,
+        "size":  447538,
+        "license":  null,
+        "desc":  "A truly modular keyboard",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "NVIDIA/NOCA",
+        "stars":  7770,
+        "size":  95938,
+        "license":  "Apache-2.0",
+        "desc":  "NVIDIA Open Computer Agent (NOCA): a computer-use agent and CLI for desktop, browser, and terminal workflows on isolated target machines.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "ohmtech-rdi/eurorack-blocks",
+        "stars":  414,
+        "size":  85453,
+        "license":  "NOASSERTION",
+        "desc":  "Software to Hardware Prototyping for Eurorack using C++, Max/Gen~ or Faust",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "OLIMEX/ESP32-GATEWAY",
+        "stars":  327,
+        "size":  28256,
+        "license":  "Apache-2.0",
+        "desc":  "ESP32 IoT Gateway board with BLE WIFI and Ethernet",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "OpenDrone-hw/OpenRX",
+        "stars":  516,
+        "size":  107577,
+        "license":  "CERN-OHL-S-2.0",
+        "desc":  "OpenRX open-source ExpressLRS receiver family hub; board sources live in four dedicated hardware repositories.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "OpenGammaProject/Open-Gamma-Detector",
+        "stars":  397,
+        "size":  67562,
+        "license":  "GPL-3.0",
+        "desc":  "Gÿón+Å=ƒæün+Å Hardware for a hackable DIY gamma-ray spectrometer using a popular NaI(Tl) scintillator, SiPM and a Raspberry Pi Pico.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "openscopeproject/InteractiveHtmlBom",
+        "stars":  4721,
+        "size":  760,
+        "license":  "MIT",
+        "desc":  "Interactive HTML BOM generation plugin for KiCad, EasyEDA, Eagle, Fusion360 and Allegro PCB designer",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "oxplot/fpx",
+        "stars":  336,
+        "size":  5771,
+        "license":  "BSD-3-Clause",
+        "desc":  "easy USB-C power for all your devices",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "paltatech/VESC-controller",
+        "stars":  357,
+        "size":  59668,
+        "license":  null,
+        "desc":  null,
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "PantsForBirds/adsbee",
+        "stars":  357,
+        "size":  507586,
+        "license":  "GPL-3.0",
+        "desc":  "Open Source Embedded ADS-B Receiver",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "partcad/partcad",
+        "stars":  595,
+        "size":  61854,
+        "license":  "Apache-2.0",
+        "desc":  "Open source PLM and Digital Thread for modular physical products, since 2023. It\u0027s a programming language and a package manager for things. It comes with a set of AI-friendly tools to maintain product information and to facilitate efficient and effective workflows at all product lifecycle phases.",
+        "default_branch":  "devel"
+    },
+    {
+        "full_name":  "Part-DB/Part-DB-server",
+        "stars":  1894,
+        "size":  74242,
+        "license":  "AGPL-3.0",
+        "desc":  "Part-DB is an Open source inventory management system for your electronic components",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "peej/lumberjack-keyboard",
+        "stars":  404,
+        "size":  54149,
+        "license":  "MIT",
+        "desc":  "5x12 ortholinear through-hole component keyboard PCB for standard 60% cases",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "phodal/eks",
+        "stars":  654,
+        "size":  544,
+        "license":  null,
+        "desc":  "s¦îsàÑs+ÅtƒÑF»åµÇ+µ¦ç Embedded Knowledge Structure",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "pierrechevalier83/ferris",
+        "stars":  1278,
+        "size":  9504,
+        "license":  "NOASSERTION",
+        "desc":  "A low profile split keyboard designed to satisfy one single use case elegantly",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "piersfinlayson/one-rom",
+        "stars":  399,
+        "size":  50239,
+        "license":  "NOASSERTION",
+        "desc":  "The most flexible and powerful ROM replacement for retro systems - using a Raspberry Pi RP2350 microcontroller.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "pms67/HadesFCS",
+        "stars":  1014,
+        "size":  141258,
+        "license":  "BSD-3-Clause",
+        "desc":  "Complete flight control system designed from scratch. Hardware designed with KiCad.",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "pointhi/kicad-color-schemes",
+        "stars":  725,
+        "size":  3475,
+        "license":  "CC0-1.0",
+        "desc":  "Want to change the color scheme of KiCad? Look here for Inspiration.",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "prcutler/awesome-macropad",
+        "stars":  371,
+        "size":  57,
+        "license":  "NOASSERTION",
+        "desc":  "A curated list of awesome applications, macros, 3D printed cases, guides, and more for the Adafruit rp2040 MacroPad.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "punkpeye/awesome-mcp-servers",
+        "stars":  99483,
+        "size":  679145,
+        "license":  "MIT",
+        "desc":  "A collection of MCP servers.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "punkpeye/awesome-remote-mcp-servers",
+        "stars":  6437,
+        "size":  7432,
+        "license":  "MIT",
+        "desc":  "A collection of remote MCP servers.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "PySpice-org/PySpice",
+        "stars":  900,
+        "size":  3699,
+        "license":  "GPL-3.0",
+        "desc":  "Simulate electronic circuit using Python and the Ngspice / Xyce simulators",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "QwenLM/Qwen3-Coder",
+        "stars":  16897,
+        "size":  1146665,
+        "license":  null,
+        "desc":  "Qwen3-Coder is the code version of Qwen3, the large language model series developed by Qwen team.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "ra9fael/FPGA_MCU_Debugger_Collections",
+        "stars":  768,
+        "size":  139310,
+        "license":  null,
+        "desc":  "sÉätºìLInksñºsÉêT¢å",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "raeedcho/temper",
+        "stars":  497,
+        "size":  8618,
+        "license":  "CERN-OHL-P-2.0",
+        "desc":  "a wireless-only split keyboard based on the chocofi",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "rasteri/HIDman",
+        "stars":  437,
+        "size":  26361,
+        "license":  null,
+        "desc":  "Adapting USB devices to work on old computers",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "ravens/awesome-telco",
+        "stars":  1048,
+        "size":  2991,
+        "license":  "MIT",
+        "desc":  "A curated list of telco resources and projects",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "rbaron/b-parasite",
+        "stars":  2488,
+        "size":  29523,
+        "license":  null,
+        "desc":  "=ƒî¦=ƒÆº An open source DIY soil moisture sensor",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "Redherring32/OpenTendo",
+        "stars":  863,
+        "size":  36228,
+        "license":  "NOASSERTION",
+        "desc":  "An Open-Source HardWare (OSHW) recreation of the original 1985 front-loading NES Motherboard",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "RemiFM/USB-LiDAR-VL53L9",
+        "stars":  2322,
+        "size":  61092,
+        "license":  "MIT",
+        "desc":  "USB accessory device with VL53L9 Time of Flight sensor (dToF 3D LiDAR) \u0026 6-axis IMU",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "rene-dev/stmbl",
+        "stars":  992,
+        "size":  42676,
+        "license":  "GPL-3.0",
+        "desc":  "AC Servo Driver for STM32F4",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "replaysMike/Binner",
+        "stars":  549,
+        "size":  22561,
+        "license":  "GPL-3.0",
+        "desc":  "Open source parts inventory system for makers, electronics hobby, and professional engineers",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "reubenstr/ElectroPup",
+        "stars":  388,
+        "size":  197251,
+        "license":  null,
+        "desc":  "DIY 3D printed quadruped robot.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "riskable/void_switch",
+        "stars":  845,
+        "size":  25532,
+        "license":  null,
+        "desc":  "3D printable magnetic separation contactless key switch and stabilizers (OpenSCAD files)",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "Robotips/uConfig",
+        "stars":  590,
+        "size":  1807,
+        "license":  "GPL-3.0",
+        "desc":  "Datasheet pinout extractor from PDF and library Stylizer for Kicad.",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "RoggeOhta/awesome-codex-cli",
+        "stars":  611,
+        "size":  37,
+        "license":  "CC0-1.0",
+        "desc":  "Curated list of 150+ tools, skills, subagents \u0026 plugins for OpenAI Codex CLI",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "RogueMaster/awesome-flipperzero-withModules",
+        "stars":  2082,
+        "size":  76991,
+        "license":  "CC0-1.0",
+        "desc":  "A collection of awesome resources \u0026 modules for the Flipper Zero device. Best used with Rogue Master Flipper Zero Custom Firmware.",
+        "default_branch":  "rogue_main"
+    },
+    {
+        "full_name":  "rtitmuss/torn",
+        "stars":  690,
+        "size":  132588,
+        "license":  "NOASSERTION",
+        "desc":  "Torn keyboard",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "ruiqimao/keyboard-pcb-guide",
+        "stars":  5010,
+        "size":  11,
+        "license":  null,
+        "desc":  "Guide on how to design keyboard PCBs with KiCad",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "rusefi/rusefi",
+        "stars":  1237,
+        "size":  1723200,
+        "license":  "NOASSERTION",
+        "desc":  "rusefi - GPL internal combustion engine control unit",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "rust-embedded/awesome-embedded-rust",
+        "stars":  8230,
+        "size":  1278,
+        "license":  "NOASSERTION",
+        "desc":  "Curated list of resources for Embedded and Low-level development in the Rust programming language",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "rust-unofficial/awesome-rust",
+        "stars":  61769,
+        "size":  9431,
+        "license":  "CC0-1.0",
+        "desc":  "A curated list of Rust code and resources.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "Sagargupta16/awesome-mcp-servers",
+        "stars":  771,
+        "size":  3811,
+        "license":  "CC0-1.0",
+        "desc":  "A curated list of MCP (Model Context Protocol) servers, tools, frameworks, and resources",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "salitronic/eda-agent",
+        "stars":  515,
+        "size":  10465,
+        "license":  "Apache-2.0",
+        "desc":  "Open-source MCP server that lets an AI drive a live session of Altium Designer, and optionally KiCad or EasyEDA Pro, editing the open design in place while you watch. 560+ tools: schematic, PCB, library and project automation, design review, audits, rendering, auto-placement, panelization, autonomous design-plan executor. Apache-2.0.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "schlae/cm5-reveng",
+        "stars":  1094,
+        "size":  21242,
+        "license":  null,
+        "desc":  "Reverse engineered Raspberry Pi Compute Module 5",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "schlae/graphics-gremlin",
+        "stars":  584,
+        "size":  1159,
+        "license":  "CC-BY-SA-4.0",
+        "desc":  "Open source retro ISA video card",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "schlae/snark-barker",
+        "stars":  687,
+        "size":  11202,
+        "license":  null,
+        "desc":  "A 100% compatible replica of the famed SB 1.0 sound card",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "scottbez1/FaderBuddy",
+        "stars":  959,
+        "size":  1452,
+        "license":  "Apache-2.0",
+        "desc":  "Plug-and-play motorized faders for ESPHome and more",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "scottbez1/splitflap",
+        "stars":  4271,
+        "size":  20449,
+        "license":  "NOASSERTION",
+        "desc":  "DIY split-flap display",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "sector07-dev/RPI_DEV",
+        "stars":  1761,
+        "size":  17706,
+        "license":  "NOASSERTION",
+        "desc":  "Files and resources for the cyberdeck RPI DEV (Raspberry Pi Development Platform). This includes .stl files, kicad files, BOM, instructions, and sample code.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "Seeed-Studio/OPL_Kicad_Library",
+        "stars":  405,
+        "size":  16561,
+        "license":  "CC-BY-SA-4.0",
+        "desc":  "Open Parts Library (OPL) shares the supply chain with you",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "Seeed-Studio/OSHW-reCamera-Series",
+        "stars":  498,
+        "size":  689529,
+        "license":  "Apache-2.0",
+        "desc":  "reCamera is a series of open-source AI cameras.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "serhii-londar/open-source-mac-os-apps",
+        "stars":  52471,
+        "size":  30987,
+        "license":  "CC0-1.0",
+        "desc":  "=ƒÜÇ Awesome list of open source applications for macOS. https://serhii-londar.github.io/open-source-mac-os-apps https://t.me/s/opensourcemacosapps",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "sethhillbrand/kicad_templates",
+        "stars":  801,
+        "size":  3465,
+        "license":  "GPL-3.0",
+        "desc":  "Provides a number of additional Board and production house templates for KiCad",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "skiselev/micro_8088",
+        "stars":  416,
+        "size":  22948,
+        "license":  "GPL-3.0",
+        "desc":  "Micro 8088 - IBM XT Compatible Processor Board based on Faraday FE2010 chipset",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "skot/bitaxe",
+        "stars":  1387,
+        "size":  97981,
+        "license":  "CERN-OHL-S-2.0",
+        "desc":  "Open source ASIC Bitcoin miner hardware",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "skuep/AIOC",
+        "stars":  1463,
+        "size":  72268,
+        "license":  "MIT",
+        "desc":  "Ham Radio All-in-one-Cable",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "soulscircuit/pilet",
+        "stars":  817,
+        "size":  12412,
+        "license":  "CERN-OHL-P-2.0",
+        "desc":  "3D files, schematics, and documentation for PiletGÇöan open-source, modular, and portable mini-computer.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "soundmonster/samoklava",
+        "stars":  392,
+        "size":  7567,
+        "license":  "MIT",
+        "desc":  "Generated keyboard",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "sparkfun/SparkFun-KiCad-Libraries",
+        "stars":  744,
+        "size":  70794,
+        "license":  null,
+        "desc":  "SparkFun\u0027s KiCad Libraries",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "stuartpittaway/diyBMSv4",
+        "stars":  1147,
+        "size":  177638,
+        "license":  "NOASSERTION",
+        "desc":  "Version 4 of the diyBMS",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "StuckAtPrototype/Racer",
+        "stars":  3810,
+        "size":  4926,
+        "license":  "Apache-2.0",
+        "desc":  null,
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "sudomesh/disaster-radio",
+        "stars":  1135,
+        "size":  91071,
+        "license":  null,
+        "desc":  "A (paused) work-in-progress long-range, low-bandwidth wireless disaster recovery mesh network powered by the sun.",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "SukkoPera/Raemixx500",
+        "stars":  319,
+        "size":  60783,
+        "license":  null,
+        "desc":  "Open Hardware Remake of the Commodore Amiga 500+ Mainboard",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "system76/launch",
+        "stars":  1436,
+        "size":  26791,
+        "license":  "GPL-3.0",
+        "desc":  "System76 Launch Configurable Keyboard",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "system76/virgo",
+        "stars":  441,
+        "size":  12767,
+        "license":  "CERN-OHL-S-2.0",
+        "desc":  "System76 Virgo Laptop Project",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "taielab/awesome-hacking-lists",
+        "stars":  1418,
+        "size":  8374,
+        "license":  null,
+        "desc":  "A curated collection of top-tier penetration testing tools and productivity utilities across multiple domains. Join us to explore, contribute, and enhance your hacking toolkit!",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "TalismanDesign/PocketMage_PDA",
+        "stars":  2047,
+        "size":  473090,
+        "license":  "Apache-2.0",
+        "desc":  "An E-Ink PDA device using the ESP32 S3.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "tangency-labs/pcbcraft",
+        "stars":  379,
+        "size":  114665,
+        "license":  "Apache-2.0",
+        "desc":  "Electronics design that feels like KiCad, built for people and agents to work on the same board",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "ThatGuySam/doesitarm",
+        "stars":  3800,
+        "size":  52854,
+        "license":  "NOASSERTION",
+        "desc":  "=ƒª+ A list of reported app support for Apple Silicon as well as Apple M4 and M3 Ultra Macs",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "theacodes/kicanvas",
+        "stars":  1194,
+        "size":  10250,
+        "license":  "NOASSERTION",
+        "desc":  "The KiCAD web viewer",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "theblazehen/awesome-tern",
+        "stars":  384,
+        "size":  973,
+        "license":  "CC0-1.0",
+        "desc":  "A curated list of plugins, apps, tools and resources for Tern, Stencil\u0027s Rust-native neoterminal",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "thesourcerer8/altium2kicad",
+        "stars":  955,
+        "size":  9625,
+        "license":  "GPL-2.0",
+        "desc":  "Altium to KiCad converter for PCB and schematics",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "theta-machines/DEV-G2-NANO",
+        "stars":  348,
+        "size":  3473,
+        "license":  "CERN-OHL-P-2.0",
+        "desc":  null,
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "thpoll83/PolyKybd",
+        "stars":  419,
+        "size":  1000943,
+        "license":  "CERN-OHL-W-2.0",
+        "desc":  "PolyKybd",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "tillitis/tillitis-key1",
+        "stars":  456,
+        "size":  23863,
+        "license":  null,
+        "desc":  "FPGA verilog and firmware for TKey, the flexible and open USB security key =ƒöæ",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "tinfever/FW-Dyson-BMS",
+        "stars":  956,
+        "size":  78941,
+        "license":  "NOASSERTION",
+        "desc":  "(Unofficial) Firmware Upgrade for Dyson V6/V7 Vacuum Battery Management System",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "tjhorner/upsy-desky",
+        "stars":  849,
+        "size":  2534,
+        "license":  "NOASSERTION",
+        "desc":  "Make your standing desk smarter",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "tokyo-night/tokyo-night-vscode-theme",
+        "stars":  2459,
+        "size":  1010,
+        "license":  "MIT",
+        "desc":  "A clean, dark Visual Studio Code theme that celebrates the lights of Downtown Tokyo at night.",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "tolkonepiu/best-of-mcp-servers",
+        "stars":  401,
+        "size":  6417,
+        "license":  "CC-BY-SA-4.0",
+        "desc":  "=ƒÅå  A ranked list of MCP servers. Updated weekly.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "tomsmalley/custom-topre-guide",
+        "stars":  495,
+        "size":  306,
+        "license":  "MIT",
+        "desc":  "Guidelines for designing a custom Topre keyboard",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "torvalds/1590A",
+        "stars":  590,
+        "size":  10882,
+        "license":  "GPL-2.0",
+        "desc":  "Random odd guitar pedal design in kicad",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "torvalds/GuitarPedal",
+        "stars":  2569,
+        "size":  19391,
+        "license":  "GPL-2.0",
+        "desc":  "Linus learns analog circuits",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "trackawesomelist/trackawesomelist",
+        "stars":  720,
+        "size":  468673,
+        "license":  "MIT",
+        "desc":  "Track 500+ Awesome List Updates, Track it - not just star it!",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "tscircuit/tscircuit",
+        "stars":  3228,
+        "size":  12247,
+        "license":  "MIT",
+        "desc":  "Create real electronics with Typescript and React",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "Twotoz/C5VRX",
+        "stars":  657,
+        "size":  88296,
+        "license":  "GPL-3.0",
+        "desc":  "Ultra-minimal, zero-CPU 5.8 GHz analog FPV video receiver using ESP32-C5 Wi-Fi 6 PHY MODEM_DIAG, BitScrambler WBFM demodulation \u0026 resistor DAC CVBS",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "uhub/awesome-llm",
+        "stars":  882,
+        "size":  1897,
+        "license":  null,
+        "desc":  "A curated list of awesome LLM frameworks, libraries and software.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "upb-lea/awesome-open-source-power-electronics",
+        "stars":  404,
+        "size":  11138,
+        "license":  null,
+        "desc":  "Lists open source power electronic tools",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "uPesy/easyeda2kicad.py",
+        "stars":  1820,
+        "size":  1870,
+        "license":  "AGPL-3.0",
+        "desc":  "Convert any LCSC components (including EasyEDA) to KiCad library",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "upsidedownlabs/BioAmp-EXG-Pill",
+        "stars":  465,
+        "size":  62570,
+        "license":  "NOASSERTION",
+        "desc":  "BioAmp EXG Pill is a small and elegant Analog Front End (AFE) board for BioPotential signal acquisition.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "uraimo/awesome-software-patreons",
+        "stars":  537,
+        "size":  195,
+        "license":  "NOASSERTION",
+        "desc":  "A curated list of awesome programmers and software projects you can support!",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "vascofazza/8bit-cpu",
+        "stars":  315,
+        "size":  22782,
+        "license":  "MIT",
+        "desc":  "Schematics \u0026 code for my 74LS-based 8-bit MK1 CPU",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "virtualagc/virtualagc",
+        "stars":  3421,
+        "size":  987301,
+        "license":  "NOASSERTION",
+        "desc":  "Virtual Apollo Guidance Computer (AGC) software",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "VoltAgent/claude-code-skills",
+        "stars":  38477,
+        "size":  1957,
+        "license":  "MIT",
+        "desc":  "Claude Code skills: a curated collection of 1000+ agent skills from official dev teams and the community, compatible with Claude Code, Codex, Gemini CLI, Cursor, and more.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "wareya/DIY-Gaming-Mouse",
+        "stars":  417,
+        "size":  4320,
+        "license":  null,
+        "desc":  "Completely open source DIY gaming mouse, including hardware (PCB, shell) design files",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "westonb/little-bee-B1",
+        "stars":  338,
+        "size":  26973,
+        "license":  "CC-BY-SA-4.0",
+        "desc":  "A high performance current \u0026 magnetic field probe",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "whowechina/mai_pico",
+        "stars":  484,
+        "size":  53181,
+        "license":  "NOASSERTION",
+        "desc":  "Pico controller for Maimai",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "will127534/FourThirdsEye",
+        "stars":  397,
+        "size":  11019,
+        "license":  "MIT",
+        "desc":  "Open source Raspberry Pi 5 compatible Micro Four Thirds camera module based on IMX294 ",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "will127534/IMU_Array",
+        "stars":  369,
+        "size":  175110,
+        "license":  "MIT",
+        "desc":  "32x IMU array sensor board based on ICM-42688-P and ICE40UP5K",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "will127534/OneInchEye",
+        "stars":  359,
+        "size":  4558,
+        "license":  "MIT",
+        "desc":  "A One Inch CMOS sensor (IMX283) camera board designed for Raspberry Pi",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "will127534/StarlightEye",
+        "stars":  339,
+        "size":  14184,
+        "license":  "MIT",
+        "desc":  "A IMX585 camera board designed for Raspberry Pi",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "willem-pennings/balancing-cube",
+        "stars":  1078,
+        "size":  15957,
+        "license":  "GPL-3.0",
+        "desc":  "A cube that balances itself in a corner or edge using reaction wheels",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "WisdomSky/LinuxServer-AppStore",
+        "stars":  456,
+        "size":  197766,
+        "license":  "GPL-3.0",
+        "desc":  "A CasaOS and ZimaOS custom Appstore containing over 100+ LinuxServer.io images.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "wntrblm/Castor_and_Pollux",
+        "stars":  591,
+        "size":  169244,
+        "license":  "NOASSERTION",
+        "desc":  "A Juno-inspired dual oscillator",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "Wren6991/RISCBoy",
+        "stars":  516,
+        "size":  51452,
+        "license":  null,
+        "desc":  "Portable games console, designed from scratch: CPU, graphics, PCB, and the kitchen sink",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "xjtuecho/EBAZ4205",
+        "stars":  826,
+        "size":  12039,
+        "license":  "MIT",
+        "desc":  "A 5$ Xilinx ZYNQ development board.",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "xym-ee/electronics",
+        "stars":  538,
+        "size":  14348,
+        "license":  null,
+        "desc":  "pÇÉt¼öF«¦pÇætö¦s¡És¡ªsƒ¦tíÇpÇétö¦F+»sêåµPÉpÇüµ¿íµïƒtö¦F+»pÇüµò¦s¡ùtö¦F+»pÇütö¦sè¢tö¦s¡ÉpÇé",
+        "default_branch":  "gitbook"
+    },
+    {
+        "full_name":  "yaqwsx/jlcparts",
+        "stars":  857,
+        "size":  1090100,
+        "license":  "MIT",
+        "desc":  "Better parametric search for components available for JLC PCB assembly",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "yaqwsx/KiKit",
+        "stars":  2093,
+        "size":  75301,
+        "license":  "MIT",
+        "desc":  "Automation tools for KiCAD",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "yaqwsx/PcbDraw",
+        "stars":  1464,
+        "size":  2196,
+        "license":  "MIT",
+        "desc":  "Convert your KiCAD board into a nicely looking 2D drawing suitable for pinout diagrams",
+        "default_branch":  "master"
+    },
+    {
+        "full_name":  "yaqwsx/Pinion",
+        "stars":  513,
+        "size":  11202,
+        "license":  "MIT",
+        "desc":  "Generate interactive and nice-looking diagrams for your PCBs!",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "yzfly/Awesome-MCP-ZH",
+        "stars":  7932,
+        "size":  3310,
+        "license":  "MIT",
+        "desc":  "MCP F¦äµ¦Ét¦+TÇën+î MCPµîçsìùn+îClaude MCPn+îMCP Servers, MCP Clients",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "Zhiyuan-Fan/Awesome-DeepSeek-Harness-Plugins",
+        "stars":  539,
+        "size":  196,
+        "license":  "MIT",
+        "desc":  "Curated DeepSeek Harness (DSH) plugins, extensions, tools, skills, clients, runtimes, integrations, and verified references GÇö English and Chinese.",
+        "default_branch":  "main"
+    },
+    {
+        "full_name":  "ZSWatch/ZSWatch",
+        "stars":  3489,
+        "size":  262258,
+        "license":  "GPL-3.0",
+        "desc":  "ZSWatch - the Open Source ZephyrGäó based Smartwatch, including both HW and FW.",
+        "default_branch":  "main"
+    }
+]

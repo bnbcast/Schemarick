@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-vivobook-s14-oled-s5406ma",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2565,
+  "clipNegMax": 0.1845,
+  "fgRatio": 0.3953,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "s13emagst.akamaized.net",
+  "sourceUrl": "https://s13emagst.akamaized.net/products/69097/69096372/images/res_71ae5ea678712e963081a42c3c86804d.jpg"
+}

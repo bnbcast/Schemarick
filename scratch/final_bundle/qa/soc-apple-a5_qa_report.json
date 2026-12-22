@@ -1,0 +1,18 @@
+{
+  "slug": "soc-apple-a5",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2691,
+  "clipNegMax": 0.179,
+  "fgRatio": 0.8812,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "macplus.net",
+  "sourceUrl": "https://www.macplus.net/app/uploads/2012/04/jpg_apl2498-from-apple-tv_branded.jpg"
+}

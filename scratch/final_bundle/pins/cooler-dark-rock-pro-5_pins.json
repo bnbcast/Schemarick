@@ -1,0 +1,68 @@
+{
+  "slug": "cooler-dark-rock-pro-5",
+  "name": "be quiet! Dark Rock Pro 5",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    145,
+    136,
+    168
+  ],
+  "w": 512,
+  "h": 374,
+  "hiresW": 1073,
+  "hiresH": 783,
+  "bbox": [
+    0.0494,
+    0.0677,
+    0.9506,
+    0.9323
+  ],
+  "source": "down-th.img.susercontent.com",
+  "sourceUrl": "https://down-th.img.susercontent.com/file/th-11134207-7r98v-lni35w7qjjn4a0",
+  "clipScore": 0.2105,
+  "pins": [
+    {
+      "id": "FGND",
+      "name": "GND (black)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2021,
+      "y": 0.8383
+    },
+    {
+      "id": "P12V",
+      "name": "+12V (yellow)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.3489,
+      "y": 0.8383
+    },
+    {
+      "id": "TACH",
+      "name": "TACH (green)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.4957,
+      "y": 0.8383
+    },
+    {
+      "id": "PWM",
+      "name": "PWM (blue)",
+      "type": "digital",
+      "buses": [
+        "GPIO",
+        "PWM"
+      ],
+      "x": 0.6425,
+      "y": 0.8383
+    }
+  ]
+}

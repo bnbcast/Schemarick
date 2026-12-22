@@ -1,0 +1,189 @@
+{
+  "slug": "wemos-d1-mini",
+  "name": "WEMOS D1 mini (ESP8266)",
+  "cat": "Microcontrollers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    34.2,
+    25.6,
+    3.2
+  ],
+  "w": 393,
+  "h": 512,
+  "hiresW": 1102,
+  "hiresH": 1436,
+  "bbox": [
+    0.0644,
+    0.0494,
+    0.9356,
+    0.9506
+  ],
+  "source": "wemos.cc",
+  "sourceUrl": "https://www.wemos.cc/en/latest/_images/d1_mini_v4.0.0_1_16x16.png",
+  "clipScore": 0.2426,
+  "pins": [
+    {
+      "id": "TX",
+      "name": "TX",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.1958,
+      "y": 0.2579
+    },
+    {
+      "id": "RX",
+      "name": "RX",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.1958,
+      "y": 0.3282
+    },
+    {
+      "id": "A0",
+      "name": "A0",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1958,
+      "y": 0.3985
+    },
+    {
+      "id": "D0",
+      "name": "D0 / GPIO16",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1958,
+      "y": 0.4688
+    },
+    {
+      "id": "D1",
+      "name": "D1 / GPIO5",
+      "type": "digital",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.1958,
+      "y": 0.539
+    },
+    {
+      "id": "D2",
+      "name": "D2 / GPIO4",
+      "type": "digital",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.1958,
+      "y": 0.6093
+    },
+    {
+      "id": "D3",
+      "name": "D3 / GPIO0",
+      "type": "digital",
+      "buses": [
+        "CTRL",
+        "GPIO"
+      ],
+      "x": 0.1958,
+      "y": 0.6796
+    },
+    {
+      "id": "D4",
+      "name": "D4 / GPIO2",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1958,
+      "y": 0.7499
+    },
+    {
+      "id": "D5",
+      "name": "D5 / GPIO14",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8595,
+      "y": 0.2579
+    },
+    {
+      "id": "D6",
+      "name": "D6 / GPIO12",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8595,
+      "y": 0.3282
+    },
+    {
+      "id": "D7",
+      "name": "D7 / GPIO13",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8595,
+      "y": 0.3985
+    },
+    {
+      "id": "D8",
+      "name": "D8 / GPIO15",
+      "type": "digital",
+      "buses": [
+        "CTRL",
+        "GPIO"
+      ],
+      "x": 0.8595,
+      "y": 0.4688
+    },
+    {
+      "id": "GND",
+      "name": "G",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8595,
+      "y": 0.539
+    },
+    {
+      "id": "5V",
+      "name": "5V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8595,
+      "y": 0.6093
+    },
+    {
+      "id": "3V3",
+      "name": "3V3",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8595,
+      "y": 0.6796
+    },
+    {
+      "id": "RST",
+      "name": "RST",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.8595,
+      "y": 0.7499
+    }
+  ]
+}

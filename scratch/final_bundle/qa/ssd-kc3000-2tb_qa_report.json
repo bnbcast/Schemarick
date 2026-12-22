@@ -1,0 +1,18 @@
+{
+  "slug": "ssd-kc3000-2tb",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2143,
+  "clipNegMax": 0.1809,
+  "fgRatio": 0.2215,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "down-id.img.susercontent.com",
+  "sourceUrl": "https://down-id.img.susercontent.com/file/id-11134207-7r98z-lq8z8s16rvea2b"
+}

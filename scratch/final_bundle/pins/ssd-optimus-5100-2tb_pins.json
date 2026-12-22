@@ -1,0 +1,107 @@
+{
+  "slug": "ssd-optimus-5100-2tb",
+  "name": "SanDisk Optimus 5100 2TB NVMe SSD",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    61.6,
+    17.9,
+    3.2
+  ],
+  "w": 512,
+  "h": 178,
+  "hiresW": 1094,
+  "hiresH": 380,
+  "bbox": [
+    0.0494,
+    0.1421,
+    0.9506,
+    0.8579
+  ],
+  "source": "plecom.imgix.net",
+  "sourceUrl": "https://plecom.imgix.net/iit-458113-681748.png?fit=fillmax&fill=solid&fill-color=ffffff&auto=format&w=1000&h=1000",
+  "clipScore": 0.1982,
+  "pins": [
+    {
+      "id": "P3V3",
+      "name": "+3.3V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.157,
+      "y": 0.7443
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2241,
+      "y": 0.7443
+    },
+    {
+      "id": "PETP0",
+      "name": "PETP0",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.2913,
+      "y": 0.7443
+    },
+    {
+      "id": "PETN0",
+      "name": "PETN0",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3584,
+      "y": 0.7443
+    },
+    {
+      "id": "PERP0",
+      "name": "PERP0",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.4254,
+      "y": 0.7443
+    },
+    {
+      "id": "PERN0",
+      "name": "PERN0",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.4925,
+      "y": 0.7443
+    },
+    {
+      "id": "CLKREQ",
+      "name": "CLKREQ#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.5596,
+      "y": 0.7443
+    },
+    {
+      "id": "PERST",
+      "name": "PERST#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.6267,
+      "y": 0.7443
+    }
+  ]
+}

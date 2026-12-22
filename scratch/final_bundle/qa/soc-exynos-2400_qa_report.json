@@ -1,0 +1,18 @@
+{
+  "slug": "soc-exynos-2400",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2383,
+  "clipNegMax": 0.1631,
+  "fgRatio": 0.1562,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "images.droidsans.com",
+  "sourceUrl": "https://images.droidsans.com/wp-content/uploads/2023/10/photo1696566805.jpeg"
+}

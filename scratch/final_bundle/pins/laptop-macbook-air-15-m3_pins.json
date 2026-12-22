@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-macbook-air-15-m3",
+  "name": "Apple MacBook Air 15 (M3, 2024)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    340.4,
+    237.6,
+    11.5
+  ],
+  "w": 512,
+  "h": 394,
+  "hiresW": 1145,
+  "hiresH": 880,
+  "bbox": [
+    0.0498,
+    0.0648,
+    0.9502,
+    0.9352
+  ],
+  "source": "p.turbosquid.com",
+  "sourceUrl": "https://p.turbosquid.com/ts-thumb/nY/eV1B46/yI/applemacbookair15inchesstarlight3dmodel009/jpg/1692113459/1920x1080/fit_q87/f2c3bd45a546022f701a09b27f3e549be796be6a/applemacbookair15inchesstarlight3dmodel009.jpg",
+  "clipScore": 0.1963,
+  "pins": [
+    {
+      "id": "MAGSAFE",
+      "name": "MagSafe 3",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1722,
+      "y": 0.8395
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2815,
+      "y": 0.8395
+    },
+    {
+      "id": "TB",
+      "name": "2\u00d7 Thunderbolt/USB4",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3908,
+      "y": 0.8395
+    },
+    {
+      "id": "DISPLAY",
+      "name": "15.3in Liquid Retina",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8395
+    },
+    {
+      "id": "RAM",
+      "name": "Unified memory",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6092,
+      "y": 0.8395
+    },
+    {
+      "id": "STORAGE",
+      "name": "Storage",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7185,
+      "y": 0.8395
+    },
+    {
+      "id": "BATT",
+      "name": "66.5Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8278,
+      "y": 0.8395
+    }
+  ]
+}

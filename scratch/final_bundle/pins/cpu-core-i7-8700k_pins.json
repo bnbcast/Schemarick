@@ -1,0 +1,87 @@
+{
+  "slug": "cpu-core-i7-8700k",
+  "name": "Intel Core i7-8700K (LGA1151)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    56,
+    56,
+    3.2
+  ],
+  "w": 512,
+  "h": 302,
+  "hiresW": 1170,
+  "hiresH": 690,
+  "bbox": [
+    0.0496,
+    0.0841,
+    0.9504,
+    0.9159
+  ],
+  "source": "wikimedia.org",
+  "sourceUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/47/Intel%4014nm%2B%2B%40CoffeeLake%40Coffee_Lake-S%40i7-8700K%40SR3QR_DSC03079-DSC03130.jpg/1280px-Intel%4014nm%2B%2B%40CoffeeLake%40Coffee_Lake-S%40i7-8700K%40SR3QR_DSC03079-DSC03130.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "clipScore": 0.2525,
+  "pins": [
+    {
+      "id": "VCCIN",
+      "name": "VCCIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1393,
+      "y": 0.3486
+    },
+    {
+      "id": "VCORE",
+      "name": "VCORE",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1393,
+      "y": 0.5
+    },
+    {
+      "id": "VCCIO",
+      "name": "VCCIO",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1393,
+      "y": 0.6514
+    },
+    {
+      "id": "VSS",
+      "name": "VSS (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8607,
+      "y": 0.5
+    },
+    {
+      "id": "PLTRST",
+      "name": "PLTRST#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8607,
+      "y": 0.3486
+    },
+    {
+      "id": "BCLK",
+      "name": "BCLK",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8607,
+      "y": 0.6514
+    }
+  ]
+}

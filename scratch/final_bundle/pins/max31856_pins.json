@@ -1,0 +1,167 @@
+{
+  "slug": "max31856",
+  "name": "ADI MAX31856 Thermocouple IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "SOIC",
+  "dimsMm": [
+    8.89,
+    3.9,
+    3.2
+  ],
+  "w": 329,
+  "h": 512,
+  "hiresW": 332,
+  "hiresH": 516,
+  "bbox": [
+    0.0783,
+    0.0504,
+    0.9217,
+    0.9496
+  ],
+  "source": "blender-cycles-jedec",
+  "sourceUrl": "https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/255cd7ac37ae896268122e58f090fb2b20c4ef0e/Package_SO.3dshapes/SOIC-14_3.9x8.7mm_P1.27mm.step",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "AGND",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0906,
+      "y": 0.145
+    },
+    {
+      "id": "2",
+      "name": "BIAS",
+      "type": "analog-out",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.0906,
+      "y": 0.2645
+    },
+    {
+      "id": "3",
+      "name": "T-",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.0906,
+      "y": 0.3841
+    },
+    {
+      "id": "4",
+      "name": "T+",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.0906,
+      "y": 0.5036
+    },
+    {
+      "id": "5",
+      "name": "AVDD",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0906,
+      "y": 0.6231
+    },
+    {
+      "id": "6",
+      "name": "DNC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0906,
+      "y": 0.7427
+    },
+    {
+      "id": "7",
+      "name": "DRDY",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0906,
+      "y": 0.8622
+    },
+    {
+      "id": "8",
+      "name": "DVDD",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9094,
+      "y": 0.8622
+    },
+    {
+      "id": "9",
+      "name": "CS",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9094,
+      "y": 0.7427
+    },
+    {
+      "id": "10",
+      "name": "SCK",
+      "type": "clock",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.9094,
+      "y": 0.6231
+    },
+    {
+      "id": "11",
+      "name": "SDO",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9094,
+      "y": 0.5036
+    },
+    {
+      "id": "12",
+      "name": "SDI",
+      "type": "digital",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.9094,
+      "y": 0.3841
+    },
+    {
+      "id": "13",
+      "name": "FAULT",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9094,
+      "y": 0.2645
+    },
+    {
+      "id": "14",
+      "name": "DGND",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9094,
+      "y": 0.145
+    }
+  ]
+}

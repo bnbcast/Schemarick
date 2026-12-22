@@ -1,0 +1,62 @@
+{
+  "slug": "arduino-mega-2560",
+  "name": "Arduino Mega 2560",
+  "category": "Microcontrollers",
+  "sourceUrl": "https://admin.techshopbd.com/uploads/product/Arduino-Mega-2560-Top.jpg",
+  "referenceType": "real-photo",
+  "physicalSide": "top",
+  "mirrored": false,
+  "route": "ROUTE_S_REFERENCE_STRICT",
+  "model": "ZhengPeng7/BiRefNet_HR-matting",
+  "modelLicense": "MIT",
+  "overall_pass": true,
+  "sourceSha256": "4d213945cf6a043921da3779581cd115d4a8e852c7d29001e91ebb90e4597368",
+  "nativeSize": [
+    1280,
+    720
+  ],
+  "canonicalSize": [
+    512,
+    279
+  ],
+  "file": "photos/arduino-mega-2560.webp",
+  "bytes": 173630,
+  "alphaMode": "birefnet",
+  "alphaSource": "canonical-existing-mask",
+  "alphaCoverage": 0.66006,
+  "referenceSize": [
+    709,
+    353
+  ],
+  "canonicalBboxPixels": [
+    27,
+    26,
+    486,
+    253
+  ],
+  "orientation": {
+    "oldTiltDeg": -0.21,
+    "sourceTiltDeg": -0.21,
+    "quarterTurnDeg": 0,
+    "tiltAppliedDeg": 0.0
+  },
+  "pixel_identity_score": 1.0,
+  "maxDeltaE2000": 0.0,
+  "meanDeltaE2000": 0.0,
+  "silhouette_iou": 0.985117,
+  "ssim": 1.0,
+  "ssimVsOldRelit": 0.9112,
+  "roundtrip_max_rgb_diff": 0,
+  "roundtrip_alpha_max_diff": 0,
+  "strictRgbIdentity": true,
+  "same_side_orientation_ok": true,
+  "zero_overlap_ok": true,
+  "silkscreen_ocr_ok": true,
+  "missing_or_extra_parts_ok": true,
+  "alpha_edge_ok": true,
+  "strict_gate_pass": true,
+  "reference": "canonical real photo (native pixels resampled to canonical canvas; background removed)",
+  "pin_positions_inherited": true,
+  "notes": "RGB = unmodified native reference pixels resampled (LANCZOS) into canonical silhouette bbox; no relight/CLAHE/diffusion. Alpha/mask and pin coordinates unchanged from verified manifest.",
+  "durationSec": 1.87
+}

@@ -1,0 +1,23 @@
+{
+  "slug": "ws2812b",
+  "name": null,
+  "w": 512,
+  "h": 470,
+  "artBbox": [
+    36,
+    69,
+    477,
+    401
+  ],
+  "alphaCoverage": 0.39857,
+  "maxAlpha": 255,
+  "file": "photos/ws2812b.webp",
+  "bytes": 12462,
+  "route": "ROUTE_SELF_PROCEDURAL",
+  "referenceType": "procedural-3d-2.5d",
+  "license": "original-self-authored",
+  "source": "self-rendered procedural geometry (Pillow/NumPy)",
+  "roundtripMaxDiff": 255,
+  "qaPassed": true,
+  "renderSec": 14.13
+}

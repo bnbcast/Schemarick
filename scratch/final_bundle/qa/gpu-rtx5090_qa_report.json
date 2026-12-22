@@ -1,0 +1,18 @@
+{
+  "slug": "gpu-rtx5090",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2262,
+  "clipNegMax": 0.1708,
+  "fgRatio": 0.7113,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "wikimedia.org",
+  "sourceUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Palit_GeForce_RTX_5090_Gamerock_20250530_HOF3873_RAW-Export_cens.png/1280px-Palit_GeForce_RTX_5090_Gamerock_20250530_HOF3873_RAW-Export_cens.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+}

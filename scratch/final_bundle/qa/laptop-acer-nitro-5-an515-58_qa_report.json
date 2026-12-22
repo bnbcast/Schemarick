@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-acer-nitro-5-an515-58",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2469,
+  "clipNegMax": 0.176,
+  "fgRatio": 0.5769,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "m.media-amazon.com",
+  "sourceUrl": "https://m.media-amazon.com/images/I/71ctRE34RuL.jpg"
+}

@@ -1,0 +1,18 @@
+{
+  "slug": "hc-12-module",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.1917,
+  "clipNegMax": 0.1862,
+  "fgRatio": 0.1639,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "images-cdn.ubuy.co.in",
+  "sourceUrl": "https://images-cdn.ubuy.co.in/64537f4af96f530f2f55ea78-433mhz-hc-12-si4463-wireless-serial-port.jpg"
+}

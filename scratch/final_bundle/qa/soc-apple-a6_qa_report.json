@@ -1,0 +1,18 @@
+{
+  "slug": "soc-apple-a6",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2842,
+  "clipNegMax": 0.1905,
+  "fgRatio": 0.2394,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "notebookcheck.com",
+  "sourceUrl": "https://www.notebookcheck.com/fileadmin/Notebooks/News/_nc/iPhone_5c_1.jpg"
+}

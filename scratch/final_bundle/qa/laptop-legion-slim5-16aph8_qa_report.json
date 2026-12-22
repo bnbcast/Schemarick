@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-legion-slim5-16aph8",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.3194,
+  "clipNegMax": 0.2245,
+  "fgRatio": 0.6071,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "media.notebookinfo.de",
+  "sourceUrl": "https://media.notebookinfo.de/produkt/44927/841x752/center/f3f5f7/lenovo-legion-slim-5-g8-16aph8-82y9cto1wwde1-5.jpg"
+}

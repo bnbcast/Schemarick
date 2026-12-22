@@ -1,0 +1,18 @@
+{
+  "slug": "esp32-du1906",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2523,
+  "clipNegMax": 0.2021,
+  "fgRatio": 0.2955,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "sc04.alicdn.com",
+  "sourceUrl": "https://sc04.alicdn.com/kf/Hd465983e357349b390ca3f4c58e85e03f/237766193/Hd465983e357349b390ca3f4c58e85e03f.jpg"
+}

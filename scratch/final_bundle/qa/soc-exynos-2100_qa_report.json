@@ -1,0 +1,18 @@
+{
+  "slug": "soc-exynos-2100",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2623,
+  "clipNegMax": 0.1725,
+  "fgRatio": 0.2702,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "androidauthority.com",
+  "sourceUrl": "https://www.androidauthority.com/wp-content/uploads/2021/01/Samsung-Exynos-2100-graphic-1536w-864h.jpg"
+}

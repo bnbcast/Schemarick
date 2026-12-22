@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-vivobook-pro-15-n6506",
+  "name": "ASUS Vivobook Pro 15 OLED (N6506)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    355.7,
+    235.3,
+    19.9
+  ],
+  "w": 512,
+  "h": 331,
+  "hiresW": 1514,
+  "hiresH": 979,
+  "bbox": [
+    0.0495,
+    0.0766,
+    0.9505,
+    0.9234
+  ],
+  "source": "media.ldlc.com",
+  "sourceUrl": "https://media.ldlc.com/r1600/ld/products/00/06/03/53/LD0006035317_0006069140.jpg",
+  "clipScore": 0.2697,
+  "pins": [
+    {
+      "id": "DCIN",
+      "name": "Barrel DC-in",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1721,
+      "y": 0.8303
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2813,
+      "y": 0.8303
+    },
+    {
+      "id": "DISPLAY",
+      "name": "15.6in 3K OLED",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3907,
+      "y": 0.8303
+    },
+    {
+      "id": "RAM",
+      "name": "8GB + SO-DIMM",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8303
+    },
+    {
+      "id": "STORAGE",
+      "name": "2\u00d7 M.2 2280",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6093,
+      "y": 0.8303
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7187,
+      "y": 0.8303
+    },
+    {
+      "id": "BATT",
+      "name": "75Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8279,
+      "y": 0.8303
+    }
+  ]
+}

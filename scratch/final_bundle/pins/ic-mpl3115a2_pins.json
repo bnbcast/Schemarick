@@ -1,0 +1,106 @@
+{
+  "slug": "ic-mpl3115a2",
+  "name": "NXP MPL3115A2 Pressure Sensor IC (LGA-8)",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "MEMS_LGA_SENSOR",
+  "dimsMm": [
+    3,
+    3,
+    3.2
+  ],
+  "w": 512,
+  "h": 407,
+  "hiresW": 516,
+  "hiresH": 410,
+  "bbox": [
+    0.0504,
+    0.0634,
+    0.9496,
+    0.9366
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VDD",
+      "name": "VDD (1)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0748,
+      "y": 0.1886
+    },
+    {
+      "id": "CAP",
+      "name": "CAP (2)",
+      "type": "analog",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0748,
+      "y": 0.3962
+    },
+    {
+      "id": "GND",
+      "name": "GND (3)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.0748,
+      "y": 0.6038
+    },
+    {
+      "id": "VDDIO",
+      "name": "VDDIO (4)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0748,
+      "y": 0.8114
+    },
+    {
+      "id": "SCL",
+      "name": "SCL (8)",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.9252,
+      "y": 0.8114
+    },
+    {
+      "id": "SDA",
+      "name": "SDL/SDA (7)",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.9252,
+      "y": 0.6038
+    },
+    {
+      "id": "INT1",
+      "name": "INT1 (6)",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.9252,
+      "y": 0.3962
+    },
+    {
+      "id": "INT2",
+      "name": "INT2 (5)",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.9252,
+      "y": 0.1886
+    }
+  ]
+}

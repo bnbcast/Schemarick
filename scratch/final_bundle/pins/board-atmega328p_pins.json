@@ -1,0 +1,315 @@
+{
+  "slug": "board-atmega328p",
+  "name": "ATmega328P-PU (PDIP-28)",
+  "cat": "Microcontrollers",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DIP",
+  "dimsMm": [
+    34.8,
+    7.62,
+    3.2
+  ],
+  "w": 164,
+  "h": 512,
+  "hiresW": 164,
+  "hiresH": 513,
+  "bbox": [
+    0.1524,
+    0.0487,
+    0.8476,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "PC6 / RESET",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.1627,
+      "y": 0.0972
+    },
+    {
+      "id": "2",
+      "name": "PD0 / RXD",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.1627,
+      "y": 0.1593
+    },
+    {
+      "id": "3",
+      "name": "PD1 / TXD",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.1627,
+      "y": 0.2213
+    },
+    {
+      "id": "4",
+      "name": "PD2 / INT0",
+      "type": "digital",
+      "buses": [
+        "CTRL",
+        "GPIO"
+      ],
+      "x": 0.1627,
+      "y": 0.2834
+    },
+    {
+      "id": "5",
+      "name": "PD3 / OC2B / INT1",
+      "type": "pwm",
+      "buses": [
+        "CTRL",
+        "PWM"
+      ],
+      "x": 0.1627,
+      "y": 0.3455
+    },
+    {
+      "id": "6",
+      "name": "PD4 / XCK / T0",
+      "type": "digital",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.1627,
+      "y": 0.4075
+    },
+    {
+      "id": "7",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1627,
+      "y": 0.4696
+    },
+    {
+      "id": "8",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1627,
+      "y": 0.5317
+    },
+    {
+      "id": "9",
+      "name": "PB6 / XTAL1 / TOSC1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1627,
+      "y": 0.5937
+    },
+    {
+      "id": "10",
+      "name": "PB7 / XTAL2 / TOSC2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1627,
+      "y": 0.6558
+    },
+    {
+      "id": "11",
+      "name": "PD5 / OC0B / T1",
+      "type": "pwm",
+      "buses": [
+        "GPIO",
+        "PWM"
+      ],
+      "x": 0.1627,
+      "y": 0.7179
+    },
+    {
+      "id": "12",
+      "name": "PD6 / OC0A / AIN0",
+      "type": "pwm",
+      "buses": [
+        "GPIO",
+        "PWM"
+      ],
+      "x": 0.1627,
+      "y": 0.7799
+    },
+    {
+      "id": "13",
+      "name": "PD7 / AIN1",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1627,
+      "y": 0.842
+    },
+    {
+      "id": "14",
+      "name": "PB0 / ICP1 / CLKO",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1627,
+      "y": 0.904
+    },
+    {
+      "id": "28",
+      "name": "PC5 / ADC5 / SCL",
+      "type": "i2c",
+      "buses": [
+        "ADC",
+        "I2C"
+      ],
+      "x": 0.8373,
+      "y": 0.904
+    },
+    {
+      "id": "27",
+      "name": "PC4 / ADC4 / SDA",
+      "type": "i2c",
+      "buses": [
+        "ADC",
+        "I2C"
+      ],
+      "x": 0.8373,
+      "y": 0.842
+    },
+    {
+      "id": "26",
+      "name": "PC3 / ADC3",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.8373,
+      "y": 0.7799
+    },
+    {
+      "id": "25",
+      "name": "PC2 / ADC2",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.8373,
+      "y": 0.7179
+    },
+    {
+      "id": "24",
+      "name": "PC1 / ADC1",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.8373,
+      "y": 0.6558
+    },
+    {
+      "id": "23",
+      "name": "PC0 / ADC0",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.8373,
+      "y": 0.5937
+    },
+    {
+      "id": "22",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8373,
+      "y": 0.5317
+    },
+    {
+      "id": "21",
+      "name": "AREF",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8373,
+      "y": 0.4696
+    },
+    {
+      "id": "20",
+      "name": "AVCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8373,
+      "y": 0.4075
+    },
+    {
+      "id": "19",
+      "name": "PB5 / SCK",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.8373,
+      "y": 0.3455
+    },
+    {
+      "id": "18",
+      "name": "PB4 / MISO",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.8373,
+      "y": 0.2834
+    },
+    {
+      "id": "17",
+      "name": "PB3 / MOSI / OC2A",
+      "type": "spi",
+      "buses": [
+        "SPI",
+        "PWM"
+      ],
+      "x": 0.8373,
+      "y": 0.2213
+    },
+    {
+      "id": "16",
+      "name": "PB2 / SS / OC1B",
+      "type": "spi",
+      "buses": [
+        "SPI",
+        "PWM"
+      ],
+      "x": 0.8373,
+      "y": 0.1593
+    },
+    {
+      "id": "15",
+      "name": "PB1 / OC1A",
+      "type": "pwm",
+      "buses": [
+        "GPIO",
+        "PWM"
+      ],
+      "x": 0.8373,
+      "y": 0.0972
+    }
+  ]
+}

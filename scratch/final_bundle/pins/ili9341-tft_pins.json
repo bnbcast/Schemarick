@@ -1,0 +1,178 @@
+{
+  "slug": "ili9341-tft",
+  "name": "ILI9341 2.8\u2033 TFT Display Module",
+  "cat": "Actuators & Displays",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    53.2,
+    48.2,
+    3.2
+  ],
+  "w": 293,
+  "h": 463,
+  "hiresW": 293,
+  "hiresH": 463,
+  "bbox": [
+    0.0785,
+    0.0497,
+    0.9215,
+    0.9503
+  ],
+  "source": "elecrow.com",
+  "sourceUrl": "https://www.elecrow.com/media/catalog/product/cache/b6b9577937e6a96f50e53ddc42983628/2/_/2.8inch_tft_spi_module.jpg",
+  "clipScore": 0.2381,
+  "screenRect": [
+    0.1797,
+    0.2118,
+    0.8203,
+    0.7702
+  ],
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1649,
+      "y": 0.1855
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1649,
+      "y": 0.2331
+    },
+    {
+      "id": "CS",
+      "name": "CS",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.1649,
+      "y": 0.2856
+    },
+    {
+      "id": "RST",
+      "name": "RST",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.1649,
+      "y": 0.3332
+    },
+    {
+      "id": "DC",
+      "name": "DC",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1649,
+      "y": 0.3809
+    },
+    {
+      "id": "MOSI",
+      "name": "MOSI (SDI)",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.1649,
+      "y": 0.4333
+    },
+    {
+      "id": "SCK",
+      "name": "SCK",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.1649,
+      "y": 0.4809
+    },
+    {
+      "id": "LED",
+      "name": "LED",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1649,
+      "y": 0.5286
+    },
+    {
+      "id": "MISO",
+      "name": "MISO (SDO)",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.1649,
+      "y": 0.5762
+    },
+    {
+      "id": "T_CLK",
+      "name": "T_CLK",
+      "type": "spi",
+      "buses": [
+        "Touch",
+        "SPI"
+      ],
+      "x": 0.1649,
+      "y": 0.6287
+    },
+    {
+      "id": "T_CS",
+      "name": "T_CS",
+      "type": "spi",
+      "buses": [
+        "Touch",
+        "SPI"
+      ],
+      "x": 0.1649,
+      "y": 0.6763
+    },
+    {
+      "id": "T_DI",
+      "name": "T_DI",
+      "type": "spi",
+      "buses": [
+        "Touch",
+        "SPI"
+      ],
+      "x": 0.1649,
+      "y": 0.724
+    },
+    {
+      "id": "T_DO",
+      "name": "T_DO",
+      "type": "spi",
+      "buses": [
+        "Touch",
+        "SPI"
+      ],
+      "x": 0.1649,
+      "y": 0.7764
+    },
+    {
+      "id": "PEN",
+      "name": "T_IRQ (PEN)",
+      "type": "digital",
+      "buses": [
+        "Touch",
+        "CTRL"
+      ],
+      "x": 0.1649,
+      "y": 0.824
+    }
+  ]
+}

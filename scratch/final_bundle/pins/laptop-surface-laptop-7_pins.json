@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-surface-laptop-7",
+  "name": "Microsoft Surface Laptop 7 (13.8in / 15in)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    329,
+    239,
+    18.26
+  ],
+  "w": 512,
+  "h": 342,
+  "hiresW": 997,
+  "hiresH": 666,
+  "bbox": [
+    0.0491,
+    0.0736,
+    0.9509,
+    0.9264
+  ],
+  "source": "scr.wfcdn.de",
+  "sourceUrl": "https://scr.wfcdn.de/29086/Microsoft-Surface-Laptop-7-13-1738196552-0-0.jpg",
+  "clipScore": 0.2276,
+  "pins": [
+    {
+      "id": "USBC",
+      "name": "2\u00d7 USB-C (charge)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1718,
+      "y": 0.8326
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2812,
+      "y": 0.8326
+    },
+    {
+      "id": "DISPLAY",
+      "name": "PixelSense Flow",
+      "type": "signal",
+      "buses": [
+        "Touch"
+      ],
+      "x": 0.3906,
+      "y": 0.8326
+    },
+    {
+      "id": "RAM",
+      "name": "LPDDR5x",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8326
+    },
+    {
+      "id": "STORAGE",
+      "name": "Removable SSD",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6094,
+      "y": 0.8326
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7188,
+      "y": 0.8326
+    },
+    {
+      "id": "BATT",
+      "name": "54/66Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8282,
+      "y": 0.8326
+    }
+  ]
+}

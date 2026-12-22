@@ -1,0 +1,18 @@
+{
+  "slug": "soc-snapdragon-400",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2314,
+  "clipNegMax": 0.1718,
+  "fgRatio": 0.7714,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "static.retailworldvn.com",
+  "sourceUrl": "https://static.retailworldvn.com/News/1576178/urutan-seri-chipset-snapdragon-400-845x442.png"
+}

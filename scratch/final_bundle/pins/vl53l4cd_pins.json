@@ -1,0 +1,86 @@
+{
+  "slug": "vl53l4cd",
+  "name": "VL53L4CD Time-of-Flight (Long Range)",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    47.6,
+    34.2,
+    3.2
+  ],
+  "w": 512,
+  "h": 382,
+  "hiresW": 726,
+  "hiresH": 542,
+  "bbox": [
+    0.0496,
+    0.0664,
+    0.9504,
+    0.9336
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VIN",
+      "name": "VIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.3007,
+      "y": 0.7674
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.3804,
+      "y": 0.7674
+    },
+    {
+      "id": "SCL",
+      "name": "SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.4602,
+      "y": 0.7674
+    },
+    {
+      "id": "SDA",
+      "name": "SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.5398,
+      "y": 0.7674
+    },
+    {
+      "id": "GPIO1",
+      "name": "GPIO1",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.6196,
+      "y": 0.7674
+    },
+    {
+      "id": "XSHUT",
+      "name": "XSHUT",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.6993,
+      "y": 0.7674
+    }
+  ]
+}

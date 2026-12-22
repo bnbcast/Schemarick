@@ -1,0 +1,106 @@
+{
+  "slug": "ic-esp32c6",
+  "name": "Espressif ESP32-C6 Bare Chip (QFN40/QFN32)",
+  "cat": "Microcontrollers",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "QFN_DFN",
+  "dimsMm": [
+    7,
+    7,
+    3.2
+  ],
+  "w": 512,
+  "h": 474,
+  "hiresW": 516,
+  "hiresH": 478,
+  "bbox": [
+    0.0504,
+    0.0544,
+    0.9496,
+    0.9456
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VDDA1",
+      "name": "VDDA1",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.1816
+    },
+    {
+      "id": "VDDA2",
+      "name": "VDDA2",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.3939
+    },
+    {
+      "id": "VDDA3P3",
+      "name": "VDDA3P3",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.6061
+    },
+    {
+      "id": "VDDPST1",
+      "name": "VDDPST1",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.8184
+    },
+    {
+      "id": "VDDPST2",
+      "name": "VDDPST2",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9335,
+      "y": 0.8184
+    },
+    {
+      "id": "VDDSPI",
+      "name": "VDD_SPI",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9335,
+      "y": 0.6061
+    },
+    {
+      "id": "GND41",
+      "name": "GND (41/33)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.9335,
+      "y": 0.3939
+    },
+    {
+      "id": "GPIOX",
+      "name": "GPIO \u26a0",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9335,
+      "y": 0.1816
+    }
+  ]
+}

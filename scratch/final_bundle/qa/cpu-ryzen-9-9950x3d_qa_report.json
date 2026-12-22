@@ -1,0 +1,18 @@
+{
+  "slug": "cpu-ryzen-9-9950x3d",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2969,
+  "clipNegMax": 0.2058,
+  "fgRatio": 0.792,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "cdn.hstatic.net",
+  "sourceUrl": "https://cdn.hstatic.net/products/200000420363/_new_-_nh-sp-web_a0db93ed4f864aea8f076a15073e4382_master.png"
+}

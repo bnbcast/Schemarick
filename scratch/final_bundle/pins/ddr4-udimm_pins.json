@@ -1,0 +1,117 @@
+{
+  "slug": "ddr4-udimm",
+  "name": "DDR4-3200 UDIMM 16GB",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    89.6,
+    26.9,
+    3.2
+  ],
+  "w": 512,
+  "h": 158,
+  "hiresW": 668,
+  "hiresH": 206,
+  "bbox": [
+    0.0494,
+    0.1602,
+    0.9506,
+    0.8398
+  ],
+  "source": "system-max.com",
+  "sourceUrl": "https://www.system-max.com/wp-content/uploads/2023/07/Crucial-16GB-DDR4-3200-UDIMM.jpg",
+  "clipScore": 0.233,
+  "pins": [
+    {
+      "id": "VDD",
+      "name": "VDD",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1515,
+      "y": 0.7577
+    },
+    {
+      "id": "VSS",
+      "name": "VSS",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2386,
+      "y": 0.7577
+    },
+    {
+      "id": "CK_P",
+      "name": "CK+ (CK_t)",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3257,
+      "y": 0.7577
+    },
+    {
+      "id": "CK_N",
+      "name": "CK\u2212 (CK_c)",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.4129,
+      "y": 0.7577
+    },
+    {
+      "id": "CS_N",
+      "name": "CS#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.5,
+      "y": 0.7577
+    },
+    {
+      "id": "CKE",
+      "name": "CKE",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.5872,
+      "y": 0.7577
+    },
+    {
+      "id": "ADDR",
+      "name": "ADDR (A/BA/BG)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.6743,
+      "y": 0.7577
+    },
+    {
+      "id": "DQ",
+      "name": "DQ0\u201363",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7614,
+      "y": 0.7577
+    },
+    {
+      "id": "DQS",
+      "name": "DQS",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8485,
+      "y": 0.7577
+    }
+  ]
+}

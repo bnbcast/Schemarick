@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-macbook-pro-14-m4",
+  "name": "Apple MacBook Pro 14 (M4 Pro)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    312.6,
+    221.2,
+    15.5
+  ],
+  "w": 512,
+  "h": 367,
+  "hiresW": 1094,
+  "hiresH": 784,
+  "bbox": [
+    0.0494,
+    0.0689,
+    0.9506,
+    0.9311
+  ],
+  "source": "img.freepik.com",
+  "sourceUrl": "https://img.freepik.com/premium-photo/isolated-apple-macbook-pro-laptop-front-view-showcasing-its-retin-white-background-clean_655090-800412.jpg?w=996",
+  "clipScore": 0.2233,
+  "pins": [
+    {
+      "id": "MAGSAFE",
+      "name": "MagSafe 3",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1719,
+      "y": 0.8363
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2813,
+      "y": 0.8363
+    },
+    {
+      "id": "TB",
+      "name": "3\u00d7 Thunderbolt 5",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3907,
+      "y": 0.8363
+    },
+    {
+      "id": "HDMI",
+      "name": "HDMI",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8363
+    },
+    {
+      "id": "SDXC",
+      "name": "SDXC slot",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6093,
+      "y": 0.8363
+    },
+    {
+      "id": "AUDIO",
+      "name": "Headphone jack",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7187,
+      "y": 0.8363
+    },
+    {
+      "id": "DISPLAY",
+      "name": "Liquid Retina XDR",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8281,
+      "y": 0.8363
+    }
+  ]
+}

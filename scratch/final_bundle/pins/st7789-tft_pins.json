@@ -1,0 +1,108 @@
+{
+  "slug": "st7789-tft",
+  "name": "ST7789 1.54\u2033 IPS TFT Display",
+  "cat": "Actuators & Displays",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    53.2,
+    48.2,
+    3.2
+  ],
+  "w": 512,
+  "h": 468,
+  "hiresW": 726,
+  "hiresH": 664,
+  "bbox": [
+    0.0496,
+    0.0542,
+    0.9504,
+    0.9458
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2662,
+      "y": 0.8296
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.3335,
+      "y": 0.8296
+    },
+    {
+      "id": "SDA",
+      "name": "SDA (DIN)",
+      "type": "spi",
+      "buses": [
+        "I2C",
+        "SPI"
+      ],
+      "x": 0.4009,
+      "y": 0.8296
+    },
+    {
+      "id": "SCL",
+      "name": "SCL (CLK)",
+      "type": "spi",
+      "buses": [
+        "I2C",
+        "SPI"
+      ],
+      "x": 0.4683,
+      "y": 0.8296
+    },
+    {
+      "id": "CS",
+      "name": "CS",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.5357,
+      "y": 0.8296
+    },
+    {
+      "id": "DC",
+      "name": "DC",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.603,
+      "y": 0.8296
+    },
+    {
+      "id": "RES",
+      "name": "RES (RST)",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.6704,
+      "y": 0.8296
+    },
+    {
+      "id": "BLK",
+      "name": "BLK (BL)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.7378,
+      "y": 0.8296
+    }
+  ]
+}

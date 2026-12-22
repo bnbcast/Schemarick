@@ -1,0 +1,217 @@
+{
+  "slug": "relay-4ch",
+  "name": "Relay Module 4-Channel 5V",
+  "cat": "Actuators & Displays",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    94.1,
+    65,
+    3.2
+  ],
+  "w": 506,
+  "h": 275,
+  "hiresW": 506,
+  "hiresH": 275,
+  "bbox": [
+    0.0494,
+    0.0909,
+    0.9506,
+    0.9091
+  ],
+  "source": "diyables.io",
+  "sourceUrl": "https://diyables.io/images/products/relay-5v-1-channel-5.jpg",
+  "clipScore": 0.2557,
+  "pins": [
+    {
+      "id": "NO1",
+      "name": "NO \u00b7 CH1",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1437,
+      "y": 0.1983
+    },
+    {
+      "id": "COM1",
+      "name": "COM \u00b7 CH1",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1827,
+      "y": 0.1983
+    },
+    {
+      "id": "NC1",
+      "name": "NC \u00b7 CH1",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2217,
+      "y": 0.1983
+    },
+    {
+      "id": "NO2",
+      "name": "NO \u00b7 CH2",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.3389,
+      "y": 0.1983
+    },
+    {
+      "id": "COM2",
+      "name": "COM \u00b7 CH2",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.378,
+      "y": 0.1983
+    },
+    {
+      "id": "NC2",
+      "name": "NC \u00b7 CH2",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.417,
+      "y": 0.1983
+    },
+    {
+      "id": "NO3",
+      "name": "NO \u00b7 CH3",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.5342,
+      "y": 0.1983
+    },
+    {
+      "id": "COM3",
+      "name": "COM \u00b7 CH3",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.5732,
+      "y": 0.1983
+    },
+    {
+      "id": "NC3",
+      "name": "NC \u00b7 CH3",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.6123,
+      "y": 0.1983
+    },
+    {
+      "id": "NO4",
+      "name": "NO \u00b7 CH4",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.7295,
+      "y": 0.1983
+    },
+    {
+      "id": "COM4",
+      "name": "COM \u00b7 CH4",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.7685,
+      "y": 0.1983
+    },
+    {
+      "id": "NC4",
+      "name": "NC \u00b7 CH4",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8075,
+      "y": 0.1983
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.395,
+      "y": 0.8081
+    },
+    {
+      "id": "IN1",
+      "name": "IN1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.4292,
+      "y": 0.8081
+    },
+    {
+      "id": "IN2",
+      "name": "IN2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.4634,
+      "y": 0.8081
+    },
+    {
+      "id": "IN3",
+      "name": "IN3",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.4975,
+      "y": 0.8081
+    },
+    {
+      "id": "IN4",
+      "name": "IN4",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5317,
+      "y": 0.8081
+    },
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.5659,
+      "y": 0.8081
+    },
+    {
+      "id": "JD-VCC",
+      "name": "JD-VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8735,
+      "y": 0.8081
+    }
+  ]
+}

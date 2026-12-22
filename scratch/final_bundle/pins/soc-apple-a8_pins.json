@@ -1,0 +1,87 @@
+{
+  "slug": "soc-apple-a8",
+  "name": "Apple A8 SoC",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    56,
+    56,
+    3.2
+  ],
+  "w": 512,
+  "h": 335,
+  "hiresW": 1216,
+  "hiresH": 795,
+  "bbox": [
+    0.0493,
+    0.0755,
+    0.9507,
+    0.9245
+  ],
+  "source": "i.extremetech.com",
+  "sourceUrl": "https://i.extremetech.com/imagery/content-types/07jaLiUZcIdxO0FBEeUSn8q/hero-image.fill.size_1200x675.jpg",
+  "clipScore": 0.2703,
+  "pins": [
+    {
+      "id": "VCCIN",
+      "name": "VCCIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2375,
+      "y": 0.3455
+    },
+    {
+      "id": "VCORE",
+      "name": "VCORE",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2375,
+      "y": 0.5
+    },
+    {
+      "id": "VCCIO",
+      "name": "VCCIO",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2375,
+      "y": 0.6545
+    },
+    {
+      "id": "VSS",
+      "name": "VSS (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.7625,
+      "y": 0.5
+    },
+    {
+      "id": "PLTRST",
+      "name": "PLTRST#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.7625,
+      "y": 0.3455
+    },
+    {
+      "id": "BCLK",
+      "name": "BCLK",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7625,
+      "y": 0.6545
+    }
+  ]
+}

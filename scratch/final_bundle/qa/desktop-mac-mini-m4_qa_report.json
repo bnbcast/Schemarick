@@ -1,0 +1,18 @@
+{
+  "slug": "desktop-mac-mini-m4",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2775,
+  "clipNegMax": 0.1956,
+  "fgRatio": 0.232,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "crdms.images.consumerreports.org",
+  "sourceUrl": "https://crdms.images.consumerreports.org/f_auto,w_1200/prod/products/cr/models/416084-mini-apple-mac-mini-desktop-10041638.png"
+}

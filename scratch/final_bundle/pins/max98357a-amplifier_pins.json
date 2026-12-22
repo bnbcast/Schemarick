@@ -1,0 +1,107 @@
+{
+  "slug": "max98357a-amplifier",
+  "name": "MAX98357A I2S Amplifier Module",
+  "cat": "Power & Modules",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    39.2,
+    30.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 424,
+  "hiresW": 1076,
+  "hiresH": 891,
+  "bbox": [
+    0.0493,
+    0.0595,
+    0.9507,
+    0.9405
+  ],
+  "source": "rees52.com",
+  "sourceUrl": "https://rees52.com/cdn/shop/files/NewProject-2024-08-21T120147.978.jpg?v=1724221960",
+  "clipScore": 0.2675,
+  "pins": [
+    {
+      "id": "VIN",
+      "name": "VIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1953,
+      "y": 0.828
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2949,
+      "y": 0.828
+    },
+    {
+      "id": "BCLK",
+      "name": "BCLK",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3945,
+      "y": 0.828
+    },
+    {
+      "id": "LRC",
+      "name": "LRC (WS)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.4942,
+      "y": 0.828
+    },
+    {
+      "id": "DIN",
+      "name": "DIN",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5938,
+      "y": 0.828
+    },
+    {
+      "id": "SD",
+      "name": "SD",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.6934,
+      "y": 0.828
+    },
+    {
+      "id": "SPK+",
+      "name": "SPK+",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8164,
+      "y": 0.3178
+    },
+    {
+      "id": "SPK-",
+      "name": "SPK\u2212",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8164,
+      "y": 0.4927
+    }
+  ]
+}

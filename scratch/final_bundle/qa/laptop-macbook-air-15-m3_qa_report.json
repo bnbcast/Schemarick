@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-macbook-air-15-m3",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.1963,
+  "clipNegMax": 0.2001,
+  "fgRatio": 0.4995,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "p.turbosquid.com",
+  "sourceUrl": "https://p.turbosquid.com/ts-thumb/nY/eV1B46/yI/applemacbookair15inchesstarlight3dmodel009/jpg/1692113459/1920x1080/fit_q87/f2c3bd45a546022f701a09b27f3e549be796be6a/applemacbookair15inchesstarlight3dmodel009.jpg"
+}

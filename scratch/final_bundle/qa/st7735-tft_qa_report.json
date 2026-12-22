@@ -1,0 +1,18 @@
+{
+  "slug": "st7735-tft",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2307,
+  "clipNegMax": 0.2053,
+  "fgRatio": 0.235,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "kuriosity.sg",
+  "sourceUrl": "https://kuriosity.sg/cdn/shop/files/LCD-TFT-1.8-ST7735.jpg?v=1731315467&width=2400"
+}

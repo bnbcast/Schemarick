@@ -1,0 +1,14 @@
+{
+  "slug": "ic-338s00738",
+  "status": "QA_PASSED",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "blender-cycles-jedec"
+}

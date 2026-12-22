@@ -1,0 +1,18 @@
+{
+  "slug": "tfmini-s",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2164,
+  "clipNegMax": 0.1733,
+  "fgRatio": 0.1221,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "cdn.bodanius.com",
+  "sourceUrl": "https://cdn.bodanius.com/media/1/607158359_tfmini-s-micro-lidar-module_x.jpg"
+}

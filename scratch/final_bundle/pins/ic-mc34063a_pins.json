@@ -1,0 +1,107 @@
+{
+  "slug": "ic-mc34063a",
+  "name": "onsemi MC34063A Buck/Boost Converter (DIP/SOIC-8)",
+  "cat": "Power & Modules",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DIP",
+  "dimsMm": [
+    10.16,
+    7.62,
+    3.2
+  ],
+  "w": 407,
+  "h": 512,
+  "hiresW": 408,
+  "hiresH": 513,
+  "bbox": [
+    0.0613,
+    0.0487,
+    0.9387,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "sourceUrl": "https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/255cd7ac37ae896268122e58f090fb2b20c4ef0e/Package_SO.3dshapes/SOIC-8_3.9x4.9mm_P1.27mm.step",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "SWC",
+      "name": "Switch Coll. (1)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0698,
+      "y": 0.2004
+    },
+    {
+      "id": "SWE",
+      "name": "Switch Emit. (2)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0698,
+      "y": 0.4029
+    },
+    {
+      "id": "CT",
+      "name": "Timing Cap (3)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0698,
+      "y": 0.6053
+    },
+    {
+      "id": "GND",
+      "name": "GND (4)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.0698,
+      "y": 0.8078
+    },
+    {
+      "id": "COMP",
+      "name": "Comp. In (5)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9302,
+      "y": 0.8078
+    },
+    {
+      "id": "VCC",
+      "name": "VCC (6)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9302,
+      "y": 0.6053
+    },
+    {
+      "id": "IPK",
+      "name": "Ipk Sense (7)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9302,
+      "y": 0.4029
+    },
+    {
+      "id": "DRVC",
+      "name": "Driver Coll. (8)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9302,
+      "y": 0.2004
+    }
+  ]
+}

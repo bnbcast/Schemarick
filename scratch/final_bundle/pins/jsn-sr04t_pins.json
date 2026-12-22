@@ -1,0 +1,66 @@
+{
+  "slug": "jsn-sr04t",
+  "name": "JSN-SR04T Ultrasonic Sensor (UART Probe)",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    72.8,
+    39.2,
+    3.2
+  ],
+  "w": 512,
+  "h": 300,
+  "hiresW": 726,
+  "hiresH": 426,
+  "bbox": [
+    0.0496,
+    0.0845,
+    0.9504,
+    0.9155
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.6246,
+      "y": 0.7962
+    },
+    {
+      "id": "TX",
+      "name": "TX",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.6767,
+      "y": 0.7962
+    },
+    {
+      "id": "RX",
+      "name": "RX",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.7288,
+      "y": 0.7962
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.781,
+      "y": 0.7962
+    }
+  ]
+}

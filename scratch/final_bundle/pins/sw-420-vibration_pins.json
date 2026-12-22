@@ -1,0 +1,56 @@
+{
+  "slug": "sw-420-vibration",
+  "name": "SW-420 Vibration Switch Module",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    39.2,
+    28,
+    3.2
+  ],
+  "w": 512,
+  "h": 381,
+  "hiresW": 726,
+  "hiresH": 540,
+  "bbox": [
+    0.0496,
+    0.0667,
+    0.9504,
+    0.9333
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1504,
+      "y": 0.3771
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1504,
+      "y": 0.4855
+    },
+    {
+      "id": "DO",
+      "name": "DO",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1504,
+      "y": 0.6012
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+{
+  "slug": "round-lcd-gc9a01-1in28",
+  "name": "1.28\" Round IPS TFT LCD (240\u00d7240 GC9A01)",
+  "cat": "Actuators & Displays",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    61.6,
+    50.4,
+    3.2
+  ],
+  "w": 512,
+  "h": 481,
+  "hiresW": 972,
+  "hiresH": 914,
+  "bbox": [
+    0.0494,
+    0.0525,
+    0.9506,
+    0.9475
+  ],
+  "source": "makersbd.com",
+  "sourceUrl": "https://makersbd.com/public/uploads/product/1761514206-1.28inch-tft-lcd-round-display-price-in-bd-1.jpeg",
+  "clipScore": 0.2219,
+  "screenRect": [
+    0.1575,
+    0.2136,
+    0.8425,
+    0.7685
+  ],
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "3.3\u20135 V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1063,
+      "y": 0.2511
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "gnd",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1063,
+      "y": 0.4186
+    },
+    {
+      "id": "RST",
+      "name": "RESET",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.1063,
+      "y": 0.586
+    },
+    {
+      "id": "BL",
+      "name": "Backlight PWM",
+      "type": "pwm",
+      "buses": [
+        "Signal",
+        "PWM"
+      ],
+      "x": 0.1063,
+      "y": 0.7534
+    },
+    {
+      "id": "DIN",
+      "name": "MOSI",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.8937,
+      "y": 0.2511
+    },
+    {
+      "id": "CLK",
+      "name": "SCK",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.8937,
+      "y": 0.4186
+    },
+    {
+      "id": "CS",
+      "name": "CS",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.8937,
+      "y": 0.586
+    },
+    {
+      "id": "DC",
+      "name": "D/C",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8937,
+      "y": 0.7534
+    }
+  ]
+}

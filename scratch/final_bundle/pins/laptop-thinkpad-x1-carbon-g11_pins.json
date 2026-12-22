@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-thinkpad-x1-carbon-g11",
+  "name": "Lenovo ThinkPad X1 Carbon Gen 11",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    58.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 402,
+  "hiresW": 925,
+  "hiresH": 726,
+  "bbox": [
+    0.0497,
+    0.0634,
+    0.9503,
+    0.9366
+  ],
+  "source": "ictechdistribution.com",
+  "sourceUrl": "https://www.ictechdistribution.com/images/products/IC056658KP/Lenovo-ThinkPad-X1-Carbon-Gen-11-Core-i7-1355U-21HM000JUS-I687XE.webp",
+  "clipScore": 0.2321,
+  "pins": [
+    {
+      "id": "USBC",
+      "name": "2\u00d7 TB4 (charge)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1722,
+      "y": 0.8406
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2814,
+      "y": 0.8406
+    },
+    {
+      "id": "DISPLAY",
+      "name": "14in 16:10",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3908,
+      "y": 0.8406
+    },
+    {
+      "id": "STORAGE",
+      "name": "M.2 2280",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8406
+    },
+    {
+      "id": "RAM",
+      "name": "LPDDR5x",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6092,
+      "y": 0.8406
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7186,
+      "y": 0.8406
+    },
+    {
+      "id": "BATT",
+      "name": "57Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8278,
+      "y": 0.8406
+    }
+  ]
+}

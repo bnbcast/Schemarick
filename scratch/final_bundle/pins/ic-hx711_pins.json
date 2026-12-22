@@ -1,0 +1,186 @@
+{
+  "slug": "ic-hx711",
+  "name": "Avia HX711 Load-Cell ADC IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "SOIC",
+  "dimsMm": [
+    10.16,
+    3.9,
+    3.2
+  ],
+  "w": 297,
+  "h": 512,
+  "hiresW": 298,
+  "hiresH": 513,
+  "bbox": [
+    0.0839,
+    0.0487,
+    0.9161,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "VSUP",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0968,
+      "y": 0.1312
+    },
+    {
+      "id": "2",
+      "name": "BASE",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0968,
+      "y": 0.2372
+    },
+    {
+      "id": "3",
+      "name": "AVDD",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0968,
+      "y": 0.3432
+    },
+    {
+      "id": "4",
+      "name": "VFB",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0968,
+      "y": 0.4492
+    },
+    {
+      "id": "5",
+      "name": "AGND",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0968,
+      "y": 0.5552
+    },
+    {
+      "id": "6",
+      "name": "VBG",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0968,
+      "y": 0.6612
+    },
+    {
+      "id": "7",
+      "name": "INA-",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0968,
+      "y": 0.7672
+    },
+    {
+      "id": "8",
+      "name": "INA+",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0968,
+      "y": 0.8732
+    },
+    {
+      "id": "9",
+      "name": "INB-",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9032,
+      "y": 0.8732
+    },
+    {
+      "id": "10",
+      "name": "INB+",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9032,
+      "y": 0.7672
+    },
+    {
+      "id": "11",
+      "name": "PD_SCK",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9032,
+      "y": 0.6612
+    },
+    {
+      "id": "12",
+      "name": "DOUT",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9032,
+      "y": 0.5552
+    },
+    {
+      "id": "13",
+      "name": "XO",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9032,
+      "y": 0.4492
+    },
+    {
+      "id": "14",
+      "name": "XI",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9032,
+      "y": 0.3432
+    },
+    {
+      "id": "15",
+      "name": "RATE",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9032,
+      "y": 0.2372
+    },
+    {
+      "id": "16",
+      "name": "DVDD",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9032,
+      "y": 0.1312
+    }
+  ]
+}

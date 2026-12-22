@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-rog-strix-g16-2024",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.287,
+  "clipNegMax": 0.182,
+  "fgRatio": 0.6239,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "imagor.owtg.one",
+  "sourceUrl": "https://imagor.owtg.one/unsafe/1536x0/filters:quality(90)/https://d28jzcg6y4v9j1.cloudfront.net/media/core/products/2023/1/11/asus-rog-strix-g16-2023-thinkpro-01.png"
+}

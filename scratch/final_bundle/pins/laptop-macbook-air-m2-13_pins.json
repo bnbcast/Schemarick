@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-macbook-air-m2-13",
+  "name": "Apple MacBook Air 13 (M2, 2022)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    304.1,
+    215,
+    11.3
+  ],
+  "w": 512,
+  "h": 271,
+  "hiresW": 1093,
+  "hiresH": 578,
+  "bbox": [
+    0.0494,
+    0.0934,
+    0.9506,
+    0.9066
+  ],
+  "source": "store.storeimages.cdn-apple.com",
+  "sourceUrl": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/macbook-air-og-202503?wid=1200&hei=630&fmt=jpeg&qlt=95&.v=1739216814915",
+  "clipScore": 0.2385,
+  "pins": [
+    {
+      "id": "MAGSAFE",
+      "name": "MagSafe 3",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.172,
+      "y": 0.8171
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2813,
+      "y": 0.8171
+    },
+    {
+      "id": "TB",
+      "name": "2\u00d7 Thunderbolt/USB4",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3907,
+      "y": 0.8171
+    },
+    {
+      "id": "DISPLAY",
+      "name": "13.6in Liquid Retina",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8171
+    },
+    {
+      "id": "RAM",
+      "name": "Unified memory",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6093,
+      "y": 0.8171
+    },
+    {
+      "id": "STORAGE",
+      "name": "Storage",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7187,
+      "y": 0.8171
+    },
+    {
+      "id": "BATT",
+      "name": "52.6Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.828,
+      "y": 0.8171
+    }
+  ]
+}

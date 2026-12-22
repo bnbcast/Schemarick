@@ -1,0 +1,62 @@
+{
+  "slug": "pi-pico",
+  "name": "Raspberry Pi Pico (RP2040)",
+  "category": "Microcontrollers",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Raspberry_Pi_Pico_top.jpg?width=1200",
+  "referenceType": "real-photo",
+  "physicalSide": "top",
+  "mirrored": false,
+  "route": "ROUTE_S_REFERENCE_STRICT",
+  "model": "ZhengPeng7/BiRefNet_HR-matting",
+  "modelLicense": "MIT",
+  "overall_pass": true,
+  "sourceSha256": "6969a6d7fff721315530dca2ff4376a6332fca82c5e839be3d1774f7ef90c0de",
+  "nativeSize": [
+    1280,
+    605
+  ],
+  "canonicalSize": [
+    235,
+    512
+  ],
+  "file": "photos/pi-pico.webp",
+  "bytes": 162654,
+  "alphaMode": "birefnet",
+  "alphaSource": "canonical-existing-mask",
+  "alphaCoverage": 0.66282,
+  "referenceSize": [
+    476,
+    1190
+  ],
+  "canonicalBboxPixels": [
+    25,
+    26,
+    209,
+    486
+  ],
+  "orientation": {
+    "oldTiltDeg": 0.0,
+    "sourceTiltDeg": 0.0,
+    "quarterTurnDeg": 90,
+    "tiltAppliedDeg": 0.0
+  },
+  "pixel_identity_score": 1.0,
+  "maxDeltaE2000": 0.0,
+  "meanDeltaE2000": 0.0,
+  "silhouette_iou": 0.99157,
+  "ssim": 1.0,
+  "ssimVsOldRelit": 0.9756,
+  "roundtrip_max_rgb_diff": 0,
+  "roundtrip_alpha_max_diff": 0,
+  "strictRgbIdentity": true,
+  "same_side_orientation_ok": true,
+  "zero_overlap_ok": true,
+  "silkscreen_ocr_ok": true,
+  "missing_or_extra_parts_ok": true,
+  "alpha_edge_ok": true,
+  "strict_gate_pass": true,
+  "reference": "canonical real photo (native pixels resampled to canonical canvas; background removed)",
+  "pin_positions_inherited": true,
+  "notes": "RGB = unmodified native reference pixels resampled (LANCZOS) into canonical silhouette bbox; no relight/CLAHE/diffusion. Alpha/mask and pin coordinates unchanged from verified manifest.",
+  "durationSec": 1.64
+}

@@ -1,0 +1,137 @@
+{
+  "slug": "hdd-wd-gold-4tb",
+  "name": "WD Gold 4TB HDD (WD4003FRYZ)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    147.1,
+    101.6,
+    26.2
+  ],
+  "w": 373,
+  "h": 512,
+  "hiresW": 693,
+  "hiresH": 950,
+  "bbox": [
+    0.0678,
+    0.0495,
+    0.9322,
+    0.9505
+  ],
+  "source": "bizweb.dktcdn.net",
+  "sourceUrl": "https://bizweb.dktcdn.net/thumb/1024x1024/100/329/122/products/wd-gold-4tb-03.jpg?v=1638854432390",
+  "clipScore": 0.2958,
+  "pins": [
+    {
+      "id": "SG1",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1639,
+      "y": 0.185
+    },
+    {
+      "id": "SAP",
+      "name": "A+",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1639,
+      "y": 0.254
+    },
+    {
+      "id": "SAN",
+      "name": "A\u2212",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1639,
+      "y": 0.3231
+    },
+    {
+      "id": "SG2",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1639,
+      "y": 0.3921
+    },
+    {
+      "id": "SBN",
+      "name": "B\u2212",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1639,
+      "y": 0.4611
+    },
+    {
+      "id": "SBP",
+      "name": "B+",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1639,
+      "y": 0.5302
+    },
+    {
+      "id": "SG3",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1639,
+      "y": 0.5993
+    },
+    {
+      "id": "P3V3",
+      "name": "+3.3V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1639,
+      "y": 0.6769
+    },
+    {
+      "id": "P5V",
+      "name": "+5V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1639,
+      "y": 0.746
+    },
+    {
+      "id": "P12V",
+      "name": "+12V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1639,
+      "y": 0.815
+    },
+    {
+      "id": "PGND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1639,
+      "y": 0.8841
+    }
+  ]
+}

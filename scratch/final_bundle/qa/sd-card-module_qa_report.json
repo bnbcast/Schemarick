@@ -1,0 +1,18 @@
+{
+  "slug": "sd-card-module",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2057,
+  "clipNegMax": 0.1642,
+  "fgRatio": 0.1761,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "datacapturecontrol.com",
+  "sourceUrl": "https://datacapturecontrol.com/articles/static/images/io-components/external-memory/overview/adafruit-sd-card-module.png"
+}

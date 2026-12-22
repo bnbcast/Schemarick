@@ -1,0 +1,67 @@
+{
+  "slug": "scd41-co2",
+  "name": "Sensirion SCD41 Photoacoustic CO2 Sensor",
+  "cat": "Sensors",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    10.1,
+    10.1,
+    6.5
+  ],
+  "w": 512,
+  "h": 494,
+  "hiresW": 1145,
+  "hiresH": 1105,
+  "bbox": [
+    0.0498,
+    0.0516,
+    0.9502,
+    0.9484
+  ],
+  "source": "kiwi-electronics.com",
+  "sourceUrl": "https://www.kiwi-electronics.com/image/cache/catalog/product/map1/pim587-1-1400x1050h.jpg",
+  "clipScore": 0.1959,
+  "pins": [
+    {
+      "id": "VDD",
+      "name": "VDD 2.4\u20135.5V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1067,
+      "y": 0.3322
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "gnd",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1067,
+      "y": 0.6678
+    },
+    {
+      "id": "SDA",
+      "name": "I2C SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.8933,
+      "y": 0.3322
+    },
+    {
+      "id": "SCL",
+      "name": "I2C SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.8933,
+      "y": 0.6678
+    }
+  ]
+}

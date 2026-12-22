@@ -1,0 +1,58 @@
+{
+  "slug": "sg90-servo",
+  "name": "SG90 Micro Servo",
+  "cat": "Actuators & Displays",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    23,
+    12.2,
+    29
+  ],
+  "w": 507,
+  "h": 405,
+  "hiresW": 507,
+  "hiresH": 405,
+  "bbox": [
+    0.0493,
+    0.0617,
+    0.9507,
+    0.9383
+  ],
+  "source": "tehonline.co.uk",
+  "sourceUrl": "https://www.tehonline.co.uk/cdn/shop/files/micro-servo-motor-sg90-side-2.webp?v=1730197006&width=1946",
+  "clipScore": 0.2304,
+  "pins": [
+    {
+      "id": "SIG",
+      "name": "Signal (orange)",
+      "type": "pwm",
+      "buses": [
+        "Signal",
+        "PWM"
+      ],
+      "x": 0.7695,
+      "y": 0.6516
+    },
+    {
+      "id": "VCC",
+      "name": "VCC (red)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.7813,
+      "y": 0.6755
+    },
+    {
+      "id": "GND",
+      "name": "GND (brown)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.7695,
+      "y": 0.6914
+    }
+  ]
+}

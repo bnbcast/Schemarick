@@ -1,0 +1,107 @@
+{
+  "slug": "laptop-thinkpad-t480-board",
+  "name": "ThinkPad T480 Motherboard",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    61.6,
+    3.2
+  ],
+  "w": 512,
+  "h": 168,
+  "hiresW": 1427,
+  "hiresH": 468,
+  "bbox": [
+    0.0498,
+    0.1517,
+    0.9502,
+    0.8483
+  ],
+  "source": "i.ebayimg.com",
+  "sourceUrl": "https://i.ebayimg.com/images/g/po4AAOSwH6lk7e94/s-l1600.jpg",
+  "clipScore": 0.1998,
+  "pins": [
+    {
+      "id": "DCIN",
+      "name": "USB-C PD in",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1558,
+      "y": 0.7853
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2487,
+      "y": 0.7853
+    },
+    {
+      "id": "SODIMM1",
+      "name": "SO-DIMM A",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3416,
+      "y": 0.7853
+    },
+    {
+      "id": "SODIMM2",
+      "name": "SO-DIMM B",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.4344,
+      "y": 0.7853
+    },
+    {
+      "id": "BAY",
+      "name": "Bay",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5273,
+      "y": 0.7853
+    },
+    {
+      "id": "WWAN",
+      "name": "WWAN slot",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6202,
+      "y": 0.7853
+    },
+    {
+      "id": "FAN",
+      "name": "Fan",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.7131,
+      "y": 0.7853
+    },
+    {
+      "id": "INTBAT",
+      "name": "Int. battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8059,
+      "y": 0.7853
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "slug": "cpu-phenom-ii-x4-955",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2529,
+  "clipNegMax": 0.1897,
+  "fgRatio": 0.3808,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "auctions.c.yimg.jp",
+  "sourceUrl": "https://auctions.c.yimg.jp/images.auctions.yahoo.co.jp/image/dr000/auc0405/users/82e2bf1fb181cd55c49ebd4d5acb82ccdd10981a/i-img1000x1000-1684355624otu7li19463.jpg"
+}

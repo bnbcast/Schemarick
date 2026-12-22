@@ -1,0 +1,18 @@
+{
+  "slug": "cpu-ryzen-7-9700x",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2615,
+  "clipNegMax": 0.169,
+  "fgRatio": 0.174,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "wikimedia.org",
+  "sourceUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/Ryzen_9700X_-_AMD_wpad%C5%82o_we_w%C5%82asn%C4%85_pu%C5%82apk%C4%99%21-00.02.37.600_%28ZMASLO%29.png/1280px-Ryzen_9700X_-_AMD_wpad%C5%82o_we_w%C5%82asn%C4%85_pu%C5%82apk%C4%99%21-00.02.37.600_%28ZMASLO%29.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+}

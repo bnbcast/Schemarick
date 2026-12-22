@@ -1,0 +1,117 @@
+{
+  "slug": "usb-c-receptacle",
+  "name": "USB-C Receptacle (24-pin)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    56,
+    30.8,
+    3.2
+  ],
+  "w": 331,
+  "h": 512,
+  "hiresW": 846,
+  "hiresH": 1308,
+  "bbox": [
+    0.0768,
+    0.0497,
+    0.9232,
+    0.9503
+  ],
+  "source": "m.media-amazon.com",
+  "sourceUrl": "https://m.media-amazon.com/images/I/51X1upsgDZL._SL1500_.jpg",
+  "clipScore": 0.2503,
+  "pins": [
+    {
+      "id": "GND",
+      "name": "GND \u00d74",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2073,
+      "y": 0.8278
+    },
+    {
+      "id": "VBUS",
+      "name": "VBUS \u00d74",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2844,
+      "y": 0.8278
+    },
+    {
+      "id": "CC1",
+      "name": "CC1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3614,
+      "y": 0.8278
+    },
+    {
+      "id": "CC2",
+      "name": "CC2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.4384,
+      "y": 0.8278
+    },
+    {
+      "id": "D_P",
+      "name": "D+ (USB2)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5154,
+      "y": 0.8278
+    },
+    {
+      "id": "D_M",
+      "name": "D\u2212 (USB2)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5924,
+      "y": 0.8278
+    },
+    {
+      "id": "SBU1",
+      "name": "SBU1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6694,
+      "y": 0.8278
+    },
+    {
+      "id": "SBU2",
+      "name": "SBU2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7465,
+      "y": 0.8278
+    },
+    {
+      "id": "TXRX",
+      "name": "TX/RX pairs",
+      "type": "signal",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.8235,
+      "y": 0.8278
+    }
+  ]
+}

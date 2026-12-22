@@ -1,0 +1,18 @@
+{
+  "slug": "psu-corsair-rm1200x-shift",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2634,
+  "clipNegMax": 0.1564,
+  "fgRatio": 0.5196,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "assets.msy.com.au",
+  "sourceUrl": "https://assets.msy.com.au/newsite/images/202506/source_img/Power-Supply-PSU-Corsair-1200W-RM1200x-Shift-80-Gold-Fully-Modular-ATX-Power-Supply-White-CP-9020276-AU-5.jpg"
+}

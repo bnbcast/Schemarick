@@ -1,0 +1,67 @@
+{
+  "slug": "gpu-gtx480",
+  "name": "NVIDIA GeForce GTX 480 (2010)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    39.2,
+    3.2
+  ],
+  "w": 512,
+  "h": 399,
+  "hiresW": 606,
+  "hiresH": 472,
+  "bbox": [
+    0.0495,
+    0.0636,
+    0.9505,
+    0.9364
+  ],
+  "source": "secretguardian.com",
+  "sourceUrl": "https://www.secretguardian.com/wp-content/uploads/2021/09/1569932816-nvidia-geforce-gtx-480-600x600.png",
+  "clipScore": 0.2655,
+  "pins": [
+    {
+      "id": "PCIE_EDGE",
+      "name": "PCIe x16 edge",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.254,
+      "y": 0.8631
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.336,
+      "y": 0.8631
+    },
+    {
+      "id": "PWR12V",
+      "name": "Aux power",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.5,
+      "y": 0.1482
+    },
+    {
+      "id": "IO",
+      "name": "Display outputs",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8581,
+      "y": 0.5056
+    }
+  ]
+}

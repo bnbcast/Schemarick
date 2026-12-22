@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-thinkpad-x1-carbon-g12",
+  "name": "Lenovo ThinkPad X1 Carbon Gen 12",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    312.8,
+    214.75,
+    14.96
+  ],
+  "w": 512,
+  "h": 436,
+  "hiresW": 931,
+  "hiresH": 793,
+  "bbox": [
+    0.0494,
+    0.058,
+    0.9506,
+    0.942
+  ],
+  "source": "ifdalivestorage.blob.core.windows.net",
+  "sourceUrl": "https://ifdalivestorage.blob.core.windows.net/user-uploads/87186/mid-size/AFh7CGi27P7T2iUoMQbkuuyR8GBS1cxD0W8F8Od5m7U9ZmlNLcgF9bYbYD3b8ZUtA2QLA1g64mgtoTovb4PXgSQBvdJlxGMUniR2rIa2eSdOiViOkY8hsGoAyJHIrcjjpXpKxpwpj6aYiqsuL9Ap80sPXeBD3g9DQ9G2mWYwJWw3gTrC9zfBTQOKkB0answ4YtZLXSqbGbQeCdVKIpEWWQiAqocpo6pateVhmJSvYwsLunerJZD6FNB9xn",
+  "clipScore": 0.2355,
+  "pins": [
+    {
+      "id": "USBC",
+      "name": "2\u00d7 TB4 (charge)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.172,
+      "y": 0.8448
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2813,
+      "y": 0.8448
+    },
+    {
+      "id": "DISPLAY",
+      "name": "14in 16:10",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3907,
+      "y": 0.8448
+    },
+    {
+      "id": "STORAGE",
+      "name": "M.2 2280",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8448
+    },
+    {
+      "id": "RAM",
+      "name": "LPDDR5X",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6093,
+      "y": 0.8448
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7187,
+      "y": 0.8448
+    },
+    {
+      "id": "BATT",
+      "name": "57Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.828,
+      "y": 0.8448
+    }
+  ]
+}

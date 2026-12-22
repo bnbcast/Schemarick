@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-acer-swift-go-14",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2755,
+  "clipNegMax": 0.1938,
+  "fgRatio": 0.3979,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "tanphat.com.vn",
+  "sourceUrl": "https://tanphat.com.vn/media/product/7214_laptop_acer_swift_go_14_sfg14_41_r5jk_nx_kg3sv_002__1_.jpg"
+}

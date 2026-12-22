@@ -1,0 +1,117 @@
+{
+  "slug": "ddr5-rdimm-64gb",
+  "name": "DDR5 RDIMM 64GB (Micron MTC40F2046S1RC64BH1)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    89.6,
+    26.9,
+    3.2
+  ],
+  "w": 512,
+  "h": 160,
+  "hiresW": 972,
+  "hiresH": 303,
+  "bbox": [
+    0.0494,
+    0.1584,
+    0.9506,
+    0.8416
+  ],
+  "source": "cdn.mwave.com.au",
+  "sourceUrl": "https://cdn.mwave.com.au/images/400/micron_64gb_ddr5_4800_rdimm_server_memory_ac75767_96336.jpg",
+  "clipScore": 0.2589,
+  "pins": [
+    {
+      "id": "VDD",
+      "name": "VDD",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1514,
+      "y": 0.7591
+    },
+    {
+      "id": "VSS",
+      "name": "VSS",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2386,
+      "y": 0.7591
+    },
+    {
+      "id": "CK_P",
+      "name": "CK+ (CK_t)",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3257,
+      "y": 0.7591
+    },
+    {
+      "id": "CK_N",
+      "name": "CK\u2212 (CK_c)",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.4129,
+      "y": 0.7591
+    },
+    {
+      "id": "CS_N",
+      "name": "CS#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.5,
+      "y": 0.7591
+    },
+    {
+      "id": "CKE",
+      "name": "CKE",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.5872,
+      "y": 0.7591
+    },
+    {
+      "id": "ADDR",
+      "name": "ADDR (A/BA/BG)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.6743,
+      "y": 0.7591
+    },
+    {
+      "id": "DQ",
+      "name": "DQ0\u201363",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7615,
+      "y": 0.7591
+    },
+    {
+      "id": "DQS",
+      "name": "DQS",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8486,
+      "y": 0.7591
+    }
+  ]
+}

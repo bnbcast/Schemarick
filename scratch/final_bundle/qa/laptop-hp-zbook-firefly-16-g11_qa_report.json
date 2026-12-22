@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-hp-zbook-firefly-16-g11",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2532,
+  "clipNegMax": 0.2234,
+  "fgRatio": 0.5536,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "laptopmedia.com",
+  "sourceUrl": "https://laptopmedia.com/wp-content/uploads/2024/03/4-21-e1710934906275.jpg"
+}

@@ -1,0 +1,192 @@
+{
+  "slug": "esp32-mini-1u",
+  "name": "ESP32-MINI-1U",
+  "cat": "Microcontrollers",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    13.2,
+    13.5,
+    2.4
+  ],
+  "w": 512,
+  "h": 496,
+  "hiresW": 516,
+  "hiresH": 500,
+  "bbox": [
+    0.0504,
+    0.052,
+    0.9496,
+    0.948
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "3V3",
+      "name": "3.3 V Supply",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1398,
+      "y": 0.2226
+    },
+    {
+      "id": "EN",
+      "name": "EN / RESET",
+      "type": "digital",
+      "buses": [
+        "EN",
+        "CTRL"
+      ],
+      "x": 0.1398,
+      "y": 0.3008
+    },
+    {
+      "id": "IO34",
+      "name": "GPIO34 / ADC1",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1398,
+      "y": 0.3827
+    },
+    {
+      "id": "IO35",
+      "name": "GPIO35 / ADC1",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1398,
+      "y": 0.4609
+    },
+    {
+      "id": "IO32",
+      "name": "GPIO32 / PWM",
+      "type": "pwm",
+      "buses": [
+        "Touch",
+        "ADC",
+        "PWM"
+      ],
+      "x": 0.1398,
+      "y": 0.5391
+    },
+    {
+      "id": "IO33",
+      "name": "GPIO33 / PWM",
+      "type": "pwm",
+      "buses": [
+        "Touch",
+        "ADC",
+        "PWM"
+      ],
+      "x": 0.1398,
+      "y": 0.6173
+    },
+    {
+      "id": "IO25",
+      "name": "GPIO25 / DAC1",
+      "type": "analog-out",
+      "buses": [
+        "DAC"
+      ],
+      "x": 0.1398,
+      "y": 0.6992
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "gnd",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1398,
+      "y": 0.7774
+    },
+    {
+      "id": "TXD0",
+      "name": "TXD0 / GPIO1",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.8602,
+      "y": 0.2226
+    },
+    {
+      "id": "RXD0",
+      "name": "RXD0 / GPIO3",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.8602,
+      "y": 0.3008
+    },
+    {
+      "id": "IO22",
+      "name": "GPIO22 / SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.8602,
+      "y": 0.3827
+    },
+    {
+      "id": "IO21",
+      "name": "GPIO21 / SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.8602,
+      "y": 0.4609
+    },
+    {
+      "id": "IO19",
+      "name": "GPIO19 / MISO",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.8602,
+      "y": 0.5391
+    },
+    {
+      "id": "IO18",
+      "name": "GPIO18 / SCK",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.8602,
+      "y": 0.6173
+    },
+    {
+      "id": "IO23",
+      "name": "GPIO23 / MOSI",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.8602,
+      "y": 0.6992
+    },
+    {
+      "id": "IO0",
+      "name": "GPIO0 / BOOT",
+      "type": "digital",
+      "buses": [
+        "CTRL",
+        "GPIO"
+      ],
+      "x": 0.8602,
+      "y": 0.7774
+    }
+  ]
+}

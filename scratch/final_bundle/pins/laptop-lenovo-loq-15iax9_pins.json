@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-lenovo-loq-15iax9",
+  "name": "Lenovo LOQ 15IAX9",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    58.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 384,
+  "hiresW": 1032,
+  "hiresH": 774,
+  "bbox": [
+    0.0494,
+    0.0659,
+    0.9506,
+    0.9341
+  ],
+  "source": "file.hstatic.net",
+  "sourceUrl": "https://file.hstatic.net/200000722513/file/gearvn-laptop-gaming-lenovo-loq-15iax9-83gs000fvn-1_f9cc39cb9519458faa51efc17019df63.png",
+  "clipScore": 0.2372,
+  "pins": [
+    {
+      "id": "SLIMTIP",
+      "name": "Slim-tip (charge)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.172,
+      "y": 0.8386
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1966,
+      "y": 0.5263
+    },
+    {
+      "id": "DISPLAY",
+      "name": "15.6in FHD 144Hz",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.2376,
+      "y": 0.5263
+    },
+    {
+      "id": "RAM",
+      "name": "2\u00d7 DDR5 SODIMM",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.2786,
+      "y": 0.5263
+    },
+    {
+      "id": "STORAGE",
+      "name": "2\u00d7 M.2 2280",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3196,
+      "y": 0.5263
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3606,
+      "y": 0.5263
+    },
+    {
+      "id": "BATT",
+      "name": "60Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.4016,
+      "y": 0.5263
+    }
+  ]
+}

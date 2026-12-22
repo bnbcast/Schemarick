@@ -1,0 +1,148 @@
+{
+  "slug": "esp32-c6-devkitc-1",
+  "name": "ESP32-C6-DevKitC-1",
+  "cat": "Microcontrollers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    61.6,
+    50.4,
+    3.2
+  ],
+  "w": 253,
+  "h": 512,
+  "hiresW": 649,
+  "hiresH": 1314,
+  "bbox": [
+    0.1002,
+    0.0495,
+    0.8998,
+    0.9505
+  ],
+  "source": "m.media-amazon.com",
+  "sourceUrl": "https://m.media-amazon.com/images/I/71X7Fd9H-pL.jpg",
+  "clipScore": 0.2671,
+  "pins": [
+    {
+      "id": "3V3",
+      "name": "3.3 V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1507,
+      "y": 0.2176
+    },
+    {
+      "id": "5V",
+      "name": "5 V USB",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1507,
+      "y": 0.3314
+    },
+    {
+      "id": "RST",
+      "name": "RESET",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.1507,
+      "y": 0.4453
+    },
+    {
+      "id": "IO0",
+      "name": "GPIO0/ADC",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1507,
+      "y": 0.5547
+    },
+    {
+      "id": "IO4",
+      "name": "GPIO4/SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.1507,
+      "y": 0.6686
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "gnd",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1507,
+      "y": 0.7824
+    },
+    {
+      "id": "TX",
+      "name": "U0TXD",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.8493,
+      "y": 0.2176
+    },
+    {
+      "id": "RX",
+      "name": "U0RXD",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.8493,
+      "y": 0.3314
+    },
+    {
+      "id": "IO5",
+      "name": "GPIO5/SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.8493,
+      "y": 0.4453
+    },
+    {
+      "id": "IO6",
+      "name": "GPIO6/MOSI",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.8493,
+      "y": 0.5547
+    },
+    {
+      "id": "IO7",
+      "name": "GPIO7/SCK",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.8493,
+      "y": 0.6686
+    },
+    {
+      "id": "IO8",
+      "name": "GPIO8/RGB",
+      "type": "pwm",
+      "buses": [
+        "GPIO",
+        "PWM"
+      ],
+      "x": 0.8493,
+      "y": 0.7824
+    }
+  ]
+}

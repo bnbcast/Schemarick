@@ -1,0 +1,67 @@
+{
+  "slug": "gps-neo6m",
+  "name": "GPS NEO-6M Module",
+  "cat": "Power & Modules",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    53.2,
+    53.2,
+    3.2
+  ],
+  "w": 512,
+  "h": 415,
+  "hiresW": 648,
+  "hiresH": 525,
+  "bbox": [
+    0.0494,
+    0.061,
+    0.9506,
+    0.939
+  ],
+  "source": "core-electronics.com.au",
+  "sourceUrl": "https://core-electronics.com.au/media/catalog/product/cache/1/image/650x650/fe1bcd18654db18f328c2faaaf3c690a/0/1/018-gy-gps6mv2.jpg",
+  "clipScore": 0.2824,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.336,
+      "y": 0.8701
+    },
+    {
+      "id": "RX",
+      "name": "RX",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.4439,
+      "y": 0.8701
+    },
+    {
+      "id": "TX",
+      "name": "TX",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.5518,
+      "y": 0.8701
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.6597,
+      "y": 0.8701
+    }
+  ]
+}

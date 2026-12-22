@@ -1,0 +1,18 @@
+{
+  "slug": "round-lcd-gc9a01-1in28",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2219,
+  "clipNegMax": 0.1974,
+  "fgRatio": 0.3432,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "makersbd.com",
+  "sourceUrl": "https://makersbd.com/public/uploads/product/1761514206-1.28inch-tft-lcd-round-display-price-in-bd-1.jpeg"
+}

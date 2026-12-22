@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-zephyrus-g14-2024-board",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2664,
+  "clipNegMax": 0.1859,
+  "fgRatio": 0.4926,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "i5.walmartimages.com",
+  "sourceUrl": "https://i5.walmartimages.com/seo/ASUS-ROG-Strix-G17-2023-17-3-QHD-240Hz-Gaming-Laptop-AMD-Ryzen-9-7845HX-NVIDIA-GeForce-RTX-4060-16GB-DDR5-RAM-1TB-SSD-Windows-11-G713PV-WS94_8a5257b2-883c-477e-8142-35b46352f92a.0b55fb46033257cd57f4aada7acef161.jpeg"
+}

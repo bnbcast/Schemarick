@@ -1,0 +1,116 @@
+{
+  "slug": "hdmi-a-port",
+  "name": "HDMI-A Port (19-pin)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "HIGH_DENSITY_CONNECTOR",
+  "dimsMm": [
+    18,
+    8.5,
+    3.2
+  ],
+  "w": 512,
+  "h": 212,
+  "hiresW": 516,
+  "hiresH": 214,
+  "bbox": [
+    0.0504,
+    0.1215,
+    0.9496,
+    0.8785
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "TMDS0",
+      "name": "TMDS 0 pair",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1709,
+      "y": 0.8389
+    },
+    {
+      "id": "TMDS1",
+      "name": "TMDS 1 pair",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.2532,
+      "y": 0.8389
+    },
+    {
+      "id": "TMDS2",
+      "name": "TMDS 2 pair",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3355,
+      "y": 0.8389
+    },
+    {
+      "id": "TMDS_CK",
+      "name": "TMDS clock pair",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.4177,
+      "y": 0.8389
+    },
+    {
+      "id": "CEC",
+      "name": "CEC",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.5,
+      "y": 0.8389
+    },
+    {
+      "id": "SCL",
+      "name": "DDC SCL",
+      "type": "digital",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.5823,
+      "y": 0.8389
+    },
+    {
+      "id": "SDA",
+      "name": "DDC SDA",
+      "type": "signal",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.6645,
+      "y": 0.8389
+    },
+    {
+      "id": "P5V",
+      "name": "+5V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.7468,
+      "y": 0.8389
+    },
+    {
+      "id": "HPD",
+      "name": "HPD",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8291,
+      "y": 0.8389
+    }
+  ]
+}

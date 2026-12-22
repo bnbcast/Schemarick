@@ -1,0 +1,18 @@
+{
+  "slug": "ssd-p310-2tb",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2407,
+  "clipNegMax": 0.1741,
+  "fgRatio": 0.2429,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "cdn.mwave.com.au",
+  "sourceUrl": "https://cdn.mwave.com.au/images/400/crucial_p310_2tb_pcie_40_nvme_m2_2280_ssd_ct2000p310ssd8_ac78646_9772.jpg"
+}

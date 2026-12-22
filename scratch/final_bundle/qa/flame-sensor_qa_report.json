@@ -1,0 +1,18 @@
+{
+  "slug": "flame-sensor",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2059,
+  "clipNegMax": 0.1907,
+  "fgRatio": 0.3918,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "robotpishop.com",
+  "sourceUrl": "https://robotpishop.com/cdn/shop/files/screen_shot_2019-07-06_at_12.57.18_am.png?v=1720864439"
+}

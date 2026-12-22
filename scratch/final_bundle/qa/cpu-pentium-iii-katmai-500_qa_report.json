@@ -1,0 +1,18 @@
+{
+  "slug": "cpu-pentium-iii-katmai-500",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.3102,
+  "clipNegMax": 0.2055,
+  "fgRatio": 0.2774,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "cdn11.bigcommerce.com",
+  "sourceUrl": "https://cdn11.bigcommerce.com/s-4jpol1blth/products/486506/images/685030/SL446__97615.1734878958.386.513.jpg?c=1"
+}

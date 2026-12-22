@@ -1,0 +1,107 @@
+{
+  "slug": "psu-corsair-rm1000e",
+  "name": "Corsair RM1000e PSU (1000W, ATX 3.1)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    67.2,
+    47.6,
+    3.2
+  ],
+  "w": 512,
+  "h": 385,
+  "hiresW": 1049,
+  "hiresH": 789,
+  "bbox": [
+    0.0496,
+    0.0659,
+    0.9504,
+    0.9341
+  ],
+  "source": "cdn1.centrecom.com.au",
+  "sourceUrl": "https://cdn1.centrecom.com.au/images/upload/0216929_0.jpeg",
+  "clipScore": 0.2779,
+  "pins": [
+    {
+      "id": "+12V",
+      "name": "+12V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1721,
+      "y": 0.8486
+    },
+    {
+      "id": "+5V",
+      "name": "+5V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2814,
+      "y": 0.8486
+    },
+    {
+      "id": "+3V3",
+      "name": "+3V3",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.3907,
+      "y": 0.8486
+    },
+    {
+      "id": "-12V",
+      "name": "\u221212V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.5,
+      "y": 0.8486
+    },
+    {
+      "id": "+5VSB",
+      "name": "+5VSB",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.6093,
+      "y": 0.8486
+    },
+    {
+      "id": "COM",
+      "name": "COM (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.7186,
+      "y": 0.8486
+    },
+    {
+      "id": "PS_ON",
+      "name": "PS_ON#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8006,
+      "y": 0.8486
+    },
+    {
+      "id": "PWR_OK",
+      "name": "PWR_OK",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8689,
+      "y": 0.8486
+    }
+  ]
+}

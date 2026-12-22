@@ -1,0 +1,87 @@
+{
+  "slug": "soc-apple-a11-bionic",
+  "name": "Apple A11 Bionic SoC",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    56,
+    56,
+    3.2
+  ],
+  "w": 512,
+  "h": 411,
+  "hiresW": 1056,
+  "hiresH": 847,
+  "bbox": [
+    0.0492,
+    0.0614,
+    0.9508,
+    0.9386
+  ],
+  "source": "i.playground.ru",
+  "sourceUrl": "https://i.playground.ru/p/QD5MZSyTJEMtMdRZas_URA.jpeg",
+  "clipScore": 0.261,
+  "pins": [
+    {
+      "id": "VCCIN",
+      "name": "VCCIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2375,
+      "y": 0.3403
+    },
+    {
+      "id": "VCORE",
+      "name": "VCORE",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2375,
+      "y": 0.5
+    },
+    {
+      "id": "VCCIO",
+      "name": "VCCIO",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2375,
+      "y": 0.6597
+    },
+    {
+      "id": "VSS",
+      "name": "VSS (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.7625,
+      "y": 0.5
+    },
+    {
+      "id": "PLTRST",
+      "name": "PLTRST#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.7625,
+      "y": 0.3403
+    },
+    {
+      "id": "BCLK",
+      "name": "BCLK",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7625,
+      "y": 0.6597
+    }
+  ]
+}

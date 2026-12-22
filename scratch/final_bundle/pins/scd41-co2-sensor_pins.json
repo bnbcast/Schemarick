@@ -1,0 +1,67 @@
+{
+  "slug": "scd41-co2-sensor",
+  "name": "SCD41 CO\u2082 / Temp / Humidity Sensor",
+  "cat": "Sensors",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    33.6,
+    28,
+    3.2
+  ],
+  "w": 512,
+  "h": 390,
+  "hiresW": 853,
+  "hiresH": 650,
+  "bbox": [
+    0.0492,
+    0.0646,
+    0.9508,
+    0.9354
+  ],
+  "source": "cdn11.bigcommerce.com",
+  "sourceUrl": "https://cdn11.bigcommerce.com/s-3fd3md1ghs/images/stencil/1280x1280/products/31291/27332/ES-12130_001__43576.1766404886.jpg?c=2",
+  "clipScore": 0.2123,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2607,
+      "y": 0.8328
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.4317,
+      "y": 0.8328
+    },
+    {
+      "id": "SCL",
+      "name": "SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.6025,
+      "y": 0.8328
+    },
+    {
+      "id": "SDA",
+      "name": "SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.7734,
+      "y": 0.8328
+    }
+  ]
+}

@@ -1,0 +1,698 @@
+{
+ "esp32-s3-devkitc": [
+  {
+   "w": "2560",
+   "h": "2560",
+   "title": "ESPHome 2026.12.1 fixes ESP32 Wi-Fi joins on some OpenWrt networks ...",
+   "image": "https://esp32.co.uk/wp-content/uploads/2026/12/Illustrative-ESP32-S3-chip-VectorVoyager-CC-BY-SA-4.0-scaled.jpg"
+  },
+  {
+   "w": "894",
+   "h": "662",
+   "title": "ESP32 Price in Sri Lanka | NEXON.LK",
+   "image": "https://nexon.lk/_next/image?url=https://assets.nexon.lk/product-images/8294c9b9-d63e-4aea-b345-ae6e856267bb.webp&w=3840&q=75"
+  },
+  {
+   "w": "1122",
+   "h": "929",
+   "title": "ESP32-C3-DevKitM-1 Development Board Module, Embedded RISC-V 32-Bit ...",
+   "image": "https://m.media-amazon.com/images/I/61xIBhl8t-L._AC_SL1500_.jpg"
+  },
+  {
+   "w": "1500",
+   "h": "1500",
+   "title": "ESP32-DevKitC-Wroom-32D development board \u2013 Electronic Service Center",
+   "image": "https://esclibya.com/cdn/shop/files/IMG-0639.png?v=1714761627&width=1946"
+  },
+  {
+   "w": "800",
+   "h": "800",
+   "title": "SMART EVM Project | ESP32 RFID Electronic Voting Machine & Election ...",
+   "image": "https://www.electrocomponentes.es/21103-large_default/esp32-devkit-v1-nodemcu-32-30pin-wifi-bluetooth-micro-usb.jpg"
+  },
+  {
+   "w": "1024",
+   "h": "765",
+   "title": "ESP32, micro:bit & Other Boards ESP32 / ESP8266 Boards ESP32 / ESP8266 ...",
+   "image": "https://media-blob.qatarsale.com/955135-productimages/955135_0_20261219010238317290.webp"
+  },
+  {
+   "w": "2860",
+   "h": "2860",
+   "title": "ESP32-S3-DevKitC-1 - Development board based on the | Espressif Systems",
+   "image": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/images/5971/ESP32-S3-DEVKITC-1-N8R8.jpg"
+  },
+  {
+   "w": "1440",
+   "h": "1440",
+   "title": "ESP32 Development Board (WIFI and Bluetooth) with Ch340 USB Type-C ...",
+   "image": "https://makerselectronics.com/wp-content/uploads/2023/01/esp32-devkit-30-c_usbc_n-1440x1440.jpg"
+  },
+  {
+   "w": "1298",
+   "h": "800",
+   "title": "ESP32 Development Board TYPE-C USB CH340C",
+   "image": "https://i.ibb.co/NCCRXdf/ESP32-DEV-CH340-USBC-003.jpg"
+  },
+  {
+   "w": "1949",
+   "h": "1949",
+   "title": "ESP32-S3 core board ESP32S3 (N16R8) 2.4 GHz Wi-Fi and Bluetooth 5 (LE)",
+   "image": "https://ae01.alicdn.com/kf/Sfb30adfa9ed8490aad71cdaa6357c23bU.png"
+  },
+  {
+   "w": "1920",
+   "h": "1080",
+   "title": "Smart Relay for home automation with ESP32 and Arduino Cloud",
+   "image": "https://blackdevice.com/wp-content/uploads/2025/01/esp32-microcontroller-espressif.jpg"
+  },
+  {
+   "w": "1403",
+   "h": "1057",
+   "title": "ESP32-WROOM-32E Board, 16MB Flash, WiFi, Bluetooth, USB Type C, PCB ...",
+   "image": "https://99tech.com.au/wp-content/uploads/m/esp/esp32-yd_top_bottom_zl.jpg"
+  },
+  {
+   "w": "2500",
+   "h": "1825",
+   "title": "Esp32 Dht22 Ino Wokwi Esp32 Stm32 Arduino Simulator - Free Word Template",
+   "image": "https://www.circuitstate.com/wp-content/uploads/2023/09/DOIT-ESP32-Devkit-V1-WiFi-Development-Board-Top-Straight-View-CIRCUITSTATE-Electronics-1.jpg"
+  },
+  {
+   "w": "1000",
+   "h": "1500",
+   "title": "Board ESP32-WROOM-32D \u00b7 Issue #34 \u00b7 thelastoutpostworkshop/gpio_viewer ...",
+   "image": "https://www.espressif.com/sites/default/files/dev-board/ESP32-DevKitC_L_0.png"
+  }
+ ],
+ "esp32-s3-devkitc-b": [
+  {
+   "w": "2560",
+   "h": "2560",
+   "title": "ESPHome 2026.12.1 fixes ESP32 Wi-Fi joins on some OpenWrt networks ...",
+   "image": "https://esp32.co.uk/wp-content/uploads/2026/12/Illustrative-ESP32-S3-chip-VectorVoyager-CC-BY-SA-4.0-scaled.jpg"
+  },
+  {
+   "w": "960",
+   "h": "960",
+   "title": "ESP32 Module Development Board with Dual-Core CPU Wireless Wi-Fi + for ...",
+   "image": "https://s.alicdn.com/@sc04/kf/H09528d871fa14c78bd06da53cf1bce26O.png_960x960q80.jpg"
+  },
+  {
+   "w": "894",
+   "h": "662",
+   "title": "ESP32 Price in Sri Lanka | NEXON.LK",
+   "image": "https://nexon.lk/_next/image?url=https://assets.nexon.lk/product-images/8294c9b9-d63e-4aea-b345-ae6e856267bb.webp&w=3840&q=75"
+  },
+  {
+   "w": "960",
+   "h": "960",
+   "title": "ESP32 Module Development Board with Dual-Core CPU Wireless Wi-Fi + for ...",
+   "image": "https://s.alicdn.com/@sc04/kf/Hf633e0d34c144345a780a8b033b4d7c4a.png_960x960q80.jpg"
+  },
+  {
+   "w": "1122",
+   "h": "929",
+   "title": "ESP32-C3-DevKitM-1 Development Board Module, Embedded RISC-V 32-Bit ...",
+   "image": "https://m.media-amazon.com/images/I/61xIBhl8t-L._AC_SL1500_.jpg"
+  },
+  {
+   "w": "1949",
+   "h": "1949",
+   "title": "ESP32-S3 core board ESP32S3 (N16R8) 2.4 GHz Wi-Fi and Bluetooth 5 (LE)",
+   "image": "https://ae01.alicdn.com/kf/S46e7993d5bfa426a94a16d70c57dc8aaI.png"
+  },
+  {
+   "w": "1500",
+   "h": "1500",
+   "title": "ESP32-DevKitC-Wroom-32D development board \u2013 Electronic Service Center",
+   "image": "https://esclibya.com/cdn/shop/files/IMG-0639.png?v=1714761627&width=1946"
+  },
+  {
+   "w": "1772",
+   "h": "1489",
+   "title": "Esp32 Dev 38p Pinout",
+   "image": "https://media.rs-online.com/Y2863991-01.jpg"
+  },
+  {
+   "w": "800",
+   "h": "800",
+   "title": "SMART EVM Project | ESP32 RFID Electronic Voting Machine & Election ...",
+   "image": "https://www.electrocomponentes.es/21103-large_default/esp32-devkit-v1-nodemcu-32-30pin-wifi-bluetooth-micro-usb.jpg"
+  },
+  {
+   "w": "1038",
+   "h": "663",
+   "title": "YAKESTYLE ESP32 Development Board TYPE-C USB CH340C WiFi+Bluetooth ...",
+   "image": "https://m.media-amazon.com/images/I/61-HmhNi74L._AC_SL1360_.jpg"
+  },
+  {
+   "w": "1423",
+   "h": "890",
+   "title": "ESP32 ESP32-S3 Development Board AYWHP ESP32 S3 Chile | Ubuy",
+   "image": "https://m.media-amazon.com/images/I/61lX+6nc29L._AC_SL1500_.jpg"
+  },
+  {
+   "w": "1024",
+   "h": "765",
+   "title": "ESP32, micro:bit & Other Boards ESP32 / ESP8266 Boards ESP32 / ESP8266 ...",
+   "image": "https://media-blob.qatarsale.com/955135-productimages/955135_0_20261219010238317290.webp"
+  },
+  {
+   "w": "2860",
+   "h": "2860",
+   "title": "ESP32-S3-DevKitC-1 - Development board based on the | Espressif Systems",
+   "image": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/images/5971/ESP32-S3-DEVKITC-1-N8R8.jpg"
+  },
+  {
+   "w": "2318",
+   "h": "2250",
+   "title": "DIYables 38-Pin ESP32S ESP-WROOM-32 WiFi and Bluetooth Development ...",
+   "image": "https://diyables.io/images/products/esp32-board-1.jpg"
+  }
+ ],
+ "esp32-devkit": [
+  {
+   "w": "2560",
+   "h": "2560",
+   "title": "ESPHome 2026.12.1 fixes ESP32 Wi-Fi joins on some OpenWrt networks ...",
+   "image": "https://esp32.co.uk/wp-content/uploads/2026/12/Illustrative-ESP32-S3-chip-VectorVoyager-CC-BY-SA-4.0-scaled.jpg"
+  },
+  {
+   "w": "960",
+   "h": "960",
+   "title": "ESP32 Module Development Board with Dual-Core CPU Wireless Wi-Fi + for ...",
+   "image": "https://s.alicdn.com/@sc04/kf/H09528d871fa14c78bd06da53cf1bce26O.png_960x960q80.jpg"
+  },
+  {
+   "w": "894",
+   "h": "662",
+   "title": "ESP32 Price in Sri Lanka | NEXON.LK",
+   "image": "https://nexon.lk/_next/image?url=https://assets.nexon.lk/product-images/8294c9b9-d63e-4aea-b345-ae6e856267bb.webp&w=3840&q=75"
+  },
+  {
+   "w": "960",
+   "h": "960",
+   "title": "ESP32 Module Development Board with Dual-Core CPU Wireless Wi-Fi + for ...",
+   "image": "https://s.alicdn.com/@sc04/kf/Hf633e0d34c144345a780a8b033b4d7c4a.png_960x960q80.jpg"
+  },
+  {
+   "w": "1122",
+   "h": "929",
+   "title": "ESP32-C3-DevKitM-1 Development Board Module, Embedded RISC-V 32-Bit ...",
+   "image": "https://m.media-amazon.com/images/I/61xIBhl8t-L._AC_SL1500_.jpg"
+  },
+  {
+   "w": "1949",
+   "h": "1949",
+   "title": "ESP32-S3 core board ESP32S3 (N16R8) 2.4 GHz Wi-Fi and Bluetooth 5 (LE)",
+   "image": "https://ae01.alicdn.com/kf/S46e7993d5bfa426a94a16d70c57dc8aaI.png"
+  },
+  {
+   "w": "1500",
+   "h": "1500",
+   "title": "ESP32-DevKitC-Wroom-32D development board \u2013 Electronic Service Center",
+   "image": "https://esclibya.com/cdn/shop/files/IMG-0639.png?v=1714761627&width=1946"
+  },
+  {
+   "w": "1772",
+   "h": "1489",
+   "title": "Esp32 Dev 38p Pinout",
+   "image": "https://media.rs-online.com/Y2863991-01.jpg"
+  },
+  {
+   "w": "800",
+   "h": "800",
+   "title": "SMART EVM Project | ESP32 RFID Electronic Voting Machine & Election ...",
+   "image": "https://www.electrocomponentes.es/21103-large_default/esp32-devkit-v1-nodemcu-32-30pin-wifi-bluetooth-micro-usb.jpg"
+  },
+  {
+   "w": "1038",
+   "h": "663",
+   "title": "YAKESTYLE ESP32 Development Board TYPE-C USB CH340C WiFi+Bluetooth ...",
+   "image": "https://m.media-amazon.com/images/I/61-HmhNi74L._AC_SL1360_.jpg"
+  },
+  {
+   "w": "1423",
+   "h": "890",
+   "title": "ESP32 ESP32-S3 Development Board AYWHP ESP32 S3 Chile | Ubuy",
+   "image": "https://m.media-amazon.com/images/I/61lX+6nc29L._AC_SL1500_.jpg"
+  },
+  {
+   "w": "1024",
+   "h": "765",
+   "title": "ESP32, micro:bit & Other Boards ESP32 / ESP8266 Boards ESP32 / ESP8266 ...",
+   "image": "https://media-blob.qatarsale.com/955135-productimages/955135_0_20261219010238317290.webp"
+  },
+  {
+   "w": "2860",
+   "h": "2860",
+   "title": "ESP32-S3-DevKitC-1 - Development board based on the | Espressif Systems",
+   "image": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/images/5971/ESP32-S3-DEVKITC-1-N8R8.jpg"
+  },
+  {
+   "w": "2318",
+   "h": "2250",
+   "title": "DIYables 38-Pin ESP32S ESP-WROOM-32 WiFi and Bluetooth Development ...",
+   "image": "https://diyables.io/images/products/esp32-board-1.jpg"
+  }
+ ],
+ "dht22": [
+  {
+   "w": "612",
+   "h": "476",
+   "title": "120+ Shoelace Knot Drawing Stock Photos, Pictures & Royalty-Free Images ...",
+   "image": "https://media.istockphoto.com/id/525527485/vector/shoelace-knot-drawing.jpg?s=612x612&w=0&k=20&c=zZg-D1pyhziI7jd67DQHd69WDcS5QKuAc8_6IOF3nr8="
+  }
+ ],
+ "oled-ssd1306": [
+  {
+   "w": "980",
+   "h": "980",
+   "title": "3d Number 0. Zero Number sign red color. Isolated on white background ...",
+   "image": "https://static.vecteezy.com/system/resources/previews/035/727/748/non_2x/3d-number-0-zero-number-sign-red-color-isolated-on-white-background-3d-rendering-illustration-vector.jpg"
+  },
+  {
+   "w": "1696",
+   "h": "1920",
+   "title": "3d number 0 red 11287992 PNG",
+   "image": "https://static.vecteezy.com/system/resources/previews/011/287/992/original/3d-number-0-red-png.png"
+  },
+  {
+   "w": "1920",
+   "h": "1920",
+   "title": "gold number 0 png 27574631 PNG",
+   "image": "https://static.vecteezy.com/system/resources/previews/027/574/631/original/gold-number-0-free-png.png"
+  },
+  {
+   "w": "1920",
+   "h": "1878",
+   "title": "number 0 3d gold 11297735 PNG",
+   "image": "https://static.vecteezy.com/system/resources/previews/011/297/735/original/number-0-3d-gold-png.png"
+  },
+  {
+   "w": "1500",
+   "h": "1200",
+   "title": "Number 0 PNG number clipart #33764 - Free Transparent PNG Logos",
+   "image": "https://www.freepnglogos.com/uploads/number-0-png/number-0-png-number-clipart-4.png"
+  },
+  {
+   "w": "2000",
+   "h": "2000",
+   "title": "0 bis +250\u00b0C Bimetall-Industriethermometer aus Edelstahl 100mm Geh\u00e4use ...",
+   "image": "https://www.freepnglogos.com/uploads/number-0-png/number-0-newest-submissions-puns-8.png"
+  },
+  {
+   "w": "980",
+   "h": "980",
+   "title": "0.93ct Radiant Cut Diamond Ring",
+   "image": "https://static.vecteezy.com/system/resources/previews/022/581/754/non_2x/red-3d-number-zero-isolated-on-transparent-background-decorative-elements-for-banner-birthday-or-anniversary-party-png.png"
+  },
+  {
+   "w": "1000",
+   "h": "1080",
+   "title": "3d number 0 zero number sign red color Royalty Free Vector",
+   "image": "https://cdn5.vectorstock.com/i/1000x1000/10/74/3d-number-0-zero-number-sign-red-color-vector-44231074.jpg"
+  },
+  {
+   "w": "1000",
+   "h": "1080",
+   "title": "3d number 0 zero number sign red color Royalty Free Vector",
+   "image": "https://cdn2.vectorstock.com/i/1000x1000/64/91/3d-number-0-zero-number-sign-red-color-vector-44256491.jpg"
+  },
+  {
+   "w": "1600",
+   "h": "1658",
+   "title": "Number 0 3d Render Gold Design Stock Illustration - Illustration of ...",
+   "image": "https://thumbs.dreamstime.com/z/number-d-render-gold-design-cinema-d-number-d-render-gold-design-258252103.jpg"
+  },
+  {
+   "w": "1920",
+   "h": "1920",
+   "title": "3d number 0 with blue color 35750559 PNG",
+   "image": "https://static.vecteezy.com/system/resources/previews/035/750/559/original/3d-number-0-with-blue-color-free-png.png"
+  },
+  {
+   "w": "1800",
+   "h": "1800",
+   "title": "Premium PSD | 3d number 0",
+   "image": "https://img.freepik.com/premium-psd/3d-number-0_313905-6800.jpg?w=1800"
+  },
+  {
+   "w": "1920",
+   "h": "1735",
+   "title": "golden number 0 19865259 PNG",
+   "image": "https://static.vecteezy.com/system/resources/previews/019/865/259/original/golden-number-0-png.png"
+  },
+  {
+   "w": "800",
+   "h": "800",
+   "title": "Circle Number 0 Vector SVG Icon - SVG Repo",
+   "image": "https://www.svgrepo.com/show/535277/circle-number-0.svg"
+  }
+ ],
+ "nodemcu-esp8266": [
+  {
+   "w": "800",
+   "h": "533",
+   "title": "Top View of Arduino Uno Microcontroller Board on White Background ...",
+   "image": "https://thumbs.dreamstime.com/b/top-view-nodemcu-esp-lolin-v-development-board-wifi-module-malang-march-top-view-nodemcu-esp-lolin-v-development-board-376018130.jpg"
+  },
+  {
+   "w": "464",
+   "h": "890",
+   "title": "Aideepen ESP8266 V3 ESP-12E NodeMCU Development Board User Manual",
+   "image": "https://m.media-amazon.com/images/I/61fmIqnm3TL._AC_SL1000_.jpg"
+  },
+  {
+   "w": "800",
+   "h": "800",
+   "title": "How to Use ESP8266 LoLin NodeMCU V3: Pinouts, Specs, and Examples ...",
+   "image": "https://abacasstorageaccnt.blob.core.windows.net/cirkit/a60a26e0-271f-44e9-92dd-ab94f98efca4.png"
+  },
+  {
+   "w": "1946",
+   "h": "1946",
+   "title": "NodeMCU ESP8266 Wi-Fi Board (CP2102) | Buy Online",
+   "image": "https://scccltd.com/cdn/shop/files/nodemcu-wifi-module-top-view.jpg?v=1776506375&width=1946"
+  },
+  {
+   "w": "1600",
+   "h": "1156",
+   "title": "Top View Of NodeMCU ESP8266 Lolin V3 Development Board With WiFi Module ...",
+   "image": "https://thumbs.dreamstime.com/z/top-view-nodemcu-esp-lolin-v-development-board-wifi-module-malang-march-top-view-nodemcu-esp-lolin-v-development-board-376018130.jpg"
+  },
+  {
+   "w": "1080",
+   "h": "1080",
+   "title": "ESP8266 NodeMCU WiFi Programming Development Kit 30-Pin With iFT232-S16 ...",
+   "image": "https://makerselectronics.com/wp-content/uploads/2024/02/esp8266-wifi-module-nodemcu-v3-2-1080x1080.jpg"
+  },
+  {
+   "w": "600",
+   "h": "600",
+   "title": "ESP8266 NodeMCU V3 CH340 Board",
+   "image": "https://circuit.rocks/cdn/shop/files/nodemcu-v3-esp8266-development-board-ch340-white.jpg?crop=center&height=600&v=1778911674&width=600"
+  },
+  {
+   "w": "1450",
+   "h": "1241",
+   "title": "ideaspark ESP8266 NodeMCU ESP-12E Development Board User Manual",
+   "image": "https://m.media-amazon.com/images/I/61SFJTL1jVL._AC_SL1500_.jpg"
+  },
+  {
+   "w": "400",
+   "h": "267",
+   "title": "Top View Of NodeMCU ESP8266 Lolin V3 Development Board With WiFi Module ...",
+   "image": "https://thumbs.dreamstime.com/x/top-view-nodemcu-esp-lolin-v-development-board-wifi-module-malang-march-top-view-nodemcu-esp-lolin-v-development-board-376018130.jpg"
+  },
+  {
+   "w": "1000",
+   "h": "1000",
+   "title": "NodeMCU V3 ESP8266 ESP-12E WiFi development board | Shopee Philippines",
+   "image": "https://down-ph.img.susercontent.com/file/21d0c3fb7b318a80b14956d83a61793f"
+  },
+  {
+   "w": "800",
+   "h": "800",
+   "title": "ESP8266 NodeMCU WIFI V3 4MB 32MBITS CH340 FLASH ESP8266 ESP12 MICRO USB ...",
+   "image": "https://down-my.img.susercontent.com/file/id-11134207-7r98z-lxdzew59gcr1ae"
+  },
+  {
+   "w": "1920",
+   "h": "1080",
+   "title": "ESP8266 NodeMCU V3 CH340 Board",
+   "image": "https://circuit.rocks/cdn/shop/files/nodemcu-v3-esp8266-development-board-ch340-white.jpg?v=1778911674"
+  },
+  {
+   "w": "550",
+   "h": "550",
+   "title": "NodeMcu ESP8266 V3 Lua CH340 - NodeMcu Wifi Dev Board",
+   "image": "https://www.myorderstore.com/image/cache/catalog/Products/Products/nodemcu82661-550x550w.png.webp"
+  },
+  {
+   "w": "2940",
+   "h": "1960",
+   "title": "Malang, March 24, 2025. Top view of ESP8266 WiFi module on white ...",
+   "image": "https://static.vecteezy.com/system/resources/previews/069/031/971/large_2x/malang-march-24-2025-top-view-of-esp8266-wifi-module-on-white-background-internet-of-things-component-wireless-communication-automation-microcontroller-electronics-projects-free-photo.jpg"
+  }
+ ],
+ "pi-pico": [
+  {
+   "w": "621",
+   "h": "280",
+   "title": "2+ Hundred Raspberry Pi Arduino Royalty-Free Images, Stock Photos ...",
+   "image": "https://www.shutterstock.com/image-photo/raspberry-pi-pico-shot-close-260nw-2086664053.jpg"
+  },
+  {
+   "w": "1200",
+   "h": "1200",
+   "title": "Raspberry Pi Vector Hd Images, Raspberry Pi Pico Illustration ...",
+   "image": "https://png.pngtree.com/png-clipart/20220616/original/pngtree-raspberry-pi-pico-illustration-png-image_8090845.png"
+  },
+  {
+   "w": "1200",
+   "h": "800",
+   "title": "Raspberry Pi Pico Png",
+   "image": "https://projects-static.raspberrypi.org/projects/getting-started-with-the-pico/725a421f3b51a5674c539d6953db5f1892509475/en/images/Pico-Top-Headers.png"
+  },
+  {
+   "w": "2100",
+   "h": "1400",
+   "title": "The New Raspberry Pi Pico 2 Has Wi-Fi",
+   "image": "https://static1.howtogeekimages.com/wordpress/wp-content/uploads/2024/11/raspberry-pi-pico-2-w-microcontroller-board-wi-fi-version.jpg"
+  },
+  {
+   "w": "500",
+   "h": "500",
+   "title": "Raspberry Pi SC0918 - Pico W | PiShop US - Official Reseller",
+   "image": "https://cdn11.bigcommerce.com/s-2fbyfnm8ev/images/stencil/500x659/products/1737/6233/PICO_TOP_TRANSPARENT__38759.1756312176.png?c=2"
+  },
+  {
+   "w": "1000",
+   "h": "1000",
+   "title": "Raspberry Pi Pico 2 | Buy in Australia | CE09936 | Core Electronics",
+   "image": "https://core-electronics.com.au/media/catalog/product/p/i/pico-wh-hero.jpg"
+  },
+  {
+   "w": "1600",
+   "h": "1143",
+   "title": "Everything about the Raspberry Pi Pico | PiCockpit",
+   "image": "https://picockpit.com/raspberry-pi/wp-content/uploads/2021/01/PICO-BOARD-ANGLE-WHITE1.jpg"
+  },
+  {
+   "w": "1200",
+   "h": "1200",
+   "title": "Raspberry Pi Pico | Raspberry pi, Raspberry pi projects, Raspberry",
+   "image": "https://i.pinimg.com/originals/a7/33/58/a73358a5cd7e6b63d383875343dc009c.jpg"
+  },
+  {
+   "w": "1024",
+   "h": "930",
+   "title": "RISC-V on Raspberry Pi Pico 2 - Raspberry Pi",
+   "image": "https://www.raspberrypi.com/app/uploads/2024/08/PICO-2-exploded-Large-1024x930.jpeg"
+  },
+  {
+   "w": "960",
+   "h": "522",
+   "title": "Raspberry Pi Pico 2 W Microcontroller Board Based on Official RP2350 ...",
+   "image": "https://www.waveshare.com/img/devkit/Raspberry-Pi-Pico-2-W/Raspberry-Pi-Pico-2-W-details-pack.jpg"
+  },
+  {
+   "w": "1000",
+   "h": "1000",
+   "title": "Raspberry Pi Pico 2W - SMD Friendly",
+   "image": "https://static.cytron.io/image/catalog/products/V-RPI-PICO2W/rpi-pico2-w.png"
+  },
+  {
+   "w": "725",
+   "h": "560",
+   "title": "Raspberry Pi Pico Projects Top 10 Raspberry Pi Pico Project, 57% OFF",
+   "image": "https://cdnx.jumpseller.com/mactornica/image/40815072/WhatsApp_Image_2023-10-13_at_10.23.35_AM.jpeg?1697210680"
+  },
+  {
+   "w": "1920",
+   "h": "1080",
+   "title": "3D model Raspberry pi Pico w VR / AR / low-poly | CGTrader",
+   "image": "https://img2.cgtrader.com/items/3894274/bf4cb9d320/raspberry-pi-pico-w-3d-model-low-poly-obj-fbx-stl-blend-dae-abc.jpg"
+  },
+  {
+   "w": "970",
+   "h": "728",
+   "title": "An Intelligent Light System with NeoPixels and the Raspberry Pi Pico",
+   "image": "https://www.electromaker.io/uploads/media-library/915880/raspberry-pi-pico-w-1-product_images_additional-1.jpg"
+  }
+ ],
+ "stm32-bluepill": [
+  {
+   "w": "2980",
+   "h": "2235",
+   "title": "Buy Development board ARM STM STM32F103C8T6 (blue-pill) at the right ...",
+   "image": "https://www.electrokit.com/upload/product/41016/41016582/41016582-3.jpg"
+  },
+  {
+   "w": "1024",
+   "h": "1024",
+   "title": "STM32F103C8T6 Blue Pill Development Board | Chip.pk",
+   "image": "https://www.chip.pk/cdn/shop/files/chip_pk_stm32_angle_1200.webp?v=1788300376&width=1024"
+  },
+  {
+   "w": "1000",
+   "h": "1000",
+   "title": "STM32F103C8T6 Blue Pill Pre-Soldered ARM Development Board Kit Pro USB ...",
+   "image": "https://shillehtek.com/cdn/shop/files/stm32_above.png?v=1768710610&width=1445"
+  },
+  {
+   "w": "1240",
+   "h": "1115",
+   "title": "STM32F103C8T6 Blue Pill as CK-Link Debugger: C-SKY/T-Head/XuanTie CK804 ...",
+   "image": "https://obrazki.elektroda.pl/1646246100_1746434877.png"
+  },
+  {
+   "w": "1400",
+   "h": "1336",
+   "title": "STM32F103C8T6 / C6T6 Blue Pill ARM Cortex-M3 Development Board Arduino ...",
+   "image": "https://www.auscomtech.com.au/wp-content/uploads/2025/09/STM32F103C8T6-C6T6-Blue-Pill-ARM-Cortex-M3-Development-Board-Arduino-STM32-dimensions.jpeg"
+  },
+  {
+   "w": "640",
+   "h": "640",
+   "title": "ORIGINAL STM32F103C8T6 BOARD, Blue Pill Development Board, Brand New ...",
+   "image": "https://www.picclickimg.com/XmEAAOSwKRljnxtB/Original-STM32F103C8T6-Board-Blue-Pill-Development-Board-Brand.webp"
+  },
+  {
+   "w": "1000",
+   "h": "1000",
+   "title": "STM32F103C8T6 Blue Pill Development Board For Embedded Systems | HTE ...",
+   "image": "https://www.htebd.com/wp-content/uploads/2025/04/stm32f103c8t6_blue_pill_development_board_for_embedded_systems-1.jpg"
+  },
+  {
+   "w": "800",
+   "h": "800",
+   "title": "[\u0410\u043d\u0430\u043b\u043e\u0433] STM32F103C8T6 (Blue pill) \u043d\u0430 \u0431\u0430\u0437\u0435 STM32 (\u0431\u0435\u0437 \u043f\u0430\u0439\u043a\u0438 ...",
+   "image": "https://ampermarket.kz/wp-content/uploads/0101020_03.jpg"
+  },
+  {
+   "w": "800",
+   "h": "800",
+   "title": "[\u0410\u043d\u0430\u043b\u043e\u0433] STM32F103C8T6 (Blue pill) \u043d\u0430 \u0431\u0430\u0437\u0435 STM32 | AmperMarket.kz",
+   "image": "https://ampermarket.kz/wp-content/uploads/prod_blue-pill-stm32f103c8t6-welding_02.jpg"
+  },
+  {
+   "w": "1000",
+   "h": "1000",
+   "title": "STM32F103C8T6 Blue Pill Development Board For Embedded Systems | HTE ...",
+   "image": "https://www.htebd.com/wp-content/uploads/2025/04/stm32f103c8t6_blue_pill_development_board_for_embedded_systems-3.jpg"
+  },
+  {
+   "w": "800",
+   "h": "800",
+   "title": "[\u0410\u043d\u0430\u043b\u043e\u0433] STM32F103C8T6 (Blue pill) \u043d\u0430 \u0431\u0430\u0437\u0435 STM32 (USB Type-C, \u0431\u0435\u0437 \u043f\u0430\u0439\u043a\u0438 ...",
+   "image": "https://ampermarket.kz/wp-content/uploads/prod_blue-pill-stm32f103c8t6-type-c_02.jpg"
+  },
+  {
+   "w": "1024",
+   "h": "768",
+   "title": "STM32F103C8T6 (Blue Pill)",
+   "image": "https://www.kevsrobots.com/assets/img/boards/stm32.png"
+  },
+  {
+   "w": "805",
+   "h": "397",
+   "title": "Papan Pengembangan STM32F103C8T6 Blue Pill | Reversepcb",
+   "image": "https://reversepcb.com/wp-content/uploads/2023/05/STM32F103C8T6-Blue-Pill-Development-Board.jpg"
+  },
+  {
+   "w": "882",
+   "h": "521",
+   "title": "STM32F103C8T6 Blue Pill Development Board for STM32 Series Introduction ...",
+   "image": "https://www.lisleapex.com.tw/files/uploads/editor/b/91f64422-c5fa-4268-8d67-5b2b95f0f567.webp"
+  }
+ ],
+ "hc-sr04": [
+  {
+   "w": "1021",
+   "h": "1024",
+   "title": "Ultrasonic Sensor (HC-SR04) \u2013 SMARTQAT",
+   "image": "https://smartqat.com/cdn/shop/products/ScreenShot2022-06-26at8.02.20AM_1024x1024.png?v=1656219790"
+  },
+  {
+   "w": "800",
+   "h": "800",
+   "title": "Ultrasonic Module HC-SR04 HC-SR04P Distance India | Ubuy",
+   "image": "https://images-cdn.ubuy.co.in/645fb9ebbde775168a0573f6-ultrasonic-module-hc-sr04-hc-sr04p.jpg"
+  },
+  {
+   "w": "1024",
+   "h": "1024",
+   "title": "HC-sR04 Ultrasonic Sensor Module STEP CAD Model Download | Marathon OS",
+   "image": "https://marathon-os.com/_next/image?url=https://d1d8a3050v4fu6.cloudfront.net/69802d113cb786ad678601ac/sprite_0_0.webp&w=3840&q=75"
+  },
+  {
+   "w": "3000",
+   "h": "1570",
+   "title": "Hc-sr04 Schematic Pdf \u00bb Wiring Diagram",
+   "image": "https://abacasstorageaccnt.blob.core.windows.net/cirkit/3cd26d45-a3c4-442b-9ce9-eac9c966bb28.png"
+  },
+  {
+   "w": "1000",
+   "h": "1000",
+   "title": "HC-SR04 Ultrasonic Sensor Modules Hc-sr04 Ultrasonic Ranging Module ICs ...",
+   "image": "https://sc04.alicdn.com/kf/Hddf8480d1d544c4aa99935d27b5fe77cH/200676749/Hddf8480d1d544c4aa99935d27b5fe77cH.jpg"
+  },
+  {
+   "w": "1000",
+   "h": "873",
+   "title": "HC-SR04 Ultrasonic Sensor Distance Module at Rs 55/piece | modules in ...",
+   "image": "https://5.imimg.com/data5/SELLER/Default/2022/9/BI/TB/EB/98847066/hc-sr04-ultrasonic-sensor-distance-module-1000x1000.jpg"
+  },
+  {
+   "w": "800",
+   "h": "800",
+   "title": "Ultrasonic module HC-SR04 ultrasonic ranging module ultrasonic sensor ...",
+   "image": "https://down-ph.img.susercontent.com/file/sg-11134201-7rdwz-lzva1kvbggsn26"
+  },
+  {
+   "w": "720",
+   "h": "660",
+   "title": "HC-SR04 Ultrasonic Sensor",
+   "image": "https://cdn.shopify.com/s/files/1/1217/2104/products/ultrasonic_720_660_720x661.png?v=1528312556"
+  },
+  {
+   "w": "600",
+   "h": "600",
+   "title": "Sensor & Modules - Digilog.pk",
+   "image": "https://digilog.pk/cdn/shop/files/HC-SR04_HC_SR04_Arduino_Ultrasonic_Sensor_1_xzgb-9n_0a32fae6-a1a7-4956-ab1b-972800913f0c.webp?v=1723514666&width=600"
+  },
+  {
+   "w": "550",
+   "h": "550",
+   "title": "UltraSonic Sensor Module HC-SR04 (China Make)",
+   "image": "https://www.rhydolabz.com/image/cache/catalog/36/SEN3692-550x550.jpg"
+  },
+  {
+   "w": "600",
+   "h": "296",
+   "title": "Introduction to HC-SR04 (Ultrasonic Sensor) - The Engineering Projects",
+   "image": "https://images.theengineeringprojects.com/image/600/2018/10/Introduction-to-HC-SR04.jpg"
+  },
+  {
+   "w": "2500",
+   "h": "2500",
+   "title": "Ultrasonic Sensor Module HC-SR04 \u2013 Kitkraft",
+   "image": "https://www.kitkraft.in/cdn/shop/files/ultrasonic_sensor_1_6f713520-60f3-4d48-9919-ac429f25879c.png?v=1722491756&width=2500"
+  },
+  {
+   "w": "1000",
+   "h": "1000",
+   "title": "Ultrasonic Module HC-SR04 HC-SR04P Distance | Ubuy India",
+   "image": "https://images-cdn.ubuy.co.in/645654ccc21b7c08343f2d57-ultrasonic-module-hc-sr04-hc-sr04p.jpg"
+  },
+  {
+   "w": "992",
+   "h": "662",
+   "title": "Side View of HC-SR04 Ultrasonic Sensor Module on White Background Stock ...",
+   "image": "https://thumbs.dreamstime.com/b/side-view-hc-sr-ultrasonic-sensor-module-white-background-malang-march-side-view-hc-sr-ultrasonic-sensor-module-white-374478521.jpg?w=992"
+  }
+ ]
+}

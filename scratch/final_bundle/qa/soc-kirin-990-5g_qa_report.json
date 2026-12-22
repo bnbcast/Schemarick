@@ -1,0 +1,18 @@
+{
+  "slug": "soc-kirin-990-5g",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.3021,
+  "clipNegMax": 0.1653,
+  "fgRatio": 0.3916,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "4gltemall.com",
+  "sourceUrl": "https://www.4gltemall.com/media/catalog/product/cache/1/image/650x650/9df78eab33525d08d6e5fb8d27136e95/h/u/huawei_kirin_990_5g_1_.jpg"
+}

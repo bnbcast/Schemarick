@@ -1,0 +1,18 @@
+{
+  "slug": "gpu-rtx5080",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2961,
+  "clipNegMax": 0.1905,
+  "fgRatio": 0.3197,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "i.pepita.hu",
+  "sourceUrl": "https://i.pepita.hu/images/product/23434574/asus-geforce-rtx-5080-rog-astral-white-16gb-dlss-4_142057799_1200x630.jpg"
+}

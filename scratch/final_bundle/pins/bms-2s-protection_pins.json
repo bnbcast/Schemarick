@@ -1,0 +1,76 @@
+{
+  "slug": "bms-2s-protection",
+  "name": "2S Li-Ion BMS Protection Board",
+  "cat": "Power & Modules",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    42,
+    26.6,
+    3.2
+  ],
+  "w": 512,
+  "h": 344,
+  "hiresW": 726,
+  "hiresH": 488,
+  "bbox": [
+    0.0496,
+    0.0738,
+    0.9504,
+    0.9262
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "B+",
+      "name": "B+",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2239,
+      "y": 0.3693
+    },
+    {
+      "id": "B-",
+      "name": "B\u2212",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2239,
+      "y": 0.6307
+    },
+    {
+      "id": "BM",
+      "name": "BM/MB (mid)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.2239,
+      "y": 0.4962
+    },
+    {
+      "id": "P+",
+      "name": "P+",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.7761,
+      "y": 0.3693
+    },
+    {
+      "id": "P-",
+      "name": "P\u2212",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.7761,
+      "y": 0.6307
+    }
+  ]
+}

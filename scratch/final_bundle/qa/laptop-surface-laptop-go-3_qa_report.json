@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-surface-laptop-go-3",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2652,
+  "clipNegMax": 0.1983,
+  "fgRatio": 0.5363,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "cdn.microsoftstore.com.cn",
+  "sourceUrl": "https://cdn.microsoftstore.com.cn/media/catalog/product/cache/a3193a341ec9a0cf6c231785438df2fa/m/i/mic3763_3_2.png"
+}

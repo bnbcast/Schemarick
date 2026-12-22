@@ -1,0 +1,66 @@
+{
+  "slug": "ky-039-pulse",
+  "name": "KY-039 Finger Pulse Sensor",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    38.1,
+    41.4,
+    3.2
+  ],
+  "w": 475,
+  "h": 512,
+  "hiresW": 674,
+  "hiresH": 726,
+  "bbox": [
+    0.0534,
+    0.0496,
+    0.9466,
+    0.9504
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.3189,
+      "y": 0.8256
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.4396,
+      "y": 0.8256
+    },
+    {
+      "id": "S",
+      "name": "S (AO)",
+      "type": "analog-out",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.5604,
+      "y": 0.8256
+    },
+    {
+      "id": "DO",
+      "name": "DO",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.6811,
+      "y": 0.8256
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "slug": "soc-google-tensor-g1",
+  "name": "Google Tensor (1st gen)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    56,
+    56,
+    3.2
+  ],
+  "w": 309,
+  "h": 512,
+  "hiresW": 607,
+  "hiresH": 1006,
+  "bbox": [
+    0.0824,
+    0.0497,
+    0.9176,
+    0.9503
+  ],
+  "source": "media-canadiantire.ca",
+  "sourceUrl": "https://media-www.canadiantire.ca/product/playing/hockey/hockey-accessories/0833782/tensor-hot-and-cold-compress-b01f6352-c32e-4546-9f62-d1bd3053ecf6.png?imwidth=1024",
+  "clipScore": 0.1914,
+  "pins": [
+    {
+      "id": "VCCIN",
+      "name": "VCCIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2568,
+      "y": 0.3361
+    },
+    {
+      "id": "VCORE",
+      "name": "VCORE",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2568,
+      "y": 0.5
+    },
+    {
+      "id": "VCCIO",
+      "name": "VCCIO",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2568,
+      "y": 0.6639
+    },
+    {
+      "id": "VSS",
+      "name": "VSS (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.7432,
+      "y": 0.5
+    },
+    {
+      "id": "PLTRST",
+      "name": "PLTRST#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.7432,
+      "y": 0.3361
+    },
+    {
+      "id": "BCLK",
+      "name": "BCLK",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7432,
+      "y": 0.6639
+    }
+  ]
+}

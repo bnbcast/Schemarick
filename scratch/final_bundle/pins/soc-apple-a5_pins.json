@@ -1,0 +1,87 @@
+{
+  "slug": "soc-apple-a5",
+  "name": "Apple A5 SoC",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    56,
+    56,
+    3.2
+  ],
+  "w": 332,
+  "h": 320,
+  "hiresW": 332,
+  "hiresH": 320,
+  "bbox": [
+    0.0482,
+    0.05,
+    0.9518,
+    0.95
+  ],
+  "source": "macplus.net",
+  "sourceUrl": "https://www.macplus.net/app/uploads/2012/04/jpg_apl2498-from-apple-tv_branded.jpg",
+  "clipScore": 0.2691,
+  "pins": [
+    {
+      "id": "VCCIN",
+      "name": "VCCIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2369,
+      "y": 0.3362
+    },
+    {
+      "id": "VCORE",
+      "name": "VCORE",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2369,
+      "y": 0.5
+    },
+    {
+      "id": "VCCIO",
+      "name": "VCCIO",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2369,
+      "y": 0.6638
+    },
+    {
+      "id": "VSS",
+      "name": "VSS (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.7631,
+      "y": 0.5
+    },
+    {
+      "id": "PLTRST",
+      "name": "PLTRST#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.7631,
+      "y": 0.3362
+    },
+    {
+      "id": "BCLK",
+      "name": "BCLK",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7631,
+      "y": 0.6638
+    }
+  ]
+}

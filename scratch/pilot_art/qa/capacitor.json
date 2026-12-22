@@ -1,0 +1,23 @@
+{
+  "slug": "capacitor",
+  "name": null,
+  "w": 246,
+  "h": 512,
+  "artBbox": [
+    36,
+    41,
+    216,
+    479
+  ],
+  "alphaCoverage": 0.50314,
+  "maxAlpha": 255,
+  "file": "photos/capacitor.webp",
+  "bytes": 13248,
+  "route": "ROUTE_SELF_PROCEDURAL",
+  "referenceType": "procedural-3d-2.5d",
+  "license": "original-self-authored",
+  "source": "self-rendered procedural geometry (Pillow/NumPy)",
+  "roundtripMaxDiff": 255,
+  "qaPassed": true,
+  "renderSec": 7.57
+}

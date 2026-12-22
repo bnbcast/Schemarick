@@ -1,0 +1,77 @@
+{
+  "slug": "as5600-rotary-encoder",
+  "name": "AS5600 Magnetic Rotary Encoder",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    33.6,
+    28,
+    3.2
+  ],
+  "w": 512,
+  "h": 436,
+  "hiresW": 726,
+  "hiresH": 618,
+  "bbox": [
+    0.0496,
+    0.0583,
+    0.9504,
+    0.9417
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2364,
+      "y": 0.8096
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.3745,
+      "y": 0.8096
+    },
+    {
+      "id": "SCL",
+      "name": "SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.5126,
+      "y": 0.8096
+    },
+    {
+      "id": "SDA",
+      "name": "SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.6506,
+      "y": 0.8096
+    },
+    {
+      "id": "OUT",
+      "name": "OUT",
+      "type": "signal",
+      "buses": [
+        "Signal",
+        "PWM"
+      ],
+      "x": 0.7886,
+      "y": 0.8096
+    }
+  ]
+}

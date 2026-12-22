@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-hp-omnibook-ultra-14-fd",
+  "name": "HP OmniBook Ultra 14 (14-fd0xxx, Ryzen AI 9)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    315.1,
+    227.6,
+    16.49
+  ],
+  "w": 512,
+  "h": 450,
+  "hiresW": 1283,
+  "hiresH": 1128,
+  "bbox": [
+    0.0499,
+    0.0567,
+    0.9501,
+    0.9433
+  ],
+  "source": "cybersnap.de",
+  "sourceUrl": "https://cybersnap.de/wp-content/uploads/2024/09/24C2_HP_OmniBook_Ultra_14_MeteorSilver_IRCam_nonFPR_Win11_Front_01_d3e6.png",
+  "clipScore": 0.2598,
+  "pins": [
+    {
+      "id": "USBC",
+      "name": "2\u00d7 TB4 (charge)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1723,
+      "y": 0.8458
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2815,
+      "y": 0.8458
+    },
+    {
+      "id": "DISPLAY",
+      "name": "14in 2.2K",
+      "type": "signal",
+      "buses": [
+        "Touch"
+      ],
+      "x": 0.3908,
+      "y": 0.8458
+    },
+    {
+      "id": "RAM",
+      "name": "LPDDR5x onboard",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8458
+    },
+    {
+      "id": "STORAGE",
+      "name": "M.2 Gen4 slot",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6092,
+      "y": 0.8458
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7185,
+      "y": 0.8458
+    },
+    {
+      "id": "BATT",
+      "name": "68Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8277,
+      "y": 0.8458
+    }
+  ]
+}

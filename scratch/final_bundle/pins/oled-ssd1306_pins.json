@@ -1,0 +1,73 @@
+{
+  "slug": "oled-ssd1306",
+  "name": "OLED Display SSD1306 128\u00d764",
+  "cat": "Actuators & Displays",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    53.2,
+    53.2,
+    3.2
+  ],
+  "w": 512,
+  "h": 435,
+  "hiresW": 849,
+  "hiresH": 722,
+  "bbox": [
+    0.0495,
+    0.0582,
+    0.9505,
+    0.9418
+  ],
+  "source": "artekit.eu",
+  "sourceUrl": "https://www.artekit.eu/wp-content/uploads/oled-main.jpg",
+  "clipScore": 0.29,
+  "screenRect": [
+    0.1576,
+    0.2172,
+    0.8424,
+    0.7651
+  ],
+  "pins": [
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.185,
+      "y": 0.1614
+    },
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.3791,
+      "y": 0.1614
+    },
+    {
+      "id": "SCL",
+      "name": "SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.5734,
+      "y": 0.1614
+    },
+    {
+      "id": "SDA",
+      "name": "SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.7676,
+      "y": 0.1614
+    }
+  ]
+}

@@ -1,0 +1,127 @@
+{
+  "slug": "ic-esp32c3",
+  "name": "Espressif ESP32-C3 Bare Chip (QFN32)",
+  "cat": "Microcontrollers",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "QFN_DFN",
+  "dimsMm": [
+    5,
+    5,
+    3.2
+  ],
+  "w": 512,
+  "h": 474,
+  "hiresW": 516,
+  "hiresH": 478,
+  "bbox": [
+    0.0504,
+    0.0544,
+    0.9496,
+    0.9456
+  ],
+  "source": "blender-cycles-jedec",
+  "sourceUrl": "https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/255cd7ac37ae896268122e58f090fb2b20c4ef0e/RF_Module.3dshapes/ESP32-C3-WROOM-02.step",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "LNAIN",
+      "name": "LNA_IN (1)",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.0665,
+      "y": 0.1816
+    },
+    {
+      "id": "VDD3P3",
+      "name": "VDD3P3 (2/3)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.3408
+    },
+    {
+      "id": "CHIPEN",
+      "name": "CHIP_EN (7)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0665,
+      "y": 0.5
+    },
+    {
+      "id": "VDDRTC",
+      "name": "VDD3P3_RTC (11)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.6592
+    },
+    {
+      "id": "VDDCPU",
+      "name": "VDD3P3_CPU (17)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.8184
+    },
+    {
+      "id": "VDDSPI",
+      "name": "VDD_SPI (18)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9335,
+      "y": 0.8184
+    },
+    {
+      "id": "XTALN",
+      "name": "XTAL_N (29)",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9335,
+      "y": 0.6592
+    },
+    {
+      "id": "XTALP",
+      "name": "XTAL_P (30)",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9335,
+      "y": 0.5
+    },
+    {
+      "id": "VDDA",
+      "name": "VDDA (31/32)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9335,
+      "y": 0.3408
+    },
+    {
+      "id": "GND33",
+      "name": "GND (33)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.9335,
+      "y": 0.1816
+    }
+  ]
+}

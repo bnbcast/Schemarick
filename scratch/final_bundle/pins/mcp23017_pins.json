@@ -1,0 +1,306 @@
+{
+  "slug": "mcp23017",
+  "name": "MCP23017 I2C IO Expander",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DIP",
+  "dimsMm": [
+    35.56,
+    7.62,
+    3.2
+  ],
+  "w": 164,
+  "h": 512,
+  "hiresW": 164,
+  "hiresH": 513,
+  "bbox": [
+    0.1524,
+    0.0487,
+    0.8476,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "GPB0",
+      "name": "GPB0",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1627,
+      "y": 0.0972
+    },
+    {
+      "id": "GPB1",
+      "name": "GPB1",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1627,
+      "y": 0.1593
+    },
+    {
+      "id": "GPB2",
+      "name": "GPB2",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1627,
+      "y": 0.2213
+    },
+    {
+      "id": "GPB3",
+      "name": "GPB3",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1627,
+      "y": 0.2834
+    },
+    {
+      "id": "GPB4",
+      "name": "GPB4",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1627,
+      "y": 0.3455
+    },
+    {
+      "id": "GPB5",
+      "name": "GPB5",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1627,
+      "y": 0.4075
+    },
+    {
+      "id": "GPB6",
+      "name": "GPB6",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1627,
+      "y": 0.4696
+    },
+    {
+      "id": "GPB7",
+      "name": "GPB7",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1627,
+      "y": 0.5317
+    },
+    {
+      "id": "VDD",
+      "name": "VDD (VCC)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1627,
+      "y": 0.5937
+    },
+    {
+      "id": "VSS",
+      "name": "VSS (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1627,
+      "y": 0.6558
+    },
+    {
+      "id": "NC",
+      "name": "NC",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1627,
+      "y": 0.7179
+    },
+    {
+      "id": "SCL",
+      "name": "SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.1627,
+      "y": 0.7799
+    },
+    {
+      "id": "SDA",
+      "name": "SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.1627,
+      "y": 0.842
+    },
+    {
+      "id": "NC2",
+      "name": "NC2",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1627,
+      "y": 0.904
+    },
+    {
+      "id": "A0",
+      "name": "A0",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8373,
+      "y": 0.904
+    },
+    {
+      "id": "A1",
+      "name": "A1",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8373,
+      "y": 0.842
+    },
+    {
+      "id": "A2",
+      "name": "A2",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8373,
+      "y": 0.7799
+    },
+    {
+      "id": "RESET",
+      "name": "RESET",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.8373,
+      "y": 0.7179
+    },
+    {
+      "id": "INTB",
+      "name": "INTB",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.8373,
+      "y": 0.6558
+    },
+    {
+      "id": "INTA",
+      "name": "INTA",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.8373,
+      "y": 0.5937
+    },
+    {
+      "id": "GPA0",
+      "name": "GPA0",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8373,
+      "y": 0.5317
+    },
+    {
+      "id": "GPA1",
+      "name": "GPA1",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8373,
+      "y": 0.4696
+    },
+    {
+      "id": "GPA2",
+      "name": "GPA2",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8373,
+      "y": 0.4075
+    },
+    {
+      "id": "GPA3",
+      "name": "GPA3",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8373,
+      "y": 0.3455
+    },
+    {
+      "id": "GPA4",
+      "name": "GPA4",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8373,
+      "y": 0.2834
+    },
+    {
+      "id": "GPA5",
+      "name": "GPA5",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8373,
+      "y": 0.2213
+    },
+    {
+      "id": "GPA6",
+      "name": "GPA6",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8373,
+      "y": 0.1593
+    },
+    {
+      "id": "GPA7",
+      "name": "GPA7",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8373,
+      "y": 0.0972
+    }
+  ]
+}

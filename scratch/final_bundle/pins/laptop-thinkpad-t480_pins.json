@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-thinkpad-t480",
+  "name": "Lenovo ThinkPad T480",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    336.6,
+    232.5,
+    19.95
+  ],
+  "w": 507,
+  "h": 512,
+  "hiresW": 996,
+  "hiresH": 1005,
+  "bbox": [
+    0.0502,
+    0.0498,
+    0.9498,
+    0.9502
+  ],
+  "source": "media.karousell.com",
+  "sourceUrl": "https://media.karousell.com/media/photos/products/2023/8/13/lenovo_thinkpad_t480_1691954178_6e2c4325_progressive.jpg",
+  "clipScore": 0.2284,
+  "pins": [
+    {
+      "id": "DCIN",
+      "name": "USB-C PD in",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1725,
+      "y": 0.8512
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2817,
+      "y": 0.8512
+    },
+    {
+      "id": "EXTBAT",
+      "name": "Ext. battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.3909,
+      "y": 0.8512
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8512
+    },
+    {
+      "id": "SODIMM",
+      "name": "2\u00d7 SO-DIMM",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6091,
+      "y": 0.8512
+    },
+    {
+      "id": "STORAGE",
+      "name": "Storage bay",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7183,
+      "y": 0.8512
+    },
+    {
+      "id": "WWAN",
+      "name": "WWAN slot",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8275,
+      "y": 0.8512
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "slug": "mpu9250",
+  "name": "MPU-9250 9-Axis IMU",
+  "cat": "Sensors",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    33.6,
+    22.4,
+    3.2
+  ],
+  "w": 505,
+  "h": 327,
+  "hiresW": 505,
+  "hiresH": 327,
+  "bbox": [
+    0.0495,
+    0.0765,
+    0.9505,
+    0.9235
+  ],
+  "source": "make.net.za",
+  "sourceUrl": "https://make.net.za/wp-content/uploads/2020/12/39ac323f-805f-4998-b745-79068676aa2f-600x600.jpg",
+  "clipScore": 0.214,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.213,
+      "y": 0.8276
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.295,
+      "y": 0.8276
+    },
+    {
+      "id": "SCL",
+      "name": "SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.377,
+      "y": 0.8276
+    },
+    {
+      "id": "SDA",
+      "name": "SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.459,
+      "y": 0.8276
+    },
+    {
+      "id": "INT",
+      "name": "INT",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.787,
+      "y": 0.8276
+    },
+    {
+      "id": "AD0",
+      "name": "AD0",
+      "type": "digital",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.705,
+      "y": 0.8276
+    }
+  ]
+}

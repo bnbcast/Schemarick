@@ -1,0 +1,18 @@
+{
+  "slug": "ssd-renegade-g5-2tb",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.238,
+  "clipNegMax": 0.1454,
+  "fgRatio": 0.7949,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "tpucdn.com",
+  "sourceUrl": "https://tpucdn.com/ssd-specs/images/d/2363-front.jpg"
+}

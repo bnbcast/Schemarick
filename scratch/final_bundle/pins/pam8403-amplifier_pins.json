@@ -1,0 +1,107 @@
+{
+  "slug": "pam8403-amplifier",
+  "name": "PAM8403 Audio Amplifier Module",
+  "cat": "Power & Modules",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    61.6,
+    30.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 389,
+  "hiresW": 714,
+  "hiresH": 543,
+  "bbox": [
+    0.049,
+    0.0645,
+    0.951,
+    0.9355
+  ],
+  "source": "fluxelectronix.com",
+  "sourceUrl": "https://fluxelectronix.com/wp-content/uploads/2023/09/PAM8403-Audio-Amplifier-Module2-768x768.jpg",
+  "clipScore": 0.1973,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2388,
+      "y": 0.8387
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.3134,
+      "y": 0.8387
+    },
+    {
+      "id": "LIN",
+      "name": "LIN",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.388,
+      "y": 0.8387
+    },
+    {
+      "id": "RIN",
+      "name": "RIN",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.4627,
+      "y": 0.8387
+    },
+    {
+      "id": "L+",
+      "name": "L+",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.5373,
+      "y": 0.8387
+    },
+    {
+      "id": "L-",
+      "name": "L\u2212",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.612,
+      "y": 0.8387
+    },
+    {
+      "id": "R+",
+      "name": "R+",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.6866,
+      "y": 0.8387
+    },
+    {
+      "id": "R-",
+      "name": "R\u2212",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.7612,
+      "y": 0.8387
+    }
+  ]
+}

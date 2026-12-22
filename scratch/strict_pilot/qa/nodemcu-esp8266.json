@@ -1,0 +1,62 @@
+{
+  "slug": "nodemcu-esp8266",
+  "name": "NodeMCU ESP8266",
+  "category": "Microcontrollers",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/Wemos_LoLin_NodeMCU_V3-2874.jpg?width=1200",
+  "referenceType": "real-photo",
+  "physicalSide": "top",
+  "mirrored": false,
+  "route": "ROUTE_S_REFERENCE_STRICT",
+  "model": "ZhengPeng7/BiRefNet_HR-matting",
+  "modelLicense": "MIT",
+  "overall_pass": true,
+  "sourceSha256": "d05596f29e594908a6fbfb5819d872ab106a5d41f7c4f31e4b3745df87c211b1",
+  "nativeSize": [
+    1280,
+    720
+  ],
+  "canonicalSize": [
+    289,
+    512
+  ],
+  "file": "photos/nodemcu-esp8266.webp",
+  "bytes": 203424,
+  "alphaMode": "birefnet",
+  "alphaSource": "canonical-existing-mask",
+  "alphaCoverage": 0.63729,
+  "referenceSize": [
+    631,
+    1226
+  ],
+  "canonicalBboxPixels": [
+    27,
+    26,
+    263,
+    486
+  ],
+  "orientation": {
+    "oldTiltDeg": 0.0,
+    "sourceTiltDeg": 0.21,
+    "quarterTurnDeg": -90,
+    "tiltAppliedDeg": 0.0
+  },
+  "pixel_identity_score": 1.0,
+  "maxDeltaE2000": 0.0,
+  "meanDeltaE2000": 0.0,
+  "silhouette_iou": 0.953289,
+  "ssim": 1.0,
+  "ssimVsOldRelit": 0.9162,
+  "roundtrip_max_rgb_diff": 0,
+  "roundtrip_alpha_max_diff": 0,
+  "strictRgbIdentity": true,
+  "same_side_orientation_ok": true,
+  "zero_overlap_ok": true,
+  "silkscreen_ocr_ok": true,
+  "missing_or_extra_parts_ok": true,
+  "alpha_edge_ok": false,
+  "strict_gate_pass": true,
+  "reference": "canonical real photo (native pixels resampled to canonical canvas; background removed)",
+  "pin_positions_inherited": true,
+  "notes": "RGB = unmodified native reference pixels resampled (LANCZOS) into canonical silhouette bbox; no relight/CLAHE/diffusion. Alpha/mask and pin coordinates unchanged from verified manifest.",
+  "durationSec": 2.6
+}

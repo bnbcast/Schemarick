@@ -1,0 +1,146 @@
+{
+  "slug": "pcf8574-expander",
+  "name": "PCF8574 I2C Expander Module",
+  "cat": "Power & Modules",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    42,
+    30.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 389,
+  "hiresW": 726,
+  "hiresH": 552,
+  "bbox": [
+    0.0496,
+    0.0652,
+    0.9504,
+    0.9348
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.249,
+      "y": 0.8104
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.3745,
+      "y": 0.8104
+    },
+    {
+      "id": "SDA",
+      "name": "SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.5,
+      "y": 0.8104
+    },
+    {
+      "id": "SCL",
+      "name": "SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.6255,
+      "y": 0.8104
+    },
+    {
+      "id": "P0",
+      "name": "P0",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1988,
+      "y": 0.1896
+    },
+    {
+      "id": "P1",
+      "name": "P1",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.2841,
+      "y": 0.1896
+    },
+    {
+      "id": "P2",
+      "name": "P2",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.3695,
+      "y": 0.1896
+    },
+    {
+      "id": "P3",
+      "name": "P3",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.4548,
+      "y": 0.1896
+    },
+    {
+      "id": "P4",
+      "name": "P4",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.5401,
+      "y": 0.1896
+    },
+    {
+      "id": "P5",
+      "name": "P5",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.6255,
+      "y": 0.1896
+    },
+    {
+      "id": "P6",
+      "name": "P6",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.7109,
+      "y": 0.1896
+    },
+    {
+      "id": "P7",
+      "name": "P7",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.7962,
+      "y": 0.1896
+    }
+  ]
+}

@@ -1,0 +1,137 @@
+{
+  "slug": "hdd-barracuda-8tb",
+  "name": "Seagate BarraCuda 8TB HDD (ST8000DM004)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    61.6,
+    53.2,
+    3.2
+  ],
+  "w": 376,
+  "h": 512,
+  "hiresW": 742,
+  "hiresH": 1010,
+  "bbox": [
+    0.0674,
+    0.0495,
+    0.9326,
+    0.9505
+  ],
+  "source": "pcinternational.co.za",
+  "sourceUrl": "https://pcinternational.co.za/wp-content/uploads/2020/09/8TB-Seagate-Barracuda-HDD-5400RPM.jpg",
+  "clipScore": 0.299,
+  "pins": [
+    {
+      "id": "SG1",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1636,
+      "y": 0.185
+    },
+    {
+      "id": "SAP",
+      "name": "A+",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1636,
+      "y": 0.254
+    },
+    {
+      "id": "SAN",
+      "name": "A\u2212",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1636,
+      "y": 0.3231
+    },
+    {
+      "id": "SG2",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1636,
+      "y": 0.3921
+    },
+    {
+      "id": "SBN",
+      "name": "B\u2212",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1636,
+      "y": 0.4611
+    },
+    {
+      "id": "SBP",
+      "name": "B+",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1636,
+      "y": 0.5302
+    },
+    {
+      "id": "SG3",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1636,
+      "y": 0.5993
+    },
+    {
+      "id": "P3V3",
+      "name": "+3.3V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1636,
+      "y": 0.6769
+    },
+    {
+      "id": "P5V",
+      "name": "+5V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1636,
+      "y": 0.746
+    },
+    {
+      "id": "P12V",
+      "name": "+12V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1636,
+      "y": 0.815
+    },
+    {
+      "id": "PGND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1636,
+      "y": 0.884
+    }
+  ]
+}

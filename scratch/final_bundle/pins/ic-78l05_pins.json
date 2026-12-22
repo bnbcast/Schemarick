@@ -1,0 +1,57 @@
+{
+  "slug": "ic-78l05",
+  "name": "TI LM78L05 100mA Regulator (TO-92)",
+  "cat": "Power & Modules",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "TO92",
+  "dimsMm": [
+    4.8,
+    4.6,
+    3.2
+  ],
+  "w": 224,
+  "h": 512,
+  "hiresW": 226,
+  "hiresH": 516,
+  "bbox": [
+    0.115,
+    0.0504,
+    0.885,
+    0.9496
+  ],
+  "source": "blender-cycles-jedec",
+  "sourceUrl": "https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/255cd7ac37ae896268122e58f090fb2b20c4ef0e/Package_TO_SOT_THT.3dshapes/TO-92_Inline.step",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VOUT",
+      "name": "VOUT (1)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2999,
+      "y": 0.9295
+    },
+    {
+      "id": "GND",
+      "name": "GND (2)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.5,
+      "y": 0.9295
+    },
+    {
+      "id": "VIN",
+      "name": "VIN (3)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.7001,
+      "y": 0.9295
+    }
+  ]
+}

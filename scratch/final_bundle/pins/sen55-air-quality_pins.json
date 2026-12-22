@@ -1,0 +1,77 @@
+{
+  "slug": "sen55-air-quality",
+  "name": "Sensirion SEN55 All-in-One Air Quality Module",
+  "cat": "Sensors",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    52.8,
+    43.6,
+    22.3
+  ],
+  "w": 420,
+  "h": 275,
+  "hiresW": 420,
+  "hiresH": 275,
+  "bbox": [
+    0.05,
+    0.0764,
+    0.95,
+    0.9236
+  ],
+  "source": "sensirion.com",
+  "sourceUrl": "https://sensirion.com/media/portfolio/series/image/6a057318-e34a-4b2c-9303-5ac180312d85.webp",
+  "clipScore": 0.2359,
+  "pins": [
+    {
+      "id": "VDD",
+      "name": "5 V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1069,
+      "y": 0.3415
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "gnd",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1069,
+      "y": 0.6585
+    },
+    {
+      "id": "SDA",
+      "name": "I2C SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.8931,
+      "y": 0.2901
+    },
+    {
+      "id": "SCL",
+      "name": "I2C SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.8931,
+      "y": 0.5
+    },
+    {
+      "id": "SEL",
+      "name": "I2C SEL",
+      "type": "digital",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.8931,
+      "y": 0.7099
+    }
+  ]
+}

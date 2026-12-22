@@ -1,0 +1,197 @@
+{
+  "slug": "ic-rp2040",
+  "name": "Raspberry Pi RP2040 MCU IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "QFN_DFN",
+  "dimsMm": [
+    7,
+    7,
+    3.2
+  ],
+  "w": 512,
+  "h": 474,
+  "hiresW": 516,
+  "hiresH": 478,
+  "bbox": [
+    0.0504,
+    0.0544,
+    0.9496,
+    0.9456
+  ],
+  "source": "blender-cycles-jedec",
+  "sourceUrl": "https://github.com/adafruit/Adafruit_CAD_Parts/raw/0be074c1c4855bdb660f1d18809d5897756d6f3c/5128 MacroPad RP2040 Kit/5128 MacroPad RP2040-bottom-plate.step",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "IOVDD",
+      "name": "IOVDD (1,10,22,33,42,49)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.1816
+    },
+    {
+      "id": "DVDD",
+      "name": "DVDD (23,50)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.2612
+    },
+    {
+      "id": "ADC_AVDD",
+      "name": "ADC_AVDD (43)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.3408
+    },
+    {
+      "id": "VREG_VIN",
+      "name": "VREG_VIN (44)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.4204
+    },
+    {
+      "id": "VREG_VOUT",
+      "name": "VREG_VOUT (45)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.5
+    },
+    {
+      "id": "USB_VDD",
+      "name": "USB_VDD (48)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.5796
+    },
+    {
+      "id": "GND",
+      "name": "GND ePad (57)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.0665,
+      "y": 0.6592
+    },
+    {
+      "id": "GPIO0-7",
+      "name": "GPIO0\u20137 (2\u20139)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0665,
+      "y": 0.7388
+    },
+    {
+      "id": "GPIO8-15",
+      "name": "GPIO8\u201315 (11\u201318)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0665,
+      "y": 0.8184
+    },
+    {
+      "id": "GPIO16-21",
+      "name": "GPIO16\u201321 (27\u201332)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9335,
+      "y": 0.8184
+    },
+    {
+      "id": "GPIO22-25",
+      "name": "GPIO22\u201325 (34\u201337)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9335,
+      "y": 0.7388
+    },
+    {
+      "id": "ADC",
+      "name": "GPIO26-29/ADC0-3 (38\u201341)",
+      "type": "signal",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.9335,
+      "y": 0.6592
+    },
+    {
+      "id": "QSPI",
+      "name": "QSPI SD/CS/SCK (51\u201356)",
+      "type": "signal",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.9335,
+      "y": 0.5796
+    },
+    {
+      "id": "XOSC",
+      "name": "XIN/XOUT (20/21)",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9335,
+      "y": 0.5
+    },
+    {
+      "id": "SWD",
+      "name": "SWCLK/SWDIO (24/25)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9335,
+      "y": 0.4204
+    },
+    {
+      "id": "USB",
+      "name": "USB_DM/DP (46/47)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9335,
+      "y": 0.3408
+    },
+    {
+      "id": "CTRL",
+      "name": "TESTEN (19) \u00b7 RUN (26)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9335,
+      "y": 0.2612
+    }
+  ]
+}

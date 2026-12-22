@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-thinkpad-t14s-gen6-intel",
+  "name": "Lenovo ThinkPad T14s Gen 6 (Intel)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    58.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 464,
+  "hiresW": 1508,
+  "hiresH": 1368,
+  "bbox": [
+    0.0497,
+    0.0548,
+    0.9503,
+    0.9452
+  ],
+  "source": "m.media-amazon.com",
+  "sourceUrl": "https://m.media-amazon.com/images/I/614l2vb2KQL._AC_SL1500_.jpg",
+  "clipScore": 0.222,
+  "pins": [
+    {
+      "id": "USBC",
+      "name": "2\u00d7 TB4 (charge)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1722,
+      "y": 0.8473
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2814,
+      "y": 0.8473
+    },
+    {
+      "id": "DISPLAY",
+      "name": "14in 16:10",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3908,
+      "y": 0.8473
+    },
+    {
+      "id": "RAM",
+      "name": "LPDDR5X soldered",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8473
+    },
+    {
+      "id": "STORAGE",
+      "name": "M.2 2280",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6092,
+      "y": 0.8473
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7186,
+      "y": 0.8473
+    },
+    {
+      "id": "BATT",
+      "name": "58Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8278,
+      "y": 0.8473
+    }
+  ]
+}

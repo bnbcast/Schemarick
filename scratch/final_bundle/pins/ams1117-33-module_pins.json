@@ -1,0 +1,66 @@
+{
+  "slug": "ams1117-33-module",
+  "name": "AMS1117-3.3 Regulator Module",
+  "cat": "Power & Modules",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    36.4,
+    25.2,
+    3.2
+  ],
+  "w": 512,
+  "h": 371,
+  "hiresW": 726,
+  "hiresH": 526,
+  "bbox": [
+    0.0496,
+    0.0684,
+    0.9504,
+    0.9316
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VIN",
+      "name": "VIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2683,
+      "y": 0.7958
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.4189,
+      "y": 0.7958
+    },
+    {
+      "id": "VOUT",
+      "name": "VOUT",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.5695,
+      "y": 0.7958
+    },
+    {
+      "id": "GND2",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.7201,
+      "y": 0.7958
+    }
+  ]
+}

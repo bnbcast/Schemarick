@@ -1,0 +1,106 @@
+{
+  "slug": "laptop-framework-12-board",
+  "name": "Framework Laptop 12 Mainboard",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    61.6,
+    3.2
+  ],
+  "w": 512,
+  "h": 389,
+  "hiresW": 726,
+  "hiresH": 552,
+  "bbox": [
+    0.0496,
+    0.0652,
+    0.9504,
+    0.9348
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "DCIN",
+      "name": "USB-C in",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1837,
+      "y": 0.8268
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.269,
+      "y": 0.8268
+    },
+    {
+      "id": "SODIMM",
+      "name": "1\u00d7 SO-DIMM",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3544,
+      "y": 0.8268
+    },
+    {
+      "id": "EXPANSION",
+      "name": "Expansion Cards",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.4398,
+      "y": 0.8268
+    },
+    {
+      "id": "M2",
+      "name": "M.2 2230",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5251,
+      "y": 0.8268
+    },
+    {
+      "id": "DISPLAY",
+      "name": "Display",
+      "type": "signal",
+      "buses": [
+        "Touch"
+      ],
+      "x": 0.6105,
+      "y": 0.8268
+    },
+    {
+      "id": "BATT",
+      "name": "Battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.6958,
+      "y": 0.8268
+    },
+    {
+      "id": "FAN",
+      "name": "Fan",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.7811,
+      "y": 0.8268
+    }
+  ]
+}

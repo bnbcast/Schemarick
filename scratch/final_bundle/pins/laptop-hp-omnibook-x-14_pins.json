@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-hp-omnibook-x-14",
+  "name": "HP OmniBook X 14 (Snapdragon, 14-fe0000/fe1000)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    58.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 450,
+  "hiresW": 821,
+  "hiresH": 721,
+  "bbox": [
+    0.0499,
+    0.0569,
+    0.9501,
+    0.9431
+  ],
+  "source": "hp.com",
+  "sourceUrl": "https://www.hp.com/wcsstore/hpusstore/Treatment/mdps/FY25Q1-OBU-NGAIPCs/HP-OmniBook-Ultra-14inch-Laptop-Next-Gen-AI-PC.png",
+  "clipScore": 0.212,
+  "pins": [
+    {
+      "id": "USBC",
+      "name": "2\u00d7 USB-C (charge)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1724,
+      "y": 0.8457
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2815,
+      "y": 0.8457
+    },
+    {
+      "id": "DISPLAY",
+      "name": "14in 2.2K touch",
+      "type": "signal",
+      "buses": [
+        "Touch"
+      ],
+      "x": 0.3908,
+      "y": 0.8457
+    },
+    {
+      "id": "RAM",
+      "name": "LPDDR5x onboard",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8457
+    },
+    {
+      "id": "STORAGE",
+      "name": "M.2 slot",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6092,
+      "y": 0.8457
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7185,
+      "y": 0.8457
+    },
+    {
+      "id": "BATT",
+      "name": "59Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8276,
+      "y": 0.8457
+    }
+  ]
+}

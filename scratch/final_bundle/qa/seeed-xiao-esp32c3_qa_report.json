@@ -1,0 +1,18 @@
+{
+  "slug": "seeed-xiao-esp32c3",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2719,
+  "clipNegMax": 0.1652,
+  "fgRatio": 0.2543,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "eckstein-shop.de",
+  "sourceUrl": "https://eckstein-shop.de/media/image/product/21194/lg/seeed-studio-xiao-esp32c3-tiny-mcu-board-with-wi-fi-and-ble~3.jpg"
+}

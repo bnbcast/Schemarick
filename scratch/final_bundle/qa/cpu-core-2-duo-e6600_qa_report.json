@@ -1,0 +1,18 @@
+{
+  "slug": "cpu-core-2-duo-e6600",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2393,
+  "clipNegMax": 0.1935,
+  "fgRatio": 0.4207,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "cdn11.bigcommerce.com",
+  "sourceUrl": "https://cdn11.bigcommerce.com/s-2mzfab8ce4/images/stencil/1280x1280/products/258475/242175/434d51273c76dc36dd1b0292e94efe12__75921.1698702653.jpg?c=1"
+}

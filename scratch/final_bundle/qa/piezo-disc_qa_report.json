@@ -1,0 +1,18 @@
+{
+  "slug": "piezo-disc",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.3084,
+  "clipNegMax": 0.1818,
+  "fgRatio": 0.2975,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "advanced.mu",
+  "sourceUrl": "https://advanced.mu/212-large_default/35mm-piezo-ceramic-elements-disc-with-wire.jpg"
+}

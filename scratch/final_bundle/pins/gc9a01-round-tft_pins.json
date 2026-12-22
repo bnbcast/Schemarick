@@ -1,0 +1,115 @@
+{
+  "slug": "gc9a01-round-tft",
+  "name": "GC9A01 Round TFT Display 240\u00d7240",
+  "cat": "Actuators & Displays",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    53.2,
+    53.2,
+    3.2
+  ],
+  "w": 433,
+  "h": 512,
+  "hiresW": 723,
+  "hiresH": 855,
+  "bbox": [
+    0.0581,
+    0.0491,
+    0.9419,
+    0.9509
+  ],
+  "source": "i5.walmartimages.com",
+  "sourceUrl": "https://i5.walmartimages.com/seo/TFT-LCD-Display-Module-Round-RGB-240-240-GC9A01-Driver-4-Wire-SPI-Interface-H8_2ede6c35-5543-457f-9d56-53eea48c9b66.092db5afc9ce1beee5b760bcea68b5dd.jpeg",
+  "clipScore": 0.2469,
+  "screenRect": [
+    0.1641,
+    0.2114,
+    0.8359,
+    0.7705
+  ],
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1487,
+      "y": 0.202
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1487,
+      "y": 0.2798
+    },
+    {
+      "id": "CS",
+      "name": "CS\u0305",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.1487,
+      "y": 0.3575
+    },
+    {
+      "id": "RST",
+      "name": "RST",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.1487,
+      "y": 0.4353
+    },
+    {
+      "id": "DC",
+      "name": "DC",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1487,
+      "y": 0.513
+    },
+    {
+      "id": "MOSI",
+      "name": "MOSI (SDA)",
+      "type": "spi",
+      "buses": [
+        "I2C",
+        "SPI"
+      ],
+      "x": 0.1487,
+      "y": 0.5907
+    },
+    {
+      "id": "SCK",
+      "name": "SCK (SCL)",
+      "type": "spi",
+      "buses": [
+        "I2C",
+        "SPI"
+      ],
+      "x": 0.1487,
+      "y": 0.6685
+    },
+    {
+      "id": "LED",
+      "name": "LED (BL)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1487,
+      "y": 0.7462
+    }
+  ]
+}

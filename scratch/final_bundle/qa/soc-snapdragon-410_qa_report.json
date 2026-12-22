@@ -1,0 +1,18 @@
+{
+  "slug": "soc-snapdragon-410",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2247,
+  "clipNegMax": 0.1681,
+  "fgRatio": 0.4683,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "slashgear.com",
+  "sourceUrl": "https://www.slashgear.com/img/gallery/qualcomm-snapdragon-410-chipset-to-hit-emerging-markets-in-2014/intro-import.jpg"
+}

@@ -1,0 +1,87 @@
+{
+  "slug": "cpu-i9-14900k",
+  "name": "Intel Core i9-14900K (FCLGA1700)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    56,
+    56,
+    3.2
+  ],
+  "w": 436,
+  "h": 512,
+  "hiresW": 909,
+  "hiresH": 1068,
+  "bbox": [
+    0.0583,
+    0.0496,
+    0.9417,
+    0.9504
+  ],
+  "source": "apltech.ru",
+  "sourceUrl": "https://www.apltech.ru/_ipx/q_90&f_webp&s_1300x1300/static/uploads/products/18/731537/5e3e95d556dfc55c612836b136a607aa@1000.jpg",
+  "clipScore": 0.2929,
+  "pins": [
+    {
+      "id": "VCCIN",
+      "name": "VCCIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1463,
+      "y": 0.3361
+    },
+    {
+      "id": "VCORE",
+      "name": "VCORE",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1463,
+      "y": 0.5
+    },
+    {
+      "id": "VCCIO",
+      "name": "VCCIO",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1463,
+      "y": 0.6639
+    },
+    {
+      "id": "VSS",
+      "name": "VSS (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8537,
+      "y": 0.5
+    },
+    {
+      "id": "PLTRST",
+      "name": "PLTRST#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8537,
+      "y": 0.3361
+    },
+    {
+      "id": "BCLK",
+      "name": "BCLK",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8537,
+      "y": 0.6639
+    }
+  ]
+}

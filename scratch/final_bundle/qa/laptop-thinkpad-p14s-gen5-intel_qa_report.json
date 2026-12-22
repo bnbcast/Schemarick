@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-thinkpad-p14s-gen5-intel",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2397,
+  "clipNegMax": 0.1786,
+  "fgRatio": 0.4365,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "media.stockinthechannel.com",
+  "sourceUrl": "https://media.stockinthechannel.com/pic/eY_Uj6x5KkWSuZvy_L2I0A.r.jpg"
+}

@@ -1,0 +1,127 @@
+{
+  "slug": "max485-module",
+  "name": "MAX485 RS-485 Module",
+  "cat": "Power & Modules",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    61.6,
+    30.8,
+    3.2
+  ],
+  "w": 208,
+  "h": 512,
+  "hiresW": 396,
+  "hiresH": 976,
+  "bbox": [
+    0.1212,
+    0.0492,
+    0.8788,
+    0.9508
+  ],
+  "source": "askelectronics.co.ke",
+  "sourceUrl": "https://askelectronics.co.ke/wp-content/uploads/2025/09/32838-9a6ab8.jpeg",
+  "clipScore": 0.1939,
+  "pins": [
+    {
+      "id": "RO",
+      "name": "RO",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.2556,
+      "y": 0.8506
+    },
+    {
+      "id": "RE",
+      "name": "RE\u0305",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.3308,
+      "y": 0.8506
+    },
+    {
+      "id": "DE",
+      "name": "DE",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.406,
+      "y": 0.8506
+    },
+    {
+      "id": "DI",
+      "name": "DI",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.4812,
+      "y": 0.8506
+    },
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.5689,
+      "y": 0.8506
+    },
+    {
+      "id": "B",
+      "name": "B",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6442,
+      "y": 0.8506
+    },
+    {
+      "id": "A",
+      "name": "A",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7194,
+      "y": 0.8506
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.7946,
+      "y": 0.8506
+    },
+    {
+      "id": "A2",
+      "name": "A (screw)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6567,
+      "y": 0.3732
+    },
+    {
+      "id": "B2",
+      "name": "B (screw)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7068,
+      "y": 0.3732
+    }
+  ]
+}

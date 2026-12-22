@@ -1,0 +1,107 @@
+{
+  "slug": "sx1262-lora-module",
+  "name": "Semtech SX1262 Sub-GHz LoRa Transceiver Module",
+  "cat": "Power & Modules",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    61.6,
+    50.4,
+    3.2
+  ],
+  "w": 512,
+  "h": 429,
+  "hiresW": 726,
+  "hiresH": 608,
+  "bbox": [
+    0.0496,
+    0.0592,
+    0.9504,
+    0.9408
+  ],
+  "source": "blender-cycles-jedec",
+  "sourceUrl": "https://github.com/Seeed-Studio/OPL_Kicad_Library/raw/b0035c51eb0348bb3e165fdb2f2765fa3d1d17bd/Seeed Studio Wio Series/Wio-SX1262/Wio-SX1262_for_XIAO_3D_file.step",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "3.3 V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1385,
+      "y": 0.2752
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "gnd",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1385,
+      "y": 0.4264
+    },
+    {
+      "id": "BUSY",
+      "name": "BUSY",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1385,
+      "y": 0.5777
+    },
+    {
+      "id": "DIO1",
+      "name": "DIO1 IRQ",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.1385,
+      "y": 0.7289
+    },
+    {
+      "id": "SCK",
+      "name": "SPI SCK",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.8615,
+      "y": 0.2752
+    },
+    {
+      "id": "MISO",
+      "name": "SPI MISO",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.8615,
+      "y": 0.4264
+    },
+    {
+      "id": "MOSI",
+      "name": "SPI MOSI",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.8615,
+      "y": 0.5777
+    },
+    {
+      "id": "NSS",
+      "name": "SPI CS",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.8615,
+      "y": 0.7289
+    }
+  ]
+}

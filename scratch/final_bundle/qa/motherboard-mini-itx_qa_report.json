@@ -1,0 +1,18 @@
+{
+  "slug": "motherboard-mini-itx",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2385,
+  "clipNegMax": 0.1956,
+  "fgRatio": 0.5753,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "cdn.cs.1worldsync.com",
+  "sourceUrl": "https://cdn.cs.1worldsync.com/5c/7c/5c7cac69-4ca5-41fc-b708-56c6ddf5074e.jpg"
+}

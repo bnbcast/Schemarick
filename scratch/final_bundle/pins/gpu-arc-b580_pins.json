@@ -1,0 +1,67 @@
+{
+  "slug": "gpu-arc-b580",
+  "name": "Intel Arc B580 Graphics",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    39.2,
+    3.2
+  ],
+  "w": 512,
+  "h": 275,
+  "hiresW": 1420,
+  "hiresH": 762,
+  "bbox": [
+    0.0493,
+    0.0919,
+    0.9507,
+    0.9081
+  ],
+  "source": "c1.neweggimages.com",
+  "sourceUrl": "https://c1.neweggimages.com/productimage/nb1280/14-883-006-22.png",
+  "clipScore": 0.2815,
+  "pins": [
+    {
+      "id": "PCIE_EDGE",
+      "name": "PCIe x16 edge",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.2539,
+      "y": 0.8395
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.3359,
+      "y": 0.8395
+    },
+    {
+      "id": "PWR12V",
+      "name": "1\u00d7 8-pin aux",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.5,
+      "y": 0.171
+    },
+    {
+      "id": "IO",
+      "name": "Display outputs",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8582,
+      "y": 0.5053
+    }
+  ]
+}

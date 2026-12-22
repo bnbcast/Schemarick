@@ -1,0 +1,148 @@
+{
+  "slug": "esp32-d0wd",
+  "name": "ESP32-D0WD",
+  "cat": "Microcontrollers",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "QFN_DFN",
+  "dimsMm": [
+    5,
+    5,
+    3.2
+  ],
+  "w": 512,
+  "h": 474,
+  "hiresW": 516,
+  "hiresH": 478,
+  "bbox": [
+    0.0504,
+    0.0544,
+    0.9496,
+    0.9456
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VDD3P3",
+      "name": "3V3 Power",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.1816
+    },
+    {
+      "id": "EN",
+      "name": "CHIP_PU / EN",
+      "type": "digital",
+      "buses": [
+        "EN"
+      ],
+      "x": 0.0665,
+      "y": 0.3089
+    },
+    {
+      "id": "IO0",
+      "name": "GPIO0 / BOOT",
+      "type": "digital",
+      "buses": [
+        "CTRL",
+        "GPIO"
+      ],
+      "x": 0.0665,
+      "y": 0.4363
+    },
+    {
+      "id": "IO2",
+      "name": "GPIO2 / ADC",
+      "type": "analog-in",
+      "buses": [
+        "ADC",
+        "CTRL"
+      ],
+      "x": 0.0665,
+      "y": 0.5637
+    },
+    {
+      "id": "IO4",
+      "name": "GPIO4 / SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.0665,
+      "y": 0.6911
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "gnd",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.0665,
+      "y": 0.8184
+    },
+    {
+      "id": "TXD0",
+      "name": "U0TXD / GPIO1",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.9335,
+      "y": 0.8184
+    },
+    {
+      "id": "RXD0",
+      "name": "U0RXD / GPIO3",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.9335,
+      "y": 0.6911
+    },
+    {
+      "id": "IO5",
+      "name": "GPIO5 / SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.9335,
+      "y": 0.5637
+    },
+    {
+      "id": "IO18",
+      "name": "GPIO18 / SCK",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.9335,
+      "y": 0.4363
+    },
+    {
+      "id": "IO19",
+      "name": "GPIO19 / MISO",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.9335,
+      "y": 0.3089
+    },
+    {
+      "id": "IO23",
+      "name": "GPIO23 / MOSI",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.9335,
+      "y": 0.1816
+    }
+  ]
+}

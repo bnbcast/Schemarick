@@ -1,0 +1,354 @@
+{
+  "slug": "adafruit-metro-m4",
+  "name": "Adafruit Metro M4 Express",
+  "cat": "Microcontrollers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    56,
+    70,
+    3.2
+  ],
+  "w": 512,
+  "h": 393,
+  "hiresW": 733,
+  "hiresH": 563,
+  "bbox": [
+    0.0491,
+    0.0639,
+    0.9509,
+    0.9361
+  ],
+  "source": "cdn-shop.adafruit.com",
+  "sourceUrl": "https://cdn-shop.adafruit.com/970x728/4000-12.jpg",
+  "clipScore": 0.2374,
+  "pins": [
+    {
+      "id": "NC",
+      "name": "NC",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1266,
+      "y": 0.3508
+    },
+    {
+      "id": "IOREF",
+      "name": "IOREF",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1266,
+      "y": 0.3857
+    },
+    {
+      "id": "RESET",
+      "name": "RESET",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1266,
+      "y": 0.4206
+    },
+    {
+      "id": "3V3",
+      "name": "3V3",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1266,
+      "y": 0.4556
+    },
+    {
+      "id": "5V",
+      "name": "5V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1266,
+      "y": 0.4905
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1266,
+      "y": 0.5254
+    },
+    {
+      "id": "GND2",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1266,
+      "y": 0.5603
+    },
+    {
+      "id": "VIN",
+      "name": "VIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1266,
+      "y": 0.5952
+    },
+    {
+      "id": "A0",
+      "name": "A0",
+      "type": "analog-in",
+      "buses": [
+        "DAC",
+        "ADC"
+      ],
+      "x": 0.1266,
+      "y": 0.6556
+    },
+    {
+      "id": "A1",
+      "name": "A1",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1266,
+      "y": 0.6905
+    },
+    {
+      "id": "A2",
+      "name": "A2",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1266,
+      "y": 0.7254
+    },
+    {
+      "id": "A3",
+      "name": "A3",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1266,
+      "y": 0.7603
+    },
+    {
+      "id": "A4",
+      "name": "A4",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1266,
+      "y": 0.7952
+    },
+    {
+      "id": "A5",
+      "name": "A5",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1266,
+      "y": 0.8301
+    },
+    {
+      "id": "SCL",
+      "name": "SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.8775,
+      "y": 0.2683
+    },
+    {
+      "id": "SDA",
+      "name": "SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.8775,
+      "y": 0.3032
+    },
+    {
+      "id": "AREF",
+      "name": "AREF",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8775,
+      "y": 0.3381
+    },
+    {
+      "id": "GND3",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8775,
+      "y": 0.373
+    },
+    {
+      "id": "D13",
+      "name": "D13",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8775,
+      "y": 0.4079
+    },
+    {
+      "id": "D12",
+      "name": "D12",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8775,
+      "y": 0.4429
+    },
+    {
+      "id": "D11",
+      "name": "D11",
+      "type": "digital",
+      "buses": [
+        "GPIO",
+        "PWM"
+      ],
+      "x": 0.8775,
+      "y": 0.4778
+    },
+    {
+      "id": "D10",
+      "name": "D10",
+      "type": "digital",
+      "buses": [
+        "GPIO",
+        "PWM"
+      ],
+      "x": 0.8775,
+      "y": 0.5127
+    },
+    {
+      "id": "D9",
+      "name": "D9",
+      "type": "digital",
+      "buses": [
+        "GPIO",
+        "PWM"
+      ],
+      "x": 0.8775,
+      "y": 0.5476
+    },
+    {
+      "id": "D8",
+      "name": "D8",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8775,
+      "y": 0.5825
+    },
+    {
+      "id": "D7",
+      "name": "D7",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8775,
+      "y": 0.6429
+    },
+    {
+      "id": "D6",
+      "name": "D6",
+      "type": "digital",
+      "buses": [
+        "GPIO",
+        "PWM"
+      ],
+      "x": 0.8775,
+      "y": 0.6778
+    },
+    {
+      "id": "D5",
+      "name": "D5",
+      "type": "digital",
+      "buses": [
+        "GPIO",
+        "PWM"
+      ],
+      "x": 0.8775,
+      "y": 0.7127
+    },
+    {
+      "id": "D4",
+      "name": "D4",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8775,
+      "y": 0.7476
+    },
+    {
+      "id": "D3",
+      "name": "D3",
+      "type": "digital",
+      "buses": [
+        "GPIO",
+        "PWM"
+      ],
+      "x": 0.8775,
+      "y": 0.7825
+    },
+    {
+      "id": "D2",
+      "name": "D2",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8775,
+      "y": 0.8174
+    },
+    {
+      "id": "D1",
+      "name": "D1",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.8775,
+      "y": 0.8524
+    },
+    {
+      "id": "D0",
+      "name": "D0",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.8775,
+      "y": 0.8809
+    }
+  ]
+}

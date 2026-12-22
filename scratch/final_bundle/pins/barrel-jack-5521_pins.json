@@ -1,0 +1,46 @@
+{
+  "slug": "barrel-jack-5521",
+  "name": "Barrel Jack 5.5\u00d72.1mm DC",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    50.4,
+    30.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 333,
+  "hiresW": 726,
+  "hiresH": 472,
+  "bbox": [
+    0.0496,
+    0.0763,
+    0.9504,
+    0.9237
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "TIP",
+      "name": "Centre pin (+ conv.)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.249,
+      "y": 0.5
+    },
+    {
+      "id": "SLEEVE",
+      "name": "Barrel (\u2212 conv.)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.7092,
+      "y": 0.5
+    }
+  ]
+}

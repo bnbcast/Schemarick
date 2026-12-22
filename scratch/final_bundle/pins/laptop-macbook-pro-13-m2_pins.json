@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-macbook-pro-13-m2",
+  "name": "Apple MacBook Pro 13 (M2, 2022)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    304.1,
+    212.4,
+    15.6
+  ],
+  "w": 512,
+  "h": 495,
+  "hiresW": 536,
+  "hiresH": 518,
+  "bbox": [
+    0.0504,
+    0.0521,
+    0.9496,
+    0.9479
+  ],
+  "source": "img.freepik.com",
+  "sourceUrl": "https://img.freepik.com/premium-photo/isolated-macbook-pro-13-inch-m1-laptop-top-view-white-backdrop-white-background-clean_655090-799640.jpg",
+  "clipScore": 0.1985,
+  "pins": [
+    {
+      "id": "USBC",
+      "name": "2\u00d7 Thunderbolt/USB4",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1727,
+      "y": 0.8494
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2818,
+      "y": 0.8494
+    },
+    {
+      "id": "DISPLAY",
+      "name": "13.3in Retina",
+      "type": "signal",
+      "buses": [
+        "Touch"
+      ],
+      "x": 0.3909,
+      "y": 0.8494
+    },
+    {
+      "id": "RAM",
+      "name": "Unified memory",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8494
+    },
+    {
+      "id": "STORAGE",
+      "name": "Storage",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6091,
+      "y": 0.8494
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7182,
+      "y": 0.8494
+    },
+    {
+      "id": "BATT",
+      "name": "58.2Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8273,
+      "y": 0.8494
+    }
+  ]
+}

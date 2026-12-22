@@ -1,0 +1,46 @@
+{
+  "slug": "led-5mm",
+  "name": "LED 5 mm",
+  "cat": "Actuators & Displays",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "LED_5MM_THT",
+  "dimsMm": [
+    5.8,
+    14,
+    3.2
+  ],
+  "w": 196,
+  "h": 512,
+  "hiresW": 196,
+  "hiresH": 512,
+  "bbox": [
+    0.1276,
+    0.0488,
+    0.8724,
+    0.9512
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "A",
+      "name": "Anode (+)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3363,
+      "y": 0.9329
+    },
+    {
+      "id": "K",
+      "name": "Cathode (\u2212)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6637,
+      "y": 0.8639
+    }
+  ]
+}

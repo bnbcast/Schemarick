@@ -1,0 +1,314 @@
+{
+  "ZSWatch": {
+    "repo": "https://github.com/ZSWatch/ZSWatch.git",
+    "license": "see repo",
+    "files": 1640,
+    "kicad_pcb_total": 0,
+    "eagle_brd_total": 0,
+    "kicad_pcb_copied": 0,
+    "seconds": 3.1,
+    "count_only": false
+  },
+  "piantor": {
+    "repo": "https://github.com/beekeeb/piantor.git",
+    "license": "GPL-3.0",
+    "files": 24,
+    "kicad_pcb_total": 2,
+    "kicad_pcb_copied": 2,
+    "eagle_brd_total": 0,
+    "seconds": 8.5
+  },
+  "guanix-boards": {
+    "repo": "https://github.com/guanix/boards.git",
+    "license": "NOASSERTION",
+    "files": 370,
+    "kicad_pcb_total": 31,
+    "kicad_pcb_copied": 31,
+    "eagle_brd_total": 20,
+    "seconds": 10.1
+  },
+  "KiCad-Arduino-Boards": {
+    "repo": "https://github.com/sabogalc/KiCad-Arduino-Boards.git",
+    "license": "WTFPL",
+    "files": 365,
+    "kicad_pcb_total": 8,
+    "kicad_pcb_copied": 8,
+    "eagle_brd_total": 0,
+    "seconds": 18.4
+  },
+  "bitaxe": {
+    "repo": "https://github.com/skot/bitaxe.git",
+    "license": "see repo",
+    "files": 109,
+    "kicad_pcb_total": 1,
+    "kicad_pcb_copied": 1,
+    "eagle_brd_total": 0,
+    "seconds": 16.3
+  },
+  "RPI_DEV": {
+    "repo": "https://github.com/sector07-dev/RPI_DEV.git",
+    "license": "see repo",
+    "files": 15,
+    "kicad_pcb_total": 0,
+    "eagle_brd_total": 0,
+    "kicad_pcb_copied": 0,
+    "seconds": 4.9,
+    "count_only": false
+  },
+  "HadesFCS": {
+    "repo": "https://github.com/pms67/HadesFCS.git",
+    "license": "BSD-3-Clause",
+    "files": 7528,
+    "kicad_pcb_total": 5,
+    "kicad_pcb_copied": 5,
+    "eagle_brd_total": 0,
+    "seconds": 28.5
+  },
+  "acorn-robot-electronics": {
+    "repo": "https://github.com/Twisted-Fields/acorn-robot-electronics.git",
+    "license": "unknown",
+    "files": 739,
+    "kicad_pcb_total": 13,
+    "kicad_pcb_copied": 13,
+    "eagle_brd_total": 0,
+    "seconds": 30.7
+  },
+  "Duet-2-Hardware": {
+    "repo": "https://github.com/Duet3D/Duet-2-Hardware.git",
+    "license": "NOASSERTION",
+    "files": 1407,
+    "kicad_pcb_total": 15,
+    "kicad_pcb_copied": 15,
+    "eagle_brd_total": 6,
+    "seconds": 32.4
+  },
+  "logicanalyzer": {
+    "repo": "https://github.com/gusmanb/logicanalyzer.git",
+    "license": "see repo",
+    "files": 904,
+    "kicad_pcb_total": 5,
+    "kicad_pcb_copied": 5,
+    "eagle_brd_total": 0,
+    "seconds": 24.7
+  },
+  "pslab-hardware": {
+    "repo": "https://github.com/fossasia/pslab-hardware.git",
+    "license": "see repo",
+    "files": 229,
+    "kicad_pcb_total": 5,
+    "kicad_pcb_copied": 5,
+    "eagle_brd_total": 0,
+    "seconds": 27.0
+  },
+  "amiga2000-gfxcard": {
+    "repo": "https://github.com/mntmn/amiga2000-gfxcard.git",
+    "license": "see repo",
+    "files": 193,
+    "kicad_pcb_total": 4,
+    "kicad_pcb_copied": 4,
+    "eagle_brd_total": 0,
+    "seconds": 17.5
+  },
+  "pcb-edge-usb-c": {
+    "repo": "https://github.com/AnasMalas/pcb-edge-usb-c.git",
+    "license": "see repo",
+    "files": 45,
+    "kicad_pcb_total": 0,
+    "eagle_brd_total": 0,
+    "kicad_pcb_copied": 0,
+    "seconds": 4.9,
+    "count_only": false
+  },
+  "b-parasite": {
+    "repo": "https://github.com/rbaron/b-parasite.git",
+    "license": "see repo",
+    "files": 217,
+    "kicad_pcb_total": 1,
+    "kicad_pcb_copied": 1,
+    "eagle_brd_total": 0,
+    "seconds": 17.1
+  },
+  "SmartBMS": {
+    "repo": "https://github.com/Green-bms/SmartBMS.git",
+    "license": "see repo",
+    "files": 121,
+    "kicad_pcb_total": 3,
+    "kicad_pcb_copied": 3,
+    "eagle_brd_total": 0,
+    "seconds": 14.7
+  },
+  "Glider": {
+    "repo": "https://github.com/Modos-Labs/Glider.git",
+    "license": "see repo",
+    "files": 540,
+    "kicad_pcb_total": 11,
+    "kicad_pcb_copied": 11,
+    "eagle_brd_total": 0,
+    "seconds": 29.3
+  },
+  "copperhead": {
+    "repo": "https://github.com/copperheadhq/copperhead.git",
+    "license": "see repo",
+    "files": 879,
+    "kicad_pcb_total": 14,
+    "kicad_pcb_copied": 14,
+    "eagle_brd_total": 0,
+    "seconds": 24.3
+  },
+  "pilet": {
+    "repo": "https://github.com/soulscircuit/pilet.git",
+    "license": "see repo",
+    "files": 107,
+    "kicad_pcb_total": 1,
+    "kicad_pcb_copied": 1,
+    "eagle_brd_total": 0,
+    "seconds": 21.4
+  },
+  "qmk_firmware": {
+    "repo": "https://github.com/qmk/qmk_firmware.git",
+    "license": "GPL-2.0",
+    "files": 22600,
+    "kicad_pcb_total": 0,
+    "eagle_brd_total": 0,
+    "kicad_pcb_copied": 0,
+    "seconds": 13.0,
+    "count_only": false
+  },
+  "keebio-iris": {
+    "repo": "https://github.com/keebio/iris.git",
+    "license": "see repo",
+    "error": "Cloning into 'C:\\Users\\User\\AppData\\Local\\Temp\\opencode\\boards-src\\keebio-iris'...\nremote: Repository not found.\nfatal: repository 'https://github.com/keebio/iris.git/' not found"
+  },
+  "Lily58": {
+    "repo": "https://github.com/kata0510/Lily58.git",
+    "license": "MIT",
+    "error": "error: invalid path 'pcb/lib/lily58-cache:mj-4pp-9.dcm'\nerror: invalid path 'pcb/lib/lily58-cache:mj-4pp-9.lib'\nerror: invalid path 'pcb/lib/lily58-cache:promicro_2.dcm'\nerror: invalid path 'pcb/lib/lily58-cache:promicro_2.lib'"
+  },
+  "keebio-quefrency": {
+    "repo": "https://github.com/keebio/quefrency.git",
+    "license": "see repo",
+    "error": "Cloning into 'C:\\Users\\User\\AppData\\Local\\Temp\\opencode\\boards-src\\keebio-quefrency'...\nremote: Repository not found.\nfatal: repository 'https://github.com/keebio/quefrency.git/' not found"
+  },
+  "keebio-nyquist": {
+    "repo": "https://github.com/keebio/nyquist.git",
+    "license": "see repo",
+    "error": "Cloning into 'C:\\Users\\User\\AppData\\Local\\Temp\\opencode\\boards-src\\keebio-nyquist'...\nremote: Repository not found.\nfatal: repository 'https://github.com/keebio/nyquist.git/' not found"
+  },
+  "keebio-sinc": {
+    "repo": "https://github.com/keebio/sinc.git",
+    "license": "see repo",
+    "error": "Cloning into 'C:\\Users\\User\\AppData\\Local\\Temp\\opencode\\boards-src\\keebio-sinc'...\nremote: Repository not found.\nfatal: repository 'https://github.com/keebio/sinc.git/' not found"
+  },
+  "keebio-bdn9": {
+    "repo": "https://github.com/keebio/bdn9.git",
+    "license": "see repo",
+    "error": "Cloning into 'C:\\Users\\User\\AppData\\Local\\Temp\\opencode\\boards-src\\keebio-bdn9'...\nremote: Repository not found.\nfatal: repository 'https://github.com/keebio/bdn9.git/' not found"
+  },
+  "OpenTendo": {
+    "repo": "https://github.com/Redherring32/OpenTendo.git",
+    "license": "see repo",
+    "files": 35,
+    "kicad_pcb_total": 1,
+    "kicad_pcb_copied": 1,
+    "eagle_brd_total": 0,
+    "seconds": 50.0
+  },
+  "keebio-levinson": {
+    "repo": "https://github.com/keebio/levinson.git",
+    "license": "see repo",
+    "error": "Cloning into 'C:\\Users\\User\\AppData\\Local\\Temp\\opencode\\boards-src\\keebio-levinson'...\nremote: Repository not found.\nfatal: repository 'https://github.com/keebio/levinson.git/' not found"
+  },
+  "keebio-viterbi": {
+    "repo": "https://github.com/keebio/viterbi.git",
+    "license": "see repo",
+    "error": "Cloning into 'C:\\Users\\User\\AppData\\Local\\Temp\\opencode\\boards-src\\keebio-viterbi'...\nremote: Repository not found.\nfatal: repository 'https://github.com/keebio/viterbi.git/' not found"
+  },
+  "keebio-kbo5000": {
+    "repo": "https://github.com/keebio/kbo5000.git",
+    "license": "see repo",
+    "error": "Cloning into 'C:\\Users\\User\\AppData\\Local\\Temp\\opencode\\boards-src\\keebio-kbo5000'...\nremote: Repository not found.\nfatal: repository 'https://github.com/keebio/kbo5000.git/' not found"
+  },
+  "keebio-fourier": {
+    "repo": "https://github.com/keebio/fourier.git",
+    "license": "see repo",
+    "files": 31,
+    "kicad_pcb_total": 6,
+    "kicad_pcb_copied": 6,
+    "eagle_brd_total": 0,
+    "seconds": 9.0
+  },
+  "crkbd": {
+    "repo": "https://github.com/foostan/crkbd.git",
+    "license": "MIT",
+    "files": 213,
+    "kicad_pcb_total": 12,
+    "kicad_pcb_copied": 12,
+    "eagle_brd_total": 0,
+    "seconds": 44.1
+  },
+  "A20-OLinuXino-LIME": {
+    "repo": "https://github.com/OLIMEX/A20-OLinuXino-LIME.git",
+    "license": "see repo",
+    "error": "Cloning into 'C:\\Users\\User\\AppData\\Local\\Temp\\opencode\\boards-src\\A20-OLinuXino-LIME'...\nremote: Repository not found.\nfatal: repository 'https://github.com/OLIMEX/A20-OLinuXino-LIME.git/' not found"
+  },
+  "STM32-H405": {
+    "repo": "https://github.com/OLIMEX/STM32-H405.git",
+    "license": "see repo",
+    "error": "Cloning into 'C:\\Users\\User\\AppData\\Local\\Temp\\opencode\\boards-src\\STM32-H405'...\nremote: Repository not found.\nfatal: repository 'https://github.com/OLIMEX/STM32-H405.git/' not found"
+  },
+  "autorouter-bench": {
+    "repo": "https://github.com/Koppar-AI/autorouter-bench.git",
+    "license": "MIT",
+    "files": 66,
+    "kicad_pcb_total": 0,
+    "eagle_brd_total": 0,
+    "kicad_pcb_copied": 0,
+    "seconds": 3.9,
+    "count_only": false
+  },
+  "ESP32-EVB": {
+    "repo": "https://github.com/OLIMEX/ESP32-EVB.git",
+    "license": "see repo",
+    "files": 3394,
+    "kicad_pcb_total": 12,
+    "kicad_pcb_copied": 12,
+    "eagle_brd_total": 0,
+    "seconds": 10.0
+  },
+  "bit-preserve": {
+    "repo": "https://github.com/baldengineer/bit-preserve.git",
+    "license": "NOASSERTION",
+    "files": 1180,
+    "kicad_pcb_total": 36,
+    "kicad_pcb_copied": 36,
+    "eagle_brd_total": 0,
+    "seconds": 99.6
+  },
+  "ESP32-POE": {
+    "repo": "https://github.com/OLIMEX/ESP32-POE.git",
+    "license": "see repo",
+    "files": 1042,
+    "kicad_pcb_total": 16,
+    "kicad_pcb_copied": 16,
+    "eagle_brd_total": 0,
+    "seconds": 14.9
+  },
+  "OLINUXINO": {
+    "repo": "https://github.com/OLIMEX/OLINUXINO.git",
+    "license": "see repo",
+    "files": 2217,
+    "kicad_pcb_total": 19,
+    "kicad_pcb_copied": 19,
+    "eagle_brd_total": 127,
+    "seconds": 27.8
+  },
+  "atopile": {
+    "repo": "https://github.com/atopile/atopile.git",
+    "license": "see repo",
+    "files": 1268,
+    "kicad_pcb_total": 10,
+    "kicad_pcb_copied": 10,
+    "eagle_brd_total": 0,
+    "seconds": 338.9
+  }
+}

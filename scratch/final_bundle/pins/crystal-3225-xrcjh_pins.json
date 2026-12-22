@@ -1,0 +1,66 @@
+{
+  "slug": "crystal-3225-xrcjh",
+  "name": "Crystal 3225 SMD (Murata XRCJH class)",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "HC49_CRYSTAL",
+  "dimsMm": [
+    11,
+    13,
+    3.2
+  ],
+  "w": 478,
+  "h": 512,
+  "hiresW": 482,
+  "hiresH": 516,
+  "bbox": [
+    0.0539,
+    0.0504,
+    0.9461,
+    0.9496
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "XTAL (1)",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.3071,
+      "y": 0.9246
+    },
+    {
+      "id": "2",
+      "name": "GND (2)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.6929,
+      "y": 0.9246
+    },
+    {
+      "id": "3",
+      "name": "XTAL (3)",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.7213,
+      "y": 0.5153
+    },
+    {
+      "id": "4",
+      "name": "GND (4)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2787,
+      "y": 0.5153
+    }
+  ]
+}

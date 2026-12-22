@@ -1,0 +1,270 @@
+{
+  "slug": "ic-icm20948",
+  "name": "TDK ICM-20948 9-Axis IMU IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "MEMS_LGA_SENSOR",
+  "dimsMm": [
+    3,
+    3,
+    3.2
+  ],
+  "w": 512,
+  "h": 407,
+  "hiresW": 516,
+  "hiresH": 410,
+  "bbox": [
+    0.0504,
+    0.0634,
+    0.9496,
+    0.9366
+  ],
+  "source": "blender-cycles-jedec",
+  "sourceUrl": "https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/255cd7ac37ae896268122e58f090fb2b20c4ef0e/Package_DFN_QFN.3dshapes/QFN-24-1EP_4x4mm_P0.5mm_EP2.6x2.6mm.step",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "NC",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0748,
+      "y": 0.1886
+    },
+    {
+      "id": "2",
+      "name": "NC",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0748,
+      "y": 0.2452
+    },
+    {
+      "id": "3",
+      "name": "NC",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0748,
+      "y": 0.3018
+    },
+    {
+      "id": "4",
+      "name": "NC",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0748,
+      "y": 0.3585
+    },
+    {
+      "id": "5",
+      "name": "NC",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0748,
+      "y": 0.4151
+    },
+    {
+      "id": "6",
+      "name": "NC",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0748,
+      "y": 0.4717
+    },
+    {
+      "id": "7",
+      "name": "AUX_CL",
+      "type": "clock",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.0748,
+      "y": 0.5283
+    },
+    {
+      "id": "8",
+      "name": "VDDIO",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0748,
+      "y": 0.5849
+    },
+    {
+      "id": "9",
+      "name": "AD0/SDO",
+      "type": "signal",
+      "buses": [
+        "I2C",
+        "SPI"
+      ],
+      "x": 0.0748,
+      "y": 0.6415
+    },
+    {
+      "id": "10",
+      "name": "REGOUT",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0748,
+      "y": 0.6982
+    },
+    {
+      "id": "11",
+      "name": "FSYNC",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0748,
+      "y": 0.7548
+    },
+    {
+      "id": "12",
+      "name": "INT1",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.0748,
+      "y": 0.8114
+    },
+    {
+      "id": "13",
+      "name": "VDD",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9252,
+      "y": 0.8114
+    },
+    {
+      "id": "14",
+      "name": "NC",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9252,
+      "y": 0.7548
+    },
+    {
+      "id": "15",
+      "name": "NC",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9252,
+      "y": 0.6982
+    },
+    {
+      "id": "16",
+      "name": "NC",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9252,
+      "y": 0.6415
+    },
+    {
+      "id": "17",
+      "name": "NC",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9252,
+      "y": 0.5849
+    },
+    {
+      "id": "18",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.9252,
+      "y": 0.5283
+    },
+    {
+      "id": "19",
+      "name": "RESV",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9252,
+      "y": 0.4717
+    },
+    {
+      "id": "20",
+      "name": "RESV",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9252,
+      "y": 0.4151
+    },
+    {
+      "id": "21",
+      "name": "AUX_DA",
+      "type": "signal",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.9252,
+      "y": 0.3585
+    },
+    {
+      "id": "22",
+      "name": "nCS",
+      "type": "digital",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.9252,
+      "y": 0.3018
+    },
+    {
+      "id": "23",
+      "name": "SCL/SCLK",
+      "type": "clock",
+      "buses": [
+        "I2C",
+        "SPI"
+      ],
+      "x": 0.9252,
+      "y": 0.2452
+    },
+    {
+      "id": "24",
+      "name": "SDA/SDI",
+      "type": "signal",
+      "buses": [
+        "I2C",
+        "SPI"
+      ],
+      "x": 0.9252,
+      "y": 0.1886
+    }
+  ]
+}

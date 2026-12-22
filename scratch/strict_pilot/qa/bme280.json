@@ -1,0 +1,62 @@
+{
+  "slug": "bme280",
+  "name": "BME280",
+  "category": "Sensors",
+  "sourceUrl": "https://cdn-learn.adafruit.com/guides/images/000/001/089/medium800/BME280_top_angle.jpg",
+  "referenceType": "real-photo",
+  "physicalSide": "top",
+  "mirrored": false,
+  "route": "ROUTE_S_REFERENCE_STRICT",
+  "model": "ZhengPeng7/BiRefNet_HR-matting",
+  "modelLicense": "MIT",
+  "overall_pass": true,
+  "sourceSha256": "de846600393defce555d14259b34b9826103fc5988797a90b4a47717e4cb5092",
+  "nativeSize": [
+    800,
+    600
+  ],
+  "canonicalSize": [
+    443,
+    352
+  ],
+  "file": "photos/bme280.webp",
+  "bytes": 92740,
+  "alphaMode": "birefnet",
+  "alphaSource": "canonical-existing-mask",
+  "alphaCoverage": 0.44023,
+  "referenceSize": [
+    398,
+    307
+  ],
+  "canonicalBboxPixels": [
+    23,
+    23,
+    420,
+    328
+  ],
+  "orientation": {
+    "oldTiltDeg": -55.49,
+    "sourceTiltDeg": -55.62,
+    "quarterTurnDeg": 0,
+    "tiltAppliedDeg": 0.0
+  },
+  "pixel_identity_score": 1.0,
+  "maxDeltaE2000": 0.0,
+  "meanDeltaE2000": 0.0,
+  "silhouette_iou": 0.945834,
+  "ssim": 1.0,
+  "ssimVsOldRelit": 0.9322,
+  "roundtrip_max_rgb_diff": 0,
+  "roundtrip_alpha_max_diff": 0,
+  "strictRgbIdentity": true,
+  "same_side_orientation_ok": true,
+  "zero_overlap_ok": true,
+  "silkscreen_ocr_ok": true,
+  "missing_or_extra_parts_ok": true,
+  "alpha_edge_ok": false,
+  "strict_gate_pass": true,
+  "reference": "canonical real photo (native pixels resampled to canonical canvas; background removed)",
+  "pin_positions_inherited": true,
+  "notes": "RGB = unmodified native reference pixels resampled (LANCZOS) into canonical silhouette bbox; no relight/CLAHE/diffusion. Alpha/mask and pin coordinates unchanged from verified manifest.",
+  "durationSec": 1.17
+}

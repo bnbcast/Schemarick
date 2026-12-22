@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-msi-prestige-13-ai-evo-a1m",
+  "name": "MSI Prestige 13 AI Evo (A1MX/A1MG)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    299,
+    210,
+    16.9
+  ],
+  "w": 512,
+  "h": 375,
+  "hiresW": 873,
+  "hiresH": 639,
+  "bbox": [
+    0.0493,
+    0.0673,
+    0.9507,
+    0.9327
+  ],
+  "source": "storage-asset.msi.com",
+  "sourceUrl": "https://storage-asset.msi.com/event/2023/NB/13thGen-Prestige13Evo/images/product-photo/white-01.png",
+  "clipScore": 0.2617,
+  "pins": [
+    {
+      "id": "USBC",
+      "name": "2\u00d7 TB4 (charge)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1719,
+      "y": 0.8375
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2812,
+      "y": 0.8375
+    },
+    {
+      "id": "DISPLAY",
+      "name": "13.3in panel",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3906,
+      "y": 0.8375
+    },
+    {
+      "id": "RAM",
+      "name": "LPDDR5 onboard",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8375
+    },
+    {
+      "id": "STORAGE",
+      "name": "M.2 Gen4 slot",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6094,
+      "y": 0.8375
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7188,
+      "y": 0.8375
+    },
+    {
+      "id": "BATT",
+      "name": "75Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8281,
+      "y": 0.8375
+    }
+  ]
+}

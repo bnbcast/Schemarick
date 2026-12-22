@@ -1,0 +1,46 @@
+{
+  "slug": "buzzer-passive",
+  "name": "Passive Buzzer (Piezo)",
+  "cat": "Actuators & Displays",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "BUZZER_THT",
+  "dimsMm": [
+    12,
+    12,
+    3.2
+  ],
+  "w": 511,
+  "h": 512,
+  "hiresW": 512,
+  "hiresH": 513,
+  "bbox": [
+    0.0488,
+    0.0487,
+    0.9512,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "Lead A",
+      "type": "signal",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2149,
+      "y": 0.499
+    },
+    {
+      "id": "GND",
+      "name": "Lead B",
+      "type": "signal",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.7851,
+      "y": 0.499
+    }
+  ]
+}

@@ -1,0 +1,157 @@
+{
+  "slug": "seeed-wio-terminal",
+  "name": "Seeed Wio Terminal",
+  "cat": "Microcontrollers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    56,
+    42,
+    3.2
+  ],
+  "w": 512,
+  "h": 412,
+  "hiresW": 1106,
+  "hiresH": 891,
+  "bbox": [
+    0.0497,
+    0.0617,
+    0.9503,
+    0.9383
+  ],
+  "source": "in.element14.com",
+  "sourceUrl": "https://in.element14.com/productimages/large/en_GB/4200171-501.jpg",
+  "clipScore": 0.2432,
+  "pins": [
+    {
+      "id": "D1",
+      "name": "D1",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.164,
+      "y": 0.8456
+    },
+    {
+      "id": "D2",
+      "name": "D2",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.2214,
+      "y": 0.8456
+    },
+    {
+      "id": "D3",
+      "name": "D3",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.2746,
+      "y": 0.8456
+    },
+    {
+      "id": "A0",
+      "name": "A0",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.332,
+      "y": 0.8456
+    },
+    {
+      "id": "A1",
+      "name": "A1",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.3853,
+      "y": 0.8456
+    },
+    {
+      "id": "A2",
+      "name": "A2",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.4426,
+      "y": 0.8456
+    },
+    {
+      "id": "A3",
+      "name": "A3",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.4959,
+      "y": 0.8456
+    },
+    {
+      "id": "SDA",
+      "name": "SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.5533,
+      "y": 0.8456
+    },
+    {
+      "id": "SCL",
+      "name": "SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.6065,
+      "y": 0.8456
+    },
+    {
+      "id": "TX",
+      "name": "TX",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.6639,
+      "y": 0.8456
+    },
+    {
+      "id": "RX",
+      "name": "RX",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.7172,
+      "y": 0.8456
+    },
+    {
+      "id": "5V",
+      "name": "5V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.7745,
+      "y": 0.8456
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8278,
+      "y": 0.8456
+    }
+  ]
+}

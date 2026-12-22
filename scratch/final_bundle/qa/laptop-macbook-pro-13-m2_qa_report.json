@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-macbook-pro-13-m2",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.1985,
+  "clipNegMax": 0.1742,
+  "fgRatio": 0.4986,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "img.freepik.com",
+  "sourceUrl": "https://img.freepik.com/premium-photo/isolated-macbook-pro-13-inch-m1-laptop-top-view-white-backdrop-white-background-clean_655090-799640.jpg"
+}

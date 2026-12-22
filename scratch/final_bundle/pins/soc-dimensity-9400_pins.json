@@ -1,0 +1,87 @@
+{
+  "slug": "soc-dimensity-9400",
+  "name": "MediaTek Dimensity 9400",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    56,
+    56,
+    3.2
+  ],
+  "w": 512,
+  "h": 419,
+  "hiresW": 727,
+  "hiresH": 595,
+  "bbox": [
+    0.0495,
+    0.0605,
+    0.9505,
+    0.9395
+  ],
+  "source": "blog-nouvelles-technologies.fr",
+  "sourceUrl": "https://www.blog-nouvelles-technologies.fr/wp-content/uploads/2025/10/MediaTeks-new-Dimensity-9400-chi.webp",
+  "clipScore": 0.2864,
+  "pins": [
+    {
+      "id": "VCCIN",
+      "name": "VCCIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2376,
+      "y": 0.34
+    },
+    {
+      "id": "VCORE",
+      "name": "VCORE",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2376,
+      "y": 0.5
+    },
+    {
+      "id": "VCCIO",
+      "name": "VCCIO",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2376,
+      "y": 0.66
+    },
+    {
+      "id": "VSS",
+      "name": "VSS (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.7624,
+      "y": 0.5
+    },
+    {
+      "id": "PLTRST",
+      "name": "PLTRST#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.7624,
+      "y": 0.34
+    },
+    {
+      "id": "BCLK",
+      "name": "BCLK",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7624,
+      "y": 0.66
+    }
+  ]
+}

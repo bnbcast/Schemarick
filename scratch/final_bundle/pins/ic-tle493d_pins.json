@@ -1,0 +1,87 @@
+{
+  "slug": "ic-tle493d",
+  "name": "Infineon TLE493D-W2B6 Hall Sensor (TSOP-6)",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "QFN_DFN",
+  "dimsMm": [
+    7,
+    7,
+    3.2
+  ],
+  "w": 512,
+  "h": 474,
+  "hiresW": 516,
+  "hiresH": 478,
+  "bbox": [
+    0.0504,
+    0.0544,
+    0.9496,
+    0.9456
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "SCL",
+      "name": "SCL//INT (1)",
+      "type": "i2c",
+      "buses": [
+        "I2C",
+        "CTRL"
+      ],
+      "x": 0.0665,
+      "y": 0.1816
+    },
+    {
+      "id": "GND2",
+      "name": "GND (2)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.0665,
+      "y": 0.5
+    },
+    {
+      "id": "GND3",
+      "name": "GND (3)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.0665,
+      "y": 0.8184
+    },
+    {
+      "id": "VDD",
+      "name": "VDD (4)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9335,
+      "y": 0.8184
+    },
+    {
+      "id": "GND5",
+      "name": "GND (5)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.9335,
+      "y": 0.5
+    },
+    {
+      "id": "SDA",
+      "name": "SDA (6)",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.9335,
+      "y": 0.1816
+    }
+  ]
+}

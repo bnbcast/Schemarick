@@ -1,0 +1,169 @@
+{
+  "slug": "tb6612fng",
+  "name": "TB6612FNG Motor Driver Module",
+  "cat": "Actuators & Displays",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    53.2,
+    36.4,
+    3.2
+  ],
+  "w": 508,
+  "h": 500,
+  "hiresW": 508,
+  "hiresH": 500,
+  "bbox": [
+    0.0492,
+    0.05,
+    0.9508,
+    0.95
+  ],
+  "source": "images-cdn.ubuy.co.in",
+  "sourceUrl": "https://images-cdn.ubuy.co.in/6450ee9547d1fa3f286bc838-tb6612-dual-motor-driver-1a-tb6612fng.jpg",
+  "clipScore": 0.2439,
+  "pins": [
+    {
+      "id": "VM",
+      "name": "VM",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2193,
+      "y": 0.1283
+    },
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.3143,
+      "y": 0.1283
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.4093,
+      "y": 0.1283
+    },
+    {
+      "id": "AO1",
+      "name": "AO1",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.5043,
+      "y": 0.1283
+    },
+    {
+      "id": "AO2",
+      "name": "AO2",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.5994,
+      "y": 0.1283
+    },
+    {
+      "id": "BO2",
+      "name": "BO2",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.6943,
+      "y": 0.1283
+    },
+    {
+      "id": "BO1",
+      "name": "BO1",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.7893,
+      "y": 0.1283
+    },
+    {
+      "id": "PWMA",
+      "name": "PWMA",
+      "type": "pwm",
+      "buses": [
+        "Signal",
+        "PWM"
+      ],
+      "x": 0.2193,
+      "y": 0.8717
+    },
+    {
+      "id": "AIN2",
+      "name": "AIN2",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.3143,
+      "y": 0.8717
+    },
+    {
+      "id": "AIN1",
+      "name": "AIN1",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.4093,
+      "y": 0.8717
+    },
+    {
+      "id": "STBY",
+      "name": "STBY",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.5043,
+      "y": 0.8717
+    },
+    {
+      "id": "BIN1",
+      "name": "BIN1",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.5994,
+      "y": 0.8717
+    },
+    {
+      "id": "BIN2",
+      "name": "BIN2",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.6943,
+      "y": 0.8717
+    },
+    {
+      "id": "PWMB",
+      "name": "PWMB",
+      "type": "pwm",
+      "buses": [
+        "Signal",
+        "PWM"
+      ],
+      "x": 0.7893,
+      "y": 0.8717
+    }
+  ]
+}

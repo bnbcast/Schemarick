@@ -1,0 +1,67 @@
+{
+  "slug": "gpu-rtx5080",
+  "name": "GeForce RTX 5080 (16GB)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    304,
+    137,
+    3.2
+  ],
+  "w": 512,
+  "h": 415,
+  "hiresW": 788,
+  "hiresH": 639,
+  "bbox": [
+    0.0495,
+    0.061,
+    0.9505,
+    0.939
+  ],
+  "source": "i.pepita.hu",
+  "sourceUrl": "https://i.pepita.hu/images/product/23434574/asus-geforce-rtx-5080-rog-astral-white-16gb-dlss-4_142057799_1200x630.jpg",
+  "clipScore": 0.2961,
+  "pins": [
+    {
+      "id": "PCIE_EDGE",
+      "name": "PCIe x16 edge",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.254,
+      "y": 0.8652
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.336,
+      "y": 0.8652
+    },
+    {
+      "id": "PWR12V",
+      "name": "Gen5 aux inlet",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.5,
+      "y": 0.1462
+    },
+    {
+      "id": "IO",
+      "name": "Display outputs",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8581,
+      "y": 0.5057
+    }
+  ]
+}

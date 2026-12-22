@@ -1,0 +1,106 @@
+{
+  "slug": "ic-max6675",
+  "name": "ADI MAX6675 Thermocouple Converter IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "QFN_DFN",
+  "dimsMm": [
+    7,
+    7,
+    3.2
+  ],
+  "w": 512,
+  "h": 474,
+  "hiresW": 516,
+  "hiresH": 478,
+  "bbox": [
+    0.0504,
+    0.0544,
+    0.9496,
+    0.9456
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.0665,
+      "y": 0.1816
+    },
+    {
+      "id": "2",
+      "name": "T-",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0665,
+      "y": 0.3939
+    },
+    {
+      "id": "3",
+      "name": "T+",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0665,
+      "y": 0.6061
+    },
+    {
+      "id": "4",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.8184
+    },
+    {
+      "id": "5",
+      "name": "SCK",
+      "type": "clock",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.9335,
+      "y": 0.8184
+    },
+    {
+      "id": "6",
+      "name": "CS",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9335,
+      "y": 0.6061
+    },
+    {
+      "id": "7",
+      "name": "SO",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9335,
+      "y": 0.3939
+    },
+    {
+      "id": "8",
+      "name": "N.C.",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9335,
+      "y": 0.1816
+    }
+  ]
+}

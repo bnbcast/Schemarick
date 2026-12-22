@@ -1,0 +1,96 @@
+{
+  "slug": "sata-power-connector",
+  "name": "SATA Power Connector (15-pin)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "HIGH_DENSITY_CONNECTOR",
+  "dimsMm": [
+    18,
+    8.5,
+    3.2
+  ],
+  "w": 512,
+  "h": 250,
+  "hiresW": 516,
+  "hiresH": 252,
+  "bbox": [
+    0.0504,
+    0.1032,
+    0.9496,
+    0.8968
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "P3V3",
+      "name": "+3.3V (1-3)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1734,
+      "y": 0.8575
+    },
+    {
+      "id": "GND_A",
+      "name": "GND (4-6)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2823,
+      "y": 0.8575
+    },
+    {
+      "id": "P5V",
+      "name": "+5V (7-9)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.3911,
+      "y": 0.8575
+    },
+    {
+      "id": "GND_B",
+      "name": "GND (10)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.5,
+      "y": 0.8575
+    },
+    {
+      "id": "PIN11",
+      "name": "Pin 11",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.6089,
+      "y": 0.8575
+    },
+    {
+      "id": "GND_C",
+      "name": "GND (12)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.7177,
+      "y": 0.8575
+    },
+    {
+      "id": "P12V",
+      "name": "+12V (13-15)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8266,
+      "y": 0.8575
+    }
+  ]
+}

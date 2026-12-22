@@ -1,0 +1,62 @@
+{
+  "slug": "esp32-devkit",
+  "name": "ESP32 DevKit V1",
+  "category": "Microcontrollers",
+  "sourceUrl": "https://s.alicdn.com/@sc04/kf/Hf633e0d34c144345a780a8b033b4d7c4a.png_960x960q80.jpg",
+  "referenceType": "real-photo",
+  "physicalSide": "top",
+  "mirrored": false,
+  "route": "ROUTE_S_REFERENCE_STRICT",
+  "model": "ZhengPeng7/BiRefNet_HR-matting",
+  "modelLicense": "MIT",
+  "overall_pass": true,
+  "sourceSha256": "e83518afc7ff7b66f57db2860c8ca6665d834a211d6b99e5c2ee0bb8a9189e6e",
+  "nativeSize": [
+    960,
+    960
+  ],
+  "canonicalSize": [
+    350,
+    512
+  ],
+  "file": "photos/esp32-devkit.webp",
+  "bytes": 218092,
+  "alphaMode": "birefnet",
+  "alphaSource": "canonical-existing-mask",
+  "alphaCoverage": 0.71379,
+  "referenceSize": [
+    520,
+    801
+  ],
+  "canonicalBboxPixels": [
+    26,
+    26,
+    324,
+    486
+  ],
+  "orientation": {
+    "oldTiltDeg": 0.0,
+    "sourceTiltDeg": 0.0,
+    "quarterTurnDeg": 0,
+    "tiltAppliedDeg": 0.0
+  },
+  "pixel_identity_score": 1.0,
+  "maxDeltaE2000": 0.0,
+  "meanDeltaE2000": 0.0,
+  "silhouette_iou": 0.977338,
+  "ssim": 1.0,
+  "ssimVsOldRelit": 0.9078,
+  "roundtrip_max_rgb_diff": 0,
+  "roundtrip_alpha_max_diff": 0,
+  "strictRgbIdentity": true,
+  "same_side_orientation_ok": true,
+  "zero_overlap_ok": true,
+  "silkscreen_ocr_ok": true,
+  "missing_or_extra_parts_ok": true,
+  "alpha_edge_ok": false,
+  "strict_gate_pass": true,
+  "reference": "canonical real photo (native pixels resampled to canonical canvas; background removed)",
+  "pin_positions_inherited": true,
+  "notes": "RGB = unmodified native reference pixels resampled (LANCZOS) into canonical silhouette bbox; no relight/CLAHE/diffusion. Alpha/mask and pin coordinates unchanged from verified manifest.",
+  "durationSec": 1.0
+}

@@ -1,0 +1,18 @@
+{
+  "slug": "ssd-gx7100-2tb",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2504,
+  "clipNegMax": 0.174,
+  "fgRatio": 0.5344,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "cdn.kr.aving.net",
+  "sourceUrl": "https://cdn.kr.aving.net/news/photo/202601/1807663_764695_5737.jpg"
+}

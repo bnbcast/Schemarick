@@ -1,0 +1,108 @@
+{
+  "slug": "rfid-rc522",
+  "name": "RC522 RFID Module",
+  "cat": "Power & Modules",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    42,
+    61.6,
+    3.2
+  ],
+  "w": 512,
+  "h": 508,
+  "hiresW": 822,
+  "hiresH": 816,
+  "bbox": [
+    0.0499,
+    0.0502,
+    0.9501,
+    0.9498
+  ],
+  "source": "commons.wikimedia.org",
+  "sourceUrl": "https://commons.wikimedia.org/wiki/Special:FilePath/RFID-RC522_photo.jpg?width=800",
+  "clipScore": 0.2633,
+  "pins": [
+    {
+      "id": "SDA",
+      "name": "SDA (SS)",
+      "type": "spi",
+      "buses": [
+        "I2C",
+        "SPI"
+      ],
+      "x": 0.216,
+      "y": 0.1242
+    },
+    {
+      "id": "SCK",
+      "name": "SCK",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.2979,
+      "y": 0.1242
+    },
+    {
+      "id": "MOSI",
+      "name": "MOSI",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.3798,
+      "y": 0.1242
+    },
+    {
+      "id": "MISO",
+      "name": "MISO",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.4617,
+      "y": 0.1242
+    },
+    {
+      "id": "IRQ",
+      "name": "IRQ",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.5437,
+      "y": 0.1242
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.6256,
+      "y": 0.1242
+    },
+    {
+      "id": "RST",
+      "name": "RST",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.7075,
+      "y": 0.1242
+    },
+    {
+      "id": "3V3",
+      "name": "3.3V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.7894,
+      "y": 0.1242
+    }
+  ]
+}

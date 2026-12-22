@@ -1,0 +1,18 @@
+{
+  "slug": "cpu-core-i7-8700k",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2525,
+  "clipNegMax": 0.1631,
+  "fgRatio": 0.5059,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "wikimedia.org",
+  "sourceUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/47/Intel%4014nm%2B%2B%40CoffeeLake%40Coffee_Lake-S%40i7-8700K%40SR3QR_DSC03079-DSC03130.jpg/1280px-Intel%4014nm%2B%2B%40CoffeeLake%40Coffee_Lake-S%40i7-8700K%40SR3QR_DSC03079-DSC03130.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+}

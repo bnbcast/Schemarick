@@ -1,0 +1,116 @@
+{
+  "slug": "ic-ip5306",
+  "name": "INJOINIC IP5306 Power-Bank SoC IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "SOIC",
+  "dimsMm": [
+    5.715,
+    3.9,
+    3.2
+  ],
+  "w": 427,
+  "h": 512,
+  "hiresW": 428,
+  "hiresH": 513,
+  "bbox": [
+    0.0584,
+    0.0487,
+    0.9416,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "VIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0692,
+      "y": 0.1748
+    },
+    {
+      "id": "2",
+      "name": "LED1",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0692,
+      "y": 0.3394
+    },
+    {
+      "id": "3",
+      "name": "LED2",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0692,
+      "y": 0.5039
+    },
+    {
+      "id": "4",
+      "name": "LED3",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0692,
+      "y": 0.6685
+    },
+    {
+      "id": "5",
+      "name": "KEY",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.0692,
+      "y": 0.8331
+    },
+    {
+      "id": "6",
+      "name": "BAT",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9308,
+      "y": 0.8331
+    },
+    {
+      "id": "7",
+      "name": "SW",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9308,
+      "y": 0.6685
+    },
+    {
+      "id": "8",
+      "name": "VOUT",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9308,
+      "y": 0.5039
+    },
+    {
+      "id": "EP",
+      "name": "PowerPAD",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9308,
+      "y": 0.3394
+    }
+  ]
+}

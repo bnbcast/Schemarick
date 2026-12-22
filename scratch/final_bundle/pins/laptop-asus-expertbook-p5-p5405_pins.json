@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-asus-expertbook-p5-p5405",
+  "name": "ASUS ExpertBook P5 (P5405)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    58.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 321,
+  "hiresW": 1474,
+  "hiresH": 925,
+  "bbox": [
+    0.0495,
+    0.0789,
+    0.9505,
+    0.9211
+  ],
+  "source": "cdn.wccftech.com",
+  "sourceUrl": "https://cdn.wccftech.com/wp-content/uploads/2024/07/download-1456x1456.png",
+  "clipScore": 0.2283,
+  "pins": [
+    {
+      "id": "USBC",
+      "name": "2\u00d7 TB4 (charge)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1721,
+      "y": 0.8285
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2813,
+      "y": 0.8285
+    },
+    {
+      "id": "DISPLAY",
+      "name": "14in WQXGA",
+      "type": "signal",
+      "buses": [
+        "Touch"
+      ],
+      "x": 0.3907,
+      "y": 0.8285
+    },
+    {
+      "id": "RAM",
+      "name": "LPDDR5X on-package",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8285
+    },
+    {
+      "id": "STORAGE",
+      "name": "M.2 2280 + 2230",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6093,
+      "y": 0.8285
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7187,
+      "y": 0.8285
+    },
+    {
+      "id": "BATT",
+      "name": "63/42Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8279,
+      "y": 0.8285
+    }
+  ]
+}

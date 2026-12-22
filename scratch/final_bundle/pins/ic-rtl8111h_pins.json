@@ -1,0 +1,106 @@
+{
+  "slug": "ic-rtl8111h",
+  "name": "Realtek RTL8111H Ethernet Controller IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "QFN_DFN",
+  "dimsMm": [
+    7,
+    7,
+    3.2
+  ],
+  "w": 512,
+  "h": 474,
+  "hiresW": 516,
+  "hiresH": 478,
+  "bbox": [
+    0.0504,
+    0.0544,
+    0.9496,
+    0.9456
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "AVDD33",
+      "name": "AVDD33 (11,32)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.1816
+    },
+    {
+      "id": "AVDD10",
+      "name": "AVDD10 (3,8,30)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.3939
+    },
+    {
+      "id": "DVDD10",
+      "name": "DVDD10 (22)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.6061
+    },
+    {
+      "id": "VDDREG",
+      "name": "VDDREG (23)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.8184
+    },
+    {
+      "id": "REGOUT",
+      "name": "REGOUT (24)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9335,
+      "y": 0.8184
+    },
+    {
+      "id": "PCIE",
+      "name": "PCIe x1 (13,14,15,16,17,18)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9335,
+      "y": 0.6061
+    },
+    {
+      "id": "PERST_CLKREQ",
+      "name": "PERST# (19) \u00b7 CLKREQ# (12)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9335,
+      "y": 0.3939
+    },
+    {
+      "id": "EP",
+      "name": "GND pad (33)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.9335,
+      "y": 0.1816
+    }
+  ]
+}

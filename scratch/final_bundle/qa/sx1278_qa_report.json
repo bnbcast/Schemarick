@@ -1,0 +1,18 @@
+{
+  "slug": "sx1278",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2455,
+  "clipNegMax": 0.2,
+  "fgRatio": 0.6099,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "domoticx.net",
+  "sourceUrl": "https://domoticx.net/wp-content/uploads/webshop/module/lora-module-breakout-ra-02-03.jpg"
+}

@@ -1,0 +1,96 @@
+{
+  "slug": "ic-icm42670",
+  "name": "TDK ICM-42670-P IMU (LGA-14)",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "MEMS_LGA_SENSOR",
+  "dimsMm": [
+    3,
+    3,
+    3.2
+  ],
+  "w": 512,
+  "h": 407,
+  "hiresW": 516,
+  "hiresH": 410,
+  "bbox": [
+    0.0504,
+    0.0634,
+    0.9496,
+    0.9366
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "AD0",
+      "name": "AP_SDO/AP_AD0 (1)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0748,
+      "y": 0.1886
+    },
+    {
+      "id": "VDDIO",
+      "name": "VDDIO (5)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0748,
+      "y": 0.3962
+    },
+    {
+      "id": "GND",
+      "name": "GND (6)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.0748,
+      "y": 0.6038
+    },
+    {
+      "id": "VDD",
+      "name": "VDD (8)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0748,
+      "y": 0.8114
+    },
+    {
+      "id": "SCL",
+      "name": "SCL \u26a0",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.9252,
+      "y": 0.8114
+    },
+    {
+      "id": "SDA",
+      "name": "SDA \u26a0",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.9252,
+      "y": 0.6038
+    },
+    {
+      "id": "INTX",
+      "name": "INT \u26a0",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.9252,
+      "y": 0.3962
+    }
+  ]
+}

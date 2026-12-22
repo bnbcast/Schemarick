@@ -1,0 +1,46 @@
+{
+  "slug": "ldr",
+  "name": "LDR (CdS Photoresistor)",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "LDR_GL55",
+  "dimsMm": [
+    5.4,
+    12,
+    3.2
+  ],
+  "w": 318,
+  "h": 512,
+  "hiresW": 319,
+  "hiresH": 513,
+  "bbox": [
+    0.0784,
+    0.0487,
+    0.9216,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "Leg 1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.301,
+      "y": 0.9342
+    },
+    {
+      "id": "2",
+      "name": "Leg 2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7022,
+      "y": 0.9342
+    }
+  ]
+}

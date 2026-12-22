@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-hp-pavilion-15",
+  "name": "HP Pavilion 15 (15-eh3000 series)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    360.2,
+    234,
+    17.9
+  ],
+  "w": 478,
+  "h": 512,
+  "hiresW": 940,
+  "hiresH": 1007,
+  "bbox": [
+    0.0532,
+    0.0497,
+    0.9468,
+    0.9503
+  ],
+  "source": "wikimedia.org",
+  "sourceUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/HP_Pavilion_15_cs3095nr.jpg/1280px-HP_Pavilion_15_cs3095nr.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "clipScore": 0.2131,
+  "pins": [
+    {
+      "id": "DCIN",
+      "name": "Charge in",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1747,
+      "y": 0.8513
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2831,
+      "y": 0.8513
+    },
+    {
+      "id": "DISPLAY",
+      "name": "15.6in",
+      "type": "signal",
+      "buses": [
+        "Touch"
+      ],
+      "x": 0.3916,
+      "y": 0.8513
+    },
+    {
+      "id": "RAM",
+      "name": "Memory",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8513
+    },
+    {
+      "id": "STORAGE",
+      "name": "Storage",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6084,
+      "y": 0.8513
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7169,
+      "y": 0.8513
+    },
+    {
+      "id": "BATT",
+      "name": "41Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8253,
+      "y": 0.8513
+    }
+  ]
+}

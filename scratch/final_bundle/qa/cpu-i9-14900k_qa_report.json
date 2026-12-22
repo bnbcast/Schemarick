@@ -1,0 +1,18 @@
+{
+  "slug": "cpu-i9-14900k",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2929,
+  "clipNegMax": 0.2147,
+  "fgRatio": 0.7661,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "apltech.ru",
+  "sourceUrl": "https://www.apltech.ru/_ipx/q_90&f_webp&s_1300x1300/static/uploads/products/18/731537/5e3e95d556dfc55c612836b136a607aa@1000.jpg"
+}

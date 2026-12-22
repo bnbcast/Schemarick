@@ -1,0 +1,67 @@
+{
+  "slug": "hc-06",
+  "name": "HC-06 Bluetooth Module",
+  "cat": "Power & Modules",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    36.4,
+    53.2,
+    3.2
+  ],
+  "w": 512,
+  "h": 229,
+  "hiresW": 528,
+  "hiresH": 236,
+  "bbox": [
+    0.0492,
+    0.1102,
+    0.9508,
+    0.8898
+  ],
+  "source": "cdn11.bigcommerce.com",
+  "sourceUrl": "https://cdn11.bigcommerce.com/s-3fd3md1ghs/images/stencil/1280x1280/products/24976/5921/HC06-BB__34729.1561065394.jpg?c=2",
+  "clipScore": 0.1948,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.3675,
+      "y": 0.8286
+    },
+    {
+      "id": "TXD",
+      "name": "TXD",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.4747,
+      "y": 0.8286
+    },
+    {
+      "id": "RXD",
+      "name": "RXD",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.582,
+      "y": 0.8286
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.6893,
+      "y": 0.8286
+    }
+  ]
+}

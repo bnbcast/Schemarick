@@ -1,0 +1,128 @@
+{
+  "slug": "ic-lis2mdl",
+  "name": "ST LIS2MDL Magnetometer IC (LGA-12)",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "MEMS_LGA_SENSOR",
+  "dimsMm": [
+    3,
+    3,
+    3.2
+  ],
+  "w": 512,
+  "h": 407,
+  "hiresW": 516,
+  "hiresH": 410,
+  "bbox": [
+    0.0504,
+    0.0634,
+    0.9496,
+    0.9366
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VDD",
+      "name": "Vdd \u26a0",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0748,
+      "y": 0.1886
+    },
+    {
+      "id": "VDDIO",
+      "name": "Vdd_IO \u26a0",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0748,
+      "y": 0.3443
+    },
+    {
+      "id": "GND",
+      "name": "GND \u26a0",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.0748,
+      "y": 0.5
+    },
+    {
+      "id": "SCL",
+      "name": "SCL/SPC \u26a0",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.0748,
+      "y": 0.6557
+    },
+    {
+      "id": "SDA",
+      "name": "SDA/SDI \u26a0",
+      "type": "i2c",
+      "buses": [
+        "I2C",
+        "SPI"
+      ],
+      "x": 0.0748,
+      "y": 0.8114
+    },
+    {
+      "id": "CS",
+      "name": "CS (3)",
+      "type": "digital",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.9252,
+      "y": 0.8114
+    },
+    {
+      "id": "INT7",
+      "name": "INT/DRDY/SDO (7)",
+      "type": "digital",
+      "buses": [
+        "SPI",
+        "CTRL"
+      ],
+      "x": 0.9252,
+      "y": 0.6557
+    },
+    {
+      "id": "NC2",
+      "name": "NC (2)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9252,
+      "y": 0.5
+    },
+    {
+      "id": "NC11",
+      "name": "NC (11)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9252,
+      "y": 0.3443
+    },
+    {
+      "id": "NC12",
+      "name": "NC (12)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9252,
+      "y": 0.1886
+    }
+  ]
+}

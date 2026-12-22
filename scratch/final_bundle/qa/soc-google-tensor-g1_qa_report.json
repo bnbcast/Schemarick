@@ -1,0 +1,18 @@
+{
+  "slug": "soc-google-tensor-g1",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.1914,
+  "clipNegMax": 0.1835,
+  "fgRatio": 0.6932,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "media-canadiantire.ca",
+  "sourceUrl": "https://media-www.canadiantire.ca/product/playing/hockey/hockey-accessories/0833782/tensor-hot-and-cold-compress-b01f6352-c32e-4546-9f62-d1bd3053ecf6.png?imwidth=1024"
+}

@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-hp-pavilion-15-eg3000",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2164,
+  "clipNegMax": 0.2106,
+  "fgRatio": 0.5773,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "laptopmedia.com",
+  "sourceUrl": "https://laptopmedia.com/wp-content/uploads/2023/12/8-14.jpg"
+}

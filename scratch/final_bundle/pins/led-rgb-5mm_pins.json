@@ -1,0 +1,66 @@
+{
+  "slug": "led-rgb-5mm",
+  "name": "RGB LED 5 mm (4-pin)",
+  "cat": "Actuators & Displays",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "LED_RGB_4PIN",
+  "dimsMm": [
+    6.2,
+    15,
+    3.2
+  ],
+  "w": 196,
+  "h": 512,
+  "hiresW": 196,
+  "hiresH": 513,
+  "bbox": [
+    0.1276,
+    0.0487,
+    0.8724,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "R",
+      "name": "R (red)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.2558,
+      "y": 0.8551
+    },
+    {
+      "id": "C",
+      "name": "Common (\u2212)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.419,
+      "y": 0.9336
+    },
+    {
+      "id": "G",
+      "name": "G (green)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.581,
+      "y": 0.8747
+    },
+    {
+      "id": "B",
+      "name": "B (blue)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7442,
+      "y": 0.8452
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "slug": "bme280",
+  "name": "BME280",
+  "cat": "Sensors",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    30.8,
+    32.2,
+    3.2
+  ],
+  "w": 443,
+  "h": 352,
+  "hiresW": 443,
+  "hiresH": 352,
+  "bbox": [
+    0.0497,
+    0.0625,
+    0.9503,
+    0.9375
+  ],
+  "source": "cdn-learn.adafruit.com",
+  "sourceUrl": "https://cdn-learn.adafruit.com/guides/images/000/001/089/medium800/BME280_top_angle.jpg",
+  "clipScore": 0.2548,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.269,
+      "y": 0.8496
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.3585,
+      "y": 0.8496
+    },
+    {
+      "id": "SCL",
+      "name": "SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.4553,
+      "y": 0.8496
+    },
+    {
+      "id": "SDA",
+      "name": "SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.5447,
+      "y": 0.8496
+    }
+  ]
+}

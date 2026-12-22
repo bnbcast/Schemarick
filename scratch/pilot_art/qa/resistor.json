@@ -1,0 +1,23 @@
+{
+  "slug": "resistor",
+  "name": null,
+  "w": 512,
+  "h": 125,
+  "artBbox": [
+    32,
+    33,
+    479,
+    99
+  ],
+  "alphaCoverage": 0.23164,
+  "maxAlpha": 255,
+  "file": "photos/resistor.webp",
+  "bytes": 4840,
+  "route": "ROUTE_SELF_PROCEDURAL",
+  "referenceType": "procedural-3d-2.5d",
+  "license": "original-self-authored",
+  "source": "self-rendered procedural geometry (Pillow/NumPy)",
+  "roundtripMaxDiff": 184,
+  "qaPassed": true,
+  "renderSec": 3.75
+}

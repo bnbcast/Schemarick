@@ -1,0 +1,56 @@
+{
+  "slug": "vs1838b-ir-receiver",
+  "name": "VS1838B Infrared Receiver",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    17.9,
+    23.5,
+    3.2
+  ],
+  "w": 402,
+  "h": 512,
+  "hiresW": 570,
+  "hiresH": 726,
+  "bbox": [
+    0.0632,
+    0.0496,
+    0.9368,
+    0.9504
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "OUT",
+      "name": "OUT",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.3174,
+      "y": 0.8317
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.5,
+      "y": 0.8317
+    },
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.6826,
+      "y": 0.8317
+    }
+  ]
+}

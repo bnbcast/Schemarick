@@ -1,0 +1,66 @@
+{
+  "slug": "pushbutton",
+  "name": "Tactile Pushbutton",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "TACT_SWITCH",
+  "dimsMm": [
+    6.2,
+    6.2,
+    3.2
+  ],
+  "w": 512,
+  "h": 405,
+  "hiresW": 516,
+  "hiresH": 408,
+  "bbox": [
+    0.0504,
+    0.0637,
+    0.9496,
+    0.9363
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "A1",
+      "name": "A1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0809,
+      "y": 0.8069
+    },
+    {
+      "id": "A2",
+      "name": "A2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0809,
+      "y": 0.1931
+    },
+    {
+      "id": "B1",
+      "name": "B1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9191,
+      "y": 0.8069
+    },
+    {
+      "id": "B2",
+      "name": "B2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9191,
+      "y": 0.1931
+    }
+  ]
+}

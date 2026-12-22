@@ -1,0 +1,46 @@
+{
+  "slug": "diode-1n4148",
+  "name": "1N4148 Diode",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DO35_GLASS_DIODE",
+  "dimsMm": [
+    16,
+    2,
+    3.2
+  ],
+  "w": 512,
+  "h": 107,
+  "hiresW": 516,
+  "hiresH": 108,
+  "bbox": [
+    0.0504,
+    0.2407,
+    0.9496,
+    0.7593
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "A",
+      "name": "Anode",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0711,
+      "y": 0.5
+    },
+    {
+      "id": "K",
+      "name": "Cathode (\u2212 band)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9289,
+      "y": 0.5
+    }
+  ]
+}

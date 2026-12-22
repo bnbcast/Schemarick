@@ -1,0 +1,73 @@
+{
+  "slug": "sh1106-oled",
+  "name": "SH1106 1.3\u2033 OLED Display",
+  "cat": "Actuators & Displays",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    53.2,
+    43.1,
+    3.2
+  ],
+  "w": 512,
+  "h": 469,
+  "hiresW": 895,
+  "hiresH": 820,
+  "bbox": [
+    0.0492,
+    0.0537,
+    0.9508,
+    0.9463
+  ],
+  "source": "shop.controllerstech.com",
+  "sourceUrl": "https://shop.controllerstech.com/cdn/shop/files/sh1106_i2C_3.png?v=1723388785&width=1445",
+  "clipScore": 0.2429,
+  "screenRect": [
+    0.1574,
+    0.2143,
+    0.8426,
+    0.7678
+  ],
+  "pins": [
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1848,
+      "y": 0.173
+    },
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.3791,
+      "y": 0.173
+    },
+    {
+      "id": "SCL",
+      "name": "SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.5734,
+      "y": 0.173
+    },
+    {
+      "id": "SDA",
+      "name": "SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.7677,
+      "y": 0.173
+    }
+  ]
+}

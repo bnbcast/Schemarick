@@ -1,0 +1,148 @@
+{
+  "slug": "arduino-nano-esp32",
+  "name": "Arduino Nano ESP32",
+  "cat": "Microcontrollers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    61.6,
+    50.4,
+    3.2
+  ],
+  "w": 220,
+  "h": 512,
+  "hiresW": 477,
+  "hiresH": 1110,
+  "bbox": [
+    0.1153,
+    0.0495,
+    0.8847,
+    0.9505
+  ],
+  "source": "kevsrobots.com",
+  "sourceUrl": "https://www.kevsrobots.com/assets/img/boards/arduino_nano_esp32.png",
+  "clipScore": 0.2525,
+  "pins": [
+    {
+      "id": "D13",
+      "name": "D13/SCK",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.1639,
+      "y": 0.2177
+    },
+    {
+      "id": "3V3",
+      "name": "3.3 V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1639,
+      "y": 0.3314
+    },
+    {
+      "id": "A0",
+      "name": "A0/GPIO1",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1639,
+      "y": 0.4453
+    },
+    {
+      "id": "A4",
+      "name": "A4/SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.1639,
+      "y": 0.5547
+    },
+    {
+      "id": "A5",
+      "name": "A5/SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.1639,
+      "y": 0.6686
+    },
+    {
+      "id": "VIN",
+      "name": "VIN 6\u201321V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1639,
+      "y": 0.7823
+    },
+    {
+      "id": "D12",
+      "name": "D12/MISO",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.8361,
+      "y": 0.2177
+    },
+    {
+      "id": "D11",
+      "name": "D11/MOSI",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.8361,
+      "y": 0.3314
+    },
+    {
+      "id": "D9",
+      "name": "D9/PWM",
+      "type": "pwm",
+      "buses": [
+        "GPIO",
+        "PWM"
+      ],
+      "x": 0.8361,
+      "y": 0.4453
+    },
+    {
+      "id": "D1",
+      "name": "TX1",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.8361,
+      "y": 0.5547
+    },
+    {
+      "id": "D0",
+      "name": "RX0",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.8361,
+      "y": 0.6686
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "gnd",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8361,
+      "y": 0.7823
+    }
+  ]
+}

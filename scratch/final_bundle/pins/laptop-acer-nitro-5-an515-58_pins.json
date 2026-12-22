@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-acer-nitro-5-an515-58",
+  "name": "Acer Nitro 5 AN515-58",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    360.4,
+    271.1,
+    26.9
+  ],
+  "w": 512,
+  "h": 412,
+  "hiresW": 1290,
+  "hiresH": 1037,
+  "bbox": [
+    0.0496,
+    0.0617,
+    0.9504,
+    0.9383
+  ],
+  "source": "m.media-amazon.com",
+  "sourceUrl": "https://m.media-amazon.com/images/I/71ctRE34RuL.jpg",
+  "clipScore": 0.2469,
+  "pins": [
+    {
+      "id": "DCIN",
+      "name": "DC-in (rear)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1721,
+      "y": 0.8419
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1967,
+      "y": 0.5266
+    },
+    {
+      "id": "DISPLAY",
+      "name": "15.6in FHD IPS",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.2377,
+      "y": 0.5266
+    },
+    {
+      "id": "RAM",
+      "name": "Memory to 32GB",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.2787,
+      "y": 0.5266
+    },
+    {
+      "id": "STORAGE",
+      "name": "2\u00d7 M.2 Gen4",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3197,
+      "y": 0.5266
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3607,
+      "y": 0.5266
+    },
+    {
+      "id": "BATT",
+      "name": "57-59.5Wh \u26a0",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.4016,
+      "y": 0.5266
+    }
+  ]
+}

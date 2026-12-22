@@ -1,0 +1,87 @@
+{
+  "slug": "slf3s-0600f",
+  "name": "Sensirion SLF3S-0600F Liquid Flow Sensor",
+  "cat": "Sensors",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    43.4,
+    30.8,
+    3.2
+  ],
+  "w": 369,
+  "h": 296,
+  "hiresW": 369,
+  "hiresH": 296,
+  "bbox": [
+    0.0488,
+    0.0608,
+    0.9512,
+    0.9392
+  ],
+  "source": "admin.sensirion.com",
+  "sourceUrl": "https://admin.sensirion.com/media/portfolio/product/image/cbe2dd3c-8eca-4057-96a3-f2ad61eb89e0.png",
+  "clipScore": 0.2179,
+  "pins": [
+    {
+      "id": "IRQN",
+      "name": "IRQn (1)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1847,
+      "y": 0.827
+    },
+    {
+      "id": "SDA",
+      "name": "SDA (2)",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.3119,
+      "y": 0.827
+    },
+    {
+      "id": "VDD",
+      "name": "VDD (3)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.4391,
+      "y": 0.827
+    },
+    {
+      "id": "GND",
+      "name": "GND (4)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.5662,
+      "y": 0.827
+    },
+    {
+      "id": "SCL",
+      "name": "SCL (5)",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.6934,
+      "y": 0.827
+    },
+    {
+      "id": "NC6",
+      "name": "n.c. (6)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8205,
+      "y": 0.827
+    }
+  ]
+}

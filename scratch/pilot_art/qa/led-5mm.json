@@ -1,0 +1,23 @@
+{
+  "slug": "led-5mm",
+  "name": null,
+  "w": 196,
+  "h": 512,
+  "artBbox": [
+    27,
+    39,
+    170,
+    485
+  ],
+  "alphaCoverage": 0.34023,
+  "maxAlpha": 255,
+  "file": "photos/led-5mm.webp",
+  "bytes": 13552,
+  "route": "ROUTE_SELF_PROCEDURAL",
+  "referenceType": "procedural-3d-2.5d",
+  "license": "original-self-authored",
+  "source": "self-rendered procedural geometry (Pillow/NumPy)",
+  "roundtripMaxDiff": 255,
+  "qaPassed": true,
+  "renderSec": 7.02
+}

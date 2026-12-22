@@ -1,0 +1,18 @@
+{
+  "slug": "max98357a-amplifier",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2675,
+  "clipNegMax": 0.1765,
+  "fgRatio": 0.2334,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "rees52.com",
+  "sourceUrl": "https://rees52.com/cdn/shop/files/NewProject-2024-08-21T120147.978.jpg?v=1724221960"
+}

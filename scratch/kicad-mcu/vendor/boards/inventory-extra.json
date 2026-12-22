@@ -1,0 +1,37 @@
+{
+  "GuitarPedalPCBs": {
+    "repo": "https://github.com/GuitarML/GuitarPedalPCBs.git",
+    "license": "MIT",
+    "kicad_pcb_total": 2,
+    "kicad_pcb_copied": 2,
+    "seconds": 3.3
+  },
+  "Eurorack-pcbs": {
+    "repo": "https://github.com/nickajeglin/Eurorack-pcbs.git",
+    "license": "unknown",
+    "kicad_pcb_total": 10,
+    "kicad_pcb_copied": 10,
+    "seconds": 26.2
+  },
+  "computie": {
+    "repo": "https://github.com/transistorfet/computie.git",
+    "license": "GPL-3.0",
+    "kicad_pcb_total": 5,
+    "kicad_pcb_copied": 5,
+    "seconds": 63.0
+  },
+  "MyKiCad": {
+    "repo": "https://github.com/CRImier/MyKiCad.git",
+    "license": "GPL-3.0",
+    "kicad_pcb_total": 153,
+    "kicad_pcb_copied": 153,
+    "seconds": 110.1
+  },
+  "cnhardware": {
+    "repo": "https://github.com/cnlohr/cnhardware.git",
+    "license": "NOASSERTION",
+    "kicad_pcb_total": 111,
+    "kicad_pcb_copied": 111,
+    "seconds": 217.6
+  }
+}

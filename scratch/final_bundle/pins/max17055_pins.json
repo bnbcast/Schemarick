@@ -1,0 +1,136 @@
+{
+  "slug": "max17055",
+  "name": "ADI MAX17055 Fuel Gauge IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DIP",
+  "dimsMm": [
+    15.24,
+    7.62,
+    3.2
+  ],
+  "w": 300,
+  "h": 512,
+  "hiresW": 302,
+  "hiresH": 516,
+  "bbox": [
+    0.0861,
+    0.0504,
+    0.9139,
+    0.9496
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "NC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0949,
+      "y": 0.1577
+    },
+    {
+      "id": "2",
+      "name": "AIN",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.0949,
+      "y": 0.2961
+    },
+    {
+      "id": "3",
+      "name": "SCL",
+      "type": "clock",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.0949,
+      "y": 0.4344
+    },
+    {
+      "id": "4",
+      "name": "SDA",
+      "type": "signal",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.0949,
+      "y": 0.5727
+    },
+    {
+      "id": "5",
+      "name": "CSN",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.0949,
+      "y": 0.711
+    },
+    {
+      "id": "6",
+      "name": "CSP",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0949,
+      "y": 0.8493
+    },
+    {
+      "id": "7",
+      "name": "REG",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9051,
+      "y": 0.8493
+    },
+    {
+      "id": "8",
+      "name": "ALRT",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9051,
+      "y": 0.711
+    },
+    {
+      "id": "9",
+      "name": "THRM",
+      "type": "analog-out",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.9051,
+      "y": 0.5727
+    },
+    {
+      "id": "10",
+      "name": "BATT",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9051,
+      "y": 0.4344
+    },
+    {
+      "id": "EP",
+      "name": "EP",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9051,
+      "y": 0.2961
+    }
+  ]
+}

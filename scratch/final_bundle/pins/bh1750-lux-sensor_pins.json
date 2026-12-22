@@ -1,0 +1,77 @@
+{
+  "slug": "bh1750-lux-sensor",
+  "name": "BH1750 Ambient Light Sensor",
+  "cat": "Sensors",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    33.6,
+    26.6,
+    3.2
+  ],
+  "w": 512,
+  "h": 426,
+  "hiresW": 688,
+  "hiresH": 573,
+  "bbox": [
+    0.0494,
+    0.0593,
+    0.9506,
+    0.9407
+  ],
+  "source": "cdn-shop.adafruit.com",
+  "sourceUrl": "https://cdn-shop.adafruit.com/970x728/4681-05.jpg",
+  "clipScore": 0.2281,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2267,
+      "y": 0.8251
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.377,
+      "y": 0.8251
+    },
+    {
+      "id": "SCL",
+      "name": "SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.5273,
+      "y": 0.8251
+    },
+    {
+      "id": "SDA",
+      "name": "SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.6777,
+      "y": 0.8251
+    },
+    {
+      "id": "ADDR",
+      "name": "ADDR",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.828,
+      "y": 0.8251
+    }
+  ]
+}

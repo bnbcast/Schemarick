@@ -1,0 +1,18 @@
+{
+  "slug": "cpu-intel-8086",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.3029,
+  "clipNegMax": 0.2093,
+  "fgRatio": 0.4357,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "upload.wikimedia.org",
+  "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/KL_Intel_D8086.jpg/1280px-KL_Intel_D8086.jpg"
+}

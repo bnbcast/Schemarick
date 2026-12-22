@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-msi-cyborg-15",
+  "name": "MSI Cyborg 15 (A12/A13 series)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    58.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 369,
+  "hiresW": 1042,
+  "hiresH": 750,
+  "bbox": [
+    0.0499,
+    0.0693,
+    0.9501,
+    0.9307
+  ],
+  "source": "anphat.com.vn",
+  "sourceUrl": "https://anphat.com.vn/media/product/47517_laptop_msi_cyborg_15_ai_a1vek_053vn_anphatcomputer.jpg",
+  "clipScore": 0.2701,
+  "pins": [
+    {
+      "id": "DCIN",
+      "name": "DC-in (unlisted \u26a0)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1723,
+      "y": 0.8359
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1969,
+      "y": 0.5261
+    },
+    {
+      "id": "DISPLAY",
+      "name": "15.6in FHD 144Hz",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.2379,
+      "y": 0.5261
+    },
+    {
+      "id": "RAM",
+      "name": "2\u00d7 DDR5 slots",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.2788,
+      "y": 0.5261
+    },
+    {
+      "id": "STORAGE",
+      "name": "1\u00d7 M.2 Gen4",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3198,
+      "y": 0.5261
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3607,
+      "y": 0.5261
+    },
+    {
+      "id": "BATT",
+      "name": "53.5Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.4017,
+      "y": 0.5261
+    }
+  ]
+}

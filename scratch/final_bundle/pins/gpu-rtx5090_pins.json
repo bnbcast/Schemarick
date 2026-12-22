@@ -1,0 +1,87 @@
+{
+  "slug": "gpu-rtx5090",
+  "name": "GeForce RTX 5090 (32GB)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    39.2,
+    3.2
+  ],
+  "w": 512,
+  "h": 262,
+  "hiresW": 1393,
+  "hiresH": 714,
+  "bbox": [
+    0.0495,
+    0.0966,
+    0.9505,
+    0.9034
+  ],
+  "source": "wikimedia.org",
+  "sourceUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Palit_GeForce_RTX_5090_Gamerock_20250530_HOF3873_RAW-Export_cens.png/1280px-Palit_GeForce_RTX_5090_Gamerock_20250530_HOF3873_RAW-Export_cens.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "clipScore": 0.2262,
+  "pins": [
+    {
+      "id": "PCIE_EDGE",
+      "name": "PCIe x16 edge",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.254,
+      "y": 0.8356
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.336,
+      "y": 0.8356
+    },
+    {
+      "id": "PWR12V",
+      "name": "Gen5 aux 16-pin",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.5,
+      "y": 0.1749
+    },
+    {
+      "id": "HDMI",
+      "name": "HDMI 2.1b",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.858,
+      "y": 0.3584
+    },
+    {
+      "id": "DP1",
+      "name": "DP 2.1b #1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.858,
+      "y": 0.5052
+    },
+    {
+      "id": "DP2",
+      "name": "DP 2.1b #2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.858,
+      "y": 0.652
+    }
+  ]
+}

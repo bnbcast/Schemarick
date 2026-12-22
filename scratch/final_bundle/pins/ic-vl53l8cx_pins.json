@@ -1,0 +1,96 @@
+{
+  "slug": "ic-vl53l8cx",
+  "name": "ST VL53L8CX Multi-Zone ToF Module (Optical LGA16)",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "MEMS_LGA_SENSOR",
+  "dimsMm": [
+    3,
+    3,
+    3.2
+  ],
+  "w": 512,
+  "h": 407,
+  "hiresW": 516,
+  "hiresH": 410,
+  "bbox": [
+    0.0504,
+    0.0634,
+    0.9496,
+    0.9366
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "AVDD",
+      "name": "AVDD \u26a0",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0748,
+      "y": 0.1886
+    },
+    {
+      "id": "CORE",
+      "name": "CORE_1V8 \u26a0",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0748,
+      "y": 0.3962
+    },
+    {
+      "id": "IOVDD",
+      "name": "IOVDD \u26a0",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0748,
+      "y": 0.6038
+    },
+    {
+      "id": "GND",
+      "name": "GND \u26a0",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.0748,
+      "y": 0.8114
+    },
+    {
+      "id": "SCL",
+      "name": "SCL \u26a0",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.9252,
+      "y": 0.8114
+    },
+    {
+      "id": "SDA",
+      "name": "SDA \u26a0",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.9252,
+      "y": 0.6038
+    },
+    {
+      "id": "TPAD",
+      "name": "THERMALPAD (B4)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9252,
+      "y": 0.3962
+    }
+  ]
+}

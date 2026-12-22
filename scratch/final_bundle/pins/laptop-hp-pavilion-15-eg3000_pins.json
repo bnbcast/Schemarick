@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-hp-pavilion-15-eg3000",
+  "name": "HP Pavilion 15-eg3000 (Intel, 2023)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    360,
+    234,
+    18
+  ],
+  "w": 512,
+  "h": 397,
+  "hiresW": 1554,
+  "hiresH": 1205,
+  "bbox": [
+    0.0495,
+    0.0639,
+    0.9505,
+    0.9361
+  ],
+  "source": "laptopmedia.com",
+  "sourceUrl": "https://laptopmedia.com/wp-content/uploads/2023/12/8-14.jpg",
+  "clipScore": 0.2164,
+  "pins": [
+    {
+      "id": "DCIN",
+      "name": "AC smart pin",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1721,
+      "y": 0.8402
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2814,
+      "y": 0.8402
+    },
+    {
+      "id": "USBC",
+      "name": "USB-C 10Gbps",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3907,
+      "y": 0.8402
+    },
+    {
+      "id": "DISPLAY",
+      "name": "Display",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8402
+    },
+    {
+      "id": "RAM",
+      "name": "DDR4-3200",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6093,
+      "y": 0.8402
+    },
+    {
+      "id": "STORAGE",
+      "name": "M.2 NVMe",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7186,
+      "y": 0.8402
+    },
+    {
+      "id": "BATT",
+      "name": "41Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8279,
+      "y": 0.8402
+    }
+  ]
+}

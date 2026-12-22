@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-hp-spectre-x360-14",
+  "name": "HP Spectre x360 14 (14-eu0000, 2024)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    313.7,
+    220.4,
+    16.9
+  ],
+  "w": 512,
+  "h": 428,
+  "hiresW": 1554,
+  "hiresH": 1299,
+  "bbox": [
+    0.0495,
+    0.0593,
+    0.9505,
+    0.9407
+  ],
+  "source": "pisces.bbystatic.com",
+  "sourceUrl": "https://pisces.bbystatic.com/image2/BestBuy_US/images/products/6535/6535745ld.jpg",
+  "clipScore": 0.2377,
+  "pins": [
+    {
+      "id": "USBC",
+      "name": "2\u00d7 TB4 (charge)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1721,
+      "y": 0.8438
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2814,
+      "y": 0.8438
+    },
+    {
+      "id": "DISPLAY",
+      "name": "14in AMOLED touch",
+      "type": "signal",
+      "buses": [
+        "Touch"
+      ],
+      "x": 0.3907,
+      "y": 0.8438
+    },
+    {
+      "id": "RAM",
+      "name": "LPDDR5x integrated",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8438
+    },
+    {
+      "id": "STORAGE",
+      "name": "M.2 2280",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6093,
+      "y": 0.8438
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7186,
+      "y": 0.8438
+    },
+    {
+      "id": "BATT",
+      "name": "68Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8279,
+      "y": 0.8438
+    }
+  ]
+}

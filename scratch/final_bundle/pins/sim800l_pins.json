@@ -1,0 +1,77 @@
+{
+  "slug": "sim800l",
+  "name": "SIM800L GSM/GPRS Module",
+  "cat": "Power & Modules",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    44.8,
+    50.4,
+    3.2
+  ],
+  "w": 485,
+  "h": 458,
+  "hiresW": 485,
+  "hiresH": 458,
+  "bbox": [
+    0.0495,
+    0.0524,
+    0.9505,
+    0.9476
+  ],
+  "source": "imgaz.staticbg.com",
+  "sourceUrl": "https://imgaz.staticbg.com/images/oaupload/banggood/images/63/0B/97f2f03d-f888-c398-bc63-726a4148822d.jpg.webp",
+  "clipScore": 0.2865,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.336,
+      "y": 0.8756
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.4385,
+      "y": 0.8756
+    },
+    {
+      "id": "TXD",
+      "name": "TXD",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.541,
+      "y": 0.8756
+    },
+    {
+      "id": "RXD",
+      "name": "RXD",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.6435,
+      "y": 0.8756
+    },
+    {
+      "id": "RST",
+      "name": "RST",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.746,
+      "y": 0.8756
+    }
+  ]
+}

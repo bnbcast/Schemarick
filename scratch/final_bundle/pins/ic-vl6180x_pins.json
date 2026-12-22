@@ -1,0 +1,146 @@
+{
+  "slug": "ic-vl6180x",
+  "name": "ST VL6180X Proximity/ALS Module (Optical LGA-12)",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "MEMS_LGA_SENSOR",
+  "dimsMm": [
+    3,
+    3,
+    3.2
+  ],
+  "w": 512,
+  "h": 407,
+  "hiresW": 516,
+  "hiresH": 410,
+  "bbox": [
+    0.0504,
+    0.0634,
+    0.9496,
+    0.9366
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "GPIO1",
+      "name": "GPIO1 (1)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0748,
+      "y": 0.1886
+    },
+    {
+      "id": "NC2",
+      "name": "NC (2)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0748,
+      "y": 0.3132
+    },
+    {
+      "id": "NC3",
+      "name": "NC (3)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0748,
+      "y": 0.4377
+    },
+    {
+      "id": "GPIO0",
+      "name": "GPIO0/CE (4)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0748,
+      "y": 0.5623
+    },
+    {
+      "id": "SCL",
+      "name": "SCL (5)",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.0748,
+      "y": 0.6868
+    },
+    {
+      "id": "SDA",
+      "name": "SDA (6)",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.0748,
+      "y": 0.8114
+    },
+    {
+      "id": "NC7",
+      "name": "NC (7)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9252,
+      "y": 0.8114
+    },
+    {
+      "id": "VCSEL",
+      "name": "AVDD_VCSEL (8)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9252,
+      "y": 0.6868
+    },
+    {
+      "id": "VSSVC",
+      "name": "AVSS_VCSEL (9)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9252,
+      "y": 0.5623
+    },
+    {
+      "id": "AVDD",
+      "name": "AVDD (10)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9252,
+      "y": 0.4377
+    },
+    {
+      "id": "NC11",
+      "name": "NC (11)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9252,
+      "y": 0.3132
+    },
+    {
+      "id": "AVSS",
+      "name": "AVSS (12)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9252,
+      "y": 0.1886
+    }
+  ]
+}

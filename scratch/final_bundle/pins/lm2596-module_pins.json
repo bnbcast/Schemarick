@@ -1,0 +1,66 @@
+{
+  "slug": "lm2596-module",
+  "name": "LM2596 Buck Converter Module",
+  "cat": "Power & Modules",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    56,
+    27.4,
+    3.2
+  ],
+  "w": 512,
+  "h": 278,
+  "hiresW": 726,
+  "hiresH": 394,
+  "bbox": [
+    0.0496,
+    0.0914,
+    0.9504,
+    0.9086
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "IN+",
+      "name": "IN+",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1611,
+      "y": 0.2298
+    },
+    {
+      "id": "IN-",
+      "name": "IN-",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1611,
+      "y": 0.7702
+    },
+    {
+      "id": "OUT+",
+      "name": "OUT+",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8389,
+      "y": 0.2298
+    },
+    {
+      "id": "OUT-",
+      "name": "OUT-",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8389,
+      "y": 0.7702
+    }
+  ]
+}

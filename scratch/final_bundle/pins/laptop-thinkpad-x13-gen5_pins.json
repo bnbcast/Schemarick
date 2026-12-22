@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-thinkpad-x13-gen5",
+  "name": "Lenovo ThinkPad X13 Gen 5 (Intel)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    301.7,
+    214.8,
+    15.95
+  ],
+  "w": 451,
+  "h": 459,
+  "hiresW": 451,
+  "hiresH": 459,
+  "bbox": [
+    0.051,
+    0.0501,
+    0.949,
+    0.9499
+  ],
+  "source": "p1-ofp.static.pub",
+  "sourceUrl": "https://p1-ofp.static.pub/fes/cms/2024/02/02/k2rokk8s72lnaz718nz7ultib2ivdk618449.jpg",
+  "clipScore": 0.2244,
+  "pins": [
+    {
+      "id": "USBC",
+      "name": "2\u00d7 TB4 (charge)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1731,
+      "y": 0.8509
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2821,
+      "y": 0.8509
+    },
+    {
+      "id": "DISPLAY",
+      "name": "13.3in WUXGA",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3911,
+      "y": 0.8509
+    },
+    {
+      "id": "RAM",
+      "name": "LPDDR5X soldered",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8509
+    },
+    {
+      "id": "STORAGE",
+      "name": "M.2 2280",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6089,
+      "y": 0.8509
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7179,
+      "y": 0.8509
+    },
+    {
+      "id": "BATT",
+      "name": "41/54.7Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8269,
+      "y": 0.8509
+    }
+  ]
+}

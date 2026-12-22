@@ -1,0 +1,18 @@
+{
+  "slug": "mpu9250",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.214,
+  "clipNegMax": 0.1863,
+  "fgRatio": 0.3291,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "make.net.za",
+  "sourceUrl": "https://make.net.za/wp-content/uploads/2020/12/39ac323f-805f-4998-b745-79068676aa2f-600x600.jpg"
+}

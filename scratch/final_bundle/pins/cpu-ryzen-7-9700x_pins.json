@@ -1,0 +1,87 @@
+{
+  "slug": "cpu-ryzen-7-9700x",
+  "name": "AMD Ryzen 7 9700X (AM5)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    56,
+    56,
+    3.2
+  ],
+  "w": 512,
+  "h": 198,
+  "hiresW": 836,
+  "hiresH": 323,
+  "bbox": [
+    0.049,
+    0.1269,
+    0.951,
+    0.8731
+  ],
+  "source": "wikimedia.org",
+  "sourceUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/Ryzen_9700X_-_AMD_wpad%C5%82o_we_w%C5%82asn%C4%85_pu%C5%82apk%C4%99%21-00.02.37.600_%28ZMASLO%29.png/1280px-Ryzen_9700X_-_AMD_wpad%C5%82o_we_w%C5%82asn%C4%85_pu%C5%82apk%C4%99%21-00.02.37.600_%28ZMASLO%29.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "clipScore": 0.2615,
+  "pins": [
+    {
+      "id": "VCCIN",
+      "name": "VCCIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1389,
+      "y": 0.3642
+    },
+    {
+      "id": "VCORE",
+      "name": "VCORE",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1389,
+      "y": 0.5
+    },
+    {
+      "id": "VCCIO",
+      "name": "VCCIO",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1389,
+      "y": 0.6358
+    },
+    {
+      "id": "VSS",
+      "name": "VSS (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8611,
+      "y": 0.5
+    },
+    {
+      "id": "PLTRST",
+      "name": "PLTRST#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8611,
+      "y": 0.3642
+    },
+    {
+      "id": "BCLK",
+      "name": "BCLK",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8611,
+      "y": 0.6358
+    }
+  ]
+}

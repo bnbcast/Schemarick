@@ -1,0 +1,18 @@
+{
+  "slug": "atx-psu",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2061,
+  "clipNegMax": 0.1933,
+  "fgRatio": 0.34,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "p.globalsources.com",
+  "sourceUrl": "https://p.globalsources.com/IMAGES/PDT/B5199023611/ATX-power-supply.png"
+}

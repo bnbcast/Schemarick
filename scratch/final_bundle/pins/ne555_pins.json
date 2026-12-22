@@ -1,0 +1,106 @@
+{
+  "slug": "ne555",
+  "name": "NE555 Timer IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DIP",
+  "dimsMm": [
+    10.16,
+    7.62,
+    3.2
+  ],
+  "w": 407,
+  "h": 512,
+  "hiresW": 408,
+  "hiresH": 513,
+  "bbox": [
+    0.0613,
+    0.0487,
+    0.9387,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.0698,
+      "y": 0.2004
+    },
+    {
+      "id": "2",
+      "name": "TRIG",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0698,
+      "y": 0.4029
+    },
+    {
+      "id": "3",
+      "name": "OUT",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0698,
+      "y": 0.6053
+    },
+    {
+      "id": "4",
+      "name": "RESET",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.0698,
+      "y": 0.8078
+    },
+    {
+      "id": "5",
+      "name": "CTRL",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.9302,
+      "y": 0.8078
+    },
+    {
+      "id": "6",
+      "name": "THRESH",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.9302,
+      "y": 0.6053
+    },
+    {
+      "id": "7",
+      "name": "DISCH",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9302,
+      "y": 0.4029
+    },
+    {
+      "id": "8",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9302,
+      "y": 0.2004
+    }
+  ]
+}

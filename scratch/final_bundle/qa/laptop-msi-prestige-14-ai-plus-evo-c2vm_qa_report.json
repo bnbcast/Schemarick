@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-msi-prestige-14-ai-plus-evo-c2vm",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2195,
+  "clipNegMax": 0.1588,
+  "fgRatio": 0.3452,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "images4.joy-sourcing.com",
+  "sourceUrl": "https://images4.joy-sourcing.com/product/s1248x1248_jfsintlpro-000-product/t1/4294967296/7340032/6109796678503/427328/69734ee9E30f2d0e0/42b10752b5083d5e.png.webp"
+}

@@ -1,0 +1,150 @@
+{
+  "slug": "ic-lis2dh12",
+  "name": "ST LIS2DH12 Accelerometer IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "MEMS_LGA_SENSOR",
+  "dimsMm": [
+    3,
+    3,
+    3.2
+  ],
+  "w": 512,
+  "h": 407,
+  "hiresW": 516,
+  "hiresH": 410,
+  "bbox": [
+    0.0504,
+    0.0634,
+    0.9496,
+    0.9366
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "SCL/SPC",
+      "type": "clock",
+      "buses": [
+        "I2C",
+        "SPI"
+      ],
+      "x": 0.0748,
+      "y": 0.1886
+    },
+    {
+      "id": "2",
+      "name": "CS",
+      "type": "digital",
+      "buses": [
+        "I2C",
+        "SPI"
+      ],
+      "x": 0.0748,
+      "y": 0.3132
+    },
+    {
+      "id": "3",
+      "name": "SDO/SA0",
+      "type": "signal",
+      "buses": [
+        "I2C",
+        "SPI"
+      ],
+      "x": 0.0748,
+      "y": 0.4377
+    },
+    {
+      "id": "4",
+      "name": "SDA/SDI",
+      "type": "signal",
+      "buses": [
+        "I2C",
+        "SPI"
+      ],
+      "x": 0.0748,
+      "y": 0.5623
+    },
+    {
+      "id": "5",
+      "name": "Res",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0748,
+      "y": 0.6868
+    },
+    {
+      "id": "6",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.0748,
+      "y": 0.8114
+    },
+    {
+      "id": "7",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.9252,
+      "y": 0.8114
+    },
+    {
+      "id": "8",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.9252,
+      "y": 0.6868
+    },
+    {
+      "id": "9",
+      "name": "Vdd",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9252,
+      "y": 0.5623
+    },
+    {
+      "id": "10",
+      "name": "Vdd_IO",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9252,
+      "y": 0.4377
+    },
+    {
+      "id": "11",
+      "name": "INT2",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.9252,
+      "y": 0.3132
+    },
+    {
+      "id": "12",
+      "name": "INT1",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.9252,
+      "y": 0.1886
+    }
+  ]
+}

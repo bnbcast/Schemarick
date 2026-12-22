@@ -1,0 +1,116 @@
+{
+  "slug": "lm5164",
+  "name": "TI LM5164 Buck Converter IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DIP",
+  "dimsMm": [
+    12.7,
+    7.62,
+    3.2
+  ],
+  "w": 343,
+  "h": 512,
+  "hiresW": 344,
+  "hiresH": 513,
+  "bbox": [
+    0.0727,
+    0.0487,
+    0.9273,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.0809,
+      "y": 0.1735
+    },
+    {
+      "id": "2",
+      "name": "VIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0809,
+      "y": 0.3384
+    },
+    {
+      "id": "3",
+      "name": "EN/UVLO",
+      "type": "digital",
+      "buses": [
+        "EN"
+      ],
+      "x": 0.0809,
+      "y": 0.5032
+    },
+    {
+      "id": "4",
+      "name": "RON",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.0809,
+      "y": 0.668
+    },
+    {
+      "id": "5",
+      "name": "FB",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.0809,
+      "y": 0.8329
+    },
+    {
+      "id": "6",
+      "name": "PGOOD",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9191,
+      "y": 0.8329
+    },
+    {
+      "id": "7",
+      "name": "BST",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9191,
+      "y": 0.668
+    },
+    {
+      "id": "8",
+      "name": "SW",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9191,
+      "y": 0.5032
+    },
+    {
+      "id": "EP",
+      "name": "EP",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9191,
+      "y": 0.3384
+    }
+  ]
+}

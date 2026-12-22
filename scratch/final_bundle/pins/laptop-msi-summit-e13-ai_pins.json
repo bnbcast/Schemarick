@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-msi-summit-e13-ai",
+  "name": "MSI Summit E13 AI Evo",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    58.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 369,
+  "hiresW": 900,
+  "hiresH": 649,
+  "bbox": [
+    0.05,
+    0.0693,
+    0.95,
+    0.9307
+  ],
+  "source": "asset.msi.com",
+  "sourceUrl": "https://asset.msi.com/resize/image/global/product/product_17013229007d2e35388aa9849a85f6e718c45cee43.png62405b38c58fe0f07fcef2367d8a9ba1/1024.png",
+  "clipScore": 0.2871,
+  "pins": [
+    {
+      "id": "USBC",
+      "name": "2\u00d7 TB4 (charge)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1724,
+      "y": 0.8359
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2816,
+      "y": 0.8359
+    },
+    {
+      "id": "DISPLAY",
+      "name": "13.3in FHD+ touch",
+      "type": "signal",
+      "buses": [
+        "Touch"
+      ],
+      "x": 0.3908,
+      "y": 0.8359
+    },
+    {
+      "id": "RAM",
+      "name": "LPDDR5 onboard",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8359
+    },
+    {
+      "id": "STORAGE",
+      "name": "M.2 slot",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6092,
+      "y": 0.8359
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7184,
+      "y": 0.8359
+    },
+    {
+      "id": "BATT",
+      "name": "70Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8276,
+      "y": 0.8359
+    }
+  ]
+}

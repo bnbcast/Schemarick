@@ -1,0 +1,73 @@
+{
+  "slug": "lcd-20x4-i2c",
+  "name": "LCD 20\u00d74 with I2C Backpack",
+  "cat": "Actuators & Displays",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    60,
+    99,
+    3.2
+  ],
+  "w": 511,
+  "h": 512,
+  "hiresW": 1370,
+  "hiresH": 1373,
+  "bbox": [
+    0.0496,
+    0.0495,
+    0.9504,
+    0.9505
+  ],
+  "source": "diyables.io",
+  "sourceUrl": "https://diyables.io/images/products/lcd-20x4-display-i2c-1.jpg",
+  "clipScore": 0.2614,
+  "screenRect": [
+    0.1577,
+    0.2117,
+    0.8423,
+    0.7703
+  ],
+  "pins": [
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8797,
+      "y": 0.3633
+    },
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8797,
+      "y": 0.4727
+    },
+    {
+      "id": "SDA",
+      "name": "SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.8797,
+      "y": 0.582
+    },
+    {
+      "id": "SCL",
+      "name": "SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.8797,
+      "y": 0.6913
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "slug": "soc-apple-a4",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2727,
+  "clipNegMax": 0.2059,
+  "fgRatio": 0.837,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "wikimedia.org",
+  "sourceUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/IPhone_4%2C_model_A1332_-_mainboard_-_A4-7796.jpg/1280px-IPhone_4%2C_model_A1332_-_mainboard_-_A4-7796.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+}

@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-macbook-air-m3-13",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2082,
+  "clipNegMax": 0.1933,
+  "fgRatio": 0.4758,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "appleshop.com.pk",
+  "sourceUrl": "https://appleshop.com.pk/wp-content/uploads/2024/03/mba13-m3-starlight-gallery5.jpeg"
+}

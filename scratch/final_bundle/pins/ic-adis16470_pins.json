@@ -1,0 +1,96 @@
+{
+  "slug": "ic-adis16470",
+  "name": "ADI ADIS16470 IMU (BGA-44 ML)",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "QFN_DFN",
+  "dimsMm": [
+    7,
+    7,
+    3.2
+  ],
+  "w": 512,
+  "h": 474,
+  "hiresW": 516,
+  "hiresH": 478,
+  "bbox": [
+    0.0504,
+    0.0544,
+    0.9496,
+    0.9456
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "G3",
+      "name": "CS (G3)",
+      "type": "digital",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.0665,
+      "y": 0.1816
+    },
+    {
+      "id": "G6",
+      "name": "DIN (G6)",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.0665,
+      "y": 0.3939
+    },
+    {
+      "id": "H3",
+      "name": "DOUT (H3)",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.0665,
+      "y": 0.6061
+    },
+    {
+      "id": "H6",
+      "name": "SCLK (H6)",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.0665,
+      "y": 0.8184
+    },
+    {
+      "id": "J6",
+      "name": "DR (J6)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9335,
+      "y": 0.8184
+    },
+    {
+      "id": "J3",
+      "name": "SYNC (J3)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9335,
+      "y": 0.6061
+    },
+    {
+      "id": "VDD",
+      "name": "VDD \u26a0",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9335,
+      "y": 0.3939
+    }
+  ]
+}

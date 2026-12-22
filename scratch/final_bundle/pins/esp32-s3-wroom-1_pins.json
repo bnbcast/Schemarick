@@ -1,0 +1,452 @@
+{
+  "slug": "esp32-s3-wroom-1",
+  "name": "Espressif ESP32-S3-WROOM-1 Module",
+  "cat": "Passive Components",
+  "route": "ROUTE_A_CAD_CYCLES",
+  "archetype": "DIP",
+  "dimsMm": [
+    53.34,
+    7.62,
+    3.2
+  ],
+  "w": 377,
+  "h": 512,
+  "hiresW": 380,
+  "hiresH": 516,
+  "bbox": [
+    0.0684,
+    0.0504,
+    0.9316,
+    0.9496
+  ],
+  "source": "official-cad-cycles",
+  "sourceUrl": "https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/255cd7ac37ae896268122e58f090fb2b20c4ef0e/RF_Module.3dshapes/ESP32-S3-WROOM-1.step",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1524,
+      "y": 0.1151
+    },
+    {
+      "id": "2",
+      "name": "3V3",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1524,
+      "y": 0.1564
+    },
+    {
+      "id": "3",
+      "name": "EN",
+      "type": "digital",
+      "buses": [
+        "EN"
+      ],
+      "x": 0.1524,
+      "y": 0.1976
+    },
+    {
+      "id": "4",
+      "name": "IO4",
+      "type": "signal",
+      "buses": [
+        "Touch",
+        "ADC"
+      ],
+      "x": 0.1524,
+      "y": 0.2388
+    },
+    {
+      "id": "5",
+      "name": "IO5",
+      "type": "signal",
+      "buses": [
+        "Touch",
+        "ADC"
+      ],
+      "x": 0.1524,
+      "y": 0.28
+    },
+    {
+      "id": "6",
+      "name": "IO6",
+      "type": "signal",
+      "buses": [
+        "Touch",
+        "ADC"
+      ],
+      "x": 0.1524,
+      "y": 0.3213
+    },
+    {
+      "id": "7",
+      "name": "IO7",
+      "type": "signal",
+      "buses": [
+        "Touch",
+        "ADC"
+      ],
+      "x": 0.1524,
+      "y": 0.3626
+    },
+    {
+      "id": "8",
+      "name": "IO15",
+      "type": "signal",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1524,
+      "y": 0.4038
+    },
+    {
+      "id": "9",
+      "name": "IO16",
+      "type": "signal",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1524,
+      "y": 0.4451
+    },
+    {
+      "id": "10",
+      "name": "IO17",
+      "type": "signal",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1524,
+      "y": 0.4862
+    },
+    {
+      "id": "11",
+      "name": "IO18",
+      "type": "signal",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1524,
+      "y": 0.5275
+    },
+    {
+      "id": "12",
+      "name": "IO8",
+      "type": "signal",
+      "buses": [
+        "Touch",
+        "ADC"
+      ],
+      "x": 0.1524,
+      "y": 0.5687
+    },
+    {
+      "id": "13",
+      "name": "IO19",
+      "type": "signal",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1524,
+      "y": 0.61
+    },
+    {
+      "id": "14",
+      "name": "IO20",
+      "type": "signal",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1524,
+      "y": 0.6512
+    },
+    {
+      "id": "15",
+      "name": "IO3",
+      "type": "signal",
+      "buses": [
+        "Touch",
+        "ADC"
+      ],
+      "x": 0.1524,
+      "y": 0.6924
+    },
+    {
+      "id": "16",
+      "name": "IO46",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1524,
+      "y": 0.7336
+    },
+    {
+      "id": "17",
+      "name": "IO9",
+      "type": "signal",
+      "buses": [
+        "Touch",
+        "ADC"
+      ],
+      "x": 0.1524,
+      "y": 0.7749
+    },
+    {
+      "id": "18",
+      "name": "IO10",
+      "type": "signal",
+      "buses": [
+        "Touch",
+        "ADC"
+      ],
+      "x": 0.1524,
+      "y": 0.8161
+    },
+    {
+      "id": "19",
+      "name": "IO11",
+      "type": "signal",
+      "buses": [
+        "Touch",
+        "ADC"
+      ],
+      "x": 0.1524,
+      "y": 0.8574
+    },
+    {
+      "id": "20",
+      "name": "IO12",
+      "type": "signal",
+      "buses": [
+        "Touch",
+        "ADC"
+      ],
+      "x": 0.1524,
+      "y": 0.8987
+    },
+    {
+      "id": "21",
+      "name": "IO13",
+      "type": "signal",
+      "buses": [
+        "Touch",
+        "ADC"
+      ],
+      "x": 0.8476,
+      "y": 0.8987
+    },
+    {
+      "id": "22",
+      "name": "IO14",
+      "type": "signal",
+      "buses": [
+        "Touch",
+        "ADC"
+      ],
+      "x": 0.8476,
+      "y": 0.8574
+    },
+    {
+      "id": "23",
+      "name": "IO21",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8476,
+      "y": 0.8161
+    },
+    {
+      "id": "24",
+      "name": "IO47",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8476,
+      "y": 0.7749
+    },
+    {
+      "id": "25",
+      "name": "IO48",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8476,
+      "y": 0.7336
+    },
+    {
+      "id": "26",
+      "name": "IO45",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8476,
+      "y": 0.6924
+    },
+    {
+      "id": "27",
+      "name": "IO0",
+      "type": "signal",
+      "buses": [
+        "CTRL",
+        "Signal"
+      ],
+      "x": 0.8476,
+      "y": 0.6512
+    },
+    {
+      "id": "28",
+      "name": "IO35",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8476,
+      "y": 0.61
+    },
+    {
+      "id": "29",
+      "name": "IO36",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8476,
+      "y": 0.5687
+    },
+    {
+      "id": "30",
+      "name": "IO37",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8476,
+      "y": 0.5275
+    },
+    {
+      "id": "31",
+      "name": "IO38",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8476,
+      "y": 0.4862
+    },
+    {
+      "id": "32",
+      "name": "IO39",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8476,
+      "y": 0.4451
+    },
+    {
+      "id": "33",
+      "name": "IO40",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8476,
+      "y": 0.4038
+    },
+    {
+      "id": "34",
+      "name": "IO41",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8476,
+      "y": 0.3626
+    },
+    {
+      "id": "35",
+      "name": "IO42",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8476,
+      "y": 0.3213
+    },
+    {
+      "id": "36",
+      "name": "RXD0",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8476,
+      "y": 0.28
+    },
+    {
+      "id": "37",
+      "name": "TXD0",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8476,
+      "y": 0.2388
+    },
+    {
+      "id": "38",
+      "name": "IO2",
+      "type": "signal",
+      "buses": [
+        "Touch",
+        "ADC"
+      ],
+      "x": 0.8476,
+      "y": 0.1976
+    },
+    {
+      "id": "39",
+      "name": "IO1",
+      "type": "signal",
+      "buses": [
+        "Touch",
+        "ADC"
+      ],
+      "x": 0.8476,
+      "y": 0.1564
+    },
+    {
+      "id": "40",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8476,
+      "y": 0.1151
+    },
+    {
+      "id": "41",
+      "name": "EPAD",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.5,
+      "y": 0.5069
+    }
+  ]
+}

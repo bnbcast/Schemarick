@@ -1,0 +1,67 @@
+{
+  "slug": "flame-sensor",
+  "name": "Flame Sensor Module (KY-026)",
+  "cat": "Sensors",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    45.9,
+    31.9,
+    3.2
+  ],
+  "w": 512,
+  "h": 394,
+  "hiresW": 856,
+  "hiresH": 659,
+  "bbox": [
+    0.0491,
+    0.0637,
+    0.9509,
+    0.9363
+  ],
+  "source": "robotpishop.com",
+  "sourceUrl": "https://robotpishop.com/cdn/shop/files/screen_shot_2019-07-06_at_12.57.18_am.png?v=1720864439",
+  "clipScore": 0.2059,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.3549,
+      "y": 0.8344
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.4449,
+      "y": 0.8344
+    },
+    {
+      "id": "DO",
+      "name": "DO",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.535,
+      "y": 0.8344
+    },
+    {
+      "id": "AO",
+      "name": "AO",
+      "type": "analog-out",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.6251,
+      "y": 0.8344
+    }
+  ]
+}

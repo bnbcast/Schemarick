@@ -1,0 +1,18 @@
+{
+  "slug": "relay-2ch",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2462,
+  "clipNegMax": 0.1573,
+  "fgRatio": 0.7768,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "electronicscomp.com",
+  "sourceUrl": "https://www.electronicscomp.com/image/cache/catalog/5v-2-channel-relay-module-1-800x800.jpg"
+}

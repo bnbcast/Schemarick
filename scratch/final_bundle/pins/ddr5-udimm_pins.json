@@ -1,0 +1,117 @@
+{
+  "slug": "ddr5-udimm",
+  "name": "DDR5-5600 UDIMM 16GB",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    89.6,
+    26.9,
+    3.2
+  ],
+  "w": 512,
+  "h": 154,
+  "hiresW": 630,
+  "hiresH": 189,
+  "bbox": [
+    0.0492,
+    0.164,
+    0.9508,
+    0.836
+  ],
+  "source": "maychunamviet.vn",
+  "sourceUrl": "https://maychunamviet.vn/upload/img/products/Ram_SS_DDR5_UDIMM.jpg",
+  "clipScore": 0.2289,
+  "pins": [
+    {
+      "id": "VDD",
+      "name": "VDD",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1513,
+      "y": 0.7548
+    },
+    {
+      "id": "VSS",
+      "name": "VSS",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2385,
+      "y": 0.7548
+    },
+    {
+      "id": "CK_P",
+      "name": "CK+ (CK_t)",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3257,
+      "y": 0.7548
+    },
+    {
+      "id": "CK_N",
+      "name": "CK\u2212 (CK_c)",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.4129,
+      "y": 0.7548
+    },
+    {
+      "id": "CS_N",
+      "name": "CS#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.5,
+      "y": 0.7548
+    },
+    {
+      "id": "CKE",
+      "name": "CKE",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.5872,
+      "y": 0.7548
+    },
+    {
+      "id": "ADDR",
+      "name": "ADDR (A/BA/BG)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.6743,
+      "y": 0.7548
+    },
+    {
+      "id": "DQ",
+      "name": "DQ0\u201363",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7616,
+      "y": 0.7548
+    },
+    {
+      "id": "DQS",
+      "name": "DQS",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8487,
+      "y": 0.7548
+    }
+  ]
+}

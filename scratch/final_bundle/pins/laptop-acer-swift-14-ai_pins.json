@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-acer-swift-14-ai",
+  "name": "Acer Swift 14 AI (SF14-51, 2024)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    58.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 395,
+  "hiresW": 1147,
+  "hiresH": 886,
+  "bbox": [
+    0.0497,
+    0.0643,
+    0.9503,
+    0.9357
+  ],
+  "source": "hnau.imgix.net",
+  "sourceUrl": "https://hnau.imgix.net/media/catalog/product/a/c/acer-swift-14-ai-1_1.jpg",
+  "clipScore": 0.2743,
+  "pins": [
+    {
+      "id": "USBC",
+      "name": "2\u00d7 USB-C (charge)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1722,
+      "y": 0.8398
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2814,
+      "y": 0.8398
+    },
+    {
+      "id": "DISPLAY",
+      "name": "14in display",
+      "type": "signal",
+      "buses": [
+        "Touch"
+      ],
+      "x": 0.3908,
+      "y": 0.8398
+    },
+    {
+      "id": "RAM",
+      "name": "LPDDR5x on-package",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8398
+    },
+    {
+      "id": "STORAGE",
+      "name": "PCIe 4.0 SSD",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6092,
+      "y": 0.8398
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7186,
+      "y": 0.8398
+    },
+    {
+      "id": "BATT",
+      "name": "65Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8278,
+      "y": 0.8398
+    }
+  ]
+}

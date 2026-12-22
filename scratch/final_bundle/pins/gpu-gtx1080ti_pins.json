@@ -1,0 +1,67 @@
+{
+  "slug": "gpu-gtx1080ti",
+  "name": "NVIDIA GeForce GTX 1080 Ti (2017)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    39.2,
+    3.2
+  ],
+  "w": 512,
+  "h": 256,
+  "hiresW": 1404,
+  "hiresH": 701,
+  "bbox": [
+    0.0499,
+    0.0999,
+    0.9501,
+    0.9001
+  ],
+  "source": "notebookcheck.net",
+  "sourceUrl": "https://www.notebookcheck.net/fileadmin/Notebooks/NVIDIA/1080ti/gtx1080ti_o_4.jpg",
+  "clipScore": 0.2555,
+  "pins": [
+    {
+      "id": "PCIE_EDGE",
+      "name": "PCIe x16 edge",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.2542,
+      "y": 0.8329
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.3361,
+      "y": 0.8329
+    },
+    {
+      "id": "PWR12V",
+      "name": "Aux power",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.5,
+      "y": 0.1775
+    },
+    {
+      "id": "IO",
+      "name": "Display outputs",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8578,
+      "y": 0.5052
+    }
+  ]
+}

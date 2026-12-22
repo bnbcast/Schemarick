@@ -1,0 +1,18 @@
+{
+  "slug": "gps-neo6m",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2824,
+  "clipNegMax": 0.1639,
+  "fgRatio": 0.3604,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "core-electronics.com.au",
+  "sourceUrl": "https://core-electronics.com.au/media/catalog/product/cache/1/image/650x650/fe1bcd18654db18f328c2faaaf3c690a/0/1/018-gy-gps6mv2.jpg"
+}

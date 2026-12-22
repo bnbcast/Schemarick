@@ -1,0 +1,106 @@
+{
+  "slug": "ic-fs8205a",
+  "name": "Fortune FS8205A Dual MOSFET (TSSOP-8)",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "SOIC",
+  "dimsMm": [
+    5.08,
+    3.9,
+    3.2
+  ],
+  "w": 509,
+  "h": 512,
+  "hiresW": 510,
+  "hiresH": 513,
+  "bbox": [
+    0.049,
+    0.0487,
+    0.951,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "D12",
+      "name": "D12 (1)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0601,
+      "y": 0.202
+    },
+    {
+      "id": "S1",
+      "name": "S1 (2)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0601,
+      "y": 0.404
+    },
+    {
+      "id": "S1B",
+      "name": "S1 (3)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0601,
+      "y": 0.606
+    },
+    {
+      "id": "G1",
+      "name": "G1 (4)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0601,
+      "y": 0.808
+    },
+    {
+      "id": "G2",
+      "name": "G2 (5)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9399,
+      "y": 0.808
+    },
+    {
+      "id": "S2",
+      "name": "S2 (6)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9399,
+      "y": 0.606
+    },
+    {
+      "id": "S2B",
+      "name": "S2 (7)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9399,
+      "y": 0.404
+    },
+    {
+      "id": "D12B",
+      "name": "D12 (8)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9399,
+      "y": 0.202
+    }
+  ]
+}

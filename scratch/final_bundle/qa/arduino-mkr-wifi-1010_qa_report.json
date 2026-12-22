@@ -1,0 +1,18 @@
+{
+  "slug": "arduino-mkr-wifi-1010",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2456,
+  "clipNegMax": 0.1719,
+  "fgRatio": 0.9018,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "micropropro.com",
+  "sourceUrl": "https://micropropro.com/img/arduino-mkr-wifi-1010-top-view.jpg"
+}

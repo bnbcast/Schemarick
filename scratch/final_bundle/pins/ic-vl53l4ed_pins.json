@@ -1,0 +1,146 @@
+{
+  "slug": "ic-vl53l4ed",
+  "name": "ST VL53L4ED Bare ToF Module (Optical LGA-12)",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "MEMS_LGA_SENSOR",
+  "dimsMm": [
+    3,
+    3,
+    3.2
+  ],
+  "w": 512,
+  "h": 407,
+  "hiresW": 516,
+  "hiresH": 410,
+  "bbox": [
+    0.0504,
+    0.0634,
+    0.9496,
+    0.9366
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VCSEL",
+      "name": "AVDDVCSEL (1)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0748,
+      "y": 0.1886
+    },
+    {
+      "id": "AVSSVC",
+      "name": "AVSSVCSEL (2)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0748,
+      "y": 0.3132
+    },
+    {
+      "id": "GND",
+      "name": "GND (3)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.0748,
+      "y": 0.4377
+    },
+    {
+      "id": "GND2",
+      "name": "GND2 (4)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.0748,
+      "y": 0.5623
+    },
+    {
+      "id": "XSHUT",
+      "name": "XSHUT (5)",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.0748,
+      "y": 0.6868
+    },
+    {
+      "id": "GND3",
+      "name": "GND3 (6)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.0748,
+      "y": 0.8114
+    },
+    {
+      "id": "GPIO1",
+      "name": "GPIO1 (7)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9252,
+      "y": 0.8114
+    },
+    {
+      "id": "DNC",
+      "name": "DNC (8)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9252,
+      "y": 0.6868
+    },
+    {
+      "id": "SDA",
+      "name": "SDA (9)",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.9252,
+      "y": 0.5623
+    },
+    {
+      "id": "SCL",
+      "name": "SCL (10)",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.9252,
+      "y": 0.4377
+    },
+    {
+      "id": "AVDD",
+      "name": "AVDD (11)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9252,
+      "y": 0.3132
+    },
+    {
+      "id": "GND4",
+      "name": "GND4 (12)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.9252,
+      "y": 0.1886
+    }
+  ]
+}

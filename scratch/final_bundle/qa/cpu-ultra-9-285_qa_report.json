@@ -1,0 +1,18 @@
+{
+  "slug": "cpu-ultra-9-285",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2608,
+  "clipNegMax": 0.207,
+  "fgRatio": 0.1998,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "gameiun-technology.com",
+  "sourceUrl": "https://www.gameiun-technology.com/cdn/shop/files/INTEL_CORE_ULTRA_9_285_PROCESSOR1.webp?v=1772504292&width=1445"
+}

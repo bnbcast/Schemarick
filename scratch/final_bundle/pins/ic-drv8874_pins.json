@@ -1,0 +1,196 @@
+{
+  "slug": "ic-drv8874",
+  "name": "TI DRV8874 H-Bridge Motor Driver IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "SOIC",
+  "dimsMm": [
+    10.795,
+    3.9,
+    3.2
+  ],
+  "w": 271,
+  "h": 512,
+  "hiresW": 272,
+  "hiresH": 513,
+  "bbox": [
+    0.0919,
+    0.0487,
+    0.9081,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "EN/IN1",
+      "type": "digital",
+      "buses": [
+        "EN"
+      ],
+      "x": 0.1043,
+      "y": 0.1228
+    },
+    {
+      "id": "2",
+      "name": "PH/IN2",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1043,
+      "y": 0.2175
+    },
+    {
+      "id": "3",
+      "name": "nSLEEP",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1043,
+      "y": 0.3123
+    },
+    {
+      "id": "4",
+      "name": "nFAULT",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1043,
+      "y": 0.4071
+    },
+    {
+      "id": "5",
+      "name": "VREF",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1043,
+      "y": 0.5019
+    },
+    {
+      "id": "6",
+      "name": "IPROPI",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1043,
+      "y": 0.5967
+    },
+    {
+      "id": "7",
+      "name": "IMODE",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1043,
+      "y": 0.6915
+    },
+    {
+      "id": "8",
+      "name": "OUT1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1043,
+      "y": 0.7863
+    },
+    {
+      "id": "9",
+      "name": "PGND",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1043,
+      "y": 0.881
+    },
+    {
+      "id": "10",
+      "name": "OUT2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8957,
+      "y": 0.881
+    },
+    {
+      "id": "11",
+      "name": "VM",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8957,
+      "y": 0.7863
+    },
+    {
+      "id": "12",
+      "name": "VCP",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8957,
+      "y": 0.6915
+    },
+    {
+      "id": "13",
+      "name": "CPH",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8957,
+      "y": 0.5967
+    },
+    {
+      "id": "14",
+      "name": "CPL",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8957,
+      "y": 0.5019
+    },
+    {
+      "id": "15",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8957,
+      "y": 0.4071
+    },
+    {
+      "id": "16",
+      "name": "PMODE",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8957,
+      "y": 0.3123
+    },
+    {
+      "id": "PAD",
+      "name": "PAD",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8957,
+      "y": 0.2175
+    }
+  ]
+}

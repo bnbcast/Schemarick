@@ -1,0 +1,18 @@
+{
+  "slug": "sen55-air-quality",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2359,
+  "clipNegMax": 0.1981,
+  "fgRatio": 0.3969,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "sensirion.com",
+  "sourceUrl": "https://sensirion.com/media/portfolio/series/image/6a057318-e34a-4b2c-9303-5ac180312d85.webp"
+}

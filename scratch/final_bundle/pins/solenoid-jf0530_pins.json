@@ -1,0 +1,46 @@
+{
+  "slug": "solenoid-jf0530",
+  "name": "JF-0530 Push Solenoid (5V)",
+  "cat": "Actuators & Displays",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    50.4,
+    35.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 379,
+  "hiresW": 726,
+  "hiresH": 538,
+  "bbox": [
+    0.0496,
+    0.0669,
+    0.9504,
+    0.9331
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "+",
+      "name": "+ (red)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1444,
+      "y": 0.4436
+    },
+    {
+      "id": "-",
+      "name": "\u2212 (black)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1444,
+      "y": 0.5564
+    }
+  ]
+}

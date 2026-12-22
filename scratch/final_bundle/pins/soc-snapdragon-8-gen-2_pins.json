@@ -1,0 +1,87 @@
+{
+  "slug": "soc-snapdragon-8-gen-2",
+  "name": "Qualcomm Snapdragon 8 Gen 2",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    56,
+    56,
+    3.2
+  ],
+  "w": 511,
+  "h": 512,
+  "hiresW": 952,
+  "hiresH": 953,
+  "bbox": [
+    0.0494,
+    0.0493,
+    0.9506,
+    0.9507
+  ],
+  "source": "gizmodo.com",
+  "sourceUrl": "https://gizmodo.com/app/uploads/2022/11/d40db4e5a7eeecd55b705ad0aa3442f0-1792x1100.jpg",
+  "clipScore": 0.2428,
+  "pins": [
+    {
+      "id": "VCCIN",
+      "name": "VCCIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2376,
+      "y": 0.336
+    },
+    {
+      "id": "VCORE",
+      "name": "VCORE",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2376,
+      "y": 0.5
+    },
+    {
+      "id": "VCCIO",
+      "name": "VCCIO",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2376,
+      "y": 0.664
+    },
+    {
+      "id": "VSS",
+      "name": "VSS (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.7624,
+      "y": 0.5
+    },
+    {
+      "id": "PLTRST",
+      "name": "PLTRST#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.7624,
+      "y": 0.336
+    },
+    {
+      "id": "BCLK",
+      "name": "BCLK",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7624,
+      "y": 0.664
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "slug": "arduino-nano-33-ble-sense",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.1932,
+  "clipNegMax": 0.1524,
+  "fgRatio": 0.4708,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "kiwi-electronics.com",
+  "sourceUrl": "https://www.kiwi-electronics.com/image/cache/catalog/product/aem8hbpd/ABX00069_02.front-1532x1022w.jpg"
+}

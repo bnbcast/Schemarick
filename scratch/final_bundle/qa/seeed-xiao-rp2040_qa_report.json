@@ -1,0 +1,18 @@
+{
+  "slug": "seeed-xiao-rp2040",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.1902,
+  "clipNegMax": 0.1471,
+  "fgRatio": 0.6191,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "robocraze.com",
+  "sourceUrl": "https://robocraze.com/cdn/shop/files/1_Seeed_Studio_XIAO_RP2040_Development_Board_Supports_Arduino_MicroPython_and_CircuitPython_1000x.png?v=1757501810"
+}

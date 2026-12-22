@@ -1,0 +1,87 @@
+{
+  "slug": "ic-sph0645",
+  "name": "Knowles SPH0645LM4H I2S Microphone (6-pin)",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "MEMS_LGA_SENSOR",
+  "dimsMm": [
+    3,
+    3,
+    3.2
+  ],
+  "w": 512,
+  "h": 407,
+  "hiresW": 516,
+  "hiresH": 410,
+  "bbox": [
+    0.0504,
+    0.0634,
+    0.9496,
+    0.9366
+  ],
+  "source": "blender-cycles-jedec",
+  "sourceUrl": "https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/255cd7ac37ae896268122e58f090fb2b20c4ef0e/Sensor_Audio.3dshapes/Knowles_SPH0645LM4H-6_3.5x2.65mm.step",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "WS",
+      "name": "WS (1)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0748,
+      "y": 0.1886
+    },
+    {
+      "id": "SEL",
+      "name": "SELECT (2)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0748,
+      "y": 0.5
+    },
+    {
+      "id": "GND",
+      "name": "GND (3)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.0748,
+      "y": 0.8114
+    },
+    {
+      "id": "BCLK",
+      "name": "BCLK (4)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9252,
+      "y": 0.8114
+    },
+    {
+      "id": "VDD",
+      "name": "VDD (5)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9252,
+      "y": 0.5
+    },
+    {
+      "id": "SD",
+      "name": "Data Out (6)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9252,
+      "y": 0.1886
+    }
+  ]
+}

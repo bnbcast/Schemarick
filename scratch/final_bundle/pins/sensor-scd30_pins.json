@@ -1,0 +1,99 @@
+{
+  "slug": "sensor-scd30",
+  "name": "Sensirion SCD30 CO2 Sensor Module",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DIP",
+  "dimsMm": [
+    10.16,
+    7.62,
+    3.2
+  ],
+  "w": 407,
+  "h": 512,
+  "hiresW": 408,
+  "hiresH": 513,
+  "bbox": [
+    0.0613,
+    0.0487,
+    0.9387,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VDD",
+      "name": "VDD",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0698,
+      "y": 0.2004
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.0698,
+      "y": 0.4029
+    },
+    {
+      "id": "TX/SCL",
+      "name": "TX/SCL",
+      "type": "signal",
+      "buses": [
+        "I2C",
+        "UART"
+      ],
+      "x": 0.0698,
+      "y": 0.6053
+    },
+    {
+      "id": "RX/SDA",
+      "name": "RX/SDA",
+      "type": "signal",
+      "buses": [
+        "I2C",
+        "UART"
+      ],
+      "x": 0.0698,
+      "y": 0.8078
+    },
+    {
+      "id": "RDY",
+      "name": "RDY",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9302,
+      "y": 0.8078
+    },
+    {
+      "id": "PWM",
+      "name": "PWM",
+      "type": "signal",
+      "buses": [
+        "Signal",
+        "PWM"
+      ],
+      "x": 0.9302,
+      "y": 0.6053
+    },
+    {
+      "id": "SEL",
+      "name": "SEL",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9302,
+      "y": 0.4029
+    }
+  ]
+}

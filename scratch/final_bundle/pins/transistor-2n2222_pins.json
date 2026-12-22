@@ -1,0 +1,57 @@
+{
+  "slug": "transistor-2n2222",
+  "name": "2N2222 NPN Transistor",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "TO92",
+  "dimsMm": [
+    4.8,
+    14,
+    3.2
+  ],
+  "w": 224,
+  "h": 512,
+  "hiresW": 226,
+  "hiresH": 516,
+  "bbox": [
+    0.115,
+    0.0504,
+    0.885,
+    0.9496
+  ],
+  "source": "blender-cycles-jedec",
+  "sourceUrl": "https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/255cd7ac37ae896268122e58f090fb2b20c4ef0e/Package_TO_SOT_THT.3dshapes/TO-92_Inline.step",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "E",
+      "name": "Emitter",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.2999,
+      "y": 0.9295
+    },
+    {
+      "id": "B",
+      "name": "Base",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.9295
+    },
+    {
+      "id": "C",
+      "name": "Collector",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7001,
+      "y": 0.9295
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+ "generatedAt": "2026-12-22T15:24:18.473Z",
+ "scopeNote": "Every microcontroller in the official KiCad symbol library (MCU_* families) plus vendor libraries and Schemarick MCU catalog cross-reference. No finite list of every MCU ever made exists.",
+ "official": {
+  "scope": "All official KiCad MCU_* symbol families (5,428) plus RF_Module (85), CPU_NXP_IMX (18) and Timer_RTC (49) for cross-referenced ESP/Renesas/RTC parts",
+  "symbols": 5580,
+  "symbolFilesPresent": 5580,
+  "withFootprintRef": 5345,
+  "footprintFilesPresent": 5342,
+  "withModelRefs": 5342,
+  "withModelFile": 3588
+ },
+ "vendor": {
+  "symbols": 168,
+  "footprints": 349,
+  "models": 65,
+  "projectFiles": 86,
+  "eagleLibs": 15,
+  "files": 1278
+ },
+ "schemarick": {
+  "mcuEntries": 136,
+  "entriesWithDirectOfficialSymbol": 61,
+  "entriesWithAnyOfficialSymbol": 80,
+  "entriesWithVendorSymbol": 71,
+  "entriesWithVendorFootprint": 76
+ }
+}

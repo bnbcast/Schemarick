@@ -1,0 +1,18 @@
+{
+  "slug": "inmp441-i2s-mic",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.263,
+  "clipNegMax": 0.1638,
+  "fgRatio": 0.1505,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "bearingscanada.com",
+  "sourceUrl": "https://bearingscanada.com/cdn/shop/files/inmp441-mems-microphone-module-top-view.jpg?v=1776646134&width=1280"
+}

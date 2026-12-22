@@ -1,0 +1,46 @@
+{
+  "slug": "cell-18650",
+  "name": "18650 Li-ion Cell",
+  "cat": "Power & Modules",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "CELL_18650",
+  "dimsMm": [
+    18,
+    65,
+    3.2
+  ],
+  "w": 512,
+  "h": 181,
+  "hiresW": 516,
+  "hiresH": 182,
+  "bbox": [
+    0.0504,
+    0.1429,
+    0.9496,
+    0.8571
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "+",
+      "name": "Positive terminal",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.944,
+      "y": 0.5
+    },
+    {
+      "id": "-",
+      "name": "Negative terminal",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0546,
+      "y": 0.5
+    }
+  ]
+}

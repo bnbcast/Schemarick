@@ -1,0 +1,87 @@
+{
+  "slug": "hc-12-module",
+  "name": "HC-12 433 MHz Serial Radio Module",
+  "cat": "Power & Modules",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    33.6,
+    43.4,
+    3.2
+  ],
+  "w": 512,
+  "h": 229,
+  "hiresW": 733,
+  "hiresH": 328,
+  "bbox": [
+    0.0491,
+    0.1098,
+    0.9509,
+    0.8902
+  ],
+  "source": "images-cdn.ubuy.co.in",
+  "sourceUrl": "https://images-cdn.ubuy.co.in/64537f4af96f530f2f55ea78-433mhz-hc-12-si4463-wireless-serial-port.jpg",
+  "clipScore": 0.1917,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2128,
+      "y": 0.8093
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.3359,
+      "y": 0.8093
+    },
+    {
+      "id": "RXD",
+      "name": "RXD",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.459,
+      "y": 0.8093
+    },
+    {
+      "id": "TXD",
+      "name": "TXD",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.5821,
+      "y": 0.8093
+    },
+    {
+      "id": "SET",
+      "name": "SET",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.7052,
+      "y": 0.8093
+    },
+    {
+      "id": "ANT",
+      "name": "ANT",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.4015
+    }
+  ]
+}

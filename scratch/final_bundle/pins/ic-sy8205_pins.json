@@ -1,0 +1,86 @@
+{
+  "slug": "ic-sy8205",
+  "name": "Silergy SY8205 Buck Regulator (DFN/SO8E)",
+  "cat": "Power & Modules",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "QFN_DFN",
+  "dimsMm": [
+    7,
+    7,
+    3.2
+  ],
+  "w": 512,
+  "h": 474,
+  "hiresW": 516,
+  "hiresH": 478,
+  "bbox": [
+    0.0504,
+    0.0544,
+    0.9496,
+    0.9456
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "PVIN",
+      "name": "PVIN \u26a0",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.1816
+    },
+    {
+      "id": "LX",
+      "name": "LX/SW \u26a0",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0665,
+      "y": 0.5
+    },
+    {
+      "id": "FB",
+      "name": "FB \u26a0",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0665,
+      "y": 0.8184
+    },
+    {
+      "id": "EN",
+      "name": "EN \u26a0",
+      "type": "digital",
+      "buses": [
+        "EN"
+      ],
+      "x": 0.9335,
+      "y": 0.8184
+    },
+    {
+      "id": "PG",
+      "name": "PG \u26a0",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9335,
+      "y": 0.5
+    },
+    {
+      "id": "EPAD",
+      "name": "EPAD (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.9335,
+      "y": 0.1816
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-thinkpad-t14-gen5-intel",
+  "name": "Lenovo ThinkPad T14 Gen 5 (Intel)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    315.9,
+    223.7,
+    17.7
+  ],
+  "w": 512,
+  "h": 401,
+  "hiresW": 926,
+  "hiresH": 726,
+  "bbox": [
+    0.0497,
+    0.0634,
+    0.9503,
+    0.9366
+  ],
+  "source": "laptopmedia.com",
+  "sourceUrl": "https://laptopmedia.com/wp-content/uploads/2024/07/4-26-e1721373616519.jpg",
+  "clipScore": 0.243,
+  "pins": [
+    {
+      "id": "USBC",
+      "name": "2\u00d7 TB4 (charge)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1722,
+      "y": 0.8406
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2814,
+      "y": 0.8406
+    },
+    {
+      "id": "DISPLAY",
+      "name": "14in 16:10",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3907,
+      "y": 0.8406
+    },
+    {
+      "id": "RAM",
+      "name": "2\u00d7 DDR5 SODIMM",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8406
+    },
+    {
+      "id": "STORAGE",
+      "name": "M.2 2280",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6093,
+      "y": 0.8406
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7186,
+      "y": 0.8406
+    },
+    {
+      "id": "BATT",
+      "name": "39.3/52.5Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8278,
+      "y": 0.8406
+    }
+  ]
+}

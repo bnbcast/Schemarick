@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-gigabyte-aero-16",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2047,
+  "clipNegMax": 0.2176,
+  "fgRatio": 0.4036,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "ddtech.mx",
+  "sourceUrl": "https://ddtech.mx/assets/uploads/b27b6f4a3fbc0e01448d76f1c41ade2d.png"
+}

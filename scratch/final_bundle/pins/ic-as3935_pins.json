@@ -1,0 +1,117 @@
+{
+  "slug": "ic-as3935",
+  "name": "ams AS3935 Lightning Sensor IC (MLPQ-16)",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "QFN_DFN",
+  "dimsMm": [
+    7,
+    7,
+    3.2
+  ],
+  "w": 512,
+  "h": 474,
+  "hiresW": 516,
+  "hiresH": 478,
+  "bbox": [
+    0.0504,
+    0.0544,
+    0.9496,
+    0.9456
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "GND",
+      "name": "GND (4)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.0665,
+      "y": 0.1816
+    },
+    {
+      "id": "VDD",
+      "name": "VDD (5)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.3408
+    },
+    {
+      "id": "VREG",
+      "name": "VREG (6)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.5
+    },
+    {
+      "id": "SI",
+      "name": "SI (9)",
+      "type": "digital",
+      "buses": [
+        "I2C",
+        "SPI"
+      ],
+      "x": 0.0665,
+      "y": 0.6592
+    },
+    {
+      "id": "NC14",
+      "name": "NC (14)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0665,
+      "y": 0.8184
+    },
+    {
+      "id": "ADD0",
+      "name": "ADD0 (15)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9335,
+      "y": 0.8184
+    },
+    {
+      "id": "ADD1",
+      "name": "ADD1 (16)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9335,
+      "y": 0.6592
+    },
+    {
+      "id": "SCL",
+      "name": "SCL \u26a0",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.9335,
+      "y": 0.5
+    },
+    {
+      "id": "SDA",
+      "name": "SDA \u26a0",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.9335,
+      "y": 0.3408
+    }
+  ]
+}

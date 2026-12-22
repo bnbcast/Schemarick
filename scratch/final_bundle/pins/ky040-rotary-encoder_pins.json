@@ -1,0 +1,76 @@
+{
+  "slug": "ky040-rotary-encoder",
+  "name": "KY-040 Rotary Encoder",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    38.1,
+    44.8,
+    3.2
+  ],
+  "w": 443,
+  "h": 512,
+  "hiresW": 628,
+  "hiresH": 726,
+  "bbox": [
+    0.0573,
+    0.0496,
+    0.9427,
+    0.9504
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "CLK",
+      "name": "CLK (A)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.3258,
+      "y": 0.8389
+    },
+    {
+      "id": "DT",
+      "name": "DT (B)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.4129,
+      "y": 0.8389
+    },
+    {
+      "id": "SW",
+      "name": "SW (push)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.5,
+      "y": 0.8389
+    },
+    {
+      "id": "VCC",
+      "name": "VCC (+)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.5871,
+      "y": 0.8389
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.6742,
+      "y": 0.8389
+    }
+  ]
+}

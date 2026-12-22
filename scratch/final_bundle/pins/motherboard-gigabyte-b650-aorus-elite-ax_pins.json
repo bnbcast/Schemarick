@@ -1,0 +1,137 @@
+{
+  "slug": "motherboard-gigabyte-b650-aorus-elite-ax",
+  "name": "Gigabyte B650 AORUS Elite AX Motherboard (rev. 1.0/1.1)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    89.6,
+    71.7,
+    3.2
+  ],
+  "w": 481,
+  "h": 329,
+  "hiresW": 481,
+  "hiresH": 329,
+  "bbox": [
+    0.0499,
+    0.0729,
+    0.9501,
+    0.9271
+  ],
+  "source": "ultratech.com.bd",
+  "sourceUrl": "https://www.ultratech.com.bd/image/cache/catalog/products_2024/gigabyte-b650-aorus-elite-ax-ice-am5-atx-motherboard-500x500.jpg",
+  "clipScore": 0.2124,
+  "pins": [
+    {
+      "id": "ATX24",
+      "name": "ATX24",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1263,
+      "y": 0.3239
+    },
+    {
+      "id": "EPS8",
+      "name": "EPS 8-pin",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1263,
+      "y": 0.1721
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1263,
+      "y": 0.4302
+    },
+    {
+      "id": "SATA1",
+      "name": "4\u00d7 SATA",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1263,
+      "y": 0.5365
+    },
+    {
+      "id": "FAN1",
+      "name": "FAN headers",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1263,
+      "y": 0.6518
+    },
+    {
+      "id": "FP1",
+      "name": "F-PANEL",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1263,
+      "y": 0.7733
+    },
+    {
+      "id": "DIMM1",
+      "name": "DDR5 A1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6331,
+      "y": 0.1843
+    },
+    {
+      "id": "DIMM2",
+      "name": "DDR5 B1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6331,
+      "y": 0.5365
+    },
+    {
+      "id": "PCIE1",
+      "name": "PCIEX16",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7612,
+      "y": 0.7217
+    },
+    {
+      "id": "PCIE2",
+      "name": "2\u00d7 PCIEX1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7612,
+      "y": 0.8006
+    },
+    {
+      "id": "M2_1",
+      "name": "3\u00d7 M.2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8047,
+      "y": 0.7247
+    }
+  ]
+}

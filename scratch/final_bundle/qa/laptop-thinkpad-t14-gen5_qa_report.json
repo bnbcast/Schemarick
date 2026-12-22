@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-thinkpad-t14-gen5",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.234,
+  "clipNegMax": 0.1916,
+  "fgRatio": 0.5451,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "product.hstatic.net",
+  "sourceUrl": "https://product.hstatic.net/200000266663/product/thinkpad_t14_gen_5_amd_ct2_01_57f12fadca704f379b1e55e53c7338fc.jpg"
+}

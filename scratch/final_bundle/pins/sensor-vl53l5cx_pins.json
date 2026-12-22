@@ -1,0 +1,86 @@
+{
+  "slug": "sensor-vl53l5cx",
+  "name": "ST VL53L5CX Multizone ToF Sensor",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DIP",
+  "dimsMm": [
+    6.4,
+    3,
+    1.5
+  ],
+  "w": 505,
+  "h": 512,
+  "hiresW": 506,
+  "hiresH": 513,
+  "bbox": [
+    0.0494,
+    0.0487,
+    0.9506,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "AVDD",
+      "name": "AVDD",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0568,
+      "y": 0.2423
+    },
+    {
+      "id": "IOVDD",
+      "name": "IOVDD",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0568,
+      "y": 0.5055
+    },
+    {
+      "id": "VSS",
+      "name": "VSS/GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.0568,
+      "y": 0.7687
+    },
+    {
+      "id": "SCL",
+      "name": "I2C SCL",
+      "type": "clock",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.9432,
+      "y": 0.7687
+    },
+    {
+      "id": "SDA",
+      "name": "I2C SDA",
+      "type": "signal",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.9432,
+      "y": 0.5055
+    },
+    {
+      "id": "XSHUT",
+      "name": "X-shutdown/INT",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.9432,
+      "y": 0.2423
+    }
+  ]
+}

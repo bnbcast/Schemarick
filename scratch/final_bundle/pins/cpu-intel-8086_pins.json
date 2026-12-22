@@ -1,0 +1,67 @@
+{
+  "slug": "cpu-intel-8086",
+  "name": "Intel 8086 (1978)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    56,
+    56,
+    3.2
+  ],
+  "w": 502,
+  "h": 195,
+  "hiresW": 502,
+  "hiresH": 195,
+  "bbox": [
+    0.0498,
+    0.1282,
+    0.9502,
+    0.8718
+  ],
+  "source": "upload.wikimedia.org",
+  "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/KL_Intel_D8086.jpg/1280px-KL_Intel_D8086.jpg",
+  "clipScore": 0.3029,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.3279,
+      "y": 0.3647
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.3279,
+      "y": 0.6353
+    },
+    {
+      "id": "CLK",
+      "name": "CLK",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6721,
+      "y": 0.3647
+    },
+    {
+      "id": "BUS",
+      "name": "BUS",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6721,
+      "y": 0.6353
+    }
+  ]
+}

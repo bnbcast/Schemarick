@@ -1,0 +1,187 @@
+{
+  "slug": "dfplayer-mini",
+  "name": "DFPlayer Mini MP3 Module",
+  "cat": "Actuators & Displays",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    44.8,
+    44.8,
+    3.2
+  ],
+  "w": 508,
+  "h": 512,
+  "hiresW": 689,
+  "hiresH": 695,
+  "bbox": [
+    0.0493,
+    0.0489,
+    0.9507,
+    0.9511
+  ],
+  "source": "arduinoecia.com.br",
+  "sourceUrl": "https://www.arduinoecia.com.br/wp-content/uploads/2025/01/Modulo-MP3-DFPlayer-Mini-01.png",
+  "clipScore": 0.2406,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1104,
+      "y": 0.2537
+    },
+    {
+      "id": "RX",
+      "name": "RX",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.1104,
+      "y": 0.3358
+    },
+    {
+      "id": "TX",
+      "name": "TX",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.1104,
+      "y": 0.4179
+    },
+    {
+      "id": "DAC_R",
+      "name": "DAC_R",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1104,
+      "y": 0.5
+    },
+    {
+      "id": "DAC_L",
+      "name": "DAC_L",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1104,
+      "y": 0.5821
+    },
+    {
+      "id": "SPK_1",
+      "name": "SPK_1 (+SPK)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1104,
+      "y": 0.6642
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1104,
+      "y": 0.7463
+    },
+    {
+      "id": "SPK_2",
+      "name": "SPK_2 (-SPK)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1104,
+      "y": 0.8284
+    },
+    {
+      "id": "BUSY",
+      "name": "BUSY",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8896,
+      "y": 0.2537
+    },
+    {
+      "id": "USB-",
+      "name": "USB-",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8896,
+      "y": 0.3358
+    },
+    {
+      "id": "USB+",
+      "name": "USB+",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8896,
+      "y": 0.4179
+    },
+    {
+      "id": "ADKEY2",
+      "name": "ADKEY_2",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.8896,
+      "y": 0.5
+    },
+    {
+      "id": "ADKEY1",
+      "name": "ADKEY_1",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.8896,
+      "y": 0.5821
+    },
+    {
+      "id": "IO_2",
+      "name": "IO_2",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8896,
+      "y": 0.6642
+    },
+    {
+      "id": "GND2",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8896,
+      "y": 0.7463
+    },
+    {
+      "id": "IO_1",
+      "name": "IO_1",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8896,
+      "y": 0.8284
+    }
+  ]
+}

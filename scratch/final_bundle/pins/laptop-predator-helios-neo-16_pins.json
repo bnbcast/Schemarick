@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-predator-helios-neo-16",
+  "name": "Acer Predator Helios Neo 16 (PHN16-71)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    360.1,
+    279.9,
+    28.3
+  ],
+  "w": 512,
+  "h": 400,
+  "hiresW": 1509,
+  "hiresH": 1180,
+  "bbox": [
+    0.0497,
+    0.0636,
+    0.9503,
+    0.9364
+  ],
+  "source": "media.ldlc.com",
+  "sourceUrl": "https://media.ldlc.com/r1600/ld/products/00/06/25/81/LD0006258131.jpg",
+  "clipScore": 0.2393,
+  "pins": [
+    {
+      "id": "DCIN",
+      "name": "Barrel DC-in",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1722,
+      "y": 0.8404
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2814,
+      "y": 0.8404
+    },
+    {
+      "id": "DISPLAY",
+      "name": "16in IPS 165Hz",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3908,
+      "y": 0.8404
+    },
+    {
+      "id": "RAM",
+      "name": "2\u00d7 DDR5 DIMM",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8404
+    },
+    {
+      "id": "STORAGE",
+      "name": "2\u00d7 M.2 SSD",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6092,
+      "y": 0.8404
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7186,
+      "y": 0.8404
+    },
+    {
+      "id": "BATT",
+      "name": "90Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8278,
+      "y": 0.8404
+    }
+  ]
+}

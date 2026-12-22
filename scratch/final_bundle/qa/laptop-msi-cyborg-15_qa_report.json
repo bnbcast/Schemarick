@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-msi-cyborg-15",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2701,
+  "clipNegMax": 0.1893,
+  "fgRatio": 0.4039,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "anphat.com.vn",
+  "sourceUrl": "https://anphat.com.vn/media/product/47517_laptop_msi_cyborg_15_ai_a1vek_053vn_anphatcomputer.jpg"
+}

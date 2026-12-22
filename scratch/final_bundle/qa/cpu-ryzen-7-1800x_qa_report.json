@@ -1,0 +1,18 @@
+{
+  "slug": "cpu-ryzen-7-1800x",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2889,
+  "clipNegMax": 0.1926,
+  "fgRatio": 0.778,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "bkimg.cdn.bcebos.com",
+  "sourceUrl": "https://bkimg.cdn.bcebos.com/smart/54fbb2fb43166d224f4ae78d1e7f1ef790529822742f-bkimg-process,v_1,rw_413,rh_252,maxl_827?x-bce-process=image/format,f_auto"
+}

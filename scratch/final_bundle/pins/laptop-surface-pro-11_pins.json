@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-surface-pro-11",
+  "name": "Microsoft Surface Pro 11 (Snapdragon X Elite, OLED)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    287,
+    209,
+    9.3
+  ],
+  "w": 512,
+  "h": 383,
+  "hiresW": 1211,
+  "hiresH": 906,
+  "bbox": [
+    0.0495,
+    0.0662,
+    0.9505,
+    0.9338
+  ],
+  "source": "static.insales-cdn.com",
+  "sourceUrl": "https://static.insales-cdn.com/images/products/1/1654/889661046/surface-pro-11-platinum-2.jpg",
+  "clipScore": 0.261,
+  "pins": [
+    {
+      "id": "USBC",
+      "name": "2\u00d7 USB-C (charge)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1721,
+      "y": 0.8384
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2814,
+      "y": 0.8384
+    },
+    {
+      "id": "DISPLAY",
+      "name": "13in OLED touch",
+      "type": "signal",
+      "buses": [
+        "Touch"
+      ],
+      "x": 0.3907,
+      "y": 0.8384
+    },
+    {
+      "id": "RAM",
+      "name": "LPDDR5x",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8384
+    },
+    {
+      "id": "STORAGE",
+      "name": "Removable SSD",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6093,
+      "y": 0.8384
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7186,
+      "y": 0.8384
+    },
+    {
+      "id": "BATT",
+      "name": "53Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8279,
+      "y": 0.8384
+    }
+  ]
+}

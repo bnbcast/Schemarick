@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-alienware-m16-r2",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2049,
+  "clipNegMax": 0.1738,
+  "fgRatio": 0.6645,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "i.ebayimg.com",
+  "sourceUrl": "https://i.ebayimg.com/images/g/rzEAAeSwhmxnvJ5F/s-l1600.jpg"
+}

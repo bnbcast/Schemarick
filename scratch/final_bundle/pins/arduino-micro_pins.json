@@ -1,0 +1,127 @@
+{
+  "slug": "arduino-micro",
+  "name": "Arduino Micro",
+  "cat": "Microcontrollers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    61.6,
+    50.4,
+    3.2
+  ],
+  "w": 512,
+  "h": 410,
+  "hiresW": 810,
+  "hiresH": 648,
+  "bbox": [
+    0.0494,
+    0.0617,
+    0.9506,
+    0.9383
+  ],
+  "source": "img.freepik.com",
+  "sourceUrl": "https://img.freepik.com/premium-photo/realistic-arduino-board-detailed-illustration-top-view_1029469-260169.jpg?w=996",
+  "clipScore": 0.2116,
+  "pins": [
+    {
+      "id": "MOSI",
+      "name": "MOSI",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.1063,
+      "y": 0.2385
+    },
+    {
+      "id": "SS",
+      "name": "SS",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.1063,
+      "y": 0.367
+    },
+    {
+      "id": "5V",
+      "name": "5 V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1063,
+      "y": 0.5
+    },
+    {
+      "id": "A0",
+      "name": "A0",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1063,
+      "y": 0.633
+    },
+    {
+      "id": "VIN",
+      "name": "VIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1063,
+      "y": 0.7615
+    },
+    {
+      "id": "TX",
+      "name": "TX1",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.8937,
+      "y": 0.2385
+    },
+    {
+      "id": "RX",
+      "name": "RX0",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.8937,
+      "y": 0.367
+    },
+    {
+      "id": "D2",
+      "name": "D2/SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.8937,
+      "y": 0.5
+    },
+    {
+      "id": "D3",
+      "name": "D3/SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.8937,
+      "y": 0.633
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "gnd",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8937,
+      "y": 0.7615
+    }
+  ]
+}

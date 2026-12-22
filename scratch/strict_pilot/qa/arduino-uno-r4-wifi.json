@@ -1,0 +1,62 @@
+{
+  "slug": "arduino-uno-r4-wifi",
+  "name": "Arduino Uno R4 WiFi",
+  "category": "Microcontrollers",
+  "sourceUrl": "https://store.arduino.cc/cdn/shop/files/ABX00087_00.front_934x700.jpg",
+  "referenceType": "real-photo",
+  "physicalSide": "top",
+  "mirrored": false,
+  "route": "ROUTE_S_REFERENCE_STRICT",
+  "model": "ZhengPeng7/BiRefNet_HR-matting",
+  "modelLicense": "MIT",
+  "overall_pass": true,
+  "sourceSha256": "11d17a7642c1ce55402a0286ebe4186481dd8f86c0fb2b629eebbe175f776333",
+  "nativeSize": [
+    933,
+    700
+  ],
+  "canonicalSize": [
+    512,
+    383
+  ],
+  "file": "photos/arduino-uno-r4-wifi.webp",
+  "bytes": 291016,
+  "alphaMode": "birefnet",
+  "alphaSource": "canonical-existing-mask",
+  "alphaCoverage": 0.71403,
+  "referenceSize": [
+    815,
+    608
+  ],
+  "canonicalBboxPixels": [
+    25,
+    25,
+    470,
+    357
+  ],
+  "orientation": {
+    "oldTiltDeg": 90.0,
+    "sourceTiltDeg": 90.0,
+    "quarterTurnDeg": 0,
+    "tiltAppliedDeg": 0.0
+  },
+  "pixel_identity_score": 1.0,
+  "maxDeltaE2000": 0.0,
+  "meanDeltaE2000": 0.0,
+  "silhouette_iou": 0.99698,
+  "ssim": 1.0,
+  "ssimVsOldRelit": 0.9343,
+  "roundtrip_max_rgb_diff": 0,
+  "roundtrip_alpha_max_diff": 0,
+  "strictRgbIdentity": true,
+  "same_side_orientation_ok": true,
+  "zero_overlap_ok": true,
+  "silkscreen_ocr_ok": true,
+  "missing_or_extra_parts_ok": true,
+  "alpha_edge_ok": true,
+  "strict_gate_pass": true,
+  "reference": "canonical real photo (native pixels resampled to canonical canvas; background removed)",
+  "pin_positions_inherited": true,
+  "notes": "RGB = unmodified native reference pixels resampled (LANCZOS) into canonical silhouette bbox; no relight/CLAHE/diffusion. Alpha/mask and pin coordinates unchanged from verified manifest.",
+  "durationSec": 1.35
+}

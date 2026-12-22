@@ -1,0 +1,57 @@
+{
+  "slug": "case-fan-3pin",
+  "name": "120mm Case Fan (3-pin)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    120,
+    120,
+    25
+  ],
+  "w": 488,
+  "h": 512,
+  "hiresW": 1021,
+  "hiresH": 1072,
+  "bbox": [
+    0.0519,
+    0.0494,
+    0.9481,
+    0.9506
+  ],
+  "source": "ecommerce.datablitz.com.ph",
+  "sourceUrl": "https://ecommerce.datablitz.com.ph/cdn/shop/files/zxc_d269a112-b6c4-4537-89bc-f2a473fd3878_1024x.jpg?v=1695275245",
+  "clipScore": 0.2496,
+  "pins": [
+    {
+      "id": "FGND",
+      "name": "GND (black)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1432,
+      "y": 0.295
+    },
+    {
+      "id": "P12V",
+      "name": "+12V (red*)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1432,
+      "y": 0.418
+    },
+    {
+      "id": "TACH",
+      "name": "TACH",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1432,
+      "y": 0.541
+    }
+  ]
+}

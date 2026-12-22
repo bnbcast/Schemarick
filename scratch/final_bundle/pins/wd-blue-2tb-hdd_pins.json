@@ -1,0 +1,137 @@
+{
+  "slug": "wd-blue-2tb-hdd",
+  "name": "WD Blue 2TB HDD (WD20EARZ)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    61.6,
+    53.2,
+    3.2
+  ],
+  "w": 359,
+  "h": 503,
+  "hiresW": 359,
+  "hiresH": 503,
+  "bbox": [
+    0.0696,
+    0.0497,
+    0.9304,
+    0.9503
+  ],
+  "source": "cdn2.cellphones.com.vn",
+  "sourceUrl": "https://cdn2.cellphones.com.vn/x/media/catalog/product/o/-/o-cung-hdd-wd-blue-2tb-3-5-sata-wd20ezbx_3_.png",
+  "clipScore": 0.3267,
+  "pins": [
+    {
+      "id": "SG1",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1653,
+      "y": 0.1851
+    },
+    {
+      "id": "SAP",
+      "name": "A+",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1653,
+      "y": 0.2541
+    },
+    {
+      "id": "SAN",
+      "name": "A\u2212",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1653,
+      "y": 0.3231
+    },
+    {
+      "id": "SG2",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1653,
+      "y": 0.3921
+    },
+    {
+      "id": "SBN",
+      "name": "B\u2212",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1653,
+      "y": 0.4612
+    },
+    {
+      "id": "SBP",
+      "name": "B+",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1653,
+      "y": 0.5302
+    },
+    {
+      "id": "SG3",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1653,
+      "y": 0.5992
+    },
+    {
+      "id": "P3V3",
+      "name": "+3.3V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1653,
+      "y": 0.6769
+    },
+    {
+      "id": "P5V",
+      "name": "+5V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1653,
+      "y": 0.7459
+    },
+    {
+      "id": "P12V",
+      "name": "+12V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1653,
+      "y": 0.8149
+    },
+    {
+      "id": "PGND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1653,
+      "y": 0.8839
+    }
+  ]
+}

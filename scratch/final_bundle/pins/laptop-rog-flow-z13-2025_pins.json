@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-rog-flow-z13-2025",
+  "name": "ASUS ROG Flow Z13 (2025, GZ302)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    58.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 377,
+  "hiresW": 1528,
+  "hiresH": 1124,
+  "bbox": [
+    0.0497,
+    0.0676,
+    0.9503,
+    0.9324
+  ],
+  "source": "m.media-amazon.com",
+  "sourceUrl": "https://m.media-amazon.com/images/I/612c9ffx1WL._AC_.jpg",
+  "clipScore": 0.2817,
+  "pins": [
+    {
+      "id": "DCIN",
+      "name": "200W adapter in",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1722,
+      "y": 0.8373
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2814,
+      "y": 0.8373
+    },
+    {
+      "id": "DISPLAY",
+      "name": "13.4in Nebula",
+      "type": "signal",
+      "buses": [
+        "Touch"
+      ],
+      "x": 0.3908,
+      "y": 0.8373
+    },
+    {
+      "id": "RAM",
+      "name": "LPDDR5X-8000",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8373
+    },
+    {
+      "id": "STORAGE",
+      "name": "M.2 2230",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6092,
+      "y": 0.8373
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7186,
+      "y": 0.8373
+    },
+    {
+      "id": "BATT",
+      "name": "70Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8278,
+      "y": 0.8373
+    }
+  ]
+}

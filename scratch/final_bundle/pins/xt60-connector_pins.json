@@ -1,0 +1,47 @@
+{
+  "slug": "xt60-connector",
+  "name": "XT60 Connector (Pair)",
+  "cat": "Power & Modules",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    25.2,
+    32.2,
+    3.2
+  ],
+  "w": 512,
+  "h": 420,
+  "hiresW": 564,
+  "hiresH": 463,
+  "bbox": [
+    0.0496,
+    0.0605,
+    0.9504,
+    0.9395
+  ],
+  "source": "swiftwingtech.io",
+  "sourceUrl": "https://swiftwingtech.io/wp-content/uploads/2026/02/swiftwing-pdb02-with-xt30-connector-side-angled-600x600.jpg",
+  "clipScore": 0.218,
+  "pins": [
+    {
+      "id": "+",
+      "name": "+ (red wire)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.3088,
+      "y": 0.884
+    },
+    {
+      "id": "-",
+      "name": "\u2212 (black wire)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.7459,
+      "y": 0.884
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "slug": "motherboard-microatx",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2847,
+  "clipNegMax": 0.244,
+  "fgRatio": 0.8568,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "wikimedia.org",
+  "sourceUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/10/Asus_A8N-VM_CSM_Rev1.10G_20060626a.jpg/1280px-Asus_A8N-VM_CSM_Rev1.10G_20060626a.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+}

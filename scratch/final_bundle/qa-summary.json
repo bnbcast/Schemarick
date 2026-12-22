@@ -1,0 +1,95 @@
+{
+  "totalSpecs": 865,
+  "totalVerified": 865,
+  "missingCount": 0,
+  "missingSlugs": [],
+  "byRoute": {
+    "ROUTE_C_STUDIO_RELIGHT_BIREFNET": 326,
+    "ROUTE_B_PARAMETRIC_CYCLES": 533,
+    "ROUTE_A_CAD_CYCLES": 6
+  },
+  "byCategory": {
+    "Microcontrollers": 94,
+    "Sensors": 174,
+    "Actuators & Displays": 43,
+    "Passive Components": 200,
+    "Power & Modules": 68,
+    "Phones & Computers": 286
+  },
+  "vlmAuditedCount": 18,
+  "vlmVerdicts": {
+    "arduino-leonardo": {
+      "vlmModel": "Qwen/Qwen2.5-VL-7B-Instruct",
+      "verdictRaw": "```json\n{\n  \"pure_hardware\": true,\n  \"studio_quality\": true,\n  \"notes\": \"A high-quality, detailed render of an Arduino Leonardo microcontroller board.\"\n}\n```"
+    },
+    "arduino-uno": {
+      "vlmModel": "Qwen/Qwen2.5-VL-7B-Instruct",
+      "verdictRaw": "```json\n{\n  \"pure_hardware\": true,\n  \"studio_quality\": true,\n  \"notes\": \"A high-quality, detailed image of an Arduino Uno R3 microcontroller board with clear labeling and components.\"\n}\n```"
+    },
+    "arduino-uno-r4-wifi": {
+      "vlmModel": "Qwen/Qwen2.5-VL-7B-Instruct",
+      "verdictRaw": "```json\n{\n  \"pure_hardware\": true,\n  \"studio_quality\": true,\n  \"notes\": \"A high-quality, detailed render of an Arduino Uno R4 WiFi microcontroller board.\"\n}\n```"
+    },
+    "arduino-mega-2560": {
+      "vlmModel": "Qwen/Qwen2.5-VL-7B-Instruct",
+      "verdictRaw": "```json\n{\n  \"pure_hardware\": true,\n  \"studio_quality\": true,\n  \"notes\": \"A high-quality, clean render of an Arduino Mega 2560 microcontroller board with clear labeling and no floating pinout callouts.\"\n}\n```"
+    },
+    "arduino-nano": {
+      "vlmModel": "Qwen/Qwen2.5-VL-7B-Instruct",
+      "verdictRaw": "```json\n{\n  \"pure_hardware\": true,\n  \"studio_quality\": true,\n  \"notes\": \"A high-quality, detailed image of an Arduino Nano microcontroller board.\"\n}\n```"
+    },
+    "esp32-devkit": {
+      "vlmModel": "Qwen/Qwen2.5-VL-7B-Instruct",
+      "verdictRaw": "```json\n{\n  \"pure_hardware\": true,\n  \"studio_quality\": true,\n  \"notes\": \"A clean, high-quality render of an ESP32 DevKit V1 microcontroller board with detailed labeling and connections.\"\n}\n```"
+    },
+    "esp32-s3-devkitc": {
+      "vlmModel": "Qwen/Qwen2.5-VL-7B-Instruct",
+      "verdictRaw": "```json\n{\n  \"pure_hardware\": true,\n  \"studio_quality\": true,\n  \"notes\": \"A clean, high-quality image of an ESP32-S3 DevKitC-1 microcontroller board without any floating pinout labels.\"\n}\n```"
+    },
+    "pi-pico": {
+      "vlmModel": "Qwen/Qwen2.5-VL-7B-Instruct",
+      "verdictRaw": "```json\n{\n  \"pure_hardware\": true,\n  \"studio_quality\": true,\n  \"notes\": \"A high-quality, detailed render of the Raspberry Pi Pico microcontroller, showcasing its components and layout without any external labels or callouts.\"\n}\n```"
+    },
+    "stm32-bluepill": {
+      "vlmModel": "Qwen/Qwen2.5-VL-7B-Instruct",
+      "verdictRaw": "```json\n{\n  \"pure_hardware\": true,\n  \"studio_quality\": true,\n  \"notes\": \"A clean, high-quality image of an STM32F103 Blue Pill microcontroller board with clear labeling and a professional appearance.\"\n}\n```"
+    },
+    "dht22": {
+      "vlmModel": "Qwen/Qwen2.5-VL-7B-Instruct",
+      "verdictRaw": "```json\n{\n  \"pure_hardware\": true,\n  \"studio_quality\": true,\n  \"notes\": \"A clean, high-quality render of a DHT22 sensor mounted on a green circuit board.\"\n}\n```"
+    },
+    "bme280": {
+      "vlmModel": "Qwen/Qwen2.5-VL-7B-Instruct",
+      "verdictRaw": "```json\n{\n  \"pure_hardware\": true,\n  \"studio_quality\": true,\n  \"notes\": \"A high-quality, detailed image of a BME280 sensor module with clearly labeled pins.\"\n}\n```"
+    },
+    "hc-sr04": {
+      "vlmModel": "Qwen/Qwen2.5-VL-7B-Instruct",
+      "verdictRaw": "```json\n{\n  \"pure_hardware\": true,\n  \"studio_quality\": false,\n  \"notes\": \"The image shows an HC-SR04 Ultrasonic sensor module with visible components and connections, but it lacks a floating pinout callout diagram.\"\n}\n```"
+    },
+    "oled-ssd1306": {
+      "vlmModel": "Qwen/Qwen2.5-VL-7B-Instruct",
+      "verdictRaw": "```json\n{\n  \"pure_hardware\": true,\n  \"studio_quality\": true,\n  \"notes\": \"A clean, high-quality render of an OLED display module with a blue PCB and a black screen.\"\n}\n```"
+    },
+    "resistor": {
+      "vlmModel": "Qwen/Qwen2.5-VL-7B-Instruct",
+      "verdictRaw": "```json\n{\n  \"pure_hardware\": true,\n  \"studio_quality\": true,\n  \"notes\": \"A resistor with a clear, well-lit appearance and no visible pinout labels or watermarks.\"\n}\n```"
+    },
+    "capacitor": {
+      "vlmModel": "Qwen/Qwen2.5-VL-7B-Instruct",
+      "verdictRaw": "```json\n{\n  \"pure_hardware\": true,\n  \"studio_quality\": true,\n  \"notes\": \"A clean, high-quality 3D render of a capacitor with a dark body and metallic leads.\"\n}\n```"
+    },
+    "ne555": {
+      "vlmModel": "Qwen/Qwen2.5-VL-7B-Instruct",
+      "verdictRaw": "```json\n{\n  \"pure_hardware\": true,\n  \"studio_quality\": true,\n  \"notes\": \"A high-quality, clean render of an NE555 Timer IC with a clear and unobstructed view.\"\n}\n```"
+    },
+    "lm7805": {
+      "vlmModel": "Qwen/Qwen2.5-VL-7B-Instruct",
+      "verdictRaw": "```json\n{\n  \"pure_hardware\": true,\n  \"studio_quality\": true,\n  \"notes\": \"A high-quality, clean render of an LM7805 voltage regulator with clear labeling and professional lighting.\"\n}\n```"
+    },
+    "ws2812b": {
+      "vlmModel": "Qwen/Qwen2.5-VL-7B-Instruct",
+      "verdictRaw": "```json\n{\n  \"pure_hardware\": true,\n  \"studio_quality\": true,\n  \"notes\": \"A clean, 3D rendered image of a WS2812B NeoPixel LED matrix without any floating pinout labels or arrows.\"\n}\n```"
+    }
+  },
+  "generatedAt": "2026-12-22T12:26:49Z"
+}

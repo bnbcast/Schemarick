@@ -1,0 +1,87 @@
+{
+  "slug": "socket-lga1200",
+  "name": "LGA1200 CPU Socket",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    37.5,
+    37.5,
+    3.2
+  ],
+  "w": 339,
+  "h": 349,
+  "hiresW": 339,
+  "hiresH": 349,
+  "bbox": [
+    0.0501,
+    0.0487,
+    0.9499,
+    0.9513
+  ],
+  "source": "kittech.pl",
+  "sourceUrl": "https://kittech.pl/231-medium_default/gniazdo-socket-cpu-intel-lga1200-lga-1200.jpg",
+  "clipScore": 0.2704,
+  "pins": [
+    {
+      "id": "VCCIN",
+      "name": "VCCIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1398,
+      "y": 0.3357
+    },
+    {
+      "id": "VCORE",
+      "name": "VCORE",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1398,
+      "y": 0.5
+    },
+    {
+      "id": "VCCIO",
+      "name": "VCCIO",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1398,
+      "y": 0.6643
+    },
+    {
+      "id": "VSS",
+      "name": "VSS (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8602,
+      "y": 0.5
+    },
+    {
+      "id": "PLTRST",
+      "name": "PLTRST#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8602,
+      "y": 0.3357
+    },
+    {
+      "id": "BCLK",
+      "name": "BCLK",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8602,
+      "y": 0.6643
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "slug": "guva-s12sd-uv",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.1911,
+  "clipNegMax": 0.1924,
+  "fgRatio": 0.3334,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "cdn-shop.adafruit.com",
+  "sourceUrl": "https://cdn-shop.adafruit.com/413x309/1918-05.jpg"
+}

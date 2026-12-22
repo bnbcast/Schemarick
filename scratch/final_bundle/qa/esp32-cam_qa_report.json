@@ -1,0 +1,18 @@
+{
+  "slug": "esp32-cam",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.3509,
+  "clipNegMax": 0.179,
+  "fgRatio": 0.5722,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "cdn-reichelt.de",
+  "sourceUrl": "https://cdn-reichelt.de/bilder/web/xxl_ws/A300/DEBO_CAM_ESP32_001.png"
+}

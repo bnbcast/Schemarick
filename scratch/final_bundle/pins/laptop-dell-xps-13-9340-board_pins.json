@@ -1,0 +1,107 @@
+{
+  "slug": "laptop-dell-xps-13-9340-board",
+  "name": "Dell XPS 13 9340 Motherboard",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    61.6,
+    3.2
+  ],
+  "w": 512,
+  "h": 395,
+  "hiresW": 1446,
+  "hiresH": 1116,
+  "bbox": [
+    0.0498,
+    0.0645,
+    0.9502,
+    0.9355
+  ],
+  "source": "notebookcheck.biz",
+  "sourceUrl": "https://www.notebookcheck.biz/fileadmin/_processed_/e/b/csm_IMG_4175_e16e6666cb.jpg",
+  "clipScore": 0.2331,
+  "pins": [
+    {
+      "id": "USBC",
+      "name": "2\u00d7 TB4",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1559,
+      "y": 0.8567
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2487,
+      "y": 0.8567
+    },
+    {
+      "id": "RAM",
+      "name": "LPDDR5x",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3416,
+      "y": 0.8567
+    },
+    {
+      "id": "M2",
+      "name": "M.2 slot",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.4344,
+      "y": 0.8567
+    },
+    {
+      "id": "DISPLAY",
+      "name": "Display",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5273,
+      "y": 0.8567
+    },
+    {
+      "id": "BATT",
+      "name": "Battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.6202,
+      "y": 0.8567
+    },
+    {
+      "id": "FAN",
+      "name": "Fan",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.713,
+      "y": 0.8567
+    },
+    {
+      "id": "AUDIO",
+      "name": "Audio",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8059,
+      "y": 0.8567
+    }
+  ]
+}

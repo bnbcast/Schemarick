@@ -1,0 +1,283 @@
+{
+  "slug": "lan8720a",
+  "name": "Microchip LAN8720A RMII Ethernet PHY",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DIP",
+  "dimsMm": [
+    4,
+    4,
+    0.85
+  ],
+  "w": 173,
+  "h": 512,
+  "hiresW": 173,
+  "hiresH": 513,
+  "bbox": [
+    0.1445,
+    0.0487,
+    0.8555,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "VDD2A",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1539,
+      "y": 0.1007
+    },
+    {
+      "id": "2",
+      "name": "LED2/nINTSEL",
+      "type": "digital",
+      "buses": [
+        "CTRL",
+        "GPIO"
+      ],
+      "x": 0.1539,
+      "y": 0.1674
+    },
+    {
+      "id": "3",
+      "name": "LED1/REGOFF",
+      "type": "digital",
+      "buses": [
+        "CTRL",
+        "GPIO"
+      ],
+      "x": 0.1539,
+      "y": 0.234
+    },
+    {
+      "id": "4",
+      "name": "XTAL2",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.1539,
+      "y": 0.3007
+    },
+    {
+      "id": "5",
+      "name": "XTAL1/CLKIN",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1539,
+      "y": 0.3674
+    },
+    {
+      "id": "6",
+      "name": "VDDCR",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1539,
+      "y": 0.4341
+    },
+    {
+      "id": "7",
+      "name": "RXD1/MODE1",
+      "type": "digital",
+      "buses": [
+        "CTRL",
+        "GPIO"
+      ],
+      "x": 0.1539,
+      "y": 0.5007
+    },
+    {
+      "id": "8",
+      "name": "RXD0/MODE0",
+      "type": "digital",
+      "buses": [
+        "CTRL",
+        "GPIO"
+      ],
+      "x": 0.1539,
+      "y": 0.5674
+    },
+    {
+      "id": "9",
+      "name": "VDDIO",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1539,
+      "y": 0.6341
+    },
+    {
+      "id": "10",
+      "name": "RXER/PHYAD0",
+      "type": "digital",
+      "buses": [
+        "CTRL",
+        "GPIO"
+      ],
+      "x": 0.1539,
+      "y": 0.7008
+    },
+    {
+      "id": "11",
+      "name": "CRS_DV/MODE2",
+      "type": "digital",
+      "buses": [
+        "CTRL",
+        "GPIO"
+      ],
+      "x": 0.1539,
+      "y": 0.7674
+    },
+    {
+      "id": "12",
+      "name": "MDIO",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1539,
+      "y": 0.8341
+    },
+    {
+      "id": "13",
+      "name": "MDC",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1539,
+      "y": 0.9008
+    },
+    {
+      "id": "14",
+      "name": "nINT/REFCLKO",
+      "type": "digital",
+      "buses": [
+        "CTRL",
+        "GPIO"
+      ],
+      "x": 0.8403,
+      "y": 0.9008
+    },
+    {
+      "id": "15",
+      "name": "nRST",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8403,
+      "y": 0.8341
+    },
+    {
+      "id": "16",
+      "name": "TXEN",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8403,
+      "y": 0.7674
+    },
+    {
+      "id": "17",
+      "name": "TXD0",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8403,
+      "y": 0.7008
+    },
+    {
+      "id": "18",
+      "name": "TXD1",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8403,
+      "y": 0.6341
+    },
+    {
+      "id": "19",
+      "name": "VDD1A",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8403,
+      "y": 0.5674
+    },
+    {
+      "id": "20",
+      "name": "TXN",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8403,
+      "y": 0.5007
+    },
+    {
+      "id": "21",
+      "name": "TXP",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8403,
+      "y": 0.4341
+    },
+    {
+      "id": "22",
+      "name": "RXN",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8403,
+      "y": 0.3674
+    },
+    {
+      "id": "23",
+      "name": "RXP",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8403,
+      "y": 0.3007
+    },
+    {
+      "id": "24",
+      "name": "RBIAS",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.8403,
+      "y": 0.234
+    },
+    {
+      "id": "EP",
+      "name": "EPAD",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8403,
+      "y": 0.1674
+    }
+  ]
+}

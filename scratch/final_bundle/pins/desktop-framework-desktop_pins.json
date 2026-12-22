@@ -1,0 +1,96 @@
+{
+  "slug": "desktop-framework-desktop",
+  "name": "Framework Desktop (2025)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    96.8,
+    205.5,
+    226.1
+  ],
+  "w": 512,
+  "h": 512,
+  "hiresW": 726,
+  "hiresH": 726,
+  "bbox": [
+    0.0496,
+    0.0496,
+    0.9504,
+    0.9504
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "ACIN",
+      "name": "IEC C14 inlet",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1988,
+      "y": 0.8228
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2992,
+      "y": 0.8228
+    },
+    {
+      "id": "DP",
+      "name": "2\u00d7 DP 2.1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3996,
+      "y": 0.8228
+    },
+    {
+      "id": "USB4",
+      "name": "2\u00d7 USB4",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8228
+    },
+    {
+      "id": "USB",
+      "name": "USB-A + front cards",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6004,
+      "y": 0.8228
+    },
+    {
+      "id": "ETH",
+      "name": "5GbE",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7008,
+      "y": 0.8228
+    },
+    {
+      "id": "AUDIO",
+      "name": "3.5mm combo",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8012,
+      "y": 0.8228
+    }
+  ]
+}

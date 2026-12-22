@@ -1,0 +1,97 @@
+{
+  "slug": "relay-1ch",
+  "name": "Relay Module 1-Channel 5V",
+  "cat": "Actuators & Displays",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    42,
+    30.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 419,
+  "hiresW": 887,
+  "hiresH": 726,
+  "bbox": [
+    0.0496,
+    0.0606,
+    0.9504,
+    0.9394
+  ],
+  "source": "m.media-amazon.com",
+  "sourceUrl": "https://m.media-amazon.com/images/I/51Zgu4nPd6L._AC_SL1001_.jpg",
+  "clipScore": 0.2069,
+  "pins": [
+    {
+      "id": "NO",
+      "name": "NO",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1612,
+      "y": 0.3764
+    },
+    {
+      "id": "COM",
+      "name": "COM",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1612,
+      "y": 0.4636
+    },
+    {
+      "id": "NC",
+      "name": "NC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1612,
+      "y": 0.5581
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8771,
+      "y": 0.3328
+    },
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8771,
+      "y": 0.4346
+    },
+    {
+      "id": "IN",
+      "name": "IN / S",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8771,
+      "y": 0.5436
+    },
+    {
+      "id": "JD-VCC",
+      "name": "JD-VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8607,
+      "y": 0.7835
+    }
+  ]
+}

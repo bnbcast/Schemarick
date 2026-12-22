@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-msi-prestige-14-ai-plus-evo-c2vm",
+  "name": "MSI Prestige 14 AI+ Evo (C2VM, Lunar Lake)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    313.4,
+    246.5,
+    18.95
+  ],
+  "w": 512,
+  "h": 331,
+  "hiresW": 1245,
+  "hiresH": 806,
+  "bbox": [
+    0.0498,
+    0.0769,
+    0.9502,
+    0.9231
+  ],
+  "source": "images4.joy-sourcing.com",
+  "sourceUrl": "https://images4.joy-sourcing.com/product/s1248x1248_jfsintlpro-000-product/t1/4294967296/7340032/6109796678503/427328/69734ee9E30f2d0e0/42b10752b5083d5e.png.webp",
+  "clipScore": 0.2195,
+  "pins": [
+    {
+      "id": "USBC",
+      "name": "2\u00d7 TB4 (charge)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1723,
+      "y": 0.83
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2815,
+      "y": 0.83
+    },
+    {
+      "id": "DISPLAY",
+      "name": "14in 2.8K",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3908,
+      "y": 0.83
+    },
+    {
+      "id": "RAM",
+      "name": "LPDDR5X on-package",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.83
+    },
+    {
+      "id": "STORAGE",
+      "name": "2\u00d7 M.2 Gen4",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6092,
+      "y": 0.83
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7185,
+      "y": 0.83
+    },
+    {
+      "id": "BATT",
+      "name": "90Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8277,
+      "y": 0.83
+    }
+  ]
+}

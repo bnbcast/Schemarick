@@ -1,0 +1,137 @@
+{
+  "slug": "atx-motherboard",
+  "name": "ATX Motherboard (LGA1700 / Z790-class)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    89.6,
+    71.7,
+    3.2
+  ],
+  "w": 422,
+  "h": 512,
+  "hiresW": 438,
+  "hiresH": 532,
+  "bbox": [
+    0.0594,
+    0.0489,
+    0.9406,
+    0.9511
+  ],
+  "source": "scan.co.uk",
+  "sourceUrl": "https://www.scan.co.uk/images/products/xlarge/3666210-xl-b.jpg",
+  "clipScore": 0.2841,
+  "pins": [
+    {
+      "id": "ATX24",
+      "name": "ATX24",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1341,
+      "y": 0.3139
+    },
+    {
+      "id": "EPS8",
+      "name": "EPS 8-pin",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1341,
+      "y": 0.1536
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1341,
+      "y": 0.4263
+    },
+    {
+      "id": "SATA1",
+      "name": "SATA",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1341,
+      "y": 0.5385
+    },
+    {
+      "id": "FAN1",
+      "name": "FAN1",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1341,
+      "y": 0.6604
+    },
+    {
+      "id": "FP1",
+      "name": "F-PANEL",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1341,
+      "y": 0.7887
+    },
+    {
+      "id": "DIMM1",
+      "name": "DIMM A1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6303,
+      "y": 0.1665
+    },
+    {
+      "id": "DIMM2",
+      "name": "DIMM B1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6303,
+      "y": 0.5385
+    },
+    {
+      "id": "PCIE1",
+      "name": "PCIe x16 #1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7557,
+      "y": 0.7342
+    },
+    {
+      "id": "PCIE2",
+      "name": "PCIe x16 #2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7557,
+      "y": 0.8175
+    },
+    {
+      "id": "M2_1",
+      "name": "M.2 #1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7983,
+      "y": 0.7374
+    }
+  ]
+}

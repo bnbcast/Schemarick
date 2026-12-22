@@ -1,0 +1,87 @@
+{
+  "slug": "cpu-ultra-7-265",
+  "name": "Intel Core Ultra 7 Processor 265 (FCLGA1851)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    56,
+    56,
+    3.2
+  ],
+  "w": 427,
+  "h": 512,
+  "hiresW": 604,
+  "hiresH": 725,
+  "bbox": [
+    0.0596,
+    0.0497,
+    0.9404,
+    0.9503
+  ],
+  "source": "ardalzaeem.net",
+  "sourceUrl": "https://www.ardalzaeem.net/wp-content/uploads/2025/08/Intel-Core-Ultra-7-265-LGA-1851-Processor-2.jpg",
+  "clipScore": 0.2491,
+  "pins": [
+    {
+      "id": "VCCIN",
+      "name": "VCCIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1473,
+      "y": 0.3361
+    },
+    {
+      "id": "VCORE",
+      "name": "VCORE",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1473,
+      "y": 0.5
+    },
+    {
+      "id": "VCCIO",
+      "name": "VCCIO",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1473,
+      "y": 0.6639
+    },
+    {
+      "id": "VSS",
+      "name": "VSS (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8527,
+      "y": 0.5
+    },
+    {
+      "id": "PLTRST",
+      "name": "PLTRST#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8527,
+      "y": 0.3361
+    },
+    {
+      "id": "BCLK",
+      "name": "BCLK",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8527,
+      "y": 0.6639
+    }
+  ]
+}

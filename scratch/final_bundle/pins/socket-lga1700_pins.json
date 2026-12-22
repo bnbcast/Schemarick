@@ -1,0 +1,87 @@
+{
+  "slug": "socket-lga1700",
+  "name": "LGA1700 CPU Socket",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    45,
+    37.5,
+    3.2
+  ],
+  "w": 512,
+  "h": 389,
+  "hiresW": 1554,
+  "hiresH": 1182,
+  "bbox": [
+    0.0495,
+    0.0651,
+    0.9505,
+    0.9349
+  ],
+  "source": "guiahardware.es",
+  "sourceUrl": "https://www.guiahardware.es/wp-content/uploads/2023/03/LGA-1700.jpg",
+  "clipScore": 0.2728,
+  "pins": [
+    {
+      "id": "VCCIN",
+      "name": "VCCIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1393,
+      "y": 0.3417
+    },
+    {
+      "id": "VCORE",
+      "name": "VCORE",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1393,
+      "y": 0.5
+    },
+    {
+      "id": "VCCIO",
+      "name": "VCCIO",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1393,
+      "y": 0.6583
+    },
+    {
+      "id": "VSS",
+      "name": "VSS (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8607,
+      "y": 0.5
+    },
+    {
+      "id": "PLTRST",
+      "name": "PLTRST#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8607,
+      "y": 0.3417
+    },
+    {
+      "id": "BCLK",
+      "name": "BCLK",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8607,
+      "y": 0.6583
+    }
+  ]
+}

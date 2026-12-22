@@ -1,0 +1,18 @@
+{
+  "slug": "arduino-nano-every",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.1944,
+  "clipNegMax": 0.165,
+  "fgRatio": 0.2213,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "edgetechrobotics.com",
+  "sourceUrl": "https://edgetechrobotics.com/cdn/shop/files/Arduino_Nano_Original_Board.webp?v=1774508443&width=800"
+}

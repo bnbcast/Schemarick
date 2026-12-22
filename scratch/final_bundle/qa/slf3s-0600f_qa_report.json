@@ -1,0 +1,18 @@
+{
+  "slug": "slf3s-0600f",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2179,
+  "clipNegMax": 0.1791,
+  "fgRatio": 0.6415,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "admin.sensirion.com",
+  "sourceUrl": "https://admin.sensirion.com/media/portfolio/product/image/cbe2dd3c-8eca-4057-96a3-f2ad61eb89e0.png"
+}

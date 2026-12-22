@@ -1,0 +1,46 @@
+{
+  "slug": "resistor",
+  "name": "Resistor (family)",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "AXIAL_RESISTOR",
+  "dimsMm": [
+    18,
+    3.2,
+    3.2
+  ],
+  "w": 512,
+  "h": 125,
+  "hiresW": 516,
+  "hiresH": 126,
+  "bbox": [
+    0.0504,
+    0.2063,
+    0.9496,
+    0.7937
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "Lead 1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0711,
+      "y": 0.5
+    },
+    {
+      "id": "2",
+      "name": "Lead 2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9289,
+      "y": 0.5
+    }
+  ]
+}

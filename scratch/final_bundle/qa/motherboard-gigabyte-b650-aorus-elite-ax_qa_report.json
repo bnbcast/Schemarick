@@ -1,0 +1,18 @@
+{
+  "slug": "motherboard-gigabyte-b650-aorus-elite-ax",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2124,
+  "clipNegMax": 0.1825,
+  "fgRatio": 0.3896,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "ultratech.com.bd",
+  "sourceUrl": "https://www.ultratech.com.bd/image/cache/catalog/products_2024/gigabyte-b650-aorus-elite-ax-ice-am5-atx-motherboard-500x500.jpg"
+}

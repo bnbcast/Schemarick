@@ -1,0 +1,18 @@
+{
+  "slug": "gpu-rtx4070-super",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2434,
+  "clipNegMax": 0.17,
+  "fgRatio": 0.3145,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "assets.nvidia.partners",
+  "sourceUrl": "https://assets.nvidia.partners/images/png/n82e16814500585.png"
+}

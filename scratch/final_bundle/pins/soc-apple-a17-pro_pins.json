@@ -1,0 +1,87 @@
+{
+  "slug": "soc-apple-a17-pro",
+  "name": "Apple A17 Pro SoC",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    56,
+    56,
+    3.2
+  ],
+  "w": 512,
+  "h": 216,
+  "hiresW": 1330,
+  "hiresH": 560,
+  "bbox": [
+    0.0496,
+    0.1179,
+    0.9504,
+    0.8821
+  ],
+  "source": "ixbt.com",
+  "sourceUrl": "https://www.ixbt.com/img/n1/news/2023/9/1/iPhone-15-Pro-Max-logic-board_large.jpg",
+  "clipScore": 0.2744,
+  "pins": [
+    {
+      "id": "VCCIN",
+      "name": "VCCIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2377,
+      "y": 0.3609
+    },
+    {
+      "id": "VCORE",
+      "name": "VCORE",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2377,
+      "y": 0.5
+    },
+    {
+      "id": "VCCIO",
+      "name": "VCCIO",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2377,
+      "y": 0.6391
+    },
+    {
+      "id": "VSS",
+      "name": "VSS (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.7623,
+      "y": 0.5
+    },
+    {
+      "id": "PLTRST",
+      "name": "PLTRST#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.7623,
+      "y": 0.3609
+    },
+    {
+      "id": "BCLK",
+      "name": "BCLK",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7623,
+      "y": 0.6391
+    }
+  ]
+}

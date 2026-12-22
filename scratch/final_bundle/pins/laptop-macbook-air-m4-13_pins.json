@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-macbook-air-m4-13",
+  "name": "Apple MacBook Air 13 (M4, 2025)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    304.1,
+    215,
+    11.3
+  ],
+  "w": 512,
+  "h": 485,
+  "hiresW": 1104,
+  "hiresH": 1045,
+  "bbox": [
+    0.0498,
+    0.0526,
+    0.9502,
+    0.9474
+  ],
+  "source": "wikimedia.org",
+  "sourceUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a8/MacBook_Air_%287437322318%29.jpg/1280px-MacBook_Air_%287437322318%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "clipScore": 0.2051,
+  "pins": [
+    {
+      "id": "MAGSAFE",
+      "name": "MagSafe 3",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1723,
+      "y": 0.849
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2815,
+      "y": 0.849
+    },
+    {
+      "id": "TB",
+      "name": "2\u00d7 Thunderbolt 4",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3908,
+      "y": 0.849
+    },
+    {
+      "id": "DISPLAY",
+      "name": "13.6in Liquid Retina",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.849
+    },
+    {
+      "id": "RAM",
+      "name": "Unified memory",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6092,
+      "y": 0.849
+    },
+    {
+      "id": "STORAGE",
+      "name": "Storage",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7185,
+      "y": 0.849
+    },
+    {
+      "id": "BATT",
+      "name": "53.8Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8277,
+      "y": 0.849
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "slug": "cpu-ultra-5-245kf",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2507,
+  "clipNegMax": 0.2066,
+  "fgRatio": 0.5912,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "ecommerce.datablitz.com.ph",
+  "sourceUrl": "https://ecommerce.datablitz.com.ph/cdn/shop/files/bxbcxxbc_1024x.jpg?v=1734584397"
+}

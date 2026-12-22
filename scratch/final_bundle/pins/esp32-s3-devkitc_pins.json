@@ -1,0 +1,471 @@
+{
+  "slug": "esp32-s3-devkitc",
+  "name": "ESP32-S3 DevKitC-1",
+  "cat": "Microcontrollers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    50.4,
+    84,
+    3.2
+  ],
+  "w": 221,
+  "h": 512,
+  "hiresW": 373,
+  "hiresH": 865,
+  "bbox": [
+    0.1153,
+    0.0497,
+    0.8847,
+    0.9503
+  ],
+  "source": "cdn-shop.adafruit.com",
+  "sourceUrl": "https://cdn-shop.adafruit.com/970x728/5336-02.jpg",
+  "clipScore": 0.2536,
+  "pins": [
+    {
+      "id": "3V3",
+      "name": "3V3",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1888,
+      "y": 0.2323
+    },
+    {
+      "id": "3V3",
+      "name": "3V3",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1888,
+      "y": 0.2623
+    },
+    {
+      "id": "RST",
+      "name": "RST",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.1888,
+      "y": 0.2924
+    },
+    {
+      "id": "GPIO4",
+      "name": "GPIO4",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1888,
+      "y": 0.3224
+    },
+    {
+      "id": "GPIO5",
+      "name": "GPIO5",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1888,
+      "y": 0.3525
+    },
+    {
+      "id": "GPIO6",
+      "name": "GPIO6",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1888,
+      "y": 0.3826
+    },
+    {
+      "id": "GPIO7",
+      "name": "GPIO7",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1888,
+      "y": 0.4126
+    },
+    {
+      "id": "GPIO15",
+      "name": "GPIO15",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1888,
+      "y": 0.4426
+    },
+    {
+      "id": "GPIO16",
+      "name": "GPIO16",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1888,
+      "y": 0.4727
+    },
+    {
+      "id": "GPIO17",
+      "name": "GPIO17",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1888,
+      "y": 0.5027
+    },
+    {
+      "id": "GPIO18",
+      "name": "GPIO18",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1888,
+      "y": 0.5328
+    },
+    {
+      "id": "GPIO8",
+      "name": "GPIO8",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1888,
+      "y": 0.5629
+    },
+    {
+      "id": "GPIO3",
+      "name": "GPIO3",
+      "type": "analog-in",
+      "buses": [
+        "ADC",
+        "CTRL"
+      ],
+      "x": 0.1888,
+      "y": 0.5929
+    },
+    {
+      "id": "GPIO46",
+      "name": "GPIO46",
+      "type": "digital",
+      "buses": [
+        "CTRL",
+        "GPIO"
+      ],
+      "x": 0.1888,
+      "y": 0.6229
+    },
+    {
+      "id": "GPIO9",
+      "name": "GPIO9",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1888,
+      "y": 0.653
+    },
+    {
+      "id": "GPIO10",
+      "name": "GPIO10",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1888,
+      "y": 0.683
+    },
+    {
+      "id": "GPIO11",
+      "name": "GPIO11",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1888,
+      "y": 0.7131
+    },
+    {
+      "id": "GPIO12",
+      "name": "GPIO12",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1888,
+      "y": 0.7432
+    },
+    {
+      "id": "GPIO13",
+      "name": "GPIO13",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1888,
+      "y": 0.7731
+    },
+    {
+      "id": "GPIO14",
+      "name": "GPIO14",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1888,
+      "y": 0.8032
+    },
+    {
+      "id": "5V",
+      "name": "5V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1888,
+      "y": 0.8333
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1888,
+      "y": 0.8633
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8112,
+      "y": 0.2323
+    },
+    {
+      "id": "GPIO43",
+      "name": "GPIO43 / TX0",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.8112,
+      "y": 0.2623
+    },
+    {
+      "id": "GPIO44",
+      "name": "GPIO44 / RX0",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.8112,
+      "y": 0.2924
+    },
+    {
+      "id": "GPIO1",
+      "name": "GPIO1",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.8112,
+      "y": 0.3224
+    },
+    {
+      "id": "GPIO2",
+      "name": "GPIO2",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.8112,
+      "y": 0.3525
+    },
+    {
+      "id": "GPIO42",
+      "name": "GPIO42",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8112,
+      "y": 0.3826
+    },
+    {
+      "id": "GPIO41",
+      "name": "GPIO41",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8112,
+      "y": 0.4126
+    },
+    {
+      "id": "GPIO40",
+      "name": "GPIO40",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8112,
+      "y": 0.4426
+    },
+    {
+      "id": "GPIO39",
+      "name": "GPIO39",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8112,
+      "y": 0.4727
+    },
+    {
+      "id": "GPIO38",
+      "name": "GPIO38",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8112,
+      "y": 0.5027
+    },
+    {
+      "id": "GPIO37",
+      "name": "GPIO37",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8112,
+      "y": 0.5328
+    },
+    {
+      "id": "GPIO36",
+      "name": "GPIO36",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8112,
+      "y": 0.5629
+    },
+    {
+      "id": "GPIO35",
+      "name": "GPIO35",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8112,
+      "y": 0.5929
+    },
+    {
+      "id": "GPIO0",
+      "name": "GPIO0",
+      "type": "digital",
+      "buses": [
+        "CTRL",
+        "GPIO"
+      ],
+      "x": 0.8112,
+      "y": 0.6229
+    },
+    {
+      "id": "GPIO45",
+      "name": "GPIO45",
+      "type": "digital",
+      "buses": [
+        "CTRL",
+        "GPIO"
+      ],
+      "x": 0.8112,
+      "y": 0.653
+    },
+    {
+      "id": "GPIO48",
+      "name": "GPIO48",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8112,
+      "y": 0.683
+    },
+    {
+      "id": "GPIO47",
+      "name": "GPIO47",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8112,
+      "y": 0.7131
+    },
+    {
+      "id": "GPIO21",
+      "name": "GPIO21",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8112,
+      "y": 0.7432
+    },
+    {
+      "id": "GPIO20",
+      "name": "GPIO20 / USB D+",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.8112,
+      "y": 0.7731
+    },
+    {
+      "id": "GPIO19",
+      "name": "GPIO19 / USB D\u2212",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.8112,
+      "y": 0.8032
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8112,
+      "y": 0.8333
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8112,
+      "y": 0.8633
+    }
+  ]
+}

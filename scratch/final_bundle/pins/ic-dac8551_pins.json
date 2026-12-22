@@ -1,0 +1,106 @@
+{
+  "slug": "ic-dac8551",
+  "name": "TI DAC8551 16-Bit DAC (VSSOP-8)",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "SOIC",
+  "dimsMm": [
+    5.08,
+    3.9,
+    3.2
+  ],
+  "w": 509,
+  "h": 512,
+  "hiresW": 510,
+  "hiresH": 513,
+  "bbox": [
+    0.049,
+    0.0487,
+    0.951,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VDD",
+      "name": "VDD (1)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0601,
+      "y": 0.202
+    },
+    {
+      "id": "VREF",
+      "name": "VREF (2)",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.0601,
+      "y": 0.404
+    },
+    {
+      "id": "VFB",
+      "name": "VFB (3)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0601,
+      "y": 0.606
+    },
+    {
+      "id": "VOUT",
+      "name": "VOUT (4)",
+      "type": "analog-out",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.0601,
+      "y": 0.808
+    },
+    {
+      "id": "SYNC",
+      "name": "SYNC (5)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9399,
+      "y": 0.808
+    },
+    {
+      "id": "SCLK",
+      "name": "SCLK (6)",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9399,
+      "y": 0.606
+    },
+    {
+      "id": "DIN",
+      "name": "DIN (7)",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.9399,
+      "y": 0.404
+    },
+    {
+      "id": "GND",
+      "name": "GND (8)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.9399,
+      "y": 0.202
+    }
+  ]
+}

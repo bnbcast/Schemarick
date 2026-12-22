@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-xps-13-9350",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2369,
+  "clipNegMax": 0.2124,
+  "fgRatio": 0.2396,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "laptopmountain.com",
+  "sourceUrl": "https://laptopmountain.com/cdn/shop/files/9350.png?v=1699495264&width=1445"
+}

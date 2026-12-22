@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-hp-elitebook-x-g1i",
+  "name": "HP EliteBook X G1i 14 (Intel Lunar Lake)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    58.8,
+    3.2
+  ],
+  "w": 441,
+  "h": 325,
+  "hiresW": 441,
+  "hiresH": 325,
+  "bbox": [
+    0.0499,
+    0.0677,
+    0.9501,
+    0.9323
+  ],
+  "source": "hp.com",
+  "sourceUrl": "https://www.hp.com/content/dam/sites/worldwide/personal-computers/consumer/laptops/bussiness/elitebooks/x-series/x-series-refresh/hp-elite-book-x-g-1-i-next-gen-ai-pc-4.png",
+  "clipScore": 0.2479,
+  "pins": [
+    {
+      "id": "USBC",
+      "name": "2\u00d7 TB4 (charge)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1723,
+      "y": 0.8372
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2815,
+      "y": 0.8372
+    },
+    {
+      "id": "DISPLAY",
+      "name": "14in panel",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3908,
+      "y": 0.8372
+    },
+    {
+      "id": "RAM",
+      "name": "LPDDR5x on-package",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8372
+    },
+    {
+      "id": "STORAGE",
+      "name": "M.2 SSD",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6092,
+      "y": 0.8372
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7185,
+      "y": 0.8372
+    },
+    {
+      "id": "BATT",
+      "name": "68/56Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8277,
+      "y": 0.8372
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "slug": "hx711",
+  "name": "HX711 Load Cell Amplifier",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    39.2,
+    28,
+    3.2
+  ],
+  "w": 512,
+  "h": 381,
+  "hiresW": 726,
+  "hiresH": 540,
+  "bbox": [
+    0.0496,
+    0.0667,
+    0.9504,
+    0.9333
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8335,
+      "y": 0.3554
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8335,
+      "y": 0.4638
+    },
+    {
+      "id": "DT",
+      "name": "DT (DOUT)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8335,
+      "y": 0.5723
+    },
+    {
+      "id": "SCK",
+      "name": "SCK (PD_SCK)",
+      "type": "digital",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.8335,
+      "y": 0.6808
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "slug": "atx-psu",
+  "name": "ATX Power Supply (24-pin)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    67.2,
+    47.6,
+    3.2
+  ],
+  "w": 416,
+  "h": 352,
+  "hiresW": 416,
+  "hiresH": 352,
+  "bbox": [
+    0.0505,
+    0.0597,
+    0.9495,
+    0.9403
+  ],
+  "source": "p.globalsources.com",
+  "sourceUrl": "https://p.globalsources.com/IMAGES/PDT/B5199023611/ATX-power-supply.png",
+  "clipScore": 0.2061,
+  "pins": [
+    {
+      "id": "+12V",
+      "name": "+12V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1728,
+      "y": 0.8536
+    },
+    {
+      "id": "+5V",
+      "name": "+5V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2818,
+      "y": 0.8536
+    },
+    {
+      "id": "+3V3",
+      "name": "+3V3",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.3909,
+      "y": 0.8536
+    },
+    {
+      "id": "-12V",
+      "name": "\u221212V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.5,
+      "y": 0.8536
+    },
+    {
+      "id": "+5VSB",
+      "name": "+5VSB",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.6091,
+      "y": 0.8536
+    },
+    {
+      "id": "COM",
+      "name": "COM (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.7182,
+      "y": 0.8536
+    },
+    {
+      "id": "PS_ON",
+      "name": "PS_ON#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8,
+      "y": 0.8536
+    },
+    {
+      "id": "PWR_OK",
+      "name": "PWR_OK",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8682,
+      "y": 0.8536
+    }
+  ]
+}

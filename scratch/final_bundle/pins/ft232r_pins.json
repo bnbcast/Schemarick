@@ -1,0 +1,86 @@
+{
+  "slug": "ft232r",
+  "name": "FT232R USB-UART Module",
+  "cat": "Power & Modules",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    42,
+    36.4,
+    3.2
+  ],
+  "w": 512,
+  "h": 450,
+  "hiresW": 726,
+  "hiresH": 638,
+  "bbox": [
+    0.0496,
+    0.0564,
+    0.9504,
+    0.9436
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "RX",
+      "name": "RX",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.3142,
+      "y": 0.8314
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.3895,
+      "y": 0.8314
+    },
+    {
+      "id": "RXI",
+      "name": "RX-I",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.4648,
+      "y": 0.8314
+    },
+    {
+      "id": "TXO",
+      "name": "TX-O",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.5401,
+      "y": 0.8314
+    },
+    {
+      "id": "3V3",
+      "name": "3.3V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.6154,
+      "y": 0.8314
+    },
+    {
+      "id": "TX",
+      "name": "TX",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.6907,
+      "y": 0.8314
+    }
+  ]
+}

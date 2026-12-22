@@ -1,0 +1,167 @@
+{
+  "slug": "ic-cd4066b",
+  "name": "TI CD4066B Quad Bilateral Switch IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DIP",
+  "dimsMm": [
+    17.78,
+    7.62,
+    3.2
+  ],
+  "w": 267,
+  "h": 512,
+  "hiresW": 268,
+  "hiresH": 513,
+  "bbox": [
+    0.0933,
+    0.0487,
+    0.9067,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "sourceUrl": "https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/255cd7ac37ae896268122e58f090fb2b20c4ef0e/Package_SO.3dshapes/SOIC-14_3.9x8.7mm_P1.27mm.step",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "SIG A IN/OUT",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1036,
+      "y": 0.1409
+    },
+    {
+      "id": "2",
+      "name": "SIG A OUT/IN",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1036,
+      "y": 0.2613
+    },
+    {
+      "id": "3",
+      "name": "SIG B OUT/IN",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1036,
+      "y": 0.3817
+    },
+    {
+      "id": "4",
+      "name": "SIG B IN/OUT",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1036,
+      "y": 0.5021
+    },
+    {
+      "id": "5",
+      "name": "CONTROL B",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1036,
+      "y": 0.6225
+    },
+    {
+      "id": "6",
+      "name": "CONTROL C",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1036,
+      "y": 0.7429
+    },
+    {
+      "id": "7",
+      "name": "VSS",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1036,
+      "y": 0.8632
+    },
+    {
+      "id": "8",
+      "name": "SIG C IN/OUT",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8964,
+      "y": 0.8632
+    },
+    {
+      "id": "9",
+      "name": "SIG C OUT/IN",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8964,
+      "y": 0.7429
+    },
+    {
+      "id": "10",
+      "name": "SIG D OUT/IN",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8964,
+      "y": 0.6225
+    },
+    {
+      "id": "11",
+      "name": "SIG D IN/OUT",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8964,
+      "y": 0.5021
+    },
+    {
+      "id": "12",
+      "name": "CONTROL D",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8964,
+      "y": 0.3817
+    },
+    {
+      "id": "13",
+      "name": "CONTROL A",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8964,
+      "y": 0.2613
+    },
+    {
+      "id": "14",
+      "name": "VDD",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8964,
+      "y": 0.1409
+    }
+  ]
+}

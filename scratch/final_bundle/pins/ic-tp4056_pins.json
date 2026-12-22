@@ -1,0 +1,106 @@
+{
+  "slug": "ic-tp4056",
+  "name": "TP4056 Li-Ion Charger IC (ESOP-8)",
+  "cat": "Power & Modules",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "SOIC",
+  "dimsMm": [
+    5.08,
+    3.9,
+    3.2
+  ],
+  "w": 509,
+  "h": 512,
+  "hiresW": 510,
+  "hiresH": 513,
+  "bbox": [
+    0.049,
+    0.0487,
+    0.951,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "TEMP",
+      "name": "TEMP (1)",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.0601,
+      "y": 0.202
+    },
+    {
+      "id": "PROG",
+      "name": "PROG (2)",
+      "type": "analog-out",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.0601,
+      "y": 0.404
+    },
+    {
+      "id": "GND",
+      "name": "GND (3)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.0601,
+      "y": 0.606
+    },
+    {
+      "id": "VCC",
+      "name": "VCC (4)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0601,
+      "y": 0.808
+    },
+    {
+      "id": "BAT",
+      "name": "BAT (5)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9399,
+      "y": 0.808
+    },
+    {
+      "id": "STDBY",
+      "name": "STDBY (6)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9399,
+      "y": 0.606
+    },
+    {
+      "id": "CHRG",
+      "name": "CHRG (7)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9399,
+      "y": 0.404
+    },
+    {
+      "id": "CE",
+      "name": "CE (8)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9399,
+      "y": 0.202
+    }
+  ]
+}

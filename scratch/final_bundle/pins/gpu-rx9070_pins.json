@@ -1,0 +1,67 @@
+{
+  "slug": "gpu-rx9070",
+  "name": "AMD Radeon RX 9070 (16GB)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    39.2,
+    3.2
+  ],
+  "w": 512,
+  "h": 257,
+  "hiresW": 962,
+  "hiresH": 483,
+  "bbox": [
+    0.0499,
+    0.0994,
+    0.9501,
+    0.9006
+  ],
+  "source": "amd.com",
+  "sourceUrl": "https://www.amd.com/content/dam/amd/en/images/products/graphics/radeon-rx-9070/2922918-radeon-rx-9070xt-product.jpg",
+  "clipScore": 0.2691,
+  "pins": [
+    {
+      "id": "PCIE_EDGE",
+      "name": "PCIe x16 edge",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.2542,
+      "y": 0.8333
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.3362,
+      "y": 0.8333
+    },
+    {
+      "id": "PWR12V",
+      "name": "2\u00d78-pin aux",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.5,
+      "y": 0.1771
+    },
+    {
+      "id": "IO",
+      "name": "Display outputs",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8577,
+      "y": 0.5052
+    }
+  ]
+}

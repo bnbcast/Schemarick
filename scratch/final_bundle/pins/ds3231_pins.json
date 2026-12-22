@@ -1,0 +1,86 @@
+{
+  "slug": "ds3231",
+  "name": "DS3231 RTC Module",
+  "cat": "Power & Modules",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    56,
+    35.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 347,
+  "hiresW": 726,
+  "hiresH": 492,
+  "bbox": [
+    0.0496,
+    0.0732,
+    0.9504,
+    0.9268
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "32K",
+      "name": "32K",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1536,
+      "y": 0.3113
+    },
+    {
+      "id": "SQW",
+      "name": "SQW",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1536,
+      "y": 0.3834
+    },
+    {
+      "id": "SCL",
+      "name": "SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.1536,
+      "y": 0.4556
+    },
+    {
+      "id": "SDA",
+      "name": "SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.1536,
+      "y": 0.5278
+    },
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1536,
+      "y": 0.5999
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1536,
+      "y": 0.6721
+    }
+  ]
+}

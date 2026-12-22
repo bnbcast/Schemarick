@@ -1,0 +1,18 @@
+{
+  "slug": "dfplayer-mini",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2406,
+  "clipNegMax": 0.1711,
+  "fgRatio": 0.2054,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "arduinoecia.com.br",
+  "sourceUrl": "https://www.arduinoecia.com.br/wp-content/uploads/2025/01/Modulo-MP3-DFPlayer-Mini-01.png"
+}

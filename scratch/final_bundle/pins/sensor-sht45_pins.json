@@ -1,0 +1,76 @@
+{
+  "slug": "sensor-sht45",
+  "name": "Sensirion SHT45 Humidity/Temp Sensor",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DIP",
+  "dimsMm": [
+    1.5,
+    1.5,
+    0.5
+  ],
+  "w": 505,
+  "h": 512,
+  "hiresW": 506,
+  "hiresH": 513,
+  "bbox": [
+    0.0494,
+    0.0487,
+    0.9506,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "SDA",
+      "type": "signal",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.0568,
+      "y": 0.2423
+    },
+    {
+      "id": "2",
+      "name": "SCL",
+      "type": "clock",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.0568,
+      "y": 0.5055
+    },
+    {
+      "id": "3",
+      "name": "VDD",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0568,
+      "y": 0.7687
+    },
+    {
+      "id": "4",
+      "name": "VSS",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.9432,
+      "y": 0.7687
+    },
+    {
+      "id": "PAD",
+      "name": "Die pad (center)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9432,
+      "y": 0.5055
+    }
+  ]
+}

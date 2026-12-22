@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-lenovo-loq-15aph8",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2767,
+  "clipNegMax": 0.184,
+  "fgRatio": 0.3778,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "product.hstatic.net",
+  "sourceUrl": "https://product.hstatic.net/200000722513/product/82xt00btvn_555050c06a2d44d1b7b0b5bcbfb18eb6_master.png"
+}

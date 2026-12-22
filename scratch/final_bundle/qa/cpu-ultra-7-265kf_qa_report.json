@@ -1,0 +1,18 @@
+{
+  "slug": "cpu-ultra-7-265kf",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2244,
+  "clipNegMax": 0.1962,
+  "fgRatio": 0.7572,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "centurytech.sg",
+  "sourceUrl": "https://www.centurytech.sg/wp-content/uploads/2025/01/61aH6Abr0zL._AC_SX522_.webp"
+}

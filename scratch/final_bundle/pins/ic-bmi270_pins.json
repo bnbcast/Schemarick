@@ -1,0 +1,169 @@
+{
+  "slug": "ic-bmi270",
+  "name": "Bosch BMI270 6-Axis IMU IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "MEMS_LGA_SENSOR",
+  "dimsMm": [
+    2.5,
+    3,
+    0.83
+  ],
+  "w": 512,
+  "h": 407,
+  "hiresW": 516,
+  "hiresH": 410,
+  "bbox": [
+    0.0504,
+    0.0634,
+    0.9496,
+    0.9366
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "SDO",
+      "type": "signal",
+      "buses": [
+        "I2C",
+        "SPI"
+      ],
+      "x": 0.0748,
+      "y": 0.1886
+    },
+    {
+      "id": "2",
+      "name": "ASDx",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0748,
+      "y": 0.2924
+    },
+    {
+      "id": "3",
+      "name": "ASCx",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0748,
+      "y": 0.3962
+    },
+    {
+      "id": "4",
+      "name": "INT1",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.0748,
+      "y": 0.5
+    },
+    {
+      "id": "5",
+      "name": "VDDIO",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0748,
+      "y": 0.6038
+    },
+    {
+      "id": "6",
+      "name": "GNDIO",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0748,
+      "y": 0.7076
+    },
+    {
+      "id": "7",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.0748,
+      "y": 0.8114
+    },
+    {
+      "id": "8",
+      "name": "VDD",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9252,
+      "y": 0.8114
+    },
+    {
+      "id": "9",
+      "name": "INT2",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.9252,
+      "y": 0.7076
+    },
+    {
+      "id": "10",
+      "name": "OCSB",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9252,
+      "y": 0.6038
+    },
+    {
+      "id": "11",
+      "name": "OSDO",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9252,
+      "y": 0.5
+    },
+    {
+      "id": "12",
+      "name": "CSB",
+      "type": "digital",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.9252,
+      "y": 0.3962
+    },
+    {
+      "id": "13",
+      "name": "SCx",
+      "type": "clock",
+      "buses": [
+        "I2C",
+        "SPI"
+      ],
+      "x": 0.9252,
+      "y": 0.2924
+    },
+    {
+      "id": "14",
+      "name": "SDx",
+      "type": "signal",
+      "buses": [
+        "I2C",
+        "SPI"
+      ],
+      "x": 0.9252,
+      "y": 0.1886
+    }
+  ]
+}

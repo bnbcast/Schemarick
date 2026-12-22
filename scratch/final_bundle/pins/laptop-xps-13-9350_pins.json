@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-xps-13-9350",
+  "name": "Dell XPS 13 9350 (2024, Lunar Lake)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    58.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 340,
+  "hiresW": 1123,
+  "hiresH": 745,
+  "bbox": [
+    0.0499,
+    0.0752,
+    0.9501,
+    0.9248
+  ],
+  "source": "laptopmountain.com",
+  "sourceUrl": "https://laptopmountain.com/cdn/shop/files/9350.png?v=1699495264&width=1445",
+  "clipScore": 0.2369,
+  "pins": [
+    {
+      "id": "USBC",
+      "name": "2\u00d7 TB4 (charge)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1723,
+      "y": 0.8314
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2815,
+      "y": 0.8314
+    },
+    {
+      "id": "DISPLAY",
+      "name": "13.4in display",
+      "type": "signal",
+      "buses": [
+        "Touch"
+      ],
+      "x": 0.3908,
+      "y": 0.8314
+    },
+    {
+      "id": "RAM",
+      "name": "LPDDR5x (in-package)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8314
+    },
+    {
+      "id": "STORAGE",
+      "name": "M.2 slot",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6092,
+      "y": 0.8314
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7185,
+      "y": 0.8314
+    },
+    {
+      "id": "BATT",
+      "name": "55Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8277,
+      "y": 0.8314
+    }
+  ]
+}

@@ -1,0 +1,236 @@
+{
+  "slug": "ic-ad8232",
+  "name": "ADI AD8232 ECG Front-End IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "QFN_DFN",
+  "dimsMm": [
+    7,
+    7,
+    3.2
+  ],
+  "w": 512,
+  "h": 474,
+  "hiresW": 516,
+  "hiresH": 478,
+  "bbox": [
+    0.0504,
+    0.0544,
+    0.9496,
+    0.9456
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "HPDRIVE",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0665,
+      "y": 0.1816
+    },
+    {
+      "id": "2",
+      "name": "+IN",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0665,
+      "y": 0.2452
+    },
+    {
+      "id": "3",
+      "name": "-IN",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0665,
+      "y": 0.3089
+    },
+    {
+      "id": "4",
+      "name": "RLDFB",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0665,
+      "y": 0.3726
+    },
+    {
+      "id": "5",
+      "name": "RLD",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0665,
+      "y": 0.4363
+    },
+    {
+      "id": "6",
+      "name": "SW",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0665,
+      "y": 0.5
+    },
+    {
+      "id": "7",
+      "name": "OPAMP+",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0665,
+      "y": 0.5637
+    },
+    {
+      "id": "8",
+      "name": "REFOUT",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0665,
+      "y": 0.6274
+    },
+    {
+      "id": "9",
+      "name": "OPAMP-",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0665,
+      "y": 0.6911
+    },
+    {
+      "id": "10",
+      "name": "OUT",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0665,
+      "y": 0.7548
+    },
+    {
+      "id": "11",
+      "name": "LOD-",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0665,
+      "y": 0.8184
+    },
+    {
+      "id": "12",
+      "name": "LOD+",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9335,
+      "y": 0.8184
+    },
+    {
+      "id": "13",
+      "name": "SDN",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9335,
+      "y": 0.7548
+    },
+    {
+      "id": "14",
+      "name": "AC/DC",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9335,
+      "y": 0.6911
+    },
+    {
+      "id": "15",
+      "name": "FR",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9335,
+      "y": 0.6274
+    },
+    {
+      "id": "16",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.9335,
+      "y": 0.5637
+    },
+    {
+      "id": "17",
+      "name": "+VS",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9335,
+      "y": 0.5
+    },
+    {
+      "id": "18",
+      "name": "REFIN",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9335,
+      "y": 0.4363
+    },
+    {
+      "id": "19",
+      "name": "IAOUT",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9335,
+      "y": 0.3726
+    },
+    {
+      "id": "20",
+      "name": "HPSENSE",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9335,
+      "y": 0.3089
+    },
+    {
+      "id": "EP",
+      "name": "EP",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9335,
+      "y": 0.2452
+    }
+  ]
+}

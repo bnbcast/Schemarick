@@ -1,0 +1,67 @@
+{
+  "slug": "gpu-rtx5070-ti",
+  "name": "GeForce RTX 5070 Ti (16GB)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    39.2,
+    3.2
+  ],
+  "w": 512,
+  "h": 392,
+  "hiresW": 1278,
+  "hiresH": 979,
+  "bbox": [
+    0.0493,
+    0.0644,
+    0.9507,
+    0.9356
+  ],
+  "source": "media.ldlc.com",
+  "sourceUrl": "https://media.ldlc.com/r1600/ld/products/00/06/24/04/LD0006240461.jpg",
+  "clipScore": 0.2368,
+  "pins": [
+    {
+      "id": "PCIE_EDGE",
+      "name": "PCIe x16 edge",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.2539,
+      "y": 0.8624
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.3359,
+      "y": 0.8624
+    },
+    {
+      "id": "PWR12V",
+      "name": "Aux inlet",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.5,
+      "y": 0.1488
+    },
+    {
+      "id": "IO",
+      "name": "Display outputs",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8582,
+      "y": 0.5056
+    }
+  ]
+}

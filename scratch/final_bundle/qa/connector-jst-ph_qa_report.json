@@ -1,0 +1,18 @@
+{
+  "slug": "connector-jst-ph",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2382,
+  "clipNegMax": 0.2025,
+  "fgRatio": 0.3172,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "cdn11.bigcommerce.com",
+  "sourceUrl": "https://cdn11.bigcommerce.com/s-tnsp6i3ma6/products/7733/images/18518/455-1708-nd_conn-header-ph-top-6pos-2mm-main-600px_1__56369.1568244484.386.513.jpg?c=2"
+}

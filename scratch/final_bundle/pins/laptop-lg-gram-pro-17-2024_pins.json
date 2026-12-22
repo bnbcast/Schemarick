@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-lg-gram-pro-17-2024",
+  "name": "LG gram Pro 17 (2024, 17Z90SP)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    58.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 403,
+  "hiresW": 788,
+  "hiresH": 621,
+  "bbox": [
+    0.0495,
+    0.0628,
+    0.9505,
+    0.9372
+  ],
+  "source": "media.us.lg.com",
+  "sourceUrl": "https://media.us.lg.com/transform/ecomm-PDPGallery-1100x730/7da1731e-3343-43ee-8aeb-8f4558189b09/LAPTOP_17z90sp-e-adb9u1_gallery_01_5000x5000?io=transform:fill,width:1536",
+  "clipScore": 0.2219,
+  "pins": [
+    {
+      "id": "USBC",
+      "name": "2\u00d7 USB-C (charge)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.172,
+      "y": 0.841
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2813,
+      "y": 0.841
+    },
+    {
+      "id": "DISPLAY",
+      "name": "17in WQXGA 144Hz",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3907,
+      "y": 0.841
+    },
+    {
+      "id": "RAM",
+      "name": "16GB LPDDR5X",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.841
+    },
+    {
+      "id": "STORAGE",
+      "name": "NVMe Gen4 1TB",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6093,
+      "y": 0.841
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7187,
+      "y": 0.841
+    },
+    {
+      "id": "BATT",
+      "name": "77/90Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.828,
+      "y": 0.841
+    }
+  ]
+}

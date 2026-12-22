@@ -1,0 +1,107 @@
+{
+  "slug": "nrf24l01-module",
+  "name": "NRF24L01+ 2.4 GHz Module",
+  "cat": "Power & Modules",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    42,
+    49,
+    3.2
+  ],
+  "w": 512,
+  "h": 194,
+  "hiresW": 850,
+  "hiresH": 322,
+  "bbox": [
+    0.0494,
+    0.1304,
+    0.9506,
+    0.8696
+  ],
+  "source": "static.optimusdigital.ro",
+  "sourceUrl": "https://static.optimusdigital.ro/6413-thickbox_default/long-range-nrf24l01-module-24-ghz.jpg",
+  "clipScore": 0.2368,
+  "pins": [
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1775,
+      "y": 0.7979
+    },
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2704,
+      "y": 0.7979
+    },
+    {
+      "id": "CE",
+      "name": "CE",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.3633,
+      "y": 0.7979
+    },
+    {
+      "id": "CSN",
+      "name": "CSN\u0305",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.4563,
+      "y": 0.7979
+    },
+    {
+      "id": "SCK",
+      "name": "SCK",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.5492,
+      "y": 0.7979
+    },
+    {
+      "id": "MOSI",
+      "name": "MOSI",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.6421,
+      "y": 0.7979
+    },
+    {
+      "id": "MISO",
+      "name": "MISO",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.7351,
+      "y": 0.7979
+    },
+    {
+      "id": "IRQ",
+      "name": "IRQ",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.828,
+      "y": 0.7979
+    }
+  ]
+}

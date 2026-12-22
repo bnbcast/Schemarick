@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-latitude-7450",
+  "name": "Dell Latitude 7450",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    313,
+    222.75,
+    3.2
+  ],
+  "w": 477,
+  "h": 382,
+  "hiresW": 477,
+  "hiresH": 382,
+  "bbox": [
+    0.0503,
+    0.0628,
+    0.9497,
+    0.9372
+  ],
+  "source": "res.cloudinary.com",
+  "sourceUrl": "https://res.cloudinary.com/uc-technology-inc/image/upload/q_auto:best,f_auto/v1776084934/gizmogo3.0/gizmogoAdmin_product/prod/gizmogo_laptops_dell_latitude_7450.png",
+  "clipScore": 0.2195,
+  "pins": [
+    {
+      "id": "USBC",
+      "name": "2\u00d7 TB4 (charge)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1726,
+      "y": 0.841
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2817,
+      "y": 0.841
+    },
+    {
+      "id": "DISPLAY",
+      "name": "14in WVA",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3909,
+      "y": 0.841
+    },
+    {
+      "id": "RAM",
+      "name": "LPDDR5x onboard",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.841
+    },
+    {
+      "id": "STORAGE",
+      "name": "M.2 2230",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6091,
+      "y": 0.841
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7183,
+      "y": 0.841
+    },
+    {
+      "id": "BATT",
+      "name": "38/57Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8274,
+      "y": 0.841
+    }
+  ]
+}

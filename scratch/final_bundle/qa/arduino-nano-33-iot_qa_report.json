@@ -1,0 +1,18 @@
+{
+  "slug": "arduino-nano-33-iot",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2268,
+  "clipNegMax": 0.1947,
+  "fgRatio": 0.5275,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "makerspaces.com",
+  "sourceUrl": "https://www.makerspaces.com/wp-content/uploads/2017/01/arduino-uno-board-tutorial-beginners2.jpg"
+}

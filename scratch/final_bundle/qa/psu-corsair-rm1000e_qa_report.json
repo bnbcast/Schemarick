@@ -1,0 +1,18 @@
+{
+  "slug": "psu-corsair-rm1000e",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2779,
+  "clipNegMax": 0.1773,
+  "fgRatio": 0.6585,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "cdn1.centrecom.com.au",
+  "sourceUrl": "https://cdn1.centrecom.com.au/images/upload/0216929_0.jpeg"
+}

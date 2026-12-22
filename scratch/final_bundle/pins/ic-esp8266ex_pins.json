@@ -1,0 +1,360 @@
+{
+  "slug": "ic-esp8266ex",
+  "name": "Espressif ESP8266EX SoC IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "QFN_DFN",
+  "dimsMm": [
+    7,
+    7,
+    3.2
+  ],
+  "w": 512,
+  "h": 474,
+  "hiresW": 516,
+  "hiresH": 478,
+  "bbox": [
+    0.0504,
+    0.0544,
+    0.9496,
+    0.9456
+  ],
+  "source": "blender-cycles-jedec",
+  "sourceUrl": "https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/255cd7ac37ae896268122e58f090fb2b20c4ef0e/RF_Module.3dshapes/ESP-12E.step",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "VDDA",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.1816
+    },
+    {
+      "id": "2",
+      "name": "LNA",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0665,
+      "y": 0.2214
+    },
+    {
+      "id": "3",
+      "name": "VDD3P3",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.2612
+    },
+    {
+      "id": "4",
+      "name": "VDD3P3",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.301
+    },
+    {
+      "id": "5",
+      "name": "VDD_RTC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.3408
+    },
+    {
+      "id": "6",
+      "name": "TOUT",
+      "type": "signal",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.0665,
+      "y": 0.3806
+    },
+    {
+      "id": "7",
+      "name": "CHIP_EN",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0665,
+      "y": 0.4204
+    },
+    {
+      "id": "8",
+      "name": "XPD_DCDC",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0665,
+      "y": 0.4602
+    },
+    {
+      "id": "9",
+      "name": "MTMS",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0665,
+      "y": 0.5
+    },
+    {
+      "id": "10",
+      "name": "MTDI",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0665,
+      "y": 0.5398
+    },
+    {
+      "id": "11",
+      "name": "VDDPST",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.5796
+    },
+    {
+      "id": "12",
+      "name": "MTCK",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0665,
+      "y": 0.6194
+    },
+    {
+      "id": "13",
+      "name": "MTDO",
+      "type": "digital",
+      "buses": [
+        "CTRL",
+        "GPIO"
+      ],
+      "x": 0.0665,
+      "y": 0.6592
+    },
+    {
+      "id": "14",
+      "name": "GPIO2",
+      "type": "digital",
+      "buses": [
+        "CTRL",
+        "GPIO"
+      ],
+      "x": 0.0665,
+      "y": 0.699
+    },
+    {
+      "id": "15",
+      "name": "GPIO0",
+      "type": "digital",
+      "buses": [
+        "CTRL",
+        "GPIO"
+      ],
+      "x": 0.0665,
+      "y": 0.7388
+    },
+    {
+      "id": "16",
+      "name": "GPIO4",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0665,
+      "y": 0.7786
+    },
+    {
+      "id": "17",
+      "name": "VDDPST",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.8184
+    },
+    {
+      "id": "18",
+      "name": "SDIO2/GPIO9",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9335,
+      "y": 0.8184
+    },
+    {
+      "id": "19",
+      "name": "SDIO3/GPIO10",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9335,
+      "y": 0.7786
+    },
+    {
+      "id": "20",
+      "name": "SDIO_CMD/GPIO11",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9335,
+      "y": 0.7388
+    },
+    {
+      "id": "21",
+      "name": "SDIO_CLK/GPIO6",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9335,
+      "y": 0.699
+    },
+    {
+      "id": "22",
+      "name": "SDIO0/GPIO7",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9335,
+      "y": 0.6592
+    },
+    {
+      "id": "23",
+      "name": "SDIO1/GPIO8",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9335,
+      "y": 0.6194
+    },
+    {
+      "id": "24",
+      "name": "GPIO5",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9335,
+      "y": 0.5796
+    },
+    {
+      "id": "25",
+      "name": "U0RXD",
+      "type": "signal",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.9335,
+      "y": 0.5398
+    },
+    {
+      "id": "26",
+      "name": "U0TXD",
+      "type": "signal",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.9335,
+      "y": 0.5
+    },
+    {
+      "id": "27",
+      "name": "XTAL_OUT",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9335,
+      "y": 0.4602
+    },
+    {
+      "id": "28",
+      "name": "XTAL_IN",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9335,
+      "y": 0.4204
+    },
+    {
+      "id": "29",
+      "name": "VDDD",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9335,
+      "y": 0.3806
+    },
+    {
+      "id": "30",
+      "name": "VDDA",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9335,
+      "y": 0.3408
+    },
+    {
+      "id": "31",
+      "name": "RES12K",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9335,
+      "y": 0.301
+    },
+    {
+      "id": "32",
+      "name": "EXT_RSTB",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9335,
+      "y": 0.2612
+    },
+    {
+      "id": "33",
+      "name": "GND (ePad)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.9335,
+      "y": 0.2214
+    }
+  ]
+}

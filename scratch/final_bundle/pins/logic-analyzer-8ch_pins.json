@@ -1,0 +1,126 @@
+{
+  "slug": "logic-analyzer-8ch",
+  "name": "8-Channel USB Logic Analyzer",
+  "cat": "Power & Modules",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    61.6,
+    30.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 282,
+  "hiresW": 726,
+  "hiresH": 400,
+  "bbox": [
+    0.0496,
+    0.09,
+    0.9504,
+    0.91
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1919,
+      "y": 0.7796
+    },
+    {
+      "id": "D0",
+      "name": "D0",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.2604,
+      "y": 0.7796
+    },
+    {
+      "id": "D1",
+      "name": "D1",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.3288,
+      "y": 0.7796
+    },
+    {
+      "id": "D2",
+      "name": "D2",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.3973,
+      "y": 0.7796
+    },
+    {
+      "id": "D3",
+      "name": "D3",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.4657,
+      "y": 0.7796
+    },
+    {
+      "id": "D4",
+      "name": "D4",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.5343,
+      "y": 0.7796
+    },
+    {
+      "id": "D5",
+      "name": "D5",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.6027,
+      "y": 0.7796
+    },
+    {
+      "id": "D6",
+      "name": "D6",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.6712,
+      "y": 0.7796
+    },
+    {
+      "id": "D7",
+      "name": "D7",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.7396,
+      "y": 0.7796
+    },
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8081,
+      "y": 0.7796
+    }
+  ]
+}

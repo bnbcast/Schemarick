@@ -1,0 +1,107 @@
+{
+  "slug": "ads1115",
+  "name": "ADS1115 16-bit ADC Module",
+  "cat": "Sensors",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    39.2,
+    28,
+    3.2
+  ],
+  "w": 512,
+  "h": 331,
+  "hiresW": 1025,
+  "hiresH": 663,
+  "bbox": [
+    0.0498,
+    0.0769,
+    0.9502,
+    0.9231
+  ],
+  "source": "rees52.com",
+  "sourceUrl": "https://rees52.com/cdn/shop/files/RS1120-3.jpg?v=1711141864&width=1206",
+  "clipScore": 0.2964,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2366,
+      "y": 0.8311
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.3127,
+      "y": 0.8311
+    },
+    {
+      "id": "SCL",
+      "name": "SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.3888,
+      "y": 0.8311
+    },
+    {
+      "id": "SDA",
+      "name": "SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.4648,
+      "y": 0.8311
+    },
+    {
+      "id": "A0",
+      "name": "A0",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.5352,
+      "y": 0.8311
+    },
+    {
+      "id": "A1",
+      "name": "A1",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.6112,
+      "y": 0.8311
+    },
+    {
+      "id": "A2",
+      "name": "A2",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.6873,
+      "y": 0.8311
+    },
+    {
+      "id": "A3",
+      "name": "A3",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.7634,
+      "y": 0.8311
+    }
+  ]
+}

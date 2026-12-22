@@ -1,0 +1,126 @@
+{
+  "slug": "ic-cn3791",
+  "name": "Consonance CN3791 Solar Charger IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "TSSOP",
+  "dimsMm": [
+    4.4,
+    4.4,
+    3.2
+  ],
+  "w": 512,
+  "h": 471,
+  "hiresW": 516,
+  "hiresH": 475,
+  "bbox": [
+    0.0504,
+    0.0547,
+    0.9496,
+    0.9453
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "VG",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.061,
+      "y": 0.1495
+    },
+    {
+      "id": "2",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.061,
+      "y": 0.3279
+    },
+    {
+      "id": "3",
+      "name": "CHRG",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.061,
+      "y": 0.5063
+    },
+    {
+      "id": "4",
+      "name": "DONE",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.061,
+      "y": 0.6847
+    },
+    {
+      "id": "5",
+      "name": "COM",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.061,
+      "y": 0.8631
+    },
+    {
+      "id": "6",
+      "name": "MPPT",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.939,
+      "y": 0.8631
+    },
+    {
+      "id": "7",
+      "name": "BAT",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.939,
+      "y": 0.6847
+    },
+    {
+      "id": "8",
+      "name": "CSP",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.939,
+      "y": 0.5063
+    },
+    {
+      "id": "9",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.939,
+      "y": 0.3279
+    },
+    {
+      "id": "10",
+      "name": "DRV",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.939,
+      "y": 0.1495
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "slug": "soc-apple-a15-bionic",
+  "name": "Apple A15 Bionic SoC",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    56,
+    56,
+    3.2
+  ],
+  "w": 512,
+  "h": 423,
+  "hiresW": 996,
+  "hiresH": 822,
+  "bbox": [
+    0.0492,
+    0.0596,
+    0.9508,
+    0.9404
+  ],
+  "source": "unitedlex.com",
+  "sourceUrl": "https://unitedlex.com/wp-content/uploads/2023/04/Revealing-hidden-innovations_V1.jpg",
+  "clipScore": 0.2481,
+  "pins": [
+    {
+      "id": "VCCIN",
+      "name": "VCCIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2375,
+      "y": 0.3397
+    },
+    {
+      "id": "VCORE",
+      "name": "VCORE",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2375,
+      "y": 0.5
+    },
+    {
+      "id": "VCCIO",
+      "name": "VCCIO",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2375,
+      "y": 0.6603
+    },
+    {
+      "id": "VSS",
+      "name": "VSS (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.7625,
+      "y": 0.5
+    },
+    {
+      "id": "PLTRST",
+      "name": "PLTRST#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.7625,
+      "y": 0.3397
+    },
+    {
+      "id": "BCLK",
+      "name": "BCLK",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7625,
+      "y": 0.6603
+    }
+  ]
+}

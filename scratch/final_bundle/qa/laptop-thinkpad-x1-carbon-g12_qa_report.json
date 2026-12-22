@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-thinkpad-x1-carbon-g12",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2355,
+  "clipNegMax": 0.1939,
+  "fgRatio": 0.3306,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "ifdalivestorage.blob.core.windows.net",
+  "sourceUrl": "https://ifdalivestorage.blob.core.windows.net/user-uploads/87186/mid-size/AFh7CGi27P7T2iUoMQbkuuyR8GBS1cxD0W8F8Od5m7U9ZmlNLcgF9bYbYD3b8ZUtA2QLA1g64mgtoTovb4PXgSQBvdJlxGMUniR2rIa2eSdOiViOkY8hsGoAyJHIrcjjpXpKxpwpj6aYiqsuL9Ap80sPXeBD3g9DQ9G2mWYwJWw3gTrC9zfBTQOKkB0answ4YtZLXSqbGbQeCdVKIpEWWQiAqocpo6pateVhmJSvYwsLunerJZD6FNB9xn"
+}

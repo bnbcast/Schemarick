@@ -1,0 +1,18 @@
+{
+  "slug": "gpu-gtx480",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2655,
+  "clipNegMax": 0.174,
+  "fgRatio": 0.4483,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "secretguardian.com",
+  "sourceUrl": "https://www.secretguardian.com/wp-content/uploads/2021/09/1569932816-nvidia-geforce-gtx-480-600x600.png"
+}

@@ -1,0 +1,66 @@
+{
+  "slug": "xl4015-buck-module",
+  "name": "XL4015 Buck Converter Module (5A)",
+  "cat": "Power & Modules",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    53.2,
+    30.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 319,
+  "hiresW": 726,
+  "hiresH": 452,
+  "bbox": [
+    0.0496,
+    0.0796,
+    0.9504,
+    0.9204
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "IN+",
+      "name": "IN+",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2028,
+      "y": 0.4172
+    },
+    {
+      "id": "IN-",
+      "name": "IN\u2212",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2028,
+      "y": 0.5191
+    },
+    {
+      "id": "OUT+",
+      "name": "OUT+",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8052,
+      "y": 0.4172
+    },
+    {
+      "id": "OUT-",
+      "name": "OUT\u2212",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8052,
+      "y": 0.5191
+    }
+  ]
+}

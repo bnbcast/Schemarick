@@ -1,0 +1,18 @@
+{
+  "slug": "ddr4-sodimm",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2922,
+  "clipNegMax": 0.1718,
+  "fgRatio": 0.2739,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "a.allegroimg.com",
+  "sourceUrl": "https://a.allegroimg.com/original/29ebc9/ea4857ca449e9846e3dfb0351a53/Pamiec-RAM-Samsung-do-laptopa-SODIMM-DDR4-8-GB-3200-MHz-CL22-1-2V"
+}

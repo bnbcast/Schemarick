@@ -1,0 +1,176 @@
+{
+  "slug": "conn-jst-gh",
+  "name": "JST GH 1.25mm Wire-to-Board Connector (Series 105)",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "JST_CONNECTOR",
+  "dimsMm": [
+    37.5,
+    7.5,
+    3.2
+  ],
+  "w": 512,
+  "h": 246,
+  "hiresW": 516,
+  "hiresH": 248,
+  "bbox": [
+    0.0504,
+    0.1048,
+    0.9496,
+    0.8952
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "Circuit 1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1605,
+      "y": 0.8553
+    },
+    {
+      "id": "2",
+      "name": "Circuit 2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.209,
+      "y": 0.8553
+    },
+    {
+      "id": "3",
+      "name": "Circuit 3",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.2575,
+      "y": 0.8553
+    },
+    {
+      "id": "4",
+      "name": "Circuit 4",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.306,
+      "y": 0.8553
+    },
+    {
+      "id": "5",
+      "name": "Circuit 5",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3545,
+      "y": 0.8553
+    },
+    {
+      "id": "6",
+      "name": "Circuit 6",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.403,
+      "y": 0.8553
+    },
+    {
+      "id": "7",
+      "name": "Circuit 7",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.4515,
+      "y": 0.8553
+    },
+    {
+      "id": "8",
+      "name": "Circuit 8",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8553
+    },
+    {
+      "id": "9",
+      "name": "Circuit 9",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5485,
+      "y": 0.8553
+    },
+    {
+      "id": "10",
+      "name": "Circuit 10",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.597,
+      "y": 0.8553
+    },
+    {
+      "id": "11",
+      "name": "Circuit 11",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6455,
+      "y": 0.8553
+    },
+    {
+      "id": "12",
+      "name": "Circuit 12",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.694,
+      "y": 0.8553
+    },
+    {
+      "id": "13",
+      "name": "Circuit 13",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7425,
+      "y": 0.8553
+    },
+    {
+      "id": "14",
+      "name": "Circuit 14",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.791,
+      "y": 0.8553
+    },
+    {
+      "id": "15",
+      "name": "Circuit 15",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8395,
+      "y": 0.8553
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "slug": "gpu-8800-ultra",
+  "name": "NVIDIA GeForce 8800 Ultra (2007)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    39.2,
+    3.2
+  ],
+  "w": 512,
+  "h": 263,
+  "hiresW": 731,
+  "hiresH": 375,
+  "bbox": [
+    0.0492,
+    0.096,
+    0.9508,
+    0.904
+  ],
+  "source": "tpucdn.com",
+  "sourceUrl": "https://tpucdn.com/gpu-specs/images/c/195-front.jpg",
+  "clipScore": 0.2266,
+  "pins": [
+    {
+      "id": "PCIE_EDGE",
+      "name": "PCIe x16 edge",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.2539,
+      "y": 0.8361
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.3359,
+      "y": 0.8361
+    },
+    {
+      "id": "PWR12V",
+      "name": "Aux power",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.5,
+      "y": 0.1743
+    },
+    {
+      "id": "IO",
+      "name": "Display outputs",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8583,
+      "y": 0.5052
+    }
+  ]
+}

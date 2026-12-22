@@ -1,0 +1,186 @@
+{
+  "slug": "ic-hmc5883l",
+  "name": "Honeywell HMC5883L Magnetometer (LCC-16)",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "MEMS_LGA_SENSOR",
+  "dimsMm": [
+    3,
+    3,
+    3.2
+  ],
+  "w": 512,
+  "h": 407,
+  "hiresW": 516,
+  "hiresH": 410,
+  "bbox": [
+    0.0504,
+    0.0634,
+    0.9496,
+    0.9366
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "SCL",
+      "name": "SCL (1)",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.0748,
+      "y": 0.1886
+    },
+    {
+      "id": "VDD",
+      "name": "VDD (2)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0748,
+      "y": 0.2776
+    },
+    {
+      "id": "NC3",
+      "name": "NC (3)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0748,
+      "y": 0.3666
+    },
+    {
+      "id": "S1",
+      "name": "S1 (4)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0748,
+      "y": 0.4555
+    },
+    {
+      "id": "NC5",
+      "name": "NC (5)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0748,
+      "y": 0.5445
+    },
+    {
+      "id": "NC6",
+      "name": "NC (6)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0748,
+      "y": 0.6334
+    },
+    {
+      "id": "NC7",
+      "name": "NC (7)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0748,
+      "y": 0.7224
+    },
+    {
+      "id": "SETP",
+      "name": "SETP (8)",
+      "type": "analog",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0748,
+      "y": 0.8114
+    },
+    {
+      "id": "SDA",
+      "name": "SDA (16)",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.9252,
+      "y": 0.8114
+    },
+    {
+      "id": "DRDY",
+      "name": "DRDY (15)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9252,
+      "y": 0.7224
+    },
+    {
+      "id": "NC14",
+      "name": "NC (14)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9252,
+      "y": 0.6334
+    },
+    {
+      "id": "VDDIO",
+      "name": "VDDIO (13)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9252,
+      "y": 0.5445
+    },
+    {
+      "id": "SETC",
+      "name": "SETC (12)",
+      "type": "analog",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9252,
+      "y": 0.4555
+    },
+    {
+      "id": "GNDB",
+      "name": "GND (11)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.9252,
+      "y": 0.3666
+    },
+    {
+      "id": "C1",
+      "name": "C1 (10)",
+      "type": "analog",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9252,
+      "y": 0.2776
+    },
+    {
+      "id": "GNDA",
+      "name": "GND (9)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.9252,
+      "y": 0.1886
+    }
+  ]
+}

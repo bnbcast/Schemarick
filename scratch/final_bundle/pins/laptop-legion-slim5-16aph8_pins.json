@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-legion-slim5-16aph8",
+  "name": "Lenovo Legion Slim 5 16APH8",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    58.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 462,
+  "hiresW": 930,
+  "hiresH": 839,
+  "bbox": [
+    0.0495,
+    0.0548,
+    0.9505,
+    0.9452
+  ],
+  "source": "media.notebookinfo.de",
+  "sourceUrl": "https://media.notebookinfo.de/produkt/44927/841x752/center/f3f5f7/lenovo-legion-slim-5-g8-16aph8-82y9cto1wwde1-5.jpg",
+  "clipScore": 0.3194,
+  "pins": [
+    {
+      "id": "USBC",
+      "name": "USB-C PD 140W in",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.172,
+      "y": 0.8473
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2813,
+      "y": 0.8473
+    },
+    {
+      "id": "DISPLAY",
+      "name": "16in IPS",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3907,
+      "y": 0.8473
+    },
+    {
+      "id": "RAM",
+      "name": "2\u00d7 DDR5 SODIMM",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8473
+    },
+    {
+      "id": "STORAGE",
+      "name": "2\u00d7 M.2 2280",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6093,
+      "y": 0.8473
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7187,
+      "y": 0.8473
+    },
+    {
+      "id": "BATT",
+      "name": "60/80Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.828,
+      "y": 0.8473
+    }
+  ]
+}

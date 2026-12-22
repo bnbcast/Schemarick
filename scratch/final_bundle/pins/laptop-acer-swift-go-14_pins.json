@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-acer-swift-go-14",
+  "name": "Acer Swift Go 14 (SFG14-73, 2024)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    312.9,
+    217.9,
+    14.9
+  ],
+  "w": 512,
+  "h": 383,
+  "hiresW": 897,
+  "hiresH": 671,
+  "bbox": [
+    0.0491,
+    0.0656,
+    0.9509,
+    0.9344
+  ],
+  "source": "tanphat.com.vn",
+  "sourceUrl": "https://tanphat.com.vn/media/product/7214_laptop_acer_swift_go_14_sfg14_41_r5jk_nx_kg3sv_002__1_.jpg",
+  "clipScore": 0.2755,
+  "pins": [
+    {
+      "id": "USBC",
+      "name": "2\u00d7 TB4 (charge)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1717,
+      "y": 0.8389
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2811,
+      "y": 0.8389
+    },
+    {
+      "id": "DISPLAY",
+      "name": "14in panel",
+      "type": "signal",
+      "buses": [
+        "Touch"
+      ],
+      "x": 0.3906,
+      "y": 0.8389
+    },
+    {
+      "id": "RAM",
+      "name": "LPDDR5X",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8389
+    },
+    {
+      "id": "STORAGE",
+      "name": "M.2 Gen4",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6094,
+      "y": 0.8389
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7189,
+      "y": 0.8389
+    },
+    {
+      "id": "BATT",
+      "name": "65Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8283,
+      "y": 0.8389
+    }
+  ]
+}

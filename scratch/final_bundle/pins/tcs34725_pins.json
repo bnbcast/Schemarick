@@ -1,0 +1,87 @@
+{
+  "slug": "tcs34725",
+  "name": "TCS34725 Color Sensor",
+  "cat": "Sensors",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    33.6,
+    29.4,
+    3.2
+  ],
+  "w": 508,
+  "h": 423,
+  "hiresW": 508,
+  "hiresH": 423,
+  "bbox": [
+    0.0492,
+    0.0591,
+    0.9508,
+    0.9409
+  ],
+  "source": "az-delivery.uk",
+  "sourceUrl": "https://www.az-delivery.uk/cdn/shop/products/tcs34725-rgb-farb-sensor-mit-infrarot-filter-diy-modul-zur-farb-erkennung-kompatibel-mit-arduino-414913.jpg?v=1679399266&width=1200",
+  "clipScore": 0.2163,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2744,
+      "y": 0.8477
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.3632,
+      "y": 0.8477
+    },
+    {
+      "id": "SCL",
+      "name": "SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.4453,
+      "y": 0.8477
+    },
+    {
+      "id": "SDA",
+      "name": "SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.5273,
+      "y": 0.8477
+    },
+    {
+      "id": "INT",
+      "name": "INT",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.6163,
+      "y": 0.8477
+    },
+    {
+      "id": "LED",
+      "name": "LED",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.6983,
+      "y": 0.8477
+    }
+  ]
+}

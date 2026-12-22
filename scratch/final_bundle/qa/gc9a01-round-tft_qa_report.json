@@ -1,0 +1,18 @@
+{
+  "slug": "gc9a01-round-tft",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2469,
+  "clipNegMax": 0.209,
+  "fgRatio": 0.1492,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "i5.walmartimages.com",
+  "sourceUrl": "https://i5.walmartimages.com/seo/TFT-LCD-Display-Module-Round-RGB-240-240-GC9A01-Driver-4-Wire-SPI-Interface-H8_2ede6c35-5543-457f-9d56-53eea48c9b66.092db5afc9ce1beee5b760bcea68b5dd.jpeg"
+}

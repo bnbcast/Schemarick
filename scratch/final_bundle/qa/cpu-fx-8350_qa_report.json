@@ -1,0 +1,18 @@
+{
+  "slug": "cpu-fx-8350",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.3374,
+  "clipNegMax": 0.2433,
+  "fgRatio": 0.7779,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "tpucdn.com",
+  "sourceUrl": "https://tpucdn.com/cpu-specs/images/chips/1099-front.small.jpg"
+}

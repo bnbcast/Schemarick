@@ -1,0 +1,84 @@
+{
+  "slug": "arduino-uno",
+  "source_repo": "Hanqaqa/Easyduino",
+  "source_path": "Atmega328p Arduino Uno/Easyduino_Atmega.kicad_pcb",
+  "stats": {
+    "kicad_version": "20260206",
+    "generator_version": "10.0",
+    "footprints": 38,
+    "segments": 391,
+    "vias": 106,
+    "zones": 9,
+    "nets": 0,
+    "models": 36,
+    "size_bytes": 994235
+  },
+  "layers": {
+    "F.Cu": {
+      "file": "layers/F_Cu.svg",
+      "bytes": 252321
+    },
+    "In1.Cu": {
+      "file": "layers/In1_Cu.svg",
+      "bytes": 90833
+    },
+    "In2.Cu": {
+      "file": "layers/In2_Cu.svg",
+      "bytes": 135110
+    },
+    "B.Cu": {
+      "file": "layers/B_Cu.svg",
+      "bytes": 89293
+    },
+    "F.Silkscreen": {
+      "file": "layers/F_Silkscreen.svg",
+      "bytes": 121300
+    },
+    "B.Silkscreen": {
+      "file": "layers/B_Silkscreen.svg",
+      "bytes": 28688
+    },
+    "F.Mask": {
+      "file": "layers/F_Mask.svg",
+      "bytes": 59962
+    },
+    "B.Mask": {
+      "file": "layers/B_Mask.svg",
+      "bytes": 9174
+    },
+    "Edge.Cuts": {
+      "file": "layers/Edge_Cuts.svg",
+      "bytes": 4568
+    },
+    "F.Paste": {
+      "file": "layers/F_Paste.svg",
+      "bytes": 53887
+    },
+    "B.Paste": {
+      "file": "layers/B_Paste.svg",
+      "bytes": 3403
+    }
+  },
+  "renders": {
+    "top": {
+      "file": "render_top.png",
+      "bytes": 280790,
+      "seconds": 99.9,
+      "ok": true
+    },
+    "iso": {
+      "file": "render_iso.png",
+      "bytes": 538203,
+      "seconds": 72.6,
+      "ok": true
+    }
+  },
+  "front_composite_svg": {
+    "file": "arduino-uno_front_composite.svg",
+    "bytes": 627664
+  },
+  "gerbers": {
+    "count": 32,
+    "dir": "gerbers"
+  }
+}

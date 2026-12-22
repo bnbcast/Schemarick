@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-msi-summit-e13-ai",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2871,
+  "clipNegMax": 0.1845,
+  "fgRatio": 0.4286,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "asset.msi.com",
+  "sourceUrl": "https://asset.msi.com/resize/image/global/product/product_17013229007d2e35388aa9849a85f6e718c45cee43.png62405b38c58fe0f07fcef2367d8a9ba1/1024.png"
+}

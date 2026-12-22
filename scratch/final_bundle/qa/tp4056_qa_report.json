@@ -1,0 +1,18 @@
+{
+  "slug": "tp4056",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2338,
+  "clipNegMax": 0.1961,
+  "fgRatio": 0.4766,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "shop.controllerstech.com",
+  "sourceUrl": "https://shop.controllerstech.com/cdn/shop/files/1_ef8dcfa8-16c5-4cd8-a23b-5fef4dcf1ea5.jpg?v=1713764650"
+}

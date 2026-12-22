@@ -1,0 +1,18 @@
+{
+  "slug": "bmp280",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2123,
+  "clipNegMax": 0.1853,
+  "fgRatio": 0.3731,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "cdn.shopify.com",
+  "sourceUrl": "https://cdn.shopify.com/s/files/1/0174/1800/products/BMP280-1.jpg?v=1541434571"
+}

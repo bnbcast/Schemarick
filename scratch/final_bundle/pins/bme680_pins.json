@@ -1,0 +1,87 @@
+{
+  "slug": "bme680",
+  "name": "BME680 Air Quality Sensor",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    30.8,
+    32.2,
+    3.2
+  ],
+  "w": 492,
+  "h": 512,
+  "hiresW": 698,
+  "hiresH": 726,
+  "bbox": [
+    0.0516,
+    0.0496,
+    0.9484,
+    0.9504
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2889,
+      "y": 0.8307
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.3706,
+      "y": 0.8307
+    },
+    {
+      "id": "SCL",
+      "name": "SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.4592,
+      "y": 0.8307
+    },
+    {
+      "id": "SDA",
+      "name": "SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.5408,
+      "y": 0.8307
+    },
+    {
+      "id": "CS",
+      "name": "CS",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.6294,
+      "y": 0.8307
+    },
+    {
+      "id": "SDO",
+      "name": "SDO",
+      "type": "spi",
+      "buses": [
+        "I2C",
+        "SPI"
+      ],
+      "x": 0.7111,
+      "y": 0.8307
+    }
+  ]
+}

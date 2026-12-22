@@ -1,0 +1,22 @@
+{
+  "slug": "arduino-mega-2560",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2306,
+  "clipNegMax": 0.1759,
+  "fgRatio": 0.2516,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "admin.techshopbd.com",
+  "sourceUrl": "https://admin.techshopbd.com/uploads/product/Arduino-Mega-2560-Top.jpg",
+  "vlmAudit": {
+    "vlmModel": "Qwen/Qwen2.5-VL-7B-Instruct",
+    "verdictRaw": "```json\n{\n  \"pure_hardware\": true,\n  \"studio_quality\": true,\n  \"notes\": \"A high-quality, clean render of an Arduino Mega 2560 microcontroller board with clear labeling and no floating pinout callouts.\"\n}\n```"
+  }
+}

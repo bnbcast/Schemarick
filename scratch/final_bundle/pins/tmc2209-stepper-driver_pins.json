@@ -1,0 +1,126 @@
+{
+  "slug": "tmc2209-stepper-driver",
+  "name": "TMC2209 SilentStepStick Stepper Driver",
+  "cat": "Actuators & Displays",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    61.6,
+    50.4,
+    3.2
+  ],
+  "w": 512,
+  "h": 429,
+  "hiresW": 726,
+  "hiresH": 608,
+  "bbox": [
+    0.0496,
+    0.0592,
+    0.9504,
+    0.9408
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VM",
+      "name": "Motor 4.75\u201329V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1385,
+      "y": 0.2588
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "gnd",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1385,
+      "y": 0.3774
+    },
+    {
+      "id": "VIO",
+      "name": "Logic 3.3\u20135V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1385,
+      "y": 0.5
+    },
+    {
+      "id": "STEP",
+      "name": "STEP",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1385,
+      "y": 0.6226
+    },
+    {
+      "id": "DIR",
+      "name": "DIR",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1385,
+      "y": 0.7412
+    },
+    {
+      "id": "A1",
+      "name": "Coil A1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8615,
+      "y": 0.2588
+    },
+    {
+      "id": "A2",
+      "name": "Coil A2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8615,
+      "y": 0.3774
+    },
+    {
+      "id": "B1",
+      "name": "Coil B1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8615,
+      "y": 0.5
+    },
+    {
+      "id": "B2",
+      "name": "Coil B2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8615,
+      "y": 0.6226
+    },
+    {
+      "id": "UART",
+      "name": "PDN_UART",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.8615,
+      "y": 0.7412
+    }
+  ]
+}

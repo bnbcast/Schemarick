@@ -1,0 +1,107 @@
+{
+  "slug": "ic-mp1584en",
+  "name": "MPS MP1584EN Buck Converter IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "SOIC",
+  "dimsMm": [
+    5.08,
+    3.9,
+    3.2
+  ],
+  "w": 509,
+  "h": 512,
+  "hiresW": 510,
+  "hiresH": 513,
+  "bbox": [
+    0.049,
+    0.0487,
+    0.951,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "SW",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0601,
+      "y": 0.202
+    },
+    {
+      "id": "2",
+      "name": "EN",
+      "type": "digital",
+      "buses": [
+        "EN"
+      ],
+      "x": 0.0601,
+      "y": 0.404
+    },
+    {
+      "id": "3",
+      "name": "COMP",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0601,
+      "y": 0.606
+    },
+    {
+      "id": "4",
+      "name": "FB",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0601,
+      "y": 0.808
+    },
+    {
+      "id": "5",
+      "name": "GND/EP",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.9399,
+      "y": 0.808
+    },
+    {
+      "id": "6",
+      "name": "FREQ",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9399,
+      "y": 0.606
+    },
+    {
+      "id": "7",
+      "name": "VIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9399,
+      "y": 0.404
+    },
+    {
+      "id": "8",
+      "name": "BST",
+      "type": "signal",
+      "buses": [
+        "CTRL",
+        "Signal"
+      ],
+      "x": 0.9399,
+      "y": 0.202
+    }
+  ]
+}

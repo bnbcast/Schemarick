@@ -1,0 +1,87 @@
+{
+  "slug": "sd-card-module",
+  "name": "microSD Card Module (SPI)",
+  "cat": "Power & Modules",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    44.8,
+    50.4,
+    3.2
+  ],
+  "w": 512,
+  "h": 403,
+  "hiresW": 728,
+  "hiresH": 573,
+  "bbox": [
+    0.0495,
+    0.0628,
+    0.9505,
+    0.9372
+  ],
+  "source": "datacapturecontrol.com",
+  "sourceUrl": "https://datacapturecontrol.com/articles/static/images/io-components/external-memory/overview/adafruit-sd-card-module.png",
+  "clipScore": 0.2057,
+  "pins": [
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.295,
+      "y": 0.8669
+    },
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.377,
+      "y": 0.8669
+    },
+    {
+      "id": "MISO",
+      "name": "MISO",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.459,
+      "y": 0.8669
+    },
+    {
+      "id": "MOSI",
+      "name": "MOSI",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.541,
+      "y": 0.8669
+    },
+    {
+      "id": "SCK",
+      "name": "SCK",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.623,
+      "y": 0.8669
+    },
+    {
+      "id": "CS",
+      "name": "CS",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.705,
+      "y": 0.8669
+    }
+  ]
+}

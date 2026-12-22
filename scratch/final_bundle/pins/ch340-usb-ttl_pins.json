@@ -1,0 +1,76 @@
+{
+  "slug": "ch340-usb-ttl",
+  "name": "CH340 USB-TTL Serial Module",
+  "cat": "Power & Modules",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    44.8,
+    28,
+    3.2
+  ],
+  "w": 512,
+  "h": 340,
+  "hiresW": 726,
+  "hiresH": 482,
+  "bbox": [
+    0.0496,
+    0.0747,
+    0.9504,
+    0.9253
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "TXD",
+      "name": "TXD",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.3635,
+      "y": 0.8048
+    },
+    {
+      "id": "RXD",
+      "name": "RXD",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.4294,
+      "y": 0.8048
+    },
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.5,
+      "y": 0.8048
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.5706,
+      "y": 0.8048
+    },
+    {
+      "id": "3V3",
+      "name": "3V3",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.6365,
+      "y": 0.8048
+    }
+  ]
+}

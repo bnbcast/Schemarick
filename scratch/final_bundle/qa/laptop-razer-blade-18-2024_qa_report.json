@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-razer-blade-18-2024",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2734,
+  "clipNegMax": 0.1844,
+  "fgRatio": 0.386,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "basic-tutorials.de",
+  "sourceUrl": "https://basic-tutorials.de/wp-content/uploads/2024/04/Blade-18-2024-Render-3.png"
+}

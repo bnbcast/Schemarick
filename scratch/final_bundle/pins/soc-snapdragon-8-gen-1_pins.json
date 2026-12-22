@@ -1,0 +1,87 @@
+{
+  "slug": "soc-snapdragon-8-gen-1",
+  "name": "Qualcomm Snapdragon 8 Gen 1",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    56,
+    56,
+    3.2
+  ],
+  "w": 350,
+  "h": 360,
+  "hiresW": 350,
+  "hiresH": 360,
+  "bbox": [
+    0.0514,
+    0.05,
+    0.9486,
+    0.95
+  ],
+  "source": "notebookcheck.net",
+  "sourceUrl": "https://www.notebookcheck.net/fileadmin/Notebooks/News/_nc3/Qualcomm_Snapdragon_8_Gen_1_Notebookcheck_2_2.jpg",
+  "clipScore": 0.2662,
+  "pins": [
+    {
+      "id": "VCCIN",
+      "name": "VCCIN",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2388,
+      "y": 0.3362
+    },
+    {
+      "id": "VCORE",
+      "name": "VCORE",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2388,
+      "y": 0.5
+    },
+    {
+      "id": "VCCIO",
+      "name": "VCCIO",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2388,
+      "y": 0.6638
+    },
+    {
+      "id": "VSS",
+      "name": "VSS (GND)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.7612,
+      "y": 0.5
+    },
+    {
+      "id": "PLTRST",
+      "name": "PLTRST#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.7612,
+      "y": 0.3362
+    },
+    {
+      "id": "BCLK",
+      "name": "BCLK",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7612,
+      "y": 0.6638
+    }
+  ]
+}

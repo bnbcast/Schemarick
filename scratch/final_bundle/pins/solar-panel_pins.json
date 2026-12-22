@@ -1,0 +1,46 @@
+{
+  "slug": "solar-panel",
+  "name": "Solar Panel (Hobby)",
+  "cat": "Power & Modules",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    61.6,
+    44.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 386,
+  "hiresW": 726,
+  "hiresH": 548,
+  "bbox": [
+    0.0496,
+    0.0657,
+    0.9504,
+    0.9343
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "+",
+      "name": "+ (red)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.411,
+      "y": 0.8265
+    },
+    {
+      "id": "-",
+      "name": "\u2212 (black)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.589,
+      "y": 0.8265
+    }
+  ]
+}

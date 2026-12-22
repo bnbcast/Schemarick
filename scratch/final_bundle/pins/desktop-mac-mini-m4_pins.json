@@ -1,0 +1,77 @@
+{
+  "slug": "desktop-mac-mini-m4",
+  "name": "Apple Mac mini (M4, 2024)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    127,
+    127,
+    50
+  ],
+  "w": 512,
+  "h": 338,
+  "hiresW": 709,
+  "hiresH": 468,
+  "bbox": [
+    0.0494,
+    0.0748,
+    0.9506,
+    0.9252
+  ],
+  "source": "crdms.images.consumerreports.org",
+  "sourceUrl": "https://crdms.images.consumerreports.org/f_auto,w_1200/prod/products/cr/models/416084-mini-apple-mac-mini-desktop-10041638.png",
+  "clipScore": 0.2775,
+  "pins": [
+    {
+      "id": "USBC",
+      "name": "2\u00d7 USB-C front",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.295,
+      "y": 0.7734
+    },
+    {
+      "id": "AUDIO",
+      "name": "Headphone jack",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.664,
+      "y": 0.7734
+    },
+    {
+      "id": "TB",
+      "name": "3\u00d7 TB4/TB5 rear",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.3814
+    },
+    {
+      "id": "HDMI",
+      "name": "HDMI",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.418,
+      "y": 0.3814
+    },
+    {
+      "id": "ETH",
+      "name": "Ethernet",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.582,
+      "y": 0.3814
+    }
+  ]
+}

@@ -1,0 +1,146 @@
+{
+  "slug": "bss138-level-shifter",
+  "name": "BSS138 4-Channel Level Shifter",
+  "cat": "Power & Modules",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    56,
+    32.2,
+    3.2
+  ],
+  "w": 512,
+  "h": 317,
+  "hiresW": 726,
+  "hiresH": 450,
+  "bbox": [
+    0.0496,
+    0.08,
+    0.9504,
+    0.92
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "LVB",
+      "name": "LVB",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1762,
+      "y": 0.7824
+    },
+    {
+      "id": "HVB",
+      "name": "HVB",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2364,
+      "y": 0.7824
+    },
+    {
+      "id": "GNDB",
+      "name": "GNDB",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2967,
+      "y": 0.7824
+    },
+    {
+      "id": "GNDH",
+      "name": "GNDH",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.3569,
+      "y": 0.7824
+    },
+    {
+      "id": "LV1",
+      "name": "LV1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.4172,
+      "y": 0.7824
+    },
+    {
+      "id": "HV1",
+      "name": "HV1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.4774,
+      "y": 0.7824
+    },
+    {
+      "id": "LV2",
+      "name": "LV2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5377,
+      "y": 0.7824
+    },
+    {
+      "id": "HV2",
+      "name": "HV2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5979,
+      "y": 0.7824
+    },
+    {
+      "id": "LV3",
+      "name": "LV3",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6581,
+      "y": 0.7824
+    },
+    {
+      "id": "HV3",
+      "name": "HV3",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7184,
+      "y": 0.7824
+    },
+    {
+      "id": "LV4",
+      "name": "LV4",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7786,
+      "y": 0.7824
+    },
+    {
+      "id": "HV4",
+      "name": "HV4",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8389,
+      "y": 0.7824
+    }
+  ]
+}

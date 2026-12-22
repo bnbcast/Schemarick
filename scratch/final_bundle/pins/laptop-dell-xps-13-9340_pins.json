@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-dell-xps-13-9340",
+  "name": "Dell XPS 13 9340",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    58.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 353,
+  "hiresW": 870,
+  "hiresH": 599,
+  "bbox": [
+    0.0494,
+    0.0718,
+    0.9506,
+    0.9282
+  ],
+  "source": "newtechshop.vn",
+  "sourceUrl": "https://newtechshop.vn/wp-content/uploads/2025/02/dell-xps-13-9340-intel-core-ultra-7-16gb-512gb-1.jpg",
+  "clipScore": 0.2183,
+  "pins": [
+    {
+      "id": "USBC",
+      "name": "2\u00d7 TB4 (charge)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.172,
+      "y": 0.834
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2813,
+      "y": 0.834
+    },
+    {
+      "id": "DISPLAY",
+      "name": "Display",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3907,
+      "y": 0.834
+    },
+    {
+      "id": "STORAGE",
+      "name": "M.2 slot",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.834
+    },
+    {
+      "id": "RAM",
+      "name": "LPDDR5x",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6093,
+      "y": 0.834
+    },
+    {
+      "id": "AUDIO",
+      "name": "Audio",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7187,
+      "y": 0.834
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.828,
+      "y": 0.834
+    }
+  ]
+}

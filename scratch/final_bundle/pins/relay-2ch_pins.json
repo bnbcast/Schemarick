@@ -1,0 +1,137 @@
+{
+  "slug": "relay-2ch",
+  "name": "Relay Module 2-Channel 5V",
+  "cat": "Actuators & Displays",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    65,
+    47,
+    3.2
+  ],
+  "w": 505,
+  "h": 491,
+  "hiresW": 505,
+  "hiresH": 491,
+  "bbox": [
+    0.0495,
+    0.0509,
+    0.9505,
+    0.9491
+  ],
+  "source": "electronicscomp.com",
+  "sourceUrl": "https://www.electronicscomp.com/image/cache/catalog/5v-2-channel-relay-module-1-800x800.jpg",
+  "clipScore": 0.2462,
+  "pins": [
+    {
+      "id": "NO1",
+      "name": "NO \u00b7 CH1",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.182,
+      "y": 0.1984
+    },
+    {
+      "id": "COM1",
+      "name": "COM \u00b7 CH1",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2385,
+      "y": 0.1984
+    },
+    {
+      "id": "NC1",
+      "name": "NC \u00b7 CH1",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.295,
+      "y": 0.1984
+    },
+    {
+      "id": "NO2",
+      "name": "NO \u00b7 CH2",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.5777,
+      "y": 0.1984
+    },
+    {
+      "id": "COM2",
+      "name": "COM \u00b7 CH2",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.6343,
+      "y": 0.1984
+    },
+    {
+      "id": "NC2",
+      "name": "NC \u00b7 CH2",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.6909,
+      "y": 0.1984
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1784,
+      "y": 0.8114
+    },
+    {
+      "id": "IN1",
+      "name": "IN1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.2279,
+      "y": 0.8114
+    },
+    {
+      "id": "IN2",
+      "name": "IN2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.2773,
+      "y": 0.8114
+    },
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.3268,
+      "y": 0.8114
+    },
+    {
+      "id": "JD-VCC",
+      "name": "JD-VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8569,
+      "y": 0.8114
+    }
+  ]
+}

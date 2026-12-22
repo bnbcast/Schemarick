@@ -1,0 +1,66 @@
+{
+  "slug": "sensor-imx800",
+  "name": "Sony IMX800 Camera Sensor",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DIP",
+  "dimsMm": [
+    9.6,
+    7.62,
+    3.2
+  ],
+  "w": 512,
+  "h": 390,
+  "hiresW": 516,
+  "hiresH": 393,
+  "bbox": [
+    0.0504,
+    0.0662,
+    0.9496,
+    0.9338
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "PWR",
+      "name": "PWR",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0582,
+      "y": 0.3236
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.0582,
+      "y": 0.6911
+    },
+    {
+      "id": "CTRL",
+      "name": "CTRL",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9418,
+      "y": 0.6911
+    },
+    {
+      "id": "DATA",
+      "name": "DATA",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9418,
+      "y": 0.3236
+    }
+  ]
+}

@@ -1,0 +1,113 @@
+{
+  "slug": "epaper-213",
+  "name": "Waveshare 2.13\u2033 E-Paper Display Module",
+  "cat": "Actuators & Displays",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    72.8,
+    45.9,
+    3.2
+  ],
+  "w": 441,
+  "h": 293,
+  "hiresW": 441,
+  "hiresH": 293,
+  "bbox": [
+    0.0499,
+    0.0751,
+    0.9501,
+    0.9249
+  ],
+  "source": "m.media-amazon.com",
+  "sourceUrl": "https://m.media-amazon.com/images/I/41lFomVSRbL._SS400_.jpg",
+  "clipScore": 0.1916,
+  "screenRect": [
+    0.1579,
+    0.2281,
+    0.8421,
+    0.7549
+  ],
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1849,
+      "y": 0.8112
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2542,
+      "y": 0.8112
+    },
+    {
+      "id": "DIN",
+      "name": "DIN",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.3235,
+      "y": 0.8112
+    },
+    {
+      "id": "CLK",
+      "name": "CLK",
+      "type": "clock",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.3928,
+      "y": 0.8112
+    },
+    {
+      "id": "CS",
+      "name": "CS",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.4622,
+      "y": 0.8112
+    },
+    {
+      "id": "DC",
+      "name": "DC",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.5315,
+      "y": 0.8112
+    },
+    {
+      "id": "RST",
+      "name": "RST",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.6008,
+      "y": 0.8112
+    },
+    {
+      "id": "BUSY",
+      "name": "BUSY",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.6701,
+      "y": 0.8112
+    }
+  ]
+}

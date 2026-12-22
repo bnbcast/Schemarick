@@ -1,0 +1,18 @@
+{
+  "slug": "stm32f411-blackpill",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.241,
+  "clipNegMax": 0.1721,
+  "fgRatio": 0.1553,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "shop.controllerstech.com",
+  "sourceUrl": "https://shop.controllerstech.com/cdn/shop/files/f411-2.jpg?v=1703768335&width=1946"
+}

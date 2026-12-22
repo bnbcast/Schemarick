@@ -1,0 +1,18 @@
+{
+  "slug": "arduino-micro",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2116,
+  "clipNegMax": 0.2221,
+  "fgRatio": 0.6021,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "img.freepik.com",
+  "sourceUrl": "https://img.freepik.com/premium-photo/realistic-arduino-board-detailed-illustration-top-view_1029469-260169.jpg?w=996"
+}

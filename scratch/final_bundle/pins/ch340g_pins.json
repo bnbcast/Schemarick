@@ -1,0 +1,186 @@
+{
+  "slug": "ch340g",
+  "name": "WCH CH340G USB-UART IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DIP",
+  "dimsMm": [
+    20.32,
+    7.62,
+    3.2
+  ],
+  "w": 242,
+  "h": 512,
+  "hiresW": 242,
+  "hiresH": 513,
+  "bbox": [
+    0.1033,
+    0.0487,
+    0.8967,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.112,
+      "y": 0.1303
+    },
+    {
+      "id": "2",
+      "name": "TXD",
+      "type": "signal",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.112,
+      "y": 0.2365
+    },
+    {
+      "id": "3",
+      "name": "RXD",
+      "type": "signal",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.112,
+      "y": 0.3426
+    },
+    {
+      "id": "4",
+      "name": "V3",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.112,
+      "y": 0.4487
+    },
+    {
+      "id": "5",
+      "name": "UD+",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.112,
+      "y": 0.5548
+    },
+    {
+      "id": "6",
+      "name": "UD-",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.112,
+      "y": 0.6609
+    },
+    {
+      "id": "7",
+      "name": "XI",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.112,
+      "y": 0.767
+    },
+    {
+      "id": "8",
+      "name": "XO",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.112,
+      "y": 0.8731
+    },
+    {
+      "id": "9",
+      "name": "CTS#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.888,
+      "y": 0.8731
+    },
+    {
+      "id": "10",
+      "name": "DSR#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.888,
+      "y": 0.767
+    },
+    {
+      "id": "11",
+      "name": "RI#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.888,
+      "y": 0.6609
+    },
+    {
+      "id": "12",
+      "name": "DCD#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.888,
+      "y": 0.5548
+    },
+    {
+      "id": "13",
+      "name": "DTR#",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.888,
+      "y": 0.4487
+    },
+    {
+      "id": "14",
+      "name": "RTS#",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.888,
+      "y": 0.3426
+    },
+    {
+      "id": "15",
+      "name": "R232",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.888,
+      "y": 0.2365
+    },
+    {
+      "id": "16",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.888,
+      "y": 0.1303
+    }
+  ]
+}

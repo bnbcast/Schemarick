@@ -1,0 +1,266 @@
+{
+  "slug": "ic-max7219",
+  "name": "ADI MAX7219 LED Display Driver IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DIP",
+  "dimsMm": [
+    30.48,
+    7.62,
+    3.2
+  ],
+  "w": 182,
+  "h": 512,
+  "hiresW": 182,
+  "hiresH": 513,
+  "bbox": [
+    0.1374,
+    0.0487,
+    0.8626,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "DIN",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1478,
+      "y": 0.1047
+    },
+    {
+      "id": "2",
+      "name": "DIG0",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1478,
+      "y": 0.1768
+    },
+    {
+      "id": "3",
+      "name": "DIG4",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1478,
+      "y": 0.2488
+    },
+    {
+      "id": "4",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1478,
+      "y": 0.3208
+    },
+    {
+      "id": "5",
+      "name": "DIG6",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1478,
+      "y": 0.3928
+    },
+    {
+      "id": "6",
+      "name": "DIG2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1478,
+      "y": 0.4649
+    },
+    {
+      "id": "7",
+      "name": "DIG3",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1478,
+      "y": 0.5369
+    },
+    {
+      "id": "8",
+      "name": "DIG7",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1478,
+      "y": 0.6089
+    },
+    {
+      "id": "9",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1478,
+      "y": 0.6809
+    },
+    {
+      "id": "10",
+      "name": "DIG5",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1478,
+      "y": 0.753
+    },
+    {
+      "id": "11",
+      "name": "DIG1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1478,
+      "y": 0.825
+    },
+    {
+      "id": "12",
+      "name": "LOAD",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1478,
+      "y": 0.897
+    },
+    {
+      "id": "13",
+      "name": "CLK",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8522,
+      "y": 0.897
+    },
+    {
+      "id": "14",
+      "name": "SEGA",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8522,
+      "y": 0.825
+    },
+    {
+      "id": "15",
+      "name": "SEGF",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8522,
+      "y": 0.753
+    },
+    {
+      "id": "16",
+      "name": "SEGB",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8522,
+      "y": 0.6809
+    },
+    {
+      "id": "17",
+      "name": "SEGG",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8522,
+      "y": 0.6089
+    },
+    {
+      "id": "18",
+      "name": "ISET",
+      "type": "analog-in",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.8522,
+      "y": 0.5369
+    },
+    {
+      "id": "19",
+      "name": "V+",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8522,
+      "y": 0.4649
+    },
+    {
+      "id": "20",
+      "name": "SEGC",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8522,
+      "y": 0.3928
+    },
+    {
+      "id": "21",
+      "name": "SEGE",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8522,
+      "y": 0.3208
+    },
+    {
+      "id": "22",
+      "name": "SEGDP",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8522,
+      "y": 0.2488
+    },
+    {
+      "id": "23",
+      "name": "SEGD",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8522,
+      "y": 0.1768
+    },
+    {
+      "id": "24",
+      "name": "DOUT",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8522,
+      "y": 0.1047
+    }
+  ]
+}

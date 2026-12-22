@@ -1,0 +1,206 @@
+{
+  "slug": "uln2803",
+  "name": "ULN2803 Darlington Array",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DIP",
+  "dimsMm": [
+    22.86,
+    7.62,
+    3.2
+  ],
+  "w": 223,
+  "h": 512,
+  "hiresW": 223,
+  "hiresH": 513,
+  "bbox": [
+    0.1121,
+    0.0487,
+    0.8879,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "IN1",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1206,
+      "y": 0.1219
+    },
+    {
+      "id": "2",
+      "name": "IN2",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1206,
+      "y": 0.2168
+    },
+    {
+      "id": "3",
+      "name": "IN3",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1206,
+      "y": 0.3117
+    },
+    {
+      "id": "4",
+      "name": "IN4",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1206,
+      "y": 0.4066
+    },
+    {
+      "id": "5",
+      "name": "IN5",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1206,
+      "y": 0.5015
+    },
+    {
+      "id": "6",
+      "name": "IN6",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1206,
+      "y": 0.5963
+    },
+    {
+      "id": "7",
+      "name": "IN7",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1206,
+      "y": 0.6912
+    },
+    {
+      "id": "8",
+      "name": "IN8",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1206,
+      "y": 0.7861
+    },
+    {
+      "id": "9",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1206,
+      "y": 0.881
+    },
+    {
+      "id": "10",
+      "name": "COM",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.875,
+      "y": 0.881
+    },
+    {
+      "id": "11",
+      "name": "OUT8",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.875,
+      "y": 0.7861
+    },
+    {
+      "id": "12",
+      "name": "OUT7",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.875,
+      "y": 0.6912
+    },
+    {
+      "id": "13",
+      "name": "OUT6",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.875,
+      "y": 0.5963
+    },
+    {
+      "id": "14",
+      "name": "OUT5",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.875,
+      "y": 0.5015
+    },
+    {
+      "id": "15",
+      "name": "OUT4",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.875,
+      "y": 0.4066
+    },
+    {
+      "id": "16",
+      "name": "OUT3",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.875,
+      "y": 0.3117
+    },
+    {
+      "id": "17",
+      "name": "OUT2",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.875,
+      "y": 0.2168
+    },
+    {
+      "id": "18",
+      "name": "OUT1",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.875,
+      "y": 0.1219
+    }
+  ]
+}

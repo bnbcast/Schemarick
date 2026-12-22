@@ -1,0 +1,107 @@
+{
+  "slug": "laptop-legion-slim5-14-board",
+  "name": "Lenovo Legion Slim 5 14 Motherboard",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    61.6,
+    3.2
+  ],
+  "w": 512,
+  "h": 465,
+  "hiresW": 1554,
+  "hiresH": 1410,
+  "bbox": [
+    0.0495,
+    0.0546,
+    0.9505,
+    0.9454
+  ],
+  "source": "i5.walmartimages.com",
+  "sourceUrl": "https://i5.walmartimages.com/asr/c8aa9927-5b27-4aea-9d19-0eafbfda92d9.daf93a5856db1a00f03f5a737ed641a0.jpeg",
+  "clipScore": 0.305,
+  "pins": [
+    {
+      "id": "DCIN",
+      "name": "Slim-tip in",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1557,
+      "y": 0.8648
+    },
+    {
+      "id": "USBC",
+      "name": "USB-C PD",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2486,
+      "y": 0.8648
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.3415,
+      "y": 0.8648
+    },
+    {
+      "id": "RAM",
+      "name": "LPDDR5X",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.4344,
+      "y": 0.8648
+    },
+    {
+      "id": "M2A",
+      "name": "M.2 #1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5273,
+      "y": 0.8648
+    },
+    {
+      "id": "M2B",
+      "name": "M.2 #2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6203,
+      "y": 0.8648
+    },
+    {
+      "id": "GPU",
+      "name": "RTX Laptop GPU",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7132,
+      "y": 0.8648
+    },
+    {
+      "id": "BATT",
+      "name": "Battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.806,
+      "y": 0.8648
+    }
+  ]
+}

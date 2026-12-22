@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-lg-gram-14-2024",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2665,
+  "clipNegMax": 0.201,
+  "fgRatio": 0.605,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "media.us.lg.com",
+  "sourceUrl": "https://media.us.lg.com/transform/ecomm-PDPGallery-1100x730/f37665a5-fb1e-4856-91e5-b8e0d8651ca3/14Z90S-G-ARW3U1_gallery_01_5000x5000"
+}

@@ -1,0 +1,47 @@
+{
+  "slug": "blower-5015",
+  "name": "5015 Blower Fan 5V",
+  "cat": "Actuators & Displays",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    50,
+    50,
+    15
+  ],
+  "w": 512,
+  "h": 509,
+  "hiresW": 1088,
+  "hiresH": 1081,
+  "bbox": [
+    0.0496,
+    0.05,
+    0.9504,
+    0.95
+  ],
+  "source": "down-id.img.susercontent.com",
+  "sourceUrl": "https://down-id.img.susercontent.com/file/id-11134275-7rbk8-matwyqbl0xjt01",
+  "clipScore": 0.2414,
+  "pins": [
+    {
+      "id": "+",
+      "name": "+ (red)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.4681,
+      "y": 0.884
+    },
+    {
+      "id": "-",
+      "name": "\u2212 (black)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.5091,
+      "y": 0.884
+    }
+  ]
+}

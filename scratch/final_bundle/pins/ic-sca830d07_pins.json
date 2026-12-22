@@ -1,0 +1,147 @@
+{
+  "slug": "ic-sca830d07",
+  "name": "Murata SCA830-D07 Inclinometer (DFL-12)",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "QFN_DFN",
+  "dimsMm": [
+    7,
+    7,
+    3.2
+  ],
+  "w": 512,
+  "h": 474,
+  "hiresW": 516,
+  "hiresH": 478,
+  "bbox": [
+    0.0504,
+    0.0544,
+    0.9496,
+    0.9456
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "RES1",
+      "name": "Reserved (1)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0665,
+      "y": 0.1816
+    },
+    {
+      "id": "RES2",
+      "name": "Reserved (2)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.0665,
+      "y": 0.3089
+    },
+    {
+      "id": "AVSS",
+      "name": "AVSS (3)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.4363
+    },
+    {
+      "id": "AVDD",
+      "name": "AVDD (4)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.5637
+    },
+    {
+      "id": "CSB",
+      "name": "CSB (5)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0665,
+      "y": 0.6911
+    },
+    {
+      "id": "MISO",
+      "name": "MISO (6)",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.0665,
+      "y": 0.8184
+    },
+    {
+      "id": "SCK",
+      "name": "SCK (7)",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.9335,
+      "y": 0.8184
+    },
+    {
+      "id": "MOSI",
+      "name": "MOSI (8)",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.9335,
+      "y": 0.6911
+    },
+    {
+      "id": "P9",
+      "name": "Reserved/PWM (9)",
+      "type": "signal",
+      "buses": [
+        "Signal",
+        "PWM"
+      ],
+      "x": 0.9335,
+      "y": 0.5637
+    },
+    {
+      "id": "DVDD",
+      "name": "DVDD (10)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9335,
+      "y": 0.4363
+    },
+    {
+      "id": "DVSS",
+      "name": "DVSS (11)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9335,
+      "y": 0.3089
+    },
+    {
+      "id": "EGND",
+      "name": "EGnd (12)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9335,
+      "y": 0.1816
+    }
+  ]
+}

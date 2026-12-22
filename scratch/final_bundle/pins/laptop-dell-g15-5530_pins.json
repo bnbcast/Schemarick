@@ -1,0 +1,96 @@
+{
+  "slug": "laptop-dell-g15-5530",
+  "name": "Dell G15 5530",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    58.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 374,
+  "hiresW": 726,
+  "hiresH": 530,
+  "bbox": [
+    0.0496,
+    0.0679,
+    0.9504,
+    0.9321
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "DCIN",
+      "name": "Barrel 7.4\u00d75.1",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1988,
+      "y": 0.8095
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2992,
+      "y": 0.8095
+    },
+    {
+      "id": "DISPLAY",
+      "name": "15.6in WVA",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3996,
+      "y": 0.8095
+    },
+    {
+      "id": "RAM",
+      "name": "2\u00d7 DDR5 SODIMM",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8095
+    },
+    {
+      "id": "STORAGE",
+      "name": "2\u00d7 M.2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6004,
+      "y": 0.8095
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7008,
+      "y": 0.8095
+    },
+    {
+      "id": "BATT",
+      "name": "56/86Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8012,
+      "y": 0.8095
+    }
+  ]
+}

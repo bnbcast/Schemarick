@@ -1,0 +1,107 @@
+{
+  "slug": "ddr5-sodimm",
+  "name": "DDR5 SO-DIMM 16GB (laptop)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    67.2,
+    22.4,
+    3.2
+  ],
+  "w": 512,
+  "h": 251,
+  "hiresW": 1002,
+  "hiresH": 492,
+  "bbox": [
+    0.0499,
+    0.1016,
+    0.9501,
+    0.8984
+  ],
+  "source": "jib.co.th",
+  "sourceUrl": "https://www.jib.co.th/img_master/product/original/2025121613371082515_1.jpg",
+  "clipScore": 0.2497,
+  "pins": [
+    {
+      "id": "VDD",
+      "name": "VDD",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1586,
+      "y": 0.79
+    },
+    {
+      "id": "VSS",
+      "name": "VSS",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.261,
+      "y": 0.79
+    },
+    {
+      "id": "CK_P",
+      "name": "CK+ (CK_t)",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3634,
+      "y": 0.79
+    },
+    {
+      "id": "CK_N",
+      "name": "CK\u2212 (CK_c)",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.4658,
+      "y": 0.79
+    },
+    {
+      "id": "CS_N",
+      "name": "CS#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.5682,
+      "y": 0.79
+    },
+    {
+      "id": "CKE",
+      "name": "CKE",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.6706,
+      "y": 0.79
+    },
+    {
+      "id": "ADDR",
+      "name": "ADDR (A/BA/BG)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.773,
+      "y": 0.79
+    },
+    {
+      "id": "DQ",
+      "name": "DQ0\u201363",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8686,
+      "y": 0.79
+    }
+  ]
+}

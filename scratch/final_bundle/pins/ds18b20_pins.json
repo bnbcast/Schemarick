@@ -1,0 +1,56 @@
+{
+  "slug": "ds18b20",
+  "name": "DS18B20 Temperature Sensor",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "TO92",
+  "dimsMm": [
+    4.8,
+    14,
+    3.2
+  ],
+  "w": 224,
+  "h": 512,
+  "hiresW": 226,
+  "hiresH": 516,
+  "bbox": [
+    0.115,
+    0.0504,
+    0.885,
+    0.9496
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2999,
+      "y": 0.9295
+    },
+    {
+      "id": "DQ",
+      "name": "DQ (1-Wire)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.9295
+    },
+    {
+      "id": "VDD",
+      "name": "VDD",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.7001,
+      "y": 0.9295
+    }
+  ]
+}

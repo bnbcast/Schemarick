@@ -1,0 +1,18 @@
+{
+  "slug": "socket-lga1700",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2728,
+  "clipNegMax": 0.2085,
+  "fgRatio": 0.9158,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "guiahardware.es",
+  "sourceUrl": "https://www.guiahardware.es/wp-content/uploads/2023/03/LGA-1700.jpg"
+}

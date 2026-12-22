@@ -1,0 +1,187 @@
+{
+  "slug": "pcf8574a",
+  "name": "PCF8574A I2C Expander IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DIP",
+  "dimsMm": [
+    20.32,
+    7.62,
+    3.2
+  ],
+  "w": 242,
+  "h": 512,
+  "hiresW": 242,
+  "hiresH": 513,
+  "bbox": [
+    0.1033,
+    0.0487,
+    0.8967,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "sourceUrl": "https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/255cd7ac37ae896268122e58f090fb2b20c4ef0e/Package_SO.3dshapes/SOIC-16_3.9x9.9mm_P1.27mm.step",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "A0",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.112,
+      "y": 0.1303
+    },
+    {
+      "id": "2",
+      "name": "A1",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.112,
+      "y": 0.2365
+    },
+    {
+      "id": "3",
+      "name": "A2",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.112,
+      "y": 0.3426
+    },
+    {
+      "id": "4",
+      "name": "P0",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.112,
+      "y": 0.4487
+    },
+    {
+      "id": "5",
+      "name": "P1",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.112,
+      "y": 0.5548
+    },
+    {
+      "id": "6",
+      "name": "P2",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.112,
+      "y": 0.6609
+    },
+    {
+      "id": "7",
+      "name": "P3",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.112,
+      "y": 0.767
+    },
+    {
+      "id": "8",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.112,
+      "y": 0.8731
+    },
+    {
+      "id": "9",
+      "name": "P4",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.888,
+      "y": 0.8731
+    },
+    {
+      "id": "10",
+      "name": "P5",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.888,
+      "y": 0.767
+    },
+    {
+      "id": "11",
+      "name": "P6",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.888,
+      "y": 0.6609
+    },
+    {
+      "id": "12",
+      "name": "P7",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.888,
+      "y": 0.5548
+    },
+    {
+      "id": "13",
+      "name": "INT",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.888,
+      "y": 0.4487
+    },
+    {
+      "id": "14",
+      "name": "SCL",
+      "type": "clock",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.888,
+      "y": 0.3426
+    },
+    {
+      "id": "15",
+      "name": "SDA",
+      "type": "signal",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.888,
+      "y": 0.2365
+    },
+    {
+      "id": "16",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.888,
+      "y": 0.1303
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "slug": "connector-jst-ph",
+  "name": "JST PH Connector (2.0mm)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    50.4,
+    30.8,
+    3.2
+  ],
+  "w": 326,
+  "h": 301,
+  "hiresW": 326,
+  "hiresH": 301,
+  "bbox": [
+    0.0491,
+    0.0532,
+    0.9509,
+    0.9468
+  ],
+  "source": "cdn11.bigcommerce.com",
+  "sourceUrl": "https://cdn11.bigcommerce.com/s-tnsp6i3ma6/products/7733/images/18518/455-1708-nd_conn-header-ph-top-6pos-2mm-main-600px_1__56369.1568244484.386.513.jpg?c=2",
+  "clipScore": 0.2382,
+  "pins": [
+    {
+      "id": "1",
+      "name": "Contact 1",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.3541,
+      "y": 0.5148
+    },
+    {
+      "id": "2",
+      "name": "Contact 2",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.6277,
+      "y": 0.5148
+    }
+  ]
+}

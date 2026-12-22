@@ -1,0 +1,107 @@
+{
+  "slug": "laptop-dell-xps-14-9440-board",
+  "name": "Dell XPS 14 9440 Motherboard",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    61.6,
+    3.2
+  ],
+  "w": 442,
+  "h": 202,
+  "hiresW": 442,
+  "hiresH": 202,
+  "bbox": [
+    0.0498,
+    0.1089,
+    0.9502,
+    0.8911
+  ],
+  "source": "i.ebayimg.com",
+  "sourceUrl": "https://i.ebayimg.com/images/g/YzEAAOSwMCFoB5z0/s-l400.jpg",
+  "clipScore": 0.2457,
+  "pins": [
+    {
+      "id": "USBC",
+      "name": "3\u00d7 TB4",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1558,
+      "y": 0.8203
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2487,
+      "y": 0.8203
+    },
+    {
+      "id": "RAM",
+      "name": "LPDDR5X",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3416,
+      "y": 0.8203
+    },
+    {
+      "id": "M2",
+      "name": "M.2 slot",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.4344,
+      "y": 0.8203
+    },
+    {
+      "id": "DISPLAY",
+      "name": "Display",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5273,
+      "y": 0.8203
+    },
+    {
+      "id": "BATT",
+      "name": "Battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.6202,
+      "y": 0.8203
+    },
+    {
+      "id": "FAN",
+      "name": "Fan",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.713,
+      "y": 0.8203
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8059,
+      "y": 0.8203
+    }
+  ]
+}

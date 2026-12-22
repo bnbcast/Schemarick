@@ -1,0 +1,106 @@
+{
+  "slug": "laptop-macbook-pro-14-m3-board",
+  "name": "MacBook Pro 14 (M3 Pro) Logic Board",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    61.6,
+    3.2
+  ],
+  "w": 512,
+  "h": 389,
+  "hiresW": 726,
+  "hiresH": 552,
+  "bbox": [
+    0.0496,
+    0.0652,
+    0.9504,
+    0.9348
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "MAGSAFE",
+      "name": "MagSafe 3",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1837,
+      "y": 0.8268
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.269,
+      "y": 0.8268
+    },
+    {
+      "id": "TB",
+      "name": "Thunderbolt 4",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.3544,
+      "y": 0.8268
+    },
+    {
+      "id": "HDMI",
+      "name": "HDMI",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.4398,
+      "y": 0.8268
+    },
+    {
+      "id": "SDXC",
+      "name": "SDXC",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5251,
+      "y": 0.8268
+    },
+    {
+      "id": "SSD",
+      "name": "Storage",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6105,
+      "y": 0.8268
+    },
+    {
+      "id": "FAN",
+      "name": "Fans",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.6958,
+      "y": 0.8268
+    },
+    {
+      "id": "BATT",
+      "name": "Battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.7811,
+      "y": 0.8268
+    }
+  ]
+}

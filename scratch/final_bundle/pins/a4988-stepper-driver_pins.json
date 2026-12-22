@@ -1,0 +1,186 @@
+{
+  "slug": "a4988-stepper-driver",
+  "name": "A4988 Stepper Motor Driver Module",
+  "cat": "Actuators & Displays",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    42,
+    47.6,
+    3.2
+  ],
+  "w": 458,
+  "h": 512,
+  "hiresW": 650,
+  "hiresH": 726,
+  "bbox": [
+    0.0554,
+    0.0496,
+    0.9446,
+    0.9504
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "STEP",
+      "name": "STEP",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1685,
+      "y": 0.1943
+    },
+    {
+      "id": "DIR",
+      "name": "DIR",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1685,
+      "y": 0.2785
+    },
+    {
+      "id": "MS1",
+      "name": "MS1",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1685,
+      "y": 0.3626
+    },
+    {
+      "id": "MS2",
+      "name": "MS2",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1685,
+      "y": 0.4468
+    },
+    {
+      "id": "MS3",
+      "name": "MS3",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1685,
+      "y": 0.531
+    },
+    {
+      "id": "RESET",
+      "name": "RST\u0305",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.1685,
+      "y": 0.6151
+    },
+    {
+      "id": "SLEEP",
+      "name": "SLP\u0305",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1685,
+      "y": 0.6993
+    },
+    {
+      "id": "ENABLE",
+      "name": "EN\u0305",
+      "type": "digital",
+      "buses": [
+        "EN"
+      ],
+      "x": 0.1685,
+      "y": 0.7835
+    },
+    {
+      "id": "VDD",
+      "name": "VDD",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8315,
+      "y": 0.1943
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8315,
+      "y": 0.2785
+    },
+    {
+      "id": "VMOT",
+      "name": "VMOT",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8315,
+      "y": 0.3626
+    },
+    {
+      "id": "2B",
+      "name": "2B",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8315,
+      "y": 0.4468
+    },
+    {
+      "id": "2A",
+      "name": "2A",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8315,
+      "y": 0.531
+    },
+    {
+      "id": "1A",
+      "name": "1A",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8315,
+      "y": 0.6151
+    },
+    {
+      "id": "1B",
+      "name": "1B",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8315,
+      "y": 0.6993
+    },
+    {
+      "id": "GND2",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8315,
+      "y": 0.7835
+    }
+  ]
+}

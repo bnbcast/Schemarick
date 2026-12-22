@@ -1,0 +1,186 @@
+{
+  "slug": "drv8833",
+  "name": "DRV8833 Dual H-Bridge IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DIP",
+  "dimsMm": [
+    20.32,
+    7.62,
+    3.2
+  ],
+  "w": 242,
+  "h": 512,
+  "hiresW": 242,
+  "hiresH": 513,
+  "bbox": [
+    0.1033,
+    0.0487,
+    0.8967,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "3",
+      "name": "AISEN",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.112,
+      "y": 0.1303
+    },
+    {
+      "id": "4",
+      "name": "AOUT2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.112,
+      "y": 0.2365
+    },
+    {
+      "id": "5",
+      "name": "BOUT2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.112,
+      "y": 0.3426
+    },
+    {
+      "id": "6",
+      "name": "BISEN",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.112,
+      "y": 0.4487
+    },
+    {
+      "id": "7",
+      "name": "BOUT1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.112,
+      "y": 0.5548
+    },
+    {
+      "id": "8",
+      "name": "nFAULT",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.112,
+      "y": 0.6609
+    },
+    {
+      "id": "9",
+      "name": "BIN1",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.112,
+      "y": 0.767
+    },
+    {
+      "id": "10",
+      "name": "BIN2",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.112,
+      "y": 0.8731
+    },
+    {
+      "id": "11",
+      "name": "VCP",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.888,
+      "y": 0.8731
+    },
+    {
+      "id": "12",
+      "name": "VM",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.888,
+      "y": 0.767
+    },
+    {
+      "id": "13",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.888,
+      "y": 0.6609
+    },
+    {
+      "id": "14",
+      "name": "VINT",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.888,
+      "y": 0.5548
+    },
+    {
+      "id": "15",
+      "name": "AIN2",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.888,
+      "y": 0.4487
+    },
+    {
+      "id": "16",
+      "name": "AIN1",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.888,
+      "y": 0.3426
+    },
+    {
+      "id": "1",
+      "name": "nSLEEP",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.888,
+      "y": 0.2365
+    },
+    {
+      "id": "2",
+      "name": "AOUT1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.888,
+      "y": 0.1303
+    }
+  ]
+}

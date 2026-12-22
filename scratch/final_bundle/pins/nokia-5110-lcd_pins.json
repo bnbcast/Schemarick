@@ -1,0 +1,113 @@
+{
+  "slug": "nokia-5110-lcd",
+  "name": "Nokia 5110 LCD Module (PCD8544)",
+  "cat": "Actuators & Displays",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    45,
+    45,
+    3.2
+  ],
+  "w": 512,
+  "h": 488,
+  "hiresW": 1024,
+  "hiresH": 976,
+  "bbox": [
+    0.0498,
+    0.0523,
+    0.9502,
+    0.9477
+  ],
+  "source": "shop.controllerstech.com",
+  "sourceUrl": "https://shop.controllerstech.com/cdn/shop/files/nokia5110_2.jpg?v=1729662352&width=1445",
+  "clipScore": 0.2576,
+  "screenRect": [
+    0.1579,
+    0.2134,
+    0.8421,
+    0.7686
+  ],
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1995,
+      "y": 0.1597
+    },
+    {
+      "id": "LED",
+      "name": "LED (BL)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.2854,
+      "y": 0.1597
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.3713,
+      "y": 0.1597
+    },
+    {
+      "id": "RST",
+      "name": "RST",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.4571,
+      "y": 0.1597
+    },
+    {
+      "id": "CS",
+      "name": "CS (SCE)",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.5429,
+      "y": 0.1597
+    },
+    {
+      "id": "DC",
+      "name": "DC (D/C)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.6287,
+      "y": 0.1597
+    },
+    {
+      "id": "DIN",
+      "name": "DIN (SDIN)",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.7146,
+      "y": 0.1597
+    },
+    {
+      "id": "CLK",
+      "name": "CLK (SCLK)",
+      "type": "clock",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8005,
+      "y": 0.1597
+    }
+  ]
+}

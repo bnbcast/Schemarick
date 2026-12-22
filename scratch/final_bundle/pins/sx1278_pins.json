@@ -1,0 +1,197 @@
+{
+  "slug": "sx1278",
+  "name": "SX1278 LoRa Module (433 MHz)",
+  "cat": "Power & Modules",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    44.8,
+    50.4,
+    3.2
+  ],
+  "w": 389,
+  "h": 512,
+  "hiresW": 773,
+  "hiresH": 1018,
+  "bbox": [
+    0.0647,
+    0.0491,
+    0.9353,
+    0.9509
+  ],
+  "source": "domoticx.net",
+  "sourceUrl": "https://domoticx.net/wp-content/uploads/webshop/module/lora-module-breakout-ra-02-03.jpg",
+  "clipScore": 0.2455,
+  "pins": [
+    {
+      "id": "GND",
+      "name": "GND (16)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1435,
+      "y": 0.2492
+    },
+    {
+      "id": "NSS",
+      "name": "NSS (15)",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.1435,
+      "y": 0.3313
+    },
+    {
+      "id": "MOSI",
+      "name": "MOSI (14)",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.1435,
+      "y": 0.4133
+    },
+    {
+      "id": "MISO",
+      "name": "MISO (13)",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.1435,
+      "y": 0.4954
+    },
+    {
+      "id": "SCK",
+      "name": "SCK (12)",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.1435,
+      "y": 0.5775
+    },
+    {
+      "id": "DIO5",
+      "name": "DIO5 (11)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1435,
+      "y": 0.6595
+    },
+    {
+      "id": "DIO4",
+      "name": "DIO4 (10)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1435,
+      "y": 0.7416
+    },
+    {
+      "id": "GND2",
+      "name": "GND (9)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1435,
+      "y": 0.8236
+    },
+    {
+      "id": "GND3",
+      "name": "GND (1)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8565,
+      "y": 0.2492
+    },
+    {
+      "id": "GND4",
+      "name": "GND (2)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.8565,
+      "y": 0.3313
+    },
+    {
+      "id": "3V3",
+      "name": "3V3 (3)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8565,
+      "y": 0.4133
+    },
+    {
+      "id": "RST",
+      "name": "RESET (4)",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.8565,
+      "y": 0.4954
+    },
+    {
+      "id": "DIO0",
+      "name": "DIO0 (5)",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.8565,
+      "y": 0.5775
+    },
+    {
+      "id": "DIO1",
+      "name": "DIO1 (6)",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.8565,
+      "y": 0.6595
+    },
+    {
+      "id": "DIO2",
+      "name": "DIO2 (7)",
+      "type": "digital",
+      "buses": [
+        "CTRL"
+      ],
+      "x": 0.8565,
+      "y": 0.7416
+    },
+    {
+      "id": "DIO3",
+      "name": "DIO3 (8)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8565,
+      "y": 0.8236
+    },
+    {
+      "id": "ANT",
+      "name": "ANT (testpad)",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7377,
+      "y": 0.2903
+    }
+  ]
+}

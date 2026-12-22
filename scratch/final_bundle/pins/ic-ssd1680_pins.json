@@ -1,0 +1,128 @@
+{
+  "slug": "ic-ssd1680",
+  "name": "Solomon Systech SSD1680 E-Paper Driver (COG die)",
+  "cat": "Actuators & Displays",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "QFN_DFN",
+  "dimsMm": [
+    7,
+    7,
+    3.2
+  ],
+  "w": 512,
+  "h": 474,
+  "hiresW": 516,
+  "hiresH": 478,
+  "bbox": [
+    0.0504,
+    0.0544,
+    0.9496,
+    0.9456
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VCI",
+      "name": "VCI",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.1816
+    },
+    {
+      "id": "VDD",
+      "name": "VDD",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.3408
+    },
+    {
+      "id": "SCL",
+      "name": "SCL",
+      "type": "clock",
+      "buses": [
+        "I2C",
+        "SPI"
+      ],
+      "x": 0.0665,
+      "y": 0.5
+    },
+    {
+      "id": "SDA",
+      "name": "SDA",
+      "type": "spi",
+      "buses": [
+        "I2C",
+        "SPI"
+      ],
+      "x": 0.0665,
+      "y": 0.6592
+    },
+    {
+      "id": "CS",
+      "name": "CS#",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.0665,
+      "y": 0.8184
+    },
+    {
+      "id": "DC",
+      "name": "D/C#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9335,
+      "y": 0.8184
+    },
+    {
+      "id": "RES",
+      "name": "RES#",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9335,
+      "y": 0.6592
+    },
+    {
+      "id": "BUSY",
+      "name": "BUSY",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9335,
+      "y": 0.5
+    },
+    {
+      "id": "TSDA",
+      "name": "TSDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.9335,
+      "y": 0.3408
+    },
+    {
+      "id": "TSCL",
+      "name": "TSCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.9335,
+      "y": 0.1816
+    }
+  ]
+}

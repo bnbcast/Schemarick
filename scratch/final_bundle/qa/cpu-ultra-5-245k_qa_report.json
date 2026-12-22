@@ -1,0 +1,18 @@
+{
+  "slug": "cpu-ultra-5-245k",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2478,
+  "clipNegMax": 0.2065,
+  "fgRatio": 0.3291,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "allithypermarket.com.my",
+  "sourceUrl": "https://www.allithypermarket.com.my/cdn/shop/files/my-11134207-7rasf-mb2aqrfm1xx2ef_e542f0a1-b5ed-42e5-85f2-99c64b789c3c.jpg?v=1781166766&width=720"
+}

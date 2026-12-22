@@ -1,0 +1,128 @@
+{
+  "slug": "arduino-portenta-h7",
+  "name": "Arduino Portenta H7",
+  "cat": "Microcontrollers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    61.6,
+    50.4,
+    3.2
+  ],
+  "w": 228,
+  "h": 505,
+  "hiresW": 228,
+  "hiresH": 505,
+  "bbox": [
+    0.1096,
+    0.0495,
+    0.8904,
+    0.9505
+  ],
+  "source": "mlab.com.au",
+  "sourceUrl": "https://www.mlab.com.au/cdn/shop/files/E00030-win3.jpg?v=1762293709&width=1445",
+  "clipScore": 0.2252,
+  "pins": [
+    {
+      "id": "3V3",
+      "name": "3.3 V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.159,
+      "y": 0.2312
+    },
+    {
+      "id": "5V",
+      "name": "5 V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.159,
+      "y": 0.3633
+    },
+    {
+      "id": "A0",
+      "name": "A0/ADC",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.159,
+      "y": 0.5
+    },
+    {
+      "id": "D0",
+      "name": "D0/PWM",
+      "type": "pwm",
+      "buses": [
+        "GPIO",
+        "PWM"
+      ],
+      "x": 0.159,
+      "y": 0.6367
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "gnd",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.159,
+      "y": 0.7688
+    },
+    {
+      "id": "D11",
+      "name": "SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.841,
+      "y": 0.2312
+    },
+    {
+      "id": "D12",
+      "name": "SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.841,
+      "y": 0.3633
+    },
+    {
+      "id": "D13",
+      "name": "RX",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.841,
+      "y": 0.5
+    },
+    {
+      "id": "D14",
+      "name": "TX",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.841,
+      "y": 0.6367
+    },
+    {
+      "id": "D8",
+      "name": "MOSI",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.841,
+      "y": 0.7688
+    }
+  ]
+}

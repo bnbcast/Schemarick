@@ -1,0 +1,23 @@
+{
+  "slug": "bme280",
+  "name": null,
+  "w": 443,
+  "h": 352,
+  "artBbox": [
+    24,
+    25,
+    443,
+    352
+  ],
+  "alphaCoverage": 0.75661,
+  "maxAlpha": 255,
+  "file": "photos/bme280.webp",
+  "bytes": 11756,
+  "route": "ROUTE_SELF_PROCEDURAL",
+  "referenceType": "procedural-3d-2.5d",
+  "license": "original-self-authored",
+  "source": "self-rendered procedural geometry (Pillow/NumPy)",
+  "roundtripMaxDiff": 255,
+  "qaPassed": true,
+  "renderSec": 8.53
+}

@@ -1,0 +1,127 @@
+{
+  "slug": "stm32f411-blackpill",
+  "name": "STM32F411CEU6 Black Pill",
+  "cat": "Microcontrollers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    61.6,
+    50.4,
+    3.2
+  ],
+  "w": 512,
+  "h": 233,
+  "hiresW": 860,
+  "hiresH": 392,
+  "bbox": [
+    0.05,
+    0.1097,
+    0.95,
+    0.8903
+  ],
+  "source": "shop.controllerstech.com",
+  "sourceUrl": "https://shop.controllerstech.com/cdn/shop/files/f411-2.jpg?v=1703768335&width=1946",
+  "clipScore": 0.241,
+  "pins": [
+    {
+      "id": "5V",
+      "name": "5 V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1069,
+      "y": 0.2671
+    },
+    {
+      "id": "3V3",
+      "name": "3.3 V",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1069,
+      "y": 0.3816
+    },
+    {
+      "id": "PA0",
+      "name": "PA0/ADC",
+      "type": "analog-in",
+      "buses": [
+        "ADC"
+      ],
+      "x": 0.1069,
+      "y": 0.5
+    },
+    {
+      "id": "PA5",
+      "name": "PA5/SCK",
+      "type": "spi",
+      "buses": [
+        "SPI"
+      ],
+      "x": 0.1069,
+      "y": 0.6184
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "gnd",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1069,
+      "y": 0.7329
+    },
+    {
+      "id": "PB6",
+      "name": "PB6/SCL",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.8931,
+      "y": 0.2671
+    },
+    {
+      "id": "PB7",
+      "name": "PB7/SDA",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.8931,
+      "y": 0.3816
+    },
+    {
+      "id": "PA9",
+      "name": "PA9/TX1",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.8931,
+      "y": 0.5
+    },
+    {
+      "id": "PA10",
+      "name": "PA10/RX1",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.8931,
+      "y": 0.6184
+    },
+    {
+      "id": "PC13",
+      "name": "PC13/LED",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8931,
+      "y": 0.7329
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "slug": "stepper-28byj48",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2026,
+  "clipNegMax": 0.1811,
+  "fgRatio": 0.0604,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "img.drz.lazcdn.com",
+  "sourceUrl": "https://img.drz.lazcdn.com/static/pk/p/e4aa9e71f980b2e1d411031ec92833fc.png_2200x2200q80.png_.webp"
+}

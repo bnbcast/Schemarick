@@ -1,0 +1,18 @@
+{
+  "slug": "pi-pico-2-w",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2305,
+  "clipNegMax": 0.1474,
+  "fgRatio": 0.2646,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "cdn11.bigcommerce.com",
+  "sourceUrl": "https://cdn11.bigcommerce.com/s-2fbyfnm8ev/images/stencil/1280x1280/products/2369/8583/Pico_2_top__40995__75594.1723041581.jpg?c=2"
+}

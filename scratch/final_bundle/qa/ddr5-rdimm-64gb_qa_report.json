@@ -1,0 +1,18 @@
+{
+  "slug": "ddr5-rdimm-64gb",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2589,
+  "clipNegMax": 0.1559,
+  "fgRatio": 0.1775,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "cdn.mwave.com.au",
+  "sourceUrl": "https://cdn.mwave.com.au/images/400/micron_64gb_ddr5_4800_rdimm_server_memory_ac75767_96336.jpg"
+}

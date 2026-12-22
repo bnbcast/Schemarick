@@ -1,0 +1,97 @@
+{
+  "slug": "laptop-dell-precision-5690",
+  "name": "Dell Precision 5690 (16\u2033 workstation)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    58.8,
+    3.2
+  ],
+  "w": 512,
+  "h": 392,
+  "hiresW": 1554,
+  "hiresH": 1190,
+  "bbox": [
+    0.0495,
+    0.0647,
+    0.9505,
+    0.9353
+  ],
+  "source": "ardes.bg",
+  "sourceUrl": "https://ardes.bg/uploads/original/dell-precision-5690-557839.jpg",
+  "clipScore": 0.2392,
+  "pins": [
+    {
+      "id": "USBC",
+      "name": "2\u00d7 TB4 (charge)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1721,
+      "y": 0.8396
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2814,
+      "y": 0.8396
+    },
+    {
+      "id": "DISPLAY",
+      "name": "16in panel",
+      "type": "signal",
+      "buses": [
+        "Touch"
+      ],
+      "x": 0.3907,
+      "y": 0.8396
+    },
+    {
+      "id": "RAM",
+      "name": "LPDDR5x integrated",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8396
+    },
+    {
+      "id": "STORAGE",
+      "name": "2\u00d7 M.2 slots",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6093,
+      "y": 0.8396
+    },
+    {
+      "id": "PORTS",
+      "name": "Ports",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7186,
+      "y": 0.8396
+    },
+    {
+      "id": "BATT",
+      "name": "99.5Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8279,
+      "y": 0.8396
+    }
+  ]
+}

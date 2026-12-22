@@ -1,0 +1,137 @@
+{
+  "slug": "motherboard-eatx",
+  "name": "E-ATX Motherboard (vendor oversize class)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    89.6,
+    71.7,
+    3.2
+  ],
+  "w": 422,
+  "h": 512,
+  "hiresW": 1232,
+  "hiresH": 1494,
+  "bbox": [
+    0.0601,
+    0.0495,
+    0.9399,
+    0.9505
+  ],
+  "source": "wikimedia.org",
+  "sourceUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/2023_P%C5%82yta_g%C5%82%C3%B3wna_Asus_ROG_STRIX_Z690-A_GAMING_WIFI.jpg/1280px-2023_P%C5%82yta_g%C5%82%C3%B3wna_Asus_ROG_STRIX_Z690-A_GAMING_WIFI.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "clipScore": 0.2509,
+  "pins": [
+    {
+      "id": "ATX24",
+      "name": "ATX24",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1347,
+      "y": 0.3142
+    },
+    {
+      "id": "EPS8",
+      "name": "EPS 8-pin",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1347,
+      "y": 0.1541
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1347,
+      "y": 0.4264
+    },
+    {
+      "id": "SATA1",
+      "name": "SATA",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1347,
+      "y": 0.5385
+    },
+    {
+      "id": "FAN1",
+      "name": "FAN1",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1347,
+      "y": 0.6601
+    },
+    {
+      "id": "FP1",
+      "name": "F-PANEL",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.1347,
+      "y": 0.7883
+    },
+    {
+      "id": "DIMM1",
+      "name": "DIMM A1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6301,
+      "y": 0.167
+    },
+    {
+      "id": "DIMM2",
+      "name": "DIMM B1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6301,
+      "y": 0.5385
+    },
+    {
+      "id": "PCIE1",
+      "name": "PCIe x16 #1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7553,
+      "y": 0.7338
+    },
+    {
+      "id": "PCIE2",
+      "name": "PCIe x16 #2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7553,
+      "y": 0.817
+    },
+    {
+      "id": "M2_1",
+      "name": "M.2 #1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7978,
+      "y": 0.737
+    }
+  ]
+}

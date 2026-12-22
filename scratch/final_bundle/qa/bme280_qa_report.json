@@ -1,0 +1,22 @@
+{
+  "slug": "bme280",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2548,
+  "clipNegMax": 0.197,
+  "fgRatio": 0.1484,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "cdn-learn.adafruit.com",
+  "sourceUrl": "https://cdn-learn.adafruit.com/guides/images/000/001/089/medium800/BME280_top_angle.jpg",
+  "vlmAudit": {
+    "vlmModel": "Qwen/Qwen2.5-VL-7B-Instruct",
+    "verdictRaw": "```json\n{\n  \"pure_hardware\": true,\n  \"studio_quality\": true,\n  \"notes\": \"A high-quality, detailed image of a BME280 sensor module with clearly labeled pins.\"\n}\n```"
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "soil-capacitive",
+  "name": "Capacitive Soil Moisture V1.2",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    19.6,
+    81.2,
+    3.2
+  ],
+  "w": 164,
+  "h": 512,
+  "hiresW": 232,
+  "hiresH": 726,
+  "bbox": [
+    0.1552,
+    0.0496,
+    0.8448,
+    0.9504
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.3944,
+      "y": 0.1547
+    },
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.5,
+      "y": 0.1547
+    },
+    {
+      "id": "AO",
+      "name": "AOUT",
+      "type": "analog-out",
+      "buses": [
+        "ANALOG"
+      ],
+      "x": 0.6056,
+      "y": 0.1547
+    }
+  ]
+}

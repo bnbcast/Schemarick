@@ -1,0 +1,76 @@
+{
+  "slug": "ld2410-mmwave",
+  "name": "HLK-LD2410 24 GHz mmWave Human Presence Radar",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    7,
+    35,
+    3.2
+  ],
+  "w": 237,
+  "h": 512,
+  "hiresW": 336,
+  "hiresH": 726,
+  "bbox": [
+    0.1071,
+    0.0496,
+    0.8929,
+    0.9504
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "5 V Supply",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1876,
+      "y": 0.3452
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "gnd",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1876,
+      "y": 0.6548
+    },
+    {
+      "id": "TX",
+      "name": "UART TX",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.8124,
+      "y": 0.295
+    },
+    {
+      "id": "RX",
+      "name": "UART RX",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.8124,
+      "y": 0.5
+    },
+    {
+      "id": "OUT",
+      "name": "Presence OUT",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8124,
+      "y": 0.705
+    }
+  ]
+}

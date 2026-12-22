@@ -1,0 +1,86 @@
+{
+  "slug": "ic-tmp117",
+  "name": "TI TMP117 Temperature Sensor IC (WSON-6)",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "QFN_DFN",
+  "dimsMm": [
+    7,
+    7,
+    3.2
+  ],
+  "w": 512,
+  "h": 474,
+  "hiresW": 516,
+  "hiresH": 478,
+  "bbox": [
+    0.0504,
+    0.0544,
+    0.9496,
+    0.9456
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "SCL",
+      "name": "SCL (1)",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.0665,
+      "y": 0.1816
+    },
+    {
+      "id": "GND",
+      "name": "GND (2)",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.0665,
+      "y": 0.5
+    },
+    {
+      "id": "ALERT",
+      "name": "ALERT (3)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.0665,
+      "y": 0.8184
+    },
+    {
+      "id": "ADD0",
+      "name": "ADD0 (4)",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9335,
+      "y": 0.8184
+    },
+    {
+      "id": "VDD",
+      "name": "V+ (5)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.9335,
+      "y": 0.5
+    },
+    {
+      "id": "SDA",
+      "name": "SDA (6)",
+      "type": "i2c",
+      "buses": [
+        "I2C"
+      ],
+      "x": 0.9335,
+      "y": 0.1816
+    }
+  ]
+}

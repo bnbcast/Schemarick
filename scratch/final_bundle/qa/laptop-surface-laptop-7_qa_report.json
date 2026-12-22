@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-surface-laptop-7",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2276,
+  "clipNegMax": 0.2069,
+  "fgRatio": 0.2762,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "scr.wfcdn.de",
+  "sourceUrl": "https://scr.wfcdn.de/29086/Microsoft-Surface-Laptop-7-13-1738196552-0-0.jpg"
+}

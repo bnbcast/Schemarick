@@ -1,0 +1,67 @@
+{
+  "slug": "mh-z19b",
+  "name": "MH-Z19B CO2 Sensor (NDIR)",
+  "cat": "Sensors",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    59.9,
+    26.9,
+    3.2
+  ],
+  "w": 365,
+  "h": 354,
+  "hiresW": 365,
+  "hiresH": 354,
+  "bbox": [
+    0.0493,
+    0.0508,
+    0.9507,
+    0.9492
+  ],
+  "source": "imgaz3.staticbg.com",
+  "sourceUrl": "https://imgaz3.staticbg.com/thumb/view/oaupload/banggood/images/50/7F/7baf213e-7e68-42a2-9dea-fd4df79e8e29.JPG",
+  "clipScore": 0.2315,
+  "pins": [
+    {
+      "id": "VCC",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1934,
+      "y": 0.4063
+    },
+    {
+      "id": "TX",
+      "name": "TX",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.1934,
+      "y": 0.4915
+    },
+    {
+      "id": "RX",
+      "name": "RX",
+      "type": "uart",
+      "buses": [
+        "UART"
+      ],
+      "x": 0.1934,
+      "y": 0.5767
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1934,
+      "y": 0.6618
+    }
+  ]
+}

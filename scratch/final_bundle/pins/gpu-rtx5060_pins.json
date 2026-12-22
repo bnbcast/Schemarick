@@ -1,0 +1,67 @@
+{
+  "slug": "gpu-rtx5060",
+  "name": "GeForce RTX 5060 (8GB)",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    84,
+    39.2,
+    3.2
+  ],
+  "w": 512,
+  "h": 280,
+  "hiresW": 823,
+  "hiresH": 450,
+  "bbox": [
+    0.0498,
+    0.0911,
+    0.9502,
+    0.9089
+  ],
+  "source": "computervillage.com.bd",
+  "sourceUrl": "https://www.computervillage.com.bd/image/cache/catalog/products_2024/nvidia-geforce-rtx-5060-8-gb-gddr7-graphics-card-1000x1000.jpg",
+  "clipScore": 0.3212,
+  "pins": [
+    {
+      "id": "PCIE_EDGE",
+      "name": "PCIe x16 edge",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.2542,
+      "y": 0.8402
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.3361,
+      "y": 0.8402
+    },
+    {
+      "id": "PWR12V",
+      "name": "Aux inlet",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.5,
+      "y": 0.1704
+    },
+    {
+      "id": "IO",
+      "name": "Display outputs",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.8578,
+      "y": 0.5053
+    }
+  ]
+}

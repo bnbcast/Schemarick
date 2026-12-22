@@ -1,0 +1,23 @@
+{
+  "slug": "oled-ssd1306",
+  "name": null,
+  "w": 512,
+  "h": 435,
+  "artBbox": [
+    29,
+    30,
+    512,
+    415
+  ],
+  "alphaCoverage": 0.75105,
+  "maxAlpha": 255,
+  "file": "photos/oled-ssd1306.webp",
+  "bytes": 10838,
+  "route": "ROUTE_SELF_PROCEDURAL",
+  "referenceType": "procedural-3d-2.5d",
+  "license": "original-self-authored",
+  "source": "self-rendered procedural geometry (Pillow/NumPy)",
+  "roundtripMaxDiff": 250,
+  "qaPassed": true,
+  "renderSec": 13.54
+}

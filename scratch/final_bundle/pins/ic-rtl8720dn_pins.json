@@ -1,0 +1,96 @@
+{
+  "slug": "ic-rtl8720dn",
+  "name": "Realtek RTL8720DN Wi-Fi/BLE SoC (QFN48)",
+  "cat": "Microcontrollers",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "QFN_DFN",
+  "dimsMm": [
+    6,
+    6,
+    3.2
+  ],
+  "w": 512,
+  "h": 474,
+  "hiresW": 516,
+  "hiresH": 478,
+  "bbox": [
+    0.0504,
+    0.0544,
+    0.9496,
+    0.9456
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "VA1833",
+      "name": "VA1833_XTAL \u26a0",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.1816
+    },
+    {
+      "id": "VD1833PMU",
+      "name": "VD1833_PMU \u26a0",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.3939
+    },
+    {
+      "id": "VD1833GPIO",
+      "name": "VD1833_GPIO \u26a0",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.6061
+    },
+    {
+      "id": "AVCC",
+      "name": "AVCC_DRIV \u26a0",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.0665,
+      "y": 0.8184
+    },
+    {
+      "id": "SWLX",
+      "name": "SW_LX \u26a0",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.9335,
+      "y": 0.8184
+    },
+    {
+      "id": "EP49",
+      "name": "EP (49) GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.9335,
+      "y": 0.6061
+    },
+    {
+      "id": "GPIOX",
+      "name": "GPIO \u26a0",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.9335,
+      "y": 0.3939
+    }
+  ]
+}

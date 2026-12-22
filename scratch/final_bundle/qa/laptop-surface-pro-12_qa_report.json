@@ -1,0 +1,18 @@
+{
+  "slug": "laptop-surface-pro-12",
+  "status": "QA_PASSED",
+  "route": "ROUTE_C_STUDIO_RELIGHT_BIREFNET",
+  "clipPos": 0.2694,
+  "clipNegMax": 0.205,
+  "fgRatio": 0.2892,
+  "checks": {
+    "outline_aspect_ok": true,
+    "pin_count_ok": true,
+    "silkscreen_clean_ok": true,
+    "studio_lighting_ok": true,
+    "alpha_clean_ok": true,
+    "coord_alignment_ok": true
+  },
+  "source": "cdn.idealo.com",
+  "sourceUrl": "https://cdn.idealo.com/folder/Product/210815/2/210815289/s1_produktbild_max_5/microsoft-surface-pro-12-32gb-512gb-wifi-platin-ep2-54699.jpg"
+}

@@ -1,0 +1,96 @@
+{
+  "slug": "laptop-dell-xps-16-9640",
+  "name": "Dell XPS 16 9640",
+  "cat": "Phones & Computers",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DEVICE_ORTHO",
+  "dimsMm": [
+    358.18,
+    240.05,
+    18.7
+  ],
+  "w": 512,
+  "h": 512,
+  "hiresW": 726,
+  "hiresH": 726,
+  "bbox": [
+    0.0496,
+    0.0496,
+    0.9504,
+    0.9504
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "USBC",
+      "name": "3\u00d7 TB4 (charge)",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.1988,
+      "y": 0.8228
+    },
+    {
+      "id": "GND",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.2992,
+      "y": 0.8228
+    },
+    {
+      "id": "DISPLAY",
+      "name": "16.3in options",
+      "type": "signal",
+      "buses": [
+        "Touch"
+      ],
+      "x": 0.3996,
+      "y": 0.8228
+    },
+    {
+      "id": "RAM",
+      "name": "LPDDR5X",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.5,
+      "y": 0.8228
+    },
+    {
+      "id": "STORAGE",
+      "name": "M.2 slot",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.6004,
+      "y": 0.8228
+    },
+    {
+      "id": "GPU",
+      "name": "RTX Laptop GPU",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.7008,
+      "y": 0.8228
+    },
+    {
+      "id": "BATT",
+      "name": "99.5Wh battery",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8012,
+      "y": 0.8228
+    }
+  ]
+}

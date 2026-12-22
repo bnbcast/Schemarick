@@ -1,0 +1,166 @@
+{
+  "slug": "ic-74hc14",
+  "name": "TI SN74HC14 Hex Schmitt Inverter IC",
+  "cat": "Passive Components",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "DIP",
+  "dimsMm": [
+    17.78,
+    7.62,
+    3.2
+  ],
+  "w": 267,
+  "h": 512,
+  "hiresW": 268,
+  "hiresH": 513,
+  "bbox": [
+    0.0933,
+    0.0487,
+    0.9067,
+    0.9513
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "1A",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1036,
+      "y": 0.1409
+    },
+    {
+      "id": "2",
+      "name": "1Y",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1036,
+      "y": 0.2613
+    },
+    {
+      "id": "3",
+      "name": "2A",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1036,
+      "y": 0.3817
+    },
+    {
+      "id": "4",
+      "name": "2Y",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1036,
+      "y": 0.5021
+    },
+    {
+      "id": "5",
+      "name": "3A",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1036,
+      "y": 0.6225
+    },
+    {
+      "id": "6",
+      "name": "3Y",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.1036,
+      "y": 0.7429
+    },
+    {
+      "id": "7",
+      "name": "GND",
+      "type": "power",
+      "buses": [
+        "GND"
+      ],
+      "x": 0.1036,
+      "y": 0.8632
+    },
+    {
+      "id": "8",
+      "name": "4Y",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8964,
+      "y": 0.8632
+    },
+    {
+      "id": "9",
+      "name": "4A",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8964,
+      "y": 0.7429
+    },
+    {
+      "id": "10",
+      "name": "5Y",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8964,
+      "y": 0.6225
+    },
+    {
+      "id": "11",
+      "name": "5A",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8964,
+      "y": 0.5021
+    },
+    {
+      "id": "12",
+      "name": "6Y",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8964,
+      "y": 0.3817
+    },
+    {
+      "id": "13",
+      "name": "6A",
+      "type": "digital",
+      "buses": [
+        "GPIO"
+      ],
+      "x": 0.8964,
+      "y": 0.2613
+    },
+    {
+      "id": "14",
+      "name": "VCC",
+      "type": "power",
+      "buses": [
+        "Power"
+      ],
+      "x": 0.8964,
+      "y": 0.1409
+    }
+  ]
+}

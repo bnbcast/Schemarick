@@ -1,0 +1,46 @@
+{
+  "slug": "flex-2p2",
+  "name": "Flex Sensor 2.2\u2033",
+  "cat": "Sensors",
+  "route": "ROUTE_B_PARAMETRIC_CYCLES",
+  "archetype": "PCB_MODULE",
+  "dimsMm": [
+    67.2,
+    24.1,
+    3.2
+  ],
+  "w": 512,
+  "h": 217,
+  "hiresW": 726,
+  "hiresH": 308,
+  "bbox": [
+    0.0496,
+    0.1169,
+    0.9504,
+    0.8831
+  ],
+  "source": "blender-cycles-jedec",
+  "clipScore": 0.95,
+  "pins": [
+    {
+      "id": "1",
+      "name": "Terminal 1",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.158,
+      "y": 0.4482
+    },
+    {
+      "id": "2",
+      "name": "Terminal 2",
+      "type": "signal",
+      "buses": [
+        "Signal"
+      ],
+      "x": 0.158,
+      "y": 0.5148
+    }
+  ]
+}
